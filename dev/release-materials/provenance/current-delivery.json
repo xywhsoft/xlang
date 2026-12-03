@@ -11,6 +11,7 @@
   "mongodbExtensionRuntime": {"version": "2.0.0", "packages": ["mongodb"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/mongodb-extlib-installed-20261202.json", "sha256": "83b88d995c450cd606d8c15585bc7a81f53ad41cc403b2c10d4331ee26445409"},
   "rabbitmqExtensionRuntime": {"version": "2.0.0", "packages": ["rabbitmq"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/rabbitmq-extlib-installed-20261202.json", "sha256": "af724b78de38d78590e041964fef9b17db0d40cc2f2bb9152cc89e7dadfd10bb"},
   "kvExtensionRuntime": {"version": "2.0.0", "packages": ["rocksdb", "leveldb"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/kv-extlibs-path-encoding-20261202.json", "sha256": "d9dea4fe431645b7f1a95c71c1b42fbfaacfb61820bd3feec14484f3ad3d32cf"},
+  "desktopExtensionRuntime": {"version": "2.0.0", "packages": ["freetype", "glad", "imgui", "jieba", "pdf", "sciter", "webview", "libusb"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/desktop-extlibs-installed-20261203.json", "sha256": "a3b3cdcd38a1f612f15a7c209056180a750eaea3d1424848d972e48f587d189c"},
   "primaryIntegrationRevision": "0acbb50bf2e35a17de0327a6c28ae89dd82f3fee",
   "integrations": {
     "tomlCalendarCommit": "65eb0f3dc",

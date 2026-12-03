@@ -1,0 +1,926 @@
+{
+  "schema": 1,
+  "date": "2026-12-03",
+  "sourceRevision": "bccaf379887422bec1805555a912456a8422c378",
+  "version": "2.0.0",
+  "delivery": "local runtime trees",
+  "upstreamRecord": {
+    "path": "dev/release-materials/provenance/desktop-extlibs-upstream-20261203.json",
+    "sha256": "ee5a68aa7b1e2354d0baf1900adc9f547341a8482c669d611b14b12a549c5ed7"
+  },
+  "supersededMaterial": "dev/release-materials/sources/desktop-extlibs-predecessor-20261203",
+  "externalPublishPerformed": false,
+  "qualificationScope": {
+    "webview": "Local JavaScript host call and promise reply on WebView2 and WebKitGTK. AOT uses colocated package libraries and the system browser engine.",
+    "sciter": "Legacy and standard windows, HTML, integer script evaluation and ABI mismatch rejection.",
+    "glad": "OpenGL 3.3 core context, two independent dispatch tables and distinct framebuffer colors.",
+    "imgui": "Two CPU draw contexts and current draw-data lifetime.",
+    "pdf": "Creation and opening of PDF 1.7 documents, title, dimensions and Unicode filenames.",
+    "libusb": "Descriptor enumeration, invalid input, closed context behavior and error names. Physical bulk I/O was outside the qualification fixture."
+  },
+  "packages": {
+    "freetype": {
+      "win_x64": {
+        "qualification": {
+          "package": "freetype",
+          "platform": "win_x64",
+          "backend_version": "MSYS2 FreeType 2.15.0-1",
+          "installed_resolver": true,
+          "runtime_sha256": {
+            "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+            "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+            "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+          },
+          "manifest_sha256": "aa239dcc8bc8855255fcd5dd90bc5b2b5b7dfa592261cf3d4d1298e9b996a882",
+          "native_sha256": {
+            "libbrotlicommon.dll": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436",
+            "libbrotlidec.dll": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8",
+            "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+            "libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+            "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+            "libglib-2.0-0.dll": "c893b2dabe90eccf80f0e39f10fd10dd7ab25f83c4a3b62c68c53a5a4cbf840c",
+            "libgraphite2.dll": "93953e4744bcfce9a7bc439b956544bc213095cb1349c3602a58370f32b25c18",
+            "libharfbuzz-0.dll": "982bdd069c942203b89830d9c0e8805e1d0c784a7c5bc1ff9991216e16b997eb",
+            "libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+            "libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+            "libpcre2-8-0.dll": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80",
+            "libpng16-16.dll": "28db7a8c6fcc579ce621729d27f1952324cd3a2b4e24da121611bb586346e732",
+            "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+            "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+            "xlang_freetype.dll": "7ce91f0ea57bb18f4a1155be6f2ea368a619156b7c57c3177a010b6a30cfa5a6",
+            "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+          },
+          "resource_sha256": {
+            "resources/font_fixture.ttf": "fdd2a74c24e220a0672ea9f9a74afac40bc9f82c24a95d5dae74045d408984d9"
+          },
+          "source_sha256": {
+            "src/freetype.xl": "75af6cb029f3623e3ee4fa72321441879e6a333e8a9e916817443709d5cca413",
+            "examples/glyph.xl": "71f2ea4332afa349b475ebd67cbbb71214defacc6e4fc54fce2409a368b05c09",
+            "test/integration.xl": "764fbc99235193fc82de03ada97a2f91f580ab9fdbe3f5002cbd9ff89d2694f5"
+          },
+          "results": [
+            {
+              "case": "examples/glyph.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/freetype/README.md": "0ac07861cdb4ef779a4a48ef706bc74a6a608af881a5207f4713f24cd5385e0f",
+          "extlibs/freetype/xlang.package.json": "aa239dcc8bc8855255fcd5dd90bc5b2b5b7dfa592261cf3d4d1298e9b996a882",
+          "extlibs/freetype/examples/glyph.xl": "71f2ea4332afa349b475ebd67cbbb71214defacc6e4fc54fce2409a368b05c09",
+          "extlibs/freetype/native/libbrotlicommon.dll": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436",
+          "extlibs/freetype/native/libbrotlidec.dll": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8",
+          "extlibs/freetype/native/libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+          "extlibs/freetype/native/libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+          "extlibs/freetype/native/libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+          "extlibs/freetype/native/libglib-2.0-0.dll": "c893b2dabe90eccf80f0e39f10fd10dd7ab25f83c4a3b62c68c53a5a4cbf840c",
+          "extlibs/freetype/native/libgraphite2.dll": "93953e4744bcfce9a7bc439b956544bc213095cb1349c3602a58370f32b25c18",
+          "extlibs/freetype/native/libharfbuzz-0.dll": "982bdd069c942203b89830d9c0e8805e1d0c784a7c5bc1ff9991216e16b997eb",
+          "extlibs/freetype/native/libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+          "extlibs/freetype/native/libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+          "extlibs/freetype/native/libpcre2-8-0.dll": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80",
+          "extlibs/freetype/native/libpng16-16.dll": "28db7a8c6fcc579ce621729d27f1952324cd3a2b4e24da121611bb586346e732",
+          "extlibs/freetype/native/libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+          "extlibs/freetype/native/libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+          "extlibs/freetype/native/xlang_freetype.dll": "7ce91f0ea57bb18f4a1155be6f2ea368a619156b7c57c3177a010b6a30cfa5a6",
+          "extlibs/freetype/native/zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90",
+          "extlibs/freetype/notices/brotli-LICENSE": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+          "extlibs/freetype/notices/bzip2-LICENSE": "c6dbbf828498be844a89eaa3b84adbab3199e342eb5cb2ed2f0d4ba7ec0f38a3",
+          "extlibs/freetype/notices/freetype-FTL.TXT": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f",
+          "extlibs/freetype/notices/freetype-GPLv2.TXT": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18",
+          "extlibs/freetype/notices/gettext-runtime-COPYING": "7ef2cdfe58e0c0460657b6598b49af29d4e03c1e41cbaf0e1da1eb8ad74b95d0",
+          "extlibs/freetype/notices/gettext-runtime-intl-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+          "extlibs/freetype/notices/gettext-runtime-libasprintf-COPYING": "03133addae5b99a6148c538300e6d97074453089be1423b741bd081f18e2b298",
+          "extlibs/freetype/notices/gettext-runtime-libasprintf-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+          "extlibs/freetype/notices/glib2-COPYING": "fa6f36630bb1e0c571d34b2bbdf188d08495c9dbf58f28cac112f303fc1f58fb",
+          "extlibs/freetype/notices/graphite2-COPYING": "2c272829ff23f182c8bf7ea12fedea69b0ae148663123ed5240c117cb129c9c1",
+          "extlibs/freetype/notices/graphite2-LICENSE": "cab46cd45adbfea4b1d0f14b033c70062c73074fa0b56532c2f351576ddf455e",
+          "extlibs/freetype/notices/harfbuzz-COPYING": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+          "extlibs/freetype/notices/libgcc-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+          "extlibs/freetype/notices/libgcc-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "extlibs/freetype/notices/libiconv-COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "extlibs/freetype/notices/libiconv-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+          "extlibs/freetype/notices/libiconv-libcharset-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+          "extlibs/freetype/notices/libiconv-README": "ff0400ffb0c3dace1a64012f4125f292a3fef58c5b8486c7f9ba0c01a0637f3c",
+          "extlibs/freetype/notices/libpng-LICENSE": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
+          "extlibs/freetype/notices/libstdc++-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+          "extlibs/freetype/notices/libstdc++-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "extlibs/freetype/notices/libwinpthread-COPYING": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177",
+          "extlibs/freetype/notices/pcre2-COPYING": "99272c55f3dcfa07a8a7e15a5c1a33096e4727de74241d65fa049fccfdd59507",
+          "extlibs/freetype/notices/pcre2-LICENCE.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "extlibs/freetype/notices/zlib-LICENSE": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+          "extlibs/freetype/notices/zstd-LICENSE": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
+          "extlibs/freetype/resources/font_fixture.ttf": "fdd2a74c24e220a0672ea9f9a74afac40bc9f82c24a95d5dae74045d408984d9",
+          "extlibs/freetype/src/freetype.xl": "75af6cb029f3623e3ee4fa72321441879e6a333e8a9e916817443709d5cca413",
+          "extlibs/freetype/test/integration.xl": "764fbc99235193fc82de03ada97a2f91f580ab9fdbe3f5002cbd9ff89d2694f5",
+          "examples/extlibs/graphics/freetype.xl": "71f2ea4332afa349b475ebd67cbbb71214defacc6e4fc54fce2409a368b05c09"
+        }
+      },
+      "linux_x64": {
+        "qualification": {
+          "package": "freetype",
+          "platform": "linux_x64",
+          "backend_version": "FreeType 2.14.2+dfsg-1ubuntu0.2",
+          "installed_resolver": true,
+          "runtime_sha256": {
+            "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+            "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+            "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+          },
+          "manifest_sha256": "2a91c99c1730656d70dc24f1a7d91595461d5d778582a07dc7b7c950d352681c",
+          "native_sha256": {
+            "libfreetype.so.6": "36be278a8138d3e5773eb3f8491ff3fe73122a3051a9b36d1f86457ce0fad22d",
+            "libxlang_freetype.so": "b6794a116f1210551b10d0161809e805e44512a8d98da65b75b110b3719ed1ef"
+          },
+          "resource_sha256": {
+            "resources/font_fixture.ttf": "fdd2a74c24e220a0672ea9f9a74afac40bc9f82c24a95d5dae74045d408984d9"
+          },
+          "source_sha256": {
+            "src/freetype.xl": "75af6cb029f3623e3ee4fa72321441879e6a333e8a9e916817443709d5cca413",
+            "examples/glyph.xl": "71f2ea4332afa349b475ebd67cbbb71214defacc6e4fc54fce2409a368b05c09",
+            "test/integration.xl": "764fbc99235193fc82de03ada97a2f91f580ab9fdbe3f5002cbd9ff89d2694f5"
+          },
+          "results": [
+            {
+              "case": "examples/glyph.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/freetype/README.md": "0ac07861cdb4ef779a4a48ef706bc74a6a608af881a5207f4713f24cd5385e0f",
+          "extlibs/freetype/xlang.package.json": "2a91c99c1730656d70dc24f1a7d91595461d5d778582a07dc7b7c950d352681c",
+          "extlibs/freetype/examples/glyph.xl": "71f2ea4332afa349b475ebd67cbbb71214defacc6e4fc54fce2409a368b05c09",
+          "extlibs/freetype/native/libfreetype.so.6": "36be278a8138d3e5773eb3f8491ff3fe73122a3051a9b36d1f86457ce0fad22d",
+          "extlibs/freetype/native/libxlang_freetype.so": "b6794a116f1210551b10d0161809e805e44512a8d98da65b75b110b3719ed1ef",
+          "extlibs/freetype/notices/copyright": "8951319d2cbc54c13f091eaedff603f717026e5bf7788902ccd635a094d7a561",
+          "extlibs/freetype/resources/font_fixture.ttf": "fdd2a74c24e220a0672ea9f9a74afac40bc9f82c24a95d5dae74045d408984d9",
+          "extlibs/freetype/src/freetype.xl": "75af6cb029f3623e3ee4fa72321441879e6a333e8a9e916817443709d5cca413",
+          "extlibs/freetype/test/integration.xl": "764fbc99235193fc82de03ada97a2f91f580ab9fdbe3f5002cbd9ff89d2694f5"
+        }
+      }
+    },
+    "glad": {
+      "win_x64": {
+        "qualification": {
+          "package": "glad",
+          "platform": "win_x64",
+          "backend_version": "GLAD 2.0.8, OpenGL 3.3 core mx, MSYS2 GLFW 3.5.1-1",
+          "installed_resolver": true,
+          "runtime_sha256": {
+            "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+            "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+            "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+          },
+          "manifest_sha256": "22e58a0a144a9a325284343c73fa9eb9459cc99d7a506989cc62de59127b1b8d",
+          "native_sha256": {
+            "glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+            "xlang_glad.dll": "2ab6eb16f2411340b201177cdef5b26cd373ec73d520336545f24bb1f6841392"
+          },
+          "resource_sha256": {},
+          "source_sha256": {
+            "src/glad.xl": "e3a330886fc1e3ec9bad2855e6d5819eafef5b99d32b9f08b79a44b01b8ad7bc",
+            "examples/context.xl": "a5016a66131cdc7ee32b42b6d47144959e7103e02203df7756291fe6fdc906b7",
+            "test/integration.xl": "ce5f4aba68d0c1eaaee224be0ef63e112fdb5dfa93258c9fa375cc9ec213efda"
+          },
+          "results": [
+            {
+              "case": "examples/context.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/glad/README.md": "e0b520368c95ed7aecfa98fc92ce09d2ee895482135f1bca269736765e6a8cc4",
+          "extlibs/glad/xlang.package.json": "22e58a0a144a9a325284343c73fa9eb9459cc99d7a506989cc62de59127b1b8d",
+          "extlibs/glad/examples/context.xl": "a5016a66131cdc7ee32b42b6d47144959e7103e02203df7756291fe6fdc906b7",
+          "extlibs/glad/native/glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+          "extlibs/glad/native/xlang_glad.dll": "2ab6eb16f2411340b201177cdef5b26cd373ec73d520336545f24bb1f6841392",
+          "extlibs/glad/notices/glad-LICENSE": "cbb325cd4ac5bd06717ffa34a322b984f9d285e4c67c8ca1b7380d6ef08c2a77",
+          "extlibs/glad/notices/glfw-LICENSE": "149704059b5d0bf551637e50042dd4de9c2cae921021f6636298911e3a5f9462",
+          "extlibs/glad/src/glad.xl": "e3a330886fc1e3ec9bad2855e6d5819eafef5b99d32b9f08b79a44b01b8ad7bc",
+          "extlibs/glad/test/integration.xl": "ce5f4aba68d0c1eaaee224be0ef63e112fdb5dfa93258c9fa375cc9ec213efda",
+          "examples/extlibs/graphics/glad.xl": "a5016a66131cdc7ee32b42b6d47144959e7103e02203df7756291fe6fdc906b7"
+        }
+      },
+      "linux_x64": {
+        "qualification": {
+          "package": "glad",
+          "platform": "linux_x64",
+          "backend_version": "GLAD 2.0.8, OpenGL 3.3 core mx, GLFW 3.4-4",
+          "installed_resolver": true,
+          "runtime_sha256": {
+            "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+            "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+            "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+          },
+          "manifest_sha256": "92b63caaca17c71626ee2f4830492ff46836cc67d2f70fb22bd721f62192af90",
+          "native_sha256": {
+            "libglfw.so.3": "a31afcf6e9e56275a60b411f66c77fb6ee19d3272e35727bbc49c2d5128337ec",
+            "libxlang_glad.so": "0ecf226a609e9761f25b32d947b1ea322ddd5014f61bbdc6bb9bebcfd3392c5d"
+          },
+          "resource_sha256": {},
+          "source_sha256": {
+            "src/glad.xl": "e3a330886fc1e3ec9bad2855e6d5819eafef5b99d32b9f08b79a44b01b8ad7bc",
+            "examples/context.xl": "a5016a66131cdc7ee32b42b6d47144959e7103e02203df7756291fe6fdc906b7",
+            "test/integration.xl": "ce5f4aba68d0c1eaaee224be0ef63e112fdb5dfa93258c9fa375cc9ec213efda"
+          },
+          "results": [
+            {
+              "case": "examples/context.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/glad/README.md": "e0b520368c95ed7aecfa98fc92ce09d2ee895482135f1bca269736765e6a8cc4",
+          "extlibs/glad/xlang.package.json": "92b63caaca17c71626ee2f4830492ff46836cc67d2f70fb22bd721f62192af90",
+          "extlibs/glad/examples/context.xl": "a5016a66131cdc7ee32b42b6d47144959e7103e02203df7756291fe6fdc906b7",
+          "extlibs/glad/native/libglfw.so.3": "a31afcf6e9e56275a60b411f66c77fb6ee19d3272e35727bbc49c2d5128337ec",
+          "extlibs/glad/native/libxlang_glad.so": "0ecf226a609e9761f25b32d947b1ea322ddd5014f61bbdc6bb9bebcfd3392c5d",
+          "extlibs/glad/notices/copyright": "53dc4f5875793c67dccda2f6c0ef9d667d013a9bc4928ef0628f46ba8c5512a0",
+          "extlibs/glad/notices/LICENSE": "cbb325cd4ac5bd06717ffa34a322b984f9d285e4c67c8ca1b7380d6ef08c2a77",
+          "extlibs/glad/src/glad.xl": "e3a330886fc1e3ec9bad2855e6d5819eafef5b99d32b9f08b79a44b01b8ad7bc",
+          "extlibs/glad/test/integration.xl": "ce5f4aba68d0c1eaaee224be0ef63e112fdb5dfa93258c9fa375cc9ec213efda"
+        }
+      }
+    },
+    "imgui": {
+      "win_x64": {
+        "qualification": {
+          "package": "imgui",
+          "platform": "win_x64",
+          "backend_version": "Dear ImGui 1.92.5; Dear Bindings 20fd3a9189a7e5e5f40940450667f2e2b5f19c56",
+          "installed_resolver": true,
+          "runtime_sha256": {
+            "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+            "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+            "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+          },
+          "manifest_sha256": "e671664011cc240d98c81fdcf6455fd5be5a1d2099959b6f4943b90ad778c80f",
+          "native_sha256": {
+            "xlang_imgui.dll": "3b6393cd6d26cc6d92d1977a5fa8ba0650fe32dbda0e77ea788c9c93d84d3217"
+          },
+          "resource_sha256": {},
+          "source_sha256": {
+            "src/imgui.xl": "2acc891b5b6a652d0a156fab0a0251a4417228d6fce0280968cb6832a59cf121",
+            "examples/frame.xl": "25abb405060c87e4092e42d0177d79bfc21cfd00dde11c755f600cfa7967e111",
+            "test/integration.xl": "11995998f65c32ae94e1c279741a41a7242327d73a909628f987c5cdeea84b6d"
+          },
+          "results": [
+            {
+              "case": "examples/frame.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/imgui/README.md": "2b25efa4eae710d1db5b90f90fea3ecd5f44b45190181aa74e0c7d6054770926",
+          "extlibs/imgui/xlang.package.json": "e671664011cc240d98c81fdcf6455fd5be5a1d2099959b6f4943b90ad778c80f",
+          "extlibs/imgui/examples/frame.xl": "25abb405060c87e4092e42d0177d79bfc21cfd00dde11c755f600cfa7967e111",
+          "extlibs/imgui/native/xlang_imgui.dll": "3b6393cd6d26cc6d92d1977a5fa8ba0650fe32dbda0e77ea788c9c93d84d3217",
+          "extlibs/imgui/notices/dear_bindings-LICENSE.txt": "75108e16e8e33198c1fecc09741466cf1fbd4e4dea8e6e2a90efa44de317ff31",
+          "extlibs/imgui/notices/imgui-LICENSE.txt": "c80c5789748d955c4a650562baa0d750494e2c7128c2ca66aaebe2e3c4e198bf",
+          "extlibs/imgui/src/imgui.xl": "2acc891b5b6a652d0a156fab0a0251a4417228d6fce0280968cb6832a59cf121",
+          "extlibs/imgui/test/integration.xl": "11995998f65c32ae94e1c279741a41a7242327d73a909628f987c5cdeea84b6d",
+          "examples/extlibs/ui/imgui.xl": "25abb405060c87e4092e42d0177d79bfc21cfd00dde11c755f600cfa7967e111"
+        }
+      },
+      "linux_x64": {
+        "qualification": {
+          "package": "imgui",
+          "platform": "linux_x64",
+          "backend_version": "Dear ImGui 1.92.5; Dear Bindings 20fd3a9189a7e5e5f40940450667f2e2b5f19c56",
+          "installed_resolver": true,
+          "runtime_sha256": {
+            "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+            "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+            "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+          },
+          "manifest_sha256": "de5117f8cd4dcbcd7688c116306e3db01734c6cb6d79401d84e4ab7bdafb9ddc",
+          "native_sha256": {
+            "libxlang_imgui.so": "33bf7ff2f09904eebedacfea57bf07fa19f13a4a65a21166da57d232188c44a0"
+          },
+          "resource_sha256": {},
+          "source_sha256": {
+            "src/imgui.xl": "2acc891b5b6a652d0a156fab0a0251a4417228d6fce0280968cb6832a59cf121",
+            "examples/frame.xl": "25abb405060c87e4092e42d0177d79bfc21cfd00dde11c755f600cfa7967e111",
+            "test/integration.xl": "11995998f65c32ae94e1c279741a41a7242327d73a909628f987c5cdeea84b6d"
+          },
+          "results": [
+            {
+              "case": "examples/frame.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/imgui/README.md": "2b25efa4eae710d1db5b90f90fea3ecd5f44b45190181aa74e0c7d6054770926",
+          "extlibs/imgui/xlang.package.json": "de5117f8cd4dcbcd7688c116306e3db01734c6cb6d79401d84e4ab7bdafb9ddc",
+          "extlibs/imgui/examples/frame.xl": "25abb405060c87e4092e42d0177d79bfc21cfd00dde11c755f600cfa7967e111",
+          "extlibs/imgui/native/libxlang_imgui.so": "33bf7ff2f09904eebedacfea57bf07fa19f13a4a65a21166da57d232188c44a0",
+          "extlibs/imgui/notices/dear_bindings-LICENSE.txt": "75108e16e8e33198c1fecc09741466cf1fbd4e4dea8e6e2a90efa44de317ff31",
+          "extlibs/imgui/notices/imgui-LICENSE.txt": "c80c5789748d955c4a650562baa0d750494e2c7128c2ca66aaebe2e3c4e198bf",
+          "extlibs/imgui/src/imgui.xl": "2acc891b5b6a652d0a156fab0a0251a4417228d6fce0280968cb6832a59cf121",
+          "extlibs/imgui/test/integration.xl": "11995998f65c32ae94e1c279741a41a7242327d73a909628f987c5cdeea84b6d"
+        }
+      }
+    },
+    "jieba": {
+      "win_x64": {
+        "qualification": {
+          "package": "jieba",
+          "platform": "win_x64",
+          "backend_version": "CppJieba 5.6.7; limonp 1.0.2",
+          "installed_resolver": true,
+          "runtime_sha256": {
+            "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+            "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+            "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+          },
+          "manifest_sha256": "79f0001da43685a227933019f5fb8dabf6cf933b8c11ec5b263dc01bc060c24b",
+          "native_sha256": {
+            "xlang_jieba.dll": "59369a60d6e94886f9750f7ee53083a88fff15527ca9a662dc36478eb209090c"
+          },
+          "resource_sha256": {
+            "resources/hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+            "resources/idf.utf8": "dbd1e03d72b2263cc8d84a4304ed77677eed9e7deaf43a1a5133bbba9733b535",
+            "resources/jieba.dict.utf8": "6f7d4350e8861ef4139b2e3a6fad05430c19ae71f4b8378190edecac8aae2e6a",
+            "resources/stop_words.utf8": "b788b8a939d2e2fe079abd579ea98f12f9fb84370bfd0dddd81bb9381f7ab42c",
+            "resources/user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3"
+          },
+          "source_sha256": {
+            "src/jieba.xl": "062aac3fd843689807f50618cb8f7fe5a6f100b8a2e59dad80b005b4285d0a45",
+            "examples/cut.xl": "b16a643fda64ac65db85693e47dd9e358c945759c1bd1aa0b24d5a678f93c89a",
+            "test/integration.xl": "893b357f78f098d37aa8505ce41183de231db9986643797675f0149623b81963"
+          },
+          "results": [
+            {
+              "case": "examples/cut.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/jieba/README.md": "2d6f9fb403480994ede7ae21437c4b8b30023d857ea151ab23652904a4b51483",
+          "extlibs/jieba/xlang.package.json": "79f0001da43685a227933019f5fb8dabf6cf933b8c11ec5b263dc01bc060c24b",
+          "extlibs/jieba/examples/cut.xl": "b16a643fda64ac65db85693e47dd9e358c945759c1bd1aa0b24d5a678f93c89a",
+          "extlibs/jieba/native/xlang_jieba.dll": "59369a60d6e94886f9750f7ee53083a88fff15527ca9a662dc36478eb209090c",
+          "extlibs/jieba/notices/cppjieba-LICENSE": "ba898a14f729ba5e9965da34e3eecd5edd3795f2cc5d7c923b815ba79bb851b0",
+          "extlibs/jieba/notices/limonp-LICENSE": "ba898a14f729ba5e9965da34e3eecd5edd3795f2cc5d7c923b815ba79bb851b0",
+          "extlibs/jieba/resources/hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+          "extlibs/jieba/resources/idf.utf8": "dbd1e03d72b2263cc8d84a4304ed77677eed9e7deaf43a1a5133bbba9733b535",
+          "extlibs/jieba/resources/jieba.dict.utf8": "6f7d4350e8861ef4139b2e3a6fad05430c19ae71f4b8378190edecac8aae2e6a",
+          "extlibs/jieba/resources/stop_words.utf8": "b788b8a939d2e2fe079abd579ea98f12f9fb84370bfd0dddd81bb9381f7ab42c",
+          "extlibs/jieba/resources/user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3",
+          "extlibs/jieba/src/jieba.xl": "062aac3fd843689807f50618cb8f7fe5a6f100b8a2e59dad80b005b4285d0a45",
+          "extlibs/jieba/test/integration.xl": "893b357f78f098d37aa8505ce41183de231db9986643797675f0149623b81963",
+          "examples/extlibs/data_format/jieba.xl": "b16a643fda64ac65db85693e47dd9e358c945759c1bd1aa0b24d5a678f93c89a"
+        }
+      },
+      "linux_x64": {
+        "qualification": {
+          "package": "jieba",
+          "platform": "linux_x64",
+          "backend_version": "CppJieba 5.6.7; limonp 1.0.2",
+          "installed_resolver": true,
+          "runtime_sha256": {
+            "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+            "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+            "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+          },
+          "manifest_sha256": "7e7467efead2bbcd954562c066eed301d5c326dd55689070ac18a0199dc20566",
+          "native_sha256": {
+            "libxlang_jieba.so": "909c893929c41feb3f12e9486e19e5e53668d47e04cc2c98ccdee37d7c6adb1d"
+          },
+          "resource_sha256": {
+            "resources/hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+            "resources/idf.utf8": "dbd1e03d72b2263cc8d84a4304ed77677eed9e7deaf43a1a5133bbba9733b535",
+            "resources/jieba.dict.utf8": "6f7d4350e8861ef4139b2e3a6fad05430c19ae71f4b8378190edecac8aae2e6a",
+            "resources/stop_words.utf8": "b788b8a939d2e2fe079abd579ea98f12f9fb84370bfd0dddd81bb9381f7ab42c",
+            "resources/user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3"
+          },
+          "source_sha256": {
+            "src/jieba.xl": "062aac3fd843689807f50618cb8f7fe5a6f100b8a2e59dad80b005b4285d0a45",
+            "examples/cut.xl": "b16a643fda64ac65db85693e47dd9e358c945759c1bd1aa0b24d5a678f93c89a",
+            "test/integration.xl": "893b357f78f098d37aa8505ce41183de231db9986643797675f0149623b81963"
+          },
+          "results": [
+            {
+              "case": "examples/cut.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/jieba/README.md": "2d6f9fb403480994ede7ae21437c4b8b30023d857ea151ab23652904a4b51483",
+          "extlibs/jieba/xlang.package.json": "7e7467efead2bbcd954562c066eed301d5c326dd55689070ac18a0199dc20566",
+          "extlibs/jieba/examples/cut.xl": "b16a643fda64ac65db85693e47dd9e358c945759c1bd1aa0b24d5a678f93c89a",
+          "extlibs/jieba/native/libxlang_jieba.so": "909c893929c41feb3f12e9486e19e5e53668d47e04cc2c98ccdee37d7c6adb1d",
+          "extlibs/jieba/notices/cppjieba-LICENSE": "ba898a14f729ba5e9965da34e3eecd5edd3795f2cc5d7c923b815ba79bb851b0",
+          "extlibs/jieba/notices/limonp-LICENSE": "ba898a14f729ba5e9965da34e3eecd5edd3795f2cc5d7c923b815ba79bb851b0",
+          "extlibs/jieba/resources/hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+          "extlibs/jieba/resources/idf.utf8": "dbd1e03d72b2263cc8d84a4304ed77677eed9e7deaf43a1a5133bbba9733b535",
+          "extlibs/jieba/resources/jieba.dict.utf8": "6f7d4350e8861ef4139b2e3a6fad05430c19ae71f4b8378190edecac8aae2e6a",
+          "extlibs/jieba/resources/stop_words.utf8": "b788b8a939d2e2fe079abd579ea98f12f9fb84370bfd0dddd81bb9381f7ab42c",
+          "extlibs/jieba/resources/user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3",
+          "extlibs/jieba/src/jieba.xl": "062aac3fd843689807f50618cb8f7fe5a6f100b8a2e59dad80b005b4285d0a45",
+          "extlibs/jieba/test/integration.xl": "893b357f78f098d37aa8505ce41183de231db9986643797675f0149623b81963",
+          "examples/extlibs/data_format/jieba.xl": "b16a643fda64ac65db85693e47dd9e358c945759c1bd1aa0b24d5a678f93c89a"
+        }
+      }
+    },
+    "pdf": {
+      "win_x64": {
+        "qualification": {
+          "package": "pdf",
+          "platform": "win_x64",
+          "backend_version": "PDFio 1.6.6",
+          "installed_resolver": true,
+          "runtime_sha256": {
+            "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+            "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+            "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+          },
+          "manifest_sha256": "3b356b75f1797058005fb9f3df79281fb1ec89e0468568db94811d0f384a69b2",
+          "native_sha256": {
+            "pdfio1.dll": "9cd7d277230e72d453a400b4aa24db16520b58cf7161e84998a918cc0dd77b19",
+            "xlang_pdf.dll": "51b2d5193d3402802debf4ab1066db5fce4bf148dd59837ffed603c5fc8357c3",
+            "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+          },
+          "resource_sha256": {},
+          "source_sha256": {
+            "src/pdf.xl": "4747416483ca1ab65beb000470e723307bbfd9b659139acb24bb63447ad67cf9",
+            "examples/document.xl": "c728f3c723833017dc0b3ba546d01f0e357e02bdb2f35336306cdabc86d7fb15",
+            "test/integration.xl": "da6319a2dcac262617f0f6f593e3f9de5ede211f49fe8a4d79cd7dcf71cff9f2"
+          },
+          "results": [
+            {
+              "case": "examples/document.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/pdf/README.md": "cba66c8c44cf3e3b04f929aaac4090f9492646e344f4af81b2cb65c6fe3d2466",
+          "extlibs/pdf/xlang.package.json": "3b356b75f1797058005fb9f3df79281fb1ec89e0468568db94811d0f384a69b2",
+          "extlibs/pdf/examples/document.xl": "c728f3c723833017dc0b3ba546d01f0e357e02bdb2f35336306cdabc86d7fb15",
+          "extlibs/pdf/native/pdfio1.dll": "9cd7d277230e72d453a400b4aa24db16520b58cf7161e84998a918cc0dd77b19",
+          "extlibs/pdf/native/xlang_pdf.dll": "51b2d5193d3402802debf4ab1066db5fce4bf148dd59837ffed603c5fc8357c3",
+          "extlibs/pdf/native/zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90",
+          "extlibs/pdf/notices/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "extlibs/pdf/notices/NOTICE": "7f08e9e1433efb261a0828e73ef59cb5950e8d5ff7d325ca5f7d81cc1d610ba4",
+          "extlibs/pdf/notices/zlib-LICENSE": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+          "extlibs/pdf/src/pdf.xl": "4747416483ca1ab65beb000470e723307bbfd9b659139acb24bb63447ad67cf9",
+          "extlibs/pdf/test/integration.xl": "da6319a2dcac262617f0f6f593e3f9de5ede211f49fe8a4d79cd7dcf71cff9f2",
+          "examples/extlibs/graphics/pdf.xl": "c728f3c723833017dc0b3ba546d01f0e357e02bdb2f35336306cdabc86d7fb15"
+        }
+      },
+      "linux_x64": {
+        "qualification": {
+          "package": "pdf",
+          "platform": "linux_x64",
+          "backend_version": "PDFio 1.6.6",
+          "installed_resolver": true,
+          "runtime_sha256": {
+            "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+            "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+            "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+          },
+          "manifest_sha256": "52a0364da5bdb4064d42710ddc78b2ec9552d71b1cf04bed826c368c88143b89",
+          "native_sha256": {
+            "libpdfio.so.1": "02df20e1d7d3b789f0f58a135f5ae025b0bd33583aa109aa408fad5ebf3cf392",
+            "libxlang_pdf.so": "ec7433e3f29b59f367a48cbcbf4135f51232974e0ca7181e8d82c636d72ef39b"
+          },
+          "resource_sha256": {},
+          "source_sha256": {
+            "src/pdf.xl": "4747416483ca1ab65beb000470e723307bbfd9b659139acb24bb63447ad67cf9",
+            "examples/document.xl": "c728f3c723833017dc0b3ba546d01f0e357e02bdb2f35336306cdabc86d7fb15",
+            "test/integration.xl": "da6319a2dcac262617f0f6f593e3f9de5ede211f49fe8a4d79cd7dcf71cff9f2"
+          },
+          "results": [
+            {
+              "case": "examples/document.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/pdf/README.md": "cba66c8c44cf3e3b04f929aaac4090f9492646e344f4af81b2cb65c6fe3d2466",
+          "extlibs/pdf/xlang.package.json": "52a0364da5bdb4064d42710ddc78b2ec9552d71b1cf04bed826c368c88143b89",
+          "extlibs/pdf/examples/document.xl": "c728f3c723833017dc0b3ba546d01f0e357e02bdb2f35336306cdabc86d7fb15",
+          "extlibs/pdf/native/libpdfio.so.1": "02df20e1d7d3b789f0f58a135f5ae025b0bd33583aa109aa408fad5ebf3cf392",
+          "extlibs/pdf/native/libxlang_pdf.so": "ec7433e3f29b59f367a48cbcbf4135f51232974e0ca7181e8d82c636d72ef39b",
+          "extlibs/pdf/notices/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "extlibs/pdf/notices/NOTICE": "7f08e9e1433efb261a0828e73ef59cb5950e8d5ff7d325ca5f7d81cc1d610ba4",
+          "extlibs/pdf/src/pdf.xl": "4747416483ca1ab65beb000470e723307bbfd9b659139acb24bb63447ad67cf9",
+          "extlibs/pdf/test/integration.xl": "da6319a2dcac262617f0f6f593e3f9de5ede211f49fe8a4d79cd7dcf71cff9f2"
+        }
+      }
+    },
+    "sciter": {
+      "win_x64": {
+        "qualification": {
+          "package": "sciter",
+          "platform": "win_x64",
+          "backend_version": "Sciter SDK f33df075d9eb2f8d252cb88f1b2c8096e56197ed and Sciter JS 6.0.5.7",
+          "installed_resolver": true,
+          "runtime_sha256": {
+            "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+            "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+            "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+          },
+          "manifest_sha256": "2bc19482adc9832bbc436685615905773e90f80e5e7758104c7de31b6a022af4",
+          "native_sha256": {
+            "xlang_sciter.dll": "fc7385170d2d8304c1b6049432a3ced33c0b269b12a04fa53310ee63bdcf36b9"
+          },
+          "resource_sha256": {
+            "resources/sciter-legacy.engine": "4d97528e157c55ef1fabe9e37a9697116ab66660d7da6163f90a3a7abf80dd56",
+            "resources/sciter-standard.engine": "c4f602ac049c99dc7f11df4a78219f32e260861499c465c4065dce9e930ea72a"
+          },
+          "source_sha256": {
+            "src/sciter.xl": "54d3f9f60a047cb0268af0cb9d2ec33526143bb424a518c72e4bacd1bdeb52c0",
+            "examples/window.xl": "ef6b21361a47ce6c7c82ab42c13363ba637f253f812f4b15adda64db0721d15a",
+            "test/integration.xl": "01d559e151f6430f73f68d4e847a1793f9a6b320aebd91fec4d2bbba2c107103"
+          },
+          "results": [
+            {
+              "case": "examples/window.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/sciter/README.md": "35cf1a2665d757f9a3c1e4d394aa9ff69e37ede935f62a888ae9b379c01dd28e",
+          "extlibs/sciter/xlang.package.json": "2bc19482adc9832bbc436685615905773e90f80e5e7758104c7de31b6a022af4",
+          "extlibs/sciter/examples/window.xl": "ef6b21361a47ce6c7c82ab42c13363ba637f253f812f4b15adda64db0721d15a",
+          "extlibs/sciter/include/sciter_binding_abi.h": "3c392bca83213626ba65229354f06a283fcb928cae9ab15998c01d1af9d07729",
+          "extlibs/sciter/native/xlang_sciter.dll": "fc7385170d2d8304c1b6049432a3ced33c0b269b12a04fa53310ee63bdcf36b9",
+          "extlibs/sciter/notices/license.htm": "a52733cc90fb112a730b67bbbe6fc1102fad644753af9bd584cab8ba0da3db49",
+          "extlibs/sciter/notices/SCITER-ENGINE-EULA.md": "18113280d6cd034a62059f6991b356694e9d1f8cc0a4ad03793738c7d15e0feb",
+          "extlibs/sciter/resources/sciter-legacy.engine": "4d97528e157c55ef1fabe9e37a9697116ab66660d7da6163f90a3a7abf80dd56",
+          "extlibs/sciter/resources/sciter-standard.engine": "c4f602ac049c99dc7f11df4a78219f32e260861499c465c4065dce9e930ea72a",
+          "extlibs/sciter/src/sciter.xl": "54d3f9f60a047cb0268af0cb9d2ec33526143bb424a518c72e4bacd1bdeb52c0",
+          "extlibs/sciter/test/integration.xl": "01d559e151f6430f73f68d4e847a1793f9a6b320aebd91fec4d2bbba2c107103",
+          "examples/extlibs/ui/sciter.xl": "ef6b21361a47ce6c7c82ab42c13363ba637f253f812f4b15adda64db0721d15a"
+        }
+      },
+      "linux_x64": {
+        "qualification": {
+          "package": "sciter",
+          "platform": "linux_x64",
+          "backend_version": "Sciter SDK f33df075d9eb2f8d252cb88f1b2c8096e56197ed and Sciter JS 6.0.5.7",
+          "installed_resolver": true,
+          "runtime_sha256": {
+            "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+            "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+            "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+          },
+          "manifest_sha256": "abc935284a73c628354b30ba5f8108dc8ef12b1ed8e4e0ecb056cab07212eb6f",
+          "native_sha256": {
+            "libxlang_sciter.so": "381d0c1a5042563328b9b0902be74b1ec6bd6219675381492bafaa6308b445f3"
+          },
+          "resource_sha256": {
+            "resources/sciter-legacy.engine": "a1682fbf55e004f1862d6ace31b5220121d20906bdbf308d0a9237b451e4db86",
+            "resources/sciter-standard.engine": "77925093ffd9629897e8467626b209d6f5088648a156810afae9f8678eb08d3a"
+          },
+          "source_sha256": {
+            "src/sciter.xl": "54d3f9f60a047cb0268af0cb9d2ec33526143bb424a518c72e4bacd1bdeb52c0",
+            "examples/window.xl": "ef6b21361a47ce6c7c82ab42c13363ba637f253f812f4b15adda64db0721d15a",
+            "test/integration.xl": "01d559e151f6430f73f68d4e847a1793f9a6b320aebd91fec4d2bbba2c107103"
+          },
+          "results": [
+            {
+              "case": "examples/window.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/sciter/README.md": "35cf1a2665d757f9a3c1e4d394aa9ff69e37ede935f62a888ae9b379c01dd28e",
+          "extlibs/sciter/xlang.package.json": "abc935284a73c628354b30ba5f8108dc8ef12b1ed8e4e0ecb056cab07212eb6f",
+          "extlibs/sciter/examples/window.xl": "ef6b21361a47ce6c7c82ab42c13363ba637f253f812f4b15adda64db0721d15a",
+          "extlibs/sciter/include/sciter_binding_abi.h": "3c392bca83213626ba65229354f06a283fcb928cae9ab15998c01d1af9d07729",
+          "extlibs/sciter/native/libxlang_sciter.so": "381d0c1a5042563328b9b0902be74b1ec6bd6219675381492bafaa6308b445f3",
+          "extlibs/sciter/notices/license.htm": "a52733cc90fb112a730b67bbbe6fc1102fad644753af9bd584cab8ba0da3db49",
+          "extlibs/sciter/notices/SCITER-ENGINE-EULA.md": "18113280d6cd034a62059f6991b356694e9d1f8cc0a4ad03793738c7d15e0feb",
+          "extlibs/sciter/resources/sciter-legacy.engine": "a1682fbf55e004f1862d6ace31b5220121d20906bdbf308d0a9237b451e4db86",
+          "extlibs/sciter/resources/sciter-standard.engine": "77925093ffd9629897e8467626b209d6f5088648a156810afae9f8678eb08d3a",
+          "extlibs/sciter/src/sciter.xl": "54d3f9f60a047cb0268af0cb9d2ec33526143bb424a518c72e4bacd1bdeb52c0",
+          "extlibs/sciter/test/integration.xl": "01d559e151f6430f73f68d4e847a1793f9a6b320aebd91fec4d2bbba2c107103"
+        }
+      }
+    },
+    "webview": {
+      "win_x64": {
+        "qualification": {
+          "package": "webview",
+          "platform": "win_x64",
+          "backend_version": "MSYS2 webview 0.12.0-3; WebView2",
+          "installed_resolver": true,
+          "runtime_sha256": {
+            "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+            "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+            "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+          },
+          "manifest_sha256": "f678093a6baae1aa3abcd117ff0057b8f046851cd20dbba81555fe4e554d19d4",
+          "native_sha256": {
+            "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+            "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+            "libwebview-0.12.dll": "a13223bb4aa6019c26bba4c15f5883c3d08fd0cb9f5b3953c6a408c98cbb34fc",
+            "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+            "xlang_webview.dll": "63f9107180072835c2bb6abfd9289c5530be801e4a71285ef4b629e811642b00"
+          },
+          "resource_sha256": {},
+          "source_sha256": {
+            "src/webview.xl": "09ab0c9fa9124b80340648f306801c212cdd14e721f69f68f38b4edf4d25c844",
+            "examples/window.xl": "4deeae36dc4b33b0b257362050c471776ffcdeb06a0ea5cd6df64a82ffb95dcd",
+            "test/integration.xl": "0412f88fe3c4e8b294e8a2bfc9a2c6f1c984e58313f69cf098693ef52cb0587a"
+          },
+          "results": [
+            {
+              "case": "examples/window.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/webview/README.md": "701b3e7ecd8957824e37d14ad7d4095306f38f1f5bd683dcc410b202355102eb",
+          "extlibs/webview/xlang.package.json": "f678093a6baae1aa3abcd117ff0057b8f046851cd20dbba81555fe4e554d19d4",
+          "extlibs/webview/examples/window.xl": "4deeae36dc4b33b0b257362050c471776ffcdeb06a0ea5cd6df64a82ffb95dcd",
+          "extlibs/webview/include/webview_binding_abi.h": "0b6dd3226455739fd21b04f110a77baafb6e94c7bd836a68624aa51f23922ce2",
+          "extlibs/webview/native/libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+          "extlibs/webview/native/libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+          "extlibs/webview/native/libwebview-0.12.dll": "a13223bb4aa6019c26bba4c15f5883c3d08fd0cb9f5b3953c6a408c98cbb34fc",
+          "extlibs/webview/native/libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+          "extlibs/webview/native/xlang_webview.dll": "63f9107180072835c2bb6abfd9289c5530be801e4a71285ef4b629e811642b00",
+          "extlibs/webview/notices/libgcc-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+          "extlibs/webview/notices/libgcc-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "extlibs/webview/notices/libstdc++-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+          "extlibs/webview/notices/libstdc++-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "extlibs/webview/notices/libwinpthread-COPYING": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177",
+          "extlibs/webview/notices/webview-LICENSE": "22c4c38a605ae5362bdbd795b4358f3599c7a7e58d4824c4ed55e3be192386e0",
+          "extlibs/webview/src/webview.xl": "09ab0c9fa9124b80340648f306801c212cdd14e721f69f68f38b4edf4d25c844",
+          "extlibs/webview/test/integration.xl": "0412f88fe3c4e8b294e8a2bfc9a2c6f1c984e58313f69cf098693ef52cb0587a",
+          "examples/extlibs/ui/webview.xl": "4deeae36dc4b33b0b257362050c471776ffcdeb06a0ea5cd6df64a82ffb95dcd"
+        }
+      },
+      "linux_x64": {
+        "qualification": {
+          "package": "webview",
+          "platform": "linux_x64",
+          "backend_version": "webview 0.12.0 with GTK size status fix; GTK 3 / WebKitGTK 4.1",
+          "installed_resolver": true,
+          "runtime_sha256": {
+            "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+            "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+            "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+          },
+          "manifest_sha256": "3d01c53f4dbbdf186608321f115a17ffd83dbf06703da692472be4ca7de20354",
+          "native_sha256": {
+            "libwebview.so": "03157e9f5762c287e6eeda4306e7b8ad5997288d89547f92e26616a6bffdfbd9",
+            "libxlang_webview.so": "8acd14344a6e7bc65bb875446c02e605a2a18d223ee70542649ed21973a295e8"
+          },
+          "resource_sha256": {},
+          "source_sha256": {
+            "src/webview.xl": "09ab0c9fa9124b80340648f306801c212cdd14e721f69f68f38b4edf4d25c844",
+            "examples/window.xl": "4deeae36dc4b33b0b257362050c471776ffcdeb06a0ea5cd6df64a82ffb95dcd",
+            "test/integration.xl": "0412f88fe3c4e8b294e8a2bfc9a2c6f1c984e58313f69cf098693ef52cb0587a"
+          },
+          "results": [
+            {
+              "case": "examples/window.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/webview/README.md": "701b3e7ecd8957824e37d14ad7d4095306f38f1f5bd683dcc410b202355102eb",
+          "extlibs/webview/xlang.package.json": "3d01c53f4dbbdf186608321f115a17ffd83dbf06703da692472be4ca7de20354",
+          "extlibs/webview/examples/window.xl": "4deeae36dc4b33b0b257362050c471776ffcdeb06a0ea5cd6df64a82ffb95dcd",
+          "extlibs/webview/include/webview_binding_abi.h": "0b6dd3226455739fd21b04f110a77baafb6e94c7bd836a68624aa51f23922ce2",
+          "extlibs/webview/native/libwebview.so": "03157e9f5762c287e6eeda4306e7b8ad5997288d89547f92e26616a6bffdfbd9",
+          "extlibs/webview/native/libxlang_webview.so": "8acd14344a6e7bc65bb875446c02e605a2a18d223ee70542649ed21973a295e8",
+          "extlibs/webview/notices/LICENSE": "22c4c38a605ae5362bdbd795b4358f3599c7a7e58d4824c4ed55e3be192386e0",
+          "extlibs/webview/src/webview.xl": "09ab0c9fa9124b80340648f306801c212cdd14e721f69f68f38b4edf4d25c844",
+          "extlibs/webview/test/integration.xl": "0412f88fe3c4e8b294e8a2bfc9a2c6f1c984e58313f69cf098693ef52cb0587a"
+        }
+      }
+    },
+    "libusb": {
+      "win_x64": {
+        "qualification": {
+          "package": "libusb",
+          "platform": "win_x64",
+          "backend_version": "MSYS2 libusb 1.0.30-1",
+          "installed_resolver": true,
+          "runtime_sha256": {
+            "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+            "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+            "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+          },
+          "manifest_sha256": "c75e1bbc410c03792be35cf3f918d6c6d83f4c8f8ffb13a373b23397d49c19d4",
+          "native_sha256": {
+            "libusb-1.0.dll": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+            "xlang_libusb.dll": "f68c28a13f348eb9f68d4206265e62afc32d19fa28eadd9524e8a1fd49c59077"
+          },
+          "resource_sha256": {},
+          "source_sha256": {
+            "src/libusb.xl": "47a77645c656ae223e74aa8560d6957578166309f28d9731b8ed9892dc18b33e",
+            "examples/devices.xl": "ac7b1a6ecd4189265f9f53646daa61b2b70e84a9360402456353a4a30dfd3cf9",
+            "test/integration.xl": "1d7199daff96fd33b01c89252266964277ef19bc729aadfe7fb830b0805a3898"
+          },
+          "results": [
+            {
+              "case": "examples/devices.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/libusb/README.md": "e77874f2a5e8ca452a30d412a3c0fe9e7aaead8c6849fb21cd97ba8f0e6958a1",
+          "extlibs/libusb/xlang.package.json": "c75e1bbc410c03792be35cf3f918d6c6d83f4c8f8ffb13a373b23397d49c19d4",
+          "extlibs/libusb/examples/devices.xl": "ac7b1a6ecd4189265f9f53646daa61b2b70e84a9360402456353a4a30dfd3cf9",
+          "extlibs/libusb/include/libusb_binding_abi.h": "8b4550c5fd2795285ea5d753aea3ffc73f6f007e64c6810275c716f024580576",
+          "extlibs/libusb/native/libusb-1.0.dll": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+          "extlibs/libusb/native/xlang_libusb.dll": "f68c28a13f348eb9f68d4206265e62afc32d19fa28eadd9524e8a1fd49c59077",
+          "extlibs/libusb/notices/libusb-COPYING": "5df07007198989c622f5d41de8d703e7bef3d0e79d62e24332ee739a452af62a",
+          "extlibs/libusb/src/libusb.xl": "47a77645c656ae223e74aa8560d6957578166309f28d9731b8ed9892dc18b33e",
+          "extlibs/libusb/test/integration.xl": "1d7199daff96fd33b01c89252266964277ef19bc729aadfe7fb830b0805a3898",
+          "examples/extlibs/system/libusb.xl": "ac7b1a6ecd4189265f9f53646daa61b2b70e84a9360402456353a4a30dfd3cf9"
+        }
+      },
+      "linux_x64": {
+        "qualification": {
+          "package": "libusb",
+          "platform": "linux_x64",
+          "backend_version": "libusb 1.0.29-2build1",
+          "installed_resolver": true,
+          "runtime_sha256": {
+            "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+            "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+            "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+          },
+          "manifest_sha256": "8f29fc857a7c7b654cee13e4c506a7f4e2f074d5cf7fbc419974ac319d6b9d62",
+          "native_sha256": {
+            "libusb-1.0.so.0": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+            "libxlang_libusb.so": "35d7135189004efae8d100c2a843e446a6ecf92db1a19feac471727956bbd2f8"
+          },
+          "resource_sha256": {},
+          "source_sha256": {
+            "src/libusb.xl": "47a77645c656ae223e74aa8560d6957578166309f28d9731b8ed9892dc18b33e",
+            "examples/devices.xl": "ac7b1a6ecd4189265f9f53646daa61b2b70e84a9360402456353a4a30dfd3cf9",
+            "test/integration.xl": "1d7199daff96fd33b01c89252266964277ef19bc729aadfe7fb830b0805a3898"
+          },
+          "results": [
+            {
+              "case": "examples/devices.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/libusb/README.md": "e77874f2a5e8ca452a30d412a3c0fe9e7aaead8c6849fb21cd97ba8f0e6958a1",
+          "extlibs/libusb/xlang.package.json": "8f29fc857a7c7b654cee13e4c506a7f4e2f074d5cf7fbc419974ac319d6b9d62",
+          "extlibs/libusb/examples/devices.xl": "ac7b1a6ecd4189265f9f53646daa61b2b70e84a9360402456353a4a30dfd3cf9",
+          "extlibs/libusb/include/libusb_binding_abi.h": "8b4550c5fd2795285ea5d753aea3ffc73f6f007e64c6810275c716f024580576",
+          "extlibs/libusb/native/libusb-1.0.so.0": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+          "extlibs/libusb/native/libxlang_libusb.so": "35d7135189004efae8d100c2a843e446a6ecf92db1a19feac471727956bbd2f8",
+          "extlibs/libusb/notices/copyright": "a627862d217aed18b58086a8711ebf9a66b0e090fa16f64ef92b59e920921b15",
+          "extlibs/libusb/src/libusb.xl": "47a77645c656ae223e74aa8560d6957578166309f28d9731b8ed9892dc18b33e",
+          "extlibs/libusb/test/integration.xl": "1d7199daff96fd33b01c89252266964277ef19bc729aadfe7fb830b0805a3898",
+          "examples/extlibs/system/libusb.xl": "ac7b1a6ecd4189265f9f53646daa61b2b70e84a9360402456353a4a30dfd3cf9"
+        }
+      }
+    }
+  }
+}
