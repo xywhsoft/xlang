@@ -42,6 +42,13 @@ $cases = @(
         ExpectedOutput = "null null`n"
     },
     @{
+        Name = "print_c_bool"
+        Source = "test\cases\stdlib_print_c_bool.xl"
+        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_JSONL_READ", "XRT_MODULE_XLONL_READ")
+        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_XLON_WRITE")
+        ExpectedOutput = "true false`ntrue false`n"
+    },
+    @{
         Name = "fs_scalar"
         Source = "test\cases\stdlib_fs_scalar_trim.xl"
         Required = @("XRT_MODULE_FILE", "XRT_MODULE_DIR", "XRT_MODULE_PATH")
