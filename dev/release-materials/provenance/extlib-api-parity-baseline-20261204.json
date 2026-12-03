@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-04",
+  "schema": 1,
+  "platform": "linux_x64",
+  "scannerSha256": "ec13b4bdc591aa9bf028673457f79dbe9b621ff5b20a1cc85aec375b65401d9b",
+  "headers": {
+    "leveldb": {
+      "headerSha256": {
+        "leveldb/c.h": "c29ed17863f91749b7f05892230dacb3a2b7e1ac45969abbef3a42d2810bcf1e"
+      },
+      "functionDeclarations": 68,
+      "macros": 1
+    },
+    "libusb": {
+      "headerSha256": {
+        "libusb.h": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b"
+      },
+      "functionDeclarations": 113,
+      "macros": 33
+    },
+    "postgresql": {
+      "headerSha256": {
+        "libpq-fe.h": "499d984421f5490be016f7d49a8599e7f8be120f0cf80c200e872265064be7c0"
+      },
+      "functionDeclarations": 187,
+      "macros": 6
+    },
+    "rocksdb": {
+      "headerSha256": {
+        "rocksdb/c.h": "64df7b64f82a768b49d5ca203eefd2101f3eacb68c0b9d44db459f403ca1c4ac"
+      },
+      "functionDeclarations": 883,
+      "macros": 1
+    },
+    "webview": {
+      "headerSha256": {
+        "webview/webview.h": "b7ee9f1d01a136d7cb58865cb6154d54cbe0e40392a949ce802268db7ba67d7e"
+      },
+      "functionDeclarations": 17,
+      "macros": 12,
+      "functions": {
+        "webview_bind": "webview_error_t (webview_t, const char *, void (*)(const char *, const char *, void *), void *)",
+        "webview_create": "webview_t (int, void *)",
+        "webview_destroy": "webview_error_t (webview_t)",
+        "webview_dispatch": "webview_error_t (webview_t, void (*)(webview_t, void *), void *)",
+        "webview_eval": "webview_error_t (webview_t, const char *)",
+        "webview_get_native_handle": "void *(webview_t, webview_native_handle_kind_t)",
+        "webview_get_window": "void *(webview_t)",
+        "webview_init": "webview_error_t (webview_t, const char *)",
+        "webview_navigate": "webview_error_t (webview_t, const char *)",
+        "webview_return": "webview_error_t (webview_t, const char *, int, const char *)",
+        "webview_run": "webview_error_t (webview_t)",
+        "webview_set_html": "webview_error_t (webview_t, const char *)",
+        "webview_set_size": "webview_error_t (webview_t, int, int, webview_hint_t)",
+        "webview_set_title": "webview_error_t (webview_t, const char *)",
+        "webview_terminate": "webview_error_t (webview_t)",
+        "webview_unbind": "webview_error_t (webview_t, const char *)",
+        "webview_version": "const webview_version_info_t *(void)"
+      }
+    }
+  }
+}
