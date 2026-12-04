@@ -1,0 +1,28 @@
+export const c_int LOG_CB_GLOBAL = 1
+export const c_int LOG_CB_CONTEXT = 2
+
+export typedef LogCallback = func(point, c_int, string)
+typedef _NativeLogCallback = func(point, c_int, point) as c_int
+
+extern "xl_usb_context_allocate" @header("libusb_log_abi.h") @no_raise func _allocateContext() as point
+extern "xl_usb_init_context_prepared" @header("libusb_log_abi.h") @no_raise @c_array_group(1,1,2,"int",3) @c_array_record(1,"libusb_init_option") @c_array_field(1,"option",0,"value") @c_array_field(1,"value.ival",1,"value") func _initContextPrepared(point context, array<c_uint> kinds, array<c_int> values, int count = -1) as c_int
+extern "xl_usb_set_log_callback" @header("libusb_log_abi.h") @no_raise @c_owned_callback(2,-1,"XlUsbAsyncOwner",-99) func _setLogCallback(point context, c_int mode, _NativeLogCallback? callback) as c_int
+extern "xl_usb_log_message" @header("libusb_log_abi.h") @no_raise @c_result("cstring") func _logMessage(point message) as string
+export extern "xl_usb_log_callback_failures" @header("libusb_log_abi.h") @no_raise func logCallbackFailures() as uint64
+
+func _adaptLogCallback(LogCallback? callback) as _NativeLogCallback?
+    if callback == null then return null end
+    LogCallback listener = callback
+    return func(point source, c_int level, point message) as c_int
+        try
+            listener(source, level, _logMessage(message))
+            return SUCCESS
+        catch error
+            return ERROR_OTHER
+        end
+    end
+end
+
+export func setGlobalLogCallback(LogCallback? callback = null) as c_int
+    return _setLogCallback(null, LOG_CB_GLOBAL, _adaptLogCallback(callback))
+end

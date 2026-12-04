@@ -13,7 +13,11 @@
 #define API
 #endif
 
-struct libusb_context { int active; };
+struct libusb_context {
+    int active;
+    int log_level;
+    libusb_log_cb log;
+};
 struct libusb_device { unsigned index, refs; };
 struct libusb_device_handle {
     libusb_device *device;
@@ -50,6 +54,8 @@ static libusb_pollfd_added_cb poll_added;
 static libusb_pollfd_removed_cb poll_removed;
 static void *poll_userdata;
 static unsigned hotplug_iteration;
+static int default_log_level;
+static libusb_log_cb global_log;
 
 typedef struct {
     libusb_hotplug_callback_fn callback;
@@ -69,21 +75,51 @@ typedef struct {
 
 static Pending pending[8];
 
+static void emit_log(libusb_context *ctx, enum libusb_log_level level, const char *message)
+{
+    if ((int)level > ctx->log_level) return;
+    if (global_log) global_log(NULL, level, message);
+    if (ctx->log) ctx->log(ctx, level, message);
+}
+
+API void xl_usb_fixture_log(void)
+{
+    assert(context.active);
+    emit_log(&context, LIBUSB_LOG_LEVEL_WARNING, "fixture worker log");
+}
+
 API int LIBUSB_CALL libusb_init_context(libusb_context **ctx, const struct libusb_init_option options[],
                                        int count)
 {
-    assert(!context.active && (count == 0) == (options == NULL));
-    if (count) {
-        assert(count == 3);
-        assert(options[0].option == LIBUSB_OPTION_LOG_LEVEL);
-        assert(options[0].value.ival == LIBUSB_LOG_LEVEL_WARNING);
-        assert(options[1].option == LIBUSB_OPTION_NO_DEVICE_DISCOVERY && options[1].value.ival == 0);
-        assert(options[2].option == LIBUSB_OPTION_LOG_LEVEL);
-        int level = options[2].value.ival;
-        if (level < LIBUSB_LOG_LEVEL_NONE || level > LIBUSB_LOG_LEVEL_DEBUG)
-            return LIBUSB_ERROR_INVALID_PARAM;
-        assert(level == LIBUSB_LOG_LEVEL_NONE);
+    assert(!context.active && count >= 1 && options);
+    context.log = NULL;
+    context.log_level = default_log_level;
+    for (int i = 0; i < count; ++i) {
+        switch (options[i].option) {
+        case LIBUSB_OPTION_LOG_CB:
+            assert(options[i].value.log_cbval);
+            context.log = options[i].value.log_cbval;
+            break;
+        case LIBUSB_OPTION_LOG_LEVEL:
+            context.log_level = options[i].value.ival;
+            if (context.log_level < LIBUSB_LOG_LEVEL_NONE ||
+                context.log_level > LIBUSB_LOG_LEVEL_DEBUG)
+                return LIBUSB_ERROR_INVALID_PARAM;
+            break;
+        case LIBUSB_OPTION_NO_DEVICE_DISCOVERY:
+            assert(i == 2 && count == 4 && options[i].value.ival == 0);
+            assert(options[i - 1].option == LIBUSB_OPTION_LOG_LEVEL);
+            assert(options[i - 1].value.ival == LIBUSB_LOG_LEVEL_WARNING);
+            assert(options[i + 1].option == LIBUSB_OPTION_LOG_LEVEL);
+            break;
+        case LIBUSB_OPTION_USE_USBDK:
+            emit_log(&context, LIBUSB_LOG_LEVEL_WARNING, "fixture init failed");
+            return LIBUSB_ERROR_NOT_FOUND;
+        default:
+            assert(0);
+        }
     }
+    assert(context.log);
     context.active = 1;
     visible_child = &devices[1];
     next_scan_fails = 0;
@@ -97,6 +133,7 @@ API int LIBUSB_CALL libusb_init_context(libusb_context **ctx, const struct libus
     hotplug_iteration = 0;
     next_hotplug = 0;
     memset(hotplug, 0, sizeof(hotplug));
+    emit_log(&context, LIBUSB_LOG_LEVEL_WARNING, "fixture init");
     *ctx = &context;
     return 0;
 }
@@ -114,7 +151,9 @@ API void LIBUSB_CALL libusb_exit(libusb_context *ctx)
         poll_removed(17, poll_userdata);
     }
     for (unsigned i = 0; i < next_hotplug; ++i) assert(!hotplug[i].callback || hotplug[i].removed);
+    emit_log(&context, LIBUSB_LOG_LEVEL_WARNING, "fixture exit");
     context.active = 0;
+    context.log = NULL;
 }
 
 API libusb_device * LIBUSB_CALL libusb_ref_device(libusb_device *device)
@@ -132,6 +171,7 @@ API void LIBUSB_CALL libusb_unref_device(libusb_device *device)
 
 API ssize_t LIBUSB_CALL libusb_get_device_list(libusb_context *ctx, libusb_device ***list)
 {
+    emit_log(ctx, LIBUSB_LOG_LEVEL_WARNING, "fixture devices");
     assert(ctx == &context && context.active);
     if (next_scan_fails) {
         next_scan_fails = 0;
@@ -534,12 +574,21 @@ API int LIBUSB_CALLV libusb_set_option(libusb_context *ctx, enum libusb_option o
         va_start(args, option);
         const int level = va_arg(args, int);
         va_end(args);
-        return level >= LIBUSB_LOG_LEVEL_NONE && level <= LIBUSB_LOG_LEVEL_DEBUG
-            ? LIBUSB_SUCCESS : LIBUSB_ERROR_INVALID_PARAM;
+        if (level < LIBUSB_LOG_LEVEL_NONE || level > LIBUSB_LOG_LEVEL_DEBUG)
+            return LIBUSB_ERROR_INVALID_PARAM;
+        if (ctx) ctx->log_level = level;
+        else default_log_level = level;
+        return LIBUSB_SUCCESS;
     }
     if (option == LIBUSB_OPTION_NO_DEVICE_DISCOVERY) return LIBUSB_SUCCESS;
     if (option == LIBUSB_OPTION_USE_USBDK) return LIBUSB_ERROR_NOT_FOUND;
     return LIBUSB_ERROR_INVALID_PARAM;
+}
+
+API void LIBUSB_CALL libusb_set_log_cb(libusb_context *ctx, libusb_log_cb callback, int mode)
+{
+    assert(!ctx && mode == LIBUSB_LOG_CB_GLOBAL && (!!callback != !!global_log));
+    global_log = callback;
 }
 
 static int open_handle(libusb_device *device, libusb_device_handle **handle, int wrapped)

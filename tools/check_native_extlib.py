@@ -132,6 +132,8 @@ def main():
         if 'test/context_options_host.xl' in metadata['coverage']['tests']:
             cases.update({'test/context_options_host.xl': 'libusb context options host ok',
                           'examples/context_options.xl': 'libusb context options example ok'})
+        if 'examples/logging.xl' in metadata['coverage']['tests']:
+            cases['examples/logging.xl'] = 'libusb logging example ok'
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),

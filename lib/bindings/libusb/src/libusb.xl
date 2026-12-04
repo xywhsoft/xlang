@@ -341,17 +341,23 @@ end
 export class Context
     private point handle
 
-    create(array<InitOption>? options = null)
+    create(array<InitOption>? options = null, LogCallback? logCallback = null)
         self.handle = null
-        if options != null and options.length > 0 then
-            self.handle = _configuredContext(options)
-        else
-            self.handle = _create()
-        end
-        c_int status = _status(self.handle)
-        if status != 0 then
+        try
+            if logCallback != null or (options != null and options.length > 0) then
+                self.handle = _allocateContext()
+                if self.handle == null then check(ERROR_NO_MEM) end
+                if logCallback != null then
+                    check(_setLogCallback(self.handle, LOG_CB_CONTEXT, _adaptLogCallback(logCallback)))
+                end
+                check(_initializeContext(self.handle, options))
+            else
+                self.handle = _create()
+                check(_status(self.handle))
+            end
+        catch error
             self.close()
-            check(status)
+            throw
         end
     end
 
@@ -411,6 +417,10 @@ export class Context
 
     func setLogLevel(c_int level) as c_int
         return _setLogLevel(self.checked(), level)
+    end
+
+    func setLogCallback(LogCallback? callback = null, c_int mode = LOG_CB_CONTEXT) as c_int
+        return _setLogCallback(self.checked(), mode, _adaptLogCallback(callback))
     end
 
     func setDebug(c_int level)

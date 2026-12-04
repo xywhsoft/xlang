@@ -328,3 +328,30 @@ available product strings on the current backend.
 
 Run `xl run examples/context_options.xl` to configure a context and compare
 localized messages. The example requires no connected device.
+
+### Logging callbacks
+
+Pass `logCallback=` to `Context()` to observe initialization messages.
+`OPTION_LOG_CB` can mark the position of that callback in an ordered
+initialization list. Its integer field is zero.
+`Context.setLogCallback()` replaces or clears a context callback.
+`setGlobalLogCallback()` manages the process-wide callback. The
+`LOG_CB_GLOBAL` and `LOG_CB_CONTEXT` flags can be combined when setting
+both with `Context.setLogCallback()`. A process callback remains active
+until it is replaced or cleared.
+
+The callback receives the native context identity, log level and a copied
+message. The context identity is null for process-wide deliveries and
+is valid for identification during the callback. The backend may make
+both deliveries for one message. It calls the logger on the originating
+thread, including during initialization or shutdown. Keep the logger
+short, synchronize shared callback state, and avoid reentering libusb.
+Install or clear the process-wide hook while other libusb activity is
+quiescent. Replacement of an existing handler retains any active
+registration until its invocation returns. A callback exception adds to
+`logCallbackFailures()` and lets the originating USB operation finish.
+
+Set `XLANG_USB_SHOW_LOG=1` and run `xl run examples/logging.xl` to display
+native startup and enumeration messages. The build options of the loaded libusb and the
+`LIBUSB_DEBUG` environment variable control which messages are emitted.
+[libusb logging contract](https://github.com/libusb/libusb/blob/v1.0.30/libusb/core.c)

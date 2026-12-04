@@ -1,0 +1,23 @@
+import libusb
+
+func main(...)
+    bool show = (env.get("XLANG_USB_SHOW_LOG") ?? "") == "1"
+    auto logger = func(point source, c_int level, string message)
+        if show then println(message) end
+    end
+    assert libusb.setGlobalLogCallback(func(point source, c_int level, string message)
+    end) == libusb.SUCCESS
+    try
+        auto context = libusb.Context([libusb.InitOption(libusb.OPTION_LOG_LEVEL, libusb.LOG_LEVEL_DEBUG)],
+                                      logCallback=logger)
+        try
+            context.devices()
+            assert context.setLogCallback() == libusb.SUCCESS
+        finally
+            context.close()
+        end
+    finally
+        assert libusb.setGlobalLogCallback() == libusb.SUCCESS
+    end
+    println("libusb logging example ok")
+end

@@ -71,6 +71,9 @@ def main():
         if (clone / 'test/context_options_fixture.xl').is_file():
             environ['XLANG_USB_SYSTEM_HANDLE_WIDTH'] = '64' if windows else '32'
             cases['test/context_options_fixture.xl'] = 'libusb context options fixture ok'
+        logging = (clone / 'test/logging_fixture.xl').is_file()
+        if logging:
+            cases['test/logging_fixture.xl'] = 'libusb logging fixture ok'
         run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *linker,
              '-isystem', clone / 'include', backend, *libraries, '-o', native / vendor],
             os.environ, work, args.timeout)
@@ -101,6 +104,11 @@ def main():
             output = run([sys.executable, thread_probe, '--package-root', work, '--cached-string-fixture'],
                          {**environ, 'XLANG_LIBUSB_FIXTURE_STRING_DELAY': '1'}, work, args.timeout)
             report['cached_string_thread_aliases'] = json.loads(output)
+        if logging:
+            log_probe = Path(__file__).with_name('check_libusb_logging_threads.py')
+            output = run([sys.executable, log_probe, '--native-directory', native],
+                         environ, work, args.timeout)
+            report['logging_threads'] = json.loads(output)
     result = json.dumps(report, indent=2) + '\n'
     if args.receipt:
         args.receipt.write_text(result, encoding='utf-8')

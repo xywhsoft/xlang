@@ -1,0 +1,73 @@
+import libusb
+
+class Messages
+    array<string> text = []
+    array<point> source = []
+    array<c_int> level = []
+
+    func add(point source, c_int level, string message)
+        self.source.append(source)
+        self.level.append(level)
+        self.text.append(message)
+    end
+end
+
+func record(Messages messages) as libusb.LogCallback
+    return func(point source, c_int level, string message)
+        messages.add(source, level, message)
+    end
+end
+
+func checkFailedInit()
+    auto received = Messages()
+    bool failed = false
+    try
+        auto context = libusb.Context([libusb.InitOption(libusb.OPTION_LOG_CB),
+            libusb.InitOption(libusb.OPTION_LOG_LEVEL, libusb.LOG_LEVEL_WARNING),
+            libusb.InitOption(libusb.OPTION_USE_USBDK)], logCallback=record(received))
+        context.close()
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed and received.text.length == 1 and received.text[0] == "fixture init failed"
+    auto context = libusb.Context()
+    context.close()
+end
+
+func main(...)
+    auto globalMessages = Messages()
+    auto localMessages = Messages()
+    auto combined = Messages()
+    assert libusb.setGlobalLogCallback(record(globalMessages)) == libusb.SUCCESS
+    auto context = libusb.Context([libusb.InitOption(libusb.OPTION_LOG_LEVEL, libusb.LOG_LEVEL_WARNING)],
+                                  logCallback=record(localMessages))
+    assert globalMessages.text.length == 1 and localMessages.text.length == 1
+    assert globalMessages.text[0] == "fixture init" and localMessages.text[0] == "fixture init"
+    assert globalMessages.source[0] == null and localMessages.source[0] != null
+    assert localMessages.level[0] == libusb.LOG_LEVEL_WARNING
+    context.devices()
+    assert globalMessages.text.length == 2 and localMessages.text.length == 2
+    assert localMessages.source[0] == localMessages.source[1]
+    assert context.setLogCallback(record(combined), c_int(4)) == libusb.ERROR_INVALID_PARAM
+    assert context.setLogCallback(record(combined), c_int(3)) == libusb.SUCCESS
+    context.devices()
+    assert combined.text.length == 2 and combined.text[1] == "fixture devices"
+    assert combined.source[0] == null and combined.source[1] == localMessages.source[0]
+    assert globalMessages.text.length == 2 and localMessages.text.length == 2
+    assert context.setLogCallback() == libusb.SUCCESS
+    context.devices()
+    assert combined.text.length == 3 and combined.source[2] == null
+
+    uint64 before = libusb.logCallbackFailures()
+    assert context.setLogCallback(func(point source, c_int level, string message)
+        throw RuntimeError "logger exception"
+    end) == libusb.SUCCESS
+    assert context.devices().length == 2
+    assert libusb.logCallbackFailures() == before + uint64(1)
+    context.close()
+    assert libusb.logCallbackFailures() == before + uint64(2)
+    assert combined.text.length == 5 and combined.text[4] == "fixture exit"
+    assert libusb.setGlobalLogCallback() == libusb.SUCCESS
+    checkFailedInit()
+    println("libusb logging fixture ok")
+end

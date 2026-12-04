@@ -18,9 +18,13 @@
 struct XlUsbHotplug;
 struct XlUsbDeviceRef;
 struct XlUsbPollNotifiers;
+struct XlUsbLogListener;
 
-typedef struct {
+typedef struct Usb {
     libusb_context *native;
+    libusb_context *log_native;
+    struct Usb *log_next;
+    struct XlUsbLogListener *log_listener;
     atomic_uint refs;
     _Atomic(struct XlUsbHotplug *) retired_hotplug;
     atomic_bool poll_notifier_lock;

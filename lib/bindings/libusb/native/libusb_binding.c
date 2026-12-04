@@ -4,6 +4,7 @@
 #include <string.h>
 #include "libusb_internal.h"
 #include "../include/libusb_binding_abi.h"
+#include "libusb_logging.h"
 
 #define API XL_USB_API
 
@@ -30,15 +31,22 @@ void xl_usb_retain_context(Usb *context)
     atomic_fetch_add_explicit(&context->refs, 1, memory_order_relaxed);
 }
 
-static Usb *create_context(const struct libusb_init_option *options, int count)
+API void *xl_usb_context_allocate(void)
 {
     Usb *context = calloc(1, sizeof(*context));
     if (!context) return NULL;
     atomic_init(&context->refs, 1);
     atomic_init(&context->retired_hotplug, NULL);
+    context->status = LIBUSB_ERROR_OTHER;
+    return context;
+}
+
+API int xl_usb_init_context_prepared(void *handle, const libusb_init_option *options, int count)
+{
+    Usb *context = handle;
     if (count < 0 || (count && !options)) {
         context->status = LIBUSB_ERROR_INVALID_PARAM;
-        return context;
+        return context->status;
     }
     for (int i = 0; i < count; ++i) {
         switch (options[i].option) {
@@ -46,17 +54,28 @@ static Usb *create_context(const struct libusb_init_option *options, int count)
         case LIBUSB_OPTION_USE_USBDK:
         case LIBUSB_OPTION_NO_DEVICE_DISCOVERY:
             break;
+        case LIBUSB_OPTION_LOG_CB:
+            if (!options[i].value.ival) break;
+            /* A managed callback never arrives as an integer option value. */
+            /* fall through */
         default:
             context->status = LIBUSB_ERROR_INVALID_PARAM;
-            return context;
+            return context->status;
         }
     }
-    context->status = libusb_init_context(&context->native, options, count);
+    context->status = xl_usb_logging_init(context, options, count);
     if (!context->status) {
         context->status = xl_usb_device_queries_init(context);
         if (context->status) libusb_exit(context->native);
         else xl_usb_poll_notifiers_init(context);
     }
+    return context->status;
+}
+
+static Usb *create_context(const libusb_init_option *options, int count)
+{
+    Usb *context = xl_usb_context_allocate();
+    if (context) xl_usb_init_context_prepared(context, options, count);
     return context;
 }
 
@@ -79,6 +98,7 @@ API void xl_usb_dispose(Usb *context)
         }
         xl_usb_poll_notifiers_dispose(context);
         xl_usb_hotplug_dispose(context);
+        xl_usb_logging_dispose(context);
         free(context);
     }
 }
