@@ -1,0 +1,26 @@
+import freetype
+
+func main(...)
+    auto face = freetype.open(env.get("XLANG_FONT_FIXTURE") ?? "")
+    face.setPixelSize(24)
+    assert(face.loadChar(c_ulong(65), freetype.FT_LOAD_NO_BITMAP) == 0)
+    auto glyphStatus, glyph = face.getGlyph()
+    auto strokerStatus, stroker = face.newStroker()
+    face.close()
+    if glyphStatus != 0 or glyph == null then throw RuntimeError "Unable to capture outline" end
+    if strokerStatus != 0 or stroker == null then throw RuntimeError "Unable to create stroker" end
+
+    assert(stroker.set(c_long(64), freetype.FT_STROKER_LINECAP_ROUND, freetype.FT_STROKER_LINEJOIN_ROUND) == 0)
+    auto status, expanded = stroker.strokeBorder(glyph, false)
+    stroker.close()
+    if status != 0 or expanded == null then throw RuntimeError "Unable to stroke outside border" end
+    auto originalBox = glyph.outlineControlBox()
+    auto expandedBox = expanded.outlineControlBox()
+    assert(expandedBox.xMin < originalBox.xMin)
+    assert(expandedBox.xMax > originalBox.xMax)
+    glyph.close()
+    assert(expanded.convertToBitmap() == 0)
+    assert(expanded.bitmap() != null)
+    expanded.close()
+    println("FreeType stroker example ok")
+end

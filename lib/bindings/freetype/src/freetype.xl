@@ -184,6 +184,10 @@ export class Face
         return GlyphImage.emptyImage(_glyphOwner(self.checked()), format)
     end
 
+    func newStroker() as (c_int,Stroker?)
+        return Stroker.fromLibrary(_glyphOwner(self.checked()))
+    end
+
     func kerning(c_uint leftGlyph, c_uint rightGlyph, c_uint mode=FT_KERNING_DEFAULT) as (c_int,c_long,c_long)
         return _kerning(_nativeFace(self.checked()), leftGlyph, rightGlyph, mode)
     end

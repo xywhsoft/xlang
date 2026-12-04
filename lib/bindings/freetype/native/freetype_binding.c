@@ -1,4 +1,4 @@
-#include "../include/freetype_glyph_abi.h"
+#include "../include/freetype_stroker_abi.h"
 
 #include <limits.h>
 #include <stdint.h>
@@ -28,6 +28,18 @@ typedef struct {
     Font *font;
     FT_Glyph glyph;
 } GlyphImage;
+
+typedef enum { PATH_READY, PATH_OPEN, PATH_FAILED } StrokerState;
+
+typedef struct {
+    Font *font;
+    FT_Stroker native;
+    StrokerState path;
+#if FREETYPE_MAJOR == 2 && FREETYPE_MINOR < 15
+    FT_Vector end;
+    FT_Bool has_segment;
+#endif
+} Stroker;
 
 #ifdef _WIN32
 static unsigned long read_font(FT_Stream stream, unsigned long offset,
@@ -373,4 +385,277 @@ API FT_Error xl_ft_glyph_to_bitmap(void *handle, FT_UInt mode, FT_Pos x, FT_Pos 
     FT_Error status = render_glyph(&image->glyph, mode, x, y);
     if (!status && image->glyph == source->glyph) status = FT_Glyph_Copy(source->glyph, &image->glyph);
     return publish_glyph(image, status, output);
+}
+
+API FT_Error xl_ft_stroker_new(void *handle, void **output)
+{
+    *output = NULL;
+    Font *font = handle ? handle : make_font();
+    if (!font) return FT_Err_Out_Of_Memory;
+    FT_Error status = font->error;
+    Stroker *stroker = NULL;
+    if (!status) {
+        if (font->references < SIZE_MAX) stroker = calloc(1, sizeof(*stroker));
+        status = stroker ? FT_Stroker_New(font->library, &stroker->native) : FT_Err_Out_Of_Memory;
+    }
+    if (status) {
+        free(stroker);
+        if (!handle) release_font(font);
+        return status;
+    }
+    if (handle) ++font->references;
+    stroker->font = font;
+    *output = stroker;
+    return FT_Err_Ok;
+}
+
+API void xl_ft_stroker_done(void *handle)
+{
+    Stroker *stroker = handle;
+    if (!stroker) return;
+    FT_Stroker_Done(stroker->native);
+    release_font(stroker->font);
+    free(stroker);
+}
+
+API FT_Error xl_ft_stroker_set(void *handle, FT_Fixed radius, FT_UInt cap, FT_UInt join, FT_Fixed limit)
+{
+    Stroker *stroker = handle;
+    if (cap > FT_STROKER_LINECAP_SQUARE || join > FT_STROKER_LINEJOIN_MITER_FIXED)
+        return FT_Err_Invalid_Argument;
+    FT_Stroker_Set(stroker->native, radius, (FT_Stroker_LineCap)cap, (FT_Stroker_LineJoin)join, limit);
+    stroker->path = PATH_READY;
+    return FT_Err_Ok;
+}
+
+API void xl_ft_stroker_rewind(void *handle)
+{
+    Stroker *stroker = handle;
+    FT_Stroker_Rewind(stroker->native);
+    stroker->path = PATH_READY;
+}
+
+static FT_Error stroke_path_status(Stroker *stroker, FT_Error status, StrokerState on_success)
+{
+    stroker->path = status ? PATH_FAILED : on_success;
+    return status;
+}
+
+API FT_Error xl_ft_stroker_parse(void *handle, FT_Outline *outline, FT_Bool open)
+{
+    Stroker *stroker = handle;
+    if (!outline) return FT_Err_Invalid_Outline;
+    return stroke_path_status(stroker, FT_Stroker_ParseOutline(stroker->native, outline, open), PATH_READY);
+}
+
+API FT_Error xl_ft_stroker_begin(void *handle, const FT_Vector *to, FT_Bool open)
+{
+    Stroker *stroker = handle;
+    if (stroker->path != PATH_READY) return FT_Err_Invalid_Argument;
+    FT_Vector position = *to;
+#if FREETYPE_MAJOR == 2 && FREETYPE_MINOR < 15
+    stroker->end = position;
+    stroker->has_segment = 0;
+#endif
+    return stroke_path_status(stroker, FT_Stroker_BeginSubPath(stroker->native, &position, open), PATH_OPEN);
+}
+
+API FT_Error xl_ft_stroker_end(void *handle)
+{
+    Stroker *stroker = handle;
+    if (stroker->path != PATH_OPEN) return FT_Err_Invalid_Argument;
+#if FREETYPE_MAJOR == 2 && FREETYPE_MINOR < 15
+    /* Older FreeType requires callers to skip EndSubPath for an empty path. */
+    if (!stroker->has_segment) return stroke_path_status(stroker, FT_Err_Ok, PATH_READY);
+#endif
+    return stroke_path_status(stroker, FT_Stroker_EndSubPath(stroker->native), PATH_READY);
+}
+
+#if FREETYPE_MAJOR == 2 && FREETYPE_MINOR < 15
+static int adjacent(FT_Pos a, FT_Pos b)
+{
+    return a == b || (a < b ? a + 1 == b : b + 1 == a);
+}
+
+/* Match the old stroker's FT_IS_SMALL checks on successive curve points. */
+static int coincident(FT_Vector a, FT_Vector b)
+{
+    return adjacent(a.x, b.x) && adjacent(a.y, b.y);
+}
+#endif
+
+API FT_Error xl_ft_stroker_line(void *handle, const FT_Vector *to)
+{
+    Stroker *stroker = handle;
+    if (stroker->path != PATH_OPEN) return FT_Err_Invalid_Argument;
+    FT_Vector position = *to;
+#if FREETYPE_MAJOR == 2 && FREETYPE_MINOR < 15
+    stroker->has_segment |= position.x != stroker->end.x || position.y != stroker->end.y;
+    stroker->end = position;
+#endif
+    return stroke_path_status(stroker, FT_Stroker_LineTo(stroker->native, &position), PATH_OPEN);
+}
+
+API FT_Error xl_ft_stroker_conic(void *handle, const FT_Vector *control, const FT_Vector *to)
+{
+    Stroker *stroker = handle;
+    if (stroker->path != PATH_OPEN) return FT_Err_Invalid_Argument;
+    FT_Vector via = *control, position = *to;
+#if FREETYPE_MAJOR == 2 && FREETYPE_MINOR < 15
+    stroker->has_segment |= !coincident(stroker->end, via) || !coincident(via, position);
+    stroker->end = position;
+#endif
+    return stroke_path_status(stroker, FT_Stroker_ConicTo(stroker->native, &via, &position), PATH_OPEN);
+}
+
+API FT_Error xl_ft_stroker_cubic(void *handle, const FT_Vector *first, const FT_Vector *second, const FT_Vector *to)
+{
+    Stroker *stroker = handle;
+    if (stroker->path != PATH_OPEN) return FT_Err_Invalid_Argument;
+    FT_Vector via1 = *first, via2 = *second, position = *to;
+#if FREETYPE_MAJOR == 2 && FREETYPE_MINOR < 15
+    stroker->has_segment |= !coincident(stroker->end, via1) || !coincident(via1, via2) || !coincident(via2, position);
+    stroker->end = position;
+#endif
+    return stroke_path_status(stroker, FT_Stroker_CubicTo(stroker->native, &via1, &via2, &position), PATH_OPEN);
+}
+
+API FT_Error xl_ft_stroker_counts(void *handle, FT_UInt *points, FT_UInt *contours)
+{
+    Stroker *stroker = handle;
+    *points = *contours = 0;
+    if (stroker->path != PATH_READY) return FT_Err_Invalid_Argument;
+    return FT_Stroker_GetCounts(stroker->native, points, contours);
+}
+
+API FT_Error xl_ft_stroker_border_counts(void *handle, FT_UInt border, FT_UInt *points, FT_UInt *contours)
+{
+    Stroker *stroker = handle;
+    *points = *contours = 0;
+    if (stroker->path != PATH_READY || border > FT_STROKER_BORDER_RIGHT) return FT_Err_Invalid_Argument;
+    return FT_Stroker_GetBorderCounts(stroker->native, (FT_StrokerBorder)border, points, contours);
+}
+
+static FT_Error copy_outline_with_capacity(FT_Library library, const FT_Outline *source, FT_UInt points,
+                                           FT_UInt contours, FT_Outline *target)
+{
+    if (points > FT_OUTLINE_POINTS_MAX - (FT_UInt)source->n_points ||
+        contours > FT_OUTLINE_CONTOURS_MAX - (FT_UInt)source->n_contours) return FT_Err_Array_Too_Large;
+    FT_Error status = FT_Outline_New(library, points + source->n_points,
+                                     (FT_Int)(contours + source->n_contours), target);
+    if (status) return status;
+    target->n_points = source->n_points;
+    target->n_contours = source->n_contours;
+    return FT_Outline_Copy(source, target);
+}
+
+typedef struct {
+    GlyphImage *fresh;
+    FT_Outline *outline;
+    FT_Library library;
+    FT_Outline replacement;
+} StrokeExport;
+
+static FT_Error prepare_stroke_export(Stroker *stroker, GlyphImage *image, FT_UInt points, FT_UInt contours,
+                                      StrokeExport *target)
+{
+    if (!image) {
+        image = reserve_glyph(stroker->font);
+        if (!image) return FT_Err_Out_Of_Memory;
+        target->fresh = image;
+        FT_Error status = FT_New_Glyph(stroker->font->library, FT_GLYPH_FORMAT_OUTLINE, &image->glyph);
+        if (status) return status;
+    }
+    target->outline = xl_ft_outline(image->glyph);
+    if (!target->outline) return FT_Err_Invalid_Glyph_Format;
+    target->library = image->glyph->library;
+    if (points == 0) return FT_Err_Ok;
+    return copy_outline_with_capacity(target->library, target->outline, points, contours, &target->replacement);
+}
+
+static FT_Error finish_stroke_export(StrokeExport *target, FT_Error status, void **created)
+{
+    if (target->replacement.flags & FT_OUTLINE_OWNER) {
+        if (status) {
+            FT_Outline_Done(target->library, &target->replacement);
+        } else {
+            FT_Outline_Done(target->library, target->outline);
+            *target->outline = target->replacement;
+        }
+    }
+    if (!target->fresh) return status;
+    if (status) FT_Done_Glyph(target->fresh->glyph);
+    return publish_glyph(target->fresh, status, created);
+}
+
+API FT_Error xl_ft_stroker_export(void *handle, void *destination, void **created)
+{
+    Stroker *stroker = handle;
+    if (created) *created = NULL;
+    if (!destination && !created) return FT_Err_Invalid_Argument;
+    FT_UInt points, contours;
+    FT_Error status = xl_ft_stroker_counts(stroker, &points, &contours);
+    if (status) return status;
+    StrokeExport target = {0};
+    status = prepare_stroke_export(stroker, destination, points, contours, &target);
+    if (!status && points) FT_Stroker_Export(stroker->native, &target.replacement);
+    return finish_stroke_export(&target, status, created);
+}
+
+API FT_Error xl_ft_stroker_export_border(void *handle, FT_UInt border, void *destination, void **created)
+{
+    Stroker *stroker = handle;
+    if (created) *created = NULL;
+    if (!destination && !created) return FT_Err_Invalid_Argument;
+    FT_UInt points, contours;
+    FT_Error status = xl_ft_stroker_border_counts(stroker, border, &points, &contours);
+    if (status) return status;
+    StrokeExport target = {0};
+    status = prepare_stroke_export(stroker, destination, points, contours, &target);
+    if (!status && points) FT_Stroker_ExportBorder(stroker->native, (FT_StrokerBorder)border, &target.replacement);
+    return finish_stroke_export(&target, status, created);
+}
+
+API FT_Error xl_ft_stroke_copy(void *handle, void *stroke, void **output)
+{
+    GlyphImage *source = handle;
+    Stroker *stroker = stroke;
+    *output = NULL;
+    if (!xl_ft_outline(source->glyph)) return FT_Err_Invalid_Argument;
+    GlyphImage *image = reserve_glyph(source->font);
+    if (!image) return FT_Err_Out_Of_Memory;
+    image->glyph = source->glyph;
+    FT_Error status = FT_Glyph_Stroke(&image->glyph, stroker->native, 0);
+    return publish_glyph(image, stroke_path_status(stroker, status, PATH_READY), output);
+}
+
+API FT_Error xl_ft_stroke_border_copy(void *handle, void *stroke, FT_Bool inside, void **output)
+{
+    GlyphImage *source = handle;
+    Stroker *stroker = stroke;
+    *output = NULL;
+    if (!xl_ft_outline(source->glyph)) return FT_Err_Invalid_Argument;
+    GlyphImage *image = reserve_glyph(source->font);
+    if (!image) return FT_Err_Out_Of_Memory;
+    image->glyph = source->glyph;
+    FT_Error status = FT_Glyph_StrokeBorder(&image->glyph, stroker->native, inside, 0);
+    return publish_glyph(image, stroke_path_status(stroker, status, PATH_READY), output);
+}
+
+API FT_Error xl_ft_stroke_replace(void *handle, void *stroke)
+{
+    GlyphImage *source = handle;
+    Stroker *stroker = stroke;
+    if (!xl_ft_outline(source->glyph)) return FT_Err_Invalid_Argument;
+    FT_Error status = FT_Glyph_Stroke(&source->glyph, stroker->native, 1);
+    return stroke_path_status(stroker, status, PATH_READY);
+}
+
+API FT_Error xl_ft_stroke_border_replace(void *handle, void *stroke, FT_Bool inside)
+{
+    GlyphImage *source = handle;
+    Stroker *stroker = stroke;
+    if (!xl_ft_outline(source->glyph)) return FT_Err_Invalid_Argument;
+    FT_Error status = FT_Glyph_StrokeBorder(&source->glyph, stroker->native, inside, 1);
+    return stroke_path_status(stroker, status, PATH_READY);
 }

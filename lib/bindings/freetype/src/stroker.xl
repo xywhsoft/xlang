@@ -1,0 +1,134 @@
+extern "void*" class _StrokerOwner @header("freetype_stroker_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_ft_stroker_owner" @header("freetype_stroker_abi.h") @no_raise func _strokerOwner(point handle) as _StrokerOwner
+extern "xl_ft_stroker_new" @header("freetype_stroker_abi.h") @no_raise @c_outputs(-1,1) func _newStroker(_GlyphOwner? font) as (c_int,point)
+extern "xl_ft_stroker_done" @header("freetype_stroker_abi.h") @no_raise func _doneStroker(point handle)
+extern "xl_ft_stroker_set" @header("freetype_stroker_abi.h") @no_raise func _setStroker(_StrokerOwner handle, c_long radius, c_uint cap, c_uint join, c_long miterLimit) as c_int
+extern "xl_ft_stroker_rewind" @header("freetype_stroker_abi.h") @no_raise func _rewindStroker(_StrokerOwner handle)
+extern "xl_ft_stroker_parse" @header("freetype_stroker_abi.h") @no_raise func _parseStroker(_StrokerOwner handle, _NativeOutline? outline, c_uchar opened) as c_int
+extern "xl_ft_stroker_begin" @header("freetype_stroker_abi.h") @no_raise @c_ref(1) func _beginStroke(_StrokerOwner handle, GlyphVector to, c_uchar opened) as c_int
+extern "xl_ft_stroker_end" @header("freetype_stroker_abi.h") @no_raise func _endStroke(_StrokerOwner handle) as c_int
+extern "xl_ft_stroker_line" @header("freetype_stroker_abi.h") @no_raise @c_ref(1) func _lineStroke(_StrokerOwner handle, GlyphVector to) as c_int
+extern "xl_ft_stroker_conic" @header("freetype_stroker_abi.h") @no_raise @c_ref(1) @c_ref(2) func _conicStroke(_StrokerOwner handle, GlyphVector control, GlyphVector to) as c_int
+extern "xl_ft_stroker_cubic" @header("freetype_stroker_abi.h") @no_raise @c_ref(1) @c_ref(2) @c_ref(3) func _cubicStroke(_StrokerOwner handle, GlyphVector first, GlyphVector second, GlyphVector to) as c_int
+extern "xl_ft_stroker_counts" @header("freetype_stroker_abi.h") @no_raise @c_outputs(-1,1,2) func _strokeCounts(_StrokerOwner handle) as (c_int,c_uint,c_uint)
+extern "xl_ft_stroker_border_counts" @header("freetype_stroker_abi.h") @no_raise @c_outputs(-1,2,3) func _strokeBorderCounts(_StrokerOwner handle, c_uint border) as (c_int,c_uint,c_uint)
+extern "xl_ft_stroker_export_new" @header("freetype_stroker_abi.h") @no_raise @c_outputs(-1,1) func _exportStroke(_StrokerOwner handle) as (c_int,point)
+extern "xl_ft_stroker_export_border_new" @header("freetype_stroker_abi.h") @no_raise @c_outputs(-1,2) func _exportStrokeBorder(_StrokerOwner handle, c_uint border) as (c_int,point)
+extern "xl_ft_stroker_append" @header("freetype_stroker_abi.h") @no_raise func _appendStroke(_StrokerOwner handle, point destination) as c_int
+extern "xl_ft_stroker_append_border" @header("freetype_stroker_abi.h") @no_raise func _appendStrokeBorder(_StrokerOwner handle, c_uint border, point destination) as c_int
+extern "xl_ft_stroke_copy" @header("freetype_stroker_abi.h") @no_raise @c_outputs(-1,2) func _strokeCopy(point source, _StrokerOwner handle) as (c_int,point)
+extern "xl_ft_stroke_border_copy" @header("freetype_stroker_abi.h") @no_raise @c_outputs(-1,3) func _strokeBorderCopy(point source, _StrokerOwner handle, c_uchar inside) as (c_int,point)
+extern "xl_ft_stroke_replace" @header("freetype_stroker_abi.h") @no_raise func _strokeReplace(point source, _StrokerOwner handle) as c_int
+extern "xl_ft_stroke_border_replace" @header("freetype_stroker_abi.h") @no_raise func _strokeBorderReplace(point source, _StrokerOwner handle, c_uchar inside) as c_int
+extern "FT_Outline_GetInsideBorder" @header("freetype_stroker_abi.h") @no_raise func _insideBorder(_NativeOutline outline) as c_uint
+extern "FT_Outline_GetOutsideBorder" @header("freetype_stroker_abi.h") @no_raise func _outsideBorder(_NativeOutline outline) as c_uint
+
+export class Stroker
+    private point handle
+
+    private create()
+    end
+
+    destroy()
+        _doneStroker(self.handle)
+    end
+
+    static func fromLibrary(_GlyphOwner? font) as (c_int,Stroker?)
+        auto stroker = Stroker()
+        auto status, handle = _newStroker(font)
+        stroker.handle = handle
+        if status != 0 then return status, null end
+        return status, stroker
+    end
+
+    private func checked() as _StrokerOwner
+        if self.handle == null then throw RuntimeError "FreeType stroker is closed" end
+        return _strokerOwner(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _doneStroker(old)
+    end
+
+    func set(c_long radius, c_uint cap=FT_STROKER_LINECAP_BUTT, c_uint join=FT_STROKER_LINEJOIN_ROUND,
+             c_long miterLimit=65536) as c_int
+        return _setStroker(self.checked(), radius, cap, join, miterLimit)
+    end
+
+    func rewind()
+        _rewindStroker(self.checked())
+    end
+
+    func parseOutline(GlyphImage glyph, bool opened=false) as c_int
+        return glyph.parseStroke(self.checked(), c_uchar(int(opened)))
+    end
+
+    func beginSubPath(GlyphVector to, bool opened=false) as c_int
+        return _beginStroke(self.checked(), to, c_uchar(int(opened)))
+    end
+
+    func endSubPath() as c_int
+        return _endStroke(self.checked())
+    end
+
+    func lineTo(GlyphVector to) as c_int
+        return _lineStroke(self.checked(), to)
+    end
+
+    func conicTo(GlyphVector control, GlyphVector to) as c_int
+        return _conicStroke(self.checked(), control, to)
+    end
+
+    func cubicTo(GlyphVector first, GlyphVector second, GlyphVector to) as c_int
+        return _cubicStroke(self.checked(), first, second, to)
+    end
+
+    func counts() as (c_int,c_uint,c_uint)
+        return _strokeCounts(self.checked())
+    end
+
+    func borderCounts(c_uint border) as (c_int,c_uint,c_uint)
+        return _strokeBorderCounts(self.checked(), border)
+    end
+
+    func exportGlyph() as (c_int,GlyphImage?)
+        return GlyphImage.fromStroker(self.checked())
+    end
+
+    func exportBorderGlyph(c_uint border) as (c_int,GlyphImage?)
+        return GlyphImage.fromStrokerBorder(self.checked(), border)
+    end
+
+    func exportTo(GlyphImage destination) as c_int
+        return destination.appendStroke(self.checked())
+    end
+
+    func exportBorderTo(c_uint border, GlyphImage destination) as c_int
+        return destination.appendStrokeBorder(self.checked(), border)
+    end
+
+    func stroke(GlyphImage glyph) as (c_int,GlyphImage?)
+        return glyph.copyStroke(self.checked())
+    end
+
+    func strokeBorder(GlyphImage glyph, bool inside) as (c_int,GlyphImage?)
+        return glyph.copyStrokeBorder(self.checked(), c_uchar(int(inside)))
+    end
+
+    func strokeInPlace(GlyphImage glyph) as c_int
+        return glyph.replaceStroke(self.checked())
+    end
+
+    func strokeBorderInPlace(GlyphImage glyph, bool inside) as c_int
+        return glyph.replaceStrokeBorder(self.checked(), c_uchar(int(inside)))
+    end
+end
+
+export func newStroker() as (c_int,Stroker?)
+    return Stroker.fromLibrary(null)
+end

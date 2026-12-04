@@ -7,6 +7,7 @@
 #include FT_FREETYPE_H
 #include FT_TRUETYPE_TABLES_H
 
+void *xl_ft_open(const char *path, FT_Long index);
 void *xl_ft_open_memory(const uint8_t *data, size_t size, FT_Long index);
 void xl_ft_close(void *handle);
 int xl_ft_error(void *handle);

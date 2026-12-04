@@ -185,6 +185,58 @@ export class GlyphImage
         return status, image
     end
 
+    static func fromStroker(_StrokerOwner stroker) as (c_int,GlyphImage?)
+        auto image = GlyphImage()
+        auto status, handle = _exportStroke(stroker)
+        image.handle = handle
+        if status != 0 then return status, null end
+        return status, image
+    end
+
+    static func fromStrokerBorder(_StrokerOwner stroker, c_uint border) as (c_int,GlyphImage?)
+        auto image = GlyphImage()
+        auto status, handle = _exportStrokeBorder(stroker, border)
+        image.handle = handle
+        if status != 0 then return status, null end
+        return status, image
+    end
+
+    func parseStroke(_StrokerOwner stroker, c_uchar opened) as c_int
+        return _parseStroker(stroker, _outline(_glyph(self.checked())), opened)
+    end
+
+    func appendStroke(_StrokerOwner stroker) as c_int
+        return _appendStroke(stroker, self.editable())
+    end
+
+    func appendStrokeBorder(_StrokerOwner stroker, c_uint border) as c_int
+        return _appendStrokeBorder(stroker, border, self.editable())
+    end
+
+    func copyStroke(_StrokerOwner stroker) as (c_int,GlyphImage?)
+        auto image = GlyphImage()
+        auto status, handle = _strokeCopy(self.checked(), stroker)
+        image.handle = handle
+        if status != 0 then return status, null end
+        return status, image
+    end
+
+    func copyStrokeBorder(_StrokerOwner stroker, c_uchar inside) as (c_int,GlyphImage?)
+        auto image = GlyphImage()
+        auto status, handle = _strokeBorderCopy(self.checked(), stroker, inside)
+        image.handle = handle
+        if status != 0 then return status, null end
+        return status, image
+    end
+
+    func replaceStroke(_StrokerOwner stroker) as c_int
+        return _strokeReplace(self.editable(), stroker)
+    end
+
+    func replaceStrokeBorder(_StrokerOwner stroker, c_uchar inside) as c_int
+        return _strokeBorderReplace(self.editable(), stroker, inside)
+    end
+
     func copy() as (c_int,GlyphImage?)
         auto image = GlyphImage()
         auto status, handle = _copyGlyph(self.checked())
@@ -273,6 +325,14 @@ export class GlyphImage
 
     func outlineOrientation() as c_uint
         return _outlineOrientation(self.checkedOutline())
+    end
+
+    func outlineInsideBorder() as c_uint
+        return _insideBorder(self.checkedOutline())
+    end
+
+    func outlineOutsideBorder() as c_uint
+        return _outsideBorder(self.checkedOutline())
     end
 
     func copyOutlineTo(GlyphImage target) as c_int

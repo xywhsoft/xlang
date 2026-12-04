@@ -1,0 +1,180 @@
+import freetype
+
+func vec(c_long x, c_long y) as freetype.GlyphVector
+    auto vector = freetype.GlyphVector()
+    vector.x = x
+    vector.y = y
+    return vector
+end
+
+func sameOutline(freetype.GlyphImage left, freetype.GlyphImage right)
+    auto a = left.outlineInfo()
+    auto b = right.outlineInfo()
+    assert(a != null and b != null)
+    if a == null or b == null then throw RuntimeError "Expected outlines" end
+    assert(a.pointCount == b.pointCount and a.contourCount == b.contourCount and a.flags == b.flags)
+    for i in range(int(a.pointCount))
+        c_uint index = c_uint(i)
+        auto x = left.outlinePoint(index)
+        auto y = right.outlinePoint(index)
+        assert(x.x == y.x and x.y == y.y and left.outlineTag(index) == right.outlineTag(index))
+    end
+    for i in range(int(a.contourCount))
+        assert(left.contourEnd(c_uint(i)) == right.contourEnd(c_uint(i)))
+    end
+end
+
+func manualPaths(freetype.Stroker stroker)
+    auto start = vec(c_long(0), c_long(0))
+    auto tip = vec(c_long(640), c_long(0))
+    assert(stroker.lineTo(tip) == 6 and stroker.endSubPath() == 6)
+    for cap in range(3)
+        assert(stroker.set(c_long(64), c_uint(cap), freetype.FT_STROKER_LINEJOIN_MITER) == 0)
+        assert(stroker.beginSubPath(start, true) == 0)
+        assert(stroker.beginSubPath(start, true) == 6)
+        assert(stroker.set(c_long(64), c_uint(3)) == 6)
+        assert(stroker.lineTo(tip) == 0)
+        auto early, p0, c0 = stroker.counts()
+        assert(early == 6 and p0 == 0 and c0 == 0)
+        assert(stroker.endSubPath() == 0)
+        auto status, output = stroker.exportGlyph()
+        if status != 0 or output == null then throw RuntimeError "Unable to export open path" end
+        auto bounds = output.outlineControlBox()
+        if cap == 0 then
+            assert(bounds.xMin == 0 and bounds.xMax == 640)
+        else
+            assert(bounds.xMin == -64 and bounds.xMax == 704)
+        end
+        assert(bounds.yMin == -64 and bounds.yMax == 64)
+        output.close()
+    end
+
+    for join in range(4)
+        assert(stroker.set(c_long(32), freetype.FT_STROKER_LINECAP_BUTT, c_uint(join), c_long(2 * 65536)) == 0)
+        assert(stroker.beginSubPath(start) == 0)
+        assert(stroker.lineTo(tip) == 0)
+        assert(stroker.conicTo(vec(c_long(768), c_long(256)), vec(c_long(640), c_long(512))) == 0)
+        assert(stroker.cubicTo(vec(c_long(480), c_long(650)), vec(c_long(224), c_long(650)),
+                              vec(c_long(0), c_long(512))) == 0)
+        assert(stroker.endSubPath() == 0)
+        auto status, points, contours = stroker.counts()
+        assert(status == 0 and points > 8 and contours == 2)
+    end
+
+    stroker.rewind()
+    assert(stroker.beginSubPath(start, true) == 0)
+    assert(stroker.lineTo(start) == 0)
+    assert(stroker.conicTo(vec(c_long(1), c_long(1)), vec(c_long(2), c_long(2))) == 0)
+    assert(stroker.cubicTo(vec(c_long(1), c_long(1)), vec(c_long(0), c_long(0)),
+                          vec(c_long(-1), c_long(-1))) == 0)
+    assert(stroker.endSubPath() == 0)
+    auto status, points, contours = stroker.counts()
+    assert(status == 0 and points == 0 and contours == 0)
+    auto es, empty = stroker.exportGlyph()
+    if es != 0 or empty == null then throw RuntimeError "Unable to export empty stroke" end
+    assert(empty.checkOutline() == 0)
+    empty.close()
+
+    assert(stroker.beginSubPath(start, true) == 0)
+    assert(stroker.lineTo(tip) == 0)
+    stroker.rewind()
+    assert(stroker.endSubPath() == 6)
+end
+
+func main(...)
+    auto font = freetype.open(env.get("XLANG_FONT_FIXTURE") ?? "")
+    auto gs, glyph = font.newGlyph(freetype.FT_GLYPH_FORMAT_OUTLINE)
+    auto ss, stroker = font.newStroker()
+    font.close()
+    if gs != 0 or glyph == null then throw RuntimeError "Unable to allocate test outline" end
+    if ss != 0 or stroker == null then throw RuntimeError "Unable to allocate face stroker" end
+    auto ps, paths = freetype.newStroker()
+    if ps != 0 or paths == null then throw RuntimeError "Unable to allocate standalone stroker" end
+    manualPaths(paths)
+    paths.close()
+
+    array<freetype.GlyphVector> vertices = [vec(c_long(0), c_long(0)), vec(c_long(640), c_long(0)),
+                                          vec(c_long(640), c_long(640)), vec(c_long(0), c_long(640))]
+    c_uchar on = freetype.FT_CURVE_TAG_ON
+    array<c_uchar> tags = [on, on, on, on]
+    array<c_ushort> ends = [c_ushort(3)]
+    assert(glyph.replaceOutline(vertices, tags, ends) == 0)
+    auto inside = glyph.outlineInsideBorder()
+    auto outside = glyph.outlineOutsideBorder()
+    assert(inside != outside)
+    glyph.reverseOutline()
+    assert(glyph.outlineInsideBorder() == outside and glyph.outlineOutsideBorder() == inside)
+    glyph.reverseOutline()
+
+    assert(stroker.set(c_long(64)) == 0)
+    assert(stroker.parseOutline(glyph, true) == 0)
+    auto os, openPoints, openContours = stroker.counts()
+    assert(os == 0 and openPoints > 0 and openContours == 1)
+    assert(stroker.parseOutline(glyph) == 0)
+    auto fs, totalPoints, totalContours = stroker.counts()
+    auto ls, leftPoints, leftContours = stroker.borderCounts(freetype.FT_STROKER_BORDER_LEFT)
+    auto rs, rightPoints, rightContours = stroker.borderCounts(freetype.FT_STROKER_BORDER_RIGHT)
+    auto invalid, badPoints, badContours = stroker.borderCounts(c_uint(2))
+    assert(fs == 0 and ls == 0 and rs == 0 and invalid == 6 and badPoints == 0 and badContours == 0)
+    assert(totalPoints == leftPoints + rightPoints and totalContours == leftContours + rightContours)
+    assert(totalPoints > 8 and totalContours == 2)
+
+    auto es, full = stroker.exportGlyph()
+    if es != 0 or full == null then throw RuntimeError "Unable to export stroke" end
+    auto cs, copied = stroker.stroke(glyph)
+    if cs != 0 or copied == null then throw RuntimeError "Unable to copy stroked image" end
+    sameOutline(full, copied)
+    auto ins, inner = stroker.exportBorderGlyph(inside)
+    auto outs, outer = stroker.exportBorderGlyph(outside)
+    if ins != 0 or inner == null or outs != 0 or outer == null then throw RuntimeError "Unable to export stroke borders" end
+    auto innerBox = inner.outlineControlBox()
+    auto outerBox = outer.outlineControlBox()
+    assert(innerBox.xMin == 64 and innerBox.xMax == 576)
+    assert(outerBox.xMin == -64 and outerBox.xMax == 704)
+
+    auto bs, border = stroker.strokeBorder(glyph, true)
+    if bs != 0 or border == null then throw RuntimeError "Unable to stroke inside border" end
+    sameOutline(inner, border)
+    auto rs2, replacement = glyph.copy()
+    if rs2 != 0 or replacement == null then throw RuntimeError "Unable to clone replacement source" end
+    assert(stroker.strokeBorderInPlace(replacement, false) == 0)
+    sameOutline(outer, replacement)
+    auto rs3, fullReplacement = glyph.copy()
+    if rs3 != 0 or fullReplacement == null then throw RuntimeError "Unable to clone full source" end
+    assert(stroker.strokeInPlace(fullReplacement) == 0)
+    sameOutline(full, fullReplacement)
+    assert(glyph.contourEnd(c_uint(0)) == 3 and glyph.outlineControlBox().xMin == 0)
+
+    assert(stroker.exportBorderTo(c_uint(2), glyph) == 6)
+    assert(stroker.exportTo(glyph) == 0)
+    assert(glyph.checkOutline() == 0)
+    assert(glyph.contourEnd(c_uint(0)) == 3)
+    assert(glyph.contourEnd(c_uint(1)) == full.contourEnd(c_uint(0)) + 4)
+    assert(stroker.exportBorderTo(inside, glyph) == 0 and glyph.checkOutline() == 0)
+    assert(glyph.contourEnd(c_uint(3)) == totalPoints + c_uint(4) + c_uint(inner.contourEnd(c_uint(0))))
+
+    assert(replacement.convertToBitmap() == 0)
+    auto wrong, absent = stroker.stroke(replacement)
+    assert(wrong == 6 and absent == null and stroker.strokeInPlace(replacement) == 6)
+    assert(stroker.parseOutline(replacement) != 0)
+    assert(stroker.exportTo(replacement) != 0 and replacement.bitmap() != null)
+    glyph.close()
+    copied.close()
+    outer.close()
+    inner.close()
+    border.close()
+    replacement.close()
+    fullReplacement.close()
+    stroker.close()
+    stroker.close()
+    assert(full.checkOutline() == 0)
+    full.close()
+    bool closed = false
+    try
+        stroker.rewind()
+    catch RuntimeError e
+        closed = true
+    end
+    assert(closed)
+    println("FreeType stroker API ok")
+end

@@ -97,6 +97,37 @@ using the packaged FreeType version's signedness. Call `spanXIsSigned()`
 to distinguish the two layouts. Keep the copied span if it is needed later.
 The active glyph is protected from editing or closing during the visitor.
 
+`newStroker()` creates a stroker with its own FreeType library. The
+`Face.newStroker()` form shares the face's library and remains usable
+after the face closes. Both return the native status and a nullable
+`Stroker`. Call `close` to release the stroker. Glyphs obtained from it
+remain usable until their own `close`.
+
+`Stroker.set` takes a radius in the outline's coordinate units, a
+`FT_STROKER_LINECAP_*` cap, a `FT_STROKER_LINEJOIN_*` join and a 16.16
+fixed-point miter limit. `parseOutline` takes an outline glyph and an
+optional flag to treat its subpaths as open. For incremental drawing,
+call `beginSubPath`, add lines, quadratic curves or cubic curves with
+`lineTo`, `conicTo` or `cubicTo`, then call `endSubPath`. Multiple
+completed subpaths accumulate until `rewind`, `set`, or another
+`parseOutline`. A stroke error during path construction requires a
+reset before the next incremental subpath. End the active subpath before
+reading counts or exporting.
+
+`counts` and `borderCounts` return the native status, point count and
+contour count. `exportGlyph` and `exportBorderGlyph` create owned
+outline images. `exportTo` and `exportBorderTo` append to an existing
+outline glyph and preserve its previous contents on allocation failure.
+Border numbers follow FreeType's left and right constants. Use the
+source glyph's `outlineInsideBorder` and `outlineOutsideBorder` to
+interpret them for its winding.
+
+`stroke` and `strokeBorder` return a new glyph and replace the
+stroker's current path. `strokeInPlace` and `strokeBorderInPlace`
+replace the input glyph on success. Both border operations take a Boolean
+to select the inside border. The stroker and its associated glyph
+operations follow the same single-thread use as faces.
+
 Set `XLANG_FONT_FIXTURE` to the path of a TrueType font containing the Latin
 letter A. Run `xl run examples/glyph.xl` to rasterize a glyph, or
 `xl run test/integration.xl` to exercise sizing, errors and face lifetime.
@@ -121,3 +152,14 @@ coverage spans. `test/raster.xl` compares coverage against direct pixel
 output and checks clipped and expired spans and undersized Buffers.
 `test/raster_native.c` compares the bridge with direct C calls using the
 same SDK, checking both pitch signs, packed output, clipping and canaries.
+`examples/stroker.xl` expands a loaded glyph before rasterizing it.
+`test/stroker.xl` exercises open and closed paths, cap and join styles,
+border counts, accumulated output and the ownership of result glyphs.
+`test/stroker_native.c` links the candidate bridge and native FreeType.
+Pass the staged font fixture to compare outline points, tags and
+contours against direct FreeType calls and check append size limits.
+For native allocator fault injection, also compile the binding with
+`-DFT_Init_FreeType=test_ft_init -DFT_Done_FreeType=test_ft_done`
+and compile `test/memory_ownership.c` with
+`-DXL_TEST_FREETYPE_ALLOCATOR`. The test checks that failed allocations
+preserve the destination outline and that a failed path can be reset.

@@ -142,3 +142,16 @@ export const c_int FT_RASTER_FLAG_AA = 1
 export const c_int FT_RASTER_FLAG_DIRECT = 2
 export const c_int FT_RASTER_FLAG_CLIP = 4
 export const c_int FT_RASTER_FLAG_SDF = 8
+
+export const c_uint FT_STROKER_LINEJOIN_ROUND = 0
+export const c_uint FT_STROKER_LINEJOIN_BEVEL = 1
+export const c_uint FT_STROKER_LINEJOIN_MITER_VARIABLE = 2
+export const c_uint FT_STROKER_LINEJOIN_MITER = FT_STROKER_LINEJOIN_MITER_VARIABLE
+export const c_uint FT_STROKER_LINEJOIN_MITER_FIXED = 3
+
+export const c_uint FT_STROKER_LINECAP_BUTT = 0
+export const c_uint FT_STROKER_LINECAP_ROUND = 1
+export const c_uint FT_STROKER_LINECAP_SQUARE = 2
+
+export const c_uint FT_STROKER_BORDER_LEFT = 0
+export const c_uint FT_STROKER_BORDER_RIGHT = 1
