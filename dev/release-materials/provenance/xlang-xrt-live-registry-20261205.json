@@ -1,0 +1,1020 @@
+{
+  "date": "2026-12-05",
+  "canonicalXrtRevision": "815c383b5a81ca9a2e3e83382457b84a4d2e4e39",
+  "xrtBaseline": "07d0e791",
+  "xlangBackportBase": "4dc7128344b9a03b35413c7f3ae6c5560b9a9ef7",
+  "compilerBaselineEvidence": {
+    "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xlang-lexer-keyword-buckets-20261205.json",
+    "sha256": "1d24e2c6d542a546d03c0c2288d956adabde8c422d2347a35803f94d68202c47"
+  },
+  "scope": "Grow the debug-capable live allocation registry when its active load increases.",
+  "method": [
+    "The baseline and candidate share the same xlang parser and allocator build flags. The dedicated probe compiles the relevant XRT modules and parser at GCC -O2, disables runtime memory-debug event tracking and times allocation/parse and release separately with QueryThreadCycleTime.",
+    "Two processes per lane run in ABBA order on CPU 8. A separate instrumented build counts exact live-hash, quarantine and span visits while releasing eight ASTs. Its timings are excluded from the comparison.",
+    "Use the previously qualified paired XGE compiler and change only the debug registry XRT section. Replace one embedded XRT object for JIT and use isolated, verified XRT headers for AOT. XGE native libraries and generated C are byte-identical across lanes.",
+    "XGE executes four processes per lane and mode. Each includes 12 measured batches for handwritten C, its retained-view and checked variants, and xlang. Drawing itself performs zero tracked allocations per the fixture. The XGE compile-to-C process wall includes launch, front end, lowering and file output.",
+    "The Windows and Linux suites cover the core, memory debug and report modules. The batch regression fails the initial diagnostic registry allocation, checks allocator callback reentry and verifies that original allocations, visitors and release succeed. Separate eight-worker tests allocate 65536 blocks, enumerate them, and reallocate and free each block on a different worker."
+  ],
+  "costs": [
+    "The embedded 4096 buckets and per-block metadata remain. Each growth allocates one backing array, rehashes active links while holding the existing debug-registry lock and frees the replaced dynamic array. A 64-bit table of 262144 buckets is 2 MiB. The 1 MiB predecessor can coexist during growth.",
+    "If backing allocation fails, the existing table remains active and growth is retried after the active population doubles. Debug reset releases the dynamic table."
+  ],
+  "section": {
+    "name": "src/memory/debug.c",
+    "beforeSha256": "e8ce275f5cb304b619fa4eb0c7fe6fff27eb242716e439308e77e6d109f8b169",
+    "afterSha256": "0ba90866ea9fced6dd519a7dbe36142bd64ba96d9ef8079fdedd089290998bf9"
+  },
+  "embeddedCandidate": {
+    "path": "F:/xlang-validation/xrt-heap-lookup-20261205/record/lib/xrt/xrt.h",
+    "sha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384"
+  },
+  "heapAndParserCycles": {
+    "heap-224-2048": {
+      "baseline": {
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/heap-224-2048-baseline-small-0.log",
+            "sha256": "edf76cbb96ce4ee7b9ac5470b8c8086ee06891623264bae9e156b90b08ef7457",
+            "cyclesAllocating": 590695,
+            "cyclesReleasing": 565635
+          },
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/heap-224-2048-baseline-small-3.log",
+            "sha256": "968195da0bf5f07bd88004a472769a6151c7f18d27d65547e640387582cd7322",
+            "cyclesAllocating": 534485,
+            "cyclesReleasing": 534835
+          }
+        ],
+        "medians": {
+          "cyclesAllocating": 562590.0,
+          "cyclesReleasing": 550235.0
+        }
+      },
+      "candidate": {
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/heap-224-2048-candidate-small-1.log",
+            "sha256": "56b93d82bdaff018cd8c2e654a81ef981449dc6534589d8dfbd085e6038d7ce3",
+            "cyclesAllocating": 549255,
+            "cyclesReleasing": 532665
+          },
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/heap-224-2048-candidate-small-2.log",
+            "sha256": "83c00239d8da734a1d7a71dacf95df3a7583adc4443d63e773ed8e44b5df0a94",
+            "cyclesAllocating": 576590,
+            "cyclesReleasing": 576695
+          }
+        ],
+        "medians": {
+          "cyclesAllocating": 562922.5,
+          "cyclesReleasing": 554680.0
+        }
+      },
+      "relativeChange": {
+        "cyclesAllocating": 0.000591,
+        "cyclesReleasing": 0.008078
+      }
+    },
+    "heap-224-16384": {
+      "baseline": {
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/heap-224-16384-baseline-small-0.log",
+            "sha256": "ed6f849aa857e291c8a66cd23519a47b091dca13773ac87abcbf55a7f8c4d4db",
+            "cyclesAllocating": 5593070,
+            "cyclesReleasing": 7035210
+          },
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/heap-224-16384-baseline-small-3.log",
+            "sha256": "6e308d02670f498b333fc790e1f8efb03993874e766964723141042fcb3cd998",
+            "cyclesAllocating": 7049280,
+            "cyclesReleasing": 10165435
+          }
+        ],
+        "medians": {
+          "cyclesAllocating": 6321175.0,
+          "cyclesReleasing": 8600322.5
+        }
+      },
+      "candidate": {
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/heap-224-16384-candidate-small-1.log",
+            "sha256": "796594f0ddbcbd20ad001f81f1c0318af4fa7dbde82c8941141540bf3d3d2c72",
+            "cyclesAllocating": 6200950,
+            "cyclesReleasing": 5738250
+          },
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/heap-224-16384-candidate-small-2.log",
+            "sha256": "0a22b5abe1db80f376eb3e9d74aac99722c4669e2ab43bbcd2342c5c3a924a68",
+            "cyclesAllocating": 5965050,
+            "cyclesReleasing": 5568290
+          }
+        ],
+        "medians": {
+          "cyclesAllocating": 6083000.0,
+          "cyclesReleasing": 5653270.0
+        }
+      },
+      "relativeChange": {
+        "cyclesAllocating": -0.037679,
+        "cyclesReleasing": -0.342668
+      }
+    },
+    "heap-224-65536": {
+      "baseline": {
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/heap-224-65536-baseline-small-0.log",
+            "sha256": "8568e9d57b11b38ed2975820ac54152004bf778ed5ac63ae444acfcc9b2c7c9e",
+            "cyclesAllocating": 33962565,
+            "cyclesReleasing": 188528060
+          },
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/heap-224-65536-baseline-small-3.log",
+            "sha256": "3676f6c14fefe6b18c4ec0843f692ce6a718cf4b81101b694171ca516340e7c9",
+            "cyclesAllocating": 40634755,
+            "cyclesReleasing": 213212510
+          }
+        ],
+        "medians": {
+          "cyclesAllocating": 37298660.0,
+          "cyclesReleasing": 200870285.0
+        }
+      },
+      "candidate": {
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/heap-224-65536-candidate-small-1.log",
+            "sha256": "df5df604a61e3072005fd9bbed04cdbf298f5ad6a402157e8d006c95b15ee2c3",
+            "cyclesAllocating": 50551725,
+            "cyclesReleasing": 60259990
+          },
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/heap-224-65536-candidate-small-2.log",
+            "sha256": "58da1d0e2dd6359571462efcca355d6b51d39a94eb1baf3df32622d8c8788b62",
+            "cyclesAllocating": 52013885,
+            "cyclesReleasing": 57990800
+          }
+        ],
+        "medians": {
+          "cyclesAllocating": 51282805.0,
+          "cyclesReleasing": 59125395.0
+        }
+      },
+      "relativeChange": {
+        "cyclesAllocating": 0.374924,
+        "cyclesReleasing": -0.705654
+      }
+    },
+    "heap-224-262144": {
+      "baseline": {
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/heap-224-262144-baseline-small-0.log",
+            "sha256": "8e3a25beee78583c5b18fc0bc7468dcb4573647188820ff980e30946ec6df598",
+            "cyclesAllocating": 153582310,
+            "cyclesReleasing": 3760547735
+          },
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/heap-224-262144-baseline-small-3.log",
+            "sha256": "b98b65e949ad0ef51e93eca07d20d8f416688c06c453aa253d1864871e93fb1d",
+            "cyclesAllocating": 182377685,
+            "cyclesReleasing": 4084206245
+          }
+        ],
+        "medians": {
+          "cyclesAllocating": 167979997.5,
+          "cyclesReleasing": 3922376990.0
+        }
+      },
+      "candidate": {
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/heap-224-262144-candidate-small-1.log",
+            "sha256": "a3b43c78feb630a6a959e5ce645eb4d3d086c1ccbb509e0e8e5ee60c2b9eea5a",
+            "cyclesAllocating": 244178690,
+            "cyclesReleasing": 265805575
+          },
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/heap-224-262144-candidate-small-2.log",
+            "sha256": "59022cb8e8d84cd358d3511098f30fb76068102c5cb6553a17a989569ba16d3b",
+            "cyclesAllocating": 189860020,
+            "cyclesReleasing": 208382055
+          }
+        ],
+        "medians": {
+          "cyclesAllocating": 217019355.0,
+          "cyclesReleasing": 237093815.0
+        }
+      },
+      "relativeChange": {
+        "cyclesAllocating": 0.291936,
+        "cyclesReleasing": -0.939554
+      }
+    },
+    "parser-ascii-medium-1": {
+      "baseline": {
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/parser-ascii-medium-1-baseline-small-0.log",
+            "sha256": "67bde0a7a9c5e83a63b4f57b61af3872bf935af8322b7670e862a9570ad20f49",
+            "cyclesAllocating": 85888880,
+            "cyclesReleasing": 40639340
+          },
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/parser-ascii-medium-1-baseline-small-3.log",
+            "sha256": "f5ed69d0f4f01dc6c4152f1985707a6de979b35492fc24d219a00f0bbd6a8269",
+            "cyclesAllocating": 77657160,
+            "cyclesReleasing": 19096175
+          }
+        ],
+        "medians": {
+          "cyclesAllocating": 81773020.0,
+          "cyclesReleasing": 29867757.5
+        }
+      },
+      "candidate": {
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/parser-ascii-medium-1-candidate-small-1.log",
+            "sha256": "54c8214973bae3bca987484582b1274eae1e053657c3d7da5da925469c62d405",
+            "cyclesAllocating": 102155445,
+            "cyclesReleasing": 25727345
+          },
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/parser-ascii-medium-1-candidate-small-2.log",
+            "sha256": "395204b2af2cc91b29244697a21739b074d421d0b9a97ade4caf6876ba2ca0c7",
+            "cyclesAllocating": 81129405,
+            "cyclesReleasing": 22998325
+          }
+        ],
+        "medians": {
+          "cyclesAllocating": 91642425.0,
+          "cyclesReleasing": 24362835.0
+        }
+      },
+      "relativeChange": {
+        "cyclesAllocating": 0.120693,
+        "cyclesReleasing": -0.18431
+      }
+    },
+    "parser-ascii-1": {
+      "baseline": {
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/parser-ascii-1-baseline-small-0.log",
+            "sha256": "8614d4f4b5c6c345d0e51f21ae5ebd20381a00b22dff1fab98a37534b40f41ee",
+            "cyclesAllocating": 368531590,
+            "cyclesReleasing": 455461685
+          },
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/parser-ascii-1-baseline-small-3.log",
+            "sha256": "92f4f44c5fcaffad63f7c0c3fbc4cd5452f1d03418a74a37ab2a39c050cd3389",
+            "cyclesAllocating": 239510565,
+            "cyclesReleasing": 259260540
+          }
+        ],
+        "medians": {
+          "cyclesAllocating": 304021077.5,
+          "cyclesReleasing": 357361112.5
+        }
+      },
+      "candidate": {
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/parser-ascii-1-candidate-small-1.log",
+            "sha256": "6d2a7e4ab2dcae779ef9b449db33df1e0ed1280cdb1e174a769af22ccae998b0",
+            "cyclesAllocating": 332688055,
+            "cyclesReleasing": 109681495
+          },
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/parser-ascii-1-candidate-small-2.log",
+            "sha256": "a14efcc11ad0546596b71f10f19849007cc7a8e68d8b9d705f0c73c9d69a26be",
+            "cyclesAllocating": 343675255,
+            "cyclesReleasing": 112492415
+          }
+        ],
+        "medians": {
+          "cyclesAllocating": 338181655.0,
+          "cyclesReleasing": 111086955.0
+        }
+      },
+      "relativeChange": {
+        "cyclesAllocating": 0.112363,
+        "cyclesReleasing": -0.689146
+      }
+    },
+    "parser-ascii-8": {
+      "baseline": {
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/parser-ascii-8-baseline-small-0.log",
+            "sha256": "10b646137b4a9c064341199c72d6f16fe41e552247e2e3dfc4a2c16c000fadfd",
+            "cyclesAllocating": 2034612755,
+            "cyclesReleasing": 22696623495
+          },
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/parser-ascii-8-baseline-small-3.log",
+            "sha256": "3ad87cbda7250d8d934997eafd45f0c147ce6b26ab2bf2a8d3ca2830284024d0",
+            "cyclesAllocating": 2124872820,
+            "cyclesReleasing": 25240938625
+          }
+        ],
+        "medians": {
+          "cyclesAllocating": 2079742787.5,
+          "cyclesReleasing": 23968781060.0
+        }
+      },
+      "candidate": {
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/parser-ascii-8-candidate-small-1.log",
+            "sha256": "9dd1f270d6a6560715e3a0d81817205ad5f3984f4cc15571120a15faf47cdfde",
+            "cyclesAllocating": 1898501325,
+            "cyclesReleasing": 715842820
+          },
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/parser-ascii-8-candidate-small-2.log",
+            "sha256": "acfef17232b1bb0d275e178dc41339cd0dadfb30058b4a8cdae669f601fbb568",
+            "cyclesAllocating": 1875610205,
+            "cyclesReleasing": 696306800
+          }
+        ],
+        "medians": {
+          "cyclesAllocating": 1887055765.0,
+          "cyclesReleasing": 706074810.0
+        }
+      },
+      "relativeChange": {
+        "cyclesAllocating": -0.092649,
+        "cyclesReleasing": -0.970542
+      }
+    },
+    "parser-xge-shapes-1": {
+      "baseline": {
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/parser-xge-shapes-1-baseline-small-0.log",
+            "sha256": "fda76090a0963cec53f8b39009d59e04125789f215ca17313c5420e5808c69cf",
+            "cyclesAllocating": 20459425,
+            "cyclesReleasing": 1949080
+          },
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/parser-xge-shapes-1-baseline-small-3.log",
+            "sha256": "eed2ab9f860fb8153ab5873c0844f24ef6ab5f594ad0d37fa42a78c3afc8199b",
+            "cyclesAllocating": 21661710,
+            "cyclesReleasing": 1970920
+          }
+        ],
+        "medians": {
+          "cyclesAllocating": 21060567.5,
+          "cyclesReleasing": 1960000.0
+        }
+      },
+      "candidate": {
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/parser-xge-shapes-1-candidate-small-1.log",
+            "sha256": "e59b3ce09b645ffb07e1e6464140d63b0e9f2f025072767ff4556a1a8f596d61",
+            "cyclesAllocating": 23018170,
+            "cyclesReleasing": 2037875
+          },
+          {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/parser-xge-shapes-1-candidate-small-2.log",
+            "sha256": "10b80a5b8ce57ed4bc57ab02efa6c49eb71319b109a49f6dcb48755256c3e5c7",
+            "cyclesAllocating": 21695800,
+            "cyclesReleasing": 1952545
+          }
+        ],
+        "medians": {
+          "cyclesAllocating": 22356985.0,
+          "cyclesReleasing": 1995210.0
+        }
+      },
+      "relativeChange": {
+        "cyclesAllocating": 0.061557,
+        "cyclesReleasing": 0.017964
+      }
+    }
+  },
+  "parserReleaseCounters": {
+    "baseline": {
+      "resolutions": 704544,
+      "hashNodes": 61282674,
+      "spanNodes": 0,
+      "quarantineNodes": 0,
+      "log": {
+        "path": "F:/xlang-validation/xrt-heap-lookup-20261205/counts-parser-ascii-8.log",
+        "sha256": "279c3ec7d75644eece4fae1798479f35b75f77e6654a452ffc007b9a31d60f5b"
+      }
+    },
+    "candidate": {
+      "resolutions": 704544,
+      "hashNodes": 1174058,
+      "spanNodes": 0,
+      "quarantineNodes": 0,
+      "log": {
+        "path": "F:/xlang-validation/xrt-heap-lookup-20261205/counts-candidate-parser-ascii-8.log",
+        "sha256": "bd45906c400367806f23b9d16248a07625886815375f7a62bdf3df57e541d9c8"
+      }
+    }
+  },
+  "xge": {
+    "jit": {
+      "baseline": {
+        "medians": {
+          "handwrittenC": 12.623925781250001,
+          "retainedViewC": 376.5745703125,
+          "checkedC": 578.643515625,
+          "xlang": 87.12634765625
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-jit-baseline-0.log",
+              "sha256": "964dc1914028b688b65358fd8af851548f65e5e561bf7761209ec457ecddb1d0"
+            },
+            "handwrittenC": 12.639375000000001,
+            "retainedViewC": 397.59015625,
+            "checkedC": 602.8430078125,
+            "xlang": 87.043359375
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-jit-baseline-3.log",
+              "sha256": "2a3af07c41095a9e0e88e0322bf764599e5cd1370c09b50459630c1cc40607c2"
+            },
+            "handwrittenC": 12.62296875,
+            "retainedViewC": 375.6224609375,
+            "checkedC": 582.6830078125,
+            "xlang": 86.81203124999999
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-jit-baseline-5.log",
+              "sha256": "8304bf6509c855a14fd2c48c00140733d31a97b35a7860a3e8a92ff9bcf911b5"
+            },
+            "handwrittenC": 12.62296875,
+            "retainedViewC": 377.5266796875,
+            "checkedC": 574.6040234375,
+            "xlang": 87.2093359375
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-jit-baseline-6.log",
+              "sha256": "30016de967e94aca01cbc1f5a6fbc04af0043dd1e71a6756e9e178769d0fcd5e"
+            },
+            "handwrittenC": 12.624882812500001,
+            "retainedViewC": 372.0907421875,
+            "checkedC": 565.4023046875,
+            "xlang": 87.2935546875
+          }
+        ],
+        "smoke": {
+          "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-jit-baseline.log",
+          "sha256": "7cbd4581e999ad341d19b5e470cc7b31a47f6f1af49824812d6aa6688b7c45d3"
+        }
+      },
+      "candidate": {
+        "medians": {
+          "handwrittenC": 12.6237890625,
+          "retainedViewC": 377.51492187499997,
+          "checkedC": 580.2774414062501,
+          "xlang": 87.3154296875
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-jit-candidate-1.log",
+              "sha256": "28c75614788f88cfa9a216e369ad2a7acf90d44506dc2dd61aab80f94c9041f3"
+            },
+            "handwrittenC": 12.6276171875,
+            "retainedViewC": 368.86226562499996,
+            "checkedC": 585.5032421875001,
+            "xlang": 87.275234375
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-jit-candidate-2.log",
+              "sha256": "1ce458631721a2640d94922b8488442d80cc6d43f850fd80747ad72fe688b527"
+            },
+            "handwrittenC": 12.6199609375,
+            "retainedViewC": 449.1413203125,
+            "checkedC": 575.051640625,
+            "xlang": 86.75187500000001
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-jit-candidate-4.log",
+              "sha256": "f1cf5e3a431fecc833a0338a2a8c5c2cab63d8bdb2bdf38b6ab69a0098aac29c"
+            },
+            "handwrittenC": 12.6150390625,
+            "retainedViewC": 379.5003515625,
+            "checkedC": 574.5285546875,
+            "xlang": 87.355625
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-jit-candidate-7.log",
+              "sha256": "f9ead776a523507a7ecd426d37209dc6178c521e327ff9910322a14c90164ecb"
+            },
+            "handwrittenC": 12.642109375,
+            "retainedViewC": 375.52949218749995,
+            "checkedC": 691.2814453125,
+            "xlang": 87.53664062499999
+          }
+        ],
+        "smoke": {
+          "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-jit-candidate.log",
+          "sha256": "48505e168d33f539f552e15308b69dbe91c061b0db78b40d9c0a3cafecc920ab"
+        }
+      },
+      "relativeChange": {
+        "handwrittenC": -1.1e-05,
+        "retainedViewC": 0.002497,
+        "checkedC": 0.002824,
+        "xlang": 0.00217
+      }
+    },
+    "static": {
+      "baseline": {
+        "medians": {
+          "handwrittenC": 9.135,
+          "retainedViewC": 648.708046875,
+          "checkedC": 916.8848828125001,
+          "xlang": 11.69560546875
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-static-baseline-0.log",
+              "sha256": "bcee969d9e12cf127d1049f7e77d0e0a4c1e9e9a886d2acbdf8683888ff4b99d"
+            },
+            "handwrittenC": 8.7171875,
+            "retainedViewC": 650.8154296875,
+            "checkedC": 908.8532031249999,
+            "xlang": 11.701484375
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-static-baseline-3.log",
+              "sha256": "56fb640771d940cd85745d9db37d3213f25ca4814f98ee16d12be0b71abc6635"
+            },
+            "handwrittenC": 9.5528125,
+            "retainedViewC": 646.6006640625,
+            "checkedC": 923.6316796875001,
+            "xlang": 11.689726562499999
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-static-baseline-5.log",
+              "sha256": "7a768a043fefddbb3ee29a668a6a2dffc5abc4b181ebc164d9e300b15c97f711"
+            },
+            "handwrittenC": 8.6944921875,
+            "retainedViewC": 646.59328125,
+            "checkedC": 910.1380859375,
+            "xlang": 11.655265625
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-static-baseline-6.log",
+              "sha256": "86e7518e9eb1a9f7e5f563035388c177f20cbde844315f14630a07f2216a0d66"
+            },
+            "handwrittenC": 11.07721875,
+            "retainedViewC": 675.3712109375,
+            "checkedC": 927.5896875,
+            "xlang": 11.716796875
+          }
+        ],
+        "smoke": {
+          "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-static-baseline.log",
+          "sha256": "cf8ee7be9d894eedc943e7682bed786f00915271c0d4ebb82c0defa129154fe5"
+        },
+        "executable": {
+          "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-static-baseline.exe",
+          "sha256": "338da5a87d20d439894c15b399f0bde4064408a5f5aa7e7dfacdbaffba8a7c4e"
+        },
+        "generatedC": {
+          "module.c": {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-static-baseline.temps/module.c",
+            "sha256": "02f266e0215305fb7c449b62e9386690975935247e722e858b0a82217ac631da"
+          },
+          "xl6_xrt_impl.c": {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-static-baseline.temps/xl6_xrt_impl.c",
+            "sha256": "5b6b84a373dab7dcd73e82e75b17176f9eb058639baa9c3ebb6a333d44522aa0"
+          }
+        }
+      },
+      "candidate": {
+        "medians": {
+          "handwrittenC": 9.48828125,
+          "retainedViewC": 669.91530859375,
+          "checkedC": 938.7177734375,
+          "xlang": 11.658964843749999
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-static-candidate-1.log",
+              "sha256": "61f4fb34fd7d93fbf7c80b56ac50cfa1a6996b302ec251deb51d0a8a91ec0f6d"
+            },
+            "handwrittenC": 8.694765624999999,
+            "retainedViewC": 670.7728046875,
+            "checkedC": 934.326640625,
+            "xlang": 11.642695312499999
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-static-candidate-2.log",
+              "sha256": "db81a54e5546e2dbf399a7d14fd0844b8b69d97edb635045d815128cdb1421da"
+            },
+            "handwrittenC": 8.701328125,
+            "retainedViewC": 669.0578125,
+            "checkedC": 937.4643359375,
+            "xlang": 11.646796875
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-static-candidate-4.log",
+              "sha256": "87641508c5f7d6eb42f0d613a9c7bcb30c38cff96b4deb1a6a7ad02dfa4c6129"
+            },
+            "handwrittenC": 10.275234375,
+            "retainedViewC": 662.9544140625,
+            "checkedC": 939.9712109375,
+            "xlang": 11.6946484375
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-static-candidate-7.log",
+              "sha256": "35941a6223640b9732c88d360c3cea779365d0694881567e7bd2967a27a1e2a9"
+            },
+            "handwrittenC": 11.13875,
+            "retainedViewC": 683.8258984375,
+            "checkedC": 953.4235078125,
+            "xlang": 11.6711328125
+          }
+        ],
+        "smoke": {
+          "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-static-candidate.log",
+          "sha256": "041dd41ad8502486f9ea3060c1b17b57f89499078e8c9f18c424550225159cc0"
+        },
+        "executable": {
+          "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-static-candidate.exe",
+          "sha256": "4d9031bc7523a007f94179b21806e62211f066b12a6da96816fcaa3dab9b7c29"
+        },
+        "generatedC": {
+          "module.c": {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-static-candidate.temps/module.c",
+            "sha256": "02f266e0215305fb7c449b62e9386690975935247e722e858b0a82217ac631da"
+          },
+          "xl6_xrt_impl.c": {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-static-candidate.temps/xl6_xrt_impl.c",
+            "sha256": "5b6b84a373dab7dcd73e82e75b17176f9eb058639baa9c3ebb6a333d44522aa0"
+          }
+        }
+      },
+      "relativeChange": {
+        "handwrittenC": 0.038673,
+        "retainedViewC": 0.032692,
+        "checkedC": 0.023812,
+        "xlang": -0.003133
+      }
+    },
+    "dynamic": {
+      "baseline": {
+        "medians": {
+          "handwrittenC": 12.7976953125,
+          "retainedViewC": 733.6323984375,
+          "checkedC": 1002.1368125,
+          "xlang": 137.04646484375
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-dynamic-baseline-0.log",
+              "sha256": "c215b2ba27895acd811f891d294c71c99231d3293d3a8c3c3efa8dd69afc660e"
+            },
+            "handwrittenC": 12.858671874999999,
+            "retainedViewC": 748.7651171875,
+            "checkedC": 989.0868671875,
+            "xlang": 137.47453124999998
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-dynamic-baseline-3.log",
+              "sha256": "f1264549df1ed2ef34990eca0d517c125a3f5265c0c74d2365985f10b4302396"
+            },
+            "handwrittenC": 12.9885546875,
+            "retainedViewC": 750.6698828125,
+            "checkedC": 1021.401171875,
+            "xlang": 139.6784375
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-dynamic-baseline-5.log",
+              "sha256": "5060f366a51a5d93c64b6689ea765a8d3b09c72f925ea0ed844cadb6ab6bdbd8"
+            },
+            "handwrittenC": 12.736718750000001,
+            "retainedViewC": 718.15078125,
+            "checkedC": 1015.1867578125,
+            "xlang": 136.28507812499998
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-dynamic-baseline-6.log",
+              "sha256": "f3f2e443f5893d9cfecadf670145cba1ae9780c16a8cf4666cc9905a070295d2"
+            },
+            "handwrittenC": 12.709921875,
+            "retainedViewC": 718.4996796875,
+            "checkedC": 975.310265625,
+            "xlang": 136.6183984375
+          }
+        ],
+        "smoke": {
+          "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-dynamic-baseline.log",
+          "sha256": "9b1b8f56012f244ca5557f107eee808bc58fa2fa610fdb5feca7fb71425ba2fc"
+        },
+        "executable": {
+          "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-dynamic-baseline.exe",
+          "sha256": "8d1a49614f8faac37f6e8757282c56b066bd06249d789c9afdb0f4d54cf5975e"
+        },
+        "generatedC": {
+          "module.c": {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-dynamic-baseline.temps/module.c",
+            "sha256": "51bcf6cd363549653ad792d7787ff2f346cddf42331a5a065e0e557443a3af7f"
+          },
+          "xl6_xrt_impl.c": {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-dynamic-baseline.temps/xl6_xrt_impl.c",
+            "sha256": "d0521ed0681c53c8b981586a2cd8b356f26c7ff55525b99dd582f0a01e23b57e"
+          }
+        }
+      },
+      "candidate": {
+        "medians": {
+          "handwrittenC": 12.6981640625,
+          "retainedViewC": 638.44662109375,
+          "checkedC": 937.2593906249999,
+          "xlang": 139.9543359375
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-dynamic-candidate-1.log",
+              "sha256": "7e7800109c4396df0514958ade6e4873c39003eb2684f9a77a28eeb64c672085"
+            },
+            "handwrittenC": 12.661796875,
+            "retainedViewC": 626.3816015625,
+            "checkedC": 928.2552265625,
+            "xlang": 136.1325
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-dynamic-candidate-2.log",
+              "sha256": "dc17f25166d642f0ea5e13f7ec8a8ea020dbaf1e29f621a0ffca47add9f1e793"
+            },
+            "handwrittenC": 12.73453125,
+            "retainedViewC": 642.2174609374999,
+            "checkedC": 946.2635546875,
+            "xlang": 142.0062109375
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-dynamic-candidate-4.log",
+              "sha256": "8ca36acade6cfde8501321b021f2140a79cd2b2253b99220485a9e4f16d4675c"
+            },
+            "handwrittenC": 12.92921875,
+            "retainedViewC": 742.8077343750001,
+            "checkedC": 1044.0305859374998,
+            "xlang": 145.18656249999998
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/paint-dynamic-candidate-7.log",
+              "sha256": "e241398f6ddf0991d9f72099e3254e8e5157d0369106cbb341c7ba4137d36698"
+            },
+            "handwrittenC": 12.6483984375,
+            "retainedViewC": 634.67578125,
+            "checkedC": 913.22,
+            "xlang": 137.9024609375
+          }
+        ],
+        "smoke": {
+          "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-dynamic-candidate.log",
+          "sha256": "9b6e66fe6a7e30b3d85d7153fb9707377d393b0fbded96c466508763587e6640"
+        },
+        "executable": {
+          "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-dynamic-candidate.exe",
+          "sha256": "f5bb68cb7d0565eb91370c80a6883cc61e0955f35c8f89b32e09f28c9c197bac"
+        },
+        "generatedC": {
+          "module.c": {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-dynamic-candidate.temps/module.c",
+            "sha256": "51bcf6cd363549653ad792d7787ff2f346cddf42331a5a065e0e557443a3af7f"
+          },
+          "xl6_xrt_impl.c": {
+            "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-dynamic-candidate.temps/xl6_xrt_impl.c",
+            "sha256": "d0521ed0681c53c8b981586a2cd8b356f26c7ff55525b99dd582f0a01e23b57e"
+          }
+        }
+      },
+      "relativeChange": {
+        "handwrittenC": -0.007777,
+        "retainedViewC": -0.129746,
+        "checkedC": -0.064739,
+        "xlang": 0.021218
+      }
+    },
+    "compileToCProcessWall": {
+      "baseline": {
+        "processes": [
+          {
+            "ns": 3387614800,
+            "timing": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-compile-baseline-0.ns",
+              "sha256": "2b5068417db83144d8aac1d47b5e12a5e7195e4a3ac9544eb20f92ae58909bb8"
+            },
+            "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+          },
+          {
+            "ns": 6248200000,
+            "timing": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-compile-baseline-3.ns",
+              "sha256": "b25e2edde213b0b1eb3a3e092adebafa0f33f6a88af85c235c5ae6b6b6fc7422"
+            },
+            "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+          },
+          {
+            "ns": 3808737400,
+            "timing": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-compile-baseline-5.ns",
+              "sha256": "ad52466cac15e771506d357e92a4a1e79b508d778f1a772ce882ff5fffe85534"
+            },
+            "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+          },
+          {
+            "ns": 5526040900,
+            "timing": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-compile-baseline-6.ns",
+              "sha256": "05745c7a7e8c8394050d0ac48a7b8ec8bfe4ce25498bf9458249cde0767a3fd1"
+            },
+            "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+          }
+        ],
+        "medians": {
+          "ns": 4667389150.0
+        }
+      },
+      "candidate": {
+        "processes": [
+          {
+            "ns": 3472872500,
+            "timing": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-compile-candidate-1.ns",
+              "sha256": "73ca72f46a58344568a18851e273c993def4571a8997efff94f86f41ca7307e3"
+            },
+            "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+          },
+          {
+            "ns": 4732195700,
+            "timing": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-compile-candidate-2.ns",
+              "sha256": "a2ad2d6494cc916ca3dd947101185caa25568ab4513543213560b3e00b97ab15"
+            },
+            "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+          },
+          {
+            "ns": 3924370900,
+            "timing": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-compile-candidate-4.ns",
+              "sha256": "62bd0aa1f3b3056ae44d8796e5770be7b02ff73868164923a5b2fc8d9a56cea8"
+            },
+            "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+          },
+          {
+            "ns": 5412089500,
+            "timing": {
+              "path": "F:/xlang-validation/xrt-heap-lookup-20261205/xge-compile-candidate-7.ns",
+              "sha256": "dd021fc6f473f7a099176fbe089f01e6be04c39b544744e2745e61add36f3e18"
+            },
+            "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+          }
+        ],
+        "medians": {
+          "ns": 4328283300.0
+        }
+      },
+      "relativeChange": {
+        "ns": -0.072654
+      }
+    }
+  },
+  "xgeNativeInputs": {
+    "dynamic": {
+      "path": "F:/xlang-validation/xge-retained-child-20261204/sdk/extlibs/_xge_native/native/xge3_host.dll",
+      "sha256": "04268a38093c50943097499fff388821b894efbfc278d51a79527219e1cbddfb"
+    },
+    "dynamicLoader": {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/extlibs/_xge_native/native/xge3_host.dll",
+      "sha256": "04268a38093c50943097499fff388821b894efbfc278d51a79527219e1cbddfb"
+    },
+    "static": {
+      "path": "F:/xlang-validation/xge-retained-child-20261204/sdk/static/xge3/packages/_xge_native/native/libxge3_static.a",
+      "sha256": "c292a957fd6a0f5c88c9026043fdd8bdc0c05250c018d95fe49db21350e2ef2d"
+    }
+  },
+  "checks": {
+    "windows-suite": {
+      "path": "F:/xlang-validation/xrt-heap-lookup-20261205/windows-suite.log",
+      "sha256": "417d688946bf508be0dc0cf9f64e267b63e4ef8bab11419d07771a2edb1923af"
+    },
+    "linux-suite": {
+      "path": "F:/xlang-validation/xrt-heap-lookup-20261205/linux-suite.log",
+      "sha256": "02e5d85790e50cc168c4b63e3634e1bc8f41b53eb33869009be0436abdfef339"
+    },
+    "windows-single": {
+      "path": "F:/xlang-validation/xrt-heap-lookup-20261205/windows-single.log",
+      "sha256": "8b978693850e93197131fb6adcd8586784cbb7dfdbb3448bf9317d6ffbac3bb7"
+    },
+    "linux-asan": {
+      "path": "F:/xlang-validation/xrt-heap-lookup-20261205/linux-asan.log",
+      "sha256": "b01cdf11ec8f245a0f19d7db33fddf4ed1b5d8bb9d84f81ce805fea2745e42d0"
+    },
+    "concurrent-win": {
+      "path": "F:/xlang-validation/xrt-heap-lookup-20261205/concurrent-win.log",
+      "sha256": "90e55d53680c00db3a919219cf5a6134d42c32f2ae3e03715afb893b403b5b22"
+    },
+    "concurrent-linux": {
+      "path": "F:/xlang-validation/xrt-heap-lookup-20261205/concurrent-linux.log",
+      "sha256": "90e55d53680c00db3a919219cf5a6134d42c32f2ae3e03715afb893b403b5b22"
+    },
+    "aot-header": {
+      "path": "F:/xlang-validation/xrt-heap-lookup-20261205/aot-header.log",
+      "sha256": "e1ebd5329fed257d895a86813533ce0315d6b2be4906ecc64e1a5b36508bf0ed"
+    }
+  },
+  "drivers": {
+    "baseline": {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/host/candidate-keywords.exe",
+      "sha256": "e9c99e64b6581f5d9793629455f722647fb7d0a7c90f505c0787f7037c0b62ae"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/xrt-heap-lookup-20261205/host/xrt-live-growth.exe",
+      "sha256": "73b91c1c8ec39586a0092ebe73056bc544429271cd2cc06548fd4d837ce38b26"
+    }
+  },
+  "reproduction": [
+    {
+      "path": "F:/xlang-validation/xrt-heap-lookup-20261205/qualify_heap.py",
+      "sha256": "354c252e6a6a13db2aabda57d24327f165c3b8ea0bb18a905973841858d0e4e6"
+    },
+    {
+      "path": "F:/xlang-validation/xrt-heap-lookup-20261205/probe.py",
+      "sha256": "54d311762f579ec97b68079344f3f6a41fce570e170b0b107fe9179793290a36"
+    },
+    {
+      "path": "F:/xlang-validation/xrt-heap-lookup-20261205/probe.c",
+      "sha256": "ee0ef4d93e1a735c667f83836ec7faf13045818c21cd6c4d926de1843e7c4c77"
+    },
+    {
+      "path": "F:/xlang-validation/xrt-heap-lookup-20261205/record_heap.py",
+      "sha256": "fff466cb2ebce6ed5f031d4c00526fba3fbd728fdcab531667e39a4288e7560d"
+    },
+    {
+      "path": "F:/xlang-validation/xrt-heap-lookup-20261205/concurrent.c",
+      "sha256": "6e1dbb2a9072d3124185bf19305dfe6667fe693deb53dec2110465deb97abce3"
+    },
+    {
+      "path": "F:/xlang-validation/xrt-heap-lookup-20261205/compiler.rsp",
+      "sha256": "a033a192c553e15530b2055119de200407b4e42dffe91852357ac99754b59471"
+    },
+    {
+      "path": "F:/xlang-validation/xrt-heap-lookup-20261205/candidate/xrt_without_active_scope.o",
+      "sha256": "f7b8920213149015ad40700cfa150649c330a156c2b80efe769f415c660be6bb"
+    },
+    {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/ascii.xl",
+      "sha256": "3d82bf695432b962c943f741611765ca8952dc89243aa74af58d662755b28371"
+    },
+    {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/ascii-medium.xl",
+      "sha256": "67a7c3f7141ac64e5b7cf3d84995131ea5c2e7235edb2cba6b6f7abdc5fdeb9f"
+    },
+    {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-shapes.xl",
+      "sha256": "2792c30c629be121a756842fc86768d1017dce8e40a76fd280e6eb88fd26b8d1"
+    },
+    {
+      "path": "F:/xlang-validation/xge-jit-attribution-20261204/fixture/paint_workload.xl",
+      "sha256": "dbf90cd03a67409cb09fbfd7c6c6063b9cb2e8880e094d971ca361bb4c216688"
+    }
+  ],
+  "masterSnapshotGateBeforeBackport": {
+    "exitCode": 1,
+    "diagnostic": "XRT/xlang capability matrix is stale"
+  },
+  "masterSnapshotGateAfterBackport": {
+    "exitCode": 1,
+    "diagnostic": "XRT/xlang capability matrix is stale"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "canonicalCommit": "815c383b5a81ca9a2e3e83382457b84a4d2e4e39",
+  "coreBaseCommit": "e2ceb59a0fa16f71c6291056a77b394903abd920",
+  "integration": "Exact canonical XRT memory-debug implementation section.",
+  "sections": [
+    "source: src/memory/debug.c"
+  ],
+  "implementationBeforeSha256": "A1822E5EF394F989927304531E90FD9A432FF84DD991FB7E19C49C2F63F5ED06",
+  "implementationSha256": "420FE7CC8D307FD8981C753B05D0442282A474B58E749F15E8FDBE5244EE9384",
+  "declarationSha256": "DC44776B29B3BC0A36125C496C315E5E32AAB051EAB33F31760543F3F3C30A5A",
+  "qualification": "dev/release-materials/provenance/xlang-xrt-live-registry-20261205.json"
+}

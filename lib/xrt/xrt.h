@@ -92662,8 +92662,9 @@ XRT_API bool xrtThreadKeysClear(void)
 
 
 
-/* 活动分配按地址散列，避免批量释放退化为平方复杂度。 */
-#define XRT_MEMDEBUG_LIVE_BUCKET_COUNT	4096u
+/* 小堆直接使用内嵌桶，活动分配超过负载上限时扩容。 */
+#define XRT_MEMDEBUG_LIVE_INITIAL_BUCKETS	4096u
+#define XRT_MEMDEBUG_LIVE_MAX_LOAD		2u
 
 
 
@@ -92681,7 +92682,10 @@ typedef struct xrt_memdebug_state {
 	xrt_spinlock Lock;
 	bool Enabled;
 	size_t ActiveCount;
-	xrt_heap_header* LiveBuckets[XRT_MEMDEBUG_LIVE_BUCKET_COUNT];
+	xrt_heap_header** LiveBuckets;
+	size_t LiveBucketCount;
+	size_t LiveGrowAt;
+	xrt_heap_header* InitialLiveBuckets[XRT_MEMDEBUG_LIVE_INITIAL_BUCKETS];
 	xrt_heap_header* QuarantineHead;
 	xrt_heap_header* QuarantineTail;
 	size_t LiveCount;
@@ -92905,6 +92909,9 @@ static void __xrtMemDebugInit(void)
 {
 	__xrtSpinInit(&__xrtMemDebug.Lock);
 	__xrtMemDebug.Enabled = true;
+	__xrtMemDebug.LiveBuckets = __xrtMemDebug.InitialLiveBuckets;
+	__xrtMemDebug.LiveBucketCount = XRT_MEMDEBUG_LIVE_INITIAL_BUCKETS;
+	__xrtMemDebug.LiveGrowAt = XRT_MEMDEBUG_LIVE_INITIAL_BUCKETS * XRT_MEMDEBUG_LIVE_MAX_LOAD;
 }
 
 
@@ -93092,7 +93099,7 @@ XRT_API cstr xrtMemDebugEventName(xmemdebugeventkind Kind)
 
 
 
-/* 返回活动分配所在的固定哈希桶。 */
+/* 返回活动分配在当前表中的哈希桶，调用方持有调试锁。 */
 static size_t __xrtMemDebugLiveBucket(ptr pMemory)
 {
 	uintptr_t iValue = (uintptr_t)pMemory;
@@ -93101,7 +93108,7 @@ static size_t __xrtMemDebugLiveBucket(ptr pMemory)
 	iValue ^= iValue >> 11;
 	iValue *= (uintptr_t)0x9E3779B1u;
 	iValue ^= iValue >> 16;
-	return (size_t)iValue & (XRT_MEMDEBUG_LIVE_BUCKET_COUNT - 1u);
+	return (size_t)iValue & (__xrtMemDebug.LiveBucketCount - 1u);
 }
 
 
@@ -93125,12 +93132,12 @@ static void __xrtMemDebugAttachLive(xrt_heap_header* pHeader)
 /* 在持锁状态下将分配块移出活动哈希桶。 */
 static void __xrtMemDebugDetachLive(xrt_heap_header* pHeader)
 {
-	ptr pMemory = (unsigned char*)pHeader + __xrtHeapHeaderSize();
-	size_t iBucket = __xrtMemDebugLiveBucket(pMemory);
-
 	if ( pHeader->DebugPrev != NULL ) {
 		pHeader->DebugPrev->DebugNext = pHeader->DebugNext;
 	} else {
+		ptr pMemory = (unsigned char*)pHeader + __xrtHeapHeaderSize();
+		size_t iBucket = __xrtMemDebugLiveBucket(pMemory);
+
 		__xrtMemDebug.LiveBuckets[iBucket] = pHeader->DebugNext;
 	}
 	if ( pHeader->DebugNext != NULL ) {
@@ -93138,6 +93145,51 @@ static void __xrtMemDebugDetachLive(xrt_heap_header* pHeader)
 	}
 	pHeader->DebugPrev = NULL;
 	pHeader->DebugNext = NULL;
+}
+
+
+
+/* 一次只允许一个扩容者，底层分配器回调始终在调试锁外运行。 */
+static void __xrtMemDebugGrowLive(size_t iBucketCount, size_t iActiveAtStart)
+{
+	size_t iBytes = iBucketCount * sizeof(xrt_heap_header*);
+	xrt_heap_header** ppBuckets = (xrt_heap_header**)__xrtBackingAlloc(iBytes);
+	xrt_heap_header** ppOldBuckets;
+	size_t iOldCount;
+
+	if ( ppBuckets == NULL ) {
+		/* 保留旧表，直到活动分配再翻倍才重试。 */
+		__xrtSpinLock(&__xrtMemDebug.Lock);
+		if ( __xrtMemDebug.ActiveCount > iActiveAtStart ) {
+			iActiveAtStart = __xrtMemDebug.ActiveCount;
+		}
+		__xrtMemDebug.LiveGrowAt = (iActiveAtStart <= SIZE_MAX / 2u) ?
+			iActiveAtStart * 2u : SIZE_MAX;
+		__xrtSpinUnlock(&__xrtMemDebug.Lock);
+		return;
+	}
+	memset(ppBuckets, 0, iBytes);
+
+	__xrtSpinLock(&__xrtMemDebug.Lock);
+	ppOldBuckets = __xrtMemDebug.LiveBuckets;
+	iOldCount = __xrtMemDebug.LiveBucketCount;
+	__xrtMemDebug.LiveBuckets = ppBuckets;
+	__xrtMemDebug.LiveBucketCount = iBucketCount;
+	__xrtMemDebug.LiveGrowAt = iBucketCount * XRT_MEMDEBUG_LIVE_MAX_LOAD;
+	for ( size_t i = 0; i < iOldCount; i++ ) {
+		xrt_heap_header* pHeader = ppOldBuckets[i];
+
+		while ( pHeader != NULL ) {
+			xrt_heap_header* pNext = pHeader->DebugNext;
+
+			__xrtMemDebugAttachLive(pHeader);
+			pHeader = pNext;
+		}
+	}
+	__xrtSpinUnlock(&__xrtMemDebug.Lock);
+	if ( ppOldBuckets != __xrtMemDebug.InitialLiveBuckets ) {
+		__xrtBackingFree(ppOldBuckets);
+	}
 }
 
 
@@ -93203,6 +93255,8 @@ size_t __xrtMemDebugTailSize(void)
 void __xrtMemDebugAlloc(xrt_heap_header* pHeader, ptr pMemory, size_t iCapacity, cstr sFile, uint32 iLine)
 {
 	bool bTracked;
+	size_t iGrowTo = 0;
+	size_t iActiveAtStart = 0;
 
 	(void)iCapacity;
 	__xrtMemDebugEnsure();
@@ -93215,6 +93269,13 @@ void __xrtMemDebugAlloc(xrt_heap_header* pHeader, ptr pMemory, size_t iCapacity,
 	pHeader->AllocLine = iLine;
 	__xrtMemDebug.ActiveCount++;
 	__xrtMemDebugAttachLive(pHeader);
+	if ( __xrtMemDebug.ActiveCount >= __xrtMemDebug.LiveGrowAt ) {
+		if ( __xrtMemDebug.LiveBucketCount <= SIZE_MAX / sizeof(xrt_heap_header*) / 2u ) {
+			iGrowTo = __xrtMemDebug.LiveBucketCount * 2u;
+			iActiveAtStart = __xrtMemDebug.ActiveCount;
+		}
+		__xrtMemDebug.LiveGrowAt = SIZE_MAX;
+	}
 	if ( bTracked ) {
 		__xrtMemDebug.LiveCount++;
 		__xrtMemDebug.LiveBytes += pHeader->Size;
@@ -93228,6 +93289,9 @@ void __xrtMemDebugAlloc(xrt_heap_header* pHeader, ptr pMemory, size_t iCapacity,
 		__xrtMemDebugRecord(XMEMDEBUG_ALLOC, pMemory, pHeader->Size, sFile, iLine);
 	}
 	__xrtSpinUnlock(&__xrtMemDebug.Lock);
+	if ( iGrowTo != 0 ) {
+		__xrtMemDebugGrowLive(iGrowTo, iActiveAtStart);
+	}
 }
 
 
@@ -93612,6 +93676,7 @@ XRT_API bool xrtMemDebugFailTriggered(void)
 XRT_API bool xrtMemDebugReset(void)
 {
 	xrt_heap_header* pRelease;
+	xrt_heap_header** ppBuckets;
 
 	__xrtMemDebugEnsure();
 	__xrtSpinLock(&__xrtMemDebug.Lock);
@@ -93621,16 +93686,23 @@ XRT_API bool xrtMemDebugReset(void)
 		return false;
 	}
 	pRelease = __xrtMemDebug.QuarantineHead;
+	ppBuckets = __xrtMemDebug.LiveBuckets;
 	memset(
-		__xrtMemDebug.LiveBuckets,
+		__xrtMemDebug.InitialLiveBuckets,
 		0,
-		sizeof(__xrtMemDebug.LiveBuckets)
+		sizeof(__xrtMemDebug.InitialLiveBuckets)
 	);
+	__xrtMemDebug.LiveBuckets = __xrtMemDebug.InitialLiveBuckets;
+	__xrtMemDebug.LiveBucketCount = XRT_MEMDEBUG_LIVE_INITIAL_BUCKETS;
+	__xrtMemDebug.LiveGrowAt = XRT_MEMDEBUG_LIVE_INITIAL_BUCKETS * XRT_MEMDEBUG_LIVE_MAX_LOAD;
 	__xrtMemDebug.QuarantineHead = NULL;
 	__xrtMemDebug.QuarantineTail = NULL;
 	__xrtMemDebugClearStats();
 	__xrtSpinUnlock(&__xrtMemDebug.Lock);
 
+	if ( ppBuckets != __xrtMemDebug.InitialLiveBuckets ) {
+		__xrtBackingFree(ppBuckets);
+	}
 	while ( pRelease != NULL ) {
 		xrt_heap_header* pNext = pRelease->DebugNext;
 		ptr pAllocation = pRelease->Allocation;
@@ -93769,7 +93841,7 @@ bool __xrtMemDebugCaptureLive(xmemdebugallocation** ppAllocations, size_t* pCoun
 			continue;
 		}
 		iCount = 0;
-		for ( iBucket = 0; iBucket < XRT_MEMDEBUG_LIVE_BUCKET_COUNT; iBucket++ ) {
+		for ( iBucket = 0; iBucket < __xrtMemDebug.LiveBucketCount; iBucket++ ) {
 			pHeader = __xrtMemDebug.LiveBuckets[iBucket];
 			while ( pHeader != NULL ) {
 				if ( (pHeader->DebugState & XRT_MEMDEBUG_STATE_TRACKED) != 0 ) {
