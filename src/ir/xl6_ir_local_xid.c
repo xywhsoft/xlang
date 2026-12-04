@@ -163,6 +163,22 @@ XL6_IrTypeKind xl6IrLocalXidCoalesceKind(const XL6_IrModule* module, XL6_IrNodeI
         XL6_IR_TYPE_LOCAL_XID : XL6_IR_TYPE_INVALID;
 }
 
+XL6_IrNodeId xl6IrLocalXidCheckedCastOperand(const XL6_IrModule* module, XL6_IrNodeId origin)
+{
+    const XL6_IrNode* node = xl6IrNodeGet(module, origin);
+    if (!node || node->kind != XL6_IR_NODE_BINARY || node->sourceKind != XL6_AST_TYPE_AS ||
+        node->childCount != 2 || node->castAbi != XL6_IR_CAST_NULLABLE_NOMINAL_TO_NOMINAL_CHECKED ||
+        node->castErrorAbi != XL6_IR_ERROR_ABI_MAY_RAISE || !xl6IrLocalReadSpanSyncContext(module, origin))
+        return 0;
+    const XL6_IrNodeId operand = xl6IrLocalStreamChild(module, node, 0);
+    const XL6_IrNode* source = xl6IrNodeGet(module, operand);
+    const XL6_IrNode* target = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, node, 1));
+    if (!source || !target || target->storageType != node->storageType ||
+        xl6IrLocalStreamClass(module, source->storageType) != XL6_IR_TYPE_LOCAL_XID_OPTIONAL) return 0;
+    const XL6_IrType* optional = xl6IrTypeGet(&module->types, source->storageType);
+    return optional->params[0] == node->storageType ? operand : 0;
+}
+
 XL6_IrLocalXidSyntax xl6IrLocalXidSyntaxGet(const XL6_IrModule* module, XL6_IrNodeId origin,
     XL6_IrNodeId operands[2])
 {

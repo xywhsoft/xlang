@@ -882,6 +882,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "xid_checked_cast"
+        Source = "test\cases\stdlib_xid_checked_cast_trim.xl"
+        Required = @("XRT_MODULE_XID")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xlir_xid_optional", ".Has = xrtXidParse(", " = !v", ".Value;", "xrtXidIsZero(&v", "xrtXidCompare(&v", '"TypeError"')
+        ForbiddenGeneratedC = @("xrtValue", "xlir_xid_box(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "xid_coalesce"
         Source = "test\cases\stdlib_xid_coalesce_trim.xl"
         Required = @("XRT_MODULE_XID")

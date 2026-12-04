@@ -1,0 +1,44 @@
+string zero = "--------------------------------"
+
+int evaluated = 0
+func text(string value) as string
+    evaluated = evaluated + 1
+    return value
+end
+
+// A stored optional and the cast result both stay in private storage.
+auto option = id.tryParse(text(zero))
+auto selected = option as Xid
+assert selected.isZero()
+assert evaluated == 1
+if option != null
+    assert (option as Xid).isZero()
+end
+assert selected.compare(id.tryParse(text(zero)) as Xid) == 0
+assert evaluated == 2
+
+// The failure branch must reach the same catch and finally.
+bool rejected = false
+int closed = 0
+try
+    assert (id.tryParse(text("missing")) as Xid).isZero()
+    assert false
+catch TypeError e
+    rejected = e.kind == "TypeError"
+finally
+    closed = closed + 1
+end
+assert rejected and closed == 1
+assert evaluated == 3
+
+func fail() as string
+    throw ValueError "argument evaluated first"
+end
+bool failed = false
+try
+    assert (id.tryParse(fail()) as Xid).isZero()
+    assert false
+catch ValueError e
+    failed = e.message == "argument evaluated first"
+end
+assert failed

@@ -8556,8 +8556,10 @@ static XL6_IrValueId xl6IrLowerNominalCast(
     return result;
 }
 
+static XL6_IrValueId xl6IrLowerLocalXidOperand(XL6_IrLowerContext*, XL6_IrNodeId, XL6_IrTypeKind);
+
 static XL6_IrValueId xl6IrLowerNominalNullableUnwrapCast(
-    XL6_IrLowerContext* ctx, XL6_IrNodeId id, const XL6_IrNode* node)
+    XL6_IrLowerContext* ctx, XL6_IrNodeId id, const XL6_IrNode* node, XL6_IrNodeId privateOperand)
 {
     const XL6_IrNode* sourceNode;
     const XL6_IrNode* targetNode;
@@ -8606,7 +8608,9 @@ static XL6_IrValueId xl6IrLowerNominalNullableUnwrapCast(
             "XLIR nominal nullable unwrap has no canonical TypeError CFG ABI");
         return XL6_IR_VALUE_INVALID;
     }
-    source = sourceNode->kind == XL6_IR_NODE_NAME &&
+    source = privateOperand ?
+        xl6IrLowerLocalXidOperand(ctx, privateOperand, XL6_IR_TYPE_LOCAL_XID_OPTIONAL) :
+        sourceNode->kind == XL6_IR_NODE_NAME &&
              sourceNode->type != XL6_IR_TYPE_INVALID &&
              sourceNode->type != sourceNode->storageType
         ? xl6IrLowerNamePhysicalStorageValue(
@@ -8614,7 +8618,7 @@ static XL6_IrValueId xl6IrLowerNominalNullableUnwrapCast(
         : xl6IrLowerNode(
             ctx, ctx->module->children[node->firstChild]);
     if ( source == XL6_IR_VALUE_INVALID ) return XL6_IR_VALUE_INVALID;
-    if ( sourceNode->valueCategory == XL6_IR_VALUE_RVALUE ) {
+    if ( !privateOperand && sourceNode->valueCategory == XL6_IR_VALUE_RVALUE ) {
         temporary = xl6IrLowerNewTempStorage(
             ctx, sourceNode->storageType, id);
         if ( temporary == 0 ||
@@ -8624,9 +8628,11 @@ static XL6_IrValueId xl6IrLowerNominalNullableUnwrapCast(
                  sourceNode->storageType, temporary, NULL, 0, &source) )
             return XL6_IR_VALUE_INVALID;
     }
-    if ( !xl6IrLowerEmit(ctx, XL6_IR_INSTR_NULL_TEST, id, boolType,
-                          0, &source, 1, &isNull) ||
-         !xl6IrLowerNewBlock(ctx, &presentBlock) ||
+    if (privateOperand)
+        isNull = xl6IrLowerEmitRuntimeCall(ctx, id, boolType, XL6_IR_RUNTIME_LOCAL_XID_SYNTAX, &source, 1);
+    else if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_NULL_TEST, id, boolType, 0, &source, 1, &isNull))
+        return XL6_IR_VALUE_INVALID;
+    if ( !isNull || !xl6IrLowerNewBlock(ctx, &presentBlock) ||
          !xl6IrLowerNewBlock(ctx, &nullBlock) ||
          !xl6IrLowerEmit(ctx, XL6_IR_INSTR_BRANCH, id,
                           XL6_IR_TYPE_INVALID, 0, &isNull, 1, NULL) )
@@ -8647,6 +8653,10 @@ static XL6_IrValueId xl6IrLowerNominalNullableUnwrapCast(
          !xl6IrLowerEmitExceptionTransfer(
              ctx, id, node, errorPlan, 0) ) return XL6_IR_VALUE_INVALID;
     xl6IrLowerEnterBlock(ctx, presentBlock);
+    if (privateOperand) {
+        const XL6_IrTypeId type = xl6IrTypeInternLocalStream(ctx->module, XL6_IR_TYPE_LOCAL_XID);
+        return type ? xl6IrLowerEmitRuntimeCall(ctx, id, type, XL6_IR_RUNTIME_LOCAL_XID_SYNTAX, &source, 1) : 0;
+    }
     if ( !xl6IrLowerEmit(ctx, XL6_IR_INSTR_NULLABLE_UNWRAP, id,
                           node->storageType, 0, &source, 1, &result) )
         return XL6_IR_VALUE_INVALID;
@@ -8881,7 +8891,7 @@ static XL6_IrValueId xl6IrLowerCast(
     case XL6_IR_CAST_XVALUE_TO_NULLABLE_NOMINAL_TRY:
         return xl6IrLowerNominalCast(ctx, id, node);
     case XL6_IR_CAST_NULLABLE_NOMINAL_TO_NOMINAL_CHECKED:
-        return xl6IrLowerNominalNullableUnwrapCast(ctx, id, node);
+        return xl6IrLowerNominalNullableUnwrapCast(ctx, id, node, 0);
     default:
         xl6IrLowerDiag(ctx, id,
             "XLIR type-as family is not admitted by the closed Cast ABI");
