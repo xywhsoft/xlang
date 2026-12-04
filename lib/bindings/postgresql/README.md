@@ -193,6 +193,17 @@ C 运行库，文件路径使用 UTF-8。
 `POLLING_FAILED`。关闭连接时会清理仍在等待的请求。异步闭包由请求独立持有，
 可以在初始钩子作用域结束后继续轮询，清理回调在 libpq 不再需要请求时执行。
 
+## 协作线程锁
+
+`registerThreadLock(handler)` 安装进程级原生 `pgthreadlock_t` 并返回上一函数。
+传入 `null` 会恢复 libpq 自带的互斥锁。调用方应在启动并发认证或首次加载可捕获该钩子
+的模块前完成配置，并保证已交出的原生代码在使用期间存活。
+
+`callThreadLock(handler, acquire)` 可供应用的 Kerberos 或 libcurl 初始化代码共用
+同一个原生互斥锁。它原样传递 `c_int`，非零表示加锁，`0` 表示释放，
+空函数指针返回 `0`，调用完成返回 `1`。在同一线程上成对调用，并让临界区覆盖需要
+协作的外部代码。libpq 的同一连接仍由单一调用者驱动。
+
 ## 构建与范例
 
 `tools/stage_postgresql_extlib.py` 接收同一次构建的 libpq 动态库、开发头文件及许可文件。使用 `--dependency` 提供目标环境需要的额外动态库。生成后，将包根加入 `XLANG_PACKAGE_PATH`，并用 `XLANG_PG_CONNINFO` 提供测试数据库连接串。
@@ -237,3 +248,9 @@ libpq 和 `native/pg_credentials.c` 一起构建，验证函数指针往返、�
 从本地环境取得相同的随机令牌，使用 `sslmode=verify-full` 和 `require_auth=oauth`。
 `test/oauth_native.c` 与 `native/pg_oauth.c` 一起构建，验证设备提示、原生钩子、
 跨作用域清理以及 Windows 和 Linux 的套接字 ABI。
+
+`examples/thread_lock.xl` 展示如何取得 libpq 默认锁并配对调用。
+`test/thread_lock_native.c` 与匹配的 libpq 和 `native/pg_binding.c` 一同构建，
+验证原生指针往返、精确整数参数和多线程互斥。若配置只接受 GSSAPI 的隔离连接，
+可用 `XLANG_PG_GSS_TEST_CONNINFO` 指定连接参数，并用 `XLANG_PG_GSS_TEST_MODE`
+声明预期登录结果 `success` 或 `failure`，验证握手路径对回调的配对调用。

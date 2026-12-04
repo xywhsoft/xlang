@@ -1,0 +1,19 @@
+import postgresql
+
+func main(...) as int
+    assert postgresql.callThreadLock(null, 1) == 0
+    point original = postgresql.registerThreadLock(null)
+    assert original != null
+    try
+        point nativeDefault = postgresql.registerThreadLock(original)
+        assert nativeDefault != null
+        assert postgresql.registerThreadLock(nativeDefault) == original
+        assert postgresql.callThreadLock(nativeDefault, -7) == 1
+        assert postgresql.callThreadLock(nativeDefault, 0) == 1
+        assert postgresql.registerThreadLock(null) == nativeDefault
+    finally
+        postgresql.registerThreadLock(original)
+    end
+    println("PostgreSQL cooperative thread lock ok")
+    return 0
+end

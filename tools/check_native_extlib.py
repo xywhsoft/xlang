@@ -136,6 +136,9 @@ def main():
         if 'test/oauth.xl' in metadata['coverage']['tests']:
             cases.update({'examples/oauth.xl': 'PostgreSQL OAuth example ok',
                           'test/oauth.xl': 'PostgreSQL OAuth hooks and asynchronous cleanup ok'})
+        if 'test/thread_lock.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/thread_lock.xl': 'PostgreSQL cooperative thread lock example ok',
+                          'test/thread_lock.xl': 'PostgreSQL cooperative thread lock ok'})
     if args.name == 'freetype' and 'test/face.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/face.xl': 'FreeType face example ok',
                  'test/face.xl': 'FreeType face API ok'}
@@ -298,6 +301,8 @@ def main():
         test_fixtures.append(package / 'test/credentials_native.c')
     if args.name == 'postgresql' and 'test/oauth.xl' in cases:
         test_fixtures.extend((package / 'test/oauth_native.c', package / 'test/oauth_validator.c'))
+    if args.name == 'postgresql' and 'test/thread_lock.xl' in cases:
+        test_fixtures.append(package / 'test/thread_lock_native.c')
     if args.name == 'freetype' and 'test/face.xl' in cases:
         test_fixtures.append(package / 'test/memory_ownership.c')
         if 'test/outline.xl' in cases:

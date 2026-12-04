@@ -84,5 +84,7 @@ XL_PG_API int xl_pg_escape_bytea(void *connection, const char *data, size_t size
 XL_PG_API int xl_pg_escape_bytea_legacy(const char *data, size_t size, void **result, size_t *length);
 XL_PG_API int xl_pg_unescape_bytea(const char *text, void **result, size_t *length);
 XL_PG_API void xl_pg_free_local(void *data);
+XL_PG_API void *xl_pg_register_thread_lock(void *handler);
+XL_PG_API int xl_pg_call_thread_lock(void *handler, int acquire);
 
 #endif

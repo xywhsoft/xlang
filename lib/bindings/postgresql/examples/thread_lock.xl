@@ -1,0 +1,19 @@
+import postgresql
+
+func main(...) as int
+    point original = postgresql.registerThreadLock()
+    try
+        point sharedLock = postgresql.registerThreadLock()
+        assert postgresql.callThreadLock(sharedLock, 1) == 1
+        try
+            // External client initialization can use the same mutex as libpq.
+            assert sharedLock != null
+        finally
+            postgresql.callThreadLock(sharedLock, 0)
+        end
+    finally
+        postgresql.registerThreadLock(original)
+    end
+    println("PostgreSQL cooperative thread lock example ok")
+    return 0
+end

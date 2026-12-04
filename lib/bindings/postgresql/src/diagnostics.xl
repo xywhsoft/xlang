@@ -15,6 +15,8 @@ extern "PQgetgssctx" @no_raise func _gssContext(point connection) as point
 extern "PQconnectionUsedGSSAPI" @no_raise func _usedGSSAPI(point connection) as c_int
 extern "PQinitSSL" @no_raise func _initSSL(c_int initialize)
 extern "PQinitOpenSSL" @no_raise func _initOpenSSL(c_int ssl, c_int crypto)
+export extern "xl_pg_register_thread_lock" @header("pg_binding.h") @no_raise func registerThreadLock(point handler=null) as point
+export extern "xl_pg_call_thread_lock" @header("pg_binding.h") @no_raise func callThreadLock(point handler, c_int acquire) as c_int
 
 export const c_int PQERRORS_TERSE = 0
 export const c_int PQERRORS_DEFAULT = 1

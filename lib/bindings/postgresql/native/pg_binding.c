@@ -6,6 +6,31 @@
 #include <stdlib.h>
 #include <string.h>
 
+static pgthreadlock_t thread_lock_function(void *opaque)
+{
+    pgthreadlock_t handler = NULL;
+    _Static_assert(sizeof(handler) == sizeof(opaque), "libpq thread lock pointer width");
+    memcpy(&handler, &opaque, sizeof(handler));
+    return handler;
+}
+
+void *xl_pg_register_thread_lock(void *handler)
+{
+    pgthreadlock_t previous = PQregisterThreadLock(thread_lock_function(handler));
+    void *opaque = NULL;
+    memcpy(&opaque, &previous, sizeof(opaque));
+    return opaque;
+}
+
+int xl_pg_call_thread_lock(void *handler, int acquire)
+{
+    pgthreadlock_t lock = thread_lock_function(handler);
+    if (!lock)
+        return 0;
+    lock(acquire);
+    return 1;
+}
+
 void *xl_pg_exec_text(void *connection, const char *sql,
                       const char *const *parameters, int count)
 {

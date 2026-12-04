@@ -100,7 +100,7 @@ def main():
         for original, file in zip(args.notice, notices):
             shutil.copy2(file, destination / 'notices' / original.name)
     manifest = {
-        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.9.0',
+        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.10.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': ['src/postgresql.xl', 'src/execution.xl',
                                                     'src/large_object.xl', 'src/options.xl',
@@ -116,7 +116,8 @@ def main():
                                               'examples/legacy_copy.xl', 'test/legacy.xl',
                                               'examples/output_trace.xl', 'test/output_trace.xl',
                                               'examples/credentials.xl', 'test/credentials.xl',
-                                              'examples/oauth.xl', 'test/oauth.xl']},
+                                              'examples/oauth.xl', 'test/oauth.xl',
+                                              'examples/thread_lock.xl', 'test/thread_lock.xl']},
         'links': [f'native/{client}', f'native/{bridge}'],
         'loadlibs': [f'native/{client}', f'native/{bridge}'], 'dependencies': [],
         'native': {'singleton': False, 'loadName': bridge, 'version': args.native_version,
