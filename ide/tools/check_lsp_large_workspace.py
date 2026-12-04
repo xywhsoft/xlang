@@ -33,14 +33,18 @@ def setup(folder, unit_count):
     main=folder/'入口😀.xl'
     light='\ufeff// 编辑😀\r\n'+TAIL
     members={main:light}
+    markers={}
+    digits=max(2,len(str(unit_count-1)))
     for i in range(unit_count):
-        path=folder/f'unit_{i:02}.xl'
-        marker=f'workspaceNeedle_{i:02}'
+        suffix=f'{i:0{digits}d}'
+        path=folder/f'unit_{suffix}.xl'
+        marker=f'workspaceNeedle_{suffix}'
         original=source(220,i,True).replace('export func compute(',f'export func {marker}(')
         members[path]=original
+        markers[path]=marker
     for path,body in members.items(): path.write_bytes(body.encode('utf8'))
     assert sum(body.count('\n') for body in members.values())>=6250*unit_count
-    return main,members
+    return main,members,markers
 
 
 def run(server, version, runtime, output, require_reclamation, unit_count=16,
@@ -51,9 +55,10 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
     output.mkdir(parents=True,exist_ok=False)
     folder=output/'workspace'
     folder.mkdir()
-    main,members=setup(folder,unit_count)
-    last=folder/f'unit_{unit_count-1:02}.xl'
-    marker=f'workspaceNeedle_{unit_count-1:02}'
+    main,members,markers=setup(folder,unit_count)
+    member_paths=tuple(markers)
+    marker=markers[member_paths[-1]]
+    index_timeout=60*max(1,unit_count//16)
     heavy=source(512,0,True).split('export func compute(')[0]+TAIL
     light=members[main]
     current=light.replace('doneLocal','doneCurrent').replace('编辑','新版编辑')
@@ -70,7 +75,8 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                   sourceLines=sum(body.count('\n') for body in members.values()), roots=len(members),
                   samples=[], protected=protected, phases=[], resources=[], requireReclamation=require_reclamation,
                   requireIdleTrim=require_idle_trim, preemptIdleTrim=preempt_idle_trim,
-                  closeCycles=close_cycles, searchOnClose=search_on_close, repeatedClose=[], memberEdits=[])
+                  closeCycles=close_cycles, searchOnClose=search_on_close, repeatedClose=[], memberEdits=[],
+                  indexTimeoutSeconds=index_timeout)
     counters=Counters() if windows else LinuxCounters()
 
     def snapshot(label):
@@ -84,8 +90,8 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
         values=client.call('xlang/analysisStats')
         return {name:values[name] for name in ('moduleStore','entityStore')}
 
-    def wait(predicate, label):
-        deadline=time.monotonic()+60
+    def wait(predicate, label, timeout=60):
+        deadline=time.monotonic()+timeout
         while True:
             counters.qualify(evidence['resources'],3,phase=label)
             value=stats()
@@ -96,10 +102,9 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
 
     def exercise_member_edits():
         for phase in range(2):
-            for member in tuple(members)[-4:]:
-                suffix=member.stem[-2:]
-                original=f'workspaceNeedle_{suffix}'
-                renamed=f'movedNeedle_{suffix}'
+            for member in member_paths[-4:]:
+                original=markers[member]
+                renamed=original.replace('workspaceNeedle_', 'movedNeedle_', 1)
                 stale, expected=(original,renamed) if phase==0 else (renamed,original)
                 body=members[member].replace(original,renamed) if phase==0 else members[member]
                 previous=stats()['completed']
@@ -153,6 +158,7 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                              signature=(12,SIGNATURE,params(SIGNATURE,main,heavy,2)),
                              check=(13,CHECK,params(CHECK,main,heavy,2)))
                 changed=dict(textDocument=dict(uri=main.as_uri(),version=3),contentChanges=[dict(text=current)])
+                rebuild_started=time.perf_counter()
                 client.batch([*[send(method,data,rid) for rid,method,data in queries.values()],
                               send('xlang/diagnosticStats',{},14),
                               send('$/cancelRequest',dict(id=11)),send('textDocument/didChange',changed)])
@@ -176,18 +182,29 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                 cursor(SIGNATURE,current,3)
                 check=checked(client,main,3)
                 assert check['ok'] and not check['count'] and check['semanticDefinitions'],check
-                complete=wait(lambda bg:bg['completed']>=1 and not bg['pending'] and not bg['running'],'rebuilt')
+                complete=wait(lambda bg:bg['completed']>=1 and not bg['pending'] and not bg['running'],
+                              'rebuilt',index_timeout)
+                rebuild_ms=(time.perf_counter()-rebuild_started)*1000
                 assert complete['roots']==len(members) and complete['index.rows']>1750*unit_count//8,complete
                 snapshot('indexed')
 
-                begin=members[last].index(marker)
-                location=dict(uri=last.as_uri(),range=dict(start=position(members[last],begin),
-                                                            end=position(members[last],begin+len(marker))))
-                answer=client.call(WORKSPACE,dict(query=marker))
-                assert len(answer)==1 and answer[0]['name']==marker and answer[0]['location']==location,answer
-                warmed=client.call('xlang/workspaceSymbolStats')
-                assert warmed['reused']==len(members) and not warmed['captured'],warmed
+                navigation={}
+                for i in (0,unit_count//2,unit_count-1):
+                    member=member_paths[i]
+                    needle=markers[member]
+                    body=members[member]
+                    begin=body.index(needle)
+                    location=dict(uri=member.as_uri(),range=dict(start=position(body,begin),
+                                                                 end=position(body,begin+len(needle))))
+                    started=time.perf_counter()
+                    answer=client.call(WORKSPACE,dict(query=needle))
+                    elapsed=(time.perf_counter()-started)*1000
+                    assert len(answer)==1 and answer[0]['name']==needle and answer[0]['location']==location,answer
+                    warmed=client.call('xlang/workspaceSymbolStats')
+                    assert warmed['reused']==len(members) and not warmed['captured'],warmed
+                    navigation[needle]=dict(wallMs=elapsed,symbols=answer)
                 evidence['phases'].append(dict(name='current-full-cohort-and-warm-navigation', background=complete,
+                                               rebuildWallMs=rebuild_ms,navigation=navigation,
                                                foreground={k:v for k,v in warmed.items() if k!='background'}))
                 if member_edits:
                     exercise_member_edits()
@@ -234,9 +251,9 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                     cursor(COMPLETION,current,2)
                     cursor(SIGNATURE,current,2)
                     indexed=wait(lambda bg:bg['epoch']==epoch and not bg['pending'] and not bg['running'] and
-                                 bg['index.rows']>1750*unit_count//8,f'cycle-{cycle}-indexed')
+                                 bg['index.rows']>1750*unit_count//8,f'cycle-{cycle}-indexed',index_timeout)
                     assert indexed['roots']==len(members),indexed
-                    assert client.call(WORKSPACE,dict(query=marker))==answer
+                    assert client.call(WORKSPACE,dict(query=marker))==navigation[marker]['symbols']
                     before=counters.memory(client)
 
                     client.send('textDocument/didClose',dict(textDocument=dict(uri=main.as_uri())))
@@ -259,14 +276,14 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                 assert client.call(WORKSPACE,dict(query=marker))==[]
                 smaller=copy.deepcopy(initial_configuration)
                 smaller['epoch']=2*close_cycles+1
-                member=folder/'unit_00.xl'
+                member=member_paths[0]
                 smaller['catalog']['projects'][0]['lists']['members']=[main.as_posix(),member.as_posix()]
                 stamp=client.call('xlang/configureAnalysis',smaller)
                 assert stamp['epoch']==smaller['epoch'] and stamp['projects']==1,stamp
                 reopened=wait(lambda bg:bg['epoch']==smaller['epoch'] and not bg['pending'] and not bg['running'],'reopened')
                 assert reopened['roots']==2 and reopened['index.rows']>220,reopened
                 assert client.call(WORKSPACE,dict(query=marker))==[]
-                new_rows=client.call(WORKSPACE,dict(query='workspaceNeedle_00'))
+                new_rows=client.call(WORKSPACE,dict(query=markers[member]))
                 assert len(new_rows)==1 and new_rows[0]['location']['uri']==member.as_uri(),new_rows
                 snapshot('reopened')
                 evidence['phases'].append(dict(name='remove-workspace-and-reopen-smaller-workspace',closed=emptied,reopened=reopened))
@@ -294,7 +311,8 @@ if __name__=='__main__':
     parser.add_argument('--version',required=True)
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--require-reclamation',action='store_true',help='Check the private member actor was retired.')
-    parser.add_argument('--units',type=int,choices=(4,8,16),default=16,help='Number of closed source members.')
+    parser.add_argument('--units',type=int,choices=(4,8,16,160),default=16,
+                        help='Number of closed source members. Use 160 for over one million source lines.')
     parser.add_argument('--require-idle-trim',action='store_true',help='Check private commit (Windows) or private residency (Linux) falls below 256 MiB after close.')
     parser.add_argument('--preempt-idle-trim',action='store_true',help='Reopen the file while empty-scope maintenance runs.')
     parser.add_argument('--close-cycles',type=int,default=1,help='Repeat full workspace retirement in the same server process.')

@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "platform": "win_x64",
+  "sourceCommit": "39e4010de",
+  "serverVersion": "0.137",
+  "serverSha256": "246785595a91e86022547ceed19197debe3c928d3715a56f4cd0b8e5f1b275b5",
+  "toolSha256": "dc4559051df853df24e885d87a19b5448917c81d4d372e62d0eda6c719b35b42",
+  "candidatePerformanceRecord": {
+    "path": "dev/release-materials/provenance/lsp-entity-version-formal-qualification-20261205.json",
+    "sha256": "afad92194891863c86f87459f8a9a011bd640825d1a6324d7eb5e8eababb0897",
+    "bytes": 17020
+  },
+  "fixture": "Independent synthetic xlang member files and one edited foreground entry.",
+  "firstRun": {
+    "path": "F:/CodexTestData/xlang-lsp-0393-workspace-scale-win/1m/result.json",
+    "sha256": "c5f62b651c589d13ca3a63c8d8bdebaf32a72bb9175c37ed607645b5babae4a8",
+    "bytes": 1921524,
+    "status": "fixture-failed",
+    "failure": "Variable-width marker matched two workspace symbols."
+  },
+  "tests": {
+    "100k": {
+      "evidence": {
+        "path": "F:/CodexTestData/xlang-lsp-0395-workspace-scale-win-uniform-markers/100k/result.json",
+        "sha256": "c1e8c095da4e20894c9d2b3db0d859f0a2e53de9c88cc98c7e205513ad7c583e",
+        "bytes": 606889
+      },
+      "roots": 17,
+      "sourceLines": 109256,
+      "memoryField": "private",
+      "closeCycles": 2,
+      "phases": [
+        {
+          "name": "textDocument/completion",
+          "version": 1,
+          "wallMs": 3.6899000115226954
+        },
+        {
+          "name": "textDocument/signatureHelp",
+          "version": 1,
+          "wallMs": 1.175500001409091
+        },
+        {
+          "name": "textDocument/completion",
+          "version": 3,
+          "wallMs": 199.68960000551306
+        },
+        {
+          "name": "textDocument/signatureHelp",
+          "version": 3,
+          "wallMs": 1.1858000070787966
+        },
+        {
+          "name": "textDocument/completion",
+          "version": 2,
+          "wallMs": 1.462200001697056
+        },
+        {
+          "name": "textDocument/signatureHelp",
+          "version": 2,
+          "wallMs": 0.9781999979168177
+        },
+        {
+          "name": "textDocument/completion",
+          "version": 1,
+          "wallMs": 1.1395999899832532
+        },
+        {
+          "name": "textDocument/signatureHelp",
+          "version": 1,
+          "wallMs": 0.8928000024752691
+        }
+      ],
+      "indexTimeoutSeconds": 60,
+      "indexedRows": 3554,
+      "rebuildWallMs": 9297.955699992599,
+      "warmNavigationWallMs": {
+        "workspaceNeedle_00": 100.21699999924749,
+        "workspaceNeedle_08": 70.91359999321867,
+        "workspaceNeedle_15": 77.3751000087941
+      },
+      "rootsReusedForWarmNavigation": 17,
+      "memberEdits": 8,
+      "perMemberEditMedianMs": 981.72765,
+      "sampledMemoryBytes": {
+        "indexing": 2256896,
+        "cancelled": 4886528,
+        "indexed": 288051200,
+        "before-close": 588107776,
+        "removed": 43945984,
+        "reopened": 172208128
+      },
+      "reclaimedBytes": 544161792,
+      "secondCloseMemoryBytes": 49303552,
+      "minimumAvailableCommitGiB": 10.407657623291016
+    },
+    "1m": {
+      "evidence": {
+        "path": "F:/CodexTestData/xlang-lsp-0395-workspace-scale-win-uniform-markers/1m/result.json",
+        "sha256": "7092bfc525b213f71dd5d16ba7ff69b753948344b30dcd4d519aa1e12627b7df",
+        "bytes": 4660808
+      },
+      "roots": 161,
+      "sourceLines": 1092488,
+      "memoryField": "private",
+      "closeCycles": 2,
+      "phases": [
+        {
+          "name": "textDocument/completion",
+          "version": 1,
+          "wallMs": 3.259400007664226
+        },
+        {
+          "name": "textDocument/signatureHelp",
+          "version": 1,
+          "wallMs": 1.3472999999066815
+        },
+        {
+          "name": "textDocument/completion",
+          "version": 3,
+          "wallMs": 1.7290999967372045
+        },
+        {
+          "name": "textDocument/signatureHelp",
+          "version": 3,
+          "wallMs": 1.0111000010510907
+        },
+        {
+          "name": "textDocument/completion",
+          "version": 2,
+          "wallMs": 3.969400000642054
+        },
+        {
+          "name": "textDocument/signatureHelp",
+          "version": 2,
+          "wallMs": 6.3627999916207045
+        },
+        {
+          "name": "textDocument/completion",
+          "version": 1,
+          "wallMs": 1.2568999954964966
+        },
+        {
+          "name": "textDocument/signatureHelp",
+          "version": 1,
+          "wallMs": 0.7867000094847754
+        }
+      ],
+      "indexTimeoutSeconds": 600,
+      "indexedRows": 35522,
+      "rebuildWallMs": 101920.5462999962,
+      "warmNavigationWallMs": {
+        "workspaceNeedle_000": 710.6062999955611,
+        "workspaceNeedle_080": 695.5862999893725,
+        "workspaceNeedle_159": 677.5022000074387
+      },
+      "rootsReusedForWarmNavigation": 161,
+      "memberEdits": 8,
+      "perMemberEditMedianMs": 1628.0362,
+      "sampledMemoryBytes": {
+        "indexing": 28454912,
+        "cancelled": 17281024,
+        "indexed": 347811840,
+        "before-close": 657514496,
+        "removed": 91643904,
+        "reopened": 238915584
+      },
+      "reclaimedBytes": 565870592,
+      "secondCloseMemoryBytes": 123621376,
+      "minimumAvailableCommitGiB": 9.381107330322266
+    }
+  }
+}
