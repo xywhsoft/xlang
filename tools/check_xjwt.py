@@ -42,12 +42,31 @@ def dynamic_image(package):
     return image
 
 
+def static_variant(package):
+    base = json.loads((package / "xlang.package.json").read_bytes())
+    manifest_path = (package / base["native"]["variants"]["static"]).resolve()
+    if not manifest_path.is_relative_to(package):
+        raise ValueError("the xjwt static manifest is outside its package")
+    variant = json.loads(manifest_path.read_bytes())
+    if (variant["native"]["linkage"] != "static"
+            or variant["loadlibs"] or len(variant["links"]) != 1 or variant["artifact"]["cSources"]):
+        raise ValueError("the staged xjwt package has no matching static archive")
+    archive = (manifest_path.parent / variant["links"][0]).resolve()
+    if not archive.is_relative_to(package) or sha256(archive) != variant["native"]["sha256"]:
+        raise ValueError("the xjwt archive does not match its package manifest")
+    return manifest_path, archive
+
+
+def binary_imports(binary, cwd, env, run_command):
+    table = run_command(["objdump", "-p", binary], cwd, env)
+    return re.findall(r"^\s*(?:DLL Name:|NEEDED)\s+(\S+)", table, re.M)
+
+
 def prepare_dynamic_deployment(binary, image, cwd, env, run_command):
     copied = cwd / image.name
     shutil.copy2(image, copied)
     pe = os.name == "nt"
-    table = run_command(["objdump", "-p", binary], cwd, env)
-    imports = re.findall(r"^\s*(?:DLL Name:|NEEDED)\s+(\S+)", table, re.M)
+    imports = binary_imports(binary, cwd, env, run_command)
     if copied.name not in imports or any(name in imports for name in ("xl.dll", "xlc.dll", "libxl.so", "libxlc.so")):
         raise ValueError(f"{binary} does not import the expected standalone xjwt image")
     if not pe:
@@ -58,14 +77,18 @@ def prepare_dynamic_deployment(binary, image, cwd, env, run_command):
     return env, imports
 
 
-def verify(xl, out, default_package=False, *, dynamic=False, timeout=120):
-    if dynamic and not default_package:
-        raise ValueError("dynamic verification requires the default package")
+def verify(xl, out, default_package=False, *, dynamic=False, combined=None, timeout=120):
+    if (dynamic or combined) and not default_package:
+        raise ValueError("native verification requires the default package")
+    if dynamic and combined:
+        raise ValueError("choose one native verification mode")
     baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
     product = baseline["products"]["xjwt"]
     package = xl.parent / "extlibs/xjwt" if default_package else PACKAGE
-    image = dynamic_image(package) if dynamic else None
-    native_args = ["--native-linkage", "dynamic"] if dynamic else []
+    image = dynamic_image(package) if dynamic or combined else None
+    variant_manifest, archive = static_variant(package) if combined else (None, None)
+    linkage = "dynamic" if dynamic else "static" if combined == "static" else None
+    native_args = ["--native-linkage", linkage] if linkage else []
     header = package / "vendor/xjwt.h"
     if sha256(header) != product["implementationHeader"]["sha256"]:
         raise ValueError("xjwt.h differs from the upstream baseline")
@@ -125,10 +148,18 @@ def verify(xl, out, default_package=False, *, dynamic=False, timeout=120):
                 raise ValueError(f"{relative} did not build with the candidate's default package")
         deploy_env = standalone_env
         imports = None
-        if image is not None:
+        if dynamic:
             if image not in loaded or (package / "native/xjwt.c").resolve() in loaded:
                 raise ValueError(f"{relative} did not build with the staged xjwt shared library")
             deploy_env, imports = prepare_dynamic_deployment(binary, image, deploy, deploy_env, run_command)
+        elif combined:
+            if ({archive, variant_manifest} - loaded or image in loaded
+                    or any((package / source).resolve() in loaded for source in
+                           ("native/xjwt.c", "native/resources.c", "native/results.c", "native/host_bootstrap.c"))):
+                raise ValueError(f"{relative} did not build exclusively with the selected static archive")
+            imports = binary_imports(binary, deploy, deploy_env, run_command)
+            if {image.name, "xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}.intersection(imports):
+                raise ValueError(f"{binary} imports a dynamic xjwt or engine image")
         run_command([binary, *arguments], deploy, deploy_env, expected)
         builds[relative] = {
             "passed": ["check", "JIT", "standalone AOT"],
@@ -155,7 +186,8 @@ def verify(xl, out, default_package=False, *, dynamic=False, timeout=120):
         "examples": list(examples),
         "checkedConstants": len(native_constants),
         "defaultPackage": str(package) if default_package else None,
-        **({"nativeImageSha256": sha256(image)} if image is not None else {}),
+        **({"nativeImageSha256": sha256(image)} if dynamic else {}),
+        **({"nativeArchiveSha256": sha256(archive), "combinedLinkage": combined} if combined else {}),
     }
 
 
@@ -164,16 +196,19 @@ def main():
     parser.add_argument("--xl", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True, help="new verification directory")
     parser.add_argument("--default-package", action="store_true", help="use extlibs/xjwt next to xl")
-    parser.add_argument("--dynamic-package", action="store_true", help="require the staged native xjwt DLL/DSO")
+    linkage = parser.add_mutually_exclusive_group()
+    linkage.add_argument("--dynamic-package", action="store_true", help="require the staged native xjwt DLL/DSO")
+    linkage.add_argument("--combined-linkage", choices=("auto", "static"), help="verify both-artifact package with static AOT")
     parser.add_argument("--timeout", type=int, default=120, help="maximum seconds per compiler or test command")
     args = parser.parse_args()
-    if args.dynamic_package and not args.default_package:
-        parser.error("--dynamic-package requires --default-package")
+    if (args.dynamic_package or args.combined_linkage) and not args.default_package:
+        parser.error("native package checks require --default-package")
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
     try:
         out = args.out.resolve()
-        evidence = verify(args.xl.resolve(), out, args.default_package, dynamic=args.dynamic_package, timeout=args.timeout)
+        evidence = verify(args.xl.resolve(), out, args.default_package, dynamic=args.dynamic_package,
+                          combined=args.combined_linkage, timeout=args.timeout)
         (out / "checks.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
         print(out / "checks.json")
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:

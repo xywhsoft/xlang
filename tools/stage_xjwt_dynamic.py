@@ -1,6 +1,7 @@
-"""Build a hosted xjwt DLL/DSO and stage the matching xlang package."""
+"""Stage the hosted xjwt DLL/DSO, optionally with its static alternative."""
 
 import argparse
+from copy import deepcopy
 import json
 import os
 from pathlib import Path
@@ -33,7 +34,46 @@ def exports_from_binary(binary, cwd, env):
     return sorted(names)
 
 
-def build(package, sdk, out):
+def build_static(package, out, manifest, sources, flags, env, platform):
+    variant_dir = package / "native/static"
+    variant_dir.mkdir()
+
+    objects = []
+    direct_imports = set()
+    inputs = [*(package / name for name in sources), PACKAGE / "hosted/static_bootstrap.c"]
+    for source in inputs:
+        obj = out / f"archive-{source.stem}.o"
+        run(["gcc", *flags, "-ffunction-sections", "-fdata-sections",
+             "-c", source, "-o", obj], out, env)
+        objects.append(obj)
+        direct_imports.update(xrt_imports(obj, out, env))
+    if "xrtFree" not in direct_imports:
+        raise ValueError("the static archive lost its direct XRT allocation contract")
+    archive = variant_dir / "libxjwt_native.a"
+    run(["ar", "rcs", archive, *objects], out, env)
+
+    variant = deepcopy(manifest)
+    artifact = variant["artifact"]
+    artifact["cSources"] = []
+    artifact["includeDirs"] = ["../../include"]
+    artifact.pop("runtimeSymbols")
+    artifact["nativeLink"] = {"functionSections": True, "dataSections": True, "gcSections": True}
+    variant["links"] = [f"./{archive.name}"]
+    variant["loadlibs"] = []
+    variant["native"] = {"linkage": "static", "platform": platform, "version": manifest["version"],
+                         "sha256": sha256(archive)}
+    path = variant_dir / "xlang.package.json"
+    write_text(path, json.dumps(variant, indent=2) + "\n")
+    relative_manifest = path.relative_to(package).as_posix()
+    manifest["native"]["variants"] = {"static": relative_manifest}
+    return {
+        "manifest": {"file": relative_manifest, "sha256": sha256(path)},
+        "archive": {"file": archive.relative_to(package).as_posix(), "sha256": sha256(archive)},
+        "directXrtImports": sorted(direct_imports),
+    }
+
+
+def build(package, sdk, out, with_static=False):
     manifest_path = package / "xlang.package.json"
     manifest = json.loads(manifest_path.read_bytes())
     hosted = PACKAGE / "hosted"
@@ -100,11 +140,11 @@ def build(package, sdk, out):
     shutil.copy2(hosted / "bootstrap.c", package / "native/host_bootstrap.c")
     shutil.copy2(hosted / "bootstrap.xl", package / "src/host_bootstrap.xl")
     artifact = manifest["artifact"]
-    artifact["cSources"] = [name for name in artifact["cSources"] if name != "native/xjwt.c"]
+    original_sources = artifact["cSources"]
+    artifact["cSources"] = [name for name in original_sources if name != "native/xjwt.c"]
     artifact["cSources"].append("native/host_bootstrap.c")
     artifact["xlSources"].append("src/host_bootstrap.xl")
     artifact["runtimeSymbols"] = ["xl6HostXrtResolveV1"]
-    entry.unlink()
     manifest["links"] = [binary.relative_to(package).as_posix()]
     manifest["loadlibs"] = list(manifest["links"])
     manifest["native"] = {
@@ -115,6 +155,8 @@ def build(package, sdk, out):
         "platform": ext,
         "sha256": sha256(binary),
     }
+    static_variant = build_static(package, out, manifest, original_sources, flags, env, ext) if with_static else None
+    entry.unlink()
     write_text(manifest_path, json.dumps(manifest, indent=2) + "\n")
     if header_sha256 != sha256(header):
         raise ValueError("the host XRT header changed while building the provider")
@@ -129,6 +171,7 @@ def build(package, sdk, out):
         "nativeExports": exports,
         "bindingContract": {"result": outcome, "sourceSha256": sha256(test_source),
                             "binarySha256": sha256(binding_test)},
+        **({"staticVariant": static_variant} if static_variant is not None else {}),
     }
 
 
@@ -137,6 +180,7 @@ def main():
     parser.add_argument("--sdk", type=Path, required=True, help="include directory of the actual host SDK")
     parser.add_argument("--package-root", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True, help="fresh native build and evidence directory")
+    parser.add_argument("--with-static", action="store_true", help="add the matched static archive alternative")
     args = parser.parse_args()
     sdk, root, out = args.sdk.resolve(), args.package_root.resolve(), args.out.resolve()
     try:
@@ -147,7 +191,7 @@ def main():
         root.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix=".xjwt-hosted-", dir=root) as scratch:
             temporary = stage("xjwt", Path(scratch))
-            result = build(temporary, sdk, out)
+            result = build(temporary, sdk, out, args.with_static)
             temporary.rename(target)
         report = out / "native-build.json"
         write_text(report, json.dumps(result, indent=2) + "\n")

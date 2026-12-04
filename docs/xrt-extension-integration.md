@@ -14,7 +14,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 
 | 批次 | 产品 | 上游扩展依赖 | xlang 起点 |
 | --- | --- | --- | --- |
-| 1 | `xjwt` | | 候选覆盖 24 个函数。Windows 和 Linux 验证源码、静态归档、原生 DLL 或 DSO 及下游共享模块。统一变体包装及正式交付待完成 |
+| 1 | `xjwt` | | 候选覆盖 24 个函数。Windows 和 Linux 统一安装包通过默认选择、显式切换、独立 AOT 与下游共享模块验收。正式交付待完成 |
 | 1 | `xoauth2` | `xjwt` | 基础源码候选覆盖 PKCE、授权码、刷新、用户资料及与 `xjwt` 的 OIDC 组合。预设、回调、完整的传输生命周期及交付待验收 |
 | 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。双端验证原生宿主联接、模拟签发、资源和故障。Windows 新运行树通过默认导入、JIT 和独立 AOT。Linux 新运行树、成本及正式交付待验收 |
 | 2 | `xhttp` | | 源码候选覆盖 `url` 的 16 个入口、`query_params` 的 24 个入口、原始查询和表单的 16 个入口，以及 `url_param` 和它依赖的 19 个宿主 HTTP 参数入口。其余核心模块和旧包迁移待完成 |
@@ -40,7 +40,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 5 | `xllm-session` | `xllm` | 独立会话 API 与生命周期验收 |
 | 5 | `xwork` | `xllm-session`, `xhttp-client` | 验证工作流与依赖组合 |
 
-`xjwt` 的源码归档与平台动态包均已在 Windows 和 Linux 的隔离运行树通过默认导入、五组 JIT 与独立 AOT 验收，以及两个教学示例。两端另外验收了静态原生归档以及使用原生动态库的下游共享模块。原生动态库使用宿主提供的 XRT 符号，检查 ABI、绑定失败回滚及重复绑定的身份一致性。统一变体包装和正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [动态交付候选回执](../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json) · [xjwt 候选说明](../lib/bindings/xjwt/README.md)
+`xjwt` 已将静态归档和平台动态库纳入同一安装包。Windows 和 Linux 在隔离运行树验证三种选择模式的五组 JIT 与独立 AOT 合同、两个教学示例，并由原生宿主加载、调用和卸载两种下游共享模块。默认 JIT 使用动态库，默认 AOT 使用静态归档；所选产物缺失或 ABI 不匹配时报告错误。正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [动态交付候选回执](../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json) · [统一安装包回执](../dev/release-materials/provenance/xrt-xjwt-unified-native-candidate-20261204.json)
 
 `xoauth2` 的 Windows、Linux 源码候选验证覆盖授权码交换、刷新、Bearer 用户资料及与 `xjwt` 组合的 JWKS 验签。测试使用回环 HTTP，无外部账户和凭据。正式交付前需要补齐服务商预设、回调与传输合同、故障、成本和联接验收。 [回环候选回执](../dev/release-materials/provenance/xrt-xoauth2-loopback-candidate-20261204.json) · [xoauth2 候选说明](../lib/bindings/xoauth2/README.md)
 
