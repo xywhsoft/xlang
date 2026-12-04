@@ -3414,7 +3414,8 @@ static int xl6IrCleanupDeclarationIsLiveAtExit(
     return selected != XL6_IR_NODE_INVALID && xl6IrNodeContains(module, selected, exitOrigin);
 }
 
-static const XL6_IrNode* xl6IrTextJoinLocalStorageLiteral(const XL6_IrModule*, const XL6_IrStorage*);
+static XL6_IrNodeId xl6IrTextJoinLocalStorageInitializer(
+    const XL6_IrModule*, const XL6_IrStorage*, XL6_IrTextPiecesMode*);
 
 static XL6_IrNodeId xl6IrCleanupEnclosingCallable(
     const XL6_IrModule* module, XL6_IrNodeId id)
@@ -3886,7 +3887,7 @@ static int xl6IrVerifyScopeExitActions(
                 cleanupType = storage->cellType;
             } else if (type->ownershipAbi == XL6_IR_OWNERSHIP_ABI_MANAGED) {
                 expected = XL6_IR_CLEANUP_RELEASE;
-                if (storage && storage->type != cleanupType && xl6IrTextJoinLocalStorageLiteral(module, storage))
+                if (storage && storage->type != cleanupType && xl6IrTextJoinLocalStorageInitializer(module, storage, NULL))
                     cleanupType = storage->type;
             } else if (nativeDestroy != 0) {
                 expected = XL6_IR_CLEANUP_NATIVE_DESTROY;
@@ -23997,27 +23998,47 @@ const XL6_IrNode* xl6IrTextJoinViewLiteral(const XL6_IrModule* module, XL6_IrNod
     return xl6IrTextArrayLiteral(module, source, target->parameterTypes[0], target->returnType);
 }
 
-static const XL6_IrNode* xl6IrTextJoinLocalLiteralShape(const XL6_IrModule* module, XL6_IrNodeId declaration)
+static XL6_IrTextPiecesMode xl6IrTextPiecesModeForCall(const XL6_IrModule*, XL6_IrNodeId);
+
+static XL6_IrNodeId xl6IrTextJoinLocalInitializerShape(
+    const XL6_IrModule* module, XL6_IrNodeId declaration, XL6_IrTextPiecesMode* mode)
 {
     const XL6_IrNode* node = xl6IrNodeGet(module, declaration);
     if (!node || node->kind != XL6_IR_NODE_VALUE_DECL || !node->symbol ||
         (node->sourceKind != XL6_AST_VAR_DECL && node->sourceKind != XL6_AST_CONST_DECL))
-        return NULL;
+        return XL6_IR_NODE_INVALID;
     const XL6_IrType* array = xl6IrTypeGet(&module->types, node->storageType);
     if (!array || array->collectionAbi != XL6_IR_COLLECTION_ARRAY ||
         array->paramCount != 1 || !array->params || !xl6IrTypeIsManagedString(module, array->params[0]))
-        return NULL;
+        return XL6_IR_NODE_INVALID;
     const XL6_IrValueInitializer* init = xl6IrValueInitializerGet(module, declaration);
-    if (!init || init->abi != XL6_IR_INITIALIZER_EXPLICIT) return NULL;
+    if (!init || init->abi != XL6_IR_INITIALIZER_EXPLICIT) return XL6_IR_NODE_INVALID;
+    *mode = xl6IrTextPiecesModeForCall(module, init->expression);
+    if (*mode != XL6_IR_TEXT_PIECES_NONE) {
+        const XL6_IrNode* call = xl6IrNodeGet(module, init->expression);
+        return call->storageType == node->storageType ? init->expression : XL6_IR_NODE_INVALID;
+    }
     const XL6_IrNode* literal = xl6IrTextArrayLiteral(module, init->expression, node->storageType, array->params[0]);
     /* Before the product is committed each fallible initializer needs an
      * unwind edge for the owners already acquired. Bound that generated code. */
     enum { TEXT_JOIN_LOCAL_MAX_ITEMS = 16 };
-    return literal && literal->childCount <= TEXT_JOIN_LOCAL_MAX_ITEMS ? literal : NULL;
+    return literal && literal->childCount <= TEXT_JOIN_LOCAL_MAX_ITEMS
+        ? (XL6_IrNodeId)(literal - module->nodes + 1) : XL6_IR_NODE_INVALID;
+}
+
+static XL6_IrNodeId xl6IrTextJoinEnclosingLoop(const XL6_IrModule* module, XL6_IrNodeId id)
+{
+    for (const XL6_IrNode* node = xl6IrNodeGet(module, id); node;
+         node = xl6IrNodeGet(module, id)) {
+        if (node->kind == XL6_IR_NODE_LOOP) return id;
+        id = node->parent;
+    }
+    return XL6_IR_NODE_INVALID;
 }
 
 static int xl6IrTextJoinLocalUses(const XL6_IrModule* module, XL6_IrNodeId id,
-    XL6_IrNodeId declaration, XL6_IrNodeId owner, const XL6_IrNode* binding, int* used)
+    XL6_IrNodeId declaration, XL6_IrNodeId owner, const XL6_IrNode* binding,
+    XL6_IrNodeId loop, int singleRead, int* used)
 {
     const XL6_IrNode* node = xl6IrNodeGet(module, id);
     if (!node) return 0;
@@ -24028,49 +24049,66 @@ static int xl6IrTextJoinLocalUses(const XL6_IrModule* module, XL6_IrNodeId id,
         const XL6_IrNode* argument = xl6IrNodeGet(module, node->parent);
         const XL6_IrNode* arguments = argument ? xl6IrNodeGet(module, argument->parent) : NULL;
         if (!arguments || xl6IrTextJoinViewSource(module, arguments->parent) != id) return 0;
+        /* A deferred split would scan its source again on each join. A
+         * single read in the declaration's loop avoids adding repeated work. */
+        if (singleRead && (*used || xl6IrTextJoinEnclosingLoop(module, id) != loop)) return 0;
         *used = 1;
     }
     for (size_t i = 0; i < node->childCount; ++i)
         if (!xl6IrTextJoinLocalUses(module, module->children[node->firstChild + i],
-                declaration, owner, binding, used)) return 0;
+                declaration, owner, binding, loop, singleRead, used)) return 0;
     return 1;
 }
 
-/* The source binding keeps its logical array type. Its physical storage may
- * be a string or product only when every read is an exact join in the same
- * activation. In particular, a closure read, store, alias or byref use fails
- * this proof even if the array happens to be initialized by a literal. */
-const XL6_IrNode* xl6IrTextJoinLocalLiteral(const XL6_IrModule* module, XL6_IrNodeId declaration)
+/* The logical type remains an array. Only joins in the same activation
+ * may read the private storage. Captures, stores and aliases keep the array. */
+XL6_IrNodeId xl6IrTextJoinLocalInitializer(
+    const XL6_IrModule* module, XL6_IrNodeId declaration, XL6_IrTextPiecesMode* mode)
 {
-    const XL6_IrNode* literal = xl6IrTextJoinLocalLiteralShape(module, declaration);
-    if (!literal) return NULL;
+    XL6_IrTextPiecesMode sourceMode;
+    XL6_IrNodeId init = xl6IrTextJoinLocalInitializerShape(module, declaration, &sourceMode);
+    if (!init) return XL6_IR_NODE_INVALID;
     const XL6_IrNode* node = xl6IrNodeGet(module, declaration);
     XL6_IrNodeId owner = xl6IrCleanupEnclosingCallable(module, declaration);
-    if (!owner || owner == module->root) return NULL;
+    if (!owner || owner == module->root) return XL6_IR_NODE_INVALID;
     for (size_t i = 0; i < module->closureCaptureCount; ++i)
-        if (module->closureCaptures[i].sourceSymbol == node->symbol) return NULL;
+        if (module->closureCaptures[i].sourceSymbol == node->symbol) return XL6_IR_NODE_INVALID;
     int used = 0;
-    return xl6IrTextJoinLocalUses(module, owner, declaration, owner, node, &used) && used ? literal : NULL;
+    if (!xl6IrTextJoinLocalUses(module, owner, declaration, owner, node,
+            xl6IrTextJoinEnclosingLoop(module, declaration), sourceMode != XL6_IR_TEXT_PIECES_NONE, &used) ||
+        !used) return XL6_IR_NODE_INVALID;
+    if (mode) *mode = sourceMode;
+    return init;
 }
 
-static const XL6_IrNode* xl6IrTextJoinLocalStorageLiteral(
-    const XL6_IrModule* module, const XL6_IrStorage* storage)
+static XL6_IrNodeId xl6IrTextJoinLocalStorageInitializer(
+    const XL6_IrModule* module, const XL6_IrStorage* storage, XL6_IrTextPiecesMode* mode)
 {
     if (!storage || storage->kind != XL6_IR_STORAGE_LOCAL || storage->cellType ||
-        storage->owner != xl6IrCleanupEnclosingCallable(module, storage->declaration)) return NULL;
-    const XL6_IrNode* literal = xl6IrTextJoinLocalLiteralShape(module, storage->declaration);
-    if (!literal) return NULL;
+        storage->owner != xl6IrCleanupEnclosingCallable(module, storage->declaration)) return XL6_IR_NODE_INVALID;
+    XL6_IrTextPiecesMode sourceMode;
+    XL6_IrNodeId init = xl6IrTextJoinLocalInitializerShape(module, storage->declaration, &sourceMode);
+    if (!init) return XL6_IR_NODE_INVALID;
     const XL6_IrNode* declaration = xl6IrNodeGet(module, storage->declaration);
-    if (storage->symbol != declaration->symbol) return NULL;
+    if (storage->symbol != declaration->symbol) return XL6_IR_NODE_INVALID;
     const XL6_IrType* source = xl6IrTypeGet(&module->types, declaration->storageType);
-    if (literal->childCount <= 1) return storage->type == source->params[0] ? literal : NULL;
+    const XL6_IrCallTarget* producer = NULL;
+    size_t count = xl6IrNodeGet(module, init)->childCount;
+    if (sourceMode != XL6_IR_TEXT_PIECES_NONE) {
+        const XL6_IrCallSite* site = xl6IrCallSiteGet(module, init);
+        producer = xl6IrCallTargetGet(module, site->targetSymbol);
+        count = producer->parameterCount;
+    }
+    if (mode) *mode = sourceMode;
+    if (count <= 1) return storage->type == source->params[0] ? init : XL6_IR_NODE_INVALID;
     const XL6_IrType* product = xl6IrTypeGet(&module->types, storage->type);
     if (!product || product->kind != XL6_IR_TYPE_TUPLE || product->cAbi != XL6_IR_C_ABI_PRODUCT ||
         product->ownershipAbi != XL6_IR_OWNERSHIP_ABI_MANAGED ||
-        product->paramCount != literal->childCount || !product->params) return NULL;
-    for (size_t i = 0; i < product->paramCount; ++i)
-        if (product->params[i] != source->params[0]) return NULL;
-    return literal;
+        product->paramCount != count || !product->params) return XL6_IR_NODE_INVALID;
+    for (size_t i = 0; i < count; ++i)
+        if (product->params[i] != (producer ? producer->parameterTypes[i] : source->params[0]))
+            return XL6_IR_NODE_INVALID;
+    return init;
 }
 
 const XL6_IrStorage* xl6IrTextJoinLocalSource(const XL6_IrModule* module, XL6_IrNodeId origin)
@@ -24079,11 +24117,12 @@ const XL6_IrStorage* xl6IrTextJoinLocalSource(const XL6_IrModule* module, XL6_Ir
     const XL6_IrNode* name = xl6IrNodeGet(module, source);
     const XL6_IrStorage* storage = name && name->kind == XL6_IR_NODE_NAME
         ? xl6IrStorageGet(module, name->targetSymbol) : NULL;
-    return xl6IrTextJoinLocalStorageLiteral(module, storage) ? storage : NULL;
+    return xl6IrTextJoinLocalStorageInitializer(module, storage, NULL) ? storage : NULL;
 }
 
 int xl6IrTextJoinLocalInstructionCompatible(
-    const XL6_IrModule* module, const XL6_IrInstruction* instruction, size_t* count)
+    const XL6_IrModule* module, const XL6_IrInstruction* instruction,
+    size_t* count, XL6_IrTextPiecesMode* mode)
 {
     if (!module || !instruction || instruction->kind != XL6_IR_INSTR_RUNTIME_CALL ||
         instruction->runtimeOp != XL6_IR_RUNTIME_TEXT_JOIN_LOCAL || !instruction->result ||
@@ -24104,7 +24143,10 @@ int xl6IrTextJoinLocalInstructionCompatible(
         const XL6_IrInstruction* value = xl6IrValueDefinition(module, operands[i], NULL);
         if (!value || value->type != target->parameterTypes[i]) return 0;
     }
-    if (count) *count = xl6IrTextJoinLocalStorageLiteral(module, storage)->childCount;
+    XL6_IrTextPiecesMode sourceMode;
+    XL6_IrNodeId init = xl6IrTextJoinLocalStorageInitializer(module, storage, &sourceMode);
+    if (count) *count = sourceMode == XL6_IR_TEXT_PIECES_NONE ? xl6IrNodeGet(module, init)->childCount : 0;
+    if (mode) *mode = sourceMode;
     return 1;
 }
 
@@ -35693,6 +35735,30 @@ static int xl6IrClassDestroyTargetMatches(
  * into a temporary followed immediately by its verified storage destructor,
  * or consumes every managed field exactly once.  Trivial GET observations and
  * ERROR_TEST control observations do not consume aggregate ownership. */
+static int xl6IrTextJoinLocalProductIsChecked(const XL6_IrModule* module,
+    const XL6_IrFunction* function, size_t makeIndex, XL6_IrNodeId init, XL6_IrTextPiecesMode mode)
+{
+    const XL6_IrInstruction* make = &module->instructions[makeIndex];
+    const XL6_IrValueId* inputs = module->operands + make->firstOperand;
+    size_t end = function->firstInstruction + function->instructionCount;
+    for (size_t i = function->firstInstruction; i + 1 < end; ++i) {
+        const XL6_IrInstruction* check = &module->instructions[i];
+        if (check->runtimeOp != XL6_IR_RUNTIME_TEXT_PIECES_CHECK || check->origin != init ||
+            check->operandCount != make->operandCount ||
+            xl6IrTextPiecesInstructionMode(module, check) != mode ||
+            memcmp(inputs, module->operands + check->firstOperand,
+                   make->operandCount * sizeof(*inputs))) continue;
+        const XL6_IrInstruction* test = check + 1;
+        const XL6_IrBlock* block = xl6IrFunctionInstructionBlock(module, function, makeIndex);
+        if (test->kind == XL6_IR_INSTR_ERROR_TEST && test->origin == init && test->operandCount == 1 &&
+            test->firstOperand < module->operandCount && module->operands[test->firstOperand] == check->result &&
+            test->trueTarget != test->falseTarget && block &&
+            test->trueTarget == (XL6_IrBlockId)(block - module->blocks + 1) &&
+            xl6IrOwnedInputDominates(module, function, i + 1, makeIndex)) return 1;
+    }
+    return 0;
+}
+
 static int xl6IrVerifyManagedProductConsumption(
     const XL6_IrModule* module, XL6_DiagList* diags)
 {
@@ -35774,7 +35840,7 @@ static int xl6IrVerifyManagedProductConsumption(
                     }
                     if (user->kind == XL6_IR_INSTR_RUNTIME_CALL &&
                         user->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL && operand == 0 &&
-                        xl6IrTextJoinLocalInstructionCompatible(module, user, NULL)) continue;
+                        xl6IrTextJoinLocalInstructionCompatible(module, user, NULL, NULL)) continue;
                     if ( user->kind == XL6_IR_INSTR_STORE &&
                          user->operandCount == 1 ) {
                         const XL6_IrStorage* storage = xl6IrStorageGet(
@@ -35783,11 +35849,18 @@ static int xl6IrVerifyManagedProductConsumption(
                             userIndex + 1 < function->firstInstruction +
                                 function->instructionCount
                                 ? &module->instructions[userIndex + 1] : NULL;
-                        if (storage && storage->type == producer->type &&
+                        XL6_IrTextPiecesMode mode;
+                        XL6_IrNodeId init = xl6IrTextJoinLocalStorageInitializer(module, storage, &mode);
+                        if (init && storage->type == producer->type &&
                             producer->kind == XL6_IR_INSTR_PRODUCT_MAKE &&
                             producer->origin == storage->declaration &&
-                            user->origin == storage->declaration &&
-                            xl6IrTextJoinLocalStorageLiteral(module, storage)) continue;
+                            user->origin == storage->declaration) {
+                            if (mode != XL6_IR_TEXT_PIECES_NONE &&
+                                !xl6IrTextJoinLocalProductIsChecked(module, function, producerIndex, init, mode))
+                                return xl6IrDiag(diags, xl6IrNodeGet(module, init),
+                                    "XLIR private text pieces have no successful check of their exact inputs");
+                            continue;
+                        }
                         if ( storage != NULL &&
                              storage->kind == XL6_IR_STORAGE_TEMPORARY &&
                              storage->type == producer->type &&
@@ -42083,8 +42156,8 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
              xl6IrNodeGet(module, storage->owner) == NULL ) {
             return xl6IrDiag(diags, NULL, "XLIR storage has no canonical ABI");
         }
-        if (xl6IrTextJoinLocalStorageLiteral(module, storage) &&
-            !xl6IrTextJoinLocalLiteral(module, storage->declaration))
+        if (xl6IrTextJoinLocalStorageInitializer(module, storage, NULL) &&
+            !xl6IrTextJoinLocalInitializer(module, storage->declaration, NULL))
             return xl6IrDiag(diags, NULL, "XLIR native text array has an escaping source use");
         if ( storage->cellType != XL6_IR_TYPE_INVALID &&
              !xl6IrTypeIsCellOf(module, storage->cellType, storage->type) )
@@ -44269,7 +44342,7 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                         if (xl6IrTextPiecesInstructionMode(module, instruction) == XL6_IR_TEXT_PIECES_NONE)
                             return xl6IrDiag(diags, instructionOrigin, "XLIR text piece join has no exact producer");
                     } else if (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL) {
-                        if (!xl6IrTextJoinLocalInstructionCompatible(module, instruction, NULL))
+                        if (!xl6IrTextJoinLocalInstructionCompatible(module, instruction, NULL, NULL))
                             return xl6IrDiag(diags, instructionOrigin, "XLIR local text join has no exact private storage");
                     } else if (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_VIEWS) {
                         if (!xl6IrTextJoinViewsInstructionCompatible(module, instruction))

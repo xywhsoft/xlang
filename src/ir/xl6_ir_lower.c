@@ -30600,7 +30600,7 @@ static XL6_IrValueId xl6IrLowerTextViewArgument(XL6_IrLowerContext* ctx,
 }
 
 static XL6_IrValueId xl6IrLowerTextJoinPiecesSource(XL6_IrLowerContext* ctx,
-    XL6_IrNodeId source, XL6_IrValueId* values, size_t* count)
+    XL6_IrNodeId source, XL6_IrValueId* values, size_t* count, int retainSources)
 {
     const XL6_IrCallSite* site = xl6IrCallSiteGet(ctx->module, source);
     const XL6_IrCallTarget* target = xl6IrCallTargetGet(ctx->module, site->targetSymbol);
@@ -30608,11 +30608,22 @@ static XL6_IrValueId xl6IrLowerTextJoinPiecesSource(XL6_IrLowerContext* ctx,
     for (size_t i = 0; i < *count; ++i) {
         const XL6_IrCallArgument* binding = xl6IrCallSiteEvaluationArgument(ctx->module, site, i);
         size_t p = binding->parameter;
-        values[p] = xl6IrLowerTextViewArgument(ctx, source, binding, target->parameterTypes[p]);
+        XL6_IrTypeId type = target->parameterTypes[p];
+        if (retainSources) {
+            values[p] = xl6IrLowerCallArgumentAsType(ctx, source, binding, type);
+            if (p < *count / 2) {
+                const XL6_IrNode* input = xl6IrNodeGet(ctx->module, binding->expression);
+                values[p] = xl6IrLowerOwnedStorageValue(ctx, binding->expression, type, input, values[p]);
+                if (!values[p]) return XL6_IR_VALUE_INVALID;
+                values[p] = xl6IrLowerProtectEvaluationValue(ctx, binding->expression, type, values[p]);
+            }
+        } else {
+            values[p] = xl6IrLowerTextViewArgument(ctx, source, binding, type);
+        }
         if (!values[p]) return XL6_IR_VALUE_INVALID;
     }
-    /* Reject an invalid source or split delimiter before any later argument
-     * of the outer join is evaluated. Retain both sources until it finishes. */
+    /* Validate at the original split boundary, before any later argument
+     * or statement executes. */
     return xl6IrLowerEmitRuntimeCall(ctx, source,
         xl6IrLowerFindTypeByCAbi(ctx->module, XL6_IR_C_ABI_BOOL),
         XL6_IR_RUNTIME_TEXT_PIECES_CHECK, values, *count);
@@ -30623,18 +30634,26 @@ static int xl6IrLowerTextJoinLocalDeclaration(XL6_IrLowerContext* ctx, XL6_IrNod
 {
     const XL6_IrFunction* function = &ctx->module->functions[ctx->functionIndex];
     if (function->kind != XL6_IR_FUNCTION_USER) return 0;
-    const XL6_IrNode* items = xl6IrTextJoinLocalLiteral(ctx->module, id);
-    if (!items) return 0;
+    XL6_IrTextPiecesMode mode;
+    XL6_IrNodeId init = xl6IrTextJoinLocalInitializer(ctx->module, id, &mode);
+    if (!init) return 0;
+    const XL6_IrNode* items = xl6IrNodeGet(ctx->module, init);
     XL6_IrTypeId elementType = xl6IrTypeGet(&ctx->module->types, node->storageType)->params[0];
     XL6_IrTypeId type = elementType;
-    if (items->childCount > 1) {
+    size_t count = items->childCount;
+    if (mode != XL6_IR_TEXT_PIECES_NONE) {
+        const XL6_IrCallSite* site = xl6IrCallSiteGet(ctx->module, init);
+        const XL6_IrCallTarget* target = xl6IrCallTargetGet(ctx->module, site->targetSymbol);
+        count = target->parameterCount;
+        type = xl6IrTypeInternTuple(ctx->module, target->parameterTypes, count);
+    } else if (count > 1) {
         XL6_IrTypeId fields[XL6_IR_TEXT_JOIN_VIEW_CAPACITY];
-        for (size_t i = 0; i < items->childCount; ++i) fields[i] = elementType;
-        type = xl6IrTypeInternTuple(ctx->module, fields, items->childCount);
-        if (!type) {
-            xl6IrLowerDiag(ctx, id, "XLIR cannot build private string array storage");
-            return 1;
-        }
+        for (size_t i = 0; i < count; ++i) fields[i] = elementType;
+        type = xl6IrTypeInternTuple(ctx->module, fields, count);
+    }
+    if (!type) {
+        xl6IrLowerDiag(ctx, id, "XLIR cannot build private string array storage");
+        return 1;
     }
     if (!xl6IrLowerRegisterStorage(ctx, XL6_IR_STORAGE_LOCAL, node->symbol, type, id, function->declaration))
         return 1;
@@ -30649,25 +30668,29 @@ static int xl6IrLowerTextJoinLocalDeclaration(XL6_IrLowerContext* ctx, XL6_IrNod
     XL6_IrValueId part[XL6_IR_TEXT_JOIN_VIEW_CAPACITY];
     XL6_IrValueId value;
     size_t first = ctx->evaluationOwnerCount;
-    for (size_t i = 0; i < items->childCount; ++i) {
-        XL6_IrNodeId itemId = ctx->module->children[items->firstChild + i];
-        const XL6_IrNode* item = xl6IrNodeGet(ctx->module, itemId);
-        part[i] = xl6IrLowerNodeAsType(ctx, itemId, itemId, item, elementType);
-        if (!part[i]) return 1;
-        part[i] = xl6IrLowerOwnedStorageValue(ctx, itemId, elementType, item, part[i]);
-        if (items->childCount > 1)
-            part[i] = xl6IrLowerProtectEvaluationValue(ctx, itemId, elementType, part[i]);
-        if (!part[i]) return 1;
+    if (mode != XL6_IR_TEXT_PIECES_NONE) {
+        if (!xl6IrLowerTextJoinPiecesSource(ctx, init, part, &count, 1)) return 1;
+    } else {
+        for (size_t i = 0; i < count; ++i) {
+            XL6_IrNodeId itemId = ctx->module->children[items->firstChild + i];
+            const XL6_IrNode* item = xl6IrNodeGet(ctx->module, itemId);
+            part[i] = xl6IrLowerNodeAsType(ctx, itemId, itemId, item, elementType);
+            if (!part[i]) return 1;
+            part[i] = xl6IrLowerOwnedStorageValue(ctx, itemId, elementType, item, part[i]);
+            if (count > 1)
+                part[i] = xl6IrLowerProtectEvaluationValue(ctx, itemId, elementType, part[i]);
+            if (!part[i]) return 1;
+        }
     }
-    if (!items->childCount) {
+    if (!count) {
         value = xl6IrLowerEmitRuntimeDataCall(ctx, id, elementType,
             XL6_IR_RUNTIME_STRING_FROM_UTF8, (const unsigned char*)"", 0);
-    } else if (items->childCount == 1) {
+    } else if (count == 1) {
         value = part[0];
     } else {
         if (!xl6IrLowerCommitEvaluationOwners(ctx, id, first) ||
             !xl6IrLowerEmit(ctx, XL6_IR_INSTR_PRODUCT_MAKE, id, type, 0,
-                part, items->childCount, &value)) return 1;
+                part, count, &value)) return 1;
     }
     if (value) (void)xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, type, node->symbol, &value, 1, NULL);
     return 1;
@@ -30712,7 +30735,7 @@ static int xl6IrLowerStaticTextJoin(
 
         if (localSymbol) continue;
         if (source != XL6_IR_NODE_INVALID) {
-            checked = xl6IrLowerTextJoinPiecesSource(ctx, source, views, &pieceArgumentCount);
+            checked = xl6IrLowerTextJoinPiecesSource(ctx, source, views, &pieceArgumentCount, 0);
             if (!checked) return 1;
             continue;
         }

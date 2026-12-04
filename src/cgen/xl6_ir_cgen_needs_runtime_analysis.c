@@ -33,10 +33,13 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
             needs->needsStringRuntime = needs->needsStringViews = 1;
         }
         if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL) {
-            if (!xl6IrTextJoinLocalInstructionCompatible(module, &module->instructions[i], NULL))
+            XL6_IrTextPiecesMode mode;
+            if (!xl6IrTextJoinLocalInstructionCompatible(module, &module->instructions[i], NULL, &mode))
                 return xl6IrCgenDiag(diags, module, module->instructions[i].origin,
                     "Local string join has no exact private storage");
-            needs->needsTextJoinViews = needs->needsStringRuntime = needs->needsStringViews = 1;
+            if (mode == XL6_IR_TEXT_PIECES_NONE) needs->needsTextJoinViews = 1;
+            else needs->needsTextJoinPieces = 1;
+            needs->needsStringRuntime = needs->needsStringViews = 1;
         }
         if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_VIEWS) {
             if (!xl6IrTextJoinViewsInstructionCompatible(module, &module->instructions[i]))

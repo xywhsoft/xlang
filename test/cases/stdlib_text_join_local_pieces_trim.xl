@@ -1,0 +1,47 @@
+string source = "old|value"
+string delimiter = "|"
+int order = 0
+
+func record(int step, string value) as string
+    order = order * 10 + step
+    return value
+end
+
+func splitSnapshot() as string
+    auto items = string.split(sep = record(1, delimiter), text = record(2, source))
+    source = "changed"
+    delimiter = "?"
+    return string.join(sep = record(3, " / "), values = items)
+end
+
+func lines() as string
+    array<string> items = string.splitLines("a\r\nb\nc\r")
+    return string.join(items, "|")
+end
+
+func fields() as string
+    array<string> items = string.fields("\t你 \n好\r")
+    return string.join(items, "|")
+end
+
+func invalidPrefix()
+    auto items = string.split("你|好", "|", 1)
+    order = 4
+    string.join(items, "/")
+end
+
+assert splitSnapshot() == "old / value"
+assert order == 123
+assert source == "changed" and delimiter == "?"
+assert lines() == "a|b|c"
+assert fields() == "你|好"
+
+bool rejected = false
+try
+    invalidPrefix()
+catch ValueError
+    rejected = true
+end
+assert rejected and order == 123
+
+writeln("joined local text pieces")
