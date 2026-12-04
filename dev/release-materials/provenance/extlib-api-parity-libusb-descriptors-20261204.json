@@ -1,0 +1,211 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "candidate",
+  "scope": "libusb enumerated device references, topology and configuration descriptor graph",
+  "previous": {
+    "path": "dev/release-materials/provenance/desktop-extlibs-installed-20261203.json",
+    "sha256": "a3b3cdcd38a1f612f15a7c209056180a750eaea3d1424848d972e48f587d189c"
+  },
+  "sourceRevision": "a4014113414288267167ecb9bbae4604850c280a",
+  "upstream": {
+    "win_x64": "https://raw.githubusercontent.com/libusb/libusb/v1.0.30/libusb/libusb.h",
+    "linux_x64": "https://raw.githubusercontent.com/libusb/libusb/v1.0.29/libusb/libusb.h",
+    "descriptors": "https://libusb.sourceforge.io/api-1.0/group__libusb__desc.html"
+  },
+  "libusb": {
+    "version": "2.1.0",
+    "win_x64": {
+      "package": "libusb",
+      "platform": "win_x64",
+      "backend_version": "MSYS2 libusb 1.0.30-1",
+      "installed_resolver": false,
+      "runtime_sha256": {
+        "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+        "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+        "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+      },
+      "manifest_sha256": "4416b94daeaee15217daf683581ed3017f3a2a7054480aa2fae762914753065f",
+      "native_sha256": {
+        "libusb-1.0.dll": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+        "xlang_libusb.dll": "f8dfdcf1e3bef061df2415f98baf7daa7077eee2e97bd7c8dd337d3a9e2d5588"
+      },
+      "resource_sha256": {},
+      "fixture_sha256": {},
+      "source_sha256": {
+        "src/descriptors.xl": "07c96569476a0c7beb8ebaf0b3b4dac40c19963a40a595d97aa30c76bc7d157d",
+        "src/libusb.xl": "f0fa14ff24826a74ab04c48b58f8056b495b3eccdb209efc75f632aa09481b8b",
+        "examples/devices.xl": "ac7b1a6ecd4189265f9f53646daa61b2b70e84a9360402456353a4a30dfd3cf9",
+        "test/integration.xl": "1d7199daff96fd33b01c89252266964277ef19bc729aadfe7fb830b0805a3898",
+        "examples/topology.xl": "94ed9e9654a8f9de715a88a6cccbc920e9319a058c29b73ea2b5556e55514f01",
+        "test/descriptors.xl": "056205c6ebc27ab3249a460c1ea19a3ebd7773e3c1b7dcad90eba24b8c3d3e0f"
+      },
+      "results": [
+        {
+          "case": "examples/devices.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/topology.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/descriptors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "header_sha256": {
+        "include/libusb.h": "a61260ab145b051b86df2b0575956f01810190abe2c7df6aca831c33bdc8082c",
+        "include/libusb_binding_abi.h": "ce180bae4e88f6d970eb1bd4bb123060c743e6807d1250187bab4b8de42bbaff"
+      }
+    },
+    "linux_x64": {
+      "package": "libusb",
+      "platform": "linux_x64",
+      "backend_version": "libusb 1.0.29",
+      "installed_resolver": false,
+      "runtime_sha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "manifest_sha256": "a16c6c19b5669aada0e642ff567c09478c7d4a6354155db4f4043d0b183e7a30",
+      "native_sha256": {
+        "libusb-1.0.so.0": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+        "libxlang_libusb.so": "9ee198157219a7f739f4f235f1d24c2eceb05a077fc88a929e74e7032f34bb62"
+      },
+      "resource_sha256": {},
+      "fixture_sha256": {},
+      "source_sha256": {
+        "src/descriptors.xl": "07c96569476a0c7beb8ebaf0b3b4dac40c19963a40a595d97aa30c76bc7d157d",
+        "src/libusb.xl": "f0fa14ff24826a74ab04c48b58f8056b495b3eccdb209efc75f632aa09481b8b",
+        "examples/devices.xl": "ac7b1a6ecd4189265f9f53646daa61b2b70e84a9360402456353a4a30dfd3cf9",
+        "test/integration.xl": "1d7199daff96fd33b01c89252266964277ef19bc729aadfe7fb830b0805a3898",
+        "examples/topology.xl": "94ed9e9654a8f9de715a88a6cccbc920e9319a058c29b73ea2b5556e55514f01",
+        "test/descriptors.xl": "056205c6ebc27ab3249a460c1ea19a3ebd7773e3c1b7dcad90eba24b8c3d3e0f"
+      },
+      "results": [
+        {
+          "case": "examples/devices.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/topology.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/descriptors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "header_sha256": {
+        "include/libusb.h": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b",
+        "include/libusb_binding_abi.h": "ce180bae4e88f6d970eb1bd4bb123060c743e6807d1250187bab4b8de42bbaff"
+      }
+    },
+    "deterministicDescriptorFixture": {
+      "runner": "tools/check_libusb_descriptor_fixture.py",
+      "win_x64": {
+        "bridge_sha256": "f8dfdcf1e3bef061df2415f98baf7daa7077eee2e97bd7c8dd337d3a9e2d5588",
+        "original_vendor_sha256": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+        "fixture_vendor_sha256": "8559b8ac65ebff74d239ab4428ff67f359f355320c182342a8a1faa8de822311",
+        "header_sha256": "a61260ab145b051b86df2b0575956f01810190abe2c7df6aca831c33bdc8082c",
+        "source_sha256": {
+          "descriptor_fixture.c": "7132e59606f717aa283e037b067a6d997eddde8aecdc7c654ea687fc1043a053",
+          "descriptor_lifetime.xl": "b94d5e265f126d02c8c9dd94bf15d20733473890c772ec6efd846d1fd50d2c6e"
+        },
+        "check": true,
+        "jit": true,
+        "aot": true
+      },
+      "linux_x64": {
+        "bridge_sha256": "9ee198157219a7f739f4f235f1d24c2eceb05a077fc88a929e74e7032f34bb62",
+        "original_vendor_sha256": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+        "fixture_vendor_sha256": "21768e4cd84149dd5788cadaef4bdfde8594539c7e3f0decdabf321639793c17",
+        "header_sha256": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b",
+        "source_sha256": {
+          "descriptor_fixture.c": "7132e59606f717aa283e037b067a6d997eddde8aecdc7c654ea687fc1043a053",
+          "descriptor_lifetime.xl": "b94d5e265f126d02c8c9dd94bf15d20733473890c772ec6efd846d1fd50d2c6e"
+        },
+        "check": true,
+        "jit": true,
+        "aot": true
+      }
+    },
+    "hostAndLegacyAot": {
+      "method": "Observe topology and indexed configuration reads using the real vendor library. Build the delivered 2.0 example and execute it without XLANG_PACKAGE_PATH using the 2.1 native files.",
+      "probe": {
+        "win_x64": "%TEMP%/xlang-desktop-extlibs/libusb-descriptors-win-f73b926e/check_host_libusb.py",
+        "linux_x64": "/var/tmp/xlang-libusb-descriptors.ypKHrA/packages/check_host_libusb.py",
+        "arguments": [
+          "xlang CLI",
+          "installed package root",
+          "candidate package root"
+        ]
+      },
+      "win_x64": {
+        "legacy_package_version": "2.0.0",
+        "legacy_executable_sha256": "b766dd0b8dc80bdd05f0994ae31d9a8840e6f904fe0eaeb2894f14ee4a22b653",
+        "candidate_bridge_sha256": "f8dfdcf1e3bef061df2415f98baf7daa7077eee2e97bd7c8dd337d3a9e2d5588",
+        "observed_devices": 4,
+        "observed_configurations": 4,
+        "nonempty_port_paths": 2
+      },
+      "linux_x64": {
+        "legacy_package_version": "2.0.0",
+        "legacy_executable_sha256": "ecf6996ed4cf64328e42e10976b6da826f3f108bb99ae94d608d57662951dad5",
+        "candidate_bridge_sha256": "9ee198157219a7f739f4f235f1d24c2eceb05a077fc88a929e74e7032f34bb62",
+        "observed_devices": 0,
+        "observed_configurations": 0,
+        "nonempty_port_paths": 0
+      }
+    },
+    "covered": [
+      "Native enumeration, independent device and context references, exact-device open and close.",
+      "All device descriptor fields using the pinned public C record layout.",
+      "Bus, address, port number, port path and speed values.",
+      "Configuration by index, active configuration and configuration by bConfigurationValue. Each returns a native integer status and an optional snapshot.",
+      "Ordered interface descriptors, alternate settings and endpoints, including exact additional bytes at each level.",
+      "An open handle outlives the enumerated reference. The fixture checks teardown of the context, device references, open handles and native configurations."
+    ]
+  },
+  "platformEvidence": [
+    "Windows x64 read four actual configurations from four enumerated devices.",
+    "The Linux x64 WSL host enumerated zero devices and had no /dev/bus/usb. Descriptor content and exact-device opening on Linux were verified with the deterministic native backend.",
+    "The new physical-device checks are read-only topology and descriptor checks."
+  ],
+  "adaptation": [
+    "The new enumerator passes through the libusb device list and takes one device and context reference for each returned object.",
+    "C field views are borrowed only while copying the configuration. The snapshot stores independent xlang scalar fields, arrays and byte buffers.",
+    "USB device and context references use the extlib bridge lifetime. Calls using one handle must be coordinated with its close."
+  ],
+  "remaining": [
+    "Parent device and further descriptor accessors including BOS, superspeed companion and string descriptors.",
+    "Device and interface management, synchronous control and interrupt transfers, asynchronous transfer/event callbacks and hotplug.",
+    "Physical device qualification of controls, transfers and hotplug on both platforms."
+  ]
+}
