@@ -1,0 +1,427 @@
+{
+  "date": "2026-12-04",
+  "scope": "Pinned xcron expression and calendar source package qualification",
+  "installedInDefaultRuntime": false,
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "nativeImplementation": {
+    "path": "single/extlibs/xcron.h",
+    "sha256": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50"
+  },
+  "license": {
+    "path": "LICENSE",
+    "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+  },
+  "declarations": {
+    "expression": {
+      "path": "extlibs/xcron/include/xcron/expression.h",
+      "sha256": "2fccf5fd87ee9c57848dd7f5d0ea6e55f1b58305fd33a4d017e0dfc98f3b4f19"
+    },
+    "calendar": {
+      "path": "extlibs/xcron/include/xcron/calendar.h",
+      "sha256": "f44e788a9499dc61cbe796fad2002d5b3aecb3bc1bcb71a5cdb83e77cc4bcd6b"
+    }
+  },
+  "projectedFunctions": {
+    "xcronExpressionCompile": [
+      "Cron.compile",
+      "Cron.diagnose"
+    ],
+    "xcronCalendarMatch": [
+      "Calendar.matches"
+    ],
+    "xcronCalendarNext": [
+      "Calendar.next"
+    ],
+    "xcronCalendarMatchCivil": [
+      "Calendar.matchesCivil"
+    ],
+    "xcronCalendarNextCivil": [
+      "Calendar.nextCivil"
+    ],
+    "xcronCalendarCursorInit": [
+      "Calendar.cursor",
+      "CalendarCursor.reset"
+    ],
+    "xcronCalendarCursorInitCivil": [
+      "Calendar.cursorCivil",
+      "CalendarCursor.resetCivil"
+    ],
+    "xcronCalendarCursorStep": [
+      "CalendarCursor.step"
+    ],
+    "xcronCalendarCursorStepCivil": [
+      "CalendarCursor.stepCivil"
+    ]
+  },
+  "types": {
+    "xcronexpression": "Fixed native Fields[6], Flags and Dialect; inline, reusable caller-owned value",
+    "xcronexpressionissue": "Native Code, Field and byte Offset remain observable even during diagnostic allocation failure",
+    "xcroncalendarissue": "Native Code, Field and cumulative MonthsExamined on search, step and successful reset",
+    "xdatetime": "Full int64 civil year and exact native date, time and metadata fields",
+    "xcroncalendarcursor": "Stable address in a checked owner, with an atomic gate for serialized thread handoff"
+  },
+  "sourceArchive": {
+    "path": "build/xcron-calendar-first/final/xcron-calendar-candidate.zip",
+    "sha256": "58a3f9b506cc64e85911bfa342e20726e6c59cdbdb3d4f19365d02b9afb349f4"
+  },
+  "packageManifest": {
+    "path": "build/xcron-calendar-first/final/package/xcron/xlang.package.json",
+    "sha256": "4d22bf36036b1c372510120ef18e93957bb787014ba00c33777aeacd39b7e9f3"
+  },
+  "toolSources": [
+    {
+      "path": "tools/check_xcron.py",
+      "sha256": "e2a6e5593c270267e1b5446f7ce38b020c32b1601774f2ba71aa168c2004b99b"
+    },
+    {
+      "path": "tools/check_xcron_bench.py",
+      "sha256": "91dea71ac6f9248c229033da115f55636bef646841d0a0cb8f04c1a6b846768c"
+    },
+    {
+      "path": "tools/check_xjwt_bench.py",
+      "sha256": "d802d8248bc5250d9518e5954e75e909728ef37d67d7e273cd98bae103d4132e"
+    }
+  ],
+  "benchmarkSources": [
+    {
+      "path": "lib/bindings/xcron/bench/reference.c",
+      "sha256": "8206fbb0739bdd3ad44d24cf6da336cdd4bf432ab4718314961c1503d5e8f387"
+    },
+    {
+      "path": "lib/bindings/xcron/bench/reference.h",
+      "sha256": "69853caff889551d23b465af03aeae8b5e364623338eeee0c52139dc36fdc5c3"
+    },
+    {
+      "path": "lib/bindings/xcron/bench/workload.xl",
+      "sha256": "52e49ac9454e2b0a19c59e37a5b42bec9e4c3a88ee96c154edc07562ee535636"
+    }
+  ],
+  "upstreamTestSources": [
+    {
+      "path": "extlibs/xcron/tests/single/test_single_xcron_expression.c",
+      "sha256": "c20c024ccbe918eb7f5caf7cf0b737d69f502c51fef0037a77399e426eb97332"
+    },
+    {
+      "path": "extlibs/xcron/tests/single/test_single_xcron_calendar.c",
+      "sha256": "28d2b344b50945f629ce831047f6eb62bf7949f7c6151d906c86640eeab7bb62"
+    },
+    {
+      "path": "extlibs/xcron/tests/single/test_single_xcron_scheduler_clock.c",
+      "sha256": "84b49bc97ee8aa7505e25d7aad01d296c82cef15e116f9d43e294ae3d650a400"
+    }
+  ],
+  "legacy": {
+    "package": "crontab",
+    "installedPackageChanged": false,
+    "differences": [
+      "local Unix seconds versus UTC milliseconds or floating civil labels",
+      "local time transitions and an eight-year bounded search",
+      "legacy text description has no upstream xcron equivalent"
+    ]
+  },
+  "pending": [
+    "optional scheduler binding and callback retirement",
+    "native static and dynamic delivery variants",
+    "legacy local-time and description migration",
+    "diagnostic-bearing calendar failures with typed partial outputs",
+    "official runtime installation"
+  ],
+  "runs": {
+    "windows": {
+      "verification": {
+        "path": "build/xcron-calendar-first/final/verified-win-retry/checks.json",
+        "sha256": "d9812f1a49a3e774a8215cfddfa4e472e6e024183a386e4e3dd6dcd37203f51d"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "sdkHeaderSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "checkedConstants": {
+        "XCRON_EXPRESSION_MAX_BYTES": 4096,
+        "XCRON_DAY_MONTH_STAR": 1,
+        "XCRON_DAY_WEEK_STAR": 2,
+        "XCRON_UNIX5": 1,
+        "XCRON_SECONDS6": 2,
+        "XCRON_FIELD_SECOND": 0,
+        "XCRON_FIELD_MINUTE": 1,
+        "XCRON_FIELD_HOUR": 2,
+        "XCRON_FIELD_DAY": 3,
+        "XCRON_FIELD_MONTH": 4,
+        "XCRON_FIELD_WEEKDAY": 5,
+        "XCRON_FIELD_COUNT": 6,
+        "XCRON_FIELD_NONE": 6,
+        "XCRON_EXPRESSION_OK": 0,
+        "XCRON_EXPRESSION_ARGUMENT": 1,
+        "XCRON_EXPRESSION_SYNTAX": 2,
+        "XCRON_EXPRESSION_RANGE": 3,
+        "XCRON_EXPRESSION_OVERFLOW": 4,
+        "XCRON_EXPRESSION_LIMIT": 5,
+        "XCRON_EXPRESSION_UNSUPPORTED": 6,
+        "XCRON_SEARCH_EXCLUSIVE": 1,
+        "XCRON_CALENDAR_MAX_MONTHS": 4801,
+        "XCRON_CALENDAR_CURSOR_BYTES": 256,
+        "XCRON_CALENDAR_ERROR": -1,
+        "XCRON_CALENDAR_NONE": 0,
+        "XCRON_CALENDAR_FOUND": 1,
+        "XCRON_CALENDAR_PENDING": 2,
+        "XCRON_CALENDAR_OK": 0,
+        "XCRON_CALENDAR_ARGUMENT": 1001,
+        "XCRON_CALENDAR_EXPRESSION": 1002,
+        "XCRON_CALENDAR_DATE": 1003,
+        "XCRON_CALENDAR_RANGE": 1004,
+        "XCRON_CALENDAR_WINDOW": 1005,
+        "XCRON_CALENDAR_STATE": 1006
+      },
+      "cases": {
+        "calendar_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "417efb78490c6c501e3641abfdecde6b23d737df0d187e51e59f9b21fdc14f2b",
+          "inputReportSha256": "582e34592bc6edf7e351b4e23b9282189ebaae4bdb8008c37d78bca356e6886e",
+          "nativeImports": [
+            "msvcrt.dll",
+            "kernel32.dll",
+            "ucrtbase.dll"
+          ]
+        },
+        "calendar_allocation_failures": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "f123a62f027fd8b7f5857d7a36f99e2befccc1a4c205dfff9fd562f454869f2a",
+          "inputReportSha256": "5179d3017ab4f03bc68b3e83d348d79e7ea63cdd5efb5f00fa20d8f6798f8f16",
+          "nativeImports": [
+            "msvcrt.dll",
+            "kernel32.dll",
+            "ucrtbase.dll"
+          ]
+        }
+      },
+      "jitExamples": {
+        "next_utc.xl": "900000",
+        "leap_day_civil.xl": "2104 2 29",
+        "month_budget.xl": "2104 2 29"
+      },
+      "upstreamSingleHeaderChecks": {
+        "expression": {
+          "path": "build/xcron-calendar-native-win/expression.log",
+          "sha256": "6bde2b7f66373c01039058090910c51409d0b7e21537ff1d959e80a2ffdbd1e1",
+          "scope": "pinned calendar dependency"
+        },
+        "calendar": {
+          "path": "build/xcron-calendar-native-win/calendar.log",
+          "sha256": "0875e987b86921c0a9ce3584884fed6314db28f9684c1615e65e3fe086701da8",
+          "scope": "pinned calendar dependency"
+        },
+        "scheduler-clock": {
+          "path": "build/xcron-calendar-native-win/scheduler-clock.log",
+          "sha256": "f44effc5422cd35afcd8a40fca045798804631726a7e169f510920cb4c146e56",
+          "scope": "upstream scheduler only"
+        }
+      },
+      "handwrittenCComparison": {
+        "path": "build/xcron-calendar-first/staged-default/bench-matched-win/summary.json",
+        "sha256": "7a7bbaa85772dcbe88c99a0ab36abf00556a648f2b206f9cc8dcd2d11b122c05"
+      },
+      "warmCosts": {
+        "compile": {
+          "xlangToHandwrittenCWarmMedianRange": [
+            1.251,
+            1.652
+          ],
+          "extraAllocationsPer128": [
+            0
+          ]
+        },
+        "match_utc": {
+          "xlangToHandwrittenCWarmMedianRange": [
+            1.906,
+            2.066
+          ],
+          "extraAllocationsPer128": [
+            0
+          ]
+        },
+        "next_utc": {
+          "xlangToHandwrittenCWarmMedianRange": [
+            1.624,
+            1.851
+          ],
+          "extraAllocationsPer128": [
+            0
+          ]
+        },
+        "cursor_create_step_close": {
+          "xlangToHandwrittenCWarmMedianRange": [
+            8.438,
+            17.092
+          ],
+          "extraAllocationsPer128": [
+            384
+          ]
+        }
+      },
+      "initialCompilerDiagnostic": {
+        "log": {
+          "path": "build/xcron-calendar-first/final/verified-win.log",
+          "sha256": "db2a5426491d67f5e143f4d291534da652d604e48a3c2344a77a0160c0b849f1"
+        },
+        "observed": "AOT preprocessing of the resident xrt.h returned '#endif expected' once during the allocation case",
+        "recovery": "A full rerun with identical compiler and archive bytes succeeded in a fresh output directory"
+      }
+    },
+    "linux": {
+      "verification": {
+        "path": "build/xcron-calendar-first/final/verified-linux/checks.json",
+        "sha256": "c62799f0a14ff8b01e33cda6e06c1f574f555f18380880c4468796d51b8b6a23"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "sdkHeaderSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "checkedConstants": {
+        "XCRON_EXPRESSION_MAX_BYTES": 4096,
+        "XCRON_DAY_MONTH_STAR": 1,
+        "XCRON_DAY_WEEK_STAR": 2,
+        "XCRON_UNIX5": 1,
+        "XCRON_SECONDS6": 2,
+        "XCRON_FIELD_SECOND": 0,
+        "XCRON_FIELD_MINUTE": 1,
+        "XCRON_FIELD_HOUR": 2,
+        "XCRON_FIELD_DAY": 3,
+        "XCRON_FIELD_MONTH": 4,
+        "XCRON_FIELD_WEEKDAY": 5,
+        "XCRON_FIELD_COUNT": 6,
+        "XCRON_FIELD_NONE": 6,
+        "XCRON_EXPRESSION_OK": 0,
+        "XCRON_EXPRESSION_ARGUMENT": 1,
+        "XCRON_EXPRESSION_SYNTAX": 2,
+        "XCRON_EXPRESSION_RANGE": 3,
+        "XCRON_EXPRESSION_OVERFLOW": 4,
+        "XCRON_EXPRESSION_LIMIT": 5,
+        "XCRON_EXPRESSION_UNSUPPORTED": 6,
+        "XCRON_SEARCH_EXCLUSIVE": 1,
+        "XCRON_CALENDAR_MAX_MONTHS": 4801,
+        "XCRON_CALENDAR_CURSOR_BYTES": 256,
+        "XCRON_CALENDAR_ERROR": -1,
+        "XCRON_CALENDAR_NONE": 0,
+        "XCRON_CALENDAR_FOUND": 1,
+        "XCRON_CALENDAR_PENDING": 2,
+        "XCRON_CALENDAR_OK": 0,
+        "XCRON_CALENDAR_ARGUMENT": 1001,
+        "XCRON_CALENDAR_EXPRESSION": 1002,
+        "XCRON_CALENDAR_DATE": 1003,
+        "XCRON_CALENDAR_RANGE": 1004,
+        "XCRON_CALENDAR_WINDOW": 1005,
+        "XCRON_CALENDAR_STATE": 1006
+      },
+      "cases": {
+        "calendar_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "4285f7187860341d15b619eae6fa2fd2192751a63bcc0899275fd633dd66da71",
+          "inputReportSha256": "1c03bb373ea2ec8d617de0628296f77b94dedcdc94ae9973d4a580324e01d22a",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        },
+        "calendar_allocation_failures": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "411ef274674c74fff8dada86d480cc67a9076cd0a535440562037e270bbe83c5",
+          "inputReportSha256": "11b078db15d188bd5018839823f937a64408c44b29f3e1e9a6ea15ab8c7bdc63",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        }
+      },
+      "jitExamples": {
+        "next_utc.xl": "900000",
+        "leap_day_civil.xl": "2104 2 29",
+        "month_budget.xl": "2104 2 29"
+      },
+      "upstreamSingleHeaderChecks": {
+        "expression": {
+          "path": "build/xcron-calendar-native-linux/expression.log",
+          "sha256": "824e713d058560895977a87c913693461e9eed07c86b10eedecdf86158403622",
+          "scope": "pinned calendar dependency"
+        },
+        "calendar": {
+          "path": "build/xcron-calendar-native-linux/calendar.log",
+          "sha256": "f8bb5b2e3d5f924660cadf75bdacd1d2a824ce1105282b62b5ea5d7669cfb681",
+          "scope": "pinned calendar dependency"
+        },
+        "scheduler-clock": {
+          "path": "build/xcron-calendar-native-linux/scheduler-clock.log",
+          "sha256": "66b5f19a8d55555c3634cdcdf4e750f6db62ef46a4255c673327060f397d8d8b",
+          "scope": "upstream scheduler only"
+        }
+      },
+      "handwrittenCComparison": {
+        "path": "build/xcron-calendar-first/staged-default/bench-matched-linux/summary.json",
+        "sha256": "49add858c6443168594a5c080af22d1b21cf942d4196d04bb24eeeba717b464c"
+      },
+      "warmCosts": {
+        "compile": {
+          "xlangToHandwrittenCWarmMedianRange": [
+            1.372,
+            1.561
+          ],
+          "extraAllocationsPer128": [
+            0
+          ]
+        },
+        "match_utc": {
+          "xlangToHandwrittenCWarmMedianRange": [
+            2.207,
+            2.868
+          ],
+          "extraAllocationsPer128": [
+            0
+          ]
+        },
+        "next_utc": {
+          "xlangToHandwrittenCWarmMedianRange": [
+            1.752,
+            2.241
+          ],
+          "extraAllocationsPer128": [
+            0
+          ]
+        },
+        "cursor_create_step_close": {
+          "xlangToHandwrittenCWarmMedianRange": [
+            8.472,
+            11.421
+          ],
+          "extraAllocationsPer128": [
+            384
+          ]
+        }
+      }
+    }
+  }
+}

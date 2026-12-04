@@ -29,7 +29,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 3 | `ximap` | `xmail` | 从旧组合包迁移 IMAP |
 | 3 | `xpop3` | `xmail` | 从旧组合包迁移 POP3 |
 | 3 | `xsmtp` | `xmail` | 从旧组合包迁移 SMTP |
-| 4 | `xcron` | | 核对并替换旧 `crontab` |
+| 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。可选调度器、本地时区和旧 `crontab` 迁移待完成 |
 | 4 | `xmqtt` | | 核对并替换旧 `mqtt` |
 | 4 | `xredis` | | 核对并替换旧 `redis` |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
@@ -47,6 +47,8 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 `xacme` 的源码包位于 `lib/bindings/xacme`，两种编译器的 VFS 清单均从该目录取源。DNS 等待用 XRT 的原生绝对截止时间和同一个宿主运行时。Windows 和 Linux 上的原生测试完成模拟签发、证书私钥配对、借用引擎、回调、分配失败回滚和清理重试。上游 DNS 期限与诊断测试另行通过。双端隔离重建的运行树均以默认导入执行六组 JIT 和独立 AOT 用例，并由原生宿主加载、调用和卸载依赖 `xacme` 的共享模块。正式 Windows 运行包仍记录旧快照 `2d1c55d7`。 [源码与宿主回执](../dev/release-materials/provenance/xrt-xacme-resident-source-candidate-20261204.json) · [Windows 默认运行树回执](../dev/release-materials/provenance/xrt-xacme-default-win-candidate-20261204.json) · [Windows 共享模块回执](../dev/release-materials/provenance/xrt-xacme-shared-consumer-win-20261204.json) · [Linux 默认运行树和共享模块回执](../dev/release-materials/provenance/xrt-xacme-default-linux-candidate-20261204.json)
 
 `xhttp` 的源码候选覆盖 URL、相对引用、查询参数容器、原始查询、表单，以及 HTTP 字段参数和指令。Windows 和 Linux 从隔离运行树默认导入源码归档，执行 JIT 和独立 AOT 合同测试及分配失败检查。字段参数新增 quoted-string 语义校验、Host 和 URI-reference 验证，以及可重置的字节游标。调用方缓冲区的原位表单解析、失败时的附加原生输出、正文及其他协议模块、旧式快照迭代和桥接成本测量仍待完成。 [源码候选](../lib/bindings/xhttp/README.md) · [URL 候选验收回执](../dev/release-materials/provenance/xrt-xhttp-url-candidate-20261204.json) · [查询参数候选回执](../dev/release-materials/provenance/xrt-xhttp-query-params-candidate-20261204.json) · [原始查询与表单候选回执](../dev/release-materials/provenance/xrt-xhttp-query-form-candidate-20261204.json) · [HTTP 参数候选回执](../dev/release-materials/provenance/xrt-xhttp-parameter-candidate-20261204.json)
+
+`xcron` 的表达式与日历候选使用原生位图、UTC 毫秒、不带时区的民用时间和有界月搜索。两端从同一源码归档默认导入，运行合同、分配失败与独立 AOT 检查，以及三个离线教学示例。成本对照分别测量编译、匹配、下一次触发和游标生命周期。旧 `crontab` 的本地秒数、时区转换和文本描述属于后续迁移范围。 [源码与教学示例](../lib/bindings/xcron/README.md) · [表达式与日历验收回执](../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
 
 ## 验收
 

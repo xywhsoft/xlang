@@ -1,0 +1,8 @@
+import xcron
+
+// Unix five-field syntax. UTC instants are milliseconds since the Unix epoch.
+auto everyQuarterHour = xcron.Cron.compile("*/15 * * * *", xcron.XCRON_UNIX5)
+auto status, nextTime, issue = xcron.Calendar.next(everyQuarterHour, 1, 3600000)
+assert(status == xcron.XCRON_CALENDAR_FOUND and issue.Code == xcron.XCRON_CALENDAR_OK)
+assert(xcron.Calendar.matches(everyQuarterHour, nextTime))
+println(nextTime)

@@ -1,0 +1,74 @@
+import xcron
+
+extern "xcronBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xcronBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xcronBenchReference" @header("reference.h") @no_raise @c_ref(2) @c_text_view(3) func reference(c_int workload, c_int count, xcron.Expression expression, string rule) as int64
+extern "xcronBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xcronBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+
+func language(c_int workload, c_int count, xcron.Expression expression, string rule) as int64
+    int64 sum = 0
+    if workload == 0 then
+        for unused in range(int(count))
+            auto value = xcron.Cron.compile(rule, xcron.XCRON_UNIX5)
+            if value.Fields[0] == 1 then sum += 1 end
+        end
+    elseif workload == 1 then
+        for unused in range(int(count))
+            if xcron.Calendar.matches(expression, 900000) then sum += 1 end
+        end
+    elseif workload == 2 then
+        for unused in range(int(count))
+            auto status, value, issue = xcron.Calendar.next(expression, 1, 3600000)
+            if status == xcron.XCRON_CALENDAR_FOUND and value == 900000 and issue.Code == 0 then sum += 1 end
+        end
+    else
+        for unused in range(int(count))
+            auto cursor = xcron.Calendar.cursor(expression, 1, 3600000)
+            auto status, value, issue = cursor.step(c_uint(1))
+            cursor.close()
+            if status == xcron.XCRON_CALENDAR_FOUND and value == 900000 and issue.Code == 0 then sum += 1 end
+        end
+    end
+    return sum
+end
+
+func run(c_int workload, c_int mode, c_int count, xcron.Expression expression, string rule) as int64
+    if mode == 0 then return reference(workload, count, expression, rule) end
+    return language(workload, count, expression, rule)
+end
+
+func sample(c_int workload, c_int mode, c_int count, xcron.Expression expression, string rule, int trial)
+    auto begin = ticks()
+    int64 result = run(workload, mode, count, expression, rule)
+    auto elapsed = ticks() - begin
+    assert(result == count)
+    println("sample", workload, mode, trial, count, elapsed, frequency(), result)
+end
+
+func main(...) as int
+    assert(arg.length == 2)
+    c_int initial = c_int(int(arg[1]))
+    assert(initial == 0 or initial == 1)
+    string rule = "*/15 * * * *"
+    xcron.Expression expression = xcron.Expression()
+    for workload in range(4)
+        if workload == 1 then expression = xcron.Cron.compile(rule, xcron.XCRON_UNIX5) end
+        c_int kind = c_int(workload)
+        sample(kind, initial, 1, expression, rule, -1)
+        sample(kind, c_int(1 - initial), 1, expression, rule, -1)
+        c_int count = c_int(workload == 3 ? 5000 : 20000)
+        for trial in range(7)
+            c_int first = c_int((trial + initial) % 2)
+            sample(kind, first, count, expression, rule, trial)
+            sample(kind, c_int(1 - first), count, expression, rule, trial)
+        end
+        for mode in range(2)
+            startCounts()
+            int64 result = run(kind, c_int(mode), 128, expression, rule)
+            printCounts(kind, c_int(mode), 128)
+            assert(result == 128)
+        end
+    end
+    return 0
+end

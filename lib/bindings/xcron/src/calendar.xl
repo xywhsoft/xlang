@@ -1,0 +1,97 @@
+export const c_uint XCRON_EXPRESSION_MAX_BYTES = 4096
+export const c_uint XCRON_DAY_MONTH_STAR = 1
+export const c_uint XCRON_DAY_WEEK_STAR = 2
+
+export const c_int XCRON_UNIX5 = 1
+export const c_int XCRON_SECONDS6 = 2
+
+export const c_int XCRON_FIELD_SECOND = 0
+export const c_int XCRON_FIELD_MINUTE = 1
+export const c_int XCRON_FIELD_HOUR = 2
+export const c_int XCRON_FIELD_DAY = 3
+export const c_int XCRON_FIELD_MONTH = 4
+export const c_int XCRON_FIELD_WEEKDAY = 5
+export const c_int XCRON_FIELD_COUNT = 6
+export const c_int XCRON_FIELD_NONE = 6
+
+export const c_int XCRON_EXPRESSION_OK = 0
+export const c_int XCRON_EXPRESSION_ARGUMENT = 1
+export const c_int XCRON_EXPRESSION_SYNTAX = 2
+export const c_int XCRON_EXPRESSION_RANGE = 3
+export const c_int XCRON_EXPRESSION_OVERFLOW = 4
+export const c_int XCRON_EXPRESSION_LIMIT = 5
+export const c_int XCRON_EXPRESSION_UNSUPPORTED = 6
+
+export const c_uint XCRON_SEARCH_EXCLUSIVE = 1
+export const c_uint XCRON_CALENDAR_MAX_MONTHS = 4801
+export const c_uint XCRON_CALENDAR_CURSOR_BYTES = 256
+
+export const c_int XCRON_CALENDAR_ERROR = -1
+export const c_int XCRON_CALENDAR_NONE = 0
+export const c_int XCRON_CALENDAR_FOUND = 1
+export const c_int XCRON_CALENDAR_PENDING = 2
+
+export const c_int XCRON_CALENDAR_OK = 0
+export const c_int XCRON_CALENDAR_ARGUMENT = 1001
+export const c_int XCRON_CALENDAR_EXPRESSION = 1002
+export const c_int XCRON_CALENDAR_DATE = 1003
+export const c_int XCRON_CALENDAR_RANGE = 1004
+export const c_int XCRON_CALENDAR_WINDOW = 1005
+export const c_int XCRON_CALENDAR_STATE = 1006
+
+export extern "xcronexpression" struct Expression @header("xlang_xcron.h")
+    uint64 Fields[6]
+    c_uint Flags
+    c_uint Dialect
+end
+
+export extern "xcronexpressionissue" struct ExpressionIssue @header("xlang_xcron.h")
+    c_uint Code
+    c_uint Field
+    c_size Offset
+end
+
+export extern "xcroncalendarissue" struct CalendarIssue @header("xlang_xcron.h")
+    c_uint Code
+    c_uint Field
+    c_uint MonthsExamined
+end
+
+export extern "xdatetime" struct CivilTime @header("xlang_xcron.h")
+    int64 Year
+    c_int Month
+    c_int Day
+    c_int Hour
+    c_int Minute
+    c_int Second
+    c_int Millisecond
+    c_int Offset
+    c_int Weekday
+    c_int YearDay
+    c_int IsDST
+end
+
+export class Cron
+    static extern "xl6XcronCompile" @header("xlang_xcron.h") @no_raise @c_text_view(0) @c_output(2,1) @c_null(3,"xcronexpressionissue*") func compile(string source, c_int dialect) as Expression
+    static extern "xl6XcronDiagnose" @header("xlang_xcron.h") @no_raise @c_text_view(0) @c_output(2,1) func diagnose(string source, c_int dialect) as ExpressionIssue
+end
+
+extern "xl6XcronCursorFree" @header("xlang_xcron.h") @no_raise @nonblocking @c_result("local_drop") func _dropCalendarCursor(CalendarCursor cursor)
+
+export extern "XL6XcronCursor*" class CalendarCursor @header("xlang_xcron.h") @lifetime("owned") @policy("xl6XcronCursorPolicy")
+    native point handle
+    extern "xl6XcronCursorReset" @no_raise @c_ref(0) @c_output(5,1) func reset(Expression expression, int64 begin, int64 finish, c_uint flags=0) as CalendarIssue
+    extern "xl6XcronCursorResetCivil" @no_raise @c_ref(0) @c_ref(1) @c_ref(2) @c_output(5,1) func resetCivil(Expression expression, CivilTime begin, CivilTime finish, c_uint flags=0) as CalendarIssue
+    extern "xl6XcronCursorStep" @no_raise @c_outputs(-1,2,3) func step(c_uint monthBudget) as (c_int,int64,CalendarIssue)
+    extern "xl6XcronCursorStepCivil" @no_raise @c_outputs(-1,2,3) func stepCivil(c_uint monthBudget) as (c_int,CivilTime,CalendarIssue)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export class Calendar
+    static extern "xl6XcronMatch" @header("xlang_xcron.h") @no_raise @c_ref(0) @c_output(2,1) @c_null(3,"xcroncalendarissue*") func matches(Expression expression, int64 instant) as bool
+    static extern "xl6XcronMatchCivil" @header("xlang_xcron.h") @no_raise @c_ref(0) @c_ref(1) @c_output(2,1) @c_null(3,"xcroncalendarissue*") func matchesCivil(Expression expression, CivilTime instant) as bool
+    static extern "xl6XcronNext" @header("xlang_xcron.h") @no_raise @c_ref(0) @c_outputs(-1,4,5) func next(Expression expression, int64 begin, int64 finish, c_uint flags=0) as (c_int,int64,CalendarIssue)
+    static extern "xl6XcronNextCivil" @header("xlang_xcron.h") @no_raise @c_ref(0) @c_ref(1) @c_ref(2) @c_outputs(-1,4,5) func nextCivil(Expression expression, CivilTime begin, CivilTime finish, c_uint flags=0) as (c_int,CivilTime,CalendarIssue)
+    static extern "xl6XcronCursorCreate" @header("xlang_xcron.h") @no_raise @c_ref(0) @c_result("owned_view") @factory(4,0,_dropCalendarCursor) func cursor(Expression expression, int64 begin, int64 finish, c_uint flags=0) as CalendarCursor
+    static extern "xl6XcronCursorCreateCivil" @header("xlang_xcron.h") @no_raise @c_ref(0) @c_ref(1) @c_ref(2) @c_result("owned_view") @factory(4,0,_dropCalendarCursor) func cursorCivil(Expression expression, CivilTime begin, CivilTime finish, c_uint flags=0) as CalendarCursor
+end

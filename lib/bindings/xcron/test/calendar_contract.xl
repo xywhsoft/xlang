@@ -1,0 +1,177 @@
+import xcron
+
+func date(int64 year, c_int month, c_int day) as xcron.CivilTime
+    xcron.CivilTime value
+    value.Year = year
+    value.Month = month
+    value.Day = day
+    return value
+end
+
+func checkExpression()
+    auto sunday = xcron.Cron.compile("0 12 * JAN 7", xcron.XCRON_UNIX5)
+    assert(sunday.Dialect == xcron.XCRON_UNIX5)
+    assert(sunday.Flags == xcron.XCRON_DAY_MONTH_STAR)
+    assert(sunday.Fields[0] == 1 and sunday.Fields[1] == 1 and sunday.Fields[2] == 4096)
+    assert(sunday.Fields[4] == 2 and sunday.Fields[5] == 1)
+    auto alias = xcron.Cron.compile("@hourly", xcron.XCRON_SECONDS6)
+    assert(alias.Dialect == xcron.XCRON_SECONDS6 and alias.Fields[0] == 1 and alias.Fields[1] == 1)
+
+    auto okay = xcron.Cron.diagnose("@daily", xcron.XCRON_UNIX5)
+    assert(okay.Code == xcron.XCRON_EXPRESSION_OK and okay.Field == xcron.XCRON_FIELD_NONE and okay.Offset == 6)
+    auto rangeIssue = xcron.Cron.diagnose("* 24 * * *", xcron.XCRON_UNIX5)
+    assert(rangeIssue.Code == xcron.XCRON_EXPRESSION_RANGE and rangeIssue.Field == xcron.XCRON_FIELD_HOUR)
+    assert(rangeIssue.Offset == 2)
+    auto unsupported = xcron.Cron.diagnose("0 0 * * MON#2", xcron.XCRON_UNIX5)
+    assert(unsupported.Code == xcron.XCRON_EXPRESSION_UNSUPPORTED and unsupported.Field == xcron.XCRON_FIELD_WEEKDAY)
+    assert(unsupported.Offset == 11)
+    auto nul = xcron.Cron.diagnose("* * * *\u0000*", xcron.XCRON_UNIX5)
+    assert(nul.Code != xcron.XCRON_EXPRESSION_OK and nul.Offset == 7)
+
+    auto original = sunday
+    bool rejected = false
+    try
+        sunday = xcron.Cron.compile("60 * * * *", xcron.XCRON_UNIX5)
+    catch Error error
+        rejected = error.domain == "xrt.cron" and error.code == xcron.XCRON_EXPRESSION_RANGE
+    end
+    assert(rejected and sunday.Fields[2] == original.Fields[2])
+end
+
+func checkUtc()
+    auto expression = xcron.Cron.compile("* * * * *", xcron.XCRON_UNIX5)
+    assert(xcron.Calendar.matches(expression, 0) and not xcron.Calendar.matches(expression, 1))
+    auto found, instant, issue = xcron.Calendar.next(expression, -60001, 0)
+    assert(found == xcron.XCRON_CALENDAR_FOUND and instant == -60000 and issue.Code == xcron.XCRON_CALENDAR_OK)
+    auto exclusive, nextTime, exclusiveIssue = xcron.Calendar.next(expression, -60000, 0, xcron.XCRON_SEARCH_EXCLUSIVE)
+    assert(exclusive == xcron.XCRON_CALENDAR_FOUND and nextTime == 0 and exclusiveIssue.Code == xcron.XCRON_CALENDAR_OK)
+    auto missing, unusedTime, missingIssue = xcron.Calendar.next(expression, 1, 59999)
+    assert(missing == xcron.XCRON_CALENDAR_NONE and missingIssue.Code == xcron.XCRON_CALENDAR_OK)
+
+    auto seconds = xcron.Cron.compile("* * * * * *", xcron.XCRON_SECONDS6)
+    int64 earliest = -9223372036854775807 - 1
+    int64 latest = 9223372036854775807
+    auto low, nearMin, lowIssue = xcron.Calendar.next(seconds, earliest, earliest + 1000)
+    auto high, nearMax, highIssue = xcron.Calendar.next(seconds, latest - 999, latest)
+    assert(low == xcron.XCRON_CALENDAR_FOUND and nearMin == -9223372036854775000 and lowIssue.Code == 0)
+    assert(high == xcron.XCRON_CALENDAR_FOUND and nearMax == 9223372036854775000 and highIssue.Code == 0)
+
+    bool reversed = false
+    try
+        xcron.Calendar.next(expression, 1, 0)
+    catch Error error
+        reversed = error.domain == "xrt.cron" and error.code == xcron.XCRON_CALENDAR_WINDOW
+    end
+    assert(reversed)
+    expression.Fields[5] = uint64(0)
+    bool invalidExpression = false
+    try
+        xcron.Calendar.matches(expression, 0)
+    catch Error error
+        invalidExpression = error.domain == "xrt.cron" and error.code == xcron.XCRON_CALENDAR_EXPRESSION
+    end
+    assert(invalidExpression)
+end
+
+func checkCivil()
+    auto star = xcron.Cron.compile("0 9 * * MON", xcron.XCRON_UNIX5)
+    auto rangeRule = xcron.Cron.compile("0 9 1-31 * MON", xcron.XCRON_UNIX5)
+    auto wednesday = date(2024, 3, 6)
+    wednesday.Hour = 9
+    wednesday.Weekday = 1
+    wednesday.Offset = 50400
+    wednesday.IsDST = 1
+    assert(not xcron.Calendar.matchesCivil(star, wednesday))
+    assert(xcron.Calendar.matchesCivil(rangeRule, wednesday))
+
+    auto leap = xcron.Cron.compile("0 0 29 FEB *", xcron.XCRON_UNIX5)
+    auto first = date(1000000, 2, 28)
+    first.Hour = 23
+    auto last = date(1000000, 3, 1)
+    auto status, leapDay, issue = xcron.Calendar.nextCivil(leap, first, last)
+    assert(status == xcron.XCRON_CALENDAR_FOUND and issue.Code == 0)
+    assert(leapDay.Year == 1000000 and leapDay.Month == 2 and leapDay.Day == 29 and leapDay.Hour == 0)
+    assert(leapDay.Offset == 0 and leapDay.IsDST == -1 and leapDay.YearDay == 60)
+    auto bce = date(-1, 2, 29)
+    assert(xcron.Calendar.matchesCivil(leap, bce))
+    bool nonexistent = false
+    try
+        xcron.Calendar.matchesCivil(leap, date(2100, 2, 29))
+    catch Error error
+        nonexistent = error.domain == "xrt.cron" and error.code == xcron.XCRON_CALENDAR_DATE
+    end
+    assert(nonexistent)
+end
+
+func finishOnWorker(xcron.CalendarCursor pending, c_uint oldMonths) as int
+    for iteration in range(65)
+        auto status, nextTime, issue = pending.stepCivil(c_uint(1))
+        assert(issue.Code == 0 and issue.MonthsExamined >= oldMonths)
+        assert(issue.MonthsExamined <= oldMonths + 1)
+        if status == xcron.XCRON_CALENDAR_FOUND then
+            assert(nextTime.Year == 2104 and nextTime.Month == 2 and nextTime.Day == 29)
+            return int(issue.MonthsExamined)
+        end
+        assert(status == xcron.XCRON_CALENDAR_PENDING)
+        oldMonths = issue.MonthsExamined
+    end
+    throw RuntimeError "Unable to finish the bounded leap-day search"
+end
+
+func checkCursor()
+    auto leap = xcron.Cron.compile("0 0 29 FEB *", xcron.XCRON_UNIX5)
+    auto first = date(2100, 3, 1)
+    auto last = date(2104, 3, 1)
+    auto cursor = xcron.Calendar.cursorCivil(leap, first, last)
+    first.Year = 1
+    leap.Fields[0] = uint64(0)
+    auto pending, unusedDate, work = cursor.stepCivil(c_uint(1))
+    assert(pending == xcron.XCRON_CALENDAR_PENDING and work.MonthsExamined == 1)
+    bool wrongMode = false
+    try
+        cursor.step(c_uint(1))
+    catch Error error
+        wrongMode = error.domain == "xrt.cron" and error.code == xcron.XCRON_CALENDAR_STATE
+    end
+    assert(wrongMode)
+    auto worker = task.spawn(finishOnWorker, cursor, work.MonthsExamined)
+    assert(worker.wait())
+    auto found, aDate, cumulative = cursor.stepCivil(c_uint(1))
+    assert(found == xcron.XCRON_CALENDAR_FOUND and aDate.Year == 2104 and cumulative.MonthsExamined == 48)
+
+    auto expression = xcron.Cron.compile("* * * * *", xcron.XCRON_UNIX5)
+    auto reset = cursor.reset(expression, 1, 60000)
+    assert(reset.Code == xcron.XCRON_CALENDAR_OK)
+    bool invalidReset = false
+    try
+        cursor.reset(expression, 60000, 1)
+    catch Error error
+        invalidReset = error.domain == "xrt.cron" and error.code == xcron.XCRON_CALENDAR_WINDOW
+    end
+    assert(invalidReset)
+    auto status, nextTime, issue = cursor.step(c_uint(1))
+    assert(status == xcron.XCRON_CALENDAR_FOUND and nextTime == 60000 and issue.Code == 0)
+    auto again = cursor.resetCivil(xcron.Cron.compile("0 0 30 FEB *", xcron.XCRON_UNIX5), date(2000, 1, 1), date(2400, 1, 1))
+    assert(again.Code == 0)
+    auto lastStatus, ignored, noWork = cursor.stepCivil(c_uint(1))
+    assert(lastStatus == xcron.XCRON_CALENDAR_NONE and noWork.MonthsExamined == 0)
+
+    auto alias = cursor
+    cursor.close()
+    bool closed = false
+    try
+        alias.step(c_uint(1))
+    catch StateError
+        closed = true
+    end
+    assert(closed)
+end
+
+func main(...) as int
+    checkExpression()
+    checkUtc()
+    checkCivil()
+    checkCursor()
+    println("xcron calendar contract checks passed")
+    return 0
+end

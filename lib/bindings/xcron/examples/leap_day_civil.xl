@@ -1,0 +1,16 @@
+import xcron
+
+// Floating civil labels have Gregorian dates and times. No zone is consulted.
+xcron.CivilTime first
+first.Year = 2097
+first.Month = 1
+first.Day = 1
+xcron.CivilTime last
+last.Year = 2104
+last.Month = 3
+last.Day = 1
+
+auto leapDayRule = xcron.Cron.compile("0 0 29 FEB *", xcron.XCRON_UNIX5)
+auto status, fire, issue = xcron.Calendar.nextCivil(leapDayRule, first, last)
+assert(status == xcron.XCRON_CALENDAR_FOUND and issue.Code == xcron.XCRON_CALENDAR_OK)
+println(fire.Year, fire.Month, fire.Day)

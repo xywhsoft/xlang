@@ -1,0 +1,106 @@
+import xcron
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func checkHeap()
+    string rule = "* * * * *"
+    auto expression = xcron.Cron.compile(rule, xcron.XCRON_UNIX5)
+    auto cursor = xcron.Calendar.cursor(expression, 1, 60000)
+    bool injected = false
+    auto start = heapSnapshot()
+    assert(start.Enabled and failAfter(uint64(0)))
+    try
+        auto compiled = xcron.Cron.compile(rule, xcron.XCRON_UNIX5)
+        assert(xcron.Calendar.matches(compiled, 0))
+        auto state, value, issue = xcron.Calendar.next(compiled, 1, 60000)
+        assert(state == xcron.XCRON_CALENDAR_FOUND and value == 60000 and issue.Code == 0)
+        auto cursorState, cursorValue, cursorIssue = cursor.step(c_uint(1))
+        assert(cursorState == state and cursorValue == value and cursorIssue.Code == 0)
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    auto finish = heapSnapshot()
+    assert(not injected and finish.AllocCount == start.AllocCount)
+    cursor.close()
+end
+
+func checkDiagnostic()
+    string invalid = "* 24 * * *"
+    auto same = xcron.Cron.diagnose(invalid, xcron.XCRON_UNIX5)
+    bool injected = false
+    auto baseline = heapSnapshot()
+    assert(failAfter(uint64(0)))
+    try
+        auto issue = xcron.Cron.diagnose(invalid, xcron.XCRON_UNIX5)
+        assert(issue.Code == same.Code and issue.Field == same.Field and issue.Offset == same.Offset)
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    auto finish = heapSnapshot()
+    assert(injected and finish.LiveCount == baseline.LiveCount and finish.LiveBytes == baseline.LiveBytes)
+end
+
+func sweepCursor(xcron.Expression expression)
+    for budget in range(32)
+        assert(failAfter(uint64(budget)))
+        bool rejected = false
+        bool injected = false
+        try
+            auto cursor = xcron.Calendar.cursor(expression, 0, 60000)
+            cursor.close()
+        catch Error
+            rejected = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert(injected == rejected)
+        if not injected then
+            assert(budget > 0)
+            return
+        end
+    end
+    throw RuntimeError "The cursor allocation sweep did not reach a successful call"
+end
+
+func main(...) as int
+    checkHeap()
+    checkDiagnostic()
+    auto expression = xcron.Cron.compile("* * * * *", xcron.XCRON_UNIX5)
+    sweepCursor(expression)
+    auto start = heapSnapshot()
+    sweepCursor(expression)
+    auto finish = heapSnapshot()
+    assert(finish.LiveCount == start.LiveCount and finish.LiveBytes == start.LiveBytes)
+    assert(finish.DoubleFreeCount == start.DoubleFreeCount and finish.InvalidFreeCount == start.InvalidFreeCount)
+    println("xcron calendar allocation checks passed")
+    return 0
+end

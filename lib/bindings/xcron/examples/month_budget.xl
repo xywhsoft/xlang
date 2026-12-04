@@ -1,0 +1,24 @@
+import xcron
+
+// Visit at most one more Gregorian month per step and resume with the same cursor.
+auto schedule = xcron.Cron.compile("0 0 29 FEB *", xcron.XCRON_UNIX5)
+xcron.CivilTime first
+first.Year = 2103
+first.Month = 12
+first.Day = 1
+xcron.CivilTime last
+last.Year = 2104
+last.Month = 3
+last.Day = 1
+
+auto cursor = xcron.Calendar.cursorCivil(schedule, first, last)
+try
+    auto firstStep, unusedOne, firstIssue = cursor.stepCivil(c_uint(1))
+    auto secondStep, unusedTwo, secondIssue = cursor.stepCivil(c_uint(1))
+    assert(firstStep == xcron.XCRON_CALENDAR_PENDING and secondStep == xcron.XCRON_CALENDAR_PENDING)
+    auto result, fire, issue = cursor.stepCivil(c_uint(1))
+    assert(result == xcron.XCRON_CALENDAR_FOUND and issue.MonthsExamined == 3)
+    println(fire.Year, fire.Month, fire.Day)
+finally
+    cursor.close()
+end

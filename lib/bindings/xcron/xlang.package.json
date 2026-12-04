@@ -1,0 +1,17 @@
+{
+  "format": "xlang-package-1",
+  "name": "xcron",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "cSources": ["native/xcron.c", "native/calendar.c"],
+    "xlSources": ["src/calendar.xl"],
+    "includeDirs": ["include"],
+    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_TIME"]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}

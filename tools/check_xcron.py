@@ -1,0 +1,113 @@
+"""Verify the pinned xcron calendar package with the real compiler and SDK."""
+
+import argparse
+from functools import partial
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+
+from check_xjwt import BASELINE, ROOT, binary_imports, run, sha256
+
+
+PACKAGE = ROOT / "lib/bindings/xcron"
+
+
+def verify(xl, sdk, out, default_package, timeout):
+    baseline = json.loads(BASELINE.read_bytes())
+    product = baseline["products"]["xcron"]
+    package = xl.parent / "extlibs/xcron" if default_package else PACKAGE
+    header = package / "vendor/xcron.h"
+    if sha256(header) != product["implementationHeader"]["sha256"]:
+        raise ValueError("xcron.h differs from the pinned upstream snapshot")
+    if sha256(package / "vendor/LICENSE") != baseline["rootLicense"]["sha256"]:
+        raise ValueError("the xcron license differs from the upstream baseline")
+
+    language = (package / "src/calendar.xl").read_text(encoding="utf-8")
+    constants = dict(re.findall(r"^export const c_(?:u?int) (XCRON_\w+) = (-?\d+)$", language, re.M))
+    if len(constants) != 34:
+        raise ValueError("the expression and calendar constant map is incomplete")
+    out.mkdir(parents=True, exist_ok=False)
+    probe = out / "constant-check.c"
+    lines = ['#include "xlang_xcron.h"']
+    lines.extend(f'_Static_assert({name} == {value}, "{name}");' for name, value in constants.items())
+    probe.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    default_env = dict(os.environ)
+    default_env.pop("XLANG_PACKAGE_PATH", None)
+    package_env = default_env if default_package else dict(default_env, XLANG_PACKAGE_PATH=str(PACKAGE.parent))
+    run_command = partial(run, timeout=timeout)
+    run_command(["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-DXRT_MODULE_CORE",
+                 "-DXRT_MODULE_TIME", "-I", sdk, "-I", package / "include", "-fsyntax-only", probe], out, default_env)
+
+    windows = os.name == "nt"
+    runtime_names = ("xl.dll", "xlc.dll") if windows else ("libxl.so", "libxlc.so")
+    tools = [xl, *(xl.parent / name for name in runtime_names)]
+    result = {
+        "upstreamRevision": baseline["revision"],
+        "compilerVersion": run_command([xl, "--version"], out, default_env),
+        "toolchainSha256": {path.name: sha256(path) for path in tools},
+        "sdkHeaderSha256": sha256(sdk / "xrt.h"),
+        "checkedConstants": {name: int(value) for name, value in constants.items()},
+        "constantProbeSha256": sha256(probe),
+        "defaultPackage": str(package) if default_package else None,
+        "cases": {},
+    }
+    expected_sources = {package / relative for relative in (
+        "xlang.package.json", "vendor/xcron.h", "src/calendar.xl", "native/xcron.c", "native/calendar.c")}
+    cases = {"calendar_contract": "xcron calendar contract checks passed",
+             "calendar_allocation_failures": "xcron calendar allocation checks passed"}
+    for name, expected in cases.items():
+        source = PACKAGE / "test" / f"{name}.xl"
+        run_command([xl, "check", source], out, package_env, "ok")
+        run_command([xl, "run", source], out, package_env, expected)
+        deploy = out / name
+        deploy.mkdir()
+        binary = deploy / ("check.exe" if windows else "check")
+        inputs = out / f"{name}-input.json"
+        run_command([xl, "build", source, "-o", binary, "--input-report", inputs], out, package_env)
+        linked = json.loads(inputs.read_bytes())
+        files = {Path(item["path"]).resolve() for item in linked["files"]}
+        if (not linked["complete"] or not expected_sources.issubset(files)
+                or (default_package and linked.get("XLANG_PACKAGE_PATH"))):
+            raise ValueError(f"{name} did not build with the pinned xcron package")
+        imports = binary_imports(binary, deploy, default_env, run_command)
+        if set(runtime_names).intersection(imports):
+            raise ValueError(f"{name} uses the xlang engine dynamically")
+        run_command([binary], deploy, default_env, expected)
+        result["cases"][name] = {"passed": ["check", "JIT", "standalone AOT"],
+                                 "aotSha256": sha256(binary), "inputReportSha256": sha256(inputs),
+                                 "nativeImports": imports}
+        print(f"{name}: check, JIT and standalone AOT passed", flush=True)
+
+    examples = {"next_utc.xl": "900000", "leap_day_civil.xl": "2104 2 29", "month_budget.xl": "2104 2 29"}
+    for name, expected in examples.items():
+        run_command([xl, "run", package / "examples" / name], out, package_env, expected)
+    result["examples"] = examples
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--xl", type=Path, required=True)
+    parser.add_argument("--sdk", type=Path, help="include directory matched to the compiler")
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--default-package", action="store_true", help="load extlibs/xcron next to the compiler")
+    parser.add_argument("--timeout", type=int, default=120)
+    args = parser.parse_args()
+    if args.timeout <= 0:
+        parser.error("--timeout must be positive")
+    xl = args.xl.resolve()
+    sdk = (args.sdk or xl.parent / "include").resolve()
+    out = args.out.resolve()
+    try:
+        result = verify(xl, sdk, out, args.default_package, args.timeout)
+        report = out / "checks.json"
+        report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        print(report)
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
+        parser.exit(1, f"xcron verification failed: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

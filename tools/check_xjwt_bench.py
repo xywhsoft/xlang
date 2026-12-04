@@ -16,19 +16,22 @@ WORKLOADS = ("config_sign", "hmac_verify", "header_details", "key_parse_close")
 MODES = ("c", "xlang")
 
 
-def summarize(lines, first_mode):
+def summarize(lines, first_mode, *, workloads=WORKLOADS, group_sizes=(5000, 5000, 5000, 1000),
+              checksums=(1, 1, 3, 1)):
     samples = {}
     counts = {}
     for line in lines.splitlines():
         kind, *parts = line.split()
         workload, mode, *values = map(int, parts)
+        if not 0 <= workload < len(workloads) or not 0 <= mode < len(MODES):
+            raise ValueError(f"invalid benchmark workload or mode: {line}")
         if kind == "sample":
             round_id, n, ticks, frequency, checksum = values
             sample = (workload, mode, round_id)
-            expected = (3 if workload == 2 else 1) * n
+            expected = checksums[workload] * n
             if sample in samples or checksum != expected or ticks < 0 or frequency <= 0:
                 raise ValueError(f"invalid timing sample: {line}")
-            if n != (1 if round_id == -1 else (1000 if workload == 3 else 5000)):
+            if n != (1 if round_id == -1 else group_sizes[workload]):
                 raise ValueError(f"incorrect iteration count: {line}")
             samples[sample] = ticks * 1e9 / (frequency * n)
         elif kind == "counts":
@@ -43,7 +46,7 @@ def summarize(lines, first_mode):
             }
         else:
             raise ValueError(f"unrecognized benchmark output: {line}")
-    if len(samples) != len(WORKLOADS) * len(MODES) * 8 or len(counts) != len(WORKLOADS) * len(MODES):
+    if len(samples) != len(workloads) * len(MODES) * 8 or len(counts) != len(workloads) * len(MODES):
         raise ValueError("incomplete benchmark samples")
     return {
         name: {
@@ -55,7 +58,7 @@ def summarize(lines, first_mode):
             }
             for mode, label in enumerate(MODES)
         }
-        for case, name in enumerate(WORKLOADS)
+        for case, name in enumerate(workloads)
     }
 
 
