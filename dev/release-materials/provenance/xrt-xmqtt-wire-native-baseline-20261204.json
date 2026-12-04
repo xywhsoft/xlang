@@ -1,0 +1,144 @@
+{
+  "date": "2026-12-04",
+  "scope": "Native xmqtt wire baseline and first module mapping",
+  "productDelivery": false,
+  "languageBinding": "pending",
+  "revision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "module": {
+    "name": "xmqtt_wire",
+    "state": "implemented",
+    "xrtDependency": "unicode"
+  },
+  "nativeSource": {
+    "path": "build/xmqtt-first-native/upstream/single/extlibs/xmqtt.h",
+    "sha256": "f291a294936ab3464690314ce9626244f731c5820f279e6902bea419a1fa63cc"
+  },
+  "moduleDeclaration": {
+    "path": "build/xmqtt-first-native/upstream/extlibs/xmqtt/include/xmqtt/wire.h",
+    "sha256": "12dc630d1af91a1e91d97d1f866c56361d5cc363fdda7e5afdb5d1bc880b529b"
+  },
+  "nativeTestSource": {
+    "path": "build/xmqtt-first-native/upstream/extlibs/xmqtt/tests/test_wire.c",
+    "sha256": "79c76254afe4e3427f940e7d45547e82e192b7b6579879df1a586c626583ac04"
+  },
+  "archive": {
+    "path": "build/xmqtt-first-native/pinned.zip",
+    "sha256": "3d7bed219396a43fa80e11956facdd71696c4c52163f9a2f8ac28c0afbd18c1a"
+  },
+  "functions": [
+    "bool xmqttWireConfigInit(xmqttwireconfig* Config)",
+    "xmqttwirestatus xmqttVbiRead(xbytesview Input, xmqttversion Version, uint32* Value, size_t* Consumed)",
+    "bool xmqttVbiWrite(ptr Output, size_t Capacity, uint32 Value, size_t* Written)",
+    "xmqttwirestatus xmqttHeaderRead(xbytesview Input, const xmqttwireconfig* Config, xmqttfixedheader* Header)",
+    "bool xmqttHeaderWrite(ptr Output, size_t Capacity, xmqttpackettype Type, uint8 Flags, uint32 RemainingLength, const xmqttwireconfig* Config, size_t* Written)",
+    "xmqttwirestatus xmqttFrameRead(xbytesview Input, const xmqttwireconfig* Config, xmqttframe* Frame)",
+    "xmqttwirestatus xmqttConnectVersionRead(xbytesview Input, size_t MaxPacketBytes, xmqttversion* Version)",
+    "bool xmqttUtf8StringCheck(xstrview Text, uint32 Flags, size_t* ErrorOffset)",
+    "xmqttwirestatus xmqttUtf8StringRead(xbytesview Input, uint32 Flags, xstrview* Value, size_t* Consumed)",
+    "bool xmqttUtf8StringWrite(ptr Output, size_t Capacity, xstrview Text, uint32 Flags, size_t* Written)",
+    "xmqttwirestatus xmqttBinaryRead(xbytesview Input, xbytesview* Value, size_t* Consumed)",
+    "bool xmqttBinaryWrite(ptr Output, size_t Capacity, xbytesview Data, size_t* Written)"
+  ],
+  "types": [
+    "xmqttversion",
+    "xmqttdirection",
+    "xmqttpackettype",
+    "xmqttwirestatus",
+    "xmqttwireerror",
+    "xmqttwireconfig",
+    "xmqttfixedheader",
+    "xmqttframe"
+  ],
+  "constants": [
+    "XMQTT_CLIENT_TO_SERVER",
+    "XMQTT_PACKET_AUTH",
+    "XMQTT_PACKET_CONNACK",
+    "XMQTT_PACKET_CONNECT",
+    "XMQTT_PACKET_DISCONNECT",
+    "XMQTT_PACKET_MAX_BYTES",
+    "XMQTT_PACKET_PINGREQ",
+    "XMQTT_PACKET_PINGRESP",
+    "XMQTT_PACKET_PUBACK",
+    "XMQTT_PACKET_PUBCOMP",
+    "XMQTT_PACKET_PUBLISH",
+    "XMQTT_PACKET_PUBREC",
+    "XMQTT_PACKET_PUBREL",
+    "XMQTT_PACKET_SUBACK",
+    "XMQTT_PACKET_SUBSCRIBE",
+    "XMQTT_PACKET_UNSUBACK",
+    "XMQTT_PACKET_UNSUBSCRIBE",
+    "XMQTT_PUBLISH_DUP",
+    "XMQTT_PUBLISH_QOS_MASK",
+    "XMQTT_PUBLISH_RETAIN",
+    "XMQTT_SERVER_TO_CLIENT",
+    "XMQTT_STRING_MAX_BYTES",
+    "XMQTT_UTF8_REJECT_DISALLOWED",
+    "XMQTT_VARIABLE_MAX",
+    "XMQTT_VERSION_311",
+    "XMQTT_VERSION_5",
+    "XMQTT_WIRE_ARGUMENT",
+    "XMQTT_WIRE_CAPACITY",
+    "XMQTT_WIRE_DONE",
+    "XMQTT_WIRE_ERROR",
+    "XMQTT_WIRE_LIMIT",
+    "XMQTT_WIRE_MALFORMED",
+    "XMQTT_WIRE_MORE",
+    "XMQTT_WIRE_UTF8",
+    "XMQTT_WIRE_VERSION"
+  ],
+  "contracts": [
+    "Wire config defaults to MQTT 5.0 with a 1 MiB total packet limit. A version byte of 4 selects MQTT 3.1.1 compatibility.",
+    "MORE and ERROR leave input/output storage unchanged. A malformed four-byte maximum-width continuation is an immediate error.",
+    "Frame, string, and binary reads borrow bounded slices of caller input, with no allocation or retention by native code.",
+    "Wire and field writes touch only the required bytes of disjoint caller storage, preserve it on failure, and emit no implicit trailing NUL.",
+    "UTF-8 validation supplies an optional offending-byte offset. The native suite also tests allocation behavior on DONE, MORE and diagnostic failure."
+  ],
+  "nativeQualification": {
+    "Windows x64": {
+      "binary": {
+        "path": "build/xmqtt-first-native/wire.exe",
+        "sha256": "89b5058a4950216628beb1d8c8ddd2d9f985096a80c0482ae89db9c928c05ddf"
+      },
+      "log": {
+        "path": "build/xmqtt-first-native/win-wire.log",
+        "sha256": "5431f0f890a487ddd2bc9bdd6244c0c2dd9995990e8f55c92d97555f3e631f99"
+      },
+      "stdout": "[PASS] xmqtt wire: CONNECT prefix/versions/VBI/flags/frame-bounds/Unicode/binary/atomicity/zero-heap/OOM"
+    },
+    "Linux x64": {
+      "binary": {
+        "path": "build/xmqtt-first-native/wire-linux",
+        "sha256": "f47f1c956ffd0c790bf9d29d8836b4eaa1329e91af64ad688067f22542f951f1"
+      },
+      "log": {
+        "path": "build/xmqtt-first-native/linux-wire.log",
+        "sha256": "1f2dab053bdd6edc8c8e6813920feb3528350d8473f816ad5aaa46f686311f75"
+      },
+      "stdout": "[PASS] xmqtt wire: CONNECT prefix/versions/VBI/flags/frame-bounds/Unicode/binary/atomicity/zero-heap/OOM"
+    }
+  },
+  "legacyWindows": {
+    "manifest": {
+      "path": "release/win_x64/extlibs/mqtt/xlang.package.json",
+      "sha256": "d52794e53151535cb624c48ed5127173f0a0d9aafb84341b51a75058f9dc910d"
+    },
+    "packetAndFrame": {
+      "path": "release/win_x64/extlibs/mqtt/src/mqtt.xl",
+      "sha256": "f391ade830359ee6e5385fa99ccd48d585efa8f26a69ba203d4f6dd8336268b9"
+    },
+    "tcp": {
+      "path": "release/win_x64/extlibs/mqtt/src/mqtt_net.xl",
+      "sha256": "3a1391bca8cc67c687d4b2327b40f303336e11fc17d7b53950f5707f415053b5"
+    },
+    "migration": [
+      "frameSize corresponds to fixed-header inspection. Binary-to-hex helpers stay at the representation boundary.",
+      "Packet builders, parseFrame structured fields, and payload extraction require codec/property/packet coverage beyond the wire layer.",
+      "Existing TCP frame IO and handshake remain until the native MQTT client and stream ownership have been qualified."
+    ]
+  },
+  "pendingLanguageAcceptance": [
+    "Preserve view lifetimes and write directly to validated caller-owned storage. Preserve DONE, MORE, and diagnostic offsets.",
+    "Verify protocol-version differences, fragmented/coalesced inputs, null bytes, UTF-8 policy, failed writes and OOM in Windows/Linux JIT and AOT.",
+    "Measure native-equivalent VBI, fixed-header, frame and field paths with a separate cold and hot handwritten C baseline."
+  ]
+}
