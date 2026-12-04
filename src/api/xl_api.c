@@ -1483,7 +1483,13 @@ static int xlLoadUnitFromFile(XL_Context* ctx, XL6_CompileUnit* unit, const char
     return 1;
 }
 
-static int xlAddDependenciesToTcc(XL_Context* ctx, TCCState* s, const XL6_CompileUnit* unit)
+typedef struct XL_StaticImportDefinition {
+    void* data;
+    size_t size;
+} XL_StaticImportDefinition;
+
+static int xlAddDependenciesWithDefinitions(XL_Context* ctx, TCCState* s,
+    const XL6_CompileUnit* unit, const XL_StaticImportDefinition* definitions)
 {
     size_t i;
 
@@ -1507,7 +1513,15 @@ static int xlAddDependenciesToTcc(XL_Context* ctx, TCCState* s, const XL6_Compil
     }
     for ( i = 0; unit != NULL && i < unit->importDeps.links.count; ++i ) {
         const char* value = unit->importDeps.links.items[i];
-        if ( xlTextLooksLikePath(value) ) {
+        if (definitions && definitions[i].data) {
+            char path[80];
+            snprintf(path, sizeof(path), "__xlvfs__/system-import-%zu.def", i);
+            if (!xl__tcc.tcc_vfs_mount_memory(path, definitions[i].data, definitions[i].size) ||
+                xl__tcc.tcc_add_file(s, path) != 0) {
+                if (!ctx->lastError) xlSetError2(ctx, "cannot add verified import definition", value);
+                return 0;
+            }
+        } else if ( xlTextLooksLikePath(value) ) {
             if ( xl__tcc.tcc_add_file(s, value) != 0 ) {
                 if (ctx == NULL || ctx->lastError == NULL)
                     xlSetError2(ctx, "cannot add import link file", value);
@@ -1527,6 +1541,11 @@ static int xlAddDependenciesToTcc(XL_Context* ctx, TCCState* s, const XL6_Compil
         }
     }
     return 1;
+}
+
+static int xlAddDependenciesToTcc(XL_Context* ctx, TCCState* s, const XL6_CompileUnit* unit)
+{
+    return xlAddDependenciesWithDefinitions(ctx, s, unit, NULL);
 }
 
 #if XL_ENABLE_EXE_COMPILER
@@ -2409,8 +2428,91 @@ static int xlTccPrepareNativeSources(XL_Context* ctx, TCCState* state,
 #if XL_ENABLE_EXE_COMPILER
 static int xlCompileUnitHasExecutableEntry(XL_Context* ctx, XL6_CompileUnit* unit);
 
-static bool xlCanOptimizeStaticNative(const XL_Context* ctx,const XL6_ImportDeps* deps)
+static void xlFreeStaticImportDefinitions(XL_StaticImportDefinition* definitions, size_t count)
 {
+    if (!definitions) return;
+    for (size_t i = 0; i < count; ++i) xrtFree(definitions[i].data);
+    xrtFree(definitions);
+}
+
+#ifdef _WIN32
+#include "src/api/xl_static_import_definition.inc"
+
+/* The import check protects the contracts used by the static ownership and
+ * read-loop passes. Ordinary checked calls may still use system imports. */
+static bool xlStaticNativeAuditedTarget(const XL6_IrCallTarget* target,
+    const XL6_ForeignCallFacts* facts)
+{
+    /* FRESH_FACTORY, LOCAL_RECEIVER and LOCAL_DROP share this flag. */
+    return (facts->inputMappingFacts & XL6_FOREIGN_FRESH_FACTORY) ||
+        xl6ForeignValueOutputIsStatusRead(facts->valueOutput) ||
+        xl6ForeignValueOutputIsStatusLeaf(facts->valueOutput) ||
+        facts->borrowedViewResult == XL6_FOREIGN_VIEW_RESULT_LOCAL_STATUS_LEAF ||
+        (target->effectAbi == XL6_IR_CALL_EFFECT_PURE &&
+         target->outputResultAbi == XL6_IR_CALL_OUTPUT_RESULT_INT_STATUS &&
+         target->resultConversionAbi == XL6_IR_CALL_RESULT_CONVERSION_NATIVE_OUTPUT_VALUE &&
+         target->parameterCount &&
+         target->parameterPhysicalAbis[0] == XL6_IR_CALL_PARAMETER_PHYSICAL_FOREIGN_VIEW_BORROW);
+}
+
+static XL_StaticImportDefinition* xlReadStaticImportDefinitions(const XL6_CompileUnit* unit)
+{
+    const XL6_PackageStringList* links = &unit->importDeps.links;
+    const XL6_IrModule* module = &unit->ir;
+    xerror* previous = xrtTakeError();
+    XL_StaticImportDefinition* definitions = xrtCalloc(links->count, sizeof(*definitions));
+    size_t targetCapacity = module->callTargetCount ? module->callTargetCount : 1;
+    xstrview* targets = xrtCalloc(targetCapacity, 2 * sizeof(*targets));
+    size_t count = 0;
+    bool valid = definitions && targets;
+    if (valid) {
+        for (size_t i = 0; i < module->callTargetCount; ++i) {
+            const XL6_IrCallTarget* target = &module->callTargets[i];
+            if (target->kind != XL6_IR_CALL_TARGET_EXTERN_C || !target->cName || !*target->cName)
+                continue;
+            const XL6_IrNode* declaration = xl6IrNodeGet(module, target->declaration);
+            if (!declaration) continue;
+            const XL6_ForeignCallFacts* facts = &declaration->foreignCall;
+            if (xlStaticNativeAuditedTarget(target, facts))
+                targets[count++] = xlImportDefinitionSymbolKey(xrtStrView(target->cName));
+            if ((facts->inputMappingFacts & XL6_FOREIGN_FRESH_FACTORY) && facts->rollbackSymbol) {
+                const XL6_IrCallTarget* rollback = xl6IrCallTargetGet(module, facts->rollbackSymbol);
+                if (rollback && rollback->cName && *rollback->cName)
+                    targets[count++] = xlImportDefinitionSymbolKey(xrtStrView(rollback->cName));
+            }
+        }
+        valid = count != 0;
+        if (valid) qsort(targets, count, sizeof(*targets), xlCompareImportDefinitionSymbol);
+    }
+    for (size_t i = 0; valid && i < links->count; ++i) {
+        const char* path = links->items[i];
+        const char* suffix = strrchr(path, '.');
+        if (!suffix || strcmp(suffix, ".def") || !xlTextLooksLikePath(path)) continue;
+        XL_StaticImportDefinition* input = &definitions[i];
+        input->data = xl6BuildInputReadAll(path, &input->size);
+        valid = input->data && xlSystemImportDefinitionDisjoint(
+            (xstrview){input->data, input->size}, targets, count);
+    }
+    xrtFree(targets);
+    if (!valid) {
+        xlFreeStaticImportDefinitions(definitions, links->count);
+        definitions = NULL;
+    }
+    xrtClearError();
+    if (previous) xrtSetErrorTake(previous);
+    return definitions;
+}
+#endif
+
+static bool xlCanOptimizeStaticNative(XL_Context* ctx, const XL6_CompileUnit* unit,
+    XL_StaticImportDefinition** definitions)
+{
+    const XL6_ImportDeps* deps = &unit->importDeps;
+#ifdef _WIN32
+    bool hasDefinitions = false;
+#else
+    (void)definitions;
+#endif
     if (deps->loadlibs.count || ctx->loadedLibraryCount || ctx->linkLibraries.count) return false;
     if (deps->selectedNativeLinkage&~(1u << XL6_NATIVE_SELECT_STATIC)) return false;
     if (deps->nativeSelection!=XL6_NATIVE_SELECT_STATIC &&
@@ -2421,9 +2523,23 @@ static bool xlCanOptimizeStaticNative(const XL_Context* ctx,const XL6_ImportDeps
         /* Verified static manifests also declare platform library names. */
         if (!xlTextLooksLikePath(path)) continue;
         const char* suffix=strrchr(path,'.');
+#ifdef _WIN32
+        if (suffix && !strcmp(suffix, ".def")) {
+            hasDefinitions = true;
+            continue;
+        }
+#endif
         if (!suffix || (strcmp(suffix,".a") && strcmp(suffix,".o") && strcmp(suffix,".obj"))) return false;
         if (suffix-path>=4 && !memcmp(suffix-4,".dll",4)) return false;
     }
+#ifdef _WIN32
+    if (hasDefinitions) {
+        if (!xlEnsureTcc(ctx) || !xl__tcc.tcc_vfs_mount_memory || !xl__tcc.tcc_vfs_clear_dynamic)
+            return false;
+        *definitions = xlReadStaticImportDefinitions(unit);
+        return *definitions != NULL;
+    }
+#endif
     return true;
 }
 
@@ -2447,6 +2563,7 @@ static int xlCompileUnitToExternalOutputWithC(
     TCCState* s;
     char* cText;
     char* runtimeSource;
+    XL_StaticImportDefinition* definitions = NULL;
     XL6_ArtifactRuntimePlan artifactRuntime;
     XL6_ArtifactOwnershipPlan entryOwnership={0};
     XL6_IrCgenEntryContractV1 entryContract={sizeof(entryContract),false,NULL,0,NULL};
@@ -2473,13 +2590,14 @@ static int xlCompileUnitToExternalOutputWithC(
     options.emitMainWrapper = outputType == TCC_OUTPUT_EXE &&
         (cSourceFiles == NULL || cSourceFiles->count == 0 ||
          xlCompileUnitHasExecutableEntry(ctx, unit) > 0);
-    options.staticNativeReadLoops=options.emitMainWrapper && !options.debugMode &&
-        xlCanOptimizeStaticNative(ctx,&unit->importDeps);
     options.exactExecutableNativeModules = options.emitMainWrapper && !options.debugMode &&
         !xlHasOpaqueExecutableNativeDependencies(ctx, &unit->importDeps, cSourceFiles);
     ok = 0;
     xlTccDynamicVfsClear();
-    if (!xlEnsureUnitXlirLowered(ctx,unit) || !xl6ArtifactRuntimePlanBuildWithOptions(&unit->ir, options.emitMainWrapper
+    if (!xlEnsureUnitXlirLowered(ctx, unit)) goto cleanup;
+    options.staticNativeReadLoops = options.emitMainWrapper && !options.debugMode &&
+        xlCanOptimizeStaticNative(ctx, unit, &definitions);
+    if (!xl6ArtifactRuntimePlanBuildWithOptions(&unit->ir, options.emitMainWrapper
             ? XL6_ARTIFACT_ENTRY_EXECUTABLE_V1 : XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,
             &options, &artifactRuntime, &unit->parse.diags)) {
         xlSetCompileDiagError(ctx, unit);
@@ -2530,7 +2648,9 @@ static int xlCompileUnitToExternalOutputWithC(
     if ( !xlCompileUnitCSourceFiles(ctx, s, unit, cSourceFiles) ) {
         goto cleanup;
     }
-    if ( !xlAddDependenciesToTcc(ctx, s, unit) ) {
+    /* The linker consumes the same bytes used to prove disjointness, even
+     * when this build did not request a complete input report. */
+    if ( !xlAddDependenciesWithDefinitions(ctx, s, unit, definitions) ) {
         goto cleanup;
     }
     if ( !xlAddResourceFilesToTcc(ctx, s) ) {
@@ -2582,7 +2702,12 @@ cleanup:
     }
     xrtFree(cText);
     xrtFree(runtimeSource);
-    xlTccDynamicVfsClear();
+    if (definitions) {
+        xl__tcc.tcc_vfs_clear_dynamic();
+        xlFreeStaticImportDefinitions(definitions, unit->importDeps.links.count);
+    } else {
+        xlTccDynamicVfsClear();
+    }
     return ok;
 }
 

@@ -1,0 +1,373 @@
+{
+  "date": "2026-12-04",
+  "scope": "Static AOT native ownership with Windows system import definitions, a matched XGE benchmark.",
+  "integrationBaseCommit": "7b3bca35aecac792d2aa77f6810ff023da875449",
+  "baselineDriver": {
+    "path": "F:/xlang-validation/foreign-scope-20261204/candidate/aot_driver.exe",
+    "sha256": "9c54108834d1197dcad2948688477bffc9c4df719562fec4da04c8c2b2df4dd7"
+  },
+  "candidateDriver": {
+    "path": "F:/xlang-validation/foreign-scope-20261204/candidate/system_imports_driver.exe",
+    "sha256": "8ff25e942056811453fd8d6ed803380411aa3acde4b7741f73def71e4cb85e27"
+  },
+  "sameNativeProvider": {
+    "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libxge3_static.a",
+    "sha256": "c292a957fd6a0f5c88c9026043fdd8bdc0c05250c018d95fe49db21350e2ef2d"
+  },
+  "sameForeignErrorObject": {
+    "path": "F:/xlang-validation/foreign-scope-20261204/candidate/scope-aot.o",
+    "sha256": "74fd0591e8270f272804078e131374c4a94f049b01618e959b448d6dd45e22c5"
+  },
+  "staticPackageBindings": {
+    "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/xge/src/shapes.xl",
+    "sha256": "b24d81b0ff776664723c595b15c9f3454bb469ee5bea386ca3513f4e8b5db1d9"
+  },
+  "method": {
+    "scope": "Both source-driver builds have the same frozen compiler and XGE archive. The candidate adds the production gate code. The matched package uses the audited Shape constructor and rollback declarations from the mainline source binding.",
+    "runtime": "QueryThreadCycleTime per shape. In every process the native C and xlang lanes alternate after two warmups and each run 11 measured samples at 15,000 shapes per sample. Four interleaved runs per compiler.",
+    "compile": "Four interleaved process wall-clock measurements per compiler, compiling and linking the same mixed-language fixture. This includes frontend, Cgen, TinyCC, runtime closure, and image output.",
+    "allocations": "Both lanes warm the runtime before counting creation/release of 256 shapes. Require balanced alloc/free with no reallocation or live delta."
+  },
+  "staticThreadCyclesPerShape": {
+    "baseline": {
+      "c": 3278.1875,
+      "xlang": 21763.9264,
+      "pairedXlangOverC": 6.6615,
+      "logs": [
+        {
+          "path": "F:/xlang-validation/xge-system-imports-20261204/static-baseline-0-0.log",
+          "sha256": "d91c6b9b541f9de41d2df1b3c93ff22612c0ba9c2c53e4c988783e6c7ca3926b"
+        },
+        {
+          "path": "F:/xlang-validation/xge-system-imports-20261204/static-baseline-3-0.log",
+          "sha256": "063b5ff06d6a32120add28bd3259d9a314a1b5e897f4abd3b7c04f5c814043cd"
+        },
+        {
+          "path": "F:/xlang-validation/xge-system-imports-20261204/static-baseline-5-0.log",
+          "sha256": "cc31ccfcf3ca9999c859f63e4a55b00f0510c512836b3127e17b67ca5a325042"
+        },
+        {
+          "path": "F:/xlang-validation/xge-system-imports-20261204/static-baseline-6-0.log",
+          "sha256": "f4184c29408d6d7c5440721930243ab0752c8f6e74ecd4b63955a3dafa42305b"
+        }
+      ]
+    },
+    "candidate": {
+      "c": 3173.4745,
+      "xlang": 3763.8533,
+      "pairedXlangOverC": 1.2006,
+      "logs": [
+        {
+          "path": "F:/xlang-validation/xge-system-imports-20261204/static-candidate-1-0.log",
+          "sha256": "123233ae325244d07d63e9df2a32f2edd8abd5a84291e588515ea017f01117dd"
+        },
+        {
+          "path": "F:/xlang-validation/xge-system-imports-20261204/static-candidate-2-0.log",
+          "sha256": "e4a9858157346314355e3c63048cbb521f09951b3dfd98e02220edb75b01b3e7"
+        },
+        {
+          "path": "F:/xlang-validation/xge-system-imports-20261204/static-candidate-4-0.log",
+          "sha256": "a7392f53cb4c1d42ae8b4bdf3b2436f8f56f9083a581c6f4b10f466ee4d42405"
+        },
+        {
+          "path": "F:/xlang-validation/xge-system-imports-20261204/static-candidate-7-0.log",
+          "sha256": "9598eb5469d7b32e0b97aa14cc7536f8c575e61ed5fb4ac4fc762d83b65b505c"
+        }
+      ]
+    }
+  },
+  "xlangCycleReductionPercent": 82.71,
+  "compileWallSeconds": {
+    "medians": {
+      "baseline": 6.0297,
+      "candidate": 5.8467
+    },
+    "samples": {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/compile-repeat.json",
+      "sha256": "af295b0da6ce1e284d3915c9a745e1c9e4ed09424094fcca2bb83ec1e003934a"
+    }
+  },
+  "xgeAllocationsFor256Shapes": {
+    "baseline": {
+      "nativeC": 256,
+      "xlang": 768,
+      "results": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/allocations-baseline-0.log",
+        "sha256": "2bca000978656d9417848a134ba9c6aa7146f7bd3a09c6173293d097845236e6"
+      }
+    },
+    "candidate": {
+      "nativeC": 256,
+      "xlang": 256,
+      "results": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/allocations-0.log",
+        "sha256": "61cdf964675457ba5d8a080c8bb649c75977d109b118d7c8d45671ed7620a6e3"
+      }
+    }
+  },
+  "qualification": {
+    "allocations": {
+      "generatedC": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/allocations.temps/module.c",
+        "sha256": "ffd199cde7b7cdcfcd58475fb3b240d0a13612ff7464ba79714defb7cd86dfc5"
+      },
+      "build": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/allocations-build.log",
+        "sha256": "a101387aafc5431397703aefda51c36c1dfe0ce1c6aa400e4965e55b1097a4e4"
+      },
+      "run": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/allocations-0.log",
+        "sha256": "61cdf964675457ba5d8a080c8bb649c75977d109b118d7c8d45671ed7620a6e3"
+      },
+      "rawOwner": true
+    },
+    "allocations-baseline": {
+      "generatedC": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/allocations-baseline.temps/module.c",
+        "sha256": "ba218e658beeda312c75133309b54c998ca9bb2ba91a5532636a85dd19cbfcaf"
+      },
+      "build": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/allocations-baseline-build.log",
+        "sha256": "a101387aafc5431397703aefda51c36c1dfe0ce1c6aa400e4965e55b1097a4e4"
+      },
+      "run": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/allocations-baseline-0.log",
+        "sha256": "2bca000978656d9417848a134ba9c6aa7146f7bd3a09c6173293d097845236e6"
+      },
+      "rawOwner": false
+    },
+    "dynamic": {
+      "generatedC": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/dynamic.temps/module.c",
+        "sha256": "8d60183e8f23d985065233bb040b9b19dd5ffe308d73acedf396efbcb29fb0d2"
+      },
+      "build": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/dynamic-build.log",
+        "sha256": "a101387aafc5431397703aefda51c36c1dfe0ce1c6aa400e4965e55b1097a4e4"
+      },
+      "run": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/dynamic-0.log",
+        "sha256": "44fab6f257f39e73209146b37540a05f1f167b5dd2e7bf4e0c718f3e2b37d793"
+      },
+      "rawOwner": false
+    },
+    "candidate-safety-static": {
+      "generatedC": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/candidate-safety-static.temps/module.c",
+        "sha256": "de03912fb909dc484809647313e9b44f3d89d4d55d275ce446e31810e06ed07b"
+      },
+      "build": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/candidate-safety-static-build.log",
+        "sha256": "a101387aafc5431397703aefda51c36c1dfe0ce1c6aa400e4965e55b1097a4e4"
+      },
+      "run": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/candidate-safety-static-0.log",
+        "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+      },
+      "rawOwner": null
+    },
+    "candidate-safety-dynamic": {
+      "generatedC": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/candidate-safety-dynamic.temps/module.c",
+        "sha256": "d28ce894d32a7fbcbaa90cae591503adc880b08f21792da207b698e08522c904"
+      },
+      "build": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/candidate-safety-dynamic-build.log",
+        "sha256": "a101387aafc5431397703aefda51c36c1dfe0ce1c6aa400e4965e55b1097a4e4"
+      },
+      "run": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/candidate-safety-dynamic-0.log",
+        "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+      },
+      "rawOwner": null
+    },
+    "other-dll": {
+      "generatedC": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/other-dll.temps/module.c",
+        "sha256": "8d60183e8f23d985065233bb040b9b19dd5ffe308d73acedf396efbcb29fb0d2"
+      },
+      "build": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/other-dll-build.log",
+        "sha256": "a101387aafc5431397703aefda51c36c1dfe0ce1c6aa400e4965e55b1097a4e4"
+      },
+      "run": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/other-dll-0.log",
+        "sha256": "69258aaca630a0fbf9b6235101fb28e960a6cec79a529fc029ee5c742a2879c2"
+      },
+      "rawOwner": false
+    },
+    "matching-symbol": {
+      "generatedC": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/matching-symbol.temps/module.c",
+        "sha256": "8d60183e8f23d985065233bb040b9b19dd5ffe308d73acedf396efbcb29fb0d2"
+      },
+      "build": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/matching-symbol-build.log",
+        "sha256": "a101387aafc5431397703aefda51c36c1dfe0ce1c6aa400e4965e55b1097a4e4"
+      },
+      "run": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/matching-symbol-0.log",
+        "sha256": "132f68242a99d92066e87b02dccc9d93de19c6127857e8aca0938f2be12bb609"
+      },
+      "rawOwner": false
+    },
+    "matching-decoration": {
+      "generatedC": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/matching-decoration.temps/module.c",
+        "sha256": "8d60183e8f23d985065233bb040b9b19dd5ffe308d73acedf396efbcb29fb0d2"
+      },
+      "build": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/matching-decoration-build.log",
+        "sha256": "a101387aafc5431397703aefda51c36c1dfe0ce1c6aa400e4965e55b1097a4e4"
+      },
+      "run": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/matching-decoration-0.log",
+        "sha256": "82edd77acca063a4fe52616004cf4b3e5829711e97ec83d545c33eb25bd1351a"
+      },
+      "rawOwner": false
+    },
+    "alias": {
+      "generatedC": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/alias.temps/module.c",
+        "sha256": "57d9d9c0548ae9f06b8806390eaa92ec82a92646708b08b6bcfcafc716fb8c73"
+      },
+      "build": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/alias-build.log",
+        "sha256": "a101387aafc5431397703aefda51c36c1dfe0ce1c6aa400e4965e55b1097a4e4"
+      },
+      "run": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/alias-0.log",
+        "sha256": "951834b24fc55f18f666565dacb0add67ad760cb7fb55b9779ba0d6bb8ce5778"
+      },
+      "rawOwner": true
+    },
+    "matching-alias": {
+      "generatedC": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/matching-alias.temps/module.c",
+        "sha256": "8d60183e8f23d985065233bb040b9b19dd5ffe308d73acedf396efbcb29fb0d2"
+      },
+      "build": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/matching-alias-build.log",
+        "sha256": "a101387aafc5431397703aefda51c36c1dfe0ce1c6aa400e4965e55b1097a4e4"
+      },
+      "run": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/matching-alias-0.log",
+        "sha256": "9ed55880488db18f02759f6a12ca03b527718aa9155c6308eed66f0dbf7f67cc"
+      },
+      "rawOwner": false
+    }
+  },
+  "proofChecks": {
+    "windowsEligibility": {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/import-proof.log",
+      "sha256": "5e2e9b99e8ee2edb6bf94cf17781a9dd9c5e0fbe9e2eaad64d7701cf71acee7d"
+    },
+    "linuxEligibility": {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/import-proof-linux.log",
+      "sha256": "5e2e9b99e8ee2edb6bf94cf17781a9dd9c5e0fbe9e2eaad64d7701cf71acee7d"
+    },
+    "snapshotAfterDiskMutation": {
+      "build": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/snapshot-build.log",
+        "sha256": "3c61509b7ce15bfc8f88be4dfcb99bd7e8c3ed40cdeff60437202dcc57e3e918"
+      },
+      "run": {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/snapshot-run.log",
+        "sha256": "61cdf964675457ba5d8a080c8bb649c75977d109b118d7c8d45671ed7620a6e3"
+      }
+    }
+  },
+  "coldCosts": {
+    "scopedFiles": [
+      {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libadvapi32-imports.def",
+        "sha256": "4da4b30d3ec4cadedb9d7ba8ab8a9ed8cf7f1b969048c00db89d834044b78023"
+      },
+      {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libavrt-imports.def",
+        "sha256": "e2f5f3e82cf038c5160212fbeca8f2f5bb32949bd2c8a4573d441b8ea445499b"
+      },
+      {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libdwrite-imports.def",
+        "sha256": "56199f9ea467adeac0e22b3330d00ead9aabd21cc499d0f8eabcaf3edd6e9a6d"
+      },
+      {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libgdi32-imports.def",
+        "sha256": "9443e8716bdffebc049995d5f97064b4a16f1612ab120519f9a7fc207ecfb3cd"
+      },
+      {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libimm32-imports.def",
+        "sha256": "f9c113a82e69afe3eb9275da53128d6884372490ab8b61d04786048a651759a2"
+      },
+      {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libiphlpapi-imports.def",
+        "sha256": "2bf0a7943c6971890fc540ec8dac408efa81d5eb3574b7e5d1e07351197a7104"
+      },
+      {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libkernel32-imports.def",
+        "sha256": "82da5473fd4327f6eb32a28ee571a36a9ad025225da319ab5b2b71c85c2f4761"
+      },
+      {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libmsvcrt-imports.def",
+        "sha256": "e94691b5d386eaf669c40feac9c5e8ee8358551bb09bc1986374f7e5b308ea09"
+      },
+      {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libole32-imports.def",
+        "sha256": "f8f519ea63c4c304b8268339dc231d7b5d1d10720e94cdc151401605a782e2fe"
+      },
+      {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/liboleaut32-imports.def",
+        "sha256": "36c29d3cc0002de558bb924b0688685299ec7974cf2243bbc9bee779d1dd83bc"
+      },
+      {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libshell32-imports.def",
+        "sha256": "6872b345451a308542454d15e126af519abaa99da7a5be5d05681ac47f0e6f1b"
+      },
+      {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libuser32-imports.def",
+        "sha256": "41cd16a422de3a5da44a15b3d764467ea934c4060501aa7b0d6be8d9e40fcc9a"
+      },
+      {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libwinmm-imports.def",
+        "sha256": "076b4cfa09ccdd6aacc71c1600aea8d35644eaf868a6ea65736775b4ace35d2a"
+      },
+      {
+        "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libws2_32-imports.def",
+        "sha256": "b8fe9ff87005cedc25a822d53c597eb3b711952fa325cb10f032d895fd40ad27"
+      }
+    ],
+    "approvedDefinitionBytes": 158223,
+    "work": "One scan over approved definition bytes, a sorted audited-name array, and copies of the definition snapshots for TinyCC. The generated program performs no import-catalog validation."
+  },
+  "limits": [
+    "The remaining static xlang cost includes the checked constructor result, error boundary and cleanup safe point.",
+    "Dynamic XGE calls retain their managed ownership path. Unknown libraries, collisions with audited local names, and unsupported definition syntax use the ordinary compiler path.",
+    "The release trees were not rewritten. This comparison uses a separately staged package with the mainline Shape lifetime declarations."
+  ],
+  "reproduction": [
+    {
+      "path": "F:/xlang-validation/build-xge-system-imports-20261204.py",
+      "sha256": "31bdd4d251fd9a99edf6711b617172cc093853510685dc29f2e94e690241fdf8"
+    },
+    {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/qualify.py",
+      "sha256": "99d496f945f262699c03a1da2f933bcf0cabd15831a1d2ca192f95b4862f4bd4"
+    },
+    {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/compile_repeat.py",
+      "sha256": "454814a3d14d24ed5a42026cb359ca99dda3b1213aa128b4507d54d3c7a9140d"
+    },
+    {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/check_snapshot.py",
+      "sha256": "47306087747a4dd9234aa0bd921517cf668d7ccecd02b5f5c10d87b8ccaf031a"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/fixture/lifetime_cycles.xl",
+      "sha256": "b08f3988e3267f022fff0371a79c03ee8b41c10995a99fdc8074673ea88d0a96"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/fixture/shape_allocations.xl",
+      "sha256": "ec2b2ead3b265e0805bff60e28ceb126be424fa6b71b81a55dedd3b4eaea00f3"
+    }
+  ]
+}
