@@ -22,3 +22,5 @@ assert views.pointers(addresses, addresses[0]) == 1
 dict<int> viewFields = {"a\0b": 7, "last": 13}
 assert views.objectCursor(viewFields) == 1
 assert views.wireCursor() == 1
+dict<char> viewChars = {"a": '甲', "b": '乙', "c": '丙'}
+assert views.keyOnly(viewChars) == 1

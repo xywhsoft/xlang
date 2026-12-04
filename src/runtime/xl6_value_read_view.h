@@ -84,7 +84,11 @@ typedef struct XL_ValueReadObjectIterV1 {
     const struct XL_ValueReadObjectIterV1* self;
     const XL_ValueReadV1* view;
     const void* storage;
-    union { xvalueviewobjectiterv1 wire; xmapiter dict; } cursor;
+    union {
+        xvalueviewobjectiterv1 wire;
+        xmapiter dict;
+        struct { xmapiter map; unsigned reader; } native;
+    } cursor;
 } XL_ValueReadObjectIterV1;
 XL_VALUE_READ_API bool xlValueReadObjectIterBeginV1(const XL_ValueReadV1*,XL_ValueReadObjectIterV1*);
 /* At least one output is required. Passing a NULL value output reads only the

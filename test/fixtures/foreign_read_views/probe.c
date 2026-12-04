@@ -23,6 +23,14 @@ int64 read_view_probe(xvalue* words, xvalue* options)
     XL_ValueBorrowV1 name = xlValueReadFindV1(&dict, (xstrview){"name", 4});
     if (name.kind != XVALUE_STRING || name.ref || name.data.text.Size != 6 ||
         memcmp(name.data.text.Data, "native", 6)) goto done;
+    XL_ValueReadObjectIterV1 cursor = {0};
+    XL_ValueBorrowV1 item;
+    if (!xlValueReadObjectIterBeginV1(&dict, &cursor) ||
+        xlValueReadObjectIterNextV1(&cursor, &item, NULL) != XVALUE_ITER_ITEM ||
+        item.ref || item.kind != XVALUE_STRING || item.data.text.Data != name.data.text.Data ||
+        item.data.text.Size != name.data.text.Size ||
+        xlValueReadObjectIterNextV1(&cursor, &item, NULL) != XVALUE_ITER_ITEM ||
+        item.ref || item.kind != XVALUE_STRING || !item.data.text.Data || item.data.text.Size) goto done;
     if (xrtMemDebugFailTriggered()) goto done;
     xrtMemDebugFailClear();
     XL_ValueBorrowV1 absent = xlValueReadFindV1(&dict, (xstrview){"absent", 6});
@@ -130,5 +138,30 @@ int64 read_view_wire_cursor_probe(void)
         xrtValueObjectSetNew(object, (xstrview){"last", 4}, xrtValueInt(13));
     int64 result = created ? read_view_object_cursor_probe(object) : 0;
     xrtValueRelease(object);
+    return result;
+}
+
+int64 read_view_key_only_probe(xvalue* input)
+{
+    XL_ValueReadV1 view = {0};
+    XL_ValueReadObjectIterV1 cursor = {0};
+    XL_ValueBorrowV1 value;
+    xstrview key;
+    int64 result = 0;
+    if (!xlValueReadBeginV1(xlValueBorrowV1(input), &view) || view.count != 3 ||
+        !xlValueReadObjectIterBeginV1(&view, &cursor)) goto done;
+    if (xlValueReadObjectIterNextV1(&cursor, NULL, &key) != XVALUE_ITER_ITEM ||
+        key.Size != 1 || key.Data[0] != 'a' || xrtGetError()) goto done;
+    /* char has no native leaf decoder in V1. Checking the key need not decode it. */
+    if (xlValueReadObjectIterNextV1(&cursor, &value, &key) != XVALUE_ITER_ERROR ||
+        value.kind != XVALUE_NULL || value.ref || key.Data || key.Size ||
+        !xrtGetError() || xrtErrorKind(xrtGetError()) != XERR_TYPE) goto done;
+    xrtClearError();
+    if (xlValueReadObjectIterNextV1(&cursor, NULL, &key) != XVALUE_ITER_ITEM ||
+        key.Size != 1 || key.Data[0] != 'c' || xrtGetError()) goto done;
+    result = 1;
+done:
+    xrtClearError();
+    if (!xlValueReadEndV1(&view)) result = 0;
     return result;
 }
