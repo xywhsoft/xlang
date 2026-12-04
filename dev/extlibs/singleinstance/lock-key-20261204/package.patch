@@ -1,0 +1,387 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -36,0 +37 @@ singleinstance.release()</code></pre>
++    <p>锁文件名由完整 UTF-8 名称计算 SHA-256，<code>aaa</code> 和 <code>aaG</code> 在 Windows 上也能同时持有。双语恢复范例可传入名称和 <code>--hold</code>，从另一终端验证同名争用与异名独立。升级更换了锁文件名，须先停止旧实例。</p>
+diff --git a/examples/README.md b/examples/README.md
+--- a/examples/README.md
++++ b/examples/README.md
+@@ -3 +3 @@
+-从仓库根目录运行；Windows 命令为 `release/xl.exe`，Linux 为 `./release/xl`。
++从对应的平台发布目录运行；Windows 命令为 `./xl.exe`，Linux 为 `./xl`。
+@@ -9 +9 @@
+-| 基础获取/查询/释放 | `release/examples/extlibs/singleinstance.xl` | `singleinstance_c.c` | `../test/singleinstance.expected.txt` |
++| 基础获取/查询/释放 | `examples/extlibs/system/singleinstance.xl`（发布目录） | `singleinstance_c.c` | `../test/singleinstance.expected.txt` |
+@@ -13,4 +13,4 @@
+-release/xl.exe run release/extlibs/singleinstance/examples/recovery.xl
+-release/xl.exe run release/extlibs/singleinstance/examples/recovery_c.c
+-release/xl.exe build release/extlibs/singleinstance/examples/recovery.xl -o build/singleinstance-recovery.exe
+-./build/singleinstance-recovery.exe
++./xl.exe run extlibs/singleinstance/examples/recovery.xl
++./xl.exe run extlibs/singleinstance/examples/recovery_c.c
++./xl.exe build extlibs/singleinstance/examples/recovery.xl -o singleinstance-recovery.exe
++./singleinstance-recovery.exe
+@@ -32 +32 @@ XLang 在获取成功后立即进入 `try/finally`，业务异常也调用 `rele
+-独立 GCC 使用同一 C API，无额外桥接（Windows）：
++独立 GCC 使用同一 C API，无额外桥接（Windows，在仓库根目录）：
+@@ -35 +35 @@ XLang 在获取成功后立即进入 `try/finally`，业务异常也调用 `rele
+-gcc -std=c11 -O2 -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/singleinstance release/extlibs/singleinstance/examples/recovery_c.c release/extlibs/singleinstance/singleinstance_native.c release/extlibs/singleinstance/test/runtime.c -lws2_32 -ladvapi32 -liphlpapi -lm -o build/singleinstance-recovery-c.exe
++gcc -std=c11 -O2 -Wall -Wextra -Werror -Ilib/xrt -Irelease/win_x64/extlibs/singleinstance release/win_x64/extlibs/singleinstance/examples/recovery_c.c release/win_x64/extlibs/singleinstance/singleinstance_native.c release/win_x64/extlibs/singleinstance/test/runtime.c -lws2_32 -ladvapi32 -liphlpapi -lm -o build/singleinstance-recovery-c.exe
+@@ -44 +44,13 @@ Linux 编译相同三个源文件，移除 Windows 链接库，使用 `-D_DEFAUL
+-锁名会以 Base64URL 编码留在当前用户主目录的 `.xlang/singleinstance/`。
++也可以传入锁名和可选的 `--hold`。从随包的 `release/win_x64` 目录在
++第一个终端运行第一条，再从第二个终端运行后两条：
++
++```powershell
++./xl.exe run extlibs/singleinstance/examples/recovery.xl -- aaa --hold
++./xl.exe run extlibs/singleinstance/examples/recovery_c.c -- aaG
++./xl.exe run extlibs/singleinstance/examples/recovery_c.c -- aaa
++```
++
++第二条能获得自己的锁；第三条会报告同名锁已占用。回到第一个终端按
++Enter 释放后，第三条就能成功。Linux 在对应目录将 `./xl.exe` 改为 `./xl`。
++
++锁文件以小写十六进制 SHA-256 命名，位于当前用户主目录的 `.xlang/singleinstance/`。
+diff --git a/examples/recovery_c.c b/examples/recovery_c.c
+--- a/examples/recovery_c.c
++++ b/examples/recovery_c.c
+@@ -8 +8,2 @@
+-int main(void)
++#include <string.h>
++int main(int argc, char** argv)
+@@ -9,0 +11,3 @@ int main(void)
++    const char* name=argc>1 ? argv[1] : "xlang_recovery_example";
++    int hold=argc>2 && strcmp(argv[2],"--hold")==0;
++    int acquired=xsi_acquire(name);
+@@ -11 +15,2 @@ int main(void)
+-    if(xsi_acquire("xlang_recovery_example")!=1)return 1;
++    if(acquired==0){puts("another instance is running");return 1;}
++    if(acquired<0)return 1;
+@@ -14 +19,2 @@ int main(void)
+-    if(xsi_acquire("xlang_recovery_example")!=-1 || xrtErrorKind(xrtGetError())!=XERR_STATE || !xsi_is_acquired())goto done;
++    if(hold){puts("press Enter to release");fflush(stdout);(void)getchar();}
++    if(xsi_acquire(name)!=-1 || xrtErrorKind(xrtGetError())!=XERR_STATE || !xsi_is_acquired())goto done;
+@@ -18 +24 @@ int main(void)
+-    if(xsi_acquire("xlang_recovery_example")!=1 || !xsi_release() || !xsi_release())goto done;
++    if(xsi_acquire(name)!=1 || !xsi_release() || !xsi_release())goto done;
+diff --git a/examples/recovery.xl b/examples/recovery.xl
+--- a/examples/recovery.xl
++++ b/examples/recovery.xl
+@@ -4 +4,3 @@ func main(...) as int
+-    if not singleinstance.acquire("xlang_recovery_example") then
++    string name = arg.length > 1 ? string(arg[1]) : "xlang_recovery_example"
++    bool hold = arg.length > 2 and string(arg[2]) == "--hold"
++    if not singleinstance.acquire(name) then
+@@ -9,0 +12,5 @@ func main(...) as int
++        if hold then
++            println("press Enter to release")
++            console.flush()
++            console.readLine()
++        end
+@@ -13 +20 @@ func main(...) as int
+-            singleinstance.acquire("xlang_recovery_example")
++            singleinstance.acquire(name)
+@@ -24 +31 @@ func main(...) as int
+-    assert singleinstance.acquire("xlang_recovery_example")
++    assert singleinstance.acquire(name)
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -66,2 +66,5 @@ singleinstance.release()
+-仍接受普通 NUL 结尾字符串。名称以 XRT Base64URL
+-编码成文件名，避免路径分隔符和 Unicode 目录问题。锁文件位于当前用户
++仍接受普通 NUL 结尾字符串。名称按原始 UTF-8 字节计算 SHA-256，
++以 `sha256.` 加 64 个小写十六进制字符作为文件名，不受文件系统
++大小写规则影响。例如 `aaa` 与 `aaG` 是两把独立的锁。理论上不同
++名称的摘要可能碰撞；若发生碰撞，两个名称会争用同一把锁，不会使
++同名锁失效。锁文件位于当前用户
+@@ -70,0 +74,2 @@ singleinstance.release()
++升级前须先停止仍使用旧文件名的实例；不同文件名方案之间不会互斥，
++不要在运行期间手工删除任何锁文件。
+@@ -87,3 +92,3 @@ C API 在 `include/singleinstance_native.h`：`xsi_acquire` 返回 1=成功、
+-`release/examples/extlibs/singleinstance.xl`。
+-在仓库根目录可直接执行 `release/xl run release/extlibs/singleinstance/examples/singleinstance_c.c`，
+-也可用 `release/xl build` 构建该 C 范例，无须手动追加包源码。示例会在当前用户主目录留下锁文件；
++`release/<平台>/examples/extlibs/system/singleinstance.xl`。
++进入对应的平台发布目录后，可直接执行 `xl run extlibs/singleinstance/examples/singleinstance_c.c`，
++也可用 `xl build` 构建该 C 范例，无须手动追加包源码。示例会在当前用户主目录留下锁文件；
+@@ -97 +102 @@ C API 在 `include/singleinstance_native.h`：`xsi_acquire` 返回 1=成功、
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/singleinstance/test/check.ps1
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/singleinstance/test/check.ps1
+@@ -113,2 +118,3 @@ AOT 构建及运行也通过；旧的 `xl6ValueDataSnapshotV1` 缺符号只属
+-Windows 深 `USERPROFILE` 配合 128 字节名称还可能在 XRT 文件打开路径
+-失败，短隔离目录通过；复现及主线修复建议见
++固定长度文件名缩短了 128 字节名称所需的路径，但不改变 XRT 的
++Windows 长路径能力：极深的 `USERPROFILE` 仍可能因底层文件打开
++失败。复现及主线修复建议见
+@@ -117 +123 @@ Windows 深 `USERPROFILE` 配合 128 字节名称还可能在 XRT 文件打开
+-Linux 聚焦门禁：`bash release/extlibs/singleinstance/test/check.sh`。
++Linux 聚焦门禁：`bash release/linux_x64/extlibs/singleinstance/test/check.sh`。
+diff --git a/singleinstance_native.c b/singleinstance_native.c
+--- a/singleinstance_native.c
++++ b/singleinstance_native.c
+@@ -11,2 +11,5 @@
+-#ifndef XRT_MODULE_CODEC_BASE64
+-#define XRT_MODULE_CODEC_BASE64
++#ifndef XRT_MODULE_CRYPTO_SHA256
++#define XRT_MODULE_CRYPTO_SHA256
++#endif
++#ifndef XRT_MODULE_CODEC_HEX
++#define XRT_MODULE_CODEC_HEX
+@@ -60 +63,4 @@ static bool xsi_close_file(xfile file)
+-static bool xsi_name_valid(const char* name)
++enum { XSI_NAME_LIMIT = 128, XSI_SHA256_SIZE = 32, XSI_KEY_PREFIX_SIZE = 7,
++    XSI_KEY_CAPACITY = XSI_KEY_PREFIX_SIZE + 2 * XSI_SHA256_SIZE + 1 };
++
++static size_t xsi_name_length(const char* name)
+@@ -64,4 +70,4 @@ static bool xsi_name_valid(const char* name)
+-    if (name == NULL) return false;
+-    for (length = 0u; length <= 128u && name[length] != '\0'; ++length) {}
+-    if (length == 0u || length > 128u ||
+-        !xrtUtf8Valid((xstrview){name, length}, NULL)) return false;
++    if (name == NULL) return 0u;
++    for (length = 0u; length <= XSI_NAME_LIMIT && name[length] != '\0'; ++length) {}
++    if (length == 0u || length > XSI_NAME_LIMIT ||
++        !xrtUtf8Valid((xstrview){name, length}, NULL)) return 0u;
+@@ -70,2 +76,13 @@ static bool xsi_name_valid(const char* name)
+-            return false;
+-    return true;
++            return 0u;
++    return length;
++}
++
++/* 固定长度小写键避开路径膨胀和大小写折叠；点号区分旧锁文件名。 */
++static bool xsi_lock_key(const char* name, size_t length, char key[XSI_KEY_CAPACITY])
++{
++    unsigned char digest[XSI_SHA256_SIZE];
++    size_t written;
++    memcpy(key, "sha256.", XSI_KEY_PREFIX_SIZE);
++    return xrtSha256(name, length, digest) &&
++        xrtHexEncode(digest, sizeof(digest), key + XSI_KEY_PREFIX_SIZE,
++            XSI_KEY_CAPACITY - XSI_KEY_PREFIX_SIZE, &written, 0u);
+@@ -92 +109,2 @@ int xsi_acquire(const char* name)
+-    const xbase64config config = {NULL, XBASE64_URL | XBASE64_NO_PADDING};
++    const size_t length = xsi_name_length(name);
++    char key[XSI_KEY_CAPACITY];
+@@ -94 +112 @@ int xsi_acquire(const char* name)
+-    str home = NULL, root = NULL, directory = NULL, encoded = NULL, path = NULL;
++    str home = NULL, root = NULL, directory = NULL, path = NULL;
+@@ -98 +116 @@ int xsi_acquire(const char* name)
+-    if (!xsi_name_valid(name)) {
++    if (length == 0u) {
+@@ -118,3 +136,2 @@ int xsi_acquire(const char* name)
+-    encoded = xrtBase64EncodeNew(name, strlen(name), &config);
+-    if (encoded == NULL) goto done;
+-    path = xrtPathJoin(directory, encoded);
++    if (!xsi_lock_key(name, length, key)) goto done;
++    path = xrtPathJoin(directory, key);
+@@ -163 +179,0 @@ done:
+-    xrtFree(encoded);
+diff --git a/test/check_contexts.sh b/test/check_contexts.sh
+--- a/test/check_contexts.sh
++++ b/test/check_contexts.sh
+@@ -4 +4 @@ set -eu
+-root=$(CDPATH= cd -- "$(dirname -- "$0")/../../../.." && pwd)
++root=$(CDPATH= cd -- "$(dirname -- "$0")/../../../../.." && pwd)
+@@ -16,7 +16,7 @@ export HOME="$work/home" XLANG_SI_TEST_HOME="$work/home"
+-gcc -std=c11 -O2 -Wall -Wextra -Werror -Irelease/include -Ilib/xrt \
+-    release/extlibs/singleinstance/test/test_contexts.c -Lrelease -lxl \
+-    "-Wl,-rpath,$root/release" -pthread -o "$work/context_test"
+-XLANG_PACKAGE_PATH="$root/release/extlibs" timeout 120s "$work/context_test" "$root/release" \
+-    "$root/release/extlibs/singleinstance/test/context_hold.xl" \
+-    "$root/release/extlibs/singleinstance/test/context_probe.xl" \
+-    "$root/release/extlibs/singleinstance/test/context_after.xl" "$work/ready" "$work/done"
++gcc -std=c11 -O2 -Wall -Wextra -Werror -Irelease/linux_x64/include -Ilib/xrt \
++    release/linux_x64/extlibs/singleinstance/test/test_contexts.c -Lrelease/linux_x64 -lxl \
++    "-Wl,-rpath,$root/release/linux_x64" -pthread -o "$work/context_test"
++XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs" timeout 120s "$work/context_test" "$root/release/linux_x64" \
++    "$root/release/linux_x64/extlibs/singleinstance/test/context_hold.xl" \
++    "$root/release/linux_x64/extlibs/singleinstance/test/context_probe.xl" \
++    "$root/release/linux_x64/extlibs/singleinstance/test/context_after.xl" "$work/ready" "$work/done"
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -5 +5 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -9 +9 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -11 +11 @@ $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+-    '-Ilib/xrt', '-Irelease/extlibs/singleinstance')
++    '-Ilib/xrt', '-Irelease/win_x64/extlibs/singleinstance')
+@@ -15 +15 @@ $profileDir=Join-Path $work 'home'
+-$environment=@{USERPROFILE=$profileDir;XLANG_SI_TEST_HOME=$profileDir;XLANG_PACKAGE_PATH=(Join-Path $root 'release/extlibs');PATH=((Join-Path $root 'release')+';'+$env:PATH)}
++$environment=@{USERPROFILE=$profileDir;XLANG_SI_TEST_HOME=$profileDir;XLANG_PACKAGE_PATH=(Join-Path $root 'release/win_x64/extlibs');PATH=((Join-Path $root 'release/win_x64')+';'+$env:PATH)}
+@@ -19,2 +19,2 @@ function Inputs {
+-    Get-ChildItem (Join-Path $root 'release/extlibs/singleinstance'),(Join-Path $root 'release/include') -Recurse -File|ForEach-Object FullName
+-    @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','test/cases/extlib_singleinstance.xl','release/examples/extlibs/singleinstance.xl')|ForEach-Object {Join-Path $root $_}
++    Get-ChildItem (Join-Path $root 'release/win_x64/extlibs/singleinstance'),(Join-Path $root 'release/win_x64/include') -Recurse -File|ForEach-Object FullName
++    @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','test/cases/extlib_singleinstance.xl','release/win_x64/examples/extlibs/system/singleinstance.xl')|ForEach-Object {Join-Path $root $_}
+@@ -43 +43 @@ try {
+-        'release/extlibs/singleinstance/test/runtime.c', '-o', $runtime))
++        'release/win_x64/extlibs/singleinstance/test/runtime.c', '-o', $runtime))
+@@ -46 +46 @@ try {
+-        'release/extlibs/singleinstance/singleinstance_native.c', '-o', $native))
++        'release/win_x64/extlibs/singleinstance/singleinstance_native.c', '-o', $native))
+@@ -49 +49 @@ try {
+-        'release/extlibs/singleinstance/test/test_singleinstance.c',
++        'release/win_x64/extlibs/singleinstance/test/test_singleinstance.c',
+@@ -54 +54 @@ try {
+-        $null=Run 'C core build' $xl @('build','release/extlibs/singleinstance/test/test_singleinstance.c','release/extlibs/singleinstance/singleinstance_native.c','--inc-path','lib/xrt','-o',$binary)
++        $null=Run 'C core build' $xl @('build','release/win_x64/extlibs/singleinstance/test/test_singleinstance.c','release/win_x64/extlibs/singleinstance/singleinstance_native.c','--inc-path','lib/xrt','-o',$binary)
+@@ -58 +58 @@ try {
+-    $null=Run 'cleanup compile' $gcc ($flags+@('release/extlibs/singleinstance/test/cleanup_contract_c.c',$runtime)+$links+@('-o',$contract))
++    $null=Run 'cleanup compile' $gcc ($flags+@('release/win_x64/extlibs/singleinstance/test/cleanup_contract_c.c',$runtime)+$links+@('-o',$contract))
+@@ -60 +60 @@ try {
+-    if((Run 'cleanup TCC' $xl @('run','release/extlibs/singleinstance/test/cleanup_contract_c.c')) -cne $normal){throw 'Cleanup GCC/TCC mismatch'}
++    if((Run 'cleanup TCC' $xl @('run','release/win_x64/extlibs/singleinstance/test/cleanup_contract_c.c')) -cne $normal){throw 'Cleanup GCC/TCC mismatch'}
+@@ -63 +63 @@ try {
+-        $null=Run 'cleanup build' $xl @('build','release/extlibs/singleinstance/test/cleanup_contract_c.c','-o',$binary)
++        $null=Run 'cleanup build' $xl @('build','release/win_x64/extlibs/singleinstance/test/cleanup_contract_c.c','-o',$binary)
+@@ -73 +73 @@ try {
+-            '-c', 'release/extlibs/singleinstance/singleinstance_native.c', '-o', $object))
++            '-c', 'release/win_x64/extlibs/singleinstance/singleinstance_native.c', '-o', $object))
+@@ -78 +78 @@ try {
+-        'release/extlibs/singleinstance/test/test_multiple_modules.c') +
++        'release/win_x64/extlibs/singleinstance/test/test_multiple_modules.c') +
+@@ -83 +83 @@ try {
+-        'release/extlibs/singleinstance/examples/singleinstance_c.c',
++        'release/win_x64/extlibs/singleinstance/examples/singleinstance_c.c',
+@@ -87 +87 @@ try {
+-        'release/extlibs/singleinstance/examples/singleinstance_c.c')
++        'release/win_x64/extlibs/singleinstance/examples/singleinstance_c.c')
+@@ -90 +90 @@ try {
+-        'release/extlibs/singleinstance/examples/singleinstance_c.c', '-o', $directExe)
++        'release/win_x64/extlibs/singleinstance/examples/singleinstance_c.c', '-o', $directExe)
+@@ -94 +94 @@ try {
+-        'release/extlibs/singleinstance/test/boundaries.xl')
++        'release/win_x64/extlibs/singleinstance/test/boundaries.xl')
+@@ -96 +96 @@ try {
+-        'release/examples/extlibs/singleinstance.xl')
++        'release/win_x64/examples/extlibs/system/singleinstance.xl')
+@@ -100 +100 @@ try {
+-    $expectedPath = Join-Path $root 'release/extlibs/singleinstance/test/singleinstance.expected.txt'
++    $expectedPath = Join-Path $root 'release/win_x64/extlibs/singleinstance/test/singleinstance.expected.txt'
+@@ -105,3 +105,3 @@ try {
+-    $null=Run 'C recovery compile' $gcc ($flags+@('release/extlibs/singleinstance/examples/recovery_c.c',$native,$runtime)+$links+@('-o',$recovery))
+-    $golden=[IO.File]::ReadAllText((Join-Path $root 'release/extlibs/singleinstance/examples/recovery.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+-    foreach($text in @((Run 'C recovery' $recovery @()),(Run 'C recovery direct' $xl @('run','release/extlibs/singleinstance/examples/recovery_c.c')),(Run 'XL recovery' $xl @('run','release/extlibs/singleinstance/examples/recovery.xl')))){
++    $null=Run 'C recovery compile' $gcc ($flags+@('release/win_x64/extlibs/singleinstance/examples/recovery_c.c',$native,$runtime)+$links+@('-o',$recovery))
++    $golden=[IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/singleinstance/examples/recovery.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    foreach($text in @((Run 'C recovery' $recovery @()),(Run 'C recovery direct' $xl @('run','release/win_x64/extlibs/singleinstance/examples/recovery_c.c')),(Run 'XL recovery' $xl @('run','release/win_x64/extlibs/singleinstance/examples/recovery.xl')))){
+@@ -112 +112 @@ try {
+-            'release/extlibs/singleinstance/test/boundaries.xl')) {
++            'release/win_x64/extlibs/singleinstance/test/boundaries.xl')) {
+@@ -120 +120 @@ try {
+-            'release/examples/extlibs/singleinstance.xl', '-o', $target)
++            'release/win_x64/examples/extlibs/system/singleinstance.xl', '-o', $target)
+@@ -123 +123 @@ try {
+-        foreach($source in @('release/extlibs/singleinstance/examples/recovery_c.c','release/extlibs/singleinstance/examples/recovery.xl')){
++        foreach($source in @('release/win_x64/extlibs/singleinstance/examples/recovery_c.c','release/win_x64/extlibs/singleinstance/examples/recovery.xl')){
+@@ -130 +130 @@ try {
+-    $null=Run 'generated source' $xl @('cgen','release/extlibs/singleinstance/test/boundaries.xl','--emit',$module)
++    $null=Run 'generated source' $xl @('cgen','release/win_x64/extlibs/singleinstance/test/boundaries.xl','--emit',$module)
+@@ -132 +132 @@ try {
+-    $expectedNames=@(Select-String -LiteralPath (Join-Path $root 'release/extlibs/singleinstance/src/singleinstance.xl') -Pattern 'extern "(xsi_[a-z_]+)"'|ForEach-Object {$_.Matches.Groups[1].Value}|Sort-Object -Unique)
++    $expectedNames=@(Select-String -LiteralPath (Join-Path $root 'release/win_x64/extlibs/singleinstance/src/singleinstance.xl') -Pattern 'extern "(xsi_[a-z_]+)"'|ForEach-Object {$_.Matches.Groups[1].Value}|Sort-Object -Unique)
+@@ -139,2 +139,2 @@ try {
+-    $null=Run 'contexts compile' $gcc @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Irelease/include','-Ilib/xrt','release/extlibs/singleinstance/test/test_contexts.c','-Lrelease','-lxl','-o',$context)
+-    $null=Run 'real contexts' $context @((Join-Path $root 'release'),(Join-Path $root 'release/extlibs/singleinstance/test/context_hold.xl'),(Join-Path $root 'release/extlibs/singleinstance/test/context_probe.xl'),(Join-Path $root 'release/extlibs/singleinstance/test/context_after.xl'),(Join-Path $work 'ready'),(Join-Path $work 'done'))
++    $null=Run 'contexts compile' $gcc @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Irelease/win_x64/include','-Ilib/xrt','release/win_x64/extlibs/singleinstance/test/test_contexts.c','-Lrelease/win_x64','-lxl','-o',$context)
++    $null=Run 'real contexts' $context @((Join-Path $root 'release/win_x64'),(Join-Path $root 'release/win_x64/extlibs/singleinstance/test/context_hold.xl'),(Join-Path $root 'release/win_x64/extlibs/singleinstance/test/context_probe.xl'),(Join-Path $root 'release/win_x64/extlibs/singleinstance/test/context_after.xl'),(Join-Path $work 'ready'),(Join-Path $work 'done'))
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -3 +3 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -6 +6 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-singleinstance-XXXXXXXX")
+-pkg=release/extlibs/singleinstance
++pkg=release/linux_x64/extlibs/singleinstance
+@@ -9,3 +9,3 @@ inputs() {
+-    find "$pkg" release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_singleinstance.xl release/examples/extlibs/singleinstance.xl "$cc_path" "$cc1" /usr/bin/bash
++    find "$pkg" release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_singleinstance.xl release/linux_x64/examples/extlibs/system/singleinstance.xl "$cc_path" "$cc1" /usr/bin/bash
+@@ -35 +35 @@ mkdir "$work/home";chmod 0700 "$work/home"
+-export HOME="$work/home" XLANG_SI_TEST_HOME="$work/home" XLANG_PACKAGE_PATH="$root/release/extlibs"
++export HOME="$work/home" XLANG_SI_TEST_HOME="$work/home" XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+@@ -46 +46 @@ grep -q 'cross-process: real child' "$work/core-real-process.stdout"
+-run core-build ./release/xl build "$pkg/test/test_singleinstance.c" "$pkg/singleinstance_native.c" --inc-path lib/xrt -o "$work/core.aot"
++run core-build ./release/linux_x64/xl build "$pkg/test/test_singleinstance.c" "$pkg/singleinstance_native.c" --inc-path lib/xrt -o "$work/core.aot"
+@@ -51,2 +51,2 @@ run cleanup-GCC "$work/cleanup"
+-run cleanup-TCC ./release/xl run "$pkg/test/cleanup_contract_c.c"
+-run cleanup-build ./release/xl build "$pkg/test/cleanup_contract_c.c" -o "$work/cleanup.aot"
++run cleanup-TCC ./release/linux_x64/xl run "$pkg/test/cleanup_contract_c.c"
++run cleanup-build ./release/linux_x64/xl build "$pkg/test/cleanup_contract_c.c" -o "$work/cleanup.aot"
+@@ -77,2 +77,2 @@ for source in "$pkg/examples/singleinstance_c.c" "$pkg/examples/recovery_c.c";do
+-    run "$name-TCC" ./release/xl run "$source"
+-    run "$name-build" ./release/xl build "$source" -o "$work/$name.aot"
++    run "$name-TCC" ./release/linux_x64/xl run "$source"
++    run "$name-build" ./release/linux_x64/xl build "$source" -o "$work/$name.aot"
+@@ -82 +82 @@ done
+-for source in test/cases/extlib_singleinstance.xl "$pkg/test/boundaries.xl" release/examples/extlibs/singleinstance.xl "$pkg/examples/recovery.xl";do
++for source in test/cases/extlib_singleinstance.xl "$pkg/test/boundaries.xl" release/linux_x64/examples/extlibs/system/singleinstance.xl "$pkg/examples/recovery.xl";do
+@@ -84,2 +84,2 @@ for source in test/cases/extlib_singleinstance.xl "$pkg/test/boundaries.xl" rele
+-    run "$name-JIT" ./release/xl run "$source"
+-    run "$name-build" ./release/xl build "$source" -o "$work/$name.aot"
++    run "$name-JIT" ./release/linux_x64/xl run "$source"
++    run "$name-build" ./release/linux_x64/xl build "$source" -o "$work/$name.aot"
+@@ -91 +91 @@ done
+-run cgen ./release/xl cgen "$pkg/test/boundaries.xl" --emit "$work/module.c"
++run cgen ./release/linux_x64/xl cgen "$pkg/test/boundaries.xl" --emit "$work/module.c"
+@@ -99,3 +99,3 @@ run generated-ABI "$cc" "${flags[@]}" -fsyntax-only "$work/abi.c"
+-run contexts-compile "$cc" -std=c11 -O2 -Wall -Wextra -Werror -Irelease/include -Ilib/xrt "$pkg/test/test_contexts.c" \
+-    -Lrelease -lxl "-Wl,-rpath,$root/release" -pthread -o "$work/context"
+-run real-contexts "$work/context" "$root/release" "$root/$pkg/test/context_hold.xl" "$root/$pkg/test/context_probe.xl" \
++run contexts-compile "$cc" -std=c11 -O2 -Wall -Wextra -Werror -Irelease/linux_x64/include -Ilib/xrt "$pkg/test/test_contexts.c" \
++    -Lrelease/linux_x64 -lxl "-Wl,-rpath,$root/release/linux_x64" -pthread -o "$work/context"
++run real-contexts "$work/context" "$root/release/linux_x64" "$root/$pkg/test/context_hold.xl" "$root/$pkg/test/context_probe.xl" \
+diff --git a/test/cleanup_contract_c.c b/test/cleanup_contract_c.c
+--- a/test/cleanup_contract_c.c
++++ b/test/cleanup_contract_c.c
+@@ -5 +5,2 @@
+-#define XRT_MODULE_CODEC_BASE64
++#define XRT_MODULE_CRYPTO_SHA256
++#define XRT_MODULE_CODEC_HEX
+diff --git a/test/runtime.c b/test/runtime.c
+--- a/test/runtime.c
++++ b/test/runtime.c
+@@ -4 +4,2 @@
+-#define XRT_MODULE_CODEC_BASE64
++#define XRT_MODULE_CRYPTO_SHA256
++#define XRT_MODULE_CODEC_HEX
+diff --git a/test/test_multiple_modules.c b/test/test_multiple_modules.c
+--- a/test/test_multiple_modules.c
++++ b/test/test_multiple_modules.c
+@@ -54,0 +55,5 @@ int main(void)
++    assert(xsi_a_acquire("aaa") == 1);
++    assert(xsi_b_acquire("aaG") == 1);
++    assert(xsi_b_release());
++    assert(xsi_b_acquire("aaa") == 0);
++    assert(xsi_a_release());
+diff --git a/test/test_singleinstance.c b/test/test_singleinstance.c
+--- a/test/test_singleinstance.c
++++ b/test/test_singleinstance.c
+@@ -25 +25,2 @@ static int process_check(const char* name, int expect_acquired)
+-    return result == expect_acquired ? 0 : 1;
++    CHECK(result == expect_acquired);
++    return 0;
+@@ -137,0 +139,8 @@ int main(int argc, char** argv)
++    /* 旧文件名 YWFh 和 YWFH 在 Windows 上会被视为同名。 */
++    CHECK(xsi_acquire("aaa") == 1);
++    if (child_status != 2) {
++        CHECK(run_child(argv[0], "aaa", 0, 0) == 0);
++        CHECK(run_child(argv[0], "aaG", 1, 0) == 0);
++    }
++    CHECK(xsi_release() == 1);
++    if (child_status != 2) CHECK(run_child(argv[0], "aaa", 1, 0) == 0);
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -10 +10 @@
+-        "xrtModules": ["XRT_MODULE_FILE_LOCK", "XRT_MODULE_DIR", "XRT_MODULE_PATH", "XRT_MODULE_CODEC_BASE64", "XRT_MODULE_UNICODE", "XRT_MODULE_ONCE", "XRT_MODULE_MUTEX"],
++        "xrtModules": ["XRT_MODULE_FILE_LOCK", "XRT_MODULE_DIR", "XRT_MODULE_PATH", "XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CODEC_HEX", "XRT_MODULE_UNICODE", "XRT_MODULE_ONCE", "XRT_MODULE_MUTEX"],

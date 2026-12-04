@@ -1,0 +1,103 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "singleinstance",
+  "status": "M",
+  "behavior": "Stable cross-platform file key sha256. + lowercase full SHA-256 of valid UTF-8 bytes; fixed 71 ASCII characters. Old and new versions do not coordinate. No compatibility lookup; stop old instances before deployment.",
+  "inputs": {
+    "compilerSha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+    "runtimeSha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+    "xrtSha256": "4947fa622f8932488dc1c6d15da153af7650f801ac6f1e0780814128fa94005e"
+  },
+  "windows": {
+    "oldCollision": "With aaa held, aaG failed to acquire in another process (old Base64URL keys YWFh/YWFH).",
+    "rejectedBase32": {
+      "path": "F:\\xlang-validation\\singleinstance-lock-key-20261204\\windows-0ff717ac.json",
+      "bytes": 5281,
+      "sha256": "9c14304aeb10a1c687485e3b415c40d311e809e50ec3d40a07308991c2288d67"
+    },
+    "focused": {
+      "path": "F:\\xlang-validation\\singleinstance-lock-key-20261204\\windows-04f5cec2.json",
+      "bytes": 13060,
+      "sha256": "2e72e5a78a877db9e39022ff3e5b382205b5734bc0f9145d4ec46cca56bd7f6f"
+    },
+    "longName": {
+      "bytes": 128,
+      "representativeHomeLength": 42,
+      "deeperHomeLength": 160,
+      "digestVerifiedAgainstDotNet": true
+    },
+    "contention": {
+      "path": "F:/xlang-validation/singleinstance-lock-key-20261204/c-xl-contention.json",
+      "bytes": 194,
+      "sha256": "faad808d60480feceaf00b7f193a84687d575f50e7c1709357944ca3c74f4d78"
+    },
+    "fullGate": {
+      "path": "F:\\xlang-validation\\singleinstance-lock-key-20261204\\gate\\build\\test\\si_70acc528e3a3.json",
+      "bytes": 457730,
+      "sha256": "ee95d6f847eb10636399005b3d9ba22f5af7ba811d90d3ee7db45aefa4bd64c1"
+    },
+    "passed": 42,
+    "total": 43,
+    "remaining": "M8: real concurrent XL_Context phase exits 2; no changes to mainline.",
+    "installedSmoke": [
+      {
+        "example": "recovery_c.c",
+        "exitCode": 0,
+        "matchesGolden": true
+      },
+      {
+        "example": "recovery.xl",
+        "exitCode": 0,
+        "matchesGolden": true
+      }
+    ]
+  },
+  "linux": {
+    "verified": false,
+    "reason": "WSL did not start the test script or an independent process-list probe. Only the two owned Windows probe invocations were ended; shared WSL was not reset.",
+    "installed": false
+  },
+  "limitations": [
+    "Arbitrarily deep Windows paths still depend on XRT.",
+    "A theoretical digest collision produces contention, not two owners."
+  ],
+  "baseline": {
+    "path": "F:/xlang-validation/singleinstance-lock-key-20261204/baseline-tree-a77dd5ce.txt",
+    "bytes": 2114,
+    "sha256": "c4d2f74edaa4d21517b28a9c6ae1070bd12594bc4df1c20359316bca200b2509"
+  },
+  "candidateArchive": {
+    "path": "F:/xlang-validation/singleinstance-lock-key-20261204/singleinstance-source-a77dd5ce.zip",
+    "bytes": 33549,
+    "sha256": "b012107991a562d5aa673a336981d0a05f0b65de27b38661ee1d1316de416229"
+  },
+  "patch": {
+    "path": "dev/extlibs/singleinstance/lock-key-20261204/package.patch",
+    "sha256": "f6bcd45338e20a6c51ce4c97c5b3506cf0d1d35e90d81f55e5118e7e8524d4df",
+    "files": [
+      "docs/site.html",
+      "examples/README.md",
+      "examples/recovery_c.c",
+      "examples/recovery.xl",
+      "README.md",
+      "singleinstance_native.c",
+      "test/check_contexts.sh",
+      "test/check.ps1",
+      "test/check.sh",
+      "test/cleanup_contract_c.c",
+      "test/runtime.c",
+      "test/test_multiple_modules.c",
+      "test/test_singleinstance.c",
+      "xlang.package.json"
+    ],
+    "verifiedByteForByteReplay": true
+  },
+  "windowsInstalled": "release/win_x64/extlibs/singleinstance",
+  "offlineSite": {
+    "path": "F:/xlang-validation/singleinstance-lock-key-20261204/site/extlibs/singleinstance.html",
+    "bytes": 3875,
+    "sha256": "86462d6f3239e99e8b88a14d86f323e32b850050c8b0e3ace38cb4569f735804"
+  },
+  "externalPublicationPerformed": false
+}
