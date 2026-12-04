@@ -50,10 +50,24 @@ static const xls_raw_fact* xlsRawMemoFind(const xls_raw_memo* memo,xls_raw_unit*
 static int xlsRawRangeEqual(XL6_AstRange a,XL6_AstRange b)
 {return a.known==b.known && a.startOffset==b.startOffset && a.endOffset==b.endOffset && a.startLine==b.startLine && a.startColumn==b.startColumn && a.endLine==b.endLine && a.endColumn==b.endColumn;}
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
-static int xlsRawUnchangedPrefix(xls_model_source_control* control,size_t bytes)
+#include "analysis/frontend_overlay_lookup.h"
+static int xlsRawUnchangedPrefix(xls_model_source_control* control,const char* path,size_t bytes)
 {
     if(!bytes)return 1;
-    if(!control || !control->previousText || !control->currentText || bytes>control->prefixLimit)return 0;
+    if(!control || !control->previousOverlay || !control->prefixSyntax)return 0;
+    if(!control->currentText){
+        const xls_text* syntaxText=xlsSyntaxText(control->prefixSyntax);
+        const XL6_SourceOverlayItem* old=NULL;
+        if(!syntaxText || strcmp(path,xlsSyntaxPath(control->prefixSyntax)) ||
+           xlsFrontendOverlayLookup(control->previousOverlay,path,&old)!=1 || strcmp(path,old->path)){
+            control->prefixSyntax=NULL;return 0;
+        }
+        const char* text=xlsTextData(syntaxText);size_t len=xlsTextSize(syntaxText);
+        size_t bom=len>=3 && !memcmp(text,"\xef\xbb\xbf",3) ? 3u : 0u;
+        control->previousText=old->text;control->currentText=text+bom;
+        len-=bom;control->prefixLimit=old->size<len ? old->size : len;
+    }
+    if(bytes>control->prefixLimit)return 0;
     size_t first=control->prefixVerified;
     if(bytes<=first)return 1;
     if(memcmp(control->previousText+first,control->currentText+first,bytes-first)){
@@ -414,8 +428,7 @@ int xlsRawBodyMemoAdmit(const void* opaque,xls_raw_unit* unit,const char* path,c
             /* Nonlocal inferred type locations can be held at their original
              * offsets only when their entire preceding byte prefix is proved. */
             size_t extent=0;
-            accepted=xlsRawOffsetPrefix(function,stored,path,&extent) &&
-                (!extent || (memo->path && !strcmp(path,memo->path) && xlsRawUnchangedPrefix(control,extent)));
+            accepted=xlsRawOffsetPrefix(function,stored,path,&extent) && xlsRawUnchangedPrefix(control,path,extent);
         }
         xlsTypedFunctionRelease(function);if(!accepted)return 0;
     }

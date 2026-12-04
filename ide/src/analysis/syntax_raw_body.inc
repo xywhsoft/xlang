@@ -247,6 +247,9 @@ static int rawBodySyntaxCopy(const xls_syntax* s,XL6_CompletionQuery* query,XL6_
         previous=*control;
         control->prefixEnd=xlsRawBodyModelPrefix(scope,s,&control->limitNative,&eagerEntry);
         control->prefixActive=1;
+        control->prefixSyntax=s;
+        control->previousText=control->currentText=NULL;
+        control->prefixLimit=control->prefixVerified=0;
     }
     xls_raw_body_projection* p=eagerEntry ? NULL :
         xlsRawBodyProjectionCreatePolicy(s,scope->limit,xlsRawBodyAdmit,xlsRawBodyRecord,scope);

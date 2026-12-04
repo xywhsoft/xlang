@@ -9,7 +9,9 @@ typedef struct xls_model_source_control {
     int prefixActive, limitNative;
     /* Earliest known declaration change across this attempt's projections. */
     size_t changedDeclarationSlot;
-    /* Borrowed BOM-free source bytes during entry projection only. */
+    /* Borrowed from the previous checked inputs and the active syntax projection. */
+    const struct XL6_SourceOverlay* previousOverlay;
+    const xls_syntax* prefixSyntax;
     const char *previousText,*currentText;
     size_t prefixLimit,prefixVerified;
 } xls_model_source_control;

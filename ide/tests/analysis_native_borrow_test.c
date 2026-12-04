@@ -468,6 +468,55 @@ static int lineEdits(void)
     return 1;
 }
 
+static int importedWidthPrefix(xstrview helpers)
+{
+    const char* entrySource="import width_dep\nfunc main(...) as int\n return width_dep.compute(3)\nend\n";
+    char* entry=xrtPathAbs("width-entry.xl"),* dep=xrtPathAbs("width_dep.xl");
+    xls_check_session* session=xlsCheckSessionCreate(NULL);
+    CHECK(entry && dep && session);
+    xls_analysis_document documents[]={{"entry",entry,NULL,21,0},{"dep",dep,NULL,22,0}};
+    CHECK(setBody(&documents[0],entrySource));
+    const char* split=strstr(helpers.Data," return local\r\n");
+    CHECK(split);
+    for(unsigned step=0;step<=12;++step){
+        const unsigned value=step==12 ? 9 : step;
+        const char* start=helpers.Data;
+        xstrbuf member={0};
+        if(step==12){
+            const char* end=strstr(start,"\r\n");
+            CHECK(end && xrtStrBufAppend(&member,xrtStrView("\xef\xbb\xbf// 文中😀")));
+            start=end;
+        }
+        CHECK(xrtStrBufAppend(&member,(xstrview){start,(size_t)(split-start)}));
+        if(step){
+            CHECK(xrtStrBufAppendFormat(&member," int inserted=%u\r\n return local+inserted\r\n",value));
+            start=split+strlen(" return local\r\n");
+        }else start=split;
+        CHECK(xrtStrBufAppend(&member,(xstrview){start,helpers.Size-(size_t)(start-helpers.Data)}) &&
+              xrtStrBufAppendFormat(&member,"export func compute(int value) as int\r\n return identity(value)+%u\r\nend\r\n",value) &&
+              setBody(&documents[1],member.Data));
+        xrtStrBufFree(&member);
+        xls_semantic_check* result=xlsCheckSessionCheck(session,documents,2,"entry",1,NULL,NULL,NULL,0);
+        CHECK(result && xlsSemanticCheckInfo(result).accepted && complete(result,documents,2));
+        xls_sem_native_work work=xlsSemanticCheckNativeWork(result);
+        if(step==10){
+            printf("imported width change: %llu relocated functions\n",(unsigned long long)work.relocated);
+            CHECK(work.relocated>=24 && !work.retries);
+        }
+        if(step==12){
+            printf("changed earlier source: %llu relocated functions\n",(unsigned long long)work.relocated);
+            CHECK(work.relocated<24);
+        }
+        xlsSemanticCheckDestroy(result);
+    }
+    xlsCheckSessionDestroy(session);
+    xlsTextRelease(documents[0].text);
+    xlsTextRelease(documents[1].text);
+    xrtFree(entry);
+    xrtFree(dep);
+    return 1;
+}
+
 static int importedPrefix(void)
 {
     const char* entrySource="import prefix_left\nimport prefix_right\nfunc main(...) as int\n"
@@ -487,6 +536,7 @@ static int importedPrefix(void)
             CHECK(xrtStrBufAppend(&helpers,xrtStrView(" local=identity(local)+1\r\n")));
         CHECK(xrtStrBufAppend(&helpers,xrtStrView(" return local\r\nend\r\n")));
     }
+    CHECK(importedWidthPrefix((xstrview){helpers.Data,helpers.Size}));
     const char* variants[]={" return value+0", " return value+1", " int added=value+1\r\n return added"};
     xls_semantic_check* previous=NULL;
     for(size_t i=0;i<=4;++i){

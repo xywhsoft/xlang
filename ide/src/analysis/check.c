@@ -176,7 +176,11 @@ static xls_semantic_check* createBody(xls_context* context,const char* entry,
     xls_raw_scope* raw=xlsRawBodyScopeCurrent();
     if(raw && raw->ordinary && allowBorrow && previous && previous->accepted && previous->memo && (previous->typedModule || xlsFrontendSemMemoNativeWork(previous->memo).retained) &&
        previous->captureIndex==captureIndex && !strcmp(previous->path,r->path) && xlsFrontendContextsEqual(previous->context,context) &&
-       xlsSemanticCheckValidateCancellable(previous,cancelled,user) && xlsInputTopologyOverlayCompatible(xlsSemanticCheckTopology(previous),&previous->overlay,&r->overlay)){raw->baseline=previous->memo;((xls_model_source_control*)raw->modelSource)->memo=previous->memo;raw->nativeSource=previous->typedModule;}
+       xlsSemanticCheckValidateCancellable(previous,cancelled,user) && xlsInputTopologyOverlayCompatible(xlsSemanticCheckTopology(previous),&previous->overlay,&r->overlay)){
+        xls_model_source_control* control=raw->modelSource;
+        control->memo=previous->memo;control->previousOverlay=&previous->overlay;
+        raw->baseline=previous->memo;raw->nativeSource=previous->typedModule;
+    }
     if(stopped(cancelled,user))goto cancel;
 #endif
     r->phase="parse"; int okay;
@@ -189,21 +193,8 @@ static xls_semantic_check* createBody(xls_context* context,const char* entry,
         if(text && xlsTextSize(text)>=3 && !memcmp(xlsTextData(text),"\xef\xbb\xbf",3)) skip=3;
         if(!item || !text || strcmp(item->path,xlsSyntaxPath(syntax)) ||
            item->size!=xlsTextSize(text)-skip || memcmp(item->text,xlsTextData(text)+skip,item->size)) goto invalid;
-#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
-        xls_model_source_control* control=raw && raw->baseline ? raw->modelSource : NULL;
-        const XL6_SourceOverlayItem* before=NULL;
-        if(control && xlsFrontendOverlayLookup(&previous->overlay,r->path,&before)==1){
-            control->previousText=before->text;
-            control->currentText=item->text;
-            control->prefixLimit=before->size<item->size ? before->size : item->size;
-            control->prefixVerified=0;
-        }
-#endif
         int copied=xl6SourceReportText(&r->report,item->path,item->text,item->size,"overlay") &&
             xlsRawBodyCopyParse(syntax,&r->parse);
-#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
-        if(control){control->previousText=control->currentText=NULL;control->prefixLimit=control->prefixVerified=0;}
-#endif
         if(!copied) {
             fail(error,capacity,"cannot own parsed entry or source report"); xlsSemanticCheckDestroy(r); return NULL;
         }
