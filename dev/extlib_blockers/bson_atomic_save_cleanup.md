@@ -1,5 +1,17 @@
 # BSON 原子保存：发布错误叠加 OOM 遗留临时文件
 
+## 2026-12-04 当前 Windows 复验
+
+从仓库根目录运行 `release/win_x64/xl.exe run release/win_x64/extlibs/bson/test/save_cleanup_c.c -- --locked`，
+14 组中仍有一次失败：预算 12 留下一个临时文件。用同一测试的
+`BSON_TEST_XRT_ONLY` 模式、当前仓库的 `lib/xrt/xrt.h` 与 GCC 构建独立程序，
+不链接包代码或 xlang DLL，12 组中预算 10 同样留一个临时文件。
+两边均保留旧目标、原发布错误与内存平衡，输入指纹未变。
+
+原始结果：`F:/xlang-validation/bson-rfs-current-20261204/bson-rfs.json`，
+SHA-256 `7ec59f0302f8d9bd6eb7e94bff371aac22422389431b60976895e10fabb28a58`。
+保存 API 和默认必过门禁保持不变，继续等待 XRT 原子事务回滚修复。
+
 ## 2026-12-03 重验
 
 已部署 Windows 的 BSON 保存和顺序编码候选均复现旧问题：
