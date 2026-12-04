@@ -1,0 +1,207 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -29,0 +30 @@
++    <p>C 的 <code>xrtIniParse</code> 在设有输入限额时，允许无计长能力的 Reader 按限额读取；真实计长故障不会读取正文。INI 保留 IO/MEMORY 分类，XRT 保留原错误对象，不被关闭失败覆盖。</p>
+diff --git a/include/xrt_ini.h b/include/xrt_ini.h
+--- a/include/xrt_ini.h
++++ b/include/xrt_ini.h
+@@ -60,0 +61,2 @@ XRT_API xrtiniconfig* xrtIniCreate(const xrtinioptions* pOptions);
++ * 输入限额非零时，有能力才查询剩余字节。UNSUPPORTED 转为有界读取，
++ * 其他查询失败不读正文，INI 报 IO/MEMORY，XRT 保留 Reader 原错误。
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,11 @@
++## 2026-12-04 Reader 输入限额
++
++非零输入限额优先利用公开 Reader 的 Size/Tell 检查剩余长度，已知超限时
++不读正文。不提供 Size、缺少 Tell 或明确返回 UNSUPPORTED 的流继续按
++限额读取。真实查询失败立即返回 IO 或 MEMORY；不吞掉系统错误，也不让
++拥有型 Reader 的关闭失败覆盖原错误对象。已定位到文件末尾之后仍可读 EOF。
++限额为零不查询元数据，借用的 Reader 仍由调用方关闭。
++
++测试文件 test/test_stream_errors.c 保留原 14 个读写/关闭场景，另覆盖
++16 个计长场景，包括 447 字节原始诊断、未调用正文、非零当前位置和内存回收。
++
+diff --git a/test/test_stream_errors.c b/test/test_stream_errors.c
+--- a/test/test_stream_errors.c
++++ b/test/test_stream_errors.c
+@@ -132,0 +133,132 @@ static int writer_case(xerrkind body, xerrkind flush, xerrkind close, unsigned m
++typedef struct {
++    stream Io;
++    uint64 Size, Position;
++    unsigned SizeCalls, TellCalls, ReadCalls;
++    xerrkind SizeError, TellError;
++    const xerror* Cause;
++} metadata_stream;
++
++static char metadata_message[448];
++
++static bool metadata_size(ptr context, uint64* size)
++{
++    metadata_stream* input = context;
++    ++input->SizeCalls;
++    if (!fail(input->SizeError, metadata_message)) {
++        input->Cause = xrtGetError();
++        return false;
++    }
++    *size = input->Size;
++    return true;
++}
++
++static bool metadata_tell(ptr context, uint64* position)
++{
++    metadata_stream* input = context;
++    ++input->TellCalls;
++    if (!fail(input->TellError, metadata_message)) {
++        input->Cause = xrtGetError();
++        return false;
++    }
++    *position = input->Position;
++    return true;
++}
++
++static bool metadata_read(ptr context, ptr output, size_t size, size_t* count)
++{
++    metadata_stream* input = context;
++    ++input->ReadCalls;
++    return read_stream(&input->Io, output, size, count);
++}
++
++static bool metadata_close(ptr context)
++{
++    return close_stream(&((metadata_stream*)context)->Io);
++}
++
++static int reader_metadata_matrix(void)
++{
++    enum { Size = 1, Tell = 2, Own = 4 };
++    const struct {
++        unsigned Mode;
++        uint64 Limit, Position;
++        xerrkind SizeError, TellError, CloseError, ExpectedCause;
++        int ExpectedCode;
++        unsigned SizeCalls, TellCalls;
++        bool Reads;
++    } cases[] = {
++        {Own, 6, 0, 0, 0, 0, 0, XRT_INI_OK, 0, 0, true},
++        {Own | Tell, 6, 0, 0, XERR_IO, 0, 0, XRT_INI_OK, 0, 0, true},
++        {Own | Size, 6, 0, 0, 0, 0, 0, XRT_INI_OK, 1, 0, true},
++        {Own | Size | Tell, 6, 0, XERR_UNSUPPORTED, XERR_IO, 0, 0, XRT_INI_OK, 1, 0, true},
++        {Own | Size | Tell, 6, 0, 0, XERR_UNSUPPORTED, 0, 0, XRT_INI_OK, 1, 1, true},
++        {Own | Size | Tell, 0, 0, XERR_IO, XERR_IO, 0, 0, XRT_INI_OK, 0, 0, true},
++        {Own | Size | Tell, 6, 2, 0, 0, 0, 0, XRT_INI_OK, 1, 1, true},
++        {Own | Size | Tell, 6, 20, 0, 0, 0, 0, XRT_INI_OK, 1, 1, true},
++        {Own | Size | Tell, 5, 0, 0, 0, XERR_IO, 0, XRT_INI_ERROR_LIMIT, 1, 1, false},
++        {Own, 5, 0, 0, 0, XERR_IO, 0, XRT_INI_ERROR_LIMIT, 0, 0, true},
++        {Own | Size | Tell, 6, 0, XERR_IO, XERR_IO, XERR_MEMORY, XERR_IO, XRT_INI_ERROR_IO, 1, 0, false},
++        {Own | Size | Tell, 6, 0, XERR_MEMORY, 0, XERR_IO, XERR_MEMORY, XRT_INI_ERROR_MEMORY, 1, 0, false},
++        {Own | Size | Tell, 6, 0, 0, XERR_IO, XERR_MEMORY, XERR_IO, XRT_INI_ERROR_IO, 1, 1, false},
++        {Own | Size | Tell, 6, 0, 0, XERR_MEMORY, XERR_IO, XERR_MEMORY, XRT_INI_ERROR_MEMORY, 1, 1, false},
++        {Size | Tell, 6, 0, XERR_RANGE, 0, 0, XERR_RANGE, XRT_INI_ERROR_IO, 1, 0, false},
++        {Size | Tell, 6, 0, 0, XERR_IO, 0, XERR_IO, XRT_INI_ERROR_IO, 1, 1, false},
++    };
++    unsigned passed = 0;
++    memcpy(metadata_message, "reader metadata failure: ", sizeof("reader metadata failure: ") - 1u);
++    memset(metadata_message + sizeof("reader metadata failure: ") - 1u, 'x',
++        sizeof(metadata_message) - sizeof("reader metadata failure: "));
++    for (unsigned i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
++        const char* text = cases[i].Position == 0 ? "k=two\n" : "__k=two\n";
++        size_t length = strlen(text);
++        uint64 position = cases[i].Position;
++        metadata_stream input = {
++            .Io = {.Text = text, .Offset = position < length ? (size_t)position : length, .Close = cases[i].CloseError},
++            .Position = position, .Size = length,
++            .SizeError = cases[i].SizeError, .TellError = cases[i].TellError,
++        };
++        bool own = (cases[i].Mode & Own) != 0;
++        xreaderops ops = {
++            .Read = metadata_read, .Close = metadata_close,
++            .Size = cases[i].Mode & Size ? metadata_size : NULL,
++            .Tell = cases[i].Mode & Tell ? metadata_tell : NULL,
++        };
++        xrtinioptions options;
++        xmemdebugsnapshot before, after;
++        xrtClearError();
++        xrtMemDebugSnapshot(&before);
++        xrtIniOptionsInit(&options);
++        options.tLimits.iMaxInputBytes = cases[i].Limit;
++        xreader* reader = xrtReaderCreate(&ops, &input);
++        if (!reader) return 0;
++        xrtSetErrorInfo(XERR_STATE, "test.ini.stream", 18, "unrelated old error");
++        xrtiniconfig* config = xrtIniParse(reader, own, &options);
++        const xrtinierror* diagnostic = xrtIniError(config);
++        const xerror* cause = xrtGetError();
++        bool ok = diagnostic && diagnostic->iCode == cases[i].ExpectedCode &&
++            input.SizeCalls == cases[i].SizeCalls && input.TellCalls == cases[i].TellCalls &&
++            (input.ReadCalls != 0) == cases[i].Reads && input.Io.Closed == (unsigned)own;
++        if (cases[i].ExpectedCause != XERR_NONE) {
++            ok &= diagnostic && diagnostic->iLine == 0 && diagnostic->iColumn == 0 && diagnostic->iOffset == 0 &&
++                strstr(diagnostic->sMessage, "reader metadata failure:") != NULL &&
++                cause && cause == input.Cause && xrtErrorKind(cause) == cases[i].ExpectedCause &&
++                xrtErrorCode(cause) == 17 && strcmp(xrtErrorDomain(cause), "test.ini.stream") == 0 &&
++                strcmp(xrtErrorMessage(cause), metadata_message) == 0;
++        } else if (cases[i].ExpectedCode == XRT_INI_OK) {
++            const char* value = xrtIniGetRaw(config, (str)"", (str)"k");
++            ok &= cause == NULL && (position < length ? value && strcmp(value, "two") == 0 : value == NULL);
++        } else {
++            ok &= error_matches(config, cases[i].ExpectedCode);
++        }
++        if (!own) ok &= xrtReaderDestroy(reader) && input.Io.Closed == 1;
++        xrtIniDestroy(config);
++        xrtClearError();
++        xrtMemDebugSnapshot(&after);
++        ok &= balanced(&before, &after);
++        if (ok) ++passed;
++        else fprintf(stderr, "INI metadata case %u: unexpected outcome or callback sequence\n", i + 1u);
++    }
++    printf("INI reader metadata: %u/%zu cases PASS\n", passed, sizeof(cases) / sizeof(cases[0]));
++    return passed == sizeof(cases) / sizeof(cases[0]);
++}
++
+@@ -153,0 +286 @@ int main(void)
++    ok &= reader_metadata_matrix();
+diff --git a/xrt_ini_parser.c b/xrt_ini_parser.c
+--- a/xrt_ini_parser.c
++++ b/xrt_ini_parser.c
+@@ -236,0 +237,24 @@ static bool __xrtIniCloseReader(xreader* pReader)
++static bool __xrtIniCheckInputLimit(xrtiniconfig* pConfig, xreader* pReader, uint64 iLimit)
++{
++	uint64 iSize, iPosition;
++	if ( iLimit == 0u || !xrtReaderCanSize(pReader) ) { return true; }
++	if ( !xrtReaderSize(pReader, &iSize) || !xrtReaderTell(pReader, &iPosition) ) {
++		xerrkind eKind = xrtErrorKind(xrtGetError());
++		if ( eKind == XERR_UNSUPPORTED ) { return true; }
++
++		/* 保留原错误对象；INI 诊断仅补充阶段与自身错误分类。 */
++		xerror* pCause = xrtTakeError();
++		__xrtIniSetError(pConfig, eKind == XERR_MEMORY ? XRT_INI_ERROR_MEMORY :
++			XRT_INI_ERROR_IO, 0u, 0u, 0u, "cannot determine remaining INI input: %s",
++			pCause != NULL ? xrtErrorMessage(pCause) : "reader metadata query failed");
++		if ( pCause != NULL ) { xrtSetErrorTake(pCause); }
++		return false;
++	}
++	if ( iPosition <= iSize && iSize - iPosition > iLimit ) {
++		__xrtIniSetError(pConfig, XRT_INI_ERROR_LIMIT, 0u, 0u, 0u,
++			"INI input exceeds the configured limit");
++		return false;
++	}
++	return true;
++}
++
+@@ -242,2 +265,0 @@ XRT_API xrtiniconfig* xrtIniParse(xreader* pReader, bool bTakeOwnership,
+-	uint64 iSize = 0u;
+-	uint64 iPosition = 0u;
+@@ -246 +267,0 @@ XRT_API xrtiniconfig* xrtIniParse(xreader* pReader, bool bTakeOwnership,
+-	bool bSizeKnown;
+@@ -263,7 +284,2 @@ XRT_API xrtiniconfig* xrtIniParse(xreader* pReader, bool bTakeOwnership,
+-	bSizeKnown = iLimit != 0u && xrtReaderSize(pReader, &iSize) &&
+-		xrtReaderTell(pReader, &iPosition) && iPosition <= iSize;
+-	xrtClearError();
+-	if ( bSizeKnown && iSize - iPosition > iLimit ) {
+-		__xrtIniSetError(pConfig, XRT_INI_ERROR_LIMIT, 0u, 0u, 0u,
+-			"INI input exceeds the configured limit");
+-	} else {
++	if ( __xrtIniCheckInputLimit(pConfig, pReader, iLimit) ) {
++		xrtClearError();

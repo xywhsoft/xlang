@@ -1,0 +1,180 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "ini",
+  "sourceBase": "b66273ddde5c1d5a97b7fc29d2a493a072ab7340",
+  "status": "R",
+  "remainingRisks": [
+    "Historical GCC internal error and WSL interruption not attributable",
+    "Generic owned string boxing copies remain"
+  ],
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "changedPackageFiles": [
+    "docs/site.html",
+    "include/xrt_ini.h",
+    "README.md",
+    "test/test_stream_errors.c",
+    "xrt_ini_parser.c"
+  ],
+  "baselineListing": [
+    "docs/site.html 39e488415e2b064eed9672bc8d89894b699b5212ed773f733b5fe2d692841d3b",
+    "examples/bounded_updates_c.c 6430427b9eb77ab5e6e0d02738610527c6d92839646077cddccbc47f09ca3574",
+    "examples/bounded_updates.xl 432c80d4423dd0598cece948bdeb6ce9f32ac7ef8d14c51ad3436740f67133e5",
+    "examples/interpolation_chain_c.c 4267b3b590262534237f1fce8cc7654d790360dba14fd24597b6545fd78a2381",
+    "examples/interpolation_chain.expected.txt b1ceddbee1f3a309dccc5bf404441cab847028349df3ec3cdedf773b2aa37c3c",
+    "examples/interpolation_chain.xl 18102f957eb9d94817467b137bf004efc47fca1aeb9053972f66ffaad2240b44",
+    "examples/profiles_c.c 04d7e2f4309d5dd7a15d5e509c510d066b9d3686cfabb086608ffd14227465cf",
+    "examples/profiles.xl a71934940be64e57860f5ac731a84040bd77ac6572ec5cc3a0b9a6a985a9211e",
+    "include/xrt_ini.h e8a5c5b581cefe878659be3e3578a7c2ff6d3603638cd9de708a233a447b03ce",
+    "ini_native.c 83b079bde4dd5a44d9af07d4c5367db926a9e1352e56934eb76a0cd7068fcbb1",
+    "README.md 8672c1fd3ad63c37464318cafc982f97915ef6d2b0d4cf1b2028a806246f8106",
+    "src/ini.xl 1030b5a4ef32f896952821a9d6b9af36e4c20a67e6ea2a3e928a110bf913ed43",
+    "test/aot_float_core.xl 7095cd129ccce59acc5c68b52489c840cc83a1f2ab534286f13e8137fb64e38c",
+    "test/boundaries.xl c48bb833defaf190ebc40c29555cd5e14e2824e137f882c95127a6ddfebbdacf",
+    "test/check_gate_diagnostics.ps1 3c6e0caa6bd581ab08df4720dced547893671268bbb31998a5153f96323a372c",
+    "test/check.ps1 e6c153083fe48a3d4fcc33e017be8005b8050cf21d658fe77221274b59ee2f4c",
+    "test/check.sh 8fc88b38eb08ed708a24d2c16f79b464de077b48a888ed579960a0a3d2a7b775",
+    "test/gate_probe_c.c 346e88899b53deb8c095bc6a4875f5d7fa5f5f662ea1b33823cb2412cfef0811",
+    "test/interop.c 8c32ca2bd275900a87a369d69021de602a87d32ef113aed97df9cf81d46de95e",
+    "test/interop.py 69da595a8dbadd23ab76a8967d434bc97e69eca3cd295ff523bdc3fbd337c64f",
+    "test/interpolation_depth.xl 9c626e94970784674a93bfe864d574775c6ddfc8477c8261d07624deea267ad0",
+    "test/interpolation_refs.xl 44a78bad6e8f99110fc9936335f9c9cf288da20cca668474ef7dbc8c34619946",
+    "test/output_limits.xl 20531dcfc5c88be8c23acc1331b0598ba627cdc7bab67ac92123ddff8b7bfcf3",
+    "test/owned_probe.xl cda0aa10fc721073c1c78b1fd8f176f0c19a9c34abcf4f2198c3c8bc2b9a1132",
+    "test/owned_results.xl 6112714d368c697f2335e4efdf99ca4080eb372e7def6e6fa8bc021f42f90b7b",
+    "test/private_config_constructor.xl 22a9654bde982670cf1d67e4a6571038418b6beee664f5dce183f259a54fd0c4",
+    "test/private_native.xl 92cd152a9c8a1e0b78457ae7fcccae7e9f288c9b057eaeae46d4ce53c56f017c",
+    "test/set_limits.xl d1e0f43def2a802ce493c373939590897974290286fab3088e34ec99ae1abbb5",
+    "test/test_ini.c 7b8fc652f6adeabd434eca735366f94411e40ab9b49b1c6719e7e05ecb01a81c",
+    "test/test_interpolation_depth.c 3d47b6f017a984a1b4f2c09376be1e59efb12380de53b4b27a7d36c7ffff0170",
+    "test/test_interpolation_refs.c f0a0f1633324f775526b4ef6b0fa4149da9f6eb026569d842435f79503f43a40",
+    "test/test_output_limits.c 9fd95160d6755bfc1310ac6d6d9ad5e27c866c468fbae6170814fed971c77ea2",
+    "test/test_owned_text.c 070477c4ba697b90147b8246e6deb81118d0cd76e7e8513fff1602a033e4e49c",
+    "test/test_set_limits.c d2181c24112ddd66e976621857565bfac2f0807a741a202da6e07255a691f3f6",
+    "test/test_stream_errors.c 896db3c6e525809f759b011a6ad4bcc3d118942b895b8f266d6d6403e1a0b4b3",
+    "test/test_updates.c 6a76e9cb1307cbe368ff28d0dacc8defdad64c41796032232feb27ae62672c1a",
+    "test/updates.xl 58cb692cf68e70e3be65a74d715bce5a938ad06bc9437f159769c6482268c29e",
+    "test/xrt_runtime.c 1f3a7ee2df2d895fcb01d7d9f1633641635936772d98fc2e0dfe681d98a370e4",
+    "xlang.package.json 57f391d0b8120ba30a37258e009a5da546e062b0b5bad6e298a487666f3a53e2",
+    "xrt_ini_internal.h af5df927114c5ba93c34c8ea38af0bd5c47a703b129f5c3057d2ea2e91ebc517",
+    "xrt_ini_model.c 0d0ed6208feb098910e6a0e1406ad75c1c5aaad46ef200eebedea2e5221bc31a",
+    "xrt_ini_parser.c 6909cc0090ba3f4e62887e6655868df4f57c081861cbb2c9eb8505af28bc47c9",
+    "xrt_ini_writer.c 694e796656ef55b39b900eaff820757e71b868846eade64b4459f070fdee6158"
+  ],
+  "metadataMatrix": {
+    "beforePass": 10,
+    "afterPass": 16,
+    "existingBodyAndClose": 14,
+    "fullMessageBytes": 447,
+    "baseline": {
+      "path": "F:/xlang-validation/ini-reader-preflight-20261204/red.json",
+      "bytes": 529,
+      "sha256": "3ae05a619f1f158017455ab43a222d6d3ccd69088ec44f535c3af14b73f7d97b"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/ini-reader-preflight-20261204/green.json",
+      "bytes": 198,
+      "sha256": "ee24c0f6abfc45b637c1338af9172c66d50769d1a61c518bf131af18035f588c"
+    }
+  },
+  "windows": {
+    "checks": 109,
+    "aot": 23,
+    "report": {
+      "path": "F:\\xlang-validation\\ini-reader-preflight-20261204\\win-final\\ini_guard_c4bcc85c41fc4d5bad34d2af5ebbaac2.report.json",
+      "bytes": 84284,
+      "sha256": "76350459237a967effada2f6dc204986dfb83e52acf484b19689418e34c1df47"
+    }
+  },
+  "linux": {
+    "aot": 23,
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak detection"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/ini-reader-preflight-20261204/linux-full-stream-7397da59/stdout.log",
+      "bytes": 33771,
+      "sha256": "5ffc60154e59d51bbdf9a2c3fd19132a871079340b50b429e32614007efc4796"
+    },
+    "trace": {
+      "path": "F:/xlang-validation/ini-reader-preflight-20261204/linux-full-stream-7397da59/trace.log",
+      "bytes": 512,
+      "sha256": "c86f578a195ddd883dc62a6d9a3f3b1090d8269abda593038ed1ce10494c91a4"
+    },
+    "result": {
+      "path": "F:/xlang-validation/ini-reader-preflight-20261204/linux-full-stream-7397da59/result.txt",
+      "bytes": 46,
+      "sha256": "9e1ed06fc3de45d28e83a9db05a54d1d57d15564b9aa8f7ecfd96ba984079c63"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/ini-reader-preflight-20261204/linux-full-stream-7397da59/inputs.before.sha256",
+      "bytes": 6476,
+      "sha256": "b19e41dea3b312c8b782a789b771226b440afda1d947bcb04a2f9bbbbb529322"
+    }
+  },
+  "installedLinuxSmoke": {
+    "filesystem": "WSL native, replayed byte-identical installed files",
+    "result": {
+      "path": "F:\\xlang-validation\\ini-reader-preflight-20261204\\linux-installed-stream-7572fe24/result.txt",
+      "bytes": 9,
+      "sha256": "a473a68c3ae7e452594a85ad042d3c0a5ed5c70c630ab3d86f2d0d1d973e229c"
+    },
+    "inputHashes": {
+      "path": "F:\\xlang-validation\\ini-reader-preflight-20261204\\linux-installed-stream-7572fe24/inputs.before.sha256",
+      "bytes": 276099,
+      "sha256": "cec4a4cf6611eac5d2eac8e44fea1d131c81b65ddb181a078c9715f49db740db"
+    },
+    "mountedAttempt": {
+      "exitCode": 124,
+      "perExampleLimitSeconds": 55,
+      "failedExample": "profiles.xl",
+      "diagnosis": "Direct execution from DrvFS did not finish within the limit; not counted as a passing run."
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\ini\\reader-preflight-20261204\\package.patch",
+    "bytes": 9904,
+    "sha256": "022c97fd9e459911edc6c53858fdc018024066ba26ad1e074a7e830fd81d1521"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/ini-reader-preflight-20261204/ini-reader-preflight-source-79d5c2b5.zip",
+    "bytes": 99385,
+    "sha256": "06f60199c28415ee926052a52ace212c7fb8912aa3c9c0db89bf2265cfc7612a"
+  },
+  "website": {
+    "path": "F:/xlang-validation/ini-reader-preflight-20261204/site-79d5c2b5/extlibs/ini.html",
+    "bytes": 15203,
+    "sha256": "d5d5808bde99d8c44a8274b67bc4839d9c7dae28b1d6d31051cb39fbce8c85b1"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/ini-reader-preflight-20261204/profiles_c.c.installed-windows.out",
+      "bytes": 67,
+      "sha256": "7ff62c8bae40dcaba83954dd0e2a9cdb9541e9e4abafa74bbb95ce92bcfb5e3f"
+    },
+    {
+      "path": "F:/xlang-validation/ini-reader-preflight-20261204/profiles.xl.installed-windows.out",
+      "bytes": 60,
+      "sha256": "f7745f70f913a652f47a4b1575eb32e2735b7dc389a4c3031cd95ca37ad7d6fd"
+    },
+    {
+      "path": "F:\\xlang-validation\\ini-reader-preflight-20261204\\linux-installed-stream-7572fe24/profiles_c.c.out",
+      "bytes": 60,
+      "sha256": "f7745f70f913a652f47a4b1575eb32e2735b7dc389a4c3031cd95ca37ad7d6fd"
+    },
+    {
+      "path": "F:\\xlang-validation\\ini-reader-preflight-20261204\\linux-installed-stream-7572fe24/profiles.xl.out",
+      "bytes": 60,
+      "sha256": "f7745f70f913a652f47a4b1575eb32e2735b7dc389a4c3031cd95ca37ad7d6fd"
+    }
+  ]
+}
