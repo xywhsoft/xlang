@@ -80,6 +80,38 @@ class BenchmarkAdmissionTests(unittest.TestCase):
         self.assertEqual(receipt['status'], 'benchmark-failed')
         self.assertNotIn('benchmarkPreflight', receipt)
 
+    def test_stdio_admission_ignores_only_installed_gui_changes(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            runtime, candidate = root / 'runtime', root / 'candidate'
+            runtime.mkdir()
+            candidate.mkdir()
+            for names, target in ((matrix.BASELINE_FILES, runtime), (matrix.CANDIDATE_FILES[:-1], candidate)):
+                for name in names:
+                    (target / name).write_text(target.name + name, encoding='utf8')
+            expected = {name: sha(candidate / name) for name in matrix.CANDIDATE_FILES[:-1]}
+            metadata = candidate / 'gui-candidate-build-inputs.json'
+            metadata.write_text(json.dumps(dict(
+                languageServerSha256=expected['xlang-ls.exe'], outputs={'xlang_ide': expected['xlang_ide.exe']},
+                runtimeLibrary={'sdkDllSha256': expected['xlang_ide_xge.dll']}, cLspEnabled=False)), encoding='utf8')
+            expected[metadata.name] = sha(metadata)
+            report = root / 'pair.json'
+            report.write_text(json.dumps(dict(platform='win_x64', candidateDirectory=str(candidate), candidate=expected,
+                liveReleaseAfter={name: sha(runtime / name) for name in matrix.BASELINE_FILES})), encoding='utf8')
+
+            for name in ('xlang_ide.exe', 'xlang_ide_xge.dll'):
+                (runtime / name).write_bytes(b'rebuilt installed GUI')
+            matrix.verify_candidate(report, runtime, analysis_only=True)
+            with self.assertRaisesRegex(ValueError, 'xlang_ide'):
+                matrix.verify_candidate(report, runtime)
+            before = (runtime / 'xlc.dll').read_bytes()
+            (runtime / 'xlc.dll').write_bytes(b'changed compiler')
+            with self.assertRaisesRegex(ValueError, 'xlc.dll'):
+                matrix.verify_candidate(report, runtime, analysis_only=True)
+            (runtime / 'xlc.dll').write_bytes(before)
+            (candidate / 'xlang_ide_xge.dll').write_bytes(b'changed candidate SDK')
+            with self.assertRaisesRegex(ValueError, 'xlang_ide_xge.dll'):
+                matrix.verify_candidate(report, runtime, analysis_only=True)
 
 class CheckpointTests(unittest.TestCase):
     def test_each_checkpoint_appends_only_new_rows(self):
@@ -481,8 +513,9 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         if repeatability:
             self.plan['calibrationPolicy'] = CALIBRATION_POLICY
             self.refresh_gates()
-        installed = {'xlang-ls.exe': 'baseline-hash', 'xl.dll': 'engine-hash',
-                     'xlc.dll': 'frontend-hash', 'xge.dll': 'xge-hash'}
+        installed = {'xlang-ls.exe': 'baseline-hash', 'xl.exe': 'compiler-hash', 'xl.dll': 'engine-hash',
+                     'xlc.dll': 'frontend-hash', 'xge.dll': 'xge-hash', 'xlang_ide_xge.dll': 'private-gui-hash',
+                     'xlang_ide.exe': 'gui-hash'}
         candidate = {'xlang-ls.exe': 'candidate-hash'}
         base_image = PureWindowsPath(r'D:\runtime\xlang-ls.exe')
         other_image = base_image
@@ -551,8 +584,14 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
             recorded['candidateReportSha256'] = preview_digest
             receipt.write_text(json.dumps(recorded), encoding='utf8')
             assembled = dict(report, matrixInput=dict(path=str(original), sha256=preview_digest))
+            assembled['liveReleaseAfter'] = report['liveReleaseAfter'].copy()
+            assembled['liveReleaseAfter']['xlang_ide_xge.dll'] = 'updated-installed-gui'
             self.assertEqual(check_matrix(receipt, 'comparison', assembled, 'assembled-hash'),
                              check_matrix(receipt, 'comparison', report, preview_digest))
+            assembled['liveReleaseAfter']['xlc.dll'] = 'updated-compiler'
+            with self.assertRaisesRegex(ValueError, 'different analysis baseline'):
+                check_matrix(receipt, 'comparison', assembled, 'assembled-hash')
+            assembled['liveReleaseAfter']['xlc.dll'] = report['liveReleaseAfter']['xlc.dll']
             original.write_text(json.dumps(dict(report, candidateVersion='other')), encoding='utf8')
             with self.assertRaisesRegex(ValueError, 'Evidence digest differs'):
                 check_matrix(receipt, 'comparison', assembled, 'assembled-hash')

@@ -162,9 +162,12 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
     if (mode in ('calibration', 'comparison') and 'matrixInput' in report and
             receipt['candidateReportSha256'] != report_digest):
         matrix_input, binding = reported_record(report['matrixInput'])
-        identity = ('platform', 'installedVersion', 'candidateVersion', 'liveReleaseAfter', 'candidate')
+        identity = ('platform', 'installedVersion', 'candidateVersion', 'candidate')
         require(all(matrix_input[field] == report[field] for field in identity),
                 'The original matrix input identifies a different candidate.')
+        recorded_baseline = matrix_input['liveReleaseAfter']
+        require(all(recorded_baseline[name] == baseline[name] for name in ANALYSIS_BASELINE_FILES),
+                'The original matrix input identifies a different analysis baseline.')
         report_digest = binding['sha256']
     require(receipt['schema'] == 1 and receipt['inputsVerified'] is True and receipt['mode'] == mode and
             receipt['candidateReportSha256'] == report_digest and receipt['installedHashes'] == recorded_baseline and
