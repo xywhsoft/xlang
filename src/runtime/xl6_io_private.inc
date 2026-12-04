@@ -21,6 +21,7 @@ static inline void xl6IoRestoreFailure(xerror* error)
  * extracts a byte view from its input representation. */
 bool xl6IoWriteFileView(xstrview path, const void* data, size_t size,
     int64_t mode, int64_t limit);
+int64_t xl6IoWriteSpan(void* handle, xbytesview view, int64_t limit, bool all);
 
 static inline bool xlir_io_size(int64_t count, size_t* size)
 { if (count < 0 || (uint64_t)count > SIZE_MAX) { xrtSetErrorKind(XERR_RANGE); return false; }

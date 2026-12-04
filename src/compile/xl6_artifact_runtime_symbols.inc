@@ -515,6 +515,7 @@ XL6_ARTIFACT_SYMBOL("xl6BufferIteratorHandlePolicyV1Get", BUFFER_ITERATOR)
  * rows do not register a language API or a TCC callable, and do not root a
  * component unless an already-resolved linkage target actually uses it. */
 XL6_ARTIFACT_SYMBOL("xl6IoWriteFileView", IO_WRITE_TEXT_FILE)
+XL6_ARTIFACT_SYMBOL("xl6IoWriteSpan", IO_WRITER_TEXT)
 XL6_ARTIFACT_SYMBOL("xl6CodeOwnerScopeForeign", CODE_LEASE)
 XL6_ARTIFACT_SYMBOL("xl6CollectionIdentityEnterV1", SEQUENCE)
 XL6_ARTIFACT_SYMBOL("xl6CollectionIdentityLeaveV1", SEQUENCE)

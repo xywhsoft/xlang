@@ -1,0 +1,14 @@
+string output = "build/test/xrt_product_trim_io_stream.data"
+auto writer = io.openWriter(output, io.truncate)
+assert writer.write("ab\0suffix", 3) == 3
+writer.writeAll("终")
+writer.close()
+
+auto reader = io.openReader(output)
+assert reader.read(2) == b"ab"
+assert reader.readExact(4) == b"\x00\xe7\xbb\x88"
+assert reader.read(1) == b""
+reader.close()
+
+assert file.delete(output)
+writeln("transferred stream data")

@@ -47,12 +47,14 @@ def audit(root,build,run):
                     for owner,getter in re.findall(r'XL6_NATIVE_RESOURCE_POLICY\((?:"\w+"|NULL),(\w+),(\w+)\)',(root/'src/runtime/xl6_native_resource_policies.inc').read_text()):resident[getter]=owner
                 assert symbol in resident and resident[symbol] in closed,(name,'missing resident dependency',symbol)
         assert not missing,(name,'missing native modules',missing)
-        if name=='IO_READER_DATA':
+        if name=='IO_READER_ALL':
             reduced=expand((modules-{'XRT_MODULE_IO_BUFFER'})|{'XRT_MODULE_IO'},name+'.missing-buffer')
             assert 'xrtReaderReadAll' in {s.decode() for s in symbols}
             assert not(native['xrtReaderReadAll']&({'NULL'}|reduced));negative+=1
-        if name=='IO_WRITE_TEXT_FILE':
-            assert not any(module.startswith('XRT_MODULE_VALUE') or module=='XRT_MODULE_BUFFER' for module in available)
+        if name in ('IO_READER_DATA','IO_WRITER_DATA','IO_WRITER_TEXT','IO_WRITE_TEXT_FILE'):
+            assert not ({'XRT_MODULE_BUFFER','XRT_MODULE_IO_BUFFER'} & available)
+        if name in ('IO_READER_INTO','IO_WRITER_TEXT','IO_WRITER_BUFFER_DATA','IO_WRITE_TEXT_FILE'):
+            assert not any(module.startswith('XRT_MODULE_VALUE') for module in available)
         proofs.append(dict(Component=name,NativeModules=sorted(modules),UndefinedSymbols=len(symbols)))
-    assert len(proofs)==22 and negative==1
+    assert len(proofs)==26 and negative==1
     return proofs

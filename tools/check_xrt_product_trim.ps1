@@ -362,6 +362,13 @@ $cases = @(
         ExpectedOutput = "wrote text without boxed bytes`n"
     },
     @{
+        Name = "io_stream"
+        Source = "test\cases\stdlib_io_stream_trim.xl"
+        Required = @("XRT_MODULE_IO_FILE", "XRT_MODULE_VALUE")
+        Forbidden = @("XRT_MODULE_BUFFER", "XRT_MODULE_IO_BUFFER")
+        ExpectedOutput = "transferred stream data`n"
+    },
+    @{
         Name = "class_lifetime"
         Source = "test\cases\cgen_class_lifetime_trim.xl"
         Required = @("XRT_MODULE_VALUE_GRAPH")

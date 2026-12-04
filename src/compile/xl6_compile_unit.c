@@ -705,10 +705,10 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_io_read_file.c",NULL,0,{"XRT_MODULE_IO_FILE","XRT_MODULE_IO_BUFFER","XRT_MODULE_BUFFER","XRT_MODULE_VALUE"}},
     {"src/runtime/xl6_io_write_file.c",D(R(IO_WRITE_TEXT_FILE)),{"XRT_MODULE_VALUE"}},
     {"src/runtime/xl6_io_reader.c",D(R(NATIVE_HANDLE)),{"XRT_MODULE_IO"}},
-    {"src/runtime/xl6_io_reader_data.c",NULL,0,{"XRT_MODULE_IO_BUFFER","XRT_MODULE_BUFFER","XRT_MODULE_VALUE"}},
+    {"src/runtime/xl6_io_reader_data.c",D(),{"XRT_MODULE_IO","XRT_MODULE_VALUE"}},
     {"src/runtime/xl6_io_reader_position.c",NULL,0,{"XRT_MODULE_IO"}},
     {"src/runtime/xl6_io_writer.c",D(R(NATIVE_HANDLE)),{"XRT_MODULE_IO"}},
-    {"src/runtime/xl6_io_writer_data.c",NULL,0,{"XRT_MODULE_IO","XRT_MODULE_BUFFER","XRT_MODULE_VALUE"}},
+    {"src/runtime/xl6_io_writer_data.c",D(R(IO_WRITER_TEXT)),{"XRT_MODULE_VALUE"}},
     {"src/runtime/xl6_io_writer_position.c",NULL,0,{"XRT_MODULE_IO"}},
     {"src/runtime/xl6_io_line.c",D(R(NATIVE_HANDLE)),{"XRT_MODULE_IO_LINE"}},
     {"src/runtime/xl6_io_copy.c",NULL,0,{"XRT_MODULE_IO"}},
@@ -1092,6 +1092,10 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_text_piece_count.c",D(),{"XRT_MODULE_STRING_SPLIT","XRT_MODULE_UNICODE_TEXT"}},
     {"src/runtime/xl6_io_write_text_file.c",D(),{"XRT_MODULE_IO_FILE","XRT_MODULE_FILE"}},
     {"src/runtime/xl6_io_write_buffer_file.c",D(R(IO_WRITE_TEXT_FILE)),{"XRT_MODULE_BUFFER"}},
+    {"src/runtime/xl6_io_reader_all.c",D(),{"XRT_MODULE_IO_BUFFER","XRT_MODULE_BUFFER","XRT_MODULE_VALUE"}},
+    {"src/runtime/xl6_io_reader_into.c",D(),{"XRT_MODULE_IO","XRT_MODULE_BUFFER"}},
+    {"src/runtime/xl6_io_writer_text.c",D(),{"XRT_MODULE_IO"}},
+    {"src/runtime/xl6_io_writer_buffer_data.c",D(R(IO_WRITER_TEXT)),{"XRT_MODULE_BUFFER"}},
 };
 _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) == XL6_ARTIFACT_RUNTIME_COUNT,
     "Every resident component needs one dependency descriptor");
