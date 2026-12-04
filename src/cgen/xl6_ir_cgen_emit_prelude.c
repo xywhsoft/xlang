@@ -125,6 +125,10 @@ static int xl6IrCgenEmitRuntimePrelude(
             "__declspec(dllimport)\n#endif\n"
             "extern void* volatile const* const xl6DeferredCleanupHeadV1;\n"
             "#if defined(__TINYC__)\n"
+            /* TinyCC spills an asm output before a C test. Branch on the
+             * aligned acquire observation directly when there is a label. */
+            "#define xlir_jump_if_leaf_cleanup_empty(label) \\\n"
+            "    __asm__ goto(\"cmpq $0, (%0)\\n\\tje %l1\" : : \"r\"(xl6DeferredCleanupHeadV1) : \"cc\", \"memory\" : label)\n"
             "#define xlir_leaf_cleanup_head() __extension__ ({ \\\n"
             "    void* head; \\\n"
             "    __asm__ __volatile__(\"movq (%1), %0\" : \"=r\"(head) : \"r\"(xl6DeferredCleanupHeadV1) : \"memory\"); \\\n"
@@ -132,9 +136,11 @@ static int xl6IrCgenEmitRuntimePrelude(
             "})\n"
             "#else\n"
             "#define xlir_leaf_cleanup_head() __atomic_load_n(xl6DeferredCleanupHeadV1, __ATOMIC_ACQUIRE)\n"
+            "#define xlir_jump_if_leaf_cleanup_empty(label) do { if (xlir_leaf_cleanup_head()==NULL) goto label; } while (0)\n"
             "#endif\n"
             "#define xlir_complete_leaf_cleanup() (xlir_leaf_cleanup_head()==NULL || xl6ErrorScopeCompleteLeafCleanupV1())\n"
             "#else\n"
+            "#define xlir_jump_if_leaf_cleanup_empty(label) ((void)0)\n"
             "#define xlir_complete_leaf_cleanup() xl6ErrorScopeCompleteLeafCleanupV1()\n"
             "#endif\n", out);
     }

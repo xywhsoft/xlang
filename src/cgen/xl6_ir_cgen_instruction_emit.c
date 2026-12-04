@@ -835,12 +835,14 @@ static void xl6IrCgenEmitLeafCleanupBranch(XL6_Output* out,const XL6_IrInstructi
     if (test->trueTarget==following)
         xl6OutputPrintf(out,"    if (!xlir_complete_leaf_cleanup()) goto b%u;\n",
             (unsigned)test->falseTarget);
-    else if (test->falseTarget==following)
-        xl6OutputPrintf(out,"    if (xlir_complete_leaf_cleanup()) goto b%u;\n",
-            (unsigned)test->trueTarget);
-    else
-        xl6OutputPrintf(out,"    if (xlir_complete_leaf_cleanup()) goto b%u; else goto b%u;\n",
-            (unsigned)test->trueTarget,(unsigned)test->falseTarget);
+    else {
+        xl6OutputPrintf(out,"    xlir_jump_if_leaf_cleanup_empty(b%u);\n"
+            "    if (xl6ErrorScopeCompleteLeafCleanupV1()) goto b%u;",
+            (unsigned)test->trueTarget,(unsigned)test->trueTarget);
+        if (test->falseTarget!=following)
+            xl6OutputPrintf(out," else goto b%u;",(unsigned)test->falseTarget);
+        xl6OutputPuts("\n",out);
+    }
 }
 
 static void xl6IrCgenEmitStackArrayIndexTest(XL6_Output* out,const XL6_IrModule* module,
