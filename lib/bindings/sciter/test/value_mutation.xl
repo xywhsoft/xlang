@@ -1,0 +1,137 @@
+import sciter
+
+func newValue(sciter.Window window) as sciter.Value
+    auto status, value = window.newValue()
+    if status != sciter.HV_OK or value == null then throw RuntimeError "Cannot create Sciter test value" end
+    return value
+end
+
+func checkScalars(sciter.Window window, bool legacy)
+    auto value = newValue(window)
+
+    assert(value.setInteger(1, sciter.T_BOOL) == sciter.HV_OK)
+    auto boolStatus, boolTag, boolUnits = value.typeInfo()
+    auto intStatus, integer = value.integer()
+    assert(boolStatus == sciter.HV_OK and boolTag == sciter.T_BOOL and boolUnits == 0)
+    assert(intStatus == sciter.HV_OK and integer == 1)
+
+    assert(value.setFloating(12.25, sciter.T_LENGTH, sciter.UT_PX) == sciter.HV_OK)
+    auto lengthStatus, lengthTag, lengthUnits = value.typeInfo()
+    auto floatStatus, floating = value.floating()
+    assert(lengthStatus == sciter.HV_OK and lengthTag == sciter.T_LENGTH and lengthUnits == sciter.UT_PX)
+    assert(floatStatus == sciter.HV_OK and floating == 12.25)
+
+    int64 ticks = 133801632000000000
+    c_uint dateUnits = sciter.DT_HAS_DATE | sciter.DT_HAS_TIME | sciter.DT_UTC
+    assert(value.setInteger64(ticks, sciter.T_DATE, dateUnits) == sciter.HV_OK)
+    auto dateStatus, dateTag, flags = value.typeInfo()
+    auto ticksStatus, readTicks = value.integer64()
+    assert(dateStatus == sciter.HV_OK and dateTag == sciter.T_DATE and flags == sciter.DT_UTC)
+    assert(ticksStatus == sciter.HV_OK and readTicks == ticks)
+
+    c_uint numberTag = sciter.T_BIG_INT
+    if legacy then numberTag = sciter.T_CURRENCY end
+    assert(value.setInteger64(-4294967297, numberTag) == sciter.HV_OK)
+    auto wideStatus, wide = value.integer64()
+    assert(wideStatus == sciter.HV_OK and wide == -4294967297)
+
+    string embedded = "值🙂\0é"
+    assert(value.setText(embedded, sciter.UT_STRING_ERROR) == sciter.HV_OK)
+    auto textStatus, textTag, textUnits = value.typeInfo()
+    assert(textStatus == sciter.HV_OK and textTag == sciter.T_STRING and textUnits == sciter.UT_STRING_ERROR)
+    auto cloneStatus, copy = value.clone()
+    if cloneStatus != sciter.HV_OK or copy == null then throw RuntimeError "Cannot clone Sciter value" end
+    assert(value.compare(copy) == sciter.HV_OK_TRUE)
+    assert(value.reset() == sciter.HV_OK)
+    auto resetStatus, resetTag, resetUnits = value.typeInfo()
+    assert(resetStatus == sciter.HV_OK and resetTag == sciter.T_UNDEFINED and resetUnits == 0)
+    assert(value.setText("") == sciter.HV_OK)
+    auto emptyStatus, empty = value.text()
+    if empty == null then throw RuntimeError "Empty Sciter string is missing" end
+    assert(emptyStatus == sciter.HV_OK and empty == "")
+    value.close()
+    assert(copy.compare(value) == sciter.CLOSED)
+    auto actualStatus, actual = copy.text()
+    if actual == null then throw RuntimeError "Sciter clone lost its text" end
+    assert(actualStatus == sciter.HV_OK and actual == embedded)
+    auto nativeStatus, isNative = copy.isNativeFunctor()
+    assert(nativeStatus == sciter.HV_OK and not isNative)
+    copy.close()
+end
+
+func checkCollections(sciter.Window window, bool legacy)
+    auto value = newValue(window)
+    auto item = newValue(window)
+    auto key = newValue(window)
+    assert(key.setText("词") == sciter.HV_OK)
+    assert(item.setInteger(42) == sciter.HV_OK)
+    assert(value.setItem(0, item) == sciter.HV_OK)
+    assert(item.setFloating(1.25) == sciter.HV_OK)
+    assert(value.setItem(1, item) == sciter.HV_OK)
+    auto countStatus, count = value.count()
+    assert(countStatus == sciter.HV_OK and count == 2)
+    auto firstStatus, first = value.item(0)
+    if firstStatus != sciter.HV_OK or first == null then throw RuntimeError "Sciter array lost an item" end
+    auto itemStatus, firstInteger = first.integer()
+    assert(itemStatus == sciter.HV_OK and firstInteger == 42)
+
+    assert(value.reset() == sciter.HV_OK)
+    assert(value.setKey(key, item) == sciter.HV_OK)
+    auto lookupStatus, found = value.lookup(key)
+    if lookupStatus != sciter.HV_OK or found == null then throw RuntimeError "Sciter map lost a key" end
+    assert(found.compare(item) == sciter.HV_OK_TRUE)
+    assert(key.setText("missing") == sciter.HV_OK)
+    auto missingStatus, missing = value.lookup(key)
+    if missingStatus != sciter.HV_OK or missing == null then throw RuntimeError "Sciter missing key did not produce a value" end
+    auto typeStatus, tag, units = missing.typeInfo()
+    assert(typeStatus == sciter.HV_OK and tag == sciter.T_UNDEFINED)
+
+    assert(value.toString(sciter.CVT_JSON_LITERAL) == sciter.HV_OK)
+    auto jsonStatus, output = value.text()
+    if jsonStatus != sciter.HV_OK or output == null then throw RuntimeError "Sciter JSON is missing" end
+    assert(value.fromString(output, sciter.CVT_JSON_LITERAL) == 0)
+    assert(key.setText("词") == sciter.HV_OK)
+    auto roundtripStatus, roundtrip = value.lookup(key)
+    if roundtripStatus != sciter.HV_OK or roundtrip == null then throw RuntimeError "Sciter JSON lost a key" end
+    assert(roundtrip.compare(found) == sciter.HV_OK_TRUE)
+    auto incomplete = value.fromString("[1,2", sciter.CVT_JSON_LITERAL)
+    if legacy then
+        assert(incomplete == 4)
+    else
+        assert(incomplete == 0)
+    end
+end
+
+func checkOwners(string directory)
+    sciter.Window classic = sciter.Window(sciter.enginePath(directory, true), true)
+    sciter.Window standard = sciter.Window(sciter.enginePath(directory))
+    sciter.Window second = sciter.Window(sciter.enginePath(directory))
+    auto classicValue = newValue(classic)
+    auto standardValue = newValue(standard)
+    auto secondValue = newValue(second)
+    assert(classicValue.compare(standardValue) == sciter.WRONG_ENGINE)
+    assert(standardValue.setItem(0, secondValue) == sciter.HV_BAD_PARAMETER)
+    assert(standardValue.setKey(secondValue, standardValue) == sciter.HV_BAD_PARAMETER)
+    auto status, result = standardValue.lookup(classicValue)
+    assert(status == sciter.WRONG_ENGINE and result == null)
+    classic.close()
+    standard.close()
+    auto cloneStatus, expired = standardValue.clone()
+    assert(cloneStatus == sciter.CLOSED and expired == null)
+    assert(standardValue.fromString("1") == sciter.CLOSED)
+    second.close()
+end
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for legacy in [true, false]
+        auto window = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+        window.html("<html><body></body></html>")
+        checkScalars(window, legacy)
+        checkCollections(window, legacy)
+        window.close()
+    end
+    checkOwners(directory)
+    println("Sciter value mutation API ok")
+    return 0
+end

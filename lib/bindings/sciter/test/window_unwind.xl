@@ -1,0 +1,10 @@
+import sciter
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(directory, true), true)
+    window.html("<html><body></body></html>")
+    auto status, value = window.evalValue("[1, 2, 3]")
+    if status != sciter.HV_OK or value == null then throw RuntimeError "Sciter unwind setup failed" end
+    throw RuntimeError "Sciter window failure sentinel"
+end

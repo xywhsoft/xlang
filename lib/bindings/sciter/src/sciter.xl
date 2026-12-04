@@ -23,6 +23,19 @@ extern "xl_sciter_value_count" @header("sciter_binding_abi.h") @no_raise @c_outp
 extern "xl_sciter_value_item" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,2) func _valueItem(point handle, c_int index) as (c_int,point)
 extern "xl_sciter_value_key" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,2) func _valueKey(point handle, c_int index) as (c_int,point)
 extern "xl_sciter_value_isolate" @header("sciter_binding_abi.h") @no_raise func _valueIsolate(point handle) as c_int
+extern "xl_sciter_value_reset" @header("sciter_binding_abi.h") @no_raise func _valueReset(point handle) as c_int
+extern "xl_sciter_value_clone" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1) func _valueClone(point handle) as (c_int,point)
+extern "xl_sciter_value_compare" @header("sciter_binding_abi.h") @no_raise func _valueCompare(point handle, point other) as c_int
+extern "xl_sciter_value_set_int" @header("sciter_binding_abi.h") @no_raise func _valueSetInt(point handle, c_int number, c_uint tag, c_uint units) as c_int
+extern "xl_sciter_value_set_int64" @header("sciter_binding_abi.h") @no_raise func _valueSetInt64(point handle, int64 number, c_uint tag, c_uint units) as c_int
+extern "xl_sciter_value_set_float" @header("sciter_binding_abi.h") @no_raise func _valueSetFloat(point handle, c_double number, c_uint tag, c_uint units) as c_int
+extern "xl_sciter_value_set_text" @header("sciter_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _valueSetText(point handle, string data, c_uint units) as c_int
+extern "xl_sciter_value_set_item" @header("sciter_binding_abi.h") @no_raise func _valueSetItem(point handle, c_int index, point item) as c_int
+extern "xl_sciter_value_lookup" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,2) func _valueLookup(point handle, point key) as (c_int,point)
+extern "xl_sciter_value_set_key" @header("sciter_binding_abi.h") @no_raise func _valueSetKey(point handle, point key, point item) as c_int
+extern "xl_sciter_value_to_string" @header("sciter_binding_abi.h") @no_raise func _valueToString(point handle, c_uint mode) as c_int
+extern "xl_sciter_value_from_string" @header("sciter_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _valueFromString(point handle, string data, c_uint mode) as int64
+extern "xl_sciter_value_is_native_functor" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1) func _valueIsNativeFunctor(point handle) as (c_int,c_int)
 extern "xl_sciter_free" @header("sciter_binding_abi.h") @no_raise func _free(point data)
 
 export const c_int HV_OK_TRUE = -1
@@ -33,6 +46,7 @@ export const c_int CLOSED = -1000
 export const c_int BAD_INPUT = -1001
 export const c_int NO_MEMORY = -1002
 export const c_int EVAL_FAILED = -1003
+export const c_int WRONG_ENGINE = -1004
 
 export const c_uint T_UNDEFINED = 0
 export const c_uint T_NULL = 1
@@ -67,6 +81,38 @@ export const c_uint UT_OBJECT_NATIVE = 3
 export const c_uint UT_OBJECT_FUNCTION = 4
 export const c_uint UT_OBJECT_ERROR = 5
 export const c_uint UT_OBJECT_BUFFER = 6
+
+export const c_uint UT_EM = 1
+export const c_uint UT_EX = 2
+export const c_uint UT_PR = 3
+export const c_uint UT_SP = 4
+export const c_uint UT_PX = 7
+export const c_uint UT_IN = 8
+export const c_uint UT_CM = 9
+export const c_uint UT_MM = 10
+export const c_uint UT_PT = 11
+export const c_uint UT_PC = 12
+export const c_uint UT_DIP = 13
+export const c_uint UT_URL = 16
+export const c_uint UT_PR_WIDTH = 16
+export const c_uint UT_PR_HEIGHT = 17
+export const c_uint UT_PR_VIEW_WIDTH = 18
+export const c_uint UT_PR_VIEW_HEIGHT = 19
+export const c_uint UT_PR_VIEW_MIN = 20
+export const c_uint UT_PR_VIEW_MAX = 21
+export const c_uint UT_REM = 22
+export const c_uint UT_PPX = 23
+export const c_uint UT_CH = 24
+
+export const c_uint DT_HAS_DATE = 1
+export const c_uint DT_HAS_TIME = 2
+export const c_uint DT_HAS_SECONDS = 4
+export const c_uint DT_UTC = 16
+
+export const c_uint CVT_SIMPLE = 0
+export const c_uint CVT_JSON_LITERAL = 1
+export const c_uint CVT_JSON_MAP = 2
+export const c_uint CVT_XJSON_LITERAL = 3
 
 export class Value
     private point handle
@@ -154,6 +200,67 @@ export class Value
 
     func isolate() as c_int
         return _valueIsolate(self.handle)
+    end
+
+    func reset() as c_int
+        return _valueReset(self.handle)
+    end
+
+    func clone() as (c_int,Value?)
+        auto copy = Value()
+        auto status, handle = _valueClone(self.handle)
+        copy.handle = handle
+        if handle == null then return status, null end
+        return status, copy
+    end
+
+    func compare(Value other) as c_int
+        return _valueCompare(self.handle, other.handle)
+    end
+
+    func setInteger(c_int number, c_uint tag=T_INT, c_uint units=0) as c_int
+        return _valueSetInt(self.handle, number, tag, units)
+    end
+
+    func setInteger64(int64 number, c_uint tag, c_uint units=0) as c_int
+        return _valueSetInt64(self.handle, number, tag, units)
+    end
+
+    func setFloating(c_double number, c_uint tag=T_FLOAT, c_uint units=0) as c_int
+        return _valueSetFloat(self.handle, number, tag, units)
+    end
+
+    func setText(string data, c_uint units=UT_STRING_STRING) as c_int
+        return _valueSetText(self.handle, data, units)
+    end
+
+    func setItem(c_int index, Value item) as c_int
+        return _valueSetItem(self.handle, index, item.handle)
+    end
+
+    func lookup(Value key) as (c_int,Value?)
+        auto child = Value()
+        auto status, handle = _valueLookup(self.handle, key.handle)
+        child.handle = handle
+        if handle == null then return status, null end
+        return status, child
+    end
+
+    func setKey(Value key, Value item) as c_int
+        return _valueSetKey(self.handle, key.handle, item.handle)
+    end
+
+    func toString(c_uint mode=CVT_SIMPLE) as c_int
+        return _valueToString(self.handle, mode)
+    end
+
+    func fromString(string data, c_uint mode=CVT_SIMPLE) as int64
+        return _valueFromString(self.handle, data, mode)
+    end
+
+    func isNativeFunctor() as (c_int,bool)
+        auto status, result = _valueIsNativeFunctor(self.handle)
+        return status, result != 0
     end
 end
 

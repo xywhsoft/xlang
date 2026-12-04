@@ -29,6 +29,19 @@ struct SciterOperations {
     int (*value_item)(SciterValue *, int, SciterValue **);
     int (*value_key)(SciterValue *, int, SciterValue **);
     int (*value_isolate)(SciterValue *);
+    int (*value_reset)(SciterValue *);
+    int (*value_clone)(SciterValue *, SciterValue **);
+    int (*value_compare)(SciterValue *, SciterValue *);
+    int (*value_set_int)(SciterValue *, int, unsigned, unsigned);
+    int (*value_set_int64)(SciterValue *, int64_t, unsigned, unsigned);
+    int (*value_set_float)(SciterValue *, double, unsigned, unsigned);
+    int (*value_set_text)(SciterValue *, const char *, size_t, unsigned);
+    int (*value_set_item)(SciterValue *, int, SciterValue *);
+    int (*value_lookup)(SciterValue *, SciterValue *, SciterValue **);
+    int (*value_set_key)(SciterValue *, SciterValue *, SciterValue *);
+    int (*value_to_string)(SciterValue *, unsigned);
+    int64_t (*value_from_string)(SciterValue *, const char *, size_t, unsigned);
+    int (*value_is_native_functor)(SciterValue *, int *);
 };
 
 extern const SciterOperations legacy_sciter;

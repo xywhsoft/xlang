@@ -16,7 +16,8 @@ enum {
     XL_SCITER_CLOSED = -1000,
     XL_SCITER_BAD_INPUT = -1001,
     XL_SCITER_NO_MEMORY = -1002,
-    XL_SCITER_EVAL_FAILED = -1003
+    XL_SCITER_EVAL_FAILED = -1003,
+    XL_SCITER_WRONG_ENGINE = -1004
 };
 
 int xl_sciter_eval_value(void *window, const char *source, size_t length, void **result);
@@ -33,6 +34,19 @@ int xl_sciter_value_count(void *value, int *result);
 int xl_sciter_value_item(void *value, int index, void **result);
 int xl_sciter_value_key(void *value, int index, void **result);
 int xl_sciter_value_isolate(void *value);
+int xl_sciter_value_reset(void *value);
+int xl_sciter_value_clone(void *value, void **result);
+int xl_sciter_value_compare(void *value, void *other);
+int xl_sciter_value_set_int(void *value, int number, unsigned type, unsigned units);
+int xl_sciter_value_set_int64(void *value, int64_t number, unsigned type, unsigned units);
+int xl_sciter_value_set_float(void *value, double number, unsigned type, unsigned units);
+int xl_sciter_value_set_text(void *value, const char *data, size_t length, unsigned units);
+int xl_sciter_value_set_item(void *value, int index, void *item);
+int xl_sciter_value_lookup(void *value, void *key, void **result);
+int xl_sciter_value_set_key(void *value, void *key, void *item);
+int xl_sciter_value_to_string(void *value, unsigned mode);
+int64_t xl_sciter_value_from_string(void *value, const char *data, size_t length, unsigned mode);
+int xl_sciter_value_is_native_functor(void *value, int *result);
 void xl_sciter_free(void *data);
 #ifdef __cplusplus
 }

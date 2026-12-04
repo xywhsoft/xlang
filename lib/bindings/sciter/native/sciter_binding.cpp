@@ -166,6 +166,114 @@ XL_EXPORT int xl_sciter_value_isolate(void *opaque)
     return value ? value->ops->value_isolate(value) : XL_SCITER_CLOSED;
 }
 
+XL_EXPORT int xl_sciter_value_reset(void *opaque)
+{
+    auto *value = static_cast<SciterValue *>(opaque);
+    return value ? value->ops->value_reset(value) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_value_clone(void *opaque, void **result)
+{
+    auto *value = static_cast<SciterValue *>(opaque);
+    SciterValue *clone = nullptr;
+    int status = value ? value->ops->value_clone(value, &clone) : XL_SCITER_CLOSED;
+    *result = clone;
+    return status;
+}
+
+static bool matching_engines(const SciterValue *value, const SciterValue *other)
+{
+    return value->ops == other->ops;
+}
+
+XL_EXPORT int xl_sciter_value_compare(void *opaque, void *other)
+{
+    auto *value = static_cast<SciterValue *>(opaque);
+    auto *peer = static_cast<SciterValue *>(other);
+    if (!value || !peer) return XL_SCITER_CLOSED;
+    if (!matching_engines(value, peer)) return XL_SCITER_WRONG_ENGINE;
+    return value->ops->value_compare(value, peer);
+}
+
+template<auto operation, typename Number>
+int set_number(void *opaque, Number number, unsigned type, unsigned units)
+{
+    auto *value = static_cast<SciterValue *>(opaque);
+    return value ? (value->ops->*operation)(value, number, type, units) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_value_set_int(void *opaque, int number, unsigned type, unsigned units)
+{
+    return set_number<&SciterOperations::value_set_int>(opaque, number, type, units);
+}
+
+XL_EXPORT int xl_sciter_value_set_int64(void *opaque, int64_t number, unsigned type, unsigned units)
+{
+    return set_number<&SciterOperations::value_set_int64>(opaque, number, type, units);
+}
+
+XL_EXPORT int xl_sciter_value_set_float(void *opaque, double number, unsigned type, unsigned units)
+{
+    return set_number<&SciterOperations::value_set_float>(opaque, number, type, units);
+}
+
+XL_EXPORT int xl_sciter_value_set_text(void *opaque, const char *data, size_t length, unsigned units)
+{
+    auto *value = static_cast<SciterValue *>(opaque);
+    return value ? value->ops->value_set_text(value, data, length, units) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_value_set_item(void *opaque, int index, void *item)
+{
+    auto *value = static_cast<SciterValue *>(opaque);
+    auto *child = static_cast<SciterValue *>(item);
+    if (!value || !child) return XL_SCITER_CLOSED;
+    if (!matching_engines(value, child)) return XL_SCITER_WRONG_ENGINE;
+    return value->ops->value_set_item(value, index, child);
+}
+
+XL_EXPORT int xl_sciter_value_lookup(void *opaque, void *key, void **result)
+{
+    auto *value = static_cast<SciterValue *>(opaque);
+    auto *key_value = static_cast<SciterValue *>(key);
+    *result = nullptr;
+    if (!value || !key_value) return XL_SCITER_CLOSED;
+    if (!matching_engines(value, key_value)) return XL_SCITER_WRONG_ENGINE;
+    SciterValue *child = nullptr;
+    int status = value->ops->value_lookup(value, key_value, &child);
+    *result = child;
+    return status;
+}
+
+XL_EXPORT int xl_sciter_value_set_key(void *opaque, void *key, void *item)
+{
+    auto *value = static_cast<SciterValue *>(opaque);
+    auto *key_value = static_cast<SciterValue *>(key);
+    auto *child = static_cast<SciterValue *>(item);
+    if (!value || !key_value || !child) return XL_SCITER_CLOSED;
+    if (!matching_engines(value, key_value) || !matching_engines(value, child))
+        return XL_SCITER_WRONG_ENGINE;
+    return value->ops->value_set_key(value, key_value, child);
+}
+
+XL_EXPORT int xl_sciter_value_to_string(void *opaque, unsigned mode)
+{
+    auto *value = static_cast<SciterValue *>(opaque);
+    return value ? value->ops->value_to_string(value, mode) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int64_t xl_sciter_value_from_string(void *opaque, const char *data, size_t length, unsigned mode)
+{
+    auto *value = static_cast<SciterValue *>(opaque);
+    if (!value) return XL_SCITER_CLOSED;
+    return value->ops->value_from_string(value, data, length, mode);
+}
+
+XL_EXPORT int xl_sciter_value_is_native_functor(void *opaque, int *result)
+{
+    return get_value<&SciterOperations::value_is_native_functor>(opaque, result);
+}
+
 XL_EXPORT void xl_sciter_free(void *data)
 {
     std::free(data);

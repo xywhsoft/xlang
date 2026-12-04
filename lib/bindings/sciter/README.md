@@ -22,6 +22,20 @@ to request the engine's conversion of a script object to an SDK map or array.
 `Window.newValue()` creates a native undefined value. `setBinary` copies a
 length-bearing byte sequence into the SDK.
 
+`setInteger`, `setInteger64`, `setFloating`, and `setText` write through the
+SDK and accept its type and unit tags. `reset` clears the current value.
+`clone` uses the SDK's copy semantics and `compare` returns `HV_OK_TRUE` for
+an equal pair. `setItem`, `setKey`, and `lookup` work with live values from
+the same window, so a collection keeps its script objects in one owner.
+Mixing engine ABIs returns `WRONG_ENGINE`. Using another window on the same
+ABI returns `HV_BAD_PARAMETER`.
+
+`toString` changes the value in place. `fromString` keeps the backend's
+unsigned remainder in a signed 64-bit result and uses negative values for
+binding errors. Parsing behavior can differ by engine. For example, the
+pinned classic SDK reports four unparsed UTF-16 code units for `[1,2` in
+JSON literal mode, and the pinned standard SDK returns zero for that input.
+
 Value status codes `HV_OK`, `HV_OK_TRUE`, `HV_BAD_PARAMETER`, and
 `HV_INCOMPATIBLE_TYPE` follow the SDK. The bridge reports `BAD_INPUT` for an
 invalid encoding or unrepresentable length and `NO_MEMORY` for its own

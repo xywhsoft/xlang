@@ -1,0 +1,30 @@
+import sciter
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for legacy in [true, false]
+        auto window = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+        auto objectStatus, object = window.newValue()
+        auto keyStatus, key = window.newValue()
+        auto itemStatus, item = window.newValue()
+        if objectStatus != 0 or keyStatus != 0 or itemStatus != 0 or object == null or key == null or item == null then
+            throw RuntimeError "Cannot create Sciter values"
+        end
+        assert(key.setText("score") == sciter.HV_OK)
+        assert(item.setInteger(42) == sciter.HV_OK)
+        assert(object.setKey(key, item) == sciter.HV_OK)
+        auto status, copy = object.clone()
+        if status != sciter.HV_OK or copy == null then throw RuntimeError "Cannot copy Sciter map" end
+        assert(copy.toString(sciter.CVT_JSON_LITERAL) == sciter.HV_OK)
+        auto textStatus, json = copy.text()
+        if textStatus != sciter.HV_OK or json == null then throw RuntimeError "Cannot read Sciter JSON" end
+        assert(copy.fromString(json, sciter.CVT_JSON_LITERAL) == 0)
+        auto lookupStatus, score = copy.lookup(key)
+        if lookupStatus != sciter.HV_OK or score == null then throw RuntimeError "Cannot read copied score" end
+        auto intStatus, number = score.integer()
+        assert(intStatus == sciter.HV_OK and number == 42)
+        window.close()
+    end
+    println("Sciter value mutation example ok")
+    return 0
+end

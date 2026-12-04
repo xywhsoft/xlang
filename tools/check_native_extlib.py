@@ -50,17 +50,17 @@ def sha256(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
-def run(cmd, env, cwd, timeout=60):
+def run(cmd, env, cwd, timeout=60, expected_exit=0, diagnostic=None):
     result = subprocess.run([str(arg) for arg in cmd], env=env, cwd=cwd, timeout=timeout,
                             capture_output=True, encoding='utf-8', errors='replace')
-    if result.returncode:
+    if result.returncode != expected_exit or (diagnostic is not None and diagnostic not in result.stderr):
         raise RuntimeError(f'{[str(arg) for arg in cmd]} exited {result.returncode}: '
                            f'{result.stdout.strip()} {result.stderr.strip()}')
     return result.stdout.strip()
 
 
-def check_output(cmd, environ, work, expected, timeout, numeric_lines=0):
-    actual = run(cmd, environ, work, timeout=timeout)
+def check_output(cmd, environ, work, expected, timeout, numeric_lines=0, *, expected_exit=0, diagnostic=None):
+    actual = run(cmd, environ, work, timeout=timeout, expected_exit=expected_exit, diagnostic=diagnostic)
     if numeric_lines:
         lines = actual.splitlines()
         if (len(lines) != numeric_lines + 1 or lines[-1] != expected or
@@ -161,6 +161,11 @@ def main():
         cases = {**cases, 'examples/values.xl': 'Sciter values example ok',
                  'test/values.xl': 'Sciter values API ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
+        if 'test/value_mutation.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/value_mutation.xl': 'Sciter value mutation example ok',
+                          'test/value_mutation.xl': 'Sciter value mutation API ok'})
+        if 'test/window_unwind.xl' in metadata['coverage']['tests']:
+            cases['test/window_unwind.xl'] = ''
     if args.name == 'leveldb':
         tests = metadata.get('coverage', {}).get('tests', [])
         if 'test/leveldb_resources.xl' in tests:
@@ -342,9 +347,13 @@ def main():
                 environ['XLANG_PDF_FIXTURE'] = str(work / f'{path_prefix}{source.stem}-jit.pdf')
                 deploy_env['XLANG_PDF_FIXTURE'] = str(work / f'{path_prefix}{source.stem}-aot.pdf')
             numeric_lines = FREETYPE_TRACES.get(case, 0) if args.name == 'freetype' else 0
-            jit_output = check_output([cli, 'run', source], environ, cli.parent, expected, args.timeout, numeric_lines)
+            failure = ({'expected_exit': 1, 'diagnostic': 'Sciter window failure sentinel'}
+                       if args.name == 'sciter' and case == 'test/window_unwind.xl' else {})
+            jit_output = check_output([cli, 'run', source], environ, cli.parent, expected, args.timeout,
+                                      numeric_lines, **failure)
             run([cli, 'build', source, '-o', executable], environ, cli.parent, timeout=args.timeout)
-            aot_output = check_output([executable], deploy_env, work, expected, args.timeout, numeric_lines)
+            aot_output = check_output([executable], deploy_env, work, expected, args.timeout,
+                                      numeric_lines, **failure)
             if jit_output != aot_output:
                 raise RuntimeError(f'{source} printed different JIT and standalone AOT output')
             if args.name in KV_NAMES and not all(

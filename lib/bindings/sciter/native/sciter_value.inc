@@ -48,6 +48,35 @@ int init_value(Window *window, std::unique_ptr<Value> &value)
     return status;
 }
 
+template<typename Fill>
+int create_value(Window *window, SciterValue **result, Fill fill)
+{
+    if (!window) return XL_SCITER_CLOSED;
+    std::unique_ptr<Value> value;
+    int status = init_value(window, value);
+    if (status != HV_OK) return status;
+    status = fill(&value->data);
+    if (status != HV_OK) return status;
+    if (!window->handle) return XL_SCITER_CLOSED;
+    value->attach(window);
+    *result = value.release();
+    return HV_OK;
+}
+
+int wide_value_input(const char *source, size_t length, std::basic_string<WCHAR> &text)
+{
+    if ((!source && length) || length > (std::numeric_limits<UINT>::max)())
+        return XL_SCITER_BAD_INPUT;
+    try {
+        text = wide(source, length);
+        return HV_OK;
+    } catch (const std::bad_alloc &) {
+        return XL_SCITER_NO_MEMORY;
+    } catch (...) {
+        return XL_SCITER_BAD_INPUT;
+    }
+}
+
 int new_value(void *opaque, SciterValue **result)
 {
     auto *window = static_cast<Window *>(opaque);
@@ -63,26 +92,20 @@ int eval_value(void *opaque, const char *source, size_t length, SciterValue **re
 {
     auto *window = static_cast<Window *>(opaque);
     if (!window->handle) return XL_SCITER_CLOSED;
-    if ((!source && length) || length > (std::numeric_limits<UINT>::max)())
-        return XL_SCITER_BAD_INPUT;
-    try {
-        auto script = wide(source, length);
-        std::unique_ptr<Value> value;
-        int status = init_value(window, value);
-        if (status != HV_OK) return status;
-        static_assert(sizeof(VALUE) == sizeof(SCITER_VALUE), "Sciter value ABI");
-        bool evaluated = window->api->SciterEval(window->handle, script.c_str(),
-                            static_cast<UINT>(script.size()), reinterpret_cast<SCITER_VALUE *>(&value->data));
-        if (!window->handle) return XL_SCITER_CLOSED;
-        bool script_error = value->data.t == T_STRING && value->data.u == UT_STRING_ERROR;
-        value->attach(window);
-        *result = value.release();
-        return evaluated && !script_error ? static_cast<int>(HV_OK) : XL_SCITER_EVAL_FAILED;
-    } catch (const std::bad_alloc &) {
-        return XL_SCITER_NO_MEMORY;
-    } catch (...) {
-        return XL_SCITER_BAD_INPUT;
-    }
+    std::basic_string<WCHAR> script;
+    int status = wide_value_input(source, length, script);
+    if (status != HV_OK) return status;
+    std::unique_ptr<Value> value;
+    status = init_value(window, value);
+    if (status != HV_OK) return status;
+    static_assert(sizeof(VALUE) == sizeof(SCITER_VALUE), "Sciter value ABI");
+    bool evaluated = window->api->SciterEval(window->handle, script.c_str(),
+                        static_cast<UINT>(script.size()), reinterpret_cast<SCITER_VALUE *>(&value->data));
+    if (!window->handle) return XL_SCITER_CLOSED;
+    bool script_error = value->data.t == T_STRING && value->data.u == UT_STRING_ERROR;
+    value->attach(window);
+    *result = value.release();
+    return evaluated && !script_error ? static_cast<int>(HV_OK) : XL_SCITER_EVAL_FAILED;
 }
 
 void close_value(SciterValue *opaque)
@@ -191,17 +214,9 @@ template<auto getter>
 int value_element(SciterValue *opaque, int index, SciterValue **result)
 {
     auto *parent = static_cast<Value *>(opaque);
-    Window *window = parent->owner;
-    if (!window) return XL_SCITER_CLOSED;
-    std::unique_ptr<Value> child;
-    int status = init_value(window, child);
-    if (status != HV_OK) return status;
-    status = static_cast<int>((parent->api->*getter)(&parent->data, index, &child->data));
-    if (status != HV_OK) return status;
-    if (!window->handle) return XL_SCITER_CLOSED;
-    child->attach(window);
-    *result = child.release();
-    return HV_OK;
+    return create_value(parent->owner, result, [&](VALUE *child) {
+        return static_cast<int>((parent->api->*getter)(&parent->data, index, child));
+    });
 }
 
 int value_isolate(SciterValue *opaque)
@@ -209,4 +224,113 @@ int value_isolate(SciterValue *opaque)
     auto *value = static_cast<Value *>(opaque);
     if (!value->owner) return XL_SCITER_CLOSED;
     return static_cast<int>(value->api->ValueIsolate(&value->data));
+}
+
+int value_reset(SciterValue *opaque)
+{
+    auto *value = static_cast<Value *>(opaque);
+    if (!value->owner) return XL_SCITER_CLOSED;
+    return static_cast<int>(value->api->ValueClear(&value->data));
+}
+
+int value_clone(SciterValue *opaque, SciterValue **result)
+{
+    auto *value = static_cast<Value *>(opaque);
+    return create_value(value->owner, result, [&](VALUE *copy) {
+        return static_cast<int>(value->api->ValueCopy(copy, &value->data));
+    });
+}
+
+int owner_status(const Value *first, const Value *second)
+{
+    if (!first->owner || !second->owner) return XL_SCITER_CLOSED;
+    if (first->owner != second->owner) return HV_BAD_PARAMETER;
+    return HV_OK;
+}
+
+int value_compare(SciterValue *opaque, SciterValue *other)
+{
+    auto *value = static_cast<Value *>(opaque);
+    auto *peer = static_cast<Value *>(other);
+    int status = owner_status(value, peer);
+    if (status != HV_OK) return status;
+    UINT result = value->api->ValueCompare(&value->data, &peer->data);
+    if (result == static_cast<UINT>(HV_OK_TRUE)) return HV_OK_TRUE;
+    return static_cast<int>(result);
+}
+
+template<auto setter, typename Number>
+int value_set_number(SciterValue *opaque, Number number, unsigned type, unsigned units)
+{
+    auto *value = static_cast<Value *>(opaque);
+    if (!value->owner) return XL_SCITER_CLOSED;
+    return static_cast<int>((value->api->*setter)(&value->data, number, type, units));
+}
+
+int value_set_text(SciterValue *opaque, const char *data, size_t length, unsigned units)
+{
+    auto *value = static_cast<Value *>(opaque);
+    if (!value->owner) return XL_SCITER_CLOSED;
+    std::basic_string<WCHAR> text;
+    int status = wide_value_input(data, length, text);
+    if (status != HV_OK) return status;
+    return static_cast<int>(value->api->ValueStringDataSet(&value->data, text.c_str(),
+                           static_cast<UINT>(text.size()), units));
+}
+
+int value_set_item(SciterValue *opaque, int index, SciterValue *item)
+{
+    auto *parent = static_cast<Value *>(opaque);
+    auto *child = static_cast<Value *>(item);
+    int status = owner_status(parent, child);
+    if (status != HV_OK) return status;
+    return static_cast<int>(parent->api->ValueNthElementValueSet(&parent->data, index, &child->data));
+}
+
+int value_lookup(SciterValue *opaque, SciterValue *key_handle, SciterValue **result)
+{
+    auto *parent = static_cast<Value *>(opaque);
+    auto *key = static_cast<Value *>(key_handle);
+    int status = owner_status(parent, key);
+    if (status != HV_OK) return status;
+    return create_value(parent->owner, result, [&](VALUE *child) {
+        return static_cast<int>(parent->api->ValueGetValueOfKey(&parent->data, &key->data, child));
+    });
+}
+
+int value_set_key(SciterValue *opaque, SciterValue *key_handle, SciterValue *item)
+{
+    auto *parent = static_cast<Value *>(opaque);
+    auto *key = static_cast<Value *>(key_handle);
+    auto *child = static_cast<Value *>(item);
+    int status = owner_status(parent, key);
+    if (status != HV_OK) return status;
+    status = owner_status(parent, child);
+    if (status != HV_OK) return status;
+    return static_cast<int>(parent->api->ValueSetValueToKey(&parent->data, &key->data, &child->data));
+}
+
+int value_to_string(SciterValue *opaque, unsigned mode)
+{
+    auto *value = static_cast<Value *>(opaque);
+    if (!value->owner) return XL_SCITER_CLOSED;
+    return static_cast<int>(value->api->ValueToString(&value->data, mode));
+}
+
+int64_t value_from_string(SciterValue *opaque, const char *data, size_t length, unsigned mode)
+{
+    auto *value = static_cast<Value *>(opaque);
+    if (!value->owner) return XL_SCITER_CLOSED;
+    std::basic_string<WCHAR> text;
+    int status = wide_value_input(data, length, text);
+    if (status != HV_OK) return status;
+    return value->api->ValueFromString(&value->data, text.c_str(), static_cast<UINT>(text.size()), mode);
+}
+
+int value_is_native_functor(SciterValue *opaque, int *result)
+{
+    auto *value = static_cast<Value *>(opaque);
+    if (!value->owner) return XL_SCITER_CLOSED;
+    *result = value->api->ValueIsNativeFunctor(&value->data);
+    return HV_OK;
 }

@@ -56,7 +56,7 @@ std::basic_string<WCHAR> wide(const char *source, size_t length)
 
 UINT SC_CALLBACK on_engine_notification(LPSCITER_CALLBACK_NOTIFICATION notification, LPVOID tag)
 {
-    if (notification->code == SC_ENGINE_DESTROYED) {
+    if (tag && notification->code == SC_ENGINE_DESTROYED) {
         auto *window = static_cast<Window *>(tag);
         window->handle = nullptr;
         clear_window_values(window);
@@ -168,9 +168,11 @@ void close_window(void *opaque)
     std::unique_ptr<Window> window(static_cast<Window *>(opaque));
     clear_window_values(window.get());
     if (!window->handle) return;
-    window->api->SciterSetCallback(window->handle, nullptr, nullptr);
+    // Keep the host callback installed until native teardown completes.
 #ifdef SCITER_STANDARD
     window->api->SciterWindowExec(window->handle, SCITER_WINDOW_SET_STATE, SCITER_WINDOW_STATE_CLOSED, 1);
+    if (window->handle)
+        window->api->SciterSetCallback(window->handle, on_engine_notification, nullptr);
 #elif defined(_WIN32)
     if (IsWindow(window->handle)) DestroyWindow(window->handle);
 #else
@@ -259,4 +261,10 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             value_get<&ISciterAPI::ValueFloatData, double>, value_text,
                                             value_bytes, value_set_bytes, value_get<&ISciterAPI::ValueElementsCount, int>,
                                             value_element<&ISciterAPI::ValueNthElementValue>,
-                                            value_element<&ISciterAPI::ValueNthElementKey>, value_isolate};
+                                            value_element<&ISciterAPI::ValueNthElementKey>, value_isolate,
+                                            value_reset, value_clone, value_compare,
+                                            value_set_number<&ISciterAPI::ValueIntDataSet, int>,
+                                            value_set_number<&ISciterAPI::ValueInt64DataSet, int64_t>,
+                                            value_set_number<&ISciterAPI::ValueFloatDataSet, double>,
+                                            value_set_text, value_set_item, value_lookup, value_set_key,
+                                            value_to_string, value_from_string, value_is_native_functor};
