@@ -61,7 +61,8 @@ export extern "xge_svg_paint" class SvgPaint @header("xge3_runtime.h") @lifetime
  extern "xgeSvgPaintOpacitySet" @no_raise @c_result("status",0) func setOpacity(c_float opacity)
  extern "xgeSvgPaintOpacityGet" @no_raise @c_output(1,0) func getOpacity() as c_float
  extern "xgeSvgPaintVisibleSet" @no_raise @c_result("status",0) func setVisible(c_int visible)
- extern "xgeSvgPaintVisibleGet" @no_raise @c_output(1,0) func getVisible() as c_int
+ // Visibility only reads native state and returns its status directly.
+ extern "xgeSvgPaintVisibleGet" @no_raise @pure @nonblocking @c_output(1,0,leaf) func getVisible() as c_int
  extern "xgeSvgPaintBlendSet" @no_raise @c_result("status",0) func setBlend(c_int blend)
  extern "xgeSvgPaintBlendGet" @no_raise @c_output(1,0) func getBlend() as c_int
  extern "xgeSvgPaintMaskShapeSet" @no_raise @c_result("status",0) func setMask(Shape shape,c_int method)

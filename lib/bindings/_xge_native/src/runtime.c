@@ -1180,7 +1180,7 @@ const XL6_ForeignViewDescriptorV1* xl6Xge3SvgPolicyGet(void)
     static const XL6_ForeignViewDescriptorV1 value={
         sizeof(value),XL6_FOREIGN_VIEW_V1_TAG,"xge.svg",0,1,NULL,NULL,destroy_svg,
         sizeof(xl6_xge3_svg_call_t),_Alignof(xl6_xge3_svg_call_t),begin_svg,end_svg,
-        NULL,NULL,XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY,NULL,NULL
+        NULL,NULL,XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY|XL6_FOREIGN_VIEW_RETAINABLE_READ_SCOPE,NULL,NULL
     };
     return &value;
 }

@@ -16,6 +16,12 @@ func runMode(xge.SvgPaint paint,int count,int mode) as int
     return scan(paint,count)
 end
 
+func paintAroundConversion(xge.SvgPaint paint,float value) as int
+    int first=int(paint.getVisible())
+    c_int converted=c_int(value)
+    return first+int(converted)+int(paint.getVisible())
+end
+
 func main(...) as int
     auto document=xge.createSvg()
     document.loadMemory("<svg width='40' height='24'><rect id='tile' x='4' y='6' width='20' height='12'/></svg>")
@@ -25,6 +31,14 @@ func main(...) as int
         assert runMode(paint,16,mode)==0
     end
     paint.setVisible(1)
+    assert paintAroundConversion(paint,2.0)==4
+    bool rejected=false
+    try
+        paintAroundConversion(paint,1.0e100)
+    catch error
+        rejected=true
+    end
+    assert rejected and scan(paint,1)==1
     int count=64000
     uint64 frequency=perf.frequency()
     for round in range(16)
@@ -48,9 +62,10 @@ func main(...) as int
     end
     document.close()
     assert perf.paintChecked(paint,1)==-1
+    assert scan(paint,0)==0
     bool expired=false
     try
-        paint.getVisible()
+        scan(paint,2)
     catch error
         expired=true
     end
