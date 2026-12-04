@@ -1,0 +1,135 @@
+import libusb
+
+class Counters
+    int calls = 0
+    bytes saved = b""
+end
+
+func exerciseResubmit(libusb.Context context, libusb.Device device)
+    auto request = device.asyncBulkRead(131, 8, 77)
+    auto counters = Counters()
+    assert not request.pending() and not request.completed() and request.result() == null
+    c_int failed = request.submit(func(c_int status, c_int actual)
+        assert false
+    end)
+    assert failed == libusb.ERROR_IO and not request.pending()
+    assert context.nextEventTimeout() == null
+    c_int submitted = request.submit(func(c_int status, c_int actual)
+        assert status == libusb.TRANSFER_COMPLETED and actual == 2
+        auto old = request.result()
+        if old == null then throw RuntimeError "Missing first transfer result" end
+        counters.saved = old.data
+        counters.calls += 1
+        assert context.handleEvents(0) == libusb.ERROR_BUSY
+        c_int resubmitted = request.submit(func(c_int cancelled, c_int received)
+            assert cancelled == libusb.TRANSFER_CANCELLED and received == 2
+            counters.calls += 1
+        end)
+        assert resubmitted == libusb.SUCCESS
+    end)
+    assert submitted == libusb.SUCCESS and request.pending()
+    assert (context.nextEventTimeout() ?? -1) == 17000
+    assert request.submit() == libusb.ERROR_BUSY and request.close() == libusb.ERROR_BUSY
+    assert request.setFlags(true) == libusb.ERROR_BUSY and request.result() == null
+    context.interruptEvents()
+    assert context.handleEvents(0) == libusb.ERROR_INTERRUPTED and request.pending()
+    assert context.handleEvents(0) == libusb.SUCCESS
+    assert counters.calls == 1 and request.pending()
+    assert request.cancel() == libusb.SUCCESS
+    assert request.cancel() == libusb.ERROR_NOT_FOUND and request.pending()
+    assert context.handleEvents() == libusb.SUCCESS
+    auto result = request.result()
+    if result == null then throw RuntimeError "Missing cancelled transfer result" end
+    assert result.status == libusb.TRANSFER_CANCELLED and result.transferred == 2
+    assert result.data == b"P\0" and counters.saved == b"P\0" and counters.calls == 2
+    assert request.close() == libusb.SUCCESS and request.close() == libusb.SUCCESS
+end
+
+func waitResult(libusb.AsyncTransfer request) as libusb.AsyncResult
+    assert request.submit() == libusb.SUCCESS
+    assert request.handleEvents(0) == libusb.SUCCESS
+    auto result = request.result()
+    if result == null then throw RuntimeError "Missing transfer completion" end
+    assert request.close() == libusb.SUCCESS
+    return result
+end
+
+func exerciseTypes(libusb.Device device)
+    auto interrupted = waitResult(device.asyncInterruptRead(131, 8, 17))
+    assert interrupted.status == libusb.TRANSFER_TIMED_OUT and interrupted.data == b"P\0"
+    auto outRequest = device.asyncBulkWrite(4, b"O\0P")
+    assert outRequest.setFlags(addZeroPacket=true) == libusb.SUCCESS
+    auto output = waitResult(outRequest)
+    assert output.ok() and output.transferred == 1 and output.data == b""
+
+    auto control = waitResult(device.asyncControlRead(193, 77, 65535, 32769, 8))
+    assert control.ok() and control.transferred == 3 and control.data == b"C\0\xff"
+    auto controlOut = waitResult(device.asyncControlWrite(65, 77, 65535, 32769, b"R\0Q"))
+    assert controlOut.ok() and controlOut.transferred == 2 and controlOut.data == b""
+
+    array<c_int> lengths = [c_int(2), c_int(5)]
+    auto iso = waitResult(device.asyncIsoRead(131, lengths))
+    assert iso.ok() and iso.packets.length == 2 and iso.data == b""
+    assert iso.packets[0].status == libusb.TRANSFER_COMPLETED
+    assert iso.packets[0].length == 2 and iso.packets[0].transferred == 1 and iso.packets[0].data == b"Q"
+    assert iso.packets[1].status == libusb.TRANSFER_TIMED_OUT
+    assert iso.packets[1].length == 5 and iso.packets[1].transferred == 3 and iso.packets[1].data == b"S\0\xff"
+    auto isoOut = waitResult(device.asyncIsoWrite(4, lengths, b"N\0other"))
+    assert isoOut.ok() and isoOut.packets[0].transferred == 1 and isoOut.packets[0].data == b""
+    assert isoOut.packets[1].transferred == 3 and isoOut.packets[1].data == b""
+end
+
+func abandon(libusb.Device device, Counters counters)
+    auto request = device.asyncBulkRead(131, 8)
+    c_int status = request.submit(func(c_int result, c_int actual)
+        assert result == libusb.TRANSFER_CANCELLED and actual == 2
+        counters.calls += 1
+    end)
+    assert status == libusb.SUCCESS
+end
+
+func exerciseFailures(libusb.Context context, libusb.Device device)
+    auto counters = Counters()
+    abandon(device, counters)
+    assert counters.calls == 0
+    assert context.handleEvents(0) == libusb.SUCCESS
+    assert counters.calls == 1
+    auto request = device.asyncBulkRead(131, 8)
+    c_int status = request.submit(func(c_int completed, c_int actual)
+        throw RuntimeError "USB callback failure"
+    end)
+    assert status == libusb.SUCCESS
+    bool reported = false
+    try
+        context.handleEvents(0)
+    catch RuntimeError error
+        reported = string(error).contains("USB callback failure")
+    end
+    assert reported and request.completed() and request.close() == libusb.SUCCESS
+end
+
+func main(...)
+    auto context = libusb.Context()
+    auto references = context.enumerate()
+    auto device = references[1].open()
+    for reference in references
+        reference.close()
+    end
+    exerciseResubmit(context, device)
+    exerciseTypes(device)
+    exerciseFailures(context, device)
+
+    auto request = device.asyncBulkRead(131, 8)
+    c_int status = request.submit(func(c_int completed, c_int actual)
+        assert completed == libusb.TRANSFER_COMPLETED and actual == 2
+        assert request.close() == libusb.SUCCESS
+    end)
+    assert status == libusb.SUCCESS
+    device.close()
+    context.close()
+    assert request.handleEvents(0) == libusb.SUCCESS
+    assert request.close() == libusb.SUCCESS
+    auto fresh = libusb.Context()
+    fresh.close()
+    println("libusb asynchronous fixture ok")
+end

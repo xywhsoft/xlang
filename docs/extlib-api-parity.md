@@ -249,3 +249,19 @@ Windows 和 POSIX 上游均在解锁成功时销毁锁句柄，绑定会在解�
 资格夹具验证设备状态、短传输、部分超时、零长度及原始描述符字节。物理开关、复位及
 同步传输仍需要专用设备验收。
 [libusb 同步 I/O](https://libusb.sourceforge.io/api-1.0/group__libusb__syncio.html)
+
+### libusb 2.3.0 候选包
+
+| libusb 1.0.30 / 1.0.29 入口 | xlang 调用 |
+| --- | --- |
+| `libusb_alloc_transfer`、`libusb_free_transfer` 和传输填充函数 | `Device` 的异步批量、中断、控制、等时读写工厂与 `AsyncTransfer.close()` |
+| `libusb_submit_transfer`、`libusb_cancel_transfer` | `submit(callback?)`、`cancel()`，回调及结果保留原生完成状态 |
+| `libusb_iso_packet_descriptor` | 每包长度、实际长度、状态与输入字节 |
+| `libusb_handle_events`、`libusb_handle_events_timeout` | `Context.handleEvents()`、`AsyncTransfer.handleEvents()` |
+| `libusb_interrupt_event_handler`、`libusb_get_next_timeout` | `interruptEvents()`、`nextEventTimeout()` |
+
+提交后，原生完成持有独立的传输引用，设备和缓冲区存活到回调结束。取消仍需驱动事件循环，
+部分完成的数据随结果返回。等时传输支持不等长的包，快照独立保存各包结果。
+当前仍需补齐轮询描述符及通知、事件锁的完整接口、流 ID、设备内存和热插拔。
+[libusb 异步 I/O](https://libusb.sourceforge.io/api-1.0/group__libusb__asyncio.html) ·
+[libusb 事件与超时](https://libusb.sourceforge.io/api-1.0/group__libusb__poll.html)

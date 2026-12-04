@@ -20,6 +20,7 @@ def main():
                                          'sciter', 'webview'))
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--headers', type=Path, action='append', required=True)
+    parser.add_argument('--runtime-include', type=Path, help='matching xlang runtime include directory')
     parser.add_argument('--library', type=Path, action='append', default=[])
     parser.add_argument('--source', type=Path, action='append', default=[])
     parser.add_argument('--resource', type=Path, action='append', default=[])
@@ -51,10 +52,16 @@ def main():
     runtime = [item.absolute() for item in (*args.library, *args.dependency, *args.plugin)]
     notices = [path.resolve(strict=True) for path in args.notice]
     headers = [path.resolve(strict=True) for path in args.headers]
+    native_sources = [path.resolve() for path in args.source]
     if args.name == 'libusb':
         libusb_header = next((path / 'libusb.h' for path in headers if (path / 'libusb.h').is_file()), None)
         if libusb_header is None:
             parser.error('Supply the matching libusb.h directory through --headers')
+        runtime_include = (args.runtime_include or ROOT / 'release' / platform_name / 'include').resolve()
+        if not (runtime_include / '__xl_runtime/xrt_decl.h').is_file():
+            parser.error(f'Missing xlang callback declarations in {runtime_include}')
+        headers.append(runtime_include)
+        native_sources.append(source / 'native/libusb_async.c')
     if len({bridge, *(path.name for path in runtime)}) != len(runtime) + 1:
         parser.error('Duplicate runtime file name')
     if len({path.name for path in args.notice}) != len(notices):
@@ -63,7 +70,7 @@ def main():
     binding = source / 'native' / f'{args.name}_binding.{language}'
     if len({path.name for path in args.resource}) != len(args.resource):
         parser.error('Use distinct resource-file names')
-    for path in [*runtime, *notices, *args.source, *args.resource, binding]:
+    for path in [*runtime, *notices, *native_sources, *args.resource, binding]:
         if not path.is_file():
             parser.error(f'Missing native input: {path}')
     native = package / 'native'
@@ -80,7 +87,7 @@ def main():
         platform_options.append('-static-libstdc++')
     system_libraries = [f'-l{name}' for name in args.system_library]
     subprocess.run([*compiler, '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *platform_options,
-                    *include_options, str(binding), *(str(path.resolve()) for path in args.source),
+                    *include_options, str(binding), *map(str, native_sources),
                     *libraries, *system_libraries,
                     '-o', str(native / bridge)], check=True)
     shutil.copytree(source / 'src', package / 'src')
@@ -101,7 +108,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    package_version = args.package_version or ('2.2.0' if args.name == 'libusb' else '2.0.0')
+    package_version = args.package_version or ('2.3.0' if args.name == 'libusb' else '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
         'abiVersion': '1', 'kind': 'demo6-extlib',
@@ -114,8 +121,8 @@ def main():
     if (package / 'include').is_dir():
         manifest['artifact']['includeDirs'] = ['include']
     if args.name == 'libusb':
-        manifest['artifact']['xlSources'].extend(('src/descriptors.xl', 'src/sync_io.xl'))
-        manifest['coverage']['tests'].append('test/descriptors.xl')
+        manifest['artifact']['xlSources'].extend(('src/descriptors.xl', 'src/sync_io.xl', 'src/async_io.xl'))
+        manifest['coverage']['tests'].extend(('test/descriptors.xl', 'test/events.xl'))
         vendor_links = [f'native/{path.name}' for path in args.library]
         manifest['links'].extend(vendor_links)
         manifest['loadlibs'].extend(vendor_links)

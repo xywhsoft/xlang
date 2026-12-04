@@ -1,0 +1,19 @@
+import libusb
+
+func main(...)
+    auto context = libusb.Context()
+    int? timeout = context.nextEventTimeout()
+    if timeout != null then assert timeout >= 0 end
+    context.interruptEvents()
+    c_int status = context.handleEvents(0)
+    assert status == libusb.SUCCESS or status == libusb.ERROR_INTERRUPTED
+    context.close()
+    bool closed = false
+    try
+        context.handleEvents(0)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    println("libusb event integration ok")
+end

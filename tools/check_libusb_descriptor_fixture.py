@@ -32,6 +32,9 @@ def main():
         if (clone / 'src/sync_io.xl').is_file():
             cases.update({'test/synchronous.xl': 'libusb synchronous fixture ok',
                           'examples/synchronous.xl': 'libusb synchronous example ok'})
+        if (clone / 'src/async_io.xl').is_file():
+            cases.update({'test/asynchronous.xl': 'libusb asynchronous fixture ok',
+                          'examples/asynchronous.xl': 'libusb asynchronous example ok'})
         run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *linker,
              '-isystem', clone / 'include', backend, '-o', native / vendor],
             os.environ, work, args.timeout)

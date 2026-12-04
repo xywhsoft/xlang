@@ -200,6 +200,54 @@ export class Device
         _checkReadSize(size)
         return transfer(_readAsciiStringDescriptor(self.nativeDevice(), c_uchar(index), c_int(size)), true)
     end
+
+    func asyncBulkRead(int endpoint, int size, int timeoutMs = 1000) as AsyncTransfer
+        _checkPipe(endpoint, timeoutMs, true)
+        _checkReadSize(size)
+        return AsyncTransfer(_asyncReadPipe(self.checked(), c_uchar(endpoint), c_int(size), c_uint(timeoutMs), c_int(0)))
+    end
+
+    func asyncBulkWrite(int endpoint, bytes data, int timeoutMs = 1000) as AsyncTransfer
+        _checkPipe(endpoint, timeoutMs, false)
+        return AsyncTransfer(_asyncWritePipe(self.checked(), c_uchar(endpoint), data, c_uint(timeoutMs), c_int(0)))
+    end
+
+    func asyncInterruptRead(int endpoint, int size, int timeoutMs = 1000) as AsyncTransfer
+        _checkPipe(endpoint, timeoutMs, true)
+        _checkReadSize(size)
+        return AsyncTransfer(_asyncReadPipe(self.checked(), c_uchar(endpoint), c_int(size), c_uint(timeoutMs), c_int(1)))
+    end
+
+    func asyncInterruptWrite(int endpoint, bytes data, int timeoutMs = 1000) as AsyncTransfer
+        _checkPipe(endpoint, timeoutMs, false)
+        return AsyncTransfer(_asyncWritePipe(self.checked(), c_uchar(endpoint), data, c_uint(timeoutMs), c_int(1)))
+    end
+
+    func asyncControlRead(int requestType, int request, int value, int index, int size,
+                          int timeoutMs = 1000) as AsyncTransfer
+        _checkControl(requestType, request, value, index, size, timeoutMs, true)
+        return AsyncTransfer(_asyncReadControl(self.checked(), c_uchar(requestType), c_uchar(request),
+                                             c_ushort(value), c_ushort(index), c_ushort(size), c_uint(timeoutMs)))
+    end
+
+    func asyncControlWrite(int requestType, int request, int value, int index, bytes data,
+                           int timeoutMs = 1000) as AsyncTransfer
+        _checkControl(requestType, request, value, index, data.length, timeoutMs, false)
+        return AsyncTransfer(_asyncWriteControl(self.checked(), c_uchar(requestType), c_uchar(request),
+                                              c_ushort(value), c_ushort(index), data, c_uint(timeoutMs)))
+    end
+
+    func asyncIsoRead(int endpoint, array<c_int> lengths, int timeoutMs = 1000) as AsyncTransfer
+        _checkPipe(endpoint, timeoutMs, true)
+        _isoCapacity(lengths)
+        return AsyncTransfer(_asyncIso(self.checked(), c_uchar(endpoint), lengths, -1, b"", c_uint(timeoutMs)))
+    end
+
+    func asyncIsoWrite(int endpoint, array<c_int> lengths, bytes data, int timeoutMs = 1000) as AsyncTransfer
+        _checkPipe(endpoint, timeoutMs, false)
+        if _isoCapacity(lengths) != data.length then throw ValueError "USB packet lengths do not match the payload" end
+        return AsyncTransfer(_asyncIso(self.checked(), c_uchar(endpoint), lengths, -1, data, c_uint(timeoutMs)))
+    end
 end
 
 export class Context
@@ -272,6 +320,22 @@ export class Context
             _scanFree(scan)
         end
         return devices
+    end
+
+    func handleEvents(int timeoutMs = -1) as c_int
+        _checkEventTimeout(timeoutMs)
+        return _handleEvents(self.checked(), timeoutMs)
+    end
+
+    func interruptEvents()
+        _interruptEvents(self.checked())
+    end
+
+    func nextEventTimeout() as int?
+        auto available, microseconds = _nextTimeout(self.checked())
+        if available < 0 then check(available) end
+        if available == 0 then return null end
+        return microseconds
     end
 end
 

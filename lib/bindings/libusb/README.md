@@ -79,3 +79,40 @@ transfer boundary tests without requiring a physical test device.
 
 Use the matching upstream library with `--library` when staging the package.
 The device management declarations link directly to its public C functions.
+
+## Asynchronous I/O and events
+
+- Prepare an `AsyncTransfer` with `asyncBulkRead()`, `asyncBulkWrite()`,
+  `asyncInterruptRead()`, `asyncInterruptWrite()`, `asyncControlRead()`,
+  `asyncControlWrite()`, `asyncIsoRead()` or `asyncIsoWrite()`. Preparation
+  retains the device and context. Writes copy the payload into the native
+  transfer buffer. Isochronous methods accept a capacity for each packet.
+- Call `submit()` with an optional completion callback. Submission and
+  cancellation return libusb error codes. A completion supplies the
+  `TRANSFER_*` status and actual byte count. `result()` returns an owning
+  snapshot with the transferred input bytes. For isochronous requests the
+  packet snapshots contain the individual status, requested length, actual
+  length and input bytes. A completed transfer can be submitted again.
+- Drive events with `Context.handleEvents()` or `AsyncTransfer.handleEvents()`.
+  The transfer can drive its retained context even after the original
+  context handle closes. A timeout of 0 polls, `-1` uses libusb's blocking
+  entry point, and a positive timeout is in milliseconds.
+  `nextEventTimeout()` gives the next internal deadline in microseconds
+  when present. `interruptEvents()` wakes an active handler.
+- Completion callbacks run on the thread handling events. They can read
+  the result or resubmit a completed transfer. Follow libusb's restriction
+  on blocking I/O and recursive event handling from callbacks. A callback
+  exception reaches the checked event-handling call.
+- An active transfer returns `ERROR_BUSY` from `close()`. Call `cancel()`
+  and handle events until its terminal completion before closing. Dropping
+  an active xlang handle requests cancellation. A native reference retains
+  its buffer and device through the completion. Keep driving events until
+  submitted transfers finish, including after their xlang handles are
+  dropped. Serialize public operations on each transfer.
+
+Set `XLANG_USB_BUS` and `XLANG_USB_ADDRESS` and run
+`xl run examples/asynchronous.xl` to read the selected device's standard
+descriptor. The deterministic fixture exercises partial cancellation,
+failed submission, resubmission, and closing parent handles before native
+completion. When staging against a separate matched xlang SDK, pass its
+include directory with `--runtime-include`.

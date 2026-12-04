@@ -1,0 +1,38 @@
+import libusb
+
+func main(...)
+    string bus = env.get("XLANG_USB_BUS") ?? ""
+    string address = env.get("XLANG_USB_ADDRESS") ?? ""
+    if bus == "" or address == "" then
+        println("Set XLANG_USB_BUS and XLANG_USB_ADDRESS for the device to inspect")
+        return
+    end
+
+    auto context = libusb.Context()
+    auto references = context.enumerate()
+    bool found = false
+    for reference in references
+        if reference.bus() == int(bus) and reference.address() == int(address) then
+            auto device = reference.open()
+            auto request = device.asyncControlRead(128, 6, 256, 0, 18)
+            device.close()
+            c_int submitted = request.submit()
+            if submitted != libusb.SUCCESS then throw RuntimeError libusb.errorName(int(submitted)) end
+            while request.pending()
+                c_int status = context.handleEvents(100)
+                if status != libusb.SUCCESS and status != libusb.ERROR_INTERRUPTED then
+                    throw RuntimeError libusb.errorName(int(status))
+                end
+            end
+            auto reply = request.result()
+            if reply == null then throw RuntimeError "Missing USB transfer completion" end
+            assert reply.ok() and reply.transferred == reply.data.length and reply.transferred >= 2
+            assert request.close() == libusb.SUCCESS
+            found = true
+        end
+        reference.close()
+    end
+    context.close()
+    if not found then throw RuntimeError "USB device was not found at the selected address" end
+    println("libusb asynchronous example ok")
+end

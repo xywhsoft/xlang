@@ -1,22 +1,11 @@
-#include <libusb.h>
 #include <limits.h>
-#include <stdatomic.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include "libusb_internal.h"
 #include "../include/libusb_binding_abi.h"
 
-#ifdef _WIN32
-#define API __declspec(dllexport)
-#else
-#define API __attribute__((visibility("default")))
-#endif
-
-typedef struct {
-    libusb_context *native;
-    atomic_uint refs;
-    int status;
-} Usb;
+#define API XL_USB_API
 
 typedef struct {
     struct libusb_device_descriptor descriptor;
@@ -31,12 +20,6 @@ typedef struct {
 } List;
 
 typedef struct {
-    Usb *owner;
-    libusb_device_handle *native;
-    int status;
-} Device;
-
-typedef struct {
     unsigned char *data;
     int actual;
     int status;
@@ -47,7 +30,7 @@ struct XlUsbDeviceRef {
     Usb *owner;
 };
 
-static void retain_context(Usb *context)
+void xl_usb_retain_context(Usb *context)
 {
     atomic_fetch_add_explicit(&context->refs, 1, memory_order_relaxed);
 }
@@ -153,7 +136,7 @@ API XlUsbDeviceRef *xl_usb_scan_at(void *handle, void *list, size_t index)
     if (!device) return NULL;
     device->native = libusb_ref_device(devices[index]);
     device->owner = context;
-    retain_context(context);
+    xl_usb_retain_context(context);
     return device;
 }
 
@@ -243,20 +226,27 @@ static void open_device(Device *device, Usb *context, libusb_device *native)
     device->status = libusb_open(native, &device->native);
     if (!device->status) {
         device->owner = context;
-        retain_context(context);
+        xl_usb_retain_context(context);
     }
+}
+
+static Device *allocate_device(void)
+{
+    Device *device = calloc(1, sizeof(*device));
+    if (device) atomic_init(&device->refs, 1);
+    return device;
 }
 
 API void *xl_usb_ref_open(XlUsbDeviceRef *reference)
 {
-    Device *device = calloc(1, sizeof(*device));
+    Device *device = allocate_device();
     if (device) open_device(device, reference->owner, reference->native);
     return device;
 }
 
 API Device *xl_usb_open(Usb *context, unsigned vid, unsigned pid)
 {
-    Device *device = calloc(1, sizeof(*device));
+    Device *device = allocate_device();
     if (!device) return NULL;
     libusb_device **devices = NULL;
     ssize_t count = libusb_get_device_list(context->native, &devices);
@@ -276,7 +266,7 @@ API Device *xl_usb_open(Usb *context, unsigned vid, unsigned pid)
 
 API void xl_usb_device_close(Device *device)
 {
-    if (!device) return;
+    if (!device || atomic_fetch_sub_explicit(&device->refs, 1, memory_order_acq_rel) != 1) return;
     if (device->native) libusb_close(device->native);
     xl_usb_dispose(device->owner);
     free(device);

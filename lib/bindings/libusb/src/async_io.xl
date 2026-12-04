@@ -1,0 +1,155 @@
+export const c_int TRANSFER_COMPLETED = 0
+export const c_int TRANSFER_ERROR = 1
+export const c_int TRANSFER_TIMED_OUT = 2
+export const c_int TRANSFER_CANCELLED = 3
+export const c_int TRANSFER_STALL = 4
+export const c_int TRANSFER_NO_DEVICE = 5
+export const c_int TRANSFER_OVERFLOW = 6
+
+export typedef Completion = func(c_int, c_int)
+
+extern "xl_usb_async_read_pipe" @header("libusb_async_abi.h") @no_raise func _asyncReadPipe(point device, c_uchar endpoint, c_int size, c_uint timeout, c_int interrupt) as point
+extern "xl_usb_async_write_pipe" @header("libusb_async_abi.h") @no_raise @c_span(2,"const char*","size_t") func _asyncWritePipe(point device, c_uchar endpoint, bytes data, c_uint timeout, c_int interrupt) as point
+extern "xl_usb_async_read_control" @header("libusb_async_abi.h") @no_raise func _asyncReadControl(point device, c_uchar requestType, c_uchar request, c_ushort value, c_ushort index, c_ushort size, c_uint timeout) as point
+extern "xl_usb_async_write_control" @header("libusb_async_abi.h") @no_raise @c_span(5,"const char*","size_t") func _asyncWriteControl(point device, c_uchar requestType, c_uchar request, c_ushort value, c_ushort index, bytes data, c_uint timeout) as point
+extern "xl_usb_async_iso" @header("libusb_async_abi.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const int*","value") @c_span(4,"const char*","size_t") func _asyncIso(point device, c_uchar endpoint, array<c_int> lengths, int count, bytes data, c_uint timeout) as point
+
+extern "xl_usb_async_submit" @header("libusb_async_abi.h") @no_raise @c_owned_callback(1,-1,"XlUsbAsyncOwner",0) func _asyncSubmit(point handle, Completion? callback) as c_int
+extern "xl_usb_async_cancel" @header("libusb_async_abi.h") @no_raise func _asyncCancel(point handle) as c_int
+extern "xl_usb_async_close" @header("libusb_async_abi.h") @no_raise func _asyncClose(point handle) as c_int
+extern "xl_usb_async_abandon" @header("libusb_async_abi.h") @no_raise func _asyncAbandon(point handle)
+extern "xl_usb_async_pending" @header("libusb_async_abi.h") @no_raise func _asyncPending(point handle) as c_int
+extern "xl_usb_async_completed" @header("libusb_async_abi.h") @no_raise func _asyncCompleted(point handle) as c_int
+extern "xl_usb_async_set_flags" @header("libusb_async_abi.h") @no_raise func _asyncSetFlags(point handle, c_int shortNotOk, c_int addZeroPacket) as c_int
+extern "xl_usb_async_result" @header("libusb_async_abi.h") @no_raise @c_outputs(1,2,3,4,5) func _asyncResult(point handle) as (c_int,c_int,point,c_size,c_int)
+extern "xl_usb_async_packet_count" @header("libusb_async_abi.h") @no_raise func _asyncPacketCount(point handle) as c_int
+extern "xl_usb_async_packet" @header("libusb_async_abi.h") @no_raise @c_outputs(2,3,4,5,6,7) func _asyncPacket(point handle, c_int index) as (c_uint,c_uint,c_int,point,c_size,c_int)
+extern "xl_usb_async_handle_events" @header("libusb_async_abi.h") func _asyncHandleEvents(point handle, int timeoutMs) as c_int
+
+extern "xl_usb_handle_events" @header("libusb_async_abi.h") func _handleEvents(point context, int timeoutMs) as c_int
+extern "xl_usb_interrupt_events" @header("libusb_async_abi.h") @no_raise func _interruptEvents(point context)
+extern "xl_usb_next_timeout" @header("libusb_async_abi.h") @no_raise @c_outputs(1,2) func _nextTimeout(point context) as (c_int,int)
+
+func _checkEventTimeout(int timeoutMs)
+    if timeoutMs < -1 or timeoutMs > 4294967295 then throw ValueError "Invalid USB event timeout" end
+end
+
+func _isoCapacity(array<c_int> lengths) as int
+    if lengths.length < 1 or lengths.length > 2147483647 then throw ValueError "Invalid USB packet count" end
+    int total = 0
+    for index in range(lengths.length)
+        c_int length = lengths[index]
+        if length < 0 or int(length) > 2147483647 - total then throw ValueError "Invalid USB packet length" end
+        total += int(length)
+    end
+    return total
+end
+
+func _asyncBytes(point data, c_size size) as bytes
+    if size == 0 then return b"" end
+    return cbytes.take(data, int(size), _free)
+end
+
+export class IsoPacketResult
+    int length
+    int transferred
+    int status
+    bytes data
+
+    create(c_uint length, c_uint actual, c_int status, bytes data)
+        self.length = int(length)
+        self.transferred = int(actual)
+        self.status = int(status)
+        self.data = data
+    end
+end
+
+export class AsyncResult
+    int status
+    int transferred
+    bytes data
+    array<IsoPacketResult> packets
+
+    create(c_int status, c_int actual, bytes data, array<IsoPacketResult> packets)
+        self.status = int(status)
+        self.transferred = int(actual)
+        self.data = data
+        self.packets = packets
+    end
+
+    func ok() as bool
+        return self.status == int(TRANSFER_COMPLETED)
+    end
+end
+
+export class AsyncTransfer
+    private point handle = null
+
+    create(point handle)
+        if handle == null then throw RuntimeError "Unable to allocate USB asynchronous transfer" end
+        try
+            self.handle = handle
+        catch error
+            _asyncAbandon(handle)
+            throw
+        end
+    end
+
+    destroy()
+        _asyncAbandon(self.handle)
+    end
+
+    func close() as c_int
+        point current = self.handle
+        if current == null then return SUCCESS end
+        c_int status = _asyncClose(current)
+        if status == SUCCESS then self.handle = null end
+        return status
+    end
+
+    private func checked() as point
+        point current = self.handle
+        if current == null then throw RuntimeError "USB asynchronous transfer is closed" end
+        return current
+    end
+
+    func submit(Completion? callback = null) as c_int
+        return _asyncSubmit(self.checked(), callback)
+    end
+
+    func cancel() as c_int
+        return _asyncCancel(self.checked())
+    end
+
+    func pending() as bool
+        return _asyncPending(self.checked()) != 0
+    end
+
+    func completed() as bool
+        return _asyncCompleted(self.checked()) != 0
+    end
+
+    func setFlags(bool shortNotOk = false, bool addZeroPacket = false) as c_int
+        return _asyncSetFlags(self.checked(), c_int(shortNotOk), c_int(addZeroPacket))
+    end
+
+    func result() as AsyncResult?
+        point current = self.checked()
+        if _asyncCompleted(current) == 0 then return null end
+        auto status, actual, data, size, failure = _asyncResult(current)
+        check(failure)
+        bytes payload = _asyncBytes(data, size)
+        array<IsoPacketResult> packets = []
+        for index in range(int(_asyncPacketCount(current)))
+            auto length, received, packetStatus, contents, count, packetError = _asyncPacket(current, c_int(index))
+            check(packetError)
+            packets.append(IsoPacketResult(length, received, packetStatus, _asyncBytes(contents, count)))
+        end
+        return AsyncResult(status, actual, payload, packets)
+    end
+
+    func handleEvents(int timeoutMs = -1) as c_int
+        _checkEventTimeout(timeoutMs)
+        return _asyncHandleEvents(self.checked(), timeoutMs)
+    end
+end

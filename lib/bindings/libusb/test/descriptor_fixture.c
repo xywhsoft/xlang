@@ -21,12 +21,25 @@ struct libusb_device_handle {
 static libusb_context context;
 static libusb_device devices[] = {{0, 0}, {1, 0}};
 static unsigned configurations;
+static unsigned allocated_transfers;
+static unsigned queued;
+static int interrupted;
+static int rejected_submission;
+
+typedef struct {
+    struct libusb_transfer *transfer;
+    int cancelled;
+} Pending;
+
+static Pending pending[8];
 
 API int LIBUSB_CALL libusb_init_context(libusb_context **ctx, const struct libusb_init_option options[],
                                        int count)
 {
     assert(!context.active && !options && !count);
     context.active = 1;
+    interrupted = 0;
+    rejected_submission = 0;
     *ctx = &context;
     return 0;
 }
@@ -35,6 +48,7 @@ API void LIBUSB_CALL libusb_exit(libusb_context *ctx)
 {
     assert(ctx == &context && context.active);
     assert(!devices[0].refs && !devices[1].refs && !configurations);
+    assert(!allocated_transfers && !queued);
     context.active = 0;
 }
 
@@ -345,4 +359,141 @@ API int LIBUSB_CALL libusb_get_string_descriptor_ascii(libusb_device_handle *han
 API const char * LIBUSB_CALL libusb_error_name(int status)
 {
     return status == LIBUSB_ERROR_ACCESS ? "LIBUSB_ERROR_ACCESS" : "LIBUSB_FIXTURE_ERROR";
+}
+
+API struct libusb_transfer * LIBUSB_CALL libusb_alloc_transfer(int packets)
+{
+    assert(context.active && packets >= 0);
+    struct libusb_transfer *transfer =
+        calloc(1, sizeof(*transfer) + (size_t)packets * sizeof(transfer->iso_packet_desc[0]));
+    if (transfer) ++allocated_transfers;
+    return transfer;
+}
+
+API void LIBUSB_CALL libusb_free_transfer(struct libusb_transfer *transfer)
+{
+    for (unsigned i = 0; i < queued; ++i) assert(pending[i].transfer != transfer);
+    assert(allocated_transfers);
+    --allocated_transfers;
+    free(transfer);
+}
+
+API int LIBUSB_CALL libusb_submit_transfer(struct libusb_transfer *transfer)
+{
+    assert(context.active && transfer->dev_handle->device->refs && transfer->buffer);
+    if (transfer->timeout == 77 && !rejected_submission) {
+        rejected_submission = 1;
+        return LIBUSB_ERROR_IO;
+    }
+    assert(queued < sizeof(pending) / sizeof(pending[0]));
+    for (unsigned i = 0; i < queued; ++i) assert(pending[i].transfer != transfer);
+    pending[queued++] = (Pending){transfer, 0};
+    return 0;
+}
+
+API int LIBUSB_CALL libusb_cancel_transfer(struct libusb_transfer *transfer)
+{
+    for (unsigned i = 0; i < queued; ++i) {
+        if (pending[i].transfer == transfer && !pending[i].cancelled) {
+            pending[i].cancelled = 1;
+            return 0;
+        }
+    }
+    return LIBUSB_ERROR_NOT_FOUND;
+}
+
+static void fill_completion(Pending request)
+{
+    struct libusb_transfer *transfer = request.transfer;
+    if (transfer->type == LIBUSB_TRANSFER_TYPE_ISOCHRONOUS) {
+        assert(transfer->num_iso_packets == 2 && transfer->length == 7);
+        struct libusb_iso_packet_descriptor *packets = transfer->iso_packet_desc;
+        assert(packets[0].length == 2 && packets[1].length == 5);
+        if (transfer->endpoint & LIBUSB_ENDPOINT_IN) {
+            memcpy(transfer->buffer, "Q", 1);
+            memcpy(transfer->buffer + 2, "S\0\xff", 3);
+        } else {
+            assert(!memcmp(transfer->buffer, "N\0other", 7));
+        }
+        packets[0].status = LIBUSB_TRANSFER_COMPLETED;
+        packets[0].actual_length = 1;
+        packets[1].status = LIBUSB_TRANSFER_TIMED_OUT;
+        packets[1].actual_length = 3;
+        transfer->actual_length = 0;
+    } else if (transfer->type == LIBUSB_TRANSFER_TYPE_CONTROL) {
+        const struct libusb_control_setup *setup = libusb_control_transfer_get_setup(transfer);
+        unsigned char *data = libusb_control_transfer_get_data(transfer);
+        assert(transfer->length == (int)LIBUSB_CONTROL_SETUP_SIZE + libusb_le16_to_cpu(setup->wLength));
+        if (setup->bRequest == LIBUSB_REQUEST_GET_DESCRIPTOR) {
+            assert(setup->bmRequestType == 128 && libusb_le16_to_cpu(setup->wValue) == 256);
+            assert(libusb_le16_to_cpu(setup->wIndex) == 0 && libusb_le16_to_cpu(setup->wLength) == 18);
+            memcpy(data, "\x12\x01\0\x02", 4);
+            transfer->actual_length = 4;
+        } else if (setup->bmRequestType == 0xc1) {
+            assert(setup->bRequest == 77 && libusb_le16_to_cpu(setup->wValue) == UINT16_MAX);
+            assert(libusb_le16_to_cpu(setup->wIndex) == 0x8001);
+            assert(libusb_le16_to_cpu(setup->wLength) == 8);
+            memcpy(data, "C\0\xff", 3);
+            transfer->actual_length = 3;
+        } else {
+            assert(setup->bRequest == 77 && libusb_le16_to_cpu(setup->wValue) == UINT16_MAX);
+            assert(libusb_le16_to_cpu(setup->wIndex) == 0x8001);
+            assert(setup->bmRequestType == 0x41 && libusb_le16_to_cpu(setup->wLength) == 3);
+            assert(!memcmp(data, "R\0Q", 3));
+            transfer->actual_length = 2;
+        }
+    } else {
+        assert(transfer->type == LIBUSB_TRANSFER_TYPE_BULK ||
+               transfer->type == LIBUSB_TRANSFER_TYPE_INTERRUPT);
+        if (transfer->endpoint & LIBUSB_ENDPOINT_IN) {
+            assert(transfer->length >= 2);
+            memcpy(transfer->buffer, "P\0", 2);
+            transfer->actual_length = 2;
+        } else {
+            assert(transfer->endpoint == 4 && transfer->length == 3);
+            assert(!memcmp(transfer->buffer, "O\0P", 3));
+            assert(transfer->flags & LIBUSB_TRANSFER_ADD_ZERO_PACKET);
+            transfer->actual_length = 1;
+        }
+    }
+    if (request.cancelled) transfer->status = LIBUSB_TRANSFER_CANCELLED;
+    else if (transfer->timeout == 17) transfer->status = LIBUSB_TRANSFER_TIMED_OUT;
+    else transfer->status = LIBUSB_TRANSFER_COMPLETED;
+}
+
+API int LIBUSB_CALL libusb_handle_events_timeout(libusb_context *ctx, struct timeval *timeout)
+{
+    assert(ctx == &context && ctx->active && timeout->tv_usec < 1000000);
+    if (interrupted) {
+        interrupted = 0;
+        return LIBUSB_ERROR_INTERRUPTED;
+    }
+    if (queued) {
+        const Pending request = pending[0];
+        memmove(pending, pending + 1, (--queued) * sizeof(pending[0]));
+        fill_completion(request);
+        request.transfer->callback(request.transfer);
+    }
+    return 0;
+}
+
+API int LIBUSB_CALL libusb_handle_events(libusb_context *ctx)
+{
+    struct timeval timeout = {0};
+    return libusb_handle_events_timeout(ctx, &timeout);
+}
+
+API void LIBUSB_CALL libusb_interrupt_event_handler(libusb_context *ctx)
+{
+    assert(ctx == &context && ctx->active);
+    interrupted = 1;
+}
+
+API int LIBUSB_CALL libusb_get_next_timeout(libusb_context *ctx, struct timeval *timeout)
+{
+    assert(ctx == &context && ctx->active);
+    if (!queued) return 0;
+    timeout->tv_sec = 0;
+    timeout->tv_usec = 17000;
+    return 1;
 }
