@@ -283,13 +283,17 @@ static int xl6IrCgenEmitCOwned(XL6_Output* out,const XL6_IrModule* module,
             if(type->kind==XL6_IR_TYPE_NULLABLE)xl6OutputPuts("    }\n",out);
         }
         if(ins->runtimeOp==XL6_IR_RUNTIME_CBYTES_CONCAT) {
+            bool local = xl6IrLocalBytesConcat(module, ins->origin);
             xl6OutputPrintf(out,"    v%u=(XL6_COwnedV1){0};\n"
                 "    { xbytesview a=c_view_%u_0,b=c_view_%u_1;\n"
                 "      if(a.Size>SIZE_MAX-b.Size)xrtSetErrorKind(XERR_RANGE); else {\n"
                 "        size_t size=a.Size+b.Size; unsigned char* data=(unsigned char*)xrtMalloc(size ? size : 1u);\n"
                 "        if(data) { if(a.Size)memcpy(data,a.Data,a.Size); if(b.Size)memcpy(data+a.Size,b.Data,b.Size);\n"
-                "          v%u=xl6COwnedTakeV1(data,size,xrtFree); } } }\n"
-                "    bool projection_ok_%u = v%u.Owner != NULL;\n",result,result,result,result,result,result);
+                "          v%u=%s; } } }\n"
+                "    bool projection_ok_%u = v%u.%s != NULL;\n",
+                result,result,result,result,
+                local ? "(XL6_COwnedV1){data,size,NULL}" : "xl6COwnedTakeV1(data,size,xrtFree)",
+                result,result,local ? "Data" : "Owner");
         } else {
         const char* relation=ins->runtimeOp==XL6_IR_RUNTIME_C_COMPARE_EQ ? "==" :
             ins->runtimeOp==XL6_IR_RUNTIME_C_COMPARE_NE ? "!=" : ins->runtimeOp==XL6_IR_RUNTIME_C_COMPARE_LT ? "<" :

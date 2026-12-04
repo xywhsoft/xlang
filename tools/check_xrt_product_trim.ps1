@@ -477,6 +477,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "bytes_concat_private"
+        Source = "test\cases\stdlib_bytes_concat_trim.xl"
+        Required = @("XRT_MODULE_CODEC_HEX")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("(XL6_COwnedV1){data,size,NULL}", "projection_ok_")
+        ForbiddenGeneratedC = @("xrtValue", "xlir_bytes_concat(", "xl6COwnedTakeV1(data,size,xrtFree)")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "encoding_private_observers"
         Source = "test\cases\stdlib_encoding_private_observers_trim.xl"
         Required = @("XRT_MODULE_CHARSET_DETECT", "XRT_MODULE_UNICODE", "XRT_MODULE_CODEC_HEX")

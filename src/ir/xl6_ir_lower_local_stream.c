@@ -152,6 +152,31 @@ static int xl6IrLowerLocalReadSpanProducer(const XL6_IrModule* module, XL6_IrNod
         xl6IrLocalReadSpanReceiver(module, call, storage, factory);
 }
 
+static XL6_IrValueId xl6IrLowerLocalBytesConcat(XL6_IrLowerContext* ctx, XL6_IrNodeId origin)
+{
+    const XL6_IrNode* node = xl6IrNodeGet(ctx->module, origin);
+    size_t first = ctx->evaluationOwnerCount;
+    XL6_IrValueId operands[2];
+    for (size_t p = 0; p < 2; ++p) {
+        XL6_IrNodeId child = ctx->module->children[node->firstChild + p];
+        XL6_IrValueId bytes;
+        if (xl6IrLowerLocalStreamReadSpan(ctx, child, &bytes)) {
+            operands[p] = xl6IrLowerProtectOwnedBorrow(ctx, child, bytes);
+        } else {
+            const XL6_IrNode* source = xl6IrNodeGet(ctx->module, child);
+            bytes = xl6IrLowerNode(ctx, child);
+            XL6_IrTypeId type = xl6IrLowerValueType(ctx, bytes);
+            bytes = xl6IrLowerOwnedStorageValue(ctx, child, type, source, bytes);
+            operands[p] = xl6IrLowerAnchorEvaluationBorrow(ctx, child, type, bytes);
+        }
+        if (!operands[p]) return 0;
+    }
+    XL6_IrTypeId type = xl6IrTypeInternCOwnedBytes(ctx->module);
+    XL6_IrValueId result = type ? xl6IrLowerEmitRuntimeCall(ctx, origin, type,
+        XL6_IR_RUNTIME_CBYTES_CONCAT, operands, 2) : XL6_IR_VALUE_INVALID;
+    return result && xl6IrLowerCompleteEvaluationBorrows(ctx, origin, first, &result) ? result : 0;
+}
+
 static int xl6IrLowerLocalStreamReadSpan(XL6_IrLowerContext* ctx, XL6_IrNodeId origin, XL6_IrValueId* result)
 {
     const XL6_IrStorage* named = xl6IrLocalReadSpanStorage(ctx->module, origin);
@@ -167,6 +192,11 @@ static int xl6IrLowerLocalStreamReadSpan(XL6_IrLowerContext* ctx, XL6_IrNodeId o
         *result = type ? xl6IrLowerEmitRuntimeDataCall(ctx, origin, type, XL6_IR_RUNTIME_STATIC_BYTES_VIEW,
             data, size) : XL6_IR_VALUE_INVALID;
         if (!*result) xl6IrLowerDiag(ctx, origin, "XLIR cannot lower static byte view");
+        return 1;
+    }
+    if (xl6IrLocalBytesConcat(ctx->module, origin)) {
+        *result = xl6IrLowerLocalBytesConcat(ctx, origin);
+        if (!*result) xl6IrLowerDiag(ctx, origin, "XLIR cannot lower private byte concatenation");
         return 1;
     }
     XL6_IrLocalStreamCall call, factory;
@@ -190,7 +220,8 @@ static int xl6IrLowerLocalReadSpanDeclaration(
     XL6_IrLocalStreamCall call, factory;
     const XL6_IrStorage* storage;
     bool staticView = xl6IrLocalStaticBytesData(ctx->module, init, NULL, NULL);
-    if (!init || (!staticView && !xl6IrLowerLocalReadSpanProducer(ctx->module, init, &call, &storage, &factory))) return 0;
+    if (!init || (!staticView && !xl6IrLocalBytesConcat(ctx->module, init) &&
+        !xl6IrLowerLocalReadSpanProducer(ctx->module, init, &call, &storage, &factory))) return 0;
 
     XL6_IrTypeId type = staticView ? xl6IrTypeInternStaticBytesView(ctx->module) :
         xl6IrTypeInternCOwnedBytes(ctx->module);
@@ -220,6 +251,7 @@ static int xl6IrLowerLocalSpanCall(XL6_IrLowerContext* ctx, XL6_IrNodeId id, con
     if (!site || site->receiver || !xl6IrLocalStreamCallGet(ctx->module, id, &call) || !call.spanArgument ||
         (!xl6IrLocalReadSpanStorage(ctx->module, call.spanArgument) &&
          !xl6IrLocalStaticBytesData(ctx->module, call.spanArgument, NULL, NULL) &&
+         !xl6IrLocalBytesConcat(ctx->module, call.spanArgument) &&
          !xl6IrLowerLocalReadSpanProducer(ctx->module, call.spanArgument, &producer, &storage, &factory))) return 0;
     *result = xl6IrLowerLocalStreamCall(ctx, id, node, &call, NULL,
         site->resultType, XL6_IR_RUNTIME_LOCAL_LEAF_READ, NULL);

@@ -205,10 +205,15 @@ int xl6IrCOwnedInstructionCompatible(const XL6_IrModule* module,const XL6_IrInst
     if(ins->runtimeOp==XL6_IR_RUNTIME_CBYTES_CONCAT) {
         const XL6_IrInstruction* right=ins->operandCount==2 ? xl6IrValueDefinition(module,module->operands[ins->firstOperand+1],NULL) : NULL;
         const XL6_IrType* other=right ? xl6IrTypeGet(&module->types,right->type) : NULL;
-        return !ins->targetSymbol && other && source->kind==XL6_IR_TYPE_BUILTIN && other->kind==XL6_IR_TYPE_BUILTIN &&
-            result->kind==XL6_IR_TYPE_BUILTIN && result->cAbi==XL6_IR_C_ABI_C_BYTES &&
-            (source->cAbi==XL6_IR_C_ABI_C_BYTES || source->cAbi==XL6_IR_C_ABI_MANAGED_BYTES) &&
-            (other->cAbi==XL6_IR_C_ABI_C_BYTES || other->cAbi==XL6_IR_C_ABI_MANAGED_BYTES);
+        bool local = xl6IrLocalBytesConcat(module, ins->origin);
+        return !ins->targetSymbol && other && xl6IrTypeIsCOwned(result) && result->kind==XL6_IR_TYPE_BUILTIN &&
+            result->cAbi==XL6_IR_C_ABI_C_BYTES &&
+            ((source->kind==XL6_IR_TYPE_BUILTIN &&
+              (source->cAbi==XL6_IR_C_ABI_C_BYTES || source->cAbi==XL6_IR_C_ABI_MANAGED_BYTES)) ||
+             (local && source->kind==XL6_IR_TYPE_STATIC_BYTES_VIEW)) &&
+            ((other->kind==XL6_IR_TYPE_BUILTIN &&
+              (other->cAbi==XL6_IR_C_ABI_C_BYTES || other->cAbi==XL6_IR_C_ABI_MANAGED_BYTES)) ||
+             (local && other->kind==XL6_IR_TYPE_STATIC_BYTES_VIEW));
     }
     if(ins->runtimeOp>=XL6_IR_RUNTIME_C_COMPARE_EQ) {
         const XL6_IrInstruction* right=ins->operandCount==2 ?
