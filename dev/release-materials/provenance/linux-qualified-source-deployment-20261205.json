@@ -1,0 +1,392 @@
+{
+  "schema": "xlang-extlib-release-materialization-1",
+  "date": "2026-12-05",
+  "platform": "linux_x64",
+  "scope": "Restore sources already accepted by the unchanged Linux release host, without replacing any differing live bytes.",
+  "installedPackageCount": 13,
+  "installedFiles": 314,
+  "installedCentralExampleFiles": 17,
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "runtimeSha256": {
+    "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+    "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+    "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+  },
+  "windowsAndLinuxIdeCatalogs": {
+    "release/win_x64/data/commands.json": {
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca",
+      "matchingEntries": {
+        "color": 22,
+        "css": 7,
+        "gettext": 9,
+        "md4c": 13,
+        "semver": 10,
+        "sysinfo": 12,
+        "procps": 8,
+        "crontab": 5,
+        "floatEnv": 23,
+        "fuzzy": 6,
+        "pinyin": 3,
+        "slugify": 3,
+        "units": 9
+      }
+    },
+    "release/linux_x64/data/commands.json": {
+      "sha256": "f71d5ab77ed0b1e89247cdbfca94031a3d14c6abdc525e91696fdeb23c3535d7",
+      "matchingEntries": {
+        "color": 22,
+        "css": 7,
+        "gettext": 9,
+        "md4c": 13,
+        "semver": 10,
+        "sysinfo": 12,
+        "procps": 8,
+        "crontab": 5,
+        "floatEnv": 23,
+        "fuzzy": 6,
+        "pinyin": 3,
+        "slugify": 3,
+        "units": 9
+      }
+    }
+  },
+  "packages": {
+    "color": {
+      "sourceReceipt": "dev/release-materials/provenance/color-platform-layout-20261204.json",
+      "sourceReceiptSha256": "4e10e9ab0f89fcb324de6df1c3a6869c6a1345a7a4e554d33c6b60c658d28071",
+      "archive": "F:\\xlang-validation\\color-layout-20261204\\color-platform-source-54035bc5.zip",
+      "archiveSha256": "4ef08968ae53a303e3a788b866317ce03fc7807c8aee03eef478081cf0f169ae",
+      "installedFiles": 22,
+      "nativeDualLanguagePassed": true,
+      "mountedDualLanguagePassed": true,
+      "mountedChecks": [
+        {
+          "language": "xl",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        },
+        {
+          "language": "c",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        }
+      ]
+    },
+    "css": {
+      "sourceReceipt": "dev/release-materials/provenance/css-strip-runs-20261204.json",
+      "sourceReceiptSha256": "bf60c53712809274b15780b0a70d21217ac19665114975ca2c7de2754c38272a",
+      "archive": "F:\\xlang-validation\\css-strip-runs-20261204\\css-inline-source-bb843155.zip",
+      "archiveSha256": "43f60d5bc17eaba891ea91e51182ec6cb6b8806bc03b875fb1f4b806b16962cf",
+      "installedFiles": 23,
+      "nativeDualLanguagePassed": true,
+      "mountedDualLanguagePassed": true,
+      "mountedChecks": [
+        {
+          "language": "xl",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        },
+        {
+          "language": "c",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        }
+      ]
+    },
+    "gettext": {
+      "sourceReceipt": "dev/release-materials/provenance/gettext-context-key-20261204.json",
+      "sourceReceiptSha256": "4f82fa841b23942c362c08d259ebb2f1f2b835107c5f261b20ca4a8cbf1872ed",
+      "archive": "F:\\xlang-validation\\gettext-context-key-20261204\\gettext-context-source-c133a13c.zip",
+      "archiveSha256": "9729a5e35105c5fa8fe77f000776d596267d5dd74a136a6ab72153f39d9c2628",
+      "installedFiles": 40,
+      "nativeDualLanguagePassed": true,
+      "mountedDualLanguagePassed": true,
+      "mountedChecks": [
+        {
+          "language": "xl",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        },
+        {
+          "language": "c",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        }
+      ]
+    },
+    "md4c": {
+      "sourceReceipt": "dev/release-materials/provenance/md4c-platform-layout-20261204.json",
+      "sourceReceiptSha256": "c99e81378c46020b0d3ca36986f8268b9b6b95d219f96f35a8dd8893856a5430",
+      "archive": "F:\\xlang-validation\\md4c-layout-20261204\\md4c-platform-source-15abf730.zip",
+      "archiveSha256": "d9e3dd643d6d636dde5749b20bbc0629bc44f77630f6cbf8d4ab0a59da90343a",
+      "installedFiles": 31,
+      "nativeDualLanguagePassed": true,
+      "mountedDualLanguagePassed": true,
+      "mountedChecks": [
+        {
+          "language": "xl",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        },
+        {
+          "language": "c",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        }
+      ]
+    },
+    "semver": {
+      "sourceReceipt": "dev/release-materials/provenance/semver-platform-layout-20261204.json",
+      "sourceReceiptSha256": "bed5564a6d64fe0bcbb9aca298ec7b97c15487119b8411eb15e877ebdfe38070",
+      "archive": "F:\\xlang-validation\\semver-sysinfo-layout-20261204\\semver-platform-source-a19dccba.zip",
+      "archiveSha256": "bd3cfd5495e0be92248d65d6d35d490497312751eb32d8ac31bbd295b0cd6ebe",
+      "installedFiles": 31,
+      "nativeDualLanguagePassed": true,
+      "mountedDualLanguagePassed": true,
+      "mountedChecks": [
+        {
+          "language": "xl",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        },
+        {
+          "language": "c",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        }
+      ]
+    },
+    "sysinfo": {
+      "sourceReceipt": "dev/release-materials/provenance/sysinfo-platform-layout-20261204.json",
+      "sourceReceiptSha256": "8d3357b26eb2b813a4cc3f4c705510031635b77025f2200aec6166dde852b5c6",
+      "archive": "F:\\xlang-validation\\semver-sysinfo-layout-20261204\\sysinfo-platform-source-d649cd7d.zip",
+      "archiveSha256": "0adc0ece3ed4755dad43ee488298ebfb966e53d941b2a7b7ca046349daad593b",
+      "installedFiles": 27,
+      "nativeDualLanguagePassed": true,
+      "mountedDualLanguagePassed": true,
+      "mountedChecks": [
+        {
+          "language": "xl",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        },
+        {
+          "language": "c",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        }
+      ]
+    },
+    "procps": {
+      "sourceReceipt": "dev/release-materials/provenance/extlib-procps-query-rights-20261204.json",
+      "sourceReceiptSha256": "0b0b89da35667d30205568c5434c85b3c15a059faefd7f4029ee2a63fde03613",
+      "archive": "F:\\xlang-validation\\procps-query-rights-20261204\\procps-source-920b388d.zip",
+      "archiveSha256": "2c9aa7845646158c2e03a395b44bc31de38d83983b21fa1d766643428a4e1f67",
+      "installedFiles": 23,
+      "nativeDualLanguagePassed": true,
+      "mountedDualLanguagePassed": true,
+      "mountedChecks": [
+        {
+          "language": "xl",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        },
+        {
+          "language": "c",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        }
+      ]
+    },
+    "crontab": {
+      "sourceReceipt": "dev/release-materials/provenance/extlib-crontab-calendar-pruning-20261204.json",
+      "sourceReceiptSha256": "5cb568a7583ab407a5da76ad20e3bae011103cf2f1b41861f97e875d25171b06",
+      "archive": "F:\\xlang-validation\\crontab-calendar-pruning-20261204\\crontab-source-69441186.zip",
+      "archiveSha256": "309c5b27a72cb1729b0fc0d2f55a6ccb9ab31bff6c4950f77d38e71972501cb2",
+      "installedFiles": 22,
+      "nativeDualLanguagePassed": true,
+      "mountedDualLanguagePassed": true,
+      "mountedChecks": [
+        {
+          "language": "xl",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        },
+        {
+          "language": "c",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        }
+      ]
+    },
+    "floatEnv": {
+      "sourceReceipt": "dev/release-materials/provenance/floatenv-thread-lifetime-20261204.json",
+      "sourceReceiptSha256": "876747fa8e7edc8386b751d3fb534f4ed4a83e50a6f1e15cf623fed45ea8f738",
+      "archive": "F:\\xlang-validation\\floatenv-thread-lifetime-20261204\\floatEnv-source-6b3520c7.zip",
+      "archiveSha256": "23ba1614cf06abc5f09f5bd6b12cd5baf35721549fcc5b023af09c3207ebfdad",
+      "installedFiles": 19,
+      "nativeDualLanguagePassed": true,
+      "mountedDualLanguagePassed": true,
+      "mountedChecks": [
+        {
+          "language": "xl",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        },
+        {
+          "language": "c",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        }
+      ]
+    },
+    "fuzzy": {
+      "sourceReceipt": "dev/release-materials/provenance/extlib-fuzzy-byte-validation-20261204.json",
+      "sourceReceiptSha256": "1c7f3b0078860d69a2dba239224dadf701a92999073e81501989f01f06241290",
+      "archive": "F:\\xlang-validation\\fuzzy-byte-validation-20261204\\fuzzy-source-b92e60b6.zip",
+      "archiveSha256": "6fbb8605f1f57b6f3395062dca74da6fd4288d63e2ba431476ce7852c88646cf",
+      "installedFiles": 19,
+      "nativeDualLanguagePassed": true,
+      "mountedDualLanguagePassed": true,
+      "mountedChecks": [
+        {
+          "language": "xl",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        },
+        {
+          "language": "c",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        }
+      ]
+    },
+    "pinyin": {
+      "sourceReceipt": "dev/release-materials/provenance/pinyin-ascii-runs-20261204.json",
+      "sourceReceiptSha256": "ba6f4c9996fe5bb1344defa09129ba2d369ab48e76cc1d53c400d429e5b7ad3f",
+      "archive": "F:\\xlang-validation\\pinyin-ascii-20261204\\pinyin-platform-source-ac8eaf1a.zip",
+      "archiveSha256": "39b017d33bac0f3ab57b359024f1c81427eb41f95310f36a5d856d3f32e5fada",
+      "installedFiles": 22,
+      "nativeDualLanguagePassed": true,
+      "mountedDualLanguagePassed": true,
+      "mountedChecks": [
+        {
+          "language": "xl",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        },
+        {
+          "language": "c",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        }
+      ]
+    },
+    "slugify": {
+      "sourceReceipt": "dev/release-materials/provenance/slugify-cjk-coverage-20261204.json",
+      "sourceReceiptSha256": "81758c072427d7b6236ff5f8eb0e8eebdfb667e5f2ae849155d2eef5a10e020c",
+      "archive": "F:\\xlang-validation\\slugify-cjk-20261204\\slugify-platform-source-84de55af.zip",
+      "archiveSha256": "3edaf2a41c7c69c7e8d16d6a7b1d058cd0ed6490cf1c458394640d9c908c5726",
+      "installedFiles": 17,
+      "nativeDualLanguagePassed": true,
+      "mountedDualLanguagePassed": true,
+      "mountedChecks": [
+        {
+          "language": "xl",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        },
+        {
+          "language": "c",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        }
+      ]
+    },
+    "units": {
+      "sourceReceipt": "dev/release-materials/provenance/extlib-units-decimal-precision-20261204.json",
+      "sourceReceiptSha256": "59b88a7a622ef695d957997aefa341fd91622466b8652c9741f1dcab9aef75e0",
+      "archive": "F:\\xlang-validation\\units-decimal-precision-20261204\\units-source-f0f05425.zip",
+      "archiveSha256": "28ed2dd20d208e8382895c115b205cffd5770a92d94b83bd25f927e329ee8ab8",
+      "installedFiles": 18,
+      "nativeDualLanguagePassed": true,
+      "mountedDualLanguagePassed": true,
+      "mountedChecks": [
+        {
+          "language": "xl",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        },
+        {
+          "language": "c",
+          "jit": 0,
+          "build": 0,
+          "aot": 0
+        }
+      ]
+    }
+  },
+  "byteInventory": {
+    "path": "F:/xlang-validation/linux-qualified-source-deployment-20261205/ready/plan.json",
+    "bytes": 47294,
+    "sha256": "173b16819df6bba3ab6160f301dbea94c2df5bc6768a126c43bc96dd8fecfef9"
+  },
+  "nativeInitialExamples": {
+    "path": "F:/xlang-validation/linux-qualified-source-deployment-20261205/native-examples.json",
+    "bytes": 37610,
+    "sha256": "e5bef4d1deee15ac44f3ce24ffd3624e79c43dfa28104a27d0634ff5b96508ba"
+  },
+  "nativeGettextWithPoFixture": {
+    "path": "F:/xlang-validation/linux-qualified-source-deployment-20261205/native-gettext-examples.json",
+    "bytes": 3726,
+    "sha256": "3ba67e6f80af7cdfe1ac405eb27b82b3fb984f3aa84fd731a3c8d462695abc97"
+  },
+  "mountedInitialExamples": {
+    "path": "F:/xlang-validation/linux-qualified-source-deployment-20261205/installed-examples.json",
+    "bytes": 30222,
+    "sha256": "26ddebf14bb6cce8b2dcf694290cf758eb9a62191eccd37a5f893a7cec03740a"
+  },
+  "mountedPersistentOutputExamples": {
+    "path": "F:/xlang-validation/linux-qualified-source-deployment-20261205/mounted-persistent-examples.json",
+    "bytes": 39028,
+    "sha256": "43307f62f3f6ba1c711873e5f4515b9aee5ac670edd5e6e914467471fba04b6d"
+  },
+  "noOverwriteControl": {
+    "path": "F:/xlang-validation/linux-qualified-source-deployment-20261205/conflict-result/plan.json",
+    "bytes": 174,
+    "sha256": "fb63440b42a5ac23ffd18b096f912b0355e6daed030976d2411296cbfa045480"
+  },
+  "notes": [
+    "First native gettext example lacked its required PO argument; the corrected test passed on the same bytes.",
+    "First mounted session reported a WSL systemd warning and could not write AOT output to an absent /tmp directory. The rerun used a persistent native output directory; first-cause of directory disappearance is not established.",
+    "The recorded full acceptance gates are the source receipts, not the supplemental installed-byte examples."
+  ]
+}
