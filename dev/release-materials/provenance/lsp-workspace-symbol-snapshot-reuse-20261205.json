@@ -1,0 +1,186 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "serverVersion": "0.137",
+  "sourceCommitBeforeChange": "9c83f6e8b",
+  "sourceSha256": "88b591dea8ecd246e5fa6d788ea395b280175d25d9c652546738785ef57456be",
+  "previousWindowsQualification": {
+    "path": "dev/release-materials/provenance/lsp-million-line-workspace-win-20261205.json",
+    "sha256": "ba469df038c1db177885e91a9f821192078629b0dc6f80345465cc4bbfedc0cf",
+    "bytes": 5331
+  },
+  "phaseTiming": {
+    "path": "dev/release-materials/provenance/lsp-workspace-symbol-phase-timing-20261205.json",
+    "sha256": "85b366801726903ea093fad80c5b7b25a78aa2ebf7004fa0521e3ff0cd0af9c5",
+    "bytes": 2883
+  },
+  "scope": "Reuse the published symbol snapshot for framed standard queries with unchanged source records.",
+  "platforms": {
+    "win_x64": {
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0400-workspace-existing-index-win/build-result.json",
+        "sha256": "95c9cf5f7bd7cacb8969205b675945fdb5d12d9a89e86b8a7e4e7f23a4f570e7",
+        "bytes": 19392
+      },
+      "serverSha256": "9a6072b976faefa060cee93c0b31509d18964d3a12eda668ff2aa9c608d4d3ef",
+      "protocolSuites": {
+        "workspace_symbols": {
+          "path": "F:/CodexTestData/xlang-lsp-0400-workspace-existing-index-win/tests/workspace_symbols/result.json",
+          "sha256": "997d418c0b085aac7fb02aaaa13c1748a6734892b7f2e5f85107cdf8293ce356",
+          "bytes": 4482
+        },
+        "workspace_symbol_navigation": {
+          "path": "F:/CodexTestData/xlang-lsp-0400-workspace-existing-index-win/tests/workspace_symbol_navigation/result.json",
+          "sha256": "48983a40f9f2845a486ec934d1c2b891685fb0521cb3f30605aed792eb3d791c",
+          "bytes": 1768
+        },
+        "workspace_symbol_frames": {
+          "path": "F:/CodexTestData/xlang-lsp-0400-workspace-existing-index-win/tests/workspace_symbol_frames/result.json",
+          "sha256": "67efb6c011f3953ec7b4b5d84e764fb55e49f88bb8fafe546231485c99f823ea",
+          "bytes": 2433
+        },
+        "workspace_symbol_refresh": {
+          "path": "F:/CodexTestData/xlang-lsp-0400-workspace-existing-index-win/tests/workspace_symbol_refresh/result.json",
+          "sha256": "5ee5392cb28490f78dbbf93bec9dedf6e154fe9dd83a3501dec150970870111f",
+          "bytes": 13257
+        },
+        "workspace_diagnostics": {
+          "path": "F:/CodexTestData/xlang-lsp-0400-workspace-existing-index-win/tests/workspace_diagnostics/result.json",
+          "sha256": "2910b3481bf3d873c9f0d34c2d088aa8c14ce547887464a3187650bae956077b",
+          "bytes": 2220
+        },
+        "automatic_workspace": {
+          "path": "F:/CodexTestData/xlang-lsp-0400-workspace-existing-index-win/tests/automatic_workspace/result.json",
+          "sha256": "44f3d760887e5b1372524cebbe883424ca90cd868b48a67269a23e52af77333b",
+          "bytes": 4310
+        },
+        "workspace_analysis_reuse": {
+          "path": "F:/CodexTestData/xlang-lsp-0400-workspace-existing-index-win/tests/workspace_analysis_reuse/result.json",
+          "sha256": "9a89d7ec38f1da5886c5a61ad1931f72741f0251e90a92d791fb47edcf554e3c",
+          "bytes": 27749
+        }
+      },
+      "workspace100k": {
+        "evidence": {
+          "path": "F:/CodexTestData/xlang-lsp-0400-workspace-existing-index-win/tests/workspace-100k/result.json",
+          "sha256": "b77951e00f0857ab50697b6927b1a2f7ef06035a5bcf61bd185a1cf0704fd581",
+          "bytes": 519503
+        },
+        "warmNavigationWallMs": {
+          "workspaceNeedle_00": 37.85269999934826,
+          "workspaceNeedle_08": 36.40849998919293,
+          "workspaceNeedle_15": 35.564999998314306
+        },
+        "reclaimedBytes": 542728192
+      }
+    },
+    "linux_x64": {
+      "build": {
+        "path": "/var/tmp/xlang-lsp-0400-workspace-existing-index-linux/build-result.json",
+        "sha256": "c39677772e347353005ca840aa1bc1473beaa437d332b441e34b06836a6f1782",
+        "bytes": 16576
+      },
+      "serverSha256": "9156c87ecfa7920ea4cd0876ee08d47017fa520ce745eea94b4fd600c2083b60",
+      "protocolSuites": {
+        "workspace_symbols": {
+          "path": "/var/tmp/xlang-lsp-0400-workspace-existing-index-linux/tests/workspace_symbols/result.json",
+          "sha256": "855ce182bcb5a90cf89001ed12e141c8908fb98a387e7e2ec3ec9b1cae18ee44",
+          "bytes": 4362
+        },
+        "workspace_symbol_navigation": {
+          "path": "/var/tmp/xlang-lsp-0400-workspace-existing-index-linux/tests/workspace_symbol_navigation/result.json",
+          "sha256": "7ee923d7f66074c2cabed1c63d5a67342fec375f6689ace7e7647c5be8e1f25f",
+          "bytes": 1714
+        },
+        "workspace_symbol_frames": {
+          "path": "/var/tmp/xlang-lsp-0400-workspace-existing-index-linux/tests/workspace_symbol_frames/result.json",
+          "sha256": "1f7dd963b4bf8aa5434e82d890177d0b66403092ed9715b13ca2244fd98f42a4",
+          "bytes": 2333
+        },
+        "workspace_symbol_refresh": {
+          "path": "/var/tmp/xlang-lsp-0400-workspace-existing-index-linux/tests/workspace_symbol_refresh/result.json",
+          "sha256": "77c267d8f0dc571c5b2d6544eff59b9c655f0ea500a2b4a57e34133a53e6410f",
+          "bytes": 12860
+        },
+        "workspace_diagnostics": {
+          "path": "/var/tmp/xlang-lsp-0400-workspace-existing-index-linux/tests/workspace_diagnostics/result.json",
+          "sha256": "168d3308d6f5f0d731fa0dee1a31ac011ad9ea5dc2b4d3e56e6797ac626727ed",
+          "bytes": 2182
+        },
+        "automatic_workspace": {
+          "path": "/var/tmp/xlang-lsp-0400-workspace-existing-index-linux/tests/automatic_workspace/result.json",
+          "sha256": "139aa01a33c6215bfcafda5c1928b13b26293b156f038afec7269605362928e5",
+          "bytes": 4190
+        },
+        "workspace_analysis_reuse": {
+          "path": "/var/tmp/xlang-lsp-0400-workspace-existing-index-linux/tests/workspace_analysis_reuse/result.json",
+          "sha256": "5f5d8abd01d3f03e34ef26d55a8ed34d9951009a99f5fbf6b716fb3004e361ee",
+          "bytes": 26931
+        }
+      },
+      "workspace100k": {
+        "evidence": {
+          "path": "/var/tmp/xlang-lsp-0400-workspace-existing-index-linux/tests/workspace-100k/result.json",
+          "sha256": "7ba3877bf57dd0a6a56bdafd2aeb2a468c11fc5e6eca7efbbd0eaf141619ec14",
+          "bytes": 193884
+        },
+        "warmNavigationWallMs": {
+          "workspaceNeedle_00": 36.916699999892444,
+          "workspaceNeedle_08": 35.71200099941052,
+          "workspaceNeedle_15": 34.36870099994849
+        },
+        "reclaimedBytes": 664555520
+      }
+    }
+  },
+  "prototype": {
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0398-workspace-existing-index/build-result.json",
+      "sha256": "69a48d34df72fc338f0ab57f66916fd043d0817624a24892644b7bbb03a9db9d",
+      "bytes": 8274
+    },
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0398-workspace-existing-index/1m/result.json",
+      "sha256": "166717ff084afa7ca7e00a717b9df5a065c9c38dfe2e1ac64a2c508103d30480",
+      "bytes": 3718885
+    },
+    "warmNavigationWallMs": {
+      "workspaceNeedle_000": 2175.590299986652,
+      "workspaceNeedle_080": 504.0770000050543,
+      "workspaceNeedle_159": 570.1696000032825
+    },
+    "reclaimedBytes": 564072448,
+    "rawTiming": {
+      "path": "F:/CodexTestData/xlang-lsp-0398-workspace-existing-index/1m-query-phases.csv",
+      "sha256": "15cec198c113e62e96e484dffc2c598cab1504631a6df9e4fc53472823944f35",
+      "bytes": 3698
+    },
+    "coordinatorWallMs": {
+      "workspaceNeedle_000": 434.38619999506045,
+      "workspaceNeedle_080": 503.58459999551997,
+      "workspaceNeedle_159": 569.7494000050938
+    }
+  },
+  "windowsMillionLines": {
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0400-workspace-existing-index-win/tests/workspace-1m/result.json",
+      "sha256": "ac6d553f854df49baf3a13a709f4b530d5a7f888f8e7f0edfada232e7c3d5c87",
+      "bytes": 4179872
+    },
+    "warmNavigationWallMs": {
+      "workspaceNeedle_000": 360.94600000069477,
+      "workspaceNeedle_080": 359.28259999491274,
+      "workspaceNeedle_159": 363.2847999979276
+    },
+    "reclaimedBytes": 563978240,
+    "sourceLines": 1092488,
+    "roots": 161,
+    "originalWireWallMs": {
+      "workspaceNeedle_000": 710.6062999955611,
+      "workspaceNeedle_080": 695.5862999893725,
+      "workspaceNeedle_159": 677.5022000074387
+    },
+    "originalMedianMs": 695.5862999893725,
+    "updatedMedianMs": 360.94600000069477
+  }
+}

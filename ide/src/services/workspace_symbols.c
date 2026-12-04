@@ -318,11 +318,25 @@ static xtaskoutcome execute(xcancel* cancel,void* data,xtaskvalue* value)
   out->work.guardBytes=bytes;
   goto done;
  }
- for(size_t i=0;i<in->store->records.Count;++i){if(stopped(cancel))goto done;symbol_record* record=((symbol_record**)in->store->records.Data)[i];if(!hasOwner(&next,record) && !xideWorkspaceSymbolIndexRemove(update,record->owner,&e)){fail(out,e.message);goto done;}}
- for(size_t i=0;i<next.Count;++i)if(!current(((symbol_record**)next.Data)[i],in,cancel,out)){fail(out,"Workspace inputs changed before index publication.");goto done;}
- if(!xideWorkspaceSymbolIndexCommit(update,&e)){update=NULL;fail(out,e.message);goto done;}update=NULL;
+ /* A standard query can read the existing snapshot when every contributor
+    is the same record. Source and scope proofs still run before delivery. */
+ xarray* published=&in->store->records;
+ int reuseIndex=in->requestId && in->wire && !in->selection && !in->refresh &&
+    next.Count && next.Count==published->Count && !memcmp(next.Data,published->Data,next.Count*sizeof(symbol_record*));
+ if(reuseIndex){
+  xideWorkspaceSymbolIndexAbort(update);update=NULL;
+ }else{
+  for(size_t i=0;i<published->Count;++i){
+   if(stopped(cancel))goto done;
+   symbol_record* record=((symbol_record**)published->Data)[i];
+   if(!hasOwner(&next,record) && !xideWorkspaceSymbolIndexRemove(update,record->owner,&e)){fail(out,e.message);goto done;}
+  }
+  for(size_t i=0;i<next.Count;++i)if(!current(((symbol_record**)next.Data)[i],in,cancel,out)){fail(out,"Workspace inputs changed before index publication.");goto done;}
+  if(!xideWorkspaceSymbolIndexCommit(update,&e)){update=NULL;fail(out,e.message);goto done;}update=NULL;
+  recordsUnit(published);*published=next;next=(xarray){0};
+ }
  recordsUnit(&in->store->interrupted);
- recordsUnit(&in->store->records);in->store->records=next;next=(xarray){0};snapshot=xideWorkspaceSymbolIndexAcquire(in->store->index);out->work.index=xideWorkspaceSymbolSnapshotStats(snapshot);out->work.guardBytes=bytes;
+ snapshot=xideWorkspaceSymbolIndexAcquire(in->store->index);out->work.index=xideWorkspaceSymbolSnapshotStats(snapshot);out->work.guardBytes=bytes;
  if(in->refresh)out->refreshed=1;
  else{out->result=xideWorkspaceSymbolSnapshotQuery(snapshot,in->query,in->limit,stopped,cancel,&e);if(!out->result){fail(out,e.message);goto done;}}
  if(in->wire){out->wire=xideWorkspaceSymbolWire(out->result,in->kindMask,stopped,cancel,&e);if(!out->wire){fail(out,e.message);goto done;}}

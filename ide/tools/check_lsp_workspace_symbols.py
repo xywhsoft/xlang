@@ -83,11 +83,13 @@ def main():
         assert [r['name'] for r in symbols(c, '计值')] == ['计算值']
         assert symbols(c, limit=1) == rows[:1] and symbols(c, limit=7) == rows[:7]
         warm = stats(c); assert not warm['captured'] and warm['reused'] == 2, warm
+        assert warm['index.generation'] == cold['index.generation'], (cold, warm)
         done('zero-open-complete-project-import-unimported-symbols-utf16-ranking-and-reuse', cold=cold, warm=warm)
 
         dirty = library.replace('number', 'amount')
         c.open(helper, dirty, 1); edited = symbols(c)
         assert any(r['name'] == 'amount' for r in edited) and not any(r['name'] == 'number' for r in edited)
+        assert stats(c)['index.generation'] > warm['index.generation']
         c.send('textDocument/didClose', dict(textDocument=dict(uri=helper.as_uri())))
         assert symbols(c, 'Payload number') == [field]
         helper.write_bytes(dirty.encode()); assert [r['name'] for r in symbols(c, 'Payload amount')] == ['amount']; helper.write_bytes(library.encode())
