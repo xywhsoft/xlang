@@ -299,7 +299,7 @@ static int xl6IrLowerLocalXidSyntax(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
     XL6_IrNodeId inputs[2];
     const XL6_IrLocalXidSyntax syntax = xl6IrLocalXidSyntaxGet(ctx->module, id, inputs);
     if (!syntax || syntax == XL6_IR_LOCAL_XID_SYNTAX_UNWRAP) return 0;
-    const size_t count = syntax == XL6_IR_LOCAL_XID_SYNTAX_NOT_EQUAL ? 2 : 1;
+    const size_t count = xl6IrLocalXidSyntaxOperandCount(syntax);
     const XL6_IrTypeKind kind = xl6IrLocalXidSyntaxInputKind(syntax);
     XL6_IrLocalStreamCall factories[2];
     XL6_SymbolId symbols[2] = {0};

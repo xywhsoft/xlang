@@ -2612,6 +2612,8 @@ static int xl6IrLocalOwnerReceiverUse(const XL6_IrModule* module, XL6_IrNodeId r
         const XL6_IrLocalXidSyntax syntax = xl6IrLocalXidSyntaxGet(module, node ? node->parent : 0, inputs);
         if ((syntax == XL6_IR_LOCAL_XID_SYNTAX_IS_NULL || syntax == XL6_IR_LOCAL_XID_SYNTAX_IS_PRESENT) &&
             inputs[0] == receiver) return 1;
+        if (xl6IrLocalXidSyntaxIsOptionalCompare(syntax) && (inputs[0] == receiver || inputs[1] == receiver))
+            return xl6IrLocalOwnerAvailable(module, inputs[inputs[0] == receiver ? 1 : 0], kind, proof);
         if (!xl6IrLocalXidRefinedName(module, receiver)) return 0;
         kind = XL6_IR_TYPE_LOCAL_XID;
     }
@@ -3198,8 +3200,8 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
         call->xidSyntax = xl6IrLocalXidOptionalSyntaxGet(module, i->origin, &inputs[0]);
         if (call->xidSyntax) {
             if (xl6IrLocalStreamType(&module->types, i->type) != XL6_IR_TYPE_LOCAL_XID_OPTIONAL) return 0;
-            if (call->xidSyntax == XL6_IR_LOCAL_XID_SYNTAX_EMPTY) return i->operandCount == 0;
-            if (i->operandCount != 1) return 0;
+            if (i->operandCount != xl6IrLocalXidSyntaxOperandCount(call->xidSyntax)) return 0;
+            if (call->xidSyntax == XL6_IR_LOCAL_XID_SYNTAX_EMPTY) return 1;
             const XL6_IrInstruction* input = xl6IrValueDefinition(module, module->operands[i->firstOperand], NULL);
             if (!input || !xl6IrLocalPodValue(module, input, inputs[0], XL6_IR_TYPE_LOCAL_XID)) return 0;
             call->ownerArguments[0] = (XL6_IrLocalOwnerArgument){inputs[0], XL6_IR_TYPE_LOCAL_XID};
@@ -3212,7 +3214,7 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
                 xl6IrLocalStreamType(&module->types, i->type) == XL6_IR_TYPE_LOCAL_XID)
                 call->xidSyntax = XL6_IR_LOCAL_XID_SYNTAX_UNWRAP;
         } else call->xidSyntax = xl6IrLocalXidSyntaxGet(module, i->origin, inputs);
-        if (!call->xidSyntax || i->operandCount != (call->xidSyntax == XL6_IR_LOCAL_XID_SYNTAX_NOT_EQUAL ? 2u : 1u))
+        if (!call->xidSyntax || i->operandCount != xl6IrLocalXidSyntaxOperandCount(call->xidSyntax))
             return 0;
         if (call->xidSyntax == XL6_IR_LOCAL_XID_SYNTAX_UNWRAP ?
             xl6IrLocalStreamType(&module->types, i->type) != XL6_IR_TYPE_LOCAL_XID :

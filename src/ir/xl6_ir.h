@@ -8530,6 +8530,8 @@ typedef enum XL6_IrLocalXidSyntax {
     XL6_IR_LOCAL_XID_SYNTAX_NOT_EQUAL,
     XL6_IR_LOCAL_XID_SYNTAX_IS_NULL,
     XL6_IR_LOCAL_XID_SYNTAX_IS_PRESENT,
+    XL6_IR_LOCAL_XID_SYNTAX_OPTIONAL_EQUAL,
+    XL6_IR_LOCAL_XID_SYNTAX_OPTIONAL_NOT_EQUAL,
     XL6_IR_LOCAL_XID_SYNTAX_UNWRAP,
     XL6_IR_LOCAL_XID_SYNTAX_WRAP,
     XL6_IR_LOCAL_XID_SYNTAX_EMPTY
@@ -8540,6 +8542,17 @@ bool xl6IrLocalXidRefinedName(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrTypeKind xl6IrLocalXidCoalesceKind(const XL6_IrModule*, XL6_IrNodeId, XL6_IrNodeId[2]);
 XL6_IrNodeId xl6IrLocalXidCheckedCastOperand(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrLocalXidSyntax xl6IrLocalXidOptionalSyntaxGet(const XL6_IrModule*, XL6_IrNodeId, XL6_IrNodeId*);
+
+static inline bool xl6IrLocalXidSyntaxIsOptionalCompare(XL6_IrLocalXidSyntax syntax)
+{
+    return syntax == XL6_IR_LOCAL_XID_SYNTAX_OPTIONAL_EQUAL || syntax == XL6_IR_LOCAL_XID_SYNTAX_OPTIONAL_NOT_EQUAL;
+}
+
+static inline size_t xl6IrLocalXidSyntaxOperandCount(XL6_IrLocalXidSyntax syntax)
+{
+    if (syntax == XL6_IR_LOCAL_XID_SYNTAX_EMPTY) return 0;
+    return syntax == XL6_IR_LOCAL_XID_SYNTAX_NOT_EQUAL || xl6IrLocalXidSyntaxIsOptionalCompare(syntax) ? 2 : 1;
+}
 
 static inline XL6_IrTypeKind xl6IrLocalXidSyntaxInputKind(XL6_IrLocalXidSyntax syntax)
 {

@@ -234,15 +234,21 @@ XL6_IrLocalXidSyntax xl6IrLocalXidSyntaxGet(const XL6_IrModule* module, XL6_IrNo
         operands[0] = origin;
         return XL6_IR_LOCAL_XID_SYNTAX_UNWRAP;
     }
-    if (node->kind == XL6_IR_NODE_BINARY && node->sourceKind == XL6_AST_BINARY &&
-        (node->opcode == XL6_IR_OPCODE_EQ || node->opcode == XL6_IR_OPCODE_NE) &&
-        node->operatorErrorAbi == XL6_IR_ERROR_ABI_NO_RAISE && node->callKind == XL6_SEM_CALL_NONE &&
+    if (node->kind == XL6_IR_NODE_BINARY && node->callKind == XL6_SEM_CALL_NONE &&
         !node->compoundOperatorSymbol && node->childCount == 2 && xl6IrFindCanonicalBoolType(module) == node->storageType) {
         operands[0] = xl6IrLocalStreamChild(module, node, 0);
         operands[1] = xl6IrLocalStreamChild(module, node, 1);
         const XL6_IrNode* left = xl6IrNodeGet(module, operands[0]);
         const XL6_IrNode* right = xl6IrNodeGet(module, operands[1]);
-        if (left && right) {
+        if (left && right && node->sourceKind == XL6_AST_TYPE_IS &&
+            xl6IrLocalStreamClass(module, left->storageType) == XL6_IR_TYPE_LOCAL_XID_OPTIONAL) {
+            const XL6_IrType* optional = xl6IrTypeGet(&module->types, left->storageType);
+            if (right->sourceKind == XL6_AST_TYPE && right->storageType == optional->params[0])
+                return XL6_IR_LOCAL_XID_SYNTAX_IS_PRESENT;
+        }
+        if (left && right && node->sourceKind == XL6_AST_BINARY &&
+            (node->opcode == XL6_IR_OPCODE_EQ || node->opcode == XL6_IR_OPCODE_NE) &&
+            node->operatorErrorAbi == XL6_IR_ERROR_ABI_NO_RAISE) {
             const bool leftNull = left->sourceKind == XL6_AST_NULL && !left->childCount;
             const bool rightNull = right->sourceKind == XL6_AST_NULL && !right->childCount;
             if (leftNull != rightNull &&
@@ -250,6 +256,10 @@ XL6_IrLocalXidSyntax xl6IrLocalXidSyntaxGet(const XL6_IrModule* module, XL6_IrNo
                 if (leftNull) operands[0] = operands[1];
                 return node->opcode == XL6_IR_OPCODE_EQ ? XL6_IR_LOCAL_XID_SYNTAX_IS_NULL : XL6_IR_LOCAL_XID_SYNTAX_IS_PRESENT;
             }
+            if (left->type == left->storageType && left->type == right->type && right->type == right->storageType &&
+                xl6IrLocalStreamClass(module, left->type) == XL6_IR_TYPE_LOCAL_XID_OPTIONAL)
+                return node->opcode == XL6_IR_OPCODE_EQ ?
+                    XL6_IR_LOCAL_XID_SYNTAX_OPTIONAL_EQUAL : XL6_IR_LOCAL_XID_SYNTAX_OPTIONAL_NOT_EQUAL;
             if (node->opcode == XL6_IR_OPCODE_NE && left->type == right->type &&
                 xl6IrLocalStreamClass(module, left->type) == XL6_IR_TYPE_LOCAL_XID)
                 return XL6_IR_LOCAL_XID_SYNTAX_NOT_EQUAL;

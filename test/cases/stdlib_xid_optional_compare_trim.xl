@@ -1,0 +1,47 @@
+string zero = "--------------------------------"
+auto present = id.tryParse(zero)
+auto same = id.parse(zero) as Xid?
+Xid? different = id.fromBytes(b"\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x01")
+auto absent = id.tryParse("missing")
+Xid? empty
+
+// An absent value is distinct from a present Xid whose bytes are zero.
+assert absent == empty and not (empty != absent)
+assert present == same and not (same != present)
+assert present != absent and absent != present
+assert different != present and not (present == different)
+assert present is Xid
+assert not (absent is Xid)
+assert not (empty is Xid)
+assert (id.tryParse("missing") ?? same) == present
+
+int sequence = 0
+func text(int digit, string value) as string
+    sequence = sequence * 10 + digit
+    return value
+end
+
+// Equality evaluates both producers, including when the left is absent.
+assert id.tryParse(text(1, "missing")) != id.tryParse(text(2, zero))
+assert sequence == 12
+
+func fail(int digit) as string
+    sequence = sequence * 10 + digit
+    throw ValueError "operand error"
+end
+
+bool leftFailed = false
+try
+    assert id.tryParse(fail(3)) == id.tryParse(text(9, zero))
+catch ValueError e
+    leftFailed = e.message == "operand error"
+end
+assert leftFailed and sequence == 123
+
+bool rightFailed = false
+try
+    assert id.tryParse(text(4, "missing")) == id.tryParse(fail(5))
+catch ValueError e
+    rightFailed = e.message == "operand error"
+end
+assert rightFailed and sequence == 12345
