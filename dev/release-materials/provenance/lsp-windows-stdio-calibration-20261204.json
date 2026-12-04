@@ -174,5 +174,176 @@
         "maximumHandoffMs": 3.1215
       }
     ]
+  },
+  "affinityProbe": {
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0233-current-ide-pair-20261204/transport-affinity-check/result.json",
+      "sha256": "f796a861f5c5fbee8db6e87ca37d97215216497fef33dbd4d4d787bbc4964cb0"
+    },
+    "runner": {
+      "path": "F:/CodexTestData/xlang-lsp-0233-transport-affinity-check.py",
+      "sha256": "5d25c497b0585335e6c49409576b23909535784894330ac96ef449758052c51f"
+    },
+    "afterOwnNativeGuiProtocolAndFunctionalChecks": true,
+    "serverVersion": "0.110",
+    "requests": 240,
+    "processes": 16,
+    "serverMask": "0x33",
+    "driverMasks": [
+      "0x300",
+      "0x500"
+    ],
+    "systemTimeSamples": [
+      {
+        "case": "32-single-literal",
+        "pair": 0,
+        "driverMask": 768,
+        "systemIdle": 0.0
+      },
+      {
+        "case": "32-single-literal",
+        "pair": 1,
+        "driverMask": 1280,
+        "systemIdle": 0.0
+      },
+      {
+        "case": "32-single-literal",
+        "pair": 2,
+        "driverMask": 1280,
+        "systemIdle": 0.0
+      },
+      {
+        "case": "32-single-literal",
+        "pair": 3,
+        "driverMask": 768,
+        "systemIdle": 0.0
+      },
+      {
+        "case": "512-single-trailing-comment",
+        "pair": 0,
+        "driverMask": 768,
+        "systemIdle": 0.0
+      },
+      {
+        "case": "512-single-trailing-comment",
+        "pair": 1,
+        "driverMask": 1280,
+        "systemIdle": 0.0
+      },
+      {
+        "case": "512-single-trailing-comment",
+        "pair": 2,
+        "driverMask": 1280,
+        "systemIdle": 0.0
+      },
+      {
+        "case": "512-single-trailing-comment",
+        "pair": 3,
+        "driverMask": 768,
+        "systemIdle": 0.001288801140726116
+      }
+    ],
+    "minimumAvailableCommitGiB": 12.8132,
+    "requestAttempts": {
+      "1": 240
+    },
+    "phases": [
+      {
+        "case": "32-single-literal",
+        "phase": "exact",
+        "driverMask": "0x300",
+        "count": 4,
+        "medians": {
+          "wireMs": 213.5196,
+          "lastFlushToHeaderMs": 213.3424,
+          "reportedCheckMs": 0.0,
+          "processCycles": 5093235.0
+        }
+      },
+      {
+        "case": "32-single-literal",
+        "phase": "exact",
+        "driverMask": "0x500",
+        "count": 4,
+        "medians": {
+          "wireMs": 147.653,
+          "lastFlushToHeaderMs": 147.4786,
+          "reportedCheckMs": 0.0,
+          "processCycles": 5152385.0
+        }
+      },
+      {
+        "case": "32-single-literal",
+        "phase": "hot",
+        "driverMask": "0x300",
+        "count": 48,
+        "medians": {
+          "wireMs": 87.6063,
+          "lastFlushToHeaderMs": 86.9125,
+          "reportedCheckMs": 16.0,
+          "processCycles": 65579832.5
+        }
+      },
+      {
+        "case": "32-single-literal",
+        "phase": "hot",
+        "driverMask": "0x500",
+        "count": 48,
+        "medians": {
+          "wireMs": 87.8863,
+          "lastFlushToHeaderMs": 87.1495,
+          "reportedCheckMs": 16.0,
+          "processCycles": 64779452.5
+        }
+      },
+      {
+        "case": "512-single-trailing-comment",
+        "phase": "cold",
+        "driverMask": "0x300",
+        "count": 4,
+        "medians": {
+          "wireMs": 3950.944,
+          "lastFlushToHeaderMs": 3945.6238,
+          "reportedCheckMs": 3835.5,
+          "processCycles": 5422161605.5
+        }
+      },
+      {
+        "case": "512-single-trailing-comment",
+        "phase": "cold",
+        "driverMask": "0x500",
+        "count": 4,
+        "medians": {
+          "wireMs": 2181.4975,
+          "lastFlushToHeaderMs": 2176.2212,
+          "reportedCheckMs": 2109.5,
+          "processCycles": 5732880492.5
+        }
+      },
+      {
+        "case": "512-single-trailing-comment",
+        "phase": "hot",
+        "driverMask": "0x300",
+        "count": 48,
+        "medians": {
+          "wireMs": 1388.1205,
+          "lastFlushToHeaderMs": 1383.0509,
+          "reportedCheckMs": 1305.0,
+          "processCycles": 2780739938.0
+        }
+      },
+      {
+        "case": "512-single-trailing-comment",
+        "phase": "hot",
+        "driverMask": "0x500",
+        "count": 48,
+        "medians": {
+          "wireMs": 1258.4139,
+          "lastFlushToHeaderMs": 1252.631,
+          "reportedCheckMs": 1141.0,
+          "processCycles": 2875063170.5
+        }
+      }
+    ]
   }
 }
