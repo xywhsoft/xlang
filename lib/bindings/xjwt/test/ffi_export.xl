@@ -1,0 +1,13 @@
+import xjwt
+
+export "xjwt_delivery_check" func roundTrip() as c_int
+    var claims = json.parse("{}")
+    string key = "local-xjwt-artifact-test"
+    string token = xjwt.sign(claims, xjwt.XJWT_ALG_HS256, key, "fixture")
+    auto header, alg, kid = xjwt.decodeHeaderDetails(token)
+    var verified = xjwt.verify(token, key)
+    if header["alg"] != "HS256" or verified == null or alg != xjwt.XJWT_ALG_HS256 or kid != "fixture" then
+        return c_int(1)
+    end
+    return c_int(0)
+end

@@ -27,13 +27,14 @@ def run(command, cwd, env, expected=None):
     return result.stdout.strip()
 
 
-def verify(xl, out):
+def verify(xl, out, default_package=False):
     baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
     product = baseline["products"]["xjwt"]
-    header = PACKAGE / "vendor/xjwt.h"
+    package = xl.parent / "extlibs/xjwt" if default_package else PACKAGE
+    header = package / "vendor/xjwt.h"
     if sha256(header) != product["implementationHeader"]["sha256"]:
         raise ValueError("xjwt.h differs from the upstream baseline")
-    if sha256(PACKAGE / "vendor/LICENSE") != baseline["rootLicense"]["sha256"]:
+    if sha256(package / "vendor/LICENSE") != baseline["rootLicense"]["sha256"]:
         raise ValueError("the xjwt license differs from the upstream baseline")
     native_constants = re.findall(
         r"^(?:#define +|[ \t]*)(XJWT_(?:VERSION|ALG|ERROR)_\w+)(?:\s*=\s*| +)(-?\d+)",
@@ -41,14 +42,14 @@ def verify(xl, out):
     )
     language_constants = re.findall(
         r"^export const c_int (XJWT_\w+) = (-?\d+)$",
-        (PACKAGE / "src/constants.xl").read_text(encoding="utf-8"), re.M,
+        (package / "src/constants.xl").read_text(encoding="utf-8"), re.M,
     )
     if len(native_constants) != 22 or sorted(native_constants) != sorted(language_constants):
         raise ValueError("the xjwt version, algorithm or error constants differ from upstream")
 
     standalone_env = dict(os.environ)
     standalone_env.pop("XLANG_PACKAGE_PATH", None)
-    package_env = dict(standalone_env, XLANG_PACKAGE_PATH=str(BINDINGS))
+    package_env = standalone_env if default_package else dict(standalone_env, XLANG_PACKAGE_PATH=str(BINDINGS))
     out.mkdir(parents=True, exist_ok=False)
     fixtures = PACKAGE / "test/fixtures"
     keys = [str(fixtures / f"{kind}-test.pem") for kind in
@@ -79,6 +80,13 @@ def verify(xl, out):
         emitted = out / f"{source.stem}.c"
         run([xl, "cgen", source, "--emit", emitted], out, package_env)
         run([xl, "build", source, "-o", binary, "--input-report", inputs], out, package_env)
+        if default_package:
+            build_inputs = json.loads(inputs.read_text(encoding="utf-8"))
+            loaded = {Path(item["path"]).resolve() for item in build_inputs["files"]}
+            if (not build_inputs["complete"] or build_inputs.get("XLANG_PACKAGE_PATH")
+                    or (package / "xlang.package.json").resolve() not in loaded
+                    or header.resolve() not in loaded):
+                raise ValueError(f"{relative} did not build with the candidate's default package")
         run([binary, *arguments], deploy, standalone_env, expected)
         builds[relative] = {
             "passed": ["check", "JIT", "standalone AOT"],
@@ -90,7 +98,7 @@ def verify(xl, out):
 
     examples = {"sign_and_verify.xl": "account-42", "require_issuer_and_audience.xl": "example-service"}
     for filename, expected in examples.items():
-        run([xl, "run", PACKAGE / "examples" / filename], out, package_env, expected)
+        run([xl, "run", package / "examples" / filename], out, package_env, expected)
         print(f"{filename}: JIT passed")
     toolchain = [xl, *(xl.parent / name for name in
                        (("xl.dll", "xlc.dll") if os.name == "nt" else ("libxl.so", "libxlc.so")))]
@@ -102,6 +110,7 @@ def verify(xl, out):
         "cases": builds,
         "examples": list(examples),
         "checkedConstants": len(native_constants),
+        "defaultPackage": str(package) if default_package else None,
     }
 
 
@@ -109,10 +118,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True, help="new verification directory")
+    parser.add_argument("--default-package", action="store_true", help="use extlibs/xjwt next to xl")
     args = parser.parse_args()
     try:
         out = args.out.resolve()
-        evidence = verify(args.xl.resolve(), out)
+        evidence = verify(args.xl.resolve(), out, args.default_package)
         (out / "checks.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
         print(out / "checks.json")
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:

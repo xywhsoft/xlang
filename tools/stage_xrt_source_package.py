@@ -1,0 +1,85 @@
+"""Stage a pinned source-based XRT extension into a fresh package slot."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+from tempfile import TemporaryDirectory
+
+
+ROOT = Path(__file__).resolve().parents[1]
+BASELINE = ROOT / "dev/extlibs/xrt-integration/upstream.json"
+
+
+def sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def stage(name, root):
+    baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
+    if name not in baseline["products"]:
+        raise ValueError(f"{name} is outside the XRT integration catalog")
+    product = baseline["products"][name]
+    source = ROOT / "lib/bindings" / name
+    manifest_file = source / "xlang.package.json"
+    manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+    if manifest["name"] != name or manifest["artifact"]["kind"] != "source":
+        raise ValueError(f"{manifest_file} is not the source package for {name}")
+    if manifest.get("links") or manifest.get("loadlibs") or manifest.get("native", {}).get("linkage"):
+        raise ValueError(f"{name} needs its matched native artifact staging workflow")
+
+    implementation = source / "vendor" / Path(product["implementationHeader"]["path"]).name
+    if sha256(implementation) != product["implementationHeader"]["sha256"]:
+        raise ValueError(f"{implementation} differs from the pinned XRT implementation")
+    licenses = [baseline["rootLicense"], *product["licenses"]]
+    source_notices = [source / "vendor" / Path(item["path"]).name for item in licenses]
+    if len(set(source_notices)) != len(source_notices):
+        raise ValueError(f"{name} uses an ambiguous vendor license layout")
+    for license_entry, file in zip(licenses, source_notices):
+        if sha256(file) != license_entry["sha256"]:
+            raise ValueError(f"{file} differs from the pinned XRT license")
+
+    root.mkdir(parents=True, exist_ok=True)
+    target = root / name
+    if target.exists() or target.is_symlink():
+        raise ValueError(f"use a fresh package slot: {target} already exists")
+    with TemporaryDirectory(prefix=f".{name}-", dir=root) as scratch:
+        staging = Path(scratch) / name
+        staging.mkdir()
+        shutil.copy2(manifest_file, staging)
+        shutil.copy2(source / "README.md", staging)
+        for part in ("src", "include", "native", "vendor", "examples"):
+            shutil.copytree(source / part, staging / part, ignore=shutil.ignore_patterns(".gitattributes"))
+        (staging / "upstream.json").write_text(
+            json.dumps({
+                "repository": baseline["repository"],
+                "revision": baseline["revision"],
+                "implementationHeader": product["implementationHeader"],
+                "licenses": licenses,
+            }, indent=2) + "\n",
+            encoding="utf-8", newline="\n",
+        )
+        artifact = manifest["artifact"]
+        for part in ("cSources", "xlSources", "includeDirs"):
+            for entry in artifact.get(part, []):
+                path = (staging / entry).resolve()
+                if not path.is_relative_to(staging) or not path.exists():
+                    raise ValueError(f"{name} declares an unavailable package input: {entry}")
+        staging.rename(target)
+    return target
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("name")
+    parser.add_argument("--package-root", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        print(stage(args.name, args.package_root.resolve()))
+    except (OSError, ValueError, KeyError) as error:
+        parser.exit(1, f"XRT package staging failed: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

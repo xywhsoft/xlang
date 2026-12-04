@@ -4,7 +4,7 @@
 
 ## 运行本地例子
 
-从 xlang 仓库根目录使用已构建的编译器。
+已安装的源码包可直接用运行树里的 `xl` 执行 `extlibs/xjwt/examples/sign_and_verify.xl`。从 xlang 仓库中测试源码候选时，为编译器设置源码包搜索路径。
 
 ```powershell
 $env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
@@ -19,6 +19,8 @@ release/linux_x64/xl run lib/bindings/xjwt/examples/require_issuer_and_audience.
 ```
 
 示例离线运行，预期依次打印 `account-42` 和 `example-service`。用实际编译器验收可运行 `python tools/check_xjwt.py --xl release/win_x64/xl.exe --out <新的验收目录>`，Linux 将编译器参数改为 `release/linux_x64/xl`。
+
+在带有实际编译器与 SDK 的隔离运行树中执行 `python tools/stage_xrt_source_package.py xjwt --package-root <隔离运行树>/extlibs`。用同一运行树的 `xl` 和 `--default-package` 运行上述验收脚本，验证默认导入。`tools/check_xjwt_artifacts.py` 接受同样的 `--xl` 和 `--out` 参数，使用 GCC 和 `ar` 验证静态归档联接，并通过本地宿主验证使用 `xjwt` 的下游共享模块。 [源码交付候选回执](../../../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json)
 
 验收覆盖七种签发算法、配置字段覆盖、错误密钥、输入不变、时钟容差、缺失和显式空 `kid`、精确选钥、解码输出回滚以及调用方缓冲区截断。公钥和 JWKS 测试还覆盖工作线程的共享验签和关闭。专用分配失败测试逐点覆盖配置签发、header 解码及两种资源工厂，并核对存活分配和无效释放计数。PEM 和 JWKS 测试数据来自本基线的 `extlibs/xjwt/tests/test_keys.h` 中的 `K_RSA_PRIV`、`K_RSA_PUB`、`K_EC_PRIV`、`K_EC_PUB` 和 `K_JWKS`。
 
@@ -57,4 +59,4 @@ release/linux_x64/xl run lib/bindings/xjwt/examples/require_issuer_and_audience.
 | header、算法和 `kid` | 1.05–1.29 倍 | 0 |
 | 公钥解析与关闭 | 1.25–1.60 倍 | 256 |
 
-公钥解析与关闭保留原生工厂适配、控制记录、句柄准入和关闭作用域。带附加输出的解码保留一次状态和输出适配，以及结果引用接管。现有 `@c_pack` 与 `@owned` 的组合和带输出参数的拥有指针返回仍有通用互操作限制。该候选的默认包安装和最终原生联接交付待验收。[接口及成本回执](../../../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json)
+公钥解析与关闭保留原生工厂适配、控制记录、句柄准入和关闭作用域。带附加输出的解码保留一次状态和输出适配，以及结果引用接管。现有 `@c_pack` 与 `@owned` 的组合和带输出参数的拥有指针返回仍有通用互操作限制。正式运行树安装和独立的原生动态扩展交付待验收。 [接口及成本回执](../../../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json)

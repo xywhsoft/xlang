@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-04",
+  "scope": "xjwt source archive installed and verified in isolated runtime trees",
+  "upstreamRevision": "c64718aad83ec8d98ceaff202a31fa22b785a5ba",
+  "installedInDefaultRuntime": false,
+  "sourceArchive": {
+    "path": "build/xjwt-source-delivery-76ae976d376a48bead17f83901067c4d/xjwt-1.0.0-source.zip",
+    "sha256": "c4f87ad77ec17b2cf7ad4fb46104b4c09d6df2b5ea2ad5012793faebf12f2d0b"
+  },
+  "sourceManifest": {
+    "path": "build/xjwt-source-delivery-76ae976d376a48bead17f83901067c4d/staged/extlibs/xjwt/xlang.package.json",
+    "sha256": "7ecf3abaa737a66ffaadd65207e4249e58b052cacfb098e3c70d1890c3a3807f"
+  },
+  "packageUpstreamReceipt": {
+    "path": "build/xjwt-source-delivery-76ae976d376a48bead17f83901067c4d/staged/extlibs/xjwt/upstream.json",
+    "sha256": "3ed3c347abfd9050c6add9b488f98e06d6c002b84ed59dd5564bf731063c8382"
+  },
+  "nativeImplementation": {
+    "path": "single/extlibs/xjwt.h",
+    "sha256": "fa1b5355d0ab95bcc978b69509803eb0c091538e81ebd6c6a5853f110ebf1ac4"
+  },
+  "license": {
+    "path": "LICENSE",
+    "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+  },
+  "runs": {
+    "windows": {
+      "defaultImportChecks": {
+        "path": "build/xjwt-source-delivery-76ae976d376a48bead17f83901067c4d/windows-default/checks.json",
+        "sha256": "0c854f18b897a2521de7461c37617e62f95c052f54105b5830d033d6d9bda24e"
+      },
+      "artifactChecks": {
+        "path": "build/xjwt-source-delivery-76ae976d376a48bead17f83901067c4d/windows-artifacts-2/artifacts.json",
+        "sha256": "fa0a2868a81872564414dbff466fde5bfc0017872564b281ad0694415c5658f7"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "cases": [
+        "test/hmac_and_errors.xl",
+        "test/pem_and_claims.xl",
+        "test/key_and_jwks_lifetime.xl",
+        "test/config_and_decode.xl",
+        "test/allocation_failures.xl"
+      ],
+      "examples": [
+        "sign_and_verify.xl",
+        "require_issuer_and_audience.xl"
+      ],
+      "sharedConsumerSha256": "80adcc8e667093a4f11307c561826247ab5628e065aadca2467c5704c44d0f86",
+      "nativeArchiveSha256": "11e55279b5892f1aa3d329ca17e364919f852cf283002ffad656d1700b388188",
+      "archiveInputReportSha256": "f2ae1436d901d5575b837b1edbfbbdf0ac4787881383e34ac9dfb03922294361"
+    },
+    "linux": {
+      "defaultImportChecks": {
+        "path": "build/xjwt-source-delivery-76ae976d376a48bead17f83901067c4d/linux-default/checks.json",
+        "sha256": "b6c2a06b28d124eed16e2d3193530cab9339abb95ca7da2a3c0adf02bbf8ea93"
+      },
+      "artifactChecks": {
+        "path": "build/xjwt-source-delivery-76ae976d376a48bead17f83901067c4d/linux-artifacts/artifacts.json",
+        "sha256": "f111bedf006f5d480e3fcb5896a6634a408e164f7337e514a98c36a43e4d400e"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "cases": [
+        "test/hmac_and_errors.xl",
+        "test/pem_and_claims.xl",
+        "test/key_and_jwks_lifetime.xl",
+        "test/config_and_decode.xl",
+        "test/allocation_failures.xl"
+      ],
+      "examples": [
+        "sign_and_verify.xl",
+        "require_issuer_and_audience.xl"
+      ],
+      "sharedConsumerSha256": "051a963a29753f9cb6bcb541f29e0c624ad376c75146b8e63e4769a51b0334e0",
+      "nativeArchiveSha256": "8c5368b90f4531e45b6b335df0026d637bdf02514155f6d14f44e2621424c4b1",
+      "archiveInputReportSha256": "c14b5f2ab8404f3523cbbe5af0b7e59de59f4827e2d082e18ffee80de6c078f9"
+    }
+  },
+  "packedSuccessChecks": [
+    "default import with XLANG_PACKAGE_PATH unset",
+    "JIT",
+    "standalone AOT"
+  ],
+  "linkageSuccessChecks": [
+    "native static archive selected by compiler",
+    "downstream xlang shared module loaded by native host"
+  ],
+  "pending": [
+    "separate native dynamic package",
+    "official runtime installation",
+    "remaining measured bridge costs"
+  ]
+}

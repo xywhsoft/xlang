@@ -14,7 +14,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref c64718aad83ec8d98cea
 
 | 批次 | 产品 | 上游扩展依赖 | xlang 起点 |
 | --- | --- | --- | --- |
-| 1 | `xjwt` | | 源码候选覆盖 24 个函数，有 JIT、独立 AOT、分配失败及手写 C 对照证据。默认包交付待验收 |
+| 1 | `xjwt` | | 候选覆盖 24 个函数，有分配失败与手写 C 对照证据。隔离运行树的默认导入、静态归档联接和下游共享模块通过验证。正式交付待完成 |
 | 1 | `xoauth2` | `xjwt` | 核对基础能力与 OIDC 模块的独立接入 |
 | 1 | `xacme` | | 更新现有旧版绑定，补齐成本账和安装验收 |
 | 2 | `xhttp` | | 核对现有核心包与 `xhttp.*` 导入 |
@@ -40,7 +40,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref c64718aad83ec8d98cea
 | 5 | `xllm-session` | `xllm` | 独立会话 API 与生命周期验收 |
 | 5 | `xwork` | `xllm-session`, `xhttp-client` | 验证工作流与依赖组合 |
 
-当前 `xjwt` 候选通过 Windows 和 Linux 的 JIT 与独立 AOT 验证。已绑定接口、手写 C 对照与验证命令见包目录。 [当前候选验收回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [xjwt 候选说明](../lib/bindings/xjwt/README.md)
+`xjwt` 已在 Windows 和 Linux 的隔离运行树从源码归档解包，经默认导入运行五组 JIT、独立 AOT 验收和两个教学示例。两端另验证了静态原生归档版和使用 `xjwt` 的下游共享模块。独立的原生动态扩展以及正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [xjwt 候选说明](../lib/bindings/xjwt/README.md)
 
 ## 验收
 
