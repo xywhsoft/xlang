@@ -1,0 +1,215 @@
+export extern "FT_Vector" struct GlyphVector @header("freetype_glyph_abi.h")
+    c_long x
+    c_long y
+end
+
+export extern "FT_Matrix" struct GlyphMatrix @header("freetype_glyph_abi.h")
+    c_long xx
+    c_long xy
+    c_long yx
+    c_long yy
+end
+
+export extern "FT_BBox" struct GlyphBox @header("freetype_glyph_abi.h")
+    c_long xMin
+    c_long yMin
+    c_long xMax
+    c_long yMax
+end
+
+extern "void*" class _GlyphOwner @header("freetype_glyph_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "FT_GlyphSlot" class _NativeSlot @header("freetype_glyph_abi.h") @lifetime("caller")
+    native point handle
+    extern "glyph_index" @c_field get glyphIndex() as c_uint
+    extern "format" @c_field get format() as c_uint
+    extern "advance" @c_field get advance() as GlyphVector
+    extern "linearHoriAdvance" @c_field get linearHoriAdvance() as c_long
+    extern "linearVertAdvance" @c_field get linearVertAdvance() as c_long
+    extern "lsb_delta" @c_field get lsbDelta() as c_long
+    extern "rsb_delta" @c_field get rsbDelta() as c_long
+    extern "bitmap_left" @c_field get left() as c_int
+    extern "bitmap_top" @c_field get top() as c_int
+end
+
+extern "FT_Glyph" class _NativeGlyph @header("freetype_glyph_abi.h") @lifetime("caller")
+    native point handle
+    extern "format" @c_field get format() as c_uint
+    extern "advance" @c_field get advance() as GlyphVector
+end
+
+extern "FT_BitmapGlyph" class _NativeBitmapGlyph @header("freetype_glyph_abi.h") @lifetime("caller")
+    native point handle
+    extern "left" @c_field get left() as c_int
+    extern "top" @c_field get top() as c_int
+end
+
+extern "const FT_Bitmap*" class _NativeBitmap @header("freetype_glyph_abi.h") @lifetime("caller")
+    native point handle
+    extern "width" @c_field get width() as c_uint
+    extern "rows" @c_field get rows() as c_uint
+    extern "pitch" @c_field get pitch() as c_int
+    extern "num_grays" @c_field get numGrays() as c_ushort
+    extern "pixel_mode" @c_field get pixelMode() as c_uchar
+    extern "palette_mode" @c_field get paletteMode() as c_uchar
+end
+
+extern "xl_ft_glyph_owner" @header("freetype_glyph_abi.h") @no_raise func _glyphOwner(point font) as _GlyphOwner
+extern "xl_ft_slot" @header("freetype_glyph_abi.h") @no_raise func _slot(_NativeFace face) as _NativeSlot
+extern "xl_ft_slot_bitmap" @header("freetype_glyph_abi.h") @no_raise func _slotBitmap(_NativeSlot slot) as _NativeBitmap?
+extern "xl_ft_slot_render" @header("freetype_glyph_abi.h") @no_raise func _slotRender(_NativeSlot slot, c_uint mode) as c_int
+extern "xl_ft_bitmap_bytes" @header("freetype_glyph_abi.h") @no_raise @c_outputs(-1,1,2) func _bitmapBytes(_NativeBitmap bitmap) as (c_int,point,c_size)
+
+extern "xl_ft_get_glyph" @header("freetype_glyph_abi.h") @no_raise @c_outputs(-1,1) func _getGlyph(_GlyphOwner font) as (c_int,point)
+extern "xl_ft_new_glyph" @header("freetype_glyph_abi.h") @no_raise @c_outputs(-1,2) func _newGlyph(_GlyphOwner font, c_uint format) as (c_int,point)
+extern "xl_ft_copy_glyph" @header("freetype_glyph_abi.h") @no_raise @c_outputs(-1,1) func _copyGlyph(point image) as (c_int,point)
+extern "xl_ft_done_glyph" @header("freetype_glyph_abi.h") @no_raise func _doneGlyph(point image)
+extern "xl_ft_glyph" @header("freetype_glyph_abi.h") @no_raise func _glyph(point image) as _NativeGlyph
+extern "xl_ft_bitmap_glyph" @header("freetype_glyph_abi.h") @no_raise func _bitmapGlyph(point image) as _NativeBitmapGlyph?
+extern "xl_ft_bitmap_image" @header("freetype_glyph_abi.h") @no_raise func _bitmapImage(_NativeBitmapGlyph image) as _NativeBitmap
+extern "xl_ft_glyph_convert" @header("freetype_glyph_abi.h") @no_raise func _convertGlyph(point image, c_uint mode, c_long x, c_long y) as c_int
+extern "xl_ft_glyph_to_bitmap" @header("freetype_glyph_abi.h") @no_raise @c_outputs(-1,4) func _glyphToBitmap(point image, c_uint mode, c_long x, c_long y) as (c_int,point)
+extern "FT_Glyph_Get_CBox" @header("freetype_glyph_abi.h") @no_raise @c_output(2) func _glyphBox(_NativeGlyph image, c_uint units) as GlyphBox
+extern "FT_Glyph_Transform" @header("freetype_glyph_abi.h") @no_raise @c_ref(1) @c_ref(2) func _transformGlyph(_NativeGlyph image, GlyphMatrix matrix, GlyphVector delta) as c_int
+extern "xl_ft_glyph_translate" @header("freetype_glyph_abi.h") @no_raise @c_ref(1) func _translateGlyph(_NativeGlyph image, GlyphVector delta) as c_int
+extern "xl_ft_glyph_transform" @header("freetype_glyph_abi.h") @no_raise @c_ref(1) func _transformGlyphMatrix(_NativeGlyph image, GlyphMatrix matrix) as c_int
+
+export class GlyphSlotInfo
+    c_uint glyphIndex
+    c_uint format
+    GlyphVector advance
+    c_long linearHoriAdvance
+    c_long linearVertAdvance
+    c_long lsbDelta
+    c_long rsbDelta
+
+    create(_NativeSlot slot)
+        self.glyphIndex = slot.glyphIndex
+        self.format = slot.format
+        self.advance = slot.advance
+        self.linearHoriAdvance = slot.linearHoriAdvance
+        self.linearVertAdvance = slot.linearVertAdvance
+        self.lsbDelta = slot.lsbDelta
+        self.rsbDelta = slot.rsbDelta
+    end
+end
+
+export class GlyphBitmap
+    c_uint width
+    c_uint rows
+    c_int pitch
+    c_ushort numGrays
+    c_uchar pixelMode
+    c_uchar paletteMode
+    c_int left
+    c_int top
+    bytes pixels
+
+    create(_NativeBitmap bitmap, c_int left, c_int top)
+        self.width = bitmap.width
+        self.rows = bitmap.rows
+        self.pitch = bitmap.pitch
+        self.numGrays = bitmap.numGrays
+        self.pixelMode = bitmap.pixelMode
+        self.paletteMode = bitmap.paletteMode
+        self.left = left
+        self.top = top
+        auto status, data, size = _bitmapBytes(bitmap)
+        check(status, "bitmap copy")
+        if size == 0 then
+            self.pixels = string.bytes("")
+        else
+            self.pixels = cbytes.take(data, int(size), _free)
+        end
+    end
+end
+
+export class GlyphImage
+    private point handle
+
+    private create()
+    end
+
+    destroy()
+        _doneGlyph(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _doneGlyph(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "FreeType glyph is closed" end
+        return self.handle
+    end
+
+    static func fromSlot(_GlyphOwner font) as (c_int,GlyphImage?)
+        auto image = GlyphImage()
+        auto status, handle = _getGlyph(font)
+        image.handle = handle
+        if status != 0 then return status, null end
+        return status, image
+    end
+
+    static func emptyImage(_GlyphOwner font, c_uint format) as (c_int,GlyphImage?)
+        auto image = GlyphImage()
+        auto status, handle = _newGlyph(font, format)
+        image.handle = handle
+        if status != 0 then return status, null end
+        return status, image
+    end
+
+    func copy() as (c_int,GlyphImage?)
+        auto image = GlyphImage()
+        auto status, handle = _copyGlyph(self.checked())
+        image.handle = handle
+        if status != 0 then return status, null end
+        return status, image
+    end
+
+    func format() as c_uint
+        return _glyph(self.checked()).format
+    end
+
+    func advance() as GlyphVector
+        return _glyph(self.checked()).advance
+    end
+
+    func controlBox(c_uint units=FT_GLYPH_BBOX_SUBPIXELS) as GlyphBox
+        return _glyphBox(_glyph(self.checked()), units)
+    end
+
+    func transform(GlyphMatrix matrix, GlyphVector delta) as c_int
+        return _transformGlyph(_glyph(self.checked()), matrix, delta)
+    end
+
+    func transform(GlyphMatrix matrix) as c_int
+        return _transformGlyphMatrix(_glyph(self.checked()), matrix)
+    end
+
+    func translate(GlyphVector delta) as c_int
+        return _translateGlyph(_glyph(self.checked()), delta)
+    end
+
+    func convertToBitmap(c_uint mode=FT_RENDER_MODE_NORMAL, c_long x=0, c_long y=0) as c_int
+        return _convertGlyph(self.checked(), mode, x, y)
+    end
+
+    func toBitmap(c_uint mode=FT_RENDER_MODE_NORMAL, c_long x=0, c_long y=0) as (c_int,GlyphImage?)
+        auto image = GlyphImage()
+        auto status, handle = _glyphToBitmap(self.checked(), mode, x, y)
+        image.handle = handle
+        if status != 0 then return status, null end
+        return status, image
+    end
+
+    func bitmap() as GlyphBitmap?
+        auto image = _bitmapGlyph(self.checked())
+        if image == null then return null end
+        return GlyphBitmap(_bitmapImage(image), image.left, image.top)
+    end
+end

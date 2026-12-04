@@ -96,6 +96,9 @@ def main():
         cases = {**cases, 'examples/face.xl': 'FreeType face example ok',
                  'test/face.xl': 'FreeType face API ok'}
         public_headers = sorted((package / 'include').rglob('*.h'))
+        if 'test/glyph_images.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/glyph_image.xl': 'FreeType glyph image example ok',
+                          'test/glyph_images.xl': 'FreeType glyph images ok'})
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))

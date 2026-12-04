@@ -78,3 +78,34 @@ export const c_int FT_LOAD_TARGET_LIGHT = 65536
 export const c_int FT_LOAD_TARGET_MONO = 131072
 export const c_int FT_LOAD_TARGET_LCD = 196608
 export const c_int FT_LOAD_TARGET_LCD_V = 262144
+
+export const c_uint FT_RENDER_MODE_NORMAL = 0
+export const c_uint FT_RENDER_MODE_LIGHT = 1
+export const c_uint FT_RENDER_MODE_MONO = 2
+export const c_uint FT_RENDER_MODE_LCD = 3
+export const c_uint FT_RENDER_MODE_LCD_V = 4
+export const c_uint FT_RENDER_MODE_SDF = 5
+export const c_uint FT_RENDER_MODE_MAX = 6
+
+export const c_uint FT_PIXEL_MODE_NONE = 0
+export const c_uint FT_PIXEL_MODE_MONO = 1
+export const c_uint FT_PIXEL_MODE_GRAY = 2
+export const c_uint FT_PIXEL_MODE_GRAY2 = 3
+export const c_uint FT_PIXEL_MODE_GRAY4 = 4
+export const c_uint FT_PIXEL_MODE_LCD = 5
+export const c_uint FT_PIXEL_MODE_LCD_V = 6
+export const c_uint FT_PIXEL_MODE_BGRA = 7
+export const c_uint FT_PIXEL_MODE_MAX = 8
+
+export const c_uint FT_GLYPH_FORMAT_NONE = 0
+export const c_uint FT_GLYPH_FORMAT_COMPOSITE = 0x636f6d70
+export const c_uint FT_GLYPH_FORMAT_BITMAP = 0x62697473
+export const c_uint FT_GLYPH_FORMAT_OUTLINE = 0x6f75746c
+export const c_uint FT_GLYPH_FORMAT_PLOTTER = 0x706c6f74
+export const c_uint FT_GLYPH_FORMAT_SVG = 0x53564720
+
+export const c_uint FT_GLYPH_BBOX_UNSCALED = 0
+export const c_uint FT_GLYPH_BBOX_SUBPIXELS = 0
+export const c_uint FT_GLYPH_BBOX_GRIDFIT = 1
+export const c_uint FT_GLYPH_BBOX_TRUNCATE = 2
+export const c_uint FT_GLYPH_BBOX_PIXELS = 3

@@ -1,0 +1,117 @@
+import freetype
+
+func layout(freetype.GlyphBitmap bitmap)
+    int stride = int(bitmap.pitch)
+    if stride < 0 then stride = -stride end
+    assert(bitmap.pixels.length == stride * int(bitmap.rows))
+end
+
+func renderModes(freetype.Face font, c_uint glyphIndex)
+    array<c_uint> modes = [freetype.FT_RENDER_MODE_NORMAL, freetype.FT_RENDER_MODE_LIGHT, freetype.FT_RENDER_MODE_MONO,
+        freetype.FT_RENDER_MODE_LCD, freetype.FT_RENDER_MODE_LCD_V, freetype.FT_RENDER_MODE_SDF]
+    array<c_uint> pixelModes = [freetype.FT_PIXEL_MODE_GRAY, freetype.FT_PIXEL_MODE_GRAY, freetype.FT_PIXEL_MODE_MONO,
+        freetype.FT_PIXEL_MODE_LCD, freetype.FT_PIXEL_MODE_LCD_V, freetype.FT_PIXEL_MODE_GRAY]
+    int index = 0
+    while index < modes.length
+        assert(font.loadGlyph(glyphIndex) == 0)
+        assert(font.glyphSlot().format == freetype.FT_GLYPH_FORMAT_OUTLINE)
+        assert(font.glyphBitmap() == null)
+        assert(font.renderGlyph(modes[index]) == 0)
+        auto bitmap = font.glyphBitmap()
+        if bitmap == null then throw RuntimeError "Expected a rendered bitmap" end
+        assert(bitmap.pixelMode == pixelModes[index] and bitmap.width > 0 and bitmap.rows > 0)
+        layout(bitmap)
+        index += 1
+    end
+end
+
+func main(...)
+    auto font = freetype.open(env.get("XLANG_FONT_FIXTURE") ?? "")
+    font.setPixelSize(24)
+    c_uint index = font.charIndex(c_ulong(65))
+    assert(index > 0)
+    auto badFormat, badImage = font.newGlyph(freetype.FT_GLYPH_FORMAT_NONE)
+    assert(badFormat != 0 and badImage == null)
+    auto created, empty = font.newGlyph(freetype.FT_GLYPH_FORMAT_BITMAP)
+    if created != 0 or empty == null then throw RuntimeError "Unable to create a bitmap glyph" end
+    auto emptyBitmap = empty.bitmap()
+    empty.close()
+    if emptyBitmap == null then throw RuntimeError "Missing empty bitmap" end
+    assert(emptyBitmap.width == 0 and emptyBitmap.rows == 0 and emptyBitmap.pixels.length == 0)
+
+    renderModes(font, index)
+    assert(font.loadGlyph(index) == 0)
+    assert(font.renderGlyph(freetype.FT_RENDER_MODE_MAX) != 0)
+    auto slot = font.glyphSlot()
+    auto status, outline = font.getGlyph()
+    if status != 0 or outline == null then throw RuntimeError "Unable to capture glyph" end
+    assert(slot.glyphIndex == index and slot.advance.x > 0)
+    assert(outline.format() == freetype.FT_GLYPH_FORMAT_OUTLINE and outline.bitmap() == null)
+    assert(outline.advance().x == slot.advance.x * 1024)
+    auto box = outline.controlBox()
+    assert(box.xMin < box.xMax and box.yMin < box.yMax)
+
+    assert(font.loadGlyph(index, freetype.FT_LOAD_RENDER) == 0)
+    auto bitmapSlot = font.glyphBitmap()
+    auto bitmapStatus, capturedBitmap = font.getGlyph()
+    font.close()
+    if bitmapSlot == null or bitmapStatus != 0 or capturedBitmap == null then throw RuntimeError "Missing bitmap capture" end
+    auto captured = capturedBitmap.bitmap()
+    capturedBitmap.close()
+    if captured == null then throw RuntimeError "Missing captured bitmap pixels" end
+    assert(captured.pixels == bitmapSlot.pixels and captured.pitch == bitmapSlot.pitch)
+
+    auto copied, shifted = outline.copy()
+    if copied != 0 or shifted == null then throw RuntimeError "Unable to copy glyph" end
+    auto zero = freetype.GlyphVector()
+    auto delta = freetype.GlyphVector()
+    delta.x = c_long(64)
+    delta.y = c_long(-128)
+    assert(shifted.translate(delta) == 0)
+    auto moved = shifted.controlBox()
+    assert(moved.xMin == box.xMin + 64 and moved.yMax == box.yMax - 128)
+    assert(outline.controlBox().xMin == box.xMin)
+    auto matrix = freetype.GlyphMatrix()
+    matrix.xx = c_long(131072)
+    matrix.yy = c_long(65536)
+    assert(shifted.transform(matrix, zero) == 0)
+    assert(shifted.advance().x == 2 * outline.advance().x)
+    assert(shifted.transform(matrix) == 0)
+    assert(shifted.advance().x == 4 * outline.advance().x)
+
+    auto failure, failedImage = shifted.toBitmap(freetype.FT_RENDER_MODE_MAX)
+    assert(failure != 0 and failedImage == null)
+    assert(shifted.format() == freetype.FT_GLYPH_FORMAT_OUTLINE)
+    assert(shifted.convertToBitmap(freetype.FT_RENDER_MODE_MONO, c_long(64), c_long(0)) == 0)
+    assert(shifted.format() == freetype.FT_GLYPH_FORMAT_BITMAP)
+    assert(shifted.translate(delta) != 0)
+    auto duplicated, independent = shifted.toBitmap()
+    if duplicated != 0 or independent == null then throw RuntimeError "Unable to duplicate bitmap glyph" end
+    shifted.close()
+    shifted.close()
+    auto monochrome = independent.bitmap()
+    independent.close()
+    if monochrome == null then throw RuntimeError "Expected a monochrome bitmap" end
+    assert(monochrome.pixelMode == freetype.FT_PIXEL_MODE_MONO and monochrome.pixels.length > 0)
+    layout(monochrome)
+
+    auto before = outline.controlBox()
+    auto renderStatus, gray = outline.toBitmap(freetype.FT_RENDER_MODE_NORMAL, c_long(64), c_long(0))
+    if renderStatus != 0 or gray == null then throw RuntimeError "Unable to rasterize outline" end
+    assert(outline.controlBox().xMin == before.xMin)
+    outline.close()
+    auto pixels = gray.bitmap()
+    gray.close()
+    if pixels == null then throw RuntimeError "Expected a grayscale bitmap" end
+    assert(pixels.pixelMode == freetype.FT_PIXEL_MODE_GRAY and pixels.numGrays == 256)
+    layout(pixels)
+
+    bool rejected = false
+    try
+        gray.controlBox()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert(rejected)
+    println("FreeType glyph images ok")
+end

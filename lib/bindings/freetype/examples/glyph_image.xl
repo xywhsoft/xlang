@@ -1,0 +1,18 @@
+import freetype
+
+func main(...)
+    auto font = freetype.open(env.get("XLANG_FONT_FIXTURE") ?? "")
+    font.setPixelSize(24)
+    assert(font.loadChar(c_ulong(65)) == 0)
+    auto status, outline = font.getGlyph()
+    font.close()
+    if status != 0 or outline == null then throw RuntimeError "Unable to capture the glyph outline" end
+    auto rendered, image = outline.toBitmap(freetype.FT_RENDER_MODE_MONO)
+    outline.close()
+    if rendered != 0 or image == null then throw RuntimeError "Unable to render the glyph image" end
+    auto bitmap = image.bitmap()
+    image.close()
+    if bitmap == null then throw RuntimeError "Expected a bitmap glyph" end
+    assert(bitmap.pixelMode == freetype.FT_PIXEL_MODE_MONO and bitmap.pixels.length > 0)
+    println("FreeType glyph image example ok")
+end

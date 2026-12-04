@@ -161,6 +161,29 @@ export class Face
         return GlyphMetrics(_glyphMetrics(_nativeFace(self.checked())))
     end
 
+    func glyphSlot() as GlyphSlotInfo
+        return GlyphSlotInfo(_slot(_nativeFace(self.checked())))
+    end
+
+    func renderGlyph(c_uint mode=FT_RENDER_MODE_NORMAL) as c_int
+        return _slotRender(_slot(_nativeFace(self.checked())), mode)
+    end
+
+    func glyphBitmap() as GlyphBitmap?
+        auto slot = _slot(_nativeFace(self.checked()))
+        auto bitmap = _slotBitmap(slot)
+        if bitmap == null then return null end
+        return GlyphBitmap(bitmap, slot.left, slot.top)
+    end
+
+    func getGlyph() as (c_int,GlyphImage?)
+        return GlyphImage.fromSlot(_glyphOwner(self.checked()))
+    end
+
+    func newGlyph(c_uint format) as (c_int,GlyphImage?)
+        return GlyphImage.emptyImage(_glyphOwner(self.checked()), format)
+    end
+
     func kerning(c_uint leftGlyph, c_uint rightGlyph, c_uint mode=FT_KERNING_DEFAULT) as (c_int,c_long,c_long)
         return _kerning(_nativeFace(self.checked()), leftGlyph, rightGlyph, mode)
     end
