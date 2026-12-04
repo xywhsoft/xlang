@@ -1,0 +1,214 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -95,0 +96 @@ int main(void)
++    <p>每条记录的键和值存于同一块拥有内存；固定 4,096 键的 Windows C 夹具分配数由 12,298 降至 8,202。读取和显式写入环境的规则不变，分配失败保留旧值与借用地址。</p>
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,10 @@
++## 键值共用正文分配（2026-12-04）
++
++每条记录用同一块拥有内存存放键和值，XRT 映射仍负责查找、插入顺序
++及独立键字节。对配置读取和 `apply` 的语义无变化；旧值作输入时先完成
++新副本再替换，分配失败不改变旧借用地址。
++
++固定 4,096 键的 C/GCC 夹具在 Windows 将分配数从 12,298 降至 8,202，
++同一条目用旧借用值覆盖时由两次降为一次。测试保留长注释/空白不占
++存储、分配故障、环境写入及双语例，不把分配计数当作吞吐量实测。
++
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -68 +68,2 @@ try {
+-    if ((Run 'C storage' $storageExe @()) -cne 'dotenv storage: 6 cases, 0 retained tail bytes') {
++    $storage = Run 'C storage' $storageExe @()
++    if ($storage -notmatch '\Adotenv pairs: 4096 keys, [0-9]+ parse allocations, 1 alias replace allocations\ndotenv storage: 6 cases, 0 retained tail bytes\z') {
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -67,0 +68 @@ run timeout 90s "$work/storage" > "$work/storage.txt"
++grep -Ex 'dotenv pairs: 4096 keys, [0-9]+ parse allocations, 1 alias replace allocations' "$work/storage.txt"
+diff --git a/test/value_storage.c b/test/value_storage.c
+--- a/test/value_storage.c
++++ b/test/value_storage.c
+@@ -23,0 +24,39 @@ static bool read_value(xrtdotenv* config, char* input, size_t size,
++static bool check_pairs(xrtdotenv* config, char* input)
++{
++    const size_t keys = 4096u;
++    xmemdebugsnapshot before, after;
++    size_t used = 0;
++    for (size_t i = 0; i < keys; ++i) {
++        int count = snprintf(input + used, 32u, "ITEM_%04u=v\n", (unsigned)i);
++        if (count < 0 || count >= 32) return false;
++        used += (size_t)count;
++    }
++    xrtDotenvClear(config);
++    xrtMemDebugSnapshot(&before);
++    if (!xrtDotenvParse(config, input, used, used)) return false;
++    xrtMemDebugSnapshot(&after);
++    uint64 parse_allocs = after.AllocCount - before.AllocCount;
++    if (xrtDotenvCount(config) != keys) return false;
++    const char* alias = xrtDotenvGet(config, "ITEM_0000");
++    if (alias == NULL || strcmp(alias, "v") != 0) return false;
++
++    /* 覆盖失败时，旧值及其借用地址都必须继续有效。 */
++    if (!xrtMemDebugFailAfter(0)) return false;
++    bool replaced = xrtDotenvSet(config, "ITEM_0000", alias);
++    bool injected = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    if (replaced || !injected || xrtDotenvErrorCode(config) != XRT_DOTENV_MEMORY ||
++        xrtDotenvGet(config, "ITEM_0000") != alias) return false;
++
++    xrtMemDebugSnapshot(&before);
++    if (!xrtDotenvSet(config, "ITEM_0000", alias)) return false;
++    xrtMemDebugSnapshot(&after);
++    uint64 replace_allocs = after.AllocCount - before.AllocCount;
++    const char* value = xrtDotenvGet(config, "ITEM_0000");
++    if (value == NULL || strcmp(value, "v") != 0 || xrtDotenvCount(config) != keys) return false;
++    printf("dotenv pairs: %zu keys, %llu parse allocations, %llu alias replace allocations\n",
++        keys, (unsigned long long)parse_allocs, (unsigned long long)replace_allocs);
++    /* 每键一个映射项、一个正文分配；剩余分配仅来自桶表增长。 */
++    return parse_allocs >= keys * 2u && parse_allocs <= keys * 2u + 32u && replace_allocs == 1u;
++}
++
+@@ -60 +99 @@ int main(void)
+-    result = 0;
++    result = check_pairs(config, input) ? 0 : 1;
+diff --git a/xrt_dotenv.c b/xrt_dotenv.c
+--- a/xrt_dotenv.c
++++ b/xrt_dotenv.c
+@@ -8,5 +7,0 @@
+-typedef struct {
+-	char* Key;
+-	char* Value;
+-} xrt_dotenv_pair;
+-
+@@ -42 +36,0 @@ static void dotenv_drop(xbytesview key, ptr value, ptr user)
+-	xrt_dotenv_pair* pair = (xrt_dotenv_pair*)value;
+@@ -45,2 +39 @@ static void dotenv_drop(xbytesview key, ptr value, ptr user)
+-	xrtFree(pair->Key);
+-	xrtFree(pair->Value);
++	xrtFree(*(char**)value);
+@@ -51 +44 @@ static bool dotenv_init_items(xrtdotenv* config)
+-	if (!xrtMapInit(&config->Items, sizeof(xrt_dotenv_pair))) return false;
++	if (!xrtMapInit(&config->Items, sizeof(char*))) return false;
+@@ -126 +119,20 @@ static xbytesview dotenv_key_view(const char* key)
+-static bool dotenv_put_owned(xrtdotenv* config, char* key, char* value, size_t line)
++/* 映射按字节查键；同一块正文保存供环境 API 使用的两个 NUL 结尾字符串。 */
++static char* dotenv_entry_alloc(xrtdotenv* config, xbytesview key, size_t size, size_t line)
++{
++	if (key.Size > SIZE_MAX - 2u || size > SIZE_MAX - key.Size - 2u) {
++		dotenv_error(config, XRT_DOTENV_LIMIT, line, "dotenv entry exceeds size limit");
++		return NULL;
++	}
++	char* entry = (char*)xrtMalloc(key.Size + size + 2u);
++	if (entry == NULL) {
++		dotenv_error(config, XRT_DOTENV_MEMORY, line,
++			line != 0 ? "cannot allocate dotenv input" : "cannot allocate dotenv value");
++		return NULL;
++	}
++	memcpy(entry, key.Data, key.Size);
++	entry[key.Size] = '\0';
++	entry[key.Size + size + 1u] = '\0';
++	return entry;
++}
++
++static bool dotenv_put_owned(xrtdotenv* config, xbytesview key, char* entry, size_t line)
+@@ -128,2 +140 @@ static bool dotenv_put_owned(xrtdotenv* config, char* key, char* value, size_t l
+-	xrt_dotenv_pair pair = {key, value};
+-	if (!xrtMapSet(&config->Items, dotenv_key_view(key), &pair)) {
++	if (!xrtMapSet(&config->Items, key, &entry)) {
+@@ -133,0 +145 @@ static bool dotenv_put_owned(xrtdotenv* config, char* key, char* value, size_t l
++		xrtFree(entry);
+@@ -141,2 +152,0 @@ bool xrtDotenvSet(xrtdotenv* config, const char* key, const char* value)
+-	char* name;
+-	char* text;
+@@ -145,0 +156 @@ bool xrtDotenvSet(xrtdotenv* config, const char* key, const char* value)
++	xstrview text = xrtStrView(value);
+@@ -147 +158 @@ bool xrtDotenvSet(xrtdotenv* config, const char* key, const char* value)
+-		!xrtUtf8Valid(xrtStrView(value), NULL)) {
++		!xrtUtf8Valid(text, NULL)) {
+@@ -151,14 +162,5 @@ bool xrtDotenvSet(xrtdotenv* config, const char* key, const char* value)
+-	name = xrtStrDup(key);
+-	text = xrtStrDup(value);
+-	if (name == NULL || text == NULL) {
+-		xrtFree(name);
+-		xrtFree(text);
+-		dotenv_error(config, XRT_DOTENV_MEMORY, 0, "cannot allocate dotenv value");
+-		return false;
+-	}
+-	if (!dotenv_put_owned(config, name, text, 0)) {
+-		xrtFree(name);
+-		xrtFree(text);
+-		return false;
+-	}
+-	return true;
++	xbytesview name = dotenv_key_view(key);
++	char* entry = dotenv_entry_alloc(config, name, text.Size, 0);
++	if (entry == NULL) return false;
++	memcpy(entry + name.Size + 1u, text.Data, text.Size);
++	return dotenv_put_owned(config, name, entry, 0);
+@@ -169 +170,0 @@ const char* xrtDotenvGet(const xrtdotenv* config, const char* key)
+-	const xrt_dotenv_pair* pair;
+@@ -172,3 +173,3 @@ const char* xrtDotenvGet(const xrtdotenv* config, const char* key)
+-	pair = (const xrt_dotenv_pair*)xrtMapConstGet(&config->Items,
+-		dotenv_key_view(key));
+-	return pair != NULL ? pair->Value : NULL;
++	xbytesview name = dotenv_key_view(key);
++	char* const* entry = (char* const*)xrtMapConstGet(&config->Items, name);
++	return entry != NULL ? *entry + name.Size + 1u : NULL;
+@@ -257,3 +258 @@ static bool dotenv_line(xrtdotenv* config, const char* start, const char* end,
+-	char* name = xrtStrDupN(nameStart, (size_t)(nameEnd - nameStart));
+-	char* value = NULL;
+-	if (name == NULL) goto memory;
++	xbytesview name = {(const unsigned char*)nameStart, (size_t)(nameEnd - nameStart)};
+@@ -261 +260,4 @@ static bool dotenv_line(xrtdotenv* config, const char* start, const char* end,
+-	if (escapes == 0) value = xrtStrDupN(valueStart, size);
++	char* entry = dotenv_entry_alloc(config, name, size - escapes, line);
++	if (entry == NULL) return false;
++	char* out = entry + name.Size + 1u;
++	if (escapes == 0) memcpy(out, valueStart, size);
+@@ -263,8 +265,3 @@ static bool dotenv_line(xrtdotenv* config, const char* start, const char* end,
+-		value = (char*)xrtMalloc(size - escapes + 1u);
+-		if (value != NULL) {
+-			char* out = value;
+-			for (p = valueStart; p < valueEnd;) {
+-				char c = *p++;
+-				*out++ = c == '\\' ? dotenv_escape(*p++) : c;
+-			}
+-			*out = '\0';
++		for (p = valueStart; p < valueEnd;) {
++			char c = *p++;
++			*out++ = c == '\\' ? dotenv_escape(*p++) : c;
+@@ -273,7 +270 @@ static bool dotenv_line(xrtdotenv* config, const char* start, const char* end,
+-	if (value == NULL) goto memory;
+-	if (!dotenv_put_owned(config, name, value, line)) {
+-		xrtFree(name);
+-		xrtFree(value);
+-		return false;
+-	}
+-	return true;
++	return dotenv_put_owned(config, name, entry, line);
+@@ -283,5 +273,0 @@ invalid:
+-memory:
+-	xrtFree(name);
+-	xrtFree(value);
+-	dotenv_error(config, XRT_DOTENV_MEMORY, line, "cannot allocate dotenv input");
+-	return false;
+@@ -386 +372,2 @@ bool xrtDotenvApply(xrtdotenv* config, bool overwrite)
+-	xrt_dotenv_pair* pair;
++	xbytesview key;
++	char** entry;
+@@ -395 +382 @@ bool xrtDotenvApply(xrtdotenv* config, bool overwrite)
+-	while ((pair = (xrt_dotenv_pair*)xrtMapIterNext(&iterator, NULL)) != NULL) {
++	while ((entry = (char**)xrtMapIterNext(&iterator, &key)) != NULL) {
+@@ -397 +384 @@ bool xrtDotenvApply(xrtdotenv* config, bool overwrite)
+-		if (!overwrite && !xrtEnvLookup(pair->Key, &current)) {
++		if (!overwrite && !xrtEnvLookup(*entry, &current)) {
+@@ -407 +394 @@ bool xrtDotenvApply(xrtdotenv* config, bool overwrite)
+-		if (!xrtEnvSet(pair->Key, pair->Value)) {
++		if (!xrtEnvSet(*entry, *entry + key.Size + 1u)) {
+@@ -413 +400 @@ bool xrtDotenvApply(xrtdotenv* config, bool overwrite)
+-				"cannot set process environment: %s", pair->Key);
++				"cannot set process environment: %s", *entry);

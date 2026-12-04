@@ -1,0 +1,129 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "dotenv",
+  "status": "M",
+  "scope": "Use one allocation for both strings in a dotenv record",
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxCandidateValidated": true,
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "xlangPublicApiChanged": false,
+  "existingPublicCAbiChanged": false,
+  "storage": {
+    "keys": 4096,
+    "parseAllocations": [
+      12298,
+      8202
+    ],
+    "aliasReplaceAllocations": [
+      2,
+      1
+    ],
+    "tailCases": 6,
+    "candidateRetainedTailBytes": 0,
+    "rollbackPreservesBorrowedValue": true,
+    "baselineWin": {
+      "path": "F:/xlang-validation/dotenv-pair-storage-20261204/baseline.txt",
+      "bytes": 127,
+      "sha256": "732b560ff9994e75ea0e314830b0451fab54168a04e52c05ae5a6910f25d25cc"
+    },
+    "candidateWin": {
+      "path": "F:/xlang-validation/dotenv-pair-storage-20261204/candidate.txt",
+      "bytes": 126,
+      "sha256": "3b66c8c297bacb8ae4b6df126ac6a832a368f8ad8a9817b234b201281679a4ea"
+    },
+    "baselineLinux": {
+      "path": "F:/xlang-validation/dotenv-pair-storage-20261204/linux.baseline.txt",
+      "bytes": 125,
+      "sha256": "9225fcd8cba7d15290d18fe53c1b759e9933a78c3e88d23a17a17e88105860e6"
+    },
+    "candidateLinux": {
+      "path": "F:/xlang-validation/dotenv-pair-storage-20261204/linux-evidence/storage.txt",
+      "bytes": 124,
+      "sha256": "0c92b203a02fc9eee86e35922f9d30623926d501cdd52bc0a9aa55905def6a58"
+    }
+  },
+  "windows": {
+    "checks": 60,
+    "strictGateExit": 1,
+    "report": {
+      "path": "F:\\xlang-validation\\dotenv-pair-storage-20261204\\windows\\build\\test\\dotenv_guard_440289f938724b5fa28c7ae6598ba886.json",
+      "bytes": 468960,
+      "sha256": "86e0038be5ff05a5389661612908dcbe2f5565a6998479c31b5e54924b1a2c95"
+    },
+    "lifecycle": {
+      "path": "F:\\xlang-validation\\dotenv-pair-storage-20261204\\windows\\build\\test\\native_globals_7d520a9ae7d44ea38f70185b32b88bc2\\results.json",
+      "bytes": 431970,
+      "sha256": "a45a1ee148a579d30411e07cf80b3b4eb93e5cca0087e9842ec824f011d27dc9"
+    },
+    "runtime": {
+      "path": "release/win_x64/xl.exe",
+      "bytes": 73216,
+      "sha256": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74"
+    },
+    "installedExamples": [
+      {
+        "source": "literal_values.xl",
+        "exit": 0,
+        "matched": true
+      },
+      {
+        "source": "literal_values_c.c",
+        "exit": 0,
+        "matched": true
+      }
+    ]
+  },
+  "linux": {
+    "checks": 62,
+    "strictGateExit": 1,
+    "asanUbsan": true,
+    "log": {
+      "path": "F:/xlang-validation/dotenv-pair-storage-20261204/linux-evidence/commands.log",
+      "bytes": 13885,
+      "sha256": "a7cc83996a4caef7edd6aa926ae942846d61b0e7065814e526f090894f693e70"
+    },
+    "inputHashes": {
+      "path": "F:/xlang-validation/dotenv-pair-storage-20261204/linux-evidence/inputs.before.sha256",
+      "bytes": 275206,
+      "sha256": "14c9ad6cb024c9a0349c8b8eb8fa033e4fd80872bd484f2d20d0e8dd7ad461d8"
+    },
+    "runtime": {
+      "path": "release/linux_x64/xl",
+      "bytes": 47224,
+      "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+    }
+  },
+  "ide": {
+    "checkedExistingEntries": 18,
+    "catalog": {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    },
+    "changedByThisDelivery": false
+  },
+  "blocker": "dev/extlib_blockers/global_native_class_aot_fini.md",
+  "recovery": {
+    "packagePatch": {
+      "path": "dev\\extlibs\\dotenv\\pair-storage-20261204\\package.patch",
+      "bytes": 9995,
+      "sha256": "7fbc463721a0573f4c2ca84e57e69dd90d7d095492b96e94991ebacd1e627c55"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/dotenv-pair-storage-20261204/dotenv-source-c1bbb7f739e7494fbda0f13cbfa35a70.zip",
+      "bytes": 49736,
+      "sha256": "646951bdbe857745d19bcba6af09d13ecb6cd5d47585b11e3fc984769442d819"
+    },
+    "replayExact": true,
+    "zipRoundTripExact": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/dotenv-pair-storage-20261204/site-c1bbb7f739e7494fbda0f13cbfa35a70/extlibs/dotenv.html",
+    "bytes": 10216,
+    "sha256": "79d4289e17ca5ff5e450d1078f5e2bc34a981c5b7290d010a715b54d83d19822"
+  }
+}
