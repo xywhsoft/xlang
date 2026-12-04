@@ -24,6 +24,14 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
             needs->needsCallableArrayFrameProducer=1;
     for ( i = 0; i < module->instructionCount; ++i ) {
         if ( !xl6IrCgenInstructionIsReachable(module, i) ) continue;
+        if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_PIECES ||
+            module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK) {
+            if (xl6IrTextPiecesInstructionMode(module, &module->instructions[i]) == XL6_IR_TEXT_PIECES_NONE)
+                return xl6IrCgenDiag(diags, module, module->instructions[i].origin,
+                    "Text piece join has no exact producer");
+            needs->needsTextJoinPieces = 1;
+            needs->needsStringRuntime = needs->needsStringViews = 1;
+        }
         if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_VIEWS) {
             if (!xl6IrTextJoinViewsInstructionCompatible(module, &module->instructions[i]))
                 return xl6IrCgenDiag(diags, module, module->instructions[i].origin,

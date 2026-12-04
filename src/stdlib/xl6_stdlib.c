@@ -844,6 +844,11 @@ static int xl6StdlibRewriteRefsScoped(
             } else if (xl6StdlibTextEquals(owner, "string") &&
                        xl6StdlibTextEquals(callee->text, "join")) {
                 node->flags |= XL6_AST_FLAG_STDLIB_TEXT_JOIN;
+            } else if (xl6StdlibTextEquals(owner, "string") &&
+                       (xl6StdlibTextEquals(callee->text, "split") ||
+                        xl6StdlibTextEquals(callee->text, "splitLines") ||
+                        xl6StdlibTextEquals(callee->text, "fields"))) {
+                node->flags |= XL6_AST_FLAG_STDLIB_TEXT_PIECES;
             }
         }
     }

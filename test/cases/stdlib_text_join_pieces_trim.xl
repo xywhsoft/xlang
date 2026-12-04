@@ -1,0 +1,24 @@
+assert string.join(string.split("|a||b|", "|"), "/") == "/a//b/"
+assert string.join(string.split("a\0b\0c", "\0"), "|\0") == "a|\0b|\0c"
+assert string.join(string.splitLines("a\r\nb\nc\r"), "|") == "a|b|c"
+assert string.join(string.fields("\t你 \n好\r"), "|") == "你|好"
+assert string.join(string.fields(" \t \r"), "|") == ""
+
+string many = string.repeat("你好,", 16) + "行"
+assert string.join(string.split(many, ","), " / ", itemSize = 3) == string.repeat("你 / ", 16) + "行"
+
+bool called = false
+func glue() as string
+    called = true
+    return "/"
+end
+
+bool rejected = false
+try
+    string.join(string.split("你|好", "|", 1), glue())
+catch ValueError
+    rejected = true
+end
+assert rejected and not called
+
+writeln("joined text pieces")

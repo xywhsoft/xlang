@@ -1997,6 +1997,7 @@ static XL6_IrValueId xl6IrLowerEmitRuntimeCallMetadataBody(
          xl6IrPersistenceInvocationErrorPhysicalAbi(runtimeOp) != XL6_IR_CALL_ERROR_PHYSICAL_INVALID ||
          xl6IrTreeQuerySpecRuntime(runtimeOp) ||
          xl6IrSlotMapErrorPhysicalAbi(runtimeOp) != XL6_IR_CALL_ERROR_PHYSICAL_INVALID ||
+         runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK ||
          xl6IrRuntimeStringAllocationErrorPhysicalAbi(runtimeOp) != XL6_IR_CALL_ERROR_PHYSICAL_INVALID ||
          (runtimeOp != XL6_IR_RUNTIME_NATIVE_VALUE_PROJECT_CHECKED &&
           runtimeOp != XL6_IR_RUNTIME_NATIVE_VALUE_PROJECT_TRY &&
@@ -30587,16 +30588,49 @@ static int xl6IrLowerNullOperand(XL6_IrLowerContext* ctx,XL6_IrNodeId origin,
     return 0;
 }
 
+static XL6_IrValueId xl6IrLowerTextViewArgument(XL6_IrLowerContext* ctx,
+    XL6_IrNodeId origin, const XL6_IrCallArgument* binding, XL6_IrTypeId type)
+{
+    const XL6_IrNode* node = xl6IrNodeGet(ctx->module, binding->expression);
+    if (node && node->sourceKind == XL6_AST_STRING && node->literalDecoded && node->storageType == type)
+        return xl6IrLowerEmitRuntimeDataCall(ctx, binding->expression, type,
+            XL6_IR_RUNTIME_STATIC_STRING_VIEW, node->literalData, node->literalSize);
+    return xl6IrLowerProtectOwnedBorrow(ctx, origin,
+        xl6IrLowerCallArgumentAsType(ctx, origin, binding, type));
+}
+
+static XL6_IrValueId xl6IrLowerTextJoinPiecesSource(XL6_IrLowerContext* ctx,
+    XL6_IrNodeId source, XL6_IrValueId* values, size_t* count)
+{
+    const XL6_IrCallSite* site = xl6IrCallSiteGet(ctx->module, source);
+    const XL6_IrCallTarget* target = xl6IrCallTargetGet(ctx->module, site->targetSymbol);
+    *count = site->argumentCount;
+    for (size_t i = 0; i < *count; ++i) {
+        const XL6_IrCallArgument* binding = xl6IrCallSiteEvaluationArgument(ctx->module, site, i);
+        size_t p = binding->parameter;
+        values[p] = xl6IrLowerTextViewArgument(ctx, source, binding, target->parameterTypes[p]);
+        if (!values[p]) return XL6_IR_VALUE_INVALID;
+    }
+    /* Reject an invalid source or split delimiter before any later argument
+     * of the outer join is evaluated. Retain both sources until it finishes. */
+    return xl6IrLowerEmitRuntimeCall(ctx, source,
+        xl6IrLowerFindTypeByCAbi(ctx->module, XL6_IR_C_ABI_BOOL),
+        XL6_IR_RUNTIME_TEXT_PIECES_CHECK, values, *count);
+}
+
 static int xl6IrLowerStaticTextJoin(
     XL6_IrLowerContext* ctx, XL6_IrNodeId origin, const XL6_IrCallSite* site,
     const XL6_IrCallTarget* target, XL6_IrValueId* result)
 {
     const XL6_IrNode* items = xl6IrTextJoinViewLiteral(ctx->module, origin);
-    if (items == NULL) return 0;
+    XL6_IrNodeId source = items ? XL6_IR_NODE_INVALID : xl6IrTextJoinPiecesSource(ctx->module, origin);
+    if (!items && source == XL6_IR_NODE_INVALID) return 0;
 
     XL6_IrValueId arguments[4] = {0};
     XL6_IrValueId views[3 + XL6_IR_TEXT_JOIN_VIEW_CAPACITY];
     XL6_IrNodeId literalSeparator = XL6_IR_NODE_INVALID;
+    size_t pieceArgumentCount = 0;
+    XL6_IrValueId checked = XL6_IR_VALUE_INVALID;
     size_t firstOwner = ctx->evaluationOwnerCount;
     *result = XL6_IR_VALUE_INVALID;
     for (size_t i = 0; i < site->argumentCount; ++i) {
@@ -30617,6 +30651,11 @@ static int xl6IrLowerStaticTextJoin(
             continue;
         }
 
+        if (source != XL6_IR_NODE_INVALID) {
+            checked = xl6IrLowerTextJoinPiecesSource(ctx, source, views, &pieceArgumentCount);
+            if (!checked) return 1;
+            continue;
+        }
         /* Evaluate items where the array appeared in source order, even for a
          * named values argument. Their owners span subsequent argument effects. */
         for (size_t j = 0; j < items->childCount; ++j) {
@@ -30628,7 +30667,7 @@ static int xl6IrLowerStaticTextJoin(
             if (!views[3 + j]) return 1;
         }
     }
-    for (size_t j = 0; j < items->childCount; ++j) {
+    for (size_t j = 0; items && j < items->childCount; ++j) {
         if (views[3 + j]) continue;
         XL6_IrNodeId id = ctx->module->children[items->firstChild + j];
         const XL6_IrNode* literal = xl6IrNodeGet(ctx->module, id);
@@ -30642,11 +30681,17 @@ static int xl6IrLowerStaticTextJoin(
             XL6_IR_RUNTIME_STATIC_STRING_VIEW, literal->literalData, literal->literalSize);
         if (!arguments[1]) return 1;
     }
-    views[0] = arguments[1];
-    views[1] = arguments[2];
-    views[2] = arguments[3];
-    *result = xl6IrLowerEmitRuntimeCall(ctx, origin, target->returnType,
-        XL6_IR_RUNTIME_TEXT_JOIN_VIEWS, views, 3 + items->childCount);
+    views[pieceArgumentCount] = arguments[1];
+    views[pieceArgumentCount + 1] = arguments[2];
+    views[pieceArgumentCount + 2] = arguments[3];
+    if (items) {
+        *result = xl6IrLowerEmitRuntimeCall(ctx, origin, target->returnType,
+            XL6_IR_RUNTIME_TEXT_JOIN_VIEWS, views, 3 + items->childCount);
+    } else {
+        views[pieceArgumentCount + 3] = checked;
+        *result = xl6IrLowerEmitRuntimeCall(ctx, origin, target->returnType,
+            XL6_IR_RUNTIME_TEXT_JOIN_PIECES, views, pieceArgumentCount + 4);
+    }
     if (*result && !xl6IrLowerCompleteEvaluationBorrows(ctx, origin, firstOwner, result))
         *result = XL6_IR_VALUE_INVALID;
     return 1;

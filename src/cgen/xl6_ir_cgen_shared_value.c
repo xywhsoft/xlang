@@ -703,6 +703,8 @@ static int xl6IrCgenSharedScalarStringRuntimeOpIs(
 {
     return operation == XL6_IR_RUNTIME_PATH_JOIN_TEXT ||
            operation == XL6_IR_RUNTIME_TEXT_JOIN_VIEWS ||
+           operation == XL6_IR_RUNTIME_TEXT_JOIN_PIECES ||
+           operation == XL6_IR_RUNTIME_TEXT_PIECES_CHECK ||
            operation == XL6_IR_RUNTIME_BOOL_TO_STRING ||
            operation == XL6_IR_RUNTIME_I64_TO_STRING ||
            operation == XL6_IR_RUNTIME_U64_TO_STRING ||
@@ -721,6 +723,9 @@ static int xl6IrCgenSharedScalarStringRuntimeAbi(
         return xl6IrPathJoinTextInstructionCompatible(module, instruction);
     if (instruction != NULL && instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_VIEWS)
         return xl6IrTextJoinViewsInstructionCompatible(module, instruction);
+    if (instruction != NULL && (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_PIECES ||
+                                instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK))
+        return xl6IrTextPiecesInstructionMode(module, instruction) != XL6_IR_TEXT_PIECES_NONE;
     if ( module == NULL || instruction == NULL ||
          instruction->kind != XL6_IR_INSTR_RUNTIME_CALL ||
          !xl6IrCgenSharedScalarStringRuntimeOpIs(instruction->runtimeOp) ||
@@ -766,6 +771,26 @@ static int xl6IrCgenEmitSharedScalarStringRuntime(
             xl6OutputPrintf(out, "%sv%u", i ? ", " : "",
                 (unsigned)module->operands[instruction->firstOperand + i]);
         xl6OutputPrintf(out, "}, %zu);\n", instruction->operandCount);
+        return xl6OutputHasFailed(out) ? -1 : 1;
+    }
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_PIECES ||
+        instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK) {
+        XL6_IrTextPiecesMode mode = xl6IrTextPiecesInstructionMode(module, instruction);
+        const XL6_IrValueId* values = module->operands + instruction->firstOperand;
+        int join = instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_PIECES;
+        size_t parameterCount = mode == XL6_IR_TEXT_PIECES_SPLIT ? 4 : 2;
+        xl6OutputPrintf(out, "    v%u = %s(v%u, ",
+            (unsigned)instruction->result, join ? "xl6TextJoinPieces" : "xl6TextPiecesCheck",
+            (unsigned)values[0]);
+        if (parameterCount == 4)
+            xl6OutputPrintf(out, "v%u, v%u, v%u", (unsigned)values[1], (unsigned)values[2], (unsigned)values[3]);
+        else xl6OutputPrintf(out, "(xstrview){NULL, 0}, v%u, -1", (unsigned)values[1]);
+        xl6OutputPrintf(out, ", %u", (unsigned)mode - 1u);
+        if (join)
+            xl6OutputPrintf(out, ", v%u, v%u, v%u",
+                (unsigned)values[parameterCount], (unsigned)values[parameterCount + 1],
+                (unsigned)values[parameterCount + 2]);
+        xl6OutputPuts(");\n", out);
         return xl6OutputHasFailed(out) ? -1 : 1;
     }
     if (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_VIEWS) {
