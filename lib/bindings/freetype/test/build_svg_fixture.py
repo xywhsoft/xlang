@@ -8,8 +8,8 @@ from fontTools.ttLib.tables.S_V_G_ import SVGDocument
 
 
 def build(source, output):
-    xml = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2">'
-           '<path fill="#137cbd" d="M0 0H2V2H0Z"/></svg>')
+    rect = '<path fill="#137cbd" d="M0 0H2V2H0Z"/>'
+    xml = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2">' + rect * 8 + '</svg>'
     with TTFont(source, recalcTimestamp=False) as font:
         glyph = font.getGlyphID(font.getBestCmap()[65])
         table = newTable("SVG ")
