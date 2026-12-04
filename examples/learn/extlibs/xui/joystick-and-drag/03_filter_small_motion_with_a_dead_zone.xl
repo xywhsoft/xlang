@@ -1,0 +1,18 @@
+// 用死区过滤小幅输入
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/joystick-and-drag/03_filter_small_motion_with_a_dead_zone.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、true。
+// 练习 把死区缩小到 0.10，检查第一组输入的幅度。
+
+import xui
+from fixture import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root)
+    auto joystick = ui.virtualJoystickNative()
+    // 前两个参数是底座半径和摇杆帽尺寸，第三个参数是归一化幅度阈值。
+    joystick.setMetrics(c_float(40), c_float(12), c_float(0.25))
+    assert joystick.setValue(c_float(0.125), c_float(0), 0) == xui.XUI_OK
+    println(joystick.getMagnitude() == c_float(0))
+    assert joystick.setValue(c_float(0.5), c_float(0), 0) == xui.XUI_OK
+    println(joystick.getMagnitude() == c_float(0.5))
+end)

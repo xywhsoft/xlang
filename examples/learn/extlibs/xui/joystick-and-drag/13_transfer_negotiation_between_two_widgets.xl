@@ -1,0 +1,46 @@
+// 在两个相邻接收控件之间移动
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/joystick-and-drag/13_transfer_negotiation_between_two_widgets.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 L-R+、1。
+// 练习 保持坐标在左侧目标，查看事件顺序和动作。
+
+import xui
+from fixture import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root)
+    auto left = ui.widget()
+    auto right = ui.widget()
+    InputLesson.place(root, left, 10, 10, 100, 80)
+    InputLesson.place(root, right, 120, 10, 100, 80)
+    left.setDropEnabled(1)
+    right.setDropEnabled(1)
+    assert ui.layout() == xui.XUI_OK
+    auto payload = xui.createDataObject()
+    c_uint copy = c_uint(xui.XUI_DRAG_EFFECT_COPY)
+    string order = ""
+    left.setEventCallback(func(xui.Widget sender, xui.CallbackConstEvent event) as c_int
+        if event.iType == xui.XUI_EVENT_DRAG_LEAVE then
+            order = order + "L-"
+        end
+        return 0
+    end)
+    right.setEventCallback(func(xui.Widget sender, xui.CallbackConstEvent event) as c_int
+        if event.iType == xui.XUI_EVENT_DRAG_ENTER then
+            order = order + "R+"
+            ui.dragAccept(copy)
+        end
+        return 0
+    end)
+    try
+        payload.set("text/plain", "hello")
+        ui.dragExternalEvent(xui.XUI_DRAG_EXTERNAL_ENTER, 20, 20, data=payload, allowedEffects=copy)
+        auto effect = ui.dragExternalEvent(xui.XUI_DRAG_EXTERNAL_OVER, 150, 20)
+        println(order)
+        println(effect)
+        ui.dragExternalEvent(xui.XUI_DRAG_EXTERNAL_LEAVE)
+    finally
+        right.setEventCallback(null)
+        left.setEventCallback(null)
+        payload.close()
+    end
+end)

@@ -1,0 +1,92 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-04",
+  "batch": 130,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-129-20261204.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1706,
+    "linux_x64": 1267
+  },
+  "newLessonsRetested": {
+    "win_x64": 16,
+    "linux_x64": 16
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/joystick-and-drag/01_read_programmatic_axes.xl",
+    "extlibs/xui/joystick-and-drag/02_limit_diagonal_magnitude.xl",
+    "extlibs/xui/joystick-and-drag/03_filter_small_motion_with_a_dead_zone.xl",
+    "extlibs/xui/joystick-and-drag/04_combine_opposing_direction_channels.xl",
+    "extlibs/xui/joystick-and-drag/05_read_notified_axes_in_a_change_callback.xl",
+    "extlibs/xui/joystick-and-drag/06_clear_held_direction_channels.xl",
+    "extlibs/xui/joystick-and-drag/07_follow_a_captured_pointer_beyond_the_widget.xl",
+    "extlibs/xui/joystick-and-drag/08_return_to_held_channels_on_pointer_release.xl",
+    "extlibs/xui/joystick-and-drag/09_enable_a_drop_target.xl",
+    "extlibs/xui/joystick-and-drag/10_accept_only_a_known_payload_format.xl",
+    "extlibs/xui/joystick-and-drag/11_choose_a_supported_drag_effect.xl",
+    "extlibs/xui/joystick-and-drag/12_renegotiate_while_hovering_over_a_target.xl",
+    "extlibs/xui/joystick-and-drag/13_transfer_negotiation_between_two_widgets.xl",
+    "extlibs/xui/joystick-and-drag/14_commit_a_copy_only_at_drop_time.xl",
+    "extlibs/xui/joystick-and-drag/15_copy_binary_drop_data_into_a_buffer.xl",
+    "extlibs/xui/joystick-and-drag/16_clear_drag_state_when_the_source_leaves.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 16,
+      "check": {
+        "passed": 16,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 16,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 16,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 16,
+      "check": {
+        "passed": 16,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 16,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 16,
+        "failed": 0
+      }
+    }
+  },
+  "sourceCount": 1920,
+  "platformTotals": {
+    "win_x64": {
+      "checkAndJit": 1713,
+      "aot": 1719,
+      "independentCHosts": 3
+    },
+    "linux_x64": {
+      "checkAndJit": 1274,
+      "aot": 1280,
+      "independentCHosts": 3
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-130-20261204.json",
+    "gitBlob": "b5abefe0a1cea8f119222cd5df8e7ee91b52728a",
+    "bytes": 1661699,
+    "sha256": "c6c5c7290498861c1926e94bb64aec3bf6ff2ebec07faad7f16923c7550f250e",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-126-135-index.json"
+  }
+}

@@ -1,0 +1,38 @@
+// 建立固定大小的无窗口控件树并按依赖顺序关闭资源。
+import xui
+from xui import Context, Widget
+
+export typedef InputExercise = func(Context, Widget)
+
+export class InputLesson
+    static func run(InputExercise exercise)
+        auto proxy = xui.createProxy()
+        try
+            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+            try
+                auto root = ui.widget()
+                xui.Rect viewport
+                viewport.fW = 320
+                viewport.fH = 200
+                assert root.setRect(viewport) == xui.XUI_OK
+                assert ui.setRootWidget(root) == xui.XUI_OK
+                ui.inputViewport(320, 200)
+                exercise(ui, root)
+            finally
+                ui.close()
+            end
+        finally
+            proxy.close()
+        end
+    end
+
+    static func place(Widget root, Widget child, c_int x, c_int y, c_int width, c_int height)
+        xui.Rect bounds
+        bounds.fX = x
+        bounds.fY = y
+        bounds.fW = width
+        bounds.fH = height
+        assert child.setRect(bounds) == xui.XUI_OK
+        assert root.addChild(child) == xui.XUI_OK
+    end
+end

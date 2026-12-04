@@ -1,0 +1,36 @@
+// 移动到目标内的另一区域时重新协商
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/joystick-and-drag/12_renegotiate_while_hovering_over_a_target.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 1 0。
+// 练习 将移动坐标改回目标的左半边，检查留下的动作。
+
+import xui
+from fixture import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root)
+    auto target = ui.widget()
+    InputLesson.place(root, target, 10, 10, 100, 80)
+    target.setDropEnabled(1)
+    assert ui.layout() == xui.XUI_OK
+    auto payload = xui.createDataObject()
+    c_uint copy = c_uint(xui.XUI_DRAG_EFFECT_COPY)
+    target.setEventCallback(func(xui.Widget sender, xui.CallbackConstEvent event) as c_int
+        if event.iType == xui.XUI_EVENT_DRAG_ENTER or event.iType == xui.XUI_EVENT_DRAG_OVER then
+            // 事件坐标位于视口坐标系。只有控件左半边预览复制。
+            if event.fX < 60 then
+                ui.dragAccept(copy)
+            end
+        end
+        return 0
+    end)
+    try
+        payload.set("text/plain", "hello")
+        auto entered = ui.dragExternalEvent(xui.XUI_DRAG_EXTERNAL_ENTER, 20, 20, data=payload, allowedEffects=copy)
+        auto hovered = ui.dragExternalEvent(xui.XUI_DRAG_EXTERNAL_OVER, 80, 20)
+        println(entered, hovered)
+        ui.dragExternalEvent(xui.XUI_DRAG_EXTERNAL_LEAVE)
+    finally
+        target.setEventCallback(null)
+        payload.close()
+    end
+end)

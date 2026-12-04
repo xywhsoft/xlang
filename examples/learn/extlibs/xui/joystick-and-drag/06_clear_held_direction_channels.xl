@@ -1,0 +1,20 @@
+// 读取并清除保持按下的方向通道
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/joystick-and-drag/06_clear_held_direction_channels.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true true、true true。
+// 练习 把上侧通道的推力改为 0.75，检查清理前后的读数。
+
+import xui
+from fixture import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root)
+    auto joystick = ui.virtualJoystickNative()
+    c_int up = xui.XUI_VIRTUAL_JOYSTICK_CHANNEL_UP
+    joystick.setChannel(up, 1, c_float(0.5), 0)
+    auto pressed, force = joystick.getChannel(up)
+    println(pressed != 0, force == c_float(0.5))
+    // 输入源停用时，清掉所有方向上仍保持的按键状态。
+    joystick.clearChannels(0)
+    auto held, strength = joystick.getChannel(up)
+    println(held == 0 and strength == c_float(0), joystick.getMagnitude() == c_float(0))
+end)

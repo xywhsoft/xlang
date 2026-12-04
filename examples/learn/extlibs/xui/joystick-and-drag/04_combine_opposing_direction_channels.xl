@@ -1,0 +1,20 @@
+// 合成两个方向通道的推力
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/joystick-and-drag/04_combine_opposing_direction_channels.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true true、true true。
+// 练习 把左侧通道改为等强度，检查抵消后的横轴和通道活动状态。
+
+import xui
+from fixture import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root)
+    auto joystick = ui.virtualJoystickNative()
+    c_int left = xui.XUI_VIRTUAL_JOYSTICK_CHANNEL_LEFT
+    c_int right = xui.XUI_VIRTUAL_JOYSTICK_CHANNEL_RIGHT
+    joystick.setChannel(right, 1, c_float(0.75), 0)
+    joystick.setChannel(left, 1, c_float(0.25), 0)
+    auto state = joystick.getState()
+    // 横轴由右侧推力减去左侧推力，活动状态由通道的按下状态决定。
+    println(state.fX == c_float(0.5), state.bActive != 0)
+    println(state.iSource == xui.XUI_VIRTUAL_JOYSTICK_SOURCE_CHANNEL, state.fY == c_float(0))
+end)

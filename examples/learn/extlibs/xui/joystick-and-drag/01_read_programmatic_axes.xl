@@ -1,0 +1,17 @@
+// 读取程序设置的摇杆向量
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/joystick-and-drag/01_read_programmatic_axes.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true true、true true。
+// 练习 将横轴改为负值，观察横轴读数以及输入来源。
+
+import xui
+from fixture import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root)
+    auto joystick = ui.virtualJoystickNative()
+    assert joystick.setValue(c_float(0.5), c_float(-0.25), 0) == xui.XUI_OK
+    auto state = joystick.getState()
+    // 活动状态也能由程序设置的非零向量产生，来源字段可区分不同输入。
+    println(state.fX > c_float(0), state.fY < c_float(0))
+    println(state.iSource == xui.XUI_VIRTUAL_JOYSTICK_SOURCE_PROGRAM, state.bActive != 0)
+end)

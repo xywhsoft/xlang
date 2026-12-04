@@ -121,6 +121,12 @@
 | `chart.xl` | [控制数据列长度](../charts-control-items-and-qr/02_choose_an_explicit_prefix_for_unequal_chart_columns.xl)、[通过右键取得样本](../charts-control-items-and-qr/07_route_a_chart_context_click_to_a_sample.xl)、[生成悬停提示](../charts-control-items-and-qr/08_format_a_chart_tooltip_for_a_hovered_sample.xl) | 图册窗口展示折线、提示和右键行为。 |
 | `qrcode.xl` | [设置并读回内容](../charts-control-items-and-qr/14_set_and_read_utf8_qr_content.xl)、[核对前景色与留白](../charts-control-items-and-qr/18_inspect_the_quiet_zone_and_foreground_pixels.xl) | 图册窗口用固定文字和前景、背景色绘制二维码。 |
 
+## 虚拟摇杆
+
+| 发行图册 | 课程 | 原版行为 |
+| --- | --- | --- |
+| `virtualjoystick.xl` | [保存变化回调中的轴值](../joystick-and-drag/05_read_notified_axes_in_a_change_callback.xl)、[在控件外继续接收指针](../joystick-and-drag/07_follow_a_captured_pointer_beyond_the_widget.xl)、[松开时恢复方向通道](../joystick-and-drag/08_return_to_held_channels_on_pointer_release.xl) | 窗口中的标签跟随摇杆轴值更新。 |
+
 ## 富文本
 
 | 图册脚本 | 逐课入口 | 原版重点 |

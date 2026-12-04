@@ -1,0 +1,16 @@
+// 把对角线输入限制为单位长度
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/joystick-and-drag/02_limit_diagonal_magnitude.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true true、true true。
+// 练习 把纵轴分量改为零，观察向量方向。
+
+import xui
+from fixture import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root)
+    auto joystick = ui.virtualJoystickNative()
+    assert joystick.setValue(c_float(2), c_float(2), 0) == xui.XUI_OK
+    // 超出单位圆的向量缩短至单位长度，同时保留方向。
+    println(joystick.getMagnitude() == c_float(1), joystick.getX() > c_float(0))
+    println(joystick.getX() == joystick.getY(), joystick.getAngle() > c_float(0))
+end)

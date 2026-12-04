@@ -1,0 +1,23 @@
+// 为需要宿主指针捕获的课建立一个有限的离屏帧。
+import xge
+from "./fixture.xl" import InputExercise, InputLesson
+
+export class PointerFrame
+    static func run(InputExercise exercise)
+        xge.init(320, 200, "Joystick input", c_int(xge.XGE_INIT_OFFSCREEN))
+        try
+            xge.run(func() as c_int
+                assert xge.begin() == xge.XGE_OK
+                try
+                    InputLesson.run(exercise)
+                finally
+                    assert xge.nativeEnd() == xge.XGE_OK
+                end
+                return c_int(1)
+            end)
+        finally
+            xge.setFrameCallback(null)
+            xge.unit()
+        end
+    end
+end

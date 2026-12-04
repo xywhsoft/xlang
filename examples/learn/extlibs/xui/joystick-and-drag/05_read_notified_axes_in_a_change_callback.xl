@@ -1,0 +1,27 @@
+// 在变化回调中保存摇杆轴值
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/joystick-and-drag/05_read_notified_axes_in_a_change_callback.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 0、1 true。
+// 练习 将第二次更新改为静默，观察回调计数。
+
+import xui
+from fixture import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root)
+    auto joystick = ui.virtualJoystickNative()
+    int notifications = 0
+    c_float lastY = c_float(0)
+    joystick.setChange(func(xui.Widget sender, xui.CallbackConstVirtualJoystickState state)
+        notifications += 1
+        // 保存普通数值，借用状态在回调结束时到期。
+        lastY = state.fY
+    end)
+    try
+        assert joystick.setValue(c_float(0.5), c_float(0), 0) == xui.XUI_OK
+        println(notifications)
+        assert joystick.setValue(c_float(0.5), c_float(0.5), 1) == xui.XUI_OK
+        println(notifications, lastY == c_float(0.5))
+    finally
+        joystick.setChange(null)
+    end
+end)

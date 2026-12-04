@@ -1,0 +1,43 @@
+// 从放下事件读出含零字节的载荷
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/joystick-and-drag/15_copy_binary_drop_data_into_a_buffer.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 1、410042。
+// 练习 把最后一个字节改为 C，核对回调结束后打印的十六进制内容。
+
+import xui
+from fixture import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root)
+    root.setDropEnabled(1)
+    assert ui.layout() == xui.XUI_OK
+    auto payload = xui.createDataObject()
+    auto buffer = Buffer()
+    string mime = "application/octet-stream"
+    c_uint copy = c_uint(xui.XUI_DRAG_EFFECT_COPY)
+    root.setEventCallback(func(xui.Widget sender, xui.CallbackConstEvent event) as c_int
+        if event.iType == xui.XUI_EVENT_DROP then
+            auto drag = event.dragData()
+            if drag != null then
+                auto data = drag.data
+                if data != null and data.has(mime) != 0 then
+                    int size = int(data.readInto(mime))
+                    assert buffer.resize(size)
+                    assert int(data.readInto(mime, buffer)) == size
+                    ui.dragAccept(copy)
+                end
+            end
+        end
+        return 0
+    end)
+    try
+        payload.set(mime, b"A\x00B")
+        ui.dragExternalEvent(xui.XUI_DRAG_EXTERNAL_ENTER, 20, 20, data=payload, allowedEffects=copy)
+        auto result = ui.dragExternalEvent(xui.XUI_DRAG_EXTERNAL_DROP, 20, 20)
+        println(result)
+        // 回调返回后，从自己的缓冲区读取字节。
+        println(buffer.hex())
+    finally
+        root.setEventCallback(null)
+        payload.close()
+    end
+end)

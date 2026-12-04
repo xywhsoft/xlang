@@ -1,0 +1,24 @@
+// 松开指针后恢复仍按住的方向通道
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/joystick-and-drag/08_return_to_held_channels_on_pointer_release.xl
+// 需要 XUI 和 XGE 3.0.0（ABI 2）及离屏图形后端。
+// 预期逐行输出 true、true true。
+// 练习 把按住的右侧通道改到左侧，检查松开后的推力来源。
+
+import xui
+from fixture import InputLesson
+from graphics_fixture import PointerFrame
+
+PointerFrame.run(func(xui.Context ui, xui.Widget root)
+    auto joystick = ui.virtualJoystickNative()
+    InputLesson.place(root, joystick, 24, 24, 100, 100)
+    assert ui.layout() == xui.XUI_OK
+    joystick.setChannel(xui.XUI_VIRTUAL_JOYSTICK_CHANNEL_RIGHT, 1, c_float(0.5), 0)
+    c_int left = xui.XUI_POINTER_BUTTON_LEFT
+    assert ui.inputPointerDown(49, 74, left, c_uint(left)) == xui.XUI_OK
+    assert ui.dispatchPendingEvents() == xui.XUI_OK
+    println(joystick.getState().iSource == xui.XUI_VIRTUAL_JOYSTICK_SOURCE_POINTER)
+    assert ui.inputPointerUp(49, 74, left, c_uint(0)) == xui.XUI_OK
+    assert ui.dispatchPendingEvents() == xui.XUI_OK
+    auto state = joystick.getState()
+    println(state.fX == c_float(0.5), state.iSource == xui.XUI_VIRTUAL_JOYSTICK_SOURCE_CHANNEL and ui.getPointerCapture() == null)
+end)

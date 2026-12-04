@@ -263,6 +263,13 @@
 | `control_items.xl` | [按列写入面包屑](charts-control-items-and-qr/09_build_breadcrumb_items_from_parallel_columns.xl)、[批量连接菜单](charts-control-items-and-qr/11_attach_two_popup_menus_in_one_menu_bar_batch.xl)、[设置状态栏文字与进度](charts-control-items-and-qr/12_place_text_and_progress_in_a_status_bar_batch.xl) | 原版展示三种控件的批量条目。 |
 | `qrcode.xl` | [读回 UTF-8 内容](charts-control-items-and-qr/14_set_and_read_utf8_qr_content.xl)、[核对版本与模块数](charts-control-items-and-qr/15_read_the_module_count_for_a_fixed_qr_version.xl)、[核对留白和前景色](charts-control-items-and-qr/18_inspect_the_quiet_zone_and_foreground_pixels.xl) | 原版在窗口中绘制指定内容和颜色的二维码。 |
 
+## 虚拟摇杆与外部拖放
+
+| 发行原版 | 课程 | 原版行为 |
+| --- | --- | --- |
+| `virtualjoystick.xl` | [保存回调轴值](joystick-and-drag/05_read_notified_axes_in_a_change_callback.xl)、[追踪被捕获的指针](joystick-and-drag/07_follow_a_captured_pointer_beyond_the_widget.xl)、[松手后恢复方向通道](joystick-and-drag/08_return_to_held_channels_on_pointer_release.xl) | 窗口内拖动摇杆时更新 X 和 Y 读数。 |
+| `external_drag.xl` | [启用接收区](joystick-and-drag/09_enable_a_drop_target.xl)、[选择复制动作](joystick-and-drag/11_choose_a_supported_drag_effect.xl)、[放下时确认](joystick-and-drag/14_commit_a_copy_only_at_drop_time.xl)、[读取载荷](joystick-and-drag/15_copy_binary_drop_data_into_a_buffer.xl) | 模拟宿主拖入文本并放下，输出复制是否被接受。 |
+
 ## 文字塑形、换行与富文本
 
 | 原版脚本 | 逐课入口 | 原版重点 |

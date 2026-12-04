@@ -1,0 +1,34 @@
+// 来源离开后清空当前拖放会话
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/joystick-and-drag/16_clear_drag_state_when_the_source_leaves.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 1 1、0 0 1。
+// 练习 把离开改为取消，核对清理动作和离开回调。
+
+import xui
+from fixture import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root)
+    root.setDropEnabled(1)
+    assert ui.layout() == xui.XUI_OK
+    auto payload = xui.createDataObject()
+    c_uint copy = c_uint(xui.XUI_DRAG_EFFECT_COPY)
+    int leaves = 0
+    root.setEventCallback(func(xui.Widget sender, xui.CallbackConstEvent event) as c_int
+        if event.iType == xui.XUI_EVENT_DRAG_ENTER then
+            ui.dragAccept(copy)
+        elseif event.iType == xui.XUI_EVENT_DRAG_LEAVE then
+            leaves += 1
+        end
+        return 0
+    end)
+    try
+        payload.set("text/plain", "hello")
+        auto accepted = ui.dragExternalEvent(xui.XUI_DRAG_EXTERNAL_ENTER, 20, 20, data=payload, allowedEffects=copy)
+        println(accepted, ui.dragIsActive())
+        auto cleared = ui.dragExternalEvent(xui.XUI_DRAG_EXTERNAL_LEAVE)
+        println(cleared, ui.dragIsActive(), leaves)
+    finally
+        root.setEventCallback(null)
+        payload.close()
+    end
+end)
