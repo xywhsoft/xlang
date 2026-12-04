@@ -37,11 +37,14 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
         size_t parameter = offset + binding->parameter - (omit && binding->parameter + 1 > omit);
         XL6_IrTypeId type = types[i];
         const XL6_IrNode* expression = xl6IrNodeGet(ctx->module, binding->expression);
-        if (call->spanArgument && !parameter) {
+        if (call->spanArgument && parameter == offset) {
             XL6_IrValueId owned = XL6_IR_VALUE_INVALID;
-            if (!xl6IrLowerLocalStreamReadSpan(ctx, binding->expression, &owned) ||
-                !(operands[0] = xl6IrLowerProtectOwnedBorrow(ctx, binding->expression, owned))) return 0;
-            continue;
+            if (xl6IrLowerLocalStreamReadSpan(ctx, binding->expression, &owned)) {
+                operands[parameter] = xl6IrLowerProtectOwnedBorrow(ctx, binding->expression, owned);
+                if (!operands[parameter]) return 0;
+                continue;
+            }
+            if (!call->alternateSpan) return 0;
         }
         if (call->patternOptionsArgument && binding->expression == call->patternOptionsArgument) {
             if (expression && expression->kind == XL6_IR_NODE_NAME) {
@@ -247,8 +250,10 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
     if (call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER && xl6IrLocalStreamReadSpanSymbol(&call)) return 0;
     XL6_IrRuntimeOp op = xl6IrLocalOwnerIsLeaf(call.ownerKind)
         ? XL6_IR_RUNTIME_LOCAL_LEAF_READ : XL6_IR_RUNTIME_LOCAL_STREAM_CALL;
+    XL6_IrTypeId output = call.native->returnType ? call.native->returnType :
+        xl6IrLowerFindTypeByCAbi(ctx->module, XL6_IR_C_ABI_BOOL);
     *result = xl6IrLowerLocalStreamCall(ctx, id, node, &call, named ? storage : NULL,
-        call.native->returnType, op, named ? NULL : &factory);
+        output, op, named ? NULL : &factory);
     if (!*result) xl6IrLowerDiag(ctx, id, "XLIR cannot lower private native method");
     if (call.failure || !site->resultType) *result = XL6_IR_VALUE_INVALID;
     return 1;

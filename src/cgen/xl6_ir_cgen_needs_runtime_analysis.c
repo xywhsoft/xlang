@@ -41,6 +41,8 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                 needs->needsLocalPatternOptions = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER) {
                 needs->needsLocalBuffer = 1;
+            } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR) {
+                needs->needsLocalUtf8Validator = 1;
             } else if (call.digest && module->instructions[i].runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) {
                 needs->localDigestOperations |= call.digest->bit;
             } else if (call.binaryOutput && module->instructions[i].runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) {

@@ -1719,7 +1719,8 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
              xl6StdlibTextEquals(declaration->text, "Regex") ||
              xl6StdlibTextEquals(declaration->text, "Pattern") ||
              xl6StdlibTextEquals(declaration->text, "PatternOptions") ||
-             xl6StdlibTextEquals(declaration->text, "Buffer"))) {
+             xl6StdlibTextEquals(declaration->text, "Buffer") ||
+             xl6StdlibTextEquals(declaration->text, "Utf8Validator"))) {
             declaration->flags |= XL6_AST_FLAG_STDLIB_LOCAL_OWNER;
         } else if (declaration->kind == XL6_AST_FUNC && declaration->childCount) {
             const char* name = declaration->children[0]->text;
@@ -1731,7 +1732,8 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
                 xl6StdlibTextEquals(name, "__xl_std_file_read_bytes") ||
                 xl6StdlibTextEquals(name, "__xl_std_time_split") || xl6StdlibTextEquals(name, "__xl_std_time_local") ||
                 xl6StdlibTextEquals(name, "__xl_std_time_parse_fields") || xl6StdlibTextEquals(name, "__xl_std_regex_compile") ||
-                xl6StdlibTextEquals(name, "__xl_std_pattern_compile"))
+                xl6StdlibTextEquals(name, "__xl_std_pattern_compile") ||
+                xl6StdlibTextEquals(name, "__xl_std_unicode_validator"))
                 declaration->flags |= XL6_AST_FLAG_STDLIB_LOCAL_OWNER;
         }
     }

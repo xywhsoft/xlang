@@ -79,7 +79,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_number_float_buffer.c", NULL, 0, {"XRT_MODULE_NUMBER_FLOAT", "XRT_MODULE_BUFFER"}},
     {"src/runtime/xl6_unicode.c", NULL, 0, {"XRT_MODULE_UNICODE"}},
     {"src/runtime/xl6_unicode_value.c", NULL, 0, {"XRT_MODULE_UNICODE", "XRT_MODULE_VALUE"}},
-    {"src/runtime/xl6_unicode_validator.c", D(R(NATIVE_HANDLE)), {"XRT_MODULE_UNICODE", "XRT_MODULE_VALUE", "XRT_MODULE_THREAD"}},
+    {"src/runtime/xl6_unicode_validator.c", NULL, 0, {"XRT_MODULE_UNICODE", "XRT_MODULE_THREAD"}},
     {"src/runtime/xl6_html.c", NULL, 0, {"XRT_MODULE_HTML_ESCAPE"}},
     {"src/runtime/xl6_encoding.c", NULL, 0, {"XRT_MODULE_CHARSET", "XRT_MODULE_VALUE"}},
     {"src/runtime/xl6_encoding_span.c", NULL, 0, {"XRT_MODULE_CHARSET"}},
@@ -661,7 +661,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_ownership_domain_xlang_context.c",D(R(OWNERSHIP_CATALOG),R(XLANG_CONTEXT_POLICY)),{NULL}},
     {"src/runtime/xl6_ownership_domain_buffer.c",D(R(OWNERSHIP_CATALOG),R(BUFFER_CORE_POLICY)),{NULL}},
     {"src/runtime/xl6_ownership_domain_resource_time_date_time.c",D(R(OWNERSHIP_CATALOG),R(TIME_DATETIME_POLICY)),{NULL}},
-    {"src/runtime/xl6_ownership_domain_resource_unicode_validator.c",D(R(OWNERSHIP_CATALOG),R(UNICODE_VALIDATOR)),{NULL}},
+    {"src/runtime/xl6_ownership_domain_resource_unicode_validator.c",D(R(OWNERSHIP_CATALOG),R(UNICODE_VALIDATOR_VALUE)),{NULL}},
     {"src/runtime/xl6_ownership_domain_resource_text_iterator.c",D(R(OWNERSHIP_CATALOG),R(TEXT_ITERATOR)),{NULL}},
     {"src/runtime/xl6_ownership_domain_resource_pattern_core.c",D(R(OWNERSHIP_CATALOG),R(PATTERN_CORE_POLICY)),{NULL}},
     {"src/runtime/xl6_ownership_domain_resource_pattern_options.c",D(R(OWNERSHIP_CATALOG),R(PATTERN_OPTIONS_POLICY)),{NULL}},
@@ -1113,6 +1113,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_buffer_content.c", NULL, 0, {"XRT_MODULE_BUFFER"}},
     {"src/runtime/xl6_buffer_text.c", NULL, 0, {"XRT_MODULE_BUFFER", "XRT_MODULE_UNICODE_TEXT", "XRT_MODULE_STRING"}},
     {"src/runtime/xl6_buffer_snapshot.c", NULL, 0, {"XRT_MODULE_BUFFER"}},
+    {"src/runtime/xl6_unicode_validator_value.c", D(R(UNICODE_VALIDATOR),R(NATIVE_HANDLE)), {"XRT_MODULE_VALUE"}},
 };
 _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) == XL6_ARTIFACT_RUNTIME_COUNT,
     "Every resident component needs one dependency descriptor");

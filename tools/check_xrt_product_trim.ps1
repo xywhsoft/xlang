@@ -477,6 +477,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "unicode_validator_private"
+        Source = "test\cases\stdlib_unicode_validator_private_trim.xl"
+        Required = @("XRT_MODULE_UNICODE", "XRT_MODULE_THREAD")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6UnicodeValidatorCreateV1(", "xl6UnicodeValidatorFeedSpanV1(", "xl6UnicodeValidatorResetV1(", "xl6UnicodeValidatorDestroyV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6UnicodeValidatorFeedV1(", "xl6UnicodeValidatorHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "codec_decode_private"
         Source = "test\cases\stdlib_codec_decode_private_trim.xl"
         Required = @("XRT_MODULE_CODEC_HEX", "XRT_MODULE_CODEC_BASE64", "XRT_MODULE_CODEC_PERCENT", "XRT_MODULE_CHARSET")

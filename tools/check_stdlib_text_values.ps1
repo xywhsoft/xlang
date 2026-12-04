@@ -176,7 +176,8 @@ try {
         if ($point -gt 32) {throw "Incomplete number value allocation sweep: $mode"}
     }
     Run 'unicode-native-build' $gcc ($strict + @('test/cases/stdlib_unicode_host.c','test/support/unicode_native.c',
-        'src/runtime/xl6_unicode.c','src/runtime/xl6_unicode_value.c','src/runtime/xl6_unicode_validator.c','src/runtime/xl6_html.c',
+        'src/runtime/xl6_unicode.c','src/runtime/xl6_unicode_value.c','src/runtime/xl6_unicode_validator.c',
+        'src/runtime/xl6_unicode_validator_value.c','src/runtime/xl6_html.c',
         'src/api/xl_foreign_error.c','src/runtime/xl6_native_handle.c',
         '-o',"$outPath/unicode-native.exe"))
     Run 'unicode-native-run' "$outPath/unicode-native.exe" @()

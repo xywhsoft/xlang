@@ -14,6 +14,7 @@ static const char* xl6IrLocalLeafDestroy(XL6_IrTypeKind kind)
     case XL6_IR_TYPE_LOCAL_PATTERN: return "xl6PatternDestroyV1";
     case XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS: return "xl6PatternOptionsDestroyV1";
     case XL6_IR_TYPE_LOCAL_BUFFER: return "xl6BufferDestroyV1";
+    case XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR: return "xl6UnicodeValidatorDestroyV1";
     default: return NULL;
     }
 }
@@ -36,6 +37,7 @@ static XL6_IrTypeKind xl6IrLocalStreamClass(const XL6_IrModule* module, XL6_IrTy
     else if (strcmp(decl->text, "Regex") == 0) kind = XL6_IR_TYPE_LOCAL_REGEX;
     else if (strcmp(decl->text, "PatternOptions") == 0) kind = XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS;
     else if (strcmp(decl->text, "Buffer") == 0) kind = XL6_IR_TYPE_LOCAL_BUFFER;
+    else if (strcmp(decl->text, "Utf8Validator") == 0) kind = XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR;
     else return 0;
     const XL6_IrClassLayout* layout = xl6IrBuildClassLayoutByType(module, id);
     return layout && layout->fieldCount == 1 && !layout->baseType &&
@@ -171,6 +173,26 @@ static bool xl6IrLocalBufferSnapshot(const XL6_IrCallTarget* target)
         strcmp(target->cName, "xl6BufferBytesV1") == 0;
 }
 
+static bool xl6IrLocalValidatorFeed(const XL6_IrModule* module, const XL6_IrCallTarget* target)
+{
+    if (target->parameterCount != 4 || !target->cName || !target->parameterTypes ||
+        !target->parameterAbis || !target->parameterPhysicalAbis ||
+        target->parameterAbis[1] != XL6_IR_PARAMETER_ABI_BORROW) return false;
+    const XL6_IrType* data = xl6IrTypeGet(&module->types, target->parameterTypes[1]);
+    const XL6_IrType* final = xl6IrTypeGet(&module->types, target->parameterTypes[2]);
+    const XL6_IrType* limit = xl6IrTypeGet(&module->types, target->parameterTypes[3]);
+    const XL6_IrType* result = xl6IrTypeGet(&module->types, target->returnType);
+    if (!data || data->kind != XL6_IR_TYPE_BUILTIN || !final || final->cAbi != XL6_IR_C_ABI_BOOL ||
+        !limit || limit->cAbi != XL6_IR_C_ABI_I64 || !result || result->cAbi != XL6_IR_C_ABI_I64)
+        return false;
+    return (data->cAbi == XL6_IR_C_ABI_MANAGED_BYTES &&
+            target->parameterPhysicalAbis[1] == XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT &&
+            !strcmp(target->cName, "xl6UnicodeValidatorFeedV1")) ||
+           (data->cAbi == XL6_IR_C_ABI_C_BYTES && xl6IrTypeIsCOwned(data) &&
+            target->parameterPhysicalAbis[1] == XL6_IR_CALL_PARAMETER_PHYSICAL_C_SPAN_BORROW &&
+            !strcmp(target->cName, "xl6UnicodeValidatorFeedSpanV1"));
+}
+
 static const XL6_IrCallTarget* xl6IrLocalLeafMethod(
     const XL6_IrModule* module, const XL6_IrCallTarget* target, XL6_IrTypeKind kind)
 {
@@ -184,11 +206,15 @@ static const XL6_IrCallTarget* xl6IrLocalLeafMethod(
         xl6IrTypeGet(&module->types, target->parameterTypes[1]) : NULL;
     bool snapshot = size && size->cAbi == XL6_IR_C_ABI_I64 &&
         result && result->cAbi == XL6_IR_C_ABI_MANAGED_BYTES;
+    const bool validator = kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR;
+    const bool feed = validator && xl6IrLocalValidatorFeed(module, target);
+    const bool reset = validator && !target->returnType && target->parameterCount == 1 &&
+        target->cName && !strcmp(target->cName, "xl6UnicodeValidatorResetV1");
     if (!field || !type || !decl || decl->symbol != type->nominalSymbol ||
         target->kind != XL6_IR_CALL_TARGET_EXTERN_C || target->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE ||
         target->resultPhysicalAbi != XL6_IR_CALL_RESULT_PHYSICAL_DIRECT ||
-        (!snapshot && !xl6IrLocalLeafAbi(result)) ||
-        !xl6IrLocalLeafArguments(module, target, 1)) return NULL;
+        (!snapshot && !reset && !xl6IrLocalLeafAbi(result)) ||
+        !xl6IrLocalLeafArguments(module, target, feed ? 2 : 1)) return NULL;
     if (kind == XL6_IR_TYPE_LOCAL_BUFFER) {
         /* The receiver proof excludes aliasing and native span access. The
          * producer still uses the original foreign error scope and safe point. */
@@ -512,6 +538,27 @@ static int xl6IrLocalSpanArgument(const XL6_IrModule* module, XL6_IrLocalStreamC
     return 0;
 }
 
+static const XL6_IrCallTarget* xl6IrLocalValidatorSpanTarget(const XL6_IrModule* module,
+    const XL6_IrCallTarget* boxed)
+{
+    for (size_t i = 0; i < module->callTargetCount; ++i) {
+        const XL6_IrCallTarget* span = &module->callTargets[i];
+        if (!span->cName || strcmp(span->cName, "xl6UnicodeValidatorFeedSpanV1") ||
+            !xl6IrLocalValidatorFeed(module, span) ||
+            !xl6IrLocalLeafMethod(module, span, XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR) ||
+            span->parameterTypes[0] != boxed->parameterTypes[0] ||
+            span->parameterTypes[2] != boxed->parameterTypes[2] ||
+            span->parameterTypes[3] != boxed->parameterTypes[3] ||
+            span->returnType != boxed->returnType || span->errorAbi != boxed->errorAbi ||
+            span->errorPhysicalAbi != boxed->errorPhysicalAbi || span->effectAbi != boxed->effectAbi ||
+            span->executionBoundaryAbi != boxed->executionBoundaryAbi ||
+            memcmp(span->parameterAbis, boxed->parameterAbis, 4 * sizeof(*span->parameterAbis)))
+            continue;
+        return span;
+    }
+    return NULL;
+}
+
 static int xl6IrLocalDigestCall(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
 {
     const XL6_IrCallTarget* target = call->target;
@@ -641,6 +688,11 @@ int xl6IrLocalStreamCallGet(
     call->native = offset ?
         xl6IrLocalStreamMethod(module, call->target, call->ownerKind, &call->failure, &call->message) :
         xl6IrLocalStreamFactory(module, call->target, call->ownerKind, &call->localTimeArgument);
+    if (call->ownerKind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR && call->native && call->native->cName &&
+        !strcmp(call->native->cName, "xl6UnicodeValidatorFeedV1")) {
+        const XL6_IrCallTarget* span = xl6IrLocalValidatorSpanTarget(module, call->native);
+        if (span && xl6IrLocalSpanArgument(module, call)) call->alternateSpan = span;
+    }
     return call->native != NULL;
 }
 
@@ -739,7 +791,23 @@ static int xl6IrLocalReadSpanArgumentUse(const XL6_IrModule* module, XL6_IrNodeI
     if (!arg || (arg->sourceKind != XL6_AST_ARG && arg->sourceKind != XL6_AST_NAMED_ARG) || !args) return 0;
     if (callee && callee->callKind == XL6_SEM_CALL_C_OWNED_PRINT &&
         xl6IrLocalStreamChild(module, callee, 1) == arg->parent) return 1;
-    return xl6IrLocalStreamCallGet(module, args->parent, &call) && call.spanArgument == id;
+    if (!xl6IrLocalStreamCallGet(module, args->parent, &call) || call.spanArgument != id) return 0;
+    if (!call.alternateSpan) return 1;
+    /* A boxed or escaping validator can still need the language bytes ABI. */
+    XL6_IrNodeId receiver = call.site->receiver;
+    const XL6_IrNode* valueReceiver = xl6IrNodeGet(module, receiver);
+    if (!valueReceiver || !xl6IrLocalReadSpanSyncContext(module, receiver)) return 0;
+    if (valueReceiver->kind == XL6_IR_NODE_NAME) {
+        const XL6_IrNode* decl = xl6IrSymbolNodeGet(module, valueReceiver->targetSymbol);
+        if (!decl) return 0;
+        XL6_IrNodeId declaration = (XL6_IrNodeId)(decl - module->nodes + 1);
+        return xl6IrCleanupEnclosingCallable(module, receiver) == xl6IrCleanupEnclosingCallable(module, declaration) &&
+            xl6IrLocalStreamInitializer(module, declaration);
+    }
+    XL6_IrLocalStreamCall factory;
+    return valueReceiver->kind == XL6_IR_NODE_CALL &&
+        xl6IrLocalStreamCallGet(module, receiver, &factory) &&
+        factory.ownerKind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR && !factory.site->receiver;
 }
 
 static int xl6IrLocalReadSpanLoopUse(const XL6_IrModule* module, const XL6_IrNode* loop, XL6_IrNodeId source)
@@ -894,6 +962,7 @@ static const char* xl6IrLocalOwnerTypeName(XL6_IrTypeKind kind)
     case XL6_IR_TYPE_LOCAL_PATTERN: return "local-pattern";
     case XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS: return "local-pattern-options";
     case XL6_IR_TYPE_LOCAL_BUFFER: return "local-buffer";
+    case XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR: return "local-utf8-validator";
     default: return NULL;
     }
 }
@@ -914,7 +983,8 @@ XL6_IrTypeId xl6IrTypeInternLocalStream(XL6_IrModule* module, XL6_IrTypeKind kin
         kind == XL6_IR_TYPE_LOCAL_DATETIME ? XL6_IR_C_ABI_LOCAL_DATETIME_PTR :
         kind == XL6_IR_TYPE_LOCAL_REGEX ? XL6_IR_C_ABI_LOCAL_REGEX_PTR :
         kind == XL6_IR_TYPE_LOCAL_PATTERN ? XL6_IR_C_ABI_LOCAL_PATTERN_PTR :
-        kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS ? XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR : XL6_IR_C_ABI_LOCAL_BUFFER_PTR;
+        kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS ? XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR :
+        kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR ? XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR : XL6_IR_C_ABI_LOCAL_BUFFER_PTR;
     type->ownershipAbi = XL6_IR_OWNERSHIP_ABI_MANAGED;
     type->nullAbi = XL6_IR_NULL_ABI_POINTER_SENTINEL;
     type->name = xrtStrDup(name);
@@ -936,7 +1006,8 @@ static XL6_IrTypeKind xl6IrLocalStreamType(const XL6_IrTypePool* pool, XL6_IrTyp
         (type->kind == XL6_IR_TYPE_LOCAL_REGEX && type->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_PATTERN && type->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS && type->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR) ||
-        (type->kind == XL6_IR_TYPE_LOCAL_BUFFER && type->cAbi == XL6_IR_C_ABI_LOCAL_BUFFER_PTR))
+        (type->kind == XL6_IR_TYPE_LOCAL_BUFFER && type->cAbi == XL6_IR_C_ABI_LOCAL_BUFFER_PTR) ||
+        (type->kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR && type->cAbi == XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR))
         return type->kind;
     return 0;
 }
@@ -1097,6 +1168,14 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
         i->firstOperand > module->operandCount || i->operandCount > module->operandCount - i->firstOperand ||
         !xl6IrLocalStreamCallGet(module, i->origin, call)) return 0;
     size_t offset = call->site->receiver ? 1 : 0;
+    if (call->alternateSpan && i->operandCount > offset) {
+        const XL6_IrInstruction* arg = xl6IrValueDefinition(module, module->operands[i->firstOperand + offset], NULL);
+        const XL6_IrType* data = arg ? xl6IrTypeGet(&module->types, arg->type) : NULL;
+        if (data && (data->cAbi == XL6_IR_C_ABI_STATIC_BYTES_VIEW || data->cAbi == XL6_IR_C_ABI_C_BYTES))
+            call->native = call->alternateSpan;
+        else
+            call->spanArgument = 0;
+    }
     bool span = i->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN;
     const bool leaf = xl6IrLocalOwnerIsLeaf(call->ownerKind);
     const bool snapshot = call->ownerKind == XL6_IR_TYPE_LOCAL_BUFFER && xl6IrLocalBufferSnapshot(call->native);
@@ -1120,7 +1199,8 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
                 slot->declaration != call->site->receiver ||
                 xl6IrLocalOwnerStorageInitializer(module, slot) != call->site->receiver) return 0;
         }
-        if (!span && i->type != call->native->returnType) return 0;
+        XL6_IrTypeId output = call->native->returnType ? call->native->returnType : xl6IrFindCanonicalBoolType(module);
+        if (!span && i->type != output) return 0;
     } else if (call->spanArgument) {
         XL6_IrTypeId output = call->spanResult ? call->site->resultType : call->native->returnType;
         if (!span && i->type != output) return 0;
@@ -1138,7 +1218,7 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
     for (size_t p = offset; p < i->operandCount; ++p) {
         const XL6_IrInstruction* arg = xl6IrValueDefinition(module, module->operands[i->firstOperand + p], NULL);
         if (!arg) return 0;
-        if (!p && call->spanArgument) {
+        if (p == offset && call->spanArgument) {
             if (arg->origin != call->spanArgument) return 0;
             const XL6_IrType* physical = xl6IrTypeGet(&module->types, arg->type);
             if (physical && physical->cAbi == XL6_IR_C_ABI_STATIC_BYTES_VIEW) {
@@ -1241,12 +1321,13 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
                         xl6IrLocalStreamChild(module, consumer, p) == input->origin) continue;
                 }
                 XL6_IrLocalStreamCall call;
-                if (p != 0 || i->kind != XL6_IR_INSTR_RUNTIME_CALL ||
-                    (i->runtimeOp != XL6_IR_RUNTIME_CBYTES_AT && i->runtimeOp != XL6_IR_RUNTIME_CBYTES_LENGTH &&
-                     ((i->runtimeOp != XL6_IR_RUNTIME_LOCAL_LEAF_READ &&
-                       i->runtimeOp != XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) ||
-                      !xl6IrLocalStreamInstructionCompatible(module, i, &call) || !call.spanArgument)))
-                    goto invalid;
+                if (i->kind != XL6_IR_INSTR_RUNTIME_CALL) goto invalid;
+                if (!p && (i->runtimeOp == XL6_IR_RUNTIME_CBYTES_AT || i->runtimeOp == XL6_IR_RUNTIME_CBYTES_LENGTH))
+                    continue;
+                if ((i->runtimeOp != XL6_IR_RUNTIME_LOCAL_LEAF_READ &&
+                     i->runtimeOp != XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) ||
+                    !xl6IrLocalStreamInstructionCompatible(module, i, &call) ||
+                    !call.spanArgument || p != (call.site->receiver ? 1u : 0u)) goto invalid;
             }
             if (!input || !xl6IrLocalStreamType(&module->types, input->type)) continue;
             if (i->kind == XL6_IR_INSTR_RUNTIME_CALL && p == 0 &&

@@ -76,7 +76,8 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_LOCAL_PATTERN,
     XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS,
     XL6_IR_TYPE_LOCAL_BUFFER,
-    XL6_IR_TYPE_STATIC_BYTES_VIEW
+    XL6_IR_TYPE_STATIC_BYTES_VIEW,
+    XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -518,7 +519,8 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR,
     XL6_IR_C_ABI_LOCAL_BUFFER_PTR,
     /* A compiler-private length-bearing view of immutable static bytes. */
-    XL6_IR_C_ABI_STATIC_BYTES_VIEW
+    XL6_IR_C_ABI_STATIC_BYTES_VIEW,
+    XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -8429,6 +8431,7 @@ typedef struct XL6_IrLocalStreamCall {
     XL6_IrNodeId patternOptionsArgument;
     XL6_IrNodeId spanArgument;
     XL6_IrLocalSpanResult spanResult;
+    const XL6_IrCallTarget* alternateSpan;
     /* Constants inserted by a verified single-return forwarding function. */
     XL6_IrNodeId forwardLiterals[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const XL6_IrLocalDigest* digest;
@@ -8442,7 +8445,7 @@ static inline bool xl6IrLocalOwnerIsLeaf(XL6_IrTypeKind kind)
 {
     return kind == XL6_IR_TYPE_LOCAL_DATETIME || kind == XL6_IR_TYPE_LOCAL_REGEX ||
         kind == XL6_IR_TYPE_LOCAL_PATTERN || kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS ||
-        kind == XL6_IR_TYPE_LOCAL_BUFFER;
+        kind == XL6_IR_TYPE_LOCAL_BUFFER || kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR;
 }
 
 static inline int xl6IrRuntimeOpIsLocalOwner(XL6_IrRuntimeOp op)

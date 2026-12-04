@@ -1,0 +1,17 @@
+func inspect()
+    auto validator = unicode.validator()
+    auto tail = codec.hexDecode("bda000")
+    assert validator.feed(b"A\xe4") == unicode.more
+    assert validator.feed(tail, true) == unicode.complete
+    assert validator.finished and validator.total == 5 and validator.errorOffset == -1
+    validator.reset()
+    assert validator.feed(b"ok\xe4") == unicode.more
+    assert validator.feed(b"", true) == unicode.invalid
+    assert validator.errorOffset == 2 and validator.finished
+    validator.reset()
+    assert validator.feed(b"A\xff", true, 1) == unicode.complete
+    assert validator.total == 1
+end
+
+inspect()
+assert Utf8Validator().feed(b"abc", true) == unicode.complete
