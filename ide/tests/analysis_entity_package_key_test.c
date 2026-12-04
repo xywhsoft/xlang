@@ -6,8 +6,34 @@ static unsigned checks;
 #define CHECK(v) do{++checks;if(!(v)){fprintf(stderr,"analysis_entity_package_key_test:%d: %s\n",__LINE__,#v);return 0;}}while(0)
 static int same(const xstrbuf* a,const xstrbuf* b){return a->Size==b->Size && !memcmp(a->Data,b->Data,a->Size);}
 static int key(const XL6_AstNode* node,xstrbuf* out){return xlsEntityVersionHeader(out,NULL,node,0);}
+static int exactEncoding(void)
+{
+    XL6_AstNode* node=xl6AstNewText(XL6_AST_TYPE,"T",1,NULL);CHECK(node);
+    node->semanticTypeId=17;
+    node->semanticSymbolId=23;
+    node->semanticDeclaredSymbolId=29;
+    node->semanticTargetSymbolId=30;
+    node->semanticCompoundOperatorSymbolId=31;
+    xls_entity_binding binding={.native=23,.stable=9001};
+    xls_entity_view view={0};
+    CHECK(xrtArrayInit(&view.symbols,sizeof(binding)) && xrtArrayPush(&view.symbols,&binding));
+    const uint64_t fields[]={XL6_AST_TYPE+1,0,0,0,0,0,0,0,0,0,1,1};
+    const uint64_t suffix[]={0,0, 0,17, 1,9001, 0,29, 0,30, 0,31, 0,0,
+#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
+        0,0, 0,0, 0,0,
+#endif
+        0};
+    xstrbuf encoded={0};
+    CHECK(xlsEntityVersionHeader(&encoded,&view,node,0));
+    CHECK(encoded.Size==sizeof(fields)+1+sizeof(suffix) &&
+          !memcmp(encoded.Data,fields,sizeof(fields)) && encoded.Data[sizeof(fields)]=='T' &&
+          !memcmp(encoded.Data+sizeof(fields)+1,suffix,sizeof(suffix)));
+    xrtStrBufFree(&encoded);xrtArrayUnit(&view.symbols);xl6AstFree(node);
+    return 1;
+}
 static int run(void)
 {
+    CHECK(exactEncoding());
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     XL6_AstNode* root=xl6AstNewText(XL6_AST_TYPE,"Owner",5,NULL);CHECK(root);
     xl6AstAddChild(root,xl6AstNewText(XL6_AST_TYPE,"Child",5,NULL));CHECK(root->childCount==1 && root->children[0]);

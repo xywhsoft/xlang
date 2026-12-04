@@ -1,0 +1,372 @@
+{
+  "schema": 1,
+  "stage": "batched entity version keys",
+  "runtimeBaseline": {
+    "version": "0.137",
+    "sha256": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345",
+    "handshake": {
+      "path": "F:/CodexTestData/xlang-lsp-0369-persistent-key-owners-pair/formal-comparison/benchmark/32-single-literal/0-baseline-transcript.json",
+      "sha256": "7fdf32bd09bc070b135a4226eaceef9fba3e9663d678e6c95cd6ed0c2564af1b",
+      "bytes": 442838
+    }
+  },
+  "windowsBaselineProfile": {
+    "requests": 720,
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0376-index-stage-measure/result.json",
+      "sha256": "41727721402fbe2f6d754c0a7528229fd74c0851db66dbba50f686abf3533e62",
+      "bytes": 1472815
+    }
+  },
+  "instrumentedEntityTiming": {
+    "requests": 1080,
+    "results": {
+      "path": "F:/CodexTestData/xlang-lsp-0381-entity-timing-compare/result.json",
+      "sha256": "7bf8335eeb53b7d0231e0cd91ee874cb6548ecc964fb3c5c766623174dae51d6",
+      "bytes": 2937003
+    },
+    "hot": {
+      "32-single-literal": {
+        "entityMs": {
+          "values": {
+            "baseline": 0.596049998421222,
+            "candidate": 0.5542500002775341,
+            "repeat": 0.6080000021029264
+          },
+          "pairedRatio": 0.8997399963061212,
+          "controlMedianAbsDelta": 0.07050616844216562
+        },
+        "wireMs": {
+          "values": {
+            "baseline": 9.03005,
+            "candidate": 8.94845,
+            "repeat": 9.1545
+          },
+          "pairedRatio": 0.9752423194895766,
+          "controlMedianAbsDelta": 0.0568238412708989
+        },
+        "cycles": {
+          "values": {
+            "baseline": 29966737.5,
+            "candidate": 29648692.5,
+            "repeat": 30018467.5
+          },
+          "pairedRatio": 0.9771184995391557,
+          "controlMedianAbsDelta": 0.05522167099698566
+        }
+      },
+      "512-single-trailing-comment": {
+        "entityMs": {
+          "values": {
+            "baseline": 13.104700003168546,
+            "candidate": 11.731149992556311,
+            "repeat": 12.939349995576777
+          },
+          "pairedRatio": 0.893242282189775,
+          "controlMedianAbsDelta": 0.06287323073603318
+        },
+        "wireMs": {
+          "values": {
+            "baseline": 59.573350000000005,
+            "candidate": 56.6613,
+            "repeat": 57.564
+          },
+          "pairedRatio": 0.9697524796774226,
+          "controlMedianAbsDelta": 0.0541269639323525
+        },
+        "cycles": {
+          "values": {
+            "baseline": 192384027.5,
+            "candidate": 180774072.5,
+            "repeat": 185831205.0
+          },
+          "pairedRatio": 0.9519401674186172,
+          "controlMedianAbsDelta": 0.06753268302780047
+        }
+      },
+      "512-imported-trailing-comment": {
+        "entityMs": {
+          "values": {
+            "baseline": 17.142249998869374,
+            "candidate": 16.813700000056997,
+            "repeat": 18.39194999774918
+          },
+          "pairedRatio": 0.921480029470257,
+          "controlMedianAbsDelta": 0.10299383281962698
+        },
+        "wireMs": {
+          "values": {
+            "baseline": 98.1382,
+            "candidate": 102.01915,
+            "repeat": 104.9872
+          },
+          "pairedRatio": 0.9850285031833594,
+          "controlMedianAbsDelta": 0.0824052773834808
+        },
+        "cycles": {
+          "values": {
+            "baseline": 321735575.0,
+            "candidate": 333221157.5,
+            "repeat": 346439607.5
+          },
+          "pairedRatio": 0.9784413708217055,
+          "controlMedianAbsDelta": 0.0816213688009455
+        }
+      },
+      "512-single-declaration": {
+        "entityMs": {
+          "values": {
+            "baseline": 13.234749996627215,
+            "candidate": 12.127299996791407,
+            "repeat": 13.269900002342183
+          },
+          "pairedRatio": 0.8980415937139508,
+          "controlMedianAbsDelta": 0.09057413949893911
+        },
+        "wireMs": {
+          "values": {
+            "baseline": 174.32049999999998,
+            "candidate": 170.82395000000002,
+            "repeat": 179.10025000000002
+          },
+          "pairedRatio": 0.9600485990764339,
+          "controlMedianAbsDelta": 0.061682919559377714
+        },
+        "cycles": {
+          "values": {
+            "baseline": 585947127.5,
+            "candidate": 570472367.5,
+            "repeat": 599937205.0
+          },
+          "pairedRatio": 0.9571176363145721,
+          "controlMedianAbsDelta": 0.057669470784734556
+        }
+      }
+    }
+  },
+  "prototype": {
+    "patch": {
+      "path": "F:/CodexTestData/xlang-lsp-0379-persistent-key-suffix-win/unadmitted-suffix-key-prototype.patch",
+      "sha256": "53931664a96f444169030dd9964cef8c1a48afe91d94c1c3bdaf617350cf11a8",
+      "bytes": 9708
+    },
+    "reason": "Literal and declaration hot edits bypass the whole-result persistent key path in the production configuration."
+  },
+  "platforms": {
+    "windows": {
+      "serverSha256": "246785595a91e86022547ceed19197debe3c928d3715a56f4cd0b8e5f1b275b5",
+      "baselineSha256": "05b0954a7d22e2cd817ced5c6518d31f27d6659837d2d82efe54ed03f26d65a4",
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0377-entity-version-batching-win/build-result.json",
+        "sha256": "5efc30616d131fdcb6f3aef9a6fac07ddbc95681f816bb24732c860c9e4914ef",
+        "bytes": 58670
+      },
+      "native": [
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0377-entity-version-batching-win/run-analysis_entity_package_key_test.log",
+          "sha256": "04a3dd366af7e90d5ad462025ad1cadbd69fe413017ad5817bec6dccd3de3877",
+          "bytes": 133
+        },
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0377-entity-version-batching-win/run-analysis_entity_versions_test.log",
+          "sha256": "7ffe6c92293b23d72464fc5934469265d91973f43c56e63145a3c296b7d49d70",
+          "bytes": 1503
+        },
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0377-entity-version-batching-win/run-analysis_entity_binding_test.log",
+          "sha256": "1587e5155308d7386484de89cab76374ba7f2da3692b5746b3cc5e60b04177d2",
+          "bytes": 282
+        },
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0377-entity-version-batching-win/run-analysis_entity_store_test.log",
+          "sha256": "6bbdd1240a03f7b0c21f0e7b2a58239650681a8e24a2d5b00cb41d061132e5cf",
+          "bytes": 162
+        },
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0377-entity-version-batching-win/run-analysis_ir_entity_test.log",
+          "sha256": "45b8368804f722321dbf91be6c04c81b18f15e1cf8ff61dc17cee104b3d8b8cd",
+          "bytes": 544
+        },
+        {
+          "path": "F:/CodexTestData/xlang-lsp-0377-entity-version-batching-win/fixture-proof.json",
+          "sha256": "991d51a3fdce044cf632dd360f03044bb5ff20c6421d5b524f399afa94ac5d49",
+          "bytes": 252
+        }
+      ],
+      "matchedEdits": {
+        "requests": 1080,
+        "processes": 72,
+        "timing": {
+          "path": "F:/CodexTestData/xlang-lsp-0377-entity-version-batching-win/matched-edits/result.json",
+          "sha256": "8603fbd3158f19d579753571b2cebf90f4670b261e4dfae026269d6c6149fb20",
+          "bytes": 617659
+        },
+        "hot": {
+          "32-single-literal": {
+            "wallMs": {
+              "samples": 72,
+              "ratio": 0.9960359478054538,
+              "repeatMedianAbsoluteDifference": 0.07241600824136574
+            },
+            "cpuMs": {
+              "samples": 22,
+              "ratio": 1.0,
+              "repeatMedianAbsoluteDifference": 0.0
+            },
+            "cycles": {
+              "samples": 72,
+              "ratio": 0.9987816244984927,
+              "repeatMedianAbsoluteDifference": 0.0706421214717754
+            }
+          },
+          "512-single-trailing-comment": {
+            "wallMs": {
+              "samples": 72,
+              "ratio": 0.9469449084018511,
+              "repeatMedianAbsoluteDifference": 0.12797019900762385
+            },
+            "cpuMs": {
+              "samples": 72,
+              "ratio": 0.8888888888888888,
+              "repeatMedianAbsoluteDifference": 0.25
+            },
+            "cycles": {
+              "samples": 72,
+              "ratio": 0.9390438607472461,
+              "repeatMedianAbsoluteDifference": 0.11254735245825243
+            }
+          },
+          "512-imported-trailing-comment": {
+            "wallMs": {
+              "samples": 72,
+              "ratio": 0.988271829017108,
+              "repeatMedianAbsoluteDifference": 0.05667073348730811
+            },
+            "cpuMs": {
+              "samples": 72,
+              "ratio": 1.0,
+              "repeatMedianAbsoluteDifference": 0.0625
+            },
+            "cycles": {
+              "samples": 72,
+              "ratio": 0.984440758545427,
+              "repeatMedianAbsoluteDifference": 0.05405544363759118
+            }
+          },
+          "512-single-declaration": {
+            "wallMs": {
+              "samples": 72,
+              "ratio": 0.9959364862103012,
+              "repeatMedianAbsoluteDifference": 0.0700852244695046
+            },
+            "cpuMs": {
+              "samples": 72,
+              "ratio": 1.0,
+              "repeatMedianAbsoluteDifference": 0.09090909090909094
+            },
+            "cycles": {
+              "samples": 72,
+              "ratio": 0.9972741929553466,
+              "repeatMedianAbsoluteDifference": 0.07266735262235746
+            }
+          }
+        }
+      }
+    },
+    "linux": {
+      "serverSha256": "bcbb15d72e15b4fcc91cb8f1b0ad2015a3b9db71e2b639a6b244bf51dadcafe8",
+      "baselineSha256": "88416040ea31b043ffbafd92ccd546705e607ccaa290948a2e204714492db710",
+      "build": {
+        "path": "/var/tmp/xlang-lsp-0377-entity-version-batching-linux/build-result.json",
+        "sha256": "daf3355d1161be7f45e9c830b98637122f56f3ee24c54643b8b959269400df1d",
+        "bytes": 50566
+      },
+      "native": [
+        {
+          "path": "/var/tmp/xlang-lsp-0377-entity-version-batching-linux/run-analysis_entity_package_key_test.log",
+          "sha256": "2112f9fcf0c1fc505654bf91354f90778e1b6061aa9dd4ea457684fbd42f25e0",
+          "bytes": 132
+        },
+        {
+          "path": "/var/tmp/xlang-lsp-0377-entity-version-batching-linux/run-analysis_entity_versions_test.log",
+          "sha256": "16867c6ce20d372941e626f2359fbc9f76f904438b79d880af3d39cba704fc8d",
+          "bytes": 1481
+        },
+        {
+          "path": "/var/tmp/xlang-lsp-0377-entity-version-batching-linux/run-analysis_entity_binding_test.log",
+          "sha256": "a5fc98b0147b6199000833e706d32d12c2da4b3ca00dfb92ba47d94874d0f10c",
+          "bytes": 281
+        },
+        {
+          "path": "/var/tmp/xlang-lsp-0377-entity-version-batching-linux/run-analysis_entity_store_test.log",
+          "sha256": "07b17ec05051cbd59b9995421fe991ad617e5e9d64ff64bfd4c676e2d4f755bd",
+          "bytes": 161
+        },
+        {
+          "path": "/var/tmp/xlang-lsp-0377-entity-version-batching-linux/run-analysis_ir_entity_test.log",
+          "sha256": "eeff27bff5b85a1670309a63e87331b661e2ed9c2ccfce5565c49ad021344c9e",
+          "bytes": 537
+        }
+      ],
+      "matchedEdits": {
+        "requests": 1080,
+        "processes": 72,
+        "timing": {
+          "path": "/var/tmp/xlang-lsp-0377-entity-version-batching-linux/matched-edits/result.json",
+          "sha256": "13cdaebbbc9d6592dcb77eaba8da688ded6eb50deb91aa774084d26a750fec22",
+          "bytes": 548959
+        },
+        "hot": {
+          "32-single-literal": {
+            "wallMs": {
+              "samples": 72,
+              "ratio": 0.940366572563619,
+              "repeatMedianAbsoluteDifference": 0.12415616892346731
+            },
+            "cpuMs": {
+              "samples": 43,
+              "ratio": 1.0,
+              "repeatMedianAbsoluteDifference": 0.0
+            }
+          },
+          "512-single-trailing-comment": {
+            "wallMs": {
+              "samples": 72,
+              "ratio": 0.9723336329695704,
+              "repeatMedianAbsoluteDifference": 0.08639661541262472
+            },
+            "cpuMs": {
+              "samples": 72,
+              "ratio": 1.0,
+              "repeatMedianAbsoluteDifference": 0.1428571428571429
+            }
+          },
+          "512-imported-trailing-comment": {
+            "wallMs": {
+              "samples": 72,
+              "ratio": 0.9810055990586795,
+              "repeatMedianAbsoluteDifference": 0.13259033203481807
+            },
+            "cpuMs": {
+              "samples": 72,
+              "ratio": 1.0,
+              "repeatMedianAbsoluteDifference": 0.125
+            }
+          },
+          "512-single-declaration": {
+            "wallMs": {
+              "samples": 72,
+              "ratio": 0.914912354176117,
+              "repeatMedianAbsoluteDifference": 0.09069736622399721
+            },
+            "cpuMs": {
+              "samples": 72,
+              "ratio": 0.8973684210526316,
+              "repeatMedianAbsoluteDifference": 0.09761904761904766
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -26,12 +26,17 @@ xls_entity_version_info xlsEntityViewVersions(const xls_entity_view* view)
  return out;
 }
 static int xlsEntityVersionText(xstrbuf* key,const char* text)
-{size_t n=text ? strlen(text) : 0;return xlsEntityNumber(key,text!=NULL) && xlsEntityNumber(key,n) && (!n || xlsEntityBytes(key,text,n));}
-static int xlsEntityVersionId(xstrbuf* key,const xls_entity_view* view,uint32_t id,int type)
+{
+ size_t size=text ? strlen(text) : 0;
+ uint64_t prefix[]={text!=NULL,size};
+ return xlsEntityBytes(key,prefix,sizeof(prefix)) && xlsEntityBytes(key,text,size);
+}
+static void xlsEntityVersionId(uint64_t* fields,const xls_entity_view* view,uint32_t id,int type)
 {
  uint64_t stable=type ? xlsEntityViewType(view,id) : xlsEntityViewSymbol(view,id);
  /* Domains are tagged; unproven/generated/local IDs stay exact. */
- return xlsEntityNumber(key,stable!=0) && xlsEntityNumber(key,stable ? stable : id);
+ fields[0]=stable!=0;
+ fields[1]=stable ? stable : id;
 }
 static int xlsEntityVersionHeader(xstrbuf* key,const xls_entity_view* view,const XL6_AstNode* n,size_t depth)
 {
@@ -41,18 +46,23 @@ static int xlsEntityVersionHeader(xstrbuf* key,const xls_entity_view* view,const
   n->semanticTypeAbiId,n->semanticCallKind,n->semanticLvalueKind,n->semanticOwnership,n->semanticExitKind};
  if(!xlsEntityBytes(key,fields,sizeof(fields)) || !xlsEntityVersionText(key,n->text) ||
     !xlsEntityVersionText(key,xl6AstSourcePath(n)) ||
-    (n->literalSize && (!n->literalData || !xlsEntityBytes(key,n->literalData,n->literalSize))) ||
-    !xlsEntityVersionId(key,view,n->semanticTypeId,1) || !xlsEntityVersionId(key,view,n->semanticSymbolId,0) ||
-    !xlsEntityVersionId(key,view,n->semanticDeclaredSymbolId,0) || !xlsEntityVersionId(key,view,n->semanticTargetSymbolId,0) ||
-    !xlsEntityVersionId(key,view,n->semanticCompoundOperatorSymbolId,0) ||
+    (n->literalSize && (!n->literalData || !xlsEntityBytes(key,n->literalData,n->literalSize))))return 0;
+ uint64_t identities[5][2];
+ xlsEntityVersionId(identities[0],view,n->semanticTypeId,1);
+ xlsEntityVersionId(identities[1],view,n->semanticSymbolId,0);
+ xlsEntityVersionId(identities[2],view,n->semanticDeclaredSymbolId,0);
+ xlsEntityVersionId(identities[3],view,n->semanticTargetSymbolId,0);
+ xlsEntityVersionId(identities[4],view,n->semanticCompoundOperatorSymbolId,0);
+ if(!xlsEntityBytes(key,identities,sizeof(identities)) ||
     !xlsEntityVersionHeader(key,view,n->inferredType,depth+1) || !xlsEntityVersionHeader(key,view,n->semanticDeclaredType,depth+1))return 0;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
  /* Receiver IDs use the same proven entity/exact-native domains as other
   * symbols. Owned package text is value identity,including NULL versus empty. */
- uint64_t package[]={n->compiledPackageError,n->compiledPackageRoot};
+ uint64_t package[]={n->compiledPackageError,n->compiledPackageRoot},receiver[2];
+ xlsEntityVersionId(receiver,view,n->semanticReceiverSymbolId,0);
  if(!xlsEntityBytes(key,package,sizeof(package)) ||
     !xlsEntityVersionText(key,n->compiledPackageLink) ||
-    !xlsEntityVersionId(key,view,n->semanticReceiverSymbolId,0))return 0;
+    !xlsEntityBytes(key,receiver,sizeof(receiver)))return 0;
 #endif
  size_t count=0;
  for(size_t i=0;i<n->childCount;++i)if(!(xlsEntityCallable(n) && n->children[i] && n->children[i]->kind==XL6_AST_BLOCK))++count;
