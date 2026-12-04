@@ -1,0 +1,406 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "experiment-not-enabled",
+  "scope": "Combine the alias-cycle check with the immediately following outer alias resolution in two native semantic consumers.",
+  "windows": {
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0250-single-alias-walk-windows-20261204/build-result.json",
+      "sha256": "abb1da1735175ed531b11220e964fe465abe641e34f05765c1e82a7fd0c3c512",
+      "bytes": 55578
+    },
+    "parity": {
+      "path": "F:/CodexTestData/xlang-lsp-0250-single-alias-walk-windows-20261204/native-parity/result.json",
+      "sha256": "c1e93add803007e9b676cbe64526e02b764f8fd53ed86323ffb65c4fc5ec5fba",
+      "bytes": 3967
+    }
+  },
+  "linux": {
+    "build": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0250-single-alias-walk-v3/build-result.json",
+      "sha256": "0005cc0100b83d8a18d3091ec5dbc7f86283ff1dc49c7f07632117f0d0f6a581",
+      "bytes": 46868
+    },
+    "parity": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0250-single-alias-walk-v3/native-parity/result.json",
+      "sha256": "8e0efe8bee8372a38014b5b3622f04099afec0c069e5e3939c80d777010db2d5",
+      "bytes": 3228
+    }
+  },
+  "nativeParityChecksPerPlatform": 18120,
+  "windowsProtocol": {
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0250-single-alias-walk-windows-20261204/protocol-comparison-v6/result.json",
+      "sha256": "bc110a588a0d9cacb8b05b11ca57eb684a7a04f446551f50dd41162c9a63df32",
+      "bytes": 203124
+    },
+    "driver": {
+      "path": "F:/CodexTestData/xlang-lsp-0252-compare-single-alias-walk-v6.py",
+      "sha256": "ce48fcb75f66d1ff0d5d30a1c1c92c43202c525fbc7d9177d61e5924daaad8d0",
+      "bytes": 10221
+    },
+    "timedRequests": 160,
+    "distinctResponseSignatures": 37,
+    "comparisonExclusions": [
+      "durationMs",
+      "checkId",
+      "queryId",
+      "analysis.workerThreadId",
+      "analysis.captureThreadId",
+      "analysis.adapterThreadId",
+      "analysis.semanticReads.observations",
+      "analysis.semanticReads.typedComparisons",
+      "analysis.semanticReads.scratchReuses"
+    ],
+    "diagnosticMatrix": {
+      "activate-break-repair": {
+        "0": [],
+        "1": [
+          "type alias cycle",
+          "type alias cycle"
+        ],
+        "2": [],
+        "3": [
+          "初始化表达式类型和声明类型不匹配: target string, value int",
+          "return 表达式类型和函数返回类型不匹配: target int, value string"
+        ],
+        "4": []
+      },
+      "bounded-chains": {
+        "0": [],
+        "1": [],
+        "2": [
+          {
+            "code": -32603,
+            "message": "检查失败但没有可验证的分文件诊断。"
+          }
+        ],
+        "3": [
+          "type alias cycle"
+        ],
+        "4": []
+      },
+      "nested-aliases": {
+        "0": [
+          "初始化表达式类型和声明类型不匹配: target list<int>, value int",
+          "return 表达式类型和函数返回类型不匹配: target int, value list"
+        ],
+        "1": [
+          "初始化表达式类型和声明类型不匹配: target list<string>, value int",
+          "return 表达式类型和函数返回类型不匹配: target int, value list"
+        ],
+        "2": []
+      },
+      "opened-and-closed-import": {
+        "0": []
+      }
+    },
+    "workAndLatency": {
+      "plain-32-tail": {
+        "0": {
+          "baseline": {
+            "ms": 99.5303,
+            "cpuMs": 78.125,
+            "cycles": 288002839.0,
+            "observations": 103537.0,
+            "typedComparisons": 96488.0,
+            "memoizedReads": 120.0
+          },
+          "candidate": {
+            "ms": 125.4342,
+            "cpuMs": 93.75,
+            "cycles": 303067485.0,
+            "observations": 92310.0,
+            "typedComparisons": 85261.0,
+            "memoizedReads": 120.0
+          }
+        },
+        "1": {
+          "baseline": {
+            "ms": 15.7478,
+            "cpuMs": 15.625,
+            "cycles": 45339158.0,
+            "observations": 0.0,
+            "typedComparisons": 0.0,
+            "memoizedReads": 0.0
+          },
+          "candidate": {
+            "ms": 16.93875,
+            "cpuMs": 15.625,
+            "cycles": 49408957.5,
+            "observations": 0.0,
+            "typedComparisons": 0.0,
+            "memoizedReads": 0.0
+          }
+        },
+        "2": {
+          "baseline": {
+            "ms": 14.22945,
+            "cpuMs": 15.625,
+            "cycles": 32350710.0,
+            "observations": 0.0,
+            "typedComparisons": 0.0,
+            "memoizedReads": 0.0
+          },
+          "candidate": {
+            "ms": 15.6425,
+            "cpuMs": 15.625,
+            "cycles": 37593185.0,
+            "observations": 0.0,
+            "typedComparisons": 0.0,
+            "memoizedReads": 0.0
+          }
+        },
+        "3": {
+          "baseline": {
+            "ms": 13.200099999999999,
+            "cpuMs": 15.625,
+            "cycles": 32676630.0,
+            "observations": 0.0,
+            "typedComparisons": 0.0,
+            "memoizedReads": 0.0
+          },
+          "candidate": {
+            "ms": 13.74935,
+            "cpuMs": 7.8125,
+            "cycles": 36670217.5,
+            "observations": 0.0,
+            "typedComparisons": 0.0,
+            "memoizedReads": 0.0
+          }
+        }
+      },
+      "alias-32-declaration": {
+        "0": {
+          "baseline": {
+            "ms": 153.00715,
+            "cpuMs": 125.0,
+            "cycles": 423039085.0,
+            "observations": 151763.0,
+            "typedComparisons": 91641.0,
+            "memoizedReads": 188.0
+          },
+          "candidate": {
+            "ms": 130.7307,
+            "cpuMs": 109.375,
+            "cycles": 379731030.0,
+            "observations": 131096.0,
+            "typedComparisons": 80414.0,
+            "memoizedReads": 188.0
+          }
+        },
+        "1": {
+          "baseline": {
+            "ms": 51.890249999999995,
+            "cpuMs": 39.0625,
+            "cycles": 146005527.5,
+            "observations": 3450.0,
+            "typedComparisons": 2303.0,
+            "memoizedReads": 16.0
+          },
+          "candidate": {
+            "ms": 49.4775,
+            "cpuMs": 31.25,
+            "cycles": 137290335.0,
+            "observations": 3150.0,
+            "typedComparisons": 2089.0,
+            "memoizedReads": 16.0
+          }
+        },
+        "2": {
+          "baseline": {
+            "ms": 28.701949999999997,
+            "cpuMs": 15.625,
+            "cycles": 73652180.0,
+            "observations": 3307.0,
+            "typedComparisons": 2224.0,
+            "memoizedReads": 10.0
+          },
+          "candidate": {
+            "ms": 25.25295,
+            "cpuMs": 23.4375,
+            "cycles": 73842282.5,
+            "observations": 3030.0,
+            "typedComparisons": 2019.0,
+            "memoizedReads": 10.0
+          }
+        },
+        "3": {
+          "baseline": {
+            "ms": 22.617849999999997,
+            "cpuMs": 15.625,
+            "cycles": 65878995.0,
+            "observations": 3307.0,
+            "typedComparisons": 2224.0,
+            "memoizedReads": 10.0
+          },
+          "candidate": {
+            "ms": 23.81185,
+            "cpuMs": 15.625,
+            "cycles": 65694510.0,
+            "observations": 3030.0,
+            "typedComparisons": 2019.0,
+            "memoizedReads": 10.0
+          }
+        }
+      },
+      "plain-512-imported": {
+        "0": {
+          "baseline": {
+            "ms": 1849.5729000000001,
+            "cpuMs": 1625.0,
+            "cycles": 5645849282.5,
+            "observations": 1652497.0,
+            "typedComparisons": 1540328.0,
+            "memoizedReads": 1800.0
+          },
+          "candidate": {
+            "ms": 2145.4116999999997,
+            "cpuMs": 1656.25,
+            "cycles": 5746077873.0,
+            "observations": 1473270.0,
+            "typedComparisons": 1361101.0,
+            "memoizedReads": 1800.0
+          }
+        },
+        "1": {
+          "baseline": {
+            "ms": 442.95395,
+            "cpuMs": 398.4375,
+            "cycles": 1346294285.0,
+            "observations": 166.0,
+            "typedComparisons": 147.0,
+            "memoizedReads": 4.0
+          },
+          "candidate": {
+            "ms": 763.5602,
+            "cpuMs": 445.3125,
+            "cycles": 1470929232.5,
+            "observations": 148.0,
+            "typedComparisons": 129.0,
+            "memoizedReads": 4.0
+          }
+        },
+        "2": {
+          "baseline": {
+            "ms": 450.1209,
+            "cpuMs": 406.25,
+            "cycles": 1298588428.5,
+            "observations": 166.0,
+            "typedComparisons": 147.0,
+            "memoizedReads": 4.0
+          },
+          "candidate": {
+            "ms": 591.86735,
+            "cpuMs": 421.875,
+            "cycles": 1466667965.0,
+            "observations": 148.0,
+            "typedComparisons": 129.0,
+            "memoizedReads": 4.0
+          }
+        },
+        "3": {
+          "baseline": {
+            "ms": 529.71165,
+            "cpuMs": 414.0625,
+            "cycles": 1364367568.0,
+            "observations": 166.0,
+            "typedComparisons": 147.0,
+            "memoizedReads": 4.0
+          },
+          "candidate": {
+            "ms": 730.6160500000001,
+            "cpuMs": 414.0625,
+            "cycles": 1452189399.0,
+            "observations": 148.0,
+            "typedComparisons": 129.0,
+            "memoizedReads": 4.0
+          }
+        }
+      },
+      "alias-512-imported": {
+        "0": {
+          "baseline": {
+            "ms": 1983.5929999999998,
+            "cpuMs": 1820.3125,
+            "cycles": 6477564120.5,
+            "observations": 2422163.0,
+            "typedComparisons": 1463001.0,
+            "memoizedReads": 2828.0
+          },
+          "candidate": {
+            "ms": 2638.32175,
+            "cpuMs": 2117.1875,
+            "cycles": 7422199174.5,
+            "observations": 2092376.0,
+            "typedComparisons": 1283774.0,
+            "memoizedReads": 2828.0
+          }
+        },
+        "1": {
+          "baseline": {
+            "ms": 366.97360000000003,
+            "cpuMs": 328.125,
+            "cycles": 1168619777.5,
+            "observations": 260.0,
+            "typedComparisons": 138.0,
+            "memoizedReads": 6.0
+          },
+          "candidate": {
+            "ms": 506.82169999999996,
+            "cpuMs": 406.25,
+            "cycles": 1440970440.0,
+            "observations": 224.0,
+            "typedComparisons": 120.0,
+            "memoizedReads": 6.0
+          }
+        },
+        "2": {
+          "baseline": {
+            "ms": 407.94225,
+            "cpuMs": 320.3125,
+            "cycles": 1208876796.0,
+            "observations": 260.0,
+            "typedComparisons": 138.0,
+            "memoizedReads": 6.0
+          },
+          "candidate": {
+            "ms": 405.7375,
+            "cpuMs": 375.0,
+            "cycles": 1279775980.0,
+            "observations": 224.0,
+            "typedComparisons": 120.0,
+            "memoizedReads": 6.0
+          }
+        },
+        "3": {
+          "baseline": {
+            "ms": 420.09360000000004,
+            "cpuMs": 375.0,
+            "cycles": 1298557575.0,
+            "observations": 260.0,
+            "typedComparisons": 138.0,
+            "memoizedReads": 6.0
+          },
+          "candidate": {
+            "ms": 415.69235000000003,
+            "cpuMs": 398.4375,
+            "cycles": 1296521345.5,
+            "observations": 224.0,
+            "typedComparisons": 120.0,
+            "memoizedReads": 6.0
+          }
+        }
+      }
+    }
+  },
+  "separateDefect": {
+    "cliBaseline": {
+      "path": "F:/CodexTestData/xlang-lsp-0250-single-alias-walk-windows-20261204/alias-cli-diagnostics/result.json",
+      "sha256": "74ffe49921e5f716195ce7330e13038200d044d80be9b00992116662f8689836",
+      "bytes": 1698
+    },
+    "observation": "An acyclic chain with 32 alias declarations failed semantic checking without a source diagnostic."
+  },
+  "releaseReplaced": false
+}
