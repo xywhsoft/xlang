@@ -199,7 +199,96 @@ static const XL6_IrCgenArraySlot* xl6IrCgenPrivateArraySlot(
     const XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
     if (!slot || !table || table->module!=module || !table->arraySlots) return NULL;
     const XL6_IrCgenArraySlot* entry=&table->arraySlots[slot-module->storages];
-    return entry->iterator || entry->elidedScalar ? entry : NULL;
+    return entry->iterator || entry->elidedScalar || entry->borrowedReceiver ? entry : NULL;
+}
+
+static bool xl6IrCgenArrayReceiverCleanup(const XL6_IrModule* module,
+    const XL6_IrInstruction* begin,size_t remaining,XL6_SymbolId symbol)
+{
+    return remaining>=4 && begin[0].kind==XL6_IR_INSTR_CLEANUP_BEGIN &&
+        begin[1].kind==XL6_IR_INSTR_RELEASE && begin[1].targetSymbol==symbol &&
+        begin[2].kind==XL6_IR_INSTR_CLEANUP_END && begin[2].result &&
+        begin[0].errorScope==(size_t)(begin-module->instructions)+1 &&
+        begin[1].errorScope==begin[0].errorScope && begin[2].errorScope==begin[0].errorScope &&
+        begin[3].kind==XL6_IR_INSTR_ERROR_TEST && begin[3].operandCount==1 &&
+        module->operands[begin[3].firstOperand]==begin[2].result;
+}
+
+/* An indexed scalar read can borrow its initial load when the true owner
+ * is private, the index has no intervening effects, and both evaluation
+ * exits release only the staged extra reference. */
+static void xl6IrCgenPlanBorrowedArrayReceivers(const XL6_IrModule* module,
+    const XL6_IrFunction* function)
+{
+    XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    if (!table || table->module!=module) return;
+    size_t first=function->firstInstruction, end=first+function->instructionCount;
+    for (size_t b=function->firstBlock;b<function->firstBlock+function->blockCount;++b) {
+        const XL6_IrBlock* block=&module->blocks[b];
+        if (block->instructionCount<7) continue;
+        const XL6_IrInstruction* start=&module->instructions[block->firstInstruction];
+        const XL6_IrInstruction* read=start+block->instructionCount-2;
+        const XL6_IrInstruction* test=read+1;
+        if (read->kind!=XL6_IR_INSTR_RUNTIME_CALL || read->operandCount!=2 ||
+            !xl6IrArrayScalarReadRuntimeOpIs(read->runtimeOp) ||
+            table->sites[read->result].stackArrayOp || table->sites[read->result].arrayView)
+            continue;
+        const XL6_IrInstruction* input=xl6IrCgenValueDefinition(module,module->operands[read->firstOperand],NULL);
+        if (!input || input<start+3 || input>=read || input->kind!=XL6_IR_INSTR_LOAD ||
+            table->sites[input->result].useCount!=1 || table->sites[input->result].reassigned) continue;
+        const XL6_IrInstruction* store=input-1;
+        const XL6_IrInstruction* retain=input-2;
+        const XL6_IrInstruction* source=input-3;
+        const XL6_IrStorage* stage=xl6IrStorageGet(module,input->targetSymbol);
+        const XL6_IrStorage* owner=xl6IrStorageGet(module,source->targetSymbol);
+        if (!stage || !owner || stage==owner || stage->kind!=XL6_IR_STORAGE_TEMPORARY ||
+            (owner->kind!=XL6_IR_STORAGE_LOCAL &&
+             (owner->kind!=XL6_IR_STORAGE_PARAMETER ||
+              xl6IrCgenStorageParameterAbi(module,owner,NULL)!=XL6_IR_PARAMETER_ABI_VALUE)) ||
+            stage->owner!=function->declaration || owner->owner!=function->declaration ||
+            stage->cellType || owner->cellType || owner->type!=stage->type || input->type!=stage->type ||
+            source->kind!=XL6_IR_INSTR_LOAD || source->type!=stage->type ||
+            retain->kind!=XL6_IR_INSTR_RUNTIME_CALL || retain->runtimeOp!=XL6_IR_RUNTIME_XVALUE_RETAIN ||
+            retain->operandCount!=1 || module->operands[retain->firstOperand]!=source->result ||
+            !retain->result || table->sites[retain->result].useCount!=1 || table->sites[retain->result].reassigned ||
+            store->kind!=XL6_IR_INSTR_STORE || store->targetSymbol!=stage->symbol ||
+            store->operandCount!=1 || module->operands[store->firstOperand]!=retain->result)
+            continue;
+        bool valid=true;
+        for (const XL6_IrInstruction* step=input+1;step<read;++step)
+            if (!xl6IrCgenPureScalar(module,function,step)) { valid=false; break; }
+        if (!valid) continue;
+        const XL6_IrBlock* normal=xl6IrCgenUniqueCheckedSuccess(module,function,test,read->result);
+        if (!normal || normal->instructionCount!=4 || test->falseTarget==test->trueTarget ||
+            test->falseTarget<=function->firstBlock ||
+            test->falseTarget>function->firstBlock+function->blockCount) continue;
+        const XL6_IrInstruction* cleanup=&module->instructions[normal->firstInstruction];
+        const XL6_IrBlock* failure=&module->blocks[test->falseTarget-1];
+        const XL6_IrInstruction* unwind=&module->instructions[failure->firstInstruction];
+        if (!xl6IrCgenArrayReceiverCleanup(module,cleanup,normal->instructionCount,stage->symbol) ||
+            table->sites[cleanup[2].result].reassigned || table->sites[cleanup[2].result].useCount!=1 ||
+            failure->instructionCount<2 || unwind[0].kind!=XL6_IR_INSTR_ERROR_UNWIND_BEGIN ||
+            unwind[1].kind!=XL6_IR_INSTR_RELEASE || unwind[1].targetSymbol!=stage->symbol)
+            continue;
+        for (size_t i=0;i<module->closureCaptureCount && valid;++i)
+            valid=module->closureCaptures[i].sourceSymbol!=owner->symbol &&
+                module->closureCaptures[i].sourceSymbol!=stage->symbol;
+        for (size_t i=first;i<end && valid;++i) {
+            const XL6_IrInstruction* use=&module->instructions[i];
+            if (use->targetSymbol==stage->symbol)
+                valid=use==store || use==input || use==cleanup+1 || use==unwind+1;
+            else if (use->targetSymbol==owner->symbol)
+                valid=use->kind==XL6_IR_INSTR_LOAD || use->kind==XL6_IR_INSTR_STORE ||
+                    use->kind==XL6_IR_INSTR_MOVE || use->kind==XL6_IR_INSTR_RELEASE;
+        }
+        if (!valid) continue;
+        if (!table->arraySlots)
+            table->arraySlots=calloc(module->storageCount,sizeof(*table->arraySlots));
+        if (!table->arraySlots) return;
+        table->arraySlots[stage-module->storages].borrowedReceiver=source->result;
+        table->sites[retain->result].borrowedArrayRetain=true;
+        table->sites[cleanup[2].result].stackCleanupBranch=true;
+    }
 }
 
 /* Array literals build a fresh array in a temporary and move it into the
@@ -324,7 +413,7 @@ static bool xl6IrCgenPlanPrivateI64Arrays(const XL6_IrModule* module,const XL6_I
             publish=ins;
         }
         if (publish) {
-            table->arraySlots[snapshot-module->storages]=(XL6_IrCgenArraySlot){clone->result,slot->symbol,false};
+            table->arraySlots[snapshot-module->storages]=(XL6_IrCgenArraySlot){.iterator=clone->result,.source=slot->symbol};
             xl6IrCgenPlanStackArray(module,function,create,binding,load,clone,count,item,publish,&stackWords);
         }
     }
@@ -645,7 +734,7 @@ static int xl6IrCgenEmitInstruction(
     const XL6_IrCgenTextValue* textValue=xl6IrCgenTextValue(module,instruction->result);
     if (textValue) return xl6IrCgenEmitTextValue(out,module,instruction,textValue);
     const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,instruction->result);
-    if (site && site->scalarDepth) return 1;
+    if (site && (site->scalarDepth || site->borrowedArrayRetain)) return 1;
     if (site && site->stackArrayOp)
         return xl6IrCgenEmitStackArrayValue(out,module,instruction,site);
     if (xl6IrCgenBoundedByteLoopRead(module, instruction)) {
@@ -774,6 +863,12 @@ static int xl6IrCgenEmitInstruction(
                     return xl6IrCgenDiag(diags, module, instruction->origin, "XLIR load has no explicit storage ABI");
                     if ( xl6IrCgenResultStorageOmitted(module, instruction) )
                         break;
+                    const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,storage);
+                    if (array && array->borrowedReceiver) {
+                        xl6OutputPrintf(out,"    v%u = v%u;\n",
+                            (unsigned)instruction->result,(unsigned)array->borrowedReceiver);
+                        break;
+                    }
                     if ( storage->kind == XL6_IR_STORAGE_CAPTURE ) {
                         const XL6_IrClosureCapture* capture = xl6IrCgenCaptureGet(module, storage->symbol, &captureIndex);
                         if ( closure == NULL || capture == NULL || capture->type != storage->type )
@@ -796,6 +891,8 @@ static int xl6IrCgenEmitInstruction(
                 if (instruction->kind==XL6_IR_INSTR_STORE && instruction->operandCount==1) {
                     XL6_IrValueId value=module->operands[instruction->firstOperand];
                     if (xl6IrCgenElidedArrayCarrier(module,value)) break;
+                    const XL6_IrCgenValueSite* carrier=xl6IrCgenValueSite(module,value);
+                    if (carrier && carrier->borrowedArrayRetain) break;
                     const XL6_IrCgenTextValue* text=xl6IrCgenTextValue(module,value);
                     if (text && text->operation==XL6_TEXT_VALUE_OMIT) break;
                     if (xl6IrCgenForwardedScalar(module,value)) {
@@ -998,7 +1095,7 @@ static int xl6IrCgenEmitInstruction(
                 const XL6_IrStorage* storage = xl6IrStorageGet(
                     module, instruction->targetSymbol);
                 const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,storage);
-                if (array && array->onStack) break;
+                if (array && (array->onStack || array->borrowedReceiver)) break;
                 if (array && !array->source)
                     xl6OutputPrintf(out,"    private_array_cache_%u=NULL;\n",(unsigned)array->iterator);
                 const XL6_IrCgenTextSlot* textSlot=xl6IrCgenTextSlot(module,storage);

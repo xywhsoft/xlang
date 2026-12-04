@@ -13,6 +13,7 @@ typedef struct XL6_IrCgenValueSite {
     unsigned char reassigned:1;
     unsigned char stackCleanupBranch:1;
     unsigned char byteLoopBounds:2;
+    unsigned char borrowedArrayRetain:1;
     uint8_t stackArrayOp;
     uint8_t stackArrayIndex;
     uint8_t scalarDepth;
@@ -21,6 +22,7 @@ typedef struct XL6_IrCgenValueSite {
 typedef struct XL6_IrCgenArraySlot {
     XL6_IrValueId iterator;
     XL6_SymbolId source;
+    XL6_IrValueId borrowedReceiver;
     bool onStack;
     bool elidedScalar;
 } XL6_IrCgenArraySlot;

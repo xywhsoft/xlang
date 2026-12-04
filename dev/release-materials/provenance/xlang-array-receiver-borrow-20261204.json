@@ -1,0 +1,491 @@
+{
+  "date": "2026-12-04",
+  "scope": "Compiler lowering of privately rooted typed scalar array receivers before a checked indexed read.",
+  "baselineStage": "3784b44a6",
+  "drivers": {
+    "baseline": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/text_cleanup_guard_final_driver.exe",
+      "sha256": "b5a3e619330255d962610bb46b259dd6978a672350ba3bbe5ce1090afcbdd8c9"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/indexed_array_borrow_driver.exe",
+      "sha256": "9631cd8c612ce85508d2b526929ebc46e147d5dd8d2baf4cf967e36b610afca7"
+    },
+    "baselineCgenTree": "F:/xlang-validation/text-cleanup-guard-20261204/overlay/src/cgen",
+    "runtime": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xl.dll",
+      "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+    },
+    "tinycc": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xlc.dll",
+      "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+    }
+  },
+  "method": [
+    "The paired archived drivers differ only in the Cgen translation unit. Both run on one Windows x64 logical CPU. The live emitter separately passes strict GCC syntax checking.",
+    "Two independent processes run per mode and version. Each process alternates the C and xlang lanes across two warmups and nine measured pairs. QueryThreadCycleTime measures CPU cycles per element or Shape.",
+    "The indexed workload reads the same 16 int64 elements during 14,000 traversals. The C bound follows from its fixed array. The xlang program keeps the verified scalar array read and its diagnostic and bounds checks.",
+    "The XGE workload builds the same 120 16-segment Shapes, exports SVG bytes, records byte lengths, and balances allocation counters. C checks the same native status results. The native engine and inputs are fixed across the compiler comparison.",
+    "The static and dynamic XGE executables use the corresponding pinned native provider. The C reference for the core executable compiles inside both artifacts."
+  ],
+  "affinity": {
+    "availableMask": 4095,
+    "selectedMask": 2,
+    "childMask": 2
+  },
+  "inputs": {
+    "fixture/indexed.xl": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/fixture/indexed.xl",
+      "sha256": "c6d904abde0c5c91bc53bcb8ff1a149ab91e3f553a3ca4cad5a6b269c3ee6224"
+    },
+    "fixture/reference.c": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/fixture/reference.c",
+      "sha256": "95408d13e70f726077a89593d05312fbc22aa24fbf56ca6ba1ecb2320b5462a7"
+    },
+    "fixture/api.xl": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/fixture/api.xl",
+      "sha256": "5653610d82a56d8cba6ac832870c0a0359869fe0894445ceb5ee5f170051deac"
+    },
+    "xge/shape_coords.xl": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/xge/shape_coords.xl",
+      "sha256": "6b0f4e3af60674cd29b202bc8409be6eb3e5eae7405d71afff61e7ac5e9c05e2"
+    },
+    "xge/perf.c": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/xge/perf.c",
+      "sha256": "377c19976b346468cdcc2f44da64aa2f9bf1be7246e649c2114c4dc212432b42"
+    },
+    "xge/api.xl": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/xge/api.xl",
+      "sha256": "c1411781a9a68b1dcb7faa26f2daac46c2452c00c6ae46b38fc4f6aea21ce6a7"
+    },
+    "queue.c": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/queue.c",
+      "sha256": "467ff567890c2fe11dc28eef22546e39f021e71e324ce6c49c483dc5b7f7d753"
+    },
+    "deferred.xl": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/deferred.xl",
+      "sha256": "7902178a09256df200cfecec816ea57fef9e463fa7b84c201e68ed5ba470b907"
+    },
+    "indexContract": {
+      "path": "D:/GIT/x-lang/test/cases/cgen_container_index_errors.xl",
+      "sha256": "b55ea8805ca218f801203ff405f63ebc5e8590103b376671ccef13a3d0dbd226"
+    },
+    "xgeSafety": {
+      "path": "D:/GIT/x-lang/test/interop/xge_ownership/scope_safety.xl",
+      "sha256": "9ae91c3d9e56eab0019b5da7888decccee1e6eb1f1c2d36638f01368f43c1d3e"
+    },
+    "xgeDynamic": {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/extlibs/_xge_native/native/xge3_host.dll",
+      "sha256": "04268a38093c50943097499fff388821b894efbfc278d51a79527219e1cbddfb"
+    },
+    "xgeStatic": {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libxge3_static.a",
+      "sha256": "c292a957fd6a0f5c88c9026043fdd8bdc0c05250c018d95fe49db21350e2ef2d"
+    }
+  },
+  "medianThreadCycles": {
+    "core": {
+      "jit": {
+        "baseline": {
+          "medianCyclesC": 7.3816,
+          "medianCyclesXlang": 3053.2213,
+          "medianPairedXlangOverC": 409.8375,
+          "samples": [
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/core-jit-baseline-0.log",
+              "sha256": "a3c8133beadd2c24c48ea04124f87f507e28acb0c9e17c5e81340d2c597e2d02"
+            },
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/core-jit-baseline-3.log",
+              "sha256": "576a83cf39ae0ac3df0e7e53f39a4b72553ca68172ff0f989291c004da6d254c"
+            }
+          ]
+        },
+        "candidate": {
+          "medianCyclesC": 7.1241,
+          "medianCyclesXlang": 1890.4747,
+          "medianPairedXlangOverC": 269.3519,
+          "samples": [
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/core-jit-candidate-1.log",
+              "sha256": "797186e1dcd1aaa49e7b2c663e74bc263728762fc7656eac7b4931ef13606fef"
+            },
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/core-jit-candidate-2.log",
+              "sha256": "192414a8aec247550b32a3d97b3124cf9a6765d8f9122d34c4a883fbabee1985"
+            }
+          ]
+        },
+        "xlangCycleDecreaseFraction": 0.38083
+      },
+      "static": {
+        "baseline": {
+          "medianCyclesC": 7.3015,
+          "medianCyclesXlang": 4355.4924,
+          "medianPairedXlangOverC": 599.5137,
+          "samples": [
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/core-static-baseline-0.log",
+              "sha256": "cb4d8db5d5694b12c077a8db2918f6370a4b2dfc086426f99594fe0b331346fa"
+            },
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/core-static-baseline-3.log",
+              "sha256": "d485132d516d10665ece5a5a555813f51d91a9bf8d99e36956567f064845f4e3"
+            }
+          ]
+        },
+        "candidate": {
+          "medianCyclesC": 8.7977,
+          "medianCyclesXlang": 2690.7802,
+          "medianPairedXlangOverC": 295.9058,
+          "samples": [
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/core-static-candidate-1.log",
+              "sha256": "fce65fa416cf98549c2633a069f6f909b792f0bd57a0e7da3ce93101ea2f23dd"
+            },
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/core-static-candidate-2.log",
+              "sha256": "f27f070004e6c61390416f937bf47faac5a1366ae0efa6c622927a399489eeee"
+            }
+          ]
+        },
+        "xlangCycleDecreaseFraction": 0.38221
+      },
+      "dynamic": {
+        "baseline": {
+          "medianCyclesC": 7.1666,
+          "medianCyclesXlang": 4278.378,
+          "medianPairedXlangOverC": 597.2065,
+          "samples": [
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/core-dynamic-baseline-0.log",
+              "sha256": "26fd3b1e3769a1679580a6d4aa84e61b0c9775ba308cf5f17880e98c095e5e6b"
+            },
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/core-dynamic-baseline-3.log",
+              "sha256": "2da45508b787a30965de007716e208da1509cb97cbbd906aa7eaee3dfcbad523"
+            }
+          ]
+        },
+        "candidate": {
+          "medianCyclesC": 8.9719,
+          "medianCyclesXlang": 2672.6801,
+          "medianPairedXlangOverC": 300.5202,
+          "samples": [
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/core-dynamic-candidate-1.log",
+              "sha256": "cc150aed48c76cf121cdf4c6a848425988a522b326fa86cc56c38157e72ae648"
+            },
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/core-dynamic-candidate-2.log",
+              "sha256": "64e6edf8be7a7c2019eaf240b53ed20724f5335b6f4460a6663637b206395aba"
+            }
+          ]
+        },
+        "xlangCycleDecreaseFraction": 0.37531
+      }
+    },
+    "shape": {
+      "jit": {
+        "baseline": {
+          "medianCyclesC": 110894.2917,
+          "medianCyclesXlang": 269455.5208,
+          "medianPairedXlangOverC": 2.4653,
+          "samples": [
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/shape-jit-baseline-0.log",
+              "sha256": "23f711118a8e9eb661d8693ac228d0f748a9cfbdfce9abd50e566f9f90d23eb1"
+            },
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/shape-jit-baseline-3.log",
+              "sha256": "64449105b2db237e8a8cac59b67782a56c91073be1a887fdc9f950216da1e515"
+            }
+          ]
+        },
+        "candidate": {
+          "medianCyclesC": 109903.2083,
+          "medianCyclesXlang": 238333.8125,
+          "medianPairedXlangOverC": 2.1698,
+          "samples": [
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/shape-jit-candidate-1.log",
+              "sha256": "deec62e3a58257fcdf3b37b64e717279e425642d59c950fd28ffe1e1e9c9c707"
+            },
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/shape-jit-candidate-2.log",
+              "sha256": "d34d7c20a4fc49a49ceea146daf143144ffcd69e0bc659e21c8eee19801a76d0"
+            }
+          ]
+        },
+        "xlangCycleDecreaseFraction": 0.1155
+      },
+      "static": {
+        "baseline": {
+          "medianCyclesC": 69248.9583,
+          "medianCyclesXlang": 271133.7708,
+          "medianPairedXlangOverC": 3.8988,
+          "samples": [
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/shape-static-baseline-0.log",
+              "sha256": "4ac2c62291f466f7c6f2bc28e2370382bd268871d8f53c345c9b211176195219"
+            },
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/shape-static-baseline-3.log",
+              "sha256": "698dc3c1e64b4b2430266efc922f1fdfefa4be196335ac97b2eaac33fcb46e27"
+            }
+          ]
+        },
+        "candidate": {
+          "medianCyclesC": 68232.6458,
+          "medianCyclesXlang": 241065.125,
+          "medianPairedXlangOverC": 3.5462,
+          "samples": [
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/shape-static-candidate-1.log",
+              "sha256": "d0222484715be2f61042887f2ef3cde0565fb6c8701274f149d2d2d81cd2b423"
+            },
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/shape-static-candidate-2.log",
+              "sha256": "b0ca12809358278e2678dc27f7cd51c7a7b58fe76fa0fb57fea9114f2d32bb5c"
+            }
+          ]
+        },
+        "xlangCycleDecreaseFraction": 0.1109
+      },
+      "dynamic": {
+        "baseline": {
+          "medianCyclesC": 118491.3333,
+          "medianCyclesXlang": 339304.1458,
+          "medianPairedXlangOverC": 2.8123,
+          "samples": [
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/shape-dynamic-baseline-0.log",
+              "sha256": "fa88358321403d4345ba98b3d6c1c81595df92939ad16425f89af752927d977c"
+            },
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/shape-dynamic-baseline-3.log",
+              "sha256": "3ae2cfd02e6ac0a0ebd74543c20badc2a107bd4a820c4c6a3cc42239ba42de9c"
+            }
+          ]
+        },
+        "candidate": {
+          "medianCyclesC": 116606.4375,
+          "medianCyclesXlang": 302346.9167,
+          "medianPairedXlangOverC": 2.592,
+          "samples": [
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/shape-dynamic-candidate-1.log",
+              "sha256": "fbbb16ce530bf47650143e18acf91a57cf45685d6aab631d99d3b4e52d9b9c0a"
+            },
+            {
+              "path": "F:/xlang-validation/indexed-private-array-20261204/shape-dynamic-candidate-2.log",
+              "sha256": "d78686b834e4141c211b91617f5c1f8381fa68b4c605a5c86e436f4fc9d7eee8"
+            }
+          ]
+        },
+        "xlangCycleDecreaseFraction": 0.10892
+      }
+    }
+  },
+  "allocationCountsPerCounterRun": {
+    "columns": [
+      "allocations",
+      "frees",
+      "reallocations",
+      "netLiveObjects",
+      "netLiveBytes"
+    ],
+    "core256Traversals": {
+      "c": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "xlangBothVersions": [
+        22,
+        22,
+        1,
+        0,
+        0
+      ]
+    },
+    "xge4Shapes": {
+      "c": [
+        20,
+        20,
+        4,
+        0,
+        0
+      ],
+      "xlangBothVersions": [
+        50,
+        50,
+        5,
+        0,
+        0
+      ]
+    }
+  },
+  "removedHotPathCosts": [
+    "One retain and one corresponding nonfinal release of the evaluation receiver.",
+    "One slot runtime write transaction for detaching that staged reference.",
+    "One full successful error-scope transaction. The second safe point still checks for follow-up deferred work and handles errors before publishing the scalar."
+  ],
+  "remainingCosts": [
+    "The real array owner and its storage allocation, per-read foreign error scope, exact element descriptor validation, pinning and bounds resolution remain.",
+    "The compiler checks incoming edges and source/stage storage uses before emitting a borrowed receiver. The scratch row gains four bytes per storage slot on Windows x64. In the 240-read Cgen stress the median process cycle count increased 2.6 percent across two samples per variant."
+  ],
+  "compilerStress": {
+    "indexedReads": 240,
+    "process": {
+      "baseline": {
+        "samples": [
+          {
+            "cycles": 5381137895,
+            "wallSeconds": 2.814407,
+            "userSeconds": 1.40625
+          },
+          {
+            "cycles": 5341955500,
+            "wallSeconds": 3.1714,
+            "userSeconds": 1.53125
+          }
+        ],
+        "medianCycles": 5361546697.5,
+        "medianUserSeconds": 1.46875
+      },
+      "candidate": {
+        "samples": [
+          {
+            "cycles": 5599093535,
+            "wallSeconds": 3.753621,
+            "userSeconds": 1.5
+          },
+          {
+            "cycles": 5401443565,
+            "wallSeconds": 3.081215,
+            "userSeconds": 1.53125
+          }
+        ],
+        "medianCycles": 5500268550.0,
+        "medianUserSeconds": 1.515625
+      }
+    }
+  },
+  "verification": {
+    "generated": {
+      "indexed-cgen.diff": {
+        "path": "F:/xlang-validation/indexed-private-array-20261204/indexed-cgen.diff",
+        "sha256": "37642d4793bdf194b3d31ab9617cdf33b895cb915bb66a5391a63eef58419898"
+      },
+      "contract.diff": {
+        "path": "F:/xlang-validation/indexed-private-array-20261204/contract.diff",
+        "sha256": "1d4a9329a40458903223fc7666431c740faf70653cf63a216bbf9df8bd5ad666"
+      },
+      "queue.diff": {
+        "path": "F:/xlang-validation/indexed-private-array-20261204/queue.diff",
+        "sha256": "226cd5e39cd877a4d49000bd979742b7ae3bf5a009ebb0067148e25e7b6c56e0"
+      },
+      "core-dynamic-candidate.temps/module.c": {
+        "path": "F:/xlang-validation/indexed-private-array-20261204/core-dynamic-candidate.temps/module.c",
+        "sha256": "152f07cb26c1f08966be6cf49b9b33dd42345f6b2464d74ee5caf27ebc50e91e"
+      },
+      "shape-dynamic-candidate.temps/module.c": {
+        "path": "F:/xlang-validation/indexed-private-array-20261204/shape-dynamic-candidate.temps/module.c",
+        "sha256": "88abde6c29bc550b6f1a84c2a9e49ba48798b13bdc9b08fd6bfd531ecbe9f8b0"
+      }
+    },
+    "logs": {
+      "live-cgen-strict.log": {
+        "path": "F:/xlang-validation/indexed-private-array-20261204/live-cgen-strict.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "queue-jit-baseline.log": {
+        "path": "F:/xlang-validation/indexed-private-array-20261204/queue-jit-baseline.log",
+        "sha256": "3530acb00cdc00a86a91979230ee8329bb4f35675d40837b57ac0b71728f79ae"
+      },
+      "queue-jit-candidate.log": {
+        "path": "F:/xlang-validation/indexed-private-array-20261204/queue-jit-candidate.log",
+        "sha256": "3530acb00cdc00a86a91979230ee8329bb4f35675d40837b57ac0b71728f79ae"
+      },
+      "contract-jit-baseline.log": {
+        "path": "F:/xlang-validation/indexed-private-array-20261204/contract-jit-baseline.log",
+        "sha256": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+      },
+      "contract-jit-candidate.log": {
+        "path": "F:/xlang-validation/indexed-private-array-20261204/contract-jit-candidate.log",
+        "sha256": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+      },
+      "contract-dynamic.log": {
+        "path": "F:/xlang-validation/indexed-private-array-20261204/contract-dynamic.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "contract-static.log": {
+        "path": "F:/xlang-validation/indexed-private-array-20261204/contract-static.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "scope-jit.log": {
+        "path": "F:/xlang-validation/indexed-private-array-20261204/scope-jit.log",
+        "sha256": "503c140e2745434bdb2638649b9fd6559089942efc89d327d41e5ad31d8e54dd"
+      },
+      "scope-dynamic.log": {
+        "path": "F:/xlang-validation/indexed-private-array-20261204/scope-dynamic.log",
+        "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+      },
+      "scope-static.log": {
+        "path": "F:/xlang-validation/indexed-private-array-20261204/scope-static.log",
+        "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+      }
+    },
+    "cases": [
+      "Typed local index reads normal and negative ordinals and rejects out-of-range values including INT64_MIN.",
+      "An effectful index can mutate the original receiver or replace a shared binding. The original receiver is kept alive across the latter.",
+      "A wrapped resident read schedules work whose first callback queues a second failure. Both versions catch the second error twice before assigning the scalar.",
+      "All XGE outputs match the C checksum in JIT and both AOT modes. The XGE scope fixture exercises error propagation, close, and allocation failure recovery."
+    ]
+  },
+  "reproduction": {
+    "receiver.patch": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/receiver.patch",
+      "sha256": "e2262b28c1b06f81d946f1694b299b24dab24ca30b53c95d169d44aad75d1be7"
+    },
+    "build.py": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/build.py",
+      "sha256": "7b45441e499231a714bb52c5e1a90b8f7e01b92ce06217b676329cac7b7c703a"
+    },
+    "run.py": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/run.py",
+      "sha256": "0b15cda5916916199968c5ead08da7222a5c5dbaf0cf8210e3785f79f8befb5e"
+    },
+    "bench.py": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/bench.py",
+      "sha256": "19f169cceb60c3cf26471db9cd727e6e3caf50e63cd11296f9a7946527a3ebba"
+    },
+    "probe.py": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/probe.py",
+      "sha256": "866a82de047af4b3a3c335625b7b0ee2598d491c429b380b37adb3080f8c6374"
+    },
+    "check.py": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/check.py",
+      "sha256": "8fe37c368e2d7508276b3017ef9c894ff3727b608bc88979c58086292204dfcb"
+    },
+    "stress.py": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/stress.py",
+      "sha256": "3302a645bc4d239cf1d7bba3d48fa9684dcebc0479c48c557d9b6b8abac34b78"
+    },
+    "compile_stress.xl": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/compile_stress.xl",
+      "sha256": "ccb0ba568d8f713f1f5641252e359db75640191345272ed67058cea2af6f0cb8"
+    },
+    "compile-stress.json": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/compile-stress.json",
+      "sha256": "d9c569437701677b38a11cca7ad12e26b072ae484119c2dde523a13c2949c480"
+    },
+    "report.py": {
+      "path": "F:/xlang-validation/indexed-private-array-20261204/report.py",
+      "sha256": "8aa6f2ee0d4ddd05d52fd7eda2e261f8b35c71fc2c75709f6d42b9feebe9f76e"
+    }
+  }
+}

@@ -11,3 +11,43 @@ catch e
 end
 
 assert caught, "typed array out-of-range assignment should raise RangeError"
+
+func readLocalArray(int index) as int
+    array<int> values = [2, 5, 7]
+    return values[index]
+end
+
+array<int> sharedValues = [2, 5, 7]
+
+func replaceReceiver() as int
+    sharedValues = [9]
+    return 1
+end
+
+func readBeforeReplacement() as int
+    return sharedValues[replaceReceiver()]
+end
+
+func changeElement(array<int> values) as int
+    values[1] = 11
+    return 1
+end
+
+func readAfterMutation() as int
+    array<int> values = [2, 5, 7]
+    return values[changeElement(values)]
+end
+
+assert readLocalArray(-1) == 7
+assert readLocalArray(1) == 5
+assert readBeforeReplacement() == 5, "index evaluation must keep the original receiver alive"
+assert readAfterMutation() == 11, "index evaluation must see mutations to the original receiver"
+for index in [3, -4, -9223372036854775807 - 1]
+    caught = false
+    try
+        readLocalArray(index)
+    catch e
+        caught = e.kind == "RangeError"
+    end
+    assert caught, "typed array out-of-range read should raise RangeError"
+end
