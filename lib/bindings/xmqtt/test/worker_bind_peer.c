@@ -43,6 +43,10 @@ bool xl6XmqttCheckNativeRebind(void)
     if (xl6XmqttNativeBindV1(&bad, withMissingAllocation, &missing) != XL6_XMQTT_HOST_CONTRACT || calls || missing)
         return false;
     bad = good;
+    ++bad.wsConnectFieldsOffset;
+    if (xl6XmqttNativeBindV1(&bad, withMissingAllocation, &missing) != XL6_XMQTT_HOST_CONTRACT || calls || missing)
+        return false;
+    bad = good;
     bad.headerSha256 = "invalid";
     if (xl6XmqttNativeBindV1(&bad, withMissingAllocation, &missing) != XL6_XMQTT_HOST_CONTRACT || calls || missing)
         return false;

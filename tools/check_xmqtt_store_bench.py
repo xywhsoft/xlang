@@ -19,6 +19,7 @@ TCP_STORE = ("connect", "durable_ready", "durable_publish", "retire")
 TCP_DIAL = ("host_admission", "host_ready", "host_retire", "endpoints_admission", "endpoints_ready", "endpoints_retire")
 TCP_AUTH = ("connect", "challenge_ready", "reauthenticate", "retire")
 TCP_TLS = ("connect", "verified_ready", "publish_wait_poll", "retire")
+TCP_WS = ("connect_uri", "upgrade_and_ready", "publish_wait_poll", "retire")
 MODES = ("handwrittenC", "xlang")
 HEAP = ("allocs", "frees", "reallocs", "liveBlocksDelta", "liveBytesDelta")
 
@@ -48,7 +49,7 @@ def samples(output, workloads):
 
 
 def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callbacks=False, tcp_client=False,
-          static_only=False, tcp_store=False, tcp_dial=False, tcp_auth=False, tcp_tls=False):
+          static_only=False, tcp_store=False, tcp_dial=False, tcp_auth=False, tcp_tls=False, tcp_ws=False):
     out.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
@@ -79,6 +80,8 @@ def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callb
         prefix, workloads = "tcp_auth", TCP_AUTH
     elif tcp_tls:
         prefix, workloads = "tcp_tls", TCP_TLS
+    elif tcp_ws:
+        prefix, workloads = "tcp_ws", TCP_WS
     args = [work / f"{prefix}_workload.xl", work / f"{prefix}_reference.c", work / "reference.c",
             "--inc-path", work, "--inc-path", package / "include"]
     if continuity:
@@ -122,8 +125,9 @@ if __name__ == "__main__":
     mode.add_argument("--tcp-dial", action="store_true", help="compare hostname and ordered-endpoint setup against handwritten C")
     mode.add_argument("--tcp-auth", action="store_true", help="compare a native TCP challenge exchange and repeated reauthentication")
     mode.add_argument("--tcp-tls", action="store_true", help="compare verified TLS setup, QoS 1 and physical retirement")
+    mode.add_argument("--tcp-ws", action="store_true", help="compare WS URI setup, HTTP Upgrade, QoS 1 and retirement")
     parser.add_argument("--static-only", action="store_true", help="measure independent static AOT only")
     args = parser.parse_args()
     bench(args.xl.resolve(), args.out.resolve(), args.continuity, args.writer, args.online_checkpoint,
           args.checkpoint_callbacks, args.tcp_client, args.static_only, args.tcp_store, args.tcp_dial, args.tcp_auth,
-          args.tcp_tls)
+          args.tcp_tls, args.tcp_ws)

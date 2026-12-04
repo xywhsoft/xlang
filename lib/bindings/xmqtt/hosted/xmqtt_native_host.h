@@ -18,6 +18,7 @@ typedef struct XL6XmqttNativeContract {
     uint32 authConfigSize, authTimeoutOffset, authResultSize, authFinalOffset;
     uint32 tlsConfigSize, tlsSessionOffset, tlsStreamOffset, tlsClientAuthOffset;
     uint32 tlsResumeInfoSize, tlsResumedOffset;
+    uint32 wsConfigSize, wsPolicyAuthOffset, wsConnectSize, wsConnectFieldsOffset, wsInfoSize, wsInfoColdOffset, wsUriSize;
     const char* headerSha256;
 } XL6XmqttNativeContract;
 
@@ -29,7 +30,7 @@ typedef struct XL6XmqttNativeContract {
 #error "The xmqtt native provider requires a qualified target"
 #endif
 
-#define XL6_XMQTT_NATIVE_CONTRACT {sizeof(XL6XmqttNativeContract), 6u, XL6_XMQTT_NATIVE_TARGET, \
+#define XL6_XMQTT_NATIVE_CONTRACT {sizeof(XL6XmqttNativeContract), 7u, XL6_XMQTT_NATIVE_TARGET, \
     sizeof(xbytesview), offsetof(xbytesview, Size), sizeof(xmqttjournalconfig), \
     sizeof(xmqttjournalworkerconfig), sizeof(xmqttjournalworkerinfo), sizeof(xmqttcommitresult), \
     offsetof(xmqttcommitresult, Data), offsetof(xmqttcommitresult, Cause), sizeof(xnetaddr), \
@@ -41,7 +42,9 @@ typedef struct XL6XmqttNativeContract {
     sizeof(xmqttauthresult), offsetof(xmqttauthresult, Final), sizeof(xmqttclienttlsconfig), \
     offsetof(xmqttclienttlsconfig, Session), offsetof(xmqttclienttlsconfig, Stream), \
     offsetof(xmqttclienttlsconfig, ClientAuth), sizeof(xmqttclienttlsresumeinfo), \
-    offsetof(xmqttclienttlsresumeinfo, Resumed), XMQTT_HOST_HEADER_SHA256}
+    offsetof(xmqttclienttlsresumeinfo, Resumed), sizeof(xmqttclientwsconfig), offsetof(xmqttclientwsconfig, Auth), \
+    sizeof(xmqttclientwsconnectconfig), offsetof(xmqttclientwsconnectconfig, Fields), sizeof(xmqttclientwsconnectinfo), \
+    offsetof(xmqttclientwsconnectinfo, ColdBytes), sizeof(xmqttwsuri), XMQTT_HOST_HEADER_SHA256}
 
 enum {
     XL6_XMQTT_HOST_OK = 0,

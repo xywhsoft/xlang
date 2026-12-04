@@ -15,7 +15,7 @@ from check_xmqtt_wire import PACKAGE
 ENGINE_NAMES = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
 
 
-def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, tls=False):
+def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, tls=False, websocket=False):
     out.mkdir(parents=True, exist_ok=False)
     windows = os.name == "nt"
     env = dict(os.environ)
@@ -42,7 +42,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                    "xmqtt TCP client rollback, cancellation, deadline and rejection passed"),
         "example": (demo, [], "peer acknowledged 7 for tea"),
     }
-    if durable or dial or auth or tls:
+    if durable or dial or auth or tls or websocket:
         replay = package / "examples/resume_a_durable_tcp_publish.xl"
         if replay.read_bytes() != (PACKAGE / "hosted/examples" / replay.name).read_bytes():
             raise ValueError("the staged durable example differs from its source")
@@ -52,7 +52,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                                  "xmqtt session ownership, replay and durable clock rollback passed"),
             "durable-example": (replay, [], "durable replay acknowledged packet 7"),
         })
-    if dial or auth or tls:
+    if dial or auth or tls or websocket:
         example = package / "examples/dial_a_loopback_broker.xl"
         if example.read_bytes() != (PACKAGE / "hosted/examples" / example.name).read_bytes():
             raise ValueError("the staged Dial example differs from its source")
@@ -62,7 +62,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                               "xmqtt dial fallback, cancellation, session replay and durable END passed"),
             "dial-example": (example, [], "hostname connected to loopback broker\nfallback connected to second endpoint"),
         })
-    if auth or tls:
+    if auth or tls or websocket:
         example = package / "examples/answer_an_auth_challenge.xl"
         if example.read_bytes() != (PACKAGE / "hosted/examples" / example.name).read_bytes():
             raise ValueError("the staged authentication example differs from its source")
@@ -74,7 +74,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                                   "xmqtt all nine TCP auth factories and durable proof gates passed"),
             "auth-example": (example, [], "initial proof accepted\nreauthentication proof accepted"),
         })
-    if tls:
+    if tls or websocket:
         example = package / "examples/publish_over_verified_tls.xl"
         identity = Path(__file__).resolve().parents[1] / "examples/learn/stdlib/21-tls/tls_lesson_identity.xl"
         if example.read_bytes() != (PACKAGE / "hosted/examples" / example.name).read_bytes():
@@ -87,6 +87,18 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             "tls-compositions": (test / "tls_client_compositions.xl", [],
                                  "xmqtt TLS Session and Store compositions passed"),
             "tls-example": (example, [], "verified localhost\npeer acknowledged tea"),
+        })
+    if websocket:
+        example = package / "examples/publish_over_websocket.xl"
+        peer = PACKAGE / "hosted/examples/ws_loopback_peer.xl"
+        if example.read_bytes() != (PACKAGE / "hosted/examples" / example.name).read_bytes():
+            raise ValueError("the staged WebSocket example differs from its source")
+        if (example.parent / peer.name).read_bytes() != peer.read_bytes():
+            raise ValueError("the staged loopback WebSocket peer differs from its source")
+        cases.update({
+            "ws-contract": (test / "ws_client_contract.xl", [], "xmqtt WebSocket and secure URI routes passed"),
+            "ws-store": (test / "ws_store_contract.xl", [], "xmqtt WebSocket durable upgrade, proof and journal passed"),
+            "ws-example": (example, [], "upgraded /mqtt?room=tea\npeer acknowledged tea"),
         })
     includes = ["--inc-path", test, "--inc-path", package / "include"]
     engine = ("xl.dll", "xlc.dll") if windows else ("libxl.so", "libxlc.so")
@@ -135,16 +147,19 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             case["aot"][mode] = evidence
         print(f"MQTT TCP {name} passed", flush=True)
 
-    exported_case = ("tls-contract" if tls else "auth-contract" if auth else "dial-contract" if dial else
+    exported_case = ("ws-contract" if websocket else "tls-contract" if tls else "auth-contract" if auth else "dial-contract" if dial else
                      "durable-contract" if durable else "contract")
     source, helpers, expected = cases[exported_case]
     exported = out / "export.xl"
     source_text = source.read_text(encoding="utf-8").replace(
         "func main(...) as int", 'export "exercise_mqtt" func run() as c_int').replace(
         "    return 0\n", "    return c_int(0)\n")
-    if tls:
+    if tls or websocket:
         shutil.copy2(identity, out / identity.name)
         source_text = source_text.replace("../../../../examples/learn/stdlib/21-tls/", "./")
+    if websocket:
+        shutil.copy2(peer, out / peer.name)
+        source_text = source_text.replace("../hosted/examples/", "./")
     exported.write_text(source_text, encoding="utf-8", newline="\n")
     host = out / "host.py"
     host.write_text("""
@@ -218,5 +233,7 @@ if __name__ == "__main__":
     parser.add_argument("--dial", action="store_true", help="qualify all TCP Dial variants and prior TCP cases")
     parser.add_argument("--auth", action="store_true", help="qualify TCP enhanced authentication and prior TCP cases")
     parser.add_argument("--tls", action="store_true", help="qualify TLS client factories and prior TCP cases")
+    parser.add_argument("--websocket", action="store_true", help="qualify WS/WSS factories and prior TCP/TLS cases")
     args = parser.parse_args()
-    check(args.xl.resolve(), args.out.resolve(), args.timeout, args.static_only, args.durable, args.dial, args.auth, args.tls)
+    check(args.xl.resolve(), args.out.resolve(), args.timeout, args.static_only, args.durable, args.dial, args.auth,
+          args.tls, args.websocket)

@@ -28,6 +28,14 @@ typedef struct ClientTlsInput {
     xstrview serverName, verifyName;
 } ClientTlsInput;
 
+typedef struct ClientWsInput {
+    const XL6XmqttWsConnectOptions* options;
+    xstrview httpHost, target, origin;
+    const xhttpfield* fields;
+    size_t fieldCount;
+    bool fromUri;
+} ClientWsInput;
+
 typedef struct ClientEndpoint {
     xvalue* value;
     const xmqttclientdialconfig* dial;
@@ -36,6 +44,7 @@ typedef struct ClientEndpoint {
     bool hostname;
     const xmqttauthconfig* auth;
     const ClientTlsInput* tls;
+    const ClientWsInput* ws;
 } ClientEndpoint;
 
 static bool clientError(cstr message)
@@ -274,6 +283,9 @@ typedef struct ClientAdmission {
 static bool submitTls(const ClientAdmission* call, const xtlsclientconfig* sessionOptions, void* address,
     xnetresolver* resolver, xnetengine* engine, const xmqttclientconfig* config, const xmqttpacket* request);
 
+static bool submitWs(const ClientAdmission* call, const xtlsclientconfig* sessionOptions, void* address,
+    xnetresolver* resolver, xnetengine* engine, const xmqttclientconfig* config, const xmqttpacket* request);
+
 static bool admitConnection(xnetengine* engine, const xtlsclientconfig* tls, void* raw)
 {
     const ClientAdmission* call = raw;
@@ -283,7 +295,7 @@ static bool admitConnection(xnetengine* engine, const xtlsclientconfig* tls, voi
     XL6_NativeHandleAccessV1 addressAccess = {0};
     const XL6_NativeHandlePolicyV1* policy = target->hostname ? xl6NetResolverHandlePolicyV1Get() :
         target->dial ? xl6NetAddressListHandlePolicyV1Get() : xl6NetAddressHandlePolicyV1Get();
-    if (!borrowHandle(target->value, policy, &addressAccess)) return false;
+    if (target->value && !borrowHandle(target->value, policy, &addressAccess)) return false;
     XL6_ExecutionScopeV1 resolverScope = {0};
     XL6XmqttPacketLoan packetLoan;
     XL6XmqttPropertyLoans propertyLoans = {0};
@@ -304,9 +316,12 @@ static bool admitConnection(xnetengine* engine, const xtlsclientconfig* tls, voi
             options.CloseTimeout = call->config->CloseTimeout;
             options.Notify = call->notify;
             options.User = call->data;
-            connected = tls
-                ? submitTls(call, tls, addressAccess.raw, resolverScope.resolver, engine, &options, request)
-                : submitConnect(target, addressAccess.raw, resolverScope.resolver, engine, call->affinity,
+            if (target->ws)
+                connected = submitWs(call, tls, addressAccess.raw, resolverScope.resolver, engine, &options, request);
+            else if (tls)
+                connected = submitTls(call, tls, addressAccess.raw, resolverScope.resolver, engine, &options, request);
+            else
+                connected = submitConnect(target, addressAccess.raw, resolverScope.resolver, engine, call->affinity,
                     &options, call->session, call->store, request, &client->native);
             if (!client->native) dropCallback(&client->owner);
         }
@@ -314,7 +329,7 @@ static bool admitConnection(xnetengine* engine, const xtlsclientconfig* tls, voi
         xl6XmqttPacketEndDescriptor(call->packet);
     }
     if (resolverScope.resource) xl6ExecutionResourceLeaveV1(&resolverScope);
-    bool ended = xl6NativeHandleAccessEndV1(&addressAccess);
+    bool ended = !target->value || xl6NativeHandleAccessEndV1(&addressAccess);
     return connected && ended;
 }
 
@@ -641,10 +656,9 @@ static bool dispatchTls(const ClientAdmission* call, const xmqttclienttlsconfig*
     }
 }
 
-static bool submitTls(const ClientAdmission* call, const xtlsclientconfig* sessionOptions, void* address,
-    xnetresolver* resolver, xnetengine* engine, const xmqttclientconfig* config, const xmqttpacket* request)
+static xmqttclienttlsconfig makeTlsConfig(const ClientTlsInput* tls, const xtlsclientconfig* sessionOptions,
+    xtlsclientauthconfigv1* auth)
 {
-    const ClientTlsInput* tls = call->target->tls;
     const XL6XmqttClientTlsOptions* options = tls->options;
     xmqttclienttlsconfig native = {
         .Size = sizeof(native), .Session = *sessionOptions, .Stream = options->Stream, .Dial = options->Dial,
@@ -655,13 +669,75 @@ static bool submitTls(const ClientAdmission* call, const xtlsclientconfig* sessi
     if (tls->resume) native.Session.Resume = tls->resume;
     if (options->ResumeOnly) native.Session.ResumeOnly = true;
 
-    const xtlsclientauthconfigv1 auth = {
-        .Size = sizeof(auth), .Identity = tls->identity, .MaxCertificates = options->MaxCertificates,
-        .MaxCertificateBytes = options->MaxCertificateBytes, .MaxTranscriptBytes = options->MaxTranscriptBytes,
-        .RequireCertificate = options->RequireCertificate
-    };
-    if (tls->identity) native.ClientAuth = &auth;
+    if (tls->identity) {
+        *auth = (xtlsclientauthconfigv1){
+            .Size = sizeof(*auth), .Identity = tls->identity, .MaxCertificates = options->MaxCertificates,
+            .MaxCertificateBytes = options->MaxCertificateBytes, .MaxTranscriptBytes = options->MaxTranscriptBytes,
+            .RequireCertificate = options->RequireCertificate
+        };
+        native.ClientAuth = auth;
+    }
+    return native;
+}
+
+static bool submitTls(const ClientAdmission* call, const xtlsclientconfig* sessionOptions, void* address,
+    xnetresolver* resolver, xnetengine* engine, const xmqttclientconfig* config, const xmqttpacket* request)
+{
+    xtlsclientauthconfigv1 auth;
+    xmqttclienttlsconfig native = makeTlsConfig(call->target->tls, sessionOptions, &auth);
     return dispatchTls(call, &native, address, resolver, engine, config, request);
+}
+
+static bool submitWs(const ClientAdmission* call, const xtlsclientconfig* sessionOptions, void* address,
+    xnetresolver* resolver, xnetengine* engine, const xmqttclientconfig* config, const xmqttpacket* request)
+{
+    const ClientEndpoint* target = call->target;
+    const ClientWsInput* ws = target->ws;
+    const XL6XmqttWsConnectOptions* options = ws->options;
+    const XL6XmqttWsOptions* stream = &options->WebSocket;
+    xmqttclientwsconnectconfig native = {
+        .Size = sizeof(native),
+        .WebSocket = {
+            .Size = sizeof(xmqttclientwsconfig),
+            .Stream = {
+                .Role = XWS_ROLE_CLIENT, .Protocol = XRT_STR_LITERAL("mqtt"), .MessageLimit = stream->MessageLimit,
+                .FrameLimit = stream->FrameLimit, .SendLimit = stream->SendLimit, .ControlReserve = stream->ControlReserve,
+                .CloseTimeout = stream->CloseTimeout, .AutoPong = stream->AutoPong
+            },
+            .MaxStagedBytes = stream->MaxStagedBytes, .KeepStagedBytes = stream->KeepStagedBytes,
+            .Session = call->store ? NULL : call->session, .Auth = options->EnhancedAuth ? &options->Auth : NULL
+        },
+        .Dial = options->Dial, .Head = options->Head, .MaxWriteBytes = options->MaxWriteBytes,
+        .MaxInformationalResponses = options->MaxInformationalResponses, .Host = ws->httpHost,
+        .Target = ws->target, .Origin = ws->origin, .Fields = ws->fields, .FieldCount = ws->fieldCount
+    };
+    xmqttclienttlsconfig secure;
+    xtlsclientauthconfigv1 auth;
+    if (sessionOptions) secure = makeTlsConfig(target->tls, sessionOptions, &auth);
+    xmqttclient** result = &call->client->native;
+    if (ws->fromUri) {
+        if (call->store) {
+            if (sessionOptions) return xmqttClientWssConnectUriStore(engine, resolver, target->host, call->affinity,
+                config, &native, &secure, call->session, call->store, request, result);
+            return xmqttClientWsConnectUriStore(engine, resolver, target->host, call->affinity,
+                config, &native, call->session, call->store, request, result);
+        }
+        if (sessionOptions) return xmqttClientWssConnectUri(engine, resolver, target->host, call->affinity,
+            config, &native, &secure, request, result);
+        return xmqttClientWsConnectUri(engine, resolver, target->host, call->affinity, config, &native, request, result);
+    }
+    if (target->hostname) {
+        if (sessionOptions) return xmqttClientWssDial(engine, resolver, target->host, target->port, call->affinity,
+            config, &native, &secure, request, result);
+        return xmqttClientWsDial(engine, resolver, target->host, target->port, call->affinity, config, &native, request, result);
+    }
+    if (target->dial) {
+        if (sessionOptions) return xmqttClientWssDialAddresses(engine, address, call->affinity, config, &native, &secure,
+            request, result);
+        return xmqttClientWsDialAddresses(engine, address, call->affinity, config, &native, request, result);
+    }
+    if (sessionOptions) return xmqttClientWssConnect(engine, address, call->affinity, config, &native, &secure, request, result);
+    return xmqttClientWsConnect(engine, address, call->affinity, config, &native, request, result);
 }
 
 bool xl6XmqttClientTlsConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
@@ -894,9 +970,236 @@ bool xl6XmqttClientTlsDialAddressesStoreAuth(XL6XmqttClient* client, xvalue* eng
         packet, properties, will, notify, data, owner);
 }
 
+static bool connectWsClient(XL6XmqttClient* client, xvalue* engine, const ClientEndpoint* target, uint64 affinity,
+    const XL6XmqttClientConfig* config, XL6_ForeignView* session, XL6XmqttPacket* packet, XL6XmqttProperties* properties,
+    XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner)
+{
+    if (session) return connectSession(client, engine, target, affinity, config, session, packet, properties,
+        will, notify, data, owner);
+    bool connected = connectTcp(client, engine, target, affinity, config, packet, properties, will, notify,
+        data, owner, NULL, NULL);
+    if (!client->native) releaseDependencies(client);
+    return connected;
+}
+
+bool xl6XmqttClientWsConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, xstrview httpHost,
+    XL6XmqttPacket* packet, XL6_ForeignView* session, xstrview httpTarget, xstrview origin, const xhttpfield* headers,
+    size_t fieldCount, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner)
+{
+    const ClientWsInput input = {.options = options, .httpHost = httpHost, .target = httpTarget, .origin = origin,
+        .fields = headers, .fieldCount = fieldCount};
+    const ClientEndpoint target = {.value = remote, .ws = &input};
+    return connectWsClient(client, engine, &target, affinity, config, session, packet, properties, will, notify,
+        data, owner);
+}
+
+bool xl6XmqttClientWsDial(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview host, uint16 port,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, xstrview httpHost,
+    XL6XmqttPacket* packet, XL6_ForeignView* session, xstrview httpTarget, xstrview origin, const xhttpfield* headers,
+    size_t fieldCount, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner)
+{
+    const ClientWsInput input = {.options = options, .httpHost = httpHost, .target = httpTarget, .origin = origin,
+        .fields = headers, .fieldCount = fieldCount};
+    const ClientEndpoint target = {.value = resolver, .dial = &options->Dial, .host = host, .port = port,
+        .hostname = true, .ws = &input};
+    return connectWsClient(client, engine, &target, affinity, config, session, packet, properties, will, notify,
+        data, owner);
+}
+
+bool xl6XmqttClientWsDialAddresses(XL6XmqttClient* client, xvalue* engine, xvalue* addresses, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, xstrview httpHost,
+    XL6XmqttPacket* packet, XL6_ForeignView* session, xstrview httpTarget, xstrview origin, const xhttpfield* headers,
+    size_t fieldCount, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner)
+{
+    const ClientWsInput input = {.options = options, .httpHost = httpHost, .target = httpTarget, .origin = origin,
+        .fields = headers, .fieldCount = fieldCount};
+    const ClientEndpoint target = {.value = addresses, .dial = &options->Dial, .ws = &input};
+    return connectWsClient(client, engine, &target, affinity, config, session, packet, properties, will, notify,
+        data, owner);
+}
+
+bool xl6XmqttClientWsConnectUri(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview uri,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options,
+    XL6XmqttPacket* packet, XL6_ForeignView* session, xstrview origin, const xhttpfield* headers, size_t fieldCount,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner)
+{
+    const ClientWsInput input = {.options = options, .origin = origin, .fields = headers, .fieldCount = fieldCount,
+        .fromUri = true};
+    const ClientEndpoint target = {.value = resolver, .host = uri, .hostname = true, .ws = &input};
+    return connectWsClient(client, engine, &target, affinity, config, session, packet, properties, will, notify,
+        data, owner);
+}
+
+bool xl6XmqttClientWsConnectUriDirect(XL6XmqttClient* client, xvalue* engine, xstrview uri, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, XL6XmqttPacket* packet,
+    XL6_ForeignView* session, xstrview origin, const xhttpfield* headers, size_t fieldCount,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner)
+{
+    const ClientWsInput input = {.options = options, .origin = origin, .fields = headers, .fieldCount = fieldCount,
+        .fromUri = true};
+    const ClientEndpoint target = {.host = uri, .ws = &input};
+    return connectWsClient(client, engine, &target, affinity, config, session, packet, properties, will, notify,
+        data, owner);
+}
+
+bool xl6XmqttClientWsConnectUriStore(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview uri,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options,
+    XL6XmqttPacket* packet, XL6_ForeignView* session, XL6_ForeignView* writer, XL6XmqttStoreClock wall,
+    void* clockData, const XL6XmqttClientCallbackOwner* clockOwner, xstrview origin, const xhttpfield* headers,
+    size_t fieldCount, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner)
+{
+    const ClientWsInput input = {.options = options, .origin = origin, .fields = headers, .fieldCount = fieldCount,
+        .fromUri = true};
+    const ClientEndpoint target = {.value = resolver, .host = uri, .hostname = true, .ws = &input};
+    return connectStore(client, engine, &target, affinity, config, session, writer, wall, clockData, clockOwner,
+        packet, properties, will, notify, data, owner);
+}
+
+bool xl6XmqttClientWsConnectUriStoreDirect(XL6XmqttClient* client, xvalue* engine, xstrview uri, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, XL6XmqttPacket* packet,
+    XL6_ForeignView* session, XL6_ForeignView* writer, XL6XmqttStoreClock wall, void* clockData,
+    const XL6XmqttClientCallbackOwner* clockOwner, xstrview origin, const xhttpfield* headers, size_t fieldCount,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner)
+{
+    const ClientWsInput input = {.options = options, .origin = origin, .fields = headers, .fieldCount = fieldCount,
+        .fromUri = true};
+    const ClientEndpoint target = {.host = uri, .ws = &input};
+    return connectStore(client, engine, &target, affinity, config, session, writer, wall, clockData, clockOwner,
+        packet, properties, will, notify, data, owner);
+}
+
+bool xl6XmqttClientWssConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, const XL6XmqttClientTlsOptions* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, xstrview httpHost, XL6XmqttPacket* packet,
+    XL6_ForeignView* session, xstrview httpTarget, xstrview origin, const xhttpfield* headers, size_t fieldCount,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientWsInput input = {.options = options, .httpHost = httpHost, .target = httpTarget, .origin = origin,
+        .fields = headers, .fieldCount = fieldCount};
+    const ClientEndpoint target = {.value = remote, .tls = &encrypted, .ws = &input};
+    return connectWsClient(client, engine, &target, affinity, config, session, packet, properties, will, notify,
+        data, owner);
+}
+
+bool xl6XmqttClientWssDial(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview host, uint16 port,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options,
+    const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName, xstrview verifyName, xstrview httpHost,
+    XL6XmqttPacket* packet, XL6_ForeignView* session, xstrview httpTarget, xstrview origin, const xhttpfield* headers,
+    size_t fieldCount, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientWsInput input = {.options = options, .httpHost = httpHost, .target = httpTarget, .origin = origin,
+        .fields = headers, .fieldCount = fieldCount};
+    const ClientEndpoint target = {.value = resolver, .dial = &options->Dial, .host = host, .port = port,
+        .hostname = true, .tls = &encrypted, .ws = &input};
+    return connectWsClient(client, engine, &target, affinity, config, session, packet, properties, will, notify,
+        data, owner);
+}
+
+bool xl6XmqttClientWssDialAddresses(XL6XmqttClient* client, xvalue* engine, xvalue* addresses, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, const XL6XmqttClientTlsOptions* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, xstrview httpHost, XL6XmqttPacket* packet,
+    XL6_ForeignView* session, xstrview httpTarget, xstrview origin, const xhttpfield* headers, size_t fieldCount,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientWsInput input = {.options = options, .httpHost = httpHost, .target = httpTarget, .origin = origin,
+        .fields = headers, .fieldCount = fieldCount};
+    const ClientEndpoint target = {.value = addresses, .dial = &options->Dial, .tls = &encrypted, .ws = &input};
+    return connectWsClient(client, engine, &target, affinity, config, session, packet, properties, will, notify,
+        data, owner);
+}
+
+bool xl6XmqttClientWssConnectUri(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview uri,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options,
+    const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName, xstrview verifyName,
+    XL6XmqttPacket* packet, XL6_ForeignView* session, xstrview origin, const xhttpfield* headers, size_t fieldCount,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientWsInput input = {.options = options, .origin = origin, .fields = headers, .fieldCount = fieldCount,
+        .fromUri = true};
+    const ClientEndpoint target = {.value = resolver, .host = uri, .hostname = true, .tls = &encrypted, .ws = &input};
+    return connectWsClient(client, engine, &target, affinity, config, session, packet, properties, will, notify,
+        data, owner);
+}
+
+bool xl6XmqttClientWssConnectUriDirect(XL6XmqttClient* client, xvalue* engine, xstrview uri, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, const XL6XmqttClientTlsOptions* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, XL6XmqttPacket* packet, XL6_ForeignView* session,
+    xstrview origin, const xhttpfield* headers, size_t fieldCount, XL6XmqttProperties* properties,
+    XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner,
+    xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientWsInput input = {.options = options, .origin = origin, .fields = headers, .fieldCount = fieldCount,
+        .fromUri = true};
+    const ClientEndpoint target = {.host = uri, .tls = &encrypted, .ws = &input};
+    return connectWsClient(client, engine, &target, affinity, config, session, packet, properties, will, notify,
+        data, owner);
+}
+
+bool xl6XmqttClientWssConnectUriStore(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview uri,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options,
+    const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName, xstrview verifyName,
+    XL6XmqttPacket* packet, XL6_ForeignView* session, XL6_ForeignView* writer, XL6XmqttStoreClock wall,
+    void* clockData, const XL6XmqttClientCallbackOwner* clockOwner, xstrview origin, const xhttpfield* headers,
+    size_t fieldCount, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientWsInput input = {.options = options, .origin = origin, .fields = headers, .fieldCount = fieldCount,
+        .fromUri = true};
+    const ClientEndpoint target = {.value = resolver, .host = uri, .hostname = true, .tls = &encrypted, .ws = &input};
+    return connectStore(client, engine, &target, affinity, config, session, writer, wall, clockData, clockOwner,
+        packet, properties, will, notify, data, owner);
+}
+
+bool xl6XmqttClientWssConnectUriStoreDirect(XL6XmqttClient* client, xvalue* engine, xstrview uri, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, const XL6XmqttClientTlsOptions* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, XL6XmqttPacket* packet, XL6_ForeignView* session,
+    XL6_ForeignView* writer, XL6XmqttStoreClock wall, void* clockData, const XL6XmqttClientCallbackOwner* clockOwner,
+    xstrview origin, const xhttpfield* headers, size_t fieldCount, XL6XmqttProperties* properties,
+    XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner,
+    xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientWsInput input = {.options = options, .origin = origin, .fields = headers, .fieldCount = fieldCount,
+        .fromUri = true};
+    const ClientEndpoint target = {.host = uri, .tls = &encrypted, .ws = &input};
+    return connectStore(client, engine, &target, affinity, config, session, writer, wall, clockData, clockOwner,
+        packet, properties, will, notify, data, owner);
+}
+
 static bool attached(const XL6XmqttClient* client)
 {
     return client->native || clientError("MQTT client has no connection");
+}
+
+int xl6XmqttClientWsInfo(XL6XmqttClient* client, xmqttclientwsconnectinfo* output)
+{
+    return attached(client) && xl6XmqttEventWsInfo(client->native, output);
+}
+
+int xl6XmqttEventWsInfo(xmqttclient* client, xmqttclientwsconnectinfo* output)
+{
+    xmqttclientwsconnectinfo info = {.Size = sizeof(info)};
+    if (!xmqttClientWsConnectInfo(client, &info)) return 0;
+    *output = info;
+    return 1;
 }
 
 int xl6XmqttClientTlsResumeInfo(XL6XmqttClient* client, xmqttclienttlsresumeinfo* output)

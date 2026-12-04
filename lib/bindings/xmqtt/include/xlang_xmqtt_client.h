@@ -3,6 +3,7 @@
 
 #include "xlang_xmqtt_negotiation.h"
 #include "xlang_xmqtt_worker.h"
+#include "xlang_xmqtt_ws.h"
 
 typedef struct XL6XmqttClient XL6XmqttClient;
 typedef struct XL6XmqttCommit XL6XmqttClientResult;
@@ -78,6 +79,8 @@ int xl6XmqttClientTlsIdentityFrom(xvalue* identity, xtlsidentity** output);
 int xl6XmqttClientTakeTlsResume(XL6XmqttClient*, xtlsresume** output);
 int xl6XmqttEventTakeTlsResume(xmqttclient*, xtlsresume** output);
 int xl6XmqttEventTlsResumeInfo(xmqttclient*, xmqttclienttlsresumeinfo* output);
+int xl6XmqttClientWsInfo(XL6XmqttClient*, xmqttclientwsconnectinfo* output);
+int xl6XmqttEventWsInfo(xmqttclient*, xmqttclientwsconnectinfo* output);
 int xl6XmqttClientAllocate(XL6XmqttClient** output);
 void xl6XmqttClientRollback(XL6XmqttClient* client);
 bool xl6XmqttClientConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
@@ -233,6 +236,88 @@ bool xl6XmqttClientTlsDialAddressesStoreAuth(XL6XmqttClient* client, xvalue* eng
     XL6_ForeignView* writer, XL6XmqttStoreClock wall, void* clockData, const XL6XmqttClientCallbackOwner* clockOwner,
     XL6XmqttPacket* packet, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify,
     void* data, const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume);
+
+bool xl6XmqttClientWsConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, xstrview httpHost,
+    XL6XmqttPacket* packet, XL6_ForeignView* session, xstrview httpTarget, xstrview origin, const xhttpfield* headers,
+    size_t fieldCount, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner);
+bool xl6XmqttClientWsDial(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview host, uint16 port,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, xstrview httpHost,
+    XL6XmqttPacket* packet, XL6_ForeignView* session, xstrview httpTarget, xstrview origin, const xhttpfield* headers,
+    size_t fieldCount, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner);
+bool xl6XmqttClientWsDialAddresses(XL6XmqttClient* client, xvalue* engine, xvalue* addresses, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, xstrview httpHost,
+    XL6XmqttPacket* packet, XL6_ForeignView* session, xstrview httpTarget, xstrview origin, const xhttpfield* headers,
+    size_t fieldCount, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner);
+bool xl6XmqttClientWsConnectUri(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview uri,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options,
+    XL6XmqttPacket* packet, XL6_ForeignView* session, xstrview origin, const xhttpfield* headers, size_t fieldCount,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner);
+bool xl6XmqttClientWsConnectUriDirect(XL6XmqttClient* client, xvalue* engine, xstrview uri, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, XL6XmqttPacket* packet,
+    XL6_ForeignView* session, xstrview origin, const xhttpfield* headers, size_t fieldCount,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner);
+bool xl6XmqttClientWsConnectUriStore(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview uri,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options,
+    XL6XmqttPacket* packet, XL6_ForeignView* session, XL6_ForeignView* writer, XL6XmqttStoreClock wall,
+    void* clockData, const XL6XmqttClientCallbackOwner* clockOwner, xstrview origin, const xhttpfield* headers,
+    size_t fieldCount, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner);
+bool xl6XmqttClientWsConnectUriStoreDirect(XL6XmqttClient* client, xvalue* engine, xstrview uri, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, XL6XmqttPacket* packet,
+    XL6_ForeignView* session, XL6_ForeignView* writer, XL6XmqttStoreClock wall, void* clockData,
+    const XL6XmqttClientCallbackOwner* clockOwner, xstrview origin, const xhttpfield* headers, size_t fieldCount,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner);
+bool xl6XmqttClientWssConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, const XL6XmqttClientTlsOptions* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, xstrview httpHost, XL6XmqttPacket* packet,
+    XL6_ForeignView* session, xstrview httpTarget, xstrview origin, const xhttpfield* headers, size_t fieldCount,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume);
+bool xl6XmqttClientWssDial(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview host, uint16 port,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options,
+    const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName, xstrview verifyName, xstrview httpHost,
+    XL6XmqttPacket* packet, XL6_ForeignView* session, xstrview httpTarget, xstrview origin, const xhttpfield* headers,
+    size_t fieldCount, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume);
+bool xl6XmqttClientWssDialAddresses(XL6XmqttClient* client, xvalue* engine, xvalue* addresses, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, const XL6XmqttClientTlsOptions* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, xstrview httpHost, XL6XmqttPacket* packet,
+    XL6_ForeignView* session, xstrview httpTarget, xstrview origin, const xhttpfield* headers, size_t fieldCount,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume);
+bool xl6XmqttClientWssConnectUri(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview uri,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options,
+    const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName, xstrview verifyName,
+    XL6XmqttPacket* packet, XL6_ForeignView* session, xstrview origin, const xhttpfield* headers, size_t fieldCount,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume);
+bool xl6XmqttClientWssConnectUriDirect(XL6XmqttClient* client, xvalue* engine, xstrview uri, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, const XL6XmqttClientTlsOptions* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, XL6XmqttPacket* packet, XL6_ForeignView* session,
+    xstrview origin, const xhttpfield* headers, size_t fieldCount, XL6XmqttProperties* properties,
+    XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner,
+    xtlsidentity* identity, xtlsresume* resume);
+bool xl6XmqttClientWssConnectUriStore(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview uri,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options,
+    const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName, xstrview verifyName,
+    XL6XmqttPacket* packet, XL6_ForeignView* session, XL6_ForeignView* writer, XL6XmqttStoreClock wall,
+    void* clockData, const XL6XmqttClientCallbackOwner* clockOwner, xstrview origin, const xhttpfield* headers,
+    size_t fieldCount, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume);
+bool xl6XmqttClientWssConnectUriStoreDirect(XL6XmqttClient* client, xvalue* engine, xstrview uri, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* options, const XL6XmqttClientTlsOptions* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, XL6XmqttPacket* packet, XL6_ForeignView* session,
+    XL6_ForeignView* writer, XL6XmqttStoreClock wall, void* clockData, const XL6XmqttClientCallbackOwner* clockOwner,
+    xstrview origin, const xhttpfield* headers, size_t fieldCount, XL6XmqttProperties* properties,
+    XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner,
+    xtlsidentity* identity, xtlsresume* resume);
 
 int xl6XmqttClientReady(XL6XmqttClient* client, xfuture** output);
 int xl6XmqttClientInfo(XL6XmqttClient* client, xmqttclientinfo* output);

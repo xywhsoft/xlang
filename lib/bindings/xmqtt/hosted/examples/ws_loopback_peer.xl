@@ -1,0 +1,89 @@
+// The local peer uses standard HTTP and WebSocket parsers. The small frame
+// reader limits the fixtures to complete messages shorter than 126 bytes.
+export class WsLoopbackPeer
+    private TcpStream? plain
+    private TlsStream? secure
+
+    create(TcpStream socket)
+        self.plain = socket
+    end
+
+    create(TlsStream socket)
+        self.secure = socket
+    end
+
+    private func take(int count) as bytes
+        bytes data = b""
+        auto tlsSocket = self.secure
+        auto tcpSocket = self.plain
+        while data.length < count
+            bytes part = b""
+            if tlsSocket != null then
+                part = tlsSocket.recv(count - data.length, 10000)
+            elseif tcpSocket != null then
+                part = tcpSocket.recv(count - data.length, 10000)
+            end
+            assert part.length > 0, "complete client WebSocket frame"
+            data = data + part
+        end
+        return data
+    end
+
+    func receive(WsOpcode expected=WsOpcode.binary) as bytes
+        auto header = self.take(2)
+        assert (header[1] & 0x7f) < 126, "local fixture uses short WebSocket frames"
+        auto parsed = WsFrame.parse(header + self.take(4), WsFrameConfig(uint64(125), WsMaskPolicy.required))
+        if parsed == null then throw RuntimeError("missing WebSocket frame header") end
+        assert parsed.final and parsed.opcode == expected, "client WebSocket opcode"
+        auto body = Buffer(self.take(int(parsed.payloadSize)))
+        WsFrame.applyMask(body, parsed.mask)
+        return body.toBytes()
+    end
+
+    func send(bytes payload, WsOpcode opcode=WsOpcode.binary)
+        bytes wire = WsFrame.make(opcode, uint64(payload.length)).toBytes() + payload
+        auto tlsSocket = self.secure
+        auto tcpSocket = self.plain
+        if tlsSocket != null then
+            assert tlsSocket.send(wire, -1, 10000) == wire.length
+        elseif tcpSocket != null then
+            assert tcpSocket.send(Buffer(wire)) == NetStatus.ok
+        end
+    end
+
+    func close()
+        auto tlsSocket = self.secure
+        auto tcpSocket = self.plain
+        if tlsSocket != null then tlsSocket.close() end
+        if tcpSocket != null then tcpSocket.close() end
+    end
+end
+
+func handshake(Http1Head request, string authority, string resource, bytes expectedProbe) as bytes
+    assert request.method == "GET" and request.target == resource, "WebSocket resource"
+    assert (request.getText("Host") ?? "") == authority, "WebSocket HTTP authority"
+    if expectedProbe.length > 0 then
+        assert (request.getBytes("X-Mqtt-Probe") ?? b"") == expectedProbe, "counted extra header"
+    end
+    auto upgrade = WsUpgrade.server(request, WsServerOptions("mqtt"))
+    assert upgrade.protocol == "mqtt" and not upgrade.deflateEnabled, "MQTT WebSocket subprotocol"
+    return Http1.responseHead(101, "Switching Protocols", upgrade.headers())
+end
+
+export func openPlainPeer(TcpStream socket, string authority, string resource, bytes expectedProbe=b"") as WsLoopbackPeer
+    auto http = Http1TcpTransport(socket)
+    auto request = http.readRequestHead(10000)
+    if request == null then throw RuntimeError("missing HTTP Upgrade request") end
+    // xmqtt sends no frame until the 101 response. The HTTP head has no read-ahead here.
+    assert socket.send(Buffer(handshake(request, authority, resource, expectedProbe))) == NetStatus.ok
+    return WsLoopbackPeer(socket)
+end
+
+export func openSecurePeer(TlsStream socket, string authority, string resource, bytes expectedProbe=b"") as WsLoopbackPeer
+    auto http = Http1TlsTransport(socket)
+    auto request = http.readRequestHead(10000)
+    if request == null then throw RuntimeError("missing HTTPS Upgrade request") end
+    bytes response = handshake(request, authority, resource, expectedProbe)
+    assert socket.send(response, -1, 10000) == response.length
+    return WsLoopbackPeer(socket)
+end

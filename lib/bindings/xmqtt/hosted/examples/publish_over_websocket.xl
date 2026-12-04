@@ -1,0 +1,64 @@
+import xmqtt
+from "./ws_loopback_peer.xl" import openPlainPeer
+
+// 本地对端使用标准库校验 HTTP Upgrade 和 mqtt 子协议。
+// 预期输出 upgraded /mqtt?room=tea 和 peer acknowledged tea。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string authority = "127.0.0.1:" + string(listener.localAddress().port)
+    string resource = "/mqtt?room=tea"
+    auto client = xmqtt.Client.allocate()
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = true
+    packet.setConnect(connect, b"websocket-lesson")
+
+    // URI 给出 HTTP 权威和资源路径。回环 IP 无需解析器。
+    client.wsConnectUri(engine, "ws://" + authority + resource, uint64(0), xmqtt.Client.defaults(),
+        xmqtt.Client.wsConnectDefaults(), packet)
+    auto peer = openPlainPeer(listener.accept(10000), authority, resource)
+    auto captured = xmqtt.Packet.open(c_size(0), c_size(0))
+    assert (captured.read5(peer.receive(), xmqtt.XMQTT_CLIENT_TO_SERVER)).Status == xmqtt.XMQTT_CODEC_DONE
+    assert captured.copyClientId() == b"websocket-lesson"
+    assert client.wsConnectInfo().Upgraded and client.wsConnectInfo().Status == c_ushort(101)
+    println("upgraded", resource)
+
+    // HTTP 升级和 MQTT 确认分别完成。
+    auto ready = client.ready()
+    assert ready.waitFor(int64(0)) == xmqtt.XMQTT_WAIT_TIMEOUT
+    peer.send(b"\x20\x03\x00\x00\x00")
+    assert ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    ready.raiseCause()
+    auto available, state = ready.poll()
+    assert available == 1 and state.Status == xmqtt.XMQTT_STATUS_OK
+
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    packet.setHeader(c_uchar(2), c_ushort(7))
+    packet.setPublish(b"tea/stock", b"tea")
+    auto result = xmqtt.ClientWrite.allocate()
+    assert client.publishAsync(packet, null, result, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    assert (captured.read5(peer.receive(), xmqtt.XMQTT_CLIENT_TO_SERVER)).Status == xmqtt.XMQTT_CODEC_DONE
+    assert captured.info().Identifier == 7 and captured.copyPayload() == b"tea"
+    peer.send(b"\x40\x02\x00\x07")
+    assert result.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    result.raiseCause()
+    println("peer acknowledged", encoding.decodeUtf8(captured.copyPayload()))
+
+    assert client.disconnectAsync(null, null, result, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    assert (peer.receive()) == b"\xe0\x00"
+    peer.send(peer.receive(WsOpcode.close), WsOpcode.close)
+    assert client.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    client.close()
+    peer.close()
+    result.close()
+    ready.close()
+    captured.close()
+    packet.close()
+    listener.close()
+    engine.close()
+    assert engine.wait(10000)
+    return 0
+end

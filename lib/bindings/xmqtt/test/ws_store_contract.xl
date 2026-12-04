@@ -1,0 +1,127 @@
+import xmqtt
+from "../hosted/examples/ws_loopback_peer.xl" import openPlainPeer, openSecurePeer
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func proof(xmqtt.Client client) as xmqtt.AuthTicket
+    uint64 endAt = time.monotonic() + uint64(10000)
+    while time.monotonic() < endAt
+        auto ticket = client.takeAuth()
+        if ticket != null then return ticket end
+        time.sleep(1)
+    end
+    throw RuntimeError("no durable WebSocket proof")
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto secureListener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext())
+    auto context = lessonClientContext()
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    bytes id = b"ws-store-contract"
+    bytes binding = b"test/ws-store-contract"
+    auto opening = xmqtt.Packet.open(c_size(0), c_size(0))
+    opening.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = false
+    opening.setConnect(connect, id)
+    auto fields = xmqtt.Properties.open(c_size(2))
+    fields.addText(xmqtt.XMQTT_PROPERTY_AUTH_METHOD, b"")
+    fields.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+    auto ws = xmqtt.Client.wsConnectDefaults()
+    ws.EnhancedAuth = true
+    auto tlsOptions = xmqtt.Client.tlsDefaults()
+    auto config = xmqtt.Client.defaults()
+    xmqtt.ClientStoreClock clock = func() as int64
+        return int64(200000)
+    end
+    for route in range(4)
+        bool secure = route >= 2
+        bool named = route % 2 == 1
+        bool accept = route != 1
+        auto storage = file.temp("", "mqtt-ws-", ".wal")
+        auto journal = xmqtt.Journal.allocate()
+        auto jc = xmqtt.Journal.defaults()
+        jc.Generation = uint64(1)
+        jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+        assert journal.initialize(storage, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE
+        auto recovery = xmqtt.StoreRecovery.open()
+        auto rc = xmqtt.StoreRecovery.defaults()
+        rc.Generation = jc.Generation
+        rc.WallMilliseconds = uint64(200000)
+        auto state = recovery.recover(journal, rc, binding, id)
+        if state == null then
+            recovery.raiseError()
+            throw ValueError("cannot initialize the WebSocket store")
+        end
+        auto writer = xmqtt.StoreWriter.allocate()
+        writer.attach(pool, journal, state, xmqtt.StoreWriter.defaults())
+        journal.close()
+        state.close()
+        recovery.close()
+        auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), id)
+        auto client = xmqtt.Client.allocate()
+        int port = secure ? secureListener.local().port : listener.localAddress().port
+        string authority = (named ? "localhost:" : "127.0.0.1:") + string(port)
+        string resource = "/store?channel=tea"
+        string uri = (secure ? "wss://" : "ws://") + authority + resource
+        if route == 0 then
+            client.wsConnectUriStore(engine, uri, uint64(0), config, ws, opening, session, writer, clock,
+                "", [], [], -1, fields)
+        elseif route == 1 then
+            client.wsConnectUriStore(engine, resolver, uri, uint64(0), config, ws, opening, session, writer, clock,
+                "", [], [], -1, fields)
+        elseif route == 2 then
+            client.wssConnectUriStore(engine, uri, uint64(0), config, ws, tlsOptions, context, "localhost", "localhost",
+                opening, session, writer, clock, "", [], [], -1, fields)
+        else
+            client.wssConnectUriStore(engine, resolver, uri, uint64(0), config, ws, tlsOptions, context, "", "",
+                opening, session, writer, clock, "", [], [], -1, fields)
+        end
+        auto peer = secure ? openSecurePeer(secureListener.accept(10000), authority, resource) : openPlainPeer(listener.accept(10000), authority, resource)
+        auto decoded = xmqtt.Packet.open(c_size(8), c_size(0))
+        assert decoded.read5(peer.receive(), xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE
+        assert decoded.copyClientId() == id
+        assert writer.info().State.Transactions == c_size(0), "Upgrade cannot commit OPEN"
+        auto ready = client.ready()
+        peer.send(b"\x20\x06\x00\x00\x03\x15\x00\x00")
+        auto ticket = proof(client)
+        assert ready.waitFor(int64(0)) == xmqtt.XMQTT_WAIT_TIMEOUT
+        assert not session.info().Connected and writer.info().State.Transactions == c_size(0), "local proof gates OPEN"
+        assert ticket.complete(accept) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+        ticket.close()
+        assert ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+        auto hasResult, outcome = ready.poll()
+        if accept then ready.raiseCause() end
+        assert hasResult == 1 and outcome.Status == (accept ? xmqtt.XMQTT_STATUS_OK : xmqtt.XMQTT_STATUS_AUTHENTICATION)
+        ready.close()
+        if accept then assert writer.info().State.Transactions == c_size(1) and session.info().Connected end
+        client.abort()
+        assert client.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+        client.close()
+        decoded.close()
+        peer.close()
+        assert writer.info().State.Transactions == (accept ? c_size(2) : c_size(0)), "physical END or untouched rejection"
+        writer.stop()
+        assert writer.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+        writer.close()
+        session.close()
+        storage.close()
+    end
+    fields.close()
+    opening.close()
+    pool.stop()
+    assert pool.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    pool.close()
+    listener.close()
+    secureListener.close()
+    resolver.close()
+    assert resolver.wait(10000)
+    engine.close()
+    assert engine.wait(10000)
+    println("xmqtt WebSocket durable upgrade, proof and journal passed")
+    return 0
+end

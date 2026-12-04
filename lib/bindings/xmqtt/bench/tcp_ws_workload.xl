@@ -1,0 +1,159 @@
+import xmqtt
+from "../hosted/examples/ws_loopback_peer.xl" import WsLoopbackPeer, openPlainPeer
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+extern "xmqttBenchWsPrepare" @header("tcp_ws_reference.h") @no_raise func nativePrepare(c_ushort port) as bool
+extern "xmqttBenchWsConnect" @header("tcp_ws_reference.h") @no_raise func nativeConnect() as bool
+extern "xmqttBenchWsReady" @header("tcp_ws_reference.h") @no_raise func nativeReady() as bool
+extern "xmqttBenchWsPublish" @header("tcp_ws_reference.h") @no_raise func nativePublish(c_ushort id) as bool
+extern "xmqttBenchWsPublished" @header("tcp_ws_reference.h") @no_raise func nativePublished(c_ushort id) as bool
+extern "xmqttBenchWsRetire" @header("tcp_ws_reference.h") @no_raise func nativeRetire() as bool
+extern "xmqttBenchWsStop" @header("tcp_ws_reference.h") @no_raise func nativeStop() as bool
+
+func report(c_int phase, c_int mode, c_int count, uint64 start)
+    uint64 elapsed = ticks() - start
+    printCounts(phase, mode, count)
+    println("sample", phase, mode, count, elapsed, frequency())
+end
+
+func accept(TcpListener listener, xmqtt.Packet capture) as WsLoopbackPeer
+    string authority = "127.0.0.1:" + string(listener.localAddress().port)
+    auto peer = openPlainPeer(listener.accept(10000), authority, "/mqtt?size=tea", b"bench")
+    assert capture.read5(peer.receive(), xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE
+    assert capture.info().Type == xmqtt.XMQTT_PACKET_CONNECT and capture.copyClientId() == b"ws-bench"
+    peer.send(b"\x20\x03\x00\x00\x00")
+    return peer
+end
+
+func acknowledge(WsLoopbackPeer peer, xmqtt.Packet capture, c_ushort identifier)
+    assert capture.read5(peer.receive(), xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE
+    assert capture.info().Type == xmqtt.XMQTT_PACKET_PUBLISH and capture.info().Identifier == identifier
+    assert capture.copyTopic() == b"tea" and capture.copyPayload() == b"stock"
+    auto ack = xmqtt.Packet.open(c_size(0), c_size(0))
+    ack.start(xmqtt.XMQTT_PACKET_PUBACK)
+    ack.setHeader(c_uchar(0), identifier)
+    auto direction = xmqtt.XMQTT_SERVER_TO_CLIENT
+    auto length = ack.measure5(direction)
+    auto wire = Buffer(int(length))
+    assert(wire.resize(int(length)) and ack.write5Into(wire, direction) == length)
+    peer.send(wire.toBytes())
+    ack.close()
+end
+
+func nativeSample(TcpListener listener, xmqtt.Packet capture)
+    startCounts()
+    auto start = ticks()
+    assert(nativeConnect())
+    report(c_int(0), c_int(0), c_int(1), start)
+
+    startCounts()
+    start = ticks()
+    auto peer = accept(listener, capture)
+    assert(nativeReady())
+    report(c_int(1), c_int(0), c_int(1), start)
+
+    startCounts()
+    start = ticks()
+    for index in range(16)
+        c_ushort identifier = c_ushort(index + 1)
+        assert(nativePublish(identifier))
+        acknowledge(peer, capture, identifier)
+        assert(nativePublished(identifier))
+    end
+    report(c_int(2), c_int(0), c_int(16), start)
+
+    startCounts()
+    start = ticks()
+    assert(nativeRetire())
+    report(c_int(3), c_int(0), c_int(1), start)
+    peer.close()
+end
+
+func managedSample(NetEngine engine, TcpListener listener, xmqtt.Packet opening,
+    xmqtt.Packet request, xmqtt.Packet capture)
+    auto config = xmqtt.Client.defaults()
+    auto options = xmqtt.Client.wsConnectDefaults()
+    string uri = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/mqtt?size=tea"
+    array<bytes> names = [b"X-Mqtt-Probe"]
+    array<bytes> values = [b"bench"]
+
+    startCounts()
+    auto start = ticks()
+    auto client = xmqtt.Client.allocate()
+    client.wsConnectUri(engine, uri, uint64(0), config, options, opening, null, "", names, values)
+    report(c_int(0), c_int(1), c_int(1), start)
+
+    startCounts()
+    start = ticks()
+    auto peer = accept(listener, capture)
+    auto ready = client.ready()
+    assert(ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK)
+    auto available, state = ready.poll()
+    assert(available == 1 and state.Status == xmqtt.XMQTT_STATUS_OK)
+    ready.close()
+    report(c_int(1), c_int(1), c_int(1), start)
+
+    auto write = xmqtt.ClientWrite.allocate()
+    startCounts()
+    start = ticks()
+    for index in range(16)
+        c_ushort identifier = c_ushort(index + 1)
+        request.setHeader(c_uchar(2), identifier)
+        assert(client.publishAsync(request, null, write, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+        acknowledge(peer, capture, identifier)
+        assert(write.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK)
+        auto published, outcome = write.poll()
+        assert(published == 1 and outcome.Status == xmqtt.XMQTT_STATUS_OK and
+            outcome.Delivery == xmqtt.XMQTT_PEER_ACCEPTED and outcome.Identifier == identifier)
+    end
+    report(c_int(2), c_int(1), c_int(16), start)
+
+    startCounts()
+    start = ticks()
+    client.abort()
+    assert(client.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK)
+    client.close()
+    write.close()
+    report(c_int(3), c_int(1), c_int(1), start)
+    peer.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    auto peerEngine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    peerEngine.start()
+    auto listener = TcpListener(peerEngine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    assert(nativePrepare(c_ushort(listener.localAddress().port)))
+    auto opening = xmqtt.Packet.open(c_size(0), c_size(0))
+    opening.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = true
+    opening.setConnect(connect, b"ws-bench")
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    request.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    request.setPublish(b"tea", b"stock")
+    auto capture = xmqtt.Packet.open(c_size(0), c_size(0))
+    for trial in range(8)
+        if trial % 2 == 0 then
+            nativeSample(listener, capture)
+            managedSample(engine, listener, opening, request, capture)
+        else
+            managedSample(engine, listener, opening, request, capture)
+            nativeSample(listener, capture)
+        end
+    end
+    capture.close()
+    request.close()
+    opening.close()
+    assert(nativeStop())
+    listener.close()
+    engine.close()
+    assert(engine.wait(10000))
+    peerEngine.close()
+    assert(peerEngine.wait(10000))
+    return 0
+end

@@ -21,7 +21,9 @@ HOSTED_MODULES = ("XRT_MODULE_TASK_POOL", "XRT_MODULE_COND", "XRT_MODULE_NET_TCP
                   "XRT_MODULE_TLS_CLIENT_RESUME", "XRT_MODULE_TLS_RECORD_AES", "XRT_MODULE_TLS_RECORD_CHACHA",
                   "XRT_MODULE_TLS_SCHEDULE_SHA256", "XRT_MODULE_TLS_SCHEDULE_SHA384",
                   "XRT_MODULE_TLS_KEY_EXCHANGE_X25519", "XRT_MODULE_TLS_KEY_EXCHANGE_P256",
-                  "XRT_MODULE_TLS_KEY_EXCHANGE_P384")
+                  "XRT_MODULE_TLS_KEY_EXCHANGE_P384", "XRT_MODULE_HTTP_TARGET", "XRT_MODULE_WEBSOCKET_UPGRADE",
+                  "XRT_MODULE_WEBSOCKET_STREAM_WRITE_PROGRESS", "XRT_MODULE_WEBSOCKET_STREAM_RETIRE",
+                  "XRT_MODULE_WEBSOCKET_STREAM_TLS_WRITE_PROGRESS", "XRT_MODULE_WEBSOCKET_STREAM_TLS_TICKET")
 
 
 def set_manifest(path, value):
@@ -45,7 +47,9 @@ def build_variants(package, sdk, work):
         "#define XMQTT_MODULE_XMQTT_STORE_WRITE\n#define XMQTT_MODULE_XMQTT_STORE_CHECKPOINT_ONLINE\n"
         "#define XMQTT_MODULE_XMQTT_CLIENT_STORE\n#define XMQTT_MODULE_XMQTT_CLIENT_SESSION_DIAL\n"
         "#define XMQTT_MODULE_XMQTT_CLIENT_AUTH\n#define XMQTT_MODULE_XMQTT_CLIENT_SESSION_TLS\n"
-        "#define XMQTT_MODULE_XMQTT_CLIENT_STORE_TLS\n#define XMQTT_MODULE_XMQTT_CLIENT_TLS_RESUME\n"))
+        "#define XMQTT_MODULE_XMQTT_CLIENT_STORE_TLS\n#define XMQTT_MODULE_XMQTT_CLIENT_TLS_RESUME\n"
+        "#define XMQTT_MODULE_XMQTT_CLIENT_WS_URI_TLS\n#define XMQTT_MODULE_XMQTT_CLIENT_STORE_WS\n"
+        "#define XMQTT_MODULE_XMQTT_CLIENT_WS_TLS_RESUME\n"))
     examples = json.loads((package / "vendor/checkpoint-examples.json").read_bytes())
     pinned = json.loads((package / "upstream.json").read_bytes())
     if examples["revision"] != pinned["revision"] or set(examples["files"]) != {"journal_slot.h", "store_compact_online.h"}:
@@ -125,11 +129,26 @@ def build_variants(package, sdk, work):
                        for transport in ("Connect", "Dial", "DialAddresses")
                        for state in ("", "Session", "Store") for auth in ("", "Auth"))
     new_exports.update(("xmqttClientTlsConfigInit", "xmqttClientTlsResumeInfo", "xmqttClientTlsTakeResume"))
-    if len(exports) != 166 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
-        raise ValueError("the staged MQTT native API differs from the audited 166 symbols")
+    new_exports.update(f"xmqttClient{scheme}{factory}" for scheme in ("Ws", "Wss")
+                       for factory in ("Connect", "Dial", "DialAddresses", "ConnectUri", "ConnectUriStore"))
+    new_exports.update(("xmqttClientWsAttachTcp", "xmqttClientWsAttachTls", "xmqttClientWsConfigInit",
+                        "xmqttClientWsConnectConfigInit", "xmqttClientWsConnectInfo", "xmqttWsUriParse"))
+    if len(exports) != 182 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
+        raise ValueError("the staged MQTT native API differs from the audited 182 symbols")
     binary = package / "native" / ("xmqtt_native.dll" if windows else "libxmqtt_native.so")
     shared_exports = sorted([*exports, "xl6XmqttNativeBindV1"])
+    stack_probe = []
     if windows:
+        # GCC's large WS/URI frames require the Microsoft x64 probe even when
+        # TinyCC, rather than GCC, links the final program from this archive.
+        probe_source = package / "vendor/win_stack_probe.S"
+        shutil.copy2(HOSTED / "win_stack_probe.S", probe_source)
+        probe = work / "win_stack_probe.o"
+        run(["gcc", "-DCHKSTK_MS=1", "-Wa,--no-pad-sections", "-c", probe_source, "-o", probe], work, env)
+        probe_exports = run(["nm", "-g", "--defined-only", probe], work, env)
+        if not re.search(r"^\w+\s+T\s+___chkstk_ms$", probe_exports, re.M):
+            raise ValueError("the Windows stack probe has the wrong public symbol")
+        stack_probe.append(probe)
         spec = work / "xmqtt.def"
         write_text(spec, f"LIBRARY {binary.name}\nEXPORTS\n" + "".join(f"    {name}\n" for name in shared_exports))
         link = [spec, "-Wl,--exclude-all-symbols"]
@@ -137,20 +156,20 @@ def build_variants(package, sdk, work):
         spec = work / "xmqtt.map"
         write_text(spec, "{\n    global:\n" + "".join(f"        {name};\n" for name in shared_exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{binary.name}", f"-Wl,--version-script={spec}", "-Wl,-z,defs", "-lm"]
-    run(["gcc", "-shared", hosted, *link, "-o", binary], work, env)
+    run(["gcc", "-shared", hosted, *stack_probe, *link, "-o", binary], work, env)
     if exports_from_binary(binary, work, env) != shared_exports:
         raise ValueError("the shared object has an unexpected export table")
 
     runtime["cSources"].remove("native/xmqtt.c")
     runtime["cSources"] += ["native/journal_worker.c", "native/store_writer.c", "native/store_slot.c", "native/online_checkpoint.c",
-                            "native/checkpoint_callbacks.c", "native/client.c", "native/client_result.c"]
+                            "native/checkpoint_callbacks.c", "native/client.c", "native/client_result.c", "native/ws.c"]
     runtime["xlSources"] += ["src/journal_worker.xl", "src/store_writer.xl", "src/store_slot.xl",
                              "src/online_checkpoint.xl", "src/client.xl", "src/host_bootstrap.xl"]
     static = deepcopy(manifest)
     static_dir = package / "native/static"
     static_dir.mkdir()
     archive = static_dir / "libxmqtt_native.a"
-    run(["ar", "rcs", archive, direct], work, env)
+    run(["ar", "rcs", archive, direct, *stack_probe], work, env)
     shutil.copy2(HOSTED / "static_bootstrap.c", static_dir / "bootstrap.c")
     static_runtime = static["artifact"]
     static_runtime["cSources"] = [f"../../{path}" for path in runtime["cSources"]] + ["bootstrap.c"]
@@ -179,6 +198,7 @@ def build_variants(package, sdk, work):
     return {
         "platform": platform, "cc": run(["gcc", "--version"], work, env).splitlines()[0],
         "sdkXrtHeaderSha256": sdk_sha, "nativeXMqttImplementationSha256": sha256(package / "vendor/xmqtt.h"),
+        "windowsStackProbe": {"sourceSha256": sha256(probe_source), "objectSha256": sha256(probe)} if windows else None,
         "hostImports": imports, "apiExports": exports,
         "shared": {"file": relative, "sha256": sha256(binary), "manifestSha256": sha256(manifest_path)},
         "static": {"file": archive.relative_to(package).as_posix(), "sha256": sha256(archive),

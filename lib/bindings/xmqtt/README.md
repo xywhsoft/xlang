@@ -299,6 +299,20 @@ CRC 用于检测损坏。调用方负责存储防篡改、避免回退、保存�
 
 从配套候选包运行。Linux 使用 `./xl`。示例使用只在回环测试中使用的教学 CA，输出 `verified localhost` 和 `peer acknowledged tea`。 [TLS 验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-tls-client-candidate-20261205.json)
 
+### WebSocket 和安全 WebSocket
+
+`wsConnect`、`wsDial` 和 `wsDialAddresses` 分别使用数字地址、主机名和预设端点。显式入口的 HTTP 权威和资源路径由调用方提供。URI 入口 `wsConnectUri` 和 `wssConnectUri` 从 URI 取这两项，并保留原始路径和查询字节。URI 的严格数字地址入口可省去解析器。WSS 沿用 `TlsClientContext` 的证书验证、ALPN、客户端身份和恢复票据策略。
+
+`Client.wsConnectDefaults()` 设置 HTTP、WebSocket 和拨号限制。`wsParseUri` 返回相对原 URI 的字节区间、端口、主机类型及查询存在标记。附加 HTTP 头使用等长的名称和值字节数组，原生校验继续限制保留头和重复 Authorization。连接接纳后可以释放输入。现有 `ready()` 在严格的 HTTP 101 和 MQTT 确认之后才成功，`wsConnectInfo()` 可读取 HTTP 状态、收发长度和缓冲统计。
+
+通过 `WsConnectOptions.EnhancedAuth` 启用 MQTT 5 证明。显式和 URI 连接均可使用 `Session`。持久化使用 `wsConnectUriStore` 或 `wssConnectUriStore`，本地证明通过后才提交 OPEN。WSS 建立后可用 `takeTlsResume()` 交接新取得的 TLS 1.3 凭据。
+
+```powershell
+./xl.exe run extlibs/xmqtt/examples/publish_over_websocket.xl --native-linkage dynamic
+```
+
+从配套候选包运行。Linux 使用 `./xl`。示例以标准库搭建回环对端，输出 `upgraded /mqtt?room=tea` 和 `peer acknowledged tea`。原生 `xmqttClientWsAttachTcp` 和 `xmqttClientWsAttachTls` 仍需要在所属 Worker 上独占移交已升级流及预读缓冲，语言层的所有权交接待接入。 [WebSocket 验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-websocket-client-candidate-20261205.json)
+
 ## 当前范围
 
 TLS、WebSocket、自动重连、服务端及旧 `mqtt` 包迁移待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

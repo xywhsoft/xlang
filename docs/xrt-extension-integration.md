@@ -30,7 +30,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 3 | `xpop3` | `xmail` | 从旧组合包迁移 POP3 |
 | 3 | `xsmtp` | `xmail` | 从旧组合包迁移 SMTP |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
-| 4 | `xmqtt` | | 166 个原生入口已纳入双端动态库与静态归档候选。TCP 和 TLS 客户端支持数字地址、主机名拨号、预设端点、会话和持久化，以及 MQTT 5 增强认证。TLS 支持证书验证、双向认证和 TLS 1.3 票据交接。WebSocket、应用 ACK/Inbox、自动重连、服务端和旧 `mqtt` 迁移继续验收 |
+| 4 | `xmqtt` | | 182 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。WS/WSS 支持 URI 与 HTTP 升级状态，WSS 支持 TLS 1.3 票据交接。已升级流移交、应用 ACK/Inbox、自动重连、服务端和旧 `mqtt` 迁移继续验收 |
 | 4 | `xredis` | | 核对并替换旧 `redis` |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
@@ -79,6 +79,8 @@ TCP 客户端沿用标准库 `NetEngine`。请求接纳、协议结果和物理�
 增强认证覆盖普通、会话和持久化客户端各自的三种 TCP 入口。回环验收包括跨线程票据交接、拒绝与超时、初次认证期间隔离早到的消息、同步和异步重新认证，以及本地确认前的会话和日志隔离。 [TCP 增强认证候选回执](../dev/release-materials/provenance/xrt-xmqtt-tcp-auth-candidate-20261205.json)
 
 TLS 客户端覆盖普通、Session 和 Store 的三种接入方式及对应 MQTT 5 增强认证。使用标准库 TLS 配置及验证策略，验证 TLS 1.2/1.3 双向认证、名称拒绝、凭据跨 Engine 交接及真实恢复握手。 [TLS 客户端候选回执](../dev/release-materials/provenance/xrt-xmqtt-tls-client-candidate-20261205.json)
+
+WS 和 WSS 支持严格 URI、显式 HTTP 请求字段、升级状态、MQTT 5 增强认证和持久化。已验收升级后的二进制消息、HTTP 401 结果、会话及日志门控和 WSS TLS 恢复。原生已升级流独占移交通过上游测试，语言层交接继续处理。 [WebSocket 客户端候选回执](../dev/release-materials/provenance/xrt-xmqtt-websocket-client-candidate-20261205.json)
 
 ## 验收
 

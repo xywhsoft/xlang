@@ -95,6 +95,69 @@ export extern "xmqttclienttlsresumeinfo" struct ClientTlsResumeInfo @header("xla
     bool Resumed
 end
 
+export const c_uint XMQTT_WS_URI_NAME = 0
+export const c_uint XMQTT_WS_URI_IPV4 = 1
+export const c_uint XMQTT_WS_URI_IPV6 = 2
+export const c_uint XMQTT_WS_URI_IPVFUTURE = 3
+
+export extern "XL6XmqttWsOptions" struct WsOptions @header("xlang_xmqtt_ws.h")
+    c_size MessageLimit
+    uint64 FrameLimit
+    c_size SendLimit
+    c_size ControlReserve
+    int64 CloseTimeout
+    bool AutoPong
+    c_size MaxStagedBytes
+    c_size KeepStagedBytes
+end
+
+export extern "xhttp1limits" struct WsHeadLimits @header("xlang_xmqtt_ws.h")
+    c_size MaxHead
+    c_size MaxStartLine
+    c_size MaxFieldLine
+    c_size MaxFields
+end
+
+export extern "XL6XmqttWsConnectOptions" struct WsConnectOptions @header("xlang_xmqtt_ws.h")
+    WsOptions WebSocket
+    ClientDialConfig Dial
+    WsHeadLimits Head
+    c_size MaxWriteBytes
+    c_size MaxInformationalResponses
+    bool EnhancedAuth
+    ClientAuthConfig Auth
+end
+
+export extern "xmqttclientwsconnectinfo" struct WsConnectInfo @header("xlang_xmqtt_ws.h")
+    c_size Size
+    c_double Deadline
+    bool Secure
+    bool Upgraded
+    c_ushort Status
+    c_size RequestBytes
+    c_size ResponseBytes
+    c_size HeaderBytes
+    c_size InformationalResponses
+    c_size HeadCopyBytes
+    c_size ColdBytes
+    c_size PeakColdBytes
+end
+
+export extern "XL6XmqttWsUriParts" struct WsUriParts @header("xlang_xmqtt_ws.h")
+    bool Secure
+    bool HasQuery
+    c_ushort Port
+    c_uint HostKind
+    ByteRange Authority
+    ByteRange Host
+    ByteRange Path
+    ByteRange Query
+    c_size RouteBytes
+    c_size TargetBytes
+end
+
+export extern "xl6XmqttWsUriParse" @header("xlang_xmqtt_ws.h") @no_raise @c_text_view(0) @c_output(1,1) func wsParseUri(string uri) as WsUriParts
+
 export extern "XL6XmqttAuthInfo" struct ClientAuthInfo @header("xlang_xmqtt_client.h")
     c_uint Status
     c_size AcceptedBytes
@@ -319,6 +382,7 @@ export extern "xmqttclient*" class ClientEvent @header("xlang_xmqtt_client.h") @
     extern "xl6XmqttEventTake" @no_raise @c_result("owned_view") @factory(1,0,_dropClientMessage) func takeMessage() as ClientMessage?
     extern "xl6XmqttEventTakeAuth" @no_raise @c_result("owned_view") @factory(1,0,_dropAuthTicket) func takeAuth() as AuthTicket?
     extern "xl6XmqttEventTlsResumeInfo" @no_raise @c_output(1,1) func tlsResumeInfo() as ClientTlsResumeInfo
+    extern "xl6XmqttEventWsInfo" @no_raise @c_output(1,1) func wsConnectInfo() as WsConnectInfo
     extern "xl6XmqttEventTakeTlsResume" @no_raise @c_result("owned_view") @factory(1,0,_dropClientTlsResumeTicket) func takeTlsResume() as ClientTlsResumeTicket?
     extern "xmqttClientClose" @no_raise @c_result("bool_status") func abort()
     extern "xmqttClientPollRetired" @no_raise func pollRetired() as c_int
@@ -338,6 +402,8 @@ export extern "XL6XmqttClient*" class Client @header("xlang_xmqtt_client.h") @li
     static extern "xl6XmqttClientDialDefaults" @no_raise @c_output(0,1) func dialDefaults() as ClientDialConfig
     static extern "xl6XmqttClientAuthDefaults" @no_raise @c_output(0,1) func authDefaults() as ClientAuthConfig
     static extern "xl6XmqttClientTlsDefaults" @no_raise @c_output(0,1) func tlsDefaults() as ClientTlsOptions
+    static extern "xl6XmqttWsOptionsInit" @no_raise @c_output(0,1) func wsDefaults() as WsOptions
+    static extern "xl6XmqttWsConnectOptionsInit" @no_raise @c_output(0,1) func wsConnectDefaults() as WsConnectOptions
     static extern "xl6XmqttClientAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropClient) func allocate() as Client
     extern "xl6XmqttClientConnect" @no_raise @c_ref(3) @c_owned_callback(7,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func connect(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
     extern "xl6XmqttClientConnectSession" @no_raise @c_ref(3) @c_control(5) @c_owned_callback(8,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func connectSession(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
@@ -376,6 +442,21 @@ export extern "XL6XmqttClient*" class Client @header("xlang_xmqtt_client.h") @li
     extern "xl6XmqttClientTlsDialAddressesSessionAuth" @no_raise @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_ref(8) @c_control(10) @c_owned_callback(13,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsDialAddressesSessionAuth(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientAuthConfig auth, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
     extern "xl6XmqttClientTlsDialAddressesStore" @no_raise @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_control(9) @c_control(10) @c_owned_callback(10,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(14,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsDialAddressesStore(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
     extern "xl6XmqttClientTlsDialAddressesStoreAuth" @no_raise @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_ref(8) @c_control(10) @c_control(11) @c_owned_callback(11,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(15,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsDialAddressesStoreAuth(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientAuthConfig auth, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientWsConnect" @no_raise @c_ref(3) @c_ref(4) @c_text_view(5) @c_control(8) @c_text_view(8) @c_text_view(9) @c_array_group(11,10,2,"size_t",12) @c_array_record(11,"xhttpfield") @c_array_span_field(11,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(11,"Value.Data","Value.Size",1,"const char*","size_t") @c_owned_callback(15,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func wsConnect(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, WsConnectOptions options, string httpHost, Packet packet, Session? session=null, string httpTarget="/mqtt", string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientWsDial" @no_raise @c_text_view(2) @c_ref(5) @c_ref(6) @c_text_view(7) @c_control(10) @c_text_view(10) @c_text_view(11) @c_array_group(13,12,2,"size_t",14) @c_array_record(13,"xhttpfield") @c_array_span_field(13,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(13,"Value.Data","Value.Size",1,"const char*","size_t") @c_owned_callback(17,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func wsDial(NetEngine engine, NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, WsConnectOptions options, string httpHost, Packet packet, Session? session=null, string httpTarget="/mqtt", string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientWsDialAddresses" @no_raise @c_ref(3) @c_ref(4) @c_text_view(5) @c_control(8) @c_text_view(8) @c_text_view(9) @c_array_group(11,10,2,"size_t",12) @c_array_record(11,"xhttpfield") @c_array_span_field(11,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(11,"Value.Data","Value.Size",1,"const char*","size_t") @c_owned_callback(15,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func wsDialAddresses(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, WsConnectOptions options, string httpHost, Packet packet, Session? session=null, string httpTarget="/mqtt", string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientWsConnectUri" @no_raise @c_text_view(2) @c_ref(4) @c_ref(5) @c_control(8) @c_text_view(8) @c_array_group(10,9,2,"size_t",11) @c_array_record(10,"xhttpfield") @c_array_span_field(10,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(10,"Value.Data","Value.Size",1,"const char*","size_t") @c_owned_callback(14,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func wsConnectUri(NetEngine engine, NetResolver resolver, string uri, uint64 affinity, ClientConfig config, WsConnectOptions options, Packet packet, Session? session=null, string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientWsConnectUriDirect" @no_raise @c_text_view(1) @c_ref(3) @c_ref(4) @c_control(7) @c_text_view(7) @c_array_group(9,8,2,"size_t",10) @c_array_record(9,"xhttpfield") @c_array_span_field(9,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(9,"Value.Data","Value.Size",1,"const char*","size_t") @c_owned_callback(13,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func wsConnectUri(NetEngine engine, string uri, uint64 affinity, ClientConfig config, WsConnectOptions options, Packet packet, Session? session=null, string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientWsConnectUriStore" @no_raise @c_text_view(2) @c_ref(4) @c_ref(5) @c_control(8) @c_control(9) @c_owned_callback(9,-1,"XL6XmqttClientCallbackOwner",-1) @c_text_view(10) @c_array_group(14,11,2,"size_t",13) @c_array_record(14,"xhttpfield") @c_array_span_field(14,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(14,"Value.Data","Value.Size",1,"const char*","size_t") @c_owned_callback(16,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func wsConnectUriStore(NetEngine engine, NetResolver resolver, string uri, uint64 affinity, ClientConfig config, WsConnectOptions options, Packet packet, Session session, StoreWriter writer, ClientStoreClock wall, string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientWsConnectUriStoreDirect" @no_raise @c_text_view(1) @c_ref(3) @c_ref(4) @c_control(7) @c_control(8) @c_owned_callback(8,-1,"XL6XmqttClientCallbackOwner",-1) @c_text_view(9) @c_array_group(13,10,2,"size_t",12) @c_array_record(13,"xhttpfield") @c_array_span_field(13,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(13,"Value.Data","Value.Size",1,"const char*","size_t") @c_owned_callback(15,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func wsConnectUriStore(NetEngine engine, string uri, uint64 affinity, ClientConfig config, WsConnectOptions options, Packet packet, Session session, StoreWriter writer, ClientStoreClock wall, string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientWssConnect" @no_raise @c_ref(3) @c_ref(4) @c_ref(5) @c_text_view(7) @c_text_view(8) @c_text_view(9) @c_control(12) @c_text_view(12) @c_text_view(13) @c_array_group(15,14,2,"size_t",16) @c_array_record(15,"xhttpfield") @c_array_span_field(15,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(15,"Value.Data","Value.Size",1,"const char*","size_t") @c_owned_callback(19,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func wssConnect(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, WsConnectOptions options, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, string httpHost, Packet packet, Session? session=null, string httpTarget="/mqtt", string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientWssDial" @no_raise @c_text_view(2) @c_ref(5) @c_ref(6) @c_ref(7) @c_text_view(9) @c_text_view(10) @c_text_view(11) @c_control(14) @c_text_view(14) @c_text_view(15) @c_array_group(17,16,2,"size_t",18) @c_array_record(17,"xhttpfield") @c_array_span_field(17,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(17,"Value.Data","Value.Size",1,"const char*","size_t") @c_owned_callback(21,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func wssDial(NetEngine engine, NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, WsConnectOptions options, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, string httpHost, Packet packet, Session? session=null, string httpTarget="/mqtt", string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientWssDialAddresses" @no_raise @c_ref(3) @c_ref(4) @c_ref(5) @c_text_view(7) @c_text_view(8) @c_text_view(9) @c_control(12) @c_text_view(12) @c_text_view(13) @c_array_group(15,14,2,"size_t",16) @c_array_record(15,"xhttpfield") @c_array_span_field(15,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(15,"Value.Data","Value.Size",1,"const char*","size_t") @c_owned_callback(19,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func wssDialAddresses(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, WsConnectOptions options, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, string httpHost, Packet packet, Session? session=null, string httpTarget="/mqtt", string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientWssConnectUri" @no_raise @c_text_view(2) @c_ref(4) @c_ref(5) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_control(12) @c_text_view(12) @c_array_group(14,13,2,"size_t",15) @c_array_record(14,"xhttpfield") @c_array_span_field(14,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(14,"Value.Data","Value.Size",1,"const char*","size_t") @c_owned_callback(18,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func wssConnectUri(NetEngine engine, NetResolver resolver, string uri, uint64 affinity, ClientConfig config, WsConnectOptions options, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, Packet packet, Session? session=null, string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientWssConnectUriDirect" @no_raise @c_text_view(1) @c_ref(3) @c_ref(4) @c_ref(5) @c_text_view(7) @c_text_view(8) @c_control(11) @c_text_view(11) @c_array_group(13,12,2,"size_t",14) @c_array_record(13,"xhttpfield") @c_array_span_field(13,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(13,"Value.Data","Value.Size",1,"const char*","size_t") @c_owned_callback(17,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func wssConnectUri(NetEngine engine, string uri, uint64 affinity, ClientConfig config, WsConnectOptions options, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, Packet packet, Session? session=null, string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientWssConnectUriStore" @no_raise @c_text_view(2) @c_ref(4) @c_ref(5) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_control(12) @c_control(13) @c_owned_callback(13,-1,"XL6XmqttClientCallbackOwner",-1) @c_text_view(14) @c_array_group(18,15,2,"size_t",17) @c_array_record(18,"xhttpfield") @c_array_span_field(18,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(18,"Value.Data","Value.Size",1,"const char*","size_t") @c_owned_callback(20,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func wssConnectUriStore(NetEngine engine, NetResolver resolver, string uri, uint64 affinity, ClientConfig config, WsConnectOptions options, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, Packet packet, Session session, StoreWriter writer, ClientStoreClock wall, string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientWssConnectUriStoreDirect" @no_raise @c_text_view(1) @c_ref(3) @c_ref(4) @c_ref(5) @c_text_view(7) @c_text_view(8) @c_control(11) @c_control(12) @c_owned_callback(12,-1,"XL6XmqttClientCallbackOwner",-1) @c_text_view(13) @c_array_group(17,14,2,"size_t",16) @c_array_record(17,"xhttpfield") @c_array_span_field(17,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(17,"Value.Data","Value.Size",1,"const char*","size_t") @c_owned_callback(19,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func wssConnectUriStore(NetEngine engine, string uri, uint64 affinity, ClientConfig config, WsConnectOptions options, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, Packet packet, Session session, StoreWriter writer, ClientStoreClock wall, string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientWsInfo" @no_raise @c_output(1,1) func wsConnectInfo() as WsConnectInfo
     extern "xl6XmqttClientTlsResumeInfo" @no_raise @c_output(1,1) func tlsResumeInfo() as ClientTlsResumeInfo
     extern "xl6XmqttClientTakeTlsResume" @no_raise @c_result("owned_view") @factory(1,0,_dropClientTlsResumeTicket) func takeTlsResume() as ClientTlsResumeTicket?
     extern "xl6XmqttClientTakeAuth" @no_raise @c_result("owned_view") @factory(1,0,_dropAuthTicket) func takeAuth() as AuthTicket?

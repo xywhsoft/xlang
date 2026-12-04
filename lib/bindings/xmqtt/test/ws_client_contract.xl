@@ -1,0 +1,252 @@
+import xmqtt
+from "../hosted/examples/ws_loopback_peer.xl" import WsLoopbackPeer, openPlainPeer, openSecurePeer
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+class WsTicketCache
+    TlsResume? value
+end
+
+func uriContract()
+    auto parts = xmqtt.wsParseUri("WsS://[::1]:2443?room=%2F")
+    assert parts.Secure and parts.HasQuery and parts.Port == c_ushort(2443)
+    assert parts.HostKind == xmqtt.XMQTT_WS_URI_IPV6 and parts.Host.Size == c_size(3)
+    assert parts.Path.Size == c_size(0) and parts.TargetBytes == c_size(10)
+    auto empty = xmqtt.wsParseUri("ws://localhost?")
+    assert empty.HasQuery and empty.Query.Size == c_size(0) and empty.TargetBytes == c_size(1)
+    auto futureHost = xmqtt.wsParseUri("ws://[v1.test]/mqtt")
+    assert futureHost.HostKind == xmqtt.XMQTT_WS_URI_IPVFUTURE
+    for invalid in ["http://localhost", "ws://name@localhost", "ws://localhost:0", "ws://localhost/#tail", "ws://localhost/%xx"]
+        bool refused = false
+        try
+            xmqtt.wsParseUri(invalid)
+        catch Error
+            refused = true
+        end
+        assert refused, "strict native WS URI parser"
+    end
+end
+
+func ready(xmqtt.Client client, c_uint expected)
+    auto future = client.ready()
+    assert future.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto available, outcome = future.poll()
+    if expected == xmqtt.XMQTT_STATUS_OK then future.raiseCause() end
+    assert available == 1 and outcome.Status == expected, "typed MQTT readiness"
+    future.close()
+end
+
+func mqttConnect(WsLoopbackPeer peer, xmqtt.Client client, bool secure, bool enhanced=false, bool accept=true)
+    auto decoded = xmqtt.Packet.open(c_size(8), c_size(0))
+    assert decoded.read5(peer.receive(), xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE, "complete MQTT CONNECT"
+    assert decoded.copyClientId() == b"mqtt-ws-contract"
+    decoded.close()
+    auto info = client.wsConnectInfo()
+    assert info.Upgraded and info.Secure == secure and info.Status == c_ushort(101)
+    assert info.RequestBytes > c_size(0) and info.HeaderBytes > c_size(0)
+    auto pending = client.ready()
+    assert pending.waitFor(int64(0)) == xmqtt.XMQTT_WAIT_TIMEOUT
+    if enhanced then
+        peer.send(b"\x20\x06\x00\x00\x03\x15\x00\x00")
+        uint64 deadline = time.monotonic() + uint64(10000)
+        auto ticket = client.takeAuth()
+        while ticket == null and time.monotonic() < deadline
+            time.sleep(1)
+            ticket = client.takeAuth()
+        end
+        if ticket == null then throw RuntimeError("missing MQTT proof on WebSocket") end
+        assert ticket.phase() == xmqtt.XMQTT_AUTH_VERIFY_CONNECT
+        assert pending.waitFor(int64(0)) == xmqtt.XMQTT_WAIT_TIMEOUT
+        assert ticket.complete(accept) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+        ticket.close()
+    else
+        peer.send(b"\x20\x03\x00\x00\x00")
+    end
+    pending.close()
+    ready(client, accept ? xmqtt.XMQTT_STATUS_OK : xmqtt.XMQTT_STATUS_AUTHENTICATION)
+end
+
+func closeWsClient(xmqtt.Client client)
+    client.abort()
+    assert client.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto stats = client.wsConnectInfo()
+    assert stats.ColdBytes < stats.PeakColdBytes, "HTTP buffers released before final Client disposal"
+    client.close()
+end
+
+func plainRoutes(NetEngine engine, NetResolver resolver, TcpListener listener, xmqtt.Packet request)
+    auto target = listener.localAddress()
+    auto addresses = NetAddressList([target])
+    string local = "127.0.0.1:" + string(target.port)
+    string named = "localhost:" + string(target.port)
+    string resource = "/orders?tea=%2F"
+    auto options = xmqtt.Client.wsConnectDefaults()
+    auto config = xmqtt.Client.defaults()
+    for route in range(5)
+        auto client = xmqtt.Client.allocate()
+        bytes probe = b"bridge field"
+        string authority = route == 3 ? named : local
+        if route == 0 then
+            bool invalid = false
+            try
+                client.wsConnect(engine, target, uint64(0), config, options, authority, request, null, resource, "",
+                    [b"Authorization", b"authorization"], [b"one", b"two"])
+            catch Error
+                invalid = true
+            end
+            assert invalid, "the original HTTP header policy is enforced before dial"
+            client.wsConnect(engine, target, uint64(0), config, options, authority, request, null, resource, "",
+                [b"X-Mqtt-Probe"], [probe])
+        elseif route == 1 then
+            client.wsDial(engine, resolver, "localhost", c_ushort(target.port), uint64(0), config, options, authority, request,
+                null, resource, "", [b"X-Mqtt-Probe"], [probe])
+        elseif route == 2 then
+            client.wsDialAddresses(engine, addresses, uint64(0), config, options, authority, request, null, resource, "",
+                [b"X-Mqtt-Probe"], [probe])
+        elseif route == 3 then
+            client.wsConnectUri(engine, resolver, "ws://" + authority + resource, uint64(0), config, options, request,
+                null, "", [b"X-Mqtt-Probe"], [probe])
+        else
+            client.wsConnectUri(engine, "ws://" + authority + resource, uint64(0), config, options, request,
+                null, "", [b"X-Mqtt-Probe"], [probe])
+        end
+        auto peer = openPlainPeer(listener.accept(10000), authority, resource, probe)
+        mqttConnect(peer, client, false)
+        closeWsClient(client)
+        peer.close()
+    end
+
+    auto refused = xmqtt.Client.allocate()
+    refused.wsConnect(engine, target, uint64(0), config, options, local, request)
+    auto socket = listener.accept(10000)
+    auto http = Http1TcpTransport(socket)
+    auto head = http.readRequestHead(10000)
+    if head == null then throw RuntimeError("no Upgrade request for refusal") end
+    assert socket.send(Buffer("HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n")) == NetStatus.ok
+    ready(refused, xmqtt.XMQTT_STATUS_REJECTED)
+    auto observed = refused.wsConnectInfo()
+    assert not observed.Upgraded and observed.Status == c_ushort(401) and observed.RequestBytes > c_size(0)
+    closeWsClient(refused)
+    socket.close()
+end
+
+func secureRoutes(NetEngine engine, NetResolver resolver, TlsServer listener, xmqtt.Packet request)
+    auto target = listener.local()
+    auto addresses = NetAddressList([target])
+    string local = "127.0.0.1:" + string(target.port)
+    string named = "localhost:" + string(target.port)
+    string resource = "/secure%2Froom"
+    auto config = xmqtt.Client.defaults()
+    auto options = xmqtt.Client.wsConnectDefaults()
+    auto tls = xmqtt.Client.tlsDefaults()
+    auto context = lessonClientContext()
+    auto fields = xmqtt.Properties.open(c_size(2))
+    fields.addText(xmqtt.XMQTT_PROPERTY_AUTH_METHOD, b"")
+    fields.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+    for route in range(5)
+        auto client = xmqtt.Client.allocate()
+        string authority = route == 3 ? named : local
+        auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), b"mqtt-ws-contract")
+        bytes probe = b"secure field"
+        if route == 0 then
+            client.wssConnect(engine, target, uint64(0), config, options, tls, context, "localhost", "",
+                authority, request, null, resource, "", [b"X-Mqtt-Probe"], [probe])
+        elseif route == 1 then
+            client.wssDial(engine, resolver, "localhost", c_ushort(target.port), uint64(0), config, options, tls, context,
+                "", "", authority, request, null, resource, "", [b"X-Mqtt-Probe"], [probe])
+        elseif route == 2 then
+            options.EnhancedAuth = true
+            client.wssDialAddresses(engine, addresses, uint64(0), config, options, tls, context, "localhost", "",
+                authority, request, session, resource, "", [b"X-Mqtt-Probe"], [probe], -1, fields)
+            options.EnhancedAuth = false
+        elseif route == 3 then
+            client.wssConnectUri(engine, resolver, "wss://" + authority + resource, uint64(0), config, options,
+                tls, context, "", "", request, null, "", [b"X-Mqtt-Probe"], [probe])
+        else
+            client.wssConnectUri(engine, "wss://" + authority + resource, uint64(0), config, options, tls, context,
+                "localhost", "localhost", request, null, "", [b"X-Mqtt-Probe"], [probe])
+        end
+        auto peer = openSecurePeer(listener.accept(10000), authority, resource, probe)
+        assert not session.info().Connected
+        mqttConnect(peer, client, true, route == 2)
+        if route == 2 then assert session.info().Connected end
+        closeWsClient(client)
+        peer.close()
+        session.close()
+    end
+    fields.close()
+end
+
+func secureResume(NetEngine engine, xmqtt.Packet request)
+    auto cache = WsTicketCache()
+    auto serverContext = lessonServerContext().withResumeLookup(func(TlsResumeRequest request) as TlsResume?
+        if request.ticket == b"wss-credential" then return cache.value end
+        return null
+    end)
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), serverContext)
+    string authority = "127.0.0.1:" + string(listener.local().port)
+    string resource = "/resume"
+    string address = "wss://" + authority + resource
+    auto options = xmqtt.Client.wsConnectDefaults()
+    auto config = xmqtt.Client.defaults()
+    auto tlsOptions = xmqtt.Client.tlsDefaults()
+    auto context = lessonClientContext().withTicketCapacity(1)
+    auto first = xmqtt.Client.allocate()
+    first.wssConnectUri(engine, address, uint64(0), config, options, tlsOptions, context, "localhost", "localhost", request)
+    auto server = listener.accept(10000)
+    auto peer = openSecurePeer(server, authority, resource)
+    mqttConnect(peer, first, true)
+    assert first.tlsResumeInfo().Enabled and not first.tlsResumeInfo().Resumed
+    auto issued = server.issueTicket(b"wss-credential", 90, 999)
+    assert issued.status == TlsResult.ok
+    cache.value = issued.resume
+    uint64 deadline = time.monotonic() + uint64(10000)
+    while first.tlsResumeInfo().Captured == uint64(0) and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    assert first.tlsResumeInfo().Captured == uint64(1) and first.tlsResumeInfo().CachedBytes > c_size(0)
+    first.abort()
+    assert first.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto ticket = first.takeTlsResume()
+    if ticket == null then throw RuntimeError("the retired WSS client lost its TLS credential") end
+    assert first.tlsResumeInfo().CachedBytes == c_size(0)
+    first.close()
+    peer.close()
+
+    auto second = xmqtt.Client.allocate()
+    tlsOptions.ResumeOnly = true
+    second.wssConnectUri(engine, address, uint64(0), config, options, tlsOptions, context, "localhost", "localhost",
+        request, null, "", [], [], -1, null, null, null, null, ticket)
+    ticket.close()
+    auto resumed = openSecurePeer(listener.accept(10000), authority, resource)
+    mqttConnect(resumed, second, true)
+    assert second.tlsResumeInfo().Resumed, "the second WSS connection must perform a real TLS resumption"
+    closeWsClient(second)
+    resumed.close()
+    listener.close()
+end
+
+func main(...) as int
+    uriContract()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto secure = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext())
+    auto opening = xmqtt.Packet.open(c_size(0), c_size(0))
+    opening.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = false
+    opening.setConnect(connect, b"mqtt-ws-contract")
+    plainRoutes(engine, resolver, listener, opening)
+    secureRoutes(engine, resolver, secure, opening)
+    secureResume(engine, opening)
+    opening.close()
+    secure.close()
+    listener.close()
+    resolver.close()
+    assert resolver.wait(10000)
+    engine.close()
+    assert engine.wait(10000)
+    println("xmqtt WebSocket and secure URI routes passed")
+    return 0
+end
