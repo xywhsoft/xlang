@@ -16,6 +16,33 @@ export extern "XL6XmqttCheckpointResult" struct OnlineCheckpointResult @header("
     bool HasCause
 end
 
+export extern "XL6XmqttCheckpointPreparation*" class CheckpointPreparation @header("xlang_xmqtt_online_checkpoint.h") @lifetime("callback")
+    native point handle
+    extern "xl6XmqttCheckpointCurrent" @no_raise @c_const(0) @c_output(1,1) func current() as JournalInfo
+    extern "xl6XmqttCheckpointOpenCandidate" @no_raise @c_ref(1) @c_bytes_view(2) @c_result("bool_status") func openCandidate(File file, JournalConfig config, bytes binding)
+    extern "xl6XmqttCheckpointFence" @no_raise func fence()
+end
+
+export extern "XL6XmqttCheckpointSelection*" class CheckpointSelection @header("xlang_xmqtt_online_checkpoint.h") @lifetime("callback")
+    native point handle
+    extern "xl6XmqttCheckpointCandidateInfo" @no_raise @c_const(0) @c_output(1,1) func candidate() as JournalInfo
+    extern "xl6XmqttCheckpointSetEffect" @no_raise func setEffect(c_uint effect)
+end
+
+export typedef CheckpointPrepare = func(CheckpointPreparation,uint64) as c_int
+export typedef CheckpointSelect = func(CheckpointSelection,uint64) as c_int
+
+export extern "XL6XmqttCheckpointCut*" class CheckpointCut @header("xlang_xmqtt_online_checkpoint.h") @lifetime("callback")
+    native point handle
+    extern "xl6XmqttCheckpointMeasure" @no_raise @c_outputs(-1,1) func measure() as (c_int,uint64)
+    extern "xl6XmqttCheckpointStageSelected" @no_raise func stageSelected() as c_int
+    extern "xl6XmqttCheckpointPublishSelected" @no_raise func publishSelected() as c_int
+    extern "xl6XmqttCheckpointStage" @no_raise @c_sync_callback(0,-1,-2) func stage(CheckpointPrepare prepare) as c_int
+    extern "xl6XmqttCheckpointPublish" @no_raise @c_sync_callback(0,-1,-2) func publish(CheckpointSelect select) as c_int
+end
+
+export typedef CheckpointApply = func(CheckpointCut,uint64,uint64,uint64) as c_int
+
 extern "xl6XmqttCheckpointRollback" @header("xlang_xmqtt_online_checkpoint.h") @no_raise @nonblocking @c_result("local_drop") func _dropCheckpointCommit(CheckpointCommit value)
 
 export extern "XL6XmqttCheckpointCommit*" class CheckpointCommit @header("xlang_xmqtt_online_checkpoint.h") @lifetime("owned") @policy("xl6XmqttCheckpointPolicy") @scope("XL6XmqttCallScope")

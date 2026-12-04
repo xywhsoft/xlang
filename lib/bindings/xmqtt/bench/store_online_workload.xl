@@ -57,11 +57,29 @@ func seed(xmqtt.StoreWriter writer, bytes opening, bytes empty)
     commit.close()
 end
 
-func run(xmqtt.StoreWriter writer, xmqtt.CheckpointCommit result, int count, bool publish)
+func compact(xmqtt.CheckpointCut cut, uint64 current, uint64 data, uint64 minimum) as c_int
+    if data == 0 or data < minimum then return xmqtt.XMQTT_JOURNAL_EMPTY end
+    auto status, bytes = cut.measure()
+    if status != xmqtt.XMQTT_JOURNAL_DONE then return status end
+    if bytes >= current or current - bytes < minimum then return xmqtt.XMQTT_JOURNAL_EMPTY end
+    auto staged = cut.stageSelected()
+    if staged == xmqtt.XMQTT_JOURNAL_UNCERTAIN then return xmqtt.XMQTT_JOURNAL_IO end
+    if staged != xmqtt.XMQTT_JOURNAL_DONE then return staged end
+    return cut.publishSelected()
+end
+
+func run(xmqtt.StoreWriter writer, xmqtt.CheckpointCommit result, int count, bool publish, bool callback)
     auto config = xmqtt.CheckpointCommit.defaults()
     if publish then config.MinReclaimBytes = uint64(0) end
     for ignored in range(count)
-        assert(writer.checkpointAsync(config, result, int64(5000)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+        c_int admitted
+        if callback then
+            admitted = writer.checkpointWith(config.MaxScratchBytes, config.MaxEntries, config.MinReclaimBytes,
+                compact, result, int64(5000))
+        else
+            admitted = writer.checkpointAsync(config, result, int64(5000))
+        end
+        assert(admitted == xmqtt.XMQTT_JWORK_ACCEPTED)
         assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
         auto ready, commit = result.poll()
         assert(ready == 1 and commit.Status == xmqtt.XMQTT_COMMIT_OK and not commit.HasCause)
@@ -74,7 +92,7 @@ func run(xmqtt.StoreWriter writer, xmqtt.CheckpointCommit result, int count, boo
     end
 end
 
-func sampleManaged(File control, File first, File second, bytes opening, bytes empty)
+func sampleManaged(File control, File first, File second, bytes opening, bytes empty, bool callback)
     startCounts()
     uint64 start = ticks()
     bytes binding = b"bench/online"
@@ -106,12 +124,12 @@ func sampleManaged(File control, File first, File second, bytes opening, bytes e
 
     startCounts()
     start = ticks()
-    run(writer, result, 128, false)
+    run(writer, result, 128, false, callback)
     report(c_int(1), c_int(1), c_int(128), start)
 
     startCounts()
     start = ticks()
-    run(writer, result, 1, true)
+    run(writer, result, 1, true, callback)
     report(c_int(2), c_int(1), c_int(1), start)
 
     startCounts()
@@ -125,14 +143,14 @@ func sampleManaged(File control, File first, File second, bytes opening, bytes e
     report(c_int(3), c_int(1), c_int(1), start)
 end
 
-func sample(bool native, bytes opening, bytes empty)
+func sample(bool native, bytes opening, bytes empty, bool callback)
     auto control = file.temp("", "xmqtt-online-bench-", ".sel")
     auto first = file.temp("", "xmqtt-online-bench-a-", ".wal")
     auto second = file.temp("", "xmqtt-online-bench-b-", ".wal")
     if native then
         sampleNative(control, first, second)
     else
-        sampleManaged(control, first, second, opening, empty)
+        sampleManaged(control, first, second, opening, empty, callback)
     end
     control.close()
     first.close()
@@ -143,10 +161,11 @@ func main(...) as int
     assert(nativePrepare())
     bytes opening = nativeInput(false)
     bytes empty = nativeInput(true)
+    bool callback = arg.length > 1 and arg[1] == "callbacks"
     for trial in range(8)
         bool nativeFirst = trial % 2 == 0
-        sample(nativeFirst, opening, empty)
-        sample(not nativeFirst, opening, empty)
+        sample(nativeFirst, opening, empty, callback)
+        sample(not nativeFirst, opening, empty, callback)
     end
     return 0
 end

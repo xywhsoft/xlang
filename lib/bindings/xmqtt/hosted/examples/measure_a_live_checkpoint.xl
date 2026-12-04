@@ -1,0 +1,64 @@
+import xmqtt
+
+func measure(xmqtt.CheckpointCut cut, uint64 currentBytes, uint64 dataBytes, uint64 minimum) as c_int
+    auto status, candidateBytes = cut.measure()
+    if status != xmqtt.XMQTT_JOURNAL_DONE then return status end
+    // 写入线程只在当前 FIFO 切点执行这段策略。
+    if candidateBytes >= currentBytes or currentBytes - candidateBytes < minimum then
+        return xmqtt.XMQTT_JOURNAL_EMPTY
+    end
+    auto staged = cut.stageSelected()
+    if staged != xmqtt.XMQTT_JOURNAL_DONE then return staged end
+    return cut.publishSelected()
+end
+
+func main(...) as int
+    auto control = file.temp("", "xmqtt-measure-", ".sel")
+    auto first = file.temp("", "xmqtt-measure-a-", ".wal")
+    auto second = file.temp("", "xmqtt-measure-b-", ".wal")
+    bytes binding = b"demo/checkpoint-measure"
+    auto journalConfig = xmqtt.Journal.defaults()
+    journalConfig.Generation = uint64(1)
+    journalConfig.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    auto slot = xmqtt.StoreSlot.allocate()
+    slot.initialize(control, first, second, journalConfig, binding)
+    auto journal = xmqtt.Journal.allocate()
+    slot.openCurrent(journal)
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto config = xmqtt.StoreRecovery.defaults()
+    config.Generation = journalConfig.Generation
+    auto state = recovery.recover(journal, config, binding, b"demo-measure")
+    assert(state != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    auto writer = xmqtt.StoreWriter.allocate()
+    if state != null then
+        writer.attach(pool, journal, state, xmqtt.StoreWriter.defaults())
+        state.close()
+    end
+    journal.close()
+    recovery.close()
+
+    // User 携带策略的最小回收字节数。空日志会完成测量并跳过写盘。
+    auto settings = xmqtt.CheckpointCommit.defaults()
+    auto result = xmqtt.CheckpointCommit.allocate()
+    auto admitted = writer.checkpointWith(settings.MaxScratchBytes, settings.MaxEntries, uint64(4096), measure, result, int64(5000))
+    if admitted == xmqtt.XMQTT_JWORK_ERROR then result.raiseAdmissionError() end
+    assert(admitted == xmqtt.XMQTT_JWORK_ACCEPTED and result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto ready, measured = result.poll()
+    assert(ready == 1)
+    result.raiseCause()
+    assert(measured.StorageStatus == xmqtt.XMQTT_JOURNAL_EMPTY and measured.Effect == xmqtt.XMQTT_JOURNAL_NOT_COMMITTED)
+    println("checkpoint skipped at generation", measured.Generation)
+
+    writer.stop()
+    assert(writer.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    writer.close()
+    result.close()
+    slot.close()
+    pool.close()
+    control.close()
+    first.close()
+    second.close()
+    return 0
+end

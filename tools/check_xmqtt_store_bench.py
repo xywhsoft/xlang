@@ -42,7 +42,7 @@ def samples(output, workloads):
     return result
 
 
-def bench(xl, out, continuity, writer, online_checkpoint=False):
+def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callbacks=False):
     out.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
@@ -61,7 +61,7 @@ def bench(xl, out, continuity, writer, online_checkpoint=False):
         prefix, workloads = "store_continuity", CONTINUITY
     elif writer:
         prefix, workloads = "store_writer", STORE_WRITER
-    elif online_checkpoint:
+    elif online_checkpoint or checkpoint_callbacks:
         prefix, workloads = "store_online", STORE_ONLINE
     args = [work / f"{prefix}_workload.xl", work / f"{prefix}_reference.c", work / "reference.c",
             "--inc-path", work, "--inc-path", package / "include"]
@@ -77,7 +77,12 @@ def bench(xl, out, continuity, writer, online_checkpoint=False):
     result = {"compilerSha256": sha256(xl), "upstreamSha256": sha256(package / "vendor/xmqtt.h"),
               "providerHashes": {item.name: sha256(item) for item in (shared, archive)},
               "aotInputReportSha256": sha256(inputs), "aotBinarySha256": sha256(artifact)}
-    for key, command in (("staticAot", [artifact]), ("dynamicJit", [xl, "run", *args, "--native-linkage", "dynamic"])):
+    aot = [artifact]
+    jit = [xl, "run", *args, "--native-linkage", "dynamic"]
+    if checkpoint_callbacks:
+        aot.append("callbacks")
+        jit.extend(["--", "callbacks"])
+    for key, command in (("staticAot", aot), ("dynamicJit", jit)):
         output = run(command, out, env)
         (out / f"{key}.log").write_text(output + "\n", encoding="utf-8", newline="\n")
         result[key] = samples(output, workloads)
@@ -94,5 +99,7 @@ if __name__ == "__main__":
     mode.add_argument("--continuity", action="store_true", help="measure Session restore and offline checkpoints")
     mode.add_argument("--writer", action="store_true", help="measure the hosted semantic writer")
     mode.add_argument("--online-checkpoint", action="store_true", help="measure the hosted online checkpoint")
+    mode.add_argument("--checkpoint-callbacks", action="store_true", help="measure custom Apply with the same online selector")
     args = parser.parse_args()
-    bench(args.xl.resolve(), args.out.resolve(), args.continuity, args.writer, args.online_checkpoint)
+    bench(args.xl.resolve(), args.out.resolve(), args.continuity, args.writer, args.online_checkpoint,
+          args.checkpoint_callbacks)

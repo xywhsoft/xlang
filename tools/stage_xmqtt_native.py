@@ -110,7 +110,8 @@ def build_variants(package, sdk, work):
         raise ValueError("the shared object has an unexpected export table")
 
     runtime["cSources"].remove("native/xmqtt.c")
-    runtime["cSources"] += ["native/journal_worker.c", "native/store_writer.c", "native/store_slot.c", "native/online_checkpoint.c"]
+    runtime["cSources"] += ["native/journal_worker.c", "native/store_writer.c", "native/store_slot.c", "native/online_checkpoint.c",
+                            "native/checkpoint_callbacks.c"]
     runtime["xlSources"] += ["src/journal_worker.xl", "src/store_writer.xl", "src/store_slot.xl",
                              "src/online_checkpoint.xl", "src/host_bootstrap.xl"]
     static = deepcopy(manifest)

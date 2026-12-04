@@ -6,5 +6,7 @@
 
 bool xmqttTestFailCheckpointAdmission(XL6XmqttStoreWriter* writer, const mqttExampleCompactConfig* config,
     XL6XmqttCheckpointCommit* output);
+bool xmqttTestFailCheckpointCallbackAdmission(XL6XmqttStoreWriter* writer, XL6XmqttCheckpointCommit* output,
+    uint64 budget);
 
 #endif

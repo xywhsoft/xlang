@@ -21,6 +21,7 @@ export extern "XL6XmqttStoreWriter*" class StoreWriter @header("xlang_xmqtt_stor
     extern "xl6XmqttStoreWriterAttach" @no_raise @c_ref(3) @c_result("bool_status") func attach(JournalPool pool, Journal journal, StoreState state, StoreWriterConfig config)
     extern "xl6XmqttStoreWriterAppend" @no_raise @c_bytes_view(0) func appendAsync(bytes data, JournalCommit slot, int64 timeout=-1) as c_int
     extern "xl6XmqttStoreWriterCheckpoint" @header("xlang_xmqtt_online_checkpoint.h") @no_raise @c_ref(0) func checkpointAsync(OnlineCheckpointConfig config, CheckpointCommit slot, int64 timeout=-1) as c_int
+    extern "xl6XmqttStoreWriterCheckpointWith" @header("xlang_xmqtt_online_checkpoint.h") @no_raise @c_owned_callback(3,-1,"XL6XmqttCheckpointOwner",-2) func checkpointWith(c_size maxScratchBytes, c_size maxEntries, uint64 user, CheckpointApply apply, CheckpointCommit slot, int64 timeout=-1) as c_int
     extern "xl6XmqttStoreWriterInfo" @no_raise @c_output(1,1) func info() as StoreWriterInfo
     extern "xl6XmqttStoreWriterCopyClientId" func copyClientId() as bytes
     extern "xl6XmqttStoreWriterRead" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,4,5) func readInto(uint64 key, Buffer output) as (c_int,StoreView,c_size)

@@ -1,0 +1,651 @@
+{
+  "date": "2026-12-05",
+  "scope": "Managed asynchronous Apply and synchronous nested Prepare/Select for MQTT online checkpoints",
+  "xlangBase": "766a8e93610764ed8321a34e50da09a0652b52f8",
+  "previousLayer": {
+    "path": "dev/release-materials/provenance/xrt-xmqtt-online-checkpoint-candidate-20261205.json",
+    "sha256": "07dbb5ed6a4beaf24a10c73f7568ea13e23b60be8539a774bfa7b76ec4a6545b"
+  },
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "auditedRemoteHead": "a118a9dac3fc36cde3619322b51af80ea1db1e58",
+  "equalUpstreamGitObjects": {
+    "extlibs/xmqtt": "c881c4714d9fab4f7d4f20c9c652cc5dc0da8672",
+    "single/extlibs/xmqtt.h": "65912d65a1a88d93dcc2534079cac2a5a39d11e2",
+    "single/extlibs/xmqtt_decl.h": "cfd6a36a16905d50766a62a200929b3879e0f6fc"
+  },
+  "upstreamContract": {
+    "upstreamPath": "extlibs/xmqtt/include/xmqtt/store_checkpoint_online.h",
+    "path": "build/xmqtt-online-checkpoint/upstream-store_checkpoint_online.h",
+    "sha256": "28c0f455b66cab8d5ef5a3b22db4af1418227665ae3ad751e1593a4b503c0889"
+  },
+  "license": {
+    "path": "lib/bindings/xmqtt/vendor/LICENSE",
+    "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+  },
+  "gitInputSha256": {
+    "docs/xrt-extension-integration.md": "0c4fa6116bc15dad5ed3e49190dd7cb21352a284ce61b13042ea87776df65cc9",
+    "lib/bindings/xmqtt/README.md": "cb799d94e44829d8b45c06bad48fa282e6c18203f72434e355f576be33c43e5d",
+    "lib/bindings/xmqtt/bench/store_online_workload.xl": "c4892d82f65fb9525c583161ed0ecac5843026df1f0f23ea365faccb51c1c497",
+    "lib/bindings/xmqtt/hosted/examples/measure_a_live_checkpoint.xl": "372be05256751af846213fa55d17bc80bfb46cbadb80dbe316681814eb1de400",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_online_checkpoint.h": "4ed83117e843638810c24f9af4fddb5ef2d07b112323637707a95c197aa648c5",
+    "lib/bindings/xmqtt/native/checkpoint_callbacks.c": "91b79cc79602aadf61312d052c74b3b383920c060ead598b6cd2df4241422923",
+    "lib/bindings/xmqtt/native/store_writer.c": "904a87be1018b16895b2d873af80ad09d9db63766dc68c01108ed76290463b44",
+    "lib/bindings/xmqtt/native/xmqtt_online_checkpoint_internal.h": "7de4ab3b2260db8a00bde3634868114b38c9a566dea2d03cc2347f0804b28702",
+    "lib/bindings/xmqtt/src/online_checkpoint.xl": "ab82b35409486f91e047268a296039d1fbc04a7d305890ff8105835e6b2e9b79",
+    "lib/bindings/xmqtt/src/store_writer.xl": "0c50d65e14d4fdfc019c9e829dcb55e86054c3ce541e9bd01c551fac0947a3b4",
+    "lib/bindings/xmqtt/test/online_checkpoint_peer.c": "e5d3bb15840f6d9e7ea549b3dc47bfc74081308c059832471d79d89523323d81",
+    "lib/bindings/xmqtt/test/online_checkpoint_peer.h": "1d7933b8396f6928627863a29c1dc86c102d9243935be7b6619f174f8fd8b757",
+    "lib/bindings/xmqtt/test/store_checkpoint_callbacks_contract.xl": "d4bbe296f7989ed014a5ece9e62d50fbe4d056ebbc819698c96e6fe2807cf1f9",
+    "lib/bindings/xmqtt/test/store_checkpoint_callbacks_failures.xl": "b1348a42797a615d6fdac0b87b18c37c72f91aa191f03020f52638ae37cc4755",
+    "tools/check_xmqtt_native_variants.py": "894f9bef9c01d1961ee88d47ac0440d3051260ad5415d5623d059336aa21b63f",
+    "tools/check_xmqtt_store_bench.py": "9d618a6c231497b114ebbdc23f9a4ebdce9b4f6c5baf43724f84eb79074f3dc1",
+    "tools/stage_xmqtt_native.py": "f3ec07c1b8a7f85ad873ff09b45048c26574e14a143b2906ac1aa78223d2951a"
+  },
+  "api": {
+    "xmqttStoreWriteCheckpointAsync": "StoreWriter.checkpointWith; request Size filled by the binding. MaxScratchBytes, MaxEntries, User and Timeout retain their exact width and interpretation.",
+    "xmqttstorecheckpointapply": "CheckpointApply(Cut, CurrentBytes, CurrentDataBytes, User), outside writer locks and on the native storage task. Native Context carries one retained generated closure and the writer's resource pointers.",
+    "xmqttStoreCheckpointMeasure": "CheckpointCut.measure returns both status and exact bytes.",
+    "xmqttStoreCheckpointStage": "CheckpointCut.stage or stageSelected. Stage callbacks are synchronous inside Apply.",
+    "xmqttstorecheckpointprepare": "CheckpointPrepare receives a callback-only preparation with current JournalInfo, original Generation, openCandidate and fence. openCandidate creates an empty Journal on an existing distinct File with explicit configuration.",
+    "xmqttStoreCheckpointPublish": "CheckpointCut.publish or publishSelected. Publish callbacks are synchronous inside Apply.",
+    "xmqttstorecheckpointselect": "CheckpointSelect receives a callback-only selection with candidate JournalInfo, candidate Generation and setEffect. MAY and COMMITTED survive a checked language exception.",
+    "xmqttstorecheckpointresult": "Existing typed CheckpointCommit retains status, effect, generations, sequence, lengths and the original checked Cause."
+  },
+  "lifetime": [
+    "The binding retains the generated callback record before admission. An allocation-free phased Future watch owns one private publisher record before the resolved callback tail. READY releases locally. An accepted operation whose observer is refused retains its record to physical Writer destruction.",
+    "The closure stays alive if the output slot is discarded or cancellation/timeout prevents Apply. Dropping the observer's owner isolates the original operation diagnostic from a genuine cleanup diagnostic.",
+    "Stage's File reference transfers with the in-progress candidate. The writer retains both required files until upstream returns from Apply and destroys or switches the native journals. At most one no-longer-current File reference can remain until the next custom Apply or physical Writer destruction.",
+    "Cut and both nested views use existing checked callback epochs. Borrowed views saved by the application cannot access the C stack after their invocation."
+  ],
+  "evidenceScope": [
+    "The functional fixture publishes using caller-defined preparation and an atomic witness, demonstrates exact uint64 User, retains the adopted File, rejects expired views, then closes and reopens the selected generation.",
+    "A real pool gate drives pre-Apply cancel and expiration. A dropped result still executes, and a later FIFO result proves earlier callback captures retired. Tests inject allocation failure into the publisher and into native admission and preserve the earlier result.",
+    "The failure fixture verifies the original preparation exception, rejection of the current File as a candidate, and MAY_BE_COMMITTED with the original selection exception and a fenced writer.",
+    "Existing online policy, worker and wire regressions run alongside the new contract. The earlier native selector I/O fault suite is referenced by the previous-layer receipt."
+  ],
+  "benchmark": {
+    "pairsPerMode": 8,
+    "operationsPerSample": {
+      "setup": 1,
+      "skip_wait_poll": 128,
+      "publish_wait_poll": 1,
+      "retire": 1
+    },
+    "workload": "Same staged provider, matching pre-encoded BIND/OPEN and 24 empty writes, same upstream durable selector and same minimum-reclaim policy. Compare native mqttExampleCompactAsync with a named xlang Apply using measure/stageSelected/publishSelected. Alternate arm order. Initial file creation and seed writes are outside reported phases.",
+    "costs": [
+      "Custom admission adds a heap-backed publisher and an intrusive traced Future watch, generated callback/lease acquisition and release, extra typed thunk entry/exit and callback epoch plus checked diagnostic scopes. There is no bridge copy of journal bytes.",
+      "Publication adds bound method calls and callback output projection. The original selector still performs the actual generation and witness I/O. Concurrent scheduler and disk costs can dominate the end-to-end timing.",
+      "This named-callback workload covers custom Apply with the stock Prepare and Select. Application-specific closures, captured state, custom file references and custom selector I/O are covered by functional tests and do not have a separate matched benchmark in this receipt."
+    ],
+    "zeroBridgeOverheadClaim": false
+  },
+  "installedInDefaultRuntime": false,
+  "countsAsCompleteXmqttProduct": false,
+  "remaining": [
+    "The managed Prepare entry creates its candidate on a File. Passing through an arbitrary already-created native Journal is not covered.",
+    "Live Client, ACK/Inbox application flow, reconnect, Server and full-product release acceptance."
+  ],
+  "nextTransportPreflight": {
+    "scope": "Compile-only import comparison against the current host symbol registry. No transport behavior is qualified by this probe.",
+    "script": {
+      "path": "build/xmqtt-checkpoint-callbacks/probe_client.py",
+      "sha256": "c5e7f79d75704d1a7a150345223b444f97b0144c0bd1d7c863ce27216a52b11a"
+    },
+    "platforms": {
+      "win_x64": {
+        "report": {
+          "path": "build/xmqtt-checkpoint-callbacks/win-next-client/probe.json",
+          "sha256": "1e5e12d27f82bff2dd6ccb5dc1f9d1919d8fb89a7970fa6bfff6f342d8ec741f"
+        },
+        "targets": {
+          "core-client": {
+            "hostImportsCompared": 78,
+            "absentFromHostRegistry": []
+          },
+          "tcp-store": {
+            "hostImportsCompared": 85,
+            "absentFromHostRegistry": []
+          },
+          "tcp-server": {
+            "hostImportsCompared": 115,
+            "absentFromHostRegistry": [
+              "xrtNetEngineEvery"
+            ]
+          }
+        }
+      },
+      "linux_x64": {
+        "report": {
+          "path": "build/xmqtt-checkpoint-callbacks/linux-next-client/probe.json",
+          "sha256": "4a9fc968689642146a8d2bb414912bb07cca693e3225f8ed97322cb36e654496"
+        },
+        "targets": {
+          "core-client": {
+            "hostImportsCompared": 78,
+            "absentFromHostRegistry": []
+          },
+          "tcp-store": {
+            "hostImportsCompared": 85,
+            "absentFromHostRegistry": []
+          },
+          "tcp-server": {
+            "hostImportsCompared": 115,
+            "absentFromHostRegistry": [
+              "xrtNetEngineEvery"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "platforms": {
+    "win_x64": {
+      "archive": {
+        "path": "build/xmqtt-checkpoint-callbacks/candidate/xmqtt-win_x64-checkpoint-callbacks-candidate.zip",
+        "sha256": "9691ff7e00802e225cd7593f408bfe0fda81367a65a631c437a2d7ef98edf4c9"
+      },
+      "build": {
+        "path": "build/xmqtt-checkpoint-callbacks/candidate/win-native/build.json",
+        "sha256": "0441f5692f4eb02ceddf701f64eead90291bafed741388f0587a95f6dfcc5c2d"
+      },
+      "verification": {
+        "path": "build/xmqtt-checkpoint-callbacks/candidate/win-checks/checks.json",
+        "sha256": "9bdcd8df0cd7c1788a1a729e3e25677d7790bf446fea6b9534f20205ecd1e817"
+      },
+      "benchmark": {
+        "path": "build/xmqtt-checkpoint-callbacks/candidate/win-bench/bench.json",
+        "sha256": "98cc5aef96d55de24f02f042ab83fddcf1407dc118a7d5d11ec11c4b84bb02bc"
+      },
+      "host": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchain": "gcc (GCC) 16.2.0",
+      "sdkXrtSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "originalVerificationDirectory": "build\\xmqtt-checkpoint-callbacks\\candidate\\win-checks",
+      "originalBenchmarkDirectory": "build\\xmqtt-checkpoint-callbacks\\candidate\\win-bench",
+      "providers": {
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "3cd91330077543f3033a7775e37dec6d1ff395d1016390411105b22fc62d5e98",
+          "manifestSha256": "0a2cf76b871a07486f73f1ba021e2618f9dd07adb8ca37fe7c83a17650d8663a"
+        },
+        "shared": {
+          "file": "native/xmqtt_native.dll",
+          "sha256": "62d8b8859261e7765010fad4b350cc53ae2415014d65de7b9ca5a6409dc203ca",
+          "manifestSha256": "07a89fb0c2e3886a8a8765138582825490134f2a0d9ee6e35e25ceeede776771"
+        }
+      },
+      "measurements": {
+        "staticAot": {
+          "setup": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 3526650,
+              "sampleAllocationsMedian": 11.0,
+              "sampleAllocationsRange": [
+                11,
+                11
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                10,
+                10
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 3727650,
+              "sampleAllocationsMedian": 34.0,
+              "sampleAllocationsRange": [
+                34,
+                34
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                29,
+                29
+              ]
+            }
+          },
+          "skip_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 16078,
+              "sampleAllocationsMedian": 896.0,
+              "sampleAllocationsRange": [
+                896,
+                896
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                3,
+                6
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 32993,
+              "sampleAllocationsMedian": 1534.0,
+              "sampleAllocationsRange": [
+                1512,
+                1536
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                3,
+                3
+              ]
+            }
+          },
+          "publish_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 5452350,
+              "sampleAllocationsMedian": 9.0,
+              "sampleAllocationsRange": [
+                9,
+                9
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                -3,
+                0
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 5385300,
+              "sampleAllocationsMedian": 14.0,
+              "sampleAllocationsRange": [
+                14,
+                14
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                0,
+                0
+              ]
+            }
+          },
+          "retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 144150,
+              "sampleAllocationsMedian": 0.0,
+              "sampleAllocationsRange": [
+                0,
+                0
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                -16,
+                -16
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 162700,
+              "sampleAllocationsMedian": 0.0,
+              "sampleAllocationsRange": [
+                0,
+                0
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                -20,
+                -20
+              ]
+            }
+          }
+        },
+        "dynamicJit": {
+          "setup": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 4058750,
+              "sampleAllocationsMedian": 11.0,
+              "sampleAllocationsRange": [
+                11,
+                11
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                10,
+                10
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 3762500,
+              "sampleAllocationsMedian": 34.0,
+              "sampleAllocationsRange": [
+                34,
+                34
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                29,
+                29
+              ]
+            }
+          },
+          "skip_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 7359,
+              "sampleAllocationsMedian": 896.0,
+              "sampleAllocationsRange": [
+                892,
+                896
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                3,
+                6
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 20291,
+              "sampleAllocationsMedian": 1530.0,
+              "sampleAllocationsRange": [
+                1508,
+                1536
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                3,
+                3
+              ]
+            }
+          },
+          "publish_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 6224850,
+              "sampleAllocationsMedian": 9.0,
+              "sampleAllocationsRange": [
+                9,
+                9
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                -3,
+                0
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 5886900,
+              "sampleAllocationsMedian": 14.0,
+              "sampleAllocationsRange": [
+                14,
+                14
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                0,
+                0
+              ]
+            }
+          },
+          "retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 159400,
+              "sampleAllocationsMedian": 0.0,
+              "sampleAllocationsRange": [
+                0,
+                0
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                -16,
+                -16
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 169700,
+              "sampleAllocationsMedian": 0.0,
+              "sampleAllocationsRange": [
+                0,
+                0
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                -20,
+                -20
+              ]
+            }
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "archive": {
+        "path": "build/xmqtt-checkpoint-callbacks/candidate/xmqtt-linux_x64-checkpoint-callbacks-candidate.zip",
+        "sha256": "7a0d9dd7ab974bc34d919b6e8b5dd1ef2e8e69ab0799764ddc9b30c1677ece50"
+      },
+      "build": {
+        "path": "build/xmqtt-checkpoint-callbacks/candidate/linux-native/build.json",
+        "sha256": "a896e0a696b82d9b79ebe62b6c2148e8c80e55ec141ee10dc1e12e94a9d8808c"
+      },
+      "verification": {
+        "path": "build/xmqtt-checkpoint-callbacks/candidate/linux-checks/checks.json",
+        "sha256": "a9eef142d62aa71d337c0bf222527ea254831e8ed4106228cd18c4e681c15637"
+      },
+      "benchmark": {
+        "path": "build/xmqtt-checkpoint-callbacks/candidate/linux-bench/bench.json",
+        "sha256": "f485219400bdc67f0ddb79c0087daeb557437093ab9049542929ebfac4da81a7"
+      },
+      "host": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchain": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "sdkXrtSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "originalVerificationDirectory": "/var/tmp/xmqtt-checkpoint-callbacks-20261205-checks",
+      "originalBenchmarkDirectory": "/var/tmp/xmqtt-checkpoint-callbacks-20261205-bench",
+      "providers": {
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "65f629cd612ad383ed4b6737743d0045fe08ad1e9652ba8403f4bda5fbd64545",
+          "manifestSha256": "d399bb8b51455ea1d72338f100013f3b888903eb56aa813a3a1ca7eefd03f8a0"
+        },
+        "shared": {
+          "file": "native/libxmqtt_native.so",
+          "sha256": "14de0af7b2ba57705dd053dd8d3ca6a28f2dd3fd353c56350d1732c777d60b6d",
+          "manifestSha256": "2911430bef3c1252bb46ed7f20468be053c5e91f48cc726fb80aee28d315c699"
+        }
+      },
+      "measurements": {
+        "staticAot": {
+          "setup": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 1282000,
+              "sampleAllocationsMedian": 11.0,
+              "sampleAllocationsRange": [
+                11,
+                11
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                10,
+                10
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 1500000,
+              "sampleAllocationsMedian": 34.0,
+              "sampleAllocationsRange": [
+                34,
+                34
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                29,
+                29
+              ]
+            }
+          },
+          "skip_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 37698,
+              "sampleAllocationsMedian": 896.0,
+              "sampleAllocationsRange": [
+                896,
+                896
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                3,
+                3
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 45652,
+              "sampleAllocationsMedian": 1536.0,
+              "sampleAllocationsRange": [
+                1532,
+                1536
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                3,
+                3
+              ]
+            }
+          },
+          "publish_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 1443700,
+              "sampleAllocationsMedian": 9.0,
+              "sampleAllocationsRange": [
+                9,
+                9
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                0,
+                0
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 1473850,
+              "sampleAllocationsMedian": 14.0,
+              "sampleAllocationsRange": [
+                14,
+                14
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                0,
+                0
+              ]
+            }
+          },
+          "retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 116550,
+              "sampleAllocationsMedian": 0.0,
+              "sampleAllocationsRange": [
+                0,
+                0
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                -16,
+                -16
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 139850,
+              "sampleAllocationsMedian": 0.0,
+              "sampleAllocationsRange": [
+                0,
+                0
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                -20,
+                -20
+              ]
+            }
+          }
+        },
+        "dynamicJit": {
+          "setup": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 740300,
+              "sampleAllocationsMedian": 11.0,
+              "sampleAllocationsRange": [
+                11,
+                11
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                10,
+                10
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 680550,
+              "sampleAllocationsMedian": 34.0,
+              "sampleAllocationsRange": [
+                34,
+                34
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                29,
+                29
+              ]
+            }
+          },
+          "skip_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 40591,
+              "sampleAllocationsMedian": 896.0,
+              "sampleAllocationsRange": [
+                892,
+                896
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                3,
+                3
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 58007,
+              "sampleAllocationsMedian": 1536.0,
+              "sampleAllocationsRange": [
+                1524,
+                1536
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                3,
+                3
+              ]
+            }
+          },
+          "publish_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 1476300,
+              "sampleAllocationsMedian": 9.0,
+              "sampleAllocationsRange": [
+                9,
+                9
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                0,
+                0
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 1388100,
+              "sampleAllocationsMedian": 14.0,
+              "sampleAllocationsRange": [
+                14,
+                14
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                0,
+                0
+              ]
+            }
+          },
+          "retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 113700,
+              "sampleAllocationsMedian": 0.0,
+              "sampleAllocationsRange": [
+                0,
+                0
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                -16,
+                -16
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 130400,
+              "sampleAllocationsMedian": 0.0,
+              "sampleAllocationsRange": [
+                0,
+                0
+              ],
+              "sampleLiveBlocksDeltaRange": [
+                -20,
+                -20
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

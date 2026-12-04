@@ -11,6 +11,8 @@ struct XL6XmqttStoreWriter {
     XL6XmqttJournalPool* pool;
     xlir_fs_file* file;
     XL6XmqttStoreSlot* slot;
+    xlir_fs_file* retiredFile;
+    XL6XmqttCheckpointCall* deferredCheckpoints;
 };
 
 static bool stateError(cstr message)
@@ -37,6 +39,13 @@ static bool destroy(void* raw)
         writer->native = NULL;
         xlir_fs_file_drop(writer->file);
         writer->file = NULL;
+        xlir_fs_file_drop(writer->retiredFile);
+        writer->retiredFile = NULL;
+    }
+    while (writer->deferredCheckpoints) {
+        XL6XmqttCheckpointCall* call = writer->deferredCheckpoints;
+        writer->deferredCheckpoints = call->deferredNext;
+        xl6XmqttCheckpointRelease(call);
     }
     if (writer->slot) {
         writer->slot->online = false;
@@ -53,7 +62,8 @@ static bool trace(const void* raw, XL6_ModuleOwnershipVisit visit, void* context
     (void)visit;
     (void)context;
     const XL6XmqttStoreWriter* writer = raw;
-    return !writer->native && !writer->pool && !writer->file && !writer->slot;
+    return !writer->native && !writer->pool && !writer->file && !writer->slot &&
+        !writer->retiredFile && !writer->deferredCheckpoints;
 }
 
 const XL6_ForeignViewDescriptorV1 xl6XmqttStoreWriterPolicy = {
@@ -120,6 +130,37 @@ xmqttjournaladmission xl6XmqttStoreWriterCheckpoint(XL6XmqttStoreWriter* writer,
     if (attached(writer)) {
         if (writer->slot) status = mqttExampleCompactAsync(writer->native, writer->slot->native, config, timeout, &future);
         else stateError("online MQTT checkpoint requires a writer attached through a selector");
+    }
+    return xl6XmqttCommitFinishAdmission(&slot->result, saved, status, future);
+}
+
+xmqttjournaladmission xl6XmqttStoreWriterCheckpointWith(XL6XmqttStoreWriter* writer, size_t scratch,
+    size_t entries, uint64 user, XL6XmqttCheckpointApply apply, void* data, const XL6XmqttCheckpointOwner* owner,
+    XL6XmqttCheckpointCommit* slot, int64 timeout)
+{
+    xerror* saved = xrtTakeError();
+    XL6XmqttCheckpointCall* call = attached(writer) ? xl6XmqttCheckpointHold(apply, data, owner) : NULL;
+    if (!call) return xl6XmqttCommitFinishAdmission(&slot->result, saved, XMQTT_JWORK_ERROR, NULL);
+
+    call->selector = writer->slot ? writer->slot->native : NULL;
+    call->currentFile = &writer->file;
+    call->retiredFile = &writer->retiredFile;
+    const xmqttstorecheckpointrequest request = {sizeof(request), scratch, entries, xl6XmqttCheckpointApplyCut, call, user};
+    xfuture* future = NULL;
+    xmqttjournaladmission status = xmqttStoreWriteCheckpointAsync(writer->native, &request, timeout, &future);
+    if (status != XMQTT_JWORK_ACCEPTED) {
+        xerror* admissionError = xrtTakeError();
+        xl6XmqttCheckpointRelease(call);
+        xrtSetErrorTake(admissionError);
+    } else {
+        xfuturewatchresult watch = xl6XmqttCheckpointWatch(call, future);
+        if (watch == XFUTURE_WATCH_READY) xl6XmqttCheckpointRelease(call);
+        // An accepted native request keeps its original result and lifetime even
+        // if its observer is refused. Retire its owner after the writer stops.
+        if (watch == XFUTURE_WATCH_ERROR) {
+            call->deferredNext = writer->deferredCheckpoints;
+            writer->deferredCheckpoints = call;
+        }
     }
     return xl6XmqttCommitFinishAdmission(&slot->result, saved, status, future);
 }

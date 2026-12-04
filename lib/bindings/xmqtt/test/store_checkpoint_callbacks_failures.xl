@@ -1,0 +1,173 @@
+import concurrent
+import xmqtt
+
+extern "xmqttTestHoldPool" @header("worker_gate.h") @no_raise func holdPool(xmqtt.JournalPool pool) as bool
+extern "xmqttTestReleasePool" @header("worker_gate.h") @no_raise func releasePool() as bool
+extern "xmqttTestFailCheckpointCallbackAdmission" @header("online_checkpoint_peer.h") @no_raise func failAdmission(xmqtt.StoreWriter writer, xmqtt.CheckpointCommit output, uint64 budget) as bool
+
+class Witness
+    AtomicInt64 calls
+    AtomicInt64 drops
+    create(AtomicInt64 calls, AtomicInt64 drops)
+        self.calls = calls
+        self.drops = drops
+    end
+    destroy()
+        self.drops.fetchAdd(1)
+    end
+end
+
+func submit(xmqtt.StoreWriter writer, xmqtt.CheckpointCommit result, AtomicInt64 calls, AtomicInt64 drops, int64 timeout) as c_int
+    auto owner = Witness(calls, drops)
+    auto settings = xmqtt.CheckpointCommit.defaults()
+    return writer.checkpointWith(settings.MaxScratchBytes, settings.MaxEntries, uint64(0),
+        func(xmqtt.CheckpointCut cut, uint64 total, uint64 data, uint64 user) as c_int
+            owner.calls.fetchAdd(1)
+            return xmqtt.XMQTT_JOURNAL_EMPTY
+        end, result, timeout)
+end
+
+func checkQueue(xmqtt.StoreWriter writer, xmqtt.JournalPool pool)
+    auto cancelled = xmqtt.CheckpointCommit.allocate()
+    auto expired = xmqtt.CheckpointCommit.allocate()
+    auto ignored = xmqtt.CheckpointCommit.allocate()
+    auto barrier = xmqtt.CheckpointCommit.allocate()
+    auto calls = AtomicInt64()
+    auto drops = AtomicInt64()
+    assert(holdPool(pool))
+    try
+        assert(submit(writer, cancelled, calls, drops, int64(-1)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+        assert(cancelled.cancel())
+        assert(submit(writer, expired, calls, drops, int64(1)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+        assert(expired.waitFor(int64(20)) == xmqtt.XMQTT_WAIT_TIMEOUT)
+        assert(submit(writer, ignored, calls, drops, int64(-1)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+        ignored.close()
+        assert(submit(writer, barrier, calls, drops, int64(-1)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+        assert(calls.load() == 0 and drops.load() == 0)
+    finally
+        assert(releasePool())
+    end
+    assert(barrier.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto readyCancel, cancelResult = cancelled.poll()
+    auto readyExpired, expiredResult = expired.poll()
+    assert(readyCancel == 1 and cancelResult.Status == xmqtt.XMQTT_COMMIT_CANCELLED)
+    assert(readyExpired == 1 and expiredResult.Status == xmqtt.XMQTT_COMMIT_TIMEOUT)
+    assert(calls.load() == 2 and drops.load() >= 3)
+    for budget in range(2)
+        assert(failAdmission(writer, expired, uint64(budget)))
+        auto stillReady, preserved = expired.poll()
+        assert(stillReady == 1 and preserved.Status == xmqtt.XMQTT_COMMIT_TIMEOUT)
+        bool diagnostic = false
+        try
+            expired.raiseAdmissionError()
+        catch Error
+            diagnostic = true
+        end
+        assert(diagnostic)
+    end
+    cancelled.close()
+    expired.close()
+    barrier.close()
+end
+
+func checkFailures(xmqtt.StoreWriter writer, File first, xmqtt.JournalConfig jc, bytes binding)
+    auto result = xmqtt.CheckpointCommit.allocate()
+    auto settings = xmqtt.CheckpointCommit.defaults()
+    auto next = jc
+    next.Generation = uint64(2)
+    auto rejected = file.temp("", "xmqtt-callback-rejected-", ".wal")
+    auto prepareFailure = func(xmqtt.CheckpointCut cut, uint64 total, uint64 data, uint64 user) as c_int
+        auto measured, needed = cut.measure()
+        assert(measured == xmqtt.XMQTT_JOURNAL_DONE)
+        return cut.stage(func(xmqtt.CheckpointPreparation output, uint64 generation) as c_int
+            bool refused = false
+            try
+                output.openCandidate(first, next, binding)
+            catch Error
+                refused = true
+            end
+            assert(refused)
+            output.openCandidate(rejected, next, binding)
+            throw ValueError("custom preparation aborted")
+        end)
+    end
+    assert(writer.checkpointWith(settings.MaxScratchBytes, settings.MaxEntries, uint64(0), prepareFailure, result) == xmqtt.XMQTT_JWORK_ACCEPTED)
+    assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto readyFailure, failure = result.poll()
+    assert(readyFailure == 1 and failure.HasCause and failure.Effect == xmqtt.XMQTT_JOURNAL_NOT_COMMITTED)
+    bool caught = false
+    try
+        result.raiseCause()
+    catch Error e
+        assert(e.message == "custom preparation aborted")
+        caught = true
+    end
+    assert(caught)
+    rejected.close()
+
+    auto candidate = file.temp("", "xmqtt-callback-uncertain-", ".wal")
+    auto uncertain = func(xmqtt.CheckpointCut cut, uint64 total, uint64 data, uint64 user) as c_int
+        auto measured, needed = cut.measure()
+        assert(measured == xmqtt.XMQTT_JOURNAL_DONE)
+        auto staged = cut.stage(func(xmqtt.CheckpointPreparation output, uint64 generation) as c_int
+            output.openCandidate(candidate, next, binding)
+            return xmqtt.XMQTT_JOURNAL_DONE
+        end)
+        assert(staged == xmqtt.XMQTT_JOURNAL_DONE)
+        return cut.publish(func(xmqtt.CheckpointSelection output, uint64 generation) as c_int
+            output.setEffect(xmqtt.XMQTT_JOURNAL_MAY_BE_COMMITTED)
+            throw ValueError("selector durability unknown")
+        end)
+    end
+    assert(writer.checkpointWith(settings.MaxScratchBytes, settings.MaxEntries, uint64(0), uncertain, result) == xmqtt.XMQTT_JWORK_ACCEPTED)
+    assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto readyUncertain, fenced = result.poll()
+    assert(readyUncertain == 1 and fenced.HasCause and fenced.Effect == xmqtt.XMQTT_JOURNAL_MAY_BE_COMMITTED)
+    assert(fenced.StorageStatus == xmqtt.XMQTT_JOURNAL_UNCERTAIN and writer.info().Worker.Closed)
+    caught = false
+    try
+        result.raiseCause()
+    catch Error e
+        assert(e.message == "selector durability unknown")
+        caught = true
+    end
+    assert(caught)
+    auto calls = AtomicInt64()
+    auto drops = AtomicInt64()
+    assert(submit(writer, result, calls, drops, int64(-1)) == xmqtt.XMQTT_JWORK_CLOSED)
+    assert(calls.load() == 0 and drops.load() == 1)
+    assert(writer.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    writer.close()
+    candidate.close()
+    result.close()
+end
+
+func main(...) as int
+    auto first = file.temp("", "xmqtt-callback-current-", ".wal")
+    auto jc = xmqtt.Journal.defaults()
+    jc.Generation = uint64(1)
+    jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    bytes binding = b"callback-failure"
+    auto journal = xmqtt.Journal.allocate()
+    assert(journal.initialize(first, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto rc = xmqtt.StoreRecovery.defaults()
+    rc.Generation = uint64(1)
+    auto state = recovery.recover(journal, rc, binding, b"failure")
+    assert(state != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    auto writer = xmqtt.StoreWriter.allocate()
+    if state != null then
+        writer.attach(pool, journal, state, xmqtt.StoreWriter.defaults())
+        state.close()
+    end
+    journal.close()
+    recovery.close()
+    checkQueue(writer, pool)
+    checkFailures(writer, first, jc, binding)
+    pool.close()
+    first.close()
+    println("xmqtt checkpoint callbacks cancel, retire and preserve failures passed")
+    return 0
+end

@@ -212,7 +212,22 @@ CRC 用于检测损坏。调用方负责存储防篡改、避免回退、保存�
 
 `CheckpointCommit.defaults` 提供上游默认策略。`checkpointAsync` 返回队列接纳状态。接纳后使用 `waitFor` 和 `poll`，分别检查 `Status`、`StorageStatus` 和 `Effect`。回收量不足时，操作可以成功完成而没有发布新代。只有 `COMMITTED` 表示新代已发布。`MAY_BE_COMMITTED` 表示发布结果不确定，应用应等待写入器退役并从同一组文件重新恢复。`raiseAdmissionError` 读取接纳诊断，`raiseCause` 读取已完成操作的诊断。
 
-匹配的原生候选包包含 `compact_a_running_store.xl`，演示写入、在线压缩以及用选择记录重新打开。输出为 `published generation 2` 和 `reopened generation 2`。选择器与压缩策略沿用固定版本的上游 C 示例。自定义 Apply、Prepare 和 Select 回调的受管生命周期仍待接入。 [在线检查点验收](../../../dev/release-materials/provenance/xrt-xmqtt-online-checkpoint-candidate-20261205.json)
+匹配的原生候选包包含 `compact_a_running_store.xl`，演示写入、在线压缩以及用选择记录重新打开。输出为 `published generation 2` 和 `reopened generation 2`。选择器与压缩策略沿用固定版本的上游 C 示例。 [在线检查点验收](../../../dev/release-materials/provenance/xrt-xmqtt-online-checkpoint-candidate-20261205.json)
+
+#### 自定义检查点策略
+
+`StoreWriter.checkpointWith(maxScratchBytes, maxEntries, user, apply, commit, timeout)` 在同一个写入队列提交语言回调。`CheckpointApply` 依次收到 `CheckpointCut`、含日志头与帧开销的总字节数、去除固定头部后的数据字节数和调用方传入的 `uint64 User`。用 `cut.measure()` 获取候选大小。返回 `EMPTY` 跳过，或者返回最后一次检查点操作的状态。回调运行在原生写入任务上，必须先返回，写入器才能处理下一项或完成退役。
+
+| 操作 | 绑定 |
+| --- | --- |
+| `xmqttStoreCheckpointStage` | `cut.stageSelected()` 使用已绑定的 `StoreSlot`。直接从普通日志接管的写入器可调用 `cut.stage(prepare)`。 |
+| `xmqttstorecheckpointprepare` | 回调收到 `CheckpointPreparation` 和原代数。通过 `current()` 读取当前日志信息，用 `openCandidate(file, config, binding)` 在独占的备用文件创建空日志。配置沿用协议版本、schema 和绑定，代数加一。返回 `DONE` 交付候选，失败时释放已创建的候选。当前代不能安全继续写入时调用 `fence()`。 |
+| `xmqttStoreCheckpointPublish` | `cut.publishSelected()` 使用已绑定的 `StoreSlot`。直接从普通日志接管的写入器可调用 `cut.publish(select)`。 |
+| `xmqttstorecheckpointselect` | 回调收到 `CheckpointSelection` 和候选代数。`candidate()` 给出可持久化的序号、边界和校验链。潜在持久化操作开始前用 `setEffect(MAY_BE_COMMITTED)`，完成同步后设置 `COMMITTED`。返回错误时仍保留已设置的 effect。 |
+
+三个回调视图只在各自回调执行期间有效。清空或关闭结果视图后，已接纳请求仍由写入器执行或取消。回调异常可从 `CheckpointCommit.raiseCause()` 读取。备用文件继续由写入器持有，直至其日志退役。被替换或放弃的文件引用会在下一次自定义 Apply 或关闭写入器时释放。
+
+`measure_a_live_checkpoint.xl` 演示测量和按阈值跳过发布。它输出 `checkpoint skipped at generation 1`。 [回调验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-checkpoint-callbacks-candidate-20261205.json)
 
 ## 当前范围
 
