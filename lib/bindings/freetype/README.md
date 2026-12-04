@@ -525,3 +525,28 @@ the library's faces. Set `XLANG_FONT_FIXTURE` as above and run
 `test/lcd_native.c` directly with FreeType and pass the same font fixture.
 The native witness compares the rendered bytes and emits the same status,
 layout and bitmap checksums as the xlang test.
+
+Type 1 faces can read supplemental metrics with `attachFile(path)`,
+`attachMemory(bytes)`, or `attachStream(length, reader, closer)`. A file
+path uses UTF-8, including on Windows. Attachment reads are synchronous.
+The reader receives a scoped `AttachmentRead` with the absolute `offset()`
+and requested `count()`. Call `write(bytes, offset, count)` to append a
+slice to the native destination and return zero to report how many bytes
+were written. A zero-count request is a seek. Return a nonzero FreeType
+status to fail the operation. The optional closer runs when FreeType is
+done with the stream, including on read or parse failure. The face stays
+open, and operations on it are guarded while its callbacks run.
+
+`trackKerning(pointSize, degree)` returns the FreeType status and a 16.16
+adjustment in points. Pass the point size in 16.16 units as well. Pair
+kerning from an attached AFM is available through `kerning()`. When the
+Type 1 driver begins parsing a replacement, it discards the previous
+metrics, so a failed replacement may leave the face without kerning data.
+
+Set `XLANG_ATTACHMENT_FIXTURE` to `test/fixtures/attachment_fixture.afm`
+and `XLANG_MM_FONT_FIXTURE` to the Type 1 fixture listed above. Run
+`xl run examples/attachment.xl` and `xl run test/attachment.xl`.
+For a non-ASCII path test, set `XLANG_ATTACHMENT_UNICODE_FIXTURE` to a
+copy of the AFM with a non-ASCII filename. Link `test/attachment_native.c`
+with the candidate bridge and FreeType, then pass the Type 1 and AFM paths
+in that order. The native witness also injects allocation failures.

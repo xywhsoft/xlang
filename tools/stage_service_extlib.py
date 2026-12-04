@@ -80,7 +80,7 @@ def main():
             parser.error('Supply the matching FreeType include root and one FreeType runtime library')
         native_sources.extend(source / f'native/freetype_{name}.c' for name in
                               ('outline', 'raster', 'bitmap', 'variation', 'sfnt', 'cache', 'svg', 'svg_hooks',
-                               'metadata', 'metrics'))
+                               'metadata', 'metrics', 'attachment'))
     if args.name == 'libusb':
         libusb_header = next((path / 'libusb.h' for path in headers if (path / 'libusb.h').is_file()), None)
         if libusb_header is None:
@@ -142,7 +142,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.15.0', 'libusb': '2.16.0', 'webview': '2.2.0'}
+    default_versions = {'freetype': '2.16.0', 'libusb': '2.16.0', 'webview': '2.2.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
@@ -162,7 +162,7 @@ def main():
                                                   'src/variation.xl', 'src/sfnt.xl', 'src/sfnt_constants.xl',
                                                   'src/cache.xl', 'src/svg.xl', 'src/library.xl',
                                                   'src/metadata.xl', 'src/metadata_constants.xl', 'src/metrics.xl',
-                                                  'src/computations.xl', 'src/lcd.xl'))
+                                                  'src/computations.xl', 'src/lcd.xl', 'src/attachment.xl'))
         manifest['coverage']['tests'].extend(('examples/face.xl', 'test/face.xl',
                                               'examples/glyph_image.xl', 'test/glyph_images.xl',
                                               'examples/outline.xl', 'test/outline.xl',
@@ -178,7 +178,8 @@ def main():
                                               'examples/metadata.xl', 'test/metadata.xl',
                                               'examples/metrics.xl', 'test/metrics.xl',
                                               'examples/computations.xl', 'test/computations.xl',
-                                              'examples/lcd.xl', 'test/lcd.xl'))
+                                              'examples/lcd.xl', 'test/lcd.xl',
+                                              'examples/attachment.xl', 'test/attachment.xl'))
         vendor_link = f'native/{args.library[0].name}'
         manifest['links'].append(vendor_link)
         manifest['loadlibs'].append(vendor_link)

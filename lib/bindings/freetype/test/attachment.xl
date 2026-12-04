@@ -1,0 +1,145 @@
+import freetype
+
+class StreamState
+    int reads
+    int closes
+    bool guarded
+    freetype.AttachmentRead? escaped
+end
+
+func checkKerning(freetype.Face face)
+    auto glyph = face.charIndex(65)
+    auto pairError, x, y = face.kerning(glyph, glyph, freetype.FT_KERNING_UNSCALED)
+    assert(glyph != 0 and pairError == 0 and x == -35 and y == 0)
+    auto a, neutral = face.trackKerning(c_long(16 * 65536), 0)
+    auto b, loose = face.trackKerning(c_long(16 * 65536), 1)
+    auto c, first = face.trackKerning(c_long(6 * 65536), 0)
+    auto d, last = face.trackKerning(c_long(30 * 65536), 0)
+    assert(a == 0 and b == 0 and c == 0 and d == 0)
+    assert(neutral == -131072 and loose == 131072 and first == -65536 and last == -196608)
+end
+
+func checkSources(string font, string path, bytes afm)
+    auto fileFace = freetype.open(font)
+    auto unicodePath = env.get("XLANG_ATTACHMENT_UNICODE_FIXTURE") ?? path
+    assert(fileFace.attachFile(unicodePath) == 0)
+    checkKerning(fileFace)
+    assert(fileFace.attachFile(path + ".missing") != 0)
+    checkKerning(fileFace)
+    bool badPath = false
+    try
+        fileFace.attachFile(path + "\0other")
+    catch ValueError error
+        badPath = true
+    end
+    assert(badPath)
+    fileFace.close()
+
+    auto memoryFace = freetype.open(font)
+    assert(memoryFace.attachMemory(afm) == 0)
+    checkKerning(memoryFace)
+    assert(memoryFace.attachMemory(string.bytes("")) != 0)
+    auto discarded, unused = memoryFace.trackKerning(c_long(16 * 65536), 0)
+    assert(discarded != 0)
+    memoryFace.close()
+end
+
+func checkStream(string font, bytes afm)
+    auto face = freetype.open(font)
+    auto state = StreamState()
+    auto status = face.attachStream(c_ulong(afm.length), func(freetype.AttachmentRead request) as c_int
+        state.reads += 1
+        state.escaped = request
+        assert(request.written() == 0 and request.offset() <= afm.length)
+        if request.count() == 0 then return c_int(0) end
+        if not state.guarded then
+            try
+                face.close()
+            catch RuntimeError error
+                state.guarded = true
+            end
+        end
+        auto offset = c_size(request.offset())
+        auto count = c_size(request.count())
+        auto remaining = c_size(afm.length) - offset
+        if count > remaining then count = remaining end
+        assert(request.write(afm, offset, c_size(request.count() + 1)) == freetype.FT_Err_Invalid_Argument)
+        assert(request.written() == 0)
+        auto first = c_size(count / 2)
+        assert(request.write(afm, offset, first) == 0)
+        assert(request.written() == first)
+        assert(request.write(afm, c_size(offset + first), c_size(count - first)) == 0)
+        assert(request.written() == count)
+        return c_int(0)
+    end, func()
+        state.closes += 1
+    end)
+    assert(status == 0 and state.reads > 0 and state.closes == 1 and state.guarded)
+    checkKerning(face)
+    auto escaped = state.escaped
+    if escaped == null then throw RuntimeError "Expected a scoped read request" end
+    bool expired = false
+    try
+        escaped.count()
+    catch RuntimeError error
+        expired = true
+    end
+    assert(expired)
+
+    auto stopped = StreamState()
+    auto failed = face.attachStream(c_ulong(afm.length), func(freetype.AttachmentRead request) as c_int
+        stopped.reads += 1
+        return freetype.FT_Err_Invalid_Stream_Operation
+    end, func()
+        stopped.closes += 1
+    end)
+    assert(failed == freetype.FT_Err_Invalid_Stream_Operation and stopped.reads == 1 and stopped.closes == 1)
+    auto discarded, unused = face.trackKerning(c_long(16 * 65536), 0)
+    assert(discarded != 0)
+    assert(face.attachMemory(afm) == 0)
+    checkKerning(face)
+
+    auto thrown = StreamState()
+    bool caught = false
+    try
+        face.attachStream(c_ulong(afm.length), func(freetype.AttachmentRead request) as c_int
+            thrown.reads += 1
+            throw RuntimeError "AFM provider failed"
+        end, func()
+            thrown.closes += 1
+        end)
+    catch RuntimeError error
+        caught = true
+    end
+    assert(caught and thrown.reads == 1 and thrown.closes == 1)
+    assert(face.attachMemory(afm) == 0)
+    checkKerning(face)
+
+    auto shortRead = face.attachStream(c_ulong(afm.length), func(freetype.AttachmentRead request) as c_int
+        return c_int(0)
+    end)
+    assert(shortRead != 0)
+    assert(face.attachMemory(afm) == 0)
+    bool closeError = false
+    try
+        face.attachStream(c_ulong(afm.length), func(freetype.AttachmentRead request) as c_int
+            return request.write(afm, c_size(request.offset()), c_size(request.count()))
+        end, func()
+            throw ValueError "AFM closer failed"
+        end)
+    catch ValueError error
+        closeError = true
+    end
+    assert(closeError)
+    checkKerning(face)
+    face.close()
+end
+
+func main(...)
+    string font = env.get("XLANG_MM_FONT_FIXTURE") ?? ""
+    string path = env.get("XLANG_ATTACHMENT_FIXTURE") ?? ""
+    auto afm = file.readBytes(path)
+    checkSources(font, path, afm)
+    checkStream(font, afm)
+    println("FreeType attachment API ok")
+end

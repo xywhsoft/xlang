@@ -41,6 +41,7 @@ export class Face
     private point paletteColors
     private c_ushort paletteEntries
     private bool sharedLibrary
+    private bool attachingStream
 
     private create()
     end
@@ -94,7 +95,7 @@ export class Face
     end
 
     func close()
-        self.checkSvgCallback()
+        self.checkCallbacks()
         point old = self.handle
         self.handle = null
         self.paletteColors = null
@@ -108,11 +109,12 @@ export class Face
 
     private func checked() as point
         if self.handle == null then throw RuntimeError "FreeType face is closed" end
-        self.checkSvgCallback()
+        self.checkCallbacks()
         return self.handle
     end
 
-    private func checkSvgCallback()
+    private func checkCallbacks()
+        if self.attachingStream then throw RuntimeError "FreeType attachment callback is active" end
         if self.sharedLibrary and _svgOwnerBusy(self.handle) != 0 then
             throw RuntimeError "FreeType SVG callback is active"
         end
@@ -598,6 +600,31 @@ export class Face
 
     func kerning(c_uint leftGlyph, c_uint rightGlyph, c_uint mode=FT_KERNING_DEFAULT) as (c_int,c_long,c_long)
         return _kerning(_nativeFace(self.checked()), leftGlyph, rightGlyph, mode)
+    end
+
+    func trackKerning(c_long pointSize, c_int degree) as (c_int,c_long)
+        return _trackKerning(_nativeFace(self.checked()), pointSize, degree)
+    end
+
+    func attachFile(string path) as c_int
+        if string.indexOf(path, "\0") >= 0 then throw ValueError "Invalid FreeType attachment path" end
+        return _attachFile(_nativeFace(self.checked()), path)
+    end
+
+    func attachMemory(bytes data) as c_int
+        return _attachMemory(_nativeFace(self.checked()), data)
+    end
+
+    func attachStream(c_ulong length, AttachmentReader reader, AttachmentCloser? closer=null) as c_int
+        auto face = _nativeFace(self.checked())
+        c_int status = 0
+        self.attachingStream = true
+        try
+            status = _attachStream(face, length, reader, closer)
+        finally
+            self.attachingStream = false
+        end
+        return status
     end
 
     func glyphIndex(int scalar) as int

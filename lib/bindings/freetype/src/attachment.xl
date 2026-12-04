@@ -1,0 +1,15 @@
+export extern "xl_ft_attachment_request*" class AttachmentRead @header("freetype_attachment_abi.h") @lifetime("callback")
+    native point handle
+    extern "xl_ft_attachment_offset" @no_raise @c_const(0) func offset() as c_ulong
+    extern "xl_ft_attachment_count" @no_raise @c_const(0) func count() as c_ulong
+    extern "xl_ft_attachment_written" @no_raise @c_const(0) func written() as c_ulong
+    extern "xl_ft_attachment_write" @no_raise @c_span(0,"const uint8_t*","size_t") func write(bytes data, c_size offset, c_size count) as c_int
+end
+
+export typedef AttachmentReader = func(AttachmentRead) as c_int
+export typedef AttachmentCloser = func()
+
+extern "xl_ft_attach_file" @header("freetype_attachment_abi.h") @no_raise @c_cstr(1) func _attachFile(_NativeFace face, string path) as c_int
+extern "xl_ft_attach_memory" @header("freetype_attachment_abi.h") @no_raise @c_span(1,"const uint8_t*","size_t") func _attachMemory(_NativeFace face, bytes data) as c_int
+extern "xl_ft_attach_stream" @header("freetype_attachment_abi.h") @c_sync_callback(2,-1,85,"last") @c_sync_callback(3,-1,0,"last") func _attachStream(_NativeFace face, c_ulong length, AttachmentReader reader, AttachmentCloser? closer) as c_int
+extern "FT_Get_Track_Kerning" @header("freetype_attachment_abi.h") @no_raise @c_outputs(-1,3) func _trackKerning(_NativeFace face, c_long pointSize, c_int degree) as (c_int,c_long)

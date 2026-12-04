@@ -1,6 +1,7 @@
 #include "../include/freetype_stroker_abi.h"
 #include "../include/freetype_variation_abi.h"
 #include "../include/freetype_library_abi.h"
+#include "../include/freetype_attachment_abi.h"
 #include "freetype_bitmap_owner.h"
 #include "freetype_cache_owner.h"
 #include "freetype_svg_hooks.h"
@@ -66,7 +67,7 @@ static void close_font(FT_Stream stream)
     stream->descriptor.pointer = NULL;
 }
 
-static FT_Error open_font(Font *font, const char *path, long index)
+static FT_Error open_file_stream(FT_Stream stream, const char *path)
 {
     int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
     if (!count) return FT_Err_Cannot_Open_Resource;
@@ -84,14 +85,9 @@ static FT_Error open_font(Font *font, const char *path, long index)
         fclose(file);
         return FT_Err_Cannot_Open_Resource;
     }
-    font->stream.size = (unsigned long)length;
-    font->stream.descriptor.pointer = file;
-    font->stream.read = read_font;
-    font->stream.close = close_font;
-    FT_Open_Args args = {0};
-    args.flags = FT_OPEN_STREAM;
-    args.stream = &font->stream;
-    return FT_Open_Face(font->library, &args, index, &font->face);
+    *stream = (FT_StreamRec){.size = (FT_ULong)length, .descriptor.pointer = file,
+                             .read = read_font, .close = close_font};
+    return FT_Err_Ok;
 }
 #endif
 
@@ -108,9 +104,29 @@ static Font *make_font(void)
 static FT_Error open_font_path(Font *font, const char *path, FT_Long index)
 {
 #ifdef _WIN32
-    return open_font(font, path, index);
+    FT_Error status = open_file_stream(&font->stream, path);
+    if (status) return status;
+    FT_Open_Args args = {.flags = FT_OPEN_STREAM, .stream = &font->stream};
+    return FT_Open_Face(font->library, &args, index, &font->face);
 #else
     return FT_New_Face(font->library, path, index, &font->face);
+#endif
+}
+
+API FT_Error xl_ft_attach_file(FT_Face face, const char *path)
+{
+#ifdef _WIN32
+    if (!path) return FT_Err_Invalid_Argument;
+    if (!face) return FT_Err_Invalid_Face_Handle;
+    FT_StreamRec stream;
+    FT_Error status = open_file_stream(&stream, path);
+    if (status) return status;
+    FT_Open_Args args = {.flags = FT_OPEN_STREAM, .stream = &stream};
+    status = FT_Attach_Stream(face, &args);
+    close_font(&stream);
+    return status;
+#else
+    return FT_Attach_File(face, path);
 #endif
 }
 

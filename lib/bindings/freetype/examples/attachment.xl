@@ -1,0 +1,13 @@
+import freetype
+
+func main(...)
+    auto face = freetype.open(env.get("XLANG_MM_FONT_FIXTURE") ?? "")
+    auto afm = file.readBytes(env.get("XLANG_ATTACHMENT_FIXTURE") ?? "")
+    // The face extracts the metrics during the call.
+    assert(face.attachMemory(afm) == 0)
+    auto status, amount = face.trackKerning(c_long(16 * 65536), 0)
+    // The point size and the returned adjustment are 16.16 values.
+    assert(status == 0 and amount == -2 * 65536)
+    face.close()
+    println("FreeType attachment example ok")
+end

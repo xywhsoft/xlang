@@ -43,6 +43,7 @@ LEVELDB_ADMIN = {
     'examples/maintenance.xl': 'leveldb maintenance ok',
     'test/leveldb_admin.xl': 'leveldb admin ok',
 }
+FREETYPE_TRACES = {'test/computations.xl': 41, 'test/lcd.xl': 43}
 
 
 def sha256(file):
@@ -58,10 +59,16 @@ def run(cmd, env, cwd, timeout=60):
     return result.stdout.strip()
 
 
-def check_output(cmd, environ, work, expected, timeout):
+def check_output(cmd, environ, work, expected, timeout, numeric_lines=0):
     actual = run(cmd, environ, work, timeout=timeout)
-    if actual != expected:
+    if numeric_lines:
+        lines = actual.splitlines()
+        if (len(lines) != numeric_lines + 1 or lines[-1] != expected or
+            any(not value.isascii() or not value.removeprefix('-').isdecimal() for value in lines[:-1])):
+            raise RuntimeError(f'{cmd[-1]} printed {actual!r}; expected {numeric_lines} integers and {expected!r}')
+    elif actual != expected:
         raise RuntimeError(f'{cmd[-1]} printed {actual!r}; expected {expected!r}')
+    return actual
 
 
 def main():
@@ -141,6 +148,9 @@ def main():
         if 'test/lcd.xl' in metadata['coverage']['tests']:
             cases.update({'examples/lcd.xl': 'FreeType LCD example ok',
                           'test/lcd.xl': 'FreeType LCD API ok'})
+        if 'test/attachment.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/attachment.xl': 'FreeType attachment example ok',
+                          'test/attachment.xl': 'FreeType attachment API ok'})
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
@@ -235,6 +245,9 @@ def main():
             test_fixtures.append(package / 'test' / 'computations_native.c')
         if 'test/lcd.xl' in cases:
             test_fixtures.append(package / 'test' / 'lcd_native.c')
+        if 'test/attachment.xl' in cases:
+            test_fixtures.extend(package / 'test' / name for name in
+                                 ('attachment_native.c', 'fixtures/attachment_fixture.afm'))
     if args.name == 'webview' and 'test/status.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('embedding.c', 'unavailable.xl'))
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
@@ -268,6 +281,8 @@ def main():
             environ['XLANG_METADATA_FIXTURES'] = str(package / 'test' / 'fixtures')
         if 'test/metrics.xl' in cases:
             environ['XLANG_METRICS_FIXTURE'] = str(package / 'test' / 'fixtures' / 'metrics_fixture.ttf')
+        if 'test/attachment.xl' in cases:
+            environ['XLANG_ATTACHMENT_FIXTURE'] = str(package / 'test' / 'fixtures' / 'attachment_fixture.afm')
     if args.name == 'jieba':
         environ['XLANG_JIEBA_DICT'] = str(package / 'resources')
         if test_fixtures:
@@ -295,6 +310,11 @@ def main():
         deploy_env = environ.copy()
         deploy_env.pop('XLANG_PACKAGE_PATH', None)
         deploy_env[library_path] = str(work)
+        if 'test/attachment.xl' in cases:
+            unicode_attachment = work / '字距.afm'
+            shutil.copy2(environ['XLANG_ATTACHMENT_FIXTURE'], unicode_attachment)
+            environ['XLANG_ATTACHMENT_UNICODE_FIXTURE'] = str(unicode_attachment)
+            deploy_env['XLANG_ATTACHMENT_UNICODE_FIXTURE'] = str(unicode_attachment)
         for case, expected in cases.items():
             source = package / case
             executable = work / (source.stem + ('.exe' if windows else ''))
@@ -308,9 +328,12 @@ def main():
             if args.name == 'pdf':
                 environ['XLANG_PDF_FIXTURE'] = str(work / f'{path_prefix}{source.stem}-jit.pdf')
                 deploy_env['XLANG_PDF_FIXTURE'] = str(work / f'{path_prefix}{source.stem}-aot.pdf')
-            check_output([cli, 'run', source], environ, cli.parent, expected, args.timeout)
+            numeric_lines = FREETYPE_TRACES.get(case, 0) if args.name == 'freetype' else 0
+            jit_output = check_output([cli, 'run', source], environ, cli.parent, expected, args.timeout, numeric_lines)
             run([cli, 'build', source, '-o', executable], environ, cli.parent, timeout=args.timeout)
-            check_output([executable], deploy_env, work, expected, args.timeout)
+            aot_output = check_output([executable], deploy_env, work, expected, args.timeout, numeric_lines)
+            if jit_output != aot_output:
+                raise RuntimeError(f'{source} printed different JIT and standalone AOT output')
             if args.name in KV_NAMES and not all(
                 Path(context['XLANG_KV_PATH']).is_dir() for context in (environ, deploy_env)
             ):

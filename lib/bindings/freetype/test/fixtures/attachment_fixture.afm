@@ -1,0 +1,17 @@
+StartFontMetrics 4.1
+FontName XlangTestMM-Regular
+FullName Xlang Test MM Regular
+FamilyName Xlang Test MM
+Weight Regular
+StartCharMetrics 0
+EndCharMetrics
+StartKernData
+StartTrackKern 2
+TrackKern 0 8 -1 24 -3
+TrackKern 1 8 1 24 3
+EndTrackKern
+StartKernPairs 1
+KPX A A -35
+EndKernPairs
+EndKernData
+EndFontMetrics
