@@ -1,0 +1,183 @@
+import xmqtt
+
+extern "xmqttTestHoldStoreRead" @header("store_writer_peer.h") @no_raise func holdRead(xmqtt.StoreState state) as bool
+extern "xmqttTestAwaitStoreRead" @header("store_writer_peer.h") @no_raise func awaitRead() as bool
+extern "xmqttTestReleaseStoreRead" @header("store_writer_peer.h") @no_raise func releaseRead()
+
+func reading(xmqtt.StoreState state) as func() as int
+    return func() as int
+        assert(holdRead(state))
+        return 19
+    end
+end
+
+func rejected(xmqtt.StoreWriter writer, xmqtt.JournalPool pool, xmqtt.Journal journal, xmqtt.StoreState state,
+    xmqtt.StoreWriterConfig config) as bool
+    try
+        writer.attach(pool, journal, state, config)
+    catch Error
+        return true
+    end
+    return false
+end
+
+func encode(xmqtt.StoreDeltaBatch batch, xmqtt.StoreDeltaConfig config) as bytes
+    auto measured, needed = batch.measure(config)
+    assert(measured == xmqtt.XMQTT_STORE_DELTA_DONE)
+    auto buffer = Buffer(int(needed))
+    assert(buffer.resize(int(needed)))
+    auto written, size = batch.writeInto(buffer, config)
+    assert(written == xmqtt.XMQTT_STORE_DELTA_DONE and size == needed)
+    return buffer.toBytes()
+end
+
+func checkCommits(xmqtt.StoreWriter writer, xmqtt.JournalCommit kept, xmqtt.StoreDeltaConfig config, bytes clientId)
+    auto batch = xmqtt.StoreDeltaBatch.open(c_size(3), c_size(4))
+    xmqtt.StoreOperation opening
+    opening.Type = xmqtt.XMQTT_STORE_OPEN
+    opening.Epoch = uint64(1)
+    opening.Flags = xmqtt.XMQTT_STORE_DELTA_CLEAN_START
+    opening.Expiry = c_uint(60)
+    opening.WallMilliseconds = uint64(1001)
+    batch.add(opening)
+    auto result = xmqtt.JournalCommit.allocate()
+    // OPEN in a syntactically valid batch, without the first identity BIND.
+    assert(writer.appendAsync(encode(batch, config), result, int64(5000)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+    assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto ready, invalid = result.poll()
+    assert(ready == 1 and invalid.Status == xmqtt.XMQTT_COMMIT_INVALID and not invalid.AppendCalled)
+    assert(invalid.Effect == xmqtt.XMQTT_JOURNAL_NOT_COMMITTED and writer.info().Worker.Journal.Sequence == 0)
+
+    batch.clear()
+    xmqtt.StoreOperation bind
+    bind.Type = xmqtt.XMQTT_STORE_BIND
+    bind.Epoch = uint64(1)
+    bind.WallMilliseconds = uint64(1000)
+    batch.add(bind, clientId)
+    batch.add(opening)
+    xmqtt.StoreOperation accept
+    accept.Type = xmqtt.XMQTT_STORE_IN_ACCEPT
+    accept.Epoch = uint64(1)
+    accept.Key = uint64(1)
+    accept.Identifier = c_ushort(17)
+    bytes packet = b"\x34\x07\x00\x01t\x00\x11\x00z"
+    batch.add(accept, packet)
+    bytes encoded = encode(batch, config)
+    assert(writer.appendAsync(encoded, kept, int64(5000)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+    assert(kept.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto available, committed = kept.poll()
+    assert(available == 1 and committed.Status == xmqtt.XMQTT_COMMIT_OK and committed.Sequence == 1)
+    assert(committed.AppendCalled and committed.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED)
+    auto info = writer.info()
+    assert(info.State.Incoming == 1 and info.State.Inbox == 1 and info.State.LastKey == 1)
+    assert(info.Worker.Journal.Sequence == 1 and writer.copyClientId() == clientId)
+
+    auto small = Buffer(b"unchanged")
+    assert(small.resize(3))
+    auto limit, emptyView, required = writer.readInto(uint64(1), small)
+    assert(limit == xmqtt.XMQTT_STORE_LIMIT and emptyView.Key == 0 and required == packet.length)
+    assert(small.toBytes() == b"unc")
+    auto output = Buffer(int(required))
+    assert(output.resize(int(required)))
+    auto done, view, written = writer.readInto(uint64(1), output)
+    assert(done == xmqtt.XMQTT_STORE_DONE and view.Identifier == 17 and view.Qos == 2 and view.InboxPending)
+    assert(written == view.WireSize and output.toBytes() == packet)
+    auto missing, absent, unused = writer.readInto(uint64(2), output)
+    assert(missing == xmqtt.XMQTT_STORE_EMPTY and absent.Key == 0 and unused == 0 and output.toBytes() == packet)
+
+    batch.clear()
+    accept.Type = xmqtt.XMQTT_STORE_INBOX_ACK
+    accept.Identifier = c_ushort(0)
+    batch.add(accept)
+    assert(writer.appendAsync(encode(batch, config), result, int64(5000)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+    assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto readyAck, ack = result.poll()
+    assert(readyAck == 1 and ack.Status == xmqtt.XMQTT_COMMIT_OK and ack.Sequence == 2)
+    assert(writer.info().State.Inbox == 0 and writer.info().State.Incoming == 1)
+    assert(kept.copyPayload() == encoded)
+    result.close()
+    batch.close()
+end
+
+func main(...) as int
+    bytes binding = b"writer\0scope"
+    bytes clientId = b"pinned-reader"
+    auto storage = file.temp("", "xmqtt-writer-", ".wal")
+    auto journal = xmqtt.Journal.allocate()
+    auto jc = xmqtt.Journal.defaults()
+    jc.Generation = uint64(1)
+    jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    assert(journal.initialize(storage, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto config = xmqtt.StoreRecovery.defaults()
+    config.Generation = jc.Generation
+    config.WallMilliseconds = uint64(1000)
+    auto state = recovery.recover(journal, config, binding, clientId)
+    assert(state != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(16))
+    auto writer = xmqtt.StoreWriter.allocate()
+    auto settings = xmqtt.StoreWriter.defaults()
+    assert(settings.MaxScratchBytes == 1048576 and settings.MaxModelWork == 65536 and settings.Worker.MaxRequests == 128)
+    if state != null then
+        auto reader = thread(reading(state))
+        try
+            assert(awaitRead())
+            assert(rejected(writer, pool, journal, state, settings))
+            assert(journal.info().State == xmqtt.XMQTT_JOURNAL_READY)
+        finally
+            releaseRead()
+            assert(reader.waitTimeout(5000) and reader.wait() and reader.exitCode() == 19)
+        end
+        auto tooSmall = settings
+        tooSmall.MaxScratchBytes = c_size(0)
+        assert(rejected(writer, pool, journal, state, tooSmall))
+        assert(state.info().Transactions == 0 and journal.info().Sequence == 0)
+        writer.attach(pool, journal, state, settings)
+        bool gone = false
+        try
+            state.info()
+        catch Error
+            gone = true
+        end
+        assert(gone)
+        state.close()
+    end
+    auto retired, unused = journal.append(b"stale alias")
+    assert(retired == xmqtt.XMQTT_JOURNAL_STATE and unused == 0)
+    journal.close()
+    pool.close()
+    bool retainedFile = false
+    try
+        storage.close()
+    catch Error
+        retainedFile = true
+    end
+    assert(retainedFile)
+
+    auto kept = xmqtt.JournalCommit.allocate()
+    checkCommits(writer, kept, config.Delta, clientId)
+    writer.stop()
+    assert(writer.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    assert(writer.appendAsync(b"stopped", kept) == xmqtt.XMQTT_JWORK_CLOSED)
+    writer.close()
+
+    auto replay = xmqtt.Journal.allocate()
+    assert(replay.open(storage, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    config.WallMilliseconds = uint64(1002)
+    auto restored = recovery.recover(replay, config, binding, clientId)
+    assert(restored != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    replay.close()
+    recovery.close()
+    storage.close()
+    if restored != null then
+        auto restoredInfo = restored.info()
+        assert(restoredInfo.Transactions == 2 and restoredInfo.LastKey == 1 and restoredInfo.Incoming == 1 and restoredInfo.Inbox == 0)
+        restored.close()
+    end
+    auto stillReady, saved = kept.poll()
+    assert(stillReady == 1 and saved.Sequence == 1 and kept.copyPayload().length == saved.DataSize)
+    kept.close()
+    println("xmqtt live writer transfer, commit, read and replay passed")
+    return 0
+end

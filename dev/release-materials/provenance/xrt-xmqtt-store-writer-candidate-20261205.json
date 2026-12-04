@@ -1,0 +1,832 @@
+{
+  "date": "2026-12-05",
+  "scope": "Hosted MQTT typed semantic StoreWriter and exclusive Journal/StoreState transfer",
+  "previousLayer": {
+    "path": "dev/release-materials/provenance/xrt-xmqtt-store-continuity-candidate-20261205.json",
+    "sha256": "eab068e8314149bae1d2347fe9d6c1ed7c19cff800975f464f836a2b276a4280"
+  },
+  "xlangBase": "0d817eb1168b9f3bb4744610a327881bd300adf8",
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "auditedRemoteHead": "a118a9dac3fc36cde3619322b51af80ea1db1e58",
+  "equalUpstreamGitObjects": {
+    "extlibs/xmqtt": "c881c4714d9fab4f7d4f20c9c652cc5dc0da8672",
+    "single/extlibs/xmqtt.h": "65912d65a1a88d93dcc2534079cac2a5a39d11e2",
+    "single/extlibs/xmqtt_decl.h": "cfd6a36a16905d50766a62a200929b3879e0f6fc"
+  },
+  "contractHeader": {
+    "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/include/xmqtt/store_write.h",
+    "sha256": "38a01e553f5c6a7bb9e8a6e8d79759b07af8ee23e1fb6d1f77e102873641bad2",
+    "gitBytesSha256": "b46ad3e59d2aa4b5d60cc37a4025a1040f743a2787a9c4bb3ee6f4c4f15dd2d9"
+  },
+  "gitInputSha256": {
+    "lib/bindings/xmqtt/README.md": "1d9cb0f341f65fc2e036d9f13f6b73d0aa727530eb04b680a8f2a3c8f2a1315e",
+    "lib/bindings/xmqtt/bench/store_writer_reference.c": "dce99093c1185f3fbf5c774cd41393357a1cf4685d089bab27ad9e6248b0270f",
+    "lib/bindings/xmqtt/bench/store_writer_reference.h": "dc9addc31327bf93dc11223ad9667c76b1d1b78ae2b17c54265c243f195979c7",
+    "lib/bindings/xmqtt/bench/store_writer_workload.xl": "9a7ae72f14eb071370c6b196d432a2cfd8d334be045d36bcaeeb715c74e2bec2",
+    "lib/bindings/xmqtt/hosted/examples/commit_a_typed_inbox_batch.xl": "8faf52f26471c7f932e3402d3956de4d901bd36ede519376f506c9396a0b2c7d",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_store_session.h": "d7b91466ff494c9a933f05bfa4596f4108814bfa7cd294ba47359ed949ea725e",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_store_state.h": "3dabbda2266061105ede5c1f750a70c16368416326cc8bb079f79b4961cb59e6",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_store_writer.h": "8d87cc5e0ad87978f071a1911564aaf5db79755448a0d96923824bc5b3f385f4",
+    "lib/bindings/xmqtt/native/journal.c": "9c7c029051cd8a090000049348332c86c3c5a8e2b84e30b477f7a0aa1b50c9e4",
+    "lib/bindings/xmqtt/native/journal_worker.c": "3942c08d278067c548fda7ad994b7674d52454cf6ce681dd0b07ddd97d6ea959",
+    "lib/bindings/xmqtt/native/store_session.c": "a1f17f0629807483fcf5f5d82623b97a3fb8de36e1c0cf080762f3be674878f9",
+    "lib/bindings/xmqtt/native/store_state.c": "1f664657098ecbfe64986d38b45a9c552d91ffc01a0f1f659be4e7aeda3376aa",
+    "lib/bindings/xmqtt/native/store_writer.c": "cecb60539e379424fc1a4df12cf2ec29cda88b9e63c731af8678819b421957b8",
+    "lib/bindings/xmqtt/native/xmqtt_journal_internal.h": "e5c983b16504d32f480ae5856ca6326b74f5d755d2e785d11ac9eea02d005398",
+    "lib/bindings/xmqtt/native/xmqtt_store_state_internal.h": "5a54e9293c93bba972ed7e307264033f2908ad82841786038f6001ba57804136",
+    "lib/bindings/xmqtt/native/xmqtt_worker_internal.h": "9a9a5b77f301955d479693274e2d4df227ddce870df53c5434d4699c30013c60",
+    "lib/bindings/xmqtt/src/store_session.xl": "b3add0ce24186f0b768e4bf67403bfdd79f385e41a488296f1eb49a111e3cd4f",
+    "lib/bindings/xmqtt/src/store_state.xl": "eaa413adca68c6a20b75e2bfde10b04e9cd61fc9b470ab455e8dc13ed7eb2f87",
+    "lib/bindings/xmqtt/src/store_writer.xl": "2c07c43714ddc4be2f6ac7e12a6ddc3d5af948be8ae0c08a5442a164cce43307",
+    "lib/bindings/xmqtt/test/store_continuity_allocation_failures.xl": "bf42812f4b78a852abfa49ebefebc8646294e9ba48990c50ebf9c072ebb7e5c1",
+    "lib/bindings/xmqtt/test/store_continuity_peer.c": "87805d212484621c21b58229f39a650210f32ad24d8db9445ac81533401291b4",
+    "lib/bindings/xmqtt/test/store_continuity_peer.h": "7ab79e67bc671d18f3a35491028d3932496193234ed1f5216217cc3e75e7e14b",
+    "lib/bindings/xmqtt/test/store_fault_peer.c": "26ff1870fea7e43c43e44a37df02e3b2c66dcd6693137d729897e51d76eb5f40",
+    "lib/bindings/xmqtt/test/store_fault_peer.h": "e7f391cfacec6e9d94fdd0a9c1189d07772906e01c1c30f5250405b2207fcf7c",
+    "lib/bindings/xmqtt/test/store_state_allocation_failures.xl": "12ac6764858833437a59a5a96aceda79429a60a7defa390d2fdfe64d361c01a0",
+    "lib/bindings/xmqtt/test/store_writer_allocation_failures.xl": "76a0208bd89626c85509b31f2121848c1640ebec2f1d7e66e8584692891b6f14",
+    "lib/bindings/xmqtt/test/store_writer_contract.xl": "f43f71512bc69e847be2dc6144b2e1c5487a33b00147a3af5d7815621bf28353",
+    "lib/bindings/xmqtt/test/store_writer_peer.c": "196e349364a0c1cd8190b02b0168fa57b72b44bdb4198fc179b46fcdae861cac",
+    "lib/bindings/xmqtt/test/store_writer_peer.h": "28d20bace5a54e43b270e318c005898e0a77731ac05f056d3f0d21a66c50ea2d",
+    "tools/check_xmqtt_native_variants.py": "35d96717caad401b00a2a7d98fc8698b5b3cb9d7dd1ba83b97ce6ae39f0d06d9",
+    "tools/check_xmqtt_store_bench.py": "fc90448acb1256d78fb667f3a2ab72026795ac1c9e0bf5b4af4570f6ae18f65a",
+    "tools/stage_xmqtt_native.py": "1b97802390332ea356ba68ed54eb9a8128a09741aa51f952384d9c17d0acfd9e"
+  },
+  "changes": {
+    "xmqttStoreWriteConfigInit": "StoreWriter.defaults",
+    "xmqttStoreWriteCreate": "StoreWriter.allocate and attach",
+    "xmqttStoreWriteAppendAsync": "StoreWriter.appendAsync with JournalCommit",
+    "xmqttStoreWriteInfo": "StoreWriter.info and copyClientId",
+    "xmqttStoreWriteRead": "StoreWriter.readInto, status, view and required/written bytes",
+    "xmqttStoreWriteClose": "StoreWriter.stop",
+    "xmqttStoreWriteWaitFor": "StoreWriter.waitFor",
+    "xmqttStoreWriteDestroy": "StoreWriter.close"
+  },
+  "hostedPublicNativeExports": 93,
+  "privateJournalSymbolsOmitted": [
+    "xmqttJournalCheckpointLimit",
+    "xmqttJournalReplayStart",
+    "xmqttJournalWriteStart"
+  ],
+  "installedInDefaultRuntime": false,
+  "countsAsCompleteXmqttProduct": false,
+  "remaining": "Online checkpoint callbacks and generation publication, Client/ACK/Inbox/reconnect/Server integration, and multi-producer operations on a managed writer.",
+  "qualificationNotes": [
+    "The hosted Writer takes a counted JournalPool reference and moves the already counted File reference. A recover snapshot has a guarded native owner. An in-progress concurrent reader prevents immediate transfer; native constructor refusal restores both source owners. Successful transfer clears the source aliases before further calls.",
+    "Journal and StoreState adapters stamp the native destroy function from the producing provider. Writer and state imports check the provider before accessing conditional upstream native layouts. Only the hosted artifact carries STORE_WRITE and the necessary native TLS. Standalone static AOT and dynamic AOT/JIT are checked. Pure source recovery/Session/checkpoint regression is qualified without STORE_WRITE.",
+    "A JournalCommit keeps an accepted native Future after Writer, Pool and File are closed. Usual managed writer entry points remain creator-thread scoped. Upstream native concurrency was verified separately; the managed writer does not expose concurrent multiple producers.",
+    "The hosted fixture injects three native constructor allocation failures, holds a genuine reader on a different xlang thread, rejects semantic-invalid input before append, cancels and expires queued requests, checks bounded reads, and reopens the actual file after retirement.",
+    "Native writer standalone tests ran in Windows and Ubuntu WSL. Their storage-failure models are additional evidence and do not establish power-loss durability. The managed example ran with MQTT 5.0 and 3.1.1 on each platform."
+  ],
+  "benchmarkMethod": {
+    "pairs": 8,
+    "perSample": {
+      "setup": 1,
+      "append_wait_poll": 48,
+      "read_into": 12000,
+      "retire": 1
+    },
+    "workload": "Same pinned MQTT5 writer provider, ordered QoS0 admissions with pre-encoded distinct keys, same native sync barriers and Future completion, then repeated committed seven-byte wire reads into existing buffers. Initial File creation and seed BIND/OPEN writes are outside timed phases.",
+    "bridgeCosts": [
+      "Setup uses 29 debug heap allocations in xlang versus 9 for direct C, including language view/control preparation, StoreRecovery and JournalCommit. State's capsule adds its allocation and a reader CAS/release when transfer is available.",
+      "Append borrows the immutable encoded bytes during admission. The native queue performs its original input copy, owns the result and allocates its original semantic plan. No additional allocation was observed from the bridge in the 48-commit phase. Native pump allocation counts vary with wakeup and retirement scheduling.",
+      "A committed read reuses caller storage and copies the same native seven bytes. xlang performs foreign and Buffer scopes, status/result projection and call bookkeeping. Both arms report zero allocations in this phase. The timing exposes this overhead independently of file synchronization.",
+      "Retirement includes the native physical wait and pool destruction. Managed owner controls have their ordinary close and later language scope-release costs. The inter-phase heap snapshots do not include allocation/free for sample reporting, seed, initial File and read Buffer."
+    ],
+    "zeroBridgeOverheadClaim": false
+  },
+  "platforms": {
+    "win_x64": {
+      "archive": {
+        "path": "build/xmqtt-store-writer/xmqtt-win_x64-store-writer-candidate.zip",
+        "sha256": "21f1c9bc1243b30786769feabc19f694dccb3390488eefa13b76e2846375a5bd"
+      },
+      "build": {
+        "path": "build/xmqtt-store-writer/win-staged-native/build.json",
+        "sha256": "3c9e5ebe81e5a798e6250ca34a76c555a56fa57c3f4b7dd78a362ea55cfb03f0"
+      },
+      "verification": {
+        "path": "build/xmqtt-store-writer/win-variants/checks.json",
+        "sha256": "9aee70a02d9a8729435d031711a87a952fead6d7cb45bedb0005b95beb1c3051"
+      },
+      "storeRegressions": {
+        "path": "build/xmqtt-store-writer/win-store-regression/checks.json",
+        "sha256": "368f8538d3e74c4df14230678c51af85b3d1bc5e9deac57f8cde702280ac5e8a"
+      },
+      "benchmark": {
+        "path": "build/xmqtt-store-writer/win-bench/bench.json",
+        "sha256": "905cf62165f4ac7f91ed31ae627602962cef137372aac64441729370ea99c745"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "host": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "nativeProviders": {
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "a4063618b713a8b879493addea8278026c91c4033ca886a72be31cf2a1745159",
+          "manifestSha256": "11288af5b507e1d38f464f3b11fc36a72df0400073220c2308299b3dd9219391"
+        },
+        "shared": {
+          "file": "native/xmqtt_native.dll",
+          "sha256": "56fb376cf1490efe6ab7f5f341c735ec155ebbbe348fd933111aadecf9f94b0c",
+          "manifestSha256": "9a413adb4bded2263897610477d2be3c05dfe70fce7fcbe266f91df6139a7b68"
+        }
+      },
+      "sdkXrtSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "vendorNoticeIndex": {
+        "path": "build/xmqtt-store-writer/win/extlibs/xmqtt/upstream.json",
+        "sha256": "ae55aec27671c1a179eab24afcdeba12a1a59e4db8533e5a4e206f706db90f5f"
+      },
+      "jit": {
+        "contract": [
+          "auto",
+          "dynamic"
+        ],
+        "faults": [
+          "auto",
+          "dynamic"
+        ]
+      },
+      "aot": {
+        "contract": [
+          "auto",
+          "static",
+          "dynamic"
+        ],
+        "faults": [
+          "auto",
+          "static",
+          "dynamic"
+        ]
+      },
+      "sharedCheckedTeardown": [
+        "static",
+        "dynamic"
+      ],
+      "examples": {
+        "5": "committed batch 1\npending deliveries 1 wire bytes 9",
+        "311": "committed batch 1\npending deliveries 1 wire bytes 8"
+      },
+      "upstreamNativeTests": {
+        "store_pending": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_pending.c",
+            "sha256": "19ae8a78a6257b8b84d63de156e90779fd4f7bb16507c2e7ec38b864de061950",
+            "gitBytesSha256": "3c0d1a09d5020f1abd7f75575e05b29fd3568ef753e21cf8d46f28994267404f"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/win-upstream/store_pending.log",
+            "sha256": "f9781fcd30b88dea1eff51dbae3a5148135195c1ec2a1cc961ea6e8abea0fd55"
+          },
+          "passed": [
+            "[PASS] durable pending records: committed reads, stale epochs and duplicates, OOM, late commit, uncertain recovery and APP partitions"
+          ]
+        },
+        "store_write": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write.c",
+            "sha256": "dee2ffda5391cd2d3cee918d51da62325578c27206090d843ffdb10938148bdd",
+            "gitBytesSha256": "f990be254d664e2b5eee793c5983729851793c31f6f8edb39c024d96cf94c2bd"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/win-upstream/store_write.log",
+            "sha256": "68ea9840d2c61afe90753ff48472b8e45fbcd07fc9f435add20a8e0e11fb1c46"
+          },
+          "passed": [
+            "[PASS] real semantic preflight,late invalid-batch rollback,all12 transitions,model-before-Future and fresh typed recovery on both versions"
+          ]
+        },
+        "store_write_allocator": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_allocator.c",
+            "sha256": "33926d018fe554094e5181d8019acd722a6aa724391e3a46cb65d9db03d1945a",
+            "gitBytesSha256": "6cadb259bc9c0108ada0b4af1d8d5f85df1217abb04bf3fa27fba5e79a102170"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/win-upstream/store_write_allocator.log",
+            "sha256": "c61acfecee721593338e93056eba6a493e47ae512b1b0f7e0105c9bb3774e336"
+          },
+          "passed": [
+            "[PASS] real public allocator Free reentry reads complete committed state outside model gate; retired payload charged until physical free, both MQTT versions"
+          ]
+        },
+        "store_write_concurrent": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_concurrent.c",
+            "sha256": "4d1b554773fde11b8ca93d06eae383e5f7356518fd54e0f1d26b2a27647dbf35",
+            "gitBytesSha256": "97a48c51c151ad0c39f8a94e48af93c9524b202af4f58dfa663a408be7a2408f"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/win-upstream/store_write_concurrent.log",
+            "sha256": "c737468b09e9959158bd16aec371ca85a0769e58775f043198c2d3a90a2420ca"
+          },
+          "passed": [
+            "[PASS] four producers,two allocation-free readers,four host workers,128 exact typed commits and fresh full replay"
+          ]
+        },
+        "store_write_errors": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_errors.c",
+            "sha256": "4a835a72cf8e888b4a4681bea273f5fc5fa20a1f62fa840ba03ad978fea1ae83",
+            "gitBytesSha256": "7f7b8e593814f78f116fc740e405644b49f2f2d27d5b0d9136b862c7feb6e4c9"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/win-upstream/store_write_errors.log",
+            "sha256": "3e666a6fc5e57a975690bcac5e510f03119e477e463397b99c32c38912803d29"
+          },
+          "passed": [
+            "[PASS]4 actual post-sync native error-key failures preserve COMMITTED,installed model and fresh typed recovery; normal host context restored"
+          ]
+        },
+        "store_write_faults": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_faults.c",
+            "sha256": "9cc64e0c7fde9ebb6e04432db39bfbf01f815fdc25546a6983311aa40ae1bfb3",
+            "gitBytesSha256": "aae1a7c272c55812132bc168d6a5ce550676249bf88484e35cad183ae8c8b995"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/win-upstream/store_write_faults.log",
+            "sha256": "922c9fb0bbdd53bdb118a5fd47f4d69ea1fcd6282bdb571f0735262ff3722623"
+          },
+          "passed": [
+            "[PASS]44 syntactically valid illegal histories rejected before native IO,full rollback and later valid commit"
+          ]
+        },
+        "store_write_file": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_file.c",
+            "sha256": "a4831a364c86c944f27117ae001e0fde13710c0ba13ef87fa8c113e4e71738ef",
+            "gitBytesSha256": "b1eb3e2fd4ea4e1309e4df9918a200a343f4744decb7cddafa4d0b31682e3d96"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/win-upstream/store_write_file.log",
+            "sha256": "d28ec8ff8632d35ba3f2d41667e6d29cbd735d99a8009accdd65bf1b4200d73f"
+          },
+          "passed": [
+            "[PASS] 224 semantic native storage-failure models with fresh typed QoS/Inbox recovery,version5",
+            "[PASS] 224 semantic native storage-failure models with fresh typed QoS/Inbox recovery,version4"
+          ]
+        },
+        "store_write_lifetime": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_lifetime.c",
+            "sha256": "5dc4fe2a3bcf5b1ddfc06f7df8be723bad6a8edd7277c2d3aeacbf0c9e0bf94b",
+            "gitBytesSha256": "32067db0d8718e193eaefc80b9d6d1b87082880cdc2276ee7f666608dad8f23a"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/win-upstream/store_write_lifetime.log",
+            "sha256": "2bb0c1ca6d42c5c4f6b7f4d453557da893bbd9134d22d4ebf1cfe37dcc2dc0a4"
+          },
+          "passed": [
+            "[PASS]22 real quota refusals,six late COMMITTED model publications,invisible pending state and synchronous Watch physical retirement"
+          ]
+        },
+        "store_write_oom": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_oom.c",
+            "sha256": "c161bcdf140e9f50fbb9f3e1dd0762624bd97a10bd753df43df1787ca48ad592",
+            "gitBytesSha256": "57ff392e7be8dea99461d9cf11487087ee691eab637d09b9af4c2ffb0d604e49"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/win-upstream/store_write_oom.log",
+            "sha256": "930b391c5d091b648bc6a6144a856af66536a199b4d93382e6323c40e95d0696"
+          },
+          "passed": [
+            "[PASS] 3 actual constructor allocation-prefix rejections,unchanged sources/no native IO and physical refunds",
+            "[PASS] 6 actual host-worker semantic preparation allocation-prefix rejections,unchanged sources/no native IO and physical refunds"
+          ]
+        },
+        "store_write_progress": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_progress.c",
+            "sha256": "9d32ba21670670293d748f661049b07451fb59087e539c9ab97fc4a66c2f3b5d",
+            "gitBytesSha256": "ec8a53f36f65cbb00f3a09aaadcf26c5c85be1be5f1d1d466e68e3a909bf4a57"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/win-upstream/store_write_progress.log",
+            "sha256": "15f5e3a0c47adb11a1c84963888aeb5e2edfbc27b33517259421a141787f40d4"
+          },
+          "passed": [
+            "[PASS] valid tight recovery budgets retain ACK progress and reject insufficient reset reserves before ownership transfer"
+          ]
+        },
+        "store_write_transactions": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_transactions.c",
+            "sha256": "260cf271b56d337604d55b5748a9c998257e4b0c7ab6d88bec4c4295ba53b8ba",
+            "gitBytesSha256": "da593caa2fe4aa515378ff0920450744b291bec6d1363cede649d9e6b2081e8d"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/win-upstream/store_write_transactions.log",
+            "sha256": "91dd9c5e087038c815dfd6be2d77d1fe5ed6ddffe81b8e3399693aae1fe41f64"
+          },
+          "passed": [
+            "[PASS] six complete/partial-prefix transaction cases,recovery OPEN gate,late-reset rollback,existing/new id reuse and fresh full replay equivalence"
+          ]
+        },
+        "store_write_work": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_work.c",
+            "sha256": "f0e10a17525737209f25e397f4800bae84cbe5589e9d39e65b2f16ee9c981415",
+            "gitBytesSha256": "cf65428c24c38776432752bcbeb57aa1db0d70e7d72779a79c268ac3dd35fc48"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/win-upstream/store_write_work.log",
+            "sha256": "23f1bc48d4a524f3df7f3718b407033686eda39e5b0086b5b1b593f98c71d6d1"
+          },
+          "passed": [
+            "[PASS] partial reset work-budget rollback on both versions and queued invalid/valid dependent FIFO transactions"
+          ]
+        }
+      },
+      "benchmarkSummary": {
+        "staticAot": {
+          "setup": {
+            "handwrittenC": {
+              "medianNs": 1761050.0,
+              "allocationsPerSample": [
+                9
+              ]
+            },
+            "xlang": {
+              "medianNs": 1680400.0,
+              "allocationsPerSample": [
+                29
+              ]
+            }
+          },
+          "append_wait_poll": {
+            "handwrittenC": {
+              "medianNs": 1979087.5,
+              "allocationsPerSample": [
+                432
+              ]
+            },
+            "xlang": {
+              "medianNs": 2040818.75,
+              "allocationsPerSample": [
+                428,
+                432
+              ]
+            }
+          },
+          "read_into": {
+            "handwrittenC": {
+              "medianNs": 78.78,
+              "allocationsPerSample": [
+                0
+              ]
+            },
+            "xlang": {
+              "medianNs": 2732.38,
+              "allocationsPerSample": [
+                0
+              ]
+            }
+          },
+          "retire": {
+            "handwrittenC": {
+              "medianNs": 135750.0,
+              "allocationsPerSample": [
+                0
+              ]
+            },
+            "xlang": {
+              "medianNs": 161650.0,
+              "allocationsPerSample": [
+                0
+              ]
+            }
+          }
+        },
+        "dynamicJit": {
+          "setup": {
+            "handwrittenC": {
+              "medianNs": 1877600.0,
+              "allocationsPerSample": [
+                9
+              ]
+            },
+            "xlang": {
+              "medianNs": 1761100.0,
+              "allocationsPerSample": [
+                29
+              ]
+            }
+          },
+          "append_wait_poll": {
+            "handwrittenC": {
+              "medianNs": 1941926.04,
+              "allocationsPerSample": [
+                432
+              ]
+            },
+            "xlang": {
+              "medianNs": 1928192.71,
+              "allocationsPerSample": [
+                432
+              ]
+            }
+          },
+          "read_into": {
+            "handwrittenC": {
+              "medianNs": 49.61,
+              "allocationsPerSample": [
+                0
+              ]
+            },
+            "xlang": {
+              "medianNs": 1123.15,
+              "allocationsPerSample": [
+                0
+              ]
+            }
+          },
+          "retire": {
+            "handwrittenC": {
+              "medianNs": 144400.0,
+              "allocationsPerSample": [
+                0
+              ]
+            },
+            "xlang": {
+              "medianNs": 169400.0,
+              "allocationsPerSample": [
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "archive": {
+        "path": "build/xmqtt-store-writer/xmqtt-linux_x64-store-writer-candidate.zip",
+        "sha256": "92bca5ee8bcd0f70611e08fa8506866c2e6e51538ea436ea1b635d4f737cb69b"
+      },
+      "build": {
+        "path": "build/xmqtt-store-writer/linux-staged-native/build.json",
+        "sha256": "8bafc51437a0cab0524f5d822981d0df8bd084382a9522e1ae5adb4194624ef8"
+      },
+      "verification": {
+        "path": "build/xmqtt-store-writer/linux-variants/checks.json",
+        "sha256": "39a3ceb1026d8517fbdeafd35269f90a69c97afc003f2538731b4a876b4eeb27"
+      },
+      "storeRegressions": {
+        "path": "build/xmqtt-store-writer/linux-store-regression/checks.json",
+        "sha256": "7e9e88e44ca9680d6da4f9def68b6fd80e7fbbb2c9c3013f8edf9fbd5cffacf0"
+      },
+      "benchmark": {
+        "path": "build/xmqtt-store-writer/linux-bench/bench.json",
+        "sha256": "fdd507c9c1846326ca74fe8d433b4a414407c2a8f4ac94491125486c46f1d9c5"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "host": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "nativeProviders": {
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "5a4bae746f3051054594d2c83b5c5ffd9c7791f6068e4c34764399ce14b49754",
+          "manifestSha256": "d0258154f23996e4ba041e8b1e03844e8ce8e78a008efa00f71224118165202f"
+        },
+        "shared": {
+          "file": "native/libxmqtt_native.so",
+          "sha256": "59b3678b1287b24826919d2d20589244b56e5e1efee4dbc7625581865e2b009d",
+          "manifestSha256": "7a92a9f84c8e329542106ccc0fe9520b464744ed0f14feaaccccd8a9432849dd"
+        }
+      },
+      "sdkXrtSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "vendorNoticeIndex": {
+        "path": "build/xmqtt-store-writer/linux/extlibs/xmqtt/upstream.json",
+        "sha256": "ae55aec27671c1a179eab24afcdeba12a1a59e4db8533e5a4e206f706db90f5f"
+      },
+      "jit": {
+        "contract": [
+          "auto",
+          "dynamic"
+        ],
+        "faults": [
+          "auto",
+          "dynamic"
+        ]
+      },
+      "aot": {
+        "contract": [
+          "auto",
+          "static",
+          "dynamic"
+        ],
+        "faults": [
+          "auto",
+          "static",
+          "dynamic"
+        ]
+      },
+      "sharedCheckedTeardown": [
+        "static",
+        "dynamic"
+      ],
+      "examples": {
+        "5": "committed batch 1\npending deliveries 1 wire bytes 9",
+        "311": "committed batch 1\npending deliveries 1 wire bytes 8"
+      },
+      "upstreamNativeTests": {
+        "store_pending": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_pending.c",
+            "sha256": "19ae8a78a6257b8b84d63de156e90779fd4f7bb16507c2e7ec38b864de061950",
+            "gitBytesSha256": "3c0d1a09d5020f1abd7f75575e05b29fd3568ef753e21cf8d46f28994267404f"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/linux-upstream/store_pending.log",
+            "sha256": "f9781fcd30b88dea1eff51dbae3a5148135195c1ec2a1cc961ea6e8abea0fd55"
+          },
+          "passed": [
+            "[PASS] durable pending records: committed reads, stale epochs and duplicates, OOM, late commit, uncertain recovery and APP partitions"
+          ]
+        },
+        "store_write": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write.c",
+            "sha256": "dee2ffda5391cd2d3cee918d51da62325578c27206090d843ffdb10938148bdd",
+            "gitBytesSha256": "f990be254d664e2b5eee793c5983729851793c31f6f8edb39c024d96cf94c2bd"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/linux-upstream/store_write.log",
+            "sha256": "68ea9840d2c61afe90753ff48472b8e45fbcd07fc9f435add20a8e0e11fb1c46"
+          },
+          "passed": [
+            "[PASS] real semantic preflight,late invalid-batch rollback,all12 transitions,model-before-Future and fresh typed recovery on both versions"
+          ]
+        },
+        "store_write_allocator": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_allocator.c",
+            "sha256": "33926d018fe554094e5181d8019acd722a6aa724391e3a46cb65d9db03d1945a",
+            "gitBytesSha256": "6cadb259bc9c0108ada0b4af1d8d5f85df1217abb04bf3fa27fba5e79a102170"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/linux-upstream/store_write_allocator.log",
+            "sha256": "c61acfecee721593338e93056eba6a493e47ae512b1b0f7e0105c9bb3774e336"
+          },
+          "passed": [
+            "[PASS] real public allocator Free reentry reads complete committed state outside model gate; retired payload charged until physical free, both MQTT versions"
+          ]
+        },
+        "store_write_concurrent": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_concurrent.c",
+            "sha256": "4d1b554773fde11b8ca93d06eae383e5f7356518fd54e0f1d26b2a27647dbf35",
+            "gitBytesSha256": "97a48c51c151ad0c39f8a94e48af93c9524b202af4f58dfa663a408be7a2408f"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/linux-upstream/store_write_concurrent.log",
+            "sha256": "c737468b09e9959158bd16aec371ca85a0769e58775f043198c2d3a90a2420ca"
+          },
+          "passed": [
+            "[PASS] four producers,two allocation-free readers,four host workers,128 exact typed commits and fresh full replay"
+          ]
+        },
+        "store_write_errors": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_errors.c",
+            "sha256": "4a835a72cf8e888b4a4681bea273f5fc5fa20a1f62fa840ba03ad978fea1ae83",
+            "gitBytesSha256": "7f7b8e593814f78f116fc740e405644b49f2f2d27d5b0d9136b862c7feb6e4c9"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/linux-upstream/store_write_errors.log",
+            "sha256": "3e666a6fc5e57a975690bcac5e510f03119e477e463397b99c32c38912803d29"
+          },
+          "passed": [
+            "[PASS]4 actual post-sync native error-key failures preserve COMMITTED,installed model and fresh typed recovery; normal host context restored"
+          ]
+        },
+        "store_write_faults": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_faults.c",
+            "sha256": "9cc64e0c7fde9ebb6e04432db39bfbf01f815fdc25546a6983311aa40ae1bfb3",
+            "gitBytesSha256": "aae1a7c272c55812132bc168d6a5ce550676249bf88484e35cad183ae8c8b995"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/linux-upstream/store_write_faults.log",
+            "sha256": "922c9fb0bbdd53bdb118a5fd47f4d69ea1fcd6282bdb571f0735262ff3722623"
+          },
+          "passed": [
+            "[PASS]44 syntactically valid illegal histories rejected before native IO,full rollback and later valid commit"
+          ]
+        },
+        "store_write_file": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_file.c",
+            "sha256": "a4831a364c86c944f27117ae001e0fde13710c0ba13ef87fa8c113e4e71738ef",
+            "gitBytesSha256": "b1eb3e2fd4ea4e1309e4df9918a200a343f4744decb7cddafa4d0b31682e3d96"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/linux-upstream/store_write_file.log",
+            "sha256": "d28ec8ff8632d35ba3f2d41667e6d29cbd735d99a8009accdd65bf1b4200d73f"
+          },
+          "passed": [
+            "[PASS] 224 semantic native storage-failure models with fresh typed QoS/Inbox recovery,version5",
+            "[PASS] 224 semantic native storage-failure models with fresh typed QoS/Inbox recovery,version4"
+          ]
+        },
+        "store_write_lifetime": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_lifetime.c",
+            "sha256": "5dc4fe2a3bcf5b1ddfc06f7df8be723bad6a8edd7277c2d3aeacbf0c9e0bf94b",
+            "gitBytesSha256": "32067db0d8718e193eaefc80b9d6d1b87082880cdc2276ee7f666608dad8f23a"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/linux-upstream/store_write_lifetime.log",
+            "sha256": "2bb0c1ca6d42c5c4f6b7f4d453557da893bbd9134d22d4ebf1cfe37dcc2dc0a4"
+          },
+          "passed": [
+            "[PASS]22 real quota refusals,six late COMMITTED model publications,invisible pending state and synchronous Watch physical retirement"
+          ]
+        },
+        "store_write_oom": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_oom.c",
+            "sha256": "c161bcdf140e9f50fbb9f3e1dd0762624bd97a10bd753df43df1787ca48ad592",
+            "gitBytesSha256": "57ff392e7be8dea99461d9cf11487087ee691eab637d09b9af4c2ffb0d604e49"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/linux-upstream/store_write_oom.log",
+            "sha256": "930b391c5d091b648bc6a6144a856af66536a199b4d93382e6323c40e95d0696"
+          },
+          "passed": [
+            "[PASS] 3 actual constructor allocation-prefix rejections,unchanged sources/no native IO and physical refunds",
+            "[PASS] 6 actual host-worker semantic preparation allocation-prefix rejections,unchanged sources/no native IO and physical refunds"
+          ]
+        },
+        "store_write_progress": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_progress.c",
+            "sha256": "9d32ba21670670293d748f661049b07451fb59087e539c9ab97fc4a66c2f3b5d",
+            "gitBytesSha256": "ec8a53f36f65cbb00f3a09aaadcf26c5c85be1be5f1d1d466e68e3a909bf4a57"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/linux-upstream/store_write_progress.log",
+            "sha256": "15f5e3a0c47adb11a1c84963888aeb5e2edfbc27b33517259421a141787f40d4"
+          },
+          "passed": [
+            "[PASS] valid tight recovery budgets retain ACK progress and reject insufficient reset reserves before ownership transfer"
+          ]
+        },
+        "store_write_transactions": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_transactions.c",
+            "sha256": "260cf271b56d337604d55b5748a9c998257e4b0c7ab6d88bec4c4295ba53b8ba",
+            "gitBytesSha256": "da593caa2fe4aa515378ff0920450744b291bec6d1363cede649d9e6b2081e8d"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/linux-upstream/store_write_transactions.log",
+            "sha256": "91dd9c5e087038c815dfd6be2d77d1fe5ed6ddffe81b8e3399693aae1fe41f64"
+          },
+          "passed": [
+            "[PASS] six complete/partial-prefix transaction cases,recovery OPEN gate,late-reset rollback,existing/new id reuse and fresh full replay equivalence"
+          ]
+        },
+        "store_write_work": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_write_work.c",
+            "sha256": "f0e10a17525737209f25e397f4800bae84cbe5589e9d39e65b2f16ee9c981415",
+            "gitBytesSha256": "cf65428c24c38776432752bcbeb57aa1db0d70e7d72779a79c268ac3dd35fc48"
+          },
+          "log": {
+            "path": "build/xmqtt-store-writer/linux-upstream/store_write_work.log",
+            "sha256": "23f1bc48d4a524f3df7f3718b407033686eda39e5b0086b5b1b593f98c71d6d1"
+          },
+          "passed": [
+            "[PASS] partial reset work-budget rollback on both versions and queued invalid/valid dependent FIFO transactions"
+          ]
+        }
+      },
+      "benchmarkSummary": {
+        "staticAot": {
+          "setup": {
+            "handwrittenC": {
+              "medianNs": 789800.0,
+              "allocationsPerSample": [
+                9
+              ]
+            },
+            "xlang": {
+              "medianNs": 777800.0,
+              "allocationsPerSample": [
+                29
+              ]
+            }
+          },
+          "append_wait_poll": {
+            "handwrittenC": {
+              "medianNs": 74833.33,
+              "allocationsPerSample": [
+                432
+              ]
+            },
+            "xlang": {
+              "medianNs": 78286.47,
+              "allocationsPerSample": [
+                428,
+                432
+              ]
+            }
+          },
+          "read_into": {
+            "handwrittenC": {
+              "medianNs": 48.11,
+              "allocationsPerSample": [
+                0
+              ]
+            },
+            "xlang": {
+              "medianNs": 918.95,
+              "allocationsPerSample": [
+                0
+              ]
+            }
+          },
+          "retire": {
+            "handwrittenC": {
+              "medianNs": 144400.0,
+              "allocationsPerSample": [
+                0
+              ]
+            },
+            "xlang": {
+              "medianNs": 196250.0,
+              "allocationsPerSample": [
+                0
+              ]
+            }
+          }
+        },
+        "dynamicJit": {
+          "setup": {
+            "handwrittenC": {
+              "medianNs": 406850.0,
+              "allocationsPerSample": [
+                9
+              ]
+            },
+            "xlang": {
+              "medianNs": 530350.0,
+              "allocationsPerSample": [
+                29
+              ]
+            }
+          },
+          "append_wait_poll": {
+            "handwrittenC": {
+              "medianNs": 83078.12,
+              "allocationsPerSample": [
+                432
+              ]
+            },
+            "xlang": {
+              "medianNs": 91269.79,
+              "allocationsPerSample": [
+                432
+              ]
+            }
+          },
+          "read_into": {
+            "handwrittenC": {
+              "medianNs": 58.0,
+              "allocationsPerSample": [
+                0
+              ]
+            },
+            "xlang": {
+              "medianNs": 1347.96,
+              "allocationsPerSample": [
+                0
+              ]
+            }
+          },
+          "retire": {
+            "handwrittenC": {
+              "medianNs": 164350.0,
+              "allocationsPerSample": [
+                0
+              ]
+            },
+            "xlang": {
+              "medianNs": 204750.0,
+              "allocationsPerSample": [
+                0
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

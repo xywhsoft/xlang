@@ -5,6 +5,7 @@
 #include "xlang_xmqtt_store_delta.h"
 
 typedef struct XL6XmqttStoreRecovery XL6XmqttStoreRecovery;
+typedef struct XL6XmqttStoreState XL6XmqttStoreState;
 
 typedef struct XL6XmqttStoreStateConfig {
     size_t Size;
@@ -36,16 +37,17 @@ int xl6XmqttStoreRecoveryDefaults(XL6XmqttStoreStateConfig* output);
 int xl6XmqttStoreRecoveryOpen(XL6XmqttStoreRecovery** output);
 void xl6XmqttStoreRecoveryRollback(XL6XmqttStoreRecovery* recovery);
 int xl6XmqttStoreRecover(XL6XmqttStoreRecovery* recovery, XL6XmqttJournal* journal,
-    const XL6XmqttStoreStateConfig* config, xbytesview binding, xbytesview clientId, xmqttstorestate** output);
+    const XL6XmqttStoreStateConfig* config, xbytesview binding, xbytesview clientId, XL6XmqttStoreState** output);
 int xl6XmqttStoreCheckpointRecover(XL6XmqttStoreRecovery* recovery, XL6XmqttJournal* source,
     const XL6XmqttStoreStateConfig* config, xbytesview binding, xbytesview clientId, xmqttstorecheckpoint** output);
 int xl6XmqttStoreCheckpointWrite(const xmqttstorecheckpoint* checkpoint, XL6XmqttJournal* destination,
     size_t maxScratchBytes);
 int xl6XmqttStoreRecoveryStatus(const XL6XmqttStoreRecovery* recovery, int* output);
 bool xl6XmqttStoreRecoveryRaiseError(XL6XmqttStoreRecovery* recovery);
-int xl6XmqttStoreStateInfo(const xmqttstorestate* state, XL6XmqttStoreStateInfo* output);
-xvalue* xl6XmqttStoreStateCopyClientId(const xmqttstorestate* state);
-int xl6XmqttStoreStateView(const xmqttstorestate* state, xmqttstoreviewkind kind, size_t index, XL6XmqttStoreView* output);
-xvalue* xl6XmqttStoreStateCopyWire(const xmqttstorestate* state, xmqttstoreviewkind kind, size_t index);
+void xl6XmqttStoreStateRollback(XL6XmqttStoreState* state);
+int xl6XmqttStoreStateInfo(XL6XmqttStoreState* state, XL6XmqttStoreStateInfo* output);
+xvalue* xl6XmqttStoreStateCopyClientId(XL6XmqttStoreState* state);
+int xl6XmqttStoreStateView(XL6XmqttStoreState* state, xmqttstoreviewkind kind, size_t index, XL6XmqttStoreView* output);
+xvalue* xl6XmqttStoreStateCopyWire(XL6XmqttStoreState* state, xmqttstoreviewkind kind, size_t index);
 
 #endif

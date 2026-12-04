@@ -1,0 +1,134 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+extern "xmqttBenchWriterInputs" @header("store_writer_reference.h") @no_raise func nativeInputs() as bool
+extern "xmqttBenchWriterInput" @header("store_writer_reference.h") @no_raise @c_result("bytes_view") func nativeInput(c_int index) as bytes
+extern "xmqttBenchWriterOpen" @header("store_writer_reference.h") @no_raise func nativeOpen(point file) as bool
+extern "xmqttBenchWriterSeed" @header("store_writer_reference.h") @no_raise func nativeSeed() as bool
+extern "xmqttBenchWriterAppend" @header("store_writer_reference.h") @no_raise func nativeAppend(c_int count) as bool
+extern "xmqttBenchWriterRead" @header("store_writer_reference.h") @no_raise func nativeRead(c_int count, uint64 key) as bool
+extern "xmqttBenchWriterClose" @header("store_writer_reference.h") @no_raise func nativeClose() as bool
+
+func report(c_int phase, c_int mode, c_int count, uint64 start)
+    uint64 elapsed = ticks() - start
+    printCounts(phase, mode, count)
+    println("sample", phase, mode, count, elapsed, frequency())
+end
+
+func sampleNative(File storage)
+    point handle = storage.nativeHandle()
+    startCounts()
+    uint64 start = ticks()
+    assert(nativeOpen(handle))
+    report(c_int(0), c_int(0), c_int(1), start)
+    assert(nativeSeed())
+
+    startCounts()
+    start = ticks()
+    assert(nativeAppend(c_int(48)))
+    report(c_int(1), c_int(0), c_int(48), start)
+
+    startCounts()
+    start = ticks()
+    assert(nativeRead(c_int(12000), uint64(48)))
+    report(c_int(2), c_int(0), c_int(12000), start)
+
+    startCounts()
+    start = ticks()
+    assert(nativeClose())
+    report(c_int(3), c_int(0), c_int(1), start)
+end
+
+func openManaged(xmqtt.StoreWriter writer, xmqtt.JournalPool pool, File storage)
+    bytes binding = b"bench/writer"
+    bytes identity = b"bench-writer"
+    auto jc = xmqtt.Journal.defaults()
+    jc.Generation = uint64(1)
+    jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    auto config = xmqtt.StoreRecovery.defaults()
+    config.Generation = jc.Generation
+    config.WallMilliseconds = uint64(1000)
+    pool.start(c_uint(1), c_size(16))
+    auto journal = xmqtt.Journal.allocate()
+    assert(journal.initialize(storage, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto state = recovery.recover(journal, config, binding, identity)
+    assert(state != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    if state != null then
+        writer.attach(pool, journal, state, xmqtt.StoreWriter.defaults())
+        state.close()
+    end
+    journal.close()
+    recovery.close()
+end
+
+func append(xmqtt.StoreWriter writer, xmqtt.JournalCommit commit, bytes data, uint64 expectedSequence)
+    assert(writer.appendAsync(data, commit, int64(5000)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+    assert(commit.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto ready, result = commit.poll()
+    assert(ready == 1 and result.Status == xmqtt.XMQTT_COMMIT_OK and result.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED)
+    assert(result.Sequence == expectedSequence)
+end
+
+func sampleManaged(File storage, array<bytes> batches)
+    startCounts()
+    uint64 start = ticks()
+    auto pool = xmqtt.JournalPool.allocate()
+    auto writer = xmqtt.StoreWriter.allocate()
+    openManaged(writer, pool, storage)
+    auto commit = xmqtt.JournalCommit.allocate()
+    report(c_int(0), c_int(1), c_int(1), start)
+    append(writer, commit, batches[0], uint64(1))
+
+    startCounts()
+    start = ticks()
+    for index in range(48)
+        append(writer, commit, batches[index + 1], uint64(index + 2))
+    end
+    report(c_int(1), c_int(1), c_int(48), start)
+
+    auto buffer = Buffer(16)
+    assert(buffer.resize(16))
+    startCounts()
+    start = ticks()
+    for ignored in range(12000)
+        auto status, view, size = writer.readInto(uint64(48), buffer)
+        assert(status == xmqtt.XMQTT_STORE_DONE and view.Key == 48 and size == 7)
+    end
+    report(c_int(2), c_int(1), c_int(12000), start)
+    assert(buffer.toBytes()[6] == 120)
+
+    startCounts()
+    start = ticks()
+    writer.stop()
+    assert(writer.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    writer.close()
+    pool.close()
+    commit.close()
+    report(c_int(3), c_int(1), c_int(1), start)
+end
+
+func main(...) as int
+    assert(nativeInputs())
+    array<bytes> batches = []
+    for index in range(49)
+        batches.push(nativeInput(c_int(index)))
+    end
+    for trial in range(8)
+        auto first = file.temp("", "xmqtt-store-writer-bench-", ".wal")
+        auto second = file.temp("", "xmqtt-store-writer-bench-", ".wal")
+        if trial % 2 == 0 then
+            sampleNative(first)
+            sampleManaged(second, batches)
+        else
+            sampleManaged(first, batches)
+            sampleNative(second)
+        end
+        first.close()
+        second.close()
+    end
+    return 0
+end

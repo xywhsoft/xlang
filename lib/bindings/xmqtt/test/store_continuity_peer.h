@@ -10,7 +10,7 @@ int xmqttTestStoreCheckpointOom(XL6XmqttStoreRecovery* recovery, XL6XmqttJournal
     xmqttstorecheckpoint** output);
 int xmqttTestStoreCheckpointWriteOom(const xmqttstorecheckpoint* checkpoint, XL6XmqttJournal* destination,
     size_t maxScratch);
-int xmqttTestStoreSessionOom(XL6XmqttStoreSessionRestore* restore, const xmqttstorestate* state,
+int xmqttTestStoreSessionOom(XL6XmqttStoreSessionRestore* restore, XL6XmqttStoreState* state,
     const XL6XmqttSessionConfig* sessionConfig, xbytesview clientId, const XL6XmqttStoreSessionConfig* config,
     xbytesview binding, uint64 budget, XL6XmqttSession** output);
 

@@ -1,0 +1,98 @@
+import xmqtt
+
+extern "xmqttTestStoreWriterAttachOom" @header("store_writer_peer.h") @no_raise @c_ref(4) func attachOom(xmqtt.StoreWriter writer, xmqtt.JournalPool pool, xmqtt.Journal journal, xmqtt.StoreState state, xmqtt.StoreWriterConfig config, uint64 budget) as bool
+extern "xmqttTestHoldPool" @header("worker_gate.h") @no_raise func holdPool(xmqtt.JournalPool pool) as bool
+extern "xmqttTestReleasePool" @header("worker_gate.h") @no_raise func releasePool() as bool
+
+func openingBatch(xmqtt.StoreDeltaConfig config, bytes clientId) as bytes
+    auto batch = xmqtt.StoreDeltaBatch.open(c_size(2), c_size(0))
+    xmqtt.StoreOperation bind
+    bind.Type = xmqtt.XMQTT_STORE_BIND
+    bind.Epoch = uint64(1)
+    bind.WallMilliseconds = uint64(1000)
+    batch.add(bind, clientId)
+    xmqtt.StoreOperation opening
+    opening.Type = xmqtt.XMQTT_STORE_OPEN
+    opening.Epoch = uint64(1)
+    opening.Expiry = c_uint(60)
+    opening.Flags = xmqtt.XMQTT_STORE_DELTA_CLEAN_START
+    opening.WallMilliseconds = uint64(1001)
+    batch.add(opening)
+    auto measured, needed = batch.measure(config)
+    assert(measured == xmqtt.XMQTT_STORE_DELTA_DONE)
+    auto buffer = Buffer(int(needed))
+    assert(buffer.resize(int(needed)))
+    auto written, size = batch.writeInto(buffer, config)
+    assert(written == xmqtt.XMQTT_STORE_DELTA_DONE and size == needed)
+    batch.close()
+    return buffer.toBytes()
+end
+
+func main(...) as int
+    bytes binding = b"writer/faults"
+    bytes clientId = b"writer-faults"
+    auto storage = file.temp("", "xmqtt-writer-fault-", ".wal")
+    auto journal = xmqtt.Journal.allocate()
+    auto jc = xmqtt.Journal.defaults()
+    jc.Generation = uint64(1)
+    jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    assert(journal.initialize(storage, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto config = xmqtt.StoreRecovery.defaults()
+    config.Generation = jc.Generation
+    config.WallMilliseconds = uint64(1000)
+    auto state = recovery.recover(journal, config, binding, clientId)
+    assert(state != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(16))
+    auto writer = xmqtt.StoreWriter.allocate()
+    auto settings = xmqtt.StoreWriter.defaults()
+    if state != null then
+        for budget in range(3)
+            assert(attachOom(writer, pool, journal, state, settings, uint64(budget)))
+            assert(state.info().Transactions == 0 and journal.info().State == xmqtt.XMQTT_JOURNAL_READY)
+        end
+        writer.attach(pool, journal, state, settings)
+        state.close()
+    end
+    journal.close()
+    recovery.close()
+
+    bytes data = openingBatch(config.Delta, clientId)
+    auto cancelled = xmqtt.JournalCommit.allocate()
+    auto expired = xmqtt.JournalCommit.allocate()
+    auto valid = xmqtt.JournalCommit.allocate()
+    assert(holdPool(pool))
+    try
+        assert(writer.appendAsync(data, cancelled) == xmqtt.XMQTT_JWORK_ACCEPTED)
+        assert(cancelled.cancel() and cancelled.state() == xmqtt.XMQTT_FUTURE_PENDING)
+        assert(writer.appendAsync(data, expired, int64(1)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+        assert(expired.waitFor(int64(10)) == xmqtt.XMQTT_WAIT_TIMEOUT)
+        assert(writer.appendAsync(data, valid) == xmqtt.XMQTT_JWORK_ACCEPTED)
+    finally
+        assert(releasePool())
+    end
+    assert(cancelled.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    assert(expired.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    assert(valid.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto cancelReady, cancelResult = cancelled.poll()
+    auto timeoutReady, timeoutResult = expired.poll()
+    auto done, result = valid.poll()
+    assert(cancelReady == 1 and cancelResult.Status == xmqtt.XMQTT_COMMIT_CANCELLED)
+    assert(timeoutReady == 1 and timeoutResult.Status == xmqtt.XMQTT_COMMIT_TIMEOUT)
+    assert(not cancelResult.AppendCalled and cancelResult.Effect == xmqtt.XMQTT_JOURNAL_NOT_COMMITTED)
+    assert(not timeoutResult.AppendCalled and timeoutResult.Effect == xmqtt.XMQTT_JOURNAL_NOT_COMMITTED)
+    assert(done == 1 and result.Status == xmqtt.XMQTT_COMMIT_OK and result.Sequence == 1)
+    assert(writer.info().Worker.Journal.Sequence == 1 and writer.info().State.Epoch == 1)
+    writer.stop()
+    assert(writer.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    writer.close()
+    pool.close()
+    storage.close()
+    assert(cancelled.copyPayload() == data and expired.copyPayload() == data)
+    cancelled.close()
+    expired.close()
+    valid.close()
+    println("xmqtt live writer allocation rollback, cancellation and expiry passed")
+    return 0
+end

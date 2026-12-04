@@ -9,4 +9,12 @@ struct XL6XmqttJournalPool {
     size_t refs;
 };
 
+bool xl6XmqttCallScopeBegin(void* raw, void* storage);
+bool xl6XmqttCallScopeEnd(void* storage);
+bool xl6XmqttCallScopeBusy(const void* raw);
+bool xl6XmqttCallScopeAllowsClose(void* raw);
+bool xl6XmqttJournalPoolRelease(void* raw);
+xmqttjournaladmission xl6XmqttCommitFinishAdmission(XL6XmqttCommit* slot, xerror* saved,
+    xmqttjournaladmission status, xfuture* future);
+
 #endif

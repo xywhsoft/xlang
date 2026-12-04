@@ -58,7 +58,7 @@ export extern "XL6XmqttStoreView" struct StoreView @header("xlang_xmqtt_store_st
 end
 
 extern "xl6XmqttStoreRecoveryRollback" @header("xlang_xmqtt_store_state.h") @no_raise @nonblocking @c_result("local_drop") func _dropStoreRecovery(StoreRecovery value)
-extern "xmqttStoreStateDestroy" @header("xlang_xmqtt_store_state.h") @no_raise @nonblocking @c_result("local_drop") func _dropStoreState(StoreState value)
+extern "xl6XmqttStoreStateRollback" @header("xlang_xmqtt_store_state.h") @no_raise @nonblocking @c_result("local_drop") func _dropStoreState(StoreState value)
 extern "xmqttStoreCheckpointDestroy" @header("xlang_xmqtt_store_state.h") @no_raise @nonblocking @c_result("local_drop") func _dropStoreCheckpoint(StoreCheckpoint value)
 
 export extern "XL6XmqttStoreRecovery*" class StoreRecovery @header("xlang_xmqtt_store_state.h") @lifetime("owned") @policy("xl6XmqttStoreRecoveryPolicy")
@@ -78,11 +78,11 @@ export extern "xmqttstorecheckpoint*" class StoreCheckpoint @header("xlang_xmqtt
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
-export extern "xmqttstorestate*" class StoreState @header("xlang_xmqtt_store_state.h") @lifetime("owned") @policy("xl6XmqttStoreStatePolicy")
+export extern "XL6XmqttStoreState*" class StoreState @header("xlang_xmqtt_store_state.h") @lifetime("owned") @policy("xl6XmqttStoreStatePolicy")
     native point handle
-    extern "xl6XmqttStoreStateInfo" @no_raise @c_const(0) @c_output(1,1) func info() as StoreStateInfo
-    extern "xl6XmqttStoreStateCopyClientId" @c_const(0) func copyClientId() as bytes
-    extern "xl6XmqttStoreStateView" @no_raise @c_const(0) @c_outputs(-1,3) func view(c_uint kind, c_size index) as (c_int,StoreView)
-    extern "xl6XmqttStoreStateCopyWire" @c_const(0) func copyWire(c_uint kind, c_size index) as bytes?
+    extern "xl6XmqttStoreStateInfo" @no_raise @c_output(1,1) func info() as StoreStateInfo
+    extern "xl6XmqttStoreStateCopyClientId" func copyClientId() as bytes
+    extern "xl6XmqttStoreStateView" @no_raise @c_outputs(-1,3) func view(c_uint kind, c_size index) as (c_int,StoreView)
+    extern "xl6XmqttStoreStateCopyWire" func copyWire(c_uint kind, c_size index) as bytes?
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end

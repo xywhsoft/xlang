@@ -23,7 +23,7 @@ void xl6XmqttJournalRollback(XL6XmqttJournal* value)
 static bool destroy(void* raw)
 {
     XL6XmqttJournal* value = raw;
-    if (value->native && !xmqttJournalDestroy(value->native)) return false;
+    if (value->native && !value->drop(value->native)) return false;
     xrtErrorFree(value->error);
     xlir_fs_file_drop(value->file);
     xl6XmqttJournalRollback(value);
@@ -49,12 +49,16 @@ int xl6XmqttJournalDefaults(XL6XmqttJournalConfig* output)
 int xl6XmqttJournalAllocate(XL6XmqttJournal** output)
 {
     *output = xrtCalloc(1, sizeof(**output));
-    return *output ? 0 : -1;
+    if (!*output) return -1;
+    (*output)->drop = xmqttJournalDestroy;
+    return 0;
 }
 
 static bool begin(XL6XmqttJournal* value)
 {
     if (!allowClose(value)) return false;
+    if (value->drop != xmqttJournalDestroy)
+        return journalError(XERR_STATE, "MQTT journal belongs to another native provider");
     value->active = true;
     return true;
 }
@@ -156,6 +160,20 @@ static bool attached(const XL6XmqttJournal* value)
 {
     if (value->transferred) return journalError(XERR_STATE, "MQTT journal was transferred to a worker");
     return value->native || journalError(XERR_STATE, "MQTT journal has no open file");
+}
+
+xlir_fs_file* xl6XmqttJournalTransfer(XL6XmqttJournal* value)
+{
+    xlir_fs_file* file = value->file;
+    value->native = NULL;
+    value->file = NULL;
+    value->transferred = true;
+    value->hasCurrent = false;
+    value->current = (xmqttjournalrecord){0};
+    xrtErrorFree(value->error);
+    value->error = NULL;
+    value->failed = false;
+    return file;
 }
 
 int xl6XmqttJournalNext(XL6XmqttJournal* value, XL6XmqttJournalRecordInfo* output)

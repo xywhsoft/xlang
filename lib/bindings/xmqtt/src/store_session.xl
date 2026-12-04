@@ -12,8 +12,8 @@ export extern "XL6XmqttStoreSessionRestore*" class StoreSessionRestore @header("
     native point handle
     static extern "xl6XmqttStoreSessionDefaults" @no_raise @c_output(0,1) func defaults() as StoreSessionConfig
     static extern "xl6XmqttStoreSessionRestoreOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropStoreSessionRestore) func open() as StoreSessionRestore
-    extern "xl6XmqttStoreSessionRestore" @no_raise @c_const(1) @c_ref(1) @c_bytes_view(2) @c_ref(3) @c_bytes_view(4) @c_result("owned_view") @factory(6,0,_dropSession) func restore(StoreState state, SessionConfig sessionConfig, bytes clientId, StoreSessionConfig config, bytes binding) as Session?
-    extern "xl6XmqttStoreSessionRestoreAssigned" @no_raise @c_const(1) @c_ref(1) @c_ref(2) @c_bytes_view(3) @c_result("owned_view") @factory(5,0,_dropSession) func restoreAssigned(StoreState state, SessionConfig sessionConfig, StoreSessionConfig config, bytes binding) as Session?
+    extern "xl6XmqttStoreSessionRestore" @no_raise @c_ref(1) @c_bytes_view(2) @c_ref(3) @c_bytes_view(4) @c_result("owned_view") @factory(6,0,_dropSession) func restore(StoreState state, SessionConfig sessionConfig, bytes clientId, StoreSessionConfig config, bytes binding) as Session?
+    extern "xl6XmqttStoreSessionRestoreAssigned" @no_raise @c_ref(1) @c_ref(2) @c_bytes_view(3) @c_result("owned_view") @factory(5,0,_dropSession) func restoreAssigned(StoreState state, SessionConfig sessionConfig, StoreSessionConfig config, bytes binding) as Session?
     extern "xl6XmqttStoreSessionRestoreStatus" @no_raise @c_const(0) @c_output(1,1) func status() as c_int
     extern "xl6XmqttStoreSessionRestoreRaiseError" @no_raise @c_result("bool_status") func raiseError()
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()

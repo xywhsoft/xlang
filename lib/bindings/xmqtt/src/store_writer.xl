@@ -1,0 +1,29 @@
+export extern "xmqttstorewriteconfig" struct StoreWriterConfig @header("xlang_xmqtt_store_writer.h")
+    c_size Size
+    c_size MaxScratchBytes
+    c_size MaxModelWork
+    JournalWorkerConfig Worker
+end
+
+export extern "XL6XmqttStoreWriterInfo" struct StoreWriterInfo @header("xlang_xmqtt_store_writer.h")
+    c_size Size
+    c_size ScratchBytes
+    StoreStateInfo State
+    JournalWorkerInfo Worker
+end
+
+extern "xl6XmqttStoreWriterRollback" @header("xlang_xmqtt_store_writer.h") @no_raise @nonblocking @c_result("local_drop") func _dropStoreWriter(StoreWriter value)
+
+export extern "XL6XmqttStoreWriter*" class StoreWriter @header("xlang_xmqtt_store_writer.h") @lifetime("owned") @policy("xl6XmqttStoreWriterPolicy") @scope("XL6XmqttCallScope")
+    native point handle
+    static extern "xl6XmqttStoreWriterDefaults" @no_raise @c_output(0,1) func defaults() as StoreWriterConfig
+    static extern "xl6XmqttStoreWriterAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropStoreWriter) func allocate() as StoreWriter
+    extern "xl6XmqttStoreWriterAttach" @no_raise @c_ref(3) @c_result("bool_status") func attach(JournalPool pool, Journal journal, StoreState state, StoreWriterConfig config)
+    extern "xl6XmqttStoreWriterAppend" @no_raise @c_bytes_view(0) func appendAsync(bytes data, JournalCommit slot, int64 timeout=-1) as c_int
+    extern "xl6XmqttStoreWriterInfo" @no_raise @c_output(1,1) func info() as StoreWriterInfo
+    extern "xl6XmqttStoreWriterCopyClientId" func copyClientId() as bytes
+    extern "xl6XmqttStoreWriterRead" @no_raise @c_span(1,"void*","size_t") @c_outputs(-1,4,5) func readInto(uint64 key, Buffer output) as (c_int,StoreView,c_size)
+    extern "xl6XmqttStoreWriterStop" @no_raise @c_result("bool_status") func stop()
+    extern "xl6XmqttStoreWriterWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

@@ -19,10 +19,10 @@ extern const XL6_ForeignViewDescriptorV1 xl6XmqttStoreSessionRestorePolicy;
 int xl6XmqttStoreSessionDefaults(XL6XmqttStoreSessionConfig* output);
 int xl6XmqttStoreSessionRestoreOpen(XL6XmqttStoreSessionRestore** output);
 void xl6XmqttStoreSessionRestoreRollback(XL6XmqttStoreSessionRestore* restore);
-int xl6XmqttStoreSessionRestore(XL6XmqttStoreSessionRestore* restore, const xmqttstorestate* state,
+int xl6XmqttStoreSessionRestore(XL6XmqttStoreSessionRestore* restore, XL6XmqttStoreState* state,
     const XL6XmqttSessionConfig* sessionConfig, xbytesview clientId, const XL6XmqttStoreSessionConfig* config,
     xbytesview binding, XL6XmqttSession** output);
-int xl6XmqttStoreSessionRestoreAssigned(XL6XmqttStoreSessionRestore* restore, const xmqttstorestate* state,
+int xl6XmqttStoreSessionRestoreAssigned(XL6XmqttStoreSessionRestore* restore, XL6XmqttStoreState* state,
     const XL6XmqttSessionConfig* sessionConfig, const XL6XmqttStoreSessionConfig* config, xbytesview binding,
     XL6XmqttSession** output);
 int xl6XmqttStoreSessionRestoreStatus(const XL6XmqttStoreSessionRestore* restore, int* output);

@@ -21,9 +21,9 @@ static bool stateError(cstr message)
     return false;
 }
 
-/* All three creator-thread owners have an initial active member. Guard their
+/* Creator-thread owners have an initial active member. Guard their
  * backing slots against same-thread reentry from a native diagnostic hook. */
-static bool enterExclusive(void* raw, void* storage)
+bool xl6XmqttCallScopeBegin(void* raw, void* storage)
 {
     bool* active = raw;
     if (*active) return stateError("MQTT journal worker resource is already in use");
@@ -32,21 +32,21 @@ static bool enterExclusive(void* raw, void* storage)
     return true;
 }
 
-static bool leaveExclusive(void* storage)
+bool xl6XmqttCallScopeEnd(void* storage)
 {
     *(((XL6XmqttCallScope*)storage)->active) = false;
     return true;
 }
 
-static bool scopeBusy(const void* raw)
+bool xl6XmqttCallScopeBusy(const void* raw)
 {
     const bool* active = raw;
     return *active;
 }
 
-static bool allowClose(void* raw)
+bool xl6XmqttCallScopeAllowsClose(void* raw)
 {
-    return !scopeBusy(raw) || stateError("MQTT journal worker resource is already in use");
+    return !xl6XmqttCallScopeBusy(raw) || stateError("MQTT journal worker resource is already in use");
 }
 
 int xl6XmqttJournalPoolAllocate(XL6XmqttJournalPool** output)
@@ -59,7 +59,7 @@ int xl6XmqttJournalPoolAllocate(XL6XmqttJournalPool** output)
 
 void xl6XmqttJournalPoolRollback(XL6XmqttJournalPool* pool) { xrtFree(pool); }
 
-static bool releasePool(void* raw)
+bool xl6XmqttJournalPoolRelease(void* raw)
 {
     XL6XmqttJournalPool* pool = raw;
     if (pool->refs > 1) {
@@ -118,7 +118,7 @@ static bool destroyWorker(void* raw)
         xlir_fs_file_drop(worker->file);
         worker->file = NULL;
     }
-    if (worker->pool && !releasePool(worker->pool)) return false;
+    if (worker->pool && !xl6XmqttJournalPoolRelease(worker->pool)) return false;
     xl6XmqttWorkerRollback(worker);
     return true;
 }
@@ -126,7 +126,7 @@ static bool destroyWorker(void* raw)
 bool xl6XmqttWorkerAttach(XL6XmqttWorker* worker, XL6XmqttJournalPool* pool, XL6XmqttJournal* journal,
     const xmqttjournalworkerconfig* config)
 {
-    if (worker->pool || journal->active || !journal->native || !pool->native)
+    if (worker->pool || journal->active || !xl6XmqttJournalHasNative(journal) || !pool->native)
         return stateError("MQTT worker attachment requires an empty worker, a journal and a started pool");
     if (pool->refs == SIZE_MAX) return stateError("MQTT journal pool reference limit reached");
 
@@ -135,15 +135,7 @@ bool xl6XmqttWorkerAttach(XL6XmqttWorker* worker, XL6XmqttJournalPool* pool, XL6
     if (accepted) {
         ++pool->refs;
         worker->pool = pool;
-        worker->file = journal->file;
-        journal->native = NULL;
-        journal->file = NULL;
-        journal->transferred = true;
-        journal->hasCurrent = false;
-        journal->current = (xmqttjournalrecord){0};
-        xrtErrorFree(journal->error);
-        journal->error = NULL;
-        journal->failed = false;
+        worker->file = xl6XmqttJournalTransfer(journal);
     }
     journal->active = false;
     return accepted;
@@ -168,14 +160,21 @@ xmqttjournaladmission xl6XmqttWorkerAppend(XL6XmqttWorker* worker, xbytesview da
     xerror* saved = xrtTakeError();
     xmqttjournaladmission status = attached(worker) ? xmqttJournalWorkerAppendAsync(worker->native, data, timeout, &future)
                                                    : XMQTT_JWORK_ERROR;
+    return xl6XmqttCommitFinishAdmission(slot, saved, status, future);
+}
+
+xmqttjournaladmission xl6XmqttCommitFinishAdmission(XL6XmqttCommit* slot, xerror* saved,
+    xmqttjournaladmission status, xfuture* future)
+{
+    xerror* current = NULL;
+    if (!xrtTrySwapErrorTake(saved, &current)) {
+        current = xrtTakeError();
+        xrtSetErrorTake(saved);
+    }
     xrtErrorFree(slot->admissionError);
     slot->rejectedWithError = status == XMQTT_JWORK_ERROR;
-    slot->admissionError = xrtTakeError();
-    if (!slot->rejectedWithError) {
-        xrtErrorFree(slot->admissionError);
-        slot->admissionError = NULL;
-    }
-    xrtSetErrorTake(saved);
+    slot->admissionError = slot->rejectedWithError ? current : NULL;
+    if (!slot->rejectedWithError) xrtErrorFree(current);
     if (status == XMQTT_JWORK_ACCEPTED) replaceFuture(slot, future);
     return status;
 }
@@ -327,9 +326,9 @@ const XL6_ForeignViewDescriptorV1 xl6XmqttJournalPoolPolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xmqtt.journal.pool", .watchAlignment = 1,
     .callBytes = sizeof(XL6XmqttCallScope), .callAlignment = _Alignof(XL6XmqttCallScope),
-    .Destroy = releasePool, .TraceRaw = tracePool,
-    .CallBegin = enterExclusive, .CallEnd = leaveExclusive,
-    .Busy = scopeBusy, .RequestClose = allowClose,
+    .Destroy = xl6XmqttJournalPoolRelease, .TraceRaw = tracePool,
+    .CallBegin = xl6XmqttCallScopeBegin, .CallEnd = xl6XmqttCallScopeEnd,
+    .Busy = xl6XmqttCallScopeBusy, .RequestClose = xl6XmqttCallScopeAllowsClose,
     .flags = XL6_FOREIGN_VIEW_DESTROY_OWNS_NATIVE_SCOPE | XL6_FOREIGN_VIEW_DESTROY_REPORTS_FAILURE |
              XL6_FOREIGN_VIEW_CONTINUABLE_FINALIZE
 };
@@ -339,8 +338,8 @@ const XL6_ForeignViewDescriptorV1 xl6XmqttWorkerPolicy = {
     .family = "xmqtt.journal.worker", .watchAlignment = 1,
     .callBytes = sizeof(XL6XmqttCallScope), .callAlignment = _Alignof(XL6XmqttCallScope),
     .Destroy = destroyWorker, .TraceRaw = traceWorker,
-    .CallBegin = enterExclusive, .CallEnd = leaveExclusive,
-    .Busy = scopeBusy, .RequestClose = allowClose,
+    .CallBegin = xl6XmqttCallScopeBegin, .CallEnd = xl6XmqttCallScopeEnd,
+    .Busy = xl6XmqttCallScopeBusy, .RequestClose = xl6XmqttCallScopeAllowsClose,
     .flags = XL6_FOREIGN_VIEW_DESTROY_OWNS_NATIVE_SCOPE | XL6_FOREIGN_VIEW_DESTROY_REPORTS_FAILURE |
              XL6_FOREIGN_VIEW_CONTINUABLE_FINALIZE
 };
@@ -350,6 +349,7 @@ const XL6_ForeignViewDescriptorV1 xl6XmqttCommitPolicy = {
     .family = "xmqtt.journal.commit", .watchAlignment = 1,
     .callBytes = sizeof(XL6XmqttCallScope), .callAlignment = _Alignof(XL6XmqttCallScope),
     .Destroy = destroyCommit, .TraceRaw = traceCommit,
-    .CallBegin = enterExclusive, .CallEnd = leaveExclusive, .Busy = scopeBusy, .RequestClose = allowClose,
+    .CallBegin = xl6XmqttCallScopeBegin, .CallEnd = xl6XmqttCallScopeEnd,
+    .Busy = xl6XmqttCallScopeBusy, .RequestClose = xl6XmqttCallScopeAllowsClose,
     .flags = XL6_FOREIGN_VIEW_DESTROY_OWNS_NATIVE_SCOPE
 };

@@ -31,7 +31,8 @@ def build_variants(package, sdk, work):
     header = package / "include/xlang_xmqtt.h"
     write_text(header, header.read_text(encoding="utf-8").replace(
         "#define XMQTT_MODULE_XMQTT_JOURNAL\n",
-        "#define XMQTT_MODULE_XMQTT_JOURNAL\n#define XMQTT_MODULE_XMQTT_JOURNAL_WORKER\n"))
+        "#define XMQTT_MODULE_XMQTT_JOURNAL\n#define XMQTT_MODULE_XMQTT_JOURNAL_WORKER\n"
+        "#define XMQTT_MODULE_XMQTT_STORE_WRITE\n"))
     sdk_sha = sha256(sdk / "xrt.h")
     write_text(package / "include/xmqtt_host_header_sha.h", f'#define XMQTT_HOST_HEADER_SHA256 "{sdk_sha}"\n')
     shutil.copy2(HOSTED / "xmqtt_native_host.h", package / "include/xmqtt_native_host.h")
@@ -68,14 +69,16 @@ def build_variants(package, sdk, work):
     # Cross-module journal probes are declared only in an upstream internal
     # header. Keep them private to the native artifact.
     exports = sorted(set(re.findall(r"^\w+\s+T\s+(xmqtt(?!Internal)\w+)$", symbols, re.M))
-                     - {"xmqttJournalReplayStart", "xmqttJournalCheckpointLimit"})
+                     - {"xmqttJournalReplayStart", "xmqttJournalCheckpointLimit", "xmqttJournalWriteStart"})
     new_exports = {"xmqttStoreDeltaConfigInit", "xmqttStoreDeltaSize", "xmqttStoreDeltaWrite", "xmqttStoreDeltaRead",
                    "xmqttStoreStateConfigInit", "xmqttStoreStateRecover", "xmqttStoreStateInfo",
                    "xmqttStoreStateView", "xmqttStoreStateDestroy", "xmqttStoreSessionConfigInit",
                    "xmqttStoreSessionRestore", "xmqttStoreSessionRestoreAssigned", "xmqttStoreCheckpointRecover",
-                   "xmqttStoreCheckpointWrite", "xmqttStoreCheckpointDestroy"}
-    if len(exports) != 85 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
-        raise ValueError("the staged MQTT native API differs from the audited 85 symbols")
+                   "xmqttStoreCheckpointWrite", "xmqttStoreCheckpointDestroy", "xmqttStoreWriteConfigInit",
+                   "xmqttStoreWriteCreate", "xmqttStoreWriteAppendAsync", "xmqttStoreWriteInfo", "xmqttStoreWriteRead",
+                   "xmqttStoreWriteClose", "xmqttStoreWriteWaitFor", "xmqttStoreWriteDestroy"}
+    if len(exports) != 93 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
+        raise ValueError("the staged MQTT native API differs from the audited 93 symbols")
     binary = package / "native" / ("xmqtt_native.dll" if windows else "libxmqtt_native.so")
     shared_exports = sorted([*exports, "xl6XmqttNativeBindV1"])
     if windows:
@@ -91,8 +94,8 @@ def build_variants(package, sdk, work):
         raise ValueError("the shared object has an unexpected export table")
 
     runtime["cSources"].remove("native/xmqtt.c")
-    runtime["cSources"].append("native/journal_worker.c")
-    runtime["xlSources"] += ["src/journal_worker.xl", "src/host_bootstrap.xl"]
+    runtime["cSources"] += ["native/journal_worker.c", "native/store_writer.c"]
+    runtime["xlSources"] += ["src/journal_worker.xl", "src/store_writer.xl", "src/host_bootstrap.xl"]
     static = deepcopy(manifest)
     static_dir = package / "native/static"
     static_dir.mkdir()

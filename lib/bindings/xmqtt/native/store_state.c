@@ -1,4 +1,4 @@
-#include "xlang_xmqtt_store_state.h"
+#include "xmqtt_store_state_internal.h"
 #include "xmqtt_journal_internal.h"
 
 struct XL6XmqttStoreRecovery {
@@ -6,6 +6,17 @@ struct XL6XmqttStoreRecovery {
     xmqttstorestatus status;
     bool active, hasStatus, failed;
 };
+
+struct XL6XmqttStoreState {
+    xatomic32 readers;
+    xmqttstorestate* native;
+    void (*drop)(xmqttstorestate*);
+};
+
+#if defined(XMQTT_FEATURE_XMQTT_STORE_WRITE)
+#define STORE_STATE_TRANSFERRING (UINT32_MAX - 1)
+#define STORE_STATE_TRANSFERRED UINT32_MAX
+#endif
 
 static bool recoveryError(cstr text)
 {
@@ -31,9 +42,15 @@ static bool destroyRecovery(void* raw)
     return true;
 }
 
+void xl6XmqttStoreStateRollback(XL6XmqttStoreState* value)
+{
+    if (value->native) value->drop(value->native);
+    xrtFree(value);
+}
+
 static bool destroyState(void* raw)
 {
-    xmqttStoreStateDestroy(raw);
+    xl6XmqttStoreStateRollback(raw);
     return true;
 }
 
@@ -49,8 +66,8 @@ const XL6_ForeignViewDescriptorV1 xl6XmqttStoreRecoveryPolicy = {
     .Destroy = destroyRecovery, .RequestClose = allowClose
 };
 
-/* Recovery publishes only immutable entries and has no retained File, Journal
- * or language references. Each foreign call pins the entire unique state. */
+/* The view pins the capsule for the duration of each call. The reader counter
+ * separately excludes native ownership transfer while a borrow is active. */
 const XL6_ForeignViewDescriptorV1 xl6XmqttStoreStatePolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xmqtt.store_state", .watchAlignment = 1, .callAlignment = 1,
@@ -105,7 +122,8 @@ static int finish(XL6XmqttStoreRecovery* recovery, xerror* previous, xmqttstores
 
 static bool beginReplay(XL6XmqttJournal* journal)
 {
-    if (!journal->native || journal->active) return recoveryError("MQTT store recovery needs an idle, attached journal");
+    if (!xl6XmqttJournalHasNative(journal) || journal->active)
+        return recoveryError("MQTT store recovery needs an idle journal from the same provider");
     journal->active = true;
     journal->hasCurrent = false;
     return true;
@@ -120,14 +138,22 @@ static xmqttstorestateconfig nativeConfig(const XL6XmqttStoreStateConfig* config
 }
 
 int xl6XmqttStoreRecover(XL6XmqttStoreRecovery* recovery, XL6XmqttJournal* journal,
-    const XL6XmqttStoreStateConfig* config, xbytesview binding, xbytesview clientId, xmqttstorestate** output)
+    const XL6XmqttStoreStateConfig* config, xbytesview binding, xbytesview clientId, XL6XmqttStoreState** output)
 {
     xerror* previous;
     if (!begin(recovery, &previous)) return -1;
     *output = NULL;
     if (!beginReplay(journal)) return finish(recovery, previous, XMQTT_STORE_STATE_ERROR);
-    xmqttstorestateconfig prepared = nativeConfig(config, binding, clientId);
-    xmqttstorestatus status = xmqttStoreStateRecover(journal->native, &prepared, output);
+    XL6XmqttStoreState* value = xrtCalloc(1, sizeof(*value));
+    xmqttstorestatus status = XMQTT_STORE_ERROR;
+    if (value) {
+        xrtAtomic32Init(&value->readers, 0);
+        value->drop = xmqttStoreStateDestroy;
+        xmqttstorestateconfig prepared = nativeConfig(config, binding, clientId);
+        status = xmqttStoreStateRecover(journal->native, &prepared, &value->native);
+        if (status == XMQTT_STORE_DONE) *output = value;
+        else xl6XmqttStoreStateRollback(value);
+    }
     journal->active = false;
     return finish(recovery, previous, status);
 }
@@ -163,39 +189,110 @@ bool xl6XmqttStoreRecoveryRaiseError(XL6XmqttStoreRecovery* recovery)
     return !failed;
 }
 
-int xl6XmqttStoreStateInfo(const xmqttstorestate* state, XL6XmqttStoreStateInfo* output)
+const xmqttstorestate* xl6XmqttStoreStateReadBegin(XL6XmqttStoreState* value)
 {
-    xmqttstorestateinfo native;
-    if (!xmqttStoreStateInfo(state, &native)) return 0;
-    *output = (XL6XmqttStoreStateInfo){native.Version, native.ClientId.Size, native.Epoch, native.LastKey,
-        native.Transactions, native.Operations, native.ReplayBytes, native.LastWallMilliseconds,
-        native.RemainingMilliseconds, native.HasSession, native.LiveAtCut, native.Outgoing, native.Incoming,
-        native.Inbox, native.MemoryBytes, native.PeakMemoryBytes, native.BaseBytes};
-    return 1;
+    if (value->drop != xmqttStoreStateDestroy) {
+        recoveryError("MQTT store state belongs to another native provider");
+        return NULL;
+    }
+#if defined(XMQTT_FEATURE_XMQTT_STORE_WRITE)
+    uint32 readers = xrtAtomic32Load(&value->readers, XMEMORY_ACQUIRE);
+    while (readers < STORE_STATE_TRANSFERRING - 1) {
+        if (xrtAtomic32CompareExchange(&value->readers, &readers, readers + 1, XMEMORY_ACQUIRE, XMEMORY_ACQUIRE))
+            return value->native;
+    }
+    recoveryError("MQTT store state is transferring, was transferred or has no free read slot");
+    return NULL;
+#else
+    return value->native;
+#endif
 }
 
-xvalue* xl6XmqttStoreStateCopyClientId(const xmqttstorestate* state)
+void xl6XmqttStoreStateReadEnd(XL6XmqttStoreState* value)
 {
-    xmqttstorestateinfo native;
-    if (!xmqttStoreStateInfo(state, &native)) return NULL;
-    return xrtValueBytes((xbytesview){(cbytes)native.ClientId.Data, native.ClientId.Size});
+#if defined(XMQTT_FEATURE_XMQTT_STORE_WRITE)
+    (void)xrtAtomic32FetchSub(&value->readers, 1, XMEMORY_RELEASE);
+#else
+    (void)value;
+#endif
 }
 
-int xl6XmqttStoreStateView(const xmqttstorestate* state, xmqttstoreviewkind kind, size_t index, XL6XmqttStoreView* output)
+#if defined(XMQTT_FEATURE_XMQTT_STORE_WRITE)
+xmqttstorestate* xl6XmqttStoreStateTransferBegin(XL6XmqttStoreState* value)
 {
+    if (value->drop != xmqttStoreStateDestroy) {
+        recoveryError("MQTT store state belongs to another native provider");
+        return NULL;
+    }
+    uint32 idle = 0;
+    if (xrtAtomic32CompareExchange(&value->readers, &idle, STORE_STATE_TRANSFERRING, XMEMORY_ACQUIRE, XMEMORY_ACQUIRE))
+        return value->native;
+    recoveryError("MQTT store state transfer requires an idle, untransferred state");
+    return NULL;
+}
+
+void xl6XmqttStoreStateTransferFinish(XL6XmqttStoreState* value, bool consumed)
+{
+    if (consumed) value->native = NULL;
+    xrtAtomic32Store(&value->readers, consumed ? STORE_STATE_TRANSFERRED : 0, XMEMORY_RELEASE);
+}
+#endif
+
+void xl6XmqttProjectStoreInfo(const xmqttstorestateinfo* native, XL6XmqttStoreStateInfo* output)
+{
+    *output = (XL6XmqttStoreStateInfo){native->Version, native->ClientId.Size, native->Epoch, native->LastKey,
+        native->Transactions, native->Operations, native->ReplayBytes, native->LastWallMilliseconds,
+        native->RemainingMilliseconds, native->HasSession, native->LiveAtCut, native->Outgoing, native->Incoming,
+        native->Inbox, native->MemoryBytes, native->PeakMemoryBytes, native->BaseBytes};
+}
+
+void xl6XmqttProjectStoreView(const xmqttstoreview* native, XL6XmqttStoreView* output)
+{
+    *output = (XL6XmqttStoreView){native->Epoch, native->Key, native->Identifier, native->Qos, native->PubrecReason,
+        native->Attempted, native->Sent, native->Pubrel, native->InboxPending, native->Wire.Size};
+}
+
+int xl6XmqttStoreStateInfo(XL6XmqttStoreState* value, XL6XmqttStoreStateInfo* output)
+{
+    const xmqttstorestate* state = xl6XmqttStoreStateReadBegin(value);
+    if (!state) return 0;
+    xmqttstorestateinfo native;
+    bool ok = xmqttStoreStateInfo(state, &native);
+    if (ok) xl6XmqttProjectStoreInfo(&native, output);
+    xl6XmqttStoreStateReadEnd(value);
+    return ok;
+}
+
+xvalue* xl6XmqttStoreStateCopyClientId(XL6XmqttStoreState* value)
+{
+    const xmqttstorestate* state = xl6XmqttStoreStateReadBegin(value);
+    if (!state) return NULL;
+    xmqttstorestateinfo native;
+    xvalue* result = xmqttStoreStateInfo(state, &native) ?
+        xrtValueBytes((xbytesview){(cbytes)native.ClientId.Data, native.ClientId.Size}) : NULL;
+    xl6XmqttStoreStateReadEnd(value);
+    return result;
+}
+
+int xl6XmqttStoreStateView(XL6XmqttStoreState* value, xmqttstoreviewkind kind, size_t index, XL6XmqttStoreView* output)
+{
+    const xmqttstorestate* state = xl6XmqttStoreStateReadBegin(value);
+    if (!state) return XMQTT_STORE_STATE_ERROR;
     xmqttstoreview native;
     xmqttstorestatus status = xmqttStoreStateView(state, kind, index, &native);
-    if (status == XMQTT_STORE_DONE) {
-        *output = (XL6XmqttStoreView){native.Epoch, native.Key, native.Identifier, native.Qos, native.PubrecReason,
-            native.Attempted, native.Sent, native.Pubrel, native.InboxPending, native.Wire.Size};
-    }
+    if (status == XMQTT_STORE_DONE) xl6XmqttProjectStoreView(&native, output);
+    xl6XmqttStoreStateReadEnd(value);
     return status;
 }
 
-xvalue* xl6XmqttStoreStateCopyWire(const xmqttstorestate* state, xmqttstoreviewkind kind, size_t index)
+xvalue* xl6XmqttStoreStateCopyWire(XL6XmqttStoreState* value, xmqttstoreviewkind kind, size_t index)
 {
+    const xmqttstorestate* state = xl6XmqttStoreStateReadBegin(value);
+    if (!state) return NULL;
     xmqttstoreview native;
     xmqttstorestatus status = xmqttStoreStateView(state, kind, index, &native);
-    if (status == XMQTT_STORE_DONE) return xrtValueBytes(native.Wire);
-    return status == XMQTT_STORE_EMPTY ? xrtValueNull() : NULL;
+    xvalue* result = status == XMQTT_STORE_DONE ? xrtValueBytes(native.Wire) : NULL;
+    if (status == XMQTT_STORE_EMPTY) result = xrtValueNull();
+    xl6XmqttStoreStateReadEnd(value);
+    return result;
 }

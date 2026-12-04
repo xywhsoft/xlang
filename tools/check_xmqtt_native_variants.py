@@ -20,11 +20,13 @@ WORKER_EXAMPLES = {
     "append_with_a_journal_worker.xl": "committed 1 11",
     "release_journal_result_credit.xl": "retained result count 1\nreleased result count 0",
 }
+STORE_WRITER_OUTPUT = "xmqtt live writer transfer, commit, read and replay passed"
+STORE_WRITER_FAULTS = "xmqtt live writer allocation rollback, cancellation and expiry passed"
 ENGINE_IMPORTS = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
 REGRESSION_CASES = CASES | PROPERTY_CASES | CODEC_CASES | NEGOTIATION_CASES | SESSION_CASES | IMAGE_CASES | JOURNAL_CASES
 
 
-def check(xl, out, timeout):
+def check(xl, out, timeout, store_writer=False):
     out.mkdir(parents=True, exist_ok=False)
     package = xl.parent / "extlibs/xmqtt"
     manifest_path = package / "xlang.package.json"
@@ -154,6 +156,51 @@ assert retire() == 1
         typed_results["sharedConsumers"][mode] = result
         print(f"typed worker downstream shared {mode} passed", flush=True)
 
+    if store_writer:
+        contract = PACKAGE / "test/store_writer_contract.xl"
+        rollback = PACKAGE / "test/store_writer_allocation_failures.xl"
+        writer_peer = PACKAGE / "test/store_writer_peer.c"
+        demo = package / "examples/commit_a_typed_inbox_batch.xl"
+        source_demo = PACKAGE / "hosted/examples" / demo.name
+        if demo.read_bytes() != source_demo.read_bytes():
+            raise ValueError("the staged writer example differs from its source")
+        writer_report = {"jit": {}, "aot": {}, "sharedConsumers": {}, "example": {}}
+        report["storeWriter"] = writer_report
+        for key, source, helpers, expected in (("contract", contract, (writer_peer,), STORE_WRITER_OUTPUT),
+                                                ("faults", rollback, (writer_peer, gate), STORE_WRITER_FAULTS)):
+            writer_report["jit"][key] = {
+                mode: run_command([xl, "run", source, *helpers, *includes, "--native-linkage", mode], out, env, expected)
+                for mode in ("auto", "dynamic")
+            }
+            writer_report["aot"][key] = {}
+            for mode in ("auto", "static", "dynamic"):
+                artifact, run_env, result = build(mode, source, out / f"writer-{key}-aot-{mode}", helpers=helpers)
+                result["stdout"] = run_command([artifact], artifact.parent, run_env, expected)
+                writer_report["aot"][key][mode] = result
+            print(f"live writer {key} passed both JIT and all standalone AOT modes", flush=True)
+        expected_v5 = "committed batch 1\npending deliveries 1 wire bytes 9"
+        expected_v311 = "committed batch 1\npending deliveries 1 wire bytes 8"
+        writer_report["example"]["jit"] = {
+            "5": run_command([xl, "run", demo], out, env, expected_v5),
+            "311": run_command([xl, "run", demo, "--", "311"], out, env, expected_v311),
+        }
+        for mode in ("static", "dynamic"):
+            artifact, run_env, result = build(mode, demo, out / f"writer-demo-{mode}", helpers=())
+            result["MQTT5"] = run_command([artifact], artifact.parent, run_env, expected_v5)
+            result["MQTT311"] = run_command([artifact, "311"], artifact.parent, run_env, expected_v311)
+            writer_report["example"][mode] = result
+        writer_input = out / "store_writer_export.xl"
+        writer_input.write_text(contract.read_text(encoding="utf-8").replace(
+            "func main(...) as int", 'export "xmqtt_check_native_worker" func check() as c_int').replace(
+            "    return 0\n", "    return c_int(0)\n"), encoding="utf-8", newline="\n")
+        for mode in ("static", "dynamic"):
+            artifact, run_env, result = build(mode, writer_input, out / f"writer-shared-{mode}", shared=True,
+                                              helpers=(writer_peer,))
+            result["stdout"] = run_command([sys.executable, "-B", host, artifact], artifact.parent, run_env,
+                                           STORE_WRITER_OUTPUT)
+            writer_report["sharedConsumers"][mode] = result
+        print("live writer two-version example and downstream checked teardown passed", flush=True)
+
     for name, expected in REGRESSION_CASES.items():
         program = PACKAGE / "test" / f"{name}.xl"
         report["journalRegression"][name] = run_command([xl, "run", program], out, env, expected)
@@ -166,10 +213,11 @@ def main():
     parser.add_argument("--xl", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--timeout", type=int, default=120)
+    parser.add_argument("--store-writer", action="store_true", help="also qualify the hosted live semantic writer")
     args = parser.parse_args()
     try:
         out = args.out.resolve()
-        result = check(args.xl.resolve(), out, args.timeout)
+        result = check(args.xl.resolve(), out, args.timeout, args.store_writer)
         report = out / "checks.json"
         report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(report)

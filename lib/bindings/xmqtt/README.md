@@ -182,6 +182,23 @@ CRC 用于检测损坏。调用方负责存储防篡改、避免回退、保存�
 
 `recoverCheckpoint` 从原始重放游标恢复完整提交前缀，空日志返回 `EMPTY`。检查点拥有快照，源日志关闭后仍可使用。`writeInto` 写入一个独立、空且 READY 的目标日志，版本、绑定和类型化 schema 与源匹配，代数由调用方选择。只有 `DONE` 后才可考虑发布该代文件。发生 I/O 或不确定提交时，目标可能带有部分写入，需要按日志的错误和恢复合同处理。上游的双文件代数选择器随应用示例提供，应用负责发布。`write_an_offline_checkpoint.xl` 写入第 2 代临时文件并重新读取，输出 `generation 2 transactions 2` 和 `pending deliveries 1 last key 1`。 [会话导入与检查点验收](../../../dev/release-materials/provenance/xrt-xmqtt-store-continuity-candidate-20261205.json)
 
+## 实时持久化写入器
+
+`StoreWriter` 随匹配的原生候选包提供。它复用原生 `xmqttStoreWrite`，以及已有的 `JournalPool` 和 `JournalCommit`。
+
+| 上游接口 | xlang 接口 |
+| --- | --- |
+| `xmqttStoreWriteConfigInit`、`xmqttStoreWriteCreate` | `StoreWriter.defaults`，`allocate` 后用 `attach(pool, journal, state, config)` 接管 |
+| `xmqttStoreWriteAppendAsync` | `appendAsync(data, commit, timeout)` |
+| `xmqttStoreWriteInfo`、`xmqttStoreWriteRead` | `info`、`copyClientId`、`readInto(key, buffer)` |
+| `xmqttStoreWriteClose`、`xmqttStoreWriteWaitFor`、`xmqttStoreWriteDestroy` | `stop`、`waitFor`、`close` |
+
+从仍然打开的、完整重放后的日志取得 `StoreState`。`attach` 要求同一原生提供者生成的快照和与其匹配的 READY 日志。先让读者结束借用。已有读取时接管会立即拒绝，接管失败后源对象可继续使用。成功时日志和快照一同移交，源别名可关闭。写入器保留文件和任务池引用，在实际退役后释放。
+
+`appendAsync` 接纳已编码的完整批次。工作线程在写盘前校验操作并准备状态更新。非法批次返回 `COMMIT_INVALID`，`AppendCalled` 为假。读取结果时分别检查 `Status`、`Effect` 和 `Sequence`，以区分请求结果和实际持久化结果。`StoreWriter.info` 的状态和工作线程指标分别采样。`readInto` 按已提交键读取到调用方缓冲区，`LIMIT` 给出需要的字节数，`EMPTY` 表示键当前不存在。应用可按返回的 `WireSize` 读取有效前缀。
+
+由创建 `StoreWriter` 的语言线程调用受管接口。调用 `stop` 后用 `waitFor` 确认物理退役，再关闭写入器和文件。已保留的 `JournalCommit` 可以继续读取结果。运行候选包中的 `commit_a_typed_inbox_batch.xl`，将看到 `committed batch 1` 和 `pending deliveries 1 wire bytes 9`。传入 `-- 311` 可运行 MQTT 3.1.1 版本，报文为 8 字节。 [实时写入器验收](../../../dev/release-materials/provenance/xrt-xmqtt-store-writer-candidate-20261205.json)
+
 ## 当前范围
 
-实时持久化、在线检查点与代数发布、客户端传输和重连调度、服务端接入仍待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+在线检查点与代数发布、实时客户端传输和重连调度、服务端接入仍待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

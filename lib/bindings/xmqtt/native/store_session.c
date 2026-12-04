@@ -1,5 +1,6 @@
 #include "xlang_xmqtt_store_session.h"
 #include "xmqtt_session_internal.h"
+#include "xmqtt_store_state_internal.h"
 
 struct XL6XmqttStoreSessionRestore {
     xerror* error;
@@ -88,35 +89,41 @@ static xmqttstoresessionconfig nativeConfig(const XL6XmqttStoreSessionConfig* co
         config->WallMilliseconds, config->MaxScratchBytes};
 }
 
-int xl6XmqttStoreSessionRestore(XL6XmqttStoreSessionRestore* restore, const xmqttstorestate* state,
+int xl6XmqttStoreSessionRestore(XL6XmqttStoreSessionRestore* restore, XL6XmqttStoreState* state,
     const XL6XmqttSessionConfig* sessionConfig, xbytesview clientId, const XL6XmqttStoreSessionConfig* config,
     xbytesview binding, XL6XmqttSession** output)
 {
     xerror* previous;
     if (!begin(restore, &previous)) return -1;
+    const xmqttstorestate* native = xl6XmqttStoreStateReadBegin(state);
+    if (!native) return finish(restore, previous, XMQTT_SESSION_STATE_ERROR, NULL, output);
     XL6XmqttSession* value = xl6XmqttSessionAllocate();
     xmqttsessionstatus status = XMQTT_SESSION_ERROR;
     if (value) {
         xmqttsessionconfig session = xl6XmqttSessionNativeConfig(sessionConfig, clientId);
         xmqttstoresessionconfig prepared = nativeConfig(config, binding);
-        status = xmqttStoreSessionRestore(state, &session, &prepared, &value->native);
+        status = xmqttStoreSessionRestore(native, &session, &prepared, &value->native);
     }
+    xl6XmqttStoreStateReadEnd(state);
     return finish(restore, previous, status, value, output);
 }
 
-int xl6XmqttStoreSessionRestoreAssigned(XL6XmqttStoreSessionRestore* restore, const xmqttstorestate* state,
+int xl6XmqttStoreSessionRestoreAssigned(XL6XmqttStoreSessionRestore* restore, XL6XmqttStoreState* state,
     const XL6XmqttSessionConfig* sessionConfig, const XL6XmqttStoreSessionConfig* config, xbytesview binding,
     XL6XmqttSession** output)
 {
     xerror* previous;
     if (!begin(restore, &previous)) return -1;
+    const xmqttstorestate* native = xl6XmqttStoreStateReadBegin(state);
+    if (!native) return finish(restore, previous, XMQTT_SESSION_STATE_ERROR, NULL, output);
     XL6XmqttSession* value = xl6XmqttSessionAllocate();
     xmqttsessionstatus status = XMQTT_SESSION_ERROR;
     if (value) {
         xmqttsessionconfig session = xl6XmqttSessionNativeConfig(sessionConfig, (xbytesview){0});
         xmqttstoresessionconfig prepared = nativeConfig(config, binding);
-        status = xmqttStoreSessionRestoreAssigned(state, &session, &prepared, &value->native);
+        status = xmqttStoreSessionRestoreAssigned(native, &session, &prepared, &value->native);
     }
+    xl6XmqttStoreStateReadEnd(state);
     return finish(restore, previous, status, value, output);
 }
 

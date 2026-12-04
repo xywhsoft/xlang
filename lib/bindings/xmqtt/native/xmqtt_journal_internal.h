@@ -6,10 +6,18 @@
 
 struct XL6XmqttJournal {
     xmqttjournal* native;
+    bool (*drop)(xmqttjournal*);
     xlir_fs_file* file;
     xmqttjournalrecord current;
     xerror* error;
     bool active, hasCurrent, failed, transferred;
 };
+
+static inline bool xl6XmqttJournalHasNative(const XL6XmqttJournal* value)
+{
+    return value->native && value->drop == xmqttJournalDestroy;
+}
+
+xlir_fs_file* xl6XmqttJournalTransfer(XL6XmqttJournal* value);
 
 #endif

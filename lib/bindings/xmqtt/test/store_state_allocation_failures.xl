@@ -1,6 +1,6 @@
 import xmqtt
 
-extern "xmqttStoreStateDestroy" @header("store_fault_peer.h") @no_raise @nonblocking @c_result("local_drop") func rollback(xmqtt.StoreState value)
+extern "xl6XmqttStoreStateRollback" @header("store_fault_peer.h") @no_raise @nonblocking @c_result("local_drop") func rollback(xmqtt.StoreState value)
 extern "xmqttTestStoreRecoverOom" @header("store_fault_peer.h") @no_raise @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_result("owned_view") @factory(6,0,rollback) func recoverOom(xmqtt.StoreRecovery recovery, xmqtt.Journal journal, xmqtt.StoreStateConfig config, bytes binding, bytes clientId, uint64 budget) as xmqtt.StoreState?
 extern "xmqttTestStoreOomTriggered" @header("store_fault_peer.h") @no_raise func triggered() as bool
 

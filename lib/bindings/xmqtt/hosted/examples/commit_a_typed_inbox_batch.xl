@@ -1,0 +1,95 @@
+import xmqtt
+
+func makeBatch(xmqtt.StoreDeltaConfig config, bytes clientId) as bytes
+    bool mqtt5 = config.Version == xmqtt.XMQTT_VERSION_5
+    auto batch = xmqtt.StoreDeltaBatch.open(c_size(3), c_size(0))
+    xmqtt.StoreOperation bind
+    bind.Type = xmqtt.XMQTT_STORE_BIND
+    bind.Epoch = uint64(1)
+    bind.WallMilliseconds = uint64(1000)
+    batch.add(bind, clientId)
+    xmqtt.StoreOperation opened
+    opened.Type = xmqtt.XMQTT_STORE_OPEN
+    opened.Epoch = uint64(1)
+    opened.WallMilliseconds = uint64(1001)
+    // 此处演示应用在真实客户端完成身份校验和协商后才记录的输入。
+    if mqtt5 then
+        opened.Flags = xmqtt.XMQTT_STORE_DELTA_CLEAN_START
+        opened.Expiry = c_uint(60)
+    else
+        opened.Expiry = c_uint(0xffffffff)
+    end
+    batch.add(opened)
+    xmqtt.StoreOperation accepted
+    accepted.Type = xmqtt.XMQTT_STORE_IN_ACCEPT
+    accepted.Epoch = uint64(1)
+    accepted.Key = uint64(1)
+    accepted.Identifier = c_ushort(17)
+    if mqtt5 then
+        batch.add(accepted, b"\x34\x07\x00\x01t\x00\x11\x00z")
+    else
+        batch.add(accepted, b"\x34\x06\x00\x01t\x00\x11z")
+    end
+    auto status, length = batch.measure(config)
+    assert(status == xmqtt.XMQTT_STORE_DELTA_DONE)
+    auto buffer = Buffer(int(length))
+    assert(buffer.resize(int(length)))
+    auto written, count = batch.writeInto(buffer, config)
+    assert(written == xmqtt.XMQTT_STORE_DELTA_DONE and count == length)
+    batch.close()
+    return buffer.toBytes()
+end
+
+func main(...) as int
+    c_uint version = xmqtt.XMQTT_VERSION_5
+    if arg.length > 1 and arg[1] == "311" then version = xmqtt.XMQTT_VERSION_311 end
+    bytes binding = b"demo/live-store"
+    bytes clientId = b"demo-writer"
+    auto config = xmqtt.StoreRecovery.defaults()
+    config.Generation = uint64(1)
+    config.WallMilliseconds = uint64(1000)
+    config.Delta.Version = version
+    auto journalConfig = xmqtt.Journal.defaults()
+    journalConfig.Generation = config.Generation
+    journalConfig.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    journalConfig.Version = version
+    auto storage = file.temp("", "xmqtt-live-demo-", ".wal")
+    auto journal = xmqtt.Journal.allocate()
+    assert(journal.initialize(storage, journalConfig, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto state = recovery.recover(journal, config, binding, clientId)
+    assert(state != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    auto writer = xmqtt.StoreWriter.allocate()
+    if state != null then
+        writer.attach(pool, journal, state, xmqtt.StoreWriter.defaults())
+        state.close()
+    end
+    journal.close()
+    recovery.close()
+
+    auto commit = xmqtt.JournalCommit.allocate()
+    auto admitted = writer.appendAsync(makeBatch(config.Delta, clientId), commit, int64(5000))
+    if admitted == xmqtt.XMQTT_JWORK_ERROR then commit.raiseAdmissionError() end
+    assert(admitted == xmqtt.XMQTT_JWORK_ACCEPTED and commit.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto ready, result = commit.poll()
+    assert(ready == 1)
+    commit.raiseCause()
+    assert(result.Status == xmqtt.XMQTT_COMMIT_OK and result.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED)
+    println("committed batch", result.Sequence)
+
+    auto readBuffer = Buffer(16)
+    assert(readBuffer.resize(16))
+    auto read, delivery, length = writer.readInto(uint64(1), readBuffer)
+    assert(read == xmqtt.XMQTT_STORE_DONE and delivery.InboxPending and length == delivery.WireSize)
+    println("pending deliveries", writer.info().State.Inbox, "wire bytes", length)
+    writer.stop()
+    assert(writer.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    writer.close()
+    pool.close()
+    storage.close()
+    commit.close()
+    return 0
+end

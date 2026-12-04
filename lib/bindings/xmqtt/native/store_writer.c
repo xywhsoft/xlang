@@ -1,0 +1,138 @@
+#include "xlang_xmqtt_store_writer.h"
+#include "xmqtt_journal_internal.h"
+#include "xmqtt_store_state_internal.h"
+#include "xmqtt_worker_internal.h"
+
+struct XL6XmqttStoreWriter {
+    bool active;
+    xmqttstorewrite* native;
+    XL6XmqttJournalPool* pool;
+    xlir_fs_file* file;
+};
+
+static bool stateError(cstr message)
+{
+    xrtSetErrorInfo(XERR_STATE, "xlang.xmqtt.store_writer", 1, message);
+    return false;
+}
+
+int xl6XmqttStoreWriterDefaults(xmqttstorewriteconfig* output) { return xmqttStoreWriteConfigInit(output); }
+
+int xl6XmqttStoreWriterAllocate(XL6XmqttStoreWriter** output)
+{
+    *output = xrtCalloc(1, sizeof(**output));
+    return *output ? 0 : -1;
+}
+
+void xl6XmqttStoreWriterRollback(XL6XmqttStoreWriter* writer) { xrtFree(writer); }
+
+static bool destroy(void* raw)
+{
+    XL6XmqttStoreWriter* writer = raw;
+    if (writer->native) {
+        if (!xmqttStoreWriteDestroy(writer->native)) return false;
+        writer->native = NULL;
+        xlir_fs_file_drop(writer->file);
+        writer->file = NULL;
+    }
+    if (writer->pool && !xl6XmqttJournalPoolRelease(writer->pool)) return false;
+    xl6XmqttStoreWriterRollback(writer);
+    return true;
+}
+
+static bool trace(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+{
+    (void)visit;
+    (void)context;
+    const XL6XmqttStoreWriter* writer = raw;
+    return !writer->native && !writer->pool && !writer->file;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XmqttStoreWriterPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xmqtt.store_writer", .watchAlignment = 1,
+    .callBytes = sizeof(XL6XmqttCallScope), .callAlignment = _Alignof(XL6XmqttCallScope),
+    .Destroy = destroy, .TraceRaw = trace,
+    .CallBegin = xl6XmqttCallScopeBegin, .CallEnd = xl6XmqttCallScopeEnd,
+    .Busy = xl6XmqttCallScopeBusy, .RequestClose = xl6XmqttCallScopeAllowsClose,
+    .flags = XL6_FOREIGN_VIEW_DESTROY_OWNS_NATIVE_SCOPE | XL6_FOREIGN_VIEW_DESTROY_REPORTS_FAILURE |
+             XL6_FOREIGN_VIEW_CONTINUABLE_FINALIZE
+};
+
+bool xl6XmqttStoreWriterAttach(XL6XmqttStoreWriter* writer, XL6XmqttJournalPool* pool, XL6XmqttJournal* journal,
+    XL6XmqttStoreState* state, const xmqttstorewriteconfig* config)
+{
+    if (writer->pool || journal->active || !xl6XmqttJournalHasNative(journal) || !pool->native)
+        return stateError("MQTT writer attachment requires an empty writer, a journal from its provider and a started pool");
+    if (pool->refs == SIZE_MAX) return stateError("MQTT journal pool reference limit reached");
+    xmqttstorestate* native = xl6XmqttStoreStateTransferBegin(state);
+    if (!native) return false;
+
+    journal->active = true;
+    bool consumed = xmqttStoreWriteCreate(pool->native, journal->native, native, config, &writer->native);
+    xl6XmqttStoreStateTransferFinish(state, consumed);
+    if (consumed) {
+        ++pool->refs;
+        writer->pool = pool;
+        writer->file = xl6XmqttJournalTransfer(journal);
+    }
+    journal->active = false;
+    return consumed;
+}
+
+static bool attached(const XL6XmqttStoreWriter* writer)
+{
+    return writer->native || stateError("MQTT store writer has no attached journal and state");
+}
+
+xmqttjournaladmission xl6XmqttStoreWriterAppend(XL6XmqttStoreWriter* writer, xbytesview data, XL6XmqttCommit* slot, int64 timeout)
+{
+    xerror* saved = xrtTakeError();
+    xfuture* future = NULL;
+    xmqttjournaladmission status = attached(writer) ? xmqttStoreWriteAppendAsync(writer->native, data, timeout, &future)
+                                                   : XMQTT_JWORK_ERROR;
+    return xl6XmqttCommitFinishAdmission(slot, saved, status, future);
+}
+
+static bool snapshot(XL6XmqttStoreWriter* writer, xmqttstorewriteinfo* info)
+{
+    return attached(writer) && xmqttStoreWriteInfo(writer->native, info);
+}
+
+int xl6XmqttStoreWriterInfo(XL6XmqttStoreWriter* writer, XL6XmqttStoreWriterInfo* output)
+{
+    xmqttstorewriteinfo native;
+    if (!snapshot(writer, &native)) return 0;
+    output->Size = native.Size;
+    output->ScratchBytes = native.ScratchBytes;
+    output->Worker = native.Worker;
+    xl6XmqttProjectStoreInfo(&native.State, &output->State);
+    return 1;
+}
+
+xvalue* xl6XmqttStoreWriterCopyClientId(XL6XmqttStoreWriter* writer)
+{
+    xmqttstorewriteinfo native;
+    if (!snapshot(writer, &native)) return NULL;
+    return xrtValueBytes((xbytesview){(cbytes)native.State.ClientId.Data, native.State.ClientId.Size});
+}
+
+xmqttstorestatus xl6XmqttStoreWriterRead(XL6XmqttStoreWriter* writer, uint64 key, void* data, size_t capacity,
+    XL6XmqttStoreView* view, size_t* required)
+{
+    if (!attached(writer)) return XMQTT_STORE_STATE_ERROR;
+    xmqttstoreview native;
+    xmqttstorestatus status = xmqttStoreWriteRead(writer->native, key, data, capacity, &native, required);
+    if (status == XMQTT_STORE_DONE) xl6XmqttProjectStoreView(&native, view);
+    return status;
+}
+
+bool xl6XmqttStoreWriterStop(XL6XmqttStoreWriter* writer)
+{
+    return attached(writer) && xmqttStoreWriteClose(writer->native);
+}
+
+xwaitresult xl6XmqttStoreWriterWaitFor(XL6XmqttStoreWriter* writer, int64 timeout)
+{
+    return attached(writer) ? xmqttStoreWriteWaitFor(writer->native, timeout) : XWAIT_ERROR;
+}
