@@ -1,5 +1,6 @@
 #include <libusb.h>
 #include <assert.h>
+#include <stdarg.h>
 #include <stdatomic.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -17,6 +18,7 @@ struct libusb_device { unsigned index, refs; };
 struct libusb_device_handle {
     libusb_device *device;
     int configuration;
+    int wrapped;
     int kernel_driver;
     int auto_detach;
     int streams;
@@ -30,6 +32,8 @@ struct libusb_device_handle {
 static libusb_context context;
 static libusb_device devices[] = {{0, 0}, {1, 0}};
 static libusb_device replacement = {1, 0};
+static libusb_device wrapped_device = {1, 0};
+static unsigned wrapped_handles;
 static libusb_device *visible_child;
 static unsigned device_lists;
 static int next_scan_fails;
@@ -68,7 +72,18 @@ static Pending pending[8];
 API int LIBUSB_CALL libusb_init_context(libusb_context **ctx, const struct libusb_init_option options[],
                                        int count)
 {
-    assert(!context.active && !options && !count);
+    assert(!context.active && (count == 0) == (options == NULL));
+    if (count) {
+        assert(count == 3);
+        assert(options[0].option == LIBUSB_OPTION_LOG_LEVEL);
+        assert(options[0].value.ival == LIBUSB_LOG_LEVEL_WARNING);
+        assert(options[1].option == LIBUSB_OPTION_NO_DEVICE_DISCOVERY && options[1].value.ival == 0);
+        assert(options[2].option == LIBUSB_OPTION_LOG_LEVEL);
+        int level = options[2].value.ival;
+        if (level < LIBUSB_LOG_LEVEL_NONE || level > LIBUSB_LOG_LEVEL_DEBUG)
+            return LIBUSB_ERROR_INVALID_PARAM;
+        assert(level == LIBUSB_LOG_LEVEL_NONE);
+    }
     context.active = 1;
     visible_child = &devices[1];
     next_scan_fails = 0;
@@ -90,6 +105,7 @@ API void LIBUSB_CALL libusb_exit(libusb_context *ctx)
 {
     assert(ctx == &context && context.active);
     assert(!devices[0].refs && !devices[1].refs && !replacement.refs && !device_lists && !configurations);
+    assert(!wrapped_handles && !wrapped_device.refs);
     assert(!bos_descriptors && !iad_arrays);
     assert(!allocated_transfers && !queued);
     assert(!event_lock && !waiters_lock);
@@ -492,22 +508,84 @@ REAL_FREE(libusb_free_ss_endpoint_companion_descriptor, libusb_ss_endpoint_compa
 #undef REAL_PARSER
 #undef REAL_FREE
 
-API int LIBUSB_CALL libusb_open(libusb_device *device, libusb_device_handle **handle)
+API int LIBUSB_CALL libusb_setlocale(const char *locale)
 {
-    assert(context.active && device->refs);
+    int (LIBUSB_CALL *delegate)(const char *);
+    FixtureSymbol symbol = real_decoder("libusb_setlocale");
+    assert(symbol && sizeof(delegate) == sizeof(symbol));
+    memcpy(&delegate, &symbol, sizeof(delegate));
+    return delegate(locale);
+}
+
+API const char * LIBUSB_CALL libusb_strerror(int code)
+{
+    const char * (LIBUSB_CALL *delegate)(int);
+    FixtureSymbol symbol = real_decoder("libusb_strerror");
+    assert(symbol && sizeof(delegate) == sizeof(symbol));
+    memcpy(&delegate, &symbol, sizeof(delegate));
+    return delegate(code);
+}
+
+API int LIBUSB_CALLV libusb_set_option(libusb_context *ctx, enum libusb_option option, ...)
+{
+    assert(!ctx || (ctx == &context && context.active));
+    if (option == LIBUSB_OPTION_LOG_LEVEL) {
+        va_list args;
+        va_start(args, option);
+        const int level = va_arg(args, int);
+        va_end(args);
+        return level >= LIBUSB_LOG_LEVEL_NONE && level <= LIBUSB_LOG_LEVEL_DEBUG
+            ? LIBUSB_SUCCESS : LIBUSB_ERROR_INVALID_PARAM;
+    }
+    if (option == LIBUSB_OPTION_NO_DEVICE_DISCOVERY) return LIBUSB_SUCCESS;
+    if (option == LIBUSB_OPTION_USE_USBDK) return LIBUSB_ERROR_NOT_FOUND;
+    return LIBUSB_ERROR_INVALID_PARAM;
+}
+
+static int open_handle(libusb_device *device, libusb_device_handle **handle, int wrapped)
+{
+    assert(context.active);
+    assert(wrapped ? device == &wrapped_device && !device->refs : device->refs > 0);
     if (!device->index) return LIBUSB_ERROR_ACCESS;
     *handle = calloc(1, sizeof(**handle));
     if (!*handle) return LIBUSB_ERROR_NO_MEM;
     (*handle)->device = libusb_ref_device(device);
     (*handle)->configuration = 8;
+    (*handle)->wrapped = wrapped;
+    wrapped_handles += (unsigned)wrapped;
     if (poll_added) poll_added(31, 5, poll_userdata);
     return 0;
+}
+
+API int LIBUSB_CALL libusb_open(libusb_device *device, libusb_device_handle **handle)
+{
+    assert(device != &wrapped_device);
+    return open_handle(device, handle, 0);
+}
+
+API int LIBUSB_CALL libusb_wrap_sys_device(libusb_context *ctx, intptr_t system_handle,
+                                          libusb_device_handle **handle)
+{
+    assert(ctx == &context && context.active);
+    if (system_handle == -1) return LIBUSB_ERROR_ACCESS;
+    if (system_handle == -2) return LIBUSB_ERROR_NO_MEM;
+#ifdef _WIN32
+    assert(system_handle == INT64_C(4294967333));
+#else
+    assert(system_handle == 37);
+#endif
+    assert(!wrapped_handles);
+    return open_handle(&wrapped_device, handle, 1);
 }
 
 API void LIBUSB_CALL libusb_close(libusb_device_handle *handle)
 {
     assert(!handle->streams && !handle->dma);
     if (poll_removed) poll_removed(31, poll_userdata);
+    if (handle->wrapped) {
+        assert(wrapped_handles == 1 && wrapped_device.refs == 1 && !queued);
+        --wrapped_handles;
+    }
     libusb_unref_device(handle->device);
     free(handle);
 }

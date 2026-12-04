@@ -30,19 +30,44 @@ void xl_usb_retain_context(Usb *context)
     atomic_fetch_add_explicit(&context->refs, 1, memory_order_relaxed);
 }
 
-API Usb *xl_usb_create(void)
+static Usb *create_context(const struct libusb_init_option *options, int count)
 {
     Usb *context = calloc(1, sizeof(*context));
     if (!context) return NULL;
     atomic_init(&context->refs, 1);
     atomic_init(&context->retired_hotplug, NULL);
-    context->status = libusb_init_context(&context->native, NULL, 0);
+    if (count < 0 || (count && !options)) {
+        context->status = LIBUSB_ERROR_INVALID_PARAM;
+        return context;
+    }
+    for (int i = 0; i < count; ++i) {
+        switch (options[i].option) {
+        case LIBUSB_OPTION_LOG_LEVEL:
+        case LIBUSB_OPTION_USE_USBDK:
+        case LIBUSB_OPTION_NO_DEVICE_DISCOVERY:
+            break;
+        default:
+            context->status = LIBUSB_ERROR_INVALID_PARAM;
+            return context;
+        }
+    }
+    context->status = libusb_init_context(&context->native, options, count);
     if (!context->status) {
         context->status = xl_usb_device_queries_init(context);
         if (context->status) libusb_exit(context->native);
         else xl_usb_poll_notifiers_init(context);
     }
     return context;
+}
+
+API Usb *xl_usb_create(void)
+{
+    return create_context(NULL, 0);
+}
+
+API void *xl_usb_create_with_options(const libusb_init_option *options, int count)
+{
+    return create_context(options, count);
 }
 
 API void xl_usb_dispose(Usb *context)
@@ -64,6 +89,41 @@ API int xl_usb_status(Usb *context)
 }
 
 API const char *xl_usb_error_name(int status) { return libusb_error_name(status); }
+
+API int xl_usb_set_log_level(void *handle, int level)
+{
+    Usb *context = handle;
+    return libusb_set_option(context ? context->native : NULL, LIBUSB_OPTION_LOG_LEVEL, level);
+}
+
+API int xl_usb_set_backend_option(void *handle, int option)
+{
+    if (option != LIBUSB_OPTION_USE_USBDK && option != LIBUSB_OPTION_NO_DEVICE_DISCOVERY)
+        return LIBUSB_ERROR_INVALID_PARAM;
+    Usb *context = handle;
+    return libusb_set_option(context ? context->native : NULL, (enum libusb_option)option);
+}
+
+/* libusb changes a process-wide table pointer in setlocale. */
+static atomic_flag locale_lock = ATOMIC_FLAG_INIT;
+
+API int xl_usb_set_locale(const char *locale)
+{
+    while (atomic_flag_test_and_set_explicit(&locale_lock, memory_order_acquire)) {}
+    const int status = libusb_setlocale(locale);
+    atomic_flag_clear_explicit(&locale_lock, memory_order_release);
+    return status;
+}
+
+API const char *xl_usb_error_message(int status)
+{
+    /* Keep INT_MIN out of the pinned versions' signed negation. */
+    if (status == INT_MIN) status = LIBUSB_ERROR_OTHER;
+    while (atomic_flag_test_and_set_explicit(&locale_lock, memory_order_acquire)) {}
+    const char *message = libusb_strerror(status);
+    atomic_flag_clear_explicit(&locale_lock, memory_order_release);
+    return message;
+}
 
 API List *xl_usb_list(Usb *context)
 {
@@ -140,6 +200,7 @@ XlUsbDeviceRef *xl_usb_retain_device(Usb *context, libusb_device *native)
     if (!device) return NULL;
     device->native = libusb_ref_device(native);
     device->owner = context;
+    device->wrapped_handle = NULL;
     xl_usb_retain_context(context);
     return device;
 }
@@ -154,6 +215,7 @@ API void xl_usb_ref_close(XlUsbDeviceRef *device)
 {
     if (device) {
         libusb_unref_device(device->native);
+        xl_usb_device_close(device->wrapped_handle);
         xl_usb_dispose(device->owner);
         free(device);
     }
@@ -238,7 +300,32 @@ API void *xl_usb_ref_open(XlUsbDeviceRef *reference)
 API int xl_usb_ref_open_prepared(void *handle, XlUsbDeviceRef *reference)
 {
     Device *device = handle;
+    if (reference->wrapped_handle) {
+        device->status = LIBUSB_ERROR_NOT_SUPPORTED;
+        return device->status;
+    }
     open_device(device, reference->owner, reference->native);
+    return device->status;
+}
+
+API int xl_usb_wrap_sys_device_prepared(void *handle, void *owner, intptr_t system_handle)
+{
+    Device *device = handle;
+    Usb *context = owner;
+#if defined(__linux__)
+    if (system_handle < INT_MIN || system_handle > INT_MAX) {
+        device->status = LIBUSB_ERROR_INVALID_PARAM;
+        return device->status;
+    }
+#endif
+    xl_usb_retain_context(context);
+    device->status = libusb_wrap_sys_device(context->native, system_handle, &device->native);
+    if (!device->status) {
+        device->owner = context;
+        device->wrapped = true;
+    } else {
+        xl_usb_dispose(context);
+    }
     return device->status;
 }
 

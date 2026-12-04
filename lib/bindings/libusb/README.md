@@ -297,3 +297,34 @@ capability type and payload size.
 
 Run `xl run examples/device_queries.xl` to inspect parent relationships and
 available product strings on the current backend.
+
+## Context options, system handles and localized errors
+
+- Pass an ordered array of `InitOption(kind, value)` to `Context()`.
+  `OPTION_LOG_LEVEL` takes a `LOG_LEVEL_*` value. The backend options
+  `OPTION_USE_USBDK` and `OPTION_NO_DEVICE_DISCOVERY` take no value.
+  `OPTION_WEAK_AUTHORITY` is the upstream alias for the latter. Use those
+  options during initialization when selecting UsbDk on Windows or disabling
+  discovery on Linux. The backend's error code is preserved if the option
+  is unavailable.
+- `Context.setLogLevel()` applies the native log-level option to an open
+  context. `setDebug()` exposes the deprecated no-result form.
+  `Context.setBackendOption()` exposes the native no-argument option setter.
+  `setDefaultLogLevel()` and `setDefaultBackendOption()` call the corresponding
+  process-default options. For the backend choice of a single context, pass
+  an initialization option instead of changing process defaults.
+- `Context.wrapSystemDevice(c_intptr handle)` returns the native status and a
+  nullable `Device`. On Linux, pass a file descriptor already opened on a USB
+  device node. Keep the descriptor open until the wrapped device, its
+  references and all its transfers are closed. The caller owns and closes
+  the descriptor. A reference to a wrapped device supports descriptor
+  queries and keeps the original handle alive. Its `open()` reports
+  `ERROR_NOT_SUPPORTED`. The pinned Windows driver also returns that status
+  for `wrapSystemDevice`. [libusb context and device handle contracts](https://github.com/libusb/libusb/blob/v1.0.30/libusb/core.c)
+- `setLocale()` selects the process-wide libusb message language and
+  `errorMessage()` returns the UTF-8 message as an xlang string.
+  `errorName()` continues to give the symbolic error name. Set the locale
+  once at startup when a process should use one language consistently.
+
+Run `xl run examples/context_options.xl` to configure a context and compare
+localized messages. The example requires no connected device.

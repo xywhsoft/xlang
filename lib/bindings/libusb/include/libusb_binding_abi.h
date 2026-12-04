@@ -5,6 +5,13 @@
 
 typedef struct XlUsbDeviceRef XlUsbDeviceRef;
 typedef struct libusb_device_descriptor XlUsbDeviceDescriptor;
+typedef struct libusb_init_option libusb_init_option;
+void *xl_usb_create_with_options(const libusb_init_option *options, int count);
+int xl_usb_set_log_level(void *context, int level);
+int xl_usb_set_backend_option(void *context, int option);
+int xl_usb_set_locale(const char *locale);
+const char *xl_usb_error_message(int status);
+
 void xl_usb_scan(void *context, void **scan, size_t *size, int *status);
 void xl_usb_scan_free(void *scan);
 /* The caller bounds index by the size returned by xl_usb_scan. */
@@ -14,6 +21,7 @@ void *xl_usb_ref_open(XlUsbDeviceRef *device);
 void *xl_usb_device_allocate(void);
 int xl_usb_ref_open_prepared(void *device, XlUsbDeviceRef *reference);
 int xl_usb_open_prepared(void *device, void *context, unsigned vid, unsigned pid);
+int xl_usb_wrap_sys_device_prepared(void *device, void *context, intptr_t system_handle);
 int xl_usb_ref_descriptor(XlUsbDeviceRef *device, struct libusb_device_descriptor *descriptor);
 unsigned xl_usb_ref_bus(XlUsbDeviceRef *device);
 unsigned xl_usb_ref_address(XlUsbDeviceRef *device);

@@ -116,6 +116,27 @@ export class Device
         return null
     end
 
+    static func _wrap(point context, c_intptr systemHandle) as (c_int,Device?)
+        point allocated = _allocateDevice()
+        if allocated == null then return ERROR_NO_MEM, null end
+        Device? device = null
+        try
+            Device prepared = Device(allocated)
+            device = prepared
+            c_int status = _wrapPrepared(prepared.handle, context, systemHandle)
+            if status == SUCCESS then return status, prepared end
+            prepared.close()
+            return status, null
+        catch error
+            if device == null then
+                _close(allocated)
+            else
+                device.close()
+            end
+            throw
+        end
+    end
+
     func close()
         point old = self.handle
         self.handle = null
@@ -320,8 +341,13 @@ end
 export class Context
     private point handle
 
-    create()
-        self.handle = _create()
+    create(array<InitOption>? options = null)
+        self.handle = null
+        if options != null and options.length > 0 then
+            self.handle = _configuredContext(options)
+        else
+            self.handle = _create()
+        end
         c_int status = _status(self.handle)
         if status != 0 then
             self.close()
@@ -377,6 +403,22 @@ export class Context
             throw ValueError "Invalid USB vendor or product ID"
         end
         return Device._openFirst(self.checked(), c_ushort(vendorId), c_ushort(productId))
+    end
+
+    func wrapSystemDevice(c_intptr systemHandle) as (c_int,Device?)
+        return Device._wrap(self.checked(), systemHandle)
+    end
+
+    func setLogLevel(c_int level) as c_int
+        return _setLogLevel(self.checked(), level)
+    end
+
+    func setDebug(c_int level)
+        self.setLogLevel(level)
+    end
+
+    func setBackendOption(c_int key) as c_int
+        return _setBackendOption(self.checked(), key)
     end
 
     func enumerate() as array<DeviceReference>

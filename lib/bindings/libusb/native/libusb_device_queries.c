@@ -43,8 +43,13 @@ XL_USB_API xstrview xl_usb_version_description(const struct libusb_version *vers
 
 XL_USB_API XlUsbDeviceRef *xl_usb_device_reference(void *handle)
 {
-    const Device *device = handle;
-    return xl_usb_retain_device(device->owner, libusb_get_device(device->native));
+    Device *device = handle;
+    XlUsbDeviceRef *reference = xl_usb_retain_device(device->owner, libusb_get_device(device->native));
+    if (reference && device->wrapped) {
+        atomic_fetch_add_explicit(&device->refs, 1, memory_order_relaxed);
+        reference->wrapped_handle = device;
+    }
+    return reference;
 }
 
 XL_USB_API int xl_usb_ref_parent(XlUsbDeviceRef *reference, XlUsbDeviceRef **result)

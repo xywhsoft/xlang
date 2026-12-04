@@ -1,0 +1,17 @@
+import libusb
+
+func main(...)
+    auto configured = libusb.InitOption(libusb.OPTION_LOG_LEVEL, libusb.LOG_LEVEL_WARNING)
+    auto context = libusb.Context([configured])
+    try
+        assert context.setLogLevel(libusb.LOG_LEVEL_NONE) == libusb.SUCCESS
+        assert libusb.setLocale("de-DE") == libusb.SUCCESS
+        string german = libusb.errorMessage(libusb.ERROR_TIMEOUT)
+        assert libusb.setLocale("en") == libusb.SUCCESS
+        string english = libusb.errorMessage(libusb.ERROR_TIMEOUT)
+        assert german.length > 0 and german != english
+    finally
+        context.close()
+    end
+    println("libusb context options example ok")
+end

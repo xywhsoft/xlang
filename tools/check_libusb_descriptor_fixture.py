@@ -68,6 +68,9 @@ def main():
             environ['XLANG_USB_INTERFACE'] = '2'
             cases.update({'test/advanced_io_fixture.xl': 'libusb advanced I/O fixture ok',
                           'examples/bulk_streams.xl': 'USB stream 1 status 0, received 3 bytes'})
+        if (clone / 'test/context_options_fixture.xl').is_file():
+            environ['XLANG_USB_SYSTEM_HANDLE_WIDTH'] = '64' if windows else '32'
+            cases['test/context_options_fixture.xl'] = 'libusb context options fixture ok'
         run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *linker,
              '-isystem', clone / 'include', backend, *libraries, '-o', native / vendor],
             os.environ, work, args.timeout)

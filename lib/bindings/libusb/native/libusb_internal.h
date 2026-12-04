@@ -2,6 +2,7 @@
 #define XLANG_LIBUSB_INTERNAL_H
 
 #include <libusb.h>
+#include <stdbool.h>
 #include <stdatomic.h>
 
 #if LIBUSB_API_VERSION >= 0x0100010C && !defined(_WIN32)
@@ -34,17 +35,19 @@ typedef struct {
     int status;
 } Usb;
 
-struct XlUsbDeviceRef {
-    libusb_device *native;
-    Usb *owner;
-};
-
 typedef struct {
     Usb *owner;
     libusb_device_handle *native;
     atomic_uint refs;
     int status;
+    bool wrapped;
 } Device;
+
+struct XlUsbDeviceRef {
+    libusb_device *native;
+    Usb *owner;
+    Device *wrapped_handle;
+};
 
 void xl_usb_retain_context(Usb *context);
 struct XlUsbDeviceRef *xl_usb_retain_device(Usb *context, libusb_device *native);

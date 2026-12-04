@@ -1,0 +1,50 @@
+export const c_int LOG_LEVEL_NONE = 0
+export const c_int LOG_LEVEL_ERROR = 1
+export const c_int LOG_LEVEL_WARNING = 2
+export const c_int LOG_LEVEL_INFO = 3
+export const c_int LOG_LEVEL_DEBUG = 4
+
+export const c_int OPTION_LOG_LEVEL = 0
+export const c_int OPTION_USE_USBDK = 1
+export const c_int OPTION_NO_DEVICE_DISCOVERY = 2
+export const c_int OPTION_WEAK_AUTHORITY = 2
+
+extern "xl_usb_create_with_options" @header("libusb_binding_abi.h") @no_raise @c_array_group(0,0,2,"int",2) @c_array_record(0,"libusb_init_option") @c_array_field(0,"option",0,"value") @c_array_field(0,"value.ival",1,"value") func _createWithOptions(array<c_uint> kinds, array<c_int> values, int count = -1) as point
+extern "xl_usb_set_log_level" @header("libusb_binding_abi.h") @no_raise func _setLogLevel(point context, c_int level) as c_int
+extern "xl_usb_set_backend_option" @header("libusb_binding_abi.h") @no_raise func _setBackendOption(point context, c_int key) as c_int
+extern "xl_usb_wrap_sys_device_prepared" @header("libusb_binding_abi.h") func _wrapPrepared(point device, point context, c_intptr systemHandle) as c_int
+extern "xl_usb_set_locale" @header("libusb_binding_abi.h") @no_raise @c_cstr(0) func _setLocale(string locale) as c_int
+export extern "xl_usb_error_message" @header("libusb_binding_abi.h") @no_raise @c_result("cstring") func errorMessage(c_int status) as string
+
+export class InitOption
+    c_int kind
+    c_int value
+
+    create(c_int kind, c_int value = 0)
+        self.kind = kind
+        self.value = value
+    end
+end
+
+func _configuredContext(array<InitOption> options) as point
+    array<c_uint> kinds = []
+    array<c_int> values = []
+    for entry in options
+        kinds.append(c_uint(entry.kind))
+        values.append(entry.value)
+    end
+    return _createWithOptions(kinds, values)
+end
+
+export func setDefaultLogLevel(c_int level) as c_int
+    return _setLogLevel(null, level)
+end
+
+export func setDefaultBackendOption(c_int key) as c_int
+    return _setBackendOption(null, key)
+end
+
+export func setLocale(string? locale) as c_int
+    if locale == null then return ERROR_INVALID_PARAM end
+    return _setLocale(locale)
+end

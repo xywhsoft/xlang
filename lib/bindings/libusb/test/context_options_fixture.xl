@@ -1,0 +1,90 @@
+import libusb
+
+func options(c_int level) as array<libusb.InitOption>
+    return [libusb.InitOption(libusb.OPTION_LOG_LEVEL, libusb.LOG_LEVEL_WARNING),
+            libusb.InitOption(libusb.OPTION_NO_DEVICE_DISCOVERY),
+            libusb.InitOption(libusb.OPTION_LOG_LEVEL, level)]
+end
+
+func exerciseInitErrors()
+    bool rejected = false
+    try
+        auto context = libusb.Context(options(c_int(5)))
+        context.close()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    rejected = false
+    try
+        auto context = libusb.Context([libusb.InitOption(c_int(3), c_int(1))])
+        context.close()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+end
+
+func exerciseOpenRollback(libusb.Context context, c_intptr systemHandle)
+    c_int status = context.setPollNotifiers(added=func(c_int fd, c_short events)
+        throw RuntimeError "USB wrap callback failure"
+    end)
+    if status == libusb.ERROR_NOT_SUPPORTED then return end
+    assert status == libusb.SUCCESS
+    bool raised = false
+    try
+        auto result, wrapped = context.wrapSystemDevice(systemHandle)
+        if wrapped != null then wrapped.close() end
+    catch RuntimeError error
+        raised = string(error).contains("USB wrap callback failure")
+    end
+    assert raised and context.setPollNotifiers() == libusb.SUCCESS
+end
+
+func main(...)
+    exerciseInitErrors()
+    assert libusb.setDefaultLogLevel(libusb.LOG_LEVEL_NONE) == libusb.SUCCESS
+    assert libusb.setDefaultBackendOption(libusb.OPTION_USE_USBDK) == libusb.ERROR_NOT_FOUND
+    auto context = libusb.Context(options(libusb.LOG_LEVEL_NONE))
+    assert context.setLogLevel(libusb.LOG_LEVEL_INFO) == libusb.SUCCESS
+    assert context.setBackendOption(libusb.OPTION_NO_DEVICE_DISCOVERY) == libusb.SUCCESS
+    assert libusb.setLocale("fr_FR") == libusb.SUCCESS
+    string french = libusb.errorMessage(libusb.ERROR_TIMEOUT)
+    assert libusb.setLocale("en") == libusb.SUCCESS
+    assert libusb.errorMessage(libusb.ERROR_TIMEOUT) != french
+
+    auto inaccessible, absent = context.wrapSystemDevice(c_intptr(-1))
+    assert inaccessible == libusb.ERROR_ACCESS and absent == null
+    auto exhausted, missing = context.wrapSystemDevice(c_intptr(-2))
+    assert exhausted == libusb.ERROR_NO_MEM and missing == null
+    c_intptr systemHandle = c_intptr(37)
+    if (env.get("XLANG_USB_SYSTEM_HANDLE_WIDTH") ?? "") == "64" then
+        systemHandle = c_intptr(4294967333)
+    end
+    exerciseOpenRollback(context, systemHandle)
+    auto status, device = context.wrapSystemDevice(systemHandle)
+    if device == null then throw RuntimeError "Missing wrapped USB device" end
+    assert status == libusb.SUCCESS
+    auto reference = device.reference()
+    bool reopenRejected = false
+    try
+        auto duplicate = reference.open()
+        duplicate.close()
+    catch RuntimeError error
+        reopenRejected = true
+    end
+    assert reopenRejected
+    auto request = device.asyncBulkRead(131, 8)
+    assert request.submit() == libusb.SUCCESS
+    device.close()
+    context.close()
+    assert reference.descriptor().idVendor == 17767
+    assert request.handleEvents(0) == libusb.SUCCESS
+    auto reply = request.result()
+    if reply == null then throw RuntimeError "Missing wrapped USB transfer completion" end
+    assert reply.ok() and reply.data == b"P\0"
+    assert request.close() == libusb.SUCCESS
+    assert reference.descriptor().idProduct == 35243
+    reference.close()
+    println("libusb context options fixture ok")
+end

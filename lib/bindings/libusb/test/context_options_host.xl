@@ -1,0 +1,44 @@
+import libusb
+
+func localeMessages()
+    assert libusb.setLocale("en") == libusb.SUCCESS
+    string english = libusb.errorMessage(libusb.ERROR_TIMEOUT)
+    assert english.length > 0
+    assert libusb.setLocale("de_DE.UTF-8") == libusb.SUCCESS
+    string german = libusb.errorMessage(libusb.ERROR_TIMEOUT)
+    assert german.length > 0 and german != english
+    assert libusb.setLocale(null) == libusb.ERROR_INVALID_PARAM
+    assert libusb.setLocale("e") == libusb.ERROR_INVALID_PARAM
+    assert libusb.setLocale("eng") == libusb.ERROR_INVALID_PARAM
+    assert libusb.setLocale("zz-ZZ") == libusb.ERROR_NOT_FOUND
+    assert libusb.errorMessage(libusb.ERROR_TIMEOUT) == german
+    assert libusb.errorMessage(c_int(-2147483648)) == libusb.errorMessage(libusb.ERROR_OTHER)
+    assert libusb.setLocale("EN-us") == libusb.SUCCESS
+    assert libusb.errorMessage(libusb.ERROR_TIMEOUT) == english
+end
+
+func main(...)
+    localeMessages()
+    assert libusb.setDefaultLogLevel(libusb.LOG_LEVEL_NONE) == libusb.SUCCESS
+    assert libusb.setDefaultLogLevel(c_int(5)) == libusb.ERROR_INVALID_PARAM
+    assert libusb.setDefaultBackendOption(libusb.OPTION_LOG_LEVEL) == libusb.ERROR_INVALID_PARAM
+    auto context = libusb.Context([libusb.InitOption(libusb.OPTION_LOG_LEVEL, libusb.LOG_LEVEL_NONE)])
+    assert context.setLogLevel(libusb.LOG_LEVEL_NONE) == libusb.SUCCESS
+    assert context.setLogLevel(c_int(-1)) == libusb.ERROR_INVALID_PARAM
+    assert context.setBackendOption(libusb.OPTION_LOG_LEVEL) == libusb.ERROR_INVALID_PARAM
+    context.setDebug(libusb.LOG_LEVEL_NONE)
+    auto invalid, device = context.wrapSystemDevice(c_intptr(-1))
+    assert invalid < libusb.SUCCESS and device == null
+    context.close()
+
+    if libusb.backendVersion().micro == 29 then
+        auto noScan = libusb.Context([libusb.InitOption(libusb.OPTION_NO_DEVICE_DISCOVERY)])
+        assert noScan.devices().length == 0
+        auto tooWide, notWrapped = noScan.wrapSystemDevice(c_intptr(4294967296))
+        assert tooWide == libusb.ERROR_INVALID_PARAM and notWrapped == null
+        noScan.close()
+    else
+        assert invalid == libusb.ERROR_NOT_SUPPORTED
+    end
+    println("libusb context options host ok")
+end
