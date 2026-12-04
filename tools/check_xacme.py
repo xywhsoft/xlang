@@ -50,22 +50,29 @@ def main():
     parser.add_argument('--driver',type=Path)
     parser.add_argument('--cli',type=Path,help='Use a normal xl CLI for language acceptance instead of --driver')
     parser.add_argument('--package',type=Path,help='Use a staged copy of the XACME source package')
+    parser.add_argument('--default-package',action='store_true',help='Load extlibs/xacme next to the selected CLI')
     parser.add_argument('--sdk-directory',type=Path,help='Use native headers from a matching SDK')
     parser.add_argument('--reuse-native',type=Path,help='An already built native executable; receipt records reuse explicitly')
     parser.add_argument('--cc',default='gcc')
     parser.add_argument('--source-head',help='Explicit revision for WSL reading a Windows-managed Git worktree')
     parser.add_argument('--cases',nargs='+',choices=['basic','owned','retirement','flow','provenance','read_account'],default=['basic','owned','retirement','flow','provenance','read_account'])
     args=parser.parse_args();work=args.directory.resolve()
-    runtime = runtime_directory(ROOT)
+    if args.default_package and (args.cli is None or args.package is not None or args.driver is not None):
+        parser.error('--default-package requires --cli and uses the package next to that executable')
+    runtime = args.cli.resolve().parent if args.cli else runtime_directory(ROOT)
     sdk = (args.sdk_directory or runtime).resolve()
-    package = (args.package or SOURCE_PACKAGE).resolve()
+    package = (runtime / 'extlibs/xacme' if args.default_package else args.package or SOURCE_PACKAGE).resolve()
     if package.name != 'xacme':
         parser.error('--package must identify an xacme directory')
     work.mkdir(parents=True,exist_ok=False);records=[];inputs={}
-    env=os.environ.copy();env['XLANG_PACKAGE_PATH']=str(package.parent)
+    env=os.environ.copy()
+    if args.default_package:
+        env.pop('XLANG_PACKAGE_PATH',None)
+    else:
+        env['XLANG_PACKAGE_PATH']=str(package.parent)
     env['PATH']=str(runtime)+os.pathsep+env.get('PATH','')
-    def run(name,command,timeout=120):
-        result=subprocess.run([str(v) for v in command],cwd=ROOT,env=env,capture_output=True,
+    def run(name,command,timeout=120,*,directory=ROOT,environment=env):
+        result=subprocess.run([str(v) for v in command],cwd=directory,env=environment,capture_output=True,
             text=True,encoding='utf-8',errors='replace',timeout=timeout)
         (work/(name+'.log')).write_text(result.stdout+result.stderr,encoding='utf-8')
         records.append({'name':name,'exitCode':result.returncode})
@@ -130,14 +137,30 @@ def main():
                     serialization.Encoding.PEM,serialization.PrivateFormat.PKCS8,serialization.NoEncryption()))
                 env['XACME_ROLLOVER_KEY']=str(key_path)
                 run(case+'-jit',[driver,'run',source,*sidecars] if args.cli else [driver,source,mode,work/(case+'-jit'),*sidecars])
-                prefix=work/(case+'-aot')
-                run(case+'-aot-build',[driver,'build',source,*sidecars,'-o',prefix] if args.cli else [driver,source,'exe',prefix,*sidecars],240)
+                deployment=work/(case+'-standalone')
+                deployment.mkdir()
+                prefix=deployment/'app'
+                binary=prefix.with_suffix('.exe' if os.name=='nt' else '')
+                if args.cli:
+                    build_report=work/(case+'-input.json')
+                    run(case+'-aot-build',[driver,'build',source,*sidecars,'-o',binary,'--input-report',build_report],240)
+                    used=json.loads(build_report.read_bytes())
+                    selected={Path(entry['path']).resolve() for entry in used['files']}
+                    if (not used['complete'] or package/'xlang.package.json' not in selected or
+                            (args.default_package and used.get('XLANG_PACKAGE_PATH'))):
+                        raise ValueError(f'{case} did not use the selected XACME package')
+                    inputs[str(build_report)]=digest(build_report)
+                else:
+                    run(case+'-aot-build',[driver,source,'exe',prefix,*sidecars],240)
                 env['XACME_LANGUAGE_ROOT']=str(work/'mock/language-aot')
                 key_path=work/'mock/rollover-aot.pem'
                 key_path.write_bytes(ec.generate_private_key(ec.SECP256R1()).private_bytes(
                     serialization.Encoding.PEM,serialization.PrivateFormat.PKCS8,serialization.NoEncryption()))
                 env['XACME_ROLLOVER_KEY']=str(key_path)
-                run(case+'-aot',[prefix.with_suffix('.exe' if os.name=='nt' else '')])
+                deployed_env=dict(env)
+                deployed_env.pop('XLANG_PACKAGE_PATH',None)
+                deployed_env['PATH']=os.environ.get('PATH','')
+                run(case+'-aot',[binary],directory=deployment,environment=deployed_env)
     finally:
         server.terminate();server.wait(timeout=15);serverlog.close()
         if server.stdout:server.stdout.close()
@@ -145,6 +168,7 @@ def main():
     source_head=args.source_head or subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     receipt={'complete':True,'platform':sys.platform,'sourceHead':source_head,
         'package':str(package),'packageRevision':json.loads((package/'upstream/source.json').read_bytes())['revision'],
+        'defaultPackage':args.default_package,
         'sdkDirectory':str(sdk),'nativeCompiler':run('native-compiler-version',[args.cc,'--version']).splitlines()[0],
         'nativeExecutable':str(native),'nativeSha256':digest(native),'nativeReused':bool(args.reuse_native),
         'driver':str(args.driver or args.cli) if args.driver or args.cli else None,'inputs':inputs,'checks':records}
