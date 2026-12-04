@@ -96,7 +96,7 @@ static size_t xl6IrForeignReadLoopEdge(const XL6_IrFunction* function,XL6_IrBloc
 }
 
 bool xl6IrForeignReadLoop(const XL6_IrModule* module,const XL6_IrFunction* function,
-    size_t callIndex,unsigned char* blocks)
+    size_t callIndex,unsigned char* blocks,bool forwardChain)
 {
     enum { PLAIN=1, REACHES_CALL=2, FROM_CALL=4, READ_CALL=8, CHECK=16 };
     const XL6_IrInstruction* call=&module->instructions[callIndex];
@@ -142,6 +142,25 @@ bool xl6IrForeignReadLoop(const XL6_IrModule* module,const XL6_IrFunction* funct
         }
     }
     if (entry==SIZE_MAX) return false;
+    if (forwardChain) {
+        /* Reuse the pin only up to the last read on the forward success
+         * chain. Branches, unrelated effects and cleanup end this chain. */
+        size_t last=entry;
+        for (size_t b=entry;;) {
+            blocks[b]|=FROM_CALL;
+            if (blocks[b]&READ_CALL) last=b;
+            const XL6_IrBlock* block=&module->blocks[function->firstBlock+b];
+            const XL6_IrInstruction* term=&module->instructions[block->firstInstruction+block->instructionCount-1];
+            if (term->kind!=XL6_IR_INSTR_JUMP && term->kind!=XL6_IR_INSTR_ERROR_TEST) break;
+            size_t next=xl6IrForeignReadLoopEdge(function,term->trueTarget);
+            if (next==SIZE_MAX || next<=b || !(blocks[next]&PLAIN)) break;
+            b=next;
+        }
+        if (last==entry) return false;
+        for (size_t b=0;b<function->blockCount;++b)
+            blocks[b]=b<=last && (blocks[b]&FROM_CALL) ? (blocks[b]&READ_CALL ? 3 : 1) : 0;
+        return true;
+    }
     blocks[entry]|=REACHES_CALL|FROM_CALL;
     bool changed;
     do {

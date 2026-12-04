@@ -313,6 +313,18 @@ static void xl6IrCgenPlanBoundedReadExpr(const XL6_IrModule* module,
     }
 }
 
+static bool xl6IrCgenForwardControlFlow(const XL6_IrModule* module,const XL6_IrFunction* function)
+{
+    for (size_t b=function->firstBlock;b<function->firstBlock+function->blockCount;++b) {
+        const XL6_IrBlock* block=&module->blocks[b];
+        if (!block->instructionCount) continue;
+        const XL6_IrInstruction* end=&module->instructions[block->firstInstruction+block->instructionCount-1];
+        if (end->trueTarget && end->trueTarget<=b+1) return false;
+        if (end->kind==XL6_IR_INSTR_BRANCH && end->falseTarget && end->falseTarget<=b+1) return false;
+    }
+    return true;
+}
+
 static XL6_IrCgenBoundedReadBlock* xl6IrCgenPlanBoundedReadBlocks(const XL6_IrModule* module,
     const XL6_IrFunction* function,const XL6_IrLocalForeignPlan* owners,const unsigned char* readBlocks)
 {
@@ -589,6 +601,7 @@ static int xl6IrCgenEmitFunction(
     if (options && options->staticNativeReadLoops && !options->debugMode &&
         function->kind==XL6_IR_FUNCTION_USER && !closure) {
         unsigned char* candidate=NULL;
+        bool forwardChain=false;
         for (size_t b=0;b<function->blockCount;++b) {
             if (readBlocks && (readBlocks[b]&READ_MEMBER)) continue;
             const XL6_IrBlock* block=&module->blocks[function->firstBlock+b];
@@ -603,10 +616,15 @@ static int xl6IrCgenEmitFunction(
             size_t receiver;
             const XL6_IrInstruction* input=xl6IrCgenValueDefinition(module,module->operands[call->firstOperand],&receiver);
             if (!input || xl6IrLocalForeignInstruction(&localOwner,receiver)) continue;
-            if (!candidate) candidate=calloc(function->blockCount,1);
+            if (!candidate) {
+                candidate=calloc(function->blockCount,1);
+                /* Preserve the existing scalar loop and local storage paths. */
+                forwardChain=!hasLocalText && !hasPrivateArrays && !localOwner.owners &&
+                    xl6IrCgenForwardControlFlow(module,function);
+            }
             if (!readBlocks) readBlocks=calloc(function->blockCount,1);
             if (!candidate || !readBlocks) break;
-            if (!xl6IrForeignReadLoop(module,function,i,candidate)) continue;
+            if (!xl6IrForeignReadLoop(module,function,i,candidate,forwardChain)) continue;
 
             /* Share the scope across disjoint regions and clear it on exit. */
             bool overlaps=false;

@@ -9,6 +9,18 @@ func readIds(xge.Shape shape,int n) as int
  return total
 end
 
+func readAdjacentIds(xge.Shape shape) as int
+ int first=int(shape.idGet())
+ return first+int(shape.idGet())
+end
+
+func readReboundIds(xge.Shape first,xge.Shape second) as int
+ auto shape=first
+ int total=int(shape.idGet())+int(shape.idGet())
+ shape=second
+ return total+int(shape.idGet())+int(shape.idGet())
+end
+
 func writeIds(xge.Shape shape) as int
  int total=0
  for i in range(4)
@@ -318,6 +330,7 @@ func main(...) as int
  assert readIds(shape,0)==0
  assert readIds(shape,1)==7
  assert readIds(shape,16)==112
+ assert readAdjacentIds(shape)==14
  assert writeIds(shape)==6
  shape.id(c_uint(7))
  shape.moveTo(0,0)
@@ -475,10 +488,21 @@ func main(...) as int
   rejected=true
  end
  assert rejected
+ rejected=false
+ try
+  readAdjacentIds(shape)
+ catch e
+  rejected=true
+ end
+ assert rejected
  // The failure must release its scope before a fresh call on the same thread.
  auto other=xge.createShape()
  other.id(c_uint(9))
  assert readIds(other,5)==45
+ assert readAdjacentIds(other)==18
+ auto replacement=xge.createShape()
+ replacement.id(c_uint(11))
+ assert readReboundIds(other,replacement)==40
  assert localShape(false)==0
  rejected=false
  try
