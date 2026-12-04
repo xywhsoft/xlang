@@ -48,4 +48,30 @@ xbytesview xl6XmqttNegotiatedCopyAuthMethod(const XL6XmqttNegotiated* value);
 xbytesview xl6XmqttNegotiatedCopyServerReference(const XL6XmqttNegotiated* value);
 xbytesview xl6XmqttNegotiatedCopyResponseInfo(const XL6XmqttNegotiated* value);
 
+typedef struct XL6XmqttPropertyLoans {
+    struct {
+        XL6XmqttProperties* table;
+        xmqttpropertylist rows;
+    } entries[3];
+    size_t count;
+} XL6XmqttPropertyLoans;
+
+const xmqttpacket* xl6XmqttWithProperties(const xmqttpacket* descriptor, XL6XmqttProperties* properties,
+    XL6XmqttProperties* will, XL6XmqttPropertyLoans* loans, xmqttpacket* prepared);
+void xl6XmqttEndPropertyLoans(XL6XmqttPropertyLoans* loans);
+
+typedef struct XL6XmqttNegotiationCapture {
+    XL6XmqttNegotiated* target;
+    /* CONNECT identity plus the four possible property views. */
+    xvalue* held[5];
+    xrtownershipscope mutation;
+} XL6XmqttNegotiationCapture;
+
+bool xl6XmqttPrepareCapture(XL6XmqttNegotiationCapture* capture, XL6XmqttNegotiated* target,
+    const XL6XmqttPacketLoan* connect, const XL6XmqttPacketLoan* ack,
+    const XL6XmqttProperties* connectProperties, const XL6XmqttProperties* ackProperties);
+void xl6XmqttFinishCapture(XL6XmqttNegotiationCapture* capture, xmqttnegotiated* peer,
+    const XL6XmqttPacketLoan* connect, const XL6XmqttPacketLoan* ack,
+    const XL6XmqttProperties* connectProperties, const XL6XmqttProperties* ackProperties);
+
 #endif

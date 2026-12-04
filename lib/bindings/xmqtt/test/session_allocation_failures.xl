@@ -1,0 +1,135 @@
+import xmqtt
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func sweepFactories()
+    auto config = xmqtt.Session.defaults()
+    for kind in range(3)
+        bool finished = false
+        for budget in range(64)
+            bool rejected = false
+            bool injected = false
+            assert(failAfter(uint64(budget)))
+            try
+                if kind == 0 then
+                    auto session = xmqtt.Session.withClientId(config, b"demo")
+                    session.close()
+                elseif kind == 1 then
+                    auto session = xmqtt.Session.createUnassigned(config, c_size(12))
+                    session.close()
+                else
+                    auto slot = xmqtt.SessionSlot.open()
+                    slot.close()
+                end
+            catch Error
+                rejected = true
+            finally
+                injected = triggered()
+                clearFailure()
+            end
+            assert(injected == rejected)
+            if not injected then
+                assert(budget > 0)
+                finished = true
+                break
+            end
+        end
+        assert(finished)
+    end
+end
+
+func checkWarmedOperations()
+    auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), b"demo")
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto reply = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto message = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto ack = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto peer = xmqtt.Negotiated.open()
+    auto slot = xmqtt.SessionSlot.open()
+    auto frame = xmqtt.SessionSlot.open()
+    auto props = xmqtt.Properties.open(c_size(1))
+    request.start(xmqtt.XMQTT_PACKET_CONNECT)
+    reply.start(xmqtt.XMQTT_PACKET_CONNACK)
+    xmqtt.ConnectOptions options
+    options.CleanStart = false
+    request.setConnect(options, b"demo")
+    props.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(12))
+    message.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    message.setHeader(c_uchar(2), c_ushort(10))
+    message.setPublish(b"topic", b"test")
+    ack.start(xmqtt.XMQTT_PACKET_PUBACK)
+    ack.setHeader(c_uchar(0), c_ushort(10))
+    bool injected = false
+    assert(failAfter(uint64(0)))
+    try
+        assert(session.open(request, reply, c_double(1), peer, props) == xmqtt.XMQTT_SESSION_DONE)
+        assert(session.receivePrepare(c_ushort(9)) == xmqtt.XMQTT_SESSION_DONE)
+        assert(session.receiveCommit(c_ushort(9)) == xmqtt.XMQTT_SESSION_DONE)
+        assert(session.receiveRelease(c_ushort(9)).Status == xmqtt.XMQTT_SESSION_DONE)
+        assert(session.receiveComplete(c_ushort(9)) == xmqtt.XMQTT_SESSION_DONE)
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(not injected and peer.info().ClientIdBytes == 4)
+    assert(session.publishInto(message, slot) == xmqtt.XMQTT_SESSION_DONE)
+    auto initial = session.info()
+    message.setHeader(c_uchar(2), c_ushort(11))
+    assert(failAfter(uint64(0)))
+    try
+        assert(session.publishInto(message, slot) == xmqtt.XMQTT_SESSION_ERROR)
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    auto after = session.info()
+    assert(injected and after.Objects == initial.Objects and after.ActiveOutgoing == initial.ActiveOutgoing)
+    assert(after.LiveBytes == initial.LiveBytes and slot.info().Identifier == 10)
+    bool errorRaised = false
+    try
+        session.raiseError()
+    catch Error
+        errorRaised = true
+    end
+    assert(errorRaised)
+
+    assert(failAfter(uint64(0)))
+    try
+        assert(session.nextInto(frame) == xmqtt.XMQTT_SESSION_DONE)
+        frame.retainInto(slot)
+        assert(session.sent(slot) == xmqtt.XMQTT_SESSION_DONE)
+        assert(session.acknowledge(ack) == xmqtt.XMQTT_SESSION_DONE)
+        slot.clear()
+        assert(session.endConnection(c_double(2)) == xmqtt.XMQTT_SESSION_DONE)
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(not injected and frame.info().Stage == xmqtt.XMQTT_SESSION_COMPLETE)
+    assert(failAfter(uint64(0)))
+    bool copyFailed = false
+    try
+        frame.copyPayload()
+    catch Error
+        copyFailed = true
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(injected and copyFailed and frame.copyPayload() == b"test")
+    session.close()
+    frame.close()
+    slot.close()
+    message.close()
+    ack.close()
+    request.close()
+    reply.close()
+    props.close()
+    peer.close()
+end
+
+sweepFactories()
+checkWarmedOperations()
+println("xmqtt session allocation checks passed")

@@ -1,0 +1,41 @@
+import xmqtt
+
+auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), b"demo")
+auto connect = xmqtt.Packet.open(c_size(0), c_size(0))
+auto connack = xmqtt.Packet.open(c_size(0), c_size(0))
+auto expiry = xmqtt.Properties.open(c_size(1))
+connect.start(xmqtt.XMQTT_PACKET_CONNECT)
+connack.start(xmqtt.XMQTT_PACKET_CONNACK)
+xmqtt.ConnectOptions options
+options.CleanStart = false
+connect.setConnect(options, b"demo")
+expiry.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(30))
+assert(session.open(connect, connack, c_double(1), null, expiry) == xmqtt.XMQTT_SESSION_DONE)
+
+auto publish = xmqtt.Packet.open(c_size(0), c_size(0))
+publish.start(xmqtt.XMQTT_PACKET_PUBLISH)
+publish.setHeader(c_uchar(2), c_ushort(5))
+publish.setPublish(b"status", b"running")
+assert(session.publishInto(publish) == xmqtt.XMQTT_SESSION_DONE)
+auto interrupted = xmqtt.SessionSlot.open()
+assert(session.nextInto(interrupted) == xmqtt.XMQTT_SESSION_DONE)
+// 模拟发送途中断线。此时直接结束连接，把已选择的帧留给会话重放。
+assert(session.endConnection(c_double(2)) == xmqtt.XMQTT_SESSION_DONE)
+
+connack.setHeader(c_uchar(0), c_ushort(0), c_uchar(0), true)
+assert(session.open(connect, connack, c_double(3), null, expiry) == xmqtt.XMQTT_SESSION_DONE)
+auto replay = xmqtt.SessionSlot.open()
+assert(session.nextInto(replay) == xmqtt.XMQTT_SESSION_DONE)
+assert(interrupted.frameInfo().Identifier == replay.frameInfo().Identifier)
+println(interrupted.frameInfo().Generation, replay.frameInfo().Generation)
+println(codec.hexEncode(interrupted.copyPrefix()), codec.hexEncode(replay.copyPrefix()))
+// DUP 位由会话生成。发送完成时提交这一代的 replay 令牌。
+assert(session.sent(replay) == xmqtt.XMQTT_SESSION_DONE)
+assert(session.endConnection(c_double(4)) == xmqtt.XMQTT_SESSION_DONE)
+session.close()
+interrupted.close()
+replay.close()
+publish.close()
+expiry.close()
+connect.close()
+connack.close()

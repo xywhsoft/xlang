@@ -1,6 +1,6 @@
-# xmqtt 报文编解码与连接协商源码候选
+# xmqtt 报文、连接协商与会话源码候选
 
-本包复用锁定的 `xmqtt_wire`、`xmqtt_properties`、`xmqtt_packet`、双版本 codec 和 `xmqtt_negotiation`。它实现 MQTT 5.0 与 3.1.1 的线协议、完整报文编解码和连接协商，以及 MQTT 5.0 的属性段。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
+本包复用锁定的 `xmqtt_wire`、`xmqtt_properties`、`xmqtt_packet`、双版本 codec、`xmqtt_negotiation` 和 `xmqtt_session`。它实现 MQTT 5.0 与 3.1.1 的线协议、报文编解码、连接协商与内存会话，以及 MQTT 5.0 的属性段。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
 
 ## 运行示例
 
@@ -15,6 +15,8 @@ release/win_x64/xl.exe run lib/bindings/xmqtt/examples/encode_a_connect311.xl
 release/win_x64/xl.exe run lib/bindings/xmqtt/examples/decode_a_publish5.xl
 release/win_x64/xl.exe run lib/bindings/xmqtt/examples/check_negotiated_publish.xl
 release/win_x64/xl.exe run lib/bindings/xmqtt/examples/read_connection_refusal.xl
+release/win_x64/xl.exe run lib/bindings/xmqtt/examples/send_a_qos1_publish.xl
+release/win_x64/xl.exe run lib/bindings/xmqtt/examples/resume_after_partial_send.xl
 ```
 
 先从分片固定头计算应收长度，再从粘连的输入中定位首帧，最后向调用方缓冲区写入包含零字节的字段。三个示例分别打印两行 `more` 和 `131`、一行 `2 4 6`、一行 `0002ff00`。Linux 设置同一源码搜索目录并使用 `release/linux_x64/xl`。
@@ -24,6 +26,8 @@ release/win_x64/xl.exe run lib/bindings/xmqtt/examples/read_connection_refusal.x
 报文示例依次构建 MQTT 3.1.1 CONNECT 和解码带属性的 MQTT 5 PUBLISH。输出分别为 `100e00044d5154540402001e00026964`，以及两行 `9 8 1` 和 `1`。
 
 协商示例依次检查 PUBLISH 的发包限制和读取 CONNACK 拒绝信息。输出分别为三行 `30 1`、`13`、`qos restricted`，以及两行 `156` 和 `other`。
+
+会话示例先构建并确认一条 QoS 1 消息，输出编码后的 `320c0006746f7069637300010078` 及标识符和完成阶段 `1 2`。再模拟发送途中断线，输出两代连接的编号 `1 2`，以及重放前后的首字节 `32 3a`。重放首字节设置了 DUP 位。
 
 ## 接口与数据所有权
 
@@ -73,6 +77,25 @@ release/win_x64/xl.exe run lib/bindings/xmqtt/examples/read_connection_refusal.x
 
 `apply` 可借用分别属于 CONNECT、CONNACK 和 Will 的属性表。`check` 可借用待发报文的属性表和 Will 表。属性表只在调用期间借用。协商对象按需持有客户端 ID、认证方法、服务器引用和响应信息所在的原始字节值，使结果可以跨报文和属性表的关闭继续使用。解码输入的完整字节缓冲区可能因此继续存活。`copy` 方法按需生成独立字节值，保留空文本与缺失字段的区别。
 
+## 内存会话与 QoS
+
+| 上游接口 | xlang 接口 |
+| --- | --- |
+| `xmqttSessionConfigInit`、`xmqttSessionCreate`、`xmqttSessionCreateUnassigned`、`xmqttSessionClientId` | `Session.defaults`、`withClientId`、`createUnassigned`、`copyClientId` |
+| `xmqttSessionOpen`、`xmqttSessionEnd`、`xmqttSessionExpire`、`xmqttSessionReset`、`xmqttSessionDestroy` | `open`、`endConnection`、`expire`、`reset`、`close` |
+| `xmqttSessionPublish`、`xmqttSessionNext`、`xmqttSessionSent`、`xmqttSessionAcknowledge` | `publishInto`、`nextInto`、`sent`、`acknowledge` |
+| `xmqttSessionReceivePrepare`、`xmqttSessionReceiveCommit`、`xmqttSessionReceiveAbort`、`xmqttSessionReceiveRelease`、`xmqttSessionReceiveComplete` | `receivePrepare`、`receiveCommit`、`receiveAbort`、`receiveRelease`、`receiveComplete` |
+| `xmqttSessionInfo`、`xmqttSessionPacketInfo`、`xmqttSessionPacket` | `Session.info`、`SessionSlot.info`、`SessionSlot.packetInfo`、`propertyAt` 及各字段的复制方法 |
+| `xmqttSessionPacketRetain`、`xmqttSessionPacketRelease` | `SessionSlot.retainInto` 持有独立引用。清空、关闭或成功替换时释放当前引用 |
+
+创建会话时给出固定客户端 ID，或为 MQTT 5 的服务端分配 ID 预留字节上限。用实际完成认证的 CONNECT 和 CONNACK 调用 `open`，时间使用非负、有限、单调的秒值。可选的 `Negotiated` 结果保存连接接受或拒绝的信息。成功重连可返回 `RESET`，表示对端已丢失可重放状态。MQTT 3.1.1 中意外丢失服务端状态需要调用方显式决定是否清空。断线后调用 `endConnection`。仅在成功发完 DISCONNECT 时传入其报文。离线后调用 `expire` 或 `reset` 处理状态，到结束使用时调用 `close`。连接仍在线时调用 `close` 会报错，调用方仍可结束连接。应在受管引用离开作用域前完成这一步。
+
+`publishInto` 接纳带完整逻辑主题的 QoS 1 或 2 报文，可选择保留原生不可变快照。ID 为零时由会话分配。对于 `publishInto` 和 `nextInto`，只有 `DONE` 会替换给定的槽位。`nextInto` 同时持有选中帧的原生引用和令牌。`frameInfo` 给出代数、选择序号及前缀和尾部长度。需要连续缓冲区时用 `writeFrameInto` 复制整个帧，也可分别复制两段。传输层必须完整发送该帧后才能对同一令牌调用 `sent`。断开重连后使用新的令牌。旧帧在其引用释放前仍可读，已保留报文会继续占用原生对象、字节及标识符配额。
+
+入站 QoS 2 先由调用方校验报文并准备本地交付资源，再用 `receivePrepare` 预留 ID。成功 `receiveCommit` 后才能公开交付和发送 PUBREC。失败准备可调用 `receiveAbort` 回滚。收到 PUBREL 时调用 `receiveRelease` 取得可能的 PUBCOMP 原因，完整发出 PUBCOMP 后调用 `receiveComplete`。应用自行负责传输、重连时钟、持久化和身份校验。
+
+状态值保留原生分类，常规的空、配额限制、重复和拒绝可直接判断。需要抛出最近一次操作的原生诊断时立即调用 `raiseError`。会话修改必须由一个串行的协议所有者驱动。会话与报文信息可在相应受管引用仍有效时从其他线程读取。报文槽位遇到并发占用会报错，可另行保留独立槽位。
+
 ## 当前范围
 
-会话、传输与服务端仍待接入。现在的 `mqtt` 运行包仍提供旧的接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+向后还包括客户端传输、重连调度、持久化和服务端接入。当前 `mqtt` 运行包仍提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

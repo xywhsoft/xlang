@@ -10,17 +10,6 @@ struct XL6XmqttNegotiated {
     bool active;
 };
 
-typedef struct PropertyLoan {
-    XL6XmqttProperties* table;
-    xmqttpropertylist rows;
-} PropertyLoan;
-
-typedef struct PropertyLoans {
-    /* CONNECT properties, Will properties and CONNACK properties. */
-    PropertyLoan entries[3];
-    size_t count;
-} PropertyLoans;
-
 static bool fail(xerrkind kind, cstr message)
 {
     xrtSetErrorInfo(kind, "xrt.mqtt", XMQTT_NEGOTIATION_ARGUMENT, message);
@@ -107,7 +96,7 @@ bool xl6XmqttNegotiatedClear(XL6XmqttNegotiated* value)
     return ok;
 }
 
-static bool loanProperties(PropertyLoans* loans, XL6XmqttProperties* table, xmqttpropertylist* rows)
+static bool loanProperties(XL6XmqttPropertyLoans* loans, XL6XmqttProperties* table, xmqttpropertylist* rows)
 {
     if (!table) return true;
     for (size_t i = 0; i < loans->count; ++i) {
@@ -117,17 +106,18 @@ static bool loanProperties(PropertyLoans* loans, XL6XmqttProperties* table, xmqt
         }
     }
     if (!xl6XmqttPropertiesBorrow(table, rows)) return false;
-    loans->entries[loans->count++] = (PropertyLoan){table, *rows};
+    loans->entries[loans->count].table = table;
+    loans->entries[loans->count++].rows = *rows;
     return true;
 }
 
-static void endLoans(PropertyLoans* loans)
+void xl6XmqttEndPropertyLoans(XL6XmqttPropertyLoans* loans)
 {
     while (loans->count) xl6XmqttPropertiesEndBorrow(loans->entries[--loans->count].table);
 }
 
-static const xmqttpacket* withProperties(const xmqttpacket* descriptor, XL6XmqttProperties* properties,
-    XL6XmqttProperties* will, PropertyLoans* loans, xmqttpacket* prepared)
+const xmqttpacket* xl6XmqttWithProperties(const xmqttpacket* descriptor, XL6XmqttProperties* properties,
+    XL6XmqttProperties* will, XL6XmqttPropertyLoans* loans, xmqttpacket* prepared)
 {
     if (!properties && !will) return descriptor;
     if (will && descriptor->Type != XMQTT_PACKET_CONNECT) {
@@ -177,6 +167,71 @@ static void preserveEmpty(xstrview* field, bool present)
     if (!field->Size) field->Data = present ? "" : NULL;
 }
 
+static void stabilizeText(xmqttnegotiated* peer)
+{
+    preserveEmpty(&peer->ClientId, peer->Accepted);
+    preserveEmpty(&peer->AuthMethod, peer->HasAuthMethod);
+    preserveEmpty(&peer->ServerReference, peer->ServerReference.Data != NULL);
+    preserveEmpty(&peer->ResponseInfo, peer->ResponseInfo.Data != NULL);
+}
+
+bool xl6XmqttPrepareCapture(XL6XmqttNegotiationCapture* capture, XL6XmqttNegotiated* target,
+    const XL6XmqttPacketLoan* connect, const XL6XmqttPacketLoan* ack,
+    const XL6XmqttProperties* connectProperties, const XL6XmqttProperties* ackProperties)
+{
+    if (!begin(target)) return false;
+    const xmqttpropertyid method = XMQTT_PROPERTY_AUTH_METHOD;
+    const xmqttpropertyid ackIds[] = {
+        XMQTT_PROPERTY_ASSIGNED_CLIENT_ID, XMQTT_PROPERTY_SERVER_REFERENCE, XMQTT_PROPERTY_RESPONSE_INFO
+    };
+    xvalue* sources[] = {connect->clientIdOwner, connect->inputOwner, ack->inputOwner, ack->inputOwner, ack->inputOwner};
+    if (connectProperties) xl6XmqttPropertiesFindTextOwners(connectProperties, &method, &sources[1], 1);
+    if (ackProperties) xl6XmqttPropertiesFindTextOwners(ackProperties, ackIds, &sources[2], 3);
+    for (size_t i = 0; i < sizeof(sources) / sizeof(*sources); ++i) {
+        if (!sources[i]) continue;
+        bool seen = false;
+        for (size_t j = 0; j < i; ++j) seen |= capture->held[j] == sources[i];
+        if (!seen && !(capture->held[i] = xrtValueRetain(sources[i]))) goto failCapture;
+    }
+    if (!xrtOwnershipMutationBegin(&capture->mutation)) goto failCapture;
+    capture->target = target;
+    return true;
+
+failCapture:
+    for (size_t i = 0; i < sizeof(capture->held) / sizeof(*capture->held); ++i) xrtValueRelease(capture->held[i]);
+    target->active = false;
+    return false;
+}
+
+void xl6XmqttFinishCapture(XL6XmqttNegotiationCapture* capture, xmqttnegotiated* peer,
+    const XL6XmqttPacketLoan* connect, const XL6XmqttPacketLoan* ack,
+    const XL6XmqttProperties* connectProperties, const XL6XmqttProperties* ackProperties)
+{
+    XL6XmqttNegotiated* target = capture->target;
+    if (peer) {
+        xvalue* sources[TEXT_FIELDS] = {0};
+        textOwners(peer, connect, ack, connectProperties, ackProperties, sources);
+        stabilizeText(peer);
+        releaseOwners(target->owners);
+        for (size_t i = 0; i < TEXT_FIELDS; ++i) {
+            if (!sources[i]) continue;
+            for (size_t j = 0; j < sizeof(capture->held) / sizeof(*capture->held); ++j) {
+                if (capture->held[j] != sources[i]) continue;
+                target->owners[i] = capture->held[j];
+                capture->held[j] = NULL;
+                break;
+            }
+        }
+        target->peer = *peer;
+        xrtErrorFree(target->error);
+        target->error = NULL;
+        target->failed = false;
+    }
+    for (size_t i = 0; i < sizeof(capture->held) / sizeof(*capture->held); ++i) xrtValueRelease(capture->held[i]);
+    (void)xrtOwnershipScopeEnd(&capture->mutation);
+    target->active = false;
+}
+
 static bool publish(XL6XmqttNegotiated* value, xmqttnegotiated* peer, xvalue* const* sources)
 {
     const xstrview fields[] = {peer->ClientId, peer->AuthMethod, peer->ServerReference, peer->ResponseInfo};
@@ -194,11 +249,7 @@ static bool publish(XL6XmqttNegotiated* value, xmqttnegotiated* peer, xvalue* co
             return false;
         }
     }
-    /* Empty present text needs no backing-store retention. */
-    preserveEmpty(&peer->ClientId, peer->Accepted);
-    preserveEmpty(&peer->AuthMethod, peer->HasAuthMethod);
-    preserveEmpty(&peer->ServerReference, peer->ServerReference.Data != NULL);
-    preserveEmpty(&peer->ResponseInfo, peer->ResponseInfo.Data != NULL);
+    stabilizeText(peer);
     xrtownershipscope mutation = {0};
     if (!xrtOwnershipMutationBegin(&mutation)) {
         releaseOwners(held);
@@ -239,13 +290,13 @@ void xl6XmqttNegotiate(XL6XmqttNegotiated* value, XL6XmqttPacket* connect, XL6Xm
     xmqttnegotiationissue issue = {.Status = XMQTT_NEGOTIATION_DONE};
     xmqttnegotiationstatus status = XMQTT_NEGOTIATION_LOCAL_ERROR;
     XL6XmqttPacketLoan first, second;
-    PropertyLoans loans = {0};
+    XL6XmqttPropertyLoans loans = {0};
     if (xl6XmqttPacketBorrowDescriptor(connect, &first)) {
         if (connect == connack) second = first;
         if (connect == connack || xl6XmqttPacketBorrowDescriptor(connack, &second)) {
             xmqttpacket preparedConnect, preparedAck;
-            const xmqttpacket* request = withProperties(first.descriptor, connectProperties, will, &loans, &preparedConnect);
-            const xmqttpacket* reply = request ? withProperties(second.descriptor, ackProperties, NULL, &loans, &preparedAck) : NULL;
+            const xmqttpacket* request = xl6XmqttWithProperties(first.descriptor, connectProperties, will, &loans, &preparedConnect);
+            const xmqttpacket* reply = request ? xl6XmqttWithProperties(second.descriptor, ackProperties, NULL, &loans, &preparedAck) : NULL;
             if (reply) {
                 xmqttnegotiated peer;
                 status = xmqttNegotiate(request, reply, config, &peer, &issue);
@@ -258,7 +309,7 @@ void xl6XmqttNegotiate(XL6XmqttNegotiated* value, XL6XmqttPacket* connect, XL6Xm
                     }
                 }
             }
-            endLoans(&loans);
+            xl6XmqttEndPropertyLoans(&loans);
             if (connect != connack) xl6XmqttPacketEndDescriptor(connack);
         }
         xl6XmqttPacketEndDescriptor(connect);
@@ -276,11 +327,11 @@ void xl6XmqttNegotiatedCheck(XL6XmqttNegotiated* value, XL6XmqttPacket* packet, 
     size_t required = 0;
     XL6XmqttPacketLoan loan;
     if (xl6XmqttPacketBorrowDescriptor(packet, &loan)) {
-        PropertyLoans loans = {0};
+        XL6XmqttPropertyLoans loans = {0};
         xmqttpacket prepared;
-        const xmqttpacket* descriptor = withProperties(loan.descriptor, properties, will, &loans, &prepared);
+        const xmqttpacket* descriptor = xl6XmqttWithProperties(loan.descriptor, properties, will, &loans, &prepared);
         if (descriptor) status = xmqttNegotiatedPacketCheck(&value->peer, descriptor, codec, &required, &issue);
-        endLoans(&loans);
+        xl6XmqttEndPropertyLoans(&loans);
         xl6XmqttPacketEndDescriptor(packet);
     }
     finish(value, status, issue, required, previous, report);

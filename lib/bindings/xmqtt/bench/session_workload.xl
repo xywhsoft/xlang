@@ -1,0 +1,121 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+extern "xmqttSessionBenchInit" @header("session_reference.h") @no_raise func nativeInit(c_int workload) as bool
+extern "xmqttSessionBenchClose" @header("session_reference.h") @no_raise func nativeClose()
+extern "xmqttSessionBenchIncoming" @header("session_reference.h") @no_raise func nativeIncoming(c_int count) as int64
+extern "xmqttSessionBenchQos1" @header("session_reference.h") @no_raise func nativeQos1(c_int count) as int64
+extern "xmqttSessionBenchConnect" @header("session_reference.h") @no_raise func nativeConnect(c_int count) as int64
+extern "xmqttSessionBenchFactory" @header("session_reference.h") @no_raise func nativeFactory(c_int count) as int64
+
+func run(c_int workload, c_int mode, c_int count, xmqtt.Session session, xmqtt.SessionConfig config,
+    xmqtt.Packet connect, xmqtt.Packet connack, xmqtt.Packet publish, xmqtt.Packet puback,
+    xmqtt.Negotiated peer, xmqtt.SessionSlot frame) as int64
+    if mode == 0 then
+        if workload == 0 then return nativeIncoming(count) end
+        if workload == 1 then return nativeQos1(count) end
+        if workload == 2 then return nativeConnect(count) end
+        return nativeFactory(count)
+    end
+    int64 passed = 0
+    if workload == 0 then
+        for unused in range(int(count))
+            if session.receivePrepare(c_ushort(11)) != xmqtt.XMQTT_SESSION_DONE then break end
+            if session.receiveCommit(c_ushort(11)) != xmqtt.XMQTT_SESSION_DONE then break end
+            auto release = session.receiveRelease(c_ushort(11))
+            if release.Status != xmqtt.XMQTT_SESSION_DONE or release.Reason != 0 then break end
+            if session.receiveComplete(c_ushort(11)) != xmqtt.XMQTT_SESSION_DONE then break end
+            passed += 1
+        end
+    elseif workload == 1 then
+        for unused in range(int(count))
+            if session.publishInto(publish) != xmqtt.XMQTT_SESSION_DONE then break end
+            if session.nextInto(frame) != xmqtt.XMQTT_SESSION_DONE then break end
+            bool done = session.sent(frame) == xmqtt.XMQTT_SESSION_DONE and session.acknowledge(puback) == xmqtt.XMQTT_SESSION_DONE
+            frame.clear()
+            if not done then break end
+            passed += 1
+        end
+    elseif workload == 2 then
+        for unused in range(int(count))
+            if session.open(connect, connack, c_double(1), peer) != xmqtt.XMQTT_SESSION_DONE or not peer.info().Accepted then break end
+            if session.endConnection(c_double(1)) != xmqtt.XMQTT_SESSION_DONE then break end
+            passed += 1
+        end
+    else
+        for unused in range(int(count))
+            auto value = xmqtt.Session.withClientId(config, b"demo")
+            if value.open(connect, connack, c_double(1), peer) != xmqtt.XMQTT_SESSION_DONE or not peer.info().Accepted then break end
+            if value.endConnection(c_double(1)) != xmqtt.XMQTT_SESSION_DONE then break end
+            value.close()
+            passed += 1
+        end
+    end
+    return passed
+end
+
+func sample(c_int workload, c_int mode, c_int count, xmqtt.Session session, xmqtt.SessionConfig config,
+    xmqtt.Packet connect, xmqtt.Packet connack, xmqtt.Packet publish, xmqtt.Packet puback, xmqtt.Negotiated peer,
+    xmqtt.SessionSlot frame, int trial)
+    uint64 start = ticks()
+    int64 result = run(workload, mode, count, session, config, connect, connack, publish, puback, peer, frame)
+    uint64 elapsed = ticks() - start
+    assert(result == count)
+    println("sample", workload, mode, trial, count, elapsed, frequency(), result)
+end
+
+func main(...) as int
+    assert(arg.length == 3)
+    c_int firstMode = c_int(int(arg[1]))
+    c_int workload = c_int(int(arg[2]))
+    assert((firstMode == 0 or firstMode == 1) and workload >= 0 and workload < 4)
+    assert(nativeInit(workload))
+    auto config = xmqtt.Session.defaults()
+    auto session = xmqtt.Session.withClientId(config, b"demo")
+    auto connect = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto connack = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto publish = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto puback = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto frame = xmqtt.SessionSlot.open()
+    auto peer = xmqtt.Negotiated.open()
+    connect.start(xmqtt.XMQTT_PACKET_CONNECT)
+    connack.start(xmqtt.XMQTT_PACKET_CONNACK)
+    xmqtt.ConnectOptions options
+    options.CleanStart = true
+    connect.setConnect(options, b"demo")
+    publish.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    publish.setHeader(c_uchar(2), c_ushort(7))
+    publish.setPublish(b"status", b"online")
+    puback.start(xmqtt.XMQTT_PACKET_PUBACK)
+    puback.setHeader(c_uchar(0), c_ushort(7))
+    if workload < 2 then
+        assert(session.open(connect, connack, c_double(1)) == xmqtt.XMQTT_SESSION_DONE)
+    end
+    sample(workload, firstMode, c_int(1), session, config, connect, connack, publish, puback, peer, frame, -1)
+    sample(workload, c_int(1 - firstMode), c_int(1), session, config, connect, connack, publish, puback, peer, frame, -1)
+    c_int count = workload == 3 ? c_int(1000) : c_int(5000)
+    for trial in range(7)
+        c_int first = c_int((trial + firstMode) % 2)
+        sample(workload, first, count, session, config, connect, connack, publish, puback, peer, frame, trial)
+        sample(workload, c_int(1 - first), count, session, config, connect, connack, publish, puback, peer, frame, trial)
+    end
+    for mode in range(2)
+        startCounts()
+        int64 result = run(workload, c_int(mode), c_int(128), session, config, connect, connack, publish, puback, peer, frame)
+        printCounts(workload, c_int(mode), c_int(128))
+        assert(result == 128)
+    end
+    if workload < 2 then assert(session.endConnection(c_double(1)) == xmqtt.XMQTT_SESSION_DONE) end
+    session.close()
+    frame.close()
+    peer.close()
+    connect.close()
+    connack.close()
+    publish.close()
+    puback.close()
+    nativeClose()
+    return 0
+end

@@ -1,0 +1,118 @@
+export const c_int XMQTT_SESSION_RESTRICTED = -4
+export const c_int XMQTT_SESSION_ERROR = -3
+export const c_int XMQTT_SESSION_STATE_ERROR = -2
+export const c_int XMQTT_SESSION_PROTOCOL_ERROR = -1
+export const c_int XMQTT_SESSION_EMPTY = 0
+export const c_int XMQTT_SESSION_DONE = 1
+export const c_int XMQTT_SESSION_LIMIT = 2
+export const c_int XMQTT_SESSION_DUPLICATE = 3
+export const c_int XMQTT_SESSION_REJECTED = 4
+export const c_int XMQTT_SESSION_RESET = 5
+
+export const c_uint XMQTT_SESSION_PUBLISH = 0
+export const c_uint XMQTT_SESSION_PUBREL = 1
+export const c_uint XMQTT_SESSION_COMPLETE = 2
+export const c_uint XMQTT_SESSION_DISCARDED = 3
+
+export extern "XL6XmqttSessionConfig" struct SessionConfig @header("xlang_xmqtt_session.h")
+    c_size Size
+    c_uint Version
+    CodecConfig Codec
+    c_size MaxOutgoing
+    c_size MaxIncoming
+    c_size MaxBytes
+end
+
+export extern "xmqttsessioninfo" struct SessionInfo @header("xlang_xmqtt_session.h")
+    c_size Size
+    c_uint Version
+    bool Connected
+    bool HasState
+    c_size ActiveOutgoing
+    c_size Objects
+    c_size LiveBytes
+    c_size BaseBytes
+    c_size Incoming
+    c_size Prepared
+    c_ushort SendQuota
+    c_ushort InitialSendQuota
+    uint64 Generation
+    c_double ExpiresAt
+end
+
+export extern "xmqttsessionpacketinfo" struct SessionPacketInfo @header("xlang_xmqtt_session.h")
+    c_size Size
+    c_ushort Identifier
+    c_uchar Qos
+    c_uchar Reason
+    c_uchar PubrecReason
+    bool Active
+    bool Sent
+    bool PubrecReceived
+    c_uint Stage
+    c_size WireBytes
+end
+
+export extern "XL6XmqttSessionFrameInfo" struct SessionFrameInfo @header("xlang_xmqtt_session.h")
+    c_size Size
+    uint64 Generation
+    c_uint Type
+    c_ushort Identifier
+    c_size PrefixBytes
+    c_size TailBytes
+    uint64 Selection
+end
+
+export extern "XL6XmqttSessionRelease" struct SessionRelease @header("xlang_xmqtt_session.h")
+    c_int Status
+    bool HasReason
+    c_uchar Reason
+end
+
+extern "xl6XmqttSessionSlotRollback" @header("xlang_xmqtt_session.h") @no_raise @nonblocking @c_result("local_drop") func _dropSessionSlot(SessionSlot slot)
+
+export extern "XL6XmqttSessionSlot*" class SessionSlot @header("xlang_xmqtt_session.h") @lifetime("owned") @policy("xl6XmqttSessionSlotPolicy")
+    native point handle
+    static extern "xl6XmqttSessionSlotOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropSessionSlot) func open() as SessionSlot
+    extern "xl6XmqttSessionSlotClear" @no_raise @c_result("bool_status") func clear()
+    extern "xl6XmqttSessionSlotRetain" @no_raise @c_result("bool_status") func retainInto(SessionSlot output)
+    extern "xl6XmqttSessionSlotInfo" @no_raise @c_output(1,1) func info() as SessionPacketInfo
+    extern "xl6XmqttSessionSlotFrameInfo" @no_raise @c_output(1,1) func frameInfo() as SessionFrameInfo
+    extern "xl6XmqttSessionSlotPacketInfo" @no_raise @c_output(1,1) func packetInfo() as PacketInfo
+    extern "xl6XmqttSessionSlotProperty" @no_raise @c_output(2,1) func propertyAt(c_size index) as Property
+    extern "xl6XmqttSessionSlotCopyPropertyFirst" func copyPropertyFirst(c_size index) as bytes?
+    extern "xl6XmqttSessionSlotCopyPropertySecond" func copyPropertySecond(c_size index) as bytes?
+    extern "xl6XmqttSessionSlotCopyTopic" func copyTopic() as bytes
+    extern "xl6XmqttSessionSlotCopyPayload" func copyPayload() as bytes
+    extern "xl6XmqttSessionSlotCopyWire" func copyWire() as bytes
+    extern "xl6XmqttSessionSlotCopyPrefix" func copyPrefix() as bytes
+    extern "xl6XmqttSessionSlotCopyTail" func copyTail() as bytes
+    extern "xl6XmqttSessionSlotWriteFrame" @no_raise @c_span(0,"void*","size_t") @c_output(3,1) func writeFrameInto(Buffer output) as c_size
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6XmqttSessionRollback" @header("xlang_xmqtt_session.h") @no_raise @nonblocking @c_result("local_drop") func _dropSession(Session value)
+
+export extern "XL6XmqttSession*" class Session @header("xlang_xmqtt_session.h") @lifetime("owned") @policy("xl6XmqttSessionPolicy")
+    native point handle
+    static extern "xl6XmqttSessionDefaults" @no_raise @c_output(0,1) func defaults() as SessionConfig
+    static extern "xl6XmqttSessionCreate" @no_raise @c_ref(0) @c_bytes_view(1) @c_result("owned_view") @factory(2,0,_dropSession) func withClientId(SessionConfig config, bytes clientId) as Session
+    static extern "xl6XmqttSessionCreateUnassigned" @no_raise @c_ref(0) @c_result("owned_view") @factory(2,0,_dropSession) func createUnassigned(SessionConfig config, c_size maxClientIdBytes) as Session
+    extern "xl6XmqttSessionOpen" @no_raise func open(Packet connect, Packet connack, c_double now, Negotiated? capture=null, Properties? connectProperties=null, Properties? ackProperties=null, Properties? will=null) as c_int
+    extern "xl6XmqttSessionEnd" @no_raise func endConnection(c_double now, Packet? disconnect=null, Properties? properties=null) as c_int
+    extern "xl6XmqttSessionExpire" @no_raise func expire(c_double now) as c_int
+    extern "xl6XmqttSessionReset" @no_raise func reset() as c_int
+    extern "xl6XmqttSessionPublish" @no_raise func publishInto(Packet packet, SessionSlot? output=null, Properties? properties=null) as c_int
+    extern "xl6XmqttSessionNext" @no_raise func nextInto(SessionSlot output) as c_int
+    extern "xl6XmqttSessionSent" @no_raise func sent(SessionSlot frame) as c_int
+    extern "xl6XmqttSessionAcknowledge" @no_raise func acknowledge(Packet ack, Properties? properties=null) as c_int
+    extern "xl6XmqttSessionReceivePrepare" @no_raise func receivePrepare(c_ushort identifier) as c_int
+    extern "xl6XmqttSessionReceiveCommit" @no_raise func receiveCommit(c_ushort identifier) as c_int
+    extern "xl6XmqttSessionReceiveAbort" @no_raise func receiveAbort(c_ushort identifier) as c_int
+    extern "xl6XmqttSessionReceiveRelease" @no_raise @c_output(2) func receiveRelease(c_ushort identifier) as SessionRelease
+    extern "xl6XmqttSessionReceiveComplete" @no_raise func receiveComplete(c_ushort identifier) as c_int
+    extern "xl6XmqttSessionInfo" @no_raise @c_output(1,1) func info() as SessionInfo
+    extern "xl6XmqttSessionClientId" @no_raise @c_result("bytes_view") func copyClientId() as bytes?
+    extern "xl6XmqttSessionRaiseError" @no_raise @c_result("bool_status") func raiseError()
+    extern "xl6XmqttSessionClose" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

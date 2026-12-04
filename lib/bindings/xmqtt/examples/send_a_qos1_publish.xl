@@ -1,0 +1,42 @@
+import xmqtt
+
+auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), b"demo")
+auto connect = xmqtt.Packet.open(c_size(0), c_size(0))
+auto connack = xmqtt.Packet.open(c_size(0), c_size(0))
+connect.start(xmqtt.XMQTT_PACKET_CONNECT)
+connack.start(xmqtt.XMQTT_PACKET_CONNACK)
+xmqtt.ConnectOptions options
+options.CleanStart = true
+connect.setConnect(options, b"demo")
+// 用模拟的成功 CONNACK 启动会话。实际应用应在连接认证成功后调用 open。
+assert(session.open(connect, connack, c_double(1)) == xmqtt.XMQTT_SESSION_DONE)
+
+auto publish = xmqtt.Packet.open(c_size(0), c_size(0))
+publish.start(xmqtt.XMQTT_PACKET_PUBLISH)
+publish.setHeader(c_uchar(2))
+publish.setPublish(b"topics", b"x")
+assert(session.publishInto(publish) == xmqtt.XMQTT_SESSION_DONE)
+
+auto frame = xmqtt.SessionSlot.open()
+assert(session.nextInto(frame) == xmqtt.XMQTT_SESSION_DONE)
+auto selected = frame.frameInfo()
+auto bytesNeeded = int(selected.PrefixBytes + selected.TailBytes)
+Buffer wire = Buffer(bytesNeeded)
+assert(wire.resize(bytesNeeded) and frame.writeFrameInto(wire) == bytesNeeded)
+println(codec.hexEncode(wire.toBytes()))
+// 示例把完整写入 Buffer 当作一次已完成的传输。实际应用只在网络写完这一帧后调用 sent。
+assert(session.sent(frame) == xmqtt.XMQTT_SESSION_DONE)
+
+auto ack = xmqtt.Packet.open(c_size(0), c_size(0))
+ack.start(xmqtt.XMQTT_PACKET_PUBACK)
+ack.setHeader(c_uchar(0), selected.Identifier)
+assert(session.acknowledge(ack) == xmqtt.XMQTT_SESSION_DONE)
+println(selected.Identifier, frame.info().Stage)
+
+assert(session.endConnection(c_double(2)) == xmqtt.XMQTT_SESSION_DONE)
+session.close()
+frame.close()
+ack.close()
+publish.close()
+connect.close()
+connack.close()

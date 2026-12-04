@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
+from textwrap import indent
 
 from check_xjwt import BASELINE, ROOT, binary_imports, run, sha256
 
@@ -29,9 +31,57 @@ NEGOTIATION_CASES = {"negotiation_contract": "xmqtt negotiation contract checks 
                      "negotiation_allocation_failures": "xmqtt negotiation allocation checks passed"}
 NEGOTIATION_EXAMPLES = {"check_negotiated_publish": "30 1\n13\nqos restricted",
                         "read_connection_refusal": "156\nother"}
+SESSION_CASES = {"session_contract": "xmqtt session contract checks passed",
+                 "session_allocation_failures": "xmqtt session allocation checks passed"}
+SESSION_EXAMPLES = {"send_a_qos1_publish": "320c0006746f7069637300010078\n1 2",
+                    "resume_after_partial_send": "1 2\n32 3a"}
 
 
-def verify(xl, sdk, out, default_package, timeout, properties=False, codecs=False, negotiation=False):
+def verify_session_shared(xl, out, env, run_command, expected_paths, engine_names):
+    shared = out / "shared-session"
+    shared.mkdir()
+    contract = (PACKAGE / "test/session_contract.xl").read_text(encoding="utf-8")
+    declarations, separator, calls = contract.rpartition("\ncheckReplay()\n")
+    if not separator:
+        raise ValueError("the session contract no longer has a shared-test entry")
+    source = shared / "session_export.xl"
+    source.write_text(declarations + '\nexport "xmqtt_session_check" func check() as c_int\n'
+                      + indent("checkReplay()\n" + calls, "    ") + "    return c_int(0)\nend\n",
+                      encoding="utf-8", newline="\n")
+    library = shared / ("xmqtt_session_consumer.dll" if os.name == "nt" else "libxmqtt_session_consumer.so")
+    inputs = shared / "shared-input.json"
+    run_command([xl, "build", source, "--shared", "-o", library, "--input-report", inputs], shared, env)
+    linked = json.loads(inputs.read_bytes())
+    files = {Path(item["path"]).resolve() for item in linked["files"]}
+    if not linked["complete"] or not expected_paths.issubset(files):
+        raise ValueError("the shared session consumer did not build against the verified source package")
+    imports = binary_imports(library, shared, env, run_command)
+    if set(engine_names).intersection(imports):
+        raise ValueError("the shared session consumer imports the language engine")
+    host = shared / "host.py"
+    host.write_text("""\
+import ctypes
+import sys
+
+module = ctypes.CDLL(sys.argv[1])
+verify = module.xmqtt_session_check
+verify.argtypes = []
+verify.restype = ctypes.c_int
+assert verify() == 0
+retire = module.xl_script_module_unit_checked
+retire.argtypes = []
+retire.restype = ctypes.c_int
+assert retire() == 1
+""", encoding="utf-8", newline="\n")
+    output = SESSION_CASES["session_contract"]
+    run_command([sys.executable, "-B", host, library], shared, env, output)
+    print("session shared consumer: isolated load, call and checked retirement passed", flush=True)
+    return {"passed": ["shared build", "load", "call", "checked retirement"], "stdout": output,
+            "librarySha256": sha256(library), "inputReportSha256": sha256(inputs), "nativeImports": imports}
+
+
+def verify(xl, sdk, out, default_package, timeout, properties=False, codecs=False, negotiation=False, session=False):
+    negotiation = negotiation or session
     baseline = json.loads(BASELINE.read_bytes())
     expected = json.loads(NATIVE_BASELINE.read_bytes())
     package = xl.parent / "extlibs/xmqtt" if default_package else PACKAGE
@@ -73,6 +123,14 @@ def verify(xl, sdk, out, default_package, timeout, properties=False, codecs=Fals
         if set(fields) != names:
             raise ValueError("xmqtt negotiation constants differ from the pinned declarations")
         constants.update(fields)
+    if session:
+        source = (package / "src/session.xl").read_text(encoding="utf-8")
+        fields = dict(re.findall(r"^export const c_(?:u?int) (XMQTT_SESSION_\w+) = (-?\d+)$", source, re.M))
+        groups = re.findall(r"typedef enum xmqttsession\w+\s*\{([^}]+)\}", native)
+        names = {name for body in groups for name in re.findall(r"\bXMQTT_SESSION_\w+\b", body)}
+        if set(fields) != names:
+            raise ValueError("xmqtt session constants differ from the pinned declarations")
+        constants.update(fields)
 
     out.mkdir(parents=True, exist_ok=False)
     probe = out / "constants.c"
@@ -84,7 +142,8 @@ def verify(xl, sdk, out, default_package, timeout, properties=False, codecs=Fals
     compile_env = env if default_package else dict(env, XLANG_PACKAGE_PATH=str(PACKAGE.parent))
     run_command = partial(run, timeout=timeout)
     run_command(["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-DXRT_MODULE_CORE",
-                 "-DXRT_MODULE_UNICODE", "-I", sdk, "-I", package / "include", "-fsyntax-only", probe], out, env)
+                 "-DXRT_MODULE_UNICODE", "-DXRT_MODULE_ATOMIC", "-DXRT_MODULE_MUTEX",
+                 "-I", sdk, "-I", package / "include", "-fsyntax-only", probe], out, env)
 
     windows = os.name == "nt"
     engine_names = ("xl.dll", "xlc.dll") if windows else ("libxl.so", "libxlc.so")
@@ -108,6 +167,11 @@ def verify(xl, sdk, out, default_package, timeout, properties=False, codecs=Fals
                               ("src/negotiation.xl", "include/xlang_xmqtt_negotiation.h", "native/negotiation.c"))
         cases.update(NEGOTIATION_CASES)
         examples.update(NEGOTIATION_EXAMPLES)
+    if session:
+        expected_paths.update(package / entry for entry in
+                              ("src/session.xl", "include/xlang_xmqtt_session.h", "native/session.c"))
+        cases.update(SESSION_CASES)
+        examples.update(SESSION_EXAMPLES)
     result = {"upstreamRevision": baseline["revision"], "compilerVersion": run_command([xl, "--version"], out, env),
               "toolchainSha256": {path.name: sha256(path) for path in toolchain},
               "sdkHeaderSha256": sha256(sdk / "xrt.h"), "nativeImplementationSha256": sha256(header),
@@ -137,6 +201,8 @@ def verify(xl, sdk, out, default_package, timeout, properties=False, codecs=Fals
                                       "aotSha256": sha256(binary), "inputReportSha256": sha256(inputs),
                                       "nativeImports": imports}
             print(f"{name}: check, JIT and standalone AOT passed", flush=True)
+    if session:
+        result["sharedConsumer"] = verify_session_shared(xl, out, compile_env, run_command, expected_paths, engine_names)
     return result
 
 
@@ -149,6 +215,7 @@ def main():
     parser.add_argument("--properties", action="store_true", help="also verify the MQTT 5 property module")
     parser.add_argument("--codecs", action="store_true", help="verify both packet codecs and their dependencies")
     parser.add_argument("--negotiation", action="store_true", help="verify negotiated connection constraints and their dependencies")
+    parser.add_argument("--session", action="store_true", help="verify in-memory protocol session and its dependencies")
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
     if args.timeout <= 0:
@@ -158,7 +225,7 @@ def main():
     out = args.out.resolve()
     try:
         report = verify(xl, sdk, out, args.default_package, args.timeout, properties=args.properties,
-                        codecs=args.codecs, negotiation=args.negotiation)
+                        codecs=args.codecs, negotiation=args.negotiation, session=args.session)
         result = out / "checks.json"
         result.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print(result)
