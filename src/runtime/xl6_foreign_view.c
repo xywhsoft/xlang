@@ -750,7 +750,8 @@ bool xl6ForeignViewCallEndV1(XL6_ForeignViewCallV1* scope)
     bool rootOnly=view==root && !root->descriptor.CallEnd;
     bool released=rootOnly && viewCallEndRootPin(root);
     if (released) {
-        xl6ForeignContextCallLeaveV1(&scope->execution);
+        /* Scope expiry and a nonfinal pin decrement do not run native code. */
+        xl6ForeignContextCallUnlinkV1(&scope->execution);
         /* Restoring an existing diagnostic can notify the XRT error handler. */
         if (!xrtAtomic64Load(&viewQueued,XMEMORY_ACQUIRE) && !xrtGetError()) return true;
     }

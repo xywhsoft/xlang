@@ -34,6 +34,7 @@ static bool initialize(void* unused)
 }
 bool xl6ForeignContextReadyV1(void)
 {
+    if(xrtAtomic32Load(&contextReady,XMEMORY_ACQUIRE))return true;
     if(xrtOnce(&contextOnce,initialize,NULL))return true;
     xrtSetErrorKind(XERR_MEMORY);return false;
 }
@@ -87,8 +88,5 @@ bool xl6ForeignContextCallOwnsV1(const void* owner)
 void xl6ForeignContextCallLeaveV1(XL6_ForeignCallContextV1* scope)
 {
     if(!xl6ForeignContextCallContainsV1(scope))abort();
-    if(scope->newer)scope->newer->older=scope->older;
-    else if(!xl6ForeignContextSetV1(XL6_FOREIGN_CONTEXT_VIEW_CALLS_V1,scope->older))abort();
-    if(scope->older)scope->older->newer=scope->newer;
-    *scope=(XL6_ForeignCallContextV1){0};
+    xl6ForeignContextCallUnlinkV1(scope);
 }

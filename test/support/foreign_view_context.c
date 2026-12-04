@@ -24,6 +24,23 @@ static void scopes(void)
     assert(xl6ForeignViewCallBeginV1(root,&cx,&nx,sizeof(nx)) && xl6ForeignViewCallBeginV1(root,&cy,&ny,sizeof(ny)));
     assert(raw->depth==2 && xl6ForeignViewCallEndV1(&cx) && raw->depth==1);
     assert(xl6ForeignViewCallEndV1(&cy) && !raw->depth && xl6ForeignViewReleaseV1(root));
+
+    const XL6_ForeignViewDescriptorV1 plain={
+        .size=sizeof(plain),.abiTag=XL6_FOREIGN_VIEW_V1_TAG,.family="native.test.plain",
+        .Destroy=destroy_native,.watchAlignment=1,.callAlignment=1
+    };
+    root=xl6ForeignViewCreateRootV1(native_create(),&plain,NULL);assert(root);
+    XL6_ForeignViewCallV1 cz={0};
+    assert(xl6ForeignViewCallBeginV1(root,&cx,NULL,0));
+    assert(xl6ForeignViewCallBeginV1(root,&cy,NULL,0));
+    assert(xl6ForeignViewCallBeginV1(root,&cz,NULL,0));
+    assert(xl6ForeignViewCallEndV1(&cy));
+    assert(cx.execution.newer==&cz.execution && cz.execution.older==&cx.execution);
+    assert(xl6ForeignViewCallEndV1(&cz));
+    assert(xl6ForeignContextGetV1(XL6_FOREIGN_CONTEXT_VIEW_CALLS_V1)==&cx.execution);
+    assert(xl6ForeignViewCallEndV1(&cx));
+    assert(!xl6ForeignContextGetV1(XL6_FOREIGN_CONTEXT_VIEW_CALLS_V1));
+    assert(xl6ForeignViewReleaseV1(root));
 }
 static int32 worker(void* raw)
 {
