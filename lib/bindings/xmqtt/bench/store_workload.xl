@@ -1,0 +1,92 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+extern "xmqttBenchStorePrepare" @header("store_reference.h") @no_raise func nativePrepare(point file) as bool
+extern "xmqttBenchStoreEncoded" @header("store_reference.h") @no_raise @c_result("bytes_view") func nativeEncoded() as bytes
+extern "xmqttBenchStoreDecode" @header("store_reference.h") @no_raise func nativeDecode(c_int count) as bool
+extern "xmqttBenchStoreEncode" @header("store_reference.h") @no_raise func nativeEncode(c_int count) as bool
+extern "xmqttBenchStoreRecover" @header("store_reference.h") @no_raise func nativeRecover(point file, c_int count) as bool
+
+func sample(c_int mode, c_int count, c_int workload, bytes wire, xmqtt.StoreDeltaBatch batch, Buffer output, File file)
+    auto config = xmqtt.StoreRecovery.defaults()
+    config.Generation = uint64(1)
+    config.WallMilliseconds = uint64(1002)
+    auto journalConfig = xmqtt.Journal.defaults()
+    journalConfig.Generation = config.Generation
+    journalConfig.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    bytes binding = b"bench/store"
+    bytes identity = b"bench-reader"
+    point handle = file.nativeHandle()
+    startCounts()
+    uint64 start = ticks()
+    if mode == 0 then
+        if workload == 0 or workload == 3 then
+            assert(nativeDecode(count))
+        elseif workload == 1 then
+            assert(nativeEncode(count))
+        else
+            assert(nativeRecover(handle, count))
+        end
+    elseif workload == 0 then
+        for ignored in range(int(count))
+            assert(batch.read(wire, config.Delta) == xmqtt.XMQTT_STORE_DELTA_DONE and batch.count() == 10)
+        end
+    elseif workload == 1 then
+        for ignored in range(int(count))
+            auto status, written = batch.writeInto(output, config.Delta)
+            assert(status == xmqtt.XMQTT_STORE_DELTA_DONE and written == wire.length)
+        end
+    elseif workload == 2 then
+        auto recovery = xmqtt.StoreRecovery.open()
+        for ignored in range(int(count))
+            auto reader = xmqtt.Journal.allocate()
+            assert(reader.open(file, journalConfig, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+            auto state = recovery.recover(reader, config, binding, identity)
+            assert(state != null)
+            if state != null then
+                assert(state.info().Inbox == 8)
+                state.close()
+            end
+            reader.close()
+        end
+        recovery.close()
+    else
+        for ignored in range(int(count))
+            auto fresh = xmqtt.StoreDeltaBatch.open(c_size(10), c_size(4))
+            assert(fresh.read(wire, config.Delta) == xmqtt.XMQTT_STORE_DELTA_DONE and fresh.count() == 10)
+            fresh.close()
+        end
+    end
+    uint64 elapsed = ticks() - start
+    printCounts(workload, mode, count)
+    println("sample", workload, mode, count, elapsed, frequency())
+end
+
+func main(...) as int
+    auto store = file.temp("", "xmqtt-store-bench-", ".wal")
+    assert(nativePrepare(store.nativeHandle()))
+    bytes wire = nativeEncoded()
+    auto batch = xmqtt.StoreDeltaBatch.open(c_size(10), c_size(4))
+    auto config = xmqtt.StoreDeltaBatch.defaults()
+    assert(batch.read(wire, config) == xmqtt.XMQTT_STORE_DELTA_DONE)
+    auto output = Buffer(4096)
+    assert(output.resize(4096))
+    for workload in range(4)
+        c_int count = c_int(3000)
+        if workload == 2 then count = c_int(80) end
+        if workload == 3 then count = c_int(1000) end
+        sample(c_int(0), c_int(4), c_int(workload), wire, batch, output, store)
+        sample(c_int(1), c_int(4), c_int(workload), wire, batch, output, store)
+        for trial in range(8)
+            c_int first = c_int(trial % 2)
+            sample(first, count, c_int(workload), wire, batch, output, store)
+            sample(c_int(1 - first), count, c_int(workload), wire, batch, output, store)
+        end
+    end
+    batch.close()
+    store.close()
+    return 0
+end

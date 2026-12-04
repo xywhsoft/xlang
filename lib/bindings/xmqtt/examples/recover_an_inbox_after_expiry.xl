@@ -1,0 +1,75 @@
+import xmqtt
+
+func main(...) as int
+    bytes binding = b"demo/broker/slot"
+    bytes clientId = b"demo-client"
+    auto config = xmqtt.StoreRecovery.defaults()
+    config.Generation = uint64(1)
+    config.WallMilliseconds = uint64(1003)
+    auto journalConfig = xmqtt.Journal.defaults()
+    journalConfig.Generation = config.Generation
+    journalConfig.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    auto storage = file.temp("", "xmqtt-inbox-", ".wal")
+    auto journal = xmqtt.Journal.allocate()
+    assert(journal.initialize(storage, journalConfig, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+
+    auto batch = xmqtt.StoreDeltaBatch.open(c_size(4), c_size(4))
+    xmqtt.StoreOperation bind
+    bind.Type = xmqtt.XMQTT_STORE_BIND
+    bind.Epoch = uint64(1)
+    bind.WallMilliseconds = uint64(1000)
+    batch.add(bind, clientId)
+    xmqtt.StoreOperation opening
+    opening.Type = xmqtt.XMQTT_STORE_OPEN
+    opening.Epoch = uint64(1)
+    opening.Flags = xmqtt.XMQTT_STORE_DELTA_CLEAN_START
+    opening.Expiry = c_uint(60)
+    opening.WallMilliseconds = uint64(1001)
+    batch.add(opening)
+
+    // MQTT 5 QoS 2 PUBLISH, topic t, identifier 17, empty properties and payload x.
+    xmqtt.StoreOperation accept
+    accept.Type = xmqtt.XMQTT_STORE_IN_ACCEPT
+    accept.Epoch = uint64(1)
+    accept.Key = uint64(1)
+    accept.Identifier = c_ushort(17)
+    batch.add(accept, b"\x34\x07\x00\x01t\x00\x11\x00x")
+    xmqtt.StoreOperation disconnect
+    disconnect.Type = xmqtt.XMQTT_STORE_END
+    disconnect.Epoch = uint64(1)
+    disconnect.Flags = c_uchar(1)
+    disconnect.WallMilliseconds = uint64(1002)
+    batch.add(disconnect)
+
+    auto measured, required = batch.measure(config.Delta)
+    assert(measured == xmqtt.XMQTT_STORE_DELTA_DONE)
+    auto output = Buffer(int(required))
+    assert(output.resize(int(required)))
+    auto written, size = batch.writeInto(output, config.Delta)
+    assert(written == xmqtt.XMQTT_STORE_DELTA_DONE and size == required)
+    auto saved, sequence = journal.append(output.toBytes())
+    assert(saved == xmqtt.XMQTT_JOURNAL_DONE and sequence == 1)
+    batch.close()
+    journal.close()
+
+    auto reader = xmqtt.Journal.allocate()
+    assert(reader.open(storage, journalConfig, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto state = recovery.recover(reader, config, binding, clientId)
+    recovery.raiseError()
+    assert(state != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    reader.close()
+    recovery.close()
+    storage.close()
+
+    if state != null then
+        auto info = state.info()
+        assert(not info.HasSession and info.Incoming == 0 and info.Inbox == 1)
+        auto status, delivery = state.view(xmqtt.XMQTT_STORE_INBOX, c_size(0))
+        assert(status == xmqtt.XMQTT_STORE_DONE)
+        println("incoming identities", info.Incoming, "pending deliveries", info.Inbox)
+        println("delivery key", delivery.Key, "wire bytes", delivery.WireSize)
+        state.close()
+    end
+    return 0
+end

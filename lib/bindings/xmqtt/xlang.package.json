@@ -6,8 +6,8 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xmqtt.c", "native/properties.c", "native/packet.c", "native/negotiation.c", "native/session.c", "native/session_image.c", "native/journal.c"],
-    "xlSources": ["src/wire.xl", "src/properties.xl", "src/packet.xl", "src/negotiation.xl", "src/session.xl", "src/session_image.xl", "src/journal.xl"],
+    "cSources": ["native/xmqtt.c", "native/properties.c", "native/packet.c", "native/negotiation.c", "native/session.c", "native/session_image.c", "native/journal.c", "native/store_delta.c", "native/store_state.c"],
+    "xlSources": ["src/wire.xl", "src/properties.xl", "src/packet.xl", "src/negotiation.xl", "src/session.xl", "src/session_image.xl", "src/journal.xl", "src/store_delta.xl", "src/store_state.xl"],
     "includeDirs": ["include"],
     "runtimeSymbols": ["xl6ForeignViewCallBeginV1", "xl6ForeignViewCallEndV1", "xl6ForeignViewCloseV1", "xl6FsFileHandlePolicyV1Get", "xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1"],
     "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_UNICODE", "XRT_MODULE_VALUE", "XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_ATOMIC", "XRT_MODULE_MUTEX", "XRT_MODULE_CRC32", "XRT_MODULE_FILE"]

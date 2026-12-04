@@ -1,0 +1,80 @@
+export const c_int XMQTT_STORE_ERROR = -4
+export const c_int XMQTT_STORE_CORRUPT = -3
+export const c_int XMQTT_STORE_STATE_ERROR = -2
+export const c_int XMQTT_STORE_IO = -1
+export const c_int XMQTT_STORE_EMPTY = 0
+export const c_int XMQTT_STORE_DONE = 1
+export const c_int XMQTT_STORE_LIMIT = 2
+
+export const c_uint XMQTT_STORE_OUTGOING = 0
+export const c_uint XMQTT_STORE_INCOMING = 1
+export const c_uint XMQTT_STORE_INBOX = 2
+
+export extern "XL6XmqttStoreStateConfig" struct StoreStateConfig @header("xlang_xmqtt_store_state.h")
+    c_size Size
+    StoreDeltaConfig Delta
+    uint64 Generation
+    uint64 WallMilliseconds
+    uint64 MaxTransactions
+    uint64 MaxOperations
+    uint64 MaxReplayBytes
+    c_size MaxOutgoing
+    c_size MaxIncoming
+    c_size MaxInbox
+    c_size MaxMemoryBytes
+end
+
+export extern "XL6XmqttStoreStateInfo" struct StoreStateInfo @header("xlang_xmqtt_store_state.h")
+    c_uint Version
+    c_size ClientIdSize
+    uint64 Epoch
+    uint64 LastKey
+    uint64 Transactions
+    uint64 Operations
+    uint64 ReplayBytes
+    uint64 LastWallMilliseconds
+    uint64 RemainingMilliseconds
+    bool HasSession
+    bool LiveAtCut
+    c_size Outgoing
+    c_size Incoming
+    c_size Inbox
+    c_size MemoryBytes
+    c_size PeakMemoryBytes
+    c_size BaseBytes
+end
+
+export extern "XL6XmqttStoreView" struct StoreView @header("xlang_xmqtt_store_state.h")
+    uint64 Epoch
+    uint64 Key
+    c_ushort Identifier
+    c_uchar Qos
+    c_uchar PubrecReason
+    bool Attempted
+    bool Sent
+    bool Pubrel
+    bool InboxPending
+    c_size WireSize
+end
+
+extern "xl6XmqttStoreRecoveryRollback" @header("xlang_xmqtt_store_state.h") @no_raise @nonblocking @c_result("local_drop") func _dropStoreRecovery(StoreRecovery value)
+extern "xmqttStoreStateDestroy" @header("xlang_xmqtt_store_state.h") @no_raise @nonblocking @c_result("local_drop") func _dropStoreState(StoreState value)
+
+export extern "XL6XmqttStoreRecovery*" class StoreRecovery @header("xlang_xmqtt_store_state.h") @lifetime("owned") @policy("xl6XmqttStoreRecoveryPolicy")
+    native point handle
+    static extern "xl6XmqttStoreRecoveryDefaults" @no_raise @c_output(0,1) func defaults() as StoreStateConfig
+    static extern "xl6XmqttStoreRecoveryOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropStoreRecovery) func open() as StoreRecovery
+    extern "xl6XmqttStoreRecover" @no_raise @c_ref(1) @c_bytes_view(2) @c_bytes_view(3) @c_result("owned_view") @factory(5,0,_dropStoreState) func recover(Journal journal, StoreStateConfig config, bytes binding, bytes clientId) as StoreState?
+    extern "xl6XmqttStoreRecoveryStatus" @no_raise @c_const(0) @c_output(1,1) func status() as c_int
+    extern "xl6XmqttStoreRecoveryRaiseError" @no_raise @c_result("bool_status") func raiseError()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xmqttstorestate*" class StoreState @header("xlang_xmqtt_store_state.h") @lifetime("owned") @policy("xl6XmqttStoreStatePolicy")
+    native point handle
+    extern "xl6XmqttStoreStateInfo" @no_raise @c_const(0) @c_output(1,1) func info() as StoreStateInfo
+    extern "xl6XmqttStoreStateCopyClientId" @c_const(0) func copyClientId() as bytes
+    extern "xl6XmqttStoreStateView" @no_raise @c_const(0) @c_outputs(-1,3) func view(c_uint kind, c_size index) as (c_int,StoreView)
+    extern "xl6XmqttStoreStateCopyWire" @c_const(0) func copyWire(c_uint kind, c_size index) as bytes?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

@@ -1,0 +1,161 @@
+import xmqtt
+
+func observe(xmqtt.StoreState state) as func() as int
+    return func() as int
+        for ignored in range(64)
+            auto status, item = state.view(xmqtt.XMQTT_STORE_INBOX, c_size(0))
+            assert(status == xmqtt.XMQTT_STORE_DONE and item.Key == 1 and state.info().LastKey == 2)
+        end
+        return 17
+    end
+end
+
+func appendBatch(xmqtt.Journal journal, xmqtt.StoreDeltaBatch batch, xmqtt.StoreDeltaConfig config) as uint64
+    auto measured, size = batch.measure(config)
+    assert(measured == xmqtt.XMQTT_STORE_DELTA_DONE)
+    auto output = Buffer(int(size))
+    assert(output.resize(int(size)))
+    auto written, count = batch.writeInto(output, config)
+    assert(written == xmqtt.XMQTT_STORE_DELTA_DONE and count == size)
+    auto status, sequence = journal.append(output.toBytes())
+    assert(status == xmqtt.XMQTT_JOURNAL_DONE)
+    return sequence
+end
+
+func appendStart(xmqtt.Journal journal, xmqtt.StoreDeltaConfig config, bytes clientId, bytes payload)
+    auto batch = xmqtt.StoreDeltaBatch.open(c_size(4), c_size(4))
+    xmqtt.StoreOperation bind
+    bind.Type = xmqtt.XMQTT_STORE_BIND
+    bind.Epoch = uint64(1)
+    bind.WallMilliseconds = uint64(1000)
+    batch.add(bind, clientId)
+    xmqtt.StoreOperation opening
+    opening.Type = xmqtt.XMQTT_STORE_OPEN
+    opening.Epoch = uint64(1)
+    opening.WallMilliseconds = uint64(1001)
+    if config.Version == xmqtt.XMQTT_VERSION_311 then
+        opening.Expiry = c_uint(0xffffffff)
+    else
+        opening.Flags = xmqtt.XMQTT_STORE_DELTA_CLEAN_START
+        opening.Expiry = c_uint(60)
+    end
+    batch.add(opening)
+    xmqtt.StoreOperation delivery
+    delivery.Type = xmqtt.XMQTT_STORE_IN_ACCEPT
+    delivery.Epoch = uint64(1)
+    delivery.Key = uint64(1)
+    delivery.Identifier = c_ushort(17)
+    batch.add(delivery, payload)
+    xmqtt.StoreOperation tracked
+    tracked.Type = xmqtt.XMQTT_STORE_IN_TRACK
+    tracked.Epoch = uint64(1)
+    tracked.Key = uint64(2)
+    tracked.Identifier = c_ushort(18)
+    batch.add(tracked)
+    assert(appendBatch(journal, batch, config) == 1)
+    batch.close()
+end
+
+func verifyRecovered(c_uint version, bytes payload)
+    bytes binding = b"service\0group/slot"
+    bytes clientId = b"reader-one"
+    auto file = file.temp("", "xmqtt-recover-", ".wal")
+    auto jc = xmqtt.Journal.defaults()
+    jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    jc.Generation = uint64(2)
+    jc.Version = version
+    auto config = xmqtt.StoreRecovery.defaults()
+    assert(config.MaxOutgoing == 128 and config.MaxIncoming == 64 and config.MaxInbox == 1024)
+    config.Generation = jc.Generation
+    config.WallMilliseconds = uint64(1002)
+    config.Delta.Version = version
+    auto write = xmqtt.Journal.allocate()
+    assert(write.initialize(file, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    appendStart(write, config.Delta, clientId, payload)
+    write.close()
+
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto reader = xmqtt.Journal.allocate()
+    assert(reader.open(file, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    assert(recovery.recover(reader, config, b"wrong-slot", clientId) == null)
+    assert(recovery.status() == xmqtt.XMQTT_STORE_STATE_ERROR)
+    bool detailed = false
+    try
+        recovery.raiseError()
+    catch Error error
+        detailed = error.domain == "xrt.mqtt.journal" and error.code == 6203
+    end
+    assert(detailed)
+    auto recovered = recovery.recover(reader, config, binding, clientId)
+    assert(recovery.status() == xmqtt.XMQTT_STORE_DONE and recovered != null)
+    reader.close()
+    recovery.close()
+    file.close()
+    if recovered != null then
+        auto info = recovered.info()
+        assert(info.Version == version and info.Transactions == 1 and info.Operations == 4 and info.LastKey == 2)
+        assert(info.ClientIdSize == clientId.length and recovered.copyClientId() == clientId)
+        assert(info.LiveAtCut and info.HasSession and info.Incoming == 2 and info.Inbox == 1)
+        assert(info.BaseBytes <= info.MemoryBytes and info.MemoryBytes <= info.PeakMemoryBytes)
+        auto inbox, delivered = recovered.view(xmqtt.XMQTT_STORE_INBOX, c_size(0))
+        assert(inbox == xmqtt.XMQTT_STORE_DONE and delivered.Key == 1 and delivered.Identifier == 17)
+        assert(delivered.Qos == 2 and delivered.InboxPending and delivered.WireSize == payload.length)
+        auto wire = recovered.copyWire(xmqtt.XMQTT_STORE_INBOX, c_size(0))
+        assert(wire != null)
+        if wire != null then assert(wire == payload) end
+        auto tracking, tracked = recovered.view(xmqtt.XMQTT_STORE_INCOMING, c_size(1))
+        assert(tracking == xmqtt.XMQTT_STORE_DONE and tracked.Key == 2 and tracked.WireSize == 0)
+        auto trackingWire = recovered.copyWire(xmqtt.XMQTT_STORE_INCOMING, c_size(1))
+        assert(trackingWire != null)
+        if trackingWire != null then assert(trackingWire == b"") end
+        auto empty, unused = recovered.view(xmqtt.XMQTT_STORE_OUTGOING, c_size(0))
+        assert(empty == xmqtt.XMQTT_STORE_EMPTY and unused.WireSize == 0)
+        assert(recovered.copyWire(xmqtt.XMQTT_STORE_OUTGOING, c_size(0)) == null)
+        auto first = thread(observe(recovered))
+        auto second = thread(observe(recovered))
+        assert(first.waitTimeout(5000) and second.waitTimeout(5000))
+        assert(first.wait() and second.wait() and first.exitCode() == 17 and second.exitCode() == 17)
+        recovered.close()
+    end
+end
+
+func checkCorruption()
+    bytes binding = b"test-corruption"
+    bytes clientId = b"store-corruption"
+    auto config = xmqtt.StoreRecovery.defaults()
+    config.Generation = uint64(1)
+    config.WallMilliseconds = uint64(1004)
+    auto jc = xmqtt.Journal.defaults()
+    jc.Generation = config.Generation
+    jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    auto file = file.temp("", "xmqtt-corrupt-", ".wal")
+    auto journal = xmqtt.Journal.allocate()
+    assert(journal.initialize(file, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    appendStart(journal, config.Delta, clientId, b"\x34\x07\x00\x01t\x00\x11\x00x")
+    auto bad = xmqtt.StoreDeltaBatch.open(c_size(1), c_size(0))
+    xmqtt.StoreOperation completion
+    completion.Type = xmqtt.XMQTT_STORE_IN_COMPLETE
+    completion.Epoch = uint64(1)
+    completion.Key = uint64(1)
+    completion.Identifier = c_ushort(17)
+    bad.add(completion)
+    assert(appendBatch(journal, bad, config.Delta) == 2)
+    bad.close()
+    journal.close()
+    auto fromStart = xmqtt.Journal.allocate()
+    assert(fromStart.open(file, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto recovery = xmqtt.StoreRecovery.open()
+    assert(recovery.recover(fromStart, config, binding, clientId) == null)
+    assert(recovery.status() == xmqtt.XMQTT_STORE_CORRUPT)
+    fromStart.close()
+    recovery.close()
+    file.close()
+end
+
+func main(...) as int
+    verifyRecovered(xmqtt.XMQTT_VERSION_5, b"\x34\x07\x00\x01t\x00\x11\x00x")
+    verifyRecovered(xmqtt.XMQTT_VERSION_311, b"\x34\x06\x00\x01t\x00\x11x")
+    checkCorruption()
+    println("xmqtt store state recovery and all-or-nothing publication passed")
+    return 0
+end

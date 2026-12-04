@@ -1,0 +1,70 @@
+import xmqtt
+
+extern "xmqttStoreStateDestroy" @header("store_fault_peer.h") @no_raise @nonblocking @c_result("local_drop") func rollback(xmqtt.StoreState value)
+extern "xmqttTestStoreRecoverOom" @header("store_fault_peer.h") @no_raise @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_result("owned_view") @factory(6,0,rollback) func recoverOom(xmqtt.StoreRecovery recovery, xmqtt.Journal journal, xmqtt.StoreStateConfig config, bytes binding, bytes clientId, uint64 budget) as xmqtt.StoreState?
+extern "xmqttTestStoreOomTriggered" @header("store_fault_peer.h") @no_raise func triggered() as bool
+
+func main(...) as int
+    bytes binding = b"oom-store"
+    bytes clientId = b"oom-client"
+    auto config = xmqtt.StoreRecovery.defaults()
+    config.Generation = uint64(1)
+    config.WallMilliseconds = uint64(1002)
+    auto jc = xmqtt.Journal.defaults()
+    jc.Generation = config.Generation
+    jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    auto storage = file.temp("", "xmqtt-oom-store-", ".wal")
+    auto writer = xmqtt.Journal.allocate()
+    assert(writer.initialize(storage, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto batch = xmqtt.StoreDeltaBatch.open(c_size(3), c_size(4))
+    xmqtt.StoreOperation bind
+    bind.Type = xmqtt.XMQTT_STORE_BIND
+    bind.Epoch = uint64(1)
+    bind.WallMilliseconds = uint64(1000)
+    batch.add(bind, clientId)
+    xmqtt.StoreOperation opening
+    opening.Type = xmqtt.XMQTT_STORE_OPEN
+    opening.Epoch = uint64(1)
+    opening.WallMilliseconds = uint64(1001)
+    opening.Expiry = c_uint(60)
+    opening.Flags = xmqtt.XMQTT_STORE_DELTA_CLEAN_START
+    batch.add(opening)
+    xmqtt.StoreOperation accept
+    accept.Type = xmqtt.XMQTT_STORE_IN_ACCEPT
+    accept.Epoch = uint64(1)
+    accept.Key = uint64(1)
+    accept.Identifier = c_ushort(17)
+    batch.add(accept, b"\x34\x07\x00\x01t\x00\x11\x00x")
+    auto measure, needed = batch.measure(config.Delta)
+    assert(measure == xmqtt.XMQTT_STORE_DELTA_DONE)
+    auto output = Buffer(int(needed))
+    assert(output.resize(int(needed)))
+    auto written, size = batch.writeInto(output, config.Delta)
+    assert(written == xmqtt.XMQTT_STORE_DELTA_DONE and size == needed)
+    auto saved, sequence = writer.append(output.toBytes())
+    assert(saved == xmqtt.XMQTT_JOURNAL_DONE and sequence == 1)
+    batch.close()
+    writer.close()
+
+    auto recovery = xmqtt.StoreRecovery.open()
+    for budget in range(5)
+        auto reader = xmqtt.Journal.allocate()
+        assert(reader.open(storage, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+        assert(recoverOom(recovery, reader, config, binding, clientId, uint64(budget)) == null)
+        assert(triggered() and recovery.status() == xmqtt.XMQTT_STORE_ERROR)
+        reader.close()
+    end
+    auto reader = xmqtt.Journal.allocate()
+    assert(reader.open(storage, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto state = recovery.recover(reader, config, binding, clientId)
+    assert(state != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    if state != null then
+        assert(state.info().Inbox == 1)
+        state.close()
+    end
+    reader.close()
+    recovery.close()
+    storage.close()
+    println("xmqtt store recovery allocation failure prefixes passed")
+    return 0
+end

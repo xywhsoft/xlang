@@ -10,6 +10,8 @@
 #define XMQTT_MODULE_XMQTT_SESSION
 #define XMQTT_MODULE_XMQTT_SESSION_IMAGE
 #define XMQTT_MODULE_XMQTT_JOURNAL
+#define XMQTT_MODULE_XMQTT_STORE_DELTA
+#define XMQTT_MODULE_XMQTT_STORE_STATE
 #include "../vendor/xmqtt.h"
 
 typedef struct XL6XmqttByteRange {

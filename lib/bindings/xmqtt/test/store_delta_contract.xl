@@ -1,0 +1,71 @@
+import xmqtt
+
+func checkVersion(c_uint version, bytes wire)
+    auto config = xmqtt.StoreDeltaBatch.defaults()
+    assert(config.Version == xmqtt.XMQTT_VERSION_5 and config.MaxOperations == 128 and config.MaxBytes == 1048576)
+    config.Version = version
+    auto batch = xmqtt.StoreDeltaBatch.open(c_size(3), c_size(4))
+    xmqtt.StoreOperation bind
+    bind.Type = xmqtt.XMQTT_STORE_BIND
+    bind.Epoch = uint64(1)
+    bind.WallMilliseconds = uint64(1000)
+    batch.add(bind, b"store-test")
+    xmqtt.StoreOperation accept
+    accept.Type = xmqtt.XMQTT_STORE_IN_ACCEPT
+    accept.Epoch = uint64(1)
+    accept.Key = uint64(1)
+    accept.Identifier = c_ushort(17)
+    batch.add(accept, wire)
+    auto measured, size = batch.measure(config)
+    assert(measured == xmqtt.XMQTT_STORE_DELTA_DONE and size == 128 + 10 + wire.length)
+
+    auto output = Buffer(int(size))
+    assert(output.resize(int(size)))
+    auto done, written = batch.writeInto(output, config)
+    assert(done == xmqtt.XMQTT_STORE_DELTA_DONE and written == size)
+    bytes encoded = output.toBytes()
+    assert(encoded[0] == 88 and encoded[6] == 84 and encoded[7] == 0)
+    auto reader = xmqtt.StoreDeltaBatch.open(c_size(2), c_size(4))
+    assert(reader.read(encoded, config) == xmqtt.XMQTT_STORE_DELTA_DONE)
+    batch.close()
+    auto op = reader.at(c_size(1))
+    assert(op.Operation.Type == xmqtt.XMQTT_STORE_IN_ACCEPT and op.Operation.Key == 1 and op.Operation.Identifier == 17)
+    assert(op.DataSize == wire.length and reader.copyData(c_size(1)) == wire)
+    auto short = Buffer(b"unchanged")
+    auto limit, ignored = reader.writeInto(short, config)
+    assert(limit == xmqtt.XMQTT_STORE_DELTA_LIMIT and ignored == 0 and short.toBytes() == b"unchanged")
+    for cut in range(encoded.length)
+        assert(output.resize(encoded.length - 1 - cut))
+        assert(reader.read(output.toBytes(), config) == xmqtt.XMQTT_STORE_DELTA_MALFORMED)
+        assert(reader.count() == 2 and reader.copyData(c_size(0)) == b"store-test")
+    end
+    bool hasNativeError = false
+    try
+        reader.raiseError()
+    catch Error error
+        hasNativeError = error.domain == "xrt.mqtt.delta"
+    end
+    assert(hasNativeError)
+    auto limited = config
+    limited.MaxOperations = c_size(1)
+    assert(reader.read(encoded, limited) == xmqtt.XMQTT_STORE_DELTA_LIMIT and reader.count() == 2)
+    assert(output.resize(int(size)))
+    auto again, rebuilt = reader.writeInto(output, config)
+    assert(again == xmqtt.XMQTT_STORE_DELTA_DONE and rebuilt == size and output.toBytes() == encoded)
+    reader.close()
+end
+
+func main(...) as int
+    checkVersion(xmqtt.XMQTT_VERSION_5, b"\x34\x07\x00\x01t\x00\x11\x00\x42")
+    checkVersion(xmqtt.XMQTT_VERSION_311, b"\x34\x06\x00\x01t\x00\x11\x42")
+    auto empty = xmqtt.StoreDeltaBatch.open(c_size(0), c_size(0))
+    auto config = xmqtt.StoreDeltaBatch.defaults()
+    auto output = Buffer(32)
+    assert(output.resize(32))
+    auto done, size = empty.writeInto(output, config)
+    assert(done == xmqtt.XMQTT_STORE_DELTA_DONE and size == 32)
+    assert(empty.read(output.toBytes(), config) == xmqtt.XMQTT_STORE_DELTA_DONE and empty.count() == 0)
+    empty.close()
+    println("xmqtt store delta exact batches and rollback passed")
+    return 0
+end

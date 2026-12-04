@@ -1,0 +1,35 @@
+import xmqtt
+
+func main(...) as int
+    auto config = xmqtt.StoreDeltaBatch.defaults()
+    auto batch = xmqtt.StoreDeltaBatch.open(c_size(2), c_size(0))
+    xmqtt.StoreOperation bind
+    bind.Type = xmqtt.XMQTT_STORE_BIND
+    bind.Epoch = uint64(1)
+    bind.WallMilliseconds = uint64(1000)
+    batch.add(bind, b"demo-client")
+
+    xmqtt.StoreOperation opening
+    opening.Type = xmqtt.XMQTT_STORE_OPEN
+    opening.Epoch = uint64(1)
+    opening.Flags = xmqtt.XMQTT_STORE_DELTA_CLEAN_START
+    opening.Expiry = c_uint(60)
+    opening.WallMilliseconds = uint64(1001)
+    batch.add(opening)
+
+    auto measured, required = batch.measure(config)
+    assert(measured == xmqtt.XMQTT_STORE_DELTA_DONE)
+    auto output = Buffer(int(required))
+    assert(output.resize(int(required)))
+    auto written, size = batch.writeInto(output, config)
+    assert(written == xmqtt.XMQTT_STORE_DELTA_DONE and size == required)
+
+    auto reader = xmqtt.StoreDeltaBatch.open(c_size(2), c_size(0))
+    assert(reader.read(output.toBytes(), config) == xmqtt.XMQTT_STORE_DELTA_DONE)
+    assert(reader.copyData(c_size(0)) == b"demo-client")
+    println("operations", reader.count(), "encoded bytes", size)
+    println("expiry seconds", reader.at(c_size(1)).Operation.Expiry)
+    reader.close()
+    batch.close()
+    return 0
+end
