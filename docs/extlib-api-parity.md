@@ -174,6 +174,24 @@ SDK 头文件核验。
 布局用例。两代引擎均通过原生回调引用失败后恢复的测试。
 [2.13.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-sciter-dom-events-20261205.json)
 
+### Sciter 类型化输入事件与具名派发
+
+| SDK 入口或参数 | xlang 调用 |
+| --- | --- |
+| `SciterFireEvent` | `Element.fireEvent()`，支持名称、脚本值、来源、指针宽度的原因值和异步排队 |
+| `SciterTraverseUIEvent` | `Element.traverseMouse()`、`traverseKey()`，返回原生的已处理标志 |
+| 鼠标、键盘、焦点、滚动、手势和拖放交换参数 | `EventView` 的类型化读取方法、元素引用、拖放脚本数据及可写的光标、取消焦点和交换模式字段 |
+
+经典版与标准版分别使用锁定 SDK 的键盘修饰位。经典版手势额外提供时间、位移和
+缩放或角度。具名事件在两代引擎上均把发起派发的元素作为目标，并保留显式传入的
+来源元素。同步派发期间源值受保护。排队后调用者可以修改或关闭原始值。
+
+2.14.0 候选包在 Windows x64 和 Linux x64 各通过 35 个静态检查、JIT 和独立 AOT
+用例，保留 161 个原生导出并新增 14 个。两代引擎的 SDK 头文件共对照了 212 个
+新增常量。鼠标、键盘、焦点和具名事件用真实引擎验证，滚动、手势和拖放字段
+用 SDK 结构夹具验证。Linux GUI 在 WSL2 的 Xvfb 中运行。
+[2.14.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-sciter-event-payloads-20261205.json)
+
 ## YAML 文档树与事件流
 
 | libfyaml 0.9.6 入口 | xlang 调用 |

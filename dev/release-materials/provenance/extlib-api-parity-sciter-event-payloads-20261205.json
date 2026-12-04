@@ -1,0 +1,697 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "package": "sciter",
+  "version": "2.14.0",
+  "status": "candidate",
+  "sourceRevision": "64f4e79540e09b6e8d37b656d663a64f01318fa2",
+  "upstreamMappingRevision": "7c870d5788071d921e2cabb39f91b48484de1695",
+  "sourceSha256": {
+    "lib/bindings/sciter/examples/dom.xl": "8f71e2f577761ec9475e6e9773a07a058b369efdcaca7e35f9e22a05a09f5d79",
+    "lib/bindings/sciter/examples/dom_attributes.xl": "7c74cab3b39e56acf6804260e02d2e2ed31db2626ef1ebb7e0f91f00d156fb9f",
+    "lib/bindings/sciter/examples/dom_events.xl": "1b07f38c0fcb51fd3280af01eaa5ffec0a4500ed0e685362d7d5b929c68a30e4",
+    "lib/bindings/sciter/examples/dom_layout.xl": "1633b51bb5c48dd0a591de34775085d628cbd6e990a06a8597c2216ff1875d28",
+    "lib/bindings/sciter/examples/dom_selectors.xl": "e7dd7a5edede81304ff86ca6b6a9d1127503e7b6fd7ec0a8ff6f910491c31f3c",
+    "lib/bindings/sciter/examples/dom_tree.xl": "14be0c2f43407caa261a5ebca74d474ab0dcbfe6093b2935b329a4a625c33e6f",
+    "lib/bindings/sciter/examples/enumeration.xl": "f548d0dc854a39c5cae6c3ceff905b34b34ab7165fc4cef9503ddc26a5a0034a",
+    "lib/bindings/sciter/examples/functor_release.xl": "1792c7215364c80b0577c989fe735ca5265a65a15c5142ed4b46cfdbae93b5af",
+    "lib/bindings/sciter/examples/invoke.xl": "cc44f762a98d887b6a7551e3fed2a1aa9de5adb2680db9d5ec58afdbd20a8bf9",
+    "lib/bindings/sciter/examples/native_functor.xl": "81c1d24ae23b44ac1042ed29231283cfe764a9f34cbd781e6f67855fd2a563bf",
+    "lib/bindings/sciter/examples/value_mutation.xl": "b61e87438723e040e5adc67aeee39f8cfb9d8da6c40cfa1f5d81cc374e156f2b",
+    "lib/bindings/sciter/examples/values.xl": "cfdf35d0377b67fc116b5d7a81131ecbaffc52135913399c4295fcfc54dc61e0",
+    "lib/bindings/sciter/examples/window.xl": "ef6b21361a47ce6c7c82ab42c13363ba637f253f812f4b15adda64db0721d15a",
+    "lib/bindings/sciter/examples/window_configuration.xl": "00863391358bffc17aaa78014c534ad00b05fa98da510c2f092a0fbc092cbd2d",
+    "lib/bindings/sciter/include/sciter_binding_abi.h": "97ec923c043779faed1202ee58d81bdec70e6ab034ab9a4194144a28ac0778ca",
+    "lib/bindings/sciter/include/sciter_dom_abi.h": "ee3eb05e09b67f72e303ff10be2d2c60bfbc6731921a132d5123ef28757dd201",
+    "lib/bindings/sciter/include/sciter_events_abi.h": "3c2f7f980e1effe0756ff94c5c21f8e078c9266bd4d667f4a06996c398958d6c",
+    "lib/bindings/sciter/include/sciter_functor_abi.h": "9e1edcf2828942bbb9b7570256d64e16462274b16a11f95ce0300e94f54c7438",
+    "lib/bindings/sciter/include/sciter_window_abi.h": "71b8cd4d1431b0e44cae61f7b05aaa20e973219ef1209f86fc6adc4a22bc730f",
+    "lib/bindings/sciter/native/sciter_adapter.h": "39b529d6ea024a755cd97052389165cdac0cb26055338a0e60cad9a8d6defd3e",
+    "lib/bindings/sciter/native/sciter_binding.cpp": "75b6283342a7455ff82f7ea8aa3fc779506f7d920dcb75aa74b26479e76301ef",
+    "lib/bindings/sciter/native/sciter_dom.inc": "b6d5224b824502a83165a6acb028e3b6998bc22606301d8cb85537de0d717a41",
+    "lib/bindings/sciter/native/sciter_engine.inc": "ecf8e413d98fb6601b1f3e04254d9cd5dd935722042a92c2c08582f11cf669f7",
+    "lib/bindings/sciter/native/sciter_event_exports.inc": "9f799788c437d4cbec94b61f89d2a6ef6cc936f7c95ec5a747e3f3a27decb34c",
+    "lib/bindings/sciter/native/sciter_event_payloads.inc": "65d8b539b088ce2906e6ad853e7f52ad6c9bc4754aef8fcb50a39b08c9ceace6",
+    "lib/bindings/sciter/native/sciter_events.inc": "8452fe84ce4488e697f74e1c4a325d56898df6e9651ac487102cdcdcdff92ebe",
+    "lib/bindings/sciter/native/sciter_functor.inc": "01857f8a4a9a368d1629a9eb2849eefdb67b9ba1cbc31780aac64a1b2a4815c5",
+    "lib/bindings/sciter/native/sciter_legacy.cpp": "8a72d07bc4fd4a7ef03777880e7e682afb9ce6e1a3ce864af12e084a0fda6f0f",
+    "lib/bindings/sciter/native/sciter_standard.cpp": "528ef102207ffee4771774532d9d7d68ff72e94607e40dca9073aa199b54a223",
+    "lib/bindings/sciter/native/sciter_value.inc": "719392075d88d41b069986629a5cb44d9d7ebc164eb9cb1a08a3efb7cefb499e",
+    "lib/bindings/sciter/native/sciter_window.inc": "5aa4a31a6a0b92a9ec5b6c2e54f4652d0fe3d97131b49661adf599dc52d3c6bc",
+    "lib/bindings/sciter/README.md": "5383794c973788f5799bab123ee41e583a4d3ee7e9bde27822fda6a61f084d46",
+    "lib/bindings/sciter/src/dom.xl": "fb8b6462f4b416138a833e2b012468391485b277c0bff00fd8d38e0573d1c2ad",
+    "lib/bindings/sciter/src/events.xl": "494f50ce24f2025182821d23275ff99a0127104c3971241b7caffa34f8fb7ce9",
+    "lib/bindings/sciter/src/sciter.xl": "fba4d13536c8fd52a054e1b1b4b55a7085650518c68ec4a298ecd0f9a1cad6ed",
+    "lib/bindings/sciter/test/dom.xl": "1bbab85078a3b37ea5c17e996f61d129b5acdee72089fd0ff372ef8ef190891b",
+    "lib/bindings/sciter/test/dom_attributes.xl": "40a789fe08f925d22aaf9453583ff8a9f50338e1877a8cae076a0f29e27dd7ad",
+    "lib/bindings/sciter/test/dom_event_loop_classic.xl": "1c463274bf7e2e18073e8a172f455ad41ec85e17a5e33049403caecbdf12cc97",
+    "lib/bindings/sciter/test/dom_event_loop_fixture.xl": "864d79dfc392c095c8b12eee00ae63e79de29752475166e9ec52989fc6fe760e",
+    "lib/bindings/sciter/test/dom_event_loop_standard.xl": "442cd825cf0ffdc6f42062c7b8161288f39318c40a519fdc633d0ec4f74ac897",
+    "lib/bindings/sciter/test/dom_events.xl": "cdf428b9f78137be22fe38671075749ee8f79af5a43111bbfa1296a32eed5cfa",
+    "lib/bindings/sciter/test/dom_events_native.c": "4df10dd051f3168b2a3b00d7e183a7d27230c24ee0bf9ad361a547e5f811f750",
+    "lib/bindings/sciter/test/dom_layout.xl": "abb9247ded2c107168a899aa99e97d70d8b4e76620c55efb8f8f95220d5fe5d3",
+    "lib/bindings/sciter/test/dom_selectors.xl": "95238b109d1f23fb07fd5468f0ca83ae8be5b6e98b9baadf3cb33ab1d410ccad",
+    "lib/bindings/sciter/test/dom_tree.xl": "68247dd94f12c3f928d762fd07f36235bcac5efd0154aa9f9a91e8d85fffe845",
+    "lib/bindings/sciter/test/dom_tree_native.cpp": "05b7056d302263c3409ebc5a348afc748d9ef0bd9907c31efa922b18d7e6e883",
+    "lib/bindings/sciter/test/dom_uid_native.cpp": "0f6f882f1dbf37f95879152d1413ba121f3b56dd860a9271c24445884b3f5fa8",
+    "lib/bindings/sciter/test/enumeration.xl": "65599d80d495948e72f3c1f8fc826c24d3730f3e3a271bae55cbe7e8287ef848",
+    "lib/bindings/sciter/test/event_payloads.xl": "3f02910cf5a996835470a9d7df6cf542ffe3030a7ec16586410f1f6d0168c2d1",
+    "lib/bindings/sciter/test/event_payloads_native.cpp": "eeb2ba8835610e7cde73f2c235bb9add6520b83736197151f77d768178f7fcbc",
+    "lib/bindings/sciter/test/fixtures/classic.htm": "2f8f3b1e0dde17daa56506ae486e2db11e9393b477911093e36da3c0b1258867",
+    "lib/bindings/sciter/test/fixtures/classic.tis": "2b0c5da07782e1d7b1a48953ef7a561ed6f1c9cd791cf2fe85dec15f0ad5c7b4",
+    "lib/bindings/sciter/test/fixtures/standard.htm": "580a6c4fd53a3fb97edea868950c7ba25b235b170f732b6e3a0d4e218c6c90f3",
+    "lib/bindings/sciter/test/fixtures/standard.js": "1febe752214dd56e27dbc9fb61f8015e1e5881d65ef574ee3a92ef6a3836ac83",
+    "lib/bindings/sciter/test/functor_release.xl": "678b1004089ae192ce6e6cbf7c260a12eb57cf1bf393a656b9f7fa7aac8bb294",
+    "lib/bindings/sciter/test/functor_release_loop.xl": "2635e06bc1aa39077dac1919c907d747e54e91ceb5be4237f2790886dd5d1a26",
+    "lib/bindings/sciter/test/functor_release_native.c": "6445685de74736b200f93ab51be9767dd42968f7acde48977824818d72db22c9",
+    "lib/bindings/sciter/test/integration.xl": "01d559e151f6430f73f68d4e847a1793f9a6b320aebd91fec4d2bbba2c107103",
+    "lib/bindings/sciter/test/invoke.xl": "4f4a9b79506c0acb8c545d6f9f53a4b6707ac27915aacee235dcafa85f6e41c4",
+    "lib/bindings/sciter/test/invoke_errors.xl": "9dcfc1a4fa84ffc6a21fb77c7d949e5fe10e96dcecd81fd0e4190c52edab675c",
+    "lib/bindings/sciter/test/native_functor.xl": "6e0b51956168a74608a71fc76cdcd519c9897f8f226ce6566301afbc84295282",
+    "lib/bindings/sciter/test/native_functor_loop.xl": "ab0579a48534ad948d9e5040af13fe1233ba444f7305ee7b0a03aef4cd0689b5",
+    "lib/bindings/sciter/test/value_mutation.xl": "4ae192554d6136412e539caa0f2fa0b6ad20a4509bdc751c601da12bff9fb73c",
+    "lib/bindings/sciter/test/values.xl": "0457a3b3a689864ac27ab7ab6f22e5f8a6e1f208a76da6f9945514cc9a15b30d",
+    "lib/bindings/sciter/test/window_configuration.xl": "500ced4c4fbb61ce9ea57f080a2545bf366e73ff8d4241873dd902e9445bee8f",
+    "lib/bindings/sciter/test/window_unwind.xl": "01bf03187ca57a2fcb319745e3e03a902db718a4bfeed1440ba71ea2d1cfa9eb",
+    "tools/check_native_extlib.py": "7ca08d6363b81fb34c27561b91d4d720ad94484b704fb9371c68753cd86a2e03",
+    "tools/stage_service_extlib.py": "85c29be1e69f53d996fbbd607d8bd25bfb51e83fdd40f09d2a76fdc06e48a929"
+  },
+  "previous": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-sciter-dom-events-20261205.json",
+    "sha256": "8d8a41447d947d2c416c7778e39aec9e7e4f785efcffcbb06f3511b7f13460e9"
+  },
+  "upstreamPinRecord": {
+    "path": "dev/release-materials/provenance/desktop-extlibs-upstream-20261203.json",
+    "sha256": "ee5a68aa7b1e2354d0baf1900adc9f547341a8482c669d611b14b12a549c5ed7"
+  },
+  "sdkHeadersSha256": {
+    "legacy/sciter-x-api.h": "0002a6bec4aaa74bff1923a9457686e8ca147094e17da3d3150af2dc64a82052",
+    "legacy/sciter-x-def.h": "0049519358defc8ee3d4b346ef50ab11dad75c604d71248d9420d00767457e00",
+    "legacy/sciter-x-types.h": "6dd9a6ba401d8d8c43c574a230115b19f18d2563019255050297c742e04984fc",
+    "legacy/sciter-x-dom.h": "9ef15f1cb48356a24a7dc8b432948e5f1d82e052976ed7c5a6f211bb42702919",
+    "legacy/sciter-x-behavior.h": "029a2c19c9c95072308e69175a898780ff70a5bc4ab5036c0a277429287d80bd",
+    "standard/sciter-x-api.h": "e28cf304b2ec4020b343866c0f9ac4d3339c3d5ddb02c319cfcef1d6dccb2e11",
+    "standard/sciter-x-def.h": "24b8cf9c7bce2e0324d5f3a12150f0bbb9a07ce56bb1eeec2a4654704d469d6f",
+    "standard/sciter-x-types.h": "9cdfb2e88e8bc6452654644f9771189aa5c8e0d69c7bfa2fd9b535fd19baa20e",
+    "standard/sciter-x-dom.h": "76610ab05973b58595df40f71051bcc8f3f436e2f608808abfee9b5876b16a45",
+    "standard/sciter-x-behavior.h": "293a33cd2e5914f0ff95cad33275a3606e3ecb6ab56f93bf78a4d8d0482c2b58"
+  },
+  "upstreamFunctions": [
+    "SciterFireEvent",
+    "SciterTraverseUIEvent"
+  ],
+  "callbackPayloads": [
+    "MOUSE_PARAMS",
+    "KEY_PARAMS",
+    "FOCUS_PARAMS",
+    "SCROLL_PARAMS",
+    "GESTURE_PARAMS",
+    "EXCHANGE_PARAMS"
+  ],
+  "additionalConstantCount": 212,
+  "observations": [
+    "The real engines checked mouse and key route and consumption, native modifiers, signed viewport positions, changing the mouse cursor and focus cancel fields, and rejection of an accessor for the wrong event group.",
+    "Classic routes SciterFireEvent using he and exchanges the two element fields on delivery. Standard uses heTarget as its route and keeps the two fields. The xlang method presents its receiver as the target and preserves the explicit source on both.",
+    "Real engines checked named events with separate target and source, UTF-8 names and values with supplementary characters, pointer-width reasons, refusal to use a value of the other engine, and protection against reentrant mutation of the synchronous payload.",
+    "The default source is the receiver. An explicitly empty source preserves SDK behavior. Classic accepts without dispatch, while standard delivers an event with an empty source. Both exposed an absent payload as the SDK undefined value.",
+    "The separate classic and standard event-loop cases checked an asynchronous name and string value after the sender changed and released its original value. Linux ran with Xvfb in WSL2.",
+    "Both platforms compiled against the SDK headers and exercised field widths, offsets through typed bridge accessors, and in-place mutation for synthetic SDK records. Scroll, gestures and system drag fields used this fixture.",
+    "The 2.13.0 standalone AOT event program ran with the 2.14.0 bridge. All 161 prior ABI exports were retained and 14 added."
+  ],
+  "pending": [
+    "Real scroll event coverage, physical touch and system drag scenarios. Also pending are other event payloads, resource requests, graphics, embedding, application commands, and SDK-specific interfaces.",
+    "macOS and targets other than Windows and Linux x64."
+  ],
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/sciter-event-params/windows-final/standalone-receipt.json",
+        "sha256": "2596c8bc021ccdc1bde488d9b3210e8238aa0a8b940d85e8acc23fe0f1f855da"
+      },
+      "runtimeSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "manifestSha256": "f6845407dbe4a7dd439224759e29a893f7ba8536b51e970d858ef5d7efcfc132",
+      "nativeSha256": {
+        "xlang_sciter.dll": "b0444dd689c664a15a207cbb661861ab316efdc2381775ec22b593de87cb02be"
+      },
+      "resourceSha256": {
+        "resources/sciter-legacy.engine": "4d97528e157c55ef1fabe9e37a9697116ab66660d7da6163f90a3a7abf80dd56",
+        "resources/sciter-standard.engine": "c4f602ac049c99dc7f11df4a78219f32e260861499c465c4065dce9e930ea72a"
+      },
+      "fixtureSha256": {
+        "test/fixtures/classic.htm": "2f8f3b1e0dde17daa56506ae486e2db11e9393b477911093e36da3c0b1258867",
+        "test/fixtures/classic.tis": "2b0c5da07782e1d7b1a48953ef7a561ed6f1c9cd791cf2fe85dec15f0ad5c7b4",
+        "test/fixtures/standard.htm": "580a6c4fd53a3fb97edea868950c7ba25b235b170f732b6e3a0d4e218c6c90f3",
+        "test/fixtures/standard.js": "1febe752214dd56e27dbc9fb61f8015e1e5881d65ef574ee3a92ef6a3836ac83",
+        "test/dom_event_loop_fixture.xl": "864d79dfc392c095c8b12eee00ae63e79de29752475166e9ec52989fc6fe760e"
+      },
+      "cases": [
+        {
+          "case": "examples/window.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/values.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/values.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/value_mutation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/value_mutation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/window_unwind.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/invoke.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/invoke.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/invoke_errors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/enumeration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/enumeration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/native_functor.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/native_functor.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/native_functor_loop.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/functor_release.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/functor_release.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/functor_release_loop.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/window_configuration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/window_configuration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dom.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dom_attributes.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom_attributes.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dom_selectors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom_selectors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dom_tree.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom_tree.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dom_layout.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom_layout.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dom_events.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom_events.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom_event_loop_classic.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom_event_loop_standard.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/event_payloads.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "preservedNativeExportCount": 161,
+      "addedNativeExports": [
+        "xl_sciter_event_dragging",
+        "xl_sciter_event_exchange",
+        "xl_sciter_event_exchange_mode",
+        "xl_sciter_event_fire",
+        "xl_sciter_event_focus",
+        "xl_sciter_event_focus_cancel",
+        "xl_sciter_event_gesture",
+        "xl_sciter_event_key",
+        "xl_sciter_event_legacy_gesture",
+        "xl_sciter_event_mouse",
+        "xl_sciter_event_mouse_cursor",
+        "xl_sciter_event_scroll",
+        "xl_sciter_event_traverse_key",
+        "xl_sciter_event_traverse_mouse"
+      ],
+      "predecessorAotWithCurrentBridge": {
+        "path": "D:/GIT/xlang-qualification/sciter-event-params/windows-final/compat-2.13.log",
+        "sha256": "66e00f2b5c8d2d1130653ce5e7ad5ff88fd461ba9ba9a2b3ae0aa43c979c42ba"
+      },
+      "nativeFieldFixtures": {
+        "legacy": {
+          "path": "D:/GIT/xlang-qualification/sciter-event-params/windows-candidate/fields-legacy.log",
+          "sha256": "0b59dfb2d41540cb0a993ac330fc9df347e081049b52cb11ed8440df699fdc49"
+        },
+        "standard": {
+          "path": "D:/GIT/xlang-qualification/sciter-event-params/windows-candidate/fields-standard.log",
+          "sha256": "0b59dfb2d41540cb0a993ac330fc9df347e081049b52cb11ed8440df699fdc49"
+        }
+      },
+      "compiledConstantChecks": {
+        "legacy": {
+          "path": "D:/GIT/xlang-qualification/sciter-event-params/windows-candidate/enum-legacy.log",
+          "sha256": "2b112f08772f3b077d77982d7fa898168a51021c11b5ee5cdeb9ed2cc0affd83",
+          "count": 191
+        },
+        "standard": {
+          "path": "D:/GIT/xlang-qualification/sciter-event-params/windows-candidate/enum-standard.log",
+          "sha256": "e20da10c180d4cd49f27bfefd21b4ab3513d01add5c5c50142657b94d8a48adb",
+          "count": 177
+        }
+      },
+      "candidateRoot": "D:/GIT/xlang-qualification/sciter-event-params/windows-final/extlibs"
+    },
+    "linux_x64": {
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/sciter-event-params/linux-final/standalone-receipt.json",
+        "sha256": "ac7e00cbce3a2d0a5182464df34209aae87f966ea29d4699ee9c4d1201c734ef"
+      },
+      "runtimeSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "manifestSha256": "5d588fa0ccf22ef246bce4470ebb595a74383732716ad32b26fb51e4afcb8cb9",
+      "nativeSha256": {
+        "libxlang_sciter.so": "f064949f1ebbdb5faf2db0df77ab99d86e1c223d0514f471a8a668942d3bebff"
+      },
+      "resourceSha256": {
+        "resources/sciter-legacy.engine": "a1682fbf55e004f1862d6ace31b5220121d20906bdbf308d0a9237b451e4db86",
+        "resources/sciter-standard.engine": "77925093ffd9629897e8467626b209d6f5088648a156810afae9f8678eb08d3a"
+      },
+      "fixtureSha256": {
+        "test/fixtures/classic.htm": "2f8f3b1e0dde17daa56506ae486e2db11e9393b477911093e36da3c0b1258867",
+        "test/fixtures/classic.tis": "2b0c5da07782e1d7b1a48953ef7a561ed6f1c9cd791cf2fe85dec15f0ad5c7b4",
+        "test/fixtures/standard.htm": "580a6c4fd53a3fb97edea868950c7ba25b235b170f732b6e3a0d4e218c6c90f3",
+        "test/fixtures/standard.js": "1febe752214dd56e27dbc9fb61f8015e1e5881d65ef574ee3a92ef6a3836ac83",
+        "test/dom_event_loop_fixture.xl": "864d79dfc392c095c8b12eee00ae63e79de29752475166e9ec52989fc6fe760e"
+      },
+      "cases": [
+        {
+          "case": "examples/window.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/values.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/values.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/value_mutation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/value_mutation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/window_unwind.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/invoke.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/invoke.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/invoke_errors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/enumeration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/enumeration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/native_functor.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/native_functor.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/native_functor_loop.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/functor_release.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/functor_release.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/functor_release_loop.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/window_configuration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/window_configuration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dom.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dom_attributes.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom_attributes.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dom_selectors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom_selectors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dom_tree.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom_tree.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dom_layout.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom_layout.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dom_events.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom_events.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom_event_loop_classic.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom_event_loop_standard.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/event_payloads.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "preservedNativeExportCount": 161,
+      "addedNativeExports": [
+        "xl_sciter_event_dragging",
+        "xl_sciter_event_exchange",
+        "xl_sciter_event_exchange_mode",
+        "xl_sciter_event_fire",
+        "xl_sciter_event_focus",
+        "xl_sciter_event_focus_cancel",
+        "xl_sciter_event_gesture",
+        "xl_sciter_event_key",
+        "xl_sciter_event_legacy_gesture",
+        "xl_sciter_event_mouse",
+        "xl_sciter_event_mouse_cursor",
+        "xl_sciter_event_scroll",
+        "xl_sciter_event_traverse_key",
+        "xl_sciter_event_traverse_mouse"
+      ],
+      "predecessorAotWithCurrentBridge": {
+        "path": "D:/GIT/xlang-qualification/sciter-event-params/linux-final/compat-2.13.log",
+        "sha256": "95c8a3b617871331d6c062af46c777da52cbed23601f5b171e6f85f36e0d8fa4"
+      },
+      "nativeFieldFixtures": {
+        "legacy": {
+          "path": "D:/GIT/xlang-qualification/sciter-event-params/linux-fields-legacy.log",
+          "sha256": "0ea91f96a466cdf9c0c5e56969a1f70007d3352ca75b33e15957b6a162ff8a89"
+        },
+        "standard": {
+          "path": "D:/GIT/xlang-qualification/sciter-event-params/linux-fields-standard.log",
+          "sha256": "0ea91f96a466cdf9c0c5e56969a1f70007d3352ca75b33e15957b6a162ff8a89"
+        }
+      },
+      "compiledConstantChecks": {
+        "legacy": {
+          "path": "D:/GIT/xlang-qualification/sciter-event-params/linux-candidate/enum-legacy.log",
+          "sha256": "406592d199f8077060c5f5ba4a7733ab08adfa00c9c9faa1b877162e1cd98a25",
+          "count": 191
+        },
+        "standard": {
+          "path": "D:/GIT/xlang-qualification/sciter-event-params/linux-candidate/enum-standard.log",
+          "sha256": "893f6a3acd868a783304c14d9ce2ebfcc03e4e2dca47b50df93ee247dc348b90",
+          "count": 177
+        }
+      },
+      "candidateRoot": "/var/tmp/xlang-sciter-event-params-final/extlibs",
+      "displayServer": "Xvfb",
+      "originalReceipt": "/var/tmp/xlang-sciter-event-payloads-qualified/standalone-receipt.json"
+    }
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}
