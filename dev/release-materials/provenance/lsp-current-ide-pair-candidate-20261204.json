@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "performance-pending",
+  "platform": "win_x64",
+  "version": "0.136",
+  "releaseVersion": "0.110",
+  "candidate": {
+    "xlang_ide.exe": "3d64ca1fd1df8671b58ef3e2e02746f4af0084c4d83a9b55d2ad8f6d95bde349",
+    "xlang_ide_xge.dll": "1d7f531f7bfb11ebc19e1f32c5f18a2dad1f0ceb1ed75f69224c50eab0b29a38",
+    "xlang-ls.exe": "5da68b97c43a3cc2af7a7ea71b6e2f6f750ede5a2c17820c2b8987c0bd64a86e",
+    "gui-candidate-build-inputs.json": "3276e01a8830e3208f74281c1717d03152f8e4ee47f6de72c192d21257e0a7eb"
+  },
+  "installed": {
+    "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+    "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+    "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "fe79c0fb6863aa46d112442858cbd45bbb70e5721971901ad158e8444af89269",
+    "xlang_ide.exe": "c0c1ca1e07f3b6bcc7428d1a3769b41457848cc0c953b4d014a7d1d36d08bd4a",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d"
+  },
+  "xge": {
+    "sourceFreeze": {
+      "path": "F:/CodexTestData/xlang-lsp-0233-current-ide-pair-20261204/xge-source-freeze.json",
+      "sha256": "c2c449bffd9cfa9639285273330e41cff0c65c789b15ff7fc3082da7d918ecee"
+    },
+    "nativeBuild": {
+      "path": "F:/CodexTestData/xlang-lsp-0233-current-ide-pair-20261204/native-build-receipt.json",
+      "sha256": "cecd83b8393e5823b37b60e2eb52b7adc7ed5fa6e002dca5d236d20809a17399"
+    },
+    "sdk": {
+      "path": "F:/CodexTestData/xlang-lsp-0233-current-ide-pair-20261204/sdk/sdk_manifest.json",
+      "sha256": "57811b0056661e9582719117d3d7a7bba0d5c387f61553271a5043c27add47c5"
+    },
+    "compiled": 350,
+    "checked": [
+      "xui_code_edit_inlay_test",
+      "xui_code_edit_viewport_test",
+      "xui_code_edit_win32_wrap_hit_test",
+      "xui_code_edit_win32_wrap_keys_test"
+    ]
+  },
+  "ide": {
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0233-current-ide-pair-20261204/gui-build-receipt.json",
+      "sha256": "975bbf03044e17374527ef666ca974d7127ed3153f0880e8cdba69f0d51fc1ff"
+    },
+    "compiled": 208,
+    "checks": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0233-current-ide-pair-20261204\\gui\\result.json",
+      "sha256": "dd7a5a2d940d4bacf572569e143c56d52e3665163a6ebae327c38e8f9db41588",
+      "checks": 18
+    },
+    "inlays": {
+      "path": "F:/CodexTestData/xlang-lsp-0233-current-ide-pair-20261204/gui/inlay_view_test.log",
+      "sha256": "c024dfb011fd01a8d48a5151f5f9b45860fba2d25e2d834b1add69aa812b9db5",
+      "assertions": 234,
+      "publications": 8
+    }
+  },
+  "protocol": {
+    "path": "F:\\CodexTestData\\xlang-lsp-0233-current-ide-pair-20261204\\protocol\\result.json",
+    "sha256": "79684676bd772222c14703ff9053b44e4bc18f328dbf9d674b63b6f9fe056c11",
+    "groups": 52
+  },
+  "workspace": {
+    "path": "F:\\CodexTestData\\xlang-lsp-0232-ir-build-index-pair-20261204\\workspace-control\\workspace\\result.json",
+    "sha256": "160627cdbe5e29bc267d85600509ee5ff523240962e48246c775d90ecc4c241d",
+    "lines": 109256
+  },
+  "stdio": {
+    "functionalMatrix": {
+      "status": "functional-results-passed",
+      "path": "F:\\CodexTestData\\xlang-lsp-0233-current-ide-pair-20261204\\functional\\qualification.json",
+      "sha256": "f00e04357f92357a31d1537fb424b3aaf64888bb938480e315a0e3fb11fb77ba",
+      "processes": 96,
+      "queries": 1440,
+      "minimumAvailableCommitGiB": 13.316795349121094,
+      "gates": 0,
+      "passed": 0
+    },
+    "comparison": {
+      "status": "performance-matrix-passed",
+      "path": "F:\\CodexTestData\\xlang-lsp-0232-ir-build-index-pair-20261204\\formal\\comparison\\qualification.json",
+      "sha256": "6a2144ac13732e7a52bf736878b589d178c5a690bbb32cd10959f048c0b079fb",
+      "processes": 96,
+      "queries": 1440,
+      "minimumAvailableCommitGiB": 12.568138122558594,
+      "originalMatrixInput": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0232-ir-build-index-pair-20261204\\pair-input.json",
+        "sha256": "149ca8720994a47aefb51f0215e17a9e93f64c15254cd475bab454385108fe97"
+      },
+      "gates": 96,
+      "passed": 96
+    },
+    "calibration": {
+      "status": "calibration-failed",
+      "path": "F:\\CodexTestData\\xlang-lsp-0232-ir-build-index-pair-20261204\\formal\\calibration\\qualification.json",
+      "sha256": "48291bcda9f91daf217c2d827264e06f092ff952d4552487c9f5f719baa61cc1",
+      "processes": 96,
+      "queries": 1440,
+      "minimumAvailableCommitGiB": 14.893104553222656,
+      "originalMatrixInput": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0232-ir-build-index-pair-20261204\\pair-input.json",
+        "sha256": "149ca8720994a47aefb51f0215e17a9e93f64c15254cd475bab454385108fe97"
+      },
+      "gates": 84,
+      "passed": 35
+    }
+  },
+  "candidateReport": {
+    "path": "F:/CodexTestData/xlang-lsp-0233-current-ide-pair-20261204/candidate-report.json",
+    "sha256": "3aaec0d1a242abb314670c4f0839303f369912dfcf9fa5487cc0ccc5b330b819"
+  },
+  "qualification": {
+    "path": "F:/CodexTestData/xlang-lsp-0233-current-ide-pair-20261204/candidate-qualification.json",
+    "sha256": "14113a0a6a68c4cdbb1d6d2d47d9c833957811fbade8066466b5ab968716171d"
+  }
+}
