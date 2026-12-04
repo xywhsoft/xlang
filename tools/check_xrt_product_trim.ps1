@@ -152,6 +152,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "file_byte_writes"
+        Source = "test\cases\stdlib_file_byte_writes_trim.xl"
+        Required = @("XRT_MODULE_FILE_WHOLE", "XRT_MODULE_CODEC_HEX")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xlir_fs_whole_write_span(", "xlir_fs_whole_read_span(", "xrtFileWriteAll(", "xrtFileAppend(", "xrtFileWriteAtomic(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6_xrt_fs_whole_write(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "dir_list_count_private"
         Source = "test\cases\stdlib_dir_list_count_trim.xl"
         Required = @("XRT_MODULE_FILE_WALK", "XRT_MODULE_UNICODE")

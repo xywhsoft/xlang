@@ -1,0 +1,39 @@
+string path = "build/test/stdlib_file_byte_writes_trim.bin"
+int order = 0
+func prefix() as int
+    order = order * 10 + 1
+    return 3
+end
+func destination() as string
+    order = order * 10 + 2
+    return path
+end
+
+bytes seed = b"A\0\xffB"
+assert file.writeBytes(size = prefix(), data = seed, path = destination())
+assert order == 12
+assert file.appendBytes(path, codec.hexDecode("008043"), 2)
+bytes appended = file.readBytes(path)
+assert appended == b"A\0\xff\0\x80"
+
+assert file.writeBytesAtomic(path, appended + b"X", 4)
+assert file.readBytes(path) == b"A\0\xff\0"
+bool caught = false
+try
+    assert file.writeBytes(path, b"bad", -2)
+catch RangeError
+    caught = true
+end
+assert caught and file.readBytes(path) == b"A\0\xff\0"
+
+bool nulPath = false
+try
+    assert file.appendBytes(path + "\0ignored", b"x")
+catch error
+    nulPath = true
+end
+assert nulPath and file.readBytes(path) == b"A\0\xff\0"
+
+assert file.writeBytes(path, b"discarded", 0)
+assert file.readBytes(path).length == 0
+assert file.delete(path)

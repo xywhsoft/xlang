@@ -14,14 +14,24 @@ static void xl6IrCgenEmitFsWholeRuntime(XL6_Output* out, const XL6_IrCgenNeeds* 
         "  if (name == NULL || !xlir_fs_size(limit,&maximum)) { return NULL; }\n"
         "  data = xrtFileReadAllLimit(name,maximum,&size); if (data == NULL) { return NULL; }\n"
         "  result = xrtValueBytesTake(&data,size); xrtFree(data); return result; }\n", out);
-    if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE)) xl6OutputPuts(
-        "bool xl6_xrt_fs_whole_write(xlir_string path, const xvalue* data, int64_t size, int64_t operation)\n"
-        "{ const char* name = xlir_string_cstr(path); xbytesview view;\n"
-        "  if (name == NULL) { return false; }\n"
-        "  if (!xrtValueGetBytes(data,&view)) { xrtSetErrorKind(XERR_TYPE); return false; }\n"
+    static const char writeView[] =
         "  if (!xlir_fs_count(size,view.Size,&view.Size)) { return false; }\n"
         "  switch (operation) { case 0: return xrtFileWriteAll(name,view); case 1: return xrtFileAppend(name,view);\n"
-        "    case 2: return xrtFileWriteAtomic(name,view); default: xrtSetErrorKind(XERR_RANGE); return false; } }\n", out);
+        "    case 2: return xrtFileWriteAtomic(name,view); default: xrtSetErrorKind(XERR_RANGE); return false; } }\n";
+    if (needs->needsLocalFileWriteSpan) {
+        xl6OutputPuts(
+            "static bool xlir_fs_whole_write_span(const char* name, xbytesview view, int64_t size, int64_t operation)\n"
+            "{ if (name == NULL) return false;\n", out);
+        xl6OutputPuts(writeView, out);
+    }
+    if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE)) {
+        xl6OutputPuts(
+            "bool xl6_xrt_fs_whole_write(xlir_string path, const xvalue* data, int64_t size, int64_t operation)\n"
+            "{ const char* name = xlir_string_cstr(path); xbytesview view;\n"
+            "  if (name == NULL) { return false; }\n"
+            "  if (!xrtValueGetBytes(data,&view)) { xrtSetErrorKind(XERR_TYPE); return false; }\n", out);
+        xl6OutputPuts(writeView, out);
+    }
     if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_TEXT_READ)) xl6OutputPuts(
         "xlir_string xl6_xrt_fs_text_read(xlir_string path, int64_t encoding, int64_t policy, int64_t limit)\n"
         "{ const char* name; char* text; size_t maximum, size = 0;\n"

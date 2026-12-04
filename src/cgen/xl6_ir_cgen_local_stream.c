@@ -190,6 +190,14 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
             all ? "" : exact ? "true, " : "false, ", result, result, result);
         return 1;
     }
+    if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE) {
+        const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+        xl6OutputPrintf(out,
+            "    v%u = xlir_fs_whole_write_span(xlir_string_cstr(v%u), "
+            "(xbytesview){(const uint8*)v%u.Data, v%u.Size}, v%u, v%u);\n",
+            instruction->result, args[0], args[1], args[1], args[2], args[3]);
+        return 1;
+    }
     const bool open = xl6IrRuntimeOpIsLocalOwnerCreate(instruction->runtimeOp);
     const bool returnsVoid = call.native->returnType == XL6_IR_TYPE_INVALID;
     const char* resultType = xl6IrCgenType(module, instruction->type);

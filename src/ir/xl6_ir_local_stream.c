@@ -677,6 +677,23 @@ static int xl6IrLocalSpanArgument(const XL6_IrModule* module, XL6_IrLocalStreamC
     return 0;
 }
 
+/* The file wrappers forward path, bytes and the prefix limit unchanged.
+ * Their only extra operand selects truncate, append or atomic replacement. */
+static bool xl6IrLocalFileWriteCall(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
+{
+    if (call->target->kind != XL6_IR_CALL_TARGET_INTERNAL || call->target->parameterCount != 3)
+        return false;
+    XL6_IrLocalStreamCall write = *call;
+    write.native = xl6IrLocalScalarForwarder(module, &write, "xl6_xrt_fs_whole_write");
+    if (!write.native || write.native->kind != XL6_IR_CALL_TARGET_EXTERN_C ||
+        write.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE ||
+        write.native->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR ||
+        write.native->parameterCount != 4 || !write.forwardLiterals[3] ||
+        !xl6IrLocalSpanArgument(module, &write, 1)) return false;
+    *call = write;
+    return true;
+}
+
 /* Prove the source independently of Buffer ownership. In particular, a
  * snapshot of this Buffer needs a separate lifetime proof. */
 static bool xl6IrLocalBufferStaticBytes(const XL6_IrModule* module, XL6_IrNodeId id)
@@ -1281,6 +1298,7 @@ int xl6IrLocalStreamCallGet(
             call->native = xl6IrLocalFileReadTarget(module, call->target);
             return call->native || xl6IrLocalDigestCall(module, call) || xl6IrLocalBinaryOutputCall(module, call);
         }
+        if (result->cAbi == XL6_IR_C_ABI_BOOL && xl6IrLocalFileWriteCall(module, call)) return 1;
         if (result->cAbi == XL6_IR_C_ABI_BOOL || result->nativeProductAbi == XL6_IR_NATIVE_PRODUCT_BOOLI64_V1) {
             call->native = xl6IrLocalUtf8CheckTarget(module, call, result->cAbi != XL6_IR_C_ABI_BOOL);
             return xl6IrLocalSpanArgument(module, call, 0);
@@ -2065,6 +2083,11 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
                 return 0;
             }
             if (arg->kind != XL6_IR_INSTR_LOAD) return 0;
+            if (call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE) {
+                if (!physical || physical->kind != XL6_IR_TYPE_BUILTIN ||
+                    physical->cAbi != XL6_IR_C_ABI_C_BYTES || !xl6IrTypeIsCOwned(physical)) return 0;
+                continue;
+            }
         }
         if (!p && call->ownerArgument) {
             const XL6_IrNode* value = xl6IrNodeGet(module, call->ownerArgument);
