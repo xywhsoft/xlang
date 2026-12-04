@@ -1,0 +1,72 @@
+extern "FT_Size" class _NativeSize @header("freetype_sizes_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_ft_active_size" @header("freetype_sizes_abi.h") @no_raise func _activeSize(_NativeFace face) as point
+extern "xl_ft_size_handle" @header("freetype_sizes_abi.h") @no_raise func _nativeSize(point handle) as _NativeSize
+extern "xl_ft_new_size" @header("freetype_sizes_abi.h") @no_raise @c_outputs(-1,1) func _newSize(_NativeFace face) as (c_int,point)
+extern "FT_Activate_Size" @header("freetype_sizes_abi.h") @no_raise func _activateSize(_NativeSize size) as c_int
+extern "FT_Done_Size" @header("freetype_sizes_abi.h") @no_raise func _doneSize(_NativeSize size) as c_int
+extern "xl_ft_metrics_of_size" @header("freetype_sizes_abi.h") @no_raise func _metricsOfSize(_NativeSize size) as _NativeSizeMetrics
+extern "xl_ft_size_is_active" @header("freetype_sizes_abi.h") @no_raise func _isActiveSize(_NativeSize size) as c_uchar
+
+export const c_uint FT_TRUETYPE_ENGINE_TYPE_NONE = 0
+export const c_uint FT_TRUETYPE_ENGINE_TYPE_UNPATENTED = 1
+export const c_uint FT_TRUETYPE_ENGINE_TYPE_PATENTED = 2
+
+extern "xl_ft_truetype_engine_type" @header("freetype_sizes_abi.h") @no_raise func _trueTypeEngineType(_NativeLibrary library) as c_uint
+extern "FT_Face_CheckTrueTypePatents" @header("freetype_sizes_abi.h") @no_raise func _checkTrueTypePatents(_NativeFace face) as c_uchar
+extern "FT_Face_SetUnpatentedHinting" @header("freetype_sizes_abi.h") @no_raise func _setUnpatentedHinting(_NativeFace face, c_uchar enabled) as c_uchar
+
+export class FaceSize
+    private Face owner
+    private point handle
+
+    private create(Face owner)
+        self.owner = owner
+    end
+
+    static func fromFace(Face owner, _NativeFace face) as (c_int,FaceSize?)
+        auto size = FaceSize(owner)
+        auto status, handle = _newSize(face)
+        if status != 0 then return status, null end
+        size.handle = handle
+        return status, size
+    end
+
+    func face() as Face
+        return self.owner
+    end
+
+    func isOpen() as bool
+        return self.handle != null and self.owner.isOpen()
+    end
+
+    private func checked() as _NativeSize
+        if not self.isOpen() then throw RuntimeError "FreeType size is closed" end
+        if self.owner.isInCallback() then throw RuntimeError "FreeType face callback is active" end
+        return _nativeSize(self.handle)
+    end
+
+    func isActive() as bool
+        return _isActiveSize(self.checked()) != 0
+    end
+
+    func activate() as c_int
+        return _activateSize(self.checked())
+    end
+
+    func metrics() as SizeMetrics
+        return SizeMetrics(_metricsOfSize(self.checked()))
+    end
+
+    func close() as c_int
+        if not self.isOpen() then
+            self.handle = null
+            return c_int(0)
+        end
+        c_int status = _doneSize(self.checked())
+        if status == 0 then self.handle = null end
+        return status
+    end
+end

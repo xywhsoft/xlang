@@ -47,6 +47,10 @@ export class Library
         return _libraryVersion(_libraryNative(self.checked()))
     end
 
+    func trueTypeEngineType() as c_uint
+        return _trueTypeEngineType(_libraryNative(self.checked()))
+    end
+
     func setSvgHooks(SvgInitHook initialize, SvgDoneHook done, SvgPresetHook preset, SvgRenderHook render) as c_int
         return _setSvgHooks(self.checked(), initialize, done, preset, render)
     end

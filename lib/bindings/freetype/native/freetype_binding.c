@@ -327,7 +327,10 @@ API const FT_Bitmap_Size *xl_ft_strike_at(FT_Face face, FT_Int index)
 
 API const FT_BBox *xl_ft_face_bbox(FT_Face face) { return &face->bbox; }
 API const FT_Glyph_Metrics *xl_ft_glyph_metrics(FT_Face face) { return &face->glyph->metrics; }
-API const FT_Size_Metrics *xl_ft_size_metrics(FT_Face face) { return &face->size->metrics; }
+API const FT_Size_Metrics *xl_ft_size_metrics(FT_Face face)
+{
+    return face && face->size ? &face->size->metrics : NULL;
+}
 
 static xstrview optional_name(const char *name)
 {
@@ -364,7 +367,8 @@ API FT_Error xl_ft_request_size(FT_Face face, FT_Int type, FT_Long width, FT_Lon
 API FT_Error xl_ft_kerning(FT_Face face, FT_UInt left, FT_UInt right, FT_UInt mode, FT_Pos *x, FT_Pos *y)
 {
     FT_Vector distance = {0};
-    FT_Error status = FT_Get_Kerning(face, left, right, mode, &distance);
+    FT_Error status = face && !face->size && mode != FT_KERNING_UNSCALED
+        ? FT_Err_Invalid_Size_Handle : FT_Get_Kerning(face, left, right, mode, &distance);
     *x = distance.x;
     *y = distance.y;
     return status;

@@ -42,6 +42,8 @@ export class Face
     private c_ushort paletteEntries
     private bool sharedLibrary
     private bool attachingStream
+    private bool initialSizeKnown
+    private point initialSizeHandle
 
     private create()
     end
@@ -100,11 +102,16 @@ export class Face
         self.handle = null
         self.paletteColors = null
         self.paletteEntries = 0
+        self.initialSizeHandle = null
         _close(old)
     end
 
     func isOpen() as bool
         return self.handle != null
+    end
+
+    func isInCallback() as bool
+        return self.attachingStream or (self.sharedLibrary and _svgOwnerBusy(self.handle) != 0)
     end
 
     private func checked() as point
@@ -497,7 +504,56 @@ export class Face
     end
 
     func sizeMetrics() as SizeMetrics
-        return SizeMetrics(_sizeMetrics(_nativeFace(self.checked())))
+        auto metrics = _sizeMetrics(_nativeFace(self.checked()))
+        if metrics == null then throw RuntimeError "FreeType face has no active size" end
+        return SizeMetrics(metrics)
+    end
+
+    private func rememberInitialSize(_NativeFace face)
+        if not self.initialSizeKnown then
+            self.initialSizeHandle = _activeSize(face)
+            self.initialSizeKnown = true
+        end
+    end
+
+    func hasActiveSize() as bool
+        return _activeSize(_nativeFace(self.checked())) != null
+    end
+
+    func newSize() as (c_int,FaceSize?)
+        auto face = _nativeFace(self.checked())
+        self.rememberInitialSize(face)
+        return FaceSize.fromFace(self, face)
+    end
+
+    func initialSizeMetrics() as SizeMetrics?
+        self.rememberInitialSize(_nativeFace(self.checked()))
+        if self.initialSizeHandle == null then return null end
+        return SizeMetrics(_metricsOfSize(_nativeSize(self.initialSizeHandle)))
+    end
+
+    func activateInitialSize() as c_int
+        self.rememberInitialSize(_nativeFace(self.checked()))
+        if self.initialSizeHandle == null then return FT_Err_Invalid_Size_Handle end
+        return _activateSize(_nativeSize(self.initialSizeHandle))
+    end
+
+    func discardInitialSize() as c_int
+        self.rememberInitialSize(_nativeFace(self.checked()))
+        if self.initialSizeHandle == null then return FT_Err_Invalid_Size_Handle end
+        c_int status = _doneSize(_nativeSize(self.initialSizeHandle))
+        if status == 0 then self.initialSizeHandle = null end
+        return status
+    end
+
+    func checkTrueTypePatents() as bool
+        return _checkTrueTypePatents(_nativeFace(self.checked())) != 0
+    end
+
+    func setUnpatentedHinting(bool enabled) as bool
+        c_uchar value = 0
+        if enabled then value = c_uchar(1) end
+        return _setUnpatentedHinting(_nativeFace(self.checked()), value) != 0
     end
 
     func loadChar(c_ulong code, c_int flags=FT_LOAD_DEFAULT) as c_int

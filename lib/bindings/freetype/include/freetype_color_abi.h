@@ -90,12 +90,14 @@ static inline FT_Int xl_ft_color_glyph_paint(FT_Face face, FT_UInt glyph, FT_UIn
 
 static inline FT_Int xl_ft_get_color_paint(FT_Face face, const xl_ft_paint_ref *ref, xl_ft_color_paint *out)
 {
+    if (ref->insert_root_transform && (!face || !face->size)) return 0;
     FT_OpaquePaint native = {ref->p, ref->insert_root_transform};
     return FT_Get_Paint(face, native, &out->native);
 }
 
 static inline FT_Int xl_ft_color_clip_box(FT_Face face, FT_UInt glyph, FT_ClipBox *out)
 {
+    if (!face || !face->size) return 0;
     return FT_Get_Color_Glyph_ClipBox(face, glyph, out);
 }
 

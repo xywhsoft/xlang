@@ -550,3 +550,31 @@ For a non-ASCII path test, set `XLANG_ATTACHMENT_UNICODE_FIXTURE` to a
 copy of the AFM with a non-ASCII filename. Link `test/attachment_native.c`
 with the candidate bridge and FreeType, then pass the Type 1 and AFM paths
 in that order. The native witness also injects allocation failures.
+
+`Face.newSize()` creates an alternate size for the same face. Call
+`FaceSize.activate()` before setting its pixel or character size. Size
+metrics are snapshots and can be read while another size is active.
+The face owns all native sizes and releases them when it closes.
+`FaceSize.close()` releases one size early. Closing an active size lets
+FreeType select another size if one exists. Size handles expire when the
+face closes.
+
+Use `initialSizeMetrics()`, `activateInitialSize()` and
+`discardInitialSize()` for the original size created when opening the
+face. `hasActiveSize()` checks whether the face currently has a size.
+If all sizes were closed, create and activate a new one before asking
+for active-size metrics or performing scaled operations. The package
+handles the missing-size state for strike selection, scaled kerning
+and the COLR operations that require a scale.
+
+`Library.trueTypeEngineType()` reports the compiled bytecode interpreter.
+The deprecated patent and unpatented-hinting methods return the native
+compatibility values. The tested backends return `false` for both.
+
+Run `xl run examples/sizes.xl` with `XLANG_METRICS_FIXTURE` set as above.
+`xl run test/sizes.xl` also uses `XLANG_METADATA_FIXTURES`,
+`XLANG_COLOR_FONT_FIXTURE`, `XLANG_MM_FONT_FIXTURE` and
+`XLANG_ATTACHMENT_FIXTURE`. Link `test/sizes_native.c` with the bridge
+and FreeType and pass `metrics_fixture.ttf` and `metadata_win.fnt` in
+that order. The witness tests allocation failures during size creation
+and checks that deleting a face releases its remaining sizes.

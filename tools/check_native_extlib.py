@@ -151,6 +151,9 @@ def main():
         if 'test/attachment.xl' in metadata['coverage']['tests']:
             cases.update({'examples/attachment.xl': 'FreeType attachment example ok',
                           'test/attachment.xl': 'FreeType attachment API ok'})
+        if 'test/sizes.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/sizes.xl': 'FreeType multiple sizes example ok',
+                          'test/sizes.xl': 'FreeType size management API ok'})
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
@@ -248,6 +251,8 @@ def main():
         if 'test/attachment.xl' in cases:
             test_fixtures.extend(package / 'test' / name for name in
                                  ('attachment_native.c', 'fixtures/attachment_fixture.afm'))
+        if 'test/sizes.xl' in cases:
+            test_fixtures.append(package / 'test' / 'sizes_native.c')
     if args.name == 'webview' and 'test/status.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('embedding.c', 'unavailable.xl'))
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),

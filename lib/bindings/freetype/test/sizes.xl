@@ -1,0 +1,133 @@
+import freetype
+
+func checkSizes(string font)
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "Cannot open FreeType" end
+    auto engine = library.trueTypeEngineType()
+    assert(engine == freetype.FT_TRUETYPE_ENGINE_TYPE_NONE or engine == freetype.FT_TRUETYPE_ENGINE_TYPE_PATENTED)
+    auto faceStatus, face = library.openFace(font)
+    if faceStatus != 0 or face == null then throw RuntimeError "Cannot open font fixture" end
+    assert(not face.checkTrueTypePatents() and not face.setUnpatentedHinting(true))
+    assert(not face.setUnpatentedHinting(false))
+    assert(face.hasActiveSize() and face.setPixelSizes(13, 13) == 0)
+    auto sizeStatus, small = face.newSize()
+    auto largeStatus, large = face.newSize()
+    if sizeStatus != 0 or largeStatus != 0 or small == null or large == null then
+        throw RuntimeError "Cannot create alternate font sizes"
+    end
+    assert(small.face().isOpen() and not small.isActive() and not large.isActive())
+    assert(small.metrics().yPpem == 0 and face.sizeMetrics().yPpem == 13)
+    assert(small.activate() == 0 and face.setPixelSizes(19, 19) == 0)
+    assert(large.activate() == 0 and face.setPixelSizes(27, 27) == 0)
+    auto original = face.initialSizeMetrics()
+    if original == null then throw RuntimeError "Missing original font size" end
+    assert(original.yPpem == 13 and small.metrics().yPpem == 19 and large.metrics().yPpem == 27)
+    auto glyph = face.charIndex(65)
+    auto wide, advance27 = face.advance(glyph, freetype.FT_LOAD_NO_HINTING)
+    assert(small.activate() == 0 and face.sizeMetrics().yPpem == 19 and not large.isActive())
+    auto narrow, advance19 = face.advance(glyph, freetype.FT_LOAD_NO_HINTING)
+    assert(wide == 0 and narrow == 0 and advance27 == 1061681 and advance19 == 747113)
+    assert(small.close() == 0 and small.close() == 0 and not small.isOpen())
+    assert(face.sizeMetrics().yPpem == 13)
+    bool closedSize = false
+    try
+        small.metrics()
+    catch RuntimeError error
+        closedSize = true
+    end
+    assert(closedSize)
+    assert(face.discardInitialSize() == 0 and large.isActive() and original.yPpem == 13)
+    assert(face.initialSizeMetrics() == null)
+    assert(face.activateInitialSize() == freetype.FT_Err_Invalid_Size_Handle)
+    assert(face.discardInitialSize() == freetype.FT_Err_Invalid_Size_Handle)
+    assert(large.close() == 0 and not face.hasActiveSize())
+    assert(face.setPixelSizes(20, 20) == freetype.FT_Err_Invalid_Size_Handle)
+    auto kernStatus, x, y = face.kerning(glyph, glyph)
+    assert(kernStatus == freetype.FT_Err_Invalid_Size_Handle and x == 0 and y == 0)
+    auto unscaled, ux, uy = face.kerning(glyph, glyph, freetype.FT_KERNING_UNSCALED)
+    assert(unscaled == 0 and ux == 0 and uy == 0)
+    bool missing = false
+    try
+        face.sizeMetrics()
+    catch RuntimeError error
+        missing = true
+    end
+    assert(missing)
+
+    auto freshStatus, fresh = face.newSize()
+    if freshStatus != 0 or fresh == null then throw RuntimeError "Cannot recreate a font size" end
+    assert(not face.hasActiveSize() and fresh.activate() == 0)
+    assert(face.setPixelSizes(21, 21) == 0 and fresh.metrics().yPpem == 21)
+    library.close()
+    assert(fresh.isOpen() and fresh.metrics().yPpem == 21)
+    face.close()
+    assert(not fresh.isOpen() and fresh.close() == 0)
+    bool expired = false
+    try
+        fresh.activate()
+    catch RuntimeError error
+        expired = true
+    end
+    assert(expired)
+end
+
+func checkBitmapSize()
+    string folder = env.get("XLANG_METADATA_FIXTURES") ?? ""
+    auto face = freetype.open(folder + "/metadata_win.fnt")
+    assert(face.discardInitialSize() == 0)
+    assert(face.selectSize(0) == freetype.FT_Err_Invalid_Size_Handle)
+    assert(face.selectSize(-1) == freetype.FT_Err_Invalid_Argument)
+    auto status, size = face.newSize()
+    if status != 0 or size == null then throw RuntimeError "Cannot recreate a bitmap size" end
+    assert(size.activate() == 0 and face.selectSize(0) == 0)
+    assert(size.metrics().yPpem == 8)
+    face.close()
+    assert(size.close() == 0)
+end
+
+func checkNoSizeColor()
+    auto face = freetype.open(env.get("XLANG_COLOR_FONT_FIXTURE") ?? "")
+    assert(face.setPixelSizes(19, 19) == 0)
+    auto glyph = face.charIndex(66)
+    auto scaled = face.colorGlyphPaint(glyph, freetype.FT_COLOR_INCLUDE_ROOT_TRANSFORM)
+    if scaled == null then throw RuntimeError "Missing transformed COLR glyph" end
+    assert(scaled.paint() != null and face.colorGlyphClipBox(glyph) != null)
+    assert(face.discardInitialSize() == 0)
+    assert(scaled.paint() == null and face.colorGlyphClipBox(glyph) == null)
+    auto unscaled = face.colorGlyphPaint(glyph, freetype.FT_COLOR_NO_ROOT_TRANSFORM)
+    if unscaled == null then throw RuntimeError "Missing unscaled COLR glyph" end
+    assert(unscaled.paint() != null)
+    face.close()
+end
+
+class CallbackState
+    bool blocked
+end
+
+func checkCallback()
+    auto face = freetype.open(env.get("XLANG_MM_FONT_FIXTURE") ?? "")
+    auto afm = file.readBytes(env.get("XLANG_ATTACHMENT_FIXTURE") ?? "")
+    auto status, size = face.newSize()
+    if status != 0 or size == null then throw RuntimeError "Cannot create callback test size" end
+    auto state = CallbackState()
+    auto attached = face.attachStream(c_ulong(afm.length), func(freetype.AttachmentRead request) as c_int
+        assert(face.isInCallback())
+        try
+            size.close()
+        catch RuntimeError error
+            state.blocked = true
+        end
+        return request.write(afm, c_size(request.offset()), c_size(request.count()))
+    end)
+    assert(attached == 0 and state.blocked and not face.isInCallback())
+    assert(size.activate() == 0 and size.close() == 0)
+    face.close()
+end
+
+func main(...)
+    checkSizes(env.get("XLANG_METRICS_FIXTURE") ?? "")
+    checkBitmapSize()
+    checkNoSizeColor()
+    checkCallback()
+    println("FreeType size management API ok")
+end

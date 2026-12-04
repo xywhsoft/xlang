@@ -1,0 +1,16 @@
+import freetype
+
+func main(...)
+    auto face = freetype.open(env.get("XLANG_METRICS_FIXTURE") ?? "")
+    assert(face.setPixelSizes(16, 16) == 0)
+    auto status, large = face.newSize()
+    if status != 0 or large == null then throw RuntimeError "Cannot create a FreeType size" end
+    // New sizes do not change the current size until activated.
+    assert(face.sizeMetrics().yPpem == 16 and not large.isActive())
+    assert(large.activate() == 0 and face.setPixelSizes(28, 28) == 0)
+    assert(large.metrics().yPpem == 28)
+    assert(face.activateInitialSize() == 0 and face.sizeMetrics().yPpem == 16)
+    assert(large.close() == 0)
+    face.close()
+    println("FreeType multiple sizes example ok")
+end

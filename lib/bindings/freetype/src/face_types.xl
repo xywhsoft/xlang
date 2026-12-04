@@ -71,7 +71,7 @@ extern "xl_ft_active_charmap" @header("freetype_binding_abi.h") @no_raise func _
 extern "xl_ft_strike_at" @header("freetype_binding_abi.h") @no_raise func _strikeAt(_NativeFace face, c_int index) as _NativeStrike?
 extern "xl_ft_face_bbox" @header("freetype_binding_abi.h") @no_raise func _faceBBox(_NativeFace face) as _NativeBBox
 extern "xl_ft_glyph_metrics" @header("freetype_binding_abi.h") @no_raise func _glyphMetrics(_NativeFace face) as _NativeGlyphMetrics
-extern "xl_ft_size_metrics" @header("freetype_binding_abi.h") @no_raise func _sizeMetrics(_NativeFace face) as _NativeSizeMetrics
+extern "xl_ft_size_metrics" @header("freetype_binding_abi.h") @no_raise func _sizeMetrics(_NativeFace face) as _NativeSizeMetrics?
 extern "xl_ft_family_name" @header("freetype_binding_abi.h") @no_raise @c_result("text_view") func _familyName(_NativeFace face) as string?
 extern "xl_ft_style_name" @header("freetype_binding_abi.h") @no_raise @c_result("text_view") func _styleName(_NativeFace face) as string?
 
@@ -88,7 +88,7 @@ extern "FT_Load_Glyph" @header("freetype_binding_abi.h") @no_raise func _loadGly
 
 extern "FT_Set_Char_Size" @header("freetype_binding_abi.h") @no_raise func _setCharSize(_NativeFace face, c_long width, c_long height, c_uint horizontalDpi, c_uint verticalDpi) as c_int
 extern "FT_Set_Pixel_Sizes" @header("freetype_binding_abi.h") @no_raise func _setPixelSizes(_NativeFace face, c_uint width, c_uint height) as c_int
-extern "FT_Select_Size" @header("freetype_binding_abi.h") @no_raise func _selectSize(_NativeFace face, c_int strikeIndex) as c_int
+extern "xl_ft_select_size" @header("freetype_sizes_abi.h") @no_raise func _selectSize(_NativeFace face, c_int strikeIndex) as c_int
 extern "xl_ft_request_size" @header("freetype_binding_abi.h") @no_raise func _requestSize(_NativeFace face, c_int kind, c_long width, c_long height, c_uint horizontalDpi, c_uint verticalDpi) as c_int
 extern "xl_ft_kerning" @header("freetype_binding_abi.h") @no_raise @c_outputs(-1,4,5) func _kerning(_NativeFace face, c_uint leftGlyph, c_uint rightGlyph, c_uint mode) as (c_int,c_long,c_long)
 
