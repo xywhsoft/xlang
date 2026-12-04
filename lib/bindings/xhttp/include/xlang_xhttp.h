@@ -3,6 +3,7 @@
 
 #include <xrt.h>
 #define XHTTP_MODULE_URL
+#define XHTTP_MODULE_QUERY_PARAMS
 #include "../vendor/xhttp.h"
 
 #endif

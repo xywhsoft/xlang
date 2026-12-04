@@ -1,0 +1,17 @@
+import xhttp
+
+auto query = xhttp.QueryParams.parse("tag=tea&tag=hot+pot&flag&empty=")
+try
+    // The lookup index selects an occurrence, and form decoding turns + into space.
+    println(query.get("tag", 1) ?? "missing")
+
+    // The detailed lookup preserves the distinction between a bare key and an empty value.
+    auto foundFlag, flagName, flagValue = query.lookup("flag")
+    auto foundEmpty, emptyName, emptyValue = query.lookup("empty")
+    assert(foundFlag == xhttp.XQUERY_NEXT_ITEM and (flagName ?? b"") == b"flag" and flagValue == null)
+    assert(foundEmpty == xhttp.XQUERY_NEXT_ITEM and (emptyName ?? b"") == b"empty" and (emptyValue ?? b"missing") == b"")
+    assert(query.set("page", "2"))
+    println(query.build())
+finally
+    query.close()
+end

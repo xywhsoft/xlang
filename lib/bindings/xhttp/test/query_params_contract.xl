@@ -1,0 +1,93 @@
+import xhttp
+
+func checkLookups()
+    auto query = xhttp.QueryParams.parse("?tag=tea&tag=hot+pot&present&empty=&=blank&%00%FF=%FE")
+    assert(query.count == 6 and query.countName("tag") == 2 and query.countName("Tag") == 0)
+    assert(query.has("present") and not query.has("missing"))
+    assert((query.get("tag") ?? "missing") == "tea" and (query.get("tag", 1) ?? "missing") == "hot pot")
+    assert(query.get("tag", 2) == null and query.get("present") == null and (query.get("empty") ?? "missing") == "")
+
+    auto first, next, name, value = query.find("tag")
+    assert(first == xhttp.XQUERY_NEXT_ITEM and next == 1 and (name ?? b"") == b"tag" and (value ?? b"") == b"tea")
+    auto second, endIndex, repeatName, repeatValue = query.find("tag", next)
+    assert(second == xhttp.XQUERY_NEXT_ITEM and endIndex == 2)
+    assert((repeatName ?? b"") == b"tag" and (repeatValue ?? b"") == b"hot pot")
+    auto endState, unusedIndex, missingName, missingValue = query.find("tag", endIndex)
+    assert(endState == xhttp.XQUERY_NEXT_END and missingName == null and missingValue == null)
+    auto bare, bareName, bareValue = query.lookup("present")
+    assert(bare == xhttp.XQUERY_NEXT_ITEM and (bareName ?? b"") == b"present" and bareValue == null)
+    auto empty, emptyName, emptyValue = query.at(c_size(3))
+    assert(empty == xhttp.XQUERY_NEXT_ITEM and (emptyName ?? b"") == b"empty" and (emptyValue ?? b"missing") == b"")
+    auto blank, blankName, blankValue = query.at(c_size(4))
+    assert(blank == xhttp.XQUERY_NEXT_ITEM and (blankName ?? b"missing") == b"" and (blankValue ?? b"") == b"blank")
+    auto tail, tailName, tailValue = query.at(query.count)
+    assert(tail == xhttp.XQUERY_NEXT_END and tailName == null and tailValue == null)
+    auto binary, binaryIndex, binaryName, binaryValue = query.findRaw(b"\x00\xff")
+    assert(binary == xhttp.XQUERY_NEXT_ITEM and binaryIndex == 6)
+    assert((binaryName ?? b"") == b"\x00\xff" and (binaryValue ?? b"") == b"\xfe")
+    query.clear()
+    assert(query.count == 0 and query.bytes == 0)
+    query.close()
+    // Values are independent snapshots after mutation and close.
+    assert((value ?? b"") == b"tea" and (binaryValue ?? b"") == b"\xfe")
+end
+
+func checkMutations()
+    auto query = xhttp.QueryParams.createEmpty()
+    assert(query.reserve(c_size(10), c_size(80)))
+    assert(query.append("b", "2") and query.append("a", "1") and query.append("b", "3"))
+    assert(query.appendName("z"))
+    assert(query.sort() and query.build() == "a=1&b=2&b=3&z")
+    assert(query.set("b", "4") and query.build() == "a=1&b=4&z")
+    assert(query.setName("a") and query.remove("z") == 1 and query.remove("missing") == 0)
+    assert(query.appendPair(b"\xff",b"\x00",xhttp.XQUERY_HAS_VALUE))
+    assert(query.setPair(b"\xff",b"\xfe",xhttp.XQUERY_HAS_VALUE))
+    assert(query.compact() and query.build() == "a&b=4&%FF=%FE")
+    auto appendStatus, consumed = query.parseAppendWithOffset("page=2")
+    assert(appendStatus == 1 and consumed == 6 and query.bytes == 10)
+    string serialized = query.build()
+    bool failed = false
+    try
+        query.parseAppend("new=valid&bad=%GG")
+    catch Error
+        failed = true
+    end
+    assert(failed and query.build() == serialized and not query.has("new"))
+    Buffer target = Buffer(64)
+    assert(target.resize(64))
+    auto wrote, size = query.writeInto(target)
+    assert(wrote == 1 and size == c_size(serialized.length))
+    assert(target.resize(int(size)) and target.text() == serialized)
+    auto copy = query.clone()
+    query.close()
+    assert(copy.build() == serialized)
+    copy.close()
+end
+
+func checkConfig()
+    auto c = xhttp.queryParamsConfig()
+    c.InitialPairs = c_size(2)
+    c.MaxPairs = c_size(2)
+    c.Flags = xhttp.XQUERY_PARAMS_LENIENT_PERCENT
+    auto query = xhttp.QueryParams.parse("bare&bad=%GG", c)
+    assert((query.get("bad") ?? "missing") == "%GG")
+    bool limited = false
+    try
+        query.append("third", "value")
+    catch Error
+        limited = true
+    end
+    assert(limited and query.count == 2 and query.build() == "bare&bad=%25GG")
+    query.close()
+    auto empty = xhttp.QueryParams.createEmpty(c)
+    assert(empty.count == 0)
+    empty.close()
+end
+
+func main(...) as int
+    checkLookups()
+    checkMutations()
+    checkConfig()
+    println("xhttp query parameter checks passed")
+    return 0
+end

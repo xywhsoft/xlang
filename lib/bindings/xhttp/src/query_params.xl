@@ -1,0 +1,55 @@
+export const c_uint XQUERY_HAS_VALUE = 1
+export const c_uint XQUERY_PARAMS_LENIENT_PERCENT = 1
+export const c_int XQUERY_NEXT_ERROR = -1
+export const c_int XQUERY_NEXT_END = 0
+export const c_int XQUERY_NEXT_ITEM = 1
+
+export extern "xqueryparamsconfig" struct QueryParamsConfig @header("xlang_xhttp_query_params.h")
+    c_size InitialPairs
+    c_size InitialBytes
+    c_size MaxPairs
+    c_size MaxName
+    c_size MaxValue
+    c_size MaxBytes
+    c_uint Flags
+end
+
+export extern "xrtQueryParamsConfigInit" @header("xlang_xhttp_query_params.h") @no_raise @c_output(0) func queryParamsConfig() as QueryParamsConfig
+extern "xrtQueryParamsDestroy" @header("xlang_xhttp_query_params.h") @no_raise @nonblocking @c_result("local_drop") func _dropQueryParams(QueryParams value)
+
+export extern "xqueryparams*" class QueryParams @header("xlang_xhttp_query_params.h") @lifetime("owned") @policy("xl6XhttpQueryParamsPolicy")
+    native point handle
+
+    static extern "xl6XhttpCreateParams" @no_raise @c_null(0,"const xqueryparamsconfig*") @c_result("owned_view") @factory(1,0,_dropQueryParams) func createEmpty() as QueryParams
+    static extern "xl6XhttpCreateParams" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_dropQueryParams) func createEmpty(QueryParamsConfig config) as QueryParams
+    static extern "xl6XhttpParseParamsWithMode" @no_raise @c_text_view(0) @c_result("owned_view") @factory(2,0,_dropQueryParams) func parse(string text, bool lenient=false) as QueryParams
+    static extern "xl6XhttpParseParams" @no_raise @c_text_view(0) @c_ref(1) @c_result("owned_view") @factory(2,0,_dropQueryParams) func parse(string text, QueryParamsConfig config) as QueryParams
+    extern "xl6XhttpCloneParams" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropQueryParams) func clone() as QueryParams
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+
+    extern "xrtQueryParamsClear" @no_raise func clear()
+    extern "xrtQueryParamsReserve" @no_raise func reserve(c_size pairs, c_size bytes) as bool
+    extern "xrtQueryParamsCount" @no_raise @c_const(0) get count() as c_size
+    extern "xrtQueryParamsBytes" @no_raise @c_const(0) get bytes() as c_size
+    extern "xrtQueryParamsAppend" @no_raise @c_text_view(0) @c_text_view(1) func append(string name, string value) as bool
+    extern "xl6XhttpAppendName" @no_raise @c_text_view(0) func appendName(string name) as bool
+    extern "xl6XhttpAppendPair" @no_raise @c_bytes_view(0) @c_bytes_view(1) func appendPair(bytes name, bytes value, c_uint flags) as bool
+    extern "xrtQueryParamsSet" @no_raise @c_text_view(0) @c_text_view(1) func set(string name, string value) as bool
+    extern "xl6XhttpSetName" @no_raise @c_text_view(0) func setName(string name) as bool
+    extern "xl6XhttpSetPair" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setPair(bytes name, bytes value, c_uint flags) as bool
+    extern "xrtQueryParamsRemove" @no_raise @c_text_view(0) func remove(string name) as c_size
+    extern "xrtQueryParamsCountName" @no_raise @c_const(0) @c_text_view(0) func countName(string name) as c_size
+    extern "xrtQueryParamsHas" @no_raise @c_const(0) @c_text_view(0) func has(string name) as bool
+
+    extern "xl6XhttpQueryParamsAt" @no_raise @c_const(0) @c_outputs(2,3,4) @c_status(0) @c_output_view(3,"bytes") @c_output_view(4,"bytes") func at(c_size index) as (c_int,bytes?,bytes?)
+    extern "xl6XhttpQueryParamsGet" @no_raise @c_const(0) @c_text_view(0) @c_outputs(2,3,4) @c_status(0) @c_output_view(3,"bytes") @c_output_view(4,"bytes") func lookup(string name) as (c_int,bytes?,bytes?)
+    extern "xl6XhttpQueryParamsValue" @no_raise @c_const(0) @c_text_view(0) @c_result("text_view") func get(string name, int64 occurrence=0) as string?
+    extern "xl6XhttpQueryParamsFind" @no_raise @c_const(0) @c_text_view(0) @c_outputs(3,4,5,6) @c_status(0) @c_output_view(5,"bytes") @c_output_view(6,"bytes") func find(string name, c_size start=0) as (c_int,c_size,bytes?,bytes?)
+    extern "xl6XhttpQueryParamsFindRaw" @no_raise @c_const(0) @c_bytes_view(0) @c_outputs(3,4,5,6) @c_status(0) @c_output_view(5,"bytes") @c_output_view(6,"bytes") func findRaw(bytes name, c_size start=0) as (c_int,c_size,bytes?,bytes?)
+    extern "xrtQueryParamsParseAppend" @no_raise @c_text_view(0) @c_null(2,"size_t*") func parseAppend(string text) as bool
+    extern "xl6XhttpQueryParamsParseAppend" @no_raise @c_text_view(0) @c_outputs(-1,2) func parseAppendWithOffset(string text) as (c_int,c_size)
+    extern "xrtQueryParamsSort" @no_raise func sort() as bool
+    extern "xrtQueryParamsCompact" @no_raise func compact() as bool
+    extern "xl6XhttpQueryParamsWrite" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_outputs(-1,3) func writeInto(Buffer output) as (c_int,c_size)
+    extern "xl6XhttpQueryParamsBuild" @no_raise @c_const(0) @c_output_text(1,2,"char*","size_t","xrt",0,utf8) func build() as string
+end

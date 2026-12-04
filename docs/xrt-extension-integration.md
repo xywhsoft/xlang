@@ -17,7 +17,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 1 | `xjwt` | | 候选覆盖 24 个函数，有分配失败与手写 C 对照证据。隔离运行树的默认导入、静态归档联接和下游共享模块通过验证。正式交付待完成 |
 | 1 | `xoauth2` | `xjwt` | 基础源码候选覆盖 PKCE、授权码、刷新、用户资料及与 `xjwt` 的 OIDC 组合。预设、回调、完整的传输生命周期及交付待验收 |
 | 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。双端验证原生宿主联接、模拟签发、资源和故障。Windows 新运行树通过默认导入、JIT 和独立 AOT。Linux 新运行树、成本及正式交付待验收 |
-| 2 | `xhttp` | | 最新 `url` 模块覆盖 16 个函数。Windows、Linux 隔离运行树已通过默认导入、JIT、独立 AOT 和分配失败检查。剩余核心模块和旧包迁移待完成 |
+| 2 | `xhttp` | | 最新 `url` 和 `query_params` 分别映射 16 和 24 个原生入口。双端隔离运行树通过默认导入、JIT、独立 AOT 和分配失败检查。剩余核心模块和旧包迁移待完成 |
 | 2 | `xhttp-policy` | `xhttp` | 建独立包，核对策略覆盖 |
 | 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 核对旧 `xhttp.client` 导入和兼容迁移 |
 | 2 | `xhttp-server` | `xhttp` | 建独立包，核对宿主服务端能力 |
@@ -46,7 +46,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 
 `xacme` 的源码包位于 `lib/bindings/xacme`，两种编译器的 VFS 清单均从该目录取源。DNS 等待用 XRT 的原生绝对截止时间和同一个宿主运行时。Windows 和 Linux 上的原生测试完成模拟签发、证书私钥配对、借用引擎、回调、分配失败回滚和清理重试。上游 DNS 期限与诊断测试另行通过。隔离构建的 Windows 编译器已从默认运行树执行六组 JIT 和独立 AOT 用例。正式 Windows 运行包仍记录旧快照 `2d1c55d7`。 [源码与宿主回执](../dev/release-materials/provenance/xrt-xacme-resident-source-candidate-20261204.json) · [Windows 默认运行树回执](../dev/release-materials/provenance/xrt-xacme-default-win-candidate-20261204.json) · [绑定合同](../lib/bindings/xacme/README.md)
 
-`xhttp` 的第一批源码接入覆盖 URL 与 authority 的解析、组件读取、请求目标、端口和相对引用。两个教学示例可离线运行。隔离运行树使用源码归档并通过默认导入，加入独立 AOT 的编译输入核验。当前正式包已有查询参数、表单及其他子包，待更细粒度迁移并逐项验收后再替换。 [URL 源码候选](../lib/bindings/xhttp/README.md) · [URL 候选验收回执](../dev/release-materials/provenance/xrt-xhttp-url-candidate-20261204.json)
+`xhttp` 的源码候选覆盖 URL 解析、请求目标、相对引用和拥有型查询参数容器。查询参数验收覆盖重复键、无值与空值、二进制字节、缓冲区写入、限制检查和失败追加回滚。Windows 和 Linux 从源码归档默认导入并验证独立 AOT。原始查询、表单及其他子包仍待接入，旧式快照迭代等接口仍待迁移。 [源码候选](../lib/bindings/xhttp/README.md) · [URL 候选验收回执](../dev/release-materials/provenance/xrt-xhttp-url-candidate-20261204.json) · [查询参数候选回执](../dev/release-materials/provenance/xrt-xhttp-query-params-candidate-20261204.json)
 
 ## 验收
 

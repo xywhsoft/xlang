@@ -60,6 +60,45 @@ func check(func() workload)
     assert(after.DoubleFreeCount == before.DoubleFreeCount and after.InvalidFreeCount == before.InvalidFreeCount)
 end
 
+func checkQueryParams()
+    check(func()
+        auto parsed = xhttp.QueryParams.parse("tag=tea&tag=hot+pot&flag&empty=")
+        parsed.close()
+    end)
+    auto query = xhttp.QueryParams.parse("tag=tea&tag=hot+pot&flag&empty=")
+    try
+        check(func()
+            auto state, name, value = query.lookup("tag")
+            assert(state == xhttp.XQUERY_NEXT_ITEM)
+        end)
+        string original = query.build()
+        bool completed = false
+        for budget in range(32)
+            bool rejected = false
+            bool injected = false
+            assert(failAfter(uint64(budget)))
+            try
+                assert(query.parseAppend("added=valid&also=valid"))
+            catch Error
+                rejected = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert(rejected == injected)
+            if not injected then
+                assert(budget > 0)
+                completed = true
+                break
+            end
+            assert(query.build() == original)
+        end
+        assert(completed and query.has("added") and query.has("also"))
+    finally
+        query.close()
+    end
+end
+
 func main(...) as int
     check(func()
         auto value = xhttp.Url.parse("https://example.test/guides/start")
@@ -78,6 +117,7 @@ func main(...) as int
     finally
         base.close()
     end
-    println("xhttp URL allocation failure checks passed")
+    checkQueryParams()
+    println("xhttp URL and QueryParams allocation failure checks passed")
     return 0
 end

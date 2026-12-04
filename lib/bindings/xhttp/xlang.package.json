@@ -6,10 +6,10 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xhttp.c", "native/url.c"],
-    "xlSources": ["src/url.xl"],
+    "cSources": ["native/xhttp.c", "native/url.c", "native/query_params.c"],
+    "xlSources": ["src/url.xl", "src/query_params.xl"],
     "includeDirs": ["include"],
-    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_HTTP_HOST"]
+    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_HTTP_HOST", "XRT_MODULE_CODEC_PERCENT"]
   },
   "links": [],
   "loadlibs": [],

@@ -1,4 +1,4 @@
-"""Check the pinned xhttp URL candidate with a real xlang compiler."""
+"""Check the pinned xhttp URL and QueryParams candidate with a real compiler."""
 
 import argparse
 import json
@@ -23,13 +23,22 @@ def verify(xl, out, default_package):
         raise ValueError("xhttp.h differs from the pinned implementation")
     if sha256(package / "vendor/LICENSE") != baseline["rootLicense"]["sha256"]:
         raise ValueError("the xhttp license differs from the upstream baseline")
-    constants = dict(re.findall(r"^#define X(URL_\w+)\s+UINT32_C\((0x[0-9A-Fa-f]+)\)",
-                                header.read_text(encoding="utf-8"), re.M))
+    native = header.read_text(encoding="utf-8")
+    constants = dict(re.findall(r"^#define X(URL_\w+)\s+UINT32_C\((0x[0-9A-Fa-f]+)\)", native, re.M))
     declarations = dict(re.findall(r"^export const int (URL_\w+) = (\d+)$",
                                    (package / "src/url.xl").read_text(encoding="utf-8"), re.M))
     if len(constants) != 10 or {name: int(value, 0) for name, value in constants.items()} != {
             name: int(value) for name, value in declarations.items()}:
         raise ValueError("the URL bit flags differ from the native declarations")
+    query_flags = dict(re.findall(r"^#define (XQUERY_(?:HAS_VALUE|PARAMS_LENIENT_PERCENT))\s+UINT32_C\((0x[0-9A-Fa-f]+)\)",
+                                  native, re.M))
+    query_status = dict(re.findall(r"^\s*(XQUERY_NEXT_\w+)\s*=\s*(-?\d+)\b", native, re.M))
+    query_constants = query_flags | query_status
+    query_declarations = dict(re.findall(r"^export const c_(?:u?int) (XQUERY_\w+) = (-?\d+)$",
+                                         (package / "src/query_params.xl").read_text(encoding="utf-8"), re.M))
+    if len(query_constants) != 5 or {name: int(value, 0) for name, value in query_constants.items()} != {
+            name: int(value) for name, value in query_declarations.items()}:
+        raise ValueError("the QueryParams flags and iterator status differ from the native declarations")
 
     out.mkdir(parents=True, exist_ok=False)
     base_env = dict(os.environ)
@@ -40,13 +49,14 @@ def verify(xl, out, default_package):
         "upstreamRevision": baseline["revision"],
         "version": run([xl, "--version"], out, base_env),
         "toolchainSha256": {path.name: sha256(path) for path in [xl, *(xl.parent / name for name in runtime_names)]},
-        "checkedConstants": len(constants),
+        "checkedConstants": len(constants) + len(query_constants),
         "defaultPackage": str(package) if default_package else None,
         "cases": {},
     }
     cases = {
         "url_contract": "xhttp URL contract checks passed",
-        "url_allocation_failures": "xhttp URL allocation failure checks passed",
+        "query_params_contract": "xhttp query parameter checks passed",
+        "url_allocation_failures": "xhttp URL and QueryParams allocation failure checks passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
@@ -73,6 +83,7 @@ def verify(xl, out, default_package):
     examples = {
         "request_target.xl": "/search?q=tea",
         "resolve_reference.xl": "https://example.test/items?limit=2#notes\n/items?limit=2",
+        "repeated_query_params.xl": "hot pot\ntag=tea&tag=hot+pot&flag&empty=&page=2",
     }
     for name, expected in examples.items():
         run([xl, "run", package / "examples" / name], out, package_env, expected)
@@ -92,7 +103,7 @@ def main():
         (out / "checks.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(out / "checks.json")
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
-        parser.exit(1, f"xhttp URL verification failed: {error}\n")
+        parser.exit(1, f"xhttp verification failed: {error}\n")
 
 
 if __name__ == "__main__":
