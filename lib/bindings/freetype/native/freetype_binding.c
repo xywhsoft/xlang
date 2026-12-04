@@ -1,5 +1,4 @@
-#include <ft2build.h>
-#include FT_FREETYPE_H
+#include "../include/freetype_binding_abi.h"
 
 #include <limits.h>
 #include <stdint.h>
@@ -18,6 +17,7 @@ typedef struct {
     FT_Library library;
     FT_Face face;
     FT_Error error;
+    unsigned char *memory;
 #ifdef _WIN32
     FT_StreamRec stream;
 #endif
@@ -69,11 +69,17 @@ static FT_Error open_font(Font *font, const char *path, long index)
 }
 #endif
 
-API void *xl_ft_open(const char *path, long index)
+static Font *make_font(void)
 {
     Font *font = calloc(1, sizeof(*font));
+    if (font) font->error = FT_Init_FreeType(&font->library);
+    return font;
+}
+
+API void *xl_ft_open(const char *path, long index)
+{
+    Font *font = make_font();
     if (!font) return NULL;
-    font->error = FT_Init_FreeType(&font->library);
     if (!font->error) {
 #ifdef _WIN32
         font->error = open_font(font, path, index);
@@ -84,22 +90,107 @@ API void *xl_ft_open(const char *path, long index)
     return font;
 }
 
-API void xl_ft_close(Font *font)
+API void *xl_ft_open_memory(const uint8_t *data, size_t size, FT_Long index)
 {
+    Font *font = make_font();
+    if (!font || font->error) return font;
+    if (!data || !size || size > LONG_MAX) {
+        font->error = FT_Err_Invalid_Argument;
+        return font;
+    }
+    font->memory = malloc(size);
+    if (!font->memory) {
+        font->error = FT_Err_Out_Of_Memory;
+        return font;
+    }
+    memcpy(font->memory, data, size);
+    font->error = FT_New_Memory_Face(font->library, font->memory, (FT_Long)size, index, &font->face);
+    return font;
+}
+
+API void xl_ft_close(void *handle)
+{
+    Font *font = handle;
     if (!font) return;
     if (font->face) FT_Done_Face(font->face);
 #ifdef _WIN32
     close_font(&font->stream);
 #endif
     if (font->library) FT_Done_FreeType(font->library);
+    free(font->memory);
     free(font);
 }
 
-API int xl_ft_error(Font *font) { return font ? font->error : FT_Err_Out_Of_Memory; }
+API int xl_ft_error(void *handle)
+{
+    Font *font = handle;
+    return font ? font->error : FT_Err_Out_Of_Memory;
+}
 API const char *xl_ft_family(Font *font) { return font->face->family_name; }
 API unsigned int xl_ft_glyph_index(Font *font, unsigned int value)
 {
     return FT_Get_Char_Index(font->face, value);
+}
+
+API FT_Face xl_ft_face(void *handle) { return ((Font *)handle)->face; }
+
+API FT_CharMap xl_ft_charmap_at(FT_Face face, FT_Int index)
+{
+    if (index < 0 || index >= face->num_charmaps) return NULL;
+    return face->charmaps[index];
+}
+
+API FT_CharMap xl_ft_active_charmap(FT_Face face) { return face->charmap; }
+
+API const FT_Bitmap_Size *xl_ft_strike_at(FT_Face face, FT_Int index)
+{
+    if (index < 0 || index >= face->num_fixed_sizes) return NULL;
+    return &face->available_sizes[index];
+}
+
+API const FT_BBox *xl_ft_face_bbox(FT_Face face) { return &face->bbox; }
+API const FT_Glyph_Metrics *xl_ft_glyph_metrics(FT_Face face) { return &face->glyph->metrics; }
+API const FT_Size_Metrics *xl_ft_size_metrics(FT_Face face) { return &face->size->metrics; }
+
+static xstrview optional_name(const char *name)
+{
+    return (xstrview){name, name ? strlen(name) : 0};
+}
+
+API xstrview xl_ft_family_name(FT_Face face) { return optional_name(face->family_name); }
+API xstrview xl_ft_style_name(FT_Face face) { return optional_name(face->style_name); }
+
+API FT_Error xl_ft_set_charmap_at(FT_Face face, FT_Int index)
+{
+    return FT_Set_Charmap(face, xl_ft_charmap_at(face, index));
+}
+
+API void xl_ft_first_char(FT_Face face, FT_ULong *code, FT_UInt *glyph)
+{
+    *code = FT_Get_First_Char(face, glyph);
+}
+
+API void xl_ft_next_char(FT_Face face, FT_ULong previous, FT_ULong *code, FT_UInt *glyph)
+{
+    *code = FT_Get_Next_Char(face, previous, glyph);
+}
+
+API FT_Error xl_ft_request_size(FT_Face face, FT_Int type, FT_Long width, FT_Long height,
+                                FT_UInt horizontal_resolution, FT_UInt vertical_resolution)
+{
+    if (type < FT_SIZE_REQUEST_TYPE_NOMINAL || type >= FT_SIZE_REQUEST_TYPE_MAX) return FT_Err_Invalid_Argument;
+    FT_Size_RequestRec request = { (FT_Size_Request_Type)type, width, height,
+                                  horizontal_resolution, vertical_resolution };
+    return FT_Request_Size(face, &request);
+}
+
+API FT_Error xl_ft_kerning(FT_Face face, FT_UInt left, FT_UInt right, FT_UInt mode, FT_Pos *x, FT_Pos *y)
+{
+    FT_Vector distance = {0};
+    FT_Error status = FT_Get_Kerning(face, left, right, mode, &distance);
+    *x = distance.x;
+    *y = distance.y;
+    return status;
 }
 
 API int xl_ft_set_pixels(Font *font, unsigned int width, unsigned int height)

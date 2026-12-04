@@ -1,0 +1,107 @@
+import freetype
+
+func bitmapFace() as freetype.Face
+    string bdf = "STARTFONT 2.1\nFONT -test-fixture-medium-r-normal--8-80-72-72-c-80-iso10646-1\n"
+    bdf += "SIZE 8 72 72\nFONTBOUNDINGBOX 8 8 0 0\nSTARTPROPERTIES 5\n"
+    bdf += "FONT_ASCENT 8\nFONT_DESCENT 0\nCHARSET_REGISTRY \"ISO10646\"\nCHARSET_ENCODING \"1\"\nDEFAULT_CHAR 0\nENDPROPERTIES\n"
+    bdf += "CHARS 2\nSTARTCHAR zero\nENCODING 0\nSWIDTH 1000 0\nDWIDTH 8 0\nBBX 8 8 0 0\n"
+    bdf += "BITMAP\nFF\n81\n81\n81\n81\n81\n81\nFF\nENDCHAR\n"
+    bdf += "STARTCHAR A\nENCODING 65\nSWIDTH 1000 0\nDWIDTH 8 0\nBBX 8 8 0 0\n"
+    bdf += "BITMAP\n18\n24\n42\n42\n7E\n42\n42\n42\nENDCHAR\nENDFONT\n"
+    return freetype.openMemory(string.bytes(bdf))
+end
+
+func main(...)
+    string path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto face = freetype.openMemory(file.readBytes(path))
+    auto info = face.info()
+    assert((info.family ?? "") == "XGE OpenType Fixture" and info.style != null)
+    assert(info.faceCount == 1 and info.faceIndex == 0)
+    assert(info.glyphCount > 1 and info.unitsPerEm == 1000)
+    assert(info.bounds.xMax > info.bounds.xMin and info.bounds.yMax > info.bounds.yMin)
+    assert(info.strikeCount == 0 and face.strike(0) == null)
+    assert(info.charmapCount == 2)
+
+    auto map = face.charmap(c_int(0))
+    if map == null then throw RuntimeError "Expected a Unicode charmap" end
+    assert(map.index == 0 and map.encoding == freetype.FT_ENCODING_UNICODE)
+    assert(map.platformId == 0 and map.encodingId == 3 and map.languageId == 0 and map.format == 4)
+    assert(face.setCharmap(c_int(0)) == 0)
+    auto active = face.activeCharmap()
+    if active == null then throw RuntimeError "Expected an active charmap" end
+    assert(active.index == map.index)
+    assert(face.charmap(c_int(-1)) == null and face.charmap(info.charmapCount) == null)
+    assert(face.setCharmap(c_int(-1)) != 0 and face.selectCharmap(freetype.FT_ENCODING_MS_SYMBOL) != 0)
+    assert(face.selectCharmap(freetype.FT_ENCODING_UNICODE) == 0)
+    assert(face.charIndex(c_ulong(0x10ffff)) == 0)
+    auto firstCode, firstGlyph = face.firstChar()
+    auto secondCode, secondGlyph = face.nextChar(firstCode)
+    assert(firstCode == 32 and firstGlyph != 0)
+    assert(secondCode == 65 and secondGlyph == face.charIndex(c_ulong(65)))
+    auto endCode, endGlyph = face.nextChar(c_ulong(0x10ffff))
+    assert(endCode == 0 and endGlyph == 0)
+
+    assert(face.setCharSize(c_long(0), c_long(12 * 64), c_uint(96), c_uint(96)) == 0)
+    auto at16 = face.sizeMetrics()
+    assert(at16.xPpem == 16 and at16.yPpem == 16 and at16.maxAdvance > 0)
+    assert(face.requestSize(freetype.FT_SIZE_REQUEST_TYPE_NOMINAL, c_long(0), c_long(20 * 64)) == 0)
+    assert(face.sizeMetrics().yPpem == 20)
+    assert(face.requestSize(freetype.FT_SIZE_REQUEST_TYPE_MAX, c_long(0), c_long(0)) != 0)
+    assert(face.sizeMetrics().yPpem == 20)
+    assert(face.setPixelSizes(c_uint(10), c_uint(30)) == 0)
+    auto at30 = face.sizeMetrics()
+    assert(at30.xPpem == 10 and at30.yPpem == 30 and at16.yPpem == 16)
+    assert(face.selectSize(c_int(0)) != 0)
+
+    assert(face.loadChar(c_ulong(65), freetype.FT_LOAD_NO_SCALE) == 0)
+    auto design = face.glyphMetrics()
+    assert(design.horiAdvance == 600 and design.width > 0 and design.height > 0)
+    assert(face.loadGlyph(secondGlyph) == 0)
+    assert(face.glyphMetrics().horiAdvance != design.horiAdvance)
+    assert(face.loadGlyph(c_uint(info.glyphCount)) != 0)
+    auto status, kx, ky = face.kerning(secondGlyph, secondGlyph, freetype.FT_KERNING_UNSCALED)
+    assert(status == 0 and kx == 0 and ky == 0)
+    face.close()
+    face.close()
+    assert((info.family ?? "") == "XGE OpenType Fixture" and map.encoding == freetype.FT_ENCODING_UNICODE)
+    assert(design.horiAdvance == 600 and at30.yPpem == 30)
+
+    bool closed = false
+    try
+        face.firstChar()
+    catch RuntimeError error
+        closed = true
+    end
+    assert(closed)
+
+    bool malformed = false
+    try
+        freetype.openMemory(string.bytes("bad font"))
+    catch RuntimeError error
+        malformed = true
+    end
+    assert(malformed)
+    bool empty = false
+    try
+        freetype.openMemory(string.bytes(""))
+    catch RuntimeError error
+        empty = true
+    end
+    assert(empty)
+
+    auto bitmap = bitmapFace()
+    assert(bitmap.info().strikeCount == 1)
+    auto strike = bitmap.strike(c_int(0))
+    if strike == null then throw RuntimeError "Expected a bitmap strike" end
+    assert(strike.height == 8 and strike.yPpem == 8 * 64 and strike.xPpem == 8 * 64)
+    assert(bitmap.selectSize(c_int(0)) == 0 and bitmap.sizeMetrics().yPpem == 8)
+    auto zeroCode, zeroGlyph = bitmap.firstChar()
+    assert(zeroCode == 0 and zeroGlyph != 0 and bitmap.charIndex(zeroCode) == zeroGlyph)
+    auto aCode, aGlyph = bitmap.nextChar(zeroCode)
+    assert(aCode == 65 and aGlyph != 0)
+    auto afterCode, afterGlyph = bitmap.nextChar(aCode)
+    assert(afterCode == 0 and afterGlyph == 0)
+    bitmap.close()
+    assert(strike.height == 8)
+    println("FreeType face API ok")
+end

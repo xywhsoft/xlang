@@ -1,0 +1,227 @@
+extern "FT_Face" class _NativeFace @header("freetype_binding_abi.h") @lifetime("caller")
+    native point handle
+    extern "num_faces" @c_field get faceCount() as c_long
+    extern "face_index" @c_field get faceIndex() as c_long
+    extern "face_flags" @c_field get flags() as c_long
+    extern "style_flags" @c_field get styleFlags() as c_long
+    extern "num_glyphs" @c_field get glyphCount() as c_long
+    extern "num_fixed_sizes" @c_field get strikeCount() as c_int
+    extern "num_charmaps" @c_field get charmapCount() as c_int
+    extern "units_per_EM" @c_field get unitsPerEm() as c_ushort
+    extern "ascender" @c_field get ascender() as c_short
+    extern "descender" @c_field get descender() as c_short
+    extern "height" @c_field get height() as c_short
+    extern "max_advance_width" @c_field get maxAdvanceWidth() as c_short
+    extern "max_advance_height" @c_field get maxAdvanceHeight() as c_short
+    extern "underline_position" @c_field get underlinePosition() as c_short
+    extern "underline_thickness" @c_field get underlineThickness() as c_short
+end
+
+extern "FT_CharMap" class _NativeCharmap @header("freetype_binding_abi.h") @lifetime("caller")
+    native point handle
+    extern "encoding" @c_field get encoding() as c_uint
+    extern "platform_id" @c_field get platformId() as c_ushort
+    extern "encoding_id" @c_field get encodingId() as c_ushort
+end
+
+extern "const FT_BBox*" class _NativeBBox @header("freetype_binding_abi.h") @lifetime("caller")
+    native point handle
+    extern "xMin" @c_field get xMin() as c_long
+    extern "yMin" @c_field get yMin() as c_long
+    extern "xMax" @c_field get xMax() as c_long
+    extern "yMax" @c_field get yMax() as c_long
+end
+
+extern "const FT_Size_Metrics*" class _NativeSizeMetrics @header("freetype_binding_abi.h") @lifetime("caller")
+    native point handle
+    extern "x_ppem" @c_field get xPpem() as c_ushort
+    extern "y_ppem" @c_field get yPpem() as c_ushort
+    extern "x_scale" @c_field get xScale() as c_long
+    extern "y_scale" @c_field get yScale() as c_long
+    extern "ascender" @c_field get ascender() as c_long
+    extern "descender" @c_field get descender() as c_long
+    extern "height" @c_field get height() as c_long
+    extern "max_advance" @c_field get maxAdvance() as c_long
+end
+
+extern "const FT_Bitmap_Size*" class _NativeStrike @header("freetype_binding_abi.h") @lifetime("caller")
+    native point handle
+    extern "width" @c_field get width() as c_short
+    extern "height" @c_field get height() as c_short
+    extern "size" @c_field get size() as c_long
+    extern "x_ppem" @c_field get xPpem() as c_long
+    extern "y_ppem" @c_field get yPpem() as c_long
+end
+
+extern "const FT_Glyph_Metrics*" class _NativeGlyphMetrics @header("freetype_binding_abi.h") @lifetime("caller")
+    native point handle
+    extern "width" @c_field get width() as c_long
+    extern "height" @c_field get height() as c_long
+    extern "horiBearingX" @c_field get horiBearingX() as c_long
+    extern "horiBearingY" @c_field get horiBearingY() as c_long
+    extern "horiAdvance" @c_field get horiAdvance() as c_long
+    extern "vertBearingX" @c_field get vertBearingX() as c_long
+    extern "vertBearingY" @c_field get vertBearingY() as c_long
+    extern "vertAdvance" @c_field get vertAdvance() as c_long
+end
+
+extern "xl_ft_face" @header("freetype_binding_abi.h") @no_raise func _nativeFace(point handle) as _NativeFace
+extern "xl_ft_charmap_at" @header("freetype_binding_abi.h") @no_raise func _charmapAt(_NativeFace face, c_int index) as _NativeCharmap?
+extern "xl_ft_active_charmap" @header("freetype_binding_abi.h") @no_raise func _activeCharmap(_NativeFace face) as _NativeCharmap?
+extern "xl_ft_strike_at" @header("freetype_binding_abi.h") @no_raise func _strikeAt(_NativeFace face, c_int index) as _NativeStrike?
+extern "xl_ft_face_bbox" @header("freetype_binding_abi.h") @no_raise func _faceBBox(_NativeFace face) as _NativeBBox
+extern "xl_ft_glyph_metrics" @header("freetype_binding_abi.h") @no_raise func _glyphMetrics(_NativeFace face) as _NativeGlyphMetrics
+extern "xl_ft_size_metrics" @header("freetype_binding_abi.h") @no_raise func _sizeMetrics(_NativeFace face) as _NativeSizeMetrics
+extern "xl_ft_family_name" @header("freetype_binding_abi.h") @no_raise @c_result("text_view") func _familyName(_NativeFace face) as string?
+extern "xl_ft_style_name" @header("freetype_binding_abi.h") @no_raise @c_result("text_view") func _styleName(_NativeFace face) as string?
+
+extern "FT_Get_Charmap_Index" @header("freetype_binding_abi.h") @no_raise func _mapIndex(_NativeCharmap map) as c_int
+extern "FT_Get_CMap_Language_ID" @header("freetype_binding_abi.h") @no_raise func _mapLanguage(_NativeCharmap map) as c_ulong
+extern "FT_Get_CMap_Format" @header("freetype_binding_abi.h") @no_raise func _mapFormat(_NativeCharmap map) as c_long
+extern "FT_Select_Charmap" @header("freetype_binding_abi.h") @no_raise func _selectCharmap(_NativeFace face, c_uint encoding) as c_int
+extern "xl_ft_set_charmap_at" @header("freetype_binding_abi.h") @no_raise func _setCharmap(_NativeFace face, c_int index) as c_int
+extern "FT_Get_Char_Index" @header("freetype_binding_abi.h") @no_raise func _charIndex(_NativeFace face, c_ulong code) as c_uint
+extern "xl_ft_first_char" @header("freetype_binding_abi.h") @no_raise @c_outputs(1,2) func _firstChar(_NativeFace face) as (c_ulong,c_uint)
+extern "xl_ft_next_char" @header("freetype_binding_abi.h") @no_raise @c_outputs(2,3) func _nextChar(_NativeFace face, c_ulong code) as (c_ulong,c_uint)
+extern "FT_Load_Char" @header("freetype_binding_abi.h") @no_raise func _loadChar(_NativeFace face, c_ulong code, c_int flags) as c_int
+extern "FT_Load_Glyph" @header("freetype_binding_abi.h") @no_raise func _loadGlyph(_NativeFace face, c_uint index, c_int flags) as c_int
+
+extern "FT_Set_Char_Size" @header("freetype_binding_abi.h") @no_raise func _setCharSize(_NativeFace face, c_long width, c_long height, c_uint horizontalDpi, c_uint verticalDpi) as c_int
+extern "FT_Set_Pixel_Sizes" @header("freetype_binding_abi.h") @no_raise func _setPixelSizes(_NativeFace face, c_uint width, c_uint height) as c_int
+extern "FT_Select_Size" @header("freetype_binding_abi.h") @no_raise func _selectSize(_NativeFace face, c_int strikeIndex) as c_int
+extern "xl_ft_request_size" @header("freetype_binding_abi.h") @no_raise func _requestSize(_NativeFace face, c_int kind, c_long width, c_long height, c_uint horizontalDpi, c_uint verticalDpi) as c_int
+extern "xl_ft_kerning" @header("freetype_binding_abi.h") @no_raise @c_outputs(-1,4,5) func _kerning(_NativeFace face, c_uint leftGlyph, c_uint rightGlyph, c_uint mode) as (c_int,c_long,c_long)
+
+export class Charmap
+    c_int index
+    c_uint encoding
+    c_ushort platformId
+    c_ushort encodingId
+    c_ulong languageId
+    c_long format
+
+    create(_NativeCharmap map)
+        self.index = _mapIndex(map)
+        self.encoding = map.encoding
+        self.platformId = map.platformId
+        self.encodingId = map.encodingId
+        self.languageId = _mapLanguage(map)
+        self.format = _mapFormat(map)
+    end
+end
+
+export class Bounds
+    c_long xMin
+    c_long yMin
+    c_long xMax
+    c_long yMax
+
+    create(_NativeBBox bbox)
+        self.xMin = bbox.xMin
+        self.yMin = bbox.yMin
+        self.xMax = bbox.xMax
+        self.yMax = bbox.yMax
+    end
+end
+
+export class FaceInfo
+    c_long faceCount
+    c_long faceIndex
+    c_long flags
+    c_long styleFlags
+    c_long glyphCount
+    string? family
+    string? style
+    c_int strikeCount
+    c_int charmapCount
+    Bounds bounds
+    c_ushort unitsPerEm
+    c_short ascender
+    c_short descender
+    c_short height
+    c_short maxAdvanceWidth
+    c_short maxAdvanceHeight
+    c_short underlinePosition
+    c_short underlineThickness
+
+    create(_NativeFace face)
+        self.faceCount = face.faceCount
+        self.faceIndex = face.faceIndex
+        self.flags = face.flags
+        self.styleFlags = face.styleFlags
+        self.glyphCount = face.glyphCount
+        self.family = _familyName(face)
+        self.style = _styleName(face)
+        self.strikeCount = face.strikeCount
+        self.charmapCount = face.charmapCount
+        self.bounds = Bounds(_faceBBox(face))
+        self.unitsPerEm = face.unitsPerEm
+        self.ascender = face.ascender
+        self.descender = face.descender
+        self.height = face.height
+        self.maxAdvanceWidth = face.maxAdvanceWidth
+        self.maxAdvanceHeight = face.maxAdvanceHeight
+        self.underlinePosition = face.underlinePosition
+        self.underlineThickness = face.underlineThickness
+    end
+end
+
+export class SizeMetrics
+    c_ushort xPpem
+    c_ushort yPpem
+    c_long xScale
+    c_long yScale
+    c_long ascender
+    c_long descender
+    c_long height
+    c_long maxAdvance
+
+    create(_NativeSizeMetrics metrics)
+        self.xPpem = metrics.xPpem
+        self.yPpem = metrics.yPpem
+        self.xScale = metrics.xScale
+        self.yScale = metrics.yScale
+        self.ascender = metrics.ascender
+        self.descender = metrics.descender
+        self.height = metrics.height
+        self.maxAdvance = metrics.maxAdvance
+    end
+end
+
+export class Strike
+    c_short width
+    c_short height
+    c_long size
+    c_long xPpem
+    c_long yPpem
+
+    create(_NativeStrike strike)
+        self.width = strike.width
+        self.height = strike.height
+        self.size = strike.size
+        self.xPpem = strike.xPpem
+        self.yPpem = strike.yPpem
+    end
+end
+
+export class GlyphMetrics
+    c_long width
+    c_long height
+    c_long horiBearingX
+    c_long horiBearingY
+    c_long horiAdvance
+    c_long vertBearingX
+    c_long vertBearingY
+    c_long vertAdvance
+
+    create(_NativeGlyphMetrics metrics)
+        self.width = metrics.width
+        self.height = metrics.height
+        self.horiBearingX = metrics.horiBearingX
+        self.horiBearingY = metrics.horiBearingY
+        self.horiAdvance = metrics.horiAdvance
+        self.vertBearingX = metrics.vertBearingX
+        self.vertBearingY = metrics.vertBearingY
+        self.vertAdvance = metrics.vertAdvance
+    end
+end

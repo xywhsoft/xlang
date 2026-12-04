@@ -68,14 +68,20 @@ def main():
     notices = [path.resolve(strict=True) for path in args.notice]
     headers = [path.resolve(strict=True) for path in args.headers]
     native_sources = [path.resolve() for path in args.source]
+    if args.name in ('freetype', 'libusb'):
+        runtime_include = (args.runtime_include or ROOT / 'release' / platform_name / 'include').resolve()
+        if not (runtime_include / '__xl_runtime/xrt_decl.h').is_file():
+            parser.error(f'Missing xlang runtime declarations in {runtime_include}')
+        headers.append(runtime_include)
+    if args.name == 'freetype':
+        freetype_headers = next((path for path in headers if (path / 'ft2build.h').is_file()
+                                 and (path / 'freetype/freetype.h').is_file()), None)
+        if freetype_headers is None or len(args.library) != 1:
+            parser.error('Supply the matching FreeType include root and one FreeType runtime library')
     if args.name == 'libusb':
         libusb_header = next((path / 'libusb.h' for path in headers if (path / 'libusb.h').is_file()), None)
         if libusb_header is None:
             parser.error('Supply the matching libusb.h directory through --headers')
-        runtime_include = (args.runtime_include or ROOT / 'release' / platform_name / 'include').resolve()
-        if not (runtime_include / '__xl_runtime/xrt_decl.h').is_file():
-            parser.error(f'Missing xlang callback declarations in {runtime_include}')
-        headers.append(runtime_include)
         native_sources.extend(source / f'native/libusb_{name}.c' for name in
                               ('async', 'events', 'poll_notifiers', 'supplement', 'device_queries',
                                'logging', 'native_transfer'))
@@ -117,6 +123,9 @@ def main():
     shutil.copytree(source / 'test', package / 'test')
     if (source / 'include').is_dir():
         shutil.copytree(source / 'include', package / 'include')
+    if args.name == 'freetype':
+        shutil.copy2(freetype_headers / 'ft2build.h', package / 'include/ft2build.h')
+        shutil.copytree(freetype_headers / 'freetype', package / 'include/freetype')
     if args.name == 'libusb':
         shutil.copy2(libusb_header, package / 'include/libusb.h')
     if args.resource:
@@ -130,7 +139,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'libusb': '2.16.0', 'webview': '2.2.0'}
+    default_versions = {'freetype': '2.1.0', 'libusb': '2.16.0', 'webview': '2.2.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
@@ -143,6 +152,12 @@ def main():
     }
     if (package / 'include').is_dir():
         manifest['artifact']['includeDirs'] = ['include']
+    if args.name == 'freetype':
+        manifest['artifact']['xlSources'].extend(('src/face_types.xl', 'src/constants.xl'))
+        manifest['coverage']['tests'].extend(('examples/face.xl', 'test/face.xl'))
+        vendor_link = f'native/{args.library[0].name}'
+        manifest['links'].append(vendor_link)
+        manifest['loadlibs'].append(vendor_link)
     if args.name == 'webview':
         manifest['coverage']['tests'].append('test/status.xl')
     if args.name == 'libusb':

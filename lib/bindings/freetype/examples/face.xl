@@ -1,0 +1,18 @@
+import freetype
+
+func main(...)
+    string path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto face = freetype.openMemory(file.readBytes(path))
+    try
+        assert(face.info().unitsPerEm > 0)
+        assert(face.selectCharmap(freetype.FT_ENCODING_UNICODE) == 0)
+        c_uint index = face.charIndex(c_ulong(65))
+        assert(index != 0)
+        assert(face.setCharSize(c_long(0), c_long(12 * 64), c_uint(96), c_uint(96)) == 0)
+        assert(face.loadGlyph(index) == 0)
+        assert(face.glyphMetrics().horiAdvance > 0)
+    finally
+        face.close()
+    end
+    println("FreeType face example ok")
+end

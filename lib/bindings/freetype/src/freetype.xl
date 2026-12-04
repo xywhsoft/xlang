@@ -1,4 +1,5 @@
 extern "xl_ft_open" @no_raise func _open(string path, c_long index) as point
+extern "xl_ft_open_memory" @header("freetype_binding_abi.h") @no_raise @c_span(0,"const uint8_t*","size_t") func _openMemory(bytes data, c_long index) as point
 extern "xl_ft_close" @no_raise func _close(point face)
 extern "xl_ft_error" @no_raise func _error(point face) as c_int
 extern "xl_ft_family" @no_raise func _family(point face) as string
@@ -43,6 +44,16 @@ export class Face
             throw ValueError "Invalid font path or face index"
         end
         self.handle = _open(path, c_long(index))
+        self.checkOpen()
+    end
+
+    create(bytes data, c_long index=0)
+        if index < 0 then throw ValueError "Invalid FreeType face index" end
+        self.handle = _openMemory(data, index)
+        self.checkOpen()
+    end
+
+    private func checkOpen()
         c_int status = _error(self.handle)
         if status != 0 then
             self.close()
@@ -69,11 +80,89 @@ export class Face
         return _family(self.checked())
     end
 
+    func info() as FaceInfo
+        return FaceInfo(_nativeFace(self.checked()))
+    end
+
+    func charmap(c_int index) as Charmap?
+        auto map = _charmapAt(_nativeFace(self.checked()), index)
+        if map == null then return null end
+        return Charmap(map)
+    end
+
+    func activeCharmap() as Charmap?
+        auto map = _activeCharmap(_nativeFace(self.checked()))
+        if map == null then return null end
+        return Charmap(map)
+    end
+
+    func selectCharmap(c_uint encoding) as c_int
+        return _selectCharmap(_nativeFace(self.checked()), encoding)
+    end
+
+    func setCharmap(c_int index) as c_int
+        return _setCharmap(_nativeFace(self.checked()), index)
+    end
+
+    func charIndex(c_ulong code) as c_uint
+        return _charIndex(_nativeFace(self.checked()), code)
+    end
+
+    func firstChar() as (c_ulong,c_uint)
+        return _firstChar(_nativeFace(self.checked()))
+    end
+
+    func nextChar(c_ulong code) as (c_ulong,c_uint)
+        return _nextChar(_nativeFace(self.checked()), code)
+    end
+
     func setPixelSize(int height, int width=0)
         if height < 1 or height > 65535 or width < 0 or width > 65535 then
             throw ValueError "Invalid FreeType pixel size"
         end
         check(_pixels(self.checked(), c_uint(width), c_uint(height)), "size")
+    end
+
+    func setPixelSizes(c_uint width, c_uint height) as c_int
+        return _setPixelSizes(_nativeFace(self.checked()), width, height)
+    end
+
+    func setCharSize(c_long width26_6, c_long height26_6, c_uint horizontalDpi=0, c_uint verticalDpi=0) as c_int
+        return _setCharSize(_nativeFace(self.checked()), width26_6, height26_6, horizontalDpi, verticalDpi)
+    end
+
+    func requestSize(c_int kind, c_long width, c_long height, c_uint horizontalDpi=0, c_uint verticalDpi=0) as c_int
+        return _requestSize(_nativeFace(self.checked()), kind, width, height, horizontalDpi, verticalDpi)
+    end
+
+    func selectSize(c_int strikeIndex) as c_int
+        return _selectSize(_nativeFace(self.checked()), strikeIndex)
+    end
+
+    func strike(c_int index) as Strike?
+        auto strike = _strikeAt(_nativeFace(self.checked()), index)
+        if strike == null then return null end
+        return Strike(strike)
+    end
+
+    func sizeMetrics() as SizeMetrics
+        return SizeMetrics(_sizeMetrics(_nativeFace(self.checked())))
+    end
+
+    func loadChar(c_ulong code, c_int flags=FT_LOAD_DEFAULT) as c_int
+        return _loadChar(_nativeFace(self.checked()), code, flags)
+    end
+
+    func loadGlyph(c_uint index, c_int flags=FT_LOAD_DEFAULT) as c_int
+        return _loadGlyph(_nativeFace(self.checked()), index, flags)
+    end
+
+    func glyphMetrics() as GlyphMetrics
+        return GlyphMetrics(_glyphMetrics(_nativeFace(self.checked())))
+    end
+
+    func kerning(c_uint leftGlyph, c_uint rightGlyph, c_uint mode=FT_KERNING_DEFAULT) as (c_int,c_long,c_long)
+        return _kerning(_nativeFace(self.checked()), leftGlyph, rightGlyph, mode)
     end
 
     func glyphIndex(int scalar) as int
@@ -104,4 +193,8 @@ end
 
 export func open(string path, int index=0) as Face
     return Face(path, index)
+end
+
+export func openMemory(bytes data, c_long index=0) as Face
+    return Face(data, index)
 end

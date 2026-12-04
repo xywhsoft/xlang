@@ -92,6 +92,10 @@ def main():
     engine = [cli, *(cli.with_name(name) for name in runtime)]
     cases = CASES[args.name]
     public_headers = []
+    if args.name == 'freetype' and 'test/face.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'examples/face.xl': 'FreeType face example ok',
+                 'test/face.xl': 'FreeType face API ok'}
+        public_headers = sorted((package / 'include').rglob('*.h'))
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
@@ -145,6 +149,8 @@ def main():
             cases['examples/native_transfer.xl'] = 'libusb native transfer example ok'
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
+    if args.name == 'freetype' and 'test/face.xl' in cases:
+        test_fixtures.append(package / 'test/memory_ownership.c')
     if args.name == 'webview' and 'test/status.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('embedding.c', 'unavailable.xl'))
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
