@@ -21,6 +21,24 @@ typedef struct XlUsbControlSetup {
     uint16_t wLength;
 } XlUsbControlSetup;
 
+typedef struct XlUsbTransferConfiguration {
+    uint8_t flags;
+    uint8_t endpoint;
+    uint8_t transferType;
+    uint8_t input;
+    unsigned timeoutMs;
+    int length;
+    int payloadCapacity;
+    int isoPacketCount;
+} XlUsbTransferConfiguration;
+
+typedef struct XlUsbIsoPacketDescriptor {
+    unsigned length;
+    unsigned actualLength;
+    int status;
+    uint8_t hasResult;
+} XlUsbIsoPacketDescriptor;
+
 void *xl_usb_encode_control_setup(uint8_t type, uint8_t request, uint16_t value,
                                   uint16_t index, uint16_t length);
 int xl_usb_decode_control_setup(const char *bytes, size_t length, XlUsbControlSetup *result);
@@ -66,8 +84,17 @@ int xl_usb_async_close(void *transfer);
 void xl_usb_async_abandon(void *transfer);
 int xl_usb_async_pending(void *transfer);
 int xl_usb_async_completed(void *transfer);
+void *xl_usb_async_retain_device(void *transfer);
+XlUsbTransferConfiguration xl_usb_async_configuration(void *transfer);
+int xl_usb_async_set_timeout(void *transfer, unsigned timeout);
+int xl_usb_async_prepare_read(void *transfer, int length);
+int xl_usb_async_prepare_write(void *transfer, const char *data, size_t size);
+int xl_usb_async_prepare_control(void *transfer, const XlUsbControlSetup *setup,
+                                 const char *data, size_t size);
 int xl_usb_async_set_flags(void *transfer, int short_not_ok, int add_zero_packet);
 int xl_usb_async_set_iso_packet_lengths(void *transfer, int length);
+int xl_usb_async_set_iso_packet_layout(void *transfer, const int *lengths, int count);
+int xl_usb_async_iso_packet_descriptor(void *transfer, int index, XlUsbIsoPacketDescriptor *result);
 void xl_usb_async_iso_packet_buffer(void *transfer, int index, int simple, void **data,
                                    size_t *size, int *status);
 void xl_usb_async_result(void *transfer, int *status, int *actual, void **data, size_t *size,

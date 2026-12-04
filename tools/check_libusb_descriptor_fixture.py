@@ -40,6 +40,8 @@ def main():
         if (clone / 'src/async_io.xl').is_file():
             cases.update({'test/asynchronous.xl': 'libusb asynchronous fixture ok',
                           'examples/asynchronous.xl': 'libusb asynchronous example ok'})
+        if (clone / 'test/async_reuse.xl').is_file():
+            cases['test/async_reuse.xl'] = 'libusb asynchronous reuse fixture ok'
         if (clone / 'src/events.xl').is_file():
             arrivals = ['USB event 1 at 8:9', 'USB event 1 at 8:10']
             changes = ['USB event 1 at 8:10', 'USB event 2 at 8:10'] * 10

@@ -1,0 +1,133 @@
+import libusb
+
+func complete(libusb.AsyncTransfer request) as libusb.AsyncResult
+    assert request.submit() == libusb.SUCCESS
+    assert request.handleEvents(0) == libusb.SUCCESS
+    auto result = request.result()
+    if result == null then throw RuntimeError "Missing reuse fixture completion" end
+    return result
+end
+
+func exercisePipe(libusb.Device device)
+    auto request = device.asyncBulkRead(131, 8)
+    auto initial = request.configuration()
+    assert initial.transferType == libusb.TRANSFER_TYPE_BULK and initial.endpoint == 131
+    assert initial.input == 1 and initial.flags == 0 and initial.isoPacketCount == 0
+    assert initial.length == 8 and initial.payloadCapacity == 8 and initial.timeoutMs == 1000
+    assert request.setTimeoutMs(4294967295) == libusb.SUCCESS
+    assert request.setTimeoutMs(4294967296) == libusb.ERROR_INVALID_PARAM
+    assert request.configuration().timeoutMs == c_uint(4294967295)
+    assert request.setTimeoutMs(67) == libusb.SUCCESS
+    assert request.prepareRead(9) == libusb.ERROR_INVALID_PARAM
+    assert request.prepareWrite(b"foo") == libusb.ERROR_INVALID_PARAM
+    assert request.prepareRead(2) == libusb.SUCCESS
+    assert request.submit() == libusb.SUCCESS
+    assert request.configuration().length == 2 and request.configuration().payloadCapacity == 8
+    assert request.setTimeoutMs(17) == libusb.ERROR_BUSY
+    assert request.prepareRead(4) == libusb.ERROR_BUSY
+    assert request.handleEvents(0) == libusb.SUCCESS
+    auto initialResult = request.result()
+    if initialResult == null then throw RuntimeError "Missing pipe result" end
+    assert initialResult.ok() and initialResult.data == b"P\0"
+    assert request.setTimeoutMs(17) == libusb.SUCCESS and request.completed()
+    assert request.prepareRead(8) == libusb.SUCCESS and request.result() == null
+    assert complete(request).status == libusb.TRANSFER_TIMED_OUT
+    assert initialResult.data == b"P\0"
+    assert request.close() == libusb.SUCCESS
+
+    auto output = device.asyncInterruptWrite(4, b"original")
+    assert output.setFlags(addZeroPacket=true) == libusb.SUCCESS
+    assert output.configuration().flags == libusb.TRANSFER_ADD_ZERO_PACKET
+    assert output.configuration().transferType == libusb.TRANSFER_TYPE_INTERRUPT
+    assert output.prepareRead(3) == libusb.ERROR_INVALID_PARAM
+    assert output.prepareWrite(b"O\0P") == libusb.SUCCESS
+    assert output.submit() == libusb.SUCCESS
+    assert output.prepareWrite(b"bad") == libusb.ERROR_BUSY
+    assert output.handleEvents(0) == libusb.SUCCESS
+    auto sent = output.result()
+    if sent == null then throw RuntimeError "Missing write result" end
+    assert sent.ok() and sent.transferred == 1 and output.configuration().length == 3
+    assert output.close() == libusb.SUCCESS
+end
+
+func exerciseControl(libusb.Device device)
+    auto request = device.asyncControlRead(193, 77, 65535, 32769, 8)
+    assert complete(request).data == b"C\0\xff"
+    auto status, input = request.controlSetup()
+    assert status == libusb.SUCCESS
+    auto write = input
+    write.bmRequestType = c_uchar(65)
+    write.wLength = c_ushort(3)
+    assert request.prepareControl(write, b"no") == libusb.ERROR_INVALID_PARAM
+    assert request.prepareControl(input, b"no") == libusb.ERROR_INVALID_PARAM
+    assert request.completed()
+    assert request.prepareRead(2) == libusb.ERROR_INVALID_PARAM
+    assert request.prepareWrite(b"x") == libusb.ERROR_INVALID_PARAM
+    assert request.prepareControl(write, b"R\0Q") == libusb.SUCCESS
+    auto info = request.configuration()
+    assert info.transferType == libusb.TRANSFER_TYPE_CONTROL and info.endpoint == 0
+    assert info.input == 0 and info.length == 11 and info.payloadCapacity == 8
+    auto outStatus, outBytes = request.controlData()
+    assert outStatus == libusb.SUCCESS and (outBytes ?? b"") == b"R\0Q"
+    assert request.submit() == libusb.SUCCESS and request.prepareControl(input) == libusb.ERROR_BUSY
+    assert request.handleEvents(0) == libusb.SUCCESS
+    auto written = request.result()
+    if written == null then throw RuntimeError "Missing control write result" end
+    assert written.transferred == 2 and written.data == b""
+    assert request.prepareControl(input) == libusb.SUCCESS
+    assert complete(request).data == b"C\0\xff"
+    assert request.close() == libusb.SUCCESS
+end
+
+func exerciseIso(libusb.Device device)
+    array<c_int> reserve = [c_int(2), c_int(5)]
+    array<c_int> layout = [c_int(1), c_int(4)]
+    array<c_int> invalid = [c_int(3), c_int(5)]
+    auto request = device.asyncIsoRead(131, reserve, 67)
+    assert request.configuration().isoPacketCount == 2
+    assert request.setIsoPacketLengths(invalid) == libusb.ERROR_INVALID_PARAM
+    auto oldStatus, old = request.isoPacketDescriptor(1)
+    assert oldStatus == libusb.SUCCESS and old.length == 5 and old.hasResult == 0
+    assert request.setIsoPacketLengths(layout) == libusb.SUCCESS
+    assert request.configuration().length == 5 and request.configuration().payloadCapacity == 7
+    assert request.submit() == libusb.SUCCESS
+    assert request.setIsoPacketLengths(reserve) == libusb.ERROR_BUSY
+    auto pendingStatus, pending = request.isoPacketDescriptor(1)
+    assert pendingStatus == libusb.SUCCESS and pending.length == 4 and pending.hasResult == 0
+    assert request.handleEvents(0) == libusb.SUCCESS
+    auto doneStatus, done = request.isoPacketDescriptor(1)
+    assert doneStatus == libusb.SUCCESS and done.length == 4 and done.actualLength == 3
+    assert done.hasResult == 1 and done.status == libusb.TRANSFER_TIMED_OUT
+    auto contentsStatus, contents = request.isoPacketBuffer(1)
+    assert contentsStatus == libusb.SUCCESS and (contents ?? b"") == b"S\0\xff"
+    auto badStatus, bad = request.isoPacketDescriptor(2)
+    assert badStatus == libusb.ERROR_INVALID_PARAM and bad.hasResult == 0
+    assert request.close() == libusb.SUCCESS
+
+    auto output = device.asyncIsoWrite(4, reserve, b"unused!", 67)
+    assert output.setIsoPacketLengths(layout) == libusb.SUCCESS
+    assert output.prepareWrite(b"bad") == libusb.ERROR_INVALID_PARAM
+    assert output.prepareWrite(b"ABC\0D") == libusb.SUCCESS
+    auto result = complete(output)
+    assert result.ok() and result.packets[1].length == 4
+    assert output.close() == libusb.SUCCESS
+end
+
+func main(...)
+    auto context = libusb.Context()
+    auto references = context.enumerate()
+    auto original = references[1].open()
+    auto request = original.asyncBulkRead(131, 2)
+    auto retained = request.device()
+    request.close()
+    original.close()
+    for reference in references
+        reference.close()
+    end
+    context.close()
+    exercisePipe(retained)
+    exerciseControl(retained)
+    exerciseIso(retained)
+    retained.close()
+    println("libusb asynchronous reuse fixture ok")
+end

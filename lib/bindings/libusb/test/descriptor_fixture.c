@@ -1173,12 +1173,17 @@ static void fill_completion(Pending request)
     struct libusb_transfer *transfer = request.transfer;
     if (transfer->type == LIBUSB_TRANSFER_TYPE_ISOCHRONOUS) {
         const bool uniform = transfer->timeout == 66;
-        assert(transfer->num_iso_packets == 2 && transfer->length == (uniform ? 4 : 7));
+        const bool reused = transfer->timeout == 67;
+        const unsigned first = reused ? 1u : 2u;
+        const unsigned second = uniform ? 2u : reused ? 4u : 5u;
+        assert(transfer->num_iso_packets == 2 && transfer->length == (int)(first + second));
         struct libusb_iso_packet_descriptor *packets = transfer->iso_packet_desc;
-        assert(packets[0].length == 2 && packets[1].length == (uniform ? 2u : 5u));
+        assert(packets[0].length == first && packets[1].length == second);
         if (transfer->endpoint & LIBUSB_ENDPOINT_IN) {
             memcpy(transfer->buffer, "Q", 1);
-            memcpy(transfer->buffer + 2, "S\0\xff", uniform ? 2 : 3);
+            memcpy(transfer->buffer + first, "S\0\xff", uniform ? 2 : 3);
+        } else if (reused) {
+            assert(!memcmp(transfer->buffer, "ABC\0D", 5));
         } else {
             assert(!memcmp(transfer->buffer, "N\0other", 7));
         }
@@ -1220,6 +1225,7 @@ static void fill_completion(Pending request)
                transfer->type == LIBUSB_TRANSFER_TYPE_INTERRUPT);
         if (transfer->endpoint & LIBUSB_ENDPOINT_IN) {
             assert(transfer->length >= 2);
+            if (transfer->timeout == 67) assert(transfer->length == 2);
             memcpy(transfer->buffer, "P\0", 2);
             transfer->actual_length = 2;
         } else {

@@ -279,6 +279,18 @@ XL_USB_API void *xl_usb_async_write_control(void *device, uint8_t type, uint8_t 
     return control_transfer(device, type, request, value, index, data, size, timeout);
 }
 
+static void apply_iso_packet_layout(AsyncTransfer *transfer, const int *lengths, int count)
+{
+    transfer->uniform_iso_lengths = true;
+    unsigned offset = 0;
+    for (int i = 0; i < count; ++i) {
+        transfer->packet_offsets[i] = offset;
+        transfer->native->iso_packet_desc[i].length = (unsigned)lengths[i];
+        if (lengths[i] != lengths[0]) transfer->uniform_iso_lengths = false;
+        offset += (unsigned)lengths[i];
+    }
+}
+
 XL_USB_API void *xl_usb_async_iso(void *handle, uint8_t endpoint, const int *packet_lengths,
                                   int count, const char *data, size_t size, unsigned timeout)
 {
@@ -297,14 +309,7 @@ XL_USB_API void *xl_usb_async_iso(void *handle, uint8_t endpoint, const int *pac
     if (!input && size) memcpy(transfer->payload, data, size);
     libusb_fill_iso_transfer(transfer->native, device->native, endpoint, transfer->buffer,
                              (int)total, count, completed, transfer, timeout);
-    transfer->uniform_iso_lengths = true;
-    unsigned offset = 0;
-    for (int i = 0; i < count; ++i) {
-        transfer->packet_offsets[i] = offset;
-        transfer->native->iso_packet_desc[i].length = (unsigned)packet_lengths[i];
-        if (packet_lengths[i] != packet_lengths[0]) transfer->uniform_iso_lengths = false;
-        offset += (unsigned)packet_lengths[i];
-    }
+    apply_iso_packet_layout(transfer, packet_lengths, count);
     return transfer;
 }
 
@@ -466,7 +471,10 @@ XL_USB_API int xl_usb_async_use_device_memory(void *handle, void *memory_handle,
     const size_t setup = (size_t)(transfer->payload - transfer->buffer);
     if (transfer->device != memory->device ||
         !memory_range(memory, offset, transfer->capacity + setup)) return LIBUSB_ERROR_INVALID_PARAM;
-    const size_t copy = setup + (!transfer->input && copy_outbound ? transfer->capacity : 0);
+    size_t copy = setup;
+    if (!transfer->input && copy_outbound) {
+        copy = transfer->native->num_iso_packets ? transfer->capacity : (size_t)transfer->native->length;
+    }
     unsigned char *target = memory->buffer + offset;
     if (copy) {
         if (!begin_memory_copy(memory)) return LIBUSB_ERROR_BUSY;
@@ -587,6 +595,87 @@ XL_USB_API int xl_usb_async_completed(void *handle)
     return atomic_load_explicit(&transfer->state, memory_order_acquire) == USB_COMPLETE;
 }
 
+XL_USB_API void *xl_usb_async_retain_device(void *handle)
+{
+    const AsyncTransfer *transfer = handle;
+    Device *device = transfer->device;
+    atomic_fetch_add_explicit(&device->refs, 1, memory_order_relaxed);
+    return device;
+}
+
+XL_USB_API XlUsbTransferConfiguration xl_usb_async_configuration(void *handle)
+{
+    const AsyncTransfer *transfer = handle;
+    const struct libusb_transfer *native = transfer->native;
+    return (XlUsbTransferConfiguration){
+        .flags = native->flags,
+        .endpoint = native->endpoint,
+        .transferType = native->type,
+        .input = transfer->input,
+        .timeoutMs = native->timeout,
+        .length = native->length,
+        .payloadCapacity = (int)transfer->capacity,
+        .isoPacketCount = native->num_iso_packets,
+    };
+}
+
+XL_USB_API int xl_usb_async_set_timeout(void *handle, unsigned timeout)
+{
+    AsyncTransfer *transfer = handle;
+    if (xl_usb_async_pending(transfer)) return LIBUSB_ERROR_BUSY;
+    transfer->native->timeout = timeout;
+    return 0;
+}
+
+XL_USB_API int xl_usb_async_prepare_read(void *handle, int length)
+{
+    AsyncTransfer *transfer = handle;
+    struct libusb_transfer *native = transfer->native;
+    if (!transfer->input || native->type == LIBUSB_TRANSFER_TYPE_CONTROL || native->num_iso_packets ||
+        length < 0 || (size_t)length > transfer->capacity) return LIBUSB_ERROR_INVALID_PARAM;
+    if (xl_usb_async_pending(transfer)) return LIBUSB_ERROR_BUSY;
+    native->length = length;
+    atomic_store_explicit(&transfer->state, USB_IDLE, memory_order_release);
+    return 0;
+}
+
+XL_USB_API int xl_usb_async_prepare_write(void *handle, const char *data, size_t size)
+{
+    AsyncTransfer *transfer = handle;
+    struct libusb_transfer *native = transfer->native;
+    if (transfer->input || native->type == LIBUSB_TRANSFER_TYPE_CONTROL || size > transfer->capacity ||
+        (native->num_iso_packets && size != (size_t)native->length)) return LIBUSB_ERROR_INVALID_PARAM;
+    if (xl_usb_async_pending(transfer)) return LIBUSB_ERROR_BUSY;
+    DeviceMemory *memory = transfer->memory;
+    if (memory && !begin_memory_copy(memory)) return LIBUSB_ERROR_BUSY;
+    if (size) memcpy(transfer->payload, data, size);
+    if (memory) end_memory_copy(memory);
+    native->length = (int)size;
+    atomic_store_explicit(&transfer->state, USB_IDLE, memory_order_release);
+    return 0;
+}
+
+XL_USB_API int xl_usb_async_prepare_control(void *handle, const XlUsbControlSetup *setup,
+                                           const char *data, size_t size)
+{
+    AsyncTransfer *transfer = handle;
+    struct libusb_transfer *native = transfer->native;
+    const bool input = (setup->bmRequestType & LIBUSB_ENDPOINT_IN) != 0;
+    if (native->type != LIBUSB_TRANSFER_TYPE_CONTROL || setup->wLength > transfer->capacity ||
+        size != (input ? 0 : setup->wLength)) return LIBUSB_ERROR_INVALID_PARAM;
+    if (xl_usb_async_pending(transfer)) return LIBUSB_ERROR_BUSY;
+    DeviceMemory *memory = transfer->memory;
+    if (memory && !begin_memory_copy(memory)) return LIBUSB_ERROR_BUSY;
+    libusb_fill_control_setup(transfer->buffer, setup->bmRequestType, setup->bRequest,
+                              setup->wValue, setup->wIndex, setup->wLength);
+    if (size) memcpy(transfer->payload, data, size);
+    if (memory) end_memory_copy(memory);
+    transfer->input = input;
+    native->length = LIBUSB_CONTROL_SETUP_SIZE + setup->wLength;
+    atomic_store_explicit(&transfer->state, USB_IDLE, memory_order_release);
+    return 0;
+}
+
 XL_USB_API int xl_usb_async_set_flags(void *handle, int short_not_ok, int add_zero_packet)
 {
     AsyncTransfer *transfer = handle;
@@ -611,6 +700,43 @@ XL_USB_API int xl_usb_async_set_iso_packet_lengths(void *handle, int length)
     for (int i = 0; i < count; ++i)
         transfer->packet_offsets[i] = (unsigned)(i * length);
     atomic_store_explicit(&transfer->state, USB_IDLE, memory_order_release);
+    return 0;
+}
+
+XL_USB_API int xl_usb_async_set_iso_packet_layout(void *handle, const int *lengths, int count)
+{
+    AsyncTransfer *transfer = handle;
+    struct libusb_transfer *native = transfer->native;
+    if (native->type != LIBUSB_TRANSFER_TYPE_ISOCHRONOUS || count <= 0 ||
+        count != native->num_iso_packets) return LIBUSB_ERROR_INVALID_PARAM;
+    if (xl_usb_async_pending(transfer)) return LIBUSB_ERROR_BUSY;
+    size_t total = 0;
+    for (int i = 0; i < count; ++i) {
+        const int length = lengths[i];
+        if (length < 0 || (size_t)length > transfer->capacity - total)
+            return LIBUSB_ERROR_INVALID_PARAM;
+        total += (size_t)length;
+    }
+    apply_iso_packet_layout(transfer, lengths, count);
+    native->length = (int)total;
+    atomic_store_explicit(&transfer->state, USB_IDLE, memory_order_release);
+    return 0;
+}
+
+XL_USB_API int xl_usb_async_iso_packet_descriptor(void *handle, int index,
+                                                   XlUsbIsoPacketDescriptor *result)
+{
+    AsyncTransfer *transfer = handle;
+    const struct libusb_transfer *native = transfer->native;
+    *result = (XlUsbIsoPacketDescriptor){0};
+    if (index < 0 || index >= native->num_iso_packets) return LIBUSB_ERROR_INVALID_PARAM;
+    const struct libusb_iso_packet_descriptor *packet = &native->iso_packet_desc[index];
+    result->length = packet->length;
+    if (xl_usb_async_completed(transfer)) {
+        result->actualLength = packet->actual_length;
+        result->status = packet->status;
+        result->hasResult = 1;
+    }
     return 0;
 }
 
@@ -664,7 +790,7 @@ XL_USB_API void xl_usb_async_control_data(void *handle, void **data, size_t *siz
     if (transfer->native->type != LIBUSB_TRANSFER_TYPE_CONTROL) return;
     *status = LIBUSB_ERROR_BUSY;
     if (xl_usb_async_pending(transfer)) return;
-    size_t length = transfer->capacity;
+    size_t length = (size_t)transfer->native->length - LIBUSB_CONTROL_SETUP_SIZE;
     if (transfer->input) {
         if (!xl_usb_async_completed(transfer)) return;
         const int received = transfer->native->actual_length;
@@ -710,7 +836,8 @@ XL_USB_API void xl_usb_async_result(void *handle, int *status, int *actual, void
     *actual = native->actual_length;
     *error = 0;
     if (transfer->input && native->num_iso_packets == 0) {
-        if (*actual < 0 || (size_t)*actual > transfer->capacity) *error = LIBUSB_ERROR_OVERFLOW;
+        const int setup = native->type == LIBUSB_TRANSFER_TYPE_CONTROL ? LIBUSB_CONTROL_SETUP_SIZE : 0;
+        if (*actual < 0 || *actual > native->length - setup) *error = LIBUSB_ERROR_OVERFLOW;
         else *error = copy_payload(transfer->payload, (size_t)*actual, data, size);
     }
 }

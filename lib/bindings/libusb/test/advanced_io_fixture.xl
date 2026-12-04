@@ -63,22 +63,28 @@ func exerciseMemory(libusb.Device device, libusb.Device other)
     assert control.useDeviceMemory(memory, 26, false) == libusb.SUCCESS
     assert input.useDeviceMemory(memory, 8) == libusb.SUCCESS
     assert input.useDeviceMemory(memory) == libusb.ERROR_BUSY
+    auto copied = device.asyncBulkWrite(4, b"O\0P", 123)
+    assert copied.setFlags(addZeroPacket=true) == libusb.SUCCESS
+    assert copied.useDeviceMemory(memory, 40) == libusb.SUCCESS
+    auto setupStatus, setup = control.controlSetup()
+    assert setupStatus == libusb.SUCCESS
     assert memory.write(0, b"X") == libusb.SUCCESS and memory.close() == libusb.ERROR_BUSY
-    assert control.submit() == libusb.SUCCESS and input.submit() == libusb.SUCCESS
+    assert input.submit() == libusb.SUCCESS
+    assert control.prepareControl(setup, b"bad") == libusb.ERROR_BUSY
+    assert copied.prepareWrite(b"bad") == libusb.ERROR_BUSY
+    assert control.submit() == libusb.SUCCESS
     assert memory.write(0, b"X") == libusb.ERROR_BUSY and memory.close() == libusb.ERROR_BUSY
     auto busy, blocked = memory.read(0, 0)
     assert busy == libusb.ERROR_BUSY and blocked == null
     assert input.cancel() == libusb.SUCCESS
-    assert finish(control).transferred == 2
     auto received = finish(input)
     assert received.status == libusb.TRANSFER_CANCELLED and received.data == b"P\0"
+    assert finish(control).transferred == 2
     auto status, contents = memory.read(8, 2)
     if contents == null then throw RuntimeError "Missing DMA transfer bytes" end
     assert status == libusb.SUCCESS and contents == b"P\0"
 
-    auto copied = device.asyncBulkWrite(4, b"O\0P", 123)
-    assert copied.setFlags(addZeroPacket=true) == libusb.SUCCESS
-    assert copied.useDeviceMemory(memory, 40) == libusb.SUCCESS
+    assert copied.prepareWrite(b"O\0P") == libusb.SUCCESS
     assert copied.submit() == libusb.SUCCESS and finish(copied).transferred == 1
     assert memory.close() == libusb.ERROR_IO and memory.close() == libusb.SUCCESS
     assert memory.close() == libusb.SUCCESS

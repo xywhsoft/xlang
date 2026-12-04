@@ -80,6 +80,15 @@ export class Device
         _close(self.handle)
     end
 
+    static func _adoptRetained(point handle) as Device
+        try
+            return Device(handle)
+        catch error
+            _close(handle)
+            throw
+        end
+    end
+
     static func _openOnContext(point context, c_uint vendorId, c_uint productId) as Device
         Device device = Device(_allocateDevice())
         try

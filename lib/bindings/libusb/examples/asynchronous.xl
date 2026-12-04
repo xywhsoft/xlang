@@ -16,17 +16,27 @@ func main(...)
             auto device = reference.open()
             auto request = device.asyncControlRead(128, 6, 256, 0, 18)
             device.close()
-            c_int submitted = request.submit()
-            if submitted != libusb.SUCCESS then throw RuntimeError libusb.errorName(int(submitted)) end
-            while request.pending()
-                c_int status = context.handleEvents(100)
-                if status != libusb.SUCCESS and status != libusb.ERROR_INTERRUPTED then
-                    throw RuntimeError libusb.errorName(int(status))
+            auto config = request.configuration()
+            assert config.transferType == libusb.TRANSFER_TYPE_CONTROL
+            assert config.length == config.payloadCapacity + libusb.CONTROL_SETUP_SIZE
+            // Prepare and submit the same request twice using its retained device.
+            auto setupStatus, setup = request.controlSetup()
+            assert setupStatus == libusb.SUCCESS
+            for iteration in range(2)
+                assert request.prepareControl(setup) == libusb.SUCCESS
+                assert request.setTimeoutMs(1000 + iteration * 100) == libusb.SUCCESS
+                c_int submitted = request.submit()
+                if submitted != libusb.SUCCESS then throw RuntimeError libusb.errorName(int(submitted)) end
+                while request.pending()
+                    c_int status = context.handleEvents(100)
+                    if status != libusb.SUCCESS and status != libusb.ERROR_INTERRUPTED then
+                        throw RuntimeError libusb.errorName(int(status))
+                    end
                 end
+                auto reply = request.result()
+                if reply == null then throw RuntimeError "Missing USB transfer completion" end
+                assert reply.ok() and reply.transferred == reply.data.length and reply.transferred >= 2
             end
-            auto reply = request.result()
-            if reply == null then throw RuntimeError "Missing USB transfer completion" end
-            assert reply.ok() and reply.transferred == reply.data.length and reply.transferred >= 2
             assert request.close() == libusb.SUCCESS
             found = true
         end

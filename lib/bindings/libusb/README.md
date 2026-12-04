@@ -117,6 +117,35 @@ failed submission, resubmission, and closing parent handles before native
 completion. When staging against a separate matched xlang SDK, pass its
 include directory with `--runtime-include`.
 
+### Inspecting and reusing transfers
+
+`AsyncTransfer.configuration()` returns a copy of the transfer's flags,
+endpoint, type, direction, native buffer length, reserved payload capacity,
+timeout in milliseconds and number of isochronous packets. The native length
+includes the setup header for control transfers. `device()` returns a retained
+alias for the same open device. Close it independently when it is no longer
+needed.
+
+- `setTimeoutMs()` changes the timeout for the next submission. A value of
+  zero disables that timeout. A timeout change preserves a completed result.
+- `prepareRead(length)` changes the requested input length for bulk,
+  interrupt and bulk-stream transfers within the reserved capacity.
+  `prepareWrite(data)` copies outbound bytes into the reserved buffer and
+  sets the requested length. For an isochronous write, supply exactly the
+  combined length of the configured packets.
+- `prepareControl(setup, data)` replaces a control request within its
+  capacity. The setup's request type determines the direction. Pass no data
+  for a read, and exactly `wLength` bytes for a write.
+- `setIsoPacketLengths(lengths)` changes individual packet lengths within the
+  original capacity and packet count. `isoPacketDescriptor(index)` reads the
+  requested length without copying data, including during a pending transfer.
+  Its `hasResult` field identifies when actual length and status are present.
+
+Successful buffer or packet changes invalidate the transfer's current result.
+Previously returned snapshots retain their data. Changes return `ERROR_BUSY`
+while that transfer is active. Changes that copy bytes into attached device
+memory also return `ERROR_BUSY` while another transfer uses the allocation.
+
 ### Bulk streams, device memory and WinUSB RAW_IO
 
 - Claim the relevant interfaces before calling

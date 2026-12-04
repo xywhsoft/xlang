@@ -8,6 +8,24 @@ export const c_int TRANSFER_OVERFLOW = 6
 
 export typedef Completion = func(c_int, c_int)
 
+export extern "XlUsbTransferConfiguration" struct TransferConfiguration @header("libusb_async_abi.h")
+    c_uchar flags
+    c_uchar endpoint
+    c_uchar transferType
+    c_uchar input
+    c_uint timeoutMs
+    c_int length
+    c_int payloadCapacity
+    c_int isoPacketCount
+end
+
+export extern "XlUsbIsoPacketDescriptor" struct IsoPacketDescriptor @header("libusb_async_abi.h")
+    c_uint length
+    c_uint actualLength
+    c_int status
+    c_uchar hasResult
+end
+
 extern "xl_usb_async_read_pipe" @header("libusb_async_abi.h") @no_raise func _asyncReadPipe(point device, c_uchar endpoint, c_int size, c_uint timeout, c_int interrupt) as point
 extern "xl_usb_async_write_pipe" @header("libusb_async_abi.h") @no_raise @c_span(2,"const char*","size_t") func _asyncWritePipe(point device, c_uchar endpoint, bytes data, c_uint timeout, c_int interrupt) as point
 extern "xl_usb_async_read_control" @header("libusb_async_abi.h") @no_raise func _asyncReadControl(point device, c_uchar requestType, c_uchar request, c_ushort value, c_ushort index, c_ushort size, c_uint timeout) as point
@@ -20,8 +38,16 @@ extern "xl_usb_async_close" @header("libusb_async_abi.h") @no_raise func _asyncC
 extern "xl_usb_async_abandon" @header("libusb_async_abi.h") @no_raise func _asyncAbandon(point handle)
 extern "xl_usb_async_pending" @header("libusb_async_abi.h") @no_raise func _asyncPending(point handle) as c_int
 extern "xl_usb_async_completed" @header("libusb_async_abi.h") @no_raise func _asyncCompleted(point handle) as c_int
+extern "xl_usb_async_retain_device" @header("libusb_async_abi.h") @no_raise func _asyncRetainDevice(point handle) as point
+extern "xl_usb_async_configuration" @header("libusb_async_abi.h") @no_raise func _asyncConfiguration(point handle) as TransferConfiguration
+extern "xl_usb_async_set_timeout" @header("libusb_async_abi.h") @no_raise func _asyncSetTimeout(point handle, c_uint timeout) as c_int
+extern "xl_usb_async_prepare_read" @header("libusb_async_abi.h") @no_raise func _asyncPrepareRead(point handle, c_int length) as c_int
+extern "xl_usb_async_prepare_write" @header("libusb_async_abi.h") @no_raise @c_span(1,"const char*","size_t") func _asyncPrepareWrite(point handle, bytes data) as c_int
+extern "xl_usb_async_prepare_control" @header("libusb_async_abi.h") @no_raise @c_ref(1) @c_span(2,"const char*","size_t") func _asyncPrepareControl(point handle, ControlSetup setup, bytes data) as c_int
 extern "xl_usb_async_set_flags" @header("libusb_async_abi.h") @no_raise func _asyncSetFlags(point handle, c_int shortNotOk, c_int addZeroPacket) as c_int
 extern "xl_usb_async_set_iso_packet_lengths" @header("libusb_async_abi.h") @no_raise func _asyncSetIsoPacketLengths(point handle, c_int length) as c_int
+extern "xl_usb_async_set_iso_packet_layout" @header("libusb_async_abi.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const int*","value") func _asyncSetIsoPacketLayout(point handle, array<c_int> lengths, int count) as c_int
+extern "xl_usb_async_iso_packet_descriptor" @header("libusb_async_abi.h") @no_raise @c_outputs(-1,2) func _asyncIsoPacketDescriptor(point handle, c_int index) as (c_int,IsoPacketDescriptor)
 extern "xl_usb_async_iso_packet_buffer" @header("libusb_async_abi.h") @no_raise @c_outputs(3,4,5) func _asyncIsoPacketBuffer(point handle, c_int index, c_int simple) as (point,c_size,c_int)
 extern "xl_usb_async_result" @header("libusb_async_abi.h") @no_raise @c_outputs(1,2,3,4,5) func _asyncResult(point handle) as (c_int,c_int,point,c_size,c_int)
 extern "xl_usb_async_packet_count" @header("libusb_async_abi.h") @no_raise func _asyncPacketCount(point handle) as c_int
@@ -135,6 +161,32 @@ export class AsyncTransfer
         return _asyncCompleted(self.checked()) != 0
     end
 
+    func device() as Device
+        return Device._adoptRetained(_asyncRetainDevice(self.checked()))
+    end
+
+    func configuration() as TransferConfiguration
+        return _asyncConfiguration(self.checked())
+    end
+
+    func setTimeoutMs(int timeoutMs) as c_int
+        if timeoutMs < 0 or timeoutMs > 4294967295 then return ERROR_INVALID_PARAM end
+        return _asyncSetTimeout(self.checked(), c_uint(timeoutMs))
+    end
+
+    func prepareRead(int length) as c_int
+        if length < 0 or length > 2147483647 then return ERROR_INVALID_PARAM end
+        return _asyncPrepareRead(self.checked(), c_int(length))
+    end
+
+    func prepareWrite(bytes data) as c_int
+        return _asyncPrepareWrite(self.checked(), data)
+    end
+
+    func prepareControl(ControlSetup setup, bytes data = b"") as c_int
+        return _asyncPrepareControl(self.checked(), setup, data)
+    end
+
     func setFlags(bool shortNotOk = false, bool addZeroPacket = false) as c_int
         return _asyncSetFlags(self.checked(), c_int(shortNotOk), c_int(addZeroPacket))
     end
@@ -152,6 +204,16 @@ export class AsyncTransfer
     func setIsoPacketLengths(int length) as c_int
         if length < 0 or length > 2147483647 then return ERROR_INVALID_PARAM end
         return _asyncSetIsoPacketLengths(self.checked(), c_int(length))
+    end
+
+    func setIsoPacketLengths(array<c_int> lengths) as c_int
+        if lengths.length < 1 or lengths.length > 2147483647 then return ERROR_INVALID_PARAM end
+        return _asyncSetIsoPacketLayout(self.checked(), lengths, -1)
+    end
+
+    func isoPacketDescriptor(int index) as (c_int,IsoPacketDescriptor)
+        if index < 0 or index > 2147483647 then return ERROR_INVALID_PARAM, IsoPacketDescriptor() end
+        return _asyncIsoPacketDescriptor(self.checked(), c_int(index))
     end
 
     func isoPacketBuffer(int index, bool simple = false) as (c_int,bytes?)
