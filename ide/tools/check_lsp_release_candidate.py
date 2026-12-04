@@ -8,7 +8,8 @@ from pathlib import Path, PureWindowsPath
 import sys
 
 from check_lsp_release_matrix import (
-    BASELINE_FILES, CANDIDATE_FILES, ROOT, audit_matrix, read_json, require, sha, verify_candidate, verify_files,
+    ANALYSIS_BASELINE_FILES, BASELINE_FILES, CANDIDATE_FILES, ROOT, audit_matrix, read_json, require, sha,
+    verify_candidate, verify_files,
 )
 from check_lsp_paired_protocol import check_protocol_runs
 from lsp_functional_resume import verify_resume
@@ -153,7 +154,7 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
         require(all(original[field] == report[field] for field in ('platform', 'installedVersion', 'candidateVersion')),
                 'The functional matrix input identifies a different platform or server version.')
         recorded_baseline, recorded_candidate = original['liveReleaseAfter'], original['candidate']
-        for name in ('xl.exe', 'xl.dll', 'xlc.dll', 'xge.dll', 'xlang-ls.exe'):
+        for name in ANALYSIS_BASELINE_FILES:
             require(recorded_baseline[name] == baseline[name], f'Functional matrix baseline changed: {name}')
         require(recorded_candidate['xlang-ls.exe'] == candidate['xlang-ls.exe'],
                 'Functional matrix candidate language server changed.')

@@ -17,7 +17,7 @@ from benchmark_lsp_analysis import (CALIBRATION_POLICY, Counters, ResourceFloorE
                                     validate_affinity_options, wait_for_pair_headroom)
 from check_lsp_paired_protocol import DECODER_BUILD, PROTOCOL_SUITES, check_protocol_runs
 from check_lsp_release_candidate import check_functional, check_matrix, check_workspace_coverage
-from check_lsp_release_matrix import audit_matrix, sha
+from check_lsp_release_matrix import ANALYSIS_BASELINE_FILES, audit_matrix, sha
 from inspect_lsp_calibration import analyze as inspect_calibration
 from lsp_functional_resume import load_prefix, verify_resume
 
@@ -180,7 +180,8 @@ class PairedProtocolReceiptTests(unittest.TestCase):
         self.sdk_digest = sha(self.sdk)
         executable = decoder / 'semantic_color_result_test.exe'
         executable.write_bytes(b'test decoder')
-        self.baseline = {'xlang-ls.exe': 'baseline hash'}
+        self.baseline = {**{name: 'analysis hash' for name in ANALYSIS_BASELINE_FILES},
+                         'xlang_ide.exe': 'old installed GUI', 'xlang_ide_xge.dll': 'old installed SDK'}
         self.protocol = dict(inputReportSha256='test input', liveReleaseBefore=self.baseline,
                              liveReleaseAfter=self.baseline, decoderSha256=sha(executable),
                              decoderSdkSha256=self.sdk_digest, suites=[])
@@ -209,6 +210,16 @@ class PairedProtocolReceiptTests(unittest.TestCase):
         self.protocol['decoderSdkSha256'] = sha(self.sdk)
         with self.assertRaisesRegex(ValueError, 'matched XGE binary changed'):
             self.check()
+
+    def test_paired_protocol_tracks_only_the_analysis_runtime_after_admission(self):
+        after = {**self.baseline, 'xlang_ide.exe': 'current GUI', 'xlang_ide_xge.dll': 'current installed SDK'}
+        self.protocol['liveReleaseAfter'] = after
+        self.check()
+        for name in ANALYSIS_BASELINE_FILES:
+            with self.subTest(changed=name):
+                self.protocol['liveReleaseAfter'] = {**after, name: 'changed input'}
+                with self.assertRaisesRegex(ValueError, 'different candidate input or installed runtime'):
+                    self.check()
 
 
 class ReleaseMatrixReceiptTests(unittest.TestCase):

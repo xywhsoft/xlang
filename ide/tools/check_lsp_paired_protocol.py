@@ -9,7 +9,9 @@ import shutil
 import subprocess
 import sys
 
-from check_lsp_release_matrix import BASELINE_FILES, ROOT, read_json, require, sha, verify_candidate
+from check_lsp_release_matrix import (
+    ANALYSIS_BASELINE_FILES, BASELINE_FILES, CANDIDATE_FILES, ROOT, read_json, require, sha, verify_candidate, verify_files,
+)
 from lsp_profile_inputs import runtime_programs
 
 
@@ -33,7 +35,8 @@ def paired_suites(selection_required):
 
 def check_protocol_runs(protocol, receipt, input_digest, baseline, sdk_digest, *, selection_required=False):
     require(protocol['inputReportSha256'] == input_digest and
-            protocol['liveReleaseBefore'] == protocol['liveReleaseAfter'] == baseline,
+            protocol['liveReleaseBefore'] == baseline and
+            all(protocol['liveReleaseAfter'].get(name) == baseline[name] for name in ANALYSIS_BASELINE_FILES),
             'The stdio run belongs to a different candidate input or installed runtime.')
     suites = protocol['suites']
     require(tuple(row['name'] for row in suites) == (DECODER_BUILD, *paired_suites(selection_required)),
@@ -116,7 +119,10 @@ def run(args):
         require(all(sha(path) == identity for path, identity in inputs.items()) and
                 all(sha(Path(path)) == identity for path, identity in linked.items()),
                 'Protocol validation inputs changed.')
-        verify_candidate(report_path, runtime, candidate)
+        # The installed GUI can be rebuilt during stdio tests. These tests
+        # use the candidate decoder and SDK, and the installed analysis runtime.
+        verify_files(runtime, baseline, ANALYSIS_BASELINE_FILES)
+        verify_files(candidate, report['candidate'], CANDIDATE_FILES)
         require(sha(report_path) == digest, 'Candidate input report changed.')
         receipt['status'] = 'passed'
     finally:

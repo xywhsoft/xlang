@@ -20,6 +20,7 @@ from lsp_profile_inputs import runtime_programs
 ROOT = Path(__file__).resolve().parents[2]
 BENCHMARK = Path(__file__).with_name('benchmark_lsp_analysis.py')
 BASELINE_FILES = ('xl.exe', 'xl.dll', 'xlc.dll', 'xge.dll', 'xlang_ide_xge.dll', 'xlang_ide.exe', 'xlang-ls.exe')
+ANALYSIS_BASELINE_FILES = ('xl.exe', 'xl.dll', 'xlc.dll', 'xge.dll', 'xlang-ls.exe')
 CANDIDATE_FILES = ('xlang_ide.exe', 'xlang_ide_xge.dll', 'xlang-ls.exe', 'gui-candidate-build-inputs.json')
 FUNCTIONS = (32, 512)
 TOPOLOGIES = ('single', 'imported')
