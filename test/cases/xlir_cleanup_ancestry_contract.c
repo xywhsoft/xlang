@@ -177,11 +177,52 @@ static void malformedAncestry(void)
     require(!xl6IrCleanupDeclarationIsLiveAtExit(&module, 1, 3), "out of range scope refused");
 }
 
+static void cleanupCandidateOwners(void)
+{
+    XL6_IrNode nodes[10] = {0};
+    XL6_IrNodeId children[10];
+    XL6_IrModule module = {0};
+    module.nodes = nodes;
+    module.nodeCount = 10;
+    module.children = children;
+    module.root = 1;
+    nodes[0].kind = XL6_IR_NODE_MODULE;
+    nodes[1].kind = XL6_IR_NODE_VALUE_DECL; nodes[1].parent = 1;
+    nodes[2].kind = XL6_IR_NODE_FUNC_DECL; nodes[2].parent = 1;
+    nodes[3].kind = XL6_IR_NODE_VALUE_DECL; nodes[3].parent = 3;
+    nodes[4].kind = XL6_IR_NODE_FUNC_DECL; nodes[4].parent = 1;
+    nodes[5].kind = XL6_IR_NODE_PATTERN; nodes[5].parent = 5;
+    nodes[6].kind = XL6_IR_NODE_FUNC_DECL; nodes[6].parent = 3;
+    nodes[6].sourceKind = XL6_AST_ANON_FUNC;
+    nodes[7].kind = XL6_IR_NODE_VALUE_DECL; nodes[7].parent = 7;
+    nodes[8].kind = XL6_IR_NODE_RETURN; nodes[8].parent = 3;
+    nodes[9].kind = XL6_IR_NODE_VALUE_DECL; nodes[9].parent = 1;
+    buildChildren(&module);
+    XL6_IrCleanupCandidate* index = xl6IrBuildCleanupCandidates(&module);
+    require(index != NULL, "parent-first index built");
+    require(index[7].previous == 4 && index[8].previous == 0,
+        "anonymous expression and callable have separate binding chains");
+    require(index[9].previous == 4 && index[4].previous == 0,
+        "exit ignores nested and sibling callable declarations");
+    require(index[10].previous == 2 && index[6].previous == 0,
+        "module and independent callable declarations stay separate");
+    free(index);
+
+    nodes[3].parent = 9;
+    buildChildren(&module);
+    XL6_DiagList diags;
+    xl6DiagInit(&diags);
+    require(xl6IrVerifyNodeTopology(&module, &diags), "later-parent topology is valid");
+    xl6DiagFree(&diags);
+    require(xl6IrBuildCleanupCandidates(&module) == NULL, "later-parent order selects the full walk");
+}
+
 int main(void)
 {
     permutedTrees();
     patternCase();
     malformedAncestry();
+    cleanupCandidateOwners();
     printf("cleanup ancestry passed: trees=257 contains=%llu lifetimes=%llu malformed=6\n",
         containsChecks, lifetimeChecks);
     return 0;

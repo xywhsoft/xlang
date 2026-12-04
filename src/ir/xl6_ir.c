@@ -3554,7 +3554,42 @@ static XL6_IrNodeId xl6IrExitPlanEvaluationOrigin(
         ? node->parent : plan->origin;
 }
 
-static int xl6IrAppendExitCleanupActions(XL6_IrModule* module, XL6_IrExitPlan* plan)
+typedef struct XL6_IrCleanupCandidate {
+    XL6_IrNodeId owner;
+    XL6_IrNodeId previous;
+    XL6_IrNodeId latest;
+} XL6_IrCleanupCandidate;
+
+/* Build independent scratch tables in the planner and verifier. Parent-first
+ * node IDs let each row link to the preceding declaration in its callable,
+ * preserving reverse source order. Other valid node orders use the full walk. */
+static XL6_IrCleanupCandidate* xl6IrBuildCleanupCandidates(const XL6_IrModule* module)
+{
+    if (!module->nodes || module->nodeCount > UINT32_MAX ||
+        module->nodeCount >= SIZE_MAX / sizeof(XL6_IrCleanupCandidate)) return NULL;
+    XL6_IrCleanupCandidate* index = calloc(module->nodeCount + 1, sizeof(*index));
+    if (index == NULL) return NULL;
+    for (size_t id = 1; id <= module->nodeCount; ++id) {
+        const XL6_IrNode* node = &module->nodes[id - 1];
+        if (node->parent >= id || (node->parent == 0 && id != module->root)) {
+            free(index);
+            return NULL;
+        }
+        XL6_IrNodeId outer = index[node->parent].owner;
+        XL6_IrNodeId owner = node->kind == XL6_IR_NODE_FUNC_DECL ||
+            (node->kind == XL6_IR_NODE_MODULE && id == module->root) ? (XL6_IrNodeId)id : outer;
+        index[id].owner = owner;
+        /* For an anonymous callable, expression evaluation starts in the
+         * enclosing owner. Its own body has no declarations before it. */
+        index[id].previous = index[outer].latest;
+        if (node->kind == XL6_IR_NODE_VALUE_DECL || node->kind == XL6_IR_NODE_PATTERN)
+            index[owner].latest = (XL6_IrNodeId)id;
+    }
+    return index;
+}
+
+static int xl6IrAppendExitCleanupActions(XL6_IrModule* module, XL6_IrExitPlan* plan,
+    const XL6_IrCleanupCandidate* candidates)
 {
     size_t i;
     const XL6_IrNode* scope;
@@ -3569,10 +3604,14 @@ static int xl6IrAppendExitCleanupActions(XL6_IrModule* module, XL6_IrExitPlan* p
     owner = xl6IrCleanupEnclosingCallable(module, xl6IrExitPlanEvaluationOrigin(module, plan));
     scope = xl6IrNodeGet(module, plan->origin);
     if (scope == NULL || (afterScope && scope->kind != XL6_IR_NODE_BLOCK)) return 0;
+    if (afterScope || !routed) candidates = NULL;
     /* Reverse source order is the destruction order.  A declaration after
      * the exit cannot have executed; a declaration in a sibling scope is
      * filtered by the lexical-region containment check above. */
-    for ( i = afterScope ? scope->childCount + 1 : (size_t)plan->origin - 1; i > 0; --i ) {
+    i = afterScope ? scope->childCount + 1 : candidates != NULL
+        ? (owner == plan->origin ? 0 : candidates[plan->origin].previous)
+        : (size_t)plan->origin - 1;
+    for (; i > 0; i = candidates != NULL ? candidates[i].previous : i - 1) {
         XL6_IrNodeId declarationId = afterScope
             ? xl6IrScopeBindingOrigin(module, plan->origin, i - 1) : (XL6_IrNodeId)i;
         const XL6_IrNode* declaration = xl6IrNodeGet(module, declarationId);
@@ -3842,7 +3881,8 @@ static int xl6IrScopeFailureTarget(const XL6_IrModule* module, XL6_IrNodeId orig
  * cleanup ABI. In Lowered IR an optimized-away storage can omit its action;
  * every materialized owner must remain, in exact reverse lexical order. */
 static int xl6IrVerifyScopeExitActions(
-    const XL6_IrModule* module, const XL6_IrExitPlan* plan)
+    const XL6_IrModule* module, const XL6_IrExitPlan* plan,
+    const XL6_IrCleanupCandidate* candidates)
 {
     const XL6_IrNode* block = xl6IrNodeGet(module, plan->origin);
     size_t child, cursor = 0;
@@ -3854,7 +3894,11 @@ static int xl6IrVerifyScopeExitActions(
     if (block == NULL || (!routed && block->kind != XL6_IR_NODE_BLOCK) ||
         block->firstChild > module->childCount || block->childCount > module->childCount - block->firstChild ||
         (block->childCount != 0 && module->children == NULL)) return 0;
-    for (child = afterScope ? block->childCount + 1 : (size_t)plan->origin - 1; child > 0; --child) {
+    if (afterScope || !routed) candidates = NULL;
+    child = afterScope ? block->childCount + 1 : candidates != NULL
+        ? (owner == plan->origin ? 0 : candidates[plan->origin].previous)
+        : (size_t)plan->origin - 1;
+    for (; child > 0; child = candidates != NULL ? candidates[child].previous : child - 1) {
         XL6_IrNodeId declarationId = afterScope
             ? xl6IrScopeBindingOrigin(module, plan->origin, child - 1) : (XL6_IrNodeId)child;
         const XL6_IrNode* declaration = xl6IrNodeGet(module, declarationId);
@@ -4137,7 +4181,7 @@ static int xl6IrCheckExitStep(const XL6_IrExitStep* expected, size_t index, void
         actual->failureScopeDepth == expected->failureScopeDepth && actual->failureRegion == expected->failureRegion;
 }
 
-static int xl6IrVerifyExitRoutes(const XL6_IrModule* module)
+static int xl6IrVerifyExitRoutes(const XL6_IrModule* module, const XL6_IrCleanupCandidate* candidates)
 {
     size_t i, cursor = 0;
     if (module->exitStepCount > module->exitStepCapacity ||
@@ -4153,7 +4197,7 @@ static int xl6IrVerifyExitRoutes(const XL6_IrModule* module)
         if (plan->firstStep != cursor || cursor > module->exitStepCount ||
             plan->stepCount > module->exitStepCount - cursor) return 0;
         check.module = module; check.plan = plan;
-        if (!xl6IrVerifyScopeExitActions(module, plan) ||
+        if (!xl6IrVerifyScopeExitActions(module, plan, candidates) ||
             !xl6IrWalkExitRoute(module, plan, xl6IrCheckExitStep, &check, &count) || count != plan->stepCount)
             return 0;
         cursor += count;
@@ -4323,7 +4367,8 @@ static int xl6IrGeneratorClosePrefixMatches(const XL6_IrModule* module,
     xrtFree(states); return valid;
 }
 
-static int xl6IrAppendGeneratorClosePlan(XL6_IrModule* module, XL6_IrNodeId origin)
+static int xl6IrAppendGeneratorClosePlan(XL6_IrModule* module, XL6_IrNodeId origin,
+    const XL6_IrCleanupCandidate* candidates)
 {
     XL6_IrExitPlan* plan;
     if (!xl6IrGeneratorNodeNeedsClosePlan(module, origin)) return 1;
@@ -4331,13 +4376,12 @@ static int xl6IrAppendGeneratorClosePlan(XL6_IrModule* module, XL6_IrNodeId orig
             module->exitPlanCount, sizeof(*module->exitPlans))) return 0;
     plan = &module->exitPlans[module->exitPlanCount++]; memset(plan, 0, sizeof(*plan));
     plan->origin = origin; plan->point = XL6_IR_EXIT_POINT_GENERATOR_CLOSE; plan->kind = XL6_SEM_EXIT_RETURN;
-    return xl6IrAppendExitCleanupActions(module, plan);
+    return xl6IrAppendExitCleanupActions(module, plan, candidates);
 }
 
-int xl6IrRefreshExitPlans(XL6_IrModule* module)
+static int xl6IrRefreshExitPlansIndexed(XL6_IrModule* module, const XL6_IrCleanupCandidate* candidates)
 {
     size_t i;
-    if ( module == NULL ) return 0;
     xrtFree(module->cleanupActions);
     module->cleanupActions = NULL; module->cleanupActionCount = 0; module->cleanupActionCapacity = 0;
     xrtFree(module->exitPlans);
@@ -4349,7 +4393,7 @@ int xl6IrRefreshExitPlans(XL6_IrModule* module)
         XL6_IrExitPlan* plan;
         if ( !xl6IrNodeRequiresAnyExitPlan(
                  module, (XL6_IrNodeId)(i + 1)) ) {
-            if (!xl6IrAppendGeneratorClosePlan(module, (XL6_IrNodeId)(i + 1))) return 0;
+            if (!xl6IrAppendGeneratorClosePlan(module, (XL6_IrNodeId)(i + 1), candidates)) return 0;
             continue;
         }
         if ( !xl6IrGrow((void**)&module->exitPlans, &module->exitPlanCapacity,
@@ -4369,7 +4413,7 @@ int xl6IrRefreshExitPlans(XL6_IrModule* module)
             ? 0 : node->targetRegion;
         if (plan->kind == XL6_SEM_EXIT_THROW &&
             !xl6IrScopeFailureTarget(module, xl6IrExitPlanEvaluationOrigin(module, plan), &plan->targetScopeDepth, &plan->targetRegion, NULL)) return 0;
-        if ( !xl6IrAppendExitCleanupActions(module, plan) ) return 0;
+        if ( !xl6IrAppendExitCleanupActions(module, plan, candidates) ) return 0;
         if (xl6IrNodeHasDistinctEvaluationFailure(module, (XL6_IrNodeId)(i + 1))) {
             if (!xl6IrGrow((void**)&module->exitPlans, &module->exitPlanCapacity,
                     module->exitPlanCount, sizeof(*module->exitPlans))) return 0;
@@ -4379,7 +4423,7 @@ int xl6IrRefreshExitPlans(XL6_IrModule* module)
             plan->point = XL6_IR_EXIT_POINT_BEFORE_NODE;
             plan->kind = XL6_SEM_EXIT_THROW;
             if (!xl6IrScopeFailureTarget(module, xl6IrExitPlanEvaluationOrigin(module, plan), &plan->targetScopeDepth, &plan->targetRegion, NULL) ||
-                !xl6IrAppendExitCleanupActions(module, plan)) return 0;
+                !xl6IrAppendExitCleanupActions(module, plan, candidates)) return 0;
         }
         /* A block has a stable exceptional continuation even when all its
          * source locals are trivial: lowering can add a pending-result owner
@@ -4394,7 +4438,7 @@ int xl6IrRefreshExitPlans(XL6_IrModule* module)
             plan->point = XL6_IR_EXIT_POINT_AFTER_SCOPE_FAILURE;
             plan->kind = XL6_SEM_EXIT_THROW;
             if (!xl6IrScopeFailureTarget(module, xl6IrExitPlanEvaluationOrigin(module, plan), &plan->targetScopeDepth, &plan->targetRegion, NULL) ||
-                !xl6IrAppendExitCleanupActions(module, plan)) return 0;
+                !xl6IrAppendExitCleanupActions(module, plan, candidates)) return 0;
         }
         if (node->kind == XL6_IR_NODE_LOOP) {
             int phase;
@@ -4408,12 +4452,21 @@ int xl6IrRefreshExitPlans(XL6_IrModule* module)
                     : XL6_IR_EXIT_POINT_AFTER_LOOP_ITERATION_FAILURE;
                 plan->kind = XL6_SEM_EXIT_THROW;
                 if (!xl6IrScopeFailureTarget(module, xl6IrExitPlanEvaluationOrigin(module, plan), &plan->targetScopeDepth, &plan->targetRegion, NULL) ||
-                    !xl6IrAppendExitCleanupActions(module, plan)) return 0;
+                    !xl6IrAppendExitCleanupActions(module, plan, candidates)) return 0;
             }
         }
-        if (!xl6IrAppendGeneratorClosePlan(module, (XL6_IrNodeId)(i + 1))) return 0;
+        if (!xl6IrAppendGeneratorClosePlan(module, (XL6_IrNodeId)(i + 1), candidates)) return 0;
     }
     return xl6IrRefreshExitRoutes(module);
+}
+
+int xl6IrRefreshExitPlans(XL6_IrModule* module)
+{
+    if (module == NULL) return 0;
+    XL6_IrCleanupCandidate* candidates = xl6IrBuildCleanupCandidates(module);
+    int result = xl6IrRefreshExitPlansIndexed(module, candidates);
+    free(candidates);
+    return result;
 }
 
 static int xl6IrAstNodeRequiresType(const XL6_AstNode* node, const XL6_AstNode* parent, size_t childIndex)
@@ -38524,7 +38577,25 @@ invalid:
 #include "src/ir/xl6_ir_foreign_call.c"
 #include "src/ir/xl6_ir_foreign_parameter.c"
 
+static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* diags,
+    const XL6_IrCleanupCandidate* candidates);
+
 int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
+{
+    if ( module == NULL || !module->ready || module->stage < XL6_IR_STAGE_TYPED ||
+         module->root == XL6_IR_NODE_INVALID || module->nodeCount == 0 ||
+         module->nodes == NULL || (size_t)module->root > module->nodeCount ) {
+        return xl6IrDiag(diags, NULL, "XLIR module is not initialized");
+    }
+    if (!xl6IrVerifyNodeTopology(module, diags)) return 0;
+    XL6_IrCleanupCandidate* candidates = xl6IrBuildCleanupCandidates(module);
+    int result = xl6IrVerifyModuleIndexed(module, diags, candidates);
+    free(candidates);
+    return result;
+}
+
+static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* diags,
+    const XL6_IrCleanupCandidate* candidates)
 {
     size_t i;
     size_t typed = 0;
@@ -38536,12 +38607,6 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
     int hasOpenDynamicStorage;
     uint32* incoming;
 
-    if ( module == NULL || !module->ready || module->stage < XL6_IR_STAGE_TYPED ||
-         module->root == XL6_IR_NODE_INVALID || module->nodeCount == 0 ||
-         module->nodes == NULL || (size_t)module->root > module->nodeCount ) {
-        return xl6IrDiag(diags, NULL, "XLIR module is not initialized");
-    }
-    if (!xl6IrVerifyNodeTopology(module, diags)) return 0;
     /* Structural storage must be authenticated before semantic helpers walk
      * native admission/effect contracts or parameter type arrays. */
     if ( module->callTargetCount > module->callTargetCapacity ||
@@ -42402,14 +42467,14 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
         if (plan->point == XL6_IR_EXIT_POINT_GENERATOR_CLOSE) {
             if (!xl6IrGeneratorNodeNeedsClosePlan(module, plan->origin) ||
                 plan->kind != XL6_SEM_EXIT_RETURN || plan->targetScopeDepth != 0 || plan->targetRegion != 0 ||
-                !xl6IrVerifyScopeExitActions(module, plan))
+                !xl6IrVerifyScopeExitActions(module, plan, candidates))
                 return xl6IrDiag(diags, origin, "XLIR generator close lost its exact nonexceptional unwind plan");
             continue;
         }
         if (plan->point == XL6_IR_EXIT_POINT_AFTER_SCOPE) {
             if (origin->kind != XL6_IR_NODE_BLOCK || plan->kind != XL6_SEM_EXIT_NONE ||
                 origin->exitKind != XL6_SEM_EXIT_NONE || plan->targetScopeDepth != origin->scopeDepth ||
-                plan->targetRegion != 0 || !xl6IrVerifyScopeExitActions(module, plan))
+                plan->targetRegion != 0 || !xl6IrVerifyScopeExitActions(module, plan, candidates))
                 return xl6IrDiag(diags, origin, "XLIR scope exit plan lost its exact ordered lifetime actions");
             continue;
         }
@@ -42418,7 +42483,7 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
             if (origin->kind != XL6_IR_NODE_BLOCK || origin->exitKind != XL6_SEM_EXIT_NONE ||
                 !xl6IrScopeFailureTarget(module, xl6IrExitPlanEvaluationOrigin(module, plan), &scopeDepth, &region, NULL) ||
                 plan->kind != XL6_SEM_EXIT_THROW || plan->targetScopeDepth != scopeDepth || plan->targetRegion != region ||
-                !xl6IrVerifyScopeExitActions(module, plan))
+                !xl6IrVerifyScopeExitActions(module, plan, candidates))
                 return xl6IrDiag(diags, origin, "XLIR scope failure plan must own exactly the remaining enclosing bindings");
             continue;
         }
@@ -42437,7 +42502,7 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                      !xl6IrNodeRequiresThrowExitPlan(module, plan->origin))) ||
                 !xl6IrScopeFailureTarget(module, xl6IrExitPlanEvaluationOrigin(module, plan), &scopeDepth, &region, NULL) ||
                 plan->targetScopeDepth != scopeDepth || plan->targetRegion != region ||
-                !xl6IrVerifyScopeExitActions(module, plan))
+                !xl6IrVerifyScopeExitActions(module, plan, candidates))
                 return xl6IrDiag(diags, origin, "XLIR exception route must own exactly its handler-bounded lexical and loop lifetimes");
             continue;
         }
@@ -42459,7 +42524,7 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                     return xl6IrDiag(diags, origin, "XLIR lifetime anchor is only valid at a scope exit point");
         }
     }
-    if (!xl6IrVerifyExitRoutes(module))
+    if (!xl6IrVerifyExitRoutes(module, candidates))
         return xl6IrDiag(diags, NULL, "XLIR abrupt exit route must preserve exact lexical owners, finally order and exception boundaries");
     for ( i = 0; i < module->storageCount; ++i ) {
         const XL6_IrStorage* storage = &module->storages[i];
