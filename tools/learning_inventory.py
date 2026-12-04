@@ -237,6 +237,41 @@ def recorded_legacy_failures(runtime, platform, receipt, files):
     return failed
 
 
+def coverage_totals(report):
+    availability = report['courseAvailability']
+    legacy = report['legacyCrosswalk']
+    by_group = {group: len(paths) for group, paths in report['legacyExamples'].items()}
+    return {
+        'trackCounts': report['trackCounts'],
+        'legacyScripts': sum(by_group.values()),
+        'legacyScriptsWithCourseLinks': len(legacy['mapped']),
+        'legacyScriptsByGroup': by_group,
+        'legacyScriptsWithoutLinksByGroup': {group: len(paths) for group, paths in legacy['unmapped'].items()},
+        'lessonsRequiringLocalServices': len(availability['localServices']),
+        'lessonsRequiringGraphics': len(availability['graphics']),
+        'lessonsForOtherPlatforms': len(availability['otherPlatforms']),
+        'recordedLegacyCheckFailures': len(report['recordedLegacyCheckFailures']),
+        'lessonsRequiringAheadOfTime': len(availability['aotOnly']),
+        'legacyScriptsWithOnlyUnavailableCourseLinks': legacy['mappedWithoutEligibleLessons'],
+        'lessonsWithPackageInputFailures': len(availability['packageInputFailures']),
+    }
+
+
+def recorded_coverage_differences(report, platform, receipt):
+    receipt = receipt or {}
+    recorded = receipt.get('coverageAudit', {}).get(platform, {})
+    differences = {key: {'recorded': recorded[key], 'observed': value}
+                   for key, value in coverage_totals(report).items() if key in recorded and recorded[key] != value}
+    skipped = receipt.get('platforms', {}).get(platform, {}).get('platformLessonsSkipped')
+    if skipped is not None:
+        observed = set(report['courseAvailability']['otherPlatforms'])
+        missing = sorted(observed - set(skipped))
+        extra = sorted(set(skipped) - observed)
+        if missing or extra:
+            differences['platformLessonsSkipped'] = {'missingInReceipt': missing, 'extraInReceipt': extra}
+    return differences
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report', type=Path, required=True)
@@ -272,6 +307,7 @@ def main():
         legacy_files = {path for paths in report['legacyExamples'].values() for path in paths}
         report['recordedLegacyCheckFailures'] = recorded_legacy_failures(runtime, platform, receipt, legacy_files)
         report['qualificationEvidence'] = recorded_evidence(runtime, platform, receipt, source_changes)
+        report['qualificationEvidence']['coverageDifferences'] = recorded_coverage_differences(report, platform, receipt)
         reports[platform] = report
         packages = report['packages']
         covered = sum(bool(row['lessons']) for row in packages.values())
@@ -280,6 +316,9 @@ def main():
         linked = len(report['legacyCrosswalk']['mapped'])
         status = report['qualificationEvidence']['status']
         print(f'  {linked}/{len(legacy_files)} legacy scripts linked; delivery evidence: {status}')
+        if report['qualificationEvidence']['coverageDifferences']:
+            fields = ', '.join(report['qualificationEvidence']['coverageDifferences'])
+            print(f'  Receipt coverage differs in: {fields}')
 
     args.report.parent.mkdir(parents=True, exist_ok=True)
     result = {'schema': 1, 'delivery': delivery, 'invalidCrosswalkTargets': invalid_targets, 'platforms': reports}

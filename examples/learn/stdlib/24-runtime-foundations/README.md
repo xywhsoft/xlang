@@ -34,4 +34,4 @@
 
 `ObjectPool<T>` 持有同一个类的对象，`ObjectArena` 可以持有不同类。`keep` 每调一次增加一条持有的引用。`clear` 释放组内的引用并返回释放数量，外部引用继续有效。`close` 使池拒绝新的对象，可重复调用。应在创建线程操作池。
 
-接着可复习[对象的构造和析构](../../language/06-objects/README.md)，或打开 [Windows 原版范例对照](legacy-windows.md)。
+接着可复习[对象离开作用域时的清理](../../language/06-objects/24_release_base_and_derived.xl)，或打开 [Windows 原版范例对照](legacy-windows.md)。
