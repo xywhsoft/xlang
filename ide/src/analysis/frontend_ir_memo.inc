@@ -188,6 +188,16 @@ static int xlsIrMemoTypeScratch(const XL6_IrTypePool* pool,xstrbuf* scratch,size
     scratch->Size=0;
     return xlsIrMemoTypes(pool,scratch,limit);
 }
+#if defined(XLS_NATIVE_IR_STABLE_SIBLINGS) && !XLS_EXPERIMENTAL_IR_FUNCTION_EXITS
+static void xlsIrMemoKeepTypeScratch(xls_ir_memo_build* build,const XL6_IrModule* module,size_t childIndex)
+{
+    /* The scratch must encode the current pool. In the qualified parent
+     * loop only the node's parent can change before the next child call. */
+    build->typeScratchItems=module->types.items;
+    build->typeScratchCount=module->types.count;
+    build->typeScratchNext=childIndex+1;
+}
+#endif
 #ifdef XLS_NATIVE_FINAL_INTEROP
 /* Every current sparse foreign table is named here and checked against the
  * pinned Module header by the cohort audit. None is serialized as an address. */
@@ -738,7 +748,7 @@ static XL6_IrNodeId xlsIrBuildAstNodeCached(XL6_IrModule* module,const XL6_AstNo
         stableTypes=build->module==module && build->typeScratchNext && build->typeScratchNext==childIndex &&
             build->typeScratchItems==module->types.items && build->typeScratchCount==module->types.count;
         /* Every other call, including an original subtree build, consumes
-         * the proof. Only a successful restore opens it for the next child. */
+         * the proof. Reestablish it only once the current encoding is verified. */
         build->typeScratchNext=0;
     }
 #endif
@@ -790,12 +800,7 @@ static XL6_IrNodeId xlsIrBuildAstNodeCached(XL6_IrModule* module,const XL6_AstNo
             xlsIrInputKeyEnd(&inputKey,build,&key);
 #endif
 #if defined(XLS_NATIVE_IR_STABLE_SIBLINGS) && !XLS_EXPERIMENTAL_IR_FUNCTION_EXITS
-            /* Restore publishes nodes, children and symbol bindings. It
-             * leaves the pool intact. The qualified parent loop can only
-             * set the restored node's parent before its next child call. */
-            build->typeScratchItems=module->types.items;
-            build->typeScratchCount=module->types.count;
-            build->typeScratchNext=childIndex+1;
+            xlsIrMemoKeepTypeScratch(build,module,childIndex);
 #endif
             xrtStrBufFree(&key);xlsLexicalSymbolsClear(&symbols);return result;
         }
@@ -827,6 +832,11 @@ static XL6_IrNodeId xlsIrBuildAstNodeCached(XL6_IrModule* module,const XL6_AstNo
             xlsIrDerivedRecord(build,childIndex,derivedStart,oldSlot);
 #endif
             xlsIrInputKeyPublish(&inputKey,build,childIndex,&symbols);
+#endif
+#if defined(XLS_NATIVE_IR_STABLE_SIBLINGS) && !XLS_EXPERIMENTAL_IR_FUNCTION_EXITS
+            /* The final type encoding survived the byte comparison and
+             * capture reads the module without mutating its type table. */
+            xlsIrMemoKeepTypeScratch(build,module,childIndex);
 #endif
         }else ++build->work.declined;
         xrtMapUnit(&capture.dependencies);xrtMapUnit(&capture.writes);xrtMapUnit(&capture.globals);xlsIrUnitRelease(unit);
