@@ -1,6 +1,7 @@
-"""Check the pinned xhttp URL and QueryParams candidate with a real compiler."""
+"""Check the pinned xhttp URL, query and form bindings with a real compiler."""
 
 import argparse
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "lib/bindings/xhttp"
 
 
-def verify(xl, out, default_package):
+def verify(xl, out, default_package, timeout=120):
     baseline = json.loads((ROOT / "dev/extlibs/xrt-integration/upstream.json").read_bytes())
     product = baseline["products"]["xhttp"]
     package = xl.parent / "extlibs/xhttp" if default_package else PACKAGE
@@ -39,40 +40,47 @@ def verify(xl, out, default_package):
     if len(query_constants) != 5 or {name: int(value, 0) for name, value in query_constants.items()} != {
             name: int(value) for name, value in query_declarations.items()}:
         raise ValueError("the QueryParams flags and iterator status differ from the native declarations")
+    form_constants = dict(re.findall(r"^\s*(XFORM_FIND_\w+)\s*=\s*(-?\d+)\b", native, re.M))
+    form_declarations = dict(re.findall(r"^export const c_int (XFORM_FIND_\w+) = (-?\d+)$",
+                                        (package / "src/form.xl").read_text(encoding="utf-8"), re.M))
+    if len(form_constants) != 3 or form_constants != form_declarations:
+        raise ValueError("the form search status differs from the native declarations")
 
     out.mkdir(parents=True, exist_ok=False)
     base_env = dict(os.environ)
     base_env.pop("XLANG_PACKAGE_PATH", None)
     package_env = base_env if default_package else dict(base_env, XLANG_PACKAGE_PATH=str(PACKAGE.parent))
     runtime_names = ("xl.dll", "xlc.dll") if os.name == "nt" else ("libxl.so", "libxlc.so")
+    run_command = partial(run, timeout=timeout)
     evidence = {
         "upstreamRevision": baseline["revision"],
-        "version": run([xl, "--version"], out, base_env),
+        "version": run_command([xl, "--version"], out, base_env),
         "toolchainSha256": {path.name: sha256(path) for path in [xl, *(xl.parent / name for name in runtime_names)]},
-        "checkedConstants": len(constants) + len(query_constants),
+        "checkedConstants": len(constants) + len(query_constants) + len(form_constants),
         "defaultPackage": str(package) if default_package else None,
         "cases": {},
     }
     cases = {
         "url_contract": "xhttp URL contract checks passed",
         "query_params_contract": "xhttp query parameter checks passed",
-        "url_allocation_failures": "xhttp URL and QueryParams allocation failure checks passed",
+        "query_and_form_contract": "xhttp query and form codec checks passed",
+        "url_allocation_failures": "xhttp allocation failure checks passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
-        run([xl, "check", source], out, package_env, "ok")
-        run([xl, "run", source], out, package_env, expected)
+        run_command([xl, "check", source], out, package_env, "ok")
+        run_command([xl, "run", source], out, package_env, expected)
         deploy = out / name
         deploy.mkdir()
         binary = deploy / ("check.exe" if os.name == "nt" else "check")
         report = out / f"{name}-input.json"
-        run([xl, "build", source, "-o", binary, "--input-report", report], out, package_env)
+        run_command([xl, "build", source, "-o", binary, "--input-report", report], out, package_env)
         inputs = json.loads(report.read_bytes())
         files = {Path(entry["path"]).resolve() for entry in inputs["files"]}
         if (not inputs["complete"] or not {package / "xlang.package.json", header}.issubset(files)
                 or (default_package and inputs.get("XLANG_PACKAGE_PATH"))):
             raise ValueError(f"{name} did not build with the pinned xhttp package")
-        run([binary], deploy, base_env, expected)
+        run_command([binary], deploy, base_env, expected)
         evidence["cases"][name] = {
             "passed": ["check", "JIT", "standalone AOT"],
             "inputReportSha256": sha256(report),
@@ -84,9 +92,10 @@ def verify(xl, out, default_package):
         "request_target.xl": "/search?q=tea",
         "resolve_reference.xl": "https://example.test/items?limit=2#notes\n/items?limit=2",
         "repeated_query_params.xl": "hot pot\ntag=tea&tag=hot+pot&flag&empty=&page=2",
+        "query_and_form_encoding.xl": "tag=hot%20pot&tag=tea%2Brice\ntag=hot+pot&tag=tea%2Brice",
     }
     for name, expected in examples.items():
-        run([xl, "run", package / "examples" / name], out, package_env, expected)
+        run_command([xl, "run", package / "examples" / name], out, package_env, expected)
     evidence["examples"] = list(examples)
     return evidence
 
@@ -96,10 +105,13 @@ def main():
     parser.add_argument("--xl", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--default-package", action="store_true", help="use extlibs/xhttp next to the compiler")
+    parser.add_argument("--timeout", type=int, default=120, help="maximum seconds per compiler or test command")
     args = parser.parse_args()
+    if args.timeout <= 0:
+        parser.error("--timeout must be positive")
     try:
         out = args.out.resolve()
-        result = verify(args.xl.resolve(), out, args.default_package)
+        result = verify(args.xl.resolve(), out, args.default_package, args.timeout)
         (out / "checks.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(out / "checks.json")
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:

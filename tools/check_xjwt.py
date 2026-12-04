@@ -19,9 +19,9 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def run(command, cwd, env, expected=None):
+def run(command, cwd, env, expected=None, *, timeout=120):
     result = subprocess.run(command, cwd=cwd, env=env, capture_output=True, text=True,
-                            encoding="utf-8", errors="replace", timeout=120)
+                            encoding="utf-8", errors="replace", timeout=timeout)
     if result.returncode or (expected is not None and result.stdout.strip() != expected):
         raise RuntimeError(f"{' '.join(map(str, command))}\n{result.stdout}{result.stderr}")
     return result.stdout.strip()

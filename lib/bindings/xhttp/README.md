@@ -1,19 +1,20 @@
-# xhttp URL 与 QueryParams 源码候选
+# xhttp URL、查询与表单源码候选
 
-此包启用已锁定的 XRT `url` 与 `query_params` 模块，复用宿主 XRT 的 HTTP Host 和 percent codec。`Url` 的存储和解析结果对应上游 `xurl`，`Url.parseAuthority` 支持独立 authority。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
+此包启用已锁定的 XRT `url`、`query`、`query_codec`、`query_params` 与 `form_urlencoded` 模块，复用宿主 XRT 的 HTTP Host、percent codec 和 `Buffer`。`Url` 的存储和解析结果对应上游 `xurl`，`Url.parseAuthority` 支持独立 authority。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
 
 ## 运行示例
 
-先从完整地址得到 HTTP 请求目标，再把相对引用转换成绝对地址。查询参数示例演示重复键与无值项。三个示例均可离线运行。
+先从完整地址得到 HTTP 请求目标，再把相对引用转换成绝对地址。查询参数示例演示重复键与无值项。最后一个示例用相同的数据展示查询与表单的两种空格编码。四个示例均可离线运行。
 
 ```powershell
 $env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
 release/win_x64/xl.exe run lib/bindings/xhttp/examples/request_target.xl
 release/win_x64/xl.exe run lib/bindings/xhttp/examples/resolve_reference.xl
 release/win_x64/xl.exe run lib/bindings/xhttp/examples/repeated_query_params.xl
+release/win_x64/xl.exe run lib/bindings/xhttp/examples/query_and_form_encoding.xl
 ```
 
-第一个示例打印 `/search?q=tea`。第二个示例打印 `https://example.test/items?limit=2#notes` 及 `/items?limit=2`。查询示例打印 `hot pot` 和 `tag=tea&tag=hot+pot&flag&empty=&page=2`。Linux 使用 `release/linux_x64/xl` 并设置同一源码搜索路径。
+第一个示例打印 `/search?q=tea`。第二个示例打印 `https://example.test/items?limit=2#notes` 及 `/items?limit=2`。查询示例打印 `hot pot` 和 `tag=tea&tag=hot+pot&flag&empty=&page=2`。编解码示例依次打印 `tag=hot%20pot&tag=tea%2Brice` 和 `tag=hot+pot&tag=tea%2Brice`。Linux 使用 `release/linux_x64/xl` 并设置对应源码搜索路径。
 
 ## 原生合同
 
@@ -46,10 +47,28 @@ release/win_x64/xl.exe run lib/bindings/xhttp/examples/repeated_query_params.xl
 
 `lookup` 与 `find` 附带单独的查找状态，因为现有借用输出物化需要独立的 C 成功状态。桥接成本包括句柄控制记录、每次查找的调用准入，以及返回键和值的字节复制。`append`、`set`、`sort` 和 `compact` 直接调用上游。上游解析失败的字节偏移仍待公开映射。
 
+## 原始查询与表单
+
+| 上游入口 | 语言入口与合同 |
+| --- | --- |
+| `xrtQueryCount`、`xrtQueryValidate` | `Query.count` 计数，`Query.validate` 按 `QueryLimits` 检查条目数、键和值长度 |
+| `xrtQueryNext`、`xrtQueryFind` | `Query.next`、`Query.find` 接受文本或字节，保留原生字节偏移及条目、结束状态。键和值在借用范围内复制 |
+| `xrtQueryRawWrite`、`xrtQueryRawBuild` | `Query.writeRawInto`、`Query.buildRaw` 保留查询字节。分配式入口返回 `bytes` |
+| `xrtQueryWrite`、`xrtQueryBuild` | `Query.writeInto`、`Query.build` 使用 RFC 3986 查询编码和重复项顺序。空格编码为 `%20` |
+| `xrtFormEncode`、`xrtFormEncodeNew` | `FormCodec.encodeInto` 写入调用方缓冲区，`encode` 接受文本、字节或 `Buffer` 并接管输出。空格编码为 `+` |
+| `xrtFormDecode`、`xrtFormDecodeNew` | `FormCodec.decodeInto` 写入调用方缓冲区，`decodeBytes` 和 `decode` 接管含精确长度的原生分配，`decodeText` 执行 UTF-8 转换 |
+| `xrtFormParse` | `FormCodec.measure` 查询字段数。`parse` 支持 `FormLimits`，在拥有型 `FormFields` 的内部缓冲区完成原位解码。调用方缓冲区的原位契约待映射 |
+| `xrtFormFind` | `FormCodec.findSize`、`FormCodec.findInto` 保留原生查找状态、后续偏移与解码长度 |
+| `xrtFormWrite`、`xrtFormBuild` | `FormCodec.writeInto`、`FormCodec.build` 按顺序组装字段，可保留重复名称和空值 |
+
+四种写入方法接收按列排列的名称、值和适用的查询 flags。`count=-1` 要求各列等长。显式数量在现有投影规则下选取可用前缀。编译器为非空输入分配一个原生记录数组并逐项写入指针和长度，字段内容由调用范围保活。查询额外扫描记录，将无等号项的空值转换为上游要求的空指针，必要时另分配并复制记录数组。
+
+`FormCodec.parse` 先查询字段数，再分配一块连续内存保存原生记录和输入副本，随后调用原生解析。`FormFields.at` 复制键和值，可以在 `close` 后读取已取得的字节。分配式字节输出由语言对象接管，`decode` 为 `Buffer` 创建描述记录并转交原生数据指针。跨调用的桥接成本仍待用同版本手写 C 对照测量。
+
 ## 验证范围
 
 ```powershell
 python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-url-verification
 ```
 
-脚本核对快照及十五个常量，在实际编译器中运行 URL、查询参数合同和分配失败测试，构建并执行独立 AOT，另运行三个示例。当前候选覆盖 `url` 和 `query_params` 模块的入口。`url_param`、原始查询、表单与其他正文或协议模块待接入。旧包的原生句柄、`valid`、隐式字符串转换和快照迭代接口待核对，正式运行树继续使用原有包。 [URL 验收回执](../../../dev/release-materials/provenance/xrt-xhttp-url-candidate-20261204.json) · [查询参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-params-candidate-20261204.json)
+脚本核对快照及十八个常量，以 JIT 和独立 AOT 运行三组合同及分配失败检查，另外通过 JIT 运行四个示例。隔离运行树的归档验证使用 `--default-package`。`url_param`、正文及其他协议模块，以及旧包的 `QueryParams` 快照迭代、`QueryParam` 与 URL 兼容入口仍待迁移。正式运行树继续使用原有包。 [URL 验收回执](../../../dev/release-materials/provenance/xrt-xhttp-url-candidate-20261204.json) · [查询参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-params-candidate-20261204.json) · [原始查询与表单验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-form-candidate-20261204.json)

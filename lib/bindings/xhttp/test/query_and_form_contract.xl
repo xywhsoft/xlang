@@ -1,0 +1,135 @@
+import xhttp
+
+func checkQueryRead()
+    const string text = "?tag=one&&tag=two&flag&empty="
+    assert(xhttp.Query.count(text) == 4 and xhttp.Query.valid(text))
+    xhttp.QueryLimits limits
+    limits.MaxPairs = c_size(4)
+    limits.MaxKey = c_size(5)
+    limits.MaxValue = c_size(3)
+    assert(xhttp.Query.validate(text, limits) == 4)
+
+    auto first, next, name, value = xhttp.Query.next(text)
+    assert(first == xhttp.XQUERY_NEXT_ITEM and (name ?? b"") == b"tag" and (value ?? b"") == b"one")
+    auto second, nextMatch, matchName, matchValue = xhttp.Query.find(text, "tag", next)
+    assert(second == xhttp.XQUERY_NEXT_ITEM and (matchName ?? b"") == b"tag" and (matchValue ?? b"") == b"two")
+    auto flag, nextFlag, flagName, flagValue = xhttp.Query.next(text, nextMatch)
+    assert(flag == xhttp.XQUERY_NEXT_ITEM and (flagName ?? b"") == b"flag" and flagValue == null)
+    auto empty, nextEmpty, emptyName, emptyValue = xhttp.Query.next(text, nextFlag)
+    assert(empty == xhttp.XQUERY_NEXT_ITEM and (emptyName ?? b"") == b"empty" and (emptyValue ?? b"missing") == b"")
+    auto endState, finalOffset, endName, endValue = xhttp.Query.next(text, nextEmpty)
+    assert(endState == xhttp.XQUERY_NEXT_END and finalOffset == c_size(text.length))
+    assert(endName == null and endValue == null)
+
+    auto raw, rawNext, rawName, rawValue = xhttp.Query.find(b"?\xff=\0&tag=last", b"\xff")
+    assert(raw == xhttp.XQUERY_NEXT_ITEM and (rawName ?? b"") == b"\xff" and (rawValue ?? b"missing") == b"\0")
+    auto last, rawEnd, lastName, lastValue = xhttp.Query.next(b"?\xff=\0&tag=last", rawNext)
+    assert(last == xhttp.XQUERY_NEXT_ITEM and (lastName ?? b"") == b"tag" and (lastValue ?? b"") == b"last")
+
+    limits.MaxPairs = c_size(3)
+    bool capped = false
+    try
+        xhttp.Query.validate(text, limits)
+    catch Error
+        capped = true
+    end
+    assert(capped)
+end
+
+func checkQueryWrite()
+    array<bytes> names = [b"tag",b"tag",b"flag",b"empty"]
+    array<bytes> values = [b"tea",b"hot pot+tea",b"",b""]
+    array<c_uint> flags = [xhttp.XQUERY_HAS_VALUE,xhttp.XQUERY_HAS_VALUE,c_uint(0),xhttp.XQUERY_HAS_VALUE]
+    const string encoded = "tag=tea&tag=hot%20pot%2Btea&flag&empty="
+    assert(xhttp.Query.build(names, values, flags) == encoded)
+    assert(xhttp.Query.buildRaw(names, values, flags) == b"tag=tea&tag=hot pot+tea&flag&empty=")
+
+    Buffer output = Buffer(128)
+    assert(output.resize(128))
+    c_size encodedSize = xhttp.Query.writeInto(names, values, flags, -1, output)
+    assert(output.resize(int(encodedSize)) and output.text() == encoded)
+    assert(output.resize(128))
+    c_size rawSize = xhttp.Query.writeRawInto(names, values, flags, 3, output)
+    assert(output.resize(int(rawSize)) and output.text() == "tag=tea&tag=hot pot+tea&flag")
+    assert(xhttp.Query.buildRaw([b"\xff"], [b"\0"], [xhttp.XQUERY_HAS_VALUE]) == b"\xff=\0")
+    assert(xhttp.Query.build([], [], []) == "")
+
+    Buffer small = Buffer(b"!")
+    bool capped = false
+    try
+        xhttp.Query.writeInto(names, values, flags, -1, small)
+    catch Error
+        capped = true
+    end
+    assert(capped and small.text() == "!")
+    bool mismatched = false
+    try
+        xhttp.Query.writeInto(names, [b"short"], flags, -1, small)
+    catch Error
+        mismatched = true
+    end
+    assert(mismatched and small.text() == "!")
+end
+
+func checkForm()
+    assert(xhttp.FormCodec.encode("a b+c") == "a+b%2Bc")
+    assert(xhttp.FormCodec.encode(Buffer(b"\0\xff")) == "%00%FF")
+    assert(xhttp.FormCodec.encode(b"\0\xff") == "%00%FF")
+    assert(xhttp.FormCodec.decodeBytes("%00%FF") == b"\0\xff")
+    assert(xhttp.FormCodec.decode("%00%FF").hex() == "00ff")
+    assert(xhttp.FormCodec.decodeText("a+b%2Bc") == "a b+c")
+
+    Buffer output = Buffer(64)
+    assert(output.resize(64))
+    c_size encoded = xhttp.FormCodec.encodeInto(b"a b+c", output)
+    assert(encoded == 7 and output[7] == 0)
+    assert(output.resize(int(encoded)) and output.text() == "a+b%2Bc")
+    assert(output.resize(64))
+    c_size size = xhttp.FormCodec.decodeInto("%00%FF", output)
+    assert(output.resize(int(size)) and output.hex() == "00ff")
+
+    const string form = "tag=tea&tag=hot+pot&empty=&bin=%00%FF"
+    xhttp.FormLimits limits
+    limits.MaxFields = c_size(4)
+    assert(xhttp.FormCodec.measure(form) == 4 and xhttp.FormCodec.measure(form, limits) == 4)
+    auto fields = xhttp.FormCodec.parse(form, limits)
+    assert(fields.count == 4)
+    auto found, field, value = fields.at(c_size(2))
+    assert(found == xhttp.XFORM_FIND_FOUND and (field ?? b"") == b"empty" and (value ?? b"missing") == b"")
+    auto bin, binName, binValue = fields.at(c_size(3))
+    assert(bin == xhttp.XFORM_FIND_FOUND and (binName ?? b"") == b"bin")
+    auto missing, missingName, missingValue = fields.at(fields.count)
+    assert(missing == xhttp.XFORM_FIND_END and missingName == null and missingValue == null)
+    fields.close()
+    assert((binValue ?? b"") == b"\0\xff")
+
+    auto measured, searchNext, firstSize = xhttp.FormCodec.findSize(form, b"tag")
+    assert(measured == xhttp.XFORM_FIND_FOUND and firstSize == 3)
+    assert(output.resize(64))
+    auto read, readNext, secondSize = xhttp.FormCodec.findInto(form, b"tag", searchNext, output)
+    assert(read == xhttp.XFORM_FIND_FOUND and secondSize == 7)
+    assert(output.resize(int(secondSize)) and output.text() == "hot pot")
+    auto finish, tail, unusedSize = xhttp.FormCodec.findSize(form, b"tag", readNext)
+    assert(finish == xhttp.XFORM_FIND_END and tail == c_size(form.length))
+    assert(xhttp.FormCodec.build([b"tag",b"tag",b"empty",b"bin"], [b"tea",b"hot pot",b"",b"\0\xff"]) == form)
+    assert(output.resize(64))
+    c_size produced = xhttp.FormCodec.writeInto([b"tag",b"tag"], [b"tea",b"hot pot"], -1, output)
+    assert(output.resize(int(produced)) and output.text() == "tag=tea&tag=hot+pot")
+
+    Buffer sentinel = Buffer(b"stay")
+    bool invalid = false
+    try
+        xhttp.FormCodec.decodeInto("a%GG", sentinel)
+    catch Error
+        invalid = true
+    end
+    assert(invalid and sentinel.text() == "stay")
+end
+
+func main(...) as int
+    checkQueryRead()
+    checkQueryWrite()
+    checkForm()
+    println("xhttp query and form codec checks passed")
+    return 0
+end

@@ -43,24 +43,13 @@ int xl6XhttpCloneParams(const xqueryparams* params, xqueryparams** output)
     return *output != NULL ? 0 : -1;
 }
 
-static xbytesview presentBytes(xstrview text)
-{
-    return (xbytesview){(const uint8*)(text.Data != NULL ? text.Data : ""), text.Size};
-}
-
-static void readPair(const xquerypair* pair, xbytesview* name, xbytesview* value)
-{
-    *name = pair != NULL ? presentBytes(pair->Key) : (xbytesview){0};
-    *value = pair != NULL && (pair->Flags & XQUERY_HAS_VALUE) ? presentBytes(pair->Value) : (xbytesview){0};
-}
-
 int xl6XhttpQueryParamsAt(const xqueryparams* params, size_t index, int* state,
     xbytesview* name, xbytesview* value)
 {
     xquerypair pair;
     bool found = xrtQueryParamsAt(params, index, &pair);
     *state = found ? XQUERY_NEXT_ITEM : XQUERY_NEXT_END;
-    readPair(found ? &pair : NULL, name, value);
+    xl6XhttpReadPair(found ? &pair : NULL, name, value);
     return 0;
 }
 
@@ -70,7 +59,7 @@ int xl6XhttpQueryParamsGet(const xqueryparams* params, xstrview search, int* sta
     xquerypair pair;
     bool found = xrtQueryParamsGet(params, search, &pair);
     *state = found ? XQUERY_NEXT_ITEM : XQUERY_NEXT_END;
-    readPair(found ? &pair : NULL, name, value);
+    xl6XhttpReadPair(found ? &pair : NULL, name, value);
     return 0;
 }
 
@@ -97,7 +86,7 @@ int xl6XhttpQueryParamsFind(const xqueryparams* params, xstrview search, size_t 
     xquerypair pair;
     *next = start;
     *state = xrtQueryParamsFind(params, search, next, &pair);
-    readPair(*state == XQUERY_NEXT_ITEM ? &pair : NULL, name, value);
+    xl6XhttpReadPair(*state == XQUERY_NEXT_ITEM ? &pair : NULL, name, value);
     return *state == XQUERY_NEXT_ERROR ? -1 : 0;
 }
 

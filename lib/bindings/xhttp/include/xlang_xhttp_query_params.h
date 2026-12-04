@@ -1,7 +1,7 @@
 #ifndef XLANG_XHTTP_QUERY_PARAMS_H
 #define XLANG_XHTTP_QUERY_PARAMS_H
 
-#include "xlang_xhttp.h"
+#include "xlang_xhttp_query.h"
 #include <__xl_runtime/xl6_foreign_view.h>
 
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpQueryParamsPolicy;
@@ -29,11 +29,6 @@ static inline bool xl6XhttpAppendName(xqueryparams* params, xstrview name)
 static inline bool xl6XhttpSetName(xqueryparams* params, xstrview name)
 {
     return xrtQueryParamsSetPair(params, (xquerypair){.Key = name});
-}
-
-static inline xstrview xl6XhttpBytesAsTextView(xbytesview bytes)
-{
-    return (xstrview){(const char*)bytes.Data, bytes.Size};
 }
 
 static inline bool xl6XhttpAppendPair(xqueryparams* params, xbytesview name,

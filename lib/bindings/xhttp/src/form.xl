@@ -1,0 +1,47 @@
+export const c_int XFORM_FIND_ERROR = -1
+export const c_int XFORM_FIND_END = 0
+export const c_int XFORM_FIND_FOUND = 1
+
+export extern "xformlimits" struct FormLimits @header("xlang_xhttp_form.h")
+    c_size MaxFields
+    c_size MaxName
+    c_size MaxValue
+    c_size MaxBytes
+end
+
+extern "xl6XhttpFreeFormFields" @header("xlang_xhttp_form.h") @no_raise @nonblocking @c_result("local_drop") func _dropFormFields(FormFields value)
+extern "xl6XhttpFormDecodeBuffer" @header("xlang_xhttp_form.h") @c_text_view(0) func _decodeFormBuffer(string value) as point
+
+export extern "XL6XhttpFormFields*" class FormFields @header("xlang_xhttp_form.h") @lifetime("owned") @policy("xl6XhttpFormFieldsPolicy")
+    native point handle
+    extern "xl6XhttpFormFieldCount" @no_raise @c_const(0) get count() as c_size
+    extern "xl6XhttpFormFieldAt" @no_raise @c_const(0) @c_outputs(2,3,4) @c_status(0) @c_output_view(3,"bytes") @c_output_view(4,"bytes") func at(c_size index) as (c_int,bytes?,bytes?)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export class FormCodec
+    static extern "xl6XhttpFormEncodeText" @header("xlang_xhttp_form.h") @no_raise @c_text_view(0) @c_output_text(1,2,"char*","size_t","xrt",0,utf8) func encode(string data) as string
+    static extern "xl6XhttpFormEncodeNew" @header("xlang_xhttp_form.h") @no_raise @c_span(0,"const void*","size_t") @c_output_text(2,3,"char*","size_t","xrt",0,utf8) func encode(bytes data) as string
+    static extern "xl6XhttpFormEncodeNew" @header("xlang_xhttp_form.h") @no_raise @c_span(0,"const void*","size_t") @c_output_text(2,3,"char*","size_t","xrt",0,utf8) func encode(Buffer data) as string
+    static extern "xl6XhttpFormEncode" @header("xlang_xhttp_form.h") @no_raise @c_span(0,"const void*","size_t") @c_span(1,"char*","size_t") @c_output(4,1) func encodeInto(bytes data, Buffer output) as c_size
+    static extern "xl6XhttpFormDecode" @header("xlang_xhttp_form.h") @no_raise @c_text_view(0) @c_span(1,"void*","size_t") @c_output(3,1) func decodeInto(string text, Buffer output) as c_size
+    static extern "xl6XhttpFormDecodeNew" @header("xlang_xhttp_form.h") @no_raise @c_text_view(0) @c_output_bytes(1,2,"unsigned char*","size_t","xrt",0) func decodeBytes(string text) as bytes
+    static func decode(string text) as Buffer
+        point buffer = _decodeFormBuffer(text)
+        if buffer == null then throw RuntimeError "Could not decode form data" end
+        return Buffer(buffer)
+    end
+    static func decodeText(string text) as string
+        return encoding.decodeUtf8(FormCodec.decodeBytes(text))
+    end
+
+    static extern "xl6XhttpFormMeasure" @header("xlang_xhttp_form.h") @no_raise @c_text_view(0) @c_null(1,"const xformlimits*") @c_output(2,1) func measure(string text) as c_size
+    static extern "xl6XhttpFormMeasure" @header("xlang_xhttp_form.h") @no_raise @c_text_view(0) @c_ref(1) @c_output(2,1) func measure(string text, FormLimits limits) as c_size
+    static extern "xl6XhttpParseForm" @header("xlang_xhttp_form.h") @no_raise @c_text_view(0) @c_null(1,"const xformlimits*") @c_result("owned_view") @factory(2,0,_dropFormFields) func parse(string text) as FormFields
+    static extern "xl6XhttpParseForm" @header("xlang_xhttp_form.h") @no_raise @c_text_view(0) @c_ref(1) @c_result("owned_view") @factory(2,0,_dropFormFields) func parse(string text, FormLimits limits) as FormFields
+    static extern "xl6XhttpFormFindMeasure" @header("xlang_xhttp_form.h") @no_raise @c_text_view(0) @c_bytes_view(1) @c_outputs(3,4,5) @c_status(0) func findSize(string text, bytes name, c_size start=0) as (c_int,c_size,c_size)
+    static extern "xl6XhttpFormFind" @header("xlang_xhttp_form.h") @no_raise @c_text_view(0) @c_bytes_view(1) @c_span(3,"void*","size_t") @c_outputs(5,6,7) @c_status(0) func findInto(string text, bytes name, c_size start, Buffer output) as (c_int,c_size,c_size)
+
+    static extern "xl6XhttpFormWrite" @header("xlang_xhttp_form.h") @no_raise @c_array_group(0,0,2,"size_t",2) @c_array_record(0,"xformfield") @c_array_span_field(0,"Name.Data","Name.Size",0,"const uint8_t*","size_t") @c_array_span_field(0,"Value.Data","Value.Size",1,"const uint8_t*","size_t") @c_span(3,"void*","size_t") @c_output(4,1) func writeInto(array<bytes> names, array<bytes> values, int count, Buffer output) as c_size
+    static extern "xl6XhttpFormBuild" @header("xlang_xhttp_form.h") @no_raise @c_array_group(0,0,2,"size_t",2) @c_array_record(0,"xformfield") @c_array_span_field(0,"Name.Data","Name.Size",0,"const uint8_t*","size_t") @c_array_span_field(0,"Value.Data","Value.Size",1,"const uint8_t*","size_t") @c_output_text(2,3,"char*","size_t","xrt",0,utf8) func build(array<bytes> names, array<bytes> values, int count=-1) as string
+end

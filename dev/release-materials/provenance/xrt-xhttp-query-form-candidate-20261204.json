@@ -1,0 +1,265 @@
+{
+  "date": "2026-12-04",
+  "scope": "xhttp query, query_codec and form_urlencoded source archive tested in isolated default runtime trees",
+  "installedInDefaultRuntime": false,
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "nativeImplementation": {
+    "path": "single/extlibs/xhttp.h",
+    "sha256": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a"
+  },
+  "declarationHeaders": {
+    "query": {
+      "path": "extlibs/xhttp/include/xrt/query.h",
+      "sha256": "9790a524c9beec3b9dfbb2ca88137eaa33fe3435d9110d1ddadb1e3efa48d911"
+    },
+    "form": {
+      "path": "extlibs/xhttp/include/xrt/form.h",
+      "sha256": "dfe1e0e683818c3725ae76b960e8889ec62e8773ce673f728a242491a0a8325b"
+    }
+  },
+  "license": {
+    "path": "LICENSE",
+    "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+  },
+  "projectedFunctions": {
+    "query": {
+      "xrtQueryNext": [
+        "Query.next"
+      ],
+      "xrtQueryCount": [
+        "Query.count",
+        "Query.valid"
+      ],
+      "xrtQueryValidate": [
+        "Query.validate"
+      ],
+      "xrtQueryFind": [
+        "Query.find"
+      ],
+      "xrtQueryRawWrite": [
+        "Query.writeRawInto"
+      ],
+      "xrtQueryRawBuild": [
+        "Query.buildRaw"
+      ],
+      "xrtQueryWrite": [
+        "Query.writeInto"
+      ],
+      "xrtQueryBuild": [
+        "Query.build"
+      ]
+    },
+    "form": {
+      "xrtFormEncode": [
+        "FormCodec.encodeInto"
+      ],
+      "xrtFormDecode": [
+        "FormCodec.decodeInto"
+      ],
+      "xrtFormEncodeNew": [
+        "FormCodec.encode"
+      ],
+      "xrtFormDecodeNew": [
+        "FormCodec.decodeBytes",
+        "FormCodec.decode",
+        "FormCodec.decodeText"
+      ],
+      "xrtFormParse": [
+        "FormCodec.measure",
+        "FormCodec.parse"
+      ],
+      "xrtFormFind": [
+        "FormCodec.findSize",
+        "FormCodec.findInto"
+      ],
+      "xrtFormWrite": [
+        "FormCodec.writeInto"
+      ],
+      "xrtFormBuild": [
+        "FormCodec.build"
+      ]
+    }
+  },
+  "projectedTypes": {
+    "xquerypair": "Upstream ABI record generated for typed columns; borrowed output copied into independent nullable bytes",
+    "xquerylimits": "QueryLimits maps MaxPairs, MaxKey, MaxValue with native size_t",
+    "xquerynext": "c_int with XQUERY_NEXT_* constants",
+    "xformfield": "Upstream ABI record generated for typed columns; FormFields stores the real records and owns the source copy",
+    "xformlimits": "FormLimits maps MaxFields, MaxName, MaxValue, MaxBytes with native size_t",
+    "xformfind": "c_int with XFORM_FIND_* constants"
+  },
+  "sourceArchive": {
+    "path": "build/xhttp-codecs-first/staged-default/xhttp-query-form-source.zip",
+    "sha256": "c7c7c7ecb3d0a91076cc758dd0ed77b9539201de594b63d332b4ef4ccb4e3f5b"
+  },
+  "sourceManifest": {
+    "path": "lib/bindings/xhttp/xlang.package.json",
+    "sha256": "3343a7e17caf344161928ffca12e95e146241b8311ae8a25e2be0e352dc0800c"
+  },
+  "runs": {
+    "windows": {
+      "defaultPackageEvidence": {
+        "path": "build/xhttp-codecs-first/staged-default/verified-win/checks.json",
+        "sha256": "13d5b378290502176974ee8142f70cbb00e7c1dd6616f03635994e9dd429148d"
+      },
+      "sourceImportEvidence": {
+        "path": "build/xhttp-codecs-first/source-verified-win/checks.json",
+        "sha256": "5604ce57f0d789fcb69d52e4b07de1980fc5964ac9221f046601ba3de15e7a6b"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "checkedConstants": 18,
+      "cases": {
+        "url_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "23695270d97a48e2dc292efb8673b4c8df31ebca5017861efa8329e46012dfc1",
+          "aotSha256": "76c629f2866734941197e868073f2f27b5ed64f55f7ae8c07230be51aced5fbe"
+        },
+        "query_params_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "c79b95263e7f13645a6dac38305d0ccf891325060cbb781c7bb5056ee2077280",
+          "aotSha256": "868fa0beff7ff2b0fb8efd1dd83bc8c0253d980a2b349b978adb011c5c851c8a"
+        },
+        "query_and_form_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "9981fe8dc62ca89e43ee0defa068641c02d2cb528ad66eec74c13276dd382f82",
+          "aotSha256": "acdb84e1f63621505be163898aa0e7b5ceeca1443de47f29f58170644690caa6"
+        },
+        "url_allocation_failures": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "1d47bf348e4d22b1dc14c8553326ac6618fc2d8f0eac3cbd2c40e9104f0b344c",
+          "aotSha256": "5fc863b1cce68e6b876d2b81c1ca05431c4aa057d97d52238fe28f13d9a6cee3"
+        }
+      },
+      "jitExamples": [
+        "request_target.xl",
+        "resolve_reference.xl",
+        "repeated_query_params.xl",
+        "query_and_form_encoding.xl"
+      ],
+      "upstreamSingleHeaderTests": {
+        "query": {
+          "path": "D:/GIT/xrt/out/xhttp-xlang-codecs-query-win.log",
+          "sha256": "7aaeb06f2c3f1a75532e1b3af94cf3bd8e217a4a69ec8afedadb7a5fbb97aa46"
+        },
+        "query_codec": {
+          "path": "D:/GIT/xrt/out/xhttp-xlang-codecs-query_codec-win.log",
+          "sha256": "b7394415f8fb231cabb172ee507b1675a74e69767c6863a2a832bb693b159f72"
+        },
+        "form_urlencoded": {
+          "path": "D:/GIT/xrt/out/xhttp-xlang-codecs-form_urlencoded-win.log",
+          "sha256": "63350c1641cb668eeb49a1e09ce0b2c1a4ce6fec06278c89e66dcf1a76adae53"
+        }
+      }
+    },
+    "linux": {
+      "defaultPackageEvidence": {
+        "path": "build/xhttp-codecs-first/staged-default/verified-linux/checks.json",
+        "sha256": "a8b242b3c8fa91031926edfabd5bf882232f4b7f4c0ef89e7fb9e0618ae49bba"
+      },
+      "sourceImportEvidence": {
+        "path": "build/xhttp-codecs-first/source-verified-linux-retry/checks.json",
+        "sha256": "eb3dd7a45bdc3f396bb2dfb5c8edf7bb41c1d5be4989e1d3204d5ec0487186dc"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "checkedConstants": 18,
+      "cases": {
+        "url_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "846e3192553798ab5c9606b3c1cdcff1d90e06fc3fb6f90007da5d815db792ce",
+          "aotSha256": "ca39e0d18e2ddcfaaa41faa1bbcef27578614c245a150ef0dc49910bd3f669a4"
+        },
+        "query_params_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "7611fdfb199791ff56ed1c3c23c049a19f8df43276cc2fdbb251e383a603f5fc",
+          "aotSha256": "defe18fd5663a7e4a4181c037409b19b568d12fbc9d9b2517a1c7d3aa8a2814f"
+        },
+        "query_and_form_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "4d3415100c7c27d7a7980707abb1239acc2fb0e281565dbd7fa34b7dfffe700b",
+          "aotSha256": "94037bcd410dc5a33bf474887bf426389122b6aa6151c9c71f98bbd6475cae55"
+        },
+        "url_allocation_failures": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "fb5ad30c7ec27e81bfc348780b95ac6ce76396a48d46ec4f1a1543a2f1758cbb",
+          "aotSha256": "073406061fca910ebf458c3d43b978547afd54129e0655d90883cdcfe47af270"
+        }
+      },
+      "jitExamples": [
+        "request_target.xl",
+        "resolve_reference.xl",
+        "repeated_query_params.xl",
+        "query_and_form_encoding.xl"
+      ],
+      "upstreamSingleHeaderTests": {
+        "query": {
+          "path": "build/xhttp-codecs-first/native-query-linux.log",
+          "sha256": "a30d909df9f06161178286d92c33ddc0fcb86d4eea466ab60beb533d9d103140"
+        },
+        "query_codec": {
+          "path": "build/xhttp-codecs-first/native-query_codec-linux.log",
+          "sha256": "07f41658f176895742d1f068e0ee9d47c7920a12a5cb8d6983443db36cd4ffd0"
+        },
+        "form_urlencoded": {
+          "path": "build/xhttp-codecs-first/native-form_urlencoded-linux.log",
+          "sha256": "5b341a8c7a8867be30af2731f6f94c818629ff7904529ca3fef85d7bebaadff6"
+        }
+      }
+    }
+  },
+  "bridgeCostsReviewed": [
+    "Nonempty arrays allocate a native record array and project the columns without copying payloads",
+    "Query pair preparation scans records and may allocate and copy a second descriptor array to convert absent values to native NULL",
+    "Borrowed query and field outputs materialize independent byte values in the live source scope",
+    "Owned FormFields copies input into one allocation for the text and native records after preflight, and uses managed lifetime scopes",
+    "Allocated codec output transfers its native payload; returning Buffer adds a native descriptor"
+  ],
+  "pending": [
+    "caller-buffer in-place xrtFormParse and required-size output on failed writes or finds",
+    "remaining xhttp core modules and migration of legacy xhttp API",
+    "native static and dynamic delivery variants",
+    "same-version handwritten C cold and warm comparisons",
+    "official installation"
+  ]
+}

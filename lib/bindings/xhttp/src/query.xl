@@ -1,0 +1,24 @@
+export extern "xquerylimits" struct QueryLimits @header("xlang_xhttp_query.h")
+    c_size MaxPairs
+    c_size MaxKey
+    c_size MaxValue
+end
+
+export class Query
+    static extern "xl6XhttpQueryCount" @header("xlang_xhttp_query.h") @no_raise @c_text_view(0) @c_output(1,1) func count(string text) as c_size
+    static extern "xl6XhttpQueryValidate" @header("xlang_xhttp_query.h") @no_raise @c_text_view(0) @c_ref(1) @c_output(2,1) func validate(string text, QueryLimits limits) as c_size
+    static func valid(string text) as bool
+        Query.count(text)
+        return true
+    end
+
+    static extern "xl6XhttpQueryNext" @header("xlang_xhttp_query.h") @no_raise @c_text_view(0) @c_outputs(2,3,4,5) @c_status(0) @c_output_view(4,"bytes") @c_output_view(5,"bytes") func next(string text, c_size start=0) as (c_int,c_size,bytes?,bytes?)
+    static extern "xl6XhttpQueryNextBytes" @header("xlang_xhttp_query.h") @no_raise @c_bytes_view(0) @c_outputs(2,3,4,5) @c_status(0) @c_output_view(4,"bytes") @c_output_view(5,"bytes") func next(bytes text, c_size start=0) as (c_int,c_size,bytes?,bytes?)
+    static extern "xl6XhttpQueryFind" @header("xlang_xhttp_query.h") @no_raise @c_text_view(0) @c_text_view(1) @c_outputs(3,4,5,6) @c_status(0) @c_output_view(5,"bytes") @c_output_view(6,"bytes") func find(string text, string name, c_size start=0) as (c_int,c_size,bytes?,bytes?)
+    static extern "xl6XhttpQueryFindBytes" @header("xlang_xhttp_query.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_outputs(3,4,5,6) @c_status(0) @c_output_view(5,"bytes") @c_output_view(6,"bytes") func find(bytes text, bytes name, c_size start=0) as (c_int,c_size,bytes?,bytes?)
+
+    static extern "xl6XhttpQueryRawBuild" @header("xlang_xhttp_query.h") @no_raise @c_array_group(0,0,3,"size_t",3) @c_array_record(0,"xquerypair") @c_array_span_field(0,"Key.Data","Key.Size",0,"const char*","size_t") @c_array_span_field(0,"Value.Data","Value.Size",1,"const char*","size_t") @c_array_field(0,"Flags",2,"value") @c_output_bytes(2,3,"char*","size_t","xrt",0) func buildRaw(array<bytes> names, array<bytes> values, array<c_uint> flags, int count=-1) as bytes
+    static extern "xl6XhttpQueryBuild" @header("xlang_xhttp_query.h") @no_raise @c_array_group(0,0,3,"size_t",3) @c_array_record(0,"xquerypair") @c_array_span_field(0,"Key.Data","Key.Size",0,"const char*","size_t") @c_array_span_field(0,"Value.Data","Value.Size",1,"const char*","size_t") @c_array_field(0,"Flags",2,"value") @c_output_text(2,3,"char*","size_t","xrt",0,utf8) func build(array<bytes> names, array<bytes> values, array<c_uint> flags, int count=-1) as string
+    static extern "xl6XhttpQueryRawWrite" @header("xlang_xhttp_query.h") @no_raise @c_array_group(0,0,3,"size_t",3) @c_array_record(0,"xquerypair") @c_array_span_field(0,"Key.Data","Key.Size",0,"const char*","size_t") @c_array_span_field(0,"Value.Data","Value.Size",1,"const char*","size_t") @c_array_field(0,"Flags",2,"value") @c_span(4,"void*","size_t") @c_output(4,1) func writeRawInto(array<bytes> names, array<bytes> values, array<c_uint> flags, int count, Buffer output) as c_size
+    static extern "xl6XhttpQueryWrite" @header("xlang_xhttp_query.h") @no_raise @c_array_group(0,0,3,"size_t",3) @c_array_record(0,"xquerypair") @c_array_span_field(0,"Key.Data","Key.Size",0,"const char*","size_t") @c_array_span_field(0,"Value.Data","Value.Size",1,"const char*","size_t") @c_array_field(0,"Flags",2,"value") @c_span(4,"void*","size_t") @c_output(4,1) func writeInto(array<bytes> names, array<bytes> values, array<c_uint> flags, int count, Buffer output) as c_size
+end

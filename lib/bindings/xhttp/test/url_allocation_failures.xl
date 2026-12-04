@@ -99,6 +99,28 @@ func checkQueryParams()
     end
 end
 
+func checkCodecs()
+    array<bytes> names = [b"tag", b"flag"]
+    array<bytes> values = [b"hot pot", b""]
+    array<c_uint> flags = [xhttp.XQUERY_HAS_VALUE, c_uint(0)]
+    check(func()
+        string encoded = xhttp.Query.build(names, values, flags)
+        assert(encoded == "tag=hot%20pot&flag")
+    end)
+    check(func()
+        auto fields = xhttp.FormCodec.parse("tag=hot+pot&payload=%00%FF")
+        fields.close()
+    end)
+    check(func()
+        bytes decoded = xhttp.FormCodec.decodeBytes("%00%FF")
+        assert(decoded == b"\0\xff")
+    end)
+    check(func()
+        auto decoded = xhttp.FormCodec.decode("%00%FF")
+        assert(decoded.len() == 2)
+    end)
+end
+
 func main(...) as int
     check(func()
         auto value = xhttp.Url.parse("https://example.test/guides/start")
@@ -118,6 +140,7 @@ func main(...) as int
         base.close()
     end
     checkQueryParams()
-    println("xhttp URL and QueryParams allocation failure checks passed")
+    checkCodecs()
+    println("xhttp allocation failure checks passed")
     return 0
 end

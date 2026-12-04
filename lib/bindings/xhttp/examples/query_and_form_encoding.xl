@@ -1,0 +1,10 @@
+import xhttp
+
+array<bytes> names = [b"tag", b"tag"]
+array<bytes> values = [b"hot pot", b"tea+rice"]
+array<c_uint> flags = [xhttp.XQUERY_HAS_VALUE, xhttp.XQUERY_HAS_VALUE]
+
+// URI query encoding uses %20 for a space. Form encoding uses + for a space.
+// A literal plus is %2B in both formats.
+println(xhttp.Query.build(names, values, flags))
+println(xhttp.FormCodec.build(names, values))
