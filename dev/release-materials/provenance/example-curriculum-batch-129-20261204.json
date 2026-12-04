@@ -1,0 +1,94 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-04",
+  "batch": 129,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-128-20261204.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1688,
+    "linux_x64": 1249
+  },
+  "newLessonsRetested": {
+    "win_x64": 18,
+    "linux_x64": 18
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/charts-control-items-and-qr/01_register_two_series_with_different_types.xl",
+    "extlibs/xui/charts-control-items-and-qr/02_choose_an_explicit_prefix_for_unequal_chart_columns.xl",
+    "extlibs/xui/charts-control-items-and-qr/03_switch_from_manual_axes_to_automatic_ranges.xl",
+    "extlibs/xui/charts-control-items-and-qr/04_hide_one_series_without_removing_it.xl",
+    "extlibs/xui/charts-control-items-and-qr/05_normalize_and_clear_a_chart_brush_range.xl",
+    "extlibs/xui/charts-control-items-and-qr/06_read_the_series_and_item_at_a_chart_pixel.xl",
+    "extlibs/xui/charts-control-items-and-qr/07_route_a_chart_context_click_to_a_sample.xl",
+    "extlibs/xui/charts-control-items-and-qr/08_format_a_chart_tooltip_for_a_hovered_sample.xl",
+    "extlibs/xui/charts-control-items-and-qr/09_build_breadcrumb_items_from_parallel_columns.xl",
+    "extlibs/xui/charts-control-items-and-qr/10_replace_a_breadcrumb_path_as_one_batch.xl",
+    "extlibs/xui/charts-control-items-and-qr/11_attach_two_popup_menus_in_one_menu_bar_batch.xl",
+    "extlibs/xui/charts-control-items-and-qr/12_place_text_and_progress_in_a_status_bar_batch.xl",
+    "extlibs/xui/charts-control-items-and-qr/13_bound_an_updated_status_bar_progress_value.xl",
+    "extlibs/xui/charts-control-items-and-qr/14_set_and_read_utf8_qr_content.xl",
+    "extlibs/xui/charts-control-items-and-qr/15_read_the_module_count_for_a_fixed_qr_version.xl",
+    "extlibs/xui/charts-control-items-and-qr/16_inspect_modules_inside_a_qr_finder_pattern.xl",
+    "extlibs/xui/charts-control-items-and-qr/17_preserve_a_qr_symbol_after_capacity_rejection.xl",
+    "extlibs/xui/charts-control-items-and-qr/18_inspect_the_quiet_zone_and_foreground_pixels.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 18,
+      "check": {
+        "passed": 18,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 18,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 18,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 18,
+      "check": {
+        "passed": 18,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 18,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 18,
+        "failed": 0
+      }
+    }
+  },
+  "sourceCount": 1901,
+  "platformTotals": {
+    "win_x64": {
+      "checkAndJit": 1697,
+      "aot": 1703,
+      "independentCHosts": 3
+    },
+    "linux_x64": {
+      "checkAndJit": 1258,
+      "aot": 1264,
+      "independentCHosts": 3
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-129-20261204.json",
+    "gitBlob": "c74e56d1bcbe7f746c007916b775957df7aad959",
+    "bytes": 1655045,
+    "sha256": "5e4e2320e17cc80f406645a2e1b3af3a15f9fad1b24f4e7e50ab05b02613347c",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-126-135-index.json"
+  }
+}

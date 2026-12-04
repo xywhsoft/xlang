@@ -1,0 +1,22 @@
+// 内容超出容量后读取原二维码内容
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/charts-control-items-and-qr/17_preserve_a_qr_symbol_after_capacity_rejection.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 false、OK。
+// 练习 把候选内容换成短文字，核对这次写入的结果。
+
+import xui
+from "./fixture.xl" import DataStudy
+
+DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto code = ui.qrCodeNative()
+    code.setVersionRange(1, 1)
+    code.setValue("OK")
+    bool accepted = true
+    try
+        code.setValue("abcdefghijklmnopqrstuvwxyz0123456789")
+    catch Error failure
+        accepted = false
+    end
+    println(accepted)
+    println(code.getValue() ?? "")
+end)

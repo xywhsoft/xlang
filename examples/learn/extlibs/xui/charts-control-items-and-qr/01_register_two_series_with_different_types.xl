@@ -1,0 +1,17 @@
+// 给同一图表添加两种数据系列
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/charts-control-items-and-qr/01_register_two_series_with_different_types.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2、true true。
+// 练习 把第二组改为柱形，再读出类型判断。
+
+import xui
+from "./fixture.xl" import DataStudy
+
+DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto chart = ui.chartNative()
+    auto line = chart.addSeries(xui.XUI_CHART_SERIES_LINE, "Trend")
+    auto samples = chart.addSeries(xui.XUI_CHART_SERIES_SCATTER, "Observations")
+    println(chart.getSeriesCount())
+    println(chart.getSeriesType(line) == xui.XUI_CHART_SERIES_LINE,
+        chart.getSeriesType(samples) == xui.XUI_CHART_SERIES_SCATTER)
+end)

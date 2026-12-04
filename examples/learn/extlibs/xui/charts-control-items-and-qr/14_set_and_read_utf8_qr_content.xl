@@ -1,0 +1,15 @@
+// 设置并读回二维码控件的 UTF-8 内容
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/charts-control-items-and-qr/14_set_and_read_utf8_qr_content.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 示例 7、true。
+// 练习 换一段短文字，核对读回值和生成的模块。
+
+import xui
+from "./fixture.xl" import DataStudy
+
+DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto code = ui.qrCodeNative()
+    code.setValue("示例 7")
+    println(code.getValue() ?? "")
+    println(code.getModuleCount() > 0)
+end)

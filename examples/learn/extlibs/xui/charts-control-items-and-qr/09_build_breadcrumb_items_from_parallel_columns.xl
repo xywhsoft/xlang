@@ -1,0 +1,19 @@
+// 按列写入面包屑的标题、状态和编号
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/charts-control-items-and-qr/09_build_breadcrumb_items_from_parallel_columns.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 3、xlang 30 false。
+// 练习 把录入数量限定为 2，再读取最后一个条目。
+
+import xui
+from "./fixture.xl" import DataStudy
+
+DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto pathBar = ui.breadcrumbNative()
+    int limit = 3
+    pathBar.setItemsColumns(["Home", "Project", "xlang"], [1, 1, 0], [10, 20, 30], size=limit)
+    auto count = pathBar.getItemCount()
+    c_int endIndex = c_int(int(count) - 1)
+    println(count)
+    println(pathBar.getItemText(endIndex) ?? "", pathBar.getItemValue(endIndex),
+        pathBar.getItemClickable(endIndex) != 0)
+end)

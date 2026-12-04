@@ -114,6 +114,13 @@
 | --- | --- | --- |
 | `terminal.xl` | [将文本写入固定终端网格并读回单元格](../terminal/01_read_cells_from_a_fixed_terminal_grid.xl)、[用回车将写入位置移回行首](../terminal/02_overwrite_the_first_cell_with_carriage_return.xl)、[应用 ANSI 前景色并恢复默认色](../terminal/05_apply_an_ansi_palette_color_and_reset_it.xl) | 图册中的窗口用固定 ANSI 文本展示终端。 |
 
+## 图表和二维码
+
+| 图册脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `chart.xl` | [控制数据列长度](../charts-control-items-and-qr/02_choose_an_explicit_prefix_for_unequal_chart_columns.xl)、[通过右键取得样本](../charts-control-items-and-qr/07_route_a_chart_context_click_to_a_sample.xl)、[生成悬停提示](../charts-control-items-and-qr/08_format_a_chart_tooltip_for_a_hovered_sample.xl) | 图册窗口展示折线、提示和右键行为。 |
+| `qrcode.xl` | [设置并读回内容](../charts-control-items-and-qr/14_set_and_read_utf8_qr_content.xl)、[核对前景色与留白](../charts-control-items-and-qr/18_inspect_the_quiet_zone_and_foreground_pixels.xl) | 图册窗口用固定文字和前景、背景色绘制二维码。 |
+
 ## 富文本
 
 | 图册脚本 | 逐课入口 | 原版重点 |

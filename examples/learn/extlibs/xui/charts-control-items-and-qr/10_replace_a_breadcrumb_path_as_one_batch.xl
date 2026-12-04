@@ -1,0 +1,16 @@
+// 批量替换显示中的面包屑路径
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/charts-control-items-and-qr/10_replace_a_breadcrumb_path_as_one_batch.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 1、Saved 74。
+// 练习 将新路径设为 Drafts，确认旧条目已被替换。
+
+import xui
+from "./fixture.xl" import DataStudy
+
+DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto pathBar = ui.breadcrumbNative()
+    pathBar.setItemsColumns(["Home", "Inbox"], [1, 0], [10, 25])
+    pathBar.setItemsColumns(["Saved"], [0], [74])
+    println(pathBar.getItemCount())
+    println(pathBar.getItemText(0) ?? "", pathBar.getItemValue(0))
+end)

@@ -1,0 +1,50 @@
+import xui
+
+export typedef DataBody = func(xui.Context, xui.Widget, xui.Proxy)
+
+export class DataStudy
+    static func rect(c_int x, c_int y, c_int width, c_int height) as xui.Rect
+        xui.Rect bounds
+        bounds.fX = x
+        bounds.fY = y
+        bounds.fW = width
+        bounds.fH = height
+        return bounds
+    end
+
+    static func place(xui.Widget root, xui.Widget control, c_int x, c_int y, c_int width, c_int height)
+        assert control.setRect(DataStudy.rect(x, y, width, height)) == xui.XUI_OK
+        assert root.addChild(control) == xui.XUI_OK
+    end
+
+    static func run(DataBody body)
+        auto proxy = xui.createProxy()
+        try
+            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+            try
+                auto root = ui.widget()
+                root.setFlowMode(xui.XUI_FLOW_ABSOLUTE)
+                assert root.setRect(DataStudy.rect(0, 0, 360, 240)) == xui.XUI_OK
+                assert ui.setRootWidget(root) == xui.XUI_OK
+                ui.setViewportSize(360, 240)
+                body(ui, root, proxy)
+            finally
+                ui.close()
+            end
+        finally
+            proxy.close()
+        end
+    end
+
+    static func plot(xui.Context ui, xui.Widget root, array<c_double> xs, array<c_double> ys) as xui.Chart
+        auto chart = ui.chartNative()
+        chart.setFont(ui.getDefaultFont())
+        chart.setXAxis(xui.XUI_CHART_AXIS_VALUE)
+        chart.setViewRange(0, 10, 0, 10)
+        auto series = chart.addSeries(xui.XUI_CHART_SERIES_LINE, "Samples")
+        chart.setSeriesData(series, xs, ys)
+        DataStudy.place(root, chart, 20, 16, 320, 200)
+        assert ui.layout() == xui.XUI_OK
+        return chart
+    end
+end

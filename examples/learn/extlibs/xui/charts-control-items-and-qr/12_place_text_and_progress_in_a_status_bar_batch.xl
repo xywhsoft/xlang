@@ -1,0 +1,24 @@
+// 批量设置状态栏中的文字与进度区域
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/charts-control-items-and-qr/12_place_text_and_progress_in_a_status_bar_batch.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2、Ready true、true 65。
+// 练习 更改进度列的值，核对右侧读出的进度。
+
+import xui
+from "./fixture.xl" import DataStudy
+
+DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto bar = ui.statusBarNative()
+    bar.setItemsColumns(
+        texts=["Ready", ""],
+        types=[xui.XUI_STATUSBAR_ITEM_TEXT, xui.XUI_STATUSBAR_ITEM_PROGRESS],
+        sections=[xui.XUI_STATUSBAR_SECTION_LEFT, xui.XUI_STATUSBAR_SECTION_RIGHT],
+        states=[c_uint(xui.XUI_STATUSBAR_ITEM_ENABLED), c_uint(xui.XUI_STATUSBAR_ITEM_ENABLED)],
+        values=[0, 0], widths=[160.0, 120.0], flex=[0.0, 0.0],
+        minimum=[0.0, 0.0], maximum=[0.0, 100.0], progress=[0.0, 65.0])
+    auto text, _, left, _, _, _, _, _, _, _, _ = bar.getItem(0)
+    auto _, kind, right, _, _, _, _, _, _, progress, _ = bar.getItem(1)
+    println(bar.getItemCount())
+    println(text ?? "", left == xui.XUI_STATUSBAR_SECTION_LEFT)
+    println(kind == xui.XUI_STATUSBAR_ITEM_PROGRESS and right == xui.XUI_STATUSBAR_SECTION_RIGHT, int(progress))
+end)

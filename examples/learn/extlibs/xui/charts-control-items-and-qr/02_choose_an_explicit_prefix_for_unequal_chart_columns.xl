@@ -1,0 +1,23 @@
+// 给长度不同的数据列指定共同前缀
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/charts-control-items-and-qr/02_choose_an_explicit_prefix_for_unequal_chart_columns.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 false。
+// 练习 把数量改为 2，让库只读取两个下标都存在的点。
+
+import xui
+from "./fixture.xl" import DataStudy
+
+DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto chart = ui.chartNative()
+    chart.setXAxis(xui.XUI_CHART_AXIS_VALUE)
+    auto series = chart.addSeries(xui.XUI_CHART_SERIES_LINE, "Samples")
+    int count = -1
+    bool accepted = true
+    try
+        chart.setSeriesData(series, [c_double(0), c_double(1), c_double(2)],
+            [c_double(3), c_double(7)], size=count)
+    catch Error failure
+        accepted = false
+    end
+    println(accepted)
+end)

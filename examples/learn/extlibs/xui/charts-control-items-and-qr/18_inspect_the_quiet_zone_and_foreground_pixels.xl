@@ -1,0 +1,35 @@
+// 从离屏图像核对二维码留白和前景色
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/charts-control-items-and-qr/18_inspect_the_quiet_zone_and_foreground_pixels.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）及离屏图形后端。
+// 预期逐行输出 ffffffff、102030ff。
+// 练习 换一种深色前景，核对定位图案采样的颜色。
+
+import xui
+from "./fixture.xl" import DataStudy
+import xge
+from "./graphics_fixture.xl" import DataFrame
+
+DataFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto code = ui.qrCodeNative()
+    code.setVersionRange(1, 1)
+    code.setValue("Example")
+    code.setColors(c_uint(0x102030FF), c_uint(0xFFFFFFFF))
+    // 21 个模块和两侧各 4 个模块的留白，每个模块占 4 像素。
+    code.setPadding(c_float(16))
+    DataStudy.place(root, code, 24, 24, 116, 116)
+    assert ui.layout() == xui.XUI_OK
+    auto surface = proxy.createSurfaceRGBA(360, 240, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    try
+        ui.render(surface)
+        assert xge.flush() == xge.XGE_OK
+        auto pixels = Buffer()
+        assert pixels.resize(360 * 240 * 4)
+        proxy.readSurfaceRGBA(surface, pixels)
+        string rgba = pixels.hex()
+        // 留白中心 (32, 32)，左上定位图案第一个模块的中心 (42, 42)。
+        println(string.slice(rgba, (32 * 360 + 32) * 8, 8))
+        println(string.slice(rgba, (42 * 360 + 42) * 8, 8))
+    finally
+        surface.close()
+    end
+end)

@@ -255,6 +255,14 @@
 
 原版窗口示范需要启用 WebView2 的 Windows XUI 构建和匹配的运行时。三个公式示范还要求 `XUI_DOCUMENT_WEB_ASSETS` 指向对应构建附带的 `xui/resources/document_web`，其中包含本地渲染资产。当前默认发布包上的原版验收范围为语法检查。 [默认包的浏览器能力实测](document-objects/README.md#浏览器能力探测)
 
+## 图表、批量条目和二维码
+
+| 原版脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `chart.xl` | [添加不同类型的系列](charts-control-items-and-qr/01_register_two_series_with_different_types.xl)、[控制数据列长度](charts-control-items-and-qr/02_choose_an_explicit_prefix_for_unequal_chart_columns.xl)、[切换坐标范围](charts-control-items-and-qr/03_switch_from_manual_axes_to_automatic_ranges.xl)、[通过右键取得样本](charts-control-items-and-qr/07_route_a_chart_context_click_to_a_sample.xl)、[生成悬停提示](charts-control-items-and-qr/08_format_a_chart_tooltip_for_a_hovered_sample.xl) | 原版在窗口中显示折线，提供提示和右键事件。 |
+| `control_items.xl` | [按列写入面包屑](charts-control-items-and-qr/09_build_breadcrumb_items_from_parallel_columns.xl)、[批量连接菜单](charts-control-items-and-qr/11_attach_two_popup_menus_in_one_menu_bar_batch.xl)、[设置状态栏文字与进度](charts-control-items-and-qr/12_place_text_and_progress_in_a_status_bar_batch.xl) | 原版展示三种控件的批量条目。 |
+| `qrcode.xl` | [读回 UTF-8 内容](charts-control-items-and-qr/14_set_and_read_utf8_qr_content.xl)、[核对版本与模块数](charts-control-items-and-qr/15_read_the_module_count_for_a_fixed_qr_version.xl)、[核对留白和前景色](charts-control-items-and-qr/18_inspect_the_quiet_zone_and_foreground_pixels.xl) | 原版在窗口中绘制指定内容和颜色的二维码。 |
+
 ## 文字塑形、换行与富文本
 
 | 原版脚本 | 逐课入口 | 原版重点 |

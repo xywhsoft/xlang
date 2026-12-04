@@ -1,0 +1,39 @@
+import xge
+import xui
+from "./fixture.xl" import DataBody, DataStudy
+
+export class DataFrame
+    static func run(DataBody body, bool useFont=false)
+        xge.init(360, 240, "Data widgets", c_int(xge.XGE_INIT_OFFSCREEN))
+        try
+            xge.run(func() as c_int
+                assert xge.begin() == xge.XGE_OK
+                try
+                    DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+                        if useFont then
+                            string filename = "font_fixture.ttf"
+                            if not file.exists(filename) then
+                                filename = "examples/learn/extlibs/xui/charts-control-items-and-qr/font_fixture.ttf"
+                            end
+                            auto font = proxy.loadFont(path.abs(filename), c_float(16), c_uint(xui.XUI_FONT_FORMAT_TTF))
+                            try
+                                ui.setDefaultFont(font)
+                                body(ui, root, proxy)
+                            finally
+                                font.close()
+                            end
+                        else
+                            body(ui, root, proxy)
+                        end
+                    end)
+                finally
+                    assert xge.nativeEnd() == xge.XGE_OK
+                end
+                return c_int(1)
+            end)
+        finally
+            xge.setFrameCallback(null)
+            xge.unit()
+        end
+    end
+end

@@ -658,6 +658,8 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 [XUI 图标与资源](xui/icon-assets/README.md)从内置名称和图标分类开始，逐步练习文件与内存来源、选择回调、自绘像素和槽位共享。
 
+[XUI 图表、批量条目和二维码](xui/charts-control-items-and-qr/README.md)从数据列和控件批量设置入手，再练习图表命中、二维码版本和离屏像素核对。
+
 [XUI 文字塑形、换行与富文本](xui/text-shaping-and-layout/README.md)从 UTF-8 簇和光标入手，再核对换行、离屏绘制与跨样式选区。
 
 [XUI 上下文、控件树与资源归属](xui/context-and-ownership/README.md)从父子关系与管理器入手，再练习类型数据、共享单元格、二进制格式和错误观察者。

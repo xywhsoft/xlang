@@ -1,0 +1,20 @@
+// 归一化并清除图表框选范围
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/charts-control-items-and-qr/05_normalize_and_clear_a_chart_brush_range.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2 8 1 7、false。
+// 练习 把第二个横坐标改为 4，再读出归一化后的区间。
+
+import xui
+from "./fixture.xl" import DataStudy
+
+DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto chart = ui.chartNative()
+    chart.setViewRange(0, 10, 0, 10)
+    chart.setBrushRange(8, 2, 7, 1)
+    auto active, lowerX, upperX, lowerY, upperY = chart.getBrushRange()
+    assert active != 0
+    println(int(lowerX), int(upperX), int(lowerY), int(upperY))
+    chart.clearBrushRange()
+    auto retained, _, _, _, _ = chart.getBrushRange()
+    println(retained != 0)
+end)

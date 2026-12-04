@@ -1,0 +1,14 @@
+// 读取二维码定位图案内的单元
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/charts-control-items-and-qr/16_inspect_modules_inside_a_qr_finder_pattern.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 1 0 1。
+// 练习 把第二个读点移到定位图案的深色中心块。
+
+import xui
+from "./fixture.xl" import DataStudy
+
+DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto code = ui.qrCodeNative()
+    code.setValue("Example")
+    println(code.getModule(0, 0), code.getModule(1, 1), code.getModule(3, 3))
+end)

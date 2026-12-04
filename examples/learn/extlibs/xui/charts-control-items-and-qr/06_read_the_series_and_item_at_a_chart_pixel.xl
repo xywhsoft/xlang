@@ -1,0 +1,21 @@
+// 从图表像素读取命中的系列与数据下标
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/charts-control-items-and-qr/06_read_the_series_and_item_at_a_chart_pixel.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）及离屏图形后端。使用同目录的测试字体。
+// 预期逐行输出 true、0 1。
+// 练习 把采样点换到第三项，核对返回的数据下标。
+
+import xui
+from "./fixture.xl" import DataStudy
+import xge
+from "./graphics_fixture.xl" import DataFrame
+
+DataFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto xs = [c_double(2), c_double(5), c_double(8)]
+    auto ys = [c_double(2), c_double(6), c_double(9)]
+    auto chart = DataStudy.plot(ui, root, xs, ys)
+    int chosen = 1
+    auto point = chart.dataToPixel(xs[chosen], ys[chosen])
+    auto hit = chart.hitTest(point.fX, point.fY)
+    println(hit.iPart == xui.XUI_CHART_HIT_SERIES)
+    println(hit.iSeries, hit.iItem)
+end, useFont=true)

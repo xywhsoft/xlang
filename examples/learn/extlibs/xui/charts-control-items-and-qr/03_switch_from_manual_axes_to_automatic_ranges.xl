@@ -1,0 +1,24 @@
+// 把手动坐标范围恢复为自动范围
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/charts-control-items-and-qr/03_switch_from_manual_axes_to_automatic_ranges.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 0 8、true false。
+// 练习 保留手动范围，重新读取切换后的手动标记。
+
+import xui
+from "./fixture.xl" import DataStudy
+
+DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto chart = ui.chartNative()
+    chart.setXAxis(xui.XUI_CHART_AXIS_VALUE)
+    auto series = chart.addSeries(xui.XUI_CHART_SERIES_LINE, "Samples")
+    chart.setSeriesData(series, [c_double(1), c_double(3)], [c_double(2), c_double(7)])
+    chart.setViewRange(0, 4, 0, 8)
+    auto manualBefore, _, _, lower, upper = chart.getViewRange()
+    println(int(lower), int(upper))
+    bool reset = true
+    if reset then
+        chart.resetViewRange()
+    end
+    auto manualAfter, _, _, _, _ = chart.getViewRange()
+    println(manualBefore != 0, manualAfter != 0)
+end)

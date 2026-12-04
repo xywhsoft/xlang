@@ -1,0 +1,25 @@
+// 在一次批量设置中给菜单栏连接两个子菜单
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/charts-control-items-and-qr/11_attach_two_popup_menus_in_one_menu_bar_batch.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 Help 20、3。
+// 练习 读取第一行，核对子菜单中的命令编号。
+
+import xui
+from "./fixture.xl" import DataStudy
+from xui import Menu
+
+DataStudy.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto fileMenu = ui.menuNative()
+    fileMenu.addItem("Open", value=1)
+    auto helpMenu = ui.menuNative()
+    helpMenu.addItem("About", value=3)
+    auto bar = ui.menuBarNative()
+    bar.setItemsColumns(["File", "Help"], [1, 1], [10, 20], [0, 0], [fileMenu, helpMenu])
+
+    int requested = 1
+    auto caption, _, value, _, popup, _ = bar.getItem(c_int(requested))
+    println(caption ?? "", value)
+    auto chosen = popup as Menu
+    auto _, _, _, _, command, _, _ = chosen.getItem(0)
+    println(command)
+end)

@@ -9859,6 +9859,269 @@
         ]
       },
       {
+        "path": "extlibs/xui/charts-control-items-and-qr/01_register_two_series_with_different_types.xl",
+        "title": "给同一图表添加两种数据系列",
+        "stdout": "2\ntrue true\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/02_choose_an_explicit_prefix_for_unequal_chart_columns.xl",
+        "title": "给长度不同的数据列指定共同前缀",
+        "stdout": "false\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/03_switch_from_manual_axes_to_automatic_ranges.xl",
+        "title": "把手动坐标范围恢复为自动范围",
+        "stdout": "0 8\ntrue false\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/04_hide_one_series_without_removing_it.xl",
+        "title": "隐藏一个系列并保留其编号",
+        "stdout": "2\ntrue false\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/05_normalize_and_clear_a_chart_brush_range.xl",
+        "title": "归一化并清除图表框选范围",
+        "stdout": "2 8 1 7\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/06_read_the_series_and_item_at_a_chart_pixel.xl",
+        "title": "从图表像素读取命中的系列与数据下标",
+        "stdout": "true\n0 1\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/07_route_a_chart_context_click_to_a_sample.xl",
+        "title": "通过右键事件取得图表中的样本下标",
+        "stdout": "Sample 2\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/08_format_a_chart_tooltip_for_a_hovered_sample.xl",
+        "title": "为悬停的样本生成图表提示",
+        "stdout": "Sample 2\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/09_build_breadcrumb_items_from_parallel_columns.xl",
+        "title": "按列写入面包屑的标题、状态和编号",
+        "stdout": "3\nxlang 30 false\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/10_replace_a_breadcrumb_path_as_one_batch.xl",
+        "title": "批量替换显示中的面包屑路径",
+        "stdout": "1\nSaved 74\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/11_attach_two_popup_menus_in_one_menu_bar_batch.xl",
+        "title": "在一次批量设置中给菜单栏连接两个子菜单",
+        "stdout": "Help 20\n3\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/12_place_text_and_progress_in_a_status_bar_batch.xl",
+        "title": "批量设置状态栏中的文字与进度区域",
+        "stdout": "2\nReady true\ntrue 65\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/13_bound_an_updated_status_bar_progress_value.xl",
+        "title": "更新进度时检查状态栏的上限",
+        "stdout": "65\n100\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/14_set_and_read_utf8_qr_content.xl",
+        "title": "设置并读回二维码控件的 UTF-8 内容",
+        "stdout": "示例 7\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/15_read_the_module_count_for_a_fixed_qr_version.xl",
+        "title": "用固定版本核对二维码的模块数",
+        "stdout": "2 25\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/16_inspect_modules_inside_a_qr_finder_pattern.xl",
+        "title": "读取二维码定位图案内的单元",
+        "stdout": "1 0 1\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/17_preserve_a_qr_symbol_after_capacity_rejection.xl",
+        "title": "内容超出容量后读取原二维码内容",
+        "stdout": "false\nOK\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/charts-control-items-and-qr/18_inspect_the_quiet_zone_and_foreground_pixels.xl",
+        "title": "从离屏图像核对二维码留白和前景色",
+        "stdout": "ffffffff\n102030ff\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
         "path": "extlibs/xui/text-shaping-and-layout/01_shape_a_short_string_and_read_its_metrics.xl",
         "title": "塑形一段短文字并读取尺寸",
         "stdout": "2\ntrue true\n",
