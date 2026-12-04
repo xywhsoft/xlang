@@ -30,7 +30,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 3 | `xpop3` | `xmail` | 从旧组合包迁移 POP3 |
 | 3 | `xsmtp` | `xmail` | 从旧组合包迁移 SMTP |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
-| 4 | `xmqtt` | | 145 个原生入口已纳入双端动态库与静态归档候选。TCP 客户端支持数字地址、主机名解析、有序端点回退、显式会话重连、磁盘恢复和 MQTT 5 增强认证。TLS、WebSocket、自动重连、服务端和旧 `mqtt` 迁移继续验收 |
+| 4 | `xmqtt` | | 166 个原生入口已纳入双端动态库与静态归档候选。TCP 和 TLS 客户端支持数字地址、主机名拨号、预设端点、会话和持久化，以及 MQTT 5 增强认证。TLS 支持证书验证、双向认证和 TLS 1.3 票据交接。WebSocket、应用 ACK/Inbox、自动重连、服务端和旧 `mqtt` 迁移继续验收 |
 | 4 | `xredis` | | 核对并替换旧 `redis` |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
@@ -77,6 +77,8 @@ TCP 客户端沿用标准库 `NetEngine`。请求接纳、协议结果和物理�
 普通、会话、持久化客户端均可通过标准库 `NetResolver` 或已经准备好的 `NetAddressList` 拨号。语言层回环验收覆盖取消、统一握手时限、端点尝试上限、传输错误、重放及持久化 END。测量分别记录两种拨号的输入准备与提交、就绪和物理退役。 [TCP 拨号候选回执](../dev/release-materials/provenance/xrt-xmqtt-tcp-dial-candidate-20261205.json)
 
 增强认证覆盖普通、会话和持久化客户端各自的三种 TCP 入口。回环验收包括跨线程票据交接、拒绝与超时、初次认证期间隔离早到的消息、同步和异步重新认证，以及本地确认前的会话和日志隔离。 [TCP 增强认证候选回执](../dev/release-materials/provenance/xrt-xmqtt-tcp-auth-candidate-20261205.json)
+
+TLS 客户端覆盖普通、Session 和 Store 的三种接入方式及对应 MQTT 5 增强认证。使用标准库 TLS 配置及验证策略，验证 TLS 1.2/1.3 双向认证、名称拒绝、凭据跨 Engine 交接及真实恢复握手。 [TLS 客户端候选回执](../dev/release-materials/provenance/xrt-xmqtt-tls-client-candidate-20261205.json)
 
 ## 验收
 

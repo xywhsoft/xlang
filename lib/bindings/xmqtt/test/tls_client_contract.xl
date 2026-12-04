@@ -1,0 +1,162 @@
+import xmqtt
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+class TicketCache
+    TlsResume? saved
+end
+
+func ticketServer(TicketCache cache) as TlsServerContext
+    return lessonServerContext().withResumeLookup(func(TlsResumeRequest request) as TlsResume?
+        if request.ticket == b"mqtt-local" then return cache.saved end
+        return null
+    end)
+end
+
+func expectReady(xmqtt.Client client, c_uint expected)
+    auto ready = client.ready()
+    assert(ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK)
+    auto available, status = ready.poll()
+    assert(available == 1 and status.Status == expected)
+    if expected == xmqtt.XMQTT_STATUS_OK then
+        ready.raiseCause()
+    else
+        assert(status.HasCause)
+    end
+    ready.close()
+end
+
+func expectConnect(TlsStream peer, xmqtt.Client client)
+    bytes data = b""
+    while data.length < 2 or data.length < int(data[1]) + 2
+        auto chunk = peer.recv(64, 10000)
+        assert(chunk.length > 0)
+        data = data + chunk
+    end
+    assert(data[0] == 0x10 and data[1] < 128)
+    bytes response = b"\x20\x03\x00\x00\x00"
+    assert(peer.send(response, -1, 10000) == response.length)
+    expectReady(client, xmqtt.XMQTT_STATUS_OK)
+end
+
+func closeClient(xmqtt.Client client)
+    client.abort()
+    assert(client.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK)
+    client.close()
+end
+
+func makeEngine() as NetEngine
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    return engine
+end
+
+func rejectName(xmqtt.Packet packet)
+    auto engine = makeEngine()
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext())
+    auto client = xmqtt.Client.allocate()
+    auto options = xmqtt.Client.tlsDefaults()
+    bool missingName = false
+    try
+        client.tlsConnect(engine, listener.local(), uint64(0), xmqtt.Client.defaults(), options, lessonClientContext(),
+            "", "", packet)
+    catch Error
+        missingName = true
+    end
+    assert(missingName)
+    client.tlsConnect(engine, listener.local(), uint64(0), xmqtt.Client.defaults(), options, lessonClientContext(),
+        "localhost", "another.invalid", packet)
+    expectReady(client, xmqtt.XMQTT_STATUS_TRANSPORT)
+    assert(not client.tlsResumeInfo().Established)
+    closeClient(client)
+    listener.close()
+    engine.close()
+    assert(engine.wait(10000))
+end
+
+func obtainTicket(xmqtt.Packet packet, TicketCache cache) as xmqtt.ClientTlsResumeTicket
+    auto engine = makeEngine()
+    auto context = ticketServer(cache)
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), context)
+    auto resolver = NetResolver()
+    auto client = xmqtt.Client.allocate()
+    auto options = xmqtt.Client.tlsDefaults()
+    options.Dial.Family = c_uint(4)
+    client.tlsDial(engine, resolver, "localhost", c_ushort(listener.local().port), uint64(0), xmqtt.Client.defaults(),
+        options, lessonClientContext().withTicketCapacity(1), "", "", packet)
+    auto peer = listener.accept(10000)
+    expectConnect(peer, client)
+    auto empty = client.tlsResumeInfo()
+    assert(empty.Enabled and empty.Established and not empty.Resumed and empty.CachedBytes == c_size(0))
+    assert(client.takeTlsResume() == null)
+
+    auto issued = peer.issueTicket(b"mqtt-local", 90, 999)
+    assert(issued.status == TlsResult.ok)
+    cache.saved = issued.resume
+    uint64 deadline = time.monotonic() + uint64(10000)
+    while client.tlsResumeInfo().Captured == uint64(0) and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    auto before = client.tlsResumeInfo()
+    assert(before.Captured == uint64(1) and before.CachedBytes > c_size(0))
+    client.abort()
+    assert(client.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK)
+    auto ticket = client.takeTlsResume()
+    if ticket == null then throw ValueError("no TLS credential after MQTT client retirement") end
+    assert(client.tlsResumeInfo().CachedBytes == c_size(0))
+    assert(client.takeTlsResume() == null)
+    client.close()
+    peer.close()
+    listener.close()
+    resolver.close()
+    assert(resolver.wait(10000))
+    engine.close()
+    assert(engine.wait(10000))
+    return ticket
+end
+
+func resumeConnection(xmqtt.Packet packet, TicketCache cache, xmqtt.ClientTlsResumeTicket ticket)
+    auto engine = makeEngine()
+    auto context = ticketServer(cache)
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), context)
+    auto client = xmqtt.Client.allocate()
+    auto options = xmqtt.Client.tlsDefaults()
+    options.ResumeOnly = true
+    auto addresses = NetAddressList([listener.local()])
+    auto identity = xmqtt.ClientTlsIdentity.fromIdentity(context.identity)
+    bool incompatible = false
+    try
+        client.tlsDialAddresses(engine, addresses, uint64(0), xmqtt.Client.defaults(), options,
+            lessonClientContext(), "localhost", "", packet, null, null, null, identity, ticket)
+    catch Error
+        incompatible = true
+    end
+    identity.close()
+    assert(incompatible)
+
+    client.tlsDialAddresses(engine, addresses, uint64(0), xmqtt.Client.defaults(), options,
+        lessonClientContext(), "localhost", "", packet, null, null, null, null, ticket)
+    ticket.close()
+    auto peer = listener.accept(10000)
+    expectConnect(peer, client)
+    assert(client.tlsResumeInfo().Resumed)
+    closeClient(client)
+    peer.close()
+    listener.close()
+    engine.close()
+    assert(engine.wait(10000))
+end
+
+func main(...) as int
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = true
+    packet.setConnect(connect, b"mqtt-tls-contract")
+    rejectName(packet)
+    auto cache = TicketCache()
+    auto ticket = obtainTicket(packet, cache)
+    resumeConnection(packet, cache, ticket)
+    packet.close()
+    println("xmqtt TLS certificate validation and resumed handshake passed")
+    return 0
+end

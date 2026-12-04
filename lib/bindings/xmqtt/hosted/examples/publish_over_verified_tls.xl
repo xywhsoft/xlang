@@ -1,0 +1,82 @@
+import xmqtt
+from "./tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+// 运行配套候选包中的此文件。对端只监听回环地址，并使用教学 CA。
+// 预期输出 verified localhost 和 peer acknowledged tea，各占一行。
+func take(TlsStream peer, int count) as bytes
+    bytes data = b""
+    while data.length < count
+        bytes part = peer.recv(count - data.length, 10000)
+        assert(part.length > 0)
+        data = data + part
+    end
+    return data
+end
+
+func shortPacket(TlsStream peer) as bytes
+    auto head = take(peer, 2)
+    // 教学对端只接收剩余长度可用一个字节表示的报文。
+    assert(head[1] < 128)
+    return head + take(peer, int(head[1]))
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext())
+    auto client = xmqtt.Client.allocate()
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = true
+    packet.setConnect(connect, b"tls-lesson")
+
+    // 连接数字地址时，明确指定证书 DNS 名称。TLS 上下文决定 CA 和验证策略。
+    client.tlsConnect(engine, listener.local(), uint64(0), xmqtt.Client.defaults(), xmqtt.Client.tlsDefaults(),
+        lessonClientContext(), "localhost", "", packet)
+    auto ready = client.ready()
+    auto peer = listener.accept(10000)
+    auto decoded = xmqtt.Packet.open(c_size(0), c_size(0))
+    assert(decoded.read5(shortPacket(peer), xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE)
+    assert(decoded.info().Type == xmqtt.XMQTT_PACKET_CONNECT)
+    // TLS 已建立。MQTT 仍需等待对端发送 CONNACK。
+    assert(client.tlsResumeInfo().Established)
+    assert(ready.waitFor(int64(0)) == xmqtt.XMQTT_WAIT_TIMEOUT)
+    bytes connack = b"\x20\x03\x00\x00\x00"
+    assert(peer.send(connack, -1, 10000) == connack.length)
+    assert(ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK)
+    ready.raiseCause()
+    auto available, status = ready.poll()
+    assert(available == 1 and status.Status == xmqtt.XMQTT_STATUS_OK)
+    println("verified localhost")
+
+    // QoS 1 的 Future 只有读到同编号 PUBACK 才报告对端已接纳。
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    packet.setHeader(c_uchar(2), c_ushort(7))
+    packet.setPublish(b"tea/stock", b"tea")
+    auto result = xmqtt.ClientWrite.allocate()
+    assert(client.publishAsync(packet, null, result, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    assert(decoded.read5(shortPacket(peer), xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE)
+    assert(decoded.info().Identifier == 7 and decoded.copyPayload() == b"tea")
+    bytes puback = b"\x40\x02\x00\x07"
+    assert(peer.send(puback, -1, 10000) == puback.length)
+    assert(result.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK)
+    result.raiseCause()
+    auto written, outcome = result.poll()
+    assert(written == 1 and outcome.Delivery == xmqtt.XMQTT_PEER_ACCEPTED)
+    println("peer acknowledged", encoding.decodeUtf8(decoded.copyPayload()))
+
+    assert(client.disconnectAsync(null, null, result, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    assert(shortPacket(peer) == b"\xe0\x00")
+    peer.close()
+    assert(client.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK)
+    client.close()
+    result.close()
+    ready.close()
+    decoded.close()
+    packet.close()
+    listener.close()
+    engine.close()
+    assert(engine.wait(10000))
+    return 0
+end

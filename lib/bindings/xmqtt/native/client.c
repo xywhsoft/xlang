@@ -4,6 +4,7 @@
 #include "xmqtt_worker_internal.h"
 #include <__xl_runtime/xl6_execution_resource.h>
 #include <__xl_runtime/xl6_native_handle.h>
+#include <xl_foreign_net.h>
 #include <string.h>
 
 struct XL6XmqttClient {
@@ -19,6 +20,14 @@ struct XL6XmqttClient {
     XL6_ExecutionResourceV1* resolverOwner;
 };
 
+typedef struct ClientTlsInput {
+    const XL6XmqttClientTlsOptions* options;
+    const xvalue* context;
+    xtlsidentity* identity;
+    xtlsresume* resume;
+    xstrview serverName, verifyName;
+} ClientTlsInput;
+
 typedef struct ClientEndpoint {
     xvalue* value;
     const xmqttclientdialconfig* dial;
@@ -26,6 +35,7 @@ typedef struct ClientEndpoint {
     uint16 port;
     bool hostname;
     const xmqttauthconfig* auth;
+    const ClientTlsInput* tls;
 } ClientEndpoint;
 
 static bool clientError(cstr message)
@@ -54,6 +64,21 @@ int xl6XmqttClientDialDefaults(xmqttclientdialconfig* output)
 int xl6XmqttClientAuthDefaults(xmqttauthconfig* output)
 {
     return xmqttAuthConfigInit(output);
+}
+
+int xl6XmqttClientTlsDefaults(XL6XmqttClientTlsOptions* output)
+{
+    xmqttclienttlsconfig native;
+    if (!xmqttClientTlsConfigInit(&native)) return 0;
+    xtlsclientauthconfigv1 identity;
+    xrtTlsClientAuthConfigInitV1(&identity);
+    *output = (XL6XmqttClientTlsOptions){
+        .Stream = native.Stream, .Dial = native.Dial, .MaxMetadataBytes = native.MaxMetadataBytes,
+        .ServerNameFromHost = native.ServerNameFromHost, .MaxCertificates = identity.MaxCertificates,
+        .MaxCertificateBytes = identity.MaxCertificateBytes, .MaxTranscriptBytes = identity.MaxTranscriptBytes,
+        .RequireCertificate = identity.RequireCertificate, .ResumeOnly = native.Session.ResumeOnly
+    };
+    return 1;
 }
 
 int xl6XmqttClientAllocate(XL6XmqttClient** output)
@@ -144,6 +169,43 @@ static bool borrowHandle(xvalue* value, const XL6_NativeHandlePolicyV1* policy, 
     return xl6NativeHandleAccessBeginV1(handle, policy, XL6_NATIVE_HANDLE_ACCESS_CALL_V1, access);
 }
 
+static bool releaseTlsIdentity(void* raw)
+{
+    xrtTlsIdentityRelease(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XmqttClientTlsIdentityPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xmqtt.client.tls.identity", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = releaseTlsIdentity, .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
+};
+
+static bool releaseTlsResume(void* raw)
+{
+    xrtTlsResumeRelease(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XmqttClientTlsResumeTicketPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xmqtt.client.tls.resume", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = releaseTlsResume, .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
+};
+
+int xl6XmqttClientTlsIdentityFrom(xvalue* identity, xtlsidentity** output)
+{
+    XL6_NativeHandleAccessV1 access = {0};
+    if (!borrowHandle(identity, xl6TlsIdentityHandlePolicyV1Get(), &access)) return -1;
+    xtlsidentity* owned = xrtTlsIdentityRetain(access.raw);
+    if (!xl6NativeHandleAccessEndV1(&access) || !owned) {
+        xrtTlsIdentityRelease(owned);
+        return -1;
+    }
+    *output = owned;
+    return 0;
+}
+
 static bool submitAuthenticated(const ClientEndpoint* target, void* address, xnetresolver* resolver,
     xnetengine* engine, uint64 affinity, const xmqttclientconfig* config, xmqttsession* session,
     const xmqttclientstoreconfig* store, const xmqttpacket* request, xmqttclient** result)
@@ -195,56 +257,92 @@ static bool submitConnect(const ClientEndpoint* target, void* address, xnetresol
     return xmqttClientConnect(engine, address, affinity, config, request, result);
 }
 
+typedef struct ClientAdmission {
+    XL6XmqttClient* client;
+    const ClientEndpoint* target;
+    uint64 affinity;
+    const XL6XmqttClientConfig* config;
+    XL6XmqttPacket* packet;
+    XL6XmqttProperties *properties, *will;
+    xmqttclientnotify notify;
+    void* data;
+    const XL6XmqttClientCallbackOwner* owner;
+    xmqttsession* session;
+    const xmqttclientstoreconfig* store;
+} ClientAdmission;
+
+static bool submitTls(const ClientAdmission* call, const xtlsclientconfig* sessionOptions, void* address,
+    xnetresolver* resolver, xnetengine* engine, const xmqttclientconfig* config, const xmqttpacket* request);
+
+static bool admitConnection(xnetengine* engine, const xtlsclientconfig* tls, void* raw)
+{
+    const ClientAdmission* call = raw;
+    XL6XmqttClient* client = call->client;
+    const ClientEndpoint* target = call->target;
+    if (!engine) return clientError("MQTT connection requires a running NetEngine");
+    XL6_NativeHandleAccessV1 addressAccess = {0};
+    const XL6_NativeHandlePolicyV1* policy = target->hostname ? xl6NetResolverHandlePolicyV1Get() :
+        target->dial ? xl6NetAddressListHandlePolicyV1Get() : xl6NetAddressHandlePolicyV1Get();
+    if (!borrowHandle(target->value, policy, &addressAccess)) return false;
+    XL6_ExecutionScopeV1 resolverScope = {0};
+    XL6XmqttPacketLoan packetLoan;
+    XL6XmqttPropertyLoans propertyLoans = {0};
+    bool connected = false, targetReady = !target->hostname;
+    if (target->hostname && xl6ExecutionResourceEnterV1(addressAccess.raw, true, &resolverScope)) {
+        if (resolverScope.resolver) {
+            client->resolverOwner = xl6ExecutionResourceRetainV1(addressAccess.raw);
+            targetReady = client->resolverOwner != NULL;
+        } else clientError("MQTT hostname dialing requires an open NetResolver");
+    }
+    if (targetReady && xl6XmqttPacketBorrowDescriptor(call->packet, &packetLoan)) {
+        xmqttpacket prepared;
+        const xmqttpacket* request = xl6XmqttWithProperties(packetLoan.descriptor, call->properties, call->will,
+            &propertyLoans, &prepared);
+        if (request && (!call->notify || holdCallback(&client->owner, call->owner))) {
+            xmqttclientconfig options;
+            memcpy(&options, call->config, offsetof(xmqttclientconfig, Notify));
+            options.CloseTimeout = call->config->CloseTimeout;
+            options.Notify = call->notify;
+            options.User = call->data;
+            connected = tls
+                ? submitTls(call, tls, addressAccess.raw, resolverScope.resolver, engine, &options, request)
+                : submitConnect(target, addressAccess.raw, resolverScope.resolver, engine, call->affinity,
+                    &options, call->session, call->store, request, &client->native);
+            if (!client->native) dropCallback(&client->owner);
+        }
+        xl6XmqttEndPropertyLoans(&propertyLoans);
+        xl6XmqttPacketEndDescriptor(call->packet);
+    }
+    if (resolverScope.resource) xl6ExecutionResourceLeaveV1(&resolverScope);
+    bool ended = xl6NativeHandleAccessEndV1(&addressAccess);
+    return connected && ended;
+}
+
 static bool connectTcp(XL6XmqttClient* client, xvalue* engine, const ClientEndpoint* target, uint64 affinity,
     const XL6XmqttClientConfig* config, XL6XmqttPacket* packet, XL6XmqttProperties* properties,
     XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner,
     xmqttsession* session, const xmqttclientstoreconfig* store)
 {
     if (client->native) return clientError("MQTT client already owns a connection");
-    XL6_NativeHandleAccessV1 engineAccess = {0}, addressAccess = {0};
+    ClientAdmission call = {client, target, affinity, config, packet, properties, will, notify, data, owner,
+        session, store};
+    if (target->tls) {
+        if (!target->tls->context || xrtValueType(target->tls->context) == XVALUE_NULL)
+            return clientError("MQTT TLS requires a client context");
+        const xstrview handle = XRT_STR_LITERAL("handle");
+        const xvalue* engineHandle = xrtValueObjectGet(engine, handle);
+        const xvalue* tlsHandle = xrtValueObjectGet(target->tls->context, handle);
+        if (!engineHandle || !tlsHandle) return false;
+        return xl6ForeignNetClientVisitV1(engineHandle, tlsHandle, admitConnection, &call);
+    }
+    XL6_NativeHandleAccessV1 engineAccess = {0};
     if (!borrowHandle(engine, xl6NetEngineHandlePolicyV1Get(), &engineAccess)) return false;
-    const XL6_NativeHandlePolicyV1* policy = target->hostname ? xl6NetResolverHandlePolicyV1Get() :
-        target->dial ? xl6NetAddressListHandlePolicyV1Get() : xl6NetAddressHandlePolicyV1Get();
-    if (!borrowHandle(target->value, policy, &addressAccess)) {
-        (void)xl6NativeHandleAccessEndV1(&engineAccess);
-        return false;
-    }
-    XL6_ExecutionScopeV1 scope = {0}, resolverScope = {0};
-    XL6XmqttPacketLoan packetLoan;
-    XL6XmqttPropertyLoans propertyLoans = {0};
-    bool connected = false;
+    XL6_ExecutionScopeV1 scope = {0};
     bool entered = xl6ExecutionResourceEnterV1(engineAccess.raw, true, &scope);
-    if (entered && !scope.engine) clientError("MQTT connection requires a running NetEngine");
-    bool targetReady = !target->hostname;
-    if (entered && scope.engine && target->hostname &&
-        xl6ExecutionResourceEnterV1(addressAccess.raw, true, &resolverScope)) {
-        if (resolverScope.resolver) {
-            client->resolverOwner = xl6ExecutionResourceRetainV1(addressAccess.raw);
-            targetReady = client->resolverOwner != NULL;
-        } else clientError("MQTT hostname dialing requires an open NetResolver");
-    }
-    if (entered && scope.engine && targetReady && xl6XmqttPacketBorrowDescriptor(packet, &packetLoan)) {
-        xmqttpacket prepared;
-        const xmqttpacket* request = xl6XmqttWithProperties(packetLoan.descriptor, properties, will, &propertyLoans,
-            &prepared);
-        if (request && (!notify || holdCallback(&client->owner, owner))) {
-            xmqttclientconfig options;
-            memcpy(&options, config, offsetof(xmqttclientconfig, Notify));
-            options.CloseTimeout = config->CloseTimeout;
-            options.Notify = notify;
-            options.User = data;
-            connected = submitConnect(target, addressAccess.raw, resolverScope.resolver, scope.engine, affinity,
-                &options, session, store, request, &client->native);
-            if (!connected) dropCallback(&client->owner);
-        }
-        xl6XmqttEndPropertyLoans(&propertyLoans);
-        xl6XmqttPacketEndDescriptor(packet);
-    }
-    if (resolverScope.resource) xl6ExecutionResourceLeaveV1(&resolverScope);
+    bool connected = entered && admitConnection(scope.engine, NULL, &call);
     if (entered) xl6ExecutionResourceLeaveV1(&scope);
-    bool addressEnded = xl6NativeHandleAccessEndV1(&addressAccess);
     bool engineEnded = xl6NativeHandleAccessEndV1(&engineAccess);
-    return connected && addressEnded && engineEnded;
+    return connected && engineEnded;
 }
 
 bool xl6XmqttClientConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
@@ -347,7 +445,7 @@ bool xl6XmqttClientDial(XL6XmqttClient* client, xvalue* engine, xvalue* resolver
     const XL6XmqttClientCallbackOwner* owner)
 {
     if (client->native) return clientError("MQTT client already owns a connection");
-    const ClientEndpoint target = {resolver, dial, host, port, true, NULL};
+    const ClientEndpoint target = {.value = resolver, .dial = dial, .host = host, .port = port, .hostname = true, .auth = NULL};
     bool connected = connectTcp(client, engine, &target, affinity, config, packet, properties, will,
         notify, data, owner, NULL, NULL);
     if (!client->native) releaseDependencies(client);
@@ -368,7 +466,7 @@ bool xl6XmqttClientDialSession(XL6XmqttClient* client, xvalue* engine, xvalue* r
     XL6XmqttPacket* packet, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
     const XL6XmqttClientCallbackOwner* owner)
 {
-    const ClientEndpoint target = {resolver, dial, host, port, true, NULL};
+    const ClientEndpoint target = {.value = resolver, .dial = dial, .host = host, .port = port, .hostname = true, .auth = NULL};
     return connectSession(client, engine, &target, affinity, config, session, packet, properties, will, notify, data, owner);
 }
 
@@ -387,7 +485,7 @@ bool xl6XmqttClientDialStore(XL6XmqttClient* client, xvalue* engine, xvalue* res
     XL6XmqttPacket* packet, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify,
     void* data, const XL6XmqttClientCallbackOwner* owner)
 {
-    const ClientEndpoint target = {resolver, dial, host, port, true, NULL};
+    const ClientEndpoint target = {.value = resolver, .dial = dial, .host = host, .port = port, .hostname = true, .auth = NULL};
     return connectStore(client, engine, &target, affinity, config, session, writer, clock, clockData,
         clockOwner, packet, properties, will, notify, data, owner);
 }
@@ -438,7 +536,7 @@ bool xl6XmqttClientDialAuth(XL6XmqttClient* client, xvalue* engine, xvalue* reso
     const XL6XmqttClientCallbackOwner* owner)
 {
     if (client->native) return clientError("MQTT client already owns a connection");
-    const ClientEndpoint target = {resolver, dial, host, port, true, auth};
+    const ClientEndpoint target = {.value = resolver, .dial = dial, .host = host, .port = port, .hostname = true, .auth = auth};
     bool connected = connectTcp(client, engine, &target, affinity, config, packet, properties, will,
         notify, data, owner, NULL, NULL);
     if (!client->native) releaseDependencies(client);
@@ -459,7 +557,7 @@ bool xl6XmqttClientDialSessionAuth(XL6XmqttClient* client, xvalue* engine, xvalu
     XL6_ForeignView* session, XL6XmqttPacket* packet, XL6XmqttProperties* properties, XL6XmqttProperties* will,
     xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner)
 {
-    const ClientEndpoint target = {resolver, dial, host, port, true, auth};
+    const ClientEndpoint target = {.value = resolver, .dial = dial, .host = host, .port = port, .hostname = true, .auth = auth};
     return connectSession(client, engine, &target, affinity, config, session, packet, properties, will, notify, data, owner);
 }
 
@@ -478,7 +576,7 @@ bool xl6XmqttClientDialStoreAuth(XL6XmqttClient* client, xvalue* engine, xvalue*
     const XL6XmqttClientCallbackOwner* clockOwner, XL6XmqttPacket* packet, XL6XmqttProperties* properties,
     XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner)
 {
-    const ClientEndpoint target = {resolver, dial, host, port, true, auth};
+    const ClientEndpoint target = {.value = resolver, .dial = dial, .host = host, .port = port, .hostname = true, .auth = auth};
     return connectStore(client, engine, &target, affinity, config, session, writer, clock, clockData,
         clockOwner, packet, properties, will, notify, data, owner);
 }
@@ -494,9 +592,338 @@ bool xl6XmqttClientDialAddressesStoreAuth(XL6XmqttClient* client, xvalue* engine
         clockOwner, packet, properties, will, notify, data, owner);
 }
 
+static bool dispatchTls(const ClientAdmission* call, const xmqttclienttlsconfig* options, void* address,
+    xnetresolver* resolver, xnetengine* engine, const xmqttclientconfig* config, const xmqttpacket* request)
+{
+    const ClientEndpoint* target = call->target;
+    if (!target->dial) {
+        if (call->store) {
+            if (target->auth) return xmqttClientTlsConnectStoreAuth(engine, address, call->affinity, config, options,
+                target->auth, call->session, call->store, request, &call->client->native);
+            return xmqttClientTlsConnectStore(engine, address, call->affinity, config, options, call->session, call->store, request, &call->client->native);
+        }
+        if (call->session) {
+            if (target->auth) return xmqttClientTlsConnectSessionAuth(engine, address, call->affinity, config, options, target->auth, call->session, request, &call->client->native);
+            return xmqttClientTlsConnectSession(engine, address, call->affinity, config, options, call->session, request, &call->client->native);
+        }
+        if (target->auth) return xmqttClientTlsConnectAuth(engine, address, call->affinity, config, options, target->auth, request, &call->client->native);
+        return xmqttClientTlsConnect(engine, address, call->affinity, config, options, request, &call->client->native);
+    }
+    if (target->hostname) {
+        if (call->store) {
+            if (target->auth) return xmqttClientTlsDialStoreAuth(engine, resolver, target->host, target->port, call->affinity, config,
+                options, target->auth, call->session, call->store, request, &call->client->native);
+            return xmqttClientTlsDialStore(engine, resolver, target->host, target->port, call->affinity, config,
+                options, call->session, call->store, request, &call->client->native);
+        }
+        if (call->session) {
+            if (target->auth) return xmqttClientTlsDialSessionAuth(engine, resolver, target->host, target->port, call->affinity, config,
+                options, target->auth, call->session, request, &call->client->native);
+            return xmqttClientTlsDialSession(engine, resolver, target->host, target->port, call->affinity,
+                config, options, call->session, request, &call->client->native);
+        }
+        if (target->auth) return xmqttClientTlsDialAuth(engine, resolver, target->host, target->port, call->affinity,
+            config, options, target->auth, request, &call->client->native);
+        return xmqttClientTlsDial(engine, resolver, target->host, target->port, call->affinity, config, options, request, &call->client->native);
+    }
+    {
+        if (call->store) {
+            if (target->auth) return xmqttClientTlsDialAddressesStoreAuth(engine, address, call->affinity, config, options,
+                target->auth, call->session, call->store, request, &call->client->native);
+            return xmqttClientTlsDialAddressesStore(engine, address, call->affinity, config, options, call->session, call->store, request, &call->client->native);
+        }
+        if (call->session) {
+            if (target->auth) return xmqttClientTlsDialAddressesSessionAuth(engine, address, call->affinity, config, options, target->auth, call->session, request, &call->client->native);
+            return xmqttClientTlsDialAddressesSession(engine, address, call->affinity, config, options, call->session, request, &call->client->native);
+        }
+        if (target->auth) return xmqttClientTlsDialAddressesAuth(engine, address, call->affinity, config, options, target->auth, request, &call->client->native);
+        return xmqttClientTlsDialAddresses(engine, address, call->affinity, config, options, request, &call->client->native);
+    }
+}
+
+static bool submitTls(const ClientAdmission* call, const xtlsclientconfig* sessionOptions, void* address,
+    xnetresolver* resolver, xnetengine* engine, const xmqttclientconfig* config, const xmqttpacket* request)
+{
+    const ClientTlsInput* tls = call->target->tls;
+    const XL6XmqttClientTlsOptions* options = tls->options;
+    xmqttclienttlsconfig native = {
+        .Size = sizeof(native), .Session = *sessionOptions, .Stream = options->Stream, .Dial = options->Dial,
+        .MaxMetadataBytes = options->MaxMetadataBytes, .ServerNameFromHost = options->ServerNameFromHost
+    };
+    native.Session.ServerName = tls->serverName;
+    native.Session.VerifyName = tls->verifyName;
+    if (tls->resume) native.Session.Resume = tls->resume;
+    if (options->ResumeOnly) native.Session.ResumeOnly = true;
+
+    const xtlsclientauthconfigv1 auth = {
+        .Size = sizeof(auth), .Identity = tls->identity, .MaxCertificates = options->MaxCertificates,
+        .MaxCertificateBytes = options->MaxCertificateBytes, .MaxTranscriptBytes = options->MaxTranscriptBytes,
+        .RequireCertificate = options->RequireCertificate
+    };
+    if (tls->identity) native.ClientAuth = &auth;
+    return dispatchTls(call, &native, address, resolver, engine, config, request);
+}
+
+bool xl6XmqttClientTlsConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName,
+    xstrview verifyName, XL6XmqttPacket* packet, XL6XmqttProperties* properties, XL6XmqttProperties* will,
+    xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = remote, .tls = &input};
+    return connectTcp(client, engine, &target, affinity, config, packet, properties, will, notify, data, owner, NULL,
+        NULL);
+}
+
+bool xl6XmqttClientTlsConnectAuth(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName,
+    xstrview verifyName, const xmqttauthconfig* auth, XL6XmqttPacket* packet, XL6XmqttProperties* properties,
+    XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner,
+    xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = remote, .auth = auth, .tls = &input};
+    return connectTcp(client, engine, &target, affinity, config, packet, properties, will, notify, data, owner, NULL,
+        NULL);
+}
+
+bool xl6XmqttClientTlsConnectSession(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName,
+    xstrview verifyName, XL6_ForeignView* session, XL6XmqttPacket* packet, XL6XmqttProperties* properties,
+    XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner,
+    xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = remote, .tls = &input};
+    return connectSession(client, engine, &target, affinity, config, session, packet, properties, will, notify, data,
+        owner);
+}
+
+bool xl6XmqttClientTlsConnectSessionAuth(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName,
+    xstrview verifyName, const xmqttauthconfig* auth, XL6_ForeignView* session, XL6XmqttPacket* packet,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = remote, .auth = auth, .tls = &input};
+    return connectSession(client, engine, &target, affinity, config, session, packet, properties, will, notify, data,
+        owner);
+}
+
+bool xl6XmqttClientTlsConnectStore(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName,
+    xstrview verifyName, XL6_ForeignView* session, XL6_ForeignView* writer, XL6XmqttStoreClock wall, void* clockData,
+    const XL6XmqttClientCallbackOwner* clockOwner, XL6XmqttPacket* packet, XL6XmqttProperties* properties,
+    XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner,
+    xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = remote, .tls = &input};
+    return connectStore(client, engine, &target, affinity, config, session, writer, wall, clockData, clockOwner,
+        packet, properties, will, notify, data, owner);
+}
+
+bool xl6XmqttClientTlsConnectStoreAuth(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName,
+    xstrview verifyName, const xmqttauthconfig* auth, XL6_ForeignView* session, XL6_ForeignView* writer,
+    XL6XmqttStoreClock wall, void* clockData, const XL6XmqttClientCallbackOwner* clockOwner, XL6XmqttPacket* packet,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = remote, .auth = auth, .tls = &input};
+    return connectStore(client, engine, &target, affinity, config, session, writer, wall, clockData, clockOwner,
+        packet, properties, will, notify, data, owner);
+}
+
+bool xl6XmqttClientTlsDial(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview host, uint16 port,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context,
+    xstrview serverName, xstrview verifyName, XL6XmqttPacket* packet, XL6XmqttProperties* properties,
+    XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner,
+    xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = resolver, .dial = &tls->Dial, .host = host, .port = port, .hostname = true,
+        .tls = &input};
+    bool connected = connectTcp(client, engine, &target, affinity, config, packet, properties, will, notify, data, owner, NULL,
+        NULL);
+    if (!client->native) releaseDependencies(client);
+    return connected;
+}
+
+bool xl6XmqttClientTlsDialAuth(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview host, uint16 port,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context,
+    xstrview serverName, xstrview verifyName, const xmqttauthconfig* auth, XL6XmqttPacket* packet,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = resolver, .dial = &tls->Dial, .host = host, .port = port, .hostname = true,
+        .auth = auth, .tls = &input};
+    bool connected = connectTcp(client, engine, &target, affinity, config, packet, properties, will, notify, data, owner, NULL,
+        NULL);
+    if (!client->native) releaseDependencies(client);
+    return connected;
+}
+
+bool xl6XmqttClientTlsDialSession(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview host, uint16 port,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context,
+    xstrview serverName, xstrview verifyName, XL6_ForeignView* session, XL6XmqttPacket* packet,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = resolver, .dial = &tls->Dial, .host = host, .port = port, .hostname = true,
+        .tls = &input};
+    return connectSession(client, engine, &target, affinity, config, session, packet, properties, will, notify, data,
+        owner);
+}
+
+bool xl6XmqttClientTlsDialSessionAuth(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview host,
+    uint16 port, uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, const xmqttauthconfig* auth, XL6_ForeignView* session,
+    XL6XmqttPacket* packet, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify,
+    void* data, const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = resolver, .dial = &tls->Dial, .host = host, .port = port, .hostname = true,
+        .auth = auth, .tls = &input};
+    return connectSession(client, engine, &target, affinity, config, session, packet, properties, will, notify, data,
+        owner);
+}
+
+bool xl6XmqttClientTlsDialStore(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview host, uint16 port,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context,
+    xstrview serverName, xstrview verifyName, XL6_ForeignView* session, XL6_ForeignView* writer,
+    XL6XmqttStoreClock wall, void* clockData, const XL6XmqttClientCallbackOwner* clockOwner, XL6XmqttPacket* packet,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = resolver, .dial = &tls->Dial, .host = host, .port = port, .hostname = true,
+        .tls = &input};
+    return connectStore(client, engine, &target, affinity, config, session, writer, wall, clockData, clockOwner,
+        packet, properties, will, notify, data, owner);
+}
+
+bool xl6XmqttClientTlsDialStoreAuth(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview host,
+    uint16 port, uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, const xmqttauthconfig* auth, XL6_ForeignView* session,
+    XL6_ForeignView* writer, XL6XmqttStoreClock wall, void* clockData, const XL6XmqttClientCallbackOwner* clockOwner,
+    XL6XmqttPacket* packet, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify,
+    void* data, const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = resolver, .dial = &tls->Dial, .host = host, .port = port, .hostname = true,
+        .auth = auth, .tls = &input};
+    return connectStore(client, engine, &target, affinity, config, session, writer, wall, clockData, clockOwner,
+        packet, properties, will, notify, data, owner);
+}
+
+bool xl6XmqttClientTlsDialAddresses(XL6XmqttClient* client, xvalue* engine, xvalue* addresses, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName,
+    xstrview verifyName, XL6XmqttPacket* packet, XL6XmqttProperties* properties, XL6XmqttProperties* will,
+    xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = addresses, .dial = &tls->Dial, .tls = &input};
+    return connectTcp(client, engine, &target, affinity, config, packet, properties, will, notify, data, owner, NULL,
+        NULL);
+}
+
+bool xl6XmqttClientTlsDialAddressesAuth(XL6XmqttClient* client, xvalue* engine, xvalue* addresses, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName,
+    xstrview verifyName, const xmqttauthconfig* auth, XL6XmqttPacket* packet, XL6XmqttProperties* properties,
+    XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner,
+    xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = addresses, .dial = &tls->Dial, .auth = auth, .tls = &input};
+    return connectTcp(client, engine, &target, affinity, config, packet, properties, will, notify, data, owner, NULL,
+        NULL);
+}
+
+bool xl6XmqttClientTlsDialAddressesSession(XL6XmqttClient* client, xvalue* engine, xvalue* addresses, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName,
+    xstrview verifyName, XL6_ForeignView* session, XL6XmqttPacket* packet, XL6XmqttProperties* properties,
+    XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner,
+    xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = addresses, .dial = &tls->Dial, .tls = &input};
+    return connectSession(client, engine, &target, affinity, config, session, packet, properties, will, notify, data,
+        owner);
+}
+
+bool xl6XmqttClientTlsDialAddressesSessionAuth(XL6XmqttClient* client, xvalue* engine, xvalue* addresses,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context,
+    xstrview serverName, xstrview verifyName, const xmqttauthconfig* auth, XL6_ForeignView* session,
+    XL6XmqttPacket* packet, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify,
+    void* data, const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = addresses, .dial = &tls->Dial, .auth = auth, .tls = &input};
+    return connectSession(client, engine, &target, affinity, config, session, packet, properties, will, notify, data,
+        owner);
+}
+
+bool xl6XmqttClientTlsDialAddressesStore(XL6XmqttClient* client, xvalue* engine, xvalue* addresses, uint64 affinity,
+    const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName,
+    xstrview verifyName, XL6_ForeignView* session, XL6_ForeignView* writer, XL6XmqttStoreClock wall, void* clockData,
+    const XL6XmqttClientCallbackOwner* clockOwner, XL6XmqttPacket* packet, XL6XmqttProperties* properties,
+    XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner,
+    xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = addresses, .dial = &tls->Dial, .tls = &input};
+    return connectStore(client, engine, &target, affinity, config, session, writer, wall, clockData, clockOwner,
+        packet, properties, will, notify, data, owner);
+}
+
+bool xl6XmqttClientTlsDialAddressesStoreAuth(XL6XmqttClient* client, xvalue* engine, xvalue* addresses,
+    uint64 affinity, const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context,
+    xstrview serverName, xstrview verifyName, const xmqttauthconfig* auth, XL6_ForeignView* session,
+    XL6_ForeignView* writer, XL6XmqttStoreClock wall, void* clockData, const XL6XmqttClientCallbackOwner* clockOwner,
+    XL6XmqttPacket* packet, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify,
+    void* data, const XL6XmqttClientCallbackOwner* owner, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput input = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint target = {.value = addresses, .dial = &tls->Dial, .auth = auth, .tls = &input};
+    return connectStore(client, engine, &target, affinity, config, session, writer, wall, clockData, clockOwner,
+        packet, properties, will, notify, data, owner);
+}
+
 static bool attached(const XL6XmqttClient* client)
 {
     return client->native || clientError("MQTT client has no connection");
+}
+
+int xl6XmqttClientTlsResumeInfo(XL6XmqttClient* client, xmqttclienttlsresumeinfo* output)
+{
+    return attached(client) && xmqttClientTlsResumeInfo(client->native, output);
+}
+
+int xl6XmqttEventTlsResumeInfo(xmqttclient* client, xmqttclienttlsresumeinfo* output)
+{
+    return xmqttClientTlsResumeInfo(client, output);
+}
+
+int xl6XmqttEventTakeTlsResume(xmqttclient* client, xtlsresume** output)
+{
+    *output = NULL;
+    xerror* prior = xrtTakeError();
+    if (!xmqttClientTlsTakeResume(client, output) && xrtGetError()) {
+        xrtErrorFree(prior);
+        return -1;
+    }
+    if (prior) xrtSetErrorTake(prior);
+    return 0;
+}
+
+int xl6XmqttClientTakeTlsResume(XL6XmqttClient* client, xtlsresume** output)
+{
+    return attached(client) ? xl6XmqttEventTakeTlsResume(client->native, output) : -1;
 }
 
 int xl6XmqttClientReady(XL6XmqttClient* client, xfuture** output)

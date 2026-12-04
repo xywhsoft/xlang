@@ -1,0 +1,887 @@
+{
+  "date": "2026-12-05",
+  "scope": "Native MQTT TLS client over TCP, all three endpoint forms with volatile, passive or durable state, optional MQTT 5 enhanced authentication, mutual TLS and native TLS 1.3 resumption",
+  "previousLayer": {
+    "path": "dev/release-materials/provenance/xrt-xmqtt-tcp-auth-candidate-20261205.json",
+    "sha256": "e4ef2684895cbaea451c97dc8ac858e254ef968c5adf8d52559cbd4cb38d0f38"
+  },
+  "sourceCompilerBase": "5e292010ad044c25b7ed8e21377b50e50d1c4c5e",
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "auditedRemoteHead": "a118a9dac3fc36cde3619322b51af80ea1db1e58",
+  "auditedLocalUpstreamHead": "427efd08b29dbc6a4c9ca8c7f3815903131456cc",
+  "equalUpstreamGitObjects": {
+    "extlibs/xmqtt": "c881c4714d9fab4f7d4f20c9c652cc5dc0da8672",
+    "single/extlibs/xmqtt.h": "65912d65a1a88d93dcc2534079cac2a5a39d11e2",
+    "single/extlibs/xmqtt_decl.h": "cfd6a36a16905d50766a62a200929b3879e0f6fc"
+  },
+  "upstreamContractAndTestsSha256": {
+    "extlibs/xmqtt/include/xmqtt/client_tls.h": "904d7167ae5fa4a3a9d585664004199a1a10fe1953367505ec1c067719d53807",
+    "extlibs/xmqtt/include/xmqtt/client_session_tls.h": "8b6d4a2ca5ea9ea950209617203f93b0f3440240165fad294b499488ee32a116",
+    "extlibs/xmqtt/include/xmqtt/client_store_tls.h": "9fe1b9b477595da2e3516c57fc480c7dbe115e386fd22823e5f305bc3493d6b4",
+    "extlibs/xmqtt/include/xmqtt/client_tls_resume.h": "517729c1d88cbdc0e2b7d1bc649ed6ec847538fc47bede5c299015864abd91ff",
+    "extlibs/xmqtt/src/client/client.c": "e798b41c1e350dba47a7ff454cd2145875f8cff657c8d14ce60672d0f2f88fe5",
+    "extlibs/xmqtt/tests/interop/run_mqtt_tls.py": "7494be1bf658afe89f24208ab31923149086b8116b4077e16a71d0e575f37ede",
+    "extlibs/xmqtt/tests/single/test_single_xmqtt_client_tls_host.c": "924c299815bddee50489a485d2766c54d3f374b875ce3ee662d88417f5d82017",
+    "extlibs/xmqtt/tests/single/test_single_xmqtt_client_tls.c": "a03ecbdd750e67583846b2b6ca4a88a42db3195b8f771b889ecb515c93a463a3",
+    "extlibs/xmqtt/tests/single/test_single_xmqtt_client_session_tls.c": "416f33b8078c5af71ea5a614dd9ffdcdc2296d06785e1fb5ad5cbabf8fdefdb6",
+    "extlibs/xmqtt/tests/single/test_single_xmqtt_client_store_tls.c": "27908a294bd13f64b1fef2cb4e2fcf7218999ef5e028aaca2f45111a35dc0099",
+    "extlibs/xmqtt/tests/single/test_single_xmqtt_client_tls_auth.c": "cc839e7fd7b811889fc82ab080a4555ae86e74e3b11fe485df216f298fcd5bed",
+    "extlibs/xmqtt/tests/single/test_single_xmqtt_client_session_tls_auth.c": "67dfa4747d59b8b8929c6379bd75e302a2cdf55a68b38eccced736d61dac1c41",
+    "extlibs/xmqtt/tests/single/test_single_xmqtt_client_store_tls_auth.c": "52cacf737ae4637ae0805375202265212a244a1b4bb401d3fc2a594a32102908",
+    "extlibs/xmqtt/tests/single/test_single_xmqtt_client_tls_resume.c": "01389d6a8f08ef392a785266907faf1c0e07f702572c0e038e96a5fa1fb6ec57"
+  },
+  "nativeSuiteXrtCoreSha256": "d5862a90f18587fcb21380092d7cfb82290aceb07646110bad608b101fd27cc2",
+  "sourceInputs": {
+    "packageLicense": {
+      "path": "lib/bindings/xmqtt/vendor/LICENSE",
+      "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+    },
+    "teachingTlsIdentity": {
+      "path": "examples/learn/stdlib/21-tls/tls_lesson_identity.xl",
+      "sha256": "065ac2258efb219c7a2de85f7edb0474da5677d9b0cf98c01529f1924df96ed2"
+    }
+  },
+  "gitInputSha256": {
+    "docs/xrt-extension-integration.md": "b02e525c5d0b791263b4fea0364f58b5f697476b8d5bd10549808375a1d185f1",
+    "lib/bindings/xmqtt/README.md": "af3b04739cd86abca8ff9117600353d9652e5bd47472e71df4766da41041648c",
+    "lib/bindings/xmqtt/bench/tcp_tls_reference.c": "948e640cb8741d2f9af994bf2b20fcdfe5da04221152a401e002063a48919dda",
+    "lib/bindings/xmqtt/bench/tcp_tls_reference.h": "a911bac67547e2377cdc915a00e72e6df90b847169d091d97c17f005f5d35f6e",
+    "lib/bindings/xmqtt/bench/tcp_tls_workload.xl": "bdcc9689506ede6c10aa5d3b281678e306077a7b67048e107ff85d0486a4d184",
+    "lib/bindings/xmqtt/hosted/examples/publish_over_verified_tls.xl": "9a3de346b3d996e27223979171b40607dc20e4560c7700206eefe51d06feb6e7",
+    "lib/bindings/xmqtt/hosted/provider.c": "b8fa4f592fccfbb73dc5fc852c78176e2eea55cefae2d807bebba2c4b2c144a1",
+    "lib/bindings/xmqtt/hosted/xmqtt_native_host.h": "3e5568d3dd0baf844a7aa92e81a79d52ea6329ad3c40b4424bb4fc8ccfa7dcbb",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_client.h": "579b3ed5cfe30999a55852daeaf5611a2ad1a0579c55b44ae3bcad9f0817aee7",
+    "lib/bindings/xmqtt/native/client.c": "88a7f4a41eac00cc26faf117aeab3d45bc3947b1634a7bbc0a37d2363258e8ac",
+    "lib/bindings/xmqtt/src/client.xl": "d4f8667cac4788067e9d01e714aaa47c7bc75dcf841970c3f3d36e4fe459d948",
+    "lib/bindings/xmqtt/test/tls_client_compositions.xl": "70af39f42f1f553ecbbb2421671eea55e004aae1c58b151d7a362b1162aae31e",
+    "lib/bindings/xmqtt/test/tls_client_contract.xl": "11bef4b151662784bdd88792d8fafcaf480cd88bcf711385aea3f74e487781f1",
+    "lib/bindings/xmqtt/test/tls_client_fault_peer.c": "014ba6bba99ecec6e965e36a2400bf0afa1359ce2197ae2a1f0903a12e9c562b",
+    "lib/bindings/xmqtt/test/tls_client_fault_peer.h": "4e2738717dac2edb27c7bb6075ecf4005d5e1cfd72b5103edfe8caac865302f7",
+    "lib/bindings/xmqtt/test/tls_client_identity.xl": "5ce87d28df364ab631afc5cb675e7725d2a861984ef06f1c833dd57acc2ae2cb",
+    "lib/bindings/xmqtt/test/worker_bind_peer.c": "3793aa642ac8185489667a49e382176d348b8d98607604a5ec3103222bcf7238",
+    "tools/check_xmqtt_store_bench.py": "3f9db37d2d6a43e8b434bd40a0acd78e794fa680d4b7ea39801aeeca9dc675f9",
+    "tools/check_xmqtt_tcp_client.py": "c47ac6f76647a8fe69aff143314b955ddf1fa0cd5684926aeffb66b09b869976",
+    "tools/check_xmqtt_tls_identity.py": "d1dafc6c01cc11595bb7f66940485aa9a329d0b8a55623d6d57a50574de5a83a",
+    "tools/stage_xmqtt_native.py": "88dd2675cdf4ce1731bb04666eba6a07448b6890f4bff684a72374fe4d37e869"
+  },
+  "api": {
+    "xmqttClientTlsConnect": {
+      "binding": "Client.tlsConnect",
+      "endpoint": "explicit numeric endpoint",
+      "state": "volatile",
+      "mqttEnhancedAuth": false
+    },
+    "xmqttClientTlsConnectAuth": {
+      "binding": "Client.tlsConnectAuth",
+      "endpoint": "explicit numeric endpoint",
+      "state": "volatile",
+      "mqttEnhancedAuth": true
+    },
+    "xmqttClientTlsConnectSession": {
+      "binding": "Client.tlsConnectSession",
+      "endpoint": "explicit numeric endpoint",
+      "state": "passive Session claim",
+      "mqttEnhancedAuth": false
+    },
+    "xmqttClientTlsConnectSessionAuth": {
+      "binding": "Client.tlsConnectSessionAuth",
+      "endpoint": "explicit numeric endpoint",
+      "state": "passive Session claim",
+      "mqttEnhancedAuth": true
+    },
+    "xmqttClientTlsConnectStore": {
+      "binding": "Client.tlsConnectStore",
+      "endpoint": "explicit numeric endpoint",
+      "state": "Session and durable Writer claim",
+      "mqttEnhancedAuth": false
+    },
+    "xmqttClientTlsConnectStoreAuth": {
+      "binding": "Client.tlsConnectStoreAuth",
+      "endpoint": "explicit numeric endpoint",
+      "state": "Session and durable Writer claim",
+      "mqttEnhancedAuth": true
+    },
+    "xmqttClientTlsDial": {
+      "binding": "Client.tlsDial",
+      "endpoint": "counted hostname and borrowed Resolver",
+      "state": "volatile",
+      "mqttEnhancedAuth": false
+    },
+    "xmqttClientTlsDialAuth": {
+      "binding": "Client.tlsDialAuth",
+      "endpoint": "counted hostname and borrowed Resolver",
+      "state": "volatile",
+      "mqttEnhancedAuth": true
+    },
+    "xmqttClientTlsDialSession": {
+      "binding": "Client.tlsDialSession",
+      "endpoint": "counted hostname and borrowed Resolver",
+      "state": "passive Session claim",
+      "mqttEnhancedAuth": false
+    },
+    "xmqttClientTlsDialSessionAuth": {
+      "binding": "Client.tlsDialSessionAuth",
+      "endpoint": "counted hostname and borrowed Resolver",
+      "state": "passive Session claim",
+      "mqttEnhancedAuth": true
+    },
+    "xmqttClientTlsDialStore": {
+      "binding": "Client.tlsDialStore",
+      "endpoint": "counted hostname and borrowed Resolver",
+      "state": "Session and durable Writer claim",
+      "mqttEnhancedAuth": false
+    },
+    "xmqttClientTlsDialStoreAuth": {
+      "binding": "Client.tlsDialStoreAuth",
+      "endpoint": "counted hostname and borrowed Resolver",
+      "state": "Session and durable Writer claim",
+      "mqttEnhancedAuth": true
+    },
+    "xmqttClientTlsDialAddresses": {
+      "binding": "Client.tlsDialAddresses",
+      "endpoint": "prepared immutable NetAddressList",
+      "state": "volatile",
+      "mqttEnhancedAuth": false
+    },
+    "xmqttClientTlsDialAddressesAuth": {
+      "binding": "Client.tlsDialAddressesAuth",
+      "endpoint": "prepared immutable NetAddressList",
+      "state": "volatile",
+      "mqttEnhancedAuth": true
+    },
+    "xmqttClientTlsDialAddressesSession": {
+      "binding": "Client.tlsDialAddressesSession",
+      "endpoint": "prepared immutable NetAddressList",
+      "state": "passive Session claim",
+      "mqttEnhancedAuth": false
+    },
+    "xmqttClientTlsDialAddressesSessionAuth": {
+      "binding": "Client.tlsDialAddressesSessionAuth",
+      "endpoint": "prepared immutable NetAddressList",
+      "state": "passive Session claim",
+      "mqttEnhancedAuth": true
+    },
+    "xmqttClientTlsDialAddressesStore": {
+      "binding": "Client.tlsDialAddressesStore",
+      "endpoint": "prepared immutable NetAddressList",
+      "state": "Session and durable Writer claim",
+      "mqttEnhancedAuth": false
+    },
+    "xmqttClientTlsDialAddressesStoreAuth": {
+      "binding": "Client.tlsDialAddressesStoreAuth",
+      "endpoint": "prepared immutable NetAddressList",
+      "state": "Session and durable Writer claim",
+      "mqttEnhancedAuth": true
+    },
+    "xmqttClientTlsConfigInit": "Client.tlsDefaults projects the native Stream and Dial records, metadata cap and hostname inference default. The native mutual-authentication policy supplies its limits. The standard TlsClientContext owns the TLS session policy and shared native resources.",
+    "xmqttClientTlsResumeInfo": "Client and ClientEvent .tlsResumeInfo return the exact native size, counters and booleans. The read remains meaningful after physical close.",
+    "xmqttClientTlsTakeResume": "Client and ClientEvent .takeTlsResume transfer a single opaque credential with an owned view and native Release. The size budget is refunded by the native call, an empty cache returns nil, and invalid calls preserve a typed diagnostic."
+  },
+  "abi": {
+    "providerContractRevision": 6,
+    "nativeApiExports": 166,
+    "hostImports": 125,
+    "addedHostImports": 29,
+    "witnesses": [
+      "sizeof(xmqttclienttlsconfig)",
+      "offsetof(xmqttclienttlsconfig, Session)",
+      "offsetof(xmqttclienttlsconfig, Stream)",
+      "offsetof(xmqttclienttlsconfig, ClientAuth)",
+      "sizeof(xmqttclienttlsresumeinfo)",
+      "offsetof(xmqttclienttlsresumeinfo, Resumed)"
+    ]
+  },
+  "ownershipAndBehavior": [
+    "The existing typed stdlib visitor enters the actual NetEngine execution scope and temporarily pins the engine/context shells. Borrowed Context, Verifier, Resume and ALPN are read from the existing native TLS context. DNS names come from counted views. The native constructor retains shared native resources and snapshots metadata before it returns.",
+    "ClientTlsIdentity retains the original native identity and signer without repeating certificate or key parsing. Its optional foreign-view carrier is used because the compiler rejects an optional standard-class value at this C ABI boundary. C receives NULL or a checked native pointer and independently retains the chosen identity for the TLS session.",
+    "ClientTlsResumeTicket carries the transferred native reference across physical Client/Engine retirement. Supplying it explicitly selects that credential in the native options. ResumeOnly may also be enabled by the stdlib TLS context. Successful resumption still requires MQTT CONNECT; native mutual TLS forbids explicit TLS resumption.",
+    "SetupTimeout remains the original XRT deadline across DNS, TCP, TLS and MQTT authentication. The TLS stream config exposes a separate native handshake timeout. Transport plaintext acceptance, write fences, request quota and authenticated close are handled upstream."
+  ],
+  "verifications": [
+    "Both platforms run 13 TCP/TLS cases in two JIT and three standalone AOT linkage configurations, reject the deliberately mismatched ABI, and unload a downstream static and dynamic consumer module after checked retirement.",
+    "The managed loopback verifies strict name mismatch, invalid admission rollback, inferred hostname, a real received TLS 1.3 ticket, movement across engines, and a handshake required to resume. The TLS Session/Store test explicitly uses the 15 composable factories beyond the ordinary example and contract's three factory routes.",
+    "The independent SSL peer requires the generated client certificate and checks ALPN and full MQTT CONNECT. TLS 1.2 and TLS 1.3 each have a trusted and a wrong-issuer case. Before the live handshake each managed case injects native allocation failure and retries on the same Client.",
+    "Eight upstream suites per platform include numeric/name/prepared endpoints, wire SNI, encrypted QoS, full and partial writes, original deadlines, factory/worker allocation budgets, persistence, MQTT enhanced authentication, and native, allocation-free ticket handoff."
+  ],
+  "verificationObservation": "One preliminary Linux dynamic JIT mutual-TLS exercise with the newly added allocation-failure witness ended on an unnamed assertion. The diagnostic-enabled full cross-platform mutual-TLS run passed, including the affected TLS 1.2 case. The preliminary failure was not localized.",
+  "benchmark": {
+    "scope": "Same compiled provider, native verifier/parameters, certificate time, one-worker client Engines, one loopback TLS peer, packet payload, and protocol outcomes. An alternating eight paired samples measure cold admission, verified TLS plus MQTT readiness, 16 confirmed QoS 1 publications and physical retirement. Config and verifier preparation precede the timed admission.",
+    "allocationScope": "Counts are process-global XRT debug allocator deltas. The 16-publish row reports total sample allocations and time per operation. Shared server, TLS cryptography, scheduler and generated peer packet operations are included.",
+    "bridgeCosts": [
+      "Cold admission allocates the language Client control and native capsule. It adds a foreign-call guard, temporary engine/TLS handle retains and an engine execution scope. It projects the stdlib session config and two counted DNS views onto the stack without another heap copy of TLS metadata or MQTT packets.",
+      "MQTT publish has the existing Packet access scope and managed Future slot, result projection and lifecycle. A packet identifier setter is called in the managed arm. Upstream encoding, plaintext/ciphertext storage and TLS write progression are common to both arms.",
+      "The local example exercises a graceful close. The paired benchmark measures abort, physical wait and owner disposal. Mutual TLS identity wrapping, ticket export/import and durable TLS overhead are not isolated by the ordinary-client pair."
+    ],
+    "zeroBridgeOverheadClaim": false
+  },
+  "installedInDefaultRuntime": false,
+  "countsAsCompleteXmqttProduct": false,
+  "remaining": [
+    "WebSocket, URI/HTTP upgrade and TLS+WebSocket compositions.",
+    "Application ACK/Inbox, automatic reconnect, broker and legacy mqtt replacement."
+  ],
+  "platforms": {
+    "win_x64": {
+      "archive": {
+        "path": "build/xmqtt-tls/working/xmqtt-win_x64-tls-client-candidate.zip",
+        "sha256": "6a69b34d39f74e62ac882d85c333cda15e360c273d2b9b3730afa446326dbac1"
+      },
+      "nativeBuild": {
+        "path": "build/xmqtt-tls/working/win-native/build.json",
+        "sha256": "9f584b1ae51c5170d4149b380af9b364b8f5ae731088992c0a3c11ce03b90722"
+      },
+      "nativeProviders": {
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "3812f9adf7ea470978e82794c1b5e7058c46ff068a779db215d5bb8920625180",
+          "manifestSha256": "45be02521cdc030db0660dc12bae32b21670e766478cfe56eb4fe82caddbcd67"
+        },
+        "shared": {
+          "file": "native/xmqtt_native.dll",
+          "sha256": "467e1630151014b3ff12a30de9ec330641aac59d37599cc9f5a412d2e8e9d85e",
+          "manifestSha256": "d88dd6060388d7de587e0914b4a9035241f3332a1f015c9bde5dddff7467e442"
+        }
+      },
+      "nativeSuiteLogs": {
+        "client_tls_host": {
+          "path": "build/xmqtt-tls/upstream/native-client_tls_host-win.log",
+          "sha256": "8c605b76d17ab05a52bcf4e4ada89e72c54622eee94aeabfdce309053b80367a"
+        },
+        "client_tls": {
+          "path": "build/xmqtt-tls/upstream/native-client_tls-win.log",
+          "sha256": "09401c7b5bb57208ed6a168a4b96d3741b01684d24202dd70dc1ce61d4ce3221"
+        },
+        "client_session_tls": {
+          "path": "build/xmqtt-tls/upstream/native-client_session_tls-win.log",
+          "sha256": "c0e5b1482e6879cd5c8941927f131effdfd18ddaff597225c5efc2f1580c0eeb"
+        },
+        "client_store_tls": {
+          "path": "build/xmqtt-tls/upstream/native-client_store_tls-win.log",
+          "sha256": "2327e20ca2f8848416b3f3751c866de9f0d704946273546736fc67b13d90e365"
+        },
+        "client_tls_auth": {
+          "path": "build/xmqtt-tls/upstream/native-client_tls_auth-win.log",
+          "sha256": "09401c7b5bb57208ed6a168a4b96d3741b01684d24202dd70dc1ce61d4ce3221"
+        },
+        "client_session_tls_auth": {
+          "path": "build/xmqtt-tls/upstream/native-client_session_tls_auth-win.log",
+          "sha256": "c0e5b1482e6879cd5c8941927f131effdfd18ddaff597225c5efc2f1580c0eeb"
+        },
+        "client_store_tls_auth": {
+          "path": "build/xmqtt-tls/upstream/native-client_store_tls_auth-win.log",
+          "sha256": "83b87ca5cc98be7c9f7bb90aceceb4dfbcab2c87571b2d5c341bc965c83546e1"
+        },
+        "client_tls_resume": {
+          "path": "build/xmqtt-tls/upstream/native-client_tls_resume-win.log",
+          "sha256": "30feaf396f922481ee73fb7a88a01710f1c08927f03b1cdca207bc2900bc2b49"
+        }
+      },
+      "nativeSuiteBinaries": {
+        "client_tls_host": {
+          "path": "build/xmqtt-tls/upstream/native-client_tls_host-win.exe",
+          "sha256": "dac3871f8fcda61c443c46840925cc0a2d8e57ebb6c334b58328bc7f5f48446d"
+        },
+        "client_tls": {
+          "path": "build/xmqtt-tls/upstream/native-client_tls-win.exe",
+          "sha256": "471bdabb588242488080a6ed040c500f94f792da24cf0e66fb2b1361fad4fe22"
+        },
+        "client_session_tls": {
+          "path": "build/xmqtt-tls/upstream/native-client_session_tls-win.exe",
+          "sha256": "b3485829f4226f97186815cfaf6dbcc9deb2abe7c57737420b585ded5180e08a"
+        },
+        "client_store_tls": {
+          "path": "build/xmqtt-tls/upstream/native-client_store_tls-win.exe",
+          "sha256": "df10019fbfdbde6fa45cd4b265f6f105a1a45b8fb14f44fceb1a5c9394910bcf"
+        },
+        "client_tls_auth": {
+          "path": "build/xmqtt-tls/upstream/native-client_tls_auth-win.exe",
+          "sha256": "75f447745c7ba0c5330eec594d1331a98beec488f438048e2edeeed6dd2ceee4"
+        },
+        "client_session_tls_auth": {
+          "path": "build/xmqtt-tls/upstream/native-client_session_tls_auth-win.exe",
+          "sha256": "86d6ac7254372a629b2fb71987efc6791027494037d712d56f6bbb488d726dab"
+        },
+        "client_store_tls_auth": {
+          "path": "build/xmqtt-tls/upstream/native-client_store_tls_auth-win.exe",
+          "sha256": "315b20998597ff262bd35a6b3a05eedabb2b21d190b9e8908600300bf6bcab76"
+        },
+        "client_tls_resume": {
+          "path": "build/xmqtt-tls/upstream/native-client_tls_resume-win.exe",
+          "sha256": "1533ceccc7d8f3c2fd83c025900a97d61c5f134db9c9188d314743fed8e5ad7d"
+        }
+      },
+      "nativeSuiteFlags": [
+        "-std=gnu11",
+        "-O2"
+      ],
+      "host": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchain": "gcc (GCC) 16.2.0",
+      "sdkXrtHeaderSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "xrtModules": [
+        "XRT_MODULE_CORE",
+        "XRT_MODULE_UNICODE",
+        "XRT_MODULE_VALUE",
+        "XRT_MODULE_VALUE_CONTAINER",
+        "XRT_MODULE_ATOMIC",
+        "XRT_MODULE_MUTEX",
+        "XRT_MODULE_CRC32",
+        "XRT_MODULE_FILE",
+        "XRT_MODULE_TASK_POOL",
+        "XRT_MODULE_COND",
+        "XRT_MODULE_NET_TCP_RETIRE",
+        "XRT_MODULE_FUTURE",
+        "XRT_MODULE_NET_TCP_DIAL",
+        "XRT_MODULE_TLS_STREAM_WRITE_PROGRESS",
+        "XRT_MODULE_TLS_CLIENT_AUTH",
+        "XRT_MODULE_TLS_CLIENT_RESUME",
+        "XRT_MODULE_TLS_RECORD_AES",
+        "XRT_MODULE_TLS_RECORD_CHACHA",
+        "XRT_MODULE_TLS_SCHEDULE_SHA256",
+        "XRT_MODULE_TLS_SCHEDULE_SHA384",
+        "XRT_MODULE_TLS_KEY_EXCHANGE_X25519",
+        "XRT_MODULE_TLS_KEY_EXCHANGE_P256",
+        "XRT_MODULE_TLS_KEY_EXCHANGE_P384"
+      ],
+      "runtimeSymbols": [
+        "xl6ForeignViewCallBeginV1",
+        "xl6ForeignViewCallEndV1",
+        "xl6ForeignViewCloseV1",
+        "xl6FsFileHandlePolicyV1Get",
+        "xl6NativeHandleAccessBeginV1",
+        "xl6NativeHandleAccessEndV1",
+        "xl6ExecutionResourceEnterV1",
+        "xl6ExecutionResourceLeaveV1",
+        "xl6ExecutionResourceRetainV1",
+        "xl6ExecutionResourceReleaseV1",
+        "xl6NetEngineHandlePolicyV1Get",
+        "xl6NetAddressHandlePolicyV1Get",
+        "xl6NetAddressListHandlePolicyV1Get",
+        "xl6NetResolverHandlePolicyV1Get",
+        "xl6ForeignNetClientVisitV1",
+        "xl6TlsIdentityHandlePolicyV1Get",
+        "xl6HostXrtResolveV1"
+      ],
+      "verification": {
+        "path": "build/xmqtt-tls/working/win-acceptance/checks.json",
+        "sha256": "c8cba26be04a77da95e4d12c8c13aa7f191da631f68a232a3010ebeeaa08d88d"
+      },
+      "mutualTlsPeer": {
+        "path": "build/xmqtt-tls/working/win-identity-verified/identity.json",
+        "sha256": "7ea30b12bf84717f478acd90a18e816da2100248afacf09022816df5528e1366"
+      },
+      "consumerUnloadStress": {
+        "static": {
+          "path": "build/xmqtt-tls/working/win-acceptance/stress-static.log",
+          "sha256": "df5b33de39196b08405291f49fad5726ece5545af8b84e0f6a1754938e2d5b64"
+        },
+        "dynamic": {
+          "path": "build/xmqtt-tls/working/win-acceptance/stress-dynamic.log",
+          "sha256": "df5b33de39196b08405291f49fad5726ece5545af8b84e0f6a1754938e2d5b64"
+        }
+      },
+      "benchmark": {
+        "path": "build/xmqtt-tls/working/win-paired/bench.json",
+        "sha256": "304d44450a469898a6f978d891823decea154221f12e73fc3dfb90023889e7cc"
+      },
+      "measurements": {
+        "staticAot": {
+          "connect": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 2050200,
+              "allocationsMedianPerSample": 12.0,
+              "allocationsRangePerSample": [
+                12,
+                12
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 1832000,
+              "allocationsMedianPerSample": 18.0,
+              "allocationsRangePerSample": [
+                17,
+                20
+              ]
+            }
+          },
+          "verified_ready": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 36972350,
+              "allocationsMedianPerSample": 58.5,
+              "allocationsRangePerSample": [
+                57,
+                75
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 37589300,
+              "allocationsMedianPerSample": 60.0,
+              "allocationsRangePerSample": [
+                59,
+                69
+              ]
+            }
+          },
+          "publish_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 295625,
+              "allocationsMedianPerSample": 737.0,
+              "allocationsRangePerSample": [
+                737,
+                737
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 285647,
+              "allocationsMedianPerSample": 737.0,
+              "allocationsRangePerSample": [
+                737,
+                737
+              ]
+            }
+          },
+          "retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 110600,
+              "allocationsMedianPerSample": 3.0,
+              "allocationsRangePerSample": [
+                3,
+                3
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 132600,
+              "allocationsMedianPerSample": 3.0,
+              "allocationsRangePerSample": [
+                3,
+                3
+              ]
+            }
+          }
+        },
+        "dynamicJit": {
+          "connect": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 324400,
+              "allocationsMedianPerSample": 12.0,
+              "allocationsRangePerSample": [
+                12,
+                12
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 289650,
+              "allocationsMedianPerSample": 17.0,
+              "allocationsRangePerSample": [
+                17,
+                18
+              ]
+            }
+          },
+          "verified_ready": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 6914550,
+              "allocationsMedianPerSample": 58.5,
+              "allocationsRangePerSample": [
+                57,
+                74
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 6730050,
+              "allocationsMedianPerSample": 61.0,
+              "allocationsRangePerSample": [
+                59,
+                68
+              ]
+            }
+          },
+          "publish_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 157284,
+              "allocationsMedianPerSample": 737.0,
+              "allocationsRangePerSample": [
+                737,
+                737
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 155062,
+              "allocationsMedianPerSample": 737.0,
+              "allocationsRangePerSample": [
+                737,
+                737
+              ]
+            }
+          },
+          "retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 82050,
+              "allocationsMedianPerSample": 3.0,
+              "allocationsRangePerSample": [
+                3,
+                3
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 89350,
+              "allocationsMedianPerSample": 3.0,
+              "allocationsRangePerSample": [
+                3,
+                3
+              ]
+            }
+          }
+        }
+      },
+      "unchangedNumericTcpExampleStaticAotFootprint": {
+        "priorArtifact": {
+          "path": "build/xmqtt-auth/final/win-acceptance/example-aot-static/tcp.exe",
+          "sha256": "b7a8ea8c4360103b6e8353a51af0173cb943d9b4f7512c821297c9c6235af0dc"
+        },
+        "candidateArtifact": {
+          "path": "build/xmqtt-tls/working/win-acceptance/example-aot-static/tcp.exe",
+          "sha256": "a2b6aee91f86609bd3e4f4365a37702a8a051e65f96d60d0822ac5e5012adfde"
+        },
+        "priorBytes": 1604096,
+        "candidateBytes": 2302976,
+        "deltaBytes": 698880
+      }
+    },
+    "linux_x64": {
+      "archive": {
+        "path": "build/xmqtt-tls/working/xmqtt-linux_x64-tls-client-candidate.zip",
+        "sha256": "f81b5747df716151d74f32ba933e20c83e13d8f8133e72cce1637df7357340b5"
+      },
+      "nativeBuild": {
+        "path": "build/xmqtt-tls/working/linux-native/build.json",
+        "sha256": "f3e26a097763716ac4a5e3733e32318bf789f5fde214d4b66a8fa947bd946372"
+      },
+      "nativeProviders": {
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "40fbac5e7993bd043d165776e05e5b4ea0f49bd7cf788d94694ff14d89a99ab8",
+          "manifestSha256": "54f2ffd18d334487ae81b7b171a16ee12466dc461ea4ce9365939d75c0326ff2"
+        },
+        "shared": {
+          "file": "native/libxmqtt_native.so",
+          "sha256": "2a402063814dfbbd1c5a13349d8a5fa16af470368737696fbb19951b520f25c5",
+          "manifestSha256": "16dc503b2130a378477af6f06623cb9f0f8652ec2fe1a6b68dc1f13faaa89b1f"
+        }
+      },
+      "nativeSuiteLogs": {
+        "client_tls_host": {
+          "path": "build/xmqtt-tls/upstream/native-client_tls_host-linux.log",
+          "sha256": "ea89b652a7442d9c31f3d41b5c6eb73c088575220fb12bdd409b678bc8749a0e"
+        },
+        "client_tls": {
+          "path": "build/xmqtt-tls/upstream/native-client_tls-linux.log",
+          "sha256": "4b2f552b1927cb7ea80c7d44b4985c1ed6c63a3428fe4cfed68b67a3255d3eea"
+        },
+        "client_session_tls": {
+          "path": "build/xmqtt-tls/upstream/native-client_session_tls-linux.log",
+          "sha256": "8606c1fb252c06ef526f8a8d1a0dc643962b1a9111915b8e8855cf75ae1c9366"
+        },
+        "client_store_tls": {
+          "path": "build/xmqtt-tls/upstream/native-client_store_tls-linux.log",
+          "sha256": "32466f813112292b4d4715eebbd89aa79030116ce13db90c9a9e1f971e191c9f"
+        },
+        "client_tls_auth": {
+          "path": "build/xmqtt-tls/upstream/native-client_tls_auth-linux.log",
+          "sha256": "4b2f552b1927cb7ea80c7d44b4985c1ed6c63a3428fe4cfed68b67a3255d3eea"
+        },
+        "client_session_tls_auth": {
+          "path": "build/xmqtt-tls/upstream/native-client_session_tls_auth-linux.log",
+          "sha256": "8606c1fb252c06ef526f8a8d1a0dc643962b1a9111915b8e8855cf75ae1c9366"
+        },
+        "client_store_tls_auth": {
+          "path": "build/xmqtt-tls/upstream/native-client_store_tls_auth-linux.log",
+          "sha256": "300e6ade431dc445f334e21a5c92f2e32afb09ca4082ca8da7ea0665d71d899b"
+        },
+        "client_tls_resume": {
+          "path": "build/xmqtt-tls/upstream/native-client_tls_resume-linux.log",
+          "sha256": "5234afd3892790f1fc231f0bb65198f348d34ffac0ed3bf891450e5cc6c7e5c6"
+        }
+      },
+      "nativeSuiteBinaries": {
+        "client_tls_host": {
+          "path": "build/xmqtt-tls/upstream/native-client_tls_host-linux",
+          "sha256": "bf27ee44aa530f3bd022fd3250acff8bacfbdea37e633e575cc34a3b85a306e3"
+        },
+        "client_tls": {
+          "path": "build/xmqtt-tls/upstream/native-client_tls-linux",
+          "sha256": "4a68ad176ec1e19f3579c44be266d282a17428b782a1c87d4fd04e6305cc2839"
+        },
+        "client_session_tls": {
+          "path": "build/xmqtt-tls/upstream/native-client_session_tls-linux",
+          "sha256": "3a00a843f57d32d24353ff15541195868721eca4d9b88cba1d7b6e1e0bd00854"
+        },
+        "client_store_tls": {
+          "path": "build/xmqtt-tls/upstream/native-client_store_tls-linux",
+          "sha256": "8bf1cd2faccc66826c3acdaac94b4492914fb5835615388d023268cdb007a33b"
+        },
+        "client_tls_auth": {
+          "path": "build/xmqtt-tls/upstream/native-client_tls_auth-linux",
+          "sha256": "364782248313e13f198ed398c7ee5cac8b46e8d53919af6357d4789fcb41195b"
+        },
+        "client_session_tls_auth": {
+          "path": "build/xmqtt-tls/upstream/native-client_session_tls_auth-linux",
+          "sha256": "dbdbb83bdcff74f0ec3d3422fbba96314d0118887fe437a02d201a41a97d7b90"
+        },
+        "client_store_tls_auth": {
+          "path": "build/xmqtt-tls/upstream/native-client_store_tls_auth-linux",
+          "sha256": "704a5e5398c643e7b0d65c55134811a5a958ea4327a03ec60df207d6a180eae3"
+        },
+        "client_tls_resume": {
+          "path": "build/xmqtt-tls/upstream/native-client_tls_resume-linux",
+          "sha256": "82e54f12b0ac63dc04d3705dc077edd2faa13ec4e3231b5df0ca989e33229890"
+        }
+      },
+      "nativeSuiteFlags": [
+        "-std=gnu11",
+        "-O2"
+      ],
+      "host": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchain": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "sdkXrtHeaderSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "xrtModules": [
+        "XRT_MODULE_CORE",
+        "XRT_MODULE_UNICODE",
+        "XRT_MODULE_VALUE",
+        "XRT_MODULE_VALUE_CONTAINER",
+        "XRT_MODULE_ATOMIC",
+        "XRT_MODULE_MUTEX",
+        "XRT_MODULE_CRC32",
+        "XRT_MODULE_FILE",
+        "XRT_MODULE_TASK_POOL",
+        "XRT_MODULE_COND",
+        "XRT_MODULE_NET_TCP_RETIRE",
+        "XRT_MODULE_FUTURE",
+        "XRT_MODULE_NET_TCP_DIAL",
+        "XRT_MODULE_TLS_STREAM_WRITE_PROGRESS",
+        "XRT_MODULE_TLS_CLIENT_AUTH",
+        "XRT_MODULE_TLS_CLIENT_RESUME",
+        "XRT_MODULE_TLS_RECORD_AES",
+        "XRT_MODULE_TLS_RECORD_CHACHA",
+        "XRT_MODULE_TLS_SCHEDULE_SHA256",
+        "XRT_MODULE_TLS_SCHEDULE_SHA384",
+        "XRT_MODULE_TLS_KEY_EXCHANGE_X25519",
+        "XRT_MODULE_TLS_KEY_EXCHANGE_P256",
+        "XRT_MODULE_TLS_KEY_EXCHANGE_P384"
+      ],
+      "runtimeSymbols": [
+        "xl6ForeignViewCallBeginV1",
+        "xl6ForeignViewCallEndV1",
+        "xl6ForeignViewCloseV1",
+        "xl6FsFileHandlePolicyV1Get",
+        "xl6NativeHandleAccessBeginV1",
+        "xl6NativeHandleAccessEndV1",
+        "xl6ExecutionResourceEnterV1",
+        "xl6ExecutionResourceLeaveV1",
+        "xl6ExecutionResourceRetainV1",
+        "xl6ExecutionResourceReleaseV1",
+        "xl6NetEngineHandlePolicyV1Get",
+        "xl6NetAddressHandlePolicyV1Get",
+        "xl6NetAddressListHandlePolicyV1Get",
+        "xl6NetResolverHandlePolicyV1Get",
+        "xl6ForeignNetClientVisitV1",
+        "xl6TlsIdentityHandlePolicyV1Get",
+        "xl6HostXrtResolveV1"
+      ],
+      "verification": {
+        "path": "build/xmqtt-tls/working/linux-acceptance/checks.json",
+        "sha256": "ef318c34f41b63fce1c79ce8c6a70c42d252200acedfb3bab293e20226e992ed"
+      },
+      "mutualTlsPeer": {
+        "path": "build/xmqtt-tls/working/linux-identity-verified/identity.json",
+        "sha256": "55f3fa0ceccceef2466aa2cc3bc6a169f0e502fd04934997aef9a0af23c3b42e"
+      },
+      "consumerUnloadStress": {
+        "static": {
+          "path": "build/xmqtt-tls/working/linux-acceptance/stress-static.log",
+          "sha256": "882179ed74eac84bd2e6b2de038b921cc50d4dd6997002f0f764b7a270b3d4e9"
+        },
+        "dynamic": {
+          "path": "build/xmqtt-tls/working/linux-acceptance/stress-dynamic.log",
+          "sha256": "882179ed74eac84bd2e6b2de038b921cc50d4dd6997002f0f764b7a270b3d4e9"
+        }
+      },
+      "benchmark": {
+        "path": "build/xmqtt-tls/working/linux-paired/bench.json",
+        "sha256": "759baa6dfe1bde54dd352191fd49dbfde871c01cce26c4cc85e0eea8a4c48489"
+      },
+      "measurements": {
+        "staticAot": {
+          "connect": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 365500,
+              "allocationsMedianPerSample": 12.0,
+              "allocationsRangePerSample": [
+                12,
+                12
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 393500,
+              "allocationsMedianPerSample": 17.0,
+              "allocationsRangePerSample": [
+                17,
+                17
+              ]
+            }
+          },
+          "verified_ready": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 8800750,
+              "allocationsMedianPerSample": 63.5,
+              "allocationsRangePerSample": [
+                63,
+                78
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 8695150,
+              "allocationsMedianPerSample": 66.0,
+              "allocationsRangePerSample": [
+                66,
+                74
+              ]
+            }
+          },
+          "publish_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 285678,
+              "allocationsMedianPerSample": 769.0,
+              "allocationsRangePerSample": [
+                768,
+                769
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 289872,
+              "allocationsMedianPerSample": 769.0,
+              "allocationsRangePerSample": [
+                768,
+                769
+              ]
+            }
+          },
+          "retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 132300,
+              "allocationsMedianPerSample": 3.0,
+              "allocationsRangePerSample": [
+                3,
+                3
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 142250,
+              "allocationsMedianPerSample": 3.0,
+              "allocationsRangePerSample": [
+                3,
+                3
+              ]
+            }
+          }
+        },
+        "dynamicJit": {
+          "connect": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 355250,
+              "allocationsMedianPerSample": 12.0,
+              "allocationsRangePerSample": [
+                12,
+                12
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 356450,
+              "allocationsMedianPerSample": 17.0,
+              "allocationsRangePerSample": [
+                17,
+                17
+              ]
+            }
+          },
+          "verified_ready": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 7871050,
+              "allocationsMedianPerSample": 64.0,
+              "allocationsRangePerSample": [
+                63,
+                75
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 8495400,
+              "allocationsMedianPerSample": 66.0,
+              "allocationsRangePerSample": [
+                65,
+                75
+              ]
+            }
+          },
+          "publish_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 305859,
+              "allocationsMedianPerSample": 769.0,
+              "allocationsRangePerSample": [
+                768,
+                769
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 310922,
+              "allocationsMedianPerSample": 769.0,
+              "allocationsRangePerSample": [
+                769,
+                769
+              ]
+            }
+          },
+          "retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 134300,
+              "allocationsMedianPerSample": 3.0,
+              "allocationsRangePerSample": [
+                3,
+                3
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 148400,
+              "allocationsMedianPerSample": 3.0,
+              "allocationsRangePerSample": [
+                3,
+                3
+              ]
+            }
+          }
+        }
+      },
+      "unchangedNumericTcpExampleStaticAotFootprint": {
+        "priorArtifact": {
+          "path": "build/xmqtt-auth/final/linux-acceptance/example-aot-static/tcp",
+          "sha256": "0f53339a450bf8d506d7baf363bbbc09f0731e84f5cca5be65e34eb3018b8e5b"
+        },
+        "candidateArtifact": {
+          "path": "build/xmqtt-tls/working/linux-acceptance/example-aot-static/tcp",
+          "sha256": "5f1452cac91440c30a749fc25b84a0babd0510f50441d4ad866152b8c3ddd4b9"
+        },
+        "priorBytes": 1995736,
+        "candidateBytes": 2841933,
+        "deltaBytes": 846197
+      }
+    }
+  }
+}

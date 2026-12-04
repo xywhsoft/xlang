@@ -17,7 +17,11 @@ from stage_xrt_source_package import stage
 
 HOSTED = ROOT / "lib/bindings/xmqtt/hosted"
 HOSTED_MODULES = ("XRT_MODULE_TASK_POOL", "XRT_MODULE_COND", "XRT_MODULE_NET_TCP_RETIRE", "XRT_MODULE_FUTURE",
-                  "XRT_MODULE_NET_TCP_DIAL")
+                  "XRT_MODULE_NET_TCP_DIAL", "XRT_MODULE_TLS_STREAM_WRITE_PROGRESS", "XRT_MODULE_TLS_CLIENT_AUTH",
+                  "XRT_MODULE_TLS_CLIENT_RESUME", "XRT_MODULE_TLS_RECORD_AES", "XRT_MODULE_TLS_RECORD_CHACHA",
+                  "XRT_MODULE_TLS_SCHEDULE_SHA256", "XRT_MODULE_TLS_SCHEDULE_SHA384",
+                  "XRT_MODULE_TLS_KEY_EXCHANGE_X25519", "XRT_MODULE_TLS_KEY_EXCHANGE_P256",
+                  "XRT_MODULE_TLS_KEY_EXCHANGE_P384")
 
 
 def set_manifest(path, value):
@@ -32,14 +36,16 @@ def build_variants(package, sdk, work):
     runtime["runtimeSymbols"] += ["xl6ExecutionResourceEnterV1", "xl6ExecutionResourceLeaveV1",
                                   "xl6ExecutionResourceRetainV1", "xl6ExecutionResourceReleaseV1",
                                   "xl6NetEngineHandlePolicyV1Get", "xl6NetAddressHandlePolicyV1Get",
-                                  "xl6NetAddressListHandlePolicyV1Get", "xl6NetResolverHandlePolicyV1Get"]
+                                  "xl6NetAddressListHandlePolicyV1Get", "xl6NetResolverHandlePolicyV1Get",
+                                  "xl6ForeignNetClientVisitV1", "xl6TlsIdentityHandlePolicyV1Get"]
     header = package / "include/xlang_xmqtt.h"
     write_text(header, header.read_text(encoding="utf-8").replace(
         "#define XMQTT_MODULE_XMQTT_JOURNAL\n",
         "#define XMQTT_MODULE_XMQTT_JOURNAL\n#define XMQTT_MODULE_XMQTT_JOURNAL_WORKER\n"
         "#define XMQTT_MODULE_XMQTT_STORE_WRITE\n#define XMQTT_MODULE_XMQTT_STORE_CHECKPOINT_ONLINE\n"
         "#define XMQTT_MODULE_XMQTT_CLIENT_STORE\n#define XMQTT_MODULE_XMQTT_CLIENT_SESSION_DIAL\n"
-        "#define XMQTT_MODULE_XMQTT_CLIENT_AUTH\n"))
+        "#define XMQTT_MODULE_XMQTT_CLIENT_AUTH\n#define XMQTT_MODULE_XMQTT_CLIENT_SESSION_TLS\n"
+        "#define XMQTT_MODULE_XMQTT_CLIENT_STORE_TLS\n#define XMQTT_MODULE_XMQTT_CLIENT_TLS_RESUME\n"))
     examples = json.loads((package / "vendor/checkpoint-examples.json").read_bytes())
     pinned = json.loads((package / "upstream.json").read_bytes())
     if examples["revision"] != pinned["revision"] or set(examples["files"]) != {"journal_slot.h", "store_compact_online.h"}:
@@ -59,6 +65,8 @@ def build_variants(package, sdk, work):
     shutil.copy2(HOSTED / "bootstrap.c", package / "native/host_bootstrap.c")
     shutil.copy2(HOSTED / "bootstrap.xl", package / "src/host_bootstrap.xl")
     shutil.copytree(HOSTED / "examples", package / "examples", dirs_exist_ok=True)
+    shutil.copy2(ROOT / "examples/learn/stdlib/21-tls/tls_lesson_identity.xl",
+                 package / "examples/tls_lesson_identity.xl")
 
     env = dict(os.environ)
     windows = os.name == "nt"
@@ -113,8 +121,12 @@ def build_variants(package, sdk, work):
                    "xmqttClientDialAddressesAuth", "xmqttClientDialAddressesSessionAuth", "xmqttClientDialAddressesStoreAuth",
                    "xmqttClientTakeAuth", "xmqttAuthPhase", "xmqttAuthMessage", "xmqttAuthRelease", "xmqttAuthRespond",
                    "xmqttAuthComplete", "xmqttClientReauthenticate", "xmqttClientReauthenticateAsync"}
-    if len(exports) != 145 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
-        raise ValueError("the staged MQTT native API differs from the audited 145 symbols")
+    new_exports.update(f"xmqttClientTls{transport}{state}{auth}"
+                       for transport in ("Connect", "Dial", "DialAddresses")
+                       for state in ("", "Session", "Store") for auth in ("", "Auth"))
+    new_exports.update(("xmqttClientTlsConfigInit", "xmqttClientTlsResumeInfo", "xmqttClientTlsTakeResume"))
+    if len(exports) != 166 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
+        raise ValueError("the staged MQTT native API differs from the audited 166 symbols")
     binary = package / "native" / ("xmqtt_native.dll" if windows else "libxmqtt_native.so")
     shared_exports = sorted([*exports, "xl6XmqttNativeBindV1"])
     if windows:

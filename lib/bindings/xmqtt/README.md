@@ -285,6 +285,20 @@ CRC 用于检测损坏。调用方负责存储防篡改、避免回退、保存�
 
 使用配套候选包在本机运行。Linux 将 `./xl.exe` 换为 `./xl`。预期输出 `initial proof accepted` 和 `reauthentication proof accepted`。 [增强认证验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-tcp-auth-candidate-20261205.json)
 
+### TLS 客户端
+
+`tlsConnect`、`tlsDial` 和 `tlsDialAddresses` 复用标准库的 `TlsClientContext`，沿用其中的信任库、验证策略、TLS 参数、ALPN 和恢复配置。三个入口各有普通、Session 和 Store 版本，并可组合 MQTT 5 增强认证。数字地址和预设端点须指定证书名。主机名拨号默认根据主机推断证书名，IP 字面量只推断验证名。整个建立过程受原始 MQTT `SetupTimeout` 约束，独立的 TLS 握手时限也继续生效。
+
+需要双向 TLS 时，用 `ClientTlsIdentity.fromIdentity` 保留标准库 `TlsIdentity` 的同一原生证书和签名器，再把它传给连接入口。连接接纳后可以关闭调用方句柄。TLS 双向认证的证书数量、字节数和证明要求取自 `ClientTlsOptions`。在 TLS 层成功后，选择 MQTT 增强认证的客户端还要完成各自的 MQTT 证明才能就绪。
+
+`tlsResumeInfo()` 可观察已建立、已恢复及缓存统计。标准 TLS 上下文开启票据缓存后，可用 `takeTlsResume()` 交接原生 TLS 1.3 凭据，并传入后续连接。交接出的句柄独立于原客户端和 Engine，使用后关闭。设置 `ResumeOnly` 要求恢复握手成功。票据缓存和双向客户端证书遵循原生互斥规则。每条 TLS 连接仍要完成一次 MQTT CONNECT。
+
+```powershell
+./xl.exe run extlibs/xmqtt/examples/publish_over_verified_tls.xl --native-linkage dynamic
+```
+
+从配套候选包运行。Linux 使用 `./xl`。示例使用只在回环测试中使用的教学 CA，输出 `verified localhost` 和 `peer acknowledged tea`。 [TLS 验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-tls-client-candidate-20261205.json)
+
 ## 当前范围
 
 TLS、WebSocket、自动重连、服务端及旧 `mqtt` 包迁移待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

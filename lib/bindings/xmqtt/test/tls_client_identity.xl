@@ -1,0 +1,68 @@
+import xmqtt
+
+extern "xmqttTestFailClientTls" @header("tls_client_fault_peer.h") @no_raise @c_ref(3) @c_ref(4) func failTls(xmqtt.Client client, NetEngine engine, NetAddress address, xmqtt.ClientConfig config, xmqtt.ClientTlsOptions options, TlsClientContext context, xmqtt.Packet packet, xmqtt.ClientTlsIdentity identity) as bool
+extern "xmqttTestClientTlsFailureObserved" @header("tls_client_fault_peer.h") @no_raise func observedTlsFailure() as bool
+
+func main(...) as int
+    string root = env.get("XMQTT_TLS_FIXTURE_DIR") ?? ""
+    int port = int(env.get("XMQTT_TLS_FIXTURE_PORT") ?? "0")
+    string cert = env.get("XMQTT_TLS_FIXTURE_CLIENT") ?? ""
+    assert root != "" and port > 0 and (cert == "client" or cert == "badclient"), "loopback certificate fixture"
+
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(root + "/ca.der"))), "local trust anchor"
+    auto context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy())).withProtocols([b"mqtt"])
+    auto signed = Certificate.fromDer(file.readBytes(root + "/" + cert + ".der"))
+    auto key = RsaPrivateKey.fromPkcs1(file.readBytes(root + "/" + cert + "-key.der"))
+    auto identity = xmqtt.ClientTlsIdentity.fromIdentity(TlsIdentity.fromRsa([signed], key))
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto client = xmqtt.Client.allocate()
+    auto opening = xmqtt.Packet.open(c_size(0), c_size(0))
+    opening.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = true
+    opening.setConnect(connect, b"mqtt-client-cert")
+    auto options = xmqtt.Client.tlsDefaults()
+    auto config = xmqtt.Client.defaults()
+    auto address = NetAddress.loopback(4, port)
+    bool oom = false
+    try
+        failTls(client, engine, address, config, options, context, opening, identity)
+    catch MemoryError
+        oom = true
+    end
+    assert oom, "the failed native allocation must raise MemoryError"
+    assert observedTlsFailure(), "the TLS factory must observe the injected allocation failure"
+    client.tlsConnect(engine, address, uint64(0), config, options, context,
+        "localhost", "", opening, null, null, null, identity)
+    // The handshake owns the identity after admission.
+    identity.close()
+    auto ready = client.ready()
+    assert ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK, "the MQTT Ready Future must settle"
+    auto available, status = ready.poll()
+    assert available == 1, "the MQTT Ready Future must hold a typed result"
+    if cert == "client" then
+        ready.raiseCause()
+        assert status.Status == xmqtt.XMQTT_STATUS_OK, "the trusted client identity must connect"
+        auto ended = xmqtt.ClientWrite.allocate()
+        assert client.disconnectAsync(null, null, ended, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED, "MQTT DISCONNECT admission"
+        assert ended.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK, "authenticated TLS close completion"
+        ended.raiseCause()
+        auto published, outcome = ended.poll()
+        assert published == 1 and outcome.Status == xmqtt.XMQTT_STATUS_OK, "authenticated TLS close result"
+        ended.close()
+        println("verified mutual TLS and clean MQTT shutdown")
+    else
+        assert status.Status == xmqtt.XMQTT_STATUS_TRANSPORT and status.HasCause, "untrusted identity must produce a TLS transport error"
+        println("untrusted TLS client identity was rejected")
+    end
+    ready.close()
+    client.abort()
+    assert client.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK, "physical MQTT and TLS retirement"
+    client.close()
+    opening.close()
+    engine.close()
+    assert engine.wait(10000), "physical Engine retirement"
+    return 0
+end

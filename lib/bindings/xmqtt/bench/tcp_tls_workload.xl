@@ -1,0 +1,177 @@
+import xmqtt
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+extern "xmqttBenchTlsPrepare" @header("tcp_tls_reference.h") @no_raise func nativePrepare(NetEngine engine, TlsClientContext context, c_ushort port) as bool
+extern "xmqttBenchTlsConnect" @header("tcp_tls_reference.h") @no_raise func nativeConnect() as bool
+extern "xmqttBenchTlsReady" @header("tcp_tls_reference.h") @no_raise func nativeReady() as bool
+extern "xmqttBenchTlsPublish" @header("tcp_tls_reference.h") @no_raise func nativePublish(c_ushort id) as bool
+extern "xmqttBenchTlsPublished" @header("tcp_tls_reference.h") @no_raise func nativePublished(c_ushort id) as bool
+extern "xmqttBenchTlsRetire" @header("tcp_tls_reference.h") @no_raise func nativeRetire() as bool
+extern "xmqttBenchTlsStop" @header("tcp_tls_reference.h") @no_raise func nativeStop() as bool
+
+func report(c_int phase, c_int mode, c_int count, uint64 start)
+    uint64 elapsed = ticks() - start
+    printCounts(phase, mode, count)
+    println("sample", phase, mode, count, elapsed, frequency())
+end
+
+func take(TlsStream peer, int count) as bytes
+    bytes data = b""
+    while data.length < count
+        auto part = peer.recv(count - data.length, 10000)
+        assert(part.length > 0)
+        data = data + part
+    end
+    return data
+end
+
+func frame(TlsStream peer, xmqtt.Packet capture)
+    auto header = take(peer, 2)
+    assert(header[1] < 128)
+    assert(capture.read5(header + take(peer, int(header[1])), xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE)
+end
+
+func send(TlsStream peer, bytes data)
+    assert(peer.send(data, -1, 10000) == data.length)
+end
+
+func accept(TlsServer listener, xmqtt.Packet capture) as TlsStream
+    auto peer = listener.accept(10000)
+    frame(peer, capture)
+    assert(capture.info().Type == xmqtt.XMQTT_PACKET_CONNECT and capture.copyClientId() == b"tls-bench")
+    send(peer, b"\x20\x03\x00\x00\x00")
+    return peer
+end
+
+func acknowledge(TlsStream peer, xmqtt.Packet capture, c_ushort identifier)
+    frame(peer, capture)
+    assert(capture.info().Type == xmqtt.XMQTT_PACKET_PUBLISH and capture.info().Identifier == identifier)
+    assert(capture.copyTopic() == b"tea" and capture.copyPayload() == b"stock")
+    auto ack = xmqtt.Packet.open(c_size(0), c_size(0))
+    ack.start(xmqtt.XMQTT_PACKET_PUBACK)
+    ack.setHeader(c_uchar(0), identifier)
+    auto direction = xmqtt.XMQTT_SERVER_TO_CLIENT
+    auto length = ack.measure5(direction)
+    auto wire = Buffer(int(length))
+    assert(wire.resize(int(length)) and ack.write5Into(wire, direction) == length)
+    send(peer, wire.toBytes())
+    ack.close()
+end
+
+func nativeSample(TlsServer listener, xmqtt.Packet capture)
+    startCounts()
+    auto start = ticks()
+    assert(nativeConnect())
+    report(c_int(0), c_int(0), c_int(1), start)
+
+    startCounts()
+    start = ticks()
+    auto peer = accept(listener, capture)
+    assert(nativeReady())
+    report(c_int(1), c_int(0), c_int(1), start)
+
+    startCounts()
+    start = ticks()
+    for index in range(16)
+        c_ushort identifier = c_ushort(index + 1)
+        assert(nativePublish(identifier))
+        acknowledge(peer, capture, identifier)
+        assert(nativePublished(identifier))
+    end
+    report(c_int(2), c_int(0), c_int(16), start)
+
+    startCounts()
+    start = ticks()
+    assert(nativeRetire())
+    report(c_int(3), c_int(0), c_int(1), start)
+    peer.close()
+end
+
+func managedSample(NetEngine engine, TlsServer listener, TlsClientContext context, xmqtt.Packet opening,
+    xmqtt.Packet request, xmqtt.Packet capture)
+    auto config = xmqtt.Client.defaults()
+    auto options = xmqtt.Client.tlsDefaults()
+    auto address = listener.local()
+
+    startCounts()
+    auto start = ticks()
+    auto client = xmqtt.Client.allocate()
+    client.tlsConnect(engine, address, uint64(0), config, options, context, "localhost", "", opening)
+    report(c_int(0), c_int(1), c_int(1), start)
+
+    startCounts()
+    start = ticks()
+    auto peer = accept(listener, capture)
+    auto ready = client.ready()
+    assert(ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK)
+    auto available, state = ready.poll()
+    assert(available == 1 and state.Status == xmqtt.XMQTT_STATUS_OK)
+    ready.close()
+    report(c_int(1), c_int(1), c_int(1), start)
+
+    auto write = xmqtt.ClientWrite.allocate()
+    startCounts()
+    start = ticks()
+    for index in range(16)
+        c_ushort identifier = c_ushort(index + 1)
+        request.setHeader(c_uchar(2), identifier)
+        assert(client.publishAsync(request, null, write, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+        acknowledge(peer, capture, identifier)
+        assert(write.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK)
+        auto published, outcome = write.poll()
+        assert(published == 1 and outcome.Status == xmqtt.XMQTT_STATUS_OK and
+            outcome.Delivery == xmqtt.XMQTT_PEER_ACCEPTED and outcome.Identifier == identifier)
+    end
+    report(c_int(2), c_int(1), c_int(16), start)
+
+    startCounts()
+    start = ticks()
+    client.abort()
+    assert(client.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK)
+    client.close()
+    write.close()
+    report(c_int(3), c_int(1), c_int(1), start)
+    peer.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    auto peerEngine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    peerEngine.start()
+    auto listener = tls.listen(peerEngine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext())
+    auto context = lessonClientContext()
+    assert(nativePrepare(engine, context, c_ushort(listener.local().port)))
+    auto opening = xmqtt.Packet.open(c_size(0), c_size(0))
+    opening.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = true
+    opening.setConnect(connect, b"tls-bench")
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    request.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    request.setPublish(b"tea", b"stock")
+    auto capture = xmqtt.Packet.open(c_size(0), c_size(0))
+    for trial in range(8)
+        if trial % 2 == 0 then
+            nativeSample(listener, capture)
+            managedSample(engine, listener, context, opening, request, capture)
+        else
+            managedSample(engine, listener, context, opening, request, capture)
+            nativeSample(listener, capture)
+        end
+    end
+    capture.close()
+    request.close()
+    opening.close()
+    assert(nativeStop())
+    listener.close()
+    engine.close()
+    assert(engine.wait(10000))
+    peerEngine.close()
+    assert(peerEngine.wait(10000))
+    return 0
+end

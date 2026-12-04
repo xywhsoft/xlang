@@ -49,6 +49,52 @@ export extern "xmqttauthconfig" struct ClientAuthConfig @header("xlang_xmqtt_cli
     int64 ResponseTimeout
 end
 
+export extern "xtlsstreamconfig" struct ClientTlsStreamConfig @header("xlang_xmqtt_client.h")
+    int64 HandshakeTimeout
+    int64 CloseTimeout
+    c_size AsyncBytesLimit
+    c_uint AsyncCountLimit
+    c_uint AsyncBatch
+end
+
+export extern "XL6XmqttClientTlsOptions" struct ClientTlsOptions @header("xlang_xmqtt_client.h")
+    ClientTlsStreamConfig Stream
+    ClientDialConfig Dial
+    c_size MaxMetadataBytes
+    bool ServerNameFromHost
+    c_size MaxCertificates
+    c_size MaxCertificateBytes
+    c_size MaxTranscriptBytes
+    bool RequireCertificate
+    bool ResumeOnly
+end
+
+extern "xrtTlsIdentityRelease" @header("xlang_xmqtt_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropClientTlsIdentity(ClientTlsIdentity identity)
+
+export extern "xtlsidentity*" class ClientTlsIdentity @header("xlang_xmqtt_client.h") @lifetime("owned") @policy("xl6XmqttClientTlsIdentityPolicy")
+    private native point handle
+    static extern "xl6XmqttClientTlsIdentityFrom" @no_raise @c_result("owned_view") @factory(1,0,_dropClientTlsIdentity) func fromIdentity(TlsIdentity identity) as ClientTlsIdentity
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xrtTlsResumeRelease" @header("xlang_xmqtt_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropClientTlsResumeTicket(ClientTlsResumeTicket ticket)
+
+export extern "xtlsresume*" class ClientTlsResumeTicket @header("xlang_xmqtt_client.h") @lifetime("owned") @policy("xl6XmqttClientTlsResumeTicketPolicy")
+    private native point handle
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xmqttclienttlsresumeinfo" struct ClientTlsResumeInfo @header("xlang_xmqtt_client.h")
+    c_size Size
+    c_size CachedBytes
+    uint64 Captured
+    uint64 Evicted
+    uint64 Rejected
+    bool Enabled
+    bool Established
+    bool Resumed
+end
+
 export extern "XL6XmqttAuthInfo" struct ClientAuthInfo @header("xlang_xmqtt_client.h")
     c_uint Status
     c_size AcceptedBytes
@@ -272,6 +318,8 @@ export extern "xmqttclient*" class ClientEvent @header("xlang_xmqtt_client.h") @
     extern "xl6XmqttEventInfo" @no_raise @c_output(1,1) func info() as ClientInfo
     extern "xl6XmqttEventTake" @no_raise @c_result("owned_view") @factory(1,0,_dropClientMessage) func takeMessage() as ClientMessage?
     extern "xl6XmqttEventTakeAuth" @no_raise @c_result("owned_view") @factory(1,0,_dropAuthTicket) func takeAuth() as AuthTicket?
+    extern "xl6XmqttEventTlsResumeInfo" @no_raise @c_output(1,1) func tlsResumeInfo() as ClientTlsResumeInfo
+    extern "xl6XmqttEventTakeTlsResume" @no_raise @c_result("owned_view") @factory(1,0,_dropClientTlsResumeTicket) func takeTlsResume() as ClientTlsResumeTicket?
     extern "xmqttClientClose" @no_raise @c_result("bool_status") func abort()
     extern "xmqttClientPollRetired" @no_raise func pollRetired() as c_int
     extern "xl6XmqttEventPublish" @no_raise func publishAsync(Packet packet, Properties? properties, ClientWrite result, int64 timeout=-1) as c_int
@@ -289,6 +337,7 @@ export extern "XL6XmqttClient*" class Client @header("xlang_xmqtt_client.h") @li
     static extern "xl6XmqttClientDefaults" @no_raise @c_output(0,1) func defaults() as ClientConfig
     static extern "xl6XmqttClientDialDefaults" @no_raise @c_output(0,1) func dialDefaults() as ClientDialConfig
     static extern "xl6XmqttClientAuthDefaults" @no_raise @c_output(0,1) func authDefaults() as ClientAuthConfig
+    static extern "xl6XmqttClientTlsDefaults" @no_raise @c_output(0,1) func tlsDefaults() as ClientTlsOptions
     static extern "xl6XmqttClientAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropClient) func allocate() as Client
     extern "xl6XmqttClientConnect" @no_raise @c_ref(3) @c_owned_callback(7,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func connect(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
     extern "xl6XmqttClientConnectSession" @no_raise @c_ref(3) @c_control(5) @c_owned_callback(8,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func connectSession(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
@@ -309,6 +358,26 @@ export extern "XL6XmqttClient*" class Client @header("xlang_xmqtt_client.h") @li
     extern "xl6XmqttClientDialStoreAuth" @no_raise @c_text_view(2) @c_ref(5) @c_ref(6) @c_ref(7) @c_control(9) @c_control(10) @c_owned_callback(10,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(14,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dialStoreAuth(NetEngine engine, NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientDialConfig dial, ClientAuthConfig auth, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
     extern "xl6XmqttClientDialAddressesStoreAuth" @no_raise @c_ref(3) @c_ref(4) @c_ref(5) @c_control(7) @c_control(8) @c_owned_callback(8,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(12,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dialAddressesStoreAuth(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientDialConfig dial, ClientAuthConfig auth, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
     extern "xl6XmqttClientReady" @no_raise @c_result("owned_view") @factory(1,0,_dropClientReady) func ready() as ClientReady
+    extern "xl6XmqttClientTlsConnect" @no_raise @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_owned_callback(11,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsConnect(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsConnectAuth" @no_raise @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_ref(8) @c_owned_callback(12,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsConnectAuth(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientAuthConfig auth, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsConnectSession" @no_raise @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_control(9) @c_owned_callback(12,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsConnectSession(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsConnectSessionAuth" @no_raise @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_ref(8) @c_control(10) @c_owned_callback(13,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsConnectSessionAuth(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientAuthConfig auth, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsConnectStore" @no_raise @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_control(9) @c_control(10) @c_owned_callback(10,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(14,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsConnectStore(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsConnectStoreAuth" @no_raise @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_ref(8) @c_control(10) @c_control(11) @c_owned_callback(11,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(15,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsConnectStoreAuth(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientAuthConfig auth, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsDial" @no_raise @c_text_view(2) @c_ref(5) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_owned_callback(13,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsDial(NetEngine engine, NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsDialAuth" @no_raise @c_text_view(2) @c_ref(5) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_ref(10) @c_owned_callback(14,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsDialAuth(NetEngine engine, NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientAuthConfig auth, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsDialSession" @no_raise @c_text_view(2) @c_ref(5) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_control(11) @c_owned_callback(14,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsDialSession(NetEngine engine, NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsDialSessionAuth" @no_raise @c_text_view(2) @c_ref(5) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_ref(10) @c_control(12) @c_owned_callback(15,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsDialSessionAuth(NetEngine engine, NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientAuthConfig auth, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsDialStore" @no_raise @c_text_view(2) @c_ref(5) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_control(11) @c_control(12) @c_owned_callback(12,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(16,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsDialStore(NetEngine engine, NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsDialStoreAuth" @no_raise @c_text_view(2) @c_ref(5) @c_ref(6) @c_text_view(8) @c_text_view(9) @c_ref(10) @c_control(12) @c_control(13) @c_owned_callback(13,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(17,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsDialStoreAuth(NetEngine engine, NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientAuthConfig auth, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsDialAddresses" @no_raise @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_owned_callback(11,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsDialAddresses(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsDialAddressesAuth" @no_raise @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_ref(8) @c_owned_callback(12,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsDialAddressesAuth(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientAuthConfig auth, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsDialAddressesSession" @no_raise @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_control(9) @c_owned_callback(12,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsDialAddressesSession(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsDialAddressesSessionAuth" @no_raise @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_ref(8) @c_control(10) @c_owned_callback(13,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsDialAddressesSessionAuth(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientAuthConfig auth, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsDialAddressesStore" @no_raise @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_control(9) @c_control(10) @c_owned_callback(10,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(14,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsDialAddressesStore(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsDialAddressesStoreAuth" @no_raise @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_ref(8) @c_control(10) @c_control(11) @c_owned_callback(11,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(15,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func tlsDialAddressesStoreAuth(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientAuthConfig auth, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttClientTlsResumeInfo" @no_raise @c_output(1,1) func tlsResumeInfo() as ClientTlsResumeInfo
+    extern "xl6XmqttClientTakeTlsResume" @no_raise @c_result("owned_view") @factory(1,0,_dropClientTlsResumeTicket) func takeTlsResume() as ClientTlsResumeTicket?
     extern "xl6XmqttClientTakeAuth" @no_raise @c_result("owned_view") @factory(1,0,_dropAuthTicket) func takeAuth() as AuthTicket?
     extern "xl6XmqttClientReauthenticate" @no_raise func reauthenticate(Packet packet, Properties? properties, ClientAuthResult result, int64 timeout) as c_int
     extern "xl6XmqttClientReauthenticateAsync" @no_raise func reauthenticateAsync(Packet packet, Properties? properties, ClientAuthResult result, int64 timeout) as c_int
