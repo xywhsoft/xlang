@@ -1,0 +1,51 @@
+func original() as string
+    return "x你a\0b!"
+end
+
+func inspect(int index)
+    string source = original()
+    auto expression = Regex("(你)(a\0b)?()")
+    string? retained = null
+    if true then
+        auto found = expression.find(source, size = 7)
+        source = "changed"
+        if found != null then
+            assert found.input == "x你a\0b"
+            assert found.matched and found.captureCount == 4
+            assert found.groupMatched(index)
+            assert found.startByte(index) == 4 and found.endByte(index) == 7
+            auto empty = found.text(3)
+            assert empty != null and empty == ""
+            retained = found.text(index)
+        end
+    end
+    assert retained != null and retained == "a\0b"
+
+    auto missingGroup = expression.full("你")
+    assert missingGroup != null and missingGroup.text(2) == null
+    assert missingGroup != null and missingGroup.text(3) != null
+    auto absent = RegexMatch(expression, "!")
+    assert not absent.matched and absent.text() == null and absent.input == "!"
+    assert RegexMatch(Regex("b"), "abc", size = 2).input == "ab"
+    auto direct = RegexMatch(Regex("(b)"), "abc").text(1)
+    assert direct != null and direct == "b"
+
+    auto flagsAndInput = expression.at("你")
+    assert flagsAndInput != null and flagsAndInput.input == "你"
+    assert flagsAndInput != null and flagsAndInput.groupMatched(1) and not flagsAndInput.groupMatched(2)
+
+    int rejected = 0
+    try
+        assert absent.text(-1) == null
+    catch RangeError
+        rejected = rejected + 1
+    end
+    try
+        assert missingGroup != null and missingGroup.text(4) == null
+    catch RangeError
+        rejected = rejected + 1
+    end
+    assert rejected == 2
+end
+
+inspect(2)
