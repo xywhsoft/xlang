@@ -459,6 +459,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "encoding_private_output"
+        Source = "test\cases\stdlib_encoding_private_output_trim.xl"
+        Required = @("XRT_MODULE_CHARSET", "XRT_MODULE_CODEC_HEX")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6EncodingEncodeRaw(", "xl6EncodingTranscodeRaw(", "xl6EncodingDecodeSpanV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6EncodingEncodeV1(", "xl6EncodingTranscodeV1(", "xl6EncodingTranscodeSpanV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "codec_decode_private"
         Source = "test\cases\stdlib_codec_decode_private_trim.xl"
         Required = @("XRT_MODULE_CODEC_HEX", "XRT_MODULE_CODEC_BASE64", "XRT_MODULE_CODEC_PERCENT", "XRT_MODULE_CHARSET")

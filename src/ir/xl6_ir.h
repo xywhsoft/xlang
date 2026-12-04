@@ -8387,7 +8387,9 @@ XL6_IrTextPiecesMode xl6IrTextLoopPiecesMode(const XL6_IrModule*, XL6_IrNodeId);
 enum {
     XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT = 8,
     XL6_IR_LOCAL_DIGEST_COUNT = 7,
-    XL6_IR_LOCAL_CODEC_DECODE_COUNT = 3
+    XL6_IR_LOCAL_BINARY_OUTPUT_COUNT = 5,
+    XL6_IR_LOCAL_CODEC_OUTPUT_MASK = (1u << 3) - 1u,
+    XL6_IR_LOCAL_ENCODING_OUTPUT_MASK = ((1u << 5) - 1u) & ~XL6_IR_LOCAL_CODEC_OUTPUT_MASK
 };
 typedef struct XL6_IrLocalDigest {
     uint32_t bit;
@@ -8399,12 +8401,13 @@ typedef struct XL6_IrLocalDigest {
     const char* helper;
     unsigned size;
 } XL6_IrLocalDigest;
-typedef struct XL6_IrLocalCodecDecode {
+typedef struct XL6_IrLocalBinaryOutput {
     uint32_t bit;
     const char* boxed;
+    const char* span;
     const char* raw;
     const char* nativeModule;
-} XL6_IrLocalCodecDecode;
+} XL6_IrLocalBinaryOutput;
 
 const XL6_IrLocalDigest* xl6IrLocalDigestGet(size_t index);
 
@@ -8420,9 +8423,9 @@ typedef struct XL6_IrLocalStreamCall {
     XL6_IrNodeId patternOptionsArgument;
     XL6_IrNodeId spanArgument;
     /* Constants inserted by a verified single-return forwarding function. */
-    XL6_IrNodeId spanForwardLiterals[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
+    XL6_IrNodeId forwardLiterals[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const XL6_IrLocalDigest* digest;
-    const XL6_IrLocalCodecDecode* codecDecode;
+    const XL6_IrLocalBinaryOutput* binaryOutput;
 } XL6_IrLocalStreamCall;
 static inline int xl6IrRuntimeOpIsLocalStream(XL6_IrRuntimeOp op)
 {
@@ -8446,7 +8449,7 @@ static inline int xl6IrRuntimeOpIsLocalOwnerCreate(XL6_IrRuntimeOp op)
 }
 bool xl6IrLocalPatternOptionsAvailable(const XL6_IrModule*, XL6_IrNodeId);
 const char* xl6IrLocalStreamReadSpanSymbol(const XL6_IrLocalStreamCall*);
-const XL6_IrLocalCodecDecode* xl6IrLocalCodecDecodeGet(size_t);
+const XL6_IrLocalBinaryOutput* xl6IrLocalBinaryOutputGet(size_t);
 int xl6IrLocalReadSpanReceiver(const XL6_IrModule*, const XL6_IrLocalStreamCall*,
     const XL6_IrStorage**, XL6_IrLocalStreamCall*);
 int xl6IrLocalStreamCallGet(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);

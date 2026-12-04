@@ -73,10 +73,10 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
     }
     XL6_IrValueId forwarded[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const XL6_IrValueId* arguments = operands;
-    if (call->spanArgument && call->native->parameterCount != count) {
+    if ((call->spanArgument || call->binaryOutput) && call->native->parameterCount != count) {
         size_t next = 0;
         for (size_t p = 0; p < call->native->parameterCount; ++p) {
-            XL6_IrNodeId literal = call->spanForwardLiterals[p];
+            XL6_IrNodeId literal = call->forwardLiterals[p];
             forwarded[p] = literal ? xl6IrLowerNodeAsType(ctx, origin, literal,
                 xl6IrNodeGet(ctx->module, literal), call->native->parameterTypes[p]) : operands[next++];
             if (!forwarded[p]) return 0;

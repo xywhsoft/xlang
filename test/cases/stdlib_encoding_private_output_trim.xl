@@ -1,0 +1,13 @@
+func inspect()
+    auto data = encoding.encodeUtf16LE("a\0b", bom = true)
+    assert data.length == 8
+    assert encoding.bom(data) == encoding.utf16LE
+    assert encoding.decodeUtf16LE(data) == "a\0b"
+    assert codec.hexEncode(encoding.transcode(data, encoding.utf16LE, encoding.utf8)) == "610062"
+end
+
+inspect()
+assert codec.hexEncode(encoding.encode("A", encoding.utf32BE)) == "00000041"
+assert encoding.encodeUtf8("").length == 0
+assert encoding.transcode(b"\0A", encoding.utf16BE, encoding.utf16LE) == b"A\0"
+assert encoding.decodeUtf8(encoding.transcode(codec.hexDecode("610062"), encoding.utf8, encoding.utf8)) == "a\0b"
