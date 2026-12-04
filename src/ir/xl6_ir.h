@@ -8414,6 +8414,8 @@ static inline int xl6IrRuntimeOpIsLocalOwnerCreate(XL6_IrRuntimeOp op)
 }
 bool xl6IrLocalPatternOptionsAvailable(const XL6_IrModule*, XL6_IrNodeId);
 const char* xl6IrLocalStreamReadSpanSymbol(const XL6_IrLocalStreamCall*);
+int xl6IrLocalReadSpanReceiver(const XL6_IrModule*, const XL6_IrLocalStreamCall*,
+    const XL6_IrStorage**, XL6_IrLocalStreamCall*);
 int xl6IrLocalStreamCallGet(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);
 XL6_IrNodeId xl6IrLocalStreamInitializer(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrNodeId xl6IrLocalReadSpanInitializer(const XL6_IrModule*, XL6_IrNodeId);

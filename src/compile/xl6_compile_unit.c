@@ -1112,6 +1112,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_ownership_policy_buffer.c", D(R(BUFFER_CORE),R(NATIVE_HANDLE),R(FOREIGN_ERROR)), {NULL}},
     {"src/runtime/xl6_buffer_content.c", NULL, 0, {"XRT_MODULE_BUFFER"}},
     {"src/runtime/xl6_buffer_text.c", NULL, 0, {"XRT_MODULE_BUFFER", "XRT_MODULE_UNICODE_TEXT", "XRT_MODULE_STRING"}},
+    {"src/runtime/xl6_buffer_snapshot.c", NULL, 0, {"XRT_MODULE_BUFFER"}},
 };
 _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) == XL6_ARTIFACT_RUNTIME_COUNT,
     "Every resident component needs one dependency descriptor");

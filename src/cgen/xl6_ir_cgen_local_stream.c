@@ -1,11 +1,21 @@
 static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
-    const XL6_IrInstruction* instruction)
+    const XL6_IrInstruction* instruction, size_t instructionIndex)
 {
     XL6_IrLocalStreamCall call;
     if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) {
         unsigned result = instruction->result;
         const char* symbol = xl6IrLocalStreamReadSpanSymbol(&call);
+        if (call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER) {
+            xl6OutputPrintf(out,
+                "    { extern bool %s(void*, int64_t, xbytesview*);\n"
+                "      xbytesview snapshot = {0};\n"
+                "      if (!%s(v%u, v%u, &snapshot)) xl6ErrorScopeCaptureFailure(&fs%zu);\n"
+                "      v%u = (XL6_COwnedV1){(void*)snapshot.Data, snapshot.Size, NULL};\n"
+                "    }\n", symbol, symbol, module->operands[instruction->firstOperand],
+                module->operands[instruction->firstOperand + 1], instructionIndex, result);
+            return 1;
+        }
         bool all = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_ALL;
         bool exact = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_EXACT;
         xl6OutputPrintf(out,

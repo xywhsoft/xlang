@@ -1,0 +1,29 @@
+func inspect() as int
+    auto buffer = Buffer("a\0b")
+    auto snapshot = buffer.toBytes()
+    assert buffer.assign("xyz")
+    assert snapshot.length == 3 and snapshot[0] == uint8(97)
+    assert snapshot[1] == uint8(0) and snapshot[2] == uint8(98)
+
+    int total = 0
+    for value in snapshot
+        total += value
+    end
+    assert total == 195
+
+    // Changing the Buffer during iteration leaves the snapshot unchanged.
+    for index, value in buffer.toBytes(2)
+        if index == 0
+            buffer[1] = 65
+        end
+        total += value
+    end
+    assert buffer[1] == uint8(65)
+    assert buffer.toBytes(0).length == 0
+    assert buffer.toBytes(99).length == 3
+    return total
+end
+
+assert inspect() == 436
+assert Buffer("hello").toBytes().length == 5
+assert Buffer("a\0b").toBytes(2)[1] == uint8(0)

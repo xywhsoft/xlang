@@ -89,6 +89,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "buffer_native_snapshot"
+        Source = "test\cases\stdlib_buffer_snapshot_local_trim.xl"
+        Required = @("XRT_MODULE_BUFFER")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6BufferBytesSnapshotV1(", "XL6_COwnedV1", "xl6ForeignCallEnd(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6BufferBytesV1(", "xl6BufferHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "process_exec"
         Source = "test\cases\xlir_process_exec_bridge.xl"
         Required = @("XRT_MODULE_PROCESS_RUN")

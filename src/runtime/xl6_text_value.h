@@ -240,6 +240,8 @@ XL6_TEXT_API bool xl6BufferInsertBytesSpanV1(void* buffer, int64_t offset, xbyte
 XL6_TEXT_API bool xl6BufferInsertBufferV1(void* buffer, int64_t offset, void* source, int64_t size);
 XL6_TEXT_API bool xl6BufferRemoveV1(void* buffer, int64_t offset, int64_t count);
 XL6_TEXT_API xvalue* xl6BufferBytesV1(void* buffer, int64_t size);
+/* Private compiler entry: the caller takes ownership of output->Data on success. */
+XL6_TEXT_API bool xl6BufferBytesSnapshotV1(void* buffer, int64_t size, xbytesview* output);
 XL6_TEXT_API xstrview xl6BufferTextV1(void* buffer, int64_t size);
 XL6_TEXT_API void* xl6BufferFromHexV1(xstrview text, int64_t flags, int64_t size);
 XL6_TEXT_API xstrview xl6BufferHexV1(void* buffer, int64_t flags, int64_t size);

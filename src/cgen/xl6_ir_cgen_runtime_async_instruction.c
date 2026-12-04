@@ -260,7 +260,7 @@ static int xl6IrCgenEmitRawRuntimeCallInstruction(
     XL6_DiagList* diags)
 {
     if (xl6IrRuntimeOpIsLocalOwner(instruction->runtimeOp))
-        return xl6IrCgenEmitLocalStream(out, module, instruction);
+        return xl6IrCgenEmitLocalStream(out, module, instruction, instructionIndex);
     int nativeSequence=xl6IrCgenNativeSequenceInstruction(out,module,instruction);
     if(nativeSequence)return nativeSequence>0;
     int emitted = xl6IrCgenEmitScalarRuntimeInstruction(
@@ -286,7 +286,8 @@ static int xl6IrCgenEmitRuntimeCallWithOutcome(
     const XL6_IrInstruction* instruction, size_t instructionIndex,
     bool scoped, XL6_DiagList* diags)
 {
-    const bool borrowed = scoped && instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_READ;
+    const bool borrowed = scoped && (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_READ ||
+        instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN);
     if (scoped) {
         /* A native local method borrows the receiver and its inputs. Scope
          * setup can fail before entry without skipping a consuming call. */
