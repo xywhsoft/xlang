@@ -32,6 +32,7 @@ function InputPaths {
     foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h',
         'release/win_x64/include/xrt_decl.h','release/win_x64/include/xruntime_decl.h','release/win_x64/include/xl_extlib_abi.h',
         'test/support/extlib_codec_runtime.c','test/support/extlib_codec_file_rollback.h',
+        'test/support/extlib_codec_reader_budget.h',
         'tools/check_extlib_bz2.ps1','tools/check_extlib_bz2.sh',
         'tools/check_extlib_native_globals.ps1','tools/check_extlib_native_globals.sh',
         'tools/check_extlib_bz2_interop.py','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1',

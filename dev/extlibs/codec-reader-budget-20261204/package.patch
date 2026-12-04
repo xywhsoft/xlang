@@ -1,0 +1,114 @@
+diff --git a/extlibs/bz2/docs/site.html b/extlibs/bz2/docs/site.html
+--- a/extlibs/bz2/docs/site.html
++++ b/extlibs/bz2/docs/site.html
+@@ -13,0 +14 @@
++  <p>C 压缩与解压流按剩余输入配额读取，超限探测字节仍可从原 Reader 读出。真实读取错误原样返回，失败不发送最终进度。</p>
+diff --git a/extlibs/bz2/README.md b/extlibs/bz2/README.md
+--- a/extlibs/bz2/README.md
++++ b/extlibs/bz2/README.md
+@@ -217,0 +218,7 @@ XRT 错误在 native 调用边界自动传播；`CompressionError` 只是没有
++### Reader 输入配额
++
++C 压缩流和解压流按剩余 `maxInput` 请求字节。达到配额后只探测一次 EOF，
++无需定位，也不向 Writer 写入探测数据。若还有字节，返回原有 `maxInput`
++错误；调用者可以从同一个 Reader 读回第一个超额字节。真实 Reader 错误原样保留。
++失败不发 FINAL 通知；此前已经送到借用 Writer 的输出不能撤回。文件接口仍按事务处理。
++
+diff --git a/extlibs/bz2/test/test_bz2_stream.c b/extlibs/bz2/test/test_bz2_stream.c
+--- a/extlibs/bz2/test/test_bz2_stream.c
++++ b/extlibs/bz2/test/test_bz2_stream.c
+@@ -260,0 +261,7 @@ static void reader_metadata(void)
++#define BUDGET_NAME "bz2"
++#define BUDGET_API(name) xrtBz2##name
++#define BUDGET_OPTIONS xrtbz2options
++#define BUDGET_ERROR xrtbz2error
++#define BUDGET_LIMIT XRT_BZ2_ERROR_LIMIT
++#include "../../../../../test/support/extlib_codec_reader_budget.h"
++
+@@ -264,0 +272 @@ int main(void)
++    if (reader_budgets()) return 1;
+diff --git a/extlibs/bz2/xrt_bz2.c b/extlibs/bz2/xrt_bz2.c
+--- a/extlibs/bz2/xrt_bz2.c
++++ b/extlibs/bz2/xrt_bz2.c
+@@ -427,0 +428 @@ static bool bz2_stream(xreader* reader, xwriter* writer, const xrtbz2options* op
++    const uint64 maxInput = s.Options.tLimits.iMaxInputBytes;
+@@ -429,2 +430,20 @@ static bool bz2_stream(xreader* reader, xwriter* writer, const xrtbz2options* op
+-        size_t size = 0;
+-        if (!xrtReaderRead(reader, input, sizeof(input), &size)) {
++        size_t request = sizeof(input), size = 0;
++        if (maxInput != 0) {
++            uint64 remaining = maxInput - s.InputBytes;
++            if (remaining == 0) {
++                /* 零字节探测不调用 Writer，额外字节留在借用的 Reader。 */
++                if (!xrtReaderCopyLimit(reader, writer, 0, NULL)) {
++                    const xerror* cause = xrtGetError();
++                    const char* operation = xrtErrorOperation(cause);
++                    if (xrtErrorKind(cause) == XERR_RANGE &&
++                        xrtErrorFind(cause, "xrt.io", XIO_ERROR_LIMIT) == cause &&
++                        operation != NULL && strcmp(operation, "copy-limit") == 0)
++                        ok = bz2_error(&s, XRT_BZ2_ERROR_LIMIT, 0, "bz2 input exceeds maxInput limit");
++                    else
++                        ok = bz2_external_error(&s, XRT_BZ2_ERROR_IO, "cannot probe bz2 input limit");
++                }
++                break;
++            }
++            if (remaining < request) request = (size_t)remaining;
++        }
++        if (!xrtReaderRead(reader, input, request, &size)) {
+diff --git a/extlibs/lz4/docs/site.html b/extlibs/lz4/docs/site.html
+--- a/extlibs/lz4/docs/site.html
++++ b/extlibs/lz4/docs/site.html
+@@ -13,0 +14 @@
++  <p>C 压缩与解压流按剩余输入配额读取，超限探测字节仍可从原 Reader 读出。真实读取错误原样返回，失败不发送最终进度。</p>
+diff --git a/extlibs/lz4/README.md b/extlibs/lz4/README.md
+--- a/extlibs/lz4/README.md
++++ b/extlibs/lz4/README.md
+@@ -167,0 +168,7 @@ options 必须先调用 xrtLz4OptionsInit；传 NULL 使用默认值。版本、
++### Reader 输入配额
++
++C 压缩流和解压流按剩余 `maxInput` 请求字节。达到配额后只探测一次 EOF，
++无需定位，也不向 Writer 写入探测数据。若还有字节，返回原有 `maxInput`
++错误；调用者可以从同一个 Reader 读回第一个超额字节。真实 Reader 错误原样保留。
++失败不发 FINAL 通知；此前已经送到借用 Writer 的输出不能撤回。文件接口仍按事务处理。
++
+diff --git a/extlibs/lz4/test/test_lz4_stream.c b/extlibs/lz4/test/test_lz4_stream.c
+--- a/extlibs/lz4/test/test_lz4_stream.c
++++ b/extlibs/lz4/test/test_lz4_stream.c
+@@ -260,0 +261,7 @@ static void reader_metadata(void)
++#define BUDGET_NAME "lz4"
++#define BUDGET_API(name) xrtLz4##name
++#define BUDGET_OPTIONS xrtlz4options
++#define BUDGET_ERROR xrtlz4error
++#define BUDGET_LIMIT XRT_LZ4_ERROR_LIMIT
++#include "../../../../../test/support/extlib_codec_reader_budget.h"
++
+@@ -264,0 +272 @@ int main(void)
++    if (reader_budgets()) return 1;
+diff --git a/extlibs/lz4/xrt_lz4.c b/extlibs/lz4/xrt_lz4.c
+--- a/extlibs/lz4/xrt_lz4.c
++++ b/extlibs/lz4/xrt_lz4.c
+@@ -492,0 +493 @@ static bool lz4_stream(xreader* reader, xwriter* writer, const xrtlz4options* op
++    const uint64 maxInput = s.Options.tLimits.iMaxInputBytes;
+@@ -494,2 +495,20 @@ static bool lz4_stream(xreader* reader, xwriter* writer, const xrtlz4options* op
+-        size_t size = 0;
+-        if (!xrtReaderRead(reader, input, sizeof(input), &size)) {
++        size_t request = sizeof(input), size = 0;
++        if (maxInput != 0) {
++            uint64 remaining = maxInput - s.InputBytes;
++            if (remaining == 0) {
++                /* 零字节探测不调用 Writer，额外字节留在借用的 Reader。 */
++                if (!xrtReaderCopyLimit(reader, writer, 0, NULL)) {
++                    const xerror* cause = xrtGetError();
++                    const char* operation = xrtErrorOperation(cause);
++                    if (xrtErrorKind(cause) == XERR_RANGE &&
++                        xrtErrorFind(cause, "xrt.io", XIO_ERROR_LIMIT) == cause &&
++                        operation != NULL && strcmp(operation, "copy-limit") == 0)
++                        ok = lz4_error(&s, XRT_LZ4_ERROR_LIMIT, 0, "lz4 input exceeds maxInput limit");
++                    else
++                        ok = lz4_external_error(&s, XRT_LZ4_ERROR_IO, "cannot probe lz4 input limit");
++                }
++                break;
++            }
++            if (remaining < request) request = (size_t)remaining;
++        }
++        if (!xrtReaderRead(reader, input, request, &size)) {

@@ -1,0 +1,135 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "packages": {
+    "bz2": {
+      "cases": 85,
+      "windowsBaselineFailures": 73,
+      "failuresAfter": 0,
+      "windowsExit": 1,
+      "windowsGateChecks": 81,
+      "windowsReleaseBlockers": [
+        "commit-cleanup",
+        "top-level-lifecycle"
+      ],
+      "before": {
+        "path": "F:/xlang-validation/codec-reader-budget-20261204/bz2.old.windows.json",
+        "bytes": 6271,
+        "sha256": "8272e9330964427ae940e116b10a0970e98985d34e896900515fe389eb9237db"
+      },
+      "windows": {
+        "path": "F:/xlang-validation/codec-reader-budget-20261204/windows/build/test/bz2_guard/results.json",
+        "bytes": 76762,
+        "sha256": "9f58444f44d3269e2431511cb6c1396519dd0f249addf9d9373f6928f7212cbb"
+      },
+      "linuxExit": 1,
+      "linux": {
+        "path": "F:/xlang-validation/codec-reader-budget-20261204/bz2.linux.log",
+        "bytes": 39880,
+        "sha256": "57f73c9db84714cfc29ff7ee0398dfa865223a149eaa90afd8090b7681b82ac7"
+      },
+      "linuxInputs": {
+        "path": "F:/xlang-validation/codec-reader-budget-20261204/bz2.linux.inputs.before.sha256",
+        "bytes": 6972,
+        "sha256": "8c50645d774704e0629cdde6ebdefa729e5a88370b7208f846e8970170953744"
+      },
+      "linuxBoundaries": {
+        "path": "F:/xlang-validation/codec-reader-budget-20261204/bz2.linux.boundaries.tsv",
+        "bytes": 29,
+        "sha256": "c17041c63ed8bbe98032c209ba47c7c4fddd36fbc8c3a585b91e04363bc2bf43"
+      },
+      "offlineSite": {
+        "path": "F:/xlang-validation/codec-reader-budget-20261204/site-2921d8a0/extlibs/bz2.html",
+        "bytes": 7638,
+        "sha256": "d057d21a61f09edabae555233cdf56f327f7fc2f5f60ab240b85f85feea61125"
+      },
+      "installedWindows": {
+        "status": "pass",
+        "exitCode": 0,
+        "stdout": "bz2 reader metadata: 14 cases, PASS\r\nbz2 reader budgets: 85 cases, 0 failures\r\nbz2 C streams: progress, cancellation, ownership, IO and reentry passed\r\n",
+        "stderr": "",
+        "elapsedMs": 1072
+      }
+    },
+    "lz4": {
+      "cases": 85,
+      "windowsBaselineFailures": 73,
+      "failuresAfter": 0,
+      "windowsExit": 1,
+      "windowsGateChecks": 80,
+      "windowsReleaseBlockers": [
+        "commit-cleanup",
+        "top-level-lifecycle"
+      ],
+      "before": {
+        "path": "F:/xlang-validation/codec-reader-budget-20261204/lz4.old.windows.json",
+        "bytes": 6271,
+        "sha256": "1f7733412ec9e6e05d9a5da7106e491247bec3a6fed07442b855b1bda6d5da0a"
+      },
+      "windows": {
+        "path": "F:/xlang-validation/codec-reader-budget-20261204/windows/build/test/lz4_guard/results.json",
+        "bytes": 81516,
+        "sha256": "48655e17611ab54488e6198ccc0b2815e48681576fd17fb513ef04a6cb8d50b6"
+      },
+      "linuxExit": 1,
+      "linux": {
+        "path": "F:/xlang-validation/codec-reader-budget-20261204/lz4.linux.log",
+        "bytes": 39132,
+        "sha256": "429cc75298f6ad29057afc88bbb01733e48509a53f82aa8b2172bc9b205d397f"
+      },
+      "linuxInputs": {
+        "path": "F:/xlang-validation/codec-reader-budget-20261204/lz4.linux.inputs.before.sha256",
+        "bytes": 10188,
+        "sha256": "45b7d5d1a6310a26733718b5fd4aab8c7271244159a1fe49b1fda979b6e4306c"
+      },
+      "linuxBoundaries": {
+        "path": "F:/xlang-validation/codec-reader-budget-20261204/lz4.linux.boundaries.tsv",
+        "bytes": 29,
+        "sha256": "c17041c63ed8bbe98032c209ba47c7c4fddd36fbc8c3a585b91e04363bc2bf43"
+      },
+      "offlineSite": {
+        "path": "F:/xlang-validation/codec-reader-budget-20261204/site-2921d8a0/extlibs/lz4.html",
+        "bytes": 7330,
+        "sha256": "ad7350fbc77b2d14e29a5987c38da56246db764d91eda3751a713dad64cf830e"
+      },
+      "installedWindows": {
+        "status": "pass",
+        "exitCode": 0,
+        "stdout": "lz4 reader metadata: 14 cases, PASS\r\nlz4 reader budgets: 85 cases, 0 failures\r\nlz4 C streams: progress, cancellation, ownership, IO and reentry passed\r\n",
+        "stderr": "",
+        "elapsedMs": 349
+      }
+    }
+  },
+  "cases": 170,
+  "failuresBefore": 146,
+  "failuresAfter": 0,
+  "windowsInstalled": true,
+  "linuxInstalled": false,
+  "linuxNativeFilesystem": true,
+  "linuxAsanUbsan": true,
+  "abiChanged": false,
+  "ideChanged": false,
+  "xlangMainlineModified": false,
+  "externalPublishPerformed": false,
+  "recovery": {
+    "patch": {
+      "path": "dev\\extlibs\\codec-reader-budget-20261204\\package.patch",
+      "bytes": 6269,
+      "sha256": "58474cca28cf92bd2e0a2049641f73d97438c6137aa52642fd0a94f050c84658"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/codec-reader-budget-20261204/codec-reader-budget-source-2921d8a0.zip",
+      "bytes": 212876,
+      "sha256": "decd65ab38bf828066bebf8f87658091bc444bdbfdd82686b8b1b7fae3631619"
+    },
+    "archiveExact": true,
+    "patchReplayExact": true,
+    "windowsAndLinuxSourcesEqual": true,
+    "linuxInputsArchive": {
+      "path": "F:/xlang-validation/codec-reader-budget-20261204/linux-inputs.tar",
+      "bytes": 108917248,
+      "sha256": "5b0497961456e6f5c95f125c49eb6ed0ad890f29394a808247c0a9e94502bc5c"
+    }
+  }
+}

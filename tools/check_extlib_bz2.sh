@@ -16,7 +16,7 @@ input_paths() {
     printf '%s\0' tools/check_extlib_native_globals.ps1 tools/check_extlib_native_globals.sh
     find "$pkg" release/linux_x64/extlibs/_bzip2 -type f -print0
     printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h test/support/extlib_codec_runtime.c \
-        test/support/extlib_codec_file_rollback.h \
+        test/support/extlib_codec_file_rollback.h test/support/extlib_codec_reader_budget.h \
         tools/check_extlib_bz2.sh tools/check_extlib_bz2_interop.py release/linux_x64/xl \
         release/linux_x64/libxl.so release/linux_x64/libxlc.so release/linux_x64/include/xrt_decl.h \
         release/linux_x64/include/xruntime_decl.h release/linux_x64/include/xl_extlib_abi.h \
