@@ -219,6 +219,22 @@ Windows x64 和 Linux x64 分别使用锁定的 rabbitmq-c 0.18.1 和 0.15.0，
 拓扑方法当前使用空 AMQP 参数表，后续继续补齐参数表、消息属性、确认、消费、TLS 与多频道。
 [2.1.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-topology-20261205.json)
 
+### RabbitMQ 2.2.0 候选包
+
+`Connection.openChannel()` 支持自动或指定频道编号，`channelMax()` 返回协商上限。
+原有连接方法继续使用默认频道 1。服务器关闭频道时，绑定回复 `channel.close-ok`、
+保留该频道的错误和释放编号。同一连接的其他频道可以继续运行。
+显式关闭连接会使全部频道失效，仍持有的频道对象可以独立释放。
+`ackMultiple()`、`nack()` 和 `reject()` 保留按频道的标签范围和重新入队选项。
+[RabbitMQ 频道](https://www.rabbitmq.com/docs/channels) · [RabbitMQ 消息确认](https://www.rabbitmq.com/docs/confirms)
+
+Windows x64 和 Linux x64 各通过 6 个静态检查、JIT 和独立 AOT 用例。
+实际 broker 将上限设为 4，用例覆盖编号耗尽、复用、跨频道错误隔离和未确认消息重新入队。
+两平台原生测试注入了连接和频道的分配失败，并验证先关闭连接、再释放频道的顺序。
+Linux 原生测试启用了地址、泄漏和未定义行为检测。2.1.0 独立路由程序已在新桥接库上通过。
+后续继续补齐流式消费、发布者确认与退回、AMQP 参数表、消息属性和 TLS。
+[2.2.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-channels-20261205.json)
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |

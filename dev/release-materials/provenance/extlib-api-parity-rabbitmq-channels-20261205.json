@@ -1,0 +1,280 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "package": "rabbitmq",
+  "version": "2.2.0",
+  "status": "candidate",
+  "sourceRevision": "e1fe0ea1858c1389e7b62242c9dc737ab786daf5",
+  "priorCandidate": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-rabbitmq-topology-20261205.json",
+    "sha256": "c792356cd993b304b36f6624c1ce6c7fdd6b8002d8bb6b6c9815a491eecd2a86"
+  },
+  "sourceSha256": {
+    "lib/bindings/rabbitmq/README.md": "8c0d408b03069e20c4f6f25c453810532d36437829400acb8d1423709ab6ef64",
+    "lib/bindings/rabbitmq/examples/channels.xl": "fd52907c04e8c3f4e7284be33f329dc15eea6eafe485d33995a99ef8da92a348",
+    "lib/bindings/rabbitmq/examples/message.xl": "10fa45426a64d6f3e7796e2d46d1776482ffe1a42aada53ab7831278156ff931",
+    "lib/bindings/rabbitmq/examples/routing.xl": "a547d8b8098faf494d0ef9d993339e419483bd6e4225aa1a93dee8a22ba8fbd1",
+    "lib/bindings/rabbitmq/include/rabbitmq_binding_abi.h": "84752fa5dcc4021aa5a847c2e711382bd03b59d0584e89ebeef6687bce9340cb",
+    "lib/bindings/rabbitmq/native/rabbitmq_binding.c": "56487747fa5deae137b3ee922ca44191ce9744be187b2b31e24a884b3e067932",
+    "lib/bindings/rabbitmq/src/rabbitmq.xl": "bf39226d99704def81186fe63d3bbf1165bbc3bf3a31a5bad626a89ec1358bef",
+    "lib/bindings/rabbitmq/test/channel_lifetime_native.c": "39c9ccffef510b7599e3bac38ebe737b2bf84b73f030c302373f1594608e9334",
+    "lib/bindings/rabbitmq/test/channels.xl": "396044f98651469e540195f83ffef5bfd7e9d4d649dc1065a74453e798acf64b",
+    "lib/bindings/rabbitmq/test/integration.xl": "c31a680fd76d2ad6ee210f99ed5c946a71792d3e901bf738a42d42695bdc5c38",
+    "lib/bindings/rabbitmq/test/topology.xl": "8bdd479447b5e3d284de90a2d38c5a3af484a4a8bfc6e5fe53617573b12085be",
+    "tools/check_native_extlib.py": "398a490b71bf79ed927551c985c20b5f40ccfe613aae8861ee04c918ee17e1c7",
+    "tools/stage_service_extlib.py": "09e3be62bab2e1d83356667d10ed20ff5a359abc9762f672f4538f110754d95f"
+  },
+  "nativeMappings": {
+    "previousNamedCalls": 25,
+    "currentNamedCalls": 32,
+    "perPlatformPublicFunctionDeclarations": 114,
+    "added": [
+      "amqp_basic_nack",
+      "amqp_basic_reject",
+      "amqp_channel_close",
+      "amqp_frames_enqueued",
+      "amqp_get_channel_max",
+      "amqp_send_method",
+      "amqp_simple_wait_frame_noblock"
+    ]
+  },
+  "documentation": {
+    "channels": "https://www.rabbitmq.com/docs/channels",
+    "acknowledgements": "https://www.rabbitmq.com/docs/confirms"
+  },
+  "broker": {
+    "version": {
+      "path": "D:/GIT/xlang-qualification/rabbitmq-channels/broker-version.log",
+      "sha256": "d98ee771c244f4b5ee7cd0bec4fc9d56b698850db2bee441a8fbe5affe7dd3fb"
+    },
+    "errors": {
+      "path": "D:/GIT/xlang-qualification/rabbitmq-channels/broker-channel-errors.log",
+      "sha256": "df6c4cb8ddd555d6d1451fadca066b5b5270ecc3bc870f52a13ada49aa57856e"
+    },
+    "launcher": {
+      "path": "D:/GIT/xlang-qualification/rabbitmq-channels/start-broker.sh",
+      "sha256": "f8d0af6dba5fb96e5133b5f46dd39dd993dbb473ff6d7cad2ba388a2c5a4e99f"
+    },
+    "shutdown": {
+      "path": "D:/GIT/xlang-qualification/rabbitmq-channels/stop-broker.sh",
+      "sha256": "8110bac4e718fe60e2b43b6b76b629470c48d9c8fcf32c5122cd4bc4c3d2e269"
+    },
+    "negotiatedChannelLimit": 4,
+    "host": "WSL2 loopback"
+  },
+  "observations": [
+    "The default connection methods still use channel 1. Explicit and automatically selected channel numbers are scoped to one connection and remain reusable after either a local close or a server close.",
+    "A server Channel.Close is acknowledged on its own channel. The fixtures exercised both direct RPC exceptions and a close for a different channel queued during a successful synchronous call.",
+    "The fixtures observed independent channel delivery tags, bulk acknowledgement and rejection, requeue on reject and nack, and return of an unacknowledged message when its channel closes.",
+    "The native witness injected allocation failure at opening a connection and a channel, then verified reopening without lost slots. It closed the transport before freeing its child handles. The managed test also returned a channel whose parent fell out of scope.",
+    "Both platforms passed six static, JIT and standalone AOT cases. Existing 2.1.0 standalone routing programs passed with the 2.2.0 bridge and the locked vendor backends."
+  ],
+  "remaining": [
+    "Add AMQP argument tables, message properties, delivered-message metadata, streaming consumption, publisher confirms and returns, TLS, and remaining public methods.",
+    "The binding exposes synchronous channels sharing a single-threaded native connection; queued content and confirm events require an explicit dispatch contract when those features are added."
+  ],
+  "qualification": {
+    "win_x64": {
+      "candidateRoot": "D:/GIT/xlang-qualification/rabbitmq-channels/windows-qualified/extlibs/rabbitmq",
+      "backendVersion": "rabbitmq-c 0.18.1 (upstream, TCP)",
+      "command": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-channels/qualify-win.ps1",
+        "sha256": "fda13305093e153586b066a68f066fe430dc6069626db53e0bc818f55a84f1f4"
+      },
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-channels/windows-qualified/receipt.json",
+        "sha256": "45f656430b938d0366b2acff5d08477c1850988d5c685d9f512d6b06e1f2e216"
+      },
+      "runtimeSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "manifestSha256": "7d5be7ab574ae7d859986d4d8ac6c415a96f4b06e7562a7c59c1a5b12bbc9821",
+      "nativeSha256": {
+        "librabbitmq.4.dll": "bb921978e938b2b5601d593887bd78907cd3b656df1d1d0dc76ad2d61b934b42",
+        "xlang_rabbitmq.dll": "cfc1ada7ffd188d740d86de3ee7ad55f61b4b67e885348b256dee3b8f2f31f46"
+      },
+      "headerSha256": {
+        "include/rabbitmq_binding_abi.h": "84752fa5dcc4021aa5a847c2e711382bd03b59d0584e89ebeef6687bce9340cb"
+      },
+      "publicHeaderInventory": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-topology/windows-header-inventory.json",
+        "sha256": "1e00826629d1f80dfef4a03fdfe1564b2f1dba1b8341d75967dc99faeb05dc85"
+      },
+      "bridgeExports": {
+        "preservedByName": 24,
+        "added": [
+          "xl_rabbit_ack_selected",
+          "xl_rabbit_channel_close",
+          "xl_rabbit_channel_free",
+          "xl_rabbit_channel_max",
+          "xl_rabbit_channel_number",
+          "xl_rabbit_channel_open",
+          "xl_rabbit_connection_error",
+          "xl_rabbit_nack",
+          "xl_rabbit_reject"
+        ]
+      },
+      "standalone2_1With2_2Bridge": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-channels/windows-qualified/legacy21.log",
+        "sha256": "60efe6b10187ea229c34a509710f7d0fec1af6cf3f5b5e6eedd125f1eeb82916"
+      },
+      "nativeLifetime": {
+        "log": {
+          "path": "D:/GIT/xlang-qualification/rabbitmq-channels/windows-qualified/native-lifetime.log",
+          "sha256": "00559c3fd9bd365919e940466f69eb7b4d81b61c0cf4837426775679a2647355"
+        },
+        "program": {
+          "path": "D:/GIT/xlang-qualification/rabbitmq-channels/windows-qualified/native-lifetime.exe",
+          "sha256": "be53841308fbfa6ee9ecb0e3d715670bd06f7f15ac1a5e7fa615077024e1b9dc"
+        },
+        "allocatorInjection": "Only calls to calloc in the bridge object use the fixture allocator.",
+        "instrumentation": []
+      },
+      "cases": [
+        {
+          "case": "examples/message.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/routing.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/topology.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/channels.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/channels.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ]
+    },
+    "linux_x64": {
+      "candidateRoot": "/var/tmp/xlang-rabbit-channels/linux-qualified/extlibs/rabbitmq",
+      "backendVersion": "rabbitmq-c 0.15.0 (Ubuntu 0.15.0-1ubuntu0.26.04.2)",
+      "command": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-channels/qualify-linux.sh",
+        "sha256": "016e84189a6beefe4022690249dee51004eeceadfa26f6bb71596ee57a855db8"
+      },
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-channels/linux-qualified/receipt.json",
+        "sha256": "b7f7b7d7d6733b0e64429cb6b69947b5d19a9490d2dc024a3cdd1f97781d59d8"
+      },
+      "runtimeSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "manifestSha256": "43fb247cfead0d7d2f0bbaefb30d5a52ccdf7b0083c08608a177087c72415d6f",
+      "nativeSha256": {
+        "librabbitmq.so.4": "e611180266c7ad589293e0b59d8d665deb567538c98458bc1969f70d17374bbb",
+        "libxlang_rabbitmq.so": "d379a5d5d5c230ba29c5abd3d611295d5976687e74c7083a79bc474358571701"
+      },
+      "headerSha256": {
+        "include/rabbitmq_binding_abi.h": "84752fa5dcc4021aa5a847c2e711382bd03b59d0584e89ebeef6687bce9340cb"
+      },
+      "publicHeaderInventory": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-topology/linux-header-inventory.json",
+        "sha256": "2de6988a47d558d0c086662388cb3151e448797285d1db53c132e42d42cdf866"
+      },
+      "bridgeExports": {
+        "preservedByName": 24,
+        "added": [
+          "xl_rabbit_ack_selected",
+          "xl_rabbit_channel_close",
+          "xl_rabbit_channel_free",
+          "xl_rabbit_channel_max",
+          "xl_rabbit_channel_number",
+          "xl_rabbit_channel_open",
+          "xl_rabbit_connection_error",
+          "xl_rabbit_nack",
+          "xl_rabbit_reject"
+        ]
+      },
+      "standalone2_1With2_2Bridge": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-channels/linux-qualified/legacy21.log",
+        "sha256": "ac2384106294ed22033786c5f7c9d8baf44ffc4a218ba5d772029b2fab4fa6c1"
+      },
+      "nativeLifetime": {
+        "log": {
+          "path": "D:/GIT/xlang-qualification/rabbitmq-channels/linux-qualified/native-lifetime.log",
+          "sha256": "bcd87383d40d1e1425606ec95f34a42490c755fb623e33825f34cfcd114efe50"
+        },
+        "program": {
+          "path": "/var/tmp/xlang-rabbit-channels/linux-qualified/native-lifetime",
+          "sha256": "a3f6cfd1bb59cce6751a1f7981c531ab1e5dcd7a9a0b11438e962da6bc7db857"
+        },
+        "allocatorInjection": "Only calls to calloc in the bridge object use the fixture allocator.",
+        "instrumentation": [
+          "AddressSanitizer",
+          "LeakSanitizer",
+          "UndefinedBehaviorSanitizer"
+        ]
+      },
+      "cases": [
+        {
+          "case": "examples/message.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/routing.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/topology.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/channels.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/channels.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ]
+    }
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}
