@@ -14,6 +14,39 @@ static XL6_ForeignViewDescriptorV1 policy(void)
 }
 static bool reserve(XL6_ForeignResultProbeV1* probe,const XL6_ForeignViewDescriptorV1* descriptor)
 {return xl6ForeignResultProbeReserveRootV1(probe,descriptor,NULL,&codeOwner,sizeof(Watch),_Alignof(Watch),0);}
+
+static void observe_watchless(void)
+{
+    XL6_ForeignViewDescriptorV1 descriptor=rootDescriptor;
+    descriptor.Watch=NULL;
+    descriptor.Unwatch=NULL;
+    descriptor.watchBytes=0;
+    descriptor.watchAlignment=1;
+    descriptor.flags=0;
+    for (unsigned ambient=0;ambient<2;++ambient) {
+        XL6_ForeignResultProbeV1 probe={0};
+        assert(xl6ForeignResultProbeReserveRootV1(&probe,&descriptor,NULL,&codeOwner,0,1,0));
+        Native* raw=native_create();
+        if (ambient) xrtSetErrorKind(XERR_IO);
+        const xerror* previous=xrtGetError();
+        assert((previous!=NULL)==(ambient!=0));
+        assert(xl6ForeignResultProbeObserveV1(&probe,raw));
+        assert(xrtGetError()==previous);
+        XL6_ForeignView* root=xl6ForeignResultProbeMaterializeRootV1(&probe);
+        assert(root && xl6ForeignResultProbeEndV1(&probe));
+        xrtClearError();
+        assert(xl6ForeignViewReleaseV1(root) && codeReferences==1 && !xl6ForeignViewPendingV1(0));
+
+        raw=native_create();
+        if (ambient) xrtSetErrorKind(XERR_IO);
+        previous=xrtGetError();
+        root=xl6ForeignViewCreateRootV1(raw,&descriptor,&codeOwner);
+        assert(root && xrtGetError()==previous);
+        xrtClearError();
+        assert(xl6ForeignViewReleaseV1(root) && codeReferences==1 && !xl6ForeignViewPendingV1(0));
+    }
+}
+
 static void success(void)
 {
     XL6_ForeignResultProbeV1 probe={0};XL6_ForeignViewDescriptorV1 descriptor=policy();
@@ -24,6 +57,7 @@ static void success(void)
     XL6_ForeignView* root=xl6ForeignResultProbeMaterializeRootV1(&probe);assert(root);
     assert(xl6ForeignResultProbeEndV1(&probe) && !xrtMemDebugFailTriggered());xrtMemDebugFailClear();
     assert(xl6ForeignViewReleaseV1(root) && codeReferences==1 && !xl6ForeignViewPendingV1(0));
+    observe_watchless();
 }
 static void oom(void)
 {

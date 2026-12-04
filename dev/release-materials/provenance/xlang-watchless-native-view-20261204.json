@@ -1,0 +1,377 @@
+{
+  "date": "2026-12-04",
+  "scope": "Watchless foreign-view observation and a separate static XGE ownership optimization diagnostic.",
+  "referenceCommit": "2b1e4880493d13f799a1783e183fd55b47fd0eb2",
+  "method": {
+    "metric": "Windows x64 QueryThreadCycleTime, cycles per operation. Matched checksums required.",
+    "isolated": "Both observation implementations linked in one process against a common XRT and foreign-error runtime. Alternate 21 timed batches of 4096 pre-reserved objects after three warmups. Reservation and verified exactly-once cleanup are outside the timed interval.",
+    "managed": "Same frozen driver and installed XGE packages, with only the watchless-observation patch applied to the selected foreign-view object. Dynamic and static name the linkage of the native provider. JIT and each AOT comparison use four interleaved process runs per compiler; the AOT selection is recorded in build logs.",
+    "staticGate": "The separate qualification driver tests both rules using the same staged package. Prepare the paired package with recheck-xge-shape-lifetime-20261204.py --stage-only before running trace_gate.py. Only canonical Shape factory/drop declarations were copied from the xlang source binding. Both variants use the same upstream XGE static archive. The experimental override allows the exact staged system import definitions whose bytes match the release before measuring the existing compiler fast path."
+  },
+  "isolatedWatchlessObserveCycles": {
+    "baseline": 658.514,
+    "candidate": 409.772,
+    "reductionPercent": 37.77,
+    "logs": [
+      {
+        "path": "F:/xlang-validation/xge-shape-lifetime-20261204/observe-micro/round-0.log",
+        "sha256": "9ae9ab51b9e85a39c68fdd74007896e7e388251f818f1e0ceb91c6e034d975e3"
+      },
+      {
+        "path": "F:/xlang-validation/xge-shape-lifetime-20261204/observe-micro/round-1.log",
+        "sha256": "6c1f1748d379b5eba6a50d3e0a9e0ff1ace9e84ad15e0cdbeaedd887f14aa9d2"
+      },
+      {
+        "path": "F:/xlang-validation/xge-shape-lifetime-20261204/observe-micro/round-2.log",
+        "sha256": "6af99ff897ce6b84b27efaa74972384f23110217c0ca41e3fa485c596be1eed1"
+      }
+    ]
+  },
+  "managedShapeLifetimeCycles": {
+    "jit": {
+      "baseline": {
+        "nativeC": 2428.334,
+        "xlang": 15992.698,
+        "pairedXlangOverC": 6.4883,
+        "logs": [
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/jit-0.log",
+            "sha256": "34d0717b23b96635ecbd80733d385de7c5cbce2908c7a9f8a21e3cb64bdee21c"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/jit-3.log",
+            "sha256": "ea62c7e5d4aae4d867724a881e2fd66d09116faf6319b791d49e66623623829b"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/jit-4.log",
+            "sha256": "444bbc00555220574e6b65454c76288e3cf982b733a8fe85a3331ace1435ef81"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/jit-7.log",
+            "sha256": "a7a416fbfb448a3f8b7fd12b79eeeb292d131be3b2a4cf509f99fb76467b9da8"
+          }
+        ]
+      },
+      "candidate": {
+        "nativeC": 2319.512,
+        "xlang": 15064.69,
+        "pairedXlangOverC": 6.56,
+        "logs": [
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/jit-1.log",
+            "sha256": "f2396a7e1de847233d364c95b79f20eba68a6714fd06fcb39d6a2de78f3e8f82"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/jit-2.log",
+            "sha256": "a2582bbf40c5bccc0acf5f15d553f1a232a12569ac6b77a2174bd7375e5051e3"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/jit-5.log",
+            "sha256": "7f79ee4faeeb7cca3db2d95a29257868a51511d9310e3ff4ff7de38a18831775"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/jit-6.log",
+            "sha256": "9bbccc6fe64d5b1972b99f1656a76fc5f4e20a77f4c24c9795ce417e05b8f63f"
+          }
+        ]
+      },
+      "xlangReductionPercent": 5.8
+    },
+    "shape-static": {
+      "baseline": {
+        "nativeC": 3326.216,
+        "xlang": 24043.056,
+        "pairedXlangOverC": 6.6199,
+        "logs": [
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/shape-static-0.log",
+            "sha256": "04180edd875f01ecfb9a27d3bbb1bd984169a1dc542eaff32ca0f0691043c302"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/shape-static-3.log",
+            "sha256": "a7ac7ca069b279a6aa946c41d7a7fa465ff2462c0ec2304f3d57b3336ed034e4"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/shape-static-4.log",
+            "sha256": "7dea6dc576067a68d4c9f9402174846fd8068c82bcc39f077cad463bbebeda13"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/shape-static-7.log",
+            "sha256": "ba4fa58a5b866d41765171bf09cd5b6ff22538b1cc42ad331dee8ebc7213a1d8"
+          }
+        ]
+      },
+      "candidate": {
+        "nativeC": 3426.708,
+        "xlang": 23734.94,
+        "pairedXlangOverC": 6.4899,
+        "logs": [
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/shape-static-1.log",
+            "sha256": "f96e958e78b7927c176fe943d6af297b897f35f05e16e1500618bd0146431c73"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/shape-static-2.log",
+            "sha256": "e7680ccf5d2865f370436bd7d37b14f702a895d69be5b2baa0c4ead07bdf69b7"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/shape-static-5.log",
+            "sha256": "9ed1e73cbeec78d4cca7c884d0641146942b05da188733972a06e570af51bb03"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/shape-static-6.log",
+            "sha256": "59fc5597cf0b1e0fff83c59f82a590811d0286f61c25cc04a86d23efd29c367c"
+          }
+        ]
+      },
+      "xlangReductionPercent": 1.28
+    },
+    "shape-dynamic": {
+      "baseline": {
+        "nativeC": 2971.605,
+        "xlang": 21762.155,
+        "pairedXlangOverC": 7.2739,
+        "logs": [
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/shape-dynamic-0.log",
+            "sha256": "ccb560c0cf7e8a8d865c3adce5ff198606e017e61e74a06b7aa053572fcb69ab"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/shape-dynamic-3.log",
+            "sha256": "7f3f8582702da514a2eabbf750f0ebf22b557ee67083a8a0d5f46cc0006e667e"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/shape-dynamic-4.log",
+            "sha256": "cd32b59205bb245933bbcf63144c04dd49ea9d437280825e894b118691d6dec5"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/shape-dynamic-7.log",
+            "sha256": "031970191f1f7f883d1e66fbc39c3d22ada1567858699675b38889630aa181c7"
+          }
+        ]
+      },
+      "candidate": {
+        "nativeC": 2877.039,
+        "xlang": 20875.827,
+        "pairedXlangOverC": 7.2585,
+        "logs": [
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/shape-dynamic-1.log",
+            "sha256": "3633e0accbc8a5b71e8e8375f0e569e494636b57841ce3d7c567092b3c29f0dc"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/shape-dynamic-2.log",
+            "sha256": "de3ff634f3a7cc707592659ff42564d1d7fc52f9240f9a9e42ffe98a902edd19"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/shape-dynamic-5.log",
+            "sha256": "65d2e26d7b35778d2a775574633496cf19c5e38428bbf3b542d84d0e3bde784f"
+          },
+          {
+            "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/shape-dynamic-6.log",
+            "sha256": "1252a74b33b2f6a2e5db79cc8664c17bde4104015770346c56233944c09aabfb"
+          }
+        ]
+      },
+      "xlangReductionPercent": 4.07
+    }
+  },
+  "experimentalStaticGate": {
+    "normal": {
+      "nativeC": 6473.95,
+      "xlang": 36554.005,
+      "pairedXlangOverC": 5.6433,
+      "logs": [
+        {
+          "path": "F:/xlang-validation/xge-shape-lifetime-20261204/gate-normal-0.log",
+          "sha256": "21a20a791bafc1cc2dabb463ebfaf0b5cd2f8dc5f6917ad88813dceecb5286fc"
+        },
+        {
+          "path": "F:/xlang-validation/xge-shape-lifetime-20261204/gate-normal-1.log",
+          "sha256": "8d24a7fa78d8ebbb03bd5a12e7aa7429f85f25f15b56ea2e45294d7dabc54e90"
+        },
+        {
+          "path": "F:/xlang-validation/xge-shape-lifetime-20261204/gate-normal-2.log",
+          "sha256": "5c0643ed29ab13fa8a9d43c9148e9e056018916279d99af122f678a0817bac80"
+        },
+        {
+          "path": "F:/xlang-validation/xge-shape-lifetime-20261204/gate-normal-3.log",
+          "sha256": "69199ac364ed625bc0c2d61302a37a0a03b4c4cce3480024ba5b36a5e3a829e2"
+        }
+      ],
+      "directNativeDrop": false,
+      "buildLog": {
+        "path": "F:/xlang-validation/xge-shape-lifetime-20261204/gate-normal.log",
+        "sha256": "c660fa5c9a9639c40ab4f5d272ebf5c1d2a4a04794964623038a70e2bba9e36a"
+      },
+      "generatedC": {
+        "path": "F:/xlang-validation/xge-shape-lifetime-20261204/gate-normal.temps/module.c",
+        "sha256": "8d60183e8f23d985065233bb040b9b19dd5ffe308d73acedf396efbcb29fb0d2"
+      },
+      "allocationsFor256Shapes": {
+        "nativeC": 256,
+        "xlang": 768,
+        "log": {
+          "path": "F:/xlang-validation/xge-shape-lifetime-20261204/alloc-normal.log",
+          "sha256": "2bca000978656d9417848a134ba9c6aa7146f7bd3a09c6173293d097845236e6"
+        }
+      }
+    },
+    "allow-system-defs": {
+      "nativeC": 6373.075,
+      "xlang": 7418.485,
+      "pairedXlangOverC": 1.1533,
+      "logs": [
+        {
+          "path": "F:/xlang-validation/xge-shape-lifetime-20261204/gate-allow-system-defs-0.log",
+          "sha256": "f21fa78fd945508fcba7cf74fea64b619017feb698b2708c9a98173bc9326c41"
+        },
+        {
+          "path": "F:/xlang-validation/xge-shape-lifetime-20261204/gate-allow-system-defs-1.log",
+          "sha256": "cfddb0acdeb1cff2339c1e2ff3a6aa4f9ed91363a7fca14b1c0c5a366b4bc82e"
+        },
+        {
+          "path": "F:/xlang-validation/xge-shape-lifetime-20261204/gate-allow-system-defs-2.log",
+          "sha256": "4769824511a143016c4dc3b9fcd07fb0eb4d57c63624c758ea0fe0da17703694"
+        },
+        {
+          "path": "F:/xlang-validation/xge-shape-lifetime-20261204/gate-allow-system-defs-3.log",
+          "sha256": "203fbab3747bfeab12c93e5fb8d4ea75452df68c6361e82ad5910082ef5f729b"
+        }
+      ],
+      "directNativeDrop": true,
+      "buildLog": {
+        "path": "F:/xlang-validation/xge-shape-lifetime-20261204/gate-allow-system-defs.log",
+        "sha256": "1772f53502194628f25340c0e1fc43532934599756837ed2d3b5661748c528c5"
+      },
+      "generatedC": {
+        "path": "F:/xlang-validation/xge-shape-lifetime-20261204/gate-allow-system-defs.temps/module.c",
+        "sha256": "57d9d9c0548ae9f06b8806390eaa92ec82a92646708b08b6bcfcafc716fb8c73"
+      },
+      "allocationsFor256Shapes": {
+        "nativeC": 256,
+        "xlang": 256,
+        "log": {
+          "path": "F:/xlang-validation/xge-shape-lifetime-20261204/alloc-allow-system-defs.log",
+          "sha256": "61cdf964675457ba5d8a080c8bb649c75977d109b118d7c8d45671ed7620a6e3"
+        }
+      }
+    }
+  },
+  "factoryRegressions": {
+    "win": {
+      "cases": 34,
+      "sanitized": false,
+      "result": {
+        "path": "F:/xlang-validation/xge-shape-lifetime-20261204/factory-tests-win-final/results.json",
+        "sha256": "2588a9bbf0654e0f6601ca5405064aae6ec8ec081cffbf392465765f6071722d"
+      }
+    },
+    "linux": {
+      "cases": 34,
+      "sanitized": true,
+      "result": {
+        "path": "F:/xlang-validation/xge-shape-lifetime-20261204/factory-tests-linux-final/results.json",
+        "sha256": "d4886e04751b6009403775df994823acdd65beb91400a448f25eab8c158aafb0"
+      }
+    }
+  },
+  "xlangQualification": [
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/safety-jit.log",
+      "sha256": "503c140e2745434bdb2638649b9fd6559089942efc89d327d41e5ad31d8e54dd"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/shape-static-build.log",
+      "sha256": "179beacd3ca33f036cf9d2031ea2c6129e2d23712e866a64283987be14c6cb0f"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/shape-dynamic-build.log",
+      "sha256": "179beacd3ca33f036cf9d2031ea2c6129e2d23712e866a64283987be14c6cb0f"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/view-jit.o",
+      "sha256": "3be0a3f991d9ce13aafe863000fbdccccbb40419ecb03f8dfffea93863d9c65f"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/baseline/view-aot.o",
+      "sha256": "d85555d96a6a8e8990109bfa98e32a8a917626483c7081e4abecc290dfb07740"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/safety-jit.log",
+      "sha256": "503c140e2745434bdb2638649b9fd6559089942efc89d327d41e5ad31d8e54dd"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/shape-static-build.log",
+      "sha256": "748a2fffb52ecb7573c339b870369f3460b9173a3f4752f2416b3521286cbba4"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/shape-dynamic-build.log",
+      "sha256": "748a2fffb52ecb7573c339b870369f3460b9173a3f4752f2416b3521286cbba4"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/view-jit.o",
+      "sha256": "0b7179407f553d7f04c6e755b1fc5ebe6879300699022636377f76e4221fe1fc"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/view-aot.o",
+      "sha256": "5995c152e23cb87ea6a2c9e71de72c465da75acc106c799024f50516ece15f31"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/safety-aot-build.log",
+      "sha256": "748a2fffb52ecb7573c339b870369f3460b9173a3f4752f2416b3521286cbba4"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/view-optimization/candidate/safety-aot.log",
+      "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+    }
+  ],
+  "limits": [
+    "Managed creation retains its allocation and graph ownership synchronization. No allocation or copy was added by skipping the watchless nested transaction.",
+    "Managed end-to-end medians improved modestly, and the matched C samples also moved. The isolated in-process measurement provides stronger attribution for the removed observation work.",
+    "The current static-link optimization gate rejects path-qualified .def inputs, even the shipped Windows SDK system import definitions. The diagnostic override is confined to the test driver. The measured direct path is not yet enabled for these packages in the production gate.",
+    "The admitted native path still checks constructor status, diagnostics and deferred cleanup."
+  ],
+  "reproduction": [
+    {
+      "path": "F:/xlang-validation/recheck-xge-shape-lifetime-20261204.py",
+      "sha256": "19f12bd1d63e2e3410223e19c23f04cd563064e1a5609c5a0630b93522296563"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/qualify_view.py",
+      "sha256": "39271e5c0556dd22c7b17ecfe200b39e326f7b9db5767ac624de20ddaa8669fe"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/qualify_observe.py",
+      "sha256": "f5f6efc9037e8f64c257395ba9f75700a89aa4e8e27196a371087bbcfcdb36be"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/observe-micro/observe.c",
+      "sha256": "7b431011e742a7a3c12c93173f949f25f2484e255bbac5e1649acf55484fb679"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/trace_gate.py",
+      "sha256": "15e112bf7a56adc158f50cc3c099efc03899b59b2976b152fd9ea1a3e9216d15"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/check_counts.py",
+      "sha256": "688088d342734f9f69c00defb3998cabff8460765e471e24be61bcd595e0fbea"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/fixture/lifetime_cycles.xl",
+      "sha256": "b08f3988e3267f022fff0371a79c03ee8b41c10995a99fdc8074673ea88d0a96"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/fixture/shape_allocations.xl",
+      "sha256": "ec2b2ead3b265e0805bff60e28ceb126be424fa6b71b81a55dedd3b4eaea00f3"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/paired-release/static/xge3/packages/xge/src/shapes.xl",
+      "sha256": "b24d81b0ff776664723c595b15c9f3454bb469ee5bea386ca3513f4e8b5db1d9"
+    },
+    {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/paired-release/static/xge3/packages/_xge_native/native/libxge3_static.a",
+      "sha256": "c292a957fd6a0f5c88c9026043fdd8bdc0c05250c018d95fe49db21350e2ef2d"
+    }
+  ]
+}

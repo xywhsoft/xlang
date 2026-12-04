@@ -50,7 +50,7 @@ def main():
         print(name,result.returncode,flush=True)
         return result.returncode==0
     flags=['-std=c11','-g','-Wall','-Wextra','-Werror','-I'+str(root),'-I'+str(root/'release'),
-        '-I'+str(root/'src/runtime'),'-I'+str(root/'release/win_x64')]
+        '-I'+str(root/'src/runtime'),'-I'+str(root/'src/api'),'-I'+str(root/'release/win_x64')]
     if os.name!='nt': flags+=['-Wl,-rpath,'+str(runtime.parent)]
     if a.contexts or a.factories:flags+=['-Wno-unused-function','-Wno-unused-const-variable']
     if a.sanitize: flags+=['-fsanitize=address,undefined','-fno-omit-frame-pointer','-fno-pie','-no-pie']

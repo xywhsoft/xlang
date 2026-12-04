@@ -168,11 +168,11 @@ static bool viewAppendStorage(size_t* bytes,size_t size,size_t alignment,size_t*
     if (padding>SIZE_MAX-*bytes || size>SIZE_MAX-*bytes-padding) return false;
     *offset=*bytes+padding; *bytes=*offset+size; return true;
 }
+/* The caller has validated the descriptor before any native ownership transfer. */
 static XL6_ForeignView* viewAllocateReserved(const XL6_ForeignViewDescriptorV1* d,
     const XL6_CodeOwner* codeOwner,bool root)
 {
     size_t bytes=sizeof(XL6_ForeignView),watchOffset,callOffset;
-    if (!viewDescriptorValid(d,root)) { xrtSetErrorKind(XERR_ARGUMENT); return NULL; }
     if (!viewAppendStorage(&bytes,d->watchBytes,d->watchAlignment,&watchOffset) ||
         !viewAppendStorage(&bytes,root ? d->callBytes : 0,d->callAlignment,&callOffset)) {
         xrtSetErrorKind(XERR_RANGE); return NULL;
@@ -198,7 +198,7 @@ static XL6_ForeignView* viewAllocateReserved(const XL6_ForeignViewDescriptorV1* 
 static XL6_ForeignView* viewAllocate(void* raw,const XL6_ForeignViewDescriptorV1* d,
     const XL6_CodeOwner* codeOwner,bool root)
 {
-    if(!raw){xrtSetErrorKind(XERR_ARGUMENT);return NULL;}
+    if(!raw || !viewDescriptorValid(d,root)){xrtSetErrorKind(XERR_ARGUMENT);return NULL;}
     XL6_ForeignView* view=viewAllocateReserved(d,codeOwner,root);
     if(view){view->raw=raw;view->identity=raw;xrtAtomic32Store(&view->nativeLive,1,XMEMORY_RELEASE);}
     return view;
@@ -220,6 +220,7 @@ static void viewPublishReservedRoot(XL6_ForeignView* view,void* raw)
  * may reject ordinary admission without discarding the now-observed owner. */
 static bool viewObserveReservedRoot(XL6_ForeignView* view)
 {
+    if (!view->descriptor.Watch && view->raw && !xrtGetError()) return true;
     xl6_error_scope errors={0};if(!xl6ErrorScopeBegin(&errors))return false;
     bool watched=!view->descriptor.Watch || view->descriptor.Watch(view->raw,view->watchStorage,viewInvalidate,view);
     if(watched && view->descriptor.Watch && view->raw)view->watched=true;
@@ -258,15 +259,20 @@ static XL6_ForeignView* viewAcceptRoot(XL6_ForeignView* view,void* raw,const XL6
     if(probe && !xl6ForeignResultProbeAliveV1(probe)) {
         xrtSetErrorKind(XERR_STATE);viewDiscardUnpublished(view);return NULL;
     }
-    xl6_error_scope observation={0};if(!xl6ErrorScopeBegin(&observation)){viewDiscardUnpublished(view);return NULL;}
-    bool watched=!d->Watch || d->Watch(raw,view->watchStorage,viewInvalidate,view);
-    if(!watched || !view->raw || xrtGetError())xl6ErrorScopeCaptureFailure(&observation);
-    xl6_error_result observed=xl6ErrorScopeEnd(&observation);
-    if(!observed.ok){
-        if(watched && d->Unwatch)d->Unwatch(view->watchStorage);
-        viewDiscardUnpublished(view);(void)viewPublish(observed);return NULL;
+    /* There is no observer to invoke for an unpublished watchless root.
+     * Route an ambient diagnostic through the original restore operation. */
+    if (d->Watch || xrtGetError()) {
+        xl6_error_scope observation={0};
+        if(!xl6ErrorScopeBegin(&observation)){viewDiscardUnpublished(view);return NULL;}
+        bool watched=!d->Watch || d->Watch(raw,view->watchStorage,viewInvalidate,view);
+        if(!watched || !view->raw || xrtGetError())xl6ErrorScopeCaptureFailure(&observation);
+        xl6_error_result observed=xl6ErrorScopeEnd(&observation);
+        if(!observed.ok){
+            if(watched && d->Unwatch)d->Unwatch(view->watchStorage);
+            viewDiscardUnpublished(view);(void)viewPublish(observed);return NULL;
+        }
+        view->watched=d->Watch!=NULL;
     }
-    view->watched=d->Watch!=NULL;
     /* These direct host APIs transfer their caller's native owner only after
      * successful observation. Factory APIs use a pre-existing reservation. */
     viewPublishReservedRoot(view,raw);
