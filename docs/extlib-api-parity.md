@@ -139,6 +139,21 @@ Windows x64 和 Linux x64 各通过 16 个静态检查、JIT 和独立 AOT 用�
 libpq 的 UCRT 依赖。Linux 在伪终端实测了 libpq 的分页器分支。覆盖增至 193 个公开函数
 中的 182 个。其余 11 个和验收细节见 [2.7.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-stdio-20261205.json)。
 
+### PostgreSQL 2.8.0 候选包
+
+| libpq 接口组 | xlang 调用 |
+| --- | --- |
+| `PQencryptPassword`、`PQencryptPasswordConn`、`PQchangePassword` | `encryptPasswordLegacy()`、`Connection.encryptPassword()`、`Connection.changePassword()` |
+| `PQdefaultSSLKeyPassHook_OpenSSL` | `Connection.defaultSslKeyPassword()`、回调中的 `SslKeyPasswordView.useDefault()` |
+| `PQgetSSLKeyPassHook_OpenSSL`、`PQsetSSLKeyPassHook_OpenSSL` | 原生指针读写 `sslKeyPasswordHook()`、`setSslKeyPasswordHook()` 与托管作用域 `Connection.withSslKeyPasswordHandler()` |
+
+Windows x64 和 Linux x64 各通过 18 个静态检查、JIT 和独立 AOT 用例。
+两个平台均在真实服务端验证 SCRAM 改密、旧密码失效和新密码登录，并用加密的客户端私钥
+验证双向证书认证、默认钩子和托管回调。原生测试验证回调嵌套、持有失败和缓冲区边界。
+两平台均兼容 2.7.0 的独立 AOT 程序。公开函数映射增至 **188/193**，剩余接口涉及
+快速路径、OAuth 认证数据钩子和协作线程锁。托管钩子在无并发 TLS 私钥加载时安装或恢复。
+[2.8.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-credentials-20261205.json)
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |
