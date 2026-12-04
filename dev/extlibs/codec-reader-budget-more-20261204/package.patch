@@ -1,0 +1,384 @@
+diff --git a/extlibs/brotli/docs/site.html b/extlibs/brotli/docs/site.html
+--- a/extlibs/brotli/docs/site.html
++++ b/extlibs/brotli/docs/site.html
+@@ -28,0 +29 @@
++    <p>C 压缩和解压流按剩余输入配额读取，超限探测字节仍可从原 Reader 读出。真实读取错误原样返回，失败不发送最终进度。</p>
+diff --git a/extlibs/brotli/README.md b/extlibs/brotli/README.md
+--- a/extlibs/brotli/README.md
++++ b/extlibs/brotli/README.md
+@@ -206,0 +207,7 @@ third_party 的 common/dec/enc 源码，不用 `brotli_native.c`。模块选择
++## Reader 输入配额
++
++C 压缩流和解压流按剩余 `maxInput` 请求字节。达到配额后只探测一次 EOF，
++无需定位也不写 Writer。若还有字节，错误快照报告原有 `maxInput` 限额错误，
++调用者可以从同一 Reader 读回第一个超额字节。真实 Reader 错误原样保留；
++失败不发最终进度。借用 Writer 已收到的输出不能撤回，文件接口沿用原有事务。
++
+diff --git a/extlibs/brotli/test/test_brotli.c b/extlibs/brotli/test/test_brotli.c
+--- a/extlibs/brotli/test/test_brotli.c
++++ b/extlibs/brotli/test/test_brotli.c
+@@ -440,0 +441,8 @@ static void owned_text(void)
++#define BUDGET_NAME "brotli"
++#define BUDGET_API(name) xrtBrotli##name
++#define BUDGET_OPTIONS xrtbrotlioptions
++#define BUDGET_ERROR xrtbrotlierror
++#define BUDGET_LIMIT XRT_BROTLI_ERROR_LIMIT
++#define BUDGET_LIMIT_SNAPSHOT_ONLY
++#include "../../../../../test/support/extlib_codec_reader_budget.h"
++
+@@ -462 +470 @@ int main(void)
+-    return 0;
++    return reader_budgets();
+diff --git a/extlibs/brotli/xrt_brotli.c b/extlibs/brotli/xrt_brotli.c
+--- a/extlibs/brotli/xrt_brotli.c
++++ b/extlibs/brotli/xrt_brotli.c
+@@ -579,0 +580,40 @@ static bool __xrtBrotliStreamTotal(xreader* reader, xrtprogressproc progress,
++/* 编解码共用剩余配额；探测只确认 EOF，不向 Writer 交付数据。 */
++static bool __xrtBrotliReadStreamInput(xreader* pReader, xwriter* pWriter,
++	uint8* pInput, size_t* pRead, uint64 iMaxInput, uint64 iInput,
++	uint64 iOutput, xrtbrotlierror* pError)
++{
++	size_t iRequest = XRT_BROTLI_CHUNK;
++	if ( iMaxInput != 0u ) {
++		uint64 iRemaining = iMaxInput - iInput;
++		if ( iRemaining < iRequest ) { iRequest = (size_t)iRemaining; }
++	}
++	if ( iRequest != 0u ) {
++		if ( xrtReaderRead(pReader, pInput, iRequest, pRead) ) { return true; }
++	} else {
++		*pRead = 0u;
++		if ( xrtReaderCopyLimit(pReader, pWriter, 0, NULL) ) { return true; }
++		const xerror* pCause = xrtGetError();
++		const char* sOperation = xrtErrorOperation(pCause);
++		if ( xrtErrorKind(pCause) == XERR_RANGE &&
++			 xrtErrorFind(pCause, "xrt.io", XIO_ERROR_LIMIT) == pCause &&
++			 sOperation != NULL && strcmp(sOperation, "copy-limit") == 0 ) {
++			/* 超出的字节仍在 Reader 中，错误沿用本包的快照协议。 */
++			xrtClearError();
++			__xrtBrotliSetError(pError, XRT_BROTLI_ERROR_LIMIT, 0,
++				iInput, iOutput, "brotli input exceeds maxInput limit");
++			return false;
++		}
++	}
++	const xerror* pCause = xrtGetError();
++	int iCode = XRT_BROTLI_ERROR_IO;
++	switch ( xrtErrorKind(pCause) ) {
++		case XERR_MEMORY: iCode = XRT_BROTLI_ERROR_MEMORY; break;
++		case XERR_RANGE: iCode = XRT_BROTLI_ERROR_LIMIT; break;
++		default: break;
++	}
++	const char* sMessage = xrtErrorMessage(pCause);
++	__xrtBrotliSetError(pError, iCode, xrtErrorCode(pCause),
++		iInput, iOutput, "%s", sMessage != NULL ? sMessage : "cannot read brotli input stream");
++	return false;
++}
++
+@@ -607,3 +647,3 @@ XRT_API bool xrtBrotliCompressStream(xreader* pReader, xwriter* pWriter, const x
+-		if ( !xrtReaderRead(pReader, sInput, sizeof(sInput), &iRead) ) {
+-			__xrtBrotliSetError(&pCompressor->Error, XRT_BROTLI_ERROR_IO, 0,
+-				pCompressor->InputBytes, pCompressor->OutputBytes, "cannot read brotli input stream");
++		if ( !__xrtBrotliReadStreamInput(pReader, pWriter, sInput, &iRead,
++			pCompressor->Options.tLimits.iMaxInputBytes, pCompressor->InputBytes,
++			pCompressor->OutputBytes, &pCompressor->Error) ) {
+@@ -664,3 +704,3 @@ XRT_API bool xrtBrotliDecompressStream(xreader* pReader, xwriter* pWriter, const
+-		if ( !xrtReaderRead(pReader, sInput, sizeof(sInput), &iRead) ) {
+-			__xrtBrotliSetError(&pDecompressor->Error, XRT_BROTLI_ERROR_IO, 0,
+-				pDecompressor->InputBytes, pDecompressor->OutputBytes, "cannot read brotli input stream");
++		if ( !__xrtBrotliReadStreamInput(pReader, pWriter, sInput, &iRead,
++			pDecompressor->Options.tLimits.iMaxInputBytes, pDecompressor->InputBytes,
++			pDecompressor->OutputBytes, &pDecompressor->Error) ) {
+diff --git a/extlibs/miniz/docs/site.html b/extlibs/miniz/docs/site.html
+--- a/extlibs/miniz/docs/site.html
++++ b/extlibs/miniz/docs/site.html
+@@ -43,0 +44 @@
++    <p>C 压缩和解压流按剩余输入配额读取，超限探测字节仍可从原 Reader 读出。真实读取错误原样返回，失败不发送最终进度。</p>
+diff --git a/extlibs/miniz/README.md b/extlibs/miniz/README.md
+--- a/extlibs/miniz/README.md
++++ b/extlibs/miniz/README.md
+@@ -13,0 +14,7 @@ AOT 下通过。Python zlib 的 77 个编码、56 个外部解码和 70 个拒
++## Reader 输入配额
++
++C 压缩流和解压流按剩余 `maxInput` 请求字节。达到配额后只探测一次 EOF，
++无需定位也不写 Writer。若还有字节，错误快照报告原有 `maxInput` 限额错误，
++调用者可以从同一 Reader 读回第一个超额字节。真实 Reader 错误原样保留；
++失败不发最终进度。借用 Writer 已收到的输出不能撤回，文件接口沿用原有事务。
++
+diff --git a/extlibs/miniz/test/check.ps1 b/extlibs/miniz/test/check.ps1
+--- a/extlibs/miniz/test/check.ps1
++++ b/extlibs/miniz/test/check.ps1
+@@ -20,0 +21 @@ $inputs = @('release/win_x64/xl.exe', 'release/win_x64/xl.dll', 'release/win_x64
++    'test/support/extlib_codec_reader_budget.h',
+diff --git a/extlibs/miniz/test/check.sh b/extlibs/miniz/test/check.sh
+--- a/extlibs/miniz/test/check.sh
++++ b/extlibs/miniz/test/check.sh
+@@ -14,0 +15 @@ input_paths() {
++        test/support/extlib_codec_reader_budget.h \
+diff --git a/extlibs/miniz/test/test_miniz.c b/extlibs/miniz/test/test_miniz.c
+--- a/extlibs/miniz/test/test_miniz.c
++++ b/extlibs/miniz/test/test_miniz.c
+@@ -310,0 +311,8 @@ static void testInvalidOptions(void)
++#define BUDGET_NAME "miniz"
++#define BUDGET_API(name) xrtMiniz##name
++#define BUDGET_OPTIONS xrtminizoptions
++#define BUDGET_ERROR xrtminizerror
++#define BUDGET_LIMIT XRT_MINIZ_ERROR_LIMIT
++#define BUDGET_LIMIT_SNAPSHOT_ONLY
++#include "../../../../../test/support/extlib_codec_reader_budget.h"
++
+@@ -321,0 +330 @@ int main(int argc, char** argv)
++	if ( reader_budgets() != 0 ) { return 1; }
+diff --git a/extlibs/miniz/xrt_miniz.c b/extlibs/miniz/xrt_miniz.c
+--- a/extlibs/miniz/xrt_miniz.c
++++ b/extlibs/miniz/xrt_miniz.c
+@@ -587,0 +588,32 @@ static bool __xrtMinizReaderRemaining(xreader* pReader, xrtprogressproc pProgres
++/* 编解码共用剩余配额；探测只确认 EOF，不向 Writer 交付数据。 */
++static bool __xrtMinizReadStreamInput(xreader* pReader, xwriter* pWriter,
++	uint8* pInput, size_t* pRead, uint64 iMaxInput, uint64 iInput,
++	uint64 iOutput, xrtminizerror* pError)
++{
++	size_t iRequest = XRT_MINIZ_CHUNK;
++	if ( iMaxInput != 0u ) {
++		uint64 iRemaining = iMaxInput - iInput;
++		if ( iRemaining < iRequest ) { iRequest = (size_t)iRemaining; }
++	}
++	if ( iRequest != 0u ) {
++		if ( xrtReaderRead(pReader, pInput, iRequest, pRead) ) { return true; }
++	} else {
++		*pRead = 0u;
++		if ( xrtReaderCopyLimit(pReader, pWriter, 0, NULL) ) { return true; }
++		const xerror* pCause = xrtGetError();
++		const char* sOperation = xrtErrorOperation(pCause);
++		if ( xrtErrorKind(pCause) == XERR_RANGE &&
++			 xrtErrorFind(pCause, "xrt.io", XIO_ERROR_LIMIT) == pCause &&
++			 sOperation != NULL && strcmp(sOperation, "copy-limit") == 0 ) {
++			/* 超出的字节仍在 Reader 中，错误沿用本包的快照协议。 */
++			xrtClearError();
++			__xrtMinizSetError(pError, XRT_MINIZ_ERROR_LIMIT, 0,
++				iInput, iOutput, "miniz input exceeds maxInput limit");
++			return false;
++		}
++	}
++	__xrtMinizSetCodecError(pError, XRT_MINIZ_ERROR_IO,
++		iInput, iOutput, "cannot read miniz input stream");
++	return false;
++}
++
+@@ -615,3 +647,3 @@ XRT_API bool xrtMinizCompressStream(xreader* pReader, xwriter* pWriter, const xr
+-		if ( !xrtReaderRead(pReader, sInput, sizeof(sInput), &iRead) ) {
+-			__xrtMinizSetCodecError(&pCompressor->Error, XRT_MINIZ_ERROR_IO,
+-				pCompressor->InputBytes, pCompressor->OutputBytes, "cannot read miniz input stream");
++		if ( !__xrtMinizReadStreamInput(pReader, pWriter, sInput, &iRead,
++			pCompressor->Options.tLimits.iMaxInputBytes, pCompressor->InputBytes,
++			pCompressor->OutputBytes, &pCompressor->Error) ) {
+@@ -672,3 +704,3 @@ XRT_API bool xrtMinizDecompressStream(xreader* pReader, xwriter* pWriter, const
+-		if ( !xrtReaderRead(pReader, sInput, sizeof(sInput), &iRead) ) {
+-			__xrtMinizSetCodecError(&pDecompressor->Error, XRT_MINIZ_ERROR_IO,
+-				pDecompressor->InputBytes, pDecompressor->OutputBytes, "cannot read miniz input stream");
++		if ( !__xrtMinizReadStreamInput(pReader, pWriter, sInput, &iRead,
++			pDecompressor->Options.tLimits.iMaxInputBytes, pDecompressor->InputBytes,
++			pDecompressor->OutputBytes, &pDecompressor->Error) ) {
+diff --git a/extlibs/snappy/docs/site.html b/extlibs/snappy/docs/site.html
+--- a/extlibs/snappy/docs/site.html
++++ b/extlibs/snappy/docs/site.html
+@@ -43,0 +44 @@
++    <p>C 压缩和解压流按剩余输入配额读取，超限探测字节仍可从原 Reader 读出。真实读取错误原样返回，失败不发送最终进度。</p>
+diff --git a/extlibs/snappy/README.md b/extlibs/snappy/README.md
+--- a/extlibs/snappy/README.md
++++ b/extlibs/snappy/README.md
+@@ -13,0 +14,7 @@ AOT 下通过。独立 Python Snappy 0.7.3 / cramjam 2.14.0 四组双向 framing
++## Reader 输入配额
++
++C 压缩流和解压流按剩余 `maxInput` 请求字节。达到配额后只探测一次 EOF，
++无需定位也不写 Writer。若还有字节，错误快照报告原有 `maxInput` 限额错误，
++调用者可以从同一 Reader 读回第一个超额字节。真实 Reader 错误原样保留；
++失败不发最终进度。借用 Writer 已收到的输出不能撤回，文件接口沿用原有事务。
++
+@@ -136 +143 @@ Windows 严格 GCC 构建及运行通过。对象大小依赖模块和编译配
+-可选的独立实现互通测试（在仓库根目录执行）：先将 `python-snappy==0.7.3` 安装到测试环境，或运行 `python -m pip install --target build/test/snappy/python_oracle python-snappy==0.7.3`；再执行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/snappy/test/check_interop.ps1`。它用标准 framed stream 双向传递二进制、重复及跨 64 KiB 分块样本；Python 只用于测试，不是扩展库的运行依赖。
++可选的独立实现互通测试（在仓库根目录执行）：先将 `python-snappy==0.7.3` 和 `cramjam==2.14.0` 安装到测试环境，或运行 `python -m pip install --target build/test/snappy/python_oracle python-snappy==0.7.3 cramjam==2.14.0`；再执行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/snappy/test/check_interop.ps1`。它用标准 framed stream 双向传递二进制、重复及跨 64 KiB 分块样本；Python 只用于测试，不是扩展库的运行依赖。
+diff --git a/extlibs/snappy/test/check_interop.ps1 b/extlibs/snappy/test/check_interop.ps1
+--- a/extlibs/snappy/test/check_interop.ps1
++++ b/extlibs/snappy/test/check_interop.ps1
+@@ -2 +2,2 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
++$package = 'release/win_x64/extlibs/snappy'
+@@ -12 +13 @@ try {
+-    & gcc -std=c11 -O2 -c release/extlibs/snappy/third_party/xrt_snappy.c -o $vendor
++    & gcc -std=c11 -O2 -c "$package/third_party/xrt_snappy.c" -o $vendor
+@@ -15 +16 @@ try {
+-        -Ilib/xrt -Ilib/xruntime -Irelease/extlibs/snappy/include `
++        -Ilib/xrt -Ilib/xruntime "-I$package/include" `
+@@ -17,2 +18,2 @@ try {
+-        release/extlibs/snappy/xrt_snappy.c `
+-        release/extlibs/snappy/test/interop.c `
++        "$package/xrt_snappy.c" `
++        "$package/test/interop.c" `
+@@ -29 +30 @@ try {
+-        & python release/extlibs/snappy/test/interop.py $binary
++        & python "$package/test/interop.py" $binary
+diff --git a/extlibs/snappy/test/check.ps1 b/extlibs/snappy/test/check.ps1
+--- a/extlibs/snappy/test/check.ps1
++++ b/extlibs/snappy/test/check.ps1
+@@ -21,0 +22 @@ $inputs += @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe',
++    'test/support/extlib_codec_reader_budget.h',
+diff --git a/extlibs/snappy/test/check.sh b/extlibs/snappy/test/check.sh
+--- a/extlibs/snappy/test/check.sh
++++ b/extlibs/snappy/test/check.sh
+@@ -14,0 +15 @@ input_paths() {
++        test/support/extlib_codec_reader_budget.h \
+diff --git a/extlibs/snappy/test/test_snappy.c b/extlibs/snappy/test/test_snappy.c
+--- a/extlibs/snappy/test/test_snappy.c
++++ b/extlibs/snappy/test/test_snappy.c
+@@ -430,0 +431,8 @@ static void testInvalidOptions(void)
++#define BUDGET_NAME "snappy"
++#define BUDGET_API(name) xrtSnappy##name
++#define BUDGET_OPTIONS xrtsnappyoptions
++#define BUDGET_ERROR xrtsnappyerror
++#define BUDGET_LIMIT XRT_SNAPPY_ERROR_LIMIT
++#define BUDGET_LIMIT_SNAPSHOT_ONLY
++#include "../../../../../test/support/extlib_codec_reader_budget.h"
++
+@@ -442 +450 @@ int main(void)
+-	return 0;
++	return reader_budgets();
+diff --git a/extlibs/snappy/xrt_snappy.c b/extlibs/snappy/xrt_snappy.c
+--- a/extlibs/snappy/xrt_snappy.c
++++ b/extlibs/snappy/xrt_snappy.c
+@@ -823,0 +824,31 @@ static bool __xrtSnappyReaderRemaining(xreader* pReader, xrtprogressproc pProgre
++/* 编解码共用剩余配额；探测只确认 EOF，不向 Writer 交付数据。 */
++static bool __xrtSnappyReadStreamInput(xreader* pReader, xwriter* pWriter,
++	uint8* pInput, size_t* pRead, uint64 iMaxInput, uint64 iInput,
++	uint64 iOutput, xrtsnappyerror* pError)
++{
++	size_t iRequest = XRT_SNAPPY_CHUNK;
++	if ( iMaxInput != 0u ) {
++		uint64 iRemaining = iMaxInput - iInput;
++		if ( iRemaining < iRequest ) { iRequest = (size_t)iRemaining; }
++	}
++	if ( iRequest != 0u ) {
++		if ( xrtReaderRead(pReader, pInput, iRequest, pRead) ) { return true; }
++	} else {
++		*pRead = 0u;
++		if ( xrtReaderCopyLimit(pReader, pWriter, 0, NULL) ) { return true; }
++		const xerror* pCause = xrtGetError();
++		const char* sOperation = xrtErrorOperation(pCause);
++		if ( xrtErrorKind(pCause) == XERR_RANGE &&
++			 xrtErrorFind(pCause, "xrt.io", XIO_ERROR_LIMIT) == pCause &&
++			 sOperation != NULL && strcmp(sOperation, "copy-limit") == 0 ) {
++			/* 超出的字节仍在 Reader 中，错误沿用本包的快照协议。 */
++			xrtClearError();
++			__xrtSnappySetError(pError, XRT_SNAPPY_ERROR_LIMIT, 0,
++				iInput, iOutput, "snappy input exceeds maxInput limit");
++			return false;
++		}
++	}
++	__xrtSnappySetIoError(pError, iInput, iOutput, "cannot read snappy input stream");
++	return false;
++}
++
+@@ -851,3 +882,3 @@ XRT_API bool xrtSnappyCompressStream(xreader* pReader, xwriter* pWriter, const x
+-		if ( !xrtReaderRead(pReader, sInput, sizeof(sInput), &iRead) ) {
+-			__xrtSnappySetIoError(&pCompressor->Error,
+-				pCompressor->InputBytes, pCompressor->OutputBytes, "cannot read snappy input stream");
++		if ( !__xrtSnappyReadStreamInput(pReader, pWriter, sInput, &iRead,
++			pCompressor->Options.tLimits.iMaxInputBytes, pCompressor->InputBytes,
++			pCompressor->OutputBytes, &pCompressor->Error) ) {
+@@ -908,3 +939,3 @@ XRT_API bool xrtSnappyDecompressStream(xreader* pReader, xwriter* pWriter, const
+-		if ( !xrtReaderRead(pReader, sInput, sizeof(sInput), &iRead) ) {
+-			__xrtSnappySetIoError(&pDecompressor->Error,
+-				pDecompressor->InputBytes, pDecompressor->OutputBytes, "cannot read snappy input stream");
++		if ( !__xrtSnappyReadStreamInput(pReader, pWriter, sInput, &iRead,
++			pDecompressor->Options.tLimits.iMaxInputBytes, pDecompressor->InputBytes,
++			pDecompressor->OutputBytes, &pDecompressor->Error) ) {
+diff --git a/extlibs/zstd/docs/site.html b/extlibs/zstd/docs/site.html
+--- a/extlibs/zstd/docs/site.html
++++ b/extlibs/zstd/docs/site.html
+@@ -22,0 +23 @@
++    <p>C 压缩和解压流按剩余输入配额读取，超限探测字节仍可从原 Reader 读出。真实读取错误原样返回，失败不发送最终进度。</p>
+diff --git a/extlibs/zstd/README.md b/extlibs/zstd/README.md
+--- a/extlibs/zstd/README.md
++++ b/extlibs/zstd/README.md
+@@ -131,0 +132,7 @@ XLang 内部返回 `cstring` 共享所有权，通过公开 C 导出时按普通
++## Reader 输入配额
++
++C 压缩流和解压流按剩余 `maxInput` 请求字节。达到配额后只探测一次 EOF，
++无需定位也不写 Writer。若还有字节，错误快照报告原有 `maxInput` 限额错误，
++调用者可以从同一 Reader 读回第一个超额字节。真实 Reader 错误原样保留；
++失败不发最终进度。借用 Writer 已收到的输出不能撤回，文件接口沿用原有事务。
++
+diff --git a/extlibs/zstd/test/check.ps1 b/extlibs/zstd/test/check.ps1
+--- a/extlibs/zstd/test/check.ps1
++++ b/extlibs/zstd/test/check.ps1
+@@ -19,0 +20 @@ $inputs = @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/x
++    'test/support/extlib_codec_reader_budget.h',
+diff --git a/extlibs/zstd/test/check.sh b/extlibs/zstd/test/check.sh
+--- a/extlibs/zstd/test/check.sh
++++ b/extlibs/zstd/test/check.sh
+@@ -20,0 +21 @@ input_paths() {
++        test/support/extlib_codec_reader_budget.h \
+diff --git a/extlibs/zstd/test/test_zstd.c b/extlibs/zstd/test/test_zstd.c
+--- a/extlibs/zstd/test/test_zstd.c
++++ b/extlibs/zstd/test/test_zstd.c
+@@ -517,0 +518,9 @@ static int test_reader_metadata(void) {
++#include <assert.h>
++#define BUDGET_NAME "zstd"
++#define BUDGET_API(name) xrtZstd##name
++#define BUDGET_OPTIONS xrtzstdoptions
++#define BUDGET_ERROR xrtzstderror
++#define BUDGET_LIMIT XRT_ZSTD_ERROR_LIMIT
++#define BUDGET_LIMIT_SNAPSHOT_ONLY
++#include "../../../../../test/support/extlib_codec_reader_budget.h"
++
+@@ -530 +539 @@ int main(void) {
+-    return 0;
++    return reader_budgets();
+diff --git a/extlibs/zstd/xrt_zstd.c b/extlibs/zstd/xrt_zstd.c
+--- a/extlibs/zstd/xrt_zstd.c
++++ b/extlibs/zstd/xrt_zstd.c
+@@ -797,0 +798,31 @@ static bool __xrtZstdReaderRemaining(xreader* pReader, xrtprogressproc pProgress
++/* 编解码共用剩余配额；探测只确认 EOF，不向 Writer 交付数据。 */
++static bool __xrtZstdReadStreamInput(xreader* pReader, xwriter* pWriter,
++	uint8* pInput, size_t* pRead, uint64 iMaxInput, uint64 iInput,
++	uint64 iOutput, xrtzstderror* pError)
++{
++	size_t iRequest = XRT_ZSTD_CHUNK;
++	if ( iMaxInput != 0u ) {
++		uint64 iRemaining = iMaxInput - iInput;
++		if ( iRemaining < iRequest ) { iRequest = (size_t)iRemaining; }
++	}
++	if ( iRequest != 0u ) {
++		if ( xrtReaderRead(pReader, pInput, iRequest, pRead) ) { return true; }
++	} else {
++		*pRead = 0u;
++		if ( xrtReaderCopyLimit(pReader, pWriter, 0, NULL) ) { return true; }
++		const xerror* pCause = xrtGetError();
++		const char* sOperation = xrtErrorOperation(pCause);
++		if ( xrtErrorKind(pCause) == XERR_RANGE &&
++			 xrtErrorFind(pCause, "xrt.io", XIO_ERROR_LIMIT) == pCause &&
++			 sOperation != NULL && strcmp(sOperation, "copy-limit") == 0 ) {
++			/* 超出的字节仍在 Reader 中，错误沿用本包的快照协议。 */
++			xrtClearError();
++			__xrtZstdSetError(pError, XRT_ZSTD_ERROR_LIMIT, 0,
++				iInput, iOutput, "zstd input exceeds maxInput limit");
++			return false;
++		}
++	}
++	__xrtZstdSetIoError(pError, iInput, iOutput, "cannot read zstd input stream");
++	return false;
++}
++
+@@ -825,3 +856,3 @@ XRT_API bool xrtZstdCompressStream(xreader* pReader, xwriter* pWriter, const xrt
+-		if ( !xrtReaderRead(pReader, sInput, sizeof(sInput), &iRead) ) {
+-			__xrtZstdSetIoError(&pCompressor->Error,
+-				pCompressor->InputBytes, pCompressor->OutputBytes, "cannot read zstd input stream");
++		if ( !__xrtZstdReadStreamInput(pReader, pWriter, sInput, &iRead,
++			pCompressor->Options.tLimits.iMaxInputBytes, pCompressor->InputBytes,
++			pCompressor->OutputBytes, &pCompressor->Error) ) {
+@@ -882,3 +913,3 @@ XRT_API bool xrtZstdDecompressStream(xreader* pReader, xwriter* pWriter, const x
+-		if ( !xrtReaderRead(pReader, sInput, sizeof(sInput), &iRead) ) {
+-			__xrtZstdSetIoError(&pDecompressor->Error,
+-				pDecompressor->InputBytes, pDecompressor->OutputBytes, "cannot read zstd input stream");
++		if ( !__xrtZstdReadStreamInput(pReader, pWriter, sInput, &iRead,
++			pDecompressor->Options.tLimits.iMaxInputBytes, pDecompressor->InputBytes,
++			pDecompressor->OutputBytes, &pDecompressor->Error) ) {

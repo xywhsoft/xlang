@@ -19,6 +19,7 @@ $sources = @($manifest.artifact.cSources | ForEach-Object { "release/win_x64/ext
 $paths = @('lib/xrt/xrt.h','lib/xruntime/xruntime.h',
     'release/win_x64/include/xrt_decl.h','release/win_x64/include/xruntime_decl.h',
     'test/support/extlib_codec_runtime.c','test/support/extlib_codec_file_rollback.h',
+    'test/support/extlib_codec_reader_budget.h',
     'test/cases/extlib_codec_file_allocation.c','tools/check_extlib_brotli.ps1',
     'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','tools/run_extlib_c.ps1',
     'test/featured_extlibs.json','test/suites/11_featured_extlibs_rc.bat','tools/check_extlib_brotli.sh',

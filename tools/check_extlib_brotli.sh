@@ -22,6 +22,7 @@ input_paths() {
     find "$runtime/include" -type f -print0
     printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h test/support/extlib_codec_runtime.c \
         test/cases/extlib_codec_file_allocation.c test/support/extlib_codec_file_rollback.h tools/check_extlib_brotli.sh \
+        test/support/extlib_codec_reader_budget.h \
         "$runtime/xl" "$runtime/libxl.so" "$runtime/libxlc.so" \
         test/cases/extlib_brotli.xl test/cases/extlib_brotli_progress.xl \
         "$examples/brotli.xl" "$examples/brotli_basic.xl" "$examples/brotli_basic.expected.txt"
@@ -104,12 +105,13 @@ fi
 # WSL 挂载盘的语言编译可能静默失败；只把语言门禁所需输入暂存到原生目录。
 stage="$work/stage"
 mkdir -p "$stage/$runtime/extlibs" "$stage/$examples" \
-    "$stage/test/cases" "$stage/lib/xrt" "$stage/lib/xruntime"
+    "$stage/test/cases" "$stage/test/support" "$stage/lib/xrt" "$stage/lib/xruntime"
 cp -a "$runtime"/{xl,libxl.so,libxlc.so,include} "$stage/$runtime/"
 cp -a "$pkg" "$stage/$runtime/extlibs/"
 cp -a "$examples"/{brotli.xl,brotli_basic.xl,brotli_basic.expected.txt} "$stage/$examples/"
 cp -a test/cases/extlib_brotli.xl test/cases/extlib_brotli_progress.xl \
     test/cases/extlib_codec_file_allocation.c "$stage/test/cases/"
+cp -a test/support/extlib_codec_reader_budget.h "$stage/test/support/"
 cp -a lib/xrt/xrt.h "$stage/lib/xrt/"
 cp -a lib/xruntime/xruntime.h "$stage/lib/xruntime/"
 cd "$stage"

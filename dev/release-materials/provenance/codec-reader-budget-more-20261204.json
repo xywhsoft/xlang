@@ -1,0 +1,244 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "packages": {
+    "brotli": {
+      "cases": 85,
+      "windowsBaselineFailures": 73,
+      "failuresAfter": 0,
+      "before": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/brotli.old.windows.json",
+        "bytes": 6568,
+        "sha256": "11938886cf387e9c9c7d860d9ca0bec0aaf30de4ebb43b925ef69a695a8ec60a"
+      },
+      "windows": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/windows/build/test/brotli-full/results.json",
+        "bytes": 598334,
+        "sha256": "e0eda94d0f3a0332f305ce55fe53e6c95e6ae2726ae018c8a9670656f02cc578"
+      },
+      "windowsGateChecks": 101,
+      "windowsGateExit": 1,
+      "windowsReleaseBlockers": [
+        "rollback-closed",
+        "top-level-aot"
+      ],
+      "linux": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/brotli.linux.log",
+        "bytes": 392187,
+        "sha256": "07a48ceca815ca28e489511aa6a57811973d5b5f208c3aee4b618559d509d471"
+      },
+      "linuxInputs": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/brotli.linux.inputs.before.sha256",
+        "bytes": 287684,
+        "sha256": "ee2fff953d45d224fc9dfcb4f30bcfb87600ccac4f3f5f3c2835739bb86c2cfa"
+      },
+      "linuxGateExit": 1,
+      "site": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/site-1b713247/extlibs/brotli.html",
+        "bytes": 11814,
+        "sha256": "53107d647b59d07193e1f5ffa65354347ccb49fea82844cc7cb35efe73358167"
+      },
+      "installedWindows": {
+        "status": "pass",
+        "exitCode": 0,
+        "stdout": "brotli reader metadata: 16 cases, PASS\r\nbrotli C: interoperability, splits, limits, states, streams passed\r\nbrotli reader budgets: 85 cases, 0 failures\r\n",
+        "stderr": "",
+        "elapsedMs": 725
+      }
+    },
+    "miniz": {
+      "cases": 85,
+      "windowsBaselineFailures": 73,
+      "failuresAfter": 0,
+      "before": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/miniz.old.windows.json",
+        "bytes": 6422,
+        "sha256": "09add7d59c47231b22383028b9526cac5487d6ced9c98f0e4eb0ebb95f416d45"
+      },
+      "windows": {
+        "path": "F:\\xlang-validation\\codec-reader-budget-more-20261204\\windows\\build\\test\\miniz_guard\\run_397f51420c924d2686385f89b0206402.report.json",
+        "bytes": 66064,
+        "sha256": "30781a34fc488616f206237e9758e862e636809093e5497abaa757757ab0e661"
+      },
+      "windowsGateChecks": 79,
+      "windowsGateExit": 1,
+      "windowsReleaseBlockers": [
+        "closed transaction rollback",
+        "top-level lifecycle"
+      ],
+      "linux": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/miniz.linux.log",
+        "bytes": 441955,
+        "sha256": "bda7ebf001a82571128b237a11a136e330471582fbe70b0714c532c377ad7dcc"
+      },
+      "linuxInputs": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/miniz.linux.inputs.before.sha256",
+        "bytes": 276610,
+        "sha256": "b8e82821b235019da3fc5553abdb5e05d0b22bfd555afe588de357b6a6954e39"
+      },
+      "linuxGateExit": 1,
+      "site": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/site-1b713247/extlibs/miniz.html",
+        "bytes": 17592,
+        "sha256": "4422a923b3f1f31d034a5190872df47e8f60783e6fff9aacb6754ead5fe32126"
+      },
+      "installedWindows": {
+        "status": "pass",
+        "exitCode": 0,
+        "stdout": "miniz reader metadata: 18 cases, PASS\r\nminiz reader budgets: 85 cases, 0 failures\r\n",
+        "stderr": "",
+        "elapsedMs": 172
+      }
+    },
+    "snappy": {
+      "cases": 85,
+      "windowsBaselineFailures": 73,
+      "failuresAfter": 0,
+      "before": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/snappy.old.windows.json",
+        "bytes": 6496,
+        "sha256": "9a9b546f020de06302b9c5165c8d1317d9c02b2386e8c911e6d9894952b69147"
+      },
+      "windows": {
+        "path": "F:\\xlang-validation\\codec-reader-budget-more-20261204\\windows\\build\\test\\snappy_guard\\run_35b4ba33f55e4d29aba948033ccc613f.report.json",
+        "bytes": 508663,
+        "sha256": "55857d8c1fd57e2c19220ed581ff15d7d97febd12979b12a53b9bab1f99e8e5b"
+      },
+      "windowsGateChecks": 90,
+      "windowsGateExit": 1,
+      "windowsReleaseBlockers": [
+        "closed transaction rollback",
+        "top-level lifecycle"
+      ],
+      "linux": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/snappy.linux.log",
+        "bytes": 449057,
+        "sha256": "8641913572dea711c10e232ad9da440ed8dd59d0810f9f5271b2cccdc3278bc5"
+      },
+      "linuxInputs": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/snappy.linux.inputs.before.sha256",
+        "bytes": 277760,
+        "sha256": "191002805a0263c3c1590439ad306cf33822dc0672a28874992716dca95abc75"
+      },
+      "linuxGateExit": 1,
+      "independentInterop": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/snappy.interop.fixed.windows.log",
+        "bytes": 47,
+        "sha256": "9e0ee0251f5806bc6186c03d105f5a2371dfc52e575cbbe22f590d448cd12e93"
+      },
+      "independentInteropScript": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/snappy-interop-overlay/release/win_x64/extlibs/snappy/test/check_interop.ps1",
+        "bytes": 1901,
+        "sha256": "69e50f01b6e652d73628ac39dd50b8264db2c1de05bb95f423e2b400003ed6bf"
+      },
+      "independentInteropOracle": [
+        {
+          "path": "F:\\xlang-validation\\codec-reader-budget-more-20261204\\snappy-wheels\\cramjam-2.14.0-cp312-cp312-win_amd64.whl",
+          "bytes": 1794029,
+          "sha256": "e4d4de4904712bb15f6b726bbe92a8e62b340c6df832c9f310b8d66c0baa8220"
+        },
+        {
+          "path": "F:\\xlang-validation\\codec-reader-budget-more-20261204\\snappy-wheels\\python_snappy-0.7.3-py3-none-any.whl",
+          "bytes": 9155,
+          "sha256": "074c0636cfcd97e7251330f428064050ac81a52c62ed884fc2ddebbb60ed7f50"
+        }
+      ],
+      "site": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/site-1b713247/extlibs/snappy.html",
+        "bytes": 17447,
+        "sha256": "b0571d5e38c601609c0ae147e713b0895736e0a020a7c7e01205f827378938f1"
+      },
+      "installedWindows": {
+        "status": "pass",
+        "exitCode": 0,
+        "stdout": "snappy reader metadata: 18 cases, PASS\r\nsnappy reader budgets: 85 cases, 0 failures\r\n",
+        "stderr": "",
+        "elapsedMs": 386
+      }
+    },
+    "zstd": {
+      "cases": 85,
+      "windowsBaselineFailures": 73,
+      "failuresAfter": 0,
+      "before": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/zstd.old.windows.json",
+        "bytes": 6373,
+        "sha256": "450e608a4b017b68a72270780f1b556f169e7f562e0d7ee0990de52a06516f96"
+      },
+      "windows": {
+        "path": "F:\\xlang-validation\\codec-reader-budget-more-20261204\\windows\\build\\test\\zstd_guard\\run_b5af4ed4570049758ea889f5ed366293.report.json",
+        "bytes": 512497,
+        "sha256": "bb77f764db7548a961616bbb211c46a6e38265a5f38087e820b2b12a7d373dc3"
+      },
+      "windowsGateChecks": 85,
+      "windowsGateExit": 1,
+      "windowsReleaseBlockers": [
+        "closed transaction rollback",
+        "top-level lifecycle"
+      ],
+      "linux": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/zstd.linux.log",
+        "bytes": 445336,
+        "sha256": "6f2de3af8488bda06f20a1babb5d763565ab89cac0d9d5ee8f889df948cc6487"
+      },
+      "linuxInputs": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/zstd.linux.inputs.before.sha256",
+        "bytes": 276948,
+        "sha256": "561b7afff6724f72a247889aeeff07e04d5145f011599b7ce8499c6d95dec826"
+      },
+      "linuxGateExit": 1,
+      "independentInterop": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/zstd.interop.windows.log",
+        "bytes": 44,
+        "sha256": "c1b0583ef30c0c6fc3dd962c41cbc5e903f35d805b6211b2e8baee6fdbd9565a"
+      },
+      "site": {
+        "path": "F:/xlang-validation/codec-reader-budget-more-20261204/site-1b713247/extlibs/zstd.html",
+        "bytes": 9145,
+        "sha256": "67c5a985595263d92e8191dd6251cb52f43cbbedd06e40987e1ac0a2f68254b7"
+      },
+      "installedWindows": {
+        "status": "pass",
+        "exitCode": 0,
+        "stdout": "zstd reader metadata: 18 cases, PASS\r\nzstd C boundaries: PASS\r\nzstd reader budgets: 85 cases, 0 failures\r\n",
+        "stderr": "",
+        "elapsedMs": 253
+      }
+    }
+  },
+  "cases": 340,
+  "failuresBefore": 292,
+  "failuresAfter": 0,
+  "windowsInstalled": true,
+  "linuxInstalled": false,
+  "linuxNativeFilesystem": true,
+  "linuxAsanUbsan": true,
+  "abiChanged": false,
+  "ideChanged": false,
+  "externalPublishPerformed": false,
+  "xlangMainlineModified": false,
+  "recovery": {
+    "patch": {
+      "path": "dev\\extlibs\\codec-reader-budget-more-20261204\\package.patch",
+      "bytes": 20704,
+      "sha256": "0e72f44521c026033cda64d97de714ae4ff3be284031f645f4d45b2f0bf21c15"
+    },
+    "sourceArchive": {
+      "path": "F:/xlang-validation/codec-reader-budget-more-20261204/codec-reader-budget-source-1b713247.zip",
+      "bytes": 1234541,
+      "sha256": "9295ac16699c2da385f65f1b4a4f7f1bcc2eaa38804f8b632d291d8f38b9085a"
+    },
+    "patchReplayExact": true,
+    "archiveExact": true,
+    "linuxInputsArchive": {
+      "path": "F:/xlang-validation/codec-reader-budget-more-20261204/linux-inputs.tar",
+      "bytes": 94962176,
+      "sha256": "0ae691efe3c6922f6ff4c4a844f4e664a27d9ebc3f5fe4d597bd83a12b177956"
+    },
+    "linuxBrotliHarnessOverlay": {
+      "path": "F:/xlang-validation/codec-reader-budget-more-20261204/linux-final/tools/check_extlib_brotli.sh",
+      "bytes": 9166,
+      "sha256": "7425cc4781e5b21250039e647c0a48fcf5a44a132a55775aee7a47e255e78503"
+    }
+  }
+}

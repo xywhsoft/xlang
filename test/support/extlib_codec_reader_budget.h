@@ -1,4 +1,4 @@
-/* 两个压缩库的 Reader 配额回归；只用公开接口，不修改流实现。 */
+/* 压缩库的 Reader 配额回归；只用公开接口，不修改流实现。 */
 typedef struct {
     xbytesview Data;
     size_t Offset, Limit, Step;
@@ -71,8 +71,13 @@ static bool budget_case(xbytesview bytes, size_t step, size_t limit, bool decode
             error.iBackendCode == XIO_ERROR_LIMIT && error.iInputOffset == limit &&
             probe.Offset == limit && strcmp(error.sMessage, "backend probe marker") == 0;
     } else if (excess) {
-        matches = matches && cause && strcmp(xrtErrorDomain(cause), "xlang.extlib." BUDGET_NAME) == 0 &&
-            error.iCode == BUDGET_LIMIT && error.iBackendCode == 0 && error.iInputOffset == limit &&
+        /* 部分 C 核心只填错误快照，由外层文件或语言适配发布。 */
+#ifdef BUDGET_LIMIT_SNAPSHOT_ONLY
+        matches = matches && cause == NULL;
+#else
+        matches = matches && cause && strcmp(xrtErrorDomain(cause), "xlang.extlib." BUDGET_NAME) == 0;
+#endif
+        matches = matches && error.iCode == BUDGET_LIMIT && error.iBackendCode == 0 && error.iInputOffset == limit &&
             strstr(error.sMessage, "maxInput") && probe.Offset == limit + 1;
         xrtClearError();
         const unsigned reads = probe.Reads;
