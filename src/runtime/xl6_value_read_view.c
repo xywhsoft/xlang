@@ -80,7 +80,7 @@ bool xlValueReadEndV1(XL_ValueReadV1* view)
     } else { xrtSetErrorKind(XERR_STATE); return false; }
     *view=(XL_ValueReadV1){0}; return true;
 }
-static XL_ValueBorrowV1 readSlot(const XL_ValueReadV1* view,const void* slot)
+static XL_ValueBorrowV1 readSlot(const XL_ValueReadV1* view,const void* slot,bool* admitted)
 {
     XL_ValueBorrowV1 value={0};
     if (!slot) return value;
@@ -125,6 +125,7 @@ static XL_ValueBorrowV1 readSlot(const XL_ValueReadV1* view,const void* slot)
         SCALAR(xrtTypeFloat64,XVALUE_FLOAT,number,double)
     }
 #undef SCALAR
+    if (admitted) *admitted=false;
     xrtSetErrorKind(XERR_TYPE); return value;
 }
 XL_ValueBorrowV1 xlValueReadAtV1(const XL_ValueReadV1* view,size_t index,xstrview* key)
@@ -135,14 +136,14 @@ XL_ValueBorrowV1 xlValueReadAtV1(const XL_ValueReadV1* view,size_t index,xstrvie
     if (view->mode==1) return xlValueBorrowV1(xrtValueViewAtV1(&view->wire,index,key));
     if (view->mode==2) {
         if (key) *key=(xstrview){0};
-        return readSlot(view,xrtTypedArrayConstGet(view->storage,index));
+        return readSlot(view,xrtTypedArrayConstGet(view->storage,index),NULL);
     }
     xtypeddictiter iterator={0}; xstrview name={0}; const void* slot=NULL;
     if (!xrtTypedDictIterBegin(view->storage,&iterator)) return empty;
     for (size_t i=0;i<=index;++i) slot=xrtTypedDictIterNext(&iterator,&name);
     xrtTypedDictIterEnd(&iterator);
     if (key) *key=name;
-    return readSlot(view,slot);
+    return readSlot(view,slot,NULL);
 }
 XL_ValueBorrowV1 xlValueReadFindV1(const XL_ValueReadV1* view,xstrview key)
 {
@@ -150,8 +151,64 @@ XL_ValueBorrowV1 xlValueReadFindV1(const XL_ValueReadV1* view,xstrview key)
     if (!readValid(view)) return empty;
     if (view->kind!=XVALUE_OBJECT) { xrtSetErrorKind(XERR_TYPE); return empty; }
     if (view->mode==1) return xlValueBorrowV1(xrtValueViewFindV1(&view->wire,key));
-    return readSlot(view,xrtTypedDictConstGet(view->storage,key));
+    return readSlot(view,xrtTypedDictConstGet(view->storage,key),NULL);
 }
+
+bool xlValueReadObjectIterBeginV1(const XL_ValueReadV1* view,XL_ValueReadObjectIterV1* iterator)
+{
+    if (!iterator) { xrtSetErrorKind(XERR_ARGUMENT); return false; }
+    *iterator=(XL_ValueReadObjectIterV1){0};
+    if (!readValid(view)) return false;
+    if (view->kind!=XVALUE_OBJECT) { xrtSetErrorKind(XERR_TYPE); return false; }
+    if (view->mode==1) {
+        if (!xrtValueViewObjectIterBeginV1(&view->wire,&iterator->cursor.wire)) return false;
+    } else {
+        xtypeddictiter native={0};
+        if (!xrtTypedDictIterBegin(view->storage,&native)) return false;
+        /* The view holds the typed owner busy for the whole traversal. The
+         * public base iterator checks the map version and borrows raw bytes. */
+        iterator->cursor.dict=native.Base;
+        iterator->storage=view->storage;
+    }
+    iterator->self=iterator;
+    iterator->view=view;
+    return true;
+}
+
+xvalueiterresult xlValueReadObjectIterNextV1(XL_ValueReadObjectIterV1* iterator,
+    XL_ValueBorrowV1* value,xstrview* key)
+{
+    if (!value && !key) { xrtSetErrorKind(XERR_ARGUMENT); return XVALUE_ITER_ERROR; }
+    if (value) *value=(XL_ValueBorrowV1){0};
+    if (key) *key=(xstrview){0};
+    if (!iterator || iterator->self!=iterator) {
+        xrtSetErrorKind(XERR_STATE); return XVALUE_ITER_ERROR;
+    }
+    const XL_ValueReadV1* view=iterator->view;
+    if (!readValid(view)) return XVALUE_ITER_ERROR;
+    if (view->kind!=XVALUE_OBJECT || view->storage!=iterator->storage) {
+        xrtSetErrorKind(XERR_STATE); return XVALUE_ITER_ERROR;
+    }
+    if (view->mode==1) {
+        const xvalue* child;
+        xvalueiterresult step=xrtValueViewObjectIterNextV1(&iterator->cursor.wire,&child,key);
+        if (step==XVALUE_ITER_ITEM && value) *value=xlValueBorrowV1(child);
+        return step;
+    }
+    xmapiter* cursor=&iterator->cursor.dict;
+    if (!cursor->Next) return XVALUE_ITER_END;
+    xbytesview name;
+    const void* slot=xrtMapIterNext(cursor,key ? &name : NULL);
+    if (!slot) return XVALUE_ITER_ERROR;
+    if (value) {
+        bool admitted=true;
+        *value=readSlot(view,slot,&admitted);
+        if (!admitted) return XVALUE_ITER_ERROR;
+    }
+    if (key) *key=(xstrview){(const char*)name.Data,name.Size};
+    return XVALUE_ITER_ITEM;
+}
+
 xvalue* xlValueBorrowCopyV1(XL_ValueBorrowV1 value)
 {
     if (value.ref) return xrtValueRetain(value.ref);

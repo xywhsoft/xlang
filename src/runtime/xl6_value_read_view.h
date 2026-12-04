@@ -76,6 +76,20 @@ XL_VALUE_READ_API XL_ValueBorrowV1 xlValueReadFindV1(const XL_ValueReadV1*,xstrv
 /* Only explicit ownership conversion allocates/copies a native leaf. Use this
  * for a returned result that must outlive the read scope, never for reading. */
 XL_VALUE_READ_API xvalue* xlValueBorrowCopyV1(XL_ValueBorrowV1);
+
+/* Insertion-order Object/dict traversal within a live read scope. Reinitialize
+ * for each traversal. The cursor borrows all storage from the scope and needs
+ * no End. Its address and the scope's address must stay fixed. */
+typedef struct XL_ValueReadObjectIterV1 {
+    const struct XL_ValueReadObjectIterV1* self;
+    const XL_ValueReadV1* view;
+    const void* storage;
+    union { xvalueviewobjectiterv1 wire; xmapiter dict; } cursor;
+} XL_ValueReadObjectIterV1;
+XL_VALUE_READ_API bool xlValueReadObjectIterBeginV1(const XL_ValueReadV1*,XL_ValueReadObjectIterV1*);
+/* At least one output is required. Passing a NULL value output reads only the
+ * key, without decoding the slot. Both outputs are cleared on END or ERROR. */
+XL_VALUE_READ_API xvalueiterresult xlValueReadObjectIterNextV1(XL_ValueReadObjectIterV1*,XL_ValueBorrowV1*,xstrview*);
 #ifdef __cplusplus
 }
 #endif

@@ -4,12 +4,12 @@
 
 ## 契约结论
 
-- XRT 核心公共函数：3512。
-- xruntime 产品公共函数：3977，其中扩展自有 465。
-- 低层能力：3977 个函数全部进入 TCC 符号面，可通过显式 `extern "xrt..."` 使用。
+- XRT 核心公共函数：3514。
+- xruntime 产品公共函数：3979，其中扩展自有 465。
+- 低层能力：3979 个函数全部进入 TCC 符号面，可通过显式 `extern "xrt..."` 使用。
 - 头文件内联辅助函数单独记录于 `headerInlineReferences`，不增加外部符号数量；未声明的新引用仍报错。
 - 显式扩展产品的 42 项 API 引用单列于 `externalProductReferences`，核对真实公共声明、提供方和指定使用方，不增加核心 API／符号或延期数量；引用不代表功能验收。
-- 语言内核或标准库已直接使用：2633 个函数。其余 1344 个保留为低层能力，不视为功能丢失。
+- 语言内核或标准库已直接使用：2636 个函数。其余 1343 个保留为低层能力，不视为功能丢失。
 - 已迁出核心但尚待扩展库适配的旧引用：0，仅包含 xhttp=0、xws=0、xregex=0。
 
 逐 API 详情可执行 `python tools/gen_xrt_xlang_matrix.py --report build/reports/xrt_xlang_api_matrix.json` 生成。
@@ -62,9 +62,9 @@
 | xrt | `include/xrt/jsonl.h` | 12 | 11 | 1 |
 | xrt | `include/xrt/list.h` | 28 | 0 | 28 |
 | xrt | `include/xrt/logger.h` | 91 | 65 | 26 |
-| xrt | `include/xrt/map.h` | 62 | 16 | 46 |
+| xrt | `include/xrt/map.h` | 62 | 17 | 45 |
 | xrt | `include/xrt/math.h` | 20 | 19 | 1 |
-| xrt | `include/xrt/memory.h` | 20 | 5 | 15 |
+| xrt | `include/xrt/memory.h` | 20 | 6 | 14 |
 | xrt | `include/xrt/memory_debug.h` | 11 | 3 | 8 |
 | xrt | `include/xrt/memory_stats.h` | 4 | 4 | 0 |
 | xrt | `include/xrt/net.h` | 213 | 125 | 88 |
@@ -72,7 +72,7 @@
 | xrt | `include/xrt/net_file_future.h` | 17 | 16 | 1 |
 | xrt | `include/xrt/net_frame.h` | 9 | 7 | 2 |
 | xrt | `include/xrt/net_interface.h` | 12 | 9 | 3 |
-| xrt | `include/xrt/number.h` | 18 | 14 | 4 |
+| xrt | `include/xrt/number.h` | 18 | 13 | 5 |
 | xrt | `include/xrt/path.h` | 32 | 29 | 3 |
 | xrt | `include/xrt/pattern.h` | 47 | 34 | 13 |
 | xrt | `include/xrt/pem.h` | 7 | 5 | 2 |
@@ -108,7 +108,7 @@
 | xrt | `include/xrt/tls_stream.h` | 111 | 72 | 39 |
 | xrt | `include/xrt/tls_verify.h` | 18 | 9 | 9 |
 | xrt | `include/xrt/udp.h` | 95 | 72 | 23 |
-| xrt | `include/xrt/value.h` | 167 | 138 | 29 |
+| xrt | `include/xrt/value.h` | 169 | 140 | 29 |
 | xrt | `include/xrt/vfs.h` | 31 | 23 | 8 |
 | xrt | `include/xrt/websocket.h` | 57 | 34 | 23 |
 | xrt | `include/xrt/websocket_stream.h` | 57 | 35 | 22 |

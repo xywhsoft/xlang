@@ -19,3 +19,6 @@ assert viewWords.length == 3
 println("borrowed native container views passed")
 array<point> addresses = [views.address(), null]
 assert views.pointers(addresses, addresses[0]) == 1
+dict<int> viewFields = {"a\0b": 7, "last": 13}
+assert views.objectCursor(viewFields) == 1
+assert views.wireCursor() == 1

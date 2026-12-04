@@ -43,6 +43,13 @@ scope validation, native owner pin/unpin and the existing mutation guard.
 This is not a claim of zero additional instructions against handwritten C.
 Array At is constant time; Object/dict At scans to the requested index, as
 the old XRT ObjectAt API did. Find uses the container's key lookup.
+For a full Object/dict traversal, initialize `XL_ValueReadObjectIterV1` with
+`xlValueReadObjectIterBeginV1` inside the open read scope and step with
+`xlValueReadObjectIterNextV1`. Each `XVALUE_ITER_ITEM` exposes the next insertion-
+ordered key and value. Pass `NULL` for the optional value output to inspect keys
+without decoding typed slots. Handle `XVALUE_ITER_ERROR` separately from
+`XVALUE_ITER_END`. The cursor needs no cleanup and expires with its view. Add
+both cursor functions to the source package's `artifact.runtimeSymbols` list.
 `xlValueBorrowCopyV1` explicitly creates an owning result when it must outlive
 the input scope; this may allocate/copy a native leaf. Clipboard UTF-16 and
 COM BSTR conversions remain required by the corresponding Windows APIs.

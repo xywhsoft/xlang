@@ -5388,6 +5388,8 @@ XL6_HOST_XRT_SYMBOL(xrtValueViewBeginV1)
 XL6_HOST_XRT_SYMBOL(xrtValueViewCountV1)
 XL6_HOST_XRT_SYMBOL(xrtValueViewEndV1)
 XL6_HOST_XRT_SYMBOL(xrtValueViewFindV1)
+XL6_HOST_XRT_SYMBOL(xrtValueViewObjectIterBeginV1)
+XL6_HOST_XRT_SYMBOL(xrtValueViewObjectIterNextV1)
 #endif
 #if defined(XRUNTIME_FEATURE_RUNTIME_VALUE_WEAK)
 XL6_HOST_XRT_SYMBOL(xrtValueWeak)

@@ -20,7 +20,9 @@
       "xlValueReadEndV1",
       "xlValueReadAtV1",
       "xlValueReadFindV1",
-      "xlValueBorrowCopyV1"
+      "xlValueBorrowCopyV1",
+      "xlValueReadObjectIterBeginV1",
+      "xlValueReadObjectIterNextV1"
     ]
   }
 }
