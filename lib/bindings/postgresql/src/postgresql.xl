@@ -89,6 +89,7 @@ end
 export class Connection
     private point handle
     private bool observerInstalled
+    private OutputStream? traceOutput
 
     create(string connectionInfo, bool startOnly=false)
         _checkText(connectionInfo, "PostgreSQL connection string")
@@ -137,6 +138,7 @@ export class Connection
 
     destroy()
         if self.handle != null then _finish(self.handle) end
+        self.releaseTraceOutput(true)
     end
 
     func close()
@@ -147,6 +149,7 @@ export class Connection
         end
         self.handle = null
         _finish(connection)
+        self.releaseTraceOutput(true)
     end
 
     private func checkedHandle() as point
@@ -155,6 +158,33 @@ export class Connection
             throw RuntimeError "PostgreSQL connection is active in a callback"
         end
         return self.handle
+    end
+
+    private func releaseTraceOutput(bool flushOutput) as c_int
+        auto output = self.traceOutput
+        if output == null then return 0 end
+        self.traceOutput = null
+        output._traceRelease()
+        return flushOutput ? output.flush() : output.status()
+    end
+
+    func trace(OutputStream output, c_int flags=0) as c_int
+        point connection = self.checkedHandle()
+        point stream = output._traceAcquire()
+        _trace(connection, stream)
+        _setTraceFlags(connection, flags)
+        c_int status = self.releaseTraceOutput(false)
+        self.traceOutput = output
+        return status
+    end
+
+    func setTraceFlags(c_int flags)
+        _setTraceFlags(self.checkedHandle(), flags)
+    end
+
+    func untrace() as c_int
+        _untrace(self.checkedHandle())
+        return self.releaseTraceOutput(false)
     end
 
     func setNoticeReceiver(NoticeReceiver? handler=null) as bool

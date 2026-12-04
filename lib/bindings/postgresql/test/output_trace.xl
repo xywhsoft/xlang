@@ -1,0 +1,114 @@
+import postgresql
+
+func openOutput(string name, bool append=false) as postgresql.OutputStream
+    auto status, output = postgresql.OutputStream.open(name, append)
+    assert status == 0, "Failed to open a PostgreSQL output stream"
+    if output == null then throw RuntimeError "Missing PostgreSQL output stream" end
+    return output
+end
+
+func closeWhileTraced(postgresql.OutputStream output)
+    bool rejected = false
+    try
+        output.close()
+    catch error
+        rejected = true
+    end
+    assert rejected, "An attached trace must keep its stream open"
+end
+
+func transientTrace(string options, postgresql.OutputStream output)
+    auto db = postgresql.connect(options)
+    assert db.trace(output, postgresql.PQTRACE_SUPPRESS_TIMESTAMPS) == 0
+    assert db.query("SELECT 21 AS scope_trace_marker").ok()
+end
+
+func checkTrace(string options, string firstPath, string secondPath)
+    auto db = postgresql.connect(options)
+    auto secondDb = postgresql.connect(options)
+    auto first = openOutput(firstPath)
+    auto second = openOutput(secondPath)
+    assert db.trace(first) == 0
+    assert db.trace(first) == 0
+    db.setTraceFlags(postgresql.PQTRACE_SUPPRESS_TIMESTAMPS | postgresql.PQTRACE_REGRESS_MODE)
+    closeWhileTraced(first)
+    assert db.query("SELECT 17 AS first_trace_marker").ok()
+    assert db.trace(second, postgresql.PQTRACE_SUPPRESS_TIMESTAMPS) == 0
+    assert first.close() == 0 and first.close() == 0
+    assert secondDb.trace(second, postgresql.PQTRACE_SUPPRESS_TIMESTAMPS) == 0
+    assert db.query("SELECT 18 AS second_trace_marker").ok()
+    db.close()
+    closeWhileTraced(second)
+    assert secondDb.query("SELECT 19 AS shared_trace_marker").ok()
+    assert secondDb.untrace() == 0 and secondDb.untrace() == 0
+    transientTrace(options, second)
+    assert second.close() == 0 and secondDb.query("SELECT 20 AS untraced_marker").ok()
+    secondDb.close()
+
+    string firstLog = file.readText(firstPath)
+    string secondLog = file.readText(secondPath)
+    assert string.startsWith(firstLog, "F\t") and string.startsWith(secondLog, "F\t")
+    assert string.indexOf(firstLog, "first_trace_marker") >= 0 and string.indexOf(firstLog, "second_trace_marker") < 0
+    assert string.indexOf(secondLog, "second_trace_marker") >= 0 and string.indexOf(secondLog, "shared_trace_marker") >= 0
+    assert string.indexOf(secondLog, "scope_trace_marker") >= 0
+    assert string.indexOf(secondLog, "untraced_marker") < 0
+end
+
+func checkOutput(string options, string filename, string missing)
+    auto status, unavailable = postgresql.OutputStream.open(missing)
+    assert status != 0 and unavailable == null
+    auto db = postgresql.connect(options)
+    auto rows = db.execute("SELECT '文本' AS a, NULL::text AS b UNION ALL SELECT 'value', 'data'")
+    if rows == null then throw RuntimeError "Expected PostgreSQL rows" end
+    auto binary = db.executeParams("SELECT 7::int AS n", [], postgresql.BINARY_FORMAT)
+    if binary == null then throw RuntimeError "Expected binary PostgreSQL rows" end
+    db.close()
+
+    auto print = postgresql.PrintOptions()
+    print.align = false
+    print.fieldSeparator = "::"
+    print.fieldNames = ["replacement-a", ""]
+    auto output = openOutput(filename)
+    assert rows.print(output, print) == 0
+    assert binary.print(output, print) != 0
+    assert output.flush() == 0 and output.close() == 0
+    string plain = file.readText(filename)
+    assert string.startsWith(plain, "replacement-a::b\n") and string.indexOf(plain, "文本") >= 0
+
+    auto appended = openOutput(filename, true)
+    print.align = true
+    print.html = true
+    print.tableOptions = "class=pg-table"
+    print.caption = "PostgreSQL caption"
+    assert rows.print(appended, print) == 0
+    assert rows.displayTuples(appended, false, "_legacy_separator_", false, true) == 0
+    assert rows.printTuples(appended, true, false, 7) == 0
+    assert appended.close() == 0
+    string combined = file.readText(filename)
+    assert string.startsWith(combined, plain)
+    assert string.indexOf(combined, "class=pg-table") >= 0 and string.indexOf(combined, "PostgreSQL caption") >= 0
+    assert string.indexOf(combined, "_legacy_separator_") >= 0 and string.indexOf(combined, "|\n") >= 0
+    assert openOutput(filename).close() == 0 and file.readBytes(filename) == b""
+    binary.close()
+    rows.close()
+end
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    string directory = dir.temp("", "xl-pg-output-", "")
+    string firstPath = path.join(directory, "跟踪一.log")
+    string secondPath = path.join(directory, "跟踪二.log")
+    string filename = path.join(directory, "查询结果.html")
+    try
+        checkTrace(options, firstPath, secondPath)
+        checkOutput(options, filename, path.join(directory, "missing/output"))
+    finally
+        if file.exists(firstPath) then assert file.delete(firstPath) end
+        if file.exists(secondPath) then assert file.delete(secondPath) end
+        if file.exists(filename) then assert file.delete(filename) end
+        assert dir.delete(directory)
+    end
+    println("PostgreSQL native output and trace ok")
+    return 0
+end

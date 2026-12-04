@@ -1,0 +1,105 @@
+extern "xl_pg_open_output" @header("pg_stdio.h") @no_raise @c_outputs(-1,2) func _openOutput(string path, c_int append) as (c_int,point)
+extern "xl_pg_standard_output" @header("pg_stdio.h") @no_raise func _standardOutput(c_int errorStream) as point
+extern "xl_pg_output_status" @header("pg_stdio.h") @no_raise func _outputStatus(point stream) as c_int
+extern "xl_pg_flush_output" @header("pg_stdio.h") @no_raise func _flushOutput(point stream) as c_int
+extern "xl_pg_close_output" @header("pg_stdio.h") @no_raise func _closeOutput(point stream) as c_int
+extern "xl_pg_trace" @header("pg_stdio.h") @no_raise func _trace(point connection, point stream)
+extern "PQuntrace" @no_raise func _untrace(point connection)
+extern "PQsetTraceFlags" @no_raise func _setTraceFlags(point connection, c_int flags)
+
+extern "xl_pg_print" @header("pg_stdio.h") @no_raise @c_pack(2,"xl_pg_print_options",2,9) @c_pack_field(2,"header",2,"value") @c_pack_field(2,"align",3,"value") @c_pack_field(2,"standard",4,"value") @c_pack_field(2,"html",5,"value") @c_pack_field(2,"expanded",6,"value") @c_pack_field(2,"pager",7,"value") @c_pack_field(2,"field_separator",8,"c_string") @c_pack_field(2,"table_options",9,"c_string") @c_pack_field(2,"caption",10,"c_string") @c_array_group(3,11,1,"int",12) @c_array_input(3,0,"const char* const*","c_string") func _printResult(point result, point stream, c_int header, c_int align, c_int standard, c_int html, c_int expanded, c_int pager, string separator, string? tableOptions, string? caption, array<string?> fieldNames, int nameCount) as c_int
+extern "xl_pg_display_tuples" @header("pg_stdio.h") @no_raise func _displayTuples(point result, point stream, c_int align, string separator, c_int header, c_int quiet) as c_int
+extern "xl_pg_print_tuples" @header("pg_stdio.h") @no_raise func _printTuples(point result, point stream, c_int header, c_int terse, c_int width) as c_int
+
+export const c_int PQTRACE_SUPPRESS_TIMESTAMPS = 1
+export const c_int PQTRACE_REGRESS_MODE = 2
+
+export class OutputStream
+    private point handle
+    private bool owned
+    private int traceUsers
+
+    private create(bool owned)
+        self.owned = owned
+        self.handle = null
+    end
+
+    static func open(string path, bool append=false) as (c_int,OutputStream?)
+        _checkText(path, "PostgreSQL output path")
+        auto status, stream = _openOutput(path, c_int(int(append)))
+        if stream == null then return status, null end
+        bool adopted = false
+        try
+            auto output = OutputStream(true)
+            output.handle = stream
+            adopted = true
+            return 0, output
+        finally
+            if not adopted then _closeOutput(stream) end
+        end
+    end
+
+    static func borrowNative(point stream) as OutputStream
+        if stream == null then throw ValueError "Missing PostgreSQL native output stream" end
+        auto output = OutputStream(false)
+        output.handle = stream
+        return output
+    end
+
+    static func standardOutput() as OutputStream
+        return OutputStream.borrowNative(_standardOutput(0))
+    end
+
+    static func standardError() as OutputStream
+        return OutputStream.borrowNative(_standardOutput(1))
+    end
+
+    destroy()
+        if self.handle != null and self.owned then _closeOutput(self.handle) end
+    end
+
+    func close() as c_int
+        point stream = self.handle
+        if stream == null then return 0 end
+        if self.traceUsers != 0 then throw RuntimeError "PostgreSQL output is in use by a trace" end
+        self.handle = null
+        if self.owned then return _closeOutput(stream) end
+        return _flushOutput(stream)
+    end
+
+    func _stream() as point
+        if self.handle == null then throw RuntimeError "PostgreSQL output is closed" end
+        return self.handle
+    end
+
+    func status() as c_int
+        return _outputStatus(self._stream())
+    end
+
+    func flush() as c_int
+        return _flushOutput(self._stream())
+    end
+
+    func _traceAcquire() as point
+        point stream = self._stream()
+        self.traceUsers += 1
+        return stream
+    end
+
+    func _traceRelease()
+        self.traceUsers -= 1
+    end
+end
+
+export class PrintOptions
+    bool header = true
+    bool align = true
+    bool standard
+    bool html
+    bool expanded
+    bool pager
+    string fieldSeparator = "|"
+    string? tableOptions
+    string? caption
+    array<string> fieldNames = []
+end

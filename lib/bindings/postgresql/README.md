@@ -129,6 +129,23 @@ libpq 将值复制到结果内，非法行列和原生分配失败返回 `false`
 读取结束时已从 COPY 状态切换，随后调用 `endCopyLegacy()` 会返回 `1`。用 `getResult()`
 读取 COPY 的最终结果并处理命令串中后续的结果。
 
+## 协议跟踪与文本结果输出
+
+`OutputStream.open()` 返回文件打开状态和可空的流，可选择覆盖或追加。标准输出、标准错误
+和 `borrowNative()` 得到借用流。原生借用要求 `FILE*` 来自与 libpq 匹配的 C 运行库，外部
+所有者须使流存活至最后一次使用。Windows 构建按 libpq 的 stdio 导入选择并校验桥接库的
+C 运行库，文件路径使用 UTF-8。
+
+`Connection.trace()` 将协议消息写入输出流。连接持有流，替换、`untrace()` 或连接关闭后
+释放；跟踪期间流拒绝显式关闭。用 `setTraceFlags()` 控制时间戳和回归输出，附加新流时会
+重置选项。跟踪可能记录 SQL 和数据值。`flush()` 和 `close()` 报告 stdio 写入或关闭错误，
+`Connection.close()` 后可用输出流的 `status()` 检查写入状态。
+
+`QueryResult.print()` 使用 `PrintOptions` 设置表头、对齐、旧表格样式、HTML、展开、分页、
+字段分隔符、HTML 表格属性、标题和替换列名。`displayTuples()`、`printTuples()` 保留对应的
+旧版参数。三个方法接收文本结果。原生函数将部分格式化失败写入标准错误，方法返回参数及
+文件流状态。HTML 内容按 libpq 的规则输出。
+
 ## 构建与范例
 
 `tools/stage_postgresql_extlib.py` 接收同一次构建的 libpq 动态库、开发头文件及许可文件。使用 `--dependency` 提供目标环境需要的额外动态库。生成后，将包根加入 `XLANG_PACKAGE_PATH`，并用 `XLANG_PG_CONNINFO` 提供测试数据库连接串。
@@ -154,3 +171,5 @@ Linux 使用 `release/linux_x64/xl`。在本地测试实例中运行，预期输
 `LATIN1` 环境默认值。`test/encoding_bounds_native.c` 将短字节串放在内存页边界验证读取范围。
 `examples/legacy_copy.xl` 演示旧版 COPY 写入。`test/legacy_native.c` 验证旧版接口的原生
 缓冲区和长度边界。
+`examples/output_trace.xl` 将协议跟踪和表格分别输出到标准错误与标准输出。
+`test/stdio_native.c` 在匹配的 C 运行库中与直接调用 libpq 的输出比较，并检查只读流的失败。

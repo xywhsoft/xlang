@@ -375,6 +375,30 @@ export class QueryResult
         return _resultMemorySize(self.checkedHandle())
     end
 
+    func print(OutputStream output, PrintOptions options) as c_int
+        point result = self.checkedHandle()
+        point stream = output._stream()
+        array<string?> fieldNames = []
+        for name in options.fieldNames
+            fieldNames.append(name)
+        end
+        fieldNames.append(null)
+        return _printResult(result, stream, c_int(int(options.header)), c_int(int(options.align)),
+                            c_int(int(options.standard)), c_int(int(options.html)), c_int(int(options.expanded)),
+                            c_int(int(options.pager)), options.fieldSeparator, options.tableOptions, options.caption,
+                            fieldNames, -1)
+    end
+
+    func displayTuples(OutputStream output, bool align=false, string separator=" ", bool header=true, bool quiet=false) as c_int
+        _checkText(separator, "PostgreSQL field separator")
+        return _displayTuples(self.checkedHandle(), output._stream(), c_int(int(align)), separator,
+                              c_int(int(header)), c_int(int(quiet)))
+    end
+
+    func printTuples(OutputStream output, bool header=true, bool terse=false, c_int width=0) as c_int
+        return _printTuples(self.checkedHandle(), output._stream(), c_int(int(header)), c_int(int(terse)), width)
+    end
+
     func allocateMemory(c_size size) as point
         return _resultAlloc(self.checkedHandle(), size)
     end

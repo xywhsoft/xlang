@@ -16,6 +16,20 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def windows_crt(path):
+    report = subprocess.check_output(['objdump', '-p', str(path)], text=True)
+    libraries = {line.split('DLL Name:', 1)[1].strip().lower()
+                 for line in report.splitlines() if 'DLL Name:' in line}
+    families = []
+    if 'ucrtbase.dll' in libraries or any(name.startswith('api-ms-win-crt-stdio-') for name in libraries):
+        families.append('ucrt')
+    if 'msvcrt.dll' in libraries:
+        families.append('msvcrt')
+    if len(families) != 1:
+        raise ValueError('libpq must declare a single supported Windows stdio runtime (UCRT or MSVCRT)')
+    return families[0]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--package-root', type=Path, required=True)
@@ -50,23 +64,29 @@ def main():
     notices = [path.resolve(strict=True) for path in args.notice]
     if len({client, bridge, *(path.name for path in inputs[1:])}) != len(inputs) + 1:
         parser.error('Duplicate runtime file name')
+    try:
+        crt = windows_crt(inputs[0]) if windows else None
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        parser.error(str(error))
 
     native = destination / 'native'
     native.mkdir(parents=True)
     shutil.copy2(inputs[0], native / client)
     for dependency in inputs[1:]:
         shutil.copy2(dependency, native / dependency.name)
-    options = (['-DXL_PG_BUILD_DLL', '-static-libgcc'] if windows else
+    options = (['-DXL_PG_BUILD_DLL', '-static-libgcc', f'-mcrtdll={crt}'] if windows else
                ['-fPIC', '-Wl,-z,defs', '-Wl,-rpath,$ORIGIN'])
     subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
                     *options, '-isystem', str(headers), '-isystem', str(runtime_headers.resolve()),
-                    *(str(BINDING / f'native/{name}.c') for name in ('pg_binding', 'pg_observers')),
+                    *(str(BINDING / f'native/{name}.c') for name in ('pg_binding', 'pg_observers', 'pg_stdio')),
                     str(native / client), '-o', str(native / bridge)], check=True)
+    if windows and windows_crt(native / bridge) != crt:
+        parser.error('The staged bridge and libpq use different Windows stdio runtimes')
     shutil.copytree(BINDING / 'src', destination / 'src')
     shutil.copytree(BINDING / 'examples', destination / 'examples')
     shutil.copytree(BINDING / 'test', destination / 'test')
     (destination / 'include').mkdir()
-    for name in ('pg_binding.h', 'pg_observers.h'):
+    for name in ('pg_binding.h', 'pg_observers.h', 'pg_stdio.h'):
         shutil.copy2(BINDING / 'native' / name, destination / 'include')
     for name in ('libpq-fe.h', 'libpq-events.h', 'postgres_ext.h', 'libpq/libpq-fs.h'):
         public_header = destination / 'include' / name
@@ -79,19 +99,20 @@ def main():
         for original, file in zip(args.notice, notices):
             shutil.copy2(file, destination / 'notices' / original.name)
     manifest = {
-        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.6.0',
+        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.7.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': ['src/postgresql.xl', 'src/execution.xl',
                                                     'src/large_object.xl', 'src/options.xl',
                                                     'src/observers.xl', 'src/diagnostics.xl', 'src/results.xl',
-                                                    'src/encoding.xl', 'src/legacy.xl'],
+                                                    'src/encoding.xl', 'src/legacy.xl', 'src/stdio.xl'],
                      'includeDirs': ['include'], 'xrtModules': []},
         'coverage': {'mode': 'suite', 'tests': ['test/queries.xl', 'examples/prepared_copy.xl',
                                               'test/execution.xl', 'examples/large_object.xl',
                                               'test/objects_options.xl', 'examples/notices.xl',
                                               'test/observers.xl', 'examples/result_construction.xl',
                                               'test/result_construction.xl', 'examples/probe.xl', 'test/probe_and_encoding.xl',
-                                              'examples/legacy_copy.xl', 'test/legacy.xl']},
+                                              'examples/legacy_copy.xl', 'test/legacy.xl',
+                                              'examples/output_trace.xl', 'test/output_trace.xl']},
         'links': [f'native/{client}', f'native/{bridge}'],
         'loadlibs': [f'native/{client}', f'native/{bridge}'], 'dependencies': [],
         'native': {'singleton': False, 'loadName': bridge, 'version': args.native_version,
