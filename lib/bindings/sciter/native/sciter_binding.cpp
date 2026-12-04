@@ -808,3 +808,69 @@ XL_EXPORT int xl_sciter_dom_set_style(void *element, const char *name, size_t na
     auto *dom = static_cast<SciterDomHandle *>(element);
     return dom ? dom->ops->set_style(element, name, name_length, value, value_length, has_value) : XL_SCITER_CLOSED;
 }
+
+XL_EXPORT int xl_sciter_dom_select_w(void *element, const char *selector, size_t length, xl_sciter_element_visitor visit, void *user)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    return dom ? dom->ops->select_w(element, selector, length, visit, user) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_select_n(void *element, const char *selector, size_t length, xl_sciter_element_visitor visit, void *user)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    return dom ? dom->ops->select_n(element, selector, length, visit, user) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_select_parent_w(void *element, const char *selector, size_t length, unsigned depth, void **result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    *result = nullptr;
+    return dom ? dom->ops->select_parent_w(element, selector, length, depth, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_select_parent_n(void *element, const char *selector, size_t length, unsigned depth, void **result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    *result = nullptr;
+    return dom ? dom->ops->select_parent_n(element, selector, length, depth, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_view_uid(const xl_sciter_element_view *view, unsigned *result)
+{
+    *result = 0;
+    return view ? view->ops->view_uid(view, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_view_count(const xl_sciter_element_view *view, unsigned *result)
+{
+    *result = 0;
+    return view ? view->ops->view_count(view, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_view_tag(const xl_sciter_element_view *view, void **data, size_t *length)
+{
+    *data = nullptr;
+    *length = 0;
+    return view ? view->ops->view_tag(view, data, length) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_view_text(const xl_sciter_element_view *view, void **data, size_t *length)
+{
+    *data = nullptr;
+    *length = 0;
+    return view ? view->ops->view_text(view, data, length) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_view_attribute(const xl_sciter_element_view *view, const char *name, size_t name_length, void **data, size_t *length, int *present)
+{
+    *data = nullptr;
+    *length = 0;
+    *present = 0;
+    return view ? view->ops->view_attribute(view, name, name_length, data, length, present) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_view_retain(const xl_sciter_element_view *view, void **result)
+{
+    *result = nullptr;
+    return view ? view->ops->view_retain(view, result) : XL_SCITER_CLOSED;
+}

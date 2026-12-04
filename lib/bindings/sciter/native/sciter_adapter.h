@@ -42,10 +42,26 @@ struct SciterDomOperations {
     int (*clear_attributes)(void *element);
     int (*style)(void *element, const char *name, size_t name_length, void **data, size_t *length, int *present);
     int (*set_style)(void *element, const char *name, size_t name_length, const char *value, size_t value_length, int has_value);
+    int (*select_w)(void *element, const char *selector, size_t length, xl_sciter_element_visitor visit, void *user);
+    int (*select_n)(void *element, const char *selector, size_t length, xl_sciter_element_visitor visit, void *user);
+    int (*select_parent_w)(void *element, const char *selector, size_t length, unsigned depth, void **result);
+    int (*select_parent_n)(void *element, const char *selector, size_t length, unsigned depth, void **result);
+    int (*view_uid)(const xl_sciter_element_view *view, unsigned *result);
+    int (*view_count)(const xl_sciter_element_view *view, unsigned *result);
+    int (*view_tag)(const xl_sciter_element_view *view, void **data, size_t *length);
+    int (*view_text)(const xl_sciter_element_view *view, void **data, size_t *length);
+    int (*view_attribute)(const xl_sciter_element_view *view, const char *name, size_t name_length, void **data, size_t *length, int *present);
+    int (*view_retain)(const xl_sciter_element_view *view, void **result);
 };
 
 struct SciterDomHandle {
     const SciterDomOperations *ops;
+};
+
+struct xl_sciter_element_view {
+    const SciterDomOperations *ops;
+    void *window;
+    void *element;
 };
 
 struct SciterValue {

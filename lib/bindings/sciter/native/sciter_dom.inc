@@ -307,7 +307,7 @@ bool dom_cstring_valid(const char *data, size_t length)
            (length == 0 || (data && !std::memchr(data, '\0', length)));
 }
 
-int dom_attribute_name(const char *data, size_t length, std::string &name)
+int dom_cstring(const char *data, size_t length, std::string &name)
 {
     if (!dom_cstring_valid(data, length)) return XL_SCITER_BAD_INPUT;
     try {
@@ -326,7 +326,7 @@ int dom_get_attribute(void *opaque, const char *key, size_t key_length,
 {
     return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT handle) {
         std::string name;
-        int status = dom_attribute_name(key, key_length, name);
+        int status = dom_cstring(key, key_length, name);
         if (status != SCDOM_OK) return status;
         return read_dom_text<operation, DomText::wide_text>(
             window, handle, data, length, present, name.c_str());
@@ -339,7 +339,7 @@ int dom_set_attribute(void *opaque, const char *key, size_t key_length,
 {
     return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT handle) -> int {
         std::string name;
-        int status = dom_attribute_name(key, key_length, name);
+        int status = dom_cstring(key, key_length, name);
         if (status != SCDOM_OK) return status;
         if (!has_value) return (window->api->*operation)(handle, name.c_str(), nullptr);
         if (!dom_cstring_valid(value, value_length)) return XL_SCITER_BAD_INPUT;
@@ -354,6 +354,114 @@ int dom_clear_attributes(void *opaque)
 {
     return with_dom<HELEMENT>(opaque, [](Window *window, HELEMENT handle) {
         return window->api->SciterClearAttributes(handle);
+    });
+}
+
+struct Selection {
+    Window *window;
+    xl_sciter_element_visitor visit;
+    void *user;
+    int status = SCDOM_OK;
+};
+
+SBOOL SC_CALLBACK visit_selected_element(HELEMENT element, LPVOID user)
+{
+    auto &selection = *static_cast<Selection *>(user);
+    Window *window = selection.window;
+    if (!window_accepts_values(window)) return true;
+
+    selection.status = window->api->Sciter_UseElement(element);
+    if (selection.status != SCDOM_OK) return true;
+    const xl_sciter_element_view view{&dom_operations, window, element};
+    int stop = selection.visit(&view, selection.user);
+    window->api->Sciter_UnuseElement(element);
+    return stop != 0 || !window_accepts_values(window);
+}
+
+template<typename Character>
+int dom_selector(const char *selector, size_t length, std::basic_string<Character> &text)
+{
+    if constexpr (std::is_same_v<Character, char>) {
+        return dom_cstring(selector, length, text);
+    } else {
+        if (!dom_cstring_valid(selector, length)) return XL_SCITER_BAD_INPUT;
+        return wide_value_input(selector, length, text);
+    }
+}
+
+template<typename Character, auto operation>
+int dom_select(void *opaque, const char *selector, size_t length,
+               xl_sciter_element_visitor visit, void *user)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+        if (!visit) return SCDOM_INVALID_PARAMETER;
+        std::basic_string<Character> text;
+        int status = dom_selector(selector, length, text);
+        if (status != SCDOM_OK) return status;
+
+        CallbackBoundary callback_scope;
+        Selection selection{window, visit, user};
+        status = (window->api->*operation)(element, text.c_str(), visit_selected_element, &selection);
+        if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+        if (status != SCDOM_OK) return status;
+        return selection.status;
+    });
+}
+
+template<typename Character, auto operation>
+int dom_select_parent(void *opaque, const char *selector, size_t length, unsigned depth, void **result)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) {
+        std::basic_string<Character> text;
+        int status = dom_selector(selector, length, text);
+        if (status != SCDOM_OK) return status;
+        HELEMENT parent = nullptr;
+        status = (window->api->*operation)(element, text.c_str(), depth, &parent);
+        if (status != SCDOM_OK) return status;
+        return hold_dom(window, parent, result);
+    });
+}
+
+template<typename Action>
+int with_element_view(const xl_sciter_element_view *view, Action act)
+{
+    auto *window = static_cast<Window *>(view->window);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    return act(window, static_cast<HELEMENT>(view->element));
+}
+
+template<auto operation>
+int dom_view_number(const xl_sciter_element_view *view, unsigned *result)
+{
+    return with_element_view(view, [&](Window *window, HELEMENT element) {
+        return (window->api->*operation)(element, result);
+    });
+}
+
+template<auto operation, auto receiver>
+int dom_view_text(const xl_sciter_element_view *view, void **data, size_t *length)
+{
+    return with_element_view(view, [&](Window *window, HELEMENT element) {
+        return read_dom_text<operation, receiver>(window, element, data, length, nullptr);
+    });
+}
+
+int dom_view_attribute(const xl_sciter_element_view *view, const char *key, size_t key_length,
+                       void **data, size_t *length, int *present)
+{
+    return with_element_view(view, [&](Window *window, HELEMENT element) {
+        std::string name;
+        int status = dom_cstring(key, key_length, name);
+        if (status != SCDOM_OK) return status;
+        return read_dom_text<&ISciterAPI::SciterGetAttributeByNameCB, DomText::wide_text>(
+            window, element, data, length, present, name.c_str());
+    });
+}
+
+int dom_view_retain(const xl_sciter_element_view *view, void **result)
+{
+    return with_element_view(view, [&](Window *window, HELEMENT element) {
+        return hold_dom(window, element, result);
     });
 }
 
@@ -392,5 +500,15 @@ const SciterDomOperations dom_operations = {
     dom_set_attribute<&ISciterAPI::SciterSetAttributeByName>,
     dom_clear_attributes,
     dom_get_attribute<&ISciterAPI::SciterGetStyleAttributeCB>,
-    dom_set_attribute<&ISciterAPI::SciterSetStyleAttribute>
+    dom_set_attribute<&ISciterAPI::SciterSetStyleAttribute>,
+    dom_select<WCHAR, &ISciterAPI::SciterSelectElementsW>,
+    dom_select<char, &ISciterAPI::SciterSelectElements>,
+    dom_select_parent<WCHAR, &ISciterAPI::SciterSelectParentW>,
+    dom_select_parent<char, &ISciterAPI::SciterSelectParent>,
+    dom_view_number<&ISciterAPI::SciterGetElementUID>,
+    dom_view_number<&ISciterAPI::SciterGetChildrenCount>,
+    dom_view_text<&ISciterAPI::SciterGetElementTypeCB, DomText::narrow_text>,
+    dom_view_text<&ISciterAPI::SciterGetElementTextCB, DomText::wide_text>,
+    dom_view_attribute,
+    dom_view_retain
 };

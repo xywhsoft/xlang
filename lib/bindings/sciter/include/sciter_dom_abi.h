@@ -42,6 +42,20 @@ int xl_sciter_dom_clear_attributes(void *element);
 int xl_sciter_dom_style(void *element, const char *name, size_t name_length, void **data, size_t *length, int *present);
 int xl_sciter_dom_set_style(void *element, const char *name, size_t name_length, const char *value, size_t value_length, int has_value);
 
+typedef struct xl_sciter_element_view xl_sciter_element_view;
+/* The view is valid only for this callback. Return nonzero to stop selection. */
+typedef int (*xl_sciter_element_visitor)(const xl_sciter_element_view *view, void *user);
+int xl_sciter_dom_select_w(void *element, const char *selector, size_t length, xl_sciter_element_visitor visit, void *user);
+int xl_sciter_dom_select_n(void *element, const char *selector, size_t length, xl_sciter_element_visitor visit, void *user);
+int xl_sciter_dom_select_parent_w(void *element, const char *selector, size_t length, unsigned depth, void **result);
+int xl_sciter_dom_select_parent_n(void *element, const char *selector, size_t length, unsigned depth, void **result);
+int xl_sciter_dom_view_uid(const xl_sciter_element_view *view, unsigned *result);
+int xl_sciter_dom_view_count(const xl_sciter_element_view *view, unsigned *result);
+int xl_sciter_dom_view_tag(const xl_sciter_element_view *view, void **data, size_t *length);
+int xl_sciter_dom_view_text(const xl_sciter_element_view *view, void **data, size_t *length);
+int xl_sciter_dom_view_attribute(const xl_sciter_element_view *view, const char *name, size_t name_length, void **data, size_t *length, int *present);
+int xl_sciter_dom_view_retain(const xl_sciter_element_view *view, void **result);
+
 #ifdef __cplusplus
 }
 #endif

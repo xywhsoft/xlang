@@ -1,0 +1,186 @@
+import sciter
+
+class Selection
+    int count
+    string ids
+    sciter.Element? retained
+    sciter.ElementView? escaped
+end
+
+func rootOf(sciter.Window window) as sciter.Element
+    auto status, element = window.rootElement()
+    if status != sciter.SCDOM_OK or element == null then throw RuntimeError "Expected document root" end
+    return element
+end
+
+func textOf(sciter.ElementView view) as string
+    auto status, content = sciter.viewElementText(view)
+    if status != sciter.SCDOM_OK or content == null then throw RuntimeError "Expected selected text" end
+    return content
+end
+
+func attrOf(sciter.Element element, string name) as string
+    auto status, value = element.attribute(name)
+    if status != sciter.SCDOM_OK or value == null then throw RuntimeError "Expected element attribute" end
+    return value
+end
+
+func checkSelections(sciter.Window window, sciter.Element root) as sciter.Element
+    auto all = Selection()
+    auto status = root.select(b"span.item, #c", func(sciter.ElementView view) as c_int
+        auto previous = all.escaped
+        if previous != null then
+            bool expired = false
+            try
+                previous.uid()
+            catch RuntimeError error
+                expired = true
+            end
+            assert expired, "previous view must expire during the next callback"
+        end
+        all.escaped = view
+        auto tagStatus, tag = sciter.viewElementTag(view)
+        auto idStatus, id = sciter.viewElementAttribute(view, "id")
+        auto uidStatus, uid = view.uid()
+        auto countStatus, count = view.childCount()
+        assert tagStatus == sciter.SCDOM_OK and (tag ?? "") == "span"
+        assert idStatus == sciter.SCDOM_OK and id != null
+        assert uidStatus == sciter.SCDOM_OK and uid != 0
+        assert countStatus == sciter.SCDOM_OK and count == 0
+        assert window.loadHtml("<body>Unexpected</body>") == sciter.BUSY
+        all.count += 1
+        all.ids += id ?? ""
+        return 0
+    end)
+    assert status == sciter.SCDOM_OK and all.count == 3 and all.ids == "abc", "order and selector union"
+
+    auto unicode = Selection()
+    auto wideStatus = root.select("[data-key='值🙂']", func(sciter.ElementView view) as c_int
+        assert textOf(view) == "One"
+        unicode.count += 1
+        return 0
+    end)
+    assert wideStatus == sciter.SCDOM_OK and unicode.count == 1, "UTF-16 selector"
+
+    auto first = Selection()
+    auto nested = Selection()
+    auto singleStatus = root.select("span.item", func(sciter.ElementView view) as c_int
+        first.count += 1
+        first.escaped = view
+        auto nestedStatus = root.select(b"#c", func(sciter.ElementView inner) as c_int
+            assert textOf(inner) == "Three"
+            nested.count += 1
+            return 1
+        end)
+        assert nestedStatus == sciter.SCDOM_OK and nested.count == 1, "nested selection"
+        assert textOf(view) == "One", "outer view after nested callback"
+        auto retainedStatus, element = sciter.Element.retain(view)
+        assert retainedStatus == sciter.SCDOM_OK and element != null
+        first.retained = element
+        return 1
+    end)
+    assert singleStatus == sciter.SCDOM_OK and first.count == 1, "early stop"
+    auto saved = first.retained
+    auto escaped = first.escaped
+    if saved == null or escaped == null then throw RuntimeError "Expected selection results" end
+    assert attrOf(saved, "id") == "a"
+    bool expired = false
+    try
+        escaped.uid()
+    catch RuntimeError error
+        expired = true
+    end
+    assert expired, "callback view must expire"
+    bool expiredRetain = false
+    try
+        sciter.Element.retain(escaped)
+    catch RuntimeError error
+        expiredRetain = true
+    end
+    assert expiredRetain, "expired view cannot obtain ownership"
+    return saved
+end
+
+func checkAncestors(sciter.Element leaf)
+    auto selfStatus, itself = leaf.selectParent(b"#a", 1)
+    if selfStatus != sciter.SCDOM_OK or itself == null then throw RuntimeError "Expected self match" end
+    assert attrOf(itself, "id") == "a"
+    auto sectionStatus, section = leaf.selectParent("[data-key='区域']")
+    if sectionStatus != sciter.SCDOM_OK or section == null then throw RuntimeError "Expected section match" end
+    assert attrOf(section, "id") == "wrapper"
+    auto limitStatus, limited = leaf.selectParent(b"#wrapper", 1)
+    assert limitStatus == sciter.SCDOM_OK and limited == null, "depth includes the starting element"
+    auto missingStatus, missing = leaf.selectParent(".absent")
+    assert missingStatus == sciter.SCDOM_OK and missing == null, "no matching ancestor"
+    auto badStatus, bad = leaf.selectParent("#a\0suffix")
+    assert badStatus == sciter.BAD_INPUT and bad == null
+end
+
+func checkCompletion(sciter.Element root)
+    auto none = Selection()
+    sciter.ElementVisitor unexpected = func(sciter.ElementView unused) as c_int
+        none.count += 1
+        return 0
+    end
+    assert root.select("#not-present", unexpected) == sciter.SCDOM_OK and none.count == 0
+    assert root.select("#a\0suffix", unexpected) == sciter.BAD_INPUT and none.count == 0
+    assert root.select(b"#a\0suffix", unexpected) == sciter.BAD_INPUT and none.count == 0
+    auto visits = Selection()
+    bool raised = false
+    try
+        root.select(b".item", func(sciter.ElementView view) as c_int
+            visits.count += 1
+            throw RuntimeError "Sciter selector callback error"
+        end)
+    catch RuntimeError error
+        raised = error.message == "Sciter selector callback error"
+    end
+    assert raised and visits.count == 1, "callback failure stops and propagates"
+end
+
+func checkSourceClose(sciter.Window window)
+    auto source = rootOf(window)
+    auto visits = Selection()
+    auto status = source.select("span.item", func(sciter.ElementView view) as c_int
+        if visits.count == 0 then source.close() end
+        assert textOf(view) != ""
+        visits.count += 1
+        return 0
+    end)
+    assert status == sciter.SCDOM_OK and visits.count == 3, "selection pins the source element"
+    auto closedStatus, count = source.childCount()
+    assert closedStatus == sciter.CLOSED and count == 0
+end
+
+func checkClose(sciter.Window window, sciter.Element root)
+    auto visits = Selection()
+    auto status = root.select("span.item", func(sciter.ElementView view) as c_int
+        visits.count += 1
+        window.close()
+        auto viewStatus, unused = view.uid()
+        assert viewStatus == sciter.CLOSED
+        return 0
+    end)
+    assert status == sciter.CLOSED and visits.count == 1, "deferred window close"
+end
+
+func main(...) as int
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    string page = "<html><head><meta charset='utf-8'></head><body><div id='wrapper' data-key='区域'><p><span id='a' class='item' data-key='值🙂'>One</span><span id='b' class='item'>Two</span><span id='c' class='item'>Three</span></p></div></body></html>"
+    for classic in [true,false]
+        auto window = sciter.Window(sciter.enginePath(engines, classic), classic)
+        assert window.loadHtml(page) == sciter.HV_OK
+        auto root = rootOf(window)
+        auto saved = checkSelections(window, root)
+        checkAncestors(saved)
+        checkCompletion(root)
+        checkSourceClose(window)
+        checkClose(window, root)
+        auto closedStatus, missing = saved.attribute("id")
+        assert closedStatus == sciter.CLOSED and missing == null
+        saved.close()
+        root.close()
+    end
+    println("Sciter DOM selectors and callback lifetime ok")
+    return 0
+end

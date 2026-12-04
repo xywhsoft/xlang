@@ -65,6 +65,15 @@ An empty input to `setHtml` returns the SDK's invalid parameter status.
 Use `setText("")` to empty an element. Previously retained children keep
 their own SDK references when a subtree is replaced.
 
+`Element.select(selector, visitor)` uses the SDK's wide selector entry for
+`string` and its narrow entry for `bytes`. Return zero from the visitor to
+continue or a nonzero value to stop. The SDK element reference stays live
+during the callback. `ElementView` expires when that callback returns, and
+`Element.retain(view)` acquires an independent element reference.
+Use `viewElementTag`, `viewElementText`, or `viewElementAttribute` to read
+the borrowed element. `selectParent(selector, depth?)` includes the starting
+element and uses a depth of zero to search through the root.
+
 `Window.evalValue(source)` returns the status and an owned `Value`.
 `Value.typeInfo()` returns the SDK type and unit tags. `integer`, `integer64`,
 `floating`, `text`, and `binary` use the matching SDK getters and return their
