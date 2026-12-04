@@ -49,6 +49,21 @@ XL_PG_API void *xl_pg_connect_params(const char *const *keywords, const char *co
                                     int count, int expand_dbname);
 XL_PG_API void *xl_pg_connect_start_params(const char *const *keywords, const char *const *values,
                                           int count, int expand_dbname);
+XL_PG_API int xl_pg_ping_params(const char *const *keywords, const char *const *values,
+                               int count, int expand_dbname);
+typedef struct xl_pg_login_options {
+    const char *host;
+    const char *port;
+    const char *options;
+    const char *tty;
+    const char *database;
+    const char *user;
+    const char *password;
+} xl_pg_login_options;
+XL_PG_API void *xl_pg_legacy_login(const xl_pg_login_options *options);
+XL_PG_API int xl_pg_mb_length(const char *bytes, size_t length, int encoding);
+XL_PG_API int xl_pg_mb_length_bounded(const char *bytes, size_t length, int encoding);
+XL_PG_API int xl_pg_display_width(const char *bytes, size_t length, int encoding);
 XL_PG_API int xl_pg_parse_conninfo(const char *text, void **list, void **error);
 XL_PG_API void *xl_pg_option_next(void *option);
 XL_PG_API xstrview xl_pg_option_keyword(void *option);

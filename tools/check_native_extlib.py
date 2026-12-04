@@ -121,6 +121,9 @@ def main():
         if (package / 'test/result_construction.xl').is_file():
             cases.update({'examples/result_construction.xl': 'PostgreSQL result construction example ok',
                           'test/result_construction.xl': 'PostgreSQL result construction ok'})
+        if 'test/probe_and_encoding.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/probe.xl': 'PostgreSQL service probe example ok',
+                          'test/probe_and_encoding.xl': 'PostgreSQL service probe and encoding ok'})
     if args.name == 'freetype' and 'test/face.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/face.xl': 'FreeType face example ok',
                  'test/face.xl': 'FreeType face API ok'}

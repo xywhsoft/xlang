@@ -95,6 +95,22 @@ libpq 将值复制到结果内，非法行列和原生分配失败返回 `false`
 `close()` 会释放存储。零大小只保留上游的指针返回语义，没有可写字节。`insertedOid()`
 和 `insertedOidText()` 提供 libpq 的数值及旧文本查询。旧文本查询遵循 libpq 的线程限制。
 
+## 服务探测和编码查询
+
+`ping()` 使用连接字符串探测服务，`pingParams()` 使用有序的连接选项，并支持展开
+`dbname`。两者返回 `PQPING_OK`、`PQPING_REJECT`、`PQPING_NO_RESPONSE` 或
+`PQPING_NO_ATTEMPT`，可用来检查服务是否接受连接。调用可能等待连接超时。
+
+`Connection.login()` 对应旧版 `PQsetdbLogin`，省略的参数交由 libpq 使用其默认值。
+它保留原生客户端编码和失败的连接对象，可通过 `status()`、`errorMessage()` 和
+`clientEncoding()` 查询值。`tty()` 提供兼容接口。`libraryIsThreadSafe()` 查询库的
+线程能力，运行时仍须由单一调用者驱动同一连接及可修改的结果。</n+
+`encodingId()`、`encodingName()` 和 `validServerEncoding()` 查询 libpq 自己的编码表。
+`environmentEncoding()` 读取 `PGCLIENTENCODING` 对应的编码 ID。
+`multibyteLength()`、`boundedMultibyteLength()` 和 `displayWidth()` 处理首字符的字节数
+或显示宽度。少于四字节的输入在调用前补零，`boundedMultibyteLength()` 遇到首个零字节
+结束。三个接口沿用上游对输入前缀的解释。
+
 ## 构建与范例
 
 `tools/stage_postgresql_extlib.py` 接收同一次构建的 libpq 动态库、开发头文件及许可文件。使用 `--dependency` 提供目标环境需要的额外动态库。生成后，将包根加入 `XLANG_PACKAGE_PATH`，并用 `XLANG_PG_CONNINFO` 提供测试数据库连接串。
@@ -115,3 +131,6 @@ Linux 使用 `release/linux_x64/xl`。在本地测试实例中运行，预期输
 使用匹配的 libpq 头和库测试拒绝注册、并行登记不同原生过程，以及连接释放后通知钩子的存活期。
 `examples/result_construction.xl` 演示离线构造结果。`test/result_construction_native.c`
 验证描述符布局、长度边界和分配失败处理。
+`examples/probe.xl` 演示服务探测与首字符测量。可在整包检查命令前加
+`python lib/bindings/postgresql/test/ping_fixture.py`，以覆盖拒绝连接、无响应和
+`LATIN1` 环境默认值。`test/encoding_bounds_native.c` 将短字节串放在内存页边界验证读取范围。

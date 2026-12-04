@@ -191,6 +191,56 @@ void *xl_pg_connect_start_params(const char *const *keywords, const char *const 
     return PQconnectStartParams(keywords, values, expand_dbname);
 }
 
+int xl_pg_ping_params(const char *const *keywords, const char *const *values, int count, int expand_dbname)
+{
+    if (!terminated_options(keywords, values, count))
+        return PQPING_NO_ATTEMPT;
+    return PQpingParams(keywords, values, expand_dbname);
+}
+
+void *xl_pg_legacy_login(const xl_pg_login_options *options)
+{
+    if (!options)
+        return NULL;
+    return PQsetdbLogin(options->host, options->port, options->options, options->tty,
+                        options->database, options->user, options->password);
+}
+
+/* In the pinned libpq versions these routines inspect at most four bytes. */
+enum { ENCODING_PREFIX_SIZE = 4 };
+
+static const char *encoding_prefix(const char *bytes, size_t length, char padded[ENCODING_PREFIX_SIZE])
+{
+    if (!bytes && length)
+        return NULL;
+    if (length >= ENCODING_PREFIX_SIZE)
+        return bytes;
+    if (length)
+        memcpy(padded, bytes, length);
+    return padded;
+}
+
+int xl_pg_mb_length(const char *bytes, size_t length, int encoding)
+{
+    char padded[ENCODING_PREFIX_SIZE] = {0};
+    const char *prefix = encoding_prefix(bytes, length, padded);
+    return prefix ? PQmblen(prefix, encoding) : -1;
+}
+
+int xl_pg_mb_length_bounded(const char *bytes, size_t length, int encoding)
+{
+    char padded[ENCODING_PREFIX_SIZE] = {0};
+    const char *prefix = encoding_prefix(bytes, length, padded);
+    return prefix ? PQmblenBounded(prefix, encoding) : -1;
+}
+
+int xl_pg_display_width(const char *bytes, size_t length, int encoding)
+{
+    char padded[ENCODING_PREFIX_SIZE] = {0};
+    const char *prefix = encoding_prefix(bytes, length, padded);
+    return prefix ? PQdsplen(prefix, encoding) : -1;
+}
+
 int xl_pg_parse_conninfo(const char *text, void **list, void **error)
 {
     char *message = NULL;

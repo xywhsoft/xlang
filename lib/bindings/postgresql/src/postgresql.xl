@@ -93,35 +93,27 @@ export class Connection
     create(string connectionInfo, bool startOnly=false)
         _checkText(connectionInfo, "PostgreSQL connection string")
         point connection = startOnly ? _connectStart(connectionInfo) : _connect(connectionInfo)
-        self.adoptConnection(connection, startOnly)
+        self.adoptConnection(connection, not startOnly)
     end
 
     create(array<string> keywords, array<string?> values, bool expandDbname=false, bool startOnly=false)
-        if keywords.length != values.length then throw ValueError "PostgreSQL connection option arrays differ in length" end
-        array<string?> names = []
-        array<string?> supplied = []
-        for index in range(keywords.length)
-            string name = keywords[index]
-            auto value = values[index]
-            _checkText(name, "PostgreSQL connection option")
-            if value != null then _checkText(value, "PostgreSQL connection option value") end
-            names.append(name)
-            supplied.append(value)
-        end
-        names.append(null)
-        supplied.append(null)
+        auto names, supplied = _connectionParameters(keywords, values)
         c_int expand = c_int(int(expandDbname))
         point connection = startOnly ? _connectStartParams(names, supplied, -1, expand) : _connectParams(names, supplied, -1, expand)
-        self.adoptConnection(connection, startOnly)
+        self.adoptConnection(connection, not startOnly)
     end
 
-    private func adoptConnection(point connection, bool startOnly)
+    create(string? host, string? port, string? options, string? tty, string? database, string? user, string? password)
+        self.adoptConnection(_legacyLogin(host, port, options, tty, database, user, password), false)
+    end
+
+    private func adoptConnection(point connection, bool requireUtf8)
         if connection == null then
             throw RuntimeError "Unable to allocate a PostgreSQL connection"
         end
         bool adopted = false
         try
-            if not startOnly and (_status(connection) != 0 or _setEncoding(connection, "UTF8") != 0) then
+            if requireUtf8 and (_status(connection) != 0 or _setEncoding(connection, "UTF8") != 0) then
                 throw RuntimeError _connectionError(connection)
             end
             self.handle = connection
@@ -137,6 +129,10 @@ export class Connection
 
     static func startParams(array<string> keywords, array<string?> values, bool expandDbname=false) as Connection
         return Connection(keywords, values, expandDbname, true)
+    end
+
+    static func login(string? host=null, string? port=null, string? options=null, string? tty=null, string? database=null, string? user=null, string? password=null) as Connection
+        return Connection(host, port, options, tty, database, user, password)
     end
 
     destroy()
@@ -628,6 +624,10 @@ export class Connection
 
     func port() as string?
         return _connectionPort(self.checkedHandle())
+    end
+
+    func tty() as string
+        return _connectionTty(self.checkedHandle())
     end
 
     func startupOptions() as string?

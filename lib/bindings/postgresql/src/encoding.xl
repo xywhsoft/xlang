@@ -1,0 +1,22 @@
+extern "pg_char_to_encoding" @no_raise func _encodingId(string name) as c_int
+export extern "pg_encoding_to_char" @no_raise @c_result("cstring") func encodingName(c_int encoding) as string
+extern "pg_valid_server_encoding_id" @no_raise func _validServerEncoding(c_int encoding) as c_int
+export extern "PQenv2encoding" @no_raise func environmentEncoding() as c_int
+extern "PQisthreadsafe" @no_raise func _isThreadSafe() as c_int
+
+export extern "xl_pg_mb_length" @header("pg_binding.h") @no_raise @c_span(0,"const char*","size_t") func multibyteLength(bytes data, c_int encoding) as c_int
+export extern "xl_pg_mb_length_bounded" @header("pg_binding.h") @no_raise @c_span(0,"const char*","size_t") func boundedMultibyteLength(bytes data, c_int encoding) as c_int
+export extern "xl_pg_display_width" @header("pg_binding.h") @no_raise @c_span(0,"const char*","size_t") func displayWidth(bytes data, c_int encoding) as c_int
+
+export func encodingId(string name) as c_int
+    _checkText(name, "PostgreSQL encoding name")
+    return _encodingId(name)
+end
+
+export func validServerEncoding(c_int encoding) as bool
+    return _validServerEncoding(encoding) != 0
+end
+
+export func libraryIsThreadSafe() as bool
+    return _isThreadSafe() != 0
+end
