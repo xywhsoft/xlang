@@ -24398,6 +24398,15 @@ static XL6_IrValueId xl6IrLowerNullableCoalesce(
     return joined && (!native || xl6IrLowerCompleteEvaluationBorrows(ctx,id,nativeFirst,&joined)) ? joined : XL6_IR_VALUE_INVALID;
 }
 
+static XL6_IrValueId xl6IrLowerLocalXidConditionalArm(XL6_IrLowerContext* ctx,
+    XL6_IrNodeId arm, XL6_IrTypeId target, XL6_IrTypeKind resultKind, XL6_IrTypeKind armKind)
+{
+    const XL6_IrValueId value = armKind ? xl6IrLowerLocalXidOperand(ctx, arm, armKind) : 0;
+    if (armKind == resultKind) return value;
+    return (value || !armKind) ? xl6IrLowerEmitRuntimeCall(ctx, arm, target,
+        XL6_IR_RUNTIME_LOCAL_XID_SYNTAX, armKind ? &value : NULL, armKind != XL6_IR_TYPE_INVALID) : 0;
+}
+
 /* Every conditional result uses one owning join. Each branch first converts
  * to the exact destination TypeId, then acquires its independent owner before
  * storing it. This includes erased `var` results: a borrowed physical carrier
@@ -24415,14 +24424,20 @@ static XL6_IrValueId xl6IrLowerConditionalAsType(
     XL6_IrInstruction* branch;
     const XL6_IrNode* conditionNode;
     XL6_IrNodeId conditionId;
-    XL6_IrNodeId branchId;
-    const XL6_IrNode* branchNode;
 
     if ( source == NULL || source->sourceKind != XL6_AST_CONDITIONAL || source->childCount != 3 ||
          xl6IrTypeGet(&ctx->module->types, targetType) == NULL ) {
         xl6IrLowerDiag(ctx, origin, "XLIR conditional has no resolved result ABI");
         return XL6_IR_VALUE_INVALID;
     }
+    const XL6_IrType* target = xl6IrTypeGet(&ctx->module->types, targetType);
+    const XL6_IrTypeKind privateResult = target->kind == XL6_IR_TYPE_LOCAL_XID ||
+        target->kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL ? target->kind : XL6_IR_TYPE_INVALID;
+    XL6_IrNodeId arms[2];
+    XL6_IrTypeKind armKinds[2];
+    if (privateResult &&
+        xl6IrLocalXidConditionalKind(ctx->module, origin, arms, armKinds) != privateResult)
+        return XL6_IR_VALUE_INVALID;
     conditionId = ctx->module->children[source->firstChild];
     conditionNode = xl6IrNodeGet(ctx->module, conditionId);
     condition = xl6IrLowerNode(ctx, conditionId);
@@ -24447,23 +24462,21 @@ static XL6_IrValueId xl6IrLowerConditionalAsType(
     branch->trueTarget = thenBlock;
     branch->falseTarget = elseBlock;
 
-    xl6IrLowerEnterBlock(ctx, thenBlock);
-    branchId = ctx->module->children[source->firstChild + 1];
-    branchNode = xl6IrNodeGet(ctx->module, branchId);
-    value = xl6IrLowerNodeAsType(ctx, origin, branchId, branchNode, targetType);
-    value = xl6IrLowerOwnedValueBoundary(ctx, origin, targetType, branchNode, value);
-    if ( value == XL6_IR_VALUE_INVALID ||
-         !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, origin, targetType, temporary, &value, 1, NULL) ||
-         !xl6IrLowerEmitJump(ctx, origin, mergeBlock) ) return XL6_IR_VALUE_INVALID;
-
-    xl6IrLowerEnterBlock(ctx, elseBlock);
-    branchId = ctx->module->children[source->firstChild + 2];
-    branchNode = xl6IrNodeGet(ctx->module, branchId);
-    value = xl6IrLowerNodeAsType(ctx, origin, branchId, branchNode, targetType);
-    value = xl6IrLowerOwnedValueBoundary(ctx, origin, targetType, branchNode, value);
-    if ( value == XL6_IR_VALUE_INVALID ||
-         !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, origin, targetType, temporary, &value, 1, NULL) ||
-         !xl6IrLowerEmitJump(ctx, origin, mergeBlock) ) return XL6_IR_VALUE_INVALID;
+    const XL6_IrBlockId entries[2] = {thenBlock, elseBlock};
+    for (size_t arm = 0; arm < 2; ++arm) {
+        xl6IrLowerEnterBlock(ctx, entries[arm]);
+        if (privateResult)
+            value = xl6IrLowerLocalXidConditionalArm(ctx, arms[arm], targetType, privateResult, armKinds[arm]);
+        else {
+            const XL6_IrNodeId branchId = ctx->module->children[source->firstChild + 1 + arm];
+            const XL6_IrNode* branchNode = xl6IrNodeGet(ctx->module, branchId);
+            value = xl6IrLowerNodeAsType(ctx, origin, branchId, branchNode, targetType);
+            value = xl6IrLowerOwnedValueBoundary(ctx, origin, targetType, branchNode, value);
+        }
+        if (value == XL6_IR_VALUE_INVALID ||
+            !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, origin, targetType, temporary, &value, 1, NULL) ||
+            !xl6IrLowerEmitJump(ctx, origin, mergeBlock)) return XL6_IR_VALUE_INVALID;
+    }
 
     xl6IrLowerEnterBlock(ctx, mergeBlock);
     return xl6IrLowerReadJoinStorage(ctx, origin, targetType, temporary);

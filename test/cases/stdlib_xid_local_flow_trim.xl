@@ -1,0 +1,43 @@
+string zero = "--------------------------------"
+int sequence = 0
+func choose(int digit, bool value) as bool
+    sequence = sequence * 10 + digit
+    return value
+end
+
+func text(int digit, string value) as string
+    sequence = sequence * 10 + digit
+    return value
+end
+
+auto raw = id.parse(zero)
+auto rawAlias = raw
+auto optional = id.tryParse(zero)
+auto optionalAlias = optional
+assert rawAlias == raw and optionalAlias == optional
+
+// Branches can supply an Xid, a nullable Xid or a null literal.
+auto selected = choose(1, false) ? id.tryParse("unused") : rawAlias
+assert selected is Xid and sequence == 1
+auto empty = choose(2, true) ? null : id.parse(text(9, "unused"))
+assert empty == null and sequence == 12
+auto chosen = choose(3, true) ? (choose(4, false) ? null : optionalAlias) : id.tryParse(text(9, "unused"))
+assert chosen == optionalAlias and sequence == 1234
+Xid? bothEmpty = choose(5, false) ? null : null
+assert bothEmpty == null and sequence == 12345
+
+// The guard projects the read of the same private optional.
+auto known = chosen != null ? chosen : id.parse("unused")
+assert known.isZero() and sequence == 12345
+
+func fail() as string
+    throw ValueError "selected branch failed"
+end
+bool rejected = false
+try
+    auto value = choose(6, false) ? id.tryParse(text(9, zero)) : id.tryParse(fail())
+    assert value is Xid
+catch ValueError e
+    rejected = e.message == "selected branch failed"
+end
+assert rejected and sequence == 123456

@@ -1921,6 +1921,8 @@ static bool xl6IrLocalIoCopyCall(const XL6_IrModule* module, XL6_IrLocalStreamCa
     return true;
 }
 
+static XL6_IrLocalXidSyntax xl6IrLocalXidConditionalArmSyntax(const XL6_IrModule*, XL6_IrNodeId);
+
 #include "src/ir/xl6_ir_local_net_address.c"
 #include "src/ir/xl6_ir_local_hash.c"
 #include "src/ir/xl6_ir_local_siphasher.c"
@@ -2189,13 +2191,8 @@ static XL6_IrNodeId xl6IrLocalStreamInitializerFor(
 
 static bool xl6IrLocalOwnerAvailable(const XL6_IrModule*, XL6_IrNodeId, XL6_IrTypeKind, const XL6_IrLocalOwnerProof*);
 
-static XL6_IrTypeKind xl6IrLocalXidExpressionKind(const XL6_IrModule* module, XL6_IrNodeId id,
-    XL6_IrNodeId inputs[2])
+static XL6_IrTypeKind xl6IrLocalXidSyntaxProjection(const XL6_IrModule* module, XL6_IrNodeId id, XL6_IrNodeId inputs[2])
 {
-    if (xl6IrLocalXidOptionalSyntaxGet(module, id, &inputs[0])) {
-        inputs[1] = 0;
-        return XL6_IR_TYPE_LOCAL_XID_OPTIONAL;
-    }
     const XL6_IrNodeId operand = xl6IrLocalXidCheckedCastOperand(module, id);
     if (!operand) return xl6IrLocalXidCoalesceKind(module, id, inputs);
     inputs[0] = operand;
@@ -2203,18 +2200,41 @@ static XL6_IrTypeKind xl6IrLocalXidExpressionKind(const XL6_IrModule* module, XL
     return XL6_IR_TYPE_LOCAL_XID;
 }
 
+static XL6_IrTypeKind xl6IrLocalXidExpressionKind(const XL6_IrModule* module, XL6_IrNodeId id,
+    XL6_IrNodeId inputs[2], XL6_IrTypeKind kinds[2])
+{
+    const XL6_IrTypeKind conditional = xl6IrLocalXidConditionalKind(module, id, inputs, kinds);
+    if (conditional) return conditional;
+    if (xl6IrLocalXidOptionalSyntaxGet(module, id, &inputs[0])) {
+        inputs[1] = 0;
+        kinds[0] = XL6_IR_TYPE_LOCAL_XID;
+        return XL6_IR_TYPE_LOCAL_XID_OPTIONAL;
+    }
+    const XL6_IrNodeId alias = xl6IrLocalXidAliasOperand(module, id);
+    if (alias) {
+        inputs[0] = alias;
+        inputs[1] = 0;
+        kinds[0] = xl6IrLocalStreamClass(module, xl6IrNodeGet(module, id)->storageType);
+        return kinds[0];
+    }
+    const XL6_IrTypeKind projection = xl6IrLocalXidSyntaxProjection(module, id, inputs);
+    kinds[0] = XL6_IR_TYPE_LOCAL_XID_OPTIONAL;
+    kinds[1] = projection;
+    return projection;
+}
+
 static XL6_IrTypeKind xl6IrLocalXidExpressionAvailable(const XL6_IrModule* module, XL6_IrNodeId id,
     const XL6_IrLocalOwnerProof* proof)
 {
     XL6_IrNodeId inputs[2];
-    const XL6_IrTypeKind kind = xl6IrLocalXidExpressionKind(module, id, inputs);
+    XL6_IrTypeKind kinds[2];
+    const XL6_IrTypeKind kind = xl6IrLocalXidExpressionKind(module, id, inputs, kinds);
     if (!kind) return XL6_IR_TYPE_INVALID;
-    const XL6_IrTypeKind inputKind = !inputs[1] && kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL ?
-        XL6_IR_TYPE_LOCAL_XID : XL6_IR_TYPE_LOCAL_XID_OPTIONAL;
-    return (!inputs[0] || xl6IrNodeGet(module, inputs[0])->sourceKind == XL6_AST_NULL ||
-         xl6IrLocalOwnerAvailable(module, inputs[0], inputKind, proof)) &&
-        (!inputs[1] || xl6IrNodeGet(module, inputs[1])->sourceKind == XL6_AST_NULL ||
-         xl6IrLocalOwnerAvailable(module, inputs[1], kind, proof)) ? kind : XL6_IR_TYPE_INVALID;
+    for (size_t i = 0; i < 2; ++i) {
+        if (inputs[i] && !xl6IrLocalXidLiteralNull(xl6IrNodeGet(module, inputs[i])) &&
+            !xl6IrLocalOwnerAvailable(module, inputs[i], kinds[i], proof)) return XL6_IR_TYPE_INVALID;
+    }
+    return kind;
 }
 
 static bool xl6IrLocalCallArgumentsAvailable(const XL6_IrModule* module,
@@ -2241,8 +2261,9 @@ static bool xl6IrLocalOwnerAvailable(const XL6_IrModule* module, XL6_IrNodeId in
         return xl6IrCleanupEnclosingCallable(module, input) == xl6IrCleanupEnclosingCallable(module, declaration) &&
             xl6IrLocalStreamInitializerFor(module, declaration, false, NULL, proof);
     }
-    if (value->kind == XL6_IR_NODE_BINARY &&
-        (value->opcode == XL6_IR_OPCODE_NULL_COALESCE || value->sourceKind == XL6_AST_TYPE_AS))
+    if (value->kind == XL6_IR_NODE_CONDITIONAL ||
+        (value->kind == XL6_IR_NODE_BINARY &&
+         (value->opcode == XL6_IR_OPCODE_NULL_COALESCE || value->sourceKind == XL6_AST_TYPE_AS)))
         return xl6IrLocalXidExpressionAvailable(module, input, proof) == kind;
     XL6_IrLocalStreamCall factory;
     return value->kind == XL6_IR_NODE_CALL && xl6IrLocalStreamCallGet(module, input, &factory) &&
@@ -2585,7 +2606,8 @@ static bool xl6IrLocalXidExpressionUse(const XL6_IrModule* module, XL6_IrNodeId 
     XL6_IrNodeId origin, const XL6_IrLocalOwnerProof* proof)
 {
     XL6_IrNodeId inputs[2];
-    const XL6_IrTypeKind kind = xl6IrLocalXidExpressionKind(module, origin, inputs);
+    XL6_IrTypeKind kinds[2];
+    const XL6_IrTypeKind kind = xl6IrLocalXidExpressionKind(module, origin, inputs, kinds);
     if (!kind || (inputs[0] != operand && inputs[1] != operand) ||
         xl6IrLocalXidExpressionAvailable(module, origin, proof) != kind) return false;
     const XL6_IrNode* expression = xl6IrNodeGet(module, origin);
@@ -2605,7 +2627,8 @@ static int xl6IrLocalOwnerReceiverUse(const XL6_IrModule* module, XL6_IrNodeId r
     if (kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR && xl6IrLocalStreamChild(module, parent, 1) == receiver &&
         xl6IrLocalPathLoopItem(module, parent)) return 1;
     if ((kind == XL6_IR_TYPE_LOCAL_XID || kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL) &&
-        parent && (parent->kind == XL6_IR_NODE_BINARY || parent->kind == XL6_IR_NODE_VALUE_DECL) &&
+        parent && (parent->kind == XL6_IR_NODE_BINARY || parent->kind == XL6_IR_NODE_VALUE_DECL ||
+                   parent->kind == XL6_IR_NODE_CONDITIONAL) &&
         xl6IrLocalXidExpressionUse(module, receiver, node->parent, proof)) return 1;
     if (kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL) {
         XL6_IrNodeId inputs[2];
@@ -2735,9 +2758,11 @@ static XL6_IrNodeId xl6IrLocalStreamInitializerFor(
     XL6_IrNodeId operand;
     const bool createsOptional = ownerKind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL &&
         xl6IrLocalXidOptionalSyntaxGet(module, declaration, &operand);
-    if (!init || (!createsOptional && init->abi != XL6_IR_INITIALIZER_EXPLICIT) ||
+    const bool declaresXid = createsOptional || (!bytes && xl6IrLocalXidAliasOperand(module, declaration));
+    if (!init || (!declaresXid && init->abi != XL6_IR_INITIALIZER_EXPLICIT) ||
         !xl6IrLocalOwnerBindingScope(module, node, owner, bytes || xl6IrLocalOwnerModuleKind(ownerKind))) return 0;
-    const XL6_IrNodeId origin = createsOptional ? declaration : init->expression;
+    const XL6_IrNodeId origin = declaresXid ? declaration : init->expression;
+    const XL6_IrNode* expression = xl6IrNodeGet(module, init->expression);
     for (const XL6_IrLocalOwnerProof* active = proof; active; active = active->parent)
         if (active->declaration == declaration) return active->initializer;
     XL6_IrNodeId* localProven = NULL;
@@ -2750,13 +2775,13 @@ static XL6_IrNodeId xl6IrLocalStreamInitializerFor(
 
     const XL6_IrLocalOwnerProof current = {declaration, origin, proof, proven};
     XL6_IrNodeId result = 0;
-    if (createsOptional) {
-        if (operand && !xl6IrLocalOwnerAvailable(module, operand, XL6_IR_TYPE_LOCAL_XID, &current)) goto complete;
+    if (declaresXid) {
+        if (xl6IrLocalXidExpressionAvailable(module, declaration, &current) != ownerKind) goto complete;
     } else if (bytes && (xl6IrLocalStaticBytesData(module, init->expression, NULL, NULL) ||
                   xl6IrLocalBytesConcat(module, init->expression))) {
         if (xl6IrNodeGet(module, init->expression)->storageType != node->storageType) goto complete;
     } else if (!bytes && (ownerKind == XL6_IR_TYPE_LOCAL_XID || ownerKind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL) &&
-        xl6IrNodeGet(module, init->expression)->kind == XL6_IR_NODE_BINARY) {
+        expression && (expression->kind == XL6_IR_NODE_BINARY || expression->kind == XL6_IR_NODE_CONDITIONAL)) {
         if (xl6IrLocalXidExpressionAvailable(module, init->expression, &current) != ownerKind) goto complete;
     } else {
         XL6_IrLocalStreamCall call;
@@ -2936,7 +2961,7 @@ static bool xl6IrLocalReadSpanSyncContext(const XL6_IrModule* module, XL6_IrNode
 bool xl6IrLocalTemporaryFactory(const XL6_IrModule* module, XL6_IrNodeId id, XL6_IrLocalStreamCall* factory)
 {
     const XL6_IrNode* node = xl6IrNodeGet(module, id);
-    if (node && (node->kind == XL6_IR_NODE_VALUE_DECL ||
+    if (node && (node->kind == XL6_IR_NODE_VALUE_DECL || node->kind == XL6_IR_NODE_CONDITIONAL ||
         (node->kind == XL6_IR_NODE_BINARY &&
          (node->opcode == XL6_IR_OPCODE_NULL_COALESCE || node->sourceKind == XL6_AST_TYPE_AS)))) {
         *factory = (XL6_IrLocalStreamCall){0};
@@ -3198,6 +3223,10 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
         memset(call, 0, sizeof(*call));
         call->ownerKind = XL6_IR_TYPE_LOCAL_XID;
         call->xidSyntax = xl6IrLocalXidOptionalSyntaxGet(module, i->origin, &inputs[0]);
+        if (!call->xidSyntax && xl6IrLocalStreamType(&module->types, i->type) == XL6_IR_TYPE_LOCAL_XID_OPTIONAL) {
+            inputs[0] = i->origin;
+            call->xidSyntax = xl6IrLocalXidConditionalArmSyntax(module, i->origin);
+        }
         if (call->xidSyntax) {
             if (xl6IrLocalStreamType(&module->types, i->type) != XL6_IR_TYPE_LOCAL_XID_OPTIONAL) return 0;
             if (i->operandCount != xl6IrLocalXidSyntaxOperandCount(call->xidSyntax)) return 0;
@@ -3207,7 +3236,7 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
             call->ownerArguments[0] = (XL6_IrLocalOwnerArgument){inputs[0], XL6_IR_TYPE_LOCAL_XID};
             return 1;
         }
-        const XL6_IrTypeKind expression = xl6IrLocalXidExpressionKind(module, i->origin, inputs);
+        const XL6_IrTypeKind expression = xl6IrLocalXidSyntaxProjection(module, i->origin, inputs);
         if (expression) {
             if (i->type == xl6IrFindCanonicalBoolType(module)) call->xidSyntax = XL6_IR_LOCAL_XID_SYNTAX_IS_NULL;
             else if (expression == XL6_IR_TYPE_LOCAL_XID &&
@@ -3418,13 +3447,69 @@ static XL6_IrTypeKind xl6IrLocalXidJoinKind(const XL6_IrModule* module, const XL
     XL6_IrNodeId inputs[2])
 {
     if (!storage || storage->kind != XL6_IR_STORAGE_TEMPORARY) return XL6_IR_TYPE_INVALID;
-    return xl6IrLocalXidCoalesceKind(module, storage->declaration, inputs);
+    XL6_IrTypeKind kinds[2];
+    const XL6_IrTypeKind conditional = xl6IrLocalXidConditionalKind(module, storage->declaration, inputs, kinds);
+    return conditional ? conditional : xl6IrLocalXidCoalesceKind(module, storage->declaration, inputs);
 }
 
 static const XL6_IrInstruction* xl6IrLocalXidJoinTail(const XL6_IrModule* module, const XL6_IrBlock* block)
 {
     return block && block->instructionCount ?
         &module->instructions[block->firstInstruction + block->instructionCount - 1] : NULL;
+}
+
+static bool xl6IrVerifyLocalXidJoinEdges(const XL6_IrModule* module, const XL6_IrFunction* function,
+    const XL6_IrInstruction* branch, const XL6_IrInstruction* trueExit, const XL6_IrInstruction* falseExit)
+{
+    for (size_t b = function->firstBlock; b < function->firstBlock + function->blockCount; ++b) {
+        const XL6_IrBlock* block = &module->blocks[b];
+        const XL6_IrInstruction* tail = xl6IrLocalXidJoinTail(module, block);
+        if (!tail || tail == branch || tail == trueExit || tail == falseExit) continue;
+        const XL6_IrBlockId edges[] = {tail->trueTarget, tail->falseTarget};
+        for (size_t e = 0; e < 2; ++e)
+            if (edges[e] == branch->trueTarget || edges[e] == branch->falseTarget || edges[e] == trueExit->trueTarget)
+                return false;
+    }
+    return true;
+}
+
+static const XL6_IrInstruction* xl6IrLocalXidConditionalExit(const XL6_IrModule* module,
+    const XL6_IrFunction* function, const XL6_IrBlock* entry, const XL6_IrBlock* merge,
+    const XL6_IrInstruction* store, XL6_IrNodeId arm, XL6_IrTypeKind kind)
+{
+    const size_t index = (size_t)(store - module->instructions);
+    const XL6_IrBlock* stored = xl6IrFunctionInstructionBlock(module, function, index);
+    const XL6_IrInstruction* exit = xl6IrLocalXidJoinTail(module, stored);
+    if (!entry->instructionCount || !exit || exit != store + 1 || exit->kind != XL6_IR_INSTR_JUMP ||
+        exit->trueTarget != (XL6_IrBlockId)(merge - module->blocks + 1) ||
+        (entry->firstInstruction != index && !xl6IrOwnedInputDominates(module, function, entry->firstInstruction, index)))
+        return NULL;
+    const XL6_IrInstruction* value = xl6IrValueDefinition(module, module->operands[store->firstOperand], NULL);
+    return value && xl6IrLocalPodValue(module, value, arm, kind) ? exit : NULL;
+}
+
+static bool xl6IrVerifyLocalXidConditional(const XL6_IrModule* module, const XL6_IrFunction* function,
+    const XL6_IrInstruction* branch, const XL6_IrInstruction* load, const XL6_IrInstruction* stores[2],
+    const XL6_IrNodeId arms[2], XL6_IrTypeKind kind)
+{
+    const XL6_IrBlock* yes = &module->blocks[branch->trueTarget - 1];
+    const XL6_IrBlock* no = &module->blocks[branch->falseTarget - 1];
+    const XL6_IrBlock* split = xl6IrFunctionInstructionBlock(module, function, (size_t)(branch - module->instructions));
+    const XL6_IrBlock* merge = xl6IrFunctionInstructionBlock(module, function, (size_t)(load - module->instructions));
+    const XL6_IrNodeId predicate = xl6IrLocalStreamChild(module, xl6IrNodeGet(module, branch->origin), 0);
+    const XL6_IrInstruction* test = xl6IrValueDefinition(module, module->operands[branch->firstOperand], NULL);
+    const XL6_IrType* boolean = test ? xl6IrTypeGet(&module->types, test->type) : NULL;
+    if (!split || !merge || merge == split || merge == yes || merge == no || yes == split || no == split ||
+        load != &module->instructions[merge->firstInstruction] || xl6IrLocalXidJoinTail(module, split) != branch ||
+        !boolean || boolean->cAbi != XL6_IR_C_ABI_BOOL || (test->origin != predicate && test->origin != branch->origin))
+        return false;
+    for (size_t i = 0; i < 2; ++i) {
+        const XL6_IrInstruction* yesExit = xl6IrLocalXidConditionalExit(module, function, yes, merge, stores[i], arms[0], kind);
+        if (!yesExit) continue;
+        const XL6_IrInstruction* noExit = xl6IrLocalXidConditionalExit(module, function, no, merge, stores[1-i], arms[1], kind);
+        if (noExit && xl6IrVerifyLocalXidJoinEdges(module, function, branch, yesExit, noExit)) return true;
+    }
+    return false;
 }
 
 /* A private join is written on exactly the two selected edges. The present
@@ -3459,9 +3544,10 @@ static bool xl6IrVerifyLocalXidJoin(const XL6_IrModule* module, const XL6_IrStor
         else return false;
     }
     if (!load) return false;
-    const bool leftNull = xl6IrNodeGet(module, inputs[0])->sourceKind == XL6_AST_NULL;
-    const bool rightNull = xl6IrNodeGet(module, inputs[1])->sourceKind == XL6_AST_NULL;
-    if (leftNull || rightNull) {
+    const bool conditional = xl6IrNodeGet(module, slot->declaration)->kind == XL6_IR_NODE_CONDITIONAL;
+    const bool leftNull = xl6IrLocalXidLiteralNull(xl6IrNodeGet(module, inputs[0]));
+    const bool rightNull = xl6IrLocalXidLiteralNull(xl6IrNodeGet(module, inputs[1]));
+    if (!conditional && (leftNull || rightNull)) {
         if (branch || count != 1 || load != stores[0] + 1) return false;
         const XL6_IrInstruction* source = xl6IrValueDefinition(module, module->operands[stores[0]->firstOperand], NULL);
         return source && xl6IrLocalPodValue(module, source, inputs[leftNull ? 1 : 0], kind);
@@ -3470,6 +3556,7 @@ static bool xl6IrVerifyLocalXidJoin(const XL6_IrModule* module, const XL6_IrStor
         branch->trueTarget <= function->firstBlock || branch->trueTarget > function->firstBlock + function->blockCount ||
         branch->falseTarget <= function->firstBlock || branch->falseTarget > function->firstBlock + function->blockCount ||
         branch->trueTarget == branch->falseTarget) return false;
+    if (conditional) return xl6IrVerifyLocalXidConditional(module, function, branch, load, stores, inputs, kind);
     const XL6_IrInstruction* test = xl6IrValueDefinition(module, module->operands[branch->firstOperand], NULL);
     if (!test || test->kind != XL6_IR_INSTR_RUNTIME_CALL || test->runtimeOp != XL6_IR_RUNTIME_LOCAL_XID_SYNTAX ||
         test->origin != slot->declaration || test->operandCount != 1 ||
@@ -3507,16 +3594,7 @@ static bool xl6IrVerifyLocalXidJoin(const XL6_IrModule* module, const XL6_IrStor
     const XL6_IrInstruction* right = xl6IrValueDefinition(module, module->operands[fallbackStore->firstOperand], NULL);
     if (!right || !xl6IrLocalPodValue(module, right, inputs[1], kind)) return false;
 
-    for (size_t b = function->firstBlock; b < function->firstBlock + function->blockCount; ++b) {
-        const XL6_IrBlock* block = &module->blocks[b];
-        const XL6_IrInstruction* tail = xl6IrLocalXidJoinTail(module, block);
-        if (!tail || tail == branch || tail == presentExit || tail == fallbackExit) continue;
-        const XL6_IrBlockId edges[] = {tail->trueTarget, tail->falseTarget};
-        for (size_t e = 0; e < 2; ++e)
-            if (edges[e] == branch->trueTarget || edges[e] == branch->falseTarget || edges[e] == presentExit->trueTarget)
-                return false;
-    }
-    return true;
+    return xl6IrVerifyLocalXidJoinEdges(module, function, branch, presentExit, fallbackExit);
 }
 
 /* The checked projection must enter on the present edge of the test
@@ -3592,7 +3670,7 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
         if (decl->kind == XL6_IR_NODE_LOOP &&
             (kind == XL6_IR_TYPE_LOCAL_LINES || kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR) &&
             xl6IrLoopResourceStorageTypeCompatible(module, decl, storage->type)) continue;
-        const XL6_IrTypeKind declared = xl6IrLocalStreamClass(module, decl->storageType);
+        const XL6_IrTypeKind declared = xidJoin ? xidJoin : xl6IrLocalStreamClass(module, decl->storageType);
         if (declared != kind && (!xl6IrLocalRegexMatchKind(kind) ||
             (declared != XL6_IR_TYPE_LOCAL_REGEX_OFFSETS && !xl6IrLocalRegexMatchField(module, decl->storageType))))
             goto invalid;
@@ -3737,17 +3815,13 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
             if (i->kind == XL6_IR_INSTR_STORE && p == 0) {
                 XL6_IrNodeId xidInputs[2];
                 if (xl6IrLocalXidJoinKind(module, storage, xidInputs)) continue;
-                XL6_IrNodeId operand;
-                if (input->runtimeOp == XL6_IR_RUNTIME_LOCAL_XID_SYNTAX &&
-                    (xl6IrLocalXidCheckedCastOperand(module, input->origin) ||
-                     xl6IrLocalXidOptionalSyntaxGet(module, input->origin, &operand)) &&
-                    storage && storage->declaration == i->origin &&
+                if (storage && storage->declaration == i->origin &&
+                    xl6IrLocalPodValue(module, input, input->origin, xl6IrLocalStreamType(&module->types, storage->type)) &&
                     xl6IrLocalOwnerStorageInitializer(module, storage) == input->origin) continue;
-                const XL6_IrStorage* source = input->kind == XL6_IR_INSTR_LOAD ?
-                    xl6IrStorageGet(module, input->targetSymbol) : NULL;
-                if (source && xl6IrLocalXidJoinKind(module, source, xidInputs) &&
-                    storage && storage->declaration == i->origin &&
-                    xl6IrLocalOwnerStorageInitializer(module, storage) == input->origin) continue;
+                const XL6_IrNodeId alias = storage ? xl6IrLocalXidAliasOperand(module, storage->declaration) : 0;
+                if (alias && storage->declaration == i->origin &&
+                    xl6IrLocalPodValue(module, input, alias, xl6IrLocalStreamType(&module->types, storage->type)) &&
+                    xl6IrLocalOwnerStorageInitializer(module, storage) == i->origin) continue;
             }
             if (!xl6IrRuntimeOpIsLocalOwnerCreate(input->runtimeOp) || p != 0) goto invalid;
             if (i->kind == XL6_IR_INSTR_ERROR_TEST || (discardPod && input->type == i->type &&

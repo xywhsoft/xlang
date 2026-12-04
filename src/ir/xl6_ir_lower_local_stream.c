@@ -101,8 +101,9 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
                 if (!operands[parameter]) return 0;
             } else {
                 XL6_IrLocalStreamCall factory;
-                const bool xidExpression = expression && expression->kind == XL6_IR_NODE_BINARY &&
-                    (expression->opcode == XL6_IR_OPCODE_NULL_COALESCE || expression->sourceKind == XL6_AST_TYPE_AS);
+                const bool xidExpression = expression && (expression->kind == XL6_IR_NODE_CONDITIONAL ||
+                    (expression->kind == XL6_IR_NODE_BINARY &&
+                     (expression->opcode == XL6_IR_OPCODE_NULL_COALESCE || expression->sourceKind == XL6_AST_TYPE_AS)));
                 if ((xidExpression ? !xl6IrLocalTemporaryFactory(ctx->module, binding->expression, &factory) :
                      !xl6IrLocalStreamCallGet(ctx->module, binding->expression, &factory)) ||
                     !(operands[parameter] = xl6IrLowerLocalOwnerTemporary(ctx, binding->expression, &factory))) return 0;
@@ -180,8 +181,15 @@ static XL6_IrValueId xl6IrLowerLocalOwnerTemporary(
             return type && (!operand || value) ? xl6IrLowerEmitRuntimeCall(
                 ctx, origin, type, XL6_IR_RUNTIME_LOCAL_XID_SYNTAX, operand ? &value : NULL, operand != 0) : 0;
         }
+        operand = xl6IrLocalXidAliasOperand(ctx->module, origin);
+        if (operand) return xl6IrLowerLocalXidOperand(ctx, operand, factory->ownerKind);
+        const XL6_IrNode* node = xl6IrNodeGet(ctx->module, origin);
+        if (node->kind == XL6_IR_NODE_CONDITIONAL) {
+            const XL6_IrTypeId type = xl6IrTypeInternLocalStream(ctx->module, factory->ownerKind);
+            return type ? xl6IrLowerConditionalAsType(ctx, origin, node, type) : 0;
+        }
         operand = xl6IrLocalXidCheckedCastOperand(ctx->module, origin);
-        return operand ? xl6IrLowerNominalNullableUnwrapCast(ctx, origin, xl6IrNodeGet(ctx->module, origin), operand) :
+        return operand ? xl6IrLowerNominalNullableUnwrapCast(ctx, origin, node, operand) :
             xl6IrLowerLocalXidCoalesce(ctx, origin);
     }
     const XL6_IrStorage* receiver = NULL;
@@ -203,7 +211,8 @@ static int xl6IrLowerLocalStreamDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeI
     if (!init) return 0;
     XL6_IrLocalStreamCall call;
     const XL6_IrNode* initializer = xl6IrNodeGet(ctx->module, init);
-    if ((init == id || initializer->opcode == XL6_IR_OPCODE_NULL_COALESCE || initializer->sourceKind == XL6_AST_TYPE_AS) ?
+    if ((init == id || initializer->kind == XL6_IR_NODE_CONDITIONAL ||
+         initializer->opcode == XL6_IR_OPCODE_NULL_COALESCE || initializer->sourceKind == XL6_AST_TYPE_AS) ?
         !xl6IrLocalTemporaryFactory(ctx->module, init, &call) :
         !xl6IrLocalStreamCallGet(ctx->module, init, &call)) return 0;
     XL6_IrTypeId type = xl6IrTypeInternLocalStream(ctx->module, xl6IrLocalFactoryStorageKind(&call));

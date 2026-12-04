@@ -8542,6 +8542,8 @@ bool xl6IrLocalXidRefinedName(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrTypeKind xl6IrLocalXidCoalesceKind(const XL6_IrModule*, XL6_IrNodeId, XL6_IrNodeId[2]);
 XL6_IrNodeId xl6IrLocalXidCheckedCastOperand(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrLocalXidSyntax xl6IrLocalXidOptionalSyntaxGet(const XL6_IrModule*, XL6_IrNodeId, XL6_IrNodeId*);
+XL6_IrNodeId xl6IrLocalXidAliasOperand(const XL6_IrModule*, XL6_IrNodeId);
+XL6_IrTypeKind xl6IrLocalXidConditionalKind(const XL6_IrModule*, XL6_IrNodeId, XL6_IrNodeId[2], XL6_IrTypeKind[2]);
 
 static inline bool xl6IrLocalXidSyntaxIsOptionalCompare(XL6_IrLocalXidSyntax syntax)
 {

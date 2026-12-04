@@ -882,6 +882,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "xid_local_flow"
+        Source = "test\cases\stdlib_xid_local_flow_trim.xl"
+        Required = @("XRT_MODULE_XID")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xlir_xid_optional", ".Has = xrtXidParse(", ".Has = true, .Value = v", "(xlir_xid_optional){0}", "if (v", "xrtXidIsZero(&v")
+        ForbiddenGeneratedC = @("xrtValue", "xlir_xid_box(", "xlir_xid_read(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "xid_optional_compare"
         Source = "test\cases\stdlib_xid_optional_compare_trim.xl"
         Required = @("XRT_MODULE_XID")
