@@ -387,6 +387,7 @@ $cases = @(
         Source = "test\cases\stdlib_io_reader_span_trim.xl"
         Required = @("XRT_MODULE_FILE", "XRT_MODULE_IO_FILE")
         Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_BUFFER", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xlir_sequence_index(")
         ExpectedOutput = "checked reader byte span`n"
     },
     @{
@@ -401,6 +402,7 @@ $cases = @(
         Source = "test\cases\stdlib_io_reader_direct_loop_trim.xl"
         Required = @("XRT_MODULE_FILE", "XRT_MODULE_IO_FILE")
         Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_BUFFER", "XRUNTIME_MODULE_TYPED_")
+        ForbiddenGeneratedC = @("xlir_sequence_index(")
         ExpectedOutput = "checked file read loop`n"
     },
     @{
@@ -488,6 +490,20 @@ foreach ( $case in $cases ) {
         foreach ( $forbidden in $case.Forbidden ) {
             if ( $implementation -match [regex]::Escape($forbidden) ) {
                 throw "generated program retained forbidden module family ${forbidden}: $($case.Name)"
+            }
+        }
+
+        if ( $case.ContainsKey("RequiredGeneratedC") -or $case.ContainsKey("ForbiddenGeneratedC") ) {
+            $generatedC = Get-Content -LiteralPath (Join-Path $tempDir "module.c") -Raw
+            foreach ( $required in $case.RequiredGeneratedC ) {
+                if ( ! $generatedC.Contains($required) ) {
+                    throw "generated C is missing $($required): $($case.Name)"
+                }
+            }
+            foreach ( $forbidden in $case.ForbiddenGeneratedC ) {
+                if ( $generatedC.Contains($forbidden) ) {
+                    throw "generated C retained $($forbidden): $($case.Name)"
+                }
             }
         }
 

@@ -624,6 +624,8 @@ static void xl6IrCgenEmitLeafCleanupBranch(XL6_Output* out,const XL6_IrInstructi
             (unsigned)test->trueTarget,(unsigned)test->falseTarget);
 }
 
+#include "src/cgen/xl6_ir_cgen_byte_loop.c"
+
 static int xl6IrCgenEmitInstruction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrFunction* function, const XL6_IrInstruction* instruction,
@@ -637,6 +639,12 @@ static int xl6IrCgenEmitInstruction(
     if (site && site->scalarDepth) return 1;
     if (site && site->stackArrayOp)
         return xl6IrCgenEmitStackArrayValue(out,module,instruction,site);
+    if (xl6IrCgenBoundedByteLoopRead(module, instruction)) {
+        xl6OutputPrintf(out, "    v%u = ((const unsigned char*)v%u.Data)[(size_t)v%u];\n",
+            instruction->result, module->operands[instruction->firstOperand],
+            module->operands[instruction->firstOperand + 1]);
+        return !xl6OutputHasFailed(out);
+    }
 
     XL6_IrCgenViewMode mode=readLoop ? XL6_CGEN_VIEW_READ_LOOP : XL6_CGEN_VIEW_CHECKED;
     bool rawBytes=false;
@@ -1128,7 +1136,9 @@ static int xl6IrCgenEmitInstruction(
                                              "XLIR C emitter error-result test has no source carrier");
                     const XL6_IrCgenValueSite* array=xl6IrCgenValueSite(module,value);
                     const XL6_IrCgenTextValue* text=xl6IrCgenTextValue(module,value);
-                    if (array && array->stackArrayOp==XL6_STACK_ARRAY_APPEND) {
+                    if (xl6IrCgenBoundedByteLoopRead(module, source)) {
+                        xl6OutputPrintf(out, "    goto b%u;\n", (unsigned)instruction->trueTarget);
+                    } else if (array && array->stackArrayOp==XL6_STACK_ARRAY_APPEND) {
                         xl6IrCgenEmitLeafCleanupBranch(out,instruction,0);
                     } else if (array && array->stackArrayOp) {
                         xl6OutputPrintf(out,"    goto b%u;\n",(unsigned)instruction->trueTarget);

@@ -12,6 +12,7 @@ typedef struct XL6_IrCgenValueSite {
     XL6_IrValueId arrayView;
     unsigned char reassigned:1;
     unsigned char stackCleanupBranch:1;
+    unsigned char byteLoopBounds:2;
     uint8_t stackArrayOp;
     uint8_t stackArrayIndex;
     uint8_t scalarDepth;

@@ -595,7 +595,8 @@ static int xl6IrCgenEmitFunction(
         const XL6_IrBlock* block = &module->blocks[i];
         size_t blockOffset=i-function->firstBlock;
         const XL6_IrCgenBoundedReadBlock* raw=boundedReadBlocks ? &boundedReadBlocks[blockOffset] : NULL;
-        if (raw && raw->inlined) continue;
+        if ((raw && raw->inlined) ||
+            xl6IrCgenDiscardByteLoopFailure(module, function, (XL6_IrBlockId)(i + 1))) continue;
         const XL6_IrBlock* continuation=raw ? raw->continuation : NULL;
         if (boundedReadBlocks && xl6IrCgenActiveValues)
             xl6IrCgenActiveValues->boundedRead=continuation ? &raw->expression : NULL;

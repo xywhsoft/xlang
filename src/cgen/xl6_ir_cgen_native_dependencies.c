@@ -23,6 +23,9 @@ static void xl6IrCgenAnalyzeCOwnedUse(const XL6_IrModule* module,
         needs->needsStringViews=1;
         break;
     case XL6_IR_RUNTIME_CBYTES_AT:
+        if (!xl6IrCgenBoundedByteLoopRead(module, instruction))
+            needs->needsSequenceIndexRuntime = 1;
+        break;
     case XL6_IR_RUNTIME_CBYTES_SET_COPY:
         needs->needsSequenceIndexRuntime=1;
         break;
