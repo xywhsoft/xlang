@@ -128,7 +128,7 @@ def main():
             cases.update({'examples/legacy_copy.xl': 'PostgreSQL legacy COPY example ok',
                           'test/legacy.xl': 'PostgreSQL legacy cancellation and COPY ok'})
         if 'test/output_trace.xl' in metadata['coverage']['tests']:
-            cases.update({'examples/output_trace.xl': 'PostgreSQL native output example ok',
+            cases.update({'examples/output_trace.xl': 'answer\n------\n    42\n(1 row)\n\nPostgreSQL native output example ok',
                           'test/output_trace.xl': 'PostgreSQL native output and trace ok'})
     if args.name == 'freetype' and 'test/face.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/face.xl': 'FreeType face example ok',
