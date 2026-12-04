@@ -1736,6 +1736,7 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
                 xl6StdlibTextEquals(name, "__xl_std_io_stdin") || xl6StdlibTextEquals(name, "__xl_std_io_stdout") ||
                 xl6StdlibTextEquals(name, "__xl_std_io_stderr") || xl6StdlibTextEquals(name, "__xl_std_io_discardWriter") ||
                 xl6StdlibTextEquals(name, "__xl_std_io_bufferWriter") ||
+                xl6StdlibTextEquals(name, "__xl_std_io_write_file") ||
                 xl6StdlibTextEquals(name, "__xl_std_io_copy") || xl6StdlibTextEquals(name, "__xl_std_io_copyExact") ||
                 xl6StdlibTextEquals(name, "__xl_std_io_copyUpTo") ||
                 xl6StdlibTextEquals(name, "__xl_std_time_split") || xl6StdlibTextEquals(name, "__xl_std_time_local") ||

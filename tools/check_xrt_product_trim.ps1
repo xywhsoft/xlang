@@ -882,6 +882,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "io_buffer_write"
+        Source = "test\cases\stdlib_io_buffer_write_trim.xl"
+        Required = @("XRT_MODULE_BUFFER", "XRT_MODULE_IO_FILE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6_xrt_io_write_buffer_file((xstrview)", "xl6BufferHandleV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6_xrt_io_write_file(", "xl6BufferHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "io_native_copy"
         Source = "test\cases\stdlib_io_native_copy_trim.xl"
         Required = @("XRT_MODULE_IO", "XRT_MODULE_IO_BUFFER")

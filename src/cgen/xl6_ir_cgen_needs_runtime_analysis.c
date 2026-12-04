@@ -67,6 +67,9 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                 needs->localBinaryOutputOperations |= call.binaryOutput->bit;
             } else if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY) {
                 needs->ioBridgeOperations |= XL6_IO_BIT(COPY);
+            } else if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_BUFFER_FILE) {
+                needs->ioBridgeOperations |= XL6_IO_BIT(WRITE_BUFFER_FILE);
+                needs->needsStringRuntime = needs->needsStringViews = 1;
             } else if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READ_FILE) {
                 needs->needsLocalIoReadFileSpan = 1;
                 needs->needsStringRuntime = needs->needsStringViews = 1;

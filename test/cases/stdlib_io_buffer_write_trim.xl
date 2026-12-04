@@ -1,0 +1,41 @@
+string path = "build/test/stdlib_io_buffer_write_trim.bin"
+int order = 0
+
+func count() as int
+    order = order * 10 + 1
+    return 2
+end
+
+func payload() as string
+    order = order * 10 + 2
+    return "B\0unused"
+end
+
+func destination() as string
+    order = order * 10 + 3
+    return path
+end
+
+Buffer data = Buffer(b"A\0\xff")
+io.writeFile(path, data)
+io.writeFile(size = count(), data = Buffer(payload()), path = destination(), mode = io.append)
+assert order == 123
+assert file.readBytes(path) == b"A\0\xffB\0"
+
+int rejected = 0
+try
+    io.writeFile(path, data, io.truncate, -2)
+catch RangeError
+    rejected += 1
+end
+try
+    io.writeFile(path + "\0ignored", data)
+catch ValueError
+    rejected += 1
+end
+assert rejected == 2
+assert file.readBytes(path) == b"A\0\xffB\0"
+
+io.writeFile(path, data, io.truncate, 0)
+assert file.size(path) == 0
+assert file.delete(path)

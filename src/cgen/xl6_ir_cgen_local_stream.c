@@ -241,11 +241,12 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     if (!resultType || !nativeResultType) return 0;
     /* The counted text entry forwards the original bytes to the same writer. */
     const bool ioWrite = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_FILE;
+    const bool ioBufferWrite = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_BUFFER_FILE;
     const bool writerSpan = xl6IrLocalWriterByteSpan(&call);
     const bool memoryReaderSpan = xl6IrLocalReaderBytesFactory(&call) && call.spanArgument;
     const bool bufferReader = xl6IrLocalReaderBufferFactory(&call);
     const bool bufferWriter = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_BUFFER;
-    const size_t bufferOperand = call.site->receiver ? 1 : 0;
+    const size_t bufferOperand = xl6IrLocalBufferArgumentOperand(&call);
     const bool bufferArgument = call.ownerArguments[bufferOperand].kind == XL6_IR_TYPE_LOCAL_BUFFER;
     const char* symbol = memoryReaderSpan ? "xl6IoReaderSnapshot" : bufferWriter ? "xl6IoBufferWriter" :
         ioWrite ? "xl6_xrt_io_write_text_file" : call.native->cName;
@@ -259,7 +260,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     else {
         xl6OutputPrintf(out, "    { extern %s %s(", nativeResultType, symbol);
         for (size_t n = 0; n < instruction->operandCount; ++n) {
-            const char* type = ((ioWrite && n < 2) || (writerSpan && n == call.spanOperand)) ? "xstrview" :
+            const char* type = ((ioWrite && n < 2) || (ioBufferWrite && !n) || (writerSpan && n == call.spanOperand)) ? "xstrview" :
                 xl6IrCgenLocalStreamByteParameter(module, call.native, n) ? "xbytesview" :
                 ((n == 0 && !open) || call.ownerArguments[n].origin) ? "void*" :
                 xl6IrCgenType(module, call.native->parameterTypes[n]);
@@ -279,7 +280,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     }
     for (size_t n = 0; n < instruction->operandCount; ++n) {
         unsigned value = module->operands[instruction->firstOperand + n];
-        if ((ioWrite && n < 2) || (writerSpan && n == call.spanOperand))
+        if ((ioWrite && n < 2) || (ioBufferWrite && !n) || (writerSpan && n == call.spanOperand))
             xl6OutputPrintf(out, "%s(xstrview){(const char*)v%u.Data, v%u.Size}", n ? ", " : "", value, value);
         else if (bufferArgument && n == bufferOperand)
             xl6OutputPrintf(out, "%s%s", n ? ", " : "", bufferReader ? "xrtBufferView((xbuffer*)buffer)" : "buffer");
@@ -289,7 +290,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     }
     if (bufferArgument)
         xl6OutputPrintf(out, ") : %s;\n", bufferReader ? "NULL" :
-            call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_ALL_BUFFER ? "false" : "-1");
+            (ioBufferWrite || call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_ALL_BUFFER) ? "false" : "-1");
     else
         xl6OutputPuts(");\n", out);
     if (call.spanResult == XL6_IR_LOCAL_SPAN_RESULT_UTF8_VALID)

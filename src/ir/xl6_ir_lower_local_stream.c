@@ -271,7 +271,7 @@ static int xl6IrLowerLocalScalarCall(XL6_IrLowerContext* ctx, XL6_IrNodeId id, c
     const XL6_IrStorage* storage;
     if (!site || site->receiver || !xl6IrLocalStreamCallGet(ctx->module, id, &call) || call.ownerKind)
         return 0;
-    if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY) {
+    if (xl6IrLocalReceiverlessOwnerCall(&call)) {
         if (!xl6IrLocalOwnerArgumentAvailable(ctx->module, &call)) return 0;
     } else if (!call.spanArgument ||
                (!xl6IrLocalReadSpanStorage(ctx->module, call.spanArgument) &&

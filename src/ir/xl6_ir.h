@@ -8500,6 +8500,17 @@ static inline bool xl6IrLocalReaderBufferFactory(const XL6_IrLocalStreamCall* ca
     return call->native && call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_BUFFER;
 }
 
+static inline bool xl6IrLocalReceiverlessOwnerCall(const XL6_IrLocalStreamCall* call)
+{
+    return call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY ||
+        call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_BUFFER_FILE;
+}
+
+static inline size_t xl6IrLocalBufferArgumentOperand(const XL6_IrLocalStreamCall* call)
+{
+    return call->site->receiver || call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_BUFFER_FILE ? 1 : 0;
+}
+
 static inline bool xl6IrLocalWriterByteSpan(const XL6_IrLocalStreamCall* call)
 {
     return call->spanArgument && (call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_TEXT ||
