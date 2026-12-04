@@ -124,6 +124,27 @@ static bool xl6IrCgenSingleReleaseScope(const XL6_IrInstruction* ins,size_t begi
         ins[2].errorScope==ins[0].errorScope && ins[3].errorScope==ins[0].errorScope;
 }
 
+/* A checked length's success edge has just observed an empty diagnostic.
+ * Only straight-line C scalar evaluation and omitted releases may intervene. */
+static bool xl6IrCgenTextReleaseAfterCheckedLength(const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrBlock* block,size_t cleanup,
+    const XL6_IrCgenTextSlot* text)
+{
+    if (text->checkedLengthSuccess != (XL6_IrBlockId)(block-module->blocks+1)) return false;
+    for (size_t i=block->firstInstruction;i<cleanup;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        if (ins->kind==XL6_IR_INSTR_RELEASE) {
+            const XL6_IrCgenTextSlot* released=xl6IrCgenTextSlot(module,xl6IrStorageGet(module,ins->targetSymbol));
+            if (!released || !xl6IrCgenTextReleaseOmitted(released,i)) return false;
+        } else if (ins->kind==XL6_IR_INSTR_STORE) {
+            if (!xl6IrCgenScalarType(module,ins->type) || !xl6IrCgenDirectScalarStore(module,function,ins))
+                return false;
+        } else if (ins->kind==XL6_IR_INSTR_SCALAR_CONVERT ||
+                   !xl6IrCgenPureScalar(module,function,ins)) return false;
+    }
+    return true;
+}
+
 /* A stack slot has no destructor to emit, but the deferred-cleanup safe
  * point may still fail. Let its result drive the sole error test directly. */
 static void xl6IrCgenPlanStackCleanupBranches(const XL6_IrModule* module,const XL6_IrFunction* function)
@@ -647,23 +668,28 @@ static int xl6IrCgenEmitFunction(
                 const XL6_IrCgenTextSlot* text=hasLocalText
                     ? xl6IrCgenTextSlot(module,xl6IrStorageGet(module,released)) : NULL;
                 if (text) {
-                    if (text->borrowed || text->skipRelease==j+2) {
+                    if (xl6IrCgenTextReleaseOmitted(text,j+1)) {
                         xl6OutputPrintf(out,"    v%u=xl6ErrorScopeCompleteLeafCleanupV1();\n",outcome);
                     } else {
                         /* Releasing an XRT buffer invokes no language destructor. Preserve
                          * the full transaction if a diagnostic is already active. If the
                          * allocator reports a new diagnostic, capture it before draining. */
-                        xl6OutputPuts("    if (xrtGetError()==NULL) {\n",out);
+                        bool checked=!hasReadLoop &&
+                            xl6IrCgenTextReleaseAfterCheckedLength(module,function,block,j,text);
+                        xl6OutputPuts(checked ? "    {\n" : "    if (xrtGetError()==NULL) {\n",out);
                         xl6IrCgenEmitTextRelease(out,text,j+1);
                         xl6OutputPrintf(out,"      if (xrtGetError()==NULL) v%u=xl6ErrorScopeCompleteLeafCleanupV1();\n"
                             "      else { xerror* release_error=xrtTakeError();\n"
                             "        if (!xl6ErrorScopeBegin(&xlir_unwind)) abort();\n"
                             "        xrtSetErrorTake(release_error); xl6ErrorScopeCaptureFailure(&xlir_unwind);\n",outcome);
                         ok=xl6IrCgenEmitErrorStateInstruction(out,module,instruction+3);
-                        xl6OutputPuts("      }\n    } else {\n",out);
-                        for (size_t step=0;ok && step<4;++step)
-                            ok=xl6IrCgenEmitInstruction(out,module,function,instruction+step,closure,j+step,diags,
-                                false,0,&localOwner,shortTextViews);
+                        xl6OutputPuts("      }\n",out);
+                        if (!checked) {
+                            xl6OutputPuts("    } else {\n",out);
+                            for (size_t step=0;ok && step<4;++step)
+                                ok=xl6IrCgenEmitInstruction(out,module,function,instruction+step,closure,j+step,diags,
+                                    false,0,&localOwner,shortTextViews);
+                        }
                         if (!ok) break;
                         xl6OutputPuts("    }\n",out);
                     }

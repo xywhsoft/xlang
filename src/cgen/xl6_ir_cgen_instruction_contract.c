@@ -28,6 +28,7 @@ typedef struct XL6_IrCgenArraySlot {
 typedef struct XL6_IrCgenTextSlot {
     size_t skipRelease;
     XL6_SymbolId owner;
+    XL6_IrBlockId checkedLengthSuccess;
     bool borrowed;
 } XL6_IrCgenTextSlot;
 

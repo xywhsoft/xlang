@@ -461,6 +461,10 @@ static bool xl6IrCgenPlanUnboxedText(const XL6_IrModule* module,const XL6_IrFunc
             xl6IrCallInstructionErrorPhysicalAbi(module,read)==XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR) {
             table->textValues[proof.load->result]=omit;
             table->textValues[read->result]=(XL6_IrCgenTextValue){owner,XL6_TEXT_VALUE_LENGTH};
+            if (read+1 < module->instructions+end &&
+                read[1].trueTarget != read[1].falseTarget &&
+                xl6IrCgenUniqueCheckedSuccess(module,function,read+1,read->result))
+                table->textSlots[slot-module->storages].checkedLengthSuccess=read[1].trueTarget;
             if (read->operandCount==2) {
                 XL6_IrValueId limit=module->operands[read->firstOperand+1];
                 const XL6_IrInstruction* definition=xl6IrCgenValueDefinition(module,limit,NULL);
@@ -518,9 +522,14 @@ static int xl6IrCgenEmitTextValue(XL6_Output* out,const XL6_IrModule* module,
     return !xl6OutputHasFailed(out);
 }
 
+static bool xl6IrCgenTextReleaseOmitted(const XL6_IrCgenTextSlot* slot,size_t instructionIndex)
+{
+    return slot->borrowed || slot->skipRelease==instructionIndex+1;
+}
+
 static void xl6IrCgenEmitTextRelease(XL6_Output* out,const XL6_IrCgenTextSlot* slot,size_t instructionIndex)
 {
-    if (slot->borrowed || slot->skipRelease==instructionIndex+1) return;
+    if (xl6IrCgenTextReleaseOmitted(slot,instructionIndex)) return;
     unsigned owner=slot->owner;
     xl6OutputPrintf(out,"    { xlir_string detached=s%u; s%u=(xlir_string){0};\n"
         "      if (detached.Data) xlir_string_drop(detached); }\n",owner,owner);
