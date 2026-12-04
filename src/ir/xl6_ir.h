@@ -8120,10 +8120,10 @@ XL6_IrOperandOwnership xl6IrInstructionOperandOwnership(
 int xl6IrVerifyOwnerConsumption(const XL6_IrModule* module, XL6_DiagList* diags);
 /* Lowered SSA availability and managed borrow protection across CFG edges. */
 int xl6IrVerifyValueLifetimes(const XL6_IrModule* module, XL6_DiagList* diags);
-/* Discover a loop or a forward chain of checked reads on one stable native
+/* Discover a loop or a forward region of checked reads on one stable native
  * receiver in verified XLIR. The caller supplies one byte per block.
  * On success, exactly the member blocks are nonzero. */
-bool xl6IrForeignReadLoop(const XL6_IrModule*,const XL6_IrFunction*,size_t callIndex,unsigned char*,bool forwardChain);
+bool xl6IrForeignReadLoop(const XL6_IrModule*,const XL6_IrFunction*,size_t callIndex,unsigned char*,bool forward);
 typedef struct XL6_IrLocalForeignOwner {
     size_t parent;
     bool escapes, rawBytes, rawCall;

@@ -313,16 +313,89 @@ static void xl6IrCgenPlanBoundedReadExpr(const XL6_IrModule* module,
     }
 }
 
-static bool xl6IrCgenForwardControlFlow(const XL6_IrModule* module,const XL6_IrFunction* function)
+enum { XL6_CGEN_READ_MEMBER=1, XL6_CGEN_READ_CALL=2, XL6_CGEN_READ_EXIT=4 };
+
+static bool xl6IrCgenHasBackwardEdge(const XL6_IrModule* module,const XL6_IrFunction* function)
 {
     for (size_t b=function->firstBlock;b<function->firstBlock+function->blockCount;++b) {
         const XL6_IrBlock* block=&module->blocks[b];
         if (!block->instructionCount) continue;
         const XL6_IrInstruction* end=&module->instructions[block->firstInstruction+block->instructionCount-1];
-        if (end->trueTarget && end->trueTarget<=b+1) return false;
-        if (end->kind==XL6_IR_INSTR_BRANCH && end->falseTarget && end->falseTarget<=b+1) return false;
+        if (end->trueTarget && end->trueTarget<=b+1) return true;
+        if (end->kind==XL6_IR_INSTR_BRANCH && end->falseTarget && end->falseTarget<=b+1) return true;
     }
-    return true;
+    return false;
+}
+
+static unsigned char* xl6IrCgenPlanNativeReads(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrLocalForeignPlan* localOwner)
+{
+    unsigned char* candidate=NULL;
+    unsigned char* readBlocks=NULL;
+    bool found=false;
+    /* Give a loop first use of its reads, then share the remaining forward
+     * paths. One scope record serves all disjoint regions in the function. */
+    for (unsigned pass=0;pass<2;++pass) {
+        bool forward=pass!=0;
+        size_t unplanned=0;
+        for (size_t b=0;b<function->blockCount;++b) {
+            if (readBlocks && (readBlocks[b]&XL6_CGEN_READ_MEMBER)) continue;
+            const XL6_IrBlock* block=&module->blocks[function->firstBlock+b];
+            if (block->instructionCount<2) continue;
+            size_t site=block->firstInstruction+block->instructionCount-2;
+            const XL6_IrInstruction* call=&module->instructions[site];
+            if (call->kind!=XL6_IR_INSTR_CALL || !call->operandCount) continue;
+            const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,call->targetSymbol);
+            if (!target || target->kind!=XL6_IR_CALL_TARGET_EXTERN_C ||
+                target->executionBoundaryAbi!=XL6_IR_CALL_EXECUTION_FOREIGN_NONBLOCKING ||
+                target->outputResultAbi!=XL6_IR_CALL_OUTPUT_RESULT_INT_STATUS) continue;
+            size_t receiver;
+            const XL6_IrInstruction* input=xl6IrCgenValueDefinition(module,module->operands[call->firstOperand],&receiver);
+            if (!input || xl6IrLocalForeignInstruction(localOwner,receiver)) continue;
+            if (!candidate) {
+                if (!forward) forward=!xl6IrCgenHasBackwardEdge(module,function);
+                candidate=calloc(function->blockCount,1);
+            }
+            if (!readBlocks) readBlocks=calloc(function->blockCount,1);
+            if (!candidate || !readBlocks) break;
+            if (!xl6IrForeignReadLoop(module,function,site,candidate,forward)) {
+                ++unplanned;
+                continue;
+            }
+
+            bool overlaps=false;
+            for (size_t m=0;m<function->blockCount;++m) {
+                if (!(candidate[m]&XL6_CGEN_READ_MEMBER)) continue;
+                /* A forward entry can release the preceding region before
+                 * reusing the same scope record for its own first read. */
+                if (readBlocks[m] && !(forward && m==b && readBlocks[m]==XL6_CGEN_READ_EXIT)) {
+                    overlaps=true;break;
+                }
+                const XL6_IrBlock* member=&module->blocks[function->firstBlock+m];
+                const XL6_IrInstruction* term=&module->instructions[member->firstInstruction+member->instructionCount-1];
+                XL6_IrBlockId edges[]={term->trueTarget,term->falseTarget};
+                for (size_t e=0;e<2;++e) {
+                    if (edges[e]<=function->firstBlock || edges[e]>function->firstBlock+function->blockCount) continue;
+                    size_t to=edges[e]-function->firstBlock-1;
+                    if (!(candidate[to]&XL6_CGEN_READ_MEMBER)) {
+                        candidate[to]|=XL6_CGEN_READ_EXIT;
+                        overlaps|=(readBlocks[to]&XL6_CGEN_READ_MEMBER)!=0;
+                    }
+                }
+            }
+            if (overlaps) {
+                ++unplanned;
+                continue;
+            }
+            found=true;
+            for (size_t m=0;m<function->blockCount;++m) readBlocks[m]|=candidate[m];
+        }
+        if (forward || !candidate || !readBlocks || unplanned<2) break;
+    }
+    free(candidate);
+    if (found) return readBlocks;
+    free(readBlocks);
+    return NULL;
 }
 
 static XL6_IrCgenBoundedReadBlock* xl6IrCgenPlanBoundedReadBlocks(const XL6_IrModule* module,
@@ -375,7 +448,7 @@ typedef struct XL6_IrCgenTextLoop {
 /* Only version the ordinary scalar backedge. The checked body has one
  * exact length observation, a stable direct view and no other effects. */
 static bool xl6IrCgenPlanTextLoop(const XL6_IrModule* module,const XL6_IrFunction* function,
-    size_t header,XL6_IrCgenTextLoop* loop)
+    size_t header,const unsigned char* readBlocks,XL6_IrCgenTextLoop* loop)
 {
     if (module->blocks[header].instructionCount!=4 ||
         header+3>=function->firstBlock+function->blockCount) return false;
@@ -391,6 +464,12 @@ static bool xl6IrCgenPlanTextLoop(const XL6_IrModule* module,const XL6_IrFunctio
     if (!branch || length[1].trueTarget==length[1].falseTarget) return false;
     const XL6_IrBlock* normal=xl6IrCgenUniqueCheckedSuccess(module,function,length+1,length->result);
     if (!normal || !normal->instructionCount) return false;
+    if (readBlocks) {
+        size_t offset=header-function->firstBlock;
+        size_t normalOffset=(size_t)(normal-module->blocks)-function->firstBlock;
+        if ((readBlocks[offset] | readBlocks[offset+1] | readBlocks[offset+2] |
+            readBlocks[normalOffset])&XL6_CGEN_READ_MEMBER) return false;
+    }
     const XL6_IrInstruction* next=&module->instructions[normal->firstInstruction+normal->instructionCount-1];
     if (next->kind!=XL6_IR_INSTR_JUMP || next->trueTarget!=header+3) return false;
 
@@ -595,59 +674,11 @@ static int xl6IrCgenEmitFunction(
         free(localOwner.owners);
         return xl6IrCgenDiag(diags,module,function->declaration,"XLIR raw native return proof changed during emission");
     }
-    enum { READ_MEMBER=1, READ_CALL=2, READ_EXIT=4 };
-    bool hasReadLoop=false,needsQueues=false;
+    bool needsQueues=false;
     unsigned char* readBlocks=NULL;
     if (options && options->staticNativeReadLoops && !options->debugMode &&
         function->kind==XL6_IR_FUNCTION_USER && !closure) {
-        unsigned char* candidate=NULL;
-        bool forwardChain=false;
-        for (size_t b=0;b<function->blockCount;++b) {
-            if (readBlocks && (readBlocks[b]&READ_MEMBER)) continue;
-            const XL6_IrBlock* block=&module->blocks[function->firstBlock+b];
-            if (block->instructionCount<2) continue;
-            i=block->firstInstruction+block->instructionCount-2;
-            const XL6_IrInstruction* call=&module->instructions[i];
-            if (call->kind!=XL6_IR_INSTR_CALL || !call->operandCount) continue;
-            const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,call->targetSymbol);
-            if (!target || target->kind!=XL6_IR_CALL_TARGET_EXTERN_C ||
-                target->executionBoundaryAbi!=XL6_IR_CALL_EXECUTION_FOREIGN_NONBLOCKING ||
-                target->outputResultAbi!=XL6_IR_CALL_OUTPUT_RESULT_INT_STATUS) continue;
-            size_t receiver;
-            const XL6_IrInstruction* input=xl6IrCgenValueDefinition(module,module->operands[call->firstOperand],&receiver);
-            if (!input || xl6IrLocalForeignInstruction(&localOwner,receiver)) continue;
-            if (!candidate) {
-                candidate=calloc(function->blockCount,1);
-                /* Preserve the existing scalar loop and local storage paths. */
-                forwardChain=!hasLocalText && !hasPrivateArrays && !localOwner.owners &&
-                    xl6IrCgenForwardControlFlow(module,function);
-            }
-            if (!readBlocks) readBlocks=calloc(function->blockCount,1);
-            if (!candidate || !readBlocks) break;
-            if (!xl6IrForeignReadLoop(module,function,i,candidate,forwardChain)) continue;
-
-            /* Share the scope across disjoint regions and clear it on exit. */
-            bool overlaps=false;
-            for (size_t m=0;m<function->blockCount;++m) {
-                if (!(candidate[m]&READ_MEMBER)) continue;
-                if (readBlocks[m]) { overlaps=true; break; }
-                const XL6_IrBlock* member=&module->blocks[function->firstBlock+m];
-                const XL6_IrInstruction* term=&module->instructions[member->firstInstruction+member->instructionCount-1];
-                XL6_IrBlockId edges[]={term->trueTarget,term->falseTarget};
-                for (size_t e=0;e<2;++e) {
-                    if (edges[e]<=function->firstBlock || edges[e]>function->firstBlock+function->blockCount) continue;
-                    size_t to=edges[e]-function->firstBlock-1;
-                    if (!(candidate[to]&READ_MEMBER)) {
-                        candidate[to]|=READ_EXIT;
-                        overlaps|=(readBlocks[to]&READ_MEMBER)!=0;
-                    }
-                }
-            }
-            if (overlaps) continue;
-            hasReadLoop=true;
-            for (size_t m=0;m<function->blockCount;++m) readBlocks[m]|=candidate[m];
-        }
-        free(candidate);
+        readBlocks=xl6IrCgenPlanNativeReads(module,function,&localOwner);
         for (size_t b=0;b<function->blockCount && !needsQueues;++b) {
             const XL6_IrBlock* block=&module->blocks[function->firstBlock+b];
             for (i=block->firstInstruction;i<block->firstInstruction+block->instructionCount;++i) {
@@ -658,16 +689,16 @@ static int xl6IrCgenEmitFunction(
                 if (!declaration || (!xl6ForeignValueOutputIsStatusLeaf(declaration->foreignCall.valueOutput) &&
                     declaration->foreignCall.borrowedViewResult!=XL6_FOREIGN_VIEW_RESULT_LOCAL_STATUS_LEAF)) continue;
                 size_t receiver;
-                if ((hasReadLoop && (readBlocks[b]&READ_CALL) && i+2==block->firstInstruction+block->instructionCount) ||
+                if ((readBlocks && (readBlocks[b]&XL6_CGEN_READ_CALL) && i+2==block->firstInstruction+block->instructionCount) ||
                     (xl6IrCgenValueDefinition(module,module->operands[site->firstOperand],&receiver) &&
                     xl6IrLocalForeignInstruction(&localOwner,receiver))) { needsQueues=true; break; }
             }
         }
     }
     /* A native read-loop exit can emit work before the first IR instruction. */
-    if (hasLocalText) xl6IrCgenPlanTextDiagnostics(module,function,hasReadLoop ? readBlocks : NULL,READ_EXIT);
+    if (hasLocalText) xl6IrCgenPlanTextDiagnostics(module,function,readBlocks,XL6_CGEN_READ_EXIT);
     XL6_IrCgenBoundedReadBlock* boundedReadBlocks=(localOwner.owners || hasPrivateArrays)
-        ? xl6IrCgenPlanBoundedReadBlocks(module,function,&localOwner,hasReadLoop ? readBlocks : NULL) : NULL;
+        ? xl6IrCgenPlanBoundedReadBlocks(module,function,&localOwner,readBlocks) : NULL;
     for ( i = 0; i < module->storageCount; ++i ) {
         const XL6_IrStorage* storage = &module->storages[i];
         /* The verified finalizer has no local storage. Its root declaration
@@ -747,13 +778,14 @@ static int xl6IrCgenEmitFunction(
             }
         }
     }
-    if (hasReadLoop) xl6OutputPuts("    XL6_ForeignViewCallV1 native_view_0 = {0};\n",out);
-    if (hasReadLoop || needsQueues) xl6OutputPuts("    XL6_ForeignReadLoopQueuesV1 native_read_queues = {0};\n",out);
+    if (readBlocks) xl6OutputPuts("    XL6_ForeignViewCallV1 native_view_0 = {0};\n",out);
+    if (readBlocks || needsQueues) xl6OutputPuts("    XL6_ForeignReadLoopQueuesV1 native_read_queues = {0};\n",out);
     int ok=1;
     xl6OutputPrintf(out, "    goto b%u;\n", (unsigned int)function->entryBlock);
     for ( i = function->firstBlock; ok && i < function->firstBlock + function->blockCount; ++i ) {
         const XL6_IrBlock* block = &module->blocks[i];
         size_t blockOffset=i-function->firstBlock;
+        unsigned char readFlags=readBlocks ? readBlocks[blockOffset] : 0;
         const XL6_IrCgenBoundedReadBlock* raw=boundedReadBlocks ? &boundedReadBlocks[blockOffset] : NULL;
         if ((raw && raw->inlined) ||
             xl6IrCgenDiscardByteLoopFailure(module, function, (XL6_IrBlockId)(i + 1))) continue;
@@ -767,11 +799,14 @@ static int xl6IrCgenEmitFunction(
         /* A label must precede a statement in C11. The first IR operation
          * may declare a call/error carrier, so use a null statement. */
         xl6OutputPrintf(out, "b%lu:;\n", (unsigned long)(i + 1));
-        if (hasReadLoop && (readBlocks[i-function->firstBlock]&READ_EXIT))
+        if (readFlags&XL6_CGEN_READ_EXIT)
             xl6OutputPuts("    if (native_view_0.self) xl6ForeignViewReadLoopLeaveV1(&native_view_0);\n",out);
+        /* An unmarked block has no live read pin. An exit block has just
+         * released it, so unrelated fast edges may bypass empty exits. */
+        bool retainedRead=(readFlags&XL6_CGEN_READ_MEMBER)!=0;
         XL6_IrCgenTextLoop textLoop;
-        if (shortTextViews && !hasLocalText && !hasPrivateArrays && !hasReadLoop && !localOwner.owners &&
-            xl6IrCgenPlanTextLoop(module,function,i,&textLoop) &&
+        if (shortTextViews && !hasLocalText && !hasPrivateArrays && !retainedRead && !localOwner.owners &&
+            xl6IrCgenPlanTextLoop(module,function,i,readBlocks,&textLoop) &&
             !(ok=xl6IrCgenEmitTextLoop(out,module,function,&textLoop,diags,&localOwner))) break;
         for ( j = block->firstInstruction; j < block->firstInstruction + block->instructionCount; ++j ) {
             const XL6_IrInstruction* instruction = &module->instructions[j];
@@ -787,7 +822,7 @@ static int xl6IrCgenEmitFunction(
                 j+1==block->firstInstruction+block->instructionCount) {
                 XL6_IrBlockId following=(XL6_IrBlockId)(i+2);
                 if (instruction->kind==XL6_IR_INSTR_JUMP && instruction->trueTarget==following) continue;
-                XL6_IrBlockId success=hasPrivateArrays && !hasReadLoop
+                XL6_IrBlockId success=hasPrivateArrays && !retainedRead
                     ? xl6IrCgenFoldedStackCountSuccess(module,function,instruction) : 0;
                 if (success) {
                     if (success!=following) xl6OutputPrintf(out,"    goto b%u;\n",(unsigned)success);
@@ -798,7 +833,7 @@ static int xl6IrCgenEmitFunction(
                     xl6IrCgenEmitScalarBranch(out,module,instruction,following);
                     continue;
                 }
-                const XL6_IrInstruction* backedge=hasReadLoop ? NULL :
+                const XL6_IrInstruction* backedge=retainedRead ? NULL :
                     xl6IrCgenScalarLoopBackedge(module,function,i,instruction);
                 if (backedge) {
                     xl6IrCgenEmitScalarBranch(out,module,backedge,following);
@@ -829,7 +864,7 @@ static int xl6IrCgenEmitFunction(
                         /* Releasing an XRT buffer invokes no language destructor. Preserve
                          * the full transaction if a diagnostic is already active. If the
                          * allocator reports a new diagnostic, capture it before draining. */
-                        bool checked=!hasReadLoop &&
+                        bool checked=!readFlags &&
                             xl6IrCgenTextReleaseAfterCheckedLength(module,function,block,j,text);
                         xl6OutputPuts(checked ? "    {\n" : "    if (xrtGetError()==NULL) {\n",out);
                         xl6IrCgenEmitTextRelease(out,text,j+1);
@@ -903,7 +938,7 @@ static int xl6IrCgenEmitFunction(
             }
             if ( !xl6IrCgenEmitInstruction(
                     out, module, function, instruction, closure, j, diags,
-                    hasReadLoop && (readBlocks[i-function->firstBlock]&READ_CALL) &&
+                    (readFlags&XL6_CGEN_READ_CALL) &&
                     j+2==block->firstInstruction+block->instructionCount,leafSuccess,&localOwner,shortTextViews,
                     directStringRelease) ) { ok=0;break; }
         }

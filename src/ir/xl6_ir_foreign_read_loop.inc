@@ -95,10 +95,16 @@ static size_t xl6IrForeignReadLoopEdge(const XL6_IrFunction* function,XL6_IrBloc
         ? target-function->firstBlock-1 : SIZE_MAX;
 }
 
-bool xl6IrForeignReadLoop(const XL6_IrModule* module,const XL6_IrFunction* function,
-    size_t callIndex,unsigned char* blocks,bool forwardChain)
+static void xl6IrForeignReadEdges(const XL6_IrFunction* function,const XL6_IrInstruction* term,size_t edges[2])
 {
-    enum { PLAIN=1, REACHES_CALL=2, FROM_CALL=4, READ_CALL=8, CHECK=16 };
+    edges[0]=xl6IrForeignReadLoopEdge(function,term->trueTarget);
+    edges[1]=term->kind==XL6_IR_INSTR_BRANCH ? xl6IrForeignReadLoopEdge(function,term->falseTarget) : SIZE_MAX;
+}
+
+bool xl6IrForeignReadLoop(const XL6_IrModule* module,const XL6_IrFunction* function,
+    size_t callIndex,unsigned char* blocks,bool forward)
+{
+    enum { PLAIN=1, REACHES_CALL=2, FROM_CALL=4, READ_CALL=8, CHECK=16, BACKWARD_TARGET=32 };
     const XL6_IrInstruction* call=&module->instructions[callIndex];
     if (!xl6IrForeignReadLoopTarget(module,call)) return false;
     const XL6_IrInstruction* receiver=xl6IrValueDefinition(module,module->operands[call->firstOperand],NULL);
@@ -117,6 +123,11 @@ bool xl6IrForeignReadLoop(const XL6_IrModule* module,const XL6_IrFunction* funct
         if (!block->instructionCount) continue;
         size_t end=block->firstInstruction+block->instructionCount;
         const XL6_IrInstruction* term=&module->instructions[end-1];
+        if (forward && (term->kind==XL6_IR_INSTR_JUMP || term->kind==XL6_IR_INSTR_BRANCH || term->kind==XL6_IR_INSTR_ERROR_TEST)) {
+            size_t next[2];xl6IrForeignReadEdges(function,term,next);
+            for (size_t e=0;e<2;++e)
+                if (next[e]!=SIZE_MAX && next[e]<=b) blocks[next[e]]|=BACKWARD_TARGET;
+        }
         bool checkBlock=term->kind==XL6_IR_INSTR_ERROR_TEST,callBlock=false;
         if (checkBlock) {
             if (block->instructionCount<2) continue;
@@ -137,57 +148,79 @@ bool xl6IrForeignReadLoop(const XL6_IrModule* module,const XL6_IrFunction* funct
             if (!xl6IrForeignReadLoopPlain(module,function,instruction)) { plain=false; break; }
         }
         if (plain) {
-            blocks[b]=PLAIN | (checkBlock ? CHECK : 0) | (callBlock ? READ_CALL : 0);
+            blocks[b]|=PLAIN | (checkBlock ? CHECK : 0) | (callBlock ? READ_CALL : 0);
             if (callBlock && callIndex==end-2) entry=b;
         }
     }
     if (entry==SIZE_MAX) return false;
-    if (forwardChain) {
-        /* Reuse the pin only up to the last read on the forward success
-         * chain. Branches, unrelated effects and cleanup end this chain. */
-        size_t last=entry;
-        for (size_t b=entry;;) {
-            blocks[b]|=FROM_CALL;
-            if (blocks[b]&READ_CALL) last=b;
+    if (forward) {
+        /* Bound every path between reads. A plain loop can use its own
+         * scalar backedge without retaining the native view across it. */
+        for (size_t b=function->blockCount;b>entry;) {
+            --b;
+            if (!(blocks[b]&PLAIN)) continue;
+            /* An unrelated loop owns its entry test, including zero trips. */
+            if (blocks[b]&BACKWARD_TARGET) {
+                blocks[b]=0;
+                continue;
+            }
             const XL6_IrBlock* block=&module->blocks[function->firstBlock+b];
             const XL6_IrInstruction* term=&module->instructions[block->firstInstruction+block->instructionCount-1];
-            if (term->kind!=XL6_IR_INSTR_JUMP && term->kind!=XL6_IR_INSTR_ERROR_TEST) break;
-            size_t next=xl6IrForeignReadLoopEdge(function,term->trueTarget);
-            if (next==SIZE_MAX || next<=b || !(blocks[next]&PLAIN)) break;
-            b=next;
+            size_t next[2];xl6IrForeignReadEdges(function,term,next);
+            if ((next[0]!=SIZE_MAX && next[0]<=b) || (next[1]!=SIZE_MAX && next[1]<=b)) {
+                blocks[b]=0;
+                continue;
+            }
+            if (blocks[b]&READ_CALL) blocks[b]|=REACHES_CALL;
+            for (size_t e=0;e<2;++e)
+                if (next[e]!=SIZE_MAX && (blocks[next[e]]&REACHES_CALL)) blocks[b]|=REACHES_CALL;
         }
-        if (last==entry) return false;
-        for (size_t b=0;b<function->blockCount;++b)
-            blocks[b]=b<=last && (blocks[b]&FROM_CALL) ? (blocks[b]&READ_CALL ? 3 : 1) : 0;
-        return true;
-    }
-    blocks[entry]|=REACHES_CALL|FROM_CALL;
-    bool changed;
-    do {
-        changed=false;
-        for (size_t b=0;b<function->blockCount;++b) {
-            if (!blocks[b]) continue;
+        if (!(blocks[entry]&REACHES_CALL)) return false;
+        blocks[entry]|=FROM_CALL;
+        for (size_t b=entry;b<function->blockCount;++b) {
+            if (!(blocks[b]&FROM_CALL)) continue;
             const XL6_IrBlock* block=&module->blocks[function->firstBlock+b];
             const XL6_IrInstruction* term=&module->instructions[block->firstInstruction+block->instructionCount-1];
-            size_t next[]={xl6IrForeignReadLoopEdge(function,term->trueTarget),
-                blocks[b]&CHECK ? SIZE_MAX : xl6IrForeignReadLoopEdge(function,term->falseTarget)};
-            for (size_t e=0;e<2;++e) {
-                if (next[e]==SIZE_MAX || !blocks[next[e]]) continue;
-                if ((blocks[next[e]]&REACHES_CALL) && !(blocks[b]&REACHES_CALL)) {
-                    blocks[b]|=REACHES_CALL;changed=true;
-                }
-                if ((blocks[b]&FROM_CALL) && !(blocks[next[e]]&FROM_CALL)) {
-                    blocks[next[e]]|=FROM_CALL;changed=true;
+            size_t next[2];xl6IrForeignReadEdges(function,term,next);
+            for (size_t e=0;e<2;++e)
+                if (next[e]!=SIZE_MAX && (blocks[next[e]]&REACHES_CALL)) blocks[next[e]]|=FROM_CALL;
+        }
+        for (size_t b=entry;b<function->blockCount;++b) {
+            if ((blocks[b]&(CHECK|FROM_CALL))!=(CHECK|FROM_CALL)) continue;
+            const XL6_IrBlock* block=&module->blocks[function->firstBlock+b];
+            const XL6_IrInstruction* term=&module->instructions[block->firstInstruction+block->instructionCount-1];
+            size_t failure=xl6IrForeignReadLoopEdge(function,term->falseTarget);
+            if (failure!=SIZE_MAX && (blocks[failure]&FROM_CALL)) return false;
+        }
+    } else {
+        blocks[entry]|=REACHES_CALL|FROM_CALL;
+        bool changed;
+        do {
+            changed=false;
+            for (size_t b=0;b<function->blockCount;++b) {
+                if (!blocks[b]) continue;
+                const XL6_IrBlock* block=&module->blocks[function->firstBlock+b];
+                const XL6_IrInstruction* term=&module->instructions[block->firstInstruction+block->instructionCount-1];
+                size_t next[2];xl6IrForeignReadEdges(function,term,next);
+                for (size_t e=0;e<2;++e) {
+                    if (next[e]==SIZE_MAX || !blocks[next[e]]) continue;
+                    if ((blocks[next[e]]&REACHES_CALL) && !(blocks[b]&REACHES_CALL)) {
+                        blocks[b]|=REACHES_CALL;changed=true;
+                    }
+                    if ((blocks[b]&FROM_CALL) && !(blocks[next[e]]&FROM_CALL)) {
+                        blocks[next[e]]|=FROM_CALL;changed=true;
+                    }
                 }
             }
-        }
-    } while (changed);
-    size_t members=0;
+        } while (changed);
+    }
+    size_t members=0,reads=0;
     for (size_t b=0;b<function->blockCount;++b) {
         bool member=(blocks[b]&(REACHES_CALL|FROM_CALL))==(REACHES_CALL|FROM_CALL);
+        if (member && (blocks[b]&READ_CALL)) ++reads;
         blocks[b]=member ? (blocks[b]&READ_CALL ? 3 : 1) : 0;
         members+=member;
     }
     /* A checked call has a distinct success continuation. */
-    return members>1;
+    return forward ? reads>1 : members>1;
 }

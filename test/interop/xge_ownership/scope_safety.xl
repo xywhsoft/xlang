@@ -14,6 +14,18 @@ func readAdjacentIds(xge.Shape shape) as int
  return first+int(shape.idGet())
 end
 
+func readIdsWithTextLoop(xge.Shape shape,string label,int count) as int
+ int total=int(shape.idGet())
+ if count>0 then
+  total+=int(shape.idGet())
+ end
+ total+=int(shape.idGet())
+ for i in range(count)
+  total+=string.byteLen(label,i&3)
+ end
+ return total
+end
+
 func readReboundIds(xge.Shape first,xge.Shape second) as int
  auto shape=first
  int total=int(shape.idGet())+int(shape.idGet())
@@ -331,6 +343,8 @@ func main(...) as int
  assert readIds(shape,1)==7
  assert readIds(shape,16)==112
  assert readAdjacentIds(shape)==14
+ assert readIdsWithTextLoop(shape,"read",0)==14
+ assert readIdsWithTextLoop(shape,"read",4)==27
  assert writeIds(shape)==6
  shape.id(c_uint(7))
  shape.moveTo(0,0)
