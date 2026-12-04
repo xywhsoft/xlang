@@ -31494,8 +31494,8 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
                         "XLIR resolved protocol setter has no canonical CallSite");
                     return XL6_IR_VALUE_INVALID;
                 }
-                (void)xl6IrLowerResolvedSyntaxCall(
-                    ctx, id, node, setterSite);
+                if (!xl6IrLowerLocalStreamMethod(ctx, id, node, setterSite, &result))
+                    (void)xl6IrLowerResolvedSyntaxCall(ctx, id, node, setterSite);
                 return ctx->failed ? XL6_IR_VALUE_INVALID : 0;
             }
             if ( node->opcode == XL6_IR_OPCODE_NULL_COALESCE ) {
@@ -31651,6 +31651,7 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
                     "XLIR resolved index protocol has no canonical CallSite");
                 return XL6_IR_VALUE_INVALID;
             }
+            if (xl6IrLowerLocalStreamMethod(ctx, id, node, syntaxSite, &result)) return result;
             return xl6IrLowerResolvedSyntaxCall(
                 ctx, id, node, syntaxSite);
         }

@@ -250,6 +250,34 @@ static const XL6_IrCallTarget* xl6IrLocalStreamMethod(
 
 #include "src/ir/xl6_ir_local_pattern.c"
 
+static const XL6_IrCallTarget* xl6IrLocalBufferForwardingMethod(
+    const XL6_IrModule* module, const XL6_IrCallTarget* target)
+{
+    const XL6_IrNode* decl = xl6IrNodeGet(module, target->declaration);
+    const XL6_IrNode* body = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 3));
+    const XL6_IrNode* statement = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, body, 0));
+    const XL6_IrType* owner = xl6IrTypeGet(&module->types, target->parameterTypes[0]);
+    const XL6_IrNode* classDecl = xl6IrNodeGet(module, xl6IrBuildEnclosingClass(module, target->declaration));
+    if (!owner || !classDecl || classDecl->symbol != owner->nominalSymbol ||
+        !target->parameterAbis || target->parameterAbis[0] != XL6_IR_PARAMETER_ABI_BORROW ||
+        !decl || decl->sourceKind != XL6_AST_FUNC || !body || body->kind != XL6_IR_NODE_BLOCK ||
+        body->childCount != 1 || !statement || statement->childCount != 1 || !target->parameterLifetimes ||
+        statement->sourceKind != (target->returnType ? XL6_AST_RETURN : XL6_AST_EXPR_STMT)) return NULL;
+    const XL6_IrCallSite* site = xl6IrCallSiteGet(module, xl6IrLocalStreamChild(module, statement, 0));
+    const XL6_IrCallTarget* native = site ? xl6IrCallTargetGet(module, site->targetSymbol) : NULL;
+    const XL6_IrNode* self = site ? xl6IrNodeGet(module, site->receiver) : NULL;
+    if (!self || self->kind != XL6_IR_NODE_NAME ||
+        self->targetSymbol != target->parameterLifetimes[0].sourceSymbol ||
+        self->storageType != target->parameterTypes[0] ||
+        !native || !native->parameterCount || !native->parameterTypes ||
+        native->parameterTypes[0] != target->parameterTypes[0] ||
+        site->resultType != native->returnType ||
+        native->returnType != (target->returnType ? target->returnType : xl6IrFindCanonicalBoolType(module)) ||
+        !xl6IrLocalForwardArguments(module, site,
+            xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 1)), native, 1, 0)) return NULL;
+    return xl6IrLocalLeafMethod(module, native, XL6_IR_TYPE_LOCAL_BUFFER);
+}
+
 int xl6IrLocalStreamCallGet(
     const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
 {
@@ -259,7 +287,8 @@ int xl6IrLocalStreamCallGet(
     if (!call->target || call->site->dispatchKind != XL6_IR_CALL_DISPATCH_DIRECT ||
         call->site->argumentCount != call->site->fixedParameterCount ||
         call->site->argumentCount > XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT ||
-        call->site->receiverGate != XL6_IR_CALL_RECEIVER_UNCONDITIONAL ||
+        call->site->receiverGate != XL6_IR_CALL_RECEIVER_UNCONDITIONAL || call->site->preparedGetter ||
+        (call->site->receiver && call->site->receiverEvaluationIndex > call->site->argumentCount) ||
         call->site->variadicAbi != XL6_IR_CALL_VARIADIC_NONE)
         return 0;
     size_t offset = call->site->receiver ? 1 : 0;
@@ -282,6 +311,16 @@ int xl6IrLocalStreamCallGet(
     if (call->site->resultType != call->target->returnType ||
         call->target->parameterCount != call->site->argumentCount + offset ||
         call->target->parameterCount > XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT) return 0;
+    if (call->ownerKind == XL6_IR_TYPE_LOCAL_BUFFER && offset &&
+        call->target->kind == XL6_IR_CALL_TARGET_INTERNAL) {
+        const XL6_IrNode* syntax = xl6IrNodeGet(module, origin);
+        if (!syntax || (syntax->kind == XL6_IR_NODE_INDEX &&
+                (syntax->sourceKind != XL6_AST_INDEX || syntax->indexReceiverGate != XL6_IR_INDEX_RECEIVER_UNCONDITIONAL)) ||
+            (syntax->kind == XL6_IR_NODE_ASSIGN &&
+                (syntax->opcode != XL6_IR_OPCODE_INVALID || syntax->lvalueKind != XL6_SEM_LVALUE_INDEX))) return 0;
+        call->native = xl6IrLocalBufferForwardingMethod(module, call->target);
+        return call->native != NULL;
+    }
     call->native = offset ?
         xl6IrLocalStreamMethod(module, call->target, call->ownerKind, &call->failure, &call->message) :
         xl6IrLocalStreamFactory(module, call->target, call->ownerKind, &call->localTimeArgument);
@@ -310,7 +349,9 @@ static int xl6IrLocalOwnerReceiverUse(const XL6_IrModule* module, XL6_IrNodeId r
 {
     const XL6_IrNode* node = xl6IrNodeGet(module, receiver);
     const XL6_IrNode* parent = node ? xl6IrNodeGet(module, node->parent) : NULL;
-    if (!parent || parent->kind != XL6_IR_NODE_MEMBER) return 0;
+    if (!parent || (parent->kind != XL6_IR_NODE_MEMBER &&
+            (kind != XL6_IR_TYPE_LOCAL_BUFFER || parent->kind != XL6_IR_NODE_INDEX)) ||
+        xl6IrLocalStreamChild(module, parent, 0) != receiver) return 0;
     XL6_IrLocalStreamCall call;
     if (xl6IrLocalOwnerIsLeaf(kind) && xl6IrLocalStreamCallGet(module, node->parent, &call) &&
         call.ownerKind == kind && call.site->receiver == receiver) return 1;

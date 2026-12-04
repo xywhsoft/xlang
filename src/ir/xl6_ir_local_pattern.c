@@ -30,7 +30,7 @@ static XL6_IrNodeId xl6IrLocalPatternReturned(
         ? xl6IrLocalStreamChild(module, ret, 0) : 0;
 }
 
-static bool xl6IrLocalPatternForward(const XL6_IrModule* module, const XL6_IrCallSite* site,
+static bool xl6IrLocalForwardArguments(const XL6_IrModule* module, const XL6_IrCallSite* site,
     const XL6_IrNode* params, const XL6_IrCallTarget* native, size_t offset, size_t omitPlusOne)
 {
     if (!site || !params || !native || !native->parameterTypes ||
@@ -98,7 +98,7 @@ static const XL6_IrCallTarget* xl6IrLocalPatternFactory(const XL6_IrModule* modu
         if (!forwarded || forwarded->callKind != XL6_SEM_CALL_CONSTRUCTOR || forwarded->receiver ||
             forwarded->resultType != site->resultType) return NULL;
         ctor = xl6IrCallTargetGet(module, forwarded->targetSymbol);
-        if (!xl6IrLocalPatternForward(module, forwarded,
+        if (!xl6IrLocalForwardArguments(module, forwarded,
                 xl6IrNodeGet(module, xl6IrLocalStreamChild(module, wrap, 1)), ctor, 1, 0)) return NULL;
     }
     if (!ctor || ctor->kind != XL6_IR_CALL_TARGET_INTERNAL || ctor->parameterCount != site->argumentCount + 1 ||
@@ -127,7 +127,7 @@ static const XL6_IrCallTarget* xl6IrLocalPatternFactory(const XL6_IrModule* modu
     if (!creation || creation->receiver || creation->resultType != code->type ||
         !xl6IrLocalOwnerNativeFactory(module, native, XL6_IR_TYPE_LOCAL_PATTERN, hasOptions ? 1 : 0) ||
         native->returnType != code->type ||
-        !xl6IrLocalPatternForward(module, creation, params, native, 0, tagIndex + 1)) return NULL;
+        !xl6IrLocalForwardArguments(module, creation, params, native, 0, tagIndex + 1)) return NULL;
     if (hasOptions) {
         const XL6_IrTypeId optionsType = native->parameterTypes[0];
         const XL6_IrClassField* field = xl6IrResidentNativeResourceField(
@@ -157,7 +157,7 @@ static const XL6_IrCallTarget* xl6IrLocalPatternMethod(const XL6_IrModule* modul
         native->parameterTypes[0] != code->type || native->returnType != target->returnType ||
         !xl6IrLocalPatternReceiver(module, xl6IrNodeGet(module, forwarded->receiver), code,
             target->parameterLifetimes[0].sourceSymbol) ||
-        !xl6IrLocalPatternForward(module, forwarded,
+        !xl6IrLocalForwardArguments(module, forwarded,
             xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 1)), native, 1, 0)) return NULL;
     return xl6IrLocalLeafMethod(module, native, XL6_IR_TYPE_LOCAL_PATTERN);
 }

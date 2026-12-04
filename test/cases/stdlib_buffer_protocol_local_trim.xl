@@ -1,0 +1,31 @@
+func edit(string text) as string
+    auto buffer = Buffer(text)
+    assert buffer.length == 2
+    buffer[1] = 99
+    assert buffer[1] == uint8(99)
+    buffer.__setItem__(0, 65)
+    assert buffer.__item__(0) == uint8(65)
+    return buffer.text()
+end
+
+assert edit("ab") == "Ac"
+assert Buffer("abc").length == 3
+assert Buffer("a")[0] == uint8(97)
+
+int order = 0
+func assignmentValue() as int
+    order = order * 10 + 1
+    return 98
+end
+func constructorInput() as string
+    order = order * 10 + 2
+    return "a"
+end
+func indexValue() as int
+    order = order * 10 + 3
+    return 0
+end
+
+// An indexed assignment evaluates its value, receiver and index in that order.
+Buffer(constructorInput())[indexValue()] = assignmentValue()
+assert order == 123
