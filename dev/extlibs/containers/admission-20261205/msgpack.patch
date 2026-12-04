@@ -1,0 +1,126 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -46,0 +47 @@ assert msgpack.toHex(msgpack.encode(epoch)) == "d6ff00000000"</code></pre>
++    <p>定长数组和映射的最短编码无法装进剩余输入时，在分配该容器前报告截断。双语 <code>map_keys</code> 同时演示完整和截断的映射帧。</p>
+diff --git a/examples/map_keys_c.c b/examples/map_keys_c.c
+--- a/examples/map_keys_c.c
++++ b/examples/map_keys_c.c
+@@ -9,0 +10 @@ int main(void)
++    static const uint8 truncated[] = {0x82, 0xa0, 0xc0};
+@@ -25,0 +27,4 @@ int main(void)
++    rejected = xmsgpack_decode(truncated, sizeof(truncated));
++    ok = rejected == NULL && xrtErrorKind(xrtGetError()) == XERR_VALUE;
++    xrtValueRelease(rejected);
++    if (!ok) return 1;
+diff --git a/examples/map_keys.xl b/examples/map_keys.xl
+--- a/examples/map_keys.xl
++++ b/examples/map_keys.xl
+@@ -18,0 +19,8 @@ func main(...) as int
++    // 声明两对键值的帧不能用一对键值解出部分结果。
++    bool truncated = false
++    try
++        msgpack.decode(msgpack.fromHex("82a0c0"))
++    catch ValueError error
++        truncated = true
++    end
++    assert truncated
+diff --git a/msgpack_native.c b/msgpack_native.c
+--- a/msgpack_native.c
++++ b/msgpack_native.c
+@@ -337,0 +338,17 @@ static xvalue* xmsgpack_read_value(xmsgpack_reader* pReader, size_t iDepth);
++/* 先检查累计预算，再用最小帧长度拒绝不可能完整的声明。 */
++static bool xmsgpack_admit_container(xmsgpack_reader* pReader, uint64 iCount,
++    size_t iDepth, bool bMap)
++{
++    if (iCount > XMSGPACK_MAX_ITEMS || pReader->Items > XMSGPACK_MAX_ITEMS - (size_t)iCount) {
++        xmsgpack_error(XERR_RANGE, bMap ? "MessagePack map has too many items" : "MessagePack array has too many items");
++        return false;
++    }
++    if (iDepth == XMSGPACK_MAX_DEPTH && iCount != 0u) {
++        xmsgpack_error(XERR_RANGE, "MessagePack nesting depth exceeds the safety limit");
++        return false;
++    }
++    if (!xmsgpack_need(pReader, (size_t)iCount * (bMap ? 2u : 1u))) return false;
++    pReader->Items += (size_t)iCount;
++    return true;
++}
++
+@@ -342,2 +359 @@ static xvalue* xmsgpack_read_array(xmsgpack_reader* pReader, uint64 iCount, size
+-    if (iCount > XMSGPACK_MAX_ITEMS || pReader->Items > XMSGPACK_MAX_ITEMS - (size_t)iCount) { xmsgpack_error(XERR_RANGE, "MessagePack array has too many items"); return NULL; }
+-    pReader->Items += (size_t)iCount;
++    if (!xmsgpack_admit_container(pReader, iCount, iDepth, false)) return NULL;
+@@ -357,6 +373 @@ static xvalue* xmsgpack_read_object(xmsgpack_reader* pReader, uint64 iCount, siz
+-    if (iCount > XMSGPACK_MAX_ITEMS || pReader->Items > XMSGPACK_MAX_ITEMS - (size_t)iCount) { xmsgpack_error(XERR_RANGE, "MessagePack map has too many items"); return NULL; }
+-    if (iCount != 0u && iDepth == XMSGPACK_MAX_DEPTH) {
+-        xmsgpack_error(XERR_RANGE, "MessagePack nesting depth exceeds the safety limit");
+-        return NULL;
+-    }
+-    pReader->Items += (size_t)iCount;
++    if (!xmsgpack_admit_container(pReader, iCount, iDepth, true)) return NULL;
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -98,0 +99,2 @@ stderr/退出码，运行前后核对输入指纹；成功时只清理本次独
++数组和映射若连声明数量的最短编码也装不进剩余输入，会在分配该容器前报截断；
++双语 `map_keys` 范例同时演示完整和截断的映射帧。
+diff --git a/test/test_allocations.c b/test/test_allocations.c
+--- a/test/test_allocations.c
++++ b/test/test_allocations.c
+@@ -46,0 +47,54 @@ static void release_result(unsigned int operation, void* result)
++static bool reject_truncated(const unsigned char* wire, size_t size, uint64* allocations)
++{
++    xmemdebugsnapshot before, rejected, after;
++    xrtClearError();
++    xrtMemDebugSnapshot(&before);
++    xvalue* value = xmsgpack_decode(wire, size);
++    const xerror* cause = xrtGetError();
++    bool ok = value == NULL && cause && xrtErrorKind(cause) == XERR_VALUE &&
++        strstr(xrtErrorMessage(cause), "truncated") != NULL;
++    xrtMemDebugSnapshot(&rejected);
++    *allocations = rejected.AllocCount - before.AllocCount;
++    xrtValueRelease(value);
++    xrtClearError();
++    xrtMemDebugSnapshot(&after);
++    return ok && rejected.ReallocCount == before.ReallocCount &&
++        after.LiveCount == before.LiveCount && after.LiveBytes == before.LiveBytes;
++}
++
++/* 输入比声明容器的最短编码还短时，只分配错误对象，不创建容器。 */
++static int container_admission(void)
++{
++    static const unsigned char control[] = {0xcc};
++    static const unsigned char wire[][6] = {
++        {0x92, 0xc0},
++        {0xdc, 0x00, 0x02, 0xc0},
++        {0xdd, 0x00, 0x0f, 0x42, 0x40},
++        {0x82, 0xa0, 0xc0, 0xa1},
++        {0xde, 0x00, 0x02, 0xa0, 0xc0, 0xa1},
++        {0xdf, 0x00, 0x0f, 0x42, 0x40},
++    };
++    static const unsigned char lengths[] = {2, 4, 5, 4, 6, 5};
++    static const unsigned char array[] = {0x92, 0xc0, 0xc0};
++    static const unsigned char map[] = {0x81, 0xa0, 0xc0};
++    uint64 baseline, allocations;
++    unsigned passed = 0;
++    CHECK(reject_truncated(control, sizeof(control), &baseline));
++    for (unsigned i = 0; i < sizeof(lengths); ++i) {
++        if (reject_truncated(wire[i], lengths[i], &allocations) && allocations == baseline) {
++            ++passed;
++        } else {
++            fprintf(stderr, "MessagePack preflight %u: %llu allocations, diagnostic uses %llu\n",
++                i, (unsigned long long)allocations, (unsigned long long)baseline);
++        }
++    }
++    xvalue* value = xmsgpack_decode(array, sizeof(array));
++    CHECK(value && xrtValueType(value) == XVALUE_ARRAY && xrtValueCount(value) == 2);
++    xrtValueRelease(value);
++    value = xmsgpack_decode(map, sizeof(map));
++    CHECK(value && xrtValueType(value) == XVALUE_OBJECT && xrtValueCount(value) == 1);
++    xrtValueRelease(value);
++    printf("msgpack container admission: %u/%u passed\n", passed, (unsigned)sizeof(lengths));
++    return passed != sizeof(lengths);
++}
++
+@@ -48,0 +103 @@ int main(void)
++    CHECK(container_admission() == 0);

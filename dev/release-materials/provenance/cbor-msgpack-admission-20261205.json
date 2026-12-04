@@ -1,0 +1,220 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-05",
+  "packages": {
+    "cbor": {
+      "status": "R",
+      "newProbes": 8,
+      "baselinePassed": 0,
+      "candidatePassed": 8,
+      "diagnosticControlAllocations": 1,
+      "baselineMalformedMinAllocations": 3,
+      "baselineMalformedMaxAllocations": 5,
+      "baseline": {
+        "path": "F:/xlang-validation/binary-container-admission-20261205/old/cbor.log",
+        "bytes": 518,
+        "sha256": "8cd469379f03f7d753ebe32ed7f979f53ecee0735ab84334cc3fc14dd4e7a4bb"
+      },
+      "candidateJit": {
+        "path": "F:/xlang-validation/binary-container-admission-20261205/cbor.focused-jit.log",
+        "bytes": 116,
+        "sha256": "ecb5d0c22e5bd250bed9d7c4cbf0ecdd19b739f12cfaf73dfc3846fb932b8d08"
+      },
+      "windows": {
+        "report": {
+          "path": "F:\\xlang-validation\\binary-container-admission-20261205\\windows\\build\\test\\cbor_guard\\run_6c103f0ecca942aaa4fa834cdd600631.json",
+          "bytes": 2196257,
+          "sha256": "53d24cf2a7b6103dd7a76aa6fde1fa4eee33c9c0dc29730873adc79621e67add"
+        },
+        "phases": 75,
+        "aot": 16
+      },
+      "linux": {
+        "report": {
+          "path": "F:/xlang-validation/binary-container-admission-20261205/cbor.linux-report.txt",
+          "bytes": 1457848,
+          "sha256": "5a2b5b3bf7f755d4fe5eb91ae1eea9662bf7caee69b4fa993dc10c91e47aaea6"
+        },
+        "inputs": {
+          "path": "F:/xlang-validation/binary-container-admission-20261205/cbor.linux-inputs.sha256",
+          "bytes": 275804,
+          "sha256": "b3c3f1a1187d5615748cc705cf492cc6d73c0827caadf94c2428ce759d6b0ee7"
+        },
+        "phases": 75,
+        "nativeSanitizers": [
+          "ASan",
+          "UBSan"
+        ]
+      },
+      "installedWindowsSmoke": [
+        {
+          "status": "pass",
+          "exitCode": 0,
+          "stdout": "map keys: 1, 2, 3, 4\r\ndefinite frame: a4616101636e006c02600362c3a904\r\n",
+          "stderr": "",
+          "elapsedMs": 84
+        },
+        {
+          "status": "pass",
+          "exitCode": 0,
+          "stdout": "map keys: 1, 2, 3, 4\ndefinite frame: a4616101636e006c02600362c3a904\n",
+          "stderr": "",
+          "elapsedMs": 175
+        }
+      ],
+      "offlineSite": {
+        "path": "F:/xlang-validation/binary-container-admission-20261205/site-8f4485e0/extlibs/cbor.html",
+        "bytes": 8403,
+        "sha256": "1760489f5c8cbd3e8b86b46655cfa68a6dfeb48491c4a3291acf39b923bff034"
+      },
+      "archive": {
+        "path": "F:/xlang-validation/binary-container-admission-20261205/cbor-source-8f4485e0.zip",
+        "bytes": 58555,
+        "sha256": "ab69cefa845a6238a7733e59566b9fc89238bd64ee7191efe8c6761d68595fde"
+      },
+      "replayPatch": {
+        "path": "dev/extlibs/containers/admission-20261205/cbor.patch",
+        "bytes": 6355,
+        "sha256": "e61ced1bebcab8fa22b82690b48d44dbcde19a054a0bd47151b75869e1ea7037"
+      },
+      "installedChanges": [
+        {
+          "path": "cbor_native.c",
+          "sha256": "bcc00d38b3d2ea4b9605df7cb4a712c9b21c1d1cceb12b4e8ea4718e97cd762e"
+        },
+        {
+          "path": "docs/site.html",
+          "sha256": "1760489f5c8cbd3e8b86b46655cfa68a6dfeb48491c4a3291acf39b923bff034"
+        },
+        {
+          "path": "examples/map_keys_c.c",
+          "sha256": "c8f933080f94b3b625c7b16ffa76090587a82528decf276c8022fa64a75d1cef"
+        },
+        {
+          "path": "examples/map_keys.xl",
+          "sha256": "acc68ada7a75d57620763f782cbec57f98bee633532f45f67f7adbd61c7bf10d"
+        },
+        {
+          "path": "README.md",
+          "sha256": "73460c728e8b8518a834290e4be83b10f42892eec91fec63be7e80213dcc9fbb"
+        },
+        {
+          "path": "test/test_allocations.c",
+          "sha256": "e763c2abae300a46d8b40c26d6156151ceda06a839fd998cd70a0dee13f0f989"
+        }
+      ]
+    },
+    "msgpack": {
+      "status": "R",
+      "newProbes": 6,
+      "baselinePassed": 0,
+      "candidatePassed": 6,
+      "diagnosticControlAllocations": 1,
+      "baselineMalformedMinAllocations": 3,
+      "baselineMalformedMaxAllocations": 5,
+      "baseline": {
+        "path": "F:/xlang-validation/binary-container-admission-20261205/old/msgpack.log",
+        "bytes": 466,
+        "sha256": "feca6e5d57dc14c5b1e02647db450f6977f78065a750308a6b03f429dd76e922"
+      },
+      "candidateJit": {
+        "path": "F:/xlang-validation/binary-container-admission-20261205/msgpack.focused-jit.log",
+        "bytes": 76,
+        "sha256": "3c6fd467fb0f3c20ffe3ce7f488231d133e492f606c088689bfa5aace4730f6d"
+      },
+      "windows": {
+        "report": {
+          "path": "F:\\xlang-validation\\binary-container-admission-20261205\\windows\\build\\test\\msgpack_guard\\run_2c5d6a9097c94e0aa8ebe072953a44d8.json",
+          "bytes": 1091598,
+          "sha256": "2690b5a6f07036ef0141393c50a127f7b8efad5b813c8a21ad703d460f6c2640"
+        },
+        "phases": 78,
+        "aot": 15
+      },
+      "linux": {
+        "report": {
+          "path": "F:/xlang-validation/binary-container-admission-20261205/msgpack.linux-report.txt",
+          "bytes": 574590,
+          "sha256": "801a99e0df1ea329b2381bf6419d5ac77f58246181d9f72cc5af83d4e51d3781"
+        },
+        "inputs": {
+          "path": "F:/xlang-validation/binary-container-admission-20261205/msgpack.linux-inputs.sha256",
+          "bytes": 275838,
+          "sha256": "51bccd4abe6fe4db3a988789d2489fdd9601488a211192719f122875a1956270"
+        },
+        "phases": 78,
+        "nativeSanitizers": [
+          "ASan",
+          "UBSan"
+        ]
+      },
+      "installedWindowsSmoke": [
+        {
+          "status": "pass",
+          "exitCode": 0,
+          "stdout": "map keys: 1, 2, 3, 4\r\nnontext key: rejected\r\n",
+          "stderr": "",
+          "elapsedMs": 94
+        },
+        {
+          "status": "pass",
+          "exitCode": 0,
+          "stdout": "map keys: 1, 2, 3, 4\nnontext key: rejected\n",
+          "stderr": "",
+          "elapsedMs": 207
+        }
+      ],
+      "offlineSite": {
+        "path": "F:/xlang-validation/binary-container-admission-20261205/site-8f4485e0/extlibs/msgpack.html",
+        "bytes": 9762,
+        "sha256": "89b2931ac437273294fb3986fc269a4affde9b5c5468535413a8126c971a6311"
+      },
+      "archive": {
+        "path": "F:/xlang-validation/binary-container-admission-20261205/msgpack-source-8f4485e0.zip",
+        "bytes": 59201,
+        "sha256": "00f756078a0b0d8a8bbfbc2f4a22add78935228a76f2d6813d0f4fd15009b409"
+      },
+      "replayPatch": {
+        "path": "dev/extlibs/containers/admission-20261205/msgpack.patch",
+        "bytes": 6172,
+        "sha256": "af61da9d3e60f1bc0fad4544e5176f6c1ff6315d51bb1bcbdb55b59fad3e10a2"
+      },
+      "installedChanges": [
+        {
+          "path": "docs/site.html",
+          "sha256": "89b2931ac437273294fb3986fc269a4affde9b5c5468535413a8126c971a6311"
+        },
+        {
+          "path": "examples/map_keys_c.c",
+          "sha256": "904be8f729657f08d2d08c64df0b2baa8fa5631804870a71c05a0158b4eb7f8e"
+        },
+        {
+          "path": "examples/map_keys.xl",
+          "sha256": "d15f283f9df2269d6c3f2627e3d661374aabaa6bf93bc076303ed3cddcc6e488"
+        },
+        {
+          "path": "msgpack_native.c",
+          "sha256": "5e52c9ec1fef440298299bfe2d8d5b1eaad1b18a6be1a2236d71586a3155497f"
+        },
+        {
+          "path": "README.md",
+          "sha256": "765a64c2e0c8b36450f509acaed7db4c57bea1bddf0046faf81c820a87c58f80"
+        },
+        {
+          "path": "test/test_allocations.c",
+          "sha256": "7893b87fcfc8c994223382dc53e4747c4ad9c3b32ff5e7ff21efa3ff6c8fdd33"
+        }
+      ]
+    }
+  },
+  "scope": "Check the minimum encoded container size before allocating, without a payload pre-scan",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "remainingRisk": "Global IDE catalog release/compiler input binding is stale; no public entry changed."
+}

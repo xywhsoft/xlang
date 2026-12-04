@@ -1,0 +1,133 @@
+diff --git a/cbor_native.c b/cbor_native.c
+--- a/cbor_native.c
++++ b/cbor_native.c
+@@ -439,0 +440,17 @@ static bool xcbor_read_key(xcborreader* pReader, size_t iDepth, xbuffer* pJoined
++/* 每个元素至少一字节，每对键值至少两字节；先验最短帧，不分配容器。 */
++static bool xcbor_admit_container(xcborreader* pReader, uint64 iCount, size_t iDepth, bool bMap)
++{
++    if (iCount == UINT64_MAX) return xcbor_need(pReader, 1u);
++    if (iCount > XCBOR_MAX_ITEMS || pReader->Items > XCBOR_MAX_ITEMS - (size_t)iCount) {
++        xcbor_error(XERR_RANGE, bMap ? "CBOR map has too many items" : "CBOR array has too many items");
++        return false;
++    }
++    if (iDepth == XCBOR_MAX_DEPTH && iCount != 0u) {
++        xcbor_error(XERR_RANGE, "CBOR nesting exceeds the depth limit");
++        return false;
++    }
++    if (!xcbor_need(pReader, (size_t)iCount * (bMap ? 2u : 1u))) return false;
++    pReader->Items += (size_t)iCount;
++    return true;
++}
++
+@@ -445,6 +462 @@ static xvalue* xcbor_read_array(xcborreader* pReader, uint64 iCount, size_t iDep
+-    if (iCount != UINT64_MAX && (iCount > XCBOR_MAX_ITEMS ||
+-        pReader->Items > XCBOR_MAX_ITEMS - (size_t)iCount)) {
+-        xcbor_error(XERR_RANGE, "CBOR array has too many items");
+-        return NULL;
+-    }
+-    if (iCount != UINT64_MAX) pReader->Items += (size_t)iCount;
++    if (!xcbor_admit_container(pReader, iCount, iDepth, false)) return NULL;
+@@ -482,6 +494 @@ static xvalue* xcbor_read_object(xcborreader* pReader, uint64 iCount, size_t iDe
+-    if (iCount != UINT64_MAX && (iCount > XCBOR_MAX_ITEMS ||
+-        pReader->Items > XCBOR_MAX_ITEMS - (size_t)iCount)) {
+-        xcbor_error(XERR_RANGE, "CBOR map has too many items");
+-        return NULL;
+-    }
+-    if (iCount != UINT64_MAX) pReader->Items += (size_t)iCount;
++    if (!xcbor_admit_container(pReader, iCount, iDepth, true)) return NULL;
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -47,0 +48 @@ assert cbor.decode(cbor.fromHex("f6")) == null</code></pre>
++    <p>定长容器的最短编码无法装进剩余输入时，在分配该容器前报告截断。不定长容器至少需要一个正文项或结束标记；正文仍需逐项验证。</p>
+diff --git a/examples/map_keys_c.c b/examples/map_keys_c.c
+--- a/examples/map_keys_c.c
++++ b/examples/map_keys_c.c
+@@ -7,0 +8 @@ int main(void)
++    static const uint8 truncated[] = {0xa2, 0x60, 0xf6};
+@@ -20,0 +22,4 @@ int main(void)
++    /* 定长映射声明两对键值，实际只提供了一对。 */
++    xvalue* rejected = xcbor_decode(truncated, sizeof(truncated));
++    ok = ok && rejected == NULL && xrtErrorKind(xrtGetError()) == XERR_VALUE;
++    xrtValueRelease(rejected);
+diff --git a/examples/map_keys.xl b/examples/map_keys.xl
+--- a/examples/map_keys.xl
++++ b/examples/map_keys.xl
+@@ -10,0 +11,8 @@ func main(...) as int
++    // 声明两对键值、实际只有一对的定长映射不是一张表。
++    bool truncated = false
++    try
++        cbor.decode(cbor.fromHex("a260f6"))
++    catch ValueError error
++        truncated = true
++    end
++    assert truncated
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -147,0 +148,3 @@ CBOR 文本键和字符串值都按显式字节长度处理，合法 UTF-8 中
++定长容器声明的项目若连最短编码也放不进剩余输入，解码器在创建容器前报截断；
++不定长容器至少要有正文或结束标记。仍需逐项解析，最短长度检查不代表正文有效。
++双语 `map_keys` 范例也会拒绝声明两个条目、实际只有一个的定长映射。
+diff --git a/test/test_allocations.c b/test/test_allocations.c
+--- a/test/test_allocations.c
++++ b/test/test_allocations.c
+@@ -62,0 +63,56 @@ static void release_result(unsigned int operation, void* result)
++static bool reject_truncated(const unsigned char* wire, size_t size, uint64* allocations)
++{
++    xmemdebugsnapshot before, rejected, after;
++    xrtClearError();
++    xrtMemDebugSnapshot(&before);
++    xvalue* value = xcbor_decode(wire, size);
++    const xerror* cause = xrtGetError();
++    bool ok = value == NULL && cause && xrtErrorKind(cause) == XERR_VALUE &&
++        strstr(xrtErrorMessage(cause), "truncated") != NULL;
++    xrtMemDebugSnapshot(&rejected);
++    *allocations = rejected.AllocCount - before.AllocCount;
++    xrtValueRelease(value);
++    xrtClearError();
++    xrtMemDebugSnapshot(&after);
++    return ok && rejected.ReallocCount == before.ReallocCount &&
++        after.LiveCount == before.LiveCount && after.LiveBytes == before.LiveBytes;
++}
++
++/* 输入比声明容器的最短编码还短时，只分配错误对象，不创建容器。 */
++static int container_admission(void)
++{
++    static const unsigned char control[] = {0x18};
++    static const unsigned char wire[][6] = {
++        {0x82, 0xf6},
++        {0x99, 0x00, 0x02, 0xf6},
++        {0x9a, 0x00, 0x0f, 0x42, 0x40},
++        {0xa2, 0x60, 0xf6, 0x61},
++        {0xb9, 0x00, 0x02, 0x60, 0xf6, 0x61},
++        {0xba, 0x00, 0x0f, 0x42, 0x40},
++        {0x9f},
++        {0xbf},
++    };
++    static const unsigned char lengths[] = {2, 4, 5, 4, 6, 5, 1, 1};
++    static const unsigned char array[] = {0x82, 0xf6, 0xf6};
++    static const unsigned char map[] = {0xa1, 0x60, 0xf6};
++    uint64 baseline, allocations;
++    unsigned passed = 0;
++    CHECK(reject_truncated(control, sizeof(control), &baseline));
++    for (unsigned i = 0; i < sizeof(lengths); ++i) {
++        if (reject_truncated(wire[i], lengths[i], &allocations) && allocations == baseline) {
++            ++passed;
++        } else {
++            fprintf(stderr, "CBOR preflight %u: %llu allocations, diagnostic uses %llu\n",
++                i, (unsigned long long)allocations, (unsigned long long)baseline);
++        }
++    }
++    xvalue* value = xcbor_decode(array, sizeof(array));
++    CHECK(value && xrtValueType(value) == XVALUE_ARRAY && xrtValueCount(value) == 2);
++    xrtValueRelease(value);
++    value = xcbor_decode(map, sizeof(map));
++    CHECK(value && xrtValueType(value) == XVALUE_OBJECT && xrtValueCount(value) == 1);
++    xrtValueRelease(value);
++    printf("cbor container admission: %u/%u passed\n", passed, (unsigned)sizeof(lengths));
++    return passed != sizeof(lengths);
++}
++
+@@ -64,0 +121 @@ int main(void)
++    CHECK(container_admission() == 0);
