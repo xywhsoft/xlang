@@ -1,0 +1,230 @@
+export const c_uint XMQTT_CLIENT_CONNECTING = 0
+export const c_uint XMQTT_CLIENT_OPEN = 1
+export const c_uint XMQTT_CLIENT_CLOSING = 2
+export const c_uint XMQTT_CLIENT_CLOSED = 3
+
+export const c_uint XMQTT_STATUS_OK = 0
+export const c_uint XMQTT_STATUS_REJECTED = 1
+export const c_uint XMQTT_STATUS_TIMEOUT = 2
+export const c_uint XMQTT_STATUS_CANCELLED = 3
+export const c_uint XMQTT_STATUS_CLOSED = 4
+export const c_uint XMQTT_STATUS_TRANSPORT = 5
+export const c_uint XMQTT_STATUS_PROTOCOL = 6
+export const c_uint XMQTT_STATUS_LIMIT = 7
+export const c_uint XMQTT_STATUS_MEMORY = 8
+export const c_uint XMQTT_STATUS_UNSUPPORTED = 9
+export const c_uint XMQTT_STATUS_SESSION = 10
+export const c_uint XMQTT_STATUS_INITIALIZATION = 11
+export const c_uint XMQTT_STATUS_SERVER_DISCONNECT = 12
+export const c_uint XMQTT_STATUS_RESTRICTED = 13
+export const c_uint XMQTT_STATUS_AUTHENTICATION = 14
+
+export const c_uint XMQTT_NOT_SENT = 0
+export const c_uint XMQTT_MAY_HAVE_REACHED_PEER = 1
+export const c_uint XMQTT_PEER_ACCEPTED = 2
+export const c_uint XMQTT_PEER_REJECTED = 3
+export const c_int XMQTT_ADMISSION_ERROR = -1
+export const c_int XMQTT_ADMISSION_ACCEPTED = 0
+export const c_int XMQTT_ADMISSION_OVERLOADED = 1
+export const c_int XMQTT_ADMISSION_CLOSED = 2
+
+export const c_uint XNET_STREAM_READ_ADAPTIVE = 0
+export const c_uint XNET_STREAM_READ_DIRECT = 1
+export const c_uint XNET_STREAM_READ_PROBE = 2
+
+export extern "xnetstreamconfig" struct ClientStreamConfig @header("xlang_xmqtt_client.h")
+    c_size ReadSize
+    c_size ReadLimit
+    c_size WriteHighWater
+    c_size WriteLowWater
+    c_size WriteLimit
+    int64 ConnectTimeout
+    c_uint ReadMode
+    bool NoDelay
+    bool KeepAlive
+end
+
+export extern "XL6XmqttClientConfig" struct ClientConfig @header("xlang_xmqtt_client.h")
+    c_size Size
+    c_uint Version
+    ClientStreamConfig Stream
+    CodecConfig Codec
+    c_size MaxRequests
+    c_size MaxOutgoingBytes
+    c_size MaxObjects
+    c_size MaxObjectBytes
+    c_size MaxMessages
+    c_size MaxMessageBytes
+    c_size MaxPrivateBytes
+    c_size MaxSetupBytes
+    c_size InitialInputBytes
+    c_size ReadBytes
+    c_size WriteBytes
+    c_size WriteChunkBytes
+    c_size WorkPackets
+    int64 SetupTimeout
+    int64 PingTimeout
+    int64 CloseTimeout
+end
+
+export extern "xmqttclientinfo" struct ClientInfo @header("xlang_xmqtt_client.h")
+    c_size Size
+    c_uint State
+    c_uint CloseStatus
+    c_uchar ServerReason
+    bool Ready
+    c_size Requests
+    c_size OutgoingBytes
+    c_size Messages
+    c_size MessageBytes
+    c_size Objects
+    c_size ObjectBytes
+    c_size PrivateBytes
+    c_size StartupBytes
+    uint64 Accepted
+    uint64 Rejected
+    uint64 Completed
+    uint64 Received
+    uint64 ProtocolErrors
+    uint64 Pings
+    uint64 Pongs
+    c_uchar LocalReason
+    bool DrainTimedOut
+    bool DrainStarted
+    c_size DisconnectBytes
+end
+
+export extern "XL6XmqttReadyInfo" struct ClientReadyInfo @header("xlang_xmqtt_client.h")
+    c_uint Status
+    c_uchar Reason
+    bool HasConnack
+    bool HasCause
+    NegotiatedInfo Negotiated
+end
+
+export extern "XL6XmqttWriteInfo" struct ClientWriteInfo @header("xlang_xmqtt_client.h")
+    c_uint Status
+    c_uint Delivery
+    c_size AcceptedBytes
+    c_ushort Identifier
+    c_uchar Reason
+    c_uchar PubrecReason
+    bool PubrecReceived
+    bool PubcompReceived
+    bool HasPuback
+    bool HasPubrec
+    bool HasPubcomp
+    bool HasCause
+end
+
+export extern "XL6XmqttSubscriptionInfo" struct ClientSubscriptionInfo @header("xlang_xmqtt_client.h")
+    c_uint Status
+    c_size AcceptedBytes
+    c_ushort Identifier
+    bool Acknowledged
+    bool HasAck
+    bool HasCause
+    c_size Requested
+    c_size Granted
+    c_size Rejected
+end
+
+extern "xmqttMessageRelease" @header("xlang_xmqtt_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropClientMessage(ClientMessage value)
+extern "xl6XmqttReadyDrop" @header("xlang_xmqtt_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropClientReady(ClientReady value)
+extern "xl6XmqttClientResultRollback" @header("xlang_xmqtt_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropClientWrite(ClientWrite value)
+extern "xl6XmqttClientResultRollback" @header("xlang_xmqtt_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropClientSubscription(ClientSubscription value)
+extern "xl6XmqttClientRollback" @header("xlang_xmqtt_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropClient(Client value)
+
+export extern "const xmqttmessage*" class ClientMessage @header("xlang_xmqtt_client.h") @lifetime("owned") @policy("xl6XmqttMessagePolicy")
+    native point handle
+    extern "xl6XmqttMessageRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropClientMessage) func retain() as ClientMessage
+    extern "xl6XmqttMessageInfo" @no_raise @c_output(1,1) func info() as PacketInfo
+    extern "xl6XmqttMessageProperty" @no_raise @c_output(2,1) func propertyAt(c_size index) as Property
+    extern "xl6XmqttMessagePropertyFirst" @no_raise @c_result("bytes_view") func copyPropertyFirst(c_size index) as bytes?
+    extern "xl6XmqttMessagePropertySecond" @no_raise @c_result("bytes_view") func copyPropertySecond(c_size index) as bytes?
+    extern "xl6XmqttMessageWire" @no_raise @c_result("bytes_view") func copyWire() as bytes
+    extern "xl6XmqttMessageTopic" @no_raise @c_result("bytes_view") func copyTopic() as bytes?
+    extern "xl6XmqttMessagePayload" @no_raise @c_result("bytes_view") func copyPayload() as bytes?
+    extern "xl6XmqttMessageReasons" @no_raise @c_result("bytes_view") func copyReasons() as bytes?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xfuture*" class ClientReady @header("xlang_xmqtt_client.h") @lifetime("owned") @policy("xl6XmqttReadyPolicy")
+    native point handle
+    extern "xrtFutureWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xrtFutureCancel" @no_raise func cancel() as bool
+    extern "xl6XmqttReadyPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,ClientReadyInfo)
+    extern "xl6XmqttReadyRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6XmqttReadyConnack" @no_raise @c_result("owned_view") @factory(1,0,_dropClientMessage) func connack() as ClientMessage?
+    extern "xl6XmqttReadyClientId" @no_raise @c_result("bytes_view") func copyClientId() as bytes?
+    extern "xl6XmqttReadyAuthMethod" @no_raise @c_result("bytes_view") func copyAuthMethod() as bytes?
+    extern "xl6XmqttReadyServerReference" @no_raise @c_result("bytes_view") func copyServerReference() as bytes?
+    extern "xl6XmqttReadyResponseInfo" @no_raise @c_result("bytes_view") func copyResponseInfo() as bytes?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6XmqttClientResult*" class ClientWrite @header("xlang_xmqtt_client.h") @lifetime("owned") @policy("xl6XmqttWritePolicy") @scope("XL6XmqttCallScope")
+    native point handle
+    static extern "xl6XmqttClientResultAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropClientWrite) func allocate() as ClientWrite
+    extern "xl6XmqttClientResultWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6XmqttClientResultCancel" @no_raise func cancel() as bool
+    extern "xl6XmqttClientResultClear" @no_raise @c_result("bool_status") func clear()
+    extern "xl6XmqttClientResultRetainInto" @no_raise @c_result("bool_status") func retainInto(ClientWrite result)
+    extern "xl6XmqttClientResultRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6XmqttWritePoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,ClientWriteInfo)
+    extern "xl6XmqttWriteRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6XmqttWritePuback" @no_raise @c_result("owned_view") @factory(1,0,_dropClientMessage) func puback() as ClientMessage?
+    extern "xl6XmqttWritePubrec" @no_raise @c_result("owned_view") @factory(1,0,_dropClientMessage) func pubrec() as ClientMessage?
+    extern "xl6XmqttWritePubcomp" @no_raise @c_result("owned_view") @factory(1,0,_dropClientMessage) func pubcomp() as ClientMessage?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6XmqttClientResult*" class ClientSubscription @header("xlang_xmqtt_client.h") @lifetime("owned") @policy("xl6XmqttSubscriptionPolicy") @scope("XL6XmqttCallScope")
+    native point handle
+    static extern "xl6XmqttClientResultAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropClientSubscription) func allocate() as ClientSubscription
+    extern "xl6XmqttClientResultWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6XmqttClientResultCancel" @no_raise func cancel() as bool
+    extern "xl6XmqttClientResultClear" @no_raise @c_result("bool_status") func clear()
+    extern "xl6XmqttClientResultRetainInto" @no_raise @c_result("bool_status") func retainInto(ClientSubscription result)
+    extern "xl6XmqttClientResultRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6XmqttSubscriptionPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,ClientSubscriptionInfo)
+    extern "xl6XmqttSubscriptionRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6XmqttSubscriptionAck" @no_raise @c_result("owned_view") @factory(1,0,_dropClientMessage) func ack() as ClientMessage?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xmqttclient*" class ClientEvent @header("xlang_xmqtt_client.h") @lifetime("callback")
+    native point handle
+    extern "xl6XmqttEventInfo" @no_raise @c_output(1,1) func info() as ClientInfo
+    extern "xl6XmqttEventTake" @no_raise @c_result("owned_view") @factory(1,0,_dropClientMessage) func takeMessage() as ClientMessage?
+    extern "xmqttClientClose" @no_raise @c_result("bool_status") func abort()
+    extern "xmqttClientPollRetired" @no_raise func pollRetired() as c_int
+    extern "xl6XmqttEventPublish" @no_raise func publishAsync(Packet packet, Properties? properties, ClientWrite result, int64 timeout=-1) as c_int
+    extern "xl6XmqttEventSubscribe" @no_raise func subscribeAsync(Packet packet, Properties? properties, ClientSubscription result, int64 timeout=-1) as c_int
+    extern "xl6XmqttEventUnsubscribe" @no_raise func unsubscribeAsync(Packet packet, Properties? properties, ClientSubscription result, int64 timeout=-1) as c_int
+    extern "xl6XmqttEventDisconnect" @no_raise func disconnectAsync(Packet? packet, Properties? properties, ClientWrite result, int64 timeout) as c_int
+end
+
+export typedef ClientNotify = func(ClientEvent)
+
+export extern "XL6XmqttClient*" class Client @header("xlang_xmqtt_client.h") @lifetime("owned") @policy("xl6XmqttClientPolicy") @scope("XL6XmqttCallScope")
+    native point handle
+    static extern "xl6XmqttClientDefaults" @no_raise @c_output(0,1) func defaults() as ClientConfig
+    static extern "xl6XmqttClientAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropClient) func allocate() as Client
+    extern "xl6XmqttClientConnect" @no_raise @c_ref(3) @c_owned_callback(7,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func connect(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientReady" @no_raise @c_result("owned_view") @factory(1,0,_dropClientReady) func ready() as ClientReady
+    extern "xl6XmqttClientPublish" @no_raise func publish(Packet packet, Properties? properties, ClientWrite result, int64 timeout=-1) as c_int
+    extern "xl6XmqttClientPublishAsync" @no_raise func publishAsync(Packet packet, Properties? properties, ClientWrite result, int64 timeout=-1) as c_int
+    extern "xl6XmqttClientSubscribe" @no_raise func subscribe(Packet packet, Properties? properties, ClientSubscription result, int64 timeout=-1) as c_int
+    extern "xl6XmqttClientSubscribeAsync" @no_raise func subscribeAsync(Packet packet, Properties? properties, ClientSubscription result, int64 timeout=-1) as c_int
+    extern "xl6XmqttClientUnsubscribe" @no_raise func unsubscribe(Packet packet, Properties? properties, ClientSubscription result, int64 timeout=-1) as c_int
+    extern "xl6XmqttClientUnsubscribeAsync" @no_raise func unsubscribeAsync(Packet packet, Properties? properties, ClientSubscription result, int64 timeout=-1) as c_int
+    extern "xl6XmqttClientDisconnect" @no_raise func disconnect(Packet? packet, Properties? properties, ClientWrite result, int64 timeout) as c_int
+    extern "xl6XmqttClientDisconnectAsync" @no_raise func disconnectAsync(Packet? packet, Properties? properties, ClientWrite result, int64 timeout) as c_int
+    extern "xl6XmqttClientTake" @no_raise @c_result("owned_view") @factory(1,0,_dropClientMessage) func takeMessage() as ClientMessage?
+    extern "xl6XmqttClientInfo" @no_raise @c_output(1,1) func info() as ClientInfo
+    extern "xl6XmqttClientAbort" @no_raise @c_result("bool_status") func abort()
+    extern "xl6XmqttClientPollRetired" @no_raise func pollRetired() as c_int
+    extern "xl6XmqttClientWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

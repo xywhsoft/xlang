@@ -1,0 +1,288 @@
+import concurrent
+import xmqtt
+
+extern "xmqttTestObserveWorker" @header("tcp_client_thread_peer.h") @no_raise func observeWorker(c_int slot) as bool
+extern "xmqttTestWaitForWorkers" @header("tcp_client_thread_peer.h") @no_raise func waitForWorkerExit() as bool
+
+class Notification
+    AtomicInt64 calls = AtomicInt64()
+    xmqtt.ClientEvent? saved = null
+end
+
+func receive(TcpStream peer, int count) as bytes
+    bytes data = b""
+    while data.length < count
+        auto next = peer.recv(count - data.length, 5000)
+        assert(next.length > 0)
+        data = data + next
+    end
+    return data
+end
+
+func frame(TcpStream peer) as bytes
+    bytes header = receive(peer, 1)
+    int multiplier = 1
+    int count = 0
+    for index in range(4)
+        bytes digit = receive(peer, 1)
+        header = header + digit
+        int code = int(digit[0])
+        count += (code % 128) * multiplier
+        assert(count < 4096)
+        if code < 128 then return header + receive(peer, count) end
+        multiplier *= 128
+    end
+    throw ValueError("invalid MQTT fixture length")
+end
+
+func readPacket(TcpStream peer, xmqtt.Packet packet, bool v5) as int
+    auto data = frame(peer)
+    if v5 then
+        assert(packet.read5(data, xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE)
+    else
+        assert(packet.read311(data, xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE)
+    end
+    return data.length
+end
+
+func send(TcpStream peer, bytes data)
+    assert(peer.send(Buffer(data)) == NetStatus.ok)
+end
+
+func queued(xmqtt.Client client, TcpStream peer, bool v5, xmqtt.ClientWrite write, xmqtt.ClientSubscription sub)
+    auto outgoing = xmqtt.Packet.open(c_size(0), c_size(2))
+    auto received = xmqtt.Packet.open(c_size(0), c_size(2))
+    outgoing.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    outgoing.setHeader(c_uchar(2), c_ushort(7))
+    outgoing.setPublish(b"stock", b"tea\x00")
+    assert(client.publishAsync(outgoing, null, write, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    int acceptedBytes = readPacket(peer, received, v5)
+    assert(received.info().Identifier == 7 and received.copyTopic() == b"stock" and received.copyPayload() == b"tea\x00")
+    send(peer, b"\x40\x02\x00\x07")
+    assert(write.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto ready, written = write.poll()
+    assert(ready == 1 and written.Status == xmqtt.XMQTT_STATUS_OK and written.HasPuback and written.AcceptedBytes == acceptedBytes)
+    assert(written.Delivery == xmqtt.XMQTT_PEER_ACCEPTED)
+
+    outgoing.setHeader(c_uchar(4), c_ushort(8))
+    assert(client.publishAsync(outgoing, null, write, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    readPacket(peer, received, v5)
+    assert(received.info().Identifier == 8 and received.info().Flags == 4)
+    send(peer, b"\x50\x02\x00\x08")
+    assert(frame(peer) == b"\x62\x02\x00\x08")
+    send(peer, b"\x70\x02\x00\x08")
+    assert(write.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto readyQos2, qos2 = write.poll()
+    assert(readyQos2 == 1 and qos2.Status == xmqtt.XMQTT_STATUS_OK and qos2.Delivery == xmqtt.XMQTT_PEER_ACCEPTED)
+    assert(qos2.PubrecReceived and qos2.PubcompReceived and qos2.HasPubrec and qos2.HasPubcomp)
+    auto pubrec = write.pubrec()
+    auto pubcomp = write.pubcomp()
+    assert(pubrec != null and pubcomp != null)
+    if pubrec != null then
+        assert(pubrec.info().Type == xmqtt.XMQTT_PACKET_PUBREC)
+        pubrec.close()
+    end
+    if pubcomp != null then
+        assert(pubcomp.info().Type == xmqtt.XMQTT_PACKET_PUBCOMP)
+        pubcomp.close()
+    end
+
+    outgoing.start(xmqtt.XMQTT_PACKET_SUBSCRIBE)
+    outgoing.setHeader(c_uchar(2), c_ushort(9))
+    outgoing.addTopic(b"stock", c_uchar(0))
+    outgoing.addTopic(b"beans", c_uchar(1))
+    assert(client.subscribeAsync(outgoing, null, sub, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    readPacket(peer, received, v5)
+    assert(received.info().Identifier == 9 and received.topicCount() == 2)
+    send(peer, v5 ? b"\x90\x05\x00\x09\x00\x00\x80" : b"\x90\x04\x00\x09\x00\x80")
+    assert(sub.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto readySub, subscribed = sub.poll()
+    assert(readySub == 1 and subscribed.Status == xmqtt.XMQTT_STATUS_REJECTED and subscribed.Acknowledged)
+    assert(subscribed.Requested == 2 and subscribed.Granted == 1 and subscribed.Rejected == 1)
+    auto ack = sub.ack()
+    assert(ack != null)
+    if ack != null then
+        auto reasons = ack.copyReasons()
+        assert(reasons != null)
+        if reasons != null then assert(reasons == b"\x00\x80") end
+        ack.close()
+    end
+
+    outgoing.start(xmqtt.XMQTT_PACKET_UNSUBSCRIBE)
+    outgoing.setHeader(c_uchar(2), c_ushort(10))
+    outgoing.addTopic(b"stock", c_uchar(0))
+    assert(client.unsubscribeAsync(outgoing, null, sub, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    readPacket(peer, received, v5)
+    assert(received.info().Identifier == 10 and received.topicCount() == 1)
+    send(peer, v5 ? b"\xb0\x04\x00\x0a\x00\x11" : b"\xb0\x02\x00\x0a")
+    assert(sub.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto readyUnsub, unsubscribed = sub.poll()
+    assert(readyUnsub == 1 and unsubscribed.Status == xmqtt.XMQTT_STATUS_OK and unsubscribed.Acknowledged)
+    assert(unsubscribed.Requested == 1 and unsubscribed.Granted == 1 and unsubscribed.Rejected == 0)
+    outgoing.close()
+    received.close()
+end
+
+func receiveDelivery(xmqtt.Client client, TcpStream peer, bool v5) as xmqtt.ClientMessage?
+    assert(client.takeMessage() == null)
+    send(peer, v5 ? b"\x34\x13\x00\x05stock\x00\x11\x07\x26\x00\x01k\x00\x01vz\x00" :
+        b"\x34\x0b\x00\x05stock\x00\x11z\x00")
+    assert(frame(peer) == b"\x50\x02\x00\x11")
+    send(peer, b"\x62\x02\x00\x11")
+    assert(frame(peer) == b"\x70\x02\x00\x11")
+    return client.takeMessage()
+end
+
+func synchronous(xmqtt.Client client, TcpStream peer, xmqtt.ClientWrite write, xmqtt.ClientSubscription sub)
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(1))
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    packet.setPublish(b"t", b"tea")
+    assert(client.publish(packet, null, write, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    auto result, published = write.poll()
+    assert(result == 1 and published.Status == xmqtt.XMQTT_STATUS_OK)
+    assert(frame(peer) == b"\x30\x06\x00\x01ttea")
+
+    auto broker = thread(func() as int
+        assert(observeWorker(c_int(2)))
+        assert(frame(peer) == b"\x82\x06\x00\x0b\x00\x01t\x00")
+        send(peer, b"\x90\x03\x00\x0b\x00")
+        assert(frame(peer) == b"\xa2\x05\x00\x0c\x00\x01t")
+        send(peer, b"\xb0\x02\x00\x0c")
+        return 0
+    end)
+    packet.start(xmqtt.XMQTT_PACKET_SUBSCRIBE)
+    packet.setHeader(c_uchar(2), c_ushort(11))
+    packet.addTopic(b"t", c_uchar(0))
+    assert(client.subscribe(packet, null, sub, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    auto subAvailable, granted = sub.poll()
+    assert(subAvailable == 1 and granted.Status == xmqtt.XMQTT_STATUS_OK and granted.Granted == 1)
+    packet.start(xmqtt.XMQTT_PACKET_UNSUBSCRIBE)
+    packet.setHeader(c_uchar(2), c_ushort(12))
+    packet.addTopic(b"t", c_uchar(0))
+    assert(client.unsubscribe(packet, null, sub, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    auto unsubAvailable, removed = sub.poll()
+    assert(unsubAvailable == 1 and removed.Status == xmqtt.XMQTT_STATUS_OK and removed.Granted == 1)
+    assert(broker.waitTimeout(5000) and broker.wait() and broker.exitCode() == 0)
+    packet.close()
+end
+
+func exercise(bool v5)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto client = xmqtt.Client.allocate()
+    auto settings = xmqtt.Client.defaults()
+    assert(settings.MaxRequests == 128 and settings.SetupTimeout == 5000 and settings.CloseTimeout == 5000)
+    if not v5 then settings.Version = xmqtt.XMQTT_VERSION_311 end
+    auto connect = xmqtt.Packet.open(c_size(0), c_size(0))
+    connect.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = true
+    connect.setConnect(options, b"local-client")
+    auto events = Notification()
+    client.connect(engine, listener.localAddress(), uint64(0), settings, connect, null, null,
+        func(xmqtt.ClientEvent event)
+            if events.calls.fetchAdd(1) == 0 then
+                assert(observeWorker(v5 ? c_int(0) : c_int(1)))
+            end
+            event.info()
+            events.saved = event
+        end)
+    connect.close()
+    auto ready = client.ready()
+    auto peer = listener.accept(5000)
+    auto incoming = xmqtt.Packet.open(c_size(0), c_size(0))
+    readPacket(peer, incoming, v5)
+    assert(incoming.copyClientId() == b"local-client")
+    incoming.close()
+    send(peer, v5 ? b"\x20\x03\x00\x00\x00" : b"\x20\x02\x00\x00")
+    assert(ready.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto readyConnack, accepted = ready.poll()
+    assert(readyConnack == 1 and accepted.Status == xmqtt.XMQTT_STATUS_OK and accepted.HasConnack)
+    assert(accepted.Negotiated.Version == settings.Version and accepted.Negotiated.Accepted)
+    auto clientId = ready.copyClientId()
+    assert(clientId != null)
+    if clientId != null then assert(clientId == b"local-client") end
+
+    auto write = xmqtt.ClientWrite.allocate()
+    auto sub = xmqtt.ClientSubscription.allocate()
+    queued(client, peer, v5, write, sub)
+    auto message = receiveDelivery(client, peer, v5)
+    assert(message != null and client.takeMessage() == null)
+    auto keep = xmqtt.ClientWrite.allocate()
+    write.retainInto(keep)
+    if v5 then
+        assert(client.disconnectAsync(null, null, write, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+        assert(frame(peer) == b"\xe0\x00")
+        peer.close()
+    else
+        synchronous(client, peer, write, sub)
+        auto closer = thread(func() as int
+            assert(observeWorker(c_int(3)))
+            assert(frame(peer) == b"\xe0\x00")
+            peer.close()
+            return 0
+        end)
+        assert(client.disconnect(null, null, write, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+        assert(closer.waitTimeout(5000) and closer.wait() and closer.exitCode() == 0)
+    end
+    assert(write.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto readyEnd, ended = write.poll()
+    assert(readyEnd == 1 and ended.Status == xmqtt.XMQTT_STATUS_OK and ended.AcceptedBytes == 2)
+    assert(client.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK and client.pollRetired() == xmqtt.XMQTT_WAIT_OK)
+    client.close()
+    listener.close()
+    engine.close()
+    assert(engine.wait(5000))
+
+    assert(events.calls.load() > 0)
+    auto saved = events.saved
+    bool expired = false
+    try
+        if saved != null then saved.info() end
+    catch Error
+        expired = true
+    end
+    assert(expired)
+    auto connack = ready.connack()
+    assert(connack != null)
+    ready.close()
+    if connack != null then
+        assert(connack.info().Type == xmqtt.XMQTT_PACKET_CONNACK)
+        connack.close()
+    end
+    if message != null then
+        auto held = message.retain()
+        message.close()
+        assert(held.info().Identifier == 17)
+        if v5 then
+            assert(held.info().PropertyCount == 1 and held.propertyAt(c_size(0)).Id == xmqtt.XMQTT_PROPERTY_USER)
+            auto key = held.copyPropertyFirst(c_size(0))
+            auto value = held.copyPropertySecond(c_size(0))
+            assert(key != null and value != null)
+            if key != null then assert(key == b"k") end
+            if value != null then assert(value == b"v") end
+        end
+        auto payload = held.copyPayload()
+        assert(payload != null)
+        if payload != null then assert(payload == b"z\x00") end
+        auto topic = held.copyTopic()
+        assert(topic != null)
+        if topic != null then assert(topic == b"stock") end
+        held.close()
+    end
+    auto stillReady, kept = keep.poll()
+    assert(stillReady == 1 and kept.PubrecReceived and kept.PubcompReceived)
+    sub.close()
+    keep.close()
+    write.close()
+end
+
+func main(...) as int
+    exercise(true)
+    exercise(false)
+    // XRT thread completion precedes kernel termination of the entry trampoline.
+    assert(waitForWorkerExit())
+    println("xmqtt TCP client MQTT 5 and 3.1.1 loopback passed")
+    return 0
+end

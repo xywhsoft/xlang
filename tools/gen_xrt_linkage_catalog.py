@@ -20,7 +20,7 @@ import subprocess
 
 
 SECTION = re.compile(r"(?m)^/\* source: ([^*]+) \*/$")
-DEFINITION = re.compile(r"\b(xrt\w+)\s*\)?\s*\([^;{}]*\)\s*\{")
+DEFINITION = re.compile(r"\b((?:__)?xrt\w+)\s*\)?\s*\([^;{}]*\)\s*\{")
 LINE = re.compile(r'(?m)^#\s+\d+\s+"__xrt_catalog__/([^"\n]+)"[^\n]*$')
 STRINGS = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
 

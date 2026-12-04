@@ -1,0 +1,151 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+extern "xmqttBenchTcpStart" @header("tcp_client_reference.h") @no_raise func nativeStart(c_ushort port) as bool
+extern "xmqttBenchTcpConnect" @header("tcp_client_reference.h") @no_raise func nativeConnect() as bool
+extern "xmqttBenchTcpReady" @header("tcp_client_reference.h") @no_raise func nativeReady() as bool
+extern "xmqttBenchTcpInfo" @header("tcp_client_reference.h") @no_raise func nativeInfo(c_int count) as bool
+extern "xmqttBenchTcpPublish" @header("tcp_client_reference.h") @no_raise func nativePublish(c_int count) as bool
+extern "xmqttBenchTcpRetire" @header("tcp_client_reference.h") @no_raise func nativeRetire() as bool
+extern "xmqttBenchTcpStop" @header("tcp_client_reference.h") @no_raise func nativeStop() as bool
+
+func report(c_int phase, c_int mode, c_int count, uint64 start)
+    uint64 elapsed = ticks() - start
+    printCounts(phase, mode, count)
+    println("sample", phase, mode, count, elapsed, frequency())
+end
+
+func take(TcpStream peer, int count) as bytes
+    bytes data = b""
+    while data.length < count
+        auto part = peer.recv(count - data.length, 5000)
+        assert(part.length > 0)
+        data = data + part
+    end
+    return data
+end
+
+func handshake(TcpStream peer)
+    auto header = take(peer, 2)
+    assert(header[0] == 0x10 and header[1] < 128)
+    bytes request = header + take(peer, int(header[1]))
+    auto decoded = xmqtt.Packet.open(c_size(8), c_size(0))
+    assert(decoded.read5(request, xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE)
+    assert(decoded.copyClientId() == b"tcp-bench")
+    decoded.close()
+    assert(peer.send(Buffer(b"\x20\x03\x00\x00\x00")) == NetStatus.ok)
+end
+
+func verifyTraffic(TcpStream peer)
+    for index in range(48)
+        assert(take(peer, 8) == b"\x30\x06\x00\x01t\x00x\x00")
+    end
+end
+
+func nativeSample(TcpListener listener, NetAddress address)
+    assert(nativeStart(c_ushort(address.port)))
+    startCounts()
+    uint64 start = ticks()
+    assert(nativeConnect())
+    report(c_int(0), c_int(0), c_int(1), start)
+    auto peer = listener.accept(5000)
+    handshake(peer)
+    assert(nativeReady())
+
+    startCounts()
+    start = ticks()
+    assert(nativeInfo(c_int(12000)))
+    report(c_int(1), c_int(0), c_int(12000), start)
+
+    startCounts()
+    start = ticks()
+    assert(nativePublish(c_int(48)))
+    report(c_int(2), c_int(0), c_int(48), start)
+    verifyTraffic(peer)
+
+    startCounts()
+    start = ticks()
+    assert(nativeRetire())
+    report(c_int(3), c_int(0), c_int(1), start)
+    peer.close()
+    assert(nativeStop())
+end
+
+func managedSample(TcpListener listener, NetAddress address)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions opening
+    opening.CleanStart = true
+    packet.setConnect(opening, b"tcp-bench")
+    startCounts()
+    uint64 start = ticks()
+    auto connection = xmqtt.Client.allocate()
+    connection.connect(engine, address, uint64(0), xmqtt.Client.defaults(), packet)
+    report(c_int(0), c_int(1), c_int(1), start)
+    auto peer = listener.accept(5000)
+    handshake(peer)
+    auto ready = connection.ready()
+    assert(ready.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto settled, accepted = ready.poll()
+    assert(settled == 1 and accepted.Status == xmqtt.XMQTT_STATUS_OK)
+    ready.close()
+
+    startCounts()
+    start = ticks()
+    for index in range(12000)
+        auto info = connection.info()
+        assert(info.State == xmqtt.XMQTT_CLIENT_OPEN and info.Ready)
+    end
+    report(c_int(1), c_int(1), c_int(12000), start)
+
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    packet.setPublish(b"t", b"x\x00")
+    auto result = xmqtt.ClientWrite.allocate()
+    startCounts()
+    start = ticks()
+    for index in range(48)
+        assert(connection.publishAsync(packet, null, result, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+        assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+        auto complete, sent = result.poll()
+        assert(complete == 1 and sent.Status == xmqtt.XMQTT_STATUS_OK and sent.AcceptedBytes == 8)
+    end
+    report(c_int(2), c_int(1), c_int(48), start)
+    verifyTraffic(peer)
+
+    startCounts()
+    start = ticks()
+    connection.abort()
+    assert(connection.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    connection.close()
+    result.close()
+    report(c_int(3), c_int(1), c_int(1), start)
+    peer.close()
+    packet.close()
+    engine.close()
+    assert(engine.wait(5000))
+end
+
+func main(...) as int
+    auto server = NetEngine(NetEngineOptions().withWorkers(1))
+    server.start()
+    auto listener = TcpListener(server, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto address = listener.localAddress()
+    for trial in range(8)
+        if trial % 2 == 0 then
+            nativeSample(listener, address)
+            managedSample(listener, address)
+        else
+            managedSample(listener, address)
+            nativeSample(listener, address)
+        end
+    end
+    listener.close()
+    server.close()
+    assert(server.wait(5000))
+    return 0
+end

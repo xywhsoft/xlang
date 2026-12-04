@@ -43,6 +43,7 @@ void xl6XmqttNegotiatedCheck(XL6XmqttNegotiated* value, XL6XmqttPacket* packet, 
     XL6XmqttProperties* properties, XL6XmqttProperties* will, XL6XmqttNegotiationReport* report);
 bool xl6XmqttNegotiatedRaiseError(XL6XmqttNegotiated* value);
 int xl6XmqttNegotiatedInfo(const XL6XmqttNegotiated* value, XL6XmqttNegotiatedInfo* output);
+void xl6XmqttProjectNegotiatedInfo(const xmqttnegotiated* peer, XL6XmqttNegotiatedInfo* output);
 xbytesview xl6XmqttNegotiatedCopyClientId(const XL6XmqttNegotiated* value);
 xbytesview xl6XmqttNegotiatedCopyAuthMethod(const XL6XmqttNegotiated* value);
 xbytesview xl6XmqttNegotiatedCopyServerReference(const XL6XmqttNegotiated* value);

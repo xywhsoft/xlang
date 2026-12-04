@@ -14,6 +14,7 @@ WORKLOADS = ("decode_reused", "encode_reused", "open_recover_snapshot_close", "d
 CONTINUITY = ("import_session_reused", "import_session_fresh_controller", "capture_checkpoint", "write_checkpoint")
 STORE_WRITER = ("setup", "append_wait_poll", "read_into", "retire")
 STORE_ONLINE = ("setup", "skip_wait_poll", "publish_wait_poll", "retire")
+TCP_CLIENT = ("connect", "info", "publish_wait_poll", "retire")
 MODES = ("handwrittenC", "xlang")
 HEAP = ("allocs", "frees", "reallocs", "liveBlocksDelta", "liveBytesDelta")
 
@@ -42,7 +43,8 @@ def samples(output, workloads):
     return result
 
 
-def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callbacks=False):
+def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callbacks=False, tcp_client=False,
+          static_only=False):
     out.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
@@ -63,6 +65,8 @@ def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callb
         prefix, workloads = "store_writer", STORE_WRITER
     elif online_checkpoint or checkpoint_callbacks:
         prefix, workloads = "store_online", STORE_ONLINE
+    elif tcp_client:
+        prefix, workloads = "tcp_client", TCP_CLIENT
     args = [work / f"{prefix}_workload.xl", work / f"{prefix}_reference.c", work / "reference.c",
             "--inc-path", work, "--inc-path", package / "include"]
     if continuity:
@@ -82,7 +86,8 @@ def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callb
     if checkpoint_callbacks:
         aot.append("callbacks")
         jit.extend(["--", "callbacks"])
-    for key, command in (("staticAot", aot), ("dynamicJit", jit)):
+    modes = (("staticAot", aot),) if static_only else (("staticAot", aot), ("dynamicJit", jit))
+    for key, command in modes:
         output = run(command, out, env)
         (out / f"{key}.log").write_text(output + "\n", encoding="utf-8", newline="\n")
         result[key] = samples(output, workloads)
@@ -100,6 +105,8 @@ if __name__ == "__main__":
     mode.add_argument("--writer", action="store_true", help="measure the hosted semantic writer")
     mode.add_argument("--online-checkpoint", action="store_true", help="measure the hosted online checkpoint")
     mode.add_argument("--checkpoint-callbacks", action="store_true", help="measure custom Apply with the same online selector")
+    mode.add_argument("--tcp-client", action="store_true", help="measure Client cold and warm paths against the same TCP peer")
+    parser.add_argument("--static-only", action="store_true", help="measure independent static AOT only")
     args = parser.parse_args()
     bench(args.xl.resolve(), args.out.resolve(), args.continuity, args.writer, args.online_checkpoint,
-          args.checkpoint_callbacks)
+          args.checkpoint_callbacks, args.tcp_client, args.static_only)
