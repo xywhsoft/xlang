@@ -1,0 +1,414 @@
+diff --git a/crontab_native.c b/crontab_native.c
+--- a/crontab_native.c
++++ b/crontab_native.c
+@@ -17 +17,2 @@
+-#define XCRON_SEARCH_MINUTES (INT64_C(8) * 366 * 24 * 60)
++#define XCRON_DAY_SECONDS INT64_C(86400)
++#define XCRON_SEARCH_SECONDS (INT64_C(8) * 366 * XCRON_DAY_SECONDS)
+@@ -107,5 +108,5 @@ static int xcron_parse(const char *text, size_t size, XcronExpr *out) {
+-static int xcron_match(const XcronExpr *expr, const xdatetime *date) {
+-    int day = (expr->field[2].mask & (UINT64_C(1) << date->Day)) != 0;
+-    int weekday = (expr->field[4].mask & (UINT64_C(1) << date->Weekday)) != 0;
+-    int dateMatch;
+-    dateMatch = (expr->field[2].leading_star || expr->field[4].leading_star) ?
++static bool xcron_date_match(const XcronExpr *expr, const xdatetime *date) {
++    if ((expr->field[3].mask & (UINT64_C(1) << date->Month)) == 0) return false;
++    bool day = (expr->field[2].mask & (UINT64_C(1) << date->Day)) != 0;
++    bool weekday = (expr->field[4].mask & (UINT64_C(1) << date->Weekday)) != 0;
++    return (expr->field[2].leading_star || expr->field[4].leading_star) ?
+@@ -113,2 +114,4 @@ static int xcron_match(const XcronExpr *expr, const xdatetime *date) {
+-    return dateMatch &&
+-        (expr->field[0].mask & (UINT64_C(1) << date->Minute)) != 0 &&
++}
++
++static bool xcron_match(const XcronExpr *expr, const xdatetime *date) {
++    return (expr->field[0].mask & (UINT64_C(1) << date->Minute)) != 0 &&
+@@ -116 +119,29 @@ static int xcron_match(const XcronExpr *expr, const xdatetime *date) {
+-        (expr->field[3].mask & (UINT64_C(1) << date->Month)) != 0;
++        xcron_date_match(expr, date);
++}
++
++static bool xcron_has_date_limits(const XcronExpr *expr) {
++    if (expr->field[3].mask != (UINT64_C(1) << 13) - 2u) return true;
++    bool all_days = expr->field[2].mask == (UINT64_C(1) << 32) - 2u;
++    bool all_weekdays = expr->field[4].mask == UINT64_C(0x7f);
++    return (expr->field[2].leading_star || expr->field[4].leading_star) ?
++        !(all_days && all_weekdays) : !(all_days || all_weekdays);
++}
++
++static int64_t xcron_utc_day_start(int64_t seconds) {
++    int64_t remainder = seconds % XCRON_DAY_SECONDS;
++    return seconds - remainder - (remainder < 0 ? XCRON_DAY_SECONDS : 0);
++}
++
++/* XRT 本地偏移严格小于一天；一个 UTC 日只可能映射到这三个本地日期。 */
++static bool xcron_utc_day_possible(const XcronExpr *expr, int64_t midnight) {
++    for (int day = -1; day <= 1; ++day) {
++        xtime time;
++        xdatetime date;
++        if (!xrtTimeFromUnix(midnight + day * XCRON_DAY_SECONDS, &time) ||
++            !xrtTimeSplit(time, &date)) {
++            xrtClearError();
++            return true; /* 不能证明无匹配时，保留原本的本地搜索。 */
++        }
++        if (xcron_date_match(expr, &date)) return true;
++    }
++    return false;
+@@ -161,2 +191,0 @@ int64_t xcron_next(const char *text, size_t size, int64_t after) {
+-    int64_t candidate, delta, iteration, previous;
+-    int previousOffset;
+@@ -166,8 +195,21 @@ int64_t xcron_next(const char *text, size_t size, int64_t after) {
+-    if (!xcron_local(after, &date)) return -1;
+-    /* 历史时区可能有秒级 UTC 偏移，不能用 Unix 秒数对齐本地分钟。 */
+-    delta = 60 - date.Second;
+-    if (after > INT64_MAX - delta) return -1;
+-    previous = after;
+-    previousOffset = date.Offset;
+-    candidate = after + delta;
+-    for (iteration = 0; iteration < XCRON_SEARCH_MINUTES; ++iteration) {
++    if (after > INT64_MAX - XCRON_SEARCH_SECONDS || !xcron_local(after, &date)) return -1;
++    int64_t deadline = after + XCRON_SEARCH_SECONDS;
++    int64_t previous = after, utc_day_end = after;
++    bool date_limited = xcron_has_date_limits(&expr);
++    while (previous < deadline) {
++        if (date_limited && previous >= utc_day_end) {
++            int64_t start = previous;
++            for (;;) {
++                int64_t midnight = xcron_utc_day_start(previous + 1);
++                utc_day_end = midnight + XCRON_DAY_SECONDS - 1;
++                if (xcron_utc_day_possible(&expr, midnight)) break;
++                if (utc_day_end >= deadline) return -1;
++                previous = utc_day_end;
++            }
++            /* 从可能日的前一秒重新取本地时差，仍检查跨边界的整分钟。 */
++            if (previous != start && !xcron_local(previous, &date)) return -1;
++        }
++        /* 历史时区可能有秒级 UTC 偏移，不能用 Unix 秒数对齐本地分钟。 */
++        int previousOffset = date.Offset;
++        int64_t delta = 60 - date.Second;
++        int64_t candidate = delta > deadline - previous ? deadline : previous + delta;
+@@ -187,4 +228,0 @@ int64_t xcron_next(const char *text, size_t size, int64_t after) {
+-        previousOffset = date.Offset;
+-        delta = 60 - date.Second;
+-        if (candidate > INT64_MAX - delta) break;
+-        candidate += delta;
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -20,0 +21 @@
++    <p>稀疏规则可跳过已证明不含匹配日期的 UTC 日。可能触发的区间仍按本地分钟搜索，支持跨 UTC 日期、夏令时缺口和重复分钟。双语范例展示寻找下一次闰日触发并用 <code>matches</code> 核对结果。</p>
+diff --git a/examples/crontab.c b/examples/crontab.c
+--- a/examples/crontab.c
++++ b/examples/crontab.c
+@@ -12,0 +13 @@ int main(void) {
++    const char leapDay[] = "0 12 29 2 *";
+@@ -14,0 +16 @@ int main(void) {
++    int64_t leap = xcron_next(leapDay, sizeof(leapDay) - 1, base);
+@@ -17 +19,2 @@ int main(void) {
+-    if (quarter < 0 || !xcron_matches(quarterHour, sizeof(quarterHour) - 1, quarter)) {
++    if (quarter < 0 || !xcron_matches(quarterHour, sizeof(quarterHour) - 1, quarter) ||
++        leap <= base || !xcron_matches(leapDay, sizeof(leapDay) - 1, leap)) {
+@@ -33,0 +37 @@ int main(void) {
++    puts("next leap day matches: true");
+diff --git a/include/crontab_native.h b/include/crontab_native.h
+--- a/include/crontab_native.h
++++ b/include/crontab_native.h
+@@ -14,0 +15 @@ bool xcron_matches(const char *text, size_t size, int64_t timestamp);
++/* 严格晚于 after，最多搜索 8 × 366 个 24 小时日；找不到返回 -1。 */
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,7 @@
++2026-12-04：日期受限的规则跳过确定不可能匹配的 UTC 日。XRT
++支持的本地时差绝对值小于一天，因此逐日检查 UTC 日期和它的两个
++相邻日期；三者都不可能时才跳过整日。其余区间仍按本地整分钟
++搜索，保留秒级时差变化、夏令时缺口及回拨。每日都可触发的规则
++不做这个预检。向前窗口固定为 `8 × 366` 个 24 小时日，
++起点排除、末端包含；五字段语法和四个公开入口不变。
++
+@@ -97 +104 @@ C 构建与 XLang 范例逐字输出一致。
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/crontab/test/check.ps1
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/crontab/test/check.ps1
+@@ -103,5 +110,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/crontab/test
+-.\release\xl.exe run test\cases\extlib_crontab.xl
+-.\release\xl.exe run test\cases\extlib_crontab_boundaries.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package crontab -Source release\extlibs\crontab\test\test_crontab.c
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package crontab -Source release\extlibs\crontab\test\test_long_horizon.c
+-.\release\xl.exe build release\extlibs\crontab\test\aot_core.xl -o build\test\crontab_aot_core.exe
++.\release\win_x64\xl.exe run test\cases\extlib_crontab.xl
++.\release\win_x64\xl.exe run test\cases\extlib_crontab_boundaries.xl
++powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package crontab -Source release\win_x64\extlibs\crontab\test\test_crontab.c
++.\release\win_x64\xl.exe build release\win_x64\extlibs\crontab\test\aot_core.xl -o build\test\crontab_aot_core.exe
+@@ -109,2 +115,2 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Pack
+-.\release\xl.exe run release\examples\extlibs\crontab.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package crontab -Source release\extlibs\crontab\examples\crontab.c
++.\release\win_x64\xl.exe run release\win_x64\examples\extlibs\system\crontab.xl
++powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package crontab -Source release\win_x64\extlibs\crontab\examples\crontab.c
+@@ -113 +119,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Pack
+-测试覆盖严格字段解析、内嵌 NUL、DOM/DOW 的 OR/AND 与步长位图、不可达日期、本地闰日和跨 2100 年的 8 年搜索窗口。远期可达规则仍按原路径搜索；不可达的月/日组合提前返回。默认 Windows 门禁构建并执行中央核心、中央边界、分配、接管夹具、无输出核心、新 C 长度边界、C 范例及 XLang 范例八条路径；Linux 另外执行两条历史时区 AOT。旧版共享链接阻断不适用于本文固定基线的通过记录。
++测试覆盖严格字段解析、内嵌 NUL、DOM/DOW 的 OR/AND 与步长位图、
++不可达日期、本地闰日和跨 2100 年的搜索窗口。独立 C 夹具统计实际
++本地时区查询次数，并检查每分钟规则没有增加查询。默认 Windows 门禁
++构建并执行八条独立路径；Linux 另外执行两条历史时区 AOT。
+@@ -115 +124,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Pack
+-Linux 可在仓库根目录运行 `bash release/extlibs/crontab/test/check.sh`，需 GCC、Python 3.9+ 和 `/usr/share/zoneinfo` 下的 UTC、America/New_York、Australia/Lord_Howe、Asia/Kathmandu；缺少依赖会失败，不跳过。可用 `CC` / `PYTHON` 选择工具。脚本以严格 GCC、ASan/UBSan 复验 C 边界和跨 2100 年的远期闰日搜索；纽约 2024 年春季不存在的 `02:30` 被跳过、秋季重复的 `01:30` 各触发一次。它还运行独立 Python 时区对照、中央及包内 XLang 用例，并逐字节比较 C/XLang 范例输出。通用用例在 UTC 下执行，专用用例显式设置 TZ；时区数据、编译器与 Python 程序也加入前后指纹。建议在核对过源件哈希的 Linux 原生快照中执行，避免 DrvFS 干扰。
++Linux 从仓库根目录运行 `bash release/linux_x64/extlibs/crontab/test/check.sh`，
++依赖 GCC、Python 3.9+ 和 IANA 时区数据。门禁包含 ASan/UBSan 与独立
++Python 逐秒对照，覆盖 UTC、纽约、Lord Howe、Kathmandu、Apia 和
++Kiritimati，验证日期限制、跨 UTC 日期、整日跳过与重复分钟。
++编译器、Python 及各时区文件都纳入输入指纹。
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4 +4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -11 +11 @@ $gcc = if ($gccCommand) { $gccCommand.Source } else { $compiler }
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -16,2 +16,2 @@ $hashes = [ordered]@{}
+-$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/extlibs'}
+-$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/crontab','-Irelease/extlibs/crontab/include')
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'}
++$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/crontab','-Irelease/win_x64/extlibs/crontab/include')
+@@ -24,3 +24,3 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/crontab') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($item in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/crontab') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($item in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
+@@ -28 +28 @@ function InputPaths {
+-        'release/examples/extlibs/crontab.xl','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) {
++        'release/win_x64/examples/extlibs/system/crontab.xl','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) {
+@@ -46 +46 @@ try {
+-    $null = Run 'public header' $gcc ($flags + @('-x','c','-fsyntax-only','release/extlibs/crontab/include/crontab_native.h'))
++    $null = Run 'public header' $gcc ($flags + @('-x','c','-fsyntax-only','release/win_x64/extlibs/crontab/include/crontab_native.h'))
+@@ -48 +48 @@ try {
+-        '-fsyntax-only','release/extlibs/crontab/crontab_native.c'))
++        '-fsyntax-only','release/win_x64/extlibs/crontab/crontab_native.c'))
+@@ -51,2 +51,2 @@ try {
+-    $null = Run 'selected XRT compile' $gcc ($flags + @('-c','release/extlibs/crontab/test/xrt_runtime.c','-o',$runtime))
+-    $null = Run 'native compile' $gcc ($flags + @('-c','release/extlibs/crontab/crontab_native.c','-o',$native))
++    $null = Run 'selected XRT compile' $gcc ($flags + @('-c','release/win_x64/extlibs/crontab/test/xrt_runtime.c','-o',$runtime))
++    $null = Run 'native compile' $gcc ($flags + @('-c','release/win_x64/extlibs/crontab/crontab_native.c','-o',$native))
+@@ -55 +55,2 @@ try {
+-        $null = Run "$name compile" $gcc ($flags + @('-DNDEBUG',"release/extlibs/crontab/test/$name.c",$native,$runtime) + $links + @('-o',$binary))
++        $objects = if ($name -eq 'test_long_horizon') { @($runtime) } else { @($native,$runtime) }
++        $null = Run "$name compile" $gcc ($flags + @('-DNDEBUG',"release/win_x64/extlibs/crontab/test/$name.c") + $objects + $links + @('-o',$binary))
+@@ -58 +59 @@ try {
+-    $null = Run 'input boundaries direct C' $xl @('run','release/extlibs/crontab/test/input_boundaries_c.c')
++    $null = Run 'input boundaries direct C' $xl @('run','release/win_x64/extlibs/crontab/test/input_boundaries_c.c')
+@@ -60,2 +61,2 @@ try {
+-        'release/extlibs/crontab/test/allocations.xl','release/extlibs/crontab/test/owned_probe.xl',
+-        'release/extlibs/crontab/test/aot_core.xl')
++        'release/win_x64/extlibs/crontab/test/allocations.xl','release/win_x64/extlibs/crontab/test/owned_probe.xl',
++        'release/win_x64/extlibs/crontab/test/aot_core.xl')
+@@ -64 +65 @@ try {
+-    $null = Run 'complete return cgen' $xl @('cgen','release/extlibs/crontab/test/owned_probe.xl','--emit',$probe)
++    $null = Run 'complete return cgen' $xl @('cgen','release/win_x64/extlibs/crontab/test/owned_probe.xl','--emit',$probe)
+@@ -71 +72 @@ try {
+-    $null = Run 'full API cgen' $xl @('cgen','release/examples/extlibs/crontab.xl','--emit',$module)
++    $null = Run 'full API cgen' $xl @('cgen','release/win_x64/examples/extlibs/system/crontab.xl','--emit',$module)
+@@ -81 +82 @@ try {
+-    $null = Run 'C example compile' $gcc ($flags + @('-DNDEBUG','release/extlibs/crontab/examples/crontab.c',$native,$runtime) + $links + @('-o',$example))
++    $null = Run 'C example compile' $gcc ($flags + @('-DNDEBUG','release/win_x64/extlibs/crontab/examples/crontab.c',$native,$runtime) + $links + @('-o',$example))
+@@ -83,2 +84,2 @@ try {
+-    $direct = Run 'C example direct' $xl @('run','release/extlibs/crontab/examples/crontab.c')
+-    $public = Run 'XLang example' $xl @('run','release/examples/extlibs/crontab.xl')
++    $direct = Run 'C example direct' $xl @('run','release/win_x64/extlibs/crontab/examples/crontab.c')
++    $public = Run 'XLang example' $xl @('run','release/win_x64/examples/extlibs/system/crontab.xl')
+@@ -87,2 +88,2 @@ try {
+-        foreach ($source in ($sources + @('release/extlibs/crontab/test/input_boundaries_c.c',
+-            'release/extlibs/crontab/examples/crontab.c','release/examples/extlibs/crontab.xl'))) {
++        foreach ($source in ($sources + @('release/win_x64/extlibs/crontab/test/input_boundaries_c.c',
++            'release/win_x64/extlibs/crontab/examples/crontab.c','release/win_x64/examples/extlibs/system/crontab.xl'))) {
+@@ -92 +93 @@ try {
+-            if ($source -in @('release/extlibs/crontab/examples/crontab.c','release/examples/extlibs/crontab.xl') -and $output -cne $golden) {
++            if ($source -in @('release/win_x64/extlibs/crontab/examples/crontab.c','release/win_x64/examples/extlibs/system/crontab.xl') -and $output -cne $golden) {
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -14,3 +14,3 @@ input_paths() {
+-    find release/extlibs/crontab release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_crontab.xl test/cases/extlib_crontab_boundaries.xl release/examples/extlibs/crontab.xl \
++    find release/linux_x64/extlibs/crontab release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_crontab.xl test/cases/extlib_crontab_boundaries.xl release/linux_x64/examples/extlibs/system/crontab.xl \
+@@ -18 +18,2 @@ input_paths() {
+-        /usr/share/zoneinfo/Australia/Lord_Howe /usr/share/zoneinfo/Asia/Kathmandu
++        /usr/share/zoneinfo/Australia/Lord_Howe /usr/share/zoneinfo/Asia/Kathmandu \
++        /usr/share/zoneinfo/Pacific/Apia /usr/share/zoneinfo/Pacific/Kiritimati
+@@ -58,2 +59,2 @@ run 10 "$python" --version
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/crontab
+-       -Irelease/extlibs/crontab/include -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread)
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/crontab
++       -Irelease/linux_x64/extlibs/crontab/include -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread)
+@@ -63,5 +64,5 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
+-compile -x c -fsyntax-only release/extlibs/crontab/include/crontab_native.h
+-compile -DXRT_MODULE_TIME -DXRT_MODULE_TIME_LOCAL -fsyntax-only release/extlibs/crontab/crontab_native.c
+-compile -c release/extlibs/crontab/test/xrt_runtime.c -o "$work/runtime.o"
+-compile -c release/extlibs/crontab/crontab_native.c -o "$work/native.o"
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++compile -x c -fsyntax-only release/linux_x64/extlibs/crontab/include/crontab_native.h
++compile -DXRT_MODULE_TIME -DXRT_MODULE_TIME_LOCAL -fsyntax-only release/linux_x64/extlibs/crontab/crontab_native.c
++compile -c release/linux_x64/extlibs/crontab/test/xrt_runtime.c -o "$work/runtime.o"
++compile -c release/linux_x64/extlibs/crontab/crontab_native.c -o "$work/native.o"
+@@ -69,2 +70,2 @@ objects=("$work/native.o" "$work/runtime.o")
+-for name in test_crontab test_dst test_half_hour_dst test_long_horizon input_boundaries_c; do
+-    compile -DNDEBUG "release/extlibs/crontab/test/$name.c" "${objects[@]}" -no-pie -lm -ldl -o "$work/$name"
++for name in test_crontab test_dst test_half_hour_dst input_boundaries_c; do
++    compile -DNDEBUG "release/linux_x64/extlibs/crontab/test/$name.c" "${objects[@]}" -no-pie -lm -ldl -o "$work/$name"
+@@ -71,0 +73,2 @@ done
++compile -DNDEBUG release/linux_x64/extlibs/crontab/test/test_long_horizon.c "$work/runtime.o" \
++    -no-pie -lm -ldl -o "$work/test_long_horizon"
+@@ -79,4 +82,4 @@ run 180 "$cc" -std=c11 -D_GNU_SOURCE -O2 -Wall -Wextra -Werror -fPIC -shared -pt
+-    -Ilib/xrt -Irelease/extlibs/crontab/include release/extlibs/crontab/crontab_native.c \
+-    release/extlibs/crontab/test/xrt_runtime.c -lm -ldl -o "$work/libcrontab.so"
+-run 120 "$python" release/extlibs/crontab/test/timezone_oracle.py "$work/libcrontab.so"
+-run 90 ./release/xl run release/extlibs/crontab/test/input_boundaries_c.c
++    -Ilib/xrt -Irelease/linux_x64/extlibs/crontab/include release/linux_x64/extlibs/crontab/crontab_native.c \
++    release/linux_x64/extlibs/crontab/test/xrt_runtime.c -lm -ldl -o "$work/libcrontab.so"
++run 120 "$python" release/linux_x64/extlibs/crontab/test/timezone_oracle.py "$work/libcrontab.so"
++run 90 ./release/linux_x64/xl run release/linux_x64/extlibs/crontab/test/input_boundaries_c.c
+@@ -84,6 +87,6 @@ sources=(test/cases/extlib_crontab.xl test/cases/extlib_crontab_boundaries.xl
+-         release/extlibs/crontab/test/allocations.xl release/extlibs/crontab/test/owned_probe.xl
+-         release/extlibs/crontab/test/aot_core.xl)
+-for source in "${sources[@]}"; do run 90 ./release/xl run "$source"; done
+-TZ=America/New_York run 90 ./release/xl run release/extlibs/crontab/test/historical_timezone.xl
+-TZ=Australia/Lord_Howe run 90 ./release/xl run release/extlibs/crontab/test/half_hour_timezone.xl
+-run 90 ./release/xl cgen release/extlibs/crontab/test/owned_probe.xl --emit "$work/probe.c"
++         release/linux_x64/extlibs/crontab/test/allocations.xl release/linux_x64/extlibs/crontab/test/owned_probe.xl
++         release/linux_x64/extlibs/crontab/test/aot_core.xl)
++for source in "${sources[@]}"; do run 90 ./release/linux_x64/xl run "$source"; done
++TZ=America/New_York run 90 ./release/linux_x64/xl run release/linux_x64/extlibs/crontab/test/historical_timezone.xl
++TZ=Australia/Lord_Howe run 90 ./release/linux_x64/xl run release/linux_x64/extlibs/crontab/test/half_hour_timezone.xl
++run 90 ./release/linux_x64/xl cgen release/linux_x64/extlibs/crontab/test/owned_probe.xl --emit "$work/probe.c"
+@@ -92 +95 @@ test "$(grep -Ec '[[:alnum:]_]+\.Data[[:space:]]*=[[:space:]]*xcron_describe[[:s
+-run 90 ./release/xl cgen release/examples/extlibs/crontab.xl --emit "$work/example.c"
++run 90 ./release/linux_x64/xl cgen release/linux_x64/examples/extlibs/system/crontab.xl --emit "$work/example.c"
+@@ -101 +104 @@ compile -fsyntax-only "$work/abi.c"
+-compile -DNDEBUG release/extlibs/crontab/examples/crontab.c "${objects[@]}" -no-pie -lm -ldl -o "$work/example"
++compile -DNDEBUG release/linux_x64/extlibs/crontab/examples/crontab.c "${objects[@]}" -no-pie -lm -ldl -o "$work/example"
+@@ -103,2 +106,2 @@ run 90 "$work/example" > "$work/c.txt"
+-run 90 ./release/xl run release/extlibs/crontab/examples/crontab.c > "$work/direct.txt"
+-run 90 ./release/xl run release/examples/extlibs/crontab.xl > "$work/xl.txt"
++run 90 ./release/linux_x64/xl run release/linux_x64/extlibs/crontab/examples/crontab.c > "$work/direct.txt"
++run 90 ./release/linux_x64/xl run release/linux_x64/examples/extlibs/system/crontab.xl > "$work/xl.txt"
+@@ -107,3 +110,3 @@ diff -u "$work/c.txt" "$work/xl.txt"
+-for source in "${sources[@]}" release/extlibs/crontab/test/input_boundaries_c.c \
+-    release/extlibs/crontab/examples/crontab.c release/examples/extlibs/crontab.xl \
+-    release/extlibs/crontab/test/historical_timezone.xl release/extlibs/crontab/test/half_hour_timezone.xl; do
++for source in "${sources[@]}" release/linux_x64/extlibs/crontab/test/input_boundaries_c.c \
++    release/linux_x64/extlibs/crontab/examples/crontab.c release/linux_x64/examples/extlibs/system/crontab.xl \
++    release/linux_x64/extlibs/crontab/test/historical_timezone.xl release/linux_x64/extlibs/crontab/test/half_hour_timezone.xl; do
+@@ -111 +114 @@ for source in "${sources[@]}" release/extlibs/crontab/test/input_boundaries_c.c
+-    run 180 ./release/xl build "$source" -o "$target"
++    run 180 ./release/linux_x64/xl build "$source" -o "$target"
+@@ -118 +121 @@ for source in "${sources[@]}" release/extlibs/crontab/test/input_boundaries_c.c
+-        */examples/crontab.c|release/examples/extlibs/crontab.xl) diff -u "$work/c.txt" "$target.out" ;;
++        */examples/crontab.c|release/linux_x64/examples/extlibs/system/crontab.xl) diff -u "$work/c.txt" "$target.out" ;;
+diff --git a/test/test_long_horizon.c b/test/test_long_horizon.c
+--- a/test/test_long_horizon.c
++++ b/test/test_long_horizon.c
+@@ -5,0 +6 @@
++#include <inttypes.h>
+@@ -8 +9,13 @@
+-static int64_t local_noon(int year, int month, int day) {
++static uint64_t local_queries;
++
++static bool measured_local(xtime time, xdatetime *date) {
++    ++local_queries;
++    return xrtTimeLocal(time, date);
++}
++
++/* 计数覆盖调度器实际调用的本地时区查询，不替换时区或日历实现。 */
++#define xrtTimeLocal measured_local
++#include "../crontab_native.c"
++#undef xrtTimeLocal
++
++static bool local_wall(int year, int month, int day, int hour, int64_t *seconds) {
+@@ -14,3 +27,4 @@ static int64_t local_noon(int year, int month, int day) {
+-    date.Hour = 12;
+-    if (!xrtTimeFromLocal(&date, XTIME_FOLD_EARLIER, &time)) return -1;
+-    return xrtTimeUnix(time);
++    date.Hour = hour;
++    if (!xrtTimeFromLocal(&date, XTIME_FOLD_EARLIER, &time)) return false;
++    *seconds = xrtTimeUnix(time);
++    return true;
+@@ -21,4 +35,8 @@ int main(void) {
+-    int64_t from = local_noon(2096, 3, 1);
+-    int64_t expected = local_noon(2104, 2, 29);
+-    if (from < 0 || expected < 0 ||
+-        xcron_next(rule, sizeof(rule) - 1, from) != expected) {
++    const char january[] = "0 0 1 1 *";
++    const char every[] = "* * * * *";
++    int64_t from, expected, next;
++    if (!local_wall(2096, 3, 1, 12, &from) || !local_wall(2104, 2, 29, 12, &expected))
++        return 2;
++    next = xcron_next(rule, sizeof(rule) - 1, from);
++    printf("crontab leap-day local queries: %" PRIu64 "\n", local_queries);
++    if (next != expected || local_queries > 10000u) {
+@@ -27,0 +46,15 @@ int main(void) {
++    if (!local_wall(1969, 12, 27, 12, &from) || !local_wall(1970, 1, 1, 0, &expected))
++        return 2;
++    local_queries = 0;
++    next = xcron_next(january, sizeof(january) - 1, from);
++    if (next != expected || local_queries > 10000u) {
++        fputs("crontab pre-epoch calendar test failed\n", stderr);
++        return 1;
++    }
++    xdatetime start;
++    xtime stamp;
++    if (!xrtTimeFromUnix(from, &stamp) || !xrtTimeLocal(stamp, &start)) return 2;
++    local_queries = 0;
++    next = xcron_next(every, sizeof(every) - 1, from);
++    printf("crontab every-minute local queries: %" PRIu64 "\n", local_queries);
++    if (next != from + (60 - start.Second) || local_queries != 2u) return 1;
+diff --git a/test/timezone_oracle.py b/test/timezone_oracle.py
+--- a/test/timezone_oracle.py
++++ b/test/timezone_oracle.py
+@@ -36,0 +37,21 @@ SCENARIOS = {
++SPARSE_CASES = (
++    ("Pacific/Kiritimati", stamp(2024, 12, 27, 10), b"0 0 1 1 *",
++     lambda d: d.month == 1 and d.day == 1 and (d.hour, d.minute) == (0, 0)),
++    ("Pacific/Apia", stamp(2011, 12, 25, 10), b"0 0 30,31 12 *",
++     lambda d: d.month == 12 and d.day in (30, 31) and (d.hour, d.minute) == (0, 0)),
++    ("America/New_York", stamp(2024, 11, 3, 5, 29), b"30 1 3 11 *",
++     lambda d: (d.month, d.day, d.hour, d.minute) == (11, 3, 1, 30)),
++    ("America/New_York", stamp(2024, 11, 3, 5, 30), b"30 1 3 11 *",
++     lambda d: (d.month, d.day, d.hour, d.minute) == (11, 3, 1, 30)),
++    ("America/New_York", -2717650858, b"0 12 18 11 *",
++     lambda d: (d.month, d.day, d.hour, d.minute) == (11, 18, 12, 0)),
++    ("Australia/Lord_Howe", 1712414700, b"45 1 7 4 *",
++     lambda d: (d.month, d.day, d.hour, d.minute) == (4, 7, 1, 45)),
++    ("UTC", stamp(2025, 1, 1), b"0 12 15 1 2",
++     lambda d: d.month == 1 and (d.day == 15 or d.weekday() == 1)
++     and (d.hour, d.minute) == (12, 0)),
++    ("UTC", stamp(2025, 1, 14), b"0 12 */2 1 2",
++     lambda d: d.month == 1 and d.day % 2 == 1 and d.weekday() == 1
++     and (d.hour, d.minute) == (12, 0)),
++)
++
+@@ -76,0 +98,16 @@ def main():
++    # 逐秒查找独立的最早结果，特意让生产代码遇到受限日期和可跳过的 UTC 日。
++    for name, anchor, rule, match in SPARSE_CASES:
++        zone = ZoneInfo(name)
++        os.environ["TZ"] = name
++        time.tzset()
++        expected = None
++        for moment in range(anchor+1, anchor+8*86400+1):
++            local = dt.datetime.fromtimestamp(moment, zone)
++            if local.second == 0 and match(local):
++                expected = moment
++                break
++        assert expected is not None, (name, anchor, rule)
++        actual = lib.xcron_next(rule, len(rule), anchor)
++        assert actual == expected, (name, anchor, rule, expected, actual)
++        assert lib.xcron_matches(rule, len(rule), actual)
++    print(f"crontab sparse calendar oracle: {len(SPARSE_CASES)} first matching minutes: PASS")

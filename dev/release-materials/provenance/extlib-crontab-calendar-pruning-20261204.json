@@ -1,0 +1,128 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "crontab",
+  "status": "G",
+  "contract": "Skip a UTC date only when none of its three possible local dates match. Keep exact local-minute resolution on possible dates. Search is strictly after input through 8 x 366 elapsed days inclusive. API, ABI, syntax, dependencies and manifest unchanged.",
+  "windows": {
+    "focusedRed": {
+      "path": "F:/xlang-validation/crontab-calendar-pruning-20261204/windows-red.json",
+      "bytes": 179,
+      "sha256": "e5116e71043e0c68d167378b4c7235aee4b5209c9c256c253cfeaa52eaf09cc5"
+    },
+    "focusedGreen": {
+      "path": "F:/xlang-validation/crontab-calendar-pruning-20261204/windows-green.json",
+      "bytes": 210,
+      "sha256": "ace23bafa209c95860b4adb8a017c93ad9135697ba82cf5ac727fb9255a112d2"
+    },
+    "fullGate": {
+      "path": "F:\\xlang-validation\\crontab-calendar-pruning-20261204\\gate\\build\\test\\crontab_guard\\run_f4e1d79aa46a46c3a6df61817e64c4da.json",
+      "bytes": 459116,
+      "sha256": "e60c07d4f4f64ab615896606068d52196c6694fb8376df3586cca5eba0d6cd02"
+    },
+    "stages": 40,
+    "aot": 8,
+    "installedSmoke": [
+      {
+        "example": "extlibs/crontab/examples/crontab.c",
+        "exitCode": 0,
+        "output": "valid '* * * * *': true\nvalid 'bad': false\nnext '* * * * *' from 1700000000 : 1700000040\nnext '0 * * * *' from 1700000000 : 1700002800\nnext '*/15 * * * *' from 1700000000 : 1700000100\nmatches '*/15 * * * *' at next: true\nnext '0 9 */2 * 1' from 1700000000 : 1701046800\nnext leap day matches: true\ndescribe '*/5 * * * *': minute=*/5; hour=*; day=*; month=*; weekday=*\ncrontab example: PASS\n"
+      },
+      {
+        "example": "examples/extlibs/system/crontab.xl",
+        "exitCode": 0,
+        "output": "valid '* * * * *': true\nvalid 'bad': false\nnext '* * * * *' from 1700000000 : 1700000040\nnext '0 * * * *' from 1700000000 : 1700002800\nnext '*/15 * * * *' from 1700000000 : 1700000100\nmatches '*/15 * * * *' at next: true\nnext '0 9 */2 * 1' from 1700000000 : 1701046800\nnext leap day matches: true\ndescribe '*/5 * * * *': minute=*/5; hour=*; day=*; month=*; weekday=*\ncrontab example: PASS\n"
+      }
+    ]
+  },
+  "linux": {
+    "result": {
+      "path": "F:/xlang-validation/crontab-calendar-pruning-20261204/linux-full-stream-ebe88e68/result.txt",
+      "bytes": 50,
+      "sha256": "6fcb98701dc68323dbd05b1939f300f32f0318ec1bf82009b67a177d5ad04d12"
+    },
+    "stdout": {
+      "path": "F:/xlang-validation/crontab-calendar-pruning-20261204/linux-full-stream-ebe88e68/stdout.log",
+      "bytes": 710,
+      "sha256": "ae47f2568098ff04d710fd7be2de103012b4dd75cc5b14f02ca54351490cf02a"
+    },
+    "trace": {
+      "path": "F:/xlang-validation/crontab-calendar-pruning-20261204/linux-full-stream-ebe88e68/trace.log",
+      "bytes": 339676,
+      "sha256": "ce074abf6fbe399cc1a50e006264a539f71368dd885562f27823c7020c681f35"
+    },
+    "report": {
+      "path": "F:\\xlang-validation\\crontab-calendar-pruning-20261204\\linux-full-stream-ebe88e68\\xlang-crontab-zKi3Nl.report.txt",
+      "bytes": 13669,
+      "sha256": "cb947ac5e2e9de6625182be8e695cdfac490e7d3d317208c026bcdcd8d77f4bd"
+    },
+    "inputHashes": {
+      "path": "F:/xlang-validation/crontab-calendar-pruning-20261204/linux-full-stream-ebe88e68/inputs.before.sha256",
+      "bytes": 274034,
+      "sha256": "ac079520ae3ebd81e6e87a5a12c9b3e20402b9fceea2b3cc721d627870377876"
+    },
+    "platformInputHashes": {
+      "path": "F:\\xlang-validation\\crontab-calendar-pruning-20261204\\linux-full-stream-ebe88e68\\xlang-crontab-zKi3Nl.inputs.sha256",
+      "bytes": 274800,
+      "sha256": "318a23c116393ebbf10a7ae28bd5255af42cb7761bb5b79d32a3e58f8bb53796"
+    },
+    "stages": 54,
+    "aot": 10,
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ],
+    "installed": false
+  },
+  "independentOracle": {
+    "reference": "Python datetime and IANA zoneinfo; sparse cases scan by second",
+    "matches": 1008,
+    "next": 54,
+    "sparseNext": 8
+  },
+  "timezoneQueries": {
+    "leapDayOld": 4204801,
+    "leapDayNew": 2883,
+    "denseEveryMinute": 2
+  },
+  "baseline": {
+    "path": "F:/xlang-validation/crontab-calendar-pruning-20261204/baseline-tree-69441186.txt",
+    "bytes": 1803,
+    "sha256": "b902208cbfd2cab311acb6621e4784dca3a2ba5228ea5dc8643fb5cb6a18a45a"
+  },
+  "candidateArchive": {
+    "path": "F:/xlang-validation/crontab-calendar-pruning-20261204/crontab-source-69441186.zip",
+    "bytes": 32407,
+    "sha256": "309c5b27a72cb1729b0fc0d2f55a6ccb9ab31bff6c4950f77d38e71972501cb2"
+  },
+  "patch": {
+    "path": "dev/extlibs/crontab/calendar-pruning-20261204/package.patch",
+    "sha256": "c4f85dee2d61b0efb8ca8a3d3efb6970821db9bc1463f17e136155b25822e870",
+    "files": [
+      "crontab_native.c",
+      "docs/site.html",
+      "examples/crontab.c",
+      "include/crontab_native.h",
+      "README.md",
+      "test/check.ps1",
+      "test/check.sh",
+      "test/test_long_horizon.c",
+      "test/timezone_oracle.py"
+    ],
+    "verifiedByteForByteReplay": true
+  },
+  "languageExamplePatch": {
+    "path": "dev/extlibs/crontab/calendar-pruning-20261204/central-example.patch",
+    "sha256": "2e5e343727794d9f7d6ebefa5a1912fb79adb8d9f2aa9d7563f5f76407d5d10c",
+    "originalSha256": "c9b1309752bb154dd643bb54798ae7ea8db0bab5b2b0e97146045fa9ae0694ca",
+    "newSha256": "7ee8dfe719d1b96a3732257e99ca555d24879e382db9602a7d8c37e1dc0f601f"
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/crontab-calendar-pruning-20261204/site/extlibs/crontab.html",
+    "bytes": 4063,
+    "sha256": "58c882840cca93d407102dfafea91d8c4764c60d8b5375642e1f901a6b057937"
+  },
+  "windowsInstalled": "release/win_x64/extlibs/crontab",
+  "externalPublicationPerformed": false
+}

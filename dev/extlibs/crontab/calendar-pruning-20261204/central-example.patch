@@ -1,0 +1,8 @@
+diff --git a/examples/extlibs/system/crontab.xl b/examples/extlibs/system/crontab.xl
+--- a/examples/extlibs/system/crontab.xl
++++ b/examples/extlibs/system/crontab.xl
+@@ -17,0 +18,4 @@ func main(...) as int
++    int leap = crontab.next("0 12 29 2 *", base)
++    bool leapMatches = leap > base and crontab.matches("0 12 29 2 *", leap)
++    assert leapMatches
++    println("next leap day matches:", leapMatches)
