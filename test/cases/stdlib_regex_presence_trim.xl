@@ -1,0 +1,22 @@
+func inspect()
+    auto expression = regex.compile("(?<letter>a+)")
+    assert expression.find("zzaa!") != null
+    assert expression.find("zzaa!", start = 4) == null
+    assert null != expression.at("zzaa!", start = 2)
+    assert null == expression.at("zzaa!", start = 1)
+    assert expression.full("aa!", size = 2) != null
+    assert expression.full("aa!") == null
+    assert expression.find("z\0aa", start = 2) != null
+    assert expression.find("你aa", start = 3) != null
+
+    bool rejected = false
+    try
+        assert expression.find("你aa", start = 1) != null
+    catch RangeError
+        rejected = true
+    end
+    assert rejected
+end
+
+inspect()
+assert Regex("a?").at("", start = 0) != null

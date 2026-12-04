@@ -87,7 +87,8 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
     }
     XL6_IrValueId forwarded[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const XL6_IrValueId* arguments = operands;
-    if (omitPattern || ((call->spanArgument || call->binaryOutput || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT) &&
+    if (omitPattern || ((call->spanArgument || call->binaryOutput || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
+        op == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE) &&
         call->native->parameterCount != count)) {
         size_t next = 0;
         size_t output = 0;
@@ -276,32 +277,55 @@ static int xl6IrLowerLocalSpanCall(XL6_IrLowerContext* ctx, XL6_IrNodeId id, con
     return 1;
 }
 
-static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
-    const XL6_IrNode* node, const XL6_IrCallSite* site, XL6_IrValueId* result)
+static bool xl6IrLowerLocalStreamReceiver(XL6_IrLowerContext* ctx, const XL6_IrCallSite* site,
+    const XL6_IrStorage** local, XL6_IrLocalStreamCall* factory)
 {
-    if (!site || !site->receiver) return 0;
+    if (!site || !site->receiver) return false;
     const XL6_IrNode* receiver = xl6IrNodeGet(ctx->module, site->receiver);
     const XL6_IrStorage* storage = receiver && receiver->kind == XL6_IR_NODE_NAME
         ? xl6IrStorageGet(ctx->module, receiver->targetSymbol) : NULL;
     const XL6_IrType* type = storage ? xl6IrTypeGet(&ctx->module->types, storage->type) : NULL;
-    bool named = type && (type->kind == XL6_IR_TYPE_LOCAL_WRITER ||
+    const bool named = type && (type->kind == XL6_IR_TYPE_LOCAL_WRITER ||
         type->kind == XL6_IR_TYPE_LOCAL_READER || xl6IrLocalOwnerIsLeaf(type->kind));
-    XL6_IrLocalStreamCall call;
-    XL6_IrLocalStreamCall factory;
+    *local = named ? storage : NULL;
     if (!named) {
         if (!receiver || receiver->kind != XL6_IR_NODE_CALL ||
-            !xl6IrLocalStreamCallGet(ctx->module, site->receiver, &factory) ||
-            !xl6IrLocalOwnerIsLeaf(factory.ownerKind) || factory.site->receiver ||
-            !xl6IrLocalPatternOptionsAvailable(ctx->module, factory.patternOptionsArgument)) return 0;
+            !xl6IrLocalStreamCallGet(ctx->module, site->receiver, factory) ||
+            !xl6IrLocalOwnerIsLeaf(factory->ownerKind) || factory->site->receiver ||
+            !xl6IrLocalPatternOptionsAvailable(ctx->module, factory->patternOptionsArgument)) return false;
         const XL6_IrFunction* function = &ctx->module->functions[ctx->functionIndex];
         const XL6_IrNode* decl = xl6IrNodeGet(ctx->module, function->declaration);
         if (function->kind != XL6_IR_FUNCTION_MODULE_INIT &&
             (function->kind != XL6_IR_FUNCTION_USER || !decl || decl->sourceKind != XL6_AST_FUNC ||
-             (decl->flags & XL6_AST_FLAG_ASYNC))) return 0;
+             (decl->flags & XL6_AST_FLAG_ASYNC))) return false;
     }
+    return true;
+}
+
+static int xl6IrLowerLocalRegexPresence(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
+    XL6_IrTypeId type, XL6_IrValueId* result)
+{
+    XL6_IrLocalStreamCall call, factory;
+    const XL6_IrStorage* storage;
+    if (!xl6IrLocalRegexPresenceCall(ctx->module, id, &call) ||
+        !xl6IrLowerLocalStreamReceiver(ctx, call.site, &storage, &factory)) return 0;
+    const XL6_IrType* receiver = storage ? xl6IrTypeGet(&ctx->module->types, storage->type) : NULL;
+    if ((receiver ? receiver->kind : factory.ownerKind) != XL6_IR_TYPE_LOCAL_REGEX) return 0;
+    *result = xl6IrLowerLocalStreamCall(ctx, id, xl6IrNodeGet(ctx->module, id), &call, storage,
+        type, XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE, storage ? NULL : &factory);
+    if (!*result) xl6IrLowerDiag(ctx, id, "XLIR cannot lower private regex presence");
+    return 1;
+}
+
+static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
+    const XL6_IrNode* node, const XL6_IrCallSite* site, XL6_IrValueId* result)
+{
+    XL6_IrLocalStreamCall call, factory;
+    const XL6_IrStorage* storage;
+    if (!xl6IrLowerLocalStreamReceiver(ctx, site, &storage, &factory)) return 0;
     if (!xl6IrLocalStreamCallGet(ctx->module, id, &call) || call.site != site ||
-        (!named && call.ownerKind != factory.ownerKind)) {
-        if (!named) return 0;
+        (!storage && call.ownerKind != factory.ownerKind)) {
+        if (!storage) return 0;
         xl6IrLowerDiag(ctx, id, "XLIR private native method has no exact target");
         return 1;
     }
@@ -310,8 +334,8 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
         ? XL6_IR_RUNTIME_LOCAL_LEAF_READ : XL6_IR_RUNTIME_LOCAL_STREAM_CALL;
     XL6_IrTypeId output = call.native->returnType ? call.native->returnType :
         xl6IrLowerFindTypeByCAbi(ctx->module, XL6_IR_C_ABI_BOOL);
-    *result = xl6IrLowerLocalStreamCall(ctx, id, node, &call, named ? storage : NULL,
-        output, op, named ? NULL : &factory);
+    *result = xl6IrLowerLocalStreamCall(ctx, id, node, &call, storage,
+        output, op, storage ? NULL : &factory);
     if (!*result) xl6IrLowerDiag(ctx, id, "XLIR cannot lower private native method");
     if (call.failure || !site->resultType) *result = XL6_IR_VALUE_INVALID;
     return 1;

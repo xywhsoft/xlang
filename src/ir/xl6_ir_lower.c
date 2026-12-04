@@ -33106,28 +33106,34 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
                                         : "XLIR null comparison has no resolved operand representation");
                     return XL6_IR_VALUE_INVALID;
                 }
-                /* Null testing observes the slot sentinel itself. A narrowed
-                 * NAME projection would create an unnecessary owned copy and
-                 * can even erase the absence this predicate must observe. */
-                for (size_t i=0;i<2;++i) {
-                    if (i!=otherIndex) {
-                        if (!xl6IrLowerNullOperand(ctx,id,ctx->module->children[node->firstChild+i],empty.operands[i]))
-                            return XL6_IR_VALUE_INVALID;
-                    } else {
-                        values[0] = other->kind == XL6_IR_NODE_NAME
-                            ? xl6IrLowerNamePhysicalStorageValue(ctx, id, otherId, other)
-                            : xl6IrLowerNodeAsType(ctx, id, otherId, other, other->storageType);
-                        if (values[0]==XL6_IR_VALUE_INVALID) return XL6_IR_VALUE_INVALID;
-                        values[0]=xl6IrLowerProtectOwnedBorrow(ctx,id,values[0]);
-                        if (values[0]==XL6_IR_VALUE_INVALID) return XL6_IR_VALUE_INVALID;
+                const bool presence = empty.operands[1 - otherIndex] == XL6_IR_NULL_OPERAND_LITERAL &&
+                    xl6IrLowerLocalRegexPresence(ctx, otherId, node->storageType, &tested);
+                if (presence) {
+                    if (tested == XL6_IR_VALUE_INVALID) return XL6_IR_VALUE_INVALID;
+                } else {
+                    /* Null testing observes the slot sentinel itself. A narrowed
+                     * NAME projection would create an unnecessary owned copy and
+                     * can even erase the absence this predicate must observe. */
+                    for (size_t i=0;i<2;++i) {
+                        if (i!=otherIndex) {
+                            if (!xl6IrLowerNullOperand(ctx,id,ctx->module->children[node->firstChild+i],empty.operands[i]))
+                                return XL6_IR_VALUE_INVALID;
+                        } else {
+                            values[0] = other->kind == XL6_IR_NODE_NAME
+                                ? xl6IrLowerNamePhysicalStorageValue(ctx, id, otherId, other)
+                                : xl6IrLowerNodeAsType(ctx, id, otherId, other, other->storageType);
+                            if (values[0]==XL6_IR_VALUE_INVALID) return XL6_IR_VALUE_INVALID;
+                            values[0]=xl6IrLowerProtectOwnedBorrow(ctx,id,values[0]);
+                            if (values[0]==XL6_IR_VALUE_INVALID) return XL6_IR_VALUE_INVALID;
+                        }
                     }
+                    if (values[0] == XL6_IR_VALUE_INVALID ||
+                        !xl6IrLowerEmit(ctx, XL6_IR_INSTR_NULL_TEST, id, node->storageType,
+                            0, values, 1, &tested) ||
+                        !xl6IrLowerCompleteEvaluationBorrows(ctx, id, first, &tested))
+                        return XL6_IR_VALUE_INVALID;
                 }
-                if (values[0] == XL6_IR_VALUE_INVALID ||
-                    !xl6IrLowerEmit(ctx, XL6_IR_INSTR_NULL_TEST, id, node->storageType,
-                        0, values, 1, &tested) ||
-                    !xl6IrLowerCompleteEvaluationBorrows(ctx, id, first, &tested))
-                    return XL6_IR_VALUE_INVALID;
-                if ( opcode == XL6_IR_OPCODE_EQ ) return tested;
+                if (opcode == (presence ? XL6_IR_OPCODE_NE : XL6_IR_OPCODE_EQ)) return tested;
                 if ( !xl6IrLowerEmit(ctx, XL6_IR_INSTR_UNARY, id, node->storageType,
                                      0, &tested, 1, &result) ) return XL6_IR_VALUE_INVALID;
                 ctx->module->instructions[ctx->module->instructionCount - 1].opcode =

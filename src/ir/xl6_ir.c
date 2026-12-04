@@ -25269,7 +25269,8 @@ static XL6_IrCallErrorPhysicalAbi xl6IrRuntimeInstructionErrorPhysicalAbi(
         return XL6_IR_CALL_ERROR_PHYSICAL_INVALID;
     if (xl6IrRuntimeOpIsLocalOwnerCreate(instruction->runtimeOp))
         return XL6_IR_CALL_ERROR_PHYSICAL_NULL_RESULT;
-    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT)
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
+        instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE)
         return XL6_IR_CALL_ERROR_PHYSICAL_STATUS_OUTPUT;
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) {
         XL6_IrLocalStreamCall call;
@@ -53813,6 +53814,7 @@ case XL6_IR_RUNTIME_XVALUE_INT_MAP_AT_I64_OR_NULL: return "xvalue-int-map-at-i64
     case XL6_IR_RUNTIME_STATIC_STRING_VIEW: return "static-string-view";
     case XL6_IR_RUNTIME_STATIC_BYTES_VIEW: return "static-bytes-view";
     case XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT: return "local-dir-list-count";
+    case XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE: return "local-regex-presence";
     case XL6_IR_RUNTIME_TEXT_JOIN_VIEWS: return "text-join-views";
     case XL6_IR_RUNTIME_TEXT_PIECES_CHECK: return "text-pieces-check";
     case XL6_IR_RUNTIME_TEXT_JOIN_PIECES: return "text-join-pieces";

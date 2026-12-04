@@ -78,6 +78,8 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
         xl6OutputPuts("#include <__xl_runtime/xl6_text_pieces.h>\n", out);
     if (needs->needsTextJoinViews)
         xl6OutputPuts("#include <__xl_runtime/xl6_text_join_views.h>\n", out);
+    if (needs->needsLocalRegexPresence)
+        xl6OutputPuts("#include <__xl_runtime/xl6_regex_search.h>\n", out);
     if (needs->needsLocalFileReadSpan || needs->needsLocalDirListCount || needs->needsLocalDirGlobCount ||
         needs->needsLocalDirRootsCount || needs->needsLocalDirRecordsCount || needs->needsLocalDirMatchingRecordsCount ||
         needs->fsBridgeOperations0 != 0 ||

@@ -1,6 +1,6 @@
 #ifndef XL6_REGEX_INTERNAL_H
 #define XL6_REGEX_INTERNAL_H
-#include "xl6_text_internal.h"
+#include "xl6_regex_search.h"
 #include "xl6_text_thread.h"
 
 static inline bool xl6RegexConfig(int64_t flags, int64_t bytes, int64_t captures, xregexconfig* out)
@@ -11,16 +11,6 @@ static inline bool xl6RegexConfig(int64_t flags, int64_t bytes, int64_t captures
     }
     xrtRegexConfigInit(out); out->Flags=(uint32)flags;
     out->MaxPatternBytes=(size_t)bytes; out->MaxCaptures=(size_t)captures;
-    return true;
-}
-static inline bool xl6RegexInput(void* regex, xstrview* text, int64_t start, int64_t size)
-{
-    if (!regex) { xrtSetErrorKind(XERR_ARGUMENT); return false; }
-    if (!xl6TextSelect(text, size)) return false;
-    if (start < 0 || (uint64_t)start > text->Size ||
-        ((uint64_t)start < text->Size && ((unsigned char)text->Data[start]&0xC0)==0x80)) {
-        xrtSetErrorKind(XERR_RANGE); return false;
-    }
     return true;
 }
 static inline bool xl6RegexLimit(int64_t limit, size_t* out)

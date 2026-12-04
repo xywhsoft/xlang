@@ -16,7 +16,7 @@ void xl6RegexMatchDestroyV1(void* handle)
 }
 void* xl6RegexMatchCreateV1(void* regex, xstrview text, int64_t mode, int64_t start, int64_t size)
 {
-    if (mode < 0 || mode > 2 || (mode == 2 && start != 0)) {
+    if (XL6_REGEX_MATCH_MODE_INVALID(mode, start)) {
         xrtSetErrorKind(XERR_RANGE); return NULL;
     }
     if (!xl6RegexInput(regex, &text, start, size)) return NULL;
@@ -25,8 +25,7 @@ void* xl6RegexMatchCreateV1(void* regex, xstrview text, int64_t mode, int64_t st
     xregexmatcher* matcher=xrtRegexMatcherCreate(regex);
     void* snapshot=NULL;
     if (matcher) {
-        xregexresult result = mode == 0 ? xrtRegexMatcherFind(matcher, text, (size_t)start) :
-            mode == 1 ? xrtRegexMatcherAt(matcher, text, (size_t)start) : xrtRegexMatcherFull(matcher, text);
+        xregexresult result = XL6_REGEX_MATCH_SEARCH(matcher, text, mode, start);
         if (result != XREGEX_ERROR) snapshot=xl6RegexSnapshotCopy(regex,input,matcher);
     }
     xrtRegexMatcherFree(matcher); xrtValueRelease(input); return snapshot;

@@ -11,6 +11,13 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
 {
     XL6_IrLocalStreamCall call;
     if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE) {
+        unsigned result = instruction->result;
+        const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+        xl6OutputPrintf(out, "    bool projection_ok_%u = xl6RegexMatchPresent(v%u, v%u, v%u, v%u, v%u, &v%u);\n",
+            result, args[0], args[1], args[2], args[3], args[4], result);
+        return 1;
+    }
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT) {
         unsigned result = instruction->result;
         if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_DIR_ROOTS) {
