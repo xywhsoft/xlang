@@ -539,6 +539,8 @@ static int xl6IrCgenEmitFunction(
             }
         }
     }
+    /* A native read-loop exit can emit work before the first IR instruction. */
+    if (hasLocalText) xl6IrCgenPlanTextDiagnostics(module,function,hasReadLoop ? readBlocks : NULL,READ_EXIT);
     XL6_IrCgenBoundedReadBlock* boundedReadBlocks=(localOwner.owners || hasPrivateArrays)
         ? xl6IrCgenPlanBoundedReadBlocks(module,function,&localOwner,hasReadLoop ? readBlocks : NULL) : NULL;
     for ( i = 0; i < module->storageCount; ++i ) {

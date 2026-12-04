@@ -73,21 +73,29 @@ enum {
     XL6_TEXT_VALUE_OMIT=1,
     XL6_TEXT_VALUE_BORROW,
     XL6_TEXT_VALUE_LENGTH,
-    XL6_TEXT_VALUE_LITERAL
+    XL6_TEXT_VALUE_LITERAL,
+    XL6_TEXT_VALUE_LENGTH_CLEAN
 };
+
+static const XL6_IrBlock* xl6IrCgenUniqueSuccess(const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrInstruction* edge)
+{
+    XL6_IrBlockId target=edge->trueTarget;
+    if (target<=function->firstBlock ||
+        target>function->firstBlock+function->blockCount || target==function->entryBlock) return NULL;
+    for (size_t i=function->firstInstruction;i<function->firstInstruction+function->instructionCount;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        if (ins!=edge && (ins->trueTarget==target || ins->falseTarget==target)) return NULL;
+    }
+    return &module->blocks[target-1];
+}
 
 static const XL6_IrBlock* xl6IrCgenUniqueCheckedSuccess(const XL6_IrModule* module,
     const XL6_IrFunction* function,const XL6_IrInstruction* test,XL6_IrValueId value)
 {
-    XL6_IrBlockId target=test->trueTarget;
     if (test->kind!=XL6_IR_INSTR_ERROR_TEST || test->operandCount!=1 ||
-        module->operands[test->firstOperand]!=value || target<=function->firstBlock ||
-        target>function->firstBlock+function->blockCount || target==function->entryBlock) return NULL;
-    for (size_t i=function->firstInstruction;i<function->firstInstruction+function->instructionCount;++i) {
-        const XL6_IrInstruction* ins=&module->instructions[i];
-        if (ins!=test && (ins->trueTarget==target || ins->falseTarget==target)) return NULL;
-    }
-    return &module->blocks[target-1];
+        module->operands[test->firstOperand]!=value) return NULL;
+    return xl6IrCgenUniqueSuccess(module,function,test);
 }
 
 /* A right-hand string literal adds a checked allocation and one success
@@ -604,6 +612,90 @@ static void xl6IrCgenMarkUnboxedTextUse(const XL6_IrModule* module,const XL6_IrF
     xl6IrCgenPlanTextComparisonLiteral(module,function,&use->proof);
 }
 
+static bool xl6IrCgenTextReleaseOmitted(const XL6_IrCgenTextSlot* slot,size_t instructionIndex)
+{
+    return slot->borrowed || slot->skipRelease==instructionIndex+1;
+}
+
+static bool xl6IrCgenTextDiagnosticTransparent(const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrInstruction* ins)
+{
+    const XL6_IrCgenTextValue* text=xl6IrCgenTextValue(module,ins->result);
+    if (text && (text->operation==XL6_TEXT_VALUE_OMIT ||
+        text->operation==XL6_TEXT_VALUE_BORROW || text->operation==XL6_TEXT_VALUE_LITERAL)) return true;
+    if (ins->kind==XL6_IR_INSTR_STORE && ins->operandCount==1) {
+        text=xl6IrCgenTextValue(module,module->operands[ins->firstOperand]);
+        if (text && text->operation==XL6_TEXT_VALUE_OMIT) return true;
+        return xl6IrCgenScalarType(module,ins->type) && xl6IrCgenDirectScalarStore(module,function,ins);
+    }
+    if (ins->kind==XL6_IR_INSTR_RELEASE) {
+        const XL6_IrCgenTextSlot* slot=xl6IrCgenTextSlot(module,xl6IrStorageGet(module,ins->targetSymbol));
+        return slot && xl6IrCgenTextReleaseOmitted(slot,ins-module->instructions);
+    }
+    return xl6IrCgenPureScalar(module,function,ins);
+}
+
+static bool xl6IrCgenTextLengthLimitSafe(const XL6_IrModule* module,const XL6_IrInstruction* read)
+{
+    if (read->operandCount==1) return true;
+    XL6_IrValueId limit=module->operands[read->firstOperand+1];
+    const XL6_IrInstruction* def=xl6IrCgenValueDefinition(module,limit,NULL);
+    const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,limit);
+    if (!def || !site || site->reassigned || def->kind!=XL6_IR_INSTR_CONST || !def->immediateText) return false;
+    const char* literal=def->immediateText;
+    if (!strcmp(literal,"-1LL")) return true;
+    if (literal[0]<'0' || literal[0]>'9') return false;
+    char* suffix;
+    unsigned long long number=strtoull(literal,&suffix,10);
+    return number<=INT64_MAX && !strcmp(suffix,"LL");
+}
+
+/* A successful checked byteLen observed an empty thread diagnostic. Carry
+ * that observation through unique forward edges and instructions that cannot
+ * touch the diagnostic. The next length must itself be unable to raise. */
+static void xl6IrCgenReuseTextDiagnostic(const XL6_IrModule* module,const XL6_IrFunction* function,
+    XL6_IrCgenValueIndex* table,const XL6_IrInstruction* read,const unsigned char* readBlocks,unsigned exitFlag)
+{
+    const XL6_IrCgenTextValue* text=xl6IrCgenTextValue(module,read->result);
+    if (!text || (text->operation!=XL6_TEXT_VALUE_LENGTH && text->operation!=XL6_TEXT_VALUE_LENGTH_CLEAN) ||
+        read+1>=module->instructions+function->firstInstruction+function->instructionCount ||
+        read[1].trueTarget==read[1].falseTarget) return;
+    const XL6_IrInstruction* edge=read+1;
+    const XL6_IrBlock* block=xl6IrCgenUniqueCheckedSuccess(module,function,edge,read->result);
+    while (block && block->instructionCount && block->firstInstruction>(size_t)(edge-module->instructions)) {
+        if (readBlocks && (readBlocks[block-module->blocks-function->firstBlock]&exitFlag)) return;
+        const XL6_IrInstruction* last=&module->instructions[block->firstInstruction+block->instructionCount-1];
+        for (const XL6_IrInstruction* ins=&module->instructions[block->firstInstruction];ins<last;++ins) {
+            text=xl6IrCgenTextValue(module,ins->result);
+            if (text && (text->operation==XL6_TEXT_VALUE_LENGTH || text->operation==XL6_TEXT_VALUE_LENGTH_CLEAN)) {
+                if (ins+1==last && last->kind==XL6_IR_INSTR_ERROR_TEST && last->operandCount==1 &&
+                    module->operands[last->firstOperand]==ins->result && xl6IrCgenTextLengthLimitSafe(module,ins))
+                    table->textValues[ins->result].operation=XL6_TEXT_VALUE_LENGTH_CLEAN;
+                return;
+            }
+            if (!xl6IrCgenTextDiagnosticTransparent(module,function,ins)) return;
+        }
+        if (last->kind==XL6_IR_INSTR_ERROR_TEST && last->operandCount==1) {
+            text=xl6IrCgenTextValue(module,module->operands[last->firstOperand]);
+            if (!text || (text->operation!=XL6_TEXT_VALUE_OMIT && text->operation!=XL6_TEXT_VALUE_LITERAL)) return;
+        } else if (last->kind!=XL6_IR_INSTR_JUMP) return;
+        edge=last;
+        block=xl6IrCgenUniqueSuccess(module,function,edge);
+    }
+}
+
+static void xl6IrCgenPlanTextDiagnostics(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const unsigned char* readBlocks,unsigned exitFlag)
+{
+    XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    size_t end=function->firstInstruction+function->instructionCount;
+    for (size_t i=function->firstInstruction;i<end;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        if (ins->kind==XL6_IR_INSTR_CALL)
+            xl6IrCgenReuseTextDiagnostic(module,function,table,ins,readBlocks,exitFlag);
+    }
+}
+
 /* Keep the native temporary as the one physical owner. The short var and
  * its read-only conversions borrow from that owner. Publish the plan only
  * after every observation has proved eligible. */
@@ -704,7 +796,8 @@ static int xl6IrCgenEmitTextValue(XL6_Output* out,const XL6_IrModule* module,
     case XL6_TEXT_VALUE_BORROW:
         xl6OutputPrintf(out,"    v%u=(xlir_string){s%u.Data ? s%u.Data : \"\", s%u.Size};\n",value,owner,owner,owner);
         break;
-    case XL6_TEXT_VALUE_LENGTH: {
+    case XL6_TEXT_VALUE_LENGTH:
+    case XL6_TEXT_VALUE_LENGTH_CLEAN: {
         unsigned limit=ins->operandCount==2 ? module->operands[ins->firstOperand+1] : 0;
         const XL6_IrCgenTextValue* immediate=xl6IrCgenTextValue(module,limit);
         if (!limit || (immediate && immediate->operation==XL6_TEXT_VALUE_OMIT))
@@ -722,11 +815,6 @@ static int xl6IrCgenEmitTextValue(XL6_Output* out,const XL6_IrModule* module,
         break;
     }
     return !xl6OutputHasFailed(out);
-}
-
-static bool xl6IrCgenTextReleaseOmitted(const XL6_IrCgenTextSlot* slot,size_t instructionIndex)
-{
-    return slot->borrowed || slot->skipRelease==instructionIndex+1;
 }
 
 static void xl6IrCgenEmitTextRelease(XL6_Output* out,const XL6_IrCgenTextSlot* slot,size_t instructionIndex)
@@ -1439,7 +1527,8 @@ static int xl6IrCgenEmitInstruction(
                         xl6IrCgenEmitLeafCleanupBranch(out,instruction,0);
                     } else if (array && array->stackArrayOp) {
                         xl6OutputPrintf(out,"    goto b%u;\n",(unsigned)instruction->trueTarget);
-                    } else if (text && (text->operation==XL6_TEXT_VALUE_OMIT || text->operation==XL6_TEXT_VALUE_LITERAL)) {
+                    } else if (text && (text->operation==XL6_TEXT_VALUE_OMIT || text->operation==XL6_TEXT_VALUE_LITERAL ||
+                                         text->operation==XL6_TEXT_VALUE_LENGTH_CLEAN)) {
                         xl6OutputPrintf(out,"    goto b%u;\n",(unsigned)instruction->trueTarget);
                     } else if (plan->owners && source->kind==XL6_IR_INSTR_RUNTIME_CALL &&
                         source->runtimeOp==XL6_IR_RUNTIME_BYTES_AT &&
