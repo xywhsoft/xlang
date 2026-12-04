@@ -197,6 +197,9 @@ def main():
         if 'test/dom.xl' in metadata['coverage']['tests']:
             cases.update({'examples/dom.xl': 'Sciter DOM example ok',
                           'test/dom.xl': 'Sciter DOM traversal and lifetime ok'})
+        if 'test/dom_attributes.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/dom_attributes.xl': 'Sciter DOM attributes example ok',
+                          'test/dom_attributes.xl': 'Sciter DOM attributes and HTML ok'})
     if args.name == 'leveldb':
         tests = metadata.get('coverage', {}).get('tests', [])
         if 'test/leveldb_resources.xl' in tests:

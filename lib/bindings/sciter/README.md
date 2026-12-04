@@ -52,6 +52,19 @@ handles for that window. Closing the window also releases its handles.
 Operations on retired wrappers return `CLOSED`. Use the GUI thread for DOM
 access and destruction.
 
+`Element.attribute`, `attributeName`, and `attributeValue` return the SDK
+status and optional text. An empty attribute returns an empty string, and a
+missing name returns the SDK status with null. Set an attribute to `null`
+to remove it. `clearAttributes()` removes all attributes. `style` and
+`setStyle` map the SDK's CSS property access.
+
+`Element.html(outer?)` returns the SDK serializer's UTF-8 bytes.
+`setHtml(content, where?)` accepts UTF-8 strings or source bytes and maps
+all six SDK placement modes. The default replaces the element's contents.
+An empty input to `setHtml` returns the SDK's invalid parameter status.
+Use `setText("")` to empty an element. Previously retained children keep
+their own SDK references when a subtree is replaced.
+
 `Window.evalValue(source)` returns the status and an owned `Value`.
 `Value.typeInfo()` returns the SDK type and unit tags. `integer`, `integer64`,
 `floating`, `text`, and `binary` use the matching SDK getters and return their

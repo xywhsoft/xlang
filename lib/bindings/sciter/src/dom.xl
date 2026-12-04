@@ -27,6 +27,17 @@ extern "xl_sciter_dom_node_previous" @header("sciter_dom_abi.h") @no_raise @c_ou
 extern "xl_sciter_dom_node_parent" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domNodeParent(_DomHandle? handle) as (c_int,_DomHandle?)
 extern "xl_sciter_dom_node_text" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1,2) func _domNodeText(_DomHandle? handle) as (c_int,point,c_size)
 extern "xl_sciter_dom_node_set_text" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") func _domNodeSetText(_DomHandle? handle, string text) as c_int
+extern "xl_sciter_dom_get_html" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2,3) func _domGetHtml(_DomHandle? handle, c_int outer) as (c_int,point,c_size)
+extern "xl_sciter_dom_set_html" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") func _domSetHtml(_DomHandle? handle, string html, c_uint where) as c_int
+extern "xl_sciter_dom_set_html" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") func _domSetHtml(_DomHandle? handle, bytes html, c_uint where) as c_int
+extern "xl_sciter_dom_attribute_count" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domAttributeCount(_DomHandle? handle) as (c_int,c_uint)
+extern "xl_sciter_dom_attribute_name" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2,3,4) func _domAttributeName(_DomHandle? handle, c_uint index) as (c_int,point,c_size,c_int)
+extern "xl_sciter_dom_attribute_value" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2,3,4) func _domAttributeValue(_DomHandle? handle, c_uint index) as (c_int,point,c_size,c_int)
+extern "xl_sciter_dom_attribute" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3,4,5) func _domAttribute(_DomHandle? handle, string name) as (c_int,point,c_size,c_int)
+extern "xl_sciter_dom_set_attribute" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _domSetAttribute(_DomHandle? handle, string name, string value, c_int hasValue) as c_int
+extern "xl_sciter_dom_clear_attributes" @header("sciter_dom_abi.h") @no_raise func _domClearAttributes(_DomHandle? handle) as c_int
+extern "xl_sciter_dom_style" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3,4,5) func _domStyle(_DomHandle? handle, string name) as (c_int,point,c_size,c_int)
+extern "xl_sciter_dom_set_style" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _domSetStyle(_DomHandle? handle, string name, string value, c_int hasValue) as c_int
 
 export const c_int SCDOM_OK = 0
 export const c_int SCDOM_INVALID_HWND = 1
@@ -40,10 +51,22 @@ export const c_uint NT_ELEMENT = 0
 export const c_uint NT_TEXT = 1
 export const c_uint NT_COMMENT = 2
 
+export const c_uint SIH_REPLACE_CONTENT = 0
+export const c_uint SIH_INSERT_AT_START = 1
+export const c_uint SIH_APPEND_AFTER_LAST = 2
+export const c_uint SOH_REPLACE = 3
+export const c_uint SOH_INSERT_BEFORE = 4
+export const c_uint SOH_INSERT_AFTER = 5
+
 func domText(c_int status, point data, c_size length) as (c_int,string?)
     if status != SCDOM_OK then return status, null end
     if data == null then return status, "" end
     return status, cstring.take(data, length, _free)
+end
+
+func domOptionalText(c_int status, point data, c_size length, c_int present) as (c_int,string?)
+    if present == 0 then return status, null end
+    return domText(status, data, length)
 end
 
 export class Element
@@ -151,6 +174,57 @@ export class Element
 
     func setText(string text) as c_int
         return _domElementSetText(self.handle, text)
+    end
+
+    func html(bool outer=false) as (c_int,bytes?)
+        auto status, data, length = _domGetHtml(self.handle, c_int(int(outer)))
+        if status != SCDOM_OK then return status, null end
+        if data == null then return status, b"" end
+        return status, cbytes.take(data, length, _free)
+    end
+
+    func setHtml(string html, c_uint where=SIH_REPLACE_CONTENT) as c_int
+        return _domSetHtml(self.handle, html, where)
+    end
+
+    func setHtml(bytes html, c_uint where=SIH_REPLACE_CONTENT) as c_int
+        return _domSetHtml(self.handle, html, where)
+    end
+
+    func attributeCount() as (c_int,c_uint)
+        return _domAttributeCount(self.handle)
+    end
+
+    func attributeName(c_uint index) as (c_int,string?)
+        auto status, data, length, present = _domAttributeName(self.handle, index)
+        return domOptionalText(status, data, length, present)
+    end
+
+    func attributeValue(c_uint index) as (c_int,string?)
+        auto status, data, length, present = _domAttributeValue(self.handle, index)
+        return domOptionalText(status, data, length, present)
+    end
+
+    func attribute(string name) as (c_int,string?)
+        auto status, data, length, present = _domAttribute(self.handle, name)
+        return domOptionalText(status, data, length, present)
+    end
+
+    func setAttribute(string name, string? value) as c_int
+        return _domSetAttribute(self.handle, name, value ?? "", c_int(int(value != null)))
+    end
+
+    func clearAttributes() as c_int
+        return _domClearAttributes(self.handle)
+    end
+
+    func style(string name) as (c_int,string?)
+        auto status, data, length, present = _domStyle(self.handle, name)
+        return domOptionalText(status, data, length, present)
+    end
+
+    func setStyle(string name, string? value) as c_int
+        return _domSetStyle(self.handle, name, value ?? "", c_int(int(value != null)))
     end
 
     func asNode() as (c_int,DomNode?)

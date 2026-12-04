@@ -32,6 +32,16 @@ struct SciterDomOperations {
     int (*node_parent)(void *node, void **result);
     int (*node_text)(void *node, void **data, size_t *length);
     int (*node_set_text)(void *node, const char *data, size_t length);
+    int (*get_html)(void *element, int outer, void **data, size_t *length);
+    int (*set_html)(void *element, const char *data, size_t length, unsigned where);
+    int (*attribute_count)(void *element, unsigned *result);
+    int (*attribute_name)(void *element, unsigned index, void **data, size_t *length, int *present);
+    int (*attribute_value)(void *element, unsigned index, void **data, size_t *length, int *present);
+    int (*attribute)(void *element, const char *name, size_t name_length, void **data, size_t *length, int *present);
+    int (*set_attribute)(void *element, const char *name, size_t name_length, const char *value, size_t value_length, int has_value);
+    int (*clear_attributes)(void *element);
+    int (*style)(void *element, const char *name, size_t name_length, void **data, size_t *length, int *present);
+    int (*set_style)(void *element, const char *name, size_t name_length, const char *value, size_t value_length, int has_value);
 };
 
 struct SciterDomHandle {

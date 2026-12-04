@@ -186,14 +186,16 @@ struct DomText {
     void *data = nullptr;
     size_t length = 0;
     int status = SCDOM_OK;
+    bool present = false;
 
     ~DomText() { std::free(data); }
 
-    int take(void **output, size_t *count)
+    int take(void **output, size_t *count, int *available)
     {
         if (status != SCDOM_OK) return status;
         *output = std::exchange(data, nullptr);
         *count = length;
+        if (available) *available = present;
         return SCDOM_OK;
     }
 
@@ -202,6 +204,7 @@ struct DomText {
         auto &text = *static_cast<DomText *>(tag);
         std::free(std::exchange(text.data, nullptr));
         text.length = 0;
+        text.present = characters != nullptr;
         text.status = copy_utf16(characters, count, &text.data, &text.length);
     }
 
@@ -210,6 +213,7 @@ struct DomText {
         auto &text = *static_cast<DomText *>(tag);
         std::free(std::exchange(text.data, nullptr));
         text.length = 0;
+        text.present = characters != nullptr;
         if (!characters && count) {
             text.status = XL_SCITER_BAD_INPUT;
             return;
@@ -234,16 +238,28 @@ struct DomText {
         text.length = length;
         text.status = SCDOM_OK;
     }
+
+    static void SC_CALLBACK byte_text(LPCBYTE bytes, UINT count, LPVOID tag)
+    {
+        narrow_text(reinterpret_cast<LPCSTR>(bytes), count, tag);
+    }
 };
+
+template<auto operation, auto receiver, typename Native, typename... Args>
+int read_dom_text(Window *window, Native handle, void **result, size_t *count,
+                  int *present, Args... arguments)
+{
+    DomText text;
+    int status = (window->api->*operation)(handle, arguments..., receiver, &text);
+    if (status != SCDOM_OK) return status;
+    return text.take(result, count, present);
+}
 
 template<typename Native, auto operation, auto receiver>
 int dom_text(void *opaque, void **result, size_t *count)
 {
-    return with_dom<Native>(opaque, [&](Window *window, Native handle) -> int {
-        DomText text;
-        int status = (window->api->*operation)(handle, receiver, &text);
-        if (status != SCDOM_OK) return status;
-        return text.take(result, count);
+    return with_dom<Native>(opaque, [&](Window *window, Native handle) {
+        return read_dom_text<operation, receiver>(window, handle, result, count, nullptr);
     });
 }
 
@@ -255,6 +271,89 @@ int dom_set_text(void *opaque, const char *data, size_t length)
         int status = wide_value_input(data, length, text);
         if (status != SCDOM_OK) return status;
         return (window->api->*operation)(handle, text.data(), static_cast<UINT>(text.size()));
+    });
+}
+
+int dom_get_html(void *opaque, int outer, void **data, size_t *length)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT handle) {
+        return read_dom_text<&ISciterAPI::SciterGetElementHtmlCB, DomText::byte_text>(
+            window, handle, data, length, nullptr, outer != 0);
+    });
+}
+
+int dom_set_html(void *opaque, const char *data, size_t length, unsigned where)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT handle) -> int {
+        if (where > SOH_INSERT_AFTER) return SCDOM_INVALID_PARAMETER;
+        if ((!data && length) || length > (std::numeric_limits<UINT>::max)())
+            return XL_SCITER_BAD_INPUT;
+        return window->api->SciterSetElementHtml(handle,
+            reinterpret_cast<LPCBYTE>(data ? data : ""), static_cast<UINT>(length), where);
+    });
+}
+
+template<auto operation, auto receiver>
+int dom_indexed_attribute(void *opaque, unsigned index, void **data, size_t *length, int *present)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT handle) {
+        return read_dom_text<operation, receiver>(window, handle, data, length, present, index);
+    });
+}
+
+bool dom_cstring_valid(const char *data, size_t length)
+{
+    return length <= (std::numeric_limits<UINT>::max)() &&
+           (length == 0 || (data && !std::memchr(data, '\0', length)));
+}
+
+int dom_attribute_name(const char *data, size_t length, std::string &name)
+{
+    if (!dom_cstring_valid(data, length)) return XL_SCITER_BAD_INPUT;
+    try {
+        name.assign(data ? data : "", length);
+        return SCDOM_OK;
+    } catch (const std::bad_alloc &) {
+        return XL_SCITER_NO_MEMORY;
+    } catch (const std::length_error &) {
+        return XL_SCITER_BAD_INPUT;
+    }
+}
+
+template<auto operation>
+int dom_get_attribute(void *opaque, const char *key, size_t key_length,
+                      void **data, size_t *length, int *present)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT handle) {
+        std::string name;
+        int status = dom_attribute_name(key, key_length, name);
+        if (status != SCDOM_OK) return status;
+        return read_dom_text<operation, DomText::wide_text>(
+            window, handle, data, length, present, name.c_str());
+    });
+}
+
+template<auto operation>
+int dom_set_attribute(void *opaque, const char *key, size_t key_length,
+                      const char *value, size_t value_length, int has_value)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT handle) -> int {
+        std::string name;
+        int status = dom_attribute_name(key, key_length, name);
+        if (status != SCDOM_OK) return status;
+        if (!has_value) return (window->api->*operation)(handle, name.c_str(), nullptr);
+        if (!dom_cstring_valid(value, value_length)) return XL_SCITER_BAD_INPUT;
+        std::basic_string<WCHAR> text;
+        status = wide_value_input(value, value_length, text);
+        if (status != SCDOM_OK) return status;
+        return (window->api->*operation)(handle, name.c_str(), text.c_str());
+    });
+}
+
+int dom_clear_attributes(void *opaque)
+{
+    return with_dom<HELEMENT>(opaque, [](Window *window, HELEMENT handle) {
+        return window->api->SciterClearAttributes(handle);
     });
 }
 
@@ -283,5 +382,15 @@ const SciterDomOperations dom_operations = {
     dom_relation<HNODE, HNODE, &ISciterAPI::SciterNodePrevSibling>,
     dom_relation<HNODE, HELEMENT, &ISciterAPI::SciterNodeParent>,
     dom_text<HNODE, &ISciterAPI::SciterNodeGetText, DomText::wide_text>,
-    dom_set_text<HNODE, &ISciterAPI::SciterNodeSetText>
+    dom_set_text<HNODE, &ISciterAPI::SciterNodeSetText>,
+    dom_get_html,
+    dom_set_html,
+    dom_number<HELEMENT, &ISciterAPI::SciterGetAttributeCount>,
+    dom_indexed_attribute<&ISciterAPI::SciterGetNthAttributeNameCB, DomText::narrow_text>,
+    dom_indexed_attribute<&ISciterAPI::SciterGetNthAttributeValueCB, DomText::wide_text>,
+    dom_get_attribute<&ISciterAPI::SciterGetAttributeByNameCB>,
+    dom_set_attribute<&ISciterAPI::SciterSetAttributeByName>,
+    dom_clear_attributes,
+    dom_get_attribute<&ISciterAPI::SciterGetStyleAttributeCB>,
+    dom_set_attribute<&ISciterAPI::SciterSetStyleAttribute>
 };

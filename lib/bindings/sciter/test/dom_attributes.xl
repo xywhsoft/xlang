@@ -1,0 +1,150 @@
+import sciter
+
+func required(c_int status, sciter.Element? value) as sciter.Element
+    if status != sciter.SCDOM_OK or value == null then throw RuntimeError "Expected DOM element" end
+    return value
+end
+
+func child(sciter.Element parent, c_uint position) as sciter.Element
+    auto status, element = parent.child(position)
+    return required(status, element)
+end
+
+func bodyOf(sciter.Window window) as sciter.Element
+    auto status, element = window.rootElement()
+    auto root = required(status, element)
+    auto countStatus, count = root.childCount()
+    assert countStatus == sciter.SCDOM_OK
+    c_uint position = 0
+    while position < count
+        auto item = child(root, position)
+        auto tagStatus, tag = item.tag()
+        assert tagStatus == sciter.SCDOM_OK
+        if (tag ?? "") == "body" then return item end
+        position += 1
+    end
+    throw RuntimeError "Expected document body"
+end
+
+func checkText(sciter.Element element, string wanted)
+    auto status, text = element.text()
+    assert status == sciter.SCDOM_OK and (text ?? "missing") == wanted
+end
+
+func checkAttribute(sciter.Element element, string name, string wanted)
+    auto status, value = element.attribute(name)
+    assert status == sciter.SCDOM_OK and (value ?? "missing") == wanted
+end
+
+func checkProperties(sciter.Element element)
+    auto countStatus, count = element.attributeCount()
+    assert countStatus == sciter.SCDOM_OK and count == 3
+    c_uint position = 0
+    while position < count
+        auto nameStatus, name = element.attributeName(position)
+        auto valueStatus, value = element.attributeValue(position)
+        if name == null or value == null then throw RuntimeError "Missing indexed attribute" end
+        assert nameStatus == sciter.SCDOM_OK and valueStatus == sciter.SCDOM_OK
+        checkAttribute(element, name, value)
+        position += 1
+    end
+    checkAttribute(element, "id", "box")
+    checkAttribute(element, "title", "测试🌈")
+    checkAttribute(element, "data-empty", "")
+    auto missingStatus, missing = element.attribute("missing")
+    assert missingStatus == sciter.SCDOM_OK_NOT_HANDLED and missing == null
+    auto badNameStatus, badName = element.attributeName(100)
+    auto badValueStatus, badValue = element.attributeValue(100)
+    assert badNameStatus == sciter.SCDOM_INVALID_PARAMETER and badName == null
+    assert badValueStatus == sciter.SCDOM_INVALID_PARAMETER and badValue == null
+
+    assert element.setAttribute("data-value", "更新🙂") == sciter.SCDOM_OK
+    checkAttribute(element, "data-value", "更新🙂")
+    assert element.setAttribute("data-value", "") == sciter.SCDOM_OK
+    checkAttribute(element, "data-value", "")
+    assert element.setAttribute("data-value", null) == sciter.SCDOM_OK
+    auto removedStatus, removed = element.attribute("data-value")
+    assert removedStatus == sciter.SCDOM_OK_NOT_HANDLED and removed == null
+    auto nulName, nulData = element.attribute("title\0suffix")
+    assert nulName == sciter.BAD_INPUT and nulData == null
+    assert element.setAttribute("title", "a\0b") == sciter.BAD_INPUT
+    checkAttribute(element, "title", "测试🌈")
+
+    auto defaultStatus, defaultDisplay = element.style("display")
+    assert defaultStatus == sciter.SCDOM_OK and (defaultDisplay ?? "") == "block"
+    assert element.setStyle("display", "none") == sciter.SCDOM_OK
+    auto hiddenStatus, hidden = element.style("display")
+    assert hiddenStatus == sciter.SCDOM_OK and (hidden ?? "") == "none"
+    assert element.setStyle("display\0ignored", "block") == sciter.BAD_INPUT
+    assert element.setStyle("display", "none\0block") == sciter.BAD_INPUT
+    assert element.setStyle("display", null) == sciter.SCDOM_OK
+    auto resetStatus, reset = element.style("display")
+    assert resetStatus == sciter.SCDOM_OK and (reset ?? "") == "block"
+
+    assert element.clearAttributes() == sciter.SCDOM_OK
+    auto emptyStatus, emptyCount = element.attributeCount()
+    assert emptyStatus == sciter.SCDOM_OK and emptyCount == 0
+    auto clearedStatus, cleared = element.attribute("title")
+    assert clearedStatus == sciter.SCDOM_OK_NOT_HANDLED and cleared == null
+end
+
+func checkHtml(sciter.Element body, sciter.Element element)
+    auto initialStatus, initial = element.html()
+    assert initialStatus == sciter.SCDOM_OK and (initial ?? b"") == b"<p>First</p>"
+    auto outerStatus, outer = element.html(true)
+    if outerStatus != sciter.SCDOM_OK or outer == null then throw RuntimeError "Expected outer HTML" end
+    auto retained = child(element, 0)
+    assert element.setHtml("<p>新🌈</p>") == sciter.SCDOM_OK
+    checkText(child(element, 0), "新🌈")
+    checkText(retained, "First")
+    auto innerStatus, inner = element.html()
+    if innerStatus != sciter.SCDOM_OK or inner == null then throw RuntimeError "Expected inner HTML" end
+    assert element.setHtml(inner) == sciter.SCDOM_OK
+    checkText(child(element, 0), "新🌈")
+
+    assert element.setHtml("<p>Start</p>", sciter.SIH_INSERT_AT_START) == sciter.SCDOM_OK
+    assert element.setHtml(b"<p>End</p>", sciter.SIH_APPEND_AFTER_LAST) == sciter.SCDOM_OK
+    auto countStatus, count = element.childCount()
+    assert countStatus == sciter.SCDOM_OK and count == 3
+    checkText(child(element, 0), "Start")
+    checkText(child(element, 1), "新🌈")
+    checkText(child(element, 2), "End")
+    assert element.setHtml("<p>Ignored</p>", 100) == sciter.SCDOM_INVALID_PARAMETER
+
+    assert element.setHtml(b"<div>Before</div>", sciter.SOH_INSERT_BEFORE) == sciter.SCDOM_OK
+    assert element.setHtml("<div>After</div>", sciter.SOH_INSERT_AFTER) == sciter.SCDOM_OK
+    assert element.setHtml(outer, sciter.SOH_REPLACE) == sciter.SCDOM_OK
+    auto siblingsStatus, siblings = body.childCount()
+    assert siblingsStatus == sciter.SCDOM_OK and siblings == 3
+    checkText(child(body, 0), "Before")
+    auto replacement = child(body, 1)
+    checkText(child(replacement, 0), "First")
+    checkText(child(body, 2), "After")
+    assert replacement.setHtml(b"") == sciter.SCDOM_INVALID_PARAMETER
+    checkText(child(replacement, 0), "First")
+    assert replacement.setText("") == sciter.SCDOM_OK
+    auto emptyStatus, empty = replacement.html()
+    assert emptyStatus == sciter.SCDOM_OK and empty != null and empty == b""
+end
+
+func main(...) as int
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for classic in [true,false]
+        auto window = sciter.Window(sciter.enginePath(engines, classic), classic)
+        string page = "<html><head><meta charset='utf-8'></head><body><div id='box' data-empty='' title='测试🌈'><p>First</p></div></body></html>"
+        assert window.loadHtml(page) == sciter.HV_OK
+        auto body = bodyOf(window)
+        auto element = child(body, 0)
+        checkProperties(element)
+        checkHtml(body, element)
+        window.close()
+        auto closedStatus, closed = element.attribute("title")
+        auto closedHtml, data = element.html()
+        assert closedStatus == sciter.CLOSED and closed == null
+        assert closedHtml == sciter.CLOSED and data == null
+        assert element.setStyle("display", "none") == sciter.CLOSED
+        assert element.setHtml(b"<p>Closed</p>") == sciter.CLOSED
+    end
+    println("Sciter DOM attributes and HTML ok")
+    return 0
+end

@@ -31,6 +31,16 @@ int xl_sciter_dom_node_previous(void *node, void **result);
 int xl_sciter_dom_node_parent(void *node, void **result);
 int xl_sciter_dom_node_text(void *node, void **data, size_t *length);
 int xl_sciter_dom_node_set_text(void *node, const char *data, size_t length);
+int xl_sciter_dom_get_html(void *element, int outer, void **data, size_t *length);
+int xl_sciter_dom_set_html(void *element, const char *data, size_t length, unsigned where);
+int xl_sciter_dom_attribute_count(void *element, unsigned *result);
+int xl_sciter_dom_attribute_name(void *element, unsigned index, void **data, size_t *length, int *present);
+int xl_sciter_dom_attribute_value(void *element, unsigned index, void **data, size_t *length, int *present);
+int xl_sciter_dom_attribute(void *element, const char *name, size_t name_length, void **data, size_t *length, int *present);
+int xl_sciter_dom_set_attribute(void *element, const char *name, size_t name_length, const char *value, size_t value_length, int has_value);
+int xl_sciter_dom_clear_attributes(void *element);
+int xl_sciter_dom_style(void *element, const char *name, size_t name_length, void **data, size_t *length, int *present);
+int xl_sciter_dom_set_style(void *element, const char *name, size_t name_length, const char *value, size_t value_length, int has_value);
 
 #ifdef __cplusplus
 }

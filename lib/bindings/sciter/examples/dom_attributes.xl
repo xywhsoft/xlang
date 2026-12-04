@@ -1,0 +1,21 @@
+import sciter
+
+func main(...) as int
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines))
+    assert window.loadHtml("<html><head></head><body><p>Document</p></body></html>") == sciter.HV_OK
+    auto status, root = window.rootElement()
+    if status != sciter.SCDOM_OK or root == null then throw RuntimeError "Missing document root" end
+
+    assert root.setAttribute("lang", "zh-CN") == sciter.SCDOM_OK
+    assert root.setStyle("display", "block") == sciter.SCDOM_OK
+    auto languageStatus, language = root.attribute("lang")
+    assert languageStatus == sciter.SCDOM_OK and (language ?? "") == "zh-CN"
+    auto htmlStatus, markup = root.html(true)
+    assert htmlStatus == sciter.SCDOM_OK and markup != null and markup.length > 0
+
+    root.close()
+    window.close()
+    println("Sciter DOM attributes example ok")
+    return 0
+end

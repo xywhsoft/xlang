@@ -733,3 +733,78 @@ XL_EXPORT int xl_sciter_dom_node_set_text(void *node, const char *data, size_t l
     auto *dom = static_cast<SciterDomHandle *>(node);
     return dom ? dom->ops->node_set_text(node, data, length) : XL_SCITER_CLOSED;
 }
+
+XL_EXPORT int xl_sciter_dom_get_html(void *element, int outer, void **data, size_t *length)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    *data = nullptr;
+    *length = 0;
+    return dom ? dom->ops->get_html(element, outer, data, length) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_set_html(void *element, const char *data, size_t length, unsigned where)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    return dom ? dom->ops->set_html(element, data, length, where) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_attribute_count(void *element, unsigned *result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    *result = 0;
+    return dom ? dom->ops->attribute_count(element, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_attribute_name(void *element, unsigned index, void **data, size_t *length, int *present)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    *data = nullptr;
+    *length = 0;
+    *present = 0;
+    return dom ? dom->ops->attribute_name(element, index, data, length, present) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_attribute_value(void *element, unsigned index, void **data, size_t *length, int *present)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    *data = nullptr;
+    *length = 0;
+    *present = 0;
+    return dom ? dom->ops->attribute_value(element, index, data, length, present) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_attribute(void *element, const char *name, size_t name_length, void **data, size_t *length, int *present)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    *data = nullptr;
+    *length = 0;
+    *present = 0;
+    return dom ? dom->ops->attribute(element, name, name_length, data, length, present) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_set_attribute(void *element, const char *name, size_t name_length, const char *value, size_t value_length, int has_value)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    return dom ? dom->ops->set_attribute(element, name, name_length, value, value_length, has_value) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_clear_attributes(void *element)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    return dom ? dom->ops->clear_attributes(element) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_style(void *element, const char *name, size_t name_length, void **data, size_t *length, int *present)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    *data = nullptr;
+    *length = 0;
+    *present = 0;
+    return dom ? dom->ops->style(element, name, name_length, data, length, present) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_set_style(void *element, const char *name, size_t name_length, const char *value, size_t value_length, int has_value)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    return dom ? dom->ops->set_style(element, name, name_length, value, value_length, has_value) : XL_SCITER_CLOSED;
+}
