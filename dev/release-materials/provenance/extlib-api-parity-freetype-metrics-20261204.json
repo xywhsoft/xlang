@@ -1,0 +1,359 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "package": "freetype",
+  "version": "2.14.0",
+  "status": "targeted-candidate",
+  "sourceRevision": "791d02012d43830d9303c8d5f1efd139f12a2a56",
+  "previousQualification": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-freetype-metadata-20261204.json",
+    "sha256": "bc223661761b6516f7c9bbc0a49c30e137a09ac88938419a1b23956c4b677bfe"
+  },
+  "sourceSha256": {
+    "lib/bindings/freetype/README.md": "6e33ca9f54bb35b126ba4eb057e442c49987845a6288d858f86d9c92092aa08e",
+    "lib/bindings/freetype/examples/metrics.xl": "fb333389996d96cc376d509aa101b2b700d49983440b809ab40f1b44f665d5cb",
+    "lib/bindings/freetype/include/freetype_metrics_abi.h": "8013b2ef103d2737290b3cc74181b1d9f40fab9b0a3a30e83b505dc2775481cb",
+    "lib/bindings/freetype/native/freetype_metrics.c": "88cd641f6ebf98411b1dd9c096f7ec3b42838adee3870d91c382f05faacf2de0",
+    "lib/bindings/freetype/src/freetype.xl": "b0ccf054c516dcda01948a06fbf08d86638c27a9c68ace022413cde68187d3ef",
+    "lib/bindings/freetype/src/glyph_images.xl": "5dfeb6358ea5c7cdff3d87f507405b3bf0b1e38a72c17f501e0fe7b761e542b1",
+    "lib/bindings/freetype/src/metrics.xl": "b218f6080ddfb92decf378d98c0bd79f5f2d780a8da40ba9e60a9cf78443e039",
+    "lib/bindings/freetype/test/build_metrics_fixture.py": "f23d953ac7901ecf70da8192968a2e7f5054923c242371ced38b5b8c4bad1344",
+    "lib/bindings/freetype/test/fixtures/metrics_fixture.ttf": "4eeee51f92315de8ac74749132307b9fd1eedf145803213248db32c4720bcbca",
+    "lib/bindings/freetype/test/metrics.xl": "53072d0c2fb815f7b8ee7c0d3d9582f57b82a2ed6948b783e0e59927a993357a",
+    "lib/bindings/freetype/test/metrics_native.c": "eb59755d644c7591c75a5d21a265dc9c599259a70d2dce83f112e6349c442a33",
+    "tools/check_native_extlib.py": "979ebb5c08db91d251c2bd93d0588058b444b33aa00c4b703af544874f8ef755",
+    "tools/stage_service_extlib.py": "69cc2452f63b02b02ce6c126add067c39f22ec7023fa4eb98e5900e611519b36"
+  },
+  "upstreamFunctions": [
+    "FT_Get_Advance",
+    "FT_Get_Advances",
+    "FT_Get_SubGlyph_Info",
+    "FT_Face_GetCharVariantIndex",
+    "FT_Face_GetCharVariantIsDefault",
+    "FT_Face_GetVariantSelectors",
+    "FT_Face_GetVariantsOfChar",
+    "FT_Face_GetCharsOfVariant"
+  ],
+  "fixture": {
+    "file": "lib/bindings/freetype/test/fixtures/metrics_fixture.ttf",
+    "sha256": "4eeee51f92315de8ac74749132307b9fd1eedf145803213248db32c4720bcbca",
+    "reproducedWithFontTools": "4.63.0"
+  },
+  "qualification": {
+    "win_x64": {
+      "backendVersion": "MSYS2 FreeType 2.15.0-1",
+      "packageOriginalPath": "D:/GIT/xlang-qualification/freetype-metrics/candidate-win-r1/freetype",
+      "manifest": {
+        "path": "D:/GIT/xlang-qualification/freetype-metrics/candidate-win-r1/freetype/xlang.package.json",
+        "sha256": "82e8abc30e383efb862938e8828c166873ff2e6d601beaf2e39392f5c8b4d115"
+      },
+      "runtimeSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "nativeSha256": {
+        "libbrotlicommon.dll": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436",
+        "libbrotlidec.dll": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8",
+        "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+        "libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "libglib-2.0-0.dll": "c893b2dabe90eccf80f0e39f10fd10dd7ab25f83c4a3b62c68c53a5a4cbf840c",
+        "libgraphite2.dll": "93953e4744bcfce9a7bc439b956544bc213095cb1349c3602a58370f32b25c18",
+        "libharfbuzz-0.dll": "982bdd069c942203b89830d9c0e8805e1d0c784a7c5bc1ff9991216e16b997eb",
+        "libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+        "libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+        "libpcre2-8-0.dll": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80",
+        "libpng16-16.dll": "28db7a8c6fcc579ce621729d27f1952324cd3a2b4e24da121611bb586346e732",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "xlang_freetype.dll": "32625016f7c4c442bebf6ee475a056db85ce1662debedc03a571836f51b27a88",
+        "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+      },
+      "noticesSha256": {
+        "brotli-LICENSE": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+        "bzip2-LICENSE": "c6dbbf828498be844a89eaa3b84adbab3199e342eb5cb2ed2f0d4ba7ec0f38a3",
+        "freetype-FTL.TXT": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f",
+        "freetype-GPLv2.TXT": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18",
+        "gettext-runtime-COPYING": "7ef2cdfe58e0c0460657b6598b49af29d4e03c1e41cbaf0e1da1eb8ad74b95d0",
+        "gettext-runtime-intl-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "gettext-runtime-libasprintf-COPYING": "03133addae5b99a6148c538300e6d97074453089be1423b741bd081f18e2b298",
+        "gettext-runtime-libasprintf-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "glib2-COPYING": "fa6f36630bb1e0c571d34b2bbdf188d08495c9dbf58f28cac112f303fc1f58fb",
+        "graphite2-COPYING": "2c272829ff23f182c8bf7ea12fedea69b0ae148663123ed5240c117cb129c9c1",
+        "graphite2-LICENSE": "cab46cd45adbfea4b1d0f14b033c70062c73074fa0b56532c2f351576ddf455e",
+        "harfbuzz-COPYING": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+        "libgcc-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        "libgcc-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libiconv-COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libiconv-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "libiconv-libcharset-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "libiconv-README": "ff0400ffb0c3dace1a64012f4125f292a3fef58c5b8486c7f9ba0c01a0637f3c",
+        "libpng-LICENSE": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
+        "libstdc++-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        "libstdc++-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libwinpthread-COPYING": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177",
+        "pcre2-COPYING": "99272c55f3dcfa07a8a7e15a5c1a33096e4727de74241d65fa049fccfdd59507",
+        "pcre2-LICENCE.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "zlib-LICENSE": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+        "zstd-LICENSE": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+      },
+      "upstreamHeaders": {
+        "ftadvanc.h": {
+          "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/include/freetype/ftadvanc.h",
+          "bundledHeaderSha256": "6f0c22af9c16eb0459736db8c60e27269db6b774addd196a845e417c851d3813"
+        },
+        "freetype.h": {
+          "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/include/freetype/freetype.h",
+          "bundledHeaderSha256": "7a343a0240598631b53adea94284d376979f42cf215e6ad7cfe932d96762497b"
+        },
+        "fttypes.h": {
+          "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/include/freetype/fttypes.h",
+          "bundledHeaderSha256": "dcaa79e39c7495d8f622555bd64b2ea87d6ddcfb8c9bbe9f8c33befcdda4eb9b"
+        }
+      },
+      "targetedCases": [
+        {
+          "case": "examples/metrics.xl",
+          "check": true,
+          "jit": true,
+          "standaloneAot": true,
+          "aotExecutable": {
+            "path": "D:/GIT/xlang-qualification/freetype-metrics/candidate-win-r1/verification/examples-metrics.exe",
+            "sha256": "9bfae730201a1767719483a80aa9b8eff7f27c572816da96b3f8f9080c978fac"
+          }
+        },
+        {
+          "case": "test/metrics.xl",
+          "check": true,
+          "jit": true,
+          "standaloneAot": true,
+          "aotExecutable": {
+            "path": "D:/GIT/xlang-qualification/freetype-metrics/candidate-win-r1/verification/test-metrics.exe",
+            "sha256": "3cf764bd60503bf0b9541c0261dcabf2dd5752529f2e84e6ea2d4439504c8227"
+          }
+        }
+      ],
+      "nativeWitness": {
+        "passed": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-metrics/candidate-win-r1/verification/metrics-native.exe",
+          "sha256": "f3cd79a1d7e431c52c56246bfff259a50670fdb94890bad8cf72adca5138ffc7"
+        }
+      },
+      "allocatorFailureWitness": {
+        "passed": true,
+        "addressUndefinedAndLeakSanitizers": false,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-metrics/candidate-win-r1/verification/metrics-fault.exe",
+          "sha256": "1b52c6570b8876c8d9098f0995e1982c699e00aed992be0ebd15d5dced7a8c62"
+        }
+      },
+      "previousAotConsumer": {
+        "case": "test/metadata.xl from 2.13.0",
+        "passed": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-metrics/candidate-win-r1/verification/legacy-metadata.exe",
+          "sha256": "0e09ae3923fb4a8d616d2b6b63ea9443ee7f61c8571e1702a48dc7cbe500d337"
+        }
+      },
+      "nativeSymbols": {
+        "retained": 133,
+        "added": [
+          "xl_ft_advances_copy",
+          "xl_ft_advances_into",
+          "xl_ft_svg_advance"
+        ]
+      },
+      "performance": {
+        "batchSize": 2,
+        "batchesPerSample": 500000,
+        "nativeNanosecondsPerBatch": [
+          [
+            8999.537,
+            8886.781
+          ],
+          [
+            8745.541,
+            10009.184
+          ],
+          [
+            9432.896,
+            9399.808
+          ],
+          [
+            9196.825,
+            9093.821
+          ],
+          [
+            9809.057,
+            8900.917
+          ]
+        ],
+        "aotMillisecondsPerSample": [
+          6658,
+          7208,
+          6638,
+          7011,
+          6712
+        ],
+        "medianNanosecondsPerBatch": {
+          "directC": 9196.825,
+          "cBridge": 9093.821,
+          "xlangAot": 13424
+        }
+      }
+    },
+    "linux_x64": {
+      "backendVersion": "Ubuntu FreeType 2.14.2+dfsg-1ubuntu0.2",
+      "packageOriginalPath": "/var/tmp/xlang-freetype-metrics-r1.VpaHAg/packages/freetype",
+      "manifest": {
+        "path": "D:/GIT/xlang-qualification/freetype-metrics/linux-evidence/packages/freetype/xlang.package.json",
+        "sha256": "3be3f6d36645fce2e3797c526889f4c5f0de9b4cab43f910f1fb7f80902b77db"
+      },
+      "runtimeSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "nativeSha256": {
+        "libfreetype.so.6": "36be278a8138d3e5773eb3f8491ff3fe73122a3051a9b36d1f86457ce0fad22d",
+        "libxlang_freetype.so": "c5720fcaa73771814d64ed00f2f57935769f8d587d8d5a4a935c7716a95b023e"
+      },
+      "noticesSha256": {
+        "copyright": "8951319d2cbc54c13f091eaedff603f717026e5bf7788902ccd635a094d7a561"
+      },
+      "upstreamHeaders": {
+        "ftadvanc.h": {
+          "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/include/freetype/ftadvanc.h",
+          "bundledHeaderSha256": "dce2564cda69f1d843d208d48b1d55696c8ed19b4b9ec0bb5ae1512dacbd4b4f"
+        },
+        "freetype.h": {
+          "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/include/freetype/freetype.h",
+          "bundledHeaderSha256": "28519f6bdbda31718a5ac2715ca0d3765b5594cad6ef20d0a817d780d6a4ae79"
+        },
+        "fttypes.h": {
+          "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/include/freetype/fttypes.h",
+          "bundledHeaderSha256": "6955e4ac9651e9bc04d63d78a3a17983b4bec279e3289291e0dccbdca24b768b"
+        }
+      },
+      "targetedCases": [
+        {
+          "case": "examples/metrics.xl",
+          "check": true,
+          "jit": true,
+          "standaloneAot": true,
+          "aotExecutable": {
+            "path": "D:/GIT/xlang-qualification/freetype-metrics/linux-evidence/verification/examples-metrics",
+            "sha256": "2b8186ac488b5abea3fb00851778ca62f94ec7062a343bf878ec159190713aa3"
+          }
+        },
+        {
+          "case": "test/metrics.xl",
+          "check": true,
+          "jit": true,
+          "standaloneAot": true,
+          "aotExecutable": {
+            "path": "D:/GIT/xlang-qualification/freetype-metrics/linux-evidence/verification/test-metrics",
+            "sha256": "565d20e9710f0f4775ecf262c28df617a16cb64a660d49e119c8fff3caee38c5"
+          }
+        }
+      ],
+      "nativeWitness": {
+        "passed": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-metrics/linux-evidence/verification/metrics-native",
+          "sha256": "7f9a1c394480d5433f378f823cc5f056fd231126e6c59f88d96c613c83454fc1"
+        }
+      },
+      "allocatorFailureWitness": {
+        "passed": true,
+        "addressUndefinedAndLeakSanitizers": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-metrics/linux-evidence/verification/metrics-fault",
+          "sha256": "35950de14be606b360b0e7bfed47398e06b0e4d109aacbc1c9d89f8c5ee1c612"
+        }
+      },
+      "previousAotConsumer": {
+        "case": "test/metadata.xl from 2.13.0",
+        "passed": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-metrics/linux-evidence/verification/legacy-metadata",
+          "sha256": "9e98b045569bb58b07bcbd47448f39d896d8e1483dd899dd9cbcd29bef205a48"
+        }
+      },
+      "nativeSymbols": {
+        "retained": 133,
+        "added": [
+          "xl_ft_advances_copy",
+          "xl_ft_advances_into",
+          "xl_ft_svg_advance"
+        ]
+      },
+      "performance": {
+        "batchSize": 2,
+        "batchesPerSample": 500000,
+        "nativeNanosecondsPerBatch": [
+          [
+            59.707,
+            91.799
+          ],
+          [
+            64.735,
+            60.184
+          ],
+          [
+            71.663,
+            82.713
+          ],
+          [
+            62.412,
+            76.428
+          ],
+          [
+            61.184,
+            66.142
+          ]
+        ],
+        "aotMillisecondsPerSample": [
+          1862,
+          1774,
+          1907,
+          1865,
+          2029
+        ],
+        "medianNanosecondsPerBatch": {
+          "directC": 62.412,
+          "cBridge": 76.428,
+          "xlangAot": 3730
+        }
+      }
+    }
+  },
+  "performanceInputs": [
+    {
+      "path": "D:/GIT/xlang-qualification/freetype-metrics/metrics-perf-native.c",
+      "sha256": "d82f4a5bbe4cf318329f571b813ce6180276f20d16d5445cd609cdd38d76af07"
+    },
+    {
+      "path": "D:/GIT/xlang-qualification/freetype-metrics/metrics-perf-input.xl",
+      "sha256": "1b93019db8018faa6fca3b890ab584cd8970c96e62bf8cfcbe1a6b6276245867"
+    }
+  ],
+  "adaptation": [
+    "The standalone scalar call maps directly to FreeType. Shared libraries enter the SVG callback frame, which preserves callback failure and reentry handling if advance lookup loads a glyph.",
+    "The batch Buffer path validates capacity and alignment, borrows the output for the call, and leaves any native partial writes in place. The owned path allocates once and releases the native vector on failure or explicit close.",
+    "Variation lists are face-owned scratch in FreeType. The bridge scans for their terminator and copies the view into runtime bytes before another native call can invalidate it. Null and empty list results are distinct.",
+    "The performance sample measures warm two-glyph unscaled batch output into reused storage. It does not characterize initialization, owned vectors, Unicode list copies, or SVG fallback.",
+    "The direct C, C bridge and AOT readings use the same backend on each platform. Full package regression was also running on the qualification host.",
+    "The JIT exited when a callback threw with a managed advance vector already in the caller frame. The vector is now created after the foreign call succeeds and guarded by finally until ownership transfers. The test checks thrown exceptions on scalar, owned and Buffer paths on both platforms."
+  ],
+  "pendingFullRegression": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}
