@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "sourceCommit": "4afc4080f",
+  "status": "correctness-passed",
+  "component": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-cold-type-key-reuse-20261204.json",
+    "sha256": "0d92e0a836a41d8fd76d0e83ab9b4ce148755ee87238a37a9f20214d159ab3e1",
+    "bytes": 16115
+  },
+  "windows": {
+    "candidateReport": {
+      "path": "F:/CodexTestData/xlang-lsp-0241-source-free-types-v2-windows-20261204/windows-release-qualification-v2/candidate-report.json",
+      "sha256": "65152a8b508984c05dace14ca3a1304c1247380a18c6ce4e79ddf1cecda40f02",
+      "bytes": 2797
+    },
+    "pairedBuild": {
+      "path": "F:/CodexTestData/xlang-lsp-0241-source-free-types-v2-windows-20261204/paired-current-release/receipt.json",
+      "sha256": "ab6f5e5c49bc18a640a0af9bbeb253bde3b2506317d847a2d95d4b54cb65d30b",
+      "bytes": 300281
+    },
+    "gui": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0241-source-free-types-v2-windows-20261204\\paired-current-release\\gui\\result.json",
+      "sha256": "a21bf73a3a01bd735c8a75a22d913156beb56164c0ce0821f6e8407502b52918",
+      "bytes": 295385
+    },
+    "guiChecks": 17,
+    "protocol": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0241-source-free-types-v2-windows-20261204\\paired-current-release\\protocol\\result.json",
+      "sha256": "b069a9dd59e25b0e5590e307eebba8fd34513216bfce51dcaf6893d672cd746e",
+      "bytes": 91494
+    },
+    "protocolGroups": 52,
+    "functionalMatrix": {
+      "result": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0241-source-free-types-v2-windows-20261204\\windows-functional\\qualification.json",
+        "sha256": "833df0cbdb6179326e2f5ef5c3053ab5c17313a1027487c9bdb3e8bff82cbbf3",
+        "bytes": 3260
+      },
+      "queries": 1440,
+      "processes": 96
+    },
+    "workspace": {
+      "result": {
+        "path": "F:/CodexTestData/xlang-lsp-0241-source-free-types-v2-windows-20261204/workspace-current/large-workspace/result.json",
+        "sha256": "ea073b63e48e9254df15ea08f04e7b82152a7578afef3e2b17ff93cff1d283e4",
+        "bytes": 655206
+      },
+      "roots": 17,
+      "lines": 109256,
+      "closeCycles": 2,
+      "firstClosedBytes": 52830208,
+      "memoryField": "private",
+      "reclaimedPrivateBytes": 536653824
+    },
+    "installedPairBaselineVersion": "0.137"
+  },
+  "linux": {
+    "protocol": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0241-source-free-types-v2/full-protocol/result.json",
+      "sha256": "513b843f5dbd29fcd3b0d0d9d1d5d3412ce283c055f6736cf2b5c598329e068b",
+      "bytes": 77876
+    },
+    "protocolGroups": 52,
+    "workspace": {
+      "result": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0241-source-free-types-v2/workspace-current/large-workspace/result.json",
+        "sha256": "0205021cd52e227f6c341f67d9cb729bf8008de6d52f7e83adc2de016e751bcc",
+        "bytes": 548150
+      },
+      "roots": 17,
+      "lines": 109256,
+      "closeCycles": 2,
+      "firstClosedBytes": 122433536,
+      "memoryField": "privateResident",
+      "reclaimedPrivateBytes": 664956928
+    }
+  },
+  "formalPerformanceStatus": "in-progress",
+  "localInstallPerformed": false,
+  "externalPublishPerformed": false
+}
