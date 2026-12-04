@@ -8530,6 +8530,7 @@ static inline int xl6IrRuntimeOpIsLocalOwnerCreate(XL6_IrRuntimeOp op)
         op == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS;
 }
 bool xl6IrLocalOwnerArgumentAvailable(const XL6_IrModule*, const XL6_IrLocalStreamCall*);
+bool xl6IrLocalTemporaryFactory(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);
 const char* xl6IrLocalStreamReadSpanSymbol(const XL6_IrLocalStreamCall*);
 const XL6_IrLocalBinaryOutput* xl6IrLocalBinaryOutputGet(size_t);
 int xl6IrLocalReadSpanReceiver(const XL6_IrModule*, const XL6_IrLocalStreamCall*,

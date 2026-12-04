@@ -1638,8 +1638,7 @@ static int xl6IrLocalReadSpanArgumentUse(const XL6_IrModule* module, XL6_IrNodeI
     if (!xl6IrLocalReadSpanSyncContext(module, call.site->origin)) return 0;
     XL6_IrNodeId receiver = call.site->receiver;
     if (!receiver) {
-        return (xl6IrLocalOwnerIsLeaf(call.ownerKind) &&
-                xl6IrLocalOwnerReceiverUse(module, call.site->origin, call.ownerKind)) ||
+        return xl6IrLocalOwnerReceiverUse(module, call.site->origin, call.ownerKind) ||
             xl6IrLocalStreamInitializerFor(module, callee->parent, false, false, NULL) == call.site->origin;
     }
     const XL6_IrNode* valueReceiver = xl6IrNodeGet(module, receiver);
@@ -1934,6 +1933,17 @@ static bool xl6IrLocalReadSpanSyncContext(const XL6_IrModule* module, XL6_IrNode
          !xl6IrGeneratorDeclaration(module, owner));
 }
 
+bool xl6IrLocalTemporaryFactory(const XL6_IrModule* module, XL6_IrNodeId id, XL6_IrLocalStreamCall* factory)
+{
+    const XL6_IrNode* node = xl6IrNodeGet(module, id);
+    if (!node || node->kind != XL6_IR_NODE_CALL || !xl6IrLocalStreamCallGet(module, id, factory) ||
+        factory->site->receiver || !xl6IrLocalOwnerArgumentAvailable(module, factory)) return false;
+    const XL6_IrTypeKind kind = factory->ownerKind;
+    return xl6IrLocalOwnerIsLeaf(kind) ||
+        ((kind == XL6_IR_TYPE_LOCAL_READER || kind == XL6_IR_TYPE_LOCAL_WRITER) &&
+         xl6IrLocalReadSpanSyncContext(module, id));
+}
+
 int xl6IrLocalReadSpanReceiver(const XL6_IrModule* module, const XL6_IrLocalStreamCall* call,
     const XL6_IrStorage** storage, XL6_IrLocalStreamCall* factory)
 {
@@ -1957,11 +1967,10 @@ int xl6IrLocalReadSpanReceiver(const XL6_IrModule* module, const XL6_IrLocalStre
     *storage = receiver && receiver->kind == XL6_IR_NODE_NAME ?
         xl6IrStorageGet(module, receiver->targetSymbol) : NULL;
     if (*storage) return xl6IrLocalStreamType(&module->types, (*storage)->type) == call->ownerKind;
-    if (call->ownerKind != XL6_IR_TYPE_LOCAL_BUFFER || !receiver || receiver->kind != XL6_IR_NODE_CALL)
+    if (call->ownerKind != XL6_IR_TYPE_LOCAL_BUFFER && call->ownerKind != XL6_IR_TYPE_LOCAL_READER)
         return 0;
-    return xl6IrLocalReadSpanSyncContext(module, id) &&
-        xl6IrLocalStreamCallGet(module, id, factory) && factory->ownerKind == call->ownerKind &&
-        !factory->site->receiver && xl6IrLocalOwnerReceiverUse(module, id, call->ownerKind);
+    return xl6IrLocalReadSpanSyncContext(module, id) && xl6IrLocalTemporaryFactory(module, id, factory) &&
+        factory->ownerKind == call->ownerKind && xl6IrLocalOwnerReceiverUse(module, id, call->ownerKind);
 }
 
 XL6_IrNodeId xl6IrLocalReadSpanLoopSource(const XL6_IrModule* module, const XL6_IrNode* loop)
@@ -2053,11 +2062,10 @@ static XL6_IrNodeId xl6IrLocalOwnerStorageInitializer(const XL6_IrModule* module
         return xl6IrLocalStreamInitializer(module, storage->declaration);
     }
     const XL6_IrTypeKind kind = xl6IrLocalStreamType(&module->types, storage->type);
-    if (storage->kind != XL6_IR_STORAGE_TEMPORARY || !xl6IrLocalOwnerIsLeaf(kind)) return 0;
+    if (storage->kind != XL6_IR_STORAGE_TEMPORARY) return 0;
     XL6_IrLocalStreamCall factory;
-    return xl6IrLocalStreamCallGet(module, storage->declaration, &factory) &&
-        xl6IrLocalFactoryStorageKind(&factory) == kind && !factory.site->receiver &&
-        xl6IrLocalOwnerArgumentAvailable(module, &factory) &&
+    return xl6IrLocalTemporaryFactory(module, storage->declaration, &factory) &&
+        xl6IrLocalFactoryStorageKind(&factory) == kind &&
         (xl6IrLocalOwnerReceiverUse(module, storage->declaration, factory.ownerKind) ||
          ((kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS || kind == XL6_IR_TYPE_LOCAL_REGEX) &&
           xl6IrLocalOwnerArgumentUse(module, storage->declaration, kind)))
@@ -2140,7 +2148,7 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
         if (call->regexRead ? !xl6IrLocalRegexMatchKind(physical) : physical != call->ownerKind) return 0;
         if (receiver->targetSymbol != load->targetSymbol || receiver->kind != XL6_IR_NODE_NAME) {
             const XL6_IrStorage* slot = xl6IrStorageGet(module, load->targetSymbol);
-            if (!leaf || !slot || slot->kind != XL6_IR_STORAGE_TEMPORARY ||
+            if (!slot || slot->kind != XL6_IR_STORAGE_TEMPORARY ||
                 slot->declaration != call->site->receiver ||
                 xl6IrLocalOwnerStorageInitializer(module, slot) != call->site->receiver) return 0;
         }

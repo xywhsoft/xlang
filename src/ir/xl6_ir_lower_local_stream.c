@@ -1,4 +1,4 @@
-static XL6_IrValueId xl6IrLowerLocalLeafTemporary(XL6_IrLowerContext*, XL6_IrNodeId, const XL6_IrLocalStreamCall*);
+static XL6_IrValueId xl6IrLowerLocalOwnerTemporary(XL6_IrLowerContext*, XL6_IrNodeId, const XL6_IrLocalStreamCall*);
 static XL6_IrValueId xl6IrLowerTextViewArgument(XL6_IrLowerContext*, XL6_IrNodeId, const XL6_IrCallArgument*, XL6_IrTypeId);
 
 static XL6_IrValueId xl6IrLowerLocalStreamCall(
@@ -31,7 +31,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
                 if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, call->site->receiver,
                         storage->type, storage->symbol, NULL, 0, &operands[0])) return 0;
             } else if (!receiverFactory ||
-                !(operands[0] = xl6IrLowerLocalLeafTemporary(ctx, call->site->receiver, receiverFactory)))
+                !(operands[0] = xl6IrLowerLocalOwnerTemporary(ctx, call->site->receiver, receiverFactory)))
                 return 0;
         }
         if (i == count) break;
@@ -67,7 +67,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
             } else {
                 XL6_IrLocalStreamCall factory;
                 if (!xl6IrLocalStreamCallGet(ctx->module, binding->expression, &factory) ||
-                    !(operands[parameter] = xl6IrLowerLocalLeafTemporary(ctx, binding->expression, &factory))) return 0;
+                    !(operands[parameter] = xl6IrLowerLocalOwnerTemporary(ctx, binding->expression, &factory))) return 0;
             }
             continue;
         }
@@ -128,12 +128,13 @@ static XL6_IrValueId xl6IrLowerLocalDirListCount(XL6_IrLowerContext* ctx,
         type, XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT, NULL);
 }
 
-static XL6_IrValueId xl6IrLowerLocalLeafTemporary(
+static XL6_IrValueId xl6IrLowerLocalOwnerTemporary(
     XL6_IrLowerContext* ctx, XL6_IrNodeId origin, const XL6_IrLocalStreamCall* factory)
 {
     XL6_IrTypeId type = xl6IrTypeInternLocalStream(ctx->module, xl6IrLocalFactoryStorageKind(factory));
     XL6_IrValueId value = type ? xl6IrLowerLocalStreamCall(ctx, origin, xl6IrNodeGet(ctx->module, origin), factory, NULL,
-        type, XL6_IR_RUNTIME_LOCAL_LEAF_CREATE, NULL) : 0;
+        type, xl6IrLocalOwnerIsLeaf(factory->ownerKind) ? XL6_IR_RUNTIME_LOCAL_LEAF_CREATE :
+            XL6_IR_RUNTIME_LOCAL_STREAM_OPEN, NULL) : 0;
     return value ? xl6IrLowerProtectOwnedBorrow(ctx, origin, value) : 0;
 }
 
@@ -294,10 +295,7 @@ static bool xl6IrLowerLocalStreamReceiver(XL6_IrLowerContext* ctx, const XL6_IrC
         type->kind == XL6_IR_TYPE_LOCAL_READER || xl6IrLocalOwnerIsLeaf(type->kind));
     *local = named ? storage : NULL;
     if (!named) {
-        if (!receiver || receiver->kind != XL6_IR_NODE_CALL ||
-            !xl6IrLocalStreamCallGet(ctx->module, site->receiver, factory) ||
-            !xl6IrLocalOwnerIsLeaf(factory->ownerKind) || factory->site->receiver ||
-            !xl6IrLocalOwnerArgumentAvailable(ctx->module, factory)) return false;
+        if (!xl6IrLocalTemporaryFactory(ctx->module, site->receiver, factory)) return false;
         const XL6_IrFunction* function = &ctx->module->functions[ctx->functionIndex];
         const XL6_IrNode* decl = xl6IrNodeGet(ctx->module, function->declaration);
         if (!privateWorker && function->kind != XL6_IR_FUNCTION_MODULE_INIT &&

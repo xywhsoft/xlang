@@ -1,0 +1,44 @@
+string path = "build/test/xrt_product_trim_io_inline_streams.data"
+int order = 0
+
+func rank(int digit, int value) as int
+    order = order * 10 + digit
+    return value
+end
+
+func rankText(int digit, string value) as string
+    order = order * 10 + digit
+    return value
+end
+
+func failOffset() as int
+    throw ValueError "offset evaluation failed"
+end
+
+io.openWriter(mode = rank(1, io.truncate), path = rankText(2, path)).writeAll(
+    size = rank(3, 4), data = rankText(4, "A\0BC"))
+assert order == 1234
+assert io.openReader(path).size() == 4
+bytes header = io.openReader(path).readExact(4)
+assert header == b"A\0BC"
+
+int total = 0
+for index, item in io.fromBytes(header).readExact(4)
+    if index == 1
+        continue
+    end
+    total += item
+    if index == 2
+        break
+    end
+end
+assert total == 131
+
+bool failed = false
+try
+    io.openReader(path).seek(offset = failOffset())
+catch ValueError error
+    assert error.message == "offset evaluation failed"
+    failed = true
+end
+assert failed and file.delete(path)
