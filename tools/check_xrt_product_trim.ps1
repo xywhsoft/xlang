@@ -450,6 +450,15 @@ $cases = @(
         ExpectedOutput = "encoding span`n"
     },
     @{
+        Name = "encoding_private_span"
+        Source = "test\cases\stdlib_encoding_private_span_trim.xl"
+        Required = @("XRT_MODULE_CHARSET")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6EncodingDecodeSpanV1(", "xl6EncodingBomSpanV1(", "xl6EncodingBomSizeSpanV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6EncodingDecodeV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "unicode_repair_text"
         Source = "test\cases\stdlib_unicode_repair_trim.xl"
         Required = @("XRT_MODULE_CHARSET")

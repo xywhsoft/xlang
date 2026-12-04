@@ -1,0 +1,15 @@
+func inspect()
+    auto marked = b"\xef\xbb\xbfA\0B"
+    assert encoding.bom(marked) == encoding.utf8
+    assert encoding.bomSize(marked) == 3
+    assert encoding.decode(marked, encoding.utf8) == "A\0B"
+    assert encoding.decodeUtf8(marked, size = 5) == "A\0"
+    assert unicode.decode(marked) == "\uFEFFA\0B"
+end
+
+inspect()
+assert encoding.decodeUtf16LE(b"A\0") == "A"
+assert encoding.decodeUtf16BE(b"\0A") == "A"
+assert encoding.decodeUtf32LE(b"A\0\0\0") == "A"
+assert encoding.decodeUtf32BE(b"\0\0\0A") == "A"
+assert encoding.decodeUtf8(b"") == ""

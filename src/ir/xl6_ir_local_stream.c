@@ -310,7 +310,6 @@ static bool xl6IrLocalSpanBridgeAbi(const XL6_IrModule* module, const XL6_IrCall
     XL6_IrCAbi inputAbi, XL6_IrCallParameterPhysicalAbi physicalAbi)
 {
     if (target->kind != XL6_IR_CALL_TARGET_EXTERN_C || target->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE ||
-        target->effectAbi != XL6_IR_CALL_EFFECT_PURE || target->executionBoundaryAbi != XL6_IR_CALL_EXECUTION_FOREIGN_NONBLOCKING ||
         target->resultPhysicalAbi != XL6_IR_CALL_RESULT_PHYSICAL_DIRECT ||
         target->resultConversionAbi != XL6_IR_CALL_RESULT_CONVERSION_DIRECT ||
         target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR ||
@@ -351,6 +350,8 @@ static const XL6_IrCallTarget* xl6IrLocalSpanOverload(const XL6_IrModule* module
         const XL6_IrCallTarget* span = &module->callTargets[n];
         if (!span->cName || strcmp(span->cName, symbol) || span->returnType != boxed->returnType ||
             span->parameterCount != boxed->parameterCount ||
+            span->effectAbi != boxed->effectAbi || span->executionBoundaryAbi != boxed->executionBoundaryAbi ||
+            span->errorAbi != boxed->errorAbi ||
             !xl6IrLocalSpanBridgeAbi(module, span, XL6_IR_C_ABI_C_BYTES,
                 XL6_IR_CALL_PARAMETER_PHYSICAL_C_SPAN_BORROW)) continue;
         bool same = true;
@@ -367,7 +368,7 @@ static const XL6_IrCallTarget* xl6IrLocalSpanOverload(const XL6_IrModule* module
 
 /* Each pair is an existing resident overload with the same operation and
  * ownership, except that the native entry borrows a length-bearing view. */
-static const XL6_IrCallTarget* xl6IrLocalSpanTextTarget(const XL6_IrModule* module,
+static const XL6_IrCallTarget* xl6IrLocalSpanConsumer(const XL6_IrModule* module,
     const XL6_IrCallTarget* boxed)
 {
     static const struct { const char* boxed; const char* span; } pairs[] = {
@@ -376,7 +377,10 @@ static const XL6_IrCallTarget* xl6IrLocalSpanTextTarget(const XL6_IrModule* modu
 #undef HASH
         {"xl6CodecHexBytesV1", "xl6CodecHexBytesSpanV1"},
         {"xl6CodecBase64BytesV1", "xl6CodecBase64BytesSpanV1"},
-        {"xl6CodecPercentBytesV1", "xl6CodecPercentBytesSpanV1"}
+        {"xl6CodecPercentBytesV1", "xl6CodecPercentBytesSpanV1"},
+        {"xl6EncodingDecodeV1", "xl6EncodingDecodeSpanV1"},
+        {"xl6EncodingBomV1", "xl6EncodingBomSpanV1"},
+        {"xl6EncodingBomSizeV1", "xl6EncodingBomSizeSpanV1"}
     };
     if (!boxed->cName || !xl6IrLocalSpanBridgeAbi(module, boxed, XL6_IR_C_ABI_MANAGED_BYTES,
             XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT)) return NULL;
@@ -384,6 +388,51 @@ static const XL6_IrCallTarget* xl6IrLocalSpanTextTarget(const XL6_IrModule* modu
         if (!strcmp(pairs[n].boxed, boxed->cName))
             return xl6IrLocalSpanOverload(module, boxed, pairs[n].span);
     return NULL;
+}
+
+/* Collapse an encoding convenience call after proving that its only body
+ * action forwards each argument once in order and inserts integer literals. */
+static const XL6_IrCallTarget* xl6IrLocalEncodingForwarder(const XL6_IrModule* module,
+    XL6_IrLocalStreamCall* call)
+{
+    const XL6_IrCallTarget* target = call->target;
+    if (target->kind != XL6_IR_CALL_TARGET_INTERNAL || !target->parameterCount ||
+        target->lifecycleAbi != XL6_IR_CALL_TARGET_LIFECYCLE_NONE ||
+        !target->parameterTypes || !target->parameterAbis) return NULL;
+    const XL6_IrNode* declaration = xl6IrNodeGet(module, target->declaration);
+    const XL6_IrNode* parameters = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, declaration, 1));
+    const XL6_IrCallSite* forward = xl6IrCallSiteGet(module, xl6IrLocalSingleReturn(module, declaration));
+    const XL6_IrCallTarget* boxed = forward ? xl6IrCallTargetGet(module, forward->targetSymbol) : NULL;
+    if (!parameters || parameters->childCount != target->parameterCount ||
+        !boxed || !boxed->cName || strcmp(boxed->cName, "xl6EncodingDecodeV1") ||
+        boxed->returnType != target->returnType || forward->resultType != target->returnType ||
+        boxed->errorAbi != target->errorAbi ||
+        forward->dispatchKind != XL6_IR_CALL_DISPATCH_DIRECT || forward->receiver ||
+        forward->receiverGate != XL6_IR_CALL_RECEIVER_UNCONDITIONAL || forward->preparedGetter ||
+        forward->variadicAbi != XL6_IR_CALL_VARIADIC_NONE ||
+        forward->fixedParameterCount != boxed->parameterCount ||
+        forward->argumentCount != boxed->parameterCount ||
+        boxed->parameterCount > XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT) return NULL;
+    const XL6_IrCallTarget* span = xl6IrLocalSpanConsumer(module, boxed);
+    if (!span) return NULL;
+    size_t forwarded = 0;
+    for (size_t p = 0; p < forward->argumentCount; ++p) {
+        const XL6_IrCallArgument* binding = xl6IrCallSiteEvaluationArgument(module, forward, p);
+        const XL6_IrNode* value = binding ? xl6IrNodeGet(module, binding->expression) : NULL;
+        if (!value || binding->parameter != p || binding->source != XL6_IR_CALL_ARGUMENT_EXPLICIT) return NULL;
+        const XL6_IrType* type = xl6IrTypeGet(&module->types, boxed->parameterTypes[p]);
+        if (p && value->sourceKind == XL6_AST_INT && !value->childCount &&
+            type && type->cAbi == XL6_IR_C_ABI_I64 && value->storageType == boxed->parameterTypes[p]) {
+            call->spanForwardLiterals[p] = binding->expression;
+            continue;
+        }
+        const XL6_IrNode* parameter = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, parameters, forwarded));
+        if (!parameter || value->kind != XL6_IR_NODE_NAME || value->targetSymbol != parameter->symbol ||
+            boxed->parameterTypes[p] != target->parameterTypes[forwarded] ||
+            boxed->parameterAbis[p] != target->parameterAbis[forwarded]) return NULL;
+        forwarded++;
+    }
+    return forwarded == target->parameterCount ? span : NULL;
 }
 
 static int xl6IrLocalSpanArgument(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
@@ -413,7 +462,9 @@ static int xl6IrLocalDigestCall(const XL6_IrModule* module, XL6_IrLocalStreamCal
         if (!boxed && !span && strcmp(target->cName, digest->text)) continue;
         XL6_IrCAbi input = boxed ? XL6_IR_C_ABI_MANAGED_BYTES :
             span ? XL6_IR_C_ABI_C_BYTES : XL6_IR_C_ABI_MANAGED_STRING;
-        if (!xl6IrLocalSpanBridgeAbi(module, target, input, span ?
+        if (target->effectAbi != XL6_IR_CALL_EFFECT_PURE ||
+            target->executionBoundaryAbi != XL6_IR_CALL_EXECUTION_FOREIGN_NONBLOCKING ||
+            !xl6IrLocalSpanBridgeAbi(module, target, input, span ?
                 XL6_IR_CALL_PARAMETER_PHYSICAL_C_SPAN_BORROW : XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT))
             return 0;
         call->digest = digest;
@@ -448,8 +499,10 @@ int xl6IrLocalStreamCallGet(
             call->native = xl6IrLocalFileReadTarget(module, call->target);
             return call->native || xl6IrLocalDigestCall(module, call);
         }
-        if (result->cAbi != XL6_IR_C_ABI_MANAGED_STRING) return 0;
-        call->native = xl6IrLocalSpanTextTarget(module, call->target);
+        if (result->cAbi != XL6_IR_C_ABI_MANAGED_STRING && result->cAbi != XL6_IR_C_ABI_I64) return 0;
+        call->native = xl6IrLocalSpanConsumer(module, call->target);
+        if (!call->native && result->cAbi == XL6_IR_C_ABI_MANAGED_STRING)
+            call->native = xl6IrLocalEncodingForwarder(module, call);
         return xl6IrLocalSpanArgument(module, call);
     }
     if (call->ownerKind == XL6_IR_TYPE_LOCAL_PATTERN) {
@@ -997,6 +1050,8 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
                     slot->kind != XL6_IR_STORAGE_TEMPORARY || slot->declaration != call->patternOptionsArgument))
                 return 0;
         } else if (arg->type != call->native->parameterTypes[p]) return 0;
+        if (call->spanForwardLiterals[p] &&
+            (arg->kind != XL6_IR_INSTR_CONST || arg->origin != call->spanForwardLiterals[p])) return 0;
         if (call->localTimeArgument && p == 1 &&
             (arg->kind != XL6_IR_INSTR_CONST || arg->origin != call->localTimeArgument)) return 0;
     }
