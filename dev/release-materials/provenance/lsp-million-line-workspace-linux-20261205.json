@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "platform": "linux_x64-wsl2",
+  "serverVersion": "0.137",
+  "serverSha256": "bcbb15d72e15b4fcc91cb8f1b0ad2015a3b9db71e2b639a6b244bf51dadcafe8",
+  "runtime": "D:/GIT/x-lang/release/linux_x64",
+  "fixtureStorage": "WSL local filesystem",
+  "memoryMetric": "privateResident",
+  "windowsQualification": {
+    "path": "dev/release-materials/provenance/lsp-million-line-workspace-win-20261205.json",
+    "sha256": "ba469df038c1db177885e91a9f821192078629b0dc6f80345465cc4bbfedc0cf",
+    "bytes": 5331
+  },
+  "matchedBuild": {
+    "path": "dev/release-materials/provenance/lsp-fresh-ir-phases-20261205.json",
+    "sha256": "3ebbda12f3cc61fb39fa059569089d5e77f83f2474c4e2c22dfe3e460bf87c28",
+    "bytes": 2545
+  },
+  "tests": {
+    "100k": {
+      "evidence": {
+        "path": "/var/tmp/xlang-lsp-0396-workspace-scale-linux/100k/result.json",
+        "sha256": "bda0080c03d5816e4e855edfb5130a3c803e5fb46a046b338d384337b0253a08",
+        "bytes": 203820
+      },
+      "roots": 17,
+      "sourceLines": 109256,
+      "indexedRows": 3554,
+      "rebuildWallMs": 8190.536492999854,
+      "warmNavigationWallMs": {
+        "workspaceNeedle_00": 62.216106000050786,
+        "workspaceNeedle_08": 67.1861060000083,
+        "workspaceNeedle_15": 59.271404999890365
+      },
+      "foregroundWallMs": [
+        2.074299999549112,
+        0.858901000356127,
+        145.11741800015443,
+        0.983500000074855,
+        1.0818999999173684,
+        1.7287999999098247,
+        1.518499999292544,
+        0.8563999999751104
+      ],
+      "memberEdits": 8,
+      "perMemberEditMedianMs": 937.6235585,
+      "sampledMemoryBytes": {
+        "indexing": 5296128,
+        "cancelled": 7528448,
+        "indexed": 400109568,
+        "before-close": 772612096,
+        "removed": 108724224,
+        "reopened": 247476224
+      },
+      "reclaimedBytes": 663887872,
+      "secondCloseMemoryBytes": 119275520,
+      "minimumAvailablePhysicalGiB": 13.981742858886719
+    },
+    "1m": {
+      "evidence": {
+        "path": "/var/tmp/xlang-lsp-0396-workspace-scale-linux/1m/result.json",
+        "sha256": "5a1b17b9657e6673138628f22154e49e956844a57f4f3c7ea7be6e9645f81e09",
+        "bytes": 1362316
+      },
+      "roots": 161,
+      "sourceLines": 1092488,
+      "indexedRows": 35522,
+      "rebuildWallMs": 86753.9939469998,
+      "warmNavigationWallMs": {
+        "workspaceNeedle_000": 636.1202019998018,
+        "workspaceNeedle_080": 780.3545010001471,
+        "workspaceNeedle_159": 607.4193619997459
+      },
+      "foregroundWallMs": [
+        2.0308000002842164,
+        0.83470000026864,
+        110.96420100057003,
+        0.9487999996053986,
+        1.3607999999294407,
+        1.1085999994975282,
+        1.982499999940046,
+        0.829600000542996
+      ],
+      "memberEdits": 8,
+      "perMemberEditMedianMs": 1643.127629,
+      "sampledMemoryBytes": {
+        "indexing": 5234688,
+        "cancelled": 8142848,
+        "indexed": 514846720,
+        "before-close": 896778240,
+        "removed": 150503424,
+        "reopened": 305856512
+      },
+      "reclaimedBytes": 746274816,
+      "secondCloseMemoryBytes": 177221632,
+      "minimumAvailablePhysicalGiB": 13.797195434570312
+    }
+  }
+}
