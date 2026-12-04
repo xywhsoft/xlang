@@ -468,6 +468,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "cbytes_storage"
+        Source = "test\cases\stdlib_cbytes_storage_trim.xl"
+        Required = @("XRT_MODULE_MEMORY", "XRT_MODULE_ATOMIC")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6COwnedTakeV1(", "xl6COwnedDropValueV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xlir_string_from_utf8(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "string_chars_private"
         Source = "test\cases\stdlib_string_chars_trim.xl"
         Required = @("XRT_MODULE_UNICODE_TEXT")

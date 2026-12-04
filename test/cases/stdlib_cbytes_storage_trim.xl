@@ -1,0 +1,15 @@
+extern "xrtMalloc" @no_raise func allocate(c_size size) as point
+extern "xrtFree" @no_raise func drop(point data)
+extern "memset" @no_raise func fill(point data, c_int value, c_size size) as point
+
+func inspect()
+    point raw = allocate(c_size(2))
+    assert raw != null
+    fill(raw, c_int(65), c_size(2))
+    cbytes data = cbytes.take(raw, 2, drop)
+    data[1] = 0
+    auto pair = data + data
+    assert pair.length == 4 and pair[2] == uint8(65) and pair[-1] == uint8(0)
+end
+
+inspect()

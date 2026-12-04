@@ -108,7 +108,9 @@ static int xl6IrCgenBuildNeeds(const XL6_IrModule* module, XL6_IrCgenNeeds* need
     for (size_t i=0;i<module->exportCount;++i)
         if (module->exports[i].resultBridgeAbi==XL6_IR_EXPORT_RESULT_C_OWNED_COPY)
             needs->needsCOwnedRuntime=1;
-    if (needs->needsCOwnedRuntime) needs->needsStringRuntime=1;
+    /* Scalar text helpers include the managed-string replacement path.
+     * Plain C byte ownership only needs its own storage and cleanup header. */
+    if (needs->needsCOwnedRuntime && needs->needsStringScalarRuntime) needs->needsStringRuntime=1;
     /* The shared union boxer binds a nominal identity even in a read-only
      * consumer. Close its helper dependency once, not via incidental channel
      * construction or a library-specific call-site exception. */
