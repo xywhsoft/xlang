@@ -19,6 +19,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     XL6_IrLocalStreamCall call;
     if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;
     const bool ownsText = (call.regexUse & XL6_IR_LOCAL_REGEX_USE_TEXT) != 0;
+    const bool ownsNames = (call.regexUse & XL6_IR_LOCAL_REGEX_USE_NAMES) != 0;
     const XL6_IrLocalRegexUse captures = call.regexUse & XL6_IR_LOCAL_REGEX_USE_CAPTURE_MASK;
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE) {
         unsigned result = instruction->result;
@@ -30,7 +31,11 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS) {
         unsigned result = instruction->result;
         const XL6_IrValueId* args = module->operands + instruction->firstOperand;
-        if (!ownsText && captures == XL6_IR_LOCAL_REGEX_USE_SPANS)
+        if (ownsNames)
+            xl6OutputPrintf(out, "    bool projection_ok_%u = xl6RegexNamedSearch(v%u, v%u, v%u, v%u, v%u, %s, %s, &v%u);\n",
+                result, args[0], args[1], args[2], args[3], args[4], xl6IrCgenRegexCaptureDetail(captures),
+                ownsText ? "true" : "false", result);
+        else if (!ownsText && captures == XL6_IR_LOCAL_REGEX_USE_SPANS)
             xl6OutputPrintf(out, "    bool projection_ok_%u = xl6RegexOffsetsSearch(v%u, v%u, v%u, v%u, v%u, &v%u);\n",
                 result, args[0], args[1], args[2], args[3], args[4], result);
         else
@@ -43,7 +48,11 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
         unsigned result = instruction->result;
         const XL6_IrValueId* args = module->operands + instruction->firstOperand;
         if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE) {
-            if (!ownsText && captures == XL6_IR_LOCAL_REGEX_USE_SPANS)
+            if (ownsNames)
+                xl6OutputPrintf(out, "    v%u = xl6RegexNamedCreate(v%u, v%u, v%u, v%u, v%u, %s, %s);\n",
+                    result, args[0], args[1], args[2], args[3], args[4], xl6IrCgenRegexCaptureDetail(captures),
+                    ownsText ? "true" : "false");
+            else if (!ownsText && captures == XL6_IR_LOCAL_REGEX_USE_SPANS)
                 xl6OutputPrintf(out, "    v%u = xl6RegexOffsetsCreate(v%u, v%u, v%u, v%u, v%u);\n",
                     result, args[0], args[1], args[2], args[3], args[4]);
             else
@@ -52,8 +61,10 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                     args[0], args[1], args[2], args[3], args[4], xl6IrCgenRegexCaptureDetail(captures));
             xl6OutputPrintf(out, "    if (!v%u && !xrtGetError()) xrtSetErrorKind(XERR_ARGUMENT);\n", result);
         } else {
-            const char* prefix = ownsText ? "xl6RegexTextOffsets(" : "";
-            const char* suffix = ownsText ? ")" : "";
+            const char* payload = ownsNames ? "xl6RegexNamedPayload(" : "";
+            const char* payloadEnd = ownsNames ? ")" : "";
+            const char* prefix = ownsNames ? "xl6RegexNamedOffsets(" : ownsText ? "xl6RegexTextOffsets(" : "";
+            const char* suffix = ownsNames ? (ownsText ? ", true)" : ", false)") : ownsText ? ")" : "";
             switch (call.regexRead) {
             case XL6_IR_LOCAL_REGEX_READ_MATCHED:
             case XL6_IR_LOCAL_REGEX_READ_COUNT:
@@ -73,10 +84,19 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                     result, prefix, args[0], suffix, args[1], call.regexRead == XL6_IR_LOCAL_REGEX_READ_END ? "true" : "false");
                 break;
             case XL6_IR_LOCAL_REGEX_READ_INPUT:
-                xl6OutputPrintf(out, "    v%u = xl6RegexTextInput(v%u);\n", result, args[0]);
+                xl6OutputPrintf(out, "    v%u = xl6RegexTextInput(%sv%u%s);\n", result, payload, args[0], payloadEnd);
                 break;
             case XL6_IR_LOCAL_REGEX_READ_TEXT:
-                xl6OutputPrintf(out, "    v%u = xl6RegexTextCapture(v%u, v%u);\n", result, args[0], args[1]);
+                xl6OutputPrintf(out, "    v%u = xl6RegexTextCapture(%sv%u%s, v%u);\n",
+                    result, payload, args[0], payloadEnd, args[1]);
+                break;
+            case XL6_IR_LOCAL_REGEX_READ_NAME:
+                xl6OutputPrintf(out, "    v%u = xl6RegexNamedCaptureName(v%u, %sv%u%s, v%u);\n",
+                    result, args[0], prefix, args[0], suffix, args[1]);
+                break;
+            case XL6_IR_LOCAL_REGEX_READ_INDEX:
+                xl6OutputPrintf(out, "    v%u = xl6RegexNamedCaptureIndex(v%u, v%u, v%u);\n", result,
+                    args[0], args[1], args[2]);
                 break;
             default:
                 return 0;

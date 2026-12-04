@@ -78,7 +78,8 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_LOCAL_BUFFER,
     XL6_IR_TYPE_STATIC_BYTES_VIEW,
     XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR,
-    XL6_IR_TYPE_LOCAL_REGEX_OFFSETS
+    XL6_IR_TYPE_LOCAL_REGEX_OFFSETS,
+    XL6_IR_TYPE_LOCAL_REGEX_NAMED
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -522,7 +523,8 @@ typedef enum XL6_IrCAbi {
     /* A compiler-private length-bearing view of immutable static bytes. */
     XL6_IR_C_ABI_STATIC_BYTES_VIEW,
     XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR,
-    XL6_IR_C_ABI_LOCAL_REGEX_OFFSETS_PTR
+    XL6_IR_C_ABI_LOCAL_REGEX_OFFSETS_PTR,
+    XL6_IR_C_ABI_LOCAL_REGEX_NAMED_PTR
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -8442,7 +8444,9 @@ typedef enum XL6_IrLocalRegexRead {
     XL6_IR_LOCAL_REGEX_READ_START,
     XL6_IR_LOCAL_REGEX_READ_END,
     XL6_IR_LOCAL_REGEX_READ_INPUT,
-    XL6_IR_LOCAL_REGEX_READ_TEXT
+    XL6_IR_LOCAL_REGEX_READ_TEXT,
+    XL6_IR_LOCAL_REGEX_READ_NAME,
+    XL6_IR_LOCAL_REGEX_READ_INDEX
 } XL6_IrLocalRegexRead;
 
 /* Ordered by the amount of match state a consumer observes. */
@@ -8454,7 +8458,8 @@ typedef enum XL6_IrLocalRegexUse {
     XL6_IR_LOCAL_REGEX_USE_GROUPS,
     XL6_IR_LOCAL_REGEX_USE_SPANS,
     XL6_IR_LOCAL_REGEX_USE_CAPTURE_MASK = 7,
-    XL6_IR_LOCAL_REGEX_USE_TEXT = 8
+    XL6_IR_LOCAL_REGEX_USE_TEXT = 1 << 3,
+    XL6_IR_LOCAL_REGEX_USE_NAMES = 1 << 4
 } XL6_IrLocalRegexUse;
 
 typedef struct XL6_IrLocalStreamCall {
@@ -8482,12 +8487,27 @@ static inline int xl6IrRuntimeOpIsLocalStream(XL6_IrRuntimeOp op)
 {
     return op >= XL6_IR_RUNTIME_LOCAL_STREAM_OPEN && op <= XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN;
 }
+static inline bool xl6IrLocalRegexMatchKind(XL6_IrTypeKind kind)
+{
+    return kind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS || kind == XL6_IR_TYPE_LOCAL_REGEX_NAMED;
+}
+
+static inline XL6_IrTypeKind xl6IrLocalRegexStorageKind(XL6_IrLocalRegexUse use)
+{
+    return use & XL6_IR_LOCAL_REGEX_USE_NAMES ? XL6_IR_TYPE_LOCAL_REGEX_NAMED : XL6_IR_TYPE_LOCAL_REGEX_OFFSETS;
+}
+
+static inline XL6_IrTypeKind xl6IrLocalFactoryStorageKind(const XL6_IrLocalStreamCall* call)
+{
+    return call->ownerKind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS ? xl6IrLocalRegexStorageKind(call->regexUse) : call->ownerKind;
+}
+
 static inline bool xl6IrLocalOwnerIsLeaf(XL6_IrTypeKind kind)
 {
     return kind == XL6_IR_TYPE_LOCAL_DATETIME || kind == XL6_IR_TYPE_LOCAL_REGEX ||
         kind == XL6_IR_TYPE_LOCAL_PATTERN || kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS ||
         kind == XL6_IR_TYPE_LOCAL_BUFFER || kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR ||
-        kind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS;
+        xl6IrLocalRegexMatchKind(kind);
 }
 
 static inline int xl6IrRuntimeOpIsLocalOwner(XL6_IrRuntimeOp op)

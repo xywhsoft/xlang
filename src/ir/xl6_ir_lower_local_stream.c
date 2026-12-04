@@ -131,7 +131,7 @@ static XL6_IrValueId xl6IrLowerLocalDirListCount(XL6_IrLowerContext* ctx,
 static XL6_IrValueId xl6IrLowerLocalLeafTemporary(
     XL6_IrLowerContext* ctx, XL6_IrNodeId origin, const XL6_IrLocalStreamCall* factory)
 {
-    XL6_IrTypeId type = xl6IrTypeInternLocalStream(ctx->module, factory->ownerKind);
+    XL6_IrTypeId type = xl6IrTypeInternLocalStream(ctx->module, xl6IrLocalFactoryStorageKind(factory));
     XL6_IrValueId value = type ? xl6IrLowerLocalStreamCall(ctx, origin, xl6IrNodeGet(ctx->module, origin), factory, NULL,
         type, XL6_IR_RUNTIME_LOCAL_LEAF_CREATE, NULL) : 0;
     return value ? xl6IrLowerProtectOwnedBorrow(ctx, origin, value) : 0;
@@ -145,7 +145,7 @@ static int xl6IrLowerLocalStreamDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeI
     if (!init) return 0;
     XL6_IrLocalStreamCall call;
     if (!xl6IrLocalStreamCallGet(ctx->module, init, &call)) return 0;
-    XL6_IrTypeId type = xl6IrTypeInternLocalStream(ctx->module, call.ownerKind);
+    XL6_IrTypeId type = xl6IrTypeInternLocalStream(ctx->module, xl6IrLocalFactoryStorageKind(&call));
     if (!type || !xl6IrLowerRegisterStorage(ctx, XL6_IR_STORAGE_LOCAL, node->symbol, type, id, function->declaration)) {
         xl6IrLowerDiag(ctx, id, "XLIR cannot register local native owner storage");
         return 1;
@@ -342,7 +342,7 @@ static int xl6IrLowerLocalRegexDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeId
         !xl6IrLowerLocalRegexWrapperReceiver(ctx, &call, &storage, &factory)) return 0;
     XL6_SymbolId receiver = storage ? storage->symbol : 0;
     XL6_IrTypeId type = presence ? xl6IrLowerFindTypeByCAbi(ctx->module, XL6_IR_C_ABI_BOOL) :
-        xl6IrTypeInternLocalStream(ctx->module, XL6_IR_TYPE_LOCAL_REGEX_OFFSETS);
+        xl6IrTypeInternLocalStream(ctx->module, xl6IrLocalRegexStorageKind(call.regexUse));
     if (!type || !xl6IrLowerRegisterStorage(ctx, XL6_IR_STORAGE_LOCAL, node->symbol, type, id, function->declaration)) {
         xl6IrLowerDiag(ctx, id, "XLIR cannot register private regex result storage");
         return 1;

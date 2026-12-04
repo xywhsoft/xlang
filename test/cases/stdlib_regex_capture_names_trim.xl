@@ -1,0 +1,52 @@
+func inspect()
+    string? captured = null
+    if true then
+        auto found = Regex("(?<head>你)(?<tail>a\0b)?()").find("x你a\0b!")
+        if found != null then
+            assert found.captureName(0) == "" and found.captureName(3) == ""
+            assert found.captureIndex(found.captureName(1)) == 1
+            int tail = found.captureIndex("tail!", size = 4)
+            assert tail == 2 and found.captureName(tail) == "tail"
+            assert found.captureIndex("") == -1 and found.captureIndex("missing") == -1
+            assert found.input == "x你a\0b!"
+            assert found.matched and found.captureCount == 4
+            assert found.groupMatched(tail) and found.startByte(tail) == 4 and found.endByte(tail) == 7
+            captured = found.text(tail)
+        end
+    end
+    assert captured != null and captured == "a\0b"
+
+    auto one = Regex("(?<letter>a)(?<extra>b)?").full("a")
+    assert one != null and one.captureName(2) == "extra" and not one.groupMatched(2)
+    assert one != null and one.groupMatched(one.captureIndex("letter"))
+    auto empty = Regex("(?<letter>a)").at("x")
+    if empty != null then
+        assert empty.captureName(1) == "letter"
+        assert false
+    end
+    assert empty == null
+
+    auto absent = RegexMatch(Regex("(?<letter>a)"), "!")
+    assert absent.captureName(1) == "letter" and absent.captureIndex("letter") == 1
+    assert RegexMatch(Regex("(?<digit>[0-9])"), "1").captureName(1) == "digit"
+
+    int rejected = 0
+    try
+        assert absent.captureName(-1) == ""
+    catch RangeError
+        rejected = rejected + 1
+    end
+    try
+        assert one != null and one.captureName(3) == ""
+    catch RangeError
+        rejected = rejected + 1
+    end
+    try
+        assert absent.captureIndex("letter", size = -2) == -1
+    catch RangeError
+        rejected = rejected + 1
+    end
+    assert rejected == 3
+end
+
+inspect()

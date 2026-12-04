@@ -179,6 +179,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "regex_capture_names_private"
+        Source = "test\cases\stdlib_regex_capture_names_trim.xl"
+        Required = @("XRT_MODULE_REGEX_MATCH")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6RegexNamedSearch(", "xl6RegexNamedCreate(", "xl6RegexNamedCaptureName(", "xl6RegexNamedCaptureIndex(", "xl6RegexNamedDestroy(", "xl6RegexTextCapture(xl6RegexNamedPayload(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6RegexMatchCreateV1(", "xl6RegexMatchNameV1(", "xl6RegexMatchIndexV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "regex_presence_worker_private"
         Source = "test\cases\stdlib_regex_presence_worker_trim.xl"
         Required = @("XRT_MODULE_REGEX_MATCH")
