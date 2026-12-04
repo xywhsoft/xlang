@@ -52,9 +52,9 @@ static size_t viewCount;
 static xatomic64 viewEpoch;
 static xatomic64 viewQueued;
 
-/* These resident fields use only relaxed or acquire loads on the call path.
- * TinyCC's XRT entry points use compare/exchange for both. An aligned
- * x86-64 load already provides the needed ordering and leaves the line clean. */
+/* These resident fields are aligned and live for the entire pin operation.
+ * On x86-64, ordinary loads provide relaxed/acquire ordering and locked
+ * updates preserve the ordering of the XRT operations they replace. */
 #if defined(__TINYC__) && defined(__x86_64__)
 _Static_assert(_Alignof(xatomic32)>=sizeof(uint32),"view status must be aligned");
 _Static_assert(_Alignof(xatomic64)>=sizeof(uint64),"view count must be aligned");
@@ -68,14 +68,38 @@ _Static_assert(_Alignof(xatomic64)>=sizeof(uint64),"view count must be aligned")
     __asm__ __volatile__("movq (%1), %0" : "=r"(view_loaded_) : "r"(&(field)->Value) : "memory"); \
     view_loaded_; \
 })
+#define VIEW_COMPARE_EXCHANGE64(field,expected,value,success,failure) __extension__ ({ \
+    uint64* view_expected_=(expected); \
+    uint64 view_before_=*view_expected_, view_observed_; \
+    __asm__ __volatile__("lock; cmpxchgq %2, (%1)" : "=a"(view_observed_) \
+        : "r"(&(field)->Value), "r"((uint64)(value)), "0"(view_before_) : "cc", "memory"); \
+    *view_expected_=view_observed_; \
+    view_observed_==view_before_; \
+})
+#define VIEW_FETCH_ADD32(field,value,order) __extension__ ({ \
+    uint32 view_before_=(uint32)(value); \
+    __asm__ __volatile__("lock; xaddl %0, (%1)" : "+r"(view_before_) \
+        : "r"(&(field)->Value) : "cc", "memory"); \
+    view_before_; \
+})
+#define VIEW_FETCH_SUB32(field,value,order) VIEW_FETCH_ADD32(field,0u-(uint32)(value),order)
 #elif defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
 #define VIEW_XMEMORY_ACQUIRE __ATOMIC_ACQUIRE
+#define VIEW_XMEMORY_ACQ_REL __ATOMIC_ACQ_REL
 #define VIEW_XMEMORY_RELAXED __ATOMIC_RELAXED
 #define VIEW_LOAD32(field,order) __atomic_load_n(&(field)->Value,VIEW_##order)
 #define VIEW_LOAD64(field,order) __atomic_load_n(&(field)->Value,VIEW_##order)
+#define VIEW_COMPARE_EXCHANGE64(field,expected,value,success,failure) \
+    __atomic_compare_exchange_n(&(field)->Value,expected,value,false,VIEW_##success,VIEW_##failure)
+#define VIEW_FETCH_ADD32(field,value,order) __atomic_fetch_add(&(field)->Value,value,VIEW_##order)
+#define VIEW_FETCH_SUB32(field,value,order) __atomic_fetch_sub(&(field)->Value,value,VIEW_##order)
 #else
 #define VIEW_LOAD32(field,order) xrtAtomic32Load(field,order)
 #define VIEW_LOAD64(field,order) xrtAtomic64Load(field,order)
+#define VIEW_COMPARE_EXCHANGE64(field,expected,value,success,failure) \
+    xrtAtomic64CompareExchange(field,expected,value,success,failure)
+#define VIEW_FETCH_ADD32(field,value,order) xrtAtomic32FetchAdd(field,value,order)
+#define VIEW_FETCH_SUB32(field,value,order) xrtAtomic32FetchSub(field,value,order)
 #endif
 
 static bool viewDeferredDrain(void);
@@ -107,7 +131,7 @@ static bool viewHold(const void* raw)
     if (!view) return false;
     uint64 refs=VIEW_LOAD64(&view->references,XMEMORY_RELAXED);
     do { if (!refs || refs==UINT64_MAX) return false; }
-    while (!xrtAtomic64CompareExchange(&view->references,&refs,refs+1,XMEMORY_RELAXED,XMEMORY_RELAXED));
+    while (!VIEW_COMPARE_EXCHANGE64(&view->references,&refs,refs+1,XMEMORY_RELAXED,XMEMORY_RELAXED));
     return true;
 }
 static void viewDrop(const void*);
@@ -629,7 +653,7 @@ bool xl6ForeignViewReleaseV1(XL6_ForeignView* view)
 static bool viewTryDropNonfinal(XL6_ForeignView* view)
 {
     uint64 refs=VIEW_LOAD64(&view->references,XMEMORY_RELAXED);
-    return refs>1 && xrtAtomic64CompareExchange(&view->references,&refs,refs-1,
+    return refs>1 && VIEW_COMPARE_EXCHANGE64(&view->references,&refs,refs-1,
         XMEMORY_ACQ_REL,XMEMORY_RELAXED);
 }
 
@@ -638,7 +662,7 @@ static bool viewEndPinnedCall(XL6_ForeignView* view,XL6_ForeignView* root,
 {
     if (!xl6ForeignContextCallContainsV1(execution)) abort();
     xrtownershipscope mutation={0}; viewMutationBegin(&mutation);
-    if (!xrtAtomic32FetchSub(&root->active,1,XMEMORY_ACQ_REL)) abort();
+    if (!VIEW_FETCH_SUB32(&root->active,1,XMEMORY_ACQ_REL)) abort();
     bool separateRoot=root!=view;
     bool released=viewTryDropNonfinal(view);
     /* A final child release may drop its owner reference. Keep the call's
@@ -694,7 +718,7 @@ bool xl6ForeignViewCallBeginV1(XL6_ForeignView* view,XL6_ForeignViewCallV1* scop
     if (ok) {
         ok=viewHold(view);
         if (ok && separateRoot && !viewHold(root)) { viewDrop(view); ok=false; }
-        if (ok) xrtAtomic32FetchAdd(&root->active,1,XMEMORY_RELAXED);
+        if (ok) VIEW_FETCH_ADD32(&root->active,1,XMEMORY_RELAXED);
     }
     if (!thread) viewLockLeave();
     viewMutationEnd(&mutation);
@@ -783,10 +807,10 @@ static bool viewCallEndRootPin(XL6_ForeignView* root)
 {
     xrtownershipscope mutation={0};
     viewMutationBegin(&mutation);
-    if (!xrtAtomic32FetchSub(&root->active,1,XMEMORY_ACQ_REL)) abort();
+    if (!VIEW_FETCH_SUB32(&root->active,1,XMEMORY_ACQ_REL)) abort();
     /* Keep the ordinary root epilogue inline for TinyCC. */
     uint64 refs=VIEW_LOAD64(&root->references,XMEMORY_RELAXED);
-    bool released=refs>1 && xrtAtomic64CompareExchange(&root->references,&refs,refs-1,
+    bool released=refs>1 && VIEW_COMPARE_EXCHANGE64(&root->references,&refs,refs-1,
         XMEMORY_ACQ_REL,XMEMORY_RELAXED);
     viewMutationEnd(&mutation);
     return released;
