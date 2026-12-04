@@ -1,0 +1,161 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "diagnostic-complete",
+  "evidence": {
+    "path": "F:/CodexTestData/xlang-lsp-0234-windows-priority-20261204/result.json",
+    "sha256": "eb02e5714e7afb0703741e647f8c40a6321417b6583b0dbc9656dd1d158a9416"
+  },
+  "runner": {
+    "path": "F:/CodexTestData/xlang-lsp-0234-transport-priority.py",
+    "sha256": "3b8cb049b8fedba06c112c890a138a13c6db4d427baf5edc589564985d55c149"
+  },
+  "measuredVersion": "0.110",
+  "requests": 240,
+  "processes": 16,
+  "serverMask": "0x33",
+  "driverMask": "0x500",
+  "priorityOrderByCase": [
+    "normal",
+    "above-normal",
+    "above-normal",
+    "normal"
+  ],
+  "driverPriorityRestoration": {
+    "before": 32,
+    "after": 32
+  },
+  "minimumAvailableCommitGiB": 14.035,
+  "systemTimeSamples": [
+    {
+      "case": "32-single-literal",
+      "pair": 0,
+      "priorityClass": 32,
+      "systemIdle": 0.0019574944071588368
+    },
+    {
+      "case": "32-single-literal",
+      "pair": 1,
+      "priorityClass": 32768,
+      "systemIdle": 0.0
+    },
+    {
+      "case": "32-single-literal",
+      "pair": 2,
+      "priorityClass": 32768,
+      "systemIdle": 0.0
+    },
+    {
+      "case": "32-single-literal",
+      "pair": 3,
+      "priorityClass": 32,
+      "systemIdle": 0.003298515667949423
+    },
+    {
+      "case": "512-single-trailing-comment",
+      "pair": 0,
+      "priorityClass": 32,
+      "systemIdle": 0.09505587949465501
+    },
+    {
+      "case": "512-single-trailing-comment",
+      "pair": 1,
+      "priorityClass": 32768,
+      "systemIdle": 0.18908531898539585
+    },
+    {
+      "case": "512-single-trailing-comment",
+      "pair": 2,
+      "priorityClass": 32768,
+      "systemIdle": 0.18496827720839434
+    },
+    {
+      "case": "512-single-trailing-comment",
+      "pair": 3,
+      "priorityClass": 32,
+      "systemIdle": 0.24993509865005192
+    }
+  ],
+  "medians": [
+    {
+      "case": "32-single-literal",
+      "phase": "exact",
+      "normal": {
+        "samples": 4,
+        "wireMs": 155.5625,
+        "lastFlushToHeaderMs": 155.3629,
+        "reportedCheckMs": 0.0,
+        "processCpuMs": 0.0,
+        "processCycles": 5332180.0
+      },
+      "aboveNormal": {
+        "samples": 4,
+        "wireMs": 14.4448,
+        "lastFlushToHeaderMs": 11.0704,
+        "reportedCheckMs": 0.0,
+        "processCpuMs": 0.0,
+        "processCycles": 4956927.5
+      }
+    },
+    {
+      "case": "32-single-literal",
+      "phase": "hot",
+      "normal": {
+        "samples": 48,
+        "wireMs": 53.6715,
+        "lastFlushToHeaderMs": 53.073,
+        "reportedCheckMs": 16.0,
+        "processCpuMs": 15.625,
+        "processCycles": 67834742.5
+      },
+      "aboveNormal": {
+        "samples": 48,
+        "wireMs": 32.5708,
+        "lastFlushToHeaderMs": 30.9369,
+        "reportedCheckMs": 16.0,
+        "processCpuMs": 15.625,
+        "processCycles": 70982100.0
+      }
+    },
+    {
+      "case": "512-single-trailing-comment",
+      "phase": "first",
+      "normal": {
+        "samples": 4,
+        "wireMs": 671.2951,
+        "lastFlushToHeaderMs": 666.9665,
+        "reportedCheckMs": 648.5,
+        "processCpuMs": 632.8125,
+        "processCycles": 2202192195.5
+      },
+      "aboveNormal": {
+        "samples": 4,
+        "wireMs": 639.7923,
+        "lastFlushToHeaderMs": 636.1291,
+        "reportedCheckMs": 625.0,
+        "processCpuMs": 585.9375,
+        "processCycles": 2124195064.0
+      }
+    },
+    {
+      "case": "512-single-trailing-comment",
+      "phase": "hot",
+      "normal": {
+        "samples": 48,
+        "wireMs": 670.8864,
+        "lastFlushToHeaderMs": 666.794,
+        "reportedCheckMs": 664.0,
+        "processCpuMs": 656.25,
+        "processCycles": 2285304227.5
+      },
+      "aboveNormal": {
+        "samples": 48,
+        "wireMs": 689.1764,
+        "lastFlushToHeaderMs": 684.5139,
+        "reportedCheckMs": 672.0,
+        "processCpuMs": 656.25,
+        "processCycles": 2273777101.5
+      }
+    }
+  ]
+}

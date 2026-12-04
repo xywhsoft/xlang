@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "performance-pending",
+  "candidateVersion": "0.136",
+  "installedVersion": "0.110",
+  "candidateReport": {
+    "path": "F:/CodexTestData/xlang-lsp-0233-current-ide-pair-20261204/candidate-report.json",
+    "sha256": "3aaec0d1a242abb314670c4f0839303f369912dfcf9fa5487cc0ccc5b330b819"
+  },
+  "qualification": {
+    "path": "F:/CodexTestData/xlang-lsp-0234-windows-calibration-20261204/qualification.json",
+    "sha256": "10ba421b452932a67c06ee5d9aaae85124048b86f5b39349677093de2401867d"
+  },
+  "plan": {
+    "path": "F:/CodexTestData/xlang-lsp-0234-windows-calibration-20261204/benchmark/plan.json",
+    "sha256": "868d337fc20de1c2b5ad6711bca9eeefb57d280fce1028e63e1df9be6ee91fdc"
+  },
+  "measurements": {
+    "path": "F:/CodexTestData/xlang-lsp-0234-windows-calibration-20261204/benchmark/result.json",
+    "sha256": "6abbc7555d71cc174fddd7b3b1b6ba9b77d33a67c1e4f80b17de71ef3964c270"
+  },
+  "inspection": {
+    "path": "F:/CodexTestData/xlang-lsp-0234-windows-calibration-20261204/inspection.json",
+    "sha256": "a46b73c8a9bb6b37e3eab6360db0298921ba23f9cedd767ba30293d3c5dea818"
+  },
+  "assembledQualification": {
+    "path": "F:/CodexTestData/xlang-lsp-0234-windows-calibration-20261204/current-pair-qualification.json",
+    "sha256": "0bd6d6148a04dfb135769b2b19e6b4f9f3e89aa4ecc80cd5da84e7e8db7be43a"
+  },
+  "previous": {
+    "path": "F:/CodexTestData/xlang-lsp-0232-ir-build-index-pair-20261204/formal/calibration/qualification.json",
+    "sha256": "48291bcda9f91daf217c2d827264e06f092ff952d4552487c9f5f719baa61cc1"
+  },
+  "priorityDiagnostic": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-windows-priority-diagnostic-20261204.json",
+    "sha256": "bc897a0bc9c9f648ed1313f30a4affa93be65e29d2a8b8262be419472d0edade"
+  },
+  "comparison": {
+    "gates": 96,
+    "failed": []
+  },
+  "calibration": {
+    "gates": 84,
+    "failedGates": [
+      "32-single-literal/hot/wireP95",
+      "32-single-declaration/cold/wireP50",
+      "32-single-declaration/hot/wireP95",
+      "32-single-trailing-comment/cold/wireP50",
+      "32-single-trailing-comment/first/wireP50",
+      "32-single-trailing-comment/hot/wireP95",
+      "32-imported-declaration/first/wireP50",
+      "32-imported-trailing-comment/cold/wireP50",
+      "32-imported-trailing-comment/first/wireP50",
+      "32-imported-trailing-comment/hot/wireP50",
+      "32-imported-trailing-comment/hot/wireP95",
+      "32-imported-trailing-comment/hot/cpuP50",
+      "512-single-literal/cold/wireP50",
+      "512-single-literal/hot/wireP50",
+      "512-single-literal/hot/wireP95",
+      "512-single-declaration/first/wireP50",
+      "512-single-declaration/hot/wireP95",
+      "512-single-declaration/exact/wireP50",
+      "512-single-trailing-comment/first/wireP50",
+      "512-single-trailing-comment/hot/wireP50",
+      "512-single-trailing-comment/hot/wireP95",
+      "512-imported-literal/hot/wireP95",
+      "512-imported-declaration/cold/wireP50",
+      "512-imported-declaration/hot/wireP50",
+      "512-imported-declaration/hot/wireP95",
+      "512-imported-declaration/exact/wireP50",
+      "512-imported-trailing-comment/hot/wireP95",
+      "512-imported-trailing-comment/exact/wireP50"
+    ],
+    "failedMetrics": {
+      "wireP95": 10,
+      "wireP50": 17,
+      "cpuP50": 1
+    },
+    "repeatedFailures": 23,
+    "newlyPassed": 26,
+    "newlyFailed": 5,
+    "processes": 96,
+    "requests": 1440,
+    "matchingAnalysisWorkPairs": 720,
+    "minimumAvailableCommitGiB": 13.649154663085938,
+    "cpuAffinity": {
+      "serverMask": 51,
+      "clientMask": 768,
+      "systemMask": 4095
+    },
+    "pairHeadroomWaitSeconds": 120,
+    "policy": "symmetric-repeatability-v1"
+  }
+}
