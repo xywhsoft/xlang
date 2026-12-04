@@ -8391,6 +8391,7 @@ typedef struct XL6_IrLocalStreamCall {
     XL6_IrNodeId localTimeArgument;
     size_t omittedArgumentPlusOne;
     XL6_IrNodeId patternOptionsArgument;
+    XL6_IrNodeId spanArgument;
 } XL6_IrLocalStreamCall;
 static inline int xl6IrRuntimeOpIsLocalStream(XL6_IrRuntimeOp op)
 {

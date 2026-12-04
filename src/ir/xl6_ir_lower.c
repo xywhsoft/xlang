@@ -32306,6 +32306,7 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
                 }
             }
             if (xl6IrLowerLocalStreamMethod(ctx, id, node, callSite, &result) ||
+                xl6IrLowerLocalSpanTextCall(ctx, id, node, callSite, &result) ||
                 xl6IrLowerStaticPathJoin(ctx, id, node, callSite, &result) ||
                 xl6IrLowerStaticTextJoin(ctx, id, callSite, target, &result)) return result;
             args = xl6IrNodeGet(ctx->module, ctx->module->children[node->firstChild + 1]);

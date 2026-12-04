@@ -45,7 +45,8 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     if (!resultType) return 0;
     xl6OutputPrintf(out, "    { extern %s %s(", resultType, call.native->cName);
     for (size_t n = 0; n < instruction->operandCount; ++n) {
-        const char* type = n == 0 && (!open || call.patternOptionsArgument) ? "void*" :
+        const char* type = n == 0 && call.spanArgument ? "xbytesview" :
+            n == 0 && (!open || call.patternOptionsArgument) ? "void*" :
             xl6IrCgenType(module, call.native->parameterTypes[n]);
         const XL6_IrType* parameter = xl6IrTypeGet(&module->types, call.native->parameterTypes[n]);
         if (parameter && parameter->cAbi == XL6_IR_C_ABI_MANAGED_BYTES) type = "const xvalue*";
@@ -53,8 +54,12 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
         xl6OutputPrintf(out, "%s%s", n ? ", " : "", type);
     }
     xl6OutputPrintf(out, ");\n      v%u = %s(", instruction->result, call.native->cName);
-    for (size_t n = 0; n < instruction->operandCount; ++n)
-        xl6OutputPrintf(out, "%sv%u", n ? ", " : "", module->operands[instruction->firstOperand + n]);
+    for (size_t n = 0; n < instruction->operandCount; ++n) {
+        unsigned value = module->operands[instruction->firstOperand + n];
+        if (!n && call.spanArgument)
+            xl6OutputPrintf(out, "(xbytesview){(const uint8*)v%u.Data, v%u.Size}", value, value);
+        else xl6OutputPrintf(out, "%sv%u", n ? ", " : "", value);
+    }
     xl6OutputPuts(");\n", out);
     if (open) {
         unsigned result = instruction->result;

@@ -1,0 +1,24 @@
+func verifySnapshot()
+    auto buffer = Buffer("a\0b")
+    auto input = buffer.toBytes()
+    buffer[0] = 122
+
+    // The original bytes remain available after modifying the Buffer.
+    assert input.length == 3
+    assert cryptoLegacy.md5Hex(input) == cryptoLegacy.md5Hex("a\0b")
+    assert cryptoLegacy.sha1Hex(input) == cryptoLegacy.sha1Hex("a\0b")
+    assert crypto.sha224Hex(input) == crypto.sha224Hex("a\0b")
+    assert crypto.sha256Hex(input) == "59b271ae1bbcb1d31d41929817f4b16fb439eb4f31520b5ad1d5ce98920a7138"
+    assert crypto.sha384Hex(input) == crypto.sha384Hex("a\0b")
+    assert crypto.sha512Hex(input) == crypto.sha512Hex("a\0b")
+    assert crypto.sha512_256Hex(input) == crypto.sha512_256Hex("a\0b")
+    assert codec.hexEncode(input, size = 2) == "6100"
+    assert codec.base64Encode(input) == "YQBi"
+    assert codec.percentEncode(input) == "a%00b"
+end
+
+string path = "build/test/xrt_product_trim_binary_text_span.data"
+io.writeFile(path, "a\0b")
+assert crypto.sha256Hex(file.readBytes(path)) == "59b271ae1bbcb1d31d41929817f4b16fb439eb4f31520b5ad1d5ce98920a7138"
+assert file.delete(path)
+verifySnapshot()

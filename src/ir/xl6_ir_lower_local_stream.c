@@ -37,6 +37,12 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
         size_t parameter = offset + binding->parameter - (omit && binding->parameter + 1 > omit);
         XL6_IrTypeId type = types[i];
         const XL6_IrNode* expression = xl6IrNodeGet(ctx->module, binding->expression);
+        if (call->spanArgument && !parameter) {
+            XL6_IrValueId owned = XL6_IR_VALUE_INVALID;
+            if (!xl6IrLowerLocalStreamReadSpan(ctx, binding->expression, &owned) ||
+                !(operands[0] = xl6IrLowerProtectOwnedBorrow(ctx, binding->expression, owned))) return 0;
+            continue;
+        }
         if (call->patternOptionsArgument && binding->expression == call->patternOptionsArgument) {
             if (expression && expression->kind == XL6_IR_NODE_NAME) {
                 const XL6_IrStorage* slot = xl6IrStorageGet(ctx->module, expression->targetSymbol);
@@ -116,6 +122,13 @@ static int xl6IrLowerLocalStreamDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeI
     return 1;
 }
 
+static int xl6IrLowerLocalReadSpanProducer(const XL6_IrModule* module, XL6_IrNodeId origin,
+    XL6_IrLocalStreamCall* call, const XL6_IrStorage** storage, XL6_IrLocalStreamCall* factory)
+{
+    return xl6IrLocalStreamCallGet(module, origin, call) && xl6IrLocalStreamReadSpanSymbol(call) &&
+        xl6IrLocalReadSpanReceiver(module, call, storage, factory);
+}
+
 static int xl6IrLowerLocalStreamReadSpan(XL6_IrLowerContext* ctx, XL6_IrNodeId origin, XL6_IrValueId* result)
 {
     const XL6_IrStorage* named = xl6IrLocalReadSpanStorage(ctx->module, origin);
@@ -126,8 +139,7 @@ static int xl6IrLowerLocalStreamReadSpan(XL6_IrLowerContext* ctx, XL6_IrNodeId o
     }
     XL6_IrLocalStreamCall call, factory;
     const XL6_IrStorage* storage;
-    if (!xl6IrLocalStreamCallGet(ctx->module, origin, &call) || !xl6IrLocalStreamReadSpanSymbol(&call) ||
-        !xl6IrLocalReadSpanReceiver(ctx->module, &call, &storage, &factory)) return 0;
+    if (!xl6IrLowerLocalReadSpanProducer(ctx->module, origin, &call, &storage, &factory)) return 0;
     XL6_IrTypeId bytes = xl6IrTypeInternCOwnedBytes(ctx->module);
     *result = bytes ? xl6IrLowerLocalStreamCall(ctx, origin, xl6IrNodeGet(ctx->module, origin),
         &call, storage, bytes, XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN,
@@ -162,6 +174,20 @@ static int xl6IrLowerLocalReadSpanDeclaration(
     if (!xl6IrLowerLocalStreamReadSpan(ctx, init, &value) || !value ||
         !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, type, node->symbol, &value, 1, NULL))
         xl6IrLowerDiag(ctx, id, "XLIR cannot initialize local byte span storage");
+    return 1;
+}
+
+static int xl6IrLowerLocalSpanTextCall(XL6_IrLowerContext* ctx, XL6_IrNodeId id, const XL6_IrNode* node,
+    const XL6_IrCallSite* site, XL6_IrValueId* result)
+{
+    XL6_IrLocalStreamCall call, producer, factory;
+    const XL6_IrStorage* storage;
+    if (!site || site->receiver || !xl6IrLocalStreamCallGet(ctx->module, id, &call) || !call.spanArgument ||
+        (!xl6IrLocalReadSpanStorage(ctx->module, call.spanArgument) &&
+         !xl6IrLowerLocalReadSpanProducer(ctx->module, call.spanArgument, &producer, &storage, &factory))) return 0;
+    *result = xl6IrLowerLocalStreamCall(ctx, id, node, &call, NULL,
+        call.native->returnType, XL6_IR_RUNTIME_LOCAL_LEAF_READ, NULL);
+    if (!*result) xl6IrLowerDiag(ctx, id, "XLIR cannot lower private byte span text call");
     return 1;
 }
 
