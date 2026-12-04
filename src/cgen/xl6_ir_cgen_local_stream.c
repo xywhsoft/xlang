@@ -16,6 +16,23 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                 type->cAbi == XL6_IR_C_ABI_MANAGED_STRING ? "true" : "false", result);
             return 1;
         }
+        if (call.codecDecode) {
+            xl6OutputPrintf(out, "    bool projection_ok_%u;\n    { size_t length = 0;\n      bytes data = %s(", result, symbol);
+            for (size_t i = 0; i < instruction->operandCount; ++i)
+                xl6OutputPrintf(out, "v%u, ", module->operands[instruction->firstOperand + i]);
+            xl6OutputPrintf(out,
+                "&length);\n"
+                "      if (!xl6CodecDecodedBufferValid(data, length)) data = NULL;\n"
+                "      if (data && xrtGetError()) {\n"
+                "          xerror* error = xrtTakeError();\n"
+                "          xrtFree(data); xrtClearError(); xrtSetErrorTake(error);\n"
+                "          data = NULL;\n"
+                "      }\n"
+                "      projection_ok_%u = data != NULL;\n"
+                "      v%u = data ? (XL6_COwnedV1){data, length, NULL} : (XL6_COwnedV1){0};\n"
+                "    }\n", result, result);
+            return 1;
+        }
         if (call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER) {
             xl6OutputPrintf(out,
                 "    { extern bool %s(void*, int64_t, xbytesview*);\n"

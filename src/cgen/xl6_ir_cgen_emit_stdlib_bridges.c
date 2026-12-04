@@ -53,6 +53,8 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
         xl6OutputPuts("extern void xl6_xrt_io_writer_destroy(void*);\n", out);
     if (needs->localDigestOperations)
         xl6IrCgenEmitLocalDigestRuntime(out, needs->localDigestOperations);
+    if (needs->localCodecDecodeOperations)
+        xl6OutputPuts("#include <__xl_runtime/xl6_codec_decode.h>\n", out);
     if (needs->needsPathJoinTextRuntime)
         xl6IrCgenEmitPathJoinViews(out);
     if (needs->needsTextJoinPieces)

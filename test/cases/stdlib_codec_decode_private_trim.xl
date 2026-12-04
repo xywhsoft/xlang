@@ -1,0 +1,16 @@
+func inspect()
+    auto data = codec.hexDecode("6100ff")
+    assert data.length == 3 and data[-1] == uint8(255)
+    assert data == codec.base64Decode("YQD/")
+    assert codec.hexEncode(data) == "6100ff"
+    int sum = 0
+    for offset, item in codec.percentDecode("a%00b")
+        sum += offset + item
+    end
+    assert sum == 198
+end
+
+inspect()
+assert encoding.decodeUtf8(codec.base64Decode("YQBi")) == "a\0b"
+assert encoding.decodeUtf8(codec.percentDecode("a+b", form = true)) == "a b"
+assert codec.hexDecode("").length == 0

@@ -474,6 +474,35 @@ static int xl6IrLocalDigestCall(const XL6_IrModule* module, XL6_IrLocalStreamCal
     return 0;
 }
 
+const XL6_IrLocalCodecDecode* xl6IrLocalCodecDecodeGet(size_t index)
+{
+    static const XL6_IrLocalCodecDecode codecs[] = {
+        {1u << 0, "xl6CodecHexDecodeV1", "xl6CodecHexDecodeRaw", "XRT_MODULE_CODEC_HEX"},
+        {1u << 1, "xl6CodecBase64DecodeV1", "xl6CodecBase64DecodeRaw", "XRT_MODULE_CODEC_BASE64"},
+        {1u << 2, "xl6CodecPercentDecodeV1", "xl6CodecPercentDecodeRaw", "XRT_MODULE_CODEC_PERCENT"}
+    };
+    _Static_assert(sizeof(codecs) / sizeof(codecs[0]) == XL6_IR_LOCAL_CODEC_DECODE_COUNT,
+        "Local codec table must match its feature mask");
+    return index < XL6_IR_LOCAL_CODEC_DECODE_COUNT ? &codecs[index] : NULL;
+}
+
+static int xl6IrLocalCodecDecodeCall(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
+{
+    const XL6_IrCallTarget* target = call->target;
+    if (!target->cName || target->effectAbi != XL6_IR_CALL_EFFECT_PURE ||
+        target->executionBoundaryAbi != XL6_IR_CALL_EXECUTION_FOREIGN_NONBLOCKING ||
+        !xl6IrLocalSpanBridgeAbi(module, target, XL6_IR_C_ABI_MANAGED_STRING,
+            XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT)) return 0;
+    for (size_t n = 0; n < XL6_IR_LOCAL_CODEC_DECODE_COUNT; ++n) {
+        const XL6_IrLocalCodecDecode* codec = xl6IrLocalCodecDecodeGet(n);
+        if (strcmp(target->cName, codec->boxed)) continue;
+        call->native = target;
+        call->codecDecode = codec;
+        return 1;
+    }
+    return 0;
+}
+
 int xl6IrLocalStreamCallGet(
     const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
 {
@@ -497,7 +526,7 @@ int xl6IrLocalStreamCallGet(
             call->site->argumentCount != call->target->parameterCount) return 0;
         if (result->cAbi == XL6_IR_C_ABI_MANAGED_BYTES) {
             call->native = xl6IrLocalFileReadTarget(module, call->target);
-            return call->native || xl6IrLocalDigestCall(module, call);
+            return call->native || xl6IrLocalDigestCall(module, call) || xl6IrLocalCodecDecodeCall(module, call);
         }
         if (result->cAbi != XL6_IR_C_ABI_MANAGED_STRING && result->cAbi != XL6_IR_C_ABI_I64) return 0;
         call->native = xl6IrLocalSpanConsumer(module, call->target);
@@ -837,6 +866,7 @@ const char* xl6IrLocalStreamReadSpanSymbol(const XL6_IrLocalStreamCall* call)
 {
     if (!call->native || call->failure) return NULL;
     if (call->digest) return call->digest->helper;
+    if (call->codecDecode) return call->codecDecode->raw;
     if (call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ) return "xlir_fs_whole_read_span";
     if (call->ownerKind == XL6_IR_TYPE_LOCAL_BUFFER)
         return xl6IrLocalBufferSnapshot(call->native) ? "xl6BufferBytesSnapshotV1" : NULL;
@@ -868,6 +898,7 @@ int xl6IrLocalReadSpanReceiver(const XL6_IrModule* module, const XL6_IrLocalStre
     if (!id) {
         *storage = NULL;
         if (!xl6IrLocalReadSpanSyncContext(module, call->site->origin)) return 0;
+        if (call->codecDecode) return 1;
         if (!call->digest) return call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ;
         if (!call->spanArgument || xl6IrLocalReadSpanStorage(module, call->spanArgument) ||
             xl6IrLocalStaticBytesLiteral(module, call->spanArgument)) return 1;
@@ -991,7 +1022,7 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
     const bool leaf = xl6IrLocalOwnerIsLeaf(call->ownerKind);
     const bool snapshot = call->ownerKind == XL6_IR_TYPE_LOCAL_BUFFER && xl6IrLocalBufferSnapshot(call->native);
     XL6_IrRuntimeOp expected;
-    if (snapshot || (span && call->digest) ||
+    if (snapshot || (span && (call->digest || call->codecDecode)) ||
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ)
         expected = XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN;
     else if (call->spanArgument) expected = XL6_IR_RUNTIME_LOCAL_LEAF_READ;
