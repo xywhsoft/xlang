@@ -113,9 +113,11 @@ The device management declarations link directly to its public C functions.
   packet snapshots contain the individual status, requested length, actual
   length and input bytes. A completed transfer can be submitted again.
 - Drive events with `Context.handleEvents()` or `AsyncTransfer.handleEvents()`.
-  The transfer can drive its retained context even after the original
-  context handle closes. A timeout of 0 polls, `-1` uses libusb's blocking
-  entry point, and a positive timeout is in milliseconds.
+  These methods take milliseconds. Use `handleEventsUs()` on either object
+  for microsecond timeouts.
+  The transfer can drive its retained context after the original context
+  handle closes. A timeout of 0 polls, and `-1` uses libusb's blocking
+  entry point, which has a 60-second limit in the pinned versions.
   `nextEventTimeout()` gives the next internal deadline in microseconds
   when present. `interruptEvents()` wakes an active handler.
 - Completion callbacks run on the thread handling events. They can read
@@ -302,14 +304,23 @@ briefly for arrivals and departures. The sample inspects bus and address only.
   Within it, check `eventHandlerActive()` and call `waitForEvent(timeoutUs)`
   while a different thread is handling events. The native return code is 0
   for a notification and 1 for a timeout. The default `-1` passes a null
-  timeout for an unlimited wait. Keep blocking USB I/O and device close
-  outside the two lock scopes.
+  timeout for an unlimited wait. On Windows, long finite waits continue with
+  the remaining duration after each native wait expires. Keep blocking USB
+  I/O and device close outside the two lock scopes.
 - `createEventCompletion()` creates a flag bound to this native context.
   The flag's `handleEvents(timeoutUs)` uses libusb's completion-aware event
   handling. Set or clear the flag with `setCompleted()` from a transfer
   callback for that context or inside `withEventLock()`. `completed()` is
   safe to read from either thread while the flag is alive. An already set
   flag allows libusb to skip event waiting. Close the flag when done.
+
+`handleEvents()`, `handleEventsUs()`, `handleEventsLocked()` and
+`EventCompletion.handleEvents()` each perform one libusb event step.
+Finite poll waits pass at most 2,147,483,647 milliseconds to libusb because
+the pinned versions convert the timeout to a signed integer in milliseconds.
+The microsecond methods preserve the fractional part within that range.
+libusb can round the wait to milliseconds and return earlier on an event or a
+transfer deadline. Drive another event step if the operation is still pending.
 
 Poll notifier closures can update the host poll set or replace the
 registration. Follow libusb's callback restrictions for blocking operations.

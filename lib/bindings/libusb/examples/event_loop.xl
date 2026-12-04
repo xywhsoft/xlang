@@ -18,6 +18,9 @@ func main(...)
             end)
         end
         if status < 0 and status != libusb.ERROR_INTERRUPTED then throw RuntimeError libusb.errorName(int(status)) end
+        // The ordinary event loop also accepts timeouts in microseconds.
+        status = context.handleEventsUs(125)
+        if status < 0 and status != libusb.ERROR_INTERRUPTED then throw RuntimeError libusb.errorName(int(status)) end
         println("libusb event loop example ok")
     finally
         context.close()

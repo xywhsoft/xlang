@@ -875,18 +875,15 @@ XL_USB_API void xl_usb_async_packet(void *handle, int index, unsigned *length, u
     }
 }
 
-XL_USB_API int xl_usb_handle_events(void *handle, int64_t milliseconds)
+static int handle_events(Usb *context, int64_t microseconds)
 {
-    Usb *context = handle;
     if (xl_usb_callback_depth || xl_usb_event_lock_held(context)) return LIBUSB_ERROR_BUSY;
     xl_usb_retain_context(context);
     int result;
-    if (milliseconds < 0) {
+    if (microseconds < 0) {
         result = libusb_handle_events(context->native);
     } else {
-        struct timeval timeout = {0};
-        timeout.tv_sec = (long)(milliseconds / 1000);
-        timeout.tv_usec = (long)(milliseconds % 1000) * 1000;
+        struct timeval timeout = xl_usb_poll_timeval(microseconds);
         result = libusb_handle_events_timeout(context->native, &timeout);
     }
     xl_usb_hotplug_reap(context);
@@ -894,10 +891,28 @@ XL_USB_API int xl_usb_handle_events(void *handle, int64_t milliseconds)
     return result;
 }
 
+XL_USB_API int xl_usb_handle_events(void *handle, int64_t milliseconds)
+{
+    if (milliseconds < 0) return handle_events(handle, -1);
+    if (milliseconds > INT_MAX) milliseconds = INT_MAX;
+    return handle_events(handle, milliseconds * 1000);
+}
+
+XL_USB_API int xl_usb_handle_events_us(void *handle, int64_t microseconds)
+{
+    return handle_events(handle, microseconds);
+}
+
 XL_USB_API int xl_usb_async_handle_events(void *handle, int64_t milliseconds)
 {
     const AsyncTransfer *transfer = handle;
     return xl_usb_handle_events(transfer->device->owner, milliseconds);
+}
+
+XL_USB_API int xl_usb_async_handle_events_us(void *handle, int64_t microseconds)
+{
+    const AsyncTransfer *transfer = handle;
+    return handle_events(transfer->device->owner, microseconds);
 }
 
 XL_USB_API void xl_usb_interrupt_events(void *handle)

@@ -1,0 +1,150 @@
+import libusb
+
+extern "xl_usb_fixture_event_method" @no_raise func eventMethod() as c_int
+extern "xl_usb_fixture_event_seconds" @no_raise func eventSeconds() as int
+extern "xl_usb_fixture_event_microseconds" @no_raise func eventMicroseconds() as int
+extern "xl_usb_fixture_waiter_calls" @no_raise func waiterCalls() as c_int
+extern "xl_usb_fixture_wake_waiter_on" @no_raise func wakeWaiterOn(c_int count)
+extern "xl_usb_fixture_has_windows_waiters" @no_raise func hasWindowsWaiters() as c_int
+
+const c_int TIMED = 1
+const c_int BLOCKING = 2
+const c_int LOCKED = 3
+const c_int WAITERS = 4
+const c_int COMPLETION_TIMED = 5
+const c_int COMPLETION_BLOCKING = 6
+const int POLL_LIMIT_US = 2147483647000
+const int LONG_WAIT_US = 4294967296123
+
+func expectTimeval(c_int method, int seconds, int microseconds)
+    assert eventMethod() == method
+    assert eventSeconds() == seconds and eventMicroseconds() == microseconds
+end
+
+func exerciseNormal(libusb.Context context)
+    assert context.handleEvents() == libusb.SUCCESS
+    expectTimeval(BLOCKING, 60, 0)
+    assert context.handleEvents(1056) == libusb.SUCCESS
+    expectTimeval(TIMED, 1, 56000)
+    assert context.handleEventsUs(0) == libusb.SUCCESS
+    expectTimeval(TIMED, 0, 0)
+    assert context.handleEventsUs(1000123) == libusb.SUCCESS
+    expectTimeval(TIMED, 1, 123)
+    assert context.handleEventsUs(POLL_LIMIT_US - 1) == libusb.SUCCESS
+    expectTimeval(TIMED, 2147483, 646999)
+    assert context.handleEvents(4294967296) == libusb.SUCCESS
+    expectTimeval(TIMED, 2147483, 647000)
+    assert context.handleEvents(9223372036854775807) == libusb.SUCCESS
+    expectTimeval(TIMED, 2147483, 647000)
+    assert context.handleEventsUs(9223372036854775807) == libusb.SUCCESS
+    expectTimeval(TIMED, 2147483, 647000)
+
+    bool rejected = false
+    try
+        context.handleEventsUs(-2)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    expectTimeval(TIMED, 2147483, 647000)
+end
+
+func exerciseLocked(libusb.Context context)
+    c_int status = context.withEventLock(func() as c_int
+        assert context.handleEventsUs(125) == libusb.ERROR_BUSY
+        assert context.handleEventsLocked(123) == libusb.SUCCESS
+        expectTimeval(LOCKED, 0, 123)
+        assert context.handleEventsLocked(LONG_WAIT_US) == libusb.SUCCESS
+        expectTimeval(LOCKED, 2147483, 647000)
+        bool rejected = false
+        try
+            context.handleEventsLocked(-1)
+        catch ValueError error
+            rejected = true
+        end
+        assert rejected
+        expectTimeval(LOCKED, 2147483, 647000)
+        return libusb.SUCCESS
+    end)
+    assert status == libusb.SUCCESS
+end
+
+func exerciseWaiters(libusb.Context context)
+    c_int status = context.withEventWaitersLock(func() as c_int
+        assert context.waitForEvent() == 0
+        expectTimeval(WAITERS, -1, 0)
+        assert context.waitForEvent(1123456) == 1
+        expectTimeval(WAITERS, 1, 123456)
+        c_int previous = waiterCalls()
+        if hasWindowsWaiters() != 0 then
+            assert context.waitForEvent(POLL_LIMIT_US + 1) == 1
+            assert waiterCalls() == previous + 2
+            expectTimeval(WAITERS, 0, 1)
+
+            previous = waiterCalls()
+            wakeWaiterOn(c_int(2))
+            assert context.waitForEvent(POLL_LIMIT_US + 123456) == 0
+            assert waiterCalls() == previous + 2
+            expectTimeval(WAITERS, 0, 123456)
+
+            previous = waiterCalls()
+            wakeWaiterOn(c_int(1))
+            assert context.waitForEvent(9223372036854775807) == 0
+            assert waiterCalls() == previous + 1
+            expectTimeval(WAITERS, 2147483, 647000)
+        else
+            assert context.waitForEvent(LONG_WAIT_US) == 1
+            assert waiterCalls() == previous + 1
+            expectTimeval(WAITERS, 4294967, 296123)
+            wakeWaiterOn(c_int(1))
+            assert context.waitForEvent(9223372036854775807) == 0
+            expectTimeval(WAITERS, 9223372036854, 775807)
+        end
+        return libusb.SUCCESS
+    end)
+    assert status == libusb.SUCCESS
+end
+
+func exerciseTransfer(libusb.Context context, libusb.Device device)
+    auto flag = context.createEventCompletion(true)
+    auto request = device.asyncBulkRead(131, 8)
+    assert request.handleEvents() == libusb.SUCCESS
+    expectTimeval(BLOCKING, 60, 0)
+    assert request.handleEventsUs(700031) == libusb.SUCCESS
+    expectTimeval(TIMED, 0, 700031)
+    assert request.handleEvents(4294967296) == libusb.SUCCESS
+    expectTimeval(TIMED, 2147483, 647000)
+
+    assert request.submit(func(c_int status, c_int actual)
+        assert status == libusb.TRANSFER_COMPLETED and actual == 2
+        assert flag.setCompleted() == libusb.SUCCESS
+        assert request.handleEventsUs(0) == libusb.ERROR_BUSY
+    end) == libusb.SUCCESS
+    assert flag.handleEvents() == libusb.SUCCESS and request.pending()
+    expectTimeval(COMPLETION_BLOCKING, 60, 0)
+    assert context.withEventLock(func() as c_int
+        return flag.setCompleted(false)
+    end) == libusb.SUCCESS
+    assert flag.handleEvents(LONG_WAIT_US) == libusb.SUCCESS and flag.completed()
+    expectTimeval(COMPLETION_TIMED, 2147483, 647000)
+    assert request.completed() and request.close() == libusb.SUCCESS
+    assert flag.handleEvents(17001) == libusb.SUCCESS
+    expectTimeval(COMPLETION_TIMED, 0, 17001)
+    flag.close()
+end
+
+func main(...)
+    auto context = libusb.Context()
+    exerciseNormal(context)
+    exerciseLocked(context)
+    exerciseWaiters(context)
+    auto references = context.enumerate()
+    auto device = references[1].open()
+    for reference in references
+        reference.close()
+    end
+    exerciseTransfer(context, device)
+    device.close()
+    context.close()
+    println("libusb event timeout fixture ok")
+end

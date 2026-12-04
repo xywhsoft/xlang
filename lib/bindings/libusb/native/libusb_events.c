@@ -287,17 +287,13 @@ XL_USB_API int xl_usb_event_handling_ok(void *handle)
     return libusb_event_handling_ok(context->native);
 }
 
-static struct timeval time_limit(int64_t microseconds)
-{
-    return (struct timeval){(long)(microseconds / 1000000), (long)(microseconds % 1000000)};
-}
-
 XL_USB_API int xl_usb_handle_events_locked(void *handle, int64_t microseconds)
 {
     const Usb *context = handle;
     const EventScope *scope = event_scope(context);
     if (!scope || scope->waiters || xl_usb_callback_depth) return LIBUSB_ERROR_BUSY;
-    struct timeval timeout = time_limit(microseconds);
+    if (microseconds < 0) return LIBUSB_ERROR_INVALID_PARAM;
+    struct timeval timeout = xl_usb_poll_timeval(microseconds);
     return libusb_handle_events_locked(context->native, &timeout);
 }
 
@@ -306,8 +302,18 @@ XL_USB_API int xl_usb_wait_for_event(void *handle, int64_t microseconds)
     const Usb *context = handle;
     const EventScope *scope = event_scope(context);
     if (!scope || !scope->waiters || xl_usb_callback_depth) return LIBUSB_ERROR_BUSY;
-    struct timeval timeout = time_limit(microseconds);
-    return libusb_wait_for_event(context->native, microseconds < 0 ? NULL : &timeout);
+    if (microseconds < 0) return libusb_wait_for_event(context->native, NULL);
+#ifdef _WIN32
+    /* The Windows condition wait also multiplies seconds in signed long. */
+    while (microseconds > XL_USB_MAX_POLL_US) {
+        struct timeval slice = xl_usb_timeval_from_us(XL_USB_MAX_POLL_US);
+        const int result = libusb_wait_for_event(context->native, &slice);
+        if (result != 1) return result;
+        microseconds -= XL_USB_MAX_POLL_US;
+    }
+#endif
+    struct timeval timeout = xl_usb_timeval_from_us(microseconds);
+    return libusb_wait_for_event(context->native, &timeout);
 }
 
 typedef struct {
@@ -377,7 +383,7 @@ XL_USB_API int xl_usb_event_completion_handle_events(void *handle, int64_t micro
     if (microseconds < 0) {
         status = libusb_handle_events_completed(context->native, &flag->complete);
     } else {
-        struct timeval timeout = time_limit(microseconds);
+        struct timeval timeout = xl_usb_poll_timeval(microseconds);
         status = libusb_handle_events_timeout_completed(context->native, &timeout, &flag->complete);
     }
     xl_usb_hotplug_reap(context);

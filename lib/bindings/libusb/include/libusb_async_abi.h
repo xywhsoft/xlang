@@ -103,8 +103,10 @@ int xl_usb_async_packet_count(void *transfer);
 void xl_usb_async_packet(void *transfer, int index, unsigned *length, unsigned *actual,
                          int *status, void **data, size_t *size, int *error);
 int xl_usb_async_handle_events(void *transfer, int64_t milliseconds);
+int xl_usb_async_handle_events_us(void *transfer, int64_t microseconds);
 
 int xl_usb_handle_events(void *context, int64_t milliseconds);
+int xl_usb_handle_events_us(void *context, int64_t microseconds);
 void xl_usb_interrupt_events(void *context);
 void xl_usb_next_timeout(void *context, int *available, int64_t *microseconds);
 

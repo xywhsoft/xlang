@@ -53,14 +53,12 @@ extern "xl_usb_async_result" @header("libusb_async_abi.h") @no_raise @c_outputs(
 extern "xl_usb_async_packet_count" @header("libusb_async_abi.h") @no_raise func _asyncPacketCount(point handle) as c_int
 extern "xl_usb_async_packet" @header("libusb_async_abi.h") @no_raise @c_outputs(2,3,4,5,6,7) func _asyncPacket(point handle, c_int index) as (c_uint,c_uint,c_int,point,c_size,c_int)
 extern "xl_usb_async_handle_events" @header("libusb_async_abi.h") func _asyncHandleEvents(point handle, int timeoutMs) as c_int
+extern "xl_usb_async_handle_events_us" @header("libusb_async_abi.h") func _asyncHandleEventsUs(point handle, int timeoutUs) as c_int
 
 extern "xl_usb_handle_events" @header("libusb_async_abi.h") func _handleEvents(point context, int timeoutMs) as c_int
+extern "xl_usb_handle_events_us" @header("libusb_async_abi.h") func _handleEventsUs(point context, int timeoutUs) as c_int
 extern "xl_usb_interrupt_events" @header("libusb_async_abi.h") @no_raise func _interruptEvents(point context)
 extern "xl_usb_next_timeout" @header("libusb_async_abi.h") @no_raise @c_outputs(1,2) func _nextTimeout(point context) as (c_int,int)
-
-func _checkEventTimeout(int timeoutMs)
-    if timeoutMs < -1 or timeoutMs > 4294967295 then throw ValueError "Invalid USB event timeout" end
-end
 
 func _isoCapacity(array<c_int> lengths) as int
     if lengths.length < 1 or lengths.length > 2147483647 then throw ValueError "Invalid USB packet count" end
@@ -254,5 +252,10 @@ export class AsyncTransfer
     func handleEvents(int timeoutMs = -1) as c_int
         _checkEventTimeout(timeoutMs)
         return _asyncHandleEvents(self.checked(), timeoutMs)
+    end
+
+    func handleEventsUs(int timeoutUs = -1) as c_int
+        _checkEventTimeout(timeoutUs)
+        return _asyncHandleEventsUs(self.checked(), timeoutUs)
     end
 end

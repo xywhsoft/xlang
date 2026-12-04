@@ -58,6 +58,8 @@ def main():
             cases.update({'test/event_locks.xl': 'libusb event locks ok',
                           'test/poll_notifiers.xl': 'libusb poll notifier fixture ok',
                           'test/event_completion.xl': 'libusb event completion fixture ok'})
+        if (clone / 'test/event_timeouts.xl').is_file():
+            cases['test/event_timeouts.xl'] = 'libusb event timeout fixture ok'
         supplemental = (clone / 'src/supplemental_descriptors.xl').is_file()
         environ = {**os.environ, 'XLANG_PACKAGE_PATH': str(work),
                    'XLANG_USB_BUS': '8', 'XLANG_USB_ADDRESS': '10'}

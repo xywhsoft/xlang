@@ -53,6 +53,11 @@ static int interrupted;
 static int rejected_submission;
 static int event_lock;
 static int waiters_lock;
+static int seen_event_method;
+static int64_t seen_event_seconds;
+static int64_t seen_event_microseconds;
+static int waiter_calls;
+static int waiter_wake_countdown;
 static libusb_pollfd_added_cb poll_added;
 static libusb_pollfd_removed_cb poll_removed;
 static void *poll_userdata;
@@ -73,6 +78,33 @@ typedef struct {
 
 static Hotplug hotplug[8];
 static unsigned next_hotplug;
+
+enum {
+    EVENT_TIMED = 1, EVENT_BLOCKING, EVENT_LOCKED, EVENT_WAITERS,
+    EVENT_COMPLETION_TIMED, EVENT_COMPLETION_BLOCKING
+};
+
+static void record_event_wait(int method, const struct timeval *timeout)
+{
+    seen_event_method = method;
+    seen_event_seconds = timeout ? timeout->tv_sec : -1;
+    seen_event_microseconds = timeout ? timeout->tv_usec : 0;
+}
+
+API int xl_usb_fixture_event_method(void) { return seen_event_method; }
+API int64_t xl_usb_fixture_event_seconds(void) { return seen_event_seconds; }
+API int64_t xl_usb_fixture_event_microseconds(void) { return seen_event_microseconds; }
+API int xl_usb_fixture_waiter_calls(void) { return waiter_calls; }
+API void xl_usb_fixture_wake_waiter_on(int count) { waiter_wake_countdown = count; }
+
+API int xl_usb_fixture_has_windows_waiters(void)
+{
+#ifdef _WIN32
+    return 1;
+#else
+    return 0;
+#endif
+}
 
 typedef struct {
     struct libusb_transfer *transfer;
@@ -144,6 +176,8 @@ API int LIBUSB_CALL libusb_init_context(libusb_context **ctx, const struct libus
     freed_transfer_buffers = 0;
     event_lock = 0;
     waiters_lock = 0;
+    waiter_calls = 0;
+    waiter_wake_countdown = 0;
     poll_added = NULL;
     poll_removed = NULL;
     poll_userdata = NULL;
@@ -1168,8 +1202,11 @@ API void LIBUSB_CALL libusb_unlock_event_waiters(libusb_context *ctx)
 API int LIBUSB_CALL libusb_wait_for_event(libusb_context *ctx, struct timeval *timeout)
 {
     assert(ctx == &context && ctx->active && waiters_lock);
+    record_event_wait(EVENT_WAITERS, timeout);
+    ++waiter_calls;
     if (!timeout) return 0;
-    assert(timeout->tv_sec == 1 && timeout->tv_usec == 123456);
+    assert(timeout->tv_sec >= 0 && timeout->tv_usec >= 0 && timeout->tv_usec < 1000000);
+    if (waiter_wake_countdown > 0 && --waiter_wake_countdown == 0) return 0;
     return 1;
 }
 
@@ -1283,6 +1320,7 @@ API int LIBUSB_CALL libusb_handle_events_locked(libusb_context *ctx, struct time
 {
     ctx = resolve_context(ctx);
     assert(ctx == &context && ctx->active && event_lock && timeout->tv_usec < 1000000);
+    record_event_wait(EVENT_LOCKED, timeout);
     if (interrupted) {
         interrupted = 0;
         return LIBUSB_ERROR_INTERRUPTED;
@@ -1313,6 +1351,7 @@ API int LIBUSB_CALL libusb_handle_events_timeout_completed(libusb_context *ctx, 
 {
     assert(libusb_try_lock_events(ctx) == 0);
     int status = complete && *complete ? 0 : libusb_handle_events_locked(ctx, timeout);
+    record_event_wait(complete ? EVENT_COMPLETION_TIMED : EVENT_TIMED, timeout);
     libusb_unlock_events(ctx);
     return status;
 }
@@ -1320,13 +1359,17 @@ API int LIBUSB_CALL libusb_handle_events_timeout_completed(libusb_context *ctx, 
 API int LIBUSB_CALL libusb_handle_events_completed(libusb_context *ctx, int *complete)
 {
     struct timeval timeout = {60, 0};
-    return libusb_handle_events_timeout_completed(ctx, &timeout, complete);
+    int status = libusb_handle_events_timeout_completed(ctx, &timeout, complete);
+    record_event_wait(EVENT_COMPLETION_BLOCKING, &timeout);
+    return status;
 }
 
 API int LIBUSB_CALL libusb_handle_events(libusb_context *ctx)
 {
-    struct timeval timeout = {0};
-    return libusb_handle_events_timeout(ctx, &timeout);
+    struct timeval timeout = {60, 0};
+    int status = libusb_handle_events_timeout(ctx, &timeout);
+    record_event_wait(EVENT_BLOCKING, &timeout);
+    return status;
 }
 
 API void LIBUSB_CALL libusb_interrupt_event_handler(libusb_context *ctx)

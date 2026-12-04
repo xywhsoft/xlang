@@ -2,6 +2,7 @@
 #define XLANG_LIBUSB_INTERNAL_H
 
 #include <libusb.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stdatomic.h>
 
@@ -54,6 +55,20 @@ struct XlUsbDeviceRef {
     Usb *owner;
     Device *wrapped_handle;
 };
+
+/* Both pinned versions round polling timeouts up to a signed int in ms. */
+#define XL_USB_MAX_POLL_US ((int64_t)INT_MAX * 1000)
+
+static inline struct timeval xl_usb_timeval_from_us(int64_t microseconds)
+{
+    return (struct timeval){(long)(microseconds / 1000000), (long)(microseconds % 1000000)};
+}
+
+static inline struct timeval xl_usb_poll_timeval(int64_t microseconds)
+{
+    if (microseconds > XL_USB_MAX_POLL_US) microseconds = XL_USB_MAX_POLL_US;
+    return xl_usb_timeval_from_us(microseconds);
+}
 
 void xl_usb_retain_context(Usb *context);
 struct XlUsbDeviceRef *xl_usb_retain_device(Usb *context, libusb_device *native);
