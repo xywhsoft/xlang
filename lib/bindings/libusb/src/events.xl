@@ -10,6 +10,9 @@ export const c_int HOTPLUG_ENUMERATE = 1
 export const c_int HOTPLUG_MATCH_ANY = -1
 
 export typedef HotplugCallback = func(DeviceReference, c_int) as c_int
+export typedef PollDescriptorAdded = func(c_int, c_short)
+export typedef PollDescriptorRemoved = func(c_int)
+export typedef EventAction = func() as c_int
 typedef _NativeHotplugCallback = func(point, c_int) as c_int
 
 export extern "XlUsbPollDescriptor" struct PollDescriptor @header("libusb_events_abi.h")
@@ -27,6 +30,65 @@ extern "xl_usb_hotplug_ref" @header("libusb_events_abi.h") @no_raise func _hotpl
 extern "xl_usb_poll_handles_timeouts" @header("libusb_events_abi.h") @no_raise func _pollHandlesTimeouts(point context) as c_int
 extern "xl_usb_poll_descriptors" @header("libusb_events_abi.h") @no_raise @c_outputs(1,2,3) func _pollDescriptors(point context) as (point,c_size,c_int)
 extern "xl_usb_poll_descriptor" @header("libusb_events_abi.h") @no_raise func _pollDescriptor(point list, c_size index) as PollDescriptor
+extern "xl_usb_set_poll_notifiers" @header("libusb_events_abi.h") @no_raise @c_owned_callback(1,-1,"XlUsbAsyncOwner",0) @c_owned_callback(2,-1,"XlUsbAsyncOwner",0) func _setPollNotifiers(point context, PollDescriptorAdded? added, PollDescriptorRemoved? removed) as c_int
+extern "xl_usb_with_event_lock" @header("libusb_events_abi.h") @c_sync_callback(2,-1,-99,"last") func _withEventLock(point context, c_int tryOnly, EventAction action) as c_int
+extern "xl_usb_with_waiters_lock" @header("libusb_events_abi.h") @c_sync_callback(1,-1,-99,"last") func _withWaitersLock(point context, EventAction action) as c_int
+extern "xl_usb_event_handler_active" @header("libusb_events_abi.h") @no_raise func _eventHandlerActive(point context) as c_int
+extern "xl_usb_event_handling_ok" @header("libusb_events_abi.h") @no_raise func _eventHandlingOk(point context) as c_int
+extern "xl_usb_handle_events_locked" @header("libusb_events_abi.h") func _handleEventsLocked(point context, int timeoutUs) as c_int
+extern "xl_usb_wait_for_event" @header("libusb_events_abi.h") @no_raise func _waitForEvent(point context, int timeoutUs) as c_int
+extern "xl_usb_event_completion_create" @header("libusb_events_abi.h") @no_raise func _eventCompletionCreate(point context, c_int complete) as point
+extern "xl_usb_event_completion_close" @header("libusb_events_abi.h") @no_raise func _eventCompletionClose(point completion)
+extern "xl_usb_event_completion_get" @header("libusb_events_abi.h") @no_raise func _eventCompletionGet(point completion) as c_int
+extern "xl_usb_event_completion_set" @header("libusb_events_abi.h") @no_raise func _eventCompletionSet(point completion, c_int complete) as c_int
+extern "xl_usb_event_completion_handle_events" @header("libusb_events_abi.h") func _eventCompletionHandleEvents(point completion, int timeoutUs) as c_int
+
+func _checkEventTimeoutUs(int timeoutUs, int minimum)
+    if timeoutUs < minimum or timeoutUs > 2147483647999999 then throw ValueError "Invalid USB event timeout" end
+end
+
+export class EventCompletion
+    private point handle
+
+    create()
+        self.handle = null
+    end
+
+    static func _create(point context, bool complete) as EventCompletion
+        EventCompletion flag = EventCompletion()
+        flag.handle = _eventCompletionCreate(context, c_int(complete))
+        if flag.handle == null then throw RuntimeError _error(ERROR_NO_MEM) end
+        return flag
+    end
+
+    destroy()
+        _eventCompletionClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _eventCompletionClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "USB event completion is closed" end
+        return self.handle
+    end
+
+    func completed() as bool
+        return _eventCompletionGet(self.checked()) != 0
+    end
+
+    func setCompleted(bool complete = true) as c_int
+        return _eventCompletionSet(self.checked(), c_int(complete))
+    end
+
+    func handleEvents(int timeoutUs = -1) as c_int
+        _checkEventTimeoutUs(timeoutUs, -1)
+        return _eventCompletionHandleEvents(self.checked(), timeoutUs)
+    end
+end
 
 export func hasCapability(c_uint capability) as bool
     return _hasCapability(capability) != 0

@@ -12,7 +12,8 @@ extern "xl_usb_info_pid" @no_raise func _pid(point info) as c_uint
 extern "xl_usb_info_class" @no_raise func _class(point info) as c_uint
 extern "xl_usb_info_bus" @no_raise func _bus(point info) as c_uint
 extern "xl_usb_info_address" @no_raise func _address(point info) as c_uint
-extern "xl_usb_open" @no_raise func _open(point context, c_uint vid, c_uint pid) as point
+extern "xl_usb_device_allocate" @header("libusb_binding_abi.h") @no_raise func _allocateDevice() as point
+extern "xl_usb_open_prepared" @header("libusb_binding_abi.h") func _openPrepared(point device, point context, c_uint vid, c_uint pid) as c_int
 extern "xl_usb_device_status" @no_raise func _deviceStatus(point device) as c_int
 extern "xl_usb_device_close" @no_raise func _close(point device)
 extern "xl_usb_claim" @no_raise func _claim(point device, c_int index) as c_int
@@ -77,6 +78,28 @@ export class Device
 
     destroy()
         _close(self.handle)
+    end
+
+    static func _openOnContext(point context, c_uint vendorId, c_uint productId) as Device
+        Device device = Device(_allocateDevice())
+        try
+            check(_openPrepared(device.handle, context, vendorId, productId))
+            return device
+        catch error
+            device.close()
+            throw
+        end
+    end
+
+    static func _openOnReference(_DeviceRef reference) as Device
+        Device device = Device(_allocateDevice())
+        try
+            check(_refOpenPrepared(device.handle, reference))
+            return device
+        catch error
+            device.close()
+            throw
+        end
     end
 
     func close()
@@ -302,7 +325,7 @@ export class Context
         if vendorId < 1 or vendorId > 65535 or productId < 0 or productId > 65535 then
             throw ValueError "Invalid USB vendor or product ID"
         end
-        return Device(_open(self.checked(), c_uint(vendorId), c_uint(productId)))
+        return Device._openOnContext(self.checked(), c_uint(vendorId), c_uint(productId))
     end
 
     func enumerate() as array<DeviceReference>
@@ -342,6 +365,46 @@ export class Context
 
     func pollDescriptorsHandleTimeouts() as bool
         return _pollHandlesTimeouts(self.checked()) != 0
+    end
+
+    func setPollNotifiers(PollDescriptorAdded? added = null, PollDescriptorRemoved? removed = null) as c_int
+        return _setPollNotifiers(self.checked(), added, removed)
+    end
+
+    func withEventLock(EventAction action) as c_int
+        return _withEventLock(self.checked(), c_int(0), action)
+    end
+
+    func tryWithEventLock(EventAction action) as c_int
+        return _withEventLock(self.checked(), c_int(1), action)
+    end
+
+    func withEventWaitersLock(EventAction action) as c_int
+        return _withWaitersLock(self.checked(), action)
+    end
+
+    func eventHandlerActive() as bool
+        return _eventHandlerActive(self.checked()) != 0
+    end
+
+    func eventHandlingOk() as bool
+        c_int status = _eventHandlingOk(self.checked())
+        if status < 0 then check(status) end
+        return status != 0
+    end
+
+    func handleEventsLocked(int timeoutUs = 0) as c_int
+        _checkEventTimeoutUs(timeoutUs, 0)
+        return _handleEventsLocked(self.checked(), timeoutUs)
+    end
+
+    func waitForEvent(int timeoutUs = -1) as c_int
+        _checkEventTimeoutUs(timeoutUs, -1)
+        return _waitForEvent(self.checked(), timeoutUs)
+    end
+
+    func createEventCompletion(bool complete = false) as EventCompletion
+        return EventCompletion._create(self.checked(), complete)
     end
 
     func nextEventTimeout() as int?

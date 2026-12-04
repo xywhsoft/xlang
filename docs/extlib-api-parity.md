@@ -282,3 +282,19 @@ Windows 和 POSIX 上游均在解锁成功时销毁锁句柄，绑定会在解�
 [libusb 1.0.30 热插拔实现](https://github.com/libusb/libusb/blob/v1.0.30/libusb/hotplug.c) ·
 [libusb 1.0.29 热插拔实现](https://github.com/libusb/libusb/blob/v1.0.29/libusb/hotplug.c) ·
 [libusb 轮询及事件](https://libusb.sourceforge.io/api-1.0/group__libusb__poll.html)
+
+### libusb 2.5.0 候选包
+
+| libusb 1.0.30 / 1.0.29 入口 | xlang 调用 |
+| --- | --- |
+| `libusb_set_pollfd_notifiers` | `Context.setPollNotifiers(added?, removed?)`，独立保留两种闭包，保留 `int fd` 与 `short events` |
+| `libusb_lock_events`、`libusb_try_lock_events`、`libusb_unlock_events` | `withEventLock()`、`tryWithEventLock()`，动作执行完毕或抛出异常时释放事件锁 |
+| `libusb_event_handler_active`、`libusb_event_handling_ok`、`libusb_handle_events_locked` | `eventHandlerActive()`、`eventHandlingOk()`、`handleEventsLocked(timeoutUs)` |
+| `libusb_lock_event_waiters`、`libusb_unlock_event_waiters`、`libusb_wait_for_event` | `withEventWaitersLock()`、`waitForEvent(timeoutUs)`，保留等待超时与唤醒的不同返回值 |
+| `libusb_handle_events_completed`、`libusb_handle_events_timeout_completed` | `EventCompletion.handleEvents()`，使用与 libusb 事件锁及等待锁同步的原生完成标志 |
+
+通知闭包成对发布，回调只在快照持有期内访问闭包。Linux 验证了实际描述符移除通知，Windows
+保留相同的事件锁、等待锁和完成标志接口，其上游后端不支持轮询描述符通知。两个平台均用真实
+库验证了线程间锁竞争、唤醒、等待超时及完成标志。物理设备开关通知仍需设备与后端支持。
+[libusb 1.0.30 事件实现](https://github.com/libusb/libusb/blob/v1.0.30/libusb/io.c) ·
+[libusb 1.0.29 事件实现](https://github.com/libusb/libusb/blob/v1.0.29/libusb/io.c)

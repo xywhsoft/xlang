@@ -120,6 +120,9 @@ def main():
             cases['test/events.xl'] = 'libusb event integration ok'
         if 'test/hotplug_host.xl' in metadata['coverage']['tests']:
             cases['test/hotplug_host.xl'] = 'libusb hotplug host ok'
+        if 'test/event_locks.xl' in metadata['coverage']['tests']:
+            cases.update({'test/event_locks.xl': 'libusb event locks ok',
+                          'examples/event_loop.xl': 'libusb event loop example ok'})
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),

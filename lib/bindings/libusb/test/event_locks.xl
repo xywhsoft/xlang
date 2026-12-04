@@ -1,0 +1,111 @@
+import libusb
+
+class PollRemovals
+    array<int> descriptors = []
+end
+
+func unexpected() as c_int
+    throw RuntimeError "Nested USB lock acquired"
+end
+
+func exerciseLocks(libusb.Context context)
+    assert not context.eventHandlerActive()
+    assert context.handleEventsLocked() == libusb.ERROR_BUSY
+    assert context.waitForEvent(0) == libusb.ERROR_BUSY
+    bool rejected = false
+    try
+        context.eventHandlingOk()
+    catch RuntimeError error
+        rejected = string(error).contains("BUSY")
+    end
+    assert rejected
+    c_int handled = context.withEventLock(func() as c_int
+        assert context.eventHandlerActive() and context.eventHandlingOk()
+        assert context.handleEvents(0) == libusb.ERROR_BUSY
+        assert context.tryWithEventLock(unexpected) == libusb.ERROR_BUSY
+        assert context.withEventWaitersLock(unexpected) == libusb.ERROR_BUSY
+        assert context.waitForEvent(0) == libusb.ERROR_BUSY
+        auto pollStatus, descriptors = context.pollDescriptors()
+        if pollStatus == libusb.SUCCESS then
+            assert descriptors.length > 0
+        else
+            assert pollStatus == libusb.ERROR_NOT_SUPPORTED
+        end
+        return context.handleEventsLocked(170)
+    end)
+    assert handled == libusb.SUCCESS or handled == libusb.ERROR_INTERRUPTED
+    assert not context.eventHandlerActive()
+    c_int waited = context.withEventWaitersLock(func() as c_int
+        assert context.withEventLock(unexpected) == libusb.ERROR_BUSY
+        assert context.withEventWaitersLock(unexpected) == libusb.ERROR_BUSY
+        assert context.handleEventsLocked() == libusb.ERROR_BUSY
+        assert context.handleEvents(0) == libusb.ERROR_BUSY
+        auto pollStatus, descriptors = context.pollDescriptors()
+        assert pollStatus == libusb.ERROR_BUSY or pollStatus == libusb.ERROR_NOT_SUPPORTED
+        assert descriptors.length == 0
+        return context.waitForEvent(1123456)
+    end)
+    assert waited == 1 or waited == 0
+end
+
+func exerciseThrow(libusb.Context context)
+    bool caught = false
+    try
+        context.tryWithEventLock(func() as c_int
+            throw RuntimeError "Release this event lock"
+        end)
+    catch RuntimeError error
+        caught = string(error).contains("Release this event lock")
+    end
+    assert caught and not context.eventHandlerActive()
+    c_int closed = context.withEventLock(func() as c_int
+        context.close()
+        return c_int(27)
+    end)
+    assert closed == 27
+end
+
+func exerciseCompletion(libusb.Context context)
+    auto flag = context.createEventCompletion(true)
+    assert flag.completed() and flag.handleEvents() == libusb.SUCCESS
+    assert flag.setCompleted(false) == libusb.ERROR_BUSY
+    assert context.withEventLock(func() as c_int
+        assert flag.handleEvents(0) == libusb.ERROR_BUSY
+        return flag.setCompleted(false)
+    end) == libusb.SUCCESS
+    assert not flag.completed()
+    flag.close()
+    flag.close()
+end
+
+func exerciseNotifierTeardown()
+    auto context = libusb.Context()
+    auto pollStatus, original = context.pollDescriptors()
+    auto removed = PollRemovals()
+    c_int status = context.setPollNotifiers(removed=func(c_int fd)
+        removed.descriptors.append(int(fd))
+    end)
+    context.close()
+    if status == libusb.ERROR_NOT_SUPPORTED then
+        assert pollStatus == libusb.ERROR_NOT_SUPPORTED and removed.descriptors.length == 0
+    else
+        assert status == libusb.SUCCESS and pollStatus == libusb.SUCCESS
+        assert original.length == removed.descriptors.length
+        for index in range(original.length)
+            bool found = false
+            for fd in removed.descriptors
+                if fd == int(original[index].fd) then found = true end
+            end
+            assert found
+        end
+    end
+end
+
+func main(...)
+    auto context = libusb.Context()
+    exerciseLocks(context)
+    exerciseCompletion(context)
+    exerciseThrow(context)
+    exerciseNotifierTeardown()
+    println("libusb event locks ok")
+end

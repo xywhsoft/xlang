@@ -152,3 +152,44 @@ snapshots. Use `handleEvents()` on that backend.
 
 Run `xl run examples/hotplug.xl` to list existing matching devices and watch
 briefly for arrivals and departures. The sample inspects bus and address only.
+
+## Configuring an external event loop
+
+- `setPollNotifiers(added?, removed?)` installs two independent closures on
+  POSIX. The addition callback receives an `fd` and its native `events`
+  bitmask. The removal callback receives the `fd`. Take an initial snapshot
+  with `pollDescriptors()`. New notifications are delivered when libusb
+  changes the set, on the thread causing the change, including removal during
+  context teardown when libusb emits it. Passing both callbacks as `null`
+  clears the registration. A callback already in progress can finish after a
+  replacement. Windows returns `ERROR_NOT_SUPPORTED`.
+- `withEventLock(action)` and `tryWithEventLock(action)` execute the action
+  under libusb's event lock, release it on return or exception, and propagate
+  the action's status. The non-blocking form returns `ERROR_BUSY` on
+  contention. Use `eventHandlingOk()` in the lock scope to detect when
+  libusb asks the handler to pause. With the event lock held, read the poll
+  descriptors and monitor them through the host's polling API. Run
+  `handleEventsLocked(0)` when an fd becomes ready or the deadline expires.
+  Its optional timeout is in microseconds.
+- `withEventWaitersLock(action)` runs an action under the waiters lock.
+  Within it, check `eventHandlerActive()` and call `waitForEvent(timeoutUs)`
+  while a different thread is handling events. The native return code is 0
+  for a notification and 1 for a timeout. The default `-1` passes a null
+  timeout for an unlimited wait. Keep blocking USB I/O and device close
+  outside the two lock scopes.
+- `createEventCompletion()` creates a flag bound to this native context.
+  The flag's `handleEvents(timeoutUs)` uses libusb's completion-aware event
+  handling. Set or clear the flag with `setCompleted()` from a transfer
+  callback for that context or inside `withEventLock()`. `completed()` is
+  safe to read from either thread while the flag is alive. An already set
+  flag allows libusb to skip event waiting. Close the flag when done.
+
+Poll notifier closures can update the host poll set or replace the
+registration. Follow libusb's callback restrictions for blocking operations.
+An error raised by a notifier during device open reaches the open caller
+after the binding closes any device the backend already opened. Clear
+callbacks explicitly when they capture the context and no longer need
+notifications.
+
+Run `xl run examples/event_loop.xl` to exercise the lock-aware polling
+and waiter APIs on the current backend.

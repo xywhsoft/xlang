@@ -1,0 +1,25 @@
+import libusb
+
+func main(...)
+    auto context = libusb.Context()
+    try
+        c_int status = context.tryWithEventLock(func() as c_int
+            if not context.eventHandlingOk() then return libusb.ERROR_BUSY end
+            auto pollStatus, descriptors = context.pollDescriptors()
+            if pollStatus != libusb.SUCCESS and pollStatus != libusb.ERROR_NOT_SUPPORTED then return pollStatus end
+            // A POSIX event loop can monitor descriptors with poll() here.
+            // This example checks for ready USB events without blocking.
+            return context.handleEventsLocked()
+        end)
+        if status == libusb.ERROR_BUSY then
+            status = context.withEventWaitersLock(func() as c_int
+                if not context.eventHandlerActive() then return libusb.SUCCESS end
+                return context.waitForEvent(250000)
+            end)
+        end
+        if status < 0 and status != libusb.ERROR_INTERRUPTED then throw RuntimeError libusb.errorName(int(status)) end
+        println("libusb event loop example ok")
+    finally
+        context.close()
+    end
+end

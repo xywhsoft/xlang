@@ -1,0 +1,27 @@
+import libusb
+
+func main(...)
+    auto context = libusb.Context()
+    auto deviceList = context.enumerate()
+    auto device = deviceList[1].open()
+    deviceList[0].close()
+    deviceList[1].close()
+    auto flag = context.createEventCompletion(true)
+    auto request = device.asyncBulkRead(131, 8)
+    device.close()
+    assert request.submit(func(c_int status, c_int actual)
+        assert status == libusb.TRANSFER_COMPLETED and actual == 2
+        assert not flag.completed()
+        assert flag.setCompleted() == libusb.SUCCESS and flag.completed()
+        assert flag.handleEvents(0) == libusb.ERROR_BUSY
+    end) == libusb.SUCCESS
+    assert flag.handleEvents() == libusb.SUCCESS and request.pending()
+    assert context.withEventLock(func() as c_int
+        return flag.setCompleted(false)
+    end) == libusb.SUCCESS
+    context.close()
+    assert flag.handleEvents(25000) == libusb.SUCCESS and flag.completed() and request.completed()
+    assert request.close() == libusb.SUCCESS
+    flag.close()
+    println("libusb event completion fixture ok")
+end

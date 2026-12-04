@@ -26,6 +26,10 @@ static unsigned queued;
 static int interrupted;
 static int rejected_submission;
 static int event_lock;
+static int waiters_lock;
+static libusb_pollfd_added_cb poll_added;
+static libusb_pollfd_removed_cb poll_removed;
+static void *poll_userdata;
 static unsigned hotplug_iteration;
 
 typedef struct {
@@ -54,6 +58,10 @@ API int LIBUSB_CALL libusb_init_context(libusb_context **ctx, const struct libus
     interrupted = 0;
     rejected_submission = 0;
     event_lock = 0;
+    waiters_lock = 0;
+    poll_added = NULL;
+    poll_removed = NULL;
+    poll_userdata = NULL;
     hotplug_iteration = 0;
     next_hotplug = 0;
     memset(hotplug, 0, sizeof(hotplug));
@@ -66,7 +74,11 @@ API void LIBUSB_CALL libusb_exit(libusb_context *ctx)
     assert(ctx == &context && context.active);
     assert(!devices[0].refs && !devices[1].refs && !configurations);
     assert(!allocated_transfers && !queued);
-    assert(!event_lock);
+    assert(!event_lock && !waiters_lock);
+    if (poll_removed) {
+        poll_removed(4, poll_userdata);
+        poll_removed(17, poll_userdata);
+    }
     for (unsigned i = 0; i < next_hotplug; ++i) assert(!hotplug[i].callback || hotplug[i].removed);
     context.active = 0;
 }
@@ -209,11 +221,13 @@ API int LIBUSB_CALL libusb_open(libusb_device *device, libusb_device_handle **ha
     if (!*handle) return LIBUSB_ERROR_NO_MEM;
     (*handle)->device = libusb_ref_device(device);
     (*handle)->configuration = 8;
+    if (poll_added) poll_added(31, 5, poll_userdata);
     return 0;
 }
 
 API void LIBUSB_CALL libusb_close(libusb_device_handle *handle)
 {
+    if (poll_removed) poll_removed(31, poll_userdata);
     libusb_unref_device(handle->device);
     free(handle);
 }
@@ -377,6 +391,7 @@ API int LIBUSB_CALL libusb_get_string_descriptor_ascii(libusb_device_handle *han
 
 API const char * LIBUSB_CALL libusb_error_name(int status)
 {
+    if (status == LIBUSB_ERROR_BUSY) return "LIBUSB_ERROR_BUSY";
     return status == LIBUSB_ERROR_ACCESS ? "LIBUSB_ERROR_ACCESS" : "LIBUSB_FIXTURE_ERROR";
 }
 
@@ -506,6 +521,52 @@ API void LIBUSB_CALL libusb_unlock_events(libusb_context *ctx)
     event_lock = 0;
 }
 
+API void LIBUSB_CALL libusb_lock_events(libusb_context *ctx)
+{
+    assert(libusb_try_lock_events(ctx) == 0);
+}
+
+API int LIBUSB_CALL libusb_event_handler_active(libusb_context *ctx)
+{
+    assert(ctx == &context && ctx->active);
+    return event_lock;
+}
+
+API int LIBUSB_CALL libusb_event_handling_ok(libusb_context *ctx)
+{
+    assert(ctx == &context && ctx->active && event_lock);
+    return 1;
+}
+
+API void LIBUSB_CALL libusb_lock_event_waiters(libusb_context *ctx)
+{
+    assert(ctx == &context && ctx->active && !waiters_lock);
+    waiters_lock = 1;
+}
+
+API void LIBUSB_CALL libusb_unlock_event_waiters(libusb_context *ctx)
+{
+    assert(ctx == &context && ctx->active && waiters_lock);
+    waiters_lock = 0;
+}
+
+API int LIBUSB_CALL libusb_wait_for_event(libusb_context *ctx, struct timeval *timeout)
+{
+    assert(ctx == &context && ctx->active && waiters_lock);
+    if (!timeout) return 0;
+    assert(timeout->tv_sec == 1 && timeout->tv_usec == 123456);
+    return 1;
+}
+
+API void LIBUSB_CALL libusb_set_pollfd_notifiers(libusb_context *ctx, libusb_pollfd_added_cb added,
+                                              libusb_pollfd_removed_cb removed, void *userdata)
+{
+    assert(ctx == &context && ctx->active && !poll_userdata);
+    poll_added = added;
+    poll_removed = removed;
+    poll_userdata = userdata;
+}
+
 API int LIBUSB_CALL libusb_pollfds_handle_timeouts(libusb_context *ctx)
 {
     assert(ctx == &context && ctx->active);
@@ -589,23 +650,43 @@ static void fill_completion(Pending request)
     else transfer->status = LIBUSB_TRANSFER_COMPLETED;
 }
 
-API int LIBUSB_CALL libusb_handle_events_timeout(libusb_context *ctx, struct timeval *timeout)
+API int LIBUSB_CALL libusb_handle_events_locked(libusb_context *ctx, struct timeval *timeout)
 {
-    assert(ctx == &context && ctx->active && timeout->tv_usec < 1000000);
+    assert(ctx == &context && ctx->active && event_lock && timeout->tv_usec < 1000000);
     if (interrupted) {
         interrupted = 0;
         return LIBUSB_ERROR_INTERRUPTED;
     }
-    assert(libusb_try_lock_events(ctx) == 0);
     dispatch_hotplug(ctx);
     if (queued) {
         const Pending request = pending[0];
         memmove(pending, pending + 1, (--queued) * sizeof(pending[0]));
         fill_completion(request);
+        libusb_lock_event_waiters(ctx);
         request.transfer->callback(request.transfer);
+        libusb_unlock_event_waiters(ctx);
     }
-    libusb_unlock_events(ctx);
     return 0;
+}
+
+API int LIBUSB_CALL libusb_handle_events_timeout(libusb_context *ctx, struct timeval *timeout)
+{
+    return libusb_handle_events_timeout_completed(ctx, timeout, NULL);
+}
+
+API int LIBUSB_CALL libusb_handle_events_timeout_completed(libusb_context *ctx, struct timeval *timeout,
+                                                          int *complete)
+{
+    assert(libusb_try_lock_events(ctx) == 0);
+    int status = complete && *complete ? 0 : libusb_handle_events_locked(ctx, timeout);
+    libusb_unlock_events(ctx);
+    return status;
+}
+
+API int LIBUSB_CALL libusb_handle_events_completed(libusb_context *ctx, int *complete)
+{
+    struct timeval timeout = {60, 0};
+    return libusb_handle_events_timeout_completed(ctx, &timeout, complete);
 }
 
 API int LIBUSB_CALL libusb_handle_events(libusb_context *ctx)

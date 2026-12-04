@@ -42,6 +42,7 @@ API Usb *xl_usb_create(void)
     atomic_init(&context->refs, 1);
     atomic_init(&context->retired_hotplug, NULL);
     context->status = libusb_init_context(&context->native, NULL, 0);
+    if (!context->status) xl_usb_poll_notifiers_init(context);
     return context;
 }
 
@@ -49,6 +50,7 @@ API void xl_usb_dispose(Usb *context)
 {
     if (context && atomic_fetch_sub_explicit(&context->refs, 1, memory_order_acq_rel) == 1) {
         if (!context->status) libusb_exit(context->native);
+        xl_usb_poll_notifiers_dispose(context);
         xl_usb_hotplug_dispose(context);
         free(context);
     }
@@ -229,14 +231,13 @@ API const struct libusb_endpoint_descriptor *xl_usb_alt_endpoint(
 
 static void open_device(Device *device, Usb *context, libusb_device *native)
 {
+    xl_usb_retain_context(context);
     device->status = libusb_open(native, &device->native);
-    if (!device->status) {
-        device->owner = context;
-        xl_usb_retain_context(context);
-    }
+    if (!device->status) device->owner = context;
+    else xl_usb_dispose(context);
 }
 
-static Device *allocate_device(void)
+API void *xl_usb_device_allocate(void)
 {
     Device *device = calloc(1, sizeof(*device));
     if (device) atomic_init(&device->refs, 1);
@@ -245,19 +246,27 @@ static Device *allocate_device(void)
 
 API void *xl_usb_ref_open(XlUsbDeviceRef *reference)
 {
-    Device *device = allocate_device();
-    if (device) open_device(device, reference->owner, reference->native);
+    Device *device = xl_usb_device_allocate();
+    if (device) xl_usb_ref_open_prepared(device, reference);
     return device;
 }
 
-API Device *xl_usb_open(Usb *context, unsigned vid, unsigned pid)
+API int xl_usb_ref_open_prepared(void *handle, XlUsbDeviceRef *reference)
 {
-    Device *device = allocate_device();
-    if (!device) return NULL;
+    Device *device = handle;
+    open_device(device, reference->owner, reference->native);
+    return device->status;
+}
+
+API int xl_usb_open_prepared(void *handle, void *owner, unsigned vid, unsigned pid)
+{
+    Device *device = handle;
+    Usb *context = owner;
     libusb_device **devices = NULL;
     ssize_t count = libusb_get_device_list(context->native, &devices);
     device->status = count < 0 ? (int)count : LIBUSB_ERROR_NOT_FOUND;
-    if (count < 0) return device;
+    if (count < 0) return device->status;
+    xl_usb_retain_context(context);
     for (ssize_t i = 0; i < count; ++i) {
         struct libusb_device_descriptor info;
         if (!libusb_get_device_descriptor(devices[i], &info) &&
@@ -267,6 +276,14 @@ API Device *xl_usb_open(Usb *context, unsigned vid, unsigned pid)
         }
     }
     libusb_free_device_list(devices, 1);
+    xl_usb_dispose(context);
+    return device->status;
+}
+
+API Device *xl_usb_open(Usb *context, unsigned vid, unsigned pid)
+{
+    Device *device = xl_usb_device_allocate();
+    if (device) xl_usb_open_prepared(device, context, vid, pid);
     return device;
 }
 

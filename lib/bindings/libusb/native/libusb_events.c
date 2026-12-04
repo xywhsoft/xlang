@@ -22,6 +22,27 @@ typedef struct {
 
 static _Thread_local XlUsbHotplug *enumerating;
 
+typedef struct EventScope {
+    const Usb *context;
+    const struct EventScope *previous;
+    int waiters;
+} EventScope;
+
+static _Thread_local const EventScope *held_events;
+
+static const EventScope *event_scope(const Usb *context)
+{
+    for (const EventScope *scope = held_events; scope; scope = scope->previous) {
+        if (scope->context == context) return scope;
+    }
+    return NULL;
+}
+
+int xl_usb_event_lock_held(const Usb *context)
+{
+    return event_scope(context) != NULL;
+}
+
 static void release_watch(XlUsbHotplug *watch)
 {
     if (atomic_fetch_sub_explicit(&watch->refs, 1, memory_order_acq_rel) == 1) free(watch);
@@ -52,7 +73,8 @@ void xl_usb_hotplug_reap(Usb *context)
     // Deregistration is deferred by libusb. Wait until its event lock proves
     // no dispatcher can still be about to use a retired callback's userdata.
     if (!atomic_load_explicit(&context->retired_hotplug, memory_order_acquire) ||
-        xl_usb_callback_depth || libusb_try_lock_events(context->native)) return;
+        xl_usb_callback_depth || xl_usb_event_lock_held(context) ||
+        libusb_try_lock_events(context->native)) return;
     XlUsbHotplug *list = atomic_exchange_explicit(&context->retired_hotplug, NULL, memory_order_acquire);
     libusb_unlock_events(context->native);
     release_retired(list);
@@ -183,7 +205,9 @@ XL_USB_API void xl_usb_poll_descriptors(void *handle, void **list, size_t *size,
     *status = LIBUSB_ERROR_NOT_SUPPORTED;
 #else
     *status = LIBUSB_ERROR_BUSY;
-    if (xl_usb_callback_depth || libusb_try_lock_events(context->native)) return;
+    const EventScope *held = event_scope(context);
+    if (xl_usb_callback_depth || (held && held->waiters)) return;
+    if (!held && libusb_try_lock_events(context->native)) return;
     // libusb's pointer array refers to internal entries freed by its event loop.
     // Copy the values while holding the event lock and free only the array.
     const struct libusb_pollfd **native = libusb_get_pollfds(context->native);
@@ -200,11 +224,163 @@ XL_USB_API void xl_usb_poll_descriptors(void *handle, void **list, size_t *size,
         }
         libusb_free_pollfds(native);
     }
-    libusb_unlock_events(context->native);
+    if (!held) libusb_unlock_events(context->native);
 #endif
 }
 
 XL_USB_API XlUsbPollDescriptor xl_usb_poll_descriptor(void *list, size_t index)
 {
     return ((const XlUsbPollDescriptor *)list)[index];
+}
+
+static int with_event_scope(Usb *context, int try_only, int waiters, XlUsbEventAction action,
+                            void *userdata)
+{
+    if (!action) return LIBUSB_ERROR_INVALID_PARAM;
+    if (xl_usb_callback_depth || xl_usb_event_lock_held(context)) return LIBUSB_ERROR_BUSY;
+    xl_usb_retain_context(context);
+    int status;
+    if (waiters) {
+        libusb_lock_event_waiters(context->native);
+    } else if (try_only) {
+        if (libusb_try_lock_events(context->native)) {
+            xl_usb_dispose(context);
+            return LIBUSB_ERROR_BUSY;
+        }
+    } else {
+        libusb_lock_events(context->native);
+    }
+
+    const EventScope scope = {context, held_events, waiters};
+    held_events = &scope;
+    status = action(userdata);
+    held_events = scope.previous;
+    if (waiters) libusb_unlock_event_waiters(context->native);
+    else libusb_unlock_events(context->native);
+    xl_usb_hotplug_reap(context);
+    xl_usb_dispose(context);
+    return status;
+}
+
+XL_USB_API int xl_usb_with_event_lock(void *context, int try_only, XlUsbEventAction action,
+                                      void *userdata)
+{
+    return with_event_scope(context, try_only, 0, action, userdata);
+}
+
+XL_USB_API int xl_usb_with_waiters_lock(void *context, XlUsbEventAction action, void *userdata)
+{
+    return with_event_scope(context, 0, 1, action, userdata);
+}
+
+XL_USB_API int xl_usb_event_handler_active(void *handle)
+{
+    const Usb *context = handle;
+    return libusb_event_handler_active(context->native);
+}
+
+XL_USB_API int xl_usb_event_handling_ok(void *handle)
+{
+    const Usb *context = handle;
+    const EventScope *scope = event_scope(context);
+    if (!scope || scope->waiters) return LIBUSB_ERROR_BUSY;
+    return libusb_event_handling_ok(context->native);
+}
+
+static struct timeval time_limit(int64_t microseconds)
+{
+    return (struct timeval){(long)(microseconds / 1000000), (long)(microseconds % 1000000)};
+}
+
+XL_USB_API int xl_usb_handle_events_locked(void *handle, int64_t microseconds)
+{
+    const Usb *context = handle;
+    const EventScope *scope = event_scope(context);
+    if (!scope || scope->waiters || xl_usb_callback_depth) return LIBUSB_ERROR_BUSY;
+    struct timeval timeout = time_limit(microseconds);
+    return libusb_handle_events_locked(context->native, &timeout);
+}
+
+XL_USB_API int xl_usb_wait_for_event(void *handle, int64_t microseconds)
+{
+    const Usb *context = handle;
+    const EventScope *scope = event_scope(context);
+    if (!scope || !scope->waiters || xl_usb_callback_depth) return LIBUSB_ERROR_BUSY;
+    struct timeval timeout = time_limit(microseconds);
+    return libusb_wait_for_event(context->native, microseconds < 0 ? NULL : &timeout);
+}
+
+typedef struct {
+    Usb *context;
+    atomic_uint refs;
+    int complete;
+} EventCompletion;
+
+XL_USB_API void *xl_usb_event_completion_create(void *handle, int complete)
+{
+    Usb *context = handle;
+    EventCompletion *flag = malloc(sizeof(*flag));
+    if (!flag) return NULL;
+    flag->context = context;
+    atomic_init(&flag->refs, 1);
+    flag->complete = complete != 0;
+    xl_usb_retain_context(context);
+    return flag;
+}
+
+XL_USB_API void xl_usb_event_completion_close(void *handle)
+{
+    EventCompletion *flag = handle;
+    if (!flag || atomic_fetch_sub_explicit(&flag->refs, 1, memory_order_acq_rel) != 1) return;
+    xl_usb_dispose(flag->context);
+    free(flag);
+}
+
+XL_USB_API int xl_usb_event_completion_get(void *handle)
+{
+    const EventCompletion *flag = handle;
+    const Usb *context = flag->context;
+    const EventScope *scope = event_scope(context);
+    if (xl_usb_transfer_callback_context == context || (scope && scope->waiters)) return flag->complete;
+    libusb_lock_event_waiters(context->native);
+    const int complete = flag->complete;
+    libusb_unlock_event_waiters(context->native);
+    return complete;
+}
+
+XL_USB_API int xl_usb_event_completion_set(void *handle, int complete)
+{
+    EventCompletion *flag = handle;
+    const Usb *context = flag->context;
+    // Both pinned libusb versions already hold the events and waiters locks
+    // while invoking transfer callbacks. Elsewhere acquire the second lock
+    // while the caller's event scope protects the other reader.
+    if (xl_usb_transfer_callback_context == context) {
+        flag->complete = complete != 0;
+        return 0;
+    }
+    const EventScope *scope = event_scope(context);
+    if (!scope || scope->waiters) return LIBUSB_ERROR_BUSY;
+    libusb_lock_event_waiters(context->native);
+    flag->complete = complete != 0;
+    libusb_unlock_event_waiters(context->native);
+    return 0;
+}
+
+XL_USB_API int xl_usb_event_completion_handle_events(void *handle, int64_t microseconds)
+{
+    EventCompletion *flag = handle;
+    Usb *context = flag->context;
+    if (xl_usb_callback_depth || xl_usb_event_lock_held(context)) return LIBUSB_ERROR_BUSY;
+    atomic_fetch_add_explicit(&flag->refs, 1, memory_order_relaxed);
+    int status;
+    if (microseconds < 0) {
+        status = libusb_handle_events_completed(context->native, &flag->complete);
+    } else {
+        struct timeval timeout = time_limit(microseconds);
+        status = libusb_handle_events_timeout_completed(context->native, &timeout, &flag->complete);
+    }
+    xl_usb_hotplug_reap(context);
+    xl_usb_event_completion_close(flag);
+    return status;
 }

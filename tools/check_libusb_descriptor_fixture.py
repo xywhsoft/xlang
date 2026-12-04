@@ -40,6 +40,10 @@ def main():
             changes = ['USB event 1 at 8:10', 'USB event 2 at 8:10'] * 10
             cases.update({'test/hotplug.xl': 'libusb hotplug fixture ok',
                           'examples/hotplug.xl': '\n'.join(arrivals + changes)})
+        if (clone / 'test/event_locks.xl').is_file():
+            cases.update({'test/event_locks.xl': 'libusb event locks ok',
+                          'test/poll_notifiers.xl': 'libusb poll notifier fixture ok',
+                          'test/event_completion.xl': 'libusb event completion fixture ok'})
         run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *linker,
              '-isystem', clone / 'include', backend, '-o', native / vendor],
             os.environ, work, args.timeout)

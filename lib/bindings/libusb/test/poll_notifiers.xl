@@ -1,0 +1,62 @@
+import libusb
+
+class Observed
+    int added = 0
+    int removed = 0
+    int finalRemovals = 0
+end
+
+func main(...)
+    auto context = libusb.Context()
+    auto count = Observed()
+    c_int set = context.setPollNotifiers(func(c_int fd, c_short events)
+        assert fd == 31 and events == 5
+        count.added += 1
+        assert context.handleEvents(0) == libusb.ERROR_BUSY
+        assert context.setPollNotifiers(removed=func(c_int closed)
+            assert closed == 31
+            count.removed += 1
+        end) == libusb.SUCCESS
+        assert count.removed == 0
+    end, func(c_int fd)
+        assert false
+    end)
+    if set == libusb.ERROR_NOT_SUPPORTED then
+        context.close()
+        println("libusb poll notifier fixture ok")
+        return
+    end
+    assert set == libusb.SUCCESS and count.added == 0 and count.removed == 0
+    auto devices = context.enumerate()
+    assert devices.length == 2
+    auto device = devices[1].open()
+    assert count.added == 1 and count.removed == 0
+    device.close()
+    assert count.removed == 1
+    assert context.setPollNotifiers() == libusb.SUCCESS
+    auto quiet = devices[1].open()
+    quiet.close()
+    assert count.added == 1 and count.removed == 1
+
+    assert context.setPollNotifiers(added=func(c_int fd, c_short events)
+        throw RuntimeError "USB poll notifier failure"
+    end) == libusb.SUCCESS
+    bool reported = false
+    try
+        auto unexpected = devices[1].open()
+        unexpected.close()
+    catch RuntimeError error
+        reported = string(error).contains("USB poll notifier failure")
+    end
+    assert reported
+
+    assert context.setPollNotifiers(removed=func(c_int fd)
+        assert fd == 4 or fd == 17
+        count.finalRemovals += 1
+    end) == libusb.SUCCESS
+    devices[0].close()
+    devices[1].close()
+    context.close()
+    assert count.finalRemovals == 2
+    println("libusb poll notifier fixture ok")
+end
