@@ -1,0 +1,14 @@
+diff --git a/roaring.xl b/roaring.xl
+--- a/roaring.xl
++++ b/roaring.xl
+@@ -43,0 +44,10 @@ func main(...) as int
++    // 现在右边只保留三个 ID，方向不同的差集结果不同。
++    rightDense.clear()
++    rightDense.add(0)
++    rightDense.add(64)
++    rightDense.add(16384)
++    println("mixed union:", leftDense.unionWith(rightDense).count)
++    println("mixed intersection:", rightDense.intersectWith(leftDense).count)
++    println("mixed dense minus sparse:", leftDense.differenceWith(rightDense).count)
++    println("mixed sparse minus dense:", rightDense.differenceWith(leftDense).count)
++

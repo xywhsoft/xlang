@@ -1,0 +1,297 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -22 +22 @@
+-    <p>位图桶的并、交、差直接按 64 位字计算，再生成最终有序数组或位图。4096 与 4097 个元素仍分别使用数组与位图。双语范例包括密集桶和刚好降为有序数组的交集。</p>
++    <p>密集与稀疏桶的混合运算直接查询稀疏元素或按 64 位字归并，再生成最终数组或位图；不构造临时位图。4096 与 4097 个元素分别使用数组与位图。双语范例展示密集、混合运算和两个方向的差集。</p>
+diff --git a/examples/roaring.c b/examples/roaring.c
+--- a/examples/roaring.c
++++ b/examples/roaring.c
+@@ -27,0 +28,11 @@ static bool dense_example(void) {
++    /* 现在右边只保留三个 ID，方向不同的差集结果不同。 */
++    xroaring_clear(right);
++    if (!xroaring_add(right, 0) || !xroaring_add(right, 64) || !xroaring_add(right, 16384)) goto done;
++    if (!xroaring_combine_into(result, left, right, 0)) goto done;
++    printf("mixed union: %lld\n", (long long)xroaring_count(result));
++    if (!xroaring_combine_into(result, right, left, 1)) goto done;
++    printf("mixed intersection: %lld\n", (long long)xroaring_count(result));
++    if (!xroaring_combine_into(result, left, right, 2)) goto done;
++    printf("mixed dense minus sparse: %lld\n", (long long)xroaring_count(result));
++    if (!xroaring_combine_into(result, right, left, 2)) goto done;
++    printf("mixed sparse minus dense: %lld\n", (long long)xroaring_count(result));
+diff --git a/examples/roaring.expected.txt b/examples/roaring.expected.txt
+--- a/examples/roaring.expected.txt
++++ b/examples/roaring.expected.txt
+@@ -13,0 +14,4 @@ dense difference: 4096
++mixed union: 8193
++mixed intersection: 2
++mixed dense minus sparse: 8190
++mixed sparse minus dense: 1
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -3 +3 @@
+-## 密集桶集合运算
++## 密集与混合桶集合运算
+@@ -7 +7,3 @@
+-位图，空桶不存储。稀疏和混合桶沿用既有归并。结果完整构造后才替换目标，
++位图，空桶不存储。混合桶的交集与稀疏减密集只遍历稀疏侧，其余
++混合运算按位字归并，稀疏项逐字转换，不建立临时位图。两个稀疏桶
++仍按原有序路径归并。结果完整构造后才替换目标，
+@@ -16 +18,3 @@
+-C 与 XLang 范例新增 8192 元素密集桶的并、交、差，输出相同；固定输出
++C 与 XLang 范例展示 8192 元素密集桶、密集与稀疏混合桶的并、交和
++两个方向的差集，输出相同。测试还覆盖完整 65536 位桶、最高桶、最后
++一位和差集结果跨 4096/4097 阈值。固定输出
+diff --git a/roaring_native.c b/roaring_native.c
+--- a/roaring_native.c
++++ b/roaring_native.c
+@@ -420,0 +421,46 @@ static unsigned xr_first_bit(uint64_t bits) {
++static bool xr_alloc_result_array(XRContainer *bucket) {
++    bucket->capacity = 16u;
++    while (bucket->capacity < bucket->count) bucket->capacity *= 2u;
++    bucket->array = xrtMalloc((size_t)bucket->capacity * sizeof(*bucket->array));
++    return bucket->array != NULL;
++}
++
++static int xr_take_result_bucket(XRBitmap *result, XRContainer *bucket) {
++    if (!xr_reserve_bucket(result)) {
++        xrtFree(bucket->array);
++        xrtFree(bucket->bitmap);
++        return 0;
++    }
++    result->items[result->count++] = *bucket;
++    result->total += bucket->count;
++    return 1;
++}
++
++/* 交集和稀疏减密集只可能留下稀疏一侧的元素。 */
++static int xr_filter_sparse(XRBitmap *result, uint16_t key, const XRContainer *sparse,
++    const XRContainer *dense, bool keep_present) {
++    XRContainer bucket = {0};
++    uint32_t next = 0u;
++    bucket.key = key;
++    for (uint32_t i = 0u; i < sparse->count; ++i)
++        if (xr_has(dense, sparse->array[i]) == keep_present) ++bucket.count;
++    if (bucket.count == 0u) return 1;
++    if (!xr_alloc_result_array(&bucket)) return 0;
++    for (uint32_t i = 0u; i < sparse->count; ++i)
++        if (xr_has(dense, sparse->array[i]) == keep_present) bucket.array[next++] = sparse->array[i];
++    return xr_take_result_bucket(result, &bucket);
++}
++
++/* 按低位顺序读取稀疏数组，每次只合成当前位字。 */
++static inline uint64_t xr_bucket_word(const XRContainer *bucket, uint32_t word, uint32_t *next) {
++    if (bucket->bitmap != NULL) return bucket->bitmap[word];
++    uint64_t bits = 0;
++    while (*next < bucket->count) {
++        uint16_t value = bucket->array[*next];
++        if (value / 64u != word) break;
++        bits |= UINT64_C(1) << (value & 63u);
++        ++(*next);
++    }
++    return bits;
++}
++
+@@ -424 +469,0 @@ static int xr_combine_bitmaps(XRBitmap *result, uint16_t key,
+-    uint32_t i;
+@@ -434,0 +480 @@ static int xr_combine_bitmaps(XRBitmap *result, uint16_t key,
++        uint32_t li = 0u, ri = 0u, next = 0u;
+@@ -436,2 +482,3 @@ static int xr_combine_bitmaps(XRBitmap *result, uint16_t key,
+-        for (i = 0u; i < XR_BITMAP_WORDS; ++i)
+-            bucket.count += xr_word_count(xr_combine_word(left->bitmap[i], right->bitmap[i], operation));
++        for (uint32_t i = 0u; i < XR_BITMAP_WORDS; ++i)
++            bucket.count += xr_word_count(xr_combine_word(
++                xr_bucket_word(left, i, &li), xr_bucket_word(right, i, &ri), operation));
+@@ -442,14 +489,11 @@ static int xr_combine_bitmaps(XRBitmap *result, uint16_t key,
+-            for (i = 0u; i < XR_BITMAP_WORDS; ++i)
+-                bucket.bitmap[i] = xr_combine_word(left->bitmap[i], right->bitmap[i], operation);
+-        } else {
+-            uint32_t next = 0u;
+-            bucket.capacity = 16u;
+-            while (bucket.capacity < bucket.count) bucket.capacity *= 2u;
+-            bucket.array = xrtMalloc((size_t)bucket.capacity * sizeof(*bucket.array));
+-            if (bucket.array == NULL) return 0;
+-            for (i = 0u; i < XR_BITMAP_WORDS; ++i) {
+-                uint64_t bits = xr_combine_word(left->bitmap[i], right->bitmap[i], operation);
+-                while (bits != 0u) {
+-                    bucket.array[next++] = (uint16_t)(i * 64u + xr_first_bit(bits));
+-                    bits &= bits - 1u;
+-                }
++        } else if (!xr_alloc_result_array(&bucket)) return 0;
++
++        li = ri = 0u;
++        for (uint32_t i = 0u; i < XR_BITMAP_WORDS; ++i) {
++            uint64_t bits = xr_combine_word(
++                xr_bucket_word(left, i, &li), xr_bucket_word(right, i, &ri), operation);
++            if (bucket.bitmap != NULL) {
++                bucket.bitmap[i] = bits;
++            } else while (bits != 0u) {
++                bucket.array[next++] = (uint16_t)(i * 64u + xr_first_bit(bits));
++                bits &= bits - 1u;
+@@ -459,8 +503 @@ static int xr_combine_bitmaps(XRBitmap *result, uint16_t key,
+-    if (!xr_reserve_bucket(result)) {
+-        xrtFree(bucket.array);
+-        xrtFree(bucket.bitmap);
+-        return 0;
+-    }
+-    result->items[result->count++] = bucket;
+-    result->total += bucket.count;
+-    return 1;
++    return xr_take_result_bucket(result, &bucket);
+@@ -469 +506 @@ static int xr_combine_bitmaps(XRBitmap *result, uint16_t key,
+-static int xr_next_value(const XRContainer *bucket, uint32_t *cursor,
++static int xr_next_sparse(const XRContainer *bucket, uint32_t *cursor,
+@@ -471,19 +508,3 @@ static int xr_next_value(const XRContainer *bucket, uint32_t *cursor,
+-    if (bucket == NULL) return 0;
+-    if (bucket->bitmap == NULL) {
+-        if (*cursor >= bucket->count) return 0;
+-        *value = bucket->array[(*cursor)++];
+-        return 1;
+-    }
+-    while (*cursor < 65536u) {
+-        uint32_t word = *cursor / 64u;
+-        unsigned bit = *cursor & 63u;
+-        uint64_t bits = bucket->bitmap[word] & (~UINT64_C(0) << bit);
+-        if (bits != 0) {
+-            while ((bits & (UINT64_C(1) << bit)) == 0) ++bit;
+-            *value = (uint16_t)(word * 64u + bit);
+-            *cursor = (uint32_t)*value + 1u;
+-            return 1;
+-        }
+-        *cursor = (word + 1u) * 64u;
+-    }
+-    return 0;
++    if (bucket == NULL || *cursor >= bucket->count) return 0;
++    *value = bucket->array[(*cursor)++];
++    return 1;
+@@ -496 +517,10 @@ static int xr_combine_bucket(XRBitmap *result, uint16_t key,
+-    if ((left == NULL || left->bitmap != NULL) && (right == NULL || right->bitmap != NULL))
++    bool left_bitmap = left != NULL && left->bitmap != NULL;
++    bool right_bitmap = right != NULL && right->bitmap != NULL;
++    if (left_bitmap || right_bitmap) {
++        if (left != NULL && right != NULL && left_bitmap != right_bitmap) {
++            if (operation == 1)
++                return xr_filter_sparse(result, key, left_bitmap ? right : left,
++                    left_bitmap ? left : right, true);
++            if (operation == 2 && !left_bitmap)
++                return xr_filter_sparse(result, key, left, right, false);
++        }
+@@ -498,2 +528,3 @@ static int xr_combine_bucket(XRBitmap *result, uint16_t key,
+-    int has_left = xr_next_value(left, &li, &lv);
+-    int has_right = xr_next_value(right, &ri, &rv);
++    }
++    int has_left = xr_next_sparse(left, &li, &lv);
++    int has_right = xr_next_sparse(right, &ri, &rv);
+@@ -508 +539 @@ static int xr_combine_bucket(XRBitmap *result, uint16_t key,
+-            has_left = xr_next_value(left, &li, &lv);
++            has_left = xr_next_sparse(left, &li, &lv);
+@@ -512 +543 @@ static int xr_combine_bucket(XRBitmap *result, uint16_t key,
+-            has_right = xr_next_value(right, &ri, &rv);
++            has_right = xr_next_sparse(right, &ri, &rv);
+@@ -516,2 +547,2 @@ static int xr_combine_bucket(XRBitmap *result, uint16_t key,
+-            has_left = xr_next_value(left, &li, &lv);
+-            has_right = xr_next_value(right, &ri, &rv);
++            has_left = xr_next_sparse(left, &li, &lv);
++            has_right = xr_next_sparse(right, &ri, &rv);
+diff --git a/test/check.py b/test/check.py
+--- a/test/check.py
++++ b/test/check.py
+@@ -93,2 +93,2 @@ def main():
+-        if 'roaring dense merge:' not in probe:
+-            raise RuntimeError('Dense allocation checks did not execute')
++        if 'roaring dense merge:' not in probe or 'roaring mixed merge:' not in probe:
++            raise RuntimeError('Dense or mixed allocation checks did not execute')
+diff --git a/test/test_roaring.c b/test/test_roaring.c
+--- a/test/test_roaring.c
++++ b/test/test_roaring.c
+@@ -468,0 +469,87 @@ static int test_dense_combine_budget(void) {
++typedef struct {
++    uint32_t dense, start, step, sparse;
++} MixedShape;
++
++static int check_mixed_members(void *result, const MixedShape *shape, int operation,
++    bool reversed, int64_t count) {
++    const int64_t base = (int64_t)UINT16_MAX << 16;
++    CHECK(xroaring_count(result) == count);
++    for (uint32_t i = 0; i < 65536u; ++i) {
++        bool dense = i < shape->dense;
++        bool sparse = i >= shape->start && (i - shape->start) % shape->step == 0u &&
++            (i - shape->start) / shape->step < shape->sparse;
++        bool expected = operation == 0 ? dense || sparse :
++            operation == 1 ? dense && sparse : reversed ? sparse && !dense : dense && !sparse;
++        CHECK(xroaring_contains(result, base + i) == expected);
++    }
++    return 0;
++}
++
++static int test_mixed_combine_budget(void) {
++    static const MixedShape shapes[] = {
++        {8191u, 0u, 1u, 4096u}, {8192u, 0u, 1u, 4096u}, {8193u, 0u, 1u, 4096u},
++        {65536u, 65535u, 1u, 1u}, {4097u, 60000u, 1u, 1u}, {5000u, 63u, 64u, 1024u}
++    };
++    static const int64_t sentinel = 99;
++    const int64_t base = (int64_t)UINT16_MAX << 16;
++    unsigned failures = 0;
++    for (size_t s = 0; s < sizeof(shapes) / sizeof(*shapes); ++s) {
++        const MixedShape *shape = shapes + s;
++        void *dense = xroaring_create(), *sparse = xroaring_create(), *result = xroaring_create();
++        uint32_t overlap = 0;
++        CHECK(dense && sparse && result);
++        for (uint32_t i = 0; i < shape->dense; ++i) CHECK(xroaring_add(dense, base + i));
++        for (uint32_t i = 0; i < shape->sparse; ++i) {
++            uint32_t item = shape->start + i * shape->step;
++            if (item < shape->dense) ++overlap;
++            CHECK(xroaring_add(sparse, base + item));
++        }
++        for (int operation = 0; operation < 3; ++operation) {
++            for (int reversed = 0; reversed <= 1; ++reversed) {
++                void *left = reversed ? sparse : dense, *right = reversed ? dense : sparse;
++                int64_t count = operation == 0 ? shape->dense + shape->sparse - overlap :
++                    operation == 1 ? overlap : (reversed ? shape->sparse : shape->dense) - overlap;
++                unsigned limit = count == 0 ? 1u : 3u;
++                for (unsigned budget = 0; budget <= limit; ++budget) {
++                    xmemdebugsnapshot before, after;
++                    xroaring_clear(result);
++                    CHECK(xroaring_add(result, sentinel));
++                    xrtMemDebugSnapshot(&before);
++                    CHECK(xrtMemDebugFailAfter(budget));
++                    bool ok = xroaring_combine_into(result, left, right, operation);
++                    bool hit = xrtMemDebugFailTriggered();
++                    int kind = xrtErrorKind(xrtGetError());
++                    xrtMemDebugFailClear();
++                    if (budget < limit) {
++                        CHECK(!ok && hit && kind == XERR_MEMORY);
++                        xrtClearError();
++                        xrtMemDebugSnapshot(&after);
++                        CHECK(before.LiveCount == after.LiveCount && before.LiveBytes == after.LiveBytes);
++                        CHECK(check_snapshot(result, &sentinel, 1) == 0);
++                        ++failures;
++                    } else {
++                        CHECK(ok && !hit && xrtGetError() == NULL);
++                        CHECK(check_mixed_members(result, shape, operation, reversed != 0, count) == 0);
++                    }
++                    CHECK(xroaring_count(dense) == shape->dense && xroaring_count(sparse) == shape->sparse);
++                }
++            }
++        }
++        /* 在结果桶已经准备好、但尚未提交时失败，不能覆盖别名目标。 */
++        CHECK(xrtMemDebugFailAfter(2u));
++        CHECK(!xroaring_combine_into(dense, dense, sparse, 2) && xrtMemDebugFailTriggered());
++        CHECK(xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++        xrtMemDebugFailClear();
++        CHECK(xroaring_count(dense) == shape->dense &&
++            xroaring_min(dense) == base && xroaring_max(dense) == base + shape->dense - 1);
++        CHECK(xroaring_combine_into(dense, dense, sparse, 2));
++        CHECK(check_mixed_members(dense, shape, 2, false, shape->dense - overlap) == 0);
++        CHECK(xroaring_combine_into(sparse, sparse, dense, 1) && xroaring_count(sparse) == 0);
++        xroaring_destroy(result);
++        xroaring_destroy(sparse);
++        xroaring_destroy(dense);
++    }
++    printf("roaring mixed merge: 36 results, %u OOM rollbacks, both aliases PASS\n", failures);
++    return 0;
++}
++
+@@ -540,0 +628 @@ int main(void) {
++    CHECK(test_mixed_combine_budget() == 0);

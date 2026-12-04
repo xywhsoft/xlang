@@ -1,0 +1,146 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "roaring",
+  "status": "M",
+  "contract": "Mixed intersection and sparse-minus-dense probe the sparse values; other mixed operations combine words. Result storage is allocated once, no intermediate bitmap, with alias-safe commit after construction. Public API/ABI unchanged.",
+  "benchmark": {
+    "runsPerVersion": 5,
+    "roundsPerRun": 128,
+    "denseCardinality": 65536,
+    "sparseCardinality": 4096,
+    "rows": [
+      {
+        "operation": "union",
+        "resultCount": 65536,
+        "oldAllocations": 12,
+        "newAllocations": 3,
+        "oldMedianSeconds": 0.212,
+        "newMedianSeconds": 0.003
+      },
+      {
+        "operation": "intersection",
+        "resultCount": 4096,
+        "oldAllocations": 11,
+        "newAllocations": 3,
+        "oldMedianSeconds": 0.023,
+        "newMedianSeconds": 0.002
+      },
+      {
+        "operation": "dense_minus_sparse",
+        "resultCount": 61440,
+        "oldAllocations": 12,
+        "newAllocations": 3,
+        "oldMedianSeconds": 0.109,
+        "newMedianSeconds": 0.002
+      },
+      {
+        "operation": "sparse_minus_dense",
+        "resultCount": 0,
+        "oldAllocations": 1,
+        "newAllocations": 1,
+        "oldMedianSeconds": 0.009,
+        "newMedianSeconds": 0.0
+      }
+    ],
+    "source": {
+      "path": "F:/xlang-validation/roaring-mixed-20261204/bench.c",
+      "bytes": 1623,
+      "sha256": "4a3ab9fa2a38ea933e5c5bfc946fbf92cf352093d45f021067196013409734e8"
+    },
+    "raw": {
+      "path": "F:/xlang-validation/roaring-mixed-20261204/benchmark.windows.json",
+      "bytes": 6763,
+      "sha256": "de45f8af36c1d511b89563a7143619374710d78035005e4c813d815cc67c2e98"
+    },
+    "debugAllocator": true,
+    "subMillisecondNotResolved": true
+  },
+  "coverage": {
+    "mixedResults": 36,
+    "ordinaryOomRollbacks": 96,
+    "bothAliasedTargets": true,
+    "highestKeyCovered": true,
+    "baselinered": {
+      "path": "F:/xlang-validation/roaring-mixed-20261204/red.json",
+      "bytes": 324,
+      "sha256": "b0781f9d658a744c8fae753de0f4adb79bbe03546a4c0602a73071d1263d1413"
+    }
+  },
+  "windows": {
+    "gate": {
+      "path": "F:\\xlang-validation\\roaring-mixed-20261204\\gate\\build\\test\\roaring-gate-0qe9w6at/results.json",
+      "bytes": 30270,
+      "sha256": "9b9e665373e108480904a8de26b27bbab712215b58bd937fdc076d648cc9d77e"
+    },
+    "matched": 26,
+    "total": 27,
+    "installedExamples": [
+      {
+        "example": "extlibs/roaring/examples/roaring.c",
+        "exitCode": 0,
+        "matchesGolden": true
+      },
+      {
+        "example": "examples/extlibs/algo/roaring.xl",
+        "exitCode": 0,
+        "matchesGolden": true
+      }
+    ]
+  },
+  "linux": {
+    "gate": {
+      "path": "F:/xlang-validation/roaring-mixed-20261204/linux-results.json",
+      "bytes": 25275,
+      "sha256": "3ecd88781259f11f2a868d00c274d932b966f34586df3833ffe90a8aebd91933"
+    },
+    "phaseLogs": {
+      "path": "F:/xlang-validation/roaring-mixed-20261204/linux-phase-logs.tar.gz",
+      "bytes": 1505,
+      "sha256": "bb2445992498a017eaa84c6aa7ebb504faf1643920d25f69bdf3a7f0bae02bb9"
+    },
+    "matched": 26,
+    "total": 27,
+    "asanUbsanLeakDetection": true,
+    "installed": false
+  },
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/roaring-mixed-20261204/baseline-839a6a6b.sha256",
+      "bytes": 1539,
+      "sha256": "174d481a3d9e0a39d20c2b4654453c1574d70ea8b471f8df8b6d69a36ab0be0f"
+    },
+    "candidateArchive": {
+      "path": "F:/xlang-validation/roaring-mixed-20261204/source-839a6a6b.zip",
+      "bytes": 29675,
+      "sha256": "b160c021f07b99e9c21e302243694dc1df0d5c73c2fbf93fc5f2370b5cfb939a"
+    },
+    "patch": {
+      "path": "dev\\extlibs\\roaring\\mixed-20261204\\package.patch",
+      "bytes": 15161,
+      "sha256": "4dbdcfc2abcd11cce587ba0858dda858737b7ac69ff83c767c51d486864b1212"
+    },
+    "examplePatch": {
+      "path": "dev/extlibs/roaring/mixed-20261204/central-example.patch",
+      "bytes": 619,
+      "sha256": "8581a99d57e063e79b6351e20647dfc563f86ea07a373807e797e091afccaada"
+    },
+    "files": [
+      "docs/site.html",
+      "examples/roaring.c",
+      "examples/roaring.expected.txt",
+      "README.md",
+      "roaring_native.c",
+      "test/check.py",
+      "test/test_roaring.c"
+    ],
+    "verifiedByteForByteReplay": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/roaring-mixed-20261204/site/extlibs/roaring.html",
+    "bytes": 4159,
+    "sha256": "23f15f6105f7ca11b0a8e3adb84b2c822ac670f17b72ec0c2577105fe9c05c42"
+  },
+  "externalPublicationPerformed": false,
+  "remaining": "Original global AOT M2 fails both platforms; local control passes. No API changes, IDE commands unchanged."
+}
