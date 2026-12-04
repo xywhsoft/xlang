@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "canonicalCommit": "deceef42723042d198725989cdca89c9d3fdac76",
+  "coreBaseCommit": "e2ceb59a0fa16f71c6291056a77b394903abd920",
+  "integration": "Exact canonical XRT diagnostic implementation section.",
+  "sections": [
+    "source: src/core/error.c"
+  ],
+  "implementationBeforeSha256": "420FE7CC8D307FD8981C753B05D0442282A474B58E749F15E8FDBE5244EE9384",
+  "implementationSha256": "E95D46D1FA9C3928C1255B19E69CAA1B24ADEBDEACF7CA3B0B7B9C2E6760945F",
+  "declarationSha256": "DC44776B29B3BC0A36125C496C315E5E32AAB051EAB33F31760543F3F3C30A5A",
+  "qualification": "dev/release-materials/provenance/xlang-xrt-default-error-shards-20261205.json"
+}

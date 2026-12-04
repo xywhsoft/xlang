@@ -69319,12 +69319,69 @@ static DWORD __xrtErrorTlsHandler = FLS_OUT_OF_INDEXES;
 static volatile LONG __xrtErrorTlsState = XRT_ERROR_TLS_COLD;
 static xrt_local_slot __xrtErrorSlot, __xrtErrorContextSlot, __xrtErrorHandlerSlot;
 
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__) || defined(__TINYC__))
+	/* 只跟踪默认槽是否可能非空；错误内容仍由 OS 按 fiber 隔离。 */
+	#define XRT_ERROR_TRACK_DEFAULT_SLOTS 1
+	#define XRT_ERROR_SHARD_MASK 3u
+	_Static_assert(_Alignof(xerror) >= 4u, "default error slot tag requires alignment");
+	typedef struct xrt_default_error_shard {
+		volatile uint64 Count;
+		unsigned char Padding[64u - sizeof(uint64)];
+	} xrt_default_error_shard;
+	_Static_assert(sizeof(xrt_default_error_shard) == 64u, "default error slot counters are cache-line spaced");
+	static _Alignas(64) xrt_default_error_shard __xrtDefaultErrorSlots[4];
+	static volatile LONG __xrtDefaultErrorDestroying;
+	/* 任意尚有错误的调用方，其槽对应的计数在整个读取期间非零。
+	 * 其他 fiber 同时在不同分片增减，不需要全局一致快照。 */
+	#if defined(__TINYC__)
+		#define XRT_DEFAULT_ERROR_SLOTS() __extension__ ({ \
+			uint64 iSlots; \
+			__asm__ volatile ("movq (%1), %0\n\torq 64(%1), %0\n\torq 128(%1), %0\n\torq 192(%1), %0" \
+				: "=&r"(iSlots) : "r"(&__xrtDefaultErrorSlots) : "cc", "memory"); \
+			iSlots; \
+		})
+		#define XRT_DEFAULT_ERROR_DESTROYING() \
+			(InterlockedCompareExchange(&__xrtDefaultErrorDestroying, 0, 0) != 0)
+	#else
+		#define XRT_DEFAULT_ERROR_SLOTS() \
+			(__atomic_load_n(&__xrtDefaultErrorSlots[0].Count, __ATOMIC_ACQUIRE) | \
+			 __atomic_load_n(&__xrtDefaultErrorSlots[1].Count, __ATOMIC_ACQUIRE) | \
+			 __atomic_load_n(&__xrtDefaultErrorSlots[2].Count, __ATOMIC_ACQUIRE) | \
+			 __atomic_load_n(&__xrtDefaultErrorSlots[3].Count, __ATOMIC_ACQUIRE))
+		#define XRT_DEFAULT_ERROR_DESTROYING() \
+			(__atomic_load_n(&__xrtDefaultErrorDestroying, __ATOMIC_ACQUIRE) != 0)
+	#endif
+
+	static inline void __xrtDefaultErrorAdjustSlots(unsigned iShard, uint64 iChange)
+	{
+		volatile uint64* pCount = &__xrtDefaultErrorSlots[iShard].Count;
+
+		#if defined(__TINYC__)
+			__asm__ volatile ("lock; addq %1, (%0)" ::
+				"r"(pCount), "r"(iChange) : "cc", "memory");
+		#else
+			(void)__atomic_fetch_add(pCount, iChange, __ATOMIC_ACQ_REL);
+		#endif
+	}
+	#define XRT_THREAD_ERROR_VALUE(slot) ((xerror*)((uintptr_t)(slot) & ~(uintptr_t)XRT_ERROR_SHARD_MASK))
+#else
+	#define XRT_THREAD_ERROR_VALUE(slot) ((xerror*)(slot))
+#endif
+
 
 
 /* 释放线程退出时仍未取走或清除的错误对象。 */
 static VOID WINAPI __xrtErrorTlsDestroy(PVOID pValue)
 {
-	xrtErrorFree((xerror*)pValue);
+	#if defined(XRT_ERROR_TRACK_DEFAULT_SLOTS)
+		if ( pValue == NULL ) return;
+		(void)InterlockedIncrement(&__xrtDefaultErrorDestroying);
+	#endif
+	xrtErrorFree(XRT_THREAD_ERROR_VALUE(pValue));
+	#if defined(XRT_ERROR_TRACK_DEFAULT_SLOTS)
+		__xrtDefaultErrorAdjustSlots((unsigned)((uintptr_t)pValue & XRT_ERROR_SHARD_MASK), UINT64_MAX);
+		(void)InterlockedDecrement(&__xrtDefaultErrorDestroying);
+	#endif
 }
 
 
@@ -69399,18 +69456,43 @@ static inline int __xrtErrorTlsGetState(void)
 
 
 
-/* 读写键的内部调用者已经确认初始化成功。 */
-static xerror* __xrtThreadErrorGet(void)
-{
-	return (xerror*)FlsGetValue(__xrtErrorTlsError);
-}
-
+/* 调用方已经确认键初始化成功。非零计数仍然查当前 fiber 的 OS 槽。 */
+#define XRT_THREAD_ERROR_SLOT() FlsGetValue(__xrtErrorTlsError)
+#if defined(XRT_ERROR_TRACK_DEFAULT_SLOTS)
+	#define XRT_THREAD_ERROR_GET() \
+		(XRT_DEFAULT_ERROR_SLOTS() ? XRT_THREAD_ERROR_SLOT() : NULL)
+#else
+	#define XRT_THREAD_ERROR_GET() XRT_THREAD_ERROR_SLOT()
+#endif
 
 
 /* 写入当前线程错误。 */
-static bool __xrtThreadErrorSet(xerror* pError)
+static bool __xrtThreadErrorSet(ptr pPrevious, xerror* pError)
 {
-	return FlsSetValue(__xrtErrorTlsError, pError) != 0;
+	#if defined(XRT_ERROR_TRACK_DEFAULT_SLOTS)
+		/* 析构器可通过底层分配器回调重新进入。此时保守保留旧槽的
+		 * 计数，并为非空写入单独预留，避免把正在析构的槽扣两次。 */
+		bool bDestroying = pPrevious != NULL && XRT_DEFAULT_ERROR_DESTROYING();
+		bool bReserve = pError != NULL && (pPrevious == NULL || bDestroying);
+		/* 非空槽的标签随 fiber 保存。线程或 CPU 迁移后仍归还原分片。 */
+		unsigned iShard = pPrevious != NULL ? (unsigned)((uintptr_t)pPrevious & XRT_ERROR_SHARD_MASK) : 0u;
+		if ( bReserve ) {
+			if ( pPrevious == NULL ) iShard = GetCurrentProcessorNumber() & XRT_ERROR_SHARD_MASK;
+			__xrtDefaultErrorAdjustSlots(iShard, 1);
+		}
+		ptr pSlot = pError != NULL ? (ptr)((uintptr_t)pError | iShard) : NULL;
+		if ( !FlsSetValue(__xrtErrorTlsError, pSlot) ) {
+			if ( bReserve ) __xrtDefaultErrorAdjustSlots(iShard, UINT64_MAX);
+			return false;
+		}
+		if ( pPrevious != NULL && pError == NULL && !bDestroying ) {
+			__xrtDefaultErrorAdjustSlots(iShard, UINT64_MAX);
+		}
+		return true;
+	#else
+		(void)pPrevious;
+		return FlsSetValue(__xrtErrorTlsError, pError) != 0;
+	#endif
 }
 
 
@@ -69507,16 +69589,16 @@ static inline int __xrtErrorTlsGetState(void)
 
 
 /* 读写键的内部调用者已经确认初始化成功。 */
-static xerror* __xrtThreadErrorGet(void)
-{
-	return (xerror*)pthread_getspecific(__xrtErrorTlsError);
-}
+#define XRT_THREAD_ERROR_SLOT() pthread_getspecific(__xrtErrorTlsError)
+#define XRT_THREAD_ERROR_GET() XRT_THREAD_ERROR_SLOT()
+#define XRT_THREAD_ERROR_VALUE(slot) ((xerror*)(slot))
 
 
 
 /* 写入当前线程错误。 */
-static bool __xrtThreadErrorSet(xerror* pError)
+static bool __xrtThreadErrorSet(ptr pPrevious, xerror* pError)
 {
+	(void)pPrevious;
 	return pthread_setspecific(__xrtErrorTlsError, pError) == 0;
 }
 
@@ -69617,8 +69699,9 @@ xerror* __xrtErrorSwapOwned(xerror* pError)
 		pPrevious = pContext->Error;
 		pContext->Error = pError;
 	} else {
-		pPrevious = __xrtThreadErrorGet();
-		(void)__xrtThreadErrorSet(pError);
+		ptr pSlot = XRT_THREAD_ERROR_SLOT();
+		pPrevious = XRT_THREAD_ERROR_VALUE(pSlot);
+		(void)__xrtThreadErrorSet(pSlot, pError);
 	}
 	return pPrevious;
 }
@@ -70160,17 +70243,17 @@ XRT_API const xerror* xrtGetError(void)
 		/* 观察到冷启动状态的线程尚未完成过显式绑定。 */
 		if ( iState == XRT_ERROR_TLS_DEFAULT ||
 			(iState < XRT_ERROR_TLS_FAILED && __xrtErrorTlsInitialize() >= XRT_ERROR_TLS_DEFAULT) ) {
-			return __xrtThreadErrorGet();
+			return XRT_THREAD_ERROR_VALUE(XRT_THREAD_ERROR_GET());
 		}
 		return NULL;
 	}
 	xrt_error_context* pContext = __xrtBoundErrorContextGet(iState);
-	return pContext != NULL ? pContext->Error : __xrtThreadErrorGet();
+	return pContext != NULL ? pContext->Error : XRT_THREAD_ERROR_VALUE(XRT_THREAD_ERROR_GET());
 #else
 	int iState = __xrtErrorTlsGetState();
 	if ( iState == XRT_ERROR_TLS_FAILED ) return NULL;
 	xrt_error_context* pContext = __xrtBoundErrorContextGet(iState);
-	return pContext != NULL ? pContext->Error : __xrtThreadErrorGet();
+	return pContext != NULL ? pContext->Error : XRT_THREAD_ERROR_VALUE(XRT_THREAD_ERROR_GET());
 #endif
 }
 
@@ -70188,12 +70271,13 @@ XRT_API bool xrtTrySwapErrorTake(xerror* pError,xerror** pPrevious)
 	int iState=__xrtErrorTlsGetState();
 	if (iState==XRT_ERROR_TLS_FAILED) return false;
 	xrt_error_context* pContext=__xrtBoundErrorContextGet(iState);
-	xerror* pOld=pContext!=NULL ? pContext->Error : __xrtThreadErrorGet();
+	ptr pSlot=pContext!=NULL ? NULL : XRT_THREAD_ERROR_SLOT();
+	xerror* pOld=pContext!=NULL ? pContext->Error : XRT_THREAD_ERROR_VALUE(pSlot);
 	if ((pError!=NULL && xrtMemRangesOverlap(pPrevious,sizeof(*pPrevious),pError,sizeof(*pError))) ||
 		(pOld!=NULL && xrtMemRangesOverlap(pPrevious,sizeof(*pPrevious),pOld,sizeof(*pOld))) ||
 		(pContext!=NULL && xrtMemRangesOverlap(pPrevious,sizeof(*pPrevious),pContext,sizeof(*pContext)))) return false;
 	if (pContext!=NULL) pContext->Error=pError;
-	else if (!__xrtThreadErrorSet(pError)) return false;
+	else if (!__xrtThreadErrorSet(pSlot,pError)) return false;
 	*pPrevious=pOld;
 	return true;
 }
