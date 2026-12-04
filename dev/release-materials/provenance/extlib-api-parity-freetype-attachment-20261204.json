@@ -1,0 +1,431 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "package": "freetype",
+  "version": "2.16.0",
+  "status": "targeted-candidate",
+  "sourceRevision": "94eb59301816744a102d8fa1a3aefb6afe15aa7f",
+  "sourceSha256": {
+    "lib/bindings/freetype/README.md": "accb1ab533ae85ef3f1e6ef5a03b7518cd9798c5b8dea7e545bf1e89bb6a7e4a",
+    "lib/bindings/freetype/examples/attachment.xl": "dd7491bff9fe1d118953e3755426392ec02340a9488429e1b2afdee05b348e64",
+    "lib/bindings/freetype/include/freetype_attachment_abi.h": "5d90a0279c2969152a98484dc0757e27e24c7443bedf4d1dd536514380aa512a",
+    "lib/bindings/freetype/native/freetype_attachment.c": "4c584b1c8aedd8132f2c89c81cd9144360a3aa7a7a47ec73237657880e2c5f1c",
+    "lib/bindings/freetype/native/freetype_binding.c": "da5a185bbef88805c7329488c86e70e04c1aa62229fe4c722ededc0f459a69fb",
+    "lib/bindings/freetype/src/attachment.xl": "0e209081907fb40f9be586ecb80192851a64b451658cb4eb3c1b74d428087c18",
+    "lib/bindings/freetype/src/freetype.xl": "0f3a0dd17fac23f85b9f4463218652d79a694ea65b19870ee350c41b688d88e2",
+    "lib/bindings/freetype/test/attachment.xl": "8a610fc5d2615d502f60ae56fae78170dbd1c37b2854f5561193f09c58c80f92",
+    "lib/bindings/freetype/test/attachment_native.c": "2c4c34cd800431a0eabed9fa89a9dcee2298cd0917d4172202c1b418f042dec7",
+    "lib/bindings/freetype/test/fixtures/attachment_fixture.afm": "357745b3a9176db85b2025fb7c26bbf0acfd52f9914f49ea03c449cb16314e17",
+    "tools/check_native_extlib.py": "ced1ea0fd748f58eff82dfb24ba5c0bf4b8733e182b383342cca3267e1495b74",
+    "tools/stage_service_extlib.py": "9dff703c6bcccceac615bd45c8fdc2b4db42478d15d14160885bbfbc2f3b0e07"
+  },
+  "previousQualification": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-freetype-computations-lcd-20261204.json",
+    "sha256": "1eae7292d045475eabb1ff286663e734f55676e6119baec11e3a8b63c6322a9f"
+  },
+  "upstreamFunctions": [
+    "FT_Attach_File",
+    "FT_Attach_Stream",
+    "FT_Get_Track_Kerning"
+  ],
+  "attachmentSources": [
+    "UTF-8 paths",
+    "memory spans",
+    "scoped read and close callbacks"
+  ],
+  "qualification": {
+    "win_x64": {
+      "backendVersion": "MSYS2 FreeType 2.15.0-1",
+      "packageOriginalPath": "D:/GIT/xlang-qualification/freetype-attachments/candidate-win-r1/freetype",
+      "manifest": {
+        "path": "D:/GIT/xlang-qualification/freetype-attachments/candidate-win-r1/freetype/xlang.package.json",
+        "sha256": "545323c2e277184ea7e7ce2c956ce97afe9947534dcc3aa6d9aa5d4fcde02c2b"
+      },
+      "runtimeSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "nativeSha256": {
+        "libbrotlicommon.dll": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436",
+        "libbrotlidec.dll": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8",
+        "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+        "libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "libglib-2.0-0.dll": "c893b2dabe90eccf80f0e39f10fd10dd7ab25f83c4a3b62c68c53a5a4cbf840c",
+        "libgraphite2.dll": "93953e4744bcfce9a7bc439b956544bc213095cb1349c3602a58370f32b25c18",
+        "libharfbuzz-0.dll": "982bdd069c942203b89830d9c0e8805e1d0c784a7c5bc1ff9991216e16b997eb",
+        "libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+        "libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+        "libpcre2-8-0.dll": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80",
+        "libpng16-16.dll": "28db7a8c6fcc579ce621729d27f1952324cd3a2b4e24da121611bb586346e732",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "xlang_freetype.dll": "d24a59e068ba8c8626ddd092fe9a72d29db9e1b7b99197790335de26c676d5e2",
+        "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+      },
+      "noticesSha256": {
+        "brotli-LICENSE": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+        "bzip2-LICENSE": "c6dbbf828498be844a89eaa3b84adbab3199e342eb5cb2ed2f0d4ba7ec0f38a3",
+        "freetype-FTL.TXT": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f",
+        "freetype-GPLv2.TXT": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18",
+        "gettext-runtime-COPYING": "7ef2cdfe58e0c0460657b6598b49af29d4e03c1e41cbaf0e1da1eb8ad74b95d0",
+        "gettext-runtime-intl-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "gettext-runtime-libasprintf-COPYING": "03133addae5b99a6148c538300e6d97074453089be1423b741bd081f18e2b298",
+        "gettext-runtime-libasprintf-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "glib2-COPYING": "fa6f36630bb1e0c571d34b2bbdf188d08495c9dbf58f28cac112f303fc1f58fb",
+        "graphite2-COPYING": "2c272829ff23f182c8bf7ea12fedea69b0ae148663123ed5240c117cb129c9c1",
+        "graphite2-LICENSE": "cab46cd45adbfea4b1d0f14b033c70062c73074fa0b56532c2f351576ddf455e",
+        "harfbuzz-COPYING": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+        "libgcc-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        "libgcc-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libiconv-COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libiconv-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "libiconv-libcharset-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "libiconv-README": "ff0400ffb0c3dace1a64012f4125f292a3fef58c5b8486c7f9ba0c01a0637f3c",
+        "libpng-LICENSE": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
+        "libstdc++-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        "libstdc++-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libwinpthread-COPYING": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177",
+        "pcre2-COPYING": "99272c55f3dcfa07a8a7e15a5c1a33096e4727de74241d65fa049fccfdd59507",
+        "pcre2-LICENCE.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "zlib-LICENSE": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+        "zstd-LICENSE": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+      },
+      "upstreamHeaders": {
+        "freetype.h": {
+          "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/include/freetype/freetype.h",
+          "bundledHeaderSha256": "7a343a0240598631b53adea94284d376979f42cf215e6ad7cfe932d96762497b"
+        },
+        "ftsystem.h": {
+          "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/include/freetype/ftsystem.h",
+          "bundledHeaderSha256": "9a41ef1877a9f5f7e5debbf0d701bd393e53e2ae36fb6c34faebf26b8cbc43f2"
+        },
+        "ftmodapi.h": {
+          "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/include/freetype/ftmodapi.h",
+          "bundledHeaderSha256": "1e526ff1f741cce96bf8d5e935bd9f1ba8db4afdd5c76f387ac54964b25d3fde"
+        }
+      },
+      "fixture": {
+        "afmSha256": "357745b3a9176db85b2025fb7c26bbf0acfd52f9914f49ea03c449cb16314e17",
+        "type1MasterSha256": "1cbe06eed770c1b55f03c1fd30bafe7fed42c25a18a553fa577b61b3f8c93836"
+      },
+      "targetedCases": [
+        {
+          "case": "examples/attachment.xl",
+          "check": true,
+          "jit": true,
+          "standaloneAot": true,
+          "aotExecutable": {
+            "path": "D:/GIT/xlang-qualification/freetype-attachments/candidate-win-r1/verification/examples-attachment.exe",
+            "sha256": "7205209034efdd2ab5c1effb0e1a3339318443c442ffe29271a0773ff7ef7446"
+          },
+          "jitOutput": {
+            "path": "D:/GIT/xlang-qualification/freetype-attachments/candidate-win-r1/verification/examples-attachment-jit.txt",
+            "sha256": "fc47d1ea5962e3cedadaead6913b088056940136c469617e2bbe6d854572d024"
+          },
+          "aotOutput": {
+            "path": "D:/GIT/xlang-qualification/freetype-attachments/candidate-win-r1/verification/examples-attachment-aot.txt",
+            "sha256": "fc47d1ea5962e3cedadaead6913b088056940136c469617e2bbe6d854572d024"
+          }
+        },
+        {
+          "case": "test/attachment.xl",
+          "check": true,
+          "jit": true,
+          "standaloneAot": true,
+          "aotExecutable": {
+            "path": "D:/GIT/xlang-qualification/freetype-attachments/candidate-win-r1/verification/test-attachment.exe",
+            "sha256": "93e5f37db2ff86076c78397ae46b637f3e23a8af7c75c78b4d79921105da90be"
+          },
+          "jitOutput": {
+            "path": "D:/GIT/xlang-qualification/freetype-attachments/candidate-win-r1/verification/test-attachment-jit.txt",
+            "sha256": "e77dbf253a74906d76a6a8ca8ca7e03419fed695355ecac4f7798b74a29d2179"
+          },
+          "aotOutput": {
+            "path": "D:/GIT/xlang-qualification/freetype-attachments/candidate-win-r1/verification/test-attachment-aot.txt",
+            "sha256": "e77dbf253a74906d76a6a8ca8ca7e03419fed695355ecac4f7798b74a29d2179"
+          }
+        }
+      ],
+      "nativeWitness": {
+        "passed": true,
+        "nativeAllocatorFailureInjection": true,
+        "sanitizers": [],
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-attachments/candidate-win-r1/verification/attachment-native.exe",
+          "sha256": "9b5c5608491934750bbaf1cd24673c2ed9eff9e34acd943f2a81f0a298bc9484"
+        }
+      },
+      "nonAsciiAttachmentPath": "\u5b57\u8ddd.afm",
+      "previousAotConsumer": {
+        "case": "test/lcd.xl from 2.15.0",
+        "passed": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-attachments/candidate-win-r1/verification/legacy-lcd.exe",
+          "sha256": "bd19b2a898bb67d3f409e17c9063909df934d3296cbaf01f45f7655f560c2a7e"
+        }
+      },
+      "nativeSymbols": {
+        "retained": 136,
+        "added": [
+          "xl_ft_attach_file",
+          "xl_ft_attach_stream",
+          "xl_ft_attachment_count",
+          "xl_ft_attachment_offset",
+          "xl_ft_attachment_write",
+          "xl_ft_attachment_written"
+        ]
+      },
+      "performance": {
+        "attachmentsPerSample": 10000,
+        "nativeNanosecondsPerCall": [
+          [
+            2209.69,
+            2158.64
+          ],
+          [
+            2400.66,
+            2084.57
+          ],
+          [
+            1944.37,
+            2530.29
+          ],
+          [
+            2466.18,
+            2621.29
+          ],
+          [
+            2108.29,
+            2389.78
+          ]
+        ],
+        "aotMillisecondsPerSample": [
+          [
+            44,
+            133
+          ],
+          [
+            44,
+            133
+          ],
+          [
+            38,
+            114
+          ],
+          [
+            49,
+            119
+          ],
+          [
+            42,
+            135
+          ]
+        ],
+        "medianNanosecondsPerCall": {
+          "nativeMemory": 2209.69,
+          "nativeCallback": 2389.78,
+          "xlangAotMemory": 4400,
+          "xlangAotCallback": 13300
+        }
+      }
+    },
+    "linux_x64": {
+      "backendVersion": "Ubuntu FreeType 2.14.2+dfsg-1ubuntu0.2",
+      "packageOriginalPath": "/var/tmp/xlang-freetype-attachments-r1.pqWb0T/packages/freetype",
+      "manifest": {
+        "path": "D:/GIT/xlang-qualification/freetype-attachments/linux-evidence/packages/freetype/xlang.package.json",
+        "sha256": "0254702927377c019f5e31057911b992b90a810b75e52b58ae1c6e69663efcec"
+      },
+      "runtimeSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "nativeSha256": {
+        "libfreetype.so.6": "36be278a8138d3e5773eb3f8491ff3fe73122a3051a9b36d1f86457ce0fad22d",
+        "libxlang_freetype.so": "d07dfc5c860787affca16915ac5dd7aed431b8a2507aedc58910f9112421dc0a"
+      },
+      "noticesSha256": {
+        "copyright": "8951319d2cbc54c13f091eaedff603f717026e5bf7788902ccd635a094d7a561"
+      },
+      "upstreamHeaders": {
+        "freetype.h": {
+          "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/include/freetype/freetype.h",
+          "bundledHeaderSha256": "28519f6bdbda31718a5ac2715ca0d3765b5594cad6ef20d0a817d780d6a4ae79"
+        },
+        "ftsystem.h": {
+          "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/include/freetype/ftsystem.h",
+          "bundledHeaderSha256": "4a9199b81f22cc6b4b8f38b4a1d511d3142d5f8244f0ded5d84a8348d4fc9907"
+        },
+        "ftmodapi.h": {
+          "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/include/freetype/ftmodapi.h",
+          "bundledHeaderSha256": "73b25b863225d20ced1e2be028106ab71a46ca951c6e9c252a0cc71a23ee765b"
+        }
+      },
+      "fixture": {
+        "afmSha256": "357745b3a9176db85b2025fb7c26bbf0acfd52f9914f49ea03c449cb16314e17",
+        "type1MasterSha256": "1cbe06eed770c1b55f03c1fd30bafe7fed42c25a18a553fa577b61b3f8c93836"
+      },
+      "targetedCases": [
+        {
+          "case": "examples/attachment.xl",
+          "check": true,
+          "jit": true,
+          "standaloneAot": true,
+          "aotExecutable": {
+            "path": "D:/GIT/xlang-qualification/freetype-attachments/linux-evidence/verification/examples-attachment",
+            "sha256": "32dee343bba2e23ee0622d7373f5b4334a8deee5e126de1dab7c5f8ee4043dee"
+          },
+          "jitOutput": {
+            "path": "D:/GIT/xlang-qualification/freetype-attachments/linux-evidence/verification/examples-attachment-jit.txt",
+            "sha256": "0700364f1477e9bce6557f64b4ff1a9c34627301881bc9f9daba514a8c2fd048"
+          },
+          "aotOutput": {
+            "path": "D:/GIT/xlang-qualification/freetype-attachments/linux-evidence/verification/examples-attachment-aot.txt",
+            "sha256": "0700364f1477e9bce6557f64b4ff1a9c34627301881bc9f9daba514a8c2fd048"
+          }
+        },
+        {
+          "case": "test/attachment.xl",
+          "check": true,
+          "jit": true,
+          "standaloneAot": true,
+          "aotExecutable": {
+            "path": "D:/GIT/xlang-qualification/freetype-attachments/linux-evidence/verification/test-attachment",
+            "sha256": "d3cadba9e13f0c23cbfa3b394c9e3655e1273f77a4765bd03a401159015a5d1d"
+          },
+          "jitOutput": {
+            "path": "D:/GIT/xlang-qualification/freetype-attachments/linux-evidence/verification/test-attachment-jit.txt",
+            "sha256": "93a5e59581a18d2052e4877f91d842cedfda9764477fca163cb9a5f1e3a93b8d"
+          },
+          "aotOutput": {
+            "path": "D:/GIT/xlang-qualification/freetype-attachments/linux-evidence/verification/test-attachment-aot.txt",
+            "sha256": "93a5e59581a18d2052e4877f91d842cedfda9764477fca163cb9a5f1e3a93b8d"
+          }
+        }
+      ],
+      "nativeWitness": {
+        "passed": true,
+        "nativeAllocatorFailureInjection": true,
+        "sanitizers": [
+          "address",
+          "undefined",
+          "leak"
+        ],
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-attachments/linux-evidence/verification/attachment-native",
+          "sha256": "4a839a15fdd1717c556c1943364aa1579bc34985811776d4cf157d7d33fd52b9"
+        }
+      },
+      "nonAsciiAttachmentPath": "\u5b57\u8ddd.afm",
+      "previousAotConsumer": {
+        "case": "test/lcd.xl from 2.15.0",
+        "passed": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-attachments/linux-evidence/verification/legacy-lcd",
+          "sha256": "97c8ce91a4c8ccf901781f8c272783badc382b816d56056679be1c4f6e2dbc87"
+        }
+      },
+      "nativeSymbols": {
+        "retained": 136,
+        "added": [
+          "xl_ft_attach_file",
+          "xl_ft_attach_stream",
+          "xl_ft_attachment_count",
+          "xl_ft_attachment_offset",
+          "xl_ft_attachment_write",
+          "xl_ft_attachment_written"
+        ]
+      },
+      "performance": {
+        "attachmentsPerSample": 10000,
+        "nativeNanosecondsPerCall": [
+          [
+            2058.21,
+            1983.28
+          ],
+          [
+            2624.82,
+            2008.56
+          ],
+          [
+            1887.61,
+            1947.8
+          ],
+          [
+            2101.94,
+            2181.41
+          ],
+          [
+            2192.9,
+            2166.32
+          ]
+        ],
+        "aotMillisecondsPerSample": [
+          [
+            23,
+            84
+          ],
+          [
+            35,
+            94
+          ],
+          [
+            33,
+            101
+          ],
+          [
+            34,
+            87
+          ],
+          [
+            33,
+            111
+          ]
+        ],
+        "medianNanosecondsPerCall": {
+          "nativeMemory": 2101.94,
+          "nativeCallback": 2008.56,
+          "xlangAotMemory": 3300,
+          "xlangAotCallback": 9400
+        }
+      }
+    }
+  },
+  "adaptation": [
+    "Windows attachments reuse the existing UTF-8 to wide-path stream and close the FILE on return. POSIX filename attachment calls FT_Attach_File.",
+    "The memory path borrows the bytes and constructs FT_Open_Args on the stack. The callback path keeps a native stream and per-read counters for bounds and first error, and copies each provided slice into the backend destination.",
+    "The face checks a callback state bit at normal entry and rejects mutation or closure from its attachment callbacks. The test covers thrown read and close errors, expired request objects, and cleanup after allocation failure.",
+    "A Type 1 attach may discard earlier metrics once parsing starts. Failure to open the source before dispatch preserves them. Tests confirm native replacement behavior and verify successful reattachment.",
+    "The performance witness repeatedly attaches one already loaded AFM using memory or a callback. It includes the caller loop and native parse, and excludes filesystem and cold-start costs. Other regression processes were active on the host."
+  ],
+  "performanceInputs": [
+    {
+      "path": "D:/GIT/xlang-qualification/freetype-attachments/attachment-perf-native.c",
+      "sha256": "d5cb6c2b162d5439b6ec2af48b5d21d564e03740eff62eb11401ef101ed24730"
+    },
+    {
+      "path": "D:/GIT/xlang-qualification/freetype-attachments/attachment-perf-input.xl",
+      "sha256": "e10c37fbd62bc4eb9d7fbcabc3a893bf3775d2c2acfd4187f9016c048beea044"
+    }
+  ],
+  "regressionChecker": {
+    "sha256": "ced1ea0fd748f58eff82dfb24ba5c0bf4b8733e182b383342cca3267e1495b74",
+    "numericTraceLines": {
+      "test/computations.xl": 41,
+      "test/lcd.xl": 43
+    },
+    "jitAotOutputEquality": true,
+    "correctedPreviousCandidate": "The 2.15.0 suite originally expected only a success marker for native check traces. The corrected checker requires numeric lines, the marker, and equality between JIT and standalone output."
+  },
+  "pendingFullRegression": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}
