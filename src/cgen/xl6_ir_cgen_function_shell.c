@@ -260,6 +260,7 @@ static int xl6IrCgenEmitHostBindings(
             "    return &api;\n}\n\n", out);
     xl6OutputPuts("#if defined(_WIN32) && defined(XL6_BUILD_SHARED)\n"
         "extern bool xrtRuntimeRetireThreadStorage(void);\n"
+        "extern bool xl6BorrowedFlsRetireV1(void);\n"
         "/* Host must stop all entry/callback admission and release external\n"
         " * resources before this terminal call; not a module reset operation. */\n"
         "XLIR_C_API int xl_script_runtime_retire_checked(void)\n"
@@ -270,7 +271,7 @@ static int xl6IrCgenEmitHostBindings(
         "        if (!xl_script_module_unit_checked()) return 0;\n"
         "        phase = 1;\n"
         "    }\n"
-        "    if (!xrtRuntimeRetireThreadStorage()) return 0;\n"
+        "    if (!xrtRuntimeRetireThreadStorage() || !xl6BorrowedFlsRetireV1()) return 0;\n"
         "    phase = 2; return 1;\n"
         "}\n"
         "#endif\n\n", out);

@@ -3,7 +3,9 @@
 #include <stdlib.h>
 #if defined(_WIN32)
 #include <windows.h>
+#include "src/api/xl_foreign_error.h"
 static DWORD contextKeys[XL6_FOREIGN_CONTEXT_KEY_COUNT_V1];
+static XL6_BorrowedFlsKey contextRegistrations[XL6_FOREIGN_CONTEXT_KEY_COUNT_V1];
 #define CONTEXT_GET(key) FlsGetValue(contextKeys[key])
 #define CONTEXT_SET(key,value) (FlsSetValue(contextKeys[key],value)!=0)
 #else
@@ -34,7 +36,7 @@ static bool initialize(void* unused)
     (void)unused;unsigned count=0;
     for(;count<XL6_FOREIGN_CONTEXT_KEY_COUNT_V1;++count){
 #if defined(_WIN32)
-        contextKeys[count]=FlsAlloc(NULL);
+        contextKeys[count]=xl6BorrowedFlsAllocateV1(&contextRegistrations[count]);
         if(contextKeys[count]==FLS_OUT_OF_INDEXES)break;
 #else
         if(pthread_key_create(&contextKeys[count],NULL))break;
@@ -44,7 +46,7 @@ static bool initialize(void* unused)
     while(count){
         --count;
 #if defined(_WIN32)
-        if(!FlsFree(contextKeys[count]))abort();
+        if(!xl6BorrowedFlsFreeV1(&contextRegistrations[count]))abort();
 #else
         if(pthread_key_delete(contextKeys[count]))abort();
 #endif

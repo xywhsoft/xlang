@@ -2613,6 +2613,14 @@ static int xlCompileUnitToExternalOutputWithC(
         (const char* const*)unit->importDeps.runtimeSymbols.items,unit->importDeps.runtimeSymbols.count)){
         xlSetError(ctx,"package declares an unknown resident runtime symbol");goto cleanup;
     }
+#if defined(_WIN32)
+    if (outputType==TCC_OUTPUT_DLL) {
+        const char* retirement[] = {"xl6BorrowedFlsRetireV1"};
+        if (!xl6ArtifactRuntimeRequireSymbols(&artifactRuntime,retirement,1)) {
+            xlSetError(ctx,"cannot select DLL runtime retirement support");goto cleanup;
+        }
+    }
+#endif
     if ((artifactRuntime.hostAbi & XL6_ARTIFACT_HOST_XLANG_RUNTIME_V1) &&
         !(unit->importDeps.features & (XL6_IMPORT_FEATURE_XLANG_RUNTIME | XL6_IMPORT_FEATURE_XLANG_COMPILER))) {
         xlSetError(ctx,"artifact requires the declared embedded xlang runtime host ABI");goto cleanup;

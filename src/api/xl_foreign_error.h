@@ -47,6 +47,22 @@ typedef xl6_foreign_error_scope xl6_error_scope;
 extern "C" {
 #endif
 
+#if defined(_WIN32)
+/* Static registrations for callback-free borrowed FLS keys, owned by this
+ * runtime image. The actual FLS index is cached by each hot-path caller. */
+typedef struct XL6_BorrowedFlsKey {
+    struct XL6_BorrowedFlsKey* next;
+    uint32_t index;
+    bool registered;
+} XL6_BorrowedFlsKey;
+uint32_t xl6BorrowedFlsAllocateV1(XL6_BorrowedFlsKey* key);
+/* Roll back a slot whose initializer has not published the index. */
+bool xl6BorrowedFlsFreeV1(XL6_BorrowedFlsKey* key);
+/* Terminal only, after caller quiescence and successful XRT retirement.
+ * No callbacks, XRT diagnostics, or loader-lock entry. False permits retry. */
+bool xl6BorrowedFlsRetireV1(void);
+#endif
+
 XL6_FOREIGN_API bool xl6ErrorScopeBegin(xl6_error_scope* scope);
 /* Finalization joins an already escaping outcome instead of handling it.
  * Inherit the immediate parent's first failure (including a NULL diagnostic),

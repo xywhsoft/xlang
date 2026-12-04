@@ -1,12 +1,68 @@
 """Shared output accepts dependency initialization, but rejects program entries.
 
 Uses the actual full compiler/TCC/runtime, a shared transitive dependency and
-two calls into the resulting DLL/so followed by checked module retirement.
+two calls per image followed by checked retirement and repeated Windows unload.
 No UI, GPU or network operation executes.
 """
 from pathlib import Path
 import argparse, hashlib, json, os, shutil, subprocess, sys, time
 from full_compiler_qualification import verify_full_compiler
+
+
+SHARED_HOST = """\
+import _ctypes
+import ctypes
+import os
+import sys
+
+
+def exercise():
+    lib = ctypes.CDLL(sys.argv[1])
+    lib.xl_script_module_init.argtypes = [ctypes.c_void_p]
+    lib.xl_script_module_init.restype = ctypes.c_int
+    assert lib.xl_script_module_init(None) == 1
+    assert lib.xl_script_module_init(None) == 1
+    lib.shared_check.restype = ctypes.c_int64
+    assert lib.shared_check() == 50
+    assert lib.shared_check() == 50
+    if os.name == 'nt':
+        retire = lib.xl_script_runtime_retire_checked
+        retire.argtypes = []
+        retire.restype = ctypes.c_int
+        assert retire() == 1 and retire() == 1
+        _ctypes.FreeLibrary(lib._handle)
+    else:
+        lib.xl_script_module_unit_checked.restype = ctypes.c_int
+        assert lib.xl_script_module_unit_checked() == 1
+        _ctypes.dlclose(lib._handle)
+
+
+exercise()  # Warm loader/CRT state before comparing available FLS indices.
+if os.name == 'nt':
+    win = ctypes.WinDLL('kernel32', use_last_error=True)
+    win.FlsAlloc.argtypes = [ctypes.c_void_p]
+    win.FlsAlloc.restype = ctypes.c_uint32
+    win.FlsFree.argtypes = [ctypes.c_uint32]
+    win.FlsFree.restype = ctypes.c_int
+
+    def available_indices():
+        indices = []
+        try:
+            for _ in range(16):
+                index = win.FlsAlloc(None)
+                assert index != 0xffffffff
+                indices.append(index)
+            return sorted(indices)
+        finally:
+            for index in reversed(indices):
+                assert win.FlsFree(index)
+
+    before = available_indices()
+    for cycle in range(8):
+        exercise()
+        after = available_indices()
+        assert after == before, (cycle, before, after)
+"""
 
 
 def main():
@@ -60,15 +116,7 @@ def main():
         library = out / ('shared.dll' if os.name == 'nt' else 'shared.so')
         run('build', [compiler, 'build', good, '--shared', '-o', library])
         host = out / 'host.py'
-        host.write_text('import ctypes,sys\nlib=ctypes.CDLL(sys.argv[1])\n'
-                        'lib.xl_script_module_init.argtypes=[ctypes.c_void_p]\n'
-                        'lib.xl_script_module_init.restype=ctypes.c_int\n'
-                        'assert lib.xl_script_module_init(None)==1\n'
-                        'assert lib.xl_script_module_init(None)==1\n'
-                        'lib.shared_check.restype=ctypes.c_int\n'
-                        'assert lib.shared_check()==50\nassert lib.shared_check()==50\n'
-                        'lib.xl_script_module_unit_checked.restype=ctypes.c_int\n'
-                        'assert lib.xl_script_module_unit_checked()==1\n', encoding='utf-8')
+        host.write_text(SHARED_HOST, encoding='utf-8')
         run('execute-twice-and-retire', [sys.executable, '-B', host, library])
         program = out / 'program.xl'
         program.write_text('import left\nimport right\nfrom dep import count as directCount\nfunc main(...) as int\n assert left.count()==3 and right.count()==3 and directCount()==2\n println("DEPENDENCY_INIT_ONCE_OK")\n return 0\nend\n', encoding='utf-8')
