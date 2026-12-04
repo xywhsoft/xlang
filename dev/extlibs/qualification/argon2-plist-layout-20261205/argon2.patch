@@ -1,0 +1,12 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -365 +365 @@ end</pre></div></div>
+-    <div class="code-block"><div class="code-header"><span>终端</span></div><div class="code-body"><pre>cd release
++    <div class="code-block"><div class="code-header"><span>终端</span></div><div class="code-body"><pre>cd release/win_x64
+diff --git a/readme.md b/readme.md
+--- a/readme.md
++++ b/readme.md
+@@ -141 +141 @@ PHC专项也已进入默认联合门禁，分配钩子只在独立原生进程
+-根目录执行`release/xl.exe run release/extlibs/argon2/examples/phc_policy.xl`。
++根目录执行`release/win_x64/xl.exe run release/win_x64/extlibs/argon2/examples/phc_policy.xl`。

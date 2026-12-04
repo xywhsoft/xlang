@@ -1,0 +1,154 @@
+{
+  "schema": "xlang-extlib-release-materialization-1",
+  "date": "2026-12-05",
+  "platforms": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "scope": "Qualify Argon2 and plist in the current release layout. Construct the plist date fixture through XRT and preserve the independent Python expectation. No production implementation changes.",
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "windowsFirstAttempt": {
+    "path": "F:/xlang-validation/argon2-plist-layout-20261205/windows-results.json",
+    "bytes": 15510,
+    "sha256": "425b059a27ba4f6381c59861f99152a226793d5329be2cd30765b2599a2fe1e5"
+  },
+  "plistLinuxFirstAttempt": {
+    "path": "F:/xlang-validation/argon2-plist-layout-20261205/new-linux-plist.log",
+    "bytes": 1403,
+    "sha256": "988c413f9c972188167d37e7c97c5e44830302810a285bc36a93fe9964638a22"
+  },
+  "sourceXrtAfterQualification": {
+    "sha256": "a1822e5ef394f989927304531e90fd9a432ff84dd991fb7e19c49c2f63f5ed06",
+    "windows": {
+      "path": "F:/xlang-validation/argon2-plist-layout-20261205/native-xrt-windows.log",
+      "bytes": 6585,
+      "sha256": "6e7e867fdc2b0b6192b92ff85d75aff56c00c959253e4a35bd45368a3cc28d46"
+    },
+    "linux": {
+      "path": "F:/xlang-validation/argon2-plist-layout-20261205/native-xrt-linux.log",
+      "bytes": 6216,
+      "sha256": "48d234273b37ce50d152e3eb66492c37c20d5dccea78ff62e96027a8bad7d11f"
+    }
+  },
+  "linuxInstalledExamples": {
+    "path": "F:/xlang-validation/argon2-plist-layout-20261205/installed-examples.json",
+    "bytes": 5617,
+    "sha256": "5399716b89844dbdda9ebfdd55af90b6fc017be1130553f49c38190fdfed77bd"
+  },
+  "windowsInstalledExamples": {
+    "path": "F:/xlang-validation/argon2-plist-layout-20261205/installed-windows-examples.json",
+    "bytes": 3899,
+    "sha256": "2438128689d620bb0fecdee2c8808af15ed86856f11ba636491d97fb2e902253"
+  },
+  "imagehashDependencyProbe": {
+    "path": "F:/xlang-validation/argon2-plist-layout-20261205/imagehash-dependency-status.txt",
+    "bytes": 656,
+    "sha256": "486c91721785f31c1b875a5c95bdfd0b98c92e7948b9b2fc13ca61815ea20faf"
+  },
+  "packages": {
+    "argon2": {
+      "status": "G",
+      "windowsLegacy": {
+        "path": "F:/xlang-validation/argon2-plist-layout-20261205/old-windows-argon2.log",
+        "bytes": 432,
+        "sha256": "bac35d55ce5fe50b29192ca18727630b77035386bb4a81adde4121eed893e578"
+      },
+      "linuxLegacy": {
+        "path": "F:/xlang-validation/argon2-plist-layout-20261205/old-linux-argon2.log",
+        "bytes": 1048,
+        "sha256": "6d677e06264c197496a69cbeb929e33f8895b2ada0820d0e833aab5c296f65da"
+      },
+      "windowsGate": {
+        "path": "F:/xlang-validation/argon2-plist-layout-20261205/windows-final-argon2.json",
+        "bytes": 2986,
+        "sha256": "2d181f9993ff1773dcc2c52daf3a0eae6d7670af39951f605d9c3a5644122bd2"
+      },
+      "linuxGate": {
+        "path": "F:/xlang-validation/argon2-plist-layout-20261205/final-linux-argon2.log",
+        "bytes": 9922,
+        "sha256": "630219952f7ea7f94c05e309daa566aaa4f56e7c67f8af6c822dfd11f5527a70"
+      },
+      "linuxInputs": {
+        "path": "F:/xlang-validation/argon2-plist-layout-20261205/argon2.final-before.sha256",
+        "bytes": 276882,
+        "sha256": "b8b51fcb45e2e7b8f677b7e646755e3168303ebf3915c10d115826b61a616833"
+      },
+      "sourceArchive": {
+        "path": "F:/xlang-validation/argon2-plist-layout-20261205/delivery-verified/argon2.zip",
+        "bytes": 80862,
+        "sha256": "4a156e9ebcacb9617327f51b976a4a6c8af6fc73c96222d7ae5b677e5d065e6e"
+      },
+      "packagePatch": {
+        "path": "dev/extlibs/qualification/argon2-plist-layout-20261205/argon2.patch",
+        "bytes": 719,
+        "sha256": "91cd8cebd78febd4c9cf840ae1fbd11519bf505c6b7e32181b51f31ee6b97903"
+      },
+      "offlineDetail": {
+        "path": "F:/xlang-validation/argon2-plist-layout-20261205/delivery-verified/site/extlibs/argon2.html",
+        "bytes": 34741,
+        "sha256": "b3de6fb5215bc632226d53630d136b7a8fe72a0ea12a77f1c6b4bedad6bb2ed3"
+      },
+      "installedLinuxExamplesPassed": true,
+      "installedWindowsExamplesPassed": true
+    },
+    "plist": {
+      "status": "G",
+      "windowsLegacy": {
+        "path": "F:/xlang-validation/argon2-plist-layout-20261205/old-windows-plist.log",
+        "bytes": 565,
+        "sha256": "a242104b9979435488c22fc46a394cb029525884852aa80445c515f73fc22ed3"
+      },
+      "linuxLegacy": {
+        "path": "F:/xlang-validation/argon2-plist-layout-20261205/old-linux-plist.log",
+        "bytes": 872,
+        "sha256": "558f208c47c34d7e02497e18581c96b01dfb45db58f2c4cb9bc6f2cbe9b696af"
+      },
+      "windowsGate": {
+        "path": "F:/xlang-validation/argon2-plist-layout-20261205/windows-final-plist.json",
+        "bytes": 18934,
+        "sha256": "86efb7e6017fca8e15f1d1a7fc6fd025781c4e6cb4a0f26b5e5848471fd1b1c2"
+      },
+      "linuxGate": {
+        "path": "F:/xlang-validation/argon2-plist-layout-20261205/final-linux-plist.log",
+        "bytes": 946,
+        "sha256": "2a03f676d2050c41b129de298072d52f5d1cfe1d8956554d872f0e763a6bb137"
+      },
+      "linuxInputs": {
+        "path": "F:/xlang-validation/argon2-plist-layout-20261205/plist.final-before.sha256",
+        "bytes": 291724,
+        "sha256": "45bb43d6cebb6680c7c02215fa738bf7fd05d6546acddc2e6a10ea9e477fd88a"
+      },
+      "sourceArchive": {
+        "path": "F:/xlang-validation/argon2-plist-layout-20261205/delivery-verified/plist.zip",
+        "bytes": 83990,
+        "sha256": "5ddafe6524c3d3fd9b306837d8804086bb27395b0624b4c02034c8b1598b3bc4"
+      },
+      "packagePatch": {
+        "path": "dev/extlibs/qualification/argon2-plist-layout-20261205/plist.patch",
+        "bytes": 22272,
+        "sha256": "b5f4558fb2a59428659766a4462379fec8c43f1ab2f83d2316aea501c96ce6b1"
+      },
+      "offlineDetail": {
+        "path": "F:/xlang-validation/argon2-plist-layout-20261205/delivery-verified/site/extlibs/plist.html",
+        "bytes": 6769,
+        "sha256": "c317ea7bd99d8e58a79aaf9082ba091aac19ef51f37dcf2ae5e1f13090fcf927"
+      },
+      "installedLinuxExamplesPassed": true,
+      "installedWindowsExamplesPassed": true
+    }
+  },
+  "centralExamplesPatch": {
+    "path": "dev/extlibs/qualification/argon2-plist-layout-20261205/central-examples.patch",
+    "bytes": 2822,
+    "sha256": "ee6b8834037e54f5f281bc3e11b18fc253f2ca32f6f2d32ca3f5f9c84aacfbbd"
+  },
+  "isolatedJointGatePatch": {
+    "path": "dev/extlibs/qualification/argon2-plist-layout-20261205/joint-test-fixture.patch",
+    "bytes": 8291,
+    "sha256": "232dcafb2869496a34ef5d7065218756ba33f225d7aefdbd4230ef46d81f837c",
+    "note": "Kept for replay only; not applied to the repository shared guard, joint allocation fixture, or installed Bloom example."
+  }
+}

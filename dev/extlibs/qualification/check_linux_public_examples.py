@@ -12,6 +12,7 @@ import tempfile
 
 # 元组为 XL、C；相对路径以包的 examples 或发布目录的 examples 开头。
 EXAMPLES = {
+    "argon2": ("phc_policy.xl", "phc_policy_c.c"),
     "barcode": ("examples/extlibs/graphics/barcode.xl", "barcode.c"),
     "color": ("theme.xl", "theme_c.c"),
     "css": ("audit.xl", "audit_c.c"),
@@ -26,6 +27,7 @@ EXAMPLES = {
     "geohash": ("dateline.xl", "dateline_c.c"),
     "langdetect": ("review_queue.xl", "review_queue_c.c"),
     "pinyin": ("search_keys.xl", "search_keys_c.c"),
+    "plist": ("portable_state.xl", "portable_state_c.c"),
     "qr": ("examples/extlibs/graphics/qr.xl", "examples/extlibs/graphics/qr_c.c"),
     "slugify": ("examples/extlibs/data_format/slugify.xl", "slugify_c.c"),
     "totp": ("examples/extlibs/crypto/totp.xl", "totp_c.c"),
@@ -94,7 +96,8 @@ def main():
         for lang, item in zip(("xl", "c"), EXAMPLES[name]):
             example = root / item if item.startswith("examples/") else package / "examples" / item
             launch = [example.relative_to(root)]
-            if lang == "c":
+            # plist 的纯 C 范例直接包含整个所需 XML/二进制实现，不使用语言桥。
+            if lang == "c" and name != "plist":
                 launch.extend(c_sources(package, example, root))
             target = work / f"{name}-{lang}"
             jit = run([xl, "run", *launch, *(["--", *arguments] if arguments else [])], root, env)

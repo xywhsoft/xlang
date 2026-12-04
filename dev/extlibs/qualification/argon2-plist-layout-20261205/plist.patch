@@ -1,0 +1,250 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -42 +42 @@ plist.UID id = plist.uid(42)</code></pre>
+-    <p>二进制值和键可含 NUL，文件路径不可含嵌入 NUL；解析和写出均有可配置的资源上限。C 限额中的 0 表示不限制；传入 C 选项结构时须先调用 <code>xrtPlistOptionsInit</code>，外层或内嵌资源限额的版本、长度无效、保留字段或未支持的策略标志非零会报 <code>ARGUMENT</code>，不会回退到默认限额。读取、分配、限额、格式错误分别报告，不把失败混作格式错误。拥有型 Reader/Writer 在退出时关闭；正文成功但关闭失败时报告 <code>IO</code>，借用型流由调用方关闭。保存先完成序列化，再通过 XRT 原子替换目标，失败不先截断旧文件。XML 实数固定使用点号小数，不受进程区域设置影响；XML 日期只写整秒 UTC，带微秒的 time 会报错；binary plist 可以保存可精确往返的微秒时间，对无法精确表示的极值也会报错，不静默舍入。C API 见包内 <code>include/xrt_plist.h</code>，文档和输出缓冲由调用方释放。</p>
++    <p>二进制值和键可含 NUL，文件路径不可含嵌入 NUL；解析和写出均有可配置的资源上限。C 限额中的 0 表示不限制；传入 C 选项结构时须先调用 <code>xrtPlistOptionsInit</code>，外层或内嵌资源限额的版本、长度无效、保留字段或未支持的策略标志非零会报 <code>ARGUMENT</code>，不会回退到默认限额。读取、分配、限额、格式错误分别报告，不把失败混作格式错误。拥有型 Reader/Writer 在退出时关闭；正文成功但关闭失败时报告 <code>IO</code>，借用型流由调用方关闭。保存先完成序列化，再通过 XRT 原子替换目标，失败不先截断旧文件。XML 实数固定使用点号小数，不受进程区域设置影响；XML 日期只写整秒 UTC，非整秒的 time 会报错；binary plist 可以保存可精确往返的毫秒时间，对无法精确表示的极值也会报错，不静默舍入。C API 见包内 <code>include/xrt_plist.h</code>，文档和输出缓冲由调用方释放。</p>
+@@ -46 +46 @@ plist.UID id = plist.uid(42)</code></pre>
+-    <p>C <code>uint64_t</code> 与 XLang <code>uint64</code> 直接对应，限额、字节长度和 UID 在 Linux LP64 下保持同一原型。双语范例先生成无 UID 的 XML，再生成含 UID(42) 的 binary；两平台均由 Python <code>plistlib</code> 独立读取 C、JIT 和 AOT 的产物。日期秒数与微秒分开换算；XML 数值使用 XRT 严格解析，Base64 数据使用 XRT 严格解码。旧发布物的 AOT 缺符号和序列策略阻断不再作为当前结论。</p>
++    <p>C <code>uint64_t</code> 与 XLang <code>uint64</code> 直接对应，限额、字节长度和 UID 在 Linux LP64 下保持同一原型。双语范例先生成无 UID 的 XML，再生成含 UID(42) 的 binary；两平台均由 Python <code>plistlib</code> 独立读取 C、JIT 和 AOT 的产物。日期秒数与毫秒分开换算；XML 数值使用 XRT 严格解析，Base64 数据使用 XRT 严格解码。旧发布物的 AOT 缺符号和序列策略阻断不再作为当前结论。</p>
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -98 +98 @@ XML `<real>` 使用区域无关的点号十进制；即使进程设置了逗号
+-Apple XML plist 的日期文本按整秒 UTC 写出；带微秒的 XRT `time` 在 XML 模式报 `PlistError`，不会静默截断。需要保存微秒时使用 binary plist；它按 2001 年起的 IEEE 754 double 秒数存储，只有写出后能精确还原为原 XRT 微秒值才成功，否则也报 `PlistError`，不承诺任意极值时间都无损。XML 读取器仍可解析 RFC 3339 日期文本；写出遵循 [Apple 的整秒格式](https://github.com/apple-oss-distributions/CF/blob/main/CFPropertyList.c)。
++Apple XML plist 的日期文本按整秒 UTC 写出；不是整秒的 XRT `time` 在 XML 模式报 `PlistError`，不会静默截断。需要保存毫秒时使用 binary plist；它按 2001 年起的 IEEE 754 double 秒数存储，只有写出后能精确还原为原 XRT 毫秒值才成功，否则也报 `PlistError`，不承诺任意极值时间都无损。XML 读取器仍可解析 RFC 3339 日期文本；写出遵循 [Apple 的整秒格式](https://github.com/apple-oss-distributions/CF/blob/main/CFPropertyList.c)。
+@@ -123,2 +123,2 @@ XLang 的 `dumps`/`dump` 在构造原生文档时即检查节点总数、每个
+-- Windows：`powershell -File release/extlibs/plist/test/check.ps1`，包含 C/XL 边界、双语范例同输出、`plistlib` 独立格式验证、最小导入与公开范例 AOT；`-SkipAot` 仅用于 C/JIT 快测，不代表发布验收。
+-- Linux：`sh release/extlibs/plist/test/check.sh`，以 ASan/UBSan 检查 C 本体与桥接层，另用内嵌 TCC 执行同一份 C 日期测试、运行包内 XLang 边界/分配测试，核对双语范例输出，并由 Python 标准库读取四份范例产物。
++- Windows：`powershell -File release/win_x64/extlibs/plist/test/check.ps1`，包含 C/XL 边界、双语范例同输出、`plistlib` 独立格式验证、最小导入与公开范例 AOT；`-SkipAot` 仅用于 C/JIT 快测，不代表发布验收。
++- Linux：`sh release/win_x64/extlibs/plist/test/check.sh`，以 ASan/UBSan 检查 C 本体与桥接层，另用内嵌 TCC 执行同一份 C 日期测试、运行包内 XLang 边界/分配测试，核对双语范例输出，并由 Python 标准库读取四份范例产物。
+@@ -134,3 +134,3 @@ Python 标准库 `plistlib` 可独立读取双语范例产生的 XML/binary plis
+-.\release\xl.exe run release\examples\extlibs\plist.xl -- build\test\plist_example_xl.xml build\test\plist_example_xl.bplist
+-.\release\xl.exe run release\examples\extlibs\plist_c.c -- build\test\plist_example_c.xml build\test\plist_example_c.bplist
+-python release\extlibs\plist\test\check_external.py build\test\plist_example_c.xml build\test\plist_example_xl.xml build\test\plist_example_c.bplist build\test\plist_example_xl.bplist
++.\release\win_x64\xl.exe run release\examples\extlibs\plist.xl -- build\test\plist_example_xl.xml build\test\plist_example_xl.bplist
++.\release\win_x64\xl.exe run release\examples\extlibs\plist_c.c -- build\test\plist_example_c.xml build\test\plist_example_c.bplist
++python release\win_x64\extlibs\plist\test\check_external.py build\test\plist_example_c.xml build\test\plist_example_xl.xml build\test\plist_example_c.bplist build\test\plist_example_xl.bplist
+diff --git a/test/check_binary_fixtures.py b/test/check_binary_fixtures.py
+--- a/test/check_binary_fixtures.py
++++ b/test/check_binary_fixtures.py
+@@ -15 +15,4 @@ for index, value in enumerate(expected):
+-    actual = plistlib.loads(data)
++    try:
++        actual = plistlib.loads(data)
++    except plistlib.InvalidFileException as error:
++        raise AssertionError(f"binary fixture {index}: invalid plist") from error
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -5,2 +5,2 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -17 +17 @@ foreach ($package in @('plist', 'xml.dom', 'xml.sax', '_expat')) {
+-    $inputs += Get-ChildItem (Join-Path $root "release/extlibs/$package") -Recurse -File |
++    $inputs += Get-ChildItem (Join-Path $root "release/win_x64/extlibs/$package") -Recurse -File |
+@@ -20,3 +20,3 @@ foreach ($package in @('plist', 'xml.dom', 'xml.sax', '_expat')) {
+-$inputs += @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll', 'lib/xrt/xrt.h',
+-    'lib/xruntime/xruntime.h', 'release/include/xrt_decl.h', 'release/include/xruntime_decl.h',
+-    'release/include/xl_extlib_abi.h', 'tools/run_extlib_c.ps1', 'test/cases/extlib_plist.xl',
++$inputs += @('release/win_x64/xl.exe', 'release/win_x64/xl.dll', 'release/win_x64/xlc.dll', 'lib/xrt/xrt.h',
++    'lib/xruntime/xruntime.h', 'release/win_x64/include/xrt_decl.h', 'release/win_x64/include/xruntime_decl.h',
++    'release/win_x64/include/xl_extlib_abi.h', 'tools/run_extlib_c.ps1', 'test/cases/extlib_plist.xl',
+@@ -24 +24 @@ $inputs += @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll', 'lib/xrt/xrt
+-    'release/examples/extlibs/plist.xl', 'release/examples/extlibs/plist_c.c') |
++    'release/win_x64/examples/extlibs/data_format/plist.xl', 'release/win_x64/examples/extlibs/data_format/plist_c.c') |
+@@ -60 +60 @@ try {
+-    $null = Run 'C runtime compile' $gcc ($flags + @('-c','release/extlibs/plist/test/runtime.c','-o',$runtime))
++    $null = Run 'C runtime compile' $gcc ($flags + @('-c','release/win_x64/extlibs/plist/test/runtime.c','-o',$runtime))
+@@ -63 +63 @@ try {
+-        $null = Run "C $name compile" $gcc ($flags + @("release/extlibs/plist/test/test_$name.c",$runtime) + $links + @('-o',$target))
++        $null = Run "C $name compile" $gcc ($flags + @("release/win_x64/extlibs/plist/test/test_$name.c",$runtime) + $links + @('-o',$target))
+@@ -78 +78 @@ try {
+-    $null = Run 'Python binary fixture values' $python @('-I','release/extlibs/plist/test/check_binary_fixtures.py',$oracle)
++    $null = Run 'Python binary fixture values' $python @('-I','release/win_x64/extlibs/plist/test/check_binary_fixtures.py',$oracle)
+@@ -80 +80 @@ try {
+-        $path = "release/extlibs/plist/test/$source"
++        $path = "release/win_x64/extlibs/plist/test/$source"
+@@ -89,2 +89,2 @@ try {
+-    $null = Run 'C TCC threads' $xl @('run','release/extlibs/plist/test/test_cold_state.c','--','threads')
+-    $coldScript = 'release/extlibs/plist/test/cold_start.xl'
++    $null = Run 'C TCC threads' $xl @('run','release/win_x64/extlibs/plist/test/test_cold_state.c','--','threads')
++    $coldScript = 'release/win_x64/extlibs/plist/test/cold_start.xl'
+@@ -103 +103 @@ try {
+-    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/plist/examples/portable_state.expected.txt'),
++    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/plist/examples/portable_state.expected.txt'),
+@@ -106 +106 @@ try {
+-    $null = Run 'GCC portable example build' $gcc ($flags + @('release/extlibs/plist/examples/portable_state_c.c',$runtime) + $links + @('-o',$example))
++    $null = Run 'GCC portable example build' $gcc ($flags + @('release/win_x64/extlibs/plist/examples/portable_state_c.c',$runtime) + $links + @('-o',$example))
+@@ -109 +109 @@ try {
+-        $path = "release/extlibs/plist/examples/$source"
++        $path = "release/win_x64/extlibs/plist/examples/$source"
+@@ -118,2 +118,2 @@ try {
+-        '-Werror', '-fsyntax-only', '-Ilib/xrt', '-Irelease/extlibs/plist/include',
+-        'release/extlibs/plist/plist_native.c', 'release/extlibs/plist/test/test_native.c')
++        '-Werror', '-fsyntax-only', '-Ilib/xrt', '-Irelease/win_x64/extlibs/plist/include',
++        'release/win_x64/extlibs/plist/plist_native.c', 'release/win_x64/extlibs/plist/test/test_native.c')
+@@ -121,2 +121,2 @@ try {
+-        'release/extlibs/plist/test/test_plist.c',
+-        'release/extlibs/plist/test/test_native.c'
++        'release/win_x64/extlibs/plist/test/test_plist.c',
++        'release/win_x64/extlibs/plist/test/test_native.c'
+@@ -128,2 +128,2 @@ try {
+-        'release/extlibs/plist/test/boundaries.xl', 'release/extlibs/plist/test/allocations.xl',
+-        'release/extlibs/plist/test/owned_results.xl','release/extlibs/plist/test/binary_errors.xl')) {
++        'release/win_x64/extlibs/plist/test/boundaries.xl', 'release/win_x64/extlibs/plist/test/allocations.xl',
++        'release/win_x64/extlibs/plist/test/owned_results.xl','release/win_x64/extlibs/plist/test/binary_errors.xl')) {
+@@ -134 +134 @@ try {
+-        'release/extlibs/plist/test/owned_probe.xl', '--emit', $generated)
++        'release/win_x64/extlibs/plist/test/owned_probe.xl', '--emit', $generated)
+@@ -148 +148 @@ try {
+-        'release/extlibs/plist/test/private_native_document_negative.xl') 1) -join "`n"
++        'release/win_x64/extlibs/plist/test/private_native_document_negative.xl') 1) -join "`n"
+@@ -158 +158 @@ try {
+-        'release/examples/extlibs/plist.xl', '--', $xlXml, $xlBinary))
++        'release/win_x64/examples/extlibs/data_format/plist.xl', '--', $xlXml, $xlBinary))
+@@ -160 +160 @@ try {
+-        'release/examples/extlibs/plist_c.c', '--', $cXml, $cBinary))
++        'release/win_x64/examples/extlibs/data_format/plist_c.c', '--', $cXml, $cBinary))
+@@ -165 +165 @@ try {
+-        'release/extlibs/plist/test/check_external.py', $cXml, $xlXml, $cBinary, $xlBinary)
++        'release/win_x64/extlibs/plist/test/check_external.py', $cXml, $xlXml, $cBinary, $xlBinary)
+@@ -168 +168 @@ try {
+-        $null = Run 'import AOT build' $xl @('build', 'release/extlibs/plist/test/smoke.xl', '-o', $core)
++        $null = Run 'import AOT build' $xl @('build', 'release/win_x64/extlibs/plist/test/smoke.xl', '-o', $core)
+@@ -176 +176 @@ try {
+-            $null = Run "$case AOT build" $xl @('build', "release/extlibs/plist/test/$case.xl", '-o', $caseExe)
++            $null = Run "$case AOT build" $xl @('build', "release/win_x64/extlibs/plist/test/$case.xl", '-o', $caseExe)
+@@ -183 +183 @@ try {
+-        $null = Run 'XLang example AOT build' $xl @('build', 'release/examples/extlibs/plist.xl', '-o', $example)
++        $null = Run 'XLang example AOT build' $xl @('build', 'release/win_x64/examples/extlibs/data_format/plist.xl', '-o', $example)
+@@ -189 +189 @@ try {
+-            'release/extlibs/plist/test/check_external.py', $cXml, $aotXml, $cBinary, $aotBinary)
++            'release/win_x64/extlibs/plist/test/check_external.py', $cXml, $aotXml, $cBinary, $aotBinary)
+@@ -194 +194 @@ try {
+-        $null = Run 'C example AOT build' $xl @('build', 'release/examples/extlibs/plist_c.c', '-o', $cAot)
++        $null = Run 'C example AOT build' $xl @('build', 'release/win_x64/examples/extlibs/data_format/plist_c.c', '-o', $cAot)
+@@ -200 +200 @@ try {
+-            'release/extlibs/plist/test/check_external.py', $cXml, $cAotXml, $cBinary, $cAotBinary)
++            'release/win_x64/extlibs/plist/test/check_external.py', $cXml, $cAotXml, $cBinary, $cAotBinary)
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -eu
+-root=$(CDPATH= cd -- "$(dirname -- "$0")/../../../.." && pwd)
++root=$(CDPATH= cd -- "$(dirname -- "$0")/../../../../.." && pwd)
+@@ -24 +24 @@ cd "$root"
+-pkg=release/extlibs/plist
++pkg=release/linux_x64/extlibs/plist
+@@ -26 +26 @@ cc=${CC:-gcc}
+-flags='-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie -pthread -Ilib/xrt -Irelease/extlibs/plist/include'
++flags='-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie -pthread -Ilib/xrt -Irelease/linux_x64/extlibs/plist/include'
+@@ -30,2 +30,2 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-find release/extlibs/plist release/extlibs/xml.dom release/extlibs/xml.sax \
+-    release/extlibs/_expat release/include -type f -print0 |
++find release/linux_x64/extlibs/plist release/linux_x64/extlibs/xml.dom release/linux_x64/extlibs/xml.sax \
++    release/linux_x64/extlibs/_expat release/linux_x64/include -type f -print0 |
+@@ -33,2 +33,2 @@ find release/extlibs/plist release/extlibs/xml.dom release/extlibs/xml.sax \
+-sha256sum lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-    test/cases/extlib_plist.xl release/examples/extlibs/plist.xl release/examples/extlibs/plist_c.c \
++sha256sum lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++    test/cases/extlib_plist.xl release/linux_x64/examples/extlibs/data_format/plist.xl release/linux_x64/examples/extlibs/data_format/plist_c.c \
+@@ -60,2 +60,2 @@ for name in cold_state binary_boundaries; do
+-    run timeout 90s ./release/xl run "$pkg/test/test_$name.c"
+-    run timeout 120s ./release/xl build "$pkg/test/test_$name.c" -o "$work/$name.aot"
++    run timeout 90s ./release/linux_x64/xl run "$pkg/test/test_$name.c"
++    run timeout 120s ./release/linux_x64/xl build "$pkg/test/test_$name.c" -o "$work/$name.aot"
+@@ -64 +64 @@ done
+-run timeout 90s ./release/xl run "$pkg/test/test_cold_state.c" -- threads
++run timeout 90s ./release/linux_x64/xl run "$pkg/test/test_cold_state.c" -- threads
+@@ -66 +66 @@ run timeout 45s "$work/cold_state.aot" threads
+-run timeout 120s ./release/xl build "$pkg/test/cold_start.xl" -o "$work/cold_start"
++run timeout 120s ./release/linux_x64/xl build "$pkg/test/cold_start.xl" -o "$work/cold_start"
+@@ -72 +72 @@ for mode in jit aot; do
+-            run timeout 90s ./release/xl run "$pkg/test/cold_start.xl" -- "$budget" > "$work/cold-xl.txt"
++            run timeout 90s ./release/linux_x64/xl run "$pkg/test/cold_start.xl" -- "$budget" > "$work/cold-xl.txt"
+@@ -84,2 +84,2 @@ for source in portable_state.xl portable_state_c.c; do
+-    run timeout 90s ./release/xl run "$pkg/examples/$source" > "$work/$source.jit.txt"
+-    run timeout 120s ./release/xl build "$pkg/examples/$source" -o "$work/$source.aot"
++    run timeout 90s ./release/linux_x64/xl run "$pkg/examples/$source" > "$work/$source.jit.txt"
++    run timeout 120s ./release/linux_x64/xl build "$pkg/examples/$source" -o "$work/$source.aot"
+@@ -96,9 +96,9 @@ $pkg/xrt_plist_binary_writer.c
+-release/extlibs/xml.dom/xrt_xml_dom_tree.c
+-release/extlibs/xml.dom/xrt_xml_dom_parser.c
+-release/extlibs/xml.dom/xrt_xml_dom_writer.c
+-release/extlibs/xml.sax/xrt_xml_common.c
+-release/extlibs/xml.sax/xrt_xml_sax.c
+-release/extlibs/_expat/vendor/expat/lib/xmlparse.c
+-release/extlibs/_expat/vendor/expat/lib/xmlrole.c
+-release/extlibs/_expat/vendor/expat/lib/xmltok.c
+-release/extlibs/_expat/expat_random.c"
++release/linux_x64/extlibs/xml.dom/xrt_xml_dom_tree.c
++release/linux_x64/extlibs/xml.dom/xrt_xml_dom_parser.c
++release/linux_x64/extlibs/xml.dom/xrt_xml_dom_writer.c
++release/linux_x64/extlibs/xml.sax/xrt_xml_common.c
++release/linux_x64/extlibs/xml.sax/xrt_xml_sax.c
++release/linux_x64/extlibs/_expat/vendor/expat/lib/xmlparse.c
++release/linux_x64/extlibs/_expat/vendor/expat/lib/xmlrole.c
++release/linux_x64/extlibs/_expat/vendor/expat/lib/xmltok.c
++release/linux_x64/extlibs/_expat/expat_random.c"
+@@ -108 +108 @@ run timeout 90s "$work/native"
+-run timeout 120s "$cc" $flags release/examples/extlibs/plist_c.c "$work/runtime.o" \
++run timeout 120s "$cc" $flags release/linux_x64/examples/extlibs/data_format/plist_c.c "$work/runtime.o" \
+@@ -112,7 +112,7 @@ run timeout 30s "$work/example" "$work/c.xml" "$work/c.bplist" > "$work/example_
+-run timeout 90s ./release/xl run release/extlibs/plist/test/test_plist.c
+-run timeout 90s ./release/xl run test/cases/extlib_plist.xl
+-run timeout 90s ./release/xl run release/extlibs/plist/test/boundaries.xl
+-run timeout 90s ./release/xl run release/extlibs/plist/test/allocations.xl
+-run timeout 90s ./release/xl run release/extlibs/plist/test/owned_results.xl
+-run timeout 90s ./release/xl run release/extlibs/plist/test/binary_errors.xl
+-run timeout 90s ./release/xl cgen "$pkg/test/owned_probe.xl" --emit "$work/owned_probe.c"
++run timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/plist/test/test_plist.c
++run timeout 90s ./release/linux_x64/xl run test/cases/extlib_plist.xl
++run timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/plist/test/boundaries.xl
++run timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/plist/test/allocations.xl
++run timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/plist/test/owned_results.xl
++run timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/plist/test/binary_errors.xl
++run timeout 90s ./release/linux_x64/xl cgen "$pkg/test/owned_probe.xl" --emit "$work/owned_probe.c"
+@@ -132 +132 @@ fi
+-if ./release/xl check "$pkg/test/private_native_document_negative.xl" \
++if ./release/linux_x64/xl check "$pkg/test/private_native_document_negative.xl" \
+@@ -142,2 +142,2 @@ fi
+-run timeout 90s ./release/xl run release/examples/extlibs/plist.xl > "$work/example_xl.txt"
+-run timeout 90s ./release/xl run release/examples/extlibs/plist.xl -- \
++run timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/plist.xl > "$work/example_xl.txt"
++run timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/plist.xl -- \
+@@ -157 +157 @@ for source in \
+-    run timeout 90s ./release/xl build "$source" -o "$work/$name"
++    run timeout 90s ./release/linux_x64/xl build "$source" -o "$work/$name"
+@@ -160 +160 @@ done
+-run timeout 90s ./release/xl build release/examples/extlibs/plist.xl \
++run timeout 90s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/data_format/plist.xl \
+@@ -167 +167 @@ run python3 -I "$pkg/test/check_external.py" "$work/c.xml" "$work/aot.xml" \
+-run timeout 90s ./release/xl build release/examples/extlibs/plist_c.c \
++run timeout 90s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/data_format/plist_c.c \
+diff --git a/test/test_binary_boundaries.c b/test/test_binary_boundaries.c
+--- a/test/test_binary_boundaries.c
++++ b/test/test_binary_boundaries.c
+@@ -20,0 +21,6 @@ static void check(bool ok, const char* message)
++static bool fixture_date(xtime* value)
++{
++    const xdatetime date = {.Year = 2001, .Month = 1, .Day = 1, .Second = 1};
++    return xrtTimeMake(&date, value);
++}
++
+@@ -35 +41,6 @@ static xrtplistdocument* fixture(unsigned kind)
+-    case 7: root = xrtPlistCreateDate(document, INT64_C(978307201000000)); break;
++    case 7: {
++        xtime value;
++        ok = fixture_date(&value);
++        if (ok) root = xrtPlistCreateDate(document, value);
++        break;
++    }
+@@ -85 +96,4 @@ static bool correct(unsigned kind, xrtplistdocument* document)
+-    case 7: return xrtPlistDate(root) == INT64_C(978307201000000);
++    case 7: {
++        xtime value;
++        return fixture_date(&value) && xrtPlistDate(root) == value;
++    }

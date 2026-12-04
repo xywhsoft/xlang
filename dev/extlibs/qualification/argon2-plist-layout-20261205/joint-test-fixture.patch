@@ -1,0 +1,107 @@
+diff --git a/tools/check_extlib_argon2_bloom.ps1 b/tools/check_extlib_argon2_bloom.ps1
+--- a/tools/check_extlib_argon2_bloom.ps1
++++ b/tools/check_extlib_argon2_bloom.ps1
+@@ -18,0 +19 @@ $sources = @{}
++$examples = @{argon2='release/win_x64/examples/extlibs/crypto';bloom='release/win_x64/examples/extlibs/algo'}
+@@ -29,3 +30,3 @@ function InputPaths {
+-        @("test/cases/extlib_$name.xl","release/win_x64/examples/extlibs/$name.xl",
+-          "release/win_x64/examples/extlibs/${name}_basic.xl","release/win_x64/examples/extlibs/${name}_c.c",
+-          "release/win_x64/examples/extlibs/${name}_basic.expected.txt")
++        @("test/cases/extlib_$name.xl","$($examples[$name])/$name.xl",
++          "$($examples[$name])/${name}_basic.xl","$($examples[$name])/${name}_c.c",
++          "$($examples[$name])/${name}_basic.expected.txt")
+@@ -52 +53 @@ function Check([string]$Name, [string]$Program, [string[]]$Arguments, [int]$Seco
+-$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/include')
++$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/include')
+@@ -80,2 +81,2 @@ try {
+-        $golden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/${name}_basic.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
+-        $example = "release/win_x64/examples/extlibs/${name}_c.c"
++        $golden = [IO.File]::ReadAllText((Join-Path $Root "$($examples[$name])/${name}_basic.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
++        $example = "$($examples[$name])/${name}_c.c"
+@@ -94 +95 @@ try {
+-    $null = Check 'allocation-build' $gcc ($flags + @('test/cases/extlib_argon2_bloom_alloc.c') + $objects.argon2 + $objects.bloom + $links + @('-o',$alloc))
++    $null = Check 'allocation-build' $gcc ($flags + @('-Irelease/win_x64/extlibs/argon2/include','-Irelease/win_x64/extlibs/bloom/include','test/cases/extlib_argon2_bloom_alloc.c') + $objects.argon2 + $objects.bloom + $links + @('-o',$alloc))
+@@ -167,2 +168,2 @@ try {
+-        $golden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/${name}_basic.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
+-        $example = "release/win_x64/examples/extlibs/${name}_basic.xl"
++        $golden = [IO.File]::ReadAllText((Join-Path $Root "$($examples[$name])/${name}_basic.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
++        $example = "$($examples[$name])/${name}_basic.xl"
+@@ -177 +178 @@ try {
+-        $null = Check "$name-tutorial" $xl @('run',"release/win_x64/examples/extlibs/$name.xl") 180
++        $null = Check "$name-tutorial" $xl @('run',"$($examples[$name])/$name.xl") 180
+diff --git a/tools/check_extlib_argon2_bloom.sh b/tools/check_extlib_argon2_bloom.sh
+--- a/tools/check_extlib_argon2_bloom.sh
++++ b/tools/check_extlib_argon2_bloom.sh
+@@ -9,2 +9,3 @@ stage="$work/stage"
+-argon=release/win_x64/extlibs/argon2
+-bloom=release/win_x64/extlibs/bloom
++argon=release/linux_x64/extlibs/argon2
++bloom=release/linux_x64/extlibs/bloom
++declare -A examples=( [argon2]=release/linux_x64/examples/extlibs/crypto [bloom]=release/linux_x64/examples/extlibs/algo )
+@@ -16,2 +17,2 @@ source_paths() {
+-    { find "$argon" "$bloom" release/include -type f -print0
+-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
++    { find "$argon" "$bloom" release/linux_x64/include -type f -print0
++      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
+@@ -20,3 +21,3 @@ source_paths() {
+-          printf '%s\0' "test/cases/extlib_$name.xl" "release/win_x64/examples/extlibs/$name.xl" \
+-            "release/win_x64/examples/extlibs/${name}_basic.xl" "release/win_x64/examples/extlibs/${name}_c.c" \
+-            "release/win_x64/examples/extlibs/${name}_basic.expected.txt"
++          printf '%s\0' "test/cases/extlib_$name.xl" "${examples[$name]}/$name.xl" \
++            "${examples[$name]}/${name}_basic.xl" "${examples[$name]}/${name}_c.c" \
++            "${examples[$name]}/${name}_basic.expected.txt"
+@@ -85 +86 @@ cd "$stage"
+-chmod +x release/xl
++chmod +x release/linux_x64/xl
+@@ -88 +89 @@ diff -u "$work/inputs.before.sha256" "$work/stage.before.sha256" > "$work/copy-c
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/include
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/include
+@@ -107 +108 @@ for name in argon2 bloom; do
+-    run "$name-c-build" 90 "$cc" "${flags[@]}" "${test_flags[@]}" "release/win_x64/extlibs/$name/test/test_$name.c" "${objects[@]}" "$work/runtime.o" -lm -ldl -o "$work/$name"
++    run "$name-c-build" 90 "$cc" "${flags[@]}" "${test_flags[@]}" "release/linux_x64/extlibs/$name/test/test_$name.c" "${objects[@]}" "$work/runtime.o" -lm -ldl -o "$work/$name"
+@@ -109 +110 @@ for name in argon2 bloom; do
+-    run "$name-example-gcc-build" 90 "$cc" "${flags[@]}" "release/win_x64/examples/extlibs/${name}_c.c" "$work/runtime.o" -lm -ldl -o "$work/$name-example"
++    run "$name-example-gcc-build" 90 "$cc" "${flags[@]}" "${examples[$name]}/${name}_c.c" "$work/runtime.o" -lm -ldl -o "$work/$name-example"
+@@ -111 +112 @@ for name in argon2 bloom; do
+-    golden "release/win_x64/examples/extlibs/${name}_basic.expected.txt" "$work/$name-example-gcc.stdout"
++    golden "${examples[$name]}/${name}_basic.expected.txt" "$work/$name-example-gcc.stdout"
+@@ -113 +114 @@ done
+-run allocation-build 90 "$cc" "${flags[@]}" test/cases/extlib_argon2_bloom_alloc.c "${objects[@]}" "$work/runtime.o" -lm -ldl -o "$work/allocation"
++run allocation-build 90 "$cc" "${flags[@]}" "-I$argon/include" "-I$bloom/include" test/cases/extlib_argon2_bloom_alloc.c "${objects[@]}" "$work/runtime.o" -lm -ldl -o "$work/allocation"
+@@ -121 +122 @@ golden "$argon/examples/phc_policy.expected.txt" "$work/phc-policy-gcc.stdout"
+-xl=./release/xl
++xl=./release/linux_x64/xl
+@@ -126,3 +127,3 @@ for name in argon2 bloom; do
+-            basic) source="release/win_x64/examples/extlibs/${name}_basic.xl" ;;
+-            tutorial) source="release/win_x64/examples/extlibs/$name.xl" ;;
+-            c) source="release/win_x64/examples/extlibs/${name}_c.c" ;;
++            basic) source="${examples[$name]}/${name}_basic.xl" ;;
++            tutorial) source="${examples[$name]}/$name.xl" ;;
++            c) source="${examples[$name]}/${name}_c.c" ;;
+@@ -134,2 +135,2 @@ for name in argon2 bloom; do
+-            golden "release/win_x64/examples/extlibs/${name}_basic.expected.txt" "$work/$name-$kind-jit.stdout"
+-            golden "release/win_x64/examples/extlibs/${name}_basic.expected.txt" "$work/$name-$kind-aot.stdout"
++            golden "${examples[$name]}/${name}_basic.expected.txt" "$work/$name-$kind-jit.stdout"
++            golden "${examples[$name]}/${name}_basic.expected.txt" "$work/$name-$kind-aot.stdout"
+@@ -143 +144 @@ for name in argon2 bloom; do
+-    grep -oE "extern[[:space:]]+\"$prefix[a-z_]+\"" "release/win_x64/extlibs/$name/src/$name.xl" | cut -d '"' -f 2 | sort -u > "$work/$name-expected-symbols.txt"
++    grep -oE "extern[[:space:]]+\"$prefix[a-z_]+\"" "release/linux_x64/extlibs/$name/src/$name.xl" | cut -d '"' -f 2 | sort -u > "$work/$name-expected-symbols.txt"
+@@ -149 +150 @@ for name in argon2 bloom; do
+-    run "$name-abi" 60 "$cc" "${flags[@]}" -I"release/win_x64/extlibs/$name/include" -fsyntax-only "$work/$name-abi.c"
++    run "$name-abi" 60 "$cc" "${flags[@]}" -I"release/linux_x64/extlibs/$name/include" -fsyntax-only "$work/$name-abi.c"
+diff --git a/test/cases/extlib_argon2_bloom_alloc.c b/test/cases/extlib_argon2_bloom_alloc.c
+--- a/test/cases/extlib_argon2_bloom_alloc.c
++++ b/test/cases/extlib_argon2_bloom_alloc.c
+@@ -1,3 +1,3 @@
+-#include "../../release/win_x64/include/xrt_decl.h"
+-#include "../../release/win_x64/extlibs/argon2/include/argon2_native.h"
+-#include "../../release/win_x64/extlibs/bloom/include/bloom.h"
++#include "xrt_decl.h"
++#include "argon2_native.h"
++#include "bloom.h"
+diff --git a/examples/extlibs/algo/bloom_c.c b/examples/extlibs/algo/bloom_c.c
+--- a/examples/extlibs/algo/bloom_c.c
++++ b/examples/extlibs/algo/bloom_c.c
+@@ -2 +2 @@
+-#include "../../extlibs/bloom/bloom_native.c"
++#include "../../../extlibs/bloom/bloom_native.c"
