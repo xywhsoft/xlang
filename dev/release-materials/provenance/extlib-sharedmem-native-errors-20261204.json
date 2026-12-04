@@ -1,0 +1,112 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "sharedmem",
+  "status": "M",
+  "contract": "C retains Win32 LastError / POSIX errno in SystemCode; module Code remains zero. Null handles are arguments, while invalid offsets/length on live handles are ranges. No good-path wire or C ABI change.",
+  "windows": {
+    "baselineRed": {
+      "path": "F:/xlang-validation/sharedmem-native-errors-20261204/windows-red.json",
+      "bytes": 215,
+      "sha256": "6a9d4687e68f1cf938d3b2f8d8d68a59d54b4b8ba07a1f9502d09df7e228e7b5"
+    },
+    "fullGate": {
+      "path": "F:\\xlang-validation\\sharedmem-native-errors-20261204\\gate\\build\\test\\sharedmem_guard_5d5de55fee95459ea4e544fd70f0b243.json",
+      "bytes": 1190149,
+      "sha256": "91ddbd801bd5cdfb909ba97844e8a9675509536809eb773e10150a5be481f09b"
+    },
+    "matched": 57,
+    "total": 61,
+    "mappingFaults": 3,
+    "installedSmoke": [
+      {
+        "example": "snapshots_c.c",
+        "exitCode": 0,
+        "matchesGolden": true
+      },
+      {
+        "example": "snapshots.xl",
+        "exitCode": 0,
+        "matchesGolden": true
+      }
+    ]
+  },
+  "linux": {
+    "phases": {
+      "path": "F:\\xlang-validation\\sharedmem-native-errors-20261204\\linux-full-K0ceMp/phases.tsv",
+      "bytes": 1341,
+      "sha256": "e1b35314384cf6aa82ca29a5cd2d52c5252a552acb69941992daf5e9df2fd31e"
+    },
+    "stdout": {
+      "path": "F:\\xlang-validation\\sharedmem-native-errors-20261204\\linux-full-K0ceMp/stdout.log",
+      "bytes": 5096,
+      "sha256": "3747c56b51ef438bcc99d60614d29e9f2ee410bc32d1ba85c108dc41bcb41dc3"
+    },
+    "stderr": {
+      "path": "F:\\xlang-validation\\sharedmem-native-errors-20261204\\linux-full-K0ceMp/stderr.log",
+      "bytes": 1235,
+      "sha256": "bc80e3f50f520fd909a3ee3c21fe51680917612c39f9db226137a09efd6ff699"
+    },
+    "inputHashes": {
+      "path": "F:\\xlang-validation\\sharedmem-native-errors-20261204\\linux-full-K0ceMp/inputs.before.sha256",
+      "bytes": 274927,
+      "sha256": "39843803f1cd6e818e7a392509ef03c10c68f85abed1160fa52409aa6f10fa53"
+    },
+    "matched": 56,
+    "total": 60,
+    "mappingFaults": 2,
+    "addressUndefinedLeakSanitizers": true,
+    "installed": false
+  },
+  "evidence": {
+    "injectedAllocationCasesPerPlatform": 30,
+    "independentWireFrames": 3367,
+    "invalidRangeCases": 112,
+    "snapshotLifetimes": 14,
+    "generatedAbiPrototypes": 13
+  },
+  "remaining": {
+    "M2": [
+      "boundaries-AOT",
+      "sharedmem-AOT",
+      "global_teardown_repro-AOT"
+    ],
+    "M3": "private-native constructor compile rejection is absent; never executed"
+  },
+  "baseline": {
+    "path": "F:/xlang-validation/sharedmem-native-errors-20261204/baseline-tree-1dd5bd03.txt",
+    "bytes": 2307,
+    "sha256": "fcb6b7dcc901d366c0b85e9fb39489d77ed2635f1431c12abe53fd98e6bbe400"
+  },
+  "candidateArchive": {
+    "path": "F:/xlang-validation/sharedmem-native-errors-20261204/sharedmem-source-1dd5bd03.zip",
+    "bytes": 42106,
+    "sha256": "3c8083dbf908ced42b0545a4e82870b530c00a2d0103a3eef6f3ece54b69562e"
+  },
+  "patch": {
+    "path": "dev/extlibs/sharedmem/native-errors-20261204/package.patch",
+    "sha256": "3738abcc673504bc65106b0404d100d00930ed2b230dfc2419503d084948dcee",
+    "files": [
+      "docs/site.html",
+      "examples/README.md",
+      "examples/snapshots_c.c",
+      "examples/snapshots.expected.txt",
+      "examples/snapshots.xl",
+      "include/sharedmem_native.h",
+      "README.md",
+      "sharedmem_native.c",
+      "test/check.ps1",
+      "test/check.sh",
+      "test/error_contract_c.c",
+      "test/test_sharedmem.c"
+    ],
+    "verifiedByteForByteReplay": true
+  },
+  "windowsInstalled": "release/win_x64/extlibs/sharedmem",
+  "offlineSite": {
+    "path": "F:/xlang-validation/sharedmem-native-errors-20261204/site/extlibs/sharedmem.html",
+    "bytes": 4545,
+    "sha256": "2705bdb4d6d693542970d41e65608b8d6d1a25f5a0e8cacd506b3b826b50ae53"
+  },
+  "externalPublicationPerformed": false
+}

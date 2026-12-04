@@ -1,0 +1,464 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -18,0 +19 @@
++  <p>打开不存在的映射与重复创建仍可分别捕获 <code>LookupError</code> 和 <code>ValueError</code>。C 可用 <code>xrtErrorSystemCode</code> 读取操作系统原始失败码；错误消息区分创建、打开和映射视图等阶段。</p>
+diff --git a/examples/README.md b/examples/README.md
+--- a/examples/README.md
++++ b/examples/README.md
+@@ -3 +3 @@
+-从仓库根目录运行，Windows 使用 `release/xl.exe`，Linux 使用 `./release/xl`。
++从对应的平台发布目录运行，Windows 使用 `./xl.exe`，Linux 使用 `./xl`。
+@@ -9 +9 @@
+-| 基础读写 | `release/examples/extlibs/sharedmem.xl` | `sharedmem_c.c` | `basic.expected.txt` |
++| 基础读写 | `examples/extlibs/system/sharedmem.xl` | `sharedmem_c.c` | `basic.expected.txt` |
+@@ -13,4 +13,4 @@
+-release/xl.exe run release/extlibs/sharedmem/examples/snapshots.xl
+-release/xl.exe run release/extlibs/sharedmem/examples/snapshots_c.c
+-release/xl.exe build release/extlibs/sharedmem/examples/snapshots.xl -o build/sharedmem-snapshots.exe
+-./build/sharedmem-snapshots.exe
++./xl.exe run extlibs/sharedmem/examples/snapshots.xl
++./xl.exe run extlibs/sharedmem/examples/snapshots_c.c
++./xl.exe build extlibs/sharedmem/examples/snapshots.xl -o sharedmem-snapshots.exe
++./sharedmem-snapshots.exe
+@@ -19,2 +19,2 @@ release/xl.exe build release/extlibs/sharedmem/examples/snapshots.xl -o build/sh
+-新快照例的 C/GCC、C 内存运行、C 独立产物、XLang 内存运行和独立产物
+-在两平台均逐字对照以下输出：
++门禁将 C/GCC、C 内存运行、C 独立产物、XLang 内存运行和独立产物
++与以下固定输出逐字对照：
+@@ -22,0 +23 @@ release/xl.exe build release/extlibs/sharedmem/examples/snapshots.xl -o build/sh
++missing and duplicate reported: true
+@@ -34,0 +36,3 @@ snapshot binary: 4100e4bda0e5a5bd
++先尝试打开尚不存在的名称，再验证重复创建不会替换原有映射。
++XLang 捕获 `LookupError` 和 `ValueError`；C 同时读取失败类别与原生系统码。
++
+@@ -44 +48 @@ Buffer 转字符串二次复制；二进制读取也返回拥有型副本，而
+-不通过 `xl` 的独立 GCC 对照（Windows；GCC 已在 PATH）：
++不通过 `xl` 的独立 GCC 对照（Windows，在仓库根目录；GCC 已在 PATH）：
+@@ -47 +51 @@ Buffer 转字符串二次复制；二进制读取也返回拥有型副本，而
+-gcc -std=c11 -O2 -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/sharedmem release/extlibs/sharedmem/examples/snapshots_c.c release/extlibs/sharedmem/sharedmem_native.c release/extlibs/sharedmem/test/xrt_runtime.c -lws2_32 -ladvapi32 -lm -o build/sharedmem-snapshots-c.exe
++gcc -std=c11 -O2 -Wall -Wextra -Werror -Ilib/xrt -Irelease/win_x64/extlibs/sharedmem release/win_x64/extlibs/sharedmem/examples/snapshots_c.c release/win_x64/extlibs/sharedmem/sharedmem_native.c release/win_x64/extlibs/sharedmem/test/xrt_runtime.c -lws2_32 -ladvapi32 -lm -o build/sharedmem-snapshots-c.exe
+diff --git a/examples/snapshots_c.c b/examples/snapshots_c.c
+--- a/examples/snapshots_c.c
++++ b/examples/snapshots_c.c
+@@ -13,0 +14,4 @@ static void* connect(const char* name)
++    void* missing=xshm_open(name);
++    if(missing){xshm_close(missing);return NULL;}
++    const xerror* error=xrtGetError();
++    if(!error || xrtErrorKind(error)!=XERR_NOT_FOUND || xrtErrorSystemCode(error)==0)return NULL;
+@@ -14,0 +19,5 @@ static void* connect(const char* name)
++    if(!owner)return NULL;
++    void* duplicate=xshm_create(name,64);
++    error=xrtGetError();
++    int rejected=!duplicate && error && xrtErrorKind(error)==XERR_EXISTS && xrtErrorSystemCode(error)!=0;
++    xshm_close(duplicate);
+@@ -16 +25 @@ static void* connect(const char* name)
+-    if(owner && xshm_write_int64(owner,1,INT64_C(0x0102030405060708)) &&
++    if(rejected && xshm_write_int64(owner,1,INT64_C(0x0102030405060708)) &&
+@@ -29,0 +39 @@ int main(void)
++    puts("missing and duplicate reported: true");
+diff --git a/examples/snapshots.expected.txt b/examples/snapshots.expected.txt
+--- a/examples/snapshots.expected.txt
++++ b/examples/snapshots.expected.txt
+@@ -0,0 +1 @@
++missing and duplicate reported: true
+diff --git a/examples/snapshots.xl b/examples/snapshots.xl
+--- a/examples/snapshots.xl
++++ b/examples/snapshots.xl
+@@ -4,0 +5,8 @@ func connect(string name) as sharedmem.SharedMemory
++    bool missing = false
++    try
++        sharedmem.open(name)
++    catch LookupError error
++        missing = true
++    end
++    assert missing
++
+@@ -5,0 +14,8 @@ func connect(string name) as sharedmem.SharedMemory
++    bool duplicate = false
++    try
++        sharedmem.create(name, 64)
++    catch ValueError error
++        duplicate = true
++    end
++    assert duplicate
++
+@@ -14,0 +31 @@ func snapshots() as (cstring, Buffer)
++    println("missing and duplicate reported: true")
+diff --git a/include/sharedmem_native.h b/include/sharedmem_native.h
+--- a/include/sharedmem_native.h
++++ b/include/sharedmem_native.h
+@@ -11,0 +12 @@ extern "C" {
++/* 系统调用失败时，可用 xrtErrorSystemCode 读 Win32 错误码/POSIX errno。 */
+@@ -20,0 +22 @@ const char* xshm_name_of(void* Shared);
++/* 空句柄是参数错误；有效句柄上的非法偏移/长度则是范围错误。 */
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,10 @@
++## 2026-12-04 诊断合同
++
++`create/open/unlink` 在系统调用失败时保留原生错误码和失败阶段。
++例如同名创建仍为 `XERR_EXISTS`，找不到名称仍为 `XERR_NOT_FOUND`；
++C 调用方可用 `xrtErrorSystemCode` 读取 Win32 错误码或 POSIX `errno`。
++名称/大小参数、协议头检查、Windows 不支持显式 unlink 等非系统错误
++仍使用系统码 0。读写的空句柄为 `XERR_ARGUMENT`，有效句柄上的越界
++为 `XERR_RANGE`。清理失败路径不会覆盖最初的映射错误。XLang 捕获类型、
++共享布局、成功路径的复制次数与公开 ABI 均不变。
++
+@@ -105 +115 @@ C API 的 `xshm_unlink` 可用于 POSIX 显式移除名称；Windows 不支持
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/sharedmem/test/check.ps1
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/sharedmem/test/check.ps1
+@@ -113 +123 @@ release/xl.exe run release/extlibs/sharedmem/examples/snapshots_c.c
+-bash release/extlibs/sharedmem/test/check.sh
++bash release/linux_x64/extlibs/sharedmem/test/check.sh
+diff --git a/sharedmem_native.c b/sharedmem_native.c
+--- a/sharedmem_native.c
++++ b/sharedmem_native.c
+@@ -51 +51 @@ typedef struct xshm_handle {
+-static void xshm_error(xerrkind Kind, const char* Message)
++static void xshm_error(xerrkind Kind, int SystemCode, const char* Message)
+@@ -53 +53,6 @@ static void xshm_error(xerrkind Kind, const char* Message)
+-    xrtSetErrorInfo(Kind, XSHM_DOMAIN, 0, Message);
++    const xerrordesc Detail = {
++        .Kind = Kind, .SystemCode = SystemCode, .Domain = XSHM_DOMAIN, .Message = Message
++    };
++    xerror* Error = xrtErrorBuild(&Detail);
++    /* 分配失败时由 XRT 保留其内存错误，不能用空对象覆盖。 */
++    if (Error != NULL) xrtSetErrorTake(Error);
+@@ -122 +127 @@ void* xshm_create(const char* Name, int64_t Size)
+-        xshm_error(XERR_ARGUMENT, "invalid shared memory name or size");
++        xshm_error(XERR_ARGUMENT, 0, "invalid shared memory name or size");
+@@ -132 +137,4 @@ void* xshm_create(const char* Name, int64_t Size)
+-        if (!xshm_native_name(Name, Wide, 150u)) goto fail;
++        if (!xshm_native_name(Name, Wide, 150u)) {
++            xshm_error(XERR_ARGUMENT, (int)GetLastError(), "could not encode mapping name");
++            goto fail;
++        }
+@@ -137 +145 @@ void* xshm_create(const char* Name, int64_t Size)
+-            xshm_error(Status == ERROR_ALREADY_EXISTS ? XERR_EXISTS : XERR_IO,
++            xshm_error(Status == ERROR_ALREADY_EXISTS ? XERR_EXISTS : XERR_IO, (int)Status,
+@@ -143 +151,4 @@ void* xshm_create(const char* Name, int64_t Size)
+-        if (Shared->Mapping == NULL) goto fail;
++        if (Shared->Mapping == NULL) {
++            xshm_error(XERR_IO, (int)GetLastError(), "could not map newly created shared memory");
++            goto fail;
++        }
+@@ -149 +160,2 @@ void* xshm_create(const char* Name, int64_t Size)
+-        xshm_error(errno == EEXIST ? XERR_EXISTS : XERR_IO,
++        int Status = errno;
++        xshm_error(Status == EEXIST ? XERR_EXISTS : XERR_IO, Status,
+@@ -153 +165,4 @@ void* xshm_create(const char* Name, int64_t Size)
+-    if (ftruncate(Shared->Descriptor, (off_t)MappingSize) != 0) goto fail;
++    if (ftruncate(Shared->Descriptor, (off_t)MappingSize) != 0) {
++        xshm_error(XERR_IO, errno, "could not size newly created shared memory");
++        goto fail;
++    }
+@@ -157,0 +173 @@ void* xshm_create(const char* Name, int64_t Size)
++        xshm_error(XERR_IO, errno, "could not map newly created shared memory");
+@@ -171,2 +186,0 @@ fail:
+-    if (xrtGetError() == NULL)
+-        xshm_error(XERR_IO, "could not map shared memory");
+@@ -193 +207 @@ void* xshm_open(const char* Name)
+-        xshm_error(XERR_ARGUMENT, "invalid shared memory name");
++        xshm_error(XERR_ARGUMENT, 0, "invalid shared memory name");
+@@ -202 +216,4 @@ void* xshm_open(const char* Name)
+-        if (!xshm_native_name(Name, Wide, 150u)) goto fail;
++        if (!xshm_native_name(Name, Wide, 150u)) {
++            xshm_error(XERR_ARGUMENT, (int)GetLastError(), "could not encode mapping name");
++            goto fail;
++        }
+@@ -205 +222,2 @@ void* xshm_open(const char* Name)
+-            xshm_error(GetLastError() == ERROR_FILE_NOT_FOUND ? XERR_NOT_FOUND : XERR_IO,
++            DWORD Status = GetLastError();
++            xshm_error(Status == ERROR_FILE_NOT_FOUND ? XERR_NOT_FOUND : XERR_IO, (int)Status,
+@@ -211 +229,4 @@ void* xshm_open(const char* Name)
+-        if (HeaderView == NULL) goto fail;
++        if (HeaderView == NULL) {
++            xshm_error(XERR_IO, (int)GetLastError(), "could not map shared memory header");
++            goto fail;
++        }
+@@ -215 +236,4 @@ void* xshm_open(const char* Name)
+-            Header.Size == 0u || Header.Size > XSHM_LIMIT) goto fail;
++            Header.Size == 0u || Header.Size > XSHM_LIMIT) {
++            xshm_error(XERR_IO, 0, "invalid shared memory header");
++            goto fail;
++        }
+@@ -219 +243,4 @@ void* xshm_open(const char* Name)
+-        if (Shared->Mapping == NULL) goto fail;
++        if (Shared->Mapping == NULL) {
++            xshm_error(XERR_IO, (int)GetLastError(), "could not map shared memory data");
++            goto fail;
++        }
+@@ -226 +253,2 @@ void* xshm_open(const char* Name)
+-            xshm_error(errno == ENOENT ? XERR_NOT_FOUND : XERR_IO,
++            int Status = errno;
++            xshm_error(Status == ENOENT ? XERR_NOT_FOUND : XERR_IO, Status,
+@@ -230,3 +258,9 @@ void* xshm_open(const char* Name)
+-        if (fstat(Shared->Descriptor, &Info) != 0 ||
+-            Info.st_size < (off_t)(sizeof(Header) + 1u) ||
+-            Info.st_size > (off_t)(sizeof(Header) + XSHM_LIMIT)) goto fail;
++        if (fstat(Shared->Descriptor, &Info) != 0) {
++            xshm_error(XERR_IO, errno, "could not query shared memory size");
++            goto fail;
++        }
++        if (Info.st_size < (off_t)(sizeof(Header) + 1u) ||
++            Info.st_size > (off_t)(sizeof(Header) + XSHM_LIMIT)) {
++            xshm_error(XERR_IO, 0, "invalid shared memory size");
++            goto fail;
++        }
+@@ -237,0 +272 @@ void* xshm_open(const char* Name)
++            xshm_error(XERR_IO, errno, "could not map shared memory data");
+@@ -242 +277,4 @@ void* xshm_open(const char* Name)
+-            Header.Size != Shared->MappingSize - sizeof(Header)) goto fail;
++            Header.Size != Shared->MappingSize - sizeof(Header)) {
++            xshm_error(XERR_IO, 0, "invalid shared memory header");
++            goto fail;
++        }
+@@ -245 +283,4 @@ void* xshm_open(const char* Name)
+-    if (memcmp(Shared->Mapping, &Header, sizeof(Header)) != 0) goto fail;
++    if (memcmp(Shared->Mapping, &Header, sizeof(Header)) != 0) {
++        xshm_error(XERR_IO, 0, "shared memory header changed while opening");
++        goto fail;
++    }
+@@ -250,2 +290,0 @@ fail:
+-    if (xrtGetError() == NULL)
+-        xshm_error(XERR_IO, "could not open valid named mapping");
+@@ -287 +326 @@ int xshm_unlink(const char* Name)
+-        xshm_error(XERR_ARGUMENT, "invalid shared memory name");
++        xshm_error(XERR_ARGUMENT, 0, "invalid shared memory name");
+@@ -291 +330 @@ int xshm_unlink(const char* Name)
+-    xshm_error(XERR_UNSUPPORTED,
++    xshm_error(XERR_UNSUPPORTED, 0,
+@@ -299 +338,2 @@ int xshm_unlink(const char* Name)
+-            xshm_error(errno == ENOENT ? XERR_NOT_FOUND : XERR_IO,
++            int Status = errno;
++            xshm_error(Status == ENOENT ? XERR_NOT_FOUND : XERR_IO, Status,
+@@ -312 +352 @@ int64_t xshm_size(void* Handle)
+-        xshm_error(XERR_ARGUMENT, "shared memory handle is null");
++        xshm_error(XERR_ARGUMENT, 0, "shared memory handle is null");
+@@ -322 +362 @@ const char* xshm_name_of(void* Handle)
+-        xshm_error(XERR_ARGUMENT, "shared memory handle is null");
++        xshm_error(XERR_ARGUMENT, 0, "shared memory handle is null");
+@@ -330 +370,5 @@ static bool xshm_range(xshm_handle* Shared, int64_t Offset, size_t Length)
+-    if (Shared == NULL || Offset < 0 ||
++    if (Shared == NULL) {
++        xshm_error(XERR_ARGUMENT, 0, "shared memory handle is null");
++        return false;
++    }
++    if (Offset < 0 ||
+@@ -333 +377 @@ static bool xshm_range(xshm_handle* Shared, int64_t Offset, size_t Length)
+-        xshm_error(XERR_RANGE, "shared memory range is out of bounds");
++        xshm_error(XERR_RANGE, 0, "shared memory range is out of bounds");
+@@ -343,4 +387,2 @@ int xshm_write(void* Handle, int64_t Offset, const void* Data, size_t Length)
+-    if (!xshm_range(Shared, Offset, Length) ||
+-        (Data == NULL && Length != 0u)) {
+-        if (Data == NULL && Length != 0u)
+-            xshm_error(XERR_ARGUMENT, "write data is null");
++    if (Data == NULL && Length != 0u) {
++        xshm_error(XERR_ARGUMENT, 0, "write data is null");
+@@ -348,0 +391 @@ int xshm_write(void* Handle, int64_t Offset, const void* Data, size_t Length)
++    if (!xshm_range(Shared, Offset, Length)) return 0;
+@@ -392 +435 @@ void* xshm_read_text(void* Handle, int64_t Offset, size_t Length)
+-        xshm_error(XERR_VALUE, "shared memory text is not valid UTF-8");
++        xshm_error(XERR_VALUE, 0, "shared memory text is not valid UTF-8");
+@@ -414 +457 @@ int xshm_read_int64(void* Handle, int64_t Offset, int64_t* Value)
+-        xshm_error(XERR_ARGUMENT, "read destination is null");
++        xshm_error(XERR_ARGUMENT, 0, "read destination is null");
+@@ -437 +480 @@ int xshm_zero(void* Handle)
+-        xshm_error(XERR_ARGUMENT, "shared memory handle is null");
++        xshm_error(XERR_ARGUMENT, 0, "shared memory handle is null");
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4 +4 @@ $ErrorActionPreference='Stop'
+-$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -9 +9 @@ $shell=(Get-Process -Id $PID).Path
+-$cc1=''; $pkg='release/extlibs/sharedmem'; $xl=Join-Path $root 'release/xl.exe'
++$cc1=''; $pkg='release/win_x64/extlibs/sharedmem'; $xl=Join-Path $root 'release/win_x64/xl.exe'
+@@ -20,2 +20,2 @@ function Inputs {
+-    Get-ChildItem (Join-Path $root $pkg),(Join-Path $root 'release/include') -Recurse -File|ForEach-Object FullName
+-    @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
++    Get-ChildItem (Join-Path $root $pkg),(Join-Path $root 'release/win_x64/include') -Recurse -File|ForEach-Object FullName
++    @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
+@@ -23 +23 @@ function Inputs {
+-      'test/cases/extlib_sharedmem.xl','release/examples/extlibs/sharedmem.xl')|ForEach-Object {Join-Path $root $_}
++      'test/cases/extlib_sharedmem.xl','release/win_x64/examples/extlibs/system/sharedmem.xl')|ForEach-Object {Join-Path $root $_}
+@@ -30 +30 @@ function Run([string]$Name,[string]$Program,[string[]]$Arguments,[int]$Expected=
+-    $r=Invoke-ExtlibSmokeProcess $Program $Arguments $root 120
++    $r=Invoke-ExtlibSmokeProcess $Program $Arguments $root 120 @{XLANG_PACKAGE_PATH=(Join-Path $root 'release/win_x64/extlibs')}
+@@ -95 +95 @@ try {
+-    foreach($source in @('test/cases/extlib_sharedmem.xl',"$pkg/test/boundaries.xl","$pkg/test/allocations.xl","$pkg/examples/snapshots.xl",'release/examples/extlibs/sharedmem.xl',"$pkg/test/global_teardown_repro.xl","$pkg/test/local_teardown_control.xl")) {
++    foreach($source in @('test/cases/extlib_sharedmem.xl',"$pkg/test/boundaries.xl","$pkg/test/allocations.xl","$pkg/examples/snapshots.xl",'release/win_x64/examples/extlibs/system/sharedmem.xl',"$pkg/test/global_teardown_repro.xl","$pkg/test/local_teardown_control.xl")) {
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -3 +3 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -8 +8,2 @@ python=${PYTHON:-python3}; python_path=$(command -v "$python")
+-pkg=release/extlibs/sharedmem
++pkg=release/linux_x64/extlibs/sharedmem
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+@@ -11,3 +12,3 @@ inputs() {
+-    find "$pkg" release/include -type f -print0
+-    printf '%s\0' "$cc_path" "$cc1" "$python_path" lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_sharedmem.xl release/examples/extlibs/sharedmem.xl
++    find "$pkg" release/linux_x64/include -type f -print0
++    printf '%s\0' "$cc_path" "$cc1" "$python_path" lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_sharedmem.xl release/linux_x64/examples/extlibs/system/sharedmem.xl
+@@ -51,2 +52,2 @@ grep -q 'cross-process: real child' "$work/core-real-process.stdout"
+-run core-JIT-host 0 ./release/xl run "$pkg/test/test_sharedmem.c" "$pkg/sharedmem_native.c" --inc-path lib/xrt
+-run core-build 0 ./release/xl build "$pkg/test/test_sharedmem.c" "$pkg/sharedmem_native.c" --inc-path lib/xrt -o "$work/core.aot"
++run core-JIT-host 0 ./release/linux_x64/xl run "$pkg/test/test_sharedmem.c" "$pkg/sharedmem_native.c" --inc-path lib/xrt
++run core-build 0 ./release/linux_x64/xl build "$pkg/test/test_sharedmem.c" "$pkg/sharedmem_native.c" --inc-path lib/xrt -o "$work/core.aot"
+@@ -61,2 +62,2 @@ for name in error_contract_c layout_contract_c; do
+-    run "$name-TCC" 0 ./release/xl run "$source"
+-    run "$name-build" 0 ./release/xl build "$source" -o "$work/$name.aot"
++    run "$name-TCC" 0 ./release/linux_x64/xl run "$source"
++    run "$name-build" 0 ./release/linux_x64/xl build "$source" -o "$work/$name.aot"
+@@ -76,2 +77,2 @@ for source in "$pkg/examples/sharedmem_c.c" "$pkg/examples/snapshots_c.c"; do
+-    run "$name-TCC" 0 ./release/xl run "$source"
+-    run "$name-build" 0 ./release/xl build "$source" -o "$work/$name.aot"
++    run "$name-TCC" 0 ./release/linux_x64/xl run "$source"
++    run "$name-build" 0 ./release/linux_x64/xl build "$source" -o "$work/$name.aot"
+@@ -82 +83 @@ for source in test/cases/extlib_sharedmem.xl "$pkg/test/boundaries.xl" "$pkg/tes
+-    release/examples/extlibs/sharedmem.xl "$pkg/test/global_teardown_repro.xl" "$pkg/test/local_teardown_control.xl"; do
++    release/linux_x64/examples/extlibs/system/sharedmem.xl "$pkg/test/global_teardown_repro.xl" "$pkg/test/local_teardown_control.xl"; do
+@@ -84 +85 @@ for source in test/cases/extlib_sharedmem.xl "$pkg/test/boundaries.xl" "$pkg/tes
+-    run "$name-JIT" 0 ./release/xl run "$source"
++    run "$name-JIT" 0 ./release/linux_x64/xl run "$source"
+@@ -87 +88 @@ for source in test/cases/extlib_sharedmem.xl "$pkg/test/boundaries.xl" "$pkg/tes
+-    run "$name-build" 0 ./release/xl build "$source" -o "$work/$name.aot"
++    run "$name-build" 0 ./release/linux_x64/xl build "$source" -o "$work/$name.aot"
+@@ -95 +96 @@ for source in test/cases/extlib_sharedmem.xl "$pkg/test/boundaries.xl"; do
+-    run "cgen-$name" 0 ./release/xl cgen "$source" --emit "$work/$name.c"
++    run "cgen-$name" 0 ./release/linux_x64/xl cgen "$source" --emit "$work/$name.c"
+@@ -106 +107 @@ run wrong-return-control 1 "$cc" "${flags[@]}" -fsyntax-only "$work/abi-bad.c"
+-run private-native 1 ./release/xl check "$pkg/test/private_native_negative.xl"
++run private-native 1 ./release/linux_x64/xl check "$pkg/test/private_native_negative.xl"
+@@ -108 +109 @@ grep -q 'access' "$work/private-native.stdout" "$work/private-native.stderr"
+-run private-constructor 1 ./release/xl check "$pkg/test/private_constructor_negative.xl" || issues=$((issues+1))
++run private-constructor 1 ./release/linux_x64/xl check "$pkg/test/private_constructor_negative.xl" || issues=$((issues+1))
+diff --git a/test/error_contract_c.c b/test/error_contract_c.c
+--- a/test/error_contract_c.c
++++ b/test/error_contract_c.c
+@@ -9,0 +10,6 @@
++#ifdef _WIN32
++#include <windows.h>
++#else
++#include <errno.h>
++#include <sys/mman.h>
++#endif
+@@ -13,0 +20 @@ static unsigned cases, checks, failures;
++static unsigned fail_view_at;
+@@ -34,0 +42,19 @@ static void* allocate_text(size_t size)
++
++/* 只让指定映射调用失败，仍由真实内核验证失败后的名称和句柄回收。 */
++#ifdef _WIN32
++#define TEST_VIEW_FAILURE ERROR_NOT_ENOUGH_MEMORY
++static void* map_view(HANDLE handle,DWORD access,DWORD high,DWORD low,SIZE_T size)
++{
++    if (fail_view_at && --fail_view_at==0) { SetLastError(TEST_VIEW_FAILURE); return NULL; }
++    return MapViewOfFile(handle,access,high,low,size);
++}
++#define MapViewOfFile map_view
++#else
++#define TEST_VIEW_FAILURE ENOMEM
++static void* map_view(void* address,size_t size,int protection,int flags,int descriptor,off_t offset)
++{
++    if (fail_view_at && --fail_view_at==0) { errno=TEST_VIEW_FAILURE; return MAP_FAILED; }
++    return mmap(address,size,protection,flags,descriptor,offset);
++}
++#define mmap map_view
++#endif
+@@ -45,0 +72,5 @@ static void* allocate_text(size_t size)
++#ifdef _WIN32
++#undef MapViewOfFile
++#else
++#undef mmap
++#endif
+@@ -92,0 +124,24 @@ static void one(const char* name, int operation, int code, bool longMessage)
++
++static void map_failure(const char* name, bool opening, unsigned step, const char* message)
++{
++    xmemdebugsnapshot before;
++    xrtClearError();
++    xrtMemDebugSnapshot(&before);
++    void* owner=opening ? xshm_create(name,32) : NULL;
++    require(!opening || owner!=NULL,"prepare mapping before open failure");
++    fail_view_at=step;
++    void* result=opening ? xshm_open(name) : xshm_create(name,32);
++    const xerror* error=xrtGetError();
++    require(fail_view_at==0 && result==NULL,"selected mapping call failed");
++    require(error!=NULL && xrtErrorKind(error)==XERR_IO &&
++        xrtErrorCode(error)==0 && xrtErrorSystemCode(error)==TEST_VIEW_FAILURE &&
++        strcmp(xrtErrorDomain(error),"xlang.extlib.sharedmem")==0 &&
++        strcmp(xrtErrorMessage(error),message)==0,"mapping stage and native error preserved");
++    fail_view_at=0;
++    xshm_close(result);
++    void* retry=opening ? xshm_open(name) : xshm_create(name,32);
++    require(retry!=NULL && xrtGetError()==NULL,"mapping immediately usable after failure");
++    xshm_close(retry);
++    xshm_close(owner);
++    require(balanced(&before),"mapping failure and recovery leave no owners");
++}
+@@ -104,0 +160,7 @@ int main(void)
++    map_failure(name,false,1,"could not map newly created shared memory");
++#ifdef _WIN32
++    map_failure(name,true,1,"could not map shared memory header");
++    map_failure(name,true,2,"could not map shared memory data");
++#else
++    map_failure(name,true,1,"could not map shared memory data");
++#endif
+diff --git a/test/test_sharedmem.c b/test/test_sharedmem.c
+--- a/test/test_sharedmem.c
++++ b/test/test_sharedmem.c
+@@ -9,0 +10,2 @@
++#define MISSING_MAPPING ERROR_FILE_NOT_FOUND
++#define EXISTING_MAPPING ERROR_ALREADY_EXISTS
+@@ -10,0 +13 @@
++#include <errno.h>
+@@ -12,0 +16,2 @@
++#define MISSING_MAPPING ENOENT
++#define EXISTING_MAPPING EEXIST
+@@ -35,0 +41,11 @@ static int child(const char* name)
++static int native_error(xerrkind kind, int system_code)
++{
++    const xerror* error = xrtGetError();
++    if (error != NULL && xrtErrorKind(error) == kind &&
++        xrtErrorCode(error) == 0 && xrtErrorSystemCode(error) == system_code &&
++        strcmp(xrtErrorDomain(error), "xlang.extlib.sharedmem") == 0) return 1;
++    fprintf(stderr, "expected native code=%d, got=%d\n",
++        system_code, error != NULL ? xrtErrorSystemCode(error) : -1);
++    return 0;
++}
++
+@@ -126,0 +143,7 @@ int main(int argc, char** argv)
++    CHECK(native_error(XERR_ARGUMENT, 0));
++    CHECK(xshm_read(NULL, 0, 0) == NULL && native_error(XERR_ARGUMENT, 0));
++    CHECK(xshm_read_text(NULL, 0, 0) == NULL && native_error(XERR_ARGUMENT, 0));
++    CHECK(!xshm_write(NULL, 0, NULL, 0) && native_error(XERR_ARGUMENT, 0));
++    CHECK(!xshm_write_int64(NULL, 0, 0) && native_error(XERR_ARGUMENT, 0));
++    CHECK(!xshm_read_int64(NULL, 0, &value) && native_error(XERR_ARGUMENT, 0));
++    CHECK(!xshm_zero(NULL) && native_error(XERR_ARGUMENT, 0));
+@@ -127,0 +151,9 @@ int main(int argc, char** argv)
++    CHECK(xshm_open(name) == NULL);
++    CHECK(native_error(XERR_NOT_FOUND, MISSING_MAPPING));
++#ifndef _WIN32
++    CHECK(!xshm_unlink(name));
++    CHECK(native_error(XERR_NOT_FOUND, ENOENT));
++#else
++    CHECK(!xshm_unlink(name));
++    CHECK(native_error(XERR_UNSUPPORTED, 0));
++#endif
+@@ -129 +161 @@ int main(int argc, char** argv)
+-    CHECK(owner != NULL && xshm_size(owner) == 64);
++    CHECK(owner != NULL && xrtGetError() == NULL && xshm_size(owner) == 64);
+@@ -137 +169 @@ int main(int argc, char** argv)
+-    CHECK(xrtGetError() != NULL && xrtErrorKind(xrtGetError()) == XERR_EXISTS);
++    CHECK(native_error(XERR_EXISTS, EXISTING_MAPPING));
+@@ -187 +219 @@ int main(int argc, char** argv)
+-    CHECK(xrtGetError() != NULL && xrtErrorKind(xrtGetError()) == XERR_NOT_FOUND);
++    CHECK(native_error(XERR_NOT_FOUND, MISSING_MAPPING));
