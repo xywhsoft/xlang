@@ -85,10 +85,12 @@ int main(int argc,char** argv)
         assert(xrtGetError()==error && allocations==failAt);
         xrtClearError();failAt=0;
     }
-    assert(probeReady());assert(live==XL6_FOREIGN_CONTEXT_KEY_COUNT_V1);
+    XL6_ForeignCallContextV1 a={0},b={0},c={0};
+    assert(probeEnter(&a,&a) && probeContains(&a));
+    probeLeave(&a);
+    assert(live==XL6_FOREIGN_CONTEXT_KEY_COUNT_V1);
     unsigned readyAllocations=allocations;
     assert(probeReady() && allocations==readyAllocations);
-    XL6_ForeignCallContextV1 a={0},b={0},c={0};
     failSet=true;
     assert(!probeEnter(&a,&a) && !a.self && !a.older && !a.newer && !a.owner);
     assert(!probeTryGet(XL6_FOREIGN_CONTEXT_VIEW_CALLS_V1));
