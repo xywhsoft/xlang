@@ -8389,9 +8389,10 @@ XL6_IrTextPiecesMode xl6IrTextLoopPiecesMode(const XL6_IrModule*, XL6_IrNodeId);
 enum {
     XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT = 8,
     XL6_IR_LOCAL_DIGEST_COUNT = 7,
-    XL6_IR_LOCAL_BINARY_OUTPUT_COUNT = 6,
+    XL6_IR_LOCAL_BINARY_OUTPUT_COUNT = 7,
     XL6_IR_LOCAL_CODEC_OUTPUT_MASK = (1u << 3) - 1u,
-    XL6_IR_LOCAL_ENCODING_OUTPUT_MASK = ((1u << XL6_IR_LOCAL_BINARY_OUTPUT_COUNT) - 1u) & ~XL6_IR_LOCAL_CODEC_OUTPUT_MASK
+    XL6_IR_LOCAL_ENCODING_OUTPUT_MASK = ((1u << 6) - 1u) & ~XL6_IR_LOCAL_CODEC_OUTPUT_MASK,
+    XL6_IR_LOCAL_TEXT_OUTPUT_MASK = 1u << 6
 };
 typedef struct XL6_IrLocalDigest {
     uint32_t bit;
@@ -8472,7 +8473,7 @@ XL6_IrNodeId xl6IrLocalReadSpanLoopSource(const XL6_IrModule*, const XL6_IrNode*
 int xl6IrLoopResourceStorageTypeCompatible(const XL6_IrModule*, const XL6_IrNode*, XL6_IrTypeId);
 XL6_IrTypeId xl6IrTypeInternCOwnedBytes(XL6_IrModule*);
 XL6_IrTypeId xl6IrTypeInternStaticBytesView(XL6_IrModule*);
-const XL6_IrNode* xl6IrLocalStaticBytesLiteral(const XL6_IrModule*, XL6_IrNodeId);
+bool xl6IrLocalStaticBytesData(const XL6_IrModule*, XL6_IrNodeId, const unsigned char**, size_t*);
 int xl6IrStaticBytesViewInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*);
 XL6_IrRuntimeOp xl6IrLocalReadSpanCompareOp(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrTypeId xl6IrTypeInternLocalStream(XL6_IrModule*, XL6_IrTypeKind);

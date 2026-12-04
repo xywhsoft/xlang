@@ -59,6 +59,8 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
         xl6OutputPuts("#include <__xl_runtime/xl6_codec_decode.h>\n", out);
     if (needs->localBinaryOutputOperations & XL6_IR_LOCAL_ENCODING_OUTPUT_MASK)
         xl6OutputPuts("#include <__xl_runtime/xl6_encoding_raw.h>\n", out);
+    if (needs->localBinaryOutputOperations & XL6_IR_LOCAL_TEXT_OUTPUT_MASK)
+        xl6OutputPuts("#include <__xl_runtime/xl6_text_bytes_raw.h>\n", out);
     if (needs->localBinaryOutputOperations)
         xl6OutputPuts(
             "static void xlir_binary_output_failed(bytes data, size_t length, bool codec)\n"

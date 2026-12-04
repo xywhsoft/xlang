@@ -21982,7 +21982,7 @@ static XL6_IrValueId xl6IrLowerPrimitiveSequenceFor(
     }
     const XL6_IrStorage* borrowed = !stringSequence ? xl6IrLocalReadSpanStorage(ctx->module, iteratorId) : NULL;
     bool directSpan = ownedIterator && xl6IrLocalReadSpanLoopSource(ctx->module, node) == iteratorId;
-    bool staticSnapshot = directSpan && xl6IrLocalStaticBytesLiteral(ctx->module, iteratorId);
+    bool staticSnapshot = directSpan && xl6IrLocalStaticBytesData(ctx->module, iteratorId, NULL, NULL);
     bool cOwned = borrowed || directSpan || xl6IrTypeIsCOwned(sequenceType);
     XL6_IrTypeId snapshotType = borrowed ? borrowed->type : iterator->storageType;
     XL6_SymbolId borrowedSymbol = borrowed ? borrowed->symbol : 0;

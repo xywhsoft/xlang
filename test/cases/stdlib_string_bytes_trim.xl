@@ -1,0 +1,17 @@
+func inspect(string text, int cap)
+    auto data = string.bytes(text, cap)
+    assert data == b"A\0\xe4"
+    assert data.length == 3 and data[-1] == uint8(0xe4)
+    assert codec.hexEncode(data) == "4100e4"
+    int total = 0
+    for item in data
+        total += item
+    end
+    assert total == 293
+end
+
+inspect("A\0你", 3)
+assert string.bytes("A\0你").length == 5
+assert string.bytes(size = 3, text = "A\0你") == b"A\0\xe4"
+assert string.bytes("", 0).length == 0
+assert string.bytes("é", 1)[0] == uint8(0xc3)
