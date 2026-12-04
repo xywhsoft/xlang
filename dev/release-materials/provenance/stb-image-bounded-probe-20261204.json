@@ -1,0 +1,138 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "stb_image",
+  "status": "M",
+  "contract": "Bounded XRT-backed header probes; preserve file failures and input/output limits; recompute exposed byte length from decoded shape. API, ABI, manifest and vendor unchanged.",
+  "allocationProbe": {
+    "old": {
+      "path": "F:/xlang-validation/stb-image-bounded-probe-20261204/windows-red.json",
+      "bytes": 325,
+      "sha256": "0831f9f63c88a53744dded735bc203a1c6e8eea002e975183fcb54f4b9473df6"
+    },
+    "lowBudget": 65536,
+    "windowsNewRequestedHeapPeak": 18664,
+    "new": {
+      "path": "F:/xlang-validation/stb-image-bounded-probe-20261204/windows-green.json",
+      "bytes": 355,
+      "sha256": "516a07fbabe3b98df073cae81733aeb13536e0e421f0c7415b9d082af8fca6d6"
+    },
+    "fixture": "Valid PNG with 8 MiB ancillary chunk before IDAT",
+    "windowsOldRequestedHeapPeak": 8407275,
+    "linuxNewRequestedHeapPeak": 18624
+  },
+  "windows": {
+    "stagePasses": 26,
+    "gate": {
+      "path": "F:/xlang-validation/stb-image-bounded-probe-20261204/windows-full.json",
+      "bytes": 1590,
+      "sha256": "61ce7b2dc56b287ecb5c629047f1baed110cfbd9b3b1a8f3e5d329cba70f6c8c"
+    },
+    "ordinaryAot": 4,
+    "runtime": {
+      "release/win_x64/xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "release/win_x64/xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "release/win_x64/xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "lib/xrt/xrt.h": "4947fa622f8932488dc1c6d15da153af7650f801ac6f1e0780814128fa94005e",
+      "lib/xruntime/xruntime.h": "e202ffb9e81b6a43271aaf149a6c088a24858bcddd295d720957cf84b7eb98e7"
+    },
+    "faults": {
+      "path": "F:/xlang-validation/stb-image-bounded-probe-20261204/windows-probe-faults.json",
+      "bytes": 149,
+      "sha256": "441b289e76b343b194e921dcdc296cea8deaa2809b2e8fc766b42a8edb196ffc"
+    },
+    "installedSmoke": [
+      {
+        "path": "examples/extlibs/graphics/stb_image_c.c",
+        "exitCode": 0,
+        "output": "metadata: {\"width\":16,\"height\":16,\"channels\":3}\nimage:  16 x 16\nchannels:  4\npixel bytes:  1024\nstb_image C/XL example: PASS\n"
+      },
+      {
+        "path": "examples/extlibs/graphics/stb_image.xl",
+        "exitCode": 0,
+        "output": "metadata: {\"width\":16,\"height\":16,\"channels\":3}\nimage:  16 x 16\nchannels:  4\npixel bytes:  1024\nstb_image C/XL example: PASS\n"
+      }
+    ]
+  },
+  "linux": {
+    "gate": {
+      "path": "F:/xlang-validation/stb-image-bounded-probe-20261204/linux-full.stdout",
+      "bytes": 463,
+      "sha256": "d60d4a7bca049fce2d1420b22198549480b38f004464a3b869507c2d5b926cf3"
+    },
+    "ordinaryAot": 4,
+    "trace": {
+      "path": "F:/xlang-validation/stb-image-bounded-probe-20261204/linux-full.trace",
+      "bytes": 9637,
+      "sha256": "3eec75d353932f85230cb0793feabf7d8b2822528dd0d2dd97fc563935a5690f"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/stb-image-bounded-probe-20261204/linux-inputs-before.sha256",
+      "bytes": 3976,
+      "sha256": "9e981c744cfb78062d952648c53e1ea4974f4b91d718e09237ac0486def63e7d"
+    },
+    "installed": false,
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ]
+  },
+  "blocker": {
+    "id": "M3",
+    "linuxCheckOnly": "Last command in recorded trace: exit 0 with ok",
+    "detail": "dev/extlib_blockers/stb_image_private_adopt_constructor.md",
+    "negativeExecuted": false,
+    "windowsCheckOnly": {
+      "path": "F:/xlang-validation/stb-image-bounded-probe-20261204/windows-private.json",
+      "bytes": 946,
+      "sha256": "a5e55a14dd1eeddb1ac875d0787930b63d72c550101ea72b4457f7aa88488df4"
+    }
+  },
+  "baseline": {
+    "path": "F:/xlang-validation/stb-image-bounded-probe-20261204/baseline-tree-6d0e3e6a.txt",
+    "bytes": 1405,
+    "sha256": "f80770dfd1c70e225187dc4d908c070b600773a20cc58bb972d21486eba54b6e"
+  },
+  "sourceArchive": {
+    "path": "F:/xlang-validation/stb-image-bounded-probe-20261204/stb-image-source-6d0e3e6a.zip",
+    "bytes": 95688,
+    "sha256": "bb8084eff11401fc6307b5afe23ca3dcaf0247aa09efeec46de28dea62feea2a"
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/stb-image-bounded-probe-20261204/site/extlibs/stb_image.html",
+    "bytes": 2807,
+    "sha256": "3746151629cdd0558d7119cec19dcd99e254f826d649902a482ab1513fdab8aa"
+  },
+  "vendorSha256": "1f8c1b6b408f26e3b20cbfbbd4758afb3dc9b837ff1e17c258928f406148a87c",
+  "packagePatch": {
+    "paths": [
+      "docs/site.html",
+      "README.md",
+      "stb_image_native.c",
+      "test/allocations.xl",
+      "test/boundaries.xl",
+      "test/check.ps1",
+      "test/check.sh",
+      "test/probe_budget_c.c",
+      "test/probe_errors_c.c",
+      "test/test_stb_image_threads.c",
+      "test/test_stb_image.c",
+      "test/xrt_runtime.c"
+    ],
+    "path": "dev/extlibs/stb_image/bounded-header-probe-20261204/package.patch",
+    "sha256": "f8cd85ca480ce88e4f202cbc6273bd56a1af78ae7dc0a2ed1d970b19fb3c9e6f",
+    "verifiedReplay": true
+  },
+  "examplesPatch": {
+    "paths": [
+      "examples/extlibs/graphics/stb_image_c.c",
+      "examples/extlibs/graphics/stb_image.xl"
+    ],
+    "path": "dev/extlibs/stb_image/bounded-header-probe-20261204/central-examples.patch",
+    "sha256": "b107dbb567f9628f0a988df7d350d7488696a7048c8222ec87c1d6e4c0325acc",
+    "verifiedReplay": true
+  },
+  "windowsInstalled": "release/win_x64/extlibs/stb_image",
+  "externalPublicationPerformed": false
+}

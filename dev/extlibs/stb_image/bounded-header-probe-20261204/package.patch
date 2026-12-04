@@ -1,0 +1,667 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -28 +28 @@
+-      <tr><td><code>info / isHdr</code></td><td>查询图片元数据和 HDR 标记</td></tr>
++      <tr><td><code>info / isHdr</code></td><td>有界查询图片元数据和 HDR 标记，不读入整份编码文件</td></tr>
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,5 @@
++`info` 与 `isHdr` 通过有界 XRT 文件回调探测元数据：只读所需片段，
++可直接跳过辅助块，不为完整编码文件申请内存。仍检查 128 MiB 编码限制、
++256 MiB 解码像素限制，并保留读、跳读和关闭的首因。24 位及其他格式的
++头部仅用于解码前限额；返回的像素长度按解码器实际输出计算。
++
+@@ -57 +62 @@ C 接口见 `include/stb_image_native.h`。C 调用者对返回的图像句柄
+-- `powershell -NoProfile -ExecutionPolicy Bypass -File extlibs/stb_image/test/check.ps1`
++- `powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/stb_image/test/check.ps1`
+@@ -61 +66 @@ C 接口见 `include/stb_image_native.h`。C 调用者对返回的图像句柄
+-  AOT 产物放在独占系统临时目录，失败时同样清理，不把快测通过当作
++  AOT 与原生测试产物放在独占 `build/test/stb_image` 子目录，不把快测通过当作
+@@ -63 +68 @@ C 接口见 `include/stb_image_native.h`。C 调用者对返回的图像句柄
+-- Linux 上运行 `bash release/extlibs/stb_image/test/check.sh`，执行 C 边界与
++- Linux 上运行 `bash release/linux_x64/extlibs/stb_image/test/check.sh`，执行 C 边界与
+@@ -66,2 +71,2 @@ C 接口见 `include/stb_image_native.h`。C 调用者对返回的图像句柄
+-- 在 `release` 目录运行 `xl run examples/extlibs/stb_image.xl` 或
+-  `xl run examples/extlibs/stb_image_c.c`，两者输出一致。C 范例直接包含
++- 在对应平台发布目录运行 `xl run examples/extlibs/graphics/stb_image.xl` 或
++  `xl run examples/extlibs/graphics/stb_image_c.c`，两者输出一致。C 范例直接包含
+@@ -72 +77 @@ C 接口见 `include/stb_image_native.h`。C 调用者对返回的图像句柄
+-- 从仓库根目录运行 `xl run release/extlibs/stb_image/test/boundaries.xl`，
++- 从仓库根目录运行 `xl run release/win_x64/extlibs/stb_image/test/boundaries.xl`，
+@@ -74,2 +79,2 @@ C 接口见 `include/stb_image_native.h`。C 调用者对返回的图像句柄
+-- 用 `tools/run_extlib_c.ps1 -Package stb_image -Source ...` 运行
+-  `test/test_stb_image.c` 和 `test/test_stb_image_threads.c`。
++- 包级门禁为 `test/test_stb_image.c`、`test/test_stb_image_threads.c` 和
++  两个头部探测测试传入同一份 PNG 夹具路径。
+@@ -78,0 +84,2 @@ C 接口见 `include/stb_image_native.h`。C 调用者对返回的图像句柄
++- 元数据回归包含真实 HDR、8 MiB PNG 辅助块的 64 KiB 堆预算、输入超限，
++  以及打开、计长、读、跳读、重定位和关闭的组合失败。
+diff --git a/stb_image_native.c b/stb_image_native.c
+--- a/stb_image_native.c
++++ b/stb_image_native.c
+@@ -51,3 +51,2 @@ static bool xstbi_input(void* Data, size_t Size)
+-static bool xstbi_dimensions(void* Data, size_t Size,
+-    int Desired, int IsFloat, int* Width, int* Height, int* Channels,
+-    size_t* OutputSize)
++static bool xstbi_pixel_size(int Width, int Height, int Channels, int Desired,
++    int IsFloat, size_t* OutputSize)
+@@ -55,15 +54 @@ static bool xstbi_dimensions(void* Data, size_t Size,
+-    size_t Pixels;
+-    size_t PixelSize;
+-    int SourceChannels;
+-
+-    if (!xstbi_input(Data, Size)) return false;
+-    if (Desired < 0 || Desired > 4) {
+-        xstbi_error(XERR_RANGE, "desired channels must be between 0 and 4");
+-        return false;
+-    }
+-    if (!stbi_info_from_memory((const stbi_uc*)Data, (int)Size,
+-            Width, Height, &SourceChannels)) {
+-        xstbi_error(XERR_VALUE, stbi_failure_reason());
+-        return false;
+-    }
+-    if (*Width <= 0 || *Height <= 0 || SourceChannels < 1 || SourceChannels > 4) {
++    if (Width <= 0 || Height <= 0 || Channels < 1 || Channels > 4) {
+@@ -73,3 +58,2 @@ static bool xstbi_dimensions(void* Data, size_t Size,
+-    *Channels = Desired != 0 ? Desired : SourceChannels;
+-    PixelSize = (size_t)*Channels * (IsFloat != 0 ? sizeof(float) : 1u);
+-    if ((size_t)*Width > XSTBI_OUTPUT_LIMIT / (size_t)*Height / PixelSize) {
++    size_t PixelSize = (size_t)(Desired != 0 ? Desired : Channels) * (IsFloat != 0 ? sizeof(float) : 1u);
++    if ((size_t)Width > XSTBI_OUTPUT_LIMIT / (size_t)Height / PixelSize) {
+@@ -79,3 +63 @@ static bool xstbi_dimensions(void* Data, size_t Size,
+-    Pixels = (size_t)*Width * (size_t)*Height;
+-    *OutputSize = Pixels * PixelSize;
+-    xrtClearError();
++    if (OutputSize != NULL) *OutputSize = (size_t)Width * (size_t)Height * PixelSize;
+@@ -94,2 +76,11 @@ static void* xstbi_decode(void* Data, size_t Size, int Desired, int IsFloat)
+-    if (!xstbi_dimensions(Data, Size, Desired, IsFloat,
+-            &Width, &Height, &Channels, &OutputSize)) return NULL;
++    if (!xstbi_input(Data, Size)) return NULL;
++    if (Desired < 0 || Desired > 4) {
++        xstbi_error(XERR_RANGE, "desired channels must be between 0 and 4");
++        return NULL;
++    }
++    if (!stbi_info_from_memory((const stbi_uc*)Data, (int)Size, &Width, &Height, &Channels)) {
++        xstbi_error(XERR_VALUE, stbi_failure_reason());
++        return NULL;
++    }
++    xrtClearError();
++    if (!xstbi_pixel_size(Width, Height, Channels, Desired, IsFloat, NULL)) return NULL;
+@@ -104,0 +96,6 @@ static void* xstbi_decode(void* Data, size_t Size, int Desired, int IsFloat)
++    /* 头部只用于限额预检；借用指针的长度必须按实际解码结果计算。 */
++    xrtClearError();
++    if (!xstbi_pixel_size(Width, Height, Channels, Desired, IsFloat, &OutputSize)) {
++        stbi_image_free(Pixels);
++        return NULL;
++    }
+@@ -177 +174,8 @@ void* xstbi_loadf(const char* Path, int Desired)
+-int xstbi_is_hdr(const char* Path)
++typedef struct {
++    xfile File;
++    uint64 Remaining;
++    xerror* Cause;
++    bool Failed;
++} xstbi_probe;
++
++static int xstbi_probe_read(void* Context, char* Data, int Size)
+@@ -179,7 +183,12 @@ int xstbi_is_hdr(const char* Path)
+-    size_t Size;
+-    bytes Data;
+-    int Width;
+-    int Height;
+-    int Channels;
+-    size_t OutputSize;
+-    int Result;
++    xstbi_probe* Probe = Context;
++    if (Probe->Failed || Size <= 0) return 0;
++    size_t Count = (uint64)Size < Probe->Remaining ? (size_t)Size : (size_t)Probe->Remaining;
++    if (Count == 0) return 0;
++    if (!xrtReadFull(Probe->File, Data, Count, NULL)) {
++        Probe->Failed = true;
++        Probe->Cause = xrtTakeError();
++        return 0;
++    }
++    Probe->Remaining -= Count;
++    return (int)Count;
++}
+@@ -187,7 +196,9 @@ int xstbi_is_hdr(const char* Path)
+-    xrtClearError();
+-    Data = xstbi_read(Path, &Size);
+-    if (Data == NULL) return -1;
+-    if (!xstbi_dimensions(Data, Size, 0, 0,
+-            &Width, &Height, &Channels, &OutputSize)) {
+-        xrtFree(Data);
+-        return -1;
++static void xstbi_probe_skip(void* Context, int Count)
++{
++    xstbi_probe* Probe = Context;
++    if (Probe->Failed || Count <= 0) return;
++    uint64 Skip = (uint64)Count < Probe->Remaining ? (uint64)Count : Probe->Remaining;
++    if (Skip != 0 && !xrtSeek(Probe->File, (int64)Skip, XSEEK_CURRENT, NULL)) {
++        Probe->Failed = true;
++        Probe->Cause = xrtTakeError();
++        return;
+@@ -195,2 +206,15 @@ int xstbi_is_hdr(const char* Path)
+-    Result = stbi_is_hdr_from_memory(Data, (int)Size);
+-    xrtFree(Data);
++    Probe->Remaining -= Skip;
++}
++
++static int xstbi_probe_eof(void* Context)
++{
++    const xstbi_probe* Probe = Context;
++    return Probe->Failed || Probe->Remaining == 0;
++}
++
++static bool xstbi_probe_file(const char* Path, int* Width, int* Height, int* Channels, int* Hdr)
++{
++    static const stbi_io_callbacks Callbacks = { xstbi_probe_read, xstbi_probe_skip, xstbi_probe_eof };
++    xstbi_probe Probe = {0};
++    uint64 Size;
++
+@@ -198 +222,42 @@ int xstbi_is_hdr(const char* Path)
+-    return Result;
++    if (Path == NULL || Path[0] == '\0') {
++        xstbi_error(XERR_ARGUMENT, "image path is empty");
++        return false;
++    }
++    Probe.File = xrtOpen(Path, XFILE_READ);
++    if (Probe.File == NULL) return false;
++    bool Ok = xrtFileSize(Probe.File, &Size);
++    if (Ok && (Size == 0u || Size > XSTBI_INPUT_LIMIT)) {
++        xstbi_error(Size == 0u ? XERR_ARGUMENT : XERR_RANGE,
++            Size == 0u ? "image data is empty" : "encoded image exceeds 128 MiB");
++        Ok = false;
++    }
++    if (Ok) {
++        Probe.Remaining = Size;
++        Ok = stbi_info_from_callbacks(&Callbacks, &Probe, Width, Height, Channels) != 0 && !Probe.Failed;
++        if (Ok) {
++            xrtClearError();
++            Ok = xstbi_pixel_size(*Width, *Height, *Channels, 0, 0, NULL);
++        } else if (!Probe.Failed) {
++            xstbi_error(XERR_VALUE, stbi_failure_reason());
++        }
++        if (Ok && Hdr != NULL) {
++            Ok = xrtSeek(Probe.File, 0, XSEEK_START, NULL);
++            if (Ok) {
++                Probe.Remaining = Size;
++                *Hdr = stbi_is_hdr_from_callbacks(&Callbacks, &Probe);
++                Ok = !Probe.Failed;
++            }
++        }
++    }
++    /* 预读/跳读失败后，后续格式探测和关闭都不能覆盖文件首因。 */
++    xerror* Cause = Probe.Cause != NULL ? Probe.Cause : (Ok ? NULL : xrtTakeError());
++    if (!xrtClose(Probe.File)) Ok = false;
++    if (Cause != NULL) xrtSetErrorTake(Cause);
++    if (Ok) xrtClearError();
++    return Ok;
++}
++
++int xstbi_is_hdr(const char* Path)
++{
++    int Width, Height, Channels, Hdr;
++    return xstbi_probe_file(Path, &Width, &Height, &Channels, &Hdr) ? Hdr : -1;
+@@ -203,2 +267,0 @@ void* xstbi_info_json(const char* Path)
+-    size_t Size;
+-    bytes Data;
+@@ -208 +270,0 @@ void* xstbi_info_json(const char* Path)
+-    size_t OutputSize;
+@@ -211,9 +273 @@ void* xstbi_info_json(const char* Path)
+-    xrtClearError();
+-    Data = xstbi_read(Path, &Size);
+-    if (Data == NULL) return NULL;
+-    if (!xstbi_dimensions(Data, Size, 0, 0,
+-            &Width, &Height, &Channels, &OutputSize)) {
+-        xrtFree(Data);
+-        return NULL;
+-    }
+-    xrtFree(Data);
++    if (!xstbi_probe_file(Path, &Width, &Height, &Channels, NULL)) return NULL;
+diff --git a/test/allocations.xl b/test/allocations.xl
+--- a/test/allocations.xl
++++ b/test/allocations.xl
+@@ -8,2 +8,2 @@ func main(...) as int
+-    string path = "release/examples/extlibs/assets/tiny.png"
+-    Buffer source = Buffer(file.readBytes(path))
++    string filePath = path.join(path.appDir(), "examples/extlibs/assets/tiny.png")
++    Buffer source = Buffer(file.readBytes(filePath))
+@@ -20 +20 @@ func main(...) as int
+-                    stb_image.StbImage image = stb_image.load(path, 4)
++                    stb_image.StbImage image = stb_image.load(filePath, 4)
+@@ -26 +26 @@ func main(...) as int
+-                    stb_image.StbImage image = stb_image.loadf(path, 4)
++                    stb_image.StbImage image = stb_image.loadf(filePath, 4)
+diff --git a/test/boundaries.xl b/test/boundaries.xl
+--- a/test/boundaries.xl
++++ b/test/boundaries.xl
+@@ -4,2 +4,2 @@ func main(...) as int
+-    string path = "release/examples/extlibs/assets/tiny.png"
+-    Buffer source = Buffer(file.readBytes(path))
++    string filePath = path.join(path.appDir(), "examples/extlibs/assets/tiny.png")
++    Buffer source = Buffer(file.readBytes(filePath))
+@@ -13 +13 @@ func main(...) as int
+-    stb_image.StbImage floats = stb_image.loadf(path, 4)
++    stb_image.StbImage floats = stb_image.loadf(filePath, 4)
+@@ -16 +16 @@ func main(...) as int
+-    assert string.contains(stb_image.info(path), "\"width\":16")
++    assert string.contains(stb_image.info(filePath), "\"width\":16")
+@@ -52 +52 @@ func main(...) as int
+-        stb_image.load(path + "\0ignored", 4)
++        stb_image.load(filePath + "\0ignored", 4)
+@@ -56 +56 @@ func main(...) as int
+-    assert rejected, "truncated path must not load prefix file"
++    assert rejected, "truncated filePath must not load prefix file"
+@@ -60 +60 @@ func main(...) as int
+-        stb_image.isHdr(path + "\0ignored")
++        stb_image.isHdr(filePath + "\0ignored")
+@@ -68 +68 @@ func main(...) as int
+-        stb_image.info(path + "\0ignored")
++        stb_image.info(filePath + "\0ignored")
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4,2 +4,7 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
++$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
++$xl = Join-Path $root 'release/win_x64/xl.exe'
++$pkg = 'release/win_x64/extlibs/stb_image'
++$asset = Join-Path $root 'release/win_x64/examples/extlibs/assets/tiny.png'
++$env:XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'
++$work = Join-Path $root ('build/test/stb_image/' + [guid]::NewGuid().ToString('N'))
++[void][IO.Directory]::CreateDirectory($work)
+@@ -36 +40,0 @@ function RunNativeAccessNegative([string]$source, [string[]]$members) {
+-$work = $null
+@@ -39,19 +43,11 @@ try {
+-    Run 'strict C syntax' 'gcc' @('-std=c11', '-Wall', '-Wextra', '-Werror',
+-        '-DXRT_MODULE_FILE_WHOLE', '-Ilib/xrt', '-fsyntax-only',
+-        'release/extlibs/stb_image/stb_image_native.c') | Out-Null
+-    Run 'C boundaries' 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass',
+-        '-File', 'tools/run_extlib_c.ps1', '-Package', 'stb_image',
+-        '-Source', 'release/extlibs/stb_image/test/test_stb_image.c') | Out-Null
+-    Run 'C threads' 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass',
+-        '-File', 'tools/run_extlib_c.ps1', '-Package', 'stb_image',
+-        '-Source', 'release/extlibs/stb_image/test/test_stb_image_threads.c') | Out-Null
+-    $c = Run 'C example' 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass',
+-        '-File', 'tools/run_extlib_c.ps1', '-Package', 'stb_image',
+-        '-Source', 'release/examples/extlibs/stb_image_c.c')
+-    Run 'XLang boundaries' $xl @('run', 'release/extlibs/stb_image/test/boundaries.xl') | Out-Null
+-    Run 'XLang allocations' $xl @('run', 'release/extlibs/stb_image/test/allocations.xl') | Out-Null
+-    Push-Location (Join-Path $root 'release')
+-    try {
+-        $xlang = Run 'XLang example' $xl @('run', 'examples/extlibs/stb_image.xl')
+-    } finally {
+-        Pop-Location
++    $flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt')
++    Run 'strict C runtime' 'gcc' ($flags + @('-c',"$pkg/test/xrt_runtime.c",'-o',"$work/runtime.o")) | Out-Null
++    Run 'strict C decoder' 'gcc' ($flags + @('-c',"$pkg/stb_image_native.c",'-o',"$work/native.o")) | Out-Null
++    foreach ($name in 'test_stb_image','test_stb_image_threads','probe_budget_c','probe_errors_c') {
++        $objects = @("$work/runtime.o")
++        if ($name -ne 'probe_errors_c') { $objects += "$work/native.o" }
++        $binary = "$work/$name.exe"
++        Run "$name compile" 'gcc' ($flags + @("$pkg/test/$name.c") + $objects + @('-lws2_32','-ladvapi32','-lm','-o',$binary)) | Out-Null
++        $result = Run $name $binary @($asset)
++        if ($name -eq 'probe_budget_c' -and ($result -notcontains 'stb_image bounded header probe: PASS')) { throw 'Incomplete header budget' }
++        if ($name -eq 'probe_errors_c' -and ($result -notcontains 'stb_image header faults: 22 checks, 0 failures')) { throw 'Incomplete header fault checks' }
+@@ -59 +55,7 @@ try {
+-    $expected = @('image:  16 x 16', 'channels:  4',
++    $budget = Run 'C header probe JIT' $xl @('run',"$pkg/test/probe_budget_c.c",'--',$asset)
++    if ($budget -notcontains 'stb_image bounded header probe: PASS') { throw 'Incomplete JIT budget test' }
++    $c = Run 'C example' $xl @('run', 'release/win_x64/examples/extlibs/graphics/stb_image_c.c','--',$asset)
++    Run 'XLang boundaries' $xl @('run', 'release/win_x64/extlibs/stb_image/test/boundaries.xl') | Out-Null
++    Run 'XLang allocations' $xl @('run', 'release/win_x64/extlibs/stb_image/test/allocations.xl') | Out-Null
++    $xlang = Run 'XLang example' $xl @('run', 'release/win_x64/examples/extlibs/graphics/stb_image.xl','--',$asset)
++    $expected = @('metadata: {"width":16,"height":16,"channels":3}', 'image:  16 x 16', 'channels:  4',
+@@ -70,2 +71,0 @@ try {
+-        $work = Join-Path ([IO.Path]::GetTempPath()) ('xlang-stb-image-aot-' + [guid]::NewGuid().ToString('N'))
+-        New-Item -ItemType Directory -Path $work | Out-Null
+@@ -76,2 +76 @@ try {
+-        Run 'example AOT build' $xl @('build', 'release/examples/extlibs/stb_image.xl', '-o', $example) | Out-Null
+-        $asset = Join-Path $root 'release/examples/extlibs/assets/tiny.png'
++        Run 'example AOT build' $xl @('build', 'release/win_x64/examples/extlibs/graphics/stb_image.xl', '-o', $example) | Out-Null
+@@ -83 +82 @@ try {
+-        Run 'C example AOT build' $xl @('build', 'release/examples/extlibs/stb_image_c.c', '-o', $cExampleAot) | Out-Null
++        Run 'C example AOT build' $xl @('build', 'release/win_x64/examples/extlibs/graphics/stb_image_c.c', '-o', $cExampleAot) | Out-Null
+@@ -88,0 +88,4 @@ try {
++        $probe = Join-Path $work 'header_probe.exe'
++        Run 'C header probe AOT build' $xl @('build',"$pkg/test/probe_budget_c.c",'-o',$probe) | Out-Null
++        $result = Run 'C header probe AOT' $probe @($asset)
++        if ($result -notcontains 'stb_image bounded header probe: PASS') { throw 'Incomplete AOT budget test' }
+@@ -92,2 +95,2 @@ try {
+-        @{ Source = 'release/extlibs/stb_image/test/private_native_status_negative.xl'; Members = @('validNative', 'floatNative') },
+-        @{ Source = 'release/extlibs/stb_image/test/private_adopt_constructor_negative.xl'; Members = @('StbImage') }
++        @{ Source = 'release/win_x64/extlibs/stb_image/test/private_native_status_negative.xl'; Members = @('validNative', 'floatNative') },
++        @{ Source = 'release/win_x64/extlibs/stb_image/test/private_adopt_constructor_negative.xl'; Members = @('StbImage') }
+@@ -106,7 +108,0 @@ try {
+-    if ($work -ne $null) {
+-        foreach ($name in @('stb_image_core.exe', 'stb_image_example.exe', 'stb_image_example_c.exe')) {
+-            $output = Join-Path $work $name
+-            if (Test-Path -LiteralPath $output) { Remove-Item -LiteralPath $output -Force }
+-        }
+-        if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Force }
+-    }
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -13,0 +14,3 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++pkg=release/linux_x64/extlibs/stb_image
++asset="$root/release/linux_x64/examples/extlibs/assets/tiny.png"
+@@ -15,8 +18,7 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-"$cc" "${flags[@]}" -DXRT_MODULE_FILE_WHOLE \
+-    -c release/extlibs/stb_image/stb_image_native.c -o "$work/stb_image.o"
+-for name in test_stb_image test_stb_image_threads; do
+-    "$cc" "${flags[@]}" -DXRT_IMPLEMENTATION \
+-        -c "release/extlibs/stb_image/test/$name.c" -o "$work/$name.o"
+-    "$cc" -fsanitize=address,undefined -no-pie "$work/$name.o" \
+-        "$work/stb_image.o" -pthread -lm -ldl -o "$work/$name"
+-    timeout 90s "$work/$name"
++"$cc" "${flags[@]}" -c "$pkg/test/xrt_runtime.c" -o "$work/runtime.o"
++"$cc" "${flags[@]}" -c "$pkg/stb_image_native.c" -o "$work/stb_image.o"
++for name in test_stb_image test_stb_image_threads probe_budget_c probe_errors_c; do
++    objects=("$work/runtime.o")
++    if [[ $name != probe_errors_c ]]; then objects+=("$work/stb_image.o"); fi
++    "$cc" "${flags[@]}" "$pkg/test/$name.c" "${objects[@]}" -no-pie -lm -ldl -o "$work/$name"
++    timeout 90s "$work/$name" "$asset" | tee "$work/$name.txt"
+@@ -23,0 +26,2 @@ done
++grep -Fxq 'stb_image bounded header probe: PASS' "$work/probe_budget_c.txt"
++grep -Fxq 'stb_image header faults: 22 checks, 0 failures' "$work/probe_errors_c.txt"
+@@ -25 +29 @@ done
+-xl=./release/xl
++xl="$root/release/linux_x64/xl"
+@@ -30,3 +34,8 @@ fi
+-timeout 90s "$xl" run test/cases/extlib_stb_image.xl
+-timeout 90s "$xl" run release/extlibs/stb_image/test/boundaries.xl
+-timeout 90s "$xl" run release/extlibs/stb_image/test/allocations.xl
++# 共享中央用例仍使用 Windows 相对路径；仅在隔离目录绑定同一图片夹具。
++mkdir -p "$work/core/release/win_x64/examples/extlibs/assets"
++ln -s -- "$asset" "$work/core/release/win_x64/examples/extlibs/assets/tiny.png"
++(cd "$work/core" && timeout 90s "$xl" run "$root/test/cases/extlib_stb_image.xl")
++timeout 90s "$xl" run "$pkg/test/probe_budget_c.c" -- "$asset" > "$work/probe_jit.txt"
++grep -Fxq 'stb_image bounded header probe: PASS' "$work/probe_jit.txt"
++timeout 90s "$xl" run release/linux_x64/extlibs/stb_image/test/boundaries.xl
++timeout 90s "$xl" run release/linux_x64/extlibs/stb_image/test/allocations.xl
+@@ -34 +43 @@ if timeout 45s "$xl" check \
+-    release/extlibs/stb_image/test/private_native_status_negative.xl \
++    release/linux_x64/extlibs/stb_image/test/private_native_status_negative.xl \
+@@ -47,5 +56,2 @@ fi
+-(
+-    cd release
+-    timeout 90s ./xl run examples/extlibs/stb_image_c.c > "$work/c.out"
+-    timeout 90s ./xl run examples/extlibs/stb_image.xl > "$work/xlang.out"
+-)
++timeout 90s "$xl" run release/linux_x64/examples/extlibs/graphics/stb_image_c.c -- "$asset" > "$work/c.out"
++timeout 90s "$xl" run release/linux_x64/examples/extlibs/graphics/stb_image.xl -- "$asset" > "$work/xlang.out"
+@@ -54 +59,0 @@ diff -u "$work/c.out" "$work/xlang.out"
+-asset="$root/release/examples/extlibs/assets/tiny.png"
+@@ -57,2 +62,2 @@ timeout 180s "$xl" build test/cases/extlib_stb_image.xl \
+-timeout 90s "$work/stb_image_core"
+-timeout 180s "$xl" build release/examples/extlibs/stb_image.xl \
++(cd "$work/core" && timeout 90s "$work/stb_image_core")
++timeout 180s "$xl" build release/linux_x64/examples/extlibs/graphics/stb_image.xl \
+@@ -62 +67 @@ diff -u "$work/c.out" "$work/xlang_aot.out"
+-timeout 180s "$xl" build release/examples/extlibs/stb_image_c.c \
++timeout 180s "$xl" build release/linux_x64/examples/extlibs/graphics/stb_image_c.c \
+@@ -65,0 +71,3 @@ diff -u "$work/c.out" "$work/c_aot.out"
++timeout 180s "$xl" build "$pkg/test/probe_budget_c.c" -o "$work/probe_aot"
++timeout 90s "$work/probe_aot" "$asset" > "$work/probe_aot.txt"
++grep -Fxq 'stb_image bounded header probe: PASS' "$work/probe_aot.txt"
+@@ -69 +77 @@ if timeout 90s "$xl" check \
+-    release/extlibs/stb_image/test/private_adopt_constructor_negative.xl \
++    release/linux_x64/extlibs/stb_image/test/private_adopt_constructor_negative.xl \
+diff --git a/test/probe_budget_c.c b/test/probe_budget_c.c
+new file mode 100644
+--- /dev/null
++++ b/test/probe_budget_c.c
+@@ -0,0 +1,75 @@
++/* 含 8 MiB 私有辅助块的合法 PNG；大块位于像素之前以覆盖跳读。 */
++#define XRT_MODULE_ALL
++#include "xrt.h"
++#include "../include/stb_image_native.h"
++#include <stdio.h>
++#include <string.h>
++
++static bool make_fixture(cstr source, cstr target)
++{
++    static const unsigned char prefix[] = {0,128,0,0,'a','a','A','a'};
++    static const unsigned char crc[] = {0xb3,0xe4,0x70,0xf6};
++    size_t size = 0;
++    bytes png = xrtFileReadAllLimit(source, 1024u, &size);
++    xfile file = png != NULL && size > 33u ? xrtOpen(target, XFILE_WRITE|XFILE_CREATE|XFILE_TRUNCATE) : NULL;
++    bool ok = file != NULL && xrtWriteFull(file, png, 33u, NULL) &&
++        xrtWriteFull(file, prefix, sizeof(prefix), NULL) &&
++        xrtSeek(file, 8u*1024u*1024u, XSEEK_CURRENT, NULL) &&
++        xrtWriteFull(file, crc, sizeof(crc), NULL) && xrtWriteFull(file, png+33u, size-33u, NULL);
++    if (file != NULL && !xrtClose(file)) ok = false;
++    xrtFree(png);
++    return ok;
++}
++
++static bool inspect(cstr path, bool hdr, size_t limit)
++{
++    xallocationbudget* budget = NULL;
++    xallocationscope scope = {0};
++    xallocationbudgetinfo usage = {.Size = sizeof(usage)};
++    if (!xrtAllocationBudgetCreate(limit,&budget)) return false;
++    if (!xrtAllocationBudgetEnter(budget,&scope)) { xrtAllocationBudgetFree(budget); return false; }
++    void* text = hdr ? NULL : xstbi_info_json(path);
++    int result = hdr ? xstbi_is_hdr(path) : 0;
++    bool ok = hdr ? result == 0 : text != NULL &&
++        strcmp((cstr)text,"{\"width\":16,\"height\":16,\"channels\":3}") == 0;
++    ok = ok && xrtGetError() == NULL;
++    xrtFree(text);
++    xrtClearError();
++    bool left = xrtAllocationBudgetLeave(&scope);
++    bool stats = xrtAllocationBudgetInfo(budget,&usage);
++    printf("%s cap=%u result=%s peak=%u rejections=%u\n",hdr?"isHdr":"info",
++        (unsigned)limit,ok?"ok":"failed",(unsigned)usage.PeakBytes,(unsigned)usage.Rejections);
++    xrtAllocationBudgetFree(budget);
++    return ok && left && stats && usage.LiveBytes == 0 && usage.Rejections == 0;
++}
++
++int main(int argc, char** argv)
++{
++    if (argc != 2) return 2;
++    str dir = xrtDirTemp(NULL,"stbi-header-",NULL);
++    str file = dir != NULL ? xrtPathJoin(dir,"header.png") : NULL;
++    if (file == NULL || !make_fixture(argv[1],file)) return 2;
++    bool ok = inspect(file,false,16u*1024u*1024u);
++    ok = inspect(file,true,16u*1024u*1024u) && ok;
++    ok = inspect(file,false,64u*1024u) && ok;
++    ok = inspect(file,true,64u*1024u) && ok;
++    bool resized = xrtFileSetSize(file,128u*1024u*1024u + 1u);
++    void* text = resized ? xstbi_info_json(file) : NULL;
++    ok = resized && text == NULL && xrtErrorKind(xrtGetError()) == XERR_RANGE && ok;
++    xrtFree(text);
++    ok = xstbi_is_hdr(file) == -1 && xrtErrorKind(xrtGetError()) == XERR_RANGE && ok;
++    bool removed = xrtFileDelete(file);
++    text = xstbi_info_json(file);
++    ok = removed && text == NULL && xrtGetError() != NULL && ok;
++    xrtFree(text);
++    ok = xstbi_is_hdr(file) == -1 && xrtGetError() != NULL && ok;
++    ok = xrtDirRemove(dir) && ok;
++    xrtFree(file);
++    xrtFree(dir);
++    if (ok) puts("stb_image bounded header probe: PASS");
++    return ok ? 0 : 1;
++}
++
++#ifdef __TINYC__
++#include "../stb_image_native.c"
++#endif
+diff --git a/test/probe_errors_c.c b/test/probe_errors_c.c
+new file mode 100644
+--- /dev/null
++++ b/test/probe_errors_c.c
+@@ -0,0 +1,117 @@
++/* 只替换本测试翻译单元的文件操作，独立检查回调首因。 */
++#define XRT_MODULE_ALL
++#include "xrt.h"
++#include "../include/stb_image_native.h"
++#include <stdio.h>
++#include <string.h>
++
++enum {NONE, OPEN, SIZE, READ, SKIP, REWIND, CLOSE};
++static struct {
++    unsigned char Data[4096];
++    size_t Size, Position;
++    unsigned Fault, Closed;
++    bool CloseFails, Seen;
++} input;
++
++static bool okay(unsigned phase)
++{
++    if ((phase != NONE && phase == input.Fault) || (phase == CLOSE && input.CloseFails)) {
++        if (phase == input.Fault) input.Seen = true;
++        xrtSetErrorInfo(phase == SIZE ? XERR_MEMORY : XERR_IO,
++            "test.stb_image.file", (int)phase, "header file fault");
++        return false;
++    }
++    return true;
++}
++
++static xfile open_probe(cstr path, uint32 flags)
++{
++    (void)path; (void)flags;
++    return okay(OPEN) ? (xfile)&input : NULL;
++}
++
++static bool size_probe(xfile file, uint64* size)
++{
++    (void)file;
++    *size = input.Size;
++    return okay(SIZE);
++}
++
++static bool read_probe(xfile file, ptr data, size_t size, size_t* count)
++{
++    (void)file;
++    if (!okay(READ) || size > input.Size-input.Position) return false;
++    memcpy(data,input.Data+input.Position,size);
++    input.Position += size;
++    if (count != NULL) *count = size;
++    return true;
++}
++
++static bool seek_probe(xfile file, int64 offset, xseek origin, uint64* position)
++{
++    (void)file;
++    if (!okay(origin == XSEEK_START ? REWIND : SKIP) || offset < 0) return false;
++    size_t target = (origin == XSEEK_START ? 0 : input.Position) + (size_t)offset;
++    if (target > input.Size) return false;
++    input.Position = target;
++    if (position != NULL) *position = target;
++    return true;
++}
++
++static bool close_probe(xfile file)
++{
++    (void)file;
++    ++input.Closed;
++    return okay(CLOSE);
++}
++
++int main(int argc, char** argv)
++{
++    static const unsigned char prefix[] = {0,0,8,0,'a','a','A','a'};
++    static const unsigned char crc[] = {0xd2,0x4e,0xd2,0x75};
++    const size_t after_block = 33u + sizeof(prefix) + 2048u;
++    if (argc != 2) return 2;
++    size_t size = 0;
++    bytes png = xrtFileReadAllLimit(argv[1],1024u,&size);
++    if (png == NULL || size <= 33u) { xrtFree(png); return 2; }
++    memcpy(input.Data,png,33u);
++    memcpy(input.Data+33u,prefix,sizeof(prefix));
++    memcpy(input.Data+after_block,crc,sizeof(crc));
++    memcpy(input.Data+after_block+sizeof(crc),png+33u,size-33u);
++    input.Size = after_block + sizeof(crc) + size - 33u;
++    xrtFree(png);
++
++    unsigned total = 0, failures = 0;
++    for (unsigned hdr = 0; hdr < 2u; ++hdr) for (unsigned fault = NONE; fault <= REWIND; ++fault) {
++        if (hdr == 0u && fault == REWIND) continue;
++        for (unsigned close = 0; close < 2u; ++close) {
++            input.Fault = fault;
++            input.CloseFails = close != 0u;
++            input.Position = input.Closed = 0;
++            input.Seen = false;
++            void* info = hdr ? NULL : xstbi_info_json("test.png");
++            int found = hdr ? xstbi_is_hdr("test.png") : 0;
++            unsigned expected = fault != NONE ? fault : (close ? CLOSE : NONE);
++            const xerror* cause = xrtGetError();
++            bool ok = (hdr ? found == 0 : info != NULL) == (expected == NONE) &&
++                input.Closed == (fault == OPEN ? 0u : 1u) && (fault == NONE || input.Seen) &&
++                (expected == NONE ? cause == NULL : cause != NULL &&
++                xrtErrorKind(cause) == (expected == SIZE ? XERR_MEMORY : XERR_IO) &&
++                (unsigned)xrtErrorCode(cause) == expected &&
++                strcmp(xrtErrorDomain(cause),"test.stb_image.file") == 0 &&
++                strcmp(xrtErrorMessage(cause),"header file fault") == 0);
++            xrtFree(info);
++            ++total;
++            if (!ok) { ++failures; fprintf(stderr,"probe hdr=%u fault=%u close=%u\n",hdr,fault,close); }
++        }
++    }
++    printf("stb_image header faults: %u checks, %u failures\n",total,failures);
++    return failures != 0;
++}
++
++#define xrtOpen open_probe
++#define xrtFileSize size_probe
++#define xrtReadFull read_probe
++#define xrtSeek seek_probe
++#define xrtClose close_probe
++#include "../stb_image_native.c"
+diff --git a/test/test_stb_image_threads.c b/test/test_stb_image_threads.c
+--- a/test/test_stb_image_threads.c
++++ b/test/test_stb_image_threads.c
+@@ -29 +29 @@ static int worker(void* Context)
+-int main(void)
++int main(int argc, char** argv)
+@@ -30,0 +31 @@ int main(void)
++    if (argc != 2) return 2;
+@@ -33 +34 @@ int main(void)
+-        "release/examples/extlibs/assets/tiny.png", 128u * 1024u * 1024u, &Size);
++        argv[1], 128u * 1024u * 1024u, &Size);
+diff --git a/test/test_stb_image.c b/test/test_stb_image.c
+--- a/test/test_stb_image.c
++++ b/test/test_stb_image.c
+@@ -13 +13 @@
+-int main(void)
++int main(int argc, char** argv)
+@@ -15 +15,2 @@ int main(void)
+-    const char* Path = "release/examples/extlibs/assets/tiny.png";
++    if (argc != 2) return 2;
++    const char* Path = argv[1];
+@@ -92,0 +94,13 @@ int main(void)
++    /* 一个 RGBE 像素验证真正的 HDR，不只验证普通 PNG 返回 false。 */
++    static const unsigned char Hdr[] = "#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 1\n\x10\x20\x40\x81";
++    CHECK(xrtFileWriteAll(Utf8Path, (xbytesview){Hdr, sizeof(Hdr)-1u}));
++    CHECK(xstbi_is_hdr(Utf8Path) == 1);
++    Info = xstbi_info_json(Utf8Path);
++    CHECK(Info != NULL && strcmp((cstr)Info,"{\"width\":1,\"height\":1,\"channels\":3}") == 0);
++    xrtFree(Info);
++    FloatImage = xstbi_loadf(Utf8Path, 0);
++    CHECK(FloatImage != NULL && xstbi_image_channels(FloatImage) == 3 && xstbi_image_byte_size(FloatImage) == 12u);
++    const float* Pixels = xstbi_image_data(FloatImage);
++    CHECK(Pixels != NULL && Pixels[0] == 0.125f && Pixels[1] == 0.25f && Pixels[2] == 0.5f);
++    xstbi_image_release(FloatImage);
++
+diff --git a/test/xrt_runtime.c b/test/xrt_runtime.c
+new file mode 100644
+--- /dev/null
++++ b/test/xrt_runtime.c
+@@ -0,0 +1,7 @@
++/* 两端的原生测试共享实际用到的 XRT 模块。 */
++#define XRT_MODULE_DIR_TEMP
++#define XRT_MODULE_FILE_WHOLE
++#define XRT_MODULE_MEMORY_DEBUG
++#define XRT_MODULE_THREAD
++#define XRT_IMPLEMENTATION
++#include "xrt.h"
