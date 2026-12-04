@@ -882,6 +882,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "io_local_line_next"
+        Source = "test\cases\stdlib_io_local_line_next_trim.xl"
+        Required = @("XRT_MODULE_IO_LINE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6_xrt_io_lines_advance(", "xl6_xrt_io_lines_ending(", "xl6IoLinesSnapshot(", "xl6_xrt_io_lines_destroy(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6IoLinesHandlePolicyV1Get(", "xl6_xrt_io_reader_handle(", "xl6_xrt_io_lines_bytes(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "io_local_line_loop"
         Source = "test\cases\stdlib_io_local_line_loop_trim.xl"
         Required = @("XRT_MODULE_IO_LINE")

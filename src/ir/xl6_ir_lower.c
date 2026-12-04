@@ -30539,6 +30539,8 @@ static XL6_IrValueId xl6IrLowerProjectedValueAsType(
             xl6IrTypeGet(&ctx->module->types, targetType)));
 }
 
+static bool xl6IrLowerLocalLinesNext(XL6_IrLowerContext*, XL6_IrNodeId, XL6_IrTypeId*, XL6_IrValueId*);
+
 /* A product RHS is evaluated once. Detach its fields into individually
  * protected owners before evaluating any destination or destructor. Taking a
  * field changes only the private carrier, so user-visible target evaluation
@@ -30555,8 +30557,10 @@ static int xl6IrLowerProductBindings(
     if (product == NULL || product->cAbi != XL6_IR_C_ABI_PRODUCT ||
         bindings == NULL || bindings->kind != XL6_IR_NODE_LIST ||
         bindings->childCount != product->paramCount) goto done;
-    aggregate = xl6IrLowerNode(ctx, sourceId);
+    const bool privateLine = declaration && xl6IrLowerLocalLinesNext(ctx, sourceId, &productType, &aggregate);
+    if (!privateLine) aggregate = xl6IrLowerNode(ctx, sourceId);
     if (aggregate == XL6_IR_VALUE_INVALID || xl6IrLowerValueType(ctx, aggregate) != productType) goto done;
+    product = xl6IrTypeGet(&ctx->module->types, productType);
     elements = (XL6_IrValueId*)xrtCalloc(product->paramCount, sizeof(*elements));
     if (elements == NULL) goto done;
     first = ctx->evaluationOwnerCount;
@@ -30607,7 +30611,8 @@ static int xl6IrLowerProductBindings(
                 ctx->module->functions[ctx->functionIndex].kind == XL6_IR_FUNCTION_MODULE_INIT &&
                 ctx->moduleTopLevel ? XL6_IR_STORAGE_GLOBAL : XL6_IR_STORAGE_LOCAL;
             XL6_IrTypeId cellType;
-            XL6_IrTypeId receivingType=target && kind==XL6_IR_STORAGE_GLOBAL &&
+            const bool privateBytes = privateLine && field == 1;
+            XL6_IrTypeId receivingType=target && !privateBytes && kind==XL6_IR_STORAGE_GLOBAL &&
                 target->storageType!=XL6_IR_TYPE_INVALID ? target->storageType : product->params[field];
             XL6_IrValueId value=elements[field];
             int converted=receivingType!=product->params[field];
@@ -30622,6 +30627,13 @@ static int xl6IrLowerProductBindings(
             if (target == NULL || target->kind != XL6_IR_NODE_NAME || target->symbol == 0 ||
                 !xl6IrLowerRegisterStorage(ctx, kind, target->symbol, receivingType,
                     targetId, ctx->module->functions[ctx->functionIndex].declaration)) goto done;
+            if (privateBytes) {
+                for (size_t i = 0; i < ctx->module->cleanupActionCount; ++i) {
+                    XL6_IrCleanupAction* action = &ctx->module->cleanupActions[i];
+                    if (action->kind == XL6_IR_CLEANUP_RELEASE && action->targetSymbol == target->symbol)
+                        action->type = receivingType;
+                }
+            }
             cellType = xl6IrLowerCaptureCellTypeForSource(ctx->module, target->symbol);
             if (cellType != XL6_IR_TYPE_INVALID &&
                 !xl6IrLowerSetStorageCell(ctx, target->symbol, cellType, targetId)) goto done;

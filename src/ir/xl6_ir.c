@@ -3554,6 +3554,7 @@ static XL6_IrNodeId xl6IrLocalDirListCountStorageInitializer(const XL6_IrModule*
 static bool xl6IrLocalRegexPresenceStorage(const XL6_IrModule*, const XL6_IrStorage*);
 static XL6_IrTypeKind xl6IrLocalStreamType(const XL6_IrTypePool*, XL6_IrTypeId);
 static XL6_IrNodeId xl6IrLocalReadSpanStorageInitializer(const XL6_IrModule*, const XL6_IrStorage*);
+static XL6_IrNodeId xl6IrLocalLinesNextItemStorage(const XL6_IrModule*, const XL6_IrStorage*);
 
 static XL6_IrNodeId xl6IrCleanupEnclosingCallable(
     const XL6_IrModule* module, XL6_IrNodeId id)
@@ -4066,7 +4067,8 @@ static int xl6IrVerifyScopeExitActions(
                  xl6IrLocalDirListCountStorageInitializer(module, storage) ||
                  xl6IrLocalRegexPresenceStorage(module, storage) ||
                  xl6IrLocalStreamType(&module->types, storage->type) ||
-                 xl6IrLocalReadSpanStorageInitializer(module, storage)))
+                 xl6IrLocalReadSpanStorageInitializer(module, storage) ||
+                 xl6IrLocalLinesNextItemStorage(module, storage)))
                 cleanupType = storage->type;
             type = xl6IrTypeGet(&module->types, cleanupType);
             if (type == NULL) return 0;
@@ -25329,7 +25331,8 @@ static XL6_IrCallErrorPhysicalAbi xl6IrRuntimeInstructionErrorPhysicalAbi(
         return XL6_IR_CALL_ERROR_PHYSICAL_INVALID;
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_ADVANCE)
         return XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR;
-    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT ||
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_NEXT ||
+        instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT ||
         instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
         instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE ||
         instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS)
@@ -53898,6 +53901,7 @@ case XL6_IR_RUNTIME_XVALUE_INT_MAP_AT_I64_OR_NULL: return "xvalue-int-map-at-i64
     case XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS: return "local-regex-offsets";
     case XL6_IR_RUNTIME_LOCAL_LINES_ADVANCE: return "local-lines-advance";
     case XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT: return "local-lines-snapshot";
+    case XL6_IR_RUNTIME_LOCAL_LINES_NEXT: return "local-lines-next";
     case XL6_IR_RUNTIME_TEXT_JOIN_VIEWS: return "text-join-views";
     case XL6_IR_RUNTIME_TEXT_PIECES_CHECK: return "text-pieces-check";
     case XL6_IR_RUNTIME_TEXT_JOIN_PIECES: return "text-join-pieces";

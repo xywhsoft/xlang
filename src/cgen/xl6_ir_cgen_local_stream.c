@@ -125,6 +125,32 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
             result, symbol, args[0], args[1], args[2], args[3], result);
         return 1;
     }
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_NEXT) {
+        unsigned result = instruction->result;
+        unsigned owner = module->operands[instruction->firstOperand];
+        const char* product = xl6IrCgenType(module, instruction->type);
+        if (!product) return 0;
+        xl6OutputPrintf(out,
+            "    v%u = (%s){0};\n"
+            "    bool projection_ok_%u;\n"
+            "    { extern bool xl6_xrt_io_lines_advance(void*);\n"
+            "      extern int64_t xl6_xrt_io_lines_ending(void*);\n"
+            "      bool found = xl6_xrt_io_lines_advance(v%u);\n"
+            "      projection_ok_%u = xrtGetError() == NULL;\n"
+            "      if (projection_ok_%u && found) {\n"
+            "          xbytesview line = {0};\n"
+            "          projection_ok_%u = xl6IoLinesSnapshot(v%u, &line) && xrtGetError() == NULL;\n"
+            "          if (projection_ok_%u) {\n"
+            "              int64_t ending = xl6_xrt_io_lines_ending(v%u);\n"
+            "              projection_ok_%u = xrtGetError() == NULL;\n"
+            "              if (projection_ok_%u) v%u = (%s){true, {(void*)line.Data, line.Size, NULL}, ending};\n"
+            "          }\n"
+            "          if (!projection_ok_%u) xrtFree((void*)line.Data);\n"
+            "      }\n"
+            "    }\n", result, product, result, owner, result, result, result, owner,
+            result, owner, result, result, result, product, result);
+        return 1;
+    }
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN ||
         instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT) {
         unsigned result = instruction->result;

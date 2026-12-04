@@ -373,6 +373,25 @@ static int xl6IrLowerLocalRegexDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeId
     return 1;
 }
 
+static bool xl6IrLowerLocalLinesNext(XL6_IrLowerContext* ctx, XL6_IrNodeId source,
+    XL6_IrTypeId* productType, XL6_IrValueId* result)
+{
+    XL6_IrLocalStreamCall call, factory;
+    const XL6_IrStorage* storage;
+    if (!xl6IrLocalLinesNextCall(ctx->module, source, &call) ||
+        !xl6IrLowerLocalStreamReceiver(ctx, call.site, &storage, &factory, false)) return false;
+    const XL6_IrType* physical = storage ? xl6IrTypeGet(&ctx->module->types, storage->type) : NULL;
+    if (storage ? !physical || physical->kind != XL6_IR_TYPE_LOCAL_LINES :
+        factory.ownerKind != XL6_IR_TYPE_LOCAL_LINES) return false;
+    const XL6_IrType* logical = xl6IrTypeGet(&ctx->module->types, call.site->resultType);
+    XL6_IrTypeId fields[] = {logical->params[0], 0, logical->params[2]};
+    fields[1] = xl6IrTypeInternCOwnedBytes(ctx->module);
+    *productType = fields[1] ? xl6IrTypeInternTuple(ctx->module, fields, 3) : 0;
+    *result = *productType ? xl6IrLowerLocalStreamCall(ctx, source, xl6IrNodeGet(ctx->module, source),
+        &call, storage, *productType, XL6_IR_RUNTIME_LOCAL_LINES_NEXT, storage ? NULL : &factory) : 0;
+    return true;
+}
+
 static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
     const XL6_IrNode* node, const XL6_IrCallSite* site, XL6_IrValueId* result)
 {
