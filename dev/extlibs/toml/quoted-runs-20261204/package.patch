@@ -1,0 +1,441 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -24,0 +25 @@
++    <p>写出器整段追加不需转义的文本；引号键、UTF-8 和转义规则不变。固定 1 MiB 夹具的追加入口调用从 1,048,729 次降到 55 次，完整 TOML 逐字节一致、Python 独立解析一致。双语配额范例同步展示引号键和制表符字符串。</p>
+diff --git a/examples/output_limit_c.c b/examples/output_limit_c.c
+--- a/examples/output_limit_c.c
++++ b/examples/output_limit_c.c
+@@ -9 +9 @@ int main(void)
+-    static const char source[] = "items = [{name = \"worker\", retries = 3}, 0]\n";
++    static const char source[] = "items = [{name = \"worker\", retries = 3, \"display.name\" = \"new\\tworker\"}, 0]\n";
+@@ -20 +20 @@ int main(void)
+-    xstrview name;
++    xstrview name, display;
+@@ -24 +24,3 @@ int main(void)
+-        xrtValueGetInt(xrtValueObjectGet(row, xrtStrView("retries")), &retries) && retries == 3;
++        xrtValueGetInt(xrtValueObjectGet(row, xrtStrView("retries")), &retries) && retries == 3 &&
++        xrtValueGetString(xrtValueObjectGet(row, xrtStrView("display.name")), &display) &&
++        display.Size == 10u && memcmp(display.Data, "new\tworker", 10u) == 0;
+diff --git a/examples/output_limit.xl b/examples/output_limit.xl
+--- a/examples/output_limit.xl
++++ b/examples/output_limit.xl
+@@ -5 +5 @@ func main(...) as int
+-    var config = toml.parse("items = [{name = \"worker\", retries = 3}, 0]\n")
++    var config = toml.parse("items = [{name = \"worker\", retries = 3, \"display.name\" = \"new\\tworker\"}, 0]\n")
+@@ -17,0 +18 @@ func main(...) as int
++    assert restored["items"][0]["display.name"] == "new\tworker"
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,12 @@
++## 2026-12-04 成段写出引号文本
++
++键名和字符串共享转义写出逻辑，包含 UTF-8 的普通连续段一次追加。
++键和字符串原有的短转义、Unicode 转义及配额口径不变。固定 1 MiB
++正文并覆盖全部 ASCII 字节、UTF-8 和带引号键的 C 夹具中，缓冲追加
++入口调用由 1,048,729 次降到 55 次；生成的 1,048,893 字节完全一致，
++并经 Python tomllib 逐值复验。这是固定输入的计数，不代表整体耗时倍数。
++
++C 与 XLang 的 output_limit 范例同时演示带点的引号键和制表符字符串，
++配额失败后原配置仍可直接使用。Windows/Linux 默认门禁使用平台发布
++目录，原定必过的语言字典正例仍保留，不以原生解析结果替代 M1 验收。
++
+@@ -162 +174 @@ Windows `-SkipAot` 只供诊断，不是完整发布验收：
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/toml/test/check.ps1
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/toml/test/check.ps1
+@@ -168 +180 @@ Linux 默认门禁增加 C ASan/UBSan/泄漏检查，使用同一组语言和双
+-bash release/extlibs/toml/test/check.sh
++bash release/linux_x64/extlibs/toml/test/check.sh
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++param([switch]$SkipAot)
+@@ -3,2 +3,2 @@ $ErrorActionPreference='Stop'
+-$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$pkg=Join-Path $root 'release/extlibs/toml'
++$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$pkg=Join-Path $root 'release/win_x64/extlibs/toml'
+@@ -14 +14 @@ $python=if($command){$command.Source}else{$interpreter}
+-$xl=Join-Path $root 'release/xl.exe'
++$xl=Join-Path $root 'release/win_x64/xl.exe'
+@@ -19,2 +19,2 @@ $hashes=[ordered]@{}
+-$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/extlibs';PYTHONDONTWRITEBYTECODE='1'}
+-$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/toml')
++$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/win_x64/extlibs';PYTHONDONTWRITEBYTECODE='1'}
++$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/toml')
+@@ -25,2 +25,2 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath $pkg,(Join-Path $root 'release/extlibs/_tomlc17'),(Join-Path $root 'release/include') -Recurse -File|ForEach-Object FullName
+-    foreach($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
++    Get-ChildItem -LiteralPath $pkg,(Join-Path $root 'release/win_x64/extlibs/_tomlc17'),(Join-Path $root 'release/win_x64/include') -Recurse -File|ForEach-Object FullName
++    foreach($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
+@@ -28 +28 @@ function InputPaths {
+-        'release/examples/extlibs/toml.xl','release/examples/extlibs/toml_c.c')){Join-Path $root $path}
++        'release/win_x64/examples/extlibs/data_format/toml.xl','release/win_x64/examples/extlibs/data_format/toml_c.c')){Join-Path $root $path}
+@@ -45 +45 @@ function Records([string]$name,[string]$program,[string[]]$arguments){
+-    $null=Run "$name independent calendar oracle" $python @('release/extlibs/toml/test/check_calendar_records.py',$path)
++    $null=Run "$name independent calendar oracle" $python @('release/win_x64/extlibs/toml/test/check_calendar_records.py',$path)
+@@ -56,5 +56,5 @@ try {
+-    $vendor=[IO.File]::ReadAllText((Join-Path $root 'release/extlibs/_tomlc17/VENDOR.md'))
+-    if($vendor -notmatch ('Local `src/tomlc17.c` SHA-256 \(canonical LF\): `'+(Get-FileHash 'release/extlibs/_tomlc17/src/tomlc17.c').Hash+'`')){throw 'Vendor checksum differs'}
+-    $null=Run 'public header' $gcc ($flags+@('-x','c','-fsyntax-only','release/extlibs/toml/include/xrt_toml.h'))
+-    foreach($source in $manifest.artifact.cSources){$null=Run "$source manifest syntax" $gcc ($flags+$modules+@('-fsyntax-only',('release/extlibs/toml/'+$source)))}
+-    $null=Run 'legacy ABI contract' $gcc ($flags+@('-fsyntax-only','release/extlibs/toml/test/abi_contract.c'))
++    $vendor=[IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/_tomlc17/VENDOR.md'))
++    if($vendor -notmatch ('Local `src/tomlc17.c` SHA-256 \(canonical LF\): `'+(Get-FileHash 'release/win_x64/extlibs/_tomlc17/src/tomlc17.c').Hash+'`')){throw 'Vendor checksum differs'}
++    $null=Run 'public header' $gcc ($flags+@('-x','c','-fsyntax-only','release/win_x64/extlibs/toml/include/xrt_toml.h'))
++    foreach($source in $manifest.artifact.cSources){$null=Run "$source manifest syntax" $gcc ($flags+$modules+@('-fsyntax-only',('release/win_x64/extlibs/toml/'+$source)))}
++    $null=Run 'legacy ABI contract' $gcc ($flags+@('-fsyntax-only','release/win_x64/extlibs/toml/test/abi_contract.c'))
+@@ -62 +62 @@ try {
+-    $null=Run 'manifest-only XRT and native bridge compile' $gcc ($flags+$modules+@('-DXRT_IMPLEMENTATION','release/extlibs/toml/test/manifest_probe.c')+$links+@('-o',$manifestProbe))
++    $null=Run 'manifest-only XRT and native bridge compile' $gcc ($flags+$modules+@('-DXRT_IMPLEMENTATION','release/win_x64/extlibs/toml/test/manifest_probe.c')+$links+@('-o',$manifestProbe))
+@@ -65 +65 @@ try {
+-    $null=Run 'selected XRT compile' $gcc ($flags+@('-c','release/extlibs/toml/test/xrt_runtime.c','-o',$runtime))
++    $null=Run 'selected XRT compile' $gcc ($flags+@('-c','release/win_x64/extlibs/toml/test/xrt_runtime.c','-o',$runtime))
+@@ -68 +68 @@ try {
+-        $source="release/extlibs/toml/test/$name.c"
++        $source="release/win_x64/extlibs/toml/test/$name.c"
+@@ -79,2 +79,2 @@ try {
+-    $null=Run 'Python nested table oracle' $python @('release/extlibs/toml/test/check_external.py','--nested',(Join-Path $work 'nested.toml'))
+-    $source='release/extlibs/toml/test/ownership_bounds_c.c'
++    $null=Run 'Python nested table oracle' $python @('release/win_x64/extlibs/toml/test/check_external.py','--nested',(Join-Path $work 'nested.toml'))
++    $source='release/win_x64/extlibs/toml/test/ownership_bounds_c.c'
+@@ -86,3 +86,3 @@ try {
+-    $null=Run 'legacy core direct C' $xl @('run','release/extlibs/toml/test/test_toml.c')
+-    $null=Run 'inline cleanup direct C' $xl @('run','release/extlibs/toml/test/inline_cleanup_c.c')
+-    $examples=@(@('release/examples/extlibs/toml_c.c','basic'),@('release/extlibs/toml/examples/calendar_guard_c.c','calendar_guard'),@('release/extlibs/toml/examples/output_limit_c.c','output_limit'))
++    $null=Run 'legacy core direct C' $xl @('run','release/win_x64/extlibs/toml/test/test_toml.c')
++    $null=Run 'inline cleanup direct C' $xl @('run','release/win_x64/extlibs/toml/test/inline_cleanup_c.c')
++    $examples=@(@('release/win_x64/examples/extlibs/data_format/toml_c.c','basic'),@('release/win_x64/extlibs/toml/examples/calendar_guard_c.c','calendar_guard'),@('release/win_x64/extlibs/toml/examples/output_limit_c.c','output_limit'))
+@@ -102,2 +102,2 @@ try {
+-    $language='release/extlibs/toml/examples/calendar_guard.xl'
+-    $goldens[$language]=$goldens['release/extlibs/toml/examples/calendar_guard_c.c']
++    $language='release/win_x64/extlibs/toml/examples/calendar_guard.xl'
++    $goldens[$language]=$goldens['release/win_x64/extlibs/toml/examples/calendar_guard_c.c']
+@@ -106,2 +106,2 @@ try {
+-    $limitLanguage='release/extlibs/toml/examples/output_limit.xl'
+-    $goldens[$limitLanguage]=$goldens['release/extlibs/toml/examples/output_limit_c.c']
++    $limitLanguage='release/win_x64/extlibs/toml/examples/output_limit.xl'
++    $goldens[$limitLanguage]=$goldens['release/win_x64/extlibs/toml/examples/output_limit_c.c']
+@@ -110 +110 @@ try {
+-    $calendar='release/extlibs/toml/test/calendar.xl'
++    $calendar='release/win_x64/extlibs/toml/test/calendar.xl'
+@@ -125 +125 @@ try {
+-        $sources=@($source,'release/extlibs/toml/test/test_toml.c','release/extlibs/toml/test/inline_cleanup_c.c',$calendar,$language,$limitLanguage)
++        $sources=@($source,'release/win_x64/extlibs/toml/test/test_toml.c','release/win_x64/extlibs/toml/test/inline_cleanup_c.c',$calendar,$language,$limitLanguage)
+@@ -141,3 +141,3 @@ try {
+-    foreach($input in @('test/cases/extlib_toml.xl','release/extlibs/toml/test/root_argument_repro.xl',
+-        'release/extlibs/toml/test/boundaries.xl','release/extlibs/toml/test/allocations.xl',
+-        'release/extlibs/toml/test/aot_core.xl','release/examples/extlibs/toml.xl')){
++    foreach($input in @('test/cases/extlib_toml.xl','release/win_x64/extlibs/toml/test/root_argument_repro.xl',
++        'release/win_x64/extlibs/toml/test/boundaries.xl','release/win_x64/extlibs/toml/test/allocations.xl',
++        'release/win_x64/extlibs/toml/test/aot_core.xl','release/win_x64/examples/extlibs/data_format/toml.xl')){
+@@ -145 +145 @@ try {
+-        if($input -eq 'release/examples/extlibs/toml.xl' -and $output -cne $goldens['release/examples/extlibs/toml_c.c']){throw 'Complete bilingual output differs'}
++        if($input -eq 'release/win_x64/examples/extlibs/data_format/toml.xl' -and $output -cne $goldens['release/win_x64/examples/extlibs/data_format/toml_c.c']){throw 'Complete bilingual output differs'}
+@@ -150 +150 @@ try {
+-    $languageFile=Run 'XLang file example' $xl @('run','release/examples/extlibs/toml.xl','--',$xlFile)
++    $languageFile=Run 'XLang file example' $xl @('run','release/win_x64/examples/extlibs/data_format/toml.xl','--',$xlFile)
+@@ -152 +152 @@ try {
+-    $null=Run 'Python file interop' $python @('release/extlibs/toml/test/check_external.py',$cFile,$xlFile)
++    $null=Run 'Python file interop' $python @('release/win_x64/extlibs/toml/test/check_external.py',$cFile,$xlFile)
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -3 +3 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -10,3 +10,3 @@ input_paths() {
+-    find release/extlibs/toml release/extlibs/_tomlc17 release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_toml.xl release/examples/extlibs/toml.xl release/examples/extlibs/toml_c.c
++    find release/linux_x64/extlibs/toml release/linux_x64/extlibs/_tomlc17 release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_toml.xl release/linux_x64/examples/extlibs/data_format/toml.xl release/linux_x64/examples/extlibs/data_format/toml_c.c
+@@ -48 +48 @@ run 10 "$python" -c 'import sys,tomllib; print(sys.version)'
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/toml
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/toml
+@@ -54,7 +54,7 @@ export PYTHONDONTWRITEBYTECODE=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
+-run 10 "$python" -c 'import json,pathlib,re,hashlib; p=pathlib.Path("release/extlibs/toml"); a=json.loads((p/"xlang.package.json").read_text())["artifact"]["xrtModules"]; b=re.findall(r"^#define (XRT_MODULE_[A-Z_]+)\s*$",(p/"xrt_toml_internal.h").read_text(),re.M); assert len(a)==12 and sorted(a)==sorted(b); q=pathlib.Path("release/extlibs/_tomlc17"); h=hashlib.sha256((q/"src/tomlc17.c").read_bytes()).hexdigest().upper(); assert "Local `src/tomlc17.c` SHA-256 (canonical LF): `"+h+"`" in (q/"VENDOR.md").read_text()'
+-compile -x c -fsyntax-only release/extlibs/toml/include/xrt_toml.h
+-for source in xrt_toml_types.c xrt_toml_parser.c xrt_toml_writer.c toml_native.c; do compile -fsyntax-only "release/extlibs/toml/$source"; done
+-compile -fsyntax-only release/extlibs/toml/test/abi_contract.c
+-mapfile -t modules < <("$python" -c 'import json; print("\n".join("-D"+x for x in json.load(open("release/extlibs/toml/xlang.package.json"))["artifact"]["xrtModules"]))')
+-compile "${modules[@]}" -DXRT_IMPLEMENTATION release/extlibs/toml/test/manifest_probe.c -no-pie -lm -ldl -o "$work/manifest"
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++run 10 "$python" -c 'import json,pathlib,re,hashlib; p=pathlib.Path("release/linux_x64/extlibs/toml"); a=json.loads((p/"xlang.package.json").read_text())["artifact"]["xrtModules"]; b=re.findall(r"^#define (XRT_MODULE_[A-Z_]+)\s*$",(p/"xrt_toml_internal.h").read_text(),re.M); assert len(a)==12 and sorted(a)==sorted(b); q=pathlib.Path("release/linux_x64/extlibs/_tomlc17"); h=hashlib.sha256((q/"src/tomlc17.c").read_bytes()).hexdigest().upper(); assert "Local `src/tomlc17.c` SHA-256 (canonical LF): `"+h+"`" in (q/"VENDOR.md").read_text()'
++compile -x c -fsyntax-only release/linux_x64/extlibs/toml/include/xrt_toml.h
++for source in xrt_toml_types.c xrt_toml_parser.c xrt_toml_writer.c toml_native.c; do compile -fsyntax-only "release/linux_x64/extlibs/toml/$source"; done
++compile -fsyntax-only release/linux_x64/extlibs/toml/test/abi_contract.c
++mapfile -t modules < <("$python" -c 'import json; print("\n".join("-D"+x for x in json.load(open("release/linux_x64/extlibs/toml/xlang.package.json"))["artifact"]["xrtModules"]))')
++compile "${modules[@]}" -DXRT_IMPLEMENTATION release/linux_x64/extlibs/toml/test/manifest_probe.c -no-pie -lm -ldl -o "$work/manifest"
+@@ -62 +62 @@ run 120 "$work/manifest"
+-compile -c release/extlibs/toml/test/xrt_runtime.c -o "$work/runtime.o"
++compile -c release/linux_x64/extlibs/toml/test/xrt_runtime.c -o "$work/runtime.o"
+@@ -64 +64 @@ for name in test_toml ownership_bounds_c inline_cleanup_c; do
+-    compile "release/extlibs/toml/test/$name.c" "$work/runtime.o" -no-pie -lm -ldl -o "$work/$name"
++    compile "release/linux_x64/extlibs/toml/test/$name.c" "$work/runtime.o" -no-pie -lm -ldl -o "$work/$name"
+@@ -73,4 +73,4 @@ run 90 "$work/ownership_bounds_c" --records > "$work/gcc.tsv"
+-run 60 "$python" release/extlibs/toml/test/check_calendar_records.py "$work/gcc.tsv"
+-run 60 "$python" release/extlibs/toml/test/check_external.py --nested "$work/nested.toml"
+-source=release/extlibs/toml/test/ownership_bounds_c.c
+-run 120 ./release/xl run "$source" > "$work/bounds.direct"
++run 60 "$python" release/linux_x64/extlibs/toml/test/check_calendar_records.py "$work/gcc.tsv"
++run 60 "$python" release/linux_x64/extlibs/toml/test/check_external.py --nested "$work/nested.toml"
++source=release/linux_x64/extlibs/toml/test/ownership_bounds_c.c
++run 120 ./release/linux_x64/xl run "$source" > "$work/bounds.direct"
+@@ -78,2 +78,2 @@ diff -u "$work/bounds.expected" "$work/bounds.direct"
+-for point in 0 1 2 3; do run 120 ./release/xl run "$source" -- --cold "$point"; done
+-run 90 ./release/xl run "$source" -- --records > "$work/tcc.tsv"
++for point in 0 1 2 3; do run 120 ./release/linux_x64/xl run "$source" -- --cold "$point"; done
++run 90 ./release/linux_x64/xl run "$source" -- --records > "$work/tcc.tsv"
+@@ -81,3 +81,3 @@ cmp "$work/gcc.tsv" "$work/tcc.tsv"
+-run 60 "$python" release/extlibs/toml/test/check_calendar_records.py "$work/tcc.tsv"
+-run 120 ./release/xl run release/extlibs/toml/test/test_toml.c
+-run 120 ./release/xl run release/extlibs/toml/test/inline_cleanup_c.c
++run 60 "$python" release/linux_x64/extlibs/toml/test/check_calendar_records.py "$work/tcc.tsv"
++run 120 ./release/linux_x64/xl run release/linux_x64/extlibs/toml/test/test_toml.c
++run 120 ./release/linux_x64/xl run release/linux_x64/extlibs/toml/test/inline_cleanup_c.c
+@@ -85,2 +85,2 @@ for name in basic calendar_guard output_limit; do
+-    source=release/examples/extlibs/toml_c.c
+-    if [[ $name != basic ]]; then source=release/extlibs/toml/examples/${name}_c.c; fi
++    source=release/linux_x64/examples/extlibs/data_format/toml_c.c
++    if [[ $name != basic ]]; then source=release/linux_x64/extlibs/toml/examples/${name}_c.c; fi
+@@ -89 +89 @@ for name in basic calendar_guard output_limit; do
+-    run 90 ./release/xl run "$source" > "$work/$name.direct.txt"
++    run 90 ./release/linux_x64/xl run "$source" > "$work/$name.direct.txt"
+@@ -92 +92 @@ done
+-sed 's/\r$//' release/extlibs/toml/examples/calendar_guard.expected.txt > "$work/calendar.expected"
++sed 's/\r$//' release/linux_x64/extlibs/toml/examples/calendar_guard.expected.txt > "$work/calendar.expected"
+@@ -94,2 +94,2 @@ diff -u "$work/calendar.expected" "$work/calendar_guard.c.txt"
+-language=release/extlibs/toml/examples/calendar_guard.xl
+-run 120 ./release/xl run "$language" > "$work/calendar.xl.txt"
++language=release/linux_x64/extlibs/toml/examples/calendar_guard.xl
++run 120 ./release/linux_x64/xl run "$language" > "$work/calendar.xl.txt"
+@@ -97 +97 @@ diff -u "$work/calendar.expected" "$work/calendar.xl.txt"
+-sed 's/\r$//' release/extlibs/toml/examples/output_limit.expected.txt > "$work/limit.expected"
++sed 's/\r$//' release/linux_x64/extlibs/toml/examples/output_limit.expected.txt > "$work/limit.expected"
+@@ -99,2 +99,2 @@ diff -u "$work/limit.expected" "$work/output_limit.c.txt"
+-limit_language=release/extlibs/toml/examples/output_limit.xl
+-run 120 ./release/xl run "$limit_language" > "$work/limit.xl.txt"
++limit_language=release/linux_x64/extlibs/toml/examples/output_limit.xl
++run 120 ./release/linux_x64/xl run "$limit_language" > "$work/limit.xl.txt"
+@@ -102,3 +102,3 @@ diff -u "$work/limit.expected" "$work/limit.xl.txt"
+-calendar=release/extlibs/toml/test/calendar.xl
+-run 120 ./release/xl run "$calendar"
+-run 90 ./release/xl cgen "$language" --emit "$work/probe.c"
++calendar=release/linux_x64/extlibs/toml/test/calendar.xl
++run 120 ./release/linux_x64/xl run "$calendar"
++run 90 ./release/linux_x64/xl cgen "$language" --emit "$work/probe.c"
+@@ -108 +108 @@ grep -oE 'xtoml_[a-z_]+[(]' "$work/abi.decls" | tr -d '(' | sort -u > "$work/abi
+-sed -nE 's/^extern "(xtoml_[A-Za-z0-9_]+)".*/\1/p' release/extlibs/toml/src/toml.xl | sort -u > "$work/abi.expected"
++sed -nE 's/^extern "(xtoml_[A-Za-z0-9_]+)".*/\1/p' release/linux_x64/extlibs/toml/src/toml.xl | sort -u > "$work/abi.expected"
+@@ -113,2 +113,2 @@ compile -fsyntax-only "$work/abi.c"
+-sources=(release/extlibs/toml/test/ownership_bounds_c.c release/extlibs/toml/test/test_toml.c release/extlibs/toml/test/inline_cleanup_c.c "$calendar" "$language" "$limit_language"
+-         release/examples/extlibs/toml_c.c release/extlibs/toml/examples/calendar_guard_c.c release/extlibs/toml/examples/output_limit_c.c)
++sources=(release/linux_x64/extlibs/toml/test/ownership_bounds_c.c release/linux_x64/extlibs/toml/test/test_toml.c release/linux_x64/extlibs/toml/test/inline_cleanup_c.c "$calendar" "$language" "$limit_language"
++         release/linux_x64/examples/extlibs/data_format/toml_c.c release/linux_x64/extlibs/toml/examples/calendar_guard_c.c release/linux_x64/extlibs/toml/examples/output_limit_c.c)
+@@ -118 +118 @@ for source in "${sources[@]}"; do
+-    run 120 ./release/xl build "$source" -o "$binary"
++    run 120 ./release/linux_x64/xl build "$source" -o "$binary"
+@@ -125 +125 @@ for source in "${sources[@]}"; do
+-            run 60 "$python" release/extlibs/toml/test/check_calendar_records.py "$work/aot.tsv" ;;
++            run 60 "$python" release/linux_x64/extlibs/toml/test/check_calendar_records.py "$work/aot.tsv" ;;
+@@ -132,6 +132,6 @@ done
+-for source in test/cases/extlib_toml.xl release/extlibs/toml/test/root_argument_repro.xl \
+-    release/extlibs/toml/test/boundaries.xl release/extlibs/toml/test/allocations.xl \
+-    release/extlibs/toml/test/aot_core.xl release/examples/extlibs/toml.xl; do
+-    run 120 ./release/xl run "$source" > "$work/complete.txt"
+-    if [[ $source == release/examples/extlibs/toml.xl ]]; then diff -u "$work/basic.c.txt" "$work/complete.txt"; fi
+-    run 120 ./release/xl build "$source" -o "$work/complete"; run 90 "$work/complete"
++for source in test/cases/extlib_toml.xl release/linux_x64/extlibs/toml/test/root_argument_repro.xl \
++    release/linux_x64/extlibs/toml/test/boundaries.xl release/linux_x64/extlibs/toml/test/allocations.xl \
++    release/linux_x64/extlibs/toml/test/aot_core.xl release/linux_x64/examples/extlibs/data_format/toml.xl; do
++    run 120 ./release/linux_x64/xl run "$source" > "$work/complete.txt"
++    if [[ $source == release/linux_x64/examples/extlibs/data_format/toml.xl ]]; then diff -u "$work/basic.c.txt" "$work/complete.txt"; fi
++    run 120 ./release/linux_x64/xl build "$source" -o "$work/complete"; run 90 "$work/complete"
+@@ -140 +140 @@ run 120 "$work/basic" "$work/c.toml" > "$work/c-file.txt"
+-run 120 ./release/xl run release/examples/extlibs/toml.xl -- "$work/xlang.toml" > "$work/xl-file.txt"
++run 120 ./release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/toml.xl -- "$work/xlang.toml" > "$work/xl-file.txt"
+@@ -142 +142 @@ diff -u "$work/c-file.txt" "$work/xl-file.txt"; cmp "$work/c.toml" "$work/xlang.
+-run 90 "$python" release/extlibs/toml/test/check_external.py "$work/c.toml" "$work/xlang.toml"
++run 90 "$python" release/linux_x64/extlibs/toml/test/check_external.py "$work/c.toml" "$work/xlang.toml"
+diff --git a/test/test_toml.c b/test/test_toml.c
+--- a/test/test_toml.c
++++ b/test/test_toml.c
+@@ -1282,0 +1283,35 @@ static int testWriterArrayTableShapeLimits(void)
++static int testQuotedRuns(void)
++{
++	static const char* const Cases[] = {
++		"\"\" = \"\"\n",
++		"bare_key-0 = \"plain segment\"\n",
++		"\"k\\u0009.mid\\u007F\\\"\\\\z\" = \"\\na\\tbc\\rdef\\bgh\\f\\\"\\\\\\u0000\\u0001\\u007Ftail\"\n",
++		"\"\xE9\x94\xAE.key\" = \"head\xE4\xBD\xA0\xE5\xA5\xBD" "\\nlast\"\n",
++		"\"\\u0001\\u001F\" = \"\\\"\\\\\\n\"\n",
++		"\"quoted.path\" = \"ends with a quote\\\"\"\n",
++	};
++	int bOk = 1;
++	for ( size_t i = 0u; i < sizeof(Cases) / sizeof(Cases[0]); ++i ) {
++		size_t iSize = strlen(Cases[i]);
++		xrttomloptions Options;
++		xrttomlerror Error;
++		xvalue* pRoot = xrtTomlParseMemory(Cases[i], iSize, NULL, &Error);
++		if ( !check(pRoot != NULL, "cannot create quoted-run reference document") ) { return 0; }
++		xrtTomlOptionsInit(&Options);
++		Options.tLimits.iMaxOutputBytes = iSize - 1u;
++		xbuffer* pOut = xrtTomlStringify(pRoot, &Options, &Error);
++		bOk &= check(pOut == NULL && Error.iCode == XRT_TOML_ERROR_LIMIT,
++			"quoted-run writer exceeded its exact byte budget");
++		xrtBufferDestroy(pOut);
++		Options.tLimits.iMaxOutputBytes = iSize;
++		pOut = xrtTomlStringify(pRoot, &Options, &Error);
++		bOk &= check(pOut != NULL && Error.iCode == XRT_TOML_OK &&
++			pOut->Size == iSize && memcmp(pOut->Data, Cases[i], iSize) == 0,
++			"quoted text bytes changed after successful retry");
++		xrtBufferDestroy(pOut);
++		xrtValueRelease(pRoot);
++	}
++	if ( bOk ) { puts("TOML quoted runs: 6 canonical outputs and 6 exact budget retries PASS"); }
++	return bOk;
++}
++
+@@ -1302,0 +1338 @@ int main(int argc, char** argv)
++	bOk &= testQuotedRuns();
+diff --git a/xrt_toml_writer.c b/xrt_toml_writer.c
+--- a/xrt_toml_writer.c
++++ b/xrt_toml_writer.c
+@@ -41,2 +41 @@ static bool __xrtTomlLimitEntries(const xvalue* pValue,
+-static bool __xrtTomlAppendKey(xbuffer* pOutput, xstrview Key,
+-	xrt_toml_context* pContext)
++static bool __xrtTomlCheckText(xstrview Text, const char* sKind, xrt_toml_context* pContext)
+@@ -44,2 +42,0 @@ static bool __xrtTomlAppendKey(xbuffer* pOutput, xstrview Key,
+-	size_t i;
+-	bool bBare = Key.Size != 0u;
+@@ -47 +44 @@ static bool __xrtTomlAppendKey(xbuffer* pOutput, xstrview Key,
+-		(uint64)Key.Size > pContext->Options.tLimits.iMaxItemBytes ) {
++		(uint64)Text.Size > pContext->Options.tLimits.iMaxItemBytes ) {
+@@ -49 +46 @@ static bool __xrtTomlAppendKey(xbuffer* pOutput, xstrview Key,
+-			"TOML key exceeds the configured item limit");
++			"TOML %s exceeds the configured item limit", sKind);
+@@ -52 +49 @@ static bool __xrtTomlAppendKey(xbuffer* pOutput, xstrview Key,
+-	if ( !xrtUtf8Valid(Key, NULL) ) {
++	if ( !xrtUtf8Valid(Text, NULL) ) {
+@@ -54 +51 @@ static bool __xrtTomlAppendKey(xbuffer* pOutput, xstrview Key,
+-			"TOML key is not valid UTF-8");
++			"TOML %s is not valid UTF-8", sKind);
+@@ -57,7 +54,15 @@ static bool __xrtTomlAppendKey(xbuffer* pOutput, xstrview Key,
+-	for ( i = 0u; i < Key.Size; ++i ) {
+-		unsigned char c = (unsigned char)Key.Data[i];
+-		if ( !(c == '-' || c == '_' || (c >= '0' && c <= '9') ||
+-			(c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) ) {
+-			bBare = false;
+-			break;
+-		}
++	return true;
++}
++
++static const char* __xrtTomlShortEscape(unsigned char c, bool bKey)
++{
++	if ( c == '"' ) { return "\\\""; }
++	if ( c == '\\' ) { return "\\\\"; }
++	if ( bKey ) { return NULL; }
++	switch ( c ) {
++	case '\b': return "\\b";
++	case '\t': return "\\t";
++	case '\n': return "\\n";
++	case '\f': return "\\f";
++	case '\r': return "\\r";
++	default: return NULL;
+@@ -65 +70,8 @@ static bool __xrtTomlAppendKey(xbuffer* pOutput, xstrview Key,
+-	if ( bBare ) { return __xrtTomlAppend(pOutput, Key.Data, Key.Size, pContext); }
++}
++
++/* UTF-8 已校验，连续无需转义的字节直接整段追加。 */
++static bool __xrtTomlAppendQuoted(xbuffer* pOutput, xstrview Text, bool bKey,
++	xrt_toml_context* pContext)
++{
++	static const char sHex[] = "0123456789ABCDEF";
++	size_t i, iRun = 0u;
+@@ -67,11 +79,4 @@ static bool __xrtTomlAppendKey(xbuffer* pOutput, xstrview Key,
+-	for ( i = 0u; i < Key.Size; ++i ) {
+-		unsigned char c = (unsigned char)Key.Data[i];
+-		char sEscape[8];
+-		if ( c == '\\' || c == '"' ) {
+-			sEscape[0] = '\\';
+-			sEscape[1] = (char)c;
+-			if ( !__xrtTomlAppend(pOutput, sEscape, 2u, pContext) ) { return false; }
+-		} else if ( c < 0x20u || c == 0x7fu ) {
+-			snprintf(sEscape, sizeof(sEscape), "\\u%04X", c);
+-			if ( !__xrtTomlAppend(pOutput, sEscape, 6u, pContext) ) { return false; }
+-		} else if ( !__xrtTomlAppend(pOutput, &c, 1u, pContext) ) {
++	for ( i = 0u; i < Text.Size; ++i ) {
++		unsigned char c = (unsigned char)Text.Data[i];
++		if ( c >= 0x20u && c != 0x7fu && c != '"' && c != '\\' ) { continue; }
++		if ( i > iRun && !__xrtTomlAppend(pOutput, Text.Data + iRun, i - iRun, pContext) ) {
+@@ -79,0 +85,5 @@ static bool __xrtTomlAppendKey(xbuffer* pOutput, xstrview Key,
++		const char* sShort = __xrtTomlShortEscape(c, bKey);
++		char sUnicode[] = { '\\', 'u', '0', '0', sHex[c >> 4u], sHex[c & 15u] };
++		if ( !__xrtTomlAppend(pOutput, sShort != NULL ? sShort : sUnicode,
++			sShort != NULL ? 2u : sizeof(sUnicode), pContext) ) { return false; }
++		iRun = i + 1u;
+@@ -81 +91,2 @@ static bool __xrtTomlAppendKey(xbuffer* pOutput, xstrview Key,
+-	return __xrtTomlAppendText(pOutput, "\"", pContext);
++	return (i == iRun || __xrtTomlAppend(pOutput, Text.Data + iRun, i - iRun, pContext)) &&
++		__xrtTomlAppendText(pOutput, "\"", pContext);
+@@ -84 +95 @@ static bool __xrtTomlAppendKey(xbuffer* pOutput, xstrview Key,
+-static bool __xrtTomlAppendString(xbuffer* pOutput, xstrview Text,
++static bool __xrtTomlAppendKey(xbuffer* pOutput, xstrview Key,
+@@ -88,33 +99,6 @@ static bool __xrtTomlAppendString(xbuffer* pOutput, xstrview Text,
+-	if ( pContext->Options.tLimits.iMaxItemBytes != 0u &&
+-		(uint64)Text.Size > pContext->Options.tLimits.iMaxItemBytes ) {
+-		__xrtTomlSetError(pContext->Error, XRT_TOML_ERROR_LIMIT, 0u, 0u, 0u,
+-			"TOML string exceeds the configured item limit");
+-		return false;
+-	}
+-	if ( !xrtUtf8Valid(Text, NULL) ) {
+-		__xrtTomlSetError(pContext->Error, XRT_TOML_ERROR_FORMAT, 0u, 0u, 0u,
+-			"TOML string is not valid UTF-8");
+-		return false;
+-	}
+-	if ( !__xrtTomlAppendText(pOutput, "\"", pContext) ) { return false; }
+-	for ( i = 0u; i < Text.Size; ++i ) {
+-		unsigned char c = (unsigned char)Text.Data[i];
+-		const char* sEscape = NULL;
+-		char sUnicode[8];
+-		switch ( c ) {
+-		case '\b': sEscape = "\\b"; break;
+-		case '\t': sEscape = "\\t"; break;
+-		case '\n': sEscape = "\\n"; break;
+-		case '\f': sEscape = "\\f"; break;
+-		case '\r': sEscape = "\\r"; break;
+-		case '"': sEscape = "\\\""; break;
+-		case '\\': sEscape = "\\\\"; break;
+-		default: break;
+-		}
+-		if ( sEscape != NULL ) {
+-			if ( !__xrtTomlAppendText(pOutput, sEscape, pContext) ) { return false; }
+-		} else if ( c < 0x20u || c == 0x7fu ) {
+-			snprintf(sUnicode, sizeof(sUnicode), "\\u%04X", c);
+-			if ( !__xrtTomlAppend(pOutput, sUnicode, 6u, pContext) ) { return false; }
+-		} else if ( !__xrtTomlAppend(pOutput, &c, 1u, pContext) ) {
+-			return false;
++	if ( !__xrtTomlCheckText(Key, "key", pContext) ) { return false; }
++	for ( i = 0u; i < Key.Size; ++i ) {
++		unsigned char c = (unsigned char)Key.Data[i];
++		if ( !(c == '-' || c == '_' || (c >= '0' && c <= '9') ||
++			(c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) ) {
++			return __xrtTomlAppendQuoted(pOutput, Key, true, pContext);
+@@ -123 +107,9 @@ static bool __xrtTomlAppendString(xbuffer* pOutput, xstrview Text,
+-	return __xrtTomlAppendText(pOutput, "\"", pContext);
++	return Key.Size == 0u ? __xrtTomlAppendQuoted(pOutput, Key, true, pContext) :
++		__xrtTomlAppend(pOutput, Key.Data, Key.Size, pContext);
++}
++
++static bool __xrtTomlAppendString(xbuffer* pOutput, xstrview Text,
++	xrt_toml_context* pContext)
++{
++	return __xrtTomlCheckText(Text, "string", pContext) &&
++		__xrtTomlAppendQuoted(pOutput, Text, false, pContext);

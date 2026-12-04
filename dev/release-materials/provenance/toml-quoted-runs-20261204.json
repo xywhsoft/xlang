@@ -1,0 +1,165 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "toml",
+  "status": "M",
+  "contract": "Append safe spans in bulk; preserve the canonical key and string escapes, UTF-8, size limits and retry behavior. Neither ABI nor dependency changed.",
+  "regression": {
+    "canonicalCases": 6,
+    "exactQuotaRetries": 6,
+    "native": {
+      "path": "F:/xlang-validation/toml-quoted-runs-20261204/core-candidate.json",
+      "bytes": 236,
+      "sha256": "64a116eff8f0801a217a832d6e355e595e0ff8bff89e2329976ee149c650a30b"
+    }
+  },
+  "fixedFixture": {
+    "comparison": {
+      "outputBytes": 1048893,
+      "outputSha256": "c2e61c59f90a4170a3ea4900cf9377cbac5439f54080573a60b6f8fff441d596",
+      "appendCalls": {
+        "old": 1048729,
+        "new": 55
+      },
+      "spansTested": "1 MiB plain; every ASCII byte; UTF-8 and a quoted key",
+      "oracle": "Python tomllib"
+    },
+    "evidence": {
+      "path": "F:/xlang-validation/toml-quoted-runs-20261204/oracle.json",
+      "bytes": 287,
+      "sha256": "0d67e08ca315308810faa54e996913a7057482953cdda1ccba8fcd8ec0ff9342"
+    },
+    "probe": {
+      "path": "F:/xlang-validation/toml-quoted-runs-20261204/probe.c",
+      "bytes": 1068,
+      "sha256": "484e3f8ff3e2617f3b772e85034367795c30ad23a1faa7aaf86d759f8f3b66c5"
+    },
+    "driver": {
+      "path": "F:/xlang-validation/toml-quoted-runs-20261204/oracle.py",
+      "bytes": 1171,
+      "sha256": "f112ea1e5f8b8f9512be5e5c03fe48008e8a2bb3a18240c856c5d45174ec5dd1"
+    },
+    "oldCoverage": {
+      "path": "F:/xlang-validation/toml-quoted-runs-20261204/old/writer.gcov.json.gz",
+      "bytes": 3404,
+      "sha256": "31c4dbf00ce51f1cfb0b0c01245e3780d779fd3a8c065c5422f8ea8ba0c1c0ff"
+    },
+    "newCoverage": {
+      "path": "F:/xlang-validation/toml-quoted-runs-20261204/new/writer.gcov.json.gz",
+      "bytes": 3435,
+      "sha256": "ff50738d7c57ff4d82fbb2b778bcbb9ec4a7a8d71aa15c603ae5b911e9aaa923"
+    }
+  },
+  "windows": {
+    "frozenGate": {
+      "path": "F:\\xlang-validation\\toml-quoted-runs-20261204\\gate\\build\\test\\toml_guard\\run_ae0b3e12de2e4a08a0ffca4e54ed74ea.json",
+      "bytes": 196536,
+      "sha256": "9765f41bc66409daba9aa82fe559901d71b42223cef880e73e2a51faf2938f46"
+    },
+    "passedBeforeM1": 71,
+    "currentRuntime": {
+      "xl.exe": "416D22A584174FA0B05F3353A4A05063B70D80C3360D76B8BFB2EFD1B9491C74",
+      "xl.dll": "DDB2897359629864BAA15B45488397E9FD0741DAF5069E517FF66D0AC0A9652F",
+      "xlc.dll": "0211142CC511008BA340BA205C78D20ECEBB0D3947718010E212817EA04421F3"
+    },
+    "currentFocused": {
+      "path": "F:/xlang-validation/toml-quoted-runs-20261204/windows-current.json",
+      "bytes": 1908,
+      "sha256": "6c0668b2ae364dd0edaa8eccaf05bda4034b48dabbdf576ec270155acf8e2f5b"
+    },
+    "installedSmoke": [
+      {
+        "example": "extlibs/toml/examples/output_limit_c.c",
+        "exitCode": 0,
+        "stdout": "quota: rejected\ninput: preserved\nretry: worker/3\n"
+      },
+      {
+        "example": "extlibs/toml/examples/output_limit.xl",
+        "exitCode": 0,
+        "stdout": "quota: rejected\ninput: preserved\nretry: worker/3\n"
+      },
+      {
+        "example": "examples/extlibs/data_format/toml_c.c",
+        "exitCode": 0,
+        "stdout": "xlang service\n127.0.0.1\ntitle = \"xlang service\"\nstarted = 2026-07-16T08:30:00Z\nreleased = 2026-07-16\nwindow = 09:15:30.123456\nupdated = 2026-07-16T09:45:30.25\nreview = 2026-07-16T08:30:00+05:30\n\n[server]\nhost = \"127.0.0.1\"\nport = 8080\n\ntoml example: PASS\n"
+      }
+    ]
+  },
+  "linux": {
+    "sanitizerGate": {
+      "path": "F:\\xlang-validation\\toml-quoted-runs-20261204\\linux-native-final\\xlang-toml-8Icp8I.report.txt",
+      "bytes": 150517,
+      "sha256": "5ac4424ee3471d76efc6ae44b28ae90d2dbf9b554348e86341c0d2f004dec7e1"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\toml-quoted-runs-20261204\\linux-native-final\\xlang-toml-8Icp8I.inputs.sha256",
+      "bytes": 6399,
+      "sha256": "c584a45a86d03c48dd9743cf1f02ce4aff766a683fe2ef569261f6203feaafb0"
+    },
+    "trace": {
+      "path": "F:/xlang-validation/toml-quoted-runs-20261204/linux-native-final/trace.log",
+      "bytes": 84275,
+      "sha256": "2c31197c45d34e8635b971ff06cfbb32f516a0f352112df9fb8268d50cfa85c1"
+    },
+    "installed": false,
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ]
+  },
+  "blocker": {
+    "id": "M1",
+    "detail": "dev/extlib_blockers/toml_dict_var_projection.md",
+    "diagnostic": "TOML document root must be a dict",
+    "expectedPositiveUnchanged": true,
+    "windowsCheckBuildJitAot": {
+      "path": "F:/xlang-validation/toml-quoted-runs-20261204/windows-m1.json",
+      "bytes": 691,
+      "sha256": "1abe0faece3cbe5d2323487b363dd856aff9b62440af173cf5bb75dcae7d19aa"
+    },
+    "linuxCheckBuildJitAot": {
+      "path": "F:/xlang-validation/toml-quoted-runs-20261204/linux-native-final/root-status.txt",
+      "bytes": 28,
+      "sha256": "23f83425323f235d4574d8b7caa230306bce4e724e4968fdc490f612f919de73"
+    }
+  },
+  "vendorTomlc17SourceSha256": "14bb03344d68d07fdaa10fea4d1beb48dbc2ae95d686bee0fcbd2a5e380feb4a",
+  "baseline": {
+    "path": "F:/xlang-validation/toml-quoted-runs-20261204/baseline-tree-83e7c1bd.txt",
+    "bytes": 3060,
+    "sha256": "00d017870aee0e43c9e2893412ed30d9cbf8a7de7367896d11b87a9dc9ae95d4"
+  },
+  "candidateArchive": {
+    "path": "F:/xlang-validation/toml-quoted-runs-20261204/toml-source-83e7c1bd.zip",
+    "bytes": 101983,
+    "sha256": "655328ff2db1c67aa63d209e9f955dbf7507440e8df1c34e78056815c7695602"
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/toml-quoted-runs-20261204/site/extlibs/toml.html",
+    "bytes": 12125,
+    "sha256": "1d80f00a1f5196b09bddb102e3df12cb86cc56966a20ba28c59c78c8ca44b4c5"
+  },
+  "patch": {
+    "path": "dev/extlibs/toml/quoted-runs-20261204/package.patch",
+    "sha256": "431b2bedb068b3b7e6f0afc278f302c0af33011a32b308c956636db4b2f2a5e9",
+    "files": [
+      "docs/site.html",
+      "examples/output_limit_c.c",
+      "examples/output_limit.xl",
+      "README.md",
+      "test/check.ps1",
+      "test/check.sh",
+      "test/test_toml.c",
+      "xrt_toml_writer.c"
+    ],
+    "verifiedByteForByteReplay": true
+  },
+  "centralExamplePatch": {
+    "path": "dev/extlibs/toml/quoted-runs-20261204/central-example.patch",
+    "sha256": "b024ee84e801a6ef05dd6f542a05acca22f50a6e0dd196583bdf2505aa929bbd",
+    "newSha256": "44e18167d11be0d208296d2edd0763a89eb251c35005f03203945697019d2dad"
+  },
+  "windowsInstalled": "release/win_x64/extlibs/toml",
+  "externalPublicationPerformed": false
+}

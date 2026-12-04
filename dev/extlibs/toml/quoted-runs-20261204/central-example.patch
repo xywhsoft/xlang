@@ -1,0 +1,15 @@
+diff --git a/examples/extlibs/data_format/toml_c.c b/examples/extlibs/data_format/toml_c.c
+--- a/examples/extlibs/data_format/toml_c.c
++++ b/examples/extlibs/data_format/toml_c.c
+@@ -3 +3 @@
+-#include "../../extlibs/toml/include/xrt_toml.h"
++#include "../../../extlibs/toml/include/xrt_toml.h"
+@@ -98,4 +98,4 @@ int main(int argc, char **argv)
+-#include "../../extlibs/_tomlc17/tomlc17_xrt.c"
+-#include "../../extlibs/toml/xrt_toml_types.c"
+-#include "../../extlibs/toml/xrt_toml_parser.c"
+-#include "../../extlibs/toml/xrt_toml_writer.c"
++#include "../../../extlibs/_tomlc17/tomlc17_xrt.c"
++#include "../../../extlibs/toml/xrt_toml_types.c"
++#include "../../../extlibs/toml/xrt_toml_parser.c"
++#include "../../../extlibs/toml/xrt_toml_writer.c"
