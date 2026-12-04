@@ -635,19 +635,23 @@ static bool xl6IrCgenTextDiagnosticTransparent(const XL6_IrModule* module,
     return xl6IrCgenPureScalar(module,function,ins);
 }
 
-static bool xl6IrCgenTextLengthLimitSafe(const XL6_IrModule* module,const XL6_IrInstruction* read)
+static bool xl6IrCgenTextLimitConstantSafe(const XL6_IrModule* module,XL6_IrValueId limit,bool unlimited)
 {
-    if (read->operandCount==1) return true;
-    XL6_IrValueId limit=module->operands[read->firstOperand+1];
     const XL6_IrInstruction* def=xl6IrCgenValueDefinition(module,limit,NULL);
     const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,limit);
     if (!def || !site || site->reassigned || def->kind!=XL6_IR_INSTR_CONST || !def->immediateText) return false;
     const char* literal=def->immediateText;
-    if (!strcmp(literal,"-1LL")) return true;
+    if (unlimited && !strcmp(literal,"-1LL")) return true;
     if (literal[0]<'0' || literal[0]>'9') return false;
     char* suffix;
     unsigned long long number=strtoull(literal,&suffix,10);
     return number<=INT64_MAX && !strcmp(suffix,"LL");
+}
+
+static bool xl6IrCgenTextLengthLimitSafe(const XL6_IrModule* module,const XL6_IrInstruction* read)
+{
+    return read->operandCount==1 ||
+        xl6IrCgenTextLimitConstantSafe(module,module->operands[read->firstOperand+1],true);
 }
 
 /* A successful checked byteLen observed an empty thread diagnostic. Carry

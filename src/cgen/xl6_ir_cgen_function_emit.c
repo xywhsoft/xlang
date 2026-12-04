@@ -335,6 +335,113 @@ static XL6_IrCgenBoundedReadBlock* xl6IrCgenPlanBoundedReadBlocks(const XL6_IrMo
     return plan;
 }
 
+static bool xl6IrCgenTextLoopLimit(const XL6_IrModule* module,XL6_IrValueId value)
+{
+    if (xl6IrCgenTextLimitConstantSafe(module,value,true)) return true;
+    const XL6_IrInstruction* def=xl6IrCgenValueDefinition(module,value,NULL);
+    const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,value);
+    return def && site && !site->reassigned &&
+        def->kind==XL6_IR_INSTR_BINARY && def->opcode==XL6_IR_OPCODE_BIT_AND && def->operandCount==2 &&
+        (xl6IrCgenTextLimitConstantSafe(module,module->operands[def->firstOperand],false) ||
+         xl6IrCgenTextLimitConstantSafe(module,module->operands[def->firstOperand+1],false));
+}
+
+static bool xl6IrCgenTextLoopScalar(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrInstruction* ins)
+{
+    if (ins->kind==XL6_IR_INSTR_DISCARD && ins->operandCount==1)
+        return xl6IrCgenForwardedScalar(module,module->operands[ins->firstOperand]);
+    return xl6IrCgenPureScalar(module,function,ins) ||
+        (xl6IrCgenScalarType(module,ins->type) && xl6IrCgenDirectScalarStore(module,function,ins));
+}
+
+typedef struct XL6_IrCgenTextLoop {
+    const XL6_IrInstruction *branch,*body,*load,*length;
+    const XL6_IrBlock *normal,*latch;
+} XL6_IrCgenTextLoop;
+
+/* Only version the ordinary scalar backedge. The checked body has one
+ * exact length observation, a stable direct view and no other effects. */
+static bool xl6IrCgenPlanTextLoop(const XL6_IrModule* module,const XL6_IrFunction* function,
+    size_t header,XL6_IrCgenTextLoop* loop)
+{
+    if (module->blocks[header].instructionCount!=4 ||
+        header+3>=function->firstBlock+function->blockCount) return false;
+    const XL6_IrBlock* body=&module->blocks[header+1];
+    const XL6_IrBlock* latch=&module->blocks[header+2];
+    if (body->instructionCount<3 || !latch->instructionCount) return false;
+    const XL6_IrInstruction* length=&module->instructions[body->firstInstruction+body->instructionCount-2];
+    if (length->kind!=XL6_IR_INSTR_CALL || length->operandCount!=2 ||
+        !xl6IrCgenDirectTextByteLength(xl6IrCallTargetGet(module,length->targetSymbol),
+            xl6IrCallInstructionErrorPhysicalAbi(module,length))) return false;
+    const XL6_IrInstruction* jump=&module->instructions[latch->firstInstruction+latch->instructionCount-1];
+    const XL6_IrInstruction* branch=xl6IrCgenScalarLoopBackedge(module,function,header+2,jump);
+    if (!branch || length[1].trueTarget==length[1].falseTarget) return false;
+    const XL6_IrBlock* normal=xl6IrCgenUniqueCheckedSuccess(module,function,length+1,length->result);
+    if (!normal || !normal->instructionCount) return false;
+    const XL6_IrInstruction* next=&module->instructions[normal->firstInstruction+normal->instructionCount-1];
+    if (next->kind!=XL6_IR_INSTR_JUMP || next->trueTarget!=header+3) return false;
+
+    const XL6_IrValueId* inputs=&module->operands[length->firstOperand];
+    const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,inputs[0],NULL);
+    const XL6_IrCgenValueSite* view=xl6IrCgenValueSite(module,inputs[0]);
+    const XL6_IrInstruction* first=&module->instructions[body->firstInstruction];
+    if (!load || load<first || load>=length || load->kind!=XL6_IR_INSTR_LOAD ||
+        !view || view->reassigned || view->useCount!=1 || !xl6IrCgenTextLoopLimit(module,inputs[1])) return false;
+    const XL6_IrStorage* slot=xl6IrStorageGet(module,load->targetSymbol);
+    if (!slot || slot->cellType || slot->owner!=function->declaration || slot->type!=load->type ||
+        (slot->kind!=XL6_IR_STORAGE_PARAMETER && !xl6IrCgenLocalStringSlot(module,function,slot)) ||
+        xl6IrCgenParameterAbiIsIndirect(xl6IrCgenStorageParameterAbi(module,slot,NULL))) return false;
+    for (size_t i=function->firstInstruction;i<function->firstInstruction+function->instructionCount;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        if (ins->kind==XL6_IR_INSTR_STORAGE_ADDRESS && ins->targetSymbol==slot->symbol) return false;
+    }
+    for (const XL6_IrInstruction* ins=first;ins<length;++ins)
+        if (ins!=load && !xl6IrCgenTextLoopScalar(module,function,ins)) return false;
+    for (const XL6_IrInstruction* ins=&module->instructions[normal->firstInstruction];ins<next;++ins)
+        if (!xl6IrCgenTextLoopScalar(module,function,ins)) return false;
+    for (const XL6_IrInstruction* ins=&module->instructions[latch->firstInstruction];ins<jump;++ins)
+        if (!xl6IrCgenTextLoopScalar(module,function,ins)) return false;
+    *loop=(XL6_IrCgenTextLoop){branch,first,load,length,normal,latch};
+    return true;
+}
+
+/* A zero-trip loop never observes the diagnostic. If admission fails,
+ * replay the unchanged CFG from its header with all original effects. */
+static int xl6IrCgenEmitTextLoop(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrCgenTextLoop* loop,
+    XL6_DiagList* diags,const XL6_IrLocalForeignPlan* owners)
+{
+    XL6_IrValueId condition=module->operands[loop->branch->firstOperand];
+    unsigned slot=loop->load->targetSymbol;
+    unsigned limit=module->operands[loop->length->firstOperand+1];
+    xl6OutputPuts("    if (",out);
+    xl6IrCgenPutScalarValue(out,module,condition);
+    xl6OutputPrintf(out,") {\n"
+        "      size_t text_loop_extent=s%u.Size;\n"
+        "      if (text_loop_extent<=INT64_MAX && text_loop_extent<SIZE_MAX &&\n"
+        "          (s%u.Data || !text_loop_extent) && xrtGetError()==NULL) {\n"
+        "        do {\n",slot,slot);
+    for (const XL6_IrInstruction* ins=loop->body;ins<loop->length;++ins) {
+        if (ins!=loop->load && !xl6IrCgenEmitInstruction(out,module,function,ins,NULL,
+            ins-module->instructions,diags,false,0,owners,true,false)) return 0;
+    }
+    xl6OutputPrintf(out,"    v%u=(uint64_t)v%u<text_loop_extent ? v%u : (int64_t)text_loop_extent;\n",
+        loop->length->result,limit,limit);
+    const XL6_IrBlock* tail[]={loop->normal,loop->latch};
+    for (size_t b=0;b<sizeof(tail)/sizeof(tail[0]);++b) {
+        size_t first=tail[b]->firstInstruction;
+        size_t last=first+tail[b]->instructionCount-1;
+        for (size_t i=first;i<last;++i)
+            if (!xl6IrCgenEmitInstruction(out,module,function,&module->instructions[i],NULL,
+                i,diags,false,0,owners,true,false)) return 0;
+    }
+    xl6OutputPuts("        } while (",out);
+    xl6IrCgenPutScalarValue(out,module,condition);
+    xl6OutputPrintf(out,");\n        goto b%u;\n      }\n    }\n",(unsigned)loop->branch->falseTarget);
+    return !xl6OutputHasFailed(out);
+}
+
 static int xl6IrCgenEmitFunction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrFunction* function,
@@ -644,6 +751,10 @@ static int xl6IrCgenEmitFunction(
         xl6OutputPrintf(out, "b%lu:;\n", (unsigned long)(i + 1));
         if (hasReadLoop && (readBlocks[i-function->firstBlock]&READ_EXIT))
             xl6OutputPuts("    if (native_view_0.self) xl6ForeignViewReadLoopLeaveV1(&native_view_0);\n",out);
+        XL6_IrCgenTextLoop textLoop;
+        if (shortTextViews && !hasLocalText && !hasPrivateArrays && !hasReadLoop && !localOwner.owners &&
+            xl6IrCgenPlanTextLoop(module,function,i,&textLoop) &&
+            !(ok=xl6IrCgenEmitTextLoop(out,module,function,&textLoop,diags,&localOwner))) break;
         for ( j = block->firstInstruction; j < block->firstInstruction + block->instructionCount; ++j ) {
             const XL6_IrInstruction* instruction = &module->instructions[j];
             if (continuation && j+1==block->firstInstruction+block->instructionCount) {

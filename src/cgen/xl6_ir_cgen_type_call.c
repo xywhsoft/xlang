@@ -1027,6 +1027,14 @@ static int xl6IrCgenEmitPreparationRollback(
     XL6_Output*, const XL6_IrModule*, const XL6_IrCallTarget*,
     const XL6_IrValueId*, size_t, const char*, XL6_DiagList*);
 
+static bool xl6IrCgenDirectTextByteLength(const XL6_IrCallTarget* target,
+    XL6_IrCallErrorPhysicalAbi errorPhysicalAbi)
+{
+    return target && target->runtimeBridge==XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE &&
+        target->parameterCount==2 && errorPhysicalAbi==XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR &&
+        target->cName && !strcmp(target->cName,"xl6TextByteLengthV1");
+}
+
 static int xl6IrCgenEmitDirectCall(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction, size_t instructionIndex,
@@ -1043,9 +1051,7 @@ static int xl6IrCgenEmitDirectCall(
         return xl6IrCgenDiag(diags, module,
             instruction != NULL ? instruction->origin : XL6_IR_NODE_INVALID,
             unresolvedDiagnostic);
-    if (target->runtimeBridge==XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE && target->parameterCount==2 &&
-        errorPhysicalAbi==XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR &&
-        !strcmp(target->cName,"xl6TextByteLengthV1")) {
+    if (xl6IrCgenDirectTextByteLength(target,errorPhysicalAbi)) {
         unsigned text=module->operands[instruction->firstOperand];
         unsigned limit=module->operands[instruction->firstOperand+1];
         unsigned result=instruction->result;

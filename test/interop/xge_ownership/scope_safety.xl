@@ -164,6 +164,15 @@ func typedNativeFixtureLength(int mode,int limit) as int
  return string.byteLen(text,limit)
 end
 
+func stableTextPrefixes(xge.Shape shape,int count) as int
+ string text=shape.exportSvgPath()
+ int total=0
+ for i in range(count)
+  total+=string.byteLen(text,i&15)
+ end
+ return total
+end
+
 func nativeFixtureReadBranch(bool prefix) as int
  var text=perf.textFixture(c_int(1))
  if prefix then
@@ -348,6 +357,7 @@ func main(...) as int
  assert !varTextEquals(123)
  assert shortVarByteLength(shape)==9
  assert shortVarTextEquals(shape)
+ assert stableTextPrefixes(shape,16)==99 and stableTextPrefixes(shape,0)==0
  assert nativeFixtureLength(0,-1)==0 and nativeFixtureEmptyEquals()
  assert nativeFixtureLength(1,-1)==3 and nativeFixtureNulEquals()
  assert nativeFixtureLength(1,0)==0 and nativeFixtureLength(1,1)==1 and nativeFixtureLength(1,7)==3
