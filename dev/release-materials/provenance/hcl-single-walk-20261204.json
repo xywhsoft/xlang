@@ -1,0 +1,265 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "hcl",
+  "status": "R",
+  "contract": "Single forward syntax cursor visits nested blocks in preorder and preserves first matching attribute and full-document validation. Invalid documents with multiple faults may report an earlier fault. No API or ABI change.",
+  "coverage": {
+    "depth": 64,
+    "commentBytes": 4194304,
+    "oldVisits": 65,
+    "newVisits": 1,
+    "probe": {
+      "path": "F:/xlang-validation/hcl-single-walk-20261204/probe.c",
+      "bytes": 753,
+      "sha256": "10e9f9595784fc5fe33f3bf2120b69fd0f58f17f2ba99cd3d26c3f81118d25d8"
+    },
+    "result": {
+      "path": "F:/xlang-validation/hcl-single-walk-20261204/coverage.json",
+      "bytes": 448,
+      "sha256": "533975f303a28467a1caff35d878c6b52a71ce6581957aae77914e2daf1974da"
+    },
+    "old": {
+      "path": "F:\\xlang-validation\\hcl-single-walk-20261204\\old\\hcl.gcov.json.gz",
+      "bytes": 5280,
+      "sha256": "8a2976942a1064284bb8cadbde8ce301c845bbb0f010228d99faf643f62996df"
+    },
+    "new": {
+      "path": "F:\\xlang-validation\\hcl-single-walk-20261204\\new\\hcl.gcov.json.gz",
+      "bytes": 5047,
+      "sha256": "4fa68e75a4ed7af6b0d066b9622c605bdfd89bcc137177f46d24c18468e57cd8"
+    }
+  },
+  "equivalentFixture": {
+    "old": {
+      "path": "F:/xlang-validation/hcl-single-walk-20261204/old/smoke.json",
+      "bytes": 187,
+      "sha256": "3d462f751ded219c8fd9d1dbd639d734f5c2ade4e93a8a476db32d74148ef0c6"
+    },
+    "new": {
+      "path": "F:/xlang-validation/hcl-single-walk-20261204/new/smoke.json",
+      "bytes": 187,
+      "sha256": "20728c018489e35a30b8e1be67803bc87c685477cd78b556b08056b16c3b91bb"
+    }
+  },
+  "windowsObjectText": {
+    "before": 11024,
+    "after": 10488,
+    "flags": "GCC -O2 parser translation unit",
+    "old": {
+      "path": "F:/xlang-validation/hcl-single-walk-20261204/old/native-release.o",
+      "bytes": 16846,
+      "sha256": "bbe2b8700a9d4032c6802bede40666dbaa419ffe27ae3da322382b38a7345d96"
+    },
+    "new": {
+      "path": "F:/xlang-validation/hcl-single-walk-20261204/new/native-release.o",
+      "bytes": 16302,
+      "sha256": "2b7ef5005089226adda0ce73ea3c7b1d778c249671bd424fe7e7858b25f36f24"
+    }
+  },
+  "windows": {
+    "aot": 13,
+    "report": {
+      "path": "F:/xlang-validation/hcl-single-walk-20261204/windows-full.json",
+      "bytes": 1337,
+      "sha256": "d035b6a99661a65c7348102f4b70c27c708a78e209f46f46457eac12e800e524"
+    },
+    "installedExamples": [
+      {
+        "name": "query_comments_c.c",
+        "output": "port: 8080\r\n[\r\n  \"api.example\", // note: \"retired\r\n  \"admin.example\"\r\n]\r\nHCL query comments: OK\r\n",
+        "exitCode": 0
+      },
+      {
+        "name": "query_comments.xl",
+        "output": "port: 8080\n[\n  \"api.example\", // note: \"retired\n  \"admin.example\"\n]\nHCL query comments: OK\n",
+        "exitCode": 0
+      }
+    ]
+  },
+  "linux": {
+    "stages": 78,
+    "aot": 13,
+    "phaseNames": [
+      "abi",
+      "aot-allocations-build",
+      "aot-allocations-run",
+      "aot-aot_core-build",
+      "aot-aot_core-run",
+      "aot-boundaries-build",
+      "aot-boundaries-run",
+      "aot-c-example-build",
+      "aot-c-example-run",
+      "aot-c-expressions-build",
+      "aot-c-expressions-run",
+      "aot-example-build",
+      "aot-example-run",
+      "aot-expression_strings-build",
+      "aot-expression_strings-run",
+      "aot-query_comments_c.c-build",
+      "aot-query_comments_c.c-run",
+      "aot-query_comments.xl-build",
+      "aot-query_comments.xl-run",
+      "aot-scalar_defaults_c.c-build",
+      "aot-scalar_defaults_c.c-run",
+      "aot-scalar_defaults.xl-build",
+      "aot-scalar_defaults.xl-run",
+      "aot-scalar_values.xl-build",
+      "aot-scalar_values.xl-run",
+      "aot-test_scalar_values.c-build",
+      "aot-test_scalar_values.c-run",
+      "c-example-compile",
+      "c-example-link",
+      "c-example-run",
+      "c-expression-compile",
+      "c-expression-run",
+      "c-native-compile",
+      "c-query-compile",
+      "c-query-run",
+      "c-scalar-compile",
+      "c-scalar-example-compile",
+      "c-scalar-example-run",
+      "c-scalar-run",
+      "c-test-compile",
+      "c-test-link",
+      "c-test-run",
+      "c-threads-compile",
+      "c-threads-link",
+      "c-threads-run",
+      "compiler-info",
+      "fingerprint",
+      "fingerprint-after",
+      "generated-abi",
+      "generated-c",
+      "inputs-unchanged",
+      "jit-allocations",
+      "jit-boundaries",
+      "jit-c-example",
+      "jit-c-expressions",
+      "jit-c-scalars",
+      "jit-central",
+      "jit-example",
+      "jit-expressions",
+      "jit-query_comments_c.c",
+      "jit-query_comments.xl",
+      "jit-scalar_defaults_c.c",
+      "jit-scalar_defaults.xl",
+      "jit-scalars",
+      "parity-aot-c",
+      "parity-aot-query_comments_c.c",
+      "parity-aot-query_comments.xl",
+      "parity-aot-scalar_defaults_c.c",
+      "parity-aot-scalar_defaults.xl",
+      "parity-aot-xl",
+      "parity-direct-c",
+      "parity-jit-query_comments_c.c",
+      "parity-jit-query_comments.xl",
+      "parity-jit-scalar_defaults_c.c",
+      "parity-jit-scalar_defaults.xl",
+      "parity-query-gcc",
+      "parity-scalar-gcc",
+      "parity-xl"
+    ],
+    "scope": "Full gate split across both pass segments; bootstrap stages counted once",
+    "firstStatus": {
+      "path": "F:/xlang-validation/hcl-single-walk-20261204/linux-full-stream-b6397de5/result.txt",
+      "bytes": 48,
+      "sha256": "93444419dbc3b07ac47549cea02e04e2284b5735dd8f8bc2077c6f31ee2eec21"
+    },
+    "firstTrace": {
+      "path": "F:/xlang-validation/hcl-single-walk-20261204/linux-full-stream-b6397de5/trace.log",
+      "bytes": 26299,
+      "sha256": "6cb679e70c500268d7f84cbf4d8847be81b5b78df65bf5ad0c02dea553470408"
+    },
+    "firstStdout": {
+      "path": "F:/xlang-validation/hcl-single-walk-20261204/linux-full-stream-b6397de5/stdout.log",
+      "bytes": 239,
+      "sha256": "c165632e515a04e659b767628fff88e5cdaa5523d3e12418cf67b7074ffb32d4"
+    },
+    "resumeScript": {
+      "path": "F:/xlang-validation/hcl-single-walk-20261204/linux-resume-stream-646a8d14/resumed-gate.sh",
+      "bytes": 6680,
+      "sha256": "1795a69554594389ec6447eac49fba3efd42ed3c18d6996a7718ac9437786607"
+    },
+    "stdout": {
+      "path": "F:/xlang-validation/hcl-single-walk-20261204/linux-resume-stream-646a8d14/stdout.log",
+      "bytes": 459,
+      "sha256": "dca117ffa9a89af0f758071ddd1543515799c7cf0bbf19f6058f370bb216086c"
+    },
+    "trace": {
+      "path": "F:/xlang-validation/hcl-single-walk-20261204/linux-resume-stream-646a8d14/trace.log",
+      "bytes": 60967,
+      "sha256": "38ee0c9c3c51bef95dee63e688e8ba66f114b59f4853eb4dc66ee39f43f1605d"
+    },
+    "inputHashes": {
+      "path": "F:/xlang-validation/hcl-single-walk-20261204/linux-resume-stream-646a8d14/inputs.before.sha256",
+      "bytes": 3920,
+      "sha256": "f4054c0b9cf7c071738f6e62d716ae17bb02d592290b5c204c99d2eecad896a6"
+    },
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ],
+    "installedBytesMatchQualifiedCandidate": true
+  },
+  "baselineTree": [
+    "docs/site.html b3fb549f0543a600a755be590074dbf8d0de0f5a878adb97b720b8f5a534338d",
+    "examples/query_comments_c.c 586ce40fcd9e4d70717509f9351905805f5e98c69eee99f1b3df26f611d87603",
+    "examples/query_comments.xl 984ff17afd53176ee34e9f9856a795f550f83f30207110d2aaf1163c898d2d25",
+    "examples/scalar_defaults_c.c 773a18bb038c584732cef3806b6f0359d565f2267791b46a8062dd1cbaee4f68",
+    "examples/scalar_defaults.expected.txt 3f5e2c66b5ecd5ae6ab4d15ca923dd91a17b8cecda8d70c791656e87f14bf662",
+    "examples/scalar_defaults.xl 66dccd64da01274335aca89343e9de002a66326a54c67f6c660cb8a2302becb4",
+    "hcl_native.c e029004269d9eeecc9438577eb17a40f09b5080b2db57f3627915884661501ae",
+    "include/hcl_native.h a845cd4a22b54fe0df2b72edbfe74ba995dc416de89a1e3ee55a141a28b70af4",
+    "README.md e94b2bdd8a09e235891392a7a29748fcd4a25ac47fc7311523b93a4cdca87fee",
+    "src/hcl.xl c5c241662ac2ca32288010c71bf579c492de2755e607889a0f0009abec616eed",
+    "test/abi_contract.c 95f513c7d168fa4de84a37a50c91681455472e2335a4d4e0e46336ef16dab6ec",
+    "test/allocations.xl 95417d5e650d8ec4d3c0fb5f55cd21976dee04eef44f51a208c6126f986b3c6a",
+    "test/aot_core.xl c533bbb0cbfefad05014efa6bf67be1d32a8c4388d81d8aebad392b711a14fd3",
+    "test/boundaries.xl 145705e40064808871d8580f57e656fb93734da6b842fc37a5f8beb861b7d88f",
+    "test/check_gate_diagnostics.sh 6066537aab5fa81cd9debfa7ebf46f493d707ae0bb04d71bbb367fcb5ab7dd43",
+    "test/check.ps1 7fadc8a117ad02efa0c6e3ce8dd317a124abc0fa1f4fef51327012bdf1756a02",
+    "test/check.sh 4d4ba308eae4e2640b1c181d000e443287b58869a3eb6b32ae08110c58f2974b",
+    "test/expression_strings.xl 2840a24a2bbfae2c8d3e59eaf8515ad1a8357db733bc3f837a1fef23ff98411d",
+    "test/scalar_values.xl 6da64d382e5d051bec6b47055f67e7a54804138f245155b565ba04fe6d529efc",
+    "test/test_expression_strings.c 8f6cb507ddcbeb575f87c721f8013fc2c1633eb6b4c8ac34219e3ddbcb181204",
+    "test/test_hcl_threads.c 86896bd5c9ab156248388c7b3fd4ef106b76716b471b801cc893dbf3abbaf4a3",
+    "test/test_hcl.c 7004dcf3f66735afb4322d8a79538c87c1ca6a54de5c5f18d2938c0d2df7e605",
+    "test/test_scalar_values.c 104cbc9d34b2b6eb8b902224e3ab8bac15347570fc567ec97c4e0213b958c4bb",
+    "xlang.package.json 372107120aa74918750064ea9a4f257b3213bf93cdb9f4577adf38bc03d354b5"
+  ],
+  "patch": {
+    "path": "dev\\extlibs\\hcl\\single-walk-20261204\\package.patch",
+    "bytes": 13343,
+    "sha256": "01d7dbd4d3914fc318798bf9c256b01e5b68ce180512ae785f407d9797481779"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/hcl-single-walk-20261204/hcl-single-walk-source-7c170e66.zip",
+    "bytes": 48767,
+    "sha256": "b835e70242277542d4b2d9a43cdb9f75b65d6583abea355175ea024167389330"
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/hcl-single-walk-20261204/site-7c170e66/extlibs/hcl.html",
+    "bytes": 7852,
+    "sha256": "448f71f17e1dbf1c1673c60f0fca51b76d23bf2f413ff6843c30a4835745128b"
+  },
+  "ideCatalog": {
+    "publicFunctions": 12,
+    "matchingEntries": 13,
+    "checkedReleaseData": {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    },
+    "changed": false
+  },
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "publicApiOrAbiChanged": false,
+  "dependencyChanges": false,
+  "externalPublicationPerformed": false,
+  "historicalLinuxSilentExitResolved": false
+}
