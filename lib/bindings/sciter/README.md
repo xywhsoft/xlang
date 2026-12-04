@@ -7,11 +7,33 @@ the absolute path to the correct engine from the SDK for your platform.
 Each bridge translation unit uses its matching SDK headers and validates
 the API table version before making calls.
 
-Create and use windows on the main GUI thread. Use `html` to load a page
-and `evalInteger` to retrieve an integer script result. Call `run` to
+Create and use windows and their values on the main GUI thread. Use `html` to
+load a page and `evalInteger` to retrieve an integer script result. Call `run` to
 show the native window and enter that engine's event loop until it closes.
 The classic Linux engine uses GTK 3 and the modern Linux engine supplies
 its own windowing layer.
+
+`Window.evalValue(source)` returns the status and an owned `Value`.
+`Value.typeInfo()` returns the SDK type and unit tags. `integer`, `integer64`,
+`floating`, `text`, and `binary` use the matching SDK getters and return their
+status. The type tag 7 describes classic currency or modern JavaScript BigInt.
+`count`, `item`, and `key` use the SDK's container accessors. Call `isolate`
+to request the engine's conversion of a script object to an SDK map or array.
+`Window.newValue()` creates a native undefined value. `setBinary` copies a
+length-bearing byte sequence into the SDK.
+
+Value status codes `HV_OK`, `HV_OK_TRUE`, `HV_BAD_PARAMETER`, and
+`HV_INCOMPATIBLE_TYPE` follow the SDK. The bridge reports `BAD_INPUT` for an
+invalid encoding or unrepresentable length and `NO_MEMORY` for its own
+allocation failures. `EVAL_FAILED` can carry a diagnostic value, including an
+error string with units `UT_STRING_ERROR`. Inspect that value while the window
+is live.
+
+Closing a value releases its SDK storage. Closing its window also releases
+that storage and subsequent value operations report `CLOSED`. Child values
+remain usable after their parent value is closed while their window is live.
+Strings and bytes extracted into xlang retain their own storage, including
+embedded NUL bytes, after both objects are closed.
 
 The qualification examples use `sciter-legacy.engine` and
 `sciter-standard.engine` in the directory given by `XLANG_SCITER_ENGINES`.

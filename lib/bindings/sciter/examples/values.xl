@@ -1,0 +1,18 @@
+import sciter
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for legacy in [true, false]
+        sciter.Window window = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+        window.html("<html><body></body></html>")
+        auto status, value = window.evalValue("'Sciter 你好'")
+        if status != sciter.HV_OK or value == null then throw RuntimeError "Sciter evaluation failed" end
+        auto textStatus, result = value.text()
+        if textStatus != sciter.HV_OK or result == null then throw RuntimeError "Sciter text unavailable" end
+        assert(result == "Sciter 你好")
+        value.close()
+        window.close()
+    end
+    println("Sciter values example ok")
+    return 0
+end

@@ -1,9 +1,161 @@
-extern "xl_sciter_open" @no_raise func _open(string engine, c_int legacy, c_int width, c_int height) as point
-extern "xl_sciter_close" @no_raise func _close(point handle)
-extern "xl_sciter_html" @no_raise func _html(point handle, string content) as c_int
-extern "xl_sciter_eval_integer" @header("sciter_binding_abi.h") @no_raise @c_output(2,1) func _eval(point handle, string source) as c_int
-extern "xl_sciter_show" @no_raise func _show(point handle)
-extern "xl_sciter_run" @no_raise func _run(point handle)
+extern "void*" class _WindowHandle @header("sciter_binding_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_sciter_open" @header("sciter_binding_abi.h") @no_raise func _open(string engine, c_int legacy, c_int width, c_int height) as _WindowHandle?
+extern "xl_sciter_close" @header("sciter_binding_abi.h") @no_raise func _close(_WindowHandle? handle)
+extern "xl_sciter_html" @header("sciter_binding_abi.h") @no_raise func _html(_WindowHandle? handle, string content) as c_int
+extern "xl_sciter_eval_integer" @header("sciter_binding_abi.h") @no_raise @c_output(2,1) func _eval(_WindowHandle? handle, string source) as c_int
+extern "xl_sciter_show" @header("sciter_binding_abi.h") @no_raise func _show(_WindowHandle? handle)
+extern "xl_sciter_run" @header("sciter_binding_abi.h") @no_raise func _run(_WindowHandle? handle)
+
+extern "xl_sciter_eval_value" @header("sciter_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3) func _evalValue(_WindowHandle? window, string source) as (c_int,point)
+extern "xl_sciter_new_value" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1) func _newValue(_WindowHandle? window) as (c_int,point)
+extern "xl_sciter_value_close" @header("sciter_binding_abi.h") @no_raise func _valueClose(point handle)
+extern "xl_sciter_value_type" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1,2) func _valueType(point handle) as (c_int,c_uint,c_uint)
+extern "xl_sciter_value_int" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1) func _valueInt(point handle) as (c_int,c_int)
+extern "xl_sciter_value_int64" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1) func _valueInt64(point handle) as (c_int,int64)
+extern "xl_sciter_value_float" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1) func _valueFloat(point handle) as (c_int,c_double)
+extern "xl_sciter_value_text" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1,2) func _valueText(point handle) as (c_int,point,c_size)
+extern "xl_sciter_value_bytes" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1,2) func _valueBytes(point handle) as (c_int,point,c_size)
+extern "xl_sciter_value_set_bytes" @header("sciter_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _valueSetBytes(point handle, bytes data, c_uint units) as c_int
+extern "xl_sciter_value_count" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1) func _valueCount(point handle) as (c_int,c_int)
+extern "xl_sciter_value_item" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,2) func _valueItem(point handle, c_int index) as (c_int,point)
+extern "xl_sciter_value_key" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,2) func _valueKey(point handle, c_int index) as (c_int,point)
+extern "xl_sciter_value_isolate" @header("sciter_binding_abi.h") @no_raise func _valueIsolate(point handle) as c_int
+extern "xl_sciter_free" @header("sciter_binding_abi.h") @no_raise func _free(point data)
+
+export const c_int HV_OK_TRUE = -1
+export const c_int HV_OK = 0
+export const c_int HV_BAD_PARAMETER = 1
+export const c_int HV_INCOMPATIBLE_TYPE = 2
+export const c_int CLOSED = -1000
+export const c_int BAD_INPUT = -1001
+export const c_int NO_MEMORY = -1002
+export const c_int EVAL_FAILED = -1003
+
+export const c_uint T_UNDEFINED = 0
+export const c_uint T_NULL = 1
+export const c_uint T_BOOL = 2
+export const c_uint T_INT = 3
+export const c_uint T_FLOAT = 4
+export const c_uint T_STRING = 5
+export const c_uint T_DATE = 6
+export const c_uint T_CURRENCY = 7
+export const c_uint T_BIG_INT = 7
+export const c_uint T_LENGTH = 8
+export const c_uint T_ARRAY = 9
+export const c_uint T_MAP = 10
+export const c_uint T_FUNCTION = 11
+export const c_uint T_BYTES = 12
+export const c_uint T_OBJECT = 13
+export const c_uint T_RESOURCE = 15
+export const c_uint T_DURATION = 17
+export const c_uint T_ANGLE = 18
+export const c_uint T_COLOR = 19
+export const c_uint T_ASSET = 21
+
+export const c_uint UT_NOTHING = 1
+export const c_uint UT_STRING_STRING = 0
+export const c_uint UT_STRING_ERROR = 1
+export const c_uint UT_STRING_SECURE = 2
+export const c_uint UT_STRING_SYMBOL = 65535
+export const c_uint UT_OBJECT_ARRAY = 0
+export const c_uint UT_OBJECT_OBJECT = 1
+export const c_uint UT_OBJECT_CLASS = 2
+export const c_uint UT_OBJECT_NATIVE = 3
+export const c_uint UT_OBJECT_FUNCTION = 4
+export const c_uint UT_OBJECT_ERROR = 5
+export const c_uint UT_OBJECT_BUFFER = 6
+
+export class Value
+    private point handle
+
+    private create()
+    end
+
+    static func fromEval(_WindowHandle? window, string source) as (c_int,Value?)
+        auto value = Value()
+        auto status, handle = _evalValue(window, source)
+        value.handle = handle
+        if handle == null then return status, null end
+        return status, value
+    end
+
+    static func fromWindow(_WindowHandle? window) as (c_int,Value?)
+        auto value = Value()
+        auto status, handle = _newValue(window)
+        value.handle = handle
+        if handle == null then return status, null end
+        return status, value
+    end
+
+    destroy()
+        _valueClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _valueClose(old)
+    end
+
+    func typeInfo() as (c_int,c_uint,c_uint)
+        return _valueType(self.handle)
+    end
+
+    func integer() as (c_int,c_int)
+        return _valueInt(self.handle)
+    end
+
+    func integer64() as (c_int,int64)
+        return _valueInt64(self.handle)
+    end
+
+    func floating() as (c_int,c_double)
+        return _valueFloat(self.handle)
+    end
+
+    func text() as (c_int,string?)
+        auto status, data, length = _valueText(self.handle)
+        if status != HV_OK then return status, null end
+        return status, cstring.take(data, length, _free)
+    end
+
+    func binary() as (c_int,bytes?)
+        auto status, data, length = _valueBytes(self.handle)
+        if status != HV_OK then return status, null end
+        return status, cbytes.take(data, length, _free)
+    end
+
+    func setBinary(bytes data, c_uint units=0) as c_int
+        return _valueSetBytes(self.handle, data, units)
+    end
+
+    func count() as (c_int,c_int)
+        return _valueCount(self.handle)
+    end
+
+    func item(c_int index) as (c_int,Value?)
+        auto child = Value()
+        auto status, handle = _valueItem(self.handle, index)
+        child.handle = handle
+        if handle == null then return status, null end
+        return status, child
+    end
+
+    func key(c_int index) as (c_int,Value?)
+        auto child = Value()
+        auto status, handle = _valueKey(self.handle, index)
+        child.handle = handle
+        if handle == null then return status, null end
+        return status, child
+    end
+
+    func isolate() as c_int
+        return _valueIsolate(self.handle)
+    end
+end
 
 func text(string value) as string
     if string.indexOf(value, "\0") >= 0 then throw ValueError "Sciter text contains a NUL byte" end
@@ -17,7 +169,7 @@ export func enginePath(string directory, bool legacy=false) as string
 end
 
 export class Window
-    private point handle
+    private _WindowHandle? handle
 
     create(string engine, bool legacy=false, int width=640, int height=480)
         if engine == "" or width < 1 or width > 2147483647 or height < 1 or height > 2147483647 then
@@ -31,13 +183,13 @@ export class Window
         _close(self.handle)
     end
 
-    private func checked() as point
+    private func checked() as _WindowHandle?
         if self.handle == null then throw RuntimeError "Sciter window is closed" end
         return self.handle
     end
 
     func close()
-        point old = self.handle
+        auto old = self.handle
         self.handle = null
         _close(old)
     end
@@ -48,6 +200,14 @@ export class Window
 
     func evalInteger(string source) as int
         return int(_eval(self.checked(), text(source)))
+    end
+
+    func evalValue(string source) as (c_int,Value?)
+        return Value.fromEval(self.handle, source)
+    end
+
+    func newValue() as (c_int,Value?)
+        return Value.fromWindow(self.handle)
     end
 
     func show()

@@ -1,0 +1,127 @@
+import sciter
+
+func evaluated(sciter.Window window, string script) as sciter.Value
+    auto status, value = window.evalValue(script)
+    if status != sciter.HV_OK or value == null then throw RuntimeError "Sciter evaluation failed" end
+    return value
+end
+
+func checkValue(string directory, bool legacy)
+    sciter.Window window = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+    window.html("<html><body></body></html>")
+
+    auto number = evaluated(window, "21 * 2")
+    auto intTypeResult, intType, intUnits = number.typeInfo()
+    assert(intTypeResult == sciter.HV_OK and intType == sciter.T_INT and intUnits == 0)
+    auto intResult, integer = number.integer()
+    assert(intResult == sciter.HV_OK and integer == 42)
+    auto wrongResult, wrongText = number.text()
+    assert(wrongResult == sciter.HV_INCOMPATIBLE_TYPE and wrongText == null)
+
+    auto fraction = evaluated(window, "1.25")
+    auto floatResult, floating = fraction.floating()
+    assert(floatResult == sciter.HV_OK and floating == 1.25)
+    auto flag = evaluated(window, "true")
+    auto flagResult, flagType, flagUnits = flag.typeInfo()
+    auto boolResult, truth = flag.integer()
+    assert(flagResult == sciter.HV_OK and flagType == sciter.T_BOOL and flagUnits == 0)
+    assert(boolResult == sciter.HV_OK and truth == 1)
+
+    auto unicode = evaluated(window, "'词🙂é'")
+    auto textResult, message = unicode.text()
+    if message == null then throw RuntimeError "Missing Unicode text" end
+    assert(textResult == sciter.HV_OK and message == "词🙂é")
+    auto withNul = evaluated(window, "'a\\u0000b'")
+    auto nulResult, nulText = withNul.text()
+    if nulText == null then throw RuntimeError "Missing Unicode text containing NUL" end
+    assert(nulResult == sciter.HV_OK and nulText == "a\0b")
+    auto emptyString = evaluated(window, "''")
+    auto emptyTextResult, emptyText = emptyString.text()
+    if emptyText == null then throw RuntimeError "Missing empty Unicode text" end
+    assert(emptyTextResult == sciter.HV_OK and emptyText == "")
+
+    auto sequence = evaluated(window, "[7, 9]")
+    assert(sequence.isolate() == sciter.HV_OK)
+    auto countResult, count = sequence.count()
+    assert(countResult == sciter.HV_OK and count == 2)
+    auto itemResult, child = sequence.item(1)
+    if itemResult != sciter.HV_OK or child == null then throw RuntimeError "Missing Sciter sequence item" end
+    sequence.close()
+    sequence.close()
+    auto childResult, childNumber = child.integer()
+    assert(childResult == sciter.HV_OK and childNumber == 9)
+
+    auto mapping = evaluated(window, "({alpha:21})")
+    assert(mapping.isolate() == sciter.HV_OK)
+    auto mapResult, mapType, mapUnits = mapping.typeInfo()
+    assert(mapResult == sciter.HV_OK and mapType == sciter.T_MAP and mapUnits == 0)
+    auto keyResult, entry = mapping.key(0)
+    if keyResult != sciter.HV_OK or entry == null then throw RuntimeError "Missing Sciter map key" end
+    auto entryResult, keyText = entry.text()
+    if keyText == null then throw RuntimeError "Missing Sciter map key text" end
+    assert(entryResult == sciter.HV_OK and keyText == "alpha")
+
+    auto newResult, created = window.newValue()
+    if newResult != sciter.HV_OK or created == null then throw RuntimeError "Cannot create Sciter value" end
+    auto emptyResult, emptyKind, emptyUnits = created.typeInfo()
+    assert(emptyResult == sciter.HV_OK and emptyKind == sciter.T_UNDEFINED and emptyUnits == 0)
+    bytes payload = string.bytes("a\0词")
+    assert(created.setBinary(payload) == sciter.HV_OK)
+    auto bytesResult, copied = created.binary()
+    if copied == null then throw RuntimeError "Missing Sciter binary data" end
+    assert(bytesResult == sciter.HV_OK and copied[0] == 97 and copied[1] == 0 and copied[2] == 232)
+    auto bytesTypeResult, bytesKind, bytesUnits = created.typeInfo()
+    assert(bytesTypeResult == sciter.HV_OK and bytesKind == sciter.T_BYTES and bytesUnits == 0)
+    assert(created.setBinary(string.bytes("")) == sciter.HV_OK)
+    auto emptyBytesResult, emptyBytes = created.binary()
+    if emptyBytes == null then throw RuntimeError "Missing empty Sciter binary data" end
+    assert(emptyBytesResult == sciter.HV_OK and emptyBytes.length == 0)
+
+    if not legacy then
+        auto syntaxResult, syntax = window.evalValue("var = ;")
+        if syntax == null then throw RuntimeError "Missing JavaScript error value" end
+        assert(syntaxResult == sciter.EVAL_FAILED)
+        auto diagnosticResult, diagnosticType, diagnosticUnits = syntax.typeInfo()
+        assert(diagnosticResult == sciter.HV_OK and diagnosticType == sciter.T_STRING and diagnosticUnits == sciter.UT_STRING_ERROR)
+        auto diagnosticTextResult, diagnostic = syntax.text()
+        if diagnostic == null then throw RuntimeError "Missing JavaScript error text" end
+        assert(diagnosticTextResult == sciter.HV_OK and diagnostic.length > 0)
+        syntax.close()
+        auto big = evaluated(window, "4294967297n")
+        auto bigStatus, bigType, bigUnits = big.typeInfo()
+        auto int64Status, wide = big.integer64()
+        assert(bigStatus == sciter.HV_OK and bigType == sciter.T_BIG_INT and bigUnits == 0)
+        assert(int64Status == sciter.HV_OK and wide == 4294967297)
+    end
+
+    window.close()
+    window.close()
+    auto closedResult, closedValue = child.integer()
+    assert(closedResult == sciter.CLOSED and closedValue == 0)
+    auto closedEval, noValue = window.evalValue("1")
+    assert(closedEval == sciter.CLOSED and noValue == null)
+    child.close()
+    child.close()
+    assert(message == "词🙂é" and copied.length == 5 and copied[1] == 0)
+end
+
+func checkWindowLoop(string directory)
+    auto window = sciter.Window(sciter.enginePath(directory))
+    window.html("<html><body></body></html>")
+    auto value = evaluated(window, "({x:2})")
+    auto timer = evaluated(window, "setTimeout(() => Window.this.close(), 250)")
+    window.run()
+    auto status, kind, units = value.typeInfo()
+    assert(status == sciter.CLOSED and kind == 0 and units == 0)
+    value.close()
+    timer.close()
+end
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    checkValue(directory, true)
+    checkValue(directory, false)
+    checkWindowLoop(directory)
+    println("Sciter values API ok")
+    return 0
+end

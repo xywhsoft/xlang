@@ -157,6 +157,10 @@ def main():
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
+    if args.name == 'sciter' and 'test/values.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'examples/values.xl': 'Sciter values example ok',
+                 'test/values.xl': 'Sciter values API ok'}
+        public_headers = sorted((package / 'include').glob('*.h'))
     if args.name == 'leveldb':
         tests = metadata.get('coverage', {}).get('tests', [])
         if 'test/leveldb_resources.xl' in tests:

@@ -1,9 +1,12 @@
 #include <cstring>
+#include <cstdlib>
 #include <limits>
 #include <map>
 #include <memory>
+#include <new>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 
 #ifndef _WIN32
 #include <dlfcn.h>
@@ -12,24 +15,29 @@
 
 namespace {
 
+struct Value;
+
 struct Window {
     const ISciterAPI *api;
     HWINDOW handle;
+    Value *values;
 };
 
-std::basic_string<WCHAR> wide(const char *source)
+std::basic_string<WCHAR> wide(const char *source, size_t length)
 {
+    if (!length) return {};
 #ifdef _WIN32
-    int size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source, -1, nullptr, 0);
+    if (length > (std::numeric_limits<int>::max)()) throw std::length_error("UTF-8 input too large");
+    int input_size = static_cast<int>(length);
+    int size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source, input_size, nullptr, 0);
     if (!size) throw std::runtime_error("Invalid UTF-8 input");
     std::basic_string<WCHAR> result(static_cast<size_t>(size), 0);
-    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source, -1, result.data(), size))
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source, input_size, result.data(), size))
         throw std::runtime_error("Invalid UTF-8 input");
-    result.pop_back();
     return result;
 #else
     static_assert(sizeof(WCHAR) == 2, "The Linux Sciter SDK expects UTF-16");
-    size_t input_size = std::strlen(source);
+    size_t input_size = length;
     std::basic_string<WCHAR> result(input_size, 0);
     char *input = const_cast<char *>(source);
     char *output = reinterpret_cast<char *>(result.data());
@@ -42,6 +50,18 @@ std::basic_string<WCHAR> wide(const char *source)
     result.resize(result.size() - output_size / sizeof(WCHAR));
     return result;
 #endif
+}
+
+#include "sciter_value.inc"
+
+UINT SC_CALLBACK on_engine_notification(LPSCITER_CALLBACK_NOTIFICATION notification, LPVOID tag)
+{
+    if (notification->code == SC_ENGINE_DESTROYED) {
+        auto *window = static_cast<Window *>(tag);
+        window->handle = nullptr;
+        clear_window_values(window);
+    }
+    return 0;
 }
 
 #if !defined(_WIN32) && !defined(SCITER_STANDARD)
@@ -89,7 +109,7 @@ const ISciterAPI *load_engine(const char *path)
     if (found != loaded.end()) return found->second;
     auto entry = loaded.emplace(path, nullptr).first;
 #ifdef _WIN32
-    auto filename = wide(path);
+    auto filename = wide(path, std::strlen(path));
     HMODULE library = LoadLibraryW(filename.c_str());
     auto lookup = library ? GetProcAddress(library, "SciterAPI") : nullptr;
 #else
@@ -135,7 +155,9 @@ void *open_window(const char *path, int width, int height)
         flags |= SW_TITLEBAR | SW_RESIZEABLE | SW_CONTROLS;
 #endif
         window->handle = api->SciterCreateWindow(flags, &bounds, nullptr, nullptr, nullptr);
-        return window->handle ? window.release() : nullptr;
+        if (!window->handle) return nullptr;
+        api->SciterSetCallback(window->handle, on_engine_notification, window.get());
+        return window.release();
     } catch (...) {
         return nullptr;
     }
@@ -144,7 +166,9 @@ void *open_window(const char *path, int width, int height)
 void close_window(void *opaque)
 {
     std::unique_ptr<Window> window(static_cast<Window *>(opaque));
+    clear_window_values(window.get());
     if (!window->handle) return;
+    window->api->SciterSetCallback(window->handle, nullptr, nullptr);
 #ifdef SCITER_STANDARD
     window->api->SciterWindowExec(window->handle, SCITER_WINDOW_SET_STATE, SCITER_WINDOW_STATE_CLOSED, 1);
 #elif defined(_WIN32)
@@ -158,7 +182,7 @@ int set_html(void *opaque, const char *html)
 {
     auto *window = static_cast<Window *>(opaque);
     size_t size = std::strlen(html);
-    if (size > (std::numeric_limits<UINT>::max)()) return 0;
+    if (!window->handle || size > (std::numeric_limits<UINT>::max)()) return 0;
     return window->api->SciterLoadHtml(window->handle, reinterpret_cast<LPCBYTE>(html),
                                         static_cast<UINT>(size), nullptr);
 }
@@ -166,8 +190,9 @@ int set_html(void *opaque, const char *html)
 int eval_integer(void *opaque, const char *source, int *result)
 {
     auto *window = static_cast<Window *>(opaque);
+    if (!window->handle) return 0;
     try {
-        auto script = wide(source);
+        auto script = wide(source, std::strlen(source));
         if (script.size() > (std::numeric_limits<UINT>::max)()) return 0;
         // The engine fills the C VALUE representation. The C++ wrapper's
         // constructor would call the SDK's implicit loader for this process.
@@ -187,6 +212,7 @@ int eval_integer(void *opaque, const char *source, int *result)
 void show_window(void *opaque)
 {
     auto *window = static_cast<Window *>(opaque);
+    if (!window->handle) return;
 #ifdef SCITER_STANDARD
     window->api->SciterWindowExec(window->handle, SCITER_WINDOW_SET_STATE, SCITER_WINDOW_STATE_SHOWN, 0);
 #elif defined(_WIN32)
@@ -207,10 +233,10 @@ void on_gtk_close(void *, void *opaque)
 void run_window(void *opaque)
 {
     auto *window = static_cast<Window *>(opaque);
+    if (!window->handle) return;
     show_window(window);
 #ifdef SCITER_STANDARD
     window->api->SciterExec(SCITER_APP_LOOP, 0, 0);
-    window->handle = nullptr;
 #elif defined(_WIN32)
     MSG message = {};
     while (IsWindow(window->handle) && GetMessageW(&message, nullptr, 0, 0) > 0) {
@@ -227,4 +253,10 @@ void run_window(void *opaque)
 }  // namespace
 
 const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html, eval_integer,
-                                            show_window, run_window};
+                                            show_window, run_window, eval_value, new_value,
+                                            close_value, value_type, value_get<&ISciterAPI::ValueIntData, int>,
+                                            value_get<&ISciterAPI::ValueInt64Data, INT64, int64_t>,
+                                            value_get<&ISciterAPI::ValueFloatData, double>, value_text,
+                                            value_bytes, value_set_bytes, value_get<&ISciterAPI::ValueElementsCount, int>,
+                                            value_element<&ISciterAPI::ValueNthElementValue>,
+                                            value_element<&ISciterAPI::ValueNthElementKey>, value_isolate};
