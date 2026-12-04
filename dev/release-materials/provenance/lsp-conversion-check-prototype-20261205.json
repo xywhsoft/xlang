@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "disposition": "retained-as-prototype",
+  "change": "Use the freshly computed implicit-conversion operation when classifying its error ABI in native IR build and verification.",
+  "reason": "Observed paired differences were within the same-binary control spread.",
+  "requests": 810,
+  "processes": 54,
+  "build": {
+    "path": "F:/CodexTestData/xlang-lsp-0389-conversion-check-prototype/build-result.json",
+    "sha256": "51acde1c1bccc918c10d2b790e1dbedca00e65379899a524c4e7631d23c4cf29",
+    "bytes": 16575
+  },
+  "evidence": {
+    "path": "F:/CodexTestData/xlang-lsp-0389-conversion-check-prototype/matched-edits/result.json",
+    "sha256": "0e22ecf1becb34d73c481e59657ae0b36f39f912d018f1de2373a82f7b287a9c",
+    "bytes": 459059
+  },
+  "hot": {
+    "32-single-literal": {
+      "wallMs": {
+        "samples": 72,
+        "ratio": 0.9646663765026766,
+        "repeatMedianAbsoluteDifference": 0.22964886209873037
+      },
+      "cycles": {
+        "samples": 72,
+        "ratio": 0.9896502305372308,
+        "repeatMedianAbsoluteDifference": 0.11328786043176114
+      }
+    },
+    "512-single-literal": {
+      "wallMs": {
+        "samples": 72,
+        "ratio": 0.986596423463266,
+        "repeatMedianAbsoluteDifference": 0.16297706443264443
+      },
+      "cycles": {
+        "samples": 72,
+        "ratio": 0.9855031707340232,
+        "repeatMedianAbsoluteDifference": 0.12904179268865862
+      }
+    },
+    "512-imported-declaration": {
+      "wallMs": {
+        "samples": 72,
+        "ratio": 1.006672626857324,
+        "repeatMedianAbsoluteDifference": 0.114059612691773
+      },
+      "cycles": {
+        "samples": 72,
+        "ratio": 1.0040223240495465,
+        "repeatMedianAbsoluteDifference": 0.10153286578883525
+      }
+    }
+  }
+}
