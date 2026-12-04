@@ -1,0 +1,14 @@
+import freetype
+
+func main(...)
+    auto type1 = freetype.open(env.get("XLANG_MM_FONT_FIXTURE") ?? "")
+    assert((type1.fontFormat() ?? "") == "Type 1")
+    auto status, info = type1.postscriptInfo()
+    if status != 0 or info == null then throw RuntimeError "Cannot read PostScript FontInfo" end
+    auto index = type1.glyphNameIndex("A")
+    auto nameStatus, name = type1.glyphName(index)
+    assert(index != 0 and nameStatus == 0 and (name ?? string.bytes("")) == string.bytes("A"))
+    type1.close()
+    assert((info.familyName() ?? string.bytes("")) == string.bytes("Xlang Test MM"))
+    println("FreeType driver metadata example ok")
+end

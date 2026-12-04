@@ -1,0 +1,125 @@
+import freetype
+
+func checkPostscript()
+    auto face = freetype.open(env.get("XLANG_MM_FONT_FIXTURE") ?? "")
+    assert((face.fontFormat() ?? "") == "Type 1" and (face.x11FontFormat() ?? "") == "Type 1")
+    assert((face.postscriptName() ?? string.bytes("")) == string.bytes("XlangTestMM-Regular") and face.hasPsGlyphNames())
+    auto index = face.glyphNameIndex("A")
+    assert(index != 0 and face.glyphNameIndex("does-not-exist") == 0)
+    auto nameStatus, name = face.glyphName(index)
+    if nameStatus != 0 or name == null then throw RuntimeError "Missing glyph name" end
+    assert(name == string.bytes("A"))
+    auto truncatedStatus, trimmed = face.glyphName(0, 4)
+    if truncatedStatus != 0 or trimmed == null then throw RuntimeError "Missing truncated glyph name" end
+    assert(trimmed == string.bytes(".no"))
+    auto emptyStatus, empty = face.glyphName(index, 1)
+    if emptyStatus != 0 or empty == null then throw RuntimeError "Missing empty glyph name" end
+    assert(empty.length == 0)
+    auto invalidStatus, unused = face.glyphName(c_uint(0xffffffff))
+    assert(invalidStatus == freetype.FT_Err_Invalid_Glyph_Index and unused == null)
+
+    auto target = Buffer()
+    assert(target.resize(2) and target.setByte(0, 0xee) and target.setByte(1, 0xee))
+    assert(face.glyphNameInto(index, target) == 0)
+    assert(target.byteAt(0) == 65 and target.byteAt(1) == 0)
+    assert(face.glyphNameInto(c_uint(0xffffffff), target) == freetype.FT_Err_Invalid_Glyph_Index)
+    assert(target.byteAt(0) == 0)
+
+    auto status, info = face.postscriptInfo()
+    if status != 0 or info == null then throw RuntimeError "Missing Type 1 FontInfo" end
+    assert((info.familyName() ?? string.bytes("")) == string.bytes("Xlang Test MM"))
+    assert((info.fullName() ?? string.bytes("")) == string.bytes("Xlang Test MM Regular"))
+    assert((info.weight() ?? string.bytes("")) == string.bytes("Regular") and info.notice() == null)
+    auto privateStatus, dict = face.postscriptPrivate()
+    assert(privateStatus == 0 and dict.lenIV == -1 and dict.num_blue_values == 0)
+
+    auto key = freetype.PS_DICT_FONT_NAME
+    auto size = face.postscriptValueSize(key)
+    assert(size == 20)
+    assert(target.setByte(0, 0xee) and target.setByte(1, 0xee))
+    assert(face.postscriptValueInto(key, 0, target) == size)
+    assert(target.byteAt(0) == 0xee and target.byteAt(1) == 0xee)
+    assert(target.resize(int(size)) and face.postscriptValueInto(key, 0, target) == size)
+    auto valueStatus, count, value = face.postscriptValue(key)
+    if valueStatus != 0 or value == null then throw RuntimeError "Missing Type 1 dictionary bytes" end
+    assert(count == size and value == target.toBytes() and value[int(count)-1] == 0)
+    auto charStatus, charLength, charstring = face.postscriptValue(freetype.PS_DICT_CHAR_STRING, index)
+    if charStatus != 0 or charstring == null then throw RuntimeError "Missing Type 1 charstring" end
+    assert(charLength > 2 and charstring.length == int(charLength) and charstring[int(charLength)-1] == 0)
+    auto missingStatus, missingSize, missing = face.postscriptValue(freetype.PS_DICT_CHAR_STRING, c_uint(0xffffffff))
+    assert(missingStatus == 0 and missingSize == -1 and missing == null)
+    assert(face.postscriptValueSize(c_uint(0xffffffff)) == -1)
+    face.close()
+    assert((info.weight() ?? string.bytes("")) == string.bytes("Regular") and dict.lenIV == -1 and value[0] == 88)
+end
+
+func checkBitmapDrivers(string dir)
+    auto bdf = freetype.open(dir + "/metadata_bitmap.bdf")
+    assert((bdf.fontFormat() ?? "") == "BDF")
+    auto charsetStatus, encoding, registry = bdf.bdfCharset()
+    if charsetStatus != 0 or encoding == null or registry == null then throw RuntimeError "Missing BDF charset" end
+    assert(encoding == string.bytes("1") and registry == string.bytes("ISO10646"))
+    auto atomStatus, atom = bdf.bdfProperty("NOTICE")
+    assert(atomStatus == 0 and atom.kind == freetype.BDF_PROPERTY_TYPE_ATOM)
+    assert((atom.atom() ?? string.bytes("")) == string.bytes("Xlang BDF Fixture"))
+    auto intStatus, signedValue = bdf.bdfProperty("UNDERLINE_POSITION")
+    assert(intStatus == 0 and signedValue.kind == freetype.BDF_PROPERTY_TYPE_INTEGER and signedValue.integer == -3)
+    auto uintStatus, unsignedValue = bdf.bdfProperty("RESOLUTION_X")
+    assert(uintStatus == 0 and unsignedValue.kind == freetype.BDF_PROPERTY_TYPE_CARDINAL and unsignedValue.cardinal == 72)
+    auto absentStatus, absent = bdf.bdfProperty("XLANG_TEST_ABSENT")
+    assert(absentStatus != 0 and absent.kind == freetype.BDF_PROPERTY_TYPE_NONE and absent.atom() == null)
+    auto privateStatus, dict = bdf.postscriptPrivate()
+    assert(privateStatus != 0 and bdf.gasp(8) == freetype.FT_GASP_NO_TABLE)
+    bdf.close()
+    assert((atom.atom() ?? string.bytes("")) == string.bytes("Xlang BDF Fixture"))
+
+    auto fnt = freetype.open(dir + "/metadata_win.fnt")
+    assert((fnt.fontFormat() ?? "") == "Windows FNT")
+    auto status, header = fnt.winFntHeader()
+    assert(status == 0 and header.version == 0x300 and header.italic == 1 and header.weight == 400)
+    assert(header.pixel_width == 8 and header.pixel_height == 8 and header.bytes_per_row == 1)
+    assert(header.charset == freetype.FT_WinFNT_ID_CP1252 and header.first_char == 65 and header.last_char == 65)
+    assert(header.A_space == 1 and header.B_space == 8 and header.C_space == 2)
+    assert(fnt.selectSize(0) == 0 and fnt.loadGlyph(1) == 0)
+    fnt.close()
+    assert(header.copyright[0] == 88 and header.copyright[59] == 0)
+end
+
+func checkOutlineDrivers(string dir)
+    auto cid = freetype.open(dir + "/metadata_cid.otf")
+    assert((cid.fontFormat() ?? "") == "CFF")
+    auto keyedStatus, keyed = cid.isCidKeyed()
+    assert(keyedStatus == 0 and keyed)
+    auto status, info = cid.cidSystemInfo()
+    if status != 0 or info == null then throw RuntimeError "Missing CFF registry" end
+    assert((info.registry() ?? string.bytes("")) == string.bytes("Adobe") and info.supplement == 3)
+    assert((info.ordering() ?? string.bytes("")) == string.bytes("Identity"))
+    auto cidStatus, value = cid.cidForGlyph(c_uint(cid.glyphIndex(65)))
+    assert(cidStatus == 0 and value == 42)
+    auto badStatus, bad = cid.cidForGlyph(c_uint(0xffffffff))
+    assert(badStatus != 0)
+    cid.close()
+    assert((info.ordering() ?? string.bytes("")) == string.bytes("Identity"))
+
+    auto tt = freetype.open(dir + "/metadata_tt.ttf")
+    assert((tt.fontFormat() ?? "") == "TrueType" and (tt.x11FontFormat() ?? "") == "TrueType")
+    assert(tt.fsTypeFlags() == (freetype.FT_FSTYPE_PREVIEW_AND_PRINT_EMBEDDING | freetype.FT_FSTYPE_NO_SUBSETTING))
+    assert(tt.gasp(8) == freetype.FT_GASP_DO_GRIDFIT)
+    assert(tt.gasp(9) == (freetype.FT_GASP_DO_GRAY | freetype.FT_GASP_SYMMETRIC_SMOOTHING))
+    assert(tt.gasp(19) == 15)
+    auto badBdfStatus, badBdf = tt.bdfProperty("NOTICE")
+    auto badFntStatus, badHeader = tt.winFntHeader()
+    assert(badBdfStatus != 0 and badBdf.kind == freetype.BDF_PROPERTY_TYPE_NONE and badFntStatus != 0)
+    tt.close()
+end
+
+func main(...)
+    auto invalid = freetype.errorString(freetype.FT_Err_Invalid_Argument)
+    assert(invalid == null or invalid == "invalid argument")
+    assert(freetype.errorString(-1) == null)
+    checkPostscript()
+    auto dir = env.get("XLANG_METADATA_FIXTURES") ?? ""
+    checkBitmapDrivers(dir)
+    checkOutlineDrivers(dir)
+    println("FreeType driver metadata API ok")
+end

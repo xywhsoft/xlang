@@ -434,3 +434,38 @@ To inject allocation failure during hook installation, compile
 `freetype_svg_hooks.c` with `-Dcalloc=svg_hook_test_calloc`, link the
 bridge sources into the test, and define `XL_TEST_SVG_HOOKS_ALLOCATOR`
 for `test/svg_hooks_native.c`.
+
+`Face.fontFormat()` and `Face.x11FontFormat()` return optional strings.
+`Face.postscriptName()` returns optional bytes.
+`glyphName()` returns owned bytes without the trailing NUL. Use
+`glyphNameInto()` with a reusable `Buffer` to keep FreeType's native
+NUL-termination and truncation behavior. `postscriptInfo()` and
+`postscriptPrivate()` expose the Type 1 records. The raw
+`postscriptValueSize()` and `postscriptValueInto()` methods follow
+FreeType's size query and copy contract, including `-1` for an absent
+value. `postscriptValue()` allocates the result and leaves the native
+scalar layout and any trailing NUL intact. The optional text accessors
+preserve the difference between absent and empty values. Snapshots own
+their text bytes and can outlive the face.
+
+The format-specific methods also expose BDF properties and their active
+union member, CID registry, ordering and supplement, WinFNT headers,
+embedding flags and GASP flags. `errorString()` returns a missing value
+when the native FreeType build omits descriptions for that error.
+
+Set `XLANG_METADATA_FIXTURES` to `test/fixtures` and
+`XLANG_MM_FONT_FIXTURE` to `test/fixtures/master_fixture.pfa`. Run
+`xl run examples/metadata.xl` or `xl run test/metadata.xl`.
+`test/build_metadata_fixtures.py` takes an output directory and rebuilds
+the four synthetic metadata fixtures with `fonttools==4.63.0`.
+`test/generate_metadata_constants.py` takes the SDK include directory
+and `src/metadata_constants.xl` as positional arguments. Its optional
+`--assertions` output is a C file that checks the numeric values against
+the SDK headers.
+
+Link `test/metadata_native.c` with the candidate bridge and FreeType.
+Pass `master_fixture.pfa`, `metadata_bitmap.bdf`, `metadata_cid.otf`,
+`metadata_win.fnt` and `metadata_tt.ttf` in that order. To test allocation
+failure, compile `freetype_metadata.c` with
+`-Dmalloc=metadata_test_malloc`, link that object into the witness, and
+compile the witness with `-DXL_TEST_METADATA_ALLOCATOR`.

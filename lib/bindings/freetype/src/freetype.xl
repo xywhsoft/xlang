@@ -126,6 +126,99 @@ export class Face
         return FaceInfo(_nativeFace(self.checked()))
     end
 
+    func fontFormat() as string?
+        return _fontFormat(_nativeFace(self.checked()))
+    end
+
+    func x11FontFormat() as string?
+        return _x11FontFormat(_nativeFace(self.checked()))
+    end
+
+    func postscriptName() as bytes?
+        return _postscriptName(_nativeFace(self.checked()))
+    end
+
+    func glyphNameIndex(string name) as c_uint
+        if string.indexOf(name, "\0") >= 0 then throw ValueError "Invalid FreeType glyph name" end
+        return _glyphNameIndex(_nativeFace(self.checked()), name)
+    end
+
+    func glyphNameInto(c_uint glyph, Buffer target) as c_int
+        return _glyphNameInto(_nativeFace(self.checked()), glyph, target)
+    end
+
+    func glyphName(c_uint glyph, c_uint capacity=128) as (c_int,bytes?)
+        auto status, data, size = _glyphNameCopy(_nativeFace(self.checked()), glyph, capacity)
+        if status != 0 then return status, null end
+        return status, _takeSfntBytes(data, size)
+    end
+
+    func hasPsGlyphNames() as bool
+        return _hasPsGlyphNames(_nativeFace(self.checked())) != 0
+    end
+
+    func postscriptInfo() as (c_int,PsFontInfo?)
+        auto status, info = _postscriptInfo(_nativeFace(self.checked()))
+        if status != 0 then return status, null end
+        return status, PsFontInfo(info)
+    end
+
+    func postscriptPrivate() as (c_int,PsPrivate)
+        return _psPrivate(_nativeFace(self.checked()))
+    end
+
+    func postscriptValueSize(c_uint key, c_uint index=0) as c_long
+        return _psValueSize(_nativeFace(self.checked()), key, index)
+    end
+
+    func postscriptValueInto(c_uint key, c_uint index, Buffer target) as c_long
+        return _psValueInto(_nativeFace(self.checked()), key, index, target)
+    end
+
+    func postscriptValue(c_uint key, c_uint index=0) as (c_int,c_long,bytes?)
+        auto status, count, data, size = _psValueCopy(_nativeFace(self.checked()), key, index)
+        if status != 0 or count < 0 then return status, count, null end
+        return status, count, _takeSfntBytes(data, size)
+    end
+
+    func bdfCharset() as (c_int,bytes?,bytes?)
+        auto status, encoding, registry = _bdfCharset(_nativeFace(self.checked()))
+        return status, _metadataBytes(encoding), _metadataBytes(registry)
+    end
+
+    func bdfProperty(string key) as (c_int,BdfProperty)
+        if string.indexOf(key, "\0") >= 0 then throw ValueError "Invalid BDF property name" end
+        auto status, property = _bdfProperty(_nativeFace(self.checked()), key)
+        return status, BdfProperty(property)
+    end
+
+    func cidSystemInfo() as (c_int,CidSystemInfo?)
+        auto status, info = _cidSystemInfo(_nativeFace(self.checked()))
+        if status != 0 then return status, null end
+        return status, CidSystemInfo(info)
+    end
+
+    func isCidKeyed() as (c_int,bool)
+        auto status, keyed = _cidKeyed(_nativeFace(self.checked()))
+        return status, keyed != 0
+    end
+
+    func cidForGlyph(c_uint glyph) as (c_int,c_uint)
+        return _cidForGlyph(_nativeFace(self.checked()), glyph)
+    end
+
+    func winFntHeader() as (c_int,WinFntHeader)
+        return _winFntHeader(_nativeFace(self.checked()))
+    end
+
+    func fsTypeFlags() as c_ushort
+        return _fsTypeFlags(_nativeFace(self.checked()))
+    end
+
+    func gasp(c_uint pixelsPerEm) as c_int
+        return _gasp(_nativeFace(self.checked()), pixelsPerEm)
+    end
+
     func sfntNameCount() as c_uint
         return _sfntNameCount(_nativeFace(self.checked()))
     end

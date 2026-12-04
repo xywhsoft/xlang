@@ -1,0 +1,222 @@
+extern "xl_ft_metadata_text" struct _MetadataText @header("freetype_metadata_abi.h")
+    point data
+    c_size size
+end
+
+extern "xl_ft_ps_info" struct _NativePsInfo @header("freetype_metadata_abi.h")
+    _MetadataText version
+    _MetadataText notice
+    _MetadataText full_name
+    _MetadataText family_name
+    _MetadataText weight
+    c_long italic_angle
+    c_uchar is_fixed_pitch
+    c_short underline_position
+    c_ushort underline_thickness
+end
+
+export extern "PS_PrivateRec" struct PsPrivate @header("freetype_metadata_abi.h")
+    c_int unique_id
+    c_int lenIV
+    c_uchar num_blue_values
+    c_uchar num_other_blues
+    c_uchar num_family_blues
+    c_uchar num_family_other_blues
+    c_short[14] blue_values
+    c_short[10] other_blues
+    c_short[14] family_blues
+    c_short[10] family_other_blues
+    c_long blue_scale
+    c_int blue_shift
+    c_int blue_fuzz
+    c_ushort[1] standard_width
+    c_ushort[1] standard_height
+    c_uchar num_snap_widths
+    c_uchar num_snap_heights
+    c_uchar force_bold
+    c_uchar round_stem_up
+    c_short[13] snap_widths
+    c_short[13] snap_heights
+    c_long expansion_factor
+    c_long language_group
+    c_long password
+    c_short[2] min_feature
+end
+
+extern "xl_ft_bdf_property" struct _NativeBdfProperty @header("freetype_metadata_abi.h")
+    c_uint kind
+    _MetadataText atom
+    c_int integer
+    c_uint cardinal
+end
+
+extern "xl_ft_cid_info" struct _NativeCidInfo @header("freetype_metadata_abi.h")
+    _MetadataText registry
+    _MetadataText ordering
+    c_int supplement
+end
+
+export extern "FT_WinFNT_HeaderRec" struct WinFntHeader @header("freetype_metadata_abi.h")
+    c_ushort version
+    c_ulong file_size
+    c_uchar[60] copyright
+    c_ushort file_type
+    c_ushort nominal_point_size
+    c_ushort vertical_resolution
+    c_ushort horizontal_resolution
+    c_ushort ascent
+    c_ushort internal_leading
+    c_ushort external_leading
+    c_uchar italic
+    c_uchar underline
+    c_uchar strike_out
+    c_ushort weight
+    c_uchar charset
+    c_ushort pixel_width
+    c_ushort pixel_height
+    c_uchar pitch_and_family
+    c_ushort avg_width
+    c_ushort max_width
+    c_uchar first_char
+    c_uchar last_char
+    c_uchar default_char
+    c_uchar break_char
+    c_ushort bytes_per_row
+    c_ulong device_offset
+    c_ulong face_name_offset
+    c_ulong bits_pointer
+    c_ulong bits_offset
+    c_uchar reserved
+    c_ulong flags
+    c_ushort A_space
+    c_ushort B_space
+    c_ushort C_space
+    c_ushort color_table_offset
+    c_ulong[4] reserved1
+end
+
+extern "xl_ft_metadata_bytes" @header("freetype_metadata_abi.h") @no_raise @c_result("bytes_view") func _metadataBytes(_MetadataText view) as bytes?
+extern "xl_ft_font_format" @header("freetype_metadata_abi.h") @no_raise @c_result("text_view") func _fontFormat(_NativeFace face) as string?
+extern "xl_ft_x11_font_format" @header("freetype_metadata_abi.h") @no_raise @c_result("text_view") func _x11FontFormat(_NativeFace face) as string?
+extern "xl_ft_postscript_name" @header("freetype_metadata_abi.h") @no_raise @c_result("bytes_view") func _postscriptName(_NativeFace face) as bytes?
+export extern "xl_ft_error_string" @header("freetype_metadata_abi.h") @no_raise @c_result("text_view") func errorString(c_int code) as string?
+extern "FT_Get_Name_Index" @header("freetype_metadata_abi.h") @no_raise @c_cstr(1) func _glyphNameIndex(_NativeFace face, string name) as c_uint
+extern "xl_ft_glyph_name_into" @header("freetype_metadata_abi.h") @no_raise @c_span(2,"void*","size_t") func _glyphNameInto(_NativeFace face, c_uint glyph, Buffer output) as c_int
+extern "xl_ft_glyph_name_copy" @header("freetype_metadata_abi.h") @no_raise @c_outputs(-1,3,4) func _glyphNameCopy(_NativeFace face, c_uint glyph, c_uint capacity) as (c_int,point,c_size)
+extern "FT_Has_PS_Glyph_Names" @header("freetype_metadata_abi.h") @no_raise func _hasPsGlyphNames(_NativeFace face) as c_int
+extern "xl_ft_postscript_info" @header("freetype_metadata_abi.h") @no_raise @c_outputs(-1,1) func _postscriptInfo(_NativeFace face) as (c_int,_NativePsInfo)
+extern "FT_Get_PS_Font_Private" @header("freetype_metadata_abi.h") @no_raise @c_outputs(-1,1) func _psPrivate(_NativeFace face) as (c_int,PsPrivate)
+extern "xl_ft_ps_value_size" @header("freetype_metadata_abi.h") @no_raise func _psValueSize(_NativeFace face, c_uint key, c_uint index) as c_long
+extern "xl_ft_ps_value_into" @header("freetype_metadata_abi.h") @no_raise @c_span(3,"void*","size_t") func _psValueInto(_NativeFace face, c_uint key, c_uint index, Buffer output) as c_long
+extern "xl_ft_ps_value_copy" @header("freetype_metadata_abi.h") @no_raise @c_outputs(-1,3,4,5) func _psValueCopy(_NativeFace face, c_uint key, c_uint index) as (c_int,c_long,point,c_size)
+extern "xl_ft_bdf_charset" @header("freetype_metadata_abi.h") @no_raise @c_outputs(-1,1,2) func _bdfCharset(_NativeFace face) as (c_int,_MetadataText,_MetadataText)
+extern "xl_ft_bdf_property_get" @header("freetype_metadata_abi.h") @no_raise @c_cstr(1) @c_outputs(-1,2) func _bdfProperty(_NativeFace face, string key) as (c_int,_NativeBdfProperty)
+extern "xl_ft_cid_system_info" @header("freetype_metadata_abi.h") @no_raise @c_outputs(-1,1) func _cidSystemInfo(_NativeFace face) as (c_int,_NativeCidInfo)
+extern "FT_Get_CID_Is_Internally_CID_Keyed" @header("freetype_metadata_abi.h") @no_raise @c_outputs(-1,1) func _cidKeyed(_NativeFace face) as (c_int,c_uchar)
+extern "FT_Get_CID_From_Glyph_Index" @header("freetype_metadata_abi.h") @no_raise @c_outputs(-1,2) func _cidForGlyph(_NativeFace face, c_uint glyph) as (c_int,c_uint)
+extern "FT_Get_WinFNT_Header" @header("freetype_metadata_abi.h") @no_raise @c_outputs(-1,1) func _winFntHeader(_NativeFace face) as (c_int,WinFntHeader)
+extern "FT_Get_FSType_Flags" @header("freetype_metadata_abi.h") @no_raise func _fsTypeFlags(_NativeFace face) as c_ushort
+extern "FT_Get_Gasp" @header("freetype_metadata_abi.h") @no_raise func _gasp(_NativeFace face, c_uint pixelsPerEm) as c_int
+
+export class PsFontInfo
+    private c_uint textFields
+    private bytes versionValue
+    private bytes noticeValue
+    private bytes fullNameValue
+    private bytes familyNameValue
+    private bytes weightValue
+    c_long italicAngle
+    bool fixedPitch
+    c_short underlinePosition
+    c_ushort underlineThickness
+
+    create(_NativePsInfo info)
+        auto empty = string.bytes("")
+        if info.version.data != null then self.textFields |= 1 end
+        if info.notice.data != null then self.textFields |= 2 end
+        if info.full_name.data != null then self.textFields |= 4 end
+        if info.family_name.data != null then self.textFields |= 8 end
+        if info.weight.data != null then self.textFields |= 16 end
+        self.versionValue = _metadataBytes(info.version) ?? empty
+        self.noticeValue = _metadataBytes(info.notice) ?? empty
+        self.fullNameValue = _metadataBytes(info.full_name) ?? empty
+        self.familyNameValue = _metadataBytes(info.family_name) ?? empty
+        self.weightValue = _metadataBytes(info.weight) ?? empty
+        self.italicAngle = info.italic_angle
+        self.fixedPitch = info.is_fixed_pitch != 0
+        self.underlinePosition = info.underline_position
+        self.underlineThickness = info.underline_thickness
+    end
+
+    func version() as bytes?
+        if (self.textFields & 1) == 0 then return null end
+        return self.versionValue
+    end
+
+    func notice() as bytes?
+        if (self.textFields & 2) == 0 then return null end
+        return self.noticeValue
+    end
+
+    func fullName() as bytes?
+        if (self.textFields & 4) == 0 then return null end
+        return self.fullNameValue
+    end
+
+    func familyName() as bytes?
+        if (self.textFields & 8) == 0 then return null end
+        return self.familyNameValue
+    end
+
+    func weight() as bytes?
+        if (self.textFields & 16) == 0 then return null end
+        return self.weightValue
+    end
+end
+
+export class BdfProperty
+    c_uint kind
+    private bool atomPresent
+    private bytes atomValue
+    c_int integer
+    c_uint cardinal
+
+    create(_NativeBdfProperty property)
+        self.kind = property.kind
+        self.atomPresent = property.atom.data != null
+        self.atomValue = _metadataBytes(property.atom) ?? string.bytes("")
+        self.integer = property.integer
+        self.cardinal = property.cardinal
+    end
+
+    func atom() as bytes?
+        if not self.atomPresent then return null end
+        return self.atomValue
+    end
+end
+
+export class CidSystemInfo
+    private bool registryPresent
+    private bool orderingPresent
+    private bytes registryValue
+    private bytes orderingValue
+    c_int supplement
+
+    create(_NativeCidInfo info)
+        self.registryPresent = info.registry.data != null
+        self.orderingPresent = info.ordering.data != null
+        self.registryValue = _metadataBytes(info.registry) ?? string.bytes("")
+        self.orderingValue = _metadataBytes(info.ordering) ?? string.bytes("")
+        self.supplement = info.supplement
+    end
+
+    func registry() as bytes?
+        if not self.registryPresent then return null end
+        return self.registryValue
+    end
+
+    func ordering() as bytes?
+        if not self.orderingPresent then return null end
+        return self.orderingValue
+    end
+end
