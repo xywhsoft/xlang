@@ -1,0 +1,259 @@
+{
+  "schema": 1,
+  "status": "diagnosis-complete",
+  "releaseStatus": "performance-pending",
+  "scenario": "512 functions in a single file, first changed local declaration",
+  "priorFormalReport": "dev/release-materials/provenance/lsp-empty-foreign-ir-formal-qualification-20261205.json",
+  "scope": "Targeted Windows repeat with original binaries, same-image control, and rebuilt phase probes. The probes attribute time within successful native checks.",
+  "affinity": {
+    "server": "0x330",
+    "client": "0xc0",
+    "oneProcessChainAtATime": true
+  },
+  "originals": {
+    "installed": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345",
+    "candidate": "50afa3a355fe65de2cb594316eafaa65fdc85a53fccf8f28d314b693b346f66b"
+  },
+  "probeImages": {
+    "installed": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0422-first-declaration-phase\\installed\\xlang-ls.exe",
+      "sha256": "d44953dc9e1d5f7d57ee49248cbf11d8c9e62d542e129da3fe8e6f6f3e4988fc",
+      "stockSha256": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345"
+    },
+    "candidate": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0422-first-declaration-phase\\candidate\\xlang-ls.exe",
+      "sha256": "71af9362aca56c9c67d09ecdf4fab17996254656ab72379be67d454c158d7bc5",
+      "stockSha256": "50afa3a355fe65de2cb594316eafaa65fdc85a53fccf8f28d314b693b346f66b"
+    }
+  },
+  "runs": {
+    "exact-calibration": {
+      "status": "calibration-failed",
+      "accepted": false,
+      "pairs": 24,
+      "processes": 48,
+      "queries": 240,
+      "gatesPassed": 5,
+      "gatesTotal": 7,
+      "failedGates": [
+        {
+          "name": "512-single-declaration/hot/wireP95",
+          "actual": 248.6562,
+          "limit": 238.300335,
+          "passed": false,
+          "baseline": 226.9527,
+          "candidate": 248.6562
+        },
+        {
+          "name": "512-single-declaration/hot/cpuP50",
+          "actual": 187.5,
+          "limit": 180.46875,
+          "passed": false,
+          "baseline": 171.875,
+          "candidate": 187.5
+        }
+      ],
+      "startAvailablePhysicalBytes": 11126652928,
+      "startAvailableCommitBytes": 10439716864,
+      "firstWireP50Ms": {
+        "baseline": 353.1383,
+        "candidate": 366.2073,
+        "limit": 370.79521500000004
+      },
+      "result": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0422-first-declaration-phase\\exact-calibration-512-single-declaration\\result.json",
+        "sha256": "385146ade77b4ed0a54a2da32eed0161cc880c7684b40a35aa8521d92d235b21"
+      },
+      "raw": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0422-first-declaration-phase\\exact-calibration-512-single-declaration\\checkpoint.jsonl",
+        "sha256": "ad862a2d757a7fc76ff4e0d292179bf5e44f5648c75fc73c1318cfe0b6e2f4c4"
+      }
+    },
+    "exact-comparison": {
+      "status": "passed",
+      "accepted": false,
+      "pairs": 24,
+      "processes": 48,
+      "queries": 240,
+      "gatesPassed": 8,
+      "gatesTotal": 8,
+      "failedGates": [],
+      "startAvailablePhysicalBytes": 11033444352,
+      "startAvailableCommitBytes": 10417545216,
+      "firstWireP50Ms": {
+        "baseline": 340.1332,
+        "candidate": 326.4573,
+        "limit": 357.13986
+      },
+      "result": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0422-first-declaration-phase\\exact-comparison-512-single-declaration\\result.json",
+        "sha256": "c346888b13e429c2a87858e9bba6b673649e33e6a2f5fe6adfe86b200e043920"
+      },
+      "raw": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0422-first-declaration-phase\\exact-comparison-512-single-declaration\\checkpoint.jsonl",
+        "sha256": "ebe2838763650971c601270b139e05ba769706c8ee838ad8cbd24a28e45ce3f3"
+      }
+    },
+    "native-phase-probe": {
+      "status": "passed",
+      "accepted": false,
+      "pairs": 24,
+      "processes": 48,
+      "queries": 240,
+      "gatesPassed": 8,
+      "gatesTotal": 8,
+      "failedGates": [],
+      "startAvailablePhysicalBytes": 11181047808,
+      "startAvailableCommitBytes": 10539630592,
+      "firstWireP50Ms": {
+        "baseline": 352.0255,
+        "candidate": 347.2671,
+        "limit": 369.62677500000007
+      },
+      "result": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0422-first-declaration-phase\\native-phase-probe-512-single-declaration\\result.json",
+        "sha256": "cb43fa7ee94df64c2e2e8e7f55fb77f46a72a081270cb062e0f38eb0fde32bb2"
+      },
+      "raw": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0422-first-declaration-phase\\native-phase-probe-512-single-declaration\\checkpoint.jsonl",
+        "sha256": "45ee8dd1bcf26da906a13684a833ea996fa609bfdd61098dce9aa6c5eeddc6a6"
+      }
+    }
+  },
+  "firstPhaseMedians": {
+    "prepare": {
+      "ms": {
+        "installed": 0.01134999911300838,
+        "candidate": 0.01115000486606732,
+        "pairedDelta": -0.000500003807246685
+      },
+      "cycles": {
+        "installed": 35735.0,
+        "candidate": 35455.0,
+        "pairedDelta": -1662.5
+      }
+    },
+    "parse": {
+      "ms": {
+        "installed": 34.53049999370705,
+        "candidate": 32.979650000925176,
+        "pairedDelta": -0.9264499894925393
+      },
+      "cycles": {
+        "installed": 120530515.0,
+        "candidate": 115149037.5,
+        "pairedDelta": -3024665.0
+      }
+    },
+    "import": {
+      "ms": {
+        "installed": 11.866400003782474,
+        "candidate": 10.05184999667108,
+        "pairedDelta": -2.628000009281095
+      },
+      "cycles": {
+        "installed": 41405087.5,
+        "candidate": 35113260.0,
+        "pairedDelta": -9176405.0
+      }
+    },
+    "semantic": {
+      "ms": {
+        "installed": 68.67529999726685,
+        "candidate": 67.38490000134334,
+        "pairedDelta": 0.5687500088242814
+      },
+      "cycles": {
+        "installed": 239692250.0,
+        "candidate": 235123490.0,
+        "pairedDelta": 1962152.5
+      }
+    },
+    "indexCollection": {
+      "ms": {
+        "installed": 13.558599996031262,
+        "candidate": 15.4774999973597,
+        "pairedDelta": 1.4394000099855475
+      },
+      "cycles": {
+        "installed": 47315450.0,
+        "candidate": 53992732.5,
+        "pairedDelta": 5053352.5
+      }
+    },
+    "indexBinding": {
+      "ms": {
+        "installed": 15.920999998343177,
+        "candidate": 14.743199993972667,
+        "pairedDelta": -0.792499995441176
+      },
+      "cycles": {
+        "installed": 55601682.5,
+        "candidate": 51431747.5,
+        "pairedDelta": -2761762.5
+      }
+    },
+    "preparePersistent": {
+      "ms": {
+        "installed": 0.000600004568696022,
+        "candidate": 0.0006999907782301307,
+        "pairedDelta": 9.998620953410864e-05
+      },
+      "cycles": {
+        "installed": 4392.5,
+        "candidate": 4760.0,
+        "pairedDelta": 87.5
+      }
+    },
+    "IRBuild": {
+      "ms": {
+        "installed": 131.2819000086165,
+        "candidate": 122.84245000046212,
+        "pairedDelta": -14.818199990259018
+      },
+      "cycles": {
+        "installed": 458058492.5,
+        "candidate": 428569207.0,
+        "pairedDelta": -51264902.5
+      }
+    },
+    "tail": {
+      "ms": {
+        "installed": 3.7804499952471815,
+        "candidate": 3.7903000047663227,
+        "pairedDelta": -0.008149989298544824
+      },
+      "cycles": {
+        "installed": 13202035.0,
+        "candidate": 13240745.0,
+        "pairedDelta": 6965.0
+      }
+    }
+  },
+  "materialization": {
+    "firstNodes": 97840,
+    "nextUnchangedDeclarationNodes": 4784,
+    "firstReusedSemanticFunctions": 511,
+    "firstReusedRawIrFragments": 510,
+    "firstPersistentIrPrepared": 0
+  },
+  "observables": {
+    "summary": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0422-first-declaration-phase\\summary.json",
+      "sha256": "4ba965056dec0cf55fe06dfaa7abe2cd17bdc4bdaca4860f7fd05515c3f3ec24"
+    },
+    "stages": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0422-first-declaration-phase\\phases.csv",
+      "sha256": "36d767478ebe2b86965c50f2b6929e0d7f44996ee92eb1bc48293c6f4a9ee81c"
+    },
+    "rebuild": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0422-first-declaration-phase\\build.json",
+      "sha256": "395c06e87cb8caaf820323c7cb4f495c2c4c2f9847a9b4ca879eb3e453541da4"
+    }
+  },
+  "conclusions": [
+    "The targeted exact binary run passed all eight gates; it did not reproduce the first-edit latency regression measured in the broader formal run.",
+    "The same-image run missed two hot gates. The diagnostic runs do not supersede the full performance gate.",
+    "IR build is the largest measured native phase on the candidate first edit. Eager AST materialization is still visible at the first scope change."
+  ]
+}
