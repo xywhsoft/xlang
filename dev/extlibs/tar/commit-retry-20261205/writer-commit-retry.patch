@@ -1,0 +1,432 @@
+diff --git a/xrt_tar_writer.c b/xrt_tar_writer.c
+--- a/xrt_tar_writer.c
++++ b/xrt_tar_writer.c
+@@ -486,0 +487,10 @@ XRT_API const xrttarerror* xrtTarWriterError(const xrttarwriter* pWriter)
++/* 结尾已写完后只允许重试提交，不能再检查或消费条目输入。 */
++static bool __xrtTarWriterAcceptsEntries(xrttarwriter* pWriter)
++{
++	if ( pWriter == NULL || pWriter->Failed ) { return false; }
++	if ( !pWriter->Finalized ) { return true; }
++	__xrtTarSetWriterError(pWriter, XRT_TAR_ERROR_STATE,
++		pWriter->Closed ? "TAR writer is closed" : "TAR writer is awaiting commit");
++	return false;
++}
++
+@@ -492,6 +502 @@ XRT_API bool xrtTarWriterAdd(xrttarwriter* pWriter, const xrttarentry* pEntry,
+-	if ( pWriter == NULL || pWriter->Failed ) { return false; }
+-	if ( pWriter->Closed ) {
+-		__xrtTarSetWriterError(pWriter, XRT_TAR_ERROR_STATE,
+-			"TAR writer is closed");
+-		return false;
+-	}
++	if ( !__xrtTarWriterAcceptsEntries(pWriter) ) { return false; }
+@@ -541,6 +546 @@ XRT_API bool xrtTarWriterAddFrom(xrttarwriter* pWriter,
+-	if ( pWriter == NULL || pWriter->Failed ) { return false; }
+-	if ( pWriter->Closed ) {
+-		__xrtTarSetWriterError(pWriter, XRT_TAR_ERROR_STATE,
+-			"TAR writer is closed");
+-		return false;
+-	}
++	if ( !__xrtTarWriterAcceptsEntries(pWriter) ) { return false; }
+@@ -599,6 +599 @@ XRT_API bool xrtTarWriterCopyCurrent(xrttarwriter* pWriter,
+-	if ( pWriter == NULL || pWriter->Failed ) { return false; }
+-	if ( pWriter->Closed ) {
+-		__xrtTarSetWriterError(pWriter, XRT_TAR_ERROR_STATE,
+-			"TAR writer is closed");
+-		return false;
+-	}
++	if ( !__xrtTarWriterAcceptsEntries(pWriter) ) { return false; }
+@@ -671 +666 @@ XRT_API bool xrtTarWriterAddFile(xrttarwriter* pWriter, cstr sName, cstr sSource
+-	if ( pWriter == NULL || pWriter->Failed ) { return false; }
++	if ( !__xrtTarWriterAcceptsEntries(pWriter) ) { return false; }
+@@ -705,0 +701 @@ XRT_API bool xrtTarWriterAddDirectory(xrttarwriter* pWriter, cstr sName,
++	if ( !__xrtTarWriterAcceptsEntries(pWriter) ) { return false; }
+@@ -707,4 +703,2 @@ XRT_API bool xrtTarWriterAddDirectory(xrttarwriter* pWriter, cstr sName,
+-		if ( pWriter != NULL ) {
+-			__xrtTarSetWriterError(pWriter, XRT_TAR_ERROR_ARGUMENT,
+-				"TAR directory name is required");
+-		}
++		__xrtTarSetWriterError(pWriter, XRT_TAR_ERROR_ARGUMENT,
++			"TAR directory name is required");
+@@ -734,0 +729 @@ XRT_API bool xrtTarWriterAddSymlink(xrttarwriter* pWriter, cstr sName, cstr sTar
++	if ( !__xrtTarWriterAcceptsEntries(pWriter) ) { return false; }
+@@ -737,4 +732,2 @@ XRT_API bool xrtTarWriterAddSymlink(xrttarwriter* pWriter, cstr sName, cstr sTar
+-		if ( pWriter != NULL ) {
+-			__xrtTarSetWriterError(pWriter, XRT_TAR_ERROR_ARGUMENT,
+-				"invalid TAR symbolic-link input");
+-		}
++		__xrtTarSetWriterError(pWriter, XRT_TAR_ERROR_ARGUMENT,
++			"invalid TAR symbolic-link input");
+@@ -866 +859 @@ XRT_API bool xrtTarWriterAddTree(xrttarwriter* pWriter, cstr sArchiveRoot,
+-	if ( pWriter == NULL || pWriter->Failed ) { return false; }
++	if ( !__xrtTarWriterAcceptsEntries(pWriter) ) { return false; }
+@@ -998,0 +992 @@ XRT_API bool xrtTarWriterClose(xrttarwriter* pWriter)
++	xrtTarErrorInit(&pWriter->Error);
+diff --git a/include/xrt_tar.h b/include/xrt_tar.h
+--- a/include/xrt_tar.h
++++ b/include/xrt_tar.h
+@@ -155,0 +156,2 @@ XRT_API bool xrtTarWriterAddTree(xrttarwriter* pWriter, cstr sArchiveRoot,
++/* 文件正文已关闭而改名失败时，只能重试 Close 或销毁，不再接受条目。
++ * Close 成功时 Writer 自身的错误状态清零。 */
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,9 @@
++## 文件归档的提交重试
++
++文件 Writer 已写完归档结尾并关闭临时输出、但改名失败时，目标仍保持原状。
++解除阻塞后可以再次 `close()`；此时不再接收任何条目，也不会读取新的源文件或流。
++C 返回 `XRT_TAR_ERROR_STATE`，XLang 报 `RuntimeError`；成功关闭会清除 Writer
++自身的旧错误。不可恢复的正文读写或关闭失败不属于可重试的改名失败。
++见 [C/XLang 范例](examples/README.md)中的 `commit_retry`。该保证不涉及覆盖提取，
++也不消除 Windows 低内存时已关闭事务的回滚残留。
++
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -26,0 +27 @@
++    <p>文件 Writer 写完结尾并关闭临时输出、但提交改名失败时，解除阻塞后可再次 <code>close()</code>。期间拒绝新条目和源读取；成功提交后清除 Writer 的旧错误。见 <code>examples/commit_retry.xl</code> 与 <code>commit_retry_c.c</code>；此行为不解决覆盖提取或低内存回滚残留。</p>
+diff --git a/examples/README.md b/examples/README.md
+--- a/examples/README.md
++++ b/examples/README.md
+@@ -17,0 +18,2 @@ xl run extlibs/tar/examples/select_c.c
++- `commit_retry.xl` / `commit_retry_c.c`：模拟改名失败，验证此时不再接受条目，
++  解除阻塞后仅重试提交。两者均输出 `TAR commit retried: first.txt = keep`。
+diff --git a/examples/commit_retry.xl b/examples/commit_retry.xl
+new file mode 100644
+--- /dev/null
++++ b/examples/commit_retry.xl
+@@ -0,0 +1,41 @@
++import tar
++
++func writeArchive(string target)
++    // 用自己的空目录模拟目标暂不可替换，不触碰已有文件。
++    assert dir.create(target)
++    auto writer = tar.create(target)
++    writer.add("first.txt", "keep")
++    bool blocked = false
++    try
++        writer.close()
++    catch IOError error
++        blocked = true
++    end
++    assert blocked and dir.exists(target)
++
++    // 正文已经关闭，只重试提交，不重新添加原条目。
++    bool rejected = false
++    try
++        writer.add("late.txt", "late")
++    catch RuntimeError error
++        rejected = true
++    end
++    assert rejected
++    assert dir.remove(target)
++    writer.close()
++
++    auto reader = tar.open(target)
++    assert reader.next() and reader.info().name == "first.txt"
++    assert reader.readText() == "keep" and not reader.next() and reader.eof
++    println("TAR commit retried: first.txt = keep")
++end
++
++func main(...) as int
++    string root = dir.temp("", "xlang-tar-retry-", "")
++    try
++        writeArchive(path.join(root, "entries.tar"))
++    finally
++        assert dir.delete(root)
++    end
++    return 0
++end
+diff --git a/examples/commit_retry_c.c b/examples/commit_retry_c.c
+new file mode 100644
+--- /dev/null
++++ b/examples/commit_retry_c.c
+@@ -0,0 +1,59 @@
++#define XRT_MODULE_FILE_ROOT
++#define XRT_MODULE_FILE_TEMP
++#define XRT_MODULE_FILE_TREE
++#define XRT_MODULE_DIR_TEMP
++#define XRT_MODULE_IO_FILE
++#define XRT_MODULE_IO_BUFFER
++#define XRT_MODULE_PATH_SAFE
++#define XRT_MODULE_STRING_FORMAT
++#define XRT_MODULE_SET
++#define XRT_MODULE_HASH64
++#define XRT_MODULE_NUMBER_INTEGER
++#include "../xrt_tar_common.c"
++#include "../xrt_tar_reader.c"
++#include "../xrt_tar_writer.c"
++#include <stdio.h>
++#include <string.h>
++
++int main(void)
++{
++    str root = xrtDirTemp(NULL, "xlang-tar-retry-c-", NULL);
++    str path = root != NULL ? xrtPathJoin(root, "entries.tar") : NULL;
++    xrttarwriter* writer = NULL;
++    xrttarreader* reader = NULL;
++    xbuffer* body = NULL;
++    xrttarentry entry;
++    int ok = 0;
++
++    /* 用自己的空目录模拟目标暂不可替换，不触碰已有文件。 */
++    if (path == NULL || !xrtDirCreate(path)) goto done;
++    writer = xrtTarWriterOpenFile(path, NULL);
++    xrtTarEntryInit(&entry);
++    entry.sName = "first.txt";
++    entry.iMode = 0644u;
++    if (writer == NULL || !xrtTarWriterAdd(writer, &entry, "keep", 4u) ||
++        xrtTarWriterClose(writer) || xrtTarWriterError(writer)->iCode != XRT_TAR_ERROR_IO ||
++        !xrtDirExists(path)) goto done;
++
++    /* 正文已经关闭，只重试提交，不重新添加原条目。 */
++    entry.sName = "late.txt";
++    if (xrtTarWriterAdd(writer, &entry, "late", 4u) ||
++        xrtTarWriterError(writer)->iCode != XRT_TAR_ERROR_STATE ||
++        !xrtDirRemove(path) || !xrtTarWriterClose(writer)) goto done;
++    reader = xrtTarReaderOpenFile(path, NULL);
++    if (reader == NULL || !xrtTarReaderNext(reader, &entry) ||
++        strcmp(entry.sName, "first.txt") != 0) goto done;
++    body = xrtTarReaderRead(reader);
++    ok = body != NULL && body->Size == 4u && memcmp(body->Data, "keep", 4u) == 0 &&
++        !xrtTarReaderNext(reader, &entry) && xrtTarReaderEOF(reader);
++
++done:
++    xrtBufferDestroy(body);
++    xrtTarReaderDestroy(reader);
++    xrtTarWriterDestroy(writer);
++    xrtFree(path);
++    if (root != NULL && !xrtDirRemoveAll(root)) ok = 0;
++    xrtFree(root);
++    if (ok) puts("TAR commit retried: first.txt = keep");
++    return ok ? 0 : 1;
++}
+diff --git a/test/writer_commit_retry.c b/test/writer_commit_retry.c
+new file mode 100644
+--- /dev/null
++++ b/test/writer_commit_retry.c
+@@ -0,0 +1,101 @@
++#define XRT_MODULE_DIR
++#define XRT_MODULE_FILE_WHOLE
++#define XRT_MODULE_IO_BUFFER
++#define XRT_MODULE_STRING_FORMAT
++#include "../include/xrt_tar.h"
++#include <stdio.h>
++#include <string.h>
++
++static bool reject_late_entry(xrttarwriter* writer, unsigned operation,
++    const xbuffer* reference, cstr missing)
++{
++    xrttarentry entry;
++    xreader* raw = NULL;
++    xrttarreader* archive = NULL;
++    xbuffer* body = NULL;
++    uint64 offset = 1;
++    bool result;
++    xrtTarEntryInit(&entry);
++    entry.sName = "late.txt";
++    switch (operation) {
++        case 0: result = !xrtTarWriterAdd(writer, &entry, "late", 4u); break;
++        case 1:
++            raw = xrtReaderFromMemory((xbytesview){(const uint8*)"late", 4u});
++            result = raw != NULL && !xrtTarWriterAddFrom(writer, &entry, raw, 4u) &&
++                xrtReaderTell(raw, &offset) && offset == 0u;
++            break;
++        case 2:
++            archive = xrtTarReaderOpenMemory(reference->Data, reference->Size, NULL);
++            result = archive != NULL && xrtTarReaderNext(archive, &entry) &&
++                !xrtTarWriterCopyCurrent(writer, archive);
++            if (result) body = xrtTarReaderRead(archive);
++            result = result && body != NULL && body->Size == 4u &&
++                memcmp(body->Data, "keep", 4u) == 0;
++            break;
++        case 3: result = !xrtTarWriterAddFile(writer, "late.txt", missing, 0644u, 0); break;
++        case 4: result = !xrtTarWriterAddDirectory(writer, "late-dir", 0755u, 0); break;
++        case 5: result = !xrtTarWriterAddSymlink(writer, "late", "first.txt", 0777u, 0); break;
++        default: result = !xrtTarWriterAddTree(writer, "late", missing, true); break;
++    }
++    xrtBufferDestroy(body);
++    xrtTarReaderDestroy(archive);
++    (void)xrtReaderDestroy(raw);
++    return result && xrtTarWriterError(writer)->iCode == XRT_TAR_ERROR_STATE;
++}
++
++int main(int argc, char** argv)
++{
++    xrttarentry entry;
++    xrttaroptions options;
++    xrttarwriter* memory;
++    xbuffer* reference = NULL;
++    str target;
++    str missing;
++    unsigned failures = 0;
++    if (argc != 2) return 2;
++    xrtTarEntryInit(&entry);
++    entry.sName = "first.txt";
++    entry.iMode = 0644u;
++    xrtTarOptionsInit(&options);
++    options.bAllowSymlinks = true;
++    memory = xrtTarWriterCreateMemory(&options);
++    if (memory != NULL && xrtTarWriterAdd(memory, &entry, "keep", 4u) &&
++        xrtTarWriterClose(memory)) reference = xrtTarWriterTakeBuffer(memory);
++    xrtTarWriterDestroy(memory);
++    target = xrtFormat("%s/retry-target.tar", argv[1]);
++    missing = xrtFormat("%s/no-such-source", argv[1]);
++    if (reference == NULL || target == NULL || missing == NULL) return 2;
++
++    /* 对每个写入口独立阻塞改名，然后解除阻塞；不能有迟到条目或第二次结尾。 */
++    for (unsigned op = 0; op < 7; ++op) {
++        if (!xrtDirCreate(target)) return 2;
++        xrttarwriter* writer = xrtTarWriterOpenFile(target, &options);
++        if (writer == NULL || !xrtTarWriterAdd(writer, &entry, "keep", 4u) ||
++            xrtTarWriterClose(writer) || xrtTarWriterError(writer)->iCode != XRT_TAR_ERROR_IO ||
++            !xrtDirExists(target)) return 2;
++
++        bool rejected = reject_late_entry(writer, op, reference, missing);
++        int code = xrtTarWriterError(writer)->iCode;
++        if (!xrtDirRemove(target)) return 2;
++        bool retried = xrtTarWriterClose(writer) &&
++            xrtTarWriterError(writer)->iCode == XRT_TAR_OK && xrtTarWriterClose(writer);
++        xrtTarWriterDestroy(writer);
++        size_t size = 0;
++        bytes data = xrtFileReadAll(target, &size);
++        bool unchanged = data != NULL && size == reference->Size &&
++            memcmp(data, reference->Data, size) == 0;
++        if (data != NULL && !xrtFileDelete(target)) return 2;
++        xrtFree(data);
++        if (!rejected || !retried || !unchanged) {
++            fprintf(stderr, "late operation %u: state=%d code=%d retry=%d same=%d\n",
++                op, rejected, code, retried, unchanged);
++            ++failures;
++        }
++    }
++    xrtFree(missing);
++    xrtFree(target);
++    xrtBufferDestroy(reference);
++    if (failures != 0) return 1;
++    puts("TAR finalized writer: 7 state guards, retry and identical archive PASS");
++    return 0;
++}
+diff --git a/test/check_writer.ps1 b/test/check_writer.ps1
+--- a/test/check_writer.ps1
++++ b/test/check_writer.ps1
+@@ -3 +3 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -7 +7,3 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$xl = Join-Path $root 'release/xl.exe'
++$release = 'release/win_x64'
++$tar = "$release/extlibs/tar"
++$xl = Join-Path $root "$release/xl.exe"
+@@ -11 +13 @@ $hashes = @{}
+-$inputs = @(Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/tar') -Recurse -File |
++$inputs = @(Get-ChildItem -LiteralPath (Join-Path $root $tar) -Recurse -File |
+@@ -14 +16 @@ foreach ($dependency in @('gzip', 'bz2', '_bzip2', 'lzma')) {
+-    $inputs += Get-ChildItem -LiteralPath (Join-Path $root "release/extlibs/$dependency") -Recurse -File |
++    $inputs += Get-ChildItem -LiteralPath (Join-Path $root "$release/extlibs/$dependency") -Recurse -File |
+@@ -18,2 +20,4 @@ foreach ($dependency in @('gzip', 'bz2', '_bzip2', 'lzma')) {
+-$inputs += @('lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/xl.exe',
+-    'release/xl.dll', 'release/xlc.dll') | ForEach-Object { Join-Path $root $_ }
++$inputs += @('lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', "$release/xl.exe",
++    "$release/xl.dll", "$release/xlc.dll") | ForEach-Object { Join-Path $root $_ }
++$inputs += Get-ChildItem -LiteralPath (Join-Path $root "$release/include") -Recurse -File |
++    ForEach-Object FullName
+@@ -24 +28 @@ foreach ($path in @($inputs | Sort-Object -Unique)) {
+-function Run([string]$label, [string]$program, [string[]]$arguments) {
++function Run([string]$label, [string]$program, [string[]]$arguments, [string]$expected) {
+@@ -33,0 +38 @@ function Run([string]$label, [string]$program, [string[]]$arguments) {
++    if ($expected -and ($output -join "`n") -cne $expected) { throw "${label}: output differs from golden" }
+@@ -40,4 +45,4 @@ try {
+-        '-Ilib/xrt', '-Irelease/extlibs/tar')
+-    $sources = @('release/extlibs/tar/xrt_tar_common.c', 'release/extlibs/tar/xrt_tar_reader.c',
+-        'release/extlibs/tar/xrt_tar_writer.c', 'release/extlibs/tar/test/runtime.c')
+-    foreach ($test in @('test_writer_allocations', 'test_tar_c', 'closed_transaction_oom')) {
++        '-Ilib/xrt', "-I$tar")
++    $sources = @("$tar/xrt_tar_common.c", "$tar/xrt_tar_reader.c",
++        "$tar/xrt_tar_writer.c", "$tar/test/runtime.c")
++    foreach ($test in @('test_writer_allocations', 'test_tar_c', 'writer_commit_retry', 'closed_transaction_oom')) {
+@@ -45 +50 @@ try {
+-        $arguments = $flags + $sources + @("release/extlibs/tar/test/$test.c", '-o', $binary,
++        $arguments = $flags + $sources + @("$tar/test/$test.c", '-o', $binary,
+@@ -47 +52 @@ try {
+-        if ($test -eq 'test_tar_c') { $arguments += 'release/extlibs/tar/xrt_tar_extract.c' }
++        if ($test -eq 'test_tar_c') { $arguments += "$tar/xrt_tar_extract.c" }
+@@ -52,0 +58 @@ try {
++    Run 'C finalized writer and commit retry' (Join-Path $work 'writer_commit_retry.exe') @($work)
+@@ -54 +60 @@ try {
+-        'release/extlibs/tar/test/writer_allocations.xl', '--', $work)
++        "$tar/test/writer_allocations.xl", '--', $work)
+@@ -59 +65 @@ try {
+-            'release/extlibs/tar/test/writer_allocations.xl', '-o', $aot)
++            "$tar/test/writer_allocations.xl", '-o', $aot)
+@@ -62,0 +69,9 @@ try {
++    $golden = 'TAR commit retried: first.txt = keep'
++    foreach ($sample in @('commit_retry.xl', 'commit_retry_c.c')) {
++        Run "$sample JIT" $xl @('run', "$tar/examples/$sample") $golden
++        if (-not $SkipAot) {
++            $binary = Join-Path $work "$sample.exe"
++            Run "$sample AOT build" $xl @('build', "$tar/examples/$sample", '-o', $binary)
++            Run "$sample AOT" $binary @() $golden
++        }
++    }
+diff --git a/test/check_writer.sh b/test/check_writer.sh
+--- a/test/check_writer.sh
++++ b/test/check_writer.sh
+@@ -3 +3 @@ set -eu
+-root=$(CDPATH= cd -- "$(dirname -- "$0")/../../../.." && pwd)
++root=$(CDPATH= cd -- "$(dirname -- "$0")/../../../../.." && pwd)
+@@ -35,3 +35,6 @@ run() {
+-find "$root/release/extlibs/tar" "$root/release/extlibs/gzip" \
+-    "$root/release/extlibs/bz2" "$root/release/extlibs/_bzip2" \
+-    "$root/release/extlibs/lzma" "$root/release/include" \
++release=release/linux_x64
++tar=$release/extlibs/tar
++xl=./$release/xl
++find "$root/$tar" "$root/$release/extlibs/gzip" \
++    "$root/$release/extlibs/bz2" "$root/$release/extlibs/_bzip2" \
++    "$root/$release/extlibs/lzma" "$root/$release/include" \
+@@ -40 +43 @@ sha256sum "$root/lib/xrt/xrt.h" "$root/lib/xruntime/xruntime.h" \
+-    "$root/release/xl" "$root/release/libxl.so" "$root/release/libxlc.so" \
++    "$root/$release/xl" "$root/$release/libxl.so" "$root/$release/libxlc.so" \
+@@ -44,2 +47,2 @@ cc=${CC:-cc}
+-flags='-std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -DXRT_MODULE_MEMORY_DEBUG'
+-sources='release/extlibs/tar/xrt_tar_common.c release/extlibs/tar/xrt_tar_reader.c release/extlibs/tar/xrt_tar_writer.c release/extlibs/tar/test/runtime.c'
++flags='-std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie -DXRT_MODULE_MEMORY_DEBUG'
++sources="$tar/xrt_tar_common.c $tar/xrt_tar_reader.c $tar/xrt_tar_writer.c $tar/test/runtime.c"
+@@ -49,2 +52,2 @@ run 'C compiler version' "$cc" --version
+-run 'C writer sanitizer build' "$cc" $flags -Ilib/xrt -Irelease/extlibs/tar $sources \
+-    release/extlibs/tar/test/test_writer_allocations.c -pthread -lm -o "$work/writer_c"
++run 'C writer sanitizer build' "$cc" $flags -Ilib/xrt -I"$tar" $sources \
++    "$tar/test/test_writer_allocations.c" -pthread -lm -o "$work/writer_c"
+@@ -52,2 +55,2 @@ run 'C faults, snapshots, atomic files and no-allocation destruction' "$work/wri
+-run 'existing C TAR sanitizer build' "$cc" $flags -Ilib/xrt -Irelease/extlibs/tar $sources \
+-    release/extlibs/tar/xrt_tar_extract.c release/extlibs/tar/test/test_tar_c.c \
++run 'existing C TAR sanitizer build' "$cc" $flags -Ilib/xrt -I"$tar" $sources \
++    "$tar/xrt_tar_extract.c" "$tar/test/test_tar_c.c" \
+@@ -56,2 +59,5 @@ run 'existing C TAR suite' "$work/test_tar"
+-run 'XLang allocation and transaction boundaries JIT' timeout 90s ./release/xl run \
+-    release/extlibs/tar/test/writer_allocations.xl -- "$work"
++run 'C finalized writer sanitizer build' "$cc" $flags -Ilib/xrt -I"$tar" $sources \
++    "$tar/test/writer_commit_retry.c" -pthread -lm -o "$work/retry_c"
++run 'C finalized writer and commit retry' "$work/retry_c" "$work"
++run 'XLang allocation and transaction boundaries JIT' timeout 90s "$xl" run \
++    "$tar/test/writer_allocations.xl" -- "$work"
+@@ -59,2 +65,2 @@ run 'JIT temporary cleanup' "$work/writer_c" "$work" --check-clean
+-run 'XLang allocation AOT build' timeout 90s ./release/xl build \
+-    release/extlibs/tar/test/writer_allocations.xl -o "$work/writer_xl"
++run 'XLang allocation AOT build' timeout 90s "$xl" build \
++    "$tar/test/writer_allocations.xl" -o "$work/writer_xl"
+@@ -63,2 +69,10 @@ run 'AOT temporary cleanup' "$work/writer_c" "$work" --check-clean
+-run 'closed transaction sanitizer build' "$cc" $flags -Ilib/xrt -Irelease/extlibs/tar $sources \
+-    release/extlibs/tar/test/closed_transaction_oom.c -pthread -lm -o "$work/closed"
++printf 'TAR commit retried: first.txt = keep\n' > "$work/retry.golden"
++for sample in commit_retry.xl commit_retry_c.c; do
++    run "$sample JIT" timeout 90s "$xl" run "$tar/examples/$sample"
++    cmp "$work/retry.golden" "$work/run-$count.log"
++    run "$sample AOT build" timeout 90s "$xl" build "$tar/examples/$sample" -o "$work/$sample"
++    run "$sample AOT" timeout 90s "$work/$sample"
++    cmp "$work/retry.golden" "$work/run-$count.log"
++done
++run 'closed transaction sanitizer build' "$cc" $flags -Ilib/xrt -I"$tar" $sources \
++    "$tar/test/closed_transaction_oom.c" -pthread -lm -o "$work/closed"

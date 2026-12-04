@@ -1,0 +1,82 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-05",
+  "package": "tar",
+  "status": "R",
+  "contract": "Reject new entries before source access once the archive stream is finalized. Commit can be retried after an atomic rename failure and successful close clears the Writer diagnostic.",
+  "unchangedRisks": [
+    "Overwrite extraction failure atomicity",
+    "Rollback of a closed transaction under low memory",
+    "Typed callback release binding"
+  ],
+  "mainlineChanged": false,
+  "publicSignaturesChanged": false,
+  "ideCatalogChanged": false,
+  "publicSiteDeployed": false,
+  "baseline": {
+    "windows": {
+      "path": "F:\\xlang-validation\\tar-commit-retry-20261205/baseline-windows.log",
+      "bytes": 343,
+      "sha256": "50cbf6336ee1746408241a060401490ed9dbdbab8e04b6ac58e04aa2d8a08456"
+    },
+    "linux": {
+      "path": "F:\\xlang-validation\\tar-commit-retry-20261205/baseline-linux.log",
+      "bytes": 336,
+      "sha256": "5a84efb149c2a296f0d3162a9a9c1cfe382d3acb6ee84b9d27f935e9ef9ee86f"
+    }
+  },
+  "windows": {
+    "gate": {
+      "path": "F:\\xlang-validation\\tar-commit-retry-20261205/windows-gate.json",
+      "bytes": 1670,
+      "sha256": "1d9ce7cc1c5247a0e08acb7b80af67ef5036b7293e6fe482c23f057edda85873"
+    },
+    "closedRollbackOomStillFails": true,
+    "passedStages": 19,
+    "installedExamples": {
+      "path": "F:\\xlang-validation\\tar-commit-retry-20261205/installed-windows.json",
+      "bytes": 1149,
+      "sha256": "2093c642fcdff3ce9df96d11ae5ee96c04ed2385ec2101cfcbaf1ad7917ba98d"
+    },
+    "installed": true,
+    "inputFingerprints": {
+      "path": "F:\\xlang-validation\\tar-commit-retry-20261205\\win\\build\\test\\tar_writer_e3de2319b35c41be9e9792233be5dd00/inputs.sha256",
+      "bytes": 404716,
+      "sha256": "7ec9caa432b9d40f669b51a860f1c9f40259757d81bbc69259ec793e75442725"
+    },
+    "commands": {
+      "path": "F:\\xlang-validation\\tar-commit-retry-20261205\\win\\build\\test\\tar_writer_e3de2319b35c41be9e9792233be5dd00/commands.log",
+      "bytes": 9165,
+      "sha256": "2e9d26578a25bf8ce97eb063ce403f49bd86dbf31de77c732ff99b56387b8118"
+    }
+  },
+  "linux": {
+    "gate": {
+      "path": "F:\\xlang-validation\\tar-commit-retry-20261205/linux-gate.log",
+      "bytes": 2956,
+      "sha256": "48fc19542da05455566f296806fe84c35d6872a7a146a22b5fbc337ba71988b6"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\tar-commit-retry-20261205/linux-before.sha256",
+      "bytes": 296396,
+      "sha256": "073b825475e7c91ba634b46ad46b99207ccf7249f5667cbab2bcef80ca2a7c0c"
+    },
+    "passedStages": 21,
+    "installed": false
+  },
+  "archive": {
+    "path": "F:\\xlang-validation\\tar-commit-retry-20261205/delivery/tar.zip",
+    "bytes": 136502,
+    "sha256": "effe220087e9c0d50ef16787008e537f48c6f1052aed250b26f793f1af22d97d"
+  },
+  "patch": {
+    "path": "dev/extlibs/tar/commit-retry-20261205/writer-commit-retry.patch",
+    "bytes": 21167,
+    "sha256": "00b6f6771cfe43ec5fe4af7bda9aeb10cbf903917088aff888067240e98f2f7f"
+  },
+  "offlineSite": {
+    "path": "F:\\xlang-validation\\tar-commit-retry-20261205/delivery/site/extlibs/tar.html",
+    "bytes": 10913,
+    "sha256": "6f92af246ee8505f71f697ff594942d2312e86f131f8aadf325587a1b9f05501"
+  }
+}
