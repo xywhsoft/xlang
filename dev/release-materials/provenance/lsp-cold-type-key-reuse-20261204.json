@@ -1,0 +1,511 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "component-qualified",
+  "description": "Reuse the latest exact match of a source-free type leaf within the current semantic snapshot capture.",
+  "windows": {
+    "receipt": {
+      "path": "F:/CodexTestData/xlang-lsp-0241-source-free-types-v2-windows-20261204/build-result.json",
+      "sha256": "d463f0ce27f3a9684596866e178c44960f94f266213c8435e793a45f1d61bb0b",
+      "bytes": 40016
+    },
+    "baseline": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0236-owner-wait-windows-20261204\\xlang-ls.exe",
+      "sha256": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345"
+    },
+    "candidate": {
+      "path": "F:/CodexTestData/xlang-lsp-0241-source-free-types-v2-windows-20261204/xlang-ls.exe",
+      "sha256": "ebaf3c4b5e8dd5cf1a98e07a84fd452b2600446b8cfefec7d445de6e4c231462"
+    },
+    "archiveMembers": 81,
+    "nativeTests": {
+      "analysis_ast_intern_test": "analysis_ast_intern_test passed: 514 checks;exact lexical/semantic/source/literal identity,immutable aliases,capacity-owner normalization,key/clone limits,real index failures,fallback and400concurrent independent clones.",
+      "analysis_ast_package_test": "analysis_ast_package_test passed: 104 checks;owned links,all new scalar identities,heap/pool/materialized lifetimes,sizing,null/empty,intern andfact sharing."
+    }
+  },
+  "linux": {
+    "receipt": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0241-source-free-types-v2/build-result.json",
+      "sha256": "076e795df33ecf15d75971ba3d442e7646dbe785bee78657f2631f0d967245d9",
+      "bytes": 32349
+    },
+    "baseline": {
+      "path": "/var/tmp/xlang-lsp-0236-owner-wait/xlang-ls",
+      "sha256": "19eaaf875fa2fc2e15f8858174968e3eb3b6e13506be15798bc1515126308c60"
+    },
+    "candidate": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0241-source-free-types-v2/xlang-ls",
+      "sha256": "0ea64cbb991123d767821c11d3722c02fc71c01bca7fbbef4dd7052272f7c113"
+    },
+    "archiveMembers": 81,
+    "nativeTests": {
+      "analysis_ast_intern_test": "analysis_ast_intern_test passed: 514 checks;exact lexical/semantic/source/literal identity,immutable aliases,capacity-owner normalization,key/clone limits,real index failures,fallback and400concurrent independent clones.",
+      "analysis_ast_package_test": "analysis_ast_package_test passed: 104 checks;owned links,all new scalar identities,heap/pool/materialized lifetimes,sizing,null/empty,intern andfact sharing."
+    }
+  },
+  "manualWindowsInstall": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/xlang-win64-manual-build-20261204.json",
+    "sha256": "b0e206d3741a9394d14869c5e0beaaed3e6597cd3b1b329e8abd2103d9111cca",
+    "bytes": 3702
+  },
+  "semanticsProbe": {
+    "data": {
+      "path": "F:/CodexTestData/xlang-lsp-0239-small-cold-semantic-v2-20261204/results/result.json",
+      "sha256": "601a5e6d3099bea81882d8f180b5e693f23662ffe737eab5d2bf3ff64bca1617",
+      "bytes": 163728
+    },
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0239-small-cold-semantic-v2-20261204/receipt.json",
+      "sha256": "19e5bf4e5eab6e0fa5335b9ea2ae9f69be836af188774780d8aae269a47baccb",
+      "bytes": 54425
+    },
+    "coldSamplesPerCase": 6,
+    "retries": 0,
+    "medianSubphases": {
+      "32-single-trailing-comment": {
+        "whole": {
+          "medianInclusiveThreadCycles": 133628091.0,
+          "callsPerRequest": 1.0
+        },
+        "memoBegin": {
+          "medianInclusiveThreadCycles": 1325712.5,
+          "callsPerRequest": 1.0
+        },
+        "coldOriginalFunction": {
+          "medianInclusiveThreadCycles": 87404625.0,
+          "callsPerRequest": 35.0
+        },
+        "globalKey": {
+          "medianInclusiveThreadCycles": 88410.0,
+          "callsPerRequest": 71.0
+        },
+        "rawKey": {
+          "medianInclusiveThreadCycles": 5388827.5,
+          "callsPerRequest": 34.0
+        },
+        "shape": {
+          "medianInclusiveThreadCycles": 694470.0,
+          "callsPerRequest": 34.0
+        },
+        "facts": {
+          "medianInclusiveThreadCycles": 13369387.5,
+          "callsPerRequest": 34.0
+        },
+        "internTypes": {
+          "medianInclusiveThreadCycles": 10755552.5,
+          "callsPerRequest": 34.0
+        },
+        "proof": {
+          "medianInclusiveThreadCycles": 2151222.5,
+          "callsPerRequest": 34.0
+        },
+        "captureRaw": {
+          "medianInclusiveThreadCycles": 310555.0,
+          "callsPerRequest": 34.0
+        },
+        "irMemo": {
+          "medianInclusiveThreadCycles": 8760675.0,
+          "callsPerRequest": 1.0
+        },
+        "finalAnnotations": {
+          "medianInclusiveThreadCycles": 9141300.0,
+          "callsPerRequest": 1.0
+        },
+        "readsFinish": {
+          "medianInclusiveThreadCycles": 458708.5,
+          "callsPerRequest": 34.0
+        }
+      },
+      "32-single-literal": {
+        "whole": {
+          "medianInclusiveThreadCycles": 130715969.5,
+          "callsPerRequest": 1.0
+        },
+        "memoBegin": {
+          "medianInclusiveThreadCycles": 1303190.0,
+          "callsPerRequest": 1.0
+        },
+        "coldOriginalFunction": {
+          "medianInclusiveThreadCycles": 85793767.5,
+          "callsPerRequest": 35.0
+        },
+        "globalKey": {
+          "medianInclusiveThreadCycles": 84735.0,
+          "callsPerRequest": 71.0
+        },
+        "rawKey": {
+          "medianInclusiveThreadCycles": 5462380.0,
+          "callsPerRequest": 34.0
+        },
+        "shape": {
+          "medianInclusiveThreadCycles": 566702.5,
+          "callsPerRequest": 34.0
+        },
+        "facts": {
+          "medianInclusiveThreadCycles": 12450340.0,
+          "callsPerRequest": 34.0
+        },
+        "internTypes": {
+          "medianInclusiveThreadCycles": 9827842.5,
+          "callsPerRequest": 34.0
+        },
+        "proof": {
+          "medianInclusiveThreadCycles": 2072262.5,
+          "callsPerRequest": 34.0
+        },
+        "captureRaw": {
+          "medianInclusiveThreadCycles": 236162.5,
+          "callsPerRequest": 34.0
+        },
+        "irMemo": {
+          "medianInclusiveThreadCycles": 8663672.5,
+          "callsPerRequest": 1.0
+        },
+        "finalAnnotations": {
+          "medianInclusiveThreadCycles": 7427910.0,
+          "callsPerRequest": 1.0
+        },
+        "readsFinish": {
+          "medianInclusiveThreadCycles": 482125.0,
+          "callsPerRequest": 34.0
+        }
+      }
+    }
+  },
+  "captureComparison": {
+    "data": {
+      "path": "F:/CodexTestData/xlang-lsp-0241-source-free-types-v2-windows-20261204/type-capture-comparison-v3/result.json",
+      "sha256": "ca64d4cb190281b330bbfd4f4dd60cbcb169c49b70287be55dbefbb99a07921f",
+      "bytes": 335676
+    },
+    "driver": {
+      "path": "F:/CodexTestData/xlang-lsp-0242-compare-source-free-types-v3.py",
+      "sha256": "d6ec924122e740c4711c19edf790a37c481af219a92960fcdabede6ba9989535",
+      "bytes": 9325
+    },
+    "queries": 216,
+    "pairs": 36,
+    "requestsPerPair": 6,
+    "matchedRepliesIncludingWorkStats": true,
+    "comparisonExclusions": [
+      "durationMs",
+      "checkId",
+      "analysis.workerThreadId",
+      "analysis.captureThreadId",
+      "analysis.adapterThreadId"
+    ],
+    "minimumCommitGiB": 13.785,
+    "comparisons": {
+      "plain/32-single-trailing-comment": {
+        "0": {
+          "baseline": {
+            "wireMs": 84.13755,
+            "cpuMs": 78.125,
+            "cycles": 277522980.0
+          },
+          "candidate": {
+            "wireMs": 90.02260000000001,
+            "cpuMs": 78.125,
+            "cycles": 290569527.5
+          },
+          "wireP50ChangePercent": 6.995
+        },
+        "1": {
+          "baseline": {
+            "wireMs": 14.403400000000001,
+            "cpuMs": 15.625,
+            "cycles": 48736362.5
+          },
+          "candidate": {
+            "wireMs": 17.241950000000003,
+            "cpuMs": 15.625,
+            "cycles": 47371432.5
+          },
+          "wireP50ChangePercent": 19.707
+        },
+        "2": {
+          "baseline": {
+            "wireMs": 10.8753,
+            "cpuMs": 15.625,
+            "cycles": 31412447.5
+          },
+          "candidate": {
+            "wireMs": 11.592500000000001,
+            "cpuMs": 7.8125,
+            "cycles": 36236917.5
+          },
+          "wireP50ChangePercent": 6.595
+        }
+      },
+      "plain/32-single-literal": {
+        "0": {
+          "baseline": {
+            "wireMs": 110.49565000000001,
+            "cpuMs": 78.125,
+            "cycles": 303308827.5
+          },
+          "candidate": {
+            "wireMs": 127.95945,
+            "cpuMs": 93.75,
+            "cycles": 312678958.0
+          },
+          "wireP50ChangePercent": 15.805
+        },
+        "1": {
+          "baseline": {
+            "wireMs": 21.4925,
+            "cpuMs": 15.625,
+            "cycles": 66878193.0
+          },
+          "candidate": {
+            "wireMs": 21.8456,
+            "cpuMs": 15.625,
+            "cycles": 57643880.0
+          },
+          "wireP50ChangePercent": 1.643
+        },
+        "2": {
+          "baseline": {
+            "wireMs": 22.83665,
+            "cpuMs": 15.625,
+            "cycles": 60664275.0
+          },
+          "candidate": {
+            "wireMs": 20.25815,
+            "cpuMs": 15.625,
+            "cycles": 58644495.0
+          },
+          "wireP50ChangePercent": -11.291
+        }
+      },
+      "plain/512-imported-declaration": {
+        "0": {
+          "baseline": {
+            "wireMs": 2032.2889,
+            "cpuMs": 1710.9375,
+            "cycles": 6142867799.0
+          },
+          "candidate": {
+            "wireMs": 1884.05595,
+            "cpuMs": 1617.1875,
+            "cycles": 5571097228.0
+          },
+          "wireP50ChangePercent": -7.294
+        },
+        "1": {
+          "baseline": {
+            "wireMs": 917.58385,
+            "cpuMs": 820.3125,
+            "cycles": 2874660898.0
+          },
+          "candidate": {
+            "wireMs": 1033.17915,
+            "cpuMs": 875.0,
+            "cycles": 2989335510.5
+          },
+          "wireP50ChangePercent": 12.598
+        },
+        "2": {
+          "baseline": {
+            "wireMs": 502.97735,
+            "cpuMs": 445.3125,
+            "cycles": 1543666845.0
+          },
+          "candidate": {
+            "wireMs": 528.85465,
+            "cpuMs": 406.25,
+            "cycles": 1513708053.5
+          },
+          "wireP50ChangePercent": 5.145
+        }
+      },
+      "probe/32-single-trailing-comment": {
+        "0": {
+          "baseline": {
+            "wireMs": 102.99845,
+            "cpuMs": 93.75,
+            "cycles": 299393219.5,
+            "typeCapture": {
+              "gatherCycles": 6500707.5,
+              "cloneCycles": 2663990.0,
+              "references": 4138.0,
+              "uniqueRoots": 536.0,
+              "serialized": 2137.0,
+              "keyBytes": 95860.0
+            }
+          },
+          "candidate": {
+            "wireMs": 91.87695,
+            "cpuMs": 85.9375,
+            "cycles": 282784739.0,
+            "typeCapture": {
+              "gatherCycles": 4559887.5,
+              "cloneCycles": 2422278.5,
+              "references": 4138.0,
+              "uniqueRoots": 536.0,
+              "serialized": 568.0,
+              "keyBytes": 95860.0
+            }
+          },
+          "wireP50ChangePercent": -10.798,
+          "gatherCyclesP50ChangePercent": -29.856
+        },
+        "1": {
+          "baseline": {
+            "wireMs": 16.93165,
+            "cpuMs": 15.625,
+            "cycles": 49172095.5,
+            "typeCapture": {
+              "gatherCycles": 0.0,
+              "cloneCycles": 0.0,
+              "references": 0.0,
+              "uniqueRoots": 0.0,
+              "serialized": 0.0,
+              "keyBytes": 0.0
+            }
+          },
+          "candidate": {
+            "wireMs": 13.3172,
+            "cpuMs": 15.625,
+            "cycles": 44086962.5,
+            "typeCapture": {
+              "gatherCycles": 0.0,
+              "cloneCycles": 0.0,
+              "references": 0.0,
+              "uniqueRoots": 0.0,
+              "serialized": 0.0,
+              "keyBytes": 0.0
+            }
+          },
+          "wireP50ChangePercent": -21.347
+        },
+        "2": {
+          "baseline": {
+            "wireMs": 14.23935,
+            "cpuMs": 15.625,
+            "cycles": 37586080.0,
+            "typeCapture": {
+              "gatherCycles": 0.0,
+              "cloneCycles": 0.0,
+              "references": 0.0,
+              "uniqueRoots": 0.0,
+              "serialized": 0.0,
+              "keyBytes": 0.0
+            }
+          },
+          "candidate": {
+            "wireMs": 9.65505,
+            "cpuMs": 15.625,
+            "cycles": 32367474.5,
+            "typeCapture": {
+              "gatherCycles": 0.0,
+              "cloneCycles": 0.0,
+              "references": 0.0,
+              "uniqueRoots": 0.0,
+              "serialized": 0.0,
+              "keyBytes": 0.0
+            }
+          },
+          "wireP50ChangePercent": -32.195
+        }
+      },
+      "probe/32-single-literal": {
+        "0": {
+          "baseline": {
+            "wireMs": 87.61295000000001,
+            "cpuMs": 85.9375,
+            "cycles": 297667543.5,
+            "typeCapture": {
+              "gatherCycles": 5959537.5,
+              "cloneCycles": 2648466.5,
+              "references": 4138.0,
+              "uniqueRoots": 536.0,
+              "serialized": 2137.0,
+              "keyBytes": 95554.0
+            }
+          },
+          "candidate": {
+            "wireMs": 85.3041,
+            "cpuMs": 85.9375,
+            "cycles": 277391169.0,
+            "typeCapture": {
+              "gatherCycles": 4362050.0,
+              "cloneCycles": 2808014.5,
+              "references": 4138.0,
+              "uniqueRoots": 536.0,
+              "serialized": 568.0,
+              "keyBytes": 95554.0
+            }
+          },
+          "wireP50ChangePercent": -2.635,
+          "gatherCyclesP50ChangePercent": -26.806
+        },
+        "1": {
+          "baseline": {
+            "wireMs": 21.5571,
+            "cpuMs": 15.625,
+            "cycles": 64833002.5,
+            "typeCapture": {
+              "gatherCycles": 31517.5,
+              "cloneCycles": 6650.0,
+              "references": 6.0,
+              "uniqueRoots": 4.0,
+              "serialized": 5.0,
+              "keyBytes": 515.0
+            }
+          },
+          "candidate": {
+            "wireMs": 18.867449999999998,
+            "cpuMs": 15.625,
+            "cycles": 62746827.5,
+            "typeCapture": {
+              "gatherCycles": 28822.5,
+              "cloneCycles": 6877.5,
+              "references": 6.0,
+              "uniqueRoots": 4.0,
+              "serialized": 4.0,
+              "keyBytes": 515.0
+            }
+          },
+          "wireP50ChangePercent": -12.477,
+          "gatherCyclesP50ChangePercent": -8.551
+        },
+        "2": {
+          "baseline": {
+            "wireMs": 23.5262,
+            "cpuMs": 15.625,
+            "cycles": 64763002.5,
+            "typeCapture": {
+              "gatherCycles": 37100.0,
+              "cloneCycles": 8977.5,
+              "references": 6.0,
+              "uniqueRoots": 4.0,
+              "serialized": 5.0,
+              "keyBytes": 515.0
+            }
+          },
+          "candidate": {
+            "wireMs": 18.873649999999998,
+            "cpuMs": 15.625,
+            "cycles": 60779249.0,
+            "typeCapture": {
+              "gatherCycles": 33705.0,
+              "cloneCycles": 7945.0,
+              "references": 6.0,
+              "uniqueRoots": 4.0,
+              "serialized": 4.0,
+              "keyBytes": 515.0
+            }
+          },
+          "wireP50ChangePercent": -19.776,
+          "gatherCyclesP50ChangePercent": -9.151
+        }
+      }
+    }
+  },
+  "knownLimits": [
+    "Targeted probes measure their own core stages.",
+    "Short uninstrumented workloads had higher cold wire P50 in this sample.",
+    "The component binaries are retained for validation without changing bundled runtime images."
+  ]
+}

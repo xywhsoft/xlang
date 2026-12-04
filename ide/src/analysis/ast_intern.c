@@ -116,9 +116,9 @@ typedef struct intern_recent_type {
 
 static int sameRecentType(const XL6_AstNode* a,const XL6_AstNode* b)
 {
-    /* Both inputs have already excluded child trees,doc,literal data and
-     * package metadata. Sharing a source within this gather proves its exact
-     * path and namespace bytes. Source addresses never enter the stored key. */
+    /* Both inputs have already excluded child trees, doc, literal data and
+     * package metadata. Equal source pointers prove the same source fields
+     * for this gather, including when both sources are absent. */
     if(a==b)return 1;
     if(!b || a->source!=b->source || a->range.startOffset!=b->range.startOffset ||
        a->range.endOffset!=b->range.endOffset)return 0;
@@ -134,15 +134,20 @@ static int gather(const XL6_AstNode* const* values,size_t count,xarray* roots,xa
 {
     xmap index={0};intern_key key={.limit=budget,.work=work};int okay=xrtMapInit(&index,sizeof(size_t)) && xrtMapInit(&key.paths,sizeof(size_t));
     intern_recent_type recent[4]={0};
+    intern_recent_type lastSourceFree={0};
     size_t nextRecent=0;
     for(size_t i=0;okay && i<count;++i){
         const XL6_AstNode* node=values[i];
-        int leaf=node->kind==XL6_AST_TYPE && node->source && !node->childCount && !node->inferredType &&
+        int leaf=node->kind==XL6_AST_TYPE && !node->childCount && !node->inferredType &&
             !node->semanticDeclaredType && !node->doc && !node->literalData && xlsAstPackageBare(node);
         size_t at=SIZE_MAX;
-        if(leaf)for(size_t offset=0;offset<4 && offset<nextRecent;++offset){
-            const intern_recent_type* previous=&recent[(nextRecent-offset-1)%4];
-            if(sameRecentType(node,previous->node)){at=previous->index;break;}
+        if(leaf){
+            if(!node->source){
+                if(sameRecentType(node,lastSourceFree.node))at=lastSourceFree.index;
+            }else for(size_t offset=0;offset<4 && offset<nextRecent;++offset){
+                const intern_recent_type* previous=&recent[(nextRecent-offset-1)%4];
+                if(sameRecentType(node,previous->node)){at=previous->index;break;}
+            }
         }
         if(at==SIZE_MAX){
             xrtStrBufClear(&key.data);
@@ -158,7 +163,11 @@ static int gather(const XL6_AstNode* const* values,size_t count,xarray* roots,xa
                 if(okay)work->keyBytes+=key.data.Size+sizeof(at);
             }
         }
-        if(leaf && okay)recent[nextRecent++%4]=(intern_recent_type){node,at};
+        if(leaf && okay){
+            intern_recent_type entry={node,at};
+            if(node->source)recent[nextRecent++%4]=entry;
+            else lastSourceFree=entry;
+        }
         if(okay)okay=xrtArrayPush(references,&at);
     }
     xrtMapUnit(&index);xrtMapUnit(&key.paths);xrtStrBufFree(&key.data);return okay;

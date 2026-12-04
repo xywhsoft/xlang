@@ -135,6 +135,41 @@ static int budgetsAndFaults(void)
  faultMode=0;values[0]=values[1]=input;CHECK(!xlsAstInternCapture(NULL,2,1024,1024,NULL) && !xlsAstInternCapture(values,0,1024,1024,NULL) && !xlsAstInternCapture(values,2,0,1024,NULL) && !xlsAstInternCapture(values,2,1024,8u*1024u*1024u+1,NULL));CHECK(values[0]==input && values[1]==input);
  xl6AstFree(input);return 1;
 }
+static int repeatedSourceFreeTypes(void)
+{
+ enum { rounds=16 };
+ XL6_AstNode* sourceFree=xl6AstNewText(XL6_AST_TYPE,"int",3,NULL);
+ XL6_AstNode* located=scalar();
+ CHECK(sourceFree && located);
+ sourceFree->semanticTypeId=7;
+ located->semanticTypeId=7;
+ XL6_AstNode* copy=xlsAstClone(sourceFree,NULL,NULL);
+ CHECK(copy && copy!=sourceFree && !copy->source);
+ const XL6_AstNode* values[2*rounds];
+ values[0]=sourceFree;values[1]=located;
+ xls_ast_intern_work first,all;
+ appendCalls=0;
+ xls_ast_intern* owner=faultCapture(values,2,1024*1024,1024*1024,&first);
+ CHECK(owner && first.uniqueRoots==2 && !first.fallbacks && appendCalls);
+ const size_t firstAppends=appendCalls;
+ faultDestroy(owner);
+ for(size_t i=0;i<rounds;++i){
+  values[2*i]=i%2 ? sourceFree : copy;
+  values[2*i+1]=located;
+ }
+ appendCalls=0;
+ owner=faultCapture(values,2*rounds,1024*1024,(size_t)first.keyBytes,&all);
+ CHECK(owner && all.uniqueRoots==2 && all.hits==2*rounds-2 && !all.fallbacks);
+ CHECK(appendCalls==firstAppends && all.keyBytes==first.keyBytes && all.peakKeyBytes==first.peakKeyBytes);
+ CHECK(values[0]!=values[1] && sameAst(sourceFree,values[0]) && sameAst(located,values[1]));
+ for(size_t i=0;i<rounds;++i)CHECK(values[2*i]==values[0] && values[2*i+1]==values[1]);
+ faultDestroy(owner);
+ ++copy->semanticTypeId;CHECK(pair(sourceFree,copy,0));--copy->semanticTypeId;
+ ++copy->tokenRange.startOffset;CHECK(pair(sourceFree,copy,0));--copy->tokenRange.startOffset;
+ copy->text[0]='I';CHECK(pair(sourceFree,copy,0));
+ xl6AstFree(copy);xl6AstFree(located);xl6AstFree(sourceFree);
+ return 1;
+}
 #ifdef XLS_NATIVE_AST_IMPORT_NAMESPACE
 static int importNamespaces(void)
 {
@@ -177,7 +212,7 @@ static int ownership(void)
 }
 int main(void)
 {
- if(!identities() || !repeatedLocatedTypes() || !budgetsAndFaults() || !ownership())return 1;
+ if(!identities() || !repeatedLocatedTypes() || !repeatedSourceFreeTypes() || !budgetsAndFaults() || !ownership())return 1;
 #ifdef XLS_NATIVE_AST_IMPORT_NAMESPACE
  if(!importNamespaces())return 1;
 #endif
