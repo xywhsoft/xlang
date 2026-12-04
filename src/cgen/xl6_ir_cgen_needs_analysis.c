@@ -104,7 +104,7 @@ static int xl6IrCgenAnalyzeReleaseNeeds(
     case XL6_IR_C_ABI_TEXT_PIECES_READ_PTR:needs->needsTextCharViews=1;return 1;
     case XL6_IR_C_ABI_LOCAL_READER_PTR: needs->needsLocalReader = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_LINES_PTR: needs->needsLocalLines = 1; return 1;
-    case XL6_IR_C_ABI_LOCAL_DATETIME_PTR: needs->needsLocalDateTime = 1; return 1;
+    case XL6_IR_C_ABI_LOCAL_DATETIME: needs->needsLocalDateTime = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR: needs->needsLocalPathParts = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR: needs->needsLocalPathIterator = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_NET_ADDRESS: needs->needsLocalNetAddress = 1; return 1;

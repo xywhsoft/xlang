@@ -35,12 +35,21 @@ $cases = @(
         Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE", "XRUNTIME_MODULE_TYPED_")
     },
     @{
+        Name = "datetime_native_flow"
+        Source = "test\cases\stdlib_time_datetime_flow_trim.xl"
+        Required = @("XRT_MODULE_TIME")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_TIME_LOCAL", "XRT_MODULE_TIME_TEXT")
+        RequiredGeneratedC = @("XL6_DateTime v", "xl6DateTimeSplitRaw(", "xl6DateTimeFieldsRaw(", "xl6DateTimeToTimeRaw(&v", ".fields.Month", "if (v")
+        ForbiddenGeneratedC = @("xrtValue", "xl6DateTimeHandlePolicyV1Get(", "xl6DateTimeDestroyV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "datetime_native_local"
         Source = "test\cases\stdlib_time_local_datetime_trim.xl"
         Required = @("XRT_MODULE_TIME", "XRT_MODULE_TIME_LOCAL", "XRT_MODULE_TIME_TEXT")
         Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
-        RequiredGeneratedC = @("xl6DateTimeSplitV1(", "xl6DateTimeFieldsV1(", "xl6DateTimeDestroyV1(", "xl6DateTimeParseV1(")
-        ForbiddenGeneratedC = @("xrtValue", "xl6DateTimeHandlePolicyV1Get(")
+        RequiredGeneratedC = @("XL6_DateTime v", "xl6DateTimeSplitRaw(", "xl6DateTimeFieldsRaw(", "xl6DateTimeParseRaw(", "xl6DateTimeLocalRaw(", "xl6DateTimeFormatV1(&v")
+        ForbiddenGeneratedC = @("xrtValue", "xl6DateTimeHandlePolicyV1Get(", "xl6DateTimeDestroyV1(")
         ExpectedOutput = ""
     },
     @{
@@ -48,8 +57,8 @@ $cases = @(
         Source = "test\cases\stdlib_time_module_datetime_trim.xl"
         Required = @("XRT_MODULE_TIME", "XRT_MODULE_TIME_LOCAL", "XRT_MODULE_TIME_TEXT")
         Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
-        RequiredGeneratedC = @("xl6DateTimeSplitV1(", "xl6DateTimeFieldsV1(", "xl6DateTimeParseV1(", "xl6DateTimeDestroyV1(", "xlir_module_fini")
-        ForbiddenGeneratedC = @("xrtValue", "xl6DateTimeHandlePolicyV1Get(")
+        RequiredGeneratedC = @("XL6_DateTime v", "xl6DateTimeSplitRaw(", "xl6DateTimeFieldsRaw(", "xl6DateTimeParseRaw(", "xl6DateTimeLocalRaw(", "xlir_module_fini")
+        ForbiddenGeneratedC = @("xrtValue", "xl6DateTimeHandlePolicyV1Get(", "xl6DateTimeDestroyV1(")
         ExpectedOutput = ""
     },
     @{

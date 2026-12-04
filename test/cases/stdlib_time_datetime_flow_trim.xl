@@ -1,0 +1,33 @@
+time instant = #2024-02-29 23:59:58#
+auto split = time.split(instant, offset = 3600)
+auto alias = split
+assert alias.year == 2024 and alias.month == 3 and alias.day == 1
+assert alias.hour == 0 and alias.minute == 59 and alias.second == 58
+assert alias.toTime() == instant and alias.offset == 3600
+
+int order = 0
+func choose(int digit, bool result) as bool
+    order = order * 10 + digit
+    return result
+end
+func offset(int digit, int value) as int
+    order = order * 10 + digit
+    return value
+end
+
+auto selected = choose(1, false) ? time.split(instant, offset(9, 86400)) : DateTime(2024, 2, 29, 23, 59, 58, millisecond = 123, offset = offset(2, 0))
+assert selected.month == 2 and selected.day == 29 and selected.millisecond == 123
+assert selected.weekday == 4 and selected.dayOfYear == 60 and order == 12
+
+auto nested = choose(3, true) ? (choose(4, false) ? selected : alias) : time.split(instant, offset(9, 86400))
+assert nested.month == 3 and nested.offset == 3600 and order == 1234
+
+bool rejected = false
+try
+    auto invalid = choose(5, true) ? time.split(instant, offset(6, 86400)) : nested
+    assert invalid.day == 0
+catch RangeError e
+    rejected = e.kind == "RangeError"
+end
+assert rejected and order == 123456
+assert nested.toTime() == instant and selected.millisecond == 123

@@ -84,8 +84,9 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                 needs->needsLocalPathIterator = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_PATH_PARTS) {
                 needs->needsLocalPathParts = 1;
-            } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_DATETIME) {
+            } else if (call.dateTime) {
                 needs->needsLocalDateTime = 1;
+                needs->localDateTimeModules |= call.dateTime->modules;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_REGEX) {
                 needs->needsLocalRegex = 1;
                 if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE ||

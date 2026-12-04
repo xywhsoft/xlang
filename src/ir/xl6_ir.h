@@ -523,7 +523,7 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_TEXT_PIECES_READ_PTR,
     XL6_IR_C_ABI_LOCAL_WRITER_PTR,
     XL6_IR_C_ABI_LOCAL_READER_PTR,
-    XL6_IR_C_ABI_LOCAL_DATETIME_PTR,
+    XL6_IR_C_ABI_LOCAL_DATETIME,
     XL6_IR_C_ABI_LOCAL_REGEX_PTR,
     XL6_IR_C_ABI_LOCAL_PATTERN_PTR,
     XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR,
@@ -8493,6 +8493,27 @@ typedef struct XL6_IrLocalOwnerArgument {
     XL6_IrTypeKind kind;
 } XL6_IrLocalOwnerArgument;
 
+typedef enum XL6_IrLocalDateTimeResult {
+    XL6_IR_LOCAL_DATETIME_CREATE,
+    XL6_IR_LOCAL_DATETIME_FIELD,
+    XL6_IR_LOCAL_DATETIME_TIME,
+    XL6_IR_LOCAL_DATETIME_FORMAT
+} XL6_IrLocalDateTimeResult;
+
+enum {
+    XL6_IR_LOCAL_DATETIME_CORE = 1,
+    XL6_IR_LOCAL_DATETIME_LOCAL = 2,
+    XL6_IR_LOCAL_DATETIME_TEXT = 4
+};
+
+typedef struct XL6_IrLocalDateTime {
+    const char* name;
+    const char* operation;
+    XL6_IrLocalDateTimeResult result;
+    size_t parameterCount;
+    unsigned modules;
+} XL6_IrLocalDateTime;
+
 typedef enum XL6_IrLocalNetAddressResult {
     XL6_IR_LOCAL_NET_ADDRESS_CREATE,
     XL6_IR_LOCAL_NET_ADDRESS_FIELD,
@@ -8583,6 +8604,7 @@ typedef struct XL6_IrLocalStreamCall {
     const XL6_IrLocalDigest* digest;
     const XL6_IrLocalBinaryOutput* binaryOutput;
     const XL6_IrLocalNetAddress* netAddress;
+    const XL6_IrLocalDateTime* dateTime;
     XL6_IrLocalHash hash;
     XL6_IrLocalXidSyntax xidSyntax;
     const XL6_IrNode* sipUpdateFailure;
@@ -8684,7 +8706,7 @@ static inline bool xl6IrLocalOwnerIsStream(XL6_IrTypeKind kind)
 static inline bool xl6IrLocalOwnerIsPod(XL6_IrTypeKind kind)
 {
     return kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS || kind == XL6_IR_TYPE_LOCAL_XID ||
-        kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL;
+        kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL || kind == XL6_IR_TYPE_LOCAL_DATETIME;
 }
 
 static inline bool xl6IrLocalXidPureRead(const XL6_IrLocalStreamCall* call)

@@ -390,6 +390,10 @@ int xl6IrCgenVisitNativeModules(const XL6_IrModule* module, XL6_DiagList* diags,
         !visitor(context, "XRT_MODULE_STRING_GLOB")) return 0;
     if (needs.needsLocalDirRootsCount &&
         !visitor(context, xl6IrRuntimeFsBridgeModule(XL6_IR_RUNTIME_BRIDGE_FS_DIR_ROOTS))) return 0;
+    if ((needs.localDateTimeModules & XL6_IR_LOCAL_DATETIME_CORE) && !visitor(context, "XRT_MODULE_TIME")) return 0;
+    if ((needs.localDateTimeModules & XL6_IR_LOCAL_DATETIME_LOCAL) && !visitor(context, "XRT_MODULE_TIME_LOCAL")) return 0;
+    if ((needs.localDateTimeModules & XL6_IR_LOCAL_DATETIME_TEXT) &&
+        (!visitor(context, "XRT_MODULE_TIME_TEXT") || !visitor(context, "XRT_MODULE_UNICODE_TEXT"))) return 0;
     if (needs.needsLocalNetAddress && !visitor(context, "XRT_MODULE_NET")) return 0;
     if (needs.needsLocalXid && !visitor(context, "XRT_MODULE_XID")) return 0;
     if (((needs.localHashModules & XL6_IR_LOCAL_HASH32) && !visitor(context, "XRT_MODULE_HASH32")) ||
@@ -566,7 +570,6 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
         !visitor(context,"xl6ArrayInputAcquireBoundedV1")) return 0;
     if (needs.needsLocalReader && !visitor(context, "xl6_xrt_io_reader_destroy")) return 0;
     if (needs.needsLocalLines && !visitor(context, "xl6_xrt_io_lines_destroy")) return 0;
-    if (needs.needsLocalDateTime && !visitor(context, "xl6DateTimeDestroyV1")) return 0;
     if (needs.needsLocalRegex && !visitor(context, "xl6RegexDestroyV1")) return 0;
     if (needs.needsLocalPattern && !visitor(context, "xl6PatternDestroyV1")) return 0;
     if (needs.needsLocalPatternOptions && !visitor(context, "xl6PatternOptionsDestroyV1")) return 0;
@@ -914,6 +917,9 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
                 if ((call.hash.symbol || call.failure) && !visitor(context, "xl6ErrorCreateV1")) return 0;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL) {
                 if (!visitor(context, "xl6ErrorKindNameV1")) return 0;
+            } else if (call.dateTime) {
+                if (call.dateTime->result == XL6_IR_LOCAL_DATETIME_FORMAT &&
+                    !visitor(context, call.dateTime->operation)) return 0;
             } else if (!call.netAddress && call.ownerKind != XL6_IR_TYPE_LOCAL_XID &&
                 !xl6IrLocalReaderBufferFactory(&call) && instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT &&
                 instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT &&

@@ -289,6 +289,32 @@ static void xl6IrCgenEmitLocalXid(XL6_Output* out, const XL6_IrModule* module,
     }
 }
 
+static void xl6IrCgenEmitLocalDateTime(XL6_Output* out, const XL6_IrModule* module,
+    const XL6_IrInstruction* instruction, const XL6_IrLocalDateTime* operation)
+{
+    const unsigned result = instruction->result;
+    const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+    switch (operation->result) {
+    case XL6_IR_LOCAL_DATETIME_CREATE:
+        xl6OutputPrintf(out, "    bool projection_ok_%u = %s(", result, operation->operation);
+        for (size_t n = 0; n < instruction->operandCount; ++n)
+            xl6OutputPrintf(out, "v%u, ", args[n]);
+        xl6OutputPrintf(out, "&v%u) && xrtGetError() == NULL;\n"
+            "    if (!projection_ok_%u && xrtGetError() == NULL) xrtSetErrorKind(XERR_ARGUMENT);\n", result, result);
+        break;
+    case XL6_IR_LOCAL_DATETIME_FIELD:
+        xl6OutputPrintf(out, "    v%u = v%u.fields.%s;\n", result, args[0], operation->operation);
+        break;
+    case XL6_IR_LOCAL_DATETIME_TIME:
+        xl6OutputPrintf(out, "    v%u = %s(&v%u);\n", result, operation->operation, args[0]);
+        break;
+    case XL6_IR_LOCAL_DATETIME_FORMAT:
+        xl6OutputPrintf(out, "    { extern xlir_string xl6DateTimeFormatV1(void*, xlir_string, int64_t);\n"
+            "      v%u = xl6DateTimeFormatV1(&v%u, v%u, v%u); }\n", result, args[0], args[1], args[2]);
+        break;
+    }
+}
+
 static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction, size_t instructionIndex)
 {
@@ -304,6 +330,10 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     }
     if (call.hash.symbol) {
         xl6IrCgenEmitLocalHash(out, module, instruction, &call);
+        return 1;
+    }
+    if (call.dateTime) {
+        xl6IrCgenEmitLocalDateTime(out, module, instruction, call.dateTime);
         return 1;
     }
     if (call.netAddress) {

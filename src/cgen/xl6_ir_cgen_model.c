@@ -98,7 +98,6 @@ static const char* xl6IrCgenType(const XL6_IrModule* module, XL6_IrTypeId type)
     case XL6_IR_C_ABI_TEXT_PIECES_READ_PTR:return "XL6_TextLoopCursor*";
     case XL6_IR_C_ABI_LOCAL_READER_PTR:
     case XL6_IR_C_ABI_LOCAL_LINES_PTR:
-    case XL6_IR_C_ABI_LOCAL_DATETIME_PTR:
     case XL6_IR_C_ABI_LOCAL_REGEX_PTR:
     case XL6_IR_C_ABI_LOCAL_PATTERN_PTR:
     case XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR:
@@ -112,6 +111,7 @@ static const char* xl6IrCgenType(const XL6_IrModule* module, XL6_IrTypeId type)
     case XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR:
     case XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR: return "void*";
     case XL6_IR_C_ABI_LOCAL_NET_ADDRESS: return "xnetaddr";
+    case XL6_IR_C_ABI_LOCAL_DATETIME: return "XL6_DateTime";
     case XL6_IR_C_ABI_LOCAL_XID: return "xid";
     case XL6_IR_C_ABI_LOCAL_XID_OPTIONAL: return "xlir_xid_optional";
     case XL6_IR_C_ABI_RUNTIME_VALUE_ITERATOR_PTR:

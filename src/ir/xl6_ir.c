@@ -552,7 +552,6 @@ static XL6_IrNullAbi xl6IrNullAbiFromCAbi(XL6_IrCAbi cAbi)
     case XL6_IR_C_ABI_LOCAL_SIPHASHER_PTR:
     case XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR:
     case XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR:
-    case XL6_IR_C_ABI_LOCAL_DATETIME_PTR:
     case XL6_IR_C_ABI_LOCAL_REGEX_PTR:
     case XL6_IR_C_ABI_LOCAL_PATTERN_PTR:
     case XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR:
@@ -26497,7 +26496,7 @@ static int xl6IrVerifyTypePool(const XL6_IrTypePool* pool, size_t* invalidIndex)
             type->cAbi == XL6_IR_C_ABI_LOCAL_WRITER_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_READER_PTR ||
             type->cAbi == XL6_IR_C_ABI_LOCAL_LINES_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_RANDOM_PTR ||
             type->cAbi == XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR ||
-            type->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR ||
+            type->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME || type->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR ||
             type->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR ||
             type->cAbi == XL6_IR_C_ABI_LOCAL_BUFFER_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR ||
             type->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_OFFSETS_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_NAMED_PTR) {
@@ -27071,7 +27070,7 @@ static int xl6IrTypeHasStorageReleaseAbiDepth(
          item->cAbi == XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_NET_ADDRESS || item->cAbi == XL6_IR_C_ABI_LOCAL_XID ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_XID_OPTIONAL ||
-         item->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR ||
+         item->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME || item->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_BUFFER_PTR ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_OFFSETS_PTR ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_NAMED_PTR ||
@@ -27107,7 +27106,7 @@ static XL6_IrReleaseEffect xl6IrTypeReleaseEffectDepth(
          item->cAbi == XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_NET_ADDRESS || item->cAbi == XL6_IR_C_ABI_LOCAL_XID ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_XID_OPTIONAL ||
-        item->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR ||
+        item->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME || item->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR ||
         item->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR ||
         item->cAbi == XL6_IR_C_ABI_LOCAL_BUFFER_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR ||
         item->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_OFFSETS_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_NAMED_PTR)

@@ -2010,6 +2010,45 @@ static bool xl6IrLocalPodValue(const XL6_IrModule* module,
         (storage->kind == XL6_IR_STORAGE_LOCAL || storage->kind == XL6_IR_STORAGE_GLOBAL);
 }
 
+/* The public pointer-based functions certify the source signatures.
+ * A private DateTime can use their value-level operations directly. */
+static const XL6_IrLocalDateTime* xl6IrLocalDateTimeOperation(const XL6_IrLocalStreamCall* call)
+{
+#define CREATE(Name, Count, Module) \
+    {"xl6DateTime" #Name "V1", "xl6DateTime" #Name "Raw", XL6_IR_LOCAL_DATETIME_CREATE, Count, XL6_IR_LOCAL_DATETIME_##Module}
+#define FIELD(Name, Member) \
+    {"xl6DateTime" #Name "V1", #Member, XL6_IR_LOCAL_DATETIME_FIELD, 1, 0}
+    static const XL6_IrLocalDateTime operations[] = {
+        CREATE(Split, 2, CORE),
+        CREATE(Fields, 8, CORE),
+        CREATE(Parse, 4, TEXT),
+        CREATE(Local, 2, LOCAL),
+        FIELD(Year, Year),
+        FIELD(Month, Month),
+        FIELD(Day, Day),
+        FIELD(Hour, Hour),
+        FIELD(Minute, Minute),
+        FIELD(Second, Second),
+        FIELD(Millisecond, Millisecond),
+        FIELD(Offset, Offset),
+        FIELD(Weekday, Weekday),
+        FIELD(DayOfYear, YearDay),
+        FIELD(IsDST, IsDST),
+        {"xl6DateTimeToTimeV1", "xl6DateTimeToTimeRaw", XL6_IR_LOCAL_DATETIME_TIME, 1, XL6_IR_LOCAL_DATETIME_CORE},
+        {"xl6DateTimeFormatV1", "xl6DateTimeFormatV1", XL6_IR_LOCAL_DATETIME_FORMAT, 3, XL6_IR_LOCAL_DATETIME_TEXT},
+    };
+#undef FIELD
+#undef CREATE
+    if (!call->native || !call->native->cName) return NULL;
+    for (size_t i = 0; i < sizeof(operations) / sizeof(operations[0]); ++i) {
+        const XL6_IrLocalDateTime* op = &operations[i];
+        if (call->native->parameterCount == op->parameterCount &&
+            !!call->site->receiver == (op->result != XL6_IR_LOCAL_DATETIME_CREATE) &&
+            !strcmp(call->native->cName, op->name)) return op;
+    }
+    return NULL;
+}
+
 int xl6IrLocalStreamCallGet(
     const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
 {
@@ -2100,6 +2139,11 @@ int xl6IrLocalStreamCallGet(
     call->native = offset ?
         xl6IrLocalStreamMethod(module, call) :
         xl6IrLocalStreamFactory(module, call);
+    if (call->ownerKind == XL6_IR_TYPE_LOCAL_DATETIME) {
+        if (!xl6IrLocalReadSpanSyncContext(module, origin)) return 0;
+        call->dateTime = xl6IrLocalDateTimeOperation(call);
+        return call->dateTime != NULL;
+    }
     if (xl6IrLocalReaderBytesFactory(call) && !xl6IrLocalSpanArgument(module, call, 0)) return 0;
     if (offset && call->ownerKind == XL6_IR_TYPE_LOCAL_WRITER && call->native) {
         const XL6_IrCallTarget* span = xl6IrLocalWriterSpanTarget(module, call->native);
@@ -2947,7 +2991,7 @@ XL6_IrTypeId xl6IrTypeInternLocalStream(XL6_IrModule* module, XL6_IrTypeKind kin
         kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS ? XL6_IR_C_ABI_LOCAL_NET_ADDRESS :
         kind == XL6_IR_TYPE_LOCAL_XID ? XL6_IR_C_ABI_LOCAL_XID :
         kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL ? XL6_IR_C_ABI_LOCAL_XID_OPTIONAL :
-        kind == XL6_IR_TYPE_LOCAL_DATETIME ? XL6_IR_C_ABI_LOCAL_DATETIME_PTR :
+        kind == XL6_IR_TYPE_LOCAL_DATETIME ? XL6_IR_C_ABI_LOCAL_DATETIME :
         kind == XL6_IR_TYPE_LOCAL_REGEX ? XL6_IR_C_ABI_LOCAL_REGEX_PTR :
         kind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS ? XL6_IR_C_ABI_LOCAL_REGEX_OFFSETS_PTR :
         kind == XL6_IR_TYPE_LOCAL_REGEX_NAMED ? XL6_IR_C_ABI_LOCAL_REGEX_NAMED_PTR :
@@ -2980,7 +3024,7 @@ static XL6_IrTypeKind xl6IrLocalStreamType(const XL6_IrTypePool* pool, XL6_IrTyp
         (type->kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS && type->cAbi == XL6_IR_C_ABI_LOCAL_NET_ADDRESS) ||
         (type->kind == XL6_IR_TYPE_LOCAL_XID && type->cAbi == XL6_IR_C_ABI_LOCAL_XID) ||
         (type->kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL && type->cAbi == XL6_IR_C_ABI_LOCAL_XID_OPTIONAL) ||
-        (type->kind == XL6_IR_TYPE_LOCAL_DATETIME && type->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME_PTR) ||
+        (type->kind == XL6_IR_TYPE_LOCAL_DATETIME && type->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME) ||
         (type->kind == XL6_IR_TYPE_LOCAL_REGEX && type->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS && type->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_OFFSETS_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_REGEX_NAMED && type->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_NAMED_PTR) ||

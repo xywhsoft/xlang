@@ -53,7 +53,7 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
     if (needs->needsLocalPathParts)
         xl6OutputPuts("extern void xl6_xrt_fs_path_parts_destroy(void*);\n", out);
     if (needs->needsLocalDateTime)
-        xl6OutputPuts("extern void xl6DateTimeDestroyV1(void*);\n", out);
+        xl6OutputPuts("#include <__xl_runtime/xl6_time_datetime_raw.h>\n", out);
     if (needs->needsLocalRegex)
         xl6OutputPuts("extern void xl6RegexDestroyV1(void*);\n", out);
     if (needs->needsLocalPattern)
