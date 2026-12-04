@@ -7,7 +7,6 @@
  * may report another error, but must not replace the operation's first one. */
 XL6_TEXT_API xvalue* xl6ValueStringConcatV1(const xvalue* left, const xvalue* right)
 {
-    xerror* incoming = xrtTakeError();
     xl6_error_scope operation = {0};
     if (!xl6ErrorScopeBegin(&operation)) abort();
     xvalue* a = NULL; xvalue* b = NULL; xvalue* result = NULL;
@@ -26,10 +25,20 @@ done:
     }
     xrtValueRelease(b); xrtValueRelease(a);
     if (xrtGetError()) xl6ErrorScopeCaptureFailure(&operation);
-    if (operation.failed) { xrtValueRelease(result); result = NULL; }
+    xerror* superseded = NULL;
+    if (operation.failed) {
+        xrtValueRelease(result);
+        result = NULL;
+        /* End restores the inherited error on success. On failure, discard
+         * that error without publishing it to a user diagnostic handler. */
+        superseded = operation.previous_diagnostic;
+        operation.previous_diagnostic = NULL;
+    }
     xl6_error_result outcome = xl6ErrorScopeEnd(&operation);
-    if (!outcome.ok) { xrtErrorFree(incoming); xl6ErrorScopePropagateFailure(outcome); }
-    else xrtSetErrorTake(incoming);
+    if (!outcome.ok) {
+        xrtErrorFree(superseded);
+        xl6ErrorScopePropagateFailure(outcome);
+    }
     return result;
 }
 
