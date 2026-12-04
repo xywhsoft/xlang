@@ -1,0 +1,233 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "candidate",
+  "scope": "libusb device management, bulk, interrupt and control transfers and raw and ASCII descriptor reads",
+  "previous": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-libusb-descriptors-20261204.json",
+    "sha256": "dbff82b321c26f6705f926859ec7997ca0868db3b519ed72187898c0f9db5d96"
+  },
+  "sourceRevision": "7b3bca35aecac792d2aa77f6810ff023da875449",
+  "upstream": {
+    "win_x64": "https://raw.githubusercontent.com/libusb/libusb/v1.0.30/libusb/libusb.h",
+    "linux_x64": "https://raw.githubusercontent.com/libusb/libusb/v1.0.29/libusb/libusb.h",
+    "sync_io": "https://libusb.sourceforge.io/api-1.0/group__libusb__syncio.html"
+  },
+  "libusb": {
+    "version": "2.2.0",
+    "win_x64": {
+      "package": "libusb",
+      "platform": "win_x64",
+      "backend_version": "MSYS2 libusb 1.0.30-1",
+      "installed_resolver": false,
+      "runtime_sha256": {
+        "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+        "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+        "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+      },
+      "manifest_sha256": "a556fb6f207243babf79b32deca3ac4fb93d859a3fb32930d2e0867d724c9b0a",
+      "native_sha256": {
+        "libusb-1.0.dll": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+        "xlang_libusb.dll": "e96b10848b1a0adbff2a2ffe2d3fcee9f8d8c3db5f9b19d1ca7b49062155fd8c"
+      },
+      "resource_sha256": {},
+      "fixture_sha256": {},
+      "source_sha256": {
+        "src/descriptors.xl": "07c96569476a0c7beb8ebaf0b3b4dac40c19963a40a595d97aa30c76bc7d157d",
+        "src/libusb.xl": "4a35223757d83d74b56c5df49208a98ba392740235fdc143213565e4bc6a66c0",
+        "src/sync_io.xl": "9b311c9e01ddc1a42888b476c5ee68c91e91c09e9fa3f9ee16cf77a7b5b0243c",
+        "examples/devices.xl": "ac7b1a6ecd4189265f9f53646daa61b2b70e84a9360402456353a4a30dfd3cf9",
+        "test/integration.xl": "1d7199daff96fd33b01c89252266964277ef19bc729aadfe7fb830b0805a3898",
+        "examples/topology.xl": "94ed9e9654a8f9de715a88a6cccbc920e9319a058c29b73ea2b5556e55514f01",
+        "test/descriptors.xl": "056205c6ebc27ab3249a460c1ea19a3ebd7773e3c1b7dcad90eba24b8c3d3e0f"
+      },
+      "results": [
+        {
+          "case": "examples/devices.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/topology.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/descriptors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "header_sha256": {
+        "include/libusb.h": "a61260ab145b051b86df2b0575956f01810190abe2c7df6aca831c33bdc8082c",
+        "include/libusb_binding_abi.h": "0cd72ddd280ba289418ade31ce647c3c24c72da5609c12f10800d44d5c0805ec"
+      }
+    },
+    "linux_x64": {
+      "package": "libusb",
+      "platform": "linux_x64",
+      "backend_version": "libusb 1.0.29",
+      "installed_resolver": false,
+      "runtime_sha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "manifest_sha256": "7280f3e9e1208d052c4f4065ebbcdd86ebf2b0be3f1202e2ace3e245a0797049",
+      "native_sha256": {
+        "libusb-1.0.so.0": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+        "libxlang_libusb.so": "2382c165eb170d7f5b2f9e4521fd462508545193a87c63c01140b51b4537af69"
+      },
+      "resource_sha256": {},
+      "fixture_sha256": {},
+      "source_sha256": {
+        "src/descriptors.xl": "07c96569476a0c7beb8ebaf0b3b4dac40c19963a40a595d97aa30c76bc7d157d",
+        "src/libusb.xl": "4a35223757d83d74b56c5df49208a98ba392740235fdc143213565e4bc6a66c0",
+        "src/sync_io.xl": "9b311c9e01ddc1a42888b476c5ee68c91e91c09e9fa3f9ee16cf77a7b5b0243c",
+        "examples/devices.xl": "ac7b1a6ecd4189265f9f53646daa61b2b70e84a9360402456353a4a30dfd3cf9",
+        "test/integration.xl": "1d7199daff96fd33b01c89252266964277ef19bc729aadfe7fb830b0805a3898",
+        "examples/topology.xl": "94ed9e9654a8f9de715a88a6cccbc920e9319a058c29b73ea2b5556e55514f01",
+        "test/descriptors.xl": "056205c6ebc27ab3249a460c1ea19a3ebd7773e3c1b7dcad90eba24b8c3d3e0f"
+      },
+      "results": [
+        {
+          "case": "examples/devices.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/topology.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/descriptors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "header_sha256": {
+        "include/libusb.h": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b",
+        "include/libusb_binding_abi.h": "0cd72ddd280ba289418ade31ce647c3c24c72da5609c12f10800d44d5c0805ec"
+      }
+    },
+    "fixture": {
+      "runner": "tools/check_libusb_descriptor_fixture.py",
+      "win_x64": {
+        "bridge_sha256": "e96b10848b1a0adbff2a2ffe2d3fcee9f8d8c3db5f9b19d1ca7b49062155fd8c",
+        "original_vendor_sha256": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+        "fixture_vendor_sha256": "9e02785f9a86b8a85c39d50c70136839f132529abfda8b395bc623b867764624",
+        "header_sha256": "a61260ab145b051b86df2b0575956f01810190abe2c7df6aca831c33bdc8082c",
+        "source_sha256": {
+          "test/descriptor_fixture.c": "ea66ebd7d308b3afaaba4e40cf4a99925326e68856b292ecacf6cd87046743f3",
+          "test/descriptor_lifetime.xl": "b94d5e265f126d02c8c9dd94bf15d20733473890c772ec6efd846d1fd50d2c6e",
+          "test/synchronous.xl": "dcb356994c9eaae7aba605caa7c03b38ffe6854bd0b11537b3a52422bff12733",
+          "examples/synchronous.xl": "49a8f43d52094a09456a496a96b9f6e87452f0869fdaca9acc8807a214ac1565"
+        },
+        "cases": [
+          "test/descriptor_lifetime.xl",
+          "test/synchronous.xl",
+          "examples/synchronous.xl"
+        ],
+        "check": true,
+        "jit": true,
+        "aot": true
+      },
+      "linux_x64": {
+        "bridge_sha256": "2382c165eb170d7f5b2f9e4521fd462508545193a87c63c01140b51b4537af69",
+        "original_vendor_sha256": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+        "fixture_vendor_sha256": "47b35b274b9f27f2fb7789e7239c83d1ca521075d25066ba4099abbc5f3b6cbc",
+        "header_sha256": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b",
+        "source_sha256": {
+          "test/descriptor_fixture.c": "ea66ebd7d308b3afaaba4e40cf4a99925326e68856b292ecacf6cd87046743f3",
+          "test/descriptor_lifetime.xl": "b94d5e265f126d02c8c9dd94bf15d20733473890c772ec6efd846d1fd50d2c6e",
+          "test/synchronous.xl": "dcb356994c9eaae7aba605caa7c03b38ffe6854bd0b11537b3a52422bff12733",
+          "examples/synchronous.xl": "49a8f43d52094a09456a496a96b9f6e87452f0869fdaca9acc8807a214ac1565"
+        },
+        "cases": [
+          "test/descriptor_lifetime.xl",
+          "test/synchronous.xl",
+          "examples/synchronous.xl"
+        ],
+        "check": true,
+        "jit": true,
+        "aot": true
+      }
+    },
+    "hostAndLegacyAot": {
+      "method": "Open accessible devices and make only read-only configuration and standard descriptor queries on the real vendor library. Deploy the earlier 2.0 and 2.1 example binaries with only the 2.2 native files and no XLANG_PACKAGE_PATH.",
+      "probe": {
+        "win_x64": "%TEMP%/xlang-desktop-extlibs/libusb-synchronous-win-dd12cbe0/check_host_synchronous.py",
+        "linux_x64": "/var/tmp/xlang-libusb-synchronous.isC5Zi/packages/check_host_synchronous.py",
+        "arguments": [
+          "xlang CLI",
+          "2.0 package root",
+          "2.1 package root",
+          "candidate package root"
+        ]
+      },
+      "win_x64": {
+        "candidate_bridge_sha256": "e96b10848b1a0adbff2a2ffe2d3fcee9f8d8c3db5f9b19d1ca7b49062155fd8c",
+        "legacy_aot_sha256": {
+          "2.0.0": "b766dd0b8dc80bdd05f0994ae31d9a8840e6f904fe0eaeb2894f14ee4a22b653",
+          "2.1.0": "ac6941a95fa69e6a1a3f4710bb171479ed52074f3132f89b81519ed45ba369b5"
+        },
+        "observed_devices": 4,
+        "opened_devices": 2,
+        "successful_configuration_reads": 2,
+        "successful_standard_device_descriptor_reads": 2
+      },
+      "linux_x64": {
+        "candidate_bridge_sha256": "2382c165eb170d7f5b2f9e4521fd462508545193a87c63c01140b51b4537af69",
+        "legacy_aot_sha256": {
+          "2.0.0": "ecf6996ed4cf64328e42e10976b6da826f3f108bb99ae94d608d57662951dad5",
+          "2.1.0": "f2f0301dbbcb810bb1bb17e1f913e3a0300ee3c1cfc4e0759753c2b7075c9ea8"
+        },
+        "observed_devices": 0,
+        "opened_devices": 0,
+        "successful_configuration_reads": 0,
+        "successful_standard_device_descriptor_reads": 0
+      }
+    },
+    "covered": [
+      "Direct native configuration query and selection, alternate interface setting, endpoint halt clearing, reset and all four kernel driver status and control methods.",
+      "Synchronous bulk, interrupt and control transfer directions and error constants.",
+      "Zero lengths, zero and UINT32_MAX timeout values, short reads and writes, partial bulk and interrupt timeout results, and input argument bounds.",
+      "Generic descriptor and raw language and string descriptors plus libusb ASCII conversion.",
+      "Management and I/O remain safe after the owning enumerator and original context handle close. The opened handle rejects operations after close."
+    ]
+  },
+  "platformEvidence": [
+    "Windows x64 observed four devices, opened two and read the current configuration and standard device descriptor from both.",
+    "Linux x64 under WSL observed no USB devices. Device operations were validated with the deterministic test backend.",
+    "Configuration changes, reset, driver management and bulk and interrupt I/O were qualified with the test backend. Physical-device coverage was limited to read-only standard control queries."
+  ],
+  "adaptation": [
+    "Management uses a native handle accessor followed by the public vendor C call. The stage manifest links and loads the matching vendor library.",
+    "Bulk and interrupt reads share an owned input buffer and transfer result. The binding adopts the exact returned bytes using the native bridge deallocator.",
+    "Control and descriptor functions return a byte count or native negative error. The bridge stores these as transfer count and status."
+  ],
+  "remaining": [
+    "Additional descriptors, platform-specific raw I/O and other device and interface operations.",
+    "Asynchronous transfers, ownership and cancellation, event polling and hotplug.",
+    "Physical-device qualification of mutating controls and endpoint transfer paths."
+  ]
+}
