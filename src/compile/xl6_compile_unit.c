@@ -96,7 +96,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_regex_replace_func.c", D(R(NATIVE_HANDLE),R(REGEX_MATCH),R(CLOSURE)), {"XRT_MODULE_REGEX_REPLACE"}},
     {"src/runtime/xl6_regex_replace_func_buffer.c", D(R(REGEX_REPLACE_FUNC)), {"XRT_MODULE_BUFFER"}},
     {"src/runtime/xl6_pattern_core.c", NULL, 0, {"XRT_MODULE_PATTERN", "XRT_MODULE_STRING", "XRT_MODULE_UNICODE_TEXT"}},
-    {"src/runtime/xl6_pattern_options.c", D(R(NATIVE_HANDLE)), {"XRT_MODULE_PATTERN", "XRT_MODULE_STRING", "XRT_MODULE_UNICODE_TEXT"}},
+    {"src/runtime/xl6_pattern_options.c", NULL, 0, {"XRT_MODULE_PATTERN", "XRT_MODULE_STRING", "XRT_MODULE_UNICODE_TEXT"}},
     {"src/runtime/xl6_pattern_match.c", D(R(NATIVE_HANDLE)), {"XRT_MODULE_PATTERN", "XRT_MODULE_STRING", "XRT_MODULE_UNICODE_TEXT"}},
     {"src/runtime/xl6_pattern_builder.c", D(R(NATIVE_HANDLE),R(ARRAY_INPUT)), {"XRT_MODULE_PATTERN", "XRT_MODULE_STRING", "XRT_MODULE_UNICODE_TEXT", "XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_THREAD", "XRT_MODULE_ATOMIC"}},
     {"src/runtime/xl6_time_core.c", D(), {"XRT_MODULE_TIME"}},
@@ -664,7 +664,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_ownership_domain_resource_unicode_validator.c",D(R(OWNERSHIP_CATALOG),R(UNICODE_VALIDATOR)),{NULL}},
     {"src/runtime/xl6_ownership_domain_resource_text_iterator.c",D(R(OWNERSHIP_CATALOG),R(TEXT_ITERATOR)),{NULL}},
     {"src/runtime/xl6_ownership_domain_resource_pattern_core.c",D(R(OWNERSHIP_CATALOG),R(PATTERN_CORE_POLICY)),{NULL}},
-    {"src/runtime/xl6_ownership_domain_resource_pattern_options.c",D(R(OWNERSHIP_CATALOG),R(PATTERN_OPTIONS)),{NULL}},
+    {"src/runtime/xl6_ownership_domain_resource_pattern_options.c",D(R(OWNERSHIP_CATALOG),R(PATTERN_OPTIONS_POLICY)),{NULL}},
     {"src/runtime/xl6_ownership_domain_resource_deflater.c",D(R(OWNERSHIP_CATALOG),R(COMPRESS_DEFLATER)),{NULL}},
     {"src/runtime/xl6_ownership_domain_resource_inflater.c",D(R(OWNERSHIP_CATALOG),R(COMPRESS_INFLATER)),{NULL}},
     {"src/runtime/xl6_ownership_domain_resource_template.c",D(R(OWNERSHIP_CATALOG),R(TEMPLATE_CORE)),{NULL}},
@@ -1108,6 +1108,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_ownership_policy_regex_core.c", D(R(REGEX_CORE),R(NATIVE_HANDLE),R(FOREIGN_ERROR)), {NULL}},
     {"src/runtime/xl6_regex_test.c", D(R(REGEX_CORE)), {"XRT_MODULE_REGEX_MATCH"}},
     {"src/runtime/xl6_ownership_policy_pattern_core.c", D(R(PATTERN_CORE),R(NATIVE_HANDLE),R(FOREIGN_ERROR)), {NULL}},
+    {"src/runtime/xl6_ownership_policy_pattern_options.c", D(R(PATTERN_OPTIONS),R(NATIVE_HANDLE),R(FOREIGN_ERROR)), {NULL}},
 };
 _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) == XL6_ARTIFACT_RUNTIME_COUNT,
     "Every resident component needs one dependency descriptor");

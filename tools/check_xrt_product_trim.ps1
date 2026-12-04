@@ -62,6 +62,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "pattern_options_native_local"
+        Source = "test\cases\stdlib_pattern_options_local_trim.xl"
+        Required = @("XRT_MODULE_PATTERN")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_REGEX_CORE")
+        RequiredGeneratedC = @("xl6PatternOptionsCreateV1(", "xl6PatternCreateOptionsV1(void*", "xl6PatternOptionsDestroyV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6PatternOptionsHandlePolicyV1Get(", "xl6PatternHandlePolicyV1Get(", "xl6PatternMatchCreateV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "process_exec"
         Source = "test\cases\xlir_process_exec_bridge.xl"
         Required = @("XRT_MODULE_PROCESS_RUN")

@@ -1717,7 +1717,8 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
              xl6StdlibTextEquals(declaration->text, "IoReader") ||
              xl6StdlibTextEquals(declaration->text, "DateTime") ||
              xl6StdlibTextEquals(declaration->text, "Regex") ||
-             xl6StdlibTextEquals(declaration->text, "Pattern"))) {
+             xl6StdlibTextEquals(declaration->text, "Pattern") ||
+             xl6StdlibTextEquals(declaration->text, "PatternOptions"))) {
             declaration->flags |= XL6_AST_FLAG_STDLIB_LOCAL_OWNER;
         } else if (declaration->kind == XL6_AST_FUNC && declaration->childCount) {
             const char* name = declaration->children[0]->text;

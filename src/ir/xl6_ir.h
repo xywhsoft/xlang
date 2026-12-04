@@ -73,7 +73,8 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_LOCAL_READER,
     XL6_IR_TYPE_LOCAL_DATETIME,
     XL6_IR_TYPE_LOCAL_REGEX,
-    XL6_IR_TYPE_LOCAL_PATTERN
+    XL6_IR_TYPE_LOCAL_PATTERN,
+    XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -511,7 +512,8 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_LOCAL_READER_PTR,
     XL6_IR_C_ABI_LOCAL_DATETIME_PTR,
     XL6_IR_C_ABI_LOCAL_REGEX_PTR,
-    XL6_IR_C_ABI_LOCAL_PATTERN_PTR
+    XL6_IR_C_ABI_LOCAL_PATTERN_PTR,
+    XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -8385,7 +8387,8 @@ typedef struct XL6_IrLocalStreamCall {
     const XL6_IrNode* message;
     XL6_IrTypeKind ownerKind;
     XL6_IrNodeId localTimeArgument;
-    bool omitNullPatternTag;
+    size_t omittedArgumentPlusOne;
+    XL6_IrNodeId patternOptionsArgument;
 } XL6_IrLocalStreamCall;
 static inline int xl6IrRuntimeOpIsLocalStream(XL6_IrRuntimeOp op)
 {
@@ -8394,7 +8397,7 @@ static inline int xl6IrRuntimeOpIsLocalStream(XL6_IrRuntimeOp op)
 static inline bool xl6IrLocalOwnerIsLeaf(XL6_IrTypeKind kind)
 {
     return kind == XL6_IR_TYPE_LOCAL_DATETIME || kind == XL6_IR_TYPE_LOCAL_REGEX ||
-        kind == XL6_IR_TYPE_LOCAL_PATTERN;
+        kind == XL6_IR_TYPE_LOCAL_PATTERN || kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS;
 }
 
 static inline int xl6IrRuntimeOpIsLocalOwner(XL6_IrRuntimeOp op)
@@ -8406,6 +8409,7 @@ static inline int xl6IrRuntimeOpIsLocalOwnerCreate(XL6_IrRuntimeOp op)
 {
     return op == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN || op == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE;
 }
+bool xl6IrLocalPatternOptionsAvailable(const XL6_IrModule*, XL6_IrNodeId);
 const char* xl6IrLocalStreamReadSpanSymbol(const XL6_IrLocalStreamCall*);
 int xl6IrLocalStreamCallGet(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);
 XL6_IrNodeId xl6IrLocalStreamInitializer(const XL6_IrModule*, XL6_IrNodeId);

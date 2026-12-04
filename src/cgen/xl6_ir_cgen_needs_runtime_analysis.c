@@ -35,6 +35,8 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                 needs->needsLocalRegex = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_PATTERN) {
                 needs->needsLocalPattern = 1;
+            } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS) {
+                needs->needsLocalPatternOptions = 1;
             } else {
                 if (call.ownerKind == XL6_IR_TYPE_LOCAL_READER) needs->needsLocalReader = 1;
                 else needs->needsLocalWriter = 1;

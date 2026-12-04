@@ -31,17 +31,17 @@ static XL6_IrNodeId xl6IrLocalPatternReturned(
 }
 
 static bool xl6IrLocalPatternForward(const XL6_IrModule* module, const XL6_IrCallSite* site,
-    const XL6_IrNode* params, const XL6_IrCallTarget* native, size_t offset, bool skipTag)
+    const XL6_IrNode* params, const XL6_IrCallTarget* native, size_t offset, size_t omitPlusOne)
 {
     if (!site || !params || !native || !native->parameterTypes ||
         site->dispatchKind != XL6_IR_CALL_DISPATCH_DIRECT ||
         site->receiverGate != XL6_IR_CALL_RECEIVER_UNCONDITIONAL ||
         site->variadicAbi != XL6_IR_CALL_VARIADIC_NONE || site->argumentCount != site->fixedParameterCount ||
-        site->argumentCount + (skipTag ? 1 : 0) != params->childCount ||
+        site->argumentCount + (omitPlusOne != 0) != params->childCount ||
         site->argumentCount + offset != native->parameterCount) return false;
     for (size_t p = 0; p < site->argumentCount; ++p) {
         const XL6_IrNode* param = xl6IrNodeGet(module,
-            xl6IrLocalStreamChild(module, params, p + (skipTag && p != 0)));
+            xl6IrLocalStreamChild(module, params, p + (omitPlusOne && p + 1 >= omitPlusOne)));
         const XL6_IrCallArgument* binding = xl6IrCallSiteEvaluationArgument(module, site, p);
         const XL6_IrNode* value = binding ? xl6IrNodeGet(module, binding->expression) : NULL;
         if (!param || !binding || binding->parameter != p || binding->source != XL6_IR_CALL_ARGUMENT_EXPLICIT ||
@@ -59,14 +59,14 @@ static bool xl6IrLocalPatternReceiver(const XL6_IrModule* module,
         xl6IrClassFieldForMemberAbi(module, member) == field;
 }
 
-static bool xl6IrLocalPatternArguments(const XL6_IrModule* module, const XL6_IrCallSite* site, bool skipTag)
+static bool xl6IrLocalPatternArguments(const XL6_IrModule* module, const XL6_IrCallSite* site, size_t omitPlusOne)
 {
     bool nullTag = false;
     for (size_t p = 0; p < site->argumentCount; ++p) {
         const XL6_IrCallArgument* binding = xl6IrCallSiteEvaluationArgument(module, site, p);
         const XL6_IrNode* value = binding ? xl6IrNodeGet(module, binding->expression) : NULL;
         if (!value || binding->parameter >= site->argumentCount) return false;
-        if (skipTag && binding->parameter == 1) {
+        if (binding->parameter + 1 == omitPlusOne) {
             if (value->sourceKind != XL6_AST_NULL || value->childCount) return false;
             nullTag = true;
         } else if (binding->source == XL6_IR_CALL_ARGUMENT_DEFAULT) {
@@ -76,38 +76,43 @@ static bool xl6IrLocalPatternArguments(const XL6_IrModule* module, const XL6_IrC
             if (!value || value->sourceKind != XL6_AST_INT || value->childCount) return false;
         }
     }
-    return !skipTag || nullTag;
+    return !omitPlusOne || nullTag;
 }
 
 static const XL6_IrCallTarget* xl6IrLocalPatternFactory(const XL6_IrModule* module,
-    const XL6_IrCallSite* site, const XL6_IrCallTarget* target, const XL6_IrClassField* code)
+    XL6_IrLocalStreamCall* call, const XL6_IrClassField* code)
 {
-    if (site->argumentCount != 3 || !xl6IrLocalPatternArguments(module, site, true)) return NULL;
+    const XL6_IrCallSite* site = call->site;
+    const XL6_IrCallTarget* target = call->target;
+    if (site->argumentCount != 3 && site->argumentCount != 4) return NULL;
+    const bool hasOptions = site->argumentCount == 4;
+    const size_t tagIndex = hasOptions ? 2 : 1;
+    if (!xl6IrLocalPatternArguments(module, site, tagIndex + 1)) return NULL;
     const XL6_IrCallTarget* ctor = target;
     if (site->callKind != XL6_SEM_CALL_CONSTRUCTOR) {
         const XL6_IrNode* wrap = xl6IrNodeGet(module, target->declaration);
         if (!wrap || !(wrap->flags & XL6_AST_FLAG_STDLIB_LOCAL_OWNER) ||
             target->kind != XL6_IR_CALL_TARGET_INTERNAL || target->returnType != site->resultType ||
-            target->parameterCount != 3) return NULL;
+            target->parameterCount != site->argumentCount) return NULL;
         const XL6_IrCallSite* forwarded = xl6IrCallSiteGet(module, xl6IrLocalPatternReturned(module, wrap));
         if (!forwarded || forwarded->callKind != XL6_SEM_CALL_CONSTRUCTOR || forwarded->receiver ||
             forwarded->resultType != site->resultType) return NULL;
         ctor = xl6IrCallTargetGet(module, forwarded->targetSymbol);
         if (!xl6IrLocalPatternForward(module, forwarded,
-                xl6IrNodeGet(module, xl6IrLocalStreamChild(module, wrap, 1)), ctor, 1, false)) return NULL;
+                xl6IrNodeGet(module, xl6IrLocalStreamChild(module, wrap, 1)), ctor, 1, 0)) return NULL;
     }
-    if (!ctor || ctor->kind != XL6_IR_CALL_TARGET_INTERNAL || ctor->parameterCount != 4 ||
+    if (!ctor || ctor->kind != XL6_IR_CALL_TARGET_INTERNAL || ctor->parameterCount != site->argumentCount + 1 ||
         !ctor->parameterTypes || ctor->parameterTypes[0] != site->resultType) return NULL;
 
     const XL6_IrNode* decl = xl6IrNodeGet(module, ctor->declaration);
     const XL6_IrNode* params = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 0));
     const XL6_IrNode* body = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 1));
     if (!decl || decl->sourceKind != XL6_AST_CREATE || decl->childCount != 2 ||
-        !params || params->childCount != 3 || !body || body->kind != XL6_IR_NODE_BLOCK || body->childCount != 2)
+        !params || params->childCount != site->argumentCount || !body || body->kind != XL6_IR_NODE_BLOCK || body->childCount != 2)
         return NULL;
     const XL6_IrNode* init = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, body, 0));
     const XL6_IrNode* tagSet = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, body, 1));
-    const XL6_IrNode* tagParam = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, 1));
+    const XL6_IrNode* tagParam = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, tagIndex));
     const XL6_IrNode* tag = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, tagSet, 1));
     if (!init || init->sourceKind != XL6_AST_ASSIGN || init->childCount != 2 ||
         !tagSet || tagSet->sourceKind != XL6_AST_ASSIGN || tagSet->childCount != 2 ||
@@ -120,9 +125,23 @@ static const XL6_IrCallTarget* xl6IrLocalPatternFactory(const XL6_IrModule* modu
     const XL6_IrCallSite* creation = xl6IrCallSiteGet(module, xl6IrLocalStreamChild(module, init, 1));
     const XL6_IrCallTarget* native = creation ? xl6IrCallTargetGet(module, creation->targetSymbol) : NULL;
     if (!creation || creation->receiver || creation->resultType != code->type ||
-        !xl6IrLocalOwnerNativeFactory(module, native, XL6_IR_TYPE_LOCAL_PATTERN) ||
+        !xl6IrLocalOwnerNativeFactory(module, native, XL6_IR_TYPE_LOCAL_PATTERN, hasOptions ? 1 : 0) ||
         native->returnType != code->type ||
-        !xl6IrLocalPatternForward(module, creation, params, native, 0, true)) return NULL;
+        !xl6IrLocalPatternForward(module, creation, params, native, 0, tagIndex + 1)) return NULL;
+    if (hasOptions) {
+        const XL6_IrTypeId optionsType = native->parameterTypes[0];
+        const XL6_IrClassField* field = xl6IrResidentNativeResourceField(
+            module, optionsType, "xl6PatternOptionsDestroyV1");
+        if (!field || xl6IrLocalStreamClass(module, optionsType) != XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS ||
+            xl6IrCallTargetNativeClassPhysicalField(module, native, 0) != field) return NULL;
+        for (size_t p = 0; p < site->argumentCount; ++p) {
+            const XL6_IrCallArgument* arg = xl6IrCallSiteEvaluationArgument(module, site, p);
+            if (arg && arg->parameter == 0 && arg->source == XL6_IR_CALL_ARGUMENT_EXPLICIT)
+                call->patternOptionsArgument = arg->expression;
+        }
+        if (!call->patternOptionsArgument) return NULL;
+    }
+    call->omittedArgumentPlusOne = tagIndex + 1;
     return native;
 }
 
@@ -130,7 +149,7 @@ static const XL6_IrCallTarget* xl6IrLocalPatternMethod(const XL6_IrModule* modul
     const XL6_IrCallSite* site, const XL6_IrCallTarget* target, const XL6_IrClassField* code)
 {
     if (target->kind != XL6_IR_CALL_TARGET_INTERNAL || !target->parameterLifetimes ||
-        !xl6IrLocalPatternArguments(module, site, false)) return NULL;
+        !xl6IrLocalPatternArguments(module, site, 0)) return NULL;
     const XL6_IrNode* decl = xl6IrNodeGet(module, target->declaration);
     const XL6_IrCallSite* forwarded = xl6IrCallSiteGet(module, xl6IrLocalPatternReturned(module, decl));
     const XL6_IrCallTarget* native = forwarded ? xl6IrCallTargetGet(module, forwarded->targetSymbol) : NULL;
@@ -139,6 +158,6 @@ static const XL6_IrCallTarget* xl6IrLocalPatternMethod(const XL6_IrModule* modul
         !xl6IrLocalPatternReceiver(module, xl6IrNodeGet(module, forwarded->receiver), code,
             target->parameterLifetimes[0].sourceSymbol) ||
         !xl6IrLocalPatternForward(module, forwarded,
-            xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 1)), native, 1, false)) return NULL;
+            xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 1)), native, 1, 0)) return NULL;
     return xl6IrLocalLeafMethod(module, native, XL6_IR_TYPE_LOCAL_PATTERN);
 }

@@ -27,7 +27,8 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     if (!resultType) return 0;
     xl6OutputPrintf(out, "    { extern %s %s(", resultType, call.native->cName);
     for (size_t n = 0; n < instruction->operandCount; ++n) {
-        const char* type = !open && n == 0 ? "void*" : xl6IrCgenType(module, call.native->parameterTypes[n]);
+        const char* type = n == 0 && (!open || call.patternOptionsArgument) ? "void*" :
+            xl6IrCgenType(module, call.native->parameterTypes[n]);
         const XL6_IrType* parameter = xl6IrTypeGet(&module->types, call.native->parameterTypes[n]);
         if (parameter && parameter->cAbi == XL6_IR_C_ABI_MANAGED_BYTES) type = "const xvalue*";
         if (!type) return 0;

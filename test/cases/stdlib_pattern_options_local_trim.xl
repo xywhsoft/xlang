@@ -1,0 +1,16 @@
+func configured(string text) as bool
+    auto options = PatternOptions(".", maxPatterns = 4)
+    assert options.separators == "."
+    assert options.maxPatterns == 4
+
+    auto first = pattern.compile(options, "one.{part}")
+    auto second = Pattern(options, "two.{part}", tag = null)
+    assert first.separators == "." and second.separators == "."
+    return first.test(text) and second.first(text) == -1
+end
+
+assert configured("one.word")
+assert not configured("one.word.two")
+assert PatternOptions(".", maxPatternBytes = 128).maxPatternBytes == 128
+assert pattern.compile(expression = "foo.{item}", options = PatternOptions(".")).test("foo.bar")
+assert Pattern(PatternOptions("."), "foo.{item}").first("foo.bar") == 0
