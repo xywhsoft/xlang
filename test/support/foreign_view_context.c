@@ -59,11 +59,17 @@ static void scopes(void)
     assert(!xl6ForeignContextGetV1(XL6_FOREIGN_CONTEXT_VIEW_CALLS_V1));
     assert(xl6ForeignViewReleaseV1(root));
 }
+typedef struct WorkerScopes {
+    XL6_ForeignCallbackScopeV1* callback;
+    XL6_ForeignViewCallV1* call;
+} WorkerScopes;
 static int32 worker(void* raw)
 {
-    XL6_ForeignCallbackScopeV1* outer=raw;
+    const WorkerScopes* outer=raw;
     assert(!xl6ForeignCallbackActiveV1() && !xl6ForeignContextGetV1(XL6_FOREIGN_CONTEXT_VIEW_CALLS_V1));
-    assert(!xl6ForeignCallbackLeaveV1(outer));xrtClearError();
+    assert(!xl6ForeignCallbackLeaveV1(outer->callback));xrtClearError();
+    assert(!xl6ForeignViewCallEndV1(outer->call));
+    assert(xrtErrorKind(xrtGetError())==XERR_STATE);xrtClearError();
     for(unsigned i=0;i<1000;++i){
         XL6_ForeignCallbackScopeV1 callback={0};XL6_ForeignCallContextV1 call={0};
         assert(xl6ForeignCallbackEnterV1(&callback) && xl6ForeignContextCallEnterV1(&call,NULL));
@@ -76,10 +82,17 @@ static void threads(void)
 {
     XL6_ForeignCallbackScopeV1 callback={0};XL6_ForeignCallContextV1 call={0};
     assert(xl6ForeignCallbackEnterV1(&callback) && xl6ForeignContextCallEnterV1(&call,NULL));
-    xthread* workers[4];for(unsigned i=0;i<4;++i){workers[i]=xrtThreadCreate(worker,&callback,0);assert(workers[i]);}
+    Native* raw=native_create();
+    XL6_ForeignView* root=xl6ForeignViewCreateRootV1(raw,&rootDescriptor,NULL);
+    XL6_ForeignViewCallV1 active={0};NativeScope storage={0};
+    assert(root && xl6ForeignViewCallBeginV1(root,&active,&storage,sizeof(storage)));
+    WorkerScopes scopes={&callback,&active};
+    xthread* workers[4];for(unsigned i=0;i<4;++i){workers[i]=xrtThreadCreate(worker,&scopes,0);assert(workers[i]);}
     for(unsigned i=0;i<4;++i){assert(xrtThreadWait(workers[i])==XWAIT_OK);xrtThreadDestroy(workers[i]);}
     assert(xl6ForeignCallbackActiveV1() && xl6ForeignContextCallContainsV1(&call));
+    assert(raw->depth==1 && xl6ForeignViewCallEndV1(&active) && raw->depth==0);
     xl6ForeignContextCallLeaveV1(&call);assert(xl6ForeignCallbackLeaveV1(&callback));
+    assert(xl6ForeignViewReleaseV1(root));
 }
 #if defined(_WIN32)
 typedef struct FiberState {

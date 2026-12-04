@@ -9,6 +9,13 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#if defined(_WIN32)
+#include <windows.h>
+/* The pinned Windows XRT uses this same OS identifier. */
+#define VIEW_THREAD_ID() ((uint64)GetCurrentThreadId())
+#else
+#define VIEW_THREAD_ID() xrtThreadCurrentId()
+#endif
 
 /* Native binding pins are actual owning slots, separate from language value
  * references and temporary physical pins. The root directory is nonowning;
@@ -109,10 +116,12 @@ static bool viewCalls(void)
 static bool viewIsDraining(void)
 { return xl6ForeignContextGetV1(XL6_FOREIGN_CONTEXT_VIEW_DRAINING_V1)!=NULL; }
 
+#define VIEW_MUTATION_BEGIN(scope) do { if (!xrtOwnershipMutationBegin(scope)) abort(); } while (0)
+#define VIEW_MUTATION_END(scope) do { if (!xrtOwnershipScopeEnd(scope)) abort(); } while (0)
 static void viewMutationBegin(xrtownershipscope* scope)
-{ if (!xrtOwnershipMutationBegin(scope)) abort(); }
+{ VIEW_MUTATION_BEGIN(scope); }
 static void viewMutationEnd(xrtownershipscope* scope)
-{ if (!xrtOwnershipScopeEnd(scope)) abort(); }
+{ VIEW_MUTATION_END(scope); }
 static void viewLockEnter(void)
 { while (xrtAtomic32Exchange(&viewLock,1,XMEMORY_ACQUIRE)) xrtThreadYield(); }
 static void viewLockLeave(void)
@@ -120,7 +129,7 @@ static void viewLockLeave(void)
 static XL6_ForeignView* viewRoot(XL6_ForeignView* view)
 { return view->owner ? view->owner : view; }
 static bool viewThreadAdmits(const XL6_ForeignView* root)
-{ return !root->thread || root->thread==xrtThreadCurrentId(); }
+{ return !root->thread || root->thread==VIEW_THREAD_ID(); }
 static bool viewThreadNeutral(const XL6_ForeignViewDescriptorV1* d)
 { return d && (d->flags&XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF)!=0; }
 static bool viewObservationOnly(const XL6_ForeignView* view)
@@ -665,10 +674,10 @@ static bool viewEndPinnedCall(XL6_ForeignView* view,XL6_ForeignView* root,
     XL6_ForeignCallContextV1* execution)
 {
     if (!xl6ForeignContextCallContainsV1(execution)) abort();
-    xrtownershipscope mutation={0}; viewMutationBegin(&mutation);
+    xrtownershipscope mutation={0}; VIEW_MUTATION_BEGIN(&mutation);
     if (!VIEW_FETCH_SUB32(&root->active,1,XMEMORY_ACQ_REL)) abort();
     bool released=viewTryDropNonfinal(view);
-    viewMutationEnd(&mutation);
+    VIEW_MUTATION_END(&mutation);
     if (!released) {
         XL6_ForeignView* owner=NULL;
         viewDrop(view,&owner);
@@ -700,18 +709,19 @@ bool xl6ForeignViewCallBeginV1(XL6_ForeignView* view,XL6_ForeignViewCallV1* scop
         scope->execution.self || scope->execution.older || scope->execution.newer || scope->execution.owner) {
         xrtSetErrorKind(XERR_ARGUMENT); return false;
     }
-    XL6_ForeignView* root=viewRoot(view);
+    XL6_ForeignView* root=view->owner;
+    if (!root) root=view;
     const XL6_ForeignViewDescriptorV1* d=&root->descriptor;
     uint64 thread=root->thread;
     /* Descriptor admission verifies a nonzero power-of-two alignment. */
-    if ((thread && thread!=xrtThreadCurrentId()) || bytes!=d->callBytes ||
+    if ((thread && thread!=VIEW_THREAD_ID()) || bytes!=d->callBytes ||
         (d->CallBegin ? !storage || ((uintptr_t)storage & (d->callAlignment-1)) : storage!=NULL)) {
         xrtSetErrorKind(XERR_STATE); return false;
     }
     if(VIEW_LOAD32(&root->callbackFailed,XMEMORY_ACQUIRE) && !viewCheckPendingCallbackFailure(root))return false;
     if(!xl6ForeignContextCallEnterV1(&scope->execution,root))return false;
     bool separateRoot=root!=view;
-    xrtownershipscope mutation={0}; viewMutationBegin(&mutation);
+    xrtownershipscope mutation={0}; VIEW_MUTATION_BEGIN(&mutation);
     if (!thread) viewLockEnter();
     bool ok=!root->unadopted && !root->closeRequesting && !root->claim && !root->prepared && root->raw &&
         !view->cleared && !VIEW_LOAD32(&root->closing,XMEMORY_ACQUIRE) &&
@@ -724,7 +734,7 @@ bool xl6ForeignViewCallBeginV1(XL6_ForeignView* view,XL6_ForeignViewCallV1* scop
         if (ok) VIEW_FETCH_ADD32(&root->active,1,XMEMORY_RELAXED);
     }
     if (!thread) viewLockLeave();
-    viewMutationEnd(&mutation);
+    VIEW_MUTATION_END(&mutation);
     if (!ok) { xl6ForeignContextCallLeaveV1(&scope->execution);xrtSetErrorKind(XERR_STATE); return false; }
     if (d->CallBegin && !d->CallBegin(root->raw,storage)) {
         viewEndPinnedCall(view,root,&scope->execution);
@@ -809,13 +819,13 @@ static bool viewReleaseRequested(XL6_ForeignView* view,XL6_ForeignView* root)
 static bool viewCallEndRootPin(XL6_ForeignView* root)
 {
     xrtownershipscope mutation={0};
-    viewMutationBegin(&mutation);
+    VIEW_MUTATION_BEGIN(&mutation);
     if (!VIEW_FETCH_SUB32(&root->active,1,XMEMORY_ACQ_REL)) abort();
     /* Keep the ordinary root epilogue inline for TinyCC. */
     uint64 refs=VIEW_LOAD64(&root->references,XMEMORY_RELAXED);
     bool released=refs>1 && VIEW_COMPARE_EXCHANGE64(&root->references,&refs,refs-1,
         XMEMORY_ACQ_REL,XMEMORY_RELAXED);
-    viewMutationEnd(&mutation);
+    VIEW_MUTATION_END(&mutation);
     return released;
 }
 
@@ -824,13 +834,13 @@ bool xl6ForeignViewCallEndV1(XL6_ForeignViewCallV1* scope)
     if (!scope) { xrtSetErrorKind(XERR_ARGUMENT); return false; }
     if (!scope->self && !scope->view && !scope->root && !scope->raw && !scope->nativeStorage &&
         !scope->execution.self && !scope->execution.older && !scope->execution.newer && !scope->execution.owner) return true;
-    if (scope->self!=scope || !scope->view || !scope->root ||
-        !viewThreadAdmits(scope->root) || !xl6ForeignContextCallContainsV1(&scope->execution)) {
+    XL6_ForeignView* root=scope->root;
+    if (scope->self!=scope || !scope->view || !root ||
+        (root->thread && root->thread!=VIEW_THREAD_ID()) || !xl6ForeignContextCallContainsV1(&scope->execution)) {
         xrtSetErrorKind(XERR_STATE); return false;
     }
     xl6ForeignScopeExpireOwnerV2(scope);
     XL6_ForeignView* view=scope->view;
-    XL6_ForeignView* root=scope->root;
     void* storage=scope->nativeStorage;
     scope->self=NULL;scope->view=NULL;scope->root=NULL;scope->raw=NULL;scope->nativeStorage=NULL;
     bool rootOnly=view==root && !root->descriptor.CallEnd;
