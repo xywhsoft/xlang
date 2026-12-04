@@ -1,0 +1,10 @@
+import xacme
+
+export "xacme_delivery_check" func checkAcme() as c_int
+    auto credentials = xacme.CfConfig()
+    credentials.ApiToken = "local-fixture"
+    auto provider = xacme.DnsProvider.Cf(credentials)
+    bool accepted = provider.Validate() and xacme.DnsProvider.Count() == 5
+    if not provider.Unit() then return c_int(2) end
+    return accepted ? c_int(0) : c_int(1)
+end

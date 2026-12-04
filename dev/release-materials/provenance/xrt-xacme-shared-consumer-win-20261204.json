@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-04",
+  "scope": "downstream XACME xlang shared module loaded and exercised by a native Windows host",
+  "installedInDefaultRuntime": false,
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "toolchainSha256": {
+    "xl.exe": "04425a0f32782d2c36085d5a3d17c484860d2f998477a0a40389b7ef56af0775",
+    "xl.dll": "aee4a0bee70e2747dd25ccb33da658ae88a8c3058b332d35c7af724794c64818",
+    "xlc.dll": "d7dc03f2da4eb363b6711349769bbb9aed376f573a69467526b407aed7af4bea"
+  },
+  "matchedRuntimeReceipt": {
+    "path": "dev/release-materials/provenance/xrt-xacme-default-win-candidate-20261204.json",
+    "sha256": "a043f4103244a531cb476c951bf073bc335f5df9e31b963b308386fbf87eb246"
+  },
+  "evidence": {
+    "path": "build/xac-h955/build/xacme-shared-win-qualified/checks.json",
+    "sha256": "c05b0dd0172d9cd9b15b0708df710cf21aea3d25a8da1cb618e52143861fc3c8"
+  },
+  "inputReport": {
+    "path": "build/xac-h955/build/xacme-shared-win-qualified/shared-inputs.json",
+    "sha256": "4dbb38714590fc9d701241bc3f5319111828bf8cb50ac37a5aa26c9934434bb2"
+  },
+  "consumer": {
+    "path": "build/xac-h955/build/xacme-shared-win-qualified/xacme-consumer.dll",
+    "sha256": "9ef13a7c5bf08161664cdd40e5c2b1bc1b002ec3396bb100f7b5b91d2846acd8"
+  },
+  "driverSource": {
+    "path": "lib/bindings/xacme/test/ffi_export.xl",
+    "sha256": "c9b564fda101ea988178112238da868116108477235f0a65c68b6ad579c15cfb"
+  },
+  "passed": [
+    "default import",
+    "native host module init",
+    "two exported calls",
+    "checked unit",
+    "unload"
+  ],
+  "pending": [
+    "independent native XACME package linkage variants",
+    "Linux shared consumer"
+  ]
+}
