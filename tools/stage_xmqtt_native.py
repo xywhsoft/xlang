@@ -37,6 +37,7 @@ def build_variants(package, sdk, work):
     shutil.copy2(HOSTED / "xmqtt_native_host.h", package / "include/xmqtt_native_host.h")
     shutil.copy2(HOSTED / "bootstrap.c", package / "native/host_bootstrap.c")
     shutil.copy2(HOSTED / "bootstrap.xl", package / "src/host_bootstrap.xl")
+    shutil.copytree(HOSTED / "examples", package / "examples", dirs_exist_ok=True)
 
     env = dict(os.environ)
     windows = os.name == "nt"
@@ -82,7 +83,8 @@ def build_variants(package, sdk, work):
         raise ValueError("the shared object has an unexpected export table")
 
     runtime["cSources"].remove("native/xmqtt.c")
-    runtime["xlSources"].append("src/host_bootstrap.xl")
+    runtime["cSources"].append("native/journal_worker.c")
+    runtime["xlSources"] += ["src/journal_worker.xl", "src/host_bootstrap.xl"]
     static = deepcopy(manifest)
     static_dir = package / "native/static"
     static_dir.mkdir()

@@ -1,0 +1,39 @@
+import xmqtt
+
+func main(...) as int
+    auto store = file.temp("", "xmqtt-credit-demo-", ".wal")
+    auto journal = xmqtt.Journal.allocate()
+    auto journalConfig = xmqtt.Journal.defaults()
+    journalConfig.Generation = uint64(1)
+    assert(journal.initialize(store, journalConfig, b"demo/limited") == xmqtt.XMQTT_JOURNAL_DONE)
+
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    auto config = xmqtt.JournalWorker.defaults()
+    config.MaxObjects = c_size(1)
+    auto worker = xmqtt.JournalWorker.allocate()
+    worker.attach(pool, journal, config)
+    journal.close()
+
+    auto commit = xmqtt.JournalCommit.allocate()
+    auto observer = xmqtt.JournalCommit.allocate()
+    assert(worker.appendAsync(b"kept", commit, int64(5000)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+    assert(commit.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    commit.retainInto(observer)
+    commit.clear()
+    assert(worker.appendAsync(b"over budget", commit) == xmqtt.XMQTT_JWORK_OVERLOADED)
+    println("retained result count", worker.info().Objects)
+
+    worker.stop()
+    assert(worker.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    bytes saved = observer.copyPayload()
+    observer.clear()
+    assert(worker.info().Objects == 0 and saved == b"kept")
+    println("released result count", worker.info().Objects)
+    worker.close()
+    pool.close()
+    store.close()
+    commit.close()
+    observer.close()
+    return 0
+end

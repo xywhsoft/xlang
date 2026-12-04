@@ -1,4 +1,4 @@
-# xmqtt 报文、连接协商与会话源码候选
+# xmqtt 报文、会话与日志候选
 
 本包复用锁定的 `xmqtt_wire`、`xmqtt_properties`、`xmqtt_packet`、双版本 codec、`xmqtt_negotiation` 和 `xmqtt_session`。它实现 MQTT 5.0 与 3.1.1 的线协议、报文编解码、连接协商与内存会话，以及 MQTT 5.0 的属性段。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
 
@@ -133,6 +133,26 @@ CRC 用于检测损坏。调用方负责存储防篡改、避免回退、保存�
 
 `append` 在调用线程执行同步文件操作，适合专用存储线程。它写入数据、同步、写入两个提交见证并再次同步。成功给出已提交序号。返回 `IO` 时查看 `info().Effect` 可知未提交。返回 `UNCERTAIN` 时事务可能已经提交，需关闭并重新打开日志验证实际结果。两种失败都会使当前日志进入 `POISONED`。需要抛出最近一次操作保存的原生诊断时调用 `raiseError`。日志载荷由应用解释，文件的发布、排他锁、鉴权和应用级事务边界由调用方处理。
 
+## 异步日志工作线程
+
+由 `tools/stage_xmqtt_native.py` 构建的 Windows x64、Linux x64 候选包提供以下接口。JIT 采用 DLL 或 SO，独立 AOT 可选择原生静态归档或动态库。源码包保留同步日志入口，工作线程依赖操作系统加载器处理原生线程局部存储。
+
+| 上游接口 | xlang 接口 |
+| --- | --- |
+| `xmqttJournalWorkerConfigInit` | `JournalWorker.defaults` |
+| `xmqttJournalWorkerCreate` | `JournalWorker.allocate` 后用 `attach(pool, journal, config)` 转移就绪日志 |
+| `xmqttJournalWorkerAppendAsync` | `appendAsync(data, commit, timeout)` 返回接纳、过载、已停止或错误 |
+| `xmqttJournalWorkerInfo` | `info` 返回计数、资源占用和最近实际完成的日志状态 |
+| `xmqttJournalWorkerClose`、`xmqttJournalWorkerWaitFor`、`xmqttJournalWorkerDestroy` | `stop`、`waitFor`、`close` |
+
+`JournalPool.allocate().start(threads, queueLimit, stackSize)` 创建调用方管理的原生执行池。一座池可供多个日志工作线程使用。`attach` 成功后，日志及其保存的文件引用一并转移，原 `Journal` 只需关闭。失败可继续操作原日志并重试。任一 `JournalWorker` 仍在使用时，关闭语言侧 `JournalPool` 只释放本次持有的引用。需要主动停止接纳或取消调度时，调用池的 `stop` 或 `cancel`。工作线程释放文件后才能关闭原 `File`，持有期间调用方应独占文件并避免同时读写。
+
+`JournalCommit` 是可复用的原生提交结果槽。只有接纳成功才替换上一份 Future，投递前的错误可用 `raiseAdmissionError` 读取。`poll` 返回 `0` 表示当前没有可读结果，`1` 表示可读取提交状态及其字段，原生结果异常时按检查调用报告。`waitFor` 返回等候状态，计时单位为毫秒，`-1` 表示无限等候。结果的 `Status`、`Effect` 和序号分别描述请求结果与实际提交事实，活动追加可能在取消或超时后完成。`raiseCause` 可读取可用的原生原因。`copyPayload` 显式复制原生载荷，空载荷是有效结果。最后一个槽清空或关闭后，原生结果计入的配额随实际 Future 销毁释放。`retainInto` 保留同一 Future 的独立引用，关闭工作线程、池和文件后仍可读取这份结果。清空槽会释放引用，取消操作通过 `cancel` 显式请求。
+
+从用该工具暂存出的匹配运行目录中调用 `xl run`，`extlibs/xmqtt/examples/append_with_a_journal_worker.xl` 展示一次提交及物理退役，输出 `committed 1 11`。接着运行 `extlibs/xmqtt/examples/release_journal_result_credit.xl`，它演示保留结果引起背压，再释放原生配额，依次输出 `retained result count 1` 和 `released result count 0`。
+
+三种受管对象由创建它们的语言线程使用。池内任务继续使用上游线程模型。`JournalPool` 和 `JournalCommit` 分别持有原生 XRT 池和原生 Future。标准库 `TaskPool` 的原生借用仅限同步调用，标准库 `future<T>` 的值表示也与提交结果不同。显式释放对象后，候选包验收覆盖了下游共享库的检查式卸载。 [类型化工作线程验收回执](../../../dev/release-materials/provenance/xrt-xmqtt-typed-worker-candidate-20261205.json)
+
 ## 当前范围
 
-向后还包括客户端传输、重连调度、持久化和服务端接入。当前 `mqtt` 运行包仍提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+持久化状态与检查点、客户端传输和重连调度、服务端接入仍待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

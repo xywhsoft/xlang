@@ -14,6 +14,12 @@ from check_xmqtt_wire import CASES, CODEC_CASES, IMAGE_CASES, JOURNAL_CASES, NEG
 
 
 WORKER_OUTPUT = "xmqtt native worker dispatch and retirement passed"
+TYPED_OUTPUT = "xmqtt typed worker transfer, bounded admission, and result lifetime passed"
+FAULT_OUTPUT = "xmqtt typed worker cancellation, expiry, and allocation rollback passed"
+WORKER_EXAMPLES = {
+    "append_with_a_journal_worker.xl": "committed 1 11",
+    "release_journal_result_credit.xl": "retained result count 1\nreleased result count 0",
+}
 ENGINE_IMPORTS = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
 REGRESSION_CASES = CASES | PROPERTY_CASES | CODEC_CASES | NEGOTIATION_CASES | SESSION_CASES | IMAGE_CASES | JOURNAL_CASES
 
@@ -63,14 +69,27 @@ def check(xl, out, timeout):
     report["hostContract"] = run_command([xl, "run", rebind, peer, bind_peer, *includes, "--native-linkage", "dynamic"],
                                          out, env, "xmqtt native ABI refusal and intact original worker passed")
     print("worker provider rejected an incompatible layout, missing symbol and alternate host", flush=True)
+    typed = PACKAGE / "test/journal_worker_contract.xl"
+    faults = PACKAGE / "test/journal_worker_failures.xl"
+    gate = PACKAGE / "test/worker_gate.c"
+    typed_results = {"jit": {}, "aot": {}, "sharedConsumers": {}, "examples": {}}
+    report["typedWorker"] = typed_results
+    for mode in ("auto", "dynamic"):
+        typed_results["jit"][mode] = {
+            "contract": run_command([xl, "run", typed, "--native-linkage", mode], out, env, TYPED_OUTPUT),
+            "faults": run_command([xl, "run", faults, gate, *includes, "--native-linkage", mode], out, env, FAULT_OUTPUT),
+        }
+    for name, expected in WORKER_EXAMPLES.items():
+        typed_results["examples"][name] = run_command([xl, "run", package / "examples" / name], out, env, expected)
+    print("typed worker and both teaching examples passed in JIT", flush=True)
 
     # Read the actual build receipt and the platform imports to distinguish
     # a statically embedded provider from a coincidentally available DLL/DSO.
-    def build(mode, source, folder, shared=False):
+    def build(mode, source, folder, shared=False, helpers=(peer,)):
         folder.mkdir()
         artifact = folder / (("worker.dll" if windows else "libworker.so") if shared else ("worker.exe" if windows else "worker"))
         inputs = folder / "inputs.json"
-        run_command([xl, "build", source, peer, *includes, "--native-linkage", mode,
+        run_command([xl, "build", source, *helpers, *includes, "--native-linkage", mode,
                      *(["--shared"] if shared else []), "-o", artifact, "--input-report", inputs], folder, env)
         linked = json.loads(inputs.read_bytes())
         paths = {Path(item["path"]).resolve() for item in linked["files"]}
@@ -94,6 +113,12 @@ def check(xl, out, timeout):
         result["stdout"] = run_command([artifact], folder, execute_env, WORKER_OUTPUT)
         report["aot"][mode] = result
         print(f"worker standalone AOT {mode} passed", flush=True)
+        for key, source, helpers, expected in (("contract", typed, (), TYPED_OUTPUT),
+                                                ("faults", faults, (gate,), FAULT_OUTPUT)):
+            artifact, execute_env, result = build(mode, source, out / f"typed-{key}-aot-{mode}", helpers=helpers)
+            result["stdout"] = run_command([artifact], artifact.parent, execute_env, expected)
+            typed_results["aot"].setdefault(mode, {})[key] = result
+        print(f"typed worker standalone AOT {mode} passed", flush=True)
 
     shared_input = out / "worker_export.xl"
     shared_input.write_text(test.read_text(encoding="utf-8").replace(
@@ -114,12 +139,20 @@ retire.argtypes = []
 retire.restype = ctypes.c_int
 assert retire() == 1
 """, encoding="utf-8", newline="\n")
+    typed_input = out / "typed_worker_export.xl"
+    typed_input.write_text(typed.read_text(encoding="utf-8").replace(
+        "func main(...) as int", 'export "xmqtt_check_native_worker" func check() as c_int').replace(
+        "    return 0\n", "    return c_int(0)\n"), encoding="utf-8", newline="\n")
     for mode in ("static", "dynamic"):
         folder = out / f"shared-{mode}"
         artifact, execute_env, result = build(mode, shared_input, folder, shared=True)
         result["stdout"] = run_command([sys.executable, "-B", host, artifact], folder, execute_env, WORKER_OUTPUT)
         report["sharedConsumers"][mode] = result
         print(f"worker downstream shared {mode} passed", flush=True)
+        artifact, execute_env, result = build(mode, typed_input, out / f"typed-shared-{mode}", shared=True, helpers=())
+        result["stdout"] = run_command([sys.executable, "-B", host, artifact], artifact.parent, execute_env, TYPED_OUTPUT)
+        typed_results["sharedConsumers"][mode] = result
+        print(f"typed worker downstream shared {mode} passed", flush=True)
 
     for name, expected in REGRESSION_CASES.items():
         program = PACKAGE / "test" / f"{name}.xl"

@@ -1,14 +1,5 @@
-#include "xlang_xmqtt_journal.h"
-#include <__xl_runtime/xl6_fs_file.h>
+#include "xmqtt_journal_internal.h"
 #include <__xl_runtime/xl6_native_handle.h>
-
-struct XL6XmqttJournal {
-    xmqttjournal* native;
-    xlir_fs_file* file;
-    xmqttjournalrecord current;
-    xerror* error;
-    bool active, hasCurrent, failed;
-};
 
 static bool journalError(xerrkind kind, cstr message)
 {
@@ -101,6 +92,11 @@ static xlir_fs_file* retainFile(xvalue* file)
 
 static xlir_fs_file* acquireFile(const XL6XmqttJournal* value, xvalue* file, xmqttjournalstatus* status)
 {
+    if (value->transferred) {
+        journalError(XERR_STATE, "MQTT journal was transferred to a worker");
+        *status = XMQTT_JOURNAL_STATE;
+        return NULL;
+    }
     if (value->native) {
         journalError(XERR_STATE, "MQTT journal already has a file");
         *status = XMQTT_JOURNAL_STATE;
@@ -157,6 +153,7 @@ int xl6XmqttJournalOpenAtPrefix(XL6XmqttJournal* value, xvalue* file, const XL6X
 
 static bool attached(const XL6XmqttJournal* value)
 {
+    if (value->transferred) return journalError(XERR_STATE, "MQTT journal was transferred to a worker");
     return value->native || journalError(XERR_STATE, "MQTT journal has no open file");
 }
 

@@ -1,0 +1,82 @@
+import xmqtt
+
+func main(...) as int
+    auto store = file.temp("", "xmqtt-worker-", ".wal")
+    auto journal = xmqtt.Journal.allocate()
+    auto journalConfig = xmqtt.Journal.defaults()
+    journalConfig.Generation = uint64(1)
+    assert(journal.initialize(store, journalConfig, b"workers/primary") == xmqtt.XMQTT_JOURNAL_DONE)
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    auto worker = xmqtt.JournalWorker.allocate()
+    auto config = xmqtt.JournalWorker.defaults()
+    assert(config.MaxRequests == 128 and config.MaxObjects == 256 and config.MaxBytes == 4194304)
+    assert(config.MaxTasks == 2 and config.MaxTransactionBytes == 1048576 and config.WorkTransactions == 32)
+    auto invalid = config
+    invalid.Size = c_size(0)
+    bool invalidRefused = false
+    try
+        worker.attach(pool, journal, invalid)
+    catch Error
+        invalidRefused = true
+    end
+    assert(invalidRefused and journal.info().State == xmqtt.XMQTT_JOURNAL_READY)
+    config.MaxObjects = c_size(1)
+    worker.attach(pool, journal, config)
+    auto aliasStatus, unused = journal.append(b"alias")
+    assert(aliasStatus == xmqtt.XMQTT_JOURNAL_STATE and unused == 0)
+    journal.close()
+
+    bool fileHeld = false
+    try
+        store.close()
+    catch Error
+        fileHeld = true
+    end
+    assert(fileHeld and not store.closed)
+    pool.close()
+
+    auto commit = xmqtt.JournalCommit.allocate()
+    auto observer = xmqtt.JournalCommit.allocate()
+    auto empty, emptyInfo = commit.poll()
+    assert(empty == 0 and emptyInfo.DataSize == 0)
+    assert(worker.appendAsync(b"a\0b", commit, int64(5000)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+    assert(commit.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    assert(commit.state() == xmqtt.XMQTT_FUTURE_RESOLVED)
+    commit.retainInto(observer)
+    assert(worker.appendAsync(b"blocked", observer) == xmqtt.XMQTT_JWORK_OVERLOADED)
+    assert(commit.copyPayload() == b"a\0b" and observer.copyPayload() == b"a\0b")
+    commit.clear()
+    assert(worker.info().Objects == 1)
+    bool waitRefused = false
+    try
+        worker.waitFor(int64(0))
+    catch Error error
+        waitRefused = error.message == "Close required before physical wait"
+    end
+    assert(waitRefused)
+    worker.stop()
+    assert(worker.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    assert(worker.appendAsync(b"closed", observer) == xmqtt.XMQTT_JWORK_CLOSED)
+    auto stats = worker.info()
+    assert(stats.Closed and not stats.Failed and not stats.Busy and not stats.Scheduling)
+    assert(stats.Accepted == 1 and stats.Rejected >= 1 and stats.Completed == 1)
+    assert(stats.Tasks == 0 and stats.Requests == 0 and stats.Journal.Sequence == 1)
+    worker.close()
+
+    auto replay = xmqtt.Journal.allocate()
+    assert(replay.open(store, journalConfig, b"workers/primary") == xmqtt.XMQTT_JOURNAL_DONE)
+    auto next, record = replay.next()
+    assert(next == xmqtt.XMQTT_JOURNAL_DONE and record.Size == 3 and replay.copyCurrent() == b"a\0b")
+    replay.close()
+    store.close()
+    auto available, result = observer.poll()
+    assert(available == 1 and result.Status == xmqtt.XMQTT_COMMIT_OK and result.AppendStatus == xmqtt.XMQTT_JOURNAL_DONE)
+    assert(result.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED and result.Sequence == 1 and result.AttemptSequence == 1)
+    assert(result.AppendCalled and not result.HasCause and result.DataSize == 3 and observer.copyPayload() == b"a\0b")
+    observer.raiseCause()
+    observer.close()
+    commit.close()
+    println("xmqtt typed worker transfer, bounded admission, and result lifetime passed")
+    return 0
+end

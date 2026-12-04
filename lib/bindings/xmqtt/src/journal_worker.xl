@@ -1,0 +1,105 @@
+export const c_int XMQTT_JWORK_ERROR = -1
+export const c_int XMQTT_JWORK_ACCEPTED = 0
+export const c_int XMQTT_JWORK_OVERLOADED = 1
+export const c_int XMQTT_JWORK_CLOSED = 2
+
+export const c_uint XMQTT_COMMIT_OK = 0
+export const c_uint XMQTT_COMMIT_TIMEOUT = 1
+export const c_uint XMQTT_COMMIT_CANCELLED = 2
+export const c_uint XMQTT_COMMIT_CLOSED = 3
+export const c_uint XMQTT_COMMIT_LIMIT = 4
+export const c_uint XMQTT_COMMIT_STORAGE = 5
+export const c_uint XMQTT_COMMIT_INITIALIZATION = 6
+export const c_uint XMQTT_COMMIT_INVALID = 7
+
+export const c_int XMQTT_WAIT_ERROR = -1
+export const c_int XMQTT_WAIT_OK = 0
+export const c_int XMQTT_WAIT_TIMEOUT = 1
+export const c_int XMQTT_WAIT_CANCELLED = 2
+export const c_int XMQTT_WAIT_CLOSED = 3
+
+export const c_uint XMQTT_FUTURE_PENDING = 0
+export const c_uint XMQTT_FUTURE_RESOLVED = 1
+export const c_uint XMQTT_FUTURE_FAILED = 2
+export const c_uint XMQTT_FUTURE_CANCELLED = 3
+export const c_uint XMQTT_FUTURE_CLOSED = 4
+
+export extern "xmqttjournalworkerconfig" struct JournalWorkerConfig @header("xlang_xmqtt_worker.h")
+    c_size Size
+    c_size MaxRequests
+    c_size MaxObjects
+    c_size MaxBytes
+    c_size MaxTasks
+    c_size MaxTransactionBytes
+    c_size WorkTransactions
+end
+
+export extern "xmqttjournalworkerinfo" struct JournalWorkerInfo @header("xlang_xmqtt_worker.h")
+    c_size Size
+    bool Closed
+    bool Failed
+    bool Busy
+    bool Scheduling
+    c_size Requests
+    c_size Queued
+    c_size Objects
+    c_size Bytes
+    c_size BaseBytes
+    c_size Tasks
+    uint64 Accepted
+    uint64 Rejected
+    uint64 Completed
+    JournalInfo Journal
+end
+
+export extern "XL6XmqttCommitInfo" struct JournalCommitInfo @header("xlang_xmqtt_worker.h")
+    c_uint Status
+    c_int AppendStatus
+    c_uint Effect
+    uint64 Sequence
+    uint64 AttemptSequence
+    bool AppendCalled
+    c_size DataSize
+    bool HasCause
+end
+
+extern "xl6XmqttJournalPoolRollback" @header("xlang_xmqtt_worker.h") @no_raise @nonblocking @c_result("local_drop") func _dropJournalPool(JournalPool value)
+extern "xl6XmqttWorkerRollback" @header("xlang_xmqtt_worker.h") @no_raise @nonblocking @c_result("local_drop") func _dropJournalWorker(JournalWorker value)
+extern "xl6XmqttCommitRollback" @header("xlang_xmqtt_worker.h") @no_raise @nonblocking @c_result("local_drop") func _dropJournalCommit(JournalCommit value)
+
+export extern "XL6XmqttJournalPool*" class JournalPool @header("xlang_xmqtt_worker.h") @lifetime("owned") @policy("xl6XmqttJournalPoolPolicy") @scope("XL6XmqttCallScope")
+    native point handle
+    static extern "xl6XmqttJournalPoolAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropJournalPool) func allocate() as JournalPool
+    extern "xl6XmqttJournalPoolStart" @no_raise @c_result("bool_status") func start(c_uint threads=0, c_size queueLimit=0, c_size stackSize=0)
+    extern "xl6XmqttJournalPoolStop" @no_raise @c_result("bool_status") func stop()
+    extern "xl6XmqttJournalPoolCancel" @no_raise @c_result("bool_status") func cancel()
+    extern "xl6XmqttJournalPoolWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6XmqttWorker*" class JournalWorker @header("xlang_xmqtt_worker.h") @lifetime("owned") @policy("xl6XmqttWorkerPolicy") @scope("XL6XmqttCallScope")
+    native point handle
+    static extern "xl6XmqttWorkerDefaults" @no_raise @c_output(0,1) func defaults() as JournalWorkerConfig
+    static extern "xl6XmqttWorkerAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropJournalWorker) func allocate() as JournalWorker
+    extern "xl6XmqttWorkerAttach" @no_raise @c_ref(2) @c_result("bool_status") func attach(JournalPool pool, Journal journal, JournalWorkerConfig config)
+    extern "xl6XmqttWorkerAppend" @no_raise @c_bytes_view(0) func appendAsync(bytes data, JournalCommit slot, int64 timeout=-1) as c_int
+    extern "xl6XmqttWorkerInfo" @no_raise @c_output(1,1) func info() as JournalWorkerInfo
+    extern "xl6XmqttWorkerStop" @no_raise @c_result("bool_status") func stop()
+    extern "xl6XmqttWorkerWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6XmqttCommit*" class JournalCommit @header("xlang_xmqtt_worker.h") @lifetime("owned") @policy("xl6XmqttCommitPolicy") @scope("XL6XmqttCallScope")
+    native point handle
+    static extern "xl6XmqttCommitAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropJournalCommit) func allocate() as JournalCommit
+    extern "xl6XmqttCommitClear" @no_raise @c_result("bool_status") func clear()
+    extern "xl6XmqttCommitRetainInto" @no_raise @c_result("bool_status") func retainInto(JournalCommit output)
+    extern "xl6XmqttCommitCancel" @no_raise func cancel() as bool
+    extern "xl6XmqttCommitState" @no_raise @c_output(1,1) func state() as c_uint
+    extern "xl6XmqttCommitWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6XmqttCommitPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,JournalCommitInfo)
+    extern "xl6XmqttCommitCopyPayload" func copyPayload() as bytes
+    extern "xl6XmqttCommitRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6XmqttCommitRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

@@ -1,0 +1,69 @@
+import xmqtt
+
+extern "xmqttTestHoldPool" @header("worker_gate.h") @no_raise func holdPool(xmqtt.JournalPool pool) as bool
+extern "xmqttTestReleasePool" @header("worker_gate.h") @no_raise func releasePool() as bool
+extern "xmqttTestFailWorkerAttach" @header("worker_gate.h") @no_raise @c_ref(3) func failAttach(xmqtt.JournalWorker worker, xmqtt.JournalPool pool, xmqtt.Journal journal, xmqtt.JournalWorkerConfig config) as bool
+extern "xmqttTestFailWorkerAdmission" @header("worker_gate.h") @no_raise @c_bytes_view(1) func failAdmission(xmqtt.JournalWorker worker, bytes data, xmqtt.JournalCommit slot) as bool
+
+func main(...) as int
+    auto store = file.temp("", "xmqtt-worker-fault-", ".wal")
+    auto journal = xmqtt.Journal.allocate()
+    auto journalConfig = xmqtt.Journal.defaults()
+    journalConfig.Generation = uint64(1)
+    assert(journal.initialize(store, journalConfig, b"worker-faults") == xmqtt.XMQTT_JOURNAL_DONE)
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(4))
+    auto worker = xmqtt.JournalWorker.allocate()
+    auto config = xmqtt.JournalWorker.defaults()
+    assert(failAttach(worker, pool, journal, config))
+    assert(journal.info().State == xmqtt.XMQTT_JOURNAL_READY)
+    worker.attach(pool, journal, config)
+    journal.close()
+
+    auto cancelled = xmqtt.JournalCommit.allocate()
+    auto expired = xmqtt.JournalCommit.allocate()
+    auto kept = xmqtt.JournalCommit.allocate()
+    assert(holdPool(pool))
+    try
+        assert(worker.appendAsync(b"cancelled", cancelled) == xmqtt.XMQTT_JWORK_ACCEPTED)
+        assert(cancelled.cancel() and cancelled.state() == xmqtt.XMQTT_FUTURE_PENDING)
+        assert(worker.appendAsync(b"expired", expired, int64(1)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+        assert(expired.waitFor(int64(10)) == xmqtt.XMQTT_WAIT_TIMEOUT)
+        assert(worker.appendAsync(b"kept", kept) == xmqtt.XMQTT_JWORK_ACCEPTED)
+    finally
+        assert(releasePool())
+    end
+    assert(cancelled.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    assert(expired.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    assert(kept.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto readyCancelled, cancelResult = cancelled.poll()
+    auto readyExpired, expiredResult = expired.poll()
+    auto readyKept, keptResult = kept.poll()
+    assert(readyCancelled == 1 and cancelResult.Status == xmqtt.XMQTT_COMMIT_CANCELLED)
+    assert(readyExpired == 1 and expiredResult.Status == xmqtt.XMQTT_COMMIT_TIMEOUT)
+    assert(not cancelResult.AppendCalled and cancelResult.Effect == xmqtt.XMQTT_JOURNAL_NOT_COMMITTED)
+    assert(not expiredResult.AppendCalled and expiredResult.Effect == xmqtt.XMQTT_JOURNAL_NOT_COMMITTED)
+    assert(readyKept == 1 and keptResult.Status == xmqtt.XMQTT_COMMIT_OK and keptResult.Sequence == 1)
+
+    assert(failAdmission(worker, b"oom", kept) and kept.copyPayload() == b"kept")
+    bool admissionFailed = false
+    try
+        kept.raiseAdmissionError()
+    catch Error
+        admissionFailed = true
+    end
+    assert(admissionFailed)
+    worker.stop()
+    assert(worker.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    worker.close()
+    pool.stop()
+    assert(pool.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    pool.close()
+    store.close()
+    assert(cancelled.copyPayload() == b"cancelled" and expired.copyPayload() == b"expired")
+    cancelled.close()
+    expired.close()
+    kept.close()
+    println("xmqtt typed worker cancellation, expiry, and allocation rollback passed")
+    return 0
+end

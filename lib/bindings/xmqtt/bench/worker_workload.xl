@@ -1,0 +1,75 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchWorkerMarkCounts" @header("worker_reference.h") @no_raise func markCounts(c_int index)
+extern "xmqttBenchWorkerPrintCounts" @header("worker_reference.h") @no_raise func printCounts(c_int mode, c_int count)
+extern "xmqttBenchWorkerOpen" @header("worker_reference.h") @no_raise func nativeOpen(point storage) as bool
+extern "xmqttBenchWorkerAppend" @header("worker_reference.h") @no_raise @c_bytes_view(1) func nativeAppend(c_int count, bytes payload) as bool
+extern "xmqttBenchWorkerClose" @header("worker_reference.h") @no_raise func nativeClose() as bool
+
+func sample(c_int mode, c_int count, bytes payload)
+    auto storage = file.temp("", "xmqtt-worker-bench-", ".wal")
+    point handle = storage.nativeHandle()
+    uint64 opened = 0
+    uint64 hot = 0
+    uint64 closed = 0
+    markCounts(c_int(0))
+    uint64 start = ticks()
+    if mode == 0 then
+        assert(nativeOpen(handle))
+        opened = ticks()
+        markCounts(c_int(1))
+        assert(nativeAppend(count, payload))
+        hot = ticks()
+        markCounts(c_int(2))
+        assert(nativeClose())
+        closed = ticks()
+    else
+        auto pool = xmqtt.JournalPool.allocate()
+        pool.start(c_uint(1), c_size(8))
+        auto journal = xmqtt.Journal.allocate()
+        auto journalConfig = xmqtt.Journal.defaults()
+        journalConfig.Generation = uint64(1)
+        assert(journal.initialize(storage, journalConfig, b"bench/worker") == xmqtt.XMQTT_JOURNAL_DONE)
+        auto worker = xmqtt.JournalWorker.allocate()
+        auto config = xmqtt.JournalWorker.defaults()
+        config.WorkTransactions = c_size(4096)
+        worker.attach(pool, journal, config)
+        journal.close()
+        auto commit = xmqtt.JournalCommit.allocate()
+        opened = ticks()
+        markCounts(c_int(1))
+        for index in range(int(count))
+            assert(worker.appendAsync(payload, commit, int64(5000)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+            assert(commit.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+            auto ready, result = commit.poll()
+            assert(ready == 1 and result.Status == xmqtt.XMQTT_COMMIT_OK and result.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED)
+            assert(result.Sequence == uint64(index + 1) and result.DataSize == 15)
+        end
+        hot = ticks()
+        markCounts(c_int(2))
+        worker.stop()
+        assert(worker.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+        worker.close()
+        pool.close()
+        commit.close()
+        closed = ticks()
+    end
+    markCounts(c_int(3))
+    printCounts(mode, count)
+    storage.close()
+    println("worker", mode, count, opened - start, hot - opened, closed - hot, frequency())
+end
+
+func main(...) as int
+    bytes payload = b"payload\0journal"
+    for trial in range(9)
+        c_int mode = c_int(trial % 2)
+        c_int rounds = c_int(96)
+        if trial == 0 then rounds = c_int(4) end
+        sample(mode, rounds, payload)
+        sample(c_int(1 - mode), rounds, payload)
+    end
+    return 0
+end

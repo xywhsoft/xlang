@@ -1,0 +1,393 @@
+{
+  "date": "2026-12-05",
+  "scope": "Creator-thread typed xmqtt JournalWorker, JournalPool and JournalCommit candidate",
+  "xlangBase": "0d8b3943117ba823cb8739635f912746bdbbe0bd",
+  "baseNativeQualification": {
+    "path": "dev/release-materials/provenance/xrt-xmqtt-native-worker-candidate-20261205.json",
+    "sha256": "4835172a205a07ecf9c99282508ca117901619e2c2c34233daef8797c1890587"
+  },
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "auditedRemoteXrtHead": "a118a9dac3fc36cde3619322b51af80ea1db1e58",
+  "identicalUpstreamObjects": {
+    "extlibs/xmqtt": "c881c4714d9fab4f7d4f20c9c652cc5dc0da8672",
+    "single/extlibs/xmqtt.h": "65912d65a1a88d93dcc2534079cac2a5a39d11e2",
+    "single/extlibs/xmqtt_decl.h": "cfd6a36a16905d50766a62a200929b3879e0f6fc"
+  },
+  "nativeExportsInStagedProvider": 70,
+  "nativeWorkerMethodsExposedInXlang": {
+    "xmqttJournalWorkerConfigInit": "JournalWorker.defaults",
+    "xmqttJournalWorkerCreate": "JournalWorker.allocate and attach",
+    "xmqttJournalWorkerAppendAsync": "JournalWorker.appendAsync",
+    "xmqttJournalWorkerInfo": "JournalWorker.info",
+    "xmqttJournalWorkerClose": "JournalWorker.stop",
+    "xmqttJournalWorkerWaitFor": "JournalWorker.waitFor",
+    "xmqttJournalWorkerDestroy": "JournalWorker.close"
+  },
+  "workerContractSources": {
+    "xmqttJournalWorkerConfigInit": "bool xmqttJournalWorkerConfigInit(xmqttjournalworkerconfig* Config)",
+    "xmqttJournalWorkerCreate": "bool xmqttJournalWorkerCreate(xtaskpool* Pool,xmqttjournal* Journal, const xmqttjournalworkerconfig* Config,xmqttjournalworker** Worker)",
+    "xmqttJournalWorkerAppendAsync": "xmqttjournaladmission xmqttJournalWorkerAppendAsync(xmqttjournalworker* Worker, xbytesview Data,int64 Timeout,xfuture** Future)",
+    "xmqttJournalWorkerInfo": "bool xmqttJournalWorkerInfo(xmqttjournalworker* Worker,xmqttjournalworkerinfo* Info)",
+    "xmqttJournalWorkerClose": "bool xmqttJournalWorkerClose(xmqttjournalworker* Worker)",
+    "xmqttJournalWorkerWaitFor": "xwaitresult xmqttJournalWorkerWaitFor(xmqttjournalworker* Worker,int64 Timeout)",
+    "xmqttJournalWorkerDestroy": "bool xmqttJournalWorkerDestroy(xmqttjournalworker* Worker)"
+  },
+  "stagedGitFileSha256": {
+    "lib/bindings/xmqtt/README.md": "95106bbed3716db6aaf64e4e642e379c84a1eb6d1acc279a0548e51ba877dc57",
+    "lib/bindings/xmqtt/bench/worker_reference.c": "942fde931293f6e9483b955a5bba107941e5e4dff07974f5f6e1404f5f1c3947",
+    "lib/bindings/xmqtt/bench/worker_reference.h": "4be7067aa1b2d26c42fb15c6853cd3d92975e7ad2f99274c837f6570b1dbc4a0",
+    "lib/bindings/xmqtt/bench/worker_workload.xl": "14e32861d85f4d38f0d08fe2a118a1004810c1e7aea914885ba5720d89c2ab92",
+    "lib/bindings/xmqtt/hosted/examples/append_with_a_journal_worker.xl": "f5e67cf97da84e7961b3c55cc72b83004bc11be02fe29d50e45382d1f68ddfa6",
+    "lib/bindings/xmqtt/hosted/examples/release_journal_result_credit.xl": "2731f64e80cf914bb2a05ea12ea26ea21b53594fefa9334e0188adfc85e66aa9",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_worker.h": "4b14c86055de77d7d929d4c0b0440872cc2372e0834b3e3822b9dc5d1656fbc6",
+    "lib/bindings/xmqtt/native/journal.c": "685f5d66a50e8a96f8d23da3d64cbf4df7488cd9e4178ba2f147fe194c3241eb",
+    "lib/bindings/xmqtt/native/journal_worker.c": "b22c7c7169da13d6d5693ac12f81d1f383e494af5d6f19b54f854130139b674a",
+    "lib/bindings/xmqtt/native/xmqtt_journal_internal.h": "2603dc2a257589a3c1e2485bf64e42b76a1a938bf8b2dbb58d14dac892c71399",
+    "lib/bindings/xmqtt/native/xmqtt_worker_internal.h": "17de4ac11cfa4bcf6a415c3d297077f714b0b246a14bb37b5764777afe344354",
+    "lib/bindings/xmqtt/src/journal_worker.xl": "b2e9ba37cb6a7308a8ca80bb972b238d32f4b41b9f2d49c2f78740bd2509488f",
+    "lib/bindings/xmqtt/test/journal_worker_contract.xl": "15fa29ae2257bbafbc3f250291c75b1dd18bed42fdb5c0969b345fc27e7053dd",
+    "lib/bindings/xmqtt/test/journal_worker_failures.xl": "eae5dd461b03d70f188cd511fd90f5a863665afe4abd70bcbb033e73f64931ec",
+    "lib/bindings/xmqtt/test/worker_gate.c": "9ea44acc5d930a5ae88b8ddb0732aa19f1dad7d5b10d0a2fb88e7eddd4381e86",
+    "lib/bindings/xmqtt/test/worker_gate.h": "af6799c9ebc902ed9a023fdceb1900d6d2bf325ddf48a205f74e78cb5782947d",
+    "tools/check_xmqtt_native_variants.py": "ee0843b285cd1a78f7f2fe870a1c2d31cc306d94c70e9a6d91ea392c02e1e9d9",
+    "tools/check_xmqtt_worker_bench.py": "00be151c8948ae6e31a7d5c23f2908a03dd1d667a2f22bd895e38ee1980f3444",
+    "tools/stage_xmqtt_native.py": "978635570b7eae9526b17c962a6bb24415285b5c2ceeefcc9b3c90e03e8ec0cf"
+  },
+  "dependsOn": [
+    "existing xmqtt wire, packet, negotiation, session, image, journal stages",
+    "XRT_MODULE_TASK_POOL",
+    "XRT_MODULE_COND",
+    "XRT_MODULE_ATOMIC"
+  ],
+  "installedInDefaultRuntime": false,
+  "countsTowardProductDelivery": false,
+  "languageLimitations": [
+    "Owner-thread-only managed entry points. Current TaskPool native scope is lexical and cannot be retained; JournalPool owns a distinct XRT pool.",
+    "JournalCommit owns the original XRT Future and publishes its scalar commit snapshot. The generic xlang future value layout cannot represent the XRT native payload or completion callback.",
+    "Foreign graph traversal fails closed with live opaque resources. Downstream checked module teardown tested after explicit release.",
+    "Worker feature requires native TLS. JIT auto/dynamic and AOT auto/static/dynamic qualified; explicit static JIT reports the native TLS loader restriction.",
+    "No language-level cross-thread submission, native result watch, or live-resource module retirement qualification in this candidate."
+  ],
+  "benchmarkMethod": {
+    "pairsPerMode": 8,
+    "commitsPerPairMember": 96,
+    "warmupCommitsPerModePerLanguage": 4,
+    "workload": "New OS temporary file and one host worker per sample; both paths submit 15 bytes, wait for actual native completion and read the committed result status, effect, sequence and data size. OS file open/close is outside the intervals.",
+    "heap": "Resident XRT debug heap counters sampled at phase boundaries. Setup adds 13 allocations in all observed runs. Hot append/wait/poll adds zero allocations/reallocations in all observed runs. Retirement returns the phase live-block totals to baseline.",
+    "bridgeCosts": [
+      "Creator-thread checks, foreign-view pins and C guards for managed objects.",
+      "Cold wrapper allocation and native ownership of the journal file and shared pool.",
+      "Native admission makes its original payload copy. The bridge uses a borrowed bytes view; reading scalar commit info adds no payload copy, while copyPayload explicitly allocates/copies.",
+      "Polling makes an extra native state read before fetching the result, and projects fields into the xlang result record. retainInto adds an original XRT Future reference on explicit use."
+    ],
+    "zeroBridgeOverheadClaim": false
+  },
+  "platforms": {
+    "win_x64": {
+      "archive": {
+        "path": "build/xmqtt-worker-typed/xmqtt-win_x64-journal-worker-typed-candidate.zip",
+        "sha256": "67484c575d6fad4e21498a219880cf01a3157aa2e8875231ebec35803129b436"
+      },
+      "nativeBuildReport": {
+        "path": "build/xmqtt-worker-typed/win-final-native/build.json",
+        "sha256": "cf94f01e377062d0ab58147b03eef85a9ef40f050c036116b2abdb09d28b2509"
+      },
+      "functionalReport": {
+        "path": "build/xmqtt-worker-typed/win-final-checks/checks.json",
+        "sha256": "c31c47d7d7c9d705c428fa85004d241922c60fd30cb77aaff549fa350a2d832b"
+      },
+      "benchmarkReport": {
+        "path": "build/xmqtt-worker-typed/win-bench/bench.json",
+        "sha256": "0b6e49f10e301aba4133fad0368529d2905b8a23193f6caf5acf8e3fed8d0d3a"
+      },
+      "benchmarkInputs": {
+        "path": "build/xmqtt-worker-typed/win-bench/inputs.json",
+        "sha256": "0b15ca6e45d3a09468b3cc6fd971f98cb3bee5fa10a3d6afe6f9f90a0125be3b"
+      },
+      "benchmarkRawOutput": {
+        "aotStatic": {
+          "path": "build/xmqtt-worker-typed/win-bench/aotStatic.log",
+          "sha256": "85da947ce9ab67cab78719c03403e707beeb7a34e1ffdf4da9a770f43d92b982"
+        },
+        "jitDynamic": {
+          "path": "build/xmqtt-worker-typed/win-bench/jitDynamic.log",
+          "sha256": "bcfdb03cb25c3585ee97c94b6a6ff0bd1248fb9de99c32fe16f3a1df3f83156b"
+        }
+      },
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "hostHashes": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "sdkXrtHeaderSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "nativeImplementationSha256": "f291a294936ab3464690314ce9626244f731c5820f279e6902bea419a1fa63cc",
+      "provider": {
+        "shared": {
+          "file": "native/xmqtt_native.dll",
+          "sha256": "b6531475eeaffda2b33b92dc6b064588eb706d66610b4e31a51894611a1ccb76",
+          "manifestSha256": "53a394cb4249e72a25f6b0057628568cbe9a6b9ccfcd94e2b4187f5388f1c038"
+        },
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "a231579d07361ee03f79532bab868f69755e60caa2f41126bf38b90d00b905da",
+          "manifestSha256": "50e92d1f826fcdd936fbac04a34188b7b99c9c710da727baf3f6176a15650ee4"
+        }
+      },
+      "matchingUpstreamLicenses": {
+        "path": "build/xmqtt-worker-typed/win-final/extlibs/xmqtt/upstream.json",
+        "sha256": "ae55aec27671c1a179eab24afcdeba12a1a59e4db8533e5a4e206f706db90f5f"
+      },
+      "passed": {
+        "typedJit": {
+          "auto": {
+            "contract": "xmqtt typed worker transfer, bounded admission, and result lifetime passed",
+            "faults": "xmqtt typed worker cancellation, expiry, and allocation rollback passed"
+          },
+          "dynamic": {
+            "contract": "xmqtt typed worker transfer, bounded admission, and result lifetime passed",
+            "faults": "xmqtt typed worker cancellation, expiry, and allocation rollback passed"
+          }
+        },
+        "typedStandaloneAot": [
+          "auto",
+          "static",
+          "dynamic"
+        ],
+        "typedSharedCheckedTeardown": [
+          "static",
+          "dynamic"
+        ],
+        "teachingExamplesJit": {
+          "append_with_a_journal_worker.xl": "committed 1 11",
+          "release_journal_result_credit.xl": "retained result count 1\nreleased result count 0"
+        },
+        "nativeAndSynchronousRegressions": 14,
+        "lastVersionCreditExampleConsecutiveJitRuns": 3,
+        "sourceOnlySynchronousJit": [
+          "journal_contract",
+          "journal_allocation_failures"
+        ]
+      },
+      "benchmarkSummary": {
+        "aotStatic": {
+          "setup": {
+            "cMedianNs": 1635300.0,
+            "xlangMedianNs": 1713400.0,
+            "cHeapAllocations": [
+              5
+            ],
+            "xlangHeapAllocations": [
+              18
+            ]
+          },
+          "append_wait_poll": {
+            "cMedianNs": 2130188.5,
+            "xlangMedianNs": 2179230.7,
+            "cHeapAllocations": [
+              672
+            ],
+            "xlangHeapAllocations": [
+              672
+            ]
+          },
+          "retirement": {
+            "cMedianNs": 110800.0,
+            "xlangMedianNs": 128250.0,
+            "cHeapAllocations": [
+              0
+            ],
+            "xlangHeapAllocations": [
+              0
+            ]
+          }
+        },
+        "jitDynamic": {
+          "setup": {
+            "cMedianNs": 1742550.0,
+            "xlangMedianNs": 1664650.0,
+            "cHeapAllocations": [
+              5
+            ],
+            "xlangHeapAllocations": [
+              18
+            ]
+          },
+          "append_wait_poll": {
+            "cMedianNs": 2179618.8,
+            "xlangMedianNs": 2247412.5,
+            "cHeapAllocations": [
+              672
+            ],
+            "xlangHeapAllocations": [
+              672
+            ]
+          },
+          "retirement": {
+            "cMedianNs": 115800.0,
+            "xlangMedianNs": 122900.0,
+            "cHeapAllocations": [
+              0
+            ],
+            "xlangHeapAllocations": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "archive": {
+        "path": "build/xmqtt-worker-typed/xmqtt-linux_x64-journal-worker-typed-candidate.zip",
+        "sha256": "f10b1843acf14f4c36d2c4e95a096137ce065a904d04de5baf0c9bb21504e3d0"
+      },
+      "nativeBuildReport": {
+        "path": "build/xmqtt-worker-typed/linux-final-native/build.json",
+        "sha256": "7ac17682ae1955a4daa4d747852940d08aabe136f2ac33d7f856f8cfe306b0f8"
+      },
+      "functionalReport": {
+        "path": "build/xmqtt-worker-typed/linux-final-checks/checks.json",
+        "sha256": "0158ebd925d1edfee7174d2c62c67a498566306e4b756e9198b3dbb7bd9369f3"
+      },
+      "benchmarkReport": {
+        "path": "build/xmqtt-worker-typed/linux-bench/bench.json",
+        "sha256": "5fc7c673be381cccbfc939b875df318a6a87ada54e1d2d89d46536a88cc596c2"
+      },
+      "benchmarkInputs": {
+        "path": "build/xmqtt-worker-typed/linux-bench/inputs.json",
+        "sha256": "bc8a468a71aeaedfea7a180816fbffff74f746d0ebe9855a408c525053a65d34"
+      },
+      "benchmarkRawOutput": {
+        "aotStatic": {
+          "path": "build/xmqtt-worker-typed/linux-bench/aotStatic.log",
+          "sha256": "89d4eb2b4dfc95850747a2b17e51db58462bec0d8240188270450a3a6afb977b"
+        },
+        "jitDynamic": {
+          "path": "build/xmqtt-worker-typed/linux-bench/jitDynamic.log",
+          "sha256": "7ddc6259c54618595c1f904a5f2bb05a48a752a2b82decf67d742c4dbf2ea470"
+        }
+      },
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "hostHashes": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "sdkXrtHeaderSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "nativeImplementationSha256": "f291a294936ab3464690314ce9626244f731c5820f279e6902bea419a1fa63cc",
+      "provider": {
+        "shared": {
+          "file": "native/libxmqtt_native.so",
+          "sha256": "27309d0b8096e52f2c69d68230a0094c1f4d09224e8a8d69cc12fd1302201150",
+          "manifestSha256": "89954782ad169dbe48d631c2affda0b6e923cae34398959b1071cde2530d621d"
+        },
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "228a65863ce69a62e47937c29133ff2fddce8e99e41fce0b69733792888e317d",
+          "manifestSha256": "72ac42decddd7fb3fea2bf62e82604904ae27d54eb5239e3d433ce93505dc611"
+        }
+      },
+      "matchingUpstreamLicenses": {
+        "path": "build/xmqtt-worker-typed/linux-final/extlibs/xmqtt/upstream.json",
+        "sha256": "ae55aec27671c1a179eab24afcdeba12a1a59e4db8533e5a4e206f706db90f5f"
+      },
+      "passed": {
+        "typedJit": {
+          "auto": {
+            "contract": "xmqtt typed worker transfer, bounded admission, and result lifetime passed",
+            "faults": "xmqtt typed worker cancellation, expiry, and allocation rollback passed"
+          },
+          "dynamic": {
+            "contract": "xmqtt typed worker transfer, bounded admission, and result lifetime passed",
+            "faults": "xmqtt typed worker cancellation, expiry, and allocation rollback passed"
+          }
+        },
+        "typedStandaloneAot": [
+          "auto",
+          "static",
+          "dynamic"
+        ],
+        "typedSharedCheckedTeardown": [
+          "static",
+          "dynamic"
+        ],
+        "teachingExamplesJit": {
+          "append_with_a_journal_worker.xl": "committed 1 11",
+          "release_journal_result_credit.xl": "retained result count 1\nreleased result count 0"
+        },
+        "nativeAndSynchronousRegressions": 14,
+        "lastVersionCreditExampleConsecutiveJitRuns": 3,
+        "sourceOnlySynchronousJit": [
+          "journal_contract",
+          "journal_allocation_failures"
+        ]
+      },
+      "benchmarkSummary": {
+        "aotStatic": {
+          "setup": {
+            "cMedianNs": 578550.0,
+            "xlangMedianNs": 577250.0,
+            "cHeapAllocations": [
+              5
+            ],
+            "xlangHeapAllocations": [
+              18
+            ]
+          },
+          "append_wait_poll": {
+            "cMedianNs": 58724.0,
+            "xlangMedianNs": 62811.5,
+            "cHeapAllocations": [
+              672
+            ],
+            "xlangHeapAllocations": [
+              672
+            ]
+          },
+          "retirement": {
+            "cMedianNs": 120600.0,
+            "xlangMedianNs": 108050.0,
+            "cHeapAllocations": [
+              0
+            ],
+            "xlangHeapAllocations": [
+              0
+            ]
+          }
+        },
+        "jitDynamic": {
+          "setup": {
+            "cMedianNs": 267150.0,
+            "xlangMedianNs": 263600.0,
+            "cHeapAllocations": [
+              5
+            ],
+            "xlangHeapAllocations": [
+              18
+            ]
+          },
+          "append_wait_poll": {
+            "cMedianNs": 73292.2,
+            "xlangMedianNs": 76580.2,
+            "cHeapAllocations": [
+              672
+            ],
+            "xlangHeapAllocations": [
+              672
+            ]
+          },
+          "retirement": {
+            "cMedianNs": 160500.0,
+            "xlangMedianNs": 174200.0,
+            "cHeapAllocations": [
+              0
+            ],
+            "xlangHeapAllocations": [
+              0
+            ]
+          }
+        }
+      }
+    }
+  }
+}

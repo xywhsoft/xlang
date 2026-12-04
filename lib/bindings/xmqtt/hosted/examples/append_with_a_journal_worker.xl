@@ -1,0 +1,32 @@
+import xmqtt
+
+func main(...) as int
+    auto store = file.temp("", "xmqtt-worker-demo-", ".wal")
+    auto journal = xmqtt.Journal.allocate()
+    auto config = xmqtt.Journal.defaults()
+    config.Generation = uint64(1)
+    assert(journal.initialize(store, config, b"demo/primary") == xmqtt.XMQTT_JOURNAL_DONE)
+
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    auto worker = xmqtt.JournalWorker.allocate()
+    worker.attach(pool, journal, xmqtt.JournalWorker.defaults())
+    journal.close()
+
+    auto commit = xmqtt.JournalCommit.allocate()
+    assert(worker.appendAsync(b"first entry", commit, int64(5000)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+    assert(commit.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto ready, result = commit.poll()
+    assert(ready == 1)
+    commit.raiseCause()
+    assert(result.Status == xmqtt.XMQTT_COMMIT_OK and result.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED)
+    println("committed", result.Sequence, result.DataSize)
+
+    worker.stop()
+    assert(worker.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    worker.close()
+    pool.close()
+    store.close()
+    commit.close()
+    return 0
+end
