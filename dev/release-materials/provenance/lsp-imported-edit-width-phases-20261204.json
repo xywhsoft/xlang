@@ -1,0 +1,242 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "passed",
+  "scope": "Windows declaration-edit width attribution for the 512-function imported fixture",
+  "requests": 252,
+  "processes": 18,
+  "armDefinition": {
+    "unmodified": "Production candidate, ordinary decimal literals.",
+    "ordinary": "Same native stage probe, ordinary decimal literals.",
+    "fixed": "Same stage probe, each literal right-aligned in two characters."
+  },
+  "probe": {
+    "path": "F:/CodexTestData/xlang-lsp-0281-declaration-width-phases/probe.json",
+    "bytes": 32560,
+    "sha256": "1797f5fab6a7b8637fe49bc17015925b7f9d70b2cb06d0644661e218ee7c51df"
+  },
+  "result": {
+    "path": "F:/CodexTestData/xlang-lsp-0281-declaration-width-phases/retest/result.json",
+    "bytes": 1601304,
+    "sha256": "cad7d910d0c56a03485064ab1b9e5001e5e1efb210a9e930a2612020841ec3d1"
+  },
+  "chainRows": {
+    "path": "F:/CodexTestData/xlang-lsp-0281-declaration-width-phases/retest/completed-chains.jsonl",
+    "bytes": 797800,
+    "sha256": "5fb3f55484d2ba5981781f24b84d4368d6bea9b88e174f93bb2e9cc33cb01d1c"
+  },
+  "earlierAttempt": {
+    "status": "export-failed",
+    "reason": "All 18 chains completed. JSON serialization rejected Path values after collection. Native stderr logs are retained at the recorded path.",
+    "directory": "F:/CodexTestData/xlang-lsp-0281-declaration-width-phases"
+  },
+  "stageMedians": {
+    "unmodified": {
+      "9": {
+        "bodyBytes": 338896.0,
+        "wireMs": 453.1123,
+        "reportedMs": 443.5,
+        "cpuMs": 390.625,
+        "processCycles": 1397695740.0,
+        "navigationReusedFunctions": [
+          511
+        ],
+        "irReusedFunctions": [
+          510
+        ]
+      },
+      "10": {
+        "bodyBytes": 338898.0,
+        "wireMs": 829.92305,
+        "reportedMs": 817.0,
+        "cpuMs": 695.3125,
+        "processCycles": 2443973332.5,
+        "navigationReusedFunctions": [
+          0
+        ],
+        "irReusedFunctions": [
+          510
+        ]
+      },
+      "11": {
+        "bodyBytes": 338898.0,
+        "wireMs": 552.2878499999999,
+        "reportedMs": 538.0,
+        "cpuMs": 468.75,
+        "processCycles": 1588732180.0,
+        "navigationReusedFunctions": [
+          0
+        ],
+        "irReusedFunctions": [
+          510
+        ]
+      }
+    },
+    "ordinary": {
+      "9": {
+        "bodyBytes": 338896.0,
+        "wireMs": 416.51215,
+        "reportedMs": 408.5,
+        "cpuMs": 390.625,
+        "processCycles": 1328162307.5,
+        "navigationReusedFunctions": [
+          511
+        ],
+        "irReusedFunctions": [
+          510
+        ],
+        "nativeMs": {
+          "imports": 11.84615,
+          "semantics": 34.539249999999996,
+          "typedIndex": 33.844899999999996,
+          "buildIR": 281.44835,
+          "captureFunctions": 0.24305
+        },
+        "nativeCycles": {
+          "imports": 41108550.0,
+          "semantics": 119984795.0,
+          "typedIndex": 115356885.0,
+          "buildIR": 863662975.0,
+          "captureFunctions": 824127.5
+        }
+      },
+      "10": {
+        "bodyBytes": 338898.0,
+        "wireMs": 667.0297,
+        "reportedMs": 658.0,
+        "cpuMs": 609.375,
+        "processCycles": 2131870334.5,
+        "navigationReusedFunctions": [
+          0
+        ],
+        "irReusedFunctions": [
+          510
+        ],
+        "nativeMs": {
+          "imports": 75.7059,
+          "semantics": 137.86015,
+          "typedIndex": 41.99865,
+          "buildIR": 279.1293,
+          "captureFunctions": 15.269950000000001
+        },
+        "nativeCycles": {
+          "imports": 255051177.5,
+          "semantics": 454695395.0,
+          "typedIndex": 135475042.5,
+          "buildIR": 890154825.0,
+          "captureFunctions": 50735860.0
+        }
+      },
+      "11": {
+        "bodyBytes": 338898.0,
+        "wireMs": 448.25845,
+        "reportedMs": 439.5,
+        "cpuMs": 398.4375,
+        "processCycles": 1409363357.5,
+        "navigationReusedFunctions": [
+          0
+        ],
+        "irReusedFunctions": [
+          510
+        ],
+        "nativeMs": {
+          "imports": 11.02795,
+          "semantics": 34.62455,
+          "typedIndex": 36.45605,
+          "buildIR": 268.1118,
+          "captureFunctions": 0.22685
+        },
+        "nativeCycles": {
+          "imports": 37447480.0,
+          "semantics": 117226672.5,
+          "typedIndex": 120679265.0,
+          "buildIR": 877267615.0,
+          "captureFunctions": 793187.5
+        }
+      }
+    },
+    "fixed": {
+      "9": {
+        "bodyBytes": 338898.0,
+        "wireMs": 344.0864,
+        "reportedMs": 336.5,
+        "cpuMs": 343.75,
+        "processCycles": 1161468630.5,
+        "navigationReusedFunctions": [
+          511
+        ],
+        "irReusedFunctions": [
+          510
+        ],
+        "nativeMs": {
+          "imports": 11.418800000000001,
+          "semantics": 40.71485,
+          "typedIndex": 36.1643,
+          "buildIR": 212.19635,
+          "captureFunctions": 0.19425
+        },
+        "nativeCycles": {
+          "imports": 39087615.0,
+          "semantics": 137350010.0,
+          "typedIndex": 123328047.5,
+          "buildIR": 725222032.5,
+          "captureFunctions": 679000.0
+        }
+      },
+      "10": {
+        "bodyBytes": 338898.0,
+        "wireMs": 373.40175,
+        "reportedMs": 365.5,
+        "cpuMs": 335.9375,
+        "processCycles": 1237796893.0,
+        "navigationReusedFunctions": [
+          511
+        ],
+        "irReusedFunctions": [
+          510
+        ],
+        "nativeMs": {
+          "imports": 11.0992,
+          "semantics": 37.3812,
+          "typedIndex": 34.98165,
+          "buildIR": 233.7749,
+          "captureFunctions": 0.24875
+        },
+        "nativeCycles": {
+          "imports": 38659180.0,
+          "semantics": 127833877.5,
+          "typedIndex": 118218660.0,
+          "buildIR": 768425735.0,
+          "captureFunctions": 869277.5
+        }
+      },
+      "11": {
+        "bodyBytes": 338898.0,
+        "wireMs": 370.41465000000005,
+        "reportedMs": 362.0,
+        "cpuMs": 351.5625,
+        "processCycles": 1243468782.5,
+        "navigationReusedFunctions": [
+          511
+        ],
+        "irReusedFunctions": [
+          510
+        ],
+        "nativeMs": {
+          "imports": 12.393049999999999,
+          "semantics": 39.59965,
+          "typedIndex": 38.81635,
+          "buildIR": 228.39884999999998,
+          "captureFunctions": 0.2244
+        },
+        "nativeCycles": {
+          "imports": 43020600.0,
+          "semantics": 137777255.0,
+          "typedIndex": 130088542.5,
+          "buildIR": 771896020.0,
+          "captureFunctions": 778015.0
+        }
+      }
+    }
+  }
+}
