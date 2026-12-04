@@ -1,0 +1,2 @@
+package.patch -text whitespace=cr-at-eol
+root_probe.c text eol=lf

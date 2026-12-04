@@ -1,0 +1,153 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "zip",
+  "productionSourceChanged": false,
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "externalPublishPerformed": false,
+  "rootFilesystemTransactionComplete": false,
+  "rootPrimitives": {
+    "windows.root.jit": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/windows.root.jit",
+      "bytes": 58,
+      "sha256": "56f5c77148df3b8020b629dcc7da8b8cca80bd3658e6d04870a337a49707f5ce"
+    },
+    "windows.root.aot": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/windows.root.aot",
+      "bytes": 58,
+      "sha256": "56f5c77148df3b8020b629dcc7da8b8cca80bd3658e6d04870a337a49707f5ce"
+    },
+    "linux.root.jit": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/linux.root.jit",
+      "bytes": 57,
+      "sha256": "7e3d4be3451d093173361ff8dc7c2be3d6da01f09a1890c6b42c3dbd5002c06f"
+    },
+    "linux.root.aot": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/linux.root.aot",
+      "bytes": 57,
+      "sha256": "7e3d4be3451d093173361ff8dc7c2be3d6da01f09a1890c6b42c3dbd5002c06f"
+    }
+  },
+  "rootProbeSource": {
+    "path": "dev/extlibs/zip/platform-layout-20261204/root_probe.c",
+    "bytes": 1337,
+    "sha256": "b511a8886468ab49e877a63b14d91b8517aea7689190a5a84345d0a8c0d6b6ad"
+  },
+  "oldLayoutFailure": {
+    "path": "F:/xlang-validation/zip-platform-layout-20261204/baseline.windows.log",
+    "bytes": 733,
+    "sha256": "9a837266b9d3d972a056604f371678c15571a7eba418377f82e95e769fc228c4"
+  },
+  "m12NoPackage": {
+    "windows": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/windows.m12.json",
+      "bytes": 629,
+      "sha256": "4a8546459701313e982ba6ea26f53b1fd8015c7d2fc6b5f9c7f7c7a921458901"
+    },
+    "linuxJit": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/linux.m12.jit",
+      "bytes": 159,
+      "sha256": "61d20e141f7247275713ef0216a1fc3ff9418f9c9b756a8c521704df8cd538ad"
+    },
+    "linuxAot": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/linux.m12.aot",
+      "bytes": 93,
+      "sha256": "4035b259a72c51d705651dbaf0eaa6926a96b9f9b21e05f661c1762137d9372f"
+    }
+  },
+  "windows": {
+    "installed": true,
+    "status": 1,
+    "ordinaryAot": 15,
+    "checks": 206,
+    "conforming": 202,
+    "ordinaryReport": {
+      "path": "F:\\xlang-validation\\zip-platform-layout-20261204\\candidate\\build\\test\\zip_guard_8e979a508b1e41239bf9d7d66a46b96e.report.json",
+      "bytes": 1149592,
+      "sha256": "935c1e73766315ef01588c46562c57551afb782374caac7a230ec4f8f0d94f9b"
+    },
+    "ordinaryLog": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/windows.gate.log",
+      "bytes": 7731,
+      "sha256": "507a94ad6042d095597ed26bb0dc7abcc715d3b074e2ac4ce17ec7b1b1685038"
+    },
+    "boundaryReport": {
+      "path": "F:\\xlang-validation\\zip-platform-layout-20261204\\candidate\\build\\test\\zip_guard_a457cd982ecb48578ebe039be2b8b2d0.report.json",
+      "bytes": 511173,
+      "sha256": "422d92e0ae1e4b96a92cb8cf796914f567ad34bbfc9d71ae96198a0f994ee01a"
+    },
+    "boundaryLog": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/windows.boundary.log",
+      "bytes": 1860,
+      "sha256": "654b50b73b6d24d2a9949a38649e0f2c6916637f2d085ee5be324b31e765cb29"
+    },
+    "verifiedWithoutRecompilingOrdinaryStages": true,
+    "installedExamples": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/windows.installed.json",
+      "bytes": 298,
+      "sha256": "af51b0f078a386e44153d8db2cdb4e64861173e036c320ad1b2d1c6d32cee08a"
+    }
+  },
+  "linux": {
+    "installed": false,
+    "status": 1,
+    "asanUbsan": true,
+    "ordinaryAot": 15,
+    "nativeFilesystem": true,
+    "missingDependency": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/linux.missing.log",
+      "bytes": 221,
+      "sha256": "b2f457c96ee46e2493f802905ea4231913a8bb47f829217ef188057e64b25fe5"
+    },
+    "boundaries": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/boundary-status.tsv",
+      "bytes": 93,
+      "sha256": "3eb3235d20f7c6323f8834d7563860e75fdec267c5521ce4c333a4fb41c61be7"
+    },
+    "report": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/linux.gate.log",
+      "bytes": 403671,
+      "sha256": "3c2679ac227ec58cb952ac4d6d6d7aa49fd7717c02447c933b37f984c1f7b724"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/inputs.before.sha256",
+      "bytes": 296571,
+      "sha256": "861aa0bb7cfc1a2bef6ca1c7f423ba3bc4856fb109c4f41ecbb65f0562338c23"
+    },
+    "inputsArchive": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/linux-inputs.tar",
+      "bytes": 89085952,
+      "sha256": "2a392a97825dadec31bda954077e48f8d594435a3c864d1c199957198d8000df"
+    }
+  },
+  "site": {
+    "path": "F:/xlang-validation/zip-platform-layout-20261204/site-f59e1998/extlibs/zip.html",
+    "bytes": 9362,
+    "sha256": "750dde3821832b350a69e1e84dcaf0e2362d5bda5b29fa657d42c2f7c5b23cbf"
+  },
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/baseline-tree.sha256",
+      "bytes": 4323,
+      "sha256": "731331cd3bddb9b49fec3de4c1b3a32b5645cd7a57e8b7635496f6d3982f48e1"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/candidate-tree.sha256",
+      "bytes": 4323,
+      "sha256": "257b35b92de09b0b49cdb3c9ea6bfeff2798bc3b6cce347d7291c58b8ca6020e"
+    },
+    "patch": {
+      "path": "dev\\extlibs\\zip\\platform-layout-20261204\\package.patch",
+      "bytes": 42125,
+      "sha256": "fe9886a7bae5d624a31fc7f1b5c73c03dad0a9a0c4e2a9135753e1df43c5e6fc"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/zip-platform-layout-20261204/zip-platform-layout-source-f59e1998.zip",
+      "bytes": 79451,
+      "sha256": "2e535453c9b0c66a685d0e2e2680ef454d4d26db9e5bbe71a46979f2f9be0984"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

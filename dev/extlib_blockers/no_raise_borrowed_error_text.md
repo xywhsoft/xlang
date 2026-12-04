@@ -2,6 +2,11 @@
 
 # 借用字符串 getter 接收时丢失待查询错误（M12）
 
+2026-12-04 复验：Windows/Linux 当前发布物的无包最小源均可构建，
+JIT 和独立程序仍在 C 对照成功后输出空 `observed:` 并以同一断言退出 1。
+ZIP 的公开消息在两平台仍为 0/2；没有放宽断言或改包绕过。
+[当前复验收据](../release-materials/provenance/zip-platform-layout-20261204.json)。
+
 ## 无包最小复现
 
 ```powershell

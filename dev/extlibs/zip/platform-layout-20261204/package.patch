@@ -1,0 +1,473 @@
+diff --git a/examples/extlibs/compression/zip_c.c b/examples/extlibs/compression/zip_c.c
+--- a/examples/extlibs/compression/zip_c.c
++++ b/examples/extlibs/compression/zip_c.c
+@@ -1 +1 @@
+-#include "../../extlibs/zip/include/xrt_zip.h"
++#include "../../../extlibs/zip/include/xrt_zip.h"
+diff --git a/extlibs/zip/docs/site.html b/extlibs/zip/docs/site.html
+--- a/extlibs/zip/docs/site.html
++++ b/extlibs/zip/docs/site.html
+@@ -79 +79 @@ int main(void)
+-    <p>公共头为 <code>extlibs/zip/include/xrt_zip.h</code>。C 选项用 <code>xrtZipOptionsInit</code> 初始化；ZIP 只执行输入、输出、单项、条目数及压缩倍率限额，节点数、深度、资源标志和保留字段必须为零，尺寸/版本必须匹配。完整双语对照范例位于 <code>examples/extlibs/zip.xl</code> 与 <code>examples/extlibs/zip_c.c</code>；C 返回的 xbuffer 由调用方销毁。C 范例依赖多份 ZIP 封装源和 <code>_libzip</code>，从仓库根目录使用 <code>tools/run_extlib_c.ps1 -Package zip -Source release/examples/extlibs/zip_c.c</code> 按包清单运行；单独 <code>xl run zip_c.c</code> 不会自动链接这些源。</p>
++    <p>公共头为 <code>extlibs/zip/include/xrt_zip.h</code>。C 选项用 <code>xrtZipOptionsInit</code> 初始化；ZIP 只执行输入、输出、单项、条目数及压缩倍率限额，节点数、深度、资源标志和保留字段必须为零，尺寸/版本必须匹配。完整双语对照范例位于 <code>examples/extlibs/zip.xl</code> 与 <code>examples/extlibs/zip_c.c</code>；C 返回的 xbuffer 由调用方销毁。C 范例依赖多份 ZIP 封装源和 <code>_libzip</code>，从仓库根目录使用 <code>tools/run_extlib_c.ps1 -Package zip -Source release/win_x64/examples/extlibs/compression/zip_c.c</code> 按包清单运行；单独 <code>xl run zip_c.c</code> 不会自动链接这些源。</p>
+@@ -88 +88 @@ snapshot: true</code></pre>
+-    <p>仓库根目录可执行 <code>xl run release/extlibs/zip/examples/memory_roundtrip.xl</code>。C 侧使用 <code>tools/run_extlib_c.ps1 -Package zip -Source release/extlibs/zip/examples/memory_roundtrip_c.c</code>；Linux/Windows 还可用显式 import 的构建方式，命令及清理责任见包内 <code>examples/README.md</code>。</p>
++    <p>仓库根目录可执行 <code>xl run release/win_x64/extlibs/zip/examples/memory_roundtrip.xl</code>。C 侧使用 <code>tools/run_extlib_c.ps1 -Package zip -Source release/win_x64/extlibs/zip/examples/memory_roundtrip_c.c</code>；Linux/Windows 还可用显式 import 的构建方式，命令及清理责任见包内 <code>examples/README.md</code>。</p>
+@@ -92,3 +92,3 @@ snapshot: true</code></pre>
+-    <pre><code>xl run release/extlibs/zip/test/boundaries.xl
+-xl run release/examples/extlibs/zip.xl
+-powershell -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package zip -Source release/extlibs/zip/test/test_zip.c</code></pre>
++    <pre><code>xl run release/win_x64/extlibs/zip/test/boundaries.xl
++xl run release/win_x64/examples/extlibs/compression/zip.xl
++powershell -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package zip -Source release/win_x64/extlibs/zip/test/test_zip.c</code></pre>
+diff --git a/extlibs/zip/examples/README.md b/extlibs/zip/examples/README.md
+--- a/extlibs/zip/examples/README.md
++++ b/extlibs/zip/examples/README.md
+@@ -3,2 +3,2 @@
+-以下命令从仓库根目录执行。XLang 使用已构建的 `release/xl.exe`（Linux
+-用 `release/xl`）；C 的包运行器使用同一发布物并按 manifest 加入 ZIP、
++以下命令从仓库根目录执行。XLang 使用已构建的 `release/win_x64/xl.exe`（Linux
++用 `release/linux_x64/xl`）；C 的包运行器使用同一发布物并按 manifest 加入 ZIP、
+@@ -16,2 +16,2 @@ GCC、Python 3。Python 只使用标准库。
+-release/xl.exe run release/extlibs/zip/examples/extract_files.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package zip -Source release/extlibs/zip/examples/extract_files_c.c
++release/win_x64/xl.exe run release/win_x64/extlibs/zip/examples/extract_files.xl
++powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package zip -Source release/win_x64/extlibs/zip/examples/extract_files_c.c
+@@ -31,2 +31,2 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Pack
+-release/xl.exe run release/extlibs/zip/examples/memory_roundtrip.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package zip -Source release/extlibs/zip/examples/memory_roundtrip_c.c
++release/win_x64/xl.exe run release/win_x64/extlibs/zip/examples/memory_roundtrip.xl
++powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package zip -Source release/win_x64/extlibs/zip/examples/memory_roundtrip_c.c
+@@ -48,2 +48,2 @@ snapshot: true
+-release/xl.exe run release/extlibs/zip/examples/memory_roundtrip.xl -- build/test/memory.zip
+-python -I release/extlibs/zip/test/check_memory_wire.py build/test/memory.zip
++release/win_x64/xl.exe run release/win_x64/extlibs/zip/examples/memory_roundtrip.xl -- build/test/memory.zip
++python -I release/win_x64/extlibs/zip/test/check_memory_wire.py build/test/memory.zip
+@@ -60 +60 @@ XLang 保留 `cstring` 读取结果，其释放函数与来源 XRT 匹配。
+-链接 C 示例。Windows 下使用 `release/xl.exe`、输出 `.exe`；Linux：
++链接 C 示例。Windows 下使用 `release/win_x64/xl.exe`、输出 `.exe`；Linux：
+@@ -65,2 +65,2 @@ trap 'rm -rf -- "$work"' EXIT
+-./release/xl build release/extlibs/zip/test/c_aot_import.xl \
+-    release/extlibs/zip/examples/memory_roundtrip_c.c -o "$work/memory"
++./release/linux_x64/xl build release/linux_x64/extlibs/zip/test/c_aot_import.xl \
++    release/linux_x64/extlibs/zip/examples/memory_roundtrip_c.c -o "$work/memory"
+@@ -76 +76 @@ Windows 的包运行器或上述显式导入构建才会补齐依赖。
+-中央 `release/examples/extlibs/zip.xl` / `zip_c.c` 另展示 DEFLATE、目录、
++中央 `release/win_x64/examples/extlibs/compression/zip.xl` / `zip_c.c` 另展示 DEFLATE、目录、
+@@ -81 +81,2 @@ Windows 的包运行器或上述显式导入构建才会补齐依赖。
+-包级测试：`test/check.ps1` 或 `bash release/extlibs/zip/test/check.sh`。
++包级测试：`release/win_x64/extlibs/zip/test/check.ps1` 或
++`bash release/linux_x64/extlibs/zip/test/check.sh`。
+diff --git a/extlibs/zip/README.md b/extlibs/zip/README.md
+--- a/extlibs/zip/README.md
++++ b/extlibs/zip/README.md
+@@ -2,0 +3,8 @@
++## 2026-12-04 发布目录验收入口
++
++Windows 和 Linux 门禁分别从 `release/win_x64`、`release/linux_x64`
++读取运行时、ZIP 源及依赖；不需要旧平铺目录。中央 C/XLang 范例从
++`examples/extlibs/compression` 运行，新增两端 JIT 黄金输出检查，并保留
++原独立程序验收。Linux 快照文件枚举失败时门禁返回失败。
++本阶段不改变解析、提取、写入或公开接口。
++
+@@ -175 +183 @@ C 配置使用 `xrtZipOptionsInit` 初始化。ZIP 实际使用输入、输出
+-- `python release/extlibs/zip/test/interop.py` 独立验证 C/Python 双向 ZIP
++- `python release/win_x64/extlibs/zip/test/interop.py` 独立验证 C/Python 双向 ZIP
+@@ -177 +185 @@ C 配置使用 `xrtZipOptionsInit` 初始化。ZIP 实际使用输入、输出
+-- `powershell -ExecutionPolicy Bypass -File release/extlibs/zip/test/check.ps1`
++- `powershell -ExecutionPolicy Bypass -File release/win_x64/extlibs/zip/test/check.ps1`
+@@ -182,3 +190,3 @@ C 配置使用 `xrtZipOptionsInit` 初始化。ZIP 实际使用输入、输出
+-- `xl run release/examples/extlibs/zip.xl`
+-- `powershell -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package zip -Source release/examples/extlibs/zip_c.c`
+-- 从仓库根目录运行 `xl run release/extlibs/zip/test/boundaries.xl`；
++- `xl run release/win_x64/examples/extlibs/compression/zip.xl`
++- `powershell -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package zip -Source release/win_x64/examples/extlibs/compression/zip_c.c`
++- 从仓库根目录运行 `xl run release/win_x64/extlibs/zip/test/boundaries.xl`；
+@@ -186,2 +194,2 @@ C 配置使用 `xrtZipOptionsInit` 初始化。ZIP 实际使用输入、输出
+-- Linux：`sh release/extlibs/zip/test/check_symlink.sh`，当前精确消息检查受 M12 阻断。
+-- `powershell -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package zip -Source release/extlibs/zip/test/test_zip.c`
++- Linux：`sh release/linux_x64/extlibs/zip/test/check_symlink.sh`；若精确消息断言失败，继续跟踪 M12。
++- `powershell -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package zip -Source release/win_x64/extlibs/zip/test/test_zip.c`
+@@ -189,2 +197,2 @@ C 配置使用 `xrtZipOptionsInit` 初始化。ZIP 实际使用输入、输出
+-- Linux 从仓库根目录运行 `bash release/extlibs/zip/test/check.sh`；需要
+-  GCC、Python 3 和 Linux 版 `release/xl`。脚本按 JSON 清单编译三层 C 源，
++- Linux 从仓库根目录运行 `bash release/linux_x64/extlibs/zip/test/check.sh`；需要
++  GCC、Python 3 和 Linux 版 `release/linux_x64/xl`。脚本按 JSON 清单编译三层 C 源，
+@@ -204 +212 @@ C 范例依赖 ZIP 封装、`_libzip` 和其传递依赖，必须由包运行器
+-一起编译；单独执行 `xl run release/examples/extlibs/zip_c.c` 不会自动
++一起编译；单独执行 `xl run release/win_x64/examples/extlibs/compression/zip_c.c` 不会自动
+diff --git a/extlibs/zip/test/check.ps1 b/extlibs/zip/test/check.ps1
+--- a/extlibs/zip/test/check.ps1
++++ b/extlibs/zip/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++param([switch]$SkipAot)
+@@ -4 +4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -7 +7 @@ $work = Join-Path $safeRoot ('zip_guard_' + [guid]::NewGuid().ToString('N'))
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -15 +15 @@ $inputs = @('zip','_libzip','_zlib') | ForEach-Object {
+-    Get-ChildItem (Join-Path $root "release/extlibs/$_") -Recurse -File | ForEach-Object FullName
++    Get-ChildItem (Join-Path $root "release/win_x64/extlibs/$_") -Recurse -File | ForEach-Object FullName
+@@ -17,2 +17,2 @@ $inputs = @('zip','_libzip','_zlib') | ForEach-Object {
+-$inputs += @(Get-ChildItem (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName)
+-$inputs += @('release/xl.exe','release/xl.dll','release/xlc.dll','lib/xrt/xrt.h','lib/xruntime/xruntime.h',
++$inputs += @(Get-ChildItem (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName)
++$inputs += @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll','lib/xrt/xrt.h','lib/xruntime/xruntime.h',
+@@ -20 +20 @@ $inputs += @('release/xl.exe','release/xl.dll','release/xlc.dll','lib/xrt/xrt.h'
+-    'release/examples/extlibs/zip.xl','release/examples/extlibs/zip_c.c') | ForEach-Object {Join-Path $root $_}
++    'release/win_x64/examples/extlibs/compression/zip.xl','release/win_x64/examples/extlibs/compression/zip_c.c') | ForEach-Object {Join-Path $root $_}
+@@ -24,2 +24,2 @@ $flags = @('-std=c11','-D_FILE_OFFSET_BITS=64','-O1','-Wall','-Wextra',
+-    '-Ilib/xrt','-Irelease/extlibs/zip/include','-Irelease/extlibs/zip',
+-    '-Irelease/extlibs/_libzip/third_party/libzip/lib','-Irelease/extlibs/_zlib/third_party/zlib')
++    '-Ilib/xrt','-Irelease/win_x64/extlibs/zip/include','-Irelease/win_x64/extlibs/zip',
++    '-Irelease/win_x64/extlibs/_libzip/third_party/libzip/lib','-Irelease/win_x64/extlibs/_zlib/third_party/zlib')
+@@ -32 +32 @@ function Sources([string]$package) {
+-    $folder = Join-Path $root "release/extlibs/$package"
++    $folder = Join-Path $root "release/win_x64/extlibs/$package"
+@@ -39,2 +39,2 @@ $cArgs = @($sources.ToArray())
+-foreach ($dir in @('lib/xrt','release/extlibs/zip/include','release/extlibs/zip',
+-    'release/extlibs/_libzip/third_party/libzip/lib','release/extlibs/_zlib/third_party/zlib')) {$cArgs += @('--inc-path',$dir)}
++foreach ($dir in @('lib/xrt','release/win_x64/extlibs/zip/include','release/win_x64/extlibs/zip',
++    'release/win_x64/extlibs/_libzip/third_party/libzip/lib','release/win_x64/extlibs/_zlib/third_party/zlib')) {$cArgs += @('--inc-path',$dir)}
+@@ -77 +77 @@ try {
+-        'release/extlibs/_libzip/platform/zip_source_file_xrt.c'))
++        'release/win_x64/extlibs/_libzip/platform/zip_source_file_xrt.c'))
+@@ -79,4 +79,5 @@ try {
+-        'release/extlibs/zip/xrt_zip_source.c','release/extlibs/zip/xrt_zip_archive.c',
+-        'release/extlibs/zip/xrt_zip_extract.c','release/extlibs/zip/zip_native.c',
+-        'release/extlibs/zip/test/test_commit_memory.c','release/extlibs/zip/test/test_extract_memory.c','release/extlibs/zip/test/test_extract_paths.c',
+-        'release/extlibs/zip/examples/memory_roundtrip_c.c','release/extlibs/zip/examples/extract_files_c.c'))
++        'release/win_x64/extlibs/zip/xrt_zip_source.c','release/win_x64/extlibs/zip/xrt_zip_archive.c',
++        'release/win_x64/extlibs/zip/xrt_zip_extract.c','release/win_x64/extlibs/zip/zip_native.c',
++        'release/win_x64/extlibs/zip/test/test_commit_memory.c','release/win_x64/extlibs/zip/test/test_extract_memory.c','release/win_x64/extlibs/zip/test/test_extract_paths.c',
++        'release/win_x64/extlibs/zip/examples/memory_roundtrip_c.c','release/win_x64/extlibs/zip/examples/extract_files_c.c',
++        'release/win_x64/examples/extlibs/compression/zip_c.c'))
+@@ -84 +85 @@ try {
+-    $allSources = @((Join-Path $root 'release/extlibs/zip/test/xrt_runtime.c')) + $sources.ToArray()
++    $allSources = @((Join-Path $root 'release/win_x64/extlibs/zip/test/xrt_runtime.c')) + $sources.ToArray()
+@@ -92 +93 @@ try {
+-        $null = Run "GCC $name build" $gcc ($flags + @('-Werror',"release/extlibs/zip/test/$name.c") + $objects + $links + @('-o',$target))
++        $null = Run "GCC $name build" $gcc ($flags + @('-Werror',"release/win_x64/extlibs/zip/test/$name.c") + $objects + $links + @('-o',$target))
+@@ -94 +95 @@ try {
+-        $null = Run "TCC $name" $shell @('-NoProfile','-ExecutionPolicy','Bypass','-File','tools/run_extlib_c.ps1','-Package','zip','-Source',"release/extlibs/zip/test/$name.c")
++        $null = Run "TCC $name" $shell @('-NoProfile','-ExecutionPolicy','Bypass','-File','tools/run_extlib_c.ps1','-Package','zip','-Source',"release/win_x64/extlibs/zip/test/$name.c")
+@@ -96,7 +97,7 @@ try {
+-    $null = Run 'Python/C ZIP interop' $python @('-I','release/extlibs/zip/test/interop.py') 'zip Python/C interop: PASS'
+-    $null = Run 'XLang commit memory' $xl @('run','release/extlibs/zip/test/commit_memory.xl') 'zip commit MemoryError/retry: PASS'
+-    $null = Run 'XLang extraction memory' $xl @('run','release/extlibs/zip/test/extract_memory.xl') 'zip extraction MemoryError/retry: PASS'
+-    $null = Run 'XLang extraction paths' $xl @('run','release/extlibs/zip/test/extract_paths.xl') 'zip extraction paths: 24 cases PASS'
+-    $null = Run 'XLang text transfer' $xl @('run','release/extlibs/zip/test/text_transfer.xl') ''
+-    $null = Run 'XLang boundaries' $xl @('run','release/extlibs/zip/test/boundaries.xl') 'zip boundaries: ok'
+-    Negative 'native member rejection' 'release/extlibs/zip/test/private_native_negative.xl' 'addNative'
++    $null = Run 'Python/C ZIP interop' $python @('-I','release/win_x64/extlibs/zip/test/interop.py') 'zip Python/C interop: PASS'
++    $null = Run 'XLang commit memory' $xl @('run','release/win_x64/extlibs/zip/test/commit_memory.xl') 'zip commit MemoryError/retry: PASS'
++    $null = Run 'XLang extraction memory' $xl @('run','release/win_x64/extlibs/zip/test/extract_memory.xl') 'zip extraction MemoryError/retry: PASS'
++    $null = Run 'XLang extraction paths' $xl @('run','release/win_x64/extlibs/zip/test/extract_paths.xl') 'zip extraction paths: 24 cases PASS'
++    $null = Run 'XLang text transfer' $xl @('run','release/win_x64/extlibs/zip/test/text_transfer.xl') ''
++    $null = Run 'XLang boundaries' $xl @('run','release/win_x64/extlibs/zip/test/boundaries.xl') 'zip boundaries: ok'
++    Negative 'native member rejection' 'release/win_x64/extlibs/zip/test/private_native_negative.xl' 'addNative'
+@@ -105 +106 @@ try {
+-    $null = Run 'actual ABI cgen' $xl @('cgen','release/extlibs/zip/test/boundaries.xl','--emit',$generated)
++    $null = Run 'actual ABI cgen' $xl @('cgen','release/win_x64/extlibs/zip/test/boundaries.xl','--emit',$generated)
+@@ -107 +108 @@ try {
+-    $expectedNames = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/extlibs/zip/src/zip.xl')),'extern "(xzip_[a-z_]+)"') | ForEach-Object {$_.Groups[1].Value} | Sort-Object -Unique)
++    $expectedNames = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/zip/src/zip.xl')),'extern "(xzip_[a-z_]+)"') | ForEach-Object {$_.Groups[1].Value} | Sort-Object -Unique)
+@@ -120,2 +121,2 @@ try {
+-    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/zip/examples/memory_roundtrip.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+-    $source = 'release/extlibs/zip/examples/memory_roundtrip_c.c'
++    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/zip/examples/memory_roundtrip.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $source = 'release/win_x64/extlibs/zip/examples/memory_roundtrip_c.c'
+@@ -126 +127 @@ try {
+-    $null = Run 'GCC independent ZIP wire' $python @('-I','release/extlibs/zip/test/check_memory_wire.py',$file)
++    $null = Run 'GCC independent ZIP wire' $python @('-I','release/win_x64/extlibs/zip/test/check_memory_wire.py',$file)
+@@ -129 +130 @@ try {
+-    $null = Run 'C JIT independent ZIP wire' $python @('-I','release/extlibs/zip/test/check_memory_wire.py',$file)
++    $null = Run 'C JIT independent ZIP wire' $python @('-I','release/win_x64/extlibs/zip/test/check_memory_wire.py',$file)
+@@ -131,3 +132,3 @@ try {
+-    $null = Run 'XLang memory example JIT' $xl @('run','release/extlibs/zip/examples/memory_roundtrip.xl','--',$file) $golden
+-    $null = Run 'XL JIT independent ZIP wire' $python @('-I','release/extlibs/zip/test/check_memory_wire.py',$file)
+-    $extractGolden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/zip/examples/extract_files.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $null = Run 'XLang memory example JIT' $xl @('run','release/win_x64/extlibs/zip/examples/memory_roundtrip.xl','--',$file) $golden
++    $null = Run 'XL JIT independent ZIP wire' $python @('-I','release/win_x64/extlibs/zip/test/check_memory_wire.py',$file)
++    $extractGolden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/zip/examples/extract_files.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+@@ -135 +136 @@ try {
+-    $null = Run 'GCC extraction example build' $gcc ($flags + @('-Werror','release/extlibs/zip/examples/extract_files_c.c') + $objects + $links + @('-o',$target))
++    $null = Run 'GCC extraction example build' $gcc ($flags + @('-Werror','release/win_x64/extlibs/zip/examples/extract_files_c.c') + $objects + $links + @('-o',$target))
+@@ -137,4 +138,4 @@ try {
+-    $null = Run 'C extraction example JIT' $xl (@('run','release/extlibs/zip/examples/extract_files_c.c') + $cArgs) $extractGolden
+-    $null = Run 'XLang extraction example JIT' $xl @('run','release/extlibs/zip/examples/extract_files.xl') $extractGolden
+-    $null = Run 'original C example' $shell @('-NoProfile','-ExecutionPolicy','Bypass','-File','tools/run_extlib_c.ps1','-Package','zip','-Source','release/examples/extlibs/zip_c.c') 'zip C/XL example: PASS'
+-    $null = Run 'original XLang example' $xl @('run','release/examples/extlibs/zip.xl') 'zip C/XL example: PASS'
++    $null = Run 'C extraction example JIT' $xl (@('run','release/win_x64/extlibs/zip/examples/extract_files_c.c') + $cArgs) $extractGolden
++    $null = Run 'XLang extraction example JIT' $xl @('run','release/win_x64/extlibs/zip/examples/extract_files.xl') $extractGolden
++    $null = Run 'original C example' $shell @('-NoProfile','-ExecutionPolicy','Bypass','-File','tools/run_extlib_c.ps1','-Package','zip','-Source','release/win_x64/examples/extlibs/compression/zip_c.c') 'zip C/XL example: PASS'
++    $null = Run 'original XLang example' $xl @('run','release/win_x64/examples/extlibs/compression/zip.xl') 'zip C/XL example: PASS'
+@@ -142,3 +143,3 @@ try {
+-        foreach ($source in @('release/extlibs/zip/test/aot_core.xl','release/extlibs/zip/test/text_transfer.xl',
+-            'release/extlibs/zip/test/boundaries.xl','release/examples/extlibs/zip.xl','release/extlibs/zip/test/commit_memory.xl',
+-            'release/extlibs/zip/test/extract_memory.xl','release/extlibs/zip/test/extract_paths.xl')) {
++        foreach ($source in @('release/win_x64/extlibs/zip/test/aot_core.xl','release/win_x64/extlibs/zip/test/text_transfer.xl',
++            'release/win_x64/extlibs/zip/test/boundaries.xl','release/win_x64/examples/extlibs/compression/zip.xl','release/win_x64/extlibs/zip/test/commit_memory.xl',
++            'release/win_x64/extlibs/zip/test/extract_memory.xl','release/win_x64/extlibs/zip/test/extract_paths.xl')) {
+@@ -150 +151 @@ try {
+-        $null = Run 'original C example AOT build' $xl @('build','release/extlibs/zip/test/c_aot_import.xl','release/examples/extlibs/zip_c.c','-o',$target)
++        $null = Run 'original C example AOT build' $xl @('build','release/win_x64/extlibs/zip/test/c_aot_import.xl','release/win_x64/examples/extlibs/compression/zip_c.c','-o',$target)
+@@ -153 +154 @@ try {
+-        $null = Run 'C commit AOT build' $xl (@('build','release/extlibs/zip/test/test_commit_memory.c') + $cArgs + @('-o',$target))
++        $null = Run 'C commit AOT build' $xl (@('build','release/win_x64/extlibs/zip/test/test_commit_memory.c') + $cArgs + @('-o',$target))
+@@ -156 +157 @@ try {
+-        $null = Run 'C extraction memory AOT build' $xl (@('build','release/extlibs/zip/test/test_extract_memory.c') + $cArgs + @('-o',$target))
++        $null = Run 'C extraction memory AOT build' $xl (@('build','release/win_x64/extlibs/zip/test/test_extract_memory.c') + $cArgs + @('-o',$target))
+@@ -159 +160 @@ try {
+-        $null = Run 'C extraction paths AOT build' $xl (@('build','release/extlibs/zip/test/test_extract_paths.c') + $cArgs + @('-o',$target))
++        $null = Run 'C extraction paths AOT build' $xl (@('build','release/win_x64/extlibs/zip/test/test_extract_paths.c') + $cArgs + @('-o',$target))
+@@ -162 +163 @@ try {
+-            $source = if ($kind -eq 'c') {'release/extlibs/zip/examples/memory_roundtrip_c.c'} else {'release/extlibs/zip/examples/memory_roundtrip.xl'}
++            $source = if ($kind -eq 'c') {'release/win_x64/extlibs/zip/examples/memory_roundtrip_c.c'} else {'release/win_x64/extlibs/zip/examples/memory_roundtrip.xl'}
+@@ -169,2 +170,2 @@ try {
+-            $null = Run "$kind AOT independent ZIP wire" $python @('-I','release/extlibs/zip/test/check_memory_wire.py',$file)
+-            $source = if ($kind -eq 'c') {'release/extlibs/zip/examples/extract_files_c.c'} else {'release/extlibs/zip/examples/extract_files.xl'}
++            $null = Run "$kind AOT independent ZIP wire" $python @('-I','release/win_x64/extlibs/zip/test/check_memory_wire.py',$file)
++            $source = if ($kind -eq 'c') {'release/win_x64/extlibs/zip/examples/extract_files_c.c'} else {'release/win_x64/extlibs/zip/examples/extract_files.xl'}
+@@ -180,3 +181,12 @@ try {
+-    $boundaryFailures = [Collections.Generic.List[string]]::new()
+-    try {
+-        $null = Run 'global lifecycle JIT' $xl @('run','release/extlibs/zip/test/global_lifecycle.xl') 'zip globals: PASS'
++    $boundaryFailures = @(
++        try {
++            $null = Run 'global lifecycle JIT' $xl @('run','release/win_x64/extlibs/zip/test/global_lifecycle.xl') 'zip globals: PASS'
++            if (!$SkipAot) {
++                $target = Join-Path $work 'global.exe'
++                $null = Run 'global lifecycle AOT build' $xl @('build','release/win_x64/extlibs/zip/test/global_lifecycle.xl','-o',$target)
++                $null = Run 'global lifecycle AOT' $target @() 'zip globals: PASS'
++            }
++        } catch { $_.Exception.Message }
++        try {
++            $null = Run 'public error descriptions JIT' $xl @('run','release/win_x64/extlibs/zip/test/error_messages.xl') 'zip described errors: 2'
++        } catch { $_.Exception.Message }
+@@ -184,3 +194,5 @@ try {
+-            $target = Join-Path $work 'global.exe'
+-            $null = Run 'global lifecycle AOT build' $xl @('build','release/extlibs/zip/test/global_lifecycle.xl','-o',$target)
+-            $null = Run 'global lifecycle AOT' $target @() 'zip globals: PASS'
++            try {
++                $target = Join-Path $work 'error_messages.exe'
++                $null = Run 'public error descriptions AOT build' $xl @('build','release/win_x64/extlibs/zip/test/error_messages.xl','-o',$target)
++                $null = Run 'public error descriptions AOT' $target @() 'zip described errors: 2'
++            } catch { $_.Exception.Message }
+@@ -188,13 +200,3 @@ try {
+-    } catch {$boundaryFailures.Add($_.Exception.Message)}
+-    try {
+-        $null = Run 'public error descriptions JIT' $xl @('run','release/extlibs/zip/test/error_messages.xl') 'zip described errors: 2'
+-    } catch {$boundaryFailures.Add($_.Exception.Message)}
+-    if (!$SkipAot) {
+-        try {
+-            $target = Join-Path $work 'error_messages.exe'
+-            $null = Run 'public error descriptions AOT build' $xl @('build','release/extlibs/zip/test/error_messages.xl','-o',$target)
+-            $null = Run 'public error descriptions AOT' $target @() 'zip described errors: 2'
+-        } catch {$boundaryFailures.Add($_.Exception.Message)}
+-    }
+-    try {Negative 'private memory constructor must reject' 'release/extlibs/zip/test/private_memory_constructor_negative.xl' ''}
+-    catch {$boundaryFailures.Add($_.Exception.Message)}
++        try { Negative 'private memory constructor must reject' 'release/win_x64/extlibs/zip/test/private_memory_constructor_negative.xl' '' }
++        catch { $_.Exception.Message }
++    )
+diff --git a/extlibs/zip/test/check.sh b/extlibs/zip/test/check.sh
+--- a/extlibs/zip/test/check.sh
++++ b/extlibs/zip/test/check.sh
+@@ -4 +4 @@ set -Eeuo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -12,3 +12,3 @@ input_paths() {
+-    find release/extlibs/zip release/extlibs/_libzip release/extlibs/_zlib release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        release/examples/extlibs/zip.xl release/examples/extlibs/zip_c.c "$python_path"
++    find release/linux_x64/extlibs/zip release/linux_x64/extlibs/_libzip release/linux_x64/extlibs/_zlib release/linux_x64/include -type f -print0 || return $?
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        release/linux_x64/examples/extlibs/compression/zip.xl release/linux_x64/examples/extlibs/compression/zip_c.c "$python_path"
+@@ -19,2 +19 @@ fingerprint() {
+-    mapfile -d '' inputs < <(input_paths | sort -zu)
+-    sha256sum "${inputs[@]}"
++    input_paths | sort -zu | xargs -0 -r sha256sum --
+@@ -27,2 +26,2 @@ cleanup() {
+-    fingerprint > "$work/inputs.after.sha256"
+-    if ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
++    if ! fingerprint > "$work/inputs.after.sha256" ||
++        ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
+@@ -44,2 +43,2 @@ flags=(-std=c11 -D_DEFAULT_SOURCE -D_FILE_OFFSET_BITS=64 -O1 -g -Wall -Wextra
+-    -Ilib/xrt -Irelease/extlibs/zip/include -Irelease/extlibs/zip
+-    -Irelease/extlibs/_libzip/third_party/libzip/lib -Irelease/extlibs/_zlib/third_party/zlib)
++    -Ilib/xrt -Irelease/linux_x64/extlibs/zip/include -Irelease/linux_x64/extlibs/zip
++    -Irelease/linux_x64/extlibs/_libzip/third_party/libzip/lib -Irelease/linux_x64/extlibs/_zlib/third_party/zlib)
+@@ -57 +56 @@ def visit(name):
+-    folder = Path('release/extlibs') / name
++    folder = Path('release/linux_x64/extlibs') / name
+@@ -70,2 +69,2 @@ cargs=("${sources[@]}")
+-for dir in lib/xrt release/extlibs/zip/include release/extlibs/zip \
+-    release/extlibs/_libzip/third_party/libzip/lib release/extlibs/_zlib/third_party/zlib; do
++for dir in lib/xrt release/linux_x64/extlibs/zip/include release/linux_x64/extlibs/zip \
++    release/linux_x64/extlibs/_libzip/third_party/libzip/lib release/linux_x64/extlibs/_zlib/third_party/zlib; do
+@@ -75 +74 @@ timeout 60s "$cc" "${flags[@]}" -Werror -fsyntax-only -DXRT_MODULE_FILE_TEMP \
+-    release/extlibs/_libzip/platform/zip_source_file_xrt.c
++    release/linux_x64/extlibs/_libzip/platform/zip_source_file_xrt.c
+@@ -77,3 +76,3 @@ timeout 60s "$cc" "${flags[@]}" -Werror -fsyntax-only \
+-    release/extlibs/zip/test/test_commit_memory.c release/extlibs/zip/test/test_extract_memory.c release/extlibs/zip/test/test_extract_paths.c \
+-    release/extlibs/zip/examples/memory_roundtrip_c.c release/extlibs/zip/examples/extract_files_c.c
+-timeout 240s "$cc" "${flags[@]}" -c release/extlibs/zip/test/xrt_runtime.c -o "$work/runtime.o"
++    release/linux_x64/extlibs/zip/test/test_commit_memory.c release/linux_x64/extlibs/zip/test/test_extract_memory.c release/linux_x64/extlibs/zip/test/test_extract_paths.c \
++    release/linux_x64/extlibs/zip/examples/memory_roundtrip_c.c release/linux_x64/extlibs/zip/examples/extract_files_c.c
++timeout 240s "$cc" "${flags[@]}" -c release/linux_x64/extlibs/zip/test/xrt_runtime.c -o "$work/runtime.o"
+@@ -84 +83 @@ for source in "${sources[@]}"; do
+-    if [[ "$source" == release/extlibs/zip/* ]]; then
++    if [[ "$source" == release/linux_x64/extlibs/zip/* ]]; then
+@@ -92 +91 @@ for name in test_zip test_commit_memory test_extract_memory test_extract_paths;
+-    timeout 90s "$cc" "${flags[@]}" -Werror "release/extlibs/zip/test/$name.c" \
++    timeout 90s "$cc" "${flags[@]}" -Werror "release/linux_x64/extlibs/zip/test/$name.c" \
+@@ -96 +95 @@ done
+-timeout 90s "$cc" "${flags[@]}" -Werror release/extlibs/zip/examples/extract_files_c.c \
++timeout 90s "$cc" "${flags[@]}" -Werror release/linux_x64/extlibs/zip/examples/extract_files_c.c \
+@@ -99,2 +98,2 @@ timeout 60s "$work/extract_gcc" > "$work/extract_gcc.txt"
+-diff -u <(sed 's/\r$//' release/extlibs/zip/examples/extract_files.expected.txt) "$work/extract_gcc.txt"
+-timeout 90s "$cc" "${flags[@]}" -Werror release/extlibs/zip/test/interop.c \
++diff -u <(sed 's/\r$//' release/linux_x64/extlibs/zip/examples/extract_files.expected.txt) "$work/extract_gcc.txt"
++timeout 90s "$cc" "${flags[@]}" -Werror release/linux_x64/extlibs/zip/test/interop.c \
+@@ -102,2 +101,2 @@ timeout 90s "$cc" "${flags[@]}" -Werror release/extlibs/zip/test/interop.c \
+-XL_ZIP_INTEROP_RUNNER="$work/interop" timeout 120s python3 -I release/extlibs/zip/test/interop.py
+-timeout 90s "$cc" "${flags[@]}" -Werror release/examples/extlibs/zip_c.c \
++XL_ZIP_INTEROP_RUNNER="$work/interop" timeout 120s python3 -I release/linux_x64/extlibs/zip/test/interop.py
++timeout 90s "$cc" "${flags[@]}" -Werror release/linux_x64/examples/extlibs/compression/zip_c.c \
+@@ -107 +106 @@ diff -u <(printf 'zip C/XL example: PASS\n') "$work/original.txt"
+-timeout 90s "$cc" "${flags[@]}" -Werror release/extlibs/zip/examples/memory_roundtrip_c.c \
++timeout 90s "$cc" "${flags[@]}" -Werror release/linux_x64/extlibs/zip/examples/memory_roundtrip_c.c \
+@@ -110,2 +109,2 @@ timeout 30s "$work/memory_gcc" "$work/gcc.zip" > "$work/memory.txt"
+-diff -u <(sed 's/\r$//' release/extlibs/zip/examples/memory_roundtrip.expected.txt) "$work/memory.txt"
+-python3 -I release/extlibs/zip/test/check_memory_wire.py "$work/gcc.zip"
++diff -u <(sed 's/\r$//' release/linux_x64/extlibs/zip/examples/memory_roundtrip.expected.txt) "$work/memory.txt"
++python3 -I release/linux_x64/extlibs/zip/test/check_memory_wire.py "$work/gcc.zip"
+@@ -115,3 +114,3 @@ stage="$work/stage"
+-mkdir -p "$stage/release/extlibs" "$stage/release/examples/extlibs" "$stage/lib/xrt" "$stage/lib/xruntime"
+-cp -a release/xl release/libxl.so release/libxlc.so release/include "$stage/release/"
+-cp -a release/extlibs/zip release/extlibs/_libzip release/extlibs/_zlib "$stage/release/extlibs/"
++mkdir -p "$stage/release/linux_x64/extlibs" "$stage/release/linux_x64/examples/extlibs/compression" "$stage/lib/xrt" "$stage/lib/xruntime"
++cp -a release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so release/linux_x64/include "$stage/release/linux_x64/"
++cp -a release/linux_x64/extlibs/zip release/linux_x64/extlibs/_libzip release/linux_x64/extlibs/_zlib "$stage/release/linux_x64/extlibs/"
+@@ -120,2 +119,2 @@ cp -a lib/xruntime/xruntime.h "$stage/lib/xruntime/"
+-cp -a release/examples/extlibs/zip.xl release/examples/extlibs/zip_c.c "$stage/release/examples/extlibs/"
+-run_xl() { ( cd "$stage" && timeout 240s ./release/xl "$@" ); }
++cp -a release/linux_x64/examples/extlibs/compression/zip.xl release/linux_x64/examples/extlibs/compression/zip_c.c "$stage/release/linux_x64/examples/extlibs/compression/"
++run_xl() { ( cd "$stage" && timeout 240s ./release/linux_x64/xl "$@" ); }
+@@ -129,4 +128,8 @@ reject() {
+-run_xl run release/extlibs/zip/test/test_commit_memory.c "${cargs[@]}"
+-run_xl run release/extlibs/zip/test/test_extract_memory.c "${cargs[@]}"
+-run_xl run release/extlibs/zip/test/test_extract_paths.c "${cargs[@]}"
+-run_xl run release/extlibs/zip/test/commit_memory.xl > "$work/commit.txt"
++run_xl run release/linux_x64/extlibs/zip/test/test_commit_memory.c "${cargs[@]}"
++run_xl run release/linux_x64/extlibs/zip/test/test_extract_memory.c "${cargs[@]}"
++run_xl run release/linux_x64/extlibs/zip/test/test_extract_paths.c "${cargs[@]}"
++run_xl run release/linux_x64/examples/extlibs/compression/zip_c.c "${cargs[@]}" > "$work/original_c.jit.txt"
++run_xl run release/linux_x64/examples/extlibs/compression/zip.xl > "$work/original_xl.jit.txt"
++diff -u "$work/original.txt" "$work/original_c.jit.txt"
++diff -u "$work/original.txt" "$work/original_xl.jit.txt"
++run_xl run release/linux_x64/extlibs/zip/test/commit_memory.xl > "$work/commit.txt"
+@@ -134 +137 @@ diff -u <(printf 'zip commit MemoryError/retry: PASS\n') "$work/commit.txt"
+-run_xl run release/extlibs/zip/test/extract_memory.xl > "$work/extract_memory.txt"
++run_xl run release/linux_x64/extlibs/zip/test/extract_memory.xl > "$work/extract_memory.txt"
+@@ -136 +139 @@ diff -u <(printf 'zip extraction MemoryError/retry: PASS\n') "$work/extract_memo
+-run_xl run release/extlibs/zip/test/extract_paths.xl > "$work/extract_paths.txt"
++run_xl run release/linux_x64/extlibs/zip/test/extract_paths.xl > "$work/extract_paths.txt"
+@@ -138 +141 @@ diff -u <(printf 'zip extraction paths: 24 cases PASS\n') "$work/extract_paths.t
+-run_xl run release/extlibs/zip/test/text_transfer.xl > "$work/text.txt"
++run_xl run release/linux_x64/extlibs/zip/test/text_transfer.xl > "$work/text.txt"
+@@ -140 +143 @@ test ! -s "$work/text.txt"
+-run_xl run release/extlibs/zip/test/boundaries.xl > "$work/boundaries.txt"
++run_xl run release/linux_x64/extlibs/zip/test/boundaries.xl > "$work/boundaries.txt"
+@@ -142 +145 @@ diff -u <(printf 'zip boundaries: ok\n') "$work/boundaries.txt"
+-reject private_native release/extlibs/zip/test/private_native_negative.xl addNative
++reject private_native release/linux_x64/extlibs/zip/test/private_native_negative.xl addNative
+@@ -144 +147 @@ reject private_native release/extlibs/zip/test/private_native_negative.xl addNat
+-run_xl cgen release/extlibs/zip/test/boundaries.xl --emit "$work/generated.c"
++run_xl cgen release/linux_x64/extlibs/zip/test/boundaries.xl --emit "$work/generated.c"
+@@ -151 +154 @@ decls = re.findall(r'^extern [^\r\n;]*\bxzip_[a-z_]+\([^;\r\n]*\);', generated.r
+-expected = set(re.findall(r'extern "(xzip_[a-z_]+)"', Path('release/extlibs/zip/src/zip.xl').read_text()))
++expected = set(re.findall(r'extern "(xzip_[a-z_]+)"', Path('release/linux_x64/extlibs/zip/src/zip.xl').read_text()))
+@@ -171 +174 @@ for kind in c xl; do
+-        source=release/extlibs/zip/examples/memory_roundtrip_c.c
++        source=release/linux_x64/extlibs/zip/examples/memory_roundtrip_c.c
+@@ -174 +177 @@ for kind in c xl; do
+-        source=release/extlibs/zip/examples/memory_roundtrip.xl
++        source=release/linux_x64/extlibs/zip/examples/memory_roundtrip.xl
+@@ -178,2 +181,2 @@ for kind in c xl; do
+-    python3 -I release/extlibs/zip/test/check_memory_wire.py "$work/${kind}jit.zip"
+-    source=release/extlibs/zip/examples/extract_files.xl
++    python3 -I release/linux_x64/extlibs/zip/test/check_memory_wire.py "$work/${kind}jit.zip"
++    source=release/linux_x64/extlibs/zip/examples/extract_files.xl
+@@ -181 +184 @@ for kind in c xl; do
+-    if [[ "$kind" == c ]]; then source=release/extlibs/zip/examples/extract_files_c.c; arguments=("${cargs[@]}"); fi
++    if [[ "$kind" == c ]]; then source=release/linux_x64/extlibs/zip/examples/extract_files_c.c; arguments=("${cargs[@]}"); fi
+@@ -185 +188 @@ done
+-run_xl run release/examples/extlibs/zip.xl > "$work/original_xl.txt"
++run_xl run release/linux_x64/examples/extlibs/compression/zip.xl > "$work/original_xl.txt"
+@@ -189 +192 @@ for name in aot_core text_transfer boundaries commit_memory extract_memory extra
+-    run_xl build "release/extlibs/zip/test/$name.xl" -o "$work/$name"
++    run_xl build "release/linux_x64/extlibs/zip/test/$name.xl" -o "$work/$name"
+@@ -199 +202 @@ done
+-run_xl build release/examples/extlibs/zip.xl -o "$work/original_xl"
++run_xl build release/linux_x64/examples/extlibs/compression/zip.xl -o "$work/original_xl"
+@@ -202 +205 @@ diff -u "$work/original.txt" "$work/original_xl.aot.txt"
+-run_xl build release/extlibs/zip/test/c_aot_import.xl release/examples/extlibs/zip_c.c -o "$work/original_c_aot"
++run_xl build release/linux_x64/extlibs/zip/test/c_aot_import.xl release/linux_x64/examples/extlibs/compression/zip_c.c -o "$work/original_c_aot"
+@@ -205 +208 @@ diff -u "$work/original.txt" "$work/original_c.aot.txt"
+-run_xl build release/extlibs/zip/test/test_commit_memory.c "${cargs[@]}" -o "$work/commit_c"
++run_xl build release/linux_x64/extlibs/zip/test/test_commit_memory.c "${cargs[@]}" -o "$work/commit_c"
+@@ -207 +210 @@ timeout 60s "$work/commit_c"
+-run_xl build release/extlibs/zip/test/test_extract_memory.c "${cargs[@]}" -o "$work/extract_memory_c"
++run_xl build release/linux_x64/extlibs/zip/test/test_extract_memory.c "${cargs[@]}" -o "$work/extract_memory_c"
+@@ -209 +212 @@ timeout 120s "$work/extract_memory_c"
+-run_xl build release/extlibs/zip/test/test_extract_paths.c "${cargs[@]}" -o "$work/extract_paths_c"
++run_xl build release/linux_x64/extlibs/zip/test/test_extract_paths.c "${cargs[@]}" -o "$work/extract_paths_c"
+@@ -213,2 +216,2 @@ for kind in c xl; do
+-    source=release/extlibs/zip/examples/memory_roundtrip.xl
+-    if [[ "$kind" == c ]]; then source=release/extlibs/zip/examples/memory_roundtrip_c.c; arguments=("${cargs[@]}"); fi
++    source=release/linux_x64/extlibs/zip/examples/memory_roundtrip.xl
++    if [[ "$kind" == c ]]; then source=release/linux_x64/extlibs/zip/examples/memory_roundtrip_c.c; arguments=("${cargs[@]}"); fi
+@@ -218,2 +221,2 @@ for kind in c xl; do
+-    python3 -I release/extlibs/zip/test/check_memory_wire.py "$work/$kind.aot.zip"
+-    source=release/extlibs/zip/examples/extract_files.xl
++    python3 -I release/linux_x64/extlibs/zip/test/check_memory_wire.py "$work/$kind.aot.zip"
++    source=release/linux_x64/extlibs/zip/examples/extract_files.xl
+@@ -221 +224 @@ for kind in c xl; do
+-    if [[ "$kind" == c ]]; then source=release/extlibs/zip/examples/extract_files_c.c; arguments=("${cargs[@]}"); fi
++    if [[ "$kind" == c ]]; then source=release/linux_x64/extlibs/zip/examples/extract_files_c.c; arguments=("${cargs[@]}"); fi
+@@ -230 +233 @@ status=0
+-XL_ZIP_RELEASE_DIR="$stage/release" timeout 240s bash release/extlibs/zip/test/check_symlink.sh \
++XL_ZIP_RELEASE_DIR="$stage/release/linux_x64" timeout 240s bash release/linux_x64/extlibs/zip/test/check_symlink.sh \
+@@ -234 +237 @@ if ((status != 0)); then cat "$work/symlink.txt" >&2; failed=1; fi
+-run_xl run release/extlibs/zip/test/global_lifecycle.xl > "$work/global.jit.txt"
++run_xl run release/linux_x64/extlibs/zip/test/global_lifecycle.xl > "$work/global.jit.txt"
+@@ -236 +239 @@ diff -u <(printf 'zip globals: PASS\n') "$work/global.jit.txt"
+-run_xl build release/extlibs/zip/test/global_lifecycle.xl -o "$work/global"
++run_xl build release/linux_x64/extlibs/zip/test/global_lifecycle.xl -o "$work/global"
+@@ -243 +246 @@ status=0
+-run_xl run release/extlibs/zip/test/error_messages.xl > "$work/error_messages.jit.txt" 2>&1 || status=$?
++run_xl run release/linux_x64/extlibs/zip/test/error_messages.xl > "$work/error_messages.jit.txt" 2>&1 || status=$?
+@@ -247 +250 @@ else diff -u <(printf 'zip described errors: 2\n') "$work/error_messages.jit.txt
+-run_xl build release/extlibs/zip/test/error_messages.xl -o "$work/error_messages"
++run_xl build release/linux_x64/extlibs/zip/test/error_messages.xl -o "$work/error_messages"
+@@ -254 +257 @@ status=0
+-reject private_memory release/extlibs/zip/test/private_memory_constructor_negative.xl '' || status=$?
++reject private_memory release/linux_x64/extlibs/zip/test/private_memory_constructor_negative.xl '' || status=$?
+diff --git a/extlibs/zip/test/interop.py b/extlibs/zip/test/interop.py
+--- a/extlibs/zip/test/interop.py
++++ b/extlibs/zip/test/interop.py
+@@ -12 +12,3 @@ def main():
+-    root = Path(__file__).resolve().parents[4]
++    source = Path(__file__).resolve()
++    runtime = source.parents[3]
++    root = runtime.parents[1]
+@@ -19,2 +21,2 @@ def main():
+-            "tools/run_extlib_c.ps1", "-Package", "zip", "-Source",
+-            "release/extlibs/zip/test/interop.c",
++            str(root / "tools/run_extlib_c.ps1"), "-RuntimeDirectory", str(runtime),
++            "-Package", "zip", "-Source", str(source.with_name("interop.c")),
