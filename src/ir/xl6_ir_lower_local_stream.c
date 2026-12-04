@@ -84,7 +84,8 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
     }
     XL6_IrValueId forwarded[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const XL6_IrValueId* arguments = operands;
-    if ((call->spanArgument || call->binaryOutput) && call->native->parameterCount != count) {
+    if ((call->spanArgument || call->binaryOutput || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT) &&
+        call->native->parameterCount != count) {
         size_t next = 0;
         for (size_t p = 0; p < call->native->parameterCount; ++p) {
             XL6_IrNodeId literal = call->forwardLiterals[p];
@@ -108,6 +109,13 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
     } else if (!xl6IrLowerEmitRuntimeErrorEdge(ctx, origin, node, result)) return 0;
     if (!xl6IrLowerCompleteEvaluationBorrows(ctx, origin, evaluation, &result)) return 0;
     return result;
+}
+
+static XL6_IrValueId xl6IrLowerLocalDirListCount(XL6_IrLowerContext* ctx,
+    XL6_IrNodeId origin, XL6_IrTypeId type, const XL6_IrLocalStreamCall* call)
+{
+    return xl6IrLowerLocalStreamCall(ctx, origin, xl6IrNodeGet(ctx->module, origin), call, NULL,
+        type, XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT, NULL);
 }
 
 static XL6_IrValueId xl6IrLowerLocalLeafTemporary(

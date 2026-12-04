@@ -482,9 +482,9 @@ static const XL6_IrCallTarget* xl6IrLocalUtf8CheckTarget(const XL6_IrModule* mod
     return span;
 }
 
-/* Collapse an encoding convenience call after proving that its only body
+/* Collapse a scalar-argument convenience call after proving that its only body
  * action forwards each argument once in order and inserts integer literals. */
-static const XL6_IrCallTarget* xl6IrLocalEncodingForwarder(const XL6_IrModule* module,
+static const XL6_IrCallTarget* xl6IrLocalScalarForwarder(const XL6_IrModule* module,
     XL6_IrLocalStreamCall* call, const char* symbol)
 {
     const XL6_IrCallTarget* target = call->target;
@@ -611,7 +611,7 @@ const XL6_IrLocalBinaryOutput* xl6IrLocalBinaryOutputGet(size_t index)
 static int xl6IrLocalBinaryOutputCall(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
 {
     const XL6_IrCallTarget* target = call->target->kind == XL6_IR_CALL_TARGET_INTERNAL
-        ? xl6IrLocalEncodingForwarder(module, call, "xl6EncodingEncodeV1") : call->target;
+        ? xl6IrLocalScalarForwarder(module, call, "xl6EncodingEncodeV1") : call->target;
     if (!target || !target->cName) return 0;
     for (size_t n = 0; n < XL6_IR_LOCAL_BINARY_OUTPUT_COUNT; ++n) {
         const XL6_IrLocalBinaryOutput* output = xl6IrLocalBinaryOutputGet(n);
@@ -637,19 +637,43 @@ static int xl6IrLocalBinaryOutputCall(const XL6_IrModule* module, XL6_IrLocalStr
     return 0;
 }
 
-int xl6IrLocalStreamCallGet(
+static bool xl6IrLocalDirectCall(
     const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
 {
     memset(call, 0, sizeof(*call));
     call->site = xl6IrCallSiteGet(module, origin);
     call->target = call->site ? xl6IrCallTargetGet(module, call->site->targetSymbol) : NULL;
-    if (!call->target || call->site->dispatchKind != XL6_IR_CALL_DISPATCH_DIRECT ||
-        call->site->argumentCount != call->site->fixedParameterCount ||
-        call->site->argumentCount > XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT ||
-        call->site->receiverGate != XL6_IR_CALL_RECEIVER_UNCONDITIONAL || call->site->preparedGetter ||
-        (call->site->receiver && call->site->receiverEvaluationIndex > call->site->argumentCount) ||
-        call->site->variadicAbi != XL6_IR_CALL_VARIADIC_NONE)
-        return 0;
+    return call->target && call->site->dispatchKind == XL6_IR_CALL_DISPATCH_DIRECT &&
+        call->site->argumentCount == call->site->fixedParameterCount &&
+        call->site->argumentCount <= XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT &&
+        call->site->receiverGate == XL6_IR_CALL_RECEIVER_UNCONDITIONAL && !call->site->preparedGetter &&
+        (!call->site->receiver || call->site->receiverEvaluationIndex <= call->site->argumentCount) &&
+        call->site->variadicAbi == XL6_IR_CALL_VARIADIC_NONE;
+}
+
+bool xl6IrLocalDirListCountCall(
+    const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
+{
+    if (!xl6IrLocalDirectCall(module, origin, call) || call->site->receiver ||
+        call->site->resultType != call->target->returnType ||
+        call->site->argumentCount != call->target->parameterCount) return false;
+    const XL6_IrCallTarget* native = call->target->kind == XL6_IR_CALL_TARGET_INTERNAL ?
+        xl6IrLocalScalarForwarder(module, call, "xl6_xrt_fs_dir_list") : call->target;
+    if (!native || native->kind != XL6_IR_CALL_TARGET_EXTERN_C ||
+        native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_DIR_LIST ||
+        native->parameterCount != 4 || !native->parameterTypes) return false;
+    const XL6_IrType* result = xl6IrTypeGet(&module->types, native->returnType);
+    if (!result || result->collectionAbi != XL6_IR_COLLECTION_ARRAY ||
+        result->paramCount != 1 || !result->params ||
+        !xl6IrTypeIsManagedString(module, result->params[0])) return false;
+    call->native = native;
+    return true;
+}
+
+int xl6IrLocalStreamCallGet(
+    const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
+{
+    if (!xl6IrLocalDirectCall(module, origin, call)) return 0;
     size_t offset = call->site->receiver ? 1 : 0;
     if (offset && (!call->target->parameterCount || !call->target->parameterTypes)) return 0;
     XL6_IrTypeId ownerType = offset ? call->target->parameterTypes[0] : call->site->resultType;
@@ -670,7 +694,7 @@ int xl6IrLocalStreamCallGet(
             result->nativeProductAbi != XL6_IR_NATIVE_PRODUCT_I64X3_V1) return 0;
         call->native = xl6IrLocalSpanConsumer(module, call->target);
         if (!call->native && result->cAbi == XL6_IR_C_ABI_MANAGED_STRING) {
-            const XL6_IrCallTarget* boxed = xl6IrLocalEncodingForwarder(module, call, "xl6EncodingDecodeV1");
+            const XL6_IrCallTarget* boxed = xl6IrLocalScalarForwarder(module, call, "xl6EncodingDecodeV1");
             if (boxed) call->native = xl6IrLocalSpanConsumer(module, boxed);
         }
         return xl6IrLocalSpanArgument(module, call);
@@ -1274,8 +1298,19 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
     XL6_IrLocalStreamCall* call)
 {
     if (i->kind != XL6_IR_INSTR_RUNTIME_CALL || !i->result || i->targetSymbol ||
-        i->firstOperand > module->operandCount || i->operandCount > module->operandCount - i->firstOperand ||
-        !xl6IrLocalStreamCallGet(module, i->origin, call)) return 0;
+        i->firstOperand > module->operandCount || i->operandCount > module->operandCount - i->firstOperand) return 0;
+    if (i->runtimeOp == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT) {
+        if (i->operandCount != 4 || !xl6IrTextLengthTypeIs(module, i->type) ||
+            !xl6IrLocalDirListCountCall(module, i->origin, call)) return 0;
+        for (size_t p = 0; p < i->operandCount; ++p) {
+            const XL6_IrInstruction* arg = xl6IrValueDefinition(module, module->operands[i->firstOperand + p], NULL);
+            if (!arg || arg->type != call->native->parameterTypes[p] ||
+                (call->forwardLiterals[p] &&
+                 (arg->kind != XL6_IR_INSTR_CONST || arg->origin != call->forwardLiterals[p]))) return 0;
+        }
+        return 1;
+    }
+    if (!xl6IrLocalStreamCallGet(module, i->origin, call)) return 0;
     size_t offset = call->site->receiver ? 1 : 0;
     if (call->alternateSpan && i->operandCount > offset) {
         const XL6_IrInstruction* arg = xl6IrValueDefinition(module, module->operands[i->firstOperand + offset], NULL);

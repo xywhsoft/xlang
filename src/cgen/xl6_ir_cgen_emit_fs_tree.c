@@ -1,4 +1,28 @@
 /* Selected closed filesystem operations; XRT owns traversal and tree policy. */
+static void xl6IrCgenEmitFsListPrepare(XL6_Output* out, const char* failure)
+{
+    xl6OutputPrintf(out,
+        "  if (kind < 0 || kind > 2 || !xlir_fs_size(maxEntries,&list.limit)) {\n"
+        "    if (kind < 0 || kind > 2) { xrtSetErrorKind(XERR_RANGE); } return %s;\n"
+        "  }\n"
+        "  name = xlir_string_cstr(path); if (name == NULL) { return %s; }\n"
+        "  if (!xrtPathStat(name,false,&info)) { return %s; }\n"
+        "  if (info.Type != XFILE_TYPE_DIRECTORY) { xrtSetErrorKind(XERR_TYPE); return %s; }\n"
+        "  xrtWalkOptionsInit(&options); options.MaxDepth = recursive ? XRT_NPOS : 1;\n",
+        failure, failure, failure, failure);
+}
+
+static void xl6IrCgenEmitFsListEntryCheck(XL6_Output* out, const char* count)
+{
+    xl6OutputPrintf(out,
+        "  if (entry->Depth == 0 || entry->Event == XWALK_LEAVE) { return XWALK_CONTINUE; }\n"
+        "  if ((list->kind == 1 && entry->Info.Type != XFILE_TYPE_FILE) ||\n"
+        "      (list->kind == 2 && entry->Info.Type != XFILE_TYPE_DIRECTORY)) { return XWALK_CONTINUE; }\n"
+        "  if (%s >= list->limit) { xrtSetErrorKind(XERR_RANGE); return XWALK_ERROR; }\n"
+        "  if (!xrtUtf8Valid((xstrview){entry->Path,strlen(entry->Path)},NULL))\n"
+        "    { xrtSetErrorKind(XERR_VALUE); return XWALK_ERROR; }\n", count);
+}
+
 static void xl6IrCgenEmitFsTreeRuntime(XL6_Output* out, const XL6_IrCgenNeeds* needs)
 {
     int stats = 0;
@@ -108,31 +132,41 @@ static void xl6IrCgenEmitFsTreeRuntime(XL6_Output* out, const XL6_IrCgenNeeds* n
         "uint64_t xl6_xrt_fs_dir_size(xlir_string path, bool recursive)\n"
         "{ const char* name = xlir_string_cstr(path); uint64_t size = 0;\n"
         "  return name != NULL && xrtDirSize(name,recursive,&size) ? size : 0; }\n", out);
-    if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_DIR_LIST)) xl6OutputPuts(
-        "typedef struct xlir_fs_list { xvalue* result; size_t limit; int64_t kind; } xlir_fs_list;\n"
-        "static xwalkcontrol xlir_fs_list_visit(const xwalkentry* entry, void* context)\n"
-        "{ xlir_fs_list* list = (xlir_fs_list*)context;\n"
-        "  if (entry->Depth == 0 || entry->Event == XWALK_LEAVE) { return XWALK_CONTINUE; }\n"
-        "  if ((list->kind == 1 && entry->Info.Type != XFILE_TYPE_FILE) ||\n"
-        "      (list->kind == 2 && entry->Info.Type != XFILE_TYPE_DIRECTORY)) { return XWALK_CONTINUE; }\n"
-        "  if (xrtValueCount(list->result) >= list->limit) { xrtSetErrorKind(XERR_RANGE); return XWALK_ERROR; }\n"
-        "  if (!xrtUtf8Valid((xstrview){entry->Path,strlen(entry->Path)},NULL))\n"
-        "    { xrtSetErrorKind(XERR_VALUE); return XWALK_ERROR; }\n"
-        "  if (!xrtValueArrayAppendNew(list->result,xrtValueString((xstrview){entry->Path,strlen(entry->Path)})))\n"
-        "    { return XWALK_ERROR; }\n"
-        "  return XWALK_CONTINUE; }\n"
-        "xvalue* xl6_xrt_fs_dir_list(xlir_string path, bool recursive, int64_t kind, int64_t maxEntries)\n"
-        "{ const char* name; xlir_fs_list list = {0}; xwalkoptions options; xfileinfo info;\n"
-        "  if (kind < 0 || kind > 2 || !xlir_fs_size(maxEntries,&list.limit)) {\n"
-        "    if (kind < 0 || kind > 2) { xrtSetErrorKind(XERR_RANGE); } return NULL;\n"
-        "  }\n"
-        "  name = xlir_string_cstr(path); if (name == NULL) { return NULL; }\n"
-        "  if (!xrtPathStat(name,false,&info)) { return NULL; }\n"
-        "  if (info.Type != XFILE_TYPE_DIRECTORY) { xrtSetErrorKind(XERR_TYPE); return NULL; }\n"
-        "  xrtWalkOptionsInit(&options); options.MaxDepth = recursive ? XRT_NPOS : 1;\n"
-        "  list.kind = kind; list.result = xrtValueArray(); if (list.result == NULL) { return NULL; }\n"
-        "  if (!xrtFileWalk(name,&options,xlir_fs_list_visit,&list,NULL)) {\n"
-        "    xerror* error = xrtTakeError(); xrtValueRelease(list.result); xrtClearError(); xrtSetErrorTake(error); return NULL;\n"
-        "  }\n"
-        "  return list.result; }\n", out);
+    if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_DIR_LIST)) {
+        xl6OutputPuts(
+            "typedef struct xlir_fs_list { xvalue* result; size_t limit; int64_t kind; } xlir_fs_list;\n"
+            "static xwalkcontrol xlir_fs_list_visit(const xwalkentry* entry, void* context)\n"
+            "{ xlir_fs_list* list = (xlir_fs_list*)context;\n", out);
+        xl6IrCgenEmitFsListEntryCheck(out, "xrtValueCount(list->result)");
+        xl6OutputPuts(
+            "  if (!xrtValueArrayAppendNew(list->result,xrtValueString((xstrview){entry->Path,strlen(entry->Path)})))\n"
+            "    { return XWALK_ERROR; }\n"
+            "  return XWALK_CONTINUE; }\n"
+            "xvalue* xl6_xrt_fs_dir_list(xlir_string path, bool recursive, int64_t kind, int64_t maxEntries)\n"
+            "{ const char* name; xlir_fs_list list = {0}; xwalkoptions options; xfileinfo info;\n", out);
+        xl6IrCgenEmitFsListPrepare(out, "NULL");
+        xl6OutputPuts(
+            "  list.kind = kind; list.result = xrtValueArray(); if (list.result == NULL) { return NULL; }\n"
+            "  if (!xrtFileWalk(name,&options,xlir_fs_list_visit,&list,NULL)) {\n"
+            "    xerror* error = xrtTakeError(); xrtValueRelease(list.result); xrtClearError(); xrtSetErrorTake(error); return NULL;\n"
+            "  }\n"
+            "  return list.result; }\n", out);
+    }
+    if (needs->needsLocalDirListCount) {
+        xl6OutputPuts(
+            "typedef struct xlir_fs_list_count { size_t count; size_t limit; int64_t kind; } xlir_fs_list_count;\n"
+            "static xwalkcontrol xlir_fs_list_count_visit(const xwalkentry* entry, void* context)\n"
+            "{ xlir_fs_list_count* list = (xlir_fs_list_count*)context;\n", out);
+        xl6IrCgenEmitFsListEntryCheck(out, "list->count");
+        xl6OutputPuts(
+            "  ++list->count; return XWALK_CONTINUE; }\n"
+            "static bool xlir_fs_dir_list_count(xlir_string path, bool recursive, int64_t kind,\n"
+            "    int64_t maxEntries, int64_t* count)\n"
+            "{ const char* name; xlir_fs_list_count list = {0}; xwalkoptions options; xfileinfo info;\n", out);
+        xl6IrCgenEmitFsListPrepare(out, "false");
+        xl6OutputPuts(
+            "  list.kind = kind;\n"
+            "  if (!xrtFileWalk(name,&options,xlir_fs_list_count_visit,&list,NULL)) return false;\n"
+            "  *count = (int64_t)list.count; return true; }\n", out);
+    }
 }

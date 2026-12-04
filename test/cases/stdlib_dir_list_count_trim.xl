@@ -1,0 +1,32 @@
+func inspect(string directory)
+    assert dir.list(directory, maxEntries = 0).length == 0
+    string sub = path.join(directory, "sub")
+    string first = path.join(directory, "中文.txt")
+    assert dir.create(sub)
+    assert file.touch(first) and file.touch(path.join(sub, "nested.txt"))
+
+    assert dir.list(directory).length == 2
+    assert dir.list(recursive = true, path = directory, maxEntries = 3).length == 3
+    assert dir.dirs(directory, true, 1).length == 1
+
+    // A length-only binding snapshots its count at the original call.
+    auto files = dir.files(directory, true, 2)
+    assert file.delete(first)
+    assert files.length == 2
+    assert dir.files(directory, true, 1).length == 1 and files.length == 2
+
+    bool limited = false
+    try
+        assert dir.list(directory, true, 1).length >= 0
+    catch RangeError
+        limited = true
+    end
+    assert limited
+end
+
+string directory = dir.temp("", "fs-count-", "")
+try
+    inspect(directory)
+finally
+    dir.delete(directory)
+end

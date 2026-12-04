@@ -6719,6 +6719,7 @@ static XL6_IrValueId xl6IrLowerRuntimeXValueMemberGetTaggedNullable(
  * scalar-producing intrinsic; Cgen neither examines `.length` syntax nor
  * guesses which concrete container representation carries the value. */
 static int xl6IrLowerTextPiecesArguments(XL6_IrLowerContext*, XL6_IrNodeId, XL6_IrValueId*, size_t*, int);
+static XL6_IrValueId xl6IrLowerLocalDirListCount(XL6_IrLowerContext*, XL6_IrNodeId, XL6_IrTypeId, const XL6_IrLocalStreamCall*);
 
 static XL6_IrValueId xl6IrLowerRuntimeXValueCount(
     XL6_IrLowerContext* ctx, XL6_IrNodeId origin, const XL6_IrNode* node)
@@ -6743,6 +6744,10 @@ static XL6_IrValueId xl6IrLowerRuntimeXValueCount(
             XL6_IR_RUNTIME_TEXT_PIECES_COUNT, arguments, count);
         return result && xl6IrLowerCompleteEvaluationBorrows(ctx, origin, first, &result) ? result : 0;
     }
+    XL6_IrLocalStreamCall directory;
+    source = ctx->module->children[node->firstChild];
+    if (xl6IrLocalDirListCountCall(ctx->module, source, &directory))
+        return xl6IrLowerLocalDirListCount(ctx, source, node->storageType, &directory);
     const XL6_IrStorage* length = xl6IrTextLocalLengthSource(ctx->module, origin);
     if (length) {
         if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, origin, length->type,
@@ -30736,14 +30741,16 @@ done:
 
 #include "src/ir/xl6_ir_lower_local_stream.c"
 
-static int xl6IrLowerTextLocalDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
+static int xl6IrLowerLocalLengthOrTextDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
     const XL6_IrNode* node)
 {
     const XL6_IrFunction* function = &ctx->module->functions[ctx->functionIndex];
     if (function->kind != XL6_IR_FUNCTION_USER) return 0;
     XL6_IrTextPiecesMode mode;
-    XL6_IrTextLocalUses uses;
+    XL6_IrTextLocalUses uses = {0};
     XL6_IrNodeId init = xl6IrTextLocalInitializer(ctx->module, id, &mode, &uses);
+    bool directory = !init;
+    if (directory) init = xl6IrLocalDirListCountInitializer(ctx->module, id, &uses.lengthType);
     if (!init) return 0;
     int countOnly = uses.lengthType && !uses.readsPieces;
     const XL6_IrNode* items = xl6IrNodeGet(ctx->module, init);
@@ -30789,8 +30796,14 @@ static int xl6IrLowerTextLocalDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeId 
     XL6_IrValueId value;
     size_t first = ctx->evaluationOwnerCount;
     if (uses.lengthType) {
-        if (!xl6IrLowerTextPiecesArguments(ctx, init, part, &count, !countOnly)) return 1;
-        value = xl6IrLowerEmitRuntimeCall(ctx, init, uses.lengthType, XL6_IR_RUNTIME_TEXT_PIECES_COUNT, part, count);
+        if (directory) {
+            XL6_IrLocalStreamCall call;
+            if (!xl6IrLocalDirListCountCall(ctx->module, init, &call)) return 1;
+            value = xl6IrLowerLocalDirListCount(ctx, init, uses.lengthType, &call);
+        } else {
+            if (!xl6IrLowerTextPiecesArguments(ctx, init, part, &count, !countOnly)) return 1;
+            value = xl6IrLowerEmitRuntimeCall(ctx, init, uses.lengthType, XL6_IR_RUNTIME_TEXT_PIECES_COUNT, part, count);
+        }
         if (!value) return 1;
         if (countOnly) {
             if (xl6IrLowerCompleteEvaluationBorrows(ctx, init, first, &value))
@@ -31378,7 +31391,7 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
     case XL6_IR_NODE_VALUE_DECL:
         if (xl6IrLowerLocalStreamDeclaration(ctx, id, node) ||
             xl6IrLowerLocalReadSpanDeclaration(ctx, id, node) ||
-            xl6IrLowerTextLocalDeclaration(ctx, id, node)) return 0;
+            xl6IrLowerLocalLengthOrTextDeclaration(ctx, id, node)) return 0;
         {
             const XL6_IrType* product = xl6IrTypeGet(&ctx->module->types, node->storageType);
             const XL6_IrNode* names = node->childCount == 2

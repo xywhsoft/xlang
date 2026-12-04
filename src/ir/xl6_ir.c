@@ -3547,6 +3547,7 @@ static int xl6IrCleanupDeclarationIsLiveAtExit(
 
 static XL6_IrNodeId xl6IrTextLocalStorageInitializer(
     const XL6_IrModule*, const XL6_IrStorage*, XL6_IrTextPiecesMode*, XL6_IrTypeId*);
+static XL6_IrNodeId xl6IrLocalDirListCountStorageInitializer(const XL6_IrModule*, const XL6_IrStorage*);
 static XL6_IrTypeKind xl6IrLocalStreamType(const XL6_IrTypePool*, XL6_IrTypeId);
 static XL6_IrNodeId xl6IrLocalReadSpanStorageInitializer(const XL6_IrModule*, const XL6_IrStorage*);
 
@@ -4058,6 +4059,7 @@ static int xl6IrVerifyScopeExitActions(
             cleanupType = binding.type;
             if (storage && storage->type != cleanupType &&
                 (xl6IrTextLocalStorageInitializer(module, storage, NULL, NULL) ||
+                 xl6IrLocalDirListCountStorageInitializer(module, storage) ||
                  xl6IrLocalStreamType(&module->types, storage->type) ||
                  xl6IrLocalReadSpanStorageInitializer(module, storage)))
                 cleanupType = storage->type;
@@ -24525,6 +24527,43 @@ XL6_IrNodeId xl6IrTextLocalInitializer(
 
 #include "src/ir/xl6_ir_local_stream.c"
 
+XL6_IrNodeId xl6IrLocalDirListCountInitializer(
+    const XL6_IrModule* module, XL6_IrNodeId declaration, XL6_IrTypeId* type)
+{
+    const XL6_IrNode* node = xl6IrNodeGet(module, declaration);
+    if (!node || node->kind != XL6_IR_NODE_VALUE_DECL || !node->symbol ||
+        (node->sourceKind != XL6_AST_VAR_DECL && node->sourceKind != XL6_AST_CONST_DECL)) return 0;
+    const XL6_IrValueInitializer* init = xl6IrValueInitializerGet(module, declaration);
+    XL6_IrLocalStreamCall call;
+    if (!init || init->abi != XL6_IR_INITIALIZER_EXPLICIT ||
+        !xl6IrLocalDirListCountCall(module, init->expression, &call) ||
+        call.site->resultType != node->storageType) return 0;
+    XL6_IrNodeId owner = xl6IrCleanupEnclosingCallable(module, declaration);
+    const XL6_IrNode* function = xl6IrNodeGet(module, owner);
+    if (!function || function->sourceKind != XL6_AST_FUNC || (function->flags & XL6_AST_FLAG_ASYNC) ||
+        xl6IrGeneratorDeclaration(module, function)) return 0;
+    for (size_t i = 0; i < module->closureCaptureCount; ++i)
+        if (module->closureCaptures[i].sourceSymbol == node->symbol) return 0;
+    XL6_IrTextLocalUses uses = {0};
+    if (!xl6IrTextLocalUses(module, owner, declaration, owner, node,
+            xl6IrTextEnclosingLoop(module, declaration), 1, &uses) ||
+        !uses.lengthType || uses.readsPieces) return 0;
+    if (type) *type = uses.lengthType;
+    return init->expression;
+}
+
+static XL6_IrNodeId xl6IrLocalDirListCountStorageInitializer(
+    const XL6_IrModule* module, const XL6_IrStorage* storage)
+{
+    if (!storage || storage->kind != XL6_IR_STORAGE_LOCAL || storage->cellType ||
+        storage->owner != xl6IrCleanupEnclosingCallable(module, storage->declaration)) return 0;
+    const XL6_IrNode* node = xl6IrNodeGet(module, storage->declaration);
+    if (!node || node->symbol != storage->symbol) return 0;
+    XL6_IrTypeId type;
+    XL6_IrNodeId init = xl6IrLocalDirListCountInitializer(module, storage->declaration, &type);
+    return init && type == storage->type ? init : 0;
+}
+
 static XL6_IrNodeId xl6IrTextLocalStorageInitializer(
     const XL6_IrModule* module, const XL6_IrStorage* storage, XL6_IrTextPiecesMode* mode, XL6_IrTypeId* lengthType)
 {
@@ -24584,8 +24623,10 @@ const XL6_IrStorage* xl6IrTextLocalLengthSource(const XL6_IrModule* module, XL6_
         ? xl6IrStorageGet(module, name->targetSymbol) : NULL;
     const XL6_IrNode* member = xl6IrNodeGet(module, origin);
     XL6_IrTypeId lengthType;
-    return xl6IrTextLocalStorageInitializer(module, storage, NULL, &lengthType) &&
-        lengthType == member->storageType ? storage : NULL;
+    if (xl6IrTextLocalStorageInitializer(module, storage, NULL, &lengthType))
+        return lengthType == member->storageType ? storage : NULL;
+    return xl6IrLocalDirListCountStorageInitializer(module, storage) &&
+        storage->type == member->storageType ? storage : NULL;
 }
 
 static int xl6IrTextLocalLengthAccessIsValid(const XL6_IrModule* module,
@@ -24595,6 +24636,11 @@ static int xl6IrTextLocalLengthAccessIsValid(const XL6_IrModule* module,
     const XL6_IrNode* declaration = xl6IrNodeGet(module, storage->declaration);
     if (!declaration || declaration->storageType == storage->type) return 1;
     XL6_IrNodeId init = xl6IrTextLocalStorageInitializer(module, storage, NULL, NULL);
+    XL6_IrRuntimeOp operation = XL6_IR_RUNTIME_TEXT_PIECES_COUNT;
+    if (!init) {
+        init = xl6IrLocalDirListCountStorageInitializer(module, storage);
+        operation = XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT;
+    }
     if (!init) return 1;
     if (instruction->type != storage->type) return 0;
     if (instruction->kind == XL6_IR_INSTR_LOAD)
@@ -24604,7 +24650,7 @@ static int xl6IrTextLocalLengthAccessIsValid(const XL6_IrModule* module,
     const XL6_IrInstruction* count = xl6IrValueDefinition(module,
         module->operands[instruction->firstOperand], NULL);
     return count && count->type == storage->type && count->origin == init &&
-        count->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_COUNT;
+        count->runtimeOp == operation;
 }
 
 int xl6IrTextLocalInstructionCompatible(
@@ -25223,6 +25269,8 @@ static XL6_IrCallErrorPhysicalAbi xl6IrRuntimeInstructionErrorPhysicalAbi(
         return XL6_IR_CALL_ERROR_PHYSICAL_INVALID;
     if (xl6IrRuntimeOpIsLocalOwnerCreate(instruction->runtimeOp))
         return XL6_IR_CALL_ERROR_PHYSICAL_NULL_RESULT;
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT)
+        return XL6_IR_CALL_ERROR_PHYSICAL_STATUS_OUTPUT;
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) {
         XL6_IrLocalStreamCall call;
         if (!xl6IrLocalStreamCallGet(module, instruction->origin, &call))
@@ -53764,6 +53812,7 @@ case XL6_IR_RUNTIME_XVALUE_INT_MAP_AT_I64_OR_NULL: return "xvalue-int-map-at-i64
     case XL6_IR_RUNTIME_PATH_JOIN_LITERAL: return "path-join-literal";
     case XL6_IR_RUNTIME_STATIC_STRING_VIEW: return "static-string-view";
     case XL6_IR_RUNTIME_STATIC_BYTES_VIEW: return "static-bytes-view";
+    case XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT: return "local-dir-list-count";
     case XL6_IR_RUNTIME_TEXT_JOIN_VIEWS: return "text-join-views";
     case XL6_IR_RUNTIME_TEXT_PIECES_CHECK: return "text-pieces-check";
     case XL6_IR_RUNTIME_TEXT_JOIN_PIECES: return "text-join-pieces";

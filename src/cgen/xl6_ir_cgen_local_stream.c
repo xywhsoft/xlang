@@ -11,6 +11,13 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
 {
     XL6_IrLocalStreamCall call;
     if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT) {
+        unsigned result = instruction->result;
+        const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+        xl6OutputPrintf(out, "    bool projection_ok_%u = xlir_fs_dir_list_count(v%u, v%u, v%u, v%u, &v%u);\n",
+            result, args[0], args[1], args[2], args[3], result);
+        return 1;
+    }
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) {
         unsigned result = instruction->result;
         const char* symbol = xl6IrLocalStreamReadSpanSymbol(&call);
