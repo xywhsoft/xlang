@@ -117,12 +117,23 @@ static int xl6IrCgenEmitRuntimePrelude(
     if ( needs->needsForeignErrorRuntime || needs->needsXCallRuntime ||
          needs->needsGeneratorRuntime ) {
         xl6IrCgenEmitForeignErrorDeclarations(out, module->exportCount != 0);
-        /* On x86-64 an aligned acquire load is a plain read. TinyCC uses
-         * its DLL-data model for injected JIT symbols as well as imports. */
+        /* On x86-64 an aligned acquire load is a plain read. The PE JIT
+         * import points to the queue field itself. Name the import in asm
+         * so TinyCC does not materialize and spill a C address operand. */
         xl6OutputPuts(
             "#if defined(__x86_64__) && (defined(__TINYC__) || defined(__GNUC__) || defined(__clang__))\n"
             "#if defined(_WIN32) && defined(__TINYC__) && defined(XL6_TCC_JIT_DATA_IMPORTS)\n"
-            "__declspec(dllimport)\n#endif\n"
+            "__declspec(dllimport) extern void* volatile const xl6DeferredCleanupJitHeadV1;\n"
+            "#define xlir_jump_if_leaf_cleanup_empty(label) \\\n"
+            "    __asm__ goto(\"movq xl6DeferredCleanupJitHeadV1(%%rip), %%rax\\n\\tcmpq $0, (%%rax)\\n\\tje %l0\" \\\n"
+            "        : : : \"rax\", \"cc\", \"memory\" : label)\n"
+            "#define xlir_leaf_cleanup_head() __extension__ ({ \\\n"
+            "    void* head; \\\n"
+            "    __asm__ __volatile__(\"movq xl6DeferredCleanupJitHeadV1(%%rip), %0\\n\\tmovq (%0), %0\" \\\n"
+            "        : \"=r\"(head) : : \"memory\"); \\\n"
+            "    head; \\\n"
+            "})\n"
+            "#else\n"
             "extern void* volatile const* const xl6DeferredCleanupHeadV1;\n"
             "#if defined(__TINYC__)\n"
             /* TinyCC spills an asm output before a C test. Branch on the
@@ -137,6 +148,7 @@ static int xl6IrCgenEmitRuntimePrelude(
             "#else\n"
             "#define xlir_leaf_cleanup_head() __atomic_load_n(xl6DeferredCleanupHeadV1, __ATOMIC_ACQUIRE)\n"
             "#define xlir_jump_if_leaf_cleanup_empty(label) do { if (xlir_leaf_cleanup_head()==NULL) goto label; } while (0)\n"
+            "#endif\n"
             "#endif\n"
             "#define xlir_complete_leaf_cleanup() (xlir_leaf_cleanup_head()==NULL || xl6ErrorScopeCompleteLeafCleanupV1())\n"
             "#else\n"

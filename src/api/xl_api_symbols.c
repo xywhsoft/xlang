@@ -793,6 +793,10 @@ static int xlVisitDefaultTccApiSymbols(XL_ApiSymbolVisit visit, void* user)
          !visit(user, "xl6ForeignCallbackFail", (const void*)xl6ForeignCallbackFail) ) {
         return 0;
     }
+#if defined(_WIN32) && (defined(__x86_64__) || defined(_M_X64))
+    /* A PE JIT data import can point straight to the resident queue field. */
+    if (!visit(user, "xl6DeferredCleanupJitHeadV1", (const void*)xl6DeferredCleanupPendingAddressV1())) return 0;
+#endif
     if ( !visit(user, "xl6FutureRunThread", (const void*)xl6FutureRunThread) ||
          !visit(user, "xl6FutureRef", (const void*)xl6FutureRef) ||
          !visit(user, "xl6FutureDestroy", (const void*)xl6FutureDestroy) ||
