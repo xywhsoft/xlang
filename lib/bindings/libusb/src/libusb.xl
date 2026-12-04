@@ -224,6 +224,10 @@ export class Device
         return transfer(_readAsciiStringDescriptor(self.nativeDevice(), c_uchar(index), c_int(size)), true)
     end
 
+    func bosDescriptor() as (c_int,BosDescriptor?)
+        return _readBosDescriptor(self.checked())
+    end
+
     func asyncBulkRead(int endpoint, int size, int timeoutMs = 1000) as AsyncTransfer
         _checkPipe(endpoint, timeoutMs, true)
         _checkReadSize(size)

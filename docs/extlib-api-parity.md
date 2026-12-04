@@ -298,3 +298,18 @@ Windows 和 POSIX 上游均在解锁成功时销毁锁句柄，绑定会在解�
 库验证了线程间锁竞争、唤醒、等待超时及完成标志。物理设备开关通知仍需设备与后端支持。
 [libusb 1.0.30 事件实现](https://github.com/libusb/libusb/blob/v1.0.30/libusb/io.c) ·
 [libusb 1.0.29 事件实现](https://github.com/libusb/libusb/blob/v1.0.29/libusb/io.c)
+
+### libusb 2.6.0 候选包
+
+| libusb 1.0.30 / 1.0.29 入口 | xlang 调用 |
+| --- | --- |
+| `libusb_get_bos_descriptor`、`libusb_free_bos_descriptor` | `Device.bosDescriptor()`，完整保留头字段、能力顺序和原始字节 |
+| USB 2.0 Extension、SuperSpeed、SuperSpeedPlus、Container ID、Platform 解析及释放 | `BosCapability` 的五种原生解码方法，保留 SSPlus 各子链路字段及 UUID 原始字节 |
+| `libusb_get_ss_endpoint_companion_descriptor` 及对应释放 | `EndpointDescriptor.superSpeedCompanion()`、`decodeSuperSpeedEndpointCompanion()` |
+| 按索引或活动配置获取 IAD 及原生释放 | `DeviceReference.interfaceAssociations(index)`、`activeInterfaceAssociations()`，区分空数组与错误 |
+
+BOS 先复制通用记录，调用者选择类型化解码时才调用匹配版本的 libusb 解析器。BOS 和 IAD
+快照独立于设备和上下文寿命。对 BOS 读取期间交付的回调异常，绑定释放已获取的原生描述符。
+设备状态和故障注入由确定性夹具提供，描述符解码仍由候选包携带的实际 libusb 执行。
+[libusb 1.0.30 描述符实现](https://github.com/libusb/libusb/blob/v1.0.30/libusb/descriptor.c) ·
+[libusb 1.0.29 描述符实现](https://github.com/libusb/libusb/blob/v1.0.29/libusb/descriptor.c)

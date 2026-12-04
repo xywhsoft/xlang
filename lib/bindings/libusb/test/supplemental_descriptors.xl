@@ -1,0 +1,120 @@
+import libusb
+
+func testUsb20AndSuperSpeed()
+    auto usb20 = libusb.BosCapability(b"\x07\x10\x02\x02\0\0\xa0")
+    auto usb20Status, extension = usb20.usb20Extension()
+    assert usb20Status == libusb.SUCCESS and extension.bLength == 7
+    assert extension.bDescriptorType == 16 and extension.bDevCapabilityType == 2
+    assert int(extension.bmAttributes) == 2684354562
+    auto wrong, wrongExtension = usb20.superSpeed()
+    assert wrong == libusb.ERROR_INVALID_PARAM
+
+    auto shortExtension = libusb.BosCapability(b"\x04\x10\x02\x00")
+    auto shortStatus, ignored = shortExtension.usb20Extension()
+    assert shortStatus == libusb.ERROR_IO
+
+    auto ss = libusb.BosCapability(b"\x0a\x10\x03\x02\x0f\0\x01\x2a\x34\x12")
+    auto ssStatus, speed = ss.superSpeed()
+    assert ssStatus == libusb.SUCCESS and speed.wSpeedSupported == 15
+    assert speed.bLength == 10 and speed.bDescriptorType == 16 and speed.bDevCapabilityType == 3
+    assert speed.bmAttributes == 2 and speed.bFunctionalitySupport == 1
+    assert speed.bU1DevExitLat == 42 and speed.bU2DevExitLat == 4660
+end
+
+func testSuperSpeedPlus()
+    auto ssPlus = libusb.BosCapability(b"\x14\x10\x0a\0\x11\0\0\0\x03\x32\0\0\x33\x40\x05\0\xf4\x40\x0a\0")
+    auto status, speed = ssPlus.superSpeedPlus()
+    assert status == libusb.SUCCESS
+    if speed == null then throw RuntimeError "Missing SuperSpeedPlus capability" end
+    assert speed.ssid == 3 and speed.numSublinkSpeedAttributes == 2 and speed.numSublinkSpeedIDs == 2
+    assert speed.minRxLaneCount == 2 and speed.minTxLaneCount == 3
+    assert speed.sublinkSpeedAttributes.length == 2
+    auto rx = speed.sublinkSpeedAttributes[0]
+    auto tx = speed.sublinkSpeedAttributes[1]
+    assert rx.ssid == 3 and rx.exponent == libusb.SSPLUS_ATTR_EXP_GBS
+    assert rx.type == libusb.SSPLUS_ATTR_TYPE_SYM and rx.direction == libusb.SSPLUS_ATTR_DIR_RX
+    assert rx.protocol == libusb.SSPLUS_ATTR_PROT_SSPLUS and rx.mantissa == 5
+    assert tx.ssid == 4 and tx.exponent == libusb.SSPLUS_ATTR_EXP_GBS
+    assert tx.type == libusb.SSPLUS_ATTR_TYPE_ASYM and tx.direction == libusb.SSPLUS_ATTR_DIR_TX
+    assert tx.protocol == libusb.SSPLUS_ATTR_PROT_SSPLUS and tx.mantissa == 10
+
+    auto truncated = libusb.BosCapability(b"\x0c\x10\x0a\0\x11\0\0\0\x03\x32\0\0")
+    auto shortStatus, missing = truncated.superSpeedPlus()
+    assert shortStatus == libusb.ERROR_IO and missing == null
+end
+
+func testUuidsAndRaw()
+    auto container = libusb.BosCapability(b"\x14\x10\x04\x33\0\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\xff")
+    auto cStatus, id = container.containerId()
+    assert cStatus == libusb.SUCCESS
+    if id == null then throw RuntimeError "Missing Container ID" end
+    assert id.bLength == 20 and id.bDescriptorType == 16 and id.bDevCapabilityType == 4 and id.bReserved == 51
+    assert id.ContainerID == b"\0\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\xff"
+
+    auto platform = libusb.BosCapability(b"\x17\x10\x05\x77\xff\x0e\x0d\x0c\x0b\x0a\x09\x08\x07\x06\x05\x04\x03\x02\x01\0\x81\0\xff")
+    auto pStatus, parsed = platform.platform()
+    assert pStatus == libusb.SUCCESS
+    if parsed == null then throw RuntimeError "Missing platform capability" end
+    assert parsed.bLength == 23 and parsed.bDescriptorType == 16 and parsed.bDevCapabilityType == 5
+    assert parsed.bReserved == 119 and parsed.CapabilityData == b"\x81\0\xff"
+    assert parsed.PlatformCapabilityUUID == b"\xff\x0e\x0d\x0c\x0b\x0a\x09\x08\x07\x06\x05\x04\x03\x02\x01\0"
+
+    auto emptyPlatform = libusb.BosCapability(b"\x14\x10\x05\x77\xff\x0e\x0d\x0c\x0b\x0a\x09\x08\x07\x06\x05\x04\x03\x02\x01\0")
+    auto emptyStatus, empty = emptyPlatform.platform()
+    assert emptyStatus == libusb.SUCCESS
+    if empty == null then throw RuntimeError "Missing empty platform capability" end
+    assert empty.CapabilityData == b""
+
+    auto unknown = libusb.BosCapability(b"\x05\x10\x7f\0\xa5")
+    assert unknown.bLength == 5 and unknown.bDescriptorType == 16 and unknown.bDevCapabilityType == 127
+    assert unknown.wireBytes() == b"\x05\x10\x7f\0\xa5" and unknown.capabilityData() == b"\0\xa5"
+    auto zero = libusb.BosCapability(b"\x03\x10\x01")
+    assert zero.capabilityData() == b""
+    bool rejected = false
+    try
+        libusb.BosCapability(b"\x09\x10\x02")
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+end
+
+func testEndpointCompanion()
+    auto status, companion = libusb.decodeSuperSpeedEndpointCompanion(b"\x03\xff\x30\x06\x30\x07\x19\x34\xab")
+    assert status == libusb.SUCCESS and companion.bLength == 6 and companion.bDescriptorType == 48
+    assert companion.bMaxBurst == 7 and companion.bmAttributes == 25 and companion.wBytesPerInterval == 43828
+    auto missing, noCompanion = libusb.decodeSuperSpeedEndpointCompanion(b"")
+    assert missing == libusb.ERROR_NOT_FOUND
+    auto shortStatus, shortCompanion = libusb.decodeSuperSpeedEndpointCompanion(b"\x06\x30\0")
+    assert shortStatus == libusb.ERROR_IO
+    auto overrun, ignored = libusb.decodeSuperSpeedEndpointCompanion(b"\xff\x21\0")
+    assert overrun == libusb.ERROR_NOT_FOUND
+end
+
+func testRealAssociations()
+    auto context = libusb.Context()
+    auto devices = context.enumerate()
+    context.close()
+    for device in devices
+        auto status, groups = device.activeInterfaceAssociations()
+        if status == libusb.SUCCESS then
+            if groups == null then throw RuntimeError "Missing interface association array" end
+            for index in range(groups.length)
+                assert groups[index].bDescriptorType == 11
+                assert groups[index].bLength >= 8
+            end
+        else
+            assert groups == null
+        end
+        device.close()
+    end
+end
+
+func main(...)
+    testUsb20AndSuperSpeed()
+    testSuperSpeedPlus()
+    testUuidsAndRaw()
+    testEndpointCompanion()
+    testRealAssociations()
+    println("libusb supplemental descriptor decoders ok")
+end

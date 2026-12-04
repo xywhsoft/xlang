@@ -25,11 +25,6 @@ typedef struct {
     int status;
 } Transfer;
 
-struct XlUsbDeviceRef {
-    libusb_device *native;
-    Usb *owner;
-};
-
 void xl_usb_retain_context(Usb *context)
 {
     atomic_fetch_add_explicit(&context->refs, 1, memory_order_relaxed);

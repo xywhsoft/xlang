@@ -113,6 +113,10 @@ export class EndpointDescriptor
         self.bSynchAddress = int(view.bSynchAddress)
         self.extra = view.extra
     end
+
+    func superSpeedCompanion() as (c_int,SuperSpeedEndpointCompanion)
+        return _endpointCompanion(self.extra)
+    end
 end
 
 export class AlternateSetting
@@ -271,5 +275,16 @@ export class DeviceReference
 
     func open() as Device
         return Device._openOnReference(self.checked())
+    end
+
+    func interfaceAssociations(int index) as (c_int,array<InterfaceAssociationDescriptor>?)
+        if index < 0 or index > 255 then throw ValueError "Invalid USB configuration index" end
+        auto status, view = _iads(self.checked(), c_uchar(index))
+        return _copyIads(status, view)
+    end
+
+    func activeInterfaceAssociations() as (c_int,array<InterfaceAssociationDescriptor>?)
+        auto status, view = _activeIads(self.checked())
+        return _copyIads(status, view)
     end
 end

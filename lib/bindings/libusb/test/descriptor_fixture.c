@@ -6,6 +6,7 @@
 #ifdef _WIN32
 #define API __declspec(dllexport)
 #else
+#include <dlfcn.h>
 #define API
 #endif
 
@@ -21,6 +22,8 @@ struct libusb_device_handle {
 static libusb_context context;
 static libusb_device devices[] = {{0, 0}, {1, 0}};
 static unsigned configurations;
+static unsigned bos_descriptors;
+static unsigned iad_arrays;
 static unsigned allocated_transfers;
 static unsigned queued;
 static int interrupted;
@@ -73,6 +76,7 @@ API void LIBUSB_CALL libusb_exit(libusb_context *ctx)
 {
     assert(ctx == &context && context.active);
     assert(!devices[0].refs && !devices[1].refs && !configurations);
+    assert(!bos_descriptors && !iad_arrays);
     assert(!allocated_transfers && !queued);
     assert(!event_lock && !waiters_lock);
     if (poll_removed) {
@@ -212,6 +216,166 @@ API void LIBUSB_CALL libusb_free_config_descriptor(struct libusb_config_descript
     --configurations;
     free(config);
 }
+
+static const uint8_t fixture_capabilities[][23] = {
+    {7, 16, 2, 2, 0, 0, 0xa0},
+    {10, 16, 3, 2, 0x0f, 0, 1, 42, 0x34, 0x12},
+    {20, 16, 10, 0, 0x11, 0, 0, 0, 3, 0x32, 0, 0, 0x33, 0x40, 5, 0, 0xf4, 0x40, 10, 0},
+    {20, 16, 4, 0x33, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 255},
+    {23, 16, 5, 0x77, 255, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0x81, 0, 0xff},
+    {5, 16, 0x7f, 0, 0xa5},
+    {3, 16, 1},
+};
+
+API void LIBUSB_CALL libusb_free_bos_descriptor(struct libusb_bos_descriptor *bos)
+{
+    if (!bos) return;
+    assert(bos_descriptors);
+    for (unsigned i = 0; i < bos->bNumDeviceCaps; ++i) free(bos->dev_capability[i]);
+    --bos_descriptors;
+    free(bos);
+}
+
+API int LIBUSB_CALL libusb_get_bos_descriptor(libusb_device_handle *handle, struct libusb_bos_descriptor **out)
+{
+    assert(context.active && handle->device->index == 1 && handle->device->refs);
+    if (!handle->configuration) return LIBUSB_ERROR_NO_MEM;
+    if (queued) {
+        struct timeval timeout = {0};
+        int status = libusb_handle_events_timeout(&context, &timeout);
+        if (status) return status;
+    }
+    const unsigned count = sizeof(fixture_capabilities) / sizeof(fixture_capabilities[0]);
+    struct libusb_bos_descriptor *bos = calloc(1, sizeof(*bos) + count * sizeof(bos->dev_capability[0]));
+    if (!bos) return LIBUSB_ERROR_NO_MEM;
+    ++bos_descriptors;
+    bos->bLength = 5;
+    bos->bDescriptorType = LIBUSB_DT_BOS;
+    bos->wTotalLength = 5;
+    for (unsigned i = 0; i < count; ++i) {
+        size_t length = fixture_capabilities[i][0];
+        bos->dev_capability[i] = malloc(length);
+        if (!bos->dev_capability[i]) {
+            libusb_free_bos_descriptor(bos);
+            return LIBUSB_ERROR_NO_MEM;
+        }
+        memcpy(bos->dev_capability[i], fixture_capabilities[i], length);
+        ++bos->bNumDeviceCaps;
+        bos->wTotalLength += (uint16_t)length;
+    }
+    *out = bos;
+    return 0;
+}
+
+API int LIBUSB_CALL libusb_get_interface_association_descriptors(libusb_device *device, uint8_t index,
+    struct libusb_interface_association_descriptor_array **out)
+{
+    static const struct libusb_interface_association_descriptor associations[] = {
+        {8, LIBUSB_DT_INTERFACE_ASSOCIATION, 2, 3, 0xef, 2, 1, 17},
+        {8, LIBUSB_DT_INTERFACE_ASSOCIATION, 8, 2, 0xff, 9, 0, 0},
+    };
+    assert(context.active && device->refs);
+    if (index == 2) return LIBUSB_ERROR_NO_MEM;
+    if (index) return LIBUSB_ERROR_NOT_FOUND;
+    struct libusb_interface_association_descriptor_array *result = calloc(1, sizeof(*result));
+    if (!result) return LIBUSB_ERROR_NO_MEM;
+    if (device->index) {
+        result->length = sizeof(associations) / sizeof(associations[0]);
+        result->iad = associations;
+    }
+    ++iad_arrays;
+    *out = result;
+    return 0;
+}
+
+API int LIBUSB_CALL libusb_get_active_interface_association_descriptors(libusb_device *device,
+    struct libusb_interface_association_descriptor_array **out)
+{
+    return libusb_get_interface_association_descriptors(device, 0, out);
+}
+
+API void LIBUSB_CALL libusb_free_interface_association_descriptors(
+    struct libusb_interface_association_descriptor_array *array)
+{
+    if (!array) return;
+    assert(iad_arrays);
+    --iad_arrays;
+    free(array);
+}
+
+// Use the candidate's real vendor parser for wire bytes. The fixture supplies
+// only the device and deterministic descriptors, including allocation failures.
+#ifdef _WIN32
+static FARPROC real_decoder(const char *name)
+{
+    static HMODULE module;
+    if (!module) {
+        const wchar_t *path = _wgetenv(L"XLANG_LIBUSB_FIXTURE_UPSTREAM");
+        assert(path);
+        module = LoadLibraryW(path);
+    }
+    assert(module);
+    return GetProcAddress(module, name);
+}
+typedef FARPROC FixtureSymbol;
+#else
+static void *real_decoder(const char *name)
+{
+    static void *module;
+    if (!module) {
+        const char *path = getenv("XLANG_LIBUSB_FIXTURE_UPSTREAM");
+        assert(path);
+        module = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+    }
+    assert(module);
+    return dlsym(module, name);
+}
+typedef void *FixtureSymbol;
+#endif
+
+#define REAL_PARSER(NAME, INPUT, OUTPUT) \
+    API int LIBUSB_CALL NAME(libusb_context *ctx, INPUT *input, struct OUTPUT **out) \
+    { \
+        int (LIBUSB_CALL *delegate)(libusb_context *, INPUT *, struct OUTPUT **); \
+        FixtureSymbol symbol = real_decoder(#NAME); \
+        assert(symbol && !ctx); \
+        _Static_assert(sizeof(delegate) == sizeof(symbol), "native function pointer size"); \
+        memcpy(&delegate, &symbol, sizeof(delegate)); \
+        return delegate(ctx, input, out); \
+    }
+
+#define REAL_FREE(NAME, TYPE) \
+    API void LIBUSB_CALL NAME(struct TYPE *value) \
+    { \
+        void (LIBUSB_CALL *delegate)(struct TYPE *); \
+        FixtureSymbol symbol = real_decoder(#NAME); \
+        assert(symbol); \
+        _Static_assert(sizeof(delegate) == sizeof(symbol), "native function pointer size"); \
+        memcpy(&delegate, &symbol, sizeof(delegate)); \
+        delegate(value); \
+    }
+
+REAL_PARSER(libusb_get_usb_2_0_extension_descriptor, struct libusb_bos_dev_capability_descriptor,
+            libusb_usb_2_0_extension_descriptor)
+REAL_PARSER(libusb_get_ss_usb_device_capability_descriptor, struct libusb_bos_dev_capability_descriptor,
+            libusb_ss_usb_device_capability_descriptor)
+REAL_PARSER(libusb_get_ssplus_usb_device_capability_descriptor, struct libusb_bos_dev_capability_descriptor,
+            libusb_ssplus_usb_device_capability_descriptor)
+REAL_PARSER(libusb_get_container_id_descriptor, struct libusb_bos_dev_capability_descriptor,
+            libusb_container_id_descriptor)
+REAL_PARSER(libusb_get_platform_descriptor, struct libusb_bos_dev_capability_descriptor,
+            libusb_platform_descriptor)
+REAL_PARSER(libusb_get_ss_endpoint_companion_descriptor, const struct libusb_endpoint_descriptor,
+            libusb_ss_endpoint_companion_descriptor)
+REAL_FREE(libusb_free_usb_2_0_extension_descriptor, libusb_usb_2_0_extension_descriptor)
+REAL_FREE(libusb_free_ss_usb_device_capability_descriptor, libusb_ss_usb_device_capability_descriptor)
+REAL_FREE(libusb_free_ssplus_usb_device_capability_descriptor, libusb_ssplus_usb_device_capability_descriptor)
+REAL_FREE(libusb_free_container_id_descriptor, libusb_container_id_descriptor)
+REAL_FREE(libusb_free_platform_descriptor, libusb_platform_descriptor)
+REAL_FREE(libusb_free_ss_endpoint_companion_descriptor, libusb_ss_endpoint_companion_descriptor)
+
+#undef REAL_PARSER
+#undef REAL_FREE
 
 API int LIBUSB_CALL libusb_open(libusb_device *device, libusb_device_handle **handle)
 {

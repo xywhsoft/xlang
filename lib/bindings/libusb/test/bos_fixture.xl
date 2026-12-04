@@ -1,0 +1,78 @@
+import libusb
+
+func exerciseAssociations(libusb.DeviceReference emptyDevice, libusb.DeviceReference composite)
+    auto noGroupsStatus, empty = emptyDevice.interfaceAssociations(0)
+    assert noGroupsStatus == libusb.SUCCESS
+    if empty == null then throw RuntimeError "Expected an empty association array" end
+    assert empty.length == 0
+    auto status, groups = composite.interfaceAssociations(0)
+    auto activeStatus, active = composite.activeInterfaceAssociations()
+    assert status == libusb.SUCCESS and activeStatus == libusb.SUCCESS
+    if groups == null or active == null then throw RuntimeError "No interface associations" end
+    assert groups.length == 2 and active.length == 2
+    auto first = groups[0]
+    assert first.bLength == 8 and first.bDescriptorType == 11 and first.bFirstInterface == 2
+    assert first.bInterfaceCount == 3 and first.bFunctionClass == 239 and first.bFunctionSubClass == 2
+    assert first.bFunctionProtocol == 1 and first.iFunction == 17
+    assert active[1].bFirstInterface == 8 and active[1].bFunctionClass == 255
+    auto missing, notFound = composite.interfaceAssociations(1)
+    assert missing == libusb.ERROR_NOT_FOUND and notFound == null
+    auto oom, noMemory = composite.interfaceAssociations(2)
+    assert oom == libusb.ERROR_NO_MEM and noMemory == null
+end
+
+func exerciseRollback(libusb.Context context, libusb.DeviceReference reference)
+    auto device = reference.open()
+    c_int busy = context.withEventLock(func() as c_int
+        auto status, absent = device.bosDescriptor()
+        assert absent == null
+        return status
+    end)
+    assert busy == libusb.ERROR_BUSY
+    assert device.setConfiguration(0) == libusb.SUCCESS
+    auto noMemory, absent = device.bosDescriptor()
+    assert noMemory == libusb.ERROR_NO_MEM and absent == null
+    assert device.setConfiguration(8) == libusb.SUCCESS
+    auto request = device.asyncBulkRead(131, 8)
+    assert request.submit(func(c_int status, c_int actual)
+        device.close()
+        throw RuntimeError "BOS read callback error"
+    end) == libusb.SUCCESS
+    bool reported = false
+    try
+        device.bosDescriptor()
+    catch RuntimeError error
+        reported = string(error).contains("BOS read callback error")
+    end
+    assert reported and request.completed() and request.close() == libusb.SUCCESS
+end
+
+func main(...)
+    auto context = libusb.Context()
+    auto references = context.enumerate()
+    exerciseAssociations(references[0], references[1])
+    exerciseRollback(context, references[1])
+    auto device = references[1].open()
+    auto status, bos = device.bosDescriptor()
+    assert status == libusb.SUCCESS
+    if bos == null then throw RuntimeError "Missing BOS" end
+    device.close()
+    references[0].close()
+    references[1].close()
+    context.close()
+    assert bos.bLength == 5 and bos.bDescriptorType == 15 and bos.wTotalLength == 93
+    assert bos.bNumDeviceCaps == 7 and bos.capabilities.length == 7
+    auto status20, data20 = bos.capabilities[0].usb20Extension()
+    assert status20 == libusb.SUCCESS and int(data20.bmAttributes) == 2684354562
+    auto statusSsp, ssp = bos.capabilities[2].superSpeedPlus()
+    assert statusSsp == libusb.SUCCESS
+    if ssp == null then throw RuntimeError "Missing SuperSpeedPlus" end
+    assert ssp.sublinkSpeedAttributes[1].mantissa == 10
+    auto statusPlatform, platform = bos.capabilities[4].platform()
+    assert statusPlatform == libusb.SUCCESS
+    if platform == null then throw RuntimeError "Missing platform record" end
+    assert platform.CapabilityData == b"\x81\0\xff"
+    assert bos.capabilities[5].bDevCapabilityType == 127 and bos.capabilities[5].capabilityData() == b"\0\xa5"
+    assert bos.capabilities[6].capabilityData() == b""
+    println("libusb supplemental descriptor fixture ok")
+end

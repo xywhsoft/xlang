@@ -1,0 +1,49 @@
+import libusb
+
+func readBos(libusb.DeviceReference reference) as (c_int,libusb.BosDescriptor?)
+    auto device = reference.open()
+    try
+        return device.bosDescriptor()
+    finally
+        device.close()
+    end
+end
+
+func releaseReferences(array<libusb.DeviceReference> references)
+    for reference in references
+        reference.close()
+    end
+end
+
+func main(...)
+    string bus = env.get("XLANG_USB_BUS") ?? ""
+    string address = env.get("XLANG_USB_ADDRESS") ?? ""
+    if bus == "" or address == "" then
+        println("Set XLANG_USB_BUS and XLANG_USB_ADDRESS for the device to inspect")
+        return
+    end
+    auto context = libusb.Context()
+    auto references = context.enumerate()
+    try
+        for reference in references
+            if reference.bus() == int(bus) and reference.address() == int(address) then
+                auto status, bos = readBos(reference)
+                if status != libusb.SUCCESS then
+                    println("BOS read: " + libusb.errorName(int(status)))
+                    return
+                end
+                if bos == null then throw RuntimeError "Missing BOS descriptor" end
+                println("BOS length " + string(bos.wTotalLength) + ", capabilities " + string(bos.bNumDeviceCaps))
+                for capability in bos.capabilities
+                    println("Capability " + string(capability.bDevCapabilityType) + ", payload bytes " +
+                            string(capability.capabilityData().length))
+                end
+                return
+            end
+        end
+        throw RuntimeError "USB device was not found at the selected address"
+    finally
+        releaseReferences(references)
+        context.close()
+    end
+end

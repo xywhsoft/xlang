@@ -23,6 +23,11 @@ typedef struct {
     int status;
 } Usb;
 
+struct XlUsbDeviceRef {
+    libusb_device *native;
+    Usb *owner;
+};
+
 typedef struct {
     Usb *owner;
     libusb_device_handle *native;

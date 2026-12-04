@@ -44,11 +44,24 @@ def main():
             cases.update({'test/event_locks.xl': 'libusb event locks ok',
                           'test/poll_notifiers.xl': 'libusb poll notifier fixture ok',
                           'test/event_completion.xl': 'libusb event completion fixture ok'})
-        run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *linker,
-             '-isystem', clone / 'include', backend, '-o', native / vendor],
-            os.environ, work, args.timeout)
+        supplemental = (clone / 'src/supplemental_descriptors.xl').is_file()
         environ = {**os.environ, 'XLANG_PACKAGE_PATH': str(work),
                    'XLANG_USB_BUS': '8', 'XLANG_USB_ADDRESS': '10'}
+        libraries = []
+        if supplemental:
+            lines = ['BOS length 93, capabilities 7']
+            lines.extend(f'Capability {kind}, payload bytes {size}' for kind, size in
+                         ((2, 4), (3, 7), (10, 17), (4, 17), (5, 20), (127, 2), (1, 0)))
+            cases.update({'test/bos_fixture.xl': 'libusb supplemental descriptor fixture ok',
+                          'examples/bos.xl': '\n'.join(lines)})
+            real = work / ('upstream-libusb.dll' if windows else 'upstream-libusb.so')
+            shutil.copy2(native / vendor, real)
+            environ['XLANG_LIBUSB_FIXTURE_UPSTREAM'] = str(real)
+            if not windows:
+                libraries.append('-ldl')
+        run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *linker,
+             '-isystem', clone / 'include', backend, *libraries, '-o', native / vendor],
+            os.environ, work, args.timeout)
         deploy = environ.copy()
         deploy.pop('XLANG_PACKAGE_PATH', None)
         deploy['PATH' if windows else 'LD_LIBRARY_PATH'] = str(native)
@@ -69,6 +82,8 @@ def main():
                                     **{case: sha256(clone / case) for case in cases}},
                   'cases': list(cases),
                   'check': True, 'jit': True, 'aot': True}
+        if supplemental:
+            report['decoder_vendor_sha256'] = sha256(real)
     result = json.dumps(report, indent=2) + '\n'
     if args.receipt:
         args.receipt.write_text(result, encoding='utf-8')

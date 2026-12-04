@@ -193,3 +193,31 @@ notifications.
 
 Run `xl run examples/event_loop.xl` to exercise the lock-aware polling
 and waiter APIs on the current backend.
+
+## Supplemental descriptors
+
+`Device.bosDescriptor()` returns a status and an owning BOS snapshot. The
+read uses standard USB descriptor requests and may block. The snapshot
+keeps the header and all capability records in their native order. It
+remains usable after the device and context close. `BosCapability.wireBytes()`
+keeps all original bytes, including unknown capabilities. `capabilityData()`
+returns an owning copy of the payload with the three header bytes omitted.
+
+Use the `BT_*` constants to select `usb20Extension()`, `superSpeed()`,
+`superSpeedPlus()`, `containerId()`, or `platform()`. Each decoder uses the
+matching libusb parser and preserves its status. The SuperSpeedPlus result
+includes every parsed lane and sublink field. UUIDs and platform data are
+returned as bytes, preserving zero bytes and native byte order. A captured
+capability can also be decoded offline with `BosCapability(wireBytes)`.
+
+`EndpointDescriptor.superSpeedCompanion()` parses the saved extra bytes
+with the upstream decoder. `decodeSuperSpeedEndpointCompanion(extra)`
+provides the same operation for captured bytes. `DeviceReference` exposes
+`interfaceAssociations(index)` and `activeInterfaceAssociations()`. The
+association methods return an empty array for a configuration with no
+associations and `null` on error. For two-result methods with a C record,
+inspect the status before reading the record fields.
+
+Set `XLANG_USB_BUS` and `XLANG_USB_ADDRESS` and run `xl run examples/bos.xl`
+to inspect an accessible device. The sample prints the BOS size and each
+capability type and payload size.
