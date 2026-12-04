@@ -785,6 +785,7 @@ static int xlVisitDefaultTccApiSymbols(XL_ApiSymbolVisit visit, void* user)
          !visit(user, "xl6ErrorScopeEndAtSafePointV1", (const void*)xl6ErrorScopeEndAtSafePointV1) ||
          !visit(user, "xl6ErrorScopeCompleteLeafCleanupV1", (const void*)xl6ErrorScopeCompleteLeafCleanupV1) ||
          !visit(user, "xl6DeferredCleanupScheduleV1", (const void*)xl6DeferredCleanupScheduleV1) ||
+         !visit(user, "xl6DeferredCleanupHeadV1", &xl6DeferredCleanupHeadV1) ||
          !visit(user, "xl6ErrorScopeCaptureFailure", (const void*)xl6ErrorScopeCaptureFailure) ||
          !visit(user, "xl6ErrorScopePropagateFailure", (const void*)xl6ErrorScopePropagateFailure) ||
          !visit(user, "xl6ForeignCallBegin", (const void*)xl6ForeignCallBegin) ||

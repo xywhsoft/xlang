@@ -29,14 +29,18 @@ static xl6_error_result boundary(void)
 }
 int main(void)
 {
+    assert(xl6DeferredCleanupHeadV1==xl6DeferredCleanupPendingAddressV1());
     assert(boundary().ok);
+    assert(*xl6DeferredCleanupHeadV1==NULL);
     xl6DeferredCleanupScheduleV1(&onceWork);xl6DeferredCleanupScheduleV1(&onceWork);
     xl6DeferredCleanupScheduleV1(&retryWork);xl6DeferredCleanupScheduleV1(&failWork);
+    assert(*xl6DeferredCleanupHeadV1==&failWork);
     xl6_error_result result=boundary();assert(!result.ok && !result.error);
     assert(onceCalls==1 && retryCalls==1 && failureCalls==1);
     assert(boundary().ok && retryCalls==2);
     assert(boundary().ok && retryCalls==3);
     assert(boundary().ok && retryCalls==3);
+    assert(*xl6DeferredCleanupHeadV1==NULL);
     xl6_error_scope scope={0};assert(xl6ErrorScopeBegin(&scope));
     xerror* primary=xrtErrorCreate(XERR_ARGUMENT,"test",17,"primary");assert(primary);
     xrtSetErrorTake(primary);xl6ErrorScopeCaptureFailure(&scope);

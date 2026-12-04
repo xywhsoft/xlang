@@ -685,7 +685,7 @@ static int xl6IrCgenEmitFunction(
                     ? xl6IrCgenTextSlot(module,xl6IrStorageGet(module,released)) : NULL;
                 if (text) {
                     if (xl6IrCgenTextReleaseOmitted(text,j+1)) {
-                        xl6OutputPrintf(out,"    v%u=xl6ErrorScopeCompleteLeafCleanupV1();\n",outcome);
+                        xl6OutputPrintf(out,"    v%u=xlir_complete_leaf_cleanup();\n",outcome);
                     } else {
                         /* Releasing an XRT buffer invokes no language destructor. Preserve
                          * the full transaction if a diagnostic is already active. If the
@@ -694,7 +694,7 @@ static int xl6IrCgenEmitFunction(
                             xl6IrCgenTextReleaseAfterCheckedLength(module,function,block,j,text);
                         xl6OutputPuts(checked ? "    {\n" : "    if (xrtGetError()==NULL) {\n",out);
                         xl6IrCgenEmitTextRelease(out,text,j+1);
-                        xl6OutputPrintf(out,"      if (xrtGetError()==NULL) v%u=xl6ErrorScopeCompleteLeafCleanupV1();\n"
+                        xl6OutputPrintf(out,"      if (xrtGetError()==NULL) v%u=xlir_complete_leaf_cleanup();\n"
                             "      else { xerror* release_error=xrtTakeError();\n"
                             "        if (!xl6ErrorScopeBegin(&xlir_unwind)) abort();\n"
                             "        xrtSetErrorTake(release_error); xl6ErrorScopeCaptureFailure(&xlir_unwind);\n",outcome);
@@ -722,7 +722,7 @@ static int xl6IrCgenEmitFunction(
                         xl6IrCgenEmitLeafCleanupBranch(out,instruction+4,following);
                         j+=4;
                     } else {
-                        xl6OutputPrintf(out,"    v%u=xl6ErrorScopeCompleteLeafCleanupV1();\n",outcome);
+                        xl6OutputPrintf(out,"    v%u=xlir_complete_leaf_cleanup();\n",outcome);
                         j+=3;
                     }
                     continue;
@@ -730,7 +730,7 @@ static int xl6IrCgenEmitFunction(
                 if (array && array->source) {
                     xl6OutputPrintf(out,"    if (private_array_%u && s%u && s%u==s%u) {\n"
                         "      xvalue* detached=s%u; s%u=NULL; xrtValueRelease(detached);\n"
-                        "      v%u=xl6ErrorScopeCompleteLeafCleanupV1();\n    } else {\n",
+                        "      v%u=xlir_complete_leaf_cleanup();\n    } else {\n",
                         (unsigned)array->iterator,released,released,(unsigned)array->source,released,released,outcome);
                     for (size_t step=0;ok && step<4;++step)
                         ok=xl6IrCgenEmitInstruction(out,module,function,instruction+step,closure,j+step,diags,
@@ -743,7 +743,7 @@ static int xl6IrCgenEmitFunction(
                 if (xl6IrCgenLocalLeafCleanup(module,&localOwner,released)) {
                     if (!xl6IrCgenEmitInstruction(out,module,function,instruction+1,closure,j+1,diags,
                             false,0,&localOwner,shortTextViews)) { ok=0;break; }
-                    xl6OutputPrintf(out,"    v%u = xl6ErrorScopeCompleteLeafCleanupV1();\n",outcome);
+                    xl6OutputPrintf(out,"    v%u = xlir_complete_leaf_cleanup();\n",outcome);
                     j+=3;
                     continue;
                 }

@@ -92,7 +92,7 @@ def main():
                          'bool text_borrow_',
                          'int leaf_status = xgeShapeExId(',
                          'xlir_result_foreign_raw',
-                         ' = xl6ErrorScopeCompleteLeafCleanupV1();',
+                         ' = xlir_complete_leaf_cleanup();',
                          'xgeShapeExDestroy(detached)'):
             if fragment not in generated:
                 raise RuntimeError(f'Missing static ownership lowering: {fragment}')

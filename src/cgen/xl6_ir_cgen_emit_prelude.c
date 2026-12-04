@@ -115,8 +115,29 @@ static int xl6IrCgenEmitRuntimePrelude(
         needs->needsFutureAwaitRuntime || needs->needsXValueFutureRuntime)
         xl6OutputPuts("#include <__xl_runtime/xl6_future_payload.h>\n", out);
     if ( needs->needsForeignErrorRuntime || needs->needsXCallRuntime ||
-         needs->needsGeneratorRuntime )
+         needs->needsGeneratorRuntime ) {
         xl6IrCgenEmitForeignErrorDeclarations(out, module->exportCount != 0);
+        /* On x86-64 an aligned acquire load is a plain read. TinyCC uses
+         * its DLL-data model for injected JIT symbols as well as imports. */
+        xl6OutputPuts(
+            "#if defined(__x86_64__) && (defined(__TINYC__) || defined(__GNUC__) || defined(__clang__))\n"
+            "#if defined(_WIN32) && defined(__TINYC__) && defined(XL6_TCC_JIT_DATA_IMPORTS)\n"
+            "__declspec(dllimport)\n#endif\n"
+            "extern void* volatile const* const xl6DeferredCleanupHeadV1;\n"
+            "#if defined(__TINYC__)\n"
+            "#define xlir_leaf_cleanup_head() __extension__ ({ \\\n"
+            "    void* head; \\\n"
+            "    __asm__ __volatile__(\"movq (%1), %0\" : \"=r\"(head) : \"r\"(xl6DeferredCleanupHeadV1) : \"memory\"); \\\n"
+            "    head; \\\n"
+            "})\n"
+            "#else\n"
+            "#define xlir_leaf_cleanup_head() __atomic_load_n(xl6DeferredCleanupHeadV1, __ATOMIC_ACQUIRE)\n"
+            "#endif\n"
+            "#define xlir_complete_leaf_cleanup() (xlir_leaf_cleanup_head()==NULL || xl6ErrorScopeCompleteLeafCleanupV1())\n"
+            "#else\n"
+            "#define xlir_complete_leaf_cleanup() xl6ErrorScopeCompleteLeafCleanupV1()\n"
+            "#endif\n", out);
+    }
     if ( needs->needsClosureRuntime ) {
         if (module->abi.closureStorageAbi != xl6IrModuleClosureStorageRequirement(module))
             return xl6IrCgenDiag(diags, module, XL6_IR_NODE_INVALID, "XLIR closure storage ABI is unresolved");

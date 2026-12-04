@@ -1220,6 +1220,12 @@ static int xlConfigureTccStateEnvironment(XL_Context* ctx, TCCState* s, int outp
 #endif
     xl__tcc.tcc_set_lib_path(s, tccLibPath);
     if (!xlVisitDefaultCEnvironment(ctx, xlTccCEnvVisit, s, s)) return 0;
+#ifdef _WIN32
+    /* TinyCC resolves injected data through the PE import model. AOT uses
+     * an ordinary external definition from the embedded runtime object. */
+    if (outputType==TCC_OUTPUT_MEMORY)
+        xl__tcc.tcc_define_symbol(s, "XL6_TCC_JIT_DATA_IMPORTS", "1");
+#endif
     /* A dynamically loaded compiler VFS owns public declarations too. Add
      * its real SDK root before compiling the generated module, rather than
      * waiting until compiler implementation objects are appended. */

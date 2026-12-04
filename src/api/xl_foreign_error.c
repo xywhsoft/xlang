@@ -14,6 +14,7 @@ static pthread_key_t xl6_foreign_error_key;
 #endif
 static xonce xl6_foreign_error_once = XRT_ONCE_INIT;
 static xatomicptr xl6_deferred_cleanup;
+XL6_FOREIGN_API void* volatile const* const xl6DeferredCleanupHeadV1=&xl6_deferred_cleanup.Value;
 
 /* This resident slot is naturally aligned and always live. Its readers
  * need acquire ordering. TinyCC's general atomic load uses compare/exchange,
@@ -39,7 +40,7 @@ bool xl6DeferredCleanupPendingV1(void)
 
 void* volatile const* xl6DeferredCleanupPendingAddressV1(void)
 {
-    return &xl6_deferred_cleanup.Value;
+    return xl6DeferredCleanupHeadV1;
 }
 
 XL6_FOREIGN_API void xl6DeferredCleanupScheduleV1(XL6_DeferredCleanupV1* work)
