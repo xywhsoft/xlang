@@ -903,9 +903,26 @@ static bool viewCanRetainReadCall(const XL6_ForeignViewCallV1* scope)
     return (root->descriptor.flags&XL6_FOREIGN_VIEW_RETAINABLE_READ_SCOPE) && viewObservationOnly(scope->view);
 }
 
+/* The resident queue head stays aligned and live. Use the same acquire
+ * ordering as the generated read loop. TinyCC does not inline C functions. */
+#if defined(__TINYC__) && defined(__x86_64__)
+#define VIEW_DEFERRED_PENDING() __extension__ ({ \
+    void* head; \
+    __asm__ __volatile__("movq (%1), %0" \
+        : "=r"(head) : "r"(xl6DeferredCleanupHeadV1) : "memory"); \
+    head!=NULL; \
+})
+#elif (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
+#define VIEW_DEFERRED_PENDING() (__atomic_load_n(xl6DeferredCleanupHeadV1,__ATOMIC_ACQUIRE)!=NULL)
+#else
+#define VIEW_DEFERRED_PENDING() xl6DeferredCleanupPendingV1()
+#endif
+
+#define VIEW_READ_LOOP_PENDING() (VIEW_LOAD64(&viewQueued,XMEMORY_ACQUIRE) || VIEW_DEFERRED_PENDING())
+
 bool xl6ForeignViewReadLoopPendingV2(void)
 {
-    return VIEW_LOAD64(&viewQueued,XMEMORY_ACQUIRE) || xl6DeferredCleanupPendingV1();
+    return VIEW_READ_LOOP_PENDING();
 }
 
 void xl6ForeignViewReadLoopQueuesV1(XL6_ForeignReadLoopQueuesV1* queues)
@@ -926,7 +943,7 @@ xl6_error_result xl6ForeignViewReadLoopStepV1(XL6_ForeignViewCallV1* scope,xl6_e
      * Finish the pin first so the handler can invalidate it normally. */
     if (scope->self && !errors->failed && !errors->previous_diagnostic && !xrtGetError() &&
         viewCanRetainReadCall(scope) && (scope->view==scope->root ||
-        (scope->view->watched && scope->raw==scope->view->raw)) && !xl6ForeignViewReadLoopPendingV2())
+        (scope->view->watched && scope->raw==scope->view->raw)) && !VIEW_READ_LOOP_PENDING())
         return xl6ErrorScopeEnd(errors);
 
     return viewReadLoopFinish(scope,errors);
