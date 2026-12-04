@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "platform": "win_x64",
+  "serverVersion": "0.137",
+  "sourceLines": 1092488,
+  "roots": 161,
+  "probeBuild": {
+    "path": "F:/CodexTestData/xlang-lsp-0397-workspace-query-phases/build-result.json",
+    "sha256": "b7f097566b93e0c37ce9603977c7001fd8c8216f31af1182ef8c24769cc76694",
+    "bytes": 24654
+  },
+  "rawMeasurements": {
+    "path": "F:/CodexTestData/xlang-lsp-0397-workspace-query-phases/1m-query-phases.csv",
+    "sha256": "c2503838962a17d31aa3b2670b259c1150b28130fa0e384d7183a89312e17e54",
+    "bytes": 1034
+  },
+  "fixtureResult": {
+    "path": "F:/CodexTestData/xlang-lsp-0397-workspace-query-phases/1m/result.json",
+    "sha256": "03af6c33ea252691095ea37bff45cf12ece8806eed796db0451b3396b4c5daa8",
+    "bytes": 2483350
+  },
+  "uninstrumentedWorkspaceQualification": {
+    "path": "dev/release-materials/provenance/lsp-million-line-workspace-win-20261205.json",
+    "sha256": "ba469df038c1db177885e91a9f821192078629b0dc6f80345465cc4bbfedc0cf",
+    "bytes": 5331
+  },
+  "instrumentedServerSha256": "a037f6a501d815071100257ecc617f72a8af0335f9eb87c9d7a9c76edfd1da7e",
+  "durationMedianMs": {
+    "prepareScopeAndRoots": 0.4960999940522015,
+    "selectAndValidateRecords": 249.9563000019407,
+    "validationBeforeIndexCommit": 250.6273000035435,
+    "publishIndex": 18.370099991443567,
+    "queryAndEncode": 0.14630000805482268,
+    "validationBeforeDelivery": 244.406900004833
+  },
+  "queries": [
+    {
+      "query": "workspaceNeedle_000",
+      "coordinatorWallMs": 784.8126000026241,
+      "wireWallMs": 785.559199997806,
+      "stageWallMs": {
+        "prepareScopeAndRoots": 0.6253000028664246,
+        "selectAndValidateRecords": 265.2165000035893,
+        "validationBeforeIndexCommit": 250.6273000035435,
+        "publishIndex": 23.71689998835791,
+        "queryAndEncode": 0.21969999943394214,
+        "validationBeforeDelivery": 244.406900004833
+      }
+    },
+    {
+      "query": "workspaceNeedle_080",
+      "coordinatorWallMs": 713.6040999903344,
+      "wireWallMs": 714.154300003429,
+      "stageWallMs": {
+        "prepareScopeAndRoots": 0.4960999940522015,
+        "selectAndValidateRecords": 249.9563000019407,
+        "validationBeforeIndexCommit": 209.55230000254232,
+        "publishIndex": 14.412599994102493,
+        "queryAndEncode": 0.14630000805482268,
+        "validationBeforeDelivery": 239.04049998964183
+      }
+    },
+    {
+      "query": "workspaceNeedle_159",
+      "coordinatorWallMs": 813.1454000103986,
+      "wireWallMs": 813.5699000122258,
+      "stageWallMs": {
+        "prepareScopeAndRoots": 0.4425000079208985,
+        "selectAndValidateRecords": 240.70680000295397,
+        "validationBeforeIndexCommit": 296.25970000051893,
+        "publishIndex": 18.370099991443567,
+        "queryAndEncode": 0.14450000890064985,
+        "validationBeforeDelivery": 257.2217999986606
+      }
+    }
+  ]
+}
