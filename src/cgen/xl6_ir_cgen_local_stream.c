@@ -125,7 +125,8 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
             result, symbol, args[0], args[1], args[2], args[3], result);
         return 1;
     }
-    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) {
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN ||
+        instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT) {
         unsigned result = instruction->result;
         const char* symbol = xl6IrLocalStreamReadSpanSymbol(&call);
         if (call.digest) {

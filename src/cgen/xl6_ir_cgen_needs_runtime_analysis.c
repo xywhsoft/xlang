@@ -94,11 +94,14 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                     else needs->needsLocalWriter = 1;
                     needs->needsStringRuntime = needs->needsStringViews = 1;
                 }
-                if (module->instructions[i].runtimeOp != XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN)
+                const XL6_IrRuntimeOp op = module->instructions[i].runtimeOp;
+                if (op == XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT ||
+                    (op == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN &&
+                     call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_LINES_BYTES))
+                    needs->needsLocalLinesSnapshot = 1;
+                else if (op != XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN)
                     needs->ioBridgeOperations |= UINT64_C(1) <<
                         (call.native->runtimeBridge - XL6_IR_RUNTIME_BRIDGE_IO_READ_FILE);
-                else if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_LINES_BYTES)
-                    needs->needsLocalLinesSnapshot = 1;
             }
             needs->needsErrorRuntime = needs->needsForeignErrorRuntime = 1;
         }

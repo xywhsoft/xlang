@@ -19534,7 +19534,9 @@ static int xl6IrLowerPushLoopResource(
                     : (loop->loopResourceAbi ==
                            XL6_IR_LOOP_RESOURCE_GENERATOR_CLOSE)
                         ? type->cAbi != XL6_IR_C_ABI_RUNTIME_GENERATOR_PTR
-                    : type->cAbi != XL6_IR_C_ABI_RUNTIME_XVALUE_PTR) ||
+                    : type->cAbi != XL6_IR_C_ABI_RUNTIME_XVALUE_PTR &&
+                      !(loop->loopResourceAbi == XL6_IR_LOOP_RESOURCE_PROTOCOL_ITERATOR_RELEASE &&
+                        type->cAbi == XL6_IR_C_ABI_LOCAL_LINES_PTR)) ||
          type->ownershipAbi != XL6_IR_OWNERSHIP_ABI_MANAGED ||
          !xl6IrLowerGrow((void**)&ctx->loopResources,
                           &ctx->loopResourceCapacity,
@@ -22818,6 +22820,85 @@ invalidItemProjection:
 }
 
 
+static XL6_IrValueId xl6IrLowerLocalStreamCall(XL6_IrLowerContext*, XL6_IrNodeId, const XL6_IrNode*,
+    const XL6_IrLocalStreamCall*, const XL6_IrStorage*, XL6_IrTypeId, XL6_IrRuntimeOp, const XL6_IrLocalStreamCall*);
+
+/* The source loop already supplies the exact control-flow and cleanup plans.
+ * A named line owner is borrowed, while a temporary is owned by the loop. */
+static void xl6IrLowerLocalLinesFor(XL6_IrLowerContext* ctx, XL6_IrNodeId id, const XL6_IrNode* node,
+    XL6_IrNodeId source, XL6_SymbolId receiver, const XL6_IrLocalStreamCall* factory,
+    XL6_IrNodeId indexTargetId, XL6_IrNodeId itemTargetId, XL6_IrTypeId boolType, XL6_IrTypeId indexType)
+{
+    const bool temporary = factory != NULL;
+    const XL6_IrNode* iterable = xl6IrNodeGet(ctx->module, source);
+    const XL6_IrNode* index = xl6IrNodeGet(ctx->module, indexTargetId);
+    const XL6_IrNode* item = xl6IrNodeGet(ctx->module, itemTargetId);
+    const XL6_IrNodeId owner = ctx->module->functions[ctx->functionIndex].declaration;
+    XL6_IrTypeId iterator = xl6IrTypeInternLocalStream(ctx->module, XL6_IR_TYPE_LOCAL_LINES);
+    XL6_IrTypeId bytes = xl6IrTypeInternCOwnedBytes(ctx->module);
+    XL6_SymbolId ordinalStorage = 0;
+    XL6_IrValueId value, ordinal, cursor, condition, one;
+    XL6_IrBlockId checkBlock, bodyBlock, advanceBlock, exitBlock, afterBlock;
+    if (!iterator || !bytes || !xl6IrLowerRegisterStorage(ctx, XL6_IR_STORAGE_LOCAL,
+            item->symbol, bytes, itemTargetId, owner)) goto invalid;
+    if (temporary) {
+        receiver = xl6IrLowerNewHiddenLocalStorage(ctx, iterator, id);
+        if (!receiver || !(value = xl6IrLowerLocalStreamCall(ctx, source, iterable, factory,
+                NULL, iterator, XL6_IR_RUNTIME_LOCAL_STREAM_OPEN, NULL)) ||
+            !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, iterator, receiver, &value, 1, NULL)) goto invalid;
+    }
+    if (index) {
+        if (!xl6IrLowerRegisterStorage(ctx, XL6_IR_STORAGE_LOCAL, index->symbol, indexType, indexTargetId, owner) ||
+            !(ordinalStorage = xl6IrLowerNewTempStorage(ctx, indexType, id)) ||
+            !(ordinal = xl6IrLowerEmitIntConst(ctx, id, indexType, "0")) ||
+            !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, indexType, ordinalStorage, &ordinal, 1, NULL)) goto invalid;
+    }
+    if (!xl6IrLowerNewBlock(ctx, &checkBlock) || !xl6IrLowerNewBlock(ctx, &bodyBlock) ||
+        !xl6IrLowerNewBlock(ctx, &advanceBlock) || !xl6IrLowerNewBlock(ctx, &exitBlock) ||
+        !xl6IrLowerNewBlock(ctx, &afterBlock) ||
+        !xl6IrLowerPushLoop(ctx, node->region, afterBlock, index ? advanceBlock : checkBlock) ||
+        (temporary && !xl6IrLowerPushLoopResource(ctx, node, id, receiver)) ||
+        !xl6IrLowerEmitJump(ctx, id, checkBlock)) goto invalid;
+
+    const XL6_IrNodeId loadOrigin = temporary ? id : source;
+    xl6IrLowerEnterBlock(ctx, checkBlock);
+    if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, loadOrigin, iterator, receiver, NULL, 0, &cursor) ||
+        !(condition = xl6IrLowerEmitRuntimeCall(ctx, id, boolType, XL6_IR_RUNTIME_LOCAL_LINES_ADVANCE, &cursor, 1)) ||
+        !xl6IrLowerEmitRuntimeErrorEdge(ctx, id, node, condition) ||
+        !xl6IrLowerEmit(ctx, XL6_IR_INSTR_BRANCH, id, XL6_IR_TYPE_INVALID, 0, &condition, 1, NULL)) goto invalid;
+    XL6_IrInstruction* branch = &ctx->module->instructions[ctx->module->instructionCount - 1];
+    branch->trueTarget = bodyBlock;
+    branch->falseTarget = exitBlock;
+
+    xl6IrLowerEnterBlock(ctx, bodyBlock);
+    if (index && (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id, indexType, ordinalStorage, NULL, 0, &ordinal) ||
+        !xl6IrLowerInitializeIterationTarget(ctx, id, node, indexTargetId, ordinal, node->loopKeyLifetimeAbi))) goto invalid;
+    if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, loadOrigin, iterator, receiver, NULL, 0, &cursor) ||
+        !(value = xl6IrLowerEmitRuntimeCall(ctx, id, bytes, XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT, &cursor, 1)) ||
+        !xl6IrLowerEmitRuntimeErrorEdge(ctx, id, node, value) ||
+        !xl6IrLowerInitializeIterationTarget(ctx, id, node, itemTargetId, value, node->loopItemLifetimeAbi)) goto invalid;
+    (void)xl6IrLowerNode(ctx, ctx->module->children[node->firstChild + 2]);
+    if (!xl6IrLowerFinishIteration(ctx, id) || ctx->failed ||
+        (!xl6IrLowerBlockTerminated(ctx) && !xl6IrLowerEmitJump(ctx, id, index ? advanceBlock : checkBlock))) goto invalid;
+
+    xl6IrLowerEnterBlock(ctx, advanceBlock);
+    if (index && (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id, indexType, ordinalStorage, NULL, 0, &ordinal) ||
+        !(one = xl6IrLowerEmitIntConst(ctx, id, indexType, "1")) ||
+        !(value = xl6IrLowerEmitBinary(ctx, id, indexType, XL6_IR_OPCODE_ADD, ordinal, one)) ||
+        !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, indexType, ordinalStorage, &value, 1, NULL))) goto invalid;
+    if (!xl6IrLowerEmitJump(ctx, id, checkBlock)) goto invalid;
+    xl6IrLowerEnterBlock(ctx, exitBlock);
+    if (!xl6IrLowerEmitLoopCleanup(ctx, id, 1, 0) || !xl6IrLowerEmitJump(ctx, id, afterBlock)) goto invalid;
+    xl6IrLowerEnterBlock(ctx, afterBlock);
+    if (temporary && !xl6IrLowerPopLoopResource(ctx, id, node->region, receiver,
+            XL6_IR_LOWER_LOOP_RESOURCE_HIDDEN)) goto invalid;
+    ctx->loopCount--;
+    return;
+
+invalid:
+    if (!ctx->failed) xl6IrLowerDiag(ctx, id, "XLIR cannot lower private line iteration");
+}
+
 /* A nominal iterable protocol is lowered to ordinary direct calls and product
  * projections.  The iterator and current item are explicit storage owners;
  * all break/continue/return/throw edges reuse the common loop-resource stack.
@@ -23012,6 +23093,23 @@ static XL6_IrValueId xl6IrLowerProtocolIteratorFor(
         xl6IrLowerDiag(ctx, id,
             "XLIR protocol loop method targets have no exact direct-call ABI");
         return 0;
+    }
+    if (xl6IrLocalLinesLoopItem(ctx->module, node) == itemTargetId) {
+        const XL6_IrStorage* source = stableBorrowedSource ?
+            xl6IrStorageGet(ctx->module, iterable->targetSymbol) : NULL;
+        const XL6_IrType* physical = source ? xl6IrTypeGet(&ctx->module->types, source->type) : NULL;
+        XL6_IrLocalStreamCall factory;
+        if (physical && physical->cAbi == XL6_IR_C_ABI_LOCAL_LINES_PTR) {
+            xl6IrLowerLocalLinesFor(ctx, id, node, iterableId, source->symbol, NULL,
+                indexTargetId, itemTargetId, boolType, indexType);
+            return 0;
+        }
+        if (ownedTemporarySource && xl6IrLocalTemporaryFactory(ctx->module, iterableId, &factory) &&
+            factory.ownerKind == XL6_IR_TYPE_LOCAL_LINES) {
+            xl6IrLowerLocalLinesFor(ctx, id, node, iterableId, 0, &factory,
+                indexTargetId, itemTargetId, boolType, indexType);
+            return 0;
+        }
     }
     errorPlan = xl6IrLowerExitPlan(ctx, id, XL6_SEM_EXIT_THROW);
     if ( errorPlan == NULL ||

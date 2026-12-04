@@ -1,0 +1,47 @@
+int seen = 0
+for index, line in io.lines(io.fromBytes(b"skip\r\nA\0B\nlast\nignored"))
+    if index == 0 then
+        continue
+    end
+    if index == 1 then
+        assert line == b"A\0B"
+        seen += line.length
+    else
+        assert index == 2 and line == b"last"
+        break
+    end
+end
+assert seen == 3
+
+auto reader = io.lines(io.fromBytes(b"x\r\ny\n"))
+for first in reader
+    assert first == b"x"
+    break
+end
+assert reader.advance() and reader.lineBytes() == b"y"
+assert not reader.advance()
+reader.close()
+
+auto advancing = io.lines(io.fromBytes(b"first\nsecond\n"))
+for saved in advancing
+    assert advancing.advance() and advancing.lineBytes() == b"second"
+    assert saved == b"first"
+end
+
+func firstLength() as int
+    for line in io.lines(io.fromBytes(b"return\nunused\n"))
+        return line.length
+    end
+    return 0
+end
+assert firstLength() == 6
+
+bool rejected = false
+try
+    for line in io.lines(io.fromBytes(b"abc\n"), 2)
+        assert line.length == 2
+    end
+catch error
+    rejected = true
+end
+assert rejected

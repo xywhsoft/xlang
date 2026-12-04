@@ -2385,6 +2385,8 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT,
     XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE,
     XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS,
+    XL6_IR_RUNTIME_LOCAL_LINES_ADVANCE,
+    XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8551,9 +8553,15 @@ static inline bool xl6IrLocalOwnerIsLeaf(XL6_IrTypeKind kind)
         xl6IrLocalRegexMatchKind(kind);
 }
 
+static inline bool xl6IrRuntimeOpIsLocalLinesIteration(XL6_IrRuntimeOp op)
+{
+    return op == XL6_IR_RUNTIME_LOCAL_LINES_ADVANCE || op == XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT;
+}
+
 static inline int xl6IrRuntimeOpIsLocalOwner(XL6_IrRuntimeOp op)
 {
-    return xl6IrRuntimeOpIsLocalStream(op) || op == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE ||
+    return xl6IrRuntimeOpIsLocalStream(op) || xl6IrRuntimeOpIsLocalLinesIteration(op) ||
+        op == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE ||
         op == XL6_IR_RUNTIME_LOCAL_LEAF_READ || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
         op == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE || op == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS;
 }
@@ -8578,6 +8586,8 @@ XL6_IrNodeId xl6IrLocalStreamInitializer(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrNodeId xl6IrLocalReadSpanInitializer(const XL6_IrModule*, XL6_IrNodeId);
 const XL6_IrStorage* xl6IrLocalReadSpanStorage(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrNodeId xl6IrLocalReadSpanLoopSource(const XL6_IrModule*, const XL6_IrNode*);
+XL6_IrNodeId xl6IrLocalLinesLoopItem(const XL6_IrModule*, const XL6_IrNode*);
+XL6_IrNodeId xl6IrLocalLinesLoopItemStorage(const XL6_IrModule*, const XL6_IrStorage*);
 int xl6IrLoopResourceStorageTypeCompatible(const XL6_IrModule*, const XL6_IrNode*, XL6_IrTypeId);
 XL6_IrTypeId xl6IrTypeInternCOwnedBytes(XL6_IrModule*);
 XL6_IrTypeId xl6IrTypeInternStaticBytesView(XL6_IrModule*);
