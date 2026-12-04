@@ -95,6 +95,7 @@ std::basic_string<WCHAR> wide(const char *source, size_t length)
 
 #include "sciter_value.inc"
 #include "sciter_functor.inc"
+#include "sciter_window.inc"
 
 UINT SC_CALLBACK on_engine_notification(LPSCITER_CALLBACK_NOTIFICATION notification, LPVOID tag)
 {
@@ -395,4 +396,13 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             functor_set_number<&ISciterAPI::ValueIntDataSet, int>,
                                             functor_set_number<&ISciterAPI::ValueInt64DataSet, int64_t>,
                                             functor_set_number<&ISciterAPI::ValueFloatDataSet, double>,
-                                            functor_set_text, functor_set_bytes, functor_set_value};
+                                            functor_set_text, functor_set_bytes, functor_set_value,
+                                            window_set_text<&ISciterAPI::SciterLoadFile>,
+                                            window_load_html,
+                                            window_set_text<&ISciterAPI::SciterSetHomeURL>,
+                                            window_set_css,
+                                            window_set_text<&ISciterAPI::SciterSetMediaType>,
+                                            window_set_media_vars, window_set_option, window_get_ppi,
+                                            window_min_width, window_min_height, window_engine_version,
+                                            window_get_state, window_set_state, window_activate,
+                                            window_get_placement, window_set_placement};

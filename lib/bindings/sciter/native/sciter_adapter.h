@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../include/sciter_functor_abi.h"
+#include "../include/sciter_window_abi.h"
 
 struct SciterOperations;
 
@@ -80,6 +81,22 @@ struct SciterOperations {
     int (*functor_set_text)(xl_sciter_functor_call *, const char *, size_t, unsigned);
     int (*functor_set_bytes)(xl_sciter_functor_call *, const char *, size_t, unsigned);
     int (*functor_set_value)(xl_sciter_functor_call *, SciterValue *);
+    int (*load_file)(void *, const char *, size_t);
+    int (*load_html)(void *, const char *, size_t, const char *, size_t, bool);
+    int (*set_home_url)(void *, const char *, size_t);
+    int (*set_css)(void *, const char *, size_t, const char *, size_t, const char *, size_t, unsigned);
+    int (*set_media_type)(void *, const char *, size_t);
+    int (*set_media_vars)(void *, SciterValue *);
+    int (*set_option)(void *, unsigned, uintptr_t, bool);
+    int (*get_ppi)(void *, unsigned *, unsigned *);
+    int (*min_width)(void *, unsigned *);
+    int (*min_height)(void *, unsigned, unsigned *);
+    int (*engine_version)(void *, xl_sciter_engine_version *);
+    int (*get_state)(void *, intptr_t *);
+    int (*set_state)(void *, unsigned, intptr_t *);
+    int (*activate)(void *, bool, intptr_t *);
+    int (*get_placement)(void *, xl_sciter_placement *);
+    int (*set_placement)(void *, int, int, int, int, unsigned, intptr_t *);
 };
 
 extern const SciterOperations legacy_sciter;

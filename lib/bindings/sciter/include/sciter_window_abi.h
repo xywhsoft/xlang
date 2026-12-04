@@ -1,0 +1,55 @@
+#pragma once
+
+#include "sciter_binding_abi.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct {
+    unsigned abiVersion;
+    unsigned major;
+    unsigned minor;
+    unsigned revision;
+    unsigned build;
+} xl_sciter_engine_version;
+
+typedef struct {
+    int x;
+    int y;
+    int width;
+    int height;
+    intptr_t nativeResult;
+} xl_sciter_placement;
+
+enum {
+    XL_SCITER_CSS_BASE_URL = 1,
+    XL_SCITER_CSS_MEDIA = 2,
+    XL_SCITER_PLACEMENT_POSITION = 1,
+    XL_SCITER_PLACEMENT_SIZE = 2
+};
+
+int xl_sciter_window_load_file(void *window, const char *path, size_t length);
+int xl_sciter_window_load_html(void *window, const char *data, size_t length,
+                                const char *base_url, size_t base_length, int has_base);
+int xl_sciter_window_set_home_url(void *window, const char *url, size_t length);
+int xl_sciter_window_set_css(void *window, const char *css, size_t length,
+                             const char *base_url, size_t base_length,
+                             const char *media, size_t media_length, unsigned selectors);
+int xl_sciter_window_set_media_type(void *window, const char *media, size_t length);
+int xl_sciter_window_set_media_vars(void *window, void *vars);
+int xl_sciter_window_set_option(void *window, unsigned option, uintptr_t value, int engine_wide);
+int xl_sciter_window_get_ppi(void *window, unsigned *x, unsigned *y);
+int xl_sciter_window_min_width(void *window, unsigned *width);
+int xl_sciter_window_min_height(void *window, unsigned width, unsigned *height);
+int xl_sciter_window_engine_version(void *window, xl_sciter_engine_version *version);
+int xl_sciter_window_get_state(void *window, intptr_t *state);
+int xl_sciter_window_set_state(void *window, unsigned state, intptr_t *result);
+int xl_sciter_window_activate(void *window, int bring_to_front, intptr_t *result);
+int xl_sciter_window_get_placement(void *window, xl_sciter_placement *placement);
+int xl_sciter_window_set_placement(void *window, int x, int y, int width, int height,
+                                   unsigned fields, intptr_t *result);
+
+#ifdef __cplusplus
+}
+#endif

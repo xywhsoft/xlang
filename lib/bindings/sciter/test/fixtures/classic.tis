@@ -1,0 +1,1 @@
+function fixtureResult() { return 41; }

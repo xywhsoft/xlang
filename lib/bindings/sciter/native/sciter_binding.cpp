@@ -64,6 +64,123 @@ XL_EXPORT int xl_sciter_run_checked(void *opaque)
     return window ? window->ops->run(window->object) : XL_SCITER_CLOSED;
 }
 
+XL_EXPORT int xl_sciter_window_load_file(void *opaque, const char *path, size_t length)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    return window ? window->ops->load_file(window->object, path, length) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_load_html(void *opaque, const char *data, size_t length,
+                                          const char *base_url, size_t base_length, int has_base)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    return window ? window->ops->load_html(window->object, data, length, base_url, base_length, has_base != 0)
+                  : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_set_home_url(void *opaque, const char *url, size_t length)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    return window ? window->ops->set_home_url(window->object, url, length) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_set_css(void *opaque, const char *data, size_t length,
+                                       const char *base_url, size_t base_length,
+                                       const char *media, size_t media_length, unsigned selectors)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    return window ? window->ops->set_css(window->object, data, length, base_url, base_length,
+                                          media, media_length, selectors) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_set_media_type(void *opaque, const char *media, size_t length)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    return window ? window->ops->set_media_type(window->object, media, length) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_set_media_vars(void *opaque, void *vars)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    auto *value = static_cast<SciterValue *>(vars);
+    if (!window || !value) return XL_SCITER_CLOSED;
+    if (window->ops != value->ops) return XL_SCITER_WRONG_ENGINE;
+    return window->ops->set_media_vars(window->object, value);
+}
+
+XL_EXPORT int xl_sciter_window_set_option(void *opaque, unsigned option, uintptr_t value, int engine_wide)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    return window ? window->ops->set_option(window->object, option, value, engine_wide != 0)
+                  : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_get_ppi(void *opaque, unsigned *x, unsigned *y)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    *x = 0;
+    *y = 0;
+    return window ? window->ops->get_ppi(window->object, x, y) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_min_width(void *opaque, unsigned *width)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    *width = 0;
+    return window ? window->ops->min_width(window->object, width) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_min_height(void *opaque, unsigned width, unsigned *height)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    *height = 0;
+    return window ? window->ops->min_height(window->object, width, height) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_engine_version(void *opaque, xl_sciter_engine_version *version)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    *version = {};
+    return window ? window->ops->engine_version(window->object, version) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_get_state(void *opaque, intptr_t *state)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    *state = 0;
+    return window ? window->ops->get_state(window->object, state) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_set_state(void *opaque, unsigned state, intptr_t *result)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    *result = 0;
+    return window ? window->ops->set_state(window->object, state, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_activate(void *opaque, int bring_to_front, intptr_t *result)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    *result = 0;
+    return window ? window->ops->activate(window->object, bring_to_front != 0, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_get_placement(void *opaque, xl_sciter_placement *placement)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    *placement = {};
+    return window ? window->ops->get_placement(window->object, placement) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_set_placement(void *opaque, int x, int y, int width, int height,
+                                             unsigned fields, intptr_t *result)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    *result = 0;
+    return window ? window->ops->set_placement(window->object, x, y, width, height, fields, result)
+                  : XL_SCITER_CLOSED;
+}
+
 XL_EXPORT int xl_sciter_eval_value(void *opaque, const char *source, size_t length, void **result)
 {
     auto *window = static_cast<SciterWindow *>(opaque);

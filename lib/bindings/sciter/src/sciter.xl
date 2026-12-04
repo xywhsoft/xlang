@@ -34,6 +34,40 @@ extern "xl_sciter_eval_integer" @header("sciter_binding_abi.h") @no_raise @c_out
 extern "xl_sciter_show" @header("sciter_binding_abi.h") @no_raise func _show(_WindowHandle? handle)
 extern "xl_sciter_run_checked" @header("sciter_binding_abi.h") @no_raise func _run(_WindowHandle? handle) as c_int
 
+export extern "xl_sciter_engine_version" struct EngineVersion @header("sciter_window_abi.h")
+    c_uint abiVersion
+    c_uint major
+    c_uint minor
+    c_uint revision
+    c_uint build
+end
+
+export extern "xl_sciter_placement" struct WindowPlacement @header("sciter_window_abi.h")
+    c_int x
+    c_int y
+    c_int width
+    c_int height
+    c_intptr nativeResult
+end
+
+extern "xl_sciter_window_load_file" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") func _loadFile(_WindowHandle? handle, string path) as c_int
+extern "xl_sciter_window_load_html" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _loadHtml(_WindowHandle? handle, string content, string baseUrl, c_int hasBase) as c_int
+extern "xl_sciter_window_load_html" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _loadHtml(_WindowHandle? handle, bytes content, string baseUrl, c_int hasBase) as c_int
+extern "xl_sciter_window_set_home_url" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") func _setHomeUrl(_WindowHandle? handle, string url) as c_int
+extern "xl_sciter_window_set_css" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _setCss(_WindowHandle? handle, string css, string baseUrl, string media, c_uint selectors) as c_int
+extern "xl_sciter_window_set_media_type" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") func _setMediaType(_WindowHandle? handle, string media) as c_int
+extern "xl_sciter_window_set_media_vars" @header("sciter_window_abi.h") @no_raise func _setMediaVars(_WindowHandle? handle, point vars) as c_int
+extern "xl_sciter_window_set_option" @header("sciter_window_abi.h") @no_raise func _setOption(_WindowHandle? handle, c_uint option, c_uintptr value, c_int engineWide) as c_int
+extern "xl_sciter_window_get_ppi" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,1,2) func _getPpi(_WindowHandle? handle) as (c_int,c_uint,c_uint)
+extern "xl_sciter_window_min_width" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,1) func _minWidth(_WindowHandle? handle) as (c_int,c_uint)
+extern "xl_sciter_window_min_height" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,2) func _minHeight(_WindowHandle? handle, c_uint width) as (c_int,c_uint)
+extern "xl_sciter_window_engine_version" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,1) func _engineVersion(_WindowHandle? handle) as (c_int,EngineVersion)
+extern "xl_sciter_window_get_state" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,1) func _getState(_WindowHandle? handle) as (c_int,c_intptr)
+extern "xl_sciter_window_set_state" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,2) func _setState(_WindowHandle? handle, c_uint state) as (c_int,c_intptr)
+extern "xl_sciter_window_activate" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,2) func _activate(_WindowHandle? handle, c_int bringToFront) as (c_int,c_intptr)
+extern "xl_sciter_window_get_placement" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,1) func _getPlacement(_WindowHandle? handle) as (c_int,WindowPlacement)
+extern "xl_sciter_window_set_placement" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,6) func _setPlacement(_WindowHandle? handle, c_int x, c_int y, c_int width, c_int height, c_uint fields) as (c_int,c_intptr)
+
 extern "xl_sciter_eval_value" @header("sciter_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3) func _evalValue(_WindowHandle? window, string source) as (c_int,point)
 extern "xl_sciter_new_value" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1) func _newValue(_WindowHandle? window) as (c_int,point)
 extern "xl_sciter_value_close" @header("sciter_binding_abi.h") @no_raise func _valueClose(point handle)
@@ -81,6 +115,48 @@ export const c_int NO_MEMORY = -1002
 export const c_int EVAL_FAILED = -1003
 export const c_int WRONG_ENGINE = -1004
 export const c_int BUSY = -1005
+export const c_int REJECTED = -1007
+export const c_int UNSUPPORTED = -1008
+
+export const c_uint SCITER_SMOOTH_SCROLL = 1
+export const c_uint SCITER_CONNECTION_TIMEOUT = 2
+export const c_uint SCITER_HTTPS_ERROR = 3
+export const c_uint SCITER_FONT_SMOOTHING = 4
+export const c_uint SCITER_TRANSPARENT_WINDOW = 6
+export const c_uint SCITER_SET_GPU_BLACKLIST = 7
+export const c_uint SCITER_SET_SCRIPT_RUNTIME_FEATURES = 8
+export const c_uint SCITER_SET_GFX_LAYER = 9
+export const c_uint SCITER_SET_DEBUG_MODE = 10
+export const c_uint SCITER_SET_UX_THEMING = 11
+export const c_uint SCITER_ALPHA_WINDOW = 12
+export const c_uint SCITER_SET_INIT_SCRIPT = 13
+export const c_uint SCITER_SET_MAIN_WINDOW = 14
+export const c_uint SCITER_SET_MAX_HTTP_DATA_LENGTH = 15
+export const c_uint SCITER_SET_PX_AS_DIP = 16
+export const c_uint SCITER_ENABLE_UIAUTOMATION = 17
+export const c_uint SCITER_USE_INTERNAL_HTTP_CLIENT = 18
+export const c_uint SCITER_EXTENDED_TOUCHPAD_SUPPORT = 19
+export const c_uint SCITER_ENABLE_DIRECT_COMPOSITION = 20
+export const c_uint SCITER_SET_ROOT_CA = 21
+export const c_uint SCITER_ALLOW_DISPLAY_SLEEP_FULLSCREEN = 22
+
+export const c_uint ALLOW_FILE_IO = 1
+export const c_uint ALLOW_SOCKET_IO = 2
+export const c_uint ALLOW_EVAL = 4
+export const c_uint ALLOW_SYSINFO = 8
+export const c_uint ALLOW_CMODULES = 16
+
+export const c_uint WINDOW_CLOSED = 0
+export const c_uint WINDOW_HIDDEN = 1
+export const c_uint WINDOW_SHOWN = 2
+export const c_uint WINDOW_MINIMIZED = 3
+export const c_uint WINDOW_MAXIMIZED = 4
+export const c_uint WINDOW_FULL_SCREEN = 5
+
+const c_uint CSS_BASE_URL = 1
+const c_uint CSS_MEDIA = 2
+export const c_uint PLACEMENT_POSITION = 1
+export const c_uint PLACEMENT_SIZE = 2
 
 export const c_uint T_UNDEFINED = 0
 export const c_uint T_NULL = 1
@@ -361,6 +437,10 @@ export class Value
     func writeResult(NativeCall call) as c_int
         return _functorSetValue(call, self.handle)
     end
+
+    static func applyWindowMediaVars(_WindowHandle? window, Value vars) as c_int
+        return _setMediaVars(window, vars.handle)
+    end
 end
 
 func text(string value) as string
@@ -402,6 +482,77 @@ export class Window
 
     func html(string content)
         if _html(self.checked(), text(content)) == 0 then throw RuntimeError "Sciter could not load the HTML" end
+    end
+
+    func loadFile(string path) as c_int
+        return _loadFile(self.handle, path)
+    end
+
+    func loadHtml(string content, string? baseUrl=null) as c_int
+        return _loadHtml(self.handle, content, baseUrl ?? "", c_int(int(baseUrl != null)))
+    end
+
+    func loadHtml(bytes content, string? baseUrl=null) as c_int
+        return _loadHtml(self.handle, content, baseUrl ?? "", c_int(int(baseUrl != null)))
+    end
+
+    func setHomeUrl(string url) as c_int
+        return _setHomeUrl(self.handle, url)
+    end
+
+    func setCss(string css, string? baseUrl=null, string? media=null) as c_int
+        c_uint selectors = 0
+        if baseUrl != null then selectors += CSS_BASE_URL end
+        if media != null then selectors += CSS_MEDIA end
+        return _setCss(self.handle, css, baseUrl ?? "", media ?? "", selectors)
+    end
+
+    func setMediaType(string media) as c_int
+        return _setMediaType(self.handle, media)
+    end
+
+    func setMediaVars(Value vars) as c_int
+        return Value.applyWindowMediaVars(self.handle, vars)
+    end
+
+    func setOption(c_uint option, c_uintptr value, bool engineWide=false) as c_int
+        return _setOption(self.handle, option, value, c_int(int(engineWide)))
+    end
+
+    func ppi() as (c_int,c_uint,c_uint)
+        return _getPpi(self.handle)
+    end
+
+    func minWidth() as (c_int,c_uint)
+        return _minWidth(self.handle)
+    end
+
+    func minHeight(c_uint width) as (c_int,c_uint)
+        return _minHeight(self.handle, width)
+    end
+
+    func engineVersion() as (c_int,EngineVersion)
+        return _engineVersion(self.handle)
+    end
+
+    func state() as (c_int,c_intptr)
+        return _getState(self.handle)
+    end
+
+    func setState(c_uint state) as (c_int,c_intptr)
+        return _setState(self.handle, state)
+    end
+
+    func activate(bool bringToFront=true) as (c_int,c_intptr)
+        return _activate(self.handle, c_int(int(bringToFront)))
+    end
+
+    func placement() as (c_int,WindowPlacement)
+        return _getPlacement(self.handle)
+    end
+
+    func setPlacement(c_int x, c_int y, c_int width, c_int height, c_uint fields=PLACEMENT_POSITION + PLACEMENT_SIZE) as (c_int,c_intptr)
+        return _setPlacement(self.handle, x, y, width, height, fields)
     end
 
     func evalInteger(string source) as int

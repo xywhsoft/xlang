@@ -1,0 +1,16 @@
+import sciter
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    sciter.Window window = sciter.Window(sciter.enginePath(directory))
+    auto versionStatus, version = window.engineVersion()
+    assert versionStatus == sciter.HV_OK and version.abiVersion == 10
+    assert window.setMediaType("screen") == sciter.HV_OK
+    assert window.loadHtml("<html><body><h1>Sciter</h1></body></html>") == sciter.HV_OK
+    assert window.setCss("h1 { color: #174966; }") == sciter.HV_OK
+    auto status, x, y = window.ppi()
+    assert status == sciter.HV_OK and x > 0 and y > 0
+    window.close()
+    println("Sciter window configuration example ok")
+    return 0
+end

@@ -1,0 +1,105 @@
+import sciter
+
+func newValue(sciter.Window window) as sciter.Value
+    auto status, value = window.newValue()
+    if status != sciter.HV_OK or value == null then throw RuntimeError "Cannot create Sciter fixture value" end
+    return value
+end
+
+func verifyDocument(sciter.Window window, string leaf, int result, c_uint abi, c_uint major)
+    string fixtures = env.get("XLANG_SCITER_WINDOW_FIXTURES") ?? ""
+    string base = env.get("XLANG_SCITER_WINDOW_BASE_URL") ?? ""
+    assert fixtures != "" and base != ""
+    auto versionStatus, version = window.engineVersion()
+    assert versionStatus == sciter.HV_OK and version.abiVersion == abi, "engine ABI"
+    assert version.major == major, "engine major"
+
+    assert window.setOption(sciter.SCITER_SMOOTH_SCROLL, c_uintptr(0)) == sciter.HV_OK, "smooth scroll"
+    assert window.setMediaType("screen") == sciter.HV_OK, "media type"
+    assert window.setHomeUrl(base) == sciter.HV_OK, "home URL"
+    assert window.loadFile(base + leaf) == sciter.HV_OK, "load file"
+    assert window.evalInteger("fixtureResult()") == result, "relative script from file"
+
+    bytes replacement = b"<html><script>globalThis.fixtureResult = () => 7;</script></html>"
+    if abi == 9 then
+        replacement = b"<html><script type='text/tiscript'>function fixtureResult() { return 7; }</script></html>"
+    end
+    assert window.loadHtml(replacement) == sciter.HV_OK, "counted HTML bytes"
+    assert window.evalInteger("fixtureResult()") == 7, "previous document replaced"
+    assert window.loadHtml(file.readBytes(fixtures + "/" + leaf), base + leaf) == sciter.HV_OK, "HTML with base URL"
+    assert window.evalInteger("fixtureResult()") == result, "relative script from buffer"
+
+    auto vars = newValue(window)
+    assert vars.fromString("{\"screen\":true,\"xlfixture\":true}", sciter.CVT_JSON_LITERAL) == 0
+    assert window.setMediaVars(vars) == sciter.HV_OK, "media variable map"
+    vars.close()
+    assert window.setMediaVars(vars) == sciter.CLOSED
+    assert window.setCss("p { width: 120px; height: 35px; }", base, "screen") == sciter.HV_OK, "document CSS"
+    auto ppiStatus, x, y = window.ppi()
+    assert ppiStatus == sciter.HV_OK and x > 0 and y > 0
+    auto widthStatus, width = window.minWidth()
+    auto heightStatus, height = window.minHeight(320)
+    assert widthStatus == sciter.HV_OK and width >= 120, "document width"
+    assert heightStatus == sciter.HV_OK and height >= 35, "document height"
+
+    assert window.loadFile("file:///bad\0path") == sciter.BAD_INPUT
+    assert window.loadHtml("<html></html>", "file:///bad\0base") == sciter.BAD_INPUT
+    assert window.setHomeUrl("file:///bad\0home") == sciter.BAD_INPUT
+    assert window.setCss("p {}", null, "screen\0print") == sciter.BAD_INPUT
+    assert window.setMediaType("screen\0print") == sciter.BAD_INPUT
+end
+
+func verifyWindowCommands(string directory, sciter.Window classic, sciter.Window standard)
+    auto classicStateStatus, classicState = classic.state()
+    auto classicSetStatus, classicResult = classic.setState(sciter.WINDOW_SHOWN)
+    auto classicActivateStatus, classicActivation = classic.activate()
+    auto classicPlacementStatus, classicPlacement = classic.placement()
+    auto classicMoveStatus, classicMoveResult = classic.setPlacement(0, 0, 300, 200)
+    assert classicStateStatus == sciter.UNSUPPORTED and classicState == 0
+    assert classicSetStatus == sciter.UNSUPPORTED and classicResult == 0
+    assert classicActivateStatus == sciter.UNSUPPORTED and classicActivation == 0
+    assert classicPlacementStatus == sciter.UNSUPPORTED and classicPlacement.width == 0
+    assert classicMoveStatus == sciter.UNSUPPORTED and classicMoveResult == 0
+
+    auto initialStatus, initial = standard.state()
+    assert initialStatus == sciter.HV_OK and initial == c_intptr(sciter.WINDOW_HIDDEN), "initial state"
+    auto shownStatus, shownResult = standard.setState(sciter.WINDOW_SHOWN)
+    assert shownStatus == sciter.HV_OK
+    auto activeStatus, nativeActivation = standard.activate(false)
+    assert activeStatus == sciter.HV_OK
+    auto sizeStatus, sizeResult = standard.setPlacement(0, 0, 480, 320, sciter.PLACEMENT_SIZE)
+    assert sizeStatus == sciter.HV_OK
+    auto placementStatus, placed = standard.placement()
+    assert placementStatus == sciter.HV_OK and placed.width == 480 and placed.height == 320, "placement in physical pixels"
+    auto hiddenStatus, hiddenResult = standard.setState(sciter.WINDOW_HIDDEN)
+    assert hiddenStatus == sciter.HV_OK
+    auto afterStatus, after = standard.state()
+    assert afterStatus == sciter.HV_OK and after == c_intptr(sciter.WINDOW_HIDDEN), "hidden state"
+    auto invalidStatus, invalidResult = standard.setState(100)
+    assert invalidStatus == sciter.BAD_INPUT and invalidResult == 0
+
+    auto classicValue = newValue(classic)
+    assert standard.setMediaVars(classicValue) == sciter.WRONG_ENGINE
+    sciter.Window peer = sciter.Window(sciter.enginePath(directory))
+    auto peerValue = newValue(peer)
+    assert standard.setMediaVars(peerValue) == sciter.HV_BAD_PARAMETER
+    peerValue.close()
+    peer.close()
+    classicValue.close()
+end
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    sciter.Window classic = sciter.Window(sciter.enginePath(directory, true), true)
+    sciter.Window standard = sciter.Window(sciter.enginePath(directory))
+    verifyDocument(classic, "classic.htm", 41, 9, 4)
+    verifyDocument(standard, "standard.htm", 42, 10, 6)
+    verifyWindowCommands(directory, classic, standard)
+    classic.close()
+    standard.close()
+    assert standard.loadHtml(b"<html></html>") == sciter.CLOSED
+    auto closedStatus, version = standard.engineVersion()
+    assert closedStatus == sciter.CLOSED and version.abiVersion == 0
+    println("Sciter window configuration API ok")
+    return 0
+end

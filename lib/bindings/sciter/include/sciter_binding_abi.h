@@ -19,7 +19,9 @@ enum {
     XL_SCITER_NO_MEMORY = -1002,
     XL_SCITER_EVAL_FAILED = -1003,
     XL_SCITER_WRONG_ENGINE = -1004,
-    XL_SCITER_BUSY = -1005
+    XL_SCITER_BUSY = -1005,
+    XL_SCITER_REJECTED = -1007,
+    XL_SCITER_UNSUPPORTED = -1008
 };
 
 int xl_sciter_eval_value(void *window, const char *source, size_t length, void **result);

@@ -13,6 +13,30 @@ show the native window and enter that engine's event loop until it closes.
 The classic Linux engine uses GTK 3 and the modern Linux engine supplies
 its own windowing layer.
 
+`Window.loadFile(path)` takes an absolute path or a URL accepted by the
+selected engine. `loadHtml(content, baseUrl?)` accepts a string or bytes
+and passes the byte length directly. Use a base URL to resolve relative
+resources and `setHomeUrl(url)` to set the engine's `sciter:` resource base.
+For Windows drive paths, the classic engine accepts local URLs in the form
+`file://C:/path/page.htm`.
+
+Call `setMediaType` before loading the document. `setCss(css, baseUrl?, media?)`
+replaces the current document stylesheet. `setMediaVars(value)` accepts a
+map built by the same window. `setOption(option, value, engineWide?)` passes
+the SDK's pointer-width option operand. Select `engineWide=true` when the
+SDK requires a null window handle. Pointer-valued options follow the selected
+SDK's argument and lifetime requirements.
+
+`ppi`, `minWidth`, `minHeight`, and `engineVersion` return the SDK's display
+metrics, layout measurements, and version components. `state`, `setState`,
+`activate`, `placement`, and `setPlacement` use the standard engine's
+window control API and return `UNSUPPORTED` with the classic engine.
+Placement coordinates and sizes are in physical pixels. Pass
+`PLACEMENT_POSITION` or `PLACEMENT_SIZE` to change either independently.
+Window methods return `REJECTED` when the upstream boolean operation returns
+false. Standard window commands keep the SDK's signed native result beside
+the binding status.
+
 `Window.evalValue(source)` returns the status and an owned `Value`.
 `Value.typeInfo()` returns the SDK type and unit tags. `integer`, `integer64`,
 `floating`, `text`, and `binary` use the matching SDK getters and return their

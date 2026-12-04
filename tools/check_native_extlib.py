@@ -71,6 +71,15 @@ def check_output(cmd, environ, work, expected, timeout, numeric_lines=0, *, expe
     return actual
 
 
+def sciter_window_fixtures(env, directory, windows):
+    url = directory.as_uri()
+    if windows:
+        # The classic Windows engine uses file://C:/ for drive paths.
+        url = url.replace('file:///', 'file://', 1)
+    env['XLANG_SCITER_WINDOW_FIXTURES'] = str(directory)
+    env['XLANG_SCITER_WINDOW_BASE_URL'] = url + '/'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('name', choices=CASES)
@@ -182,6 +191,9 @@ def main():
             cases.update({'examples/functor_release.xl': 'Sciter functor release example ok',
                           'test/functor_release.xl': 'Sciter functor release API ok',
                           'test/functor_release_loop.xl': 'Sciter functor release loop ok'})
+        if 'test/window_configuration.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/window_configuration.xl': 'Sciter window configuration example ok',
+                          'test/window_configuration.xl': 'Sciter window configuration API ok'})
     if args.name == 'leveldb':
         tests = metadata.get('coverage', {}).get('tests', [])
         if 'test/leveldb_resources.xl' in tests:
@@ -280,6 +292,10 @@ def main():
             test_fixtures.append(package / 'test' / 'sizes_native.c')
     if args.name == 'webview' and 'test/status.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('embedding.c', 'unavailable.xl'))
+    if 'test/window_configuration.xl' in cases:
+        sciter_fixtures = package / 'test' / 'fixtures'
+        test_fixtures.extend(sciter_fixtures / name for name in
+                             ('classic.htm', 'classic.tis', 'standard.htm', 'standard.js'))
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
              *sorted(file for file in (package / 'resources').glob('**/*') if file.is_file()),
              *test_fixtures, *public_headers,
@@ -319,6 +335,8 @@ def main():
             environ['XLANG_JIEBA_USER_DICT_FIXTURE'] = str(jieba_fixture)
     if args.name == 'sciter':
         environ['XLANG_SCITER_ENGINES'] = str(package / 'resources')
+        if 'test/window_configuration.xl' in cases:
+            sciter_window_fixtures(environ, sciter_fixtures, windows)
     results = []
     path_prefix = '中文-'
     if args.name in KV_NAMES and windows:
@@ -344,6 +362,10 @@ def main():
             deployed_engines = work / 'resources'
             shutil.copytree(package / 'resources', deployed_engines)
             deploy_env['XLANG_SCITER_ENGINES'] = str(deployed_engines)
+            if 'test/window_configuration.xl' in cases:
+                deployed_fixtures = work / 'sciter-fixtures'
+                shutil.copytree(sciter_fixtures, deployed_fixtures)
+                sciter_window_fixtures(deploy_env, deployed_fixtures, windows)
         if 'test/attachment.xl' in cases:
             unicode_attachment = work / '字距.afm'
             shutil.copy2(environ['XLANG_ATTACHMENT_FIXTURE'], unicode_attachment)
