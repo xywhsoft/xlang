@@ -13,3 +13,10 @@ class Tracker
 end
 
 Tracker? active = Tracker()
+
+export "xlir_cleanup_detach_local" func localBoxed(int seed) as int
+    var left = seed
+    var right = seed
+    var result = left + right
+    return int(result)
+end

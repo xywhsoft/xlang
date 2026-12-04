@@ -839,6 +839,23 @@ static bool xl6IrCgenLocalStringSlot(const XL6_IrModule* module,const XL6_IrFunc
         type->ownershipAbi==XL6_IR_OWNERSHIP_ABI_MANAGED;
 }
 
+enum {
+    XL6_CGEN_LOCAL_STRING_RELEASE = 1u,
+    XL6_CGEN_LOCAL_XVALUE_TRANSFER = 2u
+};
+
+static bool xl6IrCgenLocalXvalueSlot(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrStorage* slot)
+{
+    if (!slot || slot->owner!=function->declaration || slot->cellType) return false;
+    const XL6_IrType* type=xl6IrTypeGet(&module->types,slot->type);
+    return type && type->cAbi==XL6_IR_C_ABI_RUNTIME_XVALUE_PTR &&
+        type->ownershipAbi==XL6_IR_OWNERSHIP_ABI_MANAGED &&
+        (slot->kind==XL6_IR_STORAGE_LOCAL || slot->kind==XL6_IR_STORAGE_TEMPORARY ||
+         (slot->kind==XL6_IR_STORAGE_PARAMETER &&
+          !xl6IrCgenParameterAbiIsIndirect(xl6IrCgenStorageParameterAbi(module,slot,NULL))));
+}
+
 /* The canonical one-argument range starts at zero and advances by one.
  * Prove that the entry block still indexes by its published cursor and
  * recover the upper limit captured before iteration. */
@@ -1019,7 +1036,7 @@ static int xl6IrCgenEmitInstruction(
     const XL6_IrFunction* function, const XL6_IrInstruction* instruction,
     const XL6_IrClosureTarget* closure,
     size_t instructionIndex, XL6_DiagList* diags,bool readLoop,XL6_IrBlockId leafSuccess,
-    const XL6_IrLocalForeignPlan* plan,bool shortTextViews,bool directStringRelease)
+    const XL6_IrLocalForeignPlan* plan,bool shortTextViews,unsigned localTransfers)
 {
     const XL6_IrCgenTextValue* textValue=xl6IrCgenTextValue(module,instruction->result);
     if (textValue) return xl6IrCgenEmitTextValue(out,module,instruction,textValue);
@@ -1408,11 +1425,18 @@ static int xl6IrCgenEmitInstruction(
                 if ( storage == NULL || xl6IrCgenType(module, instruction->type) == NULL )
                     return xl6IrCgenDiag(diags, module, instruction->origin,
                                          "XLIR C emitter ownership runtime ABI is not implemented");
-                if (directStringRelease && !indirect && storage->type==instruction->type &&
+                if ((localTransfers&XL6_CGEN_LOCAL_STRING_RELEASE) && !indirect && storage->type==instruction->type &&
                     xl6IrCgenLocalStringSlot(module,function,storage)) {
                     unsigned symbol=storage->symbol;
                     xl6OutputPrintf(out,"    { xlir_string detached=s%u; s%u=(xlir_string){0};\n"
                         "      xlir_string_drop(detached); }\n",symbol,symbol);
+                    break;
+                }
+                if ((localTransfers&XL6_CGEN_LOCAL_XVALUE_TRANSFER) && storage->type==instruction->type &&
+                    xl6IrCgenLocalXvalueSlot(module,function,storage)) {
+                    unsigned symbol=storage->symbol;
+                    xl6OutputPrintf(out,"    { xvalue* detached = s%u; s%u = NULL; xrtValueRelease(detached); }\n",
+                        symbol,symbol);
                     break;
                 }
                 if ( releasedType->kind == XL6_IR_TYPE_TUPLE &&
@@ -1443,7 +1467,10 @@ static int xl6IrCgenEmitInstruction(
             case XL6_IR_INSTR_STORAGE_TAKE:
                 if (instruction->kind==XL6_IR_INSTR_MOVE && instruction->operandCount==1 &&
                     xl6IrCgenElidedArrayCarrier(module,module->operands[instruction->firstOperand])) break;
-                if (!xl6IrCgenEmitMoveInstruction(out, module, instruction, SIZE_MAX, SIZE_MAX, diags)) return 0;
+                if (!xl6IrCgenEmitMoveInstruction(out, module, instruction, SIZE_MAX, SIZE_MAX,
+                    (localTransfers&XL6_CGEN_LOCAL_XVALUE_TRANSFER) &&
+                    xl6IrCgenLocalXvalueSlot(module,function,xl6IrStorageGet(module,instruction->targetSymbol)),
+                    diags)) return 0;
                 break;
             case XL6_IR_INSTR_TRAP_IF_FALSE:
                 if ( !xl6IrCgenEmitSimpleObservation(

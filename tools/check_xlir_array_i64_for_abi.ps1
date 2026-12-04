@@ -324,7 +324,9 @@ foreach ( $loopId in $loopIds ) {
         [regex]::Escape("{ &(s$symbol), &(xlir_empty), sizeof(s$symbol) },") +
         "\s*" + [regex]::Escape("}; (xl6SlotRuntimeV1Get()->Apply)(xlir_writes, sizeof(xlir_writes)/sizeof(*xlir_writes)); }") +
         "\s*" + [regex]::Escape("xrtValueRelease(xlir_released);")
-    $renderedReleaseCount = ([regex]::Matches($generated, $renderedReleasePattern)).Count
+    $directReleasePattern = [regex]::Escape("{ xvalue* detached = s$symbol; s$symbol = NULL; xrtValueRelease(detached); }")
+    $renderedReleaseCount = ([regex]::Matches($generated, $renderedReleasePattern)).Count +
+        ([regex]::Matches($generated, $directReleasePattern)).Count
     if ( $renderedReleaseCount -ne $releaseCount -or
          $generated.Contains("xrtValueRelease(s$symbol);") ) {
         throw "Generated C does not mechanically preserve every array-loop resource exit: n$loopId"

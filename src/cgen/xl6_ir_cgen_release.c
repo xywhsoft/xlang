@@ -36,7 +36,7 @@ static int xl6IrCgenEmitNativeDestructorCallback(XL6_Output* out,
 static int xl6IrCgenEmitMoveInstruction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction, size_t frameField, size_t initBit,
-    XL6_DiagList* diags)
+    bool privateXvalue, XL6_DiagList* diags)
 {
     const XL6_IrStorage* storage = xl6IrStorageGet(module, instruction->targetSymbol);
     const XL6_IrType* type = xl6IrTypeGet(&module->types, instruction->type);
@@ -48,6 +48,11 @@ static int xl6IrCgenEmitMoveInstruction(
         storage->cellType != XL6_IR_TYPE_INVALID)
         return xl6IrCgenDiag(diags, module, instruction->origin,
             "XLIR move has no exact non-cell storage ABI");
+    if (privateXvalue && frameField==SIZE_MAX && initBit==SIZE_MAX) {
+        if (take) xl6OutputPrintf(out,"    v%u = s%u;\n",(unsigned)instruction->result,(unsigned)storage->symbol);
+        xl6OutputPrintf(out,"    s%u = NULL;\n",(unsigned)storage->symbol);
+        return !xl6OutputHasFailed(out);
+    }
     {
         char* place=xl6IrCgenStoragePlace(module,storage,frameField);
         char output[32],initialized[64]; if (!place) return 0;

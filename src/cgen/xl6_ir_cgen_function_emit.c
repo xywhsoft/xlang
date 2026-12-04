@@ -515,7 +515,7 @@ static int xl6IrCgenEmitTextLoop(XL6_Output* out,const XL6_IrModule* module,
         "        do {\n",slot,slot);
     for (const XL6_IrInstruction* ins=loop->body;ins<loop->length;++ins) {
         if (ins!=loop->load && !xl6IrCgenEmitInstruction(out,module,function,ins,NULL,
-            ins-module->instructions,diags,false,0,owners,true,false)) return 0;
+            ins-module->instructions,diags,false,0,owners,true,0)) return 0;
     }
     xl6OutputPrintf(out,"    v%u=(uint64_t)v%u<text_loop_extent ? v%u : (int64_t)text_loop_extent;\n",
         loop->length->result,limit,limit);
@@ -525,7 +525,7 @@ static int xl6IrCgenEmitTextLoop(XL6_Output* out,const XL6_IrModule* module,
         size_t last=first+tail[b]->instructionCount-1;
         for (size_t i=first;i<last;++i)
             if (!xl6IrCgenEmitInstruction(out,module,function,&module->instructions[i],NULL,
-                i,diags,false,0,owners,true,false)) return 0;
+                i,diags,false,0,owners,true,0)) return 0;
     }
     xl6OutputPuts("        } while (",out);
     xl6IrCgenPutScalarValue(out,module,condition);
@@ -738,16 +738,19 @@ static int xl6IrCgenEmitFunction(
         XL6_SymbolId symbol = module->functionParameters[function->firstParameter + i];
         xl6OutputPrintf(out, "    (void)s%u;\n", (unsigned int)symbol);
     }
-    /* A private string slot holds a buffer, never a traced object edge.
-     * Cell, frame and indirect slots do not participate. Retain the resident
-     * detach path if a local string's address is materialized. */
-    bool directStringRelease=shortTextViews &&
-        module->abi.slotTransferAbi==XL6_IR_SLOT_TRANSFER_RESIDENT_ORDERED_WRITES_V1;
+    /* A synchronous, non-addressed stack slot is private. Its xvalue owner
+     * remains a reference-counted root until the same detach/drop boundary.
+     * Globals, cells, frames and indirect parameters use resident transfers. */
+    unsigned localTransfers=shortTextViews &&
+        module->abi.slotTransferAbi==XL6_IR_SLOT_TRANSFER_RESIDENT_ORDERED_WRITES_V1
+        ? XL6_CGEN_LOCAL_STRING_RELEASE|XL6_CGEN_LOCAL_XVALUE_TRANSFER : 0;
     for ( i = function->firstInstruction; i < function->firstInstruction + function->instructionCount; ++i ) {
         const XL6_IrInstruction* instruction = &module->instructions[i];
-        if (directStringRelease && instruction->kind==XL6_IR_INSTR_STORAGE_ADDRESS &&
-            xl6IrCgenLocalStringSlot(module,function,xl6IrStorageGet(module,instruction->targetSymbol)))
-            directStringRelease=false;
+        if (localTransfers && instruction->kind==XL6_IR_INSTR_STORAGE_ADDRESS) {
+            const XL6_IrStorage* slot=xl6IrStorageGet(module,instruction->targetSymbol);
+            if (xl6IrCgenLocalStringSlot(module,function,slot)) localTransfers&=~XL6_CGEN_LOCAL_STRING_RELEASE;
+            if (xl6IrCgenLocalXvalueSlot(module,function,slot)) localTransfers&=~XL6_CGEN_LOCAL_XVALUE_TRANSFER;
+        }
         const XL6_IrCgenTextValue* text=xl6IrCgenTextValue(module,instruction->result);
         if (text && text->operation==XL6_TEXT_VALUE_OMIT) continue;
         const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,instruction->result);
@@ -828,7 +831,7 @@ static int xl6IrCgenEmitFunction(
                 size_t first=continuation->firstInstruction+(raw->expression.elidedBinding ? 1u : 0u);
                 for (size_t k=first;ok && k<end;++k)
                     ok=xl6IrCgenEmitInstruction(out,module,function,&module->instructions[k],closure,k,
-                        diags,false,0,&localOwner,shortTextViews,directStringRelease);
+                        diags,false,0,&localOwner,shortTextViews,localTransfers);
                 break;
             }
             if (shortTextViews && i+1<function->firstBlock+function->blockCount &&
@@ -891,7 +894,7 @@ static int xl6IrCgenEmitFunction(
                             xl6OutputPuts("    } else {\n",out);
                             for (size_t step=0;ok && step<4;++step)
                                 ok=xl6IrCgenEmitInstruction(out,module,function,instruction+step,closure,j+step,diags,
-                                    false,0,&localOwner,shortTextViews,directStringRelease);
+                                    false,0,&localOwner,shortTextViews,localTransfers);
                         }
                         if (!ok) break;
                         xl6OutputPuts("    }\n",out);
@@ -921,7 +924,7 @@ static int xl6IrCgenEmitFunction(
                         (unsigned)array->iterator,released,released,(unsigned)array->source,released,released,outcome);
                     for (size_t step=0;ok && step<4;++step)
                         ok=xl6IrCgenEmitInstruction(out,module,function,instruction+step,closure,j+step,diags,
-                            false,0,&localOwner,shortTextViews,directStringRelease);
+                            false,0,&localOwner,shortTextViews,localTransfers);
                     if (!ok) break;
                     xl6OutputPuts("    }\n",out);
                     j+=3;
@@ -929,7 +932,7 @@ static int xl6IrCgenEmitFunction(
                 }
                 if (xl6IrCgenLocalLeafCleanup(module,&localOwner,released)) {
                     if (!xl6IrCgenEmitInstruction(out,module,function,instruction+1,closure,j+1,diags,
-                            false,0,&localOwner,shortTextViews,directStringRelease)) { ok=0;break; }
+                            false,0,&localOwner,shortTextViews,localTransfers)) { ok=0;break; }
                     xl6OutputPrintf(out,"    v%u = xlir_complete_leaf_cleanup();\n",outcome);
                     j+=3;
                     continue;
@@ -953,7 +956,7 @@ static int xl6IrCgenEmitFunction(
                     out, module, function, instruction, closure, j, diags,
                     (readFlags&XL6_CGEN_READ_CALL) &&
                     j+2==block->firstInstruction+block->instructionCount,leafSuccess,&localOwner,shortTextViews,
-                    directStringRelease) ) { ok=0;break; }
+                    localTransfers) ) { ok=0;break; }
         }
     }
     xl6OutputPuts("}\n\n", out);
