@@ -1,0 +1,32 @@
+import rabbitmq
+
+func receive(rabbitmq.Connection client, string queue) as rabbitmq.Delivery
+    for attempt in range(200)
+        auto delivery = client.get(queue)
+        if delivery != null then return delivery end
+        time.sleep(10)
+    end
+    throw RuntimeError "RabbitMQ topic returned no message"
+end
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string exchange = (env.get("XLANG_RABBIT_QUEUE") ?? "xlang-demo") + "-topic"
+    auto client = rabbitmq.connect("127.0.0.1", port, env.get("XLANG_RABBIT_USER") ?? "guest",
+        env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    auto queue = client.declareQueue("", false, false, true, true)
+    client.declareExchange(exchange, "topic")
+    try
+        client.bindQueue(queue.name, exchange, "orders.*")
+        client.publishTo(exchange, "orders.created", b"order 42")
+        auto delivery = receive(client, queue.name)
+        assert delivery.body == b"order 42"
+        client.ack(delivery.tag)
+        client.unbindQueue(queue.name, exchange, "orders.*")
+    finally
+        client.deleteExchange(exchange)
+        client.close()
+    end
+    println("RabbitMQ topic routing ok")
+    return 0
+end

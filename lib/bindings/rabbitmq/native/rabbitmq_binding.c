@@ -12,6 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../include/rabbitmq_binding_abi.h"
+
 #if defined(_WIN32) && defined(XL_SERVICE_BUILD_DLL)
 #define API __declspec(dllexport)
 #else
@@ -101,23 +103,128 @@ API const char *xl_rabbit_error(void *handle)
     return client && client->error[0] ? client->error : "Unable to allocate RabbitMQ operation";
 }
 
+static amqp_queue_declare_ok_t *declare_queue(RabbitConnection *client, const char *name,
+                                             int passive, int durable, int exclusive, int auto_delete)
+{
+    amqp_maybe_release_buffers(client->connection);
+    amqp_queue_declare_ok_t *result = amqp_queue_declare(client->connection, CHANNEL,
+        amqp_cstring_bytes(name), passive, durable, exclusive, auto_delete, amqp_empty_table);
+    return report(client, amqp_get_rpc_reply(client->connection)) ? result : NULL;
+}
+
 API int xl_rabbit_declare(void *handle, const char *name)
 {
+    return declare_queue(handle, name, 0, 0, 1, 1) != NULL;
+}
+
+API void xl_rabbit_declare_queue(void *handle, const char *name, int passive, int durable,
+                               int exclusive, int auto_delete, xstrview *declared_name,
+                               unsigned int *message_count, unsigned int *consumer_count)
+{
+    *declared_name = (xstrview){0};
+    *message_count = 0;
+    *consumer_count = 0;
+    const amqp_queue_declare_ok_t *result = declare_queue(handle, name, passive, durable, exclusive, auto_delete);
+    if (!result) return;
+    *declared_name = (xstrview){result->queue.bytes, result->queue.len};
+    *message_count = result->message_count;
+    *consumer_count = result->consumer_count;
+}
+
+API int xl_rabbit_purge_queue(void *handle, const char *queue, unsigned int *message_count)
+{
     RabbitConnection *client = handle;
-    amqp_queue_declare(client->connection, CHANNEL, amqp_cstring_bytes(name), 0, 0, 1, 1, amqp_empty_table);
+    *message_count = 0;
+    amqp_maybe_release_buffers(client->connection);
+    const amqp_queue_purge_ok_t *result = amqp_queue_purge(client->connection, CHANNEL, amqp_cstring_bytes(queue));
+    if (!report(client, amqp_get_rpc_reply(client->connection))) return 0;
+    *message_count = result->message_count;
+    return 1;
+}
+
+API int xl_rabbit_delete_queue(void *handle, const char *queue, int if_unused, int if_empty,
+                              unsigned int *message_count)
+{
+    RabbitConnection *client = handle;
+    *message_count = 0;
+    amqp_maybe_release_buffers(client->connection);
+    const amqp_queue_delete_ok_t *result = amqp_queue_delete(client->connection, CHANNEL,
+        amqp_cstring_bytes(queue), if_unused, if_empty);
+    if (!report(client, amqp_get_rpc_reply(client->connection))) return 0;
+    *message_count = result->message_count;
+    return 1;
+}
+
+API int xl_rabbit_declare_exchange(void *handle, const char *exchange, const char *kind,
+                                 int passive, int durable, int auto_delete, int internal)
+{
+    RabbitConnection *client = handle;
+    amqp_maybe_release_buffers(client->connection);
+    amqp_exchange_declare(client->connection, CHANNEL, amqp_cstring_bytes(exchange), amqp_cstring_bytes(kind),
+                          passive, durable, auto_delete, internal, amqp_empty_table);
     return report(client, amqp_get_rpc_reply(client->connection));
 }
 
-API int xl_rabbit_publish(void *handle, const char *queue, const char *data, size_t length)
+API int xl_rabbit_delete_exchange(void *handle, const char *exchange, int if_unused)
+{
+    RabbitConnection *client = handle;
+    amqp_maybe_release_buffers(client->connection);
+    amqp_exchange_delete(client->connection, CHANNEL, amqp_cstring_bytes(exchange), if_unused);
+    return report(client, amqp_get_rpc_reply(client->connection));
+}
+
+API int xl_rabbit_bind_queue(void *handle, const char *queue, const char *exchange, const char *routing_key)
+{
+    RabbitConnection *client = handle;
+    amqp_maybe_release_buffers(client->connection);
+    amqp_queue_bind(client->connection, CHANNEL, amqp_cstring_bytes(queue),
+                    amqp_cstring_bytes(exchange), amqp_cstring_bytes(routing_key), amqp_empty_table);
+    return report(client, amqp_get_rpc_reply(client->connection));
+}
+
+API int xl_rabbit_unbind_queue(void *handle, const char *queue, const char *exchange, const char *routing_key)
+{
+    RabbitConnection *client = handle;
+    amqp_maybe_release_buffers(client->connection);
+    amqp_queue_unbind(client->connection, CHANNEL, amqp_cstring_bytes(queue),
+                      amqp_cstring_bytes(exchange), amqp_cstring_bytes(routing_key), amqp_empty_table);
+    return report(client, amqp_get_rpc_reply(client->connection));
+}
+
+API int xl_rabbit_bind_exchange(void *handle, const char *destination, const char *source, const char *routing_key)
+{
+    RabbitConnection *client = handle;
+    amqp_maybe_release_buffers(client->connection);
+    amqp_exchange_bind(client->connection, CHANNEL, amqp_cstring_bytes(destination),
+                       amqp_cstring_bytes(source), amqp_cstring_bytes(routing_key), amqp_empty_table);
+    return report(client, amqp_get_rpc_reply(client->connection));
+}
+
+API int xl_rabbit_unbind_exchange(void *handle, const char *destination, const char *source, const char *routing_key)
+{
+    RabbitConnection *client = handle;
+    amqp_maybe_release_buffers(client->connection);
+    amqp_exchange_unbind(client->connection, CHANNEL, amqp_cstring_bytes(destination),
+                         amqp_cstring_bytes(source), amqp_cstring_bytes(routing_key), amqp_empty_table);
+    return report(client, amqp_get_rpc_reply(client->connection));
+}
+
+API int xl_rabbit_publish_to(void *handle, const char *exchange, const char *routing_key,
+                            const char *data, size_t length)
 {
     RabbitConnection *client = handle;
     amqp_bytes_t payload = { length, (void *)data };
-    int rc = amqp_basic_publish(client->connection, CHANNEL, amqp_empty_bytes,
-                                amqp_cstring_bytes(queue), 0, 0, NULL, payload);
+    int rc = amqp_basic_publish(client->connection, CHANNEL, amqp_cstring_bytes(exchange),
+                                amqp_cstring_bytes(routing_key), 0, 0, NULL, payload);
     if (!rc) return 1;
     client->ready = 0;
     snprintf(client->error, sizeof(client->error), "%s", amqp_error_string2(rc));
     return 0;
+}
+
+API int xl_rabbit_publish(void *handle, const char *queue, const char *data, size_t length)
+{
+    return xl_rabbit_publish_to(handle, "", queue, data, length);
 }
 
 API void *xl_rabbit_get(void *handle, const char *queue)

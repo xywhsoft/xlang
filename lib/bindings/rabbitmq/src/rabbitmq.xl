@@ -4,6 +4,16 @@ extern "xl_rabbit_ready" @no_raise func _ready(point connection) as c_int
 extern "xl_rabbit_error" @no_raise func _error(point connection) as string
 extern "xl_rabbit_declare" @no_raise func _declare(point connection, string queue) as c_int
 extern "xl_rabbit_publish" @header("rabbitmq_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _publish(point connection, string queue, bytes body) as c_int
+extern "xl_rabbit_publish_to" @header("rabbitmq_binding_abi.h") @no_raise @c_span(3,"const char*","size_t") func _publishTo(point connection, string exchange, string routingKey, bytes body) as c_int
+extern "xl_rabbit_declare_queue" @header("rabbitmq_binding_abi.h") @no_raise @c_outputs(6,7,8) @c_output_view(6,"text") func _declareQueue(point connection, string name, c_int passive, c_int durable, c_int exclusive, c_int autoDelete) as (string?,c_uint,c_uint)
+extern "xl_rabbit_purge_queue" @header("rabbitmq_binding_abi.h") @no_raise @c_outputs(-1,2) func _purgeQueue(point connection, string queue) as (c_int,c_uint)
+extern "xl_rabbit_delete_queue" @header("rabbitmq_binding_abi.h") @no_raise @c_outputs(-1,4) func _deleteQueue(point connection, string queue, c_int ifUnused, c_int ifEmpty) as (c_int,c_uint)
+extern "xl_rabbit_declare_exchange" @header("rabbitmq_binding_abi.h") @no_raise func _declareExchange(point connection, string exchange, string kind, c_int passive, c_int durable, c_int autoDelete, c_int internal) as c_int
+extern "xl_rabbit_delete_exchange" @header("rabbitmq_binding_abi.h") @no_raise func _deleteExchange(point connection, string exchange, c_int ifUnused) as c_int
+extern "xl_rabbit_bind_queue" @header("rabbitmq_binding_abi.h") @no_raise func _bindQueue(point connection, string queue, string exchange, string routingKey) as c_int
+extern "xl_rabbit_unbind_queue" @header("rabbitmq_binding_abi.h") @no_raise func _unbindQueue(point connection, string queue, string exchange, string routingKey) as c_int
+extern "xl_rabbit_bind_exchange" @header("rabbitmq_binding_abi.h") @no_raise func _bindExchange(point connection, string destination, string source, string routingKey) as c_int
+extern "xl_rabbit_unbind_exchange" @header("rabbitmq_binding_abi.h") @no_raise func _unbindExchange(point connection, string destination, string source, string routingKey) as c_int
 extern "xl_rabbit_get" @no_raise func _get(point connection, string queue) as point
 extern "xl_rabbit_found" @no_raise func _found(point delivery) as c_int
 extern "xl_rabbit_tag" @no_raise func _tag(point delivery) as uint64
@@ -26,9 +36,22 @@ func _queue(string value)
     end
 end
 
+func _shortString(string value)
+    _text(value)
+    if string.byteLen(value) > 255 then
+        throw ValueError "RabbitMQ topology text exceeds 255 bytes"
+    end
+end
+
 export class Delivery
     uint64 tag
     bytes body
+end
+
+export class QueueInfo
+    string name
+    c_uint messageCount
+    c_uint consumerCount
 end
 
 export class Connection
@@ -75,10 +98,94 @@ export class Connection
         if _declare(conn, name) == 0 then throw RuntimeError _error(conn) end
     end
 
+    func declareQueue(string name = "", bool passive = false, bool durable = false,
+        bool exclusive = false, bool autoDelete = false) as QueueInfo
+        _shortString(name)
+        point conn = self.checked()
+        auto declaredName, messages, consumers = _declareQueue(conn, name, c_int(passive),
+            c_int(durable), c_int(exclusive), c_int(autoDelete))
+        if declaredName == null then throw RuntimeError _error(conn) end
+        auto result = QueueInfo()
+        result.name = declaredName
+        result.messageCount = messages
+        result.consumerCount = consumers
+        return result
+    end
+
+    func purgeQueue(string queue) as c_uint
+        _shortString(queue)
+        point conn = self.checked()
+        auto status, messages = _purgeQueue(conn, queue)
+        if status == 0 then throw RuntimeError _error(conn) end
+        return messages
+    end
+
+    func deleteQueue(string queue, bool ifUnused = false, bool ifEmpty = false) as c_uint
+        _shortString(queue)
+        point conn = self.checked()
+        auto status, messages = _deleteQueue(conn, queue, c_int(ifUnused), c_int(ifEmpty))
+        if status == 0 then throw RuntimeError _error(conn) end
+        return messages
+    end
+
+    func declareExchange(string exchange, string kind, bool passive = false, bool durable = false,
+        bool autoDelete = false, bool internal = false)
+        _shortString(exchange)
+        _shortString(kind)
+        point conn = self.checked()
+        if _declareExchange(conn, exchange, kind, c_int(passive), c_int(durable), c_int(autoDelete),
+            c_int(internal)) == 0 then throw RuntimeError _error(conn) end
+    end
+
+    func deleteExchange(string exchange, bool ifUnused = false)
+        _shortString(exchange)
+        point conn = self.checked()
+        if _deleteExchange(conn, exchange, c_int(ifUnused)) == 0 then throw RuntimeError _error(conn) end
+    end
+
+    func bindQueue(string queue, string exchange, string routingKey)
+        _shortString(queue)
+        _shortString(exchange)
+        _shortString(routingKey)
+        point conn = self.checked()
+        if _bindQueue(conn, queue, exchange, routingKey) == 0 then throw RuntimeError _error(conn) end
+    end
+
+    func unbindQueue(string queue, string exchange, string routingKey)
+        _shortString(queue)
+        _shortString(exchange)
+        _shortString(routingKey)
+        point conn = self.checked()
+        if _unbindQueue(conn, queue, exchange, routingKey) == 0 then throw RuntimeError _error(conn) end
+    end
+
+    func bindExchange(string destination, string source, string routingKey)
+        _shortString(destination)
+        _shortString(source)
+        _shortString(routingKey)
+        point conn = self.checked()
+        if _bindExchange(conn, destination, source, routingKey) == 0 then throw RuntimeError _error(conn) end
+    end
+
+    func unbindExchange(string destination, string source, string routingKey)
+        _shortString(destination)
+        _shortString(source)
+        _shortString(routingKey)
+        point conn = self.checked()
+        if _unbindExchange(conn, destination, source, routingKey) == 0 then throw RuntimeError _error(conn) end
+    end
+
     func publish(string queue, bytes payload)
         _queue(queue)
         point conn = self.checked()
         if _publish(conn, queue, payload) == 0 then throw RuntimeError _error(conn) end
+    end
+
+    func publishTo(string exchange, string routingKey, bytes payload)
+        _shortString(exchange)
+        _shortString(routingKey)
+        point conn = self.checked()
+        if _publishTo(conn, exchange, routingKey, payload) == 0 then throw RuntimeError _error(conn) end
     end
 
     func get(string queue) as Delivery?

@@ -1,0 +1,129 @@
+import rabbitmq
+
+func connect() as rabbitmq.Connection
+    return rabbitmq.connect("127.0.0.1", int(env.get("XLANG_RABBIT_PORT") ?? "5672"),
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+end
+
+func waitForMessages(rabbitmq.Connection client, string queue, c_uint count)
+    for attempt in range(200)
+        auto info = client.declareQueue(queue, true)
+        if info.messageCount == count then return end
+        if info.messageCount > count then break end
+        time.sleep(10)
+    end
+    throw RuntimeError ("RabbitMQ queue did not reach its expected message count: " + queue)
+end
+
+func read(rabbitmq.Connection client, string queue) as rabbitmq.Delivery
+    auto delivery = client.get(queue)
+    if delivery == null then throw RuntimeError ("RabbitMQ returned no message from " + queue) end
+    return delivery
+end
+
+func main(...) as int
+    string stem = env.get("XLANG_RABBIT_QUEUE") ?? "xlang-topology"
+    string source = stem + "-source"
+    string destination = stem + "-destination"
+    auto client = connect()
+    auto generated = client.declareQueue("", false, false, true, true)
+    assert generated.name != "" and generated.messageCount == 0 and generated.consumerCount == 0
+    string longName = stem
+    while string.byteLen(longName) <= 252
+        longName += "界"
+    end
+    while string.byteLen(longName) < 255
+        longName += "a"
+    end
+    auto named = client.declareQueue(longName, false, false, true, true)
+    assert named.name == longName and named.name != generated.name
+    assert client.declareQueue(named.name, true).name == named.name
+
+    bool longRejected = false
+    try
+        client.declareQueue(longName + "a")
+    catch ValueError error
+        longRejected = true
+    end
+    assert longRejected
+    bool nulRejected = false
+    try
+        client.publishTo("", "key\0suffix", b"")
+    catch ValueError error
+        nulRejected = true
+    end
+    assert nulRejected
+
+    client.declareExchange(source, "topic")
+    client.declareExchange(source, "topic", true)
+    client.declareExchange(destination, "fanout", false, false, false, true)
+    client.bindExchange(destination, source, "shipment.*")
+    client.bindQueue(generated.name, destination, "")
+    client.bindQueue(named.name, source, "other.#")
+    client.publishTo(source, "shipment", b"drop")
+    client.publishTo(source, "shipment.created", b"a\0b")
+    client.publishTo(source, "other.one.two", b"")
+    waitForMessages(client, generated.name, c_uint(1))
+    waitForMessages(client, named.name, c_uint(1))
+    auto routed = read(client, generated.name)
+    assert routed.body == b"a\0b"
+    client.ack(routed.tag)
+    auto direct = read(client, named.name)
+    assert direct.body.length == 0
+    client.ack(direct.tag)
+    assert client.get(generated.name) == null and client.get(named.name) == null
+
+    client.unbindExchange(destination, source, "shipment.*")
+    client.unbindQueue(named.name, source, "other.#")
+    client.publishTo(source, "shipment.created", b"drop")
+    client.publishTo(source, "other.none", b"drop")
+    client.publishTo("", generated.name, b"marker")
+    client.publishTo("", named.name, b"marker")
+    waitForMessages(client, generated.name, c_uint(1))
+    waitForMessages(client, named.name, c_uint(1))
+    auto generatedMarker = read(client, generated.name)
+    auto namedMarker = read(client, named.name)
+    assert generatedMarker.body == b"marker" and namedMarker.body == b"marker"
+    client.ack(generatedMarker.tag)
+    client.ack(namedMarker.tag)
+    assert client.get(generated.name) == null and client.get(named.name) == null
+
+    client.publishTo("", named.name, b"first")
+    client.publishTo("", named.name, b"second")
+    waitForMessages(client, named.name, c_uint(2))
+    assert client.purgeQueue(named.name) == 2
+    assert client.purgeQueue(named.name) == 0
+    client.publishTo("", named.name, b"one left")
+    waitForMessages(client, named.name, c_uint(1))
+    assert client.deleteQueue(named.name, true) == 1
+    assert client.deleteQueue(generated.name, true, true) == 0
+    client.deleteExchange(destination, true)
+    client.deleteExchange(source, true)
+    client.close()
+    assert generated.name != "" and named.name == longName and routed.body == b"a\0b"
+
+    auto guarded = connect()
+    auto guardedQueue = guarded.declareQueue("", false, false, true, true)
+    guarded.publish(guardedQueue.name, b"still here")
+    waitForMessages(guarded, guardedQueue.name, c_uint(1))
+    bool precondition = false
+    try
+        guarded.deleteQueue(guardedQueue.name, false, true)
+    catch RuntimeError error
+        precondition = string.indexOf(error.message, "AMQP channel error 406:") >= 0
+    end
+    assert precondition
+    guarded.close()
+
+    auto missing = connect()
+    bool notFound = false
+    try
+        missing.declareQueue(stem + "-missing", true)
+    catch RuntimeError error
+        notFound = string.indexOf(error.message, "AMQP channel error 404:") >= 0
+    end
+    assert notFound
+    missing.close()
+    println("RabbitMQ topology ok")
+    return 0
+end
