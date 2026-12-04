@@ -24,6 +24,7 @@ int managed_root_read(ManagedRoot*);
 int managed_from_bytes(const uint8_t*,size_t,ManagedRoot**);
 int managed_from_root(ManagedRoot*,ManagedRoot**);
 int managed_root_method_read(ManagedRoot*);
+int managed_method_reads(void);
 int managed_roots_live(void);
 int managed_children_live(void);
 int managed_child_create(ManagedRoot*,int,ManagedChild**);

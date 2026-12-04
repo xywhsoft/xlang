@@ -14,6 +14,7 @@ end
 extern "managed_root_destroy" @no_raise @nonblocking func rollback(Root root)
 extern "managed_root_create" @no_raise @nonblocking @c_result("owned_view") @factory(1,0,rollback) func create(c_int mode) as Root
 extern "managed_roots_live" @no_raise @nonblocking func live() as c_int
+extern "managed_method_reads" @header("test/cases/foreign_managed_view.h") @no_raise @nonblocking func methodReads() as c_int
 extern "managed_children_live" @no_raise @nonblocking func childLive() as c_int
 extern "managed_child_destroy" @no_raise @nonblocking func rollbackChild(Child child)
 extern "managed_child_create" @no_raise @nonblocking @c_result("owner_view",0) @factory(2,0,rollbackChild) func createChild(Root root,c_int mode) as Child
@@ -144,6 +145,25 @@ end
 async func ready() as int
     return 1
 end
+func failedAdmission()
+    for mode in [5,6]
+        Root root=create(c_int(mode))
+        c_int before=methodReads()
+        bool rejected=false
+        try
+            root.read()
+        catch error
+            rejected=true
+            if mode==5 then
+                assert error.kind=="TypeError"
+            end
+        end
+        assert rejected and methodReads()==before
+        assert root.read()==42 and methodReads()==before+1
+        root.close()
+        assert live()==0
+    end
+end
 async func after(future<int> pending,Root root) as Root
     int value=await pending
     assert value==1
@@ -159,6 +179,7 @@ func main(...) as int
     assert live()==0
     witnessCases()
     assert live()==0
+    failedAdmission()
     Root root=create(0)
     assert root.value==42 and live()==1
     Root copy=root

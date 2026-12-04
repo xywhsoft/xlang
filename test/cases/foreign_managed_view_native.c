@@ -1,13 +1,15 @@
 #include <xrt_decl.h>
+#include "src/api/xl_foreign_error.h"
 #include "test/cases/foreign_managed_view.h"
 #include "test/cases/foreign_expanded_calls.h"
 #include <assert.h>
-struct ManagedRoot {ManagedWatch* watches;ManagedChild* children;unsigned depth;bool closing,failDestroy;int value;ManagedCallback callback;void* userdata;ManagedCallbackOwner callbackOwner;};
+struct ManagedRoot {ManagedWatch* watches;ManagedChild* children;unsigned depth;bool closing,failDestroy;int value,beginFailure;ManagedCallback callback;void* userdata;ManagedCallbackOwner callbackOwner;};
 int span_points_write(SpanPoint* data,int count)
 {for(int i=0;i<count;++i)data[i]=(SpanPoint){(float)i+1,(float)i+2};return count;}
 int span_points_sum(const SpanPoint* data,int count)
 {int sum=0;for(int i=0;i<count;++i)sum+=(int)(data[i].x+data[i].y);return sum;}
 static int roots,children;
+static xatomic32 methodReads;
 static void unwatch(void* raw)
 {
     ManagedWatch* link=raw;
@@ -58,7 +60,12 @@ static bool begin(void* raw,void* storage)
 {
     ManagedRoot* root=raw;ManagedScope* scope=storage;
     if(root->closing || scope->self || scope->root)return false;
-    scope->self=scope;scope->root=root;++root->depth;return true;
+    scope->self=scope;scope->root=root;++root->depth;
+    int failure=root->beginFailure;
+    root->beginFailure=0;
+    if(failure==5)xrtSetErrorKind(XERR_TYPE);
+    if(failure==6)xl6ErrorScopePropagateFailure((xl6_error_result){false,NULL});
+    return true;
 }
 static bool end(void* storage)
 {
@@ -77,6 +84,7 @@ int managed_root_create(int mode,ManagedRoot** output)
     if(mode==2)return -1;
     *output=xrtCalloc(1,sizeof(**output));if(!*output)return -1;
     (*output)->value=42;++roots;
+    if(mode==5 || mode==6)(*output)->beginFailure=mode;
     if(mode==4)(void)xrtMemDebugFailAfter(0);
     return mode==1 ? -1 : 0;
 }
@@ -94,7 +102,9 @@ int managed_from_bytes(const uint8_t* input,size_t count,ManagedRoot** output)
 int managed_from_root(ManagedRoot* input,ManagedRoot** output)
 {assert(input && !input->closing);int result=managed_root_create(0,output);if(!result)input->failDestroy=true;return result;}
 int managed_root_read(ManagedRoot* root){return root->value;}
-int managed_root_method_read(ManagedRoot* root){return root->value;}
+int managed_root_method_read(ManagedRoot* root)
+{xrtAtomic32FetchAdd(&methodReads,1,XMEMORY_RELAXED);return root->value;}
+int managed_method_reads(void){return (int)xrtAtomic32Load(&methodReads,XMEMORY_RELAXED);}
 int managed_roots_live(void){return roots;}
 int managed_children_live(void){return children;}
 int managed_child_read(ManagedChild* child){return child->value;}

@@ -642,7 +642,7 @@ static int xl6IrCgenEmitWitnessNativeCall(XL6_Output* out, const XL6_IrModule* m
     else snprintf(input, sizeof(input), "receiver");
     if (!xl6IrCgenNativeCallValueBegin(out, module, &valuePlan, input, scope)) return 0;
     int arrays=xl6IrCgenArraysBegin(out,module,target,NULL,scope);if(arrays<0)return 0;
-    int views = xl6IrCgenForeignViewsBegin(out, module, target, NULL, NULL, scope, XL6_CGEN_VIEW_CHECKED);
+    int views = xl6IrCgenForeignViewsBegin(out, module, target, NULL, NULL, scope, XL6_CGEN_VIEW_CHECKED, false);
     int cstrings = xl6IrCgenPrepareTerminatedStrings(out, module,target, NULL, scope);
     int bytes = xl6IrCgenPrepareBytesViews(out, target, NULL);
     int spans=xl6IrCgenForeignSpansBegin(out,module,target,NULL,scope);
@@ -1152,7 +1152,12 @@ static int xl6IrCgenEmitDirectCall(
     if (!xl6IrCgenNativeCallValueBegin(out,module,&nativeValue,
             nativeValue.inputParameter?nativeInput:NULL,nativeScope)) return 0;
     int arraysPrepared=xl6IrCgenArraysBegin(out,module,target,module->operands+instruction->firstOperand,nativeScope);if(arraysPrepared<0)return 0;
-    int viewsPrepared=xl6IrCgenForeignViewsBegin(out,module,target,module->operands+instruction->firstOperand,NULL,nativeScope,viewMode);
+    /* A successful ForeignCallBegin left a clean diagnostic. Only these
+     * three preparations can have touched it before view admission. */
+    bool freshViewScope=errorPhysicalAbi==XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE &&
+        !textCount && !arraysPrepared && !(encoded && nativeValue.inputParameter);
+    int viewsPrepared=xl6IrCgenForeignViewsBegin(out,module,target,module->operands+instruction->firstOperand,
+        NULL,nativeScope,viewMode,freshViewScope);
     int cstringsPrepared=xl6IrCgenPrepareTerminatedStrings(out,module,target,module->operands+instruction->firstOperand,nativeScope);
     int bytesPrepared=xl6IrCgenPrepareBytesViews(out,target,module->operands+instruction->firstOperand);
     int spansPrepared=xl6IrCgenForeignSpansBegin(out,module,target,module->operands+instruction->firstOperand,nativeScope);
