@@ -1,0 +1,231 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -31 +31 @@
+-    <p>C 与 XLang 场景范例覆盖实际节点分裂。插入预检后复用同一路径，避免写入时重复选择子节点；分裂节点依然先分配再改树。2026-12-03 双平台复验仍保留原顶层对象 AOT 的失败，不视为整包验收通过。</p>
++    <p>C 与 XLang 场景范例覆盖实际节点分裂及极大有限坐标的查询。择路和分裂在同一次比较中统一尺度，避免面积钳位使不同分支同分；实际存储坐标不变。插入仍先为分裂预分配节点。原顶层对象 AOT 阻断不由本次修复关闭。</p>
+diff --git a/examples/scene_c.c b/examples/scene_c.c
+--- a/examples/scene_c.c
++++ b/examples/scene_c.c
+@@ -46,0 +47,10 @@ int main(void) {
++
++    /* 极大坐标不必由调用方归一化；这里也会触发节点分裂。 */
++    xrtree_clear(scene);
++    for (int64_t id = 1; id < 10; ++id) {
++        double x = (double)id * 3.0e155;
++        CHECK(xrtree_insert(scene, id, x, 0.0, x + 1.0e155, 1.0e155));
++    }
++    int64_t large_count = xrtree_search_count(scene, 3.0e155, 0.0, 3.1e155, 1.0e155);
++    CHECK(large_count == 1);
++    printf("large coordinates: %" PRId64 "\n", large_count);
+diff --git a/examples/scene.expected.txt b/examples/scene.expected.txt
+--- a/examples/scene.expected.txt
++++ b/examples/scene.expected.txt
+@@ -6,0 +7 @@ duplicate remaining: 1
++large coordinates: 1
+diff --git a/examples/scene.xl b/examples/scene.xl
+--- a/examples/scene.xl
++++ b/examples/scene.xl
+@@ -41,0 +42,10 @@ func main(...) as int
++
++    // 极大坐标不必由调用方归一化；这里也会触发节点分裂。
++    scene.clear()
++    for i in range(1, 10)
++        float x = float(i) * 3.0e155
++        scene.insert(i, x, 0.0, x + 1.0e155, 1.0e155)
++    end
++    int largeCount = scene.searchCount(3.0e155, 0.0, 3.1e155, 1.0e155)
++    assert largeCount == 1
++    println("large coordinates:", largeCount)
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -22,0 +23,12 @@ C API 见 `include/rtree_native.h`。句柄由 `xrtree_destroy` 释放，`xrtree
++### 2026-12-04 极端坐标的择路与分裂评分
++
++在每次择路或分裂中，对该次比较的候选统一按轴使用二进制尺度。
++普通范围不缩放。极大面积不会再被统一钳到同一个分数，同一窄量程候选
++也不会只因乘积下溢而全部同分。分裂复用矩形面积并增量合并评分框；
++不额外申请堆内存，不改实际存储坐标、闭区间查询、API 或 ABI。
++
++私有评分测试在五档尺度核对两个相隔很远的簇及已包含目标的分支，
++包括跨原点跨度溢出、面积上溢/下溢与最小非零 double。评分仍使用
++浮点启发式，不承诺所有尺度混在一起时的精确面积或唯一搜索顺序。
++双语场景验证大坐标下的实际分裂和查询；原分裂预分配回滚继续执行。
++
+diff --git a/rtree_native.c b/rtree_native.c
+--- a/rtree_native.c
++++ b/rtree_native.c
+@@ -3,0 +4 @@
++#include <math.h>
+@@ -23,0 +25,4 @@ typedef struct {
++typedef struct {
++    double x, y;
++} XrtreeScale;
++
+@@ -65,4 +69,0 @@ static long double xrtree_area(XrtreeRect rect) {
+-    /* 面积只用于分裂启发式；使用所有目标均能表示的上限避免 inf - inf。 */
+-    if (width == 0 || height == 0) return 0;
+-    if (width > DBL_MAX || height > DBL_MAX ||
+-        width > (long double)DBL_MAX / height) return DBL_MAX;
+@@ -72,2 +73,24 @@ static long double xrtree_area(XrtreeRect rect) {
+-static long double xrtree_enlargement(XrtreeRect bounds, XrtreeRect item) {
+-    return xrtree_area(xrtree_combine(bounds, item)) - xrtree_area(bounds);
++/* 各候选使用同一二进制尺度；面积同比变化，不把大面积挤成相同分数。 */
++static double xrtree_axis_scale(double lower, double upper) {
++    double magnitude = -lower > upper ? -lower : upper;
++    int exponent;
++    const int limit = DBL_MAX_EXP - 2;
++    if (magnitude == 0.0 ||
++        (magnitude >= 0x1p-400 && magnitude <= 0x1p400)) return 1.0;
++    (void)frexp(magnitude, &exponent);
++    if (exponent > limit) exponent = limit;
++    if (exponent < -limit) exponent = -limit;
++    return ldexp(1.0, -exponent);
++}
++
++static XrtreeScale xrtree_score_scale(XrtreeRect bounds) {
++    return (XrtreeScale){
++        xrtree_axis_scale(bounds.minx, bounds.maxx),
++        xrtree_axis_scale(bounds.miny, bounds.maxy)
++    };
++}
++
++static XrtreeRect xrtree_score_rect(XrtreeRect rect, XrtreeScale scale) {
++    return (XrtreeRect){
++        rect.minx * scale.x, rect.miny * scale.y, rect.maxx * scale.x, rect.maxy * scale.y
++    };
+@@ -109,5 +132,7 @@ static int xrtree_choose(const XrtreeNode *node, XrtreeRect rect) {
+-    long double bestGrowth = xrtree_enlargement(node->entries[0].rect, rect);
+-    long double bestArea = xrtree_area(node->entries[0].rect);
+-    for (index = 1; index < node->count; ++index) {
+-        long double growth = xrtree_enlargement(node->entries[index].rect, rect);
+-        long double area = xrtree_area(node->entries[index].rect);
++    long double bestGrowth = LDBL_MAX, bestArea = LDBL_MAX;
++    XrtreeScale scale = xrtree_score_scale(xrtree_combine(xrtree_bounds(node), rect));
++    rect = xrtree_score_rect(rect, scale);
++    for (index = 0; index < node->count; ++index) {
++        XrtreeRect entry = xrtree_score_rect(node->entries[index].rect, scale);
++        long double area = xrtree_area(entry);
++        long double growth = xrtree_area(xrtree_combine(entry, rect)) - area;
+@@ -125,0 +151,2 @@ static void xrtree_split(XrtreeNode *node, XrtreeNode *sibling) {
++    XrtreeRect scores[XRTREE_MAX_ENTRIES + 1];
++    long double areas[XRTREE_MAX_ENTRIES + 1];
+@@ -129,0 +157,2 @@ static void xrtree_split(XrtreeNode *node, XrtreeNode *sibling) {
++    XrtreeRect left, right;
++    XrtreeScale scale = xrtree_score_scale(xrtree_bounds(node));
+@@ -132,0 +162,5 @@ static void xrtree_split(XrtreeNode *node, XrtreeNode *sibling) {
++    /* 归一化矩形只参与评分；写回的始终是原始坐标。 */
++    for (i = 0; i < XRTREE_MAX_ENTRIES + 1; ++i) {
++        scores[i] = xrtree_score_rect(items[i].rect, scale);
++        areas[i] = xrtree_area(scores[i]);
++    }
+@@ -135,3 +169 @@ static void xrtree_split(XrtreeNode *node, XrtreeNode *sibling) {
+-            long double waste = xrtree_area(xrtree_combine(items[i].rect,
+-                items[j].rect)) - xrtree_area(items[i].rect) -
+-                xrtree_area(items[j].rect);
++            long double waste = xrtree_area(xrtree_combine(scores[i], scores[j])) - areas[i] - areas[j];
+@@ -143,0 +176,2 @@ static void xrtree_split(XrtreeNode *node, XrtreeNode *sibling) {
++    left = scores[first];
++    right = scores[second];
+@@ -148,2 +182,2 @@ static void xrtree_split(XrtreeNode *node, XrtreeNode *sibling) {
+-        XrtreeRect left = xrtree_bounds(node);
+-        XrtreeRect right = xrtree_bounds(sibling);
++        long double leftArea = xrtree_area(left);
++        long double rightArea = xrtree_area(right);
+@@ -153,2 +187,2 @@ static void xrtree_split(XrtreeNode *node, XrtreeNode *sibling) {
+-            leftGrowth = xrtree_enlargement(left, items[i].rect);
+-            rightGrowth = xrtree_enlargement(right, items[i].rect);
++            leftGrowth = xrtree_area(xrtree_combine(left, scores[i])) - leftArea;
++            rightGrowth = xrtree_area(xrtree_combine(right, scores[i])) - rightArea;
+@@ -162 +196 @@ static void xrtree_split(XrtreeNode *node, XrtreeNode *sibling) {
+-                    (xrtree_area(left) <= xrtree_area(right) ? 0 : 1));
++                    (leftArea <= rightArea ? 0 : 1));
+@@ -167,2 +201,7 @@ static void xrtree_split(XrtreeNode *node, XrtreeNode *sibling) {
+-        if (group == 0) node->entries[node->count++] = items[pick];
+-        else sibling->entries[sibling->count++] = items[pick];
++        if (group == 0) {
++            node->entries[node->count++] = items[pick];
++            left = xrtree_combine(left, scores[pick]);
++        } else {
++            sibling->entries[sibling->count++] = items[pick];
++            right = xrtree_combine(right, scores[pick]);
++        }
+diff --git a/test/split_seeds.c b/test/split_seeds.c
+--- a/test/split_seeds.c
++++ b/test/split_seeds.c
+@@ -5,5 +5,16 @@
+-#define CHECK(condition) do { if (!(condition)) { \
+-    fprintf(stderr, "rtree split seed test failed at line %d: %s\n", \
+-        __LINE__, #condition); \
+-    return 1; \
+-} } while (0)
++static XrtreeRect rectangle(double x, double width, double sx, double sy)
++{
++    return (XrtreeRect){x * sx, -2.0 * sy, (x + width) * sx, 3.0 * sy};
++}
++
++static unsigned mask(const XrtreeNode *node)
++{
++    unsigned result = 0u;
++    if (node->count < XRTREE_MIN_ENTRIES || node->count > XRTREE_MAX_ENTRIES) return 0;
++    for (int i = 0; i < node->count; ++i) {
++        long long id = node->entries[i].id;
++        if (id < 0 || id > XRTREE_MAX_ENTRIES) return 0;
++        result |= 1u << (unsigned)id;
++    }
++    return result;
++}
+@@ -13,8 +24,32 @@ int main(void)
+-    XrtreeNode left = {0}, right = {0};
+-    int i;
+-    left.leaf = 1;
+-    left.count = XRTREE_MAX_ENTRIES + 1;
+-    for (i = 0; i < left.count; ++i) {
+-        double x = (double)i * 1.0e155;
+-        double width = i < 2 ? 1.6e154 : 1.2e154;
+-        left.entries[i] = (XrtreeEntry){{x, 0, x + width, 1.0e154}, i, NULL};
++    static const double scales[][2] = {
++        {1.0, 1.0},
++        {0x1p900, 0x1p300},   /* 正常坐标仍有限，但原始面积超过 double。 */
++        {0x1p1017, 0x1p-1000}, /* 跨原点跨度超过 double，实际面积不大。 */
++        {0x1p-600, 0x1p-600},  /* double 面积下溢。 */
++        {0x1p-1074, 0x1p-1074} /* 最小非零 double。 */
++    };
++    unsigned split_failures = 0u, route_failures = 0u;
++    for (size_t s = 0u; s < sizeof(scales) / sizeof(*scales); ++s) {
++        XrtreeNode left = {0}, right = {0}, route = {0};
++        double sx = scales[s][0], sy = scales[s][1];
++        left.leaf = 1;
++        left.count = XRTREE_MAX_ENTRIES + 1;
++        /* 交错插入相距远的两簇；按常量 ID 集合检查分组，不用被测面积函数。 */
++        for (int i = 0; i < left.count; ++i) {
++            double x = (i % 2 == 0 ? -80.0 : 74.0) + 2.0 * (i / 2);
++            left.entries[i] = (XrtreeEntry){rectangle(x, 1.0, sx, sy), i, NULL};
++        }
++        xrtree_split(&left, &right);
++        unsigned a = mask(&left), b = mask(&right);
++        if (!((a == 0x155u && b == 0x0aau) || (b == 0x155u && a == 0x0aau))) {
++            fprintf(stderr, "rtree scaled split: case %zu mixed separate groups\n", s);
++            ++split_failures;
++        }
++
++        route.count = 2;
++        route.entries[0].rect = rectangle(-80.0, 4.0, sx, sy);
++        route.entries[1].rect = rectangle(74.0, 4.0, sx, sy);
++        if (xrtree_choose(&route, rectangle(75.0, 1.0, sx, sy)) != 1) {
++            fprintf(stderr, "rtree scaled route: case %zu missed containing branch\n", s);
++            ++route_failures;
++        }
+@@ -22,9 +57,2 @@ int main(void)
+-    /* 每对组合包围盒都饱和；较小的第 2、3 项仍有最大的面积浪费。 */
+-    CHECK(xrtree_area(xrtree_combine(left.entries[2].rect,
+-        left.entries[3].rect)) == (long double)DBL_MAX);
+-    xrtree_split(&left, &right);
+-    CHECK(left.entries[0].id == 2 && right.entries[0].id == 3);
+-    CHECK(left.count >= XRTREE_MIN_ENTRIES &&
+-        right.count >= XRTREE_MIN_ENTRIES && left.count + right.count == 9);
+-    puts("rtree split seeds: PASS");
+-    return 0;
++    printf("rtree area scale: 5 scales, %u split and %u route mismatches\n", split_failures, route_failures);
++    return split_failures || route_failures ? 1 : 0;

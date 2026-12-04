@@ -1,0 +1,131 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "rtree",
+  "status": "M",
+  "contract": "Both axes use a common power-of-two scale within each branch choice and quadratic split. Scoring only: untreated coordinates remain in every box and the public API/ABI and result ownership are unchanged.",
+  "comparison": {
+    "scales": 5,
+    "windowsOldSplitMismatches": 1,
+    "windowsOldRouteMismatches": 1,
+    "linuxNarrowOldSplitMismatches": 3,
+    "linuxNarrowOldRouteMismatches": 3,
+    "allNewMismatches": 0,
+    "normalQueriesExact": 128,
+    "windowsRed": {
+      "path": "F:/xlang-validation/rtree-area-scale-20261204/red.json",
+      "bytes": 266,
+      "sha256": "6699342a5fddc5cd2b4326a19144511fa384a4573f9074a894192624cd916330"
+    },
+    "linuxNarrowRed": {
+      "path": "F:/xlang-validation/rtree-area-scale-20261204/linux-red.stdout",
+      "bytes": 59,
+      "sha256": "de38c1a66086e9998aba793cd357aa4076e5e275ab2679489d1a4f7261f709ed"
+    },
+    "normalOld": {
+      "path": "F:/xlang-validation/rtree-area-scale-20261204/normal-old.stdout",
+      "bytes": 367733,
+      "sha256": "1d4c7c1719972771fb24db26b71250d4b21bb0e99868228956e737b5e1d782b0"
+    },
+    "normalNew": {
+      "path": "F:/xlang-validation/rtree-area-scale-20261204/normal-new.stdout",
+      "bytes": 367733,
+      "sha256": "1d4c7c1719972771fb24db26b71250d4b21bb0e99868228956e737b5e1d782b0"
+    }
+  },
+  "coverage": {
+    "cascadeFailurePoints": 36,
+    "independentAbiPrototypes": 8,
+    "ordinaryAotPerPlatform": 7,
+    "bilingualLargeCoordinateExample": true
+  },
+  "windows": {
+    "gate": {
+      "path": "F:\\xlang-validation\\rtree-area-scale-20261204\\gate\\build\\test\\rtree_guard\\run_8fb2866043b44026bf3e55c6b6a1994d.json",
+      "bytes": 32737,
+      "sha256": "19d99a16ff2c53102d008cc6f0f22ad8a2b250c85efb0067d6c40c70ca93a3d7"
+    },
+    "matched": 41,
+    "total": 42,
+    "installedExamples": [
+      {
+        "example": "scene_c.c",
+        "exitCode": 0,
+        "matchesGolden": true
+      },
+      {
+        "example": "scene.xl",
+        "exitCode": 0,
+        "matchesGolden": true
+      }
+    ]
+  },
+  "linux": {
+    "report": {
+      "path": "F:/xlang-validation/rtree-area-scale-20261204/linux-gate.report.txt",
+      "bytes": 109,
+      "sha256": "f56cb1b65211e4d13c843e53ef3a4e9f5f76e1ee25d11fb3c5d94b41aca2ce4d"
+    },
+    "stdout": {
+      "path": "F:/xlang-validation/rtree-area-scale-20261204/linux-stdout.log",
+      "bytes": 3117,
+      "sha256": "ea30929e5a75c6ed6621d075c9ce53c690eed3885e1318ef2d5165498e4dd888"
+    },
+    "stderr": {
+      "path": "F:/xlang-validation/rtree-area-scale-20261204/linux-stderr.log",
+      "bytes": 477,
+      "sha256": "6af9358920b41d962b6f8b2a48885ee92701e977e50f6820521474bc375daefc"
+    },
+    "inputHashes": {
+      "path": "F:/xlang-validation/rtree-area-scale-20261204/inputs.before.sha256",
+      "bytes": 3819,
+      "sha256": "e36a16940433410ed54a51b383b57102d579d704bbdb71008dd7c212e6abb837"
+    },
+    "phases": {
+      "path": "F:/xlang-validation/rtree-area-scale-20261204/phases.tsv",
+      "bytes": 895,
+      "sha256": "c5c7c789517ddab46f1c9306206ea9859e6aa084ce120ea9f0d88b4ba85116b5"
+    },
+    "matched": 47,
+    "total": 48,
+    "sanitizerModes": [
+      "native long double",
+      "64-bit long double"
+    ],
+    "installed": false
+  },
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/rtree-area-scale-20261204/baseline-2cf292fb.sha256",
+      "bytes": 1704,
+      "sha256": "5d1d545e737b6cd06faa9d1d2b92ccfb734901f8a1171294964e6193c8c42bae"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/rtree-area-scale-20261204/source-2cf292fb.zip",
+      "bytes": 33096,
+      "sha256": "3f6f4f28d55d9266a1c37e86156936ad2c50498e968ec871fc11c17356fafad8"
+    },
+    "patch": {
+      "path": "dev\\extlibs\\rtree\\area-scale-20261204\\package.patch",
+      "bytes": 11769,
+      "sha256": "a16104cbad52200282dfb9be3b29469a6c96ea34eab5380b9ff70cb157c087a0"
+    },
+    "files": [
+      "docs/site.html",
+      "examples/scene_c.c",
+      "examples/scene.expected.txt",
+      "examples/scene.xl",
+      "README.md",
+      "rtree_native.c",
+      "test/split_seeds.c"
+    ],
+    "verifiedByteForByteReplay": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/rtree-area-scale-20261204/site/extlibs/rtree.html",
+    "bytes": 3787,
+    "sha256": "9fbc03d31472ce46e3971af1d60ec4b00cbc81d4f1552bb128261d24e277d6f1"
+  },
+  "externalPublicationPerformed": false,
+  "remaining": "Original global AOT M2 remains on both platforms. No compiler or XRT changes."
+}
