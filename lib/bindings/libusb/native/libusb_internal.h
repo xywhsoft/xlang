@@ -4,6 +4,10 @@
 #include <libusb.h>
 #include <stdatomic.h>
 
+#if LIBUSB_API_VERSION >= 0x0100010C && !defined(_WIN32)
+#include <pthread.h>
+#endif
+
 #ifdef _WIN32
 #define XL_USB_API __declspec(dllexport)
 #else
@@ -20,6 +24,13 @@ typedef struct {
     _Atomic(struct XlUsbHotplug *) retired_hotplug;
     atomic_bool poll_notifier_lock;
     struct XlUsbPollNotifiers *poll_notifiers;
+#if LIBUSB_API_VERSION >= 0x0100010C
+#ifdef _WIN32
+    SRWLOCK device_string_lock;
+#else
+    pthread_mutex_t device_string_lock;
+#endif
+#endif
     int status;
 } Usb;
 
@@ -44,6 +55,8 @@ void xl_usb_hotplug_reap(Usb *context);
 void xl_usb_hotplug_dispose(Usb *context);
 void xl_usb_poll_notifiers_init(Usb *context);
 void xl_usb_poll_notifiers_dispose(Usb *context);
+int xl_usb_device_queries_init(Usb *context);
+void xl_usb_device_queries_dispose(Usb *context);
 XL_USB_API void xl_usb_dispose(Usb *context);
 XL_USB_API void xl_usb_device_close(Device *device);
 

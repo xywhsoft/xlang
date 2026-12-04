@@ -102,6 +102,20 @@ export class Device
         end
     end
 
+    static func _openFirst(point context, c_ushort vendorId, c_ushort productId) as Device?
+        point allocated = _allocateDevice()
+        if allocated == null then return null end
+        Device device = Device(allocated)
+        try
+            if _openFirstPrepared(device.handle, context, vendorId, productId) != 0 then return device end
+        catch error
+            device.close()
+            throw
+        end
+        device.close()
+        return null
+    end
+
     func close()
         point old = self.handle
         self.handle = null
@@ -115,6 +129,12 @@ export class Device
 
     private func nativeDevice() as _UsbHandle
         return _usbHandle(self.checked())
+    end
+
+    func reference() as DeviceReference
+        _DeviceRef? result = _deviceReference(self.checked())
+        if result == null then throw RuntimeError _error(ERROR_NO_MEM) end
+        return DeviceReference(result)
     end
 
     func claimInterface(int index)
@@ -330,6 +350,13 @@ export class Context
             throw ValueError "Invalid USB vendor or product ID"
         end
         return Device._openOnContext(self.checked(), c_uint(vendorId), c_uint(productId))
+    end
+
+    func openFirst(int vendorId, int productId) as Device?
+        if vendorId < 0 or vendorId > 65535 or productId < 0 or productId > 65535 then
+            throw ValueError "Invalid USB vendor or product ID"
+        end
+        return Device._openFirst(self.checked(), c_ushort(vendorId), c_ushort(productId))
     end
 
     func enumerate() as array<DeviceReference>

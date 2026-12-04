@@ -1,0 +1,64 @@
+import libusb
+
+func inspect(libusb.DeviceReference reference)
+    auto count, path = reference.portNumbers(7)
+    auto legacyCount, legacyPath = reference.portPath()
+    assert count == legacyCount
+    if count >= 0 then
+        if path == null or legacyPath == null then throw RuntimeError "Missing USB port path" end
+        assert path == legacyPath and path.length == int(count)
+    else
+        assert path == null and legacyPath == null
+    end
+
+    auto parentStatus, parent = reference.parent()
+    if parent != null then
+        assert parentStatus == libusb.SUCCESS and parent.bus() == reference.bus()
+        parent.close()
+    end
+
+    auto sessionStatus, sessionId = reference.sessionData()
+    auto required, product = reference.deviceString(int(libusb.DEVICE_STRING_PRODUCT))
+    if libusb.nativeApiVersion() >= c_uint(16777484) then
+        assert sessionStatus == libusb.SUCCESS
+        if required > 0 then
+            if product == null then throw RuntimeError "Missing cached USB string" end
+            assert string.bytes(product).length < int(required)
+        else
+            assert required < 0 and product == null
+        end
+    else
+        assert sessionStatus == libusb.ERROR_NOT_SUPPORTED and sessionId == c_ulong(0)
+        assert required == libusb.ERROR_NOT_SUPPORTED and product == null
+    end
+
+    auto configStatus, config = reference.activeConfiguration()
+    if configStatus == libusb.SUCCESS and config != null then
+        for iface in config.interfaces
+            for alternative in iface.alternateSettings
+                for endpoint in alternative.endpoints
+                    c_int raw = reference.maxPacketSize(endpoint.bEndpointAddress)
+                    c_int alt = reference.maxAltPacketSize(c_int(alternative.bInterfaceNumber),
+                                                         c_int(alternative.bAlternateSetting), endpoint.bEndpointAddress)
+                    assert raw >= 0 or raw == libusb.ERROR_NOT_FOUND or raw == libusb.ERROR_OTHER
+                    assert alt >= 0 or alt == libusb.ERROR_NOT_FOUND or alt == libusb.ERROR_OTHER
+                end
+            end
+        end
+    end
+end
+
+func main(...)
+    auto version = libusb.backendVersion()
+    assert version.major == 1 and version.minor == 0
+    assert version.micro == 29 or version.micro == 30
+    assert libusb.nativeApiVersion() == c_uint(16777483) or libusb.nativeApiVersion() == c_uint(16777484)
+    auto context = libusb.Context()
+    auto devices = context.enumerate()
+    context.close()
+    for reference in devices
+        inspect(reference)
+        reference.close()
+    end
+    println("libusb device queries ok")
+end

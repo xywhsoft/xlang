@@ -256,6 +256,50 @@ export class DeviceReference
         return cbytes.take(data, int(size), _free)
     end
 
+    func portNumbers(int capacity) as (c_int,bytes?)
+        if capacity < 1 or capacity > 2147483647 then return ERROR_INVALID_PARAM, null end
+        auto count, data, size = _portNumbers(self.checked(), c_int(capacity))
+        if count < 0 then return count, null end
+        if size == 0 then return count, b"" end
+        return count, cbytes.take(data, int(size), _free)
+    end
+
+    func portPath(int capacity = 7) as (c_int,bytes?)
+        if capacity > 255 then return ERROR_INVALID_PARAM, null end
+        return self.portNumbers(capacity)
+    end
+
+    func parent() as (c_int,DeviceReference?)
+        auto status, reference = _refParent(self.checked())
+        if reference == null then return status, null end
+        return status, DeviceReference(reference)
+    end
+
+    func maxPacketSize(int endpoint) as c_int
+        return _maxPacketSize(_refNative(self.checked()), _endpointAddress(endpoint))
+    end
+
+    func maxIsoPacketSize(int endpoint) as c_int
+        return _maxIsoPacketSize(_refNative(self.checked()), _endpointAddress(endpoint))
+    end
+
+    func maxAltPacketSize(c_int interfaceNumber, c_int alternate, int endpoint) as c_int
+        return _maxAltPacketSize(_refNative(self.checked()), interfaceNumber, alternate, _endpointAddress(endpoint))
+    end
+
+    func sessionData() as (c_int,c_ulong)
+        return _sessionData(self.checked())
+    end
+
+    func deviceString(int kind, int capacity = 384) as (c_int,string?)
+        if kind < 0 or kind >= int(DEVICE_STRING_COUNT) or capacity < 0 or capacity > 2147483647 then
+            return ERROR_INVALID_PARAM, null
+        end
+        auto required, data, size = _deviceString(self.checked(), c_int(kind), c_int(capacity))
+        if data == null then return required, null end
+        return required, cstring.take(data, int(size), _free)
+    end
+
     func configuration(int index) as (c_int,ConfigurationDescriptor?)
         if index < 0 or index > 255 then throw ValueError "Invalid USB configuration index" end
         auto view, status = _refConfig(self.checked(), c_uchar(index))

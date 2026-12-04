@@ -221,3 +221,37 @@ inspect the status before reading the record fields.
 Set `XLANG_USB_BUS` and `XLANG_USB_ADDRESS` and run `xl run examples/bos.xl`
 to inspect an accessible device. The sample prints the BOS size and each
 capability type and payload size.
+
+## Device topology and backend queries
+
+- `Device.reference()` retains the device behind an open handle. The
+  resulting `DeviceReference` remains valid after closing the handle.
+  `DeviceReference.parent()` resolves the same device instance in a fresh
+  enumeration and retains its parent before releasing the list. Success
+  with `null` means no parent was available. A device that has left the
+  enumeration returns `ERROR_NO_DEVICE` even if its address was reused.
+- `portNumbers(capacity)` returns the native count and port bytes and
+  preserves `ERROR_OVERFLOW` for a buffer that is too small. `portPath()`
+  provides the same lookup with the upstream legacy capacity range. The
+  original `portNumbers()` still returns the path directly.
+- `maxPacketSize()` gives the raw `wMaxPacketSize`. `maxIsoPacketSize()`
+  returns the native size per service interval. For a specific interface
+  and alternate setting use `maxAltPacketSize()`. These queries preserve
+  the native negative errors.
+- `deviceString(kind, capacity)` reads the UTF-8 manufacturer, product or
+  serial number using the system backend, without opening a device handle.
+  A positive result gives the full byte count including the NUL even when
+  the returned text was truncated at a UTF-8 character boundary. A capacity
+  of 0 asks for the required size and returns `null` for the text. An empty
+  device string is returned as `""`. The driver-dependent operation can
+  block. `sessionData()` returns the native unsigned backend identifier.
+  Both interfaces require libusb 1.0.30 and return `ERROR_NOT_SUPPORTED`
+  with the pinned 1.0.29 SDK. The identifier is meaningful within the
+  backend's device tree.
+- `backendVersion()` returns all runtime version fields. `nativeApiVersion()`
+  returns the API level of the SDK used to compile the bridge.
+  `Context.openFirst()` exposes the native first-match VID/PID helper with
+  a nullable result. Use `Context.open()` for detailed open errors.
+
+Run `xl run examples/device_queries.xl` to inspect parent relationships and
+available product strings on the current backend.

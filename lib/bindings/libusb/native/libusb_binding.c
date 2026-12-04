@@ -37,14 +37,21 @@ API Usb *xl_usb_create(void)
     atomic_init(&context->refs, 1);
     atomic_init(&context->retired_hotplug, NULL);
     context->status = libusb_init_context(&context->native, NULL, 0);
-    if (!context->status) xl_usb_poll_notifiers_init(context);
+    if (!context->status) {
+        context->status = xl_usb_device_queries_init(context);
+        if (context->status) libusb_exit(context->native);
+        else xl_usb_poll_notifiers_init(context);
+    }
     return context;
 }
 
 API void xl_usb_dispose(Usb *context)
 {
     if (context && atomic_fetch_sub_explicit(&context->refs, 1, memory_order_acq_rel) == 1) {
-        if (!context->status) libusb_exit(context->native);
+        if (!context->status) {
+            libusb_exit(context->native);
+            xl_usb_device_queries_dispose(context);
+        }
         xl_usb_poll_notifiers_dispose(context);
         xl_usb_hotplug_dispose(context);
         free(context);
@@ -161,24 +168,6 @@ API unsigned xl_usb_ref_bus(XlUsbDeviceRef *device) { return libusb_get_bus_numb
 API unsigned xl_usb_ref_address(XlUsbDeviceRef *device) { return libusb_get_device_address(device->native); }
 API unsigned xl_usb_ref_port(XlUsbDeviceRef *device) { return libusb_get_port_number(device->native); }
 API int xl_usb_ref_speed(XlUsbDeviceRef *device) { return libusb_get_device_speed(device->native); }
-
-API void xl_usb_ref_ports(XlUsbDeviceRef *device, void **result, size_t *size, int *status)
-{
-    uint8_t ports[7];
-    *result = NULL;
-    *size = 0;
-    const int count = libusb_get_port_numbers(device->native, ports, sizeof(ports));
-    *status = count < 0 ? count : 0;
-    if (count <= 0) return;
-    void *copy = malloc((size_t)count);
-    if (!copy) {
-        *status = LIBUSB_ERROR_NO_MEM;
-        return;
-    }
-    memcpy(copy, ports, (size_t)count);
-    *result = copy;
-    *size = (size_t)count;
-}
 
 API void xl_usb_ref_config(XlUsbDeviceRef *device, uint8_t index,
                            struct libusb_config_descriptor **config, int *status)

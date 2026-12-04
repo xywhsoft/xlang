@@ -313,3 +313,21 @@ BOS 先复制通用记录，调用者选择类型化解码时才调用匹配版�
 设备状态和故障注入由确定性夹具提供，描述符解码仍由候选包携带的实际 libusb 执行。
 [libusb 1.0.30 描述符实现](https://github.com/libusb/libusb/blob/v1.0.30/libusb/descriptor.c) ·
 [libusb 1.0.29 描述符实现](https://github.com/libusb/libusb/blob/v1.0.29/libusb/descriptor.c)
+
+### libusb 2.7.0 候选包
+
+| libusb 入口 | xlang 调用 |
+| --- | --- |
+| `libusb_get_device`、`libusb_get_parent` | `Device.reference()`、`DeviceReference.parent()`，独立持有返回的设备引用 |
+| `libusb_get_port_numbers`、`libusb_get_port_path` | `portNumbers(capacity)`、`portPath(capacity)`，保留计数和容量不足状态 |
+| `libusb_get_max_packet_size`、`libusb_get_max_iso_packet_size`、`libusb_get_max_alt_packet_size` | `maxPacketSize()`、`maxIsoPacketSize()`、`maxAltPacketSize()` |
+| `libusb_open_device_with_vid_pid` | `Context.openFirst()`，保留空结果和首匹配规则 |
+| `libusb_get_version`、`LIBUSB_API_VERSION` | `backendVersion()`、`nativeApiVersion()` |
+| 1.0.30 的 `libusb_get_session_data`、`libusb_get_device_string` | `sessionData()`、`deviceString()`，保留原生无符号标识、UTF-8 截断边界和包含终止符的完整所需长度 |
+
+父设备查询在原生枚举仍有效时增加引用计数，并按设备实例区分已经拔出的设备和复用其地址的设备。
+1.0.30 的 UTF-8 查询同时支持长度探测、空串和带容量的读取。绑定在上下文内串行化原生字符串缓存的读取，
+以保护同一设备的多个别名。1.0.29 构建保留版本探测与通用查询，并对该版本尚未提供的接口返回原生不支持状态。
+[libusb 1.0.30 设备查询](https://github.com/libusb/libusb/blob/v1.0.30/libusb/core.c) ·
+[libusb 1.0.29 设备查询](https://github.com/libusb/libusb/blob/v1.0.29/libusb/core.c) ·
+[libusb 1.0.30 设备字符串](https://github.com/libusb/libusb/blob/v1.0.30/libusb/descriptor.c)

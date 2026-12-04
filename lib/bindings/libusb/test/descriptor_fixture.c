@@ -1,5 +1,6 @@
 #include <libusb.h>
 #include <assert.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -21,6 +22,10 @@ struct libusb_device_handle {
 
 static libusb_context context;
 static libusb_device devices[] = {{0, 0}, {1, 0}};
+static libusb_device replacement = {1, 0};
+static libusb_device *visible_child;
+static unsigned device_lists;
+static int next_scan_fails;
 static unsigned configurations;
 static unsigned bos_descriptors;
 static unsigned iad_arrays;
@@ -58,6 +63,8 @@ API int LIBUSB_CALL libusb_init_context(libusb_context **ctx, const struct libus
 {
     assert(!context.active && !options && !count);
     context.active = 1;
+    visible_child = &devices[1];
+    next_scan_fails = 0;
     interrupted = 0;
     rejected_submission = 0;
     event_lock = 0;
@@ -75,7 +82,7 @@ API int LIBUSB_CALL libusb_init_context(libusb_context **ctx, const struct libus
 API void LIBUSB_CALL libusb_exit(libusb_context *ctx)
 {
     assert(ctx == &context && context.active);
-    assert(!devices[0].refs && !devices[1].refs && !configurations);
+    assert(!devices[0].refs && !devices[1].refs && !replacement.refs && !device_lists && !configurations);
     assert(!bos_descriptors && !iad_arrays);
     assert(!allocated_transfers && !queued);
     assert(!event_lock && !waiters_lock);
@@ -103,10 +110,15 @@ API void LIBUSB_CALL libusb_unref_device(libusb_device *device)
 API ssize_t LIBUSB_CALL libusb_get_device_list(libusb_context *ctx, libusb_device ***list)
 {
     assert(ctx == &context && context.active);
+    if (next_scan_fails) {
+        next_scan_fails = 0;
+        return LIBUSB_ERROR_IO;
+    }
     *list = calloc(3, sizeof(**list));
     if (!*list) return LIBUSB_ERROR_NO_MEM;
+    ++device_lists;
     (*list)[0] = libusb_ref_device(&devices[0]);
-    (*list)[1] = libusb_ref_device(&devices[1]);
+    (*list)[1] = libusb_ref_device(visible_child);
     return 2;
 }
 
@@ -115,7 +127,40 @@ API void LIBUSB_CALL libusb_free_device_list(libusb_device **list, int unref)
     if (unref && list) {
         for (size_t i = 0; list[i]; ++i) libusb_unref_device(list[i]);
     }
+    if (list) {
+        assert(device_lists);
+        --device_lists;
+    }
     free(list);
+}
+
+API void xl_usb_fixture_replace_child(void)
+{
+    assert(context.active);
+    visible_child = &replacement;
+}
+
+API void xl_usb_fixture_fail_next_scan(void)
+{
+    assert(context.active);
+    next_scan_fails = 1;
+}
+
+API libusb_device * LIBUSB_CALL libusb_get_parent(libusb_device *device)
+{
+    assert(context.active && device_lists && device->refs);
+    assert(device == &devices[0] || device == visible_child);
+    return device->index ? &devices[0] : NULL;
+}
+
+API const struct libusb_version * LIBUSB_CALL libusb_get_version(void)
+{
+#if LIBUSB_API_VERSION >= 0x0100010C
+    static const struct libusb_version version = {1, 0, 30, 77, "-rc-fixture", NULL};
+#else
+    static const struct libusb_version version = {1, 0, 29, 77, "-rc-fixture", NULL};
+#endif
+    return &version;
 }
 
 API int LIBUSB_CALL libusb_get_device_descriptor(libusb_device *device, struct libusb_device_descriptor *dest)
@@ -124,7 +169,7 @@ API int LIBUSB_CALL libusb_get_device_descriptor(libusb_device *device, struct l
     *dest = (struct libusb_device_descriptor){
         .bLength = 18, .bDescriptorType = LIBUSB_DT_DEVICE, .bcdUSB = 0x0200,
         .bDeviceClass = 0, .bDeviceSubClass = 3, .bDeviceProtocol = 9, .bMaxPacketSize0 = 64,
-        .idVendor = 0x4567, .idProduct = 0x89ab, .bcdDevice = 0x0123,
+        .idVendor = 0x4567, .idProduct = device == &replacement ? 0x89ac : 0x89ab, .bcdDevice = 0x0123,
         .iManufacturer = 1, .iProduct = 2, .iSerialNumber = 3, .bNumConfigurations = 1
     };
     return 0;
@@ -140,6 +185,8 @@ API int LIBUSB_CALL libusb_get_device_speed(libusb_device *device)
 
 API int LIBUSB_CALL libusb_get_port_numbers(libusb_device *device, uint8_t *ports, int length)
 {
+    assert(context.active && device->refs);
+    if (length <= 0) return LIBUSB_ERROR_INVALID_PARAM;
     if (!device->index) return 0;
     if (length < 3) return LIBUSB_ERROR_OVERFLOW;
     ports[0] = 5;
@@ -147,6 +194,67 @@ API int LIBUSB_CALL libusb_get_port_numbers(libusb_device *device, uint8_t *port
     ports[2] = 4;
     return 3;
 }
+
+API int LIBUSB_CALL libusb_get_max_packet_size(libusb_device *device, unsigned char endpoint)
+{
+    assert(context.active && device->refs);
+    if (endpoint == 0x04) return 512;
+    if (endpoint != 0x83) return LIBUSB_ERROR_NOT_FOUND;
+    return device == &replacement ? 0x1240 : 0x0240;
+}
+
+API int LIBUSB_CALL libusb_get_max_iso_packet_size(libusb_device *device, unsigned char endpoint)
+{
+    if (device == &replacement && endpoint == 0x83) return 1728;
+    return libusb_get_max_packet_size(device, endpoint);
+}
+
+API int LIBUSB_CALL libusb_get_max_alt_packet_size(libusb_device *device, int interface_number,
+                                                  int alternate, unsigned char endpoint)
+{
+    if (interface_number != 2 || alternate != 3) return LIBUSB_ERROR_NOT_FOUND;
+    return libusb_get_max_iso_packet_size(device, endpoint);
+}
+
+#if LIBUSB_API_VERSION >= 0x0100010C
+API unsigned long LIBUSB_CALL libusb_get_session_data(libusb_device *device)
+{
+    assert(context.active && device->refs);
+    return device->index ? (device == &replacement ? 0xf0000002UL : 0xf0000001UL) : 0;
+}
+
+API int LIBUSB_CALL libusb_get_device_string(libusb_device *device, enum libusb_device_string_type kind,
+                                            char *output, int capacity)
+{
+    static const char manufacturer[] = "A\xe4\xb8\xad\xf0\x9f\x99\x82Z";
+    static atomic_int reading;
+    assert(context.active && device->refs && capacity >= 1 && (unsigned)capacity <= LIBUSB_DEVICE_STRING_BYTES_MAX);
+    assert(!atomic_exchange_explicit(&reading, 1, memory_order_relaxed));
+#ifdef _WIN32
+    if (getenv("XLANG_LIBUSB_FIXTURE_STRING_DELAY")) Sleep(3);
+#endif
+    int result = sizeof(manufacturer);
+    if (kind == LIBUSB_DEVICE_STRING_SERIAL_NUMBER) {
+        result = LIBUSB_ERROR_NOT_FOUND;
+    } else if (kind == LIBUSB_DEVICE_STRING_PRODUCT) {
+        if (output) output[0] = 0;
+        result = 1;
+    } else {
+        assert(kind == LIBUSB_DEVICE_STRING_MANUFACTURER);
+        if (output) {
+            size_t length = 0;
+            if (capacity >= 2) length = 1;
+            if (capacity >= 5) length = 4;
+            if (capacity >= 9) length = 8;
+            if (capacity >= 10) length = 9;
+            memcpy(output, manufacturer, length);
+            output[length] = 0;
+        }
+    }
+    atomic_store_explicit(&reading, 0, memory_order_relaxed);
+    return result;
+}
+#endif
 
 typedef struct {
     struct libusb_config_descriptor config;
@@ -186,7 +294,7 @@ API int LIBUSB_CALL libusb_get_config_descriptor(libusb_device *device, uint8_t 
     };
     fixture->endpoints[0] = (struct libusb_endpoint_descriptor){
         .bLength = 9, .bDescriptorType = LIBUSB_DT_ENDPOINT, .bEndpointAddress = 0x83,
-        .bmAttributes = 1, .wMaxPacketSize = 0x0240, .bInterval = 2, .bRefresh = 7,
+        .bmAttributes = 1, .wMaxPacketSize = device == &replacement ? 0x1240 : 0x0240, .bInterval = 2, .bRefresh = 7,
         .bSynchAddress = 4, .extra = fixture->endpoint_extra, .extra_length = 2
     };
     fixture->endpoints[1] = (struct libusb_endpoint_descriptor){
@@ -394,6 +502,30 @@ API void LIBUSB_CALL libusb_close(libusb_device_handle *handle)
     if (poll_removed) poll_removed(31, poll_userdata);
     libusb_unref_device(handle->device);
     free(handle);
+}
+
+API libusb_device * LIBUSB_CALL libusb_get_device(libusb_device_handle *handle)
+{
+    assert(context.active && handle->device->refs);
+    return handle->device;
+}
+
+API libusb_device_handle * LIBUSB_CALL libusb_open_device_with_vid_pid(libusb_context *ctx,
+                                                                    uint16_t vid, uint16_t pid)
+{
+    libusb_device **list = NULL;
+    if (libusb_get_device_list(ctx, &list) < 0) return NULL;
+    libusb_device_handle *handle = NULL;
+    for (size_t i = 0; list[i]; ++i) {
+        struct libusb_device_descriptor descriptor;
+        if (libusb_get_device_descriptor(list[i], &descriptor)) break;
+        if (descriptor.idVendor == vid && descriptor.idProduct == pid) {
+            libusb_open(list[i], &handle);
+            break;
+        }
+    }
+    libusb_free_device_list(list, 1);
+    return handle;
 }
 
 API int LIBUSB_CALL libusb_claim_interface(libusb_device_handle *handle, int index)

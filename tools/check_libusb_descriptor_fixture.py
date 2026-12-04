@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sys
 import tempfile
 
 from check_native_extlib import check_output, run, sha256
@@ -59,6 +60,10 @@ def main():
             environ['XLANG_LIBUSB_FIXTURE_UPSTREAM'] = str(real)
             if not windows:
                 libraries.append('-ldl')
+        device_queries = (clone / 'test/device_query_fixture.xl').is_file()
+        if device_queries:
+            cases.update({'test/device_query_fixture.xl': 'libusb device query fixture ok',
+                          'examples/device_queries.xl': 'USB 8:9 has no parent\nUSB 8:10 parent 8:9'})
         run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *linker,
              '-isystem', clone / 'include', backend, *libraries, '-o', native / vendor],
             os.environ, work, args.timeout)
@@ -84,6 +89,11 @@ def main():
                   'check': True, 'jit': True, 'aot': True}
         if supplemental:
             report['decoder_vendor_sha256'] = sha256(real)
+        if device_queries and windows:
+            thread_probe = Path(__file__).with_name('check_libusb_event_threads.py')
+            output = run([sys.executable, thread_probe, '--package-root', work, '--cached-string-fixture'],
+                         {**environ, 'XLANG_LIBUSB_FIXTURE_STRING_DELAY': '1'}, work, args.timeout)
+            report['cached_string_thread_aliases'] = json.loads(output)
     result = json.dumps(report, indent=2) + '\n'
     if args.receipt:
         args.receipt.write_text(result, encoding='utf-8')

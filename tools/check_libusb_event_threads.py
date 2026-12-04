@@ -1,12 +1,67 @@
-"""Check real libusb event-lock contention and waiter notification on two threads."""
+"""Check native event contention or the fixture's device string cache access."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import ctypes
 import hashlib
 import json
 import os
 from pathlib import Path
 import threading
+
+
+def check_cached_string_aliases(library):
+    """Use the Windows fixture's overlap assertion on one USB device and two references."""
+    lib = ctypes.CDLL(str(library))
+    pointer, integer, size = ctypes.c_void_p, ctypes.c_int, ctypes.c_size_t
+
+    def bind(name, result, *args):
+        func = getattr(lib, name)
+        func.restype = result
+        func.argtypes = args
+        return func
+
+    create = bind('xl_usb_create', pointer)
+    dispose = bind('xl_usb_dispose', None, pointer)
+    scan = bind('xl_usb_scan', None, pointer, ctypes.POINTER(pointer), ctypes.POINTER(size), ctypes.POINTER(integer))
+    scan_at = bind('xl_usb_scan_at', pointer, pointer, pointer, size)
+    free_scan = bind('xl_usb_scan_free', None, pointer)
+    close = bind('xl_usb_ref_close', None, pointer)
+    read = bind('xl_usb_ref_device_string', integer, pointer, integer, integer,
+                ctypes.POINTER(pointer), ctypes.POINTER(size))
+    free = bind('xl_usb_buffer_free', None, pointer)
+    ctx, scan_list, count, status = create(), pointer(), size(), integer()
+    if not ctx:
+        raise RuntimeError('Could not allocate fixture USB context')
+    refs = []
+    start = threading.Barrier(2, timeout=4)
+    queries = 20
+
+    def read_many(reference):
+        start.wait()
+        for iteration in range(queries):
+            result, used = pointer(), size()
+            required = read(reference, 0, 7, ctypes.byref(result), ctypes.byref(used))
+            try:
+                assert required == 10 and used.value == 4 and result.value
+                assert ctypes.string_at(result, used.value) == b'A\xe4\xb8\xad'
+            finally:
+                free(result)
+
+    try:
+        scan(ctx, ctypes.byref(scan_list), ctypes.byref(count), ctypes.byref(status))
+        assert status.value == 0 and count.value == 2
+        refs = [scan_at(ctx, scan_list, 1), scan_at(ctx, scan_list, 1)]
+        assert all(refs)
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            for task in [executor.submit(read_many, ref) for ref in refs]:
+                task.result(timeout=10)
+        return {'device_references': 2, 'parallel_workers': 2, 'utf8_reads': queries * 2}
+    finally:
+        for ref in refs:
+            close(ref)
+        free_scan(scan_list)
+        dispose(ctx)
 
 
 def check_event_threads(library):
@@ -105,13 +160,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--receipt', type=Path)
+    parser.add_argument('--cached-string-fixture', action='store_true')
     args = parser.parse_args()
     native = args.package_root.resolve(strict=True) / 'libusb/native'
     windows = os.name == 'nt'
+    if args.cached_string_fixture and not windows:
+        parser.error('The pinned Linux backend does not expose cached device string queries')
     library = native / ('xlang_libusb.dll' if windows else 'libxlang_libusb.so')
     key = os.add_dll_directory(str(native)) if windows else None
     try:
-        results = check_event_threads(library)
+        results = check_cached_string_aliases(library) if args.cached_string_fixture else check_event_threads(library)
     finally:
         if key:
             key.close()

@@ -1,0 +1,31 @@
+import libusb
+
+func describe(libusb.DeviceReference reference)
+    string location = string(reference.bus()) + ":" + string(reference.address())
+    auto status, parent = reference.parent()
+    if parent != null then
+        println("USB " + location + " parent " + string(parent.bus()) + ":" + string(parent.address()))
+        parent.close()
+    else
+        if status == libusb.SUCCESS then
+            println("USB " + location + " has no parent")
+        else
+            println("USB " + location + " parent lookup returned " + libusb.errorName(int(status)))
+        end
+    end
+    auto required, product = reference.deviceString(int(libusb.DEVICE_STRING_PRODUCT))
+    if required > 0 and (product ?? "") != "" then println(product ?? "") end
+end
+
+func main(...)
+    auto context = libusb.Context()
+    auto references = context.enumerate()
+    context.close()
+    for reference in references
+        try
+            describe(reference)
+        finally
+            reference.close()
+        end
+    end
+end

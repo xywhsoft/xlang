@@ -1,0 +1,105 @@
+import libusb
+
+extern "xl_usb_fixture_fail_next_scan" @no_raise func failNextScan()
+extern "xl_usb_fixture_replace_child" @no_raise func replaceChild()
+
+func checkStrings(libusb.DeviceReference child)
+    auto version = libusb.backendVersion()
+    assert version.nano == 77 and (version.rc ?? "") == "-rc-fixture" and version.describe == null
+    auto sessionStatus, identity = child.sessionData()
+    auto required, noBuffer = child.deviceString(0, 0)
+    if version.micro < 30 then
+        assert libusb.nativeApiVersion() == c_uint(16777483)
+        assert sessionStatus == libusb.ERROR_NOT_SUPPORTED and identity == c_ulong(0)
+        assert required == libusb.ERROR_NOT_SUPPORTED and noBuffer == null
+        return
+    end
+    assert libusb.nativeApiVersion() == c_uint(16777484)
+    assert sessionStatus == libusb.SUCCESS and int(identity) == 4026531841
+    assert required == 10 and noBuffer == null
+
+    auto fullStatus, full = child.deviceString(0, 2147483647)
+    auto limitedStatus, limited = child.deviceString(0, 7)
+    auto tinyStatus, tiny = child.deviceString(0, 1)
+    assert fullStatus == 10 and (full ?? "") == "A中🙂Z"
+    assert limitedStatus == 10 and (limited ?? "") == "A中"
+    assert tinyStatus == 10 and (tiny ?? "missing") == ""
+    auto emptyStatus, empty = child.deviceString(1)
+    assert emptyStatus == 1 and (empty ?? "missing") == ""
+    auto missingStatus, missing = child.deviceString(2)
+    assert missingStatus == libusb.ERROR_NOT_FOUND and missing == null
+    auto invalidStatus, invalid = child.deviceString(3)
+    assert invalidStatus == libusb.ERROR_INVALID_PARAM and invalid == null
+end
+
+func checkPaths(libusb.DeviceReference root, libusb.DeviceReference child)
+    auto pathStatus, path = child.portNumbers(3)
+    auto largeStatus, large = child.portNumbers(64)
+    auto aliasStatus, alias = child.portPath(3)
+    assert pathStatus == 3 and largeStatus == 3 and aliasStatus == 3
+    if path == null or large == null or alias == null then throw RuntimeError "Missing USB fixture path" end
+    assert path == b"\x05\x02\x04" and large == path and alias == path
+    auto tooSmall, absent = child.portNumbers(1)
+    assert tooSmall == libusb.ERROR_OVERFLOW and absent == null
+    auto invalid, invalidPath = child.portPath(256)
+    assert invalid == libusb.ERROR_INVALID_PARAM and invalidPath == null
+    auto rootStatus, rootPath = root.portNumbers(1)
+    assert rootStatus == 0 and (rootPath ?? b"missing") == b""
+end
+
+func checkOpenRollback(libusb.Context context)
+    c_int registration = context.setPollNotifiers(added=func(c_int fd, c_short events)
+        throw RuntimeError "USB openFirst callback failure"
+    end)
+    if registration == libusb.ERROR_NOT_SUPPORTED then return end
+    assert registration == libusb.SUCCESS
+    bool failed = false
+    try
+        auto rolledBack = context.openFirst(17767, 35244)
+        if rolledBack != null then rolledBack.close() end
+    catch RuntimeError error
+        failed = string(error).contains("USB openFirst callback failure")
+    end
+    assert failed and context.setPollNotifiers() == libusb.SUCCESS
+end
+
+func main(...)
+    auto context = libusb.Context()
+    auto devices = context.enumerate()
+    auto root = devices[0]
+    auto child = devices[1]
+    checkStrings(child)
+    checkPaths(root, child)
+    assert context.openFirst(17767, 35243) == null
+    assert context.openFirst(0, 0) == null
+    auto rootStatus, noParent = root.parent()
+    assert rootStatus == libusb.SUCCESS and noParent == null
+    failNextScan()
+    auto scanError, noScan = child.parent()
+    assert scanError == libusb.ERROR_IO and noScan == null
+    auto parentStatus, parent = child.parent()
+    assert parentStatus == libusb.SUCCESS
+    if parent == null then throw RuntimeError "Missing fixture parent" end
+    root.close()
+    assert child.maxPacketSize(131) == 576 and child.maxPacketSize(179) == libusb.ERROR_NOT_FOUND
+    assert child.maxIsoPacketSize(4) == 512
+    assert child.maxAltPacketSize(c_int(2), c_int(2), 131) == libusb.ERROR_NOT_FOUND
+
+    replaceChild()
+    auto staleStatus, stale = child.parent()
+    assert staleStatus == libusb.ERROR_NO_DEVICE and stale == null
+    child.close()
+    checkOpenRollback(context)
+    auto handle = context.openFirst(17767, 35244)
+    if handle == null then throw RuntimeError "Replacement USB device was not opened" end
+    auto derived = handle.reference()
+    handle.close()
+    context.close()
+    assert derived.address() == 10 and derived.descriptor().idProduct == 35244
+    assert derived.maxPacketSize(131) == 4672 and derived.maxIsoPacketSize(131) == 1728
+    assert derived.maxAltPacketSize(c_int(2), c_int(3), 131) == 1728
+    derived.close()
+    assert parent.address() == 9 and parent.bus() == 8
+    parent.close()
+    println("libusb device query fixture ok")
+end

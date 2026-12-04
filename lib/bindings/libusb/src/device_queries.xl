@@ -1,0 +1,61 @@
+export const c_int DEVICE_STRING_MANUFACTURER = 0
+export const c_int DEVICE_STRING_PRODUCT = 1
+export const c_int DEVICE_STRING_SERIAL_NUMBER = 2
+export const c_int DEVICE_STRING_COUNT = 3
+export const c_uint DEVICE_STRING_BYTES_MAX = 384
+
+extern "const struct libusb_version*" class _VersionView @header("libusb_device_queries_abi.h") @lifetime("caller")
+    native point handle
+    extern "major" @c_field get major() as c_ushort
+    extern "minor" @c_field get minor() as c_ushort
+    extern "micro" @c_field get micro() as c_ushort
+    extern "nano" @c_field get nano() as c_ushort
+end
+
+extern "libusb_device*" class _NativeUsbDevice @header("libusb.h") @lifetime("caller")
+    native point handle
+end
+
+export extern "xl_usb_native_api_version" @header("libusb_device_queries_abi.h") @no_raise func nativeApiVersion() as c_uint
+extern "libusb_get_version" @header("libusb.h") @no_raise func _backendVersion() as _VersionView
+extern "xl_usb_version_rc" @header("libusb_device_queries_abi.h") @no_raise @c_result("text_view") func _versionRc(_VersionView view) as string?
+extern "xl_usb_version_description" @header("libusb_device_queries_abi.h") @no_raise @c_result("text_view") func _versionDescription(_VersionView view) as string?
+
+extern "xl_usb_device_reference" @header("libusb_device_queries_abi.h") @no_raise func _deviceReference(point device) as _DeviceRef?
+extern "xl_usb_ref_parent" @header("libusb_device_queries_abi.h") @no_raise @c_outputs(-1,1) func _refParent(_DeviceRef device) as (c_int,_DeviceRef?)
+extern "xl_usb_ref_native" @header("libusb_device_queries_abi.h") @no_raise func _refNative(_DeviceRef device) as _NativeUsbDevice
+extern "libusb_get_max_packet_size" @header("libusb.h") @no_raise func _maxPacketSize(_NativeUsbDevice device, c_uchar address) as c_int
+extern "libusb_get_max_iso_packet_size" @header("libusb.h") @no_raise func _maxIsoPacketSize(_NativeUsbDevice device, c_uchar address) as c_int
+extern "libusb_get_max_alt_packet_size" @header("libusb.h") @no_raise func _maxAltPacketSize(_NativeUsbDevice device, c_int interfaceNumber, c_int alternate, c_uchar address) as c_int
+
+extern "xl_usb_ref_port_numbers" @header("libusb_device_queries_abi.h") @no_raise @c_outputs(-1,2,3) func _portNumbers(_DeviceRef device, c_int capacity) as (c_int,point,c_size)
+extern "xl_usb_ref_session_data" @header("libusb_device_queries_abi.h") @no_raise @c_outputs(-1,1) func _sessionData(_DeviceRef device) as (c_int,c_ulong)
+extern "xl_usb_ref_device_string" @header("libusb_device_queries_abi.h") @no_raise @c_outputs(-1,3,4) func _deviceString(_DeviceRef device, c_int kind, c_int capacity) as (c_int,point,c_size)
+extern "xl_usb_open_first_prepared" @header("libusb_device_queries_abi.h") func _openFirstPrepared(point device, point context, c_ushort vendor, c_ushort product) as c_int
+
+export class BackendVersion
+    c_ushort major
+    c_ushort minor
+    c_ushort micro
+    c_ushort nano
+    string? rc
+    string? describe
+
+    create(_VersionView view)
+        self.major = view.major
+        self.minor = view.minor
+        self.micro = view.micro
+        self.nano = view.nano
+        self.rc = _versionRc(view)
+        self.describe = _versionDescription(view)
+    end
+end
+
+export func backendVersion() as BackendVersion
+    return BackendVersion(_backendVersion())
+end
+
+func _endpointAddress(int address) as c_uchar
+    if address < 0 or address > 255 then throw ValueError "Invalid USB endpoint address" end
+    return c_uchar(address)
+end
