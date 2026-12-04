@@ -9,10 +9,22 @@ func main(...) as int
 
     c_uint custom = sciter.FIRST_APPLICATION_EVENT_CODE + 1
     int visits = 0
+    int named = 0
     auto status, watch = root.subscribe(func(sciter.EventView event) as c_int
         if event.group() != sciter.HANDLE_BEHAVIOR_EVENT then return 0 end
         auto payloadStatus, command, reason = event.behavior()
         assert payloadStatus == sciter.SCDOM_OK
+        if command == sciter.CUSTOM then
+            auto nameStatus, name = sciter.eventName(event)
+            if nameStatus != sciter.SCDOM_OK or name == null then throw RuntimeError "Missing event name" end
+            assert name == "task-finished"
+            auto dataStatus, value = sciter.Value.copyFromEvent(event)
+            if dataStatus != sciter.HV_OK or value == null then throw RuntimeError "Missing event value" end
+            auto numberStatus, number = value.integer()
+            assert numberStatus == sciter.HV_OK and number == 42
+            named += 1
+            return 1
+        end
         if command != custom then return 0 end
         assert reason == c_uintptr(42)
         visits += 1
@@ -21,6 +33,11 @@ func main(...) as int
     if status != sciter.SCDOM_OK or watch == null then throw RuntimeError "Cannot subscribe to events" end
     auto sent, handled = root.sendEvent(custom, root, 42)
     assert sent == sciter.SCDOM_OK and handled and visits == 1
+    auto valueStatus, value = window.newValue()
+    if valueStatus != sciter.HV_OK or value == null then throw RuntimeError "Cannot allocate an event value" end
+    assert value.setInteger(42) == sciter.HV_OK
+    auto fired, namedHandled = root.fireEvent(sciter.CUSTOM, root, 0, "task-finished", value)
+    assert fired == sciter.SCDOM_OK and namedHandled and named == 1
     assert watch.close() == sciter.SCDOM_OK
     window.close()
     println("Sciter DOM event example ok")

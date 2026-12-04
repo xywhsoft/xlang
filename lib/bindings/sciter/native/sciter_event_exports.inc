@@ -128,3 +128,97 @@ XL_EXPORT int xl_sciter_event_post(void *element, unsigned command, void *source
     if (wrapped && origin && wrapped->ops != origin->ops) return XL_SCITER_WRONG_ENGINE;
     return wrapped ? wrapped->ops->events->post(element, command, source, reason) : XL_SCITER_CLOSED;
 }
+
+XL_EXPORT int xl_sciter_event_mouse(const xl_sciter_event_view *view, xl_sciter_mouse_event *result)
+{
+    *result = {};
+    return view ? view->ops->mouse(view, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_key(const xl_sciter_event_view *view, xl_sciter_key_event *result)
+{
+    *result = {};
+    return view ? view->ops->key(view, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_focus(const xl_sciter_event_view *view, xl_sciter_focus_event *result)
+{
+    *result = {};
+    return view ? view->ops->focus(view, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_scroll(const xl_sciter_event_view *view, xl_sciter_scroll_event *result)
+{
+    *result = {};
+    return view ? view->ops->scroll(view, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_gesture(const xl_sciter_event_view *view, xl_sciter_gesture_event *result)
+{
+    *result = {};
+    return view ? view->ops->gesture(view, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_legacy_gesture(const xl_sciter_event_view *view, xl_sciter_legacy_gesture_event *result)
+{
+    *result = {};
+    return view ? view->ops->legacy_gesture(view, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_exchange(const xl_sciter_event_view *view, xl_sciter_exchange_event *result)
+{
+    *result = {};
+    return view ? view->ops->exchange(view, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_mouse_cursor(const xl_sciter_event_view *view, unsigned cursor)
+{
+    return view ? view->ops->mouse_cursor(view, cursor) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_focus_cancel(const xl_sciter_event_view *view, int cancel)
+{
+    return view ? view->ops->focus_cancel(view, cancel != 0) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_exchange_mode(const xl_sciter_event_view *view, unsigned mode)
+{
+    return view ? view->ops->exchange_mode(view, mode) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_dragging(const xl_sciter_event_view *view, void **result)
+{
+    *result = nullptr;
+    return view ? view->ops->dragging(view, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_traverse_mouse(void *element, xl_sciter_mouse_event event, void *dragging, int *handled)
+{
+    auto *target = static_cast<SciterDomHandle *>(element);
+    auto *dragged = static_cast<SciterDomHandle *>(dragging);
+    *handled = 0;
+    if (!target) return XL_SCITER_CLOSED;
+    if (dragged && target->ops != dragged->ops) return XL_SCITER_WRONG_ENGINE;
+    return target->ops->events->traverse_mouse(element, event, dragging, handled);
+}
+
+XL_EXPORT int xl_sciter_event_traverse_key(void *element, xl_sciter_key_event event, int *handled)
+{
+    auto *target = static_cast<SciterDomHandle *>(element);
+    *handled = 0;
+    return target ? target->ops->events->traverse_key(element, event, handled) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_fire(void *element, unsigned command, void *source, uintptr_t reason, const char *name,
+                                   size_t name_length, int has_name, void *data, int post, int *handled)
+{
+    auto *target = static_cast<SciterDomHandle *>(element);
+    auto *origin = static_cast<SciterDomHandle *>(source);
+    auto *value = static_cast<SciterValue *>(data);
+    *handled = 0;
+    if (!target) return XL_SCITER_CLOSED;
+    const auto *events = target->ops->events;
+    if ((origin && target->ops != origin->ops) || (value && value->ops != events->engine))
+        return XL_SCITER_WRONG_ENGINE;
+    return events->fire(element, command, source, reason, name, name_length, has_name, value, post, handled);
+}

@@ -278,21 +278,47 @@ int event_listener(const xl_sciter_event_view *view, void **result)
     return hold_dom(static_cast<Window *>(view->window), static_cast<HELEMENT>(view->listener), result);
 }
 
-template<auto member>
-int event_behavior_element(const xl_sciter_event_view *view, void **result)
+template<unsigned group, typename Payload>
+Payload *event_payload(const xl_sciter_event_view *view)
 {
-    const auto *event = behavior_payload(view);
-    if (!event) return SCDOM_INVALID_PARAMETER;
-    return hold_dom(static_cast<Window *>(view->window), event->*member, result);
+    return view->group == group ? static_cast<Payload *>(view->payload) : nullptr;
+}
+
+int event_target(const xl_sciter_event_view *view, void **result)
+{
+    HELEMENT target = nullptr;
+    if (!view->payload) return SCDOM_INVALID_PARAMETER;
+    switch (view->group) {
+    case HANDLE_BEHAVIOR_EVENT: target = behavior_payload(view)->heTarget; break;
+    case HANDLE_MOUSE: target = static_cast<const MOUSE_PARAMS *>(view->payload)->target; break;
+    case HANDLE_KEY: target = static_cast<const KEY_PARAMS *>(view->payload)->target; break;
+    case HANDLE_FOCUS: target = static_cast<const FOCUS_PARAMS *>(view->payload)->target; break;
+    case HANDLE_SCROLL: target = static_cast<const SCROLL_PARAMS *>(view->payload)->target; break;
+    case HANDLE_GESTURE: target = static_cast<const GESTURE_PARAMS *>(view->payload)->target; break;
+    case HANDLE_EXCHANGE: target = static_cast<const EXCHANGE_PARAMS *>(view->payload)->target; break;
+    default: return SCDOM_INVALID_PARAMETER;
+    }
+    return hold_dom(static_cast<Window *>(view->window), target, result);
+}
+
+int event_source(const xl_sciter_event_view *view, void **result)
+{
+    HELEMENT source;
+    if (const auto *event = behavior_payload(view)) source = event->he;
+    else if (const auto *exchange = event_payload<HANDLE_EXCHANGE, EXCHANGE_PARAMS>(view)) source = exchange->source;
+    else return SCDOM_INVALID_PARAMETER;
+    return hold_dom(static_cast<Window *>(view->window), source, result);
 }
 
 int event_copy_data(const xl_sciter_event_view *view, SciterValue **result)
 {
-    const auto *event = behavior_payload(view);
-    if (!event) return SCDOM_INVALID_PARAMETER;
+    const VALUE *data;
+    if (const auto *event = behavior_payload(view)) data = &event->data;
+    else if (const auto *exchange = event_payload<HANDLE_EXCHANGE, EXCHANGE_PARAMS>(view)) data = &exchange->data;
+    else return SCDOM_INVALID_PARAMETER;
     auto *window = static_cast<Window *>(view->window);
     return create_value(window, result, [&](VALUE *owned) {
-        return static_cast<int>(window->api->ValueCopy(owned, reinterpret_cast<const VALUE *>(&event->data)));
+        return static_cast<int>(window->api->ValueCopy(owned, data));
     });
 }
 
@@ -342,6 +368,8 @@ int event_post(void *opaque, unsigned command, void *source, uintptr_t reason)
     });
 }
 
+#include "sciter_event_payloads.inc"
+
 const SciterEventOperations event_operations = {
     prepare_window_event,
     prepare_element_event,
@@ -355,11 +383,26 @@ const SciterEventOperations event_operations = {
     event_behavior,
     event_timer_id,
     event_listener,
-    event_behavior_element<&BEHAVIOR_EVENT_PARAMS::heTarget>,
-    event_behavior_element<&BEHAVIOR_EVENT_PARAMS::he>,
+    event_target,
+    event_source,
     event_copy_data,
     event_behavior_name,
     event_set_timer,
     event_send,
-    event_post
+    event_post,
+    event_mouse,
+    event_key,
+    event_focus,
+    event_scroll,
+    event_gesture,
+    event_legacy_gesture,
+    event_exchange,
+    set_event_field<HANDLE_MOUSE, MOUSE_PARAMS, &MOUSE_PARAMS::cursor_type, unsigned>,
+    set_event_field<HANDLE_FOCUS, FOCUS_PARAMS, &FOCUS_PARAMS::cancel, int>,
+    set_event_field<HANDLE_EXCHANGE, EXCHANGE_PARAMS, &EXCHANGE_PARAMS::mode, unsigned>,
+    event_dragging,
+    traverse_mouse_event,
+    traverse_key_event,
+    fire_behavior_event,
+    &SCITER_OPERATIONS
 };

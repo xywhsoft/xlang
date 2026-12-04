@@ -306,6 +306,14 @@ export class Element
         return status, result
     end
 
+    static func fromEventDragging(EventView view) as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _eventDragging(view)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
     static func setWindowHighlight(_WindowHandle? window, Element? element) as c_int
         if element == null then return _domSetHighlighted(window, null) end
         if element.handle == null then return CLOSED end
@@ -536,6 +544,30 @@ export class Element
             if origin == null then return CLOSED end
         end
         return _postElementEvent(self.handle, sequence, origin, reason)
+    end
+
+    func fireEvent(c_uint command, Element? source=null, c_uintptr reason=0, string? name=null, Value? data=null, bool post=false) as (c_int,bool)
+        _DomHandle? origin = null
+        if source != null then
+            origin = source.handle
+            if origin == null then return CLOSED, false end
+        end
+        return Value.fireElementEvent(self.handle, command, origin, reason, name, data, post)
+    end
+
+    func traverseMouse(MouseEvent data, Element? dragging=null) as (c_int,bool)
+        _DomHandle? dragged = null
+        if dragging != null then
+            dragged = dragging.handle
+            if dragged == null then return CLOSED, false end
+        end
+        auto status, handled = _traverseMouse(self.handle, data, dragged)
+        return status, handled != 0
+    end
+
+    func traverseKey(KeyEvent data) as (c_int,bool)
+        auto status, handled = _traverseKey(self.handle, data)
+        return status, handled != 0
     end
 
     func asNode() as (c_int,DomNode?)

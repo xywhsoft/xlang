@@ -1,9 +1,77 @@
+export extern "xl_sciter_mouse_event" struct MouseEvent @header("sciter_events_abi.h")
+    c_uint command
+    c_int x
+    c_int y
+    c_int view_x
+    c_int view_y
+    c_uint buttons
+    c_uint modifiers
+    c_uint cursor
+    c_int on_icon
+    c_uint dragging_mode
+end
+
+export extern "xl_sciter_key_event" struct KeyEvent @header("sciter_events_abi.h")
+    c_uint command
+    c_uint key_code
+    c_uint modifiers
+end
+
+export extern "xl_sciter_focus_event" struct FocusEvent @header("sciter_events_abi.h")
+    c_uint command
+    c_uint cause
+    c_int cancel
+end
+
+export extern "xl_sciter_scroll_event" struct ScrollEvent @header("sciter_events_abi.h")
+    c_uint command
+    c_int position
+    c_int vertical
+    c_uint source
+    c_uint reason
+end
+
+export extern "xl_sciter_gesture_event" struct GestureEvent @header("sciter_events_abi.h")
+    c_uint command
+    c_int x
+    c_int y
+    c_int view_x
+    c_int view_y
+end
+
+export extern "xl_sciter_legacy_gesture_event" struct LegacyGestureDetails @header("sciter_events_abi.h")
+    c_uint flags
+    c_uint delta_time
+    c_int delta_x
+    c_int delta_y
+    c_double delta_value
+end
+
+export extern "xl_sciter_exchange_event" struct ExchangeEvent @header("sciter_events_abi.h")
+    c_uint command
+    c_int x
+    c_int y
+    c_int view_x
+    c_int view_y
+    c_uint mode
+end
+
 export extern "const xl_sciter_event_view*" class EventView @header("sciter_events_abi.h") @lifetime("callback")
     native point handle
     extern "xl_sciter_event_group" @no_raise func group() as c_uint
     extern "xl_sciter_event_initialization" @no_raise @c_outputs(-1,1) func initialization() as (c_int,c_uint)
     extern "xl_sciter_event_behavior" @no_raise @c_outputs(-1,1,2) func behavior() as (c_int,c_uint,c_uintptr)
     extern "xl_sciter_event_timer_id" @no_raise @c_outputs(-1,1) func timerId() as (c_int,c_uintptr)
+    extern "xl_sciter_event_mouse" @no_raise @c_outputs(-1,1) func mouse() as (c_int,MouseEvent)
+    extern "xl_sciter_event_key" @no_raise @c_outputs(-1,1) func key() as (c_int,KeyEvent)
+    extern "xl_sciter_event_focus" @no_raise @c_outputs(-1,1) func focus() as (c_int,FocusEvent)
+    extern "xl_sciter_event_scroll" @no_raise @c_outputs(-1,1) func scroll() as (c_int,ScrollEvent)
+    extern "xl_sciter_event_gesture" @no_raise @c_outputs(-1,1) func gesture() as (c_int,GestureEvent)
+    extern "xl_sciter_event_legacy_gesture" @no_raise @c_outputs(-1,1) func legacyGesture() as (c_int,LegacyGestureDetails)
+    extern "xl_sciter_event_exchange" @no_raise @c_outputs(-1,1) func exchange() as (c_int,ExchangeEvent)
+    extern "xl_sciter_event_mouse_cursor" @no_raise func setMouseCursor(c_uint cursor) as c_int
+    extern "xl_sciter_event_focus_cancel" @no_raise func setFocusCancel(c_int cancel) as c_int
+    extern "xl_sciter_event_exchange_mode" @no_raise func setExchangeMode(c_uint mode) as c_int
 end
 
 export typedef EventHandler = func(EventView) as c_int
@@ -23,6 +91,10 @@ extern "xl_sciter_event_behavior_name" @header("sciter_events_abi.h") @no_raise 
 extern "xl_sciter_event_set_timer" @header("sciter_events_abi.h") @no_raise func _setElementTimer(_DomHandle? element, c_uint milliseconds, c_uintptr timerId) as c_int
 extern "xl_sciter_event_send" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,4) func _sendElementEvent(_DomHandle? element, c_uint sequence, _DomHandle? source, c_uintptr reason) as (c_int,c_int)
 extern "xl_sciter_event_post" @header("sciter_events_abi.h") @no_raise func _postElementEvent(_DomHandle? element, c_uint sequence, _DomHandle? source, c_uintptr reason) as c_int
+extern "xl_sciter_event_dragging" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,1) func _eventDragging(EventView view) as (c_int,_DomHandle?)
+extern "xl_sciter_event_traverse_mouse" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,3) func _traverseMouse(_DomHandle? element, MouseEvent data, _DomHandle? dragging) as (c_int,c_int)
+extern "xl_sciter_event_traverse_key" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,2) func _traverseKey(_DomHandle? element, KeyEvent data) as (c_int,c_int)
+extern "xl_sciter_event_fire" @header("sciter_events_abi.h") @no_raise @c_span(4,"const char*","size_t") @c_outputs(-1,9) func _fireElementEvent(_DomHandle? element, c_uint command, _DomHandle? source, c_uintptr reason, string name, c_int hasName, point payload, c_int post) as (c_int,c_int)
 
 export const c_uint HANDLE_INITIALIZATION = 0
 export const c_uint HANDLE_MOUSE = 0x0001
@@ -48,6 +120,239 @@ export const c_uint BEHAVIOR_ATTACH = 1
 export const c_uint SINKING = 0x8000
 export const c_uint HANDLED = 0x10000
 export const c_uint FIRST_APPLICATION_EVENT_CODE = 0x100
+
+export const c_uint BUBBLING = 0
+
+export const c_uint MAIN_MOUSE_BUTTON = 1
+export const c_uint PROP_MOUSE_BUTTON = 2
+export const c_uint MIDDLE_MOUSE_BUTTON = 4
+
+export const c_uint KEYBOARD_STATE_LSHIFT = 1 // standard SDK
+export const c_uint KEYBOARD_STATE_RSHIFT = 2 // standard SDK
+export const c_uint KEYBOARD_STATE_LCONTROL = 0x40 // standard SDK
+export const c_uint KEYBOARD_STATE_RCONTROL = 0x80 // standard SDK
+export const c_uint KEYBOARD_STATE_LALT = 0x100 // standard SDK
+export const c_uint KEYBOARD_STATE_RALT = 0x200 // standard SDK
+export const c_uint KEYBOARD_STATE_LCOMMAND = 0x400 // standard SDK
+export const c_uint KEYBOARD_STATE_RCOMMAND = 0x800 // standard SDK
+export const c_uint KEYBOARD_STATE_NUM = 0x1000 // standard SDK
+export const c_uint KEYBOARD_STATE_CAPS = 0x2000 // standard SDK
+export const c_uint KEYBOARD_STATE_MODE = 0x4000 // standard SDK
+export const c_uint KEYBOARD_STATE_CONTROL = 0xc0 // standard SDK
+export const c_uint KEYBOARD_STATE_SHIFT = 3 // standard SDK
+export const c_uint KEYBOARD_STATE_ALT = 0x300 // standard SDK
+export const c_uint KEYBOARD_STATE_COMMAND = 0xc00 // standard SDK
+export const c_uint CONTROL_KEY_PRESSED = 1 // classic SDK
+export const c_uint SHIFT_KEY_PRESSED = 2 // classic SDK
+export const c_uint ALT_KEY_PRESSED = 4 // classic SDK
+
+export const c_uint NO_DRAGGING = 0
+export const c_uint DRAGGING_MOVE = 1
+export const c_uint DRAGGING_COPY = 2
+
+export const c_uint MOUSE_ENTER = 0
+export const c_uint MOUSE_LEAVE = 1
+export const c_uint MOUSE_MOVE = 2
+export const c_uint MOUSE_UP = 3
+export const c_uint MOUSE_DOWN = 4
+export const c_uint MOUSE_DCLICK = 5
+export const c_uint MOUSE_WHEEL = 6
+export const c_uint MOUSE_TICK = 7
+export const c_uint MOUSE_IDLE = 8
+export const c_uint DROP = 9
+export const c_uint DRAG_ENTER = 0xa
+export const c_uint DRAG_LEAVE = 0xb
+export const c_uint DRAG_REQUEST = 0xc
+export const c_uint MOUSE_TCLICK = 0xf
+export const c_uint MOUSE_DRAG_REQUEST = 0xfe
+export const c_uint MOUSE_CLICK = 0xff
+export const c_uint DRAGGING = 0x100
+export const c_uint MOUSE_HIT_TEST = 0xffe
+export const c_uint MOUSE_TOUCH_START = 0xfc // classic SDK
+export const c_uint MOUSE_TOUCH_END = 0xfd // classic SDK
+
+export const c_uint CURSOR_ARROW = 0
+export const c_uint CURSOR_IBEAM = 1
+export const c_uint CURSOR_WAIT = 2
+export const c_uint CURSOR_CROSS = 3
+export const c_uint CURSOR_UPARROW = 4
+export const c_uint CURSOR_SIZENWSE = 5
+export const c_uint CURSOR_SIZENESW = 6
+export const c_uint CURSOR_SIZEWE = 7
+export const c_uint CURSOR_SIZENS = 8
+export const c_uint CURSOR_SIZEALL = 9
+export const c_uint CURSOR_NO = 0xa
+export const c_uint CURSOR_APPSTARTING = 0xb
+export const c_uint CURSOR_HELP = 0xc
+export const c_uint CURSOR_HAND = 0xd
+export const c_uint CURSOR_DRAG_MOVE = 0xe
+export const c_uint CURSOR_DRAG_COPY = 0xf
+
+export const c_uint KEY_DOWN = 0
+export const c_uint KEY_UP = 1
+export const c_uint KEY_CHAR = 2
+
+export const c_uint FOCUS_OUT = 0
+export const c_uint FOCUS_IN = 1
+export const c_uint FOCUS_GOT = 2
+export const c_uint FOCUS_LOST = 3
+export const c_uint FOCUS_REQUEST = 4
+export const c_uint FOCUS_ADVANCE_REQUEST = 5
+
+export const c_uint FOCUS_RQ_NEXT = 0
+export const c_uint FOCUS_RQ_PREV = 1
+export const c_uint FOCUS_RQ_HOME = 2
+export const c_uint FOCUS_RQ_END = 3
+export const c_uint FOCUS_RQ_LEFT = 4
+export const c_uint FOCUS_RQ_RIGHT = 5
+export const c_uint FOCUS_RQ_UP = 6
+export const c_uint FOCUS_RQ_DOWN = 7
+export const c_uint FOCUS_RQ_FIRST = 8
+export const c_uint FOCUS_RQ_LAST = 9
+export const c_uint FOCUS_RQ_END_REACHED = 0x8000
+
+export const c_uint SCROLL_HOME = 0
+export const c_uint SCROLL_END = 1
+export const c_uint SCROLL_STEP_PLUS = 2
+export const c_uint SCROLL_STEP_MINUS = 3
+export const c_uint SCROLL_PAGE_PLUS = 4
+export const c_uint SCROLL_PAGE_MINUS = 5
+export const c_uint SCROLL_POS = 6
+export const c_uint SCROLL_SLIDER_RELEASED = 7
+export const c_uint SCROLL_CORNER_PRESSED = 8
+export const c_uint SCROLL_CORNER_RELEASED = 9
+export const c_uint SCROLL_SLIDER_PRESSED = 0xa
+export const c_uint SCROLL_ANIMATION_START = 0xb
+export const c_uint SCROLL_ANIMATION_END = 0xc
+
+export const c_uint SCROLL_SOURCE_UNKNOWN = 0
+export const c_uint SCROLL_SOURCE_KEYBOARD = 1
+export const c_uint SCROLL_SOURCE_SCROLLBAR = 2
+export const c_uint SCROLL_SOURCE_ANIMATOR = 3
+export const c_uint SCROLL_SOURCE_WHEEL = 4
+
+export const c_uint SCROLLBAR_BASE = 0
+export const c_uint SCROLLBAR_PLUS = 1
+export const c_uint SCROLLBAR_MINUS = 2
+export const c_uint SCROLLBAR_SLIDER = 3
+export const c_uint SCROLLBAR_PAGE_MINUS = 4
+export const c_uint SCROLLBAR_PAGE_PLUS = 5
+export const c_uint SCROLLBAR_CORNER = 6
+
+export const c_uint GESTURE_START = 0 // classic SDK
+export const c_uint GESTURE_MOVE = 1 // classic SDK
+export const c_uint GESTURE_END = 2 // classic SDK
+export const c_uint GESTURE_PAN = 3 // classic SDK
+export const c_uint GESTURE_ZOOM = 4 // classic SDK
+export const c_uint GESTURE_ROTATE = 5 // classic SDK
+export const c_uint GESTURE_TAP1 = 6 // classic SDK
+export const c_uint GESTURE_TAP2 = 7 // classic SDK
+export const c_uint GESTURE_DOUBLE_TAP = 8 // classic SDK
+
+export const c_uint GESTURE_STATE_BEGIN = 1 // classic SDK
+export const c_uint GESTURE_STATE_INERTIA = 2 // classic SDK
+export const c_uint GESTURE_STATE_END = 4 // classic SDK
+
+export const c_uint GESTURE_FLAG_ZOOM = 1 // classic SDK
+export const c_uint GESTURE_FLAG_ROTATE = 2 // classic SDK
+export const c_uint GESTURE_FLAG_PAN_VERTICAL = 4 // classic SDK
+export const c_uint GESTURE_FLAG_PAN_HORIZONTAL = 8 // classic SDK
+export const c_uint GESTURE_FLAG_TAP1 = 0x10 // classic SDK
+export const c_uint GESTURE_FLAG_TAP2 = 0x20 // classic SDK
+export const c_uint GESTURE_FLAG_PAN_WITH_GUTTER = 0x4000 // classic SDK
+export const c_uint GESTURE_FLAG_PAN_WITH_INERTIA = 0x8000 // classic SDK
+export const c_uint GESTURE_FLAGS_ALL = 0xffff // classic SDK
+
+export const c_uint X_DRAG_ENTER = 0
+export const c_uint X_DRAG_LEAVE = 1
+export const c_uint X_DRAG = 2
+export const c_uint X_DROP = 3
+export const c_uint X_PASTE = 4
+export const c_uint X_DRAG_REQUEST = 5
+export const c_uint X_DRAG_CANCEL = 6
+export const c_uint X_WILL_ACCEPT_DROP = 7
+
+export const c_uint DD_MODE_NONE = 0
+export const c_uint DD_MODE_COPY = 1
+export const c_uint DD_MODE_MOVE = 2
+export const c_uint DD_MODE_COPY_OR_MOVE = 3
+export const c_uint DD_MODE_LINK = 4
+
+export const c_uint CONTENT_ADDED = 1
+export const c_uint CONTENT_REMOVED = 2
+
+export const c_uint BUTTON_CLICK = 0
+export const c_uint BUTTON_PRESS = 1
+export const c_uint VALUE_CHANGED = 2 // standard SDK
+export const c_uint VALUE_CHANGING = 3 // standard SDK
+export const c_uint SELECTION_CHANGED = 5 // standard SDK
+export const c_uint SELECTION_CHANGING = 0xc // standard SDK
+export const c_uint POPUP_REQUEST = 7
+export const c_uint POPUP_READY = 8
+export const c_uint POPUP_DISMISSED = 9
+export const c_uint MENU_ITEM_ACTIVE = 0xa
+export const c_uint MENU_ITEM_CLICK = 0xb
+export const c_uint CONTEXT_MENU_REQUEST = 0x10
+export const c_uint VISUAL_STATUS_CHANGED = 0x11
+export const c_uint DISABLED_STATUS_CHANGED = 0x12
+export const c_uint POPUP_DISMISSING = 0x13
+export const c_uint CONTENT_CHANGED = 0x15
+export const c_uint HYPERLINK_CLICK = 0x80
+export const c_uint ELEMENT_COLLAPSED = 0x90
+export const c_uint ELEMENT_EXPANDED = 0x91
+export const c_uint ACTIVATE_CHILD = 0x92
+export const c_uint FORM_SUBMIT = 0x96
+export const c_uint FORM_RESET = 0x97
+export const c_uint DOCUMENT_COMPLETE = 0x98
+export const c_uint HISTORY_PUSH = 0x99
+export const c_uint HISTORY_DROP = 0x9a
+export const c_uint HISTORY_PRIOR = 0x9b
+export const c_uint HISTORY_NEXT = 0x9c
+export const c_uint HISTORY_STATE_CHANGED = 0x9d
+export const c_uint CLOSE_POPUP = 0x9e
+export const c_uint REQUEST_TOOLTIP = 0x9f
+export const c_uint ANIMATION = 0xa0
+export const c_uint TRANSITION = 0xa1
+export const c_uint SWIPE = 0xb0
+export const c_uint DOCUMENT_CREATED = 0xc0
+export const c_uint DOCUMENT_CLOSE_REQUEST = 0xc1
+export const c_uint DOCUMENT_CLOSE = 0xc2
+export const c_uint DOCUMENT_READY = 0xc3
+export const c_uint DOCUMENT_PARSED = 0xc4
+export const c_uint DOCUMENT_CLOSING = 0xc6
+export const c_uint CONTAINER_CLOSE_REQUEST = 0xc7
+export const c_uint CONTAINER_CLOSING = 0xc8
+export const c_uint VIDEO_INITIALIZED = 0xd1
+export const c_uint VIDEO_STARTED = 0xd2
+export const c_uint VIDEO_STOPPED = 0xd3
+export const c_uint VIDEO_BIND_RQ = 0xd4
+export const c_uint VIDEO_SOURCE_CREATED = 0xd5 // standard SDK
+export const c_uint VIDEO_FRAME_REQUEST = 0xd8
+export const c_uint PAGINATION_STARTS = 0xe0
+export const c_uint PAGINATION_PAGE = 0xe1
+export const c_uint PAGINATION_ENDS = 0xe2
+export const c_uint CUSTOM = 0xf0
+export const c_uint EGL_RENDER = 0x20 // standard SDK
+export const c_uint BUTTON_STATE_CHANGED = 2 // classic SDK
+export const c_uint EDIT_VALUE_CHANGING = 3 // classic SDK
+export const c_uint EDIT_VALUE_CHANGED = 4 // classic SDK
+export const c_uint SELECT_SELECTION_CHANGED = 5 // classic SDK
+export const c_uint SELECT_VALUE_CHANGED = 6 // classic SDK
+export const c_uint SELECT_STATE_CHANGED = 6 // classic SDK
+export const c_uint CLICK = 0x16 // classic SDK
+export const c_uint CHANGE = 0x17 // classic SDK
+export const c_uint UI_STATE_CHANGED = 0x95 // classic SDK
+
+export const c_uint BY_MOUSE_CLICK = 0
+export const c_uint BY_KEY_CLICK = 1
+export const c_uint SYNTHESIZED = 2
+export const c_uint BY_MOUSE_ON_ICON = 3
+
+export const c_uint BY_INS_CHAR = 0
+export const c_uint BY_INS_CHARS = 1
+export const c_uint BY_DEL_CHAR = 2
+export const c_uint BY_DEL_CHARS = 3
+export const c_uint BY_UNDO_REDO = 4
 
 export func eventName(EventView view) as (c_int,string?)
     auto status, data, length = _eventName(view)

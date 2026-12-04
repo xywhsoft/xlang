@@ -28,6 +28,22 @@ struct SciterEventOperations {
     int (*set_timer)(void *element, unsigned milliseconds, uintptr_t timer_id);
     int (*send)(void *element, unsigned command, void *source, uintptr_t reason, int *handled);
     int (*post)(void *element, unsigned command, void *source, uintptr_t reason);
+    int (*mouse)(const xl_sciter_event_view *view, xl_sciter_mouse_event *result);
+    int (*key)(const xl_sciter_event_view *view, xl_sciter_key_event *result);
+    int (*focus)(const xl_sciter_event_view *view, xl_sciter_focus_event *result);
+    int (*scroll)(const xl_sciter_event_view *view, xl_sciter_scroll_event *result);
+    int (*gesture)(const xl_sciter_event_view *view, xl_sciter_gesture_event *result);
+    int (*legacy_gesture)(const xl_sciter_event_view *view, xl_sciter_legacy_gesture_event *result);
+    int (*exchange)(const xl_sciter_event_view *view, xl_sciter_exchange_event *result);
+    int (*mouse_cursor)(const xl_sciter_event_view *view, unsigned cursor);
+    int (*focus_cancel)(const xl_sciter_event_view *view, int cancel);
+    int (*exchange_mode)(const xl_sciter_event_view *view, unsigned mode);
+    int (*dragging)(const xl_sciter_event_view *view, void **result);
+    int (*traverse_mouse)(void *element, xl_sciter_mouse_event event, void *dragging, int *handled);
+    int (*traverse_key)(void *element, xl_sciter_key_event event, int *handled);
+    int (*fire)(void *element, unsigned command, void *source, uintptr_t reason,
+                const char *name, size_t name_length, int has_name, SciterValue *data, int post, int *handled);
+    const SciterOperations *engine;
 };
 
 struct SciterEventSubscription {
@@ -39,7 +55,7 @@ struct xl_sciter_event_view {
     void *window;
     void *listener;
     unsigned group;
-    const void *payload;
+    void *payload;
 };
 
 struct SciterDomOperations {

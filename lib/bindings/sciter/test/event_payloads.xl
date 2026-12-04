@@ -1,0 +1,177 @@
+import sciter
+
+const c_uintptr REASON = 4294967313
+
+class Match
+    sciter.Element? element
+end
+
+func selected(sciter.Window window, string selector) as sciter.Element
+    auto rootStatus, root = window.rootElement()
+    if rootStatus != sciter.SCDOM_OK or root == null then throw RuntimeError "Expected document root" end
+    auto observed = Match()
+    auto result = root.select(selector, func(sciter.ElementView view) as c_int
+        auto status, element = sciter.Element.retain(view)
+        assert status == sciter.SCDOM_OK
+        observed.element = element
+        return 1
+    end)
+    root.close()
+    auto element = observed.element
+    if result != sciter.SCDOM_OK or element == null then throw RuntimeError "Expected event target" end
+    return element
+end
+
+class Observed
+    int mouse
+    int key
+    int focus
+    int focusWrites
+    int named
+    bool cancelFocus
+end
+
+func checkInput(sciter.Window window, bool classic)
+    auto target = selected(window, "#target")
+    auto other = selected(window, "#other")
+    auto box = selected(window, "#box")
+    auto targetUidStatus, targetUid = target.uid()
+    assert targetUidStatus == sciter.SCDOM_OK
+    assert box.update(true) == sciter.SCDOM_OK
+    c_uint mouseMods = classic ? sciter.SHIFT_KEY_PRESSED : sciter.KEYBOARD_STATE_RCONTROL
+    c_uint keyMods = classic ? sciter.ALT_KEY_PRESSED : sciter.KEYBOARD_STATE_LALT
+    auto observed = Observed()
+    auto status, handle = window.subscribe(func(sciter.EventView event) as c_int
+        if event.group() == sciter.HANDLE_MOUSE then
+            auto result, mouse = event.mouse()
+            assert result == sciter.SCDOM_OK
+            if (mouse.command & ~(sciter.SINKING | sciter.HANDLED)) != sciter.MOUSE_MOVE then return 0 end
+            assert mouse.view_x == 41 and mouse.view_y == -45
+            assert mouse.buttons == sciter.MAIN_MOUSE_BUTTON and mouse.modifiers == mouseMods
+            auto targetStatus, element = sciter.Element.fromEventTarget(event)
+            if targetStatus != sciter.SCDOM_OK or element == null then throw RuntimeError "Expected mouse target" end
+            auto uidStatus, uid = element.uid()
+            assert uidStatus == sciter.SCDOM_OK and uid == targetUid
+            auto draggedStatus, dragged = sciter.Element.fromEventDragging(event)
+            assert draggedStatus == sciter.SCDOM_OK and dragged == null
+            assert event.setMouseCursor(sciter.CURSOR_HELP) == sciter.SCDOM_OK
+            auto refreshedStatus, refreshed = event.mouse()
+            assert refreshedStatus == sciter.SCDOM_OK and refreshed.cursor == sciter.CURSOR_HELP
+            auto wrong, wrongKey = event.key()
+            assert wrong == sciter.SCDOM_INVALID_PARAMETER and wrongKey.key_code == 0
+            observed.mouse += 1
+            return 1
+        end
+        if event.group() == sciter.HANDLE_KEY then
+            auto result, key = event.key()
+            assert result == sciter.SCDOM_OK
+            if (key.command & ~(sciter.SINKING | sciter.HANDLED)) == sciter.KEY_DOWN then
+                assert key.key_code == 0x44 and key.modifiers == keyMods
+                observed.key += 1
+                return 1
+            end
+        end
+        if event.group() == sciter.HANDLE_FOCUS then
+            auto result, focus = event.focus()
+            assert result == sciter.SCDOM_OK
+            auto command = focus.command & ~(sciter.SINKING | sciter.HANDLED)
+            if observed.cancelFocus and command == sciter.FOCUS_REQUEST then
+                assert event.setFocusCancel(1) == sciter.SCDOM_OK
+                auto changed, state = event.focus()
+                assert changed == sciter.SCDOM_OK and state.cancel == 1
+                observed.focusWrites += 1
+            end
+            observed.focus += 1
+        end
+        return 0
+    end, sciter.HANDLE_MOUSE | sciter.HANDLE_KEY | sciter.HANDLE_FOCUS)
+    if status != sciter.SCDOM_OK or handle == null then throw RuntimeError "Expected input subscription" end
+
+    sciter.MouseEvent mouse
+    mouse.command = sciter.MOUSE_MOVE
+    mouse.view_x = 41
+    mouse.view_y = -45
+    mouse.buttons = sciter.MAIN_MOUSE_BUTTON
+    mouse.modifiers = mouseMods
+    mouse.cursor = sciter.CURSOR_IBEAM
+    auto mouseStatus, mouseHandled = target.traverseMouse(mouse)
+    assert mouseStatus == sciter.SCDOM_OK and mouseHandled and observed.mouse == 2, "mouse route"
+
+    sciter.KeyEvent key
+    key.command = sciter.KEY_DOWN
+    key.key_code = 0x44
+    key.modifiers = keyMods
+    auto keyStatus, keyHandled = target.traverseKey(key)
+    assert keyStatus == sciter.SCDOM_OK and keyHandled and observed.key == 2, "key route"
+
+    assert target.setState(sciter.STATE_FOCUS) == sciter.SCDOM_OK
+    observed.cancelFocus = true
+    assert other.setState(sciter.STATE_FOCUS) == sciter.SCDOM_OK
+    assert observed.focus > 0 and observed.focusWrites > 0, "focus route"
+    assert handle.close() == sciter.SCDOM_OK
+end
+
+func checkNamed(sciter.Window window, sciter.Window foreign)
+    auto target = selected(window, "#target")
+    auto source = selected(window, "#other")
+    auto targetUidStatus, targetUid = target.uid()
+    auto sourceUidStatus, sourceUid = source.uid()
+    assert targetUidStatus == sciter.SCDOM_OK and sourceUidStatus == sciter.SCDOM_OK and targetUid != sourceUid
+    auto status, payload = window.newValue()
+    if status != sciter.HV_OK or payload == null then throw RuntimeError "Expected Sciter value" end
+    assert payload.setText("载荷 🚀") == sciter.HV_OK
+    auto otherStatus, foreignValue = foreign.newValue()
+    if otherStatus != sciter.HV_OK or foreignValue == null then throw RuntimeError "Expected foreign Sciter value" end
+    auto observed = Observed()
+    auto subscribed, handle = target.subscribe(func(sciter.EventView event) as c_int
+        if event.group() != sciter.HANDLE_BEHAVIOR_EVENT then return 0 end
+        auto code, command, reason = event.behavior()
+        assert code == sciter.SCDOM_OK
+        if (command & ~(sciter.SINKING | sciter.HANDLED)) != sciter.CUSTOM then return 0 end
+        assert reason == REASON
+        assert payload.setText("retained") == sciter.BUSY
+        auto nameStatus, name = sciter.eventName(event)
+        if nameStatus != sciter.SCDOM_OK or name == null then throw RuntimeError "Expected custom event name" end
+        assert name == "自定义🚀"
+        auto dataStatus, copied = sciter.Value.copyFromEvent(event)
+        if dataStatus != sciter.HV_OK or copied == null then throw RuntimeError "Expected copied event data" end
+        auto textStatus, value = copied.text()
+        if textStatus != sciter.HV_OK or value == null then throw RuntimeError "Expected textual event data" end
+        assert value == "载荷 🚀"
+        auto targetStatus, actualTarget = sciter.Element.fromEventTarget(event)
+        auto sourceStatus, actualSource = sciter.Element.fromEventSource(event)
+        if targetStatus != sciter.SCDOM_OK or actualTarget == null then throw RuntimeError "Expected target" end
+        if sourceStatus != sciter.SCDOM_OK or actualSource == null then throw RuntimeError "Expected source" end
+        auto targetRead, targetId = actualTarget.uid()
+        auto sourceRead, sourceId = actualSource.uid()
+        assert targetRead == sciter.SCDOM_OK and targetId == targetUid
+        assert sourceRead == sciter.SCDOM_OK and sourceId == sourceUid
+        observed.named += 1
+        return 1
+    end, sciter.HANDLE_BEHAVIOR_EVENT)
+    if subscribed != sciter.SCDOM_OK or handle == null then throw RuntimeError "Expected named event listener" end
+    auto invalid, invalidHandled = target.fireEvent(sciter.CUSTOM, source, REASON, "a\0b", payload)
+    assert invalid == sciter.BAD_INPUT and not invalidHandled
+    auto wrong, wrongHandled = target.fireEvent(sciter.CUSTOM, source, REASON, "foreign", foreignValue)
+    assert wrong == sciter.WRONG_ENGINE and not wrongHandled
+    auto fired, handled = target.fireEvent(sciter.CUSTOM, source, REASON, "自定义🚀", payload)
+    assert fired == sciter.SCDOM_OK and handled and observed.named == 2
+    payload.close()
+    assert handle.close() == sciter.SCDOM_OK
+end
+
+func main(...) as int
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto classic = sciter.Window(sciter.enginePath(engines, true), true)
+    auto standard = sciter.Window(sciter.enginePath(engines, false), false)
+    string page = "<body><div id='box' style='width:180px;height:80px;overflow:scroll'><input id='target'><input id='other'><div style='height:400px'>Scroll</div></div></body>"
+    assert classic.loadHtml(page) == sciter.HV_OK and standard.loadHtml(page) == sciter.HV_OK
+    checkInput(classic, true)
+    checkInput(standard, false)
+    checkNamed(classic, standard)
+    checkNamed(standard, classic)
+    classic.close()
+    standard.close()
+    println("Sciter typed DOM event payloads ok")
+    return 0
+end

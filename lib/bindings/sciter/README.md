@@ -116,16 +116,32 @@ their captured xlang values.
 If the initialization callback fails, the owning subscription is released
 while the error is propagated to the caller.
 
-`EventView` is only valid during the callback. Read its group and, for an
-initialization, behavior or timer event, the corresponding payload.
-`Element.fromEventListener`, `fromEventTarget` and `fromEventSource`
-retain independent element references. `Value.copyFromEvent` copies the
-behavior data, and `eventName` returns the SDK name when available.
+`EventView` is only valid during the callback. Its typed readers cover
+initialization, behavior, timer, mouse, key, focus, scroll, gesture and drag
+exchange events. The standard SDK's gesture record contains coordinates.
+`legacyGesture()` reads the extra flags, time, displacement and scale or
+angle available in the classic SDK. Use `*_KEY_PRESSED` with the classic
+engine and `KEYBOARD_STATE_*` with the standard engine.
+`Element.fromEventListener`, `fromEventTarget`, `fromEventSource` and
+`fromEventDragging` retain independent element references.
+`Value.copyFromEvent` copies the behavior or drag payload, and `eventName`
+returns the SDK name when available.
 Return zero to leave normal event propagation enabled or a nonzero
 value to mark a behavior event as handled.
 
 `sendEvent` dispatches synchronously and returns whether a handler
-consumed it. `postEvent` queues delivery. `setTimer(milliseconds, timerId)`
+consumed it. `postEvent` queues delivery. `fireEvent` additionally accepts
+a name and an SDK value from the same window. Use `CUSTOM` for a named
+event and pass `post=true` to queue it. The engine retains the queued name
+and value, so callers may release them after a successful post. During
+synchronous delivery the value stays pinned and attempts to mutate it
+report `BUSY`.
+
+`traverseMouse` and `traverseKey` use the SDK's sink and bubble traversal.
+The callback can use `setMouseCursor`, `setFocusCancel` or
+`setExchangeMode` to update the corresponding native event fields.
+
+`setTimer(milliseconds, timerId)`
 uses the pointer-width timer ID. Pass zero milliseconds to cancel it.
 For timer callbacks, return zero to stop the timer.
 

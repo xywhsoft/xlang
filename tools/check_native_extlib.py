@@ -214,6 +214,8 @@ def main():
                           'test/dom_events.xl': 'Sciter DOM event subscriptions ok',
                           'test/dom_event_loop_classic.xl': 'Sciter classic DOM event loop ok',
                           'test/dom_event_loop_standard.xl': 'Sciter standard DOM event loop ok'})
+        if 'test/event_payloads.xl' in metadata['coverage']['tests']:
+            cases['test/event_payloads.xl'] = 'Sciter typed DOM event payloads ok'
     if args.name == 'leveldb':
         tests = metadata.get('coverage', {}).get('tests', [])
         if 'test/leveldb_resources.xl' in tests:

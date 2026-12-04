@@ -6,6 +6,7 @@ const c_uintptr TIMER_ID = 4294967369
 
 class Observed
     int posted
+    int named
     int timers
     bool timedOut
 end
@@ -35,16 +36,36 @@ export func checkEventLoop(bool classic)
                 assert reason == REASON
                 observed.posted += 1
             end
+            if command == sciter.CUSTOM then
+                auto nameStatus, name = sciter.eventName(event)
+                if nameStatus != sciter.SCDOM_OK or name == null then throw RuntimeError "Expected queued event name" end
+                assert name == "队列🚀"
+                auto dataStatus, data = sciter.Value.copyFromEvent(event)
+                if dataStatus != sciter.HV_OK or data == null then throw RuntimeError "Expected queued value" end
+                auto textStatus, text = data.text()
+                if textStatus != sciter.HV_OK or text == null then throw RuntimeError "Expected queued text" end
+                assert text == "原始载荷"
+                assert reason == REASON
+                observed.named += 1
+            end
         end
-        if observed.posted > 0 and observed.timers > 0 then window.close() end
+        if observed.posted > 0 and observed.named > 0 and observed.timers > 0 then window.close() end
         return 0
     end, sciter.HANDLE_TIMER | sciter.HANDLE_BEHAVIOR_EVENT)
     if status != sciter.SCDOM_OK or attached == null then throw RuntimeError "Expected active subscription" end
     assert element.postEvent(APP, element, REASON) == sciter.SCDOM_OK
+    auto valueStatus, value = window.newValue()
+    if valueStatus != sciter.HV_OK or value == null then throw RuntimeError "Expected queued value" end
+    assert value.setText("原始载荷") == sciter.HV_OK
+    auto posted, handled = element.fireEvent(sciter.CUSTOM, element, REASON, "队列" + "🚀", value, true)
+    assert posted == sciter.SCDOM_OK and not handled
+    assert value.setText("发送后修改") == sciter.HV_OK
+    value.close()
+    assert observed.named == 0
     assert observed.posted == 0
     assert element.setTimer(100, TIMER_ID) == sciter.SCDOM_OK
     assert element.setTimer(900, 1) == sciter.SCDOM_OK
     window.run()
-    assert not observed.timedOut and observed.posted == 1 and observed.timers == 1, "queued event and one-shot timer"
+    assert not observed.timedOut and observed.posted == 1 and observed.named == 1 and observed.timers == 1, "queued events and one-shot timer"
     assert not attached.active()
 end
