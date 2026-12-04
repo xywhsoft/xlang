@@ -1,0 +1,35 @@
+func inspect(string directory)
+    assert dir.glob(directory).length == 0
+    string sub = path.join(directory, "sub")
+    assert dir.create(sub)
+    assert file.touch(path.join(directory, "你.txt"))
+    assert file.touch(path.join(directory, "skip.dat"))
+    assert file.touch(path.join(sub, "a.txt"))
+
+    assert dir.glob(directory, "?.txt").length == 1
+    assert dir.glob(directory, recursive = true, pattern = "[a-z].txt").length == 1
+    assert dir.glob(directory, "sub", true, 1).length == 1
+    assert dir.glob(directory, "*.log", true, 0).length == 0
+    assert dir.glob(directory, "", true).length == 4
+
+    auto text = dir.glob(directory, "*.txt", true)
+    assert text.length == 2
+    assert file.touch(path.join(sub, "later.txt"))
+    assert text.length == 2
+    assert dir.glob(directory, "*.txt", true).length == 3
+
+    bool limited = false
+    try
+        assert dir.glob(directory, "*.txt", true, 2).length >= 0
+    catch RangeError
+        limited = true
+    end
+    assert limited
+end
+
+string directory = dir.temp("", "fs-glob-count-", "")
+try
+    inspect(directory)
+finally
+    dir.delete(directory)
+end

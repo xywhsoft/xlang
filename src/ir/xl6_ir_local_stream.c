@@ -657,10 +657,14 @@ bool xl6IrLocalDirListCountCall(
     if (!xl6IrLocalDirectCall(module, origin, call) || call->site->receiver ||
         call->site->resultType != call->target->returnType ||
         call->site->argumentCount != call->target->parameterCount) return false;
-    const XL6_IrCallTarget* native = call->target->kind == XL6_IR_CALL_TARGET_INTERNAL ?
-        xl6IrLocalScalarForwarder(module, call, "xl6_xrt_fs_dir_list") : call->target;
+    const XL6_IrCallTarget* native = call->target;
+    if (native->kind == XL6_IR_CALL_TARGET_INTERNAL) {
+        native = xl6IrLocalScalarForwarder(module, call, "xl6_xrt_fs_dir_list");
+        if (!native) native = xl6IrLocalScalarForwarder(module, call, "xl6_xrt_fs_dir_glob");
+    }
     if (!native || native->kind != XL6_IR_CALL_TARGET_EXTERN_C ||
-        native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_DIR_LIST ||
+        (native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_DIR_LIST &&
+         native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_DIR_GLOB) ||
         native->parameterCount != 4 || !native->parameterTypes) return false;
     const XL6_IrType* result = xl6IrTypeGet(&module->types, native->returnType);
     if (!result || result->collectionAbi != XL6_IR_COLLECTION_ARRAY ||

@@ -40,9 +40,9 @@ $contracts = @{
     "fs-DIR_SIZE" = @{ Symbol = "xl6_xrt_fs_dir_size"; Result = "uint64"; Parameters = @("string", "bool") }
 }
 $fixtures = @(
-    @{ Name = "xlir_process_exec_bridge"; Bridges = @(); ScalarProcess = "xl6ProcessExecV1"; ScalarResult = "string" },
-    @{ Name = "xlir_process_success_bridge"; Bridges = @(); ScalarProcess = "xl6ProcessSuccessV1"; ScalarResult = "bool" },
-    @{ Name = "xlir_process_exit_code_bridge"; Bridges = @(); ScalarProcess = "xl6ProcessExitCodeV1"; ScalarResult = "int" },
+    @{ Name = "xlir_process_exec_bridge"; Bridges = @(); ScalarProcess = @{ xl6ProcessExecV1 = "string" } },
+    @{ Name = "xlir_process_success_bridge"; Bridges = @(); ScalarProcess = @{ xl6ProcessSuccessV1 = "bool" } },
+    @{ Name = "xlir_process_exit_code_bridge"; Bridges = @(); ScalarProcess = @{ xl6ProcessExitCodeV1 = "int" } },
     @{ Name = "stdlib_process_shell_exact"; Bridges = @(); ManagedProcess = $true },
     @{ Name = "xlir_dir_list_bridge"; Bridges = @("fs-DIR_LIST") },
     @{ Name = "xlir_dir_glob_bridge"; Bridges = @("fs-DIR_GLOB") },
@@ -50,8 +50,16 @@ $fixtures = @(
     @{ Name = "xlir_dir_empty_bridge"; Bridges = @("fs-DIR_EMPTY") },
     @{ Name = "xlir_dir_count_bridge"; Bridges = @("fs-DIR_STATS") },
     @{ Name = "xlir_dir_size_bridge"; Bridges = @("fs-DIR_SIZE") },
-    @{ Name = "xlir_directory_bridge"; Bridges = @("fs-DIR_LIST", "fs-DIR_GLOB", "fs-DIR_ENTRIES", "fs-DIR_EMPTY", "fs-DIR_STATS", "fs-DIR_SIZE") },
-    @{ Name = "xlir_system_bridge_continuation"; Bridges = @("fs-DIR_LIST", "fs-DIR_ENTRIES"); ManagedProcess = $true }
+    @{
+        Name = "xlir_directory_bridge"
+        Bridges = @("fs-DIR_ENTRIES", "fs-DIR_EMPTY", "fs-DIR_STATS", "fs-DIR_SIZE")
+        DirectoryCounts = @{ xlir_fs_dir_list_count = 4; xlir_fs_dir_glob_count = 1 }
+    },
+    @{
+        Name = "xlir_system_bridge_continuation"
+        Bridges = @("fs-DIR_LIST", "fs-DIR_ENTRIES")
+        ScalarProcess = @{ xl6ProcessExecV1 = "string"; xl6ProcessSuccessV1 = "bool"; xl6ProcessExitCodeV1 = "int" }
+    }
 )
 Push-Location $Root
 try {
@@ -70,6 +78,13 @@ try {
         })
         if ((($targets.runtimeBridgeName | Sort-Object -Unique) -join ',') -cne (($fixture.Bridges | Sort-Object -Unique) -join ',')) {
             throw "$name lost operation-level directory/process selection"
+        }
+        if ($fixture.DirectoryCounts) {
+            $counts = @($module.instructions | Where-Object { $_.runtimeOpName -eq "local-dir-list-count" })
+            $expected = ($fixture.DirectoryCounts.Values | Measure-Object -Sum).Sum
+            if ($counts.Count -ne $expected -or @($counts | Where-Object {
+                $_.operandCount -ne 4 -or $_.targetSymbol -or $types[$_.type].name -ne "int"
+            }).Count) { throw "$name lost the checked scalar directory count ABI" }
         }
         foreach ($target in $targets) {
             $contract = $contracts[$target.runtimeBridgeName]
@@ -98,16 +113,18 @@ try {
             $calls = @($module.callTargets | Where-Object {
                 $_.reachability -ne "unreachable" -and $_.cName -like "xl6Process*"
             })
-            if ($calls.Count -ne 1) { throw "$name retained managed process calls" }
-            $call = $calls[0]
-            if ($call.cName -ne $fixture.ScalarProcess -or $call.kind -ne 2 -or
-                $call.runtimeBridgeName -ne "text-value" -or $call.variadicAbiName -ne "none" -or
-                $call.errorAbiName -ne "may-raise" -or $call.errorPhysicalAbiName -ne "xrt-thread-error" -or
-                $call.resultPhysicalAbiName -ne "direct" -or $types[$call.returnType].name -ne $fixture.ScalarResult -or
-                $call.parameterCount -ne 3 -or $types[$call.parameterTypes[0]].name -ne "string" -or
-                $types[$call.parameterTypes[1]].name -ne "int" -or $types[$call.parameterTypes[2]].name -ne "int" -or
-                ($call.parameterPhysicalAbis -join ',') -ne 'direct,direct,direct') {
-                throw "$name lost the checked native scalar process ABI"
+            if ((($calls.cName | Sort-Object) -join ',') -cne (($fixture.ScalarProcess.Keys | Sort-Object) -join ',')) {
+                throw "$name lost exact native scalar process selection"
+            }
+            foreach ($call in $calls) {
+                if ($call.kind -ne 2 -or $call.runtimeBridgeName -ne "text-value" -or $call.variadicAbiName -ne "none" -or
+                    $call.errorAbiName -ne "may-raise" -or $call.errorPhysicalAbiName -ne "xrt-thread-error" -or
+                    $call.resultPhysicalAbiName -ne "direct" -or $types[$call.returnType].name -ne $fixture.ScalarProcess[$call.cName] -or
+                    $call.parameterCount -ne 3 -or $types[$call.parameterTypes[0]].name -ne "string" -or
+                    $types[$call.parameterTypes[1]].name -ne "int" -or $types[$call.parameterTypes[2]].name -ne "int" -or
+                    ($call.parameterPhysicalAbis -join ',') -ne 'direct,direct,direct') {
+                    throw "$name lost the checked native scalar process ABI for $($call.cName)"
+                }
             }
         }
         if ($fixture.ManagedProcess) {
@@ -139,14 +156,27 @@ try {
             $c -match 'xl6_process_live|xl6_process_command|XL6_PROCESS_RUNTIME|xl6_xrt_process_|\bxrtProcess[A-Za-z]+\(') {
             throw "$name includes private headers or the legacy live-process runtime"
         }
-        if ($fixture.ScalarProcess -and ($c -notmatch ($fixture.ScalarProcess + '\(') -or
-            $c -match 'xrtValue\w+\(|xl6Process(?:Command|RunOptions|RunV1|Result)\w*\(')) {
-            throw "$name did not emit the direct native process call"
+        if ($fixture.ScalarProcess) {
+            foreach ($symbol in $fixture.ScalarProcess.Keys) {
+                if ($c -notmatch ($symbol + '\(')) { throw "$name did not emit $symbol" }
+            }
+            if ($c -match 'xl6Process(?:Command|RunOptions|RunV1|Result)\w*\(' -or
+                (!$fixture.Bridges -and $c -match 'xrtValue\w+\(')) {
+                throw "$name retained managed process support"
+            }
         }
         foreach ($bridge in $contracts.Keys) {
             $pattern = '\b' + $contracts[$bridge].Symbol + '\([^;{}]*\)\s*\{'
             $expected = if ($bridge -in $fixture.Bridges) { 1 } else { 0 }
             if ([regex]::Matches($c, $pattern).Count -ne $expected) { throw "$name failed isolated definition emission: $bridge" }
+        }
+        if ($fixture.DirectoryCounts) {
+            foreach ($symbol in $fixture.DirectoryCounts.Keys) {
+                $pattern = '\bprojection_ok_\d+\s*=\s*' + $symbol + '\('
+                if ([regex]::Matches($c, $pattern).Count -ne $fixture.DirectoryCounts[$symbol]) {
+                    throw "$name failed scalar directory count emission: $symbol"
+                }
+            }
         }
         $strictExe = Join-Path $outputDir "$name.strict.exe"
         $hostFile = "test\cases\xlir_generated_module_host.c"

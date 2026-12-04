@@ -32,7 +32,9 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                 return xl6IrCgenDiag(diags, module, module->instructions[i].origin,
                     "Local stream operation has no exact native ABI");
             if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT) {
-                needs->needsLocalDirListCount = 1;
+                if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_DIR_GLOB)
+                    needs->needsLocalDirGlobCount = 1;
+                else needs->needsLocalDirListCount = 1;
                 needs->needsStringRuntime = needs->needsStringViews = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_DATETIME) {
                 needs->needsLocalDateTime = 1;
