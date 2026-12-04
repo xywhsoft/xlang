@@ -1,0 +1,30 @@
+string path = "build/test/xrt_product_trim_io_memory_reader.data"
+int order = 0
+
+func prefix() as int
+    order = order * 10 + 1
+    return 2
+end
+
+func inputPath() as string
+    order = order * 10 + 2
+    return path
+end
+
+assert file.writeBytes(path, b"A\0B")
+bytes payload = io.readFile(inputPath())
+auto reader = io.fromBytes(size = prefix(), data = payload)
+assert order == 21 and reader.size() == 2
+assert file.delete(path)
+bytes head = reader.readExact(2)
+assert head == b"A\0" and reader.read(1) == b"" and reader.eof()
+reader.close()
+assert reader.closed()
+
+auto literalReader = IoReader(b"\xff\0B", 5)
+assert literalReader.readExact(3) == b"\xff\0B"
+literalReader.close()
+
+auto empty = io.fromBytes(b"")
+assert empty.size() == 0 and empty.read(1) == b""
+empty.close()

@@ -51,6 +51,8 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
         xl6OutputPuts("extern void xl6UnicodeValidatorDestroyV1(void*);\n", out);
     if (needs->needsLocalReader)
         xl6OutputPuts("extern void xl6_xrt_io_reader_destroy(void*);\n", out);
+    if (needs->needsLocalReaderSnapshot)
+        xl6OutputPuts("#include <__xl_runtime/xl6_io_reader_snapshot.h>\n", out);
     if (needs->needsLocalWriter)
         xl6OutputPuts("extern void xl6_xrt_io_writer_destroy(void*);\n", out);
     if (needs->localDigestOperations)

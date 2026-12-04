@@ -1,5 +1,6 @@
 #ifndef XL6_IO_HANDLE_H
 #define XL6_IO_HANDLE_H
+#include "xl6_io_path.h"
 /* Closed private factory provenance. Unknown/host streams are not certified.
  * contextOwner describes the ONE reference actually owned by a unique native
  * callback context; it is borrowed graph metadata, never an extra retain or a
@@ -16,4 +17,16 @@ static inline bool xl6IoContextTrace(unsigned origin,const void* stream,xrtowner
         return !owner.Data && !owner.Ops;
     return origin==XL6_IO_ORIGIN_PROCESS && owner.Data && owner.Ops && visit(owner,context);
 }
+static inline bool xlir_io_count(int64_t limit, size_t actual, size_t* size)
+{ if (limit < -1) { xrtSetErrorKind(XERR_RANGE); return false; }
+  *size = limit >= 0 && (uint64_t)limit < actual ? (size_t)limit : actual; return true; }
+
+static inline void* xlir_io_reader_take(xreader* stream)
+{ xlir_io_reader* r; xerror* error;
+  if (stream == NULL) return NULL;
+  r = (xlir_io_reader*)xrtCalloc(1, sizeof(*r));
+  if (r == NULL) { error = xrtTakeError(); (void)xrtReaderDestroy(stream);
+    xl6IoRestoreFailure(error); return NULL; }
+  r->stream = stream; r->origin=XL6_IO_ORIGIN_BUILTIN; return r; }
+
 #endif

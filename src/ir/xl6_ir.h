@@ -8485,6 +8485,12 @@ typedef struct XL6_IrLocalStreamCall {
     const XL6_IrLocalDigest* digest;
     const XL6_IrLocalBinaryOutput* binaryOutput;
 } XL6_IrLocalStreamCall;
+
+static inline bool xl6IrLocalReaderBytesFactory(const XL6_IrLocalStreamCall* call)
+{
+    return call->native && call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_BYTES;
+}
+
 static inline int xl6IrRuntimeOpIsLocalStream(XL6_IrRuntimeOp op)
 {
     return op >= XL6_IR_RUNTIME_LOCAL_STREAM_OPEN && op <= XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN;

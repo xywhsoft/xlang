@@ -55,7 +55,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
                 if (!operands[parameter]) return 0;
                 continue;
             }
-            if (!call->alternateSpan) return 0;
+            if (!call->alternateSpan && !xl6IrLocalReaderBytesFactory(call)) return 0;
         }
         if (call->ownerArgument && binding->expression == call->ownerArgument) {
             if (expression && expression->kind == XL6_IR_NODE_NAME) {
