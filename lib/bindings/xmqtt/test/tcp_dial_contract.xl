@@ -1,0 +1,265 @@
+import concurrent
+import xmqtt
+
+extern "xmqttTestFailClientDial" @header("tcp_client_fault_peer.h") @no_raise @c_text_view(3) @c_ref(5) @c_ref(6) func failDial(xmqtt.Client client, NetEngine engine, NetResolver resolver, string host, c_ushort port, xmqtt.ClientConfig config, xmqtt.ClientDialConfig options, xmqtt.Packet packet) as bool
+extern "xmqttTestObserveWorker" @header("tcp_client_thread_peer.h") @no_raise func observeWorker(c_int slot) as bool
+extern "xmqttTestWaitForWorkers" @header("tcp_client_thread_peer.h") @no_raise func waitForWorkerExit(c_int count) as bool
+
+func take(TcpStream peer, int count) as bytes
+    bytes result = b""
+    while result.length < count
+        auto part = peer.recv(count - result.length, 5000)
+        assert(part.length > 0)
+        result = result + part
+    end
+    return result
+end
+
+func frame(TcpStream peer) as bytes
+    auto header = take(peer, 2)
+    assert(header[1] < 128)
+    return header + take(peer, int(header[1]))
+end
+
+func send(TcpStream peer, bytes data)
+    assert(peer.send(Buffer(data)) == NetStatus.ok)
+end
+
+func expect(xmqtt.ClientReady result, c_uint status) as xmqtt.ClientReadyInfo
+    assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto available, observed = result.poll()
+    assert(available == 1 and observed.Status == status)
+    return observed
+end
+
+func retire(xmqtt.Client client)
+    client.abort()
+    assert(client.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    assert(client.pollRetired() == xmqtt.XMQTT_WAIT_OK)
+    client.close()
+end
+
+func dialWithShortResolver(xmqtt.Client client, NetEngine engine, c_ushort port, xmqtt.ClientDialConfig options,
+    xmqtt.Packet opening, AtomicInt64 observations)
+    auto resolver = NetResolver()
+    client.dial(engine, resolver, "localhost", port, uint64(0), xmqtt.Client.defaults(), options, opening, null, null,
+        func(xmqtt.ClientEvent event)
+            if observations.fetchAdd(1) == 0 then assert(observeWorker(c_int(0))) end
+            event.info()
+        end)
+end
+
+func baseDial(NetEngine engine, NetResolver resolver, TcpListener broker, NetAddress refused,
+    xmqtt.Packet opening, xmqtt.ClientDialConfig options)
+    auto target = broker.localAddress()
+    auto client = xmqtt.Client.allocate()
+    assert(failDial(client, engine, resolver, "localhost", c_ushort(target.port), xmqtt.Client.defaults(), options, opening))
+    bool rejected = false
+    try
+        client.dial(engine, resolver, "local\x00host", c_ushort(target.port), uint64(0), xmqtt.Client.defaults(), options, opening)
+    catch Error
+        rejected = true
+    end
+    assert(rejected)
+    auto observations = AtomicInt64()
+    dialWithShortResolver(client, engine, c_ushort(target.port), options, opening, observations)
+    auto ready = client.ready()
+    auto peer = broker.accept(5000)
+    assert(frame(peer)[0] == 0x10 and ready.waitFor(int64(0)) == xmqtt.XMQTT_WAIT_TIMEOUT)
+    assert(ready.cancel())
+    expect(ready, xmqtt.XMQTT_STATUS_CANCELLED)
+    retire(client)
+    assert(observations.load() > 0)
+    ready.close()
+    peer.close()
+
+    client = xmqtt.Client.allocate()
+    auto setup = xmqtt.Client.defaults()
+    setup.SetupTimeout = int64(180)
+    options.Timeout = int64(0)
+    client.dial(engine, resolver, "localhost", c_ushort(target.port), uint64(0), setup, options, opening)
+    peer = broker.accept(5000)
+    assert(frame(peer)[0] == 0x10)
+    ready = client.ready()
+    expect(ready, xmqtt.XMQTT_STATUS_TIMEOUT)
+    retire(client)
+    ready.close()
+    peer.close()
+
+    client = xmqtt.Client.allocate()
+    options.MaxAttempts = c_uint(1)
+    client.dialAddresses(engine, NetAddressList([refused, target]), uint64(0), xmqtt.Client.defaults(), options, opening)
+    ready = client.ready()
+    auto failed = expect(ready, xmqtt.XMQTT_STATUS_TRANSPORT)
+    assert(failed.HasCause)
+    retire(client)
+    bool diagnostic = false
+    try
+        ready.raiseCause()
+    catch Error
+        diagnostic = true
+    end
+    assert(diagnostic)
+    ready.close()
+end
+
+func expectHandshake(TcpListener broker, xmqtt.Client client, bool resumed) as TcpStream
+    auto peer = broker.accept(5000)
+    assert(frame(peer)[0] == 0x10)
+    send(peer, resumed ? b"\x20\x03\x01\x00\x00" : b"\x20\x03\x00\x00\x00")
+    auto ready = client.ready()
+    expect(ready, xmqtt.XMQTT_STATUS_OK)
+    ready.close()
+    return peer
+end
+
+func sessionDial(NetEngine engine, NetResolver resolver, TcpListener broker, NetAddress refused,
+    xmqtt.Packet opening, xmqtt.Properties expiry, xmqtt.ClientDialConfig options)
+    auto target = broker.localAddress()
+    auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), b"dial-qualify")
+    auto client = xmqtt.Client.allocate()
+    client.dialSession(engine, resolver, "localhost", c_ushort(target.port), uint64(0), xmqtt.Client.defaults(), options,
+        session, opening, expiry)
+    auto peer = expectHandshake(broker, client, false)
+    auto publish = xmqtt.Packet.open(c_size(0), c_size(0))
+    publish.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    publish.setHeader(c_uchar(2), c_ushort(6))
+    publish.setPublish(b"t", b"x")
+    auto result = xmqtt.ClientWrite.allocate()
+    assert(client.publishAsync(publish, null, result, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    assert(frame(peer) == b"\x32\x07\x00\x01t\x00\x06\x00x")
+    peer.close()
+    assert(client.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    client.close()
+    assert(session.info().ActiveOutgoing == 1)
+    client = xmqtt.Client.allocate()
+    client.dialAddressesSession(engine, NetAddressList([refused, target]), uint64(0), xmqtt.Client.defaults(),
+        options, session, opening, expiry)
+    peer = expectHandshake(broker, client, true)
+    assert(frame(peer) == b"\x3a\x07\x00\x01t\x00\x06\x00x")
+    send(peer, b"\x40\x02\x00\x06")
+    uint64 deadline = time.monotonic() + uint64(5000)
+    while session.info().ActiveOutgoing != 0
+        assert(time.monotonic() < deadline)
+        time.sleep(1)
+    end
+    retire(client)
+    peer.close()
+    result.close()
+    publish.close()
+    session.close()
+end
+
+func storeDial(NetEngine engine, NetResolver resolver, TcpListener broker, NetAddress refused,
+    xmqtt.Packet opening, xmqtt.Properties expiry, xmqtt.ClientDialConfig options)
+    auto target = broker.localAddress()
+    auto storage = file.temp("", "mqtt-dial-qualify-", ".wal")
+    bytes binding = b"test/mqtt-dial"
+    bytes id = b"dial-qualify"
+    auto journal = xmqtt.Journal.allocate()
+    auto jc = xmqtt.Journal.defaults()
+    jc.Generation = uint64(1)
+    jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    assert(journal.initialize(storage, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto rc = xmqtt.StoreRecovery.defaults()
+    rc.Generation = jc.Generation
+    rc.WallMilliseconds = uint64(200000)
+    auto state = recovery.recover(journal, rc, binding, id)
+    if state == null then
+        recovery.raiseError()
+        throw ValueError("missing dial fixture storage state")
+    end
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    auto writer = xmqtt.StoreWriter.allocate()
+    writer.attach(pool, journal, state, xmqtt.StoreWriter.defaults())
+    journal.close()
+    state.close()
+    recovery.close()
+    auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), id)
+    xmqtt.ClientStoreClock clock = func() as int64
+        return int64(200000)
+    end
+
+    for round in range(2)
+        auto client = xmqtt.Client.allocate()
+        if round == 0 then
+            auto invalid = options
+            invalid.MaxAttempts = c_uint(0)
+            bool rejected = false
+            try
+                client.dialStore(engine, resolver, "localhost", c_ushort(target.port), uint64(0), xmqtt.Client.defaults(),
+                    invalid, session, writer, clock, opening, expiry)
+            catch Error
+                rejected = true
+            end
+            assert(rejected and writer.info().State.Transactions == 0)
+            client.dialStore(engine, resolver, "localhost", c_ushort(target.port), uint64(0), xmqtt.Client.defaults(),
+                options, session, writer, clock, opening, expiry)
+        else
+            client.dialAddressesStore(engine, NetAddressList([refused, target]), uint64(0), xmqtt.Client.defaults(),
+                options, session, writer, clock, opening, expiry)
+        end
+        auto peer = expectHandshake(broker, client, round == 1)
+        assert(writer.info().State.LiveAtCut)
+        auto result = xmqtt.ClientWrite.allocate()
+        assert(client.disconnectAsync(null, null, result, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+        assert(frame(peer) == b"\xe0\x00")
+        peer.close()
+        assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+        assert(client.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+        client.close()
+        auto found, stored = result.storeOutcome()
+        assert(found == 1 and stored.End.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED)
+        assert(not writer.info().State.LiveAtCut)
+        result.close()
+    end
+    session.close()
+    writer.stop()
+    assert(writer.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    writer.close()
+    pool.stop()
+    assert(pool.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    pool.close()
+    storage.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto resolver = NetResolver()
+    auto broker = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto reserve = NetEngine(NetEngineOptions().withWorkers(1))
+    reserve.start()
+    auto bad = TcpListener(reserve, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto refused = bad.localAddress()
+    bad.close()
+    reserve.close()
+    assert(reserve.wait(5000))
+    auto options = xmqtt.Client.dialDefaults()
+    assert(options.Timeout == 30000 and options.FallbackDelay == 250 and options.MaxAttempts == 8 and options.MaxHostBytes == 1024)
+    options.Family = xmqtt.XNET_FAMILY_IPV4
+    options.FallbackDelay = int64(1)
+    options.MaxAttempts = c_uint(2)
+    auto opening = xmqtt.Packet.open(c_size(0), c_size(0))
+    opening.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = false
+    opening.setConnect(connect, b"dial-qualify")
+    auto expiry = xmqtt.Properties.open(c_size(1))
+    expiry.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+    baseDial(engine, resolver, broker, refused, opening, options)
+    sessionDial(engine, resolver, broker, refused, opening, expiry, options)
+    storeDial(engine, resolver, broker, refused, opening, expiry, options)
+    resolver.close()
+    assert(resolver.wait(5000))
+    expiry.close()
+    opening.close()
+    broker.close()
+    engine.close()
+    assert(engine.wait(5000))
+    assert(waitForWorkerExit(c_int(1)))
+    println("xmqtt dial fallback, cancellation, session replay and durable END passed")
+    return 0
+end

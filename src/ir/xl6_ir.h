@@ -84,7 +84,10 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_LOCAL_RANDOM,
     XL6_IR_TYPE_LOCAL_PATH_PARTS,
     XL6_IR_TYPE_LOCAL_PATH_ITERATOR,
-    XL6_IR_TYPE_LOCAL_NET_ADDRESS
+    XL6_IR_TYPE_LOCAL_NET_ADDRESS,
+    XL6_IR_TYPE_LOCAL_SIPHASHER,
+    XL6_IR_TYPE_LOCAL_XID,
+    XL6_IR_TYPE_LOCAL_XID_OPTIONAL
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -534,7 +537,10 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_LOCAL_RANDOM_PTR,
     XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR,
     XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR,
-    XL6_IR_C_ABI_LOCAL_NET_ADDRESS
+    XL6_IR_C_ABI_LOCAL_NET_ADDRESS,
+    XL6_IR_C_ABI_LOCAL_SIPHASHER_PTR,
+    XL6_IR_C_ABI_LOCAL_XID,
+    XL6_IR_C_ABI_LOCAL_XID_OPTIONAL
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -2400,6 +2406,7 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_LOCAL_PATH_ITER_TEXT,
     XL6_IR_RUNTIME_LOCAL_PATH_ITER_KIND,
     XL6_IR_RUNTIME_LOCAL_HASH,
+    XL6_IR_RUNTIME_LOCAL_XID_SYNTAX,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8517,6 +8524,22 @@ typedef struct XL6_IrLocalHash {
     const XL6_IrNode* keyMessage;
 } XL6_IrLocalHash;
 
+typedef enum XL6_IrLocalXidSyntax {
+    XL6_IR_LOCAL_XID_SYNTAX_NONE,
+    XL6_IR_LOCAL_XID_SYNTAX_TEXT,
+    XL6_IR_LOCAL_XID_SYNTAX_NOT_EQUAL,
+    XL6_IR_LOCAL_XID_SYNTAX_IS_NULL,
+    XL6_IR_LOCAL_XID_SYNTAX_IS_PRESENT,
+    XL6_IR_LOCAL_XID_SYNTAX_UNWRAP
+} XL6_IrLocalXidSyntax;
+
+XL6_IrLocalXidSyntax xl6IrLocalXidSyntaxGet(const XL6_IrModule*, XL6_IrNodeId, XL6_IrNodeId[2]);
+bool xl6IrLocalXidRefinedName(const XL6_IrModule*, XL6_IrNodeId);
+static inline XL6_IrTypeKind xl6IrLocalXidSyntaxInputKind(XL6_IrLocalXidSyntax syntax)
+{
+    return syntax >= XL6_IR_LOCAL_XID_SYNTAX_IS_NULL ? XL6_IR_TYPE_LOCAL_XID_OPTIONAL : XL6_IR_TYPE_LOCAL_XID;
+}
+
 typedef struct XL6_IrLocalStreamCall {
     const XL6_IrCallSite* site;
     const XL6_IrCallTarget* target;
@@ -8539,11 +8562,20 @@ typedef struct XL6_IrLocalStreamCall {
     const XL6_IrLocalBinaryOutput* binaryOutput;
     const XL6_IrLocalNetAddress* netAddress;
     XL6_IrLocalHash hash;
+    XL6_IrLocalXidSyntax xidSyntax;
+    const XL6_IrNode* sipUpdateFailure;
+    const XL6_IrNode* sipUpdateMessage;
 } XL6_IrLocalStreamCall;
 
 static inline XL6_IrNodeId xl6IrLocalHashSpan(const XL6_IrLocalStreamCall* call, size_t operand)
 {
     return operand < sizeof(call->hash.spans) / sizeof(call->hash.spans[0]) ? call->hash.spans[operand] : 0;
+}
+
+static inline bool xl6IrLocalSipHasherCallIsClone(const XL6_IrLocalStreamCall* call)
+{
+    return call->ownerKind == XL6_IR_TYPE_LOCAL_SIPHASHER && call->site->receiver &&
+        call->native->runtimeBridgeOperation == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_CLONE;
 }
 
 static inline bool xl6IrLocalNetAddressTransform(const XL6_IrLocalStreamCall* call)
@@ -8612,6 +8644,11 @@ static inline XL6_IrTypeKind xl6IrLocalRegexStorageKind(XL6_IrLocalRegexUse use)
     return use & XL6_IR_LOCAL_REGEX_USE_NAMES ? XL6_IR_TYPE_LOCAL_REGEX_NAMED : XL6_IR_TYPE_LOCAL_REGEX_OFFSETS;
 }
 
+static inline bool xl6IrLocalOwnerTransform(const XL6_IrLocalStreamCall* call)
+{
+    return xl6IrLocalNetAddressTransform(call) || xl6IrLocalSipHasherCallIsClone(call);
+}
+
 static inline XL6_IrTypeKind xl6IrLocalFactoryStorageKind(const XL6_IrLocalStreamCall* call)
 {
     return call->ownerKind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS ? xl6IrLocalRegexStorageKind(call->regexUse) : call->ownerKind;
@@ -8622,14 +8659,27 @@ static inline bool xl6IrLocalOwnerIsStream(XL6_IrTypeKind kind)
     return kind == XL6_IR_TYPE_LOCAL_READER || kind == XL6_IR_TYPE_LOCAL_WRITER || kind == XL6_IR_TYPE_LOCAL_LINES;
 }
 
+static inline bool xl6IrLocalOwnerIsPod(XL6_IrTypeKind kind)
+{
+    return kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS || kind == XL6_IR_TYPE_LOCAL_XID ||
+        kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL;
+}
+
+static inline bool xl6IrLocalXidPureRead(const XL6_IrLocalStreamCall* call)
+{
+    return call->ownerKind == XL6_IR_TYPE_LOCAL_XID && call->site && call->site->receiver &&
+        call->native->runtimeBridge >= XL6_IR_RUNTIME_BRIDGE_XID_TIMESTAMP &&
+        call->native->runtimeBridge <= XL6_IR_RUNTIME_BRIDGE_XID_IS_ZERO;
+}
+
 static inline bool xl6IrLocalOwnerIsLeaf(XL6_IrTypeKind kind)
 {
     return kind == XL6_IR_TYPE_LOCAL_DATETIME || kind == XL6_IR_TYPE_LOCAL_REGEX ||
         kind == XL6_IR_TYPE_LOCAL_PATTERN || kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS ||
         kind == XL6_IR_TYPE_LOCAL_BUFFER || kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR ||
         kind == XL6_IR_TYPE_LOCAL_RANDOM || kind == XL6_IR_TYPE_LOCAL_PATH_PARTS ||
-        kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR || kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS ||
-        xl6IrLocalRegexMatchKind(kind);
+        kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR || xl6IrLocalOwnerIsPod(kind) ||
+        kind == XL6_IR_TYPE_LOCAL_SIPHASHER || xl6IrLocalRegexMatchKind(kind);
 }
 
 static inline bool xl6IrRuntimeOpIsLocalLinesIteration(XL6_IrRuntimeOp op)
@@ -8646,6 +8696,7 @@ static inline int xl6IrRuntimeOpIsLocalOwner(XL6_IrRuntimeOp op)
 {
     return xl6IrRuntimeOpIsLocalStream(op) || xl6IrRuntimeOpIsLocalLinesIteration(op) ||
         xl6IrRuntimeOpIsLocalPathIteration(op) || op == XL6_IR_RUNTIME_LOCAL_HASH ||
+        op == XL6_IR_RUNTIME_LOCAL_XID_SYNTAX ||
         op == XL6_IR_RUNTIME_LOCAL_LINES_NEXT ||
         op == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE ||
         op == XL6_IR_RUNTIME_LOCAL_LEAF_READ || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||

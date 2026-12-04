@@ -577,6 +577,8 @@ static int xl6IrCgenEmitRuntimePrelude(
     if ( needs->needsResultBool ) xl6OutputPuts("typedef struct xlir_result_bool { bool ok; bool value; } xlir_result_bool;\n", out);
     if ( needs->needsResultI64 ) xl6OutputPuts("typedef struct xlir_result_i64 { bool ok; int64_t value; } xlir_result_i64;\n", out);
     if ( needs->needsResultU64 ) xl6OutputPuts("typedef struct xlir_result_u64 { bool ok; uint64_t value; } xlir_result_u64;\n", out);
+    if (needs->needsLocalXidOptional)
+        xl6OutputPuts("typedef struct xlir_xid_optional { bool Has; xid Value; } xlir_xid_optional;\n", out);
     if ( needs->needsResultTypeId ) xl6OutputPuts("typedef struct xlir_result_type_id { bool ok; uint64_t value; } xlir_result_type_id;\n", out);
     if ( needs->needsResultF64 ) xl6OutputPuts("typedef struct xlir_result_f64 { bool ok; double value; } xlir_result_f64;\n", out);
 if ( needs->needsResultF32 ) xl6OutputPuts("typedef struct xlir_result_f32 { bool ok; float value; } xlir_result_f32;\n", out);

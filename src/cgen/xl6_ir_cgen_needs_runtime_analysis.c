@@ -50,6 +50,13 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_RANDOM || xl6IrLocalRandomText(&call)) {
                 needs->randomBridgeOperations |=
                     1u << (call.native->runtimeBridgeOperation - XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_CREATE);
+            } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_SIPHASHER) {
+                needs->needsLocalSipHasher = 1;
+                needs->localHashModules |= XL6_IR_LOCAL_SIPHASH;
+                const XL6_IrRuntimeBridgeOperation op = call.native->runtimeBridgeOperation;
+                if (!call.spanArgument && (op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_CREATE ||
+                    op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_UPDATE_BYTES))
+                    needs->needsLocalHashBoxedInput = needs->needsXValueRuntime = 1;
             } else if (call.hash.symbol) {
                 needs->localHashModules |= call.hash.module;
                 for (size_t p = 0; p < 2; ++p) {
@@ -60,6 +67,17 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                     if (type && type->cAbi == XL6_IR_C_ABI_MANAGED_BYTES)
                         needs->needsLocalHashBoxedInput = needs->needsXValueRuntime = 1;
                 }
+            } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_XID || call.ownerKind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL) {
+                needs->needsLocalXid = 1;
+                if (call.ownerKind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL ||
+                    call.xidSyntax >= XL6_IR_LOCAL_XID_SYNTAX_IS_NULL)
+                    needs->needsLocalXidOptional = 1;
+                const XL6_IrRuntimeBridgeKind bridge = call.native ? call.native->runtimeBridge : XL6_IR_RUNTIME_BRIDGE_NONE;
+                if (call.xidSyntax == XL6_IR_LOCAL_XID_SYNTAX_TEXT || bridge == XL6_IR_RUNTIME_BRIDGE_XID_TO_STRING ||
+                    bridge == XL6_IR_RUNTIME_BRIDGE_XID_PARSE)
+                    needs->needsStringRuntime = needs->needsStringViews = 1;
+                if (bridge == XL6_IR_RUNTIME_BRIDGE_XID_FROM_BYTES && !call.spanArgument)
+                    needs->needsXValueRuntime = 1;
             } else if (call.netAddress) {
                 needs->needsLocalNetAddress = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR) {

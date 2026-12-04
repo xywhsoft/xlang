@@ -1,0 +1,135 @@
+import xmqtt
+
+func take(TcpStream peer, int count) as bytes
+    bytes data = b""
+    while data.length < count
+        auto piece = peer.recv(count - data.length, 5000)
+        assert(piece.length > 0)
+        data = data + piece
+    end
+    return data
+end
+
+func readRequest(TcpStream peer, xmqtt.Packet packet)
+    auto header = take(peer, 2)
+    assert(header[1] < 128)
+    auto wire = header + take(peer, int(header[1]))
+    assert(packet.read5(wire, xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE)
+end
+
+func proof(bytes data) as xmqtt.Properties
+    auto fields = xmqtt.Properties.open(c_size(2))
+    fields.addText(xmqtt.XMQTT_PROPERTY_AUTH_METHOD, b"tea-demo")
+    fields.addBinary(xmqtt.XMQTT_PROPERTY_AUTH_DATA, data)
+    return fields
+end
+
+func sendProof(TcpStream peer, xmqtt.Packet packet, c_uint kind, c_uchar reason, bytes payload)
+    packet.start(kind)
+    packet.setHeader(c_uchar(0), c_ushort(0), reason)
+    auto fields = proof(payload)
+    auto count = packet.measure5(xmqtt.XMQTT_SERVER_TO_CLIENT, fields)
+    auto wire = Buffer(int(count))
+    assert(count > 0 and wire.resize(int(count)))
+    assert(packet.write5Into(wire, xmqtt.XMQTT_SERVER_TO_CLIENT, fields) == count)
+    assert(peer.send(wire) == NetStatus.ok)
+    fields.close()
+end
+
+func awaitTicket(xmqtt.Client client) as xmqtt.AuthTicket
+    uint64 deadline = time.monotonic() + uint64(5000)
+    while time.monotonic() < deadline
+        auto ticket = client.takeAuth()
+        if ticket != null then return ticket end
+        time.sleep(1)
+    end
+    throw ValueError("the local broker did not offer an authentication ticket")
+end
+
+func verify(xmqtt.AuthTicket ticket, c_uint phase, bytes expected)
+    assert(ticket.phase() == phase)
+    auto message = ticket.message()
+    if message == null then throw ValueError("the ticket has no proof message") end
+    assert(message.propertyAt(c_size(0)).Id == xmqtt.XMQTT_PROPERTY_AUTH_METHOD)
+    assert(message.propertyAt(c_size(1)).Id == xmqtt.XMQTT_PROPERTY_AUTH_DATA)
+    auto method = message.copyPropertyFirst(c_size(0))
+    auto data = message.copyPropertyFirst(c_size(1))
+    assert(method != null and data != null)
+    if method != null then assert(method == b"tea-demo") end
+    if data != null then assert(data == expected) end
+    message.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto broker = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto brokerPacket = xmqtt.Packet.open(c_size(8), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions opening
+    opening.CleanStart = true
+    packet.setConnect(opening, b"tea-auth-client")
+    auto fields = proof(b"hello")
+    auto client = xmqtt.Client.allocate()
+    client.connectAuth(engine, broker.localAddress(), uint64(0), xmqtt.Client.defaults(), xmqtt.Client.authDefaults(), packet, fields)
+    fields.close()
+    auto ready = client.ready()
+    auto peer = broker.accept(5000)
+    readRequest(peer, brokerPacket)
+    assert(brokerPacket.info().Type == xmqtt.XMQTT_PACKET_CONNECT)
+
+    // Fixed proof data make the local exchange reproducible. The caller supplies the method implementation.
+    sendProof(peer, brokerPacket, xmqtt.XMQTT_PACKET_AUTH, c_uchar(0x18), b"challenge")
+    auto challenge = awaitTicket(client)
+    verify(challenge, xmqtt.XMQTT_AUTH_CHALLENGE, b"challenge")
+    packet.start(xmqtt.XMQTT_PACKET_AUTH)
+    packet.setHeader(c_uchar(0), c_ushort(0), c_uchar(0x18))
+    fields = proof(b"response")
+    assert(challenge.respond(packet, fields) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    challenge.close()
+    fields.close()
+    readRequest(peer, brokerPacket)
+    assert(brokerPacket.info().Type == xmqtt.XMQTT_PACKET_AUTH and brokerPacket.info().Reason == 0x18)
+
+    sendProof(peer, brokerPacket, xmqtt.XMQTT_PACKET_CONNACK, c_uchar(0), b"server-proof")
+    auto finalConnect = awaitTicket(client)
+    verify(finalConnect, xmqtt.XMQTT_AUTH_VERIFY_CONNECT, b"server-proof")
+    assert(ready.waitFor(int64(0)) == xmqtt.XMQTT_WAIT_TIMEOUT)
+    assert(finalConnect.complete(true) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    finalConnect.close()
+    assert(ready.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto available, connected = ready.poll()
+    assert(available == 1 and connected.Status == xmqtt.XMQTT_STATUS_OK)
+    ready.close()
+    println("initial proof accepted")
+
+    packet.setHeader(c_uchar(0), c_ushort(0), c_uchar(0x19))
+    fields = proof(b"refresh")
+    auto result = xmqtt.ClientAuthResult.allocate()
+    assert(client.reauthenticateAsync(packet, fields, result, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    fields.close()
+    readRequest(peer, brokerPacket)
+    assert(brokerPacket.info().Reason == 0x19)
+    sendProof(peer, brokerPacket, xmqtt.XMQTT_PACKET_AUTH, c_uchar(0), b"refreshed-proof")
+    auto finalReauth = awaitTicket(client)
+    verify(finalReauth, xmqtt.XMQTT_AUTH_VERIFY_REAUTH, b"refreshed-proof")
+    assert(finalReauth.complete(true) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    finalReauth.close()
+    assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto settled, authenticated = result.poll()
+    assert(settled == 1 and authenticated.Status == xmqtt.XMQTT_STATUS_OK and authenticated.HasFinal)
+    println("reauthentication proof accepted")
+    result.close()
+
+    client.abort()
+    assert(client.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    client.close()
+    peer.close()
+    brokerPacket.close()
+    packet.close()
+    broker.close()
+    engine.close()
+    assert(engine.wait(5000))
+    return 0
+end

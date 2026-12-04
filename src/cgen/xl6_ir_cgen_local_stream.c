@@ -68,15 +68,15 @@ static void xl6IrCgenEmitHashByteView(XL6_Output* out, const XL6_IrModule* modul
     else xl6OutputPrintf(out, "      xbytesview %s = {(const uint8*)v%u.Data, v%u.Size};\n", name, value, value);
 }
 
-static void xl6IrCgenEmitHashError(XL6_Output* out, const char* kind, const XL6_IrNode* failure,
-    const XL6_IrNode* message, unsigned result)
+static void xl6IrCgenEmitLocalThrow(XL6_Output* out, const char* kind, const XL6_IrNode* failure,
+    const XL6_IrNode* message)
 {
     xl6OutputPrintf(out, "        xrtSetErrorTake(xl6ErrorCreateV1(\"%s\","
         " (xstrview){(const char*)(const unsigned char[]){", kind);
     for (size_t p = 0; p < message->literalSize; ++p)
         xl6OutputPrintf(out, "0x%02x,", (unsigned)message->literalData[p]);
-    xl6OutputPrintf(out, "0}, %zu}, %d, %d));\n        projection_ok_%u = false;\n",
-        message->literalSize, failure->span.line, failure->span.column, result);
+    xl6OutputPrintf(out, "0}, %zu}, %d, %d));\n",
+        message->literalSize, failure->span.line, failure->span.column);
 }
 
 static void xl6IrCgenEmitLocalHash(XL6_Output* out, const XL6_IrModule* module,
@@ -90,12 +90,14 @@ static void xl6IrCgenEmitLocalHash(XL6_Output* out, const XL6_IrModule* module,
     if (keyed) {
         xl6IrCgenEmitHashByteView(out, module, args[1], "key");
         xl6OutputPuts("      if (key.Size != 16u) {\n", out);
-        xl6IrCgenEmitHashError(out, "ValueError", call->hash.keyFailure, call->hash.keyMessage, result);
+        xl6IrCgenEmitLocalThrow(out, "ValueError", call->hash.keyFailure, call->hash.keyMessage);
+        xl6OutputPrintf(out, "        projection_ok_%u = false;\n", result);
         xl6OutputPuts("      } else ", out);
     } else xl6OutputPuts("      ", out);
     const XL6_IrValueId size = args[instruction->operandCount - 1];
     xl6OutputPrintf(out, "if (v%u < -1) {\n", size);
-    xl6IrCgenEmitHashError(out, "RangeError", call->failure, call->message, result);
+    xl6IrCgenEmitLocalThrow(out, "RangeError", call->failure, call->message);
+    xl6OutputPrintf(out, "        projection_ok_%u = false;\n", result);
     xl6OutputPuts("      } else {\n", out);
     if (buffer) {
         xl6OutputPrintf(out,
@@ -114,11 +116,178 @@ static void xl6IrCgenEmitLocalHash(XL6_Output* out, const XL6_IrModule* module,
     xl6OutputPuts(");\n      }\n    }\n", out);
 }
 
+static void xl6IrCgenEmitLocalSipHasher(XL6_Output* out, const XL6_IrModule* module,
+    const XL6_IrInstruction* instruction, const XL6_IrLocalStreamCall* call)
+{
+    const XL6_IrRuntimeBridgeOperation op = call->native->runtimeBridgeOperation;
+    const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+    const unsigned result = instruction->result;
+    if (op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_CREATE) {
+        xl6OutputPrintf(out, "    v%u = NULL;\n    {\n", result);
+        xl6IrCgenEmitHashByteView(out, module, args[0], "key");
+        xl6OutputPuts("      if (key.Size != 16u) {\n", out);
+        if (call->failure) xl6IrCgenEmitLocalThrow(out, "ValueError", call->failure, call->message);
+        else xl6OutputPuts("        xrtSetErrorKind(XERR_VALUE);\n", out);
+        xl6OutputPrintf(out,
+            "      } else {\n"
+            "        xlir_siphasher64* hasher = xrtMalloc(sizeof(*hasher));\n"
+            "        if (hasher && xrtGetError() == NULL) {\n"
+            "          hasher->key = xl6SipHashKey16(key.Data);\n"
+            "          xrtSipHashInit(&hasher->state, hasher->key);\n"
+            "          v%u = hasher;\n"
+            "        } else xrtFree(hasher);\n"
+            "      }\n    }\n", result);
+        return;
+    }
+    if (op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_CLONE) {
+        xl6OutputPrintf(out,
+            "    v%u = xrtMalloc(sizeof(xlir_siphasher64));\n"
+            "    if (v%u && xrtGetError() == NULL) memcpy(v%u, v%u, sizeof(xlir_siphasher64));\n"
+            "    else { xrtFree(v%u); v%u = NULL; }\n", result, result, result, args[0], result, result);
+        return;
+    }
+    xl6OutputPrintf(out, "    v%u = 0;\n    bool projection_ok_%u;\n"
+        "    {\n      xlir_siphasher64* hasher = v%u;\n", result, result, args[0]);
+    if (call->sipUpdateFailure) {
+        const XL6_IrValueId size = args[2];
+        xl6OutputPrintf(out, "      if (v%u < -1) {\n", size);
+        xl6IrCgenEmitLocalThrow(out, "RangeError", call->failure, call->message);
+        xl6OutputPuts("      } else {\n", out);
+        if (op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_UPDATE_RAW)
+            xl6OutputPrintf(out,
+                "        extern void* xl6BufferHandleV1(void*);\n"
+                "        const xbuffer* buffer = xl6BufferHandleV1(v%u);\n"
+                "        xbytesview data = buffer ? (xbytesview){buffer->Data, buffer->Size} : (xbytesview){0};\n"
+                "        if (buffer && xrtGetError() == NULL)\n", args[1]);
+        else xl6IrCgenEmitHashByteView(out, module, args[1], "data");
+        xl6OutputPrintf(out, "        v%u = xrtSipHashUpdate(&hasher->state, data.Data, xlir_hash_limit(data.Size, v%u));\n"
+            "        if (!v%u && xrtGetError() == NULL) {\n", result, size, result);
+        xl6IrCgenEmitLocalThrow(out, "RangeError", call->sipUpdateFailure, call->sipUpdateMessage);
+        xl6OutputPuts("        }\n      }\n", out);
+    } else if (op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_RESET)
+        xl6OutputPrintf(out, "      xrtSipHashInit(&hasher->state, hasher->key);\n      v%u = true;\n", result);
+    else if (op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_DIGEST)
+        xl6OutputPrintf(out, "      v%u = xrtSipHashFinal(&hasher->state);\n", result);
+    else
+        xl6OutputPrintf(out, "      v%u = hasher->state.Total;\n", result);
+    xl6OutputPrintf(out, "      projection_ok_%u = xrtGetError() == NULL;\n    }\n", result);
+}
+
+static void xl6IrCgenEmitLocalXid(XL6_Output* out, const XL6_IrModule* module,
+    const XL6_IrInstruction* instruction, const XL6_IrLocalStreamCall* call)
+{
+    const unsigned result = instruction->result;
+    const XL6_IrValueId* args = instruction->operandCount ? module->operands + instruction->firstOperand : NULL;
+    if (call->ownerKind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL) {
+        xl6OutputPrintf(out,
+            "    v%u = (xlir_xid_optional){0};\n"
+            "    bool projection_ok_%u;\n"
+            "    { extern const char* xl6ErrorKindNameV1(const xerror*);\n"
+            "      v%u.Has = xrtXidParse(v%u, &v%u.Value);\n"
+            "      const xerror* error = xrtGetError();\n"
+            "      projection_ok_%u = error == NULL;\n"
+            "      if (error && strcmp(xl6ErrorKindNameV1(error), \"ValueError\") == 0) {\n"
+            "        xrtErrorFree(xrtTakeError());\n"
+            "        v%u = (xlir_xid_optional){0};\n"
+            "        projection_ok_%u = xrtGetError() == NULL;\n"
+            "      }\n    }\n", result, result, result, args[0], result, result, result, result);
+        return;
+    }
+    if (call->xidSyntax >= XL6_IR_LOCAL_XID_SYNTAX_IS_NULL) {
+        if (call->xidSyntax == XL6_IR_LOCAL_XID_SYNTAX_UNWRAP)
+            xl6OutputPrintf(out, "    v%u = v%u.Value;\n", result, args[0]);
+        else xl6OutputPrintf(out, "    v%u = %sv%u.Has;\n", result,
+            call->xidSyntax == XL6_IR_LOCAL_XID_SYNTAX_IS_NULL ? "!" : "", args[0]);
+        return;
+    }
+    const XL6_IrRuntimeBridgeKind op = call->native ? call->native->runtimeBridge :
+        call->xidSyntax == XL6_IR_LOCAL_XID_SYNTAX_TEXT ? XL6_IR_RUNTIME_BRIDGE_XID_TO_STRING :
+        XL6_IR_RUNTIME_BRIDGE_XID_EQUAL;
+    switch (op) {
+    case XL6_IR_RUNTIME_BRIDGE_XID_MAKE:
+        xl6OutputPrintf(out, "    v%u = (xid){0};\n"
+            "    bool projection_ok_%u = xrtXidMake(&v%u) && xrtGetError() == NULL;\n", result, result, result);
+        break;
+    case XL6_IR_RUNTIME_BRIDGE_XID_PARSE:
+        xl6OutputPrintf(out, "    v%u = (xid){0};\n"
+            "    bool projection_ok_%u = xrtXidParse(v%u, &v%u) && xrtGetError() == NULL;\n",
+            result, result, args[0], result);
+        break;
+    case XL6_IR_RUNTIME_BRIDGE_XID_FROM_BYTES:
+        xl6OutputPrintf(out, "    v%u = (xid){0};\n    bool projection_ok_%u = false;\n    {\n", result, result);
+        if (call->spanArgument) {
+            xl6IrCgenEmitHashByteView(out, module, args[0], "view");
+            xl6OutputPuts("      ", out);
+        }
+        else xl6OutputPrintf(out, "      xbytesview view = {0};\n"
+            "      if (!v%u || !xrtValueGetBytes(v%u, &view)) xrtSetErrorKind(XERR_TYPE);\n      else ",
+            args[0], args[0]);
+        xl6OutputPrintf(out,
+            "if (view.Size != XID_BINARY_SIZE || !view.Data)\n"
+            "        xrtSetErrorTake(xrtErrorCreate(XERR_VALUE, \"xlang.xid\", 0, \"XID requires exactly 24 bytes\"));\n"
+            "      else {\n"
+            "        memcpy(v%u.Data, view.Data, XID_BINARY_SIZE);\n"
+            "        projection_ok_%u = xrtGetError() == NULL;\n      }\n    }\n", result, result);
+        break;
+    case XL6_IR_RUNTIME_BRIDGE_XID_TO_STRING:
+        xl6OutputPrintf(out,
+            "    v%u = (xlir_string){0};\n    bool projection_ok_%u;\n"
+            "    { char text[XID_TEXT_CAPACITY];\n"
+            "      if (xrtXidWrite(&v%u, text, sizeof(text)) && xrtGetError() == NULL)\n"
+            "        v%u = xlir_string_from_utf8(text, XID_TEXT_SIZE);\n"
+            "      projection_ok_%u = v%u.Data && xrtGetError() == NULL;\n"
+            "      if (!projection_ok_%u && v%u.Data) {\n"
+            "        xerror* error = xrtTakeError();\n"
+            "        xlir_string_drop(v%u); v%u = (xlir_string){0};\n"
+            "        xrtClearError(); xrtSetErrorTake(error);\n"
+            "      }\n    }\n",
+            result, result, args[0], result, result, result, result, result, result, result);
+        break;
+    case XL6_IR_RUNTIME_BRIDGE_XID_TO_BYTES:
+        xl6OutputPrintf(out,
+            "    v%u = (XL6_COwnedV1){0};\n    bool projection_ok_%u;\n"
+            "    { void* data = xrtMalloc(XID_BINARY_SIZE);\n"
+            "      projection_ok_%u = data && xrtGetError() == NULL;\n"
+            "      if (projection_ok_%u) {\n"
+            "        memcpy(data, v%u.Data, XID_BINARY_SIZE);\n"
+            "        v%u = (XL6_COwnedV1){data, XID_BINARY_SIZE, NULL};\n"
+            "      } else {\n"
+            "        xerror* error = xrtTakeError();\n"
+            "        xrtFree(data); xrtClearError(); xrtSetErrorTake(error);\n"
+            "      }\n    }\n", result, result, result, result, args[0], result);
+        break;
+    case XL6_IR_RUNTIME_BRIDGE_XID_TIMESTAMP:
+        xl6OutputPrintf(out, "    { xtime time = 0; (void)xrtXidTime(&v%u, &time); v%u = (int64_t)time; }\n",
+            args[0], result);
+        break;
+    case XL6_IR_RUNTIME_BRIDGE_XID_COMPARE:
+        xl6OutputPrintf(out, "    v%u = (int64_t)xrtXidCompare(&v%u, &v%u);\n", result, args[0], args[1]);
+        break;
+    case XL6_IR_RUNTIME_BRIDGE_XID_EQUAL:
+        xl6OutputPrintf(out, "    v%u = %sxrtXidEqual(&v%u, &v%u);\n", result,
+            call->xidSyntax == XL6_IR_LOCAL_XID_SYNTAX_NOT_EQUAL ? "!" : "", args[0], args[1]);
+        break;
+    case XL6_IR_RUNTIME_BRIDGE_XID_IS_ZERO:
+        xl6OutputPrintf(out, "    v%u = xrtXidIsZero(&v%u);\n", result, args[0]);
+        break;
+    default:
+        break;
+    }
+}
+
 static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction, size_t instructionIndex)
 {
     XL6_IrLocalStreamCall call;
     if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;
+    if (call.ownerKind == XL6_IR_TYPE_LOCAL_XID || call.ownerKind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL) {
+        xl6IrCgenEmitLocalXid(out, module, instruction, &call);
+        return 1;
+    }
+    if (call.ownerKind == XL6_IR_TYPE_LOCAL_SIPHASHER) {
+        xl6IrCgenEmitLocalSipHasher(out, module, instruction, &call);
+        return 1;
+    }
     if (call.hash.symbol) {
         xl6IrCgenEmitLocalHash(out, module, instruction, &call);
         return 1;

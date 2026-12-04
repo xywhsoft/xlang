@@ -104,7 +104,8 @@ libpq 将值复制到结果内，非法行列和原生分配失败返回 `false`
 `Connection.login()` 对应旧版 `PQsetdbLogin`，省略的参数交由 libpq 使用其默认值。
 它保留原生客户端编码和失败的连接对象，可通过 `status()`、`errorMessage()` 和
 `clientEncoding()` 查询值。`tty()` 提供兼容接口。`libraryIsThreadSafe()` 查询库的
-线程能力，运行时仍须由单一调用者驱动同一连接及可修改的结果。</n+
+线程能力，运行时仍须由单一调用者驱动同一连接及可修改的结果。
+
 `encodingId()`、`encodingName()` 和 `validServerEncoding()` 查询 libpq 自己的编码表。
 `environmentEncoding()` 读取 `PGCLIENTENCODING` 对应的编码 ID。
 `multibyteLength()`、`boundedMultibyteLength()` 和 `displayWidth()` 处理首字符的字节数
@@ -128,6 +129,48 @@ libpq 将值复制到结果内，非法行列和原生分配失败返回 `false`
 在 COPY IN 写完后用 `endCopyLegacy()` 结束并检查完成状态。锁定的两套 libpq 在 COPY OUT
 读取结束时已从 COPY 状态切换，随后调用 `endCopyLegacy()` 会返回 `1`。用 `getResult()`
 读取 COPY 的最终结果并处理命令串中后续的结果。
+
+## 协议跟踪与文本结果输出
+
+`OutputStream.open()` 返回文件打开状态和可空的流，可选择覆盖或追加。标准输出、标准错误
+和 `borrowNative()` 得到借用流。原生借用要求 `FILE*` 来自与 libpq 匹配的 C 运行库，外部
+所有者须使流存活至最后一次使用。Windows 构建按 libpq 的 stdio 导入选择并校验桥接库的
+C 运行库，文件路径使用 UTF-8。
+
+`Connection.trace()` 将协议消息写入输出流。连接持有流，替换、`untrace()` 或连接关闭后
+释放；跟踪期间流拒绝显式关闭。用 `setTraceFlags()` 控制时间戳和回归输出，附加新流时会
+重置选项。跟踪可能记录 SQL 和数据值。`flush()` 和 `close()` 报告 stdio 写入或关闭错误，
+`Connection.close()` 后可用输出流的 `status()` 检查写入状态。
+
+`QueryResult.print()` 使用 `PrintOptions` 设置表头、对齐、旧表格样式、HTML、展开、分页、
+字段分隔符、HTML 表格属性、标题和替换列名。`displayTuples()`、`printTuples()` 保留对应的
+旧版参数。三个方法接收文本结果。原生函数将部分格式化失败写入标准错误，方法返回参数及
+文件流状态。HTML 内容按 libpq 的规则输出。
+
+## 密码管理与 TLS 私钥口令
+
+`Connection.encryptPassword(password, user, algorithm)` 返回 libpq 生成的密码验证值。
+`algorithm` 为 `null` 时使用服务器的 `password_encryption` 设置，查询该设置可能阻塞。
+显式传入空字符串会由 libpq 拒绝。失败返回 `null`，连接保留原生诊断。
+`encryptPasswordLegacy()` 提供无需连接的旧 MD5 接口。验证值应按凭据保管。
+
+`Connection.changePassword(user, password)` 使用 libpq 引用角色名并替换密码。方法
+返回拥有原生结果的 `QueryResult`，可查询 SQLSTATE。若 libpq 在执行命令前失败，
+方法返回 `null`，可通过连接的 `errorMessage()` 读取诊断。
+
+`Connection.defaultSslKeyPassword(buffer)` 在缓冲区的实际长度内调用 OpenSSL 默认钩子，
+返回写入的字节数，结尾的 NUL 另占一个字节。为输出预先调用 `buffer.resize()`。
+`Connection.withSslKeyPasswordHandler(handler, action)` 为操作期间的 TLS 握手安装托管钩子。
+处理函数通过 `view.writePassword(bytes)` 写入不含 NUL 的口令，或使用 `view.useDefault()`，
+并返回对应的字节数。异常、失败或返回长度不符时，桥接库以空字符串报告失败。
+`SslKeyPasswordView` 仅在回调中有效。需要查看连接配置时，可显式调用
+`sslKeyPasswordOptions(view)`，返回的配置快照可能包含凭据。同一连接在握手回调中
+拒绝重入或显式关闭。
+
+`sslKeyPasswordHook()` 和 `setSslKeyPasswordHook()` 读写 libpq 的进程级原生函数指针。
+由调用方保证原生函数代码和数据的生命周期，并在没有其他线程并发加载 TLS 私钥时
+安装或恢复钩子。托管作用域允许同一线程按嵌套顺序执行，退出时恢复上一钩子，
+并为已进入的回调保留闭包。托管作用域内的直接设置会返回 `false`。
 
 ## 构建与范例
 
@@ -154,3 +197,12 @@ Linux 使用 `release/linux_x64/xl`。在本地测试实例中运行，预期输
 `LATIN1` 环境默认值。`test/encoding_bounds_native.c` 将短字节串放在内存页边界验证读取范围。
 `examples/legacy_copy.xl` 演示旧版 COPY 写入。`test/legacy_native.c` 验证旧版接口的原生
 缓冲区和长度边界。
+`examples/output_trace.xl` 将协议跟踪和表格分别输出到标准错误与标准输出。
+`test/stdio_native.c` 在匹配的 C 运行库中与直接调用 libpq 的输出比较，并检查只读流的失败。
+`examples/credentials.xl` 演示生成 SCRAM 验证值。`test/credentials.xl` 用
+`XLANG_PG_SCRAM_TEST_DATABASE` 指定同一测试实例内启用 SCRAM 的隔离数据库。
+主连接需要创建、修改和删除测试角色的权限。测试会尝试用新旧密码分别登录，
+并在结束时删除临时角色。用 `XLANG_PG_TLS_TEST_CONNINFO` 指定要求客户端证书的测试连接，
+并用 `XLANG_PG_TLS_TEST_CERT` 和 `XLANG_PG_TLS_TEST_KEY` 指定证书和加密私钥。
+测试私钥使用脚本内的固定测试口令。原生程序 `test/credentials_native.c` 与匹配的
+libpq 和 `native/pg_credentials.c` 一起构建，验证函数指针往返、嵌套、回调所有权及输出边界。

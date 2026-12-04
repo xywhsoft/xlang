@@ -255,6 +255,36 @@ CRC 用于检测损坏。调用方负责存储防篡改、避免回退、保存�
 
 先运行普通回环发布，再运行 `resume_a_durable_tcp_publish.xl`。后者创建临时日志，在收到 PUBACK 前关闭第一条连接，从落盘数据重建 `Session` 和写入器，再核对 DUP、原始报文编号及收到 ACK 后日志中的待发记录。该回环示例使用模拟墙钟，预期输出为 `durable replay acknowledged packet 7`。 [持久化 TCP 验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-durable-tcp-candidate-20261205.json)
 
+### 主机名与有序端点拨号
+
+`Client.dial` 接收标准库 `NetResolver`、主机名和端口。`dialAddresses` 接收 `NetAddressList`。这两种拨号入口均可组合 `Session` 或 `Session` 加 `StoreWriter`。在 `ready()` 返回前可以取消连接。通过 `ready().poll()` 区分传输失败、超时、取消和成功，必要时用 `raiseCause()` 读取详细原因。
+
+`Client.dialDefaults()` 默认允许双栈、8 次尝试和 1024 字节主机名。额外拨号时限为 30000 毫秒，回退间隔为 250 毫秒。拨号时限设为 `0` 时关闭该计时器，设为 `-1` 时允许无限等待。`ClientConfig.SetupTimeout` 仍覆盖 DNS、TCP、MQTT 握手和持久化 OPEN。端点列表最多 64 项，应指向同一个逻辑代理。原生拨号在提交时复制主机名，并取得准备好的端点列表的引用。`NetResolver` 应在客户端完成物理退役后再关闭，以便独立收尾尚未退出的共享查询。
+
+`dial_a_loopback_broker.xl` 先解析 `localhost`，再让第一个本机端口拒绝连接，观察拨号切换到第二个端口。使用配套的编译器和 `extlibs` 目录运行，无需外部代理。Linux 将命令中的 `./xl.exe` 换为 `./xl`。
+
+```powershell
+./xl.exe run extlibs/xmqtt/examples/dial_a_loopback_broker.xl --native-linkage dynamic
+```
+
+预期依次输出 `hostname connected to loopback broker` 和 `fallback connected to second endpoint`。 [TCP 拨号验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-tcp-dial-candidate-20261205.json)
+
+### MQTT 5 增强认证
+
+为 CONNECT 添加 `XMQTT_PROPERTY_AUTH_METHOD`，再调用与普通、会话或持久化客户端对应的 `*Auth` 连接入口。数字地址、主机名和预设端点均可用。`Client.authDefaults()` 提供 32 轮挑战、1 MiB 交换预算和每次决策 5000 毫秒的默认值。整个交换仍受原始 `SetupTimeout` 或重新认证超时约束。
+
+`Client.takeAuth()` 和 `ClientEvent.takeAuth()` 取出一张待处理票据。读取 `phase()` 和 `message()` 后，挑战阶段用 `respond` 提交携带同一认证方法的 AUTH，最终确认阶段用 `complete` 提交本地判定。票据可以从 Engine 通知回调交给应用线程，每张票据只能成功提交一次。票据拥有原生的 Client 引用。等待 Client 物理退役前关闭已取出的所有票据。单独保留的 `ClientMessage` 可在票据和 Client 关闭后继续读取。
+
+`respond` 和 `complete` 返回原生接纳状态，包括关闭或暂时过载。无效的认证阶段、重复提交等原生调用错误会抛出异常。`ready()` 在本地确认 CONNACK 的最终证明后才可成功。持久化客户端还会等待日志 OPEN 提交。
+
+`reauthenticateAsync` 和 `reauthenticate` 使用 `ClientAuthResult`，其中 `AcceptedBytes` 表示传输接纳的 AUTH 字节数，协议结果通过 `Status` 和 `finalMessage()` 读取。示例用固定的证明数据演示时序，认证方法由调用方实现。
+
+```powershell
+./xl.exe run extlibs/xmqtt/examples/answer_an_auth_challenge.xl --native-linkage dynamic
+```
+
+使用配套候选包在本机运行。Linux 将 `./xl.exe` 换为 `./xl`。预期输出 `initial proof accepted` 和 `reauthentication proof accepted`。 [增强认证验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-tcp-auth-candidate-20261205.json)
+
 ## 当前范围
 
-主机名解析、TLS、WebSocket、增强认证、自动重连、服务端及旧 `mqtt` 包迁移待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+TLS、WebSocket、自动重连、服务端及旧 `mqtt` 包迁移待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

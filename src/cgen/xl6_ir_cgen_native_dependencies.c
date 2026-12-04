@@ -391,6 +391,7 @@ int xl6IrCgenVisitNativeModules(const XL6_IrModule* module, XL6_DiagList* diags,
     if (needs.needsLocalDirRootsCount &&
         !visitor(context, xl6IrRuntimeFsBridgeModule(XL6_IR_RUNTIME_BRIDGE_FS_DIR_ROOTS))) return 0;
     if (needs.needsLocalNetAddress && !visitor(context, "XRT_MODULE_NET")) return 0;
+    if (needs.needsLocalXid && !visitor(context, "XRT_MODULE_XID")) return 0;
     if (((needs.localHashModules & XL6_IR_LOCAL_HASH32) && !visitor(context, "XRT_MODULE_HASH32")) ||
         ((needs.localHashModules & XL6_IR_LOCAL_HASH64) && !visitor(context, "XRT_MODULE_HASH64")) ||
         ((needs.localHashModules & XL6_IR_LOCAL_SIPHASH) && !visitor(context, "XRT_MODULE_HASH_KEYED"))) return 0;
@@ -907,11 +908,14 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
             if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;
             if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_NEXT &&
                 !visitor(context, "xl6_xrt_io_lines_ending")) return 0;
-            if (call.ownerArguments[xl6IrLocalBufferArgumentOperand(&call)].kind == XL6_IR_TYPE_LOCAL_BUFFER &&
+            if (call.site && call.ownerArguments[xl6IrLocalBufferArgumentOperand(&call)].kind == XL6_IR_TYPE_LOCAL_BUFFER &&
                 !visitor(context, "xl6BufferHandleV1")) return 0;
-            if (call.hash.symbol) {
-                if (!visitor(context, "xl6ErrorCreateV1")) return 0;
-            } else if (!call.netAddress && !xl6IrLocalReaderBufferFactory(&call) && instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT &&
+            if (call.hash.symbol || call.ownerKind == XL6_IR_TYPE_LOCAL_SIPHASHER) {
+                if ((call.hash.symbol || call.failure) && !visitor(context, "xl6ErrorCreateV1")) return 0;
+            } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL) {
+                if (!visitor(context, "xl6ErrorKindNameV1")) return 0;
+            } else if (!call.netAddress && call.ownerKind != XL6_IR_TYPE_LOCAL_XID &&
+                !xl6IrLocalReaderBufferFactory(&call) && instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT &&
                 instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT &&
                 instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE &&
                 instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS &&

@@ -882,6 +882,33 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "xid_optional"
+        Source = "test\cases\stdlib_xid_optional_trim.xl"
+        Required = @("XRT_MODULE_XID")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("typedef struct xlir_xid_optional", ".Has = xrtXidParse(", "xl6ErrorKindNameV1(error)", "xrtXidIsZero(&v", "xrtXidEqual(&v", "xrtXidCompare(&v")
+        ForbiddenGeneratedC = @("xrtValue", "xlir_xid_box(", "xl6ErrorKindCopyV1(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "xid_local"
+        Source = "test\cases\stdlib_xid_local_trim.xl"
+        Required = @("XRT_MODULE_XID")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xrtXidParse(v", "xrtXidMake(&v", "xrtXidEqual(&v", "!xrtXidEqual(&v", "xrtXidTime(&v", "xrtXidWrite(&v", "xrtXidCompare(&v", "xrtMalloc(XID_BINARY_SIZE)")
+        ForbiddenGeneratedC = @("xrtValue", "xlir_xid_box(", "xlir_xid_read(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "siphasher_local"
+        Source = "test\cases\stdlib_siphasher_local_trim.xl"
+        Required = @("XRT_MODULE_HASH_KEYED")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_HASH32", "XRT_MODULE_HASH64")
+        RequiredGeneratedC = @("xrtSipHashInit(&hasher->state", "xrtSipHashUpdate(&hasher->state", "xrtSipHashFinal(&hasher->state", "xlir_siphasher64_drop(", "memcpy(v")
+        ForbiddenGeneratedC = @("xrtValue", "xl6SipHasher64HandlePolicyV1Get(", "xl6_xrt_siphasher64_create(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "hash_span_private"
         Source = "test\cases\stdlib_hash_span_trim.xl"
         Required = @("XRT_MODULE_HASH32", "XRT_MODULE_HASH64", "XRT_MODULE_HASH_KEYED")

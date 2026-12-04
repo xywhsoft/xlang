@@ -1,0 +1,37 @@
+string zero = "--------------------------------"
+assert id.tryParse(zero) != null
+assert null != id.tryParse(zero)
+assert id.tryParse("short") == null
+assert null == id.tryParse("AAAAAAAAAAAAAAAA\0AAAAAAAAAAAAAAA")
+
+// Short-circuiting and flow narrowing can use the stored XRT value.
+auto parsed = id.tryParse(zero)
+auto invalid = id.tryParse("invalid")
+assert invalid == null
+assert parsed != null and parsed.isZero()
+assert invalid == null or invalid.isZero()
+if parsed != null then
+    assert parsed == id.parse(zero)
+    assert parsed.compare(id.parse(zero)) == 0
+    assert parsed.toBytes().length == 24
+end
+
+func check(string text) as bool
+    auto local = id.tryParse(text)
+    if local == null then return false end
+    return local.isZero()
+end
+assert check(zero)
+assert not check("missing")
+
+// Evaluation failures belong to the caller and must escape the parser.
+func badArgument() as string
+    throw ValueError "argument evaluation failed"
+end
+bool rejected = false
+try
+    assert id.tryParse(badArgument()) == null
+catch ValueError e
+    rejected = e.message == "argument evaluation failed"
+end
+assert rejected

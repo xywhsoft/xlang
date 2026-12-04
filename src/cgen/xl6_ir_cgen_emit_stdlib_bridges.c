@@ -341,6 +341,11 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
             "{ xsipkey key; if (!xlir_sip_key_read(keyValue, &key)) abort();\n"
             "  return (unsigned long long)xrtSipHash(xlir_hash_raw_data(data, actual), xlir_hash_limit(actual, limit), key); }\n\n",
             out);
+    if ( needs->needsLocalSipHasher )
+        xl6OutputPuts(
+            "#include <__xl_runtime/xl6_siphash_state.h>\n"
+            "static void xlir_siphasher64_drop(void* state)\n"
+            "{ if (state) { xrtSecureZero(state, sizeof(xlir_siphasher64)); xrtFree(state); } }\n\n", out);
     if ( needs->needsSipHasher64BridgeRuntime )
         xl6OutputPuts(
             "#include <__xl_runtime/xl6_siphash_state.h>\n"

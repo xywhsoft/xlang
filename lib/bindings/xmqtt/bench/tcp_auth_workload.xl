@@ -1,0 +1,202 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+extern "xmqttBenchAuthStart" @header("tcp_auth_reference.h") @no_raise func nativeStart(c_ushort port) as bool
+extern "xmqttBenchAuthConnect" @header("tcp_auth_reference.h") @no_raise func nativeConnect() as bool
+extern "xmqttBenchAuthRespond" @header("tcp_auth_reference.h") @no_raise func nativeRespond() as bool
+extern "xmqttBenchAuthReady" @header("tcp_auth_reference.h") @no_raise func nativeReady() as bool
+extern "xmqttBenchAuthReauthenticate" @header("tcp_auth_reference.h") @no_raise func nativeReauthenticate() as bool
+extern "xmqttBenchAuthVerifyReauthentication" @header("tcp_auth_reference.h") @no_raise func nativeVerifyReauthentication() as bool
+extern "xmqttBenchAuthRetire" @header("tcp_auth_reference.h") @no_raise func nativeRetire() as bool
+extern "xmqttBenchAuthStop" @header("tcp_auth_reference.h") @no_raise func nativeStop() as bool
+
+func report(c_int phase, c_int mode, c_int count, uint64 start)
+    uint64 elapsed = ticks() - start
+    printCounts(phase, mode, count)
+    println("sample", phase, mode, count, elapsed, frequency())
+end
+
+func take(TcpStream peer, int count) as bytes
+    bytes data = b""
+    while data.length < count
+        auto part = peer.recv(count - data.length, 5000)
+        assert(part.length > 0)
+        data = data + part
+    end
+    return data
+end
+
+func send(TcpStream peer, bytes data)
+    assert(peer.send(Buffer(data)) == NetStatus.ok)
+end
+
+func accept(TcpListener listener) as TcpStream
+    auto peer = listener.accept(5000)
+    auto header = take(peer, 2)
+    assert(header[0] == 0x10 and header[1] < 128)
+    auto capture = xmqtt.Packet.open(c_size(4), c_size(0))
+    assert(capture.read5(header + take(peer, int(header[1])), xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE)
+    assert(capture.copyClientId() == b"auth-bench")
+    capture.close()
+    return peer
+end
+
+func verify(xmqtt.Client client, c_uint phase, bytes expected) as xmqtt.AuthTicket
+    uint64 deadline = time.monotonic() + uint64(5000)
+    while time.monotonic() < deadline
+        auto ticket = client.takeAuth()
+        if ticket != null then
+            assert(ticket.phase() == phase)
+            auto message = ticket.message()
+            if message == null then throw ValueError("missing benchmark proof") end
+            assert(message.info().PropertyCount == 2)
+            assert(message.propertyAt(c_size(0)).Id == xmqtt.XMQTT_PROPERTY_AUTH_METHOD)
+            assert(message.propertyAt(c_size(1)).Id == xmqtt.XMQTT_PROPERTY_AUTH_DATA)
+            bytes method = message.copyPropertyFirst(c_size(0)) ?? b""
+            bytes data = message.copyPropertyFirst(c_size(1)) ?? b""
+            assert(method == b"lab" and data == expected)
+            message.close()
+            return ticket
+        end
+        time.sleep(1)
+    end
+    throw ValueError("authentication benchmark timed out")
+end
+
+func challenge(TcpStream peer)
+    send(peer, b"\xf0\x10\x18\x0e\x15\x00\x03lab\x16\x00\x05token")
+end
+
+func acceptInitial(TcpStream peer)
+    assert(take(peer, 18) == b"\xf0\x10\x18\x0e\x15\x00\x03lab\x16\x00\x05reply")
+    send(peer, b"\x20\x11\x00\x00\x0e\x15\x00\x03lab\x16\x00\x05proof")
+end
+
+func acceptRefresh(TcpStream peer)
+    assert(take(peer, 18) == b"\xf0\x10\x19\x0e\x15\x00\x03lab\x16\x00\x05reply")
+    send(peer, b"\xf0\x10\x00\x0e\x15\x00\x03lab\x16\x00\x05proof")
+end
+
+func nativeSample(TcpListener listener, NetAddress address)
+    assert(nativeStart(c_ushort(address.port)))
+    startCounts()
+    uint64 start = ticks()
+    assert(nativeConnect())
+    report(c_int(0), c_int(0), c_int(1), start)
+    auto peer = accept(listener)
+
+    startCounts()
+    start = ticks()
+    challenge(peer)
+    assert(nativeRespond())
+    acceptInitial(peer)
+    assert(nativeReady())
+    report(c_int(1), c_int(0), c_int(1), start)
+
+    startCounts()
+    start = ticks()
+    for index in range(16)
+        assert(nativeReauthenticate())
+        acceptRefresh(peer)
+        assert(nativeVerifyReauthentication())
+    end
+    report(c_int(2), c_int(0), c_int(16), start)
+
+    startCounts()
+    start = ticks()
+    assert(nativeRetire())
+    report(c_int(3), c_int(0), c_int(1), start)
+    peer.close()
+    assert(nativeStop())
+end
+
+func managedSample(TcpListener listener, NetAddress address)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions opening
+    opening.CleanStart = true
+    packet.setConnect(opening, b"auth-bench")
+    auto fields = xmqtt.Properties.open(c_size(2))
+    fields.addText(xmqtt.XMQTT_PROPERTY_AUTH_METHOD, b"lab")
+    fields.addBinary(xmqtt.XMQTT_PROPERTY_AUTH_DATA, b"reply")
+    startCounts()
+    uint64 start = ticks()
+    auto client = xmqtt.Client.allocate()
+    client.connectAuth(engine, address, uint64(0), xmqtt.Client.defaults(), xmqtt.Client.authDefaults(), packet, fields)
+    report(c_int(0), c_int(1), c_int(1), start)
+    auto peer = accept(listener)
+    packet.start(xmqtt.XMQTT_PACKET_AUTH)
+    packet.setHeader(c_uchar(0), c_ushort(0), c_uchar(0x18))
+
+    startCounts()
+    start = ticks()
+    challenge(peer)
+    auto offered = verify(client, xmqtt.XMQTT_AUTH_CHALLENGE, b"token")
+    assert(offered.respond(packet, fields) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    offered.close()
+    acceptInitial(peer)
+    auto initial = verify(client, xmqtt.XMQTT_AUTH_VERIFY_CONNECT, b"proof")
+    assert(initial.complete(true) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    initial.close()
+    auto ready = client.ready()
+    assert(ready.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto connected, connection = ready.poll()
+    assert(connected == 1 and connection.Status == xmqtt.XMQTT_STATUS_OK)
+    ready.close()
+    report(c_int(1), c_int(1), c_int(1), start)
+
+    packet.setHeader(c_uchar(0), c_ushort(0), c_uchar(0x19))
+    auto result = xmqtt.ClientAuthResult.allocate()
+    startCounts()
+    start = ticks()
+    for index in range(16)
+        assert(client.reauthenticateAsync(packet, fields, result, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+        acceptRefresh(peer)
+        auto refreshed = verify(client, xmqtt.XMQTT_AUTH_VERIFY_REAUTH, b"proof")
+        assert(refreshed.complete(true) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+        refreshed.close()
+        assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+        auto available, authenticated = result.poll()
+        assert(available == 1 and authenticated.Status == xmqtt.XMQTT_STATUS_OK and authenticated.HasFinal)
+        assert(authenticated.AcceptedBytes == 18)
+    end
+    report(c_int(2), c_int(1), c_int(16), start)
+
+    startCounts()
+    start = ticks()
+    client.abort()
+    assert(client.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    client.close()
+    result.close()
+    report(c_int(3), c_int(1), c_int(1), start)
+    peer.close()
+    packet.close()
+    fields.close()
+    engine.close()
+    assert(engine.wait(5000))
+end
+
+func main(...) as int
+    auto server = NetEngine(NetEngineOptions().withWorkers(1))
+    server.start()
+    auto listener = TcpListener(server, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto address = listener.localAddress()
+    for trial in range(8)
+        if trial % 2 == 0 then
+            nativeSample(listener, address)
+            managedSample(listener, address)
+        else
+            managedSample(listener, address)
+            nativeSample(listener, address)
+        end
+    end
+    listener.close()
+    server.close()
+    assert(server.wait(5000))
+    return 0
+end

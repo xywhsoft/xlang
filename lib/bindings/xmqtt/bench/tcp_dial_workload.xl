@@ -1,0 +1,150 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+extern "xmqttBenchDialStart" @header("tcp_dial_reference.h") @no_raise func nativeStart() as bool
+extern "xmqttBenchDialHost" @header("tcp_dial_reference.h") @no_raise func nativeHost(c_ushort port) as bool
+extern "xmqttBenchDialEndpoints" @header("tcp_dial_reference.h") @no_raise func nativeEndpoints(c_ushort rejected, c_ushort broker) as bool
+extern "xmqttBenchDialReady" @header("tcp_dial_reference.h") @no_raise func nativeReady() as bool
+extern "xmqttBenchDialRetire" @header("tcp_dial_reference.h") @no_raise func nativeRetire() as bool
+extern "xmqttBenchDialStop" @header("tcp_dial_reference.h") @no_raise func nativeStop() as bool
+
+func report(int phase, c_int mode, uint64 start)
+    uint64 elapsed = ticks() - start
+    printCounts(c_int(phase), mode, c_int(1))
+    println("sample", phase, mode, 1, elapsed, frequency())
+end
+
+func take(TcpStream peer, int count) as bytes
+    bytes result = b""
+    while result.length < count
+        auto part = peer.recv(count - result.length, 5000)
+        assert(part.length > 0)
+        result = result + part
+    end
+    return result
+end
+
+func accept(TcpListener broker) as TcpStream
+    auto peer = broker.accept(5000)
+    auto header = take(peer, 2)
+    assert(header[0] == 0x10 and header[1] < 128)
+    auto parsed = xmqtt.Packet.open(c_size(0), c_size(0))
+    assert(parsed.read5(header + take(peer, int(header[1])), xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE)
+    assert(parsed.copyClientId() == b"dial-bench")
+    parsed.close()
+    return peer
+end
+
+func nativeSample(TcpListener broker, int goodPort, int badPort, bool prepared)
+    int offset = prepared ? 3 : 0
+    assert(nativeStart())
+    startCounts()
+    uint64 start = ticks()
+    if prepared then
+        assert(nativeEndpoints(c_ushort(badPort), c_ushort(goodPort)))
+    else
+        assert(nativeHost(c_ushort(goodPort)))
+    end
+    report(offset, c_int(0), start)
+    startCounts()
+    start = ticks()
+    auto peer = accept(broker)
+    assert(peer.send(Buffer(b"\x20\x03\x00\x00\x00")) == NetStatus.ok and nativeReady())
+    report(offset + 1, c_int(0), start)
+    startCounts()
+    start = ticks()
+    assert(nativeRetire())
+    report(offset + 2, c_int(0), start)
+    peer.close()
+    assert(nativeStop())
+end
+
+func managedSample(TcpListener broker, int goodPort, int badPort, bool prepared)
+    int offset = prepared ? 3 : 0
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions opening
+    opening.CleanStart = true
+    packet.setConnect(opening, b"dial-bench")
+
+    NetResolver? resolver = null
+    NetAddressList? endpoints = null
+    startCounts()
+    uint64 start = ticks()
+    auto client = xmqtt.Client.allocate()
+    auto config = xmqtt.Client.defaults()
+    auto dial = xmqtt.Client.dialDefaults()
+    dial.Family = xmqtt.XNET_FAMILY_IPV4
+    dial.MaxAttempts = c_uint(2)
+    dial.FallbackDelay = int64(1)
+    if prepared then
+        endpoints = NetAddressList([NetAddress.loopback(4, badPort), NetAddress.loopback(4, goodPort)])
+        if endpoints != null then client.dialAddresses(engine, endpoints, uint64(0), config, dial, packet) end
+    else
+        resolver = NetResolver()
+        if resolver != null then
+            client.dial(engine, resolver, "localhost", c_ushort(goodPort), uint64(0), config, dial, packet)
+        end
+    end
+    report(offset, c_int(1), start)
+    startCounts()
+    start = ticks()
+    auto peer = accept(broker)
+    assert(peer.send(Buffer(b"\x20\x03\x00\x00\x00")) == NetStatus.ok)
+    auto ready = client.ready()
+    assert(ready.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto available, accepted = ready.poll()
+    assert(available == 1 and accepted.Status == xmqtt.XMQTT_STATUS_OK and accepted.HasConnack)
+    ready.close()
+    report(offset + 1, c_int(1), start)
+    startCounts()
+    start = ticks()
+    client.abort()
+    assert(client.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    client.close()
+    report(offset + 2, c_int(1), start)
+    peer.close()
+    if resolver != null then
+        resolver.close()
+        assert(resolver.wait(5000))
+    end
+    endpoints = null
+    packet.close()
+    engine.close()
+    assert(engine.wait(5000))
+end
+
+func main(...) as int
+    auto server = NetEngine(NetEngineOptions().withWorkers(1))
+    server.start()
+    auto broker = TcpListener(server, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto reserve = NetEngine(NetEngineOptions().withWorkers(1))
+    reserve.start()
+    auto closed = TcpListener(reserve, TcpListenOptions(NetAddress.loopback(4, 0)))
+    int goodPort = broker.localAddress().port
+    int badPort = closed.localAddress().port
+    closed.close()
+    reserve.close()
+    assert(reserve.wait(5000))
+    for kind in range(2)
+        bool prepared = kind == 1
+        for trial in range(8)
+            if trial % 2 == 0 then
+                nativeSample(broker, goodPort, badPort, prepared)
+                managedSample(broker, goodPort, badPort, prepared)
+            else
+                managedSample(broker, goodPort, badPort, prepared)
+                nativeSample(broker, goodPort, badPort, prepared)
+            end
+        end
+    end
+    broker.close()
+    server.close()
+    assert(server.wait(5000))
+    return 0
+end

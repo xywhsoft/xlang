@@ -47,6 +47,37 @@ static int compareCallOrigins(XL6_IrModule* ir,int accepted,const char* message)
     }
     xl6DiagFree(&reference); return 1;
 }
+#if defined(XLS_NATIVE_CURRENT_CORE) && defined(XLS_NATIVE_FINAL_INTEROP)
+static int verifyMissingForeignContracts(XL6_IrModule* ir)
+{
+    CHECK(compareVerify(ir,1));
+    XL6_IrNode* node=&ir->nodes[ir->nodeCount-1];
+    const XL6_ForeignCallFacts original=node->foreignCall;
+    const XL6_ForeignCallFacts missing[]={
+        {.valueOutput=UINT8_MAX},
+        {.inputMappingFacts=XL6_FOREIGN_INPUT_REGIONS_PRESENT},
+        {.inputMappingFacts=XL6_FOREIGN_INPUT_ARRAY_GROUPS_PRESENT},
+        {.borrowedViewResult=XL6_FOREIGN_VIEW_RESULT_RETAINED_NATIVE},
+        {.borrowedViewResult=XL6_FOREIGN_VIEW_RESULT_TEXT_FIELD},
+        {.inplaceOutput=XL6_FOREIGN_INPLACE_STATUS},
+        {.spanPrefixCount=1},
+        {.physicalPairs=1},
+        {.retainedCallbacks=1},
+    };
+    for(size_t i=0;i<sizeof(missing)/sizeof(missing[0]);++i) {
+        node->foreignCall=missing[i];
+        int okay=compareVerify(ir,0);
+        node->foreignCall=original;
+        CHECK(okay);
+    }
+    CHECK(!ir->foreignRegionCount && ir->foreignRegionCapacity<SIZE_MAX);
+    ir->foreignRegionCount=ir->foreignRegionCapacity+1;
+    int okay=compareVerify(ir,0);
+    ir->foreignRegionCount=0;
+    CHECK(okay && compareVerify(ir,1));
+    return 1;
+}
+#endif
 static int callOrigins(void)
 {
     xstrbuf source={0}; CHECK(xrtStrBufAppend(&source,xrtStrView("func zero() as int\n return 1\nend\nfunc resolved() as int\n int result=0\n")));
@@ -57,6 +88,9 @@ static int callOrigins(void)
         xl6SemCheckModuleWithIndex(parsed.root,&parsed.diags,"origins",1) && xl6IrBuildModuleFromAst(&ir,parsed.root,&parsed.diags);
     if(!okay) xl6DiagPrintText(&parsed.diags,"call-origins.xl");
     CHECK(okay && !parsed.diags.count && ir.callSiteCount==128 && ir.dynamicCallSiteCount==1 && !ir.callArgumentCount);
+#if defined(XLS_NATIVE_CURRENT_CORE) && defined(XLS_NATIVE_FINAL_INTEROP)
+    CHECK(verifyMissingForeignContracts(&ir));
+#endif
     CHECK(compareCallOrigins(&ir,1,NULL));
     size_t count=ir.callSiteCount,capacity=ir.callSiteCapacity; XL6_IrCallSite* original=ir.callSites;
     XL6_IrCallSite* edited=xrtCalloc(count+1,sizeof(*edited)); CHECK(edited);

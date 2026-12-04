@@ -89,6 +89,8 @@ end
 export class Connection
     private point handle
     private bool observerInstalled
+    private bool handshakeActive
+    private OutputStream? traceOutput
 
     create(string connectionInfo, bool startOnly=false)
         _checkText(connectionInfo, "PostgreSQL connection string")
@@ -137,24 +139,53 @@ export class Connection
 
     destroy()
         if self.handle != null then _finish(self.handle) end
+        self.releaseTraceOutput(true)
     end
 
     func close()
         point connection = self.handle
         if connection == null then return end
-        if self.observerInstalled and _callbackActive(connection, null) != 0 then
+        if self.handshakeActive or (self.observerInstalled and _callbackActive(connection, null) != 0) then
             throw RuntimeError "PostgreSQL connection is active in a callback"
         end
         self.handle = null
         _finish(connection)
+        self.releaseTraceOutput(true)
     end
 
     private func checkedHandle() as point
         if self.handle == null then throw RuntimeError "PostgreSQL connection is closed" end
-        if self.observerInstalled and _callbackActive(self.handle, null) != 0 then
+        if self.handshakeActive or (self.observerInstalled and _callbackActive(self.handle, null) != 0) then
             throw RuntimeError "PostgreSQL connection is active in a callback"
         end
         return self.handle
+    end
+
+    private func releaseTraceOutput(bool flushOutput) as c_int
+        auto output = self.traceOutput
+        if output == null then return 0 end
+        self.traceOutput = null
+        output._traceRelease()
+        return flushOutput ? output.flush() : output.status()
+    end
+
+    func trace(OutputStream output, c_int flags=0) as c_int
+        point connection = self.checkedHandle()
+        point stream = output._traceAcquire()
+        _trace(connection, stream)
+        _setTraceFlags(connection, flags)
+        c_int status = self.releaseTraceOutput(false)
+        self.traceOutput = output
+        return status
+    end
+
+    func setTraceFlags(c_int flags)
+        _setTraceFlags(self.checkedHandle(), flags)
+    end
+
+    func untrace() as c_int
+        _untrace(self.checkedHandle())
+        return self.releaseTraceOutput(false)
     end
 
     func setNoticeReceiver(NoticeReceiver? handler=null) as bool
@@ -488,19 +519,49 @@ export class Connection
     end
 
     func connectPoll() as c_int
-        return _connectPoll(self.checkedHandle())
+        point connection = self.checkedHandle()
+        c_int status
+        self.handshakeActive = true
+        try
+            status = _connectPoll(connection)
+        finally
+            self.handshakeActive = false
+        end
+        return status
     end
 
     func resetStart() as bool
-        return _resetStart(self.checkedHandle()) != 0
+        point connection = self.checkedHandle()
+        c_int status
+        self.handshakeActive = true
+        try
+            status = _resetStart(connection)
+        finally
+            self.handshakeActive = false
+        end
+        return status != 0
     end
 
     func resetPoll() as c_int
-        return _resetPoll(self.checkedHandle())
+        point connection = self.checkedHandle()
+        c_int status
+        self.handshakeActive = true
+        try
+            status = _resetPoll(connection)
+        finally
+            self.handshakeActive = false
+        end
+        return status
     end
 
     func reset()
-        _reset(self.checkedHandle())
+        point connection = self.checkedHandle()
+        self.handshakeActive = true
+        try
+            _reset(connection)
+        finally
+            self.handshakeActive = false
+        end
     end
 
     func pollSocket(bool read, bool write, int64 deadline) as c_int
@@ -643,6 +704,43 @@ export class Connection
 
     func password() as string?
         return _connectionPassword(self.checkedHandle())
+    end
+
+    func encryptPassword(string password, string user, string? algorithm=null) as string?
+        point connection = self.checkedHandle()
+        _checkText(password, "PostgreSQL password")
+        _checkText(user, "PostgreSQL user")
+        if algorithm != null then _checkText(algorithm, "PostgreSQL password encryption algorithm") end
+        point verifier = _encryptPassword(connection, password, user, algorithm ?? "", c_int(int(algorithm != null)))
+        if verifier == null then return null end
+        return cstring.take(verifier, _pgFree)
+    end
+
+    func changePassword(string user, string password) as QueryResult?
+        _checkText(user, "PostgreSQL user")
+        _checkText(password, "PostgreSQL password")
+        return QueryResult.adopt(_changePassword(self.checkedHandle(), user, password))
+    end
+
+    func defaultSslKeyPassword(Buffer output) as c_int
+        return _defaultSslKeyPassword(self.checkedHandle(), output)
+    end
+
+    static func withSslKeyPasswordHandler(SslKeyPasswordHandler handler, SslKeyPasswordAction action)
+        auto checked = func(SslKeyPasswordView view) as c_int
+            try
+                return handler(view)
+            catch error
+                return 0
+            end
+        end
+        auto status, scope = _beginSslKeyPasswordScope(checked)
+        if status == 0 then throw RuntimeError "Unable to activate PostgreSQL SSL password callback" end
+        try
+            action()
+        finally
+            _endSslKeyPasswordScope(scope)
+        end
     end
 
     func host() as string?

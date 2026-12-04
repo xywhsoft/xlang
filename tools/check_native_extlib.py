@@ -127,6 +127,12 @@ def main():
         if 'test/legacy.xl' in metadata['coverage']['tests']:
             cases.update({'examples/legacy_copy.xl': 'PostgreSQL legacy COPY example ok',
                           'test/legacy.xl': 'PostgreSQL legacy cancellation and COPY ok'})
+        if 'test/output_trace.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/output_trace.xl': 'answer\n------\n    42\n(1 row)\n\nPostgreSQL native output example ok',
+                          'test/output_trace.xl': 'PostgreSQL native output and trace ok'})
+        if 'test/credentials.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/credentials.xl': 'PostgreSQL credential example ok',
+                          'test/credentials.xl': 'PostgreSQL credentials and SSL password hooks ok'})
     if args.name == 'freetype' and 'test/face.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/face.xl': 'FreeType face example ok',
                  'test/face.xl': 'FreeType face API ok'}
@@ -285,6 +291,8 @@ def main():
             cases['examples/native_transfer.xl'] = 'libusb native transfer example ok'
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
+    if args.name == 'postgresql' and 'test/credentials.xl' in cases:
+        test_fixtures.append(package / 'test/credentials_native.c')
     if args.name == 'freetype' and 'test/face.xl' in cases:
         test_fixtures.append(package / 'test/memory_ownership.c')
         if 'test/outline.xl' in cases:
