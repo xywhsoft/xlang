@@ -16,6 +16,14 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                 module->operands[instruction->firstOperand + 1], instructionIndex, result);
             return 1;
         }
+        if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ) {
+            xl6OutputPrintf(out,
+                "    v%u = (XL6_COwnedV1){0};\n"
+                "    bool projection_ok_%u = %s(v%u, v%u, &v%u);\n",
+                result, result, symbol, module->operands[instruction->firstOperand],
+                module->operands[instruction->firstOperand + 1], result);
+            return 1;
+        }
         bool all = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_ALL;
         bool exact = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_EXACT;
         xl6OutputPrintf(out,

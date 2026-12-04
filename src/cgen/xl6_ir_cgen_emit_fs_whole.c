@@ -1,6 +1,13 @@
 /* Length-bearing whole-file and native management contracts. */
 static void xl6IrCgenEmitFsWholeRuntime(XL6_Output* out, const XL6_IrCgenNeeds* needs)
 {
+    if (needs->needsLocalFileReadSpan) xl6OutputPuts(
+        "static bool xlir_fs_whole_read_span(xlir_string path, int64_t limit, XL6_COwnedV1* output)\n"
+        "{ const char* name = xlir_string_cstr(path); size_t maximum, size = 0; unsigned char* data;\n"
+        "  if (name == NULL || !xlir_fs_size(limit,&maximum)) return false;\n"
+        "  data = xrtFileReadAllLimit(name,maximum,&size); if (data == NULL) return false;\n"
+        "  if (xrtGetError() != NULL) { xrtFree(data); return false; }\n"
+        "  *output = (XL6_COwnedV1){data,size,NULL}; return true; }\n", out);
     if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ)) xl6OutputPuts(
         "xvalue* xl6_xrt_fs_whole_read(xlir_string path, int64_t limit)\n"
         "{ const char* name = xlir_string_cstr(path); size_t maximum, size = 0; unsigned char* data; xvalue* result;\n"

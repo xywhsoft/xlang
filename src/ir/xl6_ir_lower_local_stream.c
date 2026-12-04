@@ -130,7 +130,8 @@ static int xl6IrLowerLocalStreamReadSpan(XL6_IrLowerContext* ctx, XL6_IrNodeId o
         !xl6IrLocalReadSpanReceiver(ctx->module, &call, &storage, &factory)) return 0;
     XL6_IrTypeId bytes = xl6IrTypeInternCOwnedBytes(ctx->module);
     *result = bytes ? xl6IrLowerLocalStreamCall(ctx, origin, xl6IrNodeGet(ctx->module, origin),
-        &call, storage, bytes, XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN, storage ? NULL : &factory) :
+        &call, storage, bytes, XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN,
+        !storage && call.site->receiver ? &factory : NULL) :
         XL6_IR_VALUE_INVALID;
     if (!*result) xl6IrLowerDiag(ctx, origin, "XLIR cannot lower local byte span");
     return 1;

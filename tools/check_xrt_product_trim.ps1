@@ -98,6 +98,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "file_read_span"
+        Source = "test\cases\stdlib_file_read_span_trim.xl"
+        Required = @("XRT_MODULE_FILE_WHOLE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xrtFileReadAllLimit(", "XL6_COwnedV1")
+        ForbiddenGeneratedC = @("xrtValue", "xl6_xrt_fs_whole_read(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "process_exec"
         Source = "test\cases\xlir_process_exec_bridge.xl"
         Required = @("XRT_MODULE_PROCESS_RUN")

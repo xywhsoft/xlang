@@ -20,7 +20,7 @@ static const XL6_IrClassField* xl6IrLocalPatternCode(const XL6_IrModule* module,
         xl6IrResidentNativeResourceField(module, fields[0].type, "xl6PatternDestroyV1") ? fields : NULL;
 }
 
-static XL6_IrNodeId xl6IrLocalPatternReturned(
+static XL6_IrNodeId xl6IrLocalSingleReturn(
     const XL6_IrModule* module, const XL6_IrNode* declaration)
 {
     const XL6_IrNode* body = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, declaration, 3));
@@ -94,7 +94,7 @@ static const XL6_IrCallTarget* xl6IrLocalPatternFactory(const XL6_IrModule* modu
         if (!wrap || !(wrap->flags & XL6_AST_FLAG_STDLIB_LOCAL_OWNER) ||
             target->kind != XL6_IR_CALL_TARGET_INTERNAL || target->returnType != site->resultType ||
             target->parameterCount != site->argumentCount) return NULL;
-        const XL6_IrCallSite* forwarded = xl6IrCallSiteGet(module, xl6IrLocalPatternReturned(module, wrap));
+        const XL6_IrCallSite* forwarded = xl6IrCallSiteGet(module, xl6IrLocalSingleReturn(module, wrap));
         if (!forwarded || forwarded->callKind != XL6_SEM_CALL_CONSTRUCTOR || forwarded->receiver ||
             forwarded->resultType != site->resultType) return NULL;
         ctor = xl6IrCallTargetGet(module, forwarded->targetSymbol);
@@ -151,7 +151,7 @@ static const XL6_IrCallTarget* xl6IrLocalPatternMethod(const XL6_IrModule* modul
     if (target->kind != XL6_IR_CALL_TARGET_INTERNAL || !target->parameterLifetimes ||
         !xl6IrLocalPatternArguments(module, site, 0)) return NULL;
     const XL6_IrNode* decl = xl6IrNodeGet(module, target->declaration);
-    const XL6_IrCallSite* forwarded = xl6IrCallSiteGet(module, xl6IrLocalPatternReturned(module, decl));
+    const XL6_IrCallSite* forwarded = xl6IrCallSiteGet(module, xl6IrLocalSingleReturn(module, decl));
     const XL6_IrCallTarget* native = forwarded ? xl6IrCallTargetGet(module, forwarded->targetSymbol) : NULL;
     if (!forwarded || !native || !native->parameterTypes || !native->parameterCount ||
         native->parameterTypes[0] != code->type || native->returnType != target->returnType ||

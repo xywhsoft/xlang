@@ -30,7 +30,8 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
         xl6OutputPuts("#include <__xl_runtime/xl6_text_join_pieces.h>\n", out);
     if (needs->needsTextJoinViews)
         xl6OutputPuts("#include <__xl_runtime/xl6_text_join_views.h>\n", out);
-    if (needs->fsBridgeOperations0 != 0 || needs->fsBridgeOperations1 != 0 || needs->fsBridgeOperations2 != 0)
+    if (needs->needsLocalFileReadSpan || needs->fsBridgeOperations0 != 0 ||
+        needs->fsBridgeOperations1 != 0 || needs->fsBridgeOperations2 != 0)
         xl6IrCgenEmitFsRuntime(out, needs);
     if ( needs->consoleBridgeOperations != 0 )
         xl6IrCgenEmitConsoleRuntime(out, needs->consoleBridgeOperations);

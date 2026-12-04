@@ -1,0 +1,25 @@
+func inspect(string path) as int
+    auto content = file.readBytes(path)
+    assert content.length == 3 and content[1] == uint8(0)
+
+    int total = 0
+    for index, item in content
+        total += index + item
+    end
+    assert total == 198
+
+    // The loop owns a separate file read and releases it on early exit.
+    for index, item in file.readBytes(maxBytes = 3, path = path)
+        if index == 0
+            continue
+        end
+        total += item
+        break
+    end
+    assert file.readBytes(path, 3)[2] == uint8(98)
+    return total
+end
+
+string path = "build/test/xrt_product_trim_file_read_span.data"
+io.writeFile(path, "a\0b")
+assert inspect(path) == 198 and file.delete(path)
