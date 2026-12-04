@@ -68,6 +68,13 @@ static void xl6IrCgenEmitFsTreeRuntime(XL6_Output* out, const XL6_IrCgenNeeds* n
         "    }\n"
         "  }\n"
         "  xrtDirRootsFree(&roots); return result; }\n", out);
+    if (needs->needsLocalDirRootsCount) xl6OutputPuts(
+        "static bool xlir_fs_dir_roots_count(int64_t* count)\n"
+        "{ xdirroots roots = {0}; size_t length;\n"
+        "  if (!xrtDirRoots(&roots)) return false;\n"
+        "  length = roots.Count; xrtDirRootsFree(&roots);\n"
+        "  if (length > INT64_MAX) { xrtSetErrorKind(XERR_RANGE); return false; }\n"
+        "  *count = (int64_t)length; return true; }\n", out);
     if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_PATH_SET_TIMES)) xl6OutputPuts(
         "bool xl6_xrt_fs_path_set_times(xlir_string path, int64_t accessed, int64_t modified,\n"
         "    bool setAccessed, bool setModified, bool follow)\n"

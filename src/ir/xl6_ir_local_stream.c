@@ -488,15 +488,16 @@ static const XL6_IrCallTarget* xl6IrLocalScalarForwarder(const XL6_IrModule* mod
     XL6_IrLocalStreamCall* call, const char* symbol)
 {
     const XL6_IrCallTarget* target = call->target;
-    if (target->kind != XL6_IR_CALL_TARGET_INTERNAL || !target->parameterCount ||
+    if (target->kind != XL6_IR_CALL_TARGET_INTERNAL ||
         target->lifecycleAbi != XL6_IR_CALL_TARGET_LIFECYCLE_NONE ||
-        !target->parameterTypes || !target->parameterAbis) return NULL;
+        (target->parameterCount && (!target->parameterTypes || !target->parameterAbis))) return NULL;
     const XL6_IrNode* declaration = xl6IrNodeGet(module, target->declaration);
     const XL6_IrNode* parameters = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, declaration, 1));
     const XL6_IrCallSite* forward = xl6IrCallSiteGet(module, xl6IrLocalSingleReturn(module, declaration));
     const XL6_IrCallTarget* boxed = forward ? xl6IrCallTargetGet(module, forward->targetSymbol) : NULL;
     if (!parameters || parameters->childCount != target->parameterCount ||
-        !boxed || !boxed->cName || strcmp(boxed->cName, symbol) || !boxed->parameterTypes || !boxed->parameterAbis ||
+        !boxed || !boxed->cName || strcmp(boxed->cName, symbol) ||
+        (boxed->parameterCount && (!boxed->parameterTypes || !boxed->parameterAbis)) ||
         boxed->returnType != target->returnType || forward->resultType != target->returnType ||
         boxed->errorAbi != target->errorAbi ||
         forward->dispatchKind != XL6_IR_CALL_DISPATCH_DIRECT || forward->receiver ||
@@ -659,13 +660,19 @@ bool xl6IrLocalDirListCountCall(
         call->site->argumentCount != call->target->parameterCount) return false;
     const XL6_IrCallTarget* native = call->target;
     if (native->kind == XL6_IR_CALL_TARGET_INTERNAL) {
-        native = xl6IrLocalScalarForwarder(module, call, "xl6_xrt_fs_dir_list");
-        if (!native) native = xl6IrLocalScalarForwarder(module, call, "xl6_xrt_fs_dir_glob");
+        if (!native->parameterCount) {
+            native = xl6IrLocalScalarForwarder(module, call, "xl6_xrt_fs_dir_roots");
+        } else {
+            native = xl6IrLocalScalarForwarder(module, call, "xl6_xrt_fs_dir_list");
+            if (!native) native = xl6IrLocalScalarForwarder(module, call, "xl6_xrt_fs_dir_glob");
+        }
     }
-    if (!native || native->kind != XL6_IR_CALL_TARGET_EXTERN_C ||
-        (native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_DIR_LIST &&
-         native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_DIR_GLOB) ||
-        native->parameterCount != 4 || !native->parameterTypes) return false;
+    if (!native || native->kind != XL6_IR_CALL_TARGET_EXTERN_C) return false;
+    if (native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_DIR_ROOTS) {
+        if (native->parameterCount) return false;
+    } else if ((native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_DIR_LIST &&
+                native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_DIR_GLOB) ||
+               native->parameterCount != 4 || !native->parameterTypes) return false;
     const XL6_IrType* result = xl6IrTypeGet(&module->types, native->returnType);
     if (!result || result->collectionAbi != XL6_IR_COLLECTION_ARRAY ||
         result->paramCount != 1 || !result->params ||
@@ -1304,8 +1311,9 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
     if (i->kind != XL6_IR_INSTR_RUNTIME_CALL || !i->result || i->targetSymbol ||
         i->firstOperand > module->operandCount || i->operandCount > module->operandCount - i->firstOperand) return 0;
     if (i->runtimeOp == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT) {
-        if (i->operandCount != 4 || !xl6IrTextLengthTypeIs(module, i->type) ||
-            !xl6IrLocalDirListCountCall(module, i->origin, call)) return 0;
+        if (!xl6IrTextLengthTypeIs(module, i->type) ||
+            !xl6IrLocalDirListCountCall(module, i->origin, call) ||
+            i->operandCount != call->native->parameterCount) return 0;
         for (size_t p = 0; p < i->operandCount; ++p) {
             const XL6_IrInstruction* arg = xl6IrValueDefinition(module, module->operands[i->firstOperand + p], NULL);
             if (!arg || arg->type != call->native->parameterTypes[p] ||

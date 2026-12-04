@@ -116,6 +116,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "dir_roots_count_private"
+        Source = "test\cases\stdlib_dir_roots_count_trim.xl"
+        Required = @("XRT_MODULE_DIR")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xlir_fs_dir_roots_count(", "xrtDirRoots(", "xrtDirRootsFree(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6_xrt_fs_dir_roots(", "xlir_string_cstr(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "file_read_span"
         Source = "test\cases\stdlib_file_read_span_trim.xl"
         Required = @("XRT_MODULE_FILE_WHOLE")

@@ -1,0 +1,8 @@
+func inspect() as int
+    const array<string> roots = dir.roots()
+    assert roots.length > 0
+    return roots.length
+end
+
+assert dir.roots().length > 0
+assert inspect() > 0
