@@ -1,0 +1,37 @@
+extern "xl6TimeFromLocalV1" func nativeWithFold(DateTime value, int fold) as time
+
+time instant = #2024-06-14 12:30:59#
+auto local = time.local(instant)
+auto alias = local
+time first = time.fromLocal(alias, TimeFold.earlier)
+time last = time.localToUTC(alias, TimeFold.later)
+assert first <= instant and last >= instant
+assert alias.toTime() == instant
+auto legacy = time.utcToLocal(instant)
+assert legacy.toTime() == instant and legacy.offset == alias.offset
+
+// A June noon has no fold in the test environments.
+auto noon = DateTime(2024, 6, 14, 12, 0, 0, 123)
+assert time.fromLocal(noon) == time.localToUTC(noon, TimeFold.reject)
+assert time.local(time.fromLocal(noon)).millisecond == 123
+
+int order = 0
+func chooseFold() as TimeFold
+    order = order * 10 + 1
+    return TimeFold.earlier
+end
+func chooseTime() as time
+    order = order * 10 + 2
+    return instant
+end
+assert time.localToUTC(fold=chooseFold(), value=time.local(chooseTime())) == first
+assert order == 12
+
+bool rejected = false
+try
+    nativeWithFold(alias, 4294967296)
+catch RangeError e
+    rejected = e.kind == "RangeError"
+end
+assert rejected
+assert nativeWithFold(alias, 2) == last

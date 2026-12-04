@@ -35,6 +35,15 @@ $cases = @(
         Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE", "XRUNTIME_MODULE_TYPED_")
     },
     @{
+        Name = "datetime_private_from_local"
+        Source = "test\cases\stdlib_time_private_from_local_trim.xl"
+        Required = @("XRT_MODULE_TIME", "XRT_MODULE_TIME_LOCAL")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_TIME_TEXT")
+        RequiredGeneratedC = @("XL6_DateTime v", "xl6TimeFromLocalV1(&v")
+        ForbiddenGeneratedC = @("xrtValue", "xl6DateTimeHandlePolicyV1Get(", "xl6DateTimeDestroyV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "datetime_native_flow"
         Source = "test\cases\stdlib_time_datetime_flow_trim.xl"
         Required = @("XRT_MODULE_TIME")

@@ -101,7 +101,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_pattern_builder.c", D(R(NATIVE_HANDLE),R(ARRAY_INPUT)), {"XRT_MODULE_PATTERN", "XRT_MODULE_STRING", "XRT_MODULE_UNICODE_TEXT", "XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_THREAD", "XRT_MODULE_ATOMIC"}},
     {"src/runtime/xl6_time_core.c", D(), {"XRT_MODULE_TIME"}},
     {"src/runtime/xl6_time_datetime.c", D(), {"XRT_MODULE_TIME"}},
-    {"src/runtime/xl6_time_local.c", D(R(TIME_DATETIME)), {"XRT_MODULE_TIME_LOCAL"}},
+    {"src/runtime/xl6_time_local.c", D(), {"XRT_MODULE_TIME_LOCAL"}},
     {"src/runtime/xl6_time_text.c", D(), {"XRT_MODULE_TIME_TEXT", "XRT_MODULE_UNICODE_TEXT"}},
     {"src/runtime/xl6_time_datetime_text.c", D(), {"XRT_MODULE_TIME_TEXT", "XRT_MODULE_UNICODE_TEXT"}},
     {"src/runtime/xl6_environment.c", D(), {"XRT_MODULE_ENVIRONMENT", "XRT_MODULE_UNICODE_TEXT", "XRT_MODULE_STRING"}},

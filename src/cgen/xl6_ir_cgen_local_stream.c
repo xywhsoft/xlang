@@ -308,6 +308,10 @@ static void xl6IrCgenEmitLocalDateTime(XL6_Output* out, const XL6_IrModule* modu
     case XL6_IR_LOCAL_DATETIME_TIME:
         xl6OutputPrintf(out, "    v%u = %s(&v%u);\n", result, operation->operation, args[0]);
         break;
+    case XL6_IR_LOCAL_DATETIME_FROM_LOCAL:
+        xl6OutputPrintf(out, "    { extern int64_t xl6TimeFromLocalV1(void*, int64_t);\n"
+            "      v%u = xl6TimeFromLocalV1(&v%u, v%u); }\n", result, args[0], args[1]);
+        break;
     case XL6_IR_LOCAL_DATETIME_FORMAT:
         xl6OutputPrintf(out, "    { extern xlir_string xl6DateTimeFormatV1(void*, xlir_string, int64_t);\n"
             "      v%u = xl6DateTimeFormatV1(&v%u, v%u, v%u); }\n", result, args[0], args[1], args[2]);

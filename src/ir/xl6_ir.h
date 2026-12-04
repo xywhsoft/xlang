@@ -8497,6 +8497,7 @@ typedef enum XL6_IrLocalDateTimeResult {
     XL6_IR_LOCAL_DATETIME_CREATE,
     XL6_IR_LOCAL_DATETIME_FIELD,
     XL6_IR_LOCAL_DATETIME_TIME,
+    XL6_IR_LOCAL_DATETIME_FROM_LOCAL,
     XL6_IR_LOCAL_DATETIME_FORMAT
 } XL6_IrLocalDateTimeResult;
 
@@ -8659,7 +8660,8 @@ static inline bool xl6IrLocalReaderBufferFactory(const XL6_IrLocalStreamCall* ca
 
 static inline bool xl6IrLocalReceiverlessOwnerCall(const XL6_IrLocalStreamCall* call)
 {
-    return call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY ||
+    return (call->dateTime && call->dateTime->result == XL6_IR_LOCAL_DATETIME_FROM_LOCAL) ||
+        call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY ||
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_BUFFER_FILE;
 }
 

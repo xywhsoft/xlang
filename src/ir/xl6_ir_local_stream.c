@@ -2049,12 +2049,97 @@ static const XL6_IrLocalDateTime* xl6IrLocalDateTimeOperation(const XL6_IrLocalS
     return NULL;
 }
 
+static bool xl6IrLocalDateTimeFromLocalTarget(const XL6_IrModule* module,
+    const XL6_IrCallTarget* target, XL6_IrTypeId dateType, XL6_IrTypeId timeType)
+{
+    if (target->kind != XL6_IR_CALL_TARGET_EXTERN_C || target->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE ||
+        !target->cName || strcmp(target->cName, "xl6TimeFromLocalV1") ||
+        target->parameterCount != 2 || !target->parameterTypes || !target->parameterAbis ||
+        !target->parameterPhysicalAbis || target->parameterTypes[0] != dateType || target->returnType != timeType ||
+        target->parameterAbis[0] != XL6_IR_PARAMETER_ABI_BORROW ||
+        target->parameterAbis[1] != XL6_IR_PARAMETER_ABI_VALUE ||
+        target->parameterPhysicalAbis[1] != XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT ||
+        target->resultPhysicalAbi != XL6_IR_CALL_RESULT_PHYSICAL_DIRECT ||
+        target->resultConversionAbi != XL6_IR_CALL_RESULT_CONVERSION_DIRECT ||
+        target->errorAbi != XL6_IR_ERROR_ABI_MAY_RAISE ||
+        target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR) return false;
+    const XL6_IrType* fold = xl6IrTypeGet(&module->types, target->parameterTypes[1]);
+    const XL6_IrType* time = xl6IrTypeGet(&module->types, timeType);
+    const XL6_IrClassField* field = xl6IrResidentNativeResourceField(module, dateType, "xl6DateTimeDestroyV1");
+    return field && xl6IrCallTargetNativeClassPhysicalField(module, target, 0) == field &&
+        fold && fold->kind == XL6_IR_TYPE_BUILTIN && fold->cAbi == XL6_IR_C_ABI_I64 &&
+        time && time->kind == XL6_IR_TYPE_BUILTIN && time->cAbi == XL6_IR_C_ABI_TIME_I64;
+}
+
+static bool xl6IrLocalDateTimeForwardedName(const XL6_IrModule* module, const XL6_IrNode* params,
+    size_t index, XL6_IrNodeId origin, XL6_IrTypeId type)
+{
+    const XL6_IrNode* parameter = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, index));
+    const XL6_IrNode* value = xl6IrNodeGet(module, origin);
+    return parameter && value && value->kind == XL6_IR_NODE_NAME && value->targetSymbol == parameter->symbol &&
+        value->type == type && value->storageType == type;
+}
+
+/* Both standard spellings forward DateTime and int(TimeFold). The verified
+ * signed 64-bit conversion preserves the value and cannot raise. */
+static const XL6_IrCallTarget* xl6IrLocalDateTimeFromLocalForwarder(const XL6_IrModule* module,
+    const XL6_IrCallTarget* target)
+{
+    const XL6_IrNode* decl = xl6IrNodeGet(module, target->declaration);
+    const XL6_IrType* fold = xl6IrTypeGet(&module->types, target->parameterTypes[1]);
+    if (!decl || !(decl->flags & XL6_AST_FLAG_STDLIB_LOCAL_OWNER) || !fold ||
+        fold->kind != XL6_IR_TYPE_NUMERIC_ENUM || fold->cAbi != XL6_IR_C_ABI_I64 ||
+        fold->ownershipAbi != XL6_IR_OWNERSHIP_ABI_TRIVIAL) return NULL;
+    const XL6_IrNode* params = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 1));
+    XL6_IrLocalStreamCall forward;
+    if (!params || params->childCount != 2 ||
+        !xl6IrLocalDirectCall(module, xl6IrLocalSingleReturn(module, decl), &forward) || forward.site->receiver ||
+        forward.site->argumentCount != 2 || forward.site->resultType != target->returnType ||
+        !xl6IrLocalDateTimeFromLocalTarget(module, forward.target, target->parameterTypes[0], target->returnType))
+        return NULL;
+    const XL6_IrCallArgument* dateArg = xl6IrCallSiteEvaluationArgument(module, forward.site, 0);
+    const XL6_IrCallArgument* foldArg = xl6IrCallSiteEvaluationArgument(module, forward.site, 1);
+    if (!dateArg || dateArg->parameter != 0 || dateArg->source != XL6_IR_CALL_ARGUMENT_EXPLICIT ||
+        !xl6IrLocalDateTimeForwardedName(module, params, 0, dateArg->expression, target->parameterTypes[0]) ||
+        !foldArg || foldArg->parameter != 1 || foldArg->source != XL6_IR_CALL_ARGUMENT_EXPLICIT) return NULL;
+    const XL6_IrIntrinsicCall* cast = xl6IrIntrinsicCallGet(module, foldArg->expression);
+    if (!cast || cast->kind != XL6_IR_INTRINSIC_WRAPPING_INTEGER_CONVERT ||
+        cast->admission != XL6_IR_INTRINSIC_ADMISSION_VERIFIED || cast->resultType != forward.target->parameterTypes[1] ||
+        cast->errorAbi != XL6_IR_ERROR_ABI_NO_RAISE || cast->integerSourceAbi != XL6_IR_INTEGER_SOURCE_I64 ||
+        cast->operandCount != 1 || cast->firstOperand >= module->intrinsicOperandCount) return NULL;
+    const XL6_IrIntrinsicOperand* operand = &module->intrinsicOperands[cast->firstOperand];
+    return operand->abi == XL6_IR_INTRINSIC_OPERAND_VALUE && operand->type == target->parameterTypes[1] &&
+        xl6IrLocalDateTimeForwardedName(module, params, 1, operand->expression, operand->type) ? forward.target : NULL;
+}
+
+static bool xl6IrLocalDateTimeFromLocalCall(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
+{
+    static const XL6_IrLocalDateTime operation = {
+        "xl6TimeFromLocalV1", "xl6TimeFromLocalV1", XL6_IR_LOCAL_DATETIME_FROM_LOCAL, 2, XL6_IR_LOCAL_DATETIME_LOCAL
+    };
+    const XL6_IrCallTarget* target = call->target;
+    if (call->site->receiver || call->site->argumentCount != 2 || target->parameterCount != 2 ||
+        !target->parameterTypes || !target->parameterAbis ||
+        target->parameterAbis[0] != XL6_IR_PARAMETER_ABI_BORROW ||
+        target->parameterAbis[1] != XL6_IR_PARAMETER_ABI_VALUE ||
+        call->site->resultType != target->returnType ||
+        xl6IrLocalStreamClass(module, target->parameterTypes[0]) != XL6_IR_TYPE_LOCAL_DATETIME ||
+        !xl6IrLocalReadSpanSyncContext(module, call->site->origin)) return false;
+    const XL6_IrCallTarget* native = target->kind == XL6_IR_CALL_TARGET_INTERNAL ?
+        xl6IrLocalDateTimeFromLocalForwarder(module, target) :
+        xl6IrLocalDateTimeFromLocalTarget(module, target, target->parameterTypes[0], target->returnType) ? target : NULL;
+    if (!native || !xl6IrLocalBindOwnerArgument(module, call, 0, XL6_IR_TYPE_LOCAL_DATETIME)) return false;
+    call->native = native;
+    call->dateTime = &operation;
+    return true;
+}
+
 int xl6IrLocalStreamCallGet(
     const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
 {
     if (!xl6IrLocalDirectCall(module, origin, call)) return 0;
     if (xl6IrLocalIoWriteFileCall(module, call) || xl6IrLocalIoCopyCall(module, call) ||
-        xl6IrLocalHashCall(module, call)) return 1;
+        xl6IrLocalHashCall(module, call) || xl6IrLocalDateTimeFromLocalCall(module, call)) return 1;
     size_t offset = call->site->receiver ? 1 : 0;
     if (offset && (!call->target->parameterCount || !call->target->parameterTypes)) return 0;
     XL6_IrTypeId ownerType = offset ? call->target->parameterTypes[0] : call->site->resultType;
@@ -3439,7 +3524,8 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
         XL6_IR_RUNTIME_LOCAL_LEAF_READ : XL6_IR_RUNTIME_LOCAL_LEAF_CREATE;
     else if (!offset) expected = XL6_IR_RUNTIME_LOCAL_STREAM_OPEN;
     else expected = span ? XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN : XL6_IR_RUNTIME_LOCAL_STREAM_CALL;
-    const XL6_IrCallTarget* operands = randomText || sip ? call->target : call->native;
+    const bool fold = call->dateTime && call->dateTime->result == XL6_IR_LOCAL_DATETIME_FROM_LOCAL;
+    const XL6_IrCallTarget* operands = randomText || sip || fold ? call->target : call->native;
     if (i->operandCount != operands->parameterCount || i->runtimeOp != expected) return 0;
     if (randomText && i->type != call->site->resultType) return 0;
     if (offset) {
