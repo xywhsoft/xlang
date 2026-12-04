@@ -1,0 +1,717 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "prototype-rejected",
+  "serverVersion": "0.136",
+  "changedSource": "ide/src/analysis/frontend_ir_memo.inc",
+  "sourceSha256": "159b4741fdc7ac2463fe19c702d661d9fefc874c98eed8b8c6ae667360ac3f5e",
+  "optimization": "Restore sparsely packed IR directly into the unpublished arena slot. Clear pointer fields before a malformed record can return to cleanup. Keep the packed record and current proof gates.",
+  "previousCandidatePhaseReplay": {
+    "results": {
+      "path": "F:/CodexTestData/xlang-lsp-0229-formal-phase-replay-20261204/results/result.json",
+      "sha256": "e474abd6621581c03d2b0f1adb59b5317ed864258fac157eef644f4bf161c10f"
+    },
+    "traceBuild": {
+      "path": "F:/CodexTestData/xlang-lsp-0229-formal-phase-replay-20261204/trace/build-result.json",
+      "sha256": "b1da27493b472affcefc2854c0a29c358559f195c999dd05ac0372446ef6099b"
+    },
+    "processes": 24,
+    "requests": 336,
+    "retries": 0,
+    "hotDeclaration": {
+      "samples": 72,
+      "slowCount": 18,
+      "medianReportedMs": 207.0,
+      "medianProcessCycles": 726531839.0,
+      "medianWireMs": {
+        "normal": 205.332,
+        "trace": 214.1836
+      },
+      "slowMedianWireMs": 276.05719999999997,
+      "otherMedianWireMs": 200.94045,
+      "medianMs": {
+        "initialSetup": 0.012150000000000001,
+        "parse": 4.3808,
+        "imports": 0.82205,
+        "stdlibAndPreprocess": 0.55845,
+        "semantics": 23.269750000000002,
+        "typedIndex": 22.423299999999998,
+        "moduleAndIndexBinding": 4.4443,
+        "prepareBaselineIR": 0.0022,
+        "buildIR": 124.47630000000001,
+        "finishIR": 0.002,
+        "validateSources": 0.0022500000000000003,
+        "captureFunctions": 0.13479999999999998
+      },
+      "slowMedianMs": {
+        "initialSetup": 0.01335,
+        "parse": 5.4688,
+        "imports": 1.0228,
+        "stdlibAndPreprocess": 0.62935,
+        "semantics": 31.2818,
+        "typedIndex": 30.23445,
+        "moduleAndIndexBinding": 6.1644000000000005,
+        "prepareBaselineIR": 0.0027,
+        "buildIR": 162.58675,
+        "finishIR": 0.00215,
+        "validateSources": 0.0024,
+        "captureFunctions": 0.16425
+      },
+      "medianCycles": {
+        "initialSetup": 39760.0,
+        "parse": 15104582.5,
+        "imports": 2865887.5,
+        "stdlibAndPreprocess": 1915235.0,
+        "semantics": 80330460.0,
+        "typedIndex": 76688237.5,
+        "moduleAndIndexBinding": 15396446.5,
+        "prepareBaselineIR": 3220.0,
+        "buildIR": 431114932.5,
+        "finishIR": 2135.0,
+        "validateSources": 7752.5,
+        "captureFunctions": 471170.0
+      },
+      "slowMedianCycles": {
+        "initialSetup": 43120.0,
+        "parse": 19048890.0,
+        "imports": 3451017.5,
+        "stdlibAndPreprocess": 2194710.0,
+        "semantics": 101784709.0,
+        "typedIndex": 103386255.0,
+        "moduleAndIndexBinding": 20888507.5,
+        "prepareBaselineIR": 3762.5,
+        "buildIR": 553565477.0,
+        "finishIR": 2240.0,
+        "validateSources": 8382.5,
+        "captureFunctions": 573177.5
+      },
+      "irReuse": [
+        510
+      ],
+      "materializedNodes": [
+        4784,
+        4790
+      ]
+    },
+    "coldImported": {
+      "samples": 6,
+      "slowCount": 1,
+      "medianReportedMs": 1613.0,
+      "medianProcessCycles": 4989320788.5,
+      "medianWireMs": {
+        "normal": 1356.4738000000002,
+        "trace": 1622.6089499999998
+      },
+      "slowMedianWireMs": 2941.7801,
+      "otherMedianWireMs": 1612.8407,
+      "medianMs": {
+        "initialSetup": 0.03415,
+        "parse": 0.0516,
+        "imports": 313.4798,
+        "stdlibAndPreprocess": 46.409000000000006,
+        "semantics": 565.6515,
+        "typedIndex": 73.66669999999999,
+        "moduleAndIndexBinding": 11.207149999999999,
+        "prepareBaselineIR": 0.012199999999999999,
+        "buildIR": 417.014,
+        "finishIR": 0.0019,
+        "validateSources": 0.2504,
+        "captureFunctions": 15.989
+      },
+      "slowMedianMs": {
+        "initialSetup": 0.0293,
+        "parse": 0.0373,
+        "imports": 306.281,
+        "stdlibAndPreprocess": 59.6674,
+        "semantics": 785.8196,
+        "typedIndex": 360.7312,
+        "moduleAndIndexBinding": 100.1651,
+        "prepareBaselineIR": 0.0101,
+        "buildIR": 1188.9615,
+        "finishIR": 0.0029,
+        "validateSources": 0.2779,
+        "captureFunctions": 38.9448
+      },
+      "medianCycles": {
+        "initialSetup": 110460.0,
+        "parse": 180180.0,
+        "imports": 1009538408.0,
+        "stdlibAndPreprocess": 151659287.5,
+        "semantics": 1897001592.5,
+        "typedIndex": 247128210.5,
+        "moduleAndIndexBinding": 37876912.5,
+        "prepareBaselineIR": 2030.0,
+        "buildIR": 1289897297.5,
+        "finishIR": 2310.0,
+        "validateSources": 875262.5,
+        "captureFunctions": 55325445.0
+      },
+      "slowMedianCycles": {
+        "initialSetup": 94465,
+        "parse": 130025,
+        "imports": 1020065515,
+        "stdlibAndPreprocess": 187050570,
+        "semantics": 2324773080,
+        "typedIndex": 318721410,
+        "moduleAndIndexBinding": 61326090,
+        "prepareBaselineIR": 2135,
+        "buildIR": 1573140590,
+        "finishIR": 3080,
+        "validateSources": 962535,
+        "captureFunctions": 66956260
+      },
+      "irReuse": [
+        0
+      ],
+      "materializedNodes": [
+        18
+      ]
+    }
+  },
+  "windows": {
+    "native": {
+      "path": "F:/CodexTestData/xlang-lsp-0231-direct-ir-decoder-windows-20261204/receipt.json",
+      "sha256": "4f96b78cc58386bae3133c304ae4bd1df5bf09a7197a7827950e4781d16c8e64"
+    },
+    "nativeAssertions": 9826,
+    "protocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0231-direct-ir-decoder-windows-20261204/protocol/receipt.json",
+      "sha256": "b22f4b10f1f549cb192aa8fedc11dcc99130d02888d967807a1bfe5222da0dc9"
+    },
+    "protocolGroups": 9,
+    "decoder": {
+      "evidence": {
+        "path": "F:/CodexTestData/xlang-lsp-0231-direct-ir-decoder-windows-20261204/audit/receipt.json",
+        "sha256": "803852605af0c36f43b0ec2a3e714ad00db2256f6bfd71e031b6458e98684faa"
+      },
+      "assertions": 348761,
+      "medianClockMs": {
+        "old": 27.0,
+        "candidate": 23.0
+      },
+      "pairedMedianRatio": 0.84
+    }
+  },
+  "linux": {
+    "native": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0231-direct-ir-decoder/receipt.json",
+      "sha256": "9ee2b81700024284910945bb7a0b11530b80c8565b8d745d7f04cacb3673f5b2"
+    },
+    "nativeAssertions": 9806,
+    "protocol": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0231-direct-ir-decoder/protocol/receipt.json",
+      "sha256": "5f6a682c80896b49a45eff45cd74dbd859782da91beb600c896f68eb82fb5c8f"
+    },
+    "protocolGroups": 9,
+    "decoder": {
+      "evidence": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0231-direct-ir-decoder/audit/receipt.json",
+        "sha256": "25eff00ccae014bcfbcf52c7e5ab44d5679f5ed687eda4b29f06d1376f0c87d6"
+      },
+      "assertions": 348761,
+      "medianClockMs": {
+        "old": 77.775,
+        "candidate": 48.198
+      },
+      "pairedMedianRatio": 0.605271024312475
+    }
+  },
+  "windowsTiming": {
+    "declaration": {
+      "status": "gates-failed",
+      "evidence": {
+        "path": "F:/CodexTestData/xlang-lsp-0231-direct-ir-decoder-windows-20261204/timing/declaration/result.json",
+        "sha256": "517cad236c07a719a6d9b37ec20f88f8303a182f71728e64c2c669a955db0c90"
+      },
+      "gatesPassed": 5,
+      "gates": 8,
+      "failedGates": [
+        {
+          "name": "512-single-declaration/cold/wireP50",
+          "actual": 1321.9845,
+          "limit": 1214.5502250000002,
+          "passed": false,
+          "baseline": 1156.7145,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-declaration/first/wireP50",
+          "actual": 657.3204,
+          "limit": 641.4375450000001,
+          "passed": false,
+          "baseline": 610.8929,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-declaration/hot/wireP95",
+          "actual": 601.2626,
+          "limit": 526.42191,
+          "passed": false,
+          "baseline": 501.3542
+        }
+      ],
+      "minimumAvailableCommitGiB": 15.362,
+      "phases": {
+        "cold": {
+          "wireMs": {
+            "baseline": {
+              "p50": 1156.7145,
+              "p95": 1825.988
+            },
+            "candidate": {
+              "p50": 1321.9845,
+              "p95": 1475.5044
+            }
+          },
+          "medianPairedCpuCyclesRatio": 0.9488328962733634
+        },
+        "first": {
+          "wireMs": {
+            "baseline": {
+              "p50": 610.8929,
+              "p95": 957.3538
+            },
+            "candidate": {
+              "p50": 657.3204,
+              "p95": 793.6639
+            }
+          },
+          "medianPairedCpuCyclesRatio": 0.9776927525160496
+        },
+        "hot": {
+          "wireMs": {
+            "baseline": {
+              "p50": 330.5815,
+              "p95": 501.3542
+            },
+            "candidate": {
+              "p50": 314.0838,
+              "p95": 601.2626
+            }
+          },
+          "medianPairedCpuCyclesRatio": 0.9171922433624191
+        },
+        "exact": {
+          "wireMs": {
+            "baseline": {
+              "p50": 0.8281,
+              "p95": 1.0664
+            },
+            "candidate": {
+              "p50": 0.7801,
+              "p95": 34.5575
+            }
+          },
+          "medianPairedCpuCyclesRatio": 1.0006366273203333
+        }
+      },
+      "queries": 180,
+      "processes": 12
+    },
+    "importedComment": {
+      "status": "gates-failed",
+      "evidence": {
+        "path": "F:/CodexTestData/xlang-lsp-0231-direct-ir-decoder-windows-20261204/timing/trailing-comment/result.json",
+        "sha256": "12bdf985c5939bd3235a08074712fe20afe37a67c90a9d37376a882734874116"
+      },
+      "gatesPassed": 7,
+      "gates": 8,
+      "failedGates": [
+        {
+          "name": "512-imported-trailing-comment/hot/wireP50",
+          "actual": 269.3129,
+          "limit": 268.56207,
+          "passed": false,
+          "baseline": 255.7734,
+          "ratio": 1.05
+        }
+      ],
+      "minimumAvailableCommitGiB": 14.657,
+      "phases": {
+        "cold": {
+          "wireMs": {
+            "baseline": {
+              "p50": 2620.1576,
+              "p95": 3350.675
+            },
+            "candidate": {
+              "p50": 2411.345,
+              "p95": 2711.1233
+            }
+          },
+          "medianPairedCpuCyclesRatio": 1.04146756400318
+        },
+        "first": {
+          "wireMs": {
+            "baseline": {
+              "p50": 414.5501,
+              "p95": 549.397
+            },
+            "candidate": {
+              "p50": 334.2412,
+              "p95": 511.9133
+            }
+          },
+          "medianPairedCpuCyclesRatio": 1.1021605539248518
+        },
+        "hot": {
+          "wireMs": {
+            "baseline": {
+              "p50": 255.7734,
+              "p95": 656.8705
+            },
+            "candidate": {
+              "p50": 269.3129,
+              "p95": 384.0805
+            }
+          },
+          "medianPairedCpuCyclesRatio": 1.042849038926931
+        },
+        "exact": {
+          "wireMs": {
+            "baseline": {
+              "p50": 2.09,
+              "p95": 2.2772
+            },
+            "candidate": {
+              "p50": 2.1233,
+              "p95": 4.0044
+            }
+          },
+          "medianPairedCpuCyclesRatio": 1.032714447337523
+        }
+      },
+      "queries": 180,
+      "processes": 12
+    }
+  },
+  "linuxTiming": {
+    "evidence": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0231-direct-ir-decoder/declaration-performance/result.json",
+      "sha256": "b2ab0b1c9c8a2d4e2068022e3b313cff705c0293ebeee1d4f4e02a53079e23ce"
+    },
+    "processes": 12,
+    "queries": 180,
+    "results": {
+      "512": {
+        "cold": {
+          "baseline": {
+            "wireMs": {
+              "n": 6,
+              "p50": 1379.8547935,
+              "p95": 2742.019885
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 1345.0,
+              "p95": 2740.0
+            }
+          },
+          "candidate": {
+            "wireMs": {
+              "n": 6,
+              "p50": 2202.197389,
+              "p95": 2629.336157
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 2175.0,
+              "p95": 2630.0
+            }
+          }
+        },
+        "first": {
+          "baseline": {
+            "wireMs": {
+              "n": 6,
+              "p50": 778.0445945,
+              "p95": 1144.25819
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 785.0,
+              "p95": 1150.0
+            }
+          },
+          "candidate": {
+            "wireMs": {
+              "n": 6,
+              "p50": 1029.2381985,
+              "p95": 1325.478033
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 1010.0,
+              "p95": 1340.0
+            }
+          }
+        },
+        "hot": {
+          "baseline": {
+            "wireMs": {
+              "n": 72,
+              "p50": 314.122194,
+              "p95": 501.605901
+            },
+            "cpuMs": {
+              "n": 72,
+              "p50": 310.0,
+              "p95": 490.0
+            }
+          },
+          "candidate": {
+            "wireMs": {
+              "n": 72,
+              "p50": 408.800094,
+              "p95": 628.115393
+            },
+            "cpuMs": {
+              "n": 72,
+              "p50": 400.0,
+              "p95": 630.0
+            }
+          }
+        },
+        "exact": {
+          "baseline": {
+            "wireMs": {
+              "n": 6,
+              "p50": 0.9399,
+              "p95": 3.0591
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 0.0,
+              "p95": 0.0
+            }
+          },
+          "candidate": {
+            "wireMs": {
+              "n": 6,
+              "p50": 0.91275,
+              "p95": 1.8614
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 0.0,
+              "p95": 0.0
+            }
+          }
+        }
+      }
+    }
+  },
+  "delivery": {
+    "installedVersion": "0.110",
+    "replaced": false,
+    "fullPerformanceMatrix": "pending"
+  },
+  "linuxAffinityControl": {
+    "evidence": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0231-direct-ir-decoder/declaration-controlled/result.json",
+      "sha256": "7e3e05008dd3af94d4a702c4381e97221187c121173deb1f0de9c2f1fb353bec"
+    },
+    "queries": 270,
+    "processes": 18,
+    "serverCpu": 2,
+    "driverCpu": 10,
+    "distributions": {
+      "512": {
+        "cold": {
+          "baseline": {
+            "wireMs": {
+              "n": 6,
+              "p50": 1187.3658375,
+              "p95": 2200.474703
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 1165.0,
+              "p95": 2180.0
+            }
+          },
+          "candidate": {
+            "wireMs": {
+              "n": 6,
+              "p50": 1139.799209,
+              "p95": 1832.215199
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 1120.0,
+              "p95": 1840.0
+            }
+          },
+          "control": {
+            "wireMs": {
+              "n": 6,
+              "p50": 1241.7353235,
+              "p95": 2346.413694
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 1225.0,
+              "p95": 2320.0
+            }
+          }
+        },
+        "first": {
+          "baseline": {
+            "wireMs": {
+              "n": 6,
+              "p50": 567.8439490000001,
+              "p95": 929.060701
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 565.0,
+              "p95": 920.0
+            }
+          },
+          "candidate": {
+            "wireMs": {
+              "n": 6,
+              "p50": 679.4466505,
+              "p95": 1192.3293
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 680.0,
+              "p95": 1180.0
+            }
+          },
+          "control": {
+            "wireMs": {
+              "n": 6,
+              "p50": 599.255361,
+              "p95": 1199.73
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 595.0,
+              "p95": 1200.0
+            }
+          }
+        },
+        "hot": {
+          "baseline": {
+            "wireMs": {
+              "n": 72,
+              "p50": 284.8304015,
+              "p95": 472.748801
+            },
+            "cpuMs": {
+              "n": 72,
+              "p50": 280.0,
+              "p95": 460.0
+            }
+          },
+          "candidate": {
+            "wireMs": {
+              "n": 72,
+              "p50": 318.43586,
+              "p95": 517.422499
+            },
+            "cpuMs": {
+              "n": 72,
+              "p50": 310.0,
+              "p95": 510.0
+            }
+          },
+          "control": {
+            "wireMs": {
+              "n": 72,
+              "p50": 290.7303645,
+              "p95": 442.198002
+            },
+            "cpuMs": {
+              "n": 72,
+              "p50": 285.0,
+              "p95": 440.0
+            }
+          }
+        },
+        "exact": {
+          "baseline": {
+            "wireMs": {
+              "n": 6,
+              "p50": 0.7118,
+              "p95": 18.2733
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 0.0,
+              "p95": 0.0
+            }
+          },
+          "candidate": {
+            "wireMs": {
+              "n": 6,
+              "p50": 0.8348,
+              "p95": 1.022
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 0.0,
+              "p95": 0.0
+            }
+          },
+          "control": {
+            "wireMs": {
+              "n": 6,
+              "p50": 0.79245,
+              "p95": 3.6455
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 0.0,
+              "p95": 0.0
+            }
+          }
+        }
+      }
+    },
+    "pairedRatios": {
+      "wireMs": {
+        "cold": {
+          "candidate": 0.9558175618423559,
+          "sameProgram": 1.0872705812278474,
+          "samples": 6
+        },
+        "first": {
+          "candidate": 1.0828140468586283,
+          "sameProgram": 1.0720802366491646,
+          "samples": 6
+        },
+        "hot": {
+          "candidate": 1.0682850471628753,
+          "sameProgram": 1.0111929691101633,
+          "samples": 72
+        },
+        "exact": {
+          "candidate": 1.1661478769553375,
+          "sameProgram": 1.1632502257861463,
+          "samples": 6
+        }
+      },
+      "cpuMs": {
+        "cold": {
+          "candidate": 0.9544034037426108,
+          "sameProgram": 1.099336982499422,
+          "samples": 6
+        },
+        "first": {
+          "candidate": 1.0783429040196881,
+          "sameProgram": 1.0625,
+          "samples": 6
+        },
+        "hot": {
+          "candidate": 1.0560762261793188,
+          "sameProgram": 1.0,
+          "samples": 72
+        }
+      }
+    }
+  },
+  "decision": "Keep the existing decoder. The controlled Linux comparison still regresses the paired median of hot edits, and the Windows declaration edit tail is above the gate."
+}
