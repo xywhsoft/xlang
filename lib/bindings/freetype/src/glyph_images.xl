@@ -287,6 +287,13 @@ export class GlyphImage
         return GlyphBitmap(_bitmapImage(image), image.left, image.top)
     end
 
+    func copyBitmap() as (c_int,Bitmap?)
+        point handle = self.checked()
+        auto image = _bitmapGlyph(handle)
+        if image == null then return _invalidBitmapFormat(), null end
+        return Bitmap.fromLibrary(_glyphLibraryOwner(handle), _bitmapImage(image))
+    end
+
     func outlineInfo() as OutlineInfo?
         auto outline = _outline(_glyph(self.checked()))
         if outline == null then return null end

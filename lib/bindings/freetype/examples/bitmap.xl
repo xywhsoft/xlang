@@ -1,0 +1,25 @@
+import freetype
+
+func main(...)
+    auto font = freetype.open(env.get("XLANG_FONT_FIXTURE") ?? "")
+    font.setPixelSize(24)
+    assert(font.loadChar(c_ulong(65), freetype.FT_LOAD_RENDER) == 0)
+    auto maskStatus, mask = font.copyGlyphBitmap()
+    auto targetStatus, colored = font.newBitmap()
+    font.close()
+    if maskStatus != 0 or mask == null then throw RuntimeError "Unable to copy glyph bitmap" end
+    if targetStatus != 0 or colored == null then throw RuntimeError "Unable to create color bitmap" end
+
+    auto blue = freetype.BitmapColor()
+    blue.blue = c_uchar(220)
+    blue.green = c_uchar(90)
+    blue.alpha = c_uchar(255)
+    auto origin = freetype.GlyphVector()
+    auto status, offset = mask.blendTo(colored, origin, origin, blue)
+    assert(status == 0 and offset.x == 0 and offset.y == 0)
+    auto output = colored.snapshot()
+    assert(output.width == mask.layout().width and output.rows == mask.layout().rows)
+    assert(output.pixelMode == freetype.FT_PIXEL_MODE_BGRA and output.pixels.length > 0)
+    assert(mask.close() == 0 and colored.close() == 0)
+    println("FreeType bitmap example ok")
+end

@@ -176,6 +176,25 @@ export class Face
         return GlyphBitmap(bitmap, slot.left, slot.top)
     end
 
+    func newBitmap() as (c_int,Bitmap?)
+        return Bitmap.fromLibrary(_glyphOwner(self.checked()))
+    end
+
+    func copyGlyphBitmap() as (c_int,Bitmap?)
+        point face = self.checked()
+        auto bitmap = _slotBitmap(_slot(_nativeFace(face)))
+        if bitmap == null then return _invalidBitmapFormat(), null end
+        return Bitmap.fromLibrary(_glyphOwner(face), bitmap)
+    end
+
+    func ownGlyphBitmap() as c_int
+        return _ownSlotBitmap(_slot(_nativeFace(self.checked())))
+    end
+
+    func emboldenGlyphBitmap(c_long xStrength, c_long yStrength) as c_int
+        return _emboldenSlotBitmap(_slot(_nativeFace(self.checked())), xStrength, yStrength)
+    end
+
     func getGlyph() as (c_int,GlyphImage?)
         return GlyphImage.fromSlot(_glyphOwner(self.checked()))
     end

@@ -128,6 +128,38 @@ replace the input glyph on success. Both border operations take a Boolean
 to select the inside border. The stroker and its associated glyph
 operations follow the same single-thread use as faces.
 
+`newBitmap()` allocates a mutable `Bitmap` with its own FreeType
+library. `Face.newBitmap()` shares the face's library. Both return a raw
+FreeType status and a nullable bitmap. `Face.copyGlyphBitmap()` and
+`GlyphImage.copyBitmap()` make independent copies from rendered glyphs.
+These bitmaps remain usable after their source closes. `snapshot()`
+returns a `GlyphBitmap` with its own bytes. Call `close()` to release the
+native bitmap and `reset()` to release its pixels and reuse the object.
+
+`replace(layout, pixels)` takes `BitmapLayout` fields and bytes in
+native storage order. Include the padded bytes of each row. Positive
+pitch stores the top row first and negative pitch stores the bottom row
+first. `layout()` returns the current geometry, grayscale count, pixel
+mode and reserved palette mode. `hasPalette()` reports whether the
+reserved native palette pointer is present.
+
+`copyTo` copies the source into an existing bitmap. `convertTo` converts
+it to 8-bit grayscale and aligns the stride in bytes. Conversion clears
+the unused bytes of each row. Use `setFlow` on an empty destination to
+choose the row order for the next copy, conversion or blend.
+`embolden` accepts horizontal and vertical strength in 26.6 pixels.
+`Face.ownGlyphBitmap()` asks FreeType to obtain ownership of the current
+slot buffer. `Face.emboldenGlyphBitmap()` acquires that ownership before
+editing the slot.
+
+`blendTo(target, sourceOffset, targetOffset, color)` composites using a
+`BitmapColor` with blue, green, red and alpha channels. Offsets locate
+the upper-left corner in 26.6 coordinates. The destination must be empty
+or premultiplied BGRA. The operation returns the status and the resulting
+destination offset. Populated inputs use the same row order. The bridge
+normalizes bottom-up rows for the native blend and restores the requested
+order in the output.
+
 Set `XLANG_FONT_FIXTURE` to the path of a TrueType font containing the Latin
 letter A. Run `xl run examples/glyph.xl` to rasterize a glyph, or
 `xl run test/integration.xl` to exercise sizing, errors and face lifetime.
@@ -163,3 +195,10 @@ For native allocator fault injection, also compile the binding with
 and compile `test/memory_ownership.c` with
 `-DXL_TEST_FREETYPE_ALLOCATOR`. The test checks that failed allocations
 preserve the destination outline and that a failed path can be reset.
+`examples/bitmap.xl` copies and colors a rendered glyph after closing its
+face. `test/bitmap.xl` covers layout, slot ownership, reset, packed
+conversion and bottom-up blending. `test/bitmap_native.c` compares
+visible samples and metadata from all seven FreeType pixel formats
+against direct C calls. Link `freetype_bitmap.c` and add
+`-DXL_TEST_BITMAP_ALLOCATOR` to the allocator test to inject failures in
+bitmap replacement, copy, conversion, emboldening and blending.

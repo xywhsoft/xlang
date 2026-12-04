@@ -1,4 +1,7 @@
 #include "freetype_stroker_abi.h"
+#ifdef XL_TEST_BITMAP_ALLOCATOR
+#include "freetype_bitmap_abi.h"
+#endif
 
 #include <assert.h>
 #include <limits.h>
@@ -214,6 +217,63 @@ static void stroker_native_allocations(const uint8_t *data, size_t size)
     assert(native_live == 0 && live == 0);
     use_native_allocator = 0;
 }
+
+#ifdef XL_TEST_BITMAP_ALLOCATOR
+static void bitmap_native_allocations(void)
+{
+    use_native_allocator = 1;
+    void *source = NULL, *target = NULL;
+    assert(xl_ft_bitmap_create(NULL, NULL, &source) == 0);
+    assert(xl_ft_bitmap_create(NULL, NULL, &target) == 0);
+    const xl_ft_bitmap_layout packed = {4, 1, 1, 4, FT_PIXEL_MODE_GRAY2, 0};
+    const FT_Byte packed_pixels = 27;
+    assert(xl_ft_bitmap_replace(source, &packed, &packed_pixels, 1) == 0);
+    const xl_ft_bitmap_layout color = {1, 1, -8, 256, FT_PIXEL_MODE_BGRA, 0};
+    const FT_Byte color_pixels[8] = {5, 10, 20, 255, 91, 92, 93, 94};
+    assert(xl_ft_bitmap_replace(target, &color, color_pixels, sizeof(color_pixels)) == 0);
+    const FT_Bitmap *original = xl_ft_owned_bitmap(target);
+    const FT_Byte *allocation = original->buffer;
+    size_t before = native_live;
+    native_failure = native_allocations + 1;
+    assert(xl_ft_bitmap_copy_to(source, target) == FT_Err_Out_Of_Memory);
+    native_failure = native_allocations + 1;
+    assert(xl_ft_bitmap_convert_to(source, target, 8) == FT_Err_Out_Of_Memory);
+    native_failure = native_allocations + 1;
+    assert(xl_ft_bitmap_replace(target, &packed, &packed_pixels, 1) == FT_Err_Out_Of_Memory);
+    assert(original->buffer == allocation && original->pitch == -8 && native_live == before);
+
+    const FT_Bitmap *mask = xl_ft_owned_bitmap(source);
+    const FT_Byte *mask_storage = mask->buffer;
+    for (unsigned failure = 1; failure <= 2; ++failure) {
+        native_failure = native_allocations + failure;
+        assert(xl_ft_bitmap_embolden(source, 64, 64) == FT_Err_Out_Of_Memory);
+        assert(mask->buffer == mask_storage && mask->pixel_mode == FT_PIXEL_MODE_GRAY2 && native_live == before);
+    }
+
+    const xl_ft_bitmap_layout gray = {1, 2, -1, 256, FT_PIXEL_MODE_GRAY, 0};
+    const FT_Byte gray_pixels[2] = {200, 255};
+    native_failure = 0;
+    assert(xl_ft_bitmap_replace(source, &gray, gray_pixels, sizeof(gray_pixels)) == 0);
+    const FT_Vector from = {64, 64}, to = {0, 0};
+    const FT_Color tint = {40, 20, 100, 250};
+    for (unsigned failure = 1; failure <= 3; ++failure) {
+        FT_Vector result;
+        native_failure = native_allocations + failure;
+        assert(xl_ft_bitmap_blend_to(source, target, from, to, tint, &result) == FT_Err_Out_Of_Memory);
+        assert(result.x == to.x && result.y == to.y);
+        assert(original->buffer == allocation && original->pitch == -8 && native_live == before);
+        assert(!memcmp(original->buffer, color_pixels, sizeof(color_pixels)));
+    }
+    native_failure = 0;
+    FT_Vector result;
+    assert(xl_ft_bitmap_blend_to(source, target, from, to, tint, &result) == 0);
+    assert(original->width == 2 && original->rows == 2 && original->pitch == -8);
+    assert(xl_ft_bitmap_destroy(source) == 0);
+    assert(xl_ft_bitmap_destroy(target) == 0);
+    assert(native_live == 0 && live == 0);
+    use_native_allocator = 0;
+}
+#endif
 #endif
 
 int main(int argc, char **argv)
@@ -246,6 +306,9 @@ int main(int argc, char **argv)
 
 #ifdef XL_TEST_FREETYPE_ALLOCATOR
     stroker_native_allocations(data, size);
+#ifdef XL_TEST_BITMAP_ALLOCATOR
+    bitmap_native_allocations();
+#endif
 #endif
 
     font = xl_ft_open_memory(data, size, 0);

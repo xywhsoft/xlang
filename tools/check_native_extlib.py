@@ -108,6 +108,9 @@ def main():
         if 'test/stroker.xl' in metadata['coverage']['tests']:
             cases.update({'examples/stroker.xl': 'FreeType stroker example ok',
                           'test/stroker.xl': 'FreeType stroker API ok'})
+        if 'test/bitmap.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/bitmap.xl': 'FreeType bitmap example ok',
+                          'test/bitmap.xl': 'FreeType bitmap API ok'})
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
@@ -169,6 +172,8 @@ def main():
             test_fixtures.append(package / 'test/raster_native.c')
         if 'test/stroker.xl' in cases:
             test_fixtures.append(package / 'test/stroker_native.c')
+        if 'test/bitmap.xl' in cases:
+            test_fixtures.append(package / 'test/bitmap_native.c')
     if args.name == 'webview' and 'test/status.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('embedding.c', 'unavailable.xl'))
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),

@@ -1,4 +1,5 @@
 #include "../include/freetype_stroker_abi.h"
+#include "freetype_bitmap_owner.h"
 
 #include <limits.h>
 #include <stdint.h>
@@ -659,3 +660,43 @@ API FT_Error xl_ft_stroke_border_replace(void *handle, void *stroke, FT_Bool ins
     FT_Error status = FT_Glyph_StrokeBorder(&source->glyph, stroker->native, inside, 1);
     return stroke_path_status(stroker, status, PATH_READY);
 }
+
+API FT_Error xl_ft_bitmap_create(void *owner, const FT_Bitmap *source, void **output)
+{
+    *output = NULL;
+    Font *font = owner ? owner : make_font();
+    if (!font) return FT_Err_Out_Of_Memory;
+    xl_ft_bitmap *image = NULL;
+    FT_Error status = font->error;
+    if (!status && font->references != SIZE_MAX) image = calloc(1, sizeof(*image));
+    if (!status && !image) status = FT_Err_Out_Of_Memory;
+    if (!status) {
+        image->font = font;
+        image->library = font->library;
+        FT_Bitmap_Init(&image->bitmap);
+        if (source) status = xl_ft_copy_bitmap_source(font->library, source, &image->bitmap);
+    }
+    if (status) {
+        if (image) FT_Bitmap_Done(font->library, &image->bitmap);
+        free(image);
+        if (!owner) release_font(font);
+        return status;
+    }
+    if (owner) ++font->references;
+    *output = image;
+    return FT_Err_Ok;
+}
+
+API FT_Error xl_ft_bitmap_destroy(void *handle)
+{
+    xl_ft_bitmap *image = handle;
+    if (!image) return FT_Err_Ok;
+    FT_Error status = FT_Bitmap_Done(image->library, &image->bitmap);
+    release_font(image->font);
+    free(image);
+    return status;
+}
+
+API void *xl_ft_glyph_library_owner(void *image) { return ((GlyphImage *)image)->font; }
+
+API const FT_Bitmap *xl_ft_owned_bitmap(void *handle) { return &((const xl_ft_bitmap *)handle)->bitmap; }

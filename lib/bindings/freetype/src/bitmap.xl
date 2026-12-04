@@ -1,0 +1,106 @@
+export extern "FT_Color" struct BitmapColor @header("freetype_bitmap_abi.h")
+    c_uchar blue
+    c_uchar green
+    c_uchar red
+    c_uchar alpha
+end
+
+export extern "xl_ft_bitmap_layout" struct BitmapLayout @header("freetype_bitmap_abi.h")
+    c_uint width
+    c_uint rows
+    c_int pitch
+    c_ushort num_grays
+    c_uchar pixel_mode
+    c_uchar palette_mode
+end
+
+extern "xl_ft_bitmap_create" @header("freetype_bitmap_abi.h") @no_raise @c_outputs(-1,2) func _createBitmap(_GlyphOwner? font, _NativeBitmap? source) as (c_int,point)
+extern "xl_ft_bitmap_destroy" @header("freetype_bitmap_abi.h") @no_raise func _destroyBitmap(point handle) as c_int
+extern "xl_ft_glyph_library_owner" @header("freetype_bitmap_abi.h") @no_raise func _glyphLibraryOwner(point glyph) as _GlyphOwner
+extern "xl_ft_owned_bitmap" @header("freetype_bitmap_abi.h") @no_raise func _ownedBitmap(point handle) as _NativeBitmap
+extern "xl_ft_bitmap_info" @header("freetype_bitmap_abi.h") @no_raise func _bitmapLayout(_NativeBitmap bitmap) as BitmapLayout
+extern "xl_ft_bitmap_has_palette" @header("freetype_bitmap_abi.h") @no_raise func _hasBitmapPalette(_NativeBitmap bitmap) as c_uchar
+extern "xl_ft_bitmap_reset" @header("freetype_bitmap_abi.h") @no_raise func _resetBitmap(point handle) as c_int
+extern "xl_ft_bitmap_flow" @header("freetype_bitmap_abi.h") @no_raise func _bitmapFlow(point handle, c_uchar bottomUp) as c_int
+extern "xl_ft_bitmap_replace" @header("freetype_bitmap_abi.h") @no_raise @c_ref(1) @c_span(2,"const uint8_t*","size_t") func _replaceBitmap(point handle, BitmapLayout layout, bytes pixels) as c_int
+extern "xl_ft_bitmap_copy_to" @header("freetype_bitmap_abi.h") @no_raise func _copyBitmapTo(point source, point target) as c_int
+extern "xl_ft_bitmap_convert_to" @header("freetype_bitmap_abi.h") @no_raise func _convertBitmapTo(point source, point target, c_int alignment) as c_int
+extern "xl_ft_bitmap_embolden" @header("freetype_bitmap_abi.h") @no_raise func _emboldenBitmap(point handle, c_long x, c_long y) as c_int
+extern "xl_ft_bitmap_blend_to" @header("freetype_bitmap_abi.h") @no_raise @c_outputs(-1,5) func _blendBitmapTo(point source, point target, GlyphVector sourceOffset, GlyphVector targetOffset, BitmapColor color) as (c_int,GlyphVector)
+extern "FT_GlyphSlot_Own_Bitmap" @header("freetype_bitmap_abi.h") @no_raise func _ownSlotBitmap(_NativeSlot slot) as c_int
+extern "xl_ft_slot_embolden" @header("freetype_bitmap_abi.h") @no_raise func _emboldenSlotBitmap(_NativeSlot slot, c_long x, c_long y) as c_int
+extern "xl_ft_invalid_bitmap_format" @header("freetype_bitmap_abi.h") @no_raise func _invalidBitmapFormat() as c_int
+
+export class Bitmap
+    private point handle
+
+    private create()
+    end
+
+    destroy()
+        _destroyBitmap(self.handle)
+    end
+
+    static func fromLibrary(_GlyphOwner? font, _NativeBitmap? source=null) as (c_int,Bitmap?)
+        auto bitmap = Bitmap()
+        auto status, handle = _createBitmap(font, source)
+        bitmap.handle = handle
+        if status != 0 then return status, null end
+        return status, bitmap
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "FreeType bitmap is closed" end
+        return self.handle
+    end
+
+    func close() as c_int
+        point old = self.handle
+        self.handle = null
+        return _destroyBitmap(old)
+    end
+
+    func reset() as c_int
+        return _resetBitmap(self.checked())
+    end
+
+    func setFlow(bool bottomUp) as c_int
+        return _bitmapFlow(self.checked(), c_uchar(int(bottomUp)))
+    end
+
+    func layout() as BitmapLayout
+        return _bitmapLayout(_ownedBitmap(self.checked()))
+    end
+
+    func hasPalette() as bool
+        return _hasBitmapPalette(_ownedBitmap(self.checked())) != 0
+    end
+
+    func snapshot() as GlyphBitmap
+        return GlyphBitmap(_ownedBitmap(self.checked()), c_int(0), c_int(0))
+    end
+
+    func replace(BitmapLayout layout, bytes pixels) as c_int
+        return _replaceBitmap(self.checked(), layout, pixels)
+    end
+
+    func copyTo(Bitmap target) as c_int
+        return _copyBitmapTo(self.checked(), target.checked())
+    end
+
+    func convertTo(Bitmap target, c_int alignment=1) as c_int
+        return _convertBitmapTo(self.checked(), target.checked(), alignment)
+    end
+
+    func embolden(c_long xStrength, c_long yStrength) as c_int
+        return _emboldenBitmap(self.checked(), xStrength, yStrength)
+    end
+
+    func blendTo(Bitmap target, GlyphVector sourceOffset, GlyphVector targetOffset, BitmapColor color) as (c_int,GlyphVector)
+        return _blendBitmapTo(self.checked(), target.checked(), sourceOffset, targetOffset, color)
+    end
+end
+
+export func newBitmap() as (c_int,Bitmap?)
+    return Bitmap.fromLibrary(null)
+end
