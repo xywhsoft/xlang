@@ -154,6 +154,23 @@ Windows x64 和 Linux x64 各通过 18 个静态检查、JIT 和独立 AOT 用�
 快速路径、OAuth 认证数据钩子和协作线程锁。托管钩子在无并发 TLS 私钥加载时安装或恢复。
 [2.8.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-credentials-20261205.json)
 
+### PostgreSQL 2.9.0 候选包
+
+| libpq 接口与数据 | xlang 调用 |
+| --- | --- |
+| `PQgetAuthDataHook`、`PQsetAuthDataHook`、`PQdefaultAuthDataHook` | 原生钩子读写、默认钩子和 `Connection.withAuthDataHandler()` |
+| `PGpromptOAuthDevice`、`PGoauthBearerRequest` | 回调期 `OAuthDataView`，设备提示字段、发现文档、可空 scope、令牌、异步轮询和清理 |
+
+Windows x64 和 Linux x64 各通过 20 个静态检查、JIT 和独立 AOT 用例。
+两个平台在验证服务端证书的真实 PostgreSQL 连接中，完成即时令牌和异步令牌认证，
+并验证错误令牌、回调异常、另一连接套接字的读写就绪、视图过期和取消后的清理。
+2.8.0 的独立凭据用例使用新桥接库通过，原生测试也验证了此前的 TLS 口令钩子。
+
+Linux 另使用同版本的 `libpq-oauth-18.so` 和本地 HTTPS 测试发行者完成内置设备授权，
+JIT 和独立 AOT 均核对了真实设备提示。该流程依赖可由动态加载器找到的供应商模块。
+公开函数映射增至 **191/193**，剩余 `PQfn` 和 `PQregisterThreadLock`。
+[2.9.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-oauth-20261205.json)
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |
