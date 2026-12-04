@@ -169,6 +169,19 @@ CRC 用于检测损坏。调用方负责存储防篡改、避免回退、保存�
 
 从源码搜索目录或匹配的候选包运行 `encode_a_store_delta_batch.xl` 和 `recover_an_inbox_after_expiry.xl`。第一份输出 `operations 2 encoded bytes 139` 和 `expiry seconds 60`。第二份展示会话过期后仍留存的应用交付，输出 `incoming identities 0 pending deliveries 1` 和 `delivery key 1 wire bytes 9`。 [持久化验收与同版本 C 对测](../../../dev/release-materials/provenance/xrt-xmqtt-store-state-candidate-20261205.json)
 
+## 会话导入与离线检查点
+
+| 上游接口 | xlang 接口 |
+| --- | --- |
+| `xmqttStoreSessionConfigInit`、`xmqttStoreSessionRestore`、`xmqttStoreSessionRestoreAssigned` | `StoreSessionRestore.defaults`、`restore`、`restoreAssigned` |
+| `xmqttStoreCheckpointRecover`、`xmqttStoreCheckpointWrite`、`xmqttStoreCheckpointDestroy` | `StoreRecovery.recoverCheckpoint`、`StoreCheckpoint.writeInto`、`close` |
+
+`StoreSessionRestore.restore` 要求恢复快照的 MQTT 版本、客户端身份、二进制绑定和代数全部匹配。`restoreAssigned` 为 MQTT 5.0 显式采用已绑定的身份。若需生成下一次 CONNECT，可先通过 `Session.copyClientId` 查询该身份。`MonotonicTime` 使用当前进程的单调秒，`WallMilliseconds` 使用可信墙钟毫秒。正常导入返回 `DONE`，导入期间到达过期点时返回 `RESET` 并交付一个空会话。资源上限返回 `LIMIT`，原生诊断通过 `raiseError` 获取。
+
+导入的会话拥有独立的协议状态。上一次会话的 QoS 出站阶段和入站标识可继续使用，待交付 Inbox 仍由恢复快照管理。重启后先认证并校验 CONNACK，再按原生会话规则继续发送。导入前应先停止旧客户端和传输。`resume_a_journaled_qos2_publish.xl` 模拟续连并输出 `offline outgoing 1` 和 `PUBREL 17 62020011`。
+
+`recoverCheckpoint` 从原始重放游标恢复完整提交前缀，空日志返回 `EMPTY`。检查点拥有快照，源日志关闭后仍可使用。`writeInto` 写入一个独立、空且 READY 的目标日志，版本、绑定和类型化 schema 与源匹配，代数由调用方选择。只有 `DONE` 后才可考虑发布该代文件。发生 I/O 或不确定提交时，目标可能带有部分写入，需要按日志的错误和恢复合同处理。上游的双文件代数选择器随应用示例提供，应用负责发布。`write_an_offline_checkpoint.xl` 写入第 2 代临时文件并重新读取，输出 `generation 2 transactions 2` 和 `pending deliveries 1 last key 1`。 [会话导入与检查点验收](../../../dev/release-materials/provenance/xrt-xmqtt-store-continuity-candidate-20261205.json)
+
 ## 当前范围
 
-恢复后的会话导入、实时状态提交与检查点、客户端传输和重连调度、服务端接入仍待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+实时持久化、在线检查点与代数发布、客户端传输和重连调度、服务端接入仍待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

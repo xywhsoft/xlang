@@ -1,0 +1,82 @@
+import xmqtt
+
+func writeInitialInbox(xmqtt.Journal journal, xmqtt.StoreDeltaConfig config, bytes clientId)
+    auto batch = xmqtt.StoreDeltaBatch.open(c_size(3), c_size(0))
+    xmqtt.StoreOperation bind
+    bind.Type = xmqtt.XMQTT_STORE_BIND
+    bind.Epoch = uint64(1)
+    bind.WallMilliseconds = uint64(1000)
+    batch.add(bind, clientId)
+    xmqtt.StoreOperation opening
+    opening.Type = xmqtt.XMQTT_STORE_OPEN
+    opening.Epoch = uint64(1)
+    opening.Flags = xmqtt.XMQTT_STORE_DELTA_CLEAN_START
+    opening.Expiry = c_uint(60)
+    opening.WallMilliseconds = uint64(1001)
+    batch.add(opening)
+    xmqtt.StoreOperation delivery
+    delivery.Type = xmqtt.XMQTT_STORE_IN_ACCEPT
+    delivery.Epoch = uint64(1)
+    delivery.Key = uint64(1)
+    batch.add(delivery, b"\x30\x05\x00\x01t\x00x")
+    auto measured, size = batch.measure(config)
+    assert(measured == xmqtt.XMQTT_STORE_DELTA_DONE)
+    auto buffer = Buffer(int(size))
+    assert(buffer.resize(int(size)))
+    auto written, bytesWritten = batch.writeInto(buffer, config)
+    assert(written == xmqtt.XMQTT_STORE_DELTA_DONE and bytesWritten == size)
+    auto saved, sequence = journal.append(buffer.toBytes())
+    assert(saved == xmqtt.XMQTT_JOURNAL_DONE and sequence == 1)
+    batch.close()
+end
+
+func main(...) as int
+    bytes binding = b"demo/checkpoint-slot"
+    bytes clientId = b"demo-reader"
+    auto config = xmqtt.StoreRecovery.defaults()
+    config.Generation = uint64(1)
+    config.WallMilliseconds = uint64(1002)
+    auto jc = xmqtt.Journal.defaults()
+    jc.Generation = config.Generation
+    jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    auto source = file.temp("", "xmqtt-checkpoint-src-", ".wal")
+    auto writer = xmqtt.Journal.allocate()
+    assert(writer.initialize(source, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    writeInitialInbox(writer, config.Delta, clientId)
+    writer.close()
+
+    auto reader = xmqtt.Journal.allocate()
+    assert(reader.open(source, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto checkpoint = recovery.recoverCheckpoint(reader, config, binding, clientId)
+    assert(checkpoint != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    reader.close()
+    source.close()
+
+    // 先把检查点写到非活动的新一代文件，再用正常恢复路径验证。
+    jc.Generation = uint64(2)
+    config.Generation = jc.Generation
+    auto candidate = file.temp("", "xmqtt-checkpoint-dst-", ".wal")
+    auto target = xmqtt.Journal.allocate()
+    assert(target.initialize(candidate, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    if checkpoint != null then
+        assert(checkpoint.writeInto(target, c_size(4096)) == xmqtt.XMQTT_JOURNAL_DONE)
+        checkpoint.close()
+    end
+    target.close()
+
+    auto verify = xmqtt.Journal.allocate()
+    assert(verify.open(candidate, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto snapshot = recovery.recover(verify, config, binding, clientId)
+    assert(snapshot != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    verify.close()
+    recovery.close()
+    candidate.close()
+    if snapshot != null then
+        auto info = snapshot.info()
+        println("generation", jc.Generation, "transactions", info.Transactions)
+        println("pending deliveries", info.Inbox, "last key", info.LastKey)
+        snapshot.close()
+    end
+    return 0
+end

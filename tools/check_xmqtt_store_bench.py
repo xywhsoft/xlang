@@ -11,12 +11,13 @@ from check_xmqtt_wire import PACKAGE
 
 
 WORKLOADS = ("decode_reused", "encode_reused", "open_recover_snapshot_close", "decode_fresh_batch")
+CONTINUITY = ("import_session_reused", "import_session_fresh_controller", "capture_checkpoint", "write_checkpoint")
 MODES = ("handwrittenC", "xlang")
 HEAP = ("allocs", "frees", "reallocs", "liveBlocksDelta", "liveBytesDelta")
 
 
-def samples(output):
-    rows = {(workload, mode): {"ns": [], "heap": []} for workload in range(4) for mode in range(2)}
+def samples(output, workloads):
+    rows = {(workload, mode): {"ns": [], "heap": []} for workload in range(len(workloads)) for mode in range(len(MODES))}
     for line in output.splitlines():
         kind, *values = line.split()
         workload, mode, count, *rest = map(int, values)
@@ -35,11 +36,11 @@ def samples(output):
         if len(row["ns"]) != 8 or len(row["heap"]) != 8:
             raise ValueError("measurement requires eight complete pairs after warmup")
         row["medianNs"] = median(row["ns"])
-        result.setdefault(WORKLOADS[workload], {})[MODES[mode]] = row
+        result.setdefault(workloads[workload], {})[MODES[mode]] = row
     return result
 
 
-def bench(xl, out):
+def bench(xl, out, continuity):
     out.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
@@ -52,8 +53,11 @@ def bench(xl, out):
     if sha256(shared) != manifest["native"]["sha256"] or sha256(archive) != static["native"]["sha256"]:
         raise ValueError("paired benchmark provider differs from the staged manifests")
     work = PACKAGE / "bench"
-    args = [work / "store_workload.xl", work / "store_reference.c", work / "reference.c",
+    prefix = "store_continuity" if continuity else "store"
+    args = [work / f"{prefix}_workload.xl", work / f"{prefix}_reference.c", work / "reference.c",
             "--inc-path", work, "--inc-path", package / "include"]
+    if continuity:
+        args += [PACKAGE / "test/store_continuity_peer.c", "--inc-path", PACKAGE / "test"]
     artifact = out / ("bench.exe" if os.name == "nt" else "bench")
     inputs = out / "inputs.json"
     run([xl, "build", *args, "--native-linkage", "static", "--input-report", inputs, "-o", artifact], out, env)
@@ -67,7 +71,7 @@ def bench(xl, out):
     for key, command in (("staticAot", [artifact]), ("dynamicJit", [xl, "run", *args, "--native-linkage", "dynamic"])):
         output = run(command, out, env)
         (out / f"{key}.log").write_text(output + "\n", encoding="utf-8", newline="\n")
-        result[key] = samples(output)
+        result[key] = samples(output, CONTINUITY if continuity else WORKLOADS)
         print(key, {workload: {mode: round(row["medianNs"]) for mode, row in pair.items()}
                     for workload, pair in result[key].items()}, flush=True)
     (out / "bench.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -77,5 +81,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--continuity", action="store_true", help="measure Session restore and offline checkpoints")
     args = parser.parse_args()
-    bench(args.xl.resolve(), args.out.resolve())
+    bench(args.xl.resolve(), args.out.resolve(), args.continuity)

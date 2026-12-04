@@ -1,0 +1,108 @@
+import xmqtt
+
+func writePendingRelease(xmqtt.Journal journal, xmqtt.StoreDeltaConfig config, bytes clientId)
+    auto batch = xmqtt.StoreDeltaBatch.open(c_size(5), c_size(0))
+    xmqtt.StoreOperation bind
+    bind.Type = xmqtt.XMQTT_STORE_BIND
+    bind.Epoch = uint64(1)
+    bind.WallMilliseconds = uint64(1000)
+    batch.add(bind, clientId)
+    xmqtt.StoreOperation opening
+    opening.Type = xmqtt.XMQTT_STORE_OPEN
+    opening.Epoch = uint64(1)
+    opening.Flags = xmqtt.XMQTT_STORE_DELTA_CLEAN_START
+    opening.Expiry = c_uint(60)
+    opening.WallMilliseconds = uint64(1001)
+    batch.add(opening)
+
+    // 已发送标识符为 17 的 QoS 2 PUBLISH，并已持久化服务端成功的 PUBREC。
+    xmqtt.StoreOperation outgoing
+    outgoing.Type = xmqtt.XMQTT_STORE_OUT_PUT
+    outgoing.Flags = c_uchar(3)
+    outgoing.Epoch = uint64(1)
+    outgoing.Key = uint64(1)
+    outgoing.Identifier = c_ushort(17)
+    batch.add(outgoing, b"\x34\x07\x00\x01t\x00\x11\x00x")
+    outgoing.Type = xmqtt.XMQTT_STORE_OUT_PUBREL
+    outgoing.Flags = c_uchar(0)
+    batch.add(outgoing)
+    xmqtt.StoreOperation ending
+    ending.Type = xmqtt.XMQTT_STORE_END
+    ending.Epoch = uint64(1)
+    ending.Expiry = c_uint(60)
+    ending.WallMilliseconds = uint64(1002)
+    batch.add(ending)
+
+    auto measured, size = batch.measure(config)
+    assert(measured == xmqtt.XMQTT_STORE_DELTA_DONE)
+    auto buffer = Buffer(int(size))
+    assert(buffer.resize(int(size)))
+    auto written, bytesWritten = batch.writeInto(buffer, config)
+    assert(written == xmqtt.XMQTT_STORE_DELTA_DONE and bytesWritten == size)
+    auto saved, sequence = journal.append(buffer.toBytes())
+    assert(saved == xmqtt.XMQTT_JOURNAL_DONE and sequence == 1)
+    batch.close()
+end
+
+func main(...) as int
+    bytes binding = b"demo/resume-slot"
+    bytes clientId = b"example-resume"
+    auto journalConfig = xmqtt.Journal.defaults()
+    journalConfig.Generation = uint64(1)
+    journalConfig.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    auto recoveryConfig = xmqtt.StoreRecovery.defaults()
+    recoveryConfig.Generation = journalConfig.Generation
+    recoveryConfig.WallMilliseconds = uint64(1003)
+    auto storage = file.temp("", "xmqtt-resume-", ".wal")
+    auto journal = xmqtt.Journal.allocate()
+    assert(journal.initialize(storage, journalConfig, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    writePendingRelease(journal, recoveryConfig.Delta, clientId)
+    journal.close()
+
+    auto reader = xmqtt.Journal.allocate()
+    assert(reader.open(storage, journalConfig, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto state = recovery.recover(reader, recoveryConfig, binding, clientId)
+    assert(state != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    reader.close()
+    storage.close()
+    recovery.close()
+
+    if state != null then
+        auto importer = xmqtt.StoreSessionRestore.open()
+        auto settings = xmqtt.StoreSessionRestore.defaults()
+        settings.Generation = recoveryConfig.Generation
+        settings.WallMilliseconds = uint64(1004)
+        auto session = importer.restore(state, xmqtt.Session.defaults(), clientId, settings, binding)
+        importer.raiseError()
+        assert(session != null and importer.status() == xmqtt.XMQTT_SESSION_DONE)
+        state.close()
+        importer.close()
+        if session != null then
+            println("offline outgoing", session.info().ActiveOutgoing)
+            // 模拟通过身份校验、确认上一代 Broker 会话仍在的 CONNACK。
+            auto connect = xmqtt.Packet.open(c_size(0), c_size(0))
+            auto reply = xmqtt.Packet.open(c_size(0), c_size(0))
+            auto properties = xmqtt.Properties.open(c_size(1))
+            auto frame = xmqtt.SessionSlot.open()
+            connect.start(xmqtt.XMQTT_PACKET_CONNECT)
+            xmqtt.ConnectOptions options
+            options.CleanStart = false
+            connect.setConnect(options, clientId)
+            reply.start(xmqtt.XMQTT_PACKET_CONNACK)
+            reply.setHeader(c_uchar(0), c_ushort(0), c_uchar(0), true)
+            properties.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+            assert(session.open(connect, reply, c_double(0), null, properties) == xmqtt.XMQTT_SESSION_DONE)
+            assert(session.nextInto(frame) == xmqtt.XMQTT_SESSION_DONE)
+            assert(frame.frameInfo().Type == xmqtt.XMQTT_PACKET_PUBREL)
+            println("PUBREL", frame.frameInfo().Identifier, codec.hexEncode(frame.copyPrefix()))
+            assert(session.endConnection(c_double(1)) == xmqtt.XMQTT_SESSION_DONE)
+            frame.close()
+            properties.close()
+            reply.close()
+            connect.close()
+            session.close()
+        end
+    end
+    return 0
+end

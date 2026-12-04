@@ -29,13 +29,18 @@ typedef struct XL6XmqttStoreView {
     size_t WireSize;
 } XL6XmqttStoreView;
 
-extern const XL6_ForeignViewDescriptorV1 xl6XmqttStoreRecoveryPolicy, xl6XmqttStoreStatePolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6XmqttStoreRecoveryPolicy, xl6XmqttStoreStatePolicy,
+    xl6XmqttStoreCheckpointPolicy;
 
 int xl6XmqttStoreRecoveryDefaults(XL6XmqttStoreStateConfig* output);
 int xl6XmqttStoreRecoveryOpen(XL6XmqttStoreRecovery** output);
 void xl6XmqttStoreRecoveryRollback(XL6XmqttStoreRecovery* recovery);
 int xl6XmqttStoreRecover(XL6XmqttStoreRecovery* recovery, XL6XmqttJournal* journal,
     const XL6XmqttStoreStateConfig* config, xbytesview binding, xbytesview clientId, xmqttstorestate** output);
+int xl6XmqttStoreCheckpointRecover(XL6XmqttStoreRecovery* recovery, XL6XmqttJournal* source,
+    const XL6XmqttStoreStateConfig* config, xbytesview binding, xbytesview clientId, xmqttstorecheckpoint** output);
+int xl6XmqttStoreCheckpointWrite(const xmqttstorecheckpoint* checkpoint, XL6XmqttJournal* destination,
+    size_t maxScratchBytes);
 int xl6XmqttStoreRecoveryStatus(const XL6XmqttStoreRecovery* recovery, int* output);
 bool xl6XmqttStoreRecoveryRaiseError(XL6XmqttStoreRecovery* recovery);
 int xl6XmqttStoreStateInfo(const xmqttstorestate* state, XL6XmqttStoreStateInfo* output);

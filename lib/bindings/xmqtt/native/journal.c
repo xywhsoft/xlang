@@ -1,4 +1,5 @@
 #include "xmqtt_journal_internal.h"
+#include "xlang_xmqtt_store_state.h"
 #include <__xl_runtime/xl6_native_handle.h>
 
 static bool journalError(xerrkind kind, cstr message)
@@ -204,6 +205,16 @@ int xl6XmqttJournalAppend(XL6XmqttJournal* value, xbytesview payload, uint64* se
     value->hasCurrent = false;
     xmqttjournalstatus status = attached(value) ? xmqttJournalAppend(value->native, payload, sequence) : XMQTT_JOURNAL_STATE;
     return finish(value, status);
+}
+
+int xl6XmqttStoreCheckpointWrite(const xmqttstorecheckpoint* checkpoint, XL6XmqttJournal* destination,
+    size_t maxScratchBytes)
+{
+    if (!begin(destination)) return XMQTT_JOURNAL_STATE;
+    destination->hasCurrent = false;
+    xmqttjournalstatus status = attached(destination) ?
+        xmqttStoreCheckpointWrite(checkpoint, destination->native, maxScratchBytes) : XMQTT_JOURNAL_STATE;
+    return finish(destination, status);
 }
 
 int xl6XmqttJournalInfo(XL6XmqttJournal* value, xmqttjournalinfo* output)

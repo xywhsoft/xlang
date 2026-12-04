@@ -18,7 +18,15 @@ PROGRAMS = {
     "store_state_allocation_failures.xl": "xmqtt store recovery allocation failure prefixes passed",
     "encode_a_store_delta_batch.xl": "operations 2 encoded bytes 139\nexpiry seconds 60",
     "recover_an_inbox_after_expiry.xl": "incoming identities 0 pending deliveries 1\ndelivery key 1 wire bytes 9",
+    "store_continuity_contract.xl": "xmqtt offline checkpoint and Session replay contract passed",
+    "store_continuity_allocation_failures.xl": "xmqtt checkpoint and Session allocation rollback passed",
+    "resume_a_journaled_qos2_publish.xl": "offline outgoing 1\nPUBREL 17 62020011",
+    "write_an_offline_checkpoint.xl": "generation 2 transactions 2\npending deliveries 1 last key 1",
 }
+EXAMPLES = {"encode_a_store_delta_batch.xl", "recover_an_inbox_after_expiry.xl", "resume_a_journaled_qos2_publish.xl",
+            "write_an_offline_checkpoint.xl"}
+NATIVE_PEERS = {"store_state_allocation_failures.xl": "store_fault_peer.c",
+                "store_continuity_allocation_failures.xl": "store_continuity_peer.c"}
 ENGINE = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
 
 
@@ -54,7 +62,7 @@ def check(xl, out, timeout):
         paths = {Path(item["path"]).resolve() for item in linked["files"]}
         provider = {"source": PACKAGE / "native/xmqtt.c", "static": archive, "dynamic": shared}[mode]
         target = PACKAGE if mode == "source" else native
-        required = {provider, target / "native/store_delta.c", target / "native/store_state.c"}
+        required = {provider, target / "native/store_delta.c", target / "native/store_state.c", target / "native/store_session.c"}
         if not linked["complete"] or required - paths or (mode != "source" and linked.get("XLANG_PACKAGE_PATH")):
             raise ValueError(f"{name} did not build against the inspected inputs for {mode}: {required - paths}")
         imports = binary_imports(artifact, folder, env, command)
@@ -70,14 +78,14 @@ def check(xl, out, timeout):
 
     source_env = dict(env, XLANG_PACKAGE_PATH=str(PACKAGE.parent))
     for name, expected in PROGRAMS.items():
-        folder = "examples" if name in ("encode_a_store_delta_batch.xl", "recover_an_inbox_after_expiry.xl") else "test"
+        folder = "examples" if name in EXAMPLES else "test"
         source = PACKAGE / folder / name
         case = result["cases"][name] = {}
         for mode, compile_env in (("source", source_env), ("static", env), ("dynamic", env)):
             target = PACKAGE if mode == "source" else native
             entry = target / folder / name if folder == "examples" else source
-            args = [PACKAGE / "test/store_fault_peer.c", "--inc-path", source.parent,
-                    "--inc-path", target / "include"] if "allocation_failures" in name else []
+            args = [source.parent / NATIVE_PEERS[name], "--inc-path", source.parent,
+                    "--inc-path", target / "include"] if name in NATIVE_PEERS else []
             if folder == "examples" and entry.read_bytes() != source.read_bytes():
                 raise ValueError(f"staged example bytes differ for {name}")
             artifact, run_env, evidence = build(source.stem, entry, args, mode, compile_env)
@@ -88,10 +96,6 @@ def check(xl, out, timeout):
             case[mode] = evidence
         print(name, "source JIT/AOT, native JIT and static/dynamic AOT passed", flush=True)
 
-    exported = out / "store_state_export.xl"
-    exported.write_text((PACKAGE / "test/store_state_contract.xl").read_text(encoding="utf-8").replace(
-        "func main(...) as int", 'export "check_store" func checkStore() as c_int').replace(
-        "    return 0\n", "    return c_int(0)\n"), encoding="utf-8", newline="\n")
     loader = out / "host.py"
     loader.write_text("""\
 import ctypes
@@ -106,11 +110,18 @@ assert dll.check_store() == 0
 assert dll.xl_script_module_unit_checked() == 1
 """, encoding="utf-8", newline="\n")
     result["sharedConsumers"] = {}
-    for mode in ("static", "dynamic"):
-        artifact, run_env, evidence = build("share-store", exported, [], mode, env, library=True)
-        evidence["stdout"] = command([sys.executable, "-B", loader, artifact], artifact.parent, run_env,
-                                     PROGRAMS["store_state_contract.xl"])
-        result["sharedConsumers"][mode] = evidence
+    for test in ("store_state_contract", "store_continuity_contract"):
+        source = PACKAGE / "test" / f"{test}.xl"
+        exported = out / f"{test}_export.xl"
+        exported.write_text(source.read_text(encoding="utf-8").replace(
+            "func main(...) as int", 'export "check_store" func checkStore() as c_int').replace(
+            "    return 0\n", "    return c_int(0)\n"), encoding="utf-8", newline="\n")
+        result["sharedConsumers"][test] = {}
+        for mode in ("static", "dynamic"):
+            artifact, run_env, evidence = build(f"share-{test}", exported, [], mode, env, library=True)
+            evidence["stdout"] = command([sys.executable, "-B", loader, artifact], artifact.parent, run_env,
+                                         PROGRAMS[source.name])
+            result["sharedConsumers"][test][mode] = evidence
     print("downstream shared module static/dynamic and checked teardown passed", flush=True)
     (out / "checks.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")
 

@@ -59,14 +59,22 @@ end
 
 extern "xl6XmqttStoreRecoveryRollback" @header("xlang_xmqtt_store_state.h") @no_raise @nonblocking @c_result("local_drop") func _dropStoreRecovery(StoreRecovery value)
 extern "xmqttStoreStateDestroy" @header("xlang_xmqtt_store_state.h") @no_raise @nonblocking @c_result("local_drop") func _dropStoreState(StoreState value)
+extern "xmqttStoreCheckpointDestroy" @header("xlang_xmqtt_store_state.h") @no_raise @nonblocking @c_result("local_drop") func _dropStoreCheckpoint(StoreCheckpoint value)
 
 export extern "XL6XmqttStoreRecovery*" class StoreRecovery @header("xlang_xmqtt_store_state.h") @lifetime("owned") @policy("xl6XmqttStoreRecoveryPolicy")
     native point handle
     static extern "xl6XmqttStoreRecoveryDefaults" @no_raise @c_output(0,1) func defaults() as StoreStateConfig
     static extern "xl6XmqttStoreRecoveryOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropStoreRecovery) func open() as StoreRecovery
     extern "xl6XmqttStoreRecover" @no_raise @c_ref(1) @c_bytes_view(2) @c_bytes_view(3) @c_result("owned_view") @factory(5,0,_dropStoreState) func recover(Journal journal, StoreStateConfig config, bytes binding, bytes clientId) as StoreState?
+    extern "xl6XmqttStoreCheckpointRecover" @no_raise @c_ref(1) @c_bytes_view(2) @c_bytes_view(3) @c_result("owned_view") @factory(5,0,_dropStoreCheckpoint) func recoverCheckpoint(Journal source, StoreStateConfig config, bytes binding, bytes clientId) as StoreCheckpoint?
     extern "xl6XmqttStoreRecoveryStatus" @no_raise @c_const(0) @c_output(1,1) func status() as c_int
     extern "xl6XmqttStoreRecoveryRaiseError" @no_raise @c_result("bool_status") func raiseError()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xmqttstorecheckpoint*" class StoreCheckpoint @header("xlang_xmqtt_store_state.h") @lifetime("owned") @policy("xl6XmqttStoreCheckpointPolicy")
+    native point handle
+    extern "xl6XmqttStoreCheckpointWrite" @no_raise @c_const(0) func writeInto(Journal destination, c_size maxScratchBytes) as c_int
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 

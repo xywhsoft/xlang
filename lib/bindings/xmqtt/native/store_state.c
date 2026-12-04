@@ -37,6 +37,12 @@ static bool destroyState(void* raw)
     return true;
 }
 
+static bool destroyCheckpoint(void* raw)
+{
+    xmqttStoreCheckpointDestroy(raw);
+    return true;
+}
+
 const XL6_ForeignViewDescriptorV1 xl6XmqttStoreRecoveryPolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xmqtt.store_recovery", .watchAlignment = 1, .callAlignment = 1,
@@ -49,6 +55,12 @@ const XL6_ForeignViewDescriptorV1 xl6XmqttStoreStatePolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xmqtt.store_state", .watchAlignment = 1, .callAlignment = 1,
     .Destroy = destroyState, .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
+};
+
+const XL6_ForeignViewDescriptorV1 xl6XmqttStoreCheckpointPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xmqtt.store_checkpoint", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyCheckpoint, .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
 };
 
 int xl6XmqttStoreRecoveryDefaults(XL6XmqttStoreStateConfig* output)
@@ -67,25 +79,16 @@ int xl6XmqttStoreRecoveryOpen(XL6XmqttStoreRecovery** output)
     return *output ? 0 : -1;
 }
 
-int xl6XmqttStoreRecover(XL6XmqttStoreRecovery* recovery, XL6XmqttJournal* journal,
-    const XL6XmqttStoreStateConfig* config, xbytesview binding, xbytesview clientId, xmqttstorestate** output)
+static bool begin(XL6XmqttStoreRecovery* recovery, xerror** previous)
 {
-    if (!allowClose(recovery)) return -1;
+    if (!allowClose(recovery)) return false;
     recovery->active = true;
-    xerror* previous = xrtTakeError();
-    xmqttstorestatus status = XMQTT_STORE_STATE_ERROR;
-    *output = NULL;
-    if (!journal->native || journal->active) recoveryError("MQTT store recovery needs an idle, attached journal");
-    else {
-        xmqttstorestateconfig prepared = {config->Size, config->Delta, binding, config->Generation,
-            {(cstr)clientId.Data, clientId.Size}, config->WallMilliseconds, config->MaxTransactions,
-            config->MaxOperations, config->MaxReplayBytes, config->MaxOutgoing, config->MaxIncoming,
-            config->MaxInbox, config->MaxMemoryBytes};
-        journal->active = true;
-        journal->hasCurrent = false;
-        status = xmqttStoreStateRecover(journal->native, &prepared, output);
-        journal->active = false;
-    }
+    *previous = xrtTakeError();
+    return true;
+}
+
+static int finish(XL6XmqttStoreRecovery* recovery, xerror* previous, xmqttstorestatus status)
+{
     xerror* current = NULL;
     if (!xrtTrySwapErrorTake(previous, &current)) {
         current = xrtTakeError();
@@ -98,6 +101,48 @@ int xl6XmqttStoreRecover(XL6XmqttStoreRecovery* recovery, XL6XmqttJournal* journ
     recovery->failed = status < 0;
     recovery->active = false;
     return 0;
+}
+
+static bool beginReplay(XL6XmqttJournal* journal)
+{
+    if (!journal->native || journal->active) return recoveryError("MQTT store recovery needs an idle, attached journal");
+    journal->active = true;
+    journal->hasCurrent = false;
+    return true;
+}
+
+static xmqttstorestateconfig nativeConfig(const XL6XmqttStoreStateConfig* config, xbytesview binding, xbytesview clientId)
+{
+    return (xmqttstorestateconfig){config->Size, config->Delta, binding, config->Generation,
+        {(cstr)clientId.Data, clientId.Size}, config->WallMilliseconds, config->MaxTransactions,
+        config->MaxOperations, config->MaxReplayBytes, config->MaxOutgoing, config->MaxIncoming,
+        config->MaxInbox, config->MaxMemoryBytes};
+}
+
+int xl6XmqttStoreRecover(XL6XmqttStoreRecovery* recovery, XL6XmqttJournal* journal,
+    const XL6XmqttStoreStateConfig* config, xbytesview binding, xbytesview clientId, xmqttstorestate** output)
+{
+    xerror* previous;
+    if (!begin(recovery, &previous)) return -1;
+    *output = NULL;
+    if (!beginReplay(journal)) return finish(recovery, previous, XMQTT_STORE_STATE_ERROR);
+    xmqttstorestateconfig prepared = nativeConfig(config, binding, clientId);
+    xmqttstorestatus status = xmqttStoreStateRecover(journal->native, &prepared, output);
+    journal->active = false;
+    return finish(recovery, previous, status);
+}
+
+int xl6XmqttStoreCheckpointRecover(XL6XmqttStoreRecovery* recovery, XL6XmqttJournal* source,
+    const XL6XmqttStoreStateConfig* config, xbytesview binding, xbytesview clientId, xmqttstorecheckpoint** output)
+{
+    xerror* previous;
+    if (!begin(recovery, &previous)) return -1;
+    *output = NULL;
+    if (!beginReplay(source)) return finish(recovery, previous, XMQTT_STORE_STATE_ERROR);
+    xmqttstorestateconfig prepared = nativeConfig(config, binding, clientId);
+    xmqttstorestatus status = xmqttStoreCheckpointRecover(source->native, &prepared, output);
+    source->active = false;
+    return finish(recovery, previous, status);
 }
 
 int xl6XmqttStoreRecoveryStatus(const XL6XmqttStoreRecovery* recovery, int* output)

@@ -1,0 +1,586 @@
+{
+  "date": "2026-12-05",
+  "scope": "Typed MQTT offline checkpoint capture/write and direct native Session import",
+  "previousLayer": {
+    "path": "dev/release-materials/provenance/xrt-xmqtt-store-state-candidate-20261205.json",
+    "sha256": "32da23ad5e3b6606c2e15b531521985334ef09a1746c66601e5cf043c8850233"
+  },
+  "xlangBase": "c203e028de91aee520651f01cf7cc41f6161ce11",
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "auditedRemoteHead": "a118a9dac3fc36cde3619322b51af80ea1db1e58",
+  "equalUpstreamGitObjects": {
+    "extlibs/xmqtt": "c881c4714d9fab4f7d4f20c9c652cc5dc0da8672",
+    "single/extlibs/xmqtt.h": "65912d65a1a88d93dcc2534079cac2a5a39d11e2",
+    "single/extlibs/xmqtt_decl.h": "cfd6a36a16905d50766a62a200929b3879e0f6fc"
+  },
+  "contractHeaders": {
+    "store_session": {
+      "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/include/xmqtt/store_session.h",
+      "sha256": "a8c1421cc3e6e7a5c0b47cc67284a88296794682edbd6bb37ce8cd688754830f",
+      "gitBytesSha256": "baed382d95d3b475e9cf8cf7e4b47423ee89759da74b061749af377e48911e32"
+    },
+    "store_checkpoint": {
+      "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/include/xmqtt/store_checkpoint.h",
+      "sha256": "7bd1ff35dfc8077f396568ba2d0c6c3da68424575e82da1925beaa1c97b16bbe",
+      "gitBytesSha256": "baddfd193a05989c2bd8665085fc670d6fb7f0934132ba8f4ded9c900143c530"
+    }
+  },
+  "gitInputSha256": {
+    "lib/bindings/xmqtt/README.md": "ee829152c11980babec23203bb8a560d3b8b7d383eab082a3cc65a827b0d4b67",
+    "lib/bindings/xmqtt/bench/store_continuity_reference.c": "da003b329c68ff086f287f428ff1833e00533681ee0ffec9cd8442f1bc9c09e1",
+    "lib/bindings/xmqtt/bench/store_continuity_reference.h": "55e81751a9e1c90711d55ee055b6a9d15a79c2937677bdcc254c858050a95f26",
+    "lib/bindings/xmqtt/bench/store_continuity_workload.xl": "1880723f2abac2df48aae1f220cbdaf6a69fd8e0c96e35ca595b4a445d281d08",
+    "lib/bindings/xmqtt/examples/resume_a_journaled_qos2_publish.xl": "78467c7d4337aa9c81df5777e693e068c37f659ca26a3e2ca5f7b971b0bc2d12",
+    "lib/bindings/xmqtt/examples/write_an_offline_checkpoint.xl": "c1be39e4e3421d8a1136cf0f1fbce1d37fd2a9b9bc7c3abc0125fef224e426ab",
+    "lib/bindings/xmqtt/include/xlang_xmqtt.h": "bad026edde6d4fce00c65172167ef8fa26c29fcfbf6faf38f52828f31fe6131e",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_store_session.h": "b9fded39b47fb2177952f98dc16696d727ce29f8b465056006e864f8266a91d1",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_store_state.h": "b6deeec9f7afac57df554f110f9be83423affa6e8c54e55eb89e8fa6ad62bbb1",
+    "lib/bindings/xmqtt/native/journal.c": "786664962f842737984276f106f0fa48aaded4242a7bbd0fa94674b3454708ba",
+    "lib/bindings/xmqtt/native/store_session.c": "9d1137e61c1a42cd3dab9b3bb199d2752ca63a1bc988a0170232baef438c7bf9",
+    "lib/bindings/xmqtt/native/store_state.c": "863e2d335f962e245960752e9650789235c92a0244744181cf5986538f3fcc49",
+    "lib/bindings/xmqtt/src/store_session.xl": "c5d42e860e91fbc311c44003745d3b5e075723bb3390f49f928ca23663616ef8",
+    "lib/bindings/xmqtt/src/store_state.xl": "25eaf1dad59a75abd09201cfbe075deb04e014e5e05144a11eafc323878104cf",
+    "lib/bindings/xmqtt/test/store_continuity_allocation_failures.xl": "ba3e24eef7f668d6e49e2c4e32bfe9e20ad6ccedf6eb9c32558972f759ab3f44",
+    "lib/bindings/xmqtt/test/store_continuity_contract.xl": "61afa008ad52a17129c2f80eb8aae083588bf9f6ff43eae1775bf3dc128710e4",
+    "lib/bindings/xmqtt/test/store_continuity_peer.c": "cab911e3c86216064a080ab2aa41186c55ac5059a8b4e1e2396d24f478828e8b",
+    "lib/bindings/xmqtt/test/store_continuity_peer.h": "8357d0bff946812cf160c024eb88351198cda4401dd9f98a37de1b2f0f3d7058",
+    "lib/bindings/xmqtt/xlang.package.json": "d9a1f0ad6db8c30cf2efa2ad382e2b62a8d0c20a9158d3d4055152b3355879a5",
+    "tools/check_xmqtt_store.py": "d51593a6f68d4a386a5ddb8e8028cc33a721e0ddf7a8e4d7e2b8d5d923ab9285",
+    "tools/check_xmqtt_store_bench.py": "2b0a944aaeac959039bb4aff67b75ede2d5f58050cfd690266ab32f8d4c8bf36",
+    "tools/stage_xmqtt_native.py": "d44fd058d4f66bef4d87fd8ce23100007f2588210f9d83f1db33b260ab22ec40"
+  },
+  "additionalBindings": {
+    "xmqttStoreSessionConfigInit": "StoreSessionRestore.defaults",
+    "xmqttStoreSessionRestore": "StoreSessionRestore.restore",
+    "xmqttStoreSessionRestoreAssigned": "StoreSessionRestore.restoreAssigned",
+    "xmqttStoreCheckpointRecover": "StoreRecovery.recoverCheckpoint",
+    "xmqttStoreCheckpointWrite": "StoreCheckpoint.writeInto",
+    "xmqttStoreCheckpointDestroy": "StoreCheckpoint.close"
+  },
+  "hostedNativePublicExports": 85,
+  "privateJournalSymbolsOmitted": [
+    "xmqttJournalCheckpointLimit",
+    "xmqttJournalReplayStart"
+  ],
+  "installedInDefaultRuntime": false,
+  "countsAsCompleteXmqttProduct": false,
+  "remainingScope": "Live store write, online checkpoints and two-generation slot publication, active Client/ACK/Inbox/reconnect orchestration and Server.",
+  "applicationGenerationPublication": "The sample selector lives in extlibs/xmqtt/examples/common/journal_slot.h at the pinned revision; no matching upstream public native selector symbol exists.",
+  "ownershipAndFailureEvidence": [
+    "Two MQTT levels exercise capture after reading the committed prefix, zero-scratch refusal without destination publication, then a new generation verified through standard state recovery.",
+    "Both levels restore PUBREL and DUP PUBLISH, acknowledge outgoing obligations, and complete an incoming PUBREL that was durable before restart. The source Inbox survives those Session operations.",
+    "MQTT5 additionally tests assigned identity, State destruction before the imported Session resumes, and expiry-during-import RESET with an independent empty Session. MQTT3.1.1 rejects assigned import.",
+    "Five checkpoint allocation failures across capture/write and four import prefixes are injected after foreign reservation; tests verify failure result, destination sequence, retained source state and successful retry.",
+    "Shared AOT clients verify checked module teardown after explicit owner release. Linux x64 results were obtained in Ubuntu WSL. Native storage fault models are separate from production power-loss validation."
+  ],
+  "benchmark": {
+    "fixture": "Native C creates one durable MQTT 5 topic t / QoS 2 record at PUBREL stage. Each arm uses the same archive or DLL/DSO and same upstream fixture, configuration, synchronous filesystem and output shape. Each mode has eight alternating paired trials.",
+    "iterationsPerTrial": {
+      "import_session_reused": 1500,
+      "import_session_fresh_controller": 1500,
+      "capture_checkpoint": 80,
+      "write_checkpoint": 1
+    },
+    "observedAdditionalAllocationsPerOperation": {
+      "import_session_reused": 3,
+      "import_session_fresh_controller": 6,
+      "capture_checkpoint": 5,
+      "write_checkpoint": 3
+    },
+    "bridgeCosts": [
+      "Managed Session wrapper plus owning view/result lifecycle are included in reused import. Cold import adds controller allocation, foreign view reservation, and release. Both arms destroy each disconnected Session, and the C arm has no restore controller.",
+      "The bridge converts the configuration records on the stack, scopes the State, passes byte views and projects checked results. It adds no wire copy or image serialization. The native importer parses/copies/rebases each retained wire in both arms.",
+      "Checkpoint capture includes reopening the File-backed Journal, validating/replaying, returning an owning snapshot and releasing both owners. The managed File loan/Journal and snapshot owners are included in the overhead.",
+      "Checkpoint write includes journal initialization, the same native scratch and file synchronization, verifying both committed records and closing the writer. Opening the temporary OS file is outside timing.",
+      "The resident XRT heap returned to the measured baseline after each sample. Latency includes storage and scheduling variance. The bridge does not meet a zero-overhead claim."
+    ]
+  },
+  "platforms": {
+    "win_x64": {
+      "archive": {
+        "path": "build/xmqtt-store-session/xmqtt-win_x64-store-continuity-candidate.zip",
+        "sha256": "bc69cc59129d8eea569b4c7676fc23a0aa74597bbca8f26a431c9d351daf0850"
+      },
+      "build": {
+        "path": "build/xmqtt-store-session/win-staged-native/build.json",
+        "sha256": "af7d1be3ad6c6e65c9f288778eaa2f8f9dbbbb54842106abc6bff09688ae1d21"
+      },
+      "verification": {
+        "path": "build/xmqtt-store-session/win-store-checks/checks.json",
+        "sha256": "17c367dcb07e21e414a5728acefcd2e715cd18c88513895fad3182dd9b7a0232"
+      },
+      "workerAndSynchronousRegressions": {
+        "path": "build/xmqtt-store-session/win-worker-regression/checks.json",
+        "sha256": "d04f105756255a1f427569ebc58157643864ca257aaff870dfce2b46ddfc550e"
+      },
+      "benchmark": {
+        "path": "build/xmqtt-store-session/win-bench-final/bench.json",
+        "sha256": "5cea87f0178a176e19c27fb99ea5248242e5115cac661d89ff318c20e675deaa"
+      },
+      "host": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "sdkSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "nativeProviders": {
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "e95ee1b7622a7dcb891a0cb11c9a44653440087a597c88fc9a6a6c47b579c50d",
+          "manifestSha256": "6eb37d47f1e812227f0b5a21ffd25949a0c5db42eb1e735d91a1eaea2b81fe43"
+        },
+        "shared": {
+          "file": "native/xmqtt_native.dll",
+          "sha256": "f30d555496122faac668eb43f7c5138a1c74662e75c4a828745a4cb907a80ffb",
+          "manifestSha256": "b9ed7cdcea1c3d9875e88321d2a405651a9eda03b676390e98a9b6ac8f767970"
+        }
+      },
+      "vendorNoticeIndex": {
+        "path": "build/xmqtt-store-session/win/extlibs/xmqtt/upstream.json",
+        "sha256": "ae55aec27671c1a179eab24afcdeba12a1a59e4db8533e5a4e206f706db90f5f"
+      },
+      "passedPrograms": [
+        "store_delta_contract.xl",
+        "store_state_contract.xl",
+        "store_state_allocation_failures.xl",
+        "encode_a_store_delta_batch.xl",
+        "recover_an_inbox_after_expiry.xl",
+        "store_continuity_contract.xl",
+        "store_continuity_allocation_failures.xl",
+        "resume_a_journaled_qos2_publish.xl",
+        "write_an_offline_checkpoint.xl"
+      ],
+      "passedSharedConsumers": [
+        "store_state_contract",
+        "store_continuity_contract"
+      ],
+      "upstreamNativeTests": {
+        "store_session": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_session.c",
+            "sha256": "f7d75f28c48768ff81c14dadb5a71451259b3d9fa8ee086d4f49bd90a669e250",
+            "gitBytesSha256": "0bf74b235395bf9fb549361cb3cb9e667a4d6fb08ce212e042bbb9cbc43282b7"
+          },
+          "log": {
+            "path": "build/xmqtt-store-session/win-upstream/store_session.log",
+            "sha256": "05275ea4707c50077a86535004d4ea1152448f699a88d245d694aa2ab232aeae"
+          },
+          "passed": [
+            "[PASS]5 normal/assigned MQTT5/311 imports,property/view/packet lifetime,QoS/receive stages,fresh readiness and3 expiry cuts"
+          ]
+        },
+        "store_session_faults": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_session_faults.c",
+            "sha256": "6a9981f68bc2106be85f16dad09ef31c902863b44f2f7e88b975e040fde22d23",
+            "gitBytesSha256": "055d8b8857528a00b8f4139ba9539ba0a1bcd09418d47f4807aae9ab7d9ad1e1"
+          },
+          "log": {
+            "path": "build/xmqtt-store-session/win-upstream/store_session_faults.log",
+            "sha256": "1b85434b0e922a99387acffde453122cd2b240870208f7a86915ae1e5a8c33c4"
+          },
+          "passed": [
+            "[PASS]40 argument/identity/clock/count/byte/codec/scratch refusals,source aliases and unbound identity",
+            "[PASS] 5 actual import allocation-prefix failures with complete refunds,version5",
+            "[PASS] 4 actual import allocation-prefix failures with complete refunds,version4"
+          ]
+        },
+        "store_session_errors": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_session_errors.c",
+            "sha256": "fe8db79db7604fdff9507560097d81f05ed762c6aa0c0ba91c8d9960aa2ab94e",
+            "gitBytesSha256": "aae41576a1bbb0f94898ee5c12a7e9a14b3b659e9da42537f395c31bd13029e3"
+          },
+          "log": {
+            "path": "build/xmqtt-store-session/win-upstream/store_session_errors.log",
+            "sha256": "41695df34cbf11a6e8c1bf09cd2273b2459b37ae05169e19530c558b5f38373d"
+          },
+          "passed": [
+            "[PASS] 24 actual native entry/final error-slot failures and2 bound contexts"
+          ]
+        },
+        "store_compact": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_compact.c",
+            "sha256": "c8527030bbbab1c0d0f7427d0b4264141804c69c123ff843f79bae582c89fd9e",
+            "gitBytesSha256": "97d80906922b00c56c817db5767bdf871ac5facef6cb6cfe8ef717dbd5a909b7"
+          },
+          "log": {
+            "path": "build/xmqtt-store-session/win-upstream/store_compact.log",
+            "sha256": "7542c885925c0ff3fb089288e1017d2375f354cffa838e91fb3f9de0a7325a66"
+          },
+          "passed": [
+            "[PASS] bounded typed rotation, state equivalence, expiry and subsequent native Writer",
+            "[PASS] portable checkpoint ownership, descriptor refusals and uncertain writes",
+            "[PASS] metadata-only receive identities in MQTT 5 and 3.1.1 journals and checkpoints",
+            "[PASS] 26 independent checkpoint cases, exact format and failure classifications",
+            "[PASS] eight injected checkpoint allocation, data and selector write failures"
+          ]
+        }
+      },
+      "benchmarkSummary": {
+        "staticAot": {
+          "import_session_reused": {
+            "handwrittenC": {
+              "medianNs": 5357.53,
+              "allocationsPerTrial": [
+                4500
+              ]
+            },
+            "xlang": {
+              "medianNs": 14156.77,
+              "allocationsPerTrial": [
+                9000
+              ]
+            }
+          },
+          "import_session_fresh_controller": {
+            "handwrittenC": {
+              "medianNs": 4661.2,
+              "allocationsPerTrial": [
+                4500
+              ]
+            },
+            "xlang": {
+              "medianNs": 23762.53,
+              "allocationsPerTrial": [
+                13500
+              ]
+            }
+          },
+          "capture_checkpoint": {
+            "handwrittenC": {
+              "medianNs": 428373.12,
+              "allocationsPerTrial": [
+                480
+              ]
+            },
+            "xlang": {
+              "medianNs": 447817.5,
+              "allocationsPerTrial": [
+                880
+              ]
+            }
+          },
+          "write_checkpoint": {
+            "handwrittenC": {
+              "medianNs": 6190400.0,
+              "allocationsPerTrial": [
+                2
+              ]
+            },
+            "xlang": {
+              "medianNs": 6222850.0,
+              "allocationsPerTrial": [
+                5
+              ]
+            }
+          }
+        },
+        "dynamicJit": {
+          "import_session_reused": {
+            "handwrittenC": {
+              "medianNs": 2566.83,
+              "allocationsPerTrial": [
+                4500
+              ]
+            },
+            "xlang": {
+              "medianNs": 6326.7,
+              "allocationsPerTrial": [
+                9000
+              ]
+            }
+          },
+          "import_session_fresh_controller": {
+            "handwrittenC": {
+              "medianNs": 2756.5,
+              "allocationsPerTrial": [
+                4500
+              ]
+            },
+            "xlang": {
+              "medianNs": 11785.5,
+              "allocationsPerTrial": [
+                13500
+              ]
+            }
+          },
+          "capture_checkpoint": {
+            "handwrittenC": {
+              "medianNs": 452601.25,
+              "allocationsPerTrial": [
+                480
+              ]
+            },
+            "xlang": {
+              "medianNs": 440216.88,
+              "allocationsPerTrial": [
+                880
+              ]
+            }
+          },
+          "write_checkpoint": {
+            "handwrittenC": {
+              "medianNs": 6667550.0,
+              "allocationsPerTrial": [
+                2
+              ]
+            },
+            "xlang": {
+              "medianNs": 6654600.0,
+              "allocationsPerTrial": [
+                5
+              ]
+            }
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "archive": {
+        "path": "build/xmqtt-store-session/xmqtt-linux_x64-store-continuity-candidate.zip",
+        "sha256": "cd3648d2c30a07071fb7976dffae375dc7c92485df103bbdf0dad9f3bf73b755"
+      },
+      "build": {
+        "path": "build/xmqtt-store-session/linux-staged-native/build.json",
+        "sha256": "1b7b6d0a5f44f7294b0934f2c56906207e22fb361ed4f26f246d11a30ae96516"
+      },
+      "verification": {
+        "path": "build/xmqtt-store-session/linux-store-checks/checks.json",
+        "sha256": "58cd113b823c10a5d42836ea74bb62e3381ab9e9270f88eab36ed377c4b4988c"
+      },
+      "workerAndSynchronousRegressions": {
+        "path": "build/xmqtt-store-session/linux-worker-regression/checks.json",
+        "sha256": "59405dc225473a9683dc639f85667a5b6e1da84b7b5c0970bf74c0ab970115e1"
+      },
+      "benchmark": {
+        "path": "build/xmqtt-store-session/linux-bench-final/bench.json",
+        "sha256": "ac517fed35d35c3e43bc04a60964a96fdafdce99feff574a0a846b8ae51a8224"
+      },
+      "host": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "sdkSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "nativeProviders": {
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "15c1b6263af02573b4035284fd7c57cc2da1f8eb7303e11e46b018080732ab19",
+          "manifestSha256": "1eccb315095ade7eec4c9eb64de465a1cffeed9ea275525e605dbd717d3df069"
+        },
+        "shared": {
+          "file": "native/libxmqtt_native.so",
+          "sha256": "2db34df955faea54354f60c84408b09956825a2aa2f70c87f1b7a485324a6fdf",
+          "manifestSha256": "266391f1d7f9eb20f2d433eddda2b338d946b3f03c874cde86047c3a0b2d4b41"
+        }
+      },
+      "vendorNoticeIndex": {
+        "path": "build/xmqtt-store-session/linux/extlibs/xmqtt/upstream.json",
+        "sha256": "ae55aec27671c1a179eab24afcdeba12a1a59e4db8533e5a4e206f706db90f5f"
+      },
+      "passedPrograms": [
+        "store_delta_contract.xl",
+        "store_state_contract.xl",
+        "store_state_allocation_failures.xl",
+        "encode_a_store_delta_batch.xl",
+        "recover_an_inbox_after_expiry.xl",
+        "store_continuity_contract.xl",
+        "store_continuity_allocation_failures.xl",
+        "resume_a_journaled_qos2_publish.xl",
+        "write_an_offline_checkpoint.xl"
+      ],
+      "passedSharedConsumers": [
+        "store_state_contract",
+        "store_continuity_contract"
+      ],
+      "upstreamNativeTests": {
+        "store_session": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_session.c",
+            "sha256": "f7d75f28c48768ff81c14dadb5a71451259b3d9fa8ee086d4f49bd90a669e250",
+            "gitBytesSha256": "0bf74b235395bf9fb549361cb3cb9e667a4d6fb08ce212e042bbb9cbc43282b7"
+          },
+          "log": {
+            "path": "build/xmqtt-store-session/linux-upstream/store_session.log",
+            "sha256": "05275ea4707c50077a86535004d4ea1152448f699a88d245d694aa2ab232aeae"
+          },
+          "passed": [
+            "[PASS]5 normal/assigned MQTT5/311 imports,property/view/packet lifetime,QoS/receive stages,fresh readiness and3 expiry cuts"
+          ]
+        },
+        "store_session_faults": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_session_faults.c",
+            "sha256": "6a9981f68bc2106be85f16dad09ef31c902863b44f2f7e88b975e040fde22d23",
+            "gitBytesSha256": "055d8b8857528a00b8f4139ba9539ba0a1bcd09418d47f4807aae9ab7d9ad1e1"
+          },
+          "log": {
+            "path": "build/xmqtt-store-session/linux-upstream/store_session_faults.log",
+            "sha256": "1b85434b0e922a99387acffde453122cd2b240870208f7a86915ae1e5a8c33c4"
+          },
+          "passed": [
+            "[PASS]40 argument/identity/clock/count/byte/codec/scratch refusals,source aliases and unbound identity",
+            "[PASS] 5 actual import allocation-prefix failures with complete refunds,version5",
+            "[PASS] 4 actual import allocation-prefix failures with complete refunds,version4"
+          ]
+        },
+        "store_session_errors": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_session_errors.c",
+            "sha256": "fe8db79db7604fdff9507560097d81f05ed762c6aa0c0ba91c8d9960aa2ab94e",
+            "gitBytesSha256": "aae41576a1bbb0f94898ee5c12a7e9a14b3b659e9da42537f395c31bd13029e3"
+          },
+          "log": {
+            "path": "build/xmqtt-store-session/linux-upstream/store_session_errors.log",
+            "sha256": "41695df34cbf11a6e8c1bf09cd2273b2459b37ae05169e19530c558b5f38373d"
+          },
+          "passed": [
+            "[PASS] 24 actual native entry/final error-slot failures and2 bound contexts"
+          ]
+        },
+        "store_compact": {
+          "entrypoint": {
+            "path": "build/xmqtt-worker-first/upstream/extlibs/xmqtt/tests/single/test_single_xmqtt_store_compact.c",
+            "sha256": "c8527030bbbab1c0d0f7427d0b4264141804c69c123ff843f79bae582c89fd9e",
+            "gitBytesSha256": "97d80906922b00c56c817db5767bdf871ac5facef6cb6cfe8ef717dbd5a909b7"
+          },
+          "log": {
+            "path": "build/xmqtt-store-session/linux-upstream/store_compact-tmpfs.log",
+            "sha256": "7542c885925c0ff3fb089288e1017d2375f354cffa838e91fb3f9de0a7325a66"
+          },
+          "passed": [
+            "[PASS] bounded typed rotation, state equivalence, expiry and subsequent native Writer",
+            "[PASS] portable checkpoint ownership, descriptor refusals and uncertain writes",
+            "[PASS] metadata-only receive identities in MQTT 5 and 3.1.1 journals and checkpoints",
+            "[PASS] 26 independent checkpoint cases, exact format and failure classifications",
+            "[PASS] eight injected checkpoint allocation, data and selector write failures"
+          ],
+          "filesystem": "WSL tmpfs working directory and temporary data. Executable on WSL ext4.",
+          "diskAttempts": "Mounted workspace run exceeded 180 seconds. An ext4-only attempt was observed waiting for jbd2 commits and reached its 120-second limit. The xlang checkpoint integration test completed separately on its normal temporary-file backend."
+        }
+      },
+      "benchmarkSummary": {
+        "staticAot": {
+          "import_session_reused": {
+            "handwrittenC": {
+              "medianNs": 1737.27,
+              "allocationsPerTrial": [
+                4500
+              ]
+            },
+            "xlang": {
+              "medianNs": 6425.23,
+              "allocationsPerTrial": [
+                9000
+              ]
+            }
+          },
+          "import_session_fresh_controller": {
+            "handwrittenC": {
+              "medianNs": 2332.13,
+              "allocationsPerTrial": [
+                4500
+              ]
+            },
+            "xlang": {
+              "medianNs": 9500.57,
+              "allocationsPerTrial": [
+                13500
+              ]
+            }
+          },
+          "capture_checkpoint": {
+            "handwrittenC": {
+              "medianNs": 254755.63,
+              "allocationsPerTrial": [
+                480
+              ]
+            },
+            "xlang": {
+              "medianNs": 283095.63,
+              "allocationsPerTrial": [
+                880
+              ]
+            }
+          },
+          "write_checkpoint": {
+            "handwrittenC": {
+              "medianNs": 416500.0,
+              "allocationsPerTrial": [
+                2
+              ]
+            },
+            "xlang": {
+              "medianNs": 432300.0,
+              "allocationsPerTrial": [
+                5
+              ]
+            }
+          }
+        },
+        "dynamicJit": {
+          "import_session_reused": {
+            "handwrittenC": {
+              "medianNs": 2334.27,
+              "allocationsPerTrial": [
+                4500
+              ]
+            },
+            "xlang": {
+              "medianNs": 5613.57,
+              "allocationsPerTrial": [
+                9000
+              ]
+            }
+          },
+          "import_session_fresh_controller": {
+            "handwrittenC": {
+              "medianNs": 1712.8,
+              "allocationsPerTrial": [
+                4500
+              ]
+            },
+            "xlang": {
+              "medianNs": 7401.2,
+              "allocationsPerTrial": [
+                13500
+              ]
+            }
+          },
+          "capture_checkpoint": {
+            "handwrittenC": {
+              "medianNs": 170855.62,
+              "allocationsPerTrial": [
+                480
+              ]
+            },
+            "xlang": {
+              "medianNs": 181710.0,
+              "allocationsPerTrial": [
+                880
+              ]
+            }
+          },
+          "write_checkpoint": {
+            "handwrittenC": {
+              "medianNs": 364300.0,
+              "allocationsPerTrial": [
+                2
+              ]
+            },
+            "xlang": {
+              "medianNs": 380500.0,
+              "allocationsPerTrial": [
+                5
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

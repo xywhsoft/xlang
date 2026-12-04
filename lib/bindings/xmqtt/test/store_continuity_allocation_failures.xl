@@ -1,0 +1,76 @@
+import xmqtt
+
+extern "xmqttTestWriteContinuityFixture" @header("store_continuity_peer.h") @no_raise func prepare(point file) as bool
+extern "xmqttTestContinuityOomTriggered" @header("store_continuity_peer.h") @no_raise func triggered() as bool
+extern "xmqttStoreCheckpointDestroy" @header("store_continuity_peer.h") @no_raise @nonblocking @c_result("local_drop") func rollbackCheckpoint(xmqtt.StoreCheckpoint value)
+extern "xl6XmqttSessionRollback" @header("store_continuity_peer.h") @no_raise @nonblocking @c_result("local_drop") func rollbackSession(xmqtt.Session value)
+extern "xmqttTestStoreCheckpointOom" @header("store_continuity_peer.h") @no_raise @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_result("owned_view") @factory(6,0,rollbackCheckpoint) func recoverOom(xmqtt.StoreRecovery recovery, xmqtt.Journal journal, xmqtt.StoreStateConfig config, bytes binding, bytes clientId, uint64 budget) as xmqtt.StoreCheckpoint?
+extern "xmqttTestStoreCheckpointWriteOom" @header("store_continuity_peer.h") @no_raise @c_const(0) func writeOom(xmqtt.StoreCheckpoint checkpoint, xmqtt.Journal destination, c_size maxScratch) as c_int
+extern "xmqttTestStoreSessionOom" @header("store_continuity_peer.h") @no_raise @c_const(1) @c_ref(2) @c_bytes_view(3) @c_ref(4) @c_bytes_view(5) @c_result("owned_view") @factory(7,0,rollbackSession) func restoreOom(xmqtt.StoreSessionRestore restore, xmqtt.StoreState state, xmqtt.SessionConfig sessionConfig, bytes clientId, xmqtt.StoreSessionConfig config, bytes binding, uint64 budget) as xmqtt.Session?
+
+func main(...) as int
+    bytes binding = b"bench/continuity"
+    bytes clientId = b"bench-reader"
+    auto source = file.temp("", "xmqtt-continuity-oom-src-", ".wal")
+    assert(prepare(source.nativeHandle()))
+    auto destination = file.temp("", "xmqtt-continuity-oom-dst-", ".wal")
+    auto config = xmqtt.StoreRecovery.defaults()
+    config.Generation = uint64(1)
+    config.WallMilliseconds = uint64(1003)
+    auto jc = xmqtt.Journal.defaults()
+    jc.Generation = config.Generation
+    jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    auto recovery = xmqtt.StoreRecovery.open()
+
+    for budget in range(4)
+        auto reader = xmqtt.Journal.allocate()
+        assert(reader.open(source, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+        assert(recoverOom(recovery, reader, config, binding, clientId, uint64(budget)) == null)
+        assert(triggered() and recovery.status() == xmqtt.XMQTT_STORE_ERROR)
+        reader.close()
+    end
+    auto reader = xmqtt.Journal.allocate()
+    assert(reader.open(source, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto checkpoint = recovery.recoverCheckpoint(reader, config, binding, clientId)
+    assert(checkpoint != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    reader.close()
+    source.close()
+
+    jc.Generation = uint64(2)
+    config.Generation = jc.Generation
+    auto writer = xmqtt.Journal.allocate()
+    assert(writer.initialize(destination, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    if checkpoint != null then
+        assert(writeOom(checkpoint, writer, c_size(4096)) == xmqtt.XMQTT_JOURNAL_ERROR)
+        assert(triggered() and writer.info().Sequence == 0)
+        assert(checkpoint.writeInto(writer, c_size(4096)) == xmqtt.XMQTT_JOURNAL_DONE)
+        checkpoint.close()
+    end
+    writer.close()
+
+    auto target = xmqtt.Journal.allocate()
+    assert(target.open(destination, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto state = recovery.recover(target, config, binding, clientId)
+    assert(state != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    target.close()
+    destination.close()
+    recovery.close()
+    if state != null then
+        auto restore = xmqtt.StoreSessionRestore.open()
+        auto settings = xmqtt.Session.defaults()
+        auto importConfig = xmqtt.StoreSessionRestore.defaults()
+        importConfig.Generation = config.Generation
+        importConfig.WallMilliseconds = config.WallMilliseconds
+        for budget in range(4)
+            assert(restoreOom(restore, state, settings, clientId, importConfig, binding, uint64(budget)) == null)
+            assert(triggered() and restore.status() == xmqtt.XMQTT_SESSION_ERROR and state.info().Outgoing == 1)
+        end
+        auto session = restore.restore(state, settings, clientId, importConfig, binding)
+        assert(session != null and restore.status() == xmqtt.XMQTT_SESSION_DONE)
+        if session != null then session.close() end
+        restore.close()
+        state.close()
+    end
+    println("xmqtt checkpoint and Session allocation rollback passed")
+    return 0
+end

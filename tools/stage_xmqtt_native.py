@@ -65,15 +65,17 @@ def build_variants(package, sdk, work):
     if xrt_imports(hosted, work, env):
         raise ValueError("the shared provider still imports a separate XRT")
     symbols = run(["nm", "-g", "--defined-only", direct], work, env)
-    # The amalgamation's cross-module journal probe is declared only in an
-    # upstream internal header. Keep it private to the native artifact.
+    # Cross-module journal probes are declared only in an upstream internal
+    # header. Keep them private to the native artifact.
     exports = sorted(set(re.findall(r"^\w+\s+T\s+(xmqtt(?!Internal)\w+)$", symbols, re.M))
-                     - {"xmqttJournalReplayStart"})
+                     - {"xmqttJournalReplayStart", "xmqttJournalCheckpointLimit"})
     new_exports = {"xmqttStoreDeltaConfigInit", "xmqttStoreDeltaSize", "xmqttStoreDeltaWrite", "xmqttStoreDeltaRead",
                    "xmqttStoreStateConfigInit", "xmqttStoreStateRecover", "xmqttStoreStateInfo",
-                   "xmqttStoreStateView", "xmqttStoreStateDestroy"}
-    if len(exports) != 79 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
-        raise ValueError("the staged MQTT native API differs from the audited 79 symbols")
+                   "xmqttStoreStateView", "xmqttStoreStateDestroy", "xmqttStoreSessionConfigInit",
+                   "xmqttStoreSessionRestore", "xmqttStoreSessionRestoreAssigned", "xmqttStoreCheckpointRecover",
+                   "xmqttStoreCheckpointWrite", "xmqttStoreCheckpointDestroy"}
+    if len(exports) != 85 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
+        raise ValueError("the staged MQTT native API differs from the audited 85 symbols")
     binary = package / "native" / ("xmqtt_native.dll" if windows else "libxmqtt_native.so")
     shared_exports = sorted([*exports, "xl6XmqttNativeBindV1"])
     if windows:

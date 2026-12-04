@@ -1,0 +1,253 @@
+import xmqtt
+
+func writeHistory(xmqtt.Journal journal, xmqtt.StoreStateConfig config, bytes clientId)
+    auto batch = xmqtt.StoreDeltaBatch.open(c_size(8), c_size(4))
+    xmqtt.StoreOperation bind
+    bind.Type = xmqtt.XMQTT_STORE_BIND
+    bind.Epoch = uint64(1)
+    bind.WallMilliseconds = uint64(1000)
+    batch.add(bind, clientId)
+
+    bool modern = config.Delta.Version == xmqtt.XMQTT_VERSION_5
+    c_uint expiry = c_uint(0xffffffff)
+    if modern then expiry = c_uint(60) end
+    xmqtt.StoreOperation opening
+    opening.Type = xmqtt.XMQTT_STORE_OPEN
+    opening.Epoch = uint64(1)
+    opening.Expiry = expiry
+    opening.WallMilliseconds = uint64(1001)
+    if modern then opening.Flags = xmqtt.XMQTT_STORE_DELTA_CLEAN_START end
+    batch.add(opening)
+
+    xmqtt.StoreOperation publish
+    publish.Type = xmqtt.XMQTT_STORE_OUT_PUT
+    publish.Flags = c_uchar(3)
+    publish.Epoch = uint64(1)
+    publish.Key = uint64(1)
+    publish.Identifier = c_ushort(17)
+    if modern then
+        batch.add(publish, b"\x34\x07\x00\x01t\x00\x11\x00a")
+    else
+        batch.add(publish, b"\x34\x06\x00\x01t\x00\x11a")
+    end
+    xmqtt.StoreOperation pubrel
+    pubrel.Type = xmqtt.XMQTT_STORE_OUT_PUBREL
+    pubrel.Epoch = publish.Epoch
+    pubrel.Key = publish.Key
+    pubrel.Identifier = publish.Identifier
+    batch.add(pubrel)
+    publish.Key = uint64(2)
+    publish.Identifier = c_ushort(19)
+    if modern then
+        batch.add(publish, b"\x32\x07\x00\x01t\x00\x13\x00b")
+    else
+        batch.add(publish, b"\x32\x06\x00\x01t\x00\x13b")
+    end
+
+    xmqtt.StoreOperation receive
+    receive.Type = xmqtt.XMQTT_STORE_IN_ACCEPT
+    receive.Epoch = uint64(1)
+    receive.Key = uint64(3)
+    receive.Identifier = c_ushort(21)
+    if modern then
+        batch.add(receive, b"\x34\x07\x00\x01t\x00\x15\x00z")
+    else
+        batch.add(receive, b"\x34\x06\x00\x01t\x00\x15z")
+    end
+    receive.Type = xmqtt.XMQTT_STORE_IN_PUBREL
+    batch.add(receive)
+
+    xmqtt.StoreOperation ending
+    ending.Type = xmqtt.XMQTT_STORE_END
+    ending.Epoch = uint64(1)
+    ending.Expiry = expiry
+    ending.WallMilliseconds = uint64(1010)
+    batch.add(ending)
+
+    auto measured, required = batch.measure(config.Delta)
+    assert(measured == xmqtt.XMQTT_STORE_DELTA_DONE)
+    auto output = Buffer(int(required))
+    assert(output.resize(int(required)))
+    auto encoded, written = batch.writeInto(output, config.Delta)
+    assert(encoded == xmqtt.XMQTT_STORE_DELTA_DONE and written == required)
+    auto committed, sequence = journal.append(output.toBytes())
+    assert(committed == xmqtt.XMQTT_JOURNAL_DONE and sequence == 1)
+    batch.close()
+end
+
+func checkReplay(xmqtt.Session restored, c_uint version, bytes clientId, c_double now)
+    auto state = restored.info()
+    assert(not state.Connected and state.HasState and state.Generation == 0)
+    assert(state.ActiveOutgoing == 2 and state.Incoming == 1 and state.Prepared == 0)
+    auto frame = xmqtt.SessionSlot.open()
+    assert(restored.nextInto(frame) == xmqtt.XMQTT_SESSION_STATE_ERROR)
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto reply = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto expiry = xmqtt.Properties.open(c_size(1))
+    request.start(xmqtt.XMQTT_PACKET_CONNECT)
+    reply.start(xmqtt.XMQTT_PACKET_CONNACK)
+    xmqtt.ConnectOptions options
+    options.CleanStart = false
+    request.setConnect(options, clientId)
+    reply.setHeader(c_uchar(0), c_ushort(0), c_uchar(0), true)
+    if version == xmqtt.XMQTT_VERSION_5 then
+        expiry.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+        assert(restored.open(request, reply, now, null, expiry) == xmqtt.XMQTT_SESSION_DONE)
+    else
+        assert(restored.open(request, reply, now) == xmqtt.XMQTT_SESSION_DONE)
+    end
+    assert(restored.info().Generation == 1)
+    assert(restored.nextInto(frame) == xmqtt.XMQTT_SESSION_DONE)
+    auto first = frame.frameInfo()
+    assert(first.Type == xmqtt.XMQTT_PACKET_PUBREL and first.Identifier == 17)
+    assert(frame.copyPrefix() == b"\x62\x02\x00\x11")
+    assert(restored.sent(frame) == xmqtt.XMQTT_SESSION_DONE)
+    assert(restored.nextInto(frame) == xmqtt.XMQTT_SESSION_DONE)
+    auto second = frame.frameInfo()
+    assert(second.Type == xmqtt.XMQTT_PACKET_PUBLISH and second.Identifier == 19)
+    assert(frame.copyPrefix()[0] == 58 and frame.copyPayload() == b"b")
+    assert(restored.sent(frame) == xmqtt.XMQTT_SESSION_DONE)
+    assert(restored.receiveComplete(c_ushort(21)) == xmqtt.XMQTT_SESSION_DONE)
+    auto incoming = restored.receiveRelease(c_ushort(21))
+    assert(incoming.Status == xmqtt.XMQTT_SESSION_EMPTY and incoming.HasReason and restored.info().Incoming == 0)
+    reply.start(xmqtt.XMQTT_PACKET_PUBCOMP)
+    reply.setHeader(c_uchar(0), c_ushort(17))
+    assert(restored.acknowledge(reply) == xmqtt.XMQTT_SESSION_DONE)
+    reply.start(xmqtt.XMQTT_PACKET_PUBACK)
+    reply.setHeader(c_uchar(0), c_ushort(19))
+    assert(restored.acknowledge(reply) == xmqtt.XMQTT_SESSION_DONE and restored.info().ActiveOutgoing == 0)
+    assert(restored.endConnection(now + c_double(1)) == xmqtt.XMQTT_SESSION_DONE)
+    frame.close()
+    request.close()
+    reply.close()
+    expiry.close()
+end
+
+func checkImport(xmqtt.StoreState state, xmqtt.StoreStateConfig config, bytes binding, bytes clientId)
+    auto restore = xmqtt.StoreSessionRestore.open()
+    auto settings = xmqtt.Session.defaults()
+    settings.Version = config.Delta.Version
+    auto importConfig = xmqtt.StoreSessionRestore.defaults()
+    assert(importConfig.Generation == 0 and importConfig.MonotonicTime == 0 and importConfig.WallMilliseconds == 0)
+    assert(importConfig.MaxScratchBytes == 16384)
+    importConfig.Generation = config.Generation
+    importConfig.WallMilliseconds = config.WallMilliseconds + uint64(1)
+    importConfig.MonotonicTime = c_double(2)
+    importConfig.MaxScratchBytes = c_size(0)
+    assert(restore.restore(state, settings, b"wrong-client", importConfig, binding) == null)
+    assert(restore.status() == xmqtt.XMQTT_SESSION_STATE_ERROR)
+    bool detailed = false
+    try
+        restore.raiseError()
+    catch Error error
+        detailed = error.domain == "xrt.mqtt.store.session" and error.code == 6502
+    end
+    assert(detailed)
+    auto limit = settings
+    limit.MaxOutgoing = c_size(1)
+    assert(restore.restore(state, limit, clientId, importConfig, binding) == null)
+    assert(restore.status() == xmqtt.XMQTT_SESSION_LIMIT and state.info().Outgoing == 2)
+
+    auto restored = restore.restore(state, settings, clientId, importConfig, binding)
+    assert(restored != null and restore.status() == xmqtt.XMQTT_SESSION_DONE)
+    if restored != null then
+        checkReplay(restored, settings.Version, clientId, importConfig.MonotonicTime)
+        restored.close()
+    end
+    assert(state.info().Incoming == 1 and state.info().Inbox == 1 and state.info().Outgoing == 2)
+    if settings.Version == xmqtt.XMQTT_VERSION_5 then
+        auto assigned = restore.restoreAssigned(state, settings, importConfig, binding)
+        assert(assigned != null and restore.status() == xmqtt.XMQTT_SESSION_DONE)
+        if assigned != null then
+            auto id = assigned.copyClientId()
+            assert(id != null)
+            if id != null then assert(id == clientId) end
+            // The imported Session survives destruction of the original State.
+            state.close()
+            checkReplay(assigned, settings.Version, clientId, importConfig.MonotonicTime)
+            assigned.close()
+        end
+    else
+        assert(restore.restoreAssigned(state, settings, importConfig, binding) == null)
+        assert(restore.status() == xmqtt.XMQTT_SESSION_ERROR)
+        state.close()
+    end
+    restore.close()
+end
+
+func checkCheckpoint(c_uint version)
+    bytes binding = b"resume\0continuity"
+    bytes clientId = b"durable-1"
+    auto config = xmqtt.StoreRecovery.defaults()
+    config.Generation = uint64(1)
+    config.WallMilliseconds = uint64(1011)
+    config.Delta.Version = version
+    auto jc = xmqtt.Journal.defaults()
+    jc.Version = version
+    jc.Generation = config.Generation
+    jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    auto source = file.temp("", "xmqtt-continuity-src-", ".wal")
+    auto candidate = file.temp("", "xmqtt-continuity-dst-", ".wal")
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto writer = xmqtt.Journal.allocate()
+    assert(writer.initialize(source, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    assert(recovery.recoverCheckpoint(writer, config, binding, clientId) == null)
+    assert(recovery.status() == xmqtt.XMQTT_STORE_EMPTY)
+    writeHistory(writer, config, clientId)
+    writer.close()
+
+    auto reader = xmqtt.Journal.allocate()
+    assert(reader.open(source, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto checkpoint = recovery.recoverCheckpoint(reader, config, binding, clientId)
+    assert(checkpoint != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    reader.close()
+    source.close()
+
+    jc.Generation = uint64(2)
+    config.Generation = jc.Generation
+    auto destination = xmqtt.Journal.allocate()
+    assert(destination.initialize(candidate, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    if checkpoint != null then
+        assert(checkpoint.writeInto(destination, c_size(0)) == xmqtt.XMQTT_JOURNAL_LIMIT)
+        assert(destination.info().Sequence == 0)
+        assert(checkpoint.writeInto(destination, c_size(4096)) == xmqtt.XMQTT_JOURNAL_DONE)
+        assert(destination.info().Sequence == 2)
+        assert(checkpoint.writeInto(destination, c_size(4096)) == xmqtt.XMQTT_JOURNAL_STATE)
+        checkpoint.close()
+    end
+    destination.close()
+
+    auto compacted = xmqtt.Journal.allocate()
+    assert(compacted.open(candidate, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto recovered = recovery.recover(compacted, config, binding, clientId)
+    assert(recovered != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    compacted.close()
+    candidate.close()
+    recovery.close()
+    if recovered != null then
+        auto durable = recovered.info()
+        assert(durable.Epoch == 1 and durable.LastKey == 3 and durable.Outgoing == 2 and durable.Incoming == 1 and durable.Inbox == 1)
+        if version == xmqtt.XMQTT_VERSION_5 then
+            auto restore = xmqtt.StoreSessionRestore.open()
+            auto late = xmqtt.StoreSessionRestore.defaults()
+            late.Generation = config.Generation
+            late.WallMilliseconds = uint64(61010)
+            auto reset = restore.restore(recovered, xmqtt.Session.defaults(), clientId, late, binding)
+            assert(reset != null and restore.status() == xmqtt.XMQTT_SESSION_RESET)
+            if reset != null then
+                assert(not reset.info().HasState and reset.info().ActiveOutgoing == 0 and reset.info().Incoming == 0)
+                reset.close()
+            end
+            assert(recovered.info().Inbox == 1 and recovered.info().Outgoing == 2)
+            restore.close()
+        end
+        checkImport(recovered, config, binding, clientId)
+    end
+end
+
+func main(...) as int
+    checkCheckpoint(xmqtt.XMQTT_VERSION_5)
+    checkCheckpoint(xmqtt.XMQTT_VERSION_311)
+    println("xmqtt offline checkpoint and Session replay contract passed")
+    return 0
+end

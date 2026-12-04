@@ -1,0 +1,135 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+extern "xmqttBenchContinuityOpen" @header("store_continuity_reference.h") @no_raise func nativeOpen(point file) as bool
+extern "xmqttBenchContinuityClose" @header("store_continuity_reference.h") @no_raise func nativeClose()
+extern "xmqttBenchContinuitySession" @header("store_continuity_reference.h") @no_raise func nativeSession(c_int count) as bool
+extern "xmqttBenchContinuityCapture" @header("store_continuity_reference.h") @no_raise func nativeCapture(point file, c_int count) as bool
+extern "xmqttBenchContinuityWrite" @header("store_continuity_reference.h") @no_raise func nativeWrite(point file) as bool
+
+func checkSession(xmqtt.StoreSessionRestore importer, xmqtt.StoreState state, xmqtt.SessionConfig sessionConfig,
+    xmqtt.StoreSessionConfig config, bytes binding, bytes clientId)
+    auto session = importer.restore(state, sessionConfig, clientId, config, binding)
+    assert(session != null)
+    if session != null then
+        assert(session.info().ActiveOutgoing == 1)
+        session.close()
+    end
+end
+
+func sample(c_int phase, c_int mode, c_int count, File source, xmqtt.StoreState state,
+    xmqtt.StoreRecovery recovery, xmqtt.StoreSessionRestore importer, xmqtt.JournalConfig journal,
+    xmqtt.StoreStateConfig config, bytes binding, bytes clientId)
+    auto sessionConfig = xmqtt.Session.defaults()
+    auto importConfig = xmqtt.StoreSessionRestore.defaults()
+    importConfig.Generation = config.Generation
+    importConfig.WallMilliseconds = uint64(1004)
+    point handle = source.nativeHandle()
+    startCounts()
+    uint64 start = ticks()
+    if mode == 0 then
+        if phase == 2 then
+            assert(nativeCapture(handle, count))
+        else
+            assert(nativeSession(count))
+        end
+    elseif phase == 0 then
+        for ignored in range(int(count))
+            checkSession(importer, state, sessionConfig, importConfig, binding, clientId)
+        end
+    elseif phase == 1 then
+        for ignored in range(int(count))
+            auto fresh = xmqtt.StoreSessionRestore.open()
+            checkSession(fresh, state, sessionConfig, importConfig, binding, clientId)
+            fresh.close()
+        end
+    else
+        for ignored in range(int(count))
+            auto reader = xmqtt.Journal.allocate()
+            assert(reader.open(source, journal, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+            auto captured = recovery.recoverCheckpoint(reader, config, binding, clientId)
+            assert(captured != null)
+            reader.close()
+            if captured != null then captured.close() end
+        end
+    end
+    uint64 elapsed = ticks() - start
+    printCounts(phase, mode, count)
+    println("sample", phase, mode, count, elapsed, frequency())
+end
+
+func measureWrite(c_int mode, xmqtt.StoreCheckpoint checkpoint, xmqtt.JournalConfig config, bytes binding)
+    auto target = file.temp("", "xmqtt-continuity-bench-dst-", ".wal")
+    point handle = target.nativeHandle()
+    config.Generation = uint64(2)
+    startCounts()
+    uint64 start = ticks()
+    if mode == 0 then
+        assert(nativeWrite(handle))
+    else
+        auto writer = xmqtt.Journal.allocate()
+        assert(writer.initialize(target, config, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+        assert(checkpoint.writeInto(writer, c_size(4096)) == xmqtt.XMQTT_JOURNAL_DONE and writer.info().Sequence == 2)
+        writer.close()
+    end
+    uint64 elapsed = ticks() - start
+    printCounts(c_int(3), mode, c_int(1))
+    println("sample", c_int(3), mode, c_int(1), elapsed, frequency())
+    target.close()
+end
+
+func main(...) as int
+    bytes binding = b"bench/continuity"
+    bytes clientId = b"bench-reader"
+    auto source = file.temp("", "xmqtt-continuity-bench-src-", ".wal")
+    assert(nativeOpen(source.nativeHandle()))
+    auto config = xmqtt.StoreRecovery.defaults()
+    config.Generation = uint64(1)
+    config.WallMilliseconds = uint64(1003)
+    auto journal = xmqtt.Journal.defaults()
+    journal.Generation = config.Generation
+    journal.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto importer = xmqtt.StoreSessionRestore.open()
+    auto reader = xmqtt.Journal.allocate()
+    assert(reader.open(source, journal, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto state = recovery.recover(reader, config, binding, clientId)
+    reader.close()
+    auto snapshot = xmqtt.Journal.allocate()
+    assert(snapshot.open(source, journal, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto checkpoint = recovery.recoverCheckpoint(snapshot, config, binding, clientId)
+    snapshot.close()
+    assert(state != null and checkpoint != null)
+    if state != null and checkpoint != null then
+        for phase in range(3)
+            c_int count = c_int(1500)
+            if phase == 2 then count = c_int(80) end
+            for mode in range(2)
+                sample(c_int(phase), c_int(mode), c_int(4), source, state, recovery, importer,
+                    journal, config, binding, clientId)
+            end
+            for trial in range(8)
+                c_int mode = c_int(trial % 2)
+                sample(c_int(phase), mode, count, source, state, recovery, importer,
+                    journal, config, binding, clientId)
+                sample(c_int(phase), c_int(1 - mode), count, source, state, recovery, importer,
+                    journal, config, binding, clientId)
+            end
+        end
+        for trial in range(8)
+            c_int mode = c_int(trial % 2)
+            measureWrite(mode, checkpoint, journal, binding)
+            measureWrite(c_int(1 - mode), checkpoint, journal, binding)
+        end
+        checkpoint.close()
+        state.close()
+    end
+    nativeClose()
+    importer.close()
+    recovery.close()
+    source.close()
+    return 0
+end
