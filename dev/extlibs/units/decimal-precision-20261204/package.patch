@@ -1,0 +1,336 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -20,0 +21 @@
++    <p><code>0.29 kB</code> 解析为 290 字节：十进制倍率先合入，随后只做一次浮点舍入。时长显示只在实际达到半秒时进位，半秒以下仍显示零。未增加可接受的输入语法。</p>
+diff --git a/examples/units_c.c b/examples/units_c.c
+--- a/examples/units_c.c
++++ b/examples/units_c.c
+@@ -12,0 +13 @@ int main(void)
++    char* below_half = xu_duration(0.49999999999999994);
+@@ -16 +17 @@ int main(void)
+-        duration != NULL && short_time != NULL && count != NULL && rounded_count != NULL;
++        duration != NULL && short_time != NULL && below_half != NULL && count != NULL && rounded_count != NULL;
+@@ -21,0 +23 @@ int main(void)
++        printf("decimal exact: %s\n", xu_parse_bytes("0.29 kB", 7) == 290.0 ? "true" : "false");
+@@ -23,0 +26 @@ int main(void)
++        printf("below half: %s\n", below_half);
+@@ -33,0 +37 @@ int main(void)
++    xrtFree(below_half);
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,7 @@
++2026-12-04 数值边界：十进制字段由 XRT 按 binary64 正确舍入。
++SI 字节倍率在转换前合入十进制，`0.29 kB` 精确得到 `290`，
++而不再先对 `0.29` 取浮点近似后相乘。IEC 倍率仍是二进制的精确缩放。
++组合时长各字段正确转换后仍用浮点累加，不承诺任意精度十进制运算。
++时长格式化在恰好半秒时远离零；半秒以下不会因中间加法误进位。
++不接受指数等新语法。接口、限额和字符串所有权不变。
++
+@@ -89,2 +96,2 @@ C/XLang 同输出及核心/公开范例 AOT 均通过。同轮 WSL
+-- XLang：`release/examples/extlibs/units.xl`
+-- 同输出 C：`release/extlibs/units/examples/units_c.c`
++- XLang：`release/<平台>/examples/extlibs/data_format/units.xl`
++- 同输出 C：`release/<平台>/extlibs/units/examples/units_c.c`
+@@ -92 +99 @@ C/XLang 同输出及核心/公开范例 AOT 均通过。同轮 WSL
+-在 `release` 可直接运行 `xl run extlibs/units/examples/units_c.c`；
++在平台发布目录可直接运行 `xl run extlibs/units/examples/units_c.c`；
+@@ -96 +103 @@ C/XLang 同输出及核心/公开范例 AOT 均通过。同轮 WSL
+-在 `release` 运行 `xl run extlibs/units/test/boundaries.xl`；在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package units -Source release/extlibs/units/test/test_units.c`。
++在平台发布目录运行 `xl run extlibs/units/test/boundaries.xl`；在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package units -Source release/win_x64/extlibs/units/test/test_units.c`。
+@@ -98,2 +105,2 @@ C/XLang 同输出及核心/公开范例 AOT 均通过。同轮 WSL
+-Linux 可在仓库根目录运行 `bash release/extlibs/units/test/check.sh`，以严格 GCC 和 ASan/UBSan 复验 C 边界、四线程并发与 C 范例，运行中央及包内 XLang 用例、逐字节比较双语范例输出，并构建运行核心与双语范例独立 EXE。2026-10-14 修复整数显示中的负零；C/XLang 正负舍入边界、双语范例和无输出 AOT 核心均已复跑通过。
+-Windows 可在同目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/units/test/check.ps1`，联合验证严格 GCC、C ABI/边界/四线程、中央与包内 XLang 用例、双语范例同输出以及核心与双语范例独立 EXE；`-SkipAot` 仅供聚焦开发，跳过全部 AOT。每次门禁使用独占构建目录，成功时清理，失败时保留命令、输入指纹及产物，不写入发布目录临时文件。默认模式还执行包内三份语言回归的独立 EXE，而不只验收核心和公开范例。
++Linux 可在仓库根目录运行 `bash release/linux_x64/extlibs/units/test/check.sh`，以严格 GCC 和 ASan/UBSan 复验 C 边界、四线程并发、XLang 用例与双语 JIT/AOT。
++Windows 可在同目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/units/test/check.ps1`；`-SkipAot` 仅用于聚焦定位，不代表完整门禁。默认模式还执行包内三份语言回归的独立 EXE。
+diff --git a/test/boundaries.xl b/test/boundaries.xl
+--- a/test/boundaries.xl
++++ b/test/boundaries.xl
+@@ -22,0 +23,9 @@ assert units.parseBytes("-1 B") == -1.0
++assert units.parseBytes("0.3 B") == 0.3
++assert units.parseBytes("0.29 kB") == 290.0
++assert units.parseBytes("-0.29 kb") == -290.0
++assert units.parseBytes(".29 MB") == 290000.0
++assert units.parseDuration("0.3s") == 0.3
++assert units.duration(0.49999999999999994) == "0s"
++assert units.durationShort(-0.49999999999999994) == "0:00"
++assert units.duration(0.5) == "1s"
++assert units.durationShort(-0.5) == "-0:01"
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4 +4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -8 +8 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -10 +10 @@ $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+-    '-Ilib/xrt', '-Irelease/extlibs/units/include')
++    '-Ilib/xrt', '-Irelease/win_x64/extlibs/units/include')
+@@ -12 +12 @@ $links = @('-lWs2_32', '-lAdvapi32', '-lIphlpapi', '-lm')
+-$inputs = @(Get-ChildItem (Join-Path $root 'release/extlibs/units') -Recurse -File |
++$inputs = @(Get-ChildItem (Join-Path $root 'release/win_x64/extlibs/units') -Recurse -File |
+@@ -14,4 +14,4 @@ $inputs = @(Get-ChildItem (Join-Path $root 'release/extlibs/units') -Recurse -Fi
+-$inputs += @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll', 'lib/xrt/xrt.h',
+-    'lib/xruntime/xruntime.h', 'release/include/xrt_decl.h', 'release/include/xruntime_decl.h',
+-    'release/include/xl_extlib_abi.h', 'test/cases/extlib_units.xl',
+-    'release/examples/extlibs/units.xl') | ForEach-Object { Join-Path $root $_ }
++$inputs += @('release/win_x64/xl.exe', 'release/win_x64/xl.dll', 'release/win_x64/xlc.dll', 'lib/xrt/xrt.h',
++    'lib/xruntime/xruntime.h', 'release/win_x64/include/xrt_decl.h', 'release/win_x64/include/xruntime_decl.h',
++    'release/win_x64/include/xl_extlib_abi.h', 'test/cases/extlib_units.xl',
++    'release/win_x64/examples/extlibs/data_format/units.xl') | ForEach-Object { Join-Path $root $_ }
+@@ -45 +45 @@ try {
+-        'release/extlibs/units/test/abi_contract.c'))
++        'release/win_x64/extlibs/units/test/abi_contract.c'))
+@@ -48 +48 @@ try {
+-        'release/extlibs/units/test/xrt_runtime.c', '-o', $runtime))
++        'release/win_x64/extlibs/units/test/xrt_runtime.c', '-o', $runtime))
+@@ -51 +51 @@ try {
+-        'release/extlibs/units/units_native.c', '-o', $native))
++        'release/win_x64/extlibs/units/units_native.c', '-o', $native))
+@@ -55 +55 @@ try {
+-            "release/extlibs/units/test/$case.c", $native, $runtime) +
++            "release/win_x64/extlibs/units/test/$case.c", $native, $runtime) +
+@@ -61 +61 @@ try {
+-        'release/extlibs/units/examples/units_c.c', $native, $runtime) +
++        'release/win_x64/extlibs/units/examples/units_c.c', $native, $runtime) +
+@@ -65 +65 @@ try {
+-        'release/extlibs/units/examples/units_c.c')
++        'release/win_x64/extlibs/units/examples/units_c.c')
+@@ -72 +72 @@ try {
+-        'release/extlibs/units/test/boundaries.xl')
++        'release/win_x64/extlibs/units/test/boundaries.xl')
+@@ -74 +74 @@ try {
+-        'release/extlibs/units/test/allocations.xl')
++        'release/win_x64/extlibs/units/test/allocations.xl')
+@@ -76 +76 @@ try {
+-        'release/extlibs/units/test/owned_results.xl')
++        'release/win_x64/extlibs/units/test/owned_results.xl')
+@@ -79 +79 @@ try {
+-        'release/extlibs/units/test/owned_probe.xl', '--emit', $generated)
++        'release/win_x64/extlibs/units/test/owned_probe.xl', '--emit', $generated)
+@@ -93 +93 @@ try {
+-        'release/examples/extlibs/units.xl')
++        'release/win_x64/examples/extlibs/data_format/units.xl')
+@@ -103 +103 @@ try {
+-                "release/extlibs/units/test/$case.xl", '-o', $binary)
++                "release/win_x64/extlibs/units/test/$case.xl", '-o', $binary)
+@@ -112 +112 @@ try {
+-            'release/examples/extlibs/units.xl', '-o', $exampleAot)
++            'release/win_x64/examples/extlibs/data_format/units.xl', '-o', $exampleAot)
+@@ -119 +119 @@ try {
+-            'release/extlibs/units/examples/units_c.c', '-o', $cExampleAot)
++            'release/win_x64/extlibs/units/examples/units_c.c', '-o', $cExampleAot)
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -27 +27 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt
+-       -Irelease/extlibs/units/include -fsanitize=address,undefined
++       -Irelease/linux_x64/extlibs/units/include -fsanitize=address,undefined
+@@ -31,3 +31,3 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-mapfile -d '' inputs < <(find release/extlibs/units release/include -type f -print0)
+-inputs+=(lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so
+-          test/cases/extlib_units.xl release/examples/extlibs/units.xl)
++mapfile -d '' inputs < <(find release/linux_x64/extlibs/units release/linux_x64/include -type f -print0)
++inputs+=(lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so
++          test/cases/extlib_units.xl release/linux_x64/examples/extlibs/data_format/units.xl)
+@@ -37,2 +37,2 @@ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+-"$cc" "${flags[@]}" -fsyntax-only release/extlibs/units/test/abi_contract.c
+-"$cc" "${flags[@]}" -c release/extlibs/units/test/xrt_runtime.c \
++"$cc" "${flags[@]}" -fsyntax-only release/linux_x64/extlibs/units/test/abi_contract.c
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/units/test/xrt_runtime.c \
+@@ -40 +40 @@ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+-"$cc" "${flags[@]}" -c release/extlibs/units/units_native.c \
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/units/units_native.c \
+@@ -43 +43 @@ objects=("$work/units_native.o" "$work/xrt_runtime.o")
+-"$cc" "${flags[@]}" release/extlibs/units/test/test_units.c \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/units/test/test_units.c \
+@@ -45 +45 @@ objects=("$work/units_native.o" "$work/xrt_runtime.o")
+-"$cc" "${flags[@]}" release/extlibs/units/test/test_threads.c \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/units/test/test_threads.c \
+@@ -47 +47 @@ objects=("$work/units_native.o" "$work/xrt_runtime.o")
+-"$cc" "${flags[@]}" release/extlibs/units/examples/units_c.c \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/units/examples/units_c.c \
+@@ -52 +52 @@ timeout 90s "$work/test_threads"
+-./release/xl run release/extlibs/units/examples/units_c.c > "$work/c_direct.txt"
++./release/linux_x64/xl run release/linux_x64/extlibs/units/examples/units_c.c > "$work/c_direct.txt"
+@@ -55,5 +55,5 @@ diff -u "$work/c.txt" "$work/c_direct.txt"
+-timeout 90s ./release/xl run test/cases/extlib_units.xl
+-timeout 90s ./release/xl run release/extlibs/units/test/boundaries.xl
+-timeout 90s ./release/xl run release/extlibs/units/test/allocations.xl
+-timeout 90s ./release/xl run release/extlibs/units/test/owned_results.xl
+-timeout 90s ./release/xl cgen release/extlibs/units/test/owned_probe.xl --emit "$work/owned_probe.c"
++timeout 90s ./release/linux_x64/xl run test/cases/extlib_units.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/units/test/boundaries.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/units/test/allocations.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/units/test/owned_results.xl
++timeout 90s ./release/linux_x64/xl cgen release/linux_x64/extlibs/units/test/owned_probe.xl --emit "$work/owned_probe.c"
+@@ -72 +72 @@ fi
+-timeout 90s ./release/xl run release/examples/extlibs/units.xl > "$work/xl.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/units.xl > "$work/xl.txt"
+@@ -75 +75 @@ diff -u "$work/c.txt" "$work/xl.txt"
+-timeout 90s ./release/xl build test/cases/extlib_units.xl -o "$work/units_core"
++timeout 90s ./release/linux_x64/xl build test/cases/extlib_units.xl -o "$work/units_core"
+@@ -78 +78 @@ for name in boundaries allocations owned_results; do
+-    timeout 90s ./release/xl build "release/extlibs/units/test/$name.xl" -o "$work/units_$name"
++    timeout 90s ./release/linux_x64/xl build "release/linux_x64/extlibs/units/test/$name.xl" -o "$work/units_$name"
+@@ -81 +81 @@ done
+-timeout 90s ./release/xl build release/examples/extlibs/units.xl -o "$work/units_xl_aot"
++timeout 90s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/data_format/units.xl -o "$work/units_xl_aot"
+@@ -84 +84 @@ diff -u "$work/c.txt" "$work/xl_aot.txt"
+-timeout 90s ./release/xl build release/extlibs/units/examples/units_c.c -o "$work/units_c_aot"
++timeout 90s ./release/linux_x64/xl build release/linux_x64/extlibs/units/examples/units_c.c -o "$work/units_c_aot"
+diff --git a/test/test_units.c b/test/test_units.c
+--- a/test/test_units.c
++++ b/test/test_units.c
+@@ -33,0 +34,51 @@ static double parse_duration(const char* text)
++/* 对照固定的 IEEE-754 临界值，不以另一个 units 入口生成期望结果。 */
++static int test_decimal_and_half_seconds(void)
++{
++    static const struct { const char* text; double expected; } bytes[] = {
++        {"0.3 B", 0.3}, {"0.29 kB", 290.0}, {"-0.29 kb", -290.0},
++        {".29 MB", 290000.0}, {"12.3 KiB", 12595.2}, {"125. EB", 1.25e20},
++        {"999999999999999868928 B", 999999999999999868928.0}, {"1000 EB", 1e21}
++    };
++    static const struct { double seconds; const char* full; const char* compact; } half[] = {
++        {0x1.fffffffffffffp-2, "0s", "0:00"},
++        {-0x1.fffffffffffffp-2, "0s", "0:00"},
++        {0.5, "1s", "0:01"},
++        {-0.5, "-1s", "-0:01"},
++        {0x1.0000000000001p-1, "1s", "0:01"}
++    };
++    static const int modes[] = {FE_TONEAREST, FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO};
++    const int saved = fegetround();
++    unsigned checks = 0, failures = 0;
++    if (saved < 0) return 0;
++    for (size_t i = 0; i < sizeof(modes) / sizeof(modes[0]); ++i) {
++        if (fesetround(modes[i]) != 0) { ++failures; continue; }
++        for (size_t j = 0; j < sizeof(bytes) / sizeof(bytes[0]); ++j) {
++            double actual = parse_bytes(bytes[j].text);
++            ++checks;
++            if (actual != bytes[j].expected || xrtGetError() != NULL) {
++                fprintf(stderr, "units decimal mismatch in mode %zu: %s\n", i, bytes[j].text);
++                ++failures;
++            }
++        }
++        ++checks;
++        if (parse_duration("0.3s") != 0.3 || xrtGetError() != NULL) {
++            fprintf(stderr, "units fractional duration mismatch in mode %zu\n", i);
++            ++failures;
++        }
++        for (size_t j = 0; j < sizeof(half) / sizeof(half[0]); ++j) {
++            checks += 2;
++            if (!same(xu_duration(half[j].seconds), half[j].full)) {
++                fprintf(stderr, "units full duration mismatch in mode %zu, case %zu\n", i, j);
++                ++failures;
++            }
++            if (!same(xu_duration_short(half[j].seconds), half[j].compact)) {
++                fprintf(stderr, "units short duration mismatch in mode %zu, case %zu\n", i, j);
++                ++failures;
++            }
++        }
++    }
++    if (fesetround(saved) != 0) ++failures;
++    printf("units decimal and half seconds: %u checks, %u failures\n", checks, failures);
++    return failures == 0;
++}
++
+@@ -147,0 +199 @@ int main(void)
++    CHECK(test_decimal_and_half_seconds());
+diff --git a/units_native.c b/units_native.c
+--- a/units_native.c
++++ b/units_native.c
+@@ -16,0 +17 @@
++enum { XU_INPUT_LIMIT = 128 };
+@@ -107,2 +108,2 @@ char* xu_bytes_decimal(double value)
+-/* 避开 TCC strtod 接受 Fortran d 指数造成的 "1d2h" 误读。 */
+-static bool xu_number(const char** cursor, double* output)
++/* 只切出原有十进制文法；不要让数字解析器把后面的单位当作指数。 */
++static bool xu_decimal_token(const char** cursor, xstrview* token)
+@@ -110,8 +111,3 @@ static bool xu_number(const char** cursor, double* output)
+-    const char* p = *cursor;
+-    double number = 0.0, fraction = 0.1;
+-    bool seen = false;
+-    while (*p >= '0' && *p <= '9') {
+-        number = number * 10.0 + (*p++ - '0');
+-        if (!isfinite(number) || number > XU_MAX_BYTES) return false;
+-        seen = true;
+-    }
++    const char* start = *cursor;
++    const char* p = start;
++    while (*p >= '0' && *p <= '9') ++p;
+@@ -119,6 +115,3 @@ static bool xu_number(const char** cursor, double* output)
+-        ++p;
+-        while (*p >= '0' && *p <= '9') {
+-            number += (*p++ - '0') * fraction;
+-            fraction /= 10.0;
+-            seen = true;
+-        }
++        const char* point = p++;
++        while (*p >= '0' && *p <= '9') ++p;
++        if (point == start && p == point + 1) return false;
+@@ -125,0 +119 @@ static bool xu_number(const char** cursor, double* output)
++    if (p == start) return false;
+@@ -127,2 +121,2 @@ static bool xu_number(const char** cursor, double* output)
+-    *output = number;
+-    return seen;
++    *token = (xstrview){start, (size_t)(p - start)};
++    return true;
+@@ -137 +131 @@ static const char* xu_spaces(const char* p)
+-static bool xu_input(const char* text, long long length, char copy[129])
++static bool xu_input(const char* text, long long length, char copy[XU_INPUT_LIMIT + 1])
+@@ -139 +133 @@ static bool xu_input(const char* text, long long length, char copy[129])
+-    if (text == NULL || length < 0 || length > 128 ||
++    if (text == NULL || length < 0 || length > XU_INPUT_LIMIT ||
+@@ -153 +147 @@ double xu_parse_bytes(const char* text, long long length)
+-    static const double si_factor[] = {1e3, 1e6, 1e9, 1e12, 1e15, 1e18};
++    static const char si_exponent[][4] = {"e3", "e6", "e9", "e12", "e15", "e18"};
+@@ -158 +152 @@ double xu_parse_bytes(const char* text, long long length)
+-    char input[129];
++    char input[XU_INPUT_LIMIT + sizeof(si_exponent[0])];
+@@ -160,0 +155 @@ double xu_parse_bytes(const char* text, long long length)
++    xstrview decimal;
+@@ -167 +162 @@ double xu_parse_bytes(const char* text, long long length)
+-    if (!xu_number(&p, &number)) goto bad;
++    if (!xu_decimal_token(&p, &decimal)) goto bad;
+@@ -179,2 +174,12 @@ double xu_parse_bytes(const char* text, long long length)
+-            if (strcmp(suffix, si[i]) == 0) factor = si_factor[i];
+-            if (strcmp(suffix, iec[i]) == 0) factor = iec_factor[i];
++            if (strcmp(suffix, si[i]) == 0) {
++                /* 将 SI 倍率并入十进制输入，避免先转 double、再乘倍率的二次舍入。 */
++                size_t length = strlen(si_exponent[i]);
++                memcpy(input + (decimal.Data - input) + decimal.Size, si_exponent[i], length);
++                decimal.Size += length;
++                factor = 1.0;
++                break;
++            }
++            if (strcmp(suffix, iec[i]) == 0) {
++                factor = iec_factor[i]; /* 二进制倍率是 2 的幂，支持范围内可精确缩放。 */
++                break;
++            }
+@@ -184 +189,3 @@ double xu_parse_bytes(const char* text, long long length)
+-    number *= factor * sign;
++    if (!xrtNumParse(decimal, 0, &number)) goto bad;
++    number *= factor;
++    if (sign < 0) number = -number;
+@@ -195,0 +203 @@ static char* xu_format_duration(double seconds, bool short_style)
++    double magnitude;
+@@ -199 +207,4 @@ static char* xu_format_duration(double seconds, bool short_style)
+-    rounded = (unsigned long long)(fabs(seconds) + 0.5);
++    /* 支持范围内整数部分可精确回转为 double；比较尾数，避免先加 0.5。 */
++    magnitude = fabs(seconds);
++    rounded = (unsigned long long)magnitude;
++    if (magnitude - (double)rounded >= 0.5) ++rounded;
+@@ -243 +254 @@ double xu_parse_duration(const char* text, long long length)
+-    char input[129];
++    char input[XU_INPUT_LIMIT + 1];
+@@ -251,0 +263 @@ double xu_parse_duration(const char* text, long long length)
++        xstrview decimal;
+@@ -253 +265 @@ double xu_parse_duration(const char* text, long long length)
+-        if (!xu_number(&p, &number)) goto bad;
++        if (!xu_decimal_token(&p, &decimal) || !xrtNumParse(decimal, 0, &number)) goto bad;

@@ -1,0 +1,7 @@
+diff --git a/examples/extlibs/data_format/units.xl b/examples/extlibs/data_format/units.xl
+--- a/examples/extlibs/data_format/units.xl
++++ b/examples/extlibs/data_format/units.xl
+@@ -7,0 +8 @@ func main(...) as int
++    println("decimal exact:", units.parseBytes("0.29 kB") == 290.0)
+@@ -9,0 +11 @@ func main(...) as int
++    println("below half:", units.duration(0.49999999999999994))

@@ -1,0 +1,125 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "units",
+  "status": "G",
+  "contract": "Correctly rounded decimal token, SI scaling before binary64 conversion, exact IEC scaling, no halfway add-and-truncate. Duration components still sum in binary64. Grammar, limits, API, ABI and manifest unchanged.",
+  "windows": {
+    "focusedRed": {
+      "path": "F:/xlang-validation/units-decimal-precision-20261204/windows-red-final.json",
+      "bytes": 1534,
+      "sha256": "82f80d90addeafc96f5fe34835250ce390e83d833152cc3f0e4c044a2e41386c"
+    },
+    "focusedGreen": {
+      "path": "F:/xlang-validation/units-decimal-precision-20261204/windows-green-final.json",
+      "bytes": 184,
+      "sha256": "875ab90fbe60ee867fe868a42757d34485f40e1cf1d9a7b581e754c67952b36a"
+    },
+    "fullGate": {
+      "path": "F:/xlang-validation/units-decimal-precision-20261204/windows-full.json",
+      "bytes": 1163,
+      "sha256": "e5c3436aa28d3275d8153fbf9a186219649c40de4e6c992ca9b4fc39432a1317"
+    },
+    "matched": 29,
+    "total": 29,
+    "installedSmoke": [
+      {
+        "example": "extlibs/units/examples/units_c.c",
+        "exitCode": 0,
+        "output": "binary: 1.50 KiB\ndecimal: 1.50 kB\nrounded: 1.00 MiB\nparsed: 1572864.0\ndecimal exact: true\nduration: 1h 2m 5s\nshort: 1:02:05\nbelow half: 0s\nseconds: 3725.0\ncount: 1.2K\nrounded count: 1.0M\npower of two: true\n"
+      },
+      {
+        "example": "examples/extlibs/data_format/units.xl",
+        "exitCode": 0,
+        "output": "binary: 1.50 KiB\ndecimal: 1.50 kB\nrounded: 1.00 MiB\nparsed: 1572864.0\ndecimal exact: true\nduration: 1h 2m 5s\nshort: 1:02:05\nbelow half: 0s\nseconds: 3725.0\ncount: 1.2K\nrounded count: 1.0M\npower of two: true\n"
+      }
+    ]
+  },
+  "linux": {
+    "result": {
+      "path": "F:\\xlang-validation\\units-decimal-precision-20261204\\linux-full-8NO8hi/result.txt",
+      "bytes": 41,
+      "sha256": "91e00e75768d3c3484bbc7df6700ace65f2da0b36b0650645b8b62ee9aa4f8c2"
+    },
+    "stdout": {
+      "path": "F:\\xlang-validation\\units-decimal-precision-20261204\\linux-full-8NO8hi/stdout.log",
+      "bytes": 143664,
+      "sha256": "c42cd29e6d6a5235ab3f10e57132f5a01b39e5ffea8f5ad8ffbf806ace647b23"
+    },
+    "trace": {
+      "path": "F:\\xlang-validation\\units-decimal-precision-20261204\\linux-full-8NO8hi/trace.log",
+      "bytes": 497,
+      "sha256": "93520cb5b71d14648005d570d4d91c62ccab518a055e8e6d122760c288c84ed0"
+    },
+    "inputHashes": {
+      "path": "F:\\xlang-validation\\units-decimal-precision-20261204\\linux-full-8NO8hi/inputs.before.sha256",
+      "bytes": 273379,
+      "sha256": "c14e4b236d35a5ab646c22625886ada56d65715e89641ccfa532238cc85615e4"
+    },
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ],
+    "installed": false
+  },
+  "independentOracle": {
+    "method": "Exact Python Fraction scaling followed by hexadecimal comparison of binary64 bits",
+    "cases": 4682,
+    "oldMismatches": 1297,
+    "newMismatches": 0,
+    "evidence": {
+      "path": "F:/xlang-validation/units-decimal-precision-20261204/decimal-oracle.json",
+      "bytes": 684,
+      "sha256": "a86bcbcf6a532c90dba13a3093fa0674b9eb7238c9e2e71144ec5bdbfb0bcc1f"
+    },
+    "probe": {
+      "path": "F:/xlang-validation/units-decimal-precision-20261204/decimal_probe.c",
+      "bytes": 872,
+      "sha256": "c11821deffc5b6c1c2294d93be89811a09e49ca5159df9a15894b99e481b512e"
+    },
+    "driver": {
+      "path": "F:/xlang-validation/units-decimal-precision-20261204/check_decimals.py",
+      "bytes": 2248,
+      "sha256": "a2e22c600dcb15e4fc27fa3f71212f43ce24bf368d6b2e87bcd29bb9864b1b33"
+    }
+  },
+  "baseline": {
+    "path": "F:/xlang-validation/units-decimal-precision-20261204/baseline-tree-f0f05425.txt",
+    "bytes": 1423,
+    "sha256": "da71f6005d74587b16494921695e941dca6399b8e0b57c925fc7be55b0038f3b"
+  },
+  "candidateArchive": {
+    "path": "F:/xlang-validation/units-decimal-precision-20261204/units-source-f0f05425.zip",
+    "bytes": 26165,
+    "sha256": "28ed2dd20d208e8382895c115b205cffd5770a92d94b83bd25f927e329ee8ab8"
+  },
+  "patch": {
+    "path": "dev/extlibs/units/decimal-precision-20261204/package.patch",
+    "sha256": "5b9da0bbd9221ce792d1b728b3a819fba0a0ca7ce80fc5702a9ef511fabc60c6",
+    "files": [
+      "docs/site.html",
+      "examples/units_c.c",
+      "README.md",
+      "test/boundaries.xl",
+      "test/check.ps1",
+      "test/check.sh",
+      "test/test_units.c",
+      "units_native.c"
+    ],
+    "verifiedByteForByteReplay": true
+  },
+  "languageExamplePatch": {
+    "path": "dev/extlibs/units/decimal-precision-20261204/central-example.patch",
+    "sha256": "9a93443fd0b05079b152243e2a2583109d18e8972337c09ebe495db8ffd3c9e0",
+    "originalSha256": "9006f2c66be7711f31feb779d029ee78c738ff0fcb506b2777e13449e5c233cd",
+    "newSha256": "c1450256cda7113e7ce94d31a5d46d4a0dfd26b3b9a90d1f975bbd4bd2663d9a"
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/units-decimal-precision-20261204/site/extlibs/units.html",
+    "bytes": 4194,
+    "sha256": "763a718f1e87aa8b68b047ec64152459c10c0c5e6ad7f0fa8d2a577a535e6d99"
+  },
+  "windowsInstalled": "release/win_x64/extlibs/units",
+  "externalPublicationPerformed": false
+}
