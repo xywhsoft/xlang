@@ -1,0 +1,126 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "stb_image_resize2",
+  "status": "R",
+  "contract": "XRT-owned binary output allocated at final pixel length; no additional pixel copy. Memory failures retain allocator identity without diagnostic allocation. Resize algorithm and materialized C/XLang API are unchanged.",
+  "measurement": {
+    "outputBytes": 8396800,
+    "oldCapacity": 10236237,
+    "newCapacity": 8396800,
+    "oldRetainedBytes": 10236261,
+    "newRetainedBytes": 8396824,
+    "retainedBytesSaved": 1839437,
+    "srgbAndLinear": true
+  },
+  "failureEvidence": {
+    "plainCases": 6,
+    "separateCases": 46,
+    "oldOverwritten": 52,
+    "newOverwritten": 0,
+    "oldLaterAllocationAttempts": 52,
+    "newLaterAllocationAttempts": 0,
+    "plainRed": {
+      "path": "F:/xlang-validation/stb-resize2-output-20261204/baseline-plain.json",
+      "bytes": 624,
+      "sha256": "a4376205661908b25677069ead53ff9211fe58eeaae6a00e4b07ac65a689406c"
+    },
+    "separateRed": {
+      "path": "F:/xlang-validation/stb-resize2-output-20261204/baseline-separate.json",
+      "bytes": 626,
+      "sha256": "553a7bf5adf06537b1b31bb0c2fffdb3378b2f177d6996ca781452401000842c"
+    }
+  },
+  "windows": {
+    "gate": {
+      "path": "F:\\xlang-validation\\stb-resize2-output-20261204\\gate\\build\\test\\stb_resize2_guard_b34d6ffc13ef453aa04bad2097ab051e.report.json",
+      "bytes": 40384,
+      "sha256": "3062e725627f23cdffeb7b40ce7f457e44a5afc8c68f79bfbe50f093f690c897"
+    },
+    "stages": 43,
+    "standaloneExecutions": 10,
+    "installedBilingual": [
+      {
+        "example": "padded_rows_c.c",
+        "exitCode": 0,
+        "matchesGolden": true
+      },
+      {
+        "example": "padded_rows.xl",
+        "exitCode": 0,
+        "matchesGolden": true
+      }
+    ]
+  },
+  "linux": {
+    "gateStdout": {
+      "path": "F:/xlang-validation/stb-resize2-output-20261204/linux-stdout.log",
+      "bytes": 1550,
+      "sha256": "c6724bce87ca0ef64fec6868e2440068cd965c7382168e76519959ed281418d8"
+    },
+    "gateStderr": {
+      "path": "F:/xlang-validation/stb-resize2-output-20261204/linux-stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/stb-resize2-output-20261204/linux-full.sha256",
+      "bytes": 6097,
+      "sha256": "4cb960a5d3daa597a5247f7071a73c9fd39dedf85379c96e60e0cf3c32209372"
+    },
+    "tools": {
+      "path": "F:/xlang-validation/stb-resize2-output-20261204/linux-tools.sha256",
+      "bytes": 186,
+      "sha256": "410ba380b35dc0a201a905646b47839c055acd90fc4f817dd6397126498e11c0"
+    },
+    "standaloneExecutions": 10,
+    "asanUbsanLeakDetection": true,
+    "isolatedPngDecoder": true,
+    "decoderInstalled": false,
+    "installedNativeExamples": [
+      {
+        "path": "F:/xlang-validation/stb-resize2-output-20261204/installed.padded_rows_c.c.stdout",
+        "bytes": 128,
+        "sha256": "115a43d2ff8440e8bf3c40717a64e46d0dde35d9dc5b35d66f9e2cddb2a6cb3a"
+      },
+      {
+        "path": "F:/xlang-validation/stb-resize2-output-20261204/installed.padded_rows.xl.stdout",
+        "bytes": 128,
+        "sha256": "115a43d2ff8440e8bf3c40717a64e46d0dde35d9dc5b35d66f9e2cddb2a6cb3a"
+      }
+    ]
+  },
+  "ide": {
+    "importAndApiEntries": 5,
+    "changed": false
+  },
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/stb-resize2-output-20261204/baseline-65596b1d.sha256",
+      "bytes": 1663,
+      "sha256": "1e345dd245303b065bc5db03ee5a147b76e38e79659ab16dc2f44dee11a62349"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/stb-resize2-output-20261204/source-65596b1d.zip",
+      "bytes": 108346,
+      "sha256": "ae3e1234ec18fbd7b9e35a81241cfc4826d8bbd804dd6e5e129e3f938330f874"
+    },
+    "patch": "dev/extlibs/stb_image_resize2/exact-output-20261204/package.patch",
+    "patchSha256": "993699a0f39549df050c969d01b9e2c4998e16cd2d1be2418cac4662a58f3197",
+    "files": [
+      "docs/site.html",
+      "README.md",
+      "stb_image_resize2_native.c",
+      "test/test_stride.c"
+    ],
+    "replayExact": true,
+    "archiveExact": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/stb-resize2-output-20261204/site/extlibs/stb_image_resize2.html",
+    "bytes": 4962,
+    "sha256": "71c0f47e72e3642e7370cdd804812852d921fc0d4aefa2239bda80885ff56798"
+  },
+  "externalPublicationPerformed": false,
+  "remaining": "Historical mounted-storage timeouts are unresolved; decoder private constructor M3 is not closed. No mainline or XRT source changes."
+}

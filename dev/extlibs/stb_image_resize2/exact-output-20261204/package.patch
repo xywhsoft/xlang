@@ -1,0 +1,174 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -36 +36 @@ Buffer small = stb_image_resize2.resize(image.pixels(),
+-    <p>包含 <code>include/stb_image_resize2_native.h</code>。<code>xstbir_resize</code> 返回的 <code>xbuffer*</code> 由调用方以 <code>xrtBufferDestroy</code> 释放；输入像素仅借用。</p>
++    <p>包含 <code>include/stb_image_resize2_native.h</code>。<code>xstbir_resize</code> 返回的 <code>xbuffer*</code> 由调用方以 <code>xrtBufferDestroy</code> 释放；输入像素仅借用。输出写入与像素正文等长的缓冲，保留 XRT 分配失败的原始诊断。</p>
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,12 @@
++## 2026-12-04 输出缓冲与错误
++
++sRGB 和 linear 直接写入与像素正文等长的结果 Buffer，不为后续追加预留
++容量，也不增加像素复制。以 2,048 × 1,025 RGBA 为例，正文容量从
++10,236,237 降到 8,396,800 字节，结果少保留 1,839,437 字节 XRT 堆内存。
++源像素仍只借用；输出独立拥有，按原有接口释放。
++
++结果头、像素区、stb 工作区分配失败时，清理保留 XRT 原始错误，而不是
++重建一个内存错误。无 XRT 首因的缩放失败仍报值错误。用原生错误身份、
++长消息和额外分配守门验证普通/逐块路径；算法、图像限制、接口及双语
++范例写法不变。
++
+diff --git a/stb_image_resize2_native.c b/stb_image_resize2_native.c
+--- a/stb_image_resize2_native.c
++++ b/stb_image_resize2_native.c
+@@ -47,0 +48 @@ void* xstbir_resize(void* Pixels, size_t Length, int Width, int Height,
++    bytes Storage;
+@@ -81 +82,6 @@ void* xstbir_resize(void* Pixels, size_t Length, int Width, int Height,
+-    if (Output == NULL || xrtBufferAdd(Output, OutputSize) == NULL) {
++    if (Output == NULL) return NULL;
++
++    /* 尺寸已确定，直接写入由 Buffer 接管的实长内存，不为追加预留容量。 */
++    Storage = (bytes)xrtMalloc(OutputSize);
++    if (Storage == NULL || !xrtBufferSetTake(Output, &Storage, OutputSize, OutputSize)) {
++        xrtFree(Storage);
+@@ -83 +88,0 @@ void* xstbir_resize(void* Pixels, size_t Length, int Width, int Height,
+-        xstbir_error(XERR_MEMORY, "could not allocate resized pixels");
+@@ -93,11 +98,6 @@ void* xstbir_resize(void* Pixels, size_t Length, int Width, int Height,
+-    if (Result == NULL) {
+-        int OutOfMemory = xrtGetError() != NULL &&
+-            xrtErrorKind(xrtGetError()) == XERR_MEMORY;
+-        xrtBufferDestroy(Output);
+-        if (OutOfMemory)
+-            xstbir_error(XERR_MEMORY, "could not allocate resize workspace");
+-        else
+-            xstbir_error(XERR_VALUE, "image resize failed");
+-        return NULL;
+-    }
+-    return Output;
++    if (Result != NULL) return Output;
++
++    xrtBufferDestroy(Output);
++    /* 工作区分配器已记录失败时，保留它的诊断，不再次分配错误对象。 */
++    if (xrtGetError() == NULL) xstbir_error(XERR_VALUE, "image resize failed");
++    return NULL;
+diff --git a/test/test_stride.c b/test/test_stride.c
+--- a/test/test_stride.c
++++ b/test/test_stride.c
+@@ -1,0 +2 @@
++#define XRT_MODULE_BUFFER
+@@ -2,0 +4,26 @@
++#include "xrt.h"
++
++static struct {
++    xerror* Cause;
++    unsigned Point;
++    unsigned Calls;
++    bool GuardSet;
++} fault;
++
++static bool fail_allocation(void)
++{
++    if (!fault.Cause || fault.Calls++ != fault.Point) return false;
++    xrtSetError(fault.Cause);
++    fault.GuardSet = xrtMemDebugFailAfter(0);
++    return true;
++}
++
++static xbuffer* create_buffer(void)
++{ return fail_allocation() ? NULL : xrtBufferCreate(); }
++static void* allocate_pixels(size_t size)
++{ return fail_allocation() ? NULL : xrtMalloc(size); }
++
++#undef xrtMalloc
++#define xrtBufferCreate create_buffer
++#define xrtBufferAdd(buffer, size) (fail_allocation() ? NULL : xrtBufferAdd(buffer, size))
++#define xrtMalloc allocate_pixels
+@@ -3,0 +31,3 @@
++#undef xrtBufferCreate
++#undef xrtBufferAdd
++#undef xrtMalloc
+@@ -146,0 +177,79 @@ static void test_allocation_recovery(void)
++static void test_exact_output(void)
++{
++    const int width = 2048, height = 1025;
++    const size_t size = (size_t)width * (size_t)height * 4u;
++    unsigned char pixel[] = {37, 111, 213, 255};
++    for (int linear = 0; linear < 2; ++linear) {
++        xmemdebugsnapshot before, live, after;
++        xrtMemDebugSnapshot(&before);
++        xbuffer* result = xstbir_resize(pixel, sizeof(pixel), 1, 1, 4, width, height, 0, linear);
++        check(result && result->Size == size, "large scale returned the wrong length");
++        if (!result) continue;
++        xrtMemDebugSnapshot(&live);
++        printf("stb resize output: mode=%d bytes=%zu capacity=%zu live-heap=%zu\n",
++            linear, size, result->Capacity, live.LiveBytes - before.LiveBytes);
++        check(result->Capacity == size, "pixel capacity exceeds the final length");
++        check(live.LiveCount == before.LiveCount + 2u &&
++            live.LiveBytes == before.LiveBytes + size + sizeof(xbuffer), "extra heap retained in the result");
++        /* 不依赖被测缩放器生成期望值；不透明常量应在全部输出像素上保留。 */
++        size_t i = 0;
++        if (result->Size == size) {
++            for (; i < size; i += sizeof(pixel)) {
++                if (memcmp(result->Data + i, pixel, sizeof(pixel)) != 0) break;
++            }
++        }
++        check(i == size, "large scale changed opaque constant pixels");
++        xrtBufferDestroy(result);
++        xrtMemDebugSnapshot(&after);
++        check(after.LiveCount == before.LiveCount && after.LiveBytes == before.LiveBytes,
++            "large output was not fully released");
++    }
++}
++
++static void test_allocator_cause(void)
++{
++    unsigned char pixels[7u * 5u * 4u] = {0};
++    char message[301];
++    unsigned cases = 0, overwritten = 0, allocationsAfterFault = 0;
++    memset(message, 'm', sizeof(message) - 1u);
++    message[sizeof(message) - 1u] = 0;
++    for (int linear = 0; linear < 2; ++linear) {
++        unsigned point;
++        for (point = 0; point < 64; ++point) {
++            xmemdebugsnapshot before, after;
++            xrtClearError();
++            xrtMemDebugSnapshot(&before);
++            xrtSetErrorInfo(XERR_MEMORY, "test.resize.allocator", 73, message);
++            fault.Cause = xrtTakeError();
++            if (!fault.Cause) { check(false, "cannot create allocation failure fixture"); return; }
++            fault.Point = point;
++            fault.Calls = 0;
++            fault.GuardSet = false;
++            xbuffer* result = xstbir_resize(pixels, sizeof(pixels), 7, 5, 4, 3, 2, 0, linear);
++            bool laterAllocation = xrtMemDebugFailTriggered();
++            xrtMemDebugFailClear();
++            if (fault.GuardSet) {
++                ++cases;
++                if (laterAllocation) ++allocationsAfterFault;
++                if (xrtGetError() != fault.Cause) ++overwritten;
++                check(!result, "resize succeeded despite allocator rejection");
++            } else {
++                check(result && !xrtGetError() && fault.Calls == point,
++                    "error sweep stopped prematurely");
++            }
++            xrtBufferDestroy(result);
++            xrtClearError();
++            xrtErrorFree(fault.Cause);
++            fault.Cause = NULL;
++            xrtMemDebugSnapshot(&after);
++            check(after.LiveCount == before.LiveCount && after.LiveBytes == before.LiveBytes,
++                "resize leaked on a prepublished allocator error");
++            if (!fault.GuardSet) break;
++        }
++        check(point >= 3 && point < 64, "must cover result header, pixels and workspace");
++    }
++    printf("stb resize allocator cause: %u cases, %u overwritten, %u later allocations\n",
++        cases, overwritten, allocationsAfterFault);
++    check(!overwritten && !allocationsAfterFault, "original allocator cause or failure-path budget lost");
++}
++
+@@ -164,0 +274,2 @@ int main(void)
++    test_exact_output();
++    test_allocator_cause();
