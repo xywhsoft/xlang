@@ -147,6 +147,26 @@ func nativeFixtureLength(int mode,int limit) as int
  return string.byteLen(string(text),limit)
 end
 
+func nativeFixtureReadTwice(int mode,int limit) as int
+ var text=perf.textFixture(c_int(mode))
+ int first=string.byteLen(string(text))
+ return first+string.byteLen(string(text),limit)
+end
+
+func nativeFixtureReadBranch(bool prefix) as int
+ var text=perf.textFixture(c_int(1))
+ if prefix then
+  return string.byteLen(string(text),1)
+ end
+ return string.byteLen(string(text))
+end
+
+func nativeFixtureReadAndCompare() as bool
+ var text=perf.textFixture(c_int(1))
+ int length=string.byteLen(string(text))
+ return string(text)=="a\0b" and length==3
+end
+
 func nativeFixtureEmptyEquals() as bool
  var text=perf.textFixture(c_int(0))
  return string(text)==""
@@ -320,6 +340,16 @@ func main(...) as int
  assert nativeFixtureLength(0,-1)==0 and nativeFixtureEmptyEquals()
  assert nativeFixtureLength(1,-1)==3 and nativeFixtureNulEquals()
  assert nativeFixtureLength(1,0)==0 and nativeFixtureLength(1,1)==1 and nativeFixtureLength(1,7)==3
+ assert nativeFixtureReadTwice(0,-1)==0 and nativeFixtureReadTwice(1,1)==4
+ assert nativeFixtureReadBranch(true)==1 and nativeFixtureReadBranch(false)==3
+ assert nativeFixtureReadAndCompare()
+ bool badSecondTextLimit=false
+ try
+  nativeFixtureReadTwice(1,-2)
+ catch e
+  badSecondTextLimit=e.kind=="RangeError"
+ end
+ assert badSecondTextLimit
  if bool(perf.failAllocationAfter(uint64(1))) then
   bool compared=false
   try

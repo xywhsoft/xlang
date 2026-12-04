@@ -139,7 +139,7 @@ static const XL6_IrStorage* xl6IrCgenTextViewTemporary(const XL6_IrModule* modul
         slot->owner!=function->declaration || slot->type!=conversion->type) return NULL;
 
     const XL6_IrCgenValueSite* converted=xl6IrCgenValueSite(module,conversion->result);
-    if (converted && converted->useCount!=2) return NULL;
+    if (converted && (converted->useCount!=2 || converted->reassigned)) return NULL;
     const XL6_IrInstruction* load=NULL;
     size_t successEnd=success->firstInstruction+success->instructionCount;
     for (size_t i=first;i<end;++i) {
@@ -155,7 +155,7 @@ static const XL6_IrStorage* xl6IrCgenTextViewTemporary(const XL6_IrModule* modul
     if (!load) return NULL;
     const XL6_IrInstruction* read=NULL;
     const XL6_IrCgenValueSite* loaded=xl6IrCgenValueSite(module,load->result);
-    if (loaded && loaded->useCount!=1) return NULL;
+    if (loaded && (loaded->useCount!=1 || loaded->reassigned)) return NULL;
     size_t readStart=loaded ? loaded->firstUse-1 : first;
     size_t readEnd=loaded ? loaded->firstUse : end;
     for (size_t i=readStart;i<readEnd;++i) {
@@ -565,12 +565,55 @@ static void xl6IrCgenPlanTextComparisonLiteral(const XL6_IrModule* module,const 
     table->textValues[literal->result]=(XL6_IrCgenTextValue){0,XL6_TEXT_VALUE_LITERAL};
 }
 
+typedef struct XL6_IrCgenUnboxedTextUse {
+    const XL6_IrInstruction* load;
+    const XL6_IrInstruction* conversion;
+    const XL6_IrStorage* view;
+    XL6_IrCgenTextRead proof;
+} XL6_IrCgenUnboxedTextUse;
+
+static void xl6IrCgenMarkUnboxedTextUse(const XL6_IrModule* module,const XL6_IrFunction* function,
+    XL6_IrCgenValueIndex* table,XL6_IrCgenTextSlot* slot,const XL6_IrCgenUnboxedTextUse* use)
+{
+    unsigned owner=slot->owner;
+    const XL6_IrCgenTextValue omit={owner,XL6_TEXT_VALUE_OMIT};
+    table->textSlots[use->view-module->storages]=(XL6_IrCgenTextSlot){.owner=owner,.borrowed=true};
+    table->textValues[use->load->result]=omit;
+    table->textValues[use->conversion->result]=omit;
+    table->textValues[use->proof.load->result]=(XL6_IrCgenTextValue){owner,XL6_TEXT_VALUE_BORROW};
+
+    /* The admitted string has a known byte extent. Keep the diagnostic
+     * test for an invalid limit or an ambient error. */
+    const XL6_IrInstruction* read=use->proof.read;
+    if (read->kind==XL6_IR_INSTR_CALL && (read->operandCount==1 || read->operandCount==2) &&
+        xl6IrCallInstructionErrorPhysicalAbi(module,read)==XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR) {
+        table->textValues[use->proof.load->result]=omit;
+        table->textValues[read->result]=(XL6_IrCgenTextValue){owner,XL6_TEXT_VALUE_LENGTH};
+        if (read+1 < module->instructions+function->firstInstruction+function->instructionCount &&
+            read[1].trueTarget != read[1].falseTarget &&
+            xl6IrCgenUniqueCheckedSuccess(module,function,read+1,read->result))
+            slot->checkedLengthSuccess=read[1].trueTarget;
+        if (read->operandCount==2) {
+            XL6_IrValueId limit=module->operands[read->firstOperand+1];
+            const XL6_IrInstruction* definition=xl6IrCgenValueDefinition(module,limit,NULL);
+            if (definition && definition->kind==XL6_IR_INSTR_CONST && definition->immediateText &&
+                !strcmp(definition->immediateText,"-1LL") && table->sites[limit].useCount==1)
+                table->textValues[limit]=omit;
+        }
+    }
+    xl6IrCgenPlanTextComparisonLiteral(module,function,&use->proof);
+}
+
 /* Keep the native temporary as the one physical owner. The short var and
- * its conversion are aliases and never need a second owner or a box. */
+ * its read-only conversions borrow from that owner. Publish the plan only
+ * after every observation has proved eligible. */
 static bool xl6IrCgenPlanUnboxedText(const XL6_IrModule* module,const XL6_IrFunction* function)
 {
     XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
     if (!table || table->module!=module) return false;
+    XL6_IrCgenUnboxedTextUse localUses[4];
+    XL6_IrCgenUnboxedTextUse* uses=localUses;
+    size_t capacity=sizeof(localUses)/sizeof(localUses[0]);
     bool planned=false;
     size_t first=function->firstInstruction;
     size_t end=first+function->instructionCount;
@@ -578,7 +621,7 @@ static bool xl6IrCgenPlanUnboxedText(const XL6_IrModule* module,const XL6_IrFunc
         const XL6_IrInstruction* box=&module->instructions[i];
         if (box->kind!=XL6_IR_INSTR_RUNTIME_CALL || box->runtimeOp!=XL6_IR_RUNTIME_XVALUE_STRING_COPY) continue;
         const XL6_IrStorage* original=xl6IrCgenStringBoxTemporary(module,function,box,i);
-        if (!original || table->sites[box->result].useCount!=2) continue;
+        if (!original || table->sites[box->result].useCount!=2 || table->sites[box->result].reassigned) continue;
         const XL6_IrBlock* success=xl6IrCgenUniqueCheckedSuccess(module,function,box+1,box->result);
         if (!success || success->instructionCount<2) continue;
         const XL6_IrInstruction* release=&module->instructions[success->firstInstruction];
@@ -592,56 +635,48 @@ static bool xl6IrCgenPlanUnboxedText(const XL6_IrModule* module,const XL6_IrFunc
         for (size_t c=0;c<module->closureCaptureCount;++c)
             if (module->closureCaptures[c].sourceSymbol==slot->symbol) { shared=true;break; }
         if (shared) continue;
-        const XL6_IrInstruction* load=NULL;
+        size_t count=0;
+        bool eligible=true;
         for (size_t k=first;k<end;++k) {
             const XL6_IrInstruction* use=&module->instructions[k];
             if (use->targetSymbol!=slot->symbol || use==store || use->kind==XL6_IR_INSTR_RELEASE) continue;
-            if (load || use->kind!=XL6_IR_INSTR_LOAD) { load=NULL;break; }
-            load=use;
+            const XL6_IrCgenValueSite* loaded=xl6IrCgenValueSite(module,use->result);
+            if (use<=store || use->kind!=XL6_IR_INSTR_LOAD || !loaded || loaded->useCount!=1 ||
+                loaded->reassigned || loaded->firstUse<=k+1 || loaded->firstUse>end) {
+                eligible=false;
+                break;
+            }
+            const XL6_IrInstruction* conversion=&module->instructions[loaded->firstUse-1];
+            XL6_IrCgenUnboxedTextUse text={.load=use,.conversion=conversion};
+            text.view=xl6IrCgenTextViewTemporary(module,function,conversion,&text.proof);
+            if (!text.view) { eligible=false;break; }
+            if (count==capacity) {
+                if (capacity>SIZE_MAX/2/sizeof(*uses)) { eligible=false;break; }
+                XL6_IrCgenUnboxedTextUse* next=malloc(2*capacity*sizeof(*next));
+                if (!next) { eligible=false;break; }
+                memcpy(next,uses,count*sizeof(*next));
+                if (uses!=localUses) free(uses);
+                uses=next;
+                capacity*=2;
+            }
+            uses[count++]=text;
         }
-        if (!load || table->sites[load->result].useCount!=1) continue;
-        const XL6_IrInstruction* conversion=&module->instructions[table->sites[load->result].firstUse-1];
-        XL6_IrCgenTextRead proof={0};
-        const XL6_IrStorage* view=xl6IrCgenTextViewTemporary(module,function,conversion,&proof);
-        if (!view) continue;
+        if (!eligible || !count) continue;
         if (!table->textSlots) table->textSlots=calloc(module->storageCount,sizeof(*table->textSlots));
         if (!table->textValues) table->textValues=calloc(table->count,sizeof(*table->textValues));
-        if (!table->textSlots || !table->textValues) return planned;
+        if (!table->textSlots || !table->textValues) break;
 
         planned=true;
         unsigned owner=original->symbol;
         table->textSlots[original-module->storages]=(XL6_IrCgenTextSlot){.owner=owner,.skipRelease=success->firstInstruction+1};
-        table->textSlots[slot-module->storages]=(XL6_IrCgenTextSlot){.owner=owner};
-        table->textSlots[view-module->storages]=(XL6_IrCgenTextSlot){.owner=owner,.borrowed=true};
+        XL6_IrCgenTextSlot* textSlot=&table->textSlots[slot-module->storages];
+        *textSlot=(XL6_IrCgenTextSlot){.owner=owner};
         const XL6_IrCgenTextValue omit={owner,XL6_TEXT_VALUE_OMIT};
         table->textValues[module->operands[box->firstOperand]]=omit;
         table->textValues[box->result]=omit;
-        table->textValues[load->result]=omit;
-        table->textValues[conversion->result]=omit;
-        table->textValues[proof.load->result]=(XL6_IrCgenTextValue){owner,XL6_TEXT_VALUE_BORROW};
-
-        /* The original call admitted a bounded native string; byteLen only
-         * selects a byte prefix. Keep its diagnostic test for a bad limit or
-         * an ambient error, exactly as for the runtime helper. */
-        const XL6_IrInstruction* read=proof.read;
-        if (read->kind==XL6_IR_INSTR_CALL && (read->operandCount==1 || read->operandCount==2) &&
-            xl6IrCallInstructionErrorPhysicalAbi(module,read)==XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR) {
-            table->textValues[proof.load->result]=omit;
-            table->textValues[read->result]=(XL6_IrCgenTextValue){owner,XL6_TEXT_VALUE_LENGTH};
-            if (read+1 < module->instructions+end &&
-                read[1].trueTarget != read[1].falseTarget &&
-                xl6IrCgenUniqueCheckedSuccess(module,function,read+1,read->result))
-                table->textSlots[slot-module->storages].checkedLengthSuccess=read[1].trueTarget;
-            if (read->operandCount==2) {
-                XL6_IrValueId limit=module->operands[read->firstOperand+1];
-                const XL6_IrInstruction* definition=xl6IrCgenValueDefinition(module,limit,NULL);
-                if (definition && definition->kind==XL6_IR_INSTR_CONST && definition->immediateText &&
-                    !strcmp(definition->immediateText,"-1LL") && table->sites[limit].useCount==1)
-                    table->textValues[limit]=omit;
-            }
-        }
-        xl6IrCgenPlanTextComparisonLiteral(module,function,&proof);
+        for (size_t k=0;k<count;++k) xl6IrCgenMarkUnboxedTextUse(module,function,table,textSlot,&uses[k]);
     }
+    if (uses!=localUses) free(uses);
     return planned;
 }
 
