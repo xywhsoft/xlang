@@ -1,6 +1,6 @@
-# xmqtt 线协议、属性与报文编解码源码候选
+# xmqtt 报文编解码与连接协商源码候选
 
-本包复用锁定的 `xmqtt_wire`、`xmqtt_properties`、`xmqtt_packet` 和双版本 codec。它实现 MQTT 5.0 与 3.1.1 的线协议和完整报文编解码，以及 MQTT 5.0 的属性段。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
+本包复用锁定的 `xmqtt_wire`、`xmqtt_properties`、`xmqtt_packet`、双版本 codec 和 `xmqtt_negotiation`。它实现 MQTT 5.0 与 3.1.1 的线协议、完整报文编解码和连接协商，以及 MQTT 5.0 的属性段。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
 
 ## 运行示例
 
@@ -13,6 +13,8 @@ release/win_x64/xl.exe run lib/bindings/xmqtt/examples/read_repeated_properties.
 release/win_x64/xl.exe run lib/bindings/xmqtt/examples/write_ordered_properties.xl
 release/win_x64/xl.exe run lib/bindings/xmqtt/examples/encode_a_connect311.xl
 release/win_x64/xl.exe run lib/bindings/xmqtt/examples/decode_a_publish5.xl
+release/win_x64/xl.exe run lib/bindings/xmqtt/examples/check_negotiated_publish.xl
+release/win_x64/xl.exe run lib/bindings/xmqtt/examples/read_connection_refusal.xl
 ```
 
 先从分片固定头计算应收长度，再从粘连的输入中定位首帧，最后向调用方缓冲区写入包含零字节的字段。三个示例分别打印两行 `more` 和 `131`、一行 `2 4 6`、一行 `0002ff00`。Linux 设置同一源码搜索目录并使用 `release/linux_x64/xl`。
@@ -20,6 +22,8 @@ release/win_x64/xl.exe run lib/bindings/xmqtt/examples/decode_a_publish5.xl
 属性示例依次展示读取重复的 Subscription Identifier，以及按插入顺序编码 User Property。输出分别为三行 `5`、`1`、`1` 和一行 `0e2600016e0001612600016e000162`。
 
 报文示例依次构建 MQTT 3.1.1 CONNECT 和解码带属性的 MQTT 5 PUBLISH。输出分别为 `100e00044d5154540402001e00026964`，以及两行 `9 8 1` 和 `1`。
+
+协商示例依次检查 PUBLISH 的发包限制和读取 CONNACK 拒绝信息。输出分别为三行 `30 1`、`13`、`qos restricted`，以及两行 `156` 和 `other`。
 
 ## 接口与数据所有权
 
@@ -61,6 +65,14 @@ release/win_x64/xl.exe run lib/bindings/xmqtt/examples/decode_a_publish5.xl
 
 `measure311`、`measure5`、`write311Into` 和 `write5Into` 分别执行原生预检。写入失败保持调用方 `Buffer` 的内容。MQTT 5 编码接受可选属性表和 Will 属性表，借用仅持续到本次调用结束。省略某个表时使用报文自身解码得到的属性，传入空表可显式清空。MQTT 3.1.1 会拒绝它无法编码的 MQTT 5 属性与形式。
 
+## 连接协商与发包限制
+
+`Negotiated.defaults` 返回原生 MQTT 5 配置。可显式选择 MQTT 3.1.1，并指明本地会话状态是否存在。`apply` 对 CONNECT 和 CONNACK 各做一次原生预检，然后给出协商状态。正常接受和正常拒绝都会提交结果。错误保留上一份已提交结果。`info` 可读到版本、原因码、收发限制、保活秒数和原生能力标记。
+
+`check` 校验待发报文，只有 `DONE` 提供所需字节数。限制状态保留原生 `Issue` 与属性编号，诊断分配失败时仍可读取这些字段。`raiseError` 消费最近一次失败的诊断。调用 `check` 后，应用仍负责发送、QoS 流控和连接状态。
+
+`apply` 可借用分别属于 CONNECT、CONNACK 和 Will 的属性表。`check` 可借用待发报文的属性表和 Will 表。属性表只在调用期间借用。协商对象按需持有客户端 ID、认证方法、服务器引用和响应信息所在的原始字节值，使结果可以跨报文和属性表的关闭继续使用。解码输入的完整字节缓冲区可能因此继续存活。`copy` 方法按需生成独立字节值，保留空文本与缺失字段的区别。
+
 ## 当前范围
 
-协商、会话、传输与服务端仍待接入。现在的 `mqtt` 运行包仍提供旧的接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+会话、传输与服务端仍待接入。现在的 `mqtt` 运行包仍提供旧的接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

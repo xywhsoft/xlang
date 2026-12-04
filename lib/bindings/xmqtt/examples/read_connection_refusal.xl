@@ -1,0 +1,21 @@
+import xmqtt
+
+auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+auto reply = xmqtt.Packet.open(c_size(1), c_size(0))
+request.start(xmqtt.XMQTT_PACKET_CONNECT)
+xmqtt.ConnectOptions options
+options.CleanStart = true
+request.setConnect(options, b"demo")
+
+// CONNACK 原因码 0x9c 表示由服务端指定其他服务器。字符串来自 Server Reference。
+assert(reply.read5(b"\x20\x0b\0\x9c\x08\x1c\0\x05other", xmqtt.XMQTT_SERVER_TO_CLIENT).Status == xmqtt.XMQTT_CODEC_DONE)
+auto peer = xmqtt.Negotiated.open()
+auto result = peer.apply(request, reply)
+assert(result.Status == xmqtt.XMQTT_NEGOTIATION_REJECTED and not peer.info().Accepted)
+request.close()
+reply.close()
+
+// 服务器引用和拒绝结果可以在原报文对象关闭后读取。
+println(peer.info().Reason)
+println(encoding.decodeUtf8(peer.copyServerReference() ?? b""))
+peer.close()

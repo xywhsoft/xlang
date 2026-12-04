@@ -602,3 +602,16 @@ int xl6XmqttPacketWrite311(XL6XmqttPacket* value, void* output, size_t capacity,
     value->active = false;
     return ok;
 }
+
+bool xl6XmqttPacketBorrowDescriptor(XL6XmqttPacket* value, XL6XmqttPacketLoan* loan)
+{
+    if (!begin(value)) return false;
+    *loan = (XL6XmqttPacketLoan){&value->packet, value->input,
+        value->bodyReplaced ? value->bodyOwners[0] : value->input};
+    return true;
+}
+
+void xl6XmqttPacketEndDescriptor(XL6XmqttPacket* value)
+{
+    value->active = false;
+}

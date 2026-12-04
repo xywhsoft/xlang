@@ -1,0 +1,151 @@
+import xmqtt
+
+func checkDecodedLimits()
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto reply = xmqtt.Packet.open(c_size(5), c_size(0))
+    assert(request.read5(b"\x10\x11\0\x04MQTT\x05\x02\0\x3c\0\0\x04demo", xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE)
+    assert(reply.read5(b"\x20\x13\0\0\x10\x13\0\x1e\x21\0\x04\x24\x01\x27\0\0\x04\0\x22\0\x08", xmqtt.XMQTT_SERVER_TO_CLIENT).Status == xmqtt.XMQTT_CODEC_DONE)
+    auto peer = xmqtt.Negotiated.open()
+    auto report = peer.apply(request, reply)
+    assert(report.Status == xmqtt.XMQTT_NEGOTIATION_DONE and report.HasIssue and report.Issue.Error == xmqtt.XMQTT_NEGOTIATION_OK)
+    request.close()
+    reply.close()
+    auto info = peer.info()
+    assert(info.Accepted and info.Version == xmqtt.XMQTT_VERSION_5 and info.KeepAlive == 30)
+    assert(info.SendReceiveMaximum == 4 and info.ReceiveMaximum == 65535 and info.MaximumQos == 1)
+    assert(info.SendAliasMaximum == 8 and info.ReceiveAliasMaximum == 0 and info.SendPacketBytes == 1024)
+    assert(info.ClientIdBytes == 4 and (peer.copyClientId() ?? b"") == b"demo" and peer.copyAuthMethod() == null)
+
+    auto outbound = xmqtt.Packet.open(c_size(0), c_size(0))
+    outbound.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    outbound.setHeader(c_uchar(2), c_ushort(1))
+    outbound.setPublish(b"sensor", b"")
+    auto allowed = peer.check(outbound)
+    assert(allowed.Status == xmqtt.XMQTT_NEGOTIATION_DONE and allowed.Required == 13)
+    assert(allowed.Required == outbound.measure5(xmqtt.XMQTT_CLIENT_TO_SERVER))
+    outbound.setHeader(c_uchar(4), c_ushort(1))
+    auto tooMuch = peer.check(outbound)
+    assert(tooMuch.Status == xmqtt.XMQTT_NEGOTIATION_RESTRICTED and tooMuch.Required == 0 and tooMuch.HasIssue)
+    assert(tooMuch.Issue.Error == xmqtt.XMQTT_NEGOTIATION_QOS and tooMuch.Issue.Property == xmqtt.XMQTT_PROPERTY_MAXIMUM_QOS)
+    bool raised = false
+    try
+        peer.raiseError()
+    catch Error error
+        raised = error.domain == "xrt.mqtt" and error.code == int(xmqtt.XMQTT_NEGOTIATION_QOS)
+    end
+    assert(raised and peer.info().MaximumQos == 1 and outbound.info().Flags == 4)
+    peer.raiseError()
+
+    outbound.setHeader(c_uchar(2), c_ushort(1))
+    auto codec = xmqtt.Packet.defaults()
+    codec.MaxPacketBytes = c_size(2)
+    auto tooSmall = peer.check(outbound, codec)
+    assert(tooSmall.Status == xmqtt.XMQTT_NEGOTIATION_LOCAL_ERROR and not tooSmall.HasIssue and tooSmall.Required == 0)
+    outbound.close()
+    peer.close()
+end
+
+func checkPropertyOwners()
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    request.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = true
+    request.setConnect(options, b"")
+    auto reply = xmqtt.Packet.open(c_size(0), c_size(0))
+    reply.start(xmqtt.XMQTT_PACKET_CONNACK)
+    auto requestProperties = xmqtt.Properties.open(c_size(2))
+    assert(requestProperties.read(b"\x02\x19\x01", xmqtt.XMQTT_PROPERTIES_CONNECT, xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_PROPERTIES_DONE)
+    requestProperties.addText(xmqtt.XMQTT_PROPERTY_AUTH_METHOD, b"method")
+    auto replyProperties = xmqtt.Properties.open(c_size(4))
+    assert(replyProperties.read(b"\x08\x1c\0\x05other", xmqtt.XMQTT_PROPERTIES_CONNACK, xmqtt.XMQTT_SERVER_TO_CLIENT).Status == xmqtt.XMQTT_PROPERTIES_DONE)
+    replyProperties.addText(xmqtt.XMQTT_PROPERTY_ASSIGNED_CLIENT_ID, b"assigned")
+    replyProperties.addText(xmqtt.XMQTT_PROPERTY_AUTH_METHOD, b"method")
+    replyProperties.addText(xmqtt.XMQTT_PROPERTY_RESPONSE_INFO, b"")
+    auto peer = xmqtt.Negotiated.open()
+    assert(peer.apply(request, reply, requestProperties, replyProperties).Status == xmqtt.XMQTT_NEGOTIATION_DONE)
+    request.close()
+    reply.close()
+    requestProperties.clear()
+    requestProperties.close()
+    replyProperties.close()
+
+    auto result = peer.info()
+    assert(result.ServerAssignedId and result.HasAuthMethod and result.HasServerReference and result.HasResponseInfo)
+    assert((peer.copyClientId() ?? b"") == b"assigned" and (peer.copyAuthMethod() ?? b"") == b"method")
+    assert((peer.copyServerReference() ?? b"") == b"other" and (peer.copyResponseInfo() ?? b"absent") == b"")
+    auto auth = xmqtt.Packet.open(c_size(0), c_size(0))
+    auth.start(xmqtt.XMQTT_PACKET_AUTH)
+    auth.setHeader(c_uchar(0), c_ushort(0), c_uchar(25))
+    auto authProperties = xmqtt.Properties.open(c_size(1))
+    authProperties.addText(xmqtt.XMQTT_PROPERTY_AUTH_METHOD, b"method")
+    assert(peer.check(auth, authProperties).Status == xmqtt.XMQTT_NEGOTIATION_DONE)
+    authProperties.clear()
+    authProperties.addText(xmqtt.XMQTT_PROPERTY_AUTH_METHOD, b"other")
+    auto mismatch = peer.check(auth, authProperties)
+    assert(mismatch.Status == xmqtt.XMQTT_NEGOTIATION_RESTRICTED and mismatch.Issue.Error == xmqtt.XMQTT_NEGOTIATION_AUTH_METHOD)
+    assert((peer.copyAuthMethod() ?? b"") == b"method")
+    authProperties.close()
+    auth.close()
+    peer.close()
+end
+
+func checkVersionAndRefusal()
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    request.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = false
+    request.setConnect(options, b"client")
+    auto reply = xmqtt.Packet.open(c_size(1), c_size(0))
+    reply.start(xmqtt.XMQTT_PACKET_CONNACK)
+    reply.setHeader(c_uchar(0), c_ushort(0), c_uchar(0), true)
+    auto peer = xmqtt.Negotiated.open()
+    auto config = xmqtt.Negotiated.defaults()
+    assert(config.Size > 0 and config.Version == xmqtt.XMQTT_VERSION_5 and not config.HasSessionState and config.Codec.MaxTopics == 1024)
+    config.Version = xmqtt.XMQTT_VERSION_311
+    assert(peer.apply(request, reply, config).Status == xmqtt.XMQTT_NEGOTIATION_DONE and peer.info().SessionPresent)
+    assert(peer.info().SendPacketBytes == xmqtt.XMQTT_PACKET_MAX_BYTES and peer.info().Version == xmqtt.XMQTT_VERSION_311)
+    config.Version = xmqtt.XMQTT_VERSION_5
+    auto missing = peer.apply(request, reply, config)
+    assert(missing.Status == xmqtt.XMQTT_NEGOTIATION_STATE_ERROR and missing.Issue.Error == xmqtt.XMQTT_NEGOTIATION_SESSION)
+    assert(peer.info().Version == xmqtt.XMQTT_VERSION_311)
+    config.HasSessionState = true
+    assert(peer.apply(request, reply, config).Status == xmqtt.XMQTT_NEGOTIATION_DONE and peer.info().Version == xmqtt.XMQTT_VERSION_5)
+    auto invalid = peer.apply(request, request)
+    assert(invalid.Status == xmqtt.XMQTT_NEGOTIATION_LOCAL_ERROR and not invalid.HasIssue and peer.info().Accepted)
+
+    assert(reply.read5(b"\x20\x0b\0\x9c\x08\x1c\0\x05other", xmqtt.XMQTT_SERVER_TO_CLIENT).Status == xmqtt.XMQTT_CODEC_DONE)
+    auto refused = peer.apply(request, reply)
+    assert(refused.Status == xmqtt.XMQTT_NEGOTIATION_REJECTED and refused.HasIssue and refused.Issue.Error == xmqtt.XMQTT_NEGOTIATION_OK)
+    reply.close()
+    assert(not peer.info().Accepted and peer.info().Reason == 156 and peer.info().SendPacketBytes == 0)
+    assert((peer.copyServerReference() ?? b"") == b"other" and peer.copyClientId() == null)
+    peer.raiseError()
+    auto refusedSend = peer.check(request)
+    assert(refusedSend.Status == xmqtt.XMQTT_NEGOTIATION_LOCAL_ERROR and not refusedSend.HasIssue)
+    peer.clear()
+    bool cleared = false
+    try
+        peer.info()
+    catch Error
+        cleared = true
+    end
+    assert(cleared)
+    auto alias = peer
+    peer.close()
+    bool closed = false
+    try
+        alias.copyServerReference()
+    catch Error
+        closed = true
+    end
+    assert(closed)
+    request.close()
+end
+
+func main(...) as int
+    checkDecodedLimits()
+    checkPropertyOwners()
+    checkVersionAndRefusal()
+    println("xmqtt negotiation contract checks passed")
+    return 0
+end

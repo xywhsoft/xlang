@@ -53,6 +53,8 @@ int xl6XmqttPropertiesWrite(XL6XmqttProperties* value, void* output, size_t capa
  * the language owners and ends every successful loan before returning. */
 bool xl6XmqttPropertiesBorrow(XL6XmqttProperties* value, xmqttpropertylist* rows);
 void xl6XmqttPropertiesEndBorrow(XL6XmqttProperties* value);
+void xl6XmqttPropertiesFindTextOwners(const XL6XmqttProperties* value, const xmqttpropertyid* ids,
+    xvalue** owners, size_t count);
 xbytesview xl6XmqttPropertyField(const xmqttproperty* row, bool second);
 void xl6XmqttProjectProperty(const xmqttproperty* row, xbytesview input, XL6XmqttProperty* output);
 

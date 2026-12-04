@@ -1,0 +1,37 @@
+import xmqtt
+
+auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+auto reply = xmqtt.Packet.open(c_size(0), c_size(0))
+request.start(xmqtt.XMQTT_PACKET_CONNECT)
+xmqtt.ConnectOptions options
+options.CleanStart = true
+options.KeepAlive = c_ushort(60)
+request.setConnect(options, b"demo")
+reply.start(xmqtt.XMQTT_PACKET_CONNACK)
+
+// 服务端公布只接收 QoS 0 或 QoS 1，并要求使用 30 秒保活。
+auto advertised = xmqtt.Properties.open(c_size(2))
+advertised.addNumber(xmqtt.XMQTT_PROPERTY_MAXIMUM_QOS, xmqtt.XMQTT_PROPERTY_BYTE, c_uint(1))
+advertised.addNumber(xmqtt.XMQTT_PROPERTY_SERVER_KEEP_ALIVE, xmqtt.XMQTT_PROPERTY_UINT16, c_uint(30))
+auto peer = xmqtt.Negotiated.open()
+assert(peer.apply(request, reply, null, advertised).Status == xmqtt.XMQTT_NEGOTIATION_DONE)
+println(peer.info().KeepAlive, peer.info().MaximumQos)
+request.close()
+reply.close()
+advertised.close()
+
+auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+packet.setPublish(b"sensor", b"")
+packet.setHeader(c_uchar(2), c_ushort(1))
+auto allowed = peer.check(packet)
+assert(allowed.Status == xmqtt.XMQTT_NEGOTIATION_DONE)
+println(allowed.Required)
+
+// 改成 QoS 2 会得到限制状态。检查仍保留调用方设置的固定标志。
+packet.setHeader(c_uchar(4), c_ushort(1))
+assert(peer.check(packet).Issue.Error == xmqtt.XMQTT_NEGOTIATION_QOS)
+assert(packet.info().Flags == 4)
+println("qos restricted")
+packet.close()
+peer.close()

@@ -6,6 +6,7 @@
 #define XMQTT_MODULE_XMQTT_PROPERTIES
 #define XMQTT_MODULE_XMQTT_CODEC311
 #define XMQTT_MODULE_XMQTT_CODEC5
+#define XMQTT_MODULE_XMQTT_NEGOTIATION
 #include "../vendor/xmqtt.h"
 
 typedef struct XL6XmqttByteRange {

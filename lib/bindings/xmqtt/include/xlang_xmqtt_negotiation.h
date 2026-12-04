@@ -1,0 +1,51 @@
+#ifndef XLANG_XMQTT_NEGOTIATION_H
+#define XLANG_XMQTT_NEGOTIATION_H
+
+#include "xlang_xmqtt_packet.h"
+
+typedef struct XL6XmqttNegotiated XL6XmqttNegotiated;
+
+typedef struct XL6XmqttNegotiationReport {
+    xmqttnegotiationstatus Status;
+    bool HasIssue;
+    xmqttnegotiationissue Issue;
+    size_t Required;
+    int ErrorKind;
+    int32 ErrorCode;
+} XL6XmqttNegotiationReport;
+
+typedef struct XL6XmqttNegotiatedInfo {
+    size_t Size;
+    xmqttversion Version;
+    bool Accepted, SessionPresent, ServerAssignedId, HasAuthMethod;
+    uint8 Reason, MaximumQos;
+    bool RetainAvailable, WildcardAvailable, SharedAvailable, SubscriptionIdsAvailable;
+    uint16 KeepAlive, SendReceiveMaximum, ReceiveMaximum, SendAliasMaximum, ReceiveAliasMaximum;
+    uint32 SendPacketBytes, ReceivePacketBytes, RequestedSessionExpiry, SessionExpiry;
+    size_t ClientIdBytes, AuthMethodBytes, ServerReferenceBytes, ResponseInfoBytes;
+    bool HasServerReference, HasResponseInfo;
+} XL6XmqttNegotiatedInfo;
+
+extern const XL6_ForeignViewDescriptorV1 xl6XmqttNegotiatedPolicy;
+
+static inline int xl6XmqttNegotiationDefaults(xmqttnegotiationconfig* config)
+{
+    return xmqttNegotiationConfigInit(config);
+}
+
+int xl6XmqttNegotiatedOpen(XL6XmqttNegotiated** output);
+void xl6XmqttNegotiatedRollback(XL6XmqttNegotiated* value);
+bool xl6XmqttNegotiatedClear(XL6XmqttNegotiated* value);
+void xl6XmqttNegotiate(XL6XmqttNegotiated* value, XL6XmqttPacket* connect, XL6XmqttPacket* connack,
+    const xmqttnegotiationconfig* config, XL6XmqttProperties* connectProperties, XL6XmqttProperties* ackProperties,
+    XL6XmqttProperties* will, XL6XmqttNegotiationReport* report);
+void xl6XmqttNegotiatedCheck(XL6XmqttNegotiated* value, XL6XmqttPacket* packet, const xmqttcodecconfig* codec,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, XL6XmqttNegotiationReport* report);
+bool xl6XmqttNegotiatedRaiseError(XL6XmqttNegotiated* value);
+int xl6XmqttNegotiatedInfo(const XL6XmqttNegotiated* value, XL6XmqttNegotiatedInfo* output);
+xbytesview xl6XmqttNegotiatedCopyClientId(const XL6XmqttNegotiated* value);
+xbytesview xl6XmqttNegotiatedCopyAuthMethod(const XL6XmqttNegotiated* value);
+xbytesview xl6XmqttNegotiatedCopyServerReference(const XL6XmqttNegotiated* value);
+xbytesview xl6XmqttNegotiatedCopyResponseInfo(const XL6XmqttNegotiated* value);
+
+#endif

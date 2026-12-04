@@ -289,6 +289,20 @@ void xl6XmqttPropertiesEndBorrow(XL6XmqttProperties* table)
     table->active = false;
 }
 
+/* Called after native validation, while the table is borrowed. Each nonzero
+ * ID denotes a known, present, singleton text property with nonempty data. */
+void xl6XmqttPropertiesFindTextOwners(const XL6XmqttProperties* table, const xmqttpropertyid* ids,
+    xvalue** owners, size_t count)
+{
+    for (size_t j = 0; j < count; ++j) owners[j] = ids[j] ? table->input : NULL;
+    for (size_t i = table->inputCount; i < table->count; ++i) {
+        const xmqttproperty* row = &table->rows[i];
+        if (row->Type != XMQTT_PROPERTY_STRING) continue;
+        for (size_t j = 0; j < count; ++j)
+            if (row->Id == ids[j]) owners[j] = table->owners[i].First;
+    }
+}
+
 static bool append(XL6XmqttProperties* table, xmqttproperty property, xvalue* first, xvalue* second)
 {
     if (!begin(table)) return false;

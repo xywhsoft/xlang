@@ -98,4 +98,14 @@ int xl6XmqttPacketWrite5(XL6XmqttPacket* value, void* output, size_t capacity, x
 int xl6XmqttPacketWrite311(XL6XmqttPacket* value, void* output, size_t capacity, xmqttdirection direction,
     const xmqttcodecconfig* config, size_t* written);
 
+typedef struct XL6XmqttPacketLoan {
+    const xmqttpacket* descriptor;
+    xvalue* inputOwner;
+    xvalue* clientIdOwner;
+} XL6XmqttPacketLoan;
+
+/* Internal synchronous inspection under the Packet operation gate. */
+bool xl6XmqttPacketBorrowDescriptor(XL6XmqttPacket* value, XL6XmqttPacketLoan* loan);
+void xl6XmqttPacketEndDescriptor(XL6XmqttPacket* value);
+
 #endif

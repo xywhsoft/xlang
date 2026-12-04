@@ -1,0 +1,112 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttNegotiationBenchApply" @header("negotiation_reference.h") @no_raise func nativeApply(c_int count, bool withAuthentication) as int64
+extern "xmqttNegotiationBenchCheck" @header("negotiation_reference.h") @no_raise func nativeCheck(c_int count) as int64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+
+func run(c_int workload, c_int mode, c_int count, xmqtt.Negotiated? value,
+    xmqtt.Packet request, xmqtt.Packet reply, xmqtt.Packet outbound, xmqtt.Properties? requestProps, xmqtt.Properties? replyProps) as int64
+    if mode == 0 then
+        if workload == 2 then return nativeCheck(count) end
+        return nativeApply(count, workload == 1)
+    end
+    int64 passed = 0
+    if workload == 3 then
+        for unused in range(int(count))
+            auto peer = xmqtt.Negotiated.open()
+            auto report = peer.apply(request, reply)
+            peer.close()
+            if report.Status == xmqtt.XMQTT_NEGOTIATION_DONE and report.Issue.Error == xmqtt.XMQTT_NEGOTIATION_OK then passed += 1 end
+        end
+    elseif value != null then
+        if workload == 2 then
+            for unused in range(int(count))
+                auto report = value.check(outbound)
+                if report.Status == xmqtt.XMQTT_NEGOTIATION_DONE and report.Required == 13 then passed += 1 end
+            end
+        else
+            for unused in range(int(count))
+                auto report = value.apply(request, reply, requestProps, replyProps)
+                if report.Status == xmqtt.XMQTT_NEGOTIATION_DONE and report.Issue.Error == xmqtt.XMQTT_NEGOTIATION_OK then passed += 1 end
+            end
+        end
+    end
+    return passed
+end
+
+func sample(c_int workload, c_int mode, c_int count, xmqtt.Negotiated? value, xmqtt.Packet request,
+    xmqtt.Packet reply, xmqtt.Packet outbound, xmqtt.Properties? requestProps, xmqtt.Properties? replyProps, int trial)
+    uint64 start = ticks()
+    int64 result = run(workload, mode, count, value, request, reply, outbound, requestProps, replyProps)
+    uint64 elapsed = ticks() - start
+    assert(result == count)
+    println("sample", workload, mode, trial, count, elapsed, frequency(), result)
+end
+
+func main(...) as int
+    assert(arg.length == 3)
+    c_int firstMode = c_int(int(arg[1]))
+    c_int workload = c_int(int(arg[2]))
+    assert((firstMode == 0 or firstMode == 1) and workload >= 0 and workload < 4)
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto reply = xmqtt.Packet.open(c_size(4), c_size(0))
+    auto outbound = xmqtt.Packet.open(c_size(0), c_size(0))
+    xmqtt.Properties? requestProps = null
+    xmqtt.Properties? replyProps = null
+    if workload == 1 then
+        request.start(xmqtt.XMQTT_PACKET_CONNECT)
+        xmqtt.ConnectOptions options
+        options.CleanStart = true
+        options.KeepAlive = c_ushort(60)
+        request.setConnect(options, b"node")
+        reply.start(xmqtt.XMQTT_PACKET_CONNACK)
+        auto source = xmqtt.Properties.open(c_size(1))
+        source.addText(xmqtt.XMQTT_PROPERTY_AUTH_METHOD, b"method")
+        auto flags = xmqtt.Properties.open(c_size(5))
+        flags.addNumber(xmqtt.XMQTT_PROPERTY_MAXIMUM_QOS, xmqtt.XMQTT_PROPERTY_BYTE, c_uint(1))
+        flags.addNumber(xmqtt.XMQTT_PROPERTY_SERVER_KEEP_ALIVE, xmqtt.XMQTT_PROPERTY_UINT16, c_uint(30))
+        flags.addNumber(xmqtt.XMQTT_PROPERTY_RECEIVE_MAXIMUM, xmqtt.XMQTT_PROPERTY_UINT16, c_uint(4))
+        flags.addText(xmqtt.XMQTT_PROPERTY_SERVER_REFERENCE, b"edge")
+        flags.addText(xmqtt.XMQTT_PROPERTY_AUTH_METHOD, b"method")
+        requestProps = source
+        replyProps = flags
+    else
+        assert(request.read5(b"\x10\x11\0\x04MQTT\x05\x02\0\x3c\0\0\x04node", xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE)
+        assert(reply.read5(b"\x20\x12\0\0\x0f\x24\x01\x13\0\x1e\x21\0\x04\x1c\0\x04edge", xmqtt.XMQTT_SERVER_TO_CLIENT).Status == xmqtt.XMQTT_CODEC_DONE)
+    end
+    xmqtt.Negotiated? value = null
+    if workload != 3 then
+        auto peer = xmqtt.Negotiated.open()
+        if workload == 2 then
+            assert(peer.apply(request, reply).Status == xmqtt.XMQTT_NEGOTIATION_DONE)
+            outbound.start(xmqtt.XMQTT_PACKET_PUBLISH)
+            outbound.setHeader(c_uchar(2), c_ushort(1))
+            outbound.setPublish(b"sensor", b"")
+        end
+        value = peer
+    end
+    sample(workload, firstMode, c_int(1), value, request, reply, outbound, requestProps, replyProps, -1)
+    sample(workload, c_int(1 - firstMode), c_int(1), value, request, reply, outbound, requestProps, replyProps, -1)
+    c_int count = workload == 3 ? c_int(5000) : c_int(20000)
+    for trial in range(7)
+        c_int first = c_int((trial + firstMode) % 2)
+        sample(workload, first, count, value, request, reply, outbound, requestProps, replyProps, trial)
+        sample(workload, c_int(1 - first), count, value, request, reply, outbound, requestProps, replyProps, trial)
+    end
+    for mode in range(2)
+        startCounts()
+        int64 result = run(workload, c_int(mode), c_int(128), value, request, reply, outbound, requestProps, replyProps)
+        printCounts(workload, c_int(mode), c_int(128))
+        assert(result == 128)
+    end
+    if value != null then value.close() end
+    if requestProps != null then requestProps.close() end
+    if replyProps != null then replyProps.close() end
+    request.close()
+    reply.close()
+    outbound.close()
+    return 0
+end

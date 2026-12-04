@@ -1,0 +1,128 @@
+import xmqtt
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func sweepFactory()
+    for budget in range(48)
+        bool rejected = false
+        bool injected = false
+        assert(failAfter(uint64(budget)))
+        try
+            auto value = xmqtt.Negotiated.open()
+            value.close()
+        catch Error
+            rejected = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        assert(injected == rejected)
+        if not injected then
+            assert(budget > 0)
+            return
+        end
+    end
+    throw RuntimeError "negotiation factory allocation sweep did not complete"
+end
+
+func checkWarmedOperations()
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    request.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.HasWill = true
+    request.setConnect(options, b"node", b"last")
+    auto reply = xmqtt.Packet.open(c_size(0), c_size(0))
+    reply.start(xmqtt.XMQTT_PACKET_CONNACK)
+    auto props = xmqtt.Properties.open(c_size(1))
+    props.addPair(xmqtt.XMQTT_PROPERTY_USER, b"name", b"value")
+    auto outbound = xmqtt.Packet.open(c_size(0), c_size(0))
+    outbound.start(xmqtt.XMQTT_PACKET_PINGREQ)
+    auto peer = xmqtt.Negotiated.open()
+    bool injected = false
+    assert(failAfter(uint64(0)))
+    try
+        auto negotiated = peer.apply(request, reply, props, props, props)
+        assert(negotiated.Status == xmqtt.XMQTT_NEGOTIATION_DONE and peer.info().ClientIdBytes == 4)
+        auto permitted = peer.check(outbound)
+        assert(permitted.Status == xmqtt.XMQTT_NEGOTIATION_DONE and permitted.Required == 2)
+        assert(peer.apply(request, reply, props, props, props).Status == xmqtt.XMQTT_NEGOTIATION_DONE)
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(not injected)
+
+    bool copyFailed = false
+    assert(failAfter(uint64(0)))
+    try
+        peer.copyClientId()
+    catch Error
+        copyFailed = true
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(injected and copyFailed and (peer.copyClientId() ?? b"") == b"node")
+    props.close()
+    request.close()
+    reply.close()
+    outbound.close()
+    peer.close()
+end
+
+func checkDiagnosticAllocation()
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    request.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = false
+    request.setConnect(options, b"node")
+    auto reply = xmqtt.Packet.open(c_size(0), c_size(0))
+    reply.start(xmqtt.XMQTT_PACKET_CONNACK)
+    auto caps = xmqtt.Properties.open(c_size(1))
+    caps.addNumber(xmqtt.XMQTT_PROPERTY_MAXIMUM_QOS, xmqtt.XMQTT_PROPERTY_BYTE, c_uint(0))
+    auto peer = xmqtt.Negotiated.open()
+    assert(peer.apply(request, reply, null, caps).Status == xmqtt.XMQTT_NEGOTIATION_DONE)
+
+    reply.setHeader(c_uchar(0), c_ushort(0), c_uchar(0), true)
+    xmqtt.NegotiationReport report
+    bool injected = false
+    assert(failAfter(uint64(0)))
+    try
+        report = peer.apply(request, reply, null, caps)
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(injected and report.Status == xmqtt.XMQTT_NEGOTIATION_STATE_ERROR and report.HasIssue)
+    assert(report.Issue.Error == xmqtt.XMQTT_NEGOTIATION_SESSION and not peer.info().SessionPresent)
+
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    packet.setHeader(c_uchar(2), c_ushort(7))
+    packet.setPublish(b"t", b"a")
+    assert(failAfter(uint64(0)))
+    try
+        report = peer.check(packet)
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(injected and report.Status == xmqtt.XMQTT_NEGOTIATION_RESTRICTED and report.HasIssue)
+    assert(report.Issue.Error == xmqtt.XMQTT_NEGOTIATION_QOS and report.Required == 0)
+    assert(peer.info().MaximumQos == 0 and packet.info().Flags == 2)
+    packet.close()
+    caps.close()
+    request.close()
+    reply.close()
+    peer.close()
+end
+
+func main(...) as int
+    sweepFactory()
+    checkWarmedOperations()
+    checkDiagnosticAllocation()
+    println("xmqtt negotiation allocation checks passed")
+    return 0
+end

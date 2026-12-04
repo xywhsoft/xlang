@@ -30,7 +30,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 3 | `xpop3` | `xmail` | 从旧组合包迁移 POP3 |
 | 3 | `xsmtp` | `xmail` | 从旧组合包迁移 SMTP |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
-| 4 | `xmqtt` | | 线协议、属性、报文初始化及双版本编解码共 24 个入口通过双端 JIT、独立 AOT、分配失败和成本对照。协商、会话、传输与旧 `mqtt` 迁移待完成 |
+| 4 | `xmqtt` | | 线协议、属性、双版本报文编解码和连接协商共 27 个入口通过双端 JIT、独立 AOT、分配失败和成本对照。会话、传输与旧 `mqtt` 迁移待完成 |
 | 4 | `xredis` | | 核对并替换旧 `redis` |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
@@ -57,6 +57,8 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 `xmqtt_properties` 增加 MQTT 5 属性段的配置、读取、测量和写入。可复用的属性表保留原顺序并持有输入字节值。输入不足或读取失败会保留上一次提交的属性。分配故障下仍可区分格式错误、协议错误和本地限制。双端从同一归档通过线协议与属性共四组合同和分配失败测试，以及五个示例的 JIT 与独立 AOT。复用属性表的读取、测量和写入未观测到额外堆分配，三项热路径中位数为手写 C 的 1.93–4.98 倍。合并原生工作区后，每次创建、读取并关闭属性表的堆分配由 5 次降至 3 次，含宿主受管控制记录，全流程热路径中位数为手写 C 的 5.60–14.24 倍。 [属性候选回执](../dev/release-materials/provenance/xrt-xmqtt-properties-source-candidate-20261205.json)
 
 `xmqtt_packet`、`xmqtt_codec311` 和 `xmqtt_codec5` 增加报文初始化、完整解码、测量和编码。Windows 和 Linux 原生测试覆盖 MQTT 3.1.1 的 14 类报文和 MQTT 5 的 15 类报文。语言候选从同一源码归档通过六组测试和七个示例的 JIT 与独立 AOT。Windows 实机对照中，旧 `mqtt` 与新 `xmqtt` 编码的六种常用 MQTT 3.1.1 报文逐字节相同。复用已打开的 `Packet` 时，基准覆盖的读取、测量和写入均未观测到额外堆分配，耗时中位数为手写 C 的 2.07–9.19 倍。创建、读取、关闭全流程每次额外分配三次。旧接口的解析结果、错误边界以及 TCP 收发仍需按原调用点迁移。 [编解码候选回执](../dev/release-materials/provenance/xrt-xmqtt-codecs-source-candidate-20261205.json)
+
+`xmqtt_negotiation` 增加连接协商、正常拒绝和发包限制检查。成功或拒绝时发布新结果，错误时保留旧结果。结果可在 CONNECT、CONNACK 和属性表关闭后继续使用。测试覆盖空与缺失文本、原生拒绝原因、不同版本的会话规则及诊断分配失败。Windows 和 Linux 从同一归档通过八组测试及九个示例的 JIT 与独立 AOT。复用协商对象时，基准覆盖的两种协商和发包尺寸检查均无额外堆分配，热路径中位数为手写 C 的 2.48–6.33 倍。创建、协商并关闭的全流程每次额外分配三次。 [协商候选回执](../dev/release-materials/provenance/xrt-xmqtt-negotiation-source-candidate-20261205.json)
 
 ## 验收
 
