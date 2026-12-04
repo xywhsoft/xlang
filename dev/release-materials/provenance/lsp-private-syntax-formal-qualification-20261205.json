@@ -385,5 +385,86 @@
       }
     }
   },
-  "commonFailedGates": []
+  "commonFailedGates": [],
+  "targetedColdRecheck": {
+    "scopedCase": "32-single-trailing-comment",
+    "modes": {
+      "calibration": {
+        "status": "calibration-failed",
+        "pairs": 24,
+        "queries": 720,
+        "passedGates": 5,
+        "gates": 7,
+        "coldGate": {
+          "name": "32-single-trailing-comment/cold/wireP50",
+          "actual": 53.9024,
+          "limit": 52.163685,
+          "passed": false,
+          "baseline": 53.9024,
+          "candidate": 49.6797,
+          "ratio": 1.05
+        },
+        "failedGates": [
+          {
+            "name": "32-single-trailing-comment/cold/wireP50",
+            "actual": 53.9024,
+            "limit": 52.163685,
+            "passed": false,
+            "baseline": 53.9024,
+            "candidate": 49.6797,
+            "ratio": 1.05
+          },
+          {
+            "name": "32-single-trailing-comment/hot/wireP95",
+            "actual": 10.2175,
+            "limit": 9.9678,
+            "passed": false,
+            "baseline": 10.2175,
+            "candidate": 9.4678
+          }
+        ],
+        "pairedColdWireDeltaMs": -1.299150000000001,
+        "pairedColdCheckDeltaMs": -1.0,
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0428-small-cold-recheck/calibration/result.json",
+          "sha256": "82d19e3127962334a470ae45a0e5b1367d72132f73278c7e38cc408daa199d46"
+        },
+        "checkpoint": {
+          "path": "F:/CodexTestData/xlang-lsp-0428-small-cold-recheck/calibration/checkpoint.jsonl",
+          "sha256": "bec1f63a98de30e2fce68297e753d6d3f0b99ede5c9b3b1230707a99b7b864d3"
+        }
+      },
+      "comparison": {
+        "status": "passed",
+        "pairs": 24,
+        "queries": 720,
+        "passedGates": 8,
+        "gates": 8,
+        "coldGate": {
+          "name": "32-single-trailing-comment/cold/wireP50",
+          "actual": 45.7374,
+          "limit": 49.93275,
+          "passed": true,
+          "baseline": 47.555,
+          "ratio": 1.05
+        },
+        "failedGates": [],
+        "pairedColdWireDeltaMs": -0.4394999999999989,
+        "pairedColdCheckDeltaMs": -0.5,
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0428-small-cold-recheck/comparison/result.json",
+          "sha256": "095376049ee708ec2239ae67815b11937ee77eaf1c5fa87b9c0d59fb20c6d265"
+        },
+        "checkpoint": {
+          "path": "F:/CodexTestData/xlang-lsp-0428-small-cold-recheck/comparison/checkpoint.jsonl",
+          "sha256": "2e0d3287f16a0b55903beed7030020d18dec775043c443a2d710a03b064cbc95"
+        }
+      }
+    },
+    "summary": {
+      "path": "F:/CodexTestData/xlang-lsp-0428-small-cold-recheck/summary.json",
+      "sha256": "ff5a8ba77e417447e3469dcbf7dfc9df90d2ba15165b526c553c8b0db2c5a710"
+    },
+    "conclusion": "The focused comparison passed all gates. The isolated same-image check missed the cold median and hot tail gates. The full release readiness remains performance-pending."
+  }
 }
