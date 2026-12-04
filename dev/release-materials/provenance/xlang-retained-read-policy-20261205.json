@@ -1,0 +1,1392 @@
+{
+  "date": "2026-12-05",
+  "scope": "Cache immutable retained read eligibility at view publication",
+  "comparisonBase": "303aef031",
+  "xlangCompilerBaseline": "ed0f733d4",
+  "xrtRevision": "07d0e791166f6b79ac41d6a212e19a487e7c25f5",
+  "previousQualification": {
+    "path": "F:/xlang-validation/xge-inline-cleanup-poll-20261205/xlang-inline-native-cleanup-poll-confirmed-20261205.json",
+    "sha256": "06016c1609ea388ce4bd84a9b27c9918dff049f9fd3fb73518fed3c0d50aecd3"
+  },
+  "method": [
+    "Each live view stores the immutable eligibility result at publication. The read completion reads a byte. Liveness, thread and execution context, diagnostics, projection expiry and pending work use their per-call checks.",
+    "Root and child admission each evaluate the immutable policy once and write one byte. The Windows x64 layout check places it in existing padding and measures identical size, alignment, raw pointer, descriptor and close storage offsets.",
+    "The policy matrix covers plain roots, factory roots, thread-neutral roots, owned children and observed children with and without a native ownership domain. The root publication microbenchmark times batches of 512 preallocated native payloads, then releases the admitted views outside the timed section.",
+    "Each paired artifact replaces one xlang native view runtime object and uses the same compiler, XRT, native XGE DLL and archive. The AOT generated C and its XRT implementation unit are identical within each pair.",
+    "Use balanced order on the same CPU for six paint processes per lane and four processes per lane for each native microbenchmark. Keep absolute cycles, wall time and within-sample ratios to batch and checked C controls."
+  ],
+  "patch": {
+    "path": "F:/xlang-validation/xge-retained-read-policy-20261205/candidate.patch",
+    "sha256": "f71f39e52244e23fa6c457c01eb9ee1d49d72e188eb1bacb5937beab19108bdb"
+  },
+  "sources": {
+    "baseline": [
+      {
+        "path": "F:/xlang-validation/xge-retained-read-policy-20261205/baseline/src/runtime/xl6_foreign_view.c",
+        "sha256": "e79f7c3ef0cd1580f7a88545fe6e536dd2d660f8dff83b07617d867518f3af7b"
+      },
+      {
+        "path": "F:/xlang-validation/xge-retained-read-policy-20261205/baseline/src/runtime/xl6_foreign_view_internal.h",
+        "sha256": "3286fa8935c0a2d38444d6bda12ff62845a19de3e53d73bae9c5a2c66eab695f"
+      }
+    ],
+    "candidate": [
+      {
+        "path": "F:/xlang-validation/xge-retained-read-policy-20261205/candidate/src/runtime/xl6_foreign_view.c",
+        "sha256": "4893f8e068c2145dea9392c4b1f743827eadc2fbd5caa3c76df7f273953525ce"
+      },
+      {
+        "path": "F:/xlang-validation/xge-retained-read-policy-20261205/candidate/src/runtime/xl6_foreign_view_internal.h",
+        "sha256": "a6deebfd30f18636787a02b93ec19bd00b19889c60083da0eb0b3c25c6a33552"
+      }
+    ]
+  },
+  "reproductionInputs": [
+    {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/validate_read_policy.py",
+      "sha256": "ad03934925b2f2d2be7195030db11467f96ee751a7f59f7cfff9e9504470e5dd"
+    },
+    {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/report_read_policy.py",
+      "sha256": "456ce8b646b920df5bcf78314b1f04606778cabbab86b33de08256fb58441e12"
+    },
+    {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/policy_matrix.c",
+      "sha256": "d736ab7e322d71595017f6b677785270e968406b607f50e1f3eb9fe01c4827be"
+    },
+    {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/poll_cycles.c",
+      "sha256": "f8038265085db652e20af484520918bed9b733973f4b60604fc66beada8797b7"
+    },
+    {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/layout.c",
+      "sha256": "c4e8fd8addae674042afef558a5564e9b800e95183d399d808c7363bed27fb5f"
+    },
+    {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/driver.rsp",
+      "sha256": "986bb0003aa921f86be852678c40947d9d93ee715a33d89980c7ac93e40a6026"
+    },
+    {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/affinity.json",
+      "sha256": "27c8f8d8667d7b61108069dda8d9fc082944cd0f7db989b34cecc90790c2e4e4"
+    }
+  ],
+  "drivers": {
+    "baseline": {
+      "path": "F:/xlang-validation/xge-inline-cleanup-poll-20261205/host/paint_inline_cleanup_poll.exe",
+      "sha256": "455ec00e40aaec7906acfc56c137e1641c3cf8be14e9e88ad2f8ddb4fdb64b82"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/host/paint_cached_read_policy.exe",
+      "sha256": "393973205ec757e7467f8021cb9de33a0fbf97f0fe15514c217e6ad692ceef41"
+    }
+  },
+  "comparisonObjects": {
+    "baseline": {
+      "view-gcc-O2.o": {
+        "path": "F:/xlang-validation/xge-inline-cleanup-poll-20261205/view-gcc-O2.o",
+        "sha256": "f986a30303a3d358dc0f3e2c4273bfe6c4e88ecb1f6582bc35418ea3db75612e"
+      },
+      "view-tcc.o": {
+        "path": "F:/xlang-validation/xge-inline-cleanup-poll-20261205/view-tcc.o",
+        "sha256": "943c7323e79abaed0de10a7e836e6eb7e4881bcb6e76e6e1d0e5629cd9d3e24f"
+      }
+    },
+    "candidate": {
+      "view-gcc-O2.o": {
+        "path": "F:/xlang-validation/xge-retained-read-policy-20261205/view-gcc-O2.o",
+        "sha256": "02c8672dc249235815360602d9c05842e4a94f8b4813ec5d8eecc3212da8ea00"
+      },
+      "view-tcc.o": {
+        "path": "F:/xlang-validation/xge-retained-read-policy-20261205/view-tcc.o",
+        "sha256": "0a5db7a6698d43336fa902250cc23cac98ca01933c1628823e4acf5e8223e158"
+      }
+    }
+  },
+  "disassembly": [
+    {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/baseline-view-gcc-O2.o-disassembly.log",
+      "sha256": "8bc5e468ce71946da4c4b489e400cf60a2c087f8dd213eb0878de241c9b9afbc"
+    },
+    {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/baseline-view-tcc.o-disassembly.log",
+      "sha256": "c57c66d1e26244a55e4c16d1ec323525c0129cba0d156f71618265d4dbb4f39a"
+    },
+    {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/candidate-view-gcc-O2.o-disassembly.log",
+      "sha256": "b5d9e32300847869dd2121c57c03cc35d39ac10cac6a7b8cc7c0555a3c256831"
+    },
+    {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/candidate-view-tcc.o-disassembly.log",
+      "sha256": "174498263f11327f84ef02a2f39f846fa31c55861fca89c83c43006b5db6c5af"
+    }
+  ],
+  "xgeNativeInputs": {
+    "dynamic": {
+      "path": "F:/xlang-validation/xge-retained-child-20261204/sdk/extlibs/_xge_native/native/xge3_host.dll",
+      "sha256": "04268a38093c50943097499fff388821b894efbfc278d51a79527219e1cbddfb"
+    },
+    "dynamicLoader": {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/extlibs/_xge_native/native/xge3_host.dll",
+      "sha256": "04268a38093c50943097499fff388821b894efbfc278d51a79527219e1cbddfb"
+    },
+    "static": {
+      "path": "F:/xlang-validation/xge-retained-child-20261204/sdk/static/xge3/packages/_xge_native/native/libxge3_static.a",
+      "sha256": "c292a957fd6a0f5c88c9026043fdd8bdc0c05250c018d95fe49db21350e2ef2d"
+    }
+  },
+  "measurementFixture": [
+    {
+      "path": "F:/xlang-validation/xge-jit-attribution-20261204/fixture/paint_workload.xl",
+      "sha256": "dbf90cd03a67409cb09fbfd7c6c6063b9cb2e8880e094d971ca361bb4c216688"
+    },
+    {
+      "path": "F:/xlang-validation/xge-jit-attribution-20261204/fixture/perf.c",
+      "sha256": "b0a65070d096e4b283620cd7c3194991ca29f26704c080bd7f19c21a40cd4b26"
+    },
+    {
+      "path": "F:/xlang-validation/xge-jit-attribution-20261204/fixture/perf.h",
+      "sha256": "a2476afced8ec0ac990122e9e8e24c5cf2ddb710061299d23ef7cda7487e3b77"
+    },
+    {
+      "path": "F:/xlang-validation/xge-jit-attribution-20261204/fixture/api.xl",
+      "sha256": "04c05cbdf16eb48f37443ca189b2b8ad3051325cfa59aa0b91d13a4a544a1101"
+    },
+    {
+      "path": "F:/xlang-validation/xge-jit-attribution-20261204/fixture/xlang.package.json",
+      "sha256": "de6a106bfd2d008b1a3cce499bff3ab135812b32e69b18ea59ea8f7ea24886a9"
+    }
+  ],
+  "nativeMicroRuntime": {
+    "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xl.dll",
+    "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+  },
+  "windowsX64Layout": {
+    "size": 464,
+    "alignment": 8,
+    "rawOffset": 72,
+    "descriptorOffset": 176,
+    "closeStorageOffset": 456
+  },
+  "adoption": {
+    "baseline": {
+      "cyclesPerAdoption": 784.6630859375,
+      "processes": [
+        {
+          "log": {
+            "path": "F:/xlang-validation/xge-retained-read-policy-20261205/policy-baseline-0.log",
+            "sha256": "83da1df28feac1c477009c9df139c0bd763693ac22a8e50c039aee46608403df"
+          },
+          "cyclesPerAdoption": 1166.89453125
+        },
+        {
+          "log": {
+            "path": "F:/xlang-validation/xge-retained-read-policy-20261205/policy-baseline-3.log",
+            "sha256": "71d0072d2a9933f4866b41d7be313e69b492020b341ec2c3eca08961d44126e4"
+          },
+          "cyclesPerAdoption": 791.19140625
+        },
+        {
+          "log": {
+            "path": "F:/xlang-validation/xge-retained-read-policy-20261205/policy-baseline-5.log",
+            "sha256": "7683c8801a6bc860b1c8592044aac54fa9b5cef298441f795aa07a0f8bd9bd61"
+          },
+          "cyclesPerAdoption": 778.1005859375
+        },
+        {
+          "log": {
+            "path": "F:/xlang-validation/xge-retained-read-policy-20261205/policy-baseline-6.log",
+            "sha256": "bacca759f30a1937e0ec4a45b7d9e7f4656b6386feffb3d8dd13a07b188726ae"
+          },
+          "cyclesPerAdoption": 781.2451171875
+        }
+      ]
+    },
+    "candidate": {
+      "cyclesPerAdoption": 784.8681640625,
+      "processes": [
+        {
+          "log": {
+            "path": "F:/xlang-validation/xge-retained-read-policy-20261205/policy-candidate-1.log",
+            "sha256": "e204e5afaac7f25645cb63ecfd656c81c25a32a8b04b086a9ce0dae669ba02a6"
+          },
+          "cyclesPerAdoption": 790.2001953125
+        },
+        {
+          "log": {
+            "path": "F:/xlang-validation/xge-retained-read-policy-20261205/policy-candidate-2.log",
+            "sha256": "bbf211b9cf4aac2416997823855a65536bbda104ec697a1aead5e1cdf5e5acb4"
+          },
+          "cyclesPerAdoption": 779.9462890625
+        },
+        {
+          "log": {
+            "path": "F:/xlang-validation/xge-retained-read-policy-20261205/policy-candidate-4.log",
+            "sha256": "cfc36b89444d3b0fa563f0ff052fa5b432e7951a63fa6d456fcab0e23916dc8b"
+          },
+          "cyclesPerAdoption": 791.1572265625
+        },
+        {
+          "log": {
+            "path": "F:/xlang-validation/xge-retained-read-policy-20261205/policy-candidate-7.log",
+            "sha256": "b2cfa82c779866a7695e3039d48f2ecccc818a715b6365c0613134844cb3d5ca"
+          },
+          "cyclesPerAdoption": 778.9208984375
+        }
+      ]
+    },
+    "change": 0.00026135819140127303
+  },
+  "micro": {
+    "baseline": {
+      "processes": [
+        {
+          "log": {
+            "path": "F:/xlang-validation/xge-retained-read-policy-20261205/micro-baseline-0.log",
+            "sha256": "cf246497f72164de787b78f681b166a02a43e53ebf3fff1fca574b8c7b574ebe"
+          },
+          "cyclesPerOperation": {
+            "idleQueuePoll": 4.7264875,
+            "retainedCheckedChildReadCompletion": 83.31367916666667
+          }
+        },
+        {
+          "log": {
+            "path": "F:/xlang-validation/xge-retained-read-policy-20261205/micro-baseline-3.log",
+            "sha256": "fbe43cb805fecf8c580969965e4ba3e44645a7ae96c2e7f10e35d3a7aa2ce3b3"
+          },
+          "cyclesPerOperation": {
+            "idleQueuePoll": 4.7200125,
+            "retainedCheckedChildReadCompletion": 83.26214166666666
+          }
+        },
+        {
+          "log": {
+            "path": "F:/xlang-validation/xge-retained-read-policy-20261205/micro-baseline-5.log",
+            "sha256": "2be90c67b34c63e66febb52f723bc436e8a966f4d08f40433f311772c3e1efe5"
+          },
+          "cyclesPerOperation": {
+            "idleQueuePoll": 4.774729166666667,
+            "retainedCheckedChildReadCompletion": 100.92258749999999
+          }
+        },
+        {
+          "log": {
+            "path": "F:/xlang-validation/xge-retained-read-policy-20261205/micro-baseline-6.log",
+            "sha256": "5c90cdc45cd5225a9e02f13ba172ad2d1f490af513f4c742629652b4b2a14043"
+          },
+          "cyclesPerOperation": {
+            "idleQueuePoll": 4.7302791666666675,
+            "retainedCheckedChildReadCompletion": 84.370825
+          }
+        }
+      ],
+      "cyclesPerOperation": {
+        "idleQueuePoll": 4.727158333333334,
+        "retainedCheckedChildReadCompletion": 83.66875416666667
+      }
+    },
+    "candidate": {
+      "processes": [
+        {
+          "log": {
+            "path": "F:/xlang-validation/xge-retained-read-policy-20261205/micro-candidate-1.log",
+            "sha256": "30cefa521c212391705170f127d5a96ce40693e60effccf451607d98c2c1efb5"
+          },
+          "cyclesPerOperation": {
+            "idleQueuePoll": 4.728470833333333,
+            "retainedCheckedChildReadCompletion": 149.1157783333333
+          }
+        },
+        {
+          "log": {
+            "path": "F:/xlang-validation/xge-retained-read-policy-20261205/micro-candidate-2.log",
+            "sha256": "70acc704f5c2283791f3d6994971835a4c4d199ec8ce29429bd626b905dbfaf1"
+          },
+          "cyclesPerOperation": {
+            "idleQueuePoll": 4.727041666666667,
+            "retainedCheckedChildReadCompletion": 78.61148750000001
+          }
+        },
+        {
+          "log": {
+            "path": "F:/xlang-validation/xge-retained-read-policy-20261205/micro-candidate-4.log",
+            "sha256": "ead84dedb9e27af1bec3effb3ba5d13f2d48301a483ac944c07e948c67e207be"
+          },
+          "cyclesPerOperation": {
+            "idleQueuePoll": 4.723075,
+            "retainedCheckedChildReadCompletion": 78.54577499999999
+          }
+        },
+        {
+          "log": {
+            "path": "F:/xlang-validation/xge-retained-read-policy-20261205/micro-candidate-7.log",
+            "sha256": "74f502648ac55de61fe2e904f091d75e795de00202fa7d9389c1bb5bd0e33ab4"
+          },
+          "cyclesPerOperation": {
+            "idleQueuePoll": 4.748304166666666,
+            "retainedCheckedChildReadCompletion": 79.88560333333334
+          }
+        }
+      ],
+      "cyclesPerOperation": {
+        "idleQueuePoll": 4.726835833333333,
+        "retainedCheckedChildReadCompletion": 79.24667916666667
+      }
+    },
+    "change": {
+      "idleQueuePoll": -6.8e-05,
+      "retainedCheckedChildReadCompletion": -0.052852
+    }
+  },
+  "xge": {
+    "jit": {
+      "baseline": {
+        "nsPerCall": {
+          "batchC": 3.6125,
+          "viewC": 118.870312,
+          "checkedC": 178.785156,
+          "xlang": 26.365625,
+          "xlangToCheckedC": 0.153115,
+          "xlangToBatchC": 7.262668
+        },
+        "cyclesPerCall": {
+          "batchC": 12.631445,
+          "viewC": 410.646523,
+          "checkedC": 612.967578,
+          "xlang": 92.080078,
+          "xlangToCheckedC": 0.154157,
+          "xlangToBatchC": 7.253223
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-jit-baseline-00.log",
+              "sha256": "5755d75506b8e43579e540a48dffcf02e5c7d08903e880fc705dfc4c0f491a26"
+            },
+            "nsPerCall": {
+              "batchC": 3.610156,
+              "viewC": 116.401563,
+              "checkedC": 168.921875,
+              "xlang": 26.274219,
+              "xlangToCheckedC": 0.154901,
+              "xlangToBatchC": 7.27245
+            },
+            "cyclesPerCall": {
+              "batchC": 12.618594,
+              "viewC": 406.565195,
+              "checkedC": 589.594961,
+              "xlang": 91.697812,
+              "xlangToCheckedC": 0.155023,
+              "xlangToBatchC": 7.262057
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-jit-baseline-03.log",
+              "sha256": "afc3288b406eaeee0045db2e9eca8d05ffc935e5c6a94ec2fc6bc49ed36f9380"
+            },
+            "nsPerCall": {
+              "batchC": 3.672656,
+              "viewC": 125.082813,
+              "checkedC": 179.869531,
+              "xlang": 33.853906,
+              "xlangToCheckedC": 0.162264,
+              "xlangToBatchC": 7.485743
+            },
+            "cyclesPerCall": {
+              "batchC": 12.831055,
+              "viewC": 416.177891,
+              "checkedC": 621.342148,
+              "xlang": 106.193273,
+              "xlangToCheckedC": 0.163765,
+              "xlangToBatchC": 7.401346
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-jit-baseline-05.log",
+              "sha256": "f1605884ffb6a79aea0f1b43eb82168067ee38dcd808a61c9f2e877507d0e1f6"
+            },
+            "nsPerCall": {
+              "batchC": 3.614844,
+              "viewC": 112.41875,
+              "checkedC": 188.822656,
+              "xlang": 26.209375,
+              "xlangToCheckedC": 0.139169,
+              "xlangToBatchC": 7.251082
+            },
+            "cyclesPerCall": {
+              "batchC": 12.633633,
+              "viewC": 389.397422,
+              "checkedC": 659.351875,
+              "xlang": 91.549055,
+              "xlangToCheckedC": 0.139259,
+              "xlangToBatchC": 7.245221
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-jit-baseline-06.log",
+              "sha256": "7158da71cc78235a137171bc7d6070a64e54f0e184f363a1b97e67d0c49d573a"
+            },
+            "nsPerCall": {
+              "batchC": 3.610937,
+              "viewC": 119.601562,
+              "checkedC": 166.985938,
+              "xlang": 26.378125,
+              "xlangToCheckedC": 0.158125,
+              "xlangToBatchC": 7.253412
+            },
+            "cyclesPerCall": {
+              "batchC": 12.623516,
+              "viewC": 409.826758,
+              "checkedC": 583.164531,
+              "xlang": 92.151172,
+              "xlangToCheckedC": 0.158246,
+              "xlangToBatchC": 7.24916
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-jit-baseline-08.log",
+              "sha256": "586df01e03a9f6df450c10f5ea100798c8af74b93dba9c5f9b0d1834cafcc3a7"
+            },
+            "nsPerCall": {
+              "batchC": 3.613281,
+              "viewC": 112.629688,
+              "checkedC": 173.028125,
+              "xlang": 26.192187,
+              "xlangToCheckedC": 0.152453,
+              "xlangToBatchC": 7.254176
+            },
+            "cyclesPerCall": {
+              "batchC": 12.63582,
+              "viewC": 393.265469,
+              "checkedC": 600.930859,
+              "xlang": 91.486445,
+              "xlangToCheckedC": 0.153626,
+              "xlangToBatchC": 7.246977
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-jit-baseline-11.log",
+              "sha256": "3809c5669c131d815af4680e9c03a70c701cd8865a7c425d54b31ed62591f8fd"
+            },
+            "nsPerCall": {
+              "batchC": 3.610937,
+              "viewC": 129.29375,
+              "checkedC": 184.552344,
+              "xlang": 26.33125,
+              "xlangToCheckedC": 0.144926,
+              "xlangToBatchC": 7.290502
+            },
+            "cyclesPerCall": {
+              "batchC": 12.626523,
+              "viewC": 450.317383,
+              "checkedC": 643.636055,
+              "xlang": 91.990117,
+              "xlangToCheckedC": 0.144979,
+              "xlangToBatchC": 7.282468
+            }
+          }
+        ]
+      },
+      "candidate": {
+        "nsPerCall": {
+          "batchC": 3.614063,
+          "viewC": 133.263281,
+          "checkedC": 194.840625,
+          "xlang": 25.021094,
+          "xlangToCheckedC": 0.132409,
+          "xlangToBatchC": 6.897514
+        },
+        "cyclesPerCall": {
+          "batchC": 12.638008,
+          "viewC": 460.71375,
+          "checkedC": 672.522539,
+          "xlang": 87.419336,
+          "xlangToCheckedC": 0.13289,
+          "xlangToBatchC": 6.885174
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-jit-candidate-01.log",
+              "sha256": "fcdab1bd0700c1170ed7edf4d9df6ace63e67112640f1f9baf70c3852d91c08f"
+            },
+            "nsPerCall": {
+              "batchC": 3.613281,
+              "viewC": 120.794531,
+              "checkedC": 208.585938,
+              "xlang": 24.851562,
+              "xlangToCheckedC": 0.120754,
+              "xlangToBatchC": 6.877353
+            },
+            "cyclesPerCall": {
+              "batchC": 12.630078,
+              "viewC": 421.818086,
+              "checkedC": 723.4325,
+              "xlang": 86.794531,
+              "xlangToCheckedC": 0.122562,
+              "xlangToBatchC": 6.871295
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-jit-candidate-02.log",
+              "sha256": "111fed324dd743b12cf490e7512c636669fee78c8dae0129ab19b9629eb08c7f"
+            },
+            "nsPerCall": {
+              "batchC": 3.610156,
+              "viewC": 141.611719,
+              "checkedC": 188.582031,
+              "xlang": 25.067187,
+              "xlangToCheckedC": 0.133145,
+              "xlangToBatchC": 6.92814
+            },
+            "cyclesPerCall": {
+              "batchC": 12.622422,
+              "viewC": 494.661563,
+              "checkedC": 658.76918,
+              "xlang": 87.564805,
+              "xlangToCheckedC": 0.132947,
+              "xlangToBatchC": 6.922477
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-jit-candidate-04.log",
+              "sha256": "7265005e25862bf897fb784f8f4f41bad8f2de425a21c203962cd19717963cea"
+            },
+            "nsPerCall": {
+              "batchC": 3.617188,
+              "viewC": 127.239844,
+              "checkedC": 187.116406,
+              "xlang": 25.049219,
+              "xlangToCheckedC": 0.135412,
+              "xlangToBatchC": 6.895233
+            },
+            "cyclesPerCall": {
+              "batchC": 12.649766,
+              "viewC": 444.032148,
+              "checkedC": 649.764609,
+              "xlang": 87.501914,
+              "xlangToCheckedC": 0.135734,
+              "xlangToBatchC": 6.887774
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-jit-candidate-07.log",
+              "sha256": "d1f3b35a30f06e38c24ce04e53eae5630cfe3171852770a1d03b0f6d8a63895c"
+            },
+            "nsPerCall": {
+              "batchC": 3.614063,
+              "viewC": 164.023438,
+              "checkedC": 195.871875,
+              "xlang": 25.019531,
+              "xlangToCheckedC": 0.128242,
+              "xlangToBatchC": 6.9028
+            },
+            "cyclesPerCall": {
+              "batchC": 12.636914,
+              "viewC": 570.553867,
+              "checkedC": 678.675977,
+              "xlang": 87.414141,
+              "xlangToCheckedC": 0.130177,
+              "xlangToBatchC": 6.895053
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-jit-candidate-09.log",
+              "sha256": "e1893096ab7319828b3407c2ce845f7073bc9c9d8d45b9d3f359210b3feb8949"
+            },
+            "nsPerCall": {
+              "batchC": 4.364844,
+              "viewC": 156.00625,
+              "checkedC": 244.344531,
+              "xlang": 31.746875,
+              "xlangToCheckedC": 0.132007,
+              "xlangToBatchC": 6.930526
+            },
+            "cyclesPerCall": {
+              "batchC": 15.240039,
+              "viewC": 491.928555,
+              "checkedC": 791.089414,
+              "xlang": 102.030469,
+              "xlangToCheckedC": 0.134841,
+              "xlangToBatchC": 6.87951
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-jit-candidate-10.log",
+              "sha256": "4a09a34ee5f183265d6b4b71e7f0049ddd0483ac8d754b9a7224b7f1eb30c390"
+            },
+            "nsPerCall": {
+              "batchC": 3.611719,
+              "viewC": 124.774219,
+              "checkedC": 183.144531,
+              "xlang": 24.916406,
+              "xlangToCheckedC": 0.137963,
+              "xlangToBatchC": 6.904487
+            },
+            "cyclesPerCall": {
+              "batchC": 12.625695,
+              "viewC": 435.774883,
+              "checkedC": 639.481172,
+              "xlang": 86.980742,
+              "xlangToCheckedC": 0.138005,
+              "xlangToBatchC": 6.89486
+            }
+          }
+        ]
+      },
+      "cyclesPerCallChange": {
+        "batchC": 0.00052,
+        "viewC": 0.121923,
+        "checkedC": 0.097158,
+        "xlang": -0.050616,
+        "xlangToCheckedC": -0.137957,
+        "xlangToBatchC": -0.050743
+      },
+      "nsPerCallChange": {
+        "batchC": 0.000433,
+        "viewC": 0.121081,
+        "checkedC": 0.089803,
+        "xlang": -0.050996,
+        "xlangToCheckedC": -0.135232,
+        "xlangToBatchC": -0.050278
+      }
+    },
+    "dynamic": {
+      "baseline": {
+        "nsPerCall": {
+          "batchC": 3.615625,
+          "viewC": 190.836719,
+          "checkedC": 254.682031,
+          "xlang": 35.264844,
+          "xlangToCheckedC": 0.138931,
+          "xlangToBatchC": 9.749353
+        },
+        "cyclesPerCall": {
+          "batchC": 12.640195,
+          "viewC": 666.018555,
+          "checkedC": 887.103711,
+          "xlang": 123.154336,
+          "xlangToCheckedC": 0.139696,
+          "xlangToBatchC": 9.736717
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-dynamic-baseline-00.log",
+              "sha256": "7039af1498cd0ebb2dd61cd9fba3657bc3615c7d0d47240f9d036fa78c884641"
+            },
+            "nsPerCall": {
+              "batchC": 3.638281,
+              "viewC": 192.434375,
+              "checkedC": 269.16875,
+              "xlang": 35.402344,
+              "xlangToCheckedC": 0.13809,
+              "xlangToBatchC": 9.754912
+            },
+            "cyclesPerCall": {
+              "batchC": 12.718398,
+              "viewC": 669.501875,
+              "checkedC": 906.699336,
+              "xlang": 123.543984,
+              "xlangToCheckedC": 0.138277,
+              "xlangToBatchC": 9.740277
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-dynamic-baseline-03.log",
+              "sha256": "3c6b3ef764c3cb997bfaff03bbd1768355c11db7062155b2b536028f7a7f2912"
+            },
+            "nsPerCall": {
+              "batchC": 3.615625,
+              "viewC": 190.836719,
+              "checkedC": 253.603125,
+              "xlang": 35.321094,
+              "xlangToCheckedC": 0.141987,
+              "xlangToBatchC": 9.760873
+            },
+            "cyclesPerCall": {
+              "batchC": 12.641562,
+              "viewC": 665.766992,
+              "checkedC": 883.708164,
+              "xlang": 123.215313,
+              "xlangToCheckedC": 0.142811,
+              "xlangToBatchC": 9.749018
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-dynamic-baseline-05.log",
+              "sha256": "01a02862145f11e992ec4b52034b691a60fb5a2d06f8bb7b08dbf1a7efc40892"
+            },
+            "nsPerCall": {
+              "batchC": 3.614063,
+              "viewC": 188.991406,
+              "checkedC": 251.885156,
+              "xlang": 35.220313,
+              "xlangToCheckedC": 0.139875,
+              "xlangToBatchC": 9.742207
+            },
+            "cyclesPerCall": {
+              "batchC": 12.631992,
+              "viewC": 660.021797,
+              "checkedC": 878.169961,
+              "xlang": 123.032383,
+              "xlangToCheckedC": 0.140229,
+              "xlangToBatchC": 9.7328
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-dynamic-baseline-06.log",
+              "sha256": "74ca475e780467cdcb23a43cab9b6854416932f0c71bdb1074779ea5d0bd20d4"
+            },
+            "nsPerCall": {
+              "batchC": 3.615625,
+              "viewC": 191.049219,
+              "checkedC": 250.903125,
+              "xlang": 35.346875,
+              "xlangToCheckedC": 0.142109,
+              "xlangToBatchC": 9.73486
+            },
+            "cyclesPerCall": {
+              "batchC": 12.640195,
+              "viewC": 667.177656,
+              "checkedC": 874.980859,
+              "xlang": 123.456211,
+              "xlangToCheckedC": 0.142154,
+              "xlangToBatchC": 9.728836
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-dynamic-baseline-08.log",
+              "sha256": "d7b1e1dceca68c5c66c9c9de736f15ab2dca663c5889e831a448501ce2be61bb"
+            },
+            "nsPerCall": {
+              "batchC": 3.614063,
+              "viewC": 202.490625,
+              "checkedC": 282.303125,
+              "xlang": 35.239844,
+              "xlangToCheckedC": 0.125095,
+              "xlangToBatchC": 9.753191
+            },
+            "cyclesPerCall": {
+              "batchC": 12.632266,
+              "viewC": 707.168437,
+              "checkedC": 985.773359,
+              "xlang": 123.1125,
+              "xlangToCheckedC": 0.125028,
+              "xlangToBatchC": 9.746521
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-dynamic-baseline-11.log",
+              "sha256": "bd947a13c03b3b71af5faa9400889a4fec40bed31d94b2ff6932283a8310a5bd"
+            },
+            "nsPerCall": {
+              "batchC": 3.614844,
+              "viewC": 189.353125,
+              "checkedC": 251.110156,
+              "xlang": 35.1375,
+              "xlangToCheckedC": 0.140469,
+              "xlangToBatchC": 9.726997
+            },
+            "cyclesPerCall": {
+              "batchC": 12.638281,
+              "viewC": 661.113633,
+              "checkedC": 871.205508,
+              "xlang": 122.756484,
+              "xlangToCheckedC": 0.140734,
+              "xlangToBatchC": 9.719856
+            }
+          }
+        ],
+        "executable": {
+          "path": "F:/xlang-validation/xge-inline-cleanup-poll-20261205/paint-dynamic-candidate.exe",
+          "sha256": "70a80cb6885c8e482f0a1bef24f9eaac1d7bf752060dd3f41c0ddab94b96158e"
+        },
+        "generatedC": {
+          "path": "F:/xlang-validation/xge-inline-cleanup-poll-20261205/paint-dynamic-candidate.temps/module.c",
+          "sha256": "51bcf6cd363549653ad792d7787ff2f346cddf42331a5a065e0e557443a3af7f"
+        }
+      },
+      "candidate": {
+        "nsPerCall": {
+          "batchC": 3.623438,
+          "viewC": 188.355469,
+          "checkedC": 262.100781,
+          "xlang": 31.130469,
+          "xlangToCheckedC": 0.119517,
+          "xlangToBatchC": 8.565312
+        },
+        "cyclesPerCall": {
+          "batchC": 12.668906,
+          "viewC": 655.410273,
+          "checkedC": 909.648906,
+          "xlang": 108.731055,
+          "xlangToCheckedC": 0.119878,
+          "xlangToBatchC": 8.557217
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-dynamic-candidate-01.log",
+              "sha256": "2f524d31fcf835ef17cb10641547d95bf18363806488249100e55269ff49f9df"
+            },
+            "nsPerCall": {
+              "batchC": 3.710156,
+              "viewC": 212.135156,
+              "checkedC": 316.464844,
+              "xlang": 31.808594,
+              "xlangToCheckedC": 0.113446,
+              "xlangToBatchC": 8.624318
+            },
+            "cyclesPerCall": {
+              "batchC": 12.975156,
+              "viewC": 702.040117,
+              "checkedC": 997.042266,
+              "xlang": 111.093273,
+              "xlangToCheckedC": 0.115929,
+              "xlangToBatchC": 8.611277
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-dynamic-candidate-02.log",
+              "sha256": "5b1e055c244a12b48f993720c9d4ab844ba73eb9c16f2b287dde9903ae60d645"
+            },
+            "nsPerCall": {
+              "batchC": 3.642187,
+              "viewC": 189.127344,
+              "checkedC": 263.832031,
+              "xlang": 31.13125,
+              "xlangToCheckedC": 0.119086,
+              "xlangToBatchC": 8.551592
+            },
+            "cyclesPerCall": {
+              "batchC": 12.725234,
+              "viewC": 655.045508,
+              "checkedC": 916.800117,
+              "xlang": 108.703164,
+              "xlangToCheckedC": 0.119415,
+              "xlangToBatchC": 8.547771
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-dynamic-candidate-04.log",
+              "sha256": "54d7e2c98cdd7a79b9a01b02d45c8eb1e8082f76fbcaf55313d75cb101844c7e"
+            },
+            "nsPerCall": {
+              "batchC": 3.61875,
+              "viewC": 186.1375,
+              "checkedC": 258.410156,
+              "xlang": 30.983594,
+              "xlangToCheckedC": 0.120042,
+              "xlangToBatchC": 8.557404
+            },
+            "cyclesPerCall": {
+              "batchC": 12.654961,
+              "viewC": 650.017539,
+              "checkedC": 902.51875,
+              "xlang": 108.242695,
+              "xlangToCheckedC": 0.120095,
+              "xlangToBatchC": 8.549106
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-dynamic-candidate-07.log",
+              "sha256": "e20d594cec35b86a4331d3af7f1afc7fd96a2dafac87208133018da5ba003ba3"
+            },
+            "nsPerCall": {
+              "batchC": 3.622656,
+              "viewC": 187.888281,
+              "checkedC": 262.854688,
+              "xlang": 31.157031,
+              "xlangToCheckedC": 0.118464,
+              "xlangToBatchC": 8.609731
+            },
+            "cyclesPerCall": {
+              "batchC": 12.662617,
+              "viewC": 655.582539,
+              "checkedC": 910.785586,
+              "xlang": 108.846445,
+              "xlangToCheckedC": 0.119345,
+              "xlangToBatchC": 8.605215
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-dynamic-candidate-09.log",
+              "sha256": "0d9c754c5a7c55e0d3524ef8f88bb1a507f97031ac0f1fd150ba935b0f848b2a"
+            },
+            "nsPerCall": {
+              "batchC": 3.614844,
+              "viewC": 188.274219,
+              "checkedC": 258.6625,
+              "xlang": 30.971875,
+              "xlangToCheckedC": 0.1199,
+              "xlangToBatchC": 8.554401
+            },
+            "cyclesPerCall": {
+              "batchC": 12.63418,
+              "viewC": 657.663672,
+              "checkedC": 903.483156,
+              "xlang": 108.189375,
+              "xlangToCheckedC": 0.119959,
+              "xlangToBatchC": 8.550238
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-dynamic-candidate-10.log",
+              "sha256": "4b8c23b8e31aa6b3273d96385a95f2d87b8fd803d387c2520da3233ebe1dec4f"
+            },
+            "nsPerCall": {
+              "batchC": 3.617188,
+              "viewC": 187.417188,
+              "checkedC": 257.792188,
+              "xlang": 31.132031,
+              "xlangToCheckedC": 0.119901,
+              "xlangToBatchC": 8.562276
+            },
+            "cyclesPerCall": {
+              "batchC": 12.6525,
+              "viewC": 653.287031,
+              "checkedC": 899.12457,
+              "xlang": 108.419609,
+              "xlangToCheckedC": 0.120102,
+              "xlangToBatchC": 8.550087
+            }
+          }
+        ],
+        "executable": {
+          "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-dynamic-candidate.exe",
+          "sha256": "1f9f05fdfe4b7960d53fc6c377c2fc781cfde56c90d7c3964a2892e614d89f29"
+        },
+        "generatedC": {
+          "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-dynamic-candidate.temps/module.c",
+          "sha256": "51bcf6cd363549653ad792d7787ff2f346cddf42331a5a065e0e557443a3af7f"
+        }
+      },
+      "cyclesPerCallChange": {
+        "batchC": 0.002271,
+        "viewC": -0.015928,
+        "checkedC": 0.025414,
+        "xlang": -0.117115,
+        "xlangToCheckedC": -0.141865,
+        "xlangToBatchC": -0.121139
+      },
+      "nsPerCallChange": {
+        "batchC": 0.002161,
+        "viewC": -0.013002,
+        "checkedC": 0.029129,
+        "xlang": -0.117238,
+        "xlangToCheckedC": -0.139738,
+        "xlangToBatchC": -0.121448
+      }
+    },
+    "static": {
+      "baseline": {
+        "nsPerCall": {
+          "batchC": 2.4875,
+          "viewC": 184.014844,
+          "checkedC": 271.888281,
+          "xlang": 3.325,
+          "xlangToCheckedC": 0.012295,
+          "xlangToBatchC": 1.334276
+        },
+        "cyclesPerCall": {
+          "batchC": 8.702422,
+          "viewC": 642.133516,
+          "checkedC": 947.995234,
+          "xlang": 11.625742,
+          "xlangToCheckedC": 0.012336,
+          "xlangToBatchC": 1.333365
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-static-baseline-00.log",
+              "sha256": "5c108284a52d3aa91b22ded993f118b29974273a705353cad8c1b869fc8f90ec"
+            },
+            "nsPerCall": {
+              "batchC": 2.485937,
+              "viewC": 183.328906,
+              "checkedC": 272.026562,
+              "xlang": 3.325,
+              "xlangToCheckedC": 0.012311,
+              "xlangToBatchC": 1.335637
+            },
+            "cyclesPerCall": {
+              "batchC": 8.695586,
+              "viewC": 635.910898,
+              "checkedC": 947.455195,
+              "xlang": 11.623828,
+              "xlangToCheckedC": 0.012372,
+              "xlangToBatchC": 1.335881
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-static-baseline-03.log",
+              "sha256": "591d6041d70e7b7e3b4cf72e0d94c6eebb39840c6dd4c01bda1d1d71d6ddc219"
+            },
+            "nsPerCall": {
+              "batchC": 2.575781,
+              "viewC": 181.545313,
+              "checkedC": 279.8125,
+              "xlang": 3.324219,
+              "xlangToCheckedC": 0.012138,
+              "xlangToBatchC": 1.288805
+            },
+            "cyclesPerCall": {
+              "batchC": 8.892187,
+              "viewC": 632.759805,
+              "checkedC": 970.128359,
+              "xlang": 11.621914,
+              "xlangToCheckedC": 0.012153,
+              "xlangToBatchC": 1.305036
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-static-baseline-05.log",
+              "sha256": "d54dbc5474768832d84fc2aaa6ce155ab4585176e8659ced50fe5dcc84fc4d5d"
+            },
+            "nsPerCall": {
+              "batchC": 2.491406,
+              "viewC": 184.904687,
+              "checkedC": 266.717188,
+              "xlang": 3.33125,
+              "xlangToCheckedC": 0.012717,
+              "xlangToBatchC": 1.335217
+            },
+            "cyclesPerCall": {
+              "batchC": 8.718555,
+              "viewC": 645.771875,
+              "checkedC": 923.131562,
+              "xlang": 11.647617,
+              "xlangToCheckedC": 0.012735,
+              "xlangToBatchC": 1.334486
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-static-baseline-06.log",
+              "sha256": "46915372e96e40b7a439a32a7526d0a03849f8b8ed5f5bf8f7cdf5aed63d52e3"
+            },
+            "nsPerCall": {
+              "batchC": 2.4875,
+              "viewC": 188.569531,
+              "checkedC": 272.321094,
+              "xlang": 3.328125,
+              "xlangToCheckedC": 0.012207,
+              "xlangToBatchC": 1.334172
+            },
+            "cyclesPerCall": {
+              "batchC": 8.703516,
+              "viewC": 658.482891,
+              "checkedC": 950.295117,
+              "xlang": 11.633672,
+              "xlangToCheckedC": 0.012229,
+              "xlangToBatchC": 1.334088
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-static-baseline-08.log",
+              "sha256": "a450efdf5cd98e99f3e7c1178824bb90172748263e9a4d86a7a7238546871ae5"
+            },
+            "nsPerCall": {
+              "batchC": 2.488281,
+              "viewC": 183.24375,
+              "checkedC": 269.790625,
+              "xlang": 3.321875,
+              "xlangToCheckedC": 0.012295,
+              "xlangToBatchC": 1.33438
+            },
+            "cyclesPerCall": {
+              "batchC": 8.700781,
+              "viewC": 639.877383,
+              "checkedC": 942.208203,
+              "xlang": 11.612344,
+              "xlangToCheckedC": 0.01231,
+              "xlangToBatchC": 1.333909
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-static-baseline-11.log",
+              "sha256": "87173c60137e18df770789b6e9fea038d4da0f376a66a3c112d529581439fe48"
+            },
+            "nsPerCall": {
+              "batchC": 2.486719,
+              "viewC": 185.28125,
+              "checkedC": 274.646094,
+              "xlang": 3.327344,
+              "xlangToCheckedC": 0.012393,
+              "xlangToBatchC": 1.331865
+            },
+            "cyclesPerCall": {
+              "batchC": 8.698047,
+              "viewC": 647.070703,
+              "checkedC": 959.170898,
+              "xlang": 11.633398,
+              "xlangToCheckedC": 0.01241,
+              "xlangToBatchC": 1.331549
+            }
+          }
+        ],
+        "executable": {
+          "path": "F:/xlang-validation/xge-inline-cleanup-poll-20261205/paint-static-candidate.exe",
+          "sha256": "d64449642e099581c470a48a332498a07da4ee8017799ec8b2b49768e61c0c3c"
+        },
+        "generatedC": {
+          "path": "F:/xlang-validation/xge-inline-cleanup-poll-20261205/paint-static-candidate.temps/module.c",
+          "sha256": "02f266e0215305fb7c449b62e9386690975935247e722e858b0a82217ac631da"
+        }
+      },
+      "candidate": {
+        "nsPerCall": {
+          "batchC": 2.486719,
+          "viewC": 168.6,
+          "checkedC": 247.201562,
+          "xlang": 3.328125,
+          "xlangToCheckedC": 0.013609,
+          "xlangToBatchC": 1.336575
+        },
+        "cyclesPerCall": {
+          "batchC": 8.697773,
+          "viewC": 587.513828,
+          "checkedC": 858.498867,
+          "xlang": 11.633125,
+          "xlangToCheckedC": 0.013639,
+          "xlangToBatchC": 1.33548
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-static-candidate-01.log",
+              "sha256": "d4ac2416344f56cdd8ae4d60394680947a129598801d0c5bdcc162ef69d11bb9"
+            },
+            "nsPerCall": {
+              "batchC": 2.485156,
+              "viewC": 168.801562,
+              "checkedC": 247.988281,
+              "xlang": 3.341406,
+              "xlangToCheckedC": 0.013496,
+              "xlangToBatchC": 1.340353
+            },
+            "cyclesPerCall": {
+              "batchC": 8.692031,
+              "viewC": 589.506094,
+              "checkedC": 861.028164,
+              "xlang": 11.688633,
+              "xlangToCheckedC": 0.013561,
+              "xlangToBatchC": 1.340811
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-static-candidate-02.log",
+              "sha256": "abf725ed43b926f9325ad23026e5ef2ca63527a626cb90d1d328049f456b7b14"
+            },
+            "nsPerCall": {
+              "batchC": 2.485937,
+              "viewC": 168.060156,
+              "checkedC": 245.275,
+              "xlang": 3.325781,
+              "xlangToCheckedC": 0.01379,
+              "xlangToBatchC": 1.337736
+            },
+            "cyclesPerCall": {
+              "batchC": 8.6975,
+              "viewC": 586.666992,
+              "checkedC": 853.031484,
+              "xlang": 11.62957,
+              "xlangToCheckedC": 0.0138,
+              "xlangToBatchC": 1.338392
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-static-candidate-04.log",
+              "sha256": "0dcf00cc5143e49f06197b6e9a7c208ba3d4ca831a30ccaabe038cf6d660c5ca"
+            },
+            "nsPerCall": {
+              "batchC": 2.729687,
+              "viewC": 168.427344,
+              "checkedC": 244.963281,
+              "xlang": 3.324219,
+              "xlangToCheckedC": 0.013755,
+              "xlangToBatchC": 1.333961
+            },
+            "cyclesPerCall": {
+              "batchC": 9.537773,
+              "viewC": 587.853711,
+              "checkedC": 855.487766,
+              "xlang": 11.620547,
+              "xlangToCheckedC": 0.013759,
+              "xlangToBatchC": 1.333437
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-static-candidate-07.log",
+              "sha256": "14253d88aa93f4cf66be5c60829a1d6770710e724e96d66f6bb50d6ee74d2cfb"
+            },
+            "nsPerCall": {
+              "batchC": 2.499219,
+              "viewC": 171.353906,
+              "checkedC": 245.875781,
+              "xlang": 3.327344,
+              "xlangToCheckedC": 0.013714,
+              "xlangToBatchC": 1.334169
+            },
+            "cyclesPerCall": {
+              "batchC": 8.751641,
+              "viewC": 596.666328,
+              "checkedC": 855.53207,
+              "xlang": 11.633672,
+              "xlangToCheckedC": 0.013716,
+              "xlangToBatchC": 1.33281
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-static-candidate-09.log",
+              "sha256": "f98ef95db6f3b9b7e4de606e9a281c3f70f586d1f4f3d90b2dd07c1cf16b3967"
+            },
+            "nsPerCall": {
+              "batchC": 2.4875,
+              "viewC": 166.485938,
+              "checkedC": 245.877344,
+              "xlang": 3.319531,
+              "xlangToCheckedC": 0.013597,
+              "xlangToBatchC": 1.333752
+            },
+            "cyclesPerCall": {
+              "batchC": 8.700234,
+              "viewC": 581.384453,
+              "checkedC": 858.474258,
+              "xlang": 11.604688,
+              "xlangToCheckedC": 0.013623,
+              "xlangToBatchC": 1.332956
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-static-candidate-10.log",
+              "sha256": "c732b6d610ca2d41ddf5c96e1c51b98ff619efb4838d36cbb48b8a25c780443e"
+            },
+            "nsPerCall": {
+              "batchC": 2.485937,
+              "viewC": 168.871875,
+              "checkedC": 248.453906,
+              "xlang": 3.329687,
+              "xlangToCheckedC": 0.013654,
+              "xlangToBatchC": 1.337308
+            },
+            "cyclesPerCall": {
+              "batchC": 8.692305,
+              "viewC": 589.832578,
+              "checkedC": 865.179766,
+              "xlang": 11.639688,
+              "xlangToCheckedC": 0.013663,
+              "xlangToBatchC": 1.336768
+            }
+          }
+        ],
+        "executable": {
+          "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-static-candidate.exe",
+          "sha256": "1523ff590254a4d73ff30008480ed8c726a7f180e2eaad84b4f56756b0623b9a"
+        },
+        "generatedC": {
+          "path": "F:/xlang-validation/xge-retained-read-policy-20261205/paint-static-candidate.temps/module.c",
+          "sha256": "02f266e0215305fb7c449b62e9386690975935247e722e858b0a82217ac631da"
+        }
+      },
+      "cyclesPerCallChange": {
+        "batchC": -0.000534,
+        "viewC": -0.08506,
+        "checkedC": -0.094406,
+        "xlang": 0.000635,
+        "xlangToCheckedC": 0.105626,
+        "xlangToBatchC": 0.001586
+      },
+      "nsPerCallChange": {
+        "batchC": -0.000314,
+        "viewC": -0.08377,
+        "checkedC": -0.090797,
+        "xlang": 0.00094,
+        "xlangToCheckedC": 0.106873,
+        "xlangToBatchC": 0.001723
+      }
+    }
+  },
+  "checks": {
+    "forward-jit": {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/forward-jit.log",
+      "sha256": "bb52c11f098fd9ea2ebf345edb27ca0766117ce55b32fb028d0e5068b1850213"
+    },
+    "forward-dynamic": {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/forward-dynamic.log",
+      "sha256": "9dd1b9922a2ed93bcefcdf055a290bf311bfe426f5516b53cf46eae7b272c1e3"
+    },
+    "projection-jit": {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/projection-jit.log",
+      "sha256": "799670bb5051f80a6bf56a04ff6fd63457d6559e8795fccdd079e109a58503fd"
+    },
+    "projection-dynamic": {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/projection-dynamic.log",
+      "sha256": "3c7bea8ade9e3df850a7e0f129a837b15e0d4e417bf5505b673a49779c31f37f"
+    },
+    "frames-native-O0": {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/frames-native-O0.log",
+      "sha256": "97e451273eb289f964636e3b33e5581964a9b2a2b375500011c8aa24ba6d3498"
+    },
+    "frames-native-O2": {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/frames-native-O2.log",
+      "sha256": "97e451273eb289f964636e3b33e5581964a9b2a2b375500011c8aa24ba6d3498"
+    },
+    "xge-jit": {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/xge-jit.log",
+      "sha256": "503c140e2745434bdb2638649b9fd6559089942efc89d327d41e5ad31d8e54dd"
+    },
+    "xge-static": {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/xge-static.log",
+      "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+    },
+    "xge-dynamic": {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/xge-dynamic.log",
+      "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+    },
+    "main-contexts": {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/main-contexts/results.json",
+      "sha256": "cc917ba290bb9f1566305659c215efe11ed477de588ba72cce5e04001a0bfd43"
+    },
+    "main-factories": {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/main-factories/results.json",
+      "sha256": "09ec55e5e55d7c3036b17cd695df2e6dc7d7bef197644388bf3029c3bafba300"
+    },
+    "linux-contexts": {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/linux-contexts/results.json",
+      "sha256": "63e525e2da066b25fe17a717d2eaac8b1ea7ebf8585cbaef731f711e192a22da"
+    }
+  }
+}

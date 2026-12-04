@@ -32,6 +32,7 @@ struct XL6_ForeignView {
     uint64 thread;
     const void* claim;
     bool prepared, cleared, binding, watched, unadopted, closeRequested, closeRequesting;
+    bool retainableRead; /* Immutable after the root or child is published. */
     void* raw;
     void* identity;
     XL6_ForeignView* owner;
@@ -271,6 +272,9 @@ static bool viewDomainValid(const XL6_OwnershipDomainV1* domain)
 /* No allocation or user operation: publish the one actual native-owner pin. */
 static void viewPublishReservedRoot(XL6_ForeignView* view,void* raw)
 {
+    const XL6_ForeignViewDescriptorV1* descriptor=&view->descriptor;
+    view->retainableRead=view->thread && !view->nativeDomain && !descriptor->flags &&
+        !descriptor->CallBegin && !descriptor->CallEnd && !descriptor->Watch && !descriptor->RequestClose;
     xrtownershipscope mutation={0};viewMutationBegin(&mutation);
     view->raw=raw;view->identity=raw;xrtAtomic32Store(&view->nativeLive,1,XMEMORY_RELEASE);
     if(!viewHold(view))abort();
@@ -505,6 +509,8 @@ XL6_ForeignView* xl6ForeignViewBorrowChildV1(const void* identity,XL6_ForeignVie
         }
     }
     view->owner=root;
+    view->retainableRead=observationOnly && root->thread && !root->nativeDomain &&
+        (root->descriptor.flags&XL6_FOREIGN_VIEW_RETAINABLE_READ_SCOPE);
     xrtownershipscope mutation={0}; viewMutationBegin(&mutation);
     bool added=xrtMapSet(&root->directory,viewKey(&raw),&view);
     viewMutationEnd(&mutation);
@@ -893,16 +899,6 @@ bool xl6ForeignViewCallEndV1(XL6_ForeignViewCallV1* scope)
     return viewPublish(xl6ErrorScopeEnd(&errors));
 }
 
-static bool viewCanRetainReadCall(const XL6_ForeignViewCallV1* scope)
-{
-    const XL6_ForeignView* root=scope->root;
-    if (!root->thread || root->nativeDomain) return false;
-    if (scope->view==root)
-        return !root->descriptor.flags && !root->descriptor.CallBegin &&
-            !root->descriptor.CallEnd && !root->descriptor.Watch && !root->descriptor.RequestClose;
-    return (root->descriptor.flags&XL6_FOREIGN_VIEW_RETAINABLE_READ_SCOPE) && viewObservationOnly(scope->view);
-}
-
 /* The resident queue head stays aligned and live. Use the same acquire
  * ordering as the generated read loop. TinyCC does not inline C functions. */
 #if defined(__TINYC__) && defined(__x86_64__)
@@ -942,7 +938,7 @@ xl6_error_result xl6ForeignViewReadLoopStepV1(XL6_ForeignViewCallV1* scope,xl6_e
     /* Restoring an incoming diagnostic can run a handler at this boundary.
      * Finish the pin first so the handler can invalidate it normally. */
     if (scope->self && !errors->failed && !errors->previous_diagnostic && !xrtGetError() &&
-        viewCanRetainReadCall(scope) && (scope->view==scope->root ||
+        scope->view->retainableRead && (scope->view==scope->root ||
         (scope->view->watched && scope->raw==scope->view->raw)) && !VIEW_READ_LOOP_PENDING())
         return xl6ErrorScopeEnd(errors);
 
@@ -963,7 +959,7 @@ xl6_error_result xl6ForeignViewReadLoopFinishV2(XL6_ForeignViewCallV1* scope,int
 void xl6ForeignViewReadLoopLeaveV1(XL6_ForeignViewCallV1* scope)
 {
     if (!scope->self) return;
-    if (scope->self!=scope || !viewCanRetainReadCall(scope)) abort();
+    if (scope->self!=scope || !scope->view->retainableRead) abort();
     /* The last call already polled both safe-point queues. Only the compiler's
      * own pin remains. Its external owner is live until after this edge. */
     XL6_ForeignView* root=scope->root;
