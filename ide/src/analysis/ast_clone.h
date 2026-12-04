@@ -91,6 +91,10 @@ XL6_AstNode* xlsAstCloneFactTrees(const XL6_AstNode* input,const xls_ast_clone_o
  * separately. No implicit retry or transform/source-contract changes. */
 XL6_AstNode* xlsAstCloneInStorage(const XL6_AstNode* input,const xls_ast_clone_options* options,
     xls_ast_storage* storage,size_t extraPoolBytes,size_t* bytes);
+/* For source-dropping syntax copies with the original source-tree attachment
+ * order. The caller pins a source owned by its unfinished private tree. */
+XL6_AstNode* xlsAstCloneSyntax(const XL6_AstNode* input,const xls_ast_clone_options* options,
+    xls_ast_storage* storage,size_t extraPoolBytes,XL6_AstSource* syntaxSource,size_t* bytes);
 /* Preserve existing type aliases (up to 256 per clone) in one pinned finalized
  * function with a validated, bounded tree shape. The caller has excluded
  * writes to its types. The transform projects one fixed position per input

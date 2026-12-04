@@ -71,6 +71,41 @@ static int batch(void)
  for(uint64 i=1;i<=operations;++i){allocation.failAt=i;allocation.recording=1;xrtAtomic64Store(&allocation.calls,0,XMEMORY_RELAXED);xlsAstMaterializeBegin(&outer,SIZE_MAX);a=xlsAstMaterialize(input,NULL,NULL);xlsAstMaterializeEnd(&outer,&work);allocation.recording=0;CHECK(a && equal(input,a,1) && work.poolFallbacks && work.heapCopies==1);xl6AstFree(a);CHECK(live()==baseline);}
  allocation.failAt=0;printf("Materialization backing failures=%llu,heap fallback complete and balanced\n",(unsigned long long)operations);xl6AstFree(input);return 1;
 }
+static int syntaxSourcePlacement(void)
+{
+ XL6_AstNode* input=xl6AstNew(XL6_AST_MODULE,NULL);
+ XL6_AstNode* child=xl6AstNew(XL6_AST_NAME,NULL);
+ XL6_AstNode* owner=xl6AstNew(XL6_AST_MODULE,NULL);
+ CHECK(input && child && owner);
+ xl6AstAddChild(input,child);
+ child->inferredType=xl6AstNew(XL6_AST_TYPE,NULL);
+ child->semanticDeclaredType=xl6AstNew(XL6_AST_TYPE,NULL);
+ CHECK(input->childCount==1 && child->inferredType && child->semanticDeclaredType);
+ child->semanticDeclaredType->inferredType=xl6AstNew(XL6_AST_TYPE,NULL);
+ CHECK(child->semanticDeclaredType->inferredType && xl6AstSetSourceTree(input,"/syntax-cache.xl"));
+ const xls_ast_clone_options options={.dropSources=1};
+ XL6_AstNode* ordinary=xlsAstClone(input,&options,NULL);
+ CHECK(ordinary && xl6AstSetSourceTree(ordinary,"/placed.xl") && xl6AstSetSourceTree(owner,"/placed.xl"));
+ ordinary->source->completionQuery=owner->source->completionQuery=1;
+ ordinary->source->completionStart=owner->source->completionStart=3;
+ ordinary->source->completionEnd=owner->source->completionEnd=5;
+ for(size_t i=0;i<2;++i){
+  xls_ast_materialize_scope scope;
+  xlsAstMaterializeBegin(&scope,i ? SIZE_MAX : 0);
+  XL6_AstNode* copy=xlsAstMaterializeSyntax(input,&options,owner->source);
+  CHECK(copy && copy->source==owner->source && !!copy->xlsStorage==i && equal(ordinary,copy,1));
+  xl6AstFree(copy);
+  xlsAstMaterializeEnd(&scope,NULL);
+  CHECK(owner->source->references==1);
+ }
+ const xls_ast_clone_options tiny={.bytes=sizeof(*input)+1,.dropSources=1};
+ CHECK(!xlsAstMaterializeSyntax(input,&tiny,owner->source) && owner->source->references==1);
+ XL6_AstNode* copy=xlsAstMaterializeSyntax(input,&options,owner->source);
+ CHECK(copy);
+ xl6AstFree(owner);
+ CHECK(equal(ordinary,copy,1));
+ xl6AstFree(copy);xl6AstFree(ordinary);xl6AstFree(input);return 1;
+}
 static int syntaxCases(void)
 {
  const char* source="func stable(int value) as int\n return value+1\nend\nfunc main(...) as int\n return stable(7)\nend\n";
@@ -117,7 +152,7 @@ static int completion(void)
  }
  CHECK(held && xlsSemanticCompletionAst(held) && xlsSemanticCompletionMaterializationWork(held).nodes);char* json=xlsSemanticCompletionJson(held,NULL);CHECK(json);xlsSemanticStringFree(json);xlsSemanticCompletionDestroy(held);xrtFree(path);return 1;
 }
-static int run(void){CHECK(batch());CHECK(syntaxCases());CHECK(syntaxAllocation());CHECK(concurrent());CHECK(completion());return 1;}
+static int run(void){CHECK(batch());CHECK(syntaxSourcePlacement());CHECK(syntaxCases());CHECK(syntaxAllocation());CHECK(concurrent());CHECK(completion());return 1;}
 int main(void)
 {
  xrtAtomic64Init(&allocation.live,0);xrtAtomic64Init(&allocation.calls,0);xrtGetAllocator(&allocation.original);xallocator custom={&allocation,trackedAlloc,trackedRealloc,trackedFree};if(!xrtSetAllocator(&custom))return 1;xrtMemStatsEnable(true);if(!run())return 1;printf("analysis_ast_materialize_test passed: %u checks\n",checks);return 0;

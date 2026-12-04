@@ -9,6 +9,7 @@ typedef struct clone_context {
     xmap sources;
     const XL6_AstSource* lastSource;
     XL6_AstSource* lastSourceCopy;
+    XL6_AstSource* syntaxSource;
     size_t bytes;
     xls_ast_cursor_source_policy cursorPolicy;
     void* policyUser;
@@ -59,7 +60,14 @@ static char* duplicate(clone_context* c,const char* text)
 { return text && charge(c,strlen(text)+1) ? xrtStrDup(text) : NULL; }
 static int source(clone_context* c,const XL6_AstSource* in,XL6_AstNode* out)
 {
-    if(!in || c->options.dropSources) return 1;
+    if(c->options.dropSources){
+        if(c->syntaxSource){
+            if(c->syntaxSource->references==SIZE_MAX)return 0;
+            out->source=c->syntaxSource;++out->source->references;
+        }
+        return 1;
+    }
+    if(!in) return 1;
     /* Consecutive nodes usually come from the same file. Cache only admitted
      * mappings, using the source identity that also keys the clone's map. */
     if(in==c->lastSource) {
@@ -230,7 +238,14 @@ static XL6_AstNode* clone(clone_context* c,const XL6_AstNode* in,size_t depth)
         }
     }
     if(in->inferredType && !(out->inferredType=clone(c,in->inferredType,depth+1))) goto failed;
-    if(in->semanticDeclaredType && !(out->semanticDeclaredType=clone(c,in->semanticDeclaredType,depth+1))) goto failed;
+    if(in->semanticDeclaredType){
+        /* xl6AstSetSourceTree visits children and inferred types. A source
+         * replacement must leave declared-type subtrees source-free. */
+        XL6_AstSource* syntaxSource=c->syntaxSource;c->syntaxSource=NULL;
+        out->semanticDeclaredType=clone(c,in->semanticDeclaredType,depth+1);
+        c->syntaxSource=syntaxSource;
+        if(!out->semanticDeclaredType)goto failed;
+    }
     if(keySize && bareType(out) && out->semanticTypeId==in->semanticTypeId && out->semanticTypeAbiId==in->semanticTypeAbiId && c->leafWork.entries<64 && !shared){
         if(xrtMapSet(&c->leaves,(xbytesview){key,keySize},&out)){
             out->xlsLeafReferences=1;++c->leafWork.entries;c->leafWork.keyBytes+=keySize+sizeof(out);
@@ -294,12 +309,12 @@ XL6_AstNode* xlsAstCloneWithCursorSource(const XL6_AstNode* input,const xls_ast_
 XL6_AstNode* xlsAstClone(const XL6_AstNode* input,const xls_ast_clone_options* options,size_t* bytes)
 {return xlsAstCloneWithCursorSource(input,options,NULL,NULL,bytes);}
 static XL6_AstNode* cloneInStorage(const XL6_AstNode* input,const xls_ast_clone_options* options,
-    xls_ast_storage* storage,size_t extraPoolBytes,size_t* bytes,int finalized)
+    xls_ast_storage* storage,size_t extraPoolBytes,size_t* bytes,int finalized,XL6_AstSource* syntaxSource)
 {
     if(bytes)*bytes=0;
     if(!input)return NULL;
     clone_context context={.storage=storage,.logicalBudget=storage!=NULL,.poolStart=xlsAstStorageWork(storage).bytes,
-        .poolAllowance=extraPoolBytes,.finalized=finalized};
+        .poolAllowance=extraPoolBytes,.finalized=finalized,.syntaxSource=syntaxSource};
     if(options)context.options=*options;
     if(!xrtMapInit(&context.sources,sizeof(XL6_AstSource*)))return NULL;
     if(finalized && xrtMapInit(&context.trees,sizeof(clone_tree)))context.treeSharing=1;
@@ -311,11 +326,20 @@ XL6_AstNode* xlsAstCloneInStorage(const XL6_AstNode* input,const xls_ast_clone_o
     xls_ast_storage* storage,size_t extraPoolBytes,size_t* bytes)
 {
     if(!storage){if(bytes)*bytes=0;return NULL;}
-    return cloneInStorage(input,options,storage,extraPoolBytes,bytes,0);
+    return cloneInStorage(input,options,storage,extraPoolBytes,bytes,0,NULL);
+}
+XL6_AstNode* xlsAstCloneSyntax(const XL6_AstNode* input,const xls_ast_clone_options* options,
+    xls_ast_storage* storage,size_t extraPoolBytes,XL6_AstSource* syntaxSource,size_t* bytes)
+{
+    if(!syntaxSource || !syntaxSource->references || !options || !options->dropSources || options->targetSource){
+        if(bytes)*bytes=0;
+        return NULL;
+    }
+    return cloneInStorage(input,options,storage,extraPoolBytes,bytes,0,syntaxSource);
 }
 XL6_AstNode* xlsAstCloneFinalizedFunction(const XL6_AstNode* input,const xls_ast_clone_options* options,
     xls_ast_storage* storage,size_t extraPoolBytes,size_t* bytes)
 {
     if(options && options->targetSource){if(bytes)*bytes=0;return NULL;}
-    return cloneInStorage(input,options,storage,extraPoolBytes,bytes,1);
+    return cloneInStorage(input,options,storage,extraPoolBytes,bytes,1,NULL);
 }

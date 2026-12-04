@@ -380,16 +380,17 @@ static XL6_AstNode* materialize(const xls_syntax* s,int compilerPrivate)
 {
     xls_ast_clone_options rootOptions={.dropSources=1};
     XL6_AstNode* root=compilerPrivate ? xlsAstMaterialize(s->parse.root,&rootOptions,NULL) : copyNode(s->parse.root,NULL,0); int okay=root!=NULL;
+    if(okay && compilerPrivate) okay=attachSource(s,root);
     if(okay && s->units.Count) {
         root->children=xrtCalloc(s->units.Count,sizeof(*root->children)); okay=root->children!=NULL; root->childCapacity=s->units.Count;
     }
     for(size_t i=0;okay && i<s->units.Count;++i) {
         const placement* p=xrtArrayConstGet(&s->units,i);
         xls_ast_clone_options options={placeNode,(void*)p,0,1,NULL};
-        XL6_AstNode* node=compilerPrivate ? xlsAstMaterialize(p->unit->node,&options,NULL) : copyNode(p->unit->node,p,0);
+        XL6_AstNode* node=compilerPrivate ? xlsAstMaterializeSyntax(p->unit->node,&options,root->source) : copyNode(p->unit->node,p,0);
         if(!node) okay=0; else root->children[root->childCount++]=node;
     }
-    if(okay) okay=attachSource(s,root);
+    if(okay && !compilerPrivate) okay=attachSource(s,root);
     if(okay) return root;
     xl6AstFree(root); return NULL;
 }

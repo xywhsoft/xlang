@@ -44,14 +44,16 @@ void xlsAstMaterializeEnd(xls_ast_materialize_scope* scope,xls_ast_materialize_w
     xlsAstStorageUnpin(scope->storage);scope->storage=NULL;
 }
 static inline XL6_AstNode* copyInPool(const XL6_AstNode* input,const xls_ast_clone_options* options,
-    xls_ast_storage* storage,size_t allowance,size_t* bytes,int finalized)
+    xls_ast_storage* storage,size_t allowance,size_t* bytes,int finalized,XL6_AstSource* syntaxSource)
 {
+    if(syntaxSource)return xlsAstCloneSyntax(input,options,storage,allowance,syntaxSource,bytes);
     return finalized ? xlsAstCloneFinalizedFunction(input,options,storage,allowance,bytes) :
         (storage ? xlsAstCloneInStorage(input,options,storage,allowance,bytes) : xlsAstClone(input,options,bytes));
 }
-static XL6_AstNode* materialize(const XL6_AstNode* input,const xls_ast_clone_options* options,size_t* bytes,int finalized)
+static XL6_AstNode* materialize(const XL6_AstNode* input,const xls_ast_clone_options* options,
+    size_t* bytes,int finalized,XL6_AstSource* syntaxSource)
 {
-    if(!active)return copyInPool(input,options,NULL,0,bytes,finalized);
+    if(!active)return copyInPool(input,options,NULL,0,bytes,finalized,syntaxSource);
     ++active->work.calls;
     if(active->limit && input){
         if(separatePool(input)){
@@ -61,22 +63,25 @@ static XL6_AstNode* materialize(const XL6_AstNode* input,const xls_ast_clone_opt
              * remaining node lifetime, independent of sibling copies. */
             xls_ast_materialize_scope tree;xlsAstMaterializeBegin(&tree,xlsAstMaterializeBudget());
             tree.storage=xlsAstStorageCreate(xlsAstMaterializeBudget());
-            XL6_AstNode* root=tree.storage ? copyInPool(input,options,tree.storage,xlsAstMaterializeBudget(),bytes,finalized) : NULL;
+            XL6_AstNode* root=tree.storage ? copyInPool(input,options,tree.storage,xlsAstMaterializeBudget(),bytes,finalized,syntaxSource) : NULL;
             if(root)++tree.work.pooledCopies;else ++tree.work.poolFallbacks;
             xlsAstMaterializeEnd(&tree,NULL);
             if(root)return root;
         }else{
             if(!active->storage)active->storage=xlsAstStorageCreate(xlsAstMaterializeBudget());
             if(active->storage){
-                XL6_AstNode* root=copyInPool(input,options,active->storage,xlsAstMaterializeBudget(),bytes,finalized);
+                XL6_AstNode* root=copyInPool(input,options,active->storage,xlsAstMaterializeBudget(),bytes,finalized,syntaxSource);
                 if(root){++active->work.pooledCopies;return root;}
             }
             ++active->work.poolFallbacks;
         }
     }
-    XL6_AstNode* root=copyInPool(input,options,NULL,0,bytes,finalized);if(root)++active->work.heapCopies;return root;
+    XL6_AstNode* root=copyInPool(input,options,NULL,0,bytes,finalized,syntaxSource);if(root)++active->work.heapCopies;return root;
 }
 XL6_AstNode* xlsAstMaterialize(const XL6_AstNode* input,const xls_ast_clone_options* options,size_t* bytes)
-{return materialize(input,options,bytes,0);}
+{return materialize(input,options,bytes,0,NULL);}
+XL6_AstNode* xlsAstMaterializeSyntax(const XL6_AstNode* input,const xls_ast_clone_options* options,
+    XL6_AstSource* syntaxSource)
+{return materialize(input,options,NULL,0,syntaxSource);}
 XL6_AstNode* xlsAstMaterializeFinalizedFunction(const XL6_AstNode* input,const xls_ast_clone_options* options,size_t* bytes)
-{return materialize(input,options,bytes,1);}
+{return materialize(input,options,bytes,1,NULL);}

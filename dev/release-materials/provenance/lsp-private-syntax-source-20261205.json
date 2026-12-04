@@ -1,0 +1,245 @@
+{
+  "schema": 1,
+  "status": "verified-source-stage",
+  "releaseStatus": "performance-pending",
+  "scope": "Attach the private source directly during syntax materialization. Preserve source mapping and lifetime of each prior edge, including the excluded declared-type branch.",
+  "isolation": "Stock and candidate replace only ast_clone.o, ast_materialize.o, and syntax.o with matched frontend inputs. Tests use root release dependencies. The direct timing harness measures private syntax copy before AST destruction.",
+  "platforms": {
+    "win_x64": {
+      "stockSha256": "50afa3a355fe65de2cb594316eafaa65fdc85a53fccf8f28d314b693b346f66b",
+      "candidateSha256": "ae186f99e2502d97a1f8b43d85c1221ada1b15846017e763502ccac9b49c0a66",
+      "nativeChecks": {
+        "analysis_ast_clone_test": 1591,
+        "analysis_ast_materialize_test": 1389,
+        "analysis_completion_session_test": 1389,
+        "analysis_cursor_syntax_test": 2306,
+        "analysis_incremental_check_test": 3062,
+        "analysis_incremental_syntax_test": 1181
+      },
+      "protocolSuites": [
+        "completion_import_errors",
+        "cursor_syntax",
+        "imported_cursor_syntax",
+        "incremental",
+        "module_semantics",
+        "native_analysis",
+        "native_completion"
+      ],
+      "pinned": 256,
+      "ticks": "thread cycles",
+      "workloads": {
+        "512-1": {
+          "count": 512,
+          "pooled": true,
+          "pairs": 12,
+          "samples": 384,
+          "nodes": 97840,
+          "sourceRefs": 97840,
+          "declarations": 515,
+          "measurements": {
+            "ms": {
+              "stock": 66.4497,
+              "candidate": 58.84455,
+              "delta": -8.434825000000004,
+              "changePercent": -12.397788818874883,
+              "improvements": 10
+            },
+            "ticks": {
+              "stock": 196587492.5,
+              "candidate": 178103065.0,
+              "delta": -20145370.0,
+              "changePercent": -10.236698574823194,
+              "improvements": 11
+            }
+          }
+        },
+        "32-1": {
+          "count": 32,
+          "pooled": true,
+          "pairs": 12,
+          "samples": 384,
+          "nodes": 6160,
+          "sourceRefs": 6160,
+          "declarations": 35,
+          "measurements": {
+            "ms": {
+              "stock": 2.5176499999999997,
+              "candidate": 2.3061249999999998,
+              "delta": -0.18442500000000028,
+              "changePercent": -7.687999301132498,
+              "improvements": 9
+            },
+            "ticks": {
+              "stock": 8283537.5,
+              "candidate": 7620375.0,
+              "delta": -624653.75,
+              "changePercent": -7.4730789036481395,
+              "improvements": 11
+            }
+          }
+        },
+        "512-0": {
+          "count": 512,
+          "pooled": false,
+          "pairs": 12,
+          "samples": 384,
+          "nodes": 0,
+          "sourceRefs": 97840,
+          "declarations": 515,
+          "measurements": {
+            "ms": {
+              "stock": 39.572675000000004,
+              "candidate": 32.71505,
+              "delta": -8.198800000000004,
+              "changePercent": -21.07245124632618,
+              "improvements": 11
+            },
+            "ticks": {
+              "stock": 133588166.25,
+              "candidate": 112799373.75,
+              "delta": -26959651.25,
+              "changePercent": -20.1150792348133,
+              "improvements": 11
+            }
+          }
+        }
+      },
+      "artifacts": {
+        "build": {
+          "path": "F:\\CodexTestData\\xlang-lsp-0423-private-syntax-source-win\\build-result.json",
+          "sha256": "769177092bd1d48efe5e676f9dfcac610a2533639503d85c7ed4a662332184c0"
+        },
+        "copy": {
+          "path": "F:\\CodexTestData\\xlang-lsp-0424-private-syntax-copy-win\\summary.json",
+          "sha256": "a8d88c0f5cd979add4a21ad551444dffff9e3b80e5b32e5f945db8038019274b"
+        },
+        "protocol": {
+          "path": "F:\\CodexTestData\\xlang-lsp-0424-private-syntax-protocol-win\\summary.json",
+          "sha256": "7dd75e09d1808825bd8e15a32de085f8487fae6963ea0ea6fae8f7bdfa660830"
+        }
+      }
+    },
+    "linux_x64": {
+      "stockSha256": "19d7a3ae0ba9fd75db9e238016154de403ad75588ebacca93766199481e9e577",
+      "candidateSha256": "d507204e7a15904f2c945d7135083e4fde289acdb5d921d57bfb42d181e84328",
+      "nativeChecks": {
+        "analysis_ast_clone_test": 1591,
+        "analysis_ast_materialize_test": 1389,
+        "analysis_incremental_syntax_test": 1181,
+        "analysis_cursor_syntax_test": 2306,
+        "analysis_incremental_check_test": 3062,
+        "analysis_completion_session_test": 1389
+      },
+      "protocolSuites": [
+        "completion_import_errors",
+        "cursor_syntax",
+        "imported_cursor_syntax",
+        "incremental",
+        "module_semantics",
+        "native_analysis",
+        "native_completion"
+      ],
+      "pinned": [
+        8
+      ],
+      "ticks": "thread CPU nanoseconds",
+      "workloads": {
+        "512-1": {
+          "count": 512,
+          "pooled": true,
+          "pairs": 12,
+          "samples": 384,
+          "nodes": 97840,
+          "sourceRefs": 97840,
+          "declarations": 515,
+          "measurements": {
+            "ms": {
+              "stock": 32.325250000000004,
+              "candidate": 28.00905,
+              "delta": -4.2168005000000015,
+              "changePercent": -12.943742498932814,
+              "improvements": 12
+            },
+            "ticks": {
+              "stock": 32277500.0,
+              "candidate": 27991025.0,
+              "delta": -4230450.0,
+              "changePercent": -12.998173919179095,
+              "improvements": 12
+            }
+          }
+        },
+        "32-1": {
+          "count": 32,
+          "pooled": true,
+          "pairs": 12,
+          "samples": 384,
+          "nodes": 6160,
+          "sourceRefs": 6160,
+          "declarations": 35,
+          "measurements": {
+            "ms": {
+              "stock": 1.2481499999999999,
+              "candidate": 1.477075,
+              "delta": 0.036274999999999946,
+              "changePercent": 2.3750016240592586,
+              "improvements": 5
+            },
+            "ticks": {
+              "stock": 1245775.0,
+              "candidate": 1470725.0,
+              "delta": 23550.0,
+              "changePercent": 1.5689835456603962,
+              "improvements": 5
+            }
+          }
+        },
+        "512-0": {
+          "count": 512,
+          "pooled": false,
+          "pairs": 12,
+          "samples": 384,
+          "nodes": 0,
+          "sourceRefs": 97840,
+          "declarations": 515,
+          "measurements": {
+            "ms": {
+              "stock": 63.7384495,
+              "candidate": 51.458249249999994,
+              "delta": -11.63259975,
+              "changePercent": -18.487537511677697,
+              "improvements": 12
+            },
+            "ticks": {
+              "stock": 63662050.0,
+              "candidate": 51391325.0,
+              "delta": -11727725.0,
+              "changePercent": -18.934690494089153,
+              "improvements": 12
+            }
+          }
+        }
+      },
+      "artifacts": {
+        "build": {
+          "path": "/var/tmp/xlang-lsp-0423-private-syntax-source-linux/build-result.json",
+          "sha256": "5760957690431d62358b0dedc5214caba363aa260a7341a6b64c2fbde5a638ba"
+        },
+        "copy": {
+          "path": "/var/tmp/xlang-lsp-0424-private-syntax-copy-linux/summary.json",
+          "sha256": "5dcb5a9d1b72f73cd42d9da74e0058341c862d9047c982e10725d7eb2579e94f"
+        },
+        "protocol": {
+          "path": "/var/tmp/xlang-lsp-0424-private-syntax-protocol-linux/summary.json",
+          "sha256": "2cccd669edd167051ec5d717f9927b28814c42df941a230d9e6de1fb13f8fb71"
+        }
+      }
+    }
+  },
+  "observations": [
+    "On the 512-function pooled copy the node and source reference counts are both 97840 throughout.",
+    "The Linux 32-function pooled case did not show the same speedup, with a paired median of about 2.4 percent higher wall time.",
+    "The copy benchmark excludes parsing, semantic and IR analysis, transport, and AST destruction.",
+    "The existing runtime binaries and the formal release decision are external to this source stage."
+  ]
+}
