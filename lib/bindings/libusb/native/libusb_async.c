@@ -15,7 +15,25 @@ typedef struct {
 
 typedef struct {
     Device *device;
+    atomic_uint refs;
+    uint32_t count;
+    int endpoint_count;
+    unsigned char endpoints[];
+} BulkStreams;
+
+typedef struct {
+    Device *device;
+    atomic_uint refs;
+    atomic_int access;
+    unsigned char *buffer;
+    size_t size;
+} DeviceMemory;
+
+typedef struct {
+    Device *device;
     struct libusb_transfer *native;
+    BulkStreams *streams;
+    DeviceMemory *memory;
     unsigned char *buffer;
     unsigned char *payload;
     size_t capacity;
@@ -35,11 +53,78 @@ static void drop_notification(const Notification *notification)
         notification->owner.Drop(notification->owner.reference.Data);
 }
 
+static int free_streams(BulkStreams *streams)
+{
+    return libusb_free_streams(streams->device->native, streams->endpoints, streams->endpoint_count);
+}
+
+static void destroy_streams(BulkStreams *streams)
+{
+    xl_usb_device_close(streams->device);
+    free(streams);
+}
+
+static void release_streams(BulkStreams *streams)
+{
+    if (atomic_fetch_sub_explicit(&streams->refs, 1, memory_order_acq_rel) != 1) return;
+    free_streams(streams);
+    destroy_streams(streams);
+}
+
+static int free_memory(DeviceMemory *memory)
+{
+    return libusb_dev_mem_free(memory->device->native, memory->buffer, memory->size);
+}
+
+static void destroy_memory(DeviceMemory *memory)
+{
+    xl_usb_device_close(memory->device);
+    free(memory);
+}
+
+static void release_memory(DeviceMemory *memory)
+{
+    if (atomic_fetch_sub_explicit(&memory->refs, 1, memory_order_acq_rel) != 1) return;
+    free_memory(memory);
+    destroy_memory(memory);
+}
+
+/* -1 reserves the allocation for a CPU copy, otherwise count submitted transfers. */
+static int begin_memory_copy(DeviceMemory *memory)
+{
+    int idle = 0;
+    return atomic_compare_exchange_strong_explicit(&memory->access, &idle, -1,
+                                                    memory_order_acquire, memory_order_relaxed);
+}
+
+static void end_memory_copy(DeviceMemory *memory)
+{
+    atomic_store_explicit(&memory->access, 0, memory_order_release);
+}
+
+static int begin_memory_transfer(DeviceMemory *memory)
+{
+    int active = atomic_load_explicit(&memory->access, memory_order_relaxed);
+    while (active >= 0 && active < INT_MAX) {
+        if (atomic_compare_exchange_weak_explicit(&memory->access, &active, active + 1,
+                                                  memory_order_acq_rel, memory_order_relaxed))
+            return 1;
+    }
+    return 0;
+}
+
+static void end_memory_transfer(DeviceMemory *memory)
+{
+    atomic_fetch_sub_explicit(&memory->access, 1, memory_order_acq_rel);
+}
+
 static void release_transfer(AsyncTransfer *transfer)
 {
     if (atomic_fetch_sub_explicit(&transfer->refs, 1, memory_order_acq_rel) != 1) return;
     libusb_free_transfer(transfer->native);
-    free(transfer->buffer);
+    if (transfer->memory) release_memory(transfer->memory);
+    else free(transfer->buffer);
+    if (transfer->streams) release_streams(transfer->streams);
     xl_usb_device_close(transfer->device);
     free(transfer);
 }
@@ -51,6 +136,7 @@ static void LIBUSB_CALL completed(struct libusb_transfer *native)
     transfer->notification = (Notification){0};
     const int status = native->status;
     const int actual = native->actual_length;
+    if (transfer->memory) end_memory_transfer(transfer->memory);
     atomic_store_explicit(&transfer->state, USB_COMPLETE, memory_order_release);
     const Usb *previous = xl_usb_transfer_callback_context;
     xl_usb_transfer_callback_context = transfer->device->owner;
@@ -178,6 +264,214 @@ XL_USB_API void *xl_usb_async_iso(void *handle, uint8_t endpoint, const int *pac
     return transfer;
 }
 
+XL_USB_API void xl_usb_alloc_streams(void *handle, uint32_t count, const char *endpoints,
+                                    size_t endpoint_count, int *status, void **result)
+{
+    Device *device = handle;
+    *result = NULL;
+    *status = LIBUSB_ERROR_INVALID_PARAM;
+    if (!count || !endpoint_count || endpoint_count > 30) return;
+    uint32_t seen = 0;
+    for (size_t i = 0; i < endpoint_count; ++i) {
+        const unsigned char endpoint = (unsigned char)endpoints[i];
+        const unsigned number = endpoint & LIBUSB_ENDPOINT_ADDRESS_MASK;
+        if (!number || (endpoint & 0x70)) return;
+        const uint32_t bit = UINT32_C(1) << (number + ((endpoint & LIBUSB_ENDPOINT_IN) ? 16 : 0));
+        if (seen & bit) return;
+        seen |= bit;
+    }
+    BulkStreams *streams = malloc(sizeof(*streams) + endpoint_count);
+    if (!streams) {
+        *status = LIBUSB_ERROR_NO_MEM;
+        return;
+    }
+    memcpy(streams->endpoints, endpoints, endpoint_count);
+    *status = libusb_alloc_streams(device->native, count, streams->endpoints, (int)endpoint_count);
+    if (*status <= 0) {
+        free(streams);
+        return;
+    }
+    atomic_fetch_add_explicit(&device->refs, 1, memory_order_relaxed);
+    atomic_init(&streams->refs, 1);
+    streams->device = device;
+    streams->count = (uint32_t)*status;
+    streams->endpoint_count = (int)endpoint_count;
+    *result = streams;
+}
+
+XL_USB_API int xl_usb_streams_close(void *handle)
+{
+    BulkStreams *streams = handle;
+    if (atomic_load_explicit(&streams->refs, memory_order_acquire) != 1) return LIBUSB_ERROR_BUSY;
+    const int status = free_streams(streams);
+    if (!status) destroy_streams(streams);
+    return status;
+}
+
+XL_USB_API void xl_usb_streams_abandon(void *handle)
+{
+    if (handle) release_streams(handle);
+}
+
+static void stream_transfer(BulkStreams *streams, uint8_t endpoint, uint32_t id, const char *data,
+                            size_t size, unsigned timeout, int *status, void **result)
+{
+    *result = NULL;
+    *status = LIBUSB_ERROR_INVALID_PARAM;
+    if (!id || id > streams->count || size > INT_MAX ||
+        !memchr(streams->endpoints, endpoint, (size_t)streams->endpoint_count)) return;
+    const int input = (endpoint & LIBUSB_ENDPOINT_IN) != 0;
+    AsyncTransfer *transfer = new_transfer(streams->device, input, size, 0, 0);
+    if (!transfer) {
+        *status = LIBUSB_ERROR_NO_MEM;
+        return;
+    }
+    if (!input && size) memcpy(transfer->payload, data, size);
+    libusb_fill_bulk_stream_transfer(transfer->native, streams->device->native, endpoint, id,
+                                     transfer->buffer, (int)size, completed, transfer, timeout);
+    atomic_fetch_add_explicit(&streams->refs, 1, memory_order_relaxed);
+    transfer->streams = streams;
+    *status = 0;
+    *result = transfer;
+}
+
+XL_USB_API void xl_usb_async_read_stream(void *handle, uint8_t endpoint, uint32_t id, int size,
+                                         unsigned timeout, int *status, void **result)
+{
+    if (!(endpoint & LIBUSB_ENDPOINT_IN)) size = -1;
+    stream_transfer(handle, endpoint, id, NULL, (size_t)size, timeout, status, result);
+}
+
+XL_USB_API void xl_usb_async_write_stream(void *handle, uint8_t endpoint, uint32_t id, const char *data,
+                                          size_t size, unsigned timeout, int *status, void **result)
+{
+    if (endpoint & LIBUSB_ENDPOINT_IN) size = SIZE_MAX;
+    stream_transfer(handle, endpoint, id, data, size, timeout, status, result);
+}
+
+XL_USB_API uint32_t xl_usb_async_stream_id(void *handle)
+{
+    AsyncTransfer *transfer = handle;
+    return libusb_transfer_get_stream_id(transfer->native);
+}
+
+XL_USB_API int xl_usb_async_set_stream_id(void *handle, uint32_t id)
+{
+    AsyncTransfer *transfer = handle;
+    if (!transfer->streams || !id || id > transfer->streams->count) return LIBUSB_ERROR_INVALID_PARAM;
+    if (xl_usb_async_pending(transfer)) return LIBUSB_ERROR_BUSY;
+    libusb_transfer_set_stream_id(transfer->native, id);
+    return 0;
+}
+
+XL_USB_API void *xl_usb_alloc_device_memory(void *handle, size_t size)
+{
+    if (!size) return NULL;
+    Device *device = handle;
+    DeviceMemory *memory = malloc(sizeof(*memory));
+    if (!memory) return NULL;
+    memory->buffer = libusb_dev_mem_alloc(device->native, size);
+    if (!memory->buffer) {
+        free(memory);
+        return NULL;
+    }
+    atomic_fetch_add_explicit(&device->refs, 1, memory_order_relaxed);
+    memory->device = device;
+    memory->size = size;
+    atomic_init(&memory->refs, 1);
+    atomic_init(&memory->access, 0);
+    return memory;
+}
+
+XL_USB_API int xl_usb_device_memory_close(void *handle)
+{
+    DeviceMemory *memory = handle;
+    if (atomic_load_explicit(&memory->refs, memory_order_acquire) != 1) return LIBUSB_ERROR_BUSY;
+    const int status = free_memory(memory);
+    if (!status) destroy_memory(memory);
+    return status;
+}
+
+XL_USB_API void xl_usb_device_memory_abandon(void *handle)
+{
+    if (handle) release_memory(handle);
+}
+
+static int memory_range(const DeviceMemory *memory, size_t offset, size_t size)
+{
+    return offset <= memory->size && size <= memory->size - offset;
+}
+
+XL_USB_API int xl_usb_device_memory_write(void *handle, size_t offset, const char *data, size_t size)
+{
+    DeviceMemory *memory = handle;
+    if (!memory_range(memory, offset, size)) return LIBUSB_ERROR_INVALID_PARAM;
+    if (!begin_memory_copy(memory)) return LIBUSB_ERROR_BUSY;
+    if (size) memcpy(memory->buffer + offset, data, size);
+    end_memory_copy(memory);
+    return 0;
+}
+
+XL_USB_API int xl_usb_async_use_device_memory(void *handle, void *memory_handle, size_t offset,
+                                              int copy_outbound)
+{
+    AsyncTransfer *transfer = handle;
+    DeviceMemory *memory = memory_handle;
+    if (atomic_load_explicit(&transfer->state, memory_order_acquire) != USB_IDLE || transfer->memory)
+        return LIBUSB_ERROR_BUSY;
+    const size_t setup = (size_t)(transfer->payload - transfer->buffer);
+    if (transfer->device != memory->device ||
+        !memory_range(memory, offset, transfer->capacity + setup)) return LIBUSB_ERROR_INVALID_PARAM;
+    const size_t copy = setup + (!transfer->input && copy_outbound ? transfer->capacity : 0);
+    unsigned char *target = memory->buffer + offset;
+    if (copy) {
+        if (!begin_memory_copy(memory)) return LIBUSB_ERROR_BUSY;
+        memcpy(target, transfer->buffer, copy);
+        end_memory_copy(memory);
+    }
+    atomic_fetch_add_explicit(&memory->refs, 1, memory_order_relaxed);
+    free(transfer->buffer);
+    transfer->memory = memory;
+    transfer->buffer = target;
+    transfer->payload = target + setup;
+    transfer->native->buffer = target;
+    return 0;
+}
+
+XL_USB_API int xl_usb_endpoint_supports_raw_io(void *handle, uint8_t endpoint)
+{
+#if LIBUSB_API_VERSION >= 0x0100010C
+    return libusb_endpoint_supports_raw_io(((Device *)handle)->native, endpoint);
+#else
+    (void)handle;
+    (void)endpoint;
+    return LIBUSB_ERROR_NOT_SUPPORTED;
+#endif
+}
+
+XL_USB_API int xl_usb_endpoint_set_raw_io(void *handle, uint8_t endpoint, int enabled)
+{
+#if LIBUSB_API_VERSION >= 0x0100010C
+    return libusb_endpoint_set_raw_io(((Device *)handle)->native, endpoint, enabled);
+#else
+    (void)handle;
+    (void)endpoint;
+    (void)enabled;
+    return LIBUSB_ERROR_NOT_SUPPORTED;
+#endif
+}
+
+XL_USB_API int xl_usb_max_raw_io_transfer_size(void *handle, uint8_t endpoint)
+{
+#if LIBUSB_API_VERSION >= 0x0100010C
+    return libusb_get_max_raw_io_transfer_size(((Device *)handle)->native, endpoint);
+#else
+    (void)handle;
+    (void)endpoint;
+    return LIBUSB_ERROR_NOT_SUPPORTED;
+#endif
+}
+
 XL_USB_API int xl_usb_async_submit(void *handle, XlUsbCompletion callback, void *context,
                                   const XlUsbAsyncOwner *owner)
 {
@@ -186,8 +480,14 @@ XL_USB_API int xl_usb_async_submit(void *handle, XlUsbCompletion callback, void 
         return LIBUSB_ERROR_INVALID_PARAM;
     const int previous = atomic_exchange_explicit(&transfer->state, USB_PENDING, memory_order_acq_rel);
     if (previous == USB_PENDING) return LIBUSB_ERROR_BUSY;
+    DeviceMemory *memory = transfer->memory;
+    if (memory && !begin_memory_transfer(memory)) {
+        atomic_store_explicit(&transfer->state, previous, memory_order_release);
+        return LIBUSB_ERROR_BUSY;
+    }
     if (callback) {
         if (!owner->Hold(owner->reference.Data)) {
+            if (memory) end_memory_transfer(memory);
             atomic_store_explicit(&transfer->state, previous, memory_order_release);
             return LIBUSB_ERROR_OTHER;
         }
@@ -198,6 +498,7 @@ XL_USB_API int xl_usb_async_submit(void *handle, XlUsbCompletion callback, void 
     if (result) {
         Notification notification = transfer->notification;
         transfer->notification = (Notification){0};
+        if (memory) end_memory_transfer(memory);
         atomic_store_explicit(&transfer->state, USB_IDLE, memory_order_release);
         drop_notification(&notification);
         release_transfer(transfer);
@@ -260,6 +561,20 @@ static int copy_payload(const unsigned char *from, size_t length, void **data, s
     *data = copy;
     *size = length;
     return 0;
+}
+
+XL_USB_API void xl_usb_device_memory_read(void *handle, size_t offset, size_t length, void **data,
+                                          size_t *size, int *status)
+{
+    DeviceMemory *memory = handle;
+    *data = NULL;
+    *size = 0;
+    *status = LIBUSB_ERROR_INVALID_PARAM;
+    if (!memory_range(memory, offset, length)) return;
+    *status = LIBUSB_ERROR_BUSY;
+    if (!begin_memory_copy(memory)) return;
+    *status = copy_payload(memory->buffer + offset, length, data, size);
+    end_memory_copy(memory);
 }
 
 XL_USB_API void xl_usb_async_result(void *handle, int *status, int *actual, void **data,

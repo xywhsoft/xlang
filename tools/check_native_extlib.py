@@ -127,6 +127,8 @@ def main():
             cases['test/supplemental_descriptors.xl'] = 'libusb supplemental descriptor decoders ok'
         if 'test/device_queries.xl' in metadata['coverage']['tests']:
             cases['test/device_queries.xl'] = 'libusb device queries ok'
+        if 'test/advanced_io_host.xl' in metadata['coverage']['tests']:
+            cases['test/advanced_io_host.xl'] = 'libusb advanced I/O host ok'
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),

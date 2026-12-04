@@ -1,0 +1,38 @@
+import libusb
+
+func probe(libusb.Context context, libusb.DeviceInfo info)
+    auto opened = context.openFirst(info.vendorId, info.productId)
+    if opened == null then return end
+    try
+        auto invalid, streams = opened.allocateStreams(4, b"\x83\x83")
+        assert invalid == libusb.ERROR_INVALID_PARAM and streams == null
+        c_int raw = opened.endpointSupportsRawIo(131)
+        c_int maximum = opened.maxRawIoTransferSize(131)
+        if libusb.nativeApiVersion() < c_uint(16777484) then
+            assert raw == libusb.ERROR_NOT_SUPPORTED and maximum == libusb.ERROR_NOT_SUPPORTED
+            assert opened.setRawIo(131, false) == libusb.ERROR_NOT_SUPPORTED
+        else
+            assert raw <= 1
+        end
+        auto memory = opened.allocateMemory(4096)
+        if memory != null then
+            assert memory.size() == 4096
+            assert memory.write(16, b"\0\xff") == libusb.SUCCESS
+            auto status, sample = memory.read(16, 2)
+            if sample == null then throw RuntimeError "Missing device memory contents" end
+            assert status == libusb.SUCCESS and sample == b"\0\xff"
+            assert memory.close() == libusb.SUCCESS
+        end
+    finally
+        opened.close()
+    end
+end
+
+func main(...)
+    auto context = libusb.Context()
+    for info in context.devices()
+        probe(context, info)
+    end
+    context.close()
+    println("libusb advanced I/O host ok")
+end

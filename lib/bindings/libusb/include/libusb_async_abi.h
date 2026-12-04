@@ -22,6 +22,29 @@ void *xl_usb_async_write_control(void *device, uint8_t type, uint8_t request, ui
                                 uint16_t index, const char *data, size_t size, unsigned timeout);
 void *xl_usb_async_iso(void *device, uint8_t endpoint, const int *packet_lengths, int count,
                       const char *data, size_t size, unsigned timeout);
+void xl_usb_alloc_streams(void *device, uint32_t count, const char *endpoints, size_t endpoint_count,
+                          int *status, void **streams);
+int xl_usb_streams_close(void *streams);
+void xl_usb_streams_abandon(void *streams);
+void xl_usb_async_read_stream(void *streams, uint8_t endpoint, uint32_t id, int size,
+                              unsigned timeout, int *status, void **transfer);
+void xl_usb_async_write_stream(void *streams, uint8_t endpoint, uint32_t id, const char *data,
+                               size_t size, unsigned timeout, int *status, void **transfer);
+uint32_t xl_usb_async_stream_id(void *transfer);
+int xl_usb_async_set_stream_id(void *transfer, uint32_t id);
+
+void *xl_usb_alloc_device_memory(void *device, size_t size);
+int xl_usb_device_memory_close(void *memory);
+void xl_usb_device_memory_abandon(void *memory);
+void xl_usb_device_memory_read(void *memory, size_t offset, size_t length, void **data,
+                               size_t *size, int *status);
+int xl_usb_device_memory_write(void *memory, size_t offset, const char *data, size_t size);
+int xl_usb_async_use_device_memory(void *transfer, void *memory, size_t offset, int copy_outbound);
+
+int xl_usb_endpoint_supports_raw_io(void *device, uint8_t endpoint);
+int xl_usb_endpoint_set_raw_io(void *device, uint8_t endpoint, int enabled);
+int xl_usb_max_raw_io_transfer_size(void *device, uint8_t endpoint);
+
 int xl_usb_async_submit(void *transfer, XlUsbCompletion callback, void *context,
                         const XlUsbAsyncOwner *owner);
 int xl_usb_async_cancel(void *transfer);

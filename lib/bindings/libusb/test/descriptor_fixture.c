@@ -1,6 +1,7 @@
 #include <libusb.h>
 #include <assert.h>
 #include <stdatomic.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -18,6 +19,12 @@ struct libusb_device_handle {
     int configuration;
     int kernel_driver;
     int auto_detach;
+    int streams;
+    int stream_free_failure;
+    unsigned char *dma;
+    size_t dma_size;
+    int dma_free_failure;
+    int raw_io;
 };
 
 static libusb_context context;
@@ -499,6 +506,7 @@ API int LIBUSB_CALL libusb_open(libusb_device *device, libusb_device_handle **ha
 
 API void LIBUSB_CALL libusb_close(libusb_device_handle *handle)
 {
+    assert(!handle->streams && !handle->dma);
     if (poll_removed) poll_removed(31, poll_userdata);
     libusb_unref_device(handle->device);
     free(handle);
@@ -691,13 +699,124 @@ API const char * LIBUSB_CALL libusb_error_name(int status)
     return status == LIBUSB_ERROR_ACCESS ? "LIBUSB_ERROR_ACCESS" : "LIBUSB_FIXTURE_ERROR";
 }
 
+API int LIBUSB_CALL libusb_alloc_streams(libusb_device_handle *handle, uint32_t count,
+                                       unsigned char *endpoints, int length)
+{
+    assert(context.active && handle->device->refs);
+    if (length != 2 || endpoints[0] != 131 || endpoints[1] != 4) return LIBUSB_ERROR_NOT_SUPPORTED;
+    if (handle->streams) return LIBUSB_ERROR_BUSY;
+    handle->stream_free_failure = count == 9;
+    handle->streams = count > 3 ? 3 : (int)count;
+    return handle->streams;
+}
+
+API int LIBUSB_CALL libusb_free_streams(libusb_device_handle *handle, unsigned char *endpoints,
+                                       int length)
+{
+    assert(context.active && handle->streams && length == 2 && endpoints[0] == 131 && endpoints[1] == 4);
+    for (unsigned i = 0; i < queued; ++i) {
+        const struct libusb_transfer *transfer = pending[i].transfer;
+        assert(transfer->dev_handle != handle || transfer->type != LIBUSB_TRANSFER_TYPE_BULK_STREAM);
+    }
+    if (handle->stream_free_failure) {
+        handle->stream_free_failure = 0;
+        return LIBUSB_ERROR_IO;
+    }
+    handle->streams = 0;
+    return 0;
+}
+
+API unsigned char * LIBUSB_CALL libusb_dev_mem_alloc(libusb_device_handle *handle, size_t size)
+{
+    assert(context.active && handle->device->refs);
+    if ((size != 64 && size != 65) || handle->dma) return NULL;
+    handle->dma = calloc(size, 1);
+    handle->dma_size = size;
+    handle->dma_free_failure = size == 65;
+    return handle->dma;
+}
+
+static int uses_dma(const struct libusb_transfer *transfer)
+{
+    const libusb_device_handle *handle = transfer->dev_handle;
+    const uintptr_t buffer = (uintptr_t)transfer->buffer;
+    const uintptr_t base = (uintptr_t)handle->dma;
+    return base && buffer >= base && buffer - base < handle->dma_size;
+}
+
+API int LIBUSB_CALL libusb_dev_mem_free(libusb_device_handle *handle, unsigned char *buffer,
+                                       size_t size)
+{
+    assert(context.active && handle->dma == buffer && handle->dma_size == size);
+    for (unsigned i = 0; i < queued; ++i) {
+        const struct libusb_transfer *transfer = pending[i].transfer;
+        assert(transfer->dev_handle != handle || !uses_dma(transfer));
+    }
+    if (handle->dma_free_failure) {
+        handle->dma_free_failure = 0;
+        return LIBUSB_ERROR_IO;
+    }
+    free(buffer);
+    handle->dma = NULL;
+    return 0;
+}
+
+#if LIBUSB_API_VERSION >= 0x0100010C
+API int LIBUSB_CALL libusb_endpoint_supports_raw_io(libusb_device_handle *handle, uint8_t endpoint)
+{
+    assert(context.active && handle->device->refs);
+    if (endpoint == 132) return LIBUSB_ERROR_NOT_FOUND;
+    return endpoint == 131;
+}
+
+API int LIBUSB_CALL libusb_endpoint_set_raw_io(libusb_device_handle *handle, uint8_t endpoint,
+                                               int enable)
+{
+    assert(context.active && handle->device->refs && (enable == 0 || enable == 1));
+    if (endpoint != 131) return LIBUSB_ERROR_NOT_SUPPORTED;
+    for (unsigned i = 0; i < queued; ++i) {
+        const struct libusb_transfer *transfer = pending[i].transfer;
+        if (transfer->dev_handle == handle && transfer->endpoint == endpoint) return LIBUSB_ERROR_BUSY;
+    }
+    handle->raw_io = enable;
+    return 0;
+}
+
+API int LIBUSB_CALL libusb_get_max_raw_io_transfer_size(libusb_device_handle *handle, uint8_t endpoint)
+{
+    assert(context.active && handle->device->refs);
+    return endpoint == 131 ? 65536 : LIBUSB_ERROR_NOT_SUPPORTED;
+}
+#endif
+
+typedef struct {
+    uint32_t stream_id;
+    struct libusb_transfer native;
+} FixtureTransfer;
+
+static FixtureTransfer *fixture_transfer(struct libusb_transfer *transfer)
+{
+    return (FixtureTransfer *)((unsigned char *)transfer - offsetof(FixtureTransfer, native));
+}
+
+API void LIBUSB_CALL libusb_transfer_set_stream_id(struct libusb_transfer *transfer, uint32_t id)
+{
+    fixture_transfer(transfer)->stream_id = id;
+}
+
+API uint32_t LIBUSB_CALL libusb_transfer_get_stream_id(struct libusb_transfer *transfer)
+{
+    return fixture_transfer(transfer)->stream_id;
+}
+
 API struct libusb_transfer * LIBUSB_CALL libusb_alloc_transfer(int packets)
 {
     assert(context.active && packets >= 0);
-    struct libusb_transfer *transfer =
-        calloc(1, sizeof(*transfer) + (size_t)packets * sizeof(transfer->iso_packet_desc[0]));
-    if (transfer) ++allocated_transfers;
-    return transfer;
+    FixtureTransfer *transfer =
+        calloc(1, sizeof(*transfer) + (size_t)packets * sizeof(transfer->native.iso_packet_desc[0]));
+    if (!transfer) return NULL;
+    ++allocated_transfers;
+    return &transfer->native;
 }
 
 API void LIBUSB_CALL libusb_free_transfer(struct libusb_transfer *transfer)
@@ -705,12 +824,15 @@ API void LIBUSB_CALL libusb_free_transfer(struct libusb_transfer *transfer)
     for (unsigned i = 0; i < queued; ++i) assert(pending[i].transfer != transfer);
     assert(allocated_transfers);
     --allocated_transfers;
-    free(transfer);
+    free(fixture_transfer(transfer));
 }
 
 API int LIBUSB_CALL libusb_submit_transfer(struct libusb_transfer *transfer)
 {
     assert(context.active && transfer->dev_handle->device->refs && transfer->buffer);
+    if (transfer->timeout == 123) assert(uses_dma(transfer));
+    if (transfer->dev_handle->raw_io && transfer->endpoint == 131 &&
+        (transfer->length % 4 || transfer->length > 65536)) return LIBUSB_ERROR_INVALID_PARAM;
     if (transfer->timeout == 77 && !rejected_submission) {
         rejected_submission = 1;
         return LIBUSB_ERROR_IO;
@@ -927,6 +1049,12 @@ static void fill_completion(Pending request)
             assert(!memcmp(data, "R\0Q", 3));
             transfer->actual_length = 2;
         }
+    } else if (transfer->type == LIBUSB_TRANSFER_TYPE_BULK_STREAM) {
+        const uint32_t stream = libusb_transfer_get_stream_id(transfer);
+        assert(stream > 0 && stream <= (uint32_t)transfer->dev_handle->streams && transfer->length >= 3);
+        if (transfer->endpoint == 131) memcpy(transfer->buffer, "B\0S", 3);
+        else assert(transfer->endpoint == 4 && !memcmp(transfer->buffer, "W\0S", 3));
+        transfer->actual_length = 3;
     } else {
         assert(transfer->type == LIBUSB_TRANSFER_TYPE_BULK ||
                transfer->type == LIBUSB_TRANSFER_TYPE_INTERRUPT);

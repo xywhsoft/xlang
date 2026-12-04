@@ -117,6 +117,48 @@ failed submission, resubmission, and closing parent handles before native
 completion. When staging against a separate matched xlang SDK, pass its
 include directory with `--runtime-include`.
 
+### Bulk streams, device memory and WinUSB RAW_IO
+
+- Claim the relevant interfaces before calling
+  `Device.allocateStreams(requested, endpoints)`. Pass the endpoint addresses
+  as bytes, including both directions of a protocol pair when required.
+  A positive status gives the actual allocation and a `BulkStreams` owner.
+  The driver may return fewer streams than requested. IDs run from 1 through
+  `count()`. `read()` and `write()` prepare ordinary `AsyncTransfer` objects
+  for that group. Use `streamId()` to inspect a transfer's ID and
+  `setStreamId()` to change it while the transfer is idle or completed.
+  Close the group's transfers before closing the group and releasing its
+  interfaces. libusb frees streams automatically when an interface is released.
+- `Device.allocateMemory(size)` returns a `DeviceMemory` owner when libusb
+  can allocate persistent DMA memory. A null result covers unsupported
+  drivers and failed allocations. `AsyncTransfer.useDeviceMemory(memory, offset)`
+  attaches a slice of the allocation to an idle transfer on the same device
+  handle. It takes the place of the temporary transfer buffer. A control
+  transfer reserves the first eight bytes of its slice for the setup header.
+  Outbound data is copied into the allocation by default. Pass
+  `copyOutbound=false` if the outbound payload is already in the slice.
+  Initialize outbound bytes before submission and choose disjoint slices for
+  simultaneous transfers. Device-memory `read()` and `write()` return
+  `ERROR_BUSY` during a submission using that allocation. `result()` keeps
+  its existing snapshot behavior.
+- Both owners retain the device and return `ERROR_BUSY` from `close()` while
+  transfers still reference them. Explicit close preserves native release
+  errors so that you can retry. Dropping an owner defers native release
+  until its last transfer closes. Serialize operations on each owner and
+  coordinate concurrent transfers sharing an allocation.
+- `endpointSupportsRawIo()` returns 1 for a supported endpoint, 0 for an
+  unsupported endpoint, or a negative error. `setRawIo()` enables or disables
+  WinUSB RAW_IO, and `maxRawIoTransferSize()` returns the byte limit or a
+  negative error. Claim the interface before using these methods and change
+  the mode only while its endpoint is idle. Transfer lengths must be a
+  multiple of the endpoint packet size and at most the returned byte limit.
+  The pinned libusb 1.0.29 package returns `ERROR_NOT_SUPPORTED` from all
+  three methods. [libusb 1.0.30 device and transfer contracts](https://github.com/libusb/libusb/blob/v1.0.30/libusb/core.c)
+
+Set `XLANG_USB_BUS`, `XLANG_USB_ADDRESS` and `XLANG_USB_INTERFACE` to run
+`xl run examples/bulk_streams.xl` with a compatible device exposing stream
+endpoints `0x83` and `0x04`.
+
 ## Hotplug and external polling
 
 `libusb.hasCapability(libusb.CAP_HAS_HOTPLUG)` checks the loaded backend.

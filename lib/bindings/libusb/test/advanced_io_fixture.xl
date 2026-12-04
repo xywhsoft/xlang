@@ -1,0 +1,141 @@
+import libusb
+
+func finish(libusb.AsyncTransfer request) as libusb.AsyncResult
+    assert request.handleEvents(0) == libusb.SUCCESS
+    auto result = request.result()
+    if result == null then throw RuntimeError "Missing USB completion" end
+    assert request.close() == libusb.SUCCESS
+    return result
+end
+
+func exerciseStreams(libusb.Device device)
+    auto invalid, missing = device.allocateStreams(4294967296, b"\x83\x04")
+    assert invalid == libusb.ERROR_INVALID_PARAM and missing == null
+    auto duplicate, duplicateGroup = device.allocateStreams(4, b"\x83\x83")
+    assert duplicate == libusb.ERROR_INVALID_PARAM and duplicateGroup == null
+    auto unsupported, absent = device.allocateStreams(4, b"\x83")
+    assert unsupported == libusb.ERROR_NOT_SUPPORTED and absent == null
+    auto count, group = device.allocateStreams(9, b"\x83\x04")
+    if group == null then throw RuntimeError "Missing bulk streams" end
+    assert count == 3 and group.count() == 3
+    auto duplicateAllocation, occupied = device.allocateStreams(9, b"\x83\x04")
+    assert duplicateAllocation == libusb.ERROR_BUSY and occupied == null
+    auto wrongId, noRead = group.read(131, 4, 8)
+    assert wrongId == libusb.ERROR_INVALID_PARAM and noRead == null
+    auto wrongEndpoint, noWrite = group.write(5, 1, b"W\0S")
+    assert wrongEndpoint == libusb.ERROR_INVALID_PARAM and noWrite == null
+
+    auto inputStatus, input = group.read(131, 1, 8)
+    auto outputStatus, output = group.write(4, 2, b"W\0S")
+    if input == null or output == null then throw RuntimeError "Missing bulk stream transfers" end
+    assert inputStatus == libusb.SUCCESS and outputStatus == libusb.SUCCESS
+    assert input.streamId() == 1 and output.streamId() == 2
+    assert input.setStreamId(3) == libusb.SUCCESS and input.streamId() == 3
+    assert input.setStreamId(0) == libusb.ERROR_INVALID_PARAM
+    assert input.submit() == libusb.SUCCESS
+    assert input.setStreamId(1) == libusb.ERROR_BUSY and group.close() == libusb.ERROR_BUSY
+    assert output.submit() == libusb.SUCCESS
+    auto received = finish(input)
+    auto sent = finish(output)
+    assert received.ok() and received.data == b"B\0S"
+    assert sent.ok() and sent.transferred == 3
+    assert group.close() == libusb.ERROR_IO and group.close() == libusb.SUCCESS
+    assert group.close() == libusb.SUCCESS
+end
+
+func exerciseMemory(libusb.Device device, libusb.Device other)
+    assert device.allocateMemory(1) == null
+    auto memory = device.allocateMemory(65)
+    if memory == null then throw RuntimeError "Missing device memory" end
+    assert memory.size() == 65
+    assert memory.write(34, b"R\0Q") == libusb.SUCCESS
+    assert memory.write(64, b"\xff\0") == libusb.ERROR_INVALID_PARAM
+    auto readError, absent = memory.read(66, 0)
+    assert readError == libusb.ERROR_INVALID_PARAM and absent == null
+
+    auto input = device.asyncBulkRead(131, 8, 123)
+    auto control = device.asyncControlWrite(65, 77, 65535, 32769, b"---", 123)
+    auto foreign = other.asyncBulkRead(131, 8)
+    assert input.streamId() == 0 and input.setStreamId(1) == libusb.ERROR_INVALID_PARAM
+    assert foreign.useDeviceMemory(memory) == libusb.ERROR_INVALID_PARAM
+    assert foreign.close() == libusb.SUCCESS
+    assert input.useDeviceMemory(memory, 60) == libusb.ERROR_INVALID_PARAM
+    assert control.useDeviceMemory(memory, 26, false) == libusb.SUCCESS
+    assert input.useDeviceMemory(memory, 8) == libusb.SUCCESS
+    assert input.useDeviceMemory(memory) == libusb.ERROR_BUSY
+    assert memory.write(0, b"X") == libusb.SUCCESS and memory.close() == libusb.ERROR_BUSY
+    assert control.submit() == libusb.SUCCESS and input.submit() == libusb.SUCCESS
+    assert memory.write(0, b"X") == libusb.ERROR_BUSY and memory.close() == libusb.ERROR_BUSY
+    auto busy, blocked = memory.read(0, 0)
+    assert busy == libusb.ERROR_BUSY and blocked == null
+    assert input.cancel() == libusb.SUCCESS
+    assert finish(control).transferred == 2
+    auto received = finish(input)
+    assert received.status == libusb.TRANSFER_CANCELLED and received.data == b"P\0"
+    auto status, contents = memory.read(8, 2)
+    if contents == null then throw RuntimeError "Missing DMA transfer bytes" end
+    assert status == libusb.SUCCESS and contents == b"P\0"
+
+    auto copied = device.asyncBulkWrite(4, b"O\0P", 123)
+    assert copied.setFlags(addZeroPacket=true) == libusb.SUCCESS
+    assert copied.useDeviceMemory(memory, 40) == libusb.SUCCESS
+    assert copied.submit() == libusb.SUCCESS and finish(copied).transferred == 1
+    assert memory.close() == libusb.ERROR_IO and memory.close() == libusb.SUCCESS
+    assert memory.close() == libusb.SUCCESS
+end
+
+func exerciseRawIo(libusb.Device device)
+    if libusb.nativeApiVersion() < c_uint(16777484) then
+        assert device.endpointSupportsRawIo(131) == libusb.ERROR_NOT_SUPPORTED
+        assert device.setRawIo(131, true) == libusb.ERROR_NOT_SUPPORTED
+        assert device.maxRawIoTransferSize(131) == libusb.ERROR_NOT_SUPPORTED
+        return
+    end
+    assert device.endpointSupportsRawIo(131) == c_int(1)
+    assert device.endpointSupportsRawIo(4) == c_int(0)
+    assert device.endpointSupportsRawIo(132) == libusb.ERROR_NOT_FOUND
+    assert device.maxRawIoTransferSize(131) == c_int(65536)
+    assert device.maxRawIoTransferSize(4) == libusb.ERROR_NOT_SUPPORTED
+    assert device.setRawIo(4, true) == libusb.ERROR_NOT_SUPPORTED
+    assert device.setRawIo(131, true) == libusb.SUCCESS
+    auto odd = device.asyncBulkRead(131, 5)
+    assert odd.submit() == libusb.ERROR_INVALID_PARAM and not odd.pending()
+    assert odd.close() == libusb.SUCCESS
+    auto aligned = device.asyncBulkRead(131, 8)
+    assert aligned.submit() == libusb.SUCCESS
+    assert device.setRawIo(131, false) == libusb.ERROR_BUSY
+    assert finish(aligned).ok()
+    assert device.setRawIo(131, false) == libusb.SUCCESS
+end
+
+func startRetained(libusb.Device device) as libusb.AsyncTransfer
+    auto count, group = device.allocateStreams(4, b"\x83\x04")
+    auto memory = device.allocateMemory(64)
+    if group == null or memory == null then throw RuntimeError "Missing managed USB resources" end
+    auto status, request = group.read(131, 1, 8, 123)
+    if request == null then throw RuntimeError "Missing retained USB transfer" end
+    assert count == 3 and status == libusb.SUCCESS
+    assert request.useDeviceMemory(memory) == libusb.SUCCESS and request.submit() == libusb.SUCCESS
+    return request
+end
+
+func main(...)
+    auto context = libusb.Context()
+    auto references = context.enumerate()
+    auto device = references[1].open()
+    auto other = references[1].open()
+    for reference in references
+        reference.close()
+    end
+    exerciseStreams(device)
+    exerciseMemory(device, other)
+    exerciseRawIo(device)
+    other.close()
+    auto retained = startRetained(device)
+    device.close()
+    context.close()
+    assert retained.cancel() == libusb.SUCCESS
+    auto cancelled = finish(retained)
+    assert cancelled.status == libusb.TRANSFER_CANCELLED and cancelled.data == b"B\0S"
+    println("libusb advanced I/O fixture ok")
+end

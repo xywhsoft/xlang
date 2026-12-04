@@ -1,0 +1,136 @@
+extern "xl_usb_alloc_streams" @header("libusb_async_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_outputs(4,5) func _allocStreams(point device, c_uint count, bytes endpoints) as (c_int,point)
+extern "xl_usb_streams_close" @header("libusb_async_abi.h") @no_raise func _closeStreams(point handle) as c_int
+extern "xl_usb_streams_abandon" @header("libusb_async_abi.h") @no_raise func _abandonStreams(point handle)
+extern "xl_usb_async_read_stream" @header("libusb_async_abi.h") @no_raise @c_outputs(5,6) func _asyncReadStream(point handle, c_uchar endpoint, c_uint id, c_int size, c_uint timeout) as (c_int,point)
+extern "xl_usb_async_write_stream" @header("libusb_async_abi.h") @no_raise @c_span(3,"const char*","size_t") @c_outputs(6,7) func _asyncWriteStream(point handle, c_uchar endpoint, c_uint id, bytes data, c_uint timeout) as (c_int,point)
+extern "xl_usb_async_stream_id" @header("libusb_async_abi.h") @no_raise func _asyncStreamId(point handle) as c_uint
+extern "xl_usb_async_set_stream_id" @header("libusb_async_abi.h") @no_raise func _asyncSetStreamId(point handle, c_uint id) as c_int
+
+extern "xl_usb_alloc_device_memory" @header("libusb_async_abi.h") @no_raise func _allocDeviceMemory(point device, c_size size) as point
+extern "xl_usb_device_memory_close" @header("libusb_async_abi.h") @no_raise func _closeDeviceMemory(point handle) as c_int
+extern "xl_usb_device_memory_abandon" @header("libusb_async_abi.h") @no_raise func _abandonDeviceMemory(point handle)
+extern "xl_usb_device_memory_read" @header("libusb_async_abi.h") @no_raise @c_outputs(3,4,5) func _readDeviceMemory(point handle, c_size offset, c_size length) as (point,c_size,c_int)
+extern "xl_usb_device_memory_write" @header("libusb_async_abi.h") @no_raise @c_span(2,"const char*","size_t") func _writeDeviceMemory(point handle, c_size offset, bytes data) as c_int
+extern "xl_usb_async_use_device_memory" @header("libusb_async_abi.h") @no_raise func _useDeviceMemory(point transfer, point memory, c_size offset, c_int copyOutbound) as c_int
+
+extern "xl_usb_endpoint_supports_raw_io" @header("libusb_async_abi.h") @no_raise func _endpointSupportsRawIo(point device, c_uchar endpoint) as c_int
+extern "xl_usb_endpoint_set_raw_io" @header("libusb_async_abi.h") @no_raise func _setRawIo(point device, c_uchar endpoint, c_int enabled) as c_int
+extern "xl_usb_max_raw_io_transfer_size" @header("libusb_async_abi.h") @no_raise func _maxRawIoTransferSize(point device, c_uchar endpoint) as c_int
+
+func _transferEndpoint(int endpoint) as c_uchar
+    _checkPipe(endpoint, 0, endpoint >= 128)
+    return c_uchar(endpoint)
+end
+
+export class BulkStreams
+    private point handle
+    private int allocated = 0
+
+    create()
+        self.handle = null
+    end
+
+    static func _allocate(point device, int requested, bytes endpoints) as (c_int,BulkStreams?)
+        if requested < 1 or requested > 4294967295 then return ERROR_INVALID_PARAM, null end
+        auto streams = BulkStreams()
+        auto count, handle = _allocStreams(device, c_uint(requested), endpoints)
+        if handle == null then return count, null end
+        streams.handle = handle
+        streams.allocated = int(count)
+        return count, streams
+    end
+
+    destroy()
+        _abandonStreams(self.handle)
+    end
+
+    func close() as c_int
+        point current = self.handle
+        if current == null then return SUCCESS end
+        c_int status = _closeStreams(current)
+        if status == SUCCESS then self.handle = null end
+        return status
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "USB bulk streams are closed" end
+        return self.handle
+    end
+
+    func count() as int
+        return self.allocated
+    end
+
+    func read(int endpoint, int id, int size, int timeoutMs = 1000) as (c_int,AsyncTransfer?)
+        _checkPipe(endpoint, timeoutMs, true)
+        _checkReadSize(size)
+        if id < 1 or id > self.allocated then return ERROR_INVALID_PARAM, null end
+        auto status, handle = _asyncReadStream(self.checked(), c_uchar(endpoint), c_uint(id), c_int(size), c_uint(timeoutMs))
+        if status != SUCCESS then return status, null end
+        return status, AsyncTransfer._adopt(handle)
+    end
+
+    func write(int endpoint, int id, bytes data, int timeoutMs = 1000) as (c_int,AsyncTransfer?)
+        _checkPipe(endpoint, timeoutMs, false)
+        if id < 1 or id > self.allocated then return ERROR_INVALID_PARAM, null end
+        auto status, handle = _asyncWriteStream(self.checked(), c_uchar(endpoint), c_uint(id), data, c_uint(timeoutMs))
+        if status != SUCCESS then return status, null end
+        return status, AsyncTransfer._adopt(handle)
+    end
+end
+
+export class DeviceMemory
+    private point handle
+    private int capacity = 0
+
+    create()
+        self.handle = null
+    end
+
+    static func _allocate(point device, int size) as DeviceMemory?
+        if size < 1 then throw ValueError "Invalid USB device memory size" end
+        auto memory = DeviceMemory()
+        memory.handle = _allocDeviceMemory(device, c_size(size))
+        if memory.handle == null then return null end
+        memory.capacity = size
+        return memory
+    end
+
+    destroy()
+        _abandonDeviceMemory(self.handle)
+    end
+
+    func close() as c_int
+        point current = self.handle
+        if current == null then return SUCCESS end
+        c_int status = _closeDeviceMemory(current)
+        if status == SUCCESS then self.handle = null end
+        return status
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "USB device memory is closed" end
+        return self.handle
+    end
+
+    func size() as int
+        return self.capacity
+    end
+
+    func read(int offset, int size) as (c_int,bytes?)
+        if offset < 0 or size < 0 then return ERROR_INVALID_PARAM, null end
+        auto data, received, status = _readDeviceMemory(self.checked(), c_size(offset), c_size(size))
+        if status != SUCCESS then return status, null end
+        return status, _asyncBytes(data, received)
+    end
+
+    func write(int offset, bytes data) as c_int
+        if offset < 0 then return ERROR_INVALID_PARAM end
+        return _writeDeviceMemory(self.checked(), c_size(offset), data)
+    end
+
+    func _attach(point transfer, int offset, bool copyOutbound) as c_int
+        if offset < 0 then return ERROR_INVALID_PARAM end
+        return _useDeviceMemory(transfer, self.checked(), c_size(offset), c_int(copyOutbound))
+    end
+end

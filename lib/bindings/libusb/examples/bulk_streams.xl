@@ -1,0 +1,54 @@
+import libusb
+
+func receive(libusb.Device device, int interfaceNumber)
+    device.claimInterface(interfaceNumber)
+    auto count, streams = device.allocateStreams(4, b"\x83\x04")
+    if streams == null then throw RuntimeError libusb.errorName(int(count)) end
+    auto status, request = streams.read(131, 1, 8, 1000)
+    if request == null then throw RuntimeError libusb.errorName(int(status)) end
+    auto memory = device.allocateMemory(64)
+    if memory != null then
+        assert request.useDeviceMemory(memory) == libusb.SUCCESS
+    end
+    c_int submitted = request.submit()
+    if submitted != libusb.SUCCESS then throw RuntimeError libusb.errorName(int(submitted)) end
+    while request.pending()
+        c_int events = request.handleEvents(100)
+        if events != libusb.SUCCESS and events != libusb.ERROR_INTERRUPTED then
+            throw RuntimeError libusb.errorName(int(events))
+        end
+    end
+    auto result = request.result()
+    if result == null then throw RuntimeError "Missing USB stream completion" end
+    println("USB stream " + string(request.streamId()) + " status " + string(result.status) +
+            ", received " + string(result.transferred) + " bytes")
+    assert request.close() == libusb.SUCCESS
+    if memory != null then
+        assert memory.close() == libusb.SUCCESS
+    end
+    assert streams.close() == libusb.SUCCESS
+    device.releaseInterface(interfaceNumber)
+end
+
+func main(...)
+    string bus = env.get("XLANG_USB_BUS") ?? ""
+    string address = env.get("XLANG_USB_ADDRESS") ?? ""
+    string interfaceNumber = env.get("XLANG_USB_INTERFACE") ?? ""
+    if bus == "" or address == "" or interfaceNumber == "" then
+        println("Select a device with USB bulk streams on endpoints 0x83 and 0x04")
+        return
+    end
+    auto context = libusb.Context()
+    bool found = false
+    for reference in context.enumerate()
+        if reference.bus() == int(bus) and reference.address() == int(address) then
+            auto device = reference.open()
+            receive(device, int(interfaceNumber))
+            device.close()
+            found = true
+        end
+        reference.close()
+    end
+    context.close()
+    if not found then throw RuntimeError "USB stream device was not found" end
+end

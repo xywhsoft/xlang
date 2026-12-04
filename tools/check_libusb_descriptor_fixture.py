@@ -64,6 +64,10 @@ def main():
         if device_queries:
             cases.update({'test/device_query_fixture.xl': 'libusb device query fixture ok',
                           'examples/device_queries.xl': 'USB 8:9 has no parent\nUSB 8:10 parent 8:9'})
+        if (clone / 'test/advanced_io_fixture.xl').is_file():
+            environ['XLANG_USB_INTERFACE'] = '2'
+            cases.update({'test/advanced_io_fixture.xl': 'libusb advanced I/O fixture ok',
+                          'examples/bulk_streams.xl': 'USB stream 1 status 0, received 3 bytes'})
         run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *linker,
              '-isystem', clone / 'include', backend, *libraries, '-o', native / vendor],
             os.environ, work, args.timeout)

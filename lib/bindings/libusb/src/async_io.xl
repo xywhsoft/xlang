@@ -87,8 +87,12 @@ export class AsyncTransfer
 
     create(point handle)
         if handle == null then throw RuntimeError "Unable to allocate USB asynchronous transfer" end
+        self.handle = handle
+    end
+
+    static func _adopt(point handle) as AsyncTransfer
         try
-            self.handle = handle
+            return AsyncTransfer(handle)
         catch error
             _asyncAbandon(handle)
             throw
@@ -131,6 +135,19 @@ export class AsyncTransfer
 
     func setFlags(bool shortNotOk = false, bool addZeroPacket = false) as c_int
         return _asyncSetFlags(self.checked(), c_int(shortNotOk), c_int(addZeroPacket))
+    end
+
+    func streamId() as int
+        return int(_asyncStreamId(self.checked()))
+    end
+
+    func setStreamId(int id) as c_int
+        if id < 1 or id > 4294967295 then return ERROR_INVALID_PARAM end
+        return _asyncSetStreamId(self.checked(), c_uint(id))
+    end
+
+    func useDeviceMemory(DeviceMemory memory, int offset = 0, bool copyOutbound = true) as c_int
+        return memory._attach(self.checked(), offset, copyOutbound)
     end
 
     func result() as AsyncResult?
