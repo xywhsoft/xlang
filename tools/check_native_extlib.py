@@ -117,6 +117,9 @@ def main():
         if 'test/variation.xl' in metadata['coverage']['tests']:
             cases.update({'examples/variation.xl': 'FreeType variation example ok',
                           'test/variation.xl': 'FreeType variation API ok'})
+        if 'test/sfnt.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/sfnt.xl': 'FreeType sfnt example ok',
+                          'test/sfnt.xl': 'FreeType sfnt API ok'})
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
@@ -187,6 +190,10 @@ def main():
             test_fixtures.extend(package / 'test' / name for name in
                                  ('variation_native.c', 'build_variation_fixtures.py',
                                   'fixtures/variation_fixture.ttf', 'fixtures/master_fixture.pfa'))
+        if 'test/sfnt.xl' in cases:
+            test_fixtures.extend(package / 'test' / name for name in
+                                 ('sfnt_native.c', 'build_sfnt_fixtures.py', 'generate_sfnt_constants.py',
+                                  'fixtures/sfnt_fixture.ttf', 'fixtures/sfnt_collection.ttc'))
     if args.name == 'webview' and 'test/status.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('embedding.c', 'unavailable.xl'))
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
@@ -209,6 +216,9 @@ def main():
         if 'test/variation.xl' in cases:
             environ['XLANG_VAR_FONT_FIXTURE'] = str(package / 'test' / 'fixtures' / 'variation_fixture.ttf')
             environ['XLANG_MM_FONT_FIXTURE'] = str(package / 'test' / 'fixtures' / 'master_fixture.pfa')
+        if 'test/sfnt.xl' in cases:
+            environ['XLANG_SFNT_FONT_FIXTURE'] = str(package / 'test' / 'fixtures' / 'sfnt_fixture.ttf')
+            environ['XLANG_SFNT_TTC_FIXTURE'] = str(package / 'test' / 'fixtures' / 'sfnt_collection.ttc')
     if args.name == 'jieba':
         environ['XLANG_JIEBA_DICT'] = str(package / 'resources')
         if test_fixtures:

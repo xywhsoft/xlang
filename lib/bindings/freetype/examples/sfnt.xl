@@ -1,0 +1,14 @@
+import freetype
+
+func main(...)
+    auto face = freetype.open(env.get("XLANG_SFNT_FONT_FIXTURE") ?? "")
+    auto header = face.sfntHeader()
+    if header == null then throw RuntimeError "Missing parsed SFNT header" end
+    assert(header.Units_Per_EM == 1000)
+    auto sizeStatus, length = face.sfntTableSize(freetype.TTAG_head)
+    auto bytesStatus, data = face.loadSfntTable(freetype.TTAG_head)
+    face.close()
+    if sizeStatus != 0 or bytesStatus != 0 or data == null then throw RuntimeError "Unable to read SFNT header" end
+    assert(data.length == int(length) and data[12] == 0x5f)
+    println("FreeType sfnt example ok")
+end

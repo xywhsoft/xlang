@@ -92,6 +92,94 @@ export class Face
         return FaceInfo(_nativeFace(self.checked()))
     end
 
+    func sfntNameCount() as c_uint
+        return _sfntNameCount(_nativeFace(self.checked()))
+    end
+
+    func sfntName(c_uint index) as (c_int,SfntName?)
+        return SfntName.fromFace(_nativeFace(self.checked()), index)
+    end
+
+    func sfntLanguageTag(c_uint languageId) as (c_int,bytes?)
+        auto status, data, length = _sfntLangTag(_nativeFace(self.checked()), languageId)
+        if status != 0 then return status, null end
+        return status, _takeSfntBytes(data, length)
+    end
+
+    func sfntTableCount() as (c_int,c_ulong)
+        return _sfntTableCount(_nativeFace(self.checked()))
+    end
+
+    func sfntTableInfo(c_uint index) as (c_int,SfntTableInfo)
+        return _sfntTableInfo(_nativeFace(self.checked()), index)
+    end
+
+    func sfntTableSize(c_ulong tag) as (c_int,c_ulong)
+        return _sfntTableSize(_nativeFace(self.checked()), tag)
+    end
+
+    func hasSfntTable(c_uint parsedKind) as bool
+        return _hasSfntTable(_nativeFace(self.checked()), parsedKind) != 0
+    end
+
+    func loadSfntTable(c_ulong tag, c_long offset=0) as (c_int,bytes?)
+        auto status, data, length = _loadSfntTable(_nativeFace(self.checked()), tag, offset, c_ulong(0), c_uchar(1))
+        if status != 0 then return status, null end
+        return status, _takeSfntBytes(data, length)
+    end
+
+    func loadSfntTable(c_ulong tag, c_long offset, c_ulong count) as (c_int,bytes?)
+        auto status, data, length = _loadSfntTable(_nativeFace(self.checked()), tag, offset, count, c_uchar(0))
+        if status != 0 then return status, null end
+        return status, _takeSfntBytes(data, length)
+    end
+
+    func readSfntTableInto(c_ulong tag, c_long offset, Buffer target, c_ulong count) as c_int
+        return _readSfntTableInto(_nativeFace(self.checked()), tag, offset, target, count)
+    end
+
+    func sfntHeader() as SfntHeader?
+        auto available, data = _sfntHeader(_nativeFace(self.checked()))
+        if available == 0 then return null end
+        return data
+    end
+
+    func sfntMaxProfile() as SfntMaxProfile?
+        auto available, data = _sfntMaxProfile(_nativeFace(self.checked()))
+        if available == 0 then return null end
+        return data
+    end
+
+    func sfntOs2() as SfntOs2?
+        auto available, data = _sfntOs2(_nativeFace(self.checked()))
+        if available == 0 then return null end
+        return data
+    end
+
+    func sfntHorizontalHeader() as SfntHorizontalHeader?
+        auto available, data = _sfntHorizontal(_nativeFace(self.checked()))
+        if available == 0 then return null end
+        return data
+    end
+
+    func sfntVerticalHeader() as SfntVerticalHeader?
+        auto available, data = _sfntVertical(_nativeFace(self.checked()))
+        if available == 0 then return null end
+        return data
+    end
+
+    func sfntPostscript() as SfntPostscript?
+        auto available, data = _sfntPostscript(_nativeFace(self.checked()))
+        if available == 0 then return null end
+        return data
+    end
+
+    func sfntPclt() as SfntPclt?
+        auto available, data = _sfntPclt(_nativeFace(self.checked()))
+        if available == 0 then return null end
+        return data
+    end
+
     func multiMaster() as (c_int,MultiMaster?)
         auto status, data = _readAdobeMaster(_nativeFace(self.checked()))
         if status != 0 then return status, null end

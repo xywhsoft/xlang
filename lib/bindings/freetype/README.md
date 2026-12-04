@@ -216,6 +216,33 @@ face closes. Fetch axis names while the face is open. Type 1 names can
 borrow the source face's memory. Coordinate vectors and copied axis
 values have an independent lifetime.
 
+`Face.sfntNameCount()` counts the FreeType name records.
+`sfntName(index)` returns the status, native platform, encoding,
+language and name IDs, and a byte snapshot. Resolve an axis or named
+instance's name-table ID by matching `nameId` while enumerating the
+records. `sfntLanguageTag(languageId)` returns the original language-tag
+bytes for a version 1 name table. FreeType supplies the status for
+missing or unsupported tags. The pinned backends reject language ID
+`0x8000` for this lookup. Keep the encoding ID with the name bytes
+so the application can decode them. The bytes preserve embedded NULs
+and remain available after the face closes.
+
+`sfntTableCount()` and `sfntTableInfo(index)` enumerate the SFNT table
+directory. `sfntTableSize(tag)` reports the size for a four-byte tag.
+Use `TTAG_*` constants or `sfntTag` to create tags. Tag 0 addresses the
+font file and tag 1 addresses the selected face's table directory.
+`loadSfntTable(tag, offset)` reads through the end of the selected
+range. Supplying a third argument reads an explicit byte count.
+`readSfntTableInto(tag, offset, buffer, count)` writes into the existing
+logical Buffer length. All offsets and counts are in bytes.
+
+The seven parsed `sfnt*` accessors return snapshots of FreeType's
+native table values. `hasSfntTable` takes a `FT_SFNT_*` selector for
+these parsed tables. The horizontal and vertical metrics snapshots
+provide presence flags for the two native internal pointers.
+The SFNT constant catalog also provides `TT_PLATFORM_*`, encoding,
+language, name IDs and Unicode range flags.
+
 Set `XLANG_FONT_FIXTURE` to the path of a TrueType font containing the Latin
 letter A. Run `xl run examples/glyph.xl` to rasterize a glyph, or
 `xl run test/integration.xl` to exercise sizing, errors and face lifetime.
@@ -278,3 +305,20 @@ For allocator faults, compile `freetype_variation.c` with the allocation
 redirects, link it into the allocator test, then define
 `XL_TEST_VARIATION_ALLOCATOR` alongside `XL_TEST_FREETYPE_ALLOCATOR`
 and pass the Multiple Master fixture as the second argument.
+`examples/sfnt.xl` reads both the parsed header and its raw bytes.
+Set `XLANG_SFNT_FONT_FIXTURE` and `XLANG_SFNT_TTC_FIXTURE` to
+`test/fixtures/sfnt_fixture.ttf` and `test/fixtures/sfnt_collection.ttc`.
+`test/sfnt.xl` checks the name payload, table bounds, parsed fields and
+both TTC faces. `test/sfnt_native.c` takes those two paths and the
+Type 1 fixture as arguments. For allocation and stream failures, link
+the allocator test with `freetype_sfnt.c` compiled with
+`-Dmalloc=test_malloc -Dfree=test_free`. Define
+`XL_TEST_SFNT_ALLOCATOR` and pass the SFNT fixture after the other
+enabled fixture arguments.
+
+`test/build_sfnt_fixtures.py` recreates both SFNT fixtures with
+`fonttools==4.63.0`. To recreate `src/sfnt_constants.xl`, run
+`test/generate_sfnt_constants.py` with the FreeType 2.15.0 include
+directory and the output path. FreeType 2.14.2 contains the same numeric
+values for its subset of the catalog. The additional tag numbers can
+also be passed to the raw table reader.

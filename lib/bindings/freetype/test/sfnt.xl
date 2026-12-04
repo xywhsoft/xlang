@@ -1,0 +1,162 @@
+import freetype
+
+func payload(array<int> values) as bytes
+    auto output = Buffer()
+    assert(output.resize(values.length))
+    for i in range(values.length)
+        assert(output.setByte(i, values[i]))
+    end
+    return output.toBytes()
+end
+
+func byNameId(freetype.Face face, c_uint nameId) as freetype.SfntName
+    for i in range(int(face.sfntNameCount()))
+        auto status, name = face.sfntName(c_uint(i))
+        if status != 0 or name == null then throw RuntimeError "Unable to read SFNT name" end
+        if name.nameId == nameId then return name end
+    end
+    throw RuntimeError "Missing expected SFNT name"
+end
+
+func checkNames(freetype.Face face) as freetype.SfntName
+    assert(face.sfntNameCount() > 3)
+    auto name = byNameId(face, c_uint(4001))
+    assert(name.platformId == freetype.TT_PLATFORM_MICROSOFT and name.encodingId == freetype.TT_MS_ID_UNICODE_CS)
+    assert(name.languageId == 0x8001 and name.data == payload([0x6c, 0x49, 0, 0, 0x5b, 0x57]))
+    auto mac = byNameId(face, c_uint(4002))
+    assert(mac.platformId == freetype.TT_PLATFORM_MACINTOSH and mac.encodingId == freetype.TT_MAC_ID_ROMAN)
+    assert(mac.data == payload([65, 0, 255]))
+    auto tagStatus, language = face.sfntLanguageTag(name.languageId)
+    if tagStatus != 0 or language == null then throw RuntimeError "Missing SFNT language tag" end
+    assert(language == payload([0, 122, 0, 104, 0, 45, 0, 72, 0, 97, 0, 110, 0, 115]))
+    auto base = byNameId(face, c_uint(4000))
+    assert(base.languageId == 0x8000)
+    auto baseStatus, baseLanguage = face.sfntLanguageTag(base.languageId)
+    assert(baseStatus != 0 and baseLanguage == null)
+    auto invalid, nonexistent = face.sfntName(face.sfntNameCount())
+    assert(invalid != 0 and nonexistent == null)
+    auto noTag, notALanguage = face.sfntLanguageTag(c_uint(0x9000))
+    assert(noTag != 0 and notALanguage == null)
+
+    auto varStatus, variation = face.variations()
+    if varStatus != 0 or variation == null then throw RuntimeError "Expected variable SFNT metadata" end
+    auto axis = variation.axis(c_uint(0))
+    auto named = variation.namedInstance(c_uint(1))
+    assert(byNameId(face, axis.nameId).data.length > 0)
+    assert(byNameId(face, named.nameId).data.length > 0)
+    assert(byNameId(face, named.postscriptNameId).data.length > 0)
+    assert(variation.close() == 0)
+    return name
+end
+
+func checkParsedTables(freetype.Face face)
+    auto header = face.sfntHeader()
+    auto maximum = face.sfntMaxProfile()
+    auto os2 = face.sfntOs2()
+    auto horizontal = face.sfntHorizontalHeader()
+    auto vertical = face.sfntVerticalHeader()
+    auto post = face.sfntPostscript()
+    auto pclt = face.sfntPclt()
+    if header == null or maximum == null or os2 == null or horizontal == null or vertical == null or post == null or pclt == null then
+        throw RuntimeError "Missing parsed SFNT tables"
+    end
+    assert(header.Units_Per_EM == 1000 and header.Magic_Number == c_long(0x5f0f3cf5))
+    assert(header.Created[0] == 1 and header.Created[1] == 1)
+    assert(header.Modified[0] == 2 and header.Modified[1] == 2)
+    assert(maximum.numGlyphs == 16 and maximum.maxPoints >= 4)
+    assert(os2.version == 5 and os2.usLowerOpticalPointSize == 20 and os2.usUpperOpticalPointSize == 1440)
+    assert(os2.panose[0] == 2 and os2.panose[2] == 7)
+    assert(os2.achVendID[0] == 88 and os2.achVendID[3] == 71)
+    assert(horizontal.Ascender == 900 and horizontal.Descender == -100 and horizontal.Reserved[0] == 0)
+    assert(vertical.Ascender == 700 and vertical.Descender == -100 and vertical.Line_Gap == 23)
+    assert(vertical.caret_Offset == -7 and vertical.number_Of_VMetrics > 0)
+    assert(post.italicAngle == c_long(-819200) and post.underlinePosition == -93)
+    assert(pclt.FontNumber == c_ulong(0x13579bdf) and pclt.StrokeWeight == -2 and pclt.WidthType == -3)
+    assert(pclt.TypeFace[10] == -128 and pclt.CharacterComplement[1] == -128 and pclt.FileName[5] == 33)
+    assert(pclt.SerifStyle == 0x77 and pclt.Reserved == 0x66)
+    for kind in range(int(freetype.FT_SFNT_MAX))
+        assert(face.hasSfntTable(c_uint(kind)))
+    end
+    assert(not face.hasSfntTable(freetype.FT_SFNT_MAX))
+    assert(freetype.ft_sfnt_head == freetype.FT_SFNT_HEAD)
+end
+
+func raw(freetype.Face face, c_ulong tag) as bytes
+    auto status, data = face.loadSfntTable(tag)
+    if status != 0 or data == null then throw RuntimeError "Unable to read expected table" end
+    return data
+end
+
+func checkRaw(freetype.Face face, bytes expectedFile) as bytes
+    auto tableTag = freetype.sfntTag(c_uchar(104), c_uchar(101), c_uchar(97), c_uchar(100))
+    assert(tableTag == freetype.TTAG_head)
+    auto countStatus, tableCount = face.sfntTableCount()
+    assert(countStatus == 0 and tableCount > 8)
+    bool foundHead = false
+    for i in range(int(tableCount))
+        auto status, entry = face.sfntTableInfo(c_uint(i))
+        assert(status == 0 and entry.length > 0)
+        if entry.tag == tableTag then
+            assert(entry.length == 54)
+            foundHead = true
+        end
+    end
+    auto invalidIndex, ignored = face.sfntTableInfo(c_uint(tableCount))
+    assert(foundHead and invalidIndex != 0)
+    auto sizeStatus, headSize = face.sfntTableSize(tableTag)
+    assert(sizeStatus == 0 and headSize == 54)
+    auto full = raw(face, tableTag)
+    assert(full.length == 54 and full[12] == 0x5f and full[15] == 0xf5)
+    auto fileBytes = raw(face, c_ulong(0))
+    auto directory = raw(face, c_ulong(1))
+    assert(fileBytes == expectedFile and directory.length == 12 + int(tableCount) * 16)
+    auto exactly = payload([0x5f, 0x0f, 0x3c, 0xf5])
+    auto readStatus, part = face.loadSfntTable(tableTag, c_long(12), c_ulong(4))
+    assert(readStatus == 0 and (part ?? string.bytes("")) == exactly)
+    auto endStatus, empty = face.loadSfntTable(tableTag, c_long(headSize))
+    assert(endStatus == 0 and empty != null and empty.length == 0)
+    auto rangeStatus, outside = face.loadSfntTable(tableTag, c_long(53), c_ulong(2))
+    auto negative, before = face.loadSfntTable(tableTag, c_long(-1))
+    assert(rangeStatus != 0 and outside == null and negative != 0 and before == null)
+    auto missingStatus, missing = face.loadSfntTable(c_ulong(0x7a7a7a7a))
+    assert(missingStatus != 0 and missing == null)
+
+    auto target = Buffer()
+    assert(target.resize(6) and target.setByte(4, 171) and target.setByte(5, 172))
+    assert(face.readSfntTableInto(tableTag, c_long(12), target, c_ulong(4)) == 0)
+    assert(target.length == 6 and target.toBytes() == payload([0x5f, 0x0f, 0x3c, 0xf5, 171, 172]))
+    assert(face.readSfntTableInto(tableTag, c_long(0), target, c_ulong(7)) != 0)
+    assert(face.readSfntTableInto(tableTag, c_long(53), target, c_ulong(2)) != 0)
+    assert(face.readSfntTableInto(tableTag, c_long(headSize), target, c_ulong(0)) == 0)
+    assert(target.toBytes() == payload([0x5f, 0x0f, 0x3c, 0xf5, 171, 172]))
+    return full
+end
+
+func checkCollection()
+    auto path = env.get("XLANG_SFNT_TTC_FIXTURE") ?? ""
+    auto first = freetype.open(path, 0)
+    auto second = freetype.open(path, 1)
+    assert(first.hasSfntTable(freetype.FT_SFNT_VHEA) and first.hasSfntTable(freetype.FT_SFNT_PCLT))
+    assert(second.sfntVerticalHeader() == null and second.sfntPclt() == null)
+    assert(raw(first, c_ulong(0)) == raw(second, c_ulong(0)))
+    assert(raw(first, c_ulong(1)) != raw(second, c_ulong(1)))
+    first.close()
+    second.close()
+end
+
+func main(...)
+    auto path = env.get("XLANG_SFNT_FONT_FIXTURE") ?? ""
+    auto source = file.readBytes(path)
+    auto face = freetype.openMemory(source)
+    auto name = checkNames(face)
+    checkParsedTables(face)
+    auto table = checkRaw(face, source)
+    face.close()
+    assert(name.data[0] == 0x6c and table[12] == 0x5f)
+    checkCollection()
+    auto type1 = freetype.open(env.get("XLANG_MM_FONT_FIXTURE") ?? "")
+    auto status, count = type1.sfntTableCount()
+    assert(type1.sfntNameCount() == 0 and status != 0 and type1.sfntHeader() == null)
+    type1.close()
+    println("FreeType sfnt API ok")
+end

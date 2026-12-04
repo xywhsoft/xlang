@@ -5,6 +5,9 @@
 #ifdef XL_TEST_VARIATION_ALLOCATOR
 #include "freetype_variation_abi.h"
 #endif
+#ifdef XL_TEST_SFNT_ALLOCATOR
+#include "freetype_sfnt_abi.h"
+#endif
 
 #include <assert.h>
 #include <limits.h>
@@ -318,13 +321,80 @@ static void variation_allocations(const char *path)
 #endif
 #endif
 
+#ifdef XL_TEST_SFNT_ALLOCATOR
+struct sfnt_stream {
+    FILE *file;
+    int fail_reads;
+};
+
+static unsigned long sfnt_read(FT_Stream stream, unsigned long offset, unsigned char *buffer, unsigned long count)
+{
+    struct sfnt_stream *source = stream->descriptor.pointer;
+    if (offset > stream->size || offset > LONG_MAX || fseek(source->file, (long)offset, SEEK_SET))
+        return count ? 0 : 1;
+    if (!count || source->fail_reads) return 0;
+    return (unsigned long)fread(buffer, 1, count, source->file);
+}
+
+static void sfnt_allocations(const char *path)
+{
+    FILE *file = fopen(path, "rb");
+    assert(file && fseek(file, 0, SEEK_END) == 0);
+    long size = ftell(file);
+    assert(size > 0 && fseek(file, 0, SEEK_SET) == 0);
+    struct sfnt_stream context = {file, 0};
+    FT_StreamRec stream = {0};
+    stream.descriptor.pointer = &context;
+    stream.size = (unsigned long)size;
+    stream.read = sfnt_read;
+    FT_Open_Args args = {0};
+    args.flags = FT_OPEN_STREAM;
+    args.stream = &stream;
+    FT_Library library;
+    FT_Face face;
+    assert(FT_Init_FreeType(&library) == 0);
+    assert(FT_Open_Face(library, &args, 0, &face) == 0);
+
+    FT_SfntName native_name;
+    FT_SfntLangTag native_tag;
+    assert(FT_Get_Sfnt_Name(face, 0, &native_name) == 0 && native_name.string_len > 0);
+    assert(FT_Get_Sfnt_LangTag(face, 0x8001, &native_tag) == 0 && native_tag.string_len > 0);
+    xl_ft_sfnt_name_ids ids;
+    void *output = &context;
+    size_t length = 1;
+    fail_at = allocations + 1;
+    assert(xl_ft_sfnt_name(face, 0, &ids, &output, &length) == FT_Err_Out_Of_Memory);
+    assert(!output && !length && live == 0);
+    fail_at = allocations + 1;
+    assert(xl_ft_sfnt_lang_tag(face, 0x8001, &output, &length) == FT_Err_Out_Of_Memory);
+    assert(!output && !length && live == 0);
+    fail_at = allocations + 1;
+    assert(xl_ft_sfnt_load(face, TTAG_head, 0, 0, 1, &output, &length) == FT_Err_Out_Of_Memory);
+    assert(!output && !length && live == 0);
+    fail_at = 0;
+
+    context.fail_reads = 1;
+    assert(xl_ft_sfnt_load(face, TTAG_head, 0, 0, 1, &output, &length) == FT_Err_Invalid_Stream_Operation);
+    assert(!output && !length && live == 0);
+    context.fail_reads = 0;
+    assert(xl_ft_sfnt_load(face, TTAG_head, 0, 0, 1, &output, &length) == 0);
+    assert(output && length == 54 && live == 1);
+    xl_ft_free(output);
+    assert(FT_Done_Face(face) == 0 && FT_Done_FreeType(library) == 0 && fclose(file) == 0);
+    assert(live == 0);
+}
+#endif
+
 int main(int argc, char **argv)
 {
+    int expected = 2;
 #if defined(XL_TEST_FREETYPE_ALLOCATOR) && defined(XL_TEST_VARIATION_ALLOCATOR)
-    assert(argc == 3);
-#else
-    assert(argc == 2);
+    int variation_index = expected++;
 #endif
+#ifdef XL_TEST_SFNT_ALLOCATOR
+    int sfnt_index = expected++;
+#endif
+    assert(argc == expected);
     FILE *file = fopen(argv[1], "rb");
     assert(file);
     assert(fseek(file, 0, SEEK_END) == 0);
@@ -356,8 +426,11 @@ int main(int argc, char **argv)
     bitmap_native_allocations();
 #endif
 #ifdef XL_TEST_VARIATION_ALLOCATOR
-    variation_allocations(argv[2]);
+    variation_allocations(argv[variation_index]);
 #endif
+#endif
+#ifdef XL_TEST_SFNT_ALLOCATOR
+    sfnt_allocations(argv[sfnt_index]);
 #endif
 
     font = xl_ft_open_memory(data, size, 0);

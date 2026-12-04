@@ -213,3 +213,20 @@ export const c_uint T1_MAX_MM_AXIS = 4
 export const c_uint T1_MAX_MM_DESIGNS = 16
 export const c_uint T1_MAX_MM_MAP_POINTS = 20
 export const c_uint FT_VAR_AXIS_FLAG_HIDDEN = 1
+
+export const c_uint FT_SFNT_HEAD = 0
+export const c_uint FT_SFNT_MAXP = 1
+export const c_uint FT_SFNT_OS2 = 2
+export const c_uint FT_SFNT_HHEA = 3
+export const c_uint FT_SFNT_VHEA = 4
+export const c_uint FT_SFNT_POST = 5
+export const c_uint FT_SFNT_PCLT = 6
+export const c_uint FT_SFNT_MAX = 7
+
+export const c_uint ft_sfnt_head = FT_SFNT_HEAD
+export const c_uint ft_sfnt_maxp = FT_SFNT_MAXP
+export const c_uint ft_sfnt_os2 = FT_SFNT_OS2
+export const c_uint ft_sfnt_hhea = FT_SFNT_HHEA
+export const c_uint ft_sfnt_vhea = FT_SFNT_VHEA
+export const c_uint ft_sfnt_post = FT_SFNT_POST
+export const c_uint ft_sfnt_pclt = FT_SFNT_PCLT

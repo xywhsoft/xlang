@@ -1,0 +1,206 @@
+export extern "TT_Header" struct SfntHeader @header("freetype_sfnt_abi.h")
+    c_long Table_Version
+    c_long Font_Revision
+    c_long CheckSum_Adjust
+    c_long Magic_Number
+    c_ushort Flags
+    c_ushort Units_Per_EM
+    c_ulong[2] Created
+    c_ulong[2] Modified
+    c_short xMin
+    c_short yMin
+    c_short xMax
+    c_short yMax
+    c_ushort Mac_Style
+    c_ushort Lowest_Rec_PPEM
+    c_short Font_Direction
+    c_short Index_To_Loc_Format
+    c_short Glyph_Data_Format
+end
+
+export extern "TT_MaxProfile" struct SfntMaxProfile @header("freetype_sfnt_abi.h")
+    c_long version
+    c_ushort numGlyphs
+    c_ushort maxPoints
+    c_ushort maxContours
+    c_ushort maxCompositePoints
+    c_ushort maxCompositeContours
+    c_ushort maxZones
+    c_ushort maxTwilightPoints
+    c_ushort maxStorage
+    c_ushort maxFunctionDefs
+    c_ushort maxInstructionDefs
+    c_ushort maxStackElements
+    c_ushort maxSizeOfInstructions
+    c_ushort maxComponentElements
+    c_ushort maxComponentDepth
+end
+
+export extern "TT_OS2" struct SfntOs2 @header("freetype_sfnt_abi.h")
+    c_ushort version
+    c_short xAvgCharWidth
+    c_ushort usWeightClass
+    c_ushort usWidthClass
+    c_ushort fsType
+    c_short ySubscriptXSize
+    c_short ySubscriptYSize
+    c_short ySubscriptXOffset
+    c_short ySubscriptYOffset
+    c_short ySuperscriptXSize
+    c_short ySuperscriptYSize
+    c_short ySuperscriptXOffset
+    c_short ySuperscriptYOffset
+    c_short yStrikeoutSize
+    c_short yStrikeoutPosition
+    c_short sFamilyClass
+    c_uchar[10] panose
+    c_ulong ulUnicodeRange1
+    c_ulong ulUnicodeRange2
+    c_ulong ulUnicodeRange3
+    c_ulong ulUnicodeRange4
+    c_schar[4] achVendID
+    c_ushort fsSelection
+    c_ushort usFirstCharIndex
+    c_ushort usLastCharIndex
+    c_short sTypoAscender
+    c_short sTypoDescender
+    c_short sTypoLineGap
+    c_ushort usWinAscent
+    c_ushort usWinDescent
+    c_ulong ulCodePageRange1
+    c_ulong ulCodePageRange2
+    c_short sxHeight
+    c_short sCapHeight
+    c_ushort usDefaultChar
+    c_ushort usBreakChar
+    c_ushort usMaxContext
+    c_ushort usLowerOpticalPointSize
+    c_ushort usUpperOpticalPointSize
+end
+
+export extern "xl_ft_sfnt_hhea" struct SfntHorizontalHeader @header("freetype_sfnt_abi.h")
+    c_long Version
+    c_short Ascender
+    c_short Descender
+    c_short Line_Gap
+    c_ushort advance_Width_Max
+    c_short min_Left_Side_Bearing
+    c_short min_Right_Side_Bearing
+    c_short xMax_Extent
+    c_short caret_Slope_Rise
+    c_short caret_Slope_Run
+    c_short caret_Offset
+    c_short[4] Reserved
+    c_short metric_Data_Format
+    c_ushort number_Of_HMetrics
+    c_uchar has_long_metrics
+    c_uchar has_short_metrics
+end
+
+export extern "xl_ft_sfnt_vhea" struct SfntVerticalHeader @header("freetype_sfnt_abi.h")
+    c_long Version
+    c_short Ascender
+    c_short Descender
+    c_short Line_Gap
+    c_ushort advance_Height_Max
+    c_short min_Top_Side_Bearing
+    c_short min_Bottom_Side_Bearing
+    c_short yMax_Extent
+    c_short caret_Slope_Rise
+    c_short caret_Slope_Run
+    c_short caret_Offset
+    c_short[4] Reserved
+    c_short metric_Data_Format
+    c_ushort number_Of_VMetrics
+    c_uchar has_long_metrics
+    c_uchar has_short_metrics
+end
+
+export extern "TT_Postscript" struct SfntPostscript @header("freetype_sfnt_abi.h")
+    c_long FormatType
+    c_long italicAngle
+    c_short underlinePosition
+    c_short underlineThickness
+    c_ulong isFixedPitch
+    c_ulong minMemType42
+    c_ulong maxMemType42
+    c_ulong minMemType1
+    c_ulong maxMemType1
+end
+
+export extern "TT_PCLT" struct SfntPclt @header("freetype_sfnt_abi.h")
+    c_long Version
+    c_ulong FontNumber
+    c_ushort Pitch
+    c_ushort xHeight
+    c_ushort Style
+    c_ushort TypeFamily
+    c_ushort CapHeight
+    c_ushort SymbolSet
+    c_schar[16] TypeFace
+    c_schar[8] CharacterComplement
+    c_schar[6] FileName
+    c_schar StrokeWeight
+    c_schar WidthType
+    c_uchar SerifStyle
+    c_uchar Reserved
+end
+
+export extern "xl_ft_sfnt_table_info" struct SfntTableInfo @header("freetype_sfnt_abi.h")
+    c_ulong tag
+    c_ulong length
+end
+
+extern "xl_ft_sfnt_name_ids" struct _SfntNameIds @header("freetype_sfnt_abi.h")
+    c_uint platform_id
+    c_uint encoding_id
+    c_uint language_id
+    c_uint name_id
+end
+
+extern "FT_Get_Sfnt_Name_Count" @header("freetype_sfnt_abi.h") @no_raise func _sfntNameCount(_NativeFace face) as c_uint
+extern "xl_ft_sfnt_name" @header("freetype_sfnt_abi.h") @no_raise @c_outputs(-1,2,3,4) func _getSfntName(_NativeFace face, c_uint index) as (c_int,_SfntNameIds,point,c_size)
+extern "xl_ft_sfnt_lang_tag" @header("freetype_sfnt_abi.h") @no_raise @c_outputs(-1,2,3) func _sfntLangTag(_NativeFace face, c_uint languageId) as (c_int,point,c_size)
+extern "xl_ft_sfnt_table_size" @header("freetype_sfnt_abi.h") @no_raise @c_outputs(-1,2) func _sfntTableSize(_NativeFace face, c_ulong tag) as (c_int,c_ulong)
+extern "xl_ft_sfnt_table_count" @header("freetype_sfnt_abi.h") @no_raise @c_outputs(-1,1) func _sfntTableCount(_NativeFace face) as (c_int,c_ulong)
+extern "xl_ft_sfnt_table_record" @header("freetype_sfnt_abi.h") @no_raise @c_outputs(-1,2) func _sfntTableInfo(_NativeFace face, c_uint index) as (c_int,SfntTableInfo)
+extern "xl_ft_sfnt_has_table" @header("freetype_sfnt_abi.h") @no_raise func _hasSfntTable(_NativeFace face, c_uint kind) as c_int
+extern "xl_ft_sfnt_load" @header("freetype_sfnt_abi.h") @no_raise @c_outputs(-1,5,6) func _loadSfntTable(_NativeFace face, c_ulong tag, c_long offset, c_ulong count, c_uchar remaining) as (c_int,point,c_size)
+extern "xl_ft_sfnt_read_into" @header("freetype_sfnt_abi.h") @no_raise @c_span(3,"char*","size_t") func _readSfntTableInto(_NativeFace face, c_ulong tag, c_long offset, Buffer target, c_ulong count) as c_int
+extern "xl_ft_sfnt_head" @header("freetype_sfnt_abi.h") @no_raise @c_outputs(-1,1) func _sfntHeader(_NativeFace face) as (c_int,SfntHeader)
+extern "xl_ft_sfnt_maxp" @header("freetype_sfnt_abi.h") @no_raise @c_outputs(-1,1) func _sfntMaxProfile(_NativeFace face) as (c_int,SfntMaxProfile)
+extern "xl_ft_sfnt_os2" @header("freetype_sfnt_abi.h") @no_raise @c_outputs(-1,1) func _sfntOs2(_NativeFace face) as (c_int,SfntOs2)
+extern "xl_ft_sfnt_horizontal" @header("freetype_sfnt_abi.h") @no_raise @c_outputs(-1,1) func _sfntHorizontal(_NativeFace face) as (c_int,SfntHorizontalHeader)
+extern "xl_ft_sfnt_vertical" @header("freetype_sfnt_abi.h") @no_raise @c_outputs(-1,1) func _sfntVertical(_NativeFace face) as (c_int,SfntVerticalHeader)
+extern "xl_ft_sfnt_post" @header("freetype_sfnt_abi.h") @no_raise @c_outputs(-1,1) func _sfntPostscript(_NativeFace face) as (c_int,SfntPostscript)
+extern "xl_ft_sfnt_pclt" @header("freetype_sfnt_abi.h") @no_raise @c_outputs(-1,1) func _sfntPclt(_NativeFace face) as (c_int,SfntPclt)
+
+export extern "xl_ft_sfnt_tag" @header("freetype_sfnt_abi.h") @no_raise func sfntTag(c_uchar first, c_uchar second, c_uchar third, c_uchar fourth) as c_ulong
+
+func _takeSfntBytes(point data, c_size length) as bytes
+    if length == 0 then return string.bytes("") end
+    return cbytes.take(data, int(length), _free)
+end
+
+export class SfntName
+    c_uint platformId
+    c_uint encodingId
+    c_uint languageId
+    c_uint nameId
+    bytes data
+
+    private create()
+    end
+
+    static func fromFace(_NativeFace face, c_uint index) as (c_int,SfntName?)
+        auto name = SfntName()
+        auto status, ids, data, length = _getSfntName(face, index)
+        if status != 0 then return status, null end
+        name.data = _takeSfntBytes(data, length)
+        name.platformId = ids.platform_id
+        name.encodingId = ids.encoding_id
+        name.languageId = ids.language_id
+        name.nameId = ids.name_id
+        return status, name
+    end
+end
