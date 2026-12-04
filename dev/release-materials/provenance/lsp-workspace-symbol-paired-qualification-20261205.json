@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "status": "correctness-passed",
+  "version": "0.137",
+  "productionSourceCommit": "567c6efab",
+  "snapshotReuseQualification": {
+    "path": "dev/release-materials/provenance/lsp-workspace-symbol-snapshot-reuse-20261205.json",
+    "sha256": "9624b6fc45d43b056afdd22dc453029f28f7ebbef02809fe2d77a9462f52e591",
+    "bytes": 8378
+  },
+  "windows": {
+    "candidate": {
+      "path": "F:/CodexTestData/xlang-lsp-0404-workspace-existing-index-pair/formal-candidate.json",
+      "sha256": "fc7cd2eaa511cdc4fc3ac85d606b1c67ac587660b73a3a61ae2cc888b8cf838c",
+      "bytes": 2688
+    },
+    "candidateHashes": {
+      "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang-ls.exe": "9a6072b976faefa060cee93c0b31509d18964d3a12eda668ff2aa9c608d4d3ef",
+      "gui-candidate-build-inputs.json": "6ded94012ddd841051eb9949bc555d73d0ccd6297c80e10779d4ae68db613cca"
+    },
+    "liveReleaseHashes": {
+      "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang_ide.exe": "4834e23d44795b86f0d150fee20d291ea8da377d0d5eee5a0dabd84d1eac93b8",
+      "xlang-ls.exe": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345"
+    },
+    "gui": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0404-workspace-existing-index-pair\\native-gui\\result.json",
+      "sha256": "8381d07c949cf0d8c6679500b941095a4bcf11da387b89062e88dffa08ca6e90",
+      "bytes": 322219
+    },
+    "guiChecks": 19,
+    "protocol": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0404-workspace-existing-index-pair\\paired-protocol\\result.json",
+      "sha256": "6a5d009da16811bb6722fd5ee9978c8a5ab3fa3d4859ae18c2f73fda80272aac",
+      "bytes": 95304
+    },
+    "protocolGroups": 53,
+    "functionalMatrix": {
+      "result": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0404-workspace-existing-index-pair\\functional-matrix\\qualification.json",
+        "sha256": "c20f54ec5c44c26d7b567fcac48aacf1d00d34ee999d41dd4cf2aaa73c8efd03",
+        "bytes": 3218
+      },
+      "queries": 1440,
+      "processes": 96
+    }
+  },
+  "linuxMillionLines": {
+    "sourceLines": 1092488,
+    "roots": 161,
+    "serverSha256": "9156c87ecfa7920ea4cd0876ee08d47017fa520ce745eea94b4fd600c2083b60",
+    "previousQualification": {
+      "path": "dev/release-materials/provenance/lsp-million-line-workspace-linux-20261205.json",
+      "sha256": "9f53cd9ca255e3d772700cb5ad6676cade0ecff4a7c42720cc065eebd1850934",
+      "bytes": 3222
+    },
+    "evidence": {
+      "path": "/var/tmp/xlang-lsp-0400-workspace-existing-index-linux/tests/workspace-1m/result.json",
+      "sha256": "61c82cd8ec074df90ef3112411d9a0100a6fd62e3d6721d720ab160aee28616f",
+      "bytes": 1920091
+    },
+    "originalWallMs": {
+      "workspaceNeedle_000": 636.1202019998018,
+      "workspaceNeedle_080": 780.3545010001471,
+      "workspaceNeedle_159": 607.4193619997459
+    },
+    "updatedWallMs": {
+      "workspaceNeedle_000": 396.85551100046723,
+      "workspaceNeedle_080": 416.00651599947014,
+      "workspaceNeedle_159": 442.75672399999166
+    },
+    "originalMedianMs": 636.1202019998018,
+    "updatedMedianMs": 416.00651599947014
+  }
+}
