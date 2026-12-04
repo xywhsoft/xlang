@@ -2,6 +2,12 @@ extern "xl_rabbit_open" @no_raise func _open(string host, c_int port, string use
 extern "xl_rabbit_close" @no_raise func _close(point connection)
 extern "xl_rabbit_ready" @no_raise func _ready(point connection) as c_int
 extern "xl_rabbit_error" @no_raise func _error(point connection) as string
+extern "xl_rabbit_connection_error" @header("rabbitmq_binding_abi.h") @no_raise func _connectionError(point connection) as string
+extern "xl_rabbit_channel_open" @header("rabbitmq_binding_abi.h") @no_raise func _channelOpen(point connection, c_uint requested) as point
+extern "xl_rabbit_channel_number" @header("rabbitmq_binding_abi.h") @no_raise func _channelNumber(point channel) as c_uint
+extern "xl_rabbit_channel_max" @header("rabbitmq_binding_abi.h") @no_raise func _channelMax(point connection) as c_uint
+extern "xl_rabbit_channel_close" @header("rabbitmq_binding_abi.h") @no_raise func _channelClose(point channel) as c_int
+extern "xl_rabbit_channel_free" @header("rabbitmq_binding_abi.h") @no_raise func _channelFree(point channel)
 extern "xl_rabbit_declare" @no_raise func _declare(point connection, string queue) as c_int
 extern "xl_rabbit_publish" @header("rabbitmq_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _publish(point connection, string queue, bytes body) as c_int
 extern "xl_rabbit_publish_to" @header("rabbitmq_binding_abi.h") @no_raise @c_span(3,"const char*","size_t") func _publishTo(point connection, string exchange, string routingKey, bytes body) as c_int
@@ -20,7 +26,10 @@ extern "xl_rabbit_tag" @no_raise func _tag(point delivery) as uint64
 extern "xl_rabbit_length" @no_raise func _length(point delivery) as c_size
 extern "xl_rabbit_copy_body" @no_raise func _copy(point delivery) as point
 extern "xl_rabbit_dispose" @no_raise func _dispose(point delivery)
-extern "xl_rabbit_ack" @no_raise func _ack(point connection, uint64 tag) as c_int
+extern "xl_rabbit_ack" @no_raise func _ack(point channel, uint64 tag) as c_int
+extern "xl_rabbit_ack_selected" @header("rabbitmq_binding_abi.h") @no_raise func _ackSelected(point channel, uint64 tag, c_int multiple) as c_int
+extern "xl_rabbit_nack" @header("rabbitmq_binding_abi.h") @no_raise func _nack(point channel, uint64 tag, c_int multiple, c_int requeue) as c_int
+extern "xl_rabbit_reject" @header("rabbitmq_binding_abi.h") @no_raise func _reject(point channel, uint64 tag, c_int requeue) as c_int
 extern "xl_rabbit_free" @no_raise func _free(point data)
 
 func _text(string value)
@@ -54,10 +63,17 @@ export class QueueInfo
     c_uint consumerCount
 end
 
-export class Connection
+export class Channel
     private point handle
+    private Connection? owner
+    private bool primary
+    private int channelNumber = 1
 
-    create(string host, int port, string user, string password, string vhost = "/", int timeoutMs = 5000)
+    protected create()
+    end
+
+    protected func connectPrimary(string host, int port, string user, string password, string vhost, int timeoutMs)
+        self.primary = true
         _text(host)
         _text(user)
         _text(password)
@@ -77,19 +93,70 @@ export class Connection
     end
 
     destroy()
-        _close(self.handle)
+        if self.primary then
+            _close(self.handle)
+        else
+            _channelFree(self.handle)
+        end
     end
 
     func close()
-        point conn = self.handle
+        point channel = self.handle
+        if channel == null then return end
         self.handle = null
-        _close(conn)
+        if self.primary then
+            _close(channel)
+        else
+            try
+                if _channelClose(channel) == 0 then throw RuntimeError _error(channel) end
+            finally
+                _channelFree(channel)
+                self.owner = null
+            end
+        end
+    end
+
+    func isOpen() as bool
+        return _ready(self.handle) != 0
+    end
+
+    func number() as int
+        return self.channelNumber
+    end
+
+    protected func maxChannelNumber() as int
+        return int(_channelMax(self.present()))
+    end
+
+    protected func addChannel(Connection owner, int number) as Channel
+        if number < 0 or number > 65535 then throw ValueError "Invalid RabbitMQ channel number" end
+        point conn = self.present()
+        point channel = _channelOpen(conn, c_uint(number))
+        if channel == null then throw RuntimeError _connectionError(conn) end
+        try
+            auto result = Channel()
+            result.owner = owner
+            result.channelNumber = int(_channelNumber(channel))
+            result.handle = channel
+            return result
+        catch error
+            _channelFree(channel)
+            throw
+        end
+    end
+
+    private func present() as point
+        if self.handle == null then
+            if self.primary then throw RuntimeError "RabbitMQ connection is closed" end
+            throw RuntimeError "RabbitMQ channel is closed"
+        end
+        return self.handle
     end
 
     private func checked() as point
-        if self.handle == null then throw RuntimeError "RabbitMQ connection is closed" end
-        if _ready(self.handle) == 0 then throw RuntimeError _error(self.handle) end
-        return self.handle
+        point channel = self.present()
+        if _ready(channel) == 0 then throw RuntimeError _error(channel) end
+        return channel
     end
 
     func declareExclusiveQueue(string name)
@@ -211,6 +278,38 @@ export class Connection
         if tag == uint64(0) then throw ValueError "Invalid RabbitMQ delivery tag" end
         point conn = self.checked()
         if _ack(conn, tag) == 0 then throw RuntimeError _error(conn) end
+    end
+
+    func ackMultiple(uint64 tag = 0)
+        point channel = self.checked()
+        if _ackSelected(channel, tag, 1) == 0 then throw RuntimeError _error(channel) end
+    end
+
+    func nack(uint64 tag, bool multiple = false, bool requeue = true)
+        if tag == uint64(0) and !multiple then throw ValueError "Invalid RabbitMQ delivery tag" end
+        point channel = self.checked()
+        if _nack(channel, tag, c_int(multiple), c_int(requeue)) == 0 then throw RuntimeError _error(channel) end
+    end
+
+    func reject(uint64 tag, bool requeue = true)
+        if tag == uint64(0) then throw ValueError "Invalid RabbitMQ delivery tag" end
+        point channel = self.checked()
+        if _reject(channel, tag, c_int(requeue)) == 0 then throw RuntimeError _error(channel) end
+    end
+end
+
+export class Connection extends Channel
+    create(string host, int port, string user, string password, string vhost = "/", int timeoutMs = 5000)
+        base()
+        self.connectPrimary(host, port, user, password, vhost, timeoutMs)
+    end
+
+    func openChannel(int number = 0) as Channel
+        return self.addChannel(self, number)
+    end
+
+    func channelMax() as int
+        return self.maxChannelNumber()
     end
 end
 

@@ -19,7 +19,8 @@ CASES = {
     'mysql': {'examples/query.xl': 'MySQL query ok', 'test/integration.xl': 'MySQL integration ok'},
     'mongodb': {'examples/query.xl': 'MongoDB query ok', 'test/integration.xl': 'MongoDB integration ok'},
     'rabbitmq': {'examples/message.xl': 'RabbitMQ message ok', 'test/integration.xl': 'RabbitMQ integration ok',
-                 'examples/routing.xl': 'RabbitMQ topic routing ok', 'test/topology.xl': 'RabbitMQ topology ok'},
+                 'examples/routing.xl': 'RabbitMQ topic routing ok', 'test/topology.xl': 'RabbitMQ topology ok',
+                 'examples/channels.xl': 'RabbitMQ channels example ok', 'test/channels.xl': 'RabbitMQ channels ok'},
     'freetype': {'examples/glyph.xl': 'FreeType rendered a glyph', 'test/integration.xl': 'FreeType integration ok'},
     'libusb': {'examples/devices.xl': 'libusb enumeration ok', 'test/integration.xl': 'libusb integration ok'},
     'webview': {'examples/window.xl': 'WebView window ok', 'test/integration.xl': 'WebView integration ok'},
@@ -357,6 +358,9 @@ def main():
             test_fixtures.append(package / 'test' / 'sizes_native.c')
     if args.name == 'webview' and 'test/status.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('embedding.c', 'unavailable.xl'))
+    if args.name == 'rabbitmq' and 'test/channels.xl' in cases:
+        test_fixtures.append(package / 'test/channel_lifetime_native.c')
+        public_headers = sorted((package / 'include').glob('*.h'))
     if 'test/window_configuration.xl' in cases:
         sciter_fixtures = package / 'test' / 'fixtures'
         test_fixtures.extend(sciter_fixtures / name for name in

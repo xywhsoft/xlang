@@ -1,0 +1,25 @@
+import rabbitmq
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    auto connection = rabbitmq.connect("127.0.0.1", port, env.get("XLANG_RABBIT_USER") ?? "guest",
+        env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    auto sender = connection.openChannel()
+    auto receiver = connection.openChannel()
+    auto queue = receiver.declareQueue("", false, false, true, true)
+    sender.publish(queue.name, b"shared connection")
+    sender.close()
+    for attempt in range(200)
+        auto message = receiver.get(queue.name)
+        if message != null then
+            assert message.body == b"shared connection"
+            receiver.ack(message.tag)
+            receiver.close()
+            connection.close()
+            println("RabbitMQ channels example ok")
+            return 0
+        end
+        time.sleep(10)
+    end
+    throw RuntimeError "RabbitMQ did not route the message to the receiving channel"
+end

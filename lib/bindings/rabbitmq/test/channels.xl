@@ -1,0 +1,130 @@
+import rabbitmq
+
+func connect() as rabbitmq.Connection
+    return rabbitmq.connect("127.0.0.1", int(env.get("XLANG_RABBIT_PORT") ?? "5672"),
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+end
+
+func orphanChannel() as rabbitmq.Channel
+    auto owner = connect()
+    return owner.openChannel()
+end
+
+func receive(rabbitmq.Channel channel, string queue) as rabbitmq.Delivery
+    for attempt in range(200)
+        auto message = channel.get(queue)
+        if message != null then return message end
+        time.sleep(10)
+    end
+    throw RuntimeError "RabbitMQ channel did not receive the message"
+end
+
+func wrongChannel(rabbitmq.Channel channel, string name)
+    bool closedByBroker = false
+    try
+        channel.declareQueue(name, true)
+    catch RuntimeError error
+        closedByBroker = string.indexOf(error.message, "AMQP channel error 404:") >= 0
+    end
+    assert closedByBroker and !channel.isOpen()
+end
+
+func main(...) as int
+    auto connection = connect()
+    string stem = env.get("XLANG_RABBIT_QUEUE") ?? "xlang-channels"
+    assert connection.number() == 1
+    int maximum = connection.channelMax()
+    assert maximum >= 4
+    int expected = int(env.get("XLANG_RABBIT_CHANNEL_MAX") ?? "0")
+    if expected != 0 then assert maximum == expected end
+    auto receiver = connection.openChannel(3)
+    auto sender = connection.openChannel()
+    auto fourth = connection.openChannel()
+    assert receiver.number() == 3 and sender.number() == 2 and fourth.number() == 4
+    bool duplicate = false
+    try
+        connection.openChannel(3)
+    catch RuntimeError error
+        duplicate = string.indexOf(error.message, "already open") >= 0
+    end
+    assert duplicate
+    if maximum == 4 then
+        bool exhausted = false
+        try
+            connection.openChannel()
+        catch RuntimeError error
+            exhausted = string.indexOf(error.message, "channel limit is 4") >= 0
+        end
+        assert exhausted
+    end
+
+    auto queue = connection.declareQueue("", false, false, true, true)
+    connection.publish(queue.name, b"first")
+    auto first = receive(receiver, queue.name)
+    sender.publish(queue.name, b"second")
+    auto second = receive(sender, queue.name)
+    assert first.body == b"first" and second.body == b"second"
+    assert first.tag == uint64(1) and second.tag == uint64(1)
+    receiver.reject(first.tag)
+    sender.nack(uint64(0), true)
+    auto redeliveryA = receive(fourth, queue.name)
+    auto redeliveryB = receive(fourth, queue.name)
+    bool firstThenSecond = redeliveryA.body == b"first" and redeliveryB.body == b"second"
+    bool secondThenFirst = redeliveryA.body == b"second" and redeliveryB.body == b"first"
+    assert firstThenSecond or secondThenFirst
+    fourth.ackMultiple()
+    fourth.close()
+    fourth.close()
+    assert !fourth.isOpen()
+
+    wrongChannel(receiver, stem + "-missing")
+    assert sender.isOpen() and connection.isOpen()
+    auto reused = connection.openChannel(3)
+    receiver.close()
+    assert receiver.number() == 3 and !receiver.isOpen() and reused.isOpen()
+
+    sender.ack(uint64(500))
+    for attempt in range(200)
+        reused.declareQueue(queue.name, true)
+        if !sender.isOpen() then break end
+        time.sleep(10)
+    end
+    assert !sender.isOpen() and reused.isOpen() and connection.isOpen()
+    bool savedError = false
+    try
+        sender.purgeQueue(queue.name)
+    catch RuntimeError error
+        savedError = string.indexOf(error.message, "AMQP channel error 406:") >= 0
+    end
+    assert savedError
+    auto reusedSender = connection.openChannel(2)
+    assert reusedSender.isOpen()
+
+    wrongChannel(connection, stem + "-missing-default")
+    auto reusedPrimary = connection.openChannel(1)
+    assert reusedPrimary.isOpen() and reused.isOpen() and reusedSender.isOpen()
+    reusedSender.publish(queue.name, b"still connected")
+    auto temporary = connection.openChannel()
+    auto pending = receive(temporary, queue.name)
+    assert pending.body == b"still connected"
+    temporary.close()
+    auto kept = receive(reused, queue.name)
+    assert kept.body == b"still connected"
+    reused.ack(kept.tag)
+    connection.close()
+    assert !reusedPrimary.isOpen() and !reused.isOpen() and !reusedSender.isOpen()
+    reused.close()
+    assert kept.body == b"still connected"
+
+    auto orphan = orphanChannel()
+    assert orphan.isOpen()
+    auto owned = orphan.declareQueue("", false, false, true, true)
+    orphan.publish(owned.name, b"parent retained")
+    auto delivery = receive(orphan, owned.name)
+    assert delivery.body == b"parent retained"
+    orphan.ack(delivery.tag)
+    orphan.close()
+    assert !orphan.isOpen()
+    println("RabbitMQ channels ok")
+    return 0
+end

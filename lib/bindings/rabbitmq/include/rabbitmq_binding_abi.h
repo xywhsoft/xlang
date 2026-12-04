@@ -2,7 +2,23 @@
 #define XLANG_RABBITMQ_BINDING_ABI_H
 
 #include <stddef.h>
+#include <stdint.h>
 #include <__xl_runtime/xrt_decl.h>
+
+void *xl_rabbit_open(const char *host, int port, const char *user, const char *password,
+                    const char *vhost, int timeout_ms);
+void xl_rabbit_close(void *connection);
+int xl_rabbit_ready(void *channel);
+const char *xl_rabbit_error(void *channel);
+const char *xl_rabbit_connection_error(void *connection);
+void *xl_rabbit_channel_open(void *connection, unsigned int requested);
+unsigned int xl_rabbit_channel_number(void *channel);
+unsigned int xl_rabbit_channel_max(void *connection);
+int xl_rabbit_channel_close(void *channel);
+void xl_rabbit_channel_free(void *channel);
+int xl_rabbit_ack_selected(void *channel, uint64_t tag, int multiple);
+int xl_rabbit_nack(void *channel, uint64_t tag, int multiple, int requeue);
+int xl_rabbit_reject(void *channel, uint64_t tag, int requeue);
 
 int xl_rabbit_publish(void *connection, const char *queue, const char *body, size_t size);
 int xl_rabbit_publish_to(void *connection, const char *exchange, const char *routing_key,
