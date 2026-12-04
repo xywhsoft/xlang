@@ -882,6 +882,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "path_parts_private"
+        Source = "test\cases\stdlib_path_parts_private_trim.xl"
+        Required = @("XRT_MODULE_PATH")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6_xrt_fs_path_parts_create(", "xl6_xrt_fs_path_parts_text(", "xl6_xrt_fs_path_parts_number(", "xl6_xrt_fs_path_parts_destroy(xlir_released)")
+        ForbiddenGeneratedC = @("xrtValue", "xl6FsPathPartsHandlePolicyV1Get(", "xlir_xvalue_object_get_literal_native_handle(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "random_owned_counted_text"
         Source = "test\cases\stdlib_random_text_counted_trim.xl"
         Required = @("XRT_MODULE_RANDOM_TEXT", "XRT_MODULE_RANDOM_TEXT_DEFAULT", "XRT_MODULE_RANDOM_SECURE_TEXT")

@@ -1,0 +1,40 @@
+assert path.parse("a/b.txt").name == "b.txt"
+
+auto posix = path.parse("/tmp/资料.tar.gz", 1)
+assert posix.root == "/" and posix.parent == "/tmp"
+assert posix.name == "资料.tar.gz" and posix.stem == "资料.tar" and posix.ext == ".gz"
+assert posix.flags == 3 and posix.rootKind == 1
+
+auto windows = PathParts("C:\\logs\\run.log", 2)
+assert windows.root == "C:\\" and windows.parent == "C:\\logs"
+assert windows.name == "run.log" and windows.stem == "run" and windows.ext == ".log"
+assert windows.flags == 3 and windows.rootKind == 4
+assert windows.textNative(4) == ".log" and windows.numberNative(1) == 4
+
+string pathText = "a/b.txt"
+auto retained = path.parse(pathText)
+pathText = "x/changed"
+assert retained.parent == "a" and retained.ext == ".txt"
+assert path.parse("").name == ""
+
+func getName(string value) as string
+    auto parts = path.parse(value)
+    return parts.name
+end
+assert getName("temporary/name.txt") == "name.txt"
+
+bool badStyle = false
+try
+    assert path.parse("a/b", 3).name == ""
+catch RangeError
+    badStyle = true
+end
+assert badStyle
+
+bool badPath = false
+try
+    assert path.parse("a\0b").name == ""
+catch ValueError
+    badPath = true
+end
+assert badPath

@@ -37,6 +37,8 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
          !xl6IrCgenEmitXidRuntime(out, module, needs, diags) ) return 0;
     if (needs->randomBridgeOperations || needs->randomByteSpans)
         xl6IrCgenEmitRandomRuntime(out, needs->randomBridgeOperations, needs->randomByteSpans);
+    if (needs->needsLocalPathParts)
+        xl6OutputPuts("extern void xl6_xrt_fs_path_parts_destroy(void*);\n", out);
     if (needs->needsLocalDateTime)
         xl6OutputPuts("extern void xl6DateTimeDestroyV1(void*);\n", out);
     if (needs->needsLocalRegex)

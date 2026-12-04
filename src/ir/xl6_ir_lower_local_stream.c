@@ -88,6 +88,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
     if (omitPattern || ((call->spanArgument || call->binaryOutput || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
         op == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE || op == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS ||
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY ||
+        (call->ownerKind == XL6_IR_TYPE_LOCAL_PATH_PARTS && call->forwardLiterals[1]) ||
         (xl6IrRuntimeOpIsLocalOwnerCreate(op) && !omit)) &&
         call->native->parameterCount != count)) {
         size_t next = 0;

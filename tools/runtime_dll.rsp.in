@@ -1293,6 +1293,7 @@ src/runtime/xl6_object_pool_control_domain.c
 "%XL6_BUILD_TMP%\xlang_dll.res"
 
 src/runtime/xl6_fs_path_parts.c
+src/runtime/xl6_fs_path_parts_policy.c
 src/runtime/xl6_ownership_domain_resource_fs_path_parts.c
 src/runtime/xl6_fs_path_iter.c
 src/runtime/xl6_ownership_domain_resource_fs_path_iter.c

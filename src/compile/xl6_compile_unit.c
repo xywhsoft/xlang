@@ -1040,8 +1040,8 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_ownership_domain_tcc_handler.c",D(R(OWNERSHIP_CATALOG),R(TCC_CONTEXT_POLICY)),{NULL}},
     {"src/runtime/xl6_foreign_net.c",D(R(NET_ENGINE_LANGUAGE),R(TLS_CLIENT_CONTEXT)),{"XRT_MODULE_TLS_CLIENT"}},
     {"src/runtime/xl6_foreign_tcp.c",D(R(TCP_LANGUAGE)),{"XRT_MODULE_NET_TCP"}},
-    {"src/runtime/xl6_fs_path_parts.c",D(R(NATIVE_HANDLE)),{"XRT_MODULE_PATH"}},
-    {"src/runtime/xl6_ownership_domain_resource_fs_path_parts.c",D(R(OWNERSHIP_CATALOG),R(FS_PATH_PARTS)),{NULL}},
+    {"src/runtime/xl6_fs_path_parts.c",D(),{"XRT_MODULE_PATH"}},
+    {"src/runtime/xl6_ownership_domain_resource_fs_path_parts.c",D(R(OWNERSHIP_CATALOG),R(FS_PATH_PARTS_POLICY)),{NULL}},
     {"src/runtime/xl6_fs_path_iter.c",D(R(NATIVE_HANDLE)),{"XRT_MODULE_PATH"}},
     {"src/runtime/xl6_ownership_domain_resource_fs_path_iter.c",D(R(OWNERSHIP_CATALOG),R(FS_PATH_ITER)),{NULL}},
     {"src/runtime/xl6_ownership_domain_resource_async_file.c",D(R(OWNERSHIP_CATALOG),R(FILE_ASYNC),R(OWNERSHIP_DOMAIN_NATIVE_FUTURE)),{NULL}},
@@ -1114,6 +1114,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_buffer_text.c", NULL, 0, {"XRT_MODULE_BUFFER", "XRT_MODULE_UNICODE_TEXT", "XRT_MODULE_STRING"}},
     {"src/runtime/xl6_buffer_snapshot.c", NULL, 0, {"XRT_MODULE_BUFFER"}},
     {"src/runtime/xl6_unicode_validator_value.c", D(R(UNICODE_VALIDATOR),R(NATIVE_HANDLE)), {"XRT_MODULE_VALUE"}},
+    {"src/runtime/xl6_fs_path_parts_policy.c", D(R(FS_PATH_PARTS),R(NATIVE_HANDLE),R(FOREIGN_ERROR)), {NULL}},
 };
 _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) == XL6_ARTIFACT_RUNTIME_COUNT,
     "Every resident component needs one dependency descriptor");
