@@ -1,0 +1,253 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -59,0 +60 @@ println(config.stringify())</code></pre>
++    <p>解析节名、键、值和注释时借用已验证输入的计长视图，只在配置对象保存数据时复制。对象不保留输入引用；双语部署范例验证注释和覆盖后的续行可以一同写回。</p>
+diff --git a/examples/profiles_c.c b/examples/profiles_c.c
+--- a/examples/profiles_c.c
++++ b/examples/profiles_c.c
+@@ -10 +10 @@ int main(void)
+-    const char source[] = "scheme=http\n[service]\nhost=localhost\nport=8080\nactive=yes\nenabled=${active}\n"
++    const char source[] = "# deployment profile\nscheme=http\n[service]\nhost=localhost\nport=8080\nactive=yes\nenabled=${active}\n"
+@@ -27 +27,2 @@ int main(void)
+-    if (!output) goto done;
++    if (!output || output->Size < sizeof("# deployment profile\n") - 1u ||
++        memcmp(output->Data, "# deployment profile\n", sizeof("# deployment profile\n") - 1u) != 0) goto done;
+diff --git a/examples/profiles.xl b/examples/profiles.xl
+--- a/examples/profiles.xl
++++ b/examples/profiles.xl
+@@ -5 +5 @@ func main(...) as int
+-    string source = "scheme=http\n[service]\nhost=localhost\nport=8080\nactive=yes\nenabled=${active}\nwelcome=old\nnote=unchanged\nwelcome=hello\n    world\nendpoint=${.scheme}://${host}:${port}\n"
++    string source = "# deployment profile\nscheme=http\n[service]\nhost=localhost\nport=8080\nactive=yes\nenabled=${active}\nwelcome=old\nnote=unchanged\nwelcome=hello\n    world\nendpoint=${.scheme}://${host}:${port}\n"
+@@ -10 +10,3 @@ func main(...) as int
+-    auto restored = ini.parse(config.stringify(), interpolation=true)
++    string canonical = config.stringify()
++    assert string.startsWith(canonical, "# deployment profile\n")
++    auto restored = ini.parse(canonical, interpolation=true)
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,8 @@
++## 2026-12-04 解析视图
++
++解析器将整段已校验的 UTF-8 中的节名、键、值和暂存注释按长度传给模型。
++模型只复制最终需要拥有的内容；无注释不再分配空字符串。配置对象不借用
++调用方输入，`set()` 仍独立校验 UTF-8，解析和写回结果保持原样。
++固定夹具覆盖空值、重开节、大小写不敏感的键覆盖、续行和注释；首个成功的
++分配预算在 Windows GCC 上从 42 降到 23。该计数不是端到端时延基准。
++
+diff --git a/test/test_owned_text.c b/test/test_owned_text.c
+--- a/test/test_owned_text.c
++++ b/test/test_owned_text.c
+@@ -101,0 +102,46 @@ static int scalar_budgets(void)
++static int parser_view_budget(void)
++{
++    static const char source[] = "# leading\r\nroot=\r\n; service\n[Svc]\n"
++        "note=old\n# own comment\nother=keep\n[svc]\nNote=new\n    second\n# trailing\n";
++    static const char expected[] = "# leading\nroot = \n; service\n[Svc]\n"
++        "note = new\n    second\n# own comment\nother = keep\n# trailing\n";
++    xrtinioptions options;
++    xrtIniOptionsInit(&options);
++    options.bCaseSensitive = false;
++    options.bStrictDuplicates = false;
++    for (unsigned budget = 0; budget < 64u; ++budget) {
++        char input[sizeof(source)];
++        xmemdebugsnapshot before, after;
++        memcpy(input, source, sizeof(source));
++        xrtClearError();
++        xrtMemDebugSnapshot(&before);
++        CHECK(xrtMemDebugFailAfter(budget));
++        xrtiniconfig* config = xrtIniParseMemory(input, sizeof(input) - 1u, &options);
++        bool triggered = xrtMemDebugFailTriggered();
++        xrtMemDebugFailClear();
++        memset(input, 0, sizeof(input));
++        if (triggered) {
++            CHECK(!config || xrtIniError(config)->iCode == XRT_INI_ERROR_MEMORY);
++            CHECK(xrtGetError() && xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++        } else {
++            CHECK(config && xrtIniError(config)->iCode == XRT_INI_OK);
++            const char* note = xrtIniGetRaw(config, (str)"SVC", (str)"NOTE");
++            CHECK(note && strcmp(note, "new\nsecond") == 0);
++            xbuffer* output = xrtIniStringify(config);
++            CHECK(output && output->Size == sizeof(expected) - 1u &&
++                memcmp(output->Data, expected, sizeof(expected) - 1u) == 0);
++            xrtBufferDestroy(output);
++        }
++        xrtIniDestroy(config);
++        xrtClearError();
++        xrtMemDebugSnapshot(&after);
++        CHECK(before.LiveCount == after.LiveCount && before.LiveBytes == after.LiveBytes);
++        if (!triggered) {
++            printf("ini parser allocation budget: %u\n", budget);
++            CHECK(budget > 0 && budget <= 24u);
++            return 0;
++        }
++    }
++    CHECK(false);
++}
++
+@@ -104 +150 @@ int main(void)
+-    if (scalar_budgets() != 0) return 1;
++    if (scalar_budgets() != 0 || parser_view_budget() != 0) return 1;
+diff --git a/xrt_ini_internal.h b/xrt_ini_internal.h
+--- a/xrt_ini_internal.h
++++ b/xrt_ini_internal.h
+@@ -63,2 +63,2 @@ xrt_ini_entry* __xrtIniFindEntry(const xrtiniconfig* pConfig,
+-xrt_ini_section* __xrtIniAddSection(xrtiniconfig* pConfig, const char* sName,
+-	const char* sLeading, uint64 iLine, bool bFromParser);
++xrt_ini_section* __xrtIniAddSection(xrtiniconfig* pConfig, xstrview Name,
++	xstrview Leading, uint64 iLine, bool bFromParser);
+@@ -66 +66 @@ xrt_ini_entry* __xrtIniAddEntry(xrtiniconfig* pConfig, xrt_ini_section* pSection
+-	const char* sKey, const char* sValue, const char* sLeading,
++	xstrview Key, xstrview Value, xstrview Leading,
+diff --git a/xrt_ini_model.c b/xrt_ini_model.c
+--- a/xrt_ini_model.c
++++ b/xrt_ini_model.c
+@@ -138,2 +138,3 @@ static bool __xrtIniCanAddNode(xrtiniconfig* pConfig)
+-xrt_ini_section* __xrtIniAddSection(xrtiniconfig* pConfig, const char* sName,
+-	const char* sLeading, uint64 iLine, bool bFromParser)
++/* Parser 已验证整段 UTF-8；外部 set 的视图仍需验证。 */
++xrt_ini_section* __xrtIniAddSection(xrtiniconfig* pConfig, xstrview Name,
++	xstrview Leading, uint64 iLine, bool bFromParser)
+@@ -145,2 +146,2 @@ xrt_ini_section* __xrtIniAddSection(xrtiniconfig* pConfig, const char* sName,
+-	if ( pConfig == NULL || sName == NULL || !xrtUtf8Valid(
+-		(xstrview){ sName, strlen(sName) }, NULL) ) {
++	if ( pConfig == NULL || Name.Data == NULL ||
++		(!bFromParser && !xrtUtf8Valid(Name, NULL)) ) {
+@@ -153 +154 @@ xrt_ini_section* __xrtIniAddSection(xrtiniconfig* pConfig, const char* sName,
+-	pExisting = __xrtIniFindSection(pConfig, sName);
++	pExisting = __xrtIniFindSectionView(pConfig, Name);
+@@ -157 +158,2 @@ xrt_ini_section* __xrtIniAddSection(xrtiniconfig* pConfig, const char* sName,
+-				"duplicate INI section: %s", sName);
++				"duplicate INI section: %.*s", (int)(Name.Size < sizeof(pConfig->Error.sMessage) ?
++					Name.Size : sizeof(pConfig->Error.sMessage)), Name.Data);
+@@ -182,3 +184,3 @@ xrt_ini_section* __xrtIniAddSection(xrtiniconfig* pConfig, const char* sName,
+-	pSection->Name = xrtStrDup(sName);
+-	pSection->Leading = xrtStrDup(sLeading != NULL ? sLeading : "");
+-	if ( pSection->Name == NULL || pSection->Leading == NULL ) {
++	pSection->Name = xrtStrDupView(Name);
++	pSection->Leading = Leading.Size != 0u ? xrtStrDupView(Leading) : NULL;
++	if ( pSection->Name == NULL || (Leading.Size != 0u && pSection->Leading == NULL) ) {
+@@ -198 +200 @@ xrt_ini_entry* __xrtIniAddEntry(xrtiniconfig* pConfig, xrt_ini_section* pSection
+-	const char* sKey, const char* sValue, const char* sLeading,
++	xstrview Key, xstrview Value, xstrview Leading,
+@@ -205,3 +207,2 @@ xrt_ini_entry* __xrtIniAddEntry(xrtiniconfig* pConfig, xrt_ini_section* pSection
+-	if ( pConfig == NULL || pSection == NULL || sKey == NULL || sValue == NULL ||
+-		sKey[0] == 0 || !xrtUtf8Valid((xstrview){ sKey, strlen(sKey) }, NULL) ||
+-		!xrtUtf8Valid((xstrview){ sValue, strlen(sValue) }, NULL) ) {
++	if ( pConfig == NULL || pSection == NULL || Key.Data == NULL || Value.Data == NULL ||
++		Key.Size == 0u || (!bFromParser && (!xrtUtf8Valid(Key, NULL) || !xrtUtf8Valid(Value, NULL))) ) {
+@@ -214 +215 @@ xrt_ini_entry* __xrtIniAddEntry(xrtiniconfig* pConfig, xrt_ini_section* pSection
+-	pEntry = __xrtIniFindEntry(pConfig, pSection, sKey);
++	pEntry = __xrtIniFindEntryView(pConfig, pSection, Key);
+@@ -218 +219,2 @@ xrt_ini_entry* __xrtIniAddEntry(xrtiniconfig* pConfig, xrt_ini_section* pSection
+-				"duplicate INI key: %s", sKey);
++				"duplicate INI key: %.*s", (int)(Key.Size < sizeof(pConfig->Error.sMessage) ?
++					Key.Size : sizeof(pConfig->Error.sMessage)), Key.Data);
+@@ -221 +223 @@ xrt_ini_entry* __xrtIniAddEntry(xrtiniconfig* pConfig, xrt_ini_section* pSection
+-		sCopy = xrtStrDup(sValue);
++		sCopy = xrtStrDupView(Value);
+@@ -257,3 +259,3 @@ xrt_ini_entry* __xrtIniAddEntry(xrtiniconfig* pConfig, xrt_ini_section* pSection
+-	pEntry->Key = xrtStrDup(sKey);
+-	pEntry->Value = xrtStrDup(sValue);
+-	pEntry->Leading = xrtStrDup(sLeading != NULL ? sLeading : "");
++	pEntry->Key = xrtStrDupView(Key);
++	pEntry->Value = xrtStrDupView(Value);
++	pEntry->Leading = Leading.Size != 0u ? xrtStrDupView(Leading) : NULL;
+@@ -261 +263,2 @@ xrt_ini_entry* __xrtIniAddEntry(xrtiniconfig* pConfig, xrt_ini_section* pSection
+-	if ( pEntry->Key == NULL || pEntry->Value == NULL || pEntry->Leading == NULL ) {
++	if ( pEntry->Key == NULL || pEntry->Value == NULL ||
++		(Leading.Size != 0u && pEntry->Leading == NULL) ) {
+@@ -608 +611 @@ XRT_API bool xrtIniSet(xrtiniconfig* pConfig, str sSection, str sKey, str sValue
+-		pSection = __xrtIniAddSection(pConfig, (const char*)sSection, "", 0u, false);
++		pSection = __xrtIniAddSection(pConfig, xrtStrView(sSection), (xstrview){0}, 0u, false);
+@@ -611,2 +614,2 @@ XRT_API bool xrtIniSet(xrtiniconfig* pConfig, str sSection, str sKey, str sValue
+-	if ( __xrtIniAddEntry(pConfig, pSection,
+-		(const char*)sKey, (const char*)sValue, "", 0u, false) ) { return true; }
++	if ( __xrtIniAddEntry(pConfig, pSection, xrtStrView(sKey), xrtStrView(sValue),
++		(xstrview){0}, 0u, false) ) { return true; }
+diff --git a/xrt_ini_parser.c b/xrt_ini_parser.c
+--- a/xrt_ini_parser.c
++++ b/xrt_ini_parser.c
+@@ -17,6 +16,0 @@ static void __xrtIniTrim(const unsigned char* pData, size_t* pStart, size_t* pEn
+-static str __xrtIniCopyRange(const unsigned char* pData, size_t iStart, size_t iEnd)
+-{
+-	return iEnd > iStart ? xrtStrDupN((cstr)(pData + iStart), iEnd - iStart) :
+-		xrtStrDup("");
+-}
+-
+@@ -44 +38,2 @@ static bool __xrtIniAppendPending(xrtiniconfig* pConfig, xbuffer* pPending,
+-static str __xrtIniTakePending(xbuffer* pPending)
++/* 视图只借用当前行或注释缓冲；模型返回前已复制所需内容。 */
++static xstrview __xrtIniTakePending(xbuffer* pPending)
+@@ -46,2 +41 @@ static str __xrtIniTakePending(xbuffer* pPending)
+-	str sResult = pPending->Size != 0u ?
+-		xrtStrDupN((cstr)pPending->Data, pPending->Size) : xrtStrDup("");
++	xstrview Result = { (cstr)pPending->Data, pPending->Size };
+@@ -49 +43 @@ static str __xrtIniTakePending(xbuffer* pPending)
+-	return sResult;
++	return Result;
+@@ -143,2 +136,0 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-			str sName;
+-			str sLeading;
+@@ -165,14 +157,2 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-			sName = __xrtIniCopyRange(pData, iStart, iClose);
+-			sLeading = __xrtIniTakePending(pPending);
+-			if ( sName == NULL || sLeading == NULL ) {
+-				xrtFree(sName);
+-				xrtFree(sLeading);
+-				__xrtIniSetError(pConfig, XRT_INI_ERROR_MEMORY, iLine, 1u, iLineStart,
+-					"cannot copy INI section header");
+-				xrtBufferDestroy(pPending);
+-				return false;
+-			}
+-			pSection = __xrtIniAddSection(pConfig, (const char*)sName,
+-				(const char*)sLeading, iLine, true);
+-			xrtFree(sName);
+-			xrtFree(sLeading);
++			pSection = __xrtIniAddSection(pConfig, (xstrview){ (cstr)pData + iStart, iClose - iStart },
++				__xrtIniTakePending(pPending), iLine, true);
+@@ -191,3 +170,0 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-			str sKey;
+-			str sValue;
+-			str sLeading;
+@@ -219,10 +196,2 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-				sLeading = __xrtIniTakePending(pPending);
+-				if ( sLeading == NULL ) {
+-					__xrtIniSetError(pConfig, XRT_INI_ERROR_MEMORY, iLine, 1u, iLineStart,
+-						"cannot copy INI leading comments");
+-					xrtBufferDestroy(pPending);
+-					return false;
+-				}
+-				pSection = __xrtIniAddSection(pConfig, "", (const char*)sLeading,
+-					iLine, false);
+-				xrtFree(sLeading);
++				pSection = __xrtIniAddSection(pConfig, XRT_STR_LITERAL(""),
++					__xrtIniTakePending(pPending), iLine, false);
+@@ -231,3 +199,0 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-			sKey = __xrtIniCopyRange(pData, iKeyStart, iKeyEnd);
+-			sValue = __xrtIniCopyRange(pData, iValueStart, iValueEnd);
+-			sLeading = __xrtIniTakePending(pPending);
+@@ -235,10 +201,5 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-			if ( sKey == NULL || sValue == NULL || sLeading == NULL ||
+-				(pLastEntry = __xrtIniAddEntry(pConfig, pSection, (const char*)sKey,
+-					(const char*)sValue, (const char*)sLeading, iLine, true)) == NULL ) {
+-				xrtFree(sKey);
+-				xrtFree(sValue);
+-				xrtFree(sLeading);
+-				if ( !pConfig->Failed ) {
+-					__xrtIniSetError(pConfig, XRT_INI_ERROR_MEMORY, iLine, 1u, iLineStart,
+-						"cannot copy INI entry");
+-				}
++			pLastEntry = __xrtIniAddEntry(pConfig, pSection,
++				(xstrview){ (cstr)pData + iKeyStart, iKeyEnd - iKeyStart },
++				(xstrview){ (cstr)pData + iValueStart, iValueEnd - iValueStart },
++				__xrtIniTakePending(pPending), iLine, true);
++			if ( pLastEntry == NULL ) {
+@@ -248,3 +208,0 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-			xrtFree(sKey);
+-			xrtFree(sValue);
+-			xrtFree(sLeading);
+@@ -255 +213 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-		pConfig->Trailing = __xrtIniTakePending(pPending);
++		pConfig->Trailing = xrtStrDupView(__xrtIniTakePending(pPending));

@@ -1,0 +1,119 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "ini",
+  "sourceBase": "ad50a9f131d20064b576a2a97937ec81a652de46",
+  "status": "R",
+  "remainingRisks": [
+    "Historical GCC internal error and WSL interruption not attributable",
+    "Generic owned string boxing copies remain"
+  ],
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "changedPackageFiles": [
+    "docs/site.html",
+    "examples/profiles_c.c",
+    "examples/profiles.xl",
+    "README.md",
+    "test/test_owned_text.c",
+    "xrt_ini_internal.h",
+    "xrt_ini_model.c",
+    "xrt_ini_parser.c"
+  ],
+  "parseBudget": {
+    "beforeWindowsGcc": 42,
+    "afterWindows": 23,
+    "afterLinux": [
+      23,
+      23,
+      23
+    ],
+    "baseline": {
+      "path": "F:/xlang-validation/ini-parse-views-20261204/red.json",
+      "bytes": 230,
+      "sha256": "02a3f4e279fcbfea3fbd6df5d14787cd5c08b78b46461d06bae5ce47adf41e67"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/ini-parse-views-20261204/green.json",
+      "bytes": 202,
+      "sha256": "a334d03b3f2a987eea218c50f1ba8fb687655e8ecd00da5c85bd8964178df3e3"
+    },
+    "scope": "fixed mixed document; first uninterrupted allocation budget, with leak checks per injected failure"
+  },
+  "windows": {
+    "checks": 109,
+    "aot": 23,
+    "report": {
+      "path": "F:\\xlang-validation\\ini-parse-views-20261204\\win-final\\ini_guard_874909028db94510bb9e832e38ad014c.report.json",
+      "bytes": 82367,
+      "sha256": "59b2b22b96fbfdac935207e15c89f1222e0fa254e41fbb5262c9da72fd30cda0"
+    },
+    "previousOverallTimeout": {
+      "path": "F:/xlang-validation/ini-parse-views-20261204/windows.final.json",
+      "bytes": 2346,
+      "sha256": "ec099d7a9cba18f7571c79c6715395810e4fd3e24df2723341d8ef113e59ef2c"
+    }
+  },
+  "linux": {
+    "aot": 23,
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak detection"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/ini-parse-views-20261204/linux.output.log",
+      "bytes": 33408,
+      "sha256": "df97693cc9534405a58b4c7ac9de1df40857a3168330ee5f942ad4744a24a59e"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/ini-parse-views-20261204/linux.inputs.before.sha256",
+      "bytes": 6436,
+      "sha256": "2047da1257d9c40d5b5e07e6deee2f576fd97b2e275763c0df332dad0f1702b7"
+    },
+    "inputCount": 57
+  },
+  "patch": {
+    "path": "dev\\extlibs\\ini\\parse-views-20261204\\package.patch",
+    "bytes": 14046,
+    "sha256": "92de7475545db19df2e8a7f80313d76083860e0b19faa3162dc56fa434910348"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/ini-parse-views-20261204/ini-parser-views-source-23ea7e2b.zip",
+    "bytes": 95979,
+    "sha256": "23130c9af9faa8e628f7db10140833d6fe8a628c8f416ff26ceabfb56d813c14"
+  },
+  "website": {
+    "path": "F:/xlang-validation/ini-parse-views-20261204/site-23ea7e2b/extlibs/ini.html",
+    "bytes": 14675,
+    "sha256": "bc914e7254bc2517011c1f275c833a170aea221d1280467b1cb9aac01b2a49f3"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/ini-parse-views-20261204/profiles_c.c.installed-windows.out",
+      "bytes": 60,
+      "sha256": "872a2d9ce2dcef7fae540abdcb760c0ff3c58514fceec78fcf382e46ce3eb3e4"
+    },
+    {
+      "path": "F:/xlang-validation/ini-parse-views-20261204/profiles.xl.installed-windows.out",
+      "bytes": 54,
+      "sha256": "bb82cb69b7f84e416a36a0f389e70f0b09193489dd2820806812813f5de36a67"
+    },
+    {
+      "path": "F:/xlang-validation/ini-parse-views-20261204/profiles_c.c.installed-linux.out",
+      "bytes": 54,
+      "sha256": "bb82cb69b7f84e416a36a0f389e70f0b09193489dd2820806812813f5de36a67"
+    },
+    {
+      "path": "F:/xlang-validation/ini-parse-views-20261204/profiles.xl.installed-linux.out",
+      "bytes": 54,
+      "sha256": "bb82cb69b7f84e416a36a0f389e70f0b09193489dd2820806812813f5de36a67"
+    }
+  ]
+}
