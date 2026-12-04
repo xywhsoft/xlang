@@ -1,0 +1,64 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-05",
+  "package": "stb_image_write",
+  "status": "G",
+  "contract": "Writer and its C/XLang examples run without stb_image or image assets. Pillow is a test-only oracle for PNG/JPEG/BMP/TGA; the independent RGBE decoder covers HDR.",
+  "publicApiOrAbiChanged": false,
+  "compilerChanged": false,
+  "ideCatalogChanged": false,
+  "decoderDeployed": false,
+  "baselineXLangWithoutDecoder": {
+    "path": "F:\\xlang-validation\\stbiw-standalone-20261205/baseline-unresolved.json",
+    "bytes": 744,
+    "sha256": "0f0811f56f77f929500fcb6b5caa85f6161696ae097836585070626869ac0f18"
+  },
+  "baselineCWithoutDecoder": {
+    "path": "F:\\xlang-validation\\stbiw-standalone-20261205/baseline-c-run.json",
+    "bytes": 258,
+    "sha256": "de5ebd49a0e08787a4109a1ab9f9df9e6179248a1bcd789569a6f4fd9ef174b9"
+  },
+  "windows": {
+    "gate": {
+      "path": "F:\\xlang-validation\\stbiw-standalone-20261205\\win\\build\\test\\stb_write_guard_92b509d22a5c4cf5b7a0bcdf2ee81c45.report.json",
+      "bytes": 47181,
+      "sha256": "f6d06c1822cbe5798d72172e33cc254352a386df6e61ccf13f45e2ca6a24e352"
+    },
+    "stages": 59,
+    "installed": true
+  },
+  "linux": {
+    "gate": {
+      "path": "F:\\xlang-validation\\stbiw-standalone-20261205/linux.log",
+      "bytes": 1521,
+      "sha256": "2f4f9a805f7616079de23d90de0994133f0411c9dc27456a91a92fff3c1f9b89"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\stbiw-standalone-20261205/linux-before.sha256",
+      "bytes": 275184,
+      "sha256": "6ce80789d2f1f414b37c207ab0d613803de3160ec2e27a566f72c5eeb23b2039"
+    },
+    "installedExamples": {
+      "path": "F:\\xlang-validation\\stbiw-standalone-20261205/installed-linux.log",
+      "bytes": 940,
+      "sha256": "905c9b2ae0f6340bb86c77ab273803073a85c3286cab290a91ab378be96c44f7"
+    },
+    "installed": true
+  },
+  "sourceArchive": {
+    "path": "F:\\xlang-validation\\stbiw-standalone-20261205/delivery/stb_image_write.zip",
+    "bytes": 72458,
+    "sha256": "a38cf093fac04f1dbcfc8a3357bbd79cd91f8dc520ae373efdc3e484d759e4a6"
+  },
+  "packageAndExamplePatch": {
+    "path": "dev/extlibs/stb_image_write/standalone-20261205/package-examples.patch",
+    "bytes": 25538,
+    "sha256": "9bcba3a780daf132870be49d424999a69469e7d35741ea048df59c36e63e18da"
+  },
+  "offlineSite": {
+    "path": "F:\\xlang-validation\\stbiw-standalone-20261205/delivery/site/extlibs/stb_image_write.html",
+    "bytes": 6322,
+    "sha256": "ff25def3e8550094073c2102465a64d700fe3a76a5386804a3e7ce124daa16d9"
+  },
+  "publicSiteDeployed": false
+}

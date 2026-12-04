@@ -1,0 +1,438 @@
+diff --git a/extlibs/stb_image_write/README.md b/extlibs/stb_image_write/README.md
+--- a/extlibs/stb_image_write/README.md
++++ b/extlibs/stb_image_write/README.md
+@@ -2,0 +3,5 @@
++本包独立编码 PNG、JPEG、BMP、TGA 和 HDR，不要求安装 `stb_image` 或准备图片素材。
++中央 C/XLang 范例用已知像素生成五种图片；门禁逐文件比较双语 JIT/AOT 结果，
++再用 Pillow 与独立 RGBE 读取器核对格式、尺寸、颜色、透明度和 HDR 亮度。
++Pillow 只用于测试，需要安装在运行两平台门禁的 Python 3 环境中，不随包发布。
++
+@@ -108 +112,0 @@ SHA-256 一致。下文共享 AOT 缺符号记录属于旧发布物；本轮未
+-import stb_image
+@@ -111,6 +115,3 @@ import stb_image_write
+-stb_image.StbImage image = stb_image.load("photo.png", 4)
+-Buffer pixels = image.pixels()
+-Buffer png = stb_image_write.encodePng(pixels,
+-    image.width(), image.height(), image.channels())
+-assert stb_image_write.writePng("copy.png", pixels,
+-    image.width(), image.height(), image.channels())
++Buffer pixels = Buffer.fromHex("ff0000ff")
++Buffer png = stb_image_write.encodePng(pixels, 1, 1, 4)
++assert stb_image_write.writePng("red.png", pixels, 1, 1, 4)
+@@ -156,6 +157,4 @@ HDR 回调实现；JPEG 位缓冲使用无符号移位；最终 PNG 缓冲申请
+-- `.\release\xl.exe run release/examples/extlibs/stb_image_write.xl`
+-- `.\release\xl.exe run release/extlibs/stb_image_write/test/boundaries.xl`
+-- `.\release\xl.exe run release/extlibs/stb_image_write/test/allocations.xl`
+-- `.\release\xl.exe run release/extlibs/stb_image_write/test/output_limit.xl`
+-- `.\release\xl.exe run release/extlibs/stb_image_write/test/bmp_headers.xl`
+-- `.\release\xl.exe run release/extlibs/stb_image_write/test/test_bmp_budget.c`
++- 进入 `release/win_x64` 或 `release/linux_x64`，执行
++  `xl run examples/extlibs/graphics/stb_image_write.xl` 或
++  `xl run examples/extlibs/graphics/stb_image_write_c.c`。
++  也可通过 `-- 输出目录` 保留五个生成文件；独立程序只需传输出目录。
+@@ -163,5 +162,2 @@ HDR 回调实现；JPEG 位缓冲使用无符号移位；最终 PNG 缓冲申请
+-- `tools/run_extlib_c.ps1 -Package 'stb_image_write,stb_image' -Source release/examples/extlibs/stb_image_write_c.c`
+-- `release` 目录下可直接 `xl run examples/extlibs/stb_image_write_c.c`；
+-  C 范例直接包含解码和编码实现。C/XL 范例默认从 `xl.exe` 所在目录
+-  定位输入图片，不依赖启动时的当前工作目录；独立 EXE 可显式传素材路径。
+-- 同命令改用 `release/extlibs/stb_image_write/test/test_stb_image_write.c`
++- C 范例直接包含编码实现；独立原生测试可用
++  `tools/run_extlib_c.ps1 -Package stb_image_write -Source release/win_x64/extlibs/stb_image_write/test/test_stb_image_write.c`。
+diff --git a/extlibs/stb_image_write/docs/site.html b/extlibs/stb_image_write/docs/site.html
+--- a/extlibs/stb_image_write/docs/site.html
++++ b/extlibs/stb_image_write/docs/site.html
+@@ -36,5 +36,3 @@
+-    <pre><code>import stb_image
+-import stb_image_write
+-stb_image.StbImage image = stb_image.load("photo.png", 4)
+-Buffer png = stb_image_write.encodePng(image.pixels(),
+-    image.width(), image.height(), image.channels())</code></pre>
++    <pre><code>import stb_image_write
++Buffer pixels = Buffer.fromHex("ff0000ff")
++Buffer png = stb_image_write.encodePng(pixels, 1, 1, 4)</code></pre>
+@@ -43,2 +41,2 @@ Buffer png = stb_image_write.encodePng(image.pixels(),
+-    <p>PNG 返回的 <code>Buffer</code> 直接接管编码器写好的字节块，跳过整份结果的回调复制。压缩、滤波和格式组装仍有常规分配。C/XL 范例同时演示带填充的 PNG 行及无需尾部填充的最后一行。</p>
+-    <p>Linux 门禁 <code>bash release/linux_x64/extlibs/stb_image_write/test/check.sh</code> 验证 C ASan/UBSan、XLang 参数与路径边界、输出限额和独立程序。依赖包 stb_image 的私有构造器访问控制修复仍需单独完成。</p>
++    <p>PNG 返回的 <code>Buffer</code> 直接接管编码器写好的字节块，跳过整份结果的回调复制。压缩、滤波和格式组装仍有常规分配。测试覆盖带填充的 PNG 行及无需尾部填充的最后一行。</p>
++    <p>编码器和中央双语范例不依赖 <code>stb_image</code>、Pillow 或素材文件。两平台门禁使用 Pillow 和独立 RGBE 读取器验证五种实际输出；Pillow 仅为测试依赖。Linux 门禁还覆盖 C ASan/UBSan、XLang 参数与路径边界、输出限额和独立程序。</p>
+diff --git a/extlibs/stb_image_write/test/boundaries.xl b/extlibs/stb_image_write/test/boundaries.xl
+--- a/extlibs/stb_image_write/test/boundaries.xl
++++ b/extlibs/stb_image_write/test/boundaries.xl
+@@ -1 +0,0 @@
+-import stb_image
+@@ -5,10 +4,10 @@ func checkBoundaries(string outputPath)
+-    string source = path.join(path.appDir(), "examples/extlibs/assets/tiny.png")
+-    stb_image.StbImage image = stb_image.load(source, 4)
+-    Buffer pixels = image.pixels()
+-    Buffer png = stb_image_write.encodePng(pixels, 16, 16, 4)
+-    assert stb_image.loadBytes(png, 4).pixels() == pixels
+-    assert stb_image_write.encodeJpeg(pixels, 16, 16, 4, 80).len() > 0
+-    assert stb_image_write.encodeBmp(pixels, 16, 16, 4).len() > 0
+-    assert stb_image_write.encodeTga(pixels, 16, 16, 4).len() > 0
+-    Buffer floats = stb_image.loadf(source, 4).pixels()
+-    assert stb_image_write.encodeHdr(floats, 16, 16, 4).len() > 0
++    Buffer pixels = Buffer.fromHex("ff000000ff000000ffffffff")
++    Buffer strided = Buffer.fromHex("ff000000ff00aabb0000ffffffff")
++    Buffer png = stb_image_write.encodePng(pixels, 2, 2, 3)
++    // 第一行有两字节填充，最后一行不必包含填充。
++    assert stb_image_write.encodePng(strided, 2, 2, 3, 8) == png
++    assert stb_image_write.encodeJpeg(pixels, 2, 2, 3, 80).len() > 0
++    assert stb_image_write.encodeBmp(pixels, 2, 2, 3).len() > 0
++    assert stb_image_write.encodeTga(pixels, 2, 2, 3).len() > 0
++    Buffer floats = Buffer.fromHex("0000803e0000003f0000803f00000040")
++    assert stb_image_write.encodeHdr(floats, 2, 2, 1).len() > 0
+@@ -16 +15 @@ func checkBoundaries(string outputPath)
+-    assert stb_image_write.writePng(outputPath, pixels, 16, 16, 4)
++    assert stb_image_write.writePng(outputPath, pixels, 2, 2, 3)
+@@ -22 +21 @@ func checkBoundaries(string outputPath)
+-        stb_image_write.encodePng(Buffer(), 16, 16, 4)
++        stb_image_write.encodePng(Buffer(), 2, 2, 3)
+@@ -30 +29 @@ func checkBoundaries(string outputPath)
+-        stb_image_write.encodePng(pixels, 16, 16, 4, 1)
++        stb_image_write.encodePng(pixels, 2, 2, 3, 1)
+@@ -38 +37 @@ func checkBoundaries(string outputPath)
+-        stb_image_write.encodeJpeg(pixels, 16, 16, 4, 101)
++        stb_image_write.encodeJpeg(pixels, 2, 2, 3, 101)
+@@ -46 +45 @@ func checkBoundaries(string outputPath)
+-        stb_image_write.encodePng(pixels, 4294967312, 16, 4)
++        stb_image_write.encodePng(pixels, 4294967298, 2, 3)
+@@ -54 +53 @@ func checkBoundaries(string outputPath)
+-        stb_image_write.encodeJpeg(pixels, 16, 16, 4, 4294967386)
++        stb_image_write.encodeJpeg(pixels, 2, 2, 3, 4294967386)
+@@ -61,2 +60,2 @@ func checkBoundaries(string outputPath)
+-    assert !stb_image_write.writePng(outputPath, pixels, 4294967312, 16, 4)
+-    assert !stb_image_write.writePng(outputPath + "\0ignored", pixels, 16, 16, 4)
++    assert !stb_image_write.writePng(outputPath, pixels, 4294967298, 2, 3)
++    assert !stb_image_write.writePng(outputPath + "\0ignored", pixels, 2, 2, 3)
+diff --git a/extlibs/stb_image_write/test/allocations.xl b/extlibs/stb_image_write/test/allocations.xl
+--- a/extlibs/stb_image_write/test/allocations.xl
++++ b/extlibs/stb_image_write/test/allocations.xl
+@@ -1 +0,0 @@
+-import stb_image
+@@ -17,3 +16,7 @@ func main(...) as int
+-    string source = path.join(path.appDir(), "examples/extlibs/assets/tiny.png")
+-    Buffer pixels = stb_image.load(source, 4).pixels()
+-    Buffer floats = stb_image.loadf(source, 4).pixels()
++    Buffer pixels = Buffer()
++    for shade in range(256)
++        assert pixels.appendByte(shade) and pixels.appendByte(255 - shade)
++        assert pixels.appendByte(shade % 16 * 16) and pixels.appendByte(255)
++    end
++    // 16×16 个 RGBA 像素；浮点颜色为小端 float32 的 1、0.5、0.25。
++    Buffer floats = Buffer.fromHex(string.repeat("0000803f0000003f0000803e0000803f", 256))
+diff --git a/extlibs/stb_image_write/test/test_stb_image_write.c b/extlibs/stb_image_write/test/test_stb_image_write.c
+--- a/extlibs/stb_image_write/test/test_stb_image_write.c
++++ b/extlibs/stb_image_write/test/test_stb_image_write.c
+@@ -4 +3,0 @@
+-#include "../../stb_image/include/stb_image_native.h"
+@@ -78 +76,0 @@ int main(void)
+-    void* Decoded;
+@@ -93,7 +90,0 @@ int main(void)
+-        Decoded = xstbi_load_memory(Encoded->Data, Encoded->Size,
+-            4, Format == XSTBIW_HDR);
+-        CHECK(Decoded != NULL && xstbi_image_width(Decoded) == 2 &&
+-            xstbi_image_height(Decoded) == 2);
+-        if (Format != XSTBIW_JPEG && Format != XSTBIW_HDR)
+-            CHECK(memcmp(xstbi_image_data(Decoded), Pixels, sizeof(Pixels)) == 0);
+-        xstbi_image_release(Decoded);
+@@ -113,0 +105,10 @@ int main(void)
++    {
++        /* 第一行有两字节填充，最后一行恰好结束于最后一个像素。 */
++        unsigned char packed[] = {255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255};
++        unsigned char strided[] = {255, 0, 0, 0, 255, 0, 170, 187, 0, 0, 255, 255, 255, 255};
++        xbuffer* a = xstbiw_encode(XSTBIW_PNG, packed, sizeof(packed), 2, 2, 3, 0);
++        xbuffer* b = xstbiw_encode(XSTBIW_PNG, strided, sizeof(strided), 2, 2, 3, 8);
++        CHECK(a && b && a->Size == b->Size && memcmp(a->Data, b->Data, a->Size) == 0);
++        xrtBufferDestroy(a);
++        xrtBufferDestroy(b);
++    }
+diff --git a/extlibs/stb_image_write/test/check_example_images.py b/extlibs/stb_image_write/test/check_example_images.py
+new file mode 100644
+--- /dev/null
++++ b/extlibs/stb_image_write/test/check_example_images.py
+@@ -0,0 +1,36 @@
++"""独立读回发布范例的五种图像，避免 C 与 XLang 共享编码器掩盖错误。"""
++
++from pathlib import Path
++import sys
++
++import PIL
++from PIL import Image
++
++from check_hdr_corpus import decode
++
++
++def main(directory):
++    expected = [(57, 48, 38, 255), (89, 80, 70, 192),
++                (185, 176, 166, 128), (217, 208, 198, 64)]
++    for suffix, fmt in [("png", "PNG"), ("jpg", "JPEG"), ("bmp", "BMP"), ("tga", "TGA")]:
++        path = directory / f"tiny.{suffix}"
++        with Image.open(path) as image:
++            if image.format != fmt or image.size != (2, 2):
++                raise AssertionError(f"{path}: format or dimensions differ")
++            pixels = image.convert("RGBA").tobytes()
++            target = bytes(component for pixel in expected for component in pixel)
++            if fmt == "JPEG":
++                if any(abs(actual - wanted) > 8 for index, (actual, wanted) in
++                       enumerate(zip(pixels, target)) if index % 4 != 3):
++                    raise AssertionError(f"{path}: JPEG pixel error above 8")
++            elif pixels != target:
++                raise AssertionError(f"{path}: RGBA pixels differ")
++
++    width, height, pixels = decode((directory / "tiny.hdr").read_bytes())
++    if (width, height) != (2, 2) or pixels != [(level,) * 3 for level in (0.25, 0.5, 1.0, 2.0)]:
++        raise AssertionError("HDR dimensions or brightness differ")
++    print(f"Five formats read back with Pillow {PIL.__version__} and RGBE oracle: PASS")
++
++
++if __name__ == "__main__":
++    main(Path(sys.argv[1]))
+diff --git a/extlibs/stb_image_write/test/check.ps1 b/extlibs/stb_image_write/test/check.ps1
+--- a/extlibs/stb_image_write/test/check.ps1
++++ b/extlibs/stb_image_write/test/check.ps1
+@@ -23 +23 @@ $inputs = @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/x
+-    'release/win_x64/examples/extlibs/graphics/stb_image_write_c.c','release/win_x64/examples/extlibs/assets/tiny.png',
++    'release/win_x64/examples/extlibs/graphics/stb_image_write_c.c',
+@@ -26,3 +26,2 @@ $inputs = @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/x
+-foreach ($package in @('stb_image_write','stb_image')) {
+-    $inputs += @(Get-ChildItem (Join-Path $root "release/win_x64/extlibs/$package") -File -Recurse | ForEach-Object FullName)
+-}
++$inputs += @(Get-ChildItem (Join-Path $root 'release/win_x64/extlibs/stb_image_write') -File -Recurse |
++    ForEach-Object FullName)
+@@ -52,0 +52 @@ try {
++    $null = Run 'Pillow version' $python @('-B','-c','import PIL; print(PIL.__version__)')
+@@ -59 +59 @@ try {
+-        '-Ilib/xrt','-Irelease/win_x64/extlibs/stb_image_write/include','-Irelease/win_x64/extlibs/stb_image/include',
++        '-Ilib/xrt','-Irelease/win_x64/extlibs/stb_image_write/include',
+@@ -98 +98 @@ try {
+-    $null = Run 'C boundaries' $runner @('-Package','stb_image_write,stb_image',
++    $null = Run 'C boundaries' $runner @('-Package','stb_image_write',
+@@ -128 +128 @@ try {
+-    $runnerOutput = Run 'C runner image example' $runner @('-Package','stb_image_write,stb_image',
++    $runnerOutput = Run 'C runner image example' $runner @('-Package','stb_image_write',
+@@ -148,0 +149,3 @@ try {
++    $null = Run 'independent five-format example decode' $python @('-B',
++        'release/win_x64/extlibs/stb_image_write/test/check_example_images.py',$cDir)
++
+@@ -158,2 +161 @@ try {
+-        $asset = Join-Path $root 'release/win_x64/examples/extlibs/assets/tiny.png'
+-        $aotOutput = Run 'XL image AOT' $example @($aotDir,$asset)
++        $aotOutput = Run 'XL image AOT' $example @($aotDir)
+@@ -175 +177 @@ try {
+-        $cAotOutput = Run 'C image AOT' $cExample @($cAotDir,$asset)
++        $cAotOutput = Run 'C image AOT' $cExample @($cAotDir)
+diff --git a/extlibs/stb_image_write/test/check.sh b/extlibs/stb_image_write/test/check.sh
+--- a/extlibs/stb_image_write/test/check.sh
++++ b/extlibs/stb_image_write/test/check.sh
+@@ -19 +18,0 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Irelease/linux_x64/extlibs/stb_image/include
+@@ -26 +25 @@ mapfile -d '' inputs < <(
+-    { find release/linux_x64/extlibs/stb_image_write release/linux_x64/extlibs/stb_image -type f -print0
++    { find release/linux_x64/extlibs/stb_image_write -type f -print0
+@@ -30 +29 @@ mapfile -d '' inputs < <(
+-        release/linux_x64/examples/extlibs/graphics/stb_image_write_c.c release/linux_x64/examples/extlibs/assets/tiny.png
++        release/linux_x64/examples/extlibs/graphics/stb_image_write_c.c
+@@ -34,0 +34 @@ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
++python3 -B -c 'import PIL; print(PIL.__version__)'
+@@ -98 +97,0 @@ timeout 120s "$cc" "${flags[@]}" release/linux_x64/extlibs/stb_image_write/stb_i
+-    release/linux_x64/extlibs/stb_image/stb_image_native.c \
+@@ -115 +114 @@ done
+-asset=release/linux_x64/examples/extlibs/assets/tiny.png
++timeout 90s python3 -B release/linux_x64/extlibs/stb_image_write/test/check_example_images.py "$work/c"
+@@ -120 +119 @@ timeout 90s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/grap
+-timeout 30s "$work/image_write_xl" "$work/xl_aot" "$asset" > "$work/xl_aot.txt"
++timeout 30s "$work/image_write_xl" "$work/xl_aot" > "$work/xl_aot.txt"
+@@ -123 +122 @@ timeout 90s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/grap
+-timeout 30s "$work/image_write_c" "$work/c_aot" "$asset" > "$work/c_aot.txt"
++timeout 30s "$work/image_write_c" "$work/c_aot" > "$work/c_aot.txt"
+diff --git a/examples/extlibs/graphics/stb_image_write.xl b/examples/extlibs/graphics/stb_image_write.xl
+--- a/examples/extlibs/graphics/stb_image_write.xl
++++ b/examples/extlibs/graphics/stb_image_write.xl
+@@ -1 +0,0 @@
+-import stb_image
+@@ -4,37 +3,10 @@ import stb_image_write
+-func runExample(string outDir, string source)
+-    // 解码取得带长度的像素缓冲，再分别编码为各格式。
+-    stb_image.StbImage image = stb_image.load(source, 4)
+-    Buffer pixels = image.pixels()
+-    int width = image.width()
+-    int height = image.height()
+-    int channels = image.channels()
+-
+-    Buffer png = stb_image_write.encodePng(pixels, width, height, channels)
+-    Buffer jpeg = stb_image_write.encodeJpeg(pixels, width, height, channels)
+-    Buffer bmp = stb_image_write.encodeBmp(pixels, width, height, channels)
+-    Buffer tga = stb_image_write.encodeTga(pixels, width, height, channels)
+-    stb_image.StbImage roundtrip = stb_image.loadBytes(png, 4)
+-    assert roundtrip.pixels() == pixels, "PNG roundtrip pixels"
+-    assert jpeg.len() > 0 and bmp.len() > 0 and tga.len() > 0, "encoded formats"
+-
+-    // 两行 RGB 的步长为 8，但最后一行不必包含填充。
+-    Buffer packed = Buffer.fromHex("ff000000ff000000ffffffff")
+-    Buffer strided = Buffer.fromHex("ff000000ff00aabb0000ffffffff")
+-    assert stb_image_write.encodePng(strided, 2, 2, 3, 8) == stb_image_write.encodePng(packed, 2, 2, 3)
+-
+-    stb_image.StbImage floats = stb_image.loadf(source, 4)
+-    Buffer hdr = stb_image_write.encodeHdr(floats.pixels(), width, height, channels)
+-    assert hdr.len() > 0, "HDR encoding"
+-
+-    dir.createAll(outDir)
+-    assert stb_image_write.writePng(outDir + "/tiny.png", pixels,
+-        width, height, channels), "PNG file"
+-    assert stb_image_write.writeJpeg(outDir + "/tiny.jpg", pixels,
+-        width, height, channels), "JPEG file"
+-    assert stb_image_write.writeBmp(outDir + "/tiny.bmp", pixels,
+-        width, height, channels), "BMP file"
+-    assert stb_image_write.writeTga(outDir + "/tiny.tga", pixels,
+-        width, height, channels), "TGA file"
+-    assert stb_image_write.writeHdr(outDir + "/tiny.hdr", floats.pixels(),
+-        width, height, channels), "HDR file"
+-    assert Buffer(file.readBytes(outDir + "/tiny.png")) == png, "PNG file bytes"
++func writeExample(string outDir)
++    // 2x2 图像有四档亮度和透明度；HDR 用四个本机 float32 表示亮度。
++    Buffer pixels = Buffer.fromHex("393026ff595046c0b9b0a680d9d0c640")
++    Buffer hdr = Buffer.fromHex("0000803e0000003f0000803f00000040")
++    assert dir.createAll(outDir)
++    assert stb_image_write.writePng(path.join(outDir, "tiny.png"), pixels, 2, 2, 4)
++    assert stb_image_write.writeJpeg(path.join(outDir, "tiny.jpg"), pixels, 2, 2, 4)
++    assert stb_image_write.writeBmp(path.join(outDir, "tiny.bmp"), pixels, 2, 2, 4)
++    assert stb_image_write.writeTga(path.join(outDir, "tiny.tga"), pixels, 2, 2, 4)
++    assert stb_image_write.writeHdr(path.join(outDir, "tiny.hdr"), hdr, 2, 2, 1)
+@@ -45,2 +16,0 @@ func main(...) as int
+-    string source = path.join(path.appDir(), "examples/extlibs/assets/tiny.png")
+-    if arg.length > 2 then source = string(arg[2]) end
+@@ -48 +18 @@ func main(...) as int
+-        runExample(string(arg[1]), source)
++        writeExample(string(arg[1]))
+@@ -55 +25 @@ func main(...) as int
+-        runExample(workDir, source)
++        writeExample(workDir)
+diff --git a/examples/extlibs/graphics/stb_image_write_c.c b/examples/extlibs/graphics/stb_image_write_c.c
+--- a/examples/extlibs/graphics/stb_image_write_c.c
++++ b/examples/extlibs/graphics/stb_image_write_c.c
+@@ -3,3 +2,0 @@
+-#include "../../../extlibs/stb_image/include/stb_image_native.h"
+-#include "../../../extlibs/stb_image_write/include/stb_image_write_native.h"
+-#include "../../../extlibs/stb_image/stb_image_native.c"
+@@ -8,3 +4,0 @@
+-#include <stdio.h>
+-#include <string.h>
+-
+@@ -13,20 +7,8 @@ int main(int argc, char** argv)
+-    str AppDir = argc > 2 ? NULL : xrtPathAppDir();
+-    str DefaultSource = AppDir != NULL ? xrtPathJoin(AppDir,
+-        "examples/extlibs/assets/tiny.png") : NULL;
+-    const char* Source = argc > 2 ? argv[2] : DefaultSource;
+-    char* WorkDir = argc > 1 ? NULL : xrtDirTemp(NULL, "xlang_stbiw_example_", NULL);
+-    const char* OutDir = argc > 1 ? argv[1] : WorkDir;
+-    void* Image = Source != NULL ? xstbi_load(Source, 4) : NULL;
+-    void* Floats = Source != NULL ? xstbi_loadf(Source, 4) : NULL;
+-    int Ok = OutDir != NULL && Image != NULL && Floats != NULL;
+-    int Width = Ok ? xstbi_image_width(Image) : 0;
+-    int Height = Ok ? xstbi_image_height(Image) : 0;
+-    int Channels = Ok ? xstbi_image_channels(Image) : 0;
+-    xbuffer* Png = NULL;
+-    xbuffer* Jpeg = NULL;
+-    xbuffer* Bmp = NULL;
+-    xbuffer* Tga = NULL;
+-    xbuffer* Hdr = NULL;
+-    void* Roundtrip = NULL;
+-    const char* Names[5] = {"tiny.png", "tiny.jpg", "tiny.bmp", "tiny.tga", "tiny.hdr"};
+-    char* Destinations[5] = {0};
++    /* 2x2 图像有四档亮度和透明度；HDR 用四个本机 float32 表示亮度。 */
++    unsigned char pixels[] = {57, 48, 38, 255, 89, 80, 70, 192,
++        185, 176, 166, 128, 217, 208, 198, 64};
++    float hdr[] = {0.25f, 0.5f, 1.0f, 2.0f};
++    static const char* names[] = {"tiny.png", "tiny.jpg", "tiny.bmp", "tiny.tga", "tiny.hdr"};
++    str temporary = argc > 1 ? NULL : xrtDirTemp(NULL, "xlang_stbiw_example_", NULL);
++    const char* directory = argc > 1 ? argv[1] : temporary;
++    int ok = directory != NULL && xrtDirCreateAll(directory);
+@@ -34,49 +16,8 @@ int main(int argc, char** argv)
+-    if (Ok) {
+-        void* Pixels = xstbi_image_data(Image);
+-        size_t Size = xstbi_image_byte_size(Image);
+-        Png = (xbuffer*)xstbiw_encode(XSTBIW_PNG, Pixels, Size,
+-            Width, Height, Channels, 0);
+-        Jpeg = (xbuffer*)xstbiw_encode(XSTBIW_JPEG, Pixels, Size,
+-            Width, Height, Channels, 90);
+-        Bmp = (xbuffer*)xstbiw_encode(XSTBIW_BMP, Pixels, Size,
+-            Width, Height, Channels, 0);
+-        Tga = (xbuffer*)xstbiw_encode(XSTBIW_TGA, Pixels, Size,
+-            Width, Height, Channels, 0);
+-        Hdr = (xbuffer*)xstbiw_encode(XSTBIW_HDR,
+-            xstbi_image_data(Floats), xstbi_image_byte_size(Floats),
+-            Width, Height, Channels, 0);
+-        Ok = Png != NULL && Jpeg != NULL && Bmp != NULL &&
+-            Tga != NULL && Hdr != NULL;
+-        if (Ok) {
+-            Roundtrip = xstbi_load_memory(Png->Data, Png->Size, 4, 0);
+-            Ok = Roundtrip != NULL &&
+-                memcmp(xstbi_image_data(Roundtrip), Pixels, Size) == 0;
+-        }
+-        if (Ok) {
+-            /* 第一行有两字节填充，最后一行不需要填充。 */
+-            unsigned char Packed[] = {255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255};
+-            unsigned char Strided[] = {255, 0, 0, 0, 255, 0, 170, 187, 0, 0, 255, 255, 255, 255};
+-            xbuffer* A = xstbiw_encode(XSTBIW_PNG, Packed, sizeof(Packed), 2, 2, 3, 0);
+-            xbuffer* B = xstbiw_encode(XSTBIW_PNG, Strided, sizeof(Strided), 2, 2, 3, 8);
+-            Ok = A != NULL && B != NULL && A->Size == B->Size &&
+-                memcmp(A->Data, B->Data, A->Size) == 0;
+-            xrtBufferDestroy(A);
+-            xrtBufferDestroy(B);
+-        }
+-        if (Ok) Ok = xrtDirCreateAll(OutDir);
+-        /* C 与 XLang 范例写出同样的五种格式，不能只比较成功消息。 */
+-        for (int i = 0; Ok && i < 5; ++i) {
+-            void* Input = i == 4 ? xstbi_image_data(Floats) : Pixels;
+-            size_t InputSize = i == 4 ? xstbi_image_byte_size(Floats) : Size;
+-            Destinations[i] = xrtPathJoin(OutDir, Names[i]);
+-            Ok = Destinations[i] != NULL &&
+-                xstbiw_write(Destinations[i], i + 1, Input, InputSize,
+-                    Width, Height, Channels, i == 1 ? 90 : 0);
+-        }
+-        if (Ok) {
+-            size_t FileSize = 0;
+-            bytes FileData = xrtFileReadAllLimit(Destinations[0], Png->Size, &FileSize);
+-            Ok = FileData != NULL && FileSize == Png->Size &&
+-                memcmp(FileData, Png->Data, FileSize) == 0;
+-            xrtFree(FileData);
+-        }
++    for (int format = XSTBIW_PNG; ok && format <= XSTBIW_HDR; ++format) {
++        bool isHdr = format == XSTBIW_HDR;
++        str path = xrtPathJoin(directory, names[format - XSTBIW_PNG]);
++        ok = path != NULL && xstbiw_write(path, format,
++            isHdr ? (void*)hdr : (void*)pixels,
++            isHdr ? sizeof(hdr) : sizeof(pixels), 2, 2, isHdr ? 1 : 4,
++            format == XSTBIW_JPEG ? 90 : 0);
++        xrtFree(path);
+@@ -84,12 +25,5 @@ int main(int argc, char** argv)
+-    xstbi_image_release(Roundtrip);
+-    xrtBufferDestroy(Hdr);
+-    xrtBufferDestroy(Tga);
+-    xrtBufferDestroy(Bmp);
+-    xrtBufferDestroy(Jpeg);
+-    xrtBufferDestroy(Png);
+-    xstbi_image_release(Floats);
+-    xstbi_image_release(Image);
+-    if (WorkDir != NULL) {
+-        for (int i = 0; i < 5; ++i) {
+-            if (Destinations[i] != NULL && xrtFileExists(Destinations[i]) &&
+-                !xrtFileDelete(Destinations[i])) Ok = 0;
++    if (temporary != NULL) {
++        for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
++            str path = xrtPathJoin(temporary, names[i]);
++            if (path == NULL || (xrtFileExists(path) && !xrtFileDelete(path))) ok = 0;
++            xrtFree(path);
+@@ -97 +31,2 @@ int main(int argc, char** argv)
+-        if (!xrtDirRemove(WorkDir)) Ok = 0;
++        if (!xrtDirRemove(temporary)) ok = 0;
++        xrtFree(temporary);
+@@ -99,6 +34,2 @@ int main(int argc, char** argv)
+-    for (int i = 0; i < 5; ++i) xrtFree(Destinations[i]);
+-    xrtFree(WorkDir);
+-    xrtFree(DefaultSource);
+-    xrtFree(AppDir);
+-    if (Ok) puts("stb_image_write C/XL example: PASS");
+-    return Ok ? 0 : 2;
++    if (ok) puts("stb_image_write C/XL example: PASS");
++    return ok ? 0 : 2;
