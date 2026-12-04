@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "serverVersion": "0.136",
+  "candidate": {
+    "xlang_ide.exe": "78a6b23bd208c725606153cf666ea4a43d0198b2cee2fb2d4de94fe811919f5c",
+    "xlang_ide_xge.dll": "222cb9ba6d185c19f1bb1cdecbe1fd99683f26c2dea142c14b2351c0ebd3368c",
+    "xlang-ls.exe": "6b5655829d65dd5e118311ac97cffdf818d342d228765efeff8dfacdd58a8b30",
+    "gui-candidate-build-inputs.json": "d472346389d78923d55bd80c7db6a04bdf84336811243445ab1aac4dad11f62e"
+  },
+  "installed": {
+    "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+    "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+    "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "9cc1495c05bbb5aa3b9c50baf2b597ffa883c59dd3d628878ac2a7dc58b41a9e",
+    "xlang_ide.exe": "7c4c4b805f029f255ed7f2d082c8f85e5b98155fc0ae86698f5ffb1ba28885dc",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d"
+  },
+  "protocolValidator": "f09f285a2",
+  "previousTiming": {
+    "path": "D:\\GIT\\x-lang\\dev\\release-materials\\provenance\\lsp-current-xge-inlay-and-formal-20261204.json",
+    "bytes": 10789,
+    "sha256": "12e9985ece1b62eeb5309240cfdabf9159afcf13a19963eab8866d537400de0f"
+  },
+  "guiSource": {
+    "path": "F:\\CodexBuilds\\xlang-ide-ui-common-rows-01a22adb\\verified\\result.json",
+    "bytes": 7185,
+    "sha256": "a5ea038142b84e13261cbbaf7b89b253fe18d8c5cb600ad7ff7bd321a8beced3"
+  },
+  "build": {
+    "path": "F:\\CodexTestData\\xlang-lsp-0225-ide-with-native-inlays-current-20261204\\build-receipt.json",
+    "bytes": 403465,
+    "sha256": "80131405a66bd29549066bc712fdafda170fcc5400912520a5764f0c20bbd6b6",
+    "recompiledUnits": 208
+  },
+  "matrixInput": {
+    "path": "F:\\CodexTestData\\xlang-lsp-0225-ide-with-native-inlays-current-20261204\\pair-input.json",
+    "bytes": 1283,
+    "sha256": "5790edf4de1dac83a56344b45b286a7e83d93a35ba383f3e4262702c5e6e6db2"
+  },
+  "gui": {
+    "path": "F:\\CodexTestData\\xlang-lsp-0225-ide-with-native-inlays-current-20261204\\gui\\result.json",
+    "bytes": 396632,
+    "sha256": "1963d2295c31db99c50458d0a06fbd5791c6abd608ff866848aae3f42429dfe2",
+    "checks": 18
+  },
+  "inlay": {
+    "path": "F:\\CodexTestData\\xlang-lsp-0225-ide-with-native-inlays-current-20261204\\gui\\inlay_view_test.log",
+    "bytes": 59,
+    "sha256": "c024dfb011fd01a8d48a5151f5f9b45860fba2d25e2d834b1add69aa812b9db5",
+    "checks": 234,
+    "publications": 8
+  },
+  "protocol": {
+    "path": "F:\\CodexTestData\\xlang-lsp-0225-ide-with-native-inlays-current-20261204\\protocol\\result.json",
+    "bytes": 102591,
+    "sha256": "2cb93c6c020f0f7221205721bc7ff11d1e234be006841c8b6cbf63934dcdebda",
+    "groups": 52
+  },
+  "functionalMatrix": {
+    "path": "F:\\CodexTestData\\xlang-lsp-0223-pair-new-release-ide-20261204\\functional\\qualification.json",
+    "sha256": "14ab9feb03b73e58916ed9cb94bbf5fae8a74411a854e2c0daec64a77df49c1e",
+    "originalMatrixInput": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0223-pair-new-release-ide-20261204\\pair-input.json",
+      "sha256": "13c125ef949a8cb61df8473d517e1b1fe9082602c72cc2b5e76e6fbbed45b38b"
+    },
+    "status": "functional-results-passed",
+    "performanceMatrixPassed": false,
+    "caseCount": 12,
+    "queries": 1440,
+    "processes": 96,
+    "gateCount": 0,
+    "failedGates": [],
+    "minimumAvailableCommitGiB": 3.130443572998047,
+    "pairs": 4
+  },
+  "workspace": {
+    "path": "F:\\CodexTestData\\xlang-lsp-0223-pair-new-release-ide-20261204\\workspace-control\\workspace\\result.json",
+    "sha256": "ec2ff75de1b98e8b888c7bf5467e04f791f3f64c5c45eada5da0094c3a944e7a",
+    "lines": 109256
+  },
+  "candidateReport": {
+    "path": "F:\\CodexTestData\\xlang-lsp-0225-ide-with-native-inlays-current-20261204\\candidate-correctness.json",
+    "bytes": 2680,
+    "sha256": "4203428740ae724330da5820d5f000d733882e08dade0e17ac913b970a1d7caa"
+  },
+  "readiness": {
+    "path": "F:\\CodexTestData\\xlang-lsp-0225-ide-with-native-inlays-current-20261204\\readiness.json",
+    "bytes": 3083,
+    "sha256": "ae4244f708dd714150d1c8a7de2d71b7f7a0c09984c01eda59c3567aa35d4716"
+  }
+}
