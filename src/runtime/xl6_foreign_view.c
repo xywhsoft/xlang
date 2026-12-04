@@ -621,8 +621,7 @@ bool xl6ForeignViewReleaseV1(XL6_ForeignView* view)
     if(request && root->descriptor.RequestClose && !root->unadopted && root->thread==xrtThreadCurrentId())
         return viewReleaseRequested(view,root);
     viewDrop(view);
-    if (!viewCalls() && !xl6ForeignCallbackActiveV1() && !viewIsDraining()) return xl6ForeignViewDrainV1();
-    return true;
+    return xl6ForeignViewDrainV1();
 }
 
 /* The caller holds a pin and has entered an ownership mutation. A final
@@ -766,8 +765,7 @@ static bool viewReleaseRequested(XL6_ForeignView* view,XL6_ForeignView* root)
     xl6_error_scope errors={0};if(!xl6ErrorScopeBegin(&errors))abort();
     (void)root;
     viewDrop(view);if(xrtGetError())xl6ErrorScopeCaptureFailure(&errors);
-    if(!viewCalls() && !xl6ForeignCallbackActiveV1() && !viewIsDraining() && !xl6ForeignViewDrainV1())
-        xl6ErrorScopeCaptureFailure(&errors);
+    if(!xl6ForeignViewDrainV1())xl6ErrorScopeCaptureFailure(&errors);
     return viewPublish(xl6ErrorScopeEnd(&errors));
 }
 
@@ -803,11 +801,14 @@ bool xl6ForeignViewCallEndV1(XL6_ForeignViewCallV1* scope)
     scope->self=NULL;scope->view=NULL;scope->root=NULL;scope->raw=NULL;scope->nativeStorage=NULL;
     bool rootOnly=view==root && !root->descriptor.CallEnd;
     bool released=rootOnly && viewCallEndRootPin(root);
+    bool nested=false;
     if (released) {
         /* Scope expiry and a nonfinal pin decrement do not run native code. */
+        nested=scope->execution.older || scope->execution.newer;
         xl6ForeignContextCallUnlinkV1(&scope->execution);
         /* Restoring an existing diagnostic can notify the XRT error handler. */
-        if (!VIEW_LOAD64(&viewQueued,XMEMORY_ACQUIRE) && !xrtGetError()) return true;
+        if ((nested || !VIEW_LOAD64(&viewQueued,XMEMORY_ACQUIRE)) && !xrtGetError()) return true;
+        nested=false;
     }
     xl6_error_scope errors={0}; if (!xl6ErrorScopeBegin(&errors)) abort();
     if (!rootOnly) {
@@ -815,10 +816,17 @@ bool xl6ForeignViewCallEndV1(XL6_ForeignViewCallV1* scope)
             xl6ErrorScopeCaptureFailure(&errors);
         viewCallPinsEnd(view,root);
     } else if (!released) viewDrop(view);
-    if (!released) xl6ForeignContextCallLeaveV1(&scope->execution);
-    if (xrtGetError()) xl6ErrorScopeCaptureFailure(&errors);
-    if (!viewCalls() && !xl6ForeignCallbackActiveV1() && !viewIsDraining() && !xl6ForeignViewDrainV1())
+    if (!released) {
+        /* An enclosing call keeps retirement deferred after this unlink. */
+        nested=scope->execution.older || scope->execution.newer;
+        xl6ForeignContextCallLeaveV1(&scope->execution);
+    }
+    if (xrtGetError()) {
         xl6ErrorScopeCaptureFailure(&errors);
+        /* Releasing a superseded diagnostic can run code. Check again. */
+        nested=false;
+    }
+    if (!nested && !xl6ForeignViewDrainV1()) xl6ErrorScopeCaptureFailure(&errors);
     return viewPublish(xl6ErrorScopeEnd(&errors));
 }
 
@@ -892,8 +900,7 @@ static bool viewCloseBody(XL6_ForeignView* view)
             viewEnqueue(root,VIEW_CLOSE);
         }
         viewMutationEnd(&mutation);
-        if (!viewCalls() && !xl6ForeignCallbackActiveV1() && !viewIsDraining()) return xl6ForeignViewDrainV1();
-        return true;
+        return xl6ForeignViewDrainV1();
     }
     bool requested=viewRequestClose(view,false,NULL);
     if(!requested && !view->closeRequested)return false;
@@ -905,10 +912,7 @@ static bool viewCloseBody(XL6_ForeignView* view)
     viewMutationEnd(&mutation);
     if(!requested)return false;
     if(view->owner && (root->descriptor.flags&XL6_FOREIGN_VIEW_DESTROY_OWNS_NATIVE_SCOPE) &&
-       xrtAtomic32Load(&root->closing,XMEMORY_ACQUIRE)){
-        if(!viewCalls() && !xl6ForeignCallbackActiveV1() && !viewIsDraining())return xl6ForeignViewDrainV1();
-        return true;
-    }
+       xrtAtomic32Load(&root->closing,XMEMORY_ACQUIRE))return xl6ForeignViewDrainV1();
     /* An existing native scope already protects the whole C stack. Deliver
      * logical close now; native physical free still waits for its last End.
      * Resources opting into deferred active close retain their true native
@@ -923,8 +927,7 @@ static bool viewCloseBody(XL6_ForeignView* view)
             xl6ErrorScopeCaptureFailure(&errors);
         return viewPublish(xl6ErrorScopeEnd(&errors));
     }
-    if (!viewCalls() && !xl6ForeignCallbackActiveV1() && !viewIsDraining()) return xl6ForeignViewDrainV1();
-    return true;
+    return xl6ForeignViewDrainV1();
 }
 bool xl6ForeignViewCloseV1(XL6_ForeignView* view)
 {
@@ -1029,9 +1032,9 @@ static void viewDetach(XL6_ForeignView* view)
 }
 bool xl6ForeignViewDrainV1(void)
 {
-    /* Most language cleanup boundaries have never held a foreign view. Do
-     * not initialize execution-context storage or acquire the graph lock on
-     * that path. Queue publication/removal owns this counter under viewLock. */
+    /* Callers can reach this safe point even inside a call or callback.
+     * Empty queues need no execution-context lookup. Queue publication and
+     * removal update this counter under viewLock. */
     if (!VIEW_LOAD64(&viewQueued,XMEMORY_ACQUIRE)) return true;
     if(!xl6ForeignContextReadyV1())return false;
     if (viewIsDraining() || viewCalls() || xl6ForeignCallbackActiveV1()) return true;

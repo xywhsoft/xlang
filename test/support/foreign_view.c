@@ -94,6 +94,7 @@ static void native_stack_residency(void)
 {
     Native* raw=native_create();
     XL6_ForeignView* root=xl6ForeignViewCreateRootV1(raw,&rootDescriptor,&codeOwner); assert(root);
+    XL6_ForeignView* other=xl6ForeignViewCreateRootV1(native_create(),&rootDescriptor,NULL); assert(other);
     raw->capture=xl6ForeignViewRetainV1(root); assert(raw->capture);
     xl6ForeignViewReleaseV1(root);
     XL6_ForeignCallbackScopeV1 callback={0},nested={0};
@@ -103,10 +104,15 @@ static void native_stack_residency(void)
     assert(xl6ForeignCallbackLeaveV1(&nested));
     assert(destroy_native(raw));
     assert(codeReferences==2 && xl6ForeignViewPendingV1(0)==1);
+    NativeScope scope={0}; XL6_ForeignViewCallV1 call={0};
+    assert(xl6ForeignViewCallBeginV1(other,&call,&scope,sizeof(scope)));
+    assert(xl6ForeignViewCallEndV1(&call));
+    assert(codeReferences==2 && xl6ForeignViewPendingV1(0)==1);
     assert(xl6ForeignViewDrainV1() && codeReferences==2);
     assert(xl6ForeignCallbackLeaveV1(&callback));
     assert(codeReferences==2); /* Still no drop on the native callback tail. */
     assert(xl6ForeignViewDrainV1() && codeReferences==1 && xl6ForeignViewPendingV1(0)==0);
+    assert(xl6ForeignViewReleaseV1(other));
 }
 static int32 drop_on_worker(void* raw)
 {
@@ -239,11 +245,14 @@ static void exclusive_root(void)
     d.callBytes=0; d.callAlignment=1; d.CallBegin=NULL; d.CallEnd=NULL;
     Native* raw=native_create();
     XL6_ForeignView* root=xl6ForeignViewCreateRootV1(raw,&d,&codeOwner); assert(root);
-    XL6_ForeignViewCallV1 call={0};
+    XL6_ForeignViewCallV1 outer={0},call={0};
+    assert(xl6ForeignViewCallBeginV1(root,&outer,NULL,0));
     assert(xl6ForeignViewCallBeginV1(root,&call,NULL,0));
     unsigned before=nativeDestroyed;
     assert(xl6ForeignViewCloseV1(root) && nativeDestroyed==before);
-    assert(xl6ForeignViewCallEndV1(&call) && nativeDestroyed==before+1);
+    assert(xl6ForeignViewCallEndV1(&call) && nativeDestroyed==before);
+    assert(xl6ForeignViewPendingV1(0)==1);
+    assert(xl6ForeignViewCallEndV1(&outer) && nativeDestroyed==before+1);
     xl6ForeignViewReleaseV1(root); assert(codeReferences==1);
 }
 static bool deferred_destroy(void* raw)
