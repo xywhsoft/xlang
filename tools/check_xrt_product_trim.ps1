@@ -810,6 +810,15 @@ $cases = @(
         ExpectedOutput = "transferred stream data`n"
     },
     @{
+        Name = "io_module_file_stream"
+        Source = "test\cases\stdlib_io_module_file_stream_trim.xl"
+        Required = @("XRT_MODULE_FILE", "XRT_MODULE_IO_FILE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6_xrt_io_reader_open(", "xl6_xrt_io_writer_open(", "xl6_xrt_io_reader_destroy(", "xl6_xrt_io_writer_destroy(", "xlir_module_fini")
+        ForbiddenGeneratedC = @("xrtValue", "xl6IoReaderHandlePolicyV1Get(", "xl6IoWriterHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "io_local_writer"
         Source = "test\cases\stdlib_io_local_writer_trim.xl"
         Required = @("XRT_MODULE_FILE", "XRT_MODULE_IO_FILE")

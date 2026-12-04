@@ -1,0 +1,31 @@
+string path = "build/test/xrt_product_trim_io_module_file_stream.data"
+int order = 0
+
+func mode() as int
+    order = order * 10 + 1
+    return io.truncate
+end
+
+func destination() as string
+    order = order * 10 + 2
+    return path
+end
+
+auto writer = io.openWriter(mode = mode(), path = destination())
+assert order == 12 and not writer.closed()
+writer.writeAll("A\0B")
+writer.flush()
+assert writer.tell() == 3
+writer.close()
+writer.close()
+assert writer.closed()
+
+auto reader = io.openReader(path)
+assert not reader.closed() and reader.canSeek() and reader.size() == 3
+bytes prefix = reader.readExact(2)
+assert reader.seek(2, io.seekStart) == 2
+assert encoding.decodeUtf8(reader.readExact(1)) == "B"
+reader.close()
+reader.close()
+assert reader.closed() and prefix == b"A\0"
+assert file.delete(path)
