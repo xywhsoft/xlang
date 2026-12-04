@@ -1,0 +1,201 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "package": "webview",
+  "version": "2.2.0",
+  "status": "candidate",
+  "sourceRevision": "921c9903d5fdb9316b5071a7df6cd3e323ecd151",
+  "previousCandidate": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-candidates-20261204.json",
+    "sha256": "ae67e2c8cab445b1942f47af18fcc1a2cb37f493543a35f0948534f4eb9735a3",
+    "version": "2.1.0"
+  },
+  "upstream": {
+    "version": "0.12.0",
+    "header": "https://raw.githubusercontent.com/webview/webview/0.12.0/core/include/webview/webview.h",
+    "headerSha256": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b",
+    "functionMapping": {
+      "webview_create": "Window.tryCreate",
+      "webview_destroy": "Window.closeStatus",
+      "webview_run": "Window.runStatus",
+      "webview_terminate": "Window.stopStatus",
+      "webview_dispatch": "Window.dispatchStatus",
+      "webview_get_window": "Window.nativeWindow",
+      "webview_get_native_handle": "Window.nativeHandle",
+      "webview_set_title": "Window.titleStatus",
+      "webview_set_size": "Window.sizeStatus",
+      "webview_navigate": "Window.navigateStatus",
+      "webview_set_html": "Window.htmlStatus",
+      "webview_init": "Window.initStatus",
+      "webview_eval": "Window.evalStatus",
+      "webview_bind": "Window.bindStatus",
+      "webview_unbind": "Window.unbindStatus",
+      "webview_return": "Window.returnStatus",
+      "webview_version": "version"
+    },
+    "constants": {
+      "sizeHint": 4,
+      "nativeHandleKind": 3,
+      "status": 8
+    },
+    "versionFields": [
+      "major",
+      "minor",
+      "patch",
+      "number",
+      "preRelease",
+      "buildMetadata"
+    ]
+  },
+  "bindingSourceSha256": "23a808c98fc041cfee8e9bf509fe0d7ce8e8b5ac67eb5c020c00ae286675e923",
+  "documentationSha256": "d70724502c289a91107fa603e43b06421074bb6d2afa26b261c27dec2e10615d",
+  "qualification": {
+    "win_x64": {
+      "receiptPath": "D:/GIT/xlang-qualification/webview-status-v22-r3/receipt.json",
+      "suite": {
+        "package": "webview",
+        "platform": "win_x64",
+        "backend_version": "0.12.0",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+          "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+          "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+        },
+        "manifest_sha256": "06e5dc3bef9c9f9f4c8930f7582ed98e52b49e99628f95add2ddb54c5e220212",
+        "native_sha256": {
+          "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+          "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+          "libwebview-0.12.dll": "a13223bb4aa6019c26bba4c15f5883c3d08fd0cb9f5b3953c6a408c98cbb34fc",
+          "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+          "xlang_webview.dll": "a1bd40fa4d93bc3e4de1d75cf682962d9e4236b83f963b7984a3491620961555"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {
+          "test/embedding.c": "b15332598da579f733ac7c96eb48210f8f4dfc65e3787341438fc25436efa7a2",
+          "test/unavailable.xl": "7d2cd0a7b2c65860e473b2da3b362ae47025e889ce77cc49d05a70c7097f86f1"
+        },
+        "source_sha256": {
+          "src/webview.xl": "9aff934d2f477b09bf8f6c74221cb894cc0a2b52209bda7c48d7d3e920594289",
+          "test/unavailable.xl": "7d2cd0a7b2c65860e473b2da3b362ae47025e889ce77cc49d05a70c7097f86f1",
+          "examples/window.xl": "4deeae36dc4b33b0b257362050c471776ffcdeb06a0ea5cd6df64a82ffb95dcd",
+          "test/integration.xl": "d987422eea8034942fcc3c0d20e8243a88963189ca610622130a071f052a7c12",
+          "test/status.xl": "8dd3a3dab451ea85d24f1075aca4746c34397b9496066bb084a326b5917b0ad8"
+        },
+        "results": [
+          {
+            "case": "examples/window.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/webview_binding_abi.h": "f669006f7337f8893598f597168faa531bfc89e0dfc80904dfd2f9f2fe89243c"
+        }
+      },
+      "gui": "Win32 with WebView2",
+      "nativeEmbeddingAndCallbackOwnership": "passed",
+      "legacy2_0ConsumerWithCandidateBridge": "passed",
+      "bridgeImports": [
+        "KERNEL32.dll",
+        "msvcrt.dll",
+        "libwebview-0.12.dll"
+      ],
+      "nullableBackendFailure": {
+        "status": "not verified",
+        "reason": "The installed backend remained usable with the test-only browser folder override."
+      }
+    },
+    "linux_x64": {
+      "receiptPath": "/var/tmp/xlang-webview-status-final.3w0Gjs/receipt.json",
+      "supplementalRunPath": "/var/tmp/xlang-webview-status-v22-r3.peaFGS",
+      "suite": {
+        "package": "webview",
+        "platform": "linux_x64",
+        "backend_version": "0.12.0",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+          "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+          "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        },
+        "manifest_sha256": "9a027a1c48ed2fc01bb26552929f1ac6d63708099a7de1d4308fbb45ed193a10",
+        "native_sha256": {
+          "libwebview.so": "03157e9f5762c287e6eeda4306e7b8ad5997288d89547f92e26616a6bffdfbd9",
+          "libxlang_webview.so": "5cb90076e17441ebde714d0112674b9975330216efbfb6833f2716f24052cffc"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {
+          "test/embedding.c": "b15332598da579f733ac7c96eb48210f8f4dfc65e3787341438fc25436efa7a2",
+          "test/unavailable.xl": "7d2cd0a7b2c65860e473b2da3b362ae47025e889ce77cc49d05a70c7097f86f1"
+        },
+        "source_sha256": {
+          "src/webview.xl": "9aff934d2f477b09bf8f6c74221cb894cc0a2b52209bda7c48d7d3e920594289",
+          "test/unavailable.xl": "7d2cd0a7b2c65860e473b2da3b362ae47025e889ce77cc49d05a70c7097f86f1",
+          "examples/window.xl": "4deeae36dc4b33b0b257362050c471776ffcdeb06a0ea5cd6df64a82ffb95dcd",
+          "test/integration.xl": "d987422eea8034942fcc3c0d20e8243a88963189ca610622130a071f052a7c12",
+          "test/status.xl": "8dd3a3dab451ea85d24f1075aca4746c34397b9496066bb084a326b5917b0ad8"
+        },
+        "results": [
+          {
+            "case": "examples/window.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/webview_binding_abi.h": "f669006f7337f8893598f597168faa531bfc89e0dfc80904dfd2f9f2fe89243c"
+        }
+      },
+      "gui": "GTK 3.24.52 and WebKitGTK 4.1 (2.52.6) on Xvfb under unprivileged WSL2 Linux",
+      "nativeEmbeddingAndCallbackOwnership": "passed",
+      "legacy2_0ConsumerWithCandidateBridge": "passed",
+      "bridgeImports": [
+        "libwebview.so",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "nullableBackendFailure": {
+        "status": "passed",
+        "reason": "GTK received no display with DISPLAY and WAYLAND_DISPLAY unset.",
+        "jit": true,
+        "aot": true
+      }
+    }
+  },
+  "distribution": {
+    "xlangPackageDependencies": [],
+    "installedReleaseReplaced": false,
+    "published": false,
+    "platformsQualified": [
+      "win_x64",
+      "linux_x64"
+    ]
+  }
+}
