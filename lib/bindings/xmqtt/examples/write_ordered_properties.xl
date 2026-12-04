@@ -1,0 +1,16 @@
+import xmqtt
+
+auto properties = xmqtt.Properties.open(c_size(2))
+// User Property 可重复，编码保持插入顺序。
+properties.addPair(xmqtt.XMQTT_PROPERTY_USER, b"n", b"a")
+properties.addPair(xmqtt.XMQTT_PROPERTY_USER, b"n", b"b")
+
+// 先查需要的字节数，再写入调用方缓冲区。
+c_uint scope = xmqtt.XMQTT_PROPERTIES_PUBLISH
+c_uint direction = xmqtt.XMQTT_CLIENT_TO_SERVER
+auto required = properties.measure(scope, direction)
+Buffer section = Buffer(int(required))
+assert(section.resize(int(required)))
+assert(properties.writeInto(section, scope, direction) == required)
+println(codec.hexEncode(section.toBytes()))
+properties.close()

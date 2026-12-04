@@ -1,6 +1,6 @@
-# xmqtt 线协议源码候选
+# xmqtt 线协议与属性源码候选
 
-本包复用锁定的 `xmqtt_wire` 和宿主 XRT Unicode，实现 MQTT 5.0 与 3.1.1 的线协议基础。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
+本包复用锁定的 `xmqtt_wire`、`xmqtt_properties` 和宿主 XRT，实现 MQTT 5.0 与 3.1.1 的线协议基础，以及 MQTT 5.0 的属性段。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
 
 ## 运行示例
 
@@ -9,9 +9,13 @@ $env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
 release/win_x64/xl.exe run lib/bindings/xmqtt/examples/measure_a_split_header.xl
 release/win_x64/xl.exe run lib/bindings/xmqtt/examples/read_a_coalesced_frame.xl
 release/win_x64/xl.exe run lib/bindings/xmqtt/examples/write_binary_into_buffer.xl
+release/win_x64/xl.exe run lib/bindings/xmqtt/examples/read_repeated_properties.xl
+release/win_x64/xl.exe run lib/bindings/xmqtt/examples/write_ordered_properties.xl
 ```
 
 先从分片固定头计算应收长度，再从粘连的输入中定位首帧，最后向调用方缓冲区写入包含零字节的字段。三个示例分别打印两行 `more` 和 `131`、一行 `2 4 6`、一行 `0002ff00`。Linux 设置同一源码搜索目录并使用 `release/linux_x64/xl`。
+
+属性示例依次展示读取重复的 Subscription Identifier，以及按插入顺序编码 User Property。输出分别为三行 `5`、`1`、`1` 和一行 `0e2600016e0001612600016e000162`。
 
 ## 接口与数据所有权
 
@@ -30,6 +34,19 @@ release/win_x64/xl.exe run lib/bindings/xmqtt/examples/write_binary_into_buffer.
 
 写方法把 `Buffer` 的当前长度作为可用空间，返回实际写入的字节数。原生实现只写所需的前缀，失败后原缓冲区内容保持原样。常规读取和写入在分配探针下保持堆分配计数不变。字段及帧的返回记录只保存长度和偏移。带结果槽的 `bool` 写入口通过内联转换映射到编译器要求的 `int` 状态。
 
+## MQTT 5 属性段
+
+| 上游接口 | 语言方法及行为 |
+| --- | --- |
+| `xmqttPropertiesConfigInit` | `Properties.defaults` 返回 1 MiB 段字节上限、256 项属性上限及原生 UTF-8 规则 |
+| `xmqttPropertiesRead` | `Properties.read` 返回原生五种状态，以及完成时的数量、已用字节和整个段的范围。`at` 查看已提交的有序属性 |
+| `xmqttPropertiesSize` | `Properties.measure` 按显式报文范围和发送方向预检完整属性序列，返回所需字节数 |
+| `xmqttPropertiesWrite` | `Properties.writeInto` 独立预检，并按原顺序写入调用方缓冲区。原生失败保持缓冲区内容 |
+
+`Properties.open(capacity)` 为本线程建立可重用的属性表，支持容量为零的空段。原生分配同时容纳已提交和暂存的两组属性及其引用槽。读取完成时提交新表。分片、格式错误、协议错误和本地限制都保留之前提交的表。读取会保留实际输入字节值，使 `at` 可返回原输入中的范围。`addNumber`、`addText`、`addBinary` 和 `addPair` 按原生类型建立写入描述，文本与二进制持有调用方已有的字节值。追加字段的范围以该字段传入的字节值为起点。`copyFirst` 和 `copySecond` 按需复制单个字段，无对应字段时返回 `null`，存在的空字段返回空字节值。
+
+读取的 `Status` 独立于诊断分配。`ErrorKind` 和 `ErrorCode` 来自该次可用诊断。`raiseReadError` 转移并抛出最近一次读取保存的诊断。下一次读取或 `clear` 会释放旧诊断。使用 `clear` 或 `close` 释放表持有的字节值，`close` 还使其别名失效。属性语义校验由权威实现执行，包括合法作用域、方向、重复规则和 UTF-8。
+
 ## 当前范围
 
-线协议层保留原生帧边界和版本差异。属性、完整报文编解码、会话、传输与服务端仍待接入。现在的 `mqtt` 运行包继续提供旧的报文构建、解析和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+完整报文编解码、协商、会话、传输与服务端仍待接入。现在的 `mqtt` 运行包继续提供旧的报文构建、解析和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

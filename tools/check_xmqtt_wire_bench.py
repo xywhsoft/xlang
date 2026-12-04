@@ -13,9 +13,10 @@ from check_xmqtt_wire import BASELINE, PACKAGE
 
 
 WORKLOADS = ("variable_integer", "fixed_header", "frame_range", "binary_range", "binary_write")
+PROPERTIES = ("read_reusing_table", "measure", "write", "open_read_close")
 
 
-def bench(xl, out, timeout):
+def bench(xl, out, timeout, properties=False):
     baseline = json.loads(BASELINE.read_bytes())
     package = xl.parent / "extlibs/xmqtt"
     header = package / "vendor/xmqtt.h"
@@ -25,8 +26,15 @@ def bench(xl, out, timeout):
     env.pop("XLANG_PACKAGE_PATH", None)
     run_command = partial(run, timeout=timeout)
     source = PACKAGE / "bench"
-    flags = [source / "workload.xl", source / "reference.c", "--inc-path", source,
-             "--inc-path", package / "include"]
+    if properties:
+        sources = [source / "properties_workload.xl", source / "reference.c", source / "property_reference.c"]
+        workloads = PROPERTIES
+        group_sizes = (20000, 20000, 20000, 5000)
+    else:
+        sources = [source / "workload.xl", source / "reference.c"]
+        workloads = WORKLOADS
+        group_sizes = (20000,) * len(workloads)
+    flags = [*sources, "--inc-path", source, "--inc-path", package / "include"]
     out.mkdir(parents=True, exist_ok=False)
     aot = out / ("xmqtt-bench.exe" if os.name == "nt" else "xmqtt-bench")
     input_report = out / "aot-input.json"
@@ -34,6 +42,8 @@ def bench(xl, out, timeout):
     inputs = json.loads(input_report.read_bytes())
     paths = {Path(item["path"]).resolve() for item in inputs["files"]}
     required = {header, package / "xlang.package.json", source / "reference.c"}
+    if properties:
+        required.update((package / "native/properties.c", source / "property_reference.c"))
     if not inputs["complete"] or inputs.get("XLANG_PACKAGE_PATH") or required - paths:
         raise ValueError("the benchmark did not use the audited xmqtt package and C reference")
     report = {"upstreamRevision": baseline["revision"], "compilerSha256": sha256(xl),
@@ -43,11 +53,11 @@ def bench(xl, out, timeout):
         for first, label in enumerate(MODES):
             name = f"{execution}-{label}-first"
             output = "\n".join(run_command([*command, str(first), str(workload)], out, env)
-                               for workload in range(len(WORKLOADS)))
-            report["runs"][name] = summarize(output, first, workloads=WORKLOADS,
-                                             group_sizes=(20000,) * len(WORKLOADS), checksums=(1,) * len(WORKLOADS))
+                               for workload in range(len(workloads)))
+            report["runs"][name] = summarize(output, first, workloads=workloads,
+                                             group_sizes=group_sizes, checksums=(1,) * len(workloads))
             (out / f"{name}.log").write_text(output + "\n", encoding="utf-8")
-            print(f"{name}: 80 timing samples and 10 heap samples verified", flush=True)
+            print(f"{name}: {16 * len(workloads)} timing samples and {2 * len(workloads)} heap samples verified", flush=True)
     return report
 
 
@@ -55,13 +65,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", type=Path, required=True, help="real compiler next to the staged xmqtt package")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--properties", action="store_true", help="measure MQTT 5 property operations")
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
     try:
         out = args.out.resolve()
-        result = bench(args.xl.resolve(), out, args.timeout)
+        result = bench(args.xl.resolve(), out, args.timeout, properties=args.properties)
         report = out / "summary.json"
         report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(report)

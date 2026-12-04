@@ -1,0 +1,15 @@
+import xmqtt
+
+// 这个 MQTT 5 属性段来自服务端 PUBLISH。两项 Subscription Identifier 同值也应保留。
+auto properties = xmqtt.Properties.open(c_size(4))
+auto report = properties.read(b"\x04\x0b\x01\x0b\x01!", xmqtt.XMQTT_PROPERTIES_PUBLISH, xmqtt.XMQTT_SERVER_TO_CLIENT)
+assert(report.Status == xmqtt.XMQTT_PROPERTIES_DONE and report.Count == 2)
+
+// Consumed 包含属性长度占用的字节，末尾的 ! 仍属于调用方的输入。
+println(report.Consumed)
+for index in range(int(properties.count()))
+    auto property = properties.at(c_size(index))
+    assert(property.Id == xmqtt.XMQTT_PROPERTY_SUBSCRIPTION_ID)
+    println(property.Number)
+end
+properties.close()

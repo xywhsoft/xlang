@@ -3,6 +3,7 @@
 
 #include <xrt.h>
 #define XMQTT_MODULE_XMQTT_WIRE
+#define XMQTT_MODULE_XMQTT_PROPERTIES
 #include "../vendor/xmqtt.h"
 
 typedef struct XL6XmqttByteRange {

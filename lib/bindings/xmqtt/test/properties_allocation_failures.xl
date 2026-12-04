@@ -1,0 +1,88 @@
+import xmqtt
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func checkOpenRollback()
+    for budget in range(48)
+        bool rejected = false
+        bool injected = false
+        assert(failAfter(uint64(budget)))
+        try
+            auto table = xmqtt.Properties.open(c_size(3))
+            table.close()
+        catch Error
+            rejected = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        assert(injected == rejected)
+        if not injected then
+            assert(budget > 0)
+            return
+        end
+    end
+    throw RuntimeError "property factory allocation sweep did not complete"
+end
+
+func checkZeroAllocations()
+    auto table = xmqtt.Properties.open(c_size(3))
+    bytes text = b"tea"
+    bytes complete = b"\x06\x03\0\x03tea"
+    bytes partial = b"\x06\x03\0\x03te"
+    Buffer output = Buffer(b"!!!!!!!!")
+    c_uint scope = xmqtt.XMQTT_PROPERTIES_PUBLISH
+    c_uint direction = xmqtt.XMQTT_CLIENT_TO_SERVER
+    bool injected = false
+    assert(failAfter(uint64(0)))
+    try
+        table.addText(xmqtt.XMQTT_PROPERTY_CONTENT_TYPE, text)
+        assert(table.measure(scope, direction) == 7 and table.writeInto(output, scope, direction) == 7)
+        auto good = table.read(complete, scope, direction)
+        assert(good.Status == xmqtt.XMQTT_PROPERTIES_DONE and good.Consumed == 7)
+        auto more = table.read(partial, scope, direction)
+        assert(more.Status == xmqtt.XMQTT_PROPERTIES_MORE and table.at(c_size(0)).First.Size == 3)
+        table.clear()
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(not injected and table.count() == 0 and output.toBytes() == b"\x06\x03\0\x03tea!")
+    table.close()
+end
+
+func checkFailedDiagnostic(xmqtt.Properties table, bytes input, c_int expected)
+    c_uint scope = xmqtt.XMQTT_PROPERTIES_PUBLISH
+    c_uint direction = xmqtt.XMQTT_CLIENT_TO_SERVER
+    c_int status = 0
+    bool injected = false
+    assert(failAfter(uint64(0)))
+    try
+        auto result = table.read(input, scope, direction)
+        status = result.Status
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(injected and status == expected and table.count() == 1)
+    assert((table.copyFirst(c_size(0)) ?? b"") == b"tea")
+end
+
+func checkReadFailures()
+    auto table = xmqtt.Properties.open(c_size(1))
+    table.addText(xmqtt.XMQTT_PROPERTY_CONTENT_TYPE, b"tea")
+    checkFailedDiagnostic(table, b"\x01\x7f", xmqtt.XMQTT_PROPERTIES_MALFORMED)
+    checkFailedDiagnostic(table, b"\x02\x0b\x01", xmqtt.XMQTT_PROPERTIES_PROTOCOL_ERROR)
+    checkFailedDiagnostic(table, b"\x04\x01\0\x01\0", xmqtt.XMQTT_PROPERTIES_LOCAL_ERROR)
+    table.close()
+end
+
+func main(...) as int
+    checkOpenRollback()
+    checkZeroAllocations()
+    checkReadFailures()
+    println("xmqtt property allocation checks passed")
+    return 0
+end

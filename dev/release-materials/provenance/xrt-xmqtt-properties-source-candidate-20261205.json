@@ -1,0 +1,736 @@
+{
+  "date": "2026-12-05",
+  "scope": "MQTT 5 property section xlang candidate, upstream fixture, source delivery and bridge measurement",
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "installedInDefaultRuntime": false,
+  "countsTowardProductDelivery": false,
+  "module": "xmqtt_properties",
+  "requires": [
+    "xmqtt_wire",
+    "XRT_MODULE_CORE",
+    "XRT_MODULE_UNICODE",
+    "XRT_MODULE_VALUE"
+  ],
+  "upstreamSource": {
+    "path": "build/xmqtt-properties-first/final/extlibs/xmqtt/vendor/xmqtt.h",
+    "sha256": "f291a294936ab3464690314ce9626244f731c5820f279e6902bea419a1fa63cc"
+  },
+  "upstreamDeclaration": {
+    "path": "build/xmqtt-properties-first/upstream/extlibs/xmqtt/include/xmqtt/properties.h",
+    "sha256": "28deb7b9d3676952e1029be3225457a23c83b0a8d03128cf5561119350294a47"
+  },
+  "upstreamTest": {
+    "path": "build/xmqtt-properties-first/upstream/extlibs/xmqtt/tests/test_properties.c",
+    "sha256": "ea0ebd5f215b39836e2418cf64586c9d5583b5f02d6c7142fcec391637ca9047"
+  },
+  "upstreamTestArchive": {
+    "path": "build/xmqtt-properties-first/pinned.zip",
+    "sha256": "933a247f92463787671fa69a98a726e6ac0b612bd0d107d63cac45bba9e0a425"
+  },
+  "sourceArchive": {
+    "path": "build/xmqtt-properties-first/xmqtt-properties-source-delivery.zip",
+    "sha256": "a0a4e3f2cc4a2d673cc2665b32bc6c77c86740f2b8f514fc29772c0fb45ab736"
+  },
+  "packageInputs": [
+    {
+      "path": "build/xmqtt-properties-first/delivery/extlibs/xmqtt/xlang.package.json",
+      "sha256": "e6fedd7d7774693380209f2b04560f1570318b02b6eeb541a8427acec1e24c30"
+    },
+    {
+      "path": "build/xmqtt-properties-first/delivery/extlibs/xmqtt/include/xlang_xmqtt.h",
+      "sha256": "f1df6888001d06b8f114bc9b0c307ee33fc21512a09a90bfd639c93560fd8849"
+    },
+    {
+      "path": "build/xmqtt-properties-first/delivery/extlibs/xmqtt/include/xlang_xmqtt_properties.h",
+      "sha256": "ed34fd952728f35825453952a631a2c532f63caabcb02aba36b6f93bc0468154"
+    },
+    {
+      "path": "build/xmqtt-properties-first/delivery/extlibs/xmqtt/native/xmqtt.c",
+      "sha256": "ba06d4019c988933de66946cdd42bee221bd9ea175aebd5d17ecb9a31a609112"
+    },
+    {
+      "path": "build/xmqtt-properties-first/delivery/extlibs/xmqtt/native/properties.c",
+      "sha256": "d5a2422a293f15f96a89020d2cbd14525312a5ead361f0799948dc55f984cfab"
+    },
+    {
+      "path": "build/xmqtt-properties-first/delivery/extlibs/xmqtt/src/wire.xl",
+      "sha256": "a98321086c90950d4a7d71ce64036f7374e161ec11d7584be2199c838b751125"
+    },
+    {
+      "path": "build/xmqtt-properties-first/delivery/extlibs/xmqtt/src/properties.xl",
+      "sha256": "39f10a768494d13efe1488e6d675b56ad531ecbaf1d380b40bd906f7feed3058"
+    },
+    {
+      "path": "build/xmqtt-properties-first/delivery/extlibs/xmqtt/README.md",
+      "sha256": "93b8d5f680e4de447dd7b6f40e34fedecb59eccba63c724c97b184da92f43713"
+    }
+  ],
+  "testInputs": [
+    {
+      "path": "lib/bindings/xmqtt/test/properties_contract.xl",
+      "sha256": "a2c534b7352b4e7f823395ca7b5990e5063514f47366cc8a31ff4cb2393e0254"
+    },
+    {
+      "path": "lib/bindings/xmqtt/test/properties_allocation_failures.xl",
+      "sha256": "ee86af912efeae3a1a29ddc6a72b8cd1adfbac6964e22ba41431db412d5d72a9"
+    }
+  ],
+  "checks": [
+    {
+      "path": "tools/check_xmqtt_wire.py",
+      "sha256": "b6f08e3646698467df000186b4b53c2042f0c869eda7d0f0a0f1f9234cba3303"
+    },
+    {
+      "path": "tools/check_xmqtt_wire_bench.py",
+      "sha256": "e6852bed473180a873c2db8335a7c7e5b59fb91a056e90644eeb759aa409a73e"
+    }
+  ],
+  "nativeSignatures": [
+    "bool xmqttPropertiesConfigInit(xmqttpropertyconfig* Config)",
+    "xmqttpropertystatus xmqttPropertiesRead(xbytesview Input, xmqttpropertyscope Scope, xmqttdirection Direction, const xmqttpropertyconfig* Config, xmqttproperty* Properties, size_t Capacity, xmqttpropertydocument* Document)",
+    "bool xmqttPropertiesSize(const xmqttproperty* Properties, size_t Count, xmqttpropertyscope Scope, xmqttdirection Direction, const xmqttpropertyconfig* Config, size_t* Required)",
+    "bool xmqttPropertiesWrite(ptr Output, size_t Capacity, const xmqttproperty* Properties, size_t Count, xmqttpropertyscope Scope, xmqttdirection Direction, const xmqttpropertyconfig* Config, size_t* Written)"
+  ],
+  "projection": {
+    "xmqttPropertiesConfigInit": "Properties.defaults",
+    "xmqttPropertiesRead": "Properties.read",
+    "xmqttPropertiesSize": "Properties.measure",
+    "xmqttPropertiesWrite": "Properties.writeInto"
+  },
+  "types": {
+    "xmqttpropertyid and xmqttpropertytype": "Unsigned native enum representations. All 27 IDs and all seven value kinds verified against the native header.",
+    "xmqttstringpair and xmqttpropertyvalue": "Native aggregate and tagged union remain in the original native storage. Rows expose the active value as Number or one/two byte-coordinate ranges.",
+    "xmqttproperty": "Original ID, type and active payload in the native row vector. Managed appends hold existing immutable byte values.",
+    "xmqttpropertyscope and xmqttdirection": "Explicit original enum values; the native implementation checks valid combinations.",
+    "xmqttpropertyconfig": "Size, MaxBytes, MaxProperties and Utf8Flags have original layouts; omitted config passes NULL.",
+    "xmqttpropertydocument": "Count, Consumed and whole-section Raw range on DONE only. The reusable table retains decoded views without copying.",
+    "xmqttpropertystatus and xmqttpropertyerror": "All five statuses and five codes mapped. The status survives failed diagnostic allocation. ErrorKind and ErrorCode capture any available diagnostic; raiseReadError consumes its original diagnostic."
+  },
+  "capabilityChecks": [
+    "The two native runs cover all 27 property identifiers and every native representation, scope and direction policy.",
+    "Language tests cover temporary input release, alias invalidation, owner thread affinity, empty vs absent bytes, repeated identical subscription identifiers, repeated same-name user pairs and exact wire order.",
+    "MORE and negative statuses keep previously committed rows. Read errors remain classified under diagnostic OOM; native sizing/writing errors and short buffers preserve output.",
+    "Factory allocation failure is swept until success. Appending, sizing, writing, reading DONE/MORE and clearing a reused table run with the XRT allocation failure seam armed."
+  ],
+  "platforms": {
+    "windows-x64": {
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "sdkHeaderSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "constantProbeSha256": "4e34cc193706008fd29dcfb5f5b86982a6462e9a931483729336c327f313b4af",
+      "sourcePackageChecks": {
+        "path": "build/xmqtt-properties-first/win-delivery/checks.json",
+        "sha256": "a062bd90b5c3d516d0a628a0929c7996abc98f0a0fdb56b4242f7d7375f24876"
+      },
+      "aotCases": {
+        "wire_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "xmqtt wire contract checks passed",
+          "aotSha256": "dc2293174942db48711af01270c9bd65f402ab87658958948af740e9a4641160",
+          "inputReportSha256": "08ee15aa890b124e8b6d025b4757498eef4245323424efb398ffdfa15ea091a4",
+          "nativeImports": [
+            "msvcrt.dll",
+            "kernel32.dll",
+            "ucrtbase.dll"
+          ]
+        },
+        "wire_allocation_failures": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "xmqtt wire allocation checks passed",
+          "aotSha256": "61bc9f13d0a5567a4bd6e9875b925b1dcfe69e2a3c5282b6136459ef265fb3ef",
+          "inputReportSha256": "ee2167551f2617605adeaf5d1989c6a0959370f6136d374b1104e5f7aab7cec8",
+          "nativeImports": [
+            "msvcrt.dll",
+            "kernel32.dll",
+            "ucrtbase.dll"
+          ]
+        },
+        "properties_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "xmqtt property contract checks passed",
+          "aotSha256": "3d84315732fc26a407c2039bfacbad0ea9403f394aafca6a5b908dad6e642456",
+          "inputReportSha256": "d16e5a08bd1d2ad896c00a74ab3b94a645b98da419f8a09d4dc142b4647c1823",
+          "nativeImports": [
+            "msvcrt.dll",
+            "kernel32.dll",
+            "ucrtbase.dll"
+          ]
+        },
+        "properties_allocation_failures": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "xmqtt property allocation checks passed",
+          "aotSha256": "b5dafedc59596bb7b1183685da7999b17e53e7742550a24d7b6917ca283a67cb",
+          "inputReportSha256": "856e61ea6556fea4feac71516c8957273458a88d0f33d00c708ad8afeef6fd15",
+          "nativeImports": [
+            "msvcrt.dll",
+            "kernel32.dll",
+            "ucrtbase.dll"
+          ]
+        }
+      },
+      "aotExamples": {
+        "measure_a_split_header": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "more\n131",
+          "aotSha256": "a8d4e9c0749643a8a05dfea39d868986c8844ac0c15261f2c5288f01e6dde20d",
+          "inputReportSha256": "a00d031ac3edc87a36d891b2d340cb4d2d60d2a4d85580ed75bec6c25d4d3274",
+          "nativeImports": [
+            "msvcrt.dll",
+            "kernel32.dll",
+            "ucrtbase.dll"
+          ]
+        },
+        "read_a_coalesced_frame": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "2 4 6",
+          "aotSha256": "f51d967e6ead5497e87a7ebb09daa5f0c458f463a6bfdbdbba4bb2181cb72f6a",
+          "inputReportSha256": "d56ff94957e7f44bbc8796f64ed48e37871bafc75daceecf8e173e3b915bfa6f",
+          "nativeImports": [
+            "msvcrt.dll",
+            "kernel32.dll",
+            "ucrtbase.dll"
+          ]
+        },
+        "write_binary_into_buffer": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "0002ff00",
+          "aotSha256": "f9296e4bbbaa03fd3f0b65f1260ca856d5f02ec899637b0772846d56a0ba0993",
+          "inputReportSha256": "c26c80d8862434424f2a143b7e05111e79b971d98d94dbd7c418c9ce7eef7fae",
+          "nativeImports": [
+            "msvcrt.dll",
+            "kernel32.dll",
+            "ucrtbase.dll"
+          ]
+        },
+        "read_repeated_properties": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "5\n1\n1",
+          "aotSha256": "d9fda3c96b40f49f7112cf8626b0d6ddad8382a5057e6601b0bd198e740ba83c",
+          "inputReportSha256": "9c5cabca7e0aa0386595250a99d189735a6410ff5f3cfe4db549334f4c5dc82d",
+          "nativeImports": [
+            "msvcrt.dll",
+            "kernel32.dll",
+            "ucrtbase.dll"
+          ]
+        },
+        "write_ordered_properties": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "0e2600016e0001612600016e000162",
+          "aotSha256": "b192629def3d4bee2c9c383022786ecd018eb1ec129f618e4e4953a5d1c02d8e",
+          "inputReportSha256": "6b01b52ce5254eb8fdceff7e4d8dfd6cad00c687620d300ee58da62d30559576",
+          "nativeImports": [
+            "msvcrt.dll",
+            "kernel32.dll",
+            "ucrtbase.dll"
+          ]
+        }
+      },
+      "native": {
+        "log": {
+          "path": "build/xmqtt-properties-first/win-native.log",
+          "sha256": "56e0e3721036688839e7463203b6f17541ebb1613deb71b4bfa509e1d601772c"
+        },
+        "binary": {
+          "path": "build/xmqtt-properties-first/properties.exe",
+          "sha256": "247fffd53d8ef58ca7be24880d7d18ce973cce2b586eefd89578b2df56af8233"
+        },
+        "stdout": "[PASS] xmqtt properties: all27/scopes/directions/duplicates/types/ranges/UTF8/limits/atomicity/zero-heap/OOM"
+      }
+    },
+    "linux-x64": {
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "sdkHeaderSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "constantProbeSha256": "cae1683ef5b8ad0557de33164fcd752cf2f4b5e855743486850120022af6125f",
+      "sourcePackageChecks": {
+        "path": "build/xmqtt-properties-first/linux-delivery/checks.json",
+        "sha256": "06d3316f4cd744fc21b0039089388a5b58d4f78ff5c85e8e7785027a36fea72b"
+      },
+      "aotCases": {
+        "wire_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "xmqtt wire contract checks passed",
+          "aotSha256": "8c6b518f9a7e09a0d520b962838ea73dfa4ac6bd4e1a2ddccc273a881c0bcd5e",
+          "inputReportSha256": "0cfdd87af08b79363a301241a04678e5f32395475526b3549e37439b9c9ca355",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        },
+        "wire_allocation_failures": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "xmqtt wire allocation checks passed",
+          "aotSha256": "06a044208673e55e1ec853285000ca2de64630fa8904698c9e4a8ff69a1866d6",
+          "inputReportSha256": "10cb3c0ada26fdbb79932788db6c7c4f1cdb31f2a1420817ed3449672985e7ce",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        },
+        "properties_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "xmqtt property contract checks passed",
+          "aotSha256": "56dda5822f1d0ba5f4de673b19545b7efe6663e63fa6fd13f74512d48ec4fdca",
+          "inputReportSha256": "32acbbee0f0d064d8ae9c17cbf94f9e9ea10a654be92d6cab26221ac0b0eb6c0",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        },
+        "properties_allocation_failures": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "xmqtt property allocation checks passed",
+          "aotSha256": "38921b83063f6d645ca6c89ee3fea9ec03eeed2e2f6eb327948412283204f74d",
+          "inputReportSha256": "0cdf94d28885fcc5153a2cbacfec5358ab55c13ce73e67d6b6bfae2ceac45998",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        }
+      },
+      "aotExamples": {
+        "measure_a_split_header": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "more\n131",
+          "aotSha256": "41ba28c2cffa1d64bcc05123363642733bde60b20a0f2d2c9310d998d5364d27",
+          "inputReportSha256": "983e906b8ec48e1ea182759ae235f191cd4e49f5dec06e673bfccca8b7609d5e",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        },
+        "read_a_coalesced_frame": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "2 4 6",
+          "aotSha256": "f66bf656442b52027f5343c3ec0915c50610b383f530b697cf7ee765c35f0a63",
+          "inputReportSha256": "dc01b666c62b17f8ef21b1cb95080c8c3027576c085b5c55dc60925fc80657f2",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        },
+        "write_binary_into_buffer": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "0002ff00",
+          "aotSha256": "177e5c8e850a6308e6ac948d8ab8f260caf52e36ce36eca18b4fc1fc4b4738d5",
+          "inputReportSha256": "389ccd7939267d2cb075f6f9a2b2305f92d5d971d16778cb4e8a4a5fb228f173",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        },
+        "read_repeated_properties": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "5\n1\n1",
+          "aotSha256": "62492d6e6292f092a8a70e78f8e028b870b27b03087ba3d0b04fcf33dba197bf",
+          "inputReportSha256": "98e9140654c417cdc09b2897a156af973f707800233cc1c2ba77a4f398ac763d",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        },
+        "write_ordered_properties": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "stdout": "0e2600016e0001612600016e000162",
+          "aotSha256": "6a6afd5f19bd91b35eac06197a042ccb1a59ce3d3f6b970f0e9843b0039fdf71",
+          "inputReportSha256": "1a14bffb073ef82c6e4d6aaa807ebd4af3df4c412a5ef66e640a9f64f986052e",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        }
+      },
+      "native": {
+        "log": {
+          "path": "build/xmqtt-properties-first/linux-native.log",
+          "sha256": "e1857adac5c38c3a459a8f0d07fafc35fd4a3d6863e2dff8500d6ac2cb02c218"
+        },
+        "binary": {
+          "path": "build/xmqtt-properties-first/properties-linux",
+          "sha256": "732be3ffd7a09c3196be74c01b3e2ceb6def1ac420a74602de2646c754ca570f"
+        },
+        "stdout": "[PASS] xmqtt properties: all27/scopes/directions/duplicates/types/ranges/UTF8/limits/atomicity/zero-heap/OOM"
+      }
+    }
+  },
+  "benchmark": {
+    "matrix": {
+      "windows-x64": {
+        "finalSummary": {
+          "path": "build/xmqtt-properties-first/win-final-bench/summary.json",
+          "sha256": "9017440183d83fa9737fd6323f2bfcb61e0827fd463cba5ef6e23f28405d39c5"
+        },
+        "aotBuildInputs": {
+          "path": "build/xmqtt-properties-first/win-final-bench/aot-input.json",
+          "sha256": "b38dade744f9f2584f2b691e7f2ef927b6fba3288615bbc33ad9bc670344629e"
+        },
+        "rawSamples": [
+          {
+            "path": "build/xmqtt-properties-first/win-final-bench/aot-c-first.log",
+            "sha256": "89b2eff91829192a473d9a8253992f8c94ef622e4457cb1fd0bcb8f1071a6cf0"
+          },
+          {
+            "path": "build/xmqtt-properties-first/win-final-bench/aot-xlang-first.log",
+            "sha256": "927f9b56db5e7fe393d28413a1cc59da33b1f51254f6e3bd02276c01bb484989"
+          },
+          {
+            "path": "build/xmqtt-properties-first/win-final-bench/jit-c-first.log",
+            "sha256": "22480da96fcd946efa12dbabf5a861eb7e9bcbd4b869ad421e3caba87adb99cc"
+          },
+          {
+            "path": "build/xmqtt-properties-first/win-final-bench/jit-xlang-first.log",
+            "sha256": "b76658ab7581a8314eac9d56aa9959c7af6fac0217f92a8fa289395aa3fc057a"
+          }
+        ],
+        "separateAllocationPrototype": {
+          "path": "build/xmqtt-properties-first/win-bench/summary.json",
+          "sha256": "09447358e61fe142757d55e94ef05f5c92b49f018b7a73a254cff936a79af72f"
+        },
+        "operations": {
+          "read_reusing_table": {
+            "xlangVsCWarmMedianRange": [
+              1.928,
+              2.981
+            ],
+            "firstColdCallRangeNsByMode": {
+              "c": [
+                6300.0,
+                25300.0
+              ],
+              "xlang": [
+                9300.0,
+                14000.0
+              ]
+            },
+            "extraXlangAllocationsPer128WarmCalls": 0
+          },
+          "measure": {
+            "xlangVsCWarmMedianRange": [
+              1.965,
+              4.13
+            ],
+            "firstColdCallRangeNsByMode": {
+              "c": [
+                5600.0,
+                9500.0
+              ],
+              "xlang": [
+                4500.0,
+                12900.0
+              ]
+            },
+            "extraXlangAllocationsPer128WarmCalls": 0
+          },
+          "write": {
+            "xlangVsCWarmMedianRange": [
+              3.002,
+              4.98
+            ],
+            "firstColdCallRangeNsByMode": {
+              "c": [
+                6700.0,
+                10800.0
+              ],
+              "xlang": [
+                9100.0,
+                17300.0
+              ]
+            },
+            "extraXlangAllocationsPer128WarmCalls": 0
+          },
+          "open_read_close": {
+            "xlangVsCWarmMedianRange": [
+              5.603,
+              14.24
+            ],
+            "firstColdCallRangeNsByMode": {
+              "c": [
+                5000.0,
+                12000.0
+              ],
+              "xlang": [
+                27500.0,
+                50900.0
+              ]
+            },
+            "extraXlangAllocationsPer128WarmCalls": 384
+          }
+        }
+      },
+      "linux-x64": {
+        "finalSummary": {
+          "path": "build/xmqtt-properties-first/linux-final-bench/summary.json",
+          "sha256": "e1c0471830c94c7b19f11835ac310ea0c5db52cceae16fe4f728cbe19c700dd0"
+        },
+        "aotBuildInputs": {
+          "path": "build/xmqtt-properties-first/linux-final-bench/aot-input.json",
+          "sha256": "ac817fd6d88f588bbcaab1e01fdae5505480d6801a2609b9d1c96fd5faeed30e"
+        },
+        "rawSamples": [
+          {
+            "path": "build/xmqtt-properties-first/linux-final-bench/aot-c-first.log",
+            "sha256": "a33ee8a9ce49da0aac31863c0ee9136469514ca06d09c92b9e745e42e4922b59"
+          },
+          {
+            "path": "build/xmqtt-properties-first/linux-final-bench/aot-xlang-first.log",
+            "sha256": "86e12668f040acb3c02347a87a76c9ab8a4f0744e95d32dd1251c521f6323e37"
+          },
+          {
+            "path": "build/xmqtt-properties-first/linux-final-bench/jit-c-first.log",
+            "sha256": "919530d66d0b0df374c145ef74efaa7f0a1b6ec7d31f70c70a25837daaf55cd9"
+          },
+          {
+            "path": "build/xmqtt-properties-first/linux-final-bench/jit-xlang-first.log",
+            "sha256": "d3f10a6b7bba72931492caed5743288c3bd9c8ef4b0925a7a86e2e87ff60e8d9"
+          }
+        ],
+        "separateAllocationPrototype": {
+          "path": "build/xmqtt-properties-first/linux-bench/summary.json",
+          "sha256": "4259f67db1127211c4b1451955c6a07399963b6f09a5c0ac76d54f9567e2dc72"
+        },
+        "operations": {
+          "read_reusing_table": {
+            "xlangVsCWarmMedianRange": [
+              2.008,
+              2.507
+            ],
+            "firstColdCallRangeNsByMode": {
+              "c": [
+                6200.0,
+                6500.0
+              ],
+              "xlang": [
+                7000.0,
+                10900.0
+              ]
+            },
+            "extraXlangAllocationsPer128WarmCalls": 0
+          },
+          "measure": {
+            "xlangVsCWarmMedianRange": [
+              2.21,
+              2.969
+            ],
+            "firstColdCallRangeNsByMode": {
+              "c": [
+                3700.0,
+                6300.0
+              ],
+              "xlang": [
+                6000.0,
+                9500.0
+              ]
+            },
+            "extraXlangAllocationsPer128WarmCalls": 0
+          },
+          "write": {
+            "xlangVsCWarmMedianRange": [
+              2.71,
+              3.358
+            ],
+            "firstColdCallRangeNsByMode": {
+              "c": [
+                6500.0,
+                6600.0
+              ],
+              "xlang": [
+                6200.0,
+                8200.0
+              ]
+            },
+            "extraXlangAllocationsPer128WarmCalls": 0
+          },
+          "open_read_close": {
+            "xlangVsCWarmMedianRange": [
+              6.733,
+              8.529
+            ],
+            "firstColdCallRangeNsByMode": {
+              "c": [
+                2900.0,
+                8400.0
+              ],
+              "xlang": [
+                25300.0,
+                30300.0
+              ]
+            },
+            "extraXlangAllocationsPer128WarmCalls": 384
+          }
+        }
+      }
+    },
+    "generatedCallInspection": {
+      "path": "build/xmqtt-properties-first/properties-cgen-delivery.c",
+      "sha256": "ff99f3569a11157be20c54a2740493c14a8556d060436e05e2e120c41433d40a"
+    },
+    "preCoallocationSource": {
+      "path": "build/xmqtt-properties-first/xmqtt-properties-candidate.zip",
+      "sha256": "25d8009ad780a794f7e29fc4c35740871972f51d2a60d96165ac09fd41e7ffaa"
+    },
+    "sources": [
+      {
+        "path": "lib/bindings/xmqtt/bench/properties_workload.xl",
+        "sha256": "cdb33bac6a68dc915e476452aa48a7d38dd683dd3df47adea519d5e3b5c7c4a3"
+      },
+      {
+        "path": "lib/bindings/xmqtt/bench/property_reference.c",
+        "sha256": "eedbe1b42201b35d8416eaafb0062f2618684af23540072537fcfeaff8d7c4f0"
+      },
+      {
+        "path": "lib/bindings/xmqtt/bench/property_reference.h",
+        "sha256": "41f3905b237075fb7f2c77e1d3eb8f0df7bbe0597738f772bf160d6e2f7a881f"
+      },
+      {
+        "path": "lib/bindings/xmqtt/bench/reference.c",
+        "sha256": "e335f9f95072b5109a9bc7c4b05b0b3ce08dfe845dc03ae787f011d6658a866d"
+      },
+      {
+        "path": "lib/bindings/xmqtt/bench/reference.h",
+        "sha256": "c5000a6d5ff2e036bf5a5a5cd00d123446ae17c5b87a5e83ebabed9188a933d7"
+      }
+    ],
+    "method": "Same upstream implementation in a new process per operation and initial mode. Native C and xlang consume identical four-row input. Seven alternate warm groups contain 20000 operations (5000 for open/read/close). Separate allocation samples use 128 warmed calls. The C baseline uses stack scratch; reused-table inputs and the comparable write vector are prepared outside the measurement.",
+    "costs": [
+      "The property holder uses one native allocation for a header, two original native row vectors and owner slots. Two more per-call allocations in the full lifecycle are from runtime ownership/admission. The original three-block native allocation prototype used five in total.",
+      "Typed bytes cross through their existing opaque value, without a clone, data copy or dynamic schema scan. Publishing a complete read retains one input value, replaces the old input reference and swaps the native vectors. Replacing caller-appended rows additionally releases their held byte values. Those release paths are covered functionally rather than timed separately.",
+      "Read, measure and write use a checked foreign view and diagnostic scope. Read uses a graph mutation scope to publish ownership and saves the native diagnostic on negative outcomes. Measure and write call the original preflight once each.",
+      "Write uses the existing checked mutable Buffer span, including handle lookup, admission, synchronization, retention and cleanup. It performs only the native payload copy.",
+      "Optional copyFirst/copySecond allocate an independent copy. The four timing workloads do not include these opt-in methods, malformed-input diagnostic construction, or standalone runtime startup."
+    ],
+    "measuredArchive": {
+      "path": "build/xmqtt-properties-first/xmqtt-properties-candidate-final.zip",
+      "sha256": "170cbad97c122906d1ef2ebce6db7fa5d1d9c8c2fac8ea12e9b6ff719a6c4064"
+    },
+    "deliveryEquivalence": {
+      "packageDifference": [
+        "src/properties.xl"
+      ],
+      "qualification": "Final delivery removes a single trailing blank line. Native C inputs, SDK and compiler are unchanged. The emitted benchmark C is byte-identical on both platforms.",
+      "emittedWorkload": {
+        "windows-x64": {
+          "measured": {
+            "path": "build/xmqtt-properties-first/final-workload.c",
+            "sha256": "5f4dc15e5f7c1795a31333fe7b8fcddb2670dcc17bd3bd3f3c85c46670249808"
+          },
+          "delivered": {
+            "path": "build/xmqtt-properties-first/delivery-workload.c",
+            "sha256": "5f4dc15e5f7c1795a31333fe7b8fcddb2670dcc17bd3bd3f3c85c46670249808"
+          }
+        },
+        "linux-x64": {
+          "measured": {
+            "path": "build/xmqtt-properties-first/linux-measured-workload.c",
+            "sha256": "691e49e3a82130dfd7ea58e7bcd380966bfe79856abfef0f0d725c620dbc5b24"
+          },
+          "delivered": {
+            "path": "build/xmqtt-properties-first/linux-delivery-workload.c",
+            "sha256": "691e49e3a82130dfd7ea58e7bcd380966bfe79856abfef0f0d725c620dbc5b24"
+          }
+        }
+      }
+    }
+  },
+  "remaining": [
+    "Property-aware complete packet codecs, negotiation, sessions, network transports, persistence and server bindings.",
+    "Native static/dynamic deployment and downstream shared-consumer acceptance, with old mqtt migration and formal default installation."
+  ]
+}

@@ -1,0 +1,162 @@
+import xmqtt
+
+func readTemporary(xmqtt.Properties table) as xmqtt.PropertyReport
+    return table.read(b"\x1f\x26\0\x01n\0\x01a\x26\0\x01n\0\x01b\x0b\x01\x0b\x01\x09\0\x02\xff\0\x03\0\0\x02\0\0\0\0!",
+        xmqtt.XMQTT_PROPERTIES_PUBLISH, xmqtt.XMQTT_SERVER_TO_CLIENT)
+end
+
+func rejectWorkerRead(xmqtt.Properties table) as bool
+    try
+        table.count()
+    catch Error
+        return true
+    end
+    return false
+end
+
+func checkReadAndLifetime()
+    auto config = xmqtt.Properties.defaults()
+    assert(config.Size > 0 and config.MaxBytes == 1048576 and config.MaxProperties == 256 and config.Utf8Flags == 0)
+    auto table = xmqtt.Properties.open(c_size(8))
+    auto report = readTemporary(table)
+    assert(report.Status == xmqtt.XMQTT_PROPERTIES_DONE and report.Count == 7 and report.Consumed == 32)
+    assert(report.Raw.Offset == 0 and report.Raw.Size == 32 and table.count() == 7)
+    assert(report.ErrorKind == 0 and report.ErrorCode == 0)
+    auto name = table.at(c_size(0))
+    assert(name.Id == xmqtt.XMQTT_PROPERTY_USER and name.Type == xmqtt.XMQTT_PROPERTY_STRING_PAIR)
+    assert(name.First.Offset == 4 and name.First.Size == 1 and name.Second.Offset == 7 and name.Second.Size == 1)
+    assert((table.copyFirst(c_size(0)) ?? b"") == b"n" and (table.copySecond(c_size(0)) ?? b"") == b"a")
+    assert((table.copySecond(c_size(1)) ?? b"") == b"b")
+    assert(table.at(c_size(2)).Number == 1 and table.at(c_size(3)).Number == 1)
+    assert((table.copyFirst(c_size(4)) ?? b"") == b"\xff\0")
+    assert((table.copyFirst(c_size(5)) ?? b"missing") == b"" and table.copySecond(c_size(5)) == null)
+    assert(table.at(c_size(6)).Number == 0 and table.copyFirst(c_size(6)) == null)
+
+    Buffer output = Buffer(33)
+    assert(output.resize(33))
+    output[32] = 33
+    assert(table.measure(xmqtt.XMQTT_PROPERTIES_PUBLISH, xmqtt.XMQTT_SERVER_TO_CLIENT, config) == 32)
+    assert(table.writeInto(output, xmqtt.XMQTT_PROPERTIES_PUBLISH, xmqtt.XMQTT_SERVER_TO_CLIENT, config) == 32)
+    assert(output.toBytes() == b"\x1f\x26\0\x01n\0\x01a\x26\0\x01n\0\x01b\x0b\x01\x0b\x01\x09\0\x02\xff\0\x03\0\0\x02\0\0\0\0!")
+
+    table.addPair(xmqtt.XMQTT_PROPERTY_USER, b"extra", b"value")
+    assert((table.copySecond(c_size(1)) ?? b"") == b"b" and (table.copySecond(c_size(7)) ?? b"") == b"value")
+    auto worker = task.spawn(rejectWorkerRead, table)
+    assert(worker.wait() and table.count() == 8)
+
+    auto alias = table
+    table.close()
+    bool closed = false
+    try
+        alias.at(c_size(0))
+    catch Error
+        closed = true
+    end
+    assert(closed and output[32] == 33)
+end
+
+func checkStatuses()
+    auto table = xmqtt.Properties.open(c_size(3))
+    table.addText(xmqtt.XMQTT_PROPERTY_CONTENT_TYPE, b"tea")
+    c_uint scope = xmqtt.XMQTT_PROPERTIES_PUBLISH
+    c_uint direction = xmqtt.XMQTT_CLIENT_TO_SERVER
+    auto more = table.read(b"\x80", scope, direction)
+    assert(more.Status == xmqtt.XMQTT_PROPERTIES_MORE and more.Count == 0 and more.Consumed == 0 and table.count() == 1)
+    auto malformed = table.read(b"\x01\x7f", scope, direction)
+    assert(malformed.Status == xmqtt.XMQTT_PROPERTIES_MALFORMED and malformed.ErrorCode == xmqtt.XMQTT_PROPERTY_MALFORMED)
+    auto duplicate = table.read(b"\x04\x01\0\x01\0", scope, direction)
+    assert(duplicate.Status == xmqtt.XMQTT_PROPERTIES_PROTOCOL_ERROR and duplicate.ErrorCode == xmqtt.XMQTT_PROPERTY_PROTOCOL)
+    bool diagnostic = false
+    try
+        table.raiseReadError()
+    catch Error error
+        diagnostic = error.domain == "xrt.mqtt" and error.code == xmqtt.XMQTT_PROPERTY_PROTOCOL
+    end
+    assert(diagnostic)
+    table.raiseReadError()
+    auto protocol = table.read(b"\x02\x0b\x01", scope, direction)
+    assert(protocol.Status == xmqtt.XMQTT_PROPERTIES_PROTOCOL_ERROR)
+
+    auto config = xmqtt.Properties.defaults()
+    config.MaxProperties = c_size(0)
+    auto limited = table.read(b"\x02\x01\0", scope, direction, config)
+    assert(limited.Status == xmqtt.XMQTT_PROPERTIES_LOCAL_ERROR and limited.ErrorCode == xmqtt.XMQTT_PROPERTY_LIMIT)
+    assert(table.count() == 1 and (table.copyFirst(c_size(0)) ?? b"") == b"tea")
+    auto empty = table.read(b"\0!", scope, direction, config)
+    assert(empty.Status == xmqtt.XMQTT_PROPERTIES_DONE and empty.Count == 0 and empty.Consumed == 1 and table.count() == 0)
+    table.raiseReadError()
+    table.close()
+
+    auto zero = xmqtt.Properties.open(c_size(0))
+    auto needsRow = zero.read(b"\x02\x01\0", scope, direction)
+    assert(needsRow.Status == xmqtt.XMQTT_PROPERTIES_LOCAL_ERROR and needsRow.ErrorCode == xmqtt.XMQTT_PROPERTY_CAPACITY)
+    assert(zero.read(b"\0", scope, direction).Status == xmqtt.XMQTT_PROPERTIES_DONE)
+    zero.close()
+end
+
+func populate(xmqtt.Properties table)
+    table.addNumber(xmqtt.XMQTT_PROPERTY_PAYLOAD_FORMAT, xmqtt.XMQTT_PROPERTY_BYTE, c_uint(0))
+    table.addPair(xmqtt.XMQTT_PROPERTY_USER, b"n", b"a")
+    table.addPair(xmqtt.XMQTT_PROPERTY_USER, b"n", b"b")
+    table.addBinary(xmqtt.XMQTT_PROPERTY_CORRELATION_DATA, b"\xff\0")
+end
+
+func checkWriteAndRollback()
+    c_uint scope = xmqtt.XMQTT_PROPERTIES_PUBLISH
+    c_uint direction = xmqtt.XMQTT_CLIENT_TO_SERVER
+    auto table = xmqtt.Properties.open(c_size(5))
+    populate(table)
+    assert(table.count() == 4 and table.measure(scope, direction) == 22)
+    assert(table.at(c_size(0)).Number == 0 and table.at(c_size(1)).First.Size == 1)
+
+    Buffer output = Buffer(23)
+    assert(output.resize(23))
+    output[22] = 33
+    assert(table.writeInto(output, scope, direction) == 22)
+    bytes before = b"\x15\x01\0\x26\0\x01n\0\x01a\x26\0\x01n\0\x01b\x09\0\x02\xff\0!"
+    assert(output.toBytes() == before)
+    Buffer small = Buffer(b"!!!!")
+    bool capacity = false
+    try
+        table.writeInto(small, scope, direction)
+    catch Error error
+        capacity = error.domain == "xrt.mqtt" and error.code == xmqtt.XMQTT_PROPERTY_CAPACITY
+    end
+    assert(capacity and small.toBytes() == b"!!!!")
+
+    table.addNumber(xmqtt.XMQTT_PROPERTY_PAYLOAD_FORMAT, xmqtt.XMQTT_PROPERTY_BYTE, c_uint(1))
+    bool duplicate = false
+    try
+        table.writeInto(output, scope, direction)
+    catch Error error
+        duplicate = error.domain == "xrt.mqtt" and error.code == xmqtt.XMQTT_PROPERTY_PROTOCOL
+    end
+    assert(duplicate and output.toBytes() == before and table.count() == 5)
+    table.clear()
+    assert(table.count() == 0 and table.measure(scope, direction) == 1)
+    table.addText(xmqtt.XMQTT_PROPERTY_CONTENT_TYPE, b"")
+    assert((table.copyFirst(c_size(0)) ?? b"missing") == b"")
+    table.clear()
+    table.addNumber(xmqtt.XMQTT_PROPERTY_TOPIC_ALIAS, xmqtt.XMQTT_PROPERTY_UINT16, c_uint(513))
+    assert(table.writeInto(small, scope, direction) == 4 and small.toBytes() == b"\x03\x23\x02\x01")
+    table.close()
+end
+
+func checkCapacityOverflow()
+    bool rejected = false
+    try
+        xmqtt.Properties.open(c_size(9223372036854775807))
+    catch Error error
+        rejected = error.domain == "xrt.mqtt" and error.code == xmqtt.XMQTT_PROPERTY_CAPACITY
+    end
+    assert(rejected)
+end
+
+func main(...) as int
+    checkReadAndLifetime()
+    checkStatuses()
+    checkWriteAndRollback()
+    checkCapacityOverflow()
+    println("xmqtt property contract checks passed")
+    return 0
+end

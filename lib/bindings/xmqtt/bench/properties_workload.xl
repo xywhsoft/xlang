@@ -1,0 +1,90 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttPropertyBenchRead" @header("property_reference.h") @no_raise @c_bytes_view(1) func nativeRead(c_int count, bytes input) as int64
+extern "xmqttPropertyBenchSize" @header("property_reference.h") @no_raise func nativeMeasure(c_int count) as int64
+extern "xmqttPropertyBenchWrite" @header("property_reference.h") @no_raise @c_span(1,"void*","size_t") func nativeWrite(c_int count, Buffer output) as int64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+
+func run(c_int workload, c_int mode, c_int count, xmqtt.Properties? prepared, bytes input, Buffer output) as int64
+    if mode == 0 then
+        if workload == 1 then return nativeMeasure(count) end
+        if workload == 2 then return nativeWrite(count, output) end
+        return nativeRead(count, input)
+    end
+    c_uint scope = xmqtt.XMQTT_PROPERTIES_PUBLISH
+    c_uint direction = xmqtt.XMQTT_CLIENT_TO_SERVER
+    int64 passed = 0
+    if workload == 3 then
+        for unused in range(int(count))
+            auto table = xmqtt.Properties.open(c_size(4))
+            auto report = table.read(input, scope, direction)
+            table.close()
+            if report.Status == xmqtt.XMQTT_PROPERTIES_DONE and report.Count == 4 and report.Consumed == 22 then passed += 1 end
+        end
+    elseif prepared != null then
+        if workload == 0 then
+            for unused in range(int(count))
+                auto report = prepared.read(input, scope, direction)
+                if report.Status == xmqtt.XMQTT_PROPERTIES_DONE and report.Count == 4 and report.Consumed == 22 then passed += 1 end
+            end
+        elseif workload == 1 then
+            for unused in range(int(count))
+                if prepared.measure(scope, direction) == 22 then passed += 1 end
+            end
+        else
+            for unused in range(int(count))
+                if prepared.writeInto(output, scope, direction) == 22 then passed += 1 end
+            end
+        end
+    end
+    return passed
+end
+
+func sample(c_int workload, c_int mode, c_int count, xmqtt.Properties? table, bytes input, Buffer output, int trial)
+    uint64 start = ticks()
+    int64 result = run(workload, mode, count, table, input, output)
+    uint64 elapsed = ticks() - start
+    assert(result == count)
+    println("sample", workload, mode, trial, count, elapsed, frequency(), result)
+end
+
+func main(...) as int
+    assert(arg.length == 3)
+    c_int firstMode = c_int(int(arg[1]))
+    c_int workload = c_int(int(arg[2]))
+    assert((firstMode == 0 or firstMode == 1) and workload >= 0 and workload < 4)
+    bytes input = b"\x15\x01\0\x26\0\x01n\0\x01a\x26\0\x01n\0\x01b\x09\0\x02\xff\0"
+    Buffer output = Buffer(22)
+    assert(output.resize(22))
+    xmqtt.Properties? prepared = null
+    if workload != 3 then
+        auto table = xmqtt.Properties.open(c_size(4))
+        if workload != 0 then
+            table.addNumber(xmqtt.XMQTT_PROPERTY_PAYLOAD_FORMAT, xmqtt.XMQTT_PROPERTY_BYTE, c_uint(0))
+            table.addPair(xmqtt.XMQTT_PROPERTY_USER, b"n", b"a")
+            table.addPair(xmqtt.XMQTT_PROPERTY_USER, b"n", b"b")
+            table.addBinary(xmqtt.XMQTT_PROPERTY_CORRELATION_DATA, b"\xff\0")
+        end
+        prepared = table
+    end
+    sample(workload, firstMode, c_int(1), prepared, input, output, -1)
+    sample(workload, c_int(1 - firstMode), c_int(1), prepared, input, output, -1)
+    c_int count = workload == 3 ? c_int(5000) : c_int(20000)
+    for trial in range(7)
+        c_int first = c_int((trial + firstMode) % 2)
+        sample(workload, first, count, prepared, input, output, trial)
+        sample(workload, c_int(1 - first), count, prepared, input, output, trial)
+    end
+    for mode in range(2)
+        startCounts()
+        int64 result = run(workload, c_int(mode), c_int(128), prepared, input, output)
+        printCounts(workload, c_int(mode), c_int(128))
+        assert(result == 128)
+    end
+    if workload == 2 then assert(output.toBytes() == input) end
+    if prepared != null then prepared.close() end
+    return 0
+end
