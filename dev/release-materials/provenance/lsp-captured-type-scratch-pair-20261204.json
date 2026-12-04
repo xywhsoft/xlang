@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "developmentCommit": "7a3ac2b7db92f2397f9d0410eccea5cfaccc1a44",
+  "status": "performance-pending",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.136",
+  "pairing": {
+    "path": "F:/CodexTestData/xlang-lsp-0228-captured-type-scratch-pair-20261204/pair-input.json",
+    "sha256": "4d54cb5da8a63aeb0bbc5fb77ec740dcd8a5c388a62ab89398949da3edb125b6"
+  },
+  "candidate": {
+    "xlang_ide.exe": "78a6b23bd208c725606153cf666ea4a43d0198b2cee2fb2d4de94fe811919f5c",
+    "xlang_ide_xge.dll": "222cb9ba6d185c19f1bb1cdecbe1fd99683f26c2dea142c14b2351c0ebd3368c",
+    "xlang-ls.exe": "ebba5db63d93bf1b3b421a495cf80889110a8b84fee1aec8d028534c24897025",
+    "gui-candidate-build-inputs.json": "79c09dac8f0aa790bdfcb53ae8dce67879db69b390ba6cf65ef2309c0810181b"
+  },
+  "gui": {
+    "path": "F:/CodexTestData/xlang-lsp-0228-captured-type-scratch-pair-20261204/gui/result.json",
+    "sha256": "b53cbbfa736fe4905e2961ed4d4998792bed2419dc85bfa91da67e4ccd612cfe",
+    "checks": 18,
+    "previouslyCompiledImageReused": true
+  },
+  "windowsProtocol": {
+    "path": "F:/CodexTestData/xlang-lsp-0228-captured-type-scratch-pair-20261204/protocol/result.json",
+    "sha256": "bca82e491a0099540b46390b903ac3075372b31f61f47ba43b4d7f9e27ac02e3",
+    "groups": 52
+  },
+  "linuxProtocol": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0228-captured-type-scratch-full/result.json",
+    "sha256": "60a793f4e207ffd20ff256dcb69f1a5a5a310e385d28b5a60353e46bae597579",
+    "groups": 52,
+    "serverSha256": "c7a4cc097e5bc2167202697e2d039e52e8c2ee5c42a52bc850ceb8f4a3abd957"
+  },
+  "windowsWorkspace": {
+    "path": "F:/CodexTestData/xlang-lsp-0228-captured-type-scratch-pair-20261204/workspace-control/workspace/result.json",
+    "sha256": "7b61f6919cd5dc9ea9cfd6ff3f6e1120d5211a7b7d8a127c51cbc26fbe7e4758",
+    "sourceLines": 109256,
+    "roots": 17,
+    "closeCycles": 2,
+    "memberEdits": 8,
+    "reclaimedMiB": 511.27,
+    "afterCloseMiB": 50.31
+  },
+  "linuxWorkspace": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0228-captured-type-scratch-workspace/result.json",
+    "sha256": "0cc2a6d6f5de95cc7dbafe594d6488d8f630f46c1e607f016e8e82b3010294a5",
+    "sourceLines": 109256,
+    "roots": 17,
+    "closeCycles": 2,
+    "memberEdits": 8,
+    "reclaimedMiB": 652.43,
+    "afterCloseMiB": 94.89
+  },
+  "formalRunner": {
+    "path": "F:/CodexTestData/xlang-lsp-0228-captured-type-scratch-pair-20261204/formal/run-receipt.json",
+    "sha256": "d5224d17183e04c8f528ecd0f68c9aefb84ac0c5e2e584f25f54bb506d6df882"
+  },
+  "windowsFormal": [
+    {
+      "qualification": {
+        "path": "F:/CodexTestData/xlang-lsp-0228-captured-type-scratch-pair-20261204/formal/comparison/qualification.json",
+        "sha256": "00fd47aac10b939d7910a94149751e3d571011795e357e2e7733f1f00627168b"
+      },
+      "status": "gates-failed",
+      "mode": "comparison",
+      "raw": {
+        "path": "F:/CodexTestData/xlang-lsp-0228-captured-type-scratch-pair-20261204/formal/comparison/benchmark/result.json",
+        "sha256": "7b71637f5e67aaefeb5590fe63c89c13e6b8abfa2fc28fe2383c490705f5b1bb"
+      },
+      "processes": 96,
+      "queries": 1440,
+      "minimumAvailableCommitGiB": 14.92,
+      "gatesPassed": 94,
+      "gates": 96,
+      "failedGates": [
+        {
+          "name": "512-single-declaration/hot/wireP95",
+          "actual": 1027.6954,
+          "limit": 761.0564850000001,
+          "passed": false,
+          "baseline": 724.8157
+        },
+        {
+          "name": "512-imported-trailing-comment/cold/wireP50",
+          "actual": 1356.3324,
+          "limit": 1179.18255,
+          "passed": false,
+          "baseline": 1123.031,
+          "ratio": 1.05
+        }
+      ]
+    }
+  ],
+  "releaseProgramsReplaced": false,
+  "previousCalibrationOverlap": {
+    "path": "F:/CodexTestData/xlang-lsp-0225-formal-20261204/calibration/benchmark/result.json",
+    "sha256": "94eb981841a7e1d9044f0e066951d522af7e3b8891e3459920f922b537707d71",
+    "sameInstalledAnalysisHashes": true,
+    "overlappingFailedGates": [
+      {
+        "name": "512-single-declaration/hot/wireP95",
+        "actual": 1678.7012,
+        "limit": 1130.410575,
+        "passed": false,
+        "baseline": 1678.7012,
+        "candidate": 1076.5815
+      },
+      {
+        "name": "512-imported-trailing-comment/cold/wireP50",
+        "actual": 2675.3208,
+        "limit": 2161.739685,
+        "passed": false,
+        "baseline": 2675.3208,
+        "candidate": 2058.7997,
+        "ratio": 1.05
+      }
+    ]
+  }
+}
