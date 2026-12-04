@@ -2,6 +2,7 @@
 #include "kv_windows_text.h"
 
 #include <leveldb/cache.h>
+#include <leveldb/c.h>
 #include <leveldb/comparator.h>
 #include <leveldb/dumpfile.h>
 #include <leveldb/env.h>
@@ -64,6 +65,19 @@ void *capture_action(Operation operation) noexcept
         operation();
         return Status::OK();
     });
+}
+
+Status make_status(int code, Slice first, Slice second)
+{
+    switch (code) {
+        case ok: return Status::OK();
+        case not_found: return Status::NotFound(first, second);
+        case corruption: return Status::Corruption(first, second);
+        case not_supported: return Status::NotSupported(first, second);
+        case invalid_argument: return Status::InvalidArgument(first, second);
+        case io_error: return Status::IOError(first, second);
+    }
+    return Status::InvalidArgument("Unknown LevelDB status category");
 }
 
 Slice status_text(const Failure *status)
@@ -346,6 +360,28 @@ struct Iterator {
         release(table);
     }
 };
+
+struct IteratorCleanup {
+    XlLevelIteratorCleanup function;
+    void *first;
+    void *second;
+    void *context;
+    XlLevelCleanupOwner owner{};
+
+    IteratorCleanup(XlLevelIteratorCleanup function, void *first, void *second, void *context)
+        : function(function), first(first), second(second), context(context) {}
+
+    ~IteratorCleanup()
+    {
+        if (owner.Drop) owner.Drop(owner.reference.Data);
+    }
+
+    static void run(void *state, void *) noexcept
+    {
+        std::unique_ptr<IteratorCleanup> cleanup(static_cast<IteratorCleanup *>(state));
+        cleanup->function(cleanup->first, cleanup->second, cleanup->context);
+    }
+};
 }
 
 int xl_leveldb_status_code(void *status)
@@ -375,20 +411,23 @@ void *xl_leveldb_status_make(int code, const char *first, size_t size1,
                              const char *second, size_t size2)
 {
     return capture([&] {
-        const Slice a = counted(first, size1), b = counted(second, size2);
-        switch (code) {
-            case ok: return Status::OK();
-            case not_found: return Status::NotFound(a, b);
-            case corruption: return Status::Corruption(a, b);
-            case not_supported: return Status::NotSupported(a, b);
-            case invalid_argument: return Status::InvalidArgument(a, b);
-            case io_error: return Status::IOError(a, b);
-        }
-        return Status::InvalidArgument("Unknown LevelDB status category");
+        return make_status(code, counted(first, size1), counted(second, size2));
     });
 }
 
 void xl_leveldb_sst_free(void *data) { std::free(data); }
+
+void xl_leveldb_batch_copy(const leveldb_writebatch_t *source, leveldb_writebatch_t **result, void **error)
+{
+    *result = nullptr;
+    *error = capture_action([&] {
+        std::unique_ptr<leveldb_writebatch_t, decltype(&leveldb_writebatch_destroy)>
+            batch(leveldb_writebatch_create(), leveldb_writebatch_destroy);
+        if (!batch) throw std::bad_alloc();
+        leveldb_writebatch_append(batch.get(), source);
+        *result = batch.release();
+    });
+}
 
 int xl_leveldb_env_exists(const char *path)
 {
@@ -840,6 +879,48 @@ void xl_leveldb_sst_iterator(void *handle, int verify, int fill_cache, void **re
         *result = iterator.release();
         return Status::OK();
     });
+}
+
+void xl_leveldb_iterator_new_empty(void **result, void **error)
+{
+    *result = nullptr;
+    *error = capture_action([&] {
+        std::unique_ptr<Iterator> iterator(new Iterator());
+        iterator->native.reset(leveldb::NewEmptyIterator());
+        *result = iterator.release();
+    });
+}
+
+void xl_leveldb_iterator_new_error(int code, const char *first, size_t size1,
+                                  const char *second, size_t size2, void **result, void **error)
+{
+    *result = nullptr;
+    *error = capture_action([&] {
+        std::unique_ptr<Iterator> iterator(new Iterator());
+        const Status status = make_status(code, counted(first, size1), counted(second, size2));
+        iterator->native.reset(leveldb::NewErrorIterator(status));
+        *result = iterator.release();
+    });
+}
+
+int xl_leveldb_iterator_register_cleanup(void *iterator, void *first, void *second,
+                                         XlLevelIteratorCleanup callback, void *context,
+                                         const XlLevelCleanupOwner *owner)
+{
+    if (!callback || !owner || !owner->reference.Data || !owner->Hold || !owner->Drop)
+        return invalid_argument;
+    try {
+        std::unique_ptr<IteratorCleanup> cleanup(new IteratorCleanup(callback, first, second, context));
+        if (!owner->Hold(owner->reference.Data)) return native_failure;
+        cleanup->owner = *owner;
+        static_cast<Iterator *>(iterator)->native->RegisterCleanup(IteratorCleanup::run, cleanup.get(), nullptr);
+        cleanup.release();
+        return ok;
+    } catch (const std::bad_alloc&) {
+        return no_memory;
+    } catch (...) {
+        return native_failure;
+    }
 }
 
 void xl_leveldb_sst_iterator_drop(void *iterator) { delete static_cast<Iterator *>(iterator); }

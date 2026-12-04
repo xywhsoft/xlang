@@ -1,0 +1,190 @@
+import leveldb
+
+class CleanupState
+    int calls = 0
+end
+
+func cleanupOnDestroy(CleanupState state)
+    auto iterator = leveldb.emptyIterator()
+    iterator.registerCleanup(func(point first, point second)
+        state.calls += 1
+    end)
+end
+
+func exerciseFactories(point marker)
+    auto empty = leveldb.emptyIterator()
+    empty.first()
+    empty.last()
+    empty.seek(b"ignored")
+    assert not empty.valid() and empty.status().ok()
+    bool invalidPosition = false
+    try
+        empty.next()
+    catch RuntimeError error
+        invalidPosition = true
+    end
+    assert invalidPosition
+    int order = 0
+    empty.registerCleanup(func(point first, point second)
+        assert first == marker and second == null
+        order = order * 10 + 1
+    end, marker)
+    empty.registerCleanup(func(point first, point second)
+        assert first == null and second == marker
+        order = order * 10 + 2
+    end, second=marker)
+    empty.registerCleanup(func(point first, point second)
+        assert first == null and second == null
+        order = order * 10 + 3
+    end)
+    assert order == 0
+    empty.close()
+    empty.close()
+    assert order == 132
+    bool closed = false
+    try
+        empty.registerCleanup(func(point first, point second)
+            assert false
+        end)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+
+    auto broken = leveldb.errorIterator(leveldb.STATUS_CORRUPTION, b"broken\0block", b"footer")
+    broken.last()
+    assert not broken.valid()
+    assert broken.status().isCorruption()
+    assert broken.status().detail == b"Corruption: broken\0block: footer"
+    auto validStatus = leveldb.errorIterator(leveldb.STATUS_OK, b"")
+    assert not validStatus.valid() and validStatus.status().ok()
+    validStatus.close()
+    bool invalidStatus = false
+    try
+        auto invalid = leveldb.errorIterator(leveldb.STATUS_NATIVE_FAILURE, b"unsupported category")
+    catch ValueError error
+        invalidStatus = true
+    end
+    assert invalidStatus
+    broken.close()
+    auto state = CleanupState()
+    cleanupOnDestroy(state)
+    assert state.calls == 1
+end
+
+func exerciseCleanupFailure(leveldb.NativeIterator iterator)
+    int calls = 0
+    iterator.registerCleanup(func(point first, point second)
+        calls += 1
+        throw RuntimeError "iterator cleanup failure"
+    end)
+    iterator.registerCleanup(func(point first, point second)
+        calls += 1
+    end)
+    bool propagated = false
+    try
+        iterator.close()
+    catch RuntimeError error
+        propagated = string(error).contains("iterator cleanup failure")
+    end
+    assert propagated and calls == 2
+    iterator.close()
+end
+
+func exerciseBatch(leveldb.Database database)
+    auto batch = leveldb.WriteBatch()
+    batch.put(b"", b"discarded")
+    batch.remove(b"")
+    batch.put(b"", b"value\0suffix")
+    batch.remove(b"gone")
+    auto copy = leveldb.WriteBatch(batch)
+    batch.clear()
+    batch.put(b"other", b"source only")
+    batch.close()
+    int visits = 0
+    c_int visited = copy.visit(func(leveldb.BatchSlice key, leveldb.BatchSlice value, c_int put) as c_int
+        visits += 1
+        if visits == 1 then
+            assert put == 1 and key.copy == b"" and value.copy == b"discarded"
+        elseif visits == 2 then
+            assert put == 0 and key.copy == b""
+        elseif visits == 3 then
+            assert put == 1 and key.copy == b"" and value.copy == b"value\0suffix"
+        else
+            assert visits == 4 and put == 0 and key.copy == b"gone"
+        end
+        return c_int(0)
+    end)
+    assert visited == 0 and visits == 4
+    database.put(b"gone", b"present")
+    database.write(copy)
+    copy.close()
+    assert database.get(b"gone") == null and database.get(b"other") == null
+    assert (database.get(b"") ?? b"") == b"value\0suffix"
+    bool closed = false
+    try
+        auto invalid = leveldb.WriteBatch(batch)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+end
+
+func exerciseTable(string storage)
+    auto writer = leveldb.WritableFile(storage)
+    auto builder = leveldb.TableBuilder(writer)
+    assert builder.add(b"table", b"data").ok() and builder.finish().ok()
+    uint64 size = builder.fileSize()
+    builder.close()
+    assert writer.close().ok()
+    auto reader = leveldb.RandomAccessFile(storage)
+    auto table = leveldb.Table(reader, size)
+    auto iterator = table.iterator()
+    reader.close()
+    table.close()
+    iterator.first()
+    assert iterator.key() == b"table"
+    exerciseCleanupFailure(iterator)
+end
+
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    auto database = leveldb.open(work)
+    exerciseBatch(database)
+    auto iterator = database.iterator()
+    iterator.first()
+    assert iterator.valid() and iterator.key() == b""
+    auto marker = leveldb.RandomAccessFile(path.join(work, "CURRENT"))
+    exerciseFactories(marker.nativeHandle())
+    marker.close()
+    exerciseCleanupFailure(leveldb.emptyIterator())
+
+    int calls = 0
+    iterator.registerCleanup(func(point first, point second)
+        iterator.close()
+        calls += 1
+    end)
+    auto snapshot = database.snapshot()
+    auto snapshotIterator = snapshot.iterator()
+    snapshotIterator.registerCleanup(func(point first, point second)
+        calls += 1
+        throw RuntimeError "snapshot cleanup failure"
+    end)
+    snapshot.close()
+    database.close()
+    iterator.close()
+    assert calls == 1
+    snapshotIterator.first()
+    assert snapshotIterator.key() == b""
+    bool propagated = false
+    try
+        snapshotIterator.close()
+    catch RuntimeError error
+        propagated = string(error).contains("snapshot cleanup failure")
+    end
+    assert propagated and calls == 2
+    auto reopened = leveldb.open(work)
+    reopened.close()
+    exerciseTable(path.join(work, "standalone.ldb"))
+    println("leveldb iterator boundaries ok")
+end

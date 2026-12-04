@@ -8,6 +8,7 @@ extern "leveldb_writebatch_clear" @header("leveldb/c.h") @no_raise func _batchCl
 extern "leveldb_writebatch_put" @header("leveldb/c.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _batchPut(_NativeBatch batch, bytes key, bytes value)
 extern "leveldb_writebatch_delete" @header("leveldb/c.h") @no_raise @c_span(1,"const char*","size_t") func _batchDelete(_NativeBatch batch, bytes key)
 extern "leveldb_writebatch_append" @header("leveldb/c.h") @no_raise @c_const(1) func _batchAppend(_NativeBatch destination, _NativeBatch source)
+extern "xl_leveldb_batch_copy" @header("leveldb_sst_abi.h") @no_raise @c_const(0) @c_outputs(1,2) func _batchCopy(_NativeBatch source) as (_NativeBatch?,point)
 extern "xl_leveldb_write_batch" @header("leveldb_advanced_abi.h") @no_raise func _writeBatch(point database, _NativeBatch batch) as point
 
 extern "xl_leveldb_snapshot_create" @no_raise func _snapshotCreate(point database, c_int verifyChecksums, c_int fillCache) as point
@@ -65,6 +66,17 @@ export class WriteBatch
     create()
         self.handle = _batchCreate()
         if self.handle == null then throw RuntimeError "Unable to allocate LevelDB write batch" end
+    end
+
+    create(WriteBatch source)
+        auto batch, error = _batchCopy(source.nativeHandle())
+        _cppThrow(error)
+        try
+            self.handle = batch
+        catch error
+            if batch != null then _batchDestroy(batch) end
+            throw
+        end
     end
 
     destroy()
@@ -165,6 +177,7 @@ end
 export class Iterator
     private _NativeIterator? handle
     private point owner
+    private NativeIterator? cleanups = null
 
     create(_LevelDatabase database, bool verifyChecksums, bool fillCache)
         self.handle = _iteratorCreate(database.handle, c_int(verifyChecksums), c_int(fillCache))
@@ -192,9 +205,16 @@ export class Iterator
         _NativeIterator? iterator = self.handle
         self.handle = null
         if iterator != null then
-            _iteratorDestroy(iterator)
-            _close(self.owner)
+            point owner = self.owner
+            NativeIterator? cleanups = self.cleanups
             self.owner = null
+            self.cleanups = null
+            _iteratorDestroy(iterator)
+            try
+                if cleanups != null then cleanups.close() end
+            finally
+                _close(owner)
+            end
         end
     end
 
@@ -251,5 +271,17 @@ export class Iterator
 
     func checkStatus()
         _raise(_iteratorError(self.checkedHandle()))
+    end
+
+    func registerCleanup(IteratorCleanup callback, point first = null, point second = null)
+        self.checkedHandle()
+        NativeIterator? cleanups = self.cleanups
+        if cleanups != null then
+            cleanups.registerCleanup(callback, first, second)
+            return
+        end
+        NativeIterator created = NativeIterator()
+        self.cleanups = created
+        created.registerCleanup(callback, first, second)
     end
 end

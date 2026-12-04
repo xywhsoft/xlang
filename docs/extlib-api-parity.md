@@ -188,3 +188,18 @@ Windows 和 POSIX 上游均在解锁成功时销毁锁句柄，绑定会在解�
 [LevelDB 1.23 Env](https://github.com/google/leveldb/blob/1.23/include/leveldb/env.h)
 [Windows 实现](https://github.com/google/leveldb/blob/1.23/util/env_windows.cc)
 [POSIX 实现](https://github.com/google/leveldb/blob/1.23/util/env_posix.cc)
+
+### LevelDB 2.6.0 候选包
+
+| 上游 C++ 接口 | xlang 调用 |
+| --- | --- |
+| 写批次复制构造 | `WriteBatch(source)`，通过上游 C API 将操作追加到新批次 |
+| `NewEmptyIterator`、`NewErrorIterator` | `emptyIterator()`、`errorIterator()` |
+| `Iterator::RegisterCleanup` | 数据库、快照、独立表及工厂迭代器的 `registerCleanup()` |
+
+迭代器清理使用 xlang 保活的闭包，指针实参按原值传递。原生表和独立迭代器直接注册，
+使用 C API 的数据库和快照迭代器则按需创建辅助原生迭代器，由它在数据库引用释放前执行清理。
+保活和注册各有原生记录，辅助迭代器只在首次注册时分配。写批次仍需补齐原生大小统计和
+赋值接口，数据库 C 迭代器仍使用原有的诊断接口。
+[LevelDB 1.23 写批次](https://github.com/google/leveldb/blob/1.23/include/leveldb/write_batch.h)
+[LevelDB 1.23 迭代器](https://github.com/google/leveldb/blob/1.23/include/leveldb/iterator.h)

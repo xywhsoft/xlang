@@ -150,3 +150,31 @@ directory to write a table and read it back. The example prints
 Set `XLANG_KV_PATH` to a fresh directory path and run
 `xl run examples/environment.xl` for a binary read/write, lock, and log
 example. It prints `leveldb environment ok`.
+
+## Batch copies and iterator cleanup
+
+- `WriteBatch(source)` copies the buffered operations into a fresh native
+  batch using LevelDB's append. The batches can be modified and closed
+  independently. Use `Database.write(copy)` to commit the copied operations.
+- `emptyIterator()` returns an unpositioned `NativeIterator` with OK status.
+  `errorIterator(code, first, second=b"")` returns an unpositioned iterator
+  carrying the specified native status. Inspect `status()` for the category
+  and exact message bytes. Position-dependent methods raise on an
+  unpositioned iterator.
+- Database, snapshot, table, and standalone iterators accept
+  `registerCleanup(callback, first=null, second=null)`. The callback receives
+  the two pointer values when the iterator closes. Keep any referents alive
+  through that call. LevelDB controls the cleanup order. Multiple
+  registrations remain independent. Closing again does not invoke them
+  again. Use explicit `close()` when a callback captures its own iterator.
+- Standalone and table iterators register with their C++ iterator directly.
+  Database and snapshot iterators use an auxiliary native iterator created
+  on the first registration. It runs user cleanup after the C iterator has
+  been destroyed and before releasing the database reference. An exception
+  from a cleanup callback propagates through explicit `close()` after the
+  registered callbacks have run.
+
+Set `XLANG_KV_PATH` to a fresh directory path and run
+`xl run examples/iterators.xl`. The example prints `leveldb iterators ok`.
+For staging outside the repository runtime layout, pass `--runtime-include`
+with the target xlang SDK's include directory so the callback ABI matches.

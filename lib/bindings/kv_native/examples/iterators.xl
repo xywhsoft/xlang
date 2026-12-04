@@ -1,0 +1,30 @@
+import leveldb
+
+func main(...)
+    string storage = env.get("XLANG_KV_PATH") ?? ""
+    auto database = leveldb.open(storage)
+    auto source = leveldb.WriteBatch()
+    source.put(b"weather", b"clear")
+    auto copy = leveldb.WriteBatch(source)
+    source.close()
+    database.write(copy)
+    copy.close()
+
+    auto iterator = database.iterator()
+    int cleaned = 0
+    iterator.registerCleanup(func(point first, point second)
+        cleaned += 1
+    end)
+    iterator.first()
+    assert iterator.valid() and iterator.key() == b"weather"
+    assert iterator.value() == b"clear"
+    database.close()
+    iterator.close()
+    assert cleaned == 1
+
+    auto empty = leveldb.emptyIterator()
+    empty.first()
+    assert not empty.valid() and empty.status().ok()
+    empty.close()
+    println("leveldb iterators ok")
+end

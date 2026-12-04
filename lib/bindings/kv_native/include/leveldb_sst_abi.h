@@ -3,6 +3,8 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <leveldb/c.h>
+#include <__xl_runtime/xrt_decl.h>
 
 #if defined(_WIN32) && defined(XL_LEVELDB_SST_BUILD)
 #define XL_LEVELDB_SST_API __declspec(dllexport)
@@ -25,6 +27,14 @@ typedef struct XlLevelTableOptions {
     int bloom_bits;
 } XlLevelTableOptions;
 
+typedef struct XlLevelCleanupOwner {
+    xrtownershipref reference;
+    bool (*Hold)(const void *);
+    bool (*Drop)(const void *);
+} XlLevelCleanupOwner;
+
+typedef void (*XlLevelIteratorCleanup)(void *first, void *second, void *context);
+
 XL_LEVELDB_SST_API int xl_leveldb_status_code(void *status);
 XL_LEVELDB_SST_API const char *xl_leveldb_status_text(void *status);
 XL_LEVELDB_SST_API void xl_leveldb_status_bytes(void *status, void **data, size_t *size);
@@ -32,6 +42,8 @@ XL_LEVELDB_SST_API void xl_leveldb_status_dispose(void *status);
 XL_LEVELDB_SST_API void *xl_leveldb_status_make(int code, const char *first, size_t first_size,
                                                 const char *second, size_t second_size);
 XL_LEVELDB_SST_API void xl_leveldb_sst_free(void *data);
+XL_LEVELDB_SST_API void xl_leveldb_batch_copy(const leveldb_writebatch_t *source,
+                                               leveldb_writebatch_t **result, void **status);
 
 XL_LEVELDB_SST_API int xl_leveldb_env_exists(const char *path);
 XL_LEVELDB_SST_API void *xl_leveldb_env_create_dir(const char *path);
@@ -92,6 +104,13 @@ XL_LEVELDB_SST_API void xl_leveldb_sst_table_offset(void *table, const char *key
                                                     uint64_t *offset, void **status);
 XL_LEVELDB_SST_API void xl_leveldb_sst_iterator(void *table, int verify, int fill_cache,
                                                 void **iterator, void **status);
+XL_LEVELDB_SST_API void xl_leveldb_iterator_new_empty(void **iterator, void **status);
+XL_LEVELDB_SST_API void xl_leveldb_iterator_new_error(int code, const char *first, size_t first_size,
+                                                      const char *second, size_t second_size,
+                                                      void **iterator, void **status);
+XL_LEVELDB_SST_API int xl_leveldb_iterator_register_cleanup(void *iterator, void *first, void *second,
+                                                            XlLevelIteratorCleanup callback, void *context,
+                                                            const XlLevelCleanupOwner *owner);
 XL_LEVELDB_SST_API void xl_leveldb_sst_iterator_drop(void *iterator);
 XL_LEVELDB_SST_API int xl_leveldb_sst_iterator_valid(void *iterator);
 XL_LEVELDB_SST_API void *xl_leveldb_sst_iterator_first(void *iterator);

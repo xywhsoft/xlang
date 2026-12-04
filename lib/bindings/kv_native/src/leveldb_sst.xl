@@ -47,7 +47,7 @@ extern "xl_leveldb_sst_table" @header("leveldb_sst_abi.h") @no_raise @c_outputs(
 extern "xl_leveldb_sst_table_drop" @header("leveldb_sst_abi.h") @no_raise func _tableDrop(point table)
 extern "xl_leveldb_sst_table_offset" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(3,4) func _tableOffset(point table, bytes key) as (uint64,point)
 extern "xl_leveldb_sst_iterator" @header("leveldb_sst_abi.h") @no_raise @c_outputs(3,4) func _tableIterator(point table, c_int verify, c_int fillCache) as (point,point)
-extern "xl_leveldb_sst_iterator_drop" @header("leveldb_sst_abi.h") @no_raise func _tableIterDrop(point iterator)
+extern "xl_leveldb_sst_iterator_drop" @header("leveldb_sst_abi.h") func _tableIterDrop(point iterator)
 extern "xl_leveldb_sst_iterator_valid" @header("leveldb_sst_abi.h") @no_raise func _tableIterValid(point iterator) as c_int
 extern "xl_leveldb_sst_iterator_first" @header("leveldb_sst_abi.h") @no_raise func _tableIterFirst(point iterator) as point
 extern "xl_leveldb_sst_iterator_last" @header("leveldb_sst_abi.h") @no_raise func _tableIterLast(point iterator) as point
@@ -57,6 +57,11 @@ extern "xl_leveldb_sst_iterator_prev" @header("leveldb_sst_abi.h") @no_raise fun
 extern "xl_leveldb_sst_iterator_key" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2) func _tableIterKey(point iterator) as (point,c_size)
 extern "xl_leveldb_sst_iterator_value" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2) func _tableIterValue(point iterator) as (point,c_size)
 extern "xl_leveldb_sst_iterator_status" @header("leveldb_sst_abi.h") @no_raise func _tableIterStatus(point iterator) as point
+extern "xl_leveldb_iterator_new_empty" @header("leveldb_sst_abi.h") @no_raise @c_outputs(0,1) func _iteratorNewEmpty() as (point,point)
+extern "xl_leveldb_iterator_new_error" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") @c_outputs(5,6) func _iteratorNewError(c_int code, bytes first, bytes second) as (point,point)
+
+export typedef IteratorCleanup = func(point, point)
+extern "xl_leveldb_iterator_register_cleanup" @header("leveldb_sst_abi.h") @no_raise @c_owned_callback(3,-1,"XlLevelCleanupOwner",0) func _iteratorPrepareCleanup(point iterator, point first, point second, IteratorCleanup callback) as c_int
 
 export const c_int STATUS_OK = 0
 export const c_int STATUS_NOT_FOUND = 1
@@ -108,6 +113,17 @@ func _cppThrow(point status)
     finally
         _cppStatusDrop(status)
     end
+end
+
+func _emptyCppIterator() as point
+    auto iterator, error = _iteratorNewEmpty()
+    _cppThrow(error)
+    return iterator
+end
+
+func _registerCppIteratorCleanup(point iterator, point first, point second, IteratorCleanup callback)
+    c_int status = _iteratorPrepareCleanup(iterator, first, second, callback)
+    if status != STATUS_OK then throw RuntimeError "Unable to register LevelDB iterator cleanup" end
 end
 
 func _ownedSstBytes(point data, c_size length) as cbytes
@@ -373,12 +389,29 @@ export class Table
     end
 end
 
-export class TableIterator
+export class NativeIterator
     private point handle = null
+
+    create()
+        self.adopt(_emptyCppIterator())
+    end
+
+    create(c_int code, bytes first, bytes second = b"")
+        if code < STATUS_OK or code > STATUS_IO_ERROR then
+            throw ValueError "Invalid LevelDB error iterator status category"
+        end
+        auto iterator, error = _iteratorNewError(code, first, second)
+        _cppThrow(error)
+        self.adopt(iterator)
+    end
 
     create(Table table, bool verifyChecksums = false, bool fillCache = true)
         auto iterator, error = _tableIterator(table.nativeHandle(), c_int(verifyChecksums), c_int(fillCache))
         _cppThrow(error)
+        self.adopt(iterator)
+    end
+
+    private func adopt(point iterator)
         try
             self.handle = iterator
         catch error
@@ -394,12 +427,12 @@ export class TableIterator
     func close()
         point iterator = self.handle
         self.handle = null
-        _tableIterDrop(iterator)
+        if iterator != null then _tableIterDrop(iterator) end
     end
 
     private func checkedHandle() as point
         point iterator = self.handle
-        if iterator == null then throw RuntimeError "LevelDB table iterator is closed" end
+        if iterator == null then throw RuntimeError "LevelDB native iterator is closed" end
         return iterator
     end
 
@@ -407,7 +440,7 @@ export class TableIterator
         point iterator = self.checkedHandle()
         if _tableIterValid(iterator) == 0 then
             _cppThrow(_tableIterStatus(iterator))
-            throw RuntimeError "LevelDB table iterator is not positioned"
+            throw RuntimeError "LevelDB native iterator is not positioned"
         end
         return iterator
     end
@@ -449,4 +482,22 @@ export class TableIterator
     func status() as Status
         return _cppStatus(_tableIterStatus(self.checkedHandle()))
     end
+
+    func registerCleanup(IteratorCleanup callback, point first = null, point second = null)
+        _registerCppIteratorCleanup(self.checkedHandle(), first, second, callback)
+    end
+end
+
+export class TableIterator extends NativeIterator
+    create(Table table, bool verifyChecksums = false, bool fillCache = true)
+        base(table, verifyChecksums, fillCache)
+    end
+end
+
+export func emptyIterator() as NativeIterator
+    return NativeIterator()
+end
+
+export func errorIterator(c_int code, bytes first, bytes second = b"") as NativeIterator
+    return NativeIterator(code, first, second)
 end

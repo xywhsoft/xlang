@@ -106,6 +106,9 @@ def main():
         if 'test/leveldb_env.xl' in tests:
             cases = {**cases, 'examples/environment.xl': 'leveldb environment ok',
                      'test/leveldb_env.xl': 'leveldb environment boundaries ok'}
+        if 'test/leveldb_iterators.xl' in tests:
+            cases = {**cases, 'examples/iterators.xl': 'leveldb iterators ok',
+                     'test/leveldb_iterators.xl': 'leveldb iterator boundaries ok'}
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
