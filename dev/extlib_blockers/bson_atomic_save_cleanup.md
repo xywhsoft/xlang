@@ -12,6 +12,12 @@
 SHA-256 `7ec59f0302f8d9bd6eb7e94bff371aac22422389431b60976895e10fabb28a58`。
 保存 API 和默认必过门禁保持不变，继续等待 XRT 原子事务回滚修复。
 
+同日切换 Windows 发布物后再次运行相同的 `xl run ... -- --locked`：
+仍是 14 组中预算 12 留下一个临时文件，旧目标和首因保持不变。
+[BSON 帧准入交付记录](../release-materials/provenance/bson-framing-20261204.json)
+保留本次原始输出。此次解码调整不改保存实现，Windows 完整门禁仍要求
+锁定回滚通过，候选不安装到 Windows。
+
 ## 2026-12-03 重验
 
 已部署 Windows 的 BSON 保存和顺序编码候选均复现旧问题：

@@ -1,0 +1,113 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "bson",
+  "status": "R",
+  "scope": "Reject invalid outer framing and excess root documents before materializing results",
+  "maximumRootDocuments": 1000000,
+  "separateFieldAndArrayItemLimit": 1000000,
+  "focused": {
+    "beforePassed": 3,
+    "afterPassed": 10,
+    "total": 10,
+    "before": {
+      "path": "F:/xlang-validation/bson-framing-20261204/old/framing-jit.log",
+      "bytes": 323,
+      "sha256": "939015a80561b52679b1597c5c73c2d530d324049b29437bff7a7a5f27aba661"
+    },
+    "after": {
+      "path": "F:/xlang-validation/bson-framing-20261204/candidate-jit.log",
+      "bytes": 38,
+      "sha256": "507e62f2f20650dc059844a0f4975ccaa2c2f5fbe4d4089182922074be7bd461"
+    }
+  },
+  "installedOn": [
+    "linux_x64"
+  ],
+  "windowsCandidateOnly": true,
+  "windows": {
+    "checks": 94,
+    "expectedOutcomes": 93,
+    "ordinaryAot": 19,
+    "runtimeSha256": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+    "report": {
+      "path": "F:\\xlang-validation\\bson-framing-20261204\\windows\\build\\test\\bson_guard\\run_8d4ba2aec5094ee5889e6ab05b68c8c0.json",
+      "bytes": 500389,
+      "sha256": "fcbc6791dbe3337445b441b411c07a91e3959eee6dc583bae244481126ebb9c4"
+    },
+    "currentLocked": {
+      "path": "F:/xlang-validation/bson-framing-20261204/current-locked.json",
+      "bytes": 1279,
+      "sha256": "510d0d5e668a2728a5de59a99bf99c0bdca7bda0b0fb682eb54aa81d6442a84b"
+    }
+  },
+  "linux": {
+    "phases": 93,
+    "ordinaryAot": 19,
+    "report": {
+      "path": "F:\\xlang-validation\\bson-framing-20261204\\xlang-bson-PK2kgy.report.txt",
+      "bytes": 32797,
+      "sha256": "b3190c5df85a8be9bbd43f959ed8f725716ed44d2d9d1a29e356387b3e4a2bc3"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\bson-framing-20261204\\xlang-bson-PK2kgy.inputs.sha256",
+      "bytes": 276405,
+      "sha256": "34c56d3602be4d49ed27f0fd6c8ecaf616f4e9c9a96d8b54a50dbfb5971ecace"
+    },
+    "installedBytes": "exact match with native WSL tested package"
+  },
+  "blocker": "dev/extlib_blockers/bson_atomic_save_cleanup.md",
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "offlineSite": {
+    "path": "F:/xlang-validation/bson-framing-20261204/site-d9978fab/extlibs/bson.html",
+    "bytes": 9832,
+    "sha256": "359e98565f8e9557cd2a39553fc5bbd604184a09676731979a197b806acf58e1"
+  },
+  "patch": {
+    "path": "dev\\extlibs\\bson\\framing-20261204\\package.patch",
+    "bytes": 15776,
+    "sha256": "5cdc24a45c0b301dabab6babf9a96343c2906f09e79ef2e40376b11686011bc0"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/bson-framing-20261204/bson-source-d9978fab.zip",
+    "bytes": 70862,
+    "sha256": "059fa294b2f8edb80c6e40ea58992020d2588ab52031f799482bf1edc07c5b0f"
+  },
+  "changes": [
+    {
+      "path": "bson_native.c",
+      "sha256": "46f854c7c19f863f091d502319ba0082ae6915ec9eaf5fae806dd640272972fb"
+    },
+    {
+      "path": "docs/site.html",
+      "sha256": "359e98565f8e9557cd2a39553fc5bbd604184a09676731979a197b806acf58e1"
+    },
+    {
+      "path": "examples/bson_c.c",
+      "sha256": "ee35670fe5b36650410e7fb71d4f77ae24b62e50451c828186d059d2339fd7b9"
+    },
+    {
+      "path": "examples/bson.xl",
+      "sha256": "7cd82268b83ecd9faf6e3cf0b0ff9a1ef6ad1fa8920d5da1bdf624fec578d29d"
+    },
+    {
+      "path": "README.md",
+      "sha256": "8b55670d07953af672502d3003b56d7409866a6f33d66c59f166b745ccc0f93b"
+    },
+    {
+      "path": "test/check.ps1",
+      "sha256": "f6d9e736c674b715a9d8e5fd5c09f85a284b96c1249690796e31db706db507fc"
+    },
+    {
+      "path": "test/check.sh",
+      "sha256": "f0034554a428cd6d00e8ab664cec217c2d6346fc348e565957629ecae827f7c4"
+    },
+    {
+      "path": "test/framing_c.c",
+      "sha256": "860a455aff48c9f411df410c52e0c5bf015a4f21c07ab86eb20151d08c6eca2c"
+    }
+  ]
+}
