@@ -155,6 +155,15 @@ def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
     if async_walk['enabled']:
         dependency=dependency.with_name('frontend_ir_async.inc')
         audited[str(dependency)]=hashlib.sha256(dependency.read_bytes()).hexdigest()
+    build_candidates=dict(enabled=False)
+    if phases:
+        from native_ir_scan_overlay import derive_build_candidates
+        source,build_candidates=derive_build_candidates(
+            source,hashlib.sha256(selected.read_bytes()).hexdigest(),
+            audited[str(frontend/'src/ir/xl6_ir.h')],derived_overlay.get('dependencyContractSha256'))
+        if build_candidates['enabled']:
+            dependency=dependency.with_name('frontend_ir_build_candidates.inc')
+            audited[str(dependency)]=hashlib.sha256(dependency.read_bytes()).hexdigest()
     compiled.write_text(source,encoding='utf8',newline='\n')
     return selected,compiled,dict(source=str(selected),sourceSha256=hashlib.sha256(selected.read_bytes()).hexdigest(),
         baseFrontendSource=str(original),baseFrontendSourceSha256=audited[str(original)],
@@ -169,6 +178,7 @@ def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
         parameterMasks=parameter_overlay,
         classifierAdmission=classifier_overlay,
         topologyObserver=topology_overlay,
+        buildCandidates=build_candidates,
         auditedScanSeams=seams if phases else 0,
         originalAncestorContainmentPreserved=phases,
         scope=('private current complete module phases/scans/initializer/cancellation qualification; original bounded ancestor containment retained'

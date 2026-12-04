@@ -36,6 +36,9 @@ typedef struct xls_ir_scan {
     struct xls_ir_scan* previous;
 } xls_ir_scan;
 static _Thread_local xls_ir_scan* xlsActiveIrScan;
+#ifdef XLS_NATIVE_IR_BUILD_CANDIDATES
+#include "analysis/frontend_ir_build_candidates.inc"
+#endif
 static _Thread_local xls_ir_scan_work xlsIrScanWork;
 static _Thread_local xls_ir_plan_scan_work xlsIrPlanWork;
 static _Thread_local xls_ir_scope_proof_work xlsIrScopeWork;
@@ -131,7 +134,16 @@ int xlsFrontendIrBuildTypeBudget(XL6_IrModule* module,const XL6_AstNode* root,XL
 #if defined(XLS_NATIVE_IR_TYPE_RESOURCE_GUARD)
     xls_ir_type_resource_scope resources={.previous=xlsActiveTypeResource};xlsActiveTypeResource=&resources;
 #endif
+#ifdef XLS_NATIVE_IR_BUILD_CANDIDATES
+    xls_ir_build_candidates candidates={.previous=xlsActiveIrBuildCandidates};
+    if(!xlsActiveIrScan || !xlsActiveIrScan->originalClassifiers)candidates.module=module;
+    xlsActiveIrBuildCandidates=&candidates;
+#endif
     int okay=xlsIrBuildModuleOriginal(module,root,diags);
+#ifdef XLS_NATIVE_IR_BUILD_CANDIDATES
+    xlsActiveIrBuildCandidates=candidates.previous;
+    xrtFree(candidates.masks);
+#endif
 #if defined(XLS_NATIVE_IR_TYPE_RESOURCE_GUARD)
     xlsActiveTypeResource=resources.previous;
     if(resources.failed){xl6IrModuleFree(module);xl6DiagAdd(diags,0,0,"resource failure constructing native IR");okay=0;}

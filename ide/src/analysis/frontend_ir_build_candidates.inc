@@ -1,0 +1,65 @@
+/* Shared only by the audited native build passes that select CALL or
+ * MEMBER nodes. Their original predicates still read the current node. */
+enum {XLS_IR_BUILD_CALLS, XLS_IR_BUILD_MEMBERS, XLS_IR_BUILD_GROUPS};
+#define XLS_IR_BUILD_CANDIDATE_BYTES (1024u * 1024u)
+typedef struct xls_ir_build_candidates {
+    struct xls_ir_build_candidates* previous;
+    const XL6_IrModule* module;
+    const XL6_IrNode* nodes;
+    uint64_t* masks;
+    size_t count, words;
+    int attempted;
+} xls_ir_build_candidates;
+typedef struct xls_ir_build_selection {
+    const uint64_t* mask;
+    size_t count;
+} xls_ir_build_selection;
+static _Thread_local xls_ir_build_candidates* xlsActiveIrBuildCandidates;
+
+static void xlsIrBuildCandidateMasks(xls_ir_build_candidates* scan,const XL6_IrModule* module)
+{
+    scan->attempted=1;
+    const size_t count=module->nodeCount;
+    if(count<1024 || !module->nodes || count>module->nodeCapacity)return;
+    const size_t words=count/64+(count%64!=0);
+    if(words>XLS_IR_BUILD_CANDIDATE_BYTES/(XLS_IR_BUILD_GROUPS*sizeof(uint64_t)))return;
+    uint64_t* masks=xrtCalloc(words*XLS_IR_BUILD_GROUPS,sizeof(*masks));
+    if(!masks)return;
+    for(size_t i=0;i<count;++i){
+        if(!(i%256) && xlsFrontendCancelPoint(XLS_CANCEL_IR_PHASE,0)){
+            xrtFree(masks);
+            return;
+        }
+        size_t word=i/64;
+        switch(module->nodes[i].kind){
+        case XL6_IR_NODE_CALL: masks[word]|=UINT64_C(1)<<(i%64);break;
+        case XL6_IR_NODE_MEMBER: masks[words+word]|=UINT64_C(1)<<(i%64);break;
+        default: break;
+        }
+    }
+    scan->nodes=module->nodes;scan->count=count;scan->words=words;scan->masks=masks;
+}
+
+static xls_ir_build_selection xlsIrBuildSelect(const XL6_IrModule* module,unsigned group)
+{
+    xls_ir_build_candidates* scan=xlsActiveIrBuildCandidates;
+    xls_ir_build_selection selection={.count=module->nodeCount};
+    if(!scan || scan->module!=module)return selection;
+    if(!scan->attempted)xlsIrBuildCandidateMasks(scan,module);
+    if(scan->masks && scan->nodes==module->nodes && scan->count==module->nodeCount)
+        selection.mask=scan->masks+group*scan->words;
+    return selection;
+}
+
+static inline unsigned xlsIrMemoWordBit(uint64_t mask);
+static inline size_t xlsIrBuildNext(xls_ir_build_selection selection,size_t next)
+{
+    if(!selection.mask || next>=selection.count)return next;
+    size_t word=next/64;
+    uint64_t matches=selection.mask[word] & (UINT64_MAX<<(next%64));
+    while(!matches){
+        if(++word>(selection.count-1)/64)return selection.count;
+        matches=selection.mask[word];
+    }
+    return word*64+xlsIrMemoWordBit(matches);
+}

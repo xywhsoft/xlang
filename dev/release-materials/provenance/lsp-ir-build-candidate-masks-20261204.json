@@ -1,0 +1,844 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "component-verified-performance-pending",
+  "candidateVersion": "0.136",
+  "source": {
+    "ide/src/analysis/frontend_ir.inc": "9db34bc0af8b80e2fe6b6eca12fde8a15f69a0155aa6109e78446a287e74acbe",
+    "ide/src/analysis/frontend_ir_build_candidates.inc": "7d829cd98ee55727c025f1f750a15633646eb27aecc9004c0c6a4cc878e5b01a",
+    "ide/tools/native_ir_scan_overlay.py": "d5c3d62c7c7fe8372f7a846ebbdc85529dadbb56218e1a436e590b68c9f00d73",
+    "ide/tools/native_current_ir_overlay.py": "0924aff9b810f1c65378ec00f27073aa2e882f2ed2a47bb9b294afbbb0d53227"
+  },
+  "generation": {
+    "path": "F:/CodexTestData/xlang-lsp-0232-ir-build-index-windows-20261204/full-generation/receipt.json",
+    "sha256": "13ab8445ce9b54ce167ec0289a861961b789ca90708601d3ab09fdd17aa24eca"
+  },
+  "windows": {
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0232-ir-build-index-windows-20261204/receipt.json",
+      "sha256": "ffd155af515e400cd07c7b1863e1d2fe55e70afd08ff69ab4f1a10b539e1796b"
+    },
+    "audit": {
+      "path": "F:/CodexTestData/xlang-lsp-0232-ir-build-index-windows-20261204/audit/receipt.json",
+      "sha256": "aba352f5c2e917771a6161b58facc34cb52ce0b49791d1b0eba117a626ca9f65"
+    },
+    "protocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0232-ir-build-index-windows-20261204/protocol/receipt.json",
+      "sha256": "925262da899ac69d6af7d6f98ce9ac95e0dab593ccff2752fe5ad96ddc450c6c"
+    },
+    "nativeAssertions": 9826,
+    "targetedProtocolGroups": 9,
+    "serverSha256": "5da68b97c43a3cc2af7a7ea71b6e2f6f750ede5a2c17820c2b8987c0bd64a86e",
+    "generatedSha256": "8e61ff3f7ae49b25c2e652dbd36a2e8e92eab7493828646df036c0cc6374d6c7"
+  },
+  "linux": {
+    "build": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0232-ir-build-index/receipt.json",
+      "sha256": "2f809c8e21335a8ee078f90ad6fa196ad15339091e9cf7e42af7d2aeda2adcc5"
+    },
+    "audit": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0232-ir-build-index/audit/receipt.json",
+      "sha256": "b3afa3bdfa876cfc070e613a755e4ee4fd8a13b6ee3a96e9530a6571316ec10a"
+    },
+    "protocol": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0232-ir-build-index/protocol/receipt.json",
+      "sha256": "b11fb5f4caedc13bf0fa16c32372c47715ed794fb71a2878e3ce549e5704f7d3"
+    },
+    "nativeAssertions": 9806,
+    "targetedProtocolGroups": 9,
+    "serverSha256": "7ba8804986d0f475500f6bf7aed541f555ca05aec9f4184d77897f56602534ae",
+    "generatedSha256": "8e61ff3f7ae49b25c2e652dbd36a2e8e92eab7493828646df036c0cc6374d6c7"
+  },
+  "enumerationProof": {
+    "path": "F:/CodexTestData/xlang-lsp-0232-ir-build-index-windows-20261204/proof-confirmed/result.json",
+    "sha256": "4bd6785e4551e86cef77ccf596122f8f59380b44fa376b202203f73c9215c32f",
+    "requests": 27,
+    "processes": 9,
+    "fixtures": [
+      {
+        "case": "small",
+        "requests": 9,
+        "processes": 3,
+        "removedNativeVisits": 0,
+        "addedMaskNodeVisits": 0,
+        "passes": [
+          {
+            "group": 0,
+            "total": 29,
+            "expected": 1,
+            "visits": 29,
+            "indexed": false
+          },
+          {
+            "group": 0,
+            "total": 29,
+            "expected": 1,
+            "visits": 29,
+            "indexed": false
+          },
+          {
+            "group": 0,
+            "total": 29,
+            "expected": 1,
+            "visits": 29,
+            "indexed": false
+          },
+          {
+            "group": 1,
+            "total": 29,
+            "expected": 0,
+            "visits": 29,
+            "indexed": false
+          },
+          {
+            "group": 0,
+            "total": 29,
+            "expected": 1,
+            "visits": 29,
+            "indexed": false
+          },
+          {
+            "group": 0,
+            "total": 29,
+            "expected": 1,
+            "visits": 29,
+            "indexed": false
+          },
+          {
+            "group": 0,
+            "total": 29,
+            "expected": 1,
+            "visits": 29,
+            "indexed": false
+          },
+          {
+            "group": 1,
+            "total": 29,
+            "expected": 0,
+            "visits": 29,
+            "indexed": false
+          },
+          {
+            "group": 0,
+            "total": 29,
+            "expected": 1,
+            "visits": 29,
+            "indexed": false
+          },
+          {
+            "group": 0,
+            "total": 29,
+            "expected": 1,
+            "visits": 29,
+            "indexed": false
+          },
+          {
+            "group": 0,
+            "total": 29,
+            "expected": 1,
+            "visits": 29,
+            "indexed": false
+          },
+          {
+            "group": 1,
+            "total": 29,
+            "expected": 0,
+            "visits": 29,
+            "indexed": false
+          }
+        ],
+        "netNodeVisitsRemoved": 0
+      },
+      {
+        "case": "declaration512",
+        "requests": 9,
+        "processes": 3,
+        "removedNativeVisits": 1118746,
+        "addedMaskNodeVisits": 293515,
+        "passes": [
+          {
+            "group": 0,
+            "total": 97835,
+            "expected": 6146,
+            "visits": 6146,
+            "indexed": true
+          },
+          {
+            "group": 0,
+            "total": 97835,
+            "expected": 6146,
+            "visits": 6146,
+            "indexed": true
+          },
+          {
+            "group": 0,
+            "total": 97835,
+            "expected": 6146,
+            "visits": 6146,
+            "indexed": true
+          },
+          {
+            "group": 1,
+            "total": 97835,
+            "expected": 0,
+            "visits": 0,
+            "indexed": true
+          },
+          {
+            "group": 0,
+            "total": 97840,
+            "expected": 6146,
+            "visits": 6146,
+            "indexed": true
+          },
+          {
+            "group": 0,
+            "total": 97840,
+            "expected": 6146,
+            "visits": 6146,
+            "indexed": true
+          },
+          {
+            "group": 0,
+            "total": 97840,
+            "expected": 6146,
+            "visits": 6146,
+            "indexed": true
+          },
+          {
+            "group": 1,
+            "total": 97840,
+            "expected": 0,
+            "visits": 0,
+            "indexed": true
+          },
+          {
+            "group": 0,
+            "total": 97840,
+            "expected": 6146,
+            "visits": 6146,
+            "indexed": true
+          },
+          {
+            "group": 0,
+            "total": 97840,
+            "expected": 6146,
+            "visits": 6146,
+            "indexed": true
+          },
+          {
+            "group": 0,
+            "total": 97840,
+            "expected": 6146,
+            "visits": 6146,
+            "indexed": true
+          },
+          {
+            "group": 1,
+            "total": 97840,
+            "expected": 0,
+            "visits": 0,
+            "indexed": true
+          }
+        ],
+        "netNodeVisitsRemoved": 825231
+      },
+      {
+        "case": "members120",
+        "requests": 9,
+        "processes": 3,
+        "removedNativeVisits": 35295,
+        "addedMaskNodeVisits": 9312,
+        "passes": [
+          {
+            "group": 0,
+            "total": 3104,
+            "expected": 133,
+            "visits": 133,
+            "indexed": true
+          },
+          {
+            "group": 0,
+            "total": 3104,
+            "expected": 133,
+            "visits": 133,
+            "indexed": true
+          },
+          {
+            "group": 0,
+            "total": 3104,
+            "expected": 133,
+            "visits": 133,
+            "indexed": true
+          },
+          {
+            "group": 1,
+            "total": 3104,
+            "expected": 252,
+            "visits": 252,
+            "indexed": true
+          },
+          {
+            "group": 0,
+            "total": 3104,
+            "expected": 133,
+            "visits": 133,
+            "indexed": true
+          },
+          {
+            "group": 0,
+            "total": 3104,
+            "expected": 133,
+            "visits": 133,
+            "indexed": true
+          },
+          {
+            "group": 0,
+            "total": 3104,
+            "expected": 133,
+            "visits": 133,
+            "indexed": true
+          },
+          {
+            "group": 1,
+            "total": 3104,
+            "expected": 252,
+            "visits": 252,
+            "indexed": true
+          },
+          {
+            "group": 0,
+            "total": 3104,
+            "expected": 133,
+            "visits": 133,
+            "indexed": true
+          },
+          {
+            "group": 0,
+            "total": 3104,
+            "expected": 133,
+            "visits": 133,
+            "indexed": true
+          },
+          {
+            "group": 0,
+            "total": 3104,
+            "expected": 133,
+            "visits": 133,
+            "indexed": true
+          },
+          {
+            "group": 1,
+            "total": 3104,
+            "expected": 252,
+            "visits": 252,
+            "indexed": true
+          }
+        ],
+        "netNodeVisitsRemoved": 25983
+      }
+    ]
+  },
+  "windowsDirectional": {
+    "declaration": {
+      "path": "F:/CodexTestData/xlang-lsp-0232-ir-build-index-windows-20261204/timing/declaration/result.json",
+      "sha256": "372919418b224159d299cd4515b053023b35a89a002d5dcb3ea0d0202997119f",
+      "pairs": 6,
+      "queries": 180,
+      "gatesPassed": 8,
+      "minimumAvailableCommitGiB": 15.093,
+      "phases": {
+        "cold": {
+          "baseline": {
+            "wire": {
+              "samples": 6,
+              "p50": 1232.984,
+              "p95": 1584.9995,
+              "maximum": 1584.9995
+            },
+            "processCycles": {
+              "samples": 6,
+              "p50": 3964571240,
+              "p95": 4492253745,
+              "maximum": 4492253745
+            }
+          },
+          "candidate": {
+            "wire": {
+              "samples": 6,
+              "p50": 1073.307,
+              "p95": 1197.5691,
+              "maximum": 1197.5691
+            },
+            "processCycles": {
+              "samples": 6,
+              "p50": 3568596081,
+              "p95": 3933704214,
+              "maximum": 3933704214
+            }
+          }
+        },
+        "first": {
+          "baseline": {
+            "wire": {
+              "samples": 6,
+              "p50": 631.4874,
+              "p95": 852.8864,
+              "maximum": 852.8864
+            },
+            "processCycles": {
+              "samples": 6,
+              "p50": 1985684400,
+              "p95": 2389245495,
+              "maximum": 2389245495
+            }
+          },
+          "candidate": {
+            "wire": {
+              "samples": 6,
+              "p50": 467.9377,
+              "p95": 583.662,
+              "maximum": 583.662
+            },
+            "processCycles": {
+              "samples": 6,
+              "p50": 1591189671,
+              "p95": 1900290105,
+              "maximum": 1900290105
+            }
+          }
+        },
+        "hot": {
+          "baseline": {
+            "wire": {
+              "samples": 72,
+              "p50": 288.5683,
+              "p95": 403.2218,
+              "maximum": 786.7303
+            },
+            "processCycles": {
+              "samples": 72,
+              "p50": 943520900,
+              "p95": 1157041623,
+              "maximum": 1219351735
+            }
+          },
+          "candidate": {
+            "wire": {
+              "samples": 72,
+              "p50": 255.3896,
+              "p95": 380.9828,
+              "maximum": 477.3641
+            },
+            "processCycles": {
+              "samples": 72,
+              "p50": 850248630,
+              "p95": 1076643961,
+              "maximum": 1234390220
+            }
+          }
+        },
+        "exact": {
+          "baseline": {
+            "wire": {
+              "samples": 6,
+              "p50": 0.7877,
+              "p95": 1.1192,
+              "maximum": 1.1192
+            },
+            "processCycles": {
+              "samples": 6,
+              "p50": 2556995,
+              "p95": 3110870,
+              "maximum": 3110870
+            }
+          },
+          "candidate": {
+            "wire": {
+              "samples": 6,
+              "p50": 0.8426,
+              "p95": 6.0977,
+              "maximum": 6.0977
+            },
+            "processCycles": {
+              "samples": 6,
+              "p50": 2677710,
+              "p95": 3407775,
+              "maximum": 3407775
+            }
+          }
+        }
+      }
+    },
+    "trailing-comment": {
+      "path": "F:/CodexTestData/xlang-lsp-0232-ir-build-index-windows-20261204/timing/trailing-comment/result.json",
+      "sha256": "9e7f31cfd30c4170b3ce0a627b283dc934268b5ebcbcbcfea92cc83aa7ffb84b",
+      "pairs": 6,
+      "queries": 180,
+      "gatesPassed": 8,
+      "minimumAvailableCommitGiB": 15.994,
+      "phases": {
+        "cold": {
+          "baseline": {
+            "wire": {
+              "samples": 6,
+              "p50": 1271.0507,
+              "p95": 1572.1954,
+              "maximum": 1572.1954
+            },
+            "processCycles": {
+              "samples": 6,
+              "p50": 4238485895,
+              "p95": 4833980165,
+              "maximum": 4833980165
+            }
+          },
+          "candidate": {
+            "wire": {
+              "samples": 6,
+              "p50": 1227.6225,
+              "p95": 1719.6267,
+              "maximum": 1719.6267
+            },
+            "processCycles": {
+              "samples": 6,
+              "p50": 4139772420,
+              "p95": 5415267025,
+              "maximum": 5415267025
+            }
+          }
+        },
+        "first": {
+          "baseline": {
+            "wire": {
+              "samples": 6,
+              "p50": 221.2658,
+              "p95": 307.9679,
+              "maximum": 307.9679
+            },
+            "processCycles": {
+              "samples": 6,
+              "p50": 735810460,
+              "p95": 870149420,
+              "maximum": 870149420
+            }
+          },
+          "candidate": {
+            "wire": {
+              "samples": 6,
+              "p50": 227.8924,
+              "p95": 235.3336,
+              "maximum": 235.3336
+            },
+            "processCycles": {
+              "samples": 6,
+              "p50": 773843140,
+              "p95": 789091135,
+              "maximum": 789091135
+            }
+          }
+        },
+        "hot": {
+          "baseline": {
+            "wire": {
+              "samples": 72,
+              "p50": 174.9155,
+              "p95": 223.8667,
+              "maximum": 378.7272
+            },
+            "processCycles": {
+              "samples": 72,
+              "p50": 575964235,
+              "p95": 679507850,
+              "maximum": 692511540
+            }
+          },
+          "candidate": {
+            "wire": {
+              "samples": 72,
+              "p50": 171.6857,
+              "p95": 230.4421,
+              "maximum": 261.6717
+            },
+            "processCycles": {
+              "samples": 72,
+              "p50": 565171705,
+              "p95": 667098145,
+              "maximum": 692878200
+            }
+          }
+        },
+        "exact": {
+          "baseline": {
+            "wire": {
+              "samples": 6,
+              "p50": 1.8496,
+              "p95": 2.4914,
+              "maximum": 2.4914
+            },
+            "processCycles": {
+              "samples": 6,
+              "p50": 6181980,
+              "p95": 7246890,
+              "maximum": 7246890
+            }
+          },
+          "candidate": {
+            "wire": {
+              "samples": 6,
+              "p50": 2.0478,
+              "p95": 5.4428,
+              "maximum": 5.4428
+            },
+            "processCycles": {
+              "samples": 6,
+              "p50": 6552910,
+              "p95": 7414155,
+              "maximum": 7414155
+            }
+          }
+        }
+      }
+    }
+  },
+  "pairedGui": {
+    "path": "F:/CodexTestData/xlang-lsp-0232-ir-build-index-pair-20261204/gui/result.json",
+    "sha256": "cf22ea57da6e5954a319ce8bdf0585d101094b7638f51cc6e75f85b9419c3480",
+    "checks": 18
+  },
+  "windowsFullProtocol": {
+    "path": "F:/CodexTestData/xlang-lsp-0232-ir-build-index-pair-20261204/protocol/result.json",
+    "sha256": "45e9f2316463c8045a6044e547592ee42c68d3510f7eab0f973e47a8fee5aac4",
+    "groups": 52
+  },
+  "windowsWorkspace": {
+    "path": "F:/CodexTestData/xlang-lsp-0232-ir-build-index-pair-20261204/workspace-control/workspace/result.json",
+    "sha256": "160627cdbe5e29bc267d85600509ee5ff523240962e48246c775d90ecc4c241d",
+    "sourceLines": 109256,
+    "roots": 17,
+    "closeCycles": 2,
+    "memberEdits": 8,
+    "reclaimedMiB": 516.273
+  },
+  "linuxWorkspace": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0232-ir-build-index/workspace/result.json",
+    "sha256": "55d76cd3b26b5272c3dec162274344e9659bce792c9f52d437dfb3e847b97427",
+    "sourceLines": 109256,
+    "roots": 17,
+    "closeCycles": 2,
+    "memberEdits": 8,
+    "reclaimedMiB": 608.859
+  },
+  "formalPerformance": "pending",
+  "installedWindowsVersion": "0.110",
+  "linuxFullProtocol": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0232-ir-build-index/full-protocol/result.json",
+    "sha256": "b9d8bb8a89b8fc338d59a65ecd1409cf6455e3360c43b7b8f930cb472c391677",
+    "groups": 52
+  },
+  "linuxControlledPerformance": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0232-ir-build-index/declaration-controlled/result.json",
+    "sha256": "0ba6c846e51489e8e59509436b2e4b6ebd45771129c7454f91dde44fa459ae87",
+    "queries": 270,
+    "processes": 18,
+    "serverCPU": 2,
+    "driverCPU": 10,
+    "pairedRatios": {
+      "wireMs": {
+        "cold": {
+          "candidate": 0.950773717922921,
+          "sameProgram": 1.1459146147685373,
+          "samples": 6
+        },
+        "first": {
+          "candidate": 0.9557756954547644,
+          "sameProgram": 1.1799696979263894,
+          "samples": 6
+        },
+        "hot": {
+          "candidate": 0.9017711931843371,
+          "sameProgram": 1.0284816724117254,
+          "samples": 72
+        },
+        "exact": {
+          "candidate": 0.81773242560093,
+          "sameProgram": 0.931672097132807,
+          "samples": 6
+        }
+      },
+      "cpuMs": {
+        "cold": {
+          "candidate": 0.9498645837069986,
+          "sameProgram": 1.145193740685544,
+          "samples": 6
+        },
+        "first": {
+          "candidate": 0.951153552330023,
+          "sameProgram": 1.1904533844189018,
+          "samples": 6
+        },
+        "hot": {
+          "candidate": 0.8890006706908116,
+          "sameProgram": 1.0259259259259261,
+          "samples": 72
+        }
+      }
+    },
+    "cases": {
+      "512": {
+        "cold": {
+          "baseline": {
+            "wireMs": {
+              "n": 6,
+              "p50": 2076.873215,
+              "p95": 2834.4664
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 2065.0,
+              "p95": 2820.0
+            }
+          },
+          "candidate": {
+            "wireMs": {
+              "n": 6,
+              "p50": 2277.700057,
+              "p95": 2587.060102
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 2260.0,
+              "p95": 2570.0
+            }
+          },
+          "control": {
+            "wireMs": {
+              "n": 6,
+              "p50": 2507.1150555000004,
+              "p95": 3240.117412
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 2500.0,
+              "p95": 3230.0
+            }
+          }
+        },
+        "first": {
+          "baseline": {
+            "wireMs": {
+              "n": 6,
+              "p50": 1150.201454,
+              "p95": 1516.038859
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 1135.0,
+              "p95": 1510.0
+            }
+          },
+          "candidate": {
+            "wireMs": {
+              "n": 6,
+              "p50": 1234.860747,
+              "p95": 1418.926061
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 1225.0,
+              "p95": 1410.0
+            }
+          },
+          "control": {
+            "wireMs": {
+              "n": 6,
+              "p50": 1239.1920049999999,
+              "p95": 1653.689173
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 1235.0,
+              "p95": 1640.0
+            }
+          }
+        },
+        "hot": {
+          "baseline": {
+            "wireMs": {
+              "n": 72,
+              "p50": 561.8979979999999,
+              "p95": 873.782631
+            },
+            "cpuMs": {
+              "n": 72,
+              "p50": 560.0,
+              "p95": 870.0
+            }
+          },
+          "candidate": {
+            "wireMs": {
+              "n": 72,
+              "p50": 523.1086399999999,
+              "p95": 837.401056
+            },
+            "cpuMs": {
+              "n": 72,
+              "p50": 515.0,
+              "p95": 820.0
+            }
+          },
+          "control": {
+            "wireMs": {
+              "n": 72,
+              "p50": 565.259054,
+              "p95": 830.850926
+            },
+            "cpuMs": {
+              "n": 72,
+              "p50": 560.0,
+              "p95": 830.0
+            }
+          }
+        },
+        "exact": {
+          "baseline": {
+            "wireMs": {
+              "n": 6,
+              "p50": 0.99315,
+              "p95": 1.8361
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 0.0,
+              "p95": 0.0
+            }
+          },
+          "candidate": {
+            "wireMs": {
+              "n": 6,
+              "p50": 0.9440505,
+              "p95": 2.142999
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 0.0,
+              "p95": 10.0
+            }
+          },
+          "control": {
+            "wireMs": {
+              "n": 6,
+              "p50": 0.97205,
+              "p95": 4.4698
+            },
+            "cpuMs": {
+              "n": 6,
+              "p50": 0.0,
+              "p95": 0.0
+            }
+          }
+        }
+      }
+    }
+  }
+}

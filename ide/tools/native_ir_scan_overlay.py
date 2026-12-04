@@ -80,3 +80,37 @@ def derive(source: str, *, current=False):
             raise ValueError("shared IR scan seam changed; audit its native overlay: "+old)
         source=source.replace(old,new)
     return source,len(changes)
+
+
+def derive_build_candidates(source: str, source_digest: str, header_digest: str, dependency_contract: str):
+    """Reuse physical node order across four read-only kind enumerations."""
+    from check_native_bridge_catalog import function
+    from native_ir_derived_overlay import CURRENCY_CONTRACT_SHA256, CURRENCY_PAIR
+
+    # Only the reviewed normal build cohort proves that kind, node order,
+    # and node storage are fixed throughout these calls. Keep native loops
+    # on other cohorts and when the independent component API runs alone.
+    if ((source_digest, header_digest) != CURRENCY_PAIR
+            or dependency_contract != CURRENCY_CONTRACT_SHA256):
+        return source, dict(enabled=False)
+    bodies = (
+        ('xl6IrNormalizeExpressionCallKinds', 'CALLS'),
+        ('xl6IrBuildIntrinsicCalls', 'CALLS'),
+        ('xl6IrBuildNativeHandleBinds', 'CALLS'),
+        ('xl6IrBuildNativeHandleProjects', 'MEMBERS'),
+    )
+    loop = '    for ( i = 0; i < module->nodeCount; ++i )'
+    for name, group in bodies:
+        original = function(source, name)
+        if original.count(loop) != 1:
+            raise ValueError('Native build candidate enumeration changed: ' + name)
+        selection = (
+            '    xls_ir_build_selection selected=xlsIrBuildSelect(module,XLS_IR_BUILD_' + group + ');\n'
+            '    if(xlsFrontendCancelObserved())return 0;\n'
+            '    for ( i = xlsIrBuildNext(selected,0); i < selected.count; i = xlsIrBuildNext(selected,i+1) )'
+        )
+        source = source.replace(original, original.replace(loop, selection, 1), 1)
+    return '#define XLS_NATIVE_IR_BUILD_CANDIDATES 1\n' + source, dict(
+        enabled=True, functions=[name for name, _ in bodies], bytes=1024 * 1024,
+        scope='One physical-order CALL/MEMBER index in the audited full module build. Native filters and fallbacks retained.',
+    )
