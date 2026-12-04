@@ -1,0 +1,96 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "package": "lzma",
+  "date": "2026-12-04",
+  "cases": 97,
+  "oldFailures": 81,
+  "failuresAfter": 0,
+  "baseline": {
+    "path": "F:/xlang-validation/lzma-input-budget-20261204/old.windows.json",
+    "bytes": 6948,
+    "sha256": "4fff882a8a84b2075febdd14e13a584f57efd38dac0793106cbda2bd6f7962a8"
+  },
+  "windowsGateChecks": 103,
+  "windowsGateExit": 1,
+  "windowsReport": {
+    "path": "F:\\xlang-validation\\lzma-input-budget-20261204\\windows\\build\\test\\lzma_guard\\run_f8ac9a8193b246eba121d28950dd019e.report.json",
+    "bytes": 110729,
+    "sha256": "42fbe91edad7437a64d5c08b520845247c45cd5cada97936c70e4032914f367d"
+  },
+  "windowsBlockers": [
+    "closed transaction rollback",
+    "top-level lifecycle"
+  ],
+  "windowsInstalled": true,
+  "installedRegression": {
+    "reader": {
+      "status": "pass",
+      "exitCode": 0,
+      "stdout": "lzma reader metadata: 18 cases, PASS\r\nlzma reader budget hints: 12 cases, 0 failures\r\nlzma C boundaries: PASS\r\nlzma reader budgets: 85 cases, 0 failures\r\n",
+      "stderr": "",
+      "elapsedMs": 13236
+    },
+    "file_transaction.xl": {
+      "status": "pass",
+      "exitCode": 0,
+      "stdout": "cancelled: true\ncallback error: true\ninput limit: true\nrestored: hello XZ\n",
+      "stderr": "",
+      "elapsedMs": 1984
+    },
+    "file_transaction_c.c": {
+      "status": "pass",
+      "exitCode": 0,
+      "stdout": "cancelled: true\r\ncallback error: true\r\ninput limit: true\r\nrestored: hello XZ\r\n",
+      "stderr": "",
+      "elapsedMs": 726
+    }
+  },
+  "linuxGateExit": 1,
+  "linuxReport": {
+    "path": "F:/xlang-validation/lzma-input-budget-20261204/linux.gate.log",
+    "bytes": 476710,
+    "sha256": "9c61f5d0b167fd590667e9b75972ea67e8d091f1c934da696305635dae29af71"
+  },
+  "linuxInputs": {
+    "path": "F:/xlang-validation/lzma-input-budget-20261204/linux.inputs.before.sha256",
+    "bytes": 282144,
+    "sha256": "a360f935801b0879769a145dc4564aebe5bb2c5a93af835e0945844b4aaf4064"
+  },
+  "linuxBoundaries": {
+    "path": "F:/xlang-validation/lzma-input-budget-20261204/linux.boundary-status.tsv",
+    "bytes": 40,
+    "sha256": "12fa234ac17fbeb2984f3ef1a7b6f82f11c44827e6575a33e1f8579cf6eb9457"
+  },
+  "linuxNativeFilesystem": true,
+  "linuxAsanUbsan": true,
+  "linuxInstalled": false,
+  "independentStandardXZ": true,
+  "dualLanguageTransaction": true,
+  "publicAbiChanged": false,
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "site": {
+    "path": "F:/xlang-validation/lzma-input-budget-20261204/site-58903b61/extlibs/lzma.html",
+    "bytes": 17154,
+    "sha256": "cf54cb2efe657e6ff218a9b73223bec929125c0231aa48fbd1c2163284537ecd"
+  },
+  "recovery": {
+    "patch": {
+      "path": "dev\\extlibs\\lzma\\input-budget-20261204\\package.patch",
+      "bytes": 15486,
+      "sha256": "db98c56ebac7b313277588e253fc6c0ebd2e9beaa87adf7f4879a6f3b06a31d3"
+    },
+    "sourceArchive": {
+      "path": "F:/xlang-validation/lzma-input-budget-20261204/lzma-input-budget-58903b61.zip",
+      "bytes": 216054,
+      "sha256": "a67e1016a06d3ac6ea2a7ceb5ef8e26b93f63b286b43000908af49aa46e602c9"
+    },
+    "linuxInputs": {
+      "path": "F:/xlang-validation/lzma-input-budget-20261204/linux-inputs.tar",
+      "bytes": 90593280,
+      "sha256": "a7b1205aa519aad659d4f3190c6d5d44d3b2d30bf3bd6efe9597ec767c2e0b9a"
+    },
+    "patchReplayExact": true,
+    "sourceArchiveExact": true
+  }
+}

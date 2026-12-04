@@ -38,6 +38,10 @@ static bool budget_progress(const xrtprogress* progress, ptr user)
     return true;
 }
 
+#ifndef BUDGET_PROBE_ERROR
+#define BUDGET_PROBE_ERROR BUDGET_LIMIT
+#endif
+
 static bool budget_case(xbytesview bytes, size_t step, size_t limit, bool decode,
     bool probe_error, bool notify, xbytesview plain)
 {
@@ -67,7 +71,7 @@ static bool budget_case(xbytesview bytes, size_t step, size_t limit, bool decode
         probe.Finals == (unsigned)(notify && success);
     const xerror* cause = xrtGetError();
     if (probe_error) {
-        matches = matches && cause == probe.Cause && error.iCode == BUDGET_LIMIT &&
+        matches = matches && cause == probe.Cause && error.iCode == BUDGET_PROBE_ERROR &&
             error.iBackendCode == XIO_ERROR_LIMIT && error.iInputOffset == limit &&
             probe.Offset == limit && strcmp(error.sMessage, "backend probe marker") == 0;
     } else if (excess) {

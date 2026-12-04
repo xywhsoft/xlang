@@ -1,0 +1,293 @@
+diff --git a/extlibs/lzma/docs/site.html b/extlibs/lzma/docs/site.html
+--- a/extlibs/lzma/docs/site.html
++++ b/extlibs/lzma/docs/site.html
+@@ -43,0 +44 @@
++    <p>普通 C 流按剩余输入配额读取，XZ padding 也计入配额；探测到的首个超限字节仍可从原 Reader 读出。双语文件事务范例演示压缩和解压超限时保护旧目标。</p>
+diff --git a/extlibs/lzma/examples/file_transaction_c.c b/extlibs/lzma/examples/file_transaction_c.c
+--- a/extlibs/lzma/examples/file_transaction_c.c
++++ b/extlibs/lzma/examples/file_transaction_c.c
+@@ -64,0 +65,8 @@ static bool equals(cstr path, cstr text) {
++static bool input_limit(int status) {
++    const xerror* error = xrtGetError();
++    if (status != 0 || xrtErrorKind(error) != XERR_RANGE ||
++        xrtErrorCode(error) != XRT_LZMA_ERROR_LIMIT) return false;
++    xrtClearError();
++    return true;
++}
++
+@@ -89,0 +98,3 @@ int main(void) {
++    /* 输入配额失败时不提交临时文件，随后可用正确的限额重试。 */
++    if (!input_limit(xlzma_compress_file(source, packed, 0, true, 1, 1048576, NULL)) ||
++        !equals(packed, "keep")) goto cleanup;
+@@ -91 +102,4 @@ int main(void) {
+-        xlzma_decompress_file(packed, restored, true, 1048576, 1048576, 1000, NULL) != 1 ||
++        !write_text(restored, "keep")) goto cleanup;
++    if (!input_limit(xlzma_decompress_file(packed, restored, true, 1, 1048576, 1000, NULL)) ||
++        !equals(restored, "keep")) goto cleanup;
++    if (xlzma_decompress_file(packed, restored, true, 1048576, 1048576, 1000, NULL) != 1 ||
+@@ -93 +107 @@ int main(void) {
+-    puts("cancelled: true\ncallback error: true\nrestored: hello XZ");
++    puts("cancelled: true\ncallback error: true\ninput limit: true\nrestored: hello XZ");
+diff --git a/extlibs/lzma/examples/file_transaction.expected.txt b/extlibs/lzma/examples/file_transaction.expected.txt
+--- a/extlibs/lzma/examples/file_transaction.expected.txt
++++ b/extlibs/lzma/examples/file_transaction.expected.txt
+@@ -2,0 +3 @@ callback error: true
++input limit: true
+diff --git a/extlibs/lzma/examples/file_transaction.xl b/extlibs/lzma/examples/file_transaction.xl
+--- a/extlibs/lzma/examples/file_transaction.xl
++++ b/extlibs/lzma/examples/file_transaction.xl
+@@ -3 +3 @@ import lzma
+-// 取消或回调抛错不改写旧目标；修正条件后可立即重试。
++// 取消、回调抛错或超出输入配额都不改写旧目标。
+@@ -33,0 +34,8 @@ func main(...) as int
++        bool encodeLimited = false
++        try
++            lzma.compressFile(source, packed, maxInput = 1)
++        catch RangeError e
++            encodeLimited = true
++        end
++        assert encodeLimited and file.readText(packed) == "keep"
++
+@@ -34,0 +43,8 @@ func main(...) as int
++        assert file.writeText(restored, "keep")
++        bool decodeLimited = false
++        try
++            lzma.decompressFile(packed, restored, maxInput = 1)
++        catch RangeError e
++            decodeLimited = true
++        end
++        assert decodeLimited and file.readText(restored) == "keep"
+@@ -38,0 +55 @@ func main(...) as int
++        println("input limit: true")
+diff --git a/extlibs/lzma/examples/README.md b/extlibs/lzma/examples/README.md
+--- a/extlibs/lzma/examples/README.md
++++ b/extlibs/lzma/examples/README.md
+@@ -8,2 +8,2 @@
+-| `file_transaction.xl` / `file_transaction_c.c` | 独占临时目录、UTF-8 文件名、取消/回调错误保护旧目标、立即重试。三行输出见 `file_transaction.expected.txt`，成功/失败均清理自身资源。 |
+-| `release/examples/extlibs/lzma.xl` | 标准库综合示例：内存、分块对象、串联成员、级别、限额和文件。 |
++| `file_transaction.xl` / `file_transaction_c.c` | 独占临时目录、UTF-8 文件名；取消、回调错误或压缩/解压超限都保护旧目标，可立即重试。输出见 `file_transaction.expected.txt`，成功/失败均清理自身资源。 |
++| `release/win_x64/examples/extlibs/compression/lzma.xl` | 标准库综合示例：内存、分块对象、串联成员、级别、限额和文件。 |
+@@ -12,4 +12,4 @@
+-./release/xl.exe run release/extlibs/lzma/examples/basic.xl
+-./release/xl.exe run release/extlibs/lzma/examples/basic_c.c
+-./release/xl.exe run release/extlibs/lzma/examples/file_transaction.xl
+-./release/xl.exe run release/extlibs/lzma/examples/file_transaction_c.c
++./release/win_x64/xl.exe run release/win_x64/extlibs/lzma/examples/basic.xl
++./release/win_x64/xl.exe run release/win_x64/extlibs/lzma/examples/basic_c.c
++./release/win_x64/xl.exe run release/win_x64/extlibs/lzma/examples/file_transaction.xl
++./release/win_x64/xl.exe run release/win_x64/extlibs/lzma/examples/file_transaction_c.c
+@@ -18 +18 @@
+-Linux 对应使用 `./release/xl`。四份源码也可直接 `xl build <源码> -o <目标>`
++Linux 对应使用 `./release/linux_x64/xl` 和 `release/linux_x64/extlibs`。四份源码也可直接 `xl build <源码> -o <目标>`
+@@ -27 +27 @@ GCC 分离构建由 `../test/check.ps1` / `check.sh` 演示并自动与 XLang
+-文件例只演示普通取消/回调错误，不是双故障 OOM 验收替代品。打开态
++文件例演示普通取消、回调错误和输入超限，不是双故障 OOM 验收替代品。打开态
+diff --git a/extlibs/lzma/README.md b/extlibs/lzma/README.md
+--- a/extlibs/lzma/README.md
++++ b/extlibs/lzma/README.md
+@@ -2,0 +3,8 @@
++## Reader 输入配额（2026-12-04）
++
++编码和解码从当前游标开始按剩余 `maxInput` 读取。达到配额后只探测 EOF，
++不写 Writer；若还有字节，返回原有输入超限错误，首个额外字节可以从
++同一 Reader 取回。XZ padding 也计入配额，编码的长度提示不会替代 EOF 检查。
++真实读取错误保留首因，超限不发最终进度。借用 Writer 已收到的输出不能
++撤回；双语文件事务范例验证失败不覆盖旧目标，正常限额下可立即重试。
++
+diff --git a/extlibs/lzma/test/check.ps1 b/extlibs/lzma/test/check.ps1
+--- a/extlibs/lzma/test/check.ps1
++++ b/extlibs/lzma/test/check.ps1
+@@ -20,0 +21 @@ $inputs = @('release/win_x64/xl.exe', 'release/win_x64/xl.dll', 'release/win_x64
++    'test/support/extlib_codec_reader_budget.h',
+diff --git a/extlibs/lzma/test/check.sh b/extlibs/lzma/test/check.sh
+--- a/extlibs/lzma/test/check.sh
++++ b/extlibs/lzma/test/check.sh
+@@ -15,0 +16 @@ input_paths() {
++        test/support/extlib_codec_reader_budget.h \
+diff --git a/extlibs/lzma/test/test_lzma.c b/extlibs/lzma/test/test_lzma.c
+--- a/extlibs/lzma/test/test_lzma.c
++++ b/extlibs/lzma/test/test_lzma.c
+@@ -476,0 +477,94 @@ static int test_reader_metadata(xbytesview wire, xbytesview plain)
++/* Size 是提示，不是对后续数据长度的承诺。用非零起点验证相对配额。 */
++typedef struct { metadata_reader Source; uint64 End; size_t Limit; } budget_hint_reader;
++
++static bool budget_hint_size(ptr user, uint64* size)
++{
++    budget_hint_reader* state = user;
++    ++state->Source.queries;
++    *size = state->End;
++    return true;
++}
++
++static bool budget_hint_progress(const xrtprogress* event, ptr user)
++{
++    budget_hint_reader* state = user;
++    if (event->iFlags & XRT_PROGRESS_FINAL) state->Source.final = true;
++    return (event->iFlags & XRT_PROGRESS_TOTAL_KNOWN) && event->iTotalInputBytes == state->End - 1 &&
++        event->iInputBytes <= state->Limit;
++}
++
++static int test_reader_budget_hint(xbytesview wire, xbytesview plain)
++{
++    unsigned cases = 0, failures = 0;
++    for (unsigned decode = 0; decode < 2; ++decode) {
++        xbytesview payload = decode ? wire : plain;
++        uint8 data[160] = {0xff};
++        CHECK(payload.Size + 5 <= sizeof(data));
++        memcpy(data + 1, payload.Data, payload.Size);
++        /* 解码的额外字节是合法 XZ padding，也必须计入输入配额。 */
++        for (unsigned mode = 0; mode < 3; ++mode) {
++            bool excess = mode != 0;
++            for (unsigned notify = 0; notify < 2; ++notify) {
++                const size_t available = 1 + payload.Size + (excess ? 4 : 0);
++                budget_hint_reader state = {
++                    .Source = {.bytes = {data, available}, .pos = 1},
++                    .End = mode == 2 ? 1 + payload.Size : available,
++                    .Limit = payload.Size
++                };
++                const xreaderops ops = {metadata_read, metadata_seek, metadata_tell, budget_hint_size, NULL};
++                xreader* reader = xrtReaderCreate(&ops, &state);
++                xbuffer* output = xrtBufferCreate();
++                xwriter* writer = xrtWriterFromBuffer(output);
++                xrtlzmaoptions options;
++                xrtlzmaerror error;
++                CHECK(reader && output && writer);
++                xrtLzmaOptionsInit(&options);
++                options.tLimits.iMaxInputBytes = state.Limit;
++                xrtprogressproc progress = notify ? budget_hint_progress : NULL;
++                bool ok = decode ? xrtLzmaDecompressStream(reader, writer, &options, progress, &state, &error) :
++                    xrtLzmaCompressStream(reader, writer, &options, progress, &state, &error);
++                bool matches = ok == !excess && xrtGetError() == NULL &&
++                    state.Source.queries == ((!decode || notify) ? 2u : 0u) &&
++                    state.Source.final == (!excess && notify);
++                if (excess) {
++                    matches = matches && error.iCode == XRT_LZMA_ERROR_LIMIT &&
++                        error.iInputOffset == state.Limit && state.Source.pos == state.Limit + 2;
++                    uint8 next = 0xff;
++                    size_t count = 0;
++                    unsigned reads = state.Source.reads;
++                    xrtClearError();
++                    bool replayed = xrtReaderRead(reader, &next, 1, &count) && count == 1 &&
++                        next == 0 && state.Source.reads == reads;
++                    matches = matches && replayed;
++                } else {
++                    matches = matches && error.iCode == XRT_LZMA_OK && state.Source.pos == available;
++                }
++                if (!matches) {
++                    fprintf(stderr, "lzma budget hint decode=%u mode=%u notify=%u pos=%zu code=%d\n",
++                        decode, mode, notify, state.Source.pos, error.iCode);
++                    ++failures;
++                }
++                ++cases;
++                xrtClearError();
++                CHECK(xrtReaderDestroy(reader) && xrtWriterDestroy(writer));
++                xrtBufferDestroy(output);
++            }
++        }
++    }
++    printf("lzma reader budget hints: %u cases, %u failures\n", cases, failures);
++    return failures != 0;
++}
++
++#ifdef NDEBUG
++#undef NDEBUG
++#endif
++#include <assert.h>
++#define BUDGET_NAME "lzma"
++#define BUDGET_API(name) xrtLzma##name
++#define BUDGET_OPTIONS xrtlzmaoptions
++#define BUDGET_ERROR xrtlzmaerror
++#define BUDGET_LIMIT XRT_LZMA_ERROR_LIMIT
++#define BUDGET_PROBE_ERROR XRT_LZMA_ERROR_IO
++#define BUDGET_LIMIT_SNAPSHOT_ONLY
++#include "../../../../../test/support/extlib_codec_reader_budget.h"
++
+@@ -497,0 +592 @@ int main(void)
++    int budgetResult = test_reader_budget_hint(frame, (xbytesview){input, sizeof(input)});
+@@ -535 +630 @@ int main(void)
+-    return 0;
++    return reader_budgets() | budgetResult;
+diff --git a/extlibs/lzma/xrt_lzma_common.c b/extlibs/lzma/xrt_lzma_common.c
+--- a/extlibs/lzma/xrt_lzma_common.c
++++ b/extlibs/lzma/xrt_lzma_common.c
+@@ -92,0 +93,32 @@ bool xlzmaReaderRemaining(xreader* pReader, uint64* pTotal, bool* pKnown,
++/* SDK 的零字节请求不读流；只有正长度请求耗尽配额时才探测 EOF。 */
++bool xlzmaReadInput(xreader* pReader, xwriter* pWriter, void* pData, size_t* pSize,
++	uint64 iLimit, uint64 iInput, uint64 iOutput, xrtlzmaerror* pError)
++{
++	size_t iRequest = *pSize;
++	*pSize = 0u;
++	if ( iRequest == 0u ) { return true; }
++	uint64 iRemaining = (iLimit != 0u ? iLimit : UINT64_MAX) - iInput;
++	if ( iRemaining < iRequest ) { iRequest = (size_t)iRemaining; }
++	if ( iRequest != 0u ) {
++		if ( xrtReaderRead(pReader, pData, iRequest, pSize) ) { return true; }
++	} else {
++		/* 探测不写 Writer；超出的首字节仍可从原 Reader 读取。 */
++		if ( xrtReaderCopyLimit(pReader, pWriter, 0u, NULL) ) { return true; }
++		const xerror* pCause = xrtGetError();
++		const char* sOperation = xrtErrorOperation(pCause);
++		if ( xrtErrorKind(pCause) == XERR_RANGE &&
++			 xrtErrorFind(pCause, "xrt.io", XIO_ERROR_LIMIT) == pCause &&
++			 sOperation != NULL && strcmp(sOperation, "copy-limit") == 0 ) {
++			xrtClearError();
++			xlzmaSetError(pError, XRT_LZMA_ERROR_LIMIT, 0, iInput, iOutput,
++				"lzma input exceeds maxInput limit");
++			return false;
++		}
++	}
++	const xerror* pCause = xrtGetError();
++	const char* sMessage = xrtErrorMessage(pCause);
++	xlzmaSetError(pError, xlzmaStreamErrorCode(), xrtErrorCode(pCause),
++		iInput, iOutput, sMessage ? sMessage : "cannot read lzma input stream");
++	return false;
++}
++
+diff --git a/extlibs/lzma/xrt_lzma_decode.c b/extlibs/lzma/xrt_lzma_decode.c
+--- a/extlibs/lzma/xrt_lzma_decode.c
++++ b/extlibs/lzma/xrt_lzma_decode.c
+@@ -290,5 +290,4 @@ XRT_API bool xrtLzmaDecompressStream(xreader* pReader, xwriter* pWriter,
+-		size_t iRead = 0u;
+-		if ( !xrtReaderRead(pReader, Input, sizeof(Input), &iRead) ) {
+-			xlzmaSetError(&pDecoder->Error, xlzmaStreamErrorCode(), 0,
+-				pDecoder->InputBytes, pDecoder->OutputBytes,
+-				"cannot read lzma input stream");
++		size_t iRead = sizeof(Input);
++		if ( !xlzmaReadInput(pReader, pWriter, Input, &iRead,
++			pDecoder->Options.tLimits.iMaxInputBytes, pDecoder->InputBytes,
++			pDecoder->OutputBytes, &pDecoder->Error) ) {
+diff --git a/extlibs/lzma/xrt_lzma_encode.c b/extlibs/lzma/xrt_lzma_encode.c
+--- a/extlibs/lzma/xrt_lzma_encode.c
++++ b/extlibs/lzma/xrt_lzma_encode.c
+@@ -9,0 +10 @@ typedef struct {
++	xwriter* Writer;
+@@ -36,15 +37,2 @@ static SRes xlzmaRead(ISeqInStreamPtr pStream, void* pData, size_t* pSize)
+-	size_t iRequest = *pSize;
+-	size_t iRead = 0u;
+-	uint64 iLimit = pInput->Limits->iMaxInputBytes;
+-	if ( iLimit != 0u && pInput->InputBytes <= iLimit &&
+-		(uint64)iRequest > iLimit - pInput->InputBytes ) {
+-		iRequest = (size_t)(iLimit - pInput->InputBytes + 1u);
+-	}
+-	if ( !xrtReaderRead(pInput->Reader, pData, iRequest, &iRead) ) {
+-		xlzmaSetError(pInput->Error, xlzmaStreamErrorCode(), SZ_ERROR_READ,
+-			pInput->InputBytes, 0u, "cannot read lzma input stream");
+-		return SZ_ERROR_READ;
+-	}
+-	if ( xlzmaAddOverLimit(pInput->InputBytes, iRead, iLimit) ) {
+-		xlzmaSetError(pInput->Error, XRT_LZMA_ERROR_LIMIT, 0,
+-			pInput->InputBytes, 0u, "lzma input exceeds maxInput limit");
++	if ( !xlzmaReadInput(pInput->Reader, pInput->Writer, pData, pSize,
++		pInput->Limits->iMaxInputBytes, pInput->InputBytes, 0u, pInput->Error) ) {
+@@ -53,2 +41 @@ static SRes xlzmaRead(ISeqInStreamPtr pStream, void* pData, size_t* pSize)
+-	pInput->InputBytes += iRead;
+-	*pSize = iRead;
++	pInput->InputBytes += *pSize;
+@@ -120,0 +108 @@ XRT_API bool xrtLzmaCompressStream(xreader* pReader, xwriter* pWriter,
++	Input.Writer = pWriter;
+diff --git a/extlibs/lzma/xrt_lzma_internal.h b/extlibs/lzma/xrt_lzma_internal.h
+--- a/extlibs/lzma/xrt_lzma_internal.h
++++ b/extlibs/lzma/xrt_lzma_internal.h
+@@ -16,0 +17,2 @@ bool xlzmaReaderRemaining(xreader* pReader, uint64* pTotal, bool* pKnown,
++bool xlzmaReadInput(xreader* pReader, xwriter* pWriter, void* pData, size_t* pSize,
++	uint64 iLimit, uint64 iInput, uint64 iOutput, xrtlzmaerror* pError);
