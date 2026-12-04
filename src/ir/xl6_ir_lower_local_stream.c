@@ -101,10 +101,10 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
                 if (!operands[parameter]) return 0;
             } else {
                 XL6_IrLocalStreamCall factory;
-                const bool xidExpression = expression && (expression->kind == XL6_IR_NODE_CONDITIONAL ||
+                const bool podExpression = expression && (expression->kind == XL6_IR_NODE_CONDITIONAL ||
                     (expression->kind == XL6_IR_NODE_BINARY &&
                      (expression->opcode == XL6_IR_OPCODE_NULL_COALESCE || expression->sourceKind == XL6_AST_TYPE_AS)));
-                if ((xidExpression ? !xl6IrLocalTemporaryFactory(ctx->module, binding->expression, &factory) :
+                if ((podExpression ? !xl6IrLocalTemporaryFactory(ctx->module, binding->expression, &factory) :
                      !xl6IrLocalStreamCallGet(ctx->module, binding->expression, &factory)) ||
                     !(operands[parameter] = xl6IrLowerLocalOwnerTemporary(ctx, binding->expression, &factory))) return 0;
             }
@@ -177,12 +177,12 @@ static XL6_IrValueId xl6IrLowerLocalOwnerTemporary(
         XL6_IrNodeId operand;
         if (xl6IrLocalXidOptionalSyntaxGet(ctx->module, origin, &operand)) {
             const XL6_IrTypeId type = xl6IrTypeInternLocalStream(ctx->module, XL6_IR_TYPE_LOCAL_XID_OPTIONAL);
-            const XL6_IrValueId value = operand ? xl6IrLowerLocalXidOperand(ctx, operand, XL6_IR_TYPE_LOCAL_XID) : 0;
+            const XL6_IrValueId value = operand ? xl6IrLowerLocalPodOperand(ctx, operand, XL6_IR_TYPE_LOCAL_XID) : 0;
             return type && (!operand || value) ? xl6IrLowerEmitRuntimeCall(
                 ctx, origin, type, XL6_IR_RUNTIME_LOCAL_XID_SYNTAX, operand ? &value : NULL, operand != 0) : 0;
         }
-        operand = xl6IrLocalXidAliasOperand(ctx->module, origin);
-        if (operand) return xl6IrLowerLocalXidOperand(ctx, operand, factory->ownerKind);
+        operand = xl6IrLocalPodAliasOperand(ctx->module, origin);
+        if (operand) return xl6IrLowerLocalPodOperand(ctx, operand, factory->ownerKind);
         const XL6_IrNode* node = xl6IrNodeGet(ctx->module, origin);
         if (node->kind == XL6_IR_NODE_CONDITIONAL) {
             const XL6_IrTypeId type = xl6IrTypeInternLocalStream(ctx->module, factory->ownerKind);
@@ -244,7 +244,7 @@ static int xl6IrLowerLocalStreamDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeI
     return 1;
 }
 
-static XL6_IrValueId xl6IrLowerLocalXidOperand(XL6_IrLowerContext* ctx, XL6_IrNodeId id, XL6_IrTypeKind kind)
+static XL6_IrValueId xl6IrLowerLocalPodOperand(XL6_IrLowerContext* ctx, XL6_IrNodeId id, XL6_IrTypeKind kind)
 {
     const XL6_IrNode* node = xl6IrNodeGet(ctx->module, id);
     if (!node) return 0;
@@ -268,12 +268,12 @@ static XL6_IrValueId xl6IrLowerLocalXidCoalesce(XL6_IrLowerContext* ctx, XL6_IrN
     const bool leftNull = leftNode->sourceKind == XL6_AST_NULL;
     const bool rightNull = rightNode->sourceKind == XL6_AST_NULL;
     if (leftNull || rightNull) {
-        const XL6_IrValueId selected = xl6IrLowerLocalXidOperand(ctx, inputs[leftNull ? 1 : 0], kind);
+        const XL6_IrValueId selected = xl6IrLowerLocalPodOperand(ctx, inputs[leftNull ? 1 : 0], kind);
         const XL6_SymbolId result = selected ? xl6IrLowerNewTempStorage(ctx, type, id) : 0;
         return result && xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, type, result, &selected, 1, NULL) ?
             xl6IrLowerReadJoinStorage(ctx, id, type, result) : 0;
     }
-    const XL6_IrValueId left = xl6IrLowerLocalXidOperand(ctx, inputs[0], XL6_IR_TYPE_LOCAL_XID_OPTIONAL);
+    const XL6_IrValueId left = xl6IrLowerLocalPodOperand(ctx, inputs[0], XL6_IR_TYPE_LOCAL_XID_OPTIONAL);
     const XL6_IrTypeId boolType = xl6IrLowerFindTypeByCAbi(ctx->module, XL6_IR_C_ABI_BOOL);
     const XL6_IrValueId absent = left && boolType ? xl6IrLowerEmitRuntimeCall(
         ctx, id, boolType, XL6_IR_RUNTIME_LOCAL_XID_SYNTAX, &left, 1) : 0;
@@ -294,7 +294,7 @@ static XL6_IrValueId xl6IrLowerLocalXidCoalesce(XL6_IrLowerContext* ctx, XL6_IrN
         !xl6IrLowerEmitJump(ctx, id, mergeBlock)) return 0;
 
     xl6IrLowerEnterBlock(ctx, fallbackBlock);
-    const XL6_IrValueId fallback = xl6IrLowerLocalXidOperand(ctx, inputs[1], kind);
+    const XL6_IrValueId fallback = xl6IrLowerLocalPodOperand(ctx, inputs[1], kind);
     if (!fallback || !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, type, result, &fallback, 1, NULL) ||
         !xl6IrLowerEmitJump(ctx, id, mergeBlock)) return 0;
 

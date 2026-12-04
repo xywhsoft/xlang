@@ -963,6 +963,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "net_address_flow"
+        Source = "test\cases\stdlib_net_address_flow_trim.xl"
+        Required = @("XRT_MODULE_NET")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_NET_DNS", "XRT_MODULE_NET_SOCKET", "XRT_MODULE_NET_INTERFACE", "XRT_MODULE_NET_ENGINE")
+        RequiredGeneratedC = @("xnetaddr v", "xl6NetAddressParseRaw(v", "xl6NetAddressEndpointRaw(v", "xrtNetAddrSameIP(&v", ".Scope", ".Port", "if (v")
+        ForbiddenGeneratedC = @("xrtValue", "xl6NetAddressParseV1(", "xl6NetAddressDestroyV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "net_address_private"
         Source = "test\cases\stdlib_net_address_private_trim.xl"
         Required = @("XRT_MODULE_NET")

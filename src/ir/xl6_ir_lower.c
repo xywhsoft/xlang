@@ -8556,7 +8556,7 @@ static XL6_IrValueId xl6IrLowerNominalCast(
     return result;
 }
 
-static XL6_IrValueId xl6IrLowerLocalXidOperand(XL6_IrLowerContext*, XL6_IrNodeId, XL6_IrTypeKind);
+static XL6_IrValueId xl6IrLowerLocalPodOperand(XL6_IrLowerContext*, XL6_IrNodeId, XL6_IrTypeKind);
 
 static XL6_IrValueId xl6IrLowerNominalNullableUnwrapCast(
     XL6_IrLowerContext* ctx, XL6_IrNodeId id, const XL6_IrNode* node, XL6_IrNodeId privateOperand)
@@ -8609,7 +8609,7 @@ static XL6_IrValueId xl6IrLowerNominalNullableUnwrapCast(
         return XL6_IR_VALUE_INVALID;
     }
     source = privateOperand ?
-        xl6IrLowerLocalXidOperand(ctx, privateOperand, XL6_IR_TYPE_LOCAL_XID_OPTIONAL) :
+        xl6IrLowerLocalPodOperand(ctx, privateOperand, XL6_IR_TYPE_LOCAL_XID_OPTIONAL) :
         sourceNode->kind == XL6_IR_NODE_NAME &&
              sourceNode->type != XL6_IR_TYPE_INVALID &&
              sourceNode->type != sourceNode->storageType
@@ -24398,10 +24398,10 @@ static XL6_IrValueId xl6IrLowerNullableCoalesce(
     return joined && (!native || xl6IrLowerCompleteEvaluationBorrows(ctx,id,nativeFirst,&joined)) ? joined : XL6_IR_VALUE_INVALID;
 }
 
-static XL6_IrValueId xl6IrLowerLocalXidConditionalArm(XL6_IrLowerContext* ctx,
+static XL6_IrValueId xl6IrLowerLocalPodConditionalArm(XL6_IrLowerContext* ctx,
     XL6_IrNodeId arm, XL6_IrTypeId target, XL6_IrTypeKind resultKind, XL6_IrTypeKind armKind)
 {
-    const XL6_IrValueId value = armKind ? xl6IrLowerLocalXidOperand(ctx, arm, armKind) : 0;
+    const XL6_IrValueId value = armKind ? xl6IrLowerLocalPodOperand(ctx, arm, armKind) : 0;
     if (armKind == resultKind) return value;
     return (value || !armKind) ? xl6IrLowerEmitRuntimeCall(ctx, arm, target,
         XL6_IR_RUNTIME_LOCAL_XID_SYNTAX, armKind ? &value : NULL, armKind != XL6_IR_TYPE_INVALID) : 0;
@@ -24431,12 +24431,11 @@ static XL6_IrValueId xl6IrLowerConditionalAsType(
         return XL6_IR_VALUE_INVALID;
     }
     const XL6_IrType* target = xl6IrTypeGet(&ctx->module->types, targetType);
-    const XL6_IrTypeKind privateResult = target->kind == XL6_IR_TYPE_LOCAL_XID ||
-        target->kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL ? target->kind : XL6_IR_TYPE_INVALID;
+    const XL6_IrTypeKind privateResult = xl6IrLocalOwnerIsPod(target->kind) ? target->kind : XL6_IR_TYPE_INVALID;
     XL6_IrNodeId arms[2];
     XL6_IrTypeKind armKinds[2];
     if (privateResult &&
-        xl6IrLocalXidConditionalKind(ctx->module, origin, arms, armKinds) != privateResult)
+        xl6IrLocalPodConditionalKind(ctx->module, origin, arms, armKinds) != privateResult)
         return XL6_IR_VALUE_INVALID;
     conditionId = ctx->module->children[source->firstChild];
     conditionNode = xl6IrNodeGet(ctx->module, conditionId);
@@ -24466,7 +24465,7 @@ static XL6_IrValueId xl6IrLowerConditionalAsType(
     for (size_t arm = 0; arm < 2; ++arm) {
         xl6IrLowerEnterBlock(ctx, entries[arm]);
         if (privateResult)
-            value = xl6IrLowerLocalXidConditionalArm(ctx, arms[arm], targetType, privateResult, armKinds[arm]);
+            value = xl6IrLowerLocalPodConditionalArm(ctx, arms[arm], targetType, privateResult, armKinds[arm]);
         else {
             const XL6_IrNodeId branchId = ctx->module->children[source->firstChild + 1 + arm];
             const XL6_IrNode* branchNode = xl6IrNodeGet(ctx->module, branchId);

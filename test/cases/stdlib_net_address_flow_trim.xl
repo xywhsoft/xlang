@@ -1,0 +1,50 @@
+int trace = 0
+func choose(int digit, bool value) as bool
+    trace = trace * 10 + digit
+    return value
+end
+
+func text(int digit, string value) as string
+    trace = trace * 10 + digit
+    return value
+end
+
+auto v4 = NetAddress.parse("127.0.0.1", 12)
+auto aliasV4 = v4
+auto v6 = NetAddress.parseEndpoint("[fe80::1%4294967295]:65535")
+auto aliasV6 = v6
+assert aliasV4.port == 12 and aliasV4.equals(v4)
+assert aliasV6.family == 6 and aliasV6.scope == 4294967295 and aliasV6.port == 65535
+
+// Normalize only the selected address. Its aliases preserve the original value.
+auto chosen = choose(1, false) ? NetAddress.parse(text(9, "invalid")) : aliasV6.withPort(42)
+assert chosen.port == 42 and chosen.scope == 4294967295 and chosen.sameIP(aliasV6)
+assert chosen.endpointText() == "[fe80::1%4294967295]:42" and aliasV6.port == 65535
+assert trace == 1
+
+auto nested = choose(2, true) ? (choose(3, true) ? aliasV4 : aliasV6) : NetAddress.parse(text(9, "invalid"))
+assert nested.equals(aliasV4) and trace == 123
+assert v4.equals(choose(4, true) ? nested : NetAddress.parse(text(9, "invalid")))
+assert trace == 1234
+
+// A snapshot remains valid after its conditional receiver is gone.
+bytes snapshot = (choose(5, false) ? aliasV6 : nested).bytes()
+assert snapshot == b"\x7f\0\0\x01" and trace == 12345
+
+bool rejected = false
+try
+    auto invalid = choose(6, true) ? NetAddress.parse(text(7, "invalid")) : aliasV6
+    assert invalid.isLoopback
+catch ValueError
+    rejected = true
+end
+assert rejected and trace == 1234567
+
+bool overflow = false
+try
+    auto invalid = choose(8, false) ? aliasV4 : NetAddress.parse("127.0.0.1", 65536)
+    assert invalid.isLoopback
+catch RangeError
+    overflow = true
+end
+assert overflow and trace == 12345678

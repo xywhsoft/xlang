@@ -230,64 +230,12 @@ static bool xl6IrLocalXidLiteralNull(const XL6_IrNode* node)
     return node && node->sourceKind == XL6_AST_NULL && !node->childCount;
 }
 
-XL6_IrNodeId xl6IrLocalXidAliasOperand(const XL6_IrModule* module, XL6_IrNodeId origin)
-{
-    const XL6_IrNode* node = xl6IrNodeGet(module, origin);
-    if (!node || node->kind != XL6_IR_NODE_VALUE_DECL) return 0;
-    const XL6_IrTypeKind kind = xl6IrLocalStreamClass(module, node->storageType);
-    if (kind != XL6_IR_TYPE_LOCAL_XID && kind != XL6_IR_TYPE_LOCAL_XID_OPTIONAL) return 0;
-    const XL6_IrValueInitializer* init = xl6IrValueInitializerGet(module, origin);
-    if (!init || init->type != node->storageType || init->abi != XL6_IR_INITIALIZER_EXPLICIT ||
-        init->errorAbi != XL6_IR_ERROR_ABI_NO_RAISE || init->runtimeOp != XL6_IR_RUNTIME_NONE ||
-        init->scalarConversionAbi != XL6_IR_SCALAR_CONVERSION_INVALID) return 0;
-    const XL6_IrNode* value = xl6IrNodeGet(module, init->expression);
-    return value && value->kind == XL6_IR_NODE_NAME &&
-        xl6IrNodeMaterializedValueType(module, value) == init->type ? init->expression : 0;
-}
-
-XL6_IrTypeKind xl6IrLocalXidConditionalKind(const XL6_IrModule* module, XL6_IrNodeId origin,
-    XL6_IrNodeId arms[2], XL6_IrTypeKind kinds[2])
-{
-    const XL6_IrNode* node = xl6IrNodeGet(module, origin);
-    if (!node || node->kind != XL6_IR_NODE_CONDITIONAL || node->sourceKind != XL6_AST_CONDITIONAL ||
-        node->childCount != 3 || !xl6IrLocalReadSpanSyncContext(module, origin)) return XL6_IR_TYPE_INVALID;
-    arms[0] = xl6IrLocalStreamChild(module, node, 1);
-    arms[1] = xl6IrLocalStreamChild(module, node, 2);
-    const XL6_IrNode* values[2] = {xl6IrNodeGet(module, arms[0]), xl6IrNodeGet(module, arms[1])};
-    if (!values[0] || !values[1]) return XL6_IR_TYPE_INVALID;
-    XL6_IrTypeId result = node->storageType;
-    XL6_IrTypeKind kind = xl6IrLocalStreamClass(module, result);
-    if (kind != XL6_IR_TYPE_LOCAL_XID && kind != XL6_IR_TYPE_LOCAL_XID_OPTIONAL) {
-        /* A conditional of two null literals receives its nullable type
-         * from its exact variable initializer. It still evaluates the condition. */
-        const XL6_IrValueInitializer* init = xl6IrValueInitializerGet(module, node->parent);
-        if (!init || init->expression != origin || init->abi != XL6_IR_INITIALIZER_EXPLICIT ||
-            init->runtimeOp != XL6_IR_RUNTIME_NONE || init->errorAbi != XL6_IR_ERROR_ABI_NO_RAISE ||
-            init->scalarConversionAbi != XL6_IR_SCALAR_CONVERSION_INVALID || !xl6IrLocalXidLiteralNull(values[0]) || !xl6IrLocalXidLiteralNull(values[1]) ||
-            xl6IrLocalStreamClass(module, init->type) != XL6_IR_TYPE_LOCAL_XID_OPTIONAL)
-            return XL6_IR_TYPE_INVALID;
-        result = init->type;
-        kind = XL6_IR_TYPE_LOCAL_XID_OPTIONAL;
-    }
-    const XL6_IrTypeId element = kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL ?
-        xl6IrTypeGet(&module->types, result)->params[0] : result;
-    for (size_t i = 0; i < 2; ++i) {
-        const XL6_IrTypeId observed = xl6IrNodeMaterializedValueType(module, values[i]);
-        if (observed == result) kinds[i] = kind;
-        else if (observed == element) kinds[i] = XL6_IR_TYPE_LOCAL_XID;
-        else if (kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL && xl6IrLocalXidLiteralNull(values[i]))
-            kinds[i] = XL6_IR_TYPE_INVALID;
-        else return XL6_IR_TYPE_INVALID;
-    }
-    return kind;
-}
-
 static XL6_IrLocalXidSyntax xl6IrLocalXidConditionalArmSyntax(const XL6_IrModule* module, XL6_IrNodeId origin)
 {
     const XL6_IrNode* node = xl6IrNodeGet(module, origin);
     XL6_IrNodeId arms[2];
     XL6_IrTypeKind kinds[2];
-    if (!node || xl6IrLocalXidConditionalKind(module, node->parent, arms, kinds) != XL6_IR_TYPE_LOCAL_XID_OPTIONAL)
+    if (!node || xl6IrLocalPodConditionalKind(module, node->parent, arms, kinds) != XL6_IR_TYPE_LOCAL_XID_OPTIONAL)
         return XL6_IR_LOCAL_XID_SYNTAX_NONE;
     for (size_t i = 0; i < 2; ++i) {
         if (arms[i] != origin) continue;
