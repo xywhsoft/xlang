@@ -12,6 +12,7 @@ import tempfile
 
 # 元组为 XL、C；相对路径以包的 examples 或发布目录的 examples 开头。
 EXAMPLES = {
+    "barcode": ("examples/extlibs/graphics/barcode.xl", "barcode.c"),
     "color": ("theme.xl", "theme_c.c"),
     "css": ("audit.xl", "audit_c.c"),
     "gettext": ("layout.xl", "layout_c.c"),
@@ -22,8 +23,12 @@ EXAMPLES = {
     "crontab": ("examples/extlibs/system/crontab.xl", "crontab.c"),
     "floatEnv": ("examples/extlibs/system/floatEnv.xl", "float_env_c.c"),
     "fuzzy": ("examples/extlibs/data_format/fuzzy.xl", "fuzzy_c.c"),
+    "geohash": ("dateline.xl", "dateline_c.c"),
+    "langdetect": ("review_queue.xl", "review_queue_c.c"),
     "pinyin": ("search_keys.xl", "search_keys_c.c"),
+    "qr": ("examples/extlibs/graphics/qr.xl", "examples/extlibs/graphics/qr_c.c"),
     "slugify": ("examples/extlibs/data_format/slugify.xl", "slugify_c.c"),
+    "totp": ("examples/extlibs/crypto/totp.xl", "totp_c.c"),
     "units": ("examples/extlibs/data_format/units.xl", "units_c.c"),
 }
 

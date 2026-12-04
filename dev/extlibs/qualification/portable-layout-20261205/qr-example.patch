@@ -1,0 +1,8 @@
+diff --git a/qr_c.c b/qr_c.c
+--- a/qr_c.c
++++ b/qr_c.c
+@@ -1,2 +1,2 @@
+-#include "../../extlibs/qr/include/qr_native.h"
+-#include "../../extlibs/qr/qr_native.c"
++#include "../../../extlibs/qr/include/qr_native.h"
++#include "../../../extlibs/qr/qr_native.c"

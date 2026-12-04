@@ -1,0 +1,269 @@
+{
+  "schema": "xlang-extlib-release-materialization-1",
+  "date": "2026-12-05",
+  "platforms": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "scope": "Move five existing package gates and their paired examples to the active platform layout.",
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "packages": {
+    "geohash": {
+      "status": "G",
+      "WindowsOriginal": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/old-windows/geohash.log",
+        "bytes": 574,
+        "sha256": "9373bcf2d7b13961bf113d1567fd5fac4288f446e20dc0cfba14fda1014a96a9"
+      },
+      "linuxOriginal": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/old-linux/geohash.native.log",
+        "bytes": 1605,
+        "sha256": "ed7fd0a418c07ac00898842ba3fd6568350a9e1ded2d28d788084c7e9aced7a3"
+      },
+      "linuxGate": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/new-linux/geohash.log",
+        "bytes": 571,
+        "sha256": "d02f08f6b92e98dbca288eb169c4c4bc302a30c76b0e91326c8f5c1314048d68"
+      },
+      "patch": {
+        "path": "dev/extlibs/qualification/portable-layout-20261205/geohash.patch",
+        "bytes": 10203,
+        "sha256": "ca9fde0a2087363894a012378d03ce31c77443c46aa3cec0136141a0c5540dce"
+      },
+      "sourceArchive": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/delivery/geohash.zip",
+        "bytes": 35155,
+        "sha256": "2ceb1c85eec2549c882d52748ec8e3887e827046fe82848092f9036ef7df2ebe"
+      },
+      "website": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/delivery/site/extlibs/geohash.html",
+        "bytes": 3660,
+        "sha256": "75f33dd001aaa0c0e0ee515ebdebd6aa66fdc473ef17b0eb849941a7ac898477"
+      },
+      "portableExample": {
+        "path": "examples/extlibs/algo/geohash.xl",
+        "sha256": "d76386ab35be9726dcff90d1ac4400e41c6c4cdce1ddb198f26d7d064b985753"
+      },
+      "installedLinuxSmokePassed": true,
+      "changedFiles": [
+        "README.md",
+        "test/check.ps1",
+        "test/check.sh"
+      ]
+    },
+    "langdetect": {
+      "status": "G",
+      "WindowsOriginal": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/old-windows/langdetect.log",
+        "bytes": 578,
+        "sha256": "87efdff8f49c4274d5abebb3d8d0782795db38ac5becc0e0b7e0def9689be92a"
+      },
+      "linuxOriginal": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/old-linux/langdetect.native.log",
+        "bytes": 1515,
+        "sha256": "58b7dd371217195f3d85fedb096562c861a003d0a26b56f7a1c2567cc3c4fc28"
+      },
+      "linuxGate": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/final-linux/langdetect.log",
+        "bytes": 441,
+        "sha256": "e9349b341eb7eceab9c14338f72428697fcfae84917e4ca69096f6b6de07cb9c"
+      },
+      "patch": {
+        "path": "dev/extlibs/qualification/portable-layout-20261205/langdetect.patch",
+        "bytes": 17159,
+        "sha256": "4d87cf0f82711f7ea8eab45cf1850859a38f0ed8eaaa6c43317214b599975a78"
+      },
+      "sourceArchive": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/delivery/langdetect.zip",
+        "bytes": 36562,
+        "sha256": "1df2b72166c60574ba754ad9672e56e28fe77fa3407948d2ae9a3a614decf146"
+      },
+      "website": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/delivery/site/extlibs/langdetect.html",
+        "bytes": 4497,
+        "sha256": "9605a30656ecce8f105e47d835f1a9320b91cd2e4f6c082e1d89c0b506bbd46d"
+      },
+      "portableExample": {
+        "path": "examples/extlibs/data_format/langdetect.xl",
+        "sha256": "9682ff6d86287c42a5a6fa8b7adaab00eca44d7736e7deb9cf1857dc606340f3"
+      },
+      "installedLinuxSmokePassed": true,
+      "changedFiles": [
+        "docs/site.html",
+        "README.md",
+        "test/check.ps1",
+        "test/check.sh"
+      ]
+    },
+    "barcode": {
+      "status": "G",
+      "WindowsOriginal": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/old-windows/barcode.log",
+        "bytes": 1192,
+        "sha256": "798eeb32b0aad1a2e408616947e102bcb0ec2cc4c6136a78106adff01468cba0"
+      },
+      "linuxOriginal": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/old-linux/barcode.native.log",
+        "bytes": 804,
+        "sha256": "72fff50d170d20c2938a82b138b36beb1b14763e0a851e2c7e7fb6bfba2e26dc"
+      },
+      "linuxGate": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/final-linux/barcode.log",
+        "bytes": 309,
+        "sha256": "38ab71b329476b6ff69e538f08782236f13920e2265ca2105c07a2a90dea9fd3"
+      },
+      "patch": {
+        "path": "dev/extlibs/qualification/portable-layout-20261205/barcode.patch",
+        "bytes": 12980,
+        "sha256": "e6cb837eaba82fb92ef1d885f96c9266ccff72c6608629ae474e6af46a87b28f"
+      },
+      "sourceArchive": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/delivery/barcode.zip",
+        "bytes": 28713,
+        "sha256": "d155cf6b310e277d63b188d8cde43339c850c54cdcbbb5a949929ab089f2d503"
+      },
+      "website": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/delivery/site/extlibs/barcode.html",
+        "bytes": 3344,
+        "sha256": "6e4c12190347a0168c7d309a639013fa0380363b6b3ec8e6dab1f8f2f8a3c658"
+      },
+      "portableExample": {
+        "path": "examples/extlibs/graphics/barcode.xl",
+        "sha256": "20ca34af34ae19641a46fc683144623560e1ff730bf0930c22e3e1ef12792c0e"
+      },
+      "installedLinuxSmokePassed": true,
+      "changedFiles": [
+        "README.md",
+        "test/check_decode.py",
+        "test/check.py",
+        "test/check.sh"
+      ]
+    },
+    "totp": {
+      "status": "G",
+      "WindowsOriginal": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/old-windows/totp.log",
+        "bytes": 471,
+        "sha256": "4d0d79368ac1b1d4e4de630acf1ef67fa88d1dafe9b051236700d421234a3960"
+      },
+      "linuxOriginal": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/old-linux/totp.native.log",
+        "bytes": 711,
+        "sha256": "f58aa9157f35515b5a80f2e584111efcf20ec031fa951f12c38a73208dbaf2f7"
+      },
+      "linuxGate": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/final-linux/totp.log",
+        "bytes": 247,
+        "sha256": "398e4853cfb490aa43a139907ec74ec56de4e2191ff38b591375f3f8a3317002"
+      },
+      "patch": {
+        "path": "dev/extlibs/qualification/portable-layout-20261205/totp.patch",
+        "bytes": 13294,
+        "sha256": "3301ec166b13d0765f2bbea86a353509597993286beb816bb6cd25d7ed067a7e"
+      },
+      "sourceArchive": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/delivery/totp.zip",
+        "bytes": 25268,
+        "sha256": "8143682822bac0828e2ff74fde707b6956b1f833e12cae291af7db4e63c3960b"
+      },
+      "website": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/delivery/site/extlibs/totp.html",
+        "bytes": 3313,
+        "sha256": "b9c95cdab76640dd8ff2135e98fac4fdad00c5cc661b16a2aba7eb591495b77c"
+      },
+      "portableExample": {
+        "path": "examples/extlibs/crypto/totp.xl",
+        "sha256": "84dde9f16ecba2eb21c00cb576d4fd821d85f4a9bd75db98d8f39759ab91de58"
+      },
+      "installedLinuxSmokePassed": true,
+      "changedFiles": [
+        "README.md",
+        "test/check.ps1",
+        "test/check.sh"
+      ]
+    },
+    "qr": {
+      "status": "G",
+      "WindowsOriginal": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/old-windows/qr.log",
+        "bytes": 413,
+        "sha256": "1144cc71fe2a9f5abd490cfa9583ac77a54ad29c305a4f57602f954618d4fd87"
+      },
+      "linuxOriginal": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/old-linux/qr.native.log",
+        "bytes": 108,
+        "sha256": "81c3d068f77678f7f99830d2e0138c41a141ba4ac8b265dd52ac7de5bccdd52b"
+      },
+      "linuxGate": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/final-linux/qr.log",
+        "bytes": 80,
+        "sha256": "6f3597c2e2c893c843c5288abd03d0a9b2a395f0eff8bf858a244981112f9194"
+      },
+      "patch": {
+        "path": "dev/extlibs/qualification/portable-layout-20261205/qr.patch",
+        "bytes": 8410,
+        "sha256": "1f418138817348ed4c36949da080db99b4136faaa6128a96fd95525bc39d2696"
+      },
+      "sourceArchive": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/delivery/qr.zip",
+        "bytes": 28531,
+        "sha256": "830782f92bf735a798a37c556ee49abf882a45b6d400e10239b3a3bd8629d31c"
+      },
+      "website": {
+        "path": "F:/xlang-validation/portable-extlibs-layout-20261205/delivery/site/extlibs/qr.html",
+        "bytes": 2895,
+        "sha256": "7ab1dad2212e43455e0de5803abe1ba6366b3d10cdb91d9e31a6a475c5893081"
+      },
+      "portableExample": {
+        "path": "examples/extlibs/graphics/qr.xl",
+        "sha256": "a9a9fd5fec38e910f23dc032df406aace67ea35a86010a333aeef3bda6e8f486"
+      },
+      "installedLinuxSmokePassed": true,
+      "changedFiles": [
+        "docs/site.html",
+        "README.md",
+        "test/check_decode.py",
+        "test/check.ps1",
+        "test/check.sh"
+      ]
+    }
+  },
+  "windows": {
+    "path": "F:/xlang-validation/portable-extlibs-layout-20261205/windows-final-results.json",
+    "bytes": 10652,
+    "sha256": "4dfd18b46e77535ea5381a0918a3043001b95cf122e516ed9a042c3e49c07ee6"
+  },
+  "independentDecoder": {
+    "path": "F:/xlang-validation/portable-extlibs-layout-20261205/windows-decode.json",
+    "bytes": 613,
+    "sha256": "eb30d372a804d56233b6435341a9276bb80f4d72e86d8de4f56d201c09d1081c"
+  },
+  "linuxFinalInputs": {
+    "path": "F:/xlang-validation/portable-extlibs-layout-20261205/linux.final.before.sha256",
+    "bytes": 284462,
+    "sha256": "ff6d514eb88852dd826a3af430212084d0354aec3f763c2adb72b1c3e3b32a6b"
+  },
+  "linuxPriorInputs": {
+    "path": "F:/xlang-validation/portable-extlibs-layout-20261205/linux.before.sha256",
+    "bytes": 284462,
+    "sha256": "53143846dc1a25956d4b1087c08e6fe7d61d1254c8ac88dab235331ee102dfa0"
+  },
+  "installedLinuxExamples": {
+    "path": "F:/xlang-validation/portable-extlibs-layout-20261205/installed-examples.json",
+    "bytes": 14523,
+    "sha256": "c36f32dc396e27a3d4fa52608312c6d81d0534b1d70d810d6afd19cb650a1029"
+  },
+  "installedWindowsQrParity": {
+    "path": "F:/xlang-validation/portable-extlibs-layout-20261205/windows-live-qr.json",
+    "bytes": 371,
+    "sha256": "9c816ab4d3cb2b4fc97f5b66d00eef277663bb00d749f52bcad13be80f2f9a6e"
+  },
+  "qrExamplePatch": {
+    "path": "dev/extlibs/qualification/portable-layout-20261205/qr-example.patch",
+    "bytes": 257,
+    "sha256": "ea309f7a4dd20e7af9bd30d08fc6023a11c1414e094fe9fcb6e8729eb9ead607"
+  }
+}

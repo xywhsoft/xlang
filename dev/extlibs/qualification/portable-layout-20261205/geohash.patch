@@ -1,0 +1,102 @@
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,2 @@
++包级门禁使用 `release/win_x64` 和 `release/linux_x64` 各自的发布目录；无需创建平铺路径或额外设置包搜索路径。
++
+@@ -33,4 +35,4 @@ GCC、TCC 内存执行和独立程序输出逐条比较；每条 C 记录释放
+-./release/xl.exe run release/extlibs/geohash/examples/dateline.xl
+-./release/xl.exe run release/extlibs/geohash/examples/dateline_c.c
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/geohash/test/check.ps1
+-bash release/extlibs/geohash/test/check.sh
++./release/win_x64/xl.exe run release/win_x64/extlibs/geohash/examples/dateline.xl
++./release/win_x64/xl.exe run release/win_x64/extlibs/geohash/examples/dateline_c.c
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/geohash/test/check.ps1
++bash release/linux_x64/extlibs/geohash/test/check.sh
+@@ -110,2 +112,2 @@ Linux `test/check.sh` 的 C ASan/UBSan、线程、XLang JIT 与双语黄金输
+-- XLang：`release/examples/extlibs/geohash.xl`
+-- 同输出 C：`release/extlibs/geohash/examples/geohash_c.c`
++- XLang：`release/win_x64/examples/extlibs/algo/geohash.xl`
++- 同输出 C：`release/win_x64/extlibs/geohash/examples/geohash_c.c`
+@@ -117,2 +119,2 @@ Linux `test/check.sh` 的 C ASan/UBSan、线程、XLang JIT 与双语黄金输
+-在 `release` 运行 `xl run extlibs/geohash/test/boundaries.xl`。在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package geohash -Source release/extlibs/geohash/test/test_geohash.c`。
+-`pwsh -NoProfile -File release/extlibs/geohash/test/check.ps1 -SkipAot` 汇总严格 GCC manifest 宏、C/XLang 边界和三路范例黄金输出检查。默认门禁还执行核心、边界、旧分配、新结果预算及双语范例 AOT，当前 Windows/Linux 均通过。`test/owned_results.xl` 进入 coverage，`test/owned_probe.xl` 独立核对六条完整返回链。固定输出见 `examples/geohash.expected.txt`，两平台只统一 CRLF/LF 行尾，正文严格匹配，不只依赖两种语言互相一致。独占目录成功清理，失败保留命令、输入指纹和产物。
++在相应平台的发布目录运行 `xl run extlibs/geohash/test/boundaries.xl`。在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package geohash -Source release/win_x64/extlibs/geohash/test/test_geohash.c`。
++`pwsh -NoProfile -File release/win_x64/extlibs/geohash/test/check.ps1 -SkipAot` 汇总严格 GCC manifest 宏、C/XLang 边界和三路范例黄金输出检查。默认门禁还执行核心、边界、旧分配、新结果预算及双语范例 AOT，当前 Windows/Linux 均通过。`test/owned_results.xl` 进入 coverage，`test/owned_probe.xl` 独立核对六条完整返回链。固定输出见 `examples/geohash.expected.txt`，两平台只统一 CRLF/LF 行尾，正文严格匹配，不只依赖两种语言互相一致。独占目录成功清理，失败保留命令、输入指纹和产物。
+@@ -122 +124 @@ Linux `test/check.sh` 的 C ASan/UBSan、线程、XLang JIT 与双语黄金输
+-Linux 可在仓库根目录运行 `bash release/extlibs/geohash/test/check.sh`，同次验证严格 GCC/ASan/UBSan 的 C 边界、中央与包内 XLang 用例，以及 C/XLang 范例与固定黄金文件的逐字对照。2026-10-14 新增全部 1、2 字符格子（1056 格）的中心点重新编码与邻格互逆验证，并在 C/XLang 测试最高 12 字符精度的经线环绕和极点终止；实现未改。此测试不是全部 12 字符编码空间的穷举证明。
++Linux 可在仓库根目录运行 `bash release/linux_x64/extlibs/geohash/test/check.sh`，同次验证严格 GCC/ASan/UBSan 的 C 边界、中央与包内 XLang 用例，以及 C/XLang 范例与固定黄金文件的逐字对照。2026-10-14 新增全部 1、2 字符格子（1056 格）的中心点重新编码与邻格互逆验证，并在 C/XLang 测试最高 12 字符精度的经线环绕和极点终止；实现未改。此测试不是全部 12 字符编码空间的穷举证明。
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4,2 +4,2 @@ $ErrorActionPreference='Stop'
+-$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$pkg='release/extlibs/geohash'
++$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$pkg='release/win_x64/extlibs/geohash'
+@@ -16 +16 @@ foreach($name in @('cc','python')){
+-$xl=Join-Path $root 'release/xl.exe'
++$xl=Join-Path $root 'release/win_x64/xl.exe'
+@@ -20 +20 @@ $inputs=[ordered]@{}
+-$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/extlibs';PYTHONDONTWRITEBYTECODE='1'}
++$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/win_x64/extlibs';PYTHONDONTWRITEBYTECODE='1'}
+@@ -25,2 +25,2 @@ function Paths {
+-    Get-ChildItem -LiteralPath (Join-Path $root $pkg),(Join-Path $root 'release/include') -Recurse -File|ForEach-Object FullName
+-    foreach($p in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
++    Get-ChildItem -LiteralPath (Join-Path $root $pkg),(Join-Path $root 'release/win_x64/include') -Recurse -File|ForEach-Object FullName
++    foreach($p in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
+@@ -28 +28 @@ function Paths {
+-        'test/cases/extlib_geohash.xl','release/examples/extlibs/geohash.xl')){Join-Path $root $p}
++        'test/cases/extlib_geohash.xl','release/win_x64/examples/extlibs/algo/geohash.xl')){Join-Path $root $p}
+@@ -107 +107 @@ try {
+-        "$pkg/test/owned_results.xl","$pkg/test/owned_probe.xl",'release/examples/extlibs/geohash.xl',"$pkg/examples/dateline.xl")
++        "$pkg/test/owned_results.xl","$pkg/test/owned_probe.xl",'release/win_x64/examples/extlibs/algo/geohash.xl',"$pkg/examples/dateline.xl")
+@@ -110 +110 @@ try {
+-    if($outputs['release/examples/extlibs/geohash.xl'] -cne $golden -or $outputs["$pkg/examples/dateline.xl"] -cne $dateline -or
++    if($outputs['release/win_x64/examples/extlibs/algo/geohash.xl'] -cne $golden -or $outputs["$pkg/examples/dateline.xl"] -cne $dateline -or
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -3 +3 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -6 +6 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-geohash-XXXXXX")
+-pkg=release/extlibs/geohash
++pkg=release/linux_x64/extlibs/geohash
+@@ -10,3 +10,3 @@ paths() {
+-    find "$pkg" release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_geohash.xl release/examples/extlibs/geohash.xl
++    find "$pkg" release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_geohash.xl release/linux_x64/examples/extlibs/algo/geohash.xl
+@@ -41 +41 @@ run() {
+-export PYTHONDONTWRITEBYTECODE=1 XLANG_PACKAGE_PATH="$root/release/extlibs"
++export PYTHONDONTWRITEBYTECODE=1 XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+@@ -43 +43 @@ run 10 "$cc" --version
+-run 10 "$python" -c 'import json,sys; assert sorted(json.load(open("release/extlibs/geohash/xlang.package.json"))["artifact"]["xrtModules"])==["XRT_MODULE_NUMBER_FLOAT","XRT_MODULE_STRING","XRT_MODULE_STRING_FORMAT"]; print(sys.version)'
++run 10 "$python" -c 'import json,sys; assert sorted(json.load(open("release/linux_x64/extlibs/geohash/xlang.package.json"))["artifact"]["xrtModules"])==["XRT_MODULE_NUMBER_FLOAT","XRT_MODULE_STRING","XRT_MODULE_STRING_FORMAT"]; print(sys.version)'
+@@ -65 +65 @@ run 60 "$python" "$pkg/test/check_grid_records.py" "$work/gcc.tsv"
+-run 120 ./release/xl run "$source" -- --records > "$work/direct.tsv"; cmp "$work/gcc.tsv" "$work/direct.tsv"
++run 120 ./release/linux_x64/xl run "$source" -- --records > "$work/direct.tsv"; cmp "$work/gcc.tsv" "$work/direct.tsv"
+@@ -67 +67 @@ run 60 "$python" "$pkg/test/check_grid_records.py" "$work/direct.tsv"
+-run 120 ./release/xl cgen "$pkg/test/owned_probe.xl" --emit "$work/owned.c"
++run 120 ./release/linux_x64/xl cgen "$pkg/test/owned_probe.xl" --emit "$work/owned.c"
+@@ -73 +73 @@ if grep -Eq 'xl6_xrt_take_cstr\(|xl6CStringCopyV1|= *xlir_string_copy *\(' "$wor
+-run 120 ./release/xl cgen test/cases/extlib_geohash.xl --emit "$work/all.c"
++run 120 ./release/linux_x64/xl cgen test/cases/extlib_geohash.xl --emit "$work/all.c"
+@@ -85 +85 @@ for file in "$pkg/examples/geohash_c.c" "$pkg/examples/dateline_c.c"; do
+-    run 120 ./release/xl run "$file" > "$work/$name-direct.txt"; diff -u "$expected" "$work/$name-direct.txt"
++    run 120 ./release/linux_x64/xl run "$file" > "$work/$name-direct.txt"; diff -u "$expected" "$work/$name-direct.txt"
+@@ -88 +88 @@ language=(test/cases/extlib_geohash.xl "$pkg/test/boundaries.xl" "$pkg/test/allo
+-    "$pkg/test/owned_probe.xl" release/examples/extlibs/geohash.xl "$pkg/examples/dateline.xl")
++    "$pkg/test/owned_probe.xl" release/linux_x64/examples/extlibs/algo/geohash.xl "$pkg/examples/dateline.xl")
+@@ -91 +91 @@ for file in "${language[@]}"; do
+-    index=$((index+1)); run 120 ./release/xl run "$file" > "$work/language-$index.txt"
++    index=$((index+1)); run 120 ./release/linux_x64/xl run "$file" > "$work/language-$index.txt"
+@@ -94 +94 @@ for file in "${language[@]}"; do
+-        release/examples/extlibs/geohash.xl) diff -u "$work/legacy.expected" "$work/language-$index.txt" ;;
++        release/linux_x64/examples/extlibs/algo/geohash.xl) diff -u "$work/legacy.expected" "$work/language-$index.txt" ;;
+@@ -101 +101 @@ for file in "$source" "$pkg/examples/geohash_c.c" "$pkg/examples/dateline_c.c" "
+-    index=$((index+1)); run 120 ./release/xl build "$file" -o "$work/aot"; run 120 "$work/aot" > "$work/aot.txt"
++    index=$((index+1)); run 120 ./release/linux_x64/xl build "$file" -o "$work/aot"; run 120 "$work/aot" > "$work/aot.txt"

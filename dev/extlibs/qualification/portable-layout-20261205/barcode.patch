@@ -1,0 +1,173 @@
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,2 @@
++包级门禁使用 `release/win_x64` 和 `release/linux_x64` 各自的发布目录；无需创建平铺路径或额外设置包搜索路径。
++
+@@ -101,9 +103,9 @@ Linux 联合门禁通过 C ASan/UBSan、XLang JIT 和双语固定输出。
+-python release\extlibs\barcode\test\check_decode.py  # 需 numpy 和 zxing-cpp
+-python release\extlibs\barcode\test\check.py
+-python release\extlibs\barcode\test\check.py --skip-aot
+-.\release\xl.exe run test\cases\extlib_barcode.xl
+-.\release\xl.exe run test\cases\extlib_barcode_boundaries.xl
+-.\release\xl.exe run release\extlibs\barcode\test\recovery.xl
+-.\release\xl.exe run release\extlibs\barcode\test\allocations.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package barcode -Source release\extlibs\barcode\test\test_barcode.c
+-.\release\xl.exe build release\extlibs\barcode\test\aot_core.xl -o build\test\barcode_aot_core.exe
++python release\win_x64\extlibs\barcode\test\check_decode.py  # 需 numpy 和 zxing-cpp
++python release\win_x64\extlibs\barcode\test\check.py
++python release\win_x64\extlibs\barcode\test\check.py --skip-aot
++.\release\win_x64\xl.exe run test\cases\extlib_barcode.xl
++.\release\win_x64\xl.exe run test\cases\extlib_barcode_boundaries.xl
++.\release\win_x64\xl.exe run release\win_x64\extlibs\barcode\test\recovery.xl
++.\release\win_x64\xl.exe run release\win_x64\extlibs\barcode\test\allocations.xl
++powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package barcode -Source release\win_x64\extlibs\barcode\test\test_barcode.c
++.\release\win_x64\xl.exe build release\win_x64\extlibs\barcode\test\aot_core.xl -o build\test\barcode_aot_core.exe
+@@ -111,2 +113,2 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Pack
+-.\release\xl.exe run release\examples\extlibs\barcode.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package barcode -Source release\extlibs\barcode\examples\barcode.c
++.\release\win_x64\xl.exe run release\examples\extlibs\barcode.xl
++powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package barcode -Source release\win_x64\extlibs\barcode\examples\barcode.c
+@@ -119 +121 @@ C 教学范例 `examples/barcode.c` 也可直接用 `xl run` 单文件运行；
+-Linux 可在仓库根目录运行 `bash release/extlibs/barcode/test/check.sh`，重建严格 GCC 与 ASan/UBSan C 测试，运行四组 XLang JIT 用例并逐字节比较 C/XLang 范例输出；临时产物不写入发布目录。2026-10-14 新增编码数组、SVG、ASCII 的逐点分配失败和恢复检查，以及 XLang 的四条入口内存异常测试；编码算法未变。
++Linux 可在仓库根目录运行 `bash release/linux_x64/extlibs/barcode/test/check.sh`，重建严格 GCC 与 ASan/UBSan C 测试，运行四组 XLang JIT 用例并逐字节比较 C/XLang 范例输出；临时产物不写入发布目录。2026-10-14 新增编码数组、SVG、ASCII 的逐点分配失败和恢复检查，以及 XLang 的四条入口内存异常测试；编码算法未变。
+diff --git a/test/check_decode.py b/test/check_decode.py
+--- a/test/check_decode.py
++++ b/test/check_decode.py
+@@ -18,2 +18,2 @@ def main():
+-    root = Path(__file__).resolve().parents[4]
+-    package = root / "release/extlibs/barcode"
++    package = Path(__file__).resolve().parents[1]
++    root = package.parents[3]
+diff --git a/test/check.py b/test/check.py
+--- a/test/check.py
++++ b/test/check.py
+@@ -13,2 +13,2 @@ import tempfile
+-ROOT = Path(__file__).resolve().parents[4]
+-XL = ROOT / "release" / "xl.exe"
++ROOT = Path(__file__).resolve().parents[5]
++XL = ROOT / "release" / "win_x64" / "xl.exe"
+@@ -46 +46 @@ def main(skip_aot, work):
+-    inputs = [p for directory in ("release/extlibs/barcode", "release/include")
++    inputs = [p for directory in ("release/win_x64/extlibs/barcode", "release/win_x64/include")
+@@ -49 +49 @@ def main(skip_aot, work):
+-        "release/xl.exe", "release/xl.dll", "release/xlc.dll", "lib/xrt/xrt.h",
++        "release/win_x64/xl.exe", "release/win_x64/xl.dll", "release/win_x64/xlc.dll", "lib/xrt/xrt.h",
+@@ -51 +51 @@ def main(skip_aot, work):
+-        "test/cases/extlib_barcode_boundaries.xl", "release/examples/extlibs/barcode.xl"))
++        "test/cases/extlib_barcode_boundaries.xl", "release/win_x64/examples/extlibs/graphics/barcode.xl"))
+@@ -57,2 +57,2 @@ def main(skip_aot, work):
+-        "-DXRT_MODULE_STRING", "-Ilib/xrt", "-Irelease/extlibs/barcode/include",
+-        "-fsyntax-only", "release/extlibs/barcode/barcode_native.c")
++        "-DXRT_MODULE_STRING", "-Ilib/xrt", "-Irelease/win_x64/extlibs/barcode/include",
++        "-fsyntax-only", "release/win_x64/extlibs/barcode/barcode_native.c")
+@@ -60 +60 @@ def main(skip_aot, work):
+-             "-Ilib/xrt", "-Irelease/extlibs/barcode/include"]
++             "-Ilib/xrt", "-Irelease/win_x64/extlibs/barcode/include"]
+@@ -63 +63 @@ def main(skip_aot, work):
+-    run("selected XRT runtime", *flags, "-c", "release/extlibs/barcode/test/xrt_runtime.c",
++    run("selected XRT runtime", *flags, "-c", "release/win_x64/extlibs/barcode/test/xrt_runtime.c",
+@@ -65,2 +65,2 @@ def main(skip_aot, work):
+-    run("GCC C boundaries build", *flags, "release/extlibs/barcode/barcode_native.c",
+-        "release/extlibs/barcode/test/test_barcode.c", str(runtime), "-lWs2_32",
++    run("GCC C boundaries build", *flags, "release/win_x64/extlibs/barcode/barcode_native.c",
++        "release/win_x64/extlibs/barcode/test/test_barcode.c", str(runtime), "-lWs2_32",
+@@ -71,4 +71,4 @@ def main(skip_aot, work):
+-    run("XLang recovery", str(XL), "run", "release/extlibs/barcode/test/recovery.xl")
+-    run("XLang allocation", str(XL), "run", "release/extlibs/barcode/test/allocations.xl")
+-    run("XLang result budgets", str(XL), "run", "release/extlibs/barcode/test/owned_results.xl")
+-    c_source("C boundaries", "release/extlibs/barcode/test/test_barcode.c")
++    run("XLang recovery", str(XL), "run", "release/win_x64/extlibs/barcode/test/recovery.xl")
++    run("XLang allocation", str(XL), "run", "release/win_x64/extlibs/barcode/test/allocations.xl")
++    run("XLang result budgets", str(XL), "run", "release/win_x64/extlibs/barcode/test/owned_results.xl")
++    c_source("C boundaries", "release/win_x64/extlibs/barcode/test/test_barcode.c")
+@@ -78 +78 @@ def main(skip_aot, work):
+-        "release/extlibs/barcode/test/owned_probe.xl", "--emit", str(generated))
++        "release/win_x64/extlibs/barcode/test/owned_probe.xl", "--emit", str(generated))
+@@ -88,2 +88,2 @@ def main(skip_aot, work):
+-    xl_output = run("XLang example", str(XL), "run", "release/examples/extlibs/barcode.xl")
+-    c_output = c_source("C example", "release/extlibs/barcode/examples/barcode.c")
++    xl_output = run("XLang example", str(XL), "run", "release/win_x64/examples/extlibs/graphics/barcode.xl")
++    c_output = c_source("C example", "release/win_x64/extlibs/barcode/examples/barcode.c")
+@@ -91,2 +91,2 @@ def main(skip_aot, work):
+-                        "release/extlibs/barcode/examples/barcode.c")
+-    expected = (ROOT / "release/extlibs/barcode/examples/barcode.expected.txt").read_text(
++                        "release/win_x64/extlibs/barcode/examples/barcode.c")
++    expected = (ROOT / "release/win_x64/extlibs/barcode/examples/barcode.expected.txt").read_text(
+@@ -102 +102 @@ def main(skip_aot, work):
+-            ("core", "release/extlibs/barcode/test/aot_core.xl"),
++            ("core", "release/win_x64/extlibs/barcode/test/aot_core.xl"),
+@@ -105,3 +105,3 @@ def main(skip_aot, work):
+-            ("recovery", "release/extlibs/barcode/test/recovery.xl"),
+-            ("allocations", "release/extlibs/barcode/test/allocations.xl"),
+-            ("owned", "release/extlibs/barcode/test/owned_results.xl"),
++            ("recovery", "release/win_x64/extlibs/barcode/test/recovery.xl"),
++            ("allocations", "release/win_x64/extlibs/barcode/test/allocations.xl"),
++            ("owned", "release/win_x64/extlibs/barcode/test/owned_results.xl"),
+@@ -114,2 +114,2 @@ def main(skip_aot, work):
+-        for name, source in (("XLang", "release/examples/extlibs/barcode.xl"),
+-                             ("C", "release/extlibs/barcode/examples/barcode.c")):
++        for name, source in (("XLang", "release/win_x64/examples/extlibs/graphics/barcode.xl"),
++                             ("C", "release/win_x64/extlibs/barcode/examples/barcode.c")):
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -27 +27 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt
+-       -Irelease/extlibs/barcode/include -fsanitize=address,undefined
++       -Irelease/linux_x64/extlibs/barcode/include -fsanitize=address,undefined
+@@ -31,2 +31,2 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-mapfile -d '' inputs < <(find release/extlibs/barcode release/include -type f -print0)
+-inputs+=(lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so
++mapfile -d '' inputs < <(find release/linux_x64/extlibs/barcode release/linux_x64/include -type f -print0)
++inputs+=(lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so
+@@ -34 +34 @@ inputs+=(lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so relea
+-          release/examples/extlibs/barcode.xl)
++          release/linux_x64/examples/extlibs/graphics/barcode.xl)
+@@ -38 +38 @@ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+-"$cc" "${flags[@]}" -c release/extlibs/barcode/test/xrt_runtime.c \
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/barcode/test/xrt_runtime.c \
+@@ -40,2 +40,2 @@ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+-"$cc" "${flags[@]}" release/extlibs/barcode/barcode_native.c \
+-    release/extlibs/barcode/test/test_barcode.c "$work/xrt_runtime.o" \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/barcode/barcode_native.c \
++    release/linux_x64/extlibs/barcode/test/test_barcode.c "$work/xrt_runtime.o" \
+@@ -45 +45 @@ timeout 90s "$work/test_barcode"
+-xl=./release/xl
++xl=./release/linux_x64/xl
+@@ -52,4 +52,4 @@ timeout 90s "$xl" run test/cases/extlib_barcode_boundaries.xl
+-timeout 90s "$xl" run release/extlibs/barcode/test/recovery.xl
+-timeout 90s "$xl" run release/extlibs/barcode/test/allocations.xl
+-timeout 90s "$xl" run release/extlibs/barcode/test/owned_results.xl
+-timeout 90s "$xl" cgen release/extlibs/barcode/test/owned_probe.xl --emit "$work/owned_probe.c"
++timeout 90s "$xl" run release/linux_x64/extlibs/barcode/test/recovery.xl
++timeout 90s "$xl" run release/linux_x64/extlibs/barcode/test/allocations.xl
++timeout 90s "$xl" run release/linux_x64/extlibs/barcode/test/owned_results.xl
++timeout 90s "$xl" cgen release/linux_x64/extlibs/barcode/test/owned_probe.xl --emit "$work/owned_probe.c"
+@@ -70,2 +70,2 @@ fi
+-"$cc" "${flags[@]}" release/extlibs/barcode/barcode_native.c \
+-    release/extlibs/barcode/examples/barcode.c "$work/xrt_runtime.o" \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/barcode/barcode_native.c \
++    release/linux_x64/extlibs/barcode/examples/barcode.c "$work/xrt_runtime.o" \
+@@ -74,2 +74,2 @@ timeout 90s "$work/barcode_example" > "$work/c.out"
+-timeout 90s "$xl" run release/extlibs/barcode/examples/barcode.c > "$work/direct_c.out"
+-timeout 90s "$xl" run release/examples/extlibs/barcode.xl > "$work/xlang.out"
++timeout 90s "$xl" run release/linux_x64/extlibs/barcode/examples/barcode.c > "$work/direct_c.out"
++timeout 90s "$xl" run release/linux_x64/examples/extlibs/graphics/barcode.xl > "$work/xlang.out"
+@@ -77 +77 @@ expected="$work/barcode.expected.txt"
+-sed 's/\r$//' release/extlibs/barcode/examples/barcode.expected.txt > "$expected"
++sed 's/\r$//' release/linux_x64/extlibs/barcode/examples/barcode.expected.txt > "$expected"
+@@ -82 +82 @@ diff -u "$expected" "$work/xlang.out"
+-timeout 90s "$xl" build release/extlibs/barcode/test/aot_core.xl -o "$work/barcode_core"
++timeout 90s "$xl" build release/linux_x64/extlibs/barcode/test/aot_core.xl -o "$work/barcode_core"
+@@ -85 +85 @@ for name in central boundaries recovery allocations owned_results; do
+-    source="release/extlibs/barcode/test/$name.xl"
++    source="release/linux_x64/extlibs/barcode/test/$name.xl"
+@@ -91 +91 @@ done
+-timeout 90s "$xl" build release/examples/extlibs/barcode.xl -o "$work/barcode_xl_aot"
++timeout 90s "$xl" build release/linux_x64/examples/extlibs/graphics/barcode.xl -o "$work/barcode_xl_aot"
+@@ -94 +94 @@ diff -u "$expected" "$work/xlang_aot.out"
+-timeout 90s "$xl" build release/extlibs/barcode/examples/barcode.c -o "$work/barcode_c_aot"
++timeout 90s "$xl" build release/linux_x64/extlibs/barcode/examples/barcode.c -o "$work/barcode_c_aot"

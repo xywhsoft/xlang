@@ -1,0 +1,182 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -37 +37 @@ println(langdetect.script("Привет"))  // Cyrillic</code></pre>
+-    <p>从仓库根目录可直接运行 <code>xl run release/extlibs/langdetect/examples/langdetect.c</code>。Windows 默认 <code>test/check.ps1</code> 与 Linux <code>test/check.sh</code> 验证 C/XLang 边界、双语范例和 AOT；<code>-SkipAot</code> 只是 Windows 聚焦快测。旧共享缺符号仅属历史发布物；本包仍只是有限词表/脚本启发式，不是概率语言识别器。</p>
++    <p>从仓库根目录可直接运行 <code>xl run release/win_x64/extlibs/langdetect/examples/langdetect.c</code>。Windows 默认 <code>test/check.ps1</code> 与 Linux <code>test/check.sh</code> 验证 C/XLang 边界、双语范例和 AOT；<code>-SkipAot</code> 只是 Windows 聚焦快测。旧共享缺符号仅属历史发布物；本包仍只是有限词表/脚本启发式，不是概率语言识别器。</p>
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,2 @@
++包级门禁使用 `release/win_x64` 和 `release/linux_x64` 各自的发布目录；无需创建平铺路径或额外设置包搜索路径。
++
+@@ -68 +70 @@ xl run extlibs/langdetect/examples/review_queue_c.c
+-已有 `examples/langdetect.c` 与 `release/examples/extlibs/langdetect.xl`
++已有 `examples/langdetect.c` 与 `release/win_x64/examples/extlibs/data_format/langdetect.xl`
+@@ -106,6 +108,6 @@ C/XLang 范例的 JIT/AOT 同输出。旧日期的共享 AOT 缺符号仅描述
+-powershell -NoProfile -ExecutionPolicy Bypass -File release\extlibs\langdetect\test\check.ps1 -SkipAot
+-.\release\xl.exe run test\cases\extlib_langdetect.xl
+-.\release\xl.exe run test\cases\extlib_langdetect_boundaries.xl
+-.\release\xl.exe run release\extlibs\langdetect\test\analysis_boundaries.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package langdetect -Source release\extlibs\langdetect\test\test_langdetect.c
+-.\release\xl.exe build release\extlibs\langdetect\test\aot_core.xl -o build\test\langdetect_aot_core.exe
++powershell -NoProfile -ExecutionPolicy Bypass -File release\win_x64\extlibs\langdetect\test\check.ps1 -SkipAot
++.\release\win_x64\xl.exe run test\cases\extlib_langdetect.xl
++.\release\win_x64\xl.exe run test\cases\extlib_langdetect_boundaries.xl
++.\release\win_x64\xl.exe run release\win_x64\extlibs\langdetect\test\analysis_boundaries.xl
++powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package langdetect -Source release\win_x64\extlibs\langdetect\test\test_langdetect.c
++.\release\win_x64\xl.exe build release\win_x64\extlibs\langdetect\test\aot_core.xl -o build\test\langdetect_aot_core.exe
+@@ -113,3 +115,3 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Pack
+-.\release\xl.exe run release\examples\extlibs\langdetect.xl
+-.\release\xl.exe run release\extlibs\langdetect\examples\langdetect.c
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package langdetect -Source release\extlibs\langdetect\examples\langdetect.c
++.\release\win_x64\xl.exe run release\examples\extlibs\langdetect.xl
++.\release\win_x64\xl.exe run release\win_x64\extlibs\langdetect\examples\langdetect.c
++powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package langdetect -Source release\win_x64\extlibs\langdetect\examples\langdetect.c
+@@ -118 +120 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Pack
+-Linux/WSL 从仓库根目录运行 `bash release/extlibs/langdetect/test/check.sh`，
++Linux/WSL 从仓库根目录运行 `bash release/linux_x64/extlibs/langdetect/test/check.sh`，
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4 +4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -11 +11 @@ $gcc = if ($gccCommand) { $gccCommand.Source } else { $compiler }
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -16,2 +16,2 @@ $hashes = [ordered]@{}
+-$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/extlibs'}
+-$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/langdetect','-Irelease/extlibs/langdetect/include')
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'}
++$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/langdetect','-Irelease/win_x64/extlibs/langdetect/include')
+@@ -25,3 +25,3 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/langdetect') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($item in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/langdetect') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($item in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
+@@ -29 +29 @@ function InputPaths {
+-        'release/examples/extlibs/langdetect.xl','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) { Join-Path $root $item }
++        'release/win_x64/examples/extlibs/data_format/langdetect.xl','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) { Join-Path $root $item }
+@@ -45,3 +45,3 @@ try {
+-    $null = Run 'public header' $gcc ($flags + @('-x','c','-fsyntax-only','release/extlibs/langdetect/include/langdetect_native.h'))
+-    $null = Run 'manifest C syntax' $gcc ($flags + @('-DXRT_MODULE_UNICODE','-fsyntax-only','release/extlibs/langdetect/langdetect_native.c'))
+-    $null = Run 'C ABI contract' $gcc ($flags + @('-fsyntax-only','release/extlibs/langdetect/test/abi_contract.c'))
++    $null = Run 'public header' $gcc ($flags + @('-x','c','-fsyntax-only','release/win_x64/extlibs/langdetect/include/langdetect_native.h'))
++    $null = Run 'manifest C syntax' $gcc ($flags + @('-DXRT_MODULE_UNICODE','-fsyntax-only','release/win_x64/extlibs/langdetect/langdetect_native.c'))
++    $null = Run 'C ABI contract' $gcc ($flags + @('-fsyntax-only','release/win_x64/extlibs/langdetect/test/abi_contract.c'))
+@@ -50,2 +50,2 @@ try {
+-    $null = Run 'selected XRT compile' $gcc ($flags + @('-c','release/extlibs/langdetect/test/xrt_runtime.c','-o',$runtime))
+-    $null = Run 'native compile' $gcc ($flags + @('-c','release/extlibs/langdetect/langdetect_native.c','-o',$native))
++    $null = Run 'selected XRT compile' $gcc ($flags + @('-c','release/win_x64/extlibs/langdetect/test/xrt_runtime.c','-o',$runtime))
++    $null = Run 'native compile' $gcc ($flags + @('-c','release/win_x64/extlibs/langdetect/langdetect_native.c','-o',$native))
+@@ -53 +53 @@ try {
+-        $source = "release/extlibs/langdetect/test/$name.c"
++        $source = "release/win_x64/extlibs/langdetect/test/$name.c"
+@@ -62 +62 @@ try {
+-        $output = Run "$source direct C" $xl @('run',"release/extlibs/langdetect/test/$source.c")
++        $output = Run "$source direct C" $xl @('run',"release/win_x64/extlibs/langdetect/test/$source.c")
+@@ -66,2 +66,2 @@ try {
+-        'release/extlibs/langdetect/test/analysis_boundaries.xl','release/extlibs/langdetect/test/score_boundaries.xl',
+-        'release/extlibs/langdetect/test/borrowed_probe.xl','release/extlibs/langdetect/test/aot_core.xl')
++        'release/win_x64/extlibs/langdetect/test/analysis_boundaries.xl','release/win_x64/extlibs/langdetect/test/score_boundaries.xl',
++        'release/win_x64/extlibs/langdetect/test/borrowed_probe.xl','release/win_x64/extlibs/langdetect/test/aot_core.xl')
+@@ -70 +70 @@ try {
+-    $null = Run 'complete borrowed return cgen' $xl @('cgen','release/extlibs/langdetect/test/borrowed_probe.xl','--emit',$probe)
++    $null = Run 'complete borrowed return cgen' $xl @('cgen','release/win_x64/extlibs/langdetect/test/borrowed_probe.xl','--emit',$probe)
+@@ -87,2 +87,2 @@ try {
+-    foreach ($pair in @(@('langdetect','release/examples/extlibs/langdetect.xl'),@('review_queue_c','release/extlibs/langdetect/examples/review_queue.xl'))) {
+-        $source = "release/extlibs/langdetect/examples/$($pair[0]).c"
++    foreach ($pair in @(@('langdetect','release/win_x64/examples/extlibs/data_format/langdetect.xl'),@('review_queue_c','release/win_x64/extlibs/langdetect/examples/review_queue.xl'))) {
++        $source = "release/win_x64/extlibs/langdetect/examples/$($pair[0]).c"
+@@ -99,4 +99,4 @@ try {
+-        foreach ($source in ($sources + @('release/extlibs/langdetect/test/corpus_c.c',
+-            'release/extlibs/langdetect/test/scoring_reference_c.c','release/extlibs/langdetect/examples/langdetect.c',
+-            'release/examples/extlibs/langdetect.xl','release/extlibs/langdetect/examples/review_queue.xl',
+-            'release/extlibs/langdetect/examples/review_queue_c.c'))) {
++        foreach ($source in ($sources + @('release/win_x64/extlibs/langdetect/test/corpus_c.c',
++            'release/win_x64/extlibs/langdetect/test/scoring_reference_c.c','release/win_x64/extlibs/langdetect/examples/langdetect.c',
++            'release/win_x64/examples/extlibs/data_format/langdetect.xl','release/win_x64/extlibs/langdetect/examples/review_queue.xl',
++            'release/win_x64/extlibs/langdetect/examples/review_queue_c.c'))) {
+@@ -107 +107 @@ try {
+-            if ($source -in @('release/extlibs/langdetect/examples/langdetect.c','release/examples/extlibs/langdetect.xl') -and $output -cne $golden) {
++            if ($source -in @('release/win_x64/extlibs/langdetect/examples/langdetect.c','release/win_x64/examples/extlibs/data_format/langdetect.xl') -and $output -cne $golden) {
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -11,3 +11,3 @@ input_paths() {
+-    find release/extlibs/langdetect release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_langdetect.xl test/cases/extlib_langdetect_boundaries.xl release/examples/extlibs/langdetect.xl
++    find release/linux_x64/extlibs/langdetect release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_langdetect.xl test/cases/extlib_langdetect_boundaries.xl release/linux_x64/examples/extlibs/data_format/langdetect.xl
+@@ -51,2 +51,2 @@ run 10 "$cc" --version > "$work/compiler.txt"
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/langdetect
+-       -Irelease/extlibs/langdetect/include -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread)
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/langdetect
++       -Irelease/linux_x64/extlibs/langdetect/include -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread)
+@@ -56,6 +56,6 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
+-compile -x c -fsyntax-only release/extlibs/langdetect/include/langdetect_native.h
+-compile -DXRT_MODULE_UNICODE -fsyntax-only release/extlibs/langdetect/langdetect_native.c
+-compile -fsyntax-only release/extlibs/langdetect/test/abi_contract.c
+-compile -c release/extlibs/langdetect/test/xrt_runtime.c -o "$work/runtime.o"
+-compile -c release/extlibs/langdetect/langdetect_native.c -o "$work/native.o"
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++compile -x c -fsyntax-only release/linux_x64/extlibs/langdetect/include/langdetect_native.h
++compile -DXRT_MODULE_UNICODE -fsyntax-only release/linux_x64/extlibs/langdetect/langdetect_native.c
++compile -fsyntax-only release/linux_x64/extlibs/langdetect/test/abi_contract.c
++compile -c release/linux_x64/extlibs/langdetect/test/xrt_runtime.c -o "$work/runtime.o"
++compile -c release/linux_x64/extlibs/langdetect/langdetect_native.c -o "$work/native.o"
+@@ -65 +65 @@ for name in test_langdetect scoring_reference_c corpus_c; do
+-    compile -DNDEBUG "release/extlibs/langdetect/test/$name.c" "${objects[@]}" -no-pie -lm -ldl -o "$work/$name"
++    compile -DNDEBUG "release/linux_x64/extlibs/langdetect/test/$name.c" "${objects[@]}" -no-pie -lm -ldl -o "$work/$name"
+@@ -69 +69 @@ done
+-sed 's/\r$//' release/extlibs/langdetect/test/corpus.expected.txt > "$work/corpus.expected"
++sed 's/\r$//' release/linux_x64/extlibs/langdetect/test/corpus.expected.txt > "$work/corpus.expected"
+@@ -72 +72 @@ for name in scoring_reference_c corpus_c; do
+-    run 90 ./release/xl run "release/extlibs/langdetect/test/$name.c" > "$work/$name.direct"
++    run 90 ./release/linux_x64/xl run "release/linux_x64/extlibs/langdetect/test/$name.c" > "$work/$name.direct"
+@@ -76,4 +76,4 @@ sources=(test/cases/extlib_langdetect.xl test/cases/extlib_langdetect_boundaries
+-         release/extlibs/langdetect/test/analysis_boundaries.xl release/extlibs/langdetect/test/score_boundaries.xl
+-         release/extlibs/langdetect/test/borrowed_probe.xl release/extlibs/langdetect/test/aot_core.xl)
+-for source in "${sources[@]}"; do run 90 ./release/xl run "$source"; done
+-run 90 ./release/xl cgen release/extlibs/langdetect/test/borrowed_probe.xl --emit "$work/probe.c"
++         release/linux_x64/extlibs/langdetect/test/analysis_boundaries.xl release/linux_x64/extlibs/langdetect/test/score_boundaries.xl
++         release/linux_x64/extlibs/langdetect/test/borrowed_probe.xl release/linux_x64/extlibs/langdetect/test/aot_core.xl)
++for source in "${sources[@]}"; do run 90 ./release/linux_x64/xl run "$source"; done
++run 90 ./release/linux_x64/xl cgen release/linux_x64/extlibs/langdetect/test/borrowed_probe.xl --emit "$work/probe.c"
+@@ -96,3 +96,3 @@ for name in langdetect review_queue_c; do
+-    language=release/examples/extlibs/langdetect.xl
+-    if [[ $name == review_queue_c ]]; then language=release/extlibs/langdetect/examples/review_queue.xl; fi
+-    compile -DNDEBUG "release/extlibs/langdetect/examples/$name.c" "$work/native.o" "$work/runtime.o" -no-pie -lm -ldl -o "$work/$name"
++    language=release/linux_x64/examples/extlibs/data_format/langdetect.xl
++    if [[ $name == review_queue_c ]]; then language=release/linux_x64/extlibs/langdetect/examples/review_queue.xl; fi
++    compile -DNDEBUG "release/linux_x64/extlibs/langdetect/examples/$name.c" "$work/native.o" "$work/runtime.o" -no-pie -lm -ldl -o "$work/$name"
+@@ -100,2 +100,2 @@ for name in langdetect review_queue_c; do
+-    run 90 ./release/xl run "release/extlibs/langdetect/examples/$name.c" > "$work/$name.direct.txt"
+-    run 90 ./release/xl run "$language" > "$work/$name.xl.txt"
++    run 90 ./release/linux_x64/xl run "release/linux_x64/extlibs/langdetect/examples/$name.c" > "$work/$name.direct.txt"
++    run 90 ./release/linux_x64/xl run "$language" > "$work/$name.xl.txt"
+@@ -105 +105 @@ done
+-sed 's/\r$//' release/extlibs/langdetect/examples/review_queue.expected.txt > "$work/queue.expected"
++sed 's/\r$//' release/linux_x64/extlibs/langdetect/examples/review_queue.expected.txt > "$work/queue.expected"
+@@ -107,3 +107,3 @@ diff -u "$work/queue.expected" "$work/review_queue_c.c.txt"
+-for source in "${sources[@]}" release/extlibs/langdetect/test/corpus_c.c release/extlibs/langdetect/test/scoring_reference_c.c \
+-    release/extlibs/langdetect/examples/langdetect.c release/examples/extlibs/langdetect.xl \
+-    release/extlibs/langdetect/examples/review_queue.xl release/extlibs/langdetect/examples/review_queue_c.c; do
++for source in "${sources[@]}" release/linux_x64/extlibs/langdetect/test/corpus_c.c release/linux_x64/extlibs/langdetect/test/scoring_reference_c.c \
++    release/linux_x64/extlibs/langdetect/examples/langdetect.c release/linux_x64/examples/extlibs/data_format/langdetect.xl \
++    release/linux_x64/extlibs/langdetect/examples/review_queue.xl release/linux_x64/extlibs/langdetect/examples/review_queue_c.c; do
+@@ -111 +111 @@ for source in "${sources[@]}" release/extlibs/langdetect/test/corpus_c.c release
+-    run 180 ./release/xl build "$source" -o "$target"
++    run 180 ./release/linux_x64/xl build "$source" -o "$target"
+@@ -115 +115 @@ for source in "${sources[@]}" release/extlibs/langdetect/test/corpus_c.c release
+-        */examples/langdetect.c|release/examples/extlibs/langdetect.xl) diff -u "$work/langdetect.c.txt" "$target.out" ;;
++        */examples/langdetect.c|release/linux_x64/examples/extlibs/data_format/langdetect.xl) diff -u "$work/langdetect.c.txt" "$target.out" ;;
