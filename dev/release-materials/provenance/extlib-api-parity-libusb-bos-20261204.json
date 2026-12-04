@@ -1,0 +1,434 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "candidate",
+  "scope": "libusb BOS reads, USB 2.0 and SuperSpeed capability decoders, Container ID and Platform UUID bytes, SuperSpeed endpoint companion and interface association descriptors",
+  "previous": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-libusb-event-loop-20261204.json",
+    "sha256": "eb88801ae47f4544271b9da495e4d563ea33b477a5cc1484ae53eabba069f0c1"
+  },
+  "sourceRevision": "48694ec4ff5eba0303e25ecc2928d4f9687747f5",
+  "upstream": {
+    "win_x64": "https://github.com/libusb/libusb/blob/v1.0.30/libusb/descriptor.c",
+    "linux_x64": "https://github.com/libusb/libusb/blob/v1.0.29/libusb/descriptor.c",
+    "descriptors": "https://libusb.sourceforge.io/api-1.0/group__libusb__desc.html"
+  },
+  "implementation_sha256": {
+    "native/libusb_supplement.c": "8f7bddc5aa3291ef04bbf14e080c05c26eebd3c6ea0236e8d7eae8216584572e",
+    "native/libusb_binding.c": "138946fb864ecd3b63d64b2a546655a883f4e89d5f5bcc1360ba366ee315514f",
+    "native/libusb_internal.h": "59501a5da88e5d9aaca011702c27fed4a17c59803bb86bfd178d347e5d3709b0",
+    "include/libusb_supplement_abi.h": "e7b3982f778db91e8f5a55ede4a58e8b718e6ac1e5a973c2ee6b1ccddfc4ab28",
+    "src/supplemental_descriptors.xl": "be9cab4d1a9dbdebcfa691ce97cf118435d3f266834225bfacd5989471bd20a0"
+  },
+  "qualification_tool_sha256": {
+    "tools/stage_service_extlib.py": "632322375cdac4141db226e0a4d5e056c95166c2ec4684ea4695faa0cac29ade",
+    "tools/check_native_extlib.py": "2718b9c996adbb59b02ba41b04a8072ee310962646a62a03bfdab35a070c57d1",
+    "tools/check_libusb_descriptor_fixture.py": "ac55963d1c6ed52cdfa7fc05eb95ab549325b054bf86587d8f49e290fad23b7f",
+    "tools/check_libusb_event_threads.py": "5134d709073dd57d821f355f08282fcd9171e51d7f4b66192ef51247b082dc55"
+  },
+  "libusb": {
+    "version": "2.6.0",
+    "win_x64": {
+      "real_backend_suite": {
+        "package": "libusb",
+        "platform": "win_x64",
+        "backend_version": "MSYS2 libusb 1.0.30-1",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+          "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+          "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+        },
+        "manifest_sha256": "3d5bc3f5b3f9afdc41c3d81db280ae34b1d8f5eebefa3a57a252b0474e64041d",
+        "native_sha256": {
+          "libusb-1.0.dll": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+          "xlang_libusb.dll": "da5a5303a3eb920a191e49dd77d260944449ec0d9afa95545d3c74b7cadd0eea"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/async_io.xl": "20f70a3e2c68bfaf129f445a93657441425ad252e4bc9869d47842d95ff10eba",
+          "src/descriptors.xl": "fc42c5b78604f81f3830af0e8a4dc113cf123529a6611f59ca677a3bd2cb74de",
+          "src/events.xl": "503d347b5bc02813b77fa115b90646dcca5f1e700bb49d19525595b6edec70d2",
+          "src/libusb.xl": "74027ca8af858873ddb6ad7d1b5fd6da8acb777a0992941678de2ca271779744",
+          "src/supplemental_descriptors.xl": "be9cab4d1a9dbdebcfa691ce97cf118435d3f266834225bfacd5989471bd20a0",
+          "src/sync_io.xl": "9b311c9e01ddc1a42888b476c5ee68c91e91c09e9fa3f9ee16cf77a7b5b0243c",
+          "examples/devices.xl": "ac7b1a6ecd4189265f9f53646daa61b2b70e84a9360402456353a4a30dfd3cf9",
+          "test/integration.xl": "1d7199daff96fd33b01c89252266964277ef19bc729aadfe7fb830b0805a3898",
+          "examples/topology.xl": "94ed9e9654a8f9de715a88a6cccbc920e9319a058c29b73ea2b5556e55514f01",
+          "test/descriptors.xl": "056205c6ebc27ab3249a460c1ea19a3ebd7773e3c1b7dcad90eba24b8c3d3e0f",
+          "test/events.xl": "f89762daa8f225c61fb6035ea0c168d9f3d371ae5dd87cba61b3989d002eb8fb",
+          "test/hotplug_host.xl": "d0827b7c60738430598c6d8f5e446af01d99180904840a982ef843c620b77055",
+          "test/event_locks.xl": "b0515ea12c23a9911fa74a1e11de51173df5c74cc683aad8600580d4cc71df95",
+          "examples/event_loop.xl": "75960ce4ef2fd1c534c5e268798483b4996bd4922e4371f8e2ce3240b0d5570e",
+          "test/supplemental_descriptors.xl": "b692f621887be2ea7f11f4de8cdd8cf1ed2258c00b6ebf4698241cb8d8ea704f"
+        },
+        "results": [
+          {
+            "case": "examples/devices.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/topology.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/descriptors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/events.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/hotplug_host.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/event_locks.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/event_loop.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/supplemental_descriptors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/libusb.h": "a61260ab145b051b86df2b0575956f01810190abe2c7df6aca831c33bdc8082c",
+          "include/libusb_async_abi.h": "03a9f3fe0e40816d3ffb0016c8e95c8409d13b575a8517d9ef8bd54273318e40",
+          "include/libusb_binding_abi.h": "d22f455635d3b98aa679aadf2a628341776eb6252a64b029afccc3823aae97bd",
+          "include/libusb_events_abi.h": "a6128871607a662cd23191c133a005902765f44c9f9957a451874e986ceb59b0",
+          "include/libusb_supplement_abi.h": "e7b3982f778db91e8f5a55ede4a58e8b718e6ac1e5a973c2ee6b1ccddfc4ab28"
+        }
+      },
+      "deterministic_fixture": {
+        "bridge_sha256": "da5a5303a3eb920a191e49dd77d260944449ec0d9afa95545d3c74b7cadd0eea",
+        "original_vendor_sha256": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+        "fixture_vendor_sha256": "5b1e814816b78deff65eef01231e3cadc7d223c8ec81707d93cc98273e66e27d",
+        "header_sha256": "a61260ab145b051b86df2b0575956f01810190abe2c7df6aca831c33bdc8082c",
+        "source_sha256": {
+          "test/descriptor_fixture.c": "a819b3bb2c1859a96b6d1a4657fdcfc01cc60312aaa1e7f8b5466814ce2ca2f7",
+          "test/descriptor_lifetime.xl": "b94d5e265f126d02c8c9dd94bf15d20733473890c772ec6efd846d1fd50d2c6e",
+          "test/synchronous.xl": "dcb356994c9eaae7aba605caa7c03b38ffe6854bd0b11537b3a52422bff12733",
+          "examples/synchronous.xl": "49a8f43d52094a09456a496a96b9f6e87452f0869fdaca9acc8807a214ac1565",
+          "test/asynchronous.xl": "32d3809287cd1702f81a0d542eaaf44a49cb3f9b5a7d83762f7af2cf73339571",
+          "examples/asynchronous.xl": "823c85d0bb97a426f626a7d8b7f3d4001d394d6236d38912acee30a75c7b6ec6",
+          "test/hotplug.xl": "f96877973bdcc3e8ec8e08429d19dadff81f1206123193891a9cedc9569b6d6d",
+          "examples/hotplug.xl": "26657dc564b1264b4834a6b429aa112c96ea3657330f6a009c8fe8321c47af81",
+          "test/event_locks.xl": "b0515ea12c23a9911fa74a1e11de51173df5c74cc683aad8600580d4cc71df95",
+          "test/poll_notifiers.xl": "887d54a3bc9b60f67daa180ede6217e578fed958597a0b78099fb60709ece065",
+          "test/event_completion.xl": "686c5cdec0e437e64974bf7551eb56ab6f5e1cdfe391acf153628406fc680bae",
+          "test/bos_fixture.xl": "146b7260cfcd2e2cdbf556af05fabf3a401ec1c8206a5810908d181a431ee849",
+          "examples/bos.xl": "79bcbee24f2a021e04ffe62b3ecf24ebd4cf1a99a3d5581cb931dacb0480fe3e"
+        },
+        "cases": [
+          "test/descriptor_lifetime.xl",
+          "test/synchronous.xl",
+          "examples/synchronous.xl",
+          "test/asynchronous.xl",
+          "examples/asynchronous.xl",
+          "test/hotplug.xl",
+          "examples/hotplug.xl",
+          "test/event_locks.xl",
+          "test/poll_notifiers.xl",
+          "test/event_completion.xl",
+          "test/bos_fixture.xl",
+          "examples/bos.xl"
+        ],
+        "check": true,
+        "jit": true,
+        "aot": true,
+        "decoder_vendor_sha256": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460"
+      },
+      "native_event_threads": {
+        "bridge_sha256": "da5a5303a3eb920a191e49dd77d260944449ec0d9afa95545d3c74b7cadd0eea",
+        "statuses": {
+          "handler_active": 1,
+          "try_lock_contended": -6,
+          "flag_before_release": 0,
+          "event_scope": 0,
+          "wait_notification": 0,
+          "handler_after_release": 0,
+          "completion_after_release": 1,
+          "handle_completed": 0,
+          "wait_timeout": 1
+        }
+      },
+      "legacy_aot": {
+        "built_with": "2.5.0",
+        "loaded_bridge": "2.6.0",
+        "bridge_sha256": "da5a5303a3eb920a191e49dd77d260944449ec0d9afa95545d3c74b7cadd0eea",
+        "cases": {
+          "examples/topology.xl": {
+            "aot": true,
+            "sha256": "acc2a2d2a270ab1a4d80d3fc5d9b1fa7f41d85f6556044a39e89fb835854a339"
+          },
+          "test/event_locks.xl": {
+            "aot": true,
+            "sha256": "04e975a4ee8394e9d3bae3ccaf776cff23c67fd6156e66d3fed0b8dac662f7d0"
+          }
+        }
+      },
+      "physical_probe": {
+        "bridge_sha256": "da5a5303a3eb920a191e49dd77d260944449ec0d9afa95545d3c74b7cadd0eea",
+        "probe_sha256": "9b3f1c73d527b78b5b41386520e1587d13f38127b98bb943aa89d9fdc5d22d7d",
+        "host_probe": {
+          "jit": {
+            "visible_devices": 4,
+            "bos_reads": 2,
+            "bos_successes": 0,
+            "capability_records": 0,
+            "bos_unavailable": 2,
+            "other_bos_statuses": 0,
+            "iad_queries_succeeded": 4,
+            "iad_records": 0
+          },
+          "aot": {
+            "visible_devices": 4,
+            "bos_reads": 2,
+            "bos_successes": 0,
+            "capability_records": 0,
+            "bos_unavailable": 2,
+            "other_bos_statuses": 0,
+            "iad_queries_succeeded": 4,
+            "iad_records": 0
+          }
+        }
+      },
+      "notice_sha256": {
+        "libusb-COPYING": "5df07007198989c622f5d41de8d703e7bef3d0e79d62e24332ee739a452af62a"
+      }
+    },
+    "linux_x64": {
+      "real_backend_suite": {
+        "package": "libusb",
+        "platform": "linux_x64",
+        "backend_version": "libusb 1.0.29",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+          "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+          "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        },
+        "manifest_sha256": "5ea1b3d562063982a4549c2eb9ee118dc334774f3cbf3f07819996bfaa4e1768",
+        "native_sha256": {
+          "libusb-1.0.so.0": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+          "libxlang_libusb.so": "226c0609d2f6dca71d467cf66d9acaba9372dd1e694ec040d253cec96cafa3db"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/async_io.xl": "20f70a3e2c68bfaf129f445a93657441425ad252e4bc9869d47842d95ff10eba",
+          "src/descriptors.xl": "fc42c5b78604f81f3830af0e8a4dc113cf123529a6611f59ca677a3bd2cb74de",
+          "src/events.xl": "503d347b5bc02813b77fa115b90646dcca5f1e700bb49d19525595b6edec70d2",
+          "src/libusb.xl": "74027ca8af858873ddb6ad7d1b5fd6da8acb777a0992941678de2ca271779744",
+          "src/supplemental_descriptors.xl": "be9cab4d1a9dbdebcfa691ce97cf118435d3f266834225bfacd5989471bd20a0",
+          "src/sync_io.xl": "9b311c9e01ddc1a42888b476c5ee68c91e91c09e9fa3f9ee16cf77a7b5b0243c",
+          "examples/devices.xl": "ac7b1a6ecd4189265f9f53646daa61b2b70e84a9360402456353a4a30dfd3cf9",
+          "test/integration.xl": "1d7199daff96fd33b01c89252266964277ef19bc729aadfe7fb830b0805a3898",
+          "examples/topology.xl": "94ed9e9654a8f9de715a88a6cccbc920e9319a058c29b73ea2b5556e55514f01",
+          "test/descriptors.xl": "056205c6ebc27ab3249a460c1ea19a3ebd7773e3c1b7dcad90eba24b8c3d3e0f",
+          "test/events.xl": "f89762daa8f225c61fb6035ea0c168d9f3d371ae5dd87cba61b3989d002eb8fb",
+          "test/hotplug_host.xl": "d0827b7c60738430598c6d8f5e446af01d99180904840a982ef843c620b77055",
+          "test/event_locks.xl": "b0515ea12c23a9911fa74a1e11de51173df5c74cc683aad8600580d4cc71df95",
+          "examples/event_loop.xl": "75960ce4ef2fd1c534c5e268798483b4996bd4922e4371f8e2ce3240b0d5570e",
+          "test/supplemental_descriptors.xl": "b692f621887be2ea7f11f4de8cdd8cf1ed2258c00b6ebf4698241cb8d8ea704f"
+        },
+        "results": [
+          {
+            "case": "examples/devices.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/topology.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/descriptors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/events.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/hotplug_host.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/event_locks.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/event_loop.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/supplemental_descriptors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/libusb.h": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b",
+          "include/libusb_async_abi.h": "03a9f3fe0e40816d3ffb0016c8e95c8409d13b575a8517d9ef8bd54273318e40",
+          "include/libusb_binding_abi.h": "d22f455635d3b98aa679aadf2a628341776eb6252a64b029afccc3823aae97bd",
+          "include/libusb_events_abi.h": "a6128871607a662cd23191c133a005902765f44c9f9957a451874e986ceb59b0",
+          "include/libusb_supplement_abi.h": "e7b3982f778db91e8f5a55ede4a58e8b718e6ac1e5a973c2ee6b1ccddfc4ab28"
+        }
+      },
+      "deterministic_fixture": {
+        "bridge_sha256": "226c0609d2f6dca71d467cf66d9acaba9372dd1e694ec040d253cec96cafa3db",
+        "original_vendor_sha256": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+        "fixture_vendor_sha256": "db7211789b2b20e859f43d2e8fd8aa6d84b306c1962bb62fb79220c9b9eb76af",
+        "header_sha256": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b",
+        "source_sha256": {
+          "test/descriptor_fixture.c": "a819b3bb2c1859a96b6d1a4657fdcfc01cc60312aaa1e7f8b5466814ce2ca2f7",
+          "test/descriptor_lifetime.xl": "b94d5e265f126d02c8c9dd94bf15d20733473890c772ec6efd846d1fd50d2c6e",
+          "test/synchronous.xl": "dcb356994c9eaae7aba605caa7c03b38ffe6854bd0b11537b3a52422bff12733",
+          "examples/synchronous.xl": "49a8f43d52094a09456a496a96b9f6e87452f0869fdaca9acc8807a214ac1565",
+          "test/asynchronous.xl": "32d3809287cd1702f81a0d542eaaf44a49cb3f9b5a7d83762f7af2cf73339571",
+          "examples/asynchronous.xl": "823c85d0bb97a426f626a7d8b7f3d4001d394d6236d38912acee30a75c7b6ec6",
+          "test/hotplug.xl": "f96877973bdcc3e8ec8e08429d19dadff81f1206123193891a9cedc9569b6d6d",
+          "examples/hotplug.xl": "26657dc564b1264b4834a6b429aa112c96ea3657330f6a009c8fe8321c47af81",
+          "test/event_locks.xl": "b0515ea12c23a9911fa74a1e11de51173df5c74cc683aad8600580d4cc71df95",
+          "test/poll_notifiers.xl": "887d54a3bc9b60f67daa180ede6217e578fed958597a0b78099fb60709ece065",
+          "test/event_completion.xl": "686c5cdec0e437e64974bf7551eb56ab6f5e1cdfe391acf153628406fc680bae",
+          "test/bos_fixture.xl": "146b7260cfcd2e2cdbf556af05fabf3a401ec1c8206a5810908d181a431ee849",
+          "examples/bos.xl": "79bcbee24f2a021e04ffe62b3ecf24ebd4cf1a99a3d5581cb931dacb0480fe3e"
+        },
+        "cases": [
+          "test/descriptor_lifetime.xl",
+          "test/synchronous.xl",
+          "examples/synchronous.xl",
+          "test/asynchronous.xl",
+          "examples/asynchronous.xl",
+          "test/hotplug.xl",
+          "examples/hotplug.xl",
+          "test/event_locks.xl",
+          "test/poll_notifiers.xl",
+          "test/event_completion.xl",
+          "test/bos_fixture.xl",
+          "examples/bos.xl"
+        ],
+        "check": true,
+        "jit": true,
+        "aot": true,
+        "decoder_vendor_sha256": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1"
+      },
+      "native_event_threads": {
+        "bridge_sha256": "226c0609d2f6dca71d467cf66d9acaba9372dd1e694ec040d253cec96cafa3db",
+        "statuses": {
+          "handler_active": 1,
+          "try_lock_contended": -6,
+          "flag_before_release": 0,
+          "event_scope": 0,
+          "wait_notification": 0,
+          "handler_after_release": 0,
+          "completion_after_release": 1,
+          "handle_completed": 0,
+          "wait_timeout": 1
+        }
+      },
+      "legacy_aot": {
+        "built_with": "2.5.0",
+        "loaded_bridge": "2.6.0",
+        "bridge_sha256": "226c0609d2f6dca71d467cf66d9acaba9372dd1e694ec040d253cec96cafa3db",
+        "cases": {
+          "examples/topology.xl": {
+            "aot": true,
+            "sha256": "0536c2289067ea8ca09a3c82a7bff57a721110ad19c959e49bfcc5cf41455519"
+          },
+          "test/event_locks.xl": {
+            "aot": true,
+            "sha256": "580d6824df23d6e1351b0738f2622620b59a9ba4ec4557854ab913c155115ecd"
+          }
+        }
+      },
+      "physical_probe": {
+        "bridge_sha256": "226c0609d2f6dca71d467cf66d9acaba9372dd1e694ec040d253cec96cafa3db",
+        "probe_sha256": "9b3f1c73d527b78b5b41386520e1587d13f38127b98bb943aa89d9fdc5d22d7d",
+        "host_probe": {
+          "jit": {
+            "visible_devices": 0,
+            "bos_reads": 0,
+            "bos_successes": 0,
+            "capability_records": 0,
+            "bos_unavailable": 0,
+            "other_bos_statuses": 0,
+            "iad_queries_succeeded": 0,
+            "iad_records": 0
+          },
+          "aot": {
+            "visible_devices": 0,
+            "bos_reads": 0,
+            "bos_successes": 0,
+            "capability_records": 0,
+            "bos_unavailable": 0,
+            "other_bos_statuses": 0,
+            "iad_queries_succeeded": 0,
+            "iad_records": 0
+          }
+        }
+      },
+      "notice_sha256": {
+        "copyright": "a627862d217aed18b58086a8711ebf9a66b0e090fa16f64ef92b59e920921b15"
+      }
+    }
+  },
+  "observations": [
+    "Each platform passed nine real vendor and twelve deterministic device cases in check, JIT and standalone AOT.",
+    "Both fixture runs delegated the capability and endpoint decoding routines and matching frees to the identical pinned vendor binary.",
+    "The fixture checked ordered capability snapshots and raw unknown and empty data, successful IAD record and empty results, allocation errors, type and length validation, and native rollback when an asynchronous callback throws during a BOS read.",
+    "Windows exposed four devices, of which two permitted a BOS request. Both returned an unavailable status. All four yielded empty active IAD arrays. No devices were visible in the WSL host.",
+    "A physical device returning a nonempty BOS or IAD remains to be verified.",
+    "The topology and event-lock AOT probes compiled with 2.5.0 loaded the 2.6.0 bridge successfully. Threaded event regressions also passed."
+  ]
+}
