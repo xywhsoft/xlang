@@ -1718,6 +1718,7 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
              xl6StdlibTextEquals(declaration->text, "IoReader") ||
              xl6StdlibTextEquals(declaration->text, "IoLineReader") ||
              xl6StdlibTextEquals(declaration->text, "Random") ||
+             xl6StdlibTextEquals(declaration->text, "SipHasher64") ||
              xl6StdlibTextEquals(declaration->text, "PathParts") ||
              xl6StdlibTextEquals(declaration->text, "PathIterator") ||
              xl6StdlibTextEquals(declaration->text, "NetAddress") ||
@@ -1761,6 +1762,7 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
                 xl6StdlibTextEquals(name, "__xl_std_hash_u64_buffer_with_seed") ||
                 xl6StdlibTextEquals(name, "__xl_std_siphash64") ||
                 xl6StdlibTextEquals(name, "__xl_std_siphash64_buffer") ||
+                xl6StdlibTextEquals(name, "__xl_std_siphasher64") ||
                 xl6StdlibTextEquals(name, "__xl_std_compress_encode") ||
                 xl6StdlibTextEquals(name, "__xl_std_compress_encodeBuffer") ||
                 xl6StdlibTextEquals(name, "__xl_std_compress_decode") ||

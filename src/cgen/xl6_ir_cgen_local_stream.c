@@ -68,15 +68,15 @@ static void xl6IrCgenEmitHashByteView(XL6_Output* out, const XL6_IrModule* modul
     else xl6OutputPrintf(out, "      xbytesview %s = {(const uint8*)v%u.Data, v%u.Size};\n", name, value, value);
 }
 
-static void xl6IrCgenEmitHashError(XL6_Output* out, const char* kind, const XL6_IrNode* failure,
-    const XL6_IrNode* message, unsigned result)
+static void xl6IrCgenEmitLocalThrow(XL6_Output* out, const char* kind, const XL6_IrNode* failure,
+    const XL6_IrNode* message)
 {
     xl6OutputPrintf(out, "        xrtSetErrorTake(xl6ErrorCreateV1(\"%s\","
         " (xstrview){(const char*)(const unsigned char[]){", kind);
     for (size_t p = 0; p < message->literalSize; ++p)
         xl6OutputPrintf(out, "0x%02x,", (unsigned)message->literalData[p]);
-    xl6OutputPrintf(out, "0}, %zu}, %d, %d));\n        projection_ok_%u = false;\n",
-        message->literalSize, failure->span.line, failure->span.column, result);
+    xl6OutputPrintf(out, "0}, %zu}, %d, %d));\n",
+        message->literalSize, failure->span.line, failure->span.column);
 }
 
 static void xl6IrCgenEmitLocalHash(XL6_Output* out, const XL6_IrModule* module,
@@ -90,12 +90,14 @@ static void xl6IrCgenEmitLocalHash(XL6_Output* out, const XL6_IrModule* module,
     if (keyed) {
         xl6IrCgenEmitHashByteView(out, module, args[1], "key");
         xl6OutputPuts("      if (key.Size != 16u) {\n", out);
-        xl6IrCgenEmitHashError(out, "ValueError", call->hash.keyFailure, call->hash.keyMessage, result);
+        xl6IrCgenEmitLocalThrow(out, "ValueError", call->hash.keyFailure, call->hash.keyMessage);
+        xl6OutputPrintf(out, "        projection_ok_%u = false;\n", result);
         xl6OutputPuts("      } else ", out);
     } else xl6OutputPuts("      ", out);
     const XL6_IrValueId size = args[instruction->operandCount - 1];
     xl6OutputPrintf(out, "if (v%u < -1) {\n", size);
-    xl6IrCgenEmitHashError(out, "RangeError", call->failure, call->message, result);
+    xl6IrCgenEmitLocalThrow(out, "RangeError", call->failure, call->message);
+    xl6OutputPrintf(out, "        projection_ok_%u = false;\n", result);
     xl6OutputPuts("      } else {\n", out);
     if (buffer) {
         xl6OutputPrintf(out,
@@ -114,11 +116,72 @@ static void xl6IrCgenEmitLocalHash(XL6_Output* out, const XL6_IrModule* module,
     xl6OutputPuts(");\n      }\n    }\n", out);
 }
 
+static void xl6IrCgenEmitLocalSipHasher(XL6_Output* out, const XL6_IrModule* module,
+    const XL6_IrInstruction* instruction, const XL6_IrLocalStreamCall* call)
+{
+    const XL6_IrRuntimeBridgeOperation op = call->native->runtimeBridgeOperation;
+    const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+    const unsigned result = instruction->result;
+    if (op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_CREATE) {
+        xl6OutputPrintf(out, "    v%u = NULL;\n    {\n", result);
+        xl6IrCgenEmitHashByteView(out, module, args[0], "key");
+        xl6OutputPuts("      if (key.Size != 16u) {\n", out);
+        if (call->failure) xl6IrCgenEmitLocalThrow(out, "ValueError", call->failure, call->message);
+        else xl6OutputPuts("        xrtSetErrorKind(XERR_VALUE);\n", out);
+        xl6OutputPrintf(out,
+            "      } else {\n"
+            "        xlir_siphasher64* hasher = xrtMalloc(sizeof(*hasher));\n"
+            "        if (hasher && xrtGetError() == NULL) {\n"
+            "          hasher->key = xl6SipHashKey16(key.Data);\n"
+            "          xrtSipHashInit(&hasher->state, hasher->key);\n"
+            "          v%u = hasher;\n"
+            "        } else xrtFree(hasher);\n"
+            "      }\n    }\n", result);
+        return;
+    }
+    if (op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_CLONE) {
+        xl6OutputPrintf(out,
+            "    v%u = xrtMalloc(sizeof(xlir_siphasher64));\n"
+            "    if (v%u && xrtGetError() == NULL) memcpy(v%u, v%u, sizeof(xlir_siphasher64));\n"
+            "    else { xrtFree(v%u); v%u = NULL; }\n", result, result, result, args[0], result, result);
+        return;
+    }
+    xl6OutputPrintf(out, "    v%u = 0;\n    bool projection_ok_%u;\n"
+        "    {\n      xlir_siphasher64* hasher = v%u;\n", result, result, args[0]);
+    if (call->sipUpdateFailure) {
+        const XL6_IrValueId size = args[2];
+        xl6OutputPrintf(out, "      if (v%u < -1) {\n", size);
+        xl6IrCgenEmitLocalThrow(out, "RangeError", call->failure, call->message);
+        xl6OutputPuts("      } else {\n", out);
+        if (op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_UPDATE_RAW)
+            xl6OutputPrintf(out,
+                "        extern void* xl6BufferHandleV1(void*);\n"
+                "        const xbuffer* buffer = xl6BufferHandleV1(v%u);\n"
+                "        xbytesview data = buffer ? (xbytesview){buffer->Data, buffer->Size} : (xbytesview){0};\n"
+                "        if (buffer && xrtGetError() == NULL)\n", args[1]);
+        else xl6IrCgenEmitHashByteView(out, module, args[1], "data");
+        xl6OutputPrintf(out, "        v%u = xrtSipHashUpdate(&hasher->state, data.Data, xlir_hash_limit(data.Size, v%u));\n"
+            "        if (!v%u && xrtGetError() == NULL) {\n", result, size, result);
+        xl6IrCgenEmitLocalThrow(out, "RangeError", call->sipUpdateFailure, call->sipUpdateMessage);
+        xl6OutputPuts("        }\n      }\n", out);
+    } else if (op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_RESET)
+        xl6OutputPrintf(out, "      xrtSipHashInit(&hasher->state, hasher->key);\n      v%u = true;\n", result);
+    else if (op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_DIGEST)
+        xl6OutputPrintf(out, "      v%u = xrtSipHashFinal(&hasher->state);\n", result);
+    else
+        xl6OutputPrintf(out, "      v%u = hasher->state.Total;\n", result);
+    xl6OutputPrintf(out, "      projection_ok_%u = xrtGetError() == NULL;\n    }\n", result);
+}
+
 static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction, size_t instructionIndex)
 {
     XL6_IrLocalStreamCall call;
     if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;
+    if (call.ownerKind == XL6_IR_TYPE_LOCAL_SIPHASHER) {
+        xl6IrCgenEmitLocalSipHasher(out, module, instruction, &call);
+        return 1;
+    }
     if (call.hash.symbol) {
         xl6IrCgenEmitLocalHash(out, module, instruction, &call);
         return 1;

@@ -882,6 +882,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "siphasher_local"
+        Source = "test\cases\stdlib_siphasher_local_trim.xl"
+        Required = @("XRT_MODULE_HASH_KEYED")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_HASH32", "XRT_MODULE_HASH64")
+        RequiredGeneratedC = @("xrtSipHashInit(&hasher->state", "xrtSipHashUpdate(&hasher->state", "xrtSipHashFinal(&hasher->state", "xlir_siphasher64_drop(", "memcpy(v")
+        ForbiddenGeneratedC = @("xrtValue", "xl6SipHasher64HandlePolicyV1Get(", "xl6_xrt_siphasher64_create(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "hash_span_private"
         Source = "test\cases\stdlib_hash_span_trim.xl"
         Required = @("XRT_MODULE_HASH32", "XRT_MODULE_HASH64", "XRT_MODULE_HASH_KEYED")

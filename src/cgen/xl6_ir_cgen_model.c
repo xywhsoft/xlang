@@ -108,6 +108,7 @@ static const char* xl6IrCgenType(const XL6_IrModule* module, XL6_IrTypeId type)
     case XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR:
     case XL6_IR_C_ABI_LOCAL_WRITER_PTR:
     case XL6_IR_C_ABI_LOCAL_RANDOM_PTR:
+    case XL6_IR_C_ABI_LOCAL_SIPHASHER_PTR:
     case XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR:
     case XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR: return "void*";
     case XL6_IR_C_ABI_LOCAL_NET_ADDRESS: return "xnetaddr";

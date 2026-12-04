@@ -114,6 +114,7 @@ static int xl6IrCgenAnalyzeReleaseNeeds(
     case XL6_IR_C_ABI_LOCAL_PATTERN_PTR: needs->needsLocalPattern = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR: needs->needsLocalPatternOptions = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_RANDOM_PTR: needs->randomBridgeOperations |= XL6_CGEN_RNG_DESTROY; return 1;
+    case XL6_IR_C_ABI_LOCAL_SIPHASHER_PTR: needs->needsLocalSipHasher = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_BUFFER_PTR: needs->needsLocalBuffer = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR: needs->needsLocalUtf8Validator = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_WRITER_PTR: needs->needsLocalWriter = 1; return 1;

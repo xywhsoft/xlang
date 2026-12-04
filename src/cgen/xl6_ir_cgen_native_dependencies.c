@@ -909,8 +909,8 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
                 !visitor(context, "xl6_xrt_io_lines_ending")) return 0;
             if (call.ownerArguments[xl6IrLocalBufferArgumentOperand(&call)].kind == XL6_IR_TYPE_LOCAL_BUFFER &&
                 !visitor(context, "xl6BufferHandleV1")) return 0;
-            if (call.hash.symbol) {
-                if (!visitor(context, "xl6ErrorCreateV1")) return 0;
+            if (call.hash.symbol || call.ownerKind == XL6_IR_TYPE_LOCAL_SIPHASHER) {
+                if ((call.hash.symbol || call.failure) && !visitor(context, "xl6ErrorCreateV1")) return 0;
             } else if (!call.netAddress && !xl6IrLocalReaderBufferFactory(&call) && instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT &&
                 instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT &&
                 instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE &&

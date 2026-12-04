@@ -50,6 +50,13 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_RANDOM || xl6IrLocalRandomText(&call)) {
                 needs->randomBridgeOperations |=
                     1u << (call.native->runtimeBridgeOperation - XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_CREATE);
+            } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_SIPHASHER) {
+                needs->needsLocalSipHasher = 1;
+                needs->localHashModules |= XL6_IR_LOCAL_SIPHASH;
+                const XL6_IrRuntimeBridgeOperation op = call.native->runtimeBridgeOperation;
+                if (!call.spanArgument && (op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_CREATE ||
+                    op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_UPDATE_BYTES))
+                    needs->needsLocalHashBoxedInput = needs->needsXValueRuntime = 1;
             } else if (call.hash.symbol) {
                 needs->localHashModules |= call.hash.module;
                 for (size_t p = 0; p < 2; ++p) {

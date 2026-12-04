@@ -1,0 +1,43 @@
+bytes key = b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f"
+auto state = siphash.hasher(key)
+assert state.inputBytes() == uint64(0)
+assert state.digest() == uint64(0x726fdb47dd0e0e31)
+
+state.update(size=2, data="A\0你")
+state.update(b"你")
+assert state.inputBytes() == uint64(5)
+assert state.digest() == siphash.hash64(b"A\0你", key)
+
+// The clone continues independently with the same key and partial block.
+auto branch = state.clone()
+branch.update(b"!")
+assert branch.digest() == siphash.hash64(b"A\0你!", key)
+assert state.clone().digest() == state.digest()
+assert state.digest() == siphash.hash64("A\0你", key)
+
+state.reset()
+assert state.inputBytes() == uint64(0)
+auto data = Buffer(b"A\0你")
+state.updateBuffer(data)
+assert state.digest() == siphash.hash64("A\0你", key)
+
+// A temporary owned byte buffer can feed both construction and update.
+auto restored = siphash.hasher(compress.decode(compress.encode(key)))
+restored.update(compress.decode(compress.encode("A\0你")))
+assert restored.digest() == state.digest()
+
+bool badSize = false
+try
+    state.update(b"abc", -2)
+catch RangeError e
+    badSize = e.message == "siphash size is invalid"
+end
+assert badSize
+assert state.digest() == restored.digest()
+
+func makeDigest() as uint64
+    auto local = SipHasher64(b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f")
+    local.update(b"\0")
+    return local.digest()
+end
+assert makeDigest() == uint64(0x74f839c593dc67fd)

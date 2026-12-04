@@ -335,6 +335,7 @@ static const char* xl6IrCgenStorageReleaseFunction(
     case XL6_IR_C_ABI_LOCAL_PATTERN_PTR: return "xl6PatternDestroyV1";
     case XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR: return "xl6PatternOptionsDestroyV1";
     case XL6_IR_C_ABI_LOCAL_RANDOM_PTR: return "xl6RandomStateDestroy";
+    case XL6_IR_C_ABI_LOCAL_SIPHASHER_PTR: return "xlir_siphasher64_drop";
     case XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR: return "xl6_xrt_fs_path_parts_destroy";
     case XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR: return "xl6_xrt_fs_path_iter_destroy";
     case XL6_IR_C_ABI_LOCAL_BUFFER_PTR: return "xl6BufferDestroyV1";
