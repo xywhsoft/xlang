@@ -1,0 +1,36 @@
+import libusb
+
+func main(...)
+    assert libusb.hasCapability(libusb.CAP_HAS_CAPABILITY)
+    auto context = libusb.Context()
+    auto pollStatus, descriptors = context.pollDescriptors()
+    if pollStatus == libusb.SUCCESS then
+        assert descriptors.length > 0
+        for index in range(descriptors.length)
+            assert descriptors[index].fd >= 0 and descriptors[index].events != 0
+        end
+    else
+        assert pollStatus == libusb.ERROR_NOT_SUPPORTED and descriptors.length == 0
+    end
+    context.pollDescriptorsHandleTimeouts()
+    bool supported = libusb.hasCapability(libusb.CAP_HAS_HOTPLUG)
+    auto status, watch = context.subscribeHotplug(func(libusb.DeviceReference device, c_int event) as c_int
+        assert event == libusb.HOTPLUG_EVENT_DEVICE_ARRIVED
+        assert device.descriptor().bLength >= 18
+        device.close()
+        return c_int(1)
+    end, events=1, flags=1)
+    if supported then
+        assert status == libusb.SUCCESS
+        if watch == null then throw RuntimeError "Missing native watcher" end
+        assert watch.active() and watch.nativeHandle() != null
+        watch.close()
+        assert not watch.active()
+        c_int eventStatus = context.handleEvents(0)
+        assert eventStatus == libusb.SUCCESS or eventStatus == libusb.ERROR_INTERRUPTED
+    else
+        assert status == libusb.ERROR_NOT_SUPPORTED and watch == null
+    end
+    context.close()
+    println("libusb hotplug host ok")
+end

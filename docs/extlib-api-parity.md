@@ -265,3 +265,20 @@ Windows 和 POSIX 上游均在解锁成功时销毁锁句柄，绑定会在解�
 当前仍需补齐轮询描述符及通知、事件锁的完整接口、流 ID、设备内存和热插拔。
 [libusb 异步 I/O](https://libusb.sourceforge.io/api-1.0/group__libusb__asyncio.html) ·
 [libusb 事件与超时](https://libusb.sourceforge.io/api-1.0/group__libusb__poll.html)
+
+### libusb 2.4.0 候选包
+
+| libusb 1.0.30 / 1.0.29 入口 | xlang 调用 |
+| --- | --- |
+| `libusb_has_capability`、`libusb_capability` | `hasCapability()`、全部 `CAP_*` 常量 |
+| `libusb_hotplug_register_callback`、`libusb_hotplug_deregister_callback` | `Context.subscribeHotplug()`、`HotplugWatch.close()`，支持到达、离开、初始枚举和三个过滤条件 |
+| `libusb_hotplug_get_user_data`、`libusb_hotplug_callback_handle` | `HotplugWatch.active()` 查询原生登记身份，`nativeHandle()` 返回有效 ID，xlang 闭包承载用户状态 |
+| `libusb_get_pollfds`、`libusb_free_pollfds`、`libusb_pollfds_handle_timeouts` | `Context.pollDescriptors()`、`pollDescriptorsHandleTimeouts()`，保留 `fd` 和 `events` 的原生类型与字段 |
+
+回调收到确切设备的拥有型引用。初始枚举在注册调用内同步执行，期间忽略回调返回值。
+后续派发接受非零返回值自动注销。关闭可在回调内执行，事件锁确认当前派发结束后才释放闭包。
+轮询描述符在事件锁内复制，成功返回快照，锁竞争返回 `ERROR_BUSY`。Windows 使用 `handleEvents()`。
+轮询描述符变更通知、多线程事件锁和等待接口仍需接入，物理插拔验收还需支持热插拔的后端与实际设备。
+[libusb 1.0.30 热插拔实现](https://github.com/libusb/libusb/blob/v1.0.30/libusb/hotplug.c) ·
+[libusb 1.0.29 热插拔实现](https://github.com/libusb/libusb/blob/v1.0.29/libusb/hotplug.c) ·
+[libusb 轮询及事件](https://libusb.sourceforge.io/api-1.0/group__libusb__poll.html)

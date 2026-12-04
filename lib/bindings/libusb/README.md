@@ -116,3 +116,39 @@ descriptor. The deterministic fixture exercises partial cancellation,
 failed submission, resubmission, and closing parent handles before native
 completion. When staging against a separate matched xlang SDK, pass its
 include directory with `--runtime-include`.
+
+## Hotplug and external polling
+
+`libusb.hasCapability(libusb.CAP_HAS_HOTPLUG)` checks the loaded backend.
+`Context.subscribeHotplug(callback, events, flags, vendorId, productId,
+deviceClass)` returns the native status and a `HotplugWatch` on success.
+The default event mask includes arrivals and departures. Use
+`HOTPLUG_MATCH_ANY` for an unrestricted device filter and `HOTPLUG_ENUMERATE`
+to ask libusb to report matching devices already present during registration.
+Enumeration may overlap arrival notifications, so callbacks should tolerate
+duplicate arrivals. The callback receives an owning `DeviceReference` for
+the exact device and the native event code. It can keep the reference after
+returning and close it when finished. A departure event does not make an
+unplugged device usable again.
+
+Keep the watch alive while receiving events. `watch.close()` unregisters it,
+and a nonzero callback result unregisters it during event dispatch. libusb
+ignores the callback result for initial enumeration. `watch.active()` reports
+whether the watch still receives events, and `watch.nativeHandle()` returns
+its native registration ID while active. The watch retains the native context
+until closed. Serialize public operations on each watch and keep driving
+events through the context for later changes. A callback already in progress
+can finish after `close()`. Use explicit `close()` for a callback that captures
+its own watch. Avoid blocking USB I/O and recursive event handling in callbacks.
+
+`Context.pollDescriptors()` returns a status and a copied array of `fd` /
+`events` pairs. Monitor the whole set with the host poll API, and call
+`handleEvents(0)` when a descriptor is ready or `nextEventTimeout()` expires.
+`pollDescriptorsHandleTimeouts()` reports whether the polling descriptors
+also signal transfer timeouts. Retake the snapshot when the device set's
+open handles change. A competing event handler can cause `ERROR_BUSY` during
+snapshot acquisition. Windows reports `ERROR_NOT_SUPPORTED` for descriptor
+snapshots. Use `handleEvents()` on that backend.
+
+Run `xl run examples/hotplug.xl` to list existing matching devices and watch
+briefly for arrivals and departures. The sample inspects bus and address only.

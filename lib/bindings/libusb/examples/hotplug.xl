@@ -1,0 +1,30 @@
+import libusb
+
+func main(...)
+    if not libusb.hasCapability(libusb.CAP_HAS_HOTPLUG) then
+        println("This libusb backend does not support hotplug events")
+        return
+    end
+
+    auto context = libusb.Context()
+    auto status, watch = context.subscribeHotplug(func(libusb.DeviceReference device, c_int event) as c_int
+        int bus = device.bus()
+        int address = device.address()
+        println("USB event " + string(int(event)) + " at " + string(bus) + ":" + string(address))
+        device.close()
+        return c_int(0)
+    end, flags=int(libusb.HOTPLUG_ENUMERATE))
+    if status != libusb.SUCCESS then throw RuntimeError libusb.errorName(int(status)) end
+    if watch == null then throw RuntimeError "Missing USB hotplug watch" end
+    try
+        for tick in range(20)
+            c_int eventStatus = context.handleEvents(250)
+            if eventStatus != libusb.SUCCESS and eventStatus != libusb.ERROR_INTERRUPTED then
+                throw RuntimeError libusb.errorName(int(eventStatus))
+            end
+        end
+    finally
+        watch.close()
+        context.close()
+    end
+end

@@ -1,0 +1,158 @@
+import libusb
+
+class Observed
+    int arrived = 0
+    int left = 0
+    libusb.DeviceReference? held
+    libusb.HotplugWatch? watch
+end
+
+func ignore(libusb.DeviceReference device, c_int event) as c_int
+    device.close()
+    throw RuntimeError "Unexpected hotplug delivery"
+end
+
+func enumerateAndAutoStop(libusb.Context context)
+    auto observed = Observed()
+    auto status, watch = context.subscribeHotplug(func(libusb.DeviceReference device, c_int event) as c_int
+        assert event == libusb.HOTPLUG_EVENT_DEVICE_ARRIVED
+        assert device.bus() == 8 and device.descriptor().idVendor == 17767
+        observed.arrived += 1
+        if device.address() == 10 then
+            auto previous = observed.held
+            if previous != null then previous.close() end
+            observed.held = device
+        else
+            assert device.address() == 9
+            device.close()
+        end
+        assert context.handleEvents(0) == libusb.ERROR_BUSY
+        return c_int(1)
+    end, flags=1, vendorId=17767, productId=35243, deviceClass=0)
+    assert status == libusb.SUCCESS and observed.arrived == 2
+    if watch == null then throw RuntimeError "No hotplug watch" end
+    assert watch.active() and (watch.nativeHandle() ?? c_int(-1)) == 0
+    assert context.handleEvents(0) == libusb.SUCCESS and observed.arrived == 3
+    assert not watch.active() and watch.nativeHandle() == null
+    assert context.handleEvents(0) == libusb.SUCCESS and observed.arrived == 3
+    watch.close()
+    watch.close()
+    auto held = observed.held
+    if held == null then throw RuntimeError "No retained USB device" end
+    auto device = held.open()
+    device.close()
+    assert held.address() == 10 and held.port() == 4
+    held.close()
+end
+
+func explicitClose(libusb.Context context)
+    auto observed = Observed()
+    auto status, watch = context.subscribeHotplug(func(libusb.DeviceReference device, c_int event) as c_int
+        if event == libusb.HOTPLUG_EVENT_DEVICE_ARRIVED then observed.arrived += 1 end
+        if event == libusb.HOTPLUG_EVENT_DEVICE_LEFT then
+            observed.left += 1
+            assert device.address() == 10
+            auto current = observed.watch
+            if current == null then throw RuntimeError "No watch to close" end
+            current.close()
+            assert not current.active()
+            observed.watch = null
+            observed.held = device
+        else
+            device.close()
+        end
+        return c_int(0)
+    end)
+    assert status == libusb.SUCCESS
+    if watch == null then throw RuntimeError "No hotplug watch" end
+    observed.watch = watch
+    assert context.handleEvents(0) == libusb.SUCCESS and watch.active()
+    assert context.handleEvents(0) == libusb.SUCCESS and not watch.active()
+    assert context.handleEvents(0) == libusb.SUCCESS and observed.arrived == 1 and observed.left == 1
+    auto held = observed.held
+    if held == null then throw RuntimeError "No retained departure device" end
+    assert held.descriptor().idProduct == 35243
+    held.close()
+end
+
+func registrationErrors(libusb.Context context)
+    auto invalid, noWatch = context.subscribeHotplug(ignore, events=4294967297)
+    assert invalid == libusb.ERROR_INVALID_PARAM and noWatch == null
+    auto memory, noMemory = context.subscribeHotplug(ignore, vendorId=65534)
+    assert memory == libusb.ERROR_NO_MEM and noMemory == null
+    auto unsupported, noSupport = context.subscribeHotplug(ignore, vendorId=65533)
+    assert unsupported == libusb.ERROR_NOT_SUPPORTED and noSupport == null
+    auto io, noDevice = context.subscribeHotplug(ignore, flags=1, vendorId=65532)
+    assert io == libusb.ERROR_IO and noDevice == null
+    bool reported = false
+    try
+        context.subscribeHotplug(ignore, flags=1)
+    catch RuntimeError error
+        reported = string(error).contains("Unexpected hotplug delivery")
+    end
+    assert reported and context.handleEvents(0) == libusb.SUCCESS
+end
+
+func nonMatchingFilter(libusb.Context context)
+    auto status, watch = context.subscribeHotplug(ignore, flags=1, deviceClass=9)
+    assert status == libusb.SUCCESS
+    if watch == null then throw RuntimeError "Missing filtered USB watch" end
+    assert context.handleEvents(0) == libusb.SUCCESS and watch.active()
+    watch.close()
+end
+
+func eventError(libusb.Context context)
+    auto status, watch = context.subscribeHotplug(ignore)
+    assert status == libusb.SUCCESS
+    if watch == null then throw RuntimeError "No watch for callback error" end
+    bool reported = false
+    try
+        context.handleEvents(0)
+    catch RuntimeError error
+        reported = string(error).contains("Unexpected hotplug delivery")
+    end
+    assert reported and watch.active()
+    watch.close()
+    assert context.handleEvents(0) == libusb.SUCCESS
+end
+
+func closeContextFromEnumeration()
+    auto context = libusb.Context()
+    auto observed = Observed()
+    auto status, watch = context.subscribeHotplug(func(libusb.DeviceReference device, c_int event) as c_int
+        context.close()
+        assert event == libusb.HOTPLUG_EVENT_DEVICE_ARRIVED
+        assert device.bus() == 8
+        observed.arrived += 1
+        device.close()
+        return c_int(0)
+    end, flags=1)
+    assert status == libusb.SUCCESS and observed.arrived == 2
+    if watch == null then throw RuntimeError "Missing retained USB context" end
+    assert watch.active()
+    watch.close()
+end
+
+func main(...)
+    assert libusb.hasCapability(libusb.CAP_HAS_CAPABILITY)
+    assert libusb.hasCapability(libusb.CAP_HAS_HOTPLUG)
+    assert not libusb.hasCapability(c_uint(65535))
+    auto context = libusb.Context()
+    auto status, descriptors = context.pollDescriptors()
+    if status == libusb.SUCCESS then
+        assert descriptors.length == 2
+        assert descriptors[0].fd == 4 and descriptors[0].events == 1
+        assert descriptors[1].fd == 17 and descriptors[1].events == 5
+    else
+        assert status == libusb.ERROR_NOT_SUPPORTED and descriptors.length == 0
+    end
+    assert not context.pollDescriptorsHandleTimeouts()
+    enumerateAndAutoStop(context)
+    explicitClose(context)
+    registrationErrors(context)
+    nonMatchingFilter(context)
+    eventError(context)
+    context.close()
+    closeContextFromEnumeration()
+    println("libusb hotplug fixture ok")
+end

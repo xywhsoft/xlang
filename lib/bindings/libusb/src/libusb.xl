@@ -331,6 +331,19 @@ export class Context
         _interruptEvents(self.checked())
     end
 
+    func subscribeHotplug(HotplugCallback callback, int events = 3, int flags = 0,
+                          int vendorId = -1, int productId = -1, int deviceClass = -1) as (c_int,HotplugWatch?)
+        return HotplugWatch._subscribe(self.checked(), callback, events, flags, vendorId, productId, deviceClass)
+    end
+
+    func pollDescriptors() as (c_int,array<PollDescriptor>)
+        return _copyPollDescriptors(self.checked())
+    end
+
+    func pollDescriptorsHandleTimeouts() as bool
+        return _pollHandlesTimeouts(self.checked()) != 0
+    end
+
     func nextEventTimeout() as int?
         auto available, microseconds = _nextTimeout(self.checked())
         if available < 0 then check(available) end

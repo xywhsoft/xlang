@@ -26,7 +26,7 @@ typedef struct {
     unsigned packet_offsets[];
 } AsyncTransfer;
 
-static _Thread_local unsigned in_completion;
+_Thread_local unsigned xl_usb_callback_depth;
 
 static void drop_notification(const Notification *notification)
 {
@@ -51,11 +51,11 @@ static void LIBUSB_CALL completed(struct libusb_transfer *native)
     const int status = native->status;
     const int actual = native->actual_length;
     atomic_store_explicit(&transfer->state, USB_COMPLETE, memory_order_release);
-    ++in_completion;
+    ++xl_usb_callback_depth;
     if (notification.callback) notification.callback(status, actual, notification.context);
     drop_notification(&notification);
     release_transfer(transfer);
-    --in_completion;
+    --xl_usb_callback_depth;
 }
 
 static AsyncTransfer *new_transfer(Device *device, int input, size_t capacity, size_t setup,
@@ -313,7 +313,7 @@ XL_USB_API void xl_usb_async_packet(void *handle, int index, unsigned *length, u
 
 XL_USB_API int xl_usb_handle_events(void *handle, int64_t milliseconds)
 {
-    if (in_completion) return LIBUSB_ERROR_BUSY;
+    if (xl_usb_callback_depth) return LIBUSB_ERROR_BUSY;
     Usb *context = handle;
     xl_usb_retain_context(context);
     int result;
@@ -325,6 +325,7 @@ XL_USB_API int xl_usb_handle_events(void *handle, int64_t milliseconds)
         timeout.tv_usec = (long)(milliseconds % 1000) * 1000;
         result = libusb_handle_events_timeout(context->native, &timeout);
     }
+    xl_usb_hotplug_reap(context);
     xl_usb_dispose(context);
     return result;
 }

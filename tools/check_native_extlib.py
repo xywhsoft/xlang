@@ -118,6 +118,8 @@ def main():
         public_headers = sorted((package / 'include').glob('*.h'))
         if 'test/events.xl' in metadata['coverage']['tests']:
             cases['test/events.xl'] = 'libusb event integration ok'
+        if 'test/hotplug_host.xl' in metadata['coverage']['tests']:
+            cases['test/hotplug_host.xl'] = 'libusb hotplug host ok'
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),

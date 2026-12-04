@@ -1,0 +1,100 @@
+export const c_uint CAP_HAS_CAPABILITY = 0
+export const c_uint CAP_HAS_HOTPLUG = 1
+export const c_uint CAP_HAS_HID_ACCESS = 256
+export const c_uint CAP_SUPPORTS_DETACH_KERNEL_DRIVER = 257
+
+export const c_int HOTPLUG_EVENT_DEVICE_ARRIVED = 1
+export const c_int HOTPLUG_EVENT_DEVICE_LEFT = 2
+export const c_int HOTPLUG_NO_FLAGS = 0
+export const c_int HOTPLUG_ENUMERATE = 1
+export const c_int HOTPLUG_MATCH_ANY = -1
+
+export typedef HotplugCallback = func(DeviceReference, c_int) as c_int
+typedef _NativeHotplugCallback = func(point, c_int) as c_int
+
+export extern "XlUsbPollDescriptor" struct PollDescriptor @header("libusb_events_abi.h")
+    c_int fd
+    c_short events
+end
+
+extern "xl_usb_has_capability" @header("libusb_events_abi.h") @no_raise func _hasCapability(c_uint capability) as c_int
+extern "xl_usb_hotplug_create" @header("libusb_events_abi.h") @no_raise func _hotplugCreate(point context) as point
+extern "xl_usb_hotplug_register" @header("libusb_events_abi.h") @c_owned_callback(6,-1,"XlUsbAsyncOwner",0) func _hotplugRegister(point watch, c_int events, c_int flags, c_int vendorId, c_int productId, c_int deviceClass, _NativeHotplugCallback callback) as c_int
+extern "xl_usb_hotplug_active" @header("libusb_events_abi.h") @no_raise func _hotplugActive(point watch) as c_int
+extern "xl_usb_hotplug_handle" @header("libusb_events_abi.h") @no_raise func _hotplugHandle(point watch) as c_int
+extern "xl_usb_hotplug_close" @header("libusb_events_abi.h") @no_raise func _hotplugClose(point watch)
+extern "xl_usb_hotplug_ref" @header("libusb_events_abi.h") @no_raise func _hotplugRef(point eventDevice) as _DeviceRef?
+extern "xl_usb_poll_handles_timeouts" @header("libusb_events_abi.h") @no_raise func _pollHandlesTimeouts(point context) as c_int
+extern "xl_usb_poll_descriptors" @header("libusb_events_abi.h") @no_raise @c_outputs(1,2,3) func _pollDescriptors(point context) as (point,c_size,c_int)
+extern "xl_usb_poll_descriptor" @header("libusb_events_abi.h") @no_raise func _pollDescriptor(point list, c_size index) as PollDescriptor
+
+export func hasCapability(c_uint capability) as bool
+    return _hasCapability(capability) != 0
+end
+
+export class HotplugWatch
+    private point handle
+
+    create()
+        self.handle = null
+    end
+
+    destroy()
+        _hotplugClose(self.handle)
+    end
+
+    func close()
+        point watch = self.handle
+        self.handle = null
+        _hotplugClose(watch)
+    end
+
+    func active() as bool
+        return _hotplugActive(self.handle) != 0
+    end
+
+    func nativeHandle() as c_int?
+        if not self.active() then return null end
+        return _hotplugHandle(self.handle)
+    end
+
+    static func _subscribe(point context, HotplugCallback callback, int events, int flags,
+                           int vendorId, int productId, int deviceClass) as (c_int,HotplugWatch?)
+        bool badEvent = events < 1 or events > 3 or flags < 0 or flags > 1
+        bool badId = vendorId < -1 or vendorId > 65535 or productId < -1 or productId > 65535
+        if badEvent or badId or deviceClass < -1 or deviceClass > 255 then
+            return ERROR_INVALID_PARAM, null
+        end
+        HotplugWatch watch = HotplugWatch()
+        watch.handle = _hotplugCreate(context)
+        if watch.handle == null then return ERROR_NO_MEM, null end
+        c_int status
+        try
+            status = _hotplugRegister(watch.handle, c_int(events), c_int(flags), c_int(vendorId),
+                c_int(productId), c_int(deviceClass), func(point eventDevice, c_int event) as c_int
+                    _DeviceRef? reference = _hotplugRef(eventDevice)
+                    if reference == null then throw RuntimeError _error(ERROR_NO_MEM) end
+                    return callback(DeviceReference(reference), event)
+                end)
+        catch error
+            watch.close()
+            throw
+        end
+        if status == SUCCESS then return status, watch end
+        watch.close()
+        return status, null
+    end
+end
+
+func _copyPollDescriptors(point context) as (c_int,array<PollDescriptor>)
+    auto list, count, status = _pollDescriptors(context)
+    try
+        array<PollDescriptor> items = []
+        for index in range(int(count))
+            items.append(_pollDescriptor(list, c_size(index)))
+        end
+        return status, items
+    finally
+        _free(list)
+    end
+end

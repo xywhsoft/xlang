@@ -40,6 +40,7 @@ API Usb *xl_usb_create(void)
     Usb *context = calloc(1, sizeof(*context));
     if (!context) return NULL;
     atomic_init(&context->refs, 1);
+    atomic_init(&context->retired_hotplug, NULL);
     context->status = libusb_init_context(&context->native, NULL, 0);
     return context;
 }
@@ -48,6 +49,7 @@ API void xl_usb_dispose(Usb *context)
 {
     if (context && atomic_fetch_sub_explicit(&context->refs, 1, memory_order_acq_rel) == 1) {
         if (!context->status) libusb_exit(context->native);
+        xl_usb_hotplug_dispose(context);
         free(context);
     }
 }
@@ -128,16 +130,20 @@ API void xl_usb_scan_free(void *list)
     if (list) libusb_free_device_list(list, 1);
 }
 
-API XlUsbDeviceRef *xl_usb_scan_at(void *handle, void *list, size_t index)
+XlUsbDeviceRef *xl_usb_retain_device(Usb *context, libusb_device *native)
 {
-    Usb *context = handle;
-    libusb_device **devices = list;
     XlUsbDeviceRef *device = malloc(sizeof(*device));
     if (!device) return NULL;
-    device->native = libusb_ref_device(devices[index]);
+    device->native = libusb_ref_device(native);
     device->owner = context;
     xl_usb_retain_context(context);
     return device;
+}
+
+API XlUsbDeviceRef *xl_usb_scan_at(void *handle, void *list, size_t index)
+{
+    libusb_device **devices = list;
+    return xl_usb_retain_device(handle, devices[index]);
 }
 
 API void xl_usb_ref_close(XlUsbDeviceRef *device)

@@ -25,6 +25,19 @@ static unsigned allocated_transfers;
 static unsigned queued;
 static int interrupted;
 static int rejected_submission;
+static int event_lock;
+static unsigned hotplug_iteration;
+
+typedef struct {
+    libusb_hotplug_callback_fn callback;
+    void *userdata;
+    int events;
+    int removed;
+    int matches;
+} Hotplug;
+
+static Hotplug hotplug[8];
+static unsigned next_hotplug;
 
 typedef struct {
     struct libusb_transfer *transfer;
@@ -40,6 +53,10 @@ API int LIBUSB_CALL libusb_init_context(libusb_context **ctx, const struct libus
     context.active = 1;
     interrupted = 0;
     rejected_submission = 0;
+    event_lock = 0;
+    hotplug_iteration = 0;
+    next_hotplug = 0;
+    memset(hotplug, 0, sizeof(hotplug));
     *ctx = &context;
     return 0;
 }
@@ -49,6 +66,8 @@ API void LIBUSB_CALL libusb_exit(libusb_context *ctx)
     assert(ctx == &context && context.active);
     assert(!devices[0].refs && !devices[1].refs && !configurations);
     assert(!allocated_transfers && !queued);
+    assert(!event_lock);
+    for (unsigned i = 0; i < next_hotplug; ++i) assert(!hotplug[i].callback || hotplug[i].removed);
     context.active = 0;
 }
 
@@ -402,6 +421,115 @@ API int LIBUSB_CALL libusb_cancel_transfer(struct libusb_transfer *transfer)
     return LIBUSB_ERROR_NOT_FOUND;
 }
 
+API int LIBUSB_CALL libusb_has_capability(uint32_t capability)
+{
+    return capability == LIBUSB_CAP_HAS_CAPABILITY || capability == LIBUSB_CAP_HAS_HOTPLUG;
+}
+
+API int LIBUSB_CALL libusb_hotplug_register_callback(libusb_context *ctx, int events, int flags,
+    int vendor, int product, int device_class, libusb_hotplug_callback_fn callback, void *userdata,
+    libusb_hotplug_callback_handle *handle)
+{
+    assert(ctx == &context && ctx->active && callback && userdata && handle);
+    assert(next_hotplug < sizeof(hotplug) / sizeof(hotplug[0]));
+    if (vendor == 0xfffe) return LIBUSB_ERROR_NO_MEM;
+    if (vendor == 0xfffd) return LIBUSB_ERROR_NOT_SUPPORTED;
+    const int matches = (vendor == -1 || vendor == 0x4567) && (product == -1 || product == 0x89ab) &&
+        (device_class == -1 || device_class == 0);
+    const unsigned index = next_hotplug++;
+    hotplug[index] = (Hotplug){callback, userdata, events, 0, matches};
+    if ((flags & LIBUSB_HOTPLUG_ENUMERATE) && (events & LIBUSB_HOTPLUG_EVENT_DEVICE_ARRIVED)) {
+        if (vendor == 0xfffc) {
+            hotplug[index].removed = 1;
+            return LIBUSB_ERROR_IO;
+        }
+        if (matches) {
+            for (unsigned i = 0; i < 2; ++i) {
+                libusb_device *device = libusb_ref_device(&devices[i]);
+                callback(ctx, device, LIBUSB_HOTPLUG_EVENT_DEVICE_ARRIVED, userdata);
+                libusb_unref_device(device);
+            }
+        }
+    }
+    *handle = (libusb_hotplug_callback_handle)index;
+    return 0;
+}
+
+API void LIBUSB_CALL libusb_hotplug_deregister_callback(libusb_context *ctx,
+                                                      libusb_hotplug_callback_handle handle)
+{
+    assert(ctx == &context && ctx->active && handle >= 0 && (unsigned)handle < next_hotplug);
+    assert(hotplug[handle].callback && !hotplug[handle].removed);
+    hotplug[handle].removed = 1;
+}
+
+API void * LIBUSB_CALL libusb_hotplug_get_user_data(libusb_context *ctx,
+                                                  libusb_hotplug_callback_handle handle)
+{
+    assert(ctx == &context && ctx->active && handle >= 0 && (unsigned)handle < next_hotplug);
+    return hotplug[handle].callback ? hotplug[handle].userdata : NULL;
+}
+
+static void dispatch_hotplug(libusb_context *ctx)
+{
+    const libusb_hotplug_event event = hotplug_iteration++ % 2 ? LIBUSB_HOTPLUG_EVENT_DEVICE_LEFT :
+        LIBUSB_HOTPLUG_EVENT_DEVICE_ARRIVED;
+    const unsigned limit = next_hotplug;
+    for (unsigned i = 0; i < limit; ++i) {
+        Hotplug *watch = &hotplug[i];
+        if (!watch->removed && watch->callback && watch->matches && (watch->events & event)) {
+            libusb_device *device = libusb_ref_device(&devices[1]);
+            int stop = watch->callback(ctx, device, event, watch->userdata);
+            // Model a dispatcher that already acquired callback userdata when
+            // deregistration marked the watch. The event lock is still held.
+            if (!stop && watch->removed) assert(watch->callback(ctx, device, event, watch->userdata) == 0);
+            if (stop) watch->removed = 1;
+            libusb_unref_device(device);
+        }
+    }
+    for (unsigned i = 0; i < limit; ++i) {
+        if (hotplug[i].removed) hotplug[i].callback = NULL;
+    }
+}
+
+API int LIBUSB_CALL libusb_try_lock_events(libusb_context *ctx)
+{
+    assert(ctx == &context && ctx->active);
+    if (event_lock) return 1;
+    event_lock = 1;
+    return 0;
+}
+
+API void LIBUSB_CALL libusb_unlock_events(libusb_context *ctx)
+{
+    assert(ctx == &context && ctx->active && event_lock);
+    event_lock = 0;
+}
+
+API int LIBUSB_CALL libusb_pollfds_handle_timeouts(libusb_context *ctx)
+{
+    assert(ctx == &context && ctx->active);
+    return 0;
+}
+
+API const struct libusb_pollfd ** LIBUSB_CALL libusb_get_pollfds(libusb_context *ctx)
+{
+    static const struct libusb_pollfd first = {4, 1}, second = {17, 5};
+    assert(ctx == &context && ctx->active && event_lock);
+    const struct libusb_pollfd **list = calloc(3, sizeof(*list));
+    if (list) {
+        list[0] = &first;
+        list[1] = &second;
+    }
+    return list;
+}
+
+API void LIBUSB_CALL libusb_free_pollfds(const struct libusb_pollfd **list)
+{
+    assert(event_lock);
+    free((void *)list);
+}
+
 static void fill_completion(Pending request)
 {
     struct libusb_transfer *transfer = request.transfer;
@@ -468,12 +596,15 @@ API int LIBUSB_CALL libusb_handle_events_timeout(libusb_context *ctx, struct tim
         interrupted = 0;
         return LIBUSB_ERROR_INTERRUPTED;
     }
+    assert(libusb_try_lock_events(ctx) == 0);
+    dispatch_hotplug(ctx);
     if (queued) {
         const Pending request = pending[0];
         memmove(pending, pending + 1, (--queued) * sizeof(pending[0]));
         fill_completion(request);
         request.transfer->callback(request.transfer);
     }
+    libusb_unlock_events(ctx);
     return 0;
 }
 

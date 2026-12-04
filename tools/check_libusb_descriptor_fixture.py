@@ -35,6 +35,11 @@ def main():
         if (clone / 'src/async_io.xl').is_file():
             cases.update({'test/asynchronous.xl': 'libusb asynchronous fixture ok',
                           'examples/asynchronous.xl': 'libusb asynchronous example ok'})
+        if (clone / 'src/events.xl').is_file():
+            arrivals = ['USB event 1 at 8:9', 'USB event 1 at 8:10']
+            changes = ['USB event 1 at 8:10', 'USB event 2 at 8:10'] * 10
+            cases.update({'test/hotplug.xl': 'libusb hotplug fixture ok',
+                          'examples/hotplug.xl': '\n'.join(arrivals + changes)})
         run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *linker,
              '-isystem', clone / 'include', backend, '-o', native / vendor],
             os.environ, work, args.timeout)

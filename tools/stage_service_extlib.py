@@ -61,7 +61,7 @@ def main():
         if not (runtime_include / '__xl_runtime/xrt_decl.h').is_file():
             parser.error(f'Missing xlang callback declarations in {runtime_include}')
         headers.append(runtime_include)
-        native_sources.append(source / 'native/libusb_async.c')
+        native_sources.extend(source / f'native/libusb_{name}.c' for name in ('async', 'events'))
     if len({bridge, *(path.name for path in runtime)}) != len(runtime) + 1:
         parser.error('Duplicate runtime file name')
     if len({path.name for path in args.notice}) != len(notices):
@@ -108,7 +108,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    package_version = args.package_version or ('2.3.0' if args.name == 'libusb' else '2.0.0')
+    package_version = args.package_version or ('2.4.0' if args.name == 'libusb' else '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
         'abiVersion': '1', 'kind': 'demo6-extlib',
@@ -121,8 +121,9 @@ def main():
     if (package / 'include').is_dir():
         manifest['artifact']['includeDirs'] = ['include']
     if args.name == 'libusb':
-        manifest['artifact']['xlSources'].extend(('src/descriptors.xl', 'src/sync_io.xl', 'src/async_io.xl'))
-        manifest['coverage']['tests'].extend(('test/descriptors.xl', 'test/events.xl'))
+        manifest['artifact']['xlSources'].extend(('src/descriptors.xl', 'src/sync_io.xl', 'src/async_io.xl',
+                                                  'src/events.xl'))
+        manifest['coverage']['tests'].extend(('test/descriptors.xl', 'test/events.xl', 'test/hotplug_host.xl'))
         vendor_links = [f'native/{path.name}' for path in args.library]
         manifest['links'].extend(vendor_links)
         manifest['loadlibs'].extend(vendor_links)
