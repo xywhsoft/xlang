@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "status": "cold-regression-reproduced",
+  "platform": "win_x64",
+  "candidateVersion": "0.137",
+  "candidateSha256": "246785595a91e86022547ceed19197debe3c928d3715a56f4cd0b8e5f1b275b5",
+  "installedBaselineSha256": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345",
+  "diagnosticScope": "One case with bounded process affinity. Reverse comparison reports cold medians in installed-baseline and candidate order. Formal status is independent.",
+  "formal": {
+    "path": "dev/release-materials/provenance/lsp-entity-version-formal-qualification-20261205.json",
+    "sha256": "afad92194891863c86f87459f8a9a011bd640825d1a6324d7eb5e8eababb0897"
+  },
+  "evidence": {
+    "path": "F:/CodexTestData/xlang-lsp-0394-cold-trailing-comment-diagnosis/diagnosis.json",
+    "sha256": "45b84f7c6d6fa5b2513a14b4eab97ab0c61834ba65e50b58530b631216206c73"
+  },
+  "modes": {
+    "baseline-control": {
+      "status": "passed",
+      "plan": {
+        "path": "F:/CodexTestData/xlang-lsp-0394-cold-trailing-comment-diagnosis/baseline-control/plan.json",
+        "sha256": "2975e1020c54e775cb592d401e5c22f7e9a7bfe1441bf24b5771f43757c7d2fb"
+      },
+      "result": {
+        "path": "F:/CodexTestData/xlang-lsp-0394-cold-trailing-comment-diagnosis/baseline-control/result.json",
+        "sha256": "a347fbb8a80e2fb3557e87d461f6fe0c74be295a763b7c87ae63f83bfa0b4fc5"
+      },
+      "queries": 960,
+      "gate": {
+        "name": "32-single-trailing-comment/cold/wireP50",
+        "actual": 47.5793,
+        "limit": 49.394415,
+        "passed": true,
+        "baseline": 47.0423,
+        "candidate": 47.5793,
+        "ratio": 1.05
+      },
+      "observations": 32,
+      "candidateSlower": 14,
+      "pairedWireRatio": 0.9862203768419997,
+      "pairedCyclesRatio": 0.9878711211001736,
+      "medians": {
+        "ms": [
+          47.70545,
+          47.78755
+        ],
+        "cpuMs": [
+          46.875,
+          46.875
+        ],
+        "cycles": [
+          165300100.0,
+          163730735.0
+        ]
+      },
+      "serverCheckMedianMs": [
+        46.5,
+        46.5
+      ],
+      "minimumAvailableCommitGiB": 11.131126403808594
+    },
+    "comparison": {
+      "status": "gates-failed",
+      "plan": {
+        "path": "F:/CodexTestData/xlang-lsp-0394-cold-trailing-comment-diagnosis/comparison/plan.json",
+        "sha256": "18a63408fde4946449795630abe75872db032bf1e63c66227d1554c9bdc96dcc"
+      },
+      "result": {
+        "path": "F:/CodexTestData/xlang-lsp-0394-cold-trailing-comment-diagnosis/comparison/result.json",
+        "sha256": "6b51b45bb5e2b64cb5c6377e1e132be2aa79ae9cbe745cded77c7b30d3dbd5f6"
+      },
+      "queries": 960,
+      "gate": {
+        "name": "32-single-trailing-comment/cold/wireP50",
+        "actual": 56.9551,
+        "limit": 55.345605,
+        "passed": false,
+        "baseline": 52.7101,
+        "ratio": 1.05
+      },
+      "observations": 32,
+      "candidateSlower": 17,
+      "pairedWireRatio": 1.0190309882799484,
+      "pairedCyclesRatio": 1.0301723055742231,
+      "medians": {
+        "ms": [
+          52.9294,
+          57.02245
+        ],
+        "cpuMs": [
+          46.875,
+          62.5
+        ],
+        "cycles": [
+          178615815.0,
+          194119905.0
+        ]
+      },
+      "serverCheckMedianMs": [
+        51.5,
+        56.0
+      ],
+      "minimumAvailableCommitGiB": 10.930198669433594
+    },
+    "reverse-order-comparison": {
+      "status": "gates-failed",
+      "plan": {
+        "path": "F:/CodexTestData/xlang-lsp-0394-cold-trailing-comment-diagnosis/reverse-order-comparison/plan.json",
+        "sha256": "379959d87265ca79c7bd64f5968aa52064bbbefe64f5a440ed2610412c254ffc"
+      },
+      "result": {
+        "path": "F:/CodexTestData/xlang-lsp-0394-cold-trailing-comment-diagnosis/reverse-order-comparison/result.json",
+        "sha256": "2a89214c0a0ce963288baf5fd06d288d04344a27b544bf1e11d29d7cb748a49b"
+      },
+      "queries": 960,
+      "gate": {
+        "name": "32-single-trailing-comment/cold/wireP50",
+        "actual": 70.3583,
+        "limit": 81.0411,
+        "passed": true,
+        "baseline": 77.182,
+        "ratio": 1.05
+      },
+      "observations": 32,
+      "candidateSlower": 22,
+      "pairedWireRatio": 1.1094657926832443,
+      "pairedCyclesRatio": 1.0477203322097948,
+      "medians": {
+        "ms": [
+          71.0574,
+          77.287
+        ],
+        "cpuMs": [
+          62.5,
+          78.125
+        ],
+        "cycles": [
+          234238235.0,
+          255600607.5
+        ]
+      },
+      "serverCheckMedianMs": [
+        69.5,
+        75.0
+      ],
+      "minimumAvailableCommitGiB": 10.544097900390625
+    }
+  }
+}
