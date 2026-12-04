@@ -1,0 +1,52 @@
+export extern "FT_Size_Metrics" struct SvgSizeMetrics @header("freetype_svg_abi.h")
+    c_ushort x_ppem
+    c_ushort y_ppem
+    c_long x_scale
+    c_long y_scale
+    c_long ascender
+    c_long descender
+    c_long height
+    c_long max_advance
+end
+
+export extern "xl_ft_svg_info" struct SvgDocumentInfo @header("freetype_svg_abi.h")
+    c_ulong svg_document_length
+    c_uint glyph_index
+    SvgSizeMetrics metrics
+    c_ushort units_per_EM
+    c_ushort start_glyph_id
+    c_ushort end_glyph_id
+    GlyphMatrix transform
+    GlyphVector delta
+end
+
+extern "xl_ft_svg_slot_document" @header("freetype_svg_abi.h") @no_raise @c_outputs(-1,1,2,3) func _slotSvg(_NativeSlot slot) as (c_int,SvgDocumentInfo,point,c_size)
+extern "xl_ft_svg_glyph_document" @header("freetype_svg_abi.h") @no_raise @c_outputs(-1,1,2,3) func _glyphSvg(_NativeGlyph glyph) as (c_int,SvgDocumentInfo,point,c_size)
+extern "FT_Get_Transform" @header("freetype_svg_abi.h") @no_raise @c_outputs(1,2) func _faceTransform(_NativeFace face) as (GlyphMatrix,GlyphVector)
+extern "xl_ft_face_set_transform" @header("freetype_svg_abi.h") @no_raise func _setFaceTransform(_NativeFace face, GlyphMatrix matrix, GlyphVector delta)
+
+export class SvgDocument
+    SvgDocumentInfo info
+    bytes data
+
+    private create()
+    end
+
+    static func fromSlot(_NativeSlot slot) as (c_int,SvgDocument?)
+        auto document = SvgDocument()
+        auto status, info, data, length = _slotSvg(slot)
+        if status != 0 then return status, null end
+        document.data = _takeSfntBytes(data, length)
+        document.info = info
+        return status, document
+    end
+
+    static func fromGlyph(_NativeGlyph glyph) as (c_int,SvgDocument?)
+        auto document = SvgDocument()
+        auto status, info, data, length = _glyphSvg(glyph)
+        if status != 0 then return status, null end
+        document.data = _takeSfntBytes(data, length)
+        document.info = info
+        return status, document
+    end
+end

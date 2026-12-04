@@ -284,6 +284,15 @@ keep FreeType's signed reference counter in range. Closing the
 manager invalidates its cache views. Owned glyph and byte copies have
 independent lifetimes.
 
+Load an OpenType SVG outline with `FT_LOAD_COLOR | FT_LOAD_SVG_ONLY`.
+`Face.svgDocument()` reads the current glyph slot and
+`GlyphImage.svgDocument()` reads an independently owned glyph.
+Both return the original document bytes, glyph index and range,
+size metrics, em size, transform matrix and translation as a
+snapshot. The bytes remain readable after the face or glyph closes.
+`Face.transform()` and `Face.setTransform(matrix, delta)` use the
+native 16.16 matrix and 26.6 translation.
+
 Set `XLANG_FONT_FIXTURE` to the path of a TrueType font containing the Latin
 letter A. Run `xl run examples/glyph.xl` to rasterize a glyph, or
 `xl run test/integration.xl` to exercise sizing, errors and face lifetime.
@@ -375,3 +384,10 @@ calls and checks reference limits. To inject allocation faults, compile
 `freetype_cache.c` with `-Dmalloc=cache_test_malloc
 -Dcalloc=cache_test_calloc`, link the bridge sources into the test,
 and define `XL_TEST_CACHE_ALLOCATOR` for `test/cache_native.c`.
+
+Set `XLANG_SVG_FONT_FIXTURE` to `test/fixtures/svg_fixture.ttf`.
+Run `xl run examples/svg.xl` to read the compressed fixture's SVG
+document and `xl run test/svg.xl` to check transforms and lifetimes.
+The example prints `FreeType SVG document example ok`.
+`test/build_svg_fixture.py` builds the fixture with
+`fonttools==4.63.0`.

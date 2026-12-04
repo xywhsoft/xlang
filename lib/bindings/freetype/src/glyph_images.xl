@@ -261,6 +261,10 @@ export class GlyphImage
         return _glyph(self.checked()).advance
     end
 
+    func svgDocument() as (c_int,SvgDocument?)
+        return SvgDocument.fromGlyph(_glyph(self.checked()))
+    end
+
     func controlBox(c_uint units=FT_GLYPH_BBOX_SUBPIXELS) as GlyphBox
         return _glyphBox(_glyph(self.checked()), units)
     end

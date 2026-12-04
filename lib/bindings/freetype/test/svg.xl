@@ -1,0 +1,39 @@
+import freetype
+
+func main(...)
+    auto font = freetype.open(env.get("XLANG_SVG_FONT_FIXTURE") ?? "")
+    auto status, absent = font.svgDocument()
+    assert(status != 0 and absent == null)
+    assert(font.setPixelSizes(18, 18) == 0)
+    auto index = c_uint(font.glyphIndex(65))
+    assert(index != 0 and font.loadGlyph(index, freetype.FT_LOAD_COLOR | freetype.FT_LOAD_SVG_ONLY) == 0)
+    assert(font.glyphSlot().format == freetype.FT_GLYPH_FORMAT_SVG)
+    auto docStatus, doc = font.svgDocument()
+    if docStatus != 0 or doc == null then throw RuntimeError "SVG slot document unavailable" end
+    assert(doc.info.glyph_index == index and doc.info.end_glyph_id == index and doc.info.start_glyph_id == index)
+    assert(doc.info.metrics.y_ppem == 18 and doc.info.units_per_EM > 0)
+    assert(doc.info.transform.xx == 65536 and doc.info.transform.yy == 65536)
+    assert(doc.info.delta.x == 0 and doc.info.delta.y == 0)
+    assert(doc.data.length == int(doc.info.svg_document_length) and doc.data[0] == 60)
+    auto transform, delta = font.transform()
+    assert(transform.xx == 65536 and transform.yy == 65536 and delta.x == 0 and delta.y == 0)
+    transform.xx = c_long(131072)
+    delta.x = c_long(64)
+    font.setTransform(transform, delta)
+    auto queriedTransform, queriedDelta = font.transform()
+    assert(queriedTransform.xx == 131072 and queriedDelta.x == 64)
+
+    auto glyphStatus, glyph = font.getGlyph()
+    if glyphStatus != 0 or glyph == null then throw RuntimeError "SVG glyph unavailable" end
+    font.close()
+    auto snapshotStatus, snapshot = glyph.svgDocument()
+    if snapshotStatus != 0 or snapshot == null then throw RuntimeError "Owned SVG document unavailable" end
+    assert(snapshot.data == doc.data and snapshot.info.glyph_index == index)
+    assert(glyph.transform(transform, delta) == 0)
+    auto updatedStatus, updated = glyph.svgDocument()
+    if updatedStatus != 0 or updated == null then throw RuntimeError "Transformed SVG document unavailable" end
+    assert(updated.info.transform.xx == 131072 and updated.info.delta.x == 64)
+    glyph.close()
+    assert(snapshot.data[0] == 60 and updated.data == doc.data)
+    println("FreeType SVG document API ok")
+end

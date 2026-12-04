@@ -367,6 +367,18 @@ export class Face
         return GlyphSlotInfo(_slot(_nativeFace(self.checked())))
     end
 
+    func svgDocument() as (c_int,SvgDocument?)
+        return SvgDocument.fromSlot(_slot(_nativeFace(self.checked())))
+    end
+
+    func transform() as (GlyphMatrix,GlyphVector)
+        return _faceTransform(_nativeFace(self.checked()))
+    end
+
+    func setTransform(GlyphMatrix matrix, GlyphVector delta)
+        _setFaceTransform(_nativeFace(self.checked()), matrix, delta)
+    end
+
     func renderGlyph(c_uint mode=FT_RENDER_MODE_NORMAL) as c_int
         return _slotRender(_slot(_nativeFace(self.checked())), mode)
     end

@@ -1,0 +1,15 @@
+import freetype
+
+func main(...)
+    auto font = freetype.open(env.get("XLANG_SVG_FONT_FIXTURE") ?? "")
+    font.setPixelSize(18)
+    auto index = c_uint(font.glyphIndex(65))
+    if font.loadGlyph(index, freetype.FT_LOAD_COLOR | freetype.FT_LOAD_SVG_ONLY) != 0 then
+        throw RuntimeError "Cannot load OpenType SVG glyph"
+    end
+    auto status, document = font.svgDocument()
+    if status != 0 or document == null then throw RuntimeError "Cannot read SVG document" end
+    font.close()
+    assert(document.info.glyph_index == index and document.data.length > 0)
+    println("FreeType SVG document example ok")
+end
