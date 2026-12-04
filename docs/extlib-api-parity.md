@@ -97,6 +97,20 @@ Linux 在实际 libpq 内注入名称分配失败，观察到后续字段仍借�
 libpq 构造已有属性的结果，验证绑定的部分失败处理分支。覆盖增至 193 个公开函数中的 155 个。
 其余 38 个及尚未验收的 ABI 细节见 [2.4.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-results-20261205.json)。
 
+### PostgreSQL 2.5.0 候选包
+
+| libpq 接口组 | xlang 调用 |
+| --- | --- |
+| `PQping`、`PQpingParams`、`PGPing` | `ping()`、`pingParams()` 和四个原生状态常量 |
+| `PQsetdbLogin`、`PQsetdb`、`PQtty` | `Connection.login()` 的七个可空值和 `tty()`，保留原生客户端编码和失败连接的诊断 |
+| `pg_char_to_encoding`、`pg_encoding_to_char`、`pg_valid_server_encoding_id`、`PQenv2encoding` | 编码 ID、名称、服务端可用性及进程环境默认值 |
+| `PQmblen`、`PQmblenBounded`、`PQdsplen`、`PQisthreadsafe` | 输入前缀的字节长度、显示宽度和库的线程能力 |
+
+两平台各通过 12 个静态检查、JIT 和独立 AOT 用例。服务探测使用真实 PostgreSQL、
+返回 `57P03` 的本地测试端点及已绑定的离线端口，验证四个返回值。42 种原生编码通过
+了内存页边界的对照测试。2.4.0 的独立 AOT 程序使用新版库通过回归。覆盖增至 193 个
+公开函数中的 167 个。其余 26 个和证据见 [2.5.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-probe-20261205.json)。
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |
