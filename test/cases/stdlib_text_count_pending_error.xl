@@ -1,0 +1,23 @@
+extern "seed_text_count_error" @no_raise func seedError()
+extern "take_text_count_error" @no_raise func takeError() as bool
+
+// The last split argument leaves an XRT diagnostic for its caller.
+func seededSize() as int
+    seedError()
+    return -1
+end
+
+func countLocal() as int
+    auto parts = string.fields(" a b ", seededSize())
+    int count = parts.length
+    assert takeError()
+    return count
+end
+
+func countInline() as int
+    int count = string.fields(" a b ", seededSize()).length
+    assert takeError()
+    return count
+end
+
+assert countLocal() == 2 and countInline() == 2

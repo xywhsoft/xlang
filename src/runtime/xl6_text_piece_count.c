@@ -11,7 +11,8 @@ static int countPieces(xstrview text, xstrview separator, unsigned mode, int64_t
         if (count == INT64_MAX) { xrtSetErrorKind(XERR_RANGE); return -1; }
         ++count;
     }
-    if (xrtGetError()) return -1;
+    /* With validated views and a local cursor, false denotes exhaustion.
+     * A pending diagnostic from the caller is unrelated to this count. */
     *output = count;
     return 0;
 }

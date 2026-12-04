@@ -854,6 +854,10 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
     for (size_t i=0;i<module->instructionCount;++i) {
         if (!xl6IrCgenInstructionIsReachable(module,i)) continue;
         const XL6_IrInstruction* instruction=&module->instructions[i];
+        if (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_COUNT) {
+            const char* symbol = xl6IrCgenTextPiecesCountSymbol(xl6IrTextPiecesInstructionMode(module, instruction));
+            if (!symbol || !visitor(context, symbol)) return 0;
+        }
         if (xl6IrCgenInstructionIsReachable(module,i) && instruction->displayGraphProviders &&
             !xl6IrCgenVisitValueGraphProviders(instruction->displayGraphProviders,0,visitor,context)) return 0;
         if(instruction->kind==XL6_IR_INSTR_RUNTIME_CALL&&instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ENUM_BIND&&

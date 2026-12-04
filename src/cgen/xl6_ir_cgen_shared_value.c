@@ -698,6 +698,16 @@ static int xl6IrCgenEmitSharedStringCompare(
 
 static int xl6IrCgenEmitValueGraphPlan(XL6_Output*,unsigned,int);
 
+static const char* xl6IrCgenTextPiecesCountSymbol(XL6_IrTextPiecesMode mode)
+{
+    switch (mode) {
+    case XL6_IR_TEXT_PIECES_SPLIT: return "xl6TextSplitCountV1";
+    case XL6_IR_TEXT_PIECES_LINES: return "xl6TextLinesCountV1";
+    case XL6_IR_TEXT_PIECES_FIELDS: return "xl6TextFieldsCountV1";
+    default: return NULL;
+    }
+}
+
 static int xl6IrCgenSharedScalarStringRuntimeOpIs(
     XL6_IrRuntimeOp operation)
 {
@@ -706,6 +716,7 @@ static int xl6IrCgenSharedScalarStringRuntimeOpIs(
            operation == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL ||
            operation == XL6_IR_RUNTIME_TEXT_JOIN_PIECES ||
            operation == XL6_IR_RUNTIME_TEXT_PIECES_CHECK ||
+           operation == XL6_IR_RUNTIME_TEXT_PIECES_COUNT ||
            operation == XL6_IR_RUNTIME_TEXT_PIECE_AT ||
            operation == XL6_IR_RUNTIME_TEXT_PIECE_AT_LOCAL ||
            operation == XL6_IR_RUNTIME_BOOL_TO_STRING ||
@@ -731,6 +742,7 @@ static int xl6IrCgenSharedScalarStringRuntimeAbi(
         return xl6IrTextLocalInstructionCompatible(module, instruction, NULL, NULL);
     if (instruction != NULL && (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_PIECES ||
                                 instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK ||
+                                instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_COUNT ||
                                 instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECE_AT))
         return xl6IrTextPiecesInstructionMode(module, instruction) != XL6_IR_TEXT_PIECES_NONE;
     if ( module == NULL || instruction == NULL ||
@@ -778,6 +790,16 @@ static int xl6IrCgenEmitSharedScalarStringRuntime(
             xl6OutputPrintf(out, "%sv%u", i ? ", " : "",
                 (unsigned)module->operands[instruction->firstOperand + i]);
         xl6OutputPrintf(out, "}, %zu);\n", instruction->operandCount);
+        return xl6OutputHasFailed(out) ? -1 : 1;
+    }
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_COUNT) {
+        const char* symbol = xl6IrCgenTextPiecesCountSymbol(xl6IrTextPiecesInstructionMode(module, instruction));
+        if (!symbol) return -1;
+        unsigned result = (unsigned)instruction->result;
+        xl6OutputPrintf(out, "    bool projection_ok_%u = %s(", result, symbol);
+        for (size_t i = 0; i < instruction->operandCount; ++i)
+            xl6OutputPrintf(out, "v%u, ", (unsigned)module->operands[instruction->firstOperand + i]);
+        xl6OutputPrintf(out, "&v%u) == 0;\n", result);
         return xl6OutputHasFailed(out) ? -1 : 1;
     }
     size_t localCount = 0;

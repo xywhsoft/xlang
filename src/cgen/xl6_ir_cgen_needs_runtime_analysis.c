@@ -26,6 +26,7 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
         if ( !xl6IrCgenInstructionIsReachable(module, i) ) continue;
         if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_PIECES ||
             module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK ||
+            module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_COUNT ||
             module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_PIECE_AT) {
             if (xl6IrTextPiecesInstructionMode(module, &module->instructions[i]) == XL6_IR_TEXT_PIECES_NONE)
                 return xl6IrCgenDiag(diags, module, module->instructions[i].origin,

@@ -2344,6 +2344,7 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_TEXT_JOIN_LOCAL,
     XL6_IR_RUNTIME_TEXT_PIECE_AT,
     XL6_IR_RUNTIME_TEXT_PIECE_AT_LOCAL,
+    XL6_IR_RUNTIME_TEXT_PIECES_COUNT,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8321,7 +8322,9 @@ int xl6IrTextJoinViewsInstructionCompatible(const XL6_IrModule*, const XL6_IrIns
 typedef enum XL6_IrTextPiecesMode {
     XL6_IR_TEXT_PIECES_NONE, XL6_IR_TEXT_PIECES_SPLIT, XL6_IR_TEXT_PIECES_LINES, XL6_IR_TEXT_PIECES_FIELDS
 } XL6_IrTextPiecesMode;
-XL6_IrNodeId xl6IrTextLocalInitializer(const XL6_IrModule*, XL6_IrNodeId, XL6_IrTextPiecesMode*);
+XL6_IrNodeId xl6IrTextLocalInitializer(
+    const XL6_IrModule*, XL6_IrNodeId, XL6_IrTextPiecesMode*, XL6_IrTypeId* lengthType);
+const XL6_IrStorage* xl6IrTextLocalLengthSource(const XL6_IrModule*, XL6_IrNodeId);
 const XL6_IrStorage* xl6IrTextLocalSource(const XL6_IrModule*, XL6_IrNodeId);
 int xl6IrTextLocalInstructionCompatible(
     const XL6_IrModule*, const XL6_IrInstruction*, size_t*, XL6_IrTextPiecesMode*);

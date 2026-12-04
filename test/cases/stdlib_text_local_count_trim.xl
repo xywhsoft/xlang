@@ -1,0 +1,49 @@
+int order = 0
+string text = "|a||你|"
+
+func record(int step, string value) as string
+    order = order * 10 + step
+    return value
+end
+
+func countSplit() as int
+    auto parts = string.split(sep = record(1, "|"), text = record(2, text))
+    text = "changed"
+    int count = 0
+    int i = 0
+    while i < 3
+        count += parts.length
+        i += 1
+    end
+    return count + parts.length
+end
+
+func countLines(string input) as int
+    array<string> lines = string.splitLines(input)
+    return lines.length
+end
+
+func countFields() as int
+    auto parts = string.fields(" \ta \r\n好 ")
+    return parts.length
+end
+
+func rejectBeforeNextStatement()
+    auto parts = string.split("你|好", "|", 1)
+    order = 0
+    assert parts.length == 1
+end
+
+assert countSplit() == 20 and order == 12 and text == "changed"
+assert countLines("a\0b\r\nc\n") == 2
+assert countFields() == 2
+
+bool rejected = false
+try
+    rejectBeforeNextStatement()
+catch ValueError
+    rejected = true
+end
+assert rejected and order == 12
+
+writeln("counted local text pieces")

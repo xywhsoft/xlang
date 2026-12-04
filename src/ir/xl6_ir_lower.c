@@ -6728,6 +6728,10 @@ static XL6_IrValueId xl6IrLowerRuntimeXValueCount(
     receiver = xl6IrNodeGet(ctx->module, ctx->module->children[node->firstChild]);
     if ( receiver == NULL || !xl6IrLowerTypeIsRuntimeXValue(ctx->module, receiver->storageType) )
         return XL6_IR_VALUE_INVALID;
+    const XL6_IrStorage* length = xl6IrTextLocalLengthSource(ctx->module, origin);
+    if (length)
+        return xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, origin, length->type,
+            length->symbol, NULL, 0, &result) ? result : XL6_IR_VALUE_INVALID;
     value = xl6IrLowerNode(ctx, ctx->module->children[node->firstChild]);
     if (value == XL6_IR_VALUE_INVALID) return value;
     value = xl6IrLowerProtectOwnedBorrow(ctx, origin, value);
@@ -30599,7 +30603,7 @@ static XL6_IrValueId xl6IrLowerTextViewArgument(XL6_IrLowerContext* ctx,
         xl6IrLowerCallArgumentAsType(ctx, origin, binding, type));
 }
 
-static XL6_IrValueId xl6IrLowerCheckedTextPieces(XL6_IrLowerContext* ctx,
+static int xl6IrLowerTextPiecesArguments(XL6_IrLowerContext* ctx,
     XL6_IrNodeId source, XL6_IrValueId* values, size_t* count, int retainSources)
 {
     const XL6_IrCallSite* site = xl6IrCallSiteGet(ctx->module, source);
@@ -30614,14 +30618,22 @@ static XL6_IrValueId xl6IrLowerCheckedTextPieces(XL6_IrLowerContext* ctx,
             if (p < *count / 2) {
                 const XL6_IrNode* input = xl6IrNodeGet(ctx->module, binding->expression);
                 values[p] = xl6IrLowerOwnedStorageValue(ctx, binding->expression, type, input, values[p]);
-                if (!values[p]) return XL6_IR_VALUE_INVALID;
+                if (!values[p]) return 0;
                 values[p] = xl6IrLowerProtectEvaluationValue(ctx, binding->expression, type, values[p]);
             }
         } else {
             values[p] = xl6IrLowerTextViewArgument(ctx, source, binding, type);
         }
-        if (!values[p]) return XL6_IR_VALUE_INVALID;
+        if (!values[p]) return 0;
     }
+    return 1;
+}
+
+static XL6_IrValueId xl6IrLowerCheckedTextPieces(XL6_IrLowerContext* ctx,
+    XL6_IrNodeId source, XL6_IrValueId* values, size_t* count, int retainSources)
+{
+    if (!xl6IrLowerTextPiecesArguments(ctx, source, values, count, retainSources))
+        return XL6_IR_VALUE_INVALID;
     /* Validate at the original split boundary, before any later argument
      * or statement executes. */
     return xl6IrLowerEmitRuntimeCall(ctx, source,
@@ -30673,13 +30685,16 @@ static int xl6IrLowerTextLocalDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeId 
     const XL6_IrFunction* function = &ctx->module->functions[ctx->functionIndex];
     if (function->kind != XL6_IR_FUNCTION_USER) return 0;
     XL6_IrTextPiecesMode mode;
-    XL6_IrNodeId init = xl6IrTextLocalInitializer(ctx->module, id, &mode);
+    XL6_IrTypeId lengthType;
+    XL6_IrNodeId init = xl6IrTextLocalInitializer(ctx->module, id, &mode, &lengthType);
     if (!init) return 0;
     const XL6_IrNode* items = xl6IrNodeGet(ctx->module, init);
     XL6_IrTypeId elementType = xl6IrTypeGet(&ctx->module->types, node->storageType)->params[0];
     XL6_IrTypeId type = elementType;
     size_t count = items->childCount;
-    if (mode != XL6_IR_TEXT_PIECES_NONE) {
+    if (lengthType) {
+        type = lengthType;
+    } else if (mode != XL6_IR_TEXT_PIECES_NONE) {
         const XL6_IrCallSite* site = xl6IrCallSiteGet(ctx->module, init);
         const XL6_IrCallTarget* target = xl6IrCallTargetGet(ctx->module, site->targetSymbol);
         count = target->parameterCount;
@@ -30699,13 +30714,22 @@ static int xl6IrLowerTextLocalDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeId 
     /* The lexical owner is still the same symbol. Only its drop recipe changes. */
     for (size_t i = 0; i < ctx->module->cleanupActionCount; ++i) {
         XL6_IrCleanupAction* action = &ctx->module->cleanupActions[i];
-        if (action->targetSymbol == node->symbol && action->kind == XL6_IR_CLEANUP_RELEASE)
+        if (action->targetSymbol == node->symbol && action->kind == XL6_IR_CLEANUP_RELEASE) {
             action->type = type;
+            if (lengthType) action->kind = XL6_IR_CLEANUP_END_STORAGE;
+        }
     }
 
     XL6_IrValueId part[XL6_IR_TEXT_JOIN_VIEW_CAPACITY];
     XL6_IrValueId value;
     size_t first = ctx->evaluationOwnerCount;
+    if (lengthType) {
+        if (!xl6IrLowerTextPiecesArguments(ctx, init, part, &count, 0)) return 1;
+        value = xl6IrLowerEmitRuntimeCall(ctx, init, type, XL6_IR_RUNTIME_TEXT_PIECES_COUNT, part, count);
+        if (value && xl6IrLowerCompleteEvaluationBorrows(ctx, init, first, &value))
+            (void)xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, type, node->symbol, &value, 1, NULL);
+        return 1;
+    }
     if (mode != XL6_IR_TEXT_PIECES_NONE) {
         if (!xl6IrLowerCheckedTextPieces(ctx, init, part, &count, 1)) return 1;
     } else {
