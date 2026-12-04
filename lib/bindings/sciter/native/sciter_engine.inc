@@ -37,6 +37,9 @@ struct Window {
     bool close_posted;
     bool disposing;
     bool running;
+#if !defined(_WIN32) && !defined(SCITER_STANDARD)
+    unsigned close_source;
+#endif
 };
 
 void close_window(void *opaque);
@@ -123,6 +126,8 @@ struct Gtk {
     void (*quit)();
     unsigned long (*connect)(void *, const char *, void (*)(void *, void *),
                              void *, void *, int);
+    unsigned (*idle_add)(int, int (*)(void *), void *, void (*)(void *));
+    int (*source_remove)(unsigned);
 };
 
 Gtk gtk;
@@ -139,8 +144,10 @@ bool legacy_gtk()
     gtk.run = reinterpret_cast<decltype(gtk.run)>(dlsym(module, "gtk_main"));
     gtk.quit = reinterpret_cast<decltype(gtk.quit)>(dlsym(module, "gtk_main_quit"));
     gtk.connect = reinterpret_cast<decltype(gtk.connect)>(dlsym(module, "g_signal_connect_data"));
+    gtk.idle_add = reinterpret_cast<decltype(gtk.idle_add)>(dlsym(module, "g_idle_add_full"));
+    gtk.source_remove = reinterpret_cast<decltype(gtk.source_remove)>(dlsym(module, "g_source_remove"));
     if (gtk.init && gtk.toplevel && gtk.destroy && gtk.show && gtk.run && gtk.quit &&
-        gtk.connect && gtk.init(nullptr, nullptr)) return true;
+        gtk.connect && gtk.idle_add && gtk.source_remove && gtk.init(nullptr, nullptr)) return true;
     gtk = {};
     dlclose(module);
     return false;
@@ -210,12 +217,30 @@ void *open_window(const char *path, int width, int height)
     }
 }
 
+#if !defined(_WIN32) && !defined(SCITER_STANDARD)
+int close_from_gtk_idle(void *opaque)
+{
+    auto *window = static_cast<Window *>(opaque);
+    window->close_source = 0;
+    window->close_posted = false;
+    finish_window_close(window);
+    return G_SOURCE_REMOVE;
+}
+#endif
+
 void post_window_close(Window *window)
 {
     if (!window->close_pending || window->close_posted || !window->handle || window->active_calls)
         return;
     window->close_posted = true;
+#if !defined(_WIN32) && !defined(SCITER_STANDARD)
+    // The GTK engine posts notifications from an engine-owned idle handler.
+    // Closing there tears down the handler before its dispatch has ended.
+    window->close_source = gtk.idle_add(G_PRIORITY_LOW, close_from_gtk_idle, window, nullptr);
+    if (!window->close_source) window->close_posted = false;
+#else
     window->api->SciterPostCallback(window->handle, reinterpret_cast<UINT_PTR>(&posted_close_tag), 0, 1);
+#endif
 }
 
 void finish_window_close(Window *window)
@@ -223,6 +248,13 @@ void finish_window_close(Window *window)
     if (!window->close_pending || window->active_calls || window->active_functors || window->disposing)
         return;
     window->disposing = true;
+#if !defined(_WIN32) && !defined(SCITER_STANDARD)
+    if (window->close_source) {
+        gtk.source_remove(window->close_source);
+        window->close_source = 0;
+        window->close_posted = false;
+    }
+#endif
     clear_window_values(window);
     // Keep the host callback installed until native teardown completes.
     if (window->handle) {
