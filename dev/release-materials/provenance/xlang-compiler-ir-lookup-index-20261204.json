@@ -1,0 +1,415 @@
+{
+  "date": "2026-12-04",
+  "scope": "Windows x64 compiler lookup costs during XLIR verification and exit planning",
+  "referenceCommit": "a7b2580f8",
+  "sources": {
+    "path": "F:/xlang-validation/compile-ir-lookups-20261204/ir-read.patch",
+    "sha256": "d7b1f2d063dac6bb4c2faa2d2aa115eb2524ca0c561e6bf066956afa619c796f"
+  },
+  "drivers": {
+    "baseline": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/binding_index_driver_o2.exe",
+      "sha256": "8af9f0e133df05050378368d2bc2835ab85a9f19c4c5faea2428051dc5d8c5fe"
+    },
+    "indexed": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/ir_read_indexes_driver_o2.exe",
+      "sha256": "e64b5410fb11c61f503b4094a78b1474a404b8dccd02b126bc544a7a41541bda"
+    }
+  },
+  "inputs": {
+    "xge": {
+      "path": "D:/GIT/x-lang/test/interop/xge_ownership/workload.xl",
+      "sha256": "a23d51efd0b854c244aebd9255f29d17b5a5b36f796338c6b6064141a0cdb5c4"
+    },
+    "jitScope": {
+      "path": "D:/GIT/x-lang/test/interop/xge_ownership/scope_safety.xl",
+      "sha256": "9ae91c3d9e56eab0019b5da7888decccee1e6eb1f1c2d36638f01368f43c1d3e"
+    },
+    "smallControl": {
+      "path": "D:/GIT/x-lang/test/cases/cgen_function_multi_return.xl",
+      "sha256": "b088f63e2621d093a55ce5b0b0a87ea348e50bd37d798374ac75d3fafd1a06ed"
+    },
+    "scaledXge": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/xge-multi-function.xl",
+      "sha256": "9e70b491933cc711122623ca01c57c28f2a44a5deb4559e6a9d12ec67df7af9e"
+    },
+    "runtime": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xl.dll",
+      "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+    },
+    "tinycc": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xlc.dll",
+      "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+    },
+    "xgeStaticArchive": {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libxge3_static.a",
+      "sha256": "c292a957fd6a0f5c88c9026043fdd8bdc0c05250c018d95fe49db21350e2ef2d"
+    }
+  },
+  "method": [
+    "Paired drivers share the archived build cohort, runtime, TinyCC and XGE SDK. The only changed translation unit is xl6_ir.c, built with GCC -O2 in both timing drivers.",
+    "Four interleaved runs per driver and mode use one logical CPU. Wall time includes host contention. Process user time is the primary comparison. JIT includes execution of scope_safety.xl.",
+    "The independent function control uses 80 XGE functions and compares all four outputs. The small Cgen control also compares process cycle counts over twelve runs per driver.",
+    "The diagnostic sampling pair builds the changed translation unit with GCC -O0. Sampling ratios are diagnostic and separate from optimized timing measurements."
+  ],
+  "affinityMask": 2,
+  "medianTimings": {
+    "cgen": {
+      "baseline": {
+        "wallSeconds": 8.339212,
+        "userSeconds": 3.203125
+      },
+      "indexed": {
+        "wallSeconds": 7.385806,
+        "userSeconds": 2.71875
+      },
+      "wallSecondsDecreaseFraction": 0.11433,
+      "userSecondsDecreaseFraction": 0.15122
+    },
+    "jit": {
+      "baseline": {
+        "wallSeconds": 10.714219,
+        "userSeconds": 4.484375
+      },
+      "indexed": {
+        "wallSeconds": 10.323329,
+        "userSeconds": 3.890625
+      },
+      "wallSecondsDecreaseFraction": 0.03648,
+      "userSecondsDecreaseFraction": 0.1324
+    },
+    "aot_dynamic": {
+      "baseline": {
+        "wallSeconds": 8.824174,
+        "userSeconds": 3.96875
+      },
+      "indexed": {
+        "wallSeconds": 10.074635,
+        "userSeconds": 3.695312
+      },
+      "wallSecondsDecreaseFraction": -0.14171,
+      "userSecondsDecreaseFraction": 0.0689
+    },
+    "aot_static": {
+      "baseline": {
+        "wallSeconds": 15.468246,
+        "userSeconds": 6.046875
+      },
+      "indexed": {
+        "wallSeconds": 13.371073,
+        "userSeconds": 5.421875
+      },
+      "wallSecondsDecreaseFraction": 0.13558,
+      "userSecondsDecreaseFraction": 0.10336
+    },
+    "small_cgen": {
+      "baseline": {
+        "wallSeconds": 0.163318,
+        "userSeconds": 0.007812
+      },
+      "indexed": {
+        "wallSeconds": 0.22978,
+        "userSeconds": 0.007812
+      },
+      "wallSecondsDecreaseFraction": -0.40695,
+      "userSecondsDecreaseFraction": 0.0
+    }
+  },
+  "scaledXgeCgen": {
+    "functions": 80,
+    "baseline": {
+      "wallSeconds": 14.329747,
+      "userSeconds": 6.070312
+    },
+    "indexed": {
+      "wallSeconds": 9.235836,
+      "userSeconds": 3.695312
+    },
+    "wallSecondsDecreaseFraction": 0.35548,
+    "userSecondsDecreaseFraction": 0.39125
+  },
+  "smallCgenControl": {
+    "baseline": {
+      "wallSeconds": 0.137533,
+      "cycles": 95173487.5
+    },
+    "indexed": {
+      "wallSeconds": 0.132048,
+      "cycles": 94300902.5
+    },
+    "wallSecondsDecreaseFraction": 0.03988,
+    "cyclesDecreaseFraction": 0.00917
+  },
+  "temporaryStorage": {
+    "xgeNodes": 15338,
+    "maxValueId": 1642,
+    "callSites": 65,
+    "nativeSpecials": 15,
+    "loweredVerifierPayloadBytes": 7152,
+    "allocationsAtMostPerScope": 3,
+    "fallback": "Sparse value IDs and unsuitable arenas retain the linear query. Allocation failure uses the same fallback.",
+    "lifetime": "Exit planning only builds the native declaration shortlist. Each index is discarded when the pass returns."
+  },
+  "identicalOutputs": {
+    "xgeC": {
+      "baseline": {
+        "path": "F:/xlang-validation/compile-binding-index-20261204/xge-candidate.c",
+        "sha256": "358e6f5ab7ae0f9cdd02b4169e066d234400a8a5353376675adacc4812df83dd"
+      },
+      "indexed": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/xge-candidate.c",
+        "sha256": "358e6f5ab7ae0f9cdd02b4169e066d234400a8a5353376675adacc4812df83dd"
+      }
+    },
+    "xgeLoweredIr": {
+      "baseline": {
+        "path": "F:/xlang-validation/compile-binding-index-20261204/xge-lowered-candidate.json",
+        "sha256": "d6f5a349f20dc2a365fb05d4de96858178c99bb9bfb6dba19b6f131eb648c898"
+      },
+      "indexed": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/xge-lowered-candidate.json",
+        "sha256": "d6f5a349f20dc2a365fb05d4de96858178c99bb9bfb6dba19b6f131eb648c898"
+      }
+    },
+    "parameterC": {
+      "baseline": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/parameter-baseline.c",
+        "sha256": "1f0da5e8b5f9d03bc3472ab8a94ebeecd12ca28629b02c803b2fcbdedc83955a"
+      },
+      "indexed": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/parameter-candidate.c",
+        "sha256": "1f0da5e8b5f9d03bc3472ab8a94ebeecd12ca28629b02c803b2fcbdedc83955a"
+      }
+    },
+    "parameterIr": {
+      "baseline": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/parameter-baseline.json",
+        "sha256": "7010b6a9c6bc3c934eed8a7edd7f36a752c4c94a491a517571b122140987e72a"
+      },
+      "indexed": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/parameter-candidate.json",
+        "sha256": "7010b6a9c6bc3c934eed8a7edd7f36a752c4c94a491a517571b122140987e72a"
+      }
+    },
+    "aot_dynamic": {
+      "module.c": {
+        "baseline": {
+          "path": "F:/xlang-validation/compile-ir-lookups-20261204/timed-aot_dynamic-baseline-0.temps/module.c",
+          "sha256": "9fdc4afc094836cd741cbd8a3b47a88f5fdd51df59b77985063ef2bb7fb2ec1d"
+        },
+        "indexed": {
+          "path": "F:/xlang-validation/compile-ir-lookups-20261204/timed-aot_dynamic-indexed-1.temps/module.c",
+          "sha256": "9fdc4afc094836cd741cbd8a3b47a88f5fdd51df59b77985063ef2bb7fb2ec1d"
+        }
+      },
+      "module.h": {
+        "baseline": {
+          "path": "F:/xlang-validation/compile-ir-lookups-20261204/timed-aot_dynamic-baseline-0.temps/module.h",
+          "sha256": "89dee654e1d57c21fbb502004f3496dad9227e344c5490bd35e832b71a39a17e"
+        },
+        "indexed": {
+          "path": "F:/xlang-validation/compile-ir-lookups-20261204/timed-aot_dynamic-indexed-1.temps/module.h",
+          "sha256": "89dee654e1d57c21fbb502004f3496dad9227e344c5490bd35e832b71a39a17e"
+        }
+      },
+      "baselineRun": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/timed-aot_dynamic-baseline-0-run.log",
+        "sha256": "86b5df167f24a70b2cdcdf23079107cce1d487d330a60dd7c69311e471b77c07"
+      },
+      "indexedRun": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/timed-aot_dynamic-indexed-1-run.log",
+        "sha256": "f1f879e51e739f922b7758da0bd8f8fb80676ab06e010843fcee56ef78ace42d"
+      }
+    },
+    "aot_static": {
+      "module.c": {
+        "baseline": {
+          "path": "F:/xlang-validation/compile-ir-lookups-20261204/timed-aot_static-baseline-0.temps/module.c",
+          "sha256": "b2c52dc22d39787de80b8360720f1eb7e7e1bddd28d4d63e4ef10cd2d17c69cc"
+        },
+        "indexed": {
+          "path": "F:/xlang-validation/compile-ir-lookups-20261204/timed-aot_static-indexed-1.temps/module.c",
+          "sha256": "b2c52dc22d39787de80b8360720f1eb7e7e1bddd28d4d63e4ef10cd2d17c69cc"
+        }
+      },
+      "module.h": {
+        "baseline": {
+          "path": "F:/xlang-validation/compile-ir-lookups-20261204/timed-aot_static-baseline-0.temps/module.h",
+          "sha256": "89dee654e1d57c21fbb502004f3496dad9227e344c5490bd35e832b71a39a17e"
+        },
+        "indexed": {
+          "path": "F:/xlang-validation/compile-ir-lookups-20261204/timed-aot_static-indexed-1.temps/module.h",
+          "sha256": "89dee654e1d57c21fbb502004f3496dad9227e344c5490bd35e832b71a39a17e"
+        }
+      },
+      "baselineRun": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/timed-aot_static-baseline-0-run.log",
+        "sha256": "c22262b880deba7dbd40ed005d594d5c1cef5a112d2eb69d63d207ba0ec6ef7e"
+      },
+      "indexedRun": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/timed-aot_static-indexed-1-run.log",
+        "sha256": "26c44110a842d2a0024de1159e318945356b83a78d6034b729dd4b95d7072dd2"
+      }
+    }
+  },
+  "correctness": {
+    "contracts": {
+      "xlir_cleanup_ancestry_contract": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/xlir_cleanup_ancestry_contract.log",
+        "sha256": "2ae9f5ec5c4a318105a5e7bc341db78569935c45a47e6c6fb88b6948dbf55e31"
+      },
+      "xlir_exit_route_contract": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/xlir_exit_route_contract.log",
+        "sha256": "fcdd31daac890b111d9153a82fea72db219f602b565fae3d3cbe093d3b2395a5"
+      },
+      "xlir_scope_exit_plan_contract": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/xlir_scope_exit_plan_contract.log",
+        "sha256": "76a051952eaac3955df1f226e383910fe7b89a9fdcac08f7b2506fcc6c176f34"
+      },
+      "xlir_scope_cleanup_contract": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/xlir_scope_cleanup_contract.log",
+        "sha256": "70fa5f0acc6c82e215de46b92402bb94bd0edb10fa3fff635c2f243f3f06a92d"
+      },
+      "xlir_parameter_cleanup_contract": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/xlir_parameter_cleanup_contract.log",
+        "sha256": "baa018484a14c10780ce21423e80b9610d2496f2f29c15e2fa4f91968db27c6d"
+      },
+      "compiled_package_ir_contract": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/compiled_package_ir_contract.log",
+        "sha256": "52b6b7e5e621e1a8de2fb48bc4e38ce97a1716d1e61d042681d402b3e6935d87"
+      },
+      "parameter-runtime": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/parameter-runtime.log",
+        "sha256": "6f5013654f680e5b0ba28dca81ce186f547d4ed5e938e0e988e5cb48c33e4c8e"
+      },
+      "xge-scope-jit": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/xge-scope-jit.log",
+        "sha256": "503c140e2745434bdb2638649b9fd6559089942efc89d327d41e5ad31d8e54dd"
+      }
+    },
+    "pinnedLifetimeFixture": "Both drivers hit the suspended-loan fixture assertion at line 221. The current-source pair is recorded separately.",
+    "pinnedLifetimeEvidence": {
+      "baseline": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/xlir_value_lifetime_contract-baseline.log",
+        "sha256": "81d3a0956aa147dab24574eb7ab0571f81acef9efb2409ed49c09fccca856820"
+      },
+      "indexed": {
+        "path": "F:/xlang-validation/compile-ir-lookups-20261204/xlir_value_lifetime_contract.log",
+        "sha256": "81d3a0956aa147dab24574eb7ab0571f81acef9efb2409ed49c09fccca856820"
+      }
+    },
+    "currentSourceLifetime": {
+      "sourceCommit": "19bdf347da4439c1e2a7001c69a613d9c59a55d6",
+      "runtimeSha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+      "originalFixtureExitCodes": {
+        "baseline": 3,
+        "candidate": 3
+      },
+      "originalFixtureLogs": {
+        "baseline": {
+          "path": "F:/xlang-validation/compile-ir-lookups-20261204/live-lifetime-baseline.log",
+          "sha256": "81d3a0956aa147dab24574eb7ab0571f81acef9efb2409ed49c09fccca856820"
+        },
+        "candidate": {
+          "path": "F:/xlang-validation/compile-ir-lookups-20261204/live-lifetime-candidate.log",
+          "sha256": "81d3a0956aa147dab24574eb7ab0571f81acef9efb2409ed49c09fccca856820"
+        }
+      },
+      "diagnosticProbeOutput": "suspended loan coverage: count=3, mask=69\nvalue lifetime: 6 full-module C/header-gated mutations, 19 abstract CFG checks\n",
+      "strictHostExitCodes": {
+        "baseline": 3,
+        "candidate": 3
+      },
+      "strictHostLogs": {
+        "baseline": {
+          "path": "F:/xlang-validation/compile-ir-lookups-20261204/live-lifetime-strict-baseline.log",
+          "sha256": "fe438bdc5179255da677c709528382821bc3c80f9612c342feda8ac04aab11e5"
+        },
+        "candidate": {
+          "path": "F:/xlang-validation/compile-ir-lookups-20261204/live-lifetime-strict-candidate.log",
+          "sha256": "09e87469ea42b042b004098b5058d27216f771c27e6aaaacc4b7fff0cc94b9c7"
+        }
+      },
+      "generated": [
+        {
+          "path": "F:/xlang-validation/compile-ir-lookups-20261204/live-lifetime-measured-candidate.c",
+          "sha256": "75418017bb2709bb35e6cd7879814af67e65671569b7250662fc24c04c732284"
+        },
+        {
+          "path": "F:/xlang-validation/compile-ir-lookups-20261204/live-lifetime-measured-candidate.h",
+          "sha256": "ab7320554e2f36a1d0c6eed552f76047566541b42aa3eef054dbe7a4039e40ab"
+        },
+        {
+          "path": "F:/xlang-validation/compile-ir-lookups-20261204/live-lifetime-measured-candidate.bind.h",
+          "sha256": "e41276fc8134a6468cf9db8b38b7cc2f9d8ec3e0636185b82b3341ba8fb3b19b"
+        }
+      ]
+    }
+  },
+  "evidence": {
+    "build.py": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/build.py",
+      "sha256": "0e52f6a4044509746e74dbd305cc8bfb26c7ae88d42848fd71832d669827678f"
+    },
+    "benchmark.py": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/benchmark.py",
+      "sha256": "965064455275c5d9eeb5e647d0bf7835e93366ccc17d6cb1177d34bb165cdbe2"
+    },
+    "check.py": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/check.py",
+      "sha256": "4777c288cdbd15fa645a4df275b02d52b71d796561af8aff54616bcd2666e424"
+    },
+    "check_remaining.py": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/check_remaining.py",
+      "sha256": "06b95a5aab04ace55b21bd387c27634b4924fb555a5ceb36b188af9ea1742304"
+    },
+    "timings.json": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/timings.json",
+      "sha256": "46ffc4506fd7e2d38f4dd464a77a064c418e358cac0a20caac58fe4379969c52"
+    },
+    "stress.py": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/stress.py",
+      "sha256": "acb38d8fdbcee4092d8a32aefb7ec8417c8feb6a5cfea70a4956a4b33fd4dfb1"
+    },
+    "stress-timings.json": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/stress-timings.json",
+      "sha256": "49b60558c543e0ae1e84bc39894c83d8c42f95a88b5a3b5a858397c24b8839f8"
+    },
+    "small_repeat.py": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/small_repeat.py",
+      "sha256": "08aae9c06b526b58c8fa1816859ec2e5b5b889cf03b4829692178eca42f1557f"
+    },
+    "small-repeat.json": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/small-repeat.json",
+      "sha256": "e6e935230ece30ff1bb93c12db7cf639eb47d4529d81ca3b0fa7532504407356"
+    },
+    "profile.py": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/profile.py",
+      "sha256": "c988e9d4c8b310b34890643570210bae60553c57aa426ddc40431204420d8b6c"
+    },
+    "read_samples.py": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/read_samples.py",
+      "sha256": "a6e6c01edc5f29ad0226e326dc6845d5d1e787e67fc196c0a3629b6b38064d35"
+    },
+    "profile-summary.txt": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/profile-summary.txt",
+      "sha256": "c5610ce1a1becab504f764deece64ad7bbc3c0b370c5f3ac81b7e96398313f4b"
+    },
+    "report.py": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/report.py",
+      "sha256": "a22b2e3a7399523b58a4bbe5ac1194ee3faffca9f55dd5296d631eb98392edf9"
+    },
+    "xge-index-baseline-sample.txt": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/xge-index-baseline-sample.txt",
+      "sha256": "cdf76c22e7fe07c2ad3e549f0660095245e664c15cfb858d0b819cf5c06c7e74"
+    },
+    "xge-index-candidate-sample.txt": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/xge-index-candidate-sample.txt",
+      "sha256": "2442d384a3abec5b09efc0e4010bb54cf89f703d9894968330d7de6cd52c071a"
+    },
+    "live_lifetime.py": {
+      "path": "F:/xlang-validation/compile-ir-lookups-20261204/live_lifetime.py",
+      "sha256": "a48c1e641026af95165b714a9010dc0dccc89ed84105195e3404a083569f2579"
+    }
+  }
+}

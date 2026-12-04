@@ -26,6 +26,124 @@ _Static_assert((int)XL6_IR_NOMINAL_IDENTITY_CLASS_RUNTIME_TAG==(int)XL6_NOMINAL_
 #include <limits.h>
 #include <wchar.h>
 
+/* These arenas stay stable while verification or exit planning queries them.
+ * Keep the scratch data out of the module and fall back to its original walk
+ * when an arena is unsuitable or scratch allocation fails. */
+typedef struct XL6_IrCallSitePosition {
+    XL6_IrNodeId origin;
+    uint32 position;
+} XL6_IrCallSitePosition;
+
+typedef struct XL6_IrReadIndex {
+    const XL6_IrModule* module;
+    const struct XL6_IrReadIndex* previous;
+    uint32* valuePositions;
+    XL6_IrValueId valueLimit;
+    XL6_IrCallSitePosition* callSitePositions;
+    XL6_IrNodeId* nativeSpecials;
+    size_t nativeSpecialCount;
+    int nativeSpecialsIndexed;
+} XL6_IrReadIndex;
+
+#if defined(_MSC_VER)
+static __declspec(thread) const XL6_IrReadIndex* xl6IrActiveReadIndex;
+#else
+static _Thread_local const XL6_IrReadIndex* xl6IrActiveReadIndex;
+#endif
+
+static int xl6IrIsNativeSpecialCandidate(const XL6_IrNode* node)
+{
+    return node->kind == XL6_IR_NODE_FUNC_DECL &&
+        node->sourceKind == XL6_AST_NATIVE_EXTERN_SPECIAL &&
+        node->symbol != 0 && node->childCount != 0;
+}
+
+static void xl6IrIndexNativeSpecials(XL6_IrReadIndex* index, const XL6_IrModule* module)
+{
+    size_t count = 0;
+    if (module->nodes == NULL || module->nodeCount > module->nodeCapacity ||
+        module->nodeCount > UINT32_MAX) return;
+    for (size_t i = 0; i < module->nodeCount; ++i)
+        if (xl6IrIsNativeSpecialCandidate(&module->nodes[i])) ++count;
+    if (count != 0) {
+        if (count > SIZE_MAX / sizeof(*index->nativeSpecials)) return;
+        index->nativeSpecials = malloc(count * sizeof(*index->nativeSpecials));
+        if (index->nativeSpecials == NULL) return;
+        for (size_t i = 0; i < module->nodeCount; ++i)
+            if (xl6IrIsNativeSpecialCandidate(&module->nodes[i]))
+                index->nativeSpecials[index->nativeSpecialCount++] = (XL6_IrNodeId)(i + 1);
+    }
+    index->nativeSpecialsIndexed = 1;
+}
+
+static void xl6IrIndexValueDefinitions(XL6_IrReadIndex* index, const XL6_IrModule* module)
+{
+    XL6_IrValueId max = 0;
+    if (module->instructions == NULL || module->instructionCount > module->instructionCapacity ||
+        module->instructionCount > UINT32_MAX) return;
+    for (size_t i = 0; i < module->instructionCount; ++i)
+        if (module->instructions[i].result > max) max = module->instructions[i].result;
+    /* Bound scratch storage by the arena size even for sparse value IDs. */
+    size_t slots = (size_t)max + 1;
+    if (max == 0 || slots == 0 || max / 4 > module->instructionCount) return;
+    index->valuePositions = calloc(slots, sizeof(*index->valuePositions));
+    if (index->valuePositions == NULL) return;
+    index->valueLimit = max;
+    for (size_t i = 0; i < module->instructionCount; ++i) {
+        XL6_IrValueId value = module->instructions[i].result;
+        /* The original query returns the first definition, even for repeated IDs. */
+        if (value != XL6_IR_VALUE_INVALID && index->valuePositions[value] == 0)
+            index->valuePositions[value] = (uint32)(i + 1);
+    }
+}
+
+static int xl6IrCompareCallSitePositions(const void* left, const void* right)
+{
+    const XL6_IrCallSitePosition* a = left;
+    const XL6_IrCallSitePosition* b = right;
+    if (a->origin != b->origin) return a->origin < b->origin ? -1 : 1;
+    return (a->position > b->position) - (a->position < b->position);
+}
+
+static void xl6IrIndexCallSites(XL6_IrReadIndex* index, const XL6_IrModule* module)
+{
+    size_t count = module->callSiteCount;
+    if (module->callSites == NULL || count < 2 || count > module->callSiteCapacity ||
+        count > UINT32_MAX || count > SIZE_MAX / sizeof(*index->callSitePositions)) return;
+    index->callSitePositions = malloc(count * sizeof(*index->callSitePositions));
+    if (index->callSitePositions == NULL) return;
+    for (size_t i = 0; i < count; ++i)
+        index->callSitePositions[i] = (XL6_IrCallSitePosition){module->callSites[i].origin, (uint32)i};
+    qsort(index->callSitePositions, count, sizeof(*index->callSitePositions), xl6IrCompareCallSitePositions);
+}
+
+static void xl6IrOpenReadIndex(XL6_IrReadIndex* index, const XL6_IrModule* module, int verify)
+{
+    *index = (XL6_IrReadIndex){0};
+    index->module = module;
+    xl6IrIndexNativeSpecials(index, module);
+    if (verify) {
+        xl6IrIndexValueDefinitions(index, module);
+        xl6IrIndexCallSites(index, module);
+    }
+    index->previous = xl6IrActiveReadIndex;
+    xl6IrActiveReadIndex = index;
+}
+
+static void xl6IrCloseReadIndex(const XL6_IrReadIndex* index)
+{
+    xl6IrActiveReadIndex = index->previous;
+    free(index->callSitePositions);
+    free(index->valuePositions);
+    free(index->nativeSpecials);
+}
+
+static const XL6_IrReadIndex* xl6IrReadIndexFor(const XL6_IrModule* module)
+{
+    const XL6_IrReadIndex* index = xl6IrActiveReadIndex;
+    return index != NULL && index->module == module ? index : NULL;
+}
+
 int xl6IrFunctionHasIndependentFailureBoundary(XL6_IrFunctionKind kind)
 {
     return kind == XL6_IR_FUNCTION_NAMED_ADAPTER || kind == XL6_IR_FUNCTION_CLASS_DEFAULT ||
@@ -2922,16 +3040,17 @@ static XL6_SymbolId xl6IrNativeHandleDestroySymbol(
     const XL6_IrModule* module, XL6_IrTypeId typeId)
 {
     const XL6_IrType* type = xl6IrTypeGet(&module->types, typeId);
-    size_t i;
     if ( type == NULL || type->kind != XL6_IR_TYPE_CLASS ||
          type->nominalSymbol == 0 ) return 0;
-    for ( i = 0; i < module->nodeCount; ++i ) {
+    const XL6_IrReadIndex* index = xl6IrReadIndexFor(module);
+    int indexed = index != NULL && index->nativeSpecialsIndexed;
+    size_t count = indexed ? index->nativeSpecialCount : module->nodeCount;
+    for (size_t candidate = 0; candidate < count; ++candidate) {
+        size_t i = indexed ? (size_t)index->nativeSpecials[candidate] - 1 : candidate;
         const XL6_IrNode* node = &module->nodes[i];
         XL6_IrNodeId parent;
         const XL6_IrNode* name;
-        if ( node->kind != XL6_IR_NODE_FUNC_DECL ||
-             node->sourceKind != XL6_AST_NATIVE_EXTERN_SPECIAL || node->symbol == 0 ||
-             node->childCount == 0 ) continue;
+        if (!indexed && !xl6IrIsNativeSpecialCandidate(node)) continue;
         name = xl6IrNodeGet(module, module->children[node->firstChild]);
         if ( name == NULL || name->text == NULL || strcmp(name->text, "destroy") != 0 ) continue;
         for ( parent = node->parent; parent != XL6_IR_NODE_INVALID && parent != 0; ) {
@@ -4466,7 +4585,10 @@ int xl6IrRefreshExitPlans(XL6_IrModule* module)
 {
     if (module == NULL) return 0;
     XL6_IrCleanupCandidate* candidates = xl6IrBuildCleanupCandidates(module);
+    XL6_IrReadIndex lookups;
+    xl6IrOpenReadIndex(&lookups, module, 0);
     int result = xl6IrRefreshExitPlansIndexed(module, candidates);
+    xl6IrCloseReadIndex(&lookups);
     free(candidates);
     return result;
 }
@@ -23970,6 +24092,18 @@ const XL6_IrCallSite* xl6IrCallSiteGet(const XL6_IrModule* module, XL6_IrNodeId 
 {
     size_t i;
     if ( module == NULL || origin == XL6_IR_NODE_INVALID ) return NULL;
+    const XL6_IrReadIndex* index = xl6IrReadIndexFor(module);
+    if (index != NULL && index->callSitePositions != NULL) {
+        const XL6_IrCallSitePosition* positions = index->callSitePositions;
+        size_t first = 0, last = module->callSiteCount;
+        while (first < last) {
+            size_t middle = first + (last - first) / 2;
+            if (positions[middle].origin < origin) first = middle + 1;
+            else last = middle;
+        }
+        return first < module->callSiteCount && positions[first].origin == origin
+            ? &module->callSites[positions[first].position] : NULL;
+    }
     for ( i = 0; i < module->callSiteCount; ++i )
         if ( module->callSites[i].origin == origin ) return &module->callSites[i];
     return NULL;
@@ -28723,7 +28857,15 @@ static const XL6_IrInstruction* xl6IrValueDefinition(
     const XL6_IrModule* module, XL6_IrValueId value, size_t* index)
 {
     size_t i;
-    if ( value == XL6_IR_VALUE_INVALID ) return NULL;
+    if (module == NULL || value == XL6_IR_VALUE_INVALID) return NULL;
+    const XL6_IrReadIndex* lookups = xl6IrReadIndexFor(module);
+    if (lookups != NULL && lookups->valuePositions != NULL) {
+        uint32 position = value <= lookups->valueLimit ? lookups->valuePositions[value] : 0;
+        if (position == 0) return NULL;
+        i = (size_t)position - 1;
+        if (index != NULL) *index = i;
+        return &module->instructions[i];
+    }
     for ( i = 0; i < module->instructionCount; ++i ) {
         if ( module->instructions[i].result == value ) {
             if ( index != NULL ) *index = i;
@@ -38733,10 +38875,13 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
     if (!xl6IrVerifyNodeTopology(module, diags)) return 0;
     XL6_IrCleanupCandidate* candidates = xl6IrBuildCleanupCandidates(module);
     XL6_IrCallTargetIndex targets;
+    XL6_IrReadIndex lookups;
     XL6_IrParameterRebindIndex rebindIndex = {0};
+    xl6IrOpenReadIndex(&lookups, module, 1);
     xl6IrOpenCallTargetIndex(&targets, module);
     int result = xl6IrVerifyModuleIndexed(module, diags, candidates, &rebindIndex);
     xl6IrCloseCallTargetIndex(&targets);
+    xl6IrCloseReadIndex(&lookups);
     xl6IrFreeParameterRebindIndex(&rebindIndex);
     free(candidates);
     return result;

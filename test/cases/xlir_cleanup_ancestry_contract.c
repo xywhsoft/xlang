@@ -217,12 +217,51 @@ static void cleanupCandidateOwners(void)
     require(xl6IrBuildCleanupCandidates(&module) == NULL, "later-parent order selects the full walk");
 }
 
+static void readIndexLookupOrder(void)
+{
+    XL6_IrInstruction instructions[] = {{.result = 5}, {.result = 2}, {.result = 5}};
+    XL6_IrCallSite sites[] = {{.origin = 20}, {.origin = 4}, {.origin = 20}};
+    XL6_IrModule module = {0};
+    XL6_IrModule other = {0};
+    XL6_IrReadIndex index, nested;
+    size_t position = 17;
+    module.instructions = instructions;
+    module.instructionCount = module.instructionCapacity = 3;
+    module.callSites = sites;
+    module.callSiteCount = module.callSiteCapacity = 3;
+    xl6IrOpenReadIndex(&index, &module, 1);
+    require(index.valuePositions != NULL && index.callSitePositions != NULL, "read indexes built");
+    require(xl6IrValueDefinition(&module, 5, &position) == &instructions[0] && position == 0,
+        "first definition wins");
+    require(xl6IrValueDefinition(&module, 2, &position) == &instructions[1] && position == 1,
+        "value position is returned");
+    require(xl6IrValueDefinition(&module, 3, &position) == NULL && position == 1,
+        "value miss keeps output index");
+    require(xl6IrCallSiteGet(&module, 20) == &sites[0], "first call site wins");
+    require(xl6IrCallSiteGet(&module, 4) == &sites[1] &&
+        xl6IrCallSiteGet(&module, 19) == NULL, "unsorted call sites and misses");
+    require(xl6IrValueDefinition(&other, 5, NULL) == NULL &&
+        xl6IrCallSiteGet(&other, 20) == NULL, "indexes belong to one module");
+    xl6IrOpenReadIndex(&nested, &other, 1);
+    require(xl6IrCallSiteGet(&module, 20) == &sites[0], "nested scope can use original walk");
+    xl6IrCloseReadIndex(&nested);
+    require(xl6IrReadIndexFor(&module) == &index, "prior scope restored");
+    xl6IrCloseReadIndex(&index);
+    instructions[2].result = UINT32_MAX;
+    xl6IrOpenReadIndex(&index, &module, 1);
+    require(index.valuePositions == NULL &&
+        xl6IrValueDefinition(&module, UINT32_MAX, &position) == &instructions[2] && position == 2,
+        "sparse index uses original walk");
+    xl6IrCloseReadIndex(&index);
+}
+
 int main(void)
 {
     permutedTrees();
     patternCase();
     malformedAncestry();
     cleanupCandidateOwners();
+    readIndexLookupOrder();
     printf("cleanup ancestry passed: trees=257 contains=%llu lifetimes=%llu malformed=6\n",
         containsChecks, lifetimeChecks);
     return 0;
