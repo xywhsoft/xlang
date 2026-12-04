@@ -1,0 +1,33 @@
+export extern "mqttExampleCompactConfig" struct OnlineCheckpointConfig @header("xlang_xmqtt_online_checkpoint.h")
+    c_size MaxScratchBytes
+    c_size MaxEntries
+    uint64 MinReclaimBytes
+end
+
+export extern "XL6XmqttCheckpointResult" struct OnlineCheckpointResult @header("xlang_xmqtt_online_checkpoint.h")
+    c_uint Status
+    c_int StorageStatus
+    c_uint Effect
+    uint64 PreviousGeneration
+    uint64 Generation
+    uint64 Sequence
+    uint64 PreviousBytes
+    uint64 Bytes
+    bool HasCause
+end
+
+extern "xl6XmqttCheckpointRollback" @header("xlang_xmqtt_online_checkpoint.h") @no_raise @nonblocking @c_result("local_drop") func _dropCheckpointCommit(CheckpointCommit value)
+
+export extern "XL6XmqttCheckpointCommit*" class CheckpointCommit @header("xlang_xmqtt_online_checkpoint.h") @lifetime("owned") @policy("xl6XmqttCheckpointPolicy") @scope("XL6XmqttCallScope")
+    native point handle
+    static extern "xl6XmqttCheckpointDefaults" @no_raise @c_output(0,1) func defaults() as OnlineCheckpointConfig
+    static extern "xl6XmqttCheckpointAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropCheckpointCommit) func allocate() as CheckpointCommit
+    extern "xl6XmqttCheckpointClear" @no_raise @c_result("bool_status") func clear()
+    extern "xl6XmqttCheckpointRetainInto" @no_raise @c_result("bool_status") func retainInto(CheckpointCommit output)
+    extern "xl6XmqttCheckpointCancel" @no_raise func cancel() as bool
+    extern "xl6XmqttCheckpointWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6XmqttCheckpointPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,OnlineCheckpointResult)
+    extern "xl6XmqttCheckpointRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6XmqttCheckpointRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

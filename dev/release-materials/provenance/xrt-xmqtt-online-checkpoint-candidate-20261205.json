@@ -1,0 +1,538 @@
+{
+  "date": "2026-12-05",
+  "scope": "Hosted MQTT online checkpoint with the upstream two-log durable selector and typed commit",
+  "previousLayer": {
+    "path": "dev/release-materials/provenance/xrt-xmqtt-store-writer-candidate-20261205.json",
+    "sha256": "82509942bae887be0d93dc61270e13216dddec51312d71ca9776c2680baaef03"
+  },
+  "xlangBase": "3836987646efc8e2e65dc76e5238b769628f1520",
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "auditedRemoteHead": "a118a9dac3fc36cde3619322b51af80ea1db1e58",
+  "equalUpstreamGitObjects": {
+    "extlibs/xmqtt": "c881c4714d9fab4f7d4f20c9c652cc5dc0da8672",
+    "single/extlibs/xmqtt.h": "65912d65a1a88d93dcc2534079cac2a5a39d11e2",
+    "single/extlibs/xmqtt_decl.h": "cfd6a36a16905d50766a62a200929b3879e0f6fc"
+  },
+  "contractHeader": {
+    "upstreamPath": "extlibs/xmqtt/include/xmqtt/store_checkpoint_online.h",
+    "path": "build/xmqtt-online-checkpoint/upstream-store_checkpoint_online.h",
+    "sha256": "28c0f455b66cab8d5ef5a3b22db4af1418227665ae3ad751e1593a4b503c0889"
+  },
+  "upstreamExampleSources": {
+    "journal_slot.h": {
+      "path": "extlibs/xmqtt/examples/common/journal_slot.h",
+      "sha256": "b188c717d8b0b72daa148960272aeac67b5199662a3f2b78216078c464cedeab"
+    },
+    "store_compact_online.h": {
+      "path": "extlibs/xmqtt/examples/common/store_compact_online.h",
+      "sha256": "1a006a573f8d7cb39dc3edad5322043f98f8cb6370e381616cb18804faa893de"
+    }
+  },
+  "license": {
+    "path": "lib/bindings/xmqtt/vendor/LICENSE",
+    "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+  },
+  "gitInputSha256": {
+    "lib/bindings/xmqtt/README.md": "dec9a5ba364ce1dfc56ec59a6453df52e7450efeb0f9abf32dc429ba4a69b005",
+    "lib/bindings/xmqtt/bench/store_online_reference.c": "29f0c593591fa196bb1811bf82e523f47cbfe9f1fd9097e00931d2dcb19aa4dd",
+    "lib/bindings/xmqtt/bench/store_online_reference.h": "ac9d07dd410799ab486fd0b20a51640cd0de6812c380bcb4e71e49f3304dc485",
+    "lib/bindings/xmqtt/bench/store_online_workload.xl": "db45a3631ab0dbb8a3778214531103dc8cf7b06a6330a28b24361e146747d8ba",
+    "lib/bindings/xmqtt/hosted/examples/compact_a_running_store.xl": "00c319717ed978ea17093d936e0d6455fa6392ee58415a82cedb18d800c59984",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_online_checkpoint.h": "8edccc08cbb0ac3de8198040cdb8c1ca90e50b9713879b63d38f0eeb861e5f68",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_store_slot.h": "b8f9c2f2956c4c78b92bfa24dcd23bbf38ed74e5bbff77db7d149a7b677ccb09",
+    "lib/bindings/xmqtt/native/journal.c": "b14c7f78eaa55435f0d868be15f96fa788f264d58fa461564300d259cd695f57",
+    "lib/bindings/xmqtt/native/journal_worker.c": "aa3fd30ac22f5606ddd6ccf8fb30f4e1002109f091bb54eb8504116fe5dad4a1",
+    "lib/bindings/xmqtt/native/online_checkpoint.c": "f4ac20f7994f09432b3e7cf479449607f475a2fd4e2f9ce3de8817b1e108d5c5",
+    "lib/bindings/xmqtt/native/store_slot.c": "1c47276f9cb1e9d52157b816fc63cdae1c127e58896d277810bc5c3b33c48351",
+    "lib/bindings/xmqtt/native/store_writer.c": "2a2738ea0af049d100a5cc5bb9e7cea98daf5e0cbae4c354de9b3ae233ce2600",
+    "lib/bindings/xmqtt/native/xmqtt_journal_internal.h": "47b956c98e6b8f365281bdcf7994f831d48681e2bc2eeadc43588a13ce7156d6",
+    "lib/bindings/xmqtt/native/xmqtt_online_checkpoint_internal.h": "cd2f80dcb934b4b39126c5ce359d0ce38c18ad7392b0bcad7d00683eec0d1d94",
+    "lib/bindings/xmqtt/native/xmqtt_store_slot_internal.h": "7a9dadfa6f0e1383eda1b2ef8ae65bf962c96eead60e9bd948f2be9502ff19b3",
+    "lib/bindings/xmqtt/native/xmqtt_worker_internal.h": "96a5ddb4584ddc4c8404e254cb3607a9e800dd067cf9192fd5c104adf8a8ef3f",
+    "lib/bindings/xmqtt/src/online_checkpoint.xl": "aad0de7cde05d97106a2d47031f553298ce368ea0d6c0a5a44bd997b56cd5d75",
+    "lib/bindings/xmqtt/src/store_slot.xl": "c19ff0af54764f2bace211d0dc6e848776bee0da078b1e5d8c212cecf1ff2f40",
+    "lib/bindings/xmqtt/src/store_writer.xl": "120b8d8ac88212999030fdc9cba4f764df7ab1f2d59654aec3e88fbe766ad1fa",
+    "lib/bindings/xmqtt/test/online_checkpoint_peer.c": "01094bcc988c7fcdcb71f906643f84dec32f5c5875f0300e5b0cdcbb76c619ea",
+    "lib/bindings/xmqtt/test/online_checkpoint_peer.h": "60a22c32d758bc076e92890a1e9bd473725e24bbefbe19be5c876147d1e4092e",
+    "lib/bindings/xmqtt/test/store_online_checkpoint_contract.xl": "46bf16ce7364d68a31257d2c2011ab62856d981802b05d6df93373d75e95d3c2",
+    "lib/bindings/xmqtt/test/store_online_checkpoint_failures.xl": "42385509383abbd767570264c44a0937bcea040fe8325c61f4110d27b7a88643",
+    "lib/bindings/xmqtt/vendor/.gitattributes": "31b1ab9beb491b5c3c0031d89cf72bdb859faf955199144573e1a7c1e5bd5f83",
+    "lib/bindings/xmqtt/vendor/checkpoint-examples.json": "22fc53563cbe8175ff627b4bac91e48dfbe714f7f9c8f267ba8014e90ee3fc3c",
+    "lib/bindings/xmqtt/vendor/journal_slot.h": "b188c717d8b0b72daa148960272aeac67b5199662a3f2b78216078c464cedeab",
+    "lib/bindings/xmqtt/vendor/store_compact_online.h": "1a006a573f8d7cb39dc3edad5322043f98f8cb6370e381616cb18804faa893de",
+    "tools/check_xmqtt_native_variants.py": "384316342cf48f49973e255d89c37368064fa146aaabd207cee9541adc33dafd",
+    "tools/check_xmqtt_store_bench.py": "ca616ef4f040645900d49cbf3eb0493dc33429b25646808ec4a57c935e8701d9",
+    "tools/stage_xmqtt_native.py": "4b4e207dc5bd2e54845287c44ed0e40f6cd1642449ee10cc2a8d3ec627cc179f"
+  },
+  "nativeExports": {
+    "xmqttStoreWriteCheckpointAsync": "StoreWriter.checkpointAsync and the pinned example request with writer-held slot context",
+    "xmqttStoreCheckpointMeasure": "Native example Apply callback; compare the measured size with the configured reclaim threshold",
+    "xmqttStoreCheckpointStage": "Native example Apply/Prepare callbacks; build the replacement in the inactive journal",
+    "xmqttStoreCheckpointPublish": "Native example Apply/Select callbacks; publish the witness before the writer starts the next queued request"
+  },
+  "typesAndOwnership": {
+    "xmqttstorecheckpointrequest": "Pinned example constructs the exact request on admission, XRT snapshots it and the writer holds the Context slot through physical retirement. MaxScratchBytes and MaxEntries map directly. User and unrestricted custom Apply are not exposed.",
+    "xmqttstorecheckpointcut": "Native callback-local borrow only in the bundled policy",
+    "xmqttstorecheckpointapply": "Pinned native example callback",
+    "xmqttstorecheckpointprepare": "Pinned native example callback transferring the prepared native Journal under the upstream protocol",
+    "xmqttstorecheckpointselect": "Pinned native example callback carrying the durable selector outcome",
+    "xmqttstorecheckpointresult": "CheckpointCommit pins the native Future, projects Status, StorageStatus, Effect, PreviousGeneration, Generation, Sequence, PreviousBytes, Bytes and HasCause, and propagates Cause through raiseCause.",
+    "slot": "Three counted stock File references stay live in the selector. The Journal and then StoreWriter take one additional selector reference. Creator-thread access is fenced while the writer owns the selector."
+  },
+  "hostedPublicNativeExports": 97,
+  "additionalPrivateJournalSymbolOmitted": "xmqttJournalReplayTransactionLimit",
+  "testScope": [
+    "Hosted contract observes decline below the default reclaim threshold, durable generation publication, FIFO append into the replacement, three-file reopen, preserved QoS2 Inbox bytes and immutable result survival through physical retirement.",
+    "Hosted faults hold the real writer pool to control cancellation and expiration before the callback. An allocation-failure injection preserves a previously resolved result and exposes the admission error. The paired-file alias is rejected and the same selector can subsequently open the correct files.",
+    "Unmodified native fault suites cover inactive-journal I/O, uncertain selector write and repair fencing. Linux runs these native faults on /dev/shm. The managed real File tests use ordinary file/temp storage on each host.",
+    "Managed JIT uses the OS loader for providers that require TLS. Static JIT rejects the native input at the loader boundary. Standalone static AOT and downstream shared modules using the static provider each execute."
+  ],
+  "benchmarkMethod": {
+    "pairsPerMode": 8,
+    "phaseCounts": {
+      "setup": 1,
+      "skip_wait_poll": 128,
+      "publish_wait_poll": 1,
+      "retire": 1
+    },
+    "workload": "One thread, real three-file storage, same pinned provider and original selector on both arms, identical pre-encoded BIND/OPEN and 24 empty committed batches before timing the operations. Run warmed skip requests, then one real generation rotation, then physical retirement. Alternate arm ordering. File creation and seed operations are outside timed phases.",
+    "bridgeCosts": [
+      "Setup records 34 XRT debug allocations versus 11 for handwritten C. The managed arm includes the foreign controls and journals, the slot owner, a guarded StoreState wrapper, and a reusable CheckpointCommit.",
+      "A warmed request takes the existing native admission, queue and Future and does not add a separate per-request callback context, payload copy or scan. The bridge still enters the managed call scopes, sets/restores admission errors, swaps Future references, and projects the native committed result.",
+      "Publication exercises the same upstream candidate generation, durable writes and witness callback. End-to-end medians are sensitive to filesystem and background scheduler activity. Retirement includes native physical wait and closes the managed selector, File references, pool and result.",
+      "Heap counters include native scheduler activity and vary with pump wakeup. The report preserves sample ranges as well as medians."
+    ],
+    "zeroBridgeOverheadClaim": false
+  },
+  "installedInDefaultRuntime": false,
+  "countsAsCompleteXmqttProduct": false,
+  "remaining": [
+    "General managed Apply/Prepare/Select callbacks and typed Cut lifetime compatible with pre-callback cancellation and physical retirement.",
+    "Live Client, ACK/Inbox application flow, reconnect and Server bindings. Native TCP coverage is independent evidence.",
+    "Candidate publication and end-to-end product acceptance."
+  ],
+  "platforms": {
+    "win_x64": {
+      "archive": {
+        "path": "build/xmqtt-online-checkpoint/xmqtt-win_x64-online-checkpoint-candidate.zip",
+        "sha256": "cd1f98a5026e80206f55b51f6f570e096670f74207c42c070848a7218db43802"
+      },
+      "build": {
+        "path": "build/xmqtt-online-checkpoint/win-native/build.json",
+        "sha256": "53521b98d2615d37491440c12fe34a7d6ece0ebb551b24f3388b94f82662d7cb"
+      },
+      "verification": {
+        "path": "build/xmqtt-online-checkpoint/windows-checks/checks.json",
+        "sha256": "2d1a92c4c6863c5ffd81574f66ec12515d54a6471221d206fd7c0131712d3088"
+      },
+      "storeRegressions": {
+        "path": "build/xmqtt-online-checkpoint/windows-store-regression/checks.json",
+        "sha256": "fb3cb4fc46468a667704193f4d9cbb17c002051e0abba8a5909ad26a1d58a9f9"
+      },
+      "benchmark": {
+        "path": "build/xmqtt-online-checkpoint/win-bench/bench.json",
+        "sha256": "b698e7409ed1024918d02780c350f4dd8e129291a51c5edf23bbba953b7cf4a6"
+      },
+      "originalVerificationDirectory": "build/xmqtt-online-checkpoint/windows-checks",
+      "originalRegressionDirectory": "build/xmqtt-online-checkpoint/windows-store-regression",
+      "originalBenchmarkDirectory": "build/xmqtt-online-checkpoint/win-bench",
+      "nativeFaults": {
+        "path": "build/xmqtt-online-checkpoint/upstream-online-win.log",
+        "sha256": "f21873678112f198e5a42a080bed7692cc39ddb4bf246c839444fa32418fe4bd"
+      },
+      "nativeFaultExecutable": {
+        "path": "build/xmqtt-online-checkpoint/upstream-online-win.exe",
+        "sha256": "df104bbc507af4fe4b40922e7f3196902dce6f2dc6cfee917c72985470efe871"
+      },
+      "nativeFaultSources": {
+        "extlibs/xmqtt/tests/single/test_single_xmqtt_store_compact_online.c": "cc8a2dc70e3facd884b4dbea70171d83475382e8bbf08d74ebbfec58b3862304",
+        "extlibs/xmqtt/tests/test_store_compact_online.c": "7c3ccae05c7b9da564fa7e207fd1a02371b9978d313c7189606b512cf88698e8"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "host": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "toolchain": "gcc (GCC) 16.2.0",
+      "sdkXrtSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "nativeProviders": {
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "582891295f4d224c2971d5ee6639aac69633ff4cf5797f11bb66acf09c2cdee6",
+          "manifestSha256": "62df535df158d6414197a2da3953eeaf75b41454c1bff0eb4725e06a950414cb"
+        },
+        "shared": {
+          "file": "native/xmqtt_native.dll",
+          "sha256": "3c0854ab391d1f2ace62cf8aa288b07ed31eaab91cc95894275e7ccba63b1c81",
+          "manifestSha256": "a9d1f4cf42084abdf32ff8529b022a5b4062966fc2f04beee78c4e6539c0109b"
+        }
+      },
+      "vendorNoticeIndex": {
+        "path": "build/xmqtt-online-checkpoint/win/extlibs/xmqtt/upstream.json",
+        "sha256": "ae55aec27671c1a179eab24afcdeba12a1a59e4db8533e5a4e206f706db90f5f"
+      },
+      "measurements": {
+        "staticAot": {
+          "setup": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 3701250,
+              "allocationsPerSampleRange": [
+                11,
+                11
+              ],
+              "medianAllocationsPerSample": 11.0
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 3760850,
+              "allocationsPerSampleRange": [
+                34,
+                34
+              ],
+              "medianAllocationsPerSample": 34.0
+            }
+          },
+          "skip_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 18516,
+              "allocationsPerSampleRange": [
+                892,
+                896
+              ],
+              "medianAllocationsPerSample": 896.0
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 20843,
+              "allocationsPerSampleRange": [
+                896,
+                896
+              ],
+              "medianAllocationsPerSample": 896.0
+            }
+          },
+          "publish_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 5742600,
+              "allocationsPerSampleRange": [
+                9,
+                9
+              ],
+              "medianAllocationsPerSample": 9.0
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 5817300,
+              "allocationsPerSampleRange": [
+                9,
+                9
+              ],
+              "medianAllocationsPerSample": 9.0
+            }
+          },
+          "retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 144600,
+              "allocationsPerSampleRange": [
+                0,
+                0
+              ],
+              "medianAllocationsPerSample": 0.0
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 172500,
+              "allocationsPerSampleRange": [
+                0,
+                0
+              ],
+              "medianAllocationsPerSample": 0.0
+            }
+          }
+        },
+        "dynamicJit": {
+          "setup": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 3461850,
+              "allocationsPerSampleRange": [
+                11,
+                11
+              ],
+              "medianAllocationsPerSample": 11.0
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 3456800,
+              "allocationsPerSampleRange": [
+                34,
+                34
+              ],
+              "medianAllocationsPerSample": 34.0
+            }
+          },
+          "skip_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 7524,
+              "allocationsPerSampleRange": [
+                896,
+                896
+              ],
+              "medianAllocationsPerSample": 896.0
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 9908,
+              "allocationsPerSampleRange": [
+                896,
+                896
+              ],
+              "medianAllocationsPerSample": 896.0
+            }
+          },
+          "publish_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 5623400,
+              "allocationsPerSampleRange": [
+                9,
+                9
+              ],
+              "medianAllocationsPerSample": 9.0
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 5634450,
+              "allocationsPerSampleRange": [
+                9,
+                9
+              ],
+              "medianAllocationsPerSample": 9.0
+            }
+          },
+          "retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 123250,
+              "allocationsPerSampleRange": [
+                0,
+                0
+              ],
+              "medianAllocationsPerSample": 0.0
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 220150,
+              "allocationsPerSampleRange": [
+                0,
+                0
+              ],
+              "medianAllocationsPerSample": 0.0
+            }
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "archive": {
+        "path": "build/xmqtt-online-checkpoint/xmqtt-linux_x64-online-checkpoint-candidate.zip",
+        "sha256": "5b06bfbc9967ee2047d8e778e7aad49b7bebe9d95575dc75da21d951e85a8630"
+      },
+      "build": {
+        "path": "build/xmqtt-online-checkpoint/linux-native/build.json",
+        "sha256": "fa3d75b7687c505cef829c9fa33e9248988ed3194021f894918e225199e8e4b9"
+      },
+      "verification": {
+        "path": "build/xmqtt-online-checkpoint/linux-checks/checks.json",
+        "sha256": "2b3418ce3694a70fa3e9d7434355335600007de0dd986466c36cc4c95c5163d3"
+      },
+      "storeRegressions": {
+        "path": "build/xmqtt-online-checkpoint/linux-store-regression/checks.json",
+        "sha256": "dd413ea0eec5dba0e631127afb82531ce8bd0e8f1ce71a6a2d6af1753b214bae"
+      },
+      "benchmark": {
+        "path": "build/xmqtt-online-checkpoint/linux-bench/bench.json",
+        "sha256": "0e8890e069ef6de8fe166871f37a4819cc4ff66fdeb1c14b5e4ea22524b31a04"
+      },
+      "originalVerificationDirectory": "/var/tmp/xmqtt-online-20261205-checks",
+      "originalRegressionDirectory": "/var/tmp/xmqtt-online-20261205-store-regression",
+      "originalBenchmarkDirectory": "/var/tmp/xmqtt-online-20261205-final-bench",
+      "nativeFaults": {
+        "path": "build/xmqtt-online-checkpoint/upstream-online-linux.log",
+        "sha256": "dc4ff70faaa4103ff195f49e574bc5e5d7e0024ba5ceebf1c84f285a14620901"
+      },
+      "nativeFaultExecutable": {
+        "path": "build/xmqtt-online-checkpoint/upstream-online-linux",
+        "sha256": "e4cb375fb7b03fe5f6e92fbb3bbf30996be464931fdce619e8a91241bf997414"
+      },
+      "nativeFaultSources": {
+        "extlibs/xmqtt/tests/single/test_single_xmqtt_store_compact_online.c": "cc8a2dc70e3facd884b4dbea70171d83475382e8bbf08d74ebbfec58b3862304",
+        "extlibs/xmqtt/tests/test_store_compact_online.c": "7c3ccae05c7b9da564fa7e207fd1a02371b9978d313c7189606b512cf88698e8"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "host": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "toolchain": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "sdkXrtSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "nativeProviders": {
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "65f629cd612ad383ed4b6737743d0045fe08ad1e9652ba8403f4bda5fbd64545",
+          "manifestSha256": "d328eca8643c819185d7ae45797dc62ec5286cfee253c5efab4869f437da5e56"
+        },
+        "shared": {
+          "file": "native/libxmqtt_native.so",
+          "sha256": "14de0af7b2ba57705dd053dd8d3ca6a28f2dd3fd353c56350d1732c777d60b6d",
+          "manifestSha256": "8b0606b017ae61b45fcca548e9d4dcbf50ded0f538c7f8674cd3138c7857a054"
+        }
+      },
+      "vendorNoticeIndex": {
+        "path": "build/xmqtt-online-checkpoint/linux/extlibs/xmqtt/upstream.json",
+        "sha256": "ae55aec27671c1a179eab24afcdeba12a1a59e4db8533e5a4e206f706db90f5f"
+      },
+      "measurements": {
+        "staticAot": {
+          "setup": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 1446450,
+              "allocationsPerSampleRange": [
+                11,
+                11
+              ],
+              "medianAllocationsPerSample": 11.0
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 1492850,
+              "allocationsPerSampleRange": [
+                34,
+                34
+              ],
+              "medianAllocationsPerSample": 34.0
+            }
+          },
+          "skip_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 38589,
+              "allocationsPerSampleRange": [
+                896,
+                896
+              ],
+              "medianAllocationsPerSample": 896.0
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 38900,
+              "allocationsPerSampleRange": [
+                892,
+                896
+              ],
+              "medianAllocationsPerSample": 896.0
+            }
+          },
+          "publish_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 1479000,
+              "allocationsPerSampleRange": [
+                9,
+                9
+              ],
+              "medianAllocationsPerSample": 9.0
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 1480600,
+              "allocationsPerSampleRange": [
+                9,
+                9
+              ],
+              "medianAllocationsPerSample": 9.0
+            }
+          },
+          "retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 124150,
+              "allocationsPerSampleRange": [
+                0,
+                0
+              ],
+              "medianAllocationsPerSample": 0.0
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 142950,
+              "allocationsPerSampleRange": [
+                0,
+                0
+              ],
+              "medianAllocationsPerSample": 0.0
+            }
+          }
+        },
+        "dynamicJit": {
+          "setup": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 1137650,
+              "allocationsPerSampleRange": [
+                11,
+                11
+              ],
+              "medianAllocationsPerSample": 11.0
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 1218250,
+              "allocationsPerSampleRange": [
+                34,
+                34
+              ],
+              "medianAllocationsPerSample": 34.0
+            }
+          },
+          "skip_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 39500,
+              "allocationsPerSampleRange": [
+                896,
+                896
+              ],
+              "medianAllocationsPerSample": 896.0
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 44698,
+              "allocationsPerSampleRange": [
+                896,
+                896
+              ],
+              "medianAllocationsPerSample": 896.0
+            }
+          },
+          "publish_wait_poll": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 1454250,
+              "allocationsPerSampleRange": [
+                9,
+                9
+              ],
+              "medianAllocationsPerSample": 9.0
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 1590000,
+              "allocationsPerSampleRange": [
+                9,
+                9
+              ],
+              "medianAllocationsPerSample": 9.0
+            }
+          },
+          "retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 139400,
+              "allocationsPerSampleRange": [
+                0,
+                0
+              ],
+              "medianAllocationsPerSample": 0.0
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 143450,
+              "allocationsPerSampleRange": [
+                0,
+                0
+              ],
+              "medianAllocationsPerSample": 0.0
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,152 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+extern "xmqttBenchOnlinePrepare" @header("store_online_reference.h") @no_raise func nativePrepare() as bool
+extern "xmqttBenchOnlineInput" @header("store_online_reference.h") @no_raise @c_result("bytes_view") func nativeInput(bool empty) as bytes
+extern "xmqttBenchOnlineOpen" @header("store_online_reference.h") @no_raise func nativeOpen(point control, point first, point second) as bool
+extern "xmqttBenchOnlineSeed" @header("store_online_reference.h") @no_raise func nativeSeed() as bool
+extern "xmqttBenchOnlineRun" @header("store_online_reference.h") @no_raise func nativeRun(c_int count, bool publish) as bool
+extern "xmqttBenchOnlineClose" @header("store_online_reference.h") @no_raise func nativeClose() as bool
+
+func report(c_int phase, c_int mode, c_int count, uint64 start)
+    uint64 elapsed = ticks() - start
+    printCounts(phase, mode, count)
+    println("sample", phase, mode, count, elapsed, frequency())
+end
+
+func sampleNative(File control, File first, File second)
+    point controlHandle = control.nativeHandle()
+    point firstHandle = first.nativeHandle()
+    point secondHandle = second.nativeHandle()
+    startCounts()
+    uint64 start = ticks()
+    assert(nativeOpen(controlHandle, firstHandle, secondHandle))
+    report(c_int(0), c_int(0), c_int(1), start)
+    assert(nativeSeed())
+
+    startCounts()
+    start = ticks()
+    assert(nativeRun(c_int(128), false))
+    report(c_int(1), c_int(0), c_int(128), start)
+
+    startCounts()
+    start = ticks()
+    assert(nativeRun(c_int(1), true))
+    report(c_int(2), c_int(0), c_int(1), start)
+
+    startCounts()
+    start = ticks()
+    assert(nativeClose())
+    report(c_int(3), c_int(0), c_int(1), start)
+end
+
+func seed(xmqtt.StoreWriter writer, bytes opening, bytes empty)
+    auto commit = xmqtt.JournalCommit.allocate()
+    for index in range(25)
+        bytes batch = empty
+        if index == 0 then batch = opening end
+        assert(writer.appendAsync(batch, commit, int64(5000)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+        assert(commit.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+        auto ready, result = commit.poll()
+        assert(ready == 1 and result.Status == xmqtt.XMQTT_COMMIT_OK and result.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED)
+        assert(result.Sequence == index + 1)
+    end
+    commit.close()
+end
+
+func run(xmqtt.StoreWriter writer, xmqtt.CheckpointCommit result, int count, bool publish)
+    auto config = xmqtt.CheckpointCommit.defaults()
+    if publish then config.MinReclaimBytes = uint64(0) end
+    for ignored in range(count)
+        assert(writer.checkpointAsync(config, result, int64(5000)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+        assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+        auto ready, commit = result.poll()
+        assert(ready == 1 and commit.Status == xmqtt.XMQTT_COMMIT_OK and not commit.HasCause)
+        if publish then
+            assert(commit.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED and commit.PreviousGeneration == 1)
+            assert(commit.Generation == 2 and commit.PreviousBytes > commit.Bytes)
+        else
+            assert(commit.Effect == xmqtt.XMQTT_JOURNAL_NOT_COMMITTED)
+        end
+    end
+end
+
+func sampleManaged(File control, File first, File second, bytes opening, bytes empty)
+    startCounts()
+    uint64 start = ticks()
+    bytes binding = b"bench/online"
+    auto jc = xmqtt.Journal.defaults()
+    jc.Generation = uint64(1)
+    jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    auto slot = xmqtt.StoreSlot.allocate()
+    slot.initialize(control, first, second, jc, binding)
+    auto journal = xmqtt.Journal.allocate()
+    slot.openCurrent(journal)
+    auto rc = xmqtt.StoreRecovery.defaults()
+    rc.Generation = uint64(1)
+    rc.WallMilliseconds = uint64(1000)
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto state = recovery.recover(journal, rc, binding, b"bench-online")
+    assert(state != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    auto writer = xmqtt.StoreWriter.allocate()
+    if state != null then
+        writer.attach(pool, journal, state, xmqtt.StoreWriter.defaults())
+        state.close()
+    end
+    journal.close()
+    recovery.close()
+    auto result = xmqtt.CheckpointCommit.allocate()
+    report(c_int(0), c_int(1), c_int(1), start)
+    seed(writer, opening, empty)
+
+    startCounts()
+    start = ticks()
+    run(writer, result, 128, false)
+    report(c_int(1), c_int(1), c_int(128), start)
+
+    startCounts()
+    start = ticks()
+    run(writer, result, 1, true)
+    report(c_int(2), c_int(1), c_int(1), start)
+
+    startCounts()
+    start = ticks()
+    writer.stop()
+    assert(writer.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    writer.close()
+    slot.close()
+    pool.close()
+    result.close()
+    report(c_int(3), c_int(1), c_int(1), start)
+end
+
+func sample(bool native, bytes opening, bytes empty)
+    auto control = file.temp("", "xmqtt-online-bench-", ".sel")
+    auto first = file.temp("", "xmqtt-online-bench-a-", ".wal")
+    auto second = file.temp("", "xmqtt-online-bench-b-", ".wal")
+    if native then
+        sampleNative(control, first, second)
+    else
+        sampleManaged(control, first, second, opening, empty)
+    end
+    control.close()
+    first.close()
+    second.close()
+end
+
+func main(...) as int
+    assert(nativePrepare())
+    bytes opening = nativeInput(false)
+    bytes empty = nativeInput(true)
+    for trial in range(8)
+        bool nativeFirst = trial % 2 == 0
+        sample(nativeFirst, opening, empty)
+        sample(not nativeFirst, opening, empty)
+    end
+    return 0
+end

@@ -1,0 +1,118 @@
+import xmqtt
+
+func encode(xmqtt.StoreDeltaBatch batch, xmqtt.StoreDeltaConfig config) as bytes
+    auto measured, needed = batch.measure(config)
+    assert(measured == xmqtt.XMQTT_STORE_DELTA_DONE)
+    auto output = Buffer(int(needed))
+    assert(output.resize(int(needed)))
+    auto written, count = batch.writeInto(output, config)
+    assert(written == xmqtt.XMQTT_STORE_DELTA_DONE and count == needed)
+    return output.toBytes()
+end
+
+func append(xmqtt.StoreWriter writer, xmqtt.JournalCommit commit, bytes batch)
+    auto admitted = writer.appendAsync(batch, commit, int64(5000))
+    if admitted == xmqtt.XMQTT_JWORK_ERROR then commit.raiseAdmissionError() end
+    assert(admitted == xmqtt.XMQTT_JWORK_ACCEPTED and commit.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto ready, result = commit.poll()
+    assert(ready == 1)
+    commit.raiseCause()
+    assert(result.Status == xmqtt.XMQTT_COMMIT_OK and result.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED)
+end
+
+func main(...) as int
+    bytes binding = b"demo/online-checkpoint"
+    bytes clientId = b"demo-client"
+    // 选择文件保存已发布代数。两个日志文件轮流承担当前日志和候选日志。
+    auto selector = file.temp("", "xmqtt-compact-", ".sel")
+    auto first = file.temp("", "xmqtt-compact-a-", ".wal")
+    auto second = file.temp("", "xmqtt-compact-b-", ".wal")
+    auto jc = xmqtt.Journal.defaults()
+    jc.Generation = uint64(1)
+    jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    auto slot = xmqtt.StoreSlot.allocate()
+    slot.initialize(selector, first, second, jc, binding)
+    auto journal = xmqtt.Journal.allocate()
+    slot.openCurrent(journal)
+
+    auto config = xmqtt.StoreRecovery.defaults()
+    config.Generation = jc.Generation
+    config.WallMilliseconds = uint64(1000)
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto state = recovery.recover(journal, config, binding, clientId)
+    assert(state != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    auto writer = xmqtt.StoreWriter.allocate()
+    if state != null then
+        writer.attach(pool, journal, state, xmqtt.StoreWriter.defaults())
+        state.close()
+    end
+    journal.close()
+
+    auto batch = xmqtt.StoreDeltaBatch.open(c_size(2), c_size(0))
+    xmqtt.StoreOperation bind
+    bind.Type = xmqtt.XMQTT_STORE_BIND
+    bind.Epoch = uint64(1)
+    bind.WallMilliseconds = uint64(1000)
+    batch.add(bind, clientId)
+    xmqtt.StoreOperation opened
+    opened.Type = xmqtt.XMQTT_STORE_OPEN
+    opened.Epoch = uint64(1)
+    opened.WallMilliseconds = uint64(1001)
+    opened.Flags = xmqtt.XMQTT_STORE_DELTA_CLEAN_START
+    opened.Expiry = c_uint(60)
+    batch.add(opened)
+    auto commit = xmqtt.JournalCommit.allocate()
+    append(writer, commit, encode(batch, config.Delta))
+    batch.clear()
+    bytes empty = encode(batch, config.Delta)
+    for index in range(24)
+        append(writer, commit, empty)
+    end
+    commit.close()
+    batch.close()
+
+    auto checkpoint = xmqtt.CheckpointCommit.allocate()
+    auto compact = xmqtt.CheckpointCommit.defaults()
+    // 示例数据很小。降低回收阈值以便实际演示一次发布。
+    compact.MinReclaimBytes = uint64(0)
+    auto admitted = writer.checkpointAsync(compact, checkpoint, int64(5000))
+    if admitted == xmqtt.XMQTT_JWORK_ERROR then checkpoint.raiseAdmissionError() end
+    assert(admitted == xmqtt.XMQTT_JWORK_ACCEPTED and checkpoint.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto ready, result = checkpoint.poll()
+    assert(ready == 1)
+    checkpoint.raiseCause()
+    assert(result.Status == xmqtt.XMQTT_COMMIT_OK and result.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED)
+    assert(result.Bytes < result.PreviousBytes)
+    println("published generation", result.Generation)
+
+    writer.stop()
+    assert(writer.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    writer.close()
+    pool.close()
+    slot.close()
+    checkpoint.close()
+
+    // 用相同的文件重新读取选择记录，确认恢复从已发布的代开始。
+    auto reopened = xmqtt.StoreSlot.allocate()
+    reopened.open(selector, first, second, jc, binding)
+    auto current = xmqtt.Journal.allocate()
+    reopened.openCurrent(current)
+    config.Generation = reopened.info().Generation
+    config.WallMilliseconds = uint64(1002)
+    auto restored = recovery.recover(current, config, binding, clientId)
+    assert(restored != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    if restored != null then
+        assert(restored.copyClientId() == clientId)
+        restored.close()
+    end
+    println("reopened generation", config.Generation)
+    current.close()
+    reopened.close()
+    recovery.close()
+    selector.close()
+    first.close()
+    second.close()
+    return 0
+end

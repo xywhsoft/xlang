@@ -1,0 +1,13 @@
+{
+  "revision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "files": {
+    "journal_slot.h": {
+      "path": "extlibs/xmqtt/examples/common/journal_slot.h",
+      "sha256": "b188c717d8b0b72daa148960272aeac67b5199662a3f2b78216078c464cedeab"
+    },
+    "store_compact_online.h": {
+      "path": "extlibs/xmqtt/examples/common/store_compact_online.h",
+      "sha256": "1a006a573f8d7cb39dc3edad5322043f98f8cb6370e381616cb18804faa893de"
+    }
+  }
+}

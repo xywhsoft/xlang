@@ -2,12 +2,15 @@
 #include "xmqtt_journal_internal.h"
 #include "xmqtt_store_state_internal.h"
 #include "xmqtt_worker_internal.h"
+#include "xmqtt_online_checkpoint_internal.h"
+#include "xmqtt_store_slot_internal.h"
 
 struct XL6XmqttStoreWriter {
     bool active;
     xmqttstorewrite* native;
     XL6XmqttJournalPool* pool;
     xlir_fs_file* file;
+    XL6XmqttStoreSlot* slot;
 };
 
 static bool stateError(cstr message)
@@ -35,6 +38,11 @@ static bool destroy(void* raw)
         xlir_fs_file_drop(writer->file);
         writer->file = NULL;
     }
+    if (writer->slot) {
+        writer->slot->online = false;
+        if (!xl6XmqttStoreSlotRelease(writer->slot)) return false;
+        writer->slot = NULL;
+    }
     if (writer->pool && !xl6XmqttJournalPoolRelease(writer->pool)) return false;
     xl6XmqttStoreWriterRollback(writer);
     return true;
@@ -45,7 +53,7 @@ static bool trace(const void* raw, XL6_ModuleOwnershipVisit visit, void* context
     (void)visit;
     (void)context;
     const XL6XmqttStoreWriter* writer = raw;
-    return !writer->native && !writer->pool && !writer->file;
+    return !writer->native && !writer->pool && !writer->file && !writer->slot;
 }
 
 const XL6_ForeignViewDescriptorV1 xl6XmqttStoreWriterPolicy = {
@@ -65,6 +73,9 @@ bool xl6XmqttStoreWriterAttach(XL6XmqttStoreWriter* writer, XL6XmqttJournalPool*
     if (writer->pool || journal->active || !xl6XmqttJournalHasNative(journal) || !pool->native)
         return stateError("MQTT writer attachment requires an empty writer, a journal from its provider and a started pool");
     if (pool->refs == SIZE_MAX) return stateError("MQTT journal pool reference limit reached");
+    XL6XmqttStoreSlot* slot = journal->slot;
+    if (slot && (slot->online || slot->active || !mqttExampleJournalSlotCanTransfer(slot->native, journal->native)))
+        return stateError("MQTT writer attachment requires the selector's current journal");
     xmqttstorestate* native = xl6XmqttStoreStateTransferBegin(state);
     if (!native) return false;
 
@@ -74,6 +85,12 @@ bool xl6XmqttStoreWriterAttach(XL6XmqttStoreWriter* writer, XL6XmqttJournalPool*
     if (consumed) {
         ++pool->refs;
         writer->pool = pool;
+        if (slot) {
+            if (!mqttExampleJournalSlotDetach(slot->native, journal->native)) abort();
+            slot->online = true;
+            writer->slot = slot;
+            journal->slot = NULL;
+        }
         writer->file = xl6XmqttJournalTransfer(journal);
     }
     journal->active = false;
@@ -92,6 +109,19 @@ xmqttjournaladmission xl6XmqttStoreWriterAppend(XL6XmqttStoreWriter* writer, xby
     xmqttjournaladmission status = attached(writer) ? xmqttStoreWriteAppendAsync(writer->native, data, timeout, &future)
                                                    : XMQTT_JWORK_ERROR;
     return xl6XmqttCommitFinishAdmission(slot, saved, status, future);
+}
+
+xmqttjournaladmission xl6XmqttStoreWriterCheckpoint(XL6XmqttStoreWriter* writer, const mqttExampleCompactConfig* config,
+    XL6XmqttCheckpointCommit* slot, int64 timeout)
+{
+    xerror* saved = xrtTakeError();
+    xfuture* future = NULL;
+    xmqttjournaladmission status = XMQTT_JWORK_ERROR;
+    if (attached(writer)) {
+        if (writer->slot) status = mqttExampleCompactAsync(writer->native, writer->slot->native, config, timeout, &future);
+        else stateError("online MQTT checkpoint requires a writer attached through a selector");
+    }
+    return xl6XmqttCommitFinishAdmission(&slot->result, saved, status, future);
 }
 
 static bool snapshot(XL6XmqttStoreWriter* writer, xmqttstorewriteinfo* info)

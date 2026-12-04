@@ -199,6 +199,21 @@ CRC 用于检测损坏。调用方负责存储防篡改、避免回退、保存�
 
 由创建 `StoreWriter` 的语言线程调用受管接口。调用 `stop` 后用 `waitFor` 确认物理退役，再关闭写入器和文件。已保留的 `JournalCommit` 可以继续读取结果。运行候选包中的 `commit_a_typed_inbox_batch.xl`，将看到 `committed batch 1` 和 `pending deliveries 1 wire bytes 9`。传入 `-- 311` 可运行 MQTT 3.1.1 版本，报文为 8 字节。 [实时写入器验收](../../../dev/release-materials/provenance/xrt-xmqtt-store-writer-candidate-20261205.json)
 
+### 在线检查点与代数切换
+
+使用一个选择文件和两个日志文件建立 `StoreSlot`。三个文件须由应用独占，且在整个使用期保持同一组文件。首次用 `initialize`，重新打开则用 `open`。两者接收相同的最初配置和绑定标识。用 `openCurrent` 打开已发布代的日志，完成 `StoreRecovery.recover` 后将日志和状态交给 `StoreWriter.attach`。写入器持有选择器及其文件直至工作线程物理退役。在线期间通过写入器提交操作，待写入器关闭后再访问选择器。
+
+| 上游接口 | xlang 在线压缩 |
+| --- | --- |
+| `xmqttStoreWriteCheckpointAsync` | `StoreWriter.checkpointAsync(config, commit, timeout)` |
+| `xmqttStoreCheckpointMeasure` | 上游示例回调估算回收字节数，阈值由 `OnlineCheckpointConfig.MinReclaimBytes` 控制 |
+| `xmqttStoreCheckpointStage` | 上游示例回调在备用日志中构建检查点，资源上限由 `MaxScratchBytes` 和 `MaxEntries` 控制 |
+| `xmqttStoreCheckpointPublish` | 上游示例回调写入选择记录，成功后由同一个写入器接着处理排队请求 |
+
+`CheckpointCommit.defaults` 提供上游默认策略。`checkpointAsync` 返回队列接纳状态。接纳后使用 `waitFor` 和 `poll`，分别检查 `Status`、`StorageStatus` 和 `Effect`。回收量不足时，操作可以成功完成而没有发布新代。只有 `COMMITTED` 表示新代已发布。`MAY_BE_COMMITTED` 表示发布结果不确定，应用应等待写入器退役并从同一组文件重新恢复。`raiseAdmissionError` 读取接纳诊断，`raiseCause` 读取已完成操作的诊断。
+
+匹配的原生候选包包含 `compact_a_running_store.xl`，演示写入、在线压缩以及用选择记录重新打开。输出为 `published generation 2` 和 `reopened generation 2`。选择器与压缩策略沿用固定版本的上游 C 示例。自定义 Apply、Prepare 和 Select 回调的受管生命周期仍待接入。 [在线检查点验收](../../../dev/release-materials/provenance/xrt-xmqtt-online-checkpoint-candidate-20261205.json)
+
 ## 当前范围
 
 在线检查点与代数发布、实时客户端传输和重连调度、服务端接入仍待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

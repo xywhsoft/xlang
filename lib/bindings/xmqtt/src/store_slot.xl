@@ -1,0 +1,20 @@
+export extern "mqttExampleJournalSlotInfo" struct StoreSlotInfo @header("xlang_xmqtt_store_slot.h")
+    uint64 Generation
+    uint64 PublishedSequence
+    c_uint Effect
+    bool Poisoned
+    bool JournalOpen
+    bool Prepared
+end
+
+extern "xl6XmqttStoreSlotRollback" @header("xlang_xmqtt_store_slot.h") @no_raise @nonblocking @c_result("local_drop") func _dropStoreSlot(StoreSlot value)
+
+export extern "XL6XmqttStoreSlot*" class StoreSlot @header("xlang_xmqtt_store_slot.h") @lifetime("owned") @policy("xl6XmqttStoreSlotPolicy") @scope("XL6XmqttCallScope")
+    native point handle
+    static extern "xl6XmqttStoreSlotAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropStoreSlot) func allocate() as StoreSlot
+    extern "xl6XmqttStoreSlotInitialize" @no_raise @c_ref(3) @c_bytes_view(4) @c_result("bool_status") func initialize(File selector, File first, File second, JournalConfig config, bytes binding)
+    extern "xl6XmqttStoreSlotOpen" @no_raise @c_ref(3) @c_bytes_view(4) @c_result("bool_status") func open(File selector, File first, File second, JournalConfig config, bytes binding)
+    extern "xl6XmqttStoreSlotOpenCurrent" @no_raise @c_result("bool_status") func openCurrent(Journal journal)
+    extern "xl6XmqttStoreSlotInfo" @no_raise @c_output(1,1) func info() as StoreSlotInfo
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

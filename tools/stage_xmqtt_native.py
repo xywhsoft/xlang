@@ -32,7 +32,20 @@ def build_variants(package, sdk, work):
     write_text(header, header.read_text(encoding="utf-8").replace(
         "#define XMQTT_MODULE_XMQTT_JOURNAL\n",
         "#define XMQTT_MODULE_XMQTT_JOURNAL\n#define XMQTT_MODULE_XMQTT_JOURNAL_WORKER\n"
-        "#define XMQTT_MODULE_XMQTT_STORE_WRITE\n"))
+        "#define XMQTT_MODULE_XMQTT_STORE_WRITE\n#define XMQTT_MODULE_XMQTT_STORE_CHECKPOINT_ONLINE\n"))
+    examples = json.loads((package / "vendor/checkpoint-examples.json").read_bytes())
+    pinned = json.loads((package / "upstream.json").read_bytes())
+    if examples["revision"] != pinned["revision"] or set(examples["files"]) != {"journal_slot.h", "store_compact_online.h"}:
+        raise ValueError("checkpoint selector examples differ from the pinned package revision")
+    for name, item in examples["files"].items():
+        if sha256(package / "vendor" / name) != item["sha256"]:
+            raise ValueError(f"checkpoint selector source differs from the pin: {name}")
+    for directory, names in (("xmqtt", ("journal.h", "store_checkpoint_online.h")),
+                             ("xrt", ("crc32.h", "memory.h"))):
+        includes = package / "include" / directory
+        includes.mkdir()
+        for name in names:
+            write_text(includes / name, '#include "../xlang_xmqtt.h"\n')
     sdk_sha = sha256(sdk / "xrt.h")
     write_text(package / "include/xmqtt_host_header_sha.h", f'#define XMQTT_HOST_HEADER_SHA256 "{sdk_sha}"\n')
     shutil.copy2(HOSTED / "xmqtt_native_host.h", package / "include/xmqtt_native_host.h")
@@ -69,16 +82,19 @@ def build_variants(package, sdk, work):
     # Cross-module journal probes are declared only in an upstream internal
     # header. Keep them private to the native artifact.
     exports = sorted(set(re.findall(r"^\w+\s+T\s+(xmqtt(?!Internal)\w+)$", symbols, re.M))
-                     - {"xmqttJournalReplayStart", "xmqttJournalCheckpointLimit", "xmqttJournalWriteStart"})
+                     - {"xmqttJournalReplayStart", "xmqttJournalCheckpointLimit", "xmqttJournalWriteStart",
+                        "xmqttJournalReplayTransactionLimit"})
     new_exports = {"xmqttStoreDeltaConfigInit", "xmqttStoreDeltaSize", "xmqttStoreDeltaWrite", "xmqttStoreDeltaRead",
                    "xmqttStoreStateConfigInit", "xmqttStoreStateRecover", "xmqttStoreStateInfo",
                    "xmqttStoreStateView", "xmqttStoreStateDestroy", "xmqttStoreSessionConfigInit",
                    "xmqttStoreSessionRestore", "xmqttStoreSessionRestoreAssigned", "xmqttStoreCheckpointRecover",
                    "xmqttStoreCheckpointWrite", "xmqttStoreCheckpointDestroy", "xmqttStoreWriteConfigInit",
                    "xmqttStoreWriteCreate", "xmqttStoreWriteAppendAsync", "xmqttStoreWriteInfo", "xmqttStoreWriteRead",
-                   "xmqttStoreWriteClose", "xmqttStoreWriteWaitFor", "xmqttStoreWriteDestroy"}
-    if len(exports) != 93 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
-        raise ValueError("the staged MQTT native API differs from the audited 93 symbols")
+                   "xmqttStoreWriteClose", "xmqttStoreWriteWaitFor", "xmqttStoreWriteDestroy",
+                   "xmqttStoreWriteCheckpointAsync", "xmqttStoreCheckpointMeasure", "xmqttStoreCheckpointStage",
+                   "xmqttStoreCheckpointPublish"}
+    if len(exports) != 97 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
+        raise ValueError("the staged MQTT native API differs from the audited 97 symbols")
     binary = package / "native" / ("xmqtt_native.dll" if windows else "libxmqtt_native.so")
     shared_exports = sorted([*exports, "xl6XmqttNativeBindV1"])
     if windows:
@@ -94,8 +110,9 @@ def build_variants(package, sdk, work):
         raise ValueError("the shared object has an unexpected export table")
 
     runtime["cSources"].remove("native/xmqtt.c")
-    runtime["cSources"] += ["native/journal_worker.c", "native/store_writer.c"]
-    runtime["xlSources"] += ["src/journal_worker.xl", "src/store_writer.xl", "src/host_bootstrap.xl"]
+    runtime["cSources"] += ["native/journal_worker.c", "native/store_writer.c", "native/store_slot.c", "native/online_checkpoint.c"]
+    runtime["xlSources"] += ["src/journal_worker.xl", "src/store_writer.xl", "src/store_slot.xl",
+                             "src/online_checkpoint.xl", "src/host_bootstrap.xl"]
     static = deepcopy(manifest)
     static_dir = package / "native/static"
     static_dir.mkdir()

@@ -1,6 +1,9 @@
 #include "xmqtt_journal_internal.h"
 #include "xlang_xmqtt_store_state.h"
 #include <__xl_runtime/xl6_native_handle.h>
+#if defined(XMQTT_FEATURE_XMQTT_STORE_CHECKPOINT_ONLINE)
+#include "xmqtt_store_slot_internal.h"
+#endif
 
 static bool journalError(xerrkind kind, cstr message)
 {
@@ -23,6 +26,10 @@ void xl6XmqttJournalRollback(XL6XmqttJournal* value)
 static bool destroy(void* raw)
 {
     XL6XmqttJournal* value = raw;
+#if defined(XMQTT_FEATURE_XMQTT_STORE_CHECKPOINT_ONLINE)
+    if (value->slot && !xl6XmqttStoreSlotCloseJournal(value->slot, &value->native)) return false;
+    value->slot = NULL;
+#endif
     if (value->native && !value->drop(value->native)) return false;
     xrtErrorFree(value->error);
     xlir_fs_file_drop(value->file);
@@ -30,10 +37,18 @@ static bool destroy(void* raw)
     return true;
 }
 
+static bool trace(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+{
+    (void)visit;
+    (void)context;
+    const XL6XmqttJournal* journal = raw;
+    return !journal->slot;
+}
+
 const XL6_ForeignViewDescriptorV1 xl6XmqttJournalPolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xmqtt.journal", .watchAlignment = 1, .callAlignment = 1,
-    .Destroy = destroy, .RequestClose = allowClose,
+    .Destroy = destroy, .TraceRaw = trace, .RequestClose = allowClose,
     .flags = XL6_FOREIGN_VIEW_DESTROY_REPORTS_FAILURE | XL6_FOREIGN_VIEW_CONTINUABLE_FINALIZE
 };
 
@@ -72,13 +87,13 @@ static int finish(XL6XmqttJournal* value, xmqttjournalstatus status)
     return status;
 }
 
-static xmqttjournalconfig nativeConfig(const XL6XmqttJournalConfig* config, xbytesview binding)
+xmqttjournalconfig xl6XmqttJournalNativeConfig(const XL6XmqttJournalConfig* config, xbytesview binding)
 {
     return (xmqttjournalconfig){config->Size, config->Version, binding, config->Generation, config->PayloadSchema,
         config->MaxTransactionBytes, config->MaxMemoryBytes, config->MaxFileBytes};
 }
 
-static xlir_fs_file* retainFile(xvalue* file)
+xlir_fs_file* xl6XmqttRetainFile(xvalue* file)
 {
     /* Use the stock File resource and the same counted native reference as
      * File.reader()/File.map(). The generic access scope ends inside this call. */
@@ -108,7 +123,7 @@ static xlir_fs_file* acquireFile(const XL6XmqttJournal* value, xvalue* file, xmq
         return NULL;
     }
     *status = XMQTT_JOURNAL_ERROR;
-    return retainFile(file);
+    return xl6XmqttRetainFile(file);
 }
 
 static int finishOpen(XL6XmqttJournal* value, xlir_fs_file* file, xmqttjournalstatus status)
@@ -125,7 +140,7 @@ int xl6XmqttJournalInitialize(XL6XmqttJournal* value, xvalue* file, const XL6Xmq
     xmqttjournalstatus status;
     xlir_fs_file* owner = acquireFile(value, file, &status);
     if (owner) {
-        xmqttjournalconfig prepared = nativeConfig(config, binding);
+        xmqttjournalconfig prepared = xl6XmqttJournalNativeConfig(config, binding);
         status = xmqttJournalCreate(owner->file, &prepared, &value->native);
     }
     return finishOpen(value, owner, status);
@@ -137,7 +152,7 @@ int xl6XmqttJournalOpen(XL6XmqttJournal* value, xvalue* file, const XL6XmqttJour
     xmqttjournalstatus status;
     xlir_fs_file* owner = acquireFile(value, file, &status);
     if (owner) {
-        xmqttjournalconfig prepared = nativeConfig(config, binding);
+        xmqttjournalconfig prepared = xl6XmqttJournalNativeConfig(config, binding);
         status = xmqttJournalOpen(owner->file, &prepared, &value->native);
     }
     return finishOpen(value, owner, status);
@@ -150,7 +165,7 @@ int xl6XmqttJournalOpenAtPrefix(XL6XmqttJournal* value, xvalue* file, const XL6X
     xmqttjournalstatus status;
     xlir_fs_file* owner = acquireFile(value, file, &status);
     if (owner) {
-        xmqttjournalconfig prepared = nativeConfig(config, binding);
+        xmqttjournalconfig prepared = xl6XmqttJournalNativeConfig(config, binding);
         status = xmqttJournalOpenAtPrefix(owner->file, &prepared, prefix, &value->native);
     }
     return finishOpen(value, owner, status);

@@ -1,0 +1,164 @@
+import xmqtt
+
+func encode(xmqtt.StoreDeltaBatch batch, xmqtt.StoreDeltaConfig config) as bytes
+    auto measured, needed = batch.measure(config)
+    assert(measured == xmqtt.XMQTT_STORE_DELTA_DONE)
+    auto buffer = Buffer(int(needed))
+    assert(buffer.resize(int(needed)))
+    auto written, size = batch.writeInto(buffer, config)
+    assert(written == xmqtt.XMQTT_STORE_DELTA_DONE and size == needed)
+    return buffer.toBytes()
+end
+
+func seed(xmqtt.Journal journal, xmqtt.StoreDeltaConfig config, bytes clientId, bytes packet) as bytes
+    auto cursor, unused = journal.next()
+    assert(cursor == xmqtt.XMQTT_JOURNAL_EMPTY)
+    auto batch = xmqtt.StoreDeltaBatch.open(c_size(3), c_size(4))
+    xmqtt.StoreOperation bind
+    bind.Type = xmqtt.XMQTT_STORE_BIND
+    bind.Epoch = uint64(1)
+    bind.WallMilliseconds = uint64(1000)
+    batch.add(bind, clientId)
+    xmqtt.StoreOperation opening
+    opening.Type = xmqtt.XMQTT_STORE_OPEN
+    opening.Epoch = uint64(1)
+    opening.Flags = xmqtt.XMQTT_STORE_DELTA_CLEAN_START
+    opening.Expiry = c_uint(60)
+    opening.WallMilliseconds = uint64(1001)
+    batch.add(opening)
+    xmqtt.StoreOperation accept
+    accept.Type = xmqtt.XMQTT_STORE_IN_ACCEPT
+    accept.Epoch = uint64(1)
+    accept.Key = uint64(1)
+    accept.Identifier = c_ushort(17)
+    batch.add(accept, packet)
+    auto first, sequence = journal.append(encode(batch, config))
+    assert(first == xmqtt.XMQTT_JOURNAL_DONE and sequence == 1)
+    batch.clear()
+    bytes empty = encode(batch, config)
+    for index in range(24)
+        auto appended, current = journal.append(empty)
+        assert(appended == xmqtt.XMQTT_JOURNAL_DONE and current == index + 2)
+    end
+    batch.close()
+    return empty
+end
+
+func main(...) as int
+    bytes binding = b"online-checkpoint\0managed"
+    bytes clientId = b"reopen-after-online-checkpoint"
+    bytes packet = b"\x34\x07\x00\x01t\x00\x11\x00z"
+    auto selector = file.temp("", "xmqtt-slot-", ".sel")
+    auto first = file.temp("", "xmqtt-slot-a-", ".wal")
+    auto second = file.temp("", "xmqtt-slot-b-", ".wal")
+    auto journalConfig = xmqtt.Journal.defaults()
+    journalConfig.Generation = uint64(1)
+    journalConfig.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    auto recoveryConfig = xmqtt.StoreRecovery.defaults()
+    recoveryConfig.Generation = uint64(1)
+    recoveryConfig.WallMilliseconds = uint64(1002)
+    auto slot = xmqtt.StoreSlot.allocate()
+    slot.initialize(selector, first, second, journalConfig, binding)
+    assert(slot.info().Generation == 1)
+    auto initial = xmqtt.Journal.allocate()
+    slot.openCurrent(initial)
+    bytes empty = seed(initial, recoveryConfig.Delta, clientId, packet)
+    initial.close()
+
+    auto journal = xmqtt.Journal.allocate()
+    slot.openCurrent(journal)
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto state = recovery.recover(journal, recoveryConfig, binding, clientId)
+    assert(state != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    auto writer = xmqtt.StoreWriter.allocate()
+    if state != null then
+        assert(state.info().Transactions == 25 and state.info().Inbox == 1)
+        writer.attach(pool, journal, state, xmqtt.StoreWriter.defaults())
+        state.close()
+    end
+    journal.close()
+    bool offlineOnly = false
+    try
+        slot.info()
+    catch Error
+        offlineOnly = true
+    end
+    assert(offlineOnly)
+    slot.close()
+    bool retainedFile = false
+    try
+        second.close()
+    catch Error
+        retainedFile = true
+    end
+    assert(retainedFile)
+
+    auto checkpoint = xmqtt.CheckpointCommit.allocate()
+    auto config = xmqtt.CheckpointCommit.defaults()
+    assert(config.MaxScratchBytes == 1048576 and config.MaxEntries == 1024 and config.MinReclaimBytes == 65536)
+    assert(writer.checkpointAsync(config, checkpoint, int64(5000)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+    assert(checkpoint.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto readySkip, skipped = checkpoint.poll()
+    assert(readySkip == 1 and skipped.Status == xmqtt.XMQTT_COMMIT_OK and skipped.Effect == xmqtt.XMQTT_JOURNAL_NOT_COMMITTED)
+    assert(writer.info().Worker.Journal.Sequence == 25)
+
+    config.MinReclaimBytes = uint64(0)
+    assert(writer.checkpointAsync(config, checkpoint, int64(5000)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+    auto next = xmqtt.JournalCommit.allocate()
+    assert(writer.appendAsync(empty, next, int64(5000)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+    assert(checkpoint.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    assert(next.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto readyCut, cut = checkpoint.poll()
+    assert(readyCut == 1 and cut.Status == xmqtt.XMQTT_COMMIT_OK and cut.StorageStatus == xmqtt.XMQTT_JOURNAL_DONE)
+    assert(cut.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED and cut.PreviousGeneration == 1 and cut.Generation == 2)
+    assert(cut.Sequence > 0 and cut.Bytes < cut.PreviousBytes and not cut.HasCause)
+    auto readyNext, appended = next.poll()
+    assert(readyNext == 1 and appended.Status == xmqtt.XMQTT_COMMIT_OK and appended.Sequence == cut.Sequence + 1)
+    assert(writer.info().Worker.Journal.Sequence == appended.Sequence and writer.info().State.Inbox == 1)
+    auto kept = xmqtt.CheckpointCommit.allocate()
+    checkpoint.retainInto(kept)
+    checkpoint.clear()
+    writer.stop()
+    assert(writer.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    assert(writer.checkpointAsync(config, kept) == xmqtt.XMQTT_JWORK_CLOSED)
+    writer.close()
+    pool.stop()
+    assert(pool.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    pool.close()
+    next.close()
+    checkpoint.close()
+
+    auto reopened = xmqtt.StoreSlot.allocate()
+    reopened.open(selector, first, second, journalConfig, binding)
+    auto selected = reopened.info()
+    assert(selected.Generation == 2 and selected.PublishedSequence == cut.Sequence and not selected.Poisoned)
+    auto replay = xmqtt.Journal.allocate()
+    reopened.openCurrent(replay)
+    recoveryConfig.Generation = uint64(2)
+    auto restored = recovery.recover(replay, recoveryConfig, binding, clientId)
+    assert(restored != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    if restored != null then
+        assert(restored.info().Inbox == 1 and restored.info().LastKey == 1)
+        auto done, delivery = restored.view(xmqtt.XMQTT_STORE_INBOX, c_size(0))
+        assert(done == xmqtt.XMQTT_STORE_DONE and delivery.Identifier == 17 and delivery.WireSize == packet.length)
+        auto wire = restored.copyWire(xmqtt.XMQTT_STORE_INBOX, c_size(0))
+        assert(wire != null)
+        if wire != null then
+            assert(wire == packet)
+        end
+        restored.close()
+    end
+    replay.close()
+    reopened.close()
+    recovery.close()
+    selector.close()
+    first.close()
+    second.close()
+    auto readyKept, saved = kept.poll()
+    assert(readyKept == 1 and saved.Generation == 2 and saved.Bytes == cut.Bytes)
+    kept.close()
+    println("xmqtt online checkpoint publication, FIFO and restart passed")
+    return 0
+end

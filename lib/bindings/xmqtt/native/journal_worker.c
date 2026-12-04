@@ -8,13 +8,6 @@ struct XL6XmqttWorker {
     xlir_fs_file* file;
 };
 
-struct XL6XmqttCommit {
-    bool active;
-    xfuture* future;
-    xerror* admissionError;
-    bool rejectedWithError;
-};
-
 static bool stateError(cstr message)
 {
     xrtSetErrorInfo(XERR_STATE, "xlang.xmqtt.worker", 1, message);
@@ -128,6 +121,7 @@ bool xl6XmqttWorkerAttach(XL6XmqttWorker* worker, XL6XmqttJournalPool* pool, XL6
 {
     if (worker->pool || journal->active || !xl6XmqttJournalHasNative(journal) || !pool->native)
         return stateError("MQTT worker attachment requires an empty worker, a journal and a started pool");
+    if (journal->slot) return stateError("MQTT selector journals require a StoreWriter");
     if (pool->refs == SIZE_MAX) return stateError("MQTT journal pool reference limit reached");
 
     journal->active = true;
@@ -249,7 +243,7 @@ xwaitresult xl6XmqttCommitWaitFor(XL6XmqttCommit* value, int64 timeout)
     return hasFuture(value) ? xrtFutureWaitFor(value->future, timeout) : XWAIT_ERROR;
 }
 
-static const xmqttcommitresult* resolved(const XL6XmqttCommit* value)
+const void* xl6XmqttCommitResolved(const XL6XmqttCommit* value)
 {
     if (!hasFuture(value)) return NULL;
     xfutureresult result;
@@ -264,7 +258,7 @@ static const xmqttcommitresult* resolved(const XL6XmqttCommit* value)
 int xl6XmqttCommitPoll(XL6XmqttCommit* value, XL6XmqttCommitInfo* result)
 {
     if (!value->future || xrtFutureState(value->future) == XFUTURE_PENDING) return 0;
-    const xmqttcommitresult* native = resolved(value);
+    const xmqttcommitresult* native = xl6XmqttCommitResolved(value);
     if (!native) return -1;
     *result = (XL6XmqttCommitInfo){native->Status, native->AppendStatus, native->Effect, native->Sequence,
         native->AttemptSequence, native->AppendCalled, native->Data.Size, native->Cause != NULL};
@@ -273,13 +267,13 @@ int xl6XmqttCommitPoll(XL6XmqttCommit* value, XL6XmqttCommitInfo* result)
 
 xvalue* xl6XmqttCommitCopyPayload(XL6XmqttCommit* value)
 {
-    const xmqttcommitresult* result = resolved(value);
+    const xmqttcommitresult* result = xl6XmqttCommitResolved(value);
     return result ? xrtValueBytes(result->Data) : NULL;
 }
 
 bool xl6XmqttCommitRaiseCause(XL6XmqttCommit* value)
 {
-    const xmqttcommitresult* result = resolved(value);
+    const xmqttcommitresult* result = xl6XmqttCommitResolved(value);
     if (!result) return false;
     if (!result->Cause) return true;
     xerror* error = xrtErrorRef(result->Cause);

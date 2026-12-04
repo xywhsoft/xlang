@@ -13,6 +13,7 @@ from check_xmqtt_wire import PACKAGE
 WORKLOADS = ("decode_reused", "encode_reused", "open_recover_snapshot_close", "decode_fresh_batch")
 CONTINUITY = ("import_session_reused", "import_session_fresh_controller", "capture_checkpoint", "write_checkpoint")
 STORE_WRITER = ("setup", "append_wait_poll", "read_into", "retire")
+STORE_ONLINE = ("setup", "skip_wait_poll", "publish_wait_poll", "retire")
 MODES = ("handwrittenC", "xlang")
 HEAP = ("allocs", "frees", "reallocs", "liveBlocksDelta", "liveBytesDelta")
 
@@ -41,7 +42,7 @@ def samples(output, workloads):
     return result
 
 
-def bench(xl, out, continuity, writer):
+def bench(xl, out, continuity, writer, online_checkpoint=False):
     out.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
@@ -60,6 +61,8 @@ def bench(xl, out, continuity, writer):
         prefix, workloads = "store_continuity", CONTINUITY
     elif writer:
         prefix, workloads = "store_writer", STORE_WRITER
+    elif online_checkpoint:
+        prefix, workloads = "store_online", STORE_ONLINE
     args = [work / f"{prefix}_workload.xl", work / f"{prefix}_reference.c", work / "reference.c",
             "--inc-path", work, "--inc-path", package / "include"]
     if continuity:
@@ -90,5 +93,6 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--continuity", action="store_true", help="measure Session restore and offline checkpoints")
     mode.add_argument("--writer", action="store_true", help="measure the hosted semantic writer")
+    mode.add_argument("--online-checkpoint", action="store_true", help="measure the hosted online checkpoint")
     args = parser.parse_args()
-    bench(args.xl.resolve(), args.out.resolve(), args.continuity, args.writer)
+    bench(args.xl.resolve(), args.out.resolve(), args.continuity, args.writer, args.online_checkpoint)

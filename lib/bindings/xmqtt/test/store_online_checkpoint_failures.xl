@@ -1,0 +1,97 @@
+import xmqtt
+
+extern "xmqttTestHoldPool" @header("worker_gate.h") @no_raise func holdPool(xmqtt.JournalPool pool) as bool
+extern "xmqttTestReleasePool" @header("worker_gate.h") @no_raise func releasePool() as bool
+extern "xmqttTestFailCheckpointAdmission" @header("online_checkpoint_peer.h") @no_raise @c_ref(1) func failAdmission(xmqtt.StoreWriter writer, xmqtt.OnlineCheckpointConfig config, xmqtt.CheckpointCommit output) as bool
+
+func main(...) as int
+    auto selector = file.temp("", "xmqtt-slot-fault-", ".sel")
+    auto first = file.temp("", "xmqtt-slot-fault-a-", ".wal")
+    auto second = file.temp("", "xmqtt-slot-fault-b-", ".wal")
+    auto slot = xmqtt.StoreSlot.allocate()
+    auto jc = xmqtt.Journal.defaults()
+    jc.Generation = uint64(1)
+    jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    bytes binding = b"checkpoint-failure"
+    bool rejected = false
+    try
+        slot.initialize(selector, first, first, jc, binding)
+    catch Error
+        rejected = true
+    end
+    assert(rejected)
+    slot.initialize(selector, first, second, jc, binding)
+    auto journal = xmqtt.Journal.allocate()
+    slot.openCurrent(journal)
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto rc = xmqtt.StoreRecovery.defaults()
+    rc.Generation = uint64(1)
+    auto state = recovery.recover(journal, rc, binding, b"checkpoint-failure")
+    assert(state != null and recovery.status() == xmqtt.XMQTT_STORE_DONE)
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    auto writer = xmqtt.StoreWriter.allocate()
+    if state != null then
+        writer.attach(pool, journal, state, xmqtt.StoreWriter.defaults())
+        state.close()
+    end
+    journal.close()
+    auto cancelled = xmqtt.CheckpointCommit.allocate()
+    auto expired = xmqtt.CheckpointCommit.allocate()
+    auto kept = xmqtt.CheckpointCommit.allocate()
+    auto config = xmqtt.CheckpointCommit.defaults()
+    config.MinReclaimBytes = uint64(0)
+    assert(holdPool(pool))
+    try
+        assert(writer.checkpointAsync(config, cancelled) == xmqtt.XMQTT_JWORK_ACCEPTED)
+        assert(cancelled.cancel())
+        auto pending, unused = cancelled.poll()
+        assert(pending == 0)
+        assert(writer.checkpointAsync(config, expired, int64(1)) == xmqtt.XMQTT_JWORK_ACCEPTED)
+        assert(expired.waitFor(int64(10)) == xmqtt.XMQTT_WAIT_TIMEOUT)
+        // A queued operation keeps its native context even if the output view is cleared.
+        assert(writer.checkpointAsync(config, kept) == xmqtt.XMQTT_JWORK_ACCEPTED)
+        kept.clear()
+        config = xmqtt.CheckpointCommit.defaults()
+        assert(writer.checkpointAsync(config, kept) == xmqtt.XMQTT_JWORK_ACCEPTED)
+    finally
+        assert(releasePool())
+    end
+    assert(cancelled.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    assert(expired.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    assert(kept.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto readyCancel, cancelResult = cancelled.poll()
+    auto readyExpired, expiredResult = expired.poll()
+    assert(readyCancel == 1 and cancelResult.Status == xmqtt.XMQTT_COMMIT_CANCELLED)
+    assert(readyExpired == 1 and expiredResult.Status == xmqtt.XMQTT_COMMIT_TIMEOUT)
+    assert(cancelResult.Effect == xmqtt.XMQTT_JOURNAL_NOT_COMMITTED and expiredResult.Effect == xmqtt.XMQTT_JOURNAL_NOT_COMMITTED)
+
+    auto readyKept, saved = kept.poll()
+    assert(readyKept == 1 and saved.Status == xmqtt.XMQTT_COMMIT_OK)
+    assert(failAdmission(writer, config, kept))
+    auto readyAgain, preserved = kept.poll()
+    assert(readyAgain == 1 and preserved.Sequence == saved.Sequence and preserved.Effect == saved.Effect)
+    bool diagnostic = false
+    try
+        kept.raiseAdmissionError()
+    catch Error
+        diagnostic = true
+    end
+    assert(diagnostic)
+    kept.raiseCause()
+    writer.stop()
+    assert(writer.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    writer.close()
+    assert(slot.info().Generation == 1 and not slot.info().Poisoned)
+    pool.close()
+    slot.close()
+    recovery.close()
+    selector.close()
+    first.close()
+    second.close()
+    cancelled.close()
+    expired.close()
+    kept.close()
+    println("xmqtt online checkpoint cancellation, timeout and OOM rollback passed")
+    return 0
+end

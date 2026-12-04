@@ -1,2 +1,4 @@
 /xmqtt.h -text
 /LICENSE -text
+/journal_slot.h -text
+/store_compact_online.h -text

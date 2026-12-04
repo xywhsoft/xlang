@@ -22,11 +22,14 @@ WORKER_EXAMPLES = {
 }
 STORE_WRITER_OUTPUT = "xmqtt live writer transfer, commit, read and replay passed"
 STORE_WRITER_FAULTS = "xmqtt live writer allocation rollback, cancellation and expiry passed"
+ONLINE_OUTPUT = "xmqtt online checkpoint publication, FIFO and restart passed"
+ONLINE_FAULTS = "xmqtt online checkpoint cancellation, timeout and OOM rollback passed"
+ONLINE_DEMO = "published generation 2\nreopened generation 2"
 ENGINE_IMPORTS = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
 REGRESSION_CASES = CASES | PROPERTY_CASES | CODEC_CASES | NEGOTIATION_CASES | SESSION_CASES | IMAGE_CASES | JOURNAL_CASES
 
 
-def check(xl, out, timeout, store_writer=False):
+def check(xl, out, timeout, store_writer=False, online_checkpoint=False):
     out.mkdir(parents=True, exist_ok=False)
     package = xl.parent / "extlibs/xmqtt"
     manifest_path = package / "xlang.package.json"
@@ -201,6 +204,41 @@ assert retire() == 1
             writer_report["sharedConsumers"][mode] = result
         print("live writer two-version example and downstream checked teardown passed", flush=True)
 
+    if online_checkpoint:
+        contract = PACKAGE / "test/store_online_checkpoint_contract.xl"
+        faults = PACKAGE / "test/store_online_checkpoint_failures.xl"
+        fault_peer = PACKAGE / "test/online_checkpoint_peer.c"
+        demo = package / "examples/compact_a_running_store.xl"
+        if demo.read_bytes() != (PACKAGE / "hosted/examples" / demo.name).read_bytes():
+            raise ValueError("the staged online checkpoint example differs from its source")
+        online = {"jit": {}, "aot": {}, "sharedConsumers": {}, "example": {}}
+        report["onlineCheckpoint"] = online
+        cases = (("contract", contract, (), ONLINE_OUTPUT), ("faults", faults, (gate, fault_peer), ONLINE_FAULTS))
+        for key, source, helpers, expected in cases:
+            online["jit"][key] = {
+                mode: run_command([xl, "run", source, *helpers, *includes, "--native-linkage", mode], out, env, expected)
+                for mode in ("auto", "dynamic")
+            }
+            online["aot"][key] = {}
+            for mode in ("auto", "static", "dynamic"):
+                artifact, run_env, result = build(mode, source, out / f"online-{key}-aot-{mode}", helpers=helpers)
+                result["stdout"] = run_command([artifact], artifact.parent, run_env, expected)
+                online["aot"][key][mode] = result
+            print(f"online checkpoint {key} passed both JIT and all standalone AOT modes", flush=True)
+        shared_input = out / "online_checkpoint_export.xl"
+        shared_input.write_text(contract.read_text(encoding="utf-8").replace(
+            "func main(...) as int", 'export "xmqtt_check_native_worker" func check() as c_int').replace(
+            "    return 0\n", "    return c_int(0)\n"), encoding="utf-8", newline="\n")
+        online["example"]["jit"] = run_command([xl, "run", demo], out, env, ONLINE_DEMO)
+        for mode in ("static", "dynamic"):
+            artifact, run_env, result = build(mode, demo, out / f"online-demo-{mode}", helpers=())
+            result["stdout"] = run_command([artifact], artifact.parent, run_env, ONLINE_DEMO)
+            online["example"][mode] = result
+            artifact, run_env, result = build(mode, shared_input, out / f"online-shared-{mode}", shared=True, helpers=())
+            result["stdout"] = run_command([sys.executable, "-B", host, artifact], artifact.parent, run_env, ONLINE_OUTPUT)
+            online["sharedConsumers"][mode] = result
+        print("online checkpoint example and downstream checked teardown passed", flush=True)
+
     for name, expected in REGRESSION_CASES.items():
         program = PACKAGE / "test" / f"{name}.xl"
         report["journalRegression"][name] = run_command([xl, "run", program], out, env, expected)
@@ -214,10 +252,11 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--store-writer", action="store_true", help="also qualify the hosted live semantic writer")
+    parser.add_argument("--online-checkpoint", action="store_true", help="also qualify online checkpoint publication")
     args = parser.parse_args()
     try:
         out = args.out.resolve()
-        result = check(args.xl.resolve(), out, args.timeout, args.store_writer)
+        result = check(args.xl.resolve(), out, args.timeout, args.store_writer, args.online_checkpoint)
         report = out / "checks.json"
         report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(report)
