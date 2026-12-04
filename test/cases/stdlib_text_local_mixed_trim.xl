@@ -1,0 +1,70 @@
+string input = "a\0b | 你 | last"
+string delimiter = " | "
+int reads = 0
+
+func key(int index) as int
+    input = "changed"
+    delimiter = "?"
+    reads += 1
+    return index
+end
+
+func splitAndRead(int index) as string?
+    auto parts = string.split(input, delimiter)
+    int i = 0
+    while i < 3
+        assert parts.length == 3
+        i += 1
+    end
+    return parts?[key(index)]
+end
+
+func lineAndRead(int index) as string
+    auto lines = string.splitLines("first\r\nsecond\n")
+    assert lines.length == 2
+    return lines[index]
+end
+
+func joinAndCount() as int
+    auto fields = string.fields(" \t你 \n 好 ")
+    assert string.join(fields, "|") == "你|好"
+    return fields.length
+end
+
+func emptyFields() as bool
+    auto fields = string.fields("\t \r\n")
+    return fields.length == 0 and fields?[0] == null
+end
+
+func invalidSplit()
+    auto fields = string.split("你|好", "|", 1)
+    reads = 99
+    assert fields.length == 2 and fields[0] == "你"
+end
+
+assert (splitAndRead(-3) ?? "") == "a\0b"
+assert reads == 1 and input == "changed" and delimiter == "?"
+input = "first;second;third"
+delimiter = ";"
+assert splitAndRead(-9223372036854775807 - 1) == null
+assert reads == 2
+assert lineAndRead(-1) == "second"
+assert joinAndCount() == 2 and emptyFields()
+
+bool rejected = false
+try
+    assert lineAndRead(2) == ""
+catch RangeError
+    rejected = true
+end
+assert rejected
+
+rejected = false
+try
+    invalidSplit()
+catch ValueError
+    rejected = true
+end
+assert rejected and reads == 2
+
+writeln("counted and read local text pieces")

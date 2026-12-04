@@ -817,9 +817,12 @@ static int xl6IrCgenEmitSharedScalarStringRuntime(
         const XL6_IrValueId* values = module->operands + instruction->firstOperand;
         int check = instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK;
         int split = mode == XL6_IR_TEXT_PIECES_SPLIT;
+        size_t inputCount = split ? 4 : 2;
+        int counted = local && localCount == inputCount + 1;
         unsigned first = (unsigned)values[0];
         unsigned result = (unsigned)instruction->result;
-        if (index) xl6OutputPrintf(out, "    bool projection_ok_%u = xl6TextPieceRead(", result);
+        if (index) xl6OutputPrintf(out, "    bool projection_ok_%u = %s(", result,
+            counted ? "xl6TextPieceReadCounted" : "xl6TextPieceRead");
         else xl6OutputPrintf(out, "    v%u = %s(", result, check ? "xl6TextPiecesCheck" : "xl6TextJoinPieces");
         if (local && split)
             xl6OutputPrintf(out, "v%u.e0, v%u.e1, v%u.e2, v%u.e3", first, first, first, first);
@@ -836,6 +839,7 @@ static int xl6IrCgenEmitSharedScalarStringRuntime(
             xl6OutputPrintf(out, ", v%u", (unsigned)values[firstArgument]);
             if (index) {
                 const XL6_IrType* type = xl6IrTypeGet(&module->types, instruction->type);
+                if (counted) xl6OutputPrintf(out, ", v%u.e%zu", first, inputCount);
                 xl6OutputPrintf(out, ", %s, &v%u", type->kind == XL6_IR_TYPE_NULLABLE ? "true" : "false", result);
             } else xl6OutputPrintf(out, ", v%u, v%u",
                 (unsigned)values[firstArgument + 1], (unsigned)values[firstArgument + 2]);

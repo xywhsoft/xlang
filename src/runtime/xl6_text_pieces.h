@@ -78,4 +78,37 @@ selected:
     *output = xl6TextCopy(item);
     return output->Data != NULL;
 }
+
+/* These validated inputs already have a count. Reject misses without a
+ * search and turn a negative index into a single forward cursor read. */
+static inline bool xl6TextPieceReadCounted(
+    xstrview text, xstrview separator, int64_t size, int64_t separatorSize,
+    unsigned mode, int64_t index, int64_t count, bool optional, xstrview* output)
+{
+    if (count < 0) goto inconsistent;
+    if (index < -count || index >= count) {
+        *output = xl6TextFailure;
+        if (optional) return true;
+        xrtSetErrorKind(XERR_RANGE);
+        return false;
+    }
+    if (index < 0) index += count;
+    if (!xl6TextSelectRaw(&text, size) || (mode == 0 && !xl6TextSelectRaw(&separator, separatorSize)))
+        goto failure;
+    XL6_TextPieces cursor;
+    if (!xl6TextPiecesInit(&cursor, text, separator, mode)) goto failure;
+    xstrview item;
+    while (xl6TextPiecesNext(&cursor, &item, mode)) {
+        if (!index) {
+            *output = xl6TextCopy(item);
+            return output->Data != NULL;
+        }
+        --index;
+    }
+inconsistent:
+    xrtSetErrorKind(XERR_STATE);
+failure:
+    *output = xl6TextFailure;
+    return false;
+}
 #endif
