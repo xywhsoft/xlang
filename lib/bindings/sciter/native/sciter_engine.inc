@@ -21,8 +21,11 @@ struct Window {
     const ISciterAPI *api;
     HWINDOW handle;
     Value *values;
+    size_t active_enumerations;
+    bool close_pending;
 };
 
+void close_window(void *opaque);
 std::basic_string<WCHAR> wide(const char *source, size_t length)
 {
     if (!length) return {};
@@ -165,7 +168,13 @@ void *open_window(const char *path, int width, int height)
 
 void close_window(void *opaque)
 {
-    std::unique_ptr<Window> window(static_cast<Window *>(opaque));
+    auto *pending = static_cast<Window *>(opaque);
+    if (pending->active_enumerations) {
+        pending->close_pending = true;
+        clear_window_values(pending);
+        return;
+    }
+    std::unique_ptr<Window> window(pending);
     clear_window_values(window.get());
     if (!window->handle) return;
     // Keep the host callback installed until native teardown completes.
@@ -232,10 +241,13 @@ void on_gtk_close(void *, void *opaque)
 }
 #endif
 
-void run_window(void *opaque)
+int run_window(void *opaque)
 {
     auto *window = static_cast<Window *>(opaque);
-    if (!window->handle) return;
+    if (!window->handle) return XL_SCITER_CLOSED;
+    // Either engine's loop can dispatch destruction while another engine's
+    // iterator still owns borrowed script values on this GUI thread.
+    if (sciter_active_enumerations) return XL_SCITER_BUSY;
     show_window(window);
 #ifdef SCITER_STANDARD
     window->api->SciterExec(SCITER_APP_LOOP, 0, 0);
@@ -250,6 +262,7 @@ void run_window(void *opaque)
     gtk.connect(gtk.toplevel(window->handle), "destroy", on_gtk_close, window, nullptr, 0);
     gtk.run();
 #endif
+    return HV_OK;
 }
 
 }  // namespace
@@ -268,4 +281,9 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             value_set_number<&ISciterAPI::ValueFloatDataSet, double>,
                                             value_set_text, value_set_item, value_lookup, value_set_key,
                                             value_to_string, value_from_string, value_is_native_functor,
-                                            value_invoke};
+                                            value_invoke, value_enumerate, view_type,
+                                            view_get<&ISciterAPI::ValueIntData, int>,
+                                            view_get<&ISciterAPI::ValueInt64Data, INT64, int64_t>,
+                                            view_get<&ISciterAPI::ValueFloatData, double>,
+                                            view_text, view_bytes,
+                                            view_get<&ISciterAPI::ValueElementsCount, int>, view_copy};

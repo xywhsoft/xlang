@@ -1,0 +1,212 @@
+import sciter
+
+class Visits
+    int count
+    int total
+    string names
+    sciter.ValueView? escaped
+    sciter.Value? copy
+end
+
+func evaluated(sciter.Window window, string script) as sciter.Value
+    auto status, value = window.evalValue(script)
+    if status != sciter.HV_OK or value == null then throw RuntimeError "Cannot evaluate Sciter fixture" end
+    return value
+end
+
+func fresh(sciter.Window window) as sciter.Value
+    auto status, value = window.newValue()
+    if status != sciter.HV_OK or value == null then throw RuntimeError "Cannot create Sciter fixture" end
+    return value
+end
+
+func checkTraversal(sciter.Window window, bool legacy)
+    auto map = evaluated(window, "({zeta:20,alpha:22})")
+    auto steps = Visits()
+    auto result = map.enumerate(func(sciter.ValueView? key, sciter.ValueView? item) as c_int
+        if key == null or item == null then throw RuntimeError "Sciter object entry is missing" end
+        auto keyStatus, tag, units = key.typeInfo()
+        auto textStatus, name = sciter.viewText(key)
+        if name == null then throw RuntimeError "Sciter object key has no text" end
+        auto intStatus, number = item.integer()
+        assert(keyStatus == sciter.HV_OK and tag == sciter.T_STRING and units == sciter.UT_STRING_SYMBOL)
+        assert(textStatus == sciter.HV_OK and intStatus == sciter.HV_OK)
+        steps.names += name + ","
+        steps.total += number
+        steps.count += 1
+        return 1
+    end)
+    assert(result == sciter.HV_OK and steps.count == 2 and steps.total == 42)
+    if legacy then
+        assert(steps.names == "alpha,zeta,")
+    else
+        assert(steps.names == "zeta,alpha,")
+    end
+
+    auto sequence = evaluated(window, "[17,25]")
+    auto stop = Visits()
+    auto interrupted = sequence.enumerate(func(sciter.ValueView? key, sciter.ValueView? item) as c_int
+        if key == null or item == null then throw RuntimeError "Sciter sequence entry is missing" end
+        auto indexStatus, index = key.integer()
+        auto itemStatus, number = item.integer()
+        assert(indexStatus == sciter.HV_OK and index == 0)
+        assert(itemStatus == sciter.HV_OK and number == 17)
+        stop.count += 1
+        stop.escaped = item
+        auto copyStatus, copy = sciter.Value.copyFromView(item)
+        if copyStatus != sciter.HV_OK or copy == null then throw RuntimeError "Cannot copy Sciter view" end
+        stop.copy = copy
+        return 0
+    end)
+    assert(interrupted == sciter.HV_OK and stop.count == 1)
+    auto expired = stop.escaped
+    auto copy = stop.copy
+    if expired == null or copy == null then throw RuntimeError "Sciter view test did not visit an entry" end
+    bool rejected = false
+    try
+        expired.integer()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert(rejected)
+    sequence.close()
+    auto liveStatus, number = copy.integer()
+    assert(liveStatus == sciter.HV_OK and number == 17)
+
+    auto invalid = evaluated(window, "42")
+    auto unused = invalid.enumerate(func(sciter.ValueView? key, sciter.ValueView? item) as c_int
+        throw RuntimeError "Scalar Sciter value was enumerated"
+    end)
+    assert(unused == sciter.HV_INCOMPATIBLE_TYPE)
+end
+
+func checkNativeViews(sciter.Window window)
+    auto map = fresh(window)
+    auto key = fresh(window)
+    auto bytesValue = fresh(window)
+    auto doubleValue = fresh(window)
+    auto wideValue = fresh(window)
+    auto vector = fresh(window)
+    bytes payload = string.bytes("a\0词")
+    assert(bytesValue.setBinary(payload) == sciter.HV_OK)
+    assert(doubleValue.setFloating(1.25) == sciter.HV_OK)
+    assert(wideValue.setInteger64(4294967297, sciter.T_DATE, sciter.DT_UTC) == sciter.HV_OK)
+    assert(vector.setItem(0, doubleValue) == sciter.HV_OK)
+    assert(key.setText("bytes") == sciter.HV_OK and map.setKey(key, bytesValue) == sciter.HV_OK)
+    assert(key.setText("float") == sciter.HV_OK and map.setKey(key, doubleValue) == sciter.HV_OK)
+    assert(key.setText("int64") == sciter.HV_OK and map.setKey(key, wideValue) == sciter.HV_OK)
+    assert(key.setText("array") == sciter.HV_OK and map.setKey(key, vector) == sciter.HV_OK)
+    auto visits = Visits()
+    auto status = map.enumerate(func(sciter.ValueView? nameView, sciter.ValueView? item) as c_int
+        if nameView == null or item == null then throw RuntimeError "Native Sciter map entry is missing" end
+        auto textStatus, name = sciter.viewText(nameView)
+        if textStatus != sciter.HV_OK or name == null then throw RuntimeError "Native Sciter map key is missing" end
+        if name == "bytes" then
+            auto bytesStatus, read = sciter.viewBinary(item)
+            if read == null then throw RuntimeError "Sciter bytes are missing" end
+            assert(bytesStatus == sciter.HV_OK and read == payload)
+        elseif name == "float" then
+            auto floatStatus, number = item.floating()
+            assert(floatStatus == sciter.HV_OK and number == 1.25)
+        elseif name == "int64" then
+            auto wideStatus, number = item.integer64()
+            assert(wideStatus == sciter.HV_OK and number == 4294967297)
+        else
+            auto countStatus, count = item.count()
+            assert(name == "array" and countStatus == sciter.HV_OK and count == 1)
+        end
+        visits.count += 1
+        return 1
+    end)
+    assert(status == sciter.HV_OK and visits.count == 4)
+end
+
+func checkWindowClose(string directory, bool legacy)
+    auto window = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+    window.html("<html><body></body></html>")
+    auto outer = evaluated(window, "({first:1,second:2})")
+    auto nested = evaluated(window, "({inside:3,another:4})")
+    auto visits = Visits()
+    auto status = outer.enumerate(func(sciter.ValueView? key, sciter.ValueView? item) as c_int
+        if item == null then throw RuntimeError "Sciter outer value is missing" end
+        visits.count += 1
+        auto nestedStatus = nested.enumerate(func(sciter.ValueView? innerKey, sciter.ValueView? inner) as c_int
+            if inner == null then throw RuntimeError "Sciter inner value is missing" end
+            visits.total += 1
+            window.close()
+            auto readStatus, number = inner.integer()
+            assert(readStatus == sciter.CLOSED and number == 0)
+            return 1
+        end)
+        assert(nestedStatus == sciter.CLOSED)
+        auto outerStatus, number = item.integer()
+        assert(outerStatus == sciter.CLOSED and number == 0)
+        return 1
+    end)
+    assert(status == sciter.CLOSED and visits.count == 1 and visits.total == 1)
+    auto valueStatus, type, units = outer.typeInfo()
+    assert(valueStatus == sciter.CLOSED)
+    window.close()
+end
+
+func checkSourceRelease(sciter.Window window)
+    auto source = evaluated(window, "({a:19,b:23})")
+    auto visits = Visits()
+    auto traversed = source.enumerate(func(sciter.ValueView? key, sciter.ValueView? item) as c_int
+        if item == null then throw RuntimeError "Sciter value is missing" end
+        if visits.count == 0 then source.close() end
+        auto status, number = item.integer()
+        assert(status == sciter.HV_OK)
+        visits.total += number
+        visits.count += 1
+        return 1
+    end)
+    assert(traversed == sciter.HV_OK and visits.count == 2 and visits.total == 42)
+    auto map = evaluated(window, "({a:17,b:25})")
+    bool caught = false
+    try
+        map.enumerate(func(sciter.ValueView? key, sciter.ValueView? item) as c_int
+            throw RuntimeError "Sciter visitor failed"
+        end)
+    catch RuntimeError error
+        caught = true
+    end
+    assert(caught)
+    auto status, tag, units = map.typeInfo()
+    assert(status == sciter.HV_OK and tag == sciter.T_OBJECT)
+end
+
+func checkLoopGuard(sciter.Window window, string directory, bool legacy)
+    auto map = evaluated(window, "({value:42})")
+    auto other = sciter.Window(sciter.enginePath(directory, not legacy), not legacy)
+    auto result = map.enumerate(func(sciter.ValueView? key, sciter.ValueView? item) as c_int
+        bool guarded = false
+        try
+            other.run()
+        catch RuntimeError error
+            guarded = true
+        end
+        if item == null then throw RuntimeError "Sciter callback lost its value" end
+        auto status, number = item.integer()
+        assert(guarded and status == sciter.HV_OK and number == 42)
+        return 0
+    end)
+    assert(result == sciter.HV_OK)
+    other.close()
+end
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for legacy in [true, false]
+        auto window = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+        window.html("<html><body></body></html>")
+        checkTraversal(window, legacy)
+        checkNativeViews(window)
+        checkSourceRelease(window)
+        checkLoopGuard(window, directory, legacy)
+        window.close()
+        checkWindowClose(directory, legacy)
+    end
+    println("Sciter enumeration API ok")
+    return 0
+end

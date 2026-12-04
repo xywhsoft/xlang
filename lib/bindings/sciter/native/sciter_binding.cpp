@@ -14,6 +14,8 @@ struct SciterWindow {
     void *object;
 };
 
+thread_local size_t sciter_active_enumerations = 0;
+
 XL_EXPORT void *xl_sciter_open(const char *engine, int legacy, int width, int height)
 {
     const SciterOperations *ops = legacy ? &legacy_sciter : &standard_sciter;
@@ -53,8 +55,13 @@ XL_EXPORT void xl_sciter_show(void *opaque)
 
 XL_EXPORT void xl_sciter_run(void *opaque)
 {
+    xl_sciter_run_checked(opaque);
+}
+
+XL_EXPORT int xl_sciter_run_checked(void *opaque)
+{
     auto *window = static_cast<SciterWindow *>(opaque);
-    window->ops->run(window->object);
+    return window ? window->ops->run(window->object) : XL_SCITER_CLOSED;
 }
 
 XL_EXPORT int xl_sciter_eval_value(void *opaque, const char *source, size_t length, void **result)
@@ -287,6 +294,72 @@ XL_EXPORT int xl_sciter_value_invoke(void *opaque, void *arguments, void *receiv
     SciterValue *returned = nullptr;
     int status = value->ops->value_invoke(value, args, self, url, url_length, has_url != 0, &returned);
     *result = returned;
+    return status;
+}
+
+XL_EXPORT int xl_sciter_value_enumerate(void *opaque, xl_sciter_value_visitor visit, void *user)
+{
+    auto *value = static_cast<SciterValue *>(opaque);
+    return value ? value->ops->value_enumerate(value, visit, user) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_view_type(const xl_sciter_value_view *view, unsigned *type, unsigned *units)
+{
+    *type = 0;
+    *units = 0;
+    return view ? view->ops->view_type(view, type, units) : XL_SCITER_BAD_INPUT;
+}
+
+template<auto operation, typename Result>
+int get_view_number(const xl_sciter_value_view *view, Result *result)
+{
+    *result = {};
+    return view ? (view->ops->*operation)(view, result) : XL_SCITER_BAD_INPUT;
+}
+
+XL_EXPORT int xl_sciter_view_int(const xl_sciter_value_view *view, int *result)
+{
+    return get_view_number<&SciterOperations::view_int>(view, result);
+}
+
+XL_EXPORT int xl_sciter_view_int64(const xl_sciter_value_view *view, int64_t *result)
+{
+    return get_view_number<&SciterOperations::view_int64>(view, result);
+}
+
+XL_EXPORT int xl_sciter_view_float(const xl_sciter_value_view *view, double *result)
+{
+    return get_view_number<&SciterOperations::view_float>(view, result);
+}
+
+template<auto operation>
+int get_view_buffer(const xl_sciter_value_view *view, void **data, size_t *length)
+{
+    *data = nullptr;
+    *length = 0;
+    return view ? (view->ops->*operation)(view, data, length) : XL_SCITER_BAD_INPUT;
+}
+
+XL_EXPORT int xl_sciter_view_text(const xl_sciter_value_view *view, void **data, size_t *length)
+{
+    return get_view_buffer<&SciterOperations::view_text>(view, data, length);
+}
+
+XL_EXPORT int xl_sciter_view_bytes(const xl_sciter_value_view *view, void **data, size_t *length)
+{
+    return get_view_buffer<&SciterOperations::view_bytes>(view, data, length);
+}
+
+XL_EXPORT int xl_sciter_view_count(const xl_sciter_value_view *view, int *result)
+{
+    return get_view_number<&SciterOperations::view_count>(view, result);
+}
+
+XL_EXPORT int xl_sciter_view_copy(const xl_sciter_value_view *view, void **result)
+{
+    SciterValue *copy = nullptr;
+    int status = view ? view->ops->view_copy(view, &copy) : XL_SCITER_BAD_INPUT;
+    *result = copy;
     return status;
 }
 

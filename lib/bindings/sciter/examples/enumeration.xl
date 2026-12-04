@@ -1,0 +1,30 @@
+import sciter
+
+class Total
+    int amount
+end
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for legacy in [true, false]
+        auto window = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+        window.html("<html><body></body></html>")
+        auto status, source = window.evalValue("({first:19,second:23})")
+        if status != sciter.HV_OK or source == null then throw RuntimeError "Cannot prepare Sciter enumeration" end
+        auto total = Total()
+        auto enumerated = source.enumerate(func(sciter.ValueView? key, sciter.ValueView? item) as c_int
+            if key == null or item == null then throw RuntimeError "Expected a key and value" end
+            auto textStatus, name = sciter.viewText(key)
+            auto numberStatus, number = item.integer()
+            if textStatus != sciter.HV_OK or numberStatus != sciter.HV_OK or name == null then
+                throw RuntimeError "Cannot read Sciter entry"
+            end
+            total.amount += number
+            return 1
+        end)
+        assert(enumerated == sciter.HV_OK and total.amount == 42)
+        window.close()
+    end
+    println("Sciter enumeration example ok")
+    return 0
+end

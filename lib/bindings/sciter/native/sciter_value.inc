@@ -126,27 +126,31 @@ int value_type(SciterValue *opaque, unsigned *type, unsigned *units)
 }
 
 template<auto getter, typename Native, typename Result = Native>
-int value_get(SciterValue *opaque, Result *result)
+int read_number(const ISciterAPI *api, const VALUE *data, Result *result)
 {
-    auto *value = static_cast<Value *>(opaque);
-    if (!value->owner) return XL_SCITER_CLOSED;
     if constexpr (std::is_same<Native, Result>::value) {
-        return static_cast<int>((value->api->*getter)(&value->data, result));
+        return static_cast<int>((api->*getter)(data, result));
     } else {
-        Native data = 0;
-        int status = static_cast<int>((value->api->*getter)(&value->data, &data));
-        if (status == HV_OK) *result = static_cast<Result>(data);
+        Native native = 0;
+        int status = static_cast<int>((api->*getter)(data, &native));
+        if (status == HV_OK) *result = static_cast<Result>(native);
         return status;
     }
 }
 
-int value_text(SciterValue *opaque, void **result, size_t *length)
+template<auto getter, typename Native, typename Result = Native>
+int value_get(SciterValue *opaque, Result *result)
 {
     auto *value = static_cast<Value *>(opaque);
     if (!value->owner) return XL_SCITER_CLOSED;
+    return read_number<getter, Native>(value->api, &value->data, result);
+}
+
+int read_text(const ISciterAPI *api, const VALUE *data, void **result, size_t *length)
+{
     LPCWSTR text = nullptr;
     UINT count = 0;
-    int status = static_cast<int>(value->api->ValueStringData(&value->data, &text, &count));
+    int status = static_cast<int>(api->ValueStringData(data, &text, &count));
     if (status != HV_OK || !count) return status;
 #ifdef _WIN32
     if (count > (std::numeric_limits<int>::max)()) return XL_SCITER_BAD_INPUT;
@@ -189,13 +193,18 @@ int value_text(SciterValue *opaque, void **result, size_t *length)
     return HV_OK;
 }
 
-int value_bytes(SciterValue *opaque, void **result, size_t *length)
+int value_text(SciterValue *opaque, void **result, size_t *length)
 {
     auto *value = static_cast<Value *>(opaque);
     if (!value->owner) return XL_SCITER_CLOSED;
+    return read_text(value->api, &value->data, result, length);
+}
+
+int read_bytes(const ISciterAPI *api, const VALUE *data, void **result, size_t *length)
+{
     LPCBYTE bytes = nullptr;
     UINT count = 0;
-    int status = static_cast<int>(value->api->ValueBinaryData(&value->data, &bytes, &count));
+    int status = static_cast<int>(api->ValueBinaryData(data, &bytes, &count));
     if (status != HV_OK || !count) return status;
     void *copy = std::malloc(count);
     if (!copy) return XL_SCITER_NO_MEMORY;
@@ -203,6 +212,13 @@ int value_bytes(SciterValue *opaque, void **result, size_t *length)
     *result = copy;
     *length = count;
     return HV_OK;
+}
+
+int value_bytes(SciterValue *opaque, void **result, size_t *length)
+{
+    auto *value = static_cast<Value *>(opaque);
+    if (!value->owner) return XL_SCITER_CLOSED;
+    return read_bytes(value->api, &value->data, result, length);
 }
 
 int value_set_bytes(SciterValue *opaque, const char *data, size_t length, unsigned units)
@@ -427,4 +443,101 @@ int value_invoke(SciterValue *opaque, SciterValue *arguments, SciterValue *recei
     returned->attach(window);
     *result = returned.release();
     return status;
+}
+
+bool window_accepts_values(const Window *window)
+{
+    return window->handle && !window->close_pending;
+}
+
+class EnumerationWindow {
+    Window *window;
+
+public:
+    explicit EnumerationWindow(Window *owner) : window(owner)
+    {
+        ++window->active_enumerations;
+        ++sciter_active_enumerations;
+    }
+
+    ~EnumerationWindow()
+    {
+        --sciter_active_enumerations;
+        if (--window->active_enumerations == 0 && window->close_pending) close_window(window);
+    }
+};
+
+struct Enumeration {
+    Window *window;
+    xl_sciter_value_visitor visit;
+    void *user;
+};
+
+SBOOL SC_CALLBACK visit_element(void *opaque, const VALUE *key, const VALUE *item)
+{
+    auto *enumeration = static_cast<Enumeration *>(opaque);
+    Window *window = enumeration->window;
+    if (!window_accepts_values(window)) return false;
+    xl_sciter_value_view key_view{&SCITER_OPERATIONS, window, key};
+    xl_sciter_value_view item_view{&SCITER_OPERATIONS, window, item};
+    int next = enumeration->visit(key ? &key_view : nullptr, item ? &item_view : nullptr,
+                                  enumeration->user);
+    return next != 0 && window_accepts_values(window);
+}
+
+int value_enumerate(SciterValue *opaque, xl_sciter_value_visitor visit, void *user)
+{
+    auto *value = static_cast<Value *>(opaque);
+    Window *window = value->owner;
+    if (!window) return XL_SCITER_CLOSED;
+    if (!visit) return HV_BAD_PARAMETER;
+    // The active native iterator keeps a reference even if a visitor closes
+    // its source value. Keep the engine live until that reference is cleared.
+    EnumerationWindow lease(window);
+    Value source(window->api);
+    int status = source.init();
+    if (status != HV_OK) return status;
+    status = static_cast<int>(window->api->ValueCopy(&source.data, &value->data));
+    if (status != HV_OK) return status;
+    Enumeration context{window, visit, user};
+    status = static_cast<int>(window->api->ValueEnumElements(&source.data, visit_element, &context));
+    return window_accepts_values(window) ? status : XL_SCITER_CLOSED;
+}
+
+int view_type(const xl_sciter_value_view *view, unsigned *type, unsigned *units)
+{
+    auto *window = static_cast<Window *>(view->window);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    return static_cast<int>(window->api->ValueType(static_cast<const VALUE *>(view->data), type, units));
+}
+
+template<auto getter, typename Native, typename Result = Native>
+int view_get(const xl_sciter_value_view *view, Result *result)
+{
+    auto *window = static_cast<Window *>(view->window);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    return read_number<getter, Native>(window->api, static_cast<const VALUE *>(view->data), result);
+}
+
+int view_text(const xl_sciter_value_view *view, void **result, size_t *length)
+{
+    auto *window = static_cast<Window *>(view->window);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    return read_text(window->api, static_cast<const VALUE *>(view->data), result, length);
+}
+
+int view_bytes(const xl_sciter_value_view *view, void **result, size_t *length)
+{
+    auto *window = static_cast<Window *>(view->window);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    return read_bytes(window->api, static_cast<const VALUE *>(view->data), result, length);
+}
+
+int view_copy(const xl_sciter_value_view *view, SciterValue **result)
+{
+    auto *window = static_cast<Window *>(view->window);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    return create_value(window, result, [&](VALUE *owned) {
+        return static_cast<int>(window->api->ValueCopy(owned, static_cast<const VALUE *>(view->data)));
+    });
 }

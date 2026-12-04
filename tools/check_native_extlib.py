@@ -171,6 +171,9 @@ def main():
             cases.update({'examples/invoke.xl': 'Sciter invocation example ok',
                           'test/invoke.xl': 'Sciter invocation API ok',
                           'test/invoke_errors.xl': engine_log + 'Sciter invocation errors ok'})
+        if 'test/enumeration.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/enumeration.xl': 'Sciter enumeration example ok',
+                          'test/enumeration.xl': 'Sciter enumeration API ok'})
     if args.name == 'leveldb':
         tests = metadata.get('coverage', {}).get('tests', [])
         if 'test/leveldb_resources.xl' in tests:

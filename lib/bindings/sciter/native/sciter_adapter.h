@@ -8,13 +8,19 @@ struct SciterValue {
     const SciterOperations *ops;
 };
 
+struct xl_sciter_value_view {
+    const SciterOperations *ops;
+    void *window;
+    const void *data;
+};
+
 struct SciterOperations {
     void *(*open)(const char *, int, int);
     void (*close)(void *);
     int (*html)(void *, const char *);
     int (*eval)(void *, const char *, int *);
     void (*show)(void *);
-    void (*run)(void *);
+    int (*run)(void *);
     int (*eval_value)(void *, const char *, size_t, SciterValue **);
     int (*new_value)(void *, SciterValue **);
     void (*value_close)(SciterValue *);
@@ -43,7 +49,17 @@ struct SciterOperations {
     int64_t (*value_from_string)(SciterValue *, const char *, size_t, unsigned);
     int (*value_is_native_functor)(SciterValue *, int *);
     int (*value_invoke)(SciterValue *, SciterValue *, SciterValue *, const char *, size_t, bool, SciterValue **);
+    int (*value_enumerate)(SciterValue *, xl_sciter_value_visitor, void *);
+    int (*view_type)(const xl_sciter_value_view *, unsigned *, unsigned *);
+    int (*view_int)(const xl_sciter_value_view *, int *);
+    int (*view_int64)(const xl_sciter_value_view *, int64_t *);
+    int (*view_float)(const xl_sciter_value_view *, double *);
+    int (*view_text)(const xl_sciter_value_view *, void **, size_t *);
+    int (*view_bytes)(const xl_sciter_value_view *, void **, size_t *);
+    int (*view_count)(const xl_sciter_value_view *, int *);
+    int (*view_copy)(const xl_sciter_value_view *, SciterValue **);
 };
 
 extern const SciterOperations legacy_sciter;
 extern const SciterOperations standard_sciter;
+extern thread_local size_t sciter_active_enumerations;

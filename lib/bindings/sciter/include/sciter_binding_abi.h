@@ -11,13 +11,15 @@ int xl_sciter_html(void *window, const char *html);
 int xl_sciter_eval_integer(void *window, const char *source, int *result);
 void xl_sciter_show(void *window);
 void xl_sciter_run(void *window);
+int xl_sciter_run_checked(void *window);
 
 enum {
     XL_SCITER_CLOSED = -1000,
     XL_SCITER_BAD_INPUT = -1001,
     XL_SCITER_NO_MEMORY = -1002,
     XL_SCITER_EVAL_FAILED = -1003,
-    XL_SCITER_WRONG_ENGINE = -1004
+    XL_SCITER_WRONG_ENGINE = -1004,
+    XL_SCITER_BUSY = -1005
 };
 
 int xl_sciter_eval_value(void *window, const char *source, size_t length, void **result);
@@ -49,6 +51,20 @@ int64_t xl_sciter_value_from_string(void *value, const char *data, size_t length
 int xl_sciter_value_is_native_functor(void *value, int *result);
 int xl_sciter_value_invoke(void *value, void *arguments, void *receiver,
                            const char *url, size_t url_length, int has_url, void **result);
+
+typedef struct xl_sciter_value_view xl_sciter_value_view;
+typedef int (*xl_sciter_value_visitor)(const xl_sciter_value_view *key,
+                                       const xl_sciter_value_view *item, void *user);
+int xl_sciter_value_enumerate(void *value, xl_sciter_value_visitor visit, void *user);
+int xl_sciter_view_type(const xl_sciter_value_view *view, unsigned *type, unsigned *units);
+int xl_sciter_view_int(const xl_sciter_value_view *view, int *result);
+int xl_sciter_view_int64(const xl_sciter_value_view *view, int64_t *result);
+int xl_sciter_view_float(const xl_sciter_value_view *view, double *result);
+int xl_sciter_view_text(const xl_sciter_value_view *view, void **data, size_t *length);
+int xl_sciter_view_bytes(const xl_sciter_value_view *view, void **data, size_t *length);
+int xl_sciter_view_count(const xl_sciter_value_view *view, int *result);
+int xl_sciter_view_copy(const xl_sciter_value_view *view, void **result);
+
 void xl_sciter_free(void *data);
 #ifdef __cplusplus
 }

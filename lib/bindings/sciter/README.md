@@ -48,6 +48,19 @@ when handling script errors. When a function throws a string, the pinned
 classic engine returns `HV_OK` with an ordinary string, and the pinned standard
 engine returns `HV_OK` with a string tagged `UT_STRING_ERROR`.
 
+`Value.enumerate(visitor)` calls the visitor synchronously in the order
+provided by the engine. Return zero to stop or a nonzero value to continue.
+A missing key or item is passed as null. Read a borrowed `ValueView` during
+its callback. Its numeric and type queries use the SDK accessors.
+`viewText` and `viewBinary` return independent xlang data.
+Use `Value.copyFromView` to retain a native value beyond the callback.
+
+An active enumeration retains the source value until the SDK returns.
+Closing its window from a visitor stops delivery, invalidates the window's
+values, and reports `CLOSED`. The bridge finishes native window teardown
+after the SDK iterator returns. On the same GUI thread, `Window.run` raises
+if called from a visitor because the event loop can destroy an active iterator.
+
 Value status codes `HV_OK`, `HV_OK_TRUE`, `HV_BAD_PARAMETER`, and
 `HV_INCOMPATIBLE_TYPE` follow the SDK. The bridge reports `BAD_INPUT` for an
 invalid encoding or unrepresentable length and `NO_MEMORY` for its own
