@@ -79,7 +79,8 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_STATIC_BYTES_VIEW,
     XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR,
     XL6_IR_TYPE_LOCAL_REGEX_OFFSETS,
-    XL6_IR_TYPE_LOCAL_REGEX_NAMED
+    XL6_IR_TYPE_LOCAL_REGEX_NAMED,
+    XL6_IR_TYPE_LOCAL_LINES
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -524,7 +525,8 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_STATIC_BYTES_VIEW,
     XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR,
     XL6_IR_C_ABI_LOCAL_REGEX_OFFSETS_PTR,
-    XL6_IR_C_ABI_LOCAL_REGEX_NAMED_PTR
+    XL6_IR_C_ABI_LOCAL_REGEX_NAMED_PTR,
+    XL6_IR_C_ABI_LOCAL_LINES_PTR
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -8534,6 +8536,11 @@ static inline XL6_IrTypeKind xl6IrLocalRegexStorageKind(XL6_IrLocalRegexUse use)
 static inline XL6_IrTypeKind xl6IrLocalFactoryStorageKind(const XL6_IrLocalStreamCall* call)
 {
     return call->ownerKind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS ? xl6IrLocalRegexStorageKind(call->regexUse) : call->ownerKind;
+}
+
+static inline bool xl6IrLocalOwnerIsStream(XL6_IrTypeKind kind)
+{
+    return kind == XL6_IR_TYPE_LOCAL_READER || kind == XL6_IR_TYPE_LOCAL_WRITER || kind == XL6_IR_TYPE_LOCAL_LINES;
 }
 
 static inline bool xl6IrLocalOwnerIsLeaf(XL6_IrTypeKind kind)

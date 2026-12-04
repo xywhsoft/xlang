@@ -196,8 +196,9 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                 symbol, args[0], args[0], args[1], result, result);
             return 1;
         }
-        if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_TO_BYTES) {
-            unsigned writer = module->operands[instruction->firstOperand];
+        if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_TO_BYTES ||
+            call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_LINES_BYTES) {
+            unsigned owner = module->operands[instruction->firstOperand];
             xl6OutputPrintf(out,
                 "    bool projection_ok_%u;\n"
                 "    { xbytesview span = {0};\n"
@@ -206,7 +207,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                 "          xrtFree((void*)span.Data); span = (xbytesview){0}; projection_ok_%u = false;\n"
                 "      }\n"
                 "      v%u = (XL6_COwnedV1){(void*)span.Data, span.Size, NULL};\n"
-                "    }\n", result, result, symbol, writer, result, result, result);
+                "    }\n", result, result, symbol, owner, result, result, result);
             return 1;
         }
         bool all = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_ALL;

@@ -1716,6 +1716,7 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
         } else if (declaration->kind == XL6_AST_CLASS &&
             (xl6StdlibTextEquals(declaration->text, "IoWriter") ||
              xl6StdlibTextEquals(declaration->text, "IoReader") ||
+             xl6StdlibTextEquals(declaration->text, "IoLineReader") ||
              xl6StdlibTextEquals(declaration->text, "DateTime") ||
              xl6StdlibTextEquals(declaration->text, "Regex") ||
              xl6StdlibTextEquals(declaration->text, "RegexMatch") ||
@@ -1737,6 +1738,7 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
                 xl6StdlibTextEquals(name, "__xl_std_io_stderr") || xl6StdlibTextEquals(name, "__xl_std_io_discardWriter") ||
                 xl6StdlibTextEquals(name, "__xl_std_io_bufferWriter") ||
                 xl6StdlibTextEquals(name, "__xl_std_io_write_file") ||
+                xl6StdlibTextEquals(name, "__xl_std_io_lines") ||
                 xl6StdlibTextEquals(name, "__xl_std_io_copy") || xl6StdlibTextEquals(name, "__xl_std_io_copyExact") ||
                 xl6StdlibTextEquals(name, "__xl_std_io_copyUpTo") ||
                 xl6StdlibTextEquals(name, "__xl_std_time_split") || xl6StdlibTextEquals(name, "__xl_std_time_local") ||

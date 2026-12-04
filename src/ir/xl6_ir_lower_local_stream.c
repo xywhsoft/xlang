@@ -294,8 +294,7 @@ static bool xl6IrLowerLocalStreamReceiver(XL6_IrLowerContext* ctx, const XL6_IrC
     const XL6_IrStorage* storage = receiver && receiver->kind == XL6_IR_NODE_NAME
         ? xl6IrStorageGet(ctx->module, receiver->targetSymbol) : NULL;
     const XL6_IrType* type = storage ? xl6IrTypeGet(&ctx->module->types, storage->type) : NULL;
-    const bool named = type && (type->kind == XL6_IR_TYPE_LOCAL_WRITER ||
-        type->kind == XL6_IR_TYPE_LOCAL_READER || xl6IrLocalOwnerIsLeaf(type->kind));
+    const bool named = type && (xl6IrLocalOwnerIsStream(type->kind) || xl6IrLocalOwnerIsLeaf(type->kind));
     *local = named ? storage : NULL;
     if (!named) {
         if (!xl6IrLocalTemporaryFactory(ctx->module, site->receiver, factory)) return false;
@@ -386,7 +385,8 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
         xl6IrLowerDiag(ctx, id, "XLIR private native method has no exact target");
         return 1;
     }
-    if (call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER && xl6IrLocalStreamReadSpanSymbol(&call)) return 0;
+    if ((call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER || call.ownerKind == XL6_IR_TYPE_LOCAL_LINES) &&
+        xl6IrLocalStreamReadSpanSymbol(&call)) return 0;
     XL6_IrRuntimeOp op = xl6IrLocalOwnerIsLeaf(call.ownerKind)
         ? XL6_IR_RUNTIME_LOCAL_LEAF_READ : XL6_IR_RUNTIME_LOCAL_STREAM_CALL;
     XL6_IrTypeId output = call.native->returnType ? call.native->returnType :

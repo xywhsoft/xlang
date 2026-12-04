@@ -1,0 +1,41 @@
+int evaluated = 0
+
+func limit() as int
+    evaluated += 1
+    return 12
+end
+
+auto reader = io.fromBytes(b"\r\nA\0B\nlast")
+auto lines = io.lines(maxLineBytes = limit(), source = reader)
+assert evaluated == 1 and reader.closed()
+reader.close()
+
+bool rejected = false
+try
+    assert lines.lineBytes().length == 0
+catch error
+    rejected = true
+end
+assert rejected
+
+assert lines.advance() and lines.ending() == io.lineCrLf
+assert lines.lineBytes().length == 0
+assert lines.advance() and lines.ending() == io.lineLf
+bytes saved = lines.lineBytes()
+assert lines.advance() and lines.ending() == io.lineNone
+assert lines.lineBytes() == b"last"
+assert not lines.advance()
+lines.close()
+lines.close()
+assert saved == b"A\0B"
+
+auto retained = io.fromBytes(b"still open")
+rejected = false
+try
+    assert io.lines(retained, -1).advance()
+catch RangeError
+    rejected = true
+end
+assert rejected and not retained.closed()
+assert retained.read(5) == b"still"
+assert io.lines(io.fromBytes(b"temporary\n")).advance()

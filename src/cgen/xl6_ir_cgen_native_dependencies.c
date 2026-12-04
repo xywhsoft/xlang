@@ -558,6 +558,7 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
     if (xl6IrCgenNeedsTccRuntime(module) &&
         !visitor(context,"xl6ArrayInputAcquireBoundedV1")) return 0;
     if (needs.needsLocalReader && !visitor(context, "xl6_xrt_io_reader_destroy")) return 0;
+    if (needs.needsLocalLines && !visitor(context, "xl6_xrt_io_lines_destroy")) return 0;
     if (needs.needsLocalDateTime && !visitor(context, "xl6DateTimeDestroyV1")) return 0;
     if (needs.needsLocalRegex && !visitor(context, "xl6RegexDestroyV1")) return 0;
     if (needs.needsLocalPattern && !visitor(context, "xl6PatternDestroyV1")) return 0;
@@ -909,7 +910,8 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
                 call.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_IO_READ_FILE &&
                 !(xl6IrLocalReaderBytesFactory(&call) && call.spanArgument) &&
                 call.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_IO_WRITER_BUFFER &&
-                !(call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_TO_BYTES &&
+                !((call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_TO_BYTES ||
+                   call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_LINES_BYTES) &&
                   instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) &&
                 !((call.digest || call.binaryOutput) && instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN)) {
                 const char* symbol = instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN ?

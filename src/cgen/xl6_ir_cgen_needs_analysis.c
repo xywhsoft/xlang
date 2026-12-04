@@ -103,6 +103,7 @@ static int xl6IrCgenAnalyzeReleaseNeeds(
     case XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR:needs->needsNativeSequenceRuntime=needs->needsForeignErrorRuntime=1;return 1;
     case XL6_IR_C_ABI_TEXT_PIECES_READ_PTR:needs->needsTextCharViews=1;return 1;
     case XL6_IR_C_ABI_LOCAL_READER_PTR: needs->needsLocalReader = 1; return 1;
+    case XL6_IR_C_ABI_LOCAL_LINES_PTR: needs->needsLocalLines = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_DATETIME_PTR: needs->needsLocalDateTime = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_REGEX_PTR: needs->needsLocalRegex = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_REGEX_NAMED_PTR:
