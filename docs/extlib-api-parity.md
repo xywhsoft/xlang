@@ -50,6 +50,21 @@ Unix 套接字测试。两平台各通过 4 个静态检查、JIT 和独立 AOT 
 分配失败和 2.0.0 独立程序兼容测试。测试服务端为 PostgreSQL 18.6。
 [2.1.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-execution-20261205.json)
 
+### PostgreSQL 2.2.0 候选包
+
+| libpq 接口组 | xlang 调用 |
+| --- | --- |
+| 全部 16 个 `lo_*` 接口 | 创建、打开、关闭、读写、32 位和 64 位定位及截断、客户端文件导入导出和删除 |
+| `PQconnectdbParams`、`PQconnectStartParams`、`PQconndefaults`、`PQconninfoParse`、`PQconninfo` | 有序键值连接、按需展开 `dbname`、默认与当前连接选项快照及原生解析诊断 |
+| 字符串、标识符和 bytea 转义 | 使用当前连接的转义、旧版无连接转义和按精确长度解码 bytea |
+
+本轮新增映射或调用 40 个 libpq 入口，累计 124 个。Windows x64 与 Linux x64
+各通过 6 个静态检查、JIT 和独立 AOT 用例。真实服务端验证了超过 4 GiB 的
+稀疏对象定位和截断、客户端文件往返、描述符随事务失效、选项解析及转义回读。
+两平台均保留原有 16 个桥接导出并新增 18 个，2.1.0 的独立 AOT 程序可使用
+新版桥接库运行。
+[2.2.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-large-objects-20261205.json)
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |
