@@ -1,0 +1,1292 @@
+{
+  "date": "2026-12-05",
+  "canonicalXrtRevision": "07d0e791166f6b79ac41d6a212e19a487e7c25f5",
+  "xrtBaseline": "a118a9dac3fc36cde3619322b51af80ea1db1e58",
+  "xlangCompilerBaseline": "ed0f733d4",
+  "xlangBackportBase": "fe14b3d20015ef476ff75f77b080689a14348dc7",
+  "scope": "Avoid a Windows TLS query for a process that has never bound an explicit diagnostic context",
+  "method": [
+    "The terminal key publication state records when the first non-null binding can exist. Reads in the default-only state use the existing default FLS key. Once binding is enabled, the explicit context keeps its previous thread-level TLS behavior and the default FLS remains fiber-local.",
+    "The first candidate added dispatch overhead to the bound read path. The qualification here uses the follow-up implementation that selects the ready slot directly in xrtGetError. The first candidate is recorded separately.",
+    "The probe counts reads of the exact explicit context TLS key, switches between fibers with and without a bound context, and injects FLS key allocation failure to verify the permanent failure state.",
+    "Fresh microbench processes run default operations only. The mixed processes exercise explicit bindings during warm-up, then compare both default and bound diagnostics on the steady-state path.",
+    "The matched XGE candidates use the same compiler, xlang runtime adapters, native payload and generated C. JIT replaces one XRT object; AOT consumes the exact updated header selected by a compile-time sentinel preflight.",
+    "XGE and the diagnostic microbench run as separate test invocations. Each lane uses four diagnostic processes and six XGE processes per mode."
+  ],
+  "section": {
+    "name": "src/core/error.c",
+    "beforeSha256": "e6528a1f5ea48581892827fb091b4b25dba9871dd587b72092778aa321842245",
+    "afterSha256": "473a04dee25597acd79ae3aec92ed7a65a8c76cbf4f964e89d4869960313f774"
+  },
+  "embeddedCandidate": {
+    "path": "F:/xlang-validation/xrt-default-error-final-20261205/record/lib/xrt/xrt.h",
+    "sha256": "a1822e5ef394f989927304531e90fd9a432ff84dd991fb7e19c49c2f63f5ed06"
+  },
+  "previousQualification": {
+    "path": "F:/xl-checked-native-reads/dev/release-materials/provenance/xlang-checked-native-read-bool-20261205.json",
+    "sha256": "032ebea4b894a32c308a7b6eb3ae8503bd72acbfdbdf4ca2f2767a3317d2894b"
+  },
+  "exploratoryQualification": {
+    "path": "F:/xlang-validation/xrt-default-error-20261205/record/xlang-xrt-default-error-20261205.json",
+    "sha256": "143304481448a169af579ba6ebbf94a29c2d04ab975999d469afa0954d0e2eba"
+  },
+  "xgeNativeInputs": {
+    "dynamic": {
+      "path": "F:/xlang-validation/xge-retained-child-20261204/sdk/extlibs/_xge_native/native/xge3_host.dll",
+      "sha256": "04268a38093c50943097499fff388821b894efbfc278d51a79527219e1cbddfb"
+    },
+    "dynamicLoader": {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/extlibs/_xge_native/native/xge3_host.dll",
+      "sha256": "04268a38093c50943097499fff388821b894efbfc278d51a79527219e1cbddfb"
+    },
+    "static": {
+      "path": "F:/xlang-validation/xge-retained-child-20261204/sdk/static/xge3/packages/_xge_native/native/libxge3_static.a",
+      "sha256": "c292a957fd6a0f5c88c9026043fdd8bdc0c05250c018d95fe49db21350e2ef2d"
+    }
+  },
+  "drivers": {
+    "baseline": {
+      "path": "F:/xlang-validation/xge-checked-read-bool-20261205/host/paint_checked_boolean.exe",
+      "sha256": "0232152889876bf7cb4fc1b4067aab09f61c34ecaa9f029022cfc45faabee69a"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/host/paint_xrt_default_error.exe",
+      "sha256": "29452152b481884b36e0cf7ff0462d5bbcc075b2f418bfd33ced21c847a786a1"
+    }
+  },
+  "micro": {
+    "fresh": {
+      "baseline": {
+        "cyclesPerOperation": {
+          "defaultEmpty": 21.556383,
+          "defaultPopulated": 23.220283,
+          "defaultSwap": 54.272575
+        },
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-default-error-final-20261205/micro-fresh-baseline-0.log",
+            "sha256": "5997ec80c18f5fa8eafc16635635960a8e09a1b13e4bf7586760f5767da84150"
+          },
+          {
+            "path": "F:/xlang-validation/xrt-default-error-final-20261205/micro-fresh-baseline-3.log",
+            "sha256": "3c1c68705926d79ef22affc730b53ae47035fb82918d19234e79ee61698aeb12"
+          },
+          {
+            "path": "F:/xlang-validation/xrt-default-error-final-20261205/micro-fresh-baseline-5.log",
+            "sha256": "3f788bf54606678298c92b7ba25ee18a87a34618df41f0f6c066f82e3fb626ae"
+          },
+          {
+            "path": "F:/xlang-validation/xrt-default-error-final-20261205/micro-fresh-baseline-6.log",
+            "sha256": "5ef9614b246bb221ba56b32f621c2cdbb32cbefb31a5d81bb55000b4d454e9db"
+          }
+        ]
+      },
+      "candidate": {
+        "cyclesPerOperation": {
+          "defaultEmpty": 19.179767,
+          "defaultPopulated": 18.327458,
+          "defaultSwap": 45.697167
+        },
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-default-error-final-20261205/micro-fresh-candidate-1.log",
+            "sha256": "400fe7a342bc75f21678046dbae607f55dab0f688e212bf08f82b87b499d09cf"
+          },
+          {
+            "path": "F:/xlang-validation/xrt-default-error-final-20261205/micro-fresh-candidate-2.log",
+            "sha256": "9c9854b8b678cee32c91b9e0ff9aa2ec68e414acfa4b09f7d28fa3222ede9494"
+          },
+          {
+            "path": "F:/xlang-validation/xrt-default-error-final-20261205/micro-fresh-candidate-4.log",
+            "sha256": "5193f1b073aa1517b9c5501a2ce90d107fa6e5f8655de09e1e0edaa68e66d550"
+          },
+          {
+            "path": "F:/xlang-validation/xrt-default-error-final-20261205/micro-fresh-candidate-7.log",
+            "sha256": "7f27b50f556ae74257bea5d12b1c7a65dad4a37231a6eb82bb2c9978373da5e1"
+          }
+        ]
+      },
+      "change": {
+        "defaultEmpty": -0.110251,
+        "defaultPopulated": -0.210713,
+        "defaultSwap": -0.158006
+      }
+    },
+    "mixed": {
+      "baseline": {
+        "cyclesPerOperation": {
+          "defaultEmpty": 18.677573,
+          "defaultPopulated": 18.211142,
+          "boundEmpty": 8.694583,
+          "boundPopulated": 8.365642,
+          "defaultSwap": 45.782682,
+          "boundSwap": 16.848067
+        },
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-default-error-final-20261205/micro-mixed-baseline-0.log",
+            "sha256": "e41fada70a769b47ccf15eb0055e34daab88f3a98f03e11cf4adaf9987678f7b"
+          },
+          {
+            "path": "F:/xlang-validation/xrt-default-error-final-20261205/micro-mixed-baseline-3.log",
+            "sha256": "64c050e5995650f46e82deaec20c128d68870c8e0321596cb2d8c0527a3d9db4"
+          },
+          {
+            "path": "F:/xlang-validation/xrt-default-error-final-20261205/micro-mixed-baseline-5.log",
+            "sha256": "52c0c54924cf106570e5057a68dab03e91120f228950304399bfdaf8f7c73d4d"
+          },
+          {
+            "path": "F:/xlang-validation/xrt-default-error-final-20261205/micro-mixed-baseline-6.log",
+            "sha256": "e0ae0dc8a561aa5aa9cd26620784ead2e9ffcc7190e9b2db73deec84d1545034"
+          }
+        ]
+      },
+      "candidate": {
+        "cyclesPerOperation": {
+          "defaultEmpty": 19.298767,
+          "defaultPopulated": 18.9077,
+          "boundEmpty": 8.882242,
+          "boundPopulated": 8.582,
+          "defaultSwap": 47.528367,
+          "boundSwap": 16.7328
+        },
+        "processes": [
+          {
+            "path": "F:/xlang-validation/xrt-default-error-final-20261205/micro-mixed-candidate-1.log",
+            "sha256": "2241896955967af76aa697a232fde6d63feefe3e871a6d40f38ee5ebc1224d51"
+          },
+          {
+            "path": "F:/xlang-validation/xrt-default-error-final-20261205/micro-mixed-candidate-2.log",
+            "sha256": "26397f81178f591db72391090f1bdaa53f9f3460a37126dcd0f309ff3043cded"
+          },
+          {
+            "path": "F:/xlang-validation/xrt-default-error-final-20261205/micro-mixed-candidate-4.log",
+            "sha256": "2c1b8aaab1686372a05f7410bc7e9fe7b8a17b9e7a6b29c9dd1a522c81acf8fe"
+          },
+          {
+            "path": "F:/xlang-validation/xrt-default-error-final-20261205/micro-mixed-candidate-7.log",
+            "sha256": "097501d9e45fdc1e143eb0e9af4245223c70d3fc655f440677adbce9f8d294ff"
+          }
+        ]
+      },
+      "change": {
+        "defaultEmpty": 0.033259,
+        "defaultPopulated": 0.038249,
+        "boundEmpty": 0.021583,
+        "boundPopulated": 0.025863,
+        "defaultSwap": 0.03813,
+        "boundSwap": -0.006842
+      }
+    }
+  },
+  "xge": {
+    "jit": {
+      "baseline": {
+        "nsPerCall": {
+          "batchC": 3.61875,
+          "viewC": 112.586719,
+          "checkedC": 187.949219,
+          "xlang": 32.017969,
+          "xlangToCheckedC": 0.175494,
+          "xlangToBatchC": 8.807833
+        },
+        "cyclesPerCall": {
+          "batchC": 12.652227,
+          "viewC": 393.158828,
+          "checkedC": 653.573594,
+          "xlang": 111.613633,
+          "xlangToCheckedC": 0.17576,
+          "xlangToBatchC": 8.78872
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-jit-baseline-00.log",
+              "sha256": "011c017ced82cefbe07cd87144d27ca387389c4a848069b98f5f649d8f9eb49a"
+            },
+            "nsPerCall": {
+              "batchC": 3.6125,
+              "viewC": 108.995312,
+              "checkedC": 181.425,
+              "xlang": 31.653125,
+              "xlangToCheckedC": 0.175161,
+              "xlangToBatchC": 8.750578
+            },
+            "cyclesPerCall": {
+              "batchC": 12.628984,
+              "viewC": 380.617891,
+              "checkedC": 633.083555,
+              "xlang": 110.584141,
+              "xlangToCheckedC": 0.17526,
+              "xlangToBatchC": 8.745069
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-jit-baseline-03.log",
+              "sha256": "9a13fcaf8e2c51000da5640142e8bb99d7bc0ccda48033a06098b428aee94a78"
+            },
+            "nsPerCall": {
+              "batchC": 3.614063,
+              "viewC": 114.449219,
+              "checkedC": 183.021875,
+              "xlang": 32.06875,
+              "xlangToCheckedC": 0.177059,
+              "xlangToBatchC": 8.873324
+            },
+            "cyclesPerCall": {
+              "batchC": 12.633359,
+              "viewC": 395.844805,
+              "checkedC": 638.080078,
+              "xlang": 112.028164,
+              "xlangToCheckedC": 0.177227,
+              "xlangToBatchC": 8.866687
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-jit-baseline-05.log",
+              "sha256": "87cad990cb0a1050827c01abd98f8b03d66f14f564ea750e84fa47cdf26ed0bb"
+            },
+            "nsPerCall": {
+              "batchC": 3.613281,
+              "viewC": 106.404687,
+              "checkedC": 180.063281,
+              "xlang": 31.785156,
+              "xlangToCheckedC": 0.176133,
+              "xlangToBatchC": 8.800563
+            },
+            "cyclesPerCall": {
+              "batchC": 12.635273,
+              "viewC": 371.692891,
+              "checkedC": 628.512227,
+              "xlang": 110.932773,
+              "xlangToCheckedC": 0.176053,
+              "xlangToBatchC": 8.772284
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-jit-baseline-06.log",
+              "sha256": "934e18296a51e8e23d6f79efff61488f4ac060c1df8f924f60c550ef8e01f273"
+            },
+            "nsPerCall": {
+              "batchC": 3.614844,
+              "viewC": 107.603906,
+              "checkedC": 183.819531,
+              "xlang": 31.721094,
+              "xlangToCheckedC": 0.173271,
+              "xlangToBatchC": 8.753784
+            },
+            "cyclesPerCall": {
+              "batchC": 12.638281,
+              "viewC": 375.802383,
+              "checkedC": 641.151328,
+              "xlang": 110.803164,
+              "xlangToCheckedC": 0.173554,
+              "xlangToBatchC": 8.745895
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-jit-baseline-08.log",
+              "sha256": "2065373e4b028d67d213b5562cb7910df653cf714f0024a746503cba537ad71f"
+            },
+            "nsPerCall": {
+              "batchC": 3.747656,
+              "viewC": 146.550781,
+              "checkedC": 229.75,
+              "xlang": 38.039844,
+              "xlangToCheckedC": 0.162894,
+              "xlangToBatchC": 9.450573
+            },
+            "cyclesPerCall": {
+              "batchC": 13.105313,
+              "viewC": 496.910039,
+              "checkedC": 794.738164,
+              "xlang": 132.198555,
+              "xlangToCheckedC": 0.162243,
+              "xlangToBatchC": 9.367752
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-jit-baseline-11.log",
+              "sha256": "602eb1f224dfebf4ba1dbc259bdb060e73520bb0fe6e9883ce91abde86384f01"
+            },
+            "nsPerCall": {
+              "batchC": 5.132031,
+              "viewC": 171.271094,
+              "checkedC": 254.882031,
+              "xlang": 49.226562,
+              "xlangToCheckedC": 0.183418,
+              "xlangToBatchC": 9.385461
+            },
+            "cyclesPerCall": {
+              "batchC": 17.956367,
+              "viewC": 576.720156,
+              "checkedC": 839.425781,
+              "xlang": 162.097578,
+              "xlangToCheckedC": 0.186763,
+              "xlangToBatchC": 8.954948
+            }
+          }
+        ]
+      },
+      "candidate": {
+        "nsPerCall": {
+          "batchC": 6.010937,
+          "viewC": 163.432813,
+          "checkedC": 251.329687,
+          "xlang": 42.925,
+          "xlangToCheckedC": 0.1661,
+          "xlangToBatchC": 7.632958
+        },
+        "cyclesPerCall": {
+          "batchC": 19.936602,
+          "viewC": 532.421641,
+          "checkedC": 851.705859,
+          "xlang": 142.934531,
+          "xlangToCheckedC": 0.168504,
+          "xlangToBatchC": 7.609487
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-jit-candidate-01.log",
+              "sha256": "4e7477bc3bfb994e9a50a382104fd974d2f2ceb7f2c3a99b52d0eedad5bc3364"
+            },
+            "nsPerCall": {
+              "batchC": 6.399219,
+              "viewC": 166.240625,
+              "checkedC": 234.989844,
+              "xlang": 40.11875,
+              "xlangToCheckedC": 0.1823,
+              "xlangToBatchC": 7.917218
+            },
+            "cyclesPerCall": {
+              "batchC": 22.375391,
+              "viewC": 534.733555,
+              "checkedC": 762.746797,
+              "xlang": 138.53082,
+              "xlangToCheckedC": 0.177053,
+              "xlangToBatchC": 7.563433
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-jit-candidate-02.log",
+              "sha256": "cfcf23886d87f13785d98ef64656c83a03189c2842f93c866e7c6c38bc790dc3"
+            },
+            "nsPerCall": {
+              "batchC": 3.616406,
+              "viewC": 108.073437,
+              "checkedC": 182.959375,
+              "xlang": 27.573438,
+              "xlangToCheckedC": 0.150519,
+              "xlangToBatchC": 7.625029
+            },
+            "cyclesPerCall": {
+              "batchC": 12.641562,
+              "viewC": 377.43207,
+              "checkedC": 638.930742,
+              "xlang": 96.314805,
+              "xlangToCheckedC": 0.150564,
+              "xlangToBatchC": 7.620072
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-jit-candidate-04.log",
+              "sha256": "e92816ffd818392ea62961350715dddfd585704a8c01760e0a86494ba0f2f4c4"
+            },
+            "nsPerCall": {
+              "batchC": 3.775781,
+              "viewC": 109.1375,
+              "checkedC": 168.757031,
+              "xlang": 27.9125,
+              "xlangToCheckedC": 0.168955,
+              "xlangToBatchC": 7.485889
+            },
+            "cyclesPerCall": {
+              "batchC": 13.198281,
+              "viewC": 381.250898,
+              "checkedC": 587.863828,
+              "xlang": 97.249141,
+              "xlangToCheckedC": 0.167506,
+              "xlangToBatchC": 7.486553
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-jit-candidate-07.log",
+              "sha256": "73ae2e6fd45d0bf7eeba52ded1235e47f606c3ab945ef1e3a4f87d29a4642a49"
+            },
+            "nsPerCall": {
+              "batchC": 6.742969,
+              "viewC": 205.182031,
+              "checkedC": 343.660937,
+              "xlang": 55.576563,
+              "xlangToCheckedC": 0.165093,
+              "xlangToBatchC": 9.25579
+            },
+            "cyclesPerCall": {
+              "batchC": 23.023438,
+              "viewC": 648.987773,
+              "checkedC": 1049.816523,
+              "xlang": 178.533906,
+              "xlangToCheckedC": 0.170175,
+              "xlangToBatchC": 7.812052
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-jit-candidate-09.log",
+              "sha256": "47274e226f69800a1c48808a1d329563b595dd19e28279c1302097f1b31de89b"
+            },
+            "nsPerCall": {
+              "batchC": 6.50625,
+              "viewC": 209.805469,
+              "checkedC": 324.798437,
+              "xlang": 56.49375,
+              "xlangToCheckedC": 0.168379,
+              "xlangToBatchC": 9.110121
+            },
+            "cyclesPerCall": {
+              "batchC": 22.645273,
+              "viewC": 639.487461,
+              "checkedC": 959.0875,
+              "xlang": 172.27957,
+              "xlangToCheckedC": 0.180818,
+              "xlangToBatchC": 7.697921
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-jit-candidate-10.log",
+              "sha256": "d37ae81fa08375091f3502a6ac783a80b42f4215ff824f1715da16671485aa9c"
+            },
+            "nsPerCall": {
+              "batchC": 6.924219,
+              "viewC": 157.615625,
+              "checkedC": 257.59375,
+              "xlang": 46.889062,
+              "xlangToCheckedC": 0.196893,
+              "xlangToBatchC": 6.778123
+            },
+            "cyclesPerCall": {
+              "batchC": 23.390664,
+              "viewC": 538.225078,
+              "checkedC": 851.705859,
+              "xlang": 149.891055,
+              "xlangToCheckedC": 0.181939,
+              "xlangToBatchC": 6.864532
+            }
+          }
+        ]
+      },
+      "cyclesPerCallChange": {
+        "batchC": 0.575739,
+        "viewC": 0.354215,
+        "checkedC": 0.303152,
+        "xlang": 0.280619,
+        "xlangToCheckedC": -0.041284,
+        "xlangToBatchC": -0.134176
+      },
+      "nsPerCallChange": {
+        "batchC": 0.661053,
+        "viewC": 0.451617,
+        "checkedC": 0.337221,
+        "xlang": 0.340653,
+        "xlangToCheckedC": -0.053529,
+        "xlangToBatchC": -0.13339
+      }
+    },
+    "dynamic": {
+      "baseline": {
+        "nsPerCall": {
+          "batchC": 6.060156,
+          "viewC": 319.628906,
+          "checkedC": 466.434375,
+          "xlang": 71.682812,
+          "xlangToCheckedC": 0.146968,
+          "xlangToBatchC": 12.265457
+        },
+        "cyclesPerCall": {
+          "batchC": 20.899922,
+          "viewC": 1011.148906,
+          "checkedC": 1469.779063,
+          "xlang": 240.245469,
+          "xlangToCheckedC": 0.15776,
+          "xlangToBatchC": 11.690033
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-dynamic-baseline-00.log",
+              "sha256": "00d6d665e68523a7c8f6a9fe54ba963c9822ec37a4f729005b9fcfc298cf640d"
+            },
+            "nsPerCall": {
+              "batchC": 6.673438,
+              "viewC": 379.148438,
+              "checkedC": 499.526563,
+              "xlang": 80.270313,
+              "xlangToCheckedC": 0.170722,
+              "xlangToBatchC": 12.766153
+            },
+            "cyclesPerCall": {
+              "batchC": 22.162656,
+              "viewC": 1086.026484,
+              "checkedC": 1545.538477,
+              "xlang": 260.51457,
+              "xlangToCheckedC": 0.166225,
+              "xlangToBatchC": 11.592005
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-dynamic-baseline-03.log",
+              "sha256": "cabd858c800f1d742c7b3fdecb28728aa8651b5e7d381ef7a64c7dee4f947167"
+            },
+            "nsPerCall": {
+              "batchC": 4.575,
+              "viewC": 254.417969,
+              "checkedC": 368.069531,
+              "xlang": 56.877344,
+              "xlangToCheckedC": 0.150328,
+              "xlangToBatchC": 11.951033
+            },
+            "cyclesPerCall": {
+              "batchC": 16.02043,
+              "viewC": 869.015547,
+              "checkedC": 1239.744023,
+              "xlang": 194.630078,
+              "xlangToCheckedC": 0.155015,
+              "xlangToBatchC": 11.602655
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-dynamic-baseline-05.log",
+              "sha256": "e80261e2cde8e9d59c7940483d5339c53c018bcbce3d24f1f3f6cfbf6a027402"
+            },
+            "nsPerCall": {
+              "batchC": 6.50625,
+              "viewC": 389.704687,
+              "checkedC": 560.54375,
+              "xlang": 86.385156,
+              "xlangToCheckedC": 0.143055,
+              "xlangToBatchC": 12.672389
+            },
+            "cyclesPerCall": {
+              "batchC": 21.771367,
+              "viewC": 1080.175469,
+              "checkedC": 1564.759492,
+              "xlang": 257.548047,
+              "xlangToCheckedC": 0.160362,
+              "xlangToBatchC": 11.609773
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-dynamic-baseline-06.log",
+              "sha256": "7dabbb9bb2a658013ddc0b46cdfa0c95b120a280904482e17c55e419e5be452b"
+            },
+            "nsPerCall": {
+              "batchC": 6.653906,
+              "viewC": 370.140625,
+              "checkedC": 672.5125,
+              "xlang": 96.246094,
+              "xlangToCheckedC": 0.172083,
+              "xlangToBatchC": 13.845939
+            },
+            "cyclesPerCall": {
+              "batchC": 23.246289,
+              "viewC": 1094.785508,
+              "checkedC": 1649.716523,
+              "xlang": 278.805625,
+              "xlangToCheckedC": 0.168154,
+              "xlangToBatchC": 12.116882
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-dynamic-baseline-08.log",
+              "sha256": "61938ece600d43dda55d55aa81dddf72d0a4d6ac64a144a4c0dd188e19328890"
+            },
+            "nsPerCall": {
+              "batchC": 3.904688,
+              "viewC": 270.407031,
+              "checkedC": 370.729688,
+              "xlang": 52.182812,
+              "xlangToCheckedC": 0.135457,
+              "xlangToBatchC": 11.338666
+            },
+            "cyclesPerCall": {
+              "batchC": 13.627852,
+              "viewC": 872.869375,
+              "checkedC": 1253.587617,
+              "xlang": 182.264687,
+              "xlangToCheckedC": 0.146573,
+              "xlangToBatchC": 11.398963
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-dynamic-baseline-11.log",
+              "sha256": "bfb10118656a05709a50b55bd707acb4697309e22d4ab79047508580bc15474f"
+            },
+            "nsPerCall": {
+              "batchC": 4.135156,
+              "viewC": 237.875781,
+              "checkedC": 360.85625,
+              "xlang": 47.096875,
+              "xlangToCheckedC": 0.140095,
+              "xlangToBatchC": 12.053634
+            },
+            "cyclesPerCall": {
+              "batchC": 14.461562,
+              "viewC": 817.391367,
+              "checkedC": 1234.23125,
+              "xlang": 163.396133,
+              "xlangToCheckedC": 0.142908,
+              "xlangToBatchC": 11.873866
+            }
+          }
+        ],
+        "executable": {
+          "path": "F:/xlang-validation/xge-checked-read-bool-20261205/paint-dynamic-candidate.exe",
+          "sha256": "3420dd584cb3544cfc74c9a164d558397f44058fea53e49afb49f8c773b2dbfa"
+        },
+        "generatedC": {
+          "path": "F:/xlang-validation/xge-checked-read-bool-20261205/paint-dynamic-candidate.temps/module.c",
+          "sha256": "51bcf6cd363549653ad792d7787ff2f346cddf42331a5a065e0e557443a3af7f"
+        }
+      },
+      "candidate": {
+        "nsPerCall": {
+          "batchC": 6.379687,
+          "viewC": 300.191406,
+          "checkedC": 391.176562,
+          "xlang": 64.882031,
+          "xlangToCheckedC": 0.156959,
+          "xlangToBatchC": 10.977805
+        },
+        "cyclesPerCall": {
+          "batchC": 21.18293,
+          "viewC": 963.685625,
+          "checkedC": 1299.843945,
+          "xlang": 203.859414,
+          "xlangToCheckedC": 0.158017,
+          "xlangToBatchC": 10.882676
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-dynamic-candidate-01.log",
+              "sha256": "2cfb4c8a1850df79fc4dd4c3f928e7dbbc62a314c8597605cdf6643b9fa7c292"
+            },
+            "nsPerCall": {
+              "batchC": 6.527344,
+              "viewC": 361.720312,
+              "checkedC": 448.503906,
+              "xlang": 72.760938,
+              "xlangToCheckedC": 0.16203,
+              "xlangToBatchC": 10.885774
+            },
+            "cyclesPerCall": {
+              "batchC": 21.750312,
+              "viewC": 1048.349258,
+              "checkedC": 1450.523594,
+              "xlang": 239.085273,
+              "xlangToCheckedC": 0.166297,
+              "xlangToBatchC": 10.796719
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-dynamic-candidate-02.log",
+              "sha256": "2ac4767d777e5e3335fa96cf16c91ca1dffb9de2a22d9cb8f5deeeda348e46e1"
+            },
+            "nsPerCall": {
+              "batchC": 6.471094,
+              "viewC": 298.308594,
+              "checkedC": 424.688281,
+              "xlang": 75.723437,
+              "xlangToCheckedC": 0.186926,
+              "xlangToBatchC": 12.336718
+            },
+            "cyclesPerCall": {
+              "batchC": 22.340664,
+              "viewC": 982.359492,
+              "checkedC": 1343.247227,
+              "xlang": 224.303516,
+              "xlangToCheckedC": 0.169419,
+              "xlangToBatchC": 10.24433
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-dynamic-candidate-04.log",
+              "sha256": "1053eb5da8b075045f9e6a5937427e7a4aa7d2479ac22dec3c4094cbf7629824"
+            },
+            "nsPerCall": {
+              "batchC": 6.847656,
+              "viewC": 564.764844,
+              "checkedC": 543.055469,
+              "xlang": 98.075,
+              "xlangToCheckedC": 0.149861,
+              "xlangToBatchC": 9.842347
+            },
+            "cyclesPerCall": {
+              "batchC": 22.667695,
+              "viewC": 1106.010117,
+              "checkedC": 1558.815234,
+              "xlang": 248.980977,
+              "xlangToCheckedC": 0.159607,
+              "xlangToBatchC": 10.79811
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-dynamic-candidate-07.log",
+              "sha256": "10b57c557659585bb6cb00d8353ee77279c018e7e757fee20cb3c6ea30667094"
+            },
+            "nsPerCall": {
+              "batchC": 6.353906,
+              "viewC": 302.063281,
+              "checkedC": 404.910938,
+              "xlang": 70.05,
+              "xlangToCheckedC": 0.149507,
+              "xlangToBatchC": 11.253307
+            },
+            "cyclesPerCall": {
+              "batchC": 21.028711,
+              "viewC": 995.777617,
+              "checkedC": 1351.995859,
+              "xlang": 216.050352,
+              "xlangToCheckedC": 0.161396,
+              "xlangToBatchC": 11.286507
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-dynamic-candidate-09.log",
+              "sha256": "888e7752ee6cad1dd61634b96ee6aec2fbd0b7ba562f1d75141a46915c89520c"
+            },
+            "nsPerCall": {
+              "batchC": 4.273438,
+              "viewC": 216.800781,
+              "checkedC": 301.860156,
+              "xlang": 42.7,
+              "xlangToCheckedC": 0.14345,
+              "xlangToBatchC": 10.325951
+            },
+            "cyclesPerCall": {
+              "batchC": 14.191133,
+              "viewC": 753.466055,
+              "checkedC": 1042.921797,
+              "xlang": 148.346953,
+              "xlangToCheckedC": 0.143741,
+              "xlangToBatchC": 10.634509
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-dynamic-candidate-10.log",
+              "sha256": "ee905f5332df0735f69b8cdb666ca6715d472d0b234c07fa57378a84d1e2a62f"
+            },
+            "nsPerCall": {
+              "batchC": 3.75625,
+              "viewC": 223.425,
+              "checkedC": 312.863281,
+              "xlang": 43.451563,
+              "xlangToCheckedC": 0.14948,
+              "xlangToBatchC": 10.977805
+            },
+            "cyclesPerCall": {
+              "batchC": 13.077695,
+              "viewC": 768.118203,
+              "checkedC": 1085.181836,
+              "xlang": 151.744687,
+              "xlangToCheckedC": 0.148365,
+              "xlangToBatchC": 10.93029
+            }
+          }
+        ],
+        "executable": {
+          "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-dynamic-candidate.exe",
+          "sha256": "019d3c99d2f29219c3f11ec44fcd238ba928c666576ac40eb23e72a2ecb8fb32"
+        },
+        "generatedC": {
+          "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-dynamic-candidate.temps/module.c",
+          "sha256": "51bcf6cd363549653ad792d7787ff2f346cddf42331a5a065e0e557443a3af7f"
+        }
+      },
+      "cyclesPerCallChange": {
+        "batchC": 0.013541,
+        "viewC": -0.04694,
+        "checkedC": -0.115619,
+        "xlang": -0.151454,
+        "xlangToCheckedC": 0.001629,
+        "xlangToBatchC": -0.069064
+      },
+      "nsPerCallChange": {
+        "batchC": 0.052727,
+        "viewC": -0.060813,
+        "checkedC": -0.161347,
+        "xlang": -0.094873,
+        "xlangToCheckedC": 0.067981,
+        "xlangToBatchC": -0.104982
+      }
+    },
+    "static": {
+      "baseline": {
+        "nsPerCall": {
+          "batchC": 4.563281,
+          "viewC": 358.703906,
+          "checkedC": 514.064844,
+          "xlang": 6.732812,
+          "xlangToCheckedC": 0.012477,
+          "xlangToBatchC": 1.488993
+        },
+        "cyclesPerCall": {
+          "batchC": 15.738242,
+          "viewC": 1099.255664,
+          "checkedC": 1553.569063,
+          "xlang": 22.53207,
+          "xlangToCheckedC": 0.014461,
+          "xlangToBatchC": 1.411901
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-static-baseline-00.log",
+              "sha256": "1de4b2673ac1146668ea0002016c5c7c4773f5ebadc037143eacf3b1c39e96dc"
+            },
+            "nsPerCall": {
+              "batchC": 3.353125,
+              "viewC": 214.942969,
+              "checkedC": 324.717188,
+              "xlang": 3.81875,
+              "xlangToCheckedC": 0.011565,
+              "xlangToBatchC": 1.274821
+            },
+            "cyclesPerCall": {
+              "batchC": 11.224063,
+              "viewC": 744.858516,
+              "checkedC": 1121.606172,
+              "xlang": 13.37082,
+              "xlangToCheckedC": 0.011705,
+              "xlangToBatchC": 1.273755
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-static-baseline-03.log",
+              "sha256": "4f3429a68dd8fcf0213a56d04c95e7109e8a9218e398b41e795b58a8edee6bb8"
+            },
+            "nsPerCall": {
+              "batchC": 4.952344,
+              "viewC": 351.589063,
+              "checkedC": 440.863281,
+              "xlang": 6.286719,
+              "xlangToCheckedC": 0.011283,
+              "xlangToBatchC": 1.31781
+            },
+            "cyclesPerCall": {
+              "batchC": 15.934844,
+              "viewC": 1052.895703,
+              "checkedC": 1431.807344,
+              "xlang": 21.276992,
+              "xlangToCheckedC": 0.013776,
+              "xlangToBatchC": 1.42711
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-static-baseline-05.log",
+              "sha256": "485bf5cf94aaa224f605414c7dfa84693e8992115fbb381e21ea4ca9e443a332"
+            },
+            "nsPerCall": {
+              "batchC": 5.760156,
+              "viewC": 399.173437,
+              "checkedC": 810.465625,
+              "xlang": 8.091406,
+              "xlangToCheckedC": 0.011185,
+              "xlangToBatchC": 1.442954
+            },
+            "cyclesPerCall": {
+              "batchC": 17.174883,
+              "viewC": 1139.86168,
+              "checkedC": 1633.498125,
+              "xlang": 23.387109,
+              "xlangToCheckedC": 0.014559,
+              "xlangToBatchC": 1.377154
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-static-baseline-06.log",
+              "sha256": "e2e4f430af47c5042a0a8d5620a848d24c802d3a82c980615b1e4750fc5c4d1c"
+            },
+            "nsPerCall": {
+              "batchC": 4.115625,
+              "viewC": 374.689844,
+              "checkedC": 539.034375,
+              "xlang": 7.400781,
+              "xlangToCheckedC": 0.012357,
+              "xlangToBatchC": 1.537631
+            },
+            "cyclesPerCall": {
+              "batchC": 14.365859,
+              "viewC": 1104.326562,
+              "checkedC": 1595.260352,
+              "xlang": 21.444336,
+              "xlangToCheckedC": 0.014029,
+              "xlangToBatchC": 1.426879
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-static-baseline-08.log",
+              "sha256": "d9c5c742d3995c42f58d6ed98b84a9223d51f64d1f9fe01e1a51bfdfe7e47539"
+            },
+            "nsPerCall": {
+              "batchC": 5.722656,
+              "viewC": 474.321094,
+              "checkedC": 578.714062,
+              "xlang": 9.366406,
+              "xlangToCheckedC": 0.013419,
+              "xlangToBatchC": 1.500423
+            },
+            "cyclesPerCall": {
+              "batchC": 17.838516,
+              "viewC": 1149.771602,
+              "checkedC": 1612.142383,
+              "xlang": 23.915391,
+              "xlangToCheckedC": 0.015321,
+              "xlangToBatchC": 1.443237
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-static-baseline-11.log",
+              "sha256": "a1d83c638eece61290a7202e4a9dbda6084c8171625c4aa445bd54fc58c91a32"
+            },
+            "nsPerCall": {
+              "batchC": 4.392969,
+              "viewC": 316.511719,
+              "checkedC": 419.457031,
+              "xlang": 6.732812,
+              "xlangToCheckedC": 0.01592,
+              "xlangToBatchC": 1.632245
+            },
+            "cyclesPerCall": {
+              "batchC": 15.399453,
+              "viewC": 1014.476367,
+              "checkedC": 1397.553008,
+              "xlang": 22.947422,
+              "xlangToCheckedC": 0.015865,
+              "xlangToBatchC": 1.552019
+            }
+          }
+        ],
+        "executable": {
+          "path": "F:/xlang-validation/xge-checked-read-bool-20261205/paint-static-candidate.exe",
+          "sha256": "47ac64875c28aeb0acbe245d534e923e642ccfbfbebdf344d02bd60262164073"
+        },
+        "generatedC": {
+          "path": "F:/xlang-validation/xge-checked-read-bool-20261205/paint-static-candidate.temps/module.c",
+          "sha256": "02f266e0215305fb7c449b62e9386690975935247e722e858b0a82217ac631da"
+        }
+      },
+      "candidate": {
+        "nsPerCall": {
+          "batchC": 4.575781,
+          "viewC": 356.992188,
+          "checkedC": 484.691406,
+          "xlang": 6.553125,
+          "xlangToCheckedC": 0.012543,
+          "xlangToBatchC": 1.425037
+        },
+        "cyclesPerCall": {
+          "batchC": 15.77625,
+          "viewC": 1079.450586,
+          "checkedC": 1442.51625,
+          "xlang": 21.713125,
+          "xlangToCheckedC": 0.014683,
+          "xlangToBatchC": 1.349329
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-static-candidate-01.log",
+              "sha256": "921c440efb8cdb318bb2004e937724bcc2f9c70654d085d66dd63cd5e46af913"
+            },
+            "nsPerCall": {
+              "batchC": 3.649219,
+              "viewC": 232.221094,
+              "checkedC": 334.989844,
+              "xlang": 3.7625,
+              "xlangToCheckedC": 0.011411,
+              "xlangToBatchC": 0.963162
+            },
+            "cyclesPerCall": {
+              "batchC": 12.639922,
+              "viewC": 799.215977,
+              "checkedC": 1102.674453,
+              "xlang": 13.103398,
+              "xlangToCheckedC": 0.011851,
+              "xlangToBatchC": 0.968947
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-static-candidate-02.log",
+              "sha256": "8bd9ab456be22664bbf74179b75f33d00e826b3bdfce8e24a22a055eb36f9499"
+            },
+            "nsPerCall": {
+              "batchC": 3.435938,
+              "viewC": 246.042969,
+              "checkedC": 332.853125,
+              "xlang": 3.751562,
+              "xlangToCheckedC": 0.011652,
+              "xlangToBatchC": 1.238494
+            },
+            "cyclesPerCall": {
+              "batchC": 12.015117,
+              "viewC": 801.480039,
+              "checkedC": 1133.777695,
+              "xlang": 12.596445,
+              "xlangToCheckedC": 0.012159,
+              "xlangToBatchC": 1.24005
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-static-candidate-04.log",
+              "sha256": "c16122579bf87bcc0f0506ef9df68211811857e56f00a361440cb628aa8a7461"
+            },
+            "nsPerCall": {
+              "batchC": 4.763281,
+              "viewC": 363.779688,
+              "checkedC": 484.691406,
+              "xlang": 6.794531,
+              "xlangToCheckedC": 0.011811,
+              "xlangToBatchC": 1.439725
+            },
+            "cyclesPerCall": {
+              "batchC": 15.718828,
+              "viewC": 1055.824766,
+              "checkedC": 1400.652969,
+              "xlang": 21.830977,
+              "xlangToCheckedC": 0.014716,
+              "xlangToBatchC": 1.274853
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-static-candidate-07.log",
+              "sha256": "4c04f3a59f70346c5477300948ff98a32596cee17fb3a288c0f7e65e4bd8a0fe"
+            },
+            "nsPerCall": {
+              "batchC": 4.575,
+              "viewC": 385.6,
+              "checkedC": 536.409375,
+              "xlang": 7.2,
+              "xlangToCheckedC": 0.014471,
+              "xlangToBatchC": 1.63582
+            },
+            "cyclesPerCall": {
+              "batchC": 16.009219,
+              "viewC": 1098.264727,
+              "checkedC": 1532.694297,
+              "xlang": 23.009766,
+              "xlangToCheckedC": 0.014991,
+              "xlangToBatchC": 1.457962
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-static-candidate-09.log",
+              "sha256": "939bc6c13bc449a22329cc25b991be5e110ba9f414be82ad5c10a8113c66094b"
+            },
+            "nsPerCall": {
+              "batchC": 4.914844,
+              "viewC": 457.789844,
+              "checkedC": 558.799219,
+              "xlang": 6.800781,
+              "xlangToCheckedC": 0.013657,
+              "xlangToBatchC": 1.402407
+            },
+            "cyclesPerCall": {
+              "batchC": 16.740117,
+              "viewC": 1113.312812,
+              "checkedC": 1506.205859,
+              "xlang": 21.826875,
+              "xlangToCheckedC": 0.015266,
+              "xlangToBatchC": 1.399937
+            }
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-static-candidate-10.log",
+              "sha256": "07d68d18a0aadb73505e3c4ed95dbcd45f36a4b2c4944cd1af1f83ab590c43fc"
+            },
+            "nsPerCall": {
+              "batchC": 4.827344,
+              "viewC": 416.328906,
+              "checkedC": 583.333594,
+              "xlang": 7.264844,
+              "xlangToCheckedC": 0.013572,
+              "xlangToBatchC": 1.514528
+            },
+            "cyclesPerCall": {
+              "batchC": 16.58918,
+              "viewC": 1147.191719,
+              "checkedC": 1571.837969,
+              "xlang": 24.239414,
+              "xlangToCheckedC": 0.015228,
+              "xlangToBatchC": 1.353675
+            }
+          }
+        ],
+        "executable": {
+          "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-static-candidate.exe",
+          "sha256": "462d76c1abeae75916e4f9fdae979b876f1c97d6c6f15cc8689c02115e46f824"
+        },
+        "generatedC": {
+          "path": "F:/xlang-validation/xrt-default-error-final-20261205/paint-static-candidate.temps/module.c",
+          "sha256": "02f266e0215305fb7c449b62e9386690975935247e722e858b0a82217ac631da"
+        }
+      },
+      "cyclesPerCallChange": {
+        "batchC": 0.002415,
+        "viewC": -0.018017,
+        "checkedC": -0.071482,
+        "xlang": -0.036346,
+        "xlangToCheckedC": 0.015352,
+        "xlangToBatchC": -0.044318
+      },
+      "nsPerCallChange": {
+        "batchC": 0.002739,
+        "viewC": -0.004772,
+        "checkedC": -0.05714,
+        "xlang": -0.026688,
+        "xlangToCheckedC": 0.00529,
+        "xlangToBatchC": -0.042953
+      }
+    }
+  },
+  "checks": {
+    "windows-suite": {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/windows-suite.log",
+      "sha256": "f5624b856b7224a8c692eb46ffd8e98dc1921fa055ceb96a84376d7acd2649f1"
+    },
+    "linux-suite": {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/linux-suite.log",
+      "sha256": "97693df80f2e54b90086128395ebe3e95ec2dc967fe6b2502e629bcd027cadea"
+    },
+    "header-probe": {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/header-probe.log",
+      "sha256": "cd88d9ee1fda43a0ed0af7b1406f29a127bdcaa199fce2f8ce137491028f399f"
+    },
+    "fiber-gcc": {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/fiber-gcc.log",
+      "sha256": "1cc20b28877a68d873f884263f5e7754c1fac3485ff27a0d0cadf93ba9eeb72b"
+    },
+    "fiber-tcc": {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/fiber-tcc.log",
+      "sha256": "1cc20b28877a68d873f884263f5e7754c1fac3485ff27a0d0cadf93ba9eeb72b"
+    },
+    "fiber-gcc-fail": {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/fiber-gcc-fail.log",
+      "sha256": "4d287a4d73d94cea0dd612ddae85bea6566b337470be597148c61e1f4cf4a32e"
+    },
+    "fiber-tcc-fail": {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/fiber-tcc-fail.log",
+      "sha256": "4d287a4d73d94cea0dd612ddae85bea6566b337470be597148c61e1f4cf4a32e"
+    },
+    "forward-jit": {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/forward-jit.log",
+      "sha256": "bb52c11f098fd9ea2ebf345edb27ca0766117ce55b32fb028d0e5068b1850213"
+    },
+    "forward-dynamic": {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/forward-dynamic.log",
+      "sha256": "9dd1b9922a2ed93bcefcdf055a290bf311bfe426f5516b53cf46eae7b272c1e3"
+    },
+    "xge-jit": {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/xge-jit.log",
+      "sha256": "503c140e2745434bdb2638649b9fd6559089942efc89d327d41e5ad31d8e54dd"
+    },
+    "xge-static": {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/xge-static.log",
+      "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+    },
+    "xge-dynamic": {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/xge-dynamic.log",
+      "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+    }
+  },
+  "reproduction": [
+    {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/validate_default_error.py",
+      "sha256": "9c71f09200855c02e00b4d41b4115ba920600009ed7b6207278f7d4fd096880c"
+    },
+    {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/fiber_diagnostics.c",
+      "sha256": "bd25c81d22ca791db47a055f0b14629ce5ceea441023f99d8528d6d61f43a5ce"
+    },
+    {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/error_slot_cycles.c",
+      "sha256": "c7da1ee0f5d528662a56a9f101d89ebf54ea9625db2c3c84332c4953e2e16b43"
+    },
+    {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/report_default_error.py",
+      "sha256": "59e961fc0510ef03924e465f1edf1a0a984f0fb64fac9fabefcd40db759a5589"
+    },
+    {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/apply_default_error.py",
+      "sha256": "a91ecc53d6b8d1c7ff954a65cc77d02106ba00dc1d70854eb520af5db2360ad4"
+    },
+    {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/driver.rsp",
+      "sha256": "7bba64be73e7dda27f8785d8fc42beeb079096d6b8ed464bff444028253cde56"
+    },
+    {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/affinity.json",
+      "sha256": "27c8f8d8667d7b61108069dda8d9fc082944cd0f7db989b34cecc90790c2e4e4"
+    },
+    {
+      "path": "F:/xlang-validation/xrt-default-error-final-20261205/candidate/xrt_without_active_scope.o",
+      "sha256": "af1c64aac921a0210e3c002f4d9e287f705fce47816ccee80c5d7f80d34e1b25"
+    }
+  ],
+  "measurementFixture": [
+    {
+      "path": "F:/xlang-validation/xge-jit-attribution-20261204/fixture/paint_workload.xl",
+      "sha256": "dbf90cd03a67409cb09fbfd7c6c6063b9cb2e8880e094d971ca361bb4c216688"
+    },
+    {
+      "path": "F:/xlang-validation/xge-jit-attribution-20261204/fixture/perf.c",
+      "sha256": "b0a65070d096e4b283620cd7c3194991ca29f26704c080bd7f19c21a40cd4b26"
+    },
+    {
+      "path": "F:/xlang-validation/xge-jit-attribution-20261204/fixture/perf.h",
+      "sha256": "a2476afced8ec0ac990122e9e8e24c5cf2ddb710061299d23ef7cda7487e3b77"
+    },
+    {
+      "path": "F:/xlang-validation/xge-jit-attribution-20261204/fixture/api.xl",
+      "sha256": "04c05cbdf16eb48f37443ca189b2b8ad3051325cfa59aa0b91d13a4a544a1101"
+    },
+    {
+      "path": "F:/xlang-validation/xge-jit-attribution-20261204/fixture/xlang.package.json",
+      "sha256": "de6a106bfd2d008b1a3cce499bff3ab135812b32e69b18ea59ea8f7ea24886a9"
+    }
+  ],
+  "masterSnapshotGateBeforeBackport": {
+    "exitCode": 1,
+    "diagnostic": "XRT/xlang capability matrix is stale"
+  }
+}
