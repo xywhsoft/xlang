@@ -30,7 +30,8 @@ int xl6XmqttNativeBindV1(const XL6XmqttNativeContract* contract, XL6XmqttNativeR
         contract->writeResultSize != expected.writeResultSize || contract->writePubcompOffset != expected.writePubcompOffset ||
         contract->subscriptionResultSize != expected.subscriptionResultSize || contract->storeConfigSize != expected.storeConfigSize ||
         contract->storeClockOffset != expected.storeClockOffset || contract->storeOutcomeSize != expected.storeOutcomeSize ||
-        contract->storeEndOffset != expected.storeEndOffset ||
+        contract->storeEndOffset != expected.storeEndOffset || contract->dialConfigSize != expected.dialConfigSize ||
+        contract->dialFallbackOffset != expected.dialFallbackOffset || contract->dialMaxAttemptsOffset != expected.dialMaxAttemptsOffset ||
         !contract->headerSha256 || strcmp(contract->headerSha256, expected.headerSha256)) return XL6_XMQTT_HOST_CONTRACT;
 
     if (__atomic_exchange_n(&binding, 1, __ATOMIC_ACQUIRE)) return XL6_XMQTT_HOST_BUSY;

@@ -1,0 +1,752 @@
+{
+  "date": "2026-12-05",
+  "scope": "Plain TCP hostname and prepared-address Dial, composed with volatile, passive Session, and durable Store clients",
+  "previousLayer": {
+    "path": "dev/release-materials/provenance/xrt-xmqtt-durable-tcp-candidate-20261205.json",
+    "sha256": "90c35d38af738e60748d418f93861f3b58fb84f9e0c6c563af8e9c8da15fcdd9"
+  },
+  "sourceCompilerBase": "5e292010ad044c25b7ed8e21377b50e50d1c4c5e",
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "auditedRemoteHead": "a118a9dac3fc36cde3619322b51af80ea1db1e58",
+  "auditedLocalUpstreamHead": "4d5fd5086c1276c7aac822b15d5d139a432ae460",
+  "equalUpstreamGitObjects": {
+    "extlibs/xmqtt": "c881c4714d9fab4f7d4f20c9c652cc5dc0da8672",
+    "single/extlibs/xmqtt.h": "65912d65a1a88d93dcc2534079cac2a5a39d11e2",
+    "single/extlibs/xmqtt_decl.h": "cfd6a36a16905d50766a62a200929b3879e0f6fc"
+  },
+  "upstreamContractAndTestSha256": {
+    "extlibs/xmqtt/include/xmqtt/client_dial.h": "b04878b3605a58cf8090d932bde735fa66a0a04298bc8654ca5a979dff1d8cf7",
+    "extlibs/xmqtt/include/xmqtt/client_session_dial.h": "a6b9e0fd01a0b0676b47f85a0de3af3a43a065571f2068cb5ede20addd26ce65",
+    "extlibs/xmqtt/include/xmqtt/client_store.h": "44fcdaa304027e6fd1c35faf485c5f9c37706f26abee7d1b6983003ad68cf15a",
+    "extlibs/xmqtt/tests/test_client_dial.c": "7cef5e4b42ba6a2617bb80524ee17631eab3ab8931c07178bcf12bbc9d9a6d05",
+    "extlibs/xmqtt/tests/test_client_session_dial.c": "da80e64e1a0cfb046fc9d6cc13ea68b2a9e933e58103e3bc90ed91d041047a2c",
+    "extlibs/xmqtt/tests/test_client_store.c": "fefa94ae8a06193ee825fa22da8a4bcd0dc5728e8fe74032034720ea03bc0abe",
+    "extlibs/xmqtt/tests/single/test_single_xmqtt_client_dial.c": "162b4886417eed58861d791fa541fc0a48c50c610d71768e1ffcd6ca1e2ac4cd",
+    "extlibs/xmqtt/tests/single/test_single_xmqtt_client_session_dial.c": "ec7ec53b22740decac0eed16354d16a054d8f3dfe02cfc0b429973809fd8eb37",
+    "extlibs/xmqtt/tests/single/test_single_xmqtt_client_store.c": "f0a53f8c5fb2482d6af2b0bd91bcdbeebe42168ed4f5881135db0b644bbcf5f9"
+  },
+  "nativeSuiteXrtCoreSha256": "6a0dec7ab0e15f1b0a4f9b6889de9ed7e36cf09684c599ec7e1a6e47ad4622fa",
+  "license": {
+    "path": "lib/bindings/xmqtt/vendor/LICENSE",
+    "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+  },
+  "gitInputSha256": {
+    "docs/xrt-extension-integration.md": "13da9f2d45b4cf2a9a9a6c5e7e63fb248d3c9327678d055255d0434aef57bbc4",
+    "lib/bindings/xmqtt/README.md": "d2d2ad0eba19db8cb15d109a27c64ffb5cc26e9f349bd7d9aafefea2045a646e",
+    "lib/bindings/xmqtt/bench/tcp_dial_reference.c": "56d6987f5dcf35dd3e9bb799cfd0d3b4b6982005fe671e1b607152b509f09000",
+    "lib/bindings/xmqtt/bench/tcp_dial_reference.h": "3eab608d1500cf8b9b32077460155c566c84c38f7360a2f8fce054a7da33e1e5",
+    "lib/bindings/xmqtt/bench/tcp_dial_workload.xl": "b2e779fc4b8599e8b64f905292095e69e25402a2235727fb5c0f8a93cb537d6c",
+    "lib/bindings/xmqtt/hosted/examples/dial_a_loopback_broker.xl": "a39f7cc9f92a290b413bd1a6c5e8f609b642714d7800536f2f3e6bfb67edd3a2",
+    "lib/bindings/xmqtt/hosted/provider.c": "57f65ae019b13a9b6230582b7e0c918abce385b2edd04d6a9cbdc60358bfb444",
+    "lib/bindings/xmqtt/hosted/xmqtt_native_host.h": "9e89a23589c3b47b50db6a1241fad6a14732ede53b621cbb22f5cca243abc38f",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_client.h": "bde11eeb66b261af0add03586d9287a9aa5173d6a60fbf8f447cad08ef7bb7f6",
+    "lib/bindings/xmqtt/native/client.c": "ad7a7f15d7b8d812c869c171328d5eeced86f3f1eb4c752775af815cb9fdb841",
+    "lib/bindings/xmqtt/src/client.xl": "8b31a1c3f93041e511c2e24c08d1946b3c47419ca45780274018966d238e4502",
+    "lib/bindings/xmqtt/test/tcp_client_fault_peer.c": "886b228b6d985d299b253ef72e340afdba57ccbcca1221de4da40fced79b8e60",
+    "lib/bindings/xmqtt/test/tcp_client_fault_peer.h": "52b628ef341499020600631311dd410c2a745564b92e6e2b280965aeee320cbd",
+    "lib/bindings/xmqtt/test/tcp_dial_contract.xl": "309cf7ec7873b9b368189a71a84f233dc2b9fdb92d54efa62ceab01b7270462d",
+    "lib/bindings/xmqtt/test/worker_bind_peer.c": "95f54a27b7c4d21842a7e00fcd0eade9c89913256d83f1bbc734285c8e721810",
+    "tools/check_xmqtt_store_bench.py": "f422761a245ad215251256d7b711f3a1df2aa6ce9b6e787464b9a378c236988d",
+    "tools/check_xmqtt_tcp_client.py": "e5a2b79da2719ed506b6b41288ca3b355c2b4ba6fb496aebc18b81572792b1c8",
+    "tools/stage_xmqtt_native.py": "cb6d1bc1f58a15fe9ac3cefe774e0c6745453ec33059e1e635b1b8f431767778"
+  },
+  "api": {
+    "xmqttClientDialConfigInit": "Client.dialDefaults creates the exact native structure. Only the bool-to-int output-status adaptation is added. Family, both signed millisecond values, and both unsigned limits are directly declared.",
+    "xmqttClientDial": "Client.dial borrows the standard NetResolver during admission, retains its language execution owner through Client destruction, and passes the original hostname view and numeric port.",
+    "xmqttClientDialAddresses": "Client.dialAddresses borrows the checked standard NetAddressList while upstream acquires its own native reference.",
+    "xmqttClientDialSession": "Client.dialSession composes the exact C hostname constructor and the existing passive Session claim.",
+    "xmqttClientDialAddressesSession": "Client.dialAddressesSession composes the prepared-list constructor and preserves the existing QoS replay and exclusive Session lifetime.",
+    "xmqttClientDialStore": "Client.dialStore preserves the recovered state, both native ownership claims, clock and committed OPEN/END semantics while DNS and MQTT share the native setup deadline.",
+    "xmqttClientDialAddressesStore": "Client.dialAddressesStore passes the same immutable address list and exact native Session and Writer. The successful future carries the original commit outcome."
+  },
+  "abi": {
+    "addedPublicNativeFunctions": 7,
+    "nativeApiExports": 127,
+    "providerContractRevision": 4,
+    "sizeAndOffsets": [
+      "sizeof(xmqttclientdialconfig)",
+      "offsetof(xmqttclientdialconfig, FallbackDelay)",
+      "offsetof(xmqttclientdialconfig, MaxAttempts)"
+    ],
+    "bounds": {
+      "maximumAddresses": 64,
+      "maximumHostBytes": 65535
+    },
+    "defaults": {
+      "family": 0,
+      "timeoutMilliseconds": 30000,
+      "fallbackDelayMilliseconds": 250,
+      "maximumAttempts": 8,
+      "hostBytes": 1024
+    },
+    "runtimeDependency": "XRT_MODULE_NET_TCP_DIAL with the existing resolver, endpoint list, stream and Future features"
+  },
+  "verificationScope": [
+    "The managed Dial contract exercises all six constructors on loopback, real injected allocation failure and same-holder retry, an embedded NUL, cancellation after CONNECT, the common setup deadline, exhausted MaxAttempts and a retained Cause.",
+    "The managed test drops the caller's resolver after admission, verifies session QoS 1 DUP replay on another Dial form, and obtains committed durable END after both Store forms. It also verifies invalid Store Dial leaves the journal untouched.",
+    "The ordered fallback fixture stops and joins a separate listener Engine before attempting the closed port. This prevents a socket accepted during asynchronous listener shutdown from making the example race the broker.",
+    "Both platforms qualify auto/dynamic JIT, auto/static/dynamic standalone AOT, and downstream DLL/SO images for both native linkages with physical unload and ABI-contract rejection.",
+    "Independent upstream tests cover both protocol levels, cancellation during a held DNS lookup, separate resolver lifetime and disposal, allocation failure, Session replay, and durable readiness. Any Auth cases in the upstream suite do not constitute language Auth acceptance."
+  ],
+  "benchmark": {
+    "pairedSamplesPerPhase": 8,
+    "warmupExcluded": "No additional timed warm-up sample. Pair order alternates for each kind of Dial.",
+    "scope": "Same provider, same localhost DNS, same one-worker Engine, same two numeric endpoints, the first proven closed, same verified MQTT5 peer. Admission includes Resolver creation or prepared-list construction and calls the factory. Ready includes accept, full CONNECT validation and CONNACK through result projection. Retire measures abort, physical wait and Client destruction. Engine startup, CONNECT setup on the language side, and separate resolver cleanup are outside these phases.",
+    "allocationScope": "Whole resident XRT debug allocator counters over each timing window. The measurements include concurrent work in that instance and do not attribute its allocations to individual calls.",
+    "bridgeCosts": [
+      "Hostname admission checks the language engine and resolver handles, enters their execution scopes and retains/releases one Resolver execution owner. The hostname is passed as a counted view. Original bounded scan and copy in xmqtt/XRT are common to both arms.",
+      "Prepared admission checks the NetAddressList handle. The measured language fixture additionally allocates NetAddress wrappers and the language address array before standard-list construction. The host performs only the standard list constructor's native copy. After admission the binding adds no endpoint or CONNECT payload copy.",
+      "The Client has a language control and a native capsule. Typed ready polling and reclamation take language call scopes, Future ownership bookkeeping and a scalar projection. The outcomes include TCP scheduling and broker I/O and should not be treated as isolated bridge latency.",
+      "Session and Store variants retain their prior measured protections but their Dial composition and callback costs are not isolated by this plain-client benchmark."
+    ],
+    "zeroBridgeOverheadClaim": false
+  },
+  "installedInDefaultRuntime": false,
+  "countsAsCompleteXmqttProduct": false,
+  "remaining": [
+    "TLS, WebSocket, enhanced authentication and their Dial compositions.",
+    "Application ACK/Inbox, automatic reconnect, server and legacy mqtt replacement."
+  ],
+  "platforms": {
+    "win_x64": {
+      "archive": {
+        "path": "build/xmqtt-dial/final/xmqtt-win_x64-tcp-dial-candidate.zip",
+        "sha256": "a118a2a7d641f8c8f506793aa06c7f37621f58a018103fdd714f152ac06cbcac"
+      },
+      "nativeBuild": {
+        "path": "build/xmqtt-dial/final/win-native/build.json",
+        "sha256": "4b0787364768772a0bbcb3e6822739e3c540867a90a3ff201af3a943315d0381"
+      },
+      "providers": {
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "85db2cd3fe62ac5a9e8e4e88c72f2afe4f91b079b2583a17c6afa49d46264a81",
+          "manifestSha256": "40cedd7bbd18ab7ed1315c39d7ae79e694cea6ee43f295d507e83b65d0bc8ec5"
+        },
+        "shared": {
+          "file": "native/xmqtt_native.dll",
+          "sha256": "de6e739e832fb284d97e8455fb47b3a33b511b3b7c9fdb9ea8767a019d150382",
+          "manifestSha256": "88b6faa7f701393a1d2d19d865e1912edca32559103efdd32e7dad1acc083467"
+        }
+      },
+      "nativeTestLogs": {
+        "client_dial": {
+          "path": "build/xmqtt-dial/native-client_dial-win.log",
+          "sha256": "c949da59d202e4d72ee21f39fc3c950b24315cbb0f9d435bb00e598e7ca8744a"
+        },
+        "client_session_dial": {
+          "path": "build/xmqtt-dial/native-client_session_dial-win.log",
+          "sha256": "03b3a082ba783faa44e2324c0b4de8107b9d7452f5859aaf62c2bb3efd78299b"
+        },
+        "client_store": {
+          "path": "build/xmqtt-dial/native-client_store-win.log",
+          "sha256": "de3345e7f5a9e546179dc4ba5e5a2eb344e0ef56c6b9086232a1ac62dc2e590b"
+        }
+      },
+      "nativeTestExecutables": {
+        "client_dial": {
+          "path": "build/xmqtt-dial/native-client_dial-win.exe",
+          "sha256": "ad2f8b5a407ebc075fe462c164350b4289d0e039f80f408c364971768037fb6e"
+        },
+        "client_session_dial": {
+          "path": "build/xmqtt-dial/native-client_session_dial-win.exe",
+          "sha256": "fa224e33eb00cf149e898257752cc6a43cd6f0bbdb31f199eae5052740dac314"
+        },
+        "client_store": {
+          "path": "build/xmqtt-durable/native-store-win.exe",
+          "sha256": "1f22e32ff1e0684ac05f4413571f34d3638259e324904fc956fa9c184e79dbb0"
+        }
+      },
+      "nativeTestFlags": {
+        "common": [
+          "-std=gnu11",
+          "-O2"
+        ],
+        "client_store": [
+          "-DXRT_MODULE_FILE_TEMP"
+        ]
+      },
+      "verification": {
+        "path": "build/xmqtt-dial/final/win-qualification/checks.json",
+        "sha256": "6585c6adf428707e3f8fd229b970718ff019105c0294ebdd188ac7129c5f2d49"
+      },
+      "benchmark": {
+        "path": "build/xmqtt-dial/final/win-paired/bench.json",
+        "sha256": "e9c9a7efd9902c4c2da0825afb631fd457f0076d298aa6140eff0bcf96271c1f"
+      },
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "host": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "sdkXrtHeaderSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "toolchain": "gcc (GCC) 16.2.0",
+      "measurements": {
+        "staticAot": {
+          "host_admission": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 148750,
+              "allocationsMedian": 18.0,
+              "allocationsRange": [
+                18,
+                19
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 177800,
+              "allocationsMedian": 36.0,
+              "allocationsRange": [
+                35,
+                36
+              ]
+            }
+          },
+          "host_ready": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 1046500,
+              "allocationsMedian": 66.0,
+              "allocationsRange": [
+                66,
+                72
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 971700,
+              "allocationsMedian": 68.0,
+              "allocationsRange": [
+                68,
+                68
+              ]
+            }
+          },
+          "host_retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 77200,
+              "allocationsMedian": 1.0,
+              "allocationsRange": [
+                1,
+                1
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 80450,
+              "allocationsMedian": 1.0,
+              "allocationsRange": [
+                1,
+                1
+              ]
+            }
+          },
+          "endpoints_admission": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 50400,
+              "allocationsMedian": 9.0,
+              "allocationsRange": [
+                9,
+                9
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 141550,
+              "allocationsMedian": 50.5,
+              "allocationsRange": [
+                50,
+                51
+              ]
+            }
+          },
+          "endpoints_ready": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 1990800,
+              "allocationsMedian": 67.5,
+              "allocationsRange": [
+                64,
+                68
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 1951600,
+              "allocationsMedian": 69.0,
+              "allocationsRange": [
+                67,
+                70
+              ]
+            }
+          },
+          "endpoints_retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 85900,
+              "allocationsMedian": 1.0,
+              "allocationsRange": [
+                1,
+                1
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 82450,
+              "allocationsMedian": 1.0,
+              "allocationsRange": [
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "dynamicJit": {
+          "host_admission": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 99750,
+              "allocationsMedian": 18.0,
+              "allocationsRange": [
+                18,
+                18
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 125100,
+              "allocationsMedian": 34.0,
+              "allocationsRange": [
+                33,
+                35
+              ]
+            }
+          },
+          "host_ready": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 859750,
+              "allocationsMedian": 66.0,
+              "allocationsRange": [
+                66,
+                72
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 808400,
+              "allocationsMedian": 68.0,
+              "allocationsRange": [
+                68,
+                68
+              ]
+            }
+          },
+          "host_retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 61300,
+              "allocationsMedian": 1.0,
+              "allocationsRange": [
+                1,
+                1
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 66550,
+              "allocationsMedian": 1.0,
+              "allocationsRange": [
+                1,
+                1
+              ]
+            }
+          },
+          "endpoints_admission": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 25950,
+              "allocationsMedian": 9.0,
+              "allocationsRange": [
+                9,
+                9
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 70800,
+              "allocationsMedian": 50.0,
+              "allocationsRange": [
+                50,
+                50
+              ]
+            }
+          },
+          "endpoints_ready": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 1827200,
+              "allocationsMedian": 67.0,
+              "allocationsRange": [
+                64,
+                68
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 1804150,
+              "allocationsMedian": 69.0,
+              "allocationsRange": [
+                66,
+                70
+              ]
+            }
+          },
+          "endpoints_retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 61300,
+              "allocationsMedian": 1.0,
+              "allocationsRange": [
+                1,
+                1
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 69850,
+              "allocationsMedian": 1.0,
+              "allocationsRange": [
+                1,
+                1
+              ]
+            }
+          }
+        }
+      },
+      "unchangedNumericExampleStaticAotFootprint": {
+        "priorBytes": 1507328,
+        "candidateBytes": 1590784,
+        "deltaBytes": 83456,
+        "priorArtifact": {
+          "path": "build/xmqtt-durable/final/win-acceptance/example-aot-static/tcp.exe",
+          "sha256": "5161bd166ec17f172ecd01621da896df663c3d3a12fca2925f144541664558c2"
+        },
+        "candidateArtifact": {
+          "path": "build/xmqtt-dial/final/win-qualification/example-aot-static/tcp.exe",
+          "sha256": "30036b586ccb83f7fc24aa77e6909a27dce2f5db9b02de51f7eaccc851602d63"
+        }
+      },
+      "consumerUnloadStress": {
+        "static": {
+          "path": "build/xmqtt-dial/final/win-qualification/stress-static.log",
+          "sha256": "df5b33de39196b08405291f49fad5726ece5545af8b84e0f6a1754938e2d5b64"
+        },
+        "dynamic": {
+          "path": "build/xmqtt-dial/final/win-qualification/stress-dynamic.log",
+          "sha256": "df5b33de39196b08405291f49fad5726ece5545af8b84e0f6a1754938e2d5b64"
+        }
+      }
+    },
+    "linux_x64": {
+      "archive": {
+        "path": "build/xmqtt-dial/final/xmqtt-linux_x64-tcp-dial-candidate.zip",
+        "sha256": "89a2b26b8a8d6f1612c37a2ce687b495e5a9181736e1b9bedbcd8bed4b3b1d47"
+      },
+      "nativeBuild": {
+        "path": "build/xmqtt-dial/final/linux-native/build.json",
+        "sha256": "3eada3db79e10f6a2e1bd896101c0a4abd98f1d04a788142c31a971258bf9254"
+      },
+      "providers": {
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "918b51561abaaf7bfd2130aec427e0a43cd8e705430311fc730bc41d541e967f",
+          "manifestSha256": "5c10980a08a63db0bf73cd1ad376fc0d23c4c2517320673d081f1a19218aaf1a"
+        },
+        "shared": {
+          "file": "native/libxmqtt_native.so",
+          "sha256": "a2b8a02ce0a62d351e5998d9827035c5ea51b817049f362365e2f118d0d56f6f",
+          "manifestSha256": "d768cbbfa9f886bb270da24d95fc269b76c8fe7857ad3d444ddd9c79b6631289"
+        }
+      },
+      "nativeTestLogs": {
+        "client_dial": {
+          "path": "build/xmqtt-dial/native-client_dial-linux.log",
+          "sha256": "0b31710206d2d7cfc9d000652ba58f007a62fc90b9ae3e0fe47ec1458e4c3887"
+        },
+        "client_session_dial": {
+          "path": "build/xmqtt-dial/native-client_session_dial-linux.log",
+          "sha256": "04e844fcbd6d4a74d64330fcea78fdd605684e63148417c5f2e1e219da939414"
+        },
+        "client_store": {
+          "path": "build/xmqtt-dial/native-client_store-linux.log",
+          "sha256": "b1487d59c56808e5afa7958a300963d6b68b9389af90b0928b9f185b69e92983"
+        }
+      },
+      "nativeTestExecutables": {
+        "client_dial": {
+          "path": "build/xmqtt-dial/native-client_dial-linux",
+          "sha256": "dd13d21fafc33bd689191471d07fdd7c3a3b930742c24ebde2a1153c72c59139"
+        },
+        "client_session_dial": {
+          "path": "build/xmqtt-dial/native-client_session_dial-linux",
+          "sha256": "8b96e77af253f277e26b741ad694132f78d063cb26548057b7583ba57b560018"
+        },
+        "client_store": {
+          "path": "build/xmqtt-durable/native-store-linux",
+          "sha256": "823ed7dde880d83c8386b87110402336cd21fa16e98c771e17a348165e99c99b"
+        }
+      },
+      "nativeTestFlags": {
+        "common": [
+          "-std=gnu11",
+          "-O2"
+        ],
+        "client_store": [
+          "-DXRT_MODULE_FILE_TEMP"
+        ]
+      },
+      "verification": {
+        "path": "build/xmqtt-dial/final/linux-qualification/checks.json",
+        "sha256": "b6cd75278175b2b83cd3bd418a429d3411dbf847e94aa7c9430e91520bc347b0"
+      },
+      "benchmark": {
+        "path": "build/xmqtt-dial/final/linux-paired/bench.json",
+        "sha256": "60fcd8d954b1b661c7e8aa121c6508e1c592e4cc3cc86d7f12c2b3a833093489"
+      },
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "host": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "sdkXrtHeaderSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "toolchain": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "measurements": {
+        "staticAot": {
+          "host_admission": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 179900,
+              "allocationsMedian": 18.5,
+              "allocationsRange": [
+                18,
+                19
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 176000,
+              "allocationsMedian": 34.0,
+              "allocationsRange": [
+                33,
+                34
+              ]
+            }
+          },
+          "host_ready": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 453000,
+              "allocationsMedian": 67.0,
+              "allocationsRange": [
+                66,
+                73
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 433350,
+              "allocationsMedian": 69.5,
+              "allocationsRange": [
+                68,
+                70
+              ]
+            }
+          },
+          "host_retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 104450,
+              "allocationsMedian": 1.0,
+              "allocationsRange": [
+                1,
+                1
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 115050,
+              "allocationsMedian": 1.0,
+              "allocationsRange": [
+                1,
+                1
+              ]
+            }
+          },
+          "endpoints_admission": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 30950,
+              "allocationsMedian": 9.0,
+              "allocationsRange": [
+                9,
+                9
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 64950,
+              "allocationsMedian": 50.0,
+              "allocationsRange": [
+                50,
+                50
+              ]
+            }
+          },
+          "endpoints_ready": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 455600,
+              "allocationsMedian": 72.5,
+              "allocationsRange": [
+                69,
+                73
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 452300,
+              "allocationsMedian": 72.0,
+              "allocationsRange": [
+                71,
+                75
+              ]
+            }
+          },
+          "endpoints_retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 102850,
+              "allocationsMedian": 1.0,
+              "allocationsRange": [
+                1,
+                1
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 110300,
+              "allocationsMedian": 1.0,
+              "allocationsRange": [
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "dynamicJit": {
+          "host_admission": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 142750,
+              "allocationsMedian": 19.0,
+              "allocationsRange": [
+                18,
+                19
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 158150,
+              "allocationsMedian": 34.0,
+              "allocationsRange": [
+                33,
+                34
+              ]
+            }
+          },
+          "host_ready": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 559500,
+              "allocationsMedian": 66.5,
+              "allocationsRange": [
+                64,
+                68
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 528800,
+              "allocationsMedian": 68.5,
+              "allocationsRange": [
+                66,
+                70
+              ]
+            }
+          },
+          "host_retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 106150,
+              "allocationsMedian": 1.0,
+              "allocationsRange": [
+                1,
+                1
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 120650,
+              "allocationsMedian": 1.0,
+              "allocationsRange": [
+                1,
+                1
+              ]
+            }
+          },
+          "endpoints_admission": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 33100,
+              "allocationsMedian": 9.0,
+              "allocationsRange": [
+                9,
+                9
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 74250,
+              "allocationsMedian": 50.0,
+              "allocationsRange": [
+                50,
+                50
+              ]
+            }
+          },
+          "endpoints_ready": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 499700,
+              "allocationsMedian": 70.0,
+              "allocationsRange": [
+                70,
+                72
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 501100,
+              "allocationsMedian": 72.0,
+              "allocationsRange": [
+                71,
+                75
+              ]
+            }
+          },
+          "endpoints_retire": {
+            "handwrittenC": {
+              "medianNanosecondsPerOperation": 116400,
+              "allocationsMedian": 1.0,
+              "allocationsRange": [
+                1,
+                1
+              ]
+            },
+            "xlang": {
+              "medianNanosecondsPerOperation": 123100,
+              "allocationsMedian": 1.0,
+              "allocationsRange": [
+                1,
+                1
+              ]
+            }
+          }
+        }
+      },
+      "unchangedNumericExampleStaticAotFootprint": {
+        "priorBytes": 1859447,
+        "candidateBytes": 1978201,
+        "deltaBytes": 118754,
+        "priorArtifact": {
+          "path": "build/xmqtt-durable/final/linux-acceptance/example-aot-static/tcp",
+          "sha256": "5308d4a749f056e51347f72a8f0ba36e3a8f8742d767c1159c9811f1f9f7786b"
+        },
+        "candidateArtifact": {
+          "path": "build/xmqtt-dial/final/linux-qualification/example-aot-static/tcp",
+          "sha256": "047d8bf0c0f7488ae3d2189d9d0ddc22c30fea79f5d741c6c69fda0534691c07"
+        }
+      },
+      "consumerUnloadStress": {
+        "static": {
+          "path": "build/xmqtt-dial/final/linux-qualification/stress-static.log",
+          "sha256": "882179ed74eac84bd2e6b2de038b921cc50d4dd6997002f0f764b7a270b3d4e9"
+        },
+        "dynamic": {
+          "path": "build/xmqtt-dial/final/linux-qualification/stress-dynamic.log",
+          "sha256": "882179ed74eac84bd2e6b2de038b921cc50d4dd6997002f0f764b7a270b3d4e9"
+        }
+      }
+    }
+  }
+}

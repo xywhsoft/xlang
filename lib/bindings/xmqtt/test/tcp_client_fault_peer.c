@@ -22,3 +22,15 @@ bool xmqttTestFailClientSessionConnect(XL6XmqttClient* client, xvalue* engine, x
     xrtClearError();
     return injected && !connected;
 }
+
+bool xmqttTestFailClientDial(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview host, uint16 port,
+    const XL6XmqttClientConfig* config, const xmqttclientdialconfig* dial, XL6XmqttPacket* packet)
+{
+    if (!xrtMemDebugFailAfter(0)) return false;
+    bool connected = xl6XmqttClientDial(client, engine, resolver, host, port, 0, config, dial, packet,
+        NULL, NULL, NULL, NULL, NULL);
+    bool injected = xrtMemDebugFailTriggered();
+    xrtMemDebugFailClear();
+    xrtClearError();
+    return injected && !connected;
+}

@@ -32,6 +32,21 @@ export const c_uint XNET_STREAM_READ_ADAPTIVE = 0
 export const c_uint XNET_STREAM_READ_DIRECT = 1
 export const c_uint XNET_STREAM_READ_PROBE = 2
 
+export const c_uint XNET_FAMILY_UNSPEC = 0
+export const c_uint XNET_FAMILY_IPV4 = 4
+export const c_uint XNET_FAMILY_IPV6 = 6
+export const c_uint XMQTT_DIAL_ADDRESSES_MAX = 64
+export const c_uint XMQTT_DIAL_HOST_MAX = 65535
+
+export extern "xmqttclientdialconfig" struct ClientDialConfig @header("xlang_xmqtt_client.h")
+    c_size Size
+    c_uint Family
+    int64 Timeout
+    int64 FallbackDelay
+    c_uint MaxAttempts
+    c_size MaxHostBytes
+end
+
 export extern "xnetstreamconfig" struct ClientStreamConfig @header("xlang_xmqtt_client.h")
     c_size ReadSize
     c_size ReadLimit
@@ -226,10 +241,17 @@ export typedef ClientStoreClock = func() as int64
 export extern "XL6XmqttClient*" class Client @header("xlang_xmqtt_client.h") @lifetime("owned") @policy("xl6XmqttClientPolicy") @scope("XL6XmqttCallScope")
     native point handle
     static extern "xl6XmqttClientDefaults" @no_raise @c_output(0,1) func defaults() as ClientConfig
+    static extern "xl6XmqttClientDialDefaults" @no_raise @c_output(0,1) func dialDefaults() as ClientDialConfig
     static extern "xl6XmqttClientAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropClient) func allocate() as Client
     extern "xl6XmqttClientConnect" @no_raise @c_ref(3) @c_owned_callback(7,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func connect(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
     extern "xl6XmqttClientConnectSession" @no_raise @c_ref(3) @c_control(5) @c_owned_callback(8,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func connectSession(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
     extern "xl6XmqttClientConnectStore" @no_raise @c_ref(3) @c_control(5) @c_control(6) @c_owned_callback(6,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(10,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func connectStore(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientDial" @no_raise @c_text_view(2) @c_ref(5) @c_ref(6) @c_owned_callback(10,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dial(NetEngine engine, NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientDialConfig dial, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientDialAddresses" @no_raise @c_ref(3) @c_ref(4) @c_owned_callback(8,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dialAddresses(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientDialConfig dial, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientDialSession" @no_raise @c_text_view(2) @c_ref(5) @c_ref(6) @c_control(8) @c_owned_callback(11,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dialSession(NetEngine engine, NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientDialConfig dial, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientDialAddressesSession" @no_raise @c_ref(3) @c_ref(4) @c_control(6) @c_owned_callback(9,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dialAddressesSession(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientDialConfig dial, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientDialStore" @no_raise @c_text_view(2) @c_ref(5) @c_ref(6) @c_control(8) @c_control(9) @c_owned_callback(9,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(13,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dialStore(NetEngine engine, NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientDialConfig dial, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientDialAddressesStore" @no_raise @c_ref(3) @c_ref(4) @c_control(6) @c_control(7) @c_owned_callback(7,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(11,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dialAddressesStore(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientDialConfig dial, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
     extern "xl6XmqttClientReady" @no_raise @c_result("owned_view") @factory(1,0,_dropClientReady) func ready() as ClientReady
     extern "xl6XmqttClientPublish" @no_raise func publish(Packet packet, Properties? properties, ClientWrite result, int64 timeout=-1) as c_int
     extern "xl6XmqttClientPublishAsync" @no_raise func publishAsync(Packet packet, Properties? properties, ClientWrite result, int64 timeout=-1) as c_int

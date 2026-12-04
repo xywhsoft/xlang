@@ -16,7 +16,8 @@ from stage_xrt_source_package import stage
 
 
 HOSTED = ROOT / "lib/bindings/xmqtt/hosted"
-HOSTED_MODULES = ("XRT_MODULE_TASK_POOL", "XRT_MODULE_COND", "XRT_MODULE_NET_TCP_RETIRE", "XRT_MODULE_FUTURE")
+HOSTED_MODULES = ("XRT_MODULE_TASK_POOL", "XRT_MODULE_COND", "XRT_MODULE_NET_TCP_RETIRE", "XRT_MODULE_FUTURE",
+                  "XRT_MODULE_NET_TCP_DIAL")
 
 
 def set_manifest(path, value):
@@ -29,13 +30,15 @@ def build_variants(package, sdk, work):
     runtime = manifest["artifact"]
     runtime["xrtModules"] += list(HOSTED_MODULES)
     runtime["runtimeSymbols"] += ["xl6ExecutionResourceEnterV1", "xl6ExecutionResourceLeaveV1",
-                                  "xl6NetEngineHandlePolicyV1Get", "xl6NetAddressHandlePolicyV1Get"]
+                                  "xl6ExecutionResourceRetainV1", "xl6ExecutionResourceReleaseV1",
+                                  "xl6NetEngineHandlePolicyV1Get", "xl6NetAddressHandlePolicyV1Get",
+                                  "xl6NetAddressListHandlePolicyV1Get", "xl6NetResolverHandlePolicyV1Get"]
     header = package / "include/xlang_xmqtt.h"
     write_text(header, header.read_text(encoding="utf-8").replace(
         "#define XMQTT_MODULE_XMQTT_JOURNAL\n",
         "#define XMQTT_MODULE_XMQTT_JOURNAL\n#define XMQTT_MODULE_XMQTT_JOURNAL_WORKER\n"
         "#define XMQTT_MODULE_XMQTT_STORE_WRITE\n#define XMQTT_MODULE_XMQTT_STORE_CHECKPOINT_ONLINE\n"
-        "#define XMQTT_MODULE_XMQTT_CLIENT_STORE\n"))
+        "#define XMQTT_MODULE_XMQTT_CLIENT_STORE\n#define XMQTT_MODULE_XMQTT_CLIENT_SESSION_DIAL\n"))
     examples = json.loads((package / "vendor/checkpoint-examples.json").read_bytes())
     pinned = json.loads((package / "upstream.json").read_bytes())
     if examples["revision"] != pinned["revision"] or set(examples["files"]) != {"journal_slot.h", "store_compact_online.h"}:
@@ -101,9 +104,11 @@ def build_variants(package, sdk, work):
                    "xmqttClientDisconnect", "xmqttClientTakeMessage", "xmqttMessagePacket", "xmqttMessageRetain",
                    "xmqttMessageRelease", "xmqttClientInfo", "xmqttClientClose", "xmqttClientPollRetired",
                    "xmqttClientWaitFor", "xmqttClientDestroy", "xmqttClientConnectSession",
-                   "xmqttClientConnectStore", "xmqttClientStoreOutcome"}
-    if len(exports) != 120 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
-        raise ValueError("the staged MQTT native API differs from the audited 120 symbols")
+                   "xmqttClientConnectStore", "xmqttClientStoreOutcome", "xmqttClientDialConfigInit",
+                   "xmqttClientDial", "xmqttClientDialAddresses", "xmqttClientDialSession", "xmqttClientDialAddressesSession",
+                   "xmqttClientDialStore", "xmqttClientDialAddressesStore"}
+    if len(exports) != 127 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
+        raise ValueError("the staged MQTT native API differs from the audited 127 symbols")
     binary = package / "native" / ("xmqtt_native.dll" if windows else "libxmqtt_native.so")
     shared_exports = sorted([*exports, "xl6XmqttNativeBindV1"])
     if windows:

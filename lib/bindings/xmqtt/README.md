@@ -255,6 +255,20 @@ CRC 用于检测损坏。调用方负责存储防篡改、避免回退、保存�
 
 先运行普通回环发布，再运行 `resume_a_durable_tcp_publish.xl`。后者创建临时日志，在收到 PUBACK 前关闭第一条连接，从落盘数据重建 `Session` 和写入器，再核对 DUP、原始报文编号及收到 ACK 后日志中的待发记录。该回环示例使用模拟墙钟，预期输出为 `durable replay acknowledged packet 7`。 [持久化 TCP 验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-durable-tcp-candidate-20261205.json)
 
+### 主机名与有序端点拨号
+
+`Client.dial` 接收标准库 `NetResolver`、主机名和端口。`dialAddresses` 接收 `NetAddressList`。这两种拨号入口均可组合 `Session` 或 `Session` 加 `StoreWriter`。在 `ready()` 返回前可以取消连接。通过 `ready().poll()` 区分传输失败、超时、取消和成功，必要时用 `raiseCause()` 读取详细原因。
+
+`Client.dialDefaults()` 默认允许双栈、8 次尝试和 1024 字节主机名。额外拨号时限为 30000 毫秒，回退间隔为 250 毫秒。拨号时限设为 `0` 时关闭该计时器，设为 `-1` 时允许无限等待。`ClientConfig.SetupTimeout` 仍覆盖 DNS、TCP、MQTT 握手和持久化 OPEN。端点列表最多 64 项，应指向同一个逻辑代理。原生拨号在提交时复制主机名，并取得准备好的端点列表的引用。`NetResolver` 应在客户端完成物理退役后再关闭，以便独立收尾尚未退出的共享查询。
+
+`dial_a_loopback_broker.xl` 先解析 `localhost`，再让第一个本机端口拒绝连接，观察拨号切换到第二个端口。使用配套的编译器和 `extlibs` 目录运行，无需外部代理。Linux 将命令中的 `./xl.exe` 换为 `./xl`。
+
+```powershell
+./xl.exe run extlibs/xmqtt/examples/dial_a_loopback_broker.xl --native-linkage dynamic
+```
+
+预期依次输出 `hostname connected to loopback broker` 和 `fallback connected to second endpoint`。 [TCP 拨号验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-tcp-dial-candidate-20261205.json)
+
 ## 当前范围
 
-主机名解析、TLS、WebSocket、增强认证、自动重连、服务端及旧 `mqtt` 包迁移待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+TLS、WebSocket、增强认证、自动重连、服务端及旧 `mqtt` 包迁移待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

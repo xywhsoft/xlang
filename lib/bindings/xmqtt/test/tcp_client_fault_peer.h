@@ -6,4 +6,6 @@ bool xmqttTestFailClientConnect(XL6XmqttClient* client, xvalue* engine, xvalue* 
     const XL6XmqttClientConfig* config, XL6XmqttPacket* packet);
 bool xmqttTestFailClientSessionConnect(XL6XmqttClient* client, xvalue* engine, xvalue* address,
     const XL6XmqttClientConfig* config, XL6_ForeignView* session, XL6XmqttPacket* packet);
+bool xmqttTestFailClientDial(XL6XmqttClient* client, xvalue* engine, xvalue* resolver, xstrview host, uint16 port,
+    const XL6XmqttClientConfig* config, const xmqttclientdialconfig* dial, XL6XmqttPacket* packet);
 #endif

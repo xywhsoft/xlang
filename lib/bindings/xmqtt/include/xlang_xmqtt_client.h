@@ -50,6 +50,7 @@ extern const XL6_ForeignViewDescriptorV1 xl6XmqttClientPolicy, xl6XmqttMessagePo
 extern const XL6_ForeignViewDescriptorV1 xl6XmqttWritePolicy, xl6XmqttSubscriptionPolicy;
 
 int xl6XmqttClientDefaults(XL6XmqttClientConfig* output);
+int xl6XmqttClientDialDefaults(xmqttclientdialconfig* output);
 int xl6XmqttClientAllocate(XL6XmqttClient** output);
 void xl6XmqttClientRollback(XL6XmqttClient* client);
 bool xl6XmqttClientConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
@@ -62,6 +63,26 @@ bool xl6XmqttClientConnectSession(XL6XmqttClient*, xvalue*, xvalue*, uint64, con
 bool xl6XmqttClientConnectStore(XL6XmqttClient*, xvalue*, xvalue*, uint64, const XL6XmqttClientConfig*,
     XL6_ForeignView*, XL6_ForeignView*, XL6XmqttStoreClock, void*, const XL6XmqttClientCallbackOwner*,
     XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*, xmqttclientnotify,
+    void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientDial(XL6XmqttClient*, xvalue*, xvalue*, xstrview, uint16, uint64, const XL6XmqttClientConfig*,
+    const xmqttclientdialconfig*, XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*, xmqttclientnotify,
+    void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientDialAddresses(XL6XmqttClient*, xvalue*, xvalue*, uint64, const XL6XmqttClientConfig*,
+    const xmqttclientdialconfig*, XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*, xmqttclientnotify,
+    void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientDialSession(XL6XmqttClient*, xvalue*, xvalue*, xstrview, uint16, uint64, const XL6XmqttClientConfig*,
+    const xmqttclientdialconfig*, XL6_ForeignView*, XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*,
+    xmqttclientnotify, void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientDialAddressesSession(XL6XmqttClient*, xvalue*, xvalue*, uint64, const XL6XmqttClientConfig*,
+    const xmqttclientdialconfig*, XL6_ForeignView*, XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*,
+    xmqttclientnotify, void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientDialStore(XL6XmqttClient*, xvalue*, xvalue*, xstrview, uint16, uint64, const XL6XmqttClientConfig*,
+    const xmqttclientdialconfig*, XL6_ForeignView*, XL6_ForeignView*, XL6XmqttStoreClock, void*,
+    const XL6XmqttClientCallbackOwner*, XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*, xmqttclientnotify,
+    void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientDialAddressesStore(XL6XmqttClient*, xvalue*, xvalue*, uint64, const XL6XmqttClientConfig*,
+    const xmqttclientdialconfig*, XL6_ForeignView*, XL6_ForeignView*, XL6XmqttStoreClock, void*,
+    const XL6XmqttClientCallbackOwner*, XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*, xmqttclientnotify,
     void*, const XL6XmqttClientCallbackOwner*);
 int xl6XmqttClientReady(XL6XmqttClient* client, xfuture** output);
 int xl6XmqttClientInfo(XL6XmqttClient* client, xmqttclientinfo* output);
