@@ -83,7 +83,8 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_LOCAL_LINES,
     XL6_IR_TYPE_LOCAL_RANDOM,
     XL6_IR_TYPE_LOCAL_PATH_PARTS,
-    XL6_IR_TYPE_LOCAL_PATH_ITERATOR
+    XL6_IR_TYPE_LOCAL_PATH_ITERATOR,
+    XL6_IR_TYPE_LOCAL_NET_ADDRESS
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -532,7 +533,8 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_LOCAL_LINES_PTR,
     XL6_IR_C_ABI_LOCAL_RANDOM_PTR,
     XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR,
-    XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR
+    XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR,
+    XL6_IR_C_ABI_LOCAL_NET_ADDRESS
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -8483,6 +8485,23 @@ typedef struct XL6_IrLocalOwnerArgument {
     XL6_IrTypeKind kind;
 } XL6_IrLocalOwnerArgument;
 
+typedef enum XL6_IrLocalNetAddressResult {
+    XL6_IR_LOCAL_NET_ADDRESS_CREATE,
+    XL6_IR_LOCAL_NET_ADDRESS_FIELD,
+    XL6_IR_LOCAL_NET_ADDRESS_PREDICATE,
+    XL6_IR_LOCAL_NET_ADDRESS_COMPARE,
+    XL6_IR_LOCAL_NET_ADDRESS_TEXT,
+    XL6_IR_LOCAL_NET_ADDRESS_ENDPOINT_TEXT,
+    XL6_IR_LOCAL_NET_ADDRESS_BYTES
+} XL6_IrLocalNetAddressResult;
+
+typedef struct XL6_IrLocalNetAddress {
+    const char* name;
+    const char* native;
+    XL6_IrLocalNetAddressResult result;
+    size_t parameterCount;
+} XL6_IrLocalNetAddress;
+
 typedef struct XL6_IrLocalStreamCall {
     const XL6_IrCallSite* site;
     const XL6_IrCallTarget* target;
@@ -8503,7 +8522,13 @@ typedef struct XL6_IrLocalStreamCall {
     XL6_IrNodeId forwardLiterals[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const XL6_IrLocalDigest* digest;
     const XL6_IrLocalBinaryOutput* binaryOutput;
+    const XL6_IrLocalNetAddress* netAddress;
 } XL6_IrLocalStreamCall;
+
+static inline bool xl6IrLocalNetAddressTransform(const XL6_IrLocalStreamCall* call)
+{
+    return call->netAddress && call->netAddress->result == XL6_IR_LOCAL_NET_ADDRESS_CREATE && call->site->receiver;
+}
 
 static inline bool xl6IrLocalRandomByteSpan(const XL6_IrLocalStreamCall* call)
 {
@@ -8582,7 +8607,7 @@ static inline bool xl6IrLocalOwnerIsLeaf(XL6_IrTypeKind kind)
         kind == XL6_IR_TYPE_LOCAL_PATTERN || kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS ||
         kind == XL6_IR_TYPE_LOCAL_BUFFER || kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR ||
         kind == XL6_IR_TYPE_LOCAL_RANDOM || kind == XL6_IR_TYPE_LOCAL_PATH_PARTS ||
-        kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR ||
+        kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR || kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS ||
         xl6IrLocalRegexMatchKind(kind);
 }
 

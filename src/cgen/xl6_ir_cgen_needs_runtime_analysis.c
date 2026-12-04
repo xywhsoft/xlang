@@ -50,6 +50,8 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_RANDOM || xl6IrLocalRandomText(&call)) {
                 needs->randomBridgeOperations |=
                     1u << (call.native->runtimeBridgeOperation - XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_CREATE);
+            } else if (call.netAddress) {
+                needs->needsLocalNetAddress = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR) {
                 needs->needsLocalPathIterator = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_PATH_PARTS) {

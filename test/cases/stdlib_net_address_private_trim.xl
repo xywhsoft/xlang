@@ -1,0 +1,51 @@
+// These addresses stay local. Transformations preserve their inputs.
+auto v4 = NetAddress.parse("127.0.0.1", 65535)
+auto changed = v4.withPort(42)
+assert v4.family == 4 and v4.port == 65535 and v4.scope == 0
+assert changed.port == 42 and changed.sameIP(v4) and changed.compare(v4) < 0
+assert changed.endpointText() == "127.0.0.1:42"
+assert changed.equals(NetAddress.parseEndpoint("127.0.0.1:42"))
+assert NetAddress.loopback().isLoopback and NetAddress().isUnspecified
+
+func ipv6Text() as string
+    auto zone = NetAddress.parseEndpoint("[fe80::1%7]:10")
+    auto other = zone.withScope(4294967295)
+    assert other.scope == 4294967295 and zone.scope == 7 and zone.isLinkLocal
+    assert not other.sameIP(zone)
+    return other.endpointText()
+end
+assert ipv6Text() == "[fe80::1%4294967295]:10"
+assert NetAddress.any(6).bytes().length == 16
+
+// Byte results retain their own snapshot after the temporary address is gone.
+bytes snapshot = NetAddress.parse("::ffff:127.0.0.1").unmap().bytes()
+assert snapshot.length == 4 and snapshot[0] == 127
+assert snapshot == b"\x7f\0\0\x01"
+
+int called = 0
+func port() as int
+    called = called * 10 + 1
+    return 12
+end
+func address() as string
+    called = called * 10 + 2
+    return "10.0.0.1"
+end
+assert NetAddress.parse(port=port(), ip=address()).port == 12 and called == 12
+
+bool rejected = false
+try
+    assert NetAddress.parse("127.0.0.1").withScope(1).scope == 0
+catch ValueError
+    rejected = true
+end
+assert rejected
+
+// An unused declaration still parses its input and propagates failures.
+rejected = false
+try
+    auto invalid = NetAddress.parse("invalid")
+catch ValueError
+    rejected = true
+end
+assert rejected

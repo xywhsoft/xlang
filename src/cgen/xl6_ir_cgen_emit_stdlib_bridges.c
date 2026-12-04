@@ -37,6 +37,8 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
          !xl6IrCgenEmitXidRuntime(out, module, needs, diags) ) return 0;
     if (needs->randomBridgeOperations || needs->randomByteSpans)
         xl6IrCgenEmitRandomRuntime(out, needs->randomBridgeOperations, needs->randomByteSpans);
+    if (needs->needsLocalNetAddress)
+        xl6OutputPuts("#include <__xl_runtime/xl6_net_address_raw.h>\n", out);
     if (needs->needsLocalPathIterator)
         xl6OutputPuts("extern void xl6_xrt_fs_path_iter_destroy(void*);\n", out);
     if (needs->needsLocalPathParts)

@@ -882,6 +882,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "net_address_private"
+        Source = "test\cases\stdlib_net_address_private_trim.xl"
+        Required = @("XRT_MODULE_NET")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRT_MODULE_NET_DNS", "XRT_MODULE_NET_SOCKET", "XRT_MODULE_NET_INTERFACE", "XRT_MODULE_NET_ENGINE")
+        RequiredGeneratedC = @("xl6_net_address_raw.h", "xl6NetAddressParseRaw(", "xl6NetAddressEndpointRaw(", "xl6NetAddressWithPortRaw(", "xl6NetAddressWithScopeRaw(", "xrtNetAddrUnmap(", "memcpy(data, ")
+        ForbiddenGeneratedC = @("xrtValue", "xl6NetAddressHandlePolicyV1Get(", "xl6NetAddressParseV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "compress_deflate_only"
         Source = "test\cases\stdlib_compress_deflate_only.xl"
         Required = @("XRT_MODULE_DEFLATE")

@@ -390,6 +390,7 @@ int xl6IrCgenVisitNativeModules(const XL6_IrModule* module, XL6_DiagList* diags,
         !visitor(context, "XRT_MODULE_STRING_GLOB")) return 0;
     if (needs.needsLocalDirRootsCount &&
         !visitor(context, xl6IrRuntimeFsBridgeModule(XL6_IR_RUNTIME_BRIDGE_FS_DIR_ROOTS))) return 0;
+    if (needs.needsLocalNetAddress && !visitor(context, "XRT_MODULE_NET")) return 0;
     if (needs.needsLocalRegexSearch && !visitor(context, "XRT_MODULE_REGEX_MATCH")) return 0;
     if (needs.localDigestOperations) for (size_t i = 0; i < XL6_IR_LOCAL_DIGEST_COUNT; ++i) {
         const XL6_IrLocalDigest* digest = xl6IrLocalDigestGet(i);
@@ -905,7 +906,7 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
                 !visitor(context, "xl6_xrt_io_lines_ending")) return 0;
             if (call.ownerArguments[xl6IrLocalBufferArgumentOperand(&call)].kind == XL6_IR_TYPE_LOCAL_BUFFER &&
                 !visitor(context, "xl6BufferHandleV1")) return 0;
-            if (!xl6IrLocalReaderBufferFactory(&call) && instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT &&
+            if (!call.netAddress && !xl6IrLocalReaderBufferFactory(&call) && instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT &&
                 instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT &&
                 instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE &&
                 instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS &&
