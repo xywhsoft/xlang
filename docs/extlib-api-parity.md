@@ -35,6 +35,21 @@
 并用 `-I` 提供该平台的依赖头。输出包含头文件摘要、声明类型和指定前缀的宏，
 供后续绑定逐项对照。函数数量用于描述审计范围，可用性由 xlang 测试确认。
 
+## PostgreSQL 2.1.0 候选包
+
+| libpq 接口组 | xlang 调用 |
+| --- | --- |
+| `PQexecParams`、预处理语句及游标查询与关闭 | `executeParams()`、`prepare()`、`executePrepared()`、`describePrepared()`、`describePortal()` 及对应关闭与异步方法 |
+| `PGresult`、字段和错误诊断 | `QueryResult` 独立持有原生结果，提供列元数据、参数类型、SQLSTATE 和按长度读取的二进制字段 |
+| 非阻塞连接、重置、查询和流水线 | `start()`、`connectPoll()`、`resetPoll()`、`pollSocket()`、`sendParams()`、`getResult()` 及单行、分块与流水线控制 |
+| COPY、异步通知及现代取消请求 | `putCopyData()`、`putCopyEnd()`、`getCopyData()`、`nextNotification()`、`CancelRequest` |
+
+本轮新增映射或调用 63 个 libpq 入口，累计 84 个。Windows x64 使用锁定的 libpq
+18.7，在启用证书验证的回环 TLS 连接上测试。Linux x64 使用锁定的 18.6，经私有
+Unix 套接字测试。两平台各通过 4 个静态检查、JIT 和独立 AOT 用例，并通过参数
+分配失败和 2.0.0 独立程序兼容测试。测试服务端为 PostgreSQL 18.6。
+[2.1.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-execution-20261205.json)
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |

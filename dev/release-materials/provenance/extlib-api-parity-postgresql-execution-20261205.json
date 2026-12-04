@@ -1,0 +1,292 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "status": "candidate",
+  "package": "postgresql",
+  "version": "2.1.0",
+  "sourceRevision": "9f987f6cbb11107f7d1b4cad00f1cfb3ac8b7316",
+  "previousInstallation": {
+    "path": "dev/release-materials/provenance/postgresql-extlib-installed-20261202.json",
+    "sha256": "7e970c5256b130e04c1d9d0c8d72c35ce7f09ef67f47956fc6c9251640377dca"
+  },
+  "sourceSha256": {
+    "lib/bindings/postgresql/examples/prepared_copy.xl": "73767695799eacab4012189427acddb5dc8a97b1c229bfebc1744b3ba67d09c8",
+    "lib/bindings/postgresql/examples/query.xl": "9d9a98617526eb2f03aece17ce1722f0015bf5d2f499e88c0981e4dec17879ec",
+    "lib/bindings/postgresql/native/pg_binding.c": "4831351517d58ccf9d0a0aa446e49b72330e9441874ae2abf44bee9bbceb6b9c",
+    "lib/bindings/postgresql/native/pg_binding.h": "5166e01bab8a0f6bf76a24a6e00e2920cf63711e87526dc69bb727616b86b313",
+    "lib/bindings/postgresql/README.md": "dd7ba7f83702fedc74a87b95560c62d940d480a54d673ab159b350bf5a870a76",
+    "lib/bindings/postgresql/src/execution.xl": "4795330f1c23a1e24b606b908a2bbb8cd9765c6eb842ad61c15d56619b1338fc",
+    "lib/bindings/postgresql/src/postgresql.xl": "fcd2bd05ee1e7b844044884ccfa0e5d56e59dc666f2e7127119a6146ccd9831d",
+    "lib/bindings/postgresql/test/execution.xl": "dbb330c06c1ae2c5fe2c9bebc4abc78afdd500f254bb6f7de5e53ae5c37a40e6",
+    "lib/bindings/postgresql/test/parameter_allocation_native.c": "37b83803045ddbbe4d5b7cb64c5d55cd82d1b0d63cd4f9aa20b94bf58536bf97",
+    "lib/bindings/postgresql/test/queries.xl": "026f5f8523ae8babd6710dd393705b2fc22e28db950b6df89a36fc013ad9af29",
+    "tools/check_native_extlib.py": "d7ff7f2609d5ecd3bf111788217ad9c4a0c12969be36546f5386fd347423a4a2",
+    "tools/stage_postgresql_extlib.py": "9d685b8572bbf9477c701721a16ffbfbe01f4f3fdcddce4a4f9791d88d16d3e3"
+  },
+  "libpqFunctions": {
+    "prior": 21,
+    "current": 84,
+    "added": [
+      "PQbackendPID",
+      "PQbinaryTuples",
+      "PQcancelBlocking",
+      "PQcancelCreate",
+      "PQcancelErrorMessage",
+      "PQcancelFinish",
+      "PQcancelPoll",
+      "PQcancelReset",
+      "PQcancelSocket",
+      "PQcancelStart",
+      "PQcancelStatus",
+      "PQclientEncoding",
+      "PQclosePortal",
+      "PQclosePrepared",
+      "PQconnectPoll",
+      "PQconnectStart",
+      "PQconsumeInput",
+      "PQdescribePortal",
+      "PQdescribePrepared",
+      "PQenterPipelineMode",
+      "PQexec",
+      "PQexecPrepared",
+      "PQexitPipelineMode",
+      "PQfformat",
+      "PQflush",
+      "PQfmod",
+      "PQfnumber",
+      "PQfreemem",
+      "PQfsize",
+      "PQftable",
+      "PQftablecol",
+      "PQgetCopyData",
+      "PQgetCurrentTimeUSec",
+      "PQgetResult",
+      "PQgetlength",
+      "PQisBusy",
+      "PQisnonblocking",
+      "PQnotifies",
+      "PQnparams",
+      "PQparamtype",
+      "PQpipelineStatus",
+      "PQpipelineSync",
+      "PQprepare",
+      "PQputCopyData",
+      "PQputCopyEnd",
+      "PQreset",
+      "PQresetPoll",
+      "PQresetStart",
+      "PQsendClosePortal",
+      "PQsendClosePrepared",
+      "PQsendDescribePortal",
+      "PQsendDescribePrepared",
+      "PQsendFlushRequest",
+      "PQsendPipelineSync",
+      "PQsendPrepare",
+      "PQsendQuery",
+      "PQsendQueryParams",
+      "PQsendQueryPrepared",
+      "PQsetChunkedRowsMode",
+      "PQsetSingleRowMode",
+      "PQsetnonblocking",
+      "PQsocket",
+      "PQsocketPoll"
+    ]
+  },
+  "documentation": {
+    "execution": "https://www.postgresql.org/docs/18/libpq-exec.html",
+    "async": "https://www.postgresql.org/docs/18/libpq-async.html",
+    "pipeline": "https://www.postgresql.org/docs/18/libpq-pipeline-mode.html",
+    "cancel": "https://www.postgresql.org/docs/18/libpq-cancel.html",
+    "notification": "https://www.postgresql.org/docs/18/libpq-notify.html",
+    "copy": "https://www.postgresql.org/docs/18/libpq-copy.html"
+  },
+  "serverFixture": {
+    "version": "18.6 (Ubuntu 18.6-0ubuntu0.26.04.1)",
+    "isolation": "dedicated PostgreSQL cluster in WSL2",
+    "win_x64_transport": "loopback TLS with sslmode=verify-full",
+    "linux_x64_transport": "private Unix-domain socket"
+  },
+  "observations": [
+    "Both backends passed text and binary parameters, embedded NULs and non-UTF-8 bytes in binary fields, SQL NULL versus empty binary, native result metadata and lifetimes, and prepared statement and portal operations.",
+    "Both exercised socket-driven connect and reset, single-row and chunked result modes, pipeline error and aborted results followed by synchronization and recovery, and binary COPY round trip with client-aborted COPY.",
+    "Two real sessions exchanged a Unicode notification. Both nonblocking and blocking cancellation stopped an observed active query and returned SQLSTATE 57014 on the query connection, which remained usable.",
+    "Adapter fault injection rejected all four large-array execution/send allocations, preserved output ownership on failure, and checked rejection of counts beyond the libpq protocol limit.",
+    "Text results use the UTF-8 contract. QueryResult owns its native PGresult and counted binary cells create language-owned bytes. COPY reads adopt libpq buffers with PQfreemem. Input record projection and large parameter packing allocate temporary storage; no zero-overhead claim is made."
+  ],
+  "pending": [
+    "The rest of the public libpq interface, including connection option descriptors, broader TLS and authentication introspection, notice and event callbacks, trace, bytea and literal escaping, legacy cancellation, Large Objects, result construction, and fast-path calls.",
+    "Platforms beyond Windows x64 and Linux x64."
+  ],
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/windows-verified/receipt.json",
+        "sha256": "7a0df934fa5e11633ce40283413b770db8b5abf1517b64f8160a78da52d88951"
+      },
+      "candidateRoot": "D:/GIT/xlang-qualification/postgresql-execution/windows-verified/extlibs/postgresql",
+      "runtimeSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "manifestSha256": "b70f11df649d257c7fe7aa86198a208f7d125d64dccc58b6a2ff03933eb9523f",
+      "backendVersion": "18.7 (MSYS2 18.7-2, OpenSSL 4.1.1)",
+      "nativeSha256": {
+        "libcrypto-4-x64.dll": "8b8f0a75719f3c4d75f6d647adffad8fe14f0516a43f1baa9aba1c8b6d0ea631",
+        "libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+        "libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+        "libpq.dll": "1b9467f56eb226f375a8bd06022315bcfa0459c38aa40f2b9d07557c39801c61",
+        "libssl-4-x64.dll": "56244c7451629f4988f837548fcb7dbe9009bab7a0a9c104610150ff820d34a7",
+        "xlang_pg.dll": "2ab218a88ffd81508c6d780e77787abe6469f59b88b1ccf3d833ce96d866254d"
+      },
+      "headerSha256": {
+        "include/libpq-fe.h": "499d984421f5490be016f7d49a8599e7f8be120f0cf80c200e872265064be7c0",
+        "include/pg_binding.h": "5166e01bab8a0f6bf76a24a6e00e2920cf63711e87526dc69bb727616b86b313",
+        "include/postgres_ext.h": "7f2d7945243abf649e0c574457db63abd3b704603db245e15f2268e823154322"
+      },
+      "sdkArchive": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/postgresql-18.7-2.zst",
+        "sha256": "c51ff813af13e57807c9f3f3daf3cc0620f17cca03ec20481647b373adda0ab5"
+      },
+      "preservedNativeExports": [
+        "xl_pg_error_field",
+        "xl_pg_exec_text"
+      ],
+      "addedNativeExports": [
+        "xl_pg_cell",
+        "xl_pg_diagnostic",
+        "xl_pg_exec_params",
+        "xl_pg_exec_prepared",
+        "xl_pg_get_copy_data",
+        "xl_pg_notify_channel",
+        "xl_pg_notify_payload",
+        "xl_pg_notify_pid",
+        "xl_pg_prepare",
+        "xl_pg_put_copy_data",
+        "xl_pg_put_copy_end",
+        "xl_pg_send_params",
+        "xl_pg_send_prepare",
+        "xl_pg_send_prepared"
+      ],
+      "legacyAotWithCandidateBridge": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/windows-verified/compat-2.0.log",
+        "sha256": "64e071c5cf137a6c18599a7c81a15766728d99167e9202f3362588c7b454a765"
+      },
+      "nativeParameterAllocationFailure": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/native-memory-win.log",
+        "sha256": "99a1b205f7dcd70519dd3633ab739e1b3ef09f752cf2c9a1906b569eba7816c9"
+      },
+      "cases": [
+        {
+          "case": "examples/query.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/queries.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/prepared_copy.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/execution.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ]
+    },
+    "linux_x64": {
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/linux-verified/receipt.json",
+        "sha256": "f6e2ce76381172ae7f70bf1fc1d274f2951ff13cb06c4c17bc676104e254259e"
+      },
+      "candidateRoot": "/var/tmp/xlang-postgresql-execution/linux-verified/extlibs/postgresql",
+      "runtimeSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "manifestSha256": "758f13b1e9435f42765d25f6e15427c953619410295d6294ba226725c4c324dd",
+      "backendVersion": "18.6",
+      "nativeSha256": {
+        "libpq.so.5": "d09bacbe478cb5b215a36a19ceafeaeeeaaab89768f16f0ffd5dbca8aab27b63",
+        "libxlang_pg.so": "ea309238e961aa197d8b27bfe9f55c404545bd5478d779f895d9d3e178eae200"
+      },
+      "headerSha256": {
+        "include/libpq-fe.h": "499d984421f5490be016f7d49a8599e7f8be120f0cf80c200e872265064be7c0",
+        "include/pg_binding.h": "5166e01bab8a0f6bf76a24a6e00e2920cf63711e87526dc69bb727616b86b313",
+        "include/postgres_ext.h": "7f2d7945243abf649e0c574457db63abd3b704603db245e15f2268e823154322"
+      },
+      "sdkArchive": {
+        "path": "/var/tmp/xlang-postgresql-execution/sdk/libpq-dev_18.6-0ubuntu0.26.04.1_amd64.deb",
+        "sha256": "b99e6b46e99bfc86fc4b6c02a7976622ee0b5702d35cce757032a58819073613"
+      },
+      "preservedNativeExports": [
+        "xl_pg_error_field",
+        "xl_pg_exec_text"
+      ],
+      "addedNativeExports": [
+        "xl_pg_cell",
+        "xl_pg_diagnostic",
+        "xl_pg_exec_params",
+        "xl_pg_exec_prepared",
+        "xl_pg_get_copy_data",
+        "xl_pg_notify_channel",
+        "xl_pg_notify_payload",
+        "xl_pg_notify_pid",
+        "xl_pg_prepare",
+        "xl_pg_put_copy_data",
+        "xl_pg_put_copy_end",
+        "xl_pg_send_params",
+        "xl_pg_send_prepare",
+        "xl_pg_send_prepared"
+      ],
+      "legacyAotWithCandidateBridge": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/linux-verified/compat-2.0.log",
+        "sha256": "b0884469dbf1d478bb1ff67d2941938f35402d0c68294227f614e48fa378eddc"
+      },
+      "nativeParameterAllocationFailure": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/native-memory-linux.log",
+        "sha256": "fb818509d3bf40734331a70fbc9af87b27b4666ee7892f75511f8ecc6b74ecfb"
+      },
+      "cases": [
+        {
+          "case": "examples/query.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/queries.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/prepared_copy.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/execution.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ]
+    }
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}
