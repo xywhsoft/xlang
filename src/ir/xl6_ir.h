@@ -8463,6 +8463,11 @@ typedef enum XL6_IrLocalRegexUse {
     XL6_IR_LOCAL_REGEX_USE_NAMES = 1 << 4
 } XL6_IrLocalRegexUse;
 
+typedef struct XL6_IrLocalOwnerArgument {
+    XL6_IrNodeId origin;
+    XL6_IrTypeKind kind;
+} XL6_IrLocalOwnerArgument;
+
 typedef struct XL6_IrLocalStreamCall {
     const XL6_IrCallSite* site;
     const XL6_IrCallTarget* target;
@@ -8473,9 +8478,8 @@ typedef struct XL6_IrLocalStreamCall {
     XL6_IrLocalRegexRead regexRead;
     XL6_IrLocalRegexUse regexUse;
     size_t omittedArgumentPlusOne;
-    XL6_IrNodeId ownerArgument;
-    XL6_IrTypeKind ownerArgumentKind;
-    size_t ownerOperand;
+    /* Native operand order, including an optional receiver. */
+    XL6_IrLocalOwnerArgument ownerArguments[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     XL6_IrNodeId spanArgument;
     size_t spanOperand;
     XL6_IrLocalSpanResult spanResult;

@@ -1,0 +1,24 @@
+int order = 0
+
+func rank(int digit, int value) as int
+    order = order * 10 + digit
+    return value
+end
+
+func rankText(int digit, string value) as string
+    order = order * 10 + digit
+    return value
+end
+
+auto source = io.fromBytes(b"\xff\0ABC")
+auto target = io.bufferWriter()
+assert io.copyExact(source, target, 2) == 2
+assert io.copyUpTo(source, target, 32) == 3
+assert io.copy(source, target) == 0
+source.close()
+target.close()
+assert target.toBytes() == b"\xff\0ABC"
+
+assert io.copyExact(count = rank(1, 2), target = IoWriter(rank(2, 3)),
+    source = io.fromBuffer(Buffer(rankText(3, "ABC")))) == 2
+assert order == 123

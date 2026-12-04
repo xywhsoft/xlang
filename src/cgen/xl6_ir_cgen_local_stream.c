@@ -245,7 +245,8 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     const bool memoryReaderSpan = xl6IrLocalReaderBytesFactory(&call) && call.spanArgument;
     const bool bufferReader = xl6IrLocalReaderBufferFactory(&call);
     const bool bufferWriter = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_BUFFER;
-    const bool bufferArgument = call.ownerArgumentKind == XL6_IR_TYPE_LOCAL_BUFFER;
+    const size_t bufferOperand = call.site->receiver ? 1 : 0;
+    const bool bufferArgument = call.ownerArguments[bufferOperand].kind == XL6_IR_TYPE_LOCAL_BUFFER;
     const char* symbol = memoryReaderSpan ? "xl6IoReaderSnapshot" : bufferWriter ? "xl6IoBufferWriter" :
         ioWrite ? "xl6_xrt_io_write_text_file" : call.native->cName;
     if (bufferReader)
@@ -260,7 +261,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
         for (size_t n = 0; n < instruction->operandCount; ++n) {
             const char* type = ((ioWrite && n < 2) || (writerSpan && n == call.spanOperand)) ? "xstrview" :
                 xl6IrCgenLocalStreamByteParameter(module, call.native, n) ? "xbytesview" :
-                n == 0 && (!open || call.ownerArgument) ? "void*" :
+                ((n == 0 && !open) || call.ownerArguments[n].origin) ? "void*" :
                 xl6IrCgenType(module, call.native->parameterTypes[n]);
             const XL6_IrType* parameter = xl6IrTypeGet(&module->types, call.native->parameterTypes[n]);
             if (!ioWrite && parameter && parameter->cAbi == XL6_IR_C_ABI_MANAGED_BYTES) type = "const xvalue*";
@@ -271,7 +272,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
             xl6OutputPrintf(out, ");\n      extern void* xl6BufferHandleV1(void*);\n"
                 "      void* buffer = xl6BufferHandleV1(v%u);\n"
                 "      v%u = buffer && xrtGetError() == NULL ? %s(",
-                module->operands[instruction->firstOperand + call.ownerOperand], instruction->result, symbol);
+                module->operands[instruction->firstOperand + bufferOperand], instruction->result, symbol);
         else if (call.spanResult) xl6OutputPrintf(out, ");\n      int64_t offset = %s(", symbol);
         else if (returnsVoid) xl6OutputPrintf(out, ");\n      %s(", symbol);
         else xl6OutputPrintf(out, ");\n      v%u = %s(", instruction->result, symbol);
@@ -280,7 +281,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
         unsigned value = module->operands[instruction->firstOperand + n];
         if ((ioWrite && n < 2) || (writerSpan && n == call.spanOperand))
             xl6OutputPrintf(out, "%s(xstrview){(const char*)v%u.Data, v%u.Size}", n ? ", " : "", value, value);
-        else if (bufferArgument && n == call.ownerOperand)
+        else if (bufferArgument && n == bufferOperand)
             xl6OutputPrintf(out, "%s%s", n ? ", " : "", bufferReader ? "xrtBufferView((xbuffer*)buffer)" : "buffer");
         else if ((!n && memoryReaderSpan) || xl6IrCgenLocalStreamByteParameter(module, call.native, n))
             xl6OutputPrintf(out, "%s(xbytesview){(const uint8*)v%u.Data, v%u.Size}", n ? ", " : "", value, value);

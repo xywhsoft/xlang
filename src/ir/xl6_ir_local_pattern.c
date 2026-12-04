@@ -134,13 +134,7 @@ static const XL6_IrCallTarget* xl6IrLocalPatternFactory(const XL6_IrModule* modu
             module, optionsType, "xl6PatternOptionsDestroyV1");
         if (!field || xl6IrLocalStreamClass(module, optionsType) != XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS ||
             xl6IrCallTargetNativeClassPhysicalField(module, native, 0) != field) return NULL;
-        for (size_t p = 0; p < site->argumentCount; ++p) {
-            const XL6_IrCallArgument* arg = xl6IrCallSiteEvaluationArgument(module, site, p);
-            if (arg && arg->parameter == 0 && arg->source == XL6_IR_CALL_ARGUMENT_EXPLICIT)
-                call->ownerArgument = arg->expression;
-        }
-        if (!call->ownerArgument) return NULL;
-        call->ownerArgumentKind = XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS;
+        if (!xl6IrLocalBindOwnerArgument(module, call, 0, XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS)) return NULL;
     }
     call->omittedArgumentPlusOne = tagIndex + 1;
     return native;

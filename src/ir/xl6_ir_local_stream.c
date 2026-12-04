@@ -173,13 +173,26 @@ static bool xl6IrLocalOwnerNativeFactory(
 
 static bool xl6IrLocalDirectCall(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);
 
+static bool xl6IrLocalBindOwnerArgument(const XL6_IrModule* module,
+    XL6_IrLocalStreamCall* call, size_t operand, XL6_IrTypeKind kind)
+{
+    size_t parameter = operand - (call->site->receiver ? 1 : 0);
+    for (size_t p = 0; p < call->site->argumentCount; ++p) {
+        const XL6_IrCallArgument* binding = xl6IrCallSiteEvaluationArgument(module, call->site, p);
+        if (!binding || binding->parameter != parameter) continue;
+        if (binding->source != XL6_IR_CALL_ARGUMENT_EXPLICIT || !binding->expression) return false;
+        call->ownerArguments[operand] = (XL6_IrLocalOwnerArgument){binding->expression, kind};
+        return true;
+    }
+    return false;
+}
+
 /* Match Buffer.nativeHandle() in the standard forwarding body. Borrow
  * the verified Buffer owner until the native call and its cleanup complete. */
 static const XL6_IrNode* xl6IrLocalBufferHandleSource(const XL6_IrModule* module,
     XL6_IrLocalStreamCall* result, XL6_IrNodeId origin, XL6_IrTypeId pointerType, size_t operand)
 {
     XL6_IrTypeId type = result->target->parameterTypes[operand];
-    size_t parameter = operand - (result->site->receiver ? 1 : 0);
     if (xl6IrLocalStreamClass(module, type) != XL6_IR_TYPE_LOCAL_BUFFER) return NULL;
     XL6_IrLocalStreamCall getter;
     if (!xl6IrLocalDirectCall(module, origin, &getter) || getter.site->argumentCount || !getter.site->receiver ||
@@ -192,16 +205,8 @@ static const XL6_IrNode* xl6IrLocalBufferHandleSource(const XL6_IrModule* module
         getter.target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE ||
         xl6IrCallTargetNativeAccessField(module, getter.target, 0) !=
             xl6IrResidentNativeResourceField(module, type, "xl6BufferDestroyV1")) return NULL;
-    for (size_t p = 0; p < result->site->argumentCount; ++p) {
-        const XL6_IrCallArgument* binding = xl6IrCallSiteEvaluationArgument(module, result->site, p);
-        if (!binding || binding->parameter != parameter) continue;
-        if (binding->source != XL6_IR_CALL_ARGUMENT_EXPLICIT || !binding->expression) return NULL;
-        result->ownerArgument = binding->expression;
-        result->ownerArgumentKind = XL6_IR_TYPE_LOCAL_BUFFER;
-        result->ownerOperand = operand;
-        return xl6IrNodeGet(module, getter.site->receiver);
-    }
-    return NULL;
+    return xl6IrLocalBindOwnerArgument(module, result, operand, XL6_IR_TYPE_LOCAL_BUFFER) ?
+        xl6IrNodeGet(module, getter.site->receiver) : NULL;
 }
 
 static const XL6_IrCallTarget* xl6IrLocalStreamFactory(
@@ -1466,11 +1471,73 @@ static XL6_IrLocalRegexRead xl6IrLocalRegexReadTarget(const XL6_IrCallTarget* ta
     return XL6_IR_LOCAL_REGEX_READ_NONE;
 }
 
+static bool xl6IrLocalReadSpanSyncContext(const XL6_IrModule*, XL6_IrNodeId);
+
+/* The standard copy wrappers pass each stream's identity handle getter
+ * to the native transfer. The protocol overloads keep their language bodies. */
+static bool xl6IrLocalIoCopyCall(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
+{
+    const XL6_IrCallTarget* target = call->target;
+    const XL6_IrNode* decl = xl6IrNodeGet(module, target->declaration);
+    if (call->site->receiver || target->kind != XL6_IR_CALL_TARGET_INTERNAL ||
+        !xl6IrLocalReadSpanSyncContext(module, call->site->origin) ||
+        !decl || !(decl->flags & XL6_AST_FLAG_STDLIB_LOCAL_OWNER) ||
+        (target->parameterCount != 2 && target->parameterCount != 3) ||
+        !target->parameterTypes || call->site->argumentCount != target->parameterCount ||
+        call->site->resultType != target->returnType) return false;
+
+    XL6_IrLocalStreamCall forward;
+    if (!xl6IrLocalDirectCall(module, xl6IrLocalSingleReturn(module, decl), &forward) ||
+        forward.site->receiver || forward.target->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_IO_COPY ||
+        !xl6IrRuntimeIoBridgeTargetMatches(module, forward.target) ||
+        forward.target->parameterCount != 4 || forward.site->argumentCount != 4 ||
+        forward.target->returnType != target->returnType) return false;
+
+    XL6_IrLocalStreamCall projected = *call;
+    const XL6_IrNode* params = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 1));
+    if (!params || params->childCount != target->parameterCount) return false;
+    for (size_t p = 0; p < 4; ++p) {
+        const XL6_IrCallArgument* binding = xl6IrCallSiteEvaluationArgument(module, forward.site, p);
+        const XL6_IrNode* value = binding ? xl6IrNodeGet(module, binding->expression) : NULL;
+        if (!value || binding->parameter != p || binding->source != XL6_IR_CALL_ARGUMENT_EXPLICIT) return false;
+        XL6_IrTypeId nativeType = forward.target->parameterTypes[p];
+        if (p >= target->parameterCount) {
+            uint64_t magnitude;
+            int negative;
+            if (!xl6IrContextualIntegerLiteralValue(module, binding->expression, nativeType, &magnitude, &negative))
+                return false;
+            projected.forwardLiterals[p] = binding->expression;
+            continue;
+        }
+
+        const XL6_IrNode* parameter = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, p));
+        if (!parameter) return false;
+        if (p < 2) {
+            const XL6_IrTypeKind kind = p ? XL6_IR_TYPE_LOCAL_WRITER : XL6_IR_TYPE_LOCAL_READER;
+            const XL6_IrRuntimeBridgeKind bridge = p ? XL6_IR_RUNTIME_BRIDGE_IO_WRITER_HANDLE :
+                XL6_IR_RUNTIME_BRIDGE_IO_READER_HANDLE;
+            XL6_IrLocalStreamCall getter;
+            if (xl6IrLocalStreamClass(module, target->parameterTypes[p]) != kind ||
+                !xl6IrLocalDirectCall(module, binding->expression, &getter) ||
+                !getter.site->receiver || getter.site->argumentCount || getter.target->runtimeBridge != bridge ||
+                !xl6IrRuntimeIoBridgeTargetMatches(module, getter.target) ||
+                getter.target->parameterTypes[0] != target->parameterTypes[p] ||
+                getter.target->returnType != nativeType) return false;
+            value = xl6IrNodeGet(module, getter.site->receiver);
+            if (!xl6IrLocalBindOwnerArgument(module, &projected, p, kind)) return false;
+        } else if (target->parameterTypes[p] != nativeType) return false;
+        if (!value || value->kind != XL6_IR_NODE_NAME || value->targetSymbol != parameter->symbol) return false;
+    }
+    projected.native = forward.target;
+    *call = projected;
+    return true;
+}
+
 int xl6IrLocalStreamCallGet(
     const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
 {
     if (!xl6IrLocalDirectCall(module, origin, call)) return 0;
-    if (xl6IrLocalIoWriteFileCall(module, call)) return 1;
+    if (xl6IrLocalIoWriteFileCall(module, call) || xl6IrLocalIoCopyCall(module, call)) return 1;
     size_t offset = call->site->receiver ? 1 : 0;
     if (offset && (!call->target->parameterCount || !call->target->parameterTypes)) return 0;
     XL6_IrTypeId ownerType = offset ? call->target->parameterTypes[0] : call->site->resultType;
@@ -1537,15 +1604,7 @@ int xl6IrLocalStreamCallGet(
                 xl6IrCallTargetNativeClassPhysicalField(module, target, 0) !=
                     xl6IrResidentNativeResourceField(module, target->parameterTypes[0], "xl6RegexDestroyV1") ||
                 !xl6IrLocalOwnerNativeFactory(module, target, call->ownerKind, 1)) return 0;
-            for (size_t p = 0; p < call->site->argumentCount; ++p) {
-                const XL6_IrCallArgument* source = xl6IrCallSiteEvaluationArgument(module, call->site, p);
-                if (!source || source->parameter != 0) continue;
-                if (source->source != XL6_IR_CALL_ARGUMENT_EXPLICIT || !source->expression) return 0;
-                call->ownerArgument = source->expression;
-                break;
-            }
-            if (!call->ownerArgument) return 0;
-            call->ownerArgumentKind = XL6_IR_TYPE_LOCAL_REGEX;
+            if (!xl6IrLocalBindOwnerArgument(module, call, 0, XL6_IR_TYPE_LOCAL_REGEX)) return 0;
             call->regexUse = xl6IrLocalRegexResultUse(module, origin, call->site->resultType);
             call->native = target;
         }
@@ -1569,7 +1628,6 @@ int xl6IrLocalStreamCallGet(
     return call->native != NULL;
 }
 
-static bool xl6IrLocalReadSpanSyncContext(const XL6_IrModule*, XL6_IrNodeId);
 
 /* A literal string with a constant valid cap already owns immutable static
  * storage. Use its exact byte prefix, including NULs and partial scalars. */
@@ -1726,6 +1784,19 @@ static bool xl6IrLocalOwnerArgumentUse(const XL6_IrModule*, XL6_IrNodeId, XL6_Ir
 static XL6_IrNodeId xl6IrLocalStreamInitializerFor(
     const XL6_IrModule*, XL6_IrNodeId, bool, XL6_IrNodeId**, const XL6_IrLocalOwnerProof*);
 
+static bool xl6IrLocalOwnerAvailable(const XL6_IrModule*, XL6_IrNodeId, XL6_IrTypeKind, const XL6_IrLocalOwnerProof*);
+
+static bool xl6IrLocalCallArgumentsAvailable(const XL6_IrModule* module,
+    const XL6_IrLocalStreamCall* call, const XL6_IrLocalOwnerProof* proof)
+{
+    for (size_t p = 0; p < call->native->parameterCount && p < XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT; ++p) {
+        const XL6_IrLocalOwnerArgument* argument = &call->ownerArguments[p];
+        if (argument->origin && !xl6IrLocalOwnerAvailable(module, argument->origin, argument->kind, proof))
+            return false;
+    }
+    return true;
+}
+
 static bool xl6IrLocalOwnerAvailable(const XL6_IrModule* module, XL6_IrNodeId input,
     XL6_IrTypeKind kind, const XL6_IrLocalOwnerProof* proof)
 {
@@ -1741,7 +1812,7 @@ static bool xl6IrLocalOwnerAvailable(const XL6_IrModule* module, XL6_IrNodeId in
     XL6_IrLocalStreamCall factory;
     return value->kind == XL6_IR_NODE_CALL && xl6IrLocalStreamCallGet(module, input, &factory) &&
         factory.ownerKind == kind && !factory.site->receiver &&
-        (!factory.ownerArgument || xl6IrLocalOwnerAvailable(module, factory.ownerArgument, factory.ownerArgumentKind, proof));
+        xl6IrLocalCallArgumentsAvailable(module, &factory, proof);
 }
 
 static XL6_IrNodeId xl6IrLocalReadSpanInitializerFor(
@@ -1842,8 +1913,7 @@ static int xl6IrLocalOwnerReceiverUse(const XL6_IrModule* module, XL6_IrNodeId r
         call.site->receiver == receiver) return 1;
     if (!xl6IrLocalStreamCallGet(module, origin, &call) ||
         call.ownerKind != kind || call.site->receiver != receiver) return 0;
-    if (call.ownerArgument && !xl6IrLocalOwnerAvailable(module, call.ownerArgument, call.ownerArgumentKind, proof))
-        return 0;
+    if (!xl6IrLocalCallArgumentsAvailable(module, &call, proof)) return 0;
     if (kind != XL6_IR_TYPE_LOCAL_BUFFER || !xl6IrLocalBufferSnapshot(call.native)) return 1;
 
     /* The snapshot must have a separate, private owner wherever it is read. */
@@ -1866,19 +1936,25 @@ static bool xl6IrLocalOwnerArgumentUse(const XL6_IrModule* module, XL6_IrNodeId 
     if (!arg || (arg->sourceKind != XL6_AST_ARG && arg->sourceKind != XL6_AST_NAMED_ARG) || !args) return false;
     XL6_IrNodeId origin = args->parent;
     XL6_IrLocalStreamCall call;
-    if (!xl6IrLocalStreamCallGet(module, origin, &call) || call.ownerArgument != argument || call.ownerArgumentKind != kind) return false;
+    if (!xl6IrLocalStreamCallGet(module, origin, &call)) return false;
+    bool found = false;
+    for (size_t p = 0; p < call.native->parameterCount && p < XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT; ++p)
+        if (call.ownerArguments[p].origin == argument && call.ownerArguments[p].kind == kind) found = true;
+    if (!found) return false;
+    if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY)
+        return xl6IrLocalReadSpanSyncContext(module, origin) && xl6IrLocalCallArgumentsAvailable(module, &call, proof);
     if (call.site->receiver)
         return xl6IrLocalReadSpanSyncContext(module, origin) &&
             xl6IrLocalOwnerAvailable(module, call.site->receiver, call.ownerKind, proof);
-    if (xl6IrLocalOwnerReceiverUse(module, origin, call.ownerKind, proof)) return true;
+    if (xl6IrLocalOwnerReceiverUse(module, origin, call.ownerKind, proof) ||
+        xl6IrLocalOwnerArgumentUse(module, origin, call.ownerKind, proof)) return true;
     const XL6_IrNode* consumer = xl6IrNodeGet(module, origin);
     return consumer && xl6IrLocalStreamInitializerFor(module, consumer->parent, false, NULL, proof) == origin;
 }
 
 bool xl6IrLocalOwnerArgumentAvailable(const XL6_IrModule* module, const XL6_IrLocalStreamCall* call)
 {
-    return !call->ownerArgument ||
-        xl6IrLocalOwnerAvailable(module, call->ownerArgument, call->ownerArgumentKind, NULL);
+    return xl6IrLocalCallArgumentsAvailable(module, call, NULL);
 }
 
 static int xl6IrLocalStreamUses(const XL6_IrModule* module, XL6_IrNodeId id, XL6_IrNodeId declaration,
@@ -1940,8 +2016,7 @@ static XL6_IrNodeId xl6IrLocalStreamInitializerFor(
         if (!xl6IrLocalStreamCallGet(module, init->expression, &call) ||
             call.site->resultType != node->storageType ||
             (bytes ? !xl6IrLocalStreamReadSpanSymbol(&call) : call.site->receiver != 0) ||
-            (call.ownerArgument &&
-             !xl6IrLocalOwnerAvailable(module, call.ownerArgument, call.ownerArgumentKind, &current))) goto complete;
+            !xl6IrLocalCallArgumentsAvailable(module, &call, &current)) goto complete;
     }
     for (size_t i = 0; i < module->closureCaptureCount; ++i)
         if (module->closureCaptures[i].sourceSymbol == node->symbol) goto complete;
@@ -2269,7 +2344,8 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ ||
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READ_FILE)
         expected = XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN;
-    else if (!offset && call->spanArgument && !leaf && !readerBytes) expected = XL6_IR_RUNTIME_LOCAL_LEAF_READ;
+    else if (call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY ||
+             (!offset && call->spanArgument && !leaf && !readerBytes)) expected = XL6_IR_RUNTIME_LOCAL_LEAF_READ;
     else if (presence || offsets) expected = i->runtimeOp;
     else if (leaf) expected = offset ? XL6_IR_RUNTIME_LOCAL_LEAF_READ : XL6_IR_RUNTIME_LOCAL_LEAF_CREATE;
     else if (!offset) expected = XL6_IR_RUNTIME_LOCAL_STREAM_OPEN;
@@ -2302,7 +2378,8 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
         XL6_IrTypeId output = !presence && call->native->returnType ? call->native->returnType : xl6IrFindCanonicalBoolType(module);
         if (offsets ? xl6IrLocalStreamType(&module->types, i->type) != xl6IrLocalRegexStorageKind(call->regexUse) :
                       !span && i->type != output) return 0;
-    } else if (call->spanArgument && !leaf && !readerBytes) {
+    } else if (call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY ||
+               (call->spanArgument && !leaf && !readerBytes)) {
         XL6_IrTypeId output = call->spanResult ? call->site->resultType : call->native->returnType;
         if (!span && i->type != output) return 0;
     } else if (!span && xl6IrLocalStreamType(&module->types, i->type) != xl6IrLocalFactoryStorageKind(call)) return 0;
@@ -2339,18 +2416,19 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
                 continue;
             }
         }
-        if (call->ownerArgument && p == call->ownerOperand) {
+        const XL6_IrLocalOwnerArgument* owner = &call->ownerArguments[p];
+        if (owner->origin) {
             /* Storage eligibility is checked once per binding by
              * xl6IrVerifyLocalStreams. Verify the exact load here. */
-            const XL6_IrNode* value = xl6IrNodeGet(module, call->ownerArgument);
+            const XL6_IrNode* value = xl6IrNodeGet(module, owner->origin);
             const XL6_IrStorage* slot = xl6IrStorageGet(module, arg->targetSymbol);
-            if (!value || arg->kind != XL6_IR_INSTR_LOAD || arg->origin != call->ownerArgument ||
+            if (!value || arg->kind != XL6_IR_INSTR_LOAD || arg->origin != owner->origin ||
                 !slot || slot->type != arg->type ||
-                xl6IrLocalStreamType(&module->types, arg->type) != call->ownerArgumentKind ||
+                xl6IrLocalStreamType(&module->types, arg->type) != owner->kind ||
                 (value->kind == XL6_IR_NODE_NAME ?
                     slot->symbol != value->targetSymbol ||
                     (slot->kind != XL6_IR_STORAGE_LOCAL && slot->kind != XL6_IR_STORAGE_GLOBAL) :
-                    slot->kind != XL6_IR_STORAGE_TEMPORARY || slot->declaration != call->ownerArgument))
+                    slot->kind != XL6_IR_STORAGE_TEMPORARY || slot->declaration != owner->origin))
                 return 0;
         } else if (arg->type != call->native->parameterTypes[p]) return 0;
         if (call->forwardLiterals[p] &&
@@ -2463,8 +2541,9 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
             }
             if (i->kind == XL6_IR_INSTR_RUNTIME_CALL && xl6IrRuntimeOpIsLocalOwner(i->runtimeOp)) {
                 XL6_IrLocalStreamCall call;
-                if (xl6IrLocalStreamInstructionCompatible(module, i, &call) && call.ownerArgument &&
-                    p == call.ownerOperand) continue;
+                if (p < XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT &&
+                    xl6IrLocalStreamInstructionCompatible(module, i, &call) && call.ownerArguments[p].origin)
+                    continue;
             }
             if (!xl6IrRuntimeOpIsLocalOwnerCreate(input->runtimeOp) || p != 0) goto invalid;
             if (i->kind == XL6_IR_INSTR_ERROR_TEST) continue;

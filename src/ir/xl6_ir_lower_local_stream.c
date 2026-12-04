@@ -57,11 +57,13 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
             }
             if (!call->alternateSpan && !xl6IrLocalReaderBytesFactory(call)) return 0;
         }
-        if (call->ownerArgument && binding->expression == call->ownerArgument) {
+        const XL6_IrLocalOwnerArgument* owner = &call->ownerArguments[parameter];
+        if (owner->origin) {
+            if (binding->expression != owner->origin) return 0;
             if (expression && expression->kind == XL6_IR_NODE_NAME) {
                 const XL6_IrStorage* slot = xl6IrStorageGet(ctx->module, expression->targetSymbol);
                 const XL6_IrType* physical = slot ? xl6IrTypeGet(&ctx->module->types, slot->type) : NULL;
-                if (!physical || physical->kind != call->ownerArgumentKind ||
+                if (!physical || physical->kind != owner->kind ||
                     !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, binding->expression, slot->type,
                         slot->symbol, NULL, 0, &operands[parameter])) return 0;
             } else {
@@ -85,6 +87,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
     const XL6_IrValueId* arguments = operands;
     if (omitPattern || ((call->spanArgument || call->binaryOutput || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
         op == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE || op == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS ||
+        call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY ||
         (xl6IrRuntimeOpIsLocalOwnerCreate(op) && !omit)) &&
         call->native->parameterCount != count)) {
         size_t next = 0;
@@ -261,21 +264,24 @@ static int xl6IrLowerLocalReadSpanDeclaration(
     return 1;
 }
 
-static int xl6IrLowerLocalSpanCall(XL6_IrLowerContext* ctx, XL6_IrNodeId id, const XL6_IrNode* node,
+static int xl6IrLowerLocalScalarCall(XL6_IrLowerContext* ctx, XL6_IrNodeId id, const XL6_IrNode* node,
     const XL6_IrCallSite* site, XL6_IrValueId* result)
 {
     XL6_IrLocalStreamCall call, producer, factory;
     const XL6_IrStorage* storage;
-    if (!site || site->receiver || !xl6IrLocalStreamCallGet(ctx->module, id, &call) ||
-        call.ownerKind || !call.spanArgument ||
-        (!xl6IrLocalReadSpanStorage(ctx->module, call.spanArgument) &&
-         !xl6IrLocalStaticBytesData(ctx->module, call.spanArgument, NULL, NULL) &&
-         !xl6IrLocalBytesConcat(ctx->module, call.spanArgument) &&
-         !xl6IrLowerLocalReadSpanProducer(ctx->module, call.spanArgument, &producer, &storage, &factory))) return 0;
+    if (!site || site->receiver || !xl6IrLocalStreamCallGet(ctx->module, id, &call) || call.ownerKind)
+        return 0;
+    if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_COPY) {
+        if (!xl6IrLocalOwnerArgumentAvailable(ctx->module, &call)) return 0;
+    } else if (!call.spanArgument ||
+               (!xl6IrLocalReadSpanStorage(ctx->module, call.spanArgument) &&
+                !xl6IrLocalStaticBytesData(ctx->module, call.spanArgument, NULL, NULL) &&
+                !xl6IrLocalBytesConcat(ctx->module, call.spanArgument) &&
+                !xl6IrLowerLocalReadSpanProducer(ctx->module, call.spanArgument, &producer, &storage, &factory))) return 0;
     XL6_IrTypeId output = call.failure ? call.native->returnType : site->resultType;
     *result = xl6IrLowerLocalStreamCall(ctx, id, node, &call, NULL,
         output, XL6_IR_RUNTIME_LOCAL_LEAF_READ, NULL);
-    if (!*result) xl6IrLowerDiag(ctx, id, "XLIR cannot lower private byte span call");
+    if (!*result) xl6IrLowerDiag(ctx, id, "XLIR cannot lower a private scalar call");
     if (call.failure) *result = XL6_IR_VALUE_INVALID;
     return 1;
 }
