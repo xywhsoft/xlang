@@ -109,3 +109,30 @@ export const c_uint FT_GLYPH_BBOX_SUBPIXELS = 0
 export const c_uint FT_GLYPH_BBOX_GRIDFIT = 1
 export const c_uint FT_GLYPH_BBOX_TRUNCATE = 2
 export const c_uint FT_GLYPH_BBOX_PIXELS = 3
+
+export const c_uint FT_OUTLINE_POINTS_MAX = 65535
+export const c_uint FT_OUTLINE_CONTOURS_MAX = 65535
+export const c_int FT_OUTLINE_NONE = 0
+export const c_int FT_OUTLINE_OWNER = 1
+export const c_int FT_OUTLINE_EVEN_ODD_FILL = 2
+export const c_int FT_OUTLINE_REVERSE_FILL = 4
+export const c_int FT_OUTLINE_IGNORE_DROPOUTS = 8
+export const c_int FT_OUTLINE_SMART_DROPOUTS = 16
+export const c_int FT_OUTLINE_INCLUDE_STUBS = 32
+export const c_int FT_OUTLINE_OVERLAP = 64
+export const c_int FT_OUTLINE_HIGH_PRECISION = 256
+export const c_int FT_OUTLINE_SINGLE_PASS = 512
+
+export const c_uchar FT_CURVE_TAG_CONIC = 0
+export const c_uchar FT_CURVE_TAG_ON = 1
+export const c_uchar FT_CURVE_TAG_CUBIC = 2
+export const c_uchar FT_CURVE_TAG_HAS_SCANMODE = 4
+export const c_uchar FT_CURVE_TAG_TOUCH_X = 8
+export const c_uchar FT_CURVE_TAG_TOUCH_Y = 16
+export const c_uchar FT_CURVE_TAG_TOUCH_BOTH = 24
+
+export const c_uint FT_ORIENTATION_TRUETYPE = 0
+export const c_uint FT_ORIENTATION_POSTSCRIPT = 1
+export const c_uint FT_ORIENTATION_FILL_RIGHT = FT_ORIENTATION_TRUETYPE
+export const c_uint FT_ORIENTATION_FILL_LEFT = FT_ORIENTATION_POSTSCRIPT
+export const c_uint FT_ORIENTATION_NONE = 2

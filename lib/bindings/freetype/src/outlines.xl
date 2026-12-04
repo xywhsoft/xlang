@@ -1,0 +1,42 @@
+extern "FT_Outline*" class _NativeOutline @header("freetype_outline_abi.h") @lifetime("caller")
+    native point handle
+    extern "n_points" @c_field get pointCount() as c_ushort
+    extern "n_contours" @c_field get contourCount() as c_ushort
+    extern "flags" @c_field get flags() as c_int
+end
+
+export typedef OutlinePointVisitor = func(c_long,c_long) as c_int
+export typedef OutlineConicVisitor = func(c_long,c_long,c_long,c_long) as c_int
+export typedef OutlineCubicVisitor = func(c_long,c_long,c_long,c_long,c_long,c_long) as c_int
+export extern "xl_ft_curve_tag" @header("freetype_outline_abi.h") @no_raise func curveTag(c_uchar tag) as c_int
+
+extern "xl_ft_outline" @header("freetype_outline_abi.h") @no_raise func _outline(_NativeGlyph glyph) as _NativeOutline?
+extern "xl_ft_outline_point" @header("freetype_outline_abi.h") @no_raise @c_const(0) func _outlinePoint(_NativeOutline outline, c_uint index) as GlyphVector
+extern "xl_ft_outline_tag" @header("freetype_outline_abi.h") @no_raise @c_const(0) func _outlineTag(_NativeOutline outline, c_uint index) as c_uchar
+extern "xl_ft_outline_end" @header("freetype_outline_abi.h") @no_raise @c_const(0) func _outlineEnd(_NativeOutline outline, c_uint index) as c_ushort
+
+extern "FT_Outline_Check" @header("freetype_outline_abi.h") @no_raise func _checkOutline(_NativeOutline outline) as c_int
+extern "FT_Outline_Get_CBox" @header("freetype_outline_abi.h") @no_raise @c_const(0) @c_output(1) func _outlineControlBox(_NativeOutline outline) as GlyphBox
+extern "FT_Outline_Get_BBox" @header("freetype_outline_abi.h") @no_raise @c_outputs(-1,1) func _outlineBounds(_NativeOutline outline) as (c_int,GlyphBox)
+extern "FT_Outline_Get_Orientation" @header("freetype_outline_abi.h") @no_raise func _outlineOrientation(_NativeOutline outline) as c_uint
+extern "FT_Outline_Copy" @header("freetype_outline_abi.h") @no_raise @c_const(0) func _copyOutline(_NativeOutline source, _NativeOutline destination) as c_int
+extern "FT_Outline_Translate" @header("freetype_outline_abi.h") @no_raise @c_const(0) func _translateOutline(_NativeOutline outline, c_long x, c_long y)
+extern "FT_Outline_Transform" @header("freetype_outline_abi.h") @no_raise @c_const(0) @c_ref(1) func _transformOutline(_NativeOutline outline, GlyphMatrix matrix)
+extern "FT_Outline_Embolden" @header("freetype_outline_abi.h") @no_raise func _emboldenOutline(_NativeOutline outline, c_long strength) as c_int
+extern "FT_Outline_EmboldenXY" @header("freetype_outline_abi.h") @no_raise func _emboldenOutlineXY(_NativeOutline outline, c_long xStrength, c_long yStrength) as c_int
+extern "FT_Outline_Reverse" @header("freetype_outline_abi.h") @no_raise func _reverseOutline(_NativeOutline outline)
+
+extern "xl_ft_outline_replace" @header("freetype_outline_abi.h") @no_raise @c_array_group(1,1,2,"int",3) @c_array_input(1,0,"const FT_Vector*","value") @c_array_input(1,1,"const uint8_t*","value") @c_array_group(4,4,1,"int",5) @c_array_input(4,0,"const uint16_t*","value") func _replaceOutline(_NativeGlyph glyph, array<GlyphVector> points, array<c_uchar> tags, int pointCount, array<c_ushort> ends, int contourCount, c_int flags) as c_int
+extern "xl_ft_outline_decompose" @header("freetype_outline_abi.h") @no_raise @c_sync_callback(3,-1,1,"last") @c_sync_callback(4,-1,1,"last") @c_sync_callback(5,-1,1,"last") @c_sync_callback(6,-1,1,"last") func _decomposeOutline(_NativeOutline outline, c_int shift, c_long delta, OutlinePointVisitor moveTo, OutlinePointVisitor lineTo, OutlineConicVisitor conicTo, OutlineCubicVisitor cubicTo) as c_int
+
+export class OutlineInfo
+    c_ushort pointCount
+    c_ushort contourCount
+    c_int flags
+
+    create(_NativeOutline outline)
+        self.pointCount = outline.pointCount
+        self.contourCount = outline.contourCount
+        self.flags = outline.flags
+    end
+end

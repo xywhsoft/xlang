@@ -50,6 +50,28 @@ closed, and a bitmap snapshot can outlive its image. The face and its
 images share one native library and must be used from one thread at a
 time. The library is released after the last owner closes.
 
+On an outline image, `outlineInfo` reports the point count, contour
+count and flags. `outlinePoint`, `outlineTag` and `contourEnd` use zero-based
+indices and return native values. `curveTag` interprets a raw point tag
+using the packaged SDK's `FT_CURVE_TAG` rules. `outlineBounds` computes the
+curve extrema, while `outlineControlBox` includes the control points.
+The outline-specific translation and transform operate only on the
+contours and preserve the glyph's advance. `emboldenOutline`,
+`reverseOutline` and `copyOutlineTo` also act on the outline directly.
+
+`replaceOutline` accepts a point array, one raw tag per point and the
+inclusive endpoint index of each contour. It validates the replacement
+before discarding any existing outline. FreeType manages the storage,
+so callers omit `FT_OUTLINE_OWNER` when setting outline flags.
+
+`decompose` calls the supplied move, line, quadratic and cubic callbacks
+synchronously, passing coordinates by value. A callback's nonzero integer
+stops traversal and is returned. The optional `shift` and `delta` use the
+native coordinate formula `(coordinate * 2^shift) - delta`. Coordinates
+that cannot safely participate in native signed midpoint arithmetic return
+an invalid-argument status. Callbacks may inspect or traverse the same
+outline again. Closing or editing the active glyph raises a checked error.
+
 Set `XLANG_FONT_FIXTURE` to the path of a TrueType font containing the Latin
 letter A. Run `xl run examples/glyph.xl` to rasterize a glyph, or
 `xl run test/integration.xl` to exercise sizing, errors and face lifetime.
@@ -59,7 +81,13 @@ exercise charmap iteration, sizing, missing entries and snapshot lifetime.
 Run `xl run examples/glyph_image.xl` for an image rendered after the face
 is closed. `test/glyph_images.xl` checks the render modes, glyph copies,
 transforms, in-place conversion and image and bitmap lifetimes.
+`examples/outline.xl` walks a loaded glyph after its face closes.
+`test/outline.xl` builds an outline containing quadratic and cubic curves
+and verifies native callback arguments, early stops and reentry.
 `test/memory_ownership.c` compiles alongside the native binding with
 `calloc`, `malloc` and `free` redirected to `test_calloc`, `test_malloc`
 and `test_free` in the binding translation unit. Pass the staged font
 fixture as its only argument to exercise allocation failure and cleanup.
+`test/outline_ownership.c` links the candidate bridge and FreeType. It
+injects failures through a custom FreeType allocator and verifies that
+failed replacements preserve the original outline and release temporaries.

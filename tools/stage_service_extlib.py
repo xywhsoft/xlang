@@ -78,6 +78,7 @@ def main():
                                  and (path / 'freetype/freetype.h').is_file()), None)
         if freetype_headers is None or len(args.library) != 1:
             parser.error('Supply the matching FreeType include root and one FreeType runtime library')
+        native_sources.append(source / 'native/freetype_outline.c')
     if args.name == 'libusb':
         libusb_header = next((path / 'libusb.h' for path in headers if (path / 'libusb.h').is_file()), None)
         if libusb_header is None:
@@ -139,7 +140,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.2.0', 'libusb': '2.16.0', 'webview': '2.2.0'}
+    default_versions = {'freetype': '2.3.0', 'libusb': '2.16.0', 'webview': '2.2.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
@@ -153,9 +154,11 @@ def main():
     if (package / 'include').is_dir():
         manifest['artifact']['includeDirs'] = ['include']
     if args.name == 'freetype':
-        manifest['artifact']['xlSources'].extend(('src/face_types.xl', 'src/constants.xl', 'src/glyph_images.xl'))
+        manifest['artifact']['xlSources'].extend(('src/face_types.xl', 'src/constants.xl',
+                                                  'src/glyph_images.xl', 'src/outlines.xl'))
         manifest['coverage']['tests'].extend(('examples/face.xl', 'test/face.xl',
-                                              'examples/glyph_image.xl', 'test/glyph_images.xl'))
+                                              'examples/glyph_image.xl', 'test/glyph_images.xl',
+                                              'examples/outline.xl', 'test/outline.xl'))
         vendor_link = f'native/{args.library[0].name}'
         manifest['links'].append(vendor_link)
         manifest['loadlibs'].append(vendor_link)

@@ -1,0 +1,172 @@
+import freetype
+
+func vector(c_long x, c_long y) as freetype.GlyphVector
+    auto result = freetype.GlyphVector()
+    result.x = x
+    result.y = y
+    return result
+end
+
+func ignorePoint(c_long x, c_long y) as c_int
+    return 0
+end
+
+func ignoreConic(c_long cx, c_long cy, c_long x, c_long y) as c_int
+    return 0
+end
+
+func ignoreCubic(c_long c1x, c_long c1y, c_long c2x, c_long c2y, c_long x, c_long y) as c_int
+    return 0
+end
+
+func coordinates(freetype.GlyphImage glyph)
+    int moves = 0
+    int lines = 0
+    int conics = 0
+    int cubics = 0
+    auto move = func(c_long x, c_long y) as c_int
+        moves += 1
+        if moves == 1 then
+            assert(x == -32 and y == -32)
+        else
+            assert(x == 480 and y == -32)
+        end
+        return 0
+    end
+    auto line = func(c_long x, c_long y) as c_int
+        lines += 1
+        if lines == 1 then assert(x == 96 and y == -160) end
+        return 0
+    end
+    auto conic = func(c_long cx, c_long cy, c_long x, c_long y) as c_int
+        conics += 1
+        assert(cx == 96 and cy == 224 and x == 224 and y == -32)
+        return 0
+    end
+    auto cubic = func(c_long c1x, c_long c1y, c_long c2x, c_long c2y, c_long x, c_long y) as c_int
+        cubics += 1
+        assert(c1x == 480 and c1y == 224 and c2x == 736 and c2y == 224 and x == 736 and y == -32)
+        return 0
+    end
+    assert(glyph.decompose(move, line, conic, cubic, c_int(1), c_long(32)) == 0)
+    assert(moves == 2 and lines == 3 and conics == 1 and cubics == 1)
+end
+
+func callbackLifetime(freetype.GlyphImage glyph)
+    int calls = 0
+    auto stop = func(c_long x, c_long y) as c_int
+        calls += 1
+        assert(glyph.decompose(ignorePoint, ignorePoint, ignoreConic, ignoreCubic) == 0)
+        bool closeRejected = false
+        try
+            glyph.close()
+        catch RuntimeError error
+            closeRejected = true
+        end
+        assert(closeRejected)
+        bool mutationRejected = false
+        try
+            glyph.translateOutline(c_long(1), c_long(0))
+        catch RuntimeError error
+            mutationRejected = true
+        end
+        assert(mutationRejected)
+        return c_int(-37)
+    end
+    auto unexpected = func(c_long x, c_long y) as c_int
+        throw RuntimeError "FreeType continued after an early stop"
+    end
+    assert(glyph.decompose(stop, unexpected, ignoreConic, ignoreCubic) == -37 and calls == 1)
+    auto stopCubic = func(c_long c1x, c_long c1y, c_long c2x, c_long c2y, c_long x, c_long y) as c_int
+        return c_int(51)
+    end
+    assert(glyph.decompose(ignorePoint, ignorePoint, ignoreConic, stopCubic) == 51)
+    assert(glyph.decompose(unexpected, ignorePoint, ignoreConic, ignoreCubic, c_int(-1)) != 0)
+    assert(glyph.decompose(unexpected, ignorePoint, ignoreConic, ignoreCubic, c_int(64)) != 0)
+    bool raised = false
+    try
+        glyph.decompose(unexpected, ignorePoint, ignoreConic, ignoreCubic)
+    catch RuntimeError error
+        raised = true
+    end
+    assert(raised)
+    glyph.translateOutline(c_long(1), c_long(0))
+    assert(glyph.outlinePoint(c_uint(0)).x == 1)
+    glyph.translateOutline(c_long(-1), c_long(0))
+end
+
+func main(...)
+    auto font = freetype.open(env.get("XLANG_FONT_FIXTURE") ?? "")
+    auto created, glyph = font.newGlyph(freetype.FT_GLYPH_FORMAT_OUTLINE)
+    auto madeBitmap, bitmap = font.newGlyph(freetype.FT_GLYPH_FORMAT_BITMAP)
+    font.close()
+    if created != 0 or glyph == null or madeBitmap != 0 or bitmap == null then
+        throw RuntimeError "Unable to create test glyphs"
+    end
+    assert(bitmap.outlineInfo() == null)
+    bitmap.close()
+
+    auto empty = glyph.outlineInfo()
+    if empty == null then throw RuntimeError "Expected an empty outline" end
+    assert(empty.pointCount == 0 and empty.contourCount == 0)
+    assert(glyph.decompose(ignorePoint, ignorePoint, ignoreConic, ignoreCubic) == 0)
+
+    array<freetype.GlyphVector> points = [vector(0,0), vector(64,128), vector(128,0), vector(64,-64),
+        vector(256,0), vector(256,128), vector(384,128), vector(384,0)]
+    c_uchar on = freetype.FT_CURVE_TAG_ON
+    c_uchar cubic = freetype.FT_CURVE_TAG_CUBIC
+    array<c_uchar> tags = [on, freetype.FT_CURVE_TAG_CONIC, on, on, on, cubic, cubic, on]
+    array<c_ushort> ends = [c_ushort(3), c_ushort(7)]
+    assert(glyph.replaceOutline(points, tags, ends, freetype.FT_OUTLINE_EVEN_ODD_FILL) == 0)
+    auto info = glyph.outlineInfo()
+    if info == null then throw RuntimeError "Expected a populated outline" end
+    assert(info.pointCount == 8 and info.contourCount == 2 and info.flags == 3)
+    assert(glyph.outlinePoint(c_uint(6)).x == 384 and glyph.outlineTag(c_uint(5)) == freetype.FT_CURVE_TAG_CUBIC)
+    assert(glyph.contourEnd(c_uint(1)) == 7 and glyph.checkOutline() == 0)
+    assert(glyph.replaceOutline(points, tags, ends, freetype.FT_OUTLINE_OWNER) != 0)
+    assert(glyph.replaceOutline(points, tags, [c_ushort(3),c_ushort(8)]) != 0)
+    tags[1] = c_uchar(3)
+    c_int tagStatus = glyph.replaceOutline(points, tags, ends)
+    if freetype.curveTag(c_uchar(3)) == 3 then
+        assert(tagStatus != 0 and glyph.outlineTag(c_uint(1)) == freetype.FT_CURVE_TAG_CONIC)
+    else
+        assert(tagStatus == 0 and glyph.outlineTag(c_uint(1)) == 3)
+    end
+    tags[1] = cubic
+    assert(glyph.replaceOutline(points, tags, ends) != 0)
+    tags[1] = freetype.FT_CURVE_TAG_CONIC
+    assert(glyph.replaceOutline(points, tags, ends, freetype.FT_OUTLINE_EVEN_ODD_FILL) == 0)
+    assert(glyph.outlineTag(c_uint(1)) == freetype.FT_CURVE_TAG_CONIC)
+
+    auto control = glyph.outlineControlBox()
+    auto boundsStatus, real = glyph.outlineBounds()
+    assert(boundsStatus == 0 and control.xMax == 384 and control.yMax == 128)
+    assert(real.yMax == 96 and real.yMin == -64)
+    coordinates(glyph)
+    callbackLifetime(glyph)
+
+    auto copyStatus, copy = glyph.copy()
+    if copyStatus != 0 or copy == null then throw RuntimeError "Unable to copy outline" end
+    c_uint direction = copy.outlineOrientation()
+    copy.reverseOutline()
+    assert(copy.outlineOrientation() != direction)
+    auto reverse = copy.outlineInfo()
+    if reverse == null then throw RuntimeError "Expected reversed outline" end
+    assert(reverse.flags == 7 and glyph.outlineInfo() != null)
+    assert(glyph.copyOutlineTo(copy) == 0 and copy.outlineOrientation() == direction)
+    auto stretch = freetype.GlyphMatrix()
+    stretch.xx = c_long(131072)
+    stretch.yy = c_long(65536)
+    copy.transformOutline(stretch)
+    assert(copy.outlineControlBox().xMax == 768 and glyph.outlineControlBox().xMax == 384)
+    assert(copy.emboldenOutline(c_long(32)) == 0)
+    assert(copy.emboldenOutline(c_long(16), c_long(32)) == 0)
+    assert(copy.convertToBitmap() == 0)
+    auto rendered = copy.bitmap()
+    copy.close()
+    if rendered == null then throw RuntimeError "Expected an outline bitmap" end
+    assert(rendered.pixels.length > 0)
+    glyph.close()
+    assert(info.pointCount == 8 and empty.pointCount == 0)
+    println("FreeType outline API ok")
+end

@@ -1,0 +1,36 @@
+import freetype
+
+func main(...)
+    auto font = freetype.open(env.get("XLANG_FONT_FIXTURE") ?? "")
+    font.setPixelSize(24)
+    assert(font.loadChar(c_ulong(65), freetype.FT_LOAD_NO_BITMAP) == 0)
+    auto status, glyph = font.getGlyph()
+    font.close()
+    if status != 0 or glyph == null then throw RuntimeError "Unable to capture outline" end
+
+    int contours = 0
+    int segments = 0
+    try
+        auto moved = func(c_long x, c_long y) as c_int
+            contours += 1
+            return 0
+        end
+        auto lined = func(c_long x, c_long y) as c_int
+            segments += 1
+            return 0
+        end
+        auto conic = func(c_long cx, c_long cy, c_long x, c_long y) as c_int
+            segments += 1
+            return 0
+        end
+        auto cubic = func(c_long c1x, c_long c1y, c_long c2x, c_long c2y, c_long x, c_long y) as c_int
+            segments += 1
+            return 0
+        end
+        assert(glyph.decompose(moved, lined, conic, cubic) == 0)
+        assert(contours > 0 and segments > 0)
+    finally
+        glyph.close()
+    end
+    println("FreeType outline example ok")
+end

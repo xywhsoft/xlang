@@ -99,6 +99,9 @@ def main():
         if 'test/glyph_images.xl' in metadata['coverage']['tests']:
             cases.update({'examples/glyph_image.xl': 'FreeType glyph image example ok',
                           'test/glyph_images.xl': 'FreeType glyph images ok'})
+        if 'test/outline.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/outline.xl': 'FreeType outline example ok',
+                          'test/outline.xl': 'FreeType outline API ok'})
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
@@ -154,6 +157,8 @@ def main():
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     if args.name == 'freetype' and 'test/face.xl' in cases:
         test_fixtures.append(package / 'test/memory_ownership.c')
+        if 'test/outline.xl' in cases:
+            test_fixtures.append(package / 'test/outline_ownership.c')
     if args.name == 'webview' and 'test/status.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('embedding.c', 'unavailable.xl'))
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),

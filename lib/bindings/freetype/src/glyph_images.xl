@@ -1,4 +1,4 @@
-export extern "FT_Vector" struct GlyphVector @header("freetype_glyph_abi.h")
+export extern "FT_Vector_" struct GlyphVector @header("freetype_glyph_abi.h")
     c_long x
     c_long y
 end
@@ -128,6 +128,7 @@ end
 
 export class GlyphImage
     private point handle
+    private bool decomposing
 
     private create()
     end
@@ -137,6 +138,7 @@ export class GlyphImage
     end
 
     func close()
+        self.checkDecomposition()
         point old = self.handle
         self.handle = null
         _doneGlyph(old)
@@ -145,6 +147,26 @@ export class GlyphImage
     private func checked() as point
         if self.handle == null then throw RuntimeError "FreeType glyph is closed" end
         return self.handle
+    end
+
+    private func checkDecomposition()
+        if self.decomposing then throw RuntimeError "FreeType outline decomposition is active" end
+    end
+
+    private func editable() as point
+        self.checkDecomposition()
+        return self.checked()
+    end
+
+    private func checkedOutline() as _NativeOutline
+        auto outline = _outline(_glyph(self.checked()))
+        if outline == null then throw ValueError "FreeType glyph has no outline" end
+        return outline
+    end
+
+    private func editableOutline() as _NativeOutline
+        self.checkDecomposition()
+        return self.checkedOutline()
     end
 
     static func fromSlot(_GlyphOwner font) as (c_int,GlyphImage?)
@@ -184,24 +206,24 @@ export class GlyphImage
     end
 
     func transform(GlyphMatrix matrix, GlyphVector delta) as c_int
-        return _transformGlyph(_glyph(self.checked()), matrix, delta)
+        return _transformGlyph(_glyph(self.editable()), matrix, delta)
     end
 
     func transform(GlyphMatrix matrix) as c_int
-        return _transformGlyphMatrix(_glyph(self.checked()), matrix)
+        return _transformGlyphMatrix(_glyph(self.editable()), matrix)
     end
 
     func translate(GlyphVector delta) as c_int
-        return _translateGlyph(_glyph(self.checked()), delta)
+        return _translateGlyph(_glyph(self.editable()), delta)
     end
 
     func convertToBitmap(c_uint mode=FT_RENDER_MODE_NORMAL, c_long x=0, c_long y=0) as c_int
-        return _convertGlyph(self.checked(), mode, x, y)
+        return _convertGlyph(self.editable(), mode, x, y)
     end
 
     func toBitmap(c_uint mode=FT_RENDER_MODE_NORMAL, c_long x=0, c_long y=0) as (c_int,GlyphImage?)
         auto image = GlyphImage()
-        auto status, handle = _glyphToBitmap(self.checked(), mode, x, y)
+        auto status, handle = _glyphToBitmap(self.editable(), mode, x, y)
         image.handle = handle
         if status != 0 then return status, null end
         return status, image
@@ -211,5 +233,87 @@ export class GlyphImage
         auto image = _bitmapGlyph(self.checked())
         if image == null then return null end
         return GlyphBitmap(_bitmapImage(image), image.left, image.top)
+    end
+
+    func outlineInfo() as OutlineInfo?
+        auto outline = _outline(_glyph(self.checked()))
+        if outline == null then return null end
+        return OutlineInfo(outline)
+    end
+
+    func outlinePoint(c_uint index) as GlyphVector
+        auto outline = self.checkedOutline()
+        if index >= outline.pointCount then throw ValueError "FreeType outline point index is out of range" end
+        return _outlinePoint(outline, index)
+    end
+
+    func outlineTag(c_uint index) as c_uchar
+        auto outline = self.checkedOutline()
+        if index >= outline.pointCount then throw ValueError "FreeType outline tag index is out of range" end
+        return _outlineTag(outline, index)
+    end
+
+    func contourEnd(c_uint index) as c_ushort
+        auto outline = self.checkedOutline()
+        if index >= outline.contourCount then throw ValueError "FreeType contour index is out of range" end
+        return _outlineEnd(outline, index)
+    end
+
+    func checkOutline() as c_int
+        return _checkOutline(self.checkedOutline())
+    end
+
+    func outlineControlBox() as GlyphBox
+        return _outlineControlBox(self.checkedOutline())
+    end
+
+    func outlineBounds() as (c_int,GlyphBox)
+        return _outlineBounds(self.checkedOutline())
+    end
+
+    func outlineOrientation() as c_uint
+        return _outlineOrientation(self.checkedOutline())
+    end
+
+    func copyOutlineTo(GlyphImage target) as c_int
+        return _copyOutline(self.checkedOutline(), target.editableOutline())
+    end
+
+    func translateOutline(c_long x, c_long y)
+        _translateOutline(self.editableOutline(), x, y)
+    end
+
+    func transformOutline(GlyphMatrix matrix)
+        _transformOutline(self.editableOutline(), matrix)
+    end
+
+    func emboldenOutline(c_long strength) as c_int
+        return _emboldenOutline(self.editableOutline(), strength)
+    end
+
+    func emboldenOutline(c_long xStrength, c_long yStrength) as c_int
+        return _emboldenOutlineXY(self.editableOutline(), xStrength, yStrength)
+    end
+
+    func reverseOutline()
+        _reverseOutline(self.editableOutline())
+    end
+
+    func replaceOutline(array<GlyphVector> points, array<c_uchar> tags, array<c_ushort> ends, c_int flags=FT_OUTLINE_NONE) as c_int
+        return _replaceOutline(_glyph(self.editable()), points, tags, -1, ends, -1, flags)
+    end
+
+    func decompose(OutlinePointVisitor moveTo, OutlinePointVisitor lineTo, OutlineConicVisitor conicTo,
+                   OutlineCubicVisitor cubicTo, c_int shift=0, c_long delta=0) as c_int
+        auto outline = self.checkedOutline()
+        bool previous = self.decomposing
+        self.decomposing = true
+        c_int status = 0
+        try
+            status = _decomposeOutline(outline, shift, delta, moveTo, lineTo, conicTo, cubicTo)
+        finally
+            self.decomposing = previous
+        end
+        return status
     end
 end

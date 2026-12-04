@@ -3,6 +3,8 @@
 #include "freetype_binding_abi.h"
 #include FT_GLYPH_H
 
+typedef struct FT_Vector_ FT_Vector_;
+
 static inline void *xl_ft_glyph_owner(void *font) { return font; }
 
 FT_GlyphSlot xl_ft_slot(FT_Face face);
