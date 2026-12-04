@@ -703,6 +703,7 @@ static int xl6IrCgenSharedScalarStringRuntimeOpIs(
 {
     return operation == XL6_IR_RUNTIME_PATH_JOIN_TEXT ||
            operation == XL6_IR_RUNTIME_TEXT_JOIN_VIEWS ||
+           operation == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL ||
            operation == XL6_IR_RUNTIME_TEXT_JOIN_PIECES ||
            operation == XL6_IR_RUNTIME_TEXT_PIECES_CHECK ||
            operation == XL6_IR_RUNTIME_BOOL_TO_STRING ||
@@ -723,6 +724,8 @@ static int xl6IrCgenSharedScalarStringRuntimeAbi(
         return xl6IrPathJoinTextInstructionCompatible(module, instruction);
     if (instruction != NULL && instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_VIEWS)
         return xl6IrTextJoinViewsInstructionCompatible(module, instruction);
+    if (instruction != NULL && instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL)
+        return xl6IrTextJoinLocalInstructionCompatible(module, instruction, NULL);
     if (instruction != NULL && (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_PIECES ||
                                 instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK))
         return xl6IrTextPiecesInstructionMode(module, instruction) != XL6_IR_TEXT_PIECES_NONE;
@@ -793,15 +796,24 @@ static int xl6IrCgenEmitSharedScalarStringRuntime(
         xl6OutputPuts(");\n", out);
         return xl6OutputHasFailed(out) ? -1 : 1;
     }
-    if (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_VIEWS) {
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL ||
+        instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_VIEWS) {
         const XL6_IrValueId* values = module->operands + instruction->firstOperand;
+        int local = instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL;
+        size_t firstArgument = local ? 1 : 0;
         size_t count = instruction->operandCount - 3;
+        if (local && !xl6IrTextJoinLocalInstructionCompatible(module, instruction, &count)) return -1;
         xl6OutputPrintf(out, "    v%u = xl6TextJoinViews(v%u, v%u, v%u, ",
-            (unsigned)instruction->result, (unsigned)values[0], (unsigned)values[1], (unsigned)values[2]);
+            (unsigned)instruction->result, (unsigned)values[firstArgument],
+            (unsigned)values[firstArgument + 1], (unsigned)values[firstArgument + 2]);
         if (count) {
             xl6OutputPuts("(xstrview[]){", out);
-            for (size_t i = 0; i < count; ++i)
-                xl6OutputPrintf(out, "%sv%u", i ? ", " : "", (unsigned)values[i + 3]);
+            for (size_t i = 0; i < count; ++i) {
+                if (i) xl6OutputPuts(", ", out);
+                if (local && count > 1)
+                    xl6OutputPrintf(out, "v%u.e%zu", (unsigned)values[0], i);
+                else xl6OutputPrintf(out, "v%u", (unsigned)values[local ? 0 : i + 3]);
+            }
             xl6OutputPuts("}", out);
         } else xl6OutputPuts("NULL", out);
         xl6OutputPrintf(out, ", %zu);\n", count);

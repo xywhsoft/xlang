@@ -1,0 +1,15 @@
+string part = "alpha"
+
+func label() as string
+    part = "changed"
+    return "beta"
+end
+
+func check()
+    array<string> labels = [part, label(), "gamma"]
+    assert string.join(labels, "|") == "alpha|beta|gamma"
+    assert part == "changed"
+    writeln(string.join(labels, " / "))
+end
+
+check()

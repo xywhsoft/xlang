@@ -208,6 +208,13 @@ $cases = @(
         ExpectedOutput = "alpha / beta / gamma`n"
     },
     @{
+        Name = "string_join_local"
+        Source = "test\cases\stdlib_text_join_local_trim.xl"
+        Required = @("XRT_MODULE_STRING", "XRT_MODULE_UNICODE_TEXT")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_BUFFER", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "alpha / beta / gamma`n"
+    },
+    @{
         Name = "string_join_pieces"
         Source = "test\cases\stdlib_text_join_pieces_trim.xl"
         Required = @("XRT_MODULE_STRING_SPLIT", "XRT_MODULE_UNICODE_TEXT")

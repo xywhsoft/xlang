@@ -30618,13 +30618,72 @@ static XL6_IrValueId xl6IrLowerTextJoinPiecesSource(XL6_IrLowerContext* ctx,
         XL6_IR_RUNTIME_TEXT_PIECES_CHECK, values, *count);
 }
 
+static int xl6IrLowerTextJoinLocalDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
+    const XL6_IrNode* node)
+{
+    const XL6_IrFunction* function = &ctx->module->functions[ctx->functionIndex];
+    if (function->kind != XL6_IR_FUNCTION_USER) return 0;
+    const XL6_IrNode* items = xl6IrTextJoinLocalLiteral(ctx->module, id);
+    if (!items) return 0;
+    XL6_IrTypeId elementType = xl6IrTypeGet(&ctx->module->types, node->storageType)->params[0];
+    XL6_IrTypeId type = elementType;
+    if (items->childCount > 1) {
+        XL6_IrTypeId fields[XL6_IR_TEXT_JOIN_VIEW_CAPACITY];
+        for (size_t i = 0; i < items->childCount; ++i) fields[i] = elementType;
+        type = xl6IrTypeInternTuple(ctx->module, fields, items->childCount);
+        if (!type) {
+            xl6IrLowerDiag(ctx, id, "XLIR cannot build private string array storage");
+            return 1;
+        }
+    }
+    if (!xl6IrLowerRegisterStorage(ctx, XL6_IR_STORAGE_LOCAL, node->symbol, type, id, function->declaration))
+        return 1;
+
+    /* The lexical owner is still the same symbol. Only its drop recipe changes. */
+    for (size_t i = 0; i < ctx->module->cleanupActionCount; ++i) {
+        XL6_IrCleanupAction* action = &ctx->module->cleanupActions[i];
+        if (action->targetSymbol == node->symbol && action->kind == XL6_IR_CLEANUP_RELEASE)
+            action->type = type;
+    }
+
+    XL6_IrValueId part[XL6_IR_TEXT_JOIN_VIEW_CAPACITY];
+    XL6_IrValueId value;
+    size_t first = ctx->evaluationOwnerCount;
+    for (size_t i = 0; i < items->childCount; ++i) {
+        XL6_IrNodeId itemId = ctx->module->children[items->firstChild + i];
+        const XL6_IrNode* item = xl6IrNodeGet(ctx->module, itemId);
+        part[i] = xl6IrLowerNodeAsType(ctx, itemId, itemId, item, elementType);
+        if (!part[i]) return 1;
+        part[i] = xl6IrLowerOwnedStorageValue(ctx, itemId, elementType, item, part[i]);
+        if (items->childCount > 1)
+            part[i] = xl6IrLowerProtectEvaluationValue(ctx, itemId, elementType, part[i]);
+        if (!part[i]) return 1;
+    }
+    if (!items->childCount) {
+        value = xl6IrLowerEmitRuntimeDataCall(ctx, id, elementType,
+            XL6_IR_RUNTIME_STRING_FROM_UTF8, (const unsigned char*)"", 0);
+    } else if (items->childCount == 1) {
+        value = part[0];
+    } else {
+        if (!xl6IrLowerCommitEvaluationOwners(ctx, id, first) ||
+            !xl6IrLowerEmit(ctx, XL6_IR_INSTR_PRODUCT_MAKE, id, type, 0,
+                part, items->childCount, &value)) return 1;
+    }
+    if (value) (void)xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, type, node->symbol, &value, 1, NULL);
+    return 1;
+}
+
 static int xl6IrLowerStaticTextJoin(
     XL6_IrLowerContext* ctx, XL6_IrNodeId origin, const XL6_IrCallSite* site,
     const XL6_IrCallTarget* target, XL6_IrValueId* result)
 {
     const XL6_IrNode* items = xl6IrTextJoinViewLiteral(ctx->module, origin);
     XL6_IrNodeId source = items ? XL6_IR_NODE_INVALID : xl6IrTextJoinPiecesSource(ctx->module, origin);
-    if (!items && source == XL6_IR_NODE_INVALID) return 0;
+    const XL6_IrStorage* local = !items && source == XL6_IR_NODE_INVALID
+        ? xl6IrTextJoinLocalSource(ctx->module, origin) : NULL;
+    if (!items && source == XL6_IR_NODE_INVALID && !local) return 0;
+    XL6_SymbolId localSymbol = local ? local->symbol : 0;
+    XL6_IrTypeId localType = local ? local->type : XL6_IR_TYPE_INVALID;
 
     XL6_IrValueId arguments[4] = {0};
     XL6_IrValueId views[3 + XL6_IR_TEXT_JOIN_VIEW_CAPACITY];
@@ -30651,6 +30710,7 @@ static int xl6IrLowerStaticTextJoin(
             continue;
         }
 
+        if (localSymbol) continue;
         if (source != XL6_IR_NODE_INVALID) {
             checked = xl6IrLowerTextJoinPiecesSource(ctx, source, views, &pieceArgumentCount);
             if (!checked) return 1;
@@ -30684,7 +30744,15 @@ static int xl6IrLowerStaticTextJoin(
     views[pieceArgumentCount] = arguments[1];
     views[pieceArgumentCount + 1] = arguments[2];
     views[pieceArgumentCount + 2] = arguments[3];
-    if (items) {
+    if (localSymbol) {
+        XL6_IrValueId values[4] = {0, arguments[1], arguments[2], arguments[3]};
+        /* All reads are joins within this activation. No side effect of a
+         * separator expression can mutate or detach the private storage. */
+        if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, origin, localType,
+                localSymbol, NULL, 0, &values[0])) return 1;
+        *result = xl6IrLowerEmitRuntimeCall(ctx, origin, target->returnType,
+            XL6_IR_RUNTIME_TEXT_JOIN_LOCAL, values, 4);
+    } else if (items) {
         *result = xl6IrLowerEmitRuntimeCall(ctx, origin, target->returnType,
             XL6_IR_RUNTIME_TEXT_JOIN_VIEWS, views, 3 + items->childCount);
     } else {
@@ -31155,6 +31223,7 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
             return result;
         }
     case XL6_IR_NODE_VALUE_DECL:
+        if (xl6IrLowerTextJoinLocalDeclaration(ctx, id, node)) return 0;
         {
             const XL6_IrType* product = xl6IrTypeGet(&ctx->module->types, node->storageType);
             const XL6_IrNode* names = node->childCount == 2
