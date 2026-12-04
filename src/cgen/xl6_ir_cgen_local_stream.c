@@ -165,6 +165,22 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                 type->cAbi == XL6_IR_C_ABI_MANAGED_STRING ? "true" : "false", result);
             return 1;
         }
+        if (xl6IrLocalRandomByteSpan(&call)) {
+            const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+            if (call.failure) {
+                xl6OutputPrintf(out, "    v%u = (XL6_COwnedV1){0};\n"
+                    "    if (v%u < 0) xrtSetErrorTake(xl6ErrorCreateV1(\"RangeError\", "
+                    "(xstrview){(const char*)(const unsigned char[]){", result, args[0]);
+                for (size_t n = 0; n < call.message->literalSize; ++n)
+                    xl6OutputPrintf(out, "0x%02x,", (unsigned)call.message->literalData[n]);
+                xl6OutputPrintf(out, "0}, %zu}, %d, %d));\n    else ", call.message->literalSize,
+                    call.failure->span.line, call.failure->span.column);
+            } else xl6OutputPuts("    ", out);
+            if (call.site->receiver)
+                xl6OutputPrintf(out, "v%u = %s(v%u, v%u);\n", result, symbol, args[0], args[1]);
+            else xl6OutputPrintf(out, "v%u = %s(v%u);\n", result, symbol, args[0]);
+            return 1;
+        }
         if (call.binaryOutput) {
             xl6OutputPrintf(out, "    bool projection_ok_%u;\n    { size_t length = 0;\n      bytes data = %s(", result, symbol);
             for (size_t i = 0; i < instruction->operandCount; ++i) {

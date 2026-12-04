@@ -8497,6 +8497,15 @@ typedef struct XL6_IrLocalStreamCall {
     const XL6_IrLocalBinaryOutput* binaryOutput;
 } XL6_IrLocalStreamCall;
 
+static inline bool xl6IrLocalRandomByteSpan(const XL6_IrLocalStreamCall* call)
+{
+    if (!call->native) return false;
+    XL6_IrRuntimeBridgeOperation op = call->native->runtimeBridgeOperation;
+    return op == XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_BYTES ||
+        op == XL6_IR_RUNTIME_BRIDGE_OPERATION_RAND_BYTES ||
+        op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SECURE_BYTES;
+}
+
 static inline bool xl6IrLocalReaderBytesFactory(const XL6_IrLocalStreamCall* call)
 {
     return call->native && call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_BYTES;

@@ -882,6 +882,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "random_bytes_private_span"
+        Source = "test\cases\stdlib_random_bytes_span_trim.xl"
+        Required = @("XRT_MODULE_RANDOM", "XRT_MODULE_RANDOM_DEFAULT", "XRT_MODULE_RANDOM_SECURE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xlir_rng_bytes_span(", "xlir_random_bytes_span(", "xlir_secure_bytes_span(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6RandomStateHandlePolicyV1Get(", "xlir_random_bytes_take(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "random_private_scalar"
         Source = "test\cases\stdlib_random_private_trim.xl"
         Required = @("XRT_MODULE_RANDOM", "XRT_MODULE_THREAD")

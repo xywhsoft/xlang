@@ -1,11 +1,27 @@
+static void xl6IrCgenEmitRandomByteAdapter(XL6_Output* out, const char* symbol,
+    const char* draw, bool instance, bool span)
+{
+    xl6OutputPrintf(out, "%s %s(%sint64_t requested)\n", span ? "static XL6_COwnedV1" : "xvalue*",
+        symbol, instance ? "void* handle, " : "");
+    const char* failure = span ? "(XL6_COwnedV1){0}" : "NULL";
+    xl6OutputPrintf(out, "{ size_t count; unsigned char* data;%s\n"
+        "  if (%s!xlir_random_count(requested, &count)) return %s;\n"
+        "  data = (unsigned char*)xrtMalloc(count != 0 ? count : 1u);\n"
+        "  if (data == NULL) return %s;\n"
+        "  if (!%s(%sdata, count)) { xrtSecureZero(data, count); xrtFree(data); return %s; }\n"
+        "  return %s; }\n\n", instance ? " xrng* rng = xlir_random_state_get(handle);" : "",
+        instance ? "rng == NULL || " : "", failure, failure, draw, instance ? "rng, " : "", failure,
+        span ? "(XL6_COwnedV1){data, count, NULL}" : "xlir_random_bytes_take(data, count)");
+}
+
 /* Emit only reached random adapters.  XRT remains the sole random-number
  * implementation; adapters own language values and translate error states. */
-static void xl6IrCgenEmitRandomRuntime(XL6_Output* out, unsigned int operations)
+static void xl6IrCgenEmitRandomRuntime(XL6_Output* out, unsigned int operations, unsigned int spans)
 {
-    unsigned int explicit = operations & XL6_CGEN_RNG_EXPLICIT_MASK;
-    unsigned int counted = operations & (XL6_CGEN_RNG_BYTES_MASK |
+    unsigned int explicit = (operations | spans) & XL6_CGEN_RNG_EXPLICIT_MASK;
+    unsigned int counted = spans | (operations & (XL6_CGEN_RNG_BYTES_MASK |
         XL6_CGEN_SECURE_HEX | XL6_CGEN_RNG_TEXT_MASK |
-        XL6_CGEN_SECURE_STRING);
+        XL6_CGEN_SECURE_STRING));
     unsigned int alphabet = operations & (XL6_CGEN_RNG_TEXT_MASK |
         XL6_CGEN_SECURE_STRING);
     if (operations & XL6_CGEN_RNG_ARRAY_MASK)
@@ -74,14 +90,9 @@ static void xl6IrCgenEmitRandomRuntime(XL6_Output* out, unsigned int operations)
             "double xl6_xrt_rng_real(void* handle)\n"
             "{ xrng* rng = xlir_random_state_get(handle); return rng != NULL ? xrtRngReal(rng) : 0.0; }\n\n", out);
     if (operations & XL6_CGEN_RNG_BYTES)
-        xl6OutputPuts(
-            "xvalue* xl6_xrt_rng_bytes(void* handle, int64_t requested)\n"
-            "{ size_t count; unsigned char* data; xrng* rng = xlir_random_state_get(handle);\n"
-            "  if (rng == NULL || !xlir_random_count(requested, &count)) return NULL;\n"
-            "  data = (unsigned char*)xrtMalloc(count != 0 ? count : 1u);\n"
-            "  if (data == NULL) return NULL;\n"
-            "  if (!xrtRngBytes(rng, data, count)) { xrtSecureZero(data, count); xrtFree(data); return NULL; }\n"
-            "  return xlir_random_bytes_take(data, count); }\n\n", out);
+        xl6IrCgenEmitRandomByteAdapter(out, "xl6_xrt_rng_bytes", "xrtRngBytes", true, false);
+    if (spans & XL6_CGEN_RNG_BYTES)
+        xl6IrCgenEmitRandomByteAdapter(out, "xlir_rng_bytes_span", "xrtRngBytes", true, true);
     if (operations & XL6_CGEN_RNG_STRING)
         xl6OutputPuts(
             "void* xl6_xrt_rng_string(void* handle, const char* alphabet, size_t actual, int64_t limit, int64_t requested)\n"
@@ -138,13 +149,9 @@ static void xl6IrCgenEmitRandomRuntime(XL6_Output* out, unsigned int operations)
         xl6OutputPuts(
             "double xl6_xrt_random_real(void) { return xrtRandReal(); }\n\n", out);
     if (operations & XL6_CGEN_RAND_BYTES)
-        xl6OutputPuts(
-            "xvalue* xl6_xrt_random_bytes(int64_t requested)\n"
-            "{ size_t count; unsigned char* data; if (!xlir_random_count(requested, &count)) return NULL;\n"
-            "  data = (unsigned char*)xrtMalloc(count != 0 ? count : 1u);\n"
-            "  if (data == NULL) return NULL;\n"
-            "  if (!xrtRandBytes(data, count)) { xrtSecureZero(data, count); xrtFree(data); return NULL; }\n"
-            "  return xlir_random_bytes_take(data, count); }\n\n", out);
+        xl6IrCgenEmitRandomByteAdapter(out, "xl6_xrt_random_bytes", "xrtRandBytes", false, false);
+    if (spans & XL6_CGEN_RAND_BYTES)
+        xl6IrCgenEmitRandomByteAdapter(out, "xlir_random_bytes_span", "xrtRandBytes", false, true);
     if (operations & XL6_CGEN_RAND_STRING)
         xl6OutputPuts(
             "void* xl6_xrt_random_string(const char* alphabet, size_t actual, int64_t limit, int64_t requested)\n"
@@ -169,13 +176,9 @@ static void xl6IrCgenEmitRandomRuntime(XL6_Output* out, unsigned int operations)
             "  if (buffer == NULL) { xrtSetErrorKind(XERR_ARGUMENT); return false; }\n"
             "  return xrtRandShuffle(buffer->Data, buffer->Size, 1u); }\n\n", out);
     if (operations & XL6_CGEN_SECURE_BYTES)
-        xl6OutputPuts(
-            "xvalue* xl6_xrt_secure_bytes(int64_t requested)\n"
-            "{ size_t count; unsigned char* data; if (!xlir_random_count(requested, &count)) return NULL;\n"
-            "  data = (unsigned char*)xrtMalloc(count != 0 ? count : 1u);\n"
-            "  if (data == NULL) return NULL;\n"
-            "  if (!xrtSecureRandom(data, count)) { xrtSecureZero(data, count); xrtFree(data); return NULL; }\n"
-            "  return xlir_random_bytes_take(data, count); }\n\n", out);
+        xl6IrCgenEmitRandomByteAdapter(out, "xl6_xrt_secure_bytes", "xrtSecureRandom", false, false);
+    if (spans & XL6_CGEN_SECURE_BYTES)
+        xl6IrCgenEmitRandomByteAdapter(out, "xlir_secure_bytes_span", "xrtSecureRandom", false, true);
     if (operations & XL6_CGEN_SECURE_FILL_BUFFER)
         xl6OutputPuts(
             "bool xl6_xrt_secure_fill_buffer(void* target)\n"

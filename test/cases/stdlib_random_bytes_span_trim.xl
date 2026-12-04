@@ -1,0 +1,38 @@
+random.seed(uint64(42), uint64(9))
+bytes sample = random.bytes(9)
+assert sample == b"\xaf\xc2\x72\x38\x66\xdc\x14\xc0\xdd"
+assert random.u64() == uint64(9172809521378894511)
+
+Random rng = Random(uint64(42), uint64(9))
+bytes local = rng.bytes(9)
+assert local == sample and local[8] == uint8(0xdd)
+assert rng.u64() == uint64(9172809521378894511)
+
+assert random.bytes(0).length == 0
+assert rng.bytes(0).length == 0
+assert crypto.randomBytes(0).length == 0
+assert crypto.randomBytes(8).length == 8
+
+bool randomRejected = false
+try
+    assert random.bytes(-1).length == 0
+catch RangeError e
+    randomRejected = e.message == "random byte count is invalid"
+end
+assert randomRejected
+
+bool cryptoRejected = false
+try
+    assert crypto.randomBytes(-1).length == 0
+catch RangeError e
+    cryptoRejected = e.message == "secure random byte count is invalid"
+end
+assert cryptoRejected
+
+bool instanceRejected = false
+try
+    assert rng.bytes(-1).length == 0
+catch RangeError
+    instanceRejected = true
+end
+assert instanceRejected

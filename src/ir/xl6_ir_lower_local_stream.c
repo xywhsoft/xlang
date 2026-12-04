@@ -111,7 +111,8 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
     const XL6_IrType* resultInfo = xl6IrTypeGet(&ctx->module->types, resultType);
     if (op == XL6_IR_RUNTIME_LOCAL_LEAF_READ && call->native->errorAbi == XL6_IR_ERROR_ABI_NO_RAISE) {
         /* The immutable getter has no thread-error outcome to observe. */
-    } else if ((op == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN && call->ownerKind == XL6_IR_TYPE_LOCAL_BUFFER) ||
+    } else if ((op == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN &&
+                (call->ownerKind == XL6_IR_TYPE_LOCAL_BUFFER || xl6IrLocalRandomByteSpan(call))) ||
                (resultInfo && (resultInfo->cAbi == XL6_IR_C_ABI_MANAGED_BYTES ||
                                resultInfo->cAbi == XL6_IR_C_ABI_MANAGED_STRING))) {
         const XL6_IrLowerCallCleanup cleanup = {0};
@@ -404,8 +405,9 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
         xl6IrLowerDiag(ctx, id, "XLIR private native method has no exact target");
         return 1;
     }
-    if ((call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER || call.ownerKind == XL6_IR_TYPE_LOCAL_LINES) &&
-        xl6IrLocalStreamReadSpanSymbol(&call)) return 0;
+    if (xl6IrLocalRandomByteSpan(&call) ||
+        ((call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER || call.ownerKind == XL6_IR_TYPE_LOCAL_LINES) &&
+         xl6IrLocalStreamReadSpanSymbol(&call))) return 0;
     XL6_IrRuntimeOp op = xl6IrLocalOwnerIsLeaf(call.ownerKind)
         ? XL6_IR_RUNTIME_LOCAL_LEAF_READ : XL6_IR_RUNTIME_LOCAL_STREAM_CALL;
     XL6_IrTypeId output = call.native->returnType ? call.native->returnType :

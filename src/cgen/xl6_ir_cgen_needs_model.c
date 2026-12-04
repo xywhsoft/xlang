@@ -39,7 +39,7 @@ static int xl6IrCgenNeedsXrtDeclarations(const XL6_IrCgenNeeds* needs)
          needs->needsSipHashRawBridgeRuntime ||
          needs->needsSipHasher64BridgeRuntime ||
          needs->needsSipHasher64RawBridgeRuntime ||
-         needs->randomBridgeOperations != 0 ||
+         needs->randomBridgeOperations != 0 || needs->randomByteSpans != 0 ||
          needs->xidBridgeOperations != 0 ||
          needs->ioBridgeOperations != 0 || needs->consoleBridgeOperations != 0 ||
          needs->vfsBridgeOperations != 0 ||

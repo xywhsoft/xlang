@@ -25347,8 +25347,8 @@ static XL6_IrCallErrorPhysicalAbi xl6IrRuntimeInstructionErrorPhysicalAbi(
         XL6_IrLocalStreamCall call;
         if (!xl6IrLocalStreamCallGet(module, instruction->origin, &call))
             return XL6_IR_CALL_ERROR_PHYSICAL_INVALID;
-        return call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER ? XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE :
-            XL6_IR_CALL_ERROR_PHYSICAL_STATUS_OUTPUT;
+        return call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER || xl6IrLocalRandomByteSpan(&call)
+            ? XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE : XL6_IR_CALL_ERROR_PHYSICAL_STATUS_OUTPUT;
     }
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_CALL ||
         instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_READ) {

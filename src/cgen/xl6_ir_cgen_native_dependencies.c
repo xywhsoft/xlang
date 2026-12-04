@@ -244,6 +244,7 @@ static int xl6IrCgenVisitNativeGroup(XL6_IrCgenNativeGroup group, uint64_t opera
             XL6_IO_BIT(LINES_BYTES) | XL6_IO_BIT(LINES_ENDING))) REQUIRE("XRT_MODULE_IO_LINE");
         break;
     case XL6_IR_CGEN_NATIVE_RANDOM:
+    case XL6_IR_CGEN_NATIVE_RANDOM_BYTES:
         if (operations & XL6_CGEN_RNG_EXPLICIT_MASK) {
             REQUIRE("XRT_MODULE_RANDOM");
             REQUIRE("XRT_MODULE_THREAD");
@@ -254,7 +255,8 @@ static int xl6IrCgenVisitNativeGroup(XL6_IrCgenNativeGroup group, uint64_t opera
         if (operations & XL6_CGEN_RNG_SECURE_MASK) REQUIRE("XRT_MODULE_RANDOM_SECURE");
         if (operations & XL6_CGEN_SECURE_STRING) REQUIRE("XRT_MODULE_RANDOM_SECURE_TEXT");
         if (operations & XL6_CGEN_SECURE_HEX) REQUIRE("XRT_MODULE_CODEC_HEX");
-        if (operations & (XL6_CGEN_RNG_BYTES_MASK | XL6_CGEN_RNG_ARRAY_MASK)) REQUIRE("XRT_MODULE_VALUE_COLLECTION");
+        if (group == XL6_IR_CGEN_NATIVE_RANDOM &&
+            (operations & (XL6_CGEN_RNG_BYTES_MASK | XL6_CGEN_RNG_ARRAY_MASK))) REQUIRE("XRT_MODULE_VALUE_COLLECTION");
         if (operations & XL6_CGEN_RNG_BUFFER_MASK) REQUIRE("XRT_MODULE_BUFFER");
         break;
     case XL6_IR_CGEN_NATIVE_XID:
@@ -908,7 +910,7 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
                 instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE &&
                 instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS &&
                 call.ownerKind != XL6_IR_TYPE_LOCAL_REGEX_OFFSETS &&
-                call.ownerKind != XL6_IR_TYPE_LOCAL_RANDOM &&
+                call.ownerKind != XL6_IR_TYPE_LOCAL_RANDOM && !xl6IrLocalRandomByteSpan(&call) &&
                 call.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ &&
                 call.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE &&
                 call.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_IO_READ_FILE &&
