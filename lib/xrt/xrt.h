@@ -101009,26 +101009,25 @@ XRT_API bool xrtFutureCombineWaitV1(xrtownershipref ref, const void* token, xfut
 #if defined(XRT_FEATURE_VALUE)
 
 /* null 和布尔值不分配内存，统一允许 Retain 和 Release。 */
-static xvalue __xrtValueNull = {
-	.RefCount = INT32_MAX,
-	.WeakCount = INT32_MAX,
-	.Type = XVALUE_NULL,
-	.Flags = XRT_VALUE_FLAG_STATIC
+enum {
+	XRT_VALUE_SINGLETON_NULL,
+	XRT_VALUE_SINGLETON_FALSE,
+	XRT_VALUE_SINGLETON_TRUE
 };
-static xvalue __xrtValueFalse = {
-	.RefCount = INT32_MAX,
-	.WeakCount = INT32_MAX,
-	.Type = XVALUE_BOOL,
-	.Flags = XRT_VALUE_FLAG_STATIC
+static xvalue __xrtValueSingletons[] = {
+	[XRT_VALUE_SINGLETON_NULL] = {
+		.RefCount = INT32_MAX, .WeakCount = INT32_MAX,
+		.Type = XVALUE_NULL, .Flags = XRT_VALUE_FLAG_STATIC
+	},
+	[XRT_VALUE_SINGLETON_FALSE] = {
+		.RefCount = INT32_MAX, .WeakCount = INT32_MAX,
+		.Type = XVALUE_BOOL, .Flags = XRT_VALUE_FLAG_STATIC
+	},
+	[XRT_VALUE_SINGLETON_TRUE] = {
+		.RefCount = INT32_MAX, .WeakCount = INT32_MAX,
+		.Type = XVALUE_BOOL, .Flags = XRT_VALUE_FLAG_STATIC, .Data.Bool = true
+	}
 };
-static xvalue __xrtValueTrue = {
-	.RefCount = INT32_MAX,
-	.WeakCount = INT32_MAX,
-	.Type = XVALUE_BOOL,
-	.Flags = XRT_VALUE_FLAG_STATIC,
-	.Data.Bool = true
-};
-
 
 
 /* 混合整数位，避免数值哈希依赖主机字节序。 */
@@ -101463,7 +101462,7 @@ bool __xrtValueContainerType(xvaluetype Type)
 /* 返回进程期不可变的 null 单例。 */
 XRT_API xvalue* xrtValueNull(void)
 {
-	return &__xrtValueNull;
+	return &__xrtValueSingletons[XRT_VALUE_SINGLETON_NULL];
 }
 
 
@@ -101471,7 +101470,7 @@ XRT_API xvalue* xrtValueNull(void)
 /* 返回进程期不可变的布尔单例。 */
 XRT_API xvalue* xrtValueBool(bool bValue)
 {
-	return bValue ? &__xrtValueTrue : &__xrtValueFalse;
+	return &__xrtValueSingletons[bValue ? XRT_VALUE_SINGLETON_TRUE : XRT_VALUE_SINGLETON_FALSE];
 }
 
 
@@ -102002,8 +102001,20 @@ static xvalue* __xrtOwnershipBody_ValueRetain(const xvalue* pValue)
 	return (xvalue*)pValue;
 }
 
+/* 同步区域外只匹配本模块不朽值的地址。宏也使 TinyCC 将范围检查留在引用入口内。 */
+#if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
+#define XRT_VALUE_IN_SINGLETON_RANGE(iOffset) \
+	__builtin_expect((iOffset) < sizeof(__xrtValueSingletons), 0)
+#else
+#define XRT_VALUE_IN_SINGLETON_RANGE(iOffset) ((iOffset) < sizeof(__xrtValueSingletons))
+#endif
+#define XRT_VALUE_IS_SINGLETON_OFFSET(iOffset) \
+	(XRT_VALUE_IN_SINGLETON_RANGE(iOffset) && (iOffset) % sizeof(xvalue) == 0)
+
 XRT_API xvalue* xrtValueRetain(const xvalue* pValue)
 {
+	uintptr_t iOffset = (uintptr_t)pValue - (uintptr_t)__xrtValueSingletons;
+	if (XRT_VALUE_IS_SINGLETON_OFFSET(iOffset)) return (xvalue*)pValue;
 	XRT_VALUE_MUTATION_RETURN(xvalue*, __xrtOwnershipBody_ValueRetain(pValue));
 }
 
@@ -102014,7 +102025,7 @@ static void __xrtOwnershipBody_ValueRelease(xvalue* pValue, xrtownershipscope* p
 {
 	int32 iReferences;
 
-	if ( (pValue == NULL) || ((pValue->Flags & XRT_VALUE_FLAG_STATIC) != 0) ) {
+	if ( (pValue->Flags & XRT_VALUE_FLAG_STATIC) != 0 ) {
 		return;
 	}
 	if ( (pValue->Flags & (XRT_VALUE_FLAG_BUSY | XRT_VALUE_FLAG_FINALIZING)) != 0 ) {
@@ -102057,11 +102068,16 @@ static void __xrtOwnershipBody_ValueRelease(xvalue* pValue, xrtownershipscope* p
 
 XRT_API void xrtValueRelease(xvalue* pValue)
 {
+	uintptr_t iOffset = (uintptr_t)pValue - (uintptr_t)__xrtValueSingletons;
+	if (pValue == NULL || XRT_VALUE_IS_SINGLETON_OFFSET(iOffset)) return;
 	xrtownershipscope Mutation = {0};
 	if (!xrtOwnershipMutationBegin(&Mutation)) abort();
 	__xrtOwnershipBody_ValueRelease(pValue, &Mutation);
 	if (!xrtOwnershipScopeEnd(&Mutation)) abort();
 }
+
+#undef XRT_VALUE_IS_SINGLETON_OFFSET
+#undef XRT_VALUE_IN_SINGLETON_RANGE
 
 
 
