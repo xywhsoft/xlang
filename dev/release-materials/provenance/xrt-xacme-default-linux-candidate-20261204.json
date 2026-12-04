@@ -1,0 +1,187 @@
+{
+  "date": "2026-12-04",
+  "scope": "Linux rebuilt default XACME runtime, standalone AOT and downstream shared consumer",
+  "installedInDefaultRuntime": false,
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "sourceRevision": "955a2e3095e27e37abeeae7f3689937e4f41b7ac",
+  "isolatedCompilerBuild": {
+    "path": "build/xac-h955/build/xacme-linux-host-build.log",
+    "bytes": 13004,
+    "sha256": "bc15d0fc0cd2af2868621b57303c4893e4c5f06bcc0019c8d527ec4a2bab8565"
+  },
+  "toolchain": {
+    "xl": {
+      "path": "build/xac-h955/release/linux_x64/xl",
+      "bytes": 47224,
+      "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+    },
+    "libxl.so": {
+      "path": "build/xac-h955/release/linux_x64/libxl.so",
+      "bytes": 17014424,
+      "sha256": "5e58ff5feeba423618ce005ecfa15a899ed2a07372dc42942164df590b80b996"
+    },
+    "libxlc.so": {
+      "path": "build/xac-h955/release/linux_x64/libxlc.so",
+      "bytes": 23277464,
+      "sha256": "b3cd66be4686d91d96bc05f79a442457152f8af17feea301e9bc1c79ef4c316a"
+    }
+  },
+  "packageManifest": {
+    "path": "build/xac-h955/release/linux_x64/extlibs/xacme/xlang.package.json",
+    "bytes": 288,
+    "sha256": "838b1c163ba70c53f6c38a52ee0f27291d92ca4e02e45c0cec8fdc24f3f58690"
+  },
+  "packageSourceReceipt": {
+    "path": "build/xac-h955/release/linux_x64/extlibs/xacme/upstream/source.json",
+    "bytes": 1066,
+    "sha256": "bbe8c3335e5519ffac5013ee228f9fc844689caa86582eda0f08ec2733f6ee06"
+  },
+  "verification": {
+    "path": "build/xac-h955/build/xacme-default-linux/result.json",
+    "bytes": 3147,
+    "sha256": "1a7a8cfa2ab571e8230d768ff2b547ea6592c42cd9953f921795608f88977e7b"
+  },
+  "reusedNativeExecutable": {
+    "path": "build/xacme-upstream-f0153ae3f/canonical-native-linux-1796388134-2539/native",
+    "bytes": 4420648,
+    "sha256": "3dca4240fec36858efca7f9a2e58b43e0a201f94845b81fc2fef9fcd7da75c52"
+  },
+  "cases": {
+    "basic": {
+      "passed": [
+        "JIT",
+        "standalone AOT"
+      ],
+      "inputReport": {
+        "path": "build/xac-h955/build/xacme-default-linux/basic-input.json",
+        "bytes": 506721,
+        "sha256": "36a505a2f3fe74357328edeb1e00c447c90e83c6090a2619acb991131e3913c8"
+      },
+      "binary": {
+        "path": "build/xac-h955/build/xacme-default-linux/basic-standalone/app",
+        "bytes": 5097166,
+        "sha256": "812f1bf8b04847e2c9d1a18450be5d67b26e75c23c3f550424f5397212a173e3"
+      }
+    },
+    "owned": {
+      "passed": [
+        "JIT",
+        "standalone AOT"
+      ],
+      "inputReport": {
+        "path": "build/xac-h955/build/xacme-default-linux/owned-input.json",
+        "bytes": 123731,
+        "sha256": "c8491ca8b69da3abcff5e485a44269208cea47cd1335de455501a56e2700acfb"
+      },
+      "binary": {
+        "path": "build/xac-h955/build/xacme-default-linux/owned-standalone/app",
+        "bytes": 4912345,
+        "sha256": "923d6ce749e02d63d3fbce7455349de2b00596ca58ce38a5f22f0a02d1ce7144"
+      }
+    },
+    "retirement": {
+      "passed": [
+        "JIT",
+        "standalone AOT"
+      ],
+      "inputReport": {
+        "path": "build/xac-h955/build/xacme-default-linux/retirement-input.json",
+        "bytes": 508969,
+        "sha256": "f23b1e92daad5d4ece81f849292b9398e50f7046d5aa861b5c61b4ab33887c75"
+      },
+      "binary": {
+        "path": "build/xac-h955/build/xacme-default-linux/retirement-standalone/app",
+        "bytes": 5036753,
+        "sha256": "435f85461e7a816134625b539297d15761dbb67cd90726d69b967f3430fbec72"
+      }
+    },
+    "flow": {
+      "passed": [
+        "JIT",
+        "standalone AOT"
+      ],
+      "inputReport": {
+        "path": "build/xac-h955/build/xacme-default-linux/flow-input.json",
+        "bytes": 153960,
+        "sha256": "ef35705246596fc25246ffbe54b3b74cfbb44aff8362650c698bb1276d3418bb"
+      },
+      "binary": {
+        "path": "build/xac-h955/build/xacme-default-linux/flow-standalone/app",
+        "bytes": 5365038,
+        "sha256": "26362a3248f661bb2757a94f75159e876f0d0815d7a227f1ef6e73c24d9abc52"
+      }
+    },
+    "provenance": {
+      "passed": [
+        "JIT",
+        "standalone AOT"
+      ],
+      "inputReport": {
+        "path": "build/xac-h955/build/xacme-default-linux/provenance-input.json",
+        "bytes": 506301,
+        "sha256": "b0ec9d35876fb653a79e3f18f7870b26753b48cbabb10e1ba83249bac1f4a6b2"
+      },
+      "binary": {
+        "path": "build/xac-h955/build/xacme-default-linux/provenance-standalone/app",
+        "bytes": 4846130,
+        "sha256": "8bc69285a9a5d744866849d6c2e9140d5ddfc8c0430a6d6224bf7d0166fab9e8"
+      }
+    },
+    "read_account": {
+      "passed": [
+        "JIT",
+        "standalone AOT"
+      ],
+      "inputReport": {
+        "path": "build/xac-h955/build/xacme-default-linux/read_account-input.json",
+        "bytes": 506319,
+        "sha256": "070a37d6ecef633af4ae9019f1e1c4b0ef8ce95b8f4874bcf8b10bf9e296f71d"
+      },
+      "binary": {
+        "path": "build/xac-h955/build/xacme-default-linux/read_account-standalone/app",
+        "bytes": 4833026,
+        "sha256": "84a4f512f0066c5a2eaf2c8e5497bb733d844368bf8ee648c1a7a08792d61d6c"
+      }
+    }
+  },
+  "downstreamSharedConsumer": {
+    "verification": {
+      "path": "build/xac-h955/build/xacme-shared-linux/checks.json",
+      "bytes": 889,
+      "sha256": "4c5db9465b8f6b577749155bb9c80918600d9be90b27fcb0f762aa111e4934c1"
+    },
+    "driver": {
+      "path": "lib/bindings/xacme/test/ffi_export.xl",
+      "bytes": 380,
+      "sha256": "c9b564fda101ea988178112238da868116108477235f0a65c68b6ad579c15cfb"
+    },
+    "inputReport": {
+      "path": "build/xac-h955/build/xacme-shared-linux/shared-inputs.json",
+      "bytes": 626875,
+      "sha256": "f60cde7b48ff4039c536dd866102bc32cc69ad0c359d8a7d759a94d5e1344945"
+    },
+    "consumer": {
+      "path": "build/xac-h955/build/xacme-shared-linux/xacme-consumer.so",
+      "bytes": 5655691,
+      "sha256": "6851e9c93ba8d40dceab9b8bf24d85baf779a6aa92a7d6cb6c41a493fc12aa82"
+    },
+    "passed": [
+      "default import",
+      "native host module init",
+      "two exported calls",
+      "checked unit",
+      "unload"
+    ]
+  },
+  "standaloneLinuxDependencies": [
+    "libm.so.6",
+    "libmvec.so.1",
+    "libc.so.6",
+    "ld-linux-x86-64.so.2"
+  ],
+  "pending": [
+    "independent native static and dynamic extension variants",
+    "cold and warm same-version C cost comparison",
+    "installation in the official runtime"
+  ]
+}

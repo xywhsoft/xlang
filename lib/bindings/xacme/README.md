@@ -100,4 +100,6 @@ python3 tools/check_xacme.py --directory build/xacme-check --xrt /path/to/xrt --
 
 本轮源码验收记录见 [xacme_xrt_binding_acceptance.md](../../../docs/xacme_xrt_binding_acceptance.md)。
 
+隔离重建的 Windows 和 Linux 运行树均通过默认导入、六组 JIT 和独立 AOT 用例及下游共享模块验收。`check_xacme.py` 使用 `--cli` 和 `--default-package` 验证配套运行树。 [Windows 回执](../../../dev/release-materials/provenance/xrt-xacme-default-win-candidate-20261204.json) · [Windows 共享模块回执](../../../dev/release-materials/provenance/xrt-xacme-shared-consumer-win-20261204.json) · [Linux 回执](../../../dev/release-materials/provenance/xrt-xacme-default-linux-candidate-20261204.json)
+
 独立的本地只读范例见 [examples/README.md](examples/README.md)。
