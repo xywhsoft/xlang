@@ -1,0 +1,178 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "diagnostic-complete",
+  "priorFormalCalibration": {
+    "analysis": {
+      "path": "F:/CodexTestData/xlang-lsp-0233-current-ide-pair-20261204/previous-calibration-analysis.json",
+      "sha256": "201bc224d253553234522e92ff35d61ed5a46bb90efa1ab590a1bfb3ebb0532b"
+    },
+    "input": {
+      "plan": "F:\\CodexTestData\\xlang-lsp-0232-ir-build-index-pair-20261204\\formal\\calibration\\benchmark\\plan.json",
+      "planSha256": "bc423bdde935fe339d877e02151076044cdf97050eebeda0c1f1f433b04ab419",
+      "result": "F:\\CodexTestData\\xlang-lsp-0232-ir-build-index-pair-20261204\\formal\\calibration\\benchmark\\result.json",
+      "resultSha256": "b106afc75f0a89bcbbb84b37fb831cef502021f6e86de1278fd0b95bd4d936f5"
+    },
+    "matchingAnalysisCounterPairs": 720,
+    "failedGates": 49,
+    "failedWireGates": 47,
+    "failedWireGatesWithSlowSampleCyclesWithinTenPercentOfFastSample": 35,
+    "outsideCheckDurationUnavailableAcrossAllRequests": 141,
+    "additionalWireTimePlacement": {
+      "atLeastHalfInside": 23,
+      "unavailable": 4,
+      "majorityOutside": 20
+    }
+  },
+  "transportProbe": {
+    "runner": {
+      "path": "F:/CodexTestData/xlang-lsp-0233-calibration-transport.py",
+      "sha256": "173105026e0f44e1c8604d78126e68a2f4e68dfaa3d387e450710d8db847b557"
+    },
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0233-current-ide-pair-20261204/transport-calibration/result.json",
+      "sha256": "07ec5b086da6e8048357dbb893ce5c05236184bb7361dc4a60151023363ce5ca"
+    },
+    "logicalProcessorMasks": {
+      "path": "F:/CodexTestData/xlang-lsp-0233-current-ide-pair-20261204/cpu-topology.txt",
+      "sha256": "965ecfc18d5aa6153f15be3abf2542862c7443ebaba73c64b2c291ce3017ff92"
+    },
+    "sourceHashes": {
+      "D:\\GIT\\x-lang\\release\\win_x64\\xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+      "D:\\GIT\\x-lang\\release\\win_x64\\xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+      "D:\\GIT\\x-lang\\release\\win_x64\\xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+      "D:\\GIT\\x-lang\\release\\win_x64\\xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218",
+      "D:\\GIT\\x-lang\\release\\win_x64\\xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "D:\\GIT\\x-lang\\ide\\tools\\check_language_snapshots.py": "637c0ba67b60866429b7b4388fa0cff5d4cb3941b68c7a07a4cfc430a7f96a31",
+      "F:\\CodexTestData\\xlang-lsp-0233-current-ide-pair-20261204\\transport-calibration\\driver\\check_language_snapshots.py": "729bae3f7236d1a9c2057532fa272f62a6a9420a71cf9a7c6ee59f8a85348cf3",
+      "D:\\GIT\\x-lang\\ide\\tools\\benchmark_lsp_analysis.py": "06946b178d9776ca2189988b1df54ed1f26e16d5a1fd1eaf92883fedd5d06d62",
+      "D:\\GIT\\x-lang\\ide\\tools\\check_lsp_module_semantics.py": "85c48b04ba5f4b86c8594e0e2ed816201d11e48c214315accd75be65ff5ebe54"
+    },
+    "companionBuild": "Full XGE rebuild was running during the transport probe.",
+    "serverVersion": "0.110",
+    "requests": 360,
+    "processes": 24,
+    "affinity": {
+      "server": "0x33",
+      "driver": "0x300"
+    },
+    "requestAttempts": {
+      "1": 360
+    },
+    "minimumAvailableCommitGiB": 12.3194,
+    "phases": [
+      {
+        "case": "32-single-literal",
+        "phase": "hot",
+        "samples": 144,
+        "median": {
+          "wireMs": 71.1114,
+          "stateFlushMs": 0.368,
+          "lastFlushToHeaderMs": 69.4445,
+          "readBodyMs": 0.0069,
+          "decodeMs": 0.0861,
+          "queueHandoffMs": 0.0211,
+          "reportedCheckMs": 16.0,
+          "processCpuMs": 15.625,
+          "processCycles": 68921422.5
+        },
+        "slowestQuartileMedian": {
+          "wireMs": 117.4197,
+          "stateFlushMs": 0.3684,
+          "lastFlushToHeaderMs": 115.827,
+          "readBodyMs": 0.0074,
+          "decodeMs": 0.0861,
+          "queueHandoffMs": 0.0229,
+          "reportedCheckMs": 16.0,
+          "processCpuMs": 15.625,
+          "processCycles": 68689547.5
+        },
+        "maximumHandoffMs": 23.1831
+      },
+      {
+        "case": "32-single-literal",
+        "phase": "exact",
+        "samples": 12,
+        "median": {
+          "wireMs": 57.0977,
+          "stateFlushMs": 0.0,
+          "lastFlushToHeaderMs": 55.408,
+          "readBodyMs": 0.0063,
+          "decodeMs": 0.083,
+          "queueHandoffMs": 0.0163,
+          "reportedCheckMs": 0.0,
+          "processCpuMs": 0.0,
+          "processCycles": 4971470.0
+        },
+        "slowestQuartileMedian": {
+          "wireMs": 97.7671,
+          "stateFlushMs": 0,
+          "lastFlushToHeaderMs": 97.597,
+          "readBodyMs": 0.0091,
+          "decodeMs": 0.0824,
+          "queueHandoffMs": 0.0243,
+          "reportedCheckMs": 0,
+          "processCpuMs": 0.0,
+          "processCycles": 5714310
+        },
+        "maximumHandoffMs": 14.9471
+      },
+      {
+        "case": "512-single-trailing-comment",
+        "phase": "hot",
+        "samples": 144,
+        "median": {
+          "wireMs": 1523.7814,
+          "stateFlushMs": 4.7333,
+          "lastFlushToHeaderMs": 1518.2828,
+          "readBodyMs": 0.0067,
+          "decodeMs": 0.091,
+          "queueHandoffMs": 0.0218,
+          "reportedCheckMs": 1429.5,
+          "processCpuMs": 890.625,
+          "processCycles": 3078960097.5
+        },
+        "slowestQuartileMedian": {
+          "wireMs": 2516.4345,
+          "stateFlushMs": 4.8119,
+          "lastFlushToHeaderMs": 2501.906,
+          "readBodyMs": 0.0066,
+          "decodeMs": 0.091,
+          "queueHandoffMs": 0.0241,
+          "reportedCheckMs": 2453.0,
+          "processCpuMs": 859.375,
+          "processCycles": 3032199013.0
+        },
+        "maximumHandoffMs": 18.9987
+      },
+      {
+        "case": "512-single-trailing-comment",
+        "phase": "exact",
+        "samples": 12,
+        "median": {
+          "wireMs": 56.8117,
+          "stateFlushMs": 0.0,
+          "lastFlushToHeaderMs": 55.064,
+          "readBodyMs": 0.006,
+          "decodeMs": 0.0806,
+          "queueHandoffMs": 0.0427,
+          "reportedCheckMs": 7.5,
+          "processCpuMs": 7.8125,
+          "processCycles": 15068270.0
+        },
+        "slowestQuartileMedian": {
+          "wireMs": 93.8222,
+          "stateFlushMs": 0,
+          "lastFlushToHeaderMs": 93.6058,
+          "readBodyMs": 0.0071,
+          "decodeMs": 0.0909,
+          "queueHandoffMs": 0.0225,
+          "reportedCheckMs": 0,
+          "processCpuMs": 0.0,
+          "processCycles": 13957265
+        },
+        "maximumHandoffMs": 3.1215
+      }
+    ]
+  }
+}
