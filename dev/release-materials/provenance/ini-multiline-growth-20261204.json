@@ -1,0 +1,160 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "ini",
+  "sourceBase": "fd4028688f97a97c2839122868f96fe0c87f6e6a",
+  "status": "R",
+  "remainingRisks": [
+    "Historical GCC internal error and WSL interruption not attributable",
+    "Generic owned string boxing copies remain"
+  ],
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "changedPackageFiles": [
+    "docs/site.html",
+    "examples/profiles_c.c",
+    "examples/profiles.xl",
+    "README.md",
+    "test/test_ini.c",
+    "xrt_ini_parser.c"
+  ],
+  "baselineListing": [
+    "docs/site.html bc914e7254bc2517011c1f275c833a170aea221d1280467b1cb9aac01b2a49f3",
+    "examples/bounded_updates_c.c 6430427b9eb77ab5e6e0d02738610527c6d92839646077cddccbc47f09ca3574",
+    "examples/bounded_updates.xl 432c80d4423dd0598cece948bdeb6ce9f32ac7ef8d14c51ad3436740f67133e5",
+    "examples/interpolation_chain_c.c 4267b3b590262534237f1fce8cc7654d790360dba14fd24597b6545fd78a2381",
+    "examples/interpolation_chain.expected.txt b1ceddbee1f3a309dccc5bf404441cab847028349df3ec3cdedf773b2aa37c3c",
+    "examples/interpolation_chain.xl 18102f957eb9d94817467b137bf004efc47fca1aeb9053972f66ffaad2240b44",
+    "examples/profiles_c.c e915a7ae8fe6f3de6114ca95575392f551c3d2b1ae852627462147cf2e3dd912",
+    "examples/profiles.xl d7c5cdcecf2d2d2220f706b10dce8ecc7c13cd11943ee75d7bd58d21161b285c",
+    "include/xrt_ini.h e8a5c5b581cefe878659be3e3578a7c2ff6d3603638cd9de708a233a447b03ce",
+    "ini_native.c 83b079bde4dd5a44d9af07d4c5367db926a9e1352e56934eb76a0cd7068fcbb1",
+    "README.md 924281d87d0a79c8f98f4e980231b7a8cdf3df8ea8273e0fd3b43dc49cfb6247",
+    "src/ini.xl 1030b5a4ef32f896952821a9d6b9af36e4c20a67e6ea2a3e928a110bf913ed43",
+    "test/aot_float_core.xl 7095cd129ccce59acc5c68b52489c840cc83a1f2ab534286f13e8137fb64e38c",
+    "test/boundaries.xl c48bb833defaf190ebc40c29555cd5e14e2824e137f882c95127a6ddfebbdacf",
+    "test/check_gate_diagnostics.ps1 3c6e0caa6bd581ab08df4720dced547893671268bbb31998a5153f96323a372c",
+    "test/check.ps1 e6c153083fe48a3d4fcc33e017be8005b8050cf21d658fe77221274b59ee2f4c",
+    "test/check.sh 8fc88b38eb08ed708a24d2c16f79b464de077b48a888ed579960a0a3d2a7b775",
+    "test/gate_probe_c.c 346e88899b53deb8c095bc6a4875f5d7fa5f5f662ea1b33823cb2412cfef0811",
+    "test/interop.c 8c32ca2bd275900a87a369d69021de602a87d32ef113aed97df9cf81d46de95e",
+    "test/interop.py 69da595a8dbadd23ab76a8967d434bc97e69eca3cd295ff523bdc3fbd337c64f",
+    "test/interpolation_depth.xl 9c626e94970784674a93bfe864d574775c6ddfc8477c8261d07624deea267ad0",
+    "test/interpolation_refs.xl 44a78bad6e8f99110fc9936335f9c9cf288da20cca668474ef7dbc8c34619946",
+    "test/output_limits.xl 20531dcfc5c88be8c23acc1331b0598ba627cdc7bab67ac92123ddff8b7bfcf3",
+    "test/owned_probe.xl cda0aa10fc721073c1c78b1fd8f176f0c19a9c34abcf4f2198c3c8bc2b9a1132",
+    "test/owned_results.xl 6112714d368c697f2335e4efdf99ca4080eb372e7def6e6fa8bc021f42f90b7b",
+    "test/private_config_constructor.xl 22a9654bde982670cf1d67e4a6571038418b6beee664f5dce183f259a54fd0c4",
+    "test/private_native.xl 92cd152a9c8a1e0b78457ae7fcccae7e9f288c9b057eaeae46d4ce53c56f017c",
+    "test/set_limits.xl d1e0f43def2a802ce493c373939590897974290286fab3088e34ec99ae1abbb5",
+    "test/test_ini.c 40f49b1fc038e7e15fcdf1b80b9755eb4a8f76b6c71bab5c1d89c9f922e70951",
+    "test/test_interpolation_depth.c 3d47b6f017a984a1b4f2c09376be1e59efb12380de53b4b27a7d36c7ffff0170",
+    "test/test_interpolation_refs.c f0a0f1633324f775526b4ef6b0fa4149da9f6eb026569d842435f79503f43a40",
+    "test/test_output_limits.c 9fd95160d6755bfc1310ac6d6d9ad5e27c866c468fbae6170814fed971c77ea2",
+    "test/test_owned_text.c 070477c4ba697b90147b8246e6deb81118d0cd76e7e8513fff1602a033e4e49c",
+    "test/test_set_limits.c d2181c24112ddd66e976621857565bfac2f0807a741a202da6e07255a691f3f6",
+    "test/test_stream_errors.c 896db3c6e525809f759b011a6ad4bcc3d118942b895b8f266d6d6403e1a0b4b3",
+    "test/test_updates.c 6a76e9cb1307cbe368ff28d0dacc8defdad64c41796032232feb27ae62672c1a",
+    "test/updates.xl 58cb692cf68e70e3be65a74d715bce5a938ad06bc9437f159769c6482268c29e",
+    "test/xrt_runtime.c 1f3a7ee2df2d895fcb01d7d9f1633641635936772d98fc2e0dfe681d98a370e4",
+    "xlang.package.json 57f391d0b8120ba30a37258e009a5da546e062b0b5bad6e298a487666f3a53e2",
+    "xrt_ini_internal.h af5df927114c5ba93c34c8ea38af0bd5c47a703b129f5c3057d2ea2e91ebc517",
+    "xrt_ini_model.c 0d0ed6208feb098910e6a0e1406ad75c1c5aaad46ef200eebedea2e5221bc31a",
+    "xrt_ini_parser.c e1032c3096531762b7cb8555fab27d65827bb65fcbbe09bd9c188f28326f7727",
+    "xrt_ini_writer.c 694e796656ef55b39b900eaff820757e71b868846eade64b4459f070fdee6158"
+  ],
+  "continuationBudget": {
+    "lines": 4096,
+    "beforeAlloc": 4108,
+    "beforeRealloc": 1,
+    "afterAlloc": 28,
+    "afterRealloc": 17,
+    "oomPoints": 16,
+    "baseline": {
+      "path": "F:/xlang-validation/ini-multiline-growth-20261204/red.json",
+      "bytes": 262,
+      "sha256": "a75e0b51c665caef41784a743ef0eb535e0a85da000b59a68f0ff90ec8defa38"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/ini-multiline-growth-20261204/green.json",
+      "bytes": 217,
+      "sha256": "9068c56a31badb3f80b59b0ec5046f0b66fe4770f9a606cbca20bc7a0cdace1f"
+    },
+    "scope": "XRT counters for the full parse in one fixed corpus, not a throughput ratio"
+  },
+  "windows": {
+    "checks": 109,
+    "aot": 23,
+    "report": {
+      "path": "F:\\xlang-validation\\ini-multiline-growth-20261204\\win-final\\ini_guard_0cc318e049b3428c850174c560cb19f0.report.json",
+      "bytes": 84085,
+      "sha256": "5f58317f5b36059454af041da71636337c4dc89059f7931c27fade0ccd14dcfe"
+    }
+  },
+  "linux": {
+    "aot": 23,
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak detection"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/ini-multiline-growth-20261204/linux-full-stream-a160cd74/stdout.log",
+      "bytes": 33657,
+      "sha256": "85ed0495b245d884d88c8ef918e0b9c871598428cfe99711c6eae6717c35d3d9"
+    },
+    "trace": {
+      "path": "F:/xlang-validation/ini-multiline-growth-20261204/linux-full-stream-a160cd74/trace.log",
+      "bytes": 512,
+      "sha256": "2f0a23105afd1e9d63141e0d583dc093f8c09fab9f9b17b47fd8d35fe199b1a9"
+    },
+    "result": {
+      "path": "F:/xlang-validation/ini-multiline-growth-20261204/linux-full-stream-a160cd74/result.txt",
+      "bytes": 46,
+      "sha256": "f2159986f1b99eb62aec449bd16a2f44d94e52921a7692207288f34931aee68b"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/ini-multiline-growth-20261204/linux-full-stream-a160cd74/inputs.before.sha256",
+      "bytes": 6476,
+      "sha256": "37bc9461aa11754649f3e0b1df6e0fa12aaa211351aa0e4de5425b6f4ad3fe8a"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\ini\\multiline-growth-20261204\\package.patch",
+    "bytes": 9712,
+    "sha256": "b1f2a724e4e0161de5153d74e62ffa5b37e68cc1f2121f22a52504cdd45553cb"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/ini-multiline-growth-20261204/ini-multiline-growth-source-9bd637b9.zip",
+    "bytes": 97414,
+    "sha256": "2c6115ba1836f80c0f8ddd7c39d6a7b57cc07c8a8e01941c50265b89b29e47b1"
+  },
+  "website": {
+    "path": "F:/xlang-validation/ini-multiline-growth-20261204/site-9bd637b9/extlibs/ini.html",
+    "bytes": 14959,
+    "sha256": "39e488415e2b064eed9672bc8d89894b699b5212ed773f733b5fe2d692841d3b"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/ini-multiline-growth-20261204/profiles_c.c.installed-windows.out",
+      "bytes": 67,
+      "sha256": "7ff62c8bae40dcaba83954dd0e2a9cdb9541e9e4abafa74bbb95ce92bcfb5e3f"
+    },
+    {
+      "path": "F:/xlang-validation/ini-multiline-growth-20261204/profiles.xl.installed-windows.out",
+      "bytes": 60,
+      "sha256": "f7745f70f913a652f47a4b1575eb32e2735b7dc389a4c3031cd95ca37ad7d6fd"
+    },
+    {
+      "path": "F:/xlang-validation/ini-multiline-growth-20261204/profiles.installed-linux.json",
+      "bytes": 259,
+      "sha256": "0a6ea1ff721f6d0153931c72430dfe39d076bdd38d9743f850358ca7b3159c80"
+    }
+  ]
+}

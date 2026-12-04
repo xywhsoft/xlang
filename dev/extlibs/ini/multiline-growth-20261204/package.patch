@@ -1,0 +1,179 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -28 +28,2 @@
+-    <p><code>getInt</code>、<code>getFloat</code>、<code>getBool</code> 直接转换原文或插值缓冲，不再复制文本；<code>get</code> 仍返回独立文本。双语 <code>profiles</code> 范例包含普通整数和插值布尔值，输出一致，不访问文件。</p>
++    <p><code>getInt</code>、<code>getFloat</code>、<code>getBool</code> 直接转换原文或插值缓冲，不再复制文本；<code>get</code> 仍返回独立文本。双语 <code>profiles</code> 范例包含普通整数、插值布尔值及混合行尾的多行值，输出一致，不访问文件。</p>
++    <p>多行值复用 XRT 字符串容量，不再每读一行就复制整个前缀。固定 4,096 行的 Windows GCC 回归由 4,108 次分配 / 1 次重分配降为 28 次分配 / 17 次重分配；超限和扩容失败不追加不完整的一行。</p>
+diff --git a/examples/profiles_c.c b/examples/profiles_c.c
+--- a/examples/profiles_c.c
++++ b/examples/profiles_c.c
+@@ -12 +12 @@ int main(void)
+-        "welcome=hello\n    world\nendpoint=${.scheme}://${host}:${port}\n";
++        "welcome=hello\n    world  \r\n\tready\nendpoint=${.scheme}://${host}:${port}\n";
+@@ -36 +36 @@ int main(void)
+-        strcmp(welcome, "hello\nworld") != 0 || strcmp(note, "unchanged") != 0) goto done;
++        strcmp(welcome, "hello\nworld\nready") != 0 || strcmp(note, "unchanged") != 0) goto done;
+diff --git a/examples/profiles.xl b/examples/profiles.xl
+--- a/examples/profiles.xl
++++ b/examples/profiles.xl
+@@ -5 +5 @@ func main(...) as int
+-    string source = "# deployment profile\nscheme=http\n[service]\nhost=localhost\nport=8080\nactive=yes\nenabled=${active}\nwelcome=old\nnote=unchanged\nwelcome=hello\n    world\nendpoint=${.scheme}://${host}:${port}\n"
++    string source = "# deployment profile\nscheme=http\n[service]\nhost=localhost\nport=8080\nactive=yes\nenabled=${active}\nwelcome=old\nnote=unchanged\nwelcome=hello\n    world  \r\n\tready\nendpoint=${.scheme}://${host}:${port}\n"
+@@ -14 +14 @@ func main(...) as int
+-    assert restored.get("service", "welcome") == "hello\nworld"
++    assert restored.get("service", "welcome") == "hello\nworld\nready"
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,12 @@
++## 2026-12-04 多行值
++
++续行按字节限额预检，复用条目已拥有的字符串，并用 XRT 按容量扩展。
++不再逐行扫描或复制已读的值。遇到超限或扩容失败仍保留此前完整行，
++行、列、原始字节偏移与错误分类不变。普通单行值不增加分配。
++只有多行值会保留 XRT 扩容余量，不为缩容再复制一次正文。
++
++同一 4,096 行固定输入，Windows GCC 的 XRT 内存调试记录从
++4,108 次分配 / 1 次重分配变为 28 次分配 / 17 次重分配，
++不等价于通用耗时倍数。双语 `profiles` 范例用空格、制表符和
++混合行尾演示续行的规范写回，重新读取后原值一致。
++
+diff --git a/test/test_ini.c b/test/test_ini.c
+--- a/test/test_ini.c
++++ b/test/test_ini.c
+@@ -886,0 +887,92 @@ static int testLeadingCommentAllocation(void)
++static int testMultilineGrowth(void)
++{
++	enum { Lines = 4096, ShortLines = 40, Width = 9 };
++	static const char sLine[] = " \tabcdefgh \t\r\n";
++	static char sText[4 + Lines * (sizeof(sLine) - 1u)];
++	xmemdebugsnapshot Before, Parsed, After;
++	xrtinioptions Options;
++	xrtiniconfig* pConfig;
++	const char* sValue;
++	size_t i, iLength = 4u + Lines * (sizeof(sLine) - 1u);
++	int bOk = 1;
++	bool bComplete = false;
++
++	memcpy(sText, "k=x\n", 4u);
++	for ( i = 0u; i < Lines; ++i ) {
++		memcpy(sText + 4u + i * (sizeof(sLine) - 1u), sLine, sizeof(sLine) - 1u);
++	}
++	xrtIniOptionsInit(&Options);
++	Options.tLimits.iMaxItemBytes = 1u + Lines * Width;
++	xrtClearError();
++	xrtMemDebugSnapshot(&Before);
++	pConfig = xrtIniParseMemory(sText, iLength, &Options);
++	xrtMemDebugSnapshot(&Parsed);
++	sValue = xrtIniGetRaw(pConfig, (str)"", (str)"k");
++	bOk &= check(pConfig != NULL && xrtIniError(pConfig)->iCode == XRT_INI_OK &&
++		sValue != NULL && strlen(sValue) == 1u + Lines * Width && sValue[0] == 'x',
++		"multiline result must fit the exact byte limit");
++	if ( sValue != NULL && strlen(sValue) == 1u + Lines * Width ) {
++		for ( i = 0u; i < Lines; ++i ) {
++			if ( memcmp(sValue + 1u + i * Width, "\nabcdefgh", Width) != 0 ) {
++				bOk &= check(0, "multiline bytes or trimming changed");
++				break;
++			}
++		}
++	}
++	uint64 iAlloc = Parsed.AllocCount - Before.AllocCount;
++	uint64 iRealloc = Parsed.ReallocCount - Before.ReallocCount;
++	printf("ini multiline %d lines: %llu allocations, %llu reallocations\n",
++		Lines, (unsigned long long)iAlloc, (unsigned long long)iRealloc);
++	bOk &= check(Before.Enabled && iAlloc + iRealloc <= 96u,
++		"multiline growth must not allocate once per line");
++	xrtIniDestroy(pConfig);
++	xrtMemDebugSnapshot(&After);
++	bOk &= check(After.LiveCount == Before.LiveCount && After.LiveBytes == Before.LiveBytes,
++		"multiline success leaked memory");
++
++	Options.tLimits.iMaxItemBytes -= 1u;
++	pConfig = xrtIniParseMemory(sText, iLength, &Options);
++	const xrtinierror* pError = xrtIniError(pConfig);
++	size_t iLastOffset = iLength - (sizeof(sLine) - 1u) + 2u;
++	sValue = xrtIniGetRaw(pConfig, (str)"", (str)"k");
++	bOk &= check(pError != NULL && pError->iCode == XRT_INI_ERROR_LIMIT &&
++		pError->iLine == Lines + 1u && pError->iColumn == 1u && pError->iOffset == iLastOffset &&
++		sValue != NULL && strlen(sValue) == 1u + (Lines - 1u) * Width,
++		"over-limit line must not change the parsed prefix or original diagnostic");
++	xrtIniDestroy(pConfig);
++
++	for ( i = 0u; i < 96u; ++i ) {
++		xrtClearError();
++		xrtMemDebugSnapshot(&Before);
++		bOk &= check(xrtMemDebugFailAfter(i), "cannot inject multiline allocation failure");
++		pConfig = xrtIniParseMemory(sText, 4u + ShortLines * (sizeof(sLine) - 1u), NULL);
++		bool bTriggered = xrtMemDebugFailTriggered();
++		xrtMemDebugFailClear();
++		pError = xrtIniError(pConfig);
++		if ( bTriggered ) {
++			bOk &= check(pConfig == NULL || pError->iCode == XRT_INI_ERROR_MEMORY,
++				"multiline allocation failure must report MEMORY");
++			if ( pError != NULL && pError->iLine >= 2u ) {
++				sValue = xrtIniGetRaw(pConfig, (str)"", (str)"k");
++				bOk &= check(sValue != NULL && strlen(sValue) == 1u + (pError->iLine - 2u) * Width,
++					"failed continuation must retain the previous complete lines");
++			}
++		} else {
++			sValue = xrtIniGetRaw(pConfig, (str)"", (str)"k");
++			bOk &= check(pError != NULL && pError->iCode == XRT_INI_OK &&
++				sValue != NULL && strlen(sValue) == 1u + ShortLines * Width,
++				"multiline parse did not recover after fault injection");
++			bComplete = true;
++		}
++		xrtIniDestroy(pConfig);
++		xrtClearError();
++		xrtMemDebugSnapshot(&After);
++		bOk &= check(After.LiveCount == Before.LiveCount && After.LiveBytes == Before.LiveBytes &&
++			After.InvalidFreeCount == Before.InvalidFreeCount && After.DoubleFreeCount == Before.DoubleFreeCount,
++			"multiline allocation failure leaked or freed invalid memory");
++		if ( bComplete ) { break; }
++	}
++	printf("ini multiline OOM sweep: %zu points\n", i);
++	return bOk & check(bComplete && i > 0u, "multiline fault scan did not finish");
++}
++
+@@ -1160,0 +1253 @@ int main(void)
++	bOk &= testMultilineGrowth();
+diff --git a/xrt_ini_parser.c b/xrt_ini_parser.c
+--- a/xrt_ini_parser.c
++++ b/xrt_ini_parser.c
+@@ -47 +47 @@ static bool __xrtIniAppendContinuation(xrtiniconfig* pConfig, xrt_ini_entry* pEn
+-	const unsigned char* pData, size_t iStart, size_t iEnd, uint64 iLine)
++	xstrbuf* pValue, const unsigned char* pData, size_t iStart, size_t iEnd, uint64 iLine)
+@@ -49 +48,0 @@ static bool __xrtIniAppendContinuation(xrtiniconfig* pConfig, xrt_ini_entry* pEn
+-	size_t iOld = strlen((const char*)pEntry->Value);
+@@ -51,3 +50,3 @@ static bool __xrtIniAppendContinuation(xrtiniconfig* pConfig, xrt_ini_entry* pEn
+-	str sValue;
+-	if ( pConfig->Options.tLimits.iMaxItemBytes != 0u &&
+-		((uint64)iOld + 1u + (uint64)iPart > pConfig->Options.tLimits.iMaxItemBytes) ) {
++	uint64 iLimit = pConfig->Options.tLimits.iMaxItemBytes;
++	if ( iPart >= SIZE_MAX - pValue->Size - 1u ||
++		(iLimit != 0u && (uint64)(pValue->Size + 1u + iPart) > iLimit) ) {
+@@ -58,2 +57,2 @@ static bool __xrtIniAppendContinuation(xrtiniconfig* pConfig, xrt_ini_entry* pEn
+-	sValue = (str)xrtMalloc(iOld + 1u + iPart + 1u);
+-	if ( sValue == NULL ) {
++	/* 条目一直拥有该分配；整行预留成功后才修改内容。 */
++	if ( !xrtStrBufReserve(pValue, pValue->Size + 1u + iPart) ) {
+@@ -64,6 +63,5 @@ static bool __xrtIniAppendContinuation(xrtiniconfig* pConfig, xrt_ini_entry* pEn
+-	memcpy(sValue, pEntry->Value, iOld);
+-	sValue[iOld] = '\n';
+-	if ( iPart != 0u ) { memcpy(sValue + iOld + 1u, pData + iStart, iPart); }
+-	sValue[iOld + 1u + iPart] = 0;
+-	xrtFree(pEntry->Value);
+-	pEntry->Value = sValue;
++	pEntry->Value = pValue->Data;
++	pValue->Data[pValue->Size++] = '\n';
++	memcpy(pValue->Data + pValue->Size, pData + iStart, iPart);
++	pValue->Size += iPart;
++	pValue->Data[pValue->Size] = 0;
+@@ -78,0 +77 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
++	xstrbuf LastValue = {0};
+@@ -127 +126 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-			if ( !__xrtIniAppendContinuation(pConfig, pLastEntry, pData,
++			if ( !__xrtIniAppendContinuation(pConfig, pLastEntry, &LastValue, pData,
+@@ -208,0 +208,2 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
++			size_t iValueSize = iValueEnd - iValueStart;
++			LastValue = (xstrbuf){ pLastEntry->Value, iValueSize, iValueSize };
