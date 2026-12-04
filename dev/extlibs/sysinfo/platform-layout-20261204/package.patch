@@ -1,0 +1,269 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -60 +60 @@ int main(void)
+-    <p>C 字符串结果由调用方用 <code>xrtFree</code> 释放；XLang 包装自动接管。每次公开调用清除之前的 XRT 错误；转换时若内存分配失败，则保留内存错误并返回空结果，不伪装为 <code>unknown</code>。<code>release/extlibs/sysinfo/examples/</code> 内的 basic 与 metrics 各有 C/XLang 对照：前者展示可稳定比较的主机信息，后者展示会随采样时刻变化的内存和运行时间。</p>
++    <p>C 字符串结果由调用方用 <code>xrtFree</code> 释放；XLang 包装自动接管。每次公开调用清除之前的 XRT 错误；转换时若内存分配失败，则保留内存错误并返回空结果，不伪装为 <code>unknown</code>。<code>extlibs/sysinfo/examples/</code> 内的 basic 与 metrics 各有 C/XLang 对照：前者展示可稳定比较的主机信息，后者展示会随采样时刻变化的内存和运行时间。</p>
+@@ -65,4 +65,9 @@ int main(void)
+-    <pre><code>xl run release/extlibs/sysinfo/examples/sysinfo_c.c
+-xl run release/extlibs/sysinfo/examples/basic.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/sysinfo/test/check.ps1
+-bash release/extlibs/sysinfo/test/check.sh</code></pre>
++    <p>在当前平台的发行目录运行范例：</p>
++    <pre><code>xl run extlibs/sysinfo/examples/sysinfo_c.c
++xl run extlibs/sysinfo/examples/basic.xl
++xl run extlibs/sysinfo/examples/metrics_c.c
++xl run extlibs/sysinfo/examples/metrics.xl
++xl run examples/extlibs/system/sysinfo.xl</code></pre>
++    <p>在仓库根目录按平台运行包门禁：</p>
++    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/sysinfo/test/check.ps1
++bash release/linux_x64/extlibs/sysinfo/test/check.sh</code></pre>
+diff --git a/examples/README.md b/examples/README.md
+--- a/examples/README.md
++++ b/examples/README.md
+@@ -3 +3 @@
+-以下命令从仓库根目录执行，Linux 将 `release/xl.exe` 换成 `./release/xl`。
++以下命令从当前平台的发行目录执行。
+@@ -7,4 +7,4 @@
+-release/xl.exe run release/extlibs/sysinfo/examples/basic.xl
+-release/xl.exe run release/extlibs/sysinfo/examples/sysinfo_c.c
+-release/xl.exe run release/extlibs/sysinfo/examples/metrics.xl
+-release/xl.exe run release/extlibs/sysinfo/examples/metrics_c.c
++xl run extlibs/sysinfo/examples/basic.xl
++xl run extlibs/sysinfo/examples/sysinfo_c.c
++xl run extlibs/sysinfo/examples/metrics.xl
++xl run extlibs/sysinfo/examples/metrics_c.c
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -119,2 +119,2 @@ Windows `-SkipAot` 严格 C、注册表夹具、XLang 与双语门禁通过。
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/sysinfo/test/check.ps1
+-bash release/extlibs/sysinfo/test/check.sh
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/sysinfo/test/check.ps1
++bash release/linux_x64/extlibs/sysinfo/test/check.sh
+@@ -123 +123 @@ bash release/extlibs/sysinfo/test/check.sh
+-去掉 `-SkipAot` 还会构建并运行独立可执行文件。C/XLang 范例输出在同一台
++默认门禁会构建并运行独立可执行文件。C/XLang 范例输出在同一台
+@@ -125 +125 @@ bash release/extlibs/sysinfo/test/check.sh
+-C 范例自包含原生实现，可从仓库根目录直接运行：
++C 范例自包含原生实现，可从当前平台的发行目录直接运行：
+@@ -128 +128,2 @@ C 范例自包含原生实现，可从仓库根目录直接运行：
+-release/xl.exe run release/extlibs/sysinfo/examples/sysinfo_c.c
++xl run extlibs/sysinfo/examples/sysinfo_c.c
++xl run examples/extlibs/system/sysinfo.xl
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4 +4,4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$release = 'release/win_x64'
++$pkg = "$release/extlibs/sysinfo"
++$publicExample = 'examples/extlibs/system/sysinfo.xl'
+@@ -10,3 +13,3 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$xl = Join-Path $root 'release/xl.exe'
+-$flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-Ilib/xrt',
+-    '-Irelease/extlibs/sysinfo')
++$xl = Join-Path $root "$release/xl.exe"
++$flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
++    "-I$(Join-Path $root 'lib/xrt')", "-I$(Join-Path $root $pkg)")
+@@ -18 +21 @@ $utf8 = [Text.UTF8Encoding]::new($false)
+-$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/extlibs'; TEMP=$work; TMP=$work}
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root "$release/extlibs"; TEMP=$work; TMP=$work}
+@@ -23,4 +26,4 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/sysinfo') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
+-        'release/examples/extlibs/sysinfo.xl','test/cases/extlib_sysinfo.xl',
++    Get-ChildItem -LiteralPath (Join-Path $root "$pkg") -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root "$release/include") -Recurse -File | ForEach-Object FullName
++    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h',"$release/xl.exe","$release/xl.dll","$release/xlc.dll",
++        "$release/$publicExample",'test/cases/extlib_sysinfo.xl',
+@@ -54 +57 @@ try {
+-        '-DXRT_MODULE_NUMBER_INTEGER','-fsyntax-only','release/extlibs/sysinfo/sysinfo_native.c'))
++        '-DXRT_MODULE_NUMBER_INTEGER','-fsyntax-only',"$pkg/sysinfo_native.c"))
+@@ -56 +59 @@ try {
+-        'release/extlibs/sysinfo/test/abi_contract.c'))
++        "$pkg/test/abi_contract.c"))
+@@ -58 +61 @@ try {
+-    $runtimeSource = Join-Path $root 'release/extlibs/sysinfo/test/xrt_runtime.c'
++    $runtimeSource = Join-Path $root "$pkg/test/xrt_runtime.c"
+@@ -61 +64 @@ try {
+-    $native = 'release/extlibs/sysinfo/sysinfo_native.c'
++    $native = "$pkg/sysinfo_native.c"
+@@ -64 +67 @@ try {
+-        'release/extlibs/sysinfo/test/test_sysinfo.c', $runtime) +
++        "$pkg/test/test_sysinfo.c", $runtime) +
+@@ -70 +73 @@ try {
+-        'release/extlibs/sysinfo/test/registry_name.c', $runtime) +
++        "$pkg/test/registry_name.c", $runtime) +
+@@ -75 +78 @@ try {
+-    $threadSource = 'release/extlibs/sysinfo/test/threads_c.c'
++    $threadSource = "$pkg/test/threads_c.c"
+@@ -86 +89 @@ try {
+-    $unicodeSource = 'release/extlibs/sysinfo/test/windows_unicode_c.c'
++    $unicodeSource = "$pkg/test/windows_unicode_c.c"
+@@ -98 +101 @@ try {
+-        'release/extlibs/sysinfo/examples/sysinfo_c.c', $runtime) +
++        "$pkg/examples/sysinfo_c.c", $runtime) +
+@@ -103 +106 @@ try {
+-        'release/extlibs/sysinfo/examples/metrics_c.c', $runtime) +
++        "$pkg/examples/metrics_c.c", $runtime) +
+@@ -108 +111 @@ try {
+-    Push-Location (Join-Path $root 'release')
++    Push-Location (Join-Path $root $release)
+@@ -110 +113 @@ try {
+-        $null = Run 'XLang existing test' $xl @('run', '../test/cases/extlib_sysinfo.xl')
++        $null = Run 'XLang existing test' $xl @('run', '../../test/cases/extlib_sysinfo.xl')
+@@ -118 +121 @@ try {
+-        $expected = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/extlibs/sysinfo/src/sysinfo.xl')),'extern "(xsysinfo_[a-z0-9_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
++        $expected = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root "$pkg/src/sysinfo.xl")),'extern "(xsysinfo_[a-z0-9_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+@@ -123,2 +126 @@ try {
+-        $null = Run 'generated eleven prototypes' $gcc ($flags + @('-I../lib/xrt',
+-            '-Iextlibs/sysinfo','-fsyntax-only',$abi))
++        $null = Run 'generated eleven prototypes' $gcc ($flags + @('-fsyntax-only',$abi))
+@@ -144 +146,3 @@ try {
+-        $null = Run 'public XLang example' $xl @('run','examples/extlibs/sysinfo.xl')
++        if (-not (Run 'public XLang example' $xl @('run',$publicExample)).EndsWith('sysinfo example: PASS')) {
++            throw 'Public sysinfo example did not finish'
++        }
+@@ -182 +186 @@ try {
+-            foreach ($source in @('examples/extlibs/sysinfo.xl','../test/cases/extlib_sysinfo.xl')) {
++            foreach ($source in @($publicExample,'../../test/cases/extlib_sysinfo.xl')) {
+@@ -185 +189,4 @@ try {
+-                $null = Run "$source AOT" $target @()
++                $output = Run "$source AOT" $target @()
++                if ($source -eq $publicExample -and -not $output.EndsWith('sysinfo example: PASS')) {
++                    throw 'Public sysinfo AOT example did not finish'
++                }
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -5,0 +6,7 @@ cd "$root"
++release=release/linux_x64
++pkg="$release/extlibs/sysinfo"
++xl="$release/xl"
++public_example="$release/examples/extlibs/system/sysinfo.xl"
++cc=${CC:-gcc}
++cc_path=$(command -v "$cc")
++cc1_path=$("$cc" -print-prog-name=cc1)
+@@ -12,3 +19,2 @@ cleanup() {
+-    mapfile -d '' after < <(input_paths | sort -zu)
+-    sha256sum "${after[@]}" > "$work/inputs.after.sha256"
+-    if ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
++    if ! snapshot > "$work/inputs.after.sha256" ||
++       ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
+@@ -28,3 +33,0 @@ trap 'record_failure "$?" "$LINENO" "$BASH_COMMAND" "${PIPESTATUS[*]}"' ERR
+-cc=${CC:-gcc}
+-cc_path=$(command -v "$cc" || true)
+-cc1_path=''
+@@ -32 +35 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt
+-       -Irelease/extlibs/sysinfo -fsanitize=address,undefined
++       -I"$pkg" -fsanitize=address,undefined
+@@ -36 +39 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
++export XLANG_PACKAGE_PATH="$root/$release/extlibs"
+@@ -38,6 +41,3 @@ input_paths() {
+-    { find release/extlibs/sysinfo release/include -type f -print0
+-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so \
+-          release/libxlc.so test/cases/extlib_sysinfo.xl release/examples/extlibs/sysinfo.xl
+-      if [[ -n "$cc_path" ]]; then printf '%s\0' "$cc_path"; fi
+-      if [[ -n "$cc1_path" ]]; then printf '%s\0' "$cc1_path"; fi
+-    }
++    find "$pkg" "$release/include" -type f -print0 || return
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h "$xl" "$release/libxl.so" \
++        "$release/libxlc.so" test/cases/extlib_sysinfo.xl "$public_example" "$cc_path" "$cc1_path"
+@@ -45,2 +45,2 @@ input_paths() {
+-mapfile -d '' inputs < <(input_paths | sort -zu)
+-sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
++snapshot() { input_paths | sort -zu | xargs -0 sha256sum; }
++snapshot > "$work/inputs.before.sha256"
+@@ -48,3 +47,0 @@ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+-cc1_path=$("$cc" -print-prog-name=cc1)
+-mapfile -d '' inputs < <(input_paths | sort -zu)
+-sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+@@ -54,3 +51,3 @@ compile -DXRT_MODULE_UNICODE -DXRT_MODULE_NUMBER_INTEGER \
+-    -fsyntax-only release/extlibs/sysinfo/sysinfo_native.c
+-compile -fsyntax-only release/extlibs/sysinfo/test/abi_contract.c
+-timeout 90s ./release/xl cgen release/extlibs/sysinfo/test/boundaries.xl --emit "$work/owned_text.c"
++    -fsyntax-only "$pkg/sysinfo_native.c"
++compile -fsyntax-only "$pkg/test/abi_contract.c"
++timeout 90s "$xl" cgen "$pkg/test/boundaries.xl" --emit "$work/owned_text.c"
+@@ -58 +55 @@ grep -E '^extern .*xsysinfo_[a-z0-9_]+[(]' "$work/owned_text.c" | sort -u > "$wo
+-grep -oE '"xsysinfo_[a-z0-9_]+"' release/extlibs/sysinfo/src/sysinfo.xl | tr -d '"' | sort -u > "$work/abi.expected"
++grep -oE '"xsysinfo_[a-z0-9_]+"' "$pkg/src/sysinfo.xl" | tr -d '"' | sort -u > "$work/abi.expected"
+@@ -74,2 +71,2 @@ fi
+-compile -c release/extlibs/sysinfo/test/xrt_runtime.c -o "$work/xrt.o"
+-compile -c release/extlibs/sysinfo/sysinfo_native.c -o "$work/native.o"
++compile -c "$pkg/test/xrt_runtime.c" -o "$work/xrt.o"
++compile -c "$pkg/sysinfo_native.c" -o "$work/native.o"
+@@ -77 +74 @@ objects=("$work/native.o" "$work/xrt.o")
+-compile release/extlibs/sysinfo/test/test_sysinfo.c "${objects[@]}" -no-pie -lm -ldl -o "$work/test_sysinfo"
++compile "$pkg/test/test_sysinfo.c" "${objects[@]}" -no-pie -lm -ldl -o "$work/test_sysinfo"
+@@ -79 +76 @@ timeout 90s "$work/test_sysinfo"
+-compile release/extlibs/sysinfo/test/threads_c.c "${objects[@]}" \
++compile "$pkg/test/threads_c.c" "${objects[@]}" \
+@@ -82,2 +79,2 @@ timeout 90s "$work/threads"
+-timeout 90s ./release/xl run release/extlibs/sysinfo/test/threads_c.c
+-timeout 180s ./release/xl build release/extlibs/sysinfo/test/threads_c.c -o "$work/threads_aot"
++timeout 90s "$xl" run "$pkg/test/threads_c.c"
++timeout 180s "$xl" build "$pkg/test/threads_c.c" -o "$work/threads_aot"
+@@ -85 +82 @@ timeout 90s "$work/threads_aot"
+-compile release/extlibs/sysinfo/test/non_utf8_system_text.c "${objects[@]}" \
++compile "$pkg/test/non_utf8_system_text.c" "${objects[@]}" \
+@@ -90 +87 @@ for name in long_cpu_name meminfo_unavailable meminfo_malformed uptime_overflow;
+-    compile "release/extlibs/sysinfo/test/$name.c" "${objects[@]}" \
++    compile "$pkg/test/$name.c" "${objects[@]}" \
+@@ -94 +91 @@ done
+-compile release/extlibs/sysinfo/examples/sysinfo_c.c "$work/xrt.o" -no-pie -lm -ldl -o "$work/example"
++compile "$pkg/examples/sysinfo_c.c" "$work/xrt.o" -no-pie -lm -ldl -o "$work/example"
+@@ -96 +93 @@ timeout 30s "$work/example" > "$work/c.txt"
+-compile release/extlibs/sysinfo/examples/metrics_c.c "$work/xrt.o" -no-pie -lm -ldl -o "$work/metrics"
++compile "$pkg/examples/metrics_c.c" "$work/xrt.o" -no-pie -lm -ldl -o "$work/metrics"
+@@ -106 +103 @@ for name in boundaries allocations; do
+-    timeout 90s ./release/xl run "release/extlibs/sysinfo/test/$name.xl"
++    timeout 90s "$xl" run "$pkg/test/$name.xl"
+@@ -108,3 +105,4 @@ done
+-timeout 90s ./release/xl run test/cases/extlib_sysinfo.xl
+-timeout 90s ./release/xl run release/examples/extlibs/sysinfo.xl
+-timeout 90s ./release/xl run release/extlibs/sysinfo/examples/basic.xl > "$work/xl.txt"
++timeout 90s "$xl" run test/cases/extlib_sysinfo.xl
++timeout 90s "$xl" run "$public_example" > "$work/public-jit.txt"
++grep -Fxq 'sysinfo example: PASS' "$work/public-jit.txt"
++timeout 90s "$xl" run "$pkg/examples/basic.xl" > "$work/xl.txt"
+@@ -112 +110 @@ diff -u "$work/c.txt" "$work/xl.txt"
+-timeout 90s ./release/xl run release/extlibs/sysinfo/examples/sysinfo_c.c > "$work/c_direct.txt"
++timeout 90s "$xl" run "$pkg/examples/sysinfo_c.c" > "$work/c_direct.txt"
+@@ -114,2 +112,2 @@ diff -u "$work/c.txt" "$work/c_direct.txt"
+-timeout 90s ./release/xl run release/extlibs/sysinfo/examples/metrics.xl > "$work/metrics_xl.txt"
+-timeout 90s ./release/xl run release/extlibs/sysinfo/examples/metrics_c.c > "$work/metrics_c_direct.txt"
++timeout 90s "$xl" run "$pkg/examples/metrics.xl" > "$work/metrics_xl.txt"
++timeout 90s "$xl" run "$pkg/examples/metrics_c.c" > "$work/metrics_c_direct.txt"
+@@ -119 +117 @@ for name in boundaries allocations; do
+-    timeout 180s ./release/xl build "release/extlibs/sysinfo/test/$name.xl" -o "$work/sysinfo_$name"
++    timeout 180s "$xl" build "$pkg/test/$name.xl" -o "$work/sysinfo_$name"
+@@ -123 +121 @@ grep -Fxq 'sysinfo allocations: PASS' "$work/allocations.aot.txt"
+-timeout 180s ./release/xl build release/extlibs/sysinfo/examples/basic.xl -o "$work/sysinfo_basic"
++timeout 180s "$xl" build "$pkg/examples/basic.xl" -o "$work/sysinfo_basic"
+@@ -126 +124 @@ diff -u "$work/c.txt" "$work/basic.aot.txt"
+-timeout 180s ./release/xl build release/extlibs/sysinfo/examples/metrics.xl -o "$work/sysinfo_metrics"
++timeout 180s "$xl" build "$pkg/examples/metrics.xl" -o "$work/sysinfo_metrics"
+@@ -129 +127 @@ check_metrics "$work/metrics_aot.txt"
+-timeout 180s ./release/xl build release/extlibs/sysinfo/examples/sysinfo_c.c -o "$work/sysinfo_c_aot"
++timeout 180s "$xl" build "$pkg/examples/sysinfo_c.c" -o "$work/sysinfo_c_aot"
+@@ -132 +130 @@ diff -u "$work/c.txt" "$work/c_aot.txt"
+-timeout 180s ./release/xl build release/extlibs/sysinfo/examples/metrics_c.c -o "$work/sysinfo_metrics_c_aot"
++timeout 180s "$xl" build "$pkg/examples/metrics_c.c" -o "$work/sysinfo_metrics_c_aot"
+@@ -135 +133 @@ check_metrics "$work/metrics_c_aot.txt"
+-for source in release/examples/extlibs/sysinfo.xl test/cases/extlib_sysinfo.xl; do
++for source in "$public_example" test/cases/extlib_sysinfo.xl; do
+@@ -137,2 +135,2 @@ for source in release/examples/extlibs/sysinfo.xl test/cases/extlib_sysinfo.xl;
+-    timeout 180s ./release/xl build "$source" -o "$target"
+-    timeout 90s "$target"
++    timeout 180s "$xl" build "$source" -o "$target"
++    timeout 90s "$target" > "$target.log"
+@@ -139,0 +138 @@ done
++grep -Fxq 'sysinfo example: PASS' "$work/sysinfo.log"

@@ -1,0 +1,101 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "sysinfo",
+  "sourceBase": "600b78da184e29badff68bc59e21b831ae958af0",
+  "status": "G",
+  "scope": "platform release layout, package tests and documentation only; production, API, ABI and ownership unchanged",
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxDisposition": "verified source candidate, not installed",
+  "oldWindows": {
+    "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/sysinfo.windows.original.json",
+    "bytes": 608,
+    "sha256": "780a1d70cc796af02a44bb46c34c6c9b0f8b6c8eab641230870f54490e675633"
+  },
+  "oldLinux": {
+    "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/sysinfo.linux.original.json",
+    "bytes": 1565,
+    "sha256": "c6133e0210fadb61ac12cd1d1bc34668d36ac4f7a64a8a3836ee9438cdcfb252"
+  },
+  "windows": {
+    "checks": 49,
+    "aot": 10,
+    "prototypes": 11,
+    "report": {
+      "path": "F:\\xlang-validation\\semver-sysinfo-layout-20261204\\gate\\build\\test\\sysinfo_guard_e1ede35ae8454e0a9331b584afc76349.json",
+      "bytes": 456905,
+      "sha256": "792d88b1882c6a6165455a0c454d74052aa80bcd20be902f3e28ac7bbc3c3edf"
+    }
+  },
+  "linux": {
+    "aot": 9,
+    "prototypes": 11,
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/sysinfo.linux.report.txt",
+      "bytes": 7,
+      "sha256": "19eaf43821a7660ec323a87c8457bf74823beb296c39f5e01aa8a683aa50f061"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/sysinfo.linux.inputs.sha256",
+      "bytes": 274703,
+      "sha256": "6915445f47b43784511d422129cc62e4ff146e6ef2695167980af0d771f57bcf"
+    },
+    "output": {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/sysinfo.linux.final.log",
+      "bytes": 430,
+      "sha256": "0fd911ba7290ff07a59429dd9109ef16d379ce556e124b59f4d368af956e0e43"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\sysinfo\\platform-layout-20261204\\package.patch",
+    "bytes": 17323,
+    "sha256": "25ebe0a2f6f58b9147a842f493f365e736c278594723259e5339db6d8ea36707"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/sysinfo-platform-source-d649cd7d.zip",
+    "bytes": 39430,
+    "sha256": "0adc0ece3ed4755dad43ee488298ebfb966e53d941b2a7b7ca046349daad593b"
+  },
+  "website": {
+    "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/site-d649cd7d/extlibs/sysinfo.html",
+    "bytes": 8174,
+    "sha256": "a5987874fcc9e0701be1370e6ceb0fc48c0b67ca33fb7347f207d908936de48d"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/sysinfo-installed-basic.xl.out",
+      "bytes": 160,
+      "sha256": "e8e3ea8edf65e877aa1dae76a5135b1fd9155746f15ec1dcb2d0f8213d363f0b"
+    },
+    {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/sysinfo-installed-sysinfo_c.c.out",
+      "bytes": 168,
+      "sha256": "3cb6e2104e17103c6b3ac0db6673012421afc52782afe210dc004013c75f8334"
+    },
+    {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/sysinfo-installed-metrics.xl.out",
+      "bytes": 47,
+      "sha256": "81d766a6a89c097c469f80caeff122cc4c71e09c76bff2da5f1ad4756542bb83"
+    },
+    {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/sysinfo-installed-metrics_c.c.out",
+      "bytes": 50,
+      "sha256": "c64f775eabd4cee9f5829c729d33e6bd5fbc957a868cba62ca3d1fb03858d624"
+    },
+    {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/sysinfo-installed-sysinfo.xl.out",
+      "bytes": 269,
+      "sha256": "8239683b38e88e81c017efdab54ef2460933eb2c91cc3117219aea816ceac09a"
+    }
+  ]
+}
