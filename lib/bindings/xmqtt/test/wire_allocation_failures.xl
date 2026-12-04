@@ -1,0 +1,107 @@
+import xmqtt
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func checkSuccessfulPaths()
+    bytes packet = b"\x30\x04\0\x01aX\xc0\0"
+    bytes prefix = b"\x30\x80"
+    bytes len = b"\xc1\x02"
+    bytes field = b"\0\x03茶"
+    bytes encoded = b"\0\x02\xff\0"
+    bytes binary = b"\xff\0"
+    string text = "茶"
+    Buffer output = Buffer(b"!!!!!!")
+    auto initial = heapSnapshot()
+    assert(initial.Enabled and failAfter(uint64(0)))
+    bool injected = false
+    try
+        auto config = xmqtt.Wire.defaults()
+        auto ready, frame = xmqtt.Wire.readFrame(packet, config)
+        assert(ready == xmqtt.XMQTT_WIRE_DONE and frame.Body.Size == 4)
+        auto more, pending = xmqtt.Wire.readHeader(prefix, config)
+        assert(more == xmqtt.XMQTT_WIRE_MORE)
+        auto decoded, value, consumed = xmqtt.Wire.readVariableInteger(len)
+        assert(decoded == xmqtt.XMQTT_WIRE_DONE and value == 321 and consumed == 2)
+        auto utf8, chars, textLength = xmqtt.Wire.readUtf8(field)
+        assert(utf8 == xmqtt.XMQTT_WIRE_DONE and chars.Offset == 2 and chars.Size == 3 and textLength == 5)
+        auto raw, bytesRange, binaryLength = xmqtt.Wire.readBinary(encoded)
+        assert(raw == xmqtt.XMQTT_WIRE_DONE and bytesRange.Size == 2 and binaryLength == 4)
+        assert(xmqtt.Wire.writeHeaderInto(output, xmqtt.XMQTT_PACKET_PUBLISH, c_uchar(0), c_uint(4), config) == 2)
+        assert(xmqtt.Wire.writeVariableIntegerInto(output, value) == 2)
+        assert(xmqtt.Wire.writeUtf8Into(output, text) == 5)
+        assert(xmqtt.Wire.writeBinaryInto(output, binary) == 4)
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    auto final = heapSnapshot()
+    assert(not injected and final.AllocCount == initial.AllocCount and final.ReallocCount == initial.ReallocCount)
+    assert(final.LiveCount == initial.LiveCount and final.LiveBytes == initial.LiveBytes)
+end
+
+func checkDiagnosticFailure()
+    bytes malformed = b"ab\xff"
+    string containsNul = "a\0b"
+    Buffer output = Buffer(b"!!!!!!")
+    bool refused = false
+    bool attempted = false
+    assert(failAfter(uint64(0)))
+    try
+        auto issue = xmqtt.Wire.diagnoseUtf8(malformed)
+        assert(not issue.Valid and issue.HasOffset and issue.Offset == 2)
+    finally
+        attempted = failureTriggered()
+        clearFailure()
+    end
+    assert(attempted)
+
+    assert(failAfter(uint64(0)))
+    try
+        xmqtt.Wire.writeUtf8Into(output, containsNul)
+    catch Error
+        refused = true
+    finally
+        attempted = failureTriggered()
+        clearFailure()
+    end
+    assert(attempted and refused and output.toBytes() == b"!!!!!!")
+end
+
+func main(...) as int
+    checkSuccessfulPaths()
+    checkDiagnosticFailure()
+    auto initial = heapSnapshot()
+    checkSuccessfulPaths()
+    checkDiagnosticFailure()
+    auto final = heapSnapshot()
+    assert(final.LiveCount == initial.LiveCount and final.LiveBytes == initial.LiveBytes)
+    assert(final.InvalidFreeCount == initial.InvalidFreeCount and final.DoubleFreeCount == initial.DoubleFreeCount)
+    println("xmqtt wire allocation checks passed")
+    return 0
+end

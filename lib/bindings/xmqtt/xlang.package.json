@@ -1,0 +1,17 @@
+{
+  "format": "xlang-package-1",
+  "name": "xmqtt",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "cSources": ["native/xmqtt.c"],
+    "xlSources": ["src/wire.xl"],
+    "includeDirs": ["include"],
+    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_UNICODE"]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}

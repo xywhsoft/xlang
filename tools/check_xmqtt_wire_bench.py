@@ -1,0 +1,73 @@
+"""Compare the pinned xmqtt wire binding with the same native calls in C."""
+
+import argparse
+from functools import partial
+import json
+import os
+from pathlib import Path
+import subprocess
+
+from check_xjwt import run, sha256
+from check_xjwt_bench import MODES, summarize
+from check_xmqtt_wire import BASELINE, PACKAGE
+
+
+WORKLOADS = ("variable_integer", "fixed_header", "frame_range", "binary_range", "binary_write")
+
+
+def bench(xl, out, timeout):
+    baseline = json.loads(BASELINE.read_bytes())
+    package = xl.parent / "extlibs/xmqtt"
+    header = package / "vendor/xmqtt.h"
+    if sha256(header) != baseline["products"]["xmqtt"]["implementationHeader"]["sha256"]:
+        raise ValueError("the staged native xmqtt implementation differs from the upstream baseline")
+    env = dict(os.environ)
+    env.pop("XLANG_PACKAGE_PATH", None)
+    run_command = partial(run, timeout=timeout)
+    source = PACKAGE / "bench"
+    flags = [source / "workload.xl", source / "reference.c", "--inc-path", source,
+             "--inc-path", package / "include"]
+    out.mkdir(parents=True, exist_ok=False)
+    aot = out / ("xmqtt-bench.exe" if os.name == "nt" else "xmqtt-bench")
+    input_report = out / "aot-input.json"
+    run_command([xl, "build", *flags, "--input-report", input_report, "-o", aot], out, env)
+    inputs = json.loads(input_report.read_bytes())
+    paths = {Path(item["path"]).resolve() for item in inputs["files"]}
+    required = {header, package / "xlang.package.json", source / "reference.c"}
+    if not inputs["complete"] or inputs.get("XLANG_PACKAGE_PATH") or required - paths:
+        raise ValueError("the benchmark did not use the audited xmqtt package and C reference")
+    report = {"upstreamRevision": baseline["revision"], "compilerSha256": sha256(xl),
+              "nativeImplementationSha256": sha256(header), "aotSha256": sha256(aot),
+              "aotInputReportSha256": sha256(input_report), "runs": {}}
+    for execution, command in (("aot", [aot]), ("jit", [xl, "run", *flags, "--"])):
+        for first, label in enumerate(MODES):
+            name = f"{execution}-{label}-first"
+            output = "\n".join(run_command([*command, str(first), str(workload)], out, env)
+                               for workload in range(len(WORKLOADS)))
+            report["runs"][name] = summarize(output, first, workloads=WORKLOADS,
+                                             group_sizes=(20000,) * len(WORKLOADS), checksums=(1,) * len(WORKLOADS))
+            (out / f"{name}.log").write_text(output + "\n", encoding="utf-8")
+            print(f"{name}: 80 timing samples and 10 heap samples verified", flush=True)
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--xl", type=Path, required=True, help="real compiler next to the staged xmqtt package")
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--timeout", type=int, default=120)
+    args = parser.parse_args()
+    if args.timeout <= 0:
+        parser.error("--timeout must be positive")
+    try:
+        out = args.out.resolve()
+        result = bench(args.xl.resolve(), out, args.timeout)
+        report = out / "summary.json"
+        report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        print(report)
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
+        parser.exit(1, f"xmqtt wire benchmark failed: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

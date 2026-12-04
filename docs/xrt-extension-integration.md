@@ -30,7 +30,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 3 | `xpop3` | `xmail` | 从旧组合包迁移 POP3 |
 | 3 | `xsmtp` | `xmail` | 从旧组合包迁移 SMTP |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
-| 4 | `xmqtt` | | 核对 `xmqtt_wire` 的 12 个原生入口并通过双端原生验收。语言绑定与旧 `mqtt` 迁移待完成 |
+| 4 | `xmqtt` | | `xmqtt_wire` 的 12 个入口通过双端 JIT、独立 AOT、分配失败和成本对照。完整编解码、会话、传输与旧 `mqtt` 迁移待完成 |
 | 4 | `xredis` | | 核对并替换旧 `redis` |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
@@ -52,7 +52,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 
 `xcron` 调度器的隔离原型复用上游七个入口。Windows 和 Linux 的独立 AOT 均通过注册、移除、回调异常、跨线程唤醒和分配失败验证。原生时钟测试覆盖最后一次触发后释放闭包。Linux 另通过默认导入的 JIT 验证。Windows 的宿主 DLL 有 `__xrtEventWaiterWaitUntil` 和 `__xrtNowWithSubMs` 导出，当前 JIT 的宿主符号表缺少这两个接口。调度器继续保存在独立补丁中，等待双端 JIT、关闭与唤醒并发、成本对照及原生产物验收。 [原型补丁](../dev/extlibs/xrt-integration/xcron-scheduler-20261204/package.patch) · [调度器原型回执](../dev/release-materials/provenance/xrt-xcron-scheduler-prototype-20261204.json)
 
-`xmqtt` 首批选用只依赖 XRT Unicode 的 `xmqtt_wire`。锁定源码的 Windows 和 Linux 原生测试通过 MQTT 3.1.1 与 5.0 的长度编码差异、CONNECT 前缀、分片及粘包边界、UTF-8、二进制和分配失败回滚。旧 `mqtt` 的帧长度检查可在该层映射，报文构建与解析依赖后续编解码模块，TCP 收发与握手由客户端层迁移。 [原生基线回执](../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+`xmqtt` 首批 `xmqtt_wire` 复用宿主 XRT Unicode。Windows 和 Linux 从同一源码归档默认导入，执行两组 JIT 与独立 AOT 合同测试及三个示例。帧和字段使用输入中的范围，写入直接使用调用方 `Buffer`。五项手写 C 热路径对照均观测到零额外堆分配，xlang 中位数为 C 的约 2.75–31.87 倍。写入的额外开销包含缓冲区占用检查、加锁、引用记账和错误作用域。旧 `mqtt` 的帧长度检查可在该层映射，报文构建与解析依赖后续编解码模块，TCP 收发与握手由客户端层迁移。 [源码候选](../lib/bindings/xmqtt/README.md) · [上游原生基线](../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json) · [语言候选回执](../dev/release-materials/provenance/xrt-xmqtt-wire-source-candidate-20261204.json)
 
 ## 验收
 

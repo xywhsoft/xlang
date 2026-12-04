@@ -1,0 +1,137 @@
+import xmqtt
+
+func checkVariableInteger()
+    auto pending, unused, unread = xmqtt.Wire.readVariableInteger(b"\xc1")
+    assert(pending == xmqtt.XMQTT_WIRE_MORE and unread == 0)
+    auto decoded, number, consumed = xmqtt.Wire.readVariableInteger(b"\xc1\x02!")
+    assert(decoded == xmqtt.XMQTT_WIRE_DONE and number == 321 and consumed == 2)
+    auto legacy, zero, noncanonical = xmqtt.Wire.readVariableInteger(b"\x80\0", xmqtt.XMQTT_VERSION_311)
+    assert(legacy == xmqtt.XMQTT_WIRE_DONE and zero == 0 and noncanonical == 2)
+
+    int faults = 0
+    for bad in [b"\x80\0", b"\x80\x80\x80\x80"]
+        try
+            xmqtt.Wire.readVariableInteger(bad)
+        catch Error error
+            assert(error.domain == "xrt.mqtt" and error.code == xmqtt.XMQTT_WIRE_MALFORMED)
+            faults = faults + 1
+        end
+    end
+    assert(faults == 2)
+
+    Buffer output = Buffer(b"!!!!!")
+    assert(xmqtt.Wire.writeVariableIntegerInto(output, xmqtt.XMQTT_VARIABLE_MAX) == 4)
+    assert(output.toBytes() == b"\xff\xff\xff\x7f!")
+    bool refused = false
+    try
+        xmqtt.Wire.writeVariableIntegerInto(output, c_uint(268435456))
+    catch Error error
+        refused = error.domain == "xrt.mqtt" and error.code == xmqtt.XMQTT_WIRE_LIMIT
+    end
+    assert(refused and output.toBytes() == b"\xff\xff\xff\x7f!")
+end
+
+func checkFrames()
+    auto defaults = xmqtt.Wire.defaults()
+    assert(defaults.Size > 0 and defaults.Version == xmqtt.XMQTT_VERSION_5 and defaults.MaxPacketBytes == 1048576)
+    auto pending, incomplete = xmqtt.Wire.readHeader(b"\x30\x80", defaults)
+    assert(pending == xmqtt.XMQTT_WIRE_MORE)
+    auto ready, header = xmqtt.Wire.readHeader(b"\x30\x80\x01")
+    assert(ready == xmqtt.XMQTT_WIRE_DONE and header.Type == xmqtt.XMQTT_PACKET_PUBLISH)
+    assert(header.Flags == 0 and header.RemainingLength == 128 and header.HeaderBytes == 3 and header.PacketBytes == 131)
+    auto awaitingBody, partial = xmqtt.Wire.readFrame(b"\x30\x80\x01")
+    assert(awaitingBody == xmqtt.XMQTT_WIRE_MORE)
+    auto done, frame = xmqtt.Wire.readFrame(b"\x30\x04\0\x01aX\xc0\0", defaults)
+    assert(done == xmqtt.XMQTT_WIRE_DONE and frame.Header.PacketBytes == 6)
+    assert(frame.Wire.Offset == 0 and frame.Wire.Size == 6 and frame.Body.Offset == 2 and frame.Body.Size == 4)
+    auto ping, empty = xmqtt.Wire.readFrame(b"\xc0\0")
+    assert(ping == xmqtt.XMQTT_WIRE_DONE and empty.Body.Offset == 2 and empty.Body.Size == 0)
+
+    Buffer output = Buffer(b"!!!!")
+    assert(xmqtt.Wire.writeHeaderInto(output, xmqtt.XMQTT_PACKET_PUBLISH, c_uchar(0), c_uint(128), defaults) == 3)
+    assert(output.toBytes() == b"\x30\x80\x01!")
+    assert(xmqtt.Wire.writeHeaderInto(output, xmqtt.XMQTT_PACKET_PINGREQ, c_uchar(0), c_uint(0)) == 2)
+    assert(output.toBytes() == b"\xc0\0\x01!")
+    defaults.MaxPacketBytes = c_size(130)
+    bool limited = false
+    try
+        xmqtt.Wire.readHeader(b"\x30\x80\x01", defaults)
+    catch Error error
+        limited = error.domain == "xrt.mqtt" and error.code == xmqtt.XMQTT_WIRE_LIMIT
+    end
+    assert(limited)
+    defaults.Size = c_size(1)
+    bool invalid = false
+    try
+        xmqtt.Wire.writeHeaderInto(output, xmqtt.XMQTT_PACKET_PINGREQ, c_uchar(0), c_uint(0), defaults)
+    catch Error error
+        invalid = error.domain == "xrt.mqtt" and error.code == xmqtt.XMQTT_WIRE_ARGUMENT
+    end
+    assert(invalid and output.toBytes() == b"\xc0\0\x01!")
+end
+
+func checkConnectVersion()
+    auto more, unused = xmqtt.Wire.readConnectVersion(b"\x10\x0d\0\x04MQTT", c_size(15))
+    assert(more == xmqtt.XMQTT_WIRE_MORE)
+    auto ready, version = xmqtt.Wire.readConnectVersion(b"\x10\x0d\0\x04MQTT\x05", c_size(15))
+    assert(ready == xmqtt.XMQTT_WIRE_DONE and version == xmqtt.XMQTT_VERSION_5)
+    auto old, previous = xmqtt.Wire.readConnectVersion(b"\x10\x0d\0\x04MQTT\x04", c_size(15))
+    assert(old == xmqtt.XMQTT_WIRE_DONE and previous == xmqtt.XMQTT_VERSION_311)
+end
+
+func checkFields()
+    xmqtt.Wire.validateUtf8("茶")
+    xmqtt.Wire.validateUtf8(b"abc\x01")
+    auto valid = xmqtt.Wire.diagnoseUtf8(b"")
+    assert(valid.Valid and not valid.HasOffset)
+    auto invalid = xmqtt.Wire.diagnoseUtf8(b"ab\xff")
+    assert(not invalid.Valid and invalid.HasOffset and invalid.Offset == 2)
+    auto strict = xmqtt.Wire.diagnoseUtf8(b"abc\x01", xmqtt.XMQTT_UTF8_REJECT_DISALLOWED)
+    assert(not strict.Valid and strict.HasOffset and strict.Offset == 3)
+    auto flags = xmqtt.Wire.diagnoseUtf8(b"abc", c_uint(2))
+    assert(not flags.Valid and not flags.HasOffset)
+
+    auto decoded, text, used = xmqtt.Wire.readUtf8(b"\0\x03茶!")
+    assert(decoded == xmqtt.XMQTT_WIRE_DONE and text.Offset == 2 and text.Size == 3 and used == 5)
+    auto pending, fragment, neverRead = xmqtt.Wire.readBinary(b"\0\x03\xff")
+    assert(pending == xmqtt.XMQTT_WIRE_MORE and neverRead == 0)
+    auto finished, field, count = xmqtt.Wire.readBinary(b"\0\x02\xff\0!")
+    assert(finished == xmqtt.XMQTT_WIRE_DONE and field.Offset == 2 and field.Size == 2 and count == 4)
+    auto empty, present, prefix = xmqtt.Wire.readBinary(b"\0\0")
+    assert(empty == xmqtt.XMQTT_WIRE_DONE and present.Offset == 2 and present.Size == 0 and prefix == 2)
+    bool invalidWire = false
+    try
+        xmqtt.Wire.readUtf8(b"\0\x02a\0")
+    catch Error error
+        invalidWire = error.domain == "xrt.mqtt" and error.code == xmqtt.XMQTT_WIRE_UTF8
+    end
+    assert(invalidWire)
+
+    Buffer output = Buffer(b"!!!!!!")
+    assert(xmqtt.Wire.writeUtf8Into(output, "茶") == 5 and output.toBytes() == b"\0\x03茶!")
+    bool badText = false
+    try
+        xmqtt.Wire.writeUtf8Into(output, b"a\xff")
+    catch Error error
+        badText = error.domain == "xrt.mqtt" and error.code == xmqtt.XMQTT_WIRE_UTF8
+    end
+    assert(badText and output.toBytes() == b"\0\x03茶!")
+    assert(xmqtt.Wire.writeBinaryInto(output, b"\xff\0") == 4 and output.toBytes() == b"\0\x02\xff\0\xb6!")
+    Buffer small = Buffer(b"!!!")
+    bool noSpace = false
+    try
+        xmqtt.Wire.writeBinaryInto(small, b"\xff\0")
+    catch Error error
+        noSpace = error.domain == "xrt.mqtt" and error.code == xmqtt.XMQTT_WIRE_CAPACITY
+    end
+    assert(noSpace and small.toBytes() == b"!!!")
+end
+
+func main(...) as int
+    checkVariableInteger()
+    checkFrames()
+    checkConnectVersion()
+    checkFields()
+    println("xmqtt wire contract checks passed")
+    return 0
+end

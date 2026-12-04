@@ -1,0 +1,10 @@
+import xmqtt
+
+bytes input = b"\x30\x04\0\x01aX\xc0\0"
+auto status, frame = xmqtt.Wire.readFrame(input)
+assert(status == xmqtt.XMQTT_WIRE_DONE)
+
+// 这个缓冲片段包含 PUBLISH 和 PINGREQ。第一个帧的范围只覆盖 PUBLISH。
+// Body 包含变量头和载荷。它的范围可以与原始 input 一起传给下一层解析器。
+assert(input[int(frame.Body.Offset)] == 0 and input[int(frame.Wire.Size)] == 192)
+println(frame.Body.Offset, frame.Body.Size, frame.Wire.Size)

@@ -1,0 +1,76 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchReference" @header("reference.h") @no_raise @c_bytes_view(2) func reference(c_int workload, c_int count, bytes input) as int64
+extern "xmqttBenchWrite" @header("reference.h") @no_raise @c_bytes_view(1) @c_span(2,"void*","size_t") func referenceWrite(c_int count, bytes input, Buffer output) as int64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+
+func run(c_int workload, c_int mode, c_int count, bytes input, Buffer output) as int64
+    if mode == 0 then
+        if workload == 4 then return referenceWrite(count, input, output) end
+        return reference(workload, count, input)
+    end
+    int64 passed = 0
+    if workload == 0 then
+        for unused in range(int(count))
+            auto status, value, consumed = xmqtt.Wire.readVariableInteger(input)
+            if status == xmqtt.XMQTT_WIRE_DONE and value == 321 and consumed == 2 then passed += 1 end
+        end
+    elseif workload == 1 then
+        for unused in range(int(count))
+            auto status, header = xmqtt.Wire.readHeader(input)
+            if status == xmqtt.XMQTT_WIRE_DONE and header.PacketBytes == 131 and header.HeaderBytes == 3 then passed += 1 end
+        end
+    elseif workload == 2 then
+        for unused in range(int(count))
+            auto status, frame = xmqtt.Wire.readFrame(input)
+            if status == xmqtt.XMQTT_WIRE_DONE and frame.Header.PacketBytes == 6 and frame.Body.Offset == 2 and frame.Body.Size == 4 then passed += 1 end
+        end
+    elseif workload == 3 then
+        for unused in range(int(count))
+            auto status, field, consumed = xmqtt.Wire.readBinary(input)
+            if status == xmqtt.XMQTT_WIRE_DONE and field.Offset == 2 and field.Size == 2 and consumed == 4 then passed += 1 end
+        end
+    else
+        for unused in range(int(count))
+            if xmqtt.Wire.writeBinaryInto(output, input) == 4 then passed += 1 end
+        end
+    end
+    return passed
+end
+
+func sample(c_int workload, c_int mode, c_int count, bytes input, Buffer output, int trial)
+    uint64 start = ticks()
+    int64 result = run(workload, mode, count, input, output)
+    uint64 elapsed = ticks() - start
+    assert(result == count)
+    println("sample", workload, mode, trial, count, elapsed, frequency(), result)
+end
+
+func main(...) as int
+    assert(arg.length == 3)
+    c_int firstMode = c_int(int(arg[1]))
+    assert(firstMode == 0 or firstMode == 1)
+    c_int workload = c_int(int(arg[2]))
+    array<bytes> inputs = [b"\xc1\x02", b"\x30\x80\x01", b"\x30\x04\0\x01aX\xc0\0", b"\0\x02\xff\0", b"\xff\0"]
+    assert(workload >= 0 and workload < inputs.length)
+    bytes input = inputs[int(workload)]
+    Buffer output = Buffer(b"!!!!!")
+    sample(workload, firstMode, c_int(1), input, output, -1)
+    sample(workload, c_int(1 - firstMode), c_int(1), input, output, -1)
+    for trial in range(7)
+        c_int first = c_int((trial + firstMode) % 2)
+        sample(workload, first, c_int(20000), input, output, trial)
+        sample(workload, c_int(1 - first), c_int(20000), input, output, trial)
+    end
+    for mode in range(2)
+        startCounts()
+        int64 result = run(workload, c_int(mode), c_int(128), input, output)
+        printCounts(workload, c_int(mode), c_int(128))
+        assert(result == 128)
+    end
+    if workload == 4 then assert(output.toBytes() == b"\0\x02\xff\0!") end
+    return 0
+end

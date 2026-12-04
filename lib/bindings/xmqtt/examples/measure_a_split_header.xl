@@ -1,0 +1,11 @@
+import xmqtt
+
+// 剩余长度占两个字节。输入还差一个字节时，保留完整前缀等待后续数据。
+auto partial, unused = xmqtt.Wire.readHeader(b"\x30\x80")
+assert(partial == xmqtt.XMQTT_WIRE_MORE)
+println("more")
+
+// 固定头补齐后即可算出整帧所需长度，正文可以稍后再读取。
+auto ready, header = xmqtt.Wire.readHeader(b"\x30\x80\x01")
+assert(ready == xmqtt.XMQTT_WIRE_DONE and header.Type == xmqtt.XMQTT_PACKET_PUBLISH)
+println(header.PacketBytes)

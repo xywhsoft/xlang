@@ -1,0 +1,92 @@
+export const c_uint XMQTT_VARIABLE_MAX = 268435455
+export const c_uint XMQTT_PACKET_MAX_BYTES = 268435460
+export const c_uint XMQTT_STRING_MAX_BYTES = 65535
+export const c_uint XMQTT_UTF8_REJECT_DISALLOWED = 1
+export const c_uint XMQTT_PUBLISH_RETAIN = 1
+export const c_uint XMQTT_PUBLISH_QOS_MASK = 6
+export const c_uint XMQTT_PUBLISH_DUP = 8
+
+export const c_uint XMQTT_VERSION_311 = 4
+export const c_uint XMQTT_VERSION_5 = 5
+export const c_uint XMQTT_CLIENT_TO_SERVER = 1
+export const c_uint XMQTT_SERVER_TO_CLIENT = 2
+
+export const c_uint XMQTT_PACKET_CONNECT = 1
+export const c_uint XMQTT_PACKET_CONNACK = 2
+export const c_uint XMQTT_PACKET_PUBLISH = 3
+export const c_uint XMQTT_PACKET_PUBACK = 4
+export const c_uint XMQTT_PACKET_PUBREC = 5
+export const c_uint XMQTT_PACKET_PUBREL = 6
+export const c_uint XMQTT_PACKET_PUBCOMP = 7
+export const c_uint XMQTT_PACKET_SUBSCRIBE = 8
+export const c_uint XMQTT_PACKET_SUBACK = 9
+export const c_uint XMQTT_PACKET_UNSUBSCRIBE = 10
+export const c_uint XMQTT_PACKET_UNSUBACK = 11
+export const c_uint XMQTT_PACKET_PINGREQ = 12
+export const c_uint XMQTT_PACKET_PINGRESP = 13
+export const c_uint XMQTT_PACKET_DISCONNECT = 14
+export const c_uint XMQTT_PACKET_AUTH = 15
+
+export const c_int XMQTT_WIRE_ERROR = -1
+export const c_int XMQTT_WIRE_MORE = 0
+export const c_int XMQTT_WIRE_DONE = 1
+export const c_int XMQTT_WIRE_ARGUMENT = 1001
+export const c_int XMQTT_WIRE_MALFORMED = 1002
+export const c_int XMQTT_WIRE_LIMIT = 1003
+export const c_int XMQTT_WIRE_CAPACITY = 1004
+export const c_int XMQTT_WIRE_UTF8 = 1005
+export const c_int XMQTT_WIRE_VERSION = 1006
+
+export extern "xmqttwireconfig" struct WireConfig @header("xlang_xmqtt.h")
+    c_size Size
+    c_uint Version
+    c_size MaxPacketBytes
+end
+
+export extern "xmqttfixedheader" struct FixedHeader @header("xlang_xmqtt.h")
+    c_uint Type
+    c_uchar Flags
+    c_uint RemainingLength
+    c_size HeaderBytes
+    c_size PacketBytes
+end
+
+export extern "XL6XmqttByteRange" struct ByteRange @header("xlang_xmqtt.h")
+    c_size Offset
+    c_size Size
+end
+
+export extern "XL6XmqttFrame" struct Frame @header("xlang_xmqtt.h")
+    FixedHeader Header
+    ByteRange Wire
+    ByteRange Body
+end
+
+export extern "XL6XmqttUtf8Issue" struct Utf8Issue @header("xlang_xmqtt.h")
+    bool Valid
+    bool HasOffset
+    c_size Offset
+end
+
+export class Wire
+    static extern "xl6XmqttWireDefaults" @header("xlang_xmqtt.h") @no_raise @c_output(0,1) func defaults() as WireConfig
+    static extern "xmqttVbiRead" @header("xlang_xmqtt.h") @no_raise @c_bytes_view(0) @c_outputs(-1,2,3) func readVariableInteger(bytes input, c_uint version=XMQTT_VERSION_5) as (c_int,c_uint,c_size)
+    static extern "xl6XmqttVbiWrite" @header("xlang_xmqtt.h") @no_raise @c_span(0,"void*","size_t") @c_output(3,1) func writeVariableIntegerInto(Buffer output, c_uint value) as c_size
+
+    static extern "xmqttHeaderRead" @header("xlang_xmqtt.h") @no_raise @c_bytes_view(0) @c_null(1,"const xmqttwireconfig*") @c_outputs(-1,2) func readHeader(bytes input) as (c_int,FixedHeader)
+    static extern "xmqttHeaderRead" @header("xlang_xmqtt.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_outputs(-1,2) func readHeader(bytes input, WireConfig config) as (c_int,FixedHeader)
+    static extern "xl6XmqttHeaderWrite" @header("xlang_xmqtt.h") @no_raise @c_span(0,"void*","size_t") @c_null(5,"const xmqttwireconfig*") @c_output(6,1) func writeHeaderInto(Buffer output, c_uint type, c_uchar flags, c_uint remainingLength) as c_size
+    static extern "xl6XmqttHeaderWrite" @header("xlang_xmqtt.h") @no_raise @c_span(0,"void*","size_t") @c_ref(4) @c_output(6,1) func writeHeaderInto(Buffer output, c_uint type, c_uchar flags, c_uint remainingLength, WireConfig config) as c_size
+    static extern "xl6XmqttFrameRead" @header("xlang_xmqtt.h") @no_raise @c_bytes_view(0) @c_null(1,"const xmqttwireconfig*") @c_outputs(-1,2) func readFrame(bytes input) as (c_int,Frame)
+    static extern "xl6XmqttFrameRead" @header("xlang_xmqtt.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_outputs(-1,2) func readFrame(bytes input, WireConfig config) as (c_int,Frame)
+    static extern "xmqttConnectVersionRead" @header("xlang_xmqtt.h") @no_raise @c_bytes_view(0) @c_outputs(-1,2) func readConnectVersion(bytes input, c_size maxPacketBytes) as (c_int,c_uint)
+
+    static extern "xmqttUtf8StringCheck" @header("xlang_xmqtt.h") @no_raise @c_text_view(0) @c_null(2,"size_t*") @c_result("bool_status") func validateUtf8(string input, c_uint flags=0)
+    static extern "xl6XmqttValidateUtf8" @header("xlang_xmqtt.h") @no_raise @c_bytes_view(0) @c_null(2,"size_t*") @c_result("bool_status") func validateUtf8(bytes input, c_uint flags=0)
+    static extern "xl6XmqttDiagnoseUtf8" @header("xlang_xmqtt.h") @no_raise @c_bytes_view(0) @c_output(2) func diagnoseUtf8(bytes input, c_uint flags=0) as Utf8Issue
+    static extern "xl6XmqttUtf8Read" @header("xlang_xmqtt.h") @no_raise @c_bytes_view(0) @c_outputs(-1,2,3) func readUtf8(bytes input, c_uint flags=0) as (c_int,ByteRange,c_size)
+    static extern "xl6XmqttUtf8Write" @header("xlang_xmqtt.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(1) @c_output(4,1) func writeUtf8Into(Buffer output, string input, c_uint flags=0) as c_size
+    static extern "xl6XmqttUtf8BytesWrite" @header("xlang_xmqtt.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_output(4,1) func writeUtf8Into(Buffer output, bytes input, c_uint flags=0) as c_size
+    static extern "xl6XmqttBinaryRead" @header("xlang_xmqtt.h") @no_raise @c_bytes_view(0) @c_outputs(-1,1,2) func readBinary(bytes input) as (c_int,ByteRange,c_size)
+    static extern "xl6XmqttBinaryWrite" @header("xlang_xmqtt.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_output(3,1) func writeBinaryInto(Buffer output, bytes input) as c_size
+end

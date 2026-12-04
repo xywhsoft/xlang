@@ -1,0 +1,10 @@
+import xmqtt
+
+// MQTT 二进制字段以两个字节记录长度，可以包含零字节。
+Buffer output = Buffer(b"!!!!!")
+c_size written = xmqtt.Wire.writeBinaryInto(output, b"\xff\0")
+
+// writeBinaryInto 原位写入四个字节。发送时只取实际写入的部分。
+assert(written == 4 and output.toBytes() == b"\0\x02\xff\0!")
+assert(output.resize(int(written)))
+println(codec.hexEncode(output.toBytes()))
