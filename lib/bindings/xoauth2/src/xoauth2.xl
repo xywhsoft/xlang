@@ -1,0 +1,47 @@
+export const c_int XOAUTH2_VERSION_MAJOR = 2
+export const c_int XOAUTH2_VERSION_MINOR = 0
+export const c_int XOAUTH2_VERSION_PATCH = 0
+
+export const c_int XOAUTH2_ERROR_ARGUMENT = 1
+export const c_int XOAUTH2_ERROR_STATE_MISMATCH = 2
+export const c_int XOAUTH2_ERROR_TOKEN_ENDPOINT = 3
+export const c_int XOAUTH2_ERROR_TOKEN_RESPONSE = 4
+export const c_int XOAUTH2_ERROR_TOKEN_DENIED = 5
+export const c_int XOAUTH2_ERROR_REFRESH = 6
+export const c_int XOAUTH2_ERROR_NETWORK = 7
+export const c_int XOAUTH2_ERROR_NONCE_MISMATCH = 8
+
+export const c_int XOAUTH2_AUTH_AUTO = 0
+export const c_int XOAUTH2_AUTH_BODY = 1
+export const c_int XOAUTH2_AUTH_BASIC = 2
+
+extern "const char*" class _ConstChar @header("xlang_xoauth2.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xoauth2httpproc" class _HttpProc @header("xlang_xoauth2.h") @lifetime("caller")
+    native point handle
+end
+
+export extern "xoauth2config" struct Config @header("xlang_xoauth2.h")
+    _ConstChar? AuthorizeUrl
+    _ConstChar? TokenUrl
+    _ConstChar? UserInfoUrl
+    _ConstChar? JwksUrl
+    _ConstChar? Issuer
+    _ConstChar? ClientId
+    _ConstChar? ClientSecret
+    _ConstChar? RedirectUri
+    _ConstChar? Scope
+    bool UsePkce
+    bool UseNonce
+    c_int AuthStyle
+    _HttpProc? Http
+    point HttpContext
+end
+
+export extern "xoauth2ConfigInit" @header("xlang_xoauth2.h") @no_raise @c_output(0) func configInit() as Config
+export extern "xoauth2PkceGenerate" @header("xlang_xoauth2.h") @no_raise @c_span(0,"char*","size_t") @c_span(1,"char*","size_t") func pkceGenerate(Buffer verifier, Buffer challenge) as bool
+export extern "xoauth2StateGenerate" @header("xlang_xoauth2.h") @no_raise @c_span(0,"char*","size_t") func stateGenerate(Buffer output) as bool
+export extern "xoauth2UrlEncode" @header("xlang_xoauth2.h") @c_cstr(0) @owned func urlEncode(string text) as string?
+export extern "xoauth2LastError" @header("xlang_xoauth2.h") @no_raise func lastError() as c_int

@@ -1,0 +1,45 @@
+import xoauth2
+
+auto config = xoauth2.configInit()
+assert(config.UsePkce and not config.UseNonce)
+assert(config.AuthStyle == xoauth2.XOAUTH2_AUTH_AUTO)
+assert(config.AuthorizeUrl == null and config.TokenUrl == null)
+assert(config.UserInfoUrl == null and config.JwksUrl == null and config.Issuer == null)
+assert(config.ClientId == null and config.ClientSecret == null and config.RedirectUri == null)
+assert(config.Scope == null and config.Http == null and config.HttpContext == null)
+assert(xoauth2.lastError() == 0)
+
+Buffer verifier = Buffer(64)
+Buffer challenge = Buffer(64)
+assert(verifier.resize(64) and challenge.resize(64))
+assert(xoauth2.pkceGenerate(verifier, challenge))
+assert(verifier[43] == 0 and challenge[43] == 0)
+string verifierText = encoding.decodeUtf8(verifier.toBytes(), size=43)
+string challengeText = encoding.decodeUtf8(challenge.toBytes(), size=43)
+string expected = codec.base64Encode(crypto.sha256(verifierText),
+    flags=codec.base64Url + codec.base64NoPadding)
+assert(challengeText == expected)
+
+Buffer state = Buffer(33)
+assert(state.resize(33) and xoauth2.stateGenerate(state))
+assert(state[31] != 0 and state[32] == 0)
+assert(codec.base64Decode(encoding.decodeUtf8(state.toBytes(), size=32),
+    flags=codec.base64Url + codec.base64NoPadding).length == 24)
+
+string? encoded = xoauth2.urlEncode("a b+&/中")
+string? empty = xoauth2.urlEncode("")
+if encoded != null and empty != null then
+    assert(encoded == "a%20b%2B%26%2F%E4%B8%AD" and empty == "")
+else
+    throw RuntimeError "URL encoder returned no value"
+end
+
+Buffer short = Buffer(b"sentinel")
+bool rejected = false
+try
+    xoauth2.pkceGenerate(short, challenge)
+catch RuntimeError error
+    rejected = error.domain == "xrt.oauth2" and error.code == xoauth2.XOAUTH2_ERROR_ARGUMENT
+end
+assert(rejected and short.toBytes() == b"sentinel")
+println("xoauth2 offline utilities checks passed")

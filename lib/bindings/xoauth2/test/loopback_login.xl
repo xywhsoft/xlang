@@ -1,0 +1,106 @@
+import xoauth2
+import xjwt
+
+func queryField(string url, string name) as string
+    string prefix = name + "="
+    array<string> parts = string.split(url, "&")
+    for field in parts
+        if string.startsWith(field, prefix) then
+            return string.slice(field, prefix.length)
+        end
+    end
+    throw RuntimeError "The authorization URL is missing a required field"
+end
+
+func login(xoauth2.Client client, string base, string privatePem)
+    client.useDirectHttp(5000)
+    string? authorize = client.beginLogin()
+    if authorize == null then
+        throw RuntimeError "No authorization URL was produced"
+    end
+    assert(string.startsWith(authorize, base + "/authorize?existing=1&response_type=code&"))
+    assert(queryField(authorize, "code_challenge_method") == "S256")
+    assert(queryField(authorize, "code_challenge").length == 43)
+    string state = queryField(authorize, "state")
+    string nonce = queryField(authorize, "nonce")
+
+    // The fixture server reflects this local signed token into its token response.
+    var input = {"nonce": nonce}
+    string code = xjwt.sign(json.parse(json.stringify(input)), xjwt.XJWT_ALG_RS256,
+        privatePem, "rsa-key-1", issuer=base, audience="local-client",
+        subject="fixture-user", expireSeconds=300)
+    xoauth2.Token token = client.completeLogin(code, state)
+    assert(token.accessToken == "local-access" and token.tokenType == "bearer")
+    assert(token.expiresIn == 300 and token.expiresAt - token.obtainedAt == 300)
+    string? granted = token.scope
+    if granted != null then
+        assert(granted == "openid profile")
+    else
+        throw RuntimeError "The local provider sent no scope"
+    end
+    assert(token.openId == null)
+    assert(not token.expiring(10) and token.expiring(1000))
+
+    var profile = client.getUserInfo(token.accessToken)
+    assert(profile["sub"] == "fixture-user")
+    auto jwksBody, httpStatus = client.httpGet(base + "/jwks")
+    assert(httpStatus == 200)
+    auto keys = xjwt.parseJwks(encoding.decodeUtf8(jwksBody))
+    try
+        string? idToken = token.idToken
+        if idToken == null then
+            throw RuntimeError "The local provider sent no ID token"
+        end
+        var verified = xjwt.verifyJwks(idToken, keys, base, "local-client")
+        assert(verified["sub"] == "fixture-user")
+        assert(client.nonceConsume(string(verified["nonce"])))
+        bool nonceRejected = false
+        try
+            client.nonceConsume(nonce)
+        catch RuntimeError error
+            nonceRejected = error.domain == "xrt.oauth2" and error.code == xoauth2.XOAUTH2_ERROR_NONCE_MISMATCH
+        end
+        assert(nonceRejected)
+    finally
+        keys.close()
+    end
+
+    bool stateRejected = false
+    try
+        client.completeLogin(code, state)
+    catch RuntimeError error
+        stateRejected = error.domain == "xrt.oauth2" and error.code == xoauth2.XOAUTH2_ERROR_STATE_MISMATCH
+    end
+    assert(stateRejected)
+    string? refresh = token.refreshToken
+    if refresh != null then
+        auto updated = client.refresh(refresh)
+        assert(updated.accessToken == "local-refreshed" and updated.expiresIn == 0)
+        updated.close()
+    else
+        throw RuntimeError "The local provider sent no refresh token"
+    end
+    token.close()
+
+    client.stopDirectHttp()
+    client.stopDirectHttp()
+    client.useDirectHttp(5000)
+    auto data, status = client.httpGet(base + "/profile", "Bearer local-access")
+    assert(status == 200 and json.parse(encoding.decodeUtf8(data))["sub"] == "fixture-user")
+end
+
+func main(...) as int
+    assert(arg.length == 3)
+    string base = string(arg[1])
+    string privatePem = file.readText(string(arg[2]))
+    auto client = xoauth2.createClient(base + "/authorize?existing=1", base + "/token",
+        "local-client", base + "/callback", scope="openid profile",
+        userInfoUrl=base + "/profile", jwksUrl=base + "/jwks", issuer=base, useNonce=true)
+    try
+        login(client, base, privatePem)
+    finally
+        client.close()
+    end
+    println("xoauth2 loopback login checks passed")
+    return 0
+end

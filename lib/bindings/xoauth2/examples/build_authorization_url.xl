@@ -1,0 +1,19 @@
+import xoauth2
+
+// The .test domain keeps this example independent of a real provider.
+auto client = xoauth2.createClient("https://identity.example.test/authorize",
+    "https://identity.example.test/token", "desktop-client", "http://127.0.0.1/callback",
+    scope="openid profile", useNonce=true)
+try
+    // Keep this client alive until its authorization request is completed.
+    string? request = client.beginLogin()
+    if request == null then
+        throw RuntimeError "No authorization URL was produced"
+    end
+    assert(string.contains(request, "&code_challenge_method=S256"))
+    assert(string.contains(request, "&state="))
+    assert(string.contains(request, "&nonce="))
+    println("Authorization URL includes PKCE, state and nonce")
+finally
+    client.close()
+end

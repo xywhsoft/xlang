@@ -1,0 +1,39 @@
+export extern "xoauth2token*" class Token @header("xlang_xoauth2_client.h") @lifetime("owned") @policy("xl6Xoauth2TokenPolicy")
+    native point handle
+    extern "AccessToken" @c_field @c_result("cstring") get accessToken() as string
+    extern "RefreshToken" @c_field @c_result("cstring") get refreshToken() as string?
+    extern "IdToken" @c_field @c_result("cstring") get idToken() as string?
+    extern "OpenId" @c_field @c_result("cstring") get openId() as string?
+    extern "TokenType" @c_field @c_result("cstring") get tokenType() as string
+    extern "Scope" @c_field @c_result("cstring") get scope() as string?
+    extern "ExpiresIn" @c_field get expiresIn() as int64
+    extern "ObtainedAt" @c_field get obtainedAt() as int64
+    extern "ExpiresAt" @c_field get expiresAt() as int64
+    extern "xoauth2TokenExpiring" @no_raise @c_const(0) func expiring(c_int leewaySeconds) as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xoauth2client*" class Client @header("xlang_xoauth2_client.h") @lifetime("owned") @policy("xl6Xoauth2ClientPolicy")
+    native point handle
+    extern "xl6Xoauth2AttachHttp" @no_raise @c_null(1,"const char*") @c_result("status",0) func useDirectHttp(int64 timeoutMs=0)
+    extern "xl6Xoauth2AttachHttpWithCa" @no_raise @c_cstr(0) @c_result("status",0) func useDirectHttp(string caPem, int64 timeoutMs=0)
+    extern "xl6Xoauth2DetachHttp" @no_raise @c_result("bool_status") func stopDirectHttp()
+    extern "xoauth2BeginLogin" @owned func beginLogin() as string?
+    extern "xoauth2NonceConsume" @no_raise @c_cstr(0) func nonceConsume(string nonce) as bool
+    extern "xl6Xoauth2CompleteLogin" @no_raise @c_cstr(0) @c_cstr(1) @c_result("owned_view") @factory(3,0,rollbackToken) func completeLogin(string code, string state) as Token
+    extern "xl6Xoauth2Refresh" @no_raise @c_cstr(0) @c_result("owned_view") @factory(2,0,rollbackToken) func refresh(string refreshToken) as Token
+    extern "xoauth2GetUserInfo" @c_cstr(0) func getUserInfo(string accessToken) as var
+    extern "xoauth2GetWechatUserInfo" @c_const(1) func getWechatUserInfo(Token token) as var
+    extern "xl6Xoauth2HttpGet" @no_raise @c_cstr(0) @c_null(2,"const char*") @c_output_bytes(3,4,"char*","size_t","xrt",0,5) func httpGet(string url) as (bytes,c_int)
+    extern "xl6Xoauth2HttpGetWithAuth" @no_raise @c_cstr(0) @c_cstr(1) @c_output_bytes(3,4,"char*","size_t","xrt",0,5) func httpGet(string url, string authorization) as (bytes,c_int)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6Xoauth2RollbackClient" @header("xlang_xoauth2_client.h") @no_raise @nonblocking @c_result("local_drop") func rollbackClient(Client value)
+extern "xoauth2TokenFree" @header("xlang_xoauth2_client.h") @no_raise @nonblocking @c_result("local_drop") func rollbackToken(Token value)
+
+export extern "xl6Xoauth2CreateClient" @header("xlang_xoauth2_client.h") @no_raise @c_result("owned_view") @factory(1,0,rollbackClient) @c_pack(0,"xoauth2config",0,12) @c_pack_field(0,"AuthorizeUrl",0,"c_string") @c_pack_field(0,"TokenUrl",1,"c_string") @c_pack_field(0,"ClientId",2,"c_string") @c_pack_field(0,"RedirectUri",3,"c_string") @c_pack_field(0,"ClientSecret",4,"c_string") @c_pack_field(0,"Scope",5,"c_string") @c_pack_field(0,"UserInfoUrl",6,"c_string") @c_pack_field(0,"JwksUrl",7,"c_string") @c_pack_field(0,"Issuer",8,"c_string") @c_pack_field(0,"UsePkce",9,"value") @c_pack_field(0,"UseNonce",10,"value") @c_pack_field(0,"AuthStyle",11,"value") func createClient(
+    string authorizeUrl, string tokenUrl, string clientId, string redirectUri,
+    string? clientSecret=null, string? scope=null, string? userInfoUrl=null,
+    string? jwksUrl=null, string? issuer=null, bool usePkce=true, bool useNonce=false,
+    c_int authStyle=XOAUTH2_AUTH_AUTO) as Client

@@ -1,0 +1,12 @@
+import xoauth2
+
+// The native function writes NUL-terminated text into caller-owned buffers.
+Buffer verifier = Buffer(64)
+Buffer challenge = Buffer(64)
+assert(verifier.resize(64) and challenge.resize(64))
+assert(xoauth2.pkceGenerate(verifier, challenge))
+
+// A real client sends only the challenge in the authorization request.
+// It keeps the verifier for the subsequent token exchange.
+assert(verifier[43] == 0 and challenge[43] == 0)
+println("PKCE S256 pair prepared")

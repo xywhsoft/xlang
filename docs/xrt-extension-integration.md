@@ -1,11 +1,11 @@
 # XRT 扩展接入 xlang
 
-首批接入以 2026-12-04 核对的远端 XRT `6e0bc21385900fb65de37a00012e2a8673c80d60` 为起点。当前基线是本地 XRT 主线的 `c64718aad83ec8d98ceaff202a31fa22b785a5ba`，增量只涉及 `xjwt` 的 PEM 格式回退修复。范围为 `extlibs` 中的 25 个独立产品。宿主使用的 XRT Core 和 `xruntime` 不计入接入数量。
+首批接入以 2026-12-04 核对的远端 XRT `6e0bc21385900fb65de37a00012e2a8673c80d60` 为起点。当前基线是本地 XRT 主线的 `8ff3dda72a75c44a2b47b8305e894cd1989cade3`，含 `xjwt` 的 PEM 格式回退修复和 `xoauth2` 的成功响应诊断修复。范围为 `extlibs` 中的 25 个独立产品。宿主使用的 XRT Core 和 `xruntime` 不计入接入数量。
 
 [上游基线](../dev/extlibs/xrt-integration/upstream.json) 记录产品源码树 ID、模块清单、实现及声明头、许可证的 SHA-256，以及依赖和非 `implemented` 模块。校验读取 Git 对象里的原始字节，工作区未提交改动和换行设置不影响结果。接入某个产品前和交付前分别复核上游增量。
 
 ```powershell
-python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref c64718aad83ec8d98ceaff202a31fa22b785a5ba --check
+python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47b8305e894cd1989cade3 --check
 ```
 
 ## 产品与首轮工作顺序
@@ -15,7 +15,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref c64718aad83ec8d98cea
 | 批次 | 产品 | 上游扩展依赖 | xlang 起点 |
 | --- | --- | --- | --- |
 | 1 | `xjwt` | | 候选覆盖 24 个函数，有分配失败与手写 C 对照证据。隔离运行树的默认导入、静态归档联接和下游共享模块通过验证。正式交付待完成 |
-| 1 | `xoauth2` | `xjwt` | 核对基础能力与 OIDC 模块的独立接入 |
+| 1 | `xoauth2` | `xjwt` | 基础源码候选覆盖 PKCE、授权码、刷新、用户资料及与 `xjwt` 的 OIDC 组合。预设、回调、完整的传输生命周期及交付待验收 |
 | 1 | `xacme` | | 更新现有旧版绑定，补齐成本账和安装验收 |
 | 2 | `xhttp` | | 核对现有核心包与 `xhttp.*` 导入 |
 | 2 | `xhttp-policy` | `xhttp` | 建独立包，核对策略覆盖 |
@@ -41,6 +41,8 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref c64718aad83ec8d98cea
 | 5 | `xwork` | `xllm-session`, `xhttp-client` | 验证工作流与依赖组合 |
 
 `xjwt` 已在 Windows 和 Linux 的隔离运行树从源码归档解包，经默认导入运行五组 JIT、独立 AOT 验收和两个教学示例。两端另验证了静态原生归档版和使用 `xjwt` 的下游共享模块。独立的原生动态扩展以及正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [xjwt 候选说明](../lib/bindings/xjwt/README.md)
+
+`xoauth2` 的 Windows、Linux 源码候选验证覆盖授权码交换、刷新、Bearer 用户资料及与 `xjwt` 组合的 JWKS 验签。测试使用回环 HTTP，无外部账户和凭据。正式交付前需要补齐服务商预设、回调与传输合同、故障、成本和联接验收。 [回环候选回执](../dev/release-materials/provenance/xrt-xoauth2-loopback-candidate-20261204.json) · [xoauth2 候选说明](../lib/bindings/xoauth2/README.md)
 
 ## 验收
 

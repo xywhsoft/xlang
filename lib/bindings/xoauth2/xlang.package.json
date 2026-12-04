@@ -1,0 +1,54 @@
+{
+  "format": "xlang-package-1",
+  "name": "xoauth2",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "cSources": [
+      "native/xoauth2.c",
+      "native/client.c"
+    ],
+    "xlSources": [
+      "src/xoauth2.xl",
+      "src/client.xl"
+    ],
+    "includeDirs": [
+      "include"
+    ],
+    "xrtModules": [
+      "XRT_MODULE_CORE",
+      "XRT_MODULE_ATOMIC",
+      "XRT_MODULE_THREAD",
+      "XRT_MODULE_STRING",
+      "XRT_MODULE_TIME",
+      "XRT_MODULE_RANDOM",
+      "XRT_MODULE_RANDOM_SECURE",
+      "XRT_MODULE_JSON_READ",
+      "XRT_MODULE_JSON_WRITE",
+      "XRT_MODULE_VALUE",
+      "XRT_MODULE_CODEC_BASE64",
+      "XRT_MODULE_CRYPTO_CORE",
+      "XRT_MODULE_CRYPTO_SHA256",
+      "XRT_MODULE_BUFFER",
+      "XRT_MODULE_NET_ENGINE",
+      "XRT_MODULE_NET_RESOLVER",
+      "XRT_MODULE_NET_TCP_DIAL_SYNC",
+      "XRT_MODULE_NET_TCP_FUTURE",
+      "XRT_MODULE_TLS_STREAM_DIAL_FUTURE",
+      "XRT_MODULE_TLS_STREAM_FUTURE",
+      "XRT_MODULE_TLS_CLIENT_VERIFY",
+      "XRT_MODULE_TLS_SCHEDULE_SHA256",
+      "XRT_MODULE_TLS_SCHEDULE_SHA384",
+      "XRT_MODULE_TLS_KEY_EXCHANGE_X25519",
+      "XRT_MODULE_TLS_RECORD_AES",
+      "XRT_MODULE_HTTP1_BODY",
+      "XRT_MODULE_X509_STORE_SYSTEM",
+      "XRT_MODULE_FUTURE"
+    ]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}

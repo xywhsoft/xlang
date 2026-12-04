@@ -1,0 +1,124 @@
+{
+  "date": "2026-12-04",
+  "scope": "xoauth2 base source candidate with xjwt OIDC composition over loopback HTTP",
+  "installedInDefaultRuntime": false,
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "nativeImplementation": {
+    "path": "single/extlibs/xoauth2.h",
+    "sha256": "ca190eea057c77a7698973d09c7cce5bf1fd91fb44b5cf49c2021a1d1b8042e3"
+  },
+  "license": {
+    "path": "LICENSE",
+    "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+  },
+  "upstreamFix": {
+    "priorRevision": "c64718aad83ec8d98ceaff202a31fa22b785a5ba",
+    "priorCReproduction": "token=1 error=xrt.core code=1 on a valid token response without an error field",
+    "change": "read the provider error field only if present and string-typed",
+    "suite": "xoauth2,xoauth2_tests",
+    "runs": {
+      "windows": {
+        "checksPassed": 324,
+        "checksFailed": 0,
+        "evidence": {
+          "path": "D:/GIT/xrt/out/xoauth2-xlang-admission-win-j1.log",
+          "sha256": "8df5af3e311b4fdf782347bdb708c5b51f9b894dc71c5fb8342712fb3d9d4d8d"
+        }
+      },
+      "linux": {
+        "checksPassed": 317,
+        "checksFailed": 0,
+        "evidence": {
+          "path": "D:/GIT/xrt/out/xoauth2-xlang-admission-linux.log",
+          "sha256": "b68ff5d4283a1ccaeb16654726c2390a84d81f941dbb8b718d9d8d21c6d2ff4e"
+        }
+      }
+    }
+  },
+  "sourceManifest": {
+    "path": "lib/bindings/xoauth2/xlang.package.json",
+    "sha256": "15697f38717b93b4446d7eb68791c1e53e677856104ff1498f8646a1019d1f63"
+  },
+  "checkedConstants": 14,
+  "runs": {
+    "windows": {
+      "evidence": {
+        "path": "build/xoauth2-win-4d2061a88/checks.json",
+        "sha256": "d5623ee734050c224fb2c4c8eb5fad7e673e9a426ebdb998f2add4a8159215df"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "cases": {
+        "offline_utilities": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "e1671d834b34a073ab6275e3ef497822dd6877af801977542361c4f984953cf0",
+          "inputReportSha256": "d273dd7f3f225156b49fe156fc72f0a7c073def4932f15747d728b2c5759fba8"
+        },
+        "loopback_login": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "5e103ef409cd767abaab185436fbdd2ff53584f4babec3782c16fc3930c0df1b",
+          "inputReportSha256": "51d370b69c17c5ee75485a2848c08991071f52e48f14eee7ac2f7e250aea8619"
+        }
+      },
+      "examples": [
+        "prepare_pkce.xl",
+        "build_authorization_url.xl"
+      ]
+    },
+    "linux": {
+      "evidence": {
+        "path": "build/xoauth2-linux-1796387128-1941/checks.json",
+        "sha256": "7f560974ae5ccab1cb23a18b9a916a2f4b85d2da242907ece16ad1d1e56ab313"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "cases": {
+        "offline_utilities": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "a031e38aec7e0fb0fd22627b4e5a67fb3f6894c83b5622f917d6ecdf4bf26997",
+          "inputReportSha256": "01f6ec31f2601fee64c227a26949bc6faa784183ff4ab22fa3c5d1ba5298199b"
+        },
+        "loopback_login": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "9dfafe893920fe95e989a8b6865feccc6e25cdcaeaf31c6a36144eebdabfc4b3",
+          "inputReportSha256": "157cb635b97edc74db90064e8b8ff2b6c67d812da96be275d22e518e6b26c663"
+        }
+      },
+      "examples": [
+        "prepare_pkce.xl",
+        "build_authorization_url.xl"
+      ]
+    }
+  },
+  "pending": [
+    "provider presets and existing-client reconfiguration",
+    "HTTP callback and borrowed transport API qualification",
+    "WeChat, HTTPS trust, failure and lifetime cases",
+    "handwritten C cost comparison",
+    "installed and native linkage deliveries"
+  ]
+}

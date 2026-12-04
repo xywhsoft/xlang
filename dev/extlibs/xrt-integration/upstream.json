@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "xrt",
-  "revision": "c64718aad83ec8d98ceaff202a31fa22b785a5ba",
+  "revision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
   "coreManifest": {
     "path": "config/modules.json",
     "sha256": "b2151fdd005aa2b69b37adb75b2d2676224c6a0912ba2b3bcb1a9db6238a415e"
@@ -316,7 +316,7 @@
       }
     },
     "xoauth2": {
-      "tree": "821b2b4f0e80d73731e3a9b78646693171c7341d",
+      "tree": "1a751b68fdd868755770e3e84edcc739d094e9b8",
       "manifestProduct": "xoauth2",
       "manifest": {
         "path": "extlibs/xoauth2/config/modules.json",
@@ -324,7 +324,7 @@
       },
       "implementationHeader": {
         "path": "single/extlibs/xoauth2.h",
-        "sha256": "0eef1077c2e38cc2b37de4c6bf5c6b7a9cb5d30d9f6498192983f8f638a76aa1"
+        "sha256": "ca190eea057c77a7698973d09c7cce5bf1fd91fb44b5cf49c2021a1d1b8042e3"
       },
       "declarationHeader": {
         "path": "single/extlibs/xoauth2_decl.h",
