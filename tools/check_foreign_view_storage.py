@@ -35,7 +35,7 @@ def main():
         'xl6_native_capture_graph','xl6_foreign_view_capture','xl6_capture_v3','xl6_closure_capture_v4',
         'xl6_cell_native_graph','xl6_native_graph_future_payload','xl6_ownership_domain_native_graph_future_payload')]
     if a.scope_views:sources.append(root/'src/runtime/xl6_foreign_scope_value.c')
-    if a.probes:sources += [root/('src/runtime/'+name+'.c') for name in ('xl6_native_handle','xl6_native_handle_access','xl6_buffer_span','xl6_buffer_core','xl6_task_frame','xl6_future_callback','xl6_future_callback_queue','xl6_future_callback_interrupt','xl6_tls_class_future','xl6_tls_recv_owned_future','xl6_udp_future','xl6_generator','xl6_continuation_frame')]
+    if a.probes:sources += [root/('src/runtime/'+name+'.c') for name in ('xl6_native_handle','xl6_native_handle_access','xl6_buffer_span','xl6_buffer_core','xl6_ownership_policy_buffer','xl6_task_frame','xl6_future_callback','xl6_future_callback_queue','xl6_future_callback_interrupt','xl6_tls_class_future','xl6_tls_recv_owned_future','xl6_udp_future','xl6_generator','xl6_continuation_frame')]
     if a.userdata or a.xui_build:sources += [root/'src/runtime/xl6_native_callback.c',root/'tools/xrt_single_header_impl.c']
     if a.values or a.sequences or a.xui_build:sources.append(root/'src/runtime/xl6_foreign_view_value.c')
     if a.sequences:sources.append(root/'src/runtime/xl6_foreign_view_sequence.c')

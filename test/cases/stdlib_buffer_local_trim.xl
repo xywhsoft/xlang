@@ -1,0 +1,18 @@
+func formatText(string prefix) as string
+    auto buffer = Buffer(32)
+    assert buffer.assign(prefix)
+    assert buffer.append("be")
+    assert buffer.insert(2, "-")
+    assert buffer.setByte(0, 65)
+    assert buffer.byteAt(0) == uint8(65)
+    assert buffer.remove(2, 1)
+    assert buffer.appendByte(58)
+    assert buffer.appendNumber(1.5)
+    assert buffer.trim()
+    return buffer.text()
+end
+
+assert formatText("ab") == "Abbe:1.5"
+assert Buffer("abc").len() == 3
+assert Buffer.fromHex("6162").hex() == "6162"
+assert Buffer.fromBase64("YWI=").text() == "ab"

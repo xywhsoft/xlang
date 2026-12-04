@@ -286,18 +286,25 @@ static int xl6IrCgenEmitRuntimeCallWithOutcome(
     const XL6_IrInstruction* instruction, size_t instructionIndex,
     bool scoped, XL6_DiagList* diags)
 {
+    const bool borrowed = scoped && instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_READ;
     if (scoped) {
-        xl6OutputPrintf(out,
-            "    xl6_foreign_error_scope fs%lu = {0};\n"
-            /* As for owned cleanup, the context must bind before invoking an
-             * operation that consumes operands. Never skip that consumption
-             * and then pretend a recoverable runtime call was performed. */
-            "    if (!xl6ForeignCallBegin(&fs%lu)) abort();\n",
+        /* A native local method borrows the receiver and its inputs. Scope
+         * setup can fail before entry without skipping a consuming call. */
+        xl6OutputPrintf(out, borrowed
+            ? "    xl6_foreign_error_scope fs%lu = {0};\n    if (xl6ForeignCallBegin(&fs%lu)) {\n"
+            : "    xl6_foreign_error_scope fs%lu = {0};\n    if (!xl6ForeignCallBegin(&fs%lu)) abort();\n",
             (unsigned long)instructionIndex, (unsigned long)instructionIndex);
     }
     if (!xl6IrCgenEmitRawRuntimeCallInstruction(out, module, instruction, instructionIndex, diags)) return 0;
     if (scoped) xl6OutputPrintf(out, "    fr%lu = xl6ForeignCallEnd(&fs%lu);\n",
         (unsigned long)instructionIndex, (unsigned long)instructionIndex);
+    if (borrowed) {
+        const char* type = xl6IrCgenType(module, instruction->type);
+        if (!type) return 0;
+        xl6OutputPrintf(out,
+            "    } else { v%u = (%s){0}; fr%lu = (xl6_foreign_error_result){false, xrtTakeError()}; }\n",
+            (unsigned)instruction->result, type, (unsigned long)instructionIndex);
+    }
     return !xl6OutputHasFailed(out);
 }
 

@@ -333,6 +333,7 @@ static const char* xl6IrCgenStorageReleaseFunction(
     case XL6_IR_C_ABI_LOCAL_REGEX_PTR: return "xl6RegexDestroyV1";
     case XL6_IR_C_ABI_LOCAL_PATTERN_PTR: return "xl6PatternDestroyV1";
     case XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR: return "xl6PatternOptionsDestroyV1";
+    case XL6_IR_C_ABI_LOCAL_BUFFER_PTR: return "xl6BufferDestroyV1";
     case XL6_IR_C_ABI_LOCAL_WRITER_PTR: return "xl6_xrt_io_writer_destroy";
     case XL6_IR_C_ABI_RUNTIME_VALUE_ITERATOR_PTR:
         return "xlir_xvalue_iterator_destroy";

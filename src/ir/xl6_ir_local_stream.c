@@ -13,6 +13,7 @@ static const char* xl6IrLocalLeafDestroy(XL6_IrTypeKind kind)
     case XL6_IR_TYPE_LOCAL_REGEX: return "xl6RegexDestroyV1";
     case XL6_IR_TYPE_LOCAL_PATTERN: return "xl6PatternDestroyV1";
     case XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS: return "xl6PatternOptionsDestroyV1";
+    case XL6_IR_TYPE_LOCAL_BUFFER: return "xl6BufferDestroyV1";
     default: return NULL;
     }
 }
@@ -34,6 +35,7 @@ static XL6_IrTypeKind xl6IrLocalStreamClass(const XL6_IrModule* module, XL6_IrTy
     if (strcmp(decl->text, "DateTime") == 0) kind = XL6_IR_TYPE_LOCAL_DATETIME;
     else if (strcmp(decl->text, "Regex") == 0) kind = XL6_IR_TYPE_LOCAL_REGEX;
     else if (strcmp(decl->text, "PatternOptions") == 0) kind = XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS;
+    else if (strcmp(decl->text, "Buffer") == 0) kind = XL6_IR_TYPE_LOCAL_BUFFER;
     else return 0;
     const XL6_IrClassLayout* layout = xl6IrBuildClassLayoutByType(module, id);
     return layout && layout->fieldCount == 1 && !layout->baseType &&
@@ -80,6 +82,7 @@ static bool xl6IrLocalLeafAbi(const XL6_IrType* type)
     case XL6_IR_C_ABI_BOOL:
     case XL6_IR_C_ABI_I64:
     case XL6_IR_C_ABI_U64:
+    case XL6_IR_C_ABI_F64:
     case XL6_IR_C_ABI_TIME_I64:
     case XL6_IR_C_ABI_MANAGED_STRING:
         return true;
@@ -172,13 +175,19 @@ static const XL6_IrCallTarget* xl6IrLocalLeafMethod(
     const XL6_IrNode* decl = xl6IrNodeGet(module, owner);
     if (!field || !type || !decl || decl->symbol != type->nominalSymbol ||
         target->kind != XL6_IR_CALL_TARGET_EXTERN_C || target->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE ||
-        xl6IrCallTargetNativeClassPhysicalField(module, target, 0) != field ||
         target->resultPhysicalAbi != XL6_IR_CALL_RESULT_PHYSICAL_DIRECT ||
         !xl6IrLocalLeafAbi(xl6IrTypeGet(&module->types, target->returnType)) ||
-        !xl6IrLocalLeafArguments(module, target, 1) ||
-        (target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR &&
-         target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_NONE)) return NULL;
-    return target;
+        !xl6IrLocalLeafArguments(module, target, 1)) return NULL;
+    if (kind == XL6_IR_TYPE_LOCAL_BUFFER) {
+        /* The receiver proof excludes aliasing and native span access. The
+         * producer still uses the original foreign error scope and safe point. */
+        return xl6IrCallTargetNativeAccessField(module, target, 0) == field &&
+            target->producerErrorPhysicalAbi == XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR &&
+            target->errorPhysicalAbi == XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE ? target : NULL;
+    }
+    return xl6IrCallTargetNativeClassPhysicalField(module, target, 0) == field &&
+        (target->errorPhysicalAbi == XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR ||
+         target->errorPhysicalAbi == XL6_IR_CALL_ERROR_PHYSICAL_NONE) ? target : NULL;
 }
 
 static const XL6_IrCallTarget* xl6IrLocalStreamMethod(
@@ -411,6 +420,7 @@ static const char* xl6IrLocalOwnerTypeName(XL6_IrTypeKind kind)
     case XL6_IR_TYPE_LOCAL_REGEX: return "local-regex";
     case XL6_IR_TYPE_LOCAL_PATTERN: return "local-pattern";
     case XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS: return "local-pattern-options";
+    case XL6_IR_TYPE_LOCAL_BUFFER: return "local-buffer";
     default: return NULL;
     }
 }
@@ -430,7 +440,8 @@ XL6_IrTypeId xl6IrTypeInternLocalStream(XL6_IrModule* module, XL6_IrTypeKind kin
         kind == XL6_IR_TYPE_LOCAL_WRITER ? XL6_IR_C_ABI_LOCAL_WRITER_PTR :
         kind == XL6_IR_TYPE_LOCAL_DATETIME ? XL6_IR_C_ABI_LOCAL_DATETIME_PTR :
         kind == XL6_IR_TYPE_LOCAL_REGEX ? XL6_IR_C_ABI_LOCAL_REGEX_PTR :
-        kind == XL6_IR_TYPE_LOCAL_PATTERN ? XL6_IR_C_ABI_LOCAL_PATTERN_PTR : XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR;
+        kind == XL6_IR_TYPE_LOCAL_PATTERN ? XL6_IR_C_ABI_LOCAL_PATTERN_PTR :
+        kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS ? XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR : XL6_IR_C_ABI_LOCAL_BUFFER_PTR;
     type->ownershipAbi = XL6_IR_OWNERSHIP_ABI_MANAGED;
     type->nullAbi = XL6_IR_NULL_ABI_POINTER_SENTINEL;
     type->name = xrtStrDup(name);
@@ -451,7 +462,8 @@ static XL6_IrTypeKind xl6IrLocalStreamType(const XL6_IrTypePool* pool, XL6_IrTyp
         (type->kind == XL6_IR_TYPE_LOCAL_DATETIME && type->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_REGEX && type->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_PATTERN && type->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_PTR) ||
-        (type->kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS && type->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR))
+        (type->kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS && type->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR) ||
+        (type->kind == XL6_IR_TYPE_LOCAL_BUFFER && type->cAbi == XL6_IR_C_ABI_LOCAL_BUFFER_PTR))
         return type->kind;
     return 0;
 }

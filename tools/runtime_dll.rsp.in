@@ -415,6 +415,9 @@ src\runtime\xl6_ownership_domain_tls_server_stats.c
     src\runtime\xl6_text_binary.c
     src\runtime\xl6_text_bytes_value.c
     src\runtime\xl6_buffer_value.c
+    src\runtime\xl6_buffer_content.c
+    src\runtime\xl6_buffer_text.c
+    src\runtime\xl6_ownership_policy_buffer.c
     src\runtime\xl6_buffer_iterator.c
     src\runtime\xl6_dynamic_fields.c
     src\runtime\xl6_dynamic_fields_copy.c

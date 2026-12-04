@@ -532,6 +532,7 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
     if (needs.needsLocalRegex && !visitor(context, "xl6RegexDestroyV1")) return 0;
     if (needs.needsLocalPattern && !visitor(context, "xl6PatternDestroyV1")) return 0;
     if (needs.needsLocalPatternOptions && !visitor(context, "xl6PatternOptionsDestroyV1")) return 0;
+    if (needs.needsLocalBuffer && !visitor(context, "xl6BufferDestroyV1")) return 0;
     if (needs.needsLocalWriter && !visitor(context, "xl6_xrt_io_writer_destroy")) return 0;
     if (needs.needsNominalIdentityRuntime && !visitor(context,"xl6ValueAdmitsNominalV1")) return 0;
     if ((xl6IrCgenDynamicArgumentAdmissionNeeds(module)&1u) &&

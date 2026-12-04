@@ -66,6 +66,7 @@ try {
     Run 'contract-build' $gcc ($strict + @('-DXL_STATIC_EMBED','-Ilib/tcc','test/cases/xlir_text_value_contract.c') + $objects +
         @('release/win_x64/xl.dll','-lWs2_32','-lIPHLPAPI','-lShell32','-lOle32','-lAdvapi32','-o',"$outPath/contract.exe"))
     Run 'native-build' $gcc ($strict + @('test/cases/stdlib_buffer_value_host.c','test/support/buffer_value_native.c',
+        'src/runtime/xl6_buffer_content.c','src/runtime/xl6_buffer_text.c',
         'src/runtime/xl6_buffer_value.c','src/runtime/xl6_buffer_iterator.c','src/runtime/xl6_native_handle.c',
         'src/api/xl_foreign_error.c','-o',"$outPath/native.exe"))
     Run 'native-run' "$outPath/native.exe" @()

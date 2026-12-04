@@ -18,6 +18,8 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
         xl6OutputPuts("extern void xl6PatternDestroyV1(void*);\n", out);
     if (needs->needsLocalPatternOptions)
         xl6OutputPuts("extern void xl6PatternOptionsDestroyV1(void*);\n", out);
+    if (needs->needsLocalBuffer)
+        xl6OutputPuts("extern void xl6BufferDestroyV1(void*);\n", out);
     if (needs->needsLocalReader)
         xl6OutputPuts("extern void xl6_xrt_io_reader_destroy(void*);\n", out);
     if (needs->needsLocalWriter)

@@ -472,6 +472,7 @@ $sources = @('src/api/xl_api.c','src/api/xl_api_symbols.c','src/api/xl_api_path.
     'src/runtime/xl6_log_printf.c','src/runtime/xl6_log_text_writer.c','src/runtime/xl6_log_json_writer.c','src/runtime/xl6_text_value.c',
     'src/runtime/xl6_text_query.c','src/runtime/xl6_text_binary.c','src/runtime/xl6_text_bytes_value.c','src/runtime/xl6_text_chars.c','src/runtime/xl6_text_glob.c','src/runtime/xl6_text_distance.c',
     'src/runtime/xl6_buffer_value.c','src/runtime/xl6_buffer_iterator.c',
+    'src/runtime/xl6_buffer_content.c','src/runtime/xl6_buffer_text.c','src/runtime/xl6_ownership_policy_buffer.c',
     'src/runtime/xl6_dynamic_fields.c',
     'src/runtime/xl6_dynamic_fields_copy.c',
     'src/runtime/xl6_buffer_hex.c','src/runtime/xl6_buffer_base64.c',

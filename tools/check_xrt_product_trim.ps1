@@ -71,6 +71,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "buffer_native_local"
+        Source = "test\cases\stdlib_buffer_local_trim.xl"
+        Required = @("XRT_MODULE_BUFFER")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6BufferCreateReserveV1(", "xl6BufferAppendTextV1(", "xl6BufferByteAtV1(", "xl6BufferTextV1(", "xl6BufferDestroyV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6BufferHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "process_exec"
         Source = "test\cases\xlir_process_exec_bridge.xl"
         Required = @("XRT_MODULE_PROCESS_RUN")

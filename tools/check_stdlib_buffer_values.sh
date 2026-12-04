@@ -51,7 +51,7 @@ run contract-build "$CC" "${strict[@]}" test/cases/xlir_text_value_contract.c -l
 run artifact-build "$CC" "${strict[@]}" test/cases/xlir_artifact_runtime_contract.c -lxlc "${libs[@]}" -o "$OUT/artifact"
 native_probe() {
     run native-build "$CC" "${strict[@]}" "${sanitize[@]}" test/cases/stdlib_buffer_value_host.c \
-        test/support/buffer_value_native.c src/runtime/xl6_buffer_value.c src/runtime/xl6_buffer_iterator.c \
+        test/support/buffer_value_native.c src/runtime/xl6_buffer_content.c src/runtime/xl6_buffer_text.c src/runtime/xl6_buffer_value.c src/runtime/xl6_buffer_iterator.c \
         src/runtime/xl6_native_handle.c src/api/xl_foreign_error.c -no-pie -pthread -lm -o "$OUT/native" || return
     run native-run "$OUT/native" || return
     run native-reentry "$OUT/native" reentry || return
