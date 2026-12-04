@@ -1,0 +1,115 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "stb_image_write",
+  "status": "R",
+  "contract": "BMP emits into an exact-capacity XRT-owned buffer; an unexpected byte count cannot be published. Preserve the original allocator errors at non-PNG buffer creation and BMP storage allocation. Public language and C interfaces unchanged.",
+  "measurement": {
+    "width": 2047,
+    "height": 1024,
+    "outputBytes": 6291510,
+    "oldCapacity": 6824153,
+    "newCapacity": 6291510,
+    "retainedBytesSaved": 532643,
+    "oldGeneralAppendCalls": 101393,
+    "newGeneralAppendCalls": 0,
+    "concreteWorkloadOnly": true
+  },
+  "failureEvidence": {
+    "cases": 5,
+    "oldOverwritten": 5,
+    "newOverwritten": 0,
+    "oldLaterAllocationAttempts": 5,
+    "newLaterAllocationAttempts": 0,
+    "baseline": {
+      "path": "F:/xlang-validation/stbiw-bmp-output-20261204/baseline.json",
+      "bytes": 440,
+      "sha256": "1aa60c59b861a1d85c865539cc56b2d6c44db17fe2bdd5dc346ac3349a87f500"
+    }
+  },
+  "coverage": {
+    "bmpHeadersAndPixels": 108,
+    "quotaCases": 8,
+    "realBmpOom": 2,
+    "crossLanguageImageFormats": 5
+  },
+  "windows": {
+    "gate": {
+      "path": "F:\\xlang-validation\\stbiw-bmp-output-20261204\\gate\\build\\test\\stb_write_guard_0b926eaca9204525b61cb58b35762524.report.json",
+      "bytes": 50156,
+      "sha256": "ef2bf53c875ba37da47af7f83d5760abe8da6dbc49580d70e89bef07bd50bd66"
+    },
+    "stages": 57,
+    "standaloneExecutions": 13,
+    "installedBilingual": [
+      {
+        "example": "bmp_layout_c.c",
+        "exitCode": 0,
+        "matchesGolden": true
+      },
+      {
+        "example": "bmp_layout.xl",
+        "exitCode": 0,
+        "matchesGolden": true
+      }
+    ]
+  },
+  "linux": {
+    "gateStdout": {
+      "path": "F:/xlang-validation/stbiw-bmp-output-20261204/linux-stdout.log",
+      "bytes": 1450,
+      "sha256": "ff5e999b6483702ebc34d3b55e1a2d81fc99b8c483af559f8f59801f7bf40bdd"
+    },
+    "gateStderr": {
+      "path": "F:/xlang-validation/stbiw-bmp-output-20261204/linux-stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/stbiw-bmp-output-20261204/linux-full.sha256",
+      "bytes": 7080,
+      "sha256": "a854dc9140d56e167431489514b53461c3e46cbcc11572ceefcac12bd2cf58a0"
+    },
+    "tools": {
+      "path": "F:/xlang-validation/stbiw-bmp-output-20261204/linux-tools.sha256",
+      "bytes": 186,
+      "sha256": "410ba380b35dc0a201a905646b47839c055acd90fc4f817dd6397126498e11c0"
+    },
+    "standaloneExecutions": 13,
+    "asanUbsanFloatCastLeakDetection": true,
+    "installed": false
+  },
+  "ide": {
+    "entries": 13,
+    "changed": false
+  },
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/stbiw-bmp-output-20261204/baseline-ff4697b6.sha256",
+      "bytes": 2354,
+      "sha256": "6fac22b2741c9f4b9762e69291188278d4dda61d813b1d68b73dc89c457a54c3"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/stbiw-bmp-output-20261204/source-ff4697b6.zip",
+      "bytes": 66205,
+      "sha256": "bedc1d7ddc9b9bb3e950582062af7d9aa128fb498a855feec61336f5a1e38664"
+    },
+    "patch": "dev/extlibs/stb_image_write/bmp-output-20261204/package.patch",
+    "patchSha256": "d649d8ebc78c5ba1fc48aa8675ad69690b74abaaa96fb6ea9dd1974dacb53df1",
+    "files": [
+      "docs/site.html",
+      "README.md",
+      "stb_image_write_native.c",
+      "test/test_bmp_budget.c"
+    ],
+    "replayExact": true,
+    "archiveExact": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/stbiw-bmp-output-20261204/site/extlibs/stb_image_write.html",
+    "bytes": 6368,
+    "sha256": "4eff1b4000d15d50a9074119d06a57a0832a4e5d4d1f3956fff5eb95d0d86b11"
+  },
+  "externalPublicationPerformed": false,
+  "remaining": "Decoder private constructor blocker M3 not closed. No XLang compiler or XRT source changes."
+}

@@ -1,0 +1,201 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -31 +31 @@
+-      <tr><td><code>encodeBmp / writeBmp</code></td><td>BMP 编码</td></tr>
++      <tr><td><code>encodeBmp / writeBmp</code></td><td>BMP 编码；一次分配实长输出，分配失败保留 XRT 原始错误</td></tr>
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,12 @@
++## 2026-12-04 BMP 输出与分配首因
++
++BMP 的头、像素和四字节行对齐大小在编码前已确定，结果 Buffer 按
++实长分配，编码回调只写入这段有界内存。实际输出不等于预期长度时
++不发布结果。对于 2,047 × 1,024 的灰度 BMP，结果由 6,824,153
++字节容量降至 6,291,510 字节，通用 Buffer 追加从 101,393 次降至 0。
++BMP 仍使用原有 stb 编码，不增加正文复制，也不改变文件字节。
++
++非 PNG 输出头及 BMP 正文分配失败时，直接保留 XRT 原始错误。测试
++独立核对 108 种 BMP 的灰度/颜色、alpha、行顺序和填充，并对照
++5 个注入故障以及原配额拒绝、目标文件不变、分配失败后重试。
++
+diff --git a/stb_image_write_native.c b/stb_image_write_native.c
+--- a/stb_image_write_native.c
++++ b/stb_image_write_native.c
+@@ -4,0 +5 @@
++#include <string.h>
+@@ -76,0 +78,14 @@ static void xstbiw_append(void* Context, void* Data, int Size)
++/* BMP 大小已知，回调只向实长结果区写入，不经过通用追加与扩容。 */
++static void xstbiw_bmp_append(void* Context, void* Data, int Size)
++{
++    xstbiw_sink* Sink = (xstbiw_sink*)Context;
++    xbuffer* Buffer = Sink->Buffer;
++    if (Sink->Failed || Size <= 0) return;
++    if ((size_t)Size > Buffer->Capacity - Buffer->Size) {
++        Sink->Failed = true;
++        return;
++    }
++    memcpy(Buffer->Data + Buffer->Size, Data, (size_t)Size);
++    Buffer->Size += (size_t)Size;
++}
++
+@@ -203,6 +218,9 @@ void* xstbiw_encode(int Format, void* Pixels, size_t Length,
+-    /* 已知大小的 BMP 只预留一次，不让逐字节回调反复扩容。 */
+-    if (Output == NULL || (Format == XSTBIW_BMP &&
+-            !xrtBufferReserve(Output, xstbiw_bmp_size(Width, Height, Channels)))) {
+-        xrtBufferDestroy(Output);
+-        xstbiw_error(XERR_MEMORY, "could not allocate encoded image buffer");
+-        return NULL;
++    if (Output == NULL) return NULL;
++    if (Format == XSTBIW_BMP) {
++        size_t Size = xstbiw_bmp_size(Width, Height, Channels);
++        bytes Data = (bytes)xrtMalloc(Size);
++        if (Data == NULL || !xrtBufferSetTake(Output, &Data, 0u, Size)) {
++            xrtFree(Data);
++            xrtBufferDestroy(Output);
++            return NULL;
++        }
+@@ -219 +237 @@ void* xstbiw_encode(int Format, void* Pixels, size_t Length,
+-        Ok = stbi_write_bmp_to_func(xstbiw_append, &Sink,
++        Ok = stbi_write_bmp_to_func(xstbiw_bmp_append, &Sink,
+@@ -220,0 +239 @@ void* xstbiw_encode(int Format, void* Pixels, size_t Length,
++        Ok = Ok && Output->Size == Output->Capacity;
+@@ -236,3 +255 @@ void* xstbiw_encode(int Format, void* Pixels, size_t Length,
+-            xstbiw_error(Sink.Failed ? XERR_MEMORY : XERR_VALUE,
+-                Sink.Failed ? "could not allocate encoded image" :
+-                              "image encoder failed");
++            xstbiw_error(XERR_VALUE, "image encoder failed");
+diff --git a/test/test_bmp_budget.c b/test/test_bmp_budget.c
+--- a/test/test_bmp_budget.c
++++ b/test/test_bmp_budget.c
+@@ -3,0 +4,29 @@
++#define XRT_MODULE_BUFFER
++#define XRT_MODULE_DEFLATE
++#define XRT_MODULE_FILE_WHOLE
++#include "xrt.h"
++
++static size_t generalAppends;
++static xerror* injected;
++static bool rejectStorage, guard;
++
++static bool fail(bool storage)
++{
++    if (!injected || storage != rejectStorage) return false;
++    xrtSetError(injected);
++    guard = xrtMemDebugFailAfter(0);
++    return true;
++}
++
++static xbuffer* allocate_buffer(void)
++{ return fail(false) ? NULL : xrtBufferCreate(); }
++static void* allocate_payload(size_t size)
++{ return fail(true) ? NULL : xrtMalloc(size); }
++static bool count_append(xbuffer* buffer, xbytesview data)
++{ ++generalAppends; return xrtBufferAppend(buffer, data); }
++
++#undef xrtMalloc
++#define xrtBufferCreate allocate_buffer
++#define xrtBufferAppend count_append
++#define xrtMalloc allocate_payload
++#define xrtBufferReserve(buffer, size) (!fail(true) && xrtBufferReserve(buffer, size))
+@@ -4,0 +34,4 @@
++#undef xrtBufferReserve
++#undef xrtBufferCreate
++#undef xrtBufferAppend
++#undef xrtMalloc
+@@ -18,0 +52,19 @@ static uint32 read_le32(const unsigned char* bytes)
++/* 独立检查 BMP 自底向上像素、灰度展开、alpha 与行尾填充。 */
++static bool pixels_match(const xbuffer* result, size_t header, size_t row, const unsigned char* input,
++    int width, int height, int channels)
++{
++    const size_t pixelSize = channels == 4 ? 4u : 3u;
++    for (int y = 0; y < height; ++y) {
++        const unsigned char* out = result->Data + header + (size_t)y * row;
++        const unsigned char* in = input + (size_t)(height - 1 - y) * (size_t)width * (size_t)channels;
++        for (int x = 0; x < width; ++x, out += pixelSize, in += channels) {
++            if (out[0] != in[channels > 2 ? 2 : 0] || out[1] != in[channels > 2 ? 1 : 0] ||
++                out[2] != in[0] || (channels == 4 && out[3] != in[3])) return false;
++        }
++        for (size_t p = (size_t)width * pixelSize; p < row; ++p) {
++            if (result->Data[header + (size_t)y * row + p] != 0) return false;
++        }
++    }
++    return true;
++}
++
+@@ -34,0 +87,3 @@ static void test_headers(void)
++                check(encoded && encoded->Size == expected &&
++                    pixels_match(encoded, header, row, pixels, width, height, channels),
++                    "BMP pixel payload does not match independent layout");
+@@ -41,0 +97,67 @@ static void test_headers(void)
++static void test_exact_output(void)
++{
++    enum { width = 2047, height = 1024 };
++    const size_t size = (size_t)width * (size_t)height;
++    const size_t row = 6144, header = 54, expected = row * height + header;
++    unsigned char* pixels = xrtCalloc(size, 1);
++    xmemdebugsnapshot before, live, after;
++    check(pixels != NULL, "cannot allocate large input fixture");
++    if (!pixels) return;
++    for (size_t i = 0; i < size; ++i) pixels[i] = (unsigned char)(i * 37u + i / width);
++    generalAppends = 0;
++    xrtMemDebugSnapshot(&before);
++    xbuffer* output = xstbiw_encode(XSTBIW_BMP, pixels, size, width, height, 1, 0);
++    check(output != NULL, "large BMP did not encode");
++    if (output) {
++        xrtMemDebugSnapshot(&live);
++        printf("BMP exact output: bytes=%zu capacity=%zu live-heap=%zu general-appends=%zu\n",
++            output->Size, output->Capacity, live.LiveBytes - before.LiveBytes, generalAppends);
++        check(output->Size == expected && pixels_match(output, header, row, pixels, width, height, 1),
++            "large BMP pixel payload differs");
++        check(output->Capacity == expected && live.LiveBytes == before.LiveBytes + expected + sizeof(xbuffer),
++            "large BMP reserved unwritten space");
++        check(generalAppends == 0, "known-size BMP used the general append path");
++        xrtBufferDestroy(output);
++    }
++    xrtMemDebugSnapshot(&after);
++    check(before.LiveCount == after.LiveCount && before.LiveBytes == after.LiveBytes, "large BMP leaked");
++    xrtFree(pixels);
++}
++
++static void test_error_identity(void)
++{
++    static const int formats[] = {XSTBIW_BMP, XSTBIW_JPEG, XSTBIW_TGA, XSTBIW_HDR};
++    float pixel = 0.5f;
++    char message[301];
++    unsigned cases = 0, changed = 0, extra = 0;
++    memset(message, 'm', 300);
++    message[300] = 0;
++    for (size_t i = 0; i < sizeof(formats) / sizeof(*formats); ++i) {
++        for (int storage = 0; storage <= (formats[i] == XSTBIW_BMP); ++storage) {
++            xmemdebugsnapshot before, after;
++            xrtClearError();
++            xrtMemDebugSnapshot(&before);
++            xrtSetErrorInfo(XERR_MEMORY, "test.stbiw.allocator", 73, message);
++            injected = xrtTakeError();
++            if (!injected) { check(false, "cannot prepare allocator error"); return; }
++            rejectStorage = storage != 0;
++            guard = false;
++            xbuffer* output = xstbiw_encode(formats[i], &pixel, sizeof(pixel), 1, 1, 1,
++                formats[i] == XSTBIW_JPEG ? 90 : 0);
++            if (xrtMemDebugFailTriggered()) ++extra;
++            xrtMemDebugFailClear();
++            if (xrtGetError() != injected) ++changed;
++            check(!output && guard, "wanted output allocation did not fail");
++            xrtBufferDestroy(output);
++            xrtClearError();
++            xrtErrorFree(injected);
++            injected = NULL;
++            xrtMemDebugSnapshot(&after);
++            check(before.LiveCount == after.LiveCount && before.LiveBytes == after.LiveBytes, "failed output leaked");
++            ++cases;
++        }
++    }
++    printf("BMP/stream output allocation: %u cases, %u overwritten, %u later allocations\n", cases, changed, extra);
++    check(!changed && !extra, "allocator diagnostics lost on output allocation");
++}
++
+@@ -135,0 +258,2 @@ int main(void)
++    test_exact_output();
++    test_error_identity();
