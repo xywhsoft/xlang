@@ -44,6 +44,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "datetime_native_module"
+        Source = "test\cases\stdlib_time_module_datetime_trim.xl"
+        Required = @("XRT_MODULE_TIME", "XRT_MODULE_TIME_LOCAL", "XRT_MODULE_TIME_TEXT")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6DateTimeSplitV1(", "xl6DateTimeFieldsV1(", "xl6DateTimeParseV1(", "xl6DateTimeDestroyV1(", "xlir_module_fini")
+        ForbiddenGeneratedC = @("xrtValue", "xl6DateTimeHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "regex_native_local"
         Source = "test\cases\stdlib_regex_local_trim.xl"
         Required = @("XRT_MODULE_REGEX_CORE", "XRT_MODULE_REGEX_MATCH", "XRT_MODULE_REGEX_REPLACE")
@@ -103,6 +112,15 @@ $cases = @(
         Required = @("XRT_MODULE_BUFFER")
         Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
         RequiredGeneratedC = @("xl6BufferBytesSnapshotV1(", "XL6_COwnedV1", "xl6ForeignCallEnd(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6BufferBytesV1(", "xl6BufferHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "buffer_native_module"
+        Source = "test\cases\stdlib_buffer_module_trim.xl"
+        Required = @("XRT_MODULE_BUFFER")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6BufferCreateReserveV1(", "xl6BufferBytesSnapshotV1(", "xl6BufferSetByteV1(", "xl6BufferDestroyV1(", "xl6ForeignCallEnd(", "xlir_module_fini")
         ForbiddenGeneratedC = @("xrtValue", "xl6BufferBytesV1(", "xl6BufferHandlePolicyV1Get(")
         ExpectedOutput = ""
     },

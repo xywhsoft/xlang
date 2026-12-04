@@ -929,12 +929,14 @@ static bool xl6IrLocalOwnerBindingScope(const XL6_IrModule* module, const XL6_Ir
 
 /* These exact producers own native storage without ownership-graph
  * edges. Pattern's factory admits only the program with NULL Value metadata,
- * and the validator's native policy does not trace its creator identity. */
+ * the validator's native policy does not trace its creator identity,
+ * DateTime contains scalar fields, and Buffer owns its raw bytes. */
 static bool xl6IrLocalOwnerModuleKind(XL6_IrTypeKind kind)
 {
     return kind == XL6_IR_TYPE_LOCAL_REGEX || xl6IrLocalRegexMatchKind(kind) ||
         kind == XL6_IR_TYPE_LOCAL_PATTERN || kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS ||
-        kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR;
+        kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR || kind == XL6_IR_TYPE_LOCAL_DATETIME ||
+        kind == XL6_IR_TYPE_LOCAL_BUFFER;
 }
 
 static bool xl6IrLocalOwnerGlobalStorage(const XL6_IrModule* module, const XL6_IrStorage* storage)

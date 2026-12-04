@@ -1,0 +1,30 @@
+auto buffer = Buffer(16)
+assert buffer.assign("a\0b") and buffer.len() == 3
+assert buffer[1] == uint8(0) and buffer.toBytes(2)[1] == uint8(0)
+
+int total = 0
+// Iteration retains the original bytes even if the Buffer grows or moves.
+for index, value in buffer.toBytes()
+    if index == 0 then
+        assert buffer.reserve(4096)
+        buffer[2] = 65
+        assert buffer.append("cd")
+    end
+    total += value
+end
+assert total == 195
+assert buffer.len() == 5 and buffer[2] == uint8(65)
+assert buffer.toBytes(0).length == 0 and buffer.toBytes(99).length == 5
+
+bool caught = false
+try
+    buffer[5] = 9
+catch RangeError
+    caught = true
+end
+assert caught and buffer.text() == "a\0Acd"
+
+if true then
+    auto decoded = Buffer.fromHex("6162")
+    assert decoded.append("cd") and decoded.text() == "abcd"
+end
