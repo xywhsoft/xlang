@@ -6,6 +6,14 @@
 任务不修改主线，不把 `length` 的 `c_size` 返回类型改成有符号 `int`，也不在
 范例中强转、借助 var 或改用其他输出语法来掩盖该边界。
 
+## 2026-12-04 包门禁复验
+
+修正平台发布布局后，Windows 实际安装和 Linux 原生隔离门禁均在
+`examples/records.xl:5:70` 报原 checked 诊断。Windows 前 24 项、
+两平台各五个独立程序与基础双语黄金输出通过；Linux C 同时通过
+ASan/UBSan 与泄漏检测。不以这些可运行用例替代失败的 records 正例。
+证据见[发布布局收据](../release-materials/provenance/cstring-platform-layout-20261204.json)。
+
 ## 2026-12-03 当前 Windows 发布物复验
 
 用实际发布 `xl.exe`（SHA-256

@@ -1,0 +1,80 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "package": "cString",
+  "date": "2026-12-04",
+  "status": "M",
+  "blocker": "M11",
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxIsolated": true,
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "changedPackageFiles": [
+    "docs/site.html",
+    "README.md",
+    "test/check.ps1",
+    "test/check.sh"
+  ],
+  "windows": {
+    "checks": 25,
+    "passed": 24,
+    "aot": 5,
+    "candidate": {
+      "path": "F:\\xlang-validation\\cstring-platform-layout-20261204\\gate\\build\\test\\cString_guard\\run_7ef5cc1fad804caaa5c00dcea6aba666.json",
+      "bytes": 486087,
+      "sha256": "61829cb4b4d58ecc70f0b40fbe5e79a3c3a7aacad170e15f17df85b2085a0413"
+    },
+    "installed": {
+      "path": "D:\\GIT\\x-lang\\build\\test\\cString_guard\\run_0c44466a386e476ca3cec0c2c94cef51.json",
+      "bytes": 390912,
+      "sha256": "669056808dd590fa60fa302a193a25bab0e30d52a704c1fb3faecba0ecab3e18"
+    },
+    "runner": {
+      "path": "F:/xlang-validation/cstring-platform-layout-20261204/installed-windows.run.json",
+      "bytes": 1783,
+      "sha256": "988af96756f272a8b17c7f612a29c3e936b4ebd47bc90e9733312e129bc359d8"
+    }
+  },
+  "linux": {
+    "exit": 1,
+    "aot": 5,
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ],
+    "failure": {
+      "path": "F:/xlang-validation/cstring-platform-layout-20261204/linux-final-Wq0x5v/failure.txt",
+      "bytes": 97,
+      "sha256": "2d91f1a1fc4b987742299b64a89013ce68cbb2b13bb1ad05c9fdddbc5ddc094a"
+    },
+    "trace": {
+      "path": "F:/xlang-validation/cstring-platform-layout-20261204/linux-final-Wq0x5v/trace.log",
+      "bytes": 7374,
+      "sha256": "aae402e3ceb09f339f05ec0240e35ec9ae378ad54a73a2da00ba18742a5d14f4"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/cstring-platform-layout-20261204/linux-final-Wq0x5v/inputs.before.sha256",
+      "bytes": 273180,
+      "sha256": "7d90871e2dfc0bc12f9ae10e25ff3ba188c44b0f771ed65937671bcffbd45b5f"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\cString\\platform-layout-20261204\\package.patch",
+    "bytes": 10911,
+    "sha256": "365f7d84cc3b099b5ef7ab1ba54f2464e919c9aa9d82090b75027dbf3cc9315b"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/cstring-platform-layout-20261204/cstring-platform-layout-source-72b0b378.zip",
+    "bytes": 15198,
+    "sha256": "3c0b96cc0f5b1cd5dd3e85f58fb2b1f91551e889e071e25b95869c2fe0a0c232"
+  },
+  "site": {
+    "path": "F:/xlang-validation/cstring-platform-layout-20261204/site/extlibs/cString.html",
+    "bytes": 5773,
+    "sha256": "de56c7b00ac8985a419d7b34ad396930466c45282fd8b42042ee3644b6631a85"
+  }
+}

@@ -1,0 +1,167 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -53 +53 @@ int main(void)
+-    <p>完整 C/XLang 对照范例位于 <code>release/extlibs/cString/examples/</code>。</p>
++    <p>完整 C/XLang 对照范例位于对应平台发布目录的 <code>extlibs/cString/examples/</code>。</p>
+@@ -60,2 +60,3 @@ int main(void)
+-    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/cString/test/check.ps1
+-bash release/extlibs/cString/test/check.sh</code></pre>
++    <p>2026-12-04：门禁使用对应平台发布目录的编译器、头文件和包，不再访问旧平铺路径。<code>records.xl</code> 仍保留在默认门禁中，不把主线失败当作预期通过。</p>
++    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/cString/test/check.ps1
++bash release/linux_x64/extlibs/cString/test/check.sh</code></pre>
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -3 +3 @@
+-## 当前状态：2026-10-29
++## 当前状态
+@@ -8,2 +8,5 @@ CRT `strlen` 的直接调用、C ABI 与下述字节/NUL 合同已验证；新
+-已落盘。当前默认门禁保留该正例并退出 1，整包未完成本轮发布签收；
+-不能把下方旧通过记录当作当前完整绿灯，也不在包内强转为 int 隐藏问题。
++已落盘。默认门禁保留该正例，不在包内强转为 int 隐藏问题。
++
++2026-12-04：双平台门禁改用对应发布目录中的编译器、头文件和同一份包，
++不再访问旧的平铺目录。Windows 运行实际安装的包；Linux 如尚未安装，
++在同样布局的隔离验证目录中放入此包，避免污染现有运行环境。
+@@ -26 +29,11 @@ Linux 原生快照中的 C ASan/UBSan 与同样 JIT/AOT 先过，最后同样失
+-范例分别位于 `release/extlibs/cString/examples/cString.xl` 和 `cString_c.c`。在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/cString/test/check.ps1`，验证边界、双语输出和 AOT。
++范例为包内的 `examples/cString.xl` 和 `examples/cString_c.c`。
++从仓库根目录运行下列门禁，验证边界、双语输出和 AOT：
++
++```powershell
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/cString/test/check.ps1
++```
++
++```bash
++bash release/linux_x64/extlibs/cString/test/check.sh
++```
++
+@@ -39 +52 @@ Windows JSON 报告在 `build/test/cString_guard/run_*.json`；成功只清理
+-Linux 可运行 `bash release/extlibs/cString/test/check.sh`；该门禁以
++Linux 门禁以
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4 +4,3 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$release = 'release/win_x64'
++$pkg = "$release/extlibs/cString"
+@@ -9 +11 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root "$release/xl.exe"
+@@ -14 +16 @@ $utf8 = [Text.UTF8Encoding]::new($false)
+-$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/extlibs'}
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root "$release/extlibs"}
+@@ -19,3 +21,3 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/cString') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
++    Get-ChildItem -LiteralPath (Join-Path $root $pkg) -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root "$release/include") -Recurse -File | ForEach-Object FullName
++    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h',"$release/xl.exe","$release/xl.dll","$release/xlc.dll",
+@@ -42 +44 @@ try {
+-        '-Wextra', '-Werror', '-DNDEBUG', 'release/extlibs/cString/test/test_cstring.c',
++        '-Wextra', '-Werror', '-DNDEBUG', "$pkg/test/test_cstring.c",
+@@ -48 +50 @@ try {
+-        '-Wextra', '-Werror', 'release/extlibs/cString/examples/cString_c.c',
++        '-Wextra', '-Werror', "$pkg/examples/cString_c.c",
+@@ -52,2 +54,2 @@ try {
+-        'release/extlibs/cString/examples/cString_c.c')
+-    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/cString/examples/cString.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++        "$pkg/examples/cString_c.c")
++    $golden = [IO.File]::ReadAllText((Join-Path $root "$pkg/examples/cString.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
+@@ -55 +57 @@ try {
+-    $recordsGolden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/cString/examples/records.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $recordsGolden = [IO.File]::ReadAllText((Join-Path $root "$pkg/examples/records.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
+@@ -58 +60 @@ try {
+-        'release/extlibs/cString/examples/records_c.c','-o',$recordsExe)
++        "$pkg/examples/records_c.c",'-o',$recordsExe)
+@@ -60 +62 @@ try {
+-    $recordsDirect = Run 'C records xl run' $xl @('run','release/extlibs/cString/examples/records_c.c')
++    $recordsDirect = Run 'C records xl run' $xl @('run',"$pkg/examples/records_c.c")
+@@ -63 +65 @@ try {
+-    $null = Run 'generated source' $xl @('cgen','release/extlibs/cString/test/interop.xl','--emit',$generated)
++    $null = Run 'generated source' $xl @('cgen',"$pkg/test/interop.xl",'--emit',$generated)
+@@ -70 +72 @@ try {
+-    Push-Location (Join-Path $root 'release')
++    Push-Location (Join-Path $root $release)
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -5,0 +6,3 @@ cd "$root"
++release=release/linux_x64
++pkg="$release/extlibs/cString"
++xl="$release/xl"
+@@ -7,0 +11 @@ cc=${CC:-gcc}
++export XLANG_PACKAGE_PATH="$root/$release/extlibs"
+@@ -9,2 +13,2 @@ input_paths() {
+-    find release/extlibs/cString release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
++    find "$pkg" "$release/include" -type f -print0 || return
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h "$xl" "$release/libxl.so" "$release/libxlc.so" \
+@@ -12,0 +17 @@ input_paths() {
++snapshot() { input_paths | sort -zu | xargs -0 sha256sum; }
+@@ -18,3 +23,2 @@ finish_gate() {
+-    mapfile -d '' after < <(input_paths | sort -zu)
+-    sha256sum "${after[@]}" > "$work/inputs.after.sha256"
+-    if ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
++    if ! snapshot > "$work/inputs.after.sha256" ||
++       ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
+@@ -28,2 +32 @@ trap 'printf "exit=%s\nline=%s\ncommand=%s\n" "$?" "$LINENO" "$BASH_COMMAND" > "
+-mapfile -d '' inputs < <(input_paths | sort -zu)
+-sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
++snapshot > "$work/inputs.before.sha256"
+@@ -37 +40 @@ printf '[cString] C sanitizer gate\n'
+-"$cc" "${flags[@]}" -DNDEBUG release/extlibs/cString/test/test_cstring.c -o "$work/test_cstring"
++"$cc" "${flags[@]}" -DNDEBUG "$pkg/test/test_cstring.c" -o "$work/test_cstring"
+@@ -39 +42 @@ timeout 30s "$work/test_cstring"
+-"$cc" "${flags[@]}" release/extlibs/cString/examples/cString_c.c -o "$work/example"
++"$cc" "${flags[@]}" "$pkg/examples/cString_c.c" -o "$work/example"
+@@ -41,2 +44,2 @@ timeout 30s "$work/example" > "$work/c.txt"
+-diff -u <(sed 's/\r$//' release/extlibs/cString/examples/cString.expected.txt) "$work/c.txt"
+-"$cc" "${flags[@]}" release/extlibs/cString/examples/records_c.c -o "$work/records-c"
++diff -u <(sed 's/\r$//' "$pkg/examples/cString.expected.txt") "$work/c.txt"
++"$cc" "${flags[@]}" "$pkg/examples/records_c.c" -o "$work/records-c"
+@@ -44,2 +47,2 @@ timeout 30s "$work/records-c" > "$work/records-c.txt"
+-diff -u <(sed 's/\r$//' release/extlibs/cString/examples/records.expected.txt) "$work/records-c.txt"
+-timeout 45s ./release/xl run release/extlibs/cString/examples/records_c.c > "$work/records-direct.txt"
++diff -u <(sed 's/\r$//' "$pkg/examples/records.expected.txt") "$work/records-c.txt"
++timeout 45s "$xl" run "$pkg/examples/records_c.c" > "$work/records-direct.txt"
+@@ -48,4 +51,4 @@ printf '[cString] XLang JIT gate\n'
+-timeout 45s ./release/xl run release/extlibs/cString/examples/cString_c.c > "$work/direct.txt"
+-timeout 45s ./release/xl run release/extlibs/cString/test/boundaries.xl
+-timeout 45s ./release/xl run release/extlibs/cString/test/interop.xl
+-timeout 45s ./release/xl run release/extlibs/cString/examples/cString.xl > "$work/xl.txt"
++timeout 45s "$xl" run "$pkg/examples/cString_c.c" > "$work/direct.txt"
++timeout 45s "$xl" run "$pkg/test/boundaries.xl"
++timeout 45s "$xl" run "$pkg/test/interop.xl"
++timeout 45s "$xl" run "$pkg/examples/cString.xl" > "$work/xl.txt"
+@@ -54 +57 @@ diff -u "$work/c.txt" "$work/xl.txt"
+-timeout 45s ./release/xl cgen release/extlibs/cString/test/interop.xl --emit "$work/module.c"
++timeout 45s "$xl" cgen "$pkg/test/interop.xl" --emit "$work/module.c"
+@@ -61 +64 @@ printf '[cString] XLang AOT gate\n'
+-timeout 120s ./release/xl build release/extlibs/cString/test/boundaries.xl \
++timeout 120s "$xl" build "$pkg/test/boundaries.xl" \
+@@ -64 +67 @@ timeout 45s "$work/cstring_boundaries"
+-timeout 120s ./release/xl build release/extlibs/cString/examples/cString.xl \
++timeout 120s "$xl" build "$pkg/examples/cString.xl" \
+@@ -68 +71 @@ diff -u "$work/c.txt" "$work/aot.txt"
+-timeout 120s ./release/xl build release/extlibs/cString/examples/cString_c.c \
++timeout 120s "$xl" build "$pkg/examples/cString_c.c" \
+@@ -72 +75 @@ diff -u "$work/c.txt" "$work/c_aot.txt"
+-timeout 120s ./release/xl build release/extlibs/cString/test/interop.xl -o "$work/interop"
++timeout 120s "$xl" build "$pkg/test/interop.xl" -o "$work/interop"
+@@ -74 +77 @@ timeout 45s "$work/interop"
+-timeout 120s ./release/xl build release/extlibs/cString/examples/records_c.c -o "$work/records-c-aot"
++timeout 120s "$xl" build "$pkg/examples/records_c.c" -o "$work/records-c-aot"
+@@ -78 +81 @@ diff -u "$work/records-c.txt" "$work/records-c-aot.txt"
+-timeout 45s ./release/xl run release/extlibs/cString/examples/records.xl > "$work/records-xl.txt"
++timeout 45s "$xl" run "$pkg/examples/records.xl" > "$work/records-xl.txt"
+@@ -80 +83 @@ diff -u "$work/records-c.txt" "$work/records-xl.txt"
+-timeout 120s ./release/xl build release/extlibs/cString/examples/records.xl -o "$work/records-xl"
++timeout 120s "$xl" build "$pkg/examples/records.xl" -o "$work/records-xl"
