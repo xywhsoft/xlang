@@ -367,6 +367,32 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         self.assertEqual(failure['samples']['candidate']['pair'], 0)
         self.assertEqual(failure['samples']['candidate']['outsideReportedCheckMs'], 12)
         self.assertEqual(failure['samples']['candidate']['hostIdlePercentDuringProcess'], 40.0)
+        self.assertEqual(failure['pairedShifts']['samples'], 2)
+        self.assertEqual(failure['pairedShifts']['checkTimeSamples'], 1)
+        self.assertEqual(failure['pairedShifts']['medianCandidateMinusBaseline']['reportedCheckMs'], 19)
+
+    def test_comparison_inspection_separates_checked_and_remaining_time_for_matched_requests(self):
+        self.matrix('comparison')
+        self.plan.update(cpuInteractionChains=False,
+                         caseGenerations={case: self.plan['generations'] for case in self.plan['cases']})
+        for row in self.queries:
+            row['result']['durationMs'] = 1
+            if row['case'] == '32-single-literal' and row['phase'] == 'cold' and row['variant'] == 'candidate':
+                row['ms'] += 10
+                row['result']['durationMs'] = 9
+        self.refresh_gates()
+        self.result['status'] = 'gates-failed'
+        with self.assertRaisesRegex(ValueError, 'Expected an isolated calibration'):
+            inspect_calibration(self.plan, self.result)
+        report = inspect_calibration(self.plan, self.result, 'comparison')
+        failure, = report['failedWireGates']
+        self.assertEqual(failure['gate']['name'], '32-single-literal/cold/wireP50')
+        self.assertEqual(failure['pairedShifts']['medianCandidateMinusBaseline'],
+                         dict(wireMs=10, processCycles=0, reportedCheckMs=8, outsideReportedCheckMs=2))
+        changed = next(row for row in self.queries if row['variant'] == 'candidate')
+        changed['result']['version'] += 1
+        with self.assertRaisesRegex(ValueError, 'Responses differ between matched requests'):
+            inspect_calibration(self.plan, self.result, 'comparison')
 
     def test_calibration_inspection_rejects_incomplete_or_changed_evidence(self):
         self.prepare_calibration_inspection()

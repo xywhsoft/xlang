@@ -1,10 +1,11 @@
-"""Explain failed wire-time gates from a completed, isolated LSP calibration."""
+"""Explain failed wire-time gates from a completed, isolated LSP timing run."""
 import argparse
 import hashlib
 import json
 import math
 from collections import defaultdict
 from pathlib import Path
+from statistics import median
 
 from benchmark_lsp_analysis import CALIBRATION_POLICY, evaluate
 from check_lsp_release_matrix import host_cpu_idle_by_chain, nonnegative_measurement
@@ -19,6 +20,11 @@ def work_counters(query):
             if key not in THREAD_FIELDS}
 
 
+def response_facts(query):
+    return {key: value for key, value in query['result'].items()
+            if key not in ('analysis', 'durationMs')}
+
+
 def sample(query):
     reported = query['result'].get('durationMs')
     wire = query['ms']
@@ -28,10 +34,28 @@ def sample(query):
                 processCpuMs=query['cpuMs'], processCycles=query['cycles'])
 
 
-def analyze(plan, result):
-    if (plan['mode'] != 'calibration' or not plan['isolatedProcesses'] or
-            plan.get('calibrationPolicy') != CALIBRATION_POLICY or plan['cpuInteractionChains']):
-        raise ValueError('Expected an isolated symmetric calibration without separate CPU chains.')
+def paired_shifts(pairs):
+    fields = ('wireMs', 'processCycles')
+    shifts = {field: [] for field in (*fields, 'reportedCheckMs', 'outsideReportedCheckMs')}
+    for pair in pairs:
+        before, after = (sample(pair[arm]) for arm in VARIANTS)
+        for field in fields:
+            shifts[field].append(after[field] - before[field])
+        if before['outsideReportedCheckMs'] is not None and after['outsideReportedCheckMs'] is not None:
+            for field in ('reportedCheckMs', 'outsideReportedCheckMs'):
+                shifts[field].append(after[field] - before[field])
+    return dict(samples=len(shifts['wireMs']), checkTimeSamples=len(shifts['reportedCheckMs']),
+                medianCandidateMinusBaseline={field: median(values) if values else None
+                                              for field, values in shifts.items()})
+
+
+def analyze(plan, result, mode='calibration'):
+    repeatability = mode == 'calibration'
+    expected_policy = CALIBRATION_POLICY if repeatability else None
+    if (mode not in ('calibration', 'comparison') or plan['mode'] != mode or
+            not plan['isolatedProcesses'] or plan.get('calibrationPolicy') != expected_policy or
+            plan['cpuInteractionChains']):
+        raise ValueError(f'Expected an isolated {mode} without separate CPU chains.')
     cases, queries = plan['cases'], result['queries']
     pairs = plan['pairs']
     if not cases or type(pairs) is not int or pairs < 2:
@@ -56,22 +80,26 @@ def analyze(plan, result):
             query[name] for name in ('case', 'pair', 'generation', 'phase', 'variant'))
         key = (case, pair, generation, phase)
         if key not in expected or variant not in VARIANTS or variant in matched[key]:
-            raise ValueError('Unexpected or duplicate request in the calibration.')
+            raise ValueError('Unexpected or duplicate request in the timing run.')
         if (not nonnegative_measurement(query['ms']) or query['ms'] == 0 or
                 not nonnegative_measurement(query['cpuMs']) or
                 type(query['cycles']) is not int or query['cycles'] < 0):
-            raise ValueError('Invalid wire or CPU measurement in the calibration.')
+            raise ValueError('Invalid wire or CPU measurement in the timing run.')
         invalid_check_times += sample(query)['outsideReportedCheckMs'] is None
         matched[key][variant] = query
         groups[case, phase, variant].append(query)
     if len(matched) != len(expected) or any(len(pair) != len(VARIANTS) for pair in matched.values()):
-        raise ValueError('The calibration is missing matched requests.')
+        raise ValueError('The timing run is missing matched requests.')
+    if any(response_facts(pair['baseline']) != response_facts(pair['candidate'])
+           for pair in matched.values()):
+        raise ValueError('Responses differ between matched requests.')
 
     summary, gates = evaluate(queries, cases, {int(k): v for k, v in plan['declarationRatios'].items()},
-                              repeatability=True)
+                              repeatability=repeatability)
     failed = [g for g in gates if not g['passed']]
+    failure_status = 'calibration-failed' if repeatability else 'gates-failed'
     if (result['summary'] != summary or result['gates'] != gates or result['failedGates'] != len(failed) or
-            result['status'] != ('calibration-failed' if failed else 'passed')):
+            result['status'] != (failure_status if failed else 'passed')):
         raise ValueError('The results and gate summaries disagree.')
     failures = []
     for gate in failed:
@@ -86,7 +114,9 @@ def analyze(plan, result):
             rows[variant] = sample(ranked[math.ceil(len(ranked) * quantile) - 1])
             if host_idle:
                 rows[variant]['hostIdlePercentDuringProcess'] = host_idle[case, rows[variant]['pair'], variant]
-        failures.append(dict(gate=gate, samples=rows))
+        pairs_for_gate = (matched[case, q['pair'], q['generation'], phase]
+                          for q in groups[case, phase, 'baseline'])
+        failures.append(dict(gate=gate, samples=rows, pairedShifts=paired_shifts(pairs_for_gate)))
     same_work = sum(work_counters(pair['baseline']) == work_counters(pair['candidate'])
                     for pair in matched.values())
     return dict(requests=len(queries), processes=len(processes), matchedRequests=len(matched),
@@ -98,6 +128,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--result', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--mode', choices=('calibration', 'comparison'), default='calibration')
     args = parser.parse_args()
     try:
         result_path = args.result.resolve(strict=True)
@@ -107,14 +138,14 @@ def main():
         plan_sha = hashlib.sha256(plan_raw).hexdigest()
         if result['planSha256'] != plan_sha:
             raise ValueError('The result does not match the adjacent plan.')
-        report = analyze(plan, result)
+        report = analyze(plan, result, args.mode)
         report['input'] = dict(plan=str(plan_path), planSha256=plan_sha, result=str(result_path),
                                resultSha256=hashlib.sha256(result_raw).hexdigest())
         with args.output.open('x', encoding='utf8', newline='\n') as stream:
             json.dump(report, stream, indent=2)
             stream.write('\n')
     except (OSError, ValueError, TypeError, KeyError) as error:
-        parser.exit(2, f'Calibration inspection failed: {error}\n')
+        parser.exit(2, f'Timing inspection failed: {error}\n')
 
 
 if __name__ == '__main__':

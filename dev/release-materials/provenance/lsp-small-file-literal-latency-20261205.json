@@ -1,0 +1,603 @@
+{
+  "schema": 1,
+  "status": "localized",
+  "formalQualification": {
+    "path": "dev/release-materials/provenance/lsp-workspace-symbol-formal-qualification-20261205.json",
+    "sha256": "d2a6678377822fffcdddb8802892b8556ff5f4cc5b7ff43fbab6bb34d6d73cc0",
+    "bytes": 17125
+  },
+  "calibration": {
+    "path": "F:/CodexTestData/xlang-lsp-0407-literal-check-phase-control/paired-calibration.json",
+    "sha256": "771cb9941c6ddc096abfa8e5d99905830fcbd7988f75a62d4c483065c5ebcbe4",
+    "bytes": 34285
+  },
+  "comparison": {
+    "path": "F:/CodexTestData/xlang-lsp-0407-literal-check-phase-control/paired-comparison.json",
+    "sha256": "17501d297bf732eb1190ff9ac513e04025cc59ff527d2992e30f8da58f704bea",
+    "bytes": 5427
+  },
+  "formalMatchedWorkPairs": 2880,
+  "formalFailedWireGates": {
+    "32-single-literal/cold/wireP50": {
+      "samples": 16,
+      "checkTimeSamples": 16,
+      "medianCandidateMinusBaseline": {
+        "wireMs": 6.176250000000003,
+        "processCycles": 21350122.0,
+        "reportedCheckMs": 6.0,
+        "outsideReportedCheckMs": 0.28655000000000186
+      }
+    },
+    "32-single-literal/first/wireP50": {
+      "samples": 16,
+      "checkTimeSamples": 16,
+      "medianCandidateMinusBaseline": {
+        "wireMs": 0.6879499999999998,
+        "processCycles": 1824725.0,
+        "reportedCheckMs": 0.5,
+        "outsideReportedCheckMs": 0.28125
+      }
+    },
+    "32-single-literal/hot/wireP95": {
+      "samples": 192,
+      "checkTimeSamples": 192,
+      "medianCandidateMinusBaseline": {
+        "wireMs": -0.8065999999999995,
+        "processCycles": -2259862.5,
+        "reportedCheckMs": -1.0,
+        "outsideReportedCheckMs": -0.0012999999999996348
+      }
+    },
+    "32-imported-literal/first/wireP50": {
+      "samples": 16,
+      "checkTimeSamples": 16,
+      "medianCandidateMinusBaseline": {
+        "wireMs": 0.6800500000000005,
+        "processCycles": 1791650.0,
+        "reportedCheckMs": 1.0,
+        "outsideReportedCheckMs": 0.05520000000000014
+      }
+    }
+  },
+  "diagnosticNativePhases": {
+    "path": "F:/CodexTestData/xlang-lsp-0407-literal-check-phase-control/summary.json",
+    "sha256": "35695c2d2947a3193196c9058ceb8138277caf7628cc7168b1f5465283230086",
+    "bytes": 15446
+  },
+  "repeated": {
+    "nativeStages": {
+      "32-imported-literal/cold": {
+        "prepare": {
+          "ms": {
+            "installed": 0.027549998776521534,
+            "candidate": 0.024349996238015592,
+            "pairedDelta": -0.0024999972083605826
+          },
+          "cycles": {
+            "installed": 85242.5,
+            "candidate": 78977.5,
+            "pairedDelta": -8032.5
+          }
+        },
+        "parse": {
+          "ms": {
+            "installed": 0.04270000499673188,
+            "candidate": 0.041200000850949436,
+            "pairedDelta": 0.000949985405895859
+          },
+          "cycles": {
+            "installed": 142467.0,
+            "candidate": 143850.0,
+            "pairedDelta": 1260.0
+          }
+        },
+        "import": {
+          "ms": {
+            "installed": 8.952049996878486,
+            "candidate": 10.001800001191441,
+            "pairedDelta": 1.048300000547897
+          },
+          "cycles": {
+            "installed": 29707037.5,
+            "candidate": 34086167.5,
+            "pairedDelta": 3947755.0
+          }
+        },
+        "semantic": {
+          "ms": {
+            "installed": 22.299550000752788,
+            "candidate": 21.768800004792865,
+            "pairedDelta": 0.25024999922607094
+          },
+          "cycles": {
+            "installed": 74167660.0,
+            "candidate": 74005750.0,
+            "pairedDelta": 974435.0
+          }
+        },
+        "typedIndex": {
+          "ms": {
+            "installed": 0.8710499969311059,
+            "candidate": 0.837250001495704,
+            "pairedDelta": 0.005099995178170502
+          },
+          "cycles": {
+            "installed": 2907117.5,
+            "candidate": 2834685.0,
+            "pairedDelta": -5495.0
+          }
+        },
+        "IR": {
+          "ms": {
+            "installed": 11.114799992355984,
+            "candidate": 11.039850003726315,
+            "pairedDelta": -0.14060000830795616
+          },
+          "cycles": {
+            "installed": 38102487.5,
+            "candidate": 37004922.5,
+            "pairedDelta": -583870.0
+          }
+        },
+        "tail": {
+          "ms": {
+            "installed": 1.0044499940704554,
+            "candidate": 1.1116000023321249,
+            "pairedDelta": 0.192749997950159
+          },
+          "cycles": {
+            "installed": 3487925.0,
+            "candidate": 3833532.5,
+            "pairedDelta": 692422.5
+          }
+        }
+      },
+      "32-imported-literal/first": {
+        "prepare": {
+          "ms": {
+            "installed": 0.12620000052265823,
+            "candidate": 0.11719999747583643,
+            "pairedDelta": -0.010049996490124613
+          },
+          "cycles": {
+            "installed": 409640.0,
+            "candidate": 394205.0,
+            "pairedDelta": -34632.5
+          }
+        },
+        "parse": {
+          "ms": {
+            "installed": 0.02835000486811623,
+            "candidate": 0.02649999805726111,
+            "pairedDelta": -0.0017999991541728377
+          },
+          "cycles": {
+            "installed": 96635.0,
+            "candidate": 92767.5,
+            "pairedDelta": -3115.0
+          }
+        },
+        "import": {
+          "ms": {
+            "installed": 0.7642000055056997,
+            "candidate": 0.7304000027943403,
+            "pairedDelta": 0.004899993655271828
+          },
+          "cycles": {
+            "installed": 2513560.0,
+            "candidate": 2466520.0,
+            "pairedDelta": -39077.5
+          }
+        },
+        "semantic": {
+          "ms": {
+            "installed": 0.8785999962128699,
+            "candidate": 0.8518000031472184,
+            "pairedDelta": -0.013949989806860685
+          },
+          "cycles": {
+            "installed": 2926980.0,
+            "candidate": 2902917.5,
+            "pairedDelta": -46252.5
+          }
+        },
+        "typedIndex": {
+          "ms": {
+            "installed": 0.6317500010482036,
+            "candidate": 0.636800003121607,
+            "pairedDelta": -0.020049999875482172
+          },
+          "cycles": {
+            "installed": 2147320.0,
+            "candidate": 2140460.0,
+            "pairedDelta": -32917.5
+          }
+        },
+        "IR": {
+          "ms": {
+            "installed": 5.111350001243409,
+            "candidate": 4.844600000069477,
+            "pairedDelta": -0.23525000142399222
+          },
+          "cycles": {
+            "installed": 17021462.5,
+            "candidate": 16333940.0,
+            "pairedDelta": -755650.0
+          }
+        },
+        "tail": {
+          "ms": {
+            "installed": 0.1451499992981553,
+            "candidate": 0.1459499981137924,
+            "pairedDelta": 0.0017999991541728377
+          },
+          "cycles": {
+            "installed": 499555.0,
+            "candidate": 478747.5,
+            "pairedDelta": -14332.5
+          }
+        }
+      },
+      "32-imported-literal/hot": {
+        "prepare": {
+          "ms": {
+            "installed": 0.12540000170702115,
+            "candidate": 0.12350000179139897,
+            "pairedDelta": -0.0016500052879564464
+          },
+          "cycles": {
+            "installed": 421977.5,
+            "candidate": 424112.5,
+            "pairedDelta": 140.0
+          }
+        },
+        "parse": {
+          "ms": {
+            "installed": 0.029000002541579306,
+            "candidate": 0.026900001103058457,
+            "pairedDelta": -0.002700006007216871
+          },
+          "cycles": {
+            "installed": 100117.5,
+            "candidate": 92715.0,
+            "pairedDelta": -8540.0
+          }
+        },
+        "import": {
+          "ms": {
+            "installed": 0.7154500126489438,
+            "candidate": 0.7595999995828606,
+            "pairedDelta": 0.018599988834466785
+          },
+          "cycles": {
+            "installed": 2403975.0,
+            "candidate": 2554895.0,
+            "pairedDelta": 54250.0
+          }
+        },
+        "semantic": {
+          "ms": {
+            "installed": 0.9584500003256835,
+            "candidate": 1.0082500011776574,
+            "pairedDelta": 0.05414999759523198
+          },
+          "cycles": {
+            "installed": 3228575.0,
+            "candidate": 3420865.0,
+            "pairedDelta": 188632.5
+          }
+        },
+        "typedIndex": {
+          "ms": {
+            "installed": 0.6583500071428716,
+            "candidate": 0.6633000011788681,
+            "pairedDelta": 0.00844999885885045
+          },
+          "cycles": {
+            "installed": 2203827.5,
+            "candidate": 2259530.0,
+            "pairedDelta": 37660.0
+          }
+        },
+        "IR": {
+          "ms": {
+            "installed": 5.009349995816592,
+            "candidate": 4.840200002945494,
+            "pairedDelta": -0.17544998991070315
+          },
+          "cycles": {
+            "installed": 16846532.5,
+            "candidate": 16396852.5,
+            "pairedDelta": -432775.0
+          }
+        },
+        "tail": {
+          "ms": {
+            "installed": 0.13904999650549144,
+            "candidate": 0.1466999965487048,
+            "pairedDelta": 0.005800007784273475
+          },
+          "cycles": {
+            "installed": 472797.5,
+            "candidate": 502775.0,
+            "pairedDelta": 20720.0
+          }
+        }
+      },
+      "32-single-literal/cold": {
+        "prepare": {
+          "ms": {
+            "installed": 0.021500003640539944,
+            "candidate": 0.023399996280204505,
+            "pairedDelta": -0.0004999965312890708
+          },
+          "cycles": {
+            "installed": 65555.0,
+            "candidate": 65677.5,
+            "pairedDelta": -1207.5
+          }
+        },
+        "parse": {
+          "ms": {
+            "installed": 1.500050006143283,
+            "candidate": 1.5765999996801838,
+            "pairedDelta": 0.03390000347280875
+          },
+          "cycles": {
+            "installed": 5062067.5,
+            "candidate": 5326282.5,
+            "pairedDelta": 24097.5
+          }
+        },
+        "import": {
+          "ms": {
+            "installed": 0.632950002909638,
+            "candidate": 0.6902500026626512,
+            "pairedDelta": 0.07315000402741134
+          },
+          "cycles": {
+            "installed": 2148702.5,
+            "candidate": 2320657.5,
+            "pairedDelta": 221620.0
+          }
+        },
+        "semantic": {
+          "ms": {
+            "installed": 20.59960000042338,
+            "candidate": 20.67469999747118,
+            "pairedDelta": 0.6234499960555695
+          },
+          "cycles": {
+            "installed": 69202525.0,
+            "candidate": 70431812.5,
+            "pairedDelta": 880617.5
+          }
+        },
+        "typedIndex": {
+          "ms": {
+            "installed": 0.8390000002691522,
+            "candidate": 0.8373500022571534,
+            "pairedDelta": 0.01115000486606732
+          },
+          "cycles": {
+            "installed": 2841790.0,
+            "candidate": 2755707.5,
+            "pairedDelta": -41965.0
+          }
+        },
+        "IR": {
+          "ms": {
+            "installed": 10.921700006292667,
+            "candidate": 10.852949999389239,
+            "pairedDelta": -0.0007999915396794677
+          },
+          "cycles": {
+            "installed": 36618487.5,
+            "candidate": 36663777.5,
+            "pairedDelta": 962.5
+          }
+        },
+        "tail": {
+          "ms": {
+            "installed": 0.6264000039664097,
+            "candidate": 0.6999499964877032,
+            "pairedDelta": 0.1021999996737577
+          },
+          "cycles": {
+            "installed": 2150190.0,
+            "candidate": 2396345.0,
+            "pairedDelta": 341075.0
+          }
+        }
+      },
+      "32-single-literal/first": {
+        "prepare": {
+          "ms": {
+            "installed": 0.00790000194683671,
+            "candidate": 0.007800001185387373,
+            "pairedDelta": -0.000200001522898674
+          },
+          "cycles": {
+            "installed": 25637.5,
+            "candidate": 25340.0,
+            "pairedDelta": -157.5
+          }
+        },
+        "parse": {
+          "ms": {
+            "installed": 0.24120000307448208,
+            "candidate": 0.23475000489270315,
+            "pairedDelta": 0.001600004907231778
+          },
+          "cycles": {
+            "installed": 810862.5,
+            "candidate": 795567.5,
+            "pairedDelta": -7945.0
+          }
+        },
+        "import": {
+          "ms": {
+            "installed": 0.19690000044647604,
+            "candidate": 0.18465000175638124,
+            "pairedDelta": -0.007949995051603764
+          },
+          "cycles": {
+            "installed": 674642.5,
+            "candidate": 629877.5,
+            "pairedDelta": -38010.0
+          }
+        },
+        "semantic": {
+          "ms": {
+            "installed": 0.850949996674899,
+            "candidate": 0.6562500057043508,
+            "pairedDelta": -0.16589999722782522
+          },
+          "cycles": {
+            "installed": 2500067.5,
+            "candidate": 2277082.5,
+            "pairedDelta": -240975.0
+          }
+        },
+        "typedIndex": {
+          "ms": {
+            "installed": 0.4469500054256059,
+            "candidate": 0.4240500056766905,
+            "pairedDelta": 0.01529999281046912
+          },
+          "cycles": {
+            "installed": 1543587.5,
+            "candidate": 1430117.5,
+            "pairedDelta": 57977.5
+          }
+        },
+        "IR": {
+          "ms": {
+            "installed": 4.997049996745773,
+            "candidate": 4.587700008414686,
+            "pairedDelta": -0.2743499935604632
+          },
+          "cycles": {
+            "installed": 16817727.5,
+            "candidate": 15706495.0,
+            "pairedDelta": -819892.5
+          }
+        },
+        "tail": {
+          "ms": {
+            "installed": 0.013000004400964826,
+            "candidate": 0.011100004485342652,
+            "pairedDelta": -0.0004500034265220165
+          },
+          "cycles": {
+            "installed": 47407.5,
+            "candidate": 39812.5,
+            "pairedDelta": -105.0
+          }
+        }
+      },
+      "32-single-literal/hot": {
+        "prepare": {
+          "ms": {
+            "installed": 0.007899994670879096,
+            "candidate": 0.007700000423938036,
+            "pairedDelta": 0.0
+          },
+          "cycles": {
+            "installed": 25340.0,
+            "candidate": 24920.0,
+            "pairedDelta": 192.5
+          }
+        },
+        "parse": {
+          "ms": {
+            "installed": 0.22375000116880983,
+            "candidate": 0.22554999304702505,
+            "pairedDelta": -0.001600004907231778
+          },
+          "cycles": {
+            "installed": 762807.5,
+            "candidate": 767567.5,
+            "pairedDelta": 1610.0
+          }
+        },
+        "import": {
+          "ms": {
+            "installed": 0.1919999995152466,
+            "candidate": 0.19090000569121912,
+            "pairedDelta": 0.00039999576983973384
+          },
+          "cycles": {
+            "installed": 650072.5,
+            "candidate": 643020.0,
+            "pairedDelta": 5267.5
+          }
+        },
+        "semantic": {
+          "ms": {
+            "installed": 0.6929000010131858,
+            "candidate": 0.7058499977574684,
+            "pairedDelta": 0.01375000283587724
+          },
+          "cycles": {
+            "installed": 2311540.0,
+            "candidate": 2369447.5,
+            "pairedDelta": 27107.5
+          }
+        },
+        "typedIndex": {
+          "ms": {
+            "installed": 0.3708000003825873,
+            "candidate": 0.37814999814145267,
+            "pairedDelta": 0.009749994205776602
+          },
+          "cycles": {
+            "installed": 1253105.0,
+            "candidate": 1282347.5,
+            "pairedDelta": 46917.5
+          }
+        },
+        "IR": {
+          "ms": {
+            "installed": 4.90709999576211,
+            "candidate": 4.705499995907303,
+            "pairedDelta": -0.14930000907042995
+          },
+          "cycles": {
+            "installed": 16387980.0,
+            "candidate": 15954452.5,
+            "pairedDelta": -459305.0
+          }
+        },
+        "tail": {
+          "ms": {
+            "installed": 0.011800002539530396,
+            "candidate": 0.012099990271963179,
+            "pairedDelta": 0.00039999576983973384
+          },
+          "cycles": {
+            "installed": 41527.5,
+            "candidate": 42507.5,
+            "pairedDelta": 1347.5
+          }
+        }
+      }
+    },
+    "runs": {
+      "exact-comparison": {
+        "queries": 960,
+        "failures": [
+          "32-imported-literal/cold/wireP50",
+          "32-imported-literal/first/wireP50",
+          "32-imported-literal/hot/wireP95"
+        ]
+      },
+      "native-phase-probe": {
+        "queries": 960,
+        "failures": [
+          "32-single-literal/hot/wireP95"
+        ]
+      }
+    }
+  }
+}
