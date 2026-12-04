@@ -1,0 +1,8 @@
+diff --git a/examples/extlibs/graphics/stb_truetype_c.c b/examples/extlibs/graphics/stb_truetype_c.c
+--- a/examples/extlibs/graphics/stb_truetype_c.c
++++ b/examples/extlibs/graphics/stb_truetype_c.c
+@@ -3,2 +3,2 @@
+-#include "../../extlibs/stb_truetype/include/stb_truetype_native.h"
+-#include "../../extlibs/stb_truetype/stb_truetype_native.c"
++#include "../../../extlibs/stb_truetype/include/stb_truetype_native.h"
++#include "../../../extlibs/stb_truetype/stb_truetype_native.c"

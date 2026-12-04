@@ -1,0 +1,383 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -39,0 +40 @@ Buffer alpha = glyph.pixels()</code></pre>
++    <p>文件加载直接接管 XRT 读取出的字体缓冲，不再整份复制。内存入口仍保存独立副本，调用方可在加载后复用输入；字体与字形释放后，像素副本仍可使用。</p>
+diff --git a/examples/mask_c.c b/examples/mask_c.c
+--- a/examples/mask_c.c
++++ b/examples/mask_c.c
+@@ -3,0 +4 @@
++#define XRT_MODULE_PATH
+@@ -11,0 +13 @@ static xbuffer* mask(const char* path,int* width,int* height)
++    void* file_font=xstbtt_load(path,0);
+@@ -15 +17,4 @@ static xbuffer* mask(const char* path,int* width,int* height)
+-    void* glyph=font ? xstbtt_font_bitmap(font,65,12.0) : NULL;
++    bool same=file_font && font && xstbtt_font_glyph(font,65)>0 &&
++        xstbtt_font_advance(file_font,65)==xstbtt_font_advance(font,65);
++    xstbtt_font_release(file_font);
++    void* glyph=same ? xstbtt_font_bitmap(font,65,12.0) : NULL;
+@@ -28,2 +33,5 @@ int main(int argc,char** argv)
+-    const char* path=argc>1 ? argv[1] : "release/extlibs/stb_truetype/test/assets/DejaVuSans-test.ttf";
+-    int width=0,height=0;xbuffer* pixels=mask(path,&width,&height);
++    str app=argc>1 ? NULL : xrtPathAppDir();
++    str bundled=app ? xrtPathJoin(app,"extlibs/stb_truetype/test/assets/DejaVuSans-test.ttf") : NULL;
++    cstr path=argc>1 ? argv[1] : bundled;
++    int width=0,height=0;xbuffer* pixels=path ? mask(path,&width,&height) : NULL;
++    xrtFree(bundled);xrtFree(app);
+diff --git a/examples/mask.xl b/examples/mask.xl
+--- a/examples/mask.xl
++++ b/examples/mask.xl
+@@ -3,0 +4 @@ func mask(string fontPath) as (int, int, Buffer)
++    auto fileFont = stb_truetype.load(fontPath)
+@@ -7,0 +9,2 @@ func mask(string fontPath) as (int, int, Buffer)
++    assert font.glyphIndex(65) > 0
++    assert fileFont.advance(65) == font.advance(65)
+@@ -13 +16 @@ func main(...) as int
+-    string fontPath = "release/extlibs/stb_truetype/test/assets/DejaVuSans-test.ttf"
++    string fontPath = path.join(path.appDir(), "extlibs/stb_truetype/test/assets/DejaVuSans-test.ttf")
+diff --git a/include/stb_truetype_native.h b/include/stb_truetype_native.h
+--- a/include/stb_truetype_native.h
++++ b/include/stb_truetype_native.h
+@@ -16,0 +17 @@ void* xstbtt_default_font_path(void);
++/* 文件入口直接持有读取缓冲；内存入口保有独立副本。 */
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,7 @@
++## 文件缓冲所有权
++
++`load(path)` 直接接管 XRT 读取出的字体缓冲，不再重复分配和复制完整文件。
++格式检查、字体对象分配或初始化失败会释放该缓冲并保留原错误。
++`loadBytes` 仍复制借用的调用方输入；成功的字体也不会依赖源文件继续存在。
++测试用同一份 8 MiB 字体验证峰值堆申请、预算拒绝、非法索引回滚及独立像素。
++
+@@ -28 +35 @@ Linux C 含 ASan/UBSan/泄漏检查；25 条实际生成 C 原型与公开头逐
+-正常解码所需的输入复制、像素副本都明确保留，不称为零拷贝。
++`loadBytes` 的输入复制与像素副本都明确保留，不称为零拷贝。
+@@ -62 +69 @@ println(glyph.width(), glyph.height(), glyph.xoff(), glyph.yoff())
+-`load(path, fontIndex=0)` 使用 XRT 读取 UTF-8 路径；
++`load(path, fontIndex=0)` 使用 XRT 读取 UTF-8 路径并接管文件数据；
+@@ -108 +115 @@ XLang 的字体加载和字形渲染把 XRT 内存错误转换为 `MemoryError`
+-- `powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/stb_truetype/test/check.ps1`：Windows 单入口门禁；默认构建运行边界和公开范例 AOT，最后验证两份私有构造器负例。`-SkipAot` 只跳过独立 EXE，不跳过访问安全门禁。
++- `powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/stb_truetype/test/check.ps1`：Windows 单入口门禁；默认构建运行边界和公开范例 AOT，最后验证两份私有构造器负例。`-SkipAot` 只跳过独立 EXE，不跳过访问安全门禁。
+@@ -117 +124 @@ XLang 的字体加载和字形渲染把 XRT 内存错误转换为 `MemoryError`
+-- `wsl bash release/extlibs/stb_truetype/test/check.sh` 可复跑 Linux 严格编译、
++- `wsl bash release/linux_x64/extlibs/stb_truetype/test/check.sh` 可复跑 Linux 严格编译、
+diff --git a/stb_truetype_native.c b/stb_truetype_native.c
+--- a/stb_truetype_native.c
++++ b/stb_truetype_native.c
+@@ -32 +31,0 @@ typedef struct xstbtt_font {
+-    size_t Size;
+@@ -169 +168,2 @@ done:
+-void* xstbtt_load_memory(void* Data, size_t Size, int Index)
++/* 文件缓冲已由 XRT 分配，直接接管；借用输入只在验证后复制一次。 */
++static xstbtt_font* xstbtt_load_buffer(const void* Data, size_t Size, int Index, bool Take)
+@@ -171,2 +171,2 @@ void* xstbtt_load_memory(void* Data, size_t Size, int Index)
+-    size_t Offset;
+-    xstbtt_font* Font;
++    bytes Owned = Take ? (bytes)Data : NULL;
++    xstbtt_font* Font = NULL;
+@@ -174 +174 @@ void* xstbtt_load_memory(void* Data, size_t Size, int Index)
+-    Offset = xstbtt_font_offset((const uint8_t*)Data, Size, Index);
++    size_t Offset = xstbtt_font_offset((const uint8_t*)Data, Size, Index);
+@@ -177 +177 @@ void* xstbtt_load_memory(void* Data, size_t Size, int Index)
+-        return NULL;
++        goto fail;
+@@ -182 +182 @@ void* xstbtt_load_memory(void* Data, size_t Size, int Index)
+-        return NULL;
++        goto fail;
+@@ -184,5 +184,7 @@ void* xstbtt_load_memory(void* Data, size_t Size, int Index)
+-    Font->Bytes = (bytes)xrtMalloc(Size);
+-    if (Font->Bytes == NULL) {
+-        xrtFree(Font);
+-        xstbtt_error(XERR_MEMORY, "could not copy font data");
+-        return NULL;
++    if (!Take) {
++        Owned = xrtMalloc(Size);
++        if (Owned == NULL) {
++            xstbtt_error(XERR_MEMORY, "could not copy font data");
++            goto fail;
++        }
++        memcpy(Owned, Data, Size);
+@@ -190,4 +192 @@ void* xstbtt_load_memory(void* Data, size_t Size, int Index)
+-    memcpy(Font->Bytes, Data, Size);
+-    if (!stbtt_InitFont(&Font->Info, Font->Bytes, (int)Offset)) {
+-        xrtFree(Font->Bytes);
+-        xrtFree(Font);
++    if (!stbtt_InitFont(&Font->Info, Owned, (int)Offset)) {
+@@ -195 +194 @@ void* xstbtt_load_memory(void* Data, size_t Size, int Index)
+-        return NULL;
++        goto fail;
+@@ -197 +196 @@ void* xstbtt_load_memory(void* Data, size_t Size, int Index)
+-    Font->Size = Size;
++    Font->Bytes = Owned;
+@@ -198,0 +198,9 @@ void* xstbtt_load_memory(void* Data, size_t Size, int Index)
++fail:
++    xrtFree(Owned);
++    xrtFree(Font);
++    return NULL;
++}
++
++void* xstbtt_load_memory(void* Data, size_t Size, int Index)
++{
++    return xstbtt_load_buffer(Data, Size, Index, false);
+@@ -205 +212,0 @@ void* xstbtt_load(const char* Path, int Index)
+-    void* Font;
+@@ -217,3 +224 @@ void* xstbtt_load(const char* Path, int Index)
+-    Font = xstbtt_load_memory(Data, Size, Index);
+-    xrtFree(Data);
+-    return Font;
++    return xstbtt_load_buffer(Data, Size, Index, true);
+diff --git a/test/allocations.xl b/test/allocations.xl
+--- a/test/allocations.xl
++++ b/test/allocations.xl
+@@ -8 +8,2 @@ func main(...) as int
+-    string fontPath = "release/extlibs/stb_truetype/test/assets/DejaVuSans-test.ttf"
++    string fontPath = path.join(path.appDir(), "extlibs/stb_truetype/test/assets/DejaVuSans-test.ttf")
++    if arg.length > 1 then fontPath = string(arg[1]) end
+diff --git a/test/api_surface.xl b/test/api_surface.xl
+--- a/test/api_surface.xl
++++ b/test/api_surface.xl
+@@ -4 +4,2 @@ func main(...) as int
+-    string path = "release/extlibs/stb_truetype/test/assets/DejaVuSans-test.ttf"
++    string fontPath = path.join(path.appDir(), "extlibs/stb_truetype/test/assets/DejaVuSans-test.ttf")
++    if arg.length > 1 then fontPath = string(arg[1]) end
+@@ -9,2 +10,2 @@ func main(...) as int
+-    Buffer encoded = Buffer(file.readBytes(path))
+-    auto fromFile = stb_truetype.load(path)
++    Buffer encoded = Buffer(file.readBytes(fontPath))
++    auto fromFile = stb_truetype.load(fontPath)
+diff --git a/test/boundaries.xl b/test/boundaries.xl
+--- a/test/boundaries.xl
++++ b/test/boundaries.xl
+@@ -4 +4,2 @@ func main(...) as int
+-    string fontPath = "release/extlibs/stb_truetype/test/assets/DejaVuSans-test.ttf"
++    string fontPath = path.join(path.appDir(), "extlibs/stb_truetype/test/assets/DejaVuSans-test.ttf")
++    if arg.length > 1 then fontPath = string(arg[1]) end
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4 +4 @@ $ErrorActionPreference='Stop'
+-$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -7 +7 @@ $gcc=(Get-Command gcc -CommandType Application -ErrorAction Stop|Select-Object -
+-$pkg='release/extlibs/stb_truetype';$xl=Join-Path $root 'release/xl.exe';$cc1=''
++$pkg='release/win_x64/extlibs/stb_truetype';$xl=Join-Path $root 'release/win_x64/xl.exe';$cc1=''
+@@ -11 +11 @@ $temporary=Join-Path $work 'temp';[IO.Directory]::CreateDirectory($temporary)|Ou
+-$environment=@{TEMP=$temporary;TMP=$temporary;XLANG_PACKAGE_PATH=(Join-Path $root 'release/extlibs')}
++$environment=@{TEMP=$temporary;TMP=$temporary;XLANG_PACKAGE_PATH=(Join-Path $root 'release/win_x64/extlibs')}
+@@ -16,3 +16,3 @@ function Inputs {
+-    Get-ChildItem (Join-Path $root $pkg),(Join-Path $root 'release/include') -Recurse -File|ForEach-Object FullName
+-    @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1',
+-        'test/cases/extlib_stb_truetype.xl','release/examples/extlibs/stb_truetype.xl','release/examples/extlibs/stb_truetype_c.c')|ForEach-Object {Join-Path $root $_}
++    Get-ChildItem (Join-Path $root $pkg),(Join-Path $root 'release/win_x64/include') -Recurse -File|ForEach-Object FullName
++    @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1',
++        'test/cases/extlib_stb_truetype.xl','release/win_x64/examples/extlibs/graphics/stb_truetype.xl','release/win_x64/examples/extlibs/graphics/stb_truetype_c.c')|ForEach-Object {Join-Path $root $_}
+@@ -44,2 +44,3 @@ try{
+-    foreach($name in @('test_stb_truetype','discovery_contract_c')){
+-        $binary=Join-Path $work "$name.exe";$objects=if($name -eq 'test_stb_truetype'){@($native,$runtime)}else{@($runtime)}
++    $font=Join-Path $root "$pkg/test/assets/DejaVuSans-test.ttf"
++    foreach($name in @('test_stb_truetype','discovery_contract_c','file_ownership_c')){
++        $binary=Join-Path $work "$name.exe";$objects=if($name -eq 'discovery_contract_c'){@($runtime)}else{@($native,$runtime)}
+@@ -47,3 +48,6 @@ try{
+-        $normal=Run "$name-GCC" $binary @()
+-        if($name -eq 'discovery_contract_c'){
+-            if((Run "$name-TCC" $xl @('run',"$pkg/test/$name.c")) -cne $normal){throw 'Discovery GCC/TCC mismatch'}
++        $normal=Run "$name-GCC" $binary @($font)
++        if($name -eq 'file_ownership_c' -and !$normal.Contains('ownership and independent pixels: PASS')){throw 'Missing file budget check'}
++        if($name -ne 'test_stb_truetype'){
++            $jit=Run "$name-TCC" $xl @('run',"$pkg/test/$name.c",'--',$font)
++            if($name -eq 'discovery_contract_c' -and $jit -cne $normal){throw 'Discovery GCC/TCC mismatch'}
++            if($name -eq 'file_ownership_c' -and !$jit.Contains('ownership and independent pixels: PASS')){throw 'Missing JIT file budget check'}
+@@ -52 +56,3 @@ try{
+-                if((Run "$name-AOT" $binary @()) -cne $normal){throw 'Discovery GCC/AOT mismatch'}
++                $aot=Run "$name-AOT" $binary @($font)
++                if($name -eq 'discovery_contract_c' -and $aot -cne $normal){throw 'Discovery GCC/AOT mismatch'}
++                if($name -eq 'file_ownership_c' -and !$aot.Contains('ownership and independent pixels: PASS')){throw 'Missing AOT file budget check'}
+@@ -56 +61,0 @@ try{
+-    $font=Join-Path $root "$pkg/test/assets/DejaVuSans-test.ttf"
+@@ -58 +63 @@ try{
+-    $null=Run 'old C example compile' $gcc ($flags+@('release/examples/extlibs/stb_truetype_c.c',$runtime,'-lm','-o',$example))
++    $null=Run 'old C example compile' $gcc ($flags+@('release/win_x64/examples/extlibs/graphics/stb_truetype_c.c',$runtime,'-lm','-o',$example))
+@@ -60,2 +65,2 @@ try{
+-    if((Run 'old C direct' $xl @('run','release/examples/extlibs/stb_truetype_c.c','--',$font)) -cne $normal){throw 'Old C direct mismatch'}
+-    if((Run 'old XL example' $xl @('run','release/examples/extlibs/stb_truetype.xl','--',$font)) -cne $normal){throw 'Old XL example mismatch'}
++    if((Run 'old C direct' $xl @('run','release/win_x64/examples/extlibs/graphics/stb_truetype_c.c','--',$font)) -cne $normal){throw 'Old C direct mismatch'}
++    if((Run 'old XL example' $xl @('run','release/win_x64/examples/extlibs/graphics/stb_truetype.xl','--',$font)) -cne $normal){throw 'Old XL example mismatch'}
+@@ -67 +72 @@ try{
+-        $name=[IO.Path]::GetFileNameWithoutExtension($source);$text=Run "$name-JIT" $xl @('run',$source)
++        $name=[IO.Path]::GetFileNameWithoutExtension($source);$text=Run "$name-JIT" $xl @('run',$source,'--',$font)
+@@ -71 +76 @@ try{
+-            if((Run "$name-AOT" $binary @()) -cne $text){throw "$name JIT/AOT mismatch"}
++            if((Run "$name-AOT" $binary @($font)) -cne $text){throw "$name JIT/AOT mismatch"}
+@@ -75 +80 @@ try{
+-        foreach($source in @('release/examples/extlibs/stb_truetype_c.c','release/examples/extlibs/stb_truetype.xl',"$pkg/examples/mask_c.c")){
++        foreach($source in @('release/win_x64/examples/extlibs/graphics/stb_truetype_c.c','release/win_x64/examples/extlibs/graphics/stb_truetype.xl',"$pkg/examples/mask_c.c")){
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -3 +3 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -6 +6,3 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-stbtt-XXXXXXXX")
+-pkg=release/extlibs/stb_truetype;cc=${CC:-gcc};cc_path=$(command -v "$cc");cc1=$("$cc" -print-prog-name=cc1)
++pkg=release/linux_x64/extlibs/stb_truetype;cc=${CC:-gcc};cc_path=$(command -v "$cc");cc1=$("$cc" -print-prog-name=cc1)
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++font="$root/$pkg/test/assets/DejaVuSans-test.ttf"
+@@ -8,3 +10,3 @@ inputs() {
+-    find "$pkg" release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_stb_truetype.xl release/examples/extlibs/stb_truetype.xl release/examples/extlibs/stb_truetype_c.c "$cc_path" "$cc1" /usr/bin/bash
++    find "$pkg" release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_stb_truetype.xl release/linux_x64/examples/extlibs/graphics/stb_truetype.xl release/linux_x64/examples/extlibs/graphics/stb_truetype_c.c "$cc_path" "$cc1" /usr/bin/bash
+@@ -38 +40 @@ run core-compile 0 "$cc" "${flags[@]}" "$pkg/test/test_stb_truetype.c" "$work/na
+-run core 0 "$work/core"
++run core 0 "$work/core" "$font"
+@@ -40,4 +42,4 @@ run discovery-compile 0 "$cc" "${flags[@]}" "$pkg/test/discovery_contract_c.c" "
+-run discovery-GCC 0 "$work/discovery"
+-run discovery-TCC 0 ./release/xl run "$pkg/test/discovery_contract_c.c"
+-run discovery-build 0 ./release/xl build "$pkg/test/discovery_contract_c.c" -o "$work/discovery.aot"
+-run discovery-AOT 0 "$work/discovery.aot"
++run discovery-GCC 0 "$work/discovery" "$font"
++run discovery-TCC 0 ./release/linux_x64/xl run "$pkg/test/discovery_contract_c.c" -- "$font"
++run discovery-build 0 ./release/linux_x64/xl build "$pkg/test/discovery_contract_c.c" -o "$work/discovery.aot"
++run discovery-AOT 0 "$work/discovery.aot" "$font"
+@@ -46,2 +48,7 @@ diff -u "$work/discovery-GCC.stdout" "$work/discovery-AOT.stdout"
+-font="$root/$pkg/test/assets/DejaVuSans-test.ttf"
+-run old-C-compile 0 "$cc" "${flags[@]}" release/examples/extlibs/stb_truetype_c.c "$work/runtime.o" -lm -ldl -o "$work/old-example"
++run ownership-compile 0 "$cc" "${flags[@]}" "$pkg/test/file_ownership_c.c" "$work/native.o" "$work/runtime.o" -lm -ldl -o "$work/ownership"
++run ownership-GCC 0 "$work/ownership" "$font"
++run ownership-TCC 0 ./release/linux_x64/xl run "$pkg/test/file_ownership_c.c" -- "$font"
++run ownership-build 0 ./release/linux_x64/xl build "$pkg/test/file_ownership_c.c" -o "$work/ownership.aot"
++run ownership-AOT 0 "$work/ownership.aot" "$font"
++for engine in GCC TCC AOT;do grep -Fxq 'stb_truetype file ownership and independent pixels: PASS' "$work/ownership-$engine.stdout";done
++run old-C-compile 0 "$cc" "${flags[@]}" release/linux_x64/examples/extlibs/graphics/stb_truetype_c.c "$work/runtime.o" -lm -ldl -o "$work/old-example"
+@@ -49,2 +56,2 @@ run old-C-GCC 0 "$work/old-example" "$font"
+-run old-C-TCC 0 ./release/xl run release/examples/extlibs/stb_truetype_c.c -- "$font"
+-run old-XL-JIT 0 ./release/xl run release/examples/extlibs/stb_truetype.xl -- "$font"
++run old-C-TCC 0 ./release/linux_x64/xl run release/linux_x64/examples/extlibs/graphics/stb_truetype_c.c -- "$font"
++run old-XL-JIT 0 ./release/linux_x64/xl run release/linux_x64/examples/extlibs/graphics/stb_truetype.xl -- "$font"
+@@ -54 +61 @@ run mask-GCC 0 "$work/mask" "$font"
+-run mask-TCC 0 ./release/xl run "$pkg/examples/mask_c.c" -- "$font"
++run mask-TCC 0 ./release/linux_x64/xl run "$pkg/examples/mask_c.c" -- "$font"
+@@ -58,3 +65,3 @@ for source in test/cases/extlib_stb_truetype.xl "$pkg/test/boundaries.xl" "$pkg/
+-    run "$name-JIT" 0 ./release/xl run "$source"
+-    run "$name-build" 0 ./release/xl build "$source" -o "$work/$name.aot"
+-    run "$name-AOT" 0 "$work/$name.aot"
++    run "$name-JIT" 0 ./release/linux_x64/xl run "$source" -- "$font"
++    run "$name-build" 0 ./release/linux_x64/xl build "$source" -o "$work/$name.aot"
++    run "$name-AOT" 0 "$work/$name.aot" "$font"
+@@ -64 +71 @@ done
+-for source in release/examples/extlibs/stb_truetype_c.c release/examples/extlibs/stb_truetype.xl "$pkg/examples/mask_c.c";do
++for source in release/linux_x64/examples/extlibs/graphics/stb_truetype_c.c release/linux_x64/examples/extlibs/graphics/stb_truetype.xl "$pkg/examples/mask_c.c";do
+@@ -66 +73 @@ for source in release/examples/extlibs/stb_truetype_c.c release/examples/extlibs
+-    run "$name-build" 0 ./release/xl build "$source" -o "$work/$name.aot"
++    run "$name-build" 0 ./release/linux_x64/xl build "$source" -o "$work/$name.aot"
+@@ -70 +77 @@ done
+-run cgen 0 ./release/xl cgen "$pkg/test/api_surface.xl" --emit "$work/module.c"
++run cgen 0 ./release/linux_x64/xl cgen "$pkg/test/api_surface.xl" --emit "$work/module.c"
+@@ -79 +86 @@ run wrong-return-control 1 "$cc" "${flags[@]}" -fsyntax-only "$work/bad-abi.c"
+-run private-method 1 ./release/xl check "$pkg/test/private_bitmap_negative.xl"
++run private-method 1 ./release/linux_x64/xl check "$pkg/test/private_bitmap_negative.xl"
+@@ -84 +91 @@ for type in font bitmap;do
+-    run "private-$type-constructor" 1 ./release/xl check "$pkg/test/private_${type}_constructor_negative.xl" || issues=$((issues+1))
++    run "private-$type-constructor" 1 ./release/linux_x64/xl check "$pkg/test/private_${type}_constructor_negative.xl" || issues=$((issues+1))
+diff --git a/test/discovery_contract_c.c b/test/discovery_contract_c.c
+--- a/test/discovery_contract_c.c
++++ b/test/discovery_contract_c.c
+@@ -167 +167 @@ static void real_allocations(void)
+-int main(void)
++int main(int argc, char** argv)
+@@ -168,0 +169 @@ int main(void)
++    if (argc != 2) return 2;
+@@ -173 +174 @@ int main(void)
+-    size_t size=0;bytes data=xrtFileReadAllLimit("release/extlibs/stb_truetype/test/assets/DejaVuSans-test.ttf",32u*1024u*1024u,&size);
++    size_t size=0;bytes data=xrtFileReadAllLimit(argv[1],32u*1024u*1024u,&size);
+diff --git a/test/file_ownership_c.c b/test/file_ownership_c.c
+new file mode 100644
+--- /dev/null
++++ b/test/file_ownership_c.c
+@@ -0,0 +1,71 @@
++/* 测量路径加载的实际 XRT 活动堆；内存入口仍须保有独立副本。 */
++#define XRT_MODULE_ALL
++#include "xrt.h"
++#include "../include/stb_truetype_native.h"
++#include <stdio.h>
++#include <string.h>
++
++enum {FONT_BYTES = 8u*1024u*1024u, SINGLE_LIMIT = FONT_BYTES+64u*1024u};
++
++static bool inspect_file(cstr path, const char* label, size_t limit, int index, xerrkind expected)
++{
++    xallocationbudget* budget = NULL;
++    xallocationscope scope = {0};
++    xallocationbudgetinfo info = {.Size=sizeof(info)};
++    if (!xrtAllocationBudgetCreate(limit,&budget)) return false;
++    if (!xrtAllocationBudgetEnter(budget,&scope)) { xrtAllocationBudgetFree(budget); return false; }
++    void* font = xstbtt_load(path,index);
++    xerrkind actual = xrtErrorKind(xrtGetError());
++    bool ok = actual == expected && (expected == XERR_NONE ? font != NULL &&
++        xstbtt_font_glyph(font,'A') > 0 && xstbtt_font_advance(font,'A') > 0 : font == NULL);
++    xstbtt_font_release(font);
++    xrtClearError();
++    bool left = xrtAllocationBudgetLeave(&scope);
++    bool stats = xrtAllocationBudgetInfo(budget,&info);
++    printf("%s result=%s peak=%u rejections=%u\n",label,ok?"ok":"failed",
++        (unsigned)info.PeakBytes,(unsigned)info.Rejections);
++    xrtAllocationBudgetFree(budget);
++    return ok && left && stats && info.LiveBytes == 0 && info.LiveCount == 0 &&
++        (expected == XERR_MEMORY ? info.Rejections != 0 : info.Rejections == 0);
++}
++
++int main(int argc,char** argv)
++{
++    if (argc != 2) return 2;
++    size_t size = 0;
++    bytes source = xrtFileReadAllLimit(argv[1],FONT_BYTES,&size);
++    str dir = xrtDirTemp(NULL,"stbtt-adopt-",NULL);
++    str path = dir != NULL ? xrtPathJoin(dir,"font-fixture.ttf") : NULL;
++    bool ready = source != NULL && size < FONT_BYTES && path != NULL &&
++        xrtFileWriteAll(path,(xbytesview){source,size}) && xrtFileSetSize(path,FONT_BYTES);
++    bool ok = ready;
++    if (ready) {
++        ok = inspect_file(path,"wide",2u*FONT_BYTES+64u*1024u,0,XERR_NONE);
++        ok = inspect_file(path,"single",SINGLE_LIMIT,0,XERR_NONE) && ok;
++        ok = inspect_file(path,"invalid-index",SINGLE_LIMIT,1,XERR_VALUE) && ok;
++        ok = inspect_file(path,"small-budget",65536u,0,XERR_MEMORY) && ok;
++        void* file = xstbtt_load(path,0);
++        void* memory = xstbtt_load_memory(source,size,0);
++        /* 删除原文件并覆盖调用方缓冲，两个字体仍可独立使用。 */
++        bool removed = xrtFileDelete(path);
++        if (removed) { xrtFree(path); path = NULL; }
++        memset(source,0,size);
++        void* a = file != NULL ? xstbtt_font_bitmap(file,'A',24.0) : NULL;
++        void* b = memory != NULL ? xstbtt_font_bitmap(memory,'A',24.0) : NULL;
++        size_t maskSize = xstbtt_bitmap_size(a);
++        ok = removed && a != NULL && b != NULL && maskSize > 0 &&
++            maskSize == xstbtt_bitmap_size(b) &&
++            memcmp(xstbtt_bitmap_data(a),xstbtt_bitmap_data(b),maskSize) == 0 && ok;
++        xstbtt_bitmap_release(a); xstbtt_bitmap_release(b);
++        xstbtt_font_release(file); xstbtt_font_release(memory);
++    }
++    if (path != NULL) (void)xrtFileDelete(path);
++    if (dir != NULL) (void)xrtDirRemove(dir);
++    xrtFree(path); xrtFree(dir); xrtFree(source);
++    if (ok) puts("stb_truetype file ownership and independent pixels: PASS");
++    return ok ? 0 : 1;
++}
++
++#ifdef __TINYC__
++#include "../stb_truetype_native.c"
++#endif
+diff --git a/test/test_stb_truetype.c b/test/test_stb_truetype.c
+--- a/test/test_stb_truetype.c
++++ b/test/test_stb_truetype.c
+@@ -17 +17 @@
+-int main(void)
++int main(int argc, char** argv)
+@@ -18,0 +19 @@ int main(void)
++    if (argc != 2) return 2;
+@@ -23 +24 @@ int main(void)
+-    cstr Path = "release/extlibs/stb_truetype/test/assets/DejaVuSans-test.ttf";
++    cstr Path = argv[1];

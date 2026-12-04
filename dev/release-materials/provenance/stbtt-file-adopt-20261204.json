@@ -1,0 +1,135 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "stb_truetype",
+  "status": "M",
+  "contract": "Adopt the XRT file buffer once; borrowed-memory input still copies after validation. Error cleanup, font/glyph lifetimes, API/ABI and vendor unchanged.",
+  "allocationProbe": {
+    "fixtureBytes": 8388608,
+    "windowsOldRequestedHeapPeak": 16777393,
+    "old": {
+      "path": "F:/xlang-validation/stbtt-file-adopt-20261204/windows-red.json",
+      "bytes": 295,
+      "sha256": "dc46b74a16bc8beeb743372eb83e77a4d50cbb1c7518a543ddad6d2006d4ecf4"
+    },
+    "windowsNewRequestedHeapPeak": 8388777,
+    "new": {
+      "path": "F:/xlang-validation/stbtt-file-adopt-20261204/windows-green.json",
+      "bytes": 350,
+      "sha256": "498bb08c93e11fa015fc369bd085cb0bcd414bf731af6d73110b20643f3f2543"
+    }
+  },
+  "windows": {
+    "matched": 48,
+    "total": 50,
+    "gate": {
+      "path": "F:\\xlang-validation\\stbtt-file-adopt-20261204\\gate\\build\\test\\stbtt_guard_664624c0cfe84753a1122234781e4e75.json",
+      "bytes": 42677,
+      "sha256": "e6f807424669370a2d108113b33aea1e5e40c4d89c24d5ebeb227519cc587073"
+    },
+    "installedSmoke": [
+      {
+        "exitCode": 0,
+        "output": "glyph A mask\n..+#+..\n..+#+..\n..#+#+.\n.+#.#+.\n.#+.+#.\n+#####+\n+#+++#+\n#+...+#\nindependent snapshot: true",
+        "path": "extlibs/stb_truetype/examples/mask.xl"
+      },
+      {
+        "exitCode": 0,
+        "output": "glyph A mask\n..+#+..\n..+#+..\n..#+#+.\n.+#.#+.\n.#+.+#.\n+#####+\n+#+++#+\n#+...+#\nindependent snapshot: true",
+        "path": "extlibs/stb_truetype/examples/mask_c.c"
+      }
+    ],
+    "runtime": {
+      "release/win_x64/xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "release/win_x64/xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "release/win_x64/xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "lib/xrt/xrt.h": "4947fa622f8932488dc1c6d15da153af7650f801ac6f1e0780814128fa94005e",
+      "lib/xruntime/xruntime.h": "e202ffb9e81b6a43271aaf149a6c088a24858bcddd295d720957cf84b7eb98e7"
+    },
+    "ordinaryAot": 10
+  },
+  "linux": {
+    "matched": 47,
+    "phases": {
+      "path": "F:/xlang-validation/stbtt-file-adopt-20261204/phases.tsv",
+      "bytes": 923,
+      "sha256": "15cdd18ee14d4a22ada15b90baf9a4b7f5362f1aa2aaf3bc95441b9ac70e151c"
+    },
+    "installed": false,
+    "ordinaryAot": 10,
+    "trace": {
+      "path": "F:/xlang-validation/stbtt-file-adopt-20261204/linux-full.trace",
+      "bytes": 64240,
+      "sha256": "548276437c87783f1d1b9cd93d53129d0c6e12704d196d435208df02d2fd596c"
+    },
+    "total": 49,
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ],
+    "inputs": {
+      "path": "F:/xlang-validation/stbtt-file-adopt-20261204/inputs.before.sha256",
+      "bytes": 5155,
+      "sha256": "efd874b68e65e5b934e46d81fc411de71ffacb8631fafe73b28c0ad861b8b54d"
+    },
+    "gate": {
+      "path": "F:/xlang-validation/stbtt-file-adopt-20261204/linux-full.stdout",
+      "bytes": 4173,
+      "sha256": "029a72d91b6d834db6fccec64c3f507d7ef2a0e7df198099ad5e17d3279235ce"
+    }
+  },
+  "blocker": {
+    "negativeExecuted": false,
+    "detail": "dev/extlib_blockers/stb_truetype_private_handle_constructor.md",
+    "id": "M3",
+    "preservedWindowsAndLinux": [
+      "Font(point)",
+      "Bitmap(point)"
+    ]
+  },
+  "baseline": {
+    "path": "F:/xlang-validation/stbtt-file-adopt-20261204/baseline-tree-ffb3ff1a.txt",
+    "bytes": 2321,
+    "sha256": "e4c10dd2da521e6d27fcf834307505165405a20249759bc0ebd635ddec6a294d"
+  },
+  "sourceArchive": {
+    "path": "F:/xlang-validation/stbtt-file-adopt-20261204/stbtt-source-ffb3ff1a.zip",
+    "bytes": 91804,
+    "sha256": "0f7b69d9c4b23cf51121a1f1d0b0ad04710469bf4171f45e8034d6cf4bc687d8"
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/stbtt-file-adopt-20261204/site/extlibs/stb_truetype.html",
+    "bytes": 4052,
+    "sha256": "835b7346d97b9b9cae9784b743989e1a6ddce9b2e8c8ef11a6f38bd9ec602073"
+  },
+  "vendorSha256": "acd3e8aa0333f3f10c347f587f0fe42310a392e58b250d461078dded5d9b9295",
+  "packagePatch": {
+    "sha256": "496bf828afa90a07a386037c9a52b92c425860ddbe62a9b69d62a2dd319d3d81",
+    "paths": [
+      "docs/site.html",
+      "examples/mask_c.c",
+      "examples/mask.xl",
+      "include/stb_truetype_native.h",
+      "README.md",
+      "stb_truetype_native.c",
+      "test/allocations.xl",
+      "test/api_surface.xl",
+      "test/boundaries.xl",
+      "test/check.ps1",
+      "test/check.sh",
+      "test/discovery_contract_c.c",
+      "test/file_ownership_c.c",
+      "test/test_stb_truetype.c"
+    ],
+    "verifiedReplay": true,
+    "path": "dev/extlibs/stb_truetype/file-adopt-20261204/package.patch"
+  },
+  "examplePatch": {
+    "sha256": "eed529d604afe053a4b50ffa4f852cde82d56eab9eb1926a77f8f9682b7a06a1",
+    "verifiedReplay": true,
+    "path": "dev/extlibs/stb_truetype/file-adopt-20261204/central-example.patch"
+  },
+  "windowsInstalled": "release/win_x64/extlibs/stb_truetype",
+  "externalPublicationPerformed": false
+}
