@@ -1,0 +1,137 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "ini",
+  "status": "R",
+  "scope": "Borrow counted memory for the duration of parsing, keep the result owned, and grow comment storage only when needed",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "allocationProbe": {
+    "inputBytes": 4194304,
+    "beforeAllocations": 20,
+    "beforeReallocations": 9,
+    "afterAllocations": 6,
+    "afterReallocations": 0,
+    "scope": "same Windows standalone C workload, one small key/value plus trailing spaces; excludes caller buffers",
+    "beforePeakXrtBytes": 7582906,
+    "afterPeakXrtBytes": 947
+  },
+  "windows": {
+    "gate": {
+      "path": "F:\\xlang-validation\\ini-memory-input-20261204\\windows-gate\\ini_guard_9d71fa00889e409699a7eecce117e606.report.json",
+      "bytes": 84053,
+      "sha256": "326b8372f44038b05c1719c686e04021d4c868619156d7a158a37edbecef03be"
+    },
+    "checks": 109,
+    "installedProfiles": [
+      {
+        "status": "pass",
+        "exitCode": 0,
+        "stdout": "http://localhost:9090\r\nhello\r\nworld\r\nready\r\nunchanged\r\n9090\r\ntrue\r\n",
+        "stderr": "",
+        "elapsedMs": 195
+      },
+      {
+        "status": "pass",
+        "exitCode": 0,
+        "stdout": "http://localhost:9090\nhello\nworld\nready\nunchanged\n9090\ntrue\n",
+        "stderr": "",
+        "elapsedMs": 567
+      }
+    ]
+  },
+  "linux": {
+    "gate": {
+      "path": "F:/xlang-validation/ini-memory-input-20261204/linux-gate.log",
+      "bytes": 2882,
+      "sha256": "7cc47dbfff09e19c04b1b2485dc76c3bd3d99fe0d1df135fa5cca409c2d9df89"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/ini-memory-input-20261204/inputs.before.sha256",
+      "bytes": 6436,
+      "sha256": "e3f607b8efa3bf12ee7af26bdd3e0eb4025b4aa084a6b132cb68ac7a00e37877"
+    },
+    "installedBytes": "exactly matched the verified native WSL package"
+  },
+  "probes": [
+    {
+      "path": "F:/xlang-validation/ini-memory-input-20261204/old/windows-c-jit.log",
+      "bytes": 264,
+      "sha256": "9c6114f717fa09b83b237c8eacec2c9bca831b5441196dfe89ecdebc103b292d"
+    },
+    {
+      "path": "F:/xlang-validation/ini-memory-input-20261204/old/windows-c-aot.log",
+      "bytes": 264,
+      "sha256": "ea717ddaf534f0409be3931fa6770269205d9269dcbe6c705b38e5bf12157c15"
+    },
+    {
+      "path": "F:/xlang-validation/ini-memory-input-20261204/windows-c-jit.log",
+      "bytes": 210,
+      "sha256": "88350a236cb796b697b0fa5c60f9442ce59bf0f80f9b9ba1eadce2824b45b953"
+    },
+    {
+      "path": "F:/xlang-validation/ini-memory-input-20261204/windows-c-aot.log",
+      "bytes": 209,
+      "sha256": "d66f44e78980337e47dcc47a7bc48c3527271e336e71fdd826adc690d3e11bd5"
+    },
+    {
+      "path": "F:/xlang-validation/ini-memory-input-20261204/linux-c-aot.log",
+      "bytes": 205,
+      "sha256": "e43762a651c547723ed1c6f533b4a76c5d322b7f5e591c09b19a3cafc23dd6e0"
+    }
+  ],
+  "remainingRisks": [
+    "Historical GCC internal error and WSL interruption remain unattributed",
+    "Generic owned string boxing and return copies are unchanged"
+  ],
+  "patch": {
+    "path": "dev\\extlibs\\ini\\memory-input-20261204\\package.patch",
+    "sha256": "e3eca8217d6d11263c8f675b4f1f2a4823b7ef7b3c7e015ee0f8b6ba33920b78"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/ini-memory-input-20261204/ini-source-352d814c.zip",
+    "bytes": 100521,
+    "sha256": "cf2e5bc93466e2404b696fd256a91e822fa47e8ad51c503fe9d3287af83bd57a"
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/ini-memory-input-20261204/site-352d814c/extlibs/ini.html",
+    "bytes": 15290,
+    "sha256": "07030a06228516ba0618a9e99bdfa33b2a8b92befe8d39078b50fe31d88d3881"
+  },
+  "changes": [
+    {
+      "path": "docs/site.html",
+      "sha256": "07030a06228516ba0618a9e99bdfa33b2a8b92befe8d39078b50fe31d88d3881"
+    },
+    {
+      "path": "examples/profiles_c.c",
+      "sha256": "d0e6fb3eba3db460dedc0da6da8bd0393cc305dbde43aff89bdc79395951c778"
+    },
+    {
+      "path": "examples/profiles.xl",
+      "sha256": "d11a4bc25ed7c0c2efcccc7ad535c22642c7a8251dc689a6ea84354c5a870694"
+    },
+    {
+      "path": "include/xrt_ini.h",
+      "sha256": "7762a60101ff382b24845582eac934e0405ca3824d474459f9d3aa927ef7b1f3"
+    },
+    {
+      "path": "README.md",
+      "sha256": "55ac54cec71adbd79a36a29097bf7e62ff69f4ba24e88ff6938f7ba0583eb274"
+    },
+    {
+      "path": "test/test_ini.c",
+      "sha256": "67976bc64d3993597fc4aaba68663c4de791fd0cfccb88f50209fd02573f6fda"
+    },
+    {
+      "path": "xrt_ini_parser.c",
+      "sha256": "baf2fceaefb57e6fc0455577c958d512cbfbd8b43e89c973f70d458e20cbbec4"
+    }
+  ]
+}

@@ -1,0 +1,283 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -56 +56 @@ println(config.stringify())</code></pre>
+-    <p>可设置大小写敏感、重复键检查、插值和资源限额。<code>${key}</code>、<code>${section.key}</code> 在启用插值时生效。<code>parse(string)</code> 直接传入 UTF-8 数据及字节长度，不另建 XLang Buffer 副本；原生读取器在复制正文前检查输入限额并拒绝内嵌 NUL。<code>set()</code> 可以保留内存值；写出时若值有首尾空白、尾随换行或注释形态的续行等无法无损表示的内容，C 端报 <code>FORMAT</code>，XLang 抛 <code>ConfigError</code>。全局节先于具名节写出。C 端包含 <code>extlibs/ini/include/xrt_ini.h</code>，解析结果由 <code>xrtIniDestroy</code> 释放；<code>xrtIniGet</code> 的结果由调用方用 <code>xrtFree</code> 释放。C 选项须先初始化，顶层与内嵌资源限额的版本和结构长度均会校验，失配报 <code>ARGUMENT</code>。拥有型 Reader/Writer 在退出时关闭，对象与 XRT 错误槽同时保留已有首因；正文成功但关闭失败时区分 <code>MEMORY</code>/<code>IO</code>，借用型流由调用方关闭。</p>
++    <p>可设置大小写敏感、重复键检查、插值和资源限额。<code>${key}</code>、<code>${section.key}</code> 在启用插值时生效。<code>parse(string)</code> 和 <code>xrtIniParseMemory</code> 在检查字节限额后直接解析传入的 UTF-8 字节，不复制整份原文，不接受内嵌 NUL。返回的配置拥有键值和保留的注释；调用方可以立即复用或释放输入。<code>set()</code> 可以保留内存值；写出时若值有首尾空白、尾随换行或注释形态的续行等无法无损表示的内容，C 端报 <code>FORMAT</code>，XLang 抛 <code>ConfigError</code>。全局节先于具名节写出。C 端包含 <code>extlibs/ini/include/xrt_ini.h</code>，解析结果由 <code>xrtIniDestroy</code> 释放；<code>xrtIniGet</code> 的结果由调用方用 <code>xrtFree</code> 释放。C 选项须先初始化，顶层与内嵌资源限额的版本和结构长度均会校验，失配报 <code>ARGUMENT</code>。拥有型 Reader/Writer 在退出时关闭，对象与 XRT 错误槽同时保留已有首因；正文成功但关闭失败时区分 <code>MEMORY</code>/<code>IO</code>，借用型流由调用方关闭。</p>
+diff --git a/examples/profiles_c.c b/examples/profiles_c.c
+--- a/examples/profiles_c.c
++++ b/examples/profiles_c.c
+@@ -10 +10 @@ int main(void)
+-    const char source[] = "# deployment profile\nscheme=http\n[service]\nhost=localhost\nport=8080\nactive=yes\nenabled=${active}\n"
++    char source[] = "# deployment profile\nscheme=http\n[service]\nhost=localhost\nport=8080\nactive=yes\nenabled=${active}\n"
+@@ -17,0 +18,2 @@ int main(void)
++    /* 解析已结束，调用者可立即复用输入缓冲。 */
++    memset(source, 0, sizeof(source));
+diff --git a/examples/profiles.xl b/examples/profiles.xl
+--- a/examples/profiles.xl
++++ b/examples/profiles.xl
+@@ -6,0 +7 @@ func main(...) as int
++    source = ""  // 解析结束后，配置不再依赖输入文本。
+diff --git a/include/xrt_ini.h b/include/xrt_ini.h
+--- a/include/xrt_ini.h
++++ b/include/xrt_ini.h
+@@ -65,0 +66 @@ XRT_API xrtiniconfig* xrtIniParse(xreader* pReader, bool bTakeOwnership,
++/* 直接读取计长字节，不要求 NUL 结尾；返回的配置不借用输入。 */
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -397,0 +398,4 @@ OptionsInit 将倍率置零，显式设置这些字段会返回 `XRT_INI_ERROR_A
++内存入口 `xrtIniParseMemory` 直接解析传入的字节范围，不要求 NUL 结尾，
++也不再复制整份原文；先检查输入字节预算，再校验 UTF-8 和解析。
++配置仍拥有自己的名字、值和需保留的注释，解析返回后可释放或复用输入。
++两种 `profiles` 范例都在解析后立即丢弃原文；不含注释或空行的配置不会分配注释暂存缓冲。
+diff --git a/test/test_ini.c b/test/test_ini.c
+--- a/test/test_ini.c
++++ b/test/test_ini.c
+@@ -1240,0 +1241,71 @@ done:
++/* 只增加同一行的可裁剪空白：模型大小和分配次数不应随输入长度改变。 */
++static int testMemoryInputView(void)
++{
++	static char sPadded[4u * 1024u * 1024u];
++	const char sShort[] = "key=value";
++	char sBorrowed[] = "# leading\n[service]\nkey=one\n  two\n# trailing\n";
++	const char sCanonical[] = "# leading\n[service]\nkey = one\n    two\n# trailing\n";
++	xmemdebugsnapshot Before, Short, Padded, After;
++	xrtinioptions Options;
++	xrtiniconfig* pConfig;
++	int bOk = check(xrtMemDebugEnabled() || xrtMemDebugEnable(true),
++		"enable memory input tracking");
++
++	memcpy(sPadded, sShort, sizeof(sShort) - 1u);
++	memset(sPadded + sizeof(sShort) - 1u, ' ', sizeof(sPadded) - sizeof(sShort) + 1u);
++	xrtClearError();
++	xrtMemDebugSnapshot(&Before);
++	pConfig = xrtIniParseMemory(sShort, sizeof(sShort) - 1u, NULL);
++	xrtMemDebugSnapshot(&Short);
++	bOk &= check(xrtIniError(pConfig) != NULL && xrtIniError(pConfig)->iCode == XRT_INI_OK &&
++		textEquals(xrtIniGetRaw(pConfig, (str)"", (str)"key"), "value"), "short memory view");
++	xrtIniDestroy(pConfig);
++	xrtMemDebugSnapshot(&After);
++	uint64 iShortAllocs = Short.AllocCount - Before.AllocCount;
++	uint64 iShortGrowth = Short.ReallocCount - Before.ReallocCount;
++	size_t iBaseBytes = After.LiveBytes;
++	xrtIniOptionsInit(&Options);
++	Options.tLimits.iMaxInputBytes = sizeof(sPadded);
++	pConfig = xrtIniParseMemory(sPadded, sizeof(sPadded), &Options);
++	xrtMemDebugSnapshot(&Padded);
++	bOk &= check(xrtIniError(pConfig) != NULL && xrtIniError(pConfig)->iCode == XRT_INI_OK &&
++		textEquals(xrtIniGetRaw(pConfig, (str)"", (str)"key"), "value"), "exact-length padded memory view");
++	uint64 iPaddedAllocs = Padded.AllocCount - After.AllocCount;
++	uint64 iPaddedGrowth = Padded.ReallocCount - After.ReallocCount;
++	printf("ini memory input %zu bytes: short %llu/%llu, padded %llu/%llu allocations/reallocations; peak %zu bytes\n",
++		sizeof(sPadded), (unsigned long long)iShortAllocs, (unsigned long long)iShortGrowth,
++		(unsigned long long)iPaddedAllocs, (unsigned long long)iPaddedGrowth,
++		Padded.PeakBytes);
++	bOk &= check(iShortAllocs == iPaddedAllocs && iShortGrowth == iPaddedGrowth,
++		"ignored bytes must not allocate or grow an input copy");
++	xrtIniDestroy(pConfig);
++	xrtMemDebugSnapshot(&After);
++	bOk &= check(After.LiveBytes == iBaseBytes, "padded parse leaked memory");
++
++	Options.tLimits.iMaxInputBytes -= 1u;
++	pConfig = xrtIniParseMemory(sPadded, sizeof(sPadded), &Options);
++	bOk &= check(xrtIniError(pConfig) != NULL && xrtIniError(pConfig)->iCode == XRT_INI_ERROR_LIMIT &&
++		xrtIniSectionCount(pConfig) == 0, "memory quota must reject before parsing");
++	xrtIniDestroy(pConfig);
++	pConfig = xrtIniParseMemory(NULL, 1, NULL);
++	bOk &= check(xrtIniError(pConfig) != NULL && xrtIniError(pConfig)->iCode == XRT_INI_ERROR_ARGUMENT,
++		"null nonempty memory must be rejected");
++	xrtIniDestroy(pConfig);
++	pConfig = xrtIniParseMemory(NULL, 0, NULL);
++	bOk &= check(xrtIniError(pConfig) != NULL && xrtIniError(pConfig)->iCode == XRT_INI_OK &&
++		xrtIniSectionCount(pConfig) == 0, "empty memory remains valid with null data");
++	xrtIniDestroy(pConfig);
++
++	pConfig = xrtIniParseMemory(sBorrowed, sizeof(sBorrowed) - 1u, NULL);
++	memset(sBorrowed, 0, sizeof(sBorrowed));
++	xbuffer* pCanonical = xrtIniStringify(pConfig);
++	bOk &= check(textEquals(xrtIniGetRaw(pConfig, (str)"service", (str)"key"), "one\ntwo") &&
++		pCanonical != NULL && pCanonical->Size == sizeof(sCanonical) - 1u &&
++		memcmp(pCanonical->Data, sCanonical, pCanonical->Size) == 0,
++		"parsed names, comments and multiline values must own their data");
++	xrtBufferDestroy(pCanonical);
++	xrtIniDestroy(pConfig);
++	xrtClearError();
++	return bOk;
++}
++
+@@ -1243,2 +1314,2 @@ int main(void)
+-	int bOk;
+-	bOk = testParseAndModel();
++	int bOk = testMemoryInputView();
++	bOk &= testParseAndModel();
+diff --git a/xrt_ini_parser.c b/xrt_ini_parser.c
+--- a/xrt_ini_parser.c
++++ b/xrt_ini_parser.c
+@@ -71 +71 @@ static bool __xrtIniAppendContinuation(xrtiniconfig* pConfig, xrt_ini_entry* pEn
+-static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pData,
++static void __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pData,
+@@ -74 +74 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-	xbuffer* pPending = xrtBufferCreate();
++	xbuffer Pending = {0};
+@@ -80,6 +79,0 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-	if ( pPending == NULL || !xrtBufferReserve(pPending, 256u) ) {
+-		__xrtIniSetError(pConfig, XRT_INI_ERROR_MEMORY, 0u, 0u, 0u,
+-			"cannot allocate INI parser state");
+-		xrtBufferDestroy(pPending);
+-		return false;
+-	}
+@@ -105,2 +99 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-			xrtBufferDestroy(pPending);
+-			return false;
++			break;
+@@ -116,4 +109 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-			if ( !__xrtIniAppendPending(pConfig, pPending, pData, iLineStart, iLineEnd) ) {
+-				xrtBufferDestroy(pPending);
+-				return false;
+-			}
++			if ( !__xrtIniAppendPending(pConfig, &Pending, pData, iLineStart, iLineEnd) ) { break; }
+@@ -125 +115 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-		if ( bIndented && pLastEntry != NULL && pPending->Size == 0u ) {
++		if ( bIndented && pLastEntry != NULL && Pending.Size == 0u ) {
+@@ -127,4 +117 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-				iStart, iEnd, iLine) ) {
+-				xrtBufferDestroy(pPending);
+-				return false;
+-			}
++				iStart, iEnd, iLine) ) { break; }
+@@ -140,2 +127 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-				xrtBufferDestroy(pPending);
+-				return false;
++				break;
+@@ -153,2 +139 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-				xrtBufferDestroy(pPending);
+-				return false;
++				break;
+@@ -157,2 +142,2 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-				__xrtIniTakePending(pPending), iLine, true);
+-			if ( pSection == NULL ) { xrtBufferDestroy(pPending); return false; }
++				__xrtIniTakePending(&Pending), iLine, true);
++			if ( pSection == NULL ) { break; }
+@@ -176,2 +161 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-				xrtBufferDestroy(pPending);
+-				return false;
++				break;
+@@ -191,2 +175 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-				xrtBufferDestroy(pPending);
+-				return false;
++				break;
+@@ -196,2 +179,2 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-					__xrtIniTakePending(pPending), iLine, false);
+-				if ( pSection == NULL ) { xrtBufferDestroy(pPending); return false; }
++					__xrtIniTakePending(&Pending), iLine, false);
++				if ( pSection == NULL ) { break; }
+@@ -203,5 +186,2 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-				__xrtIniTakePending(pPending), iLine, true);
+-			if ( pLastEntry == NULL ) {
+-				xrtBufferDestroy(pPending);
+-				return false;
+-			}
++				__xrtIniTakePending(&Pending), iLine, true);
++			if ( pLastEntry == NULL ) { break; }
+@@ -213,2 +193,2 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-	if ( pPending->Size != 0u ) {
+-		pConfig->Trailing = xrtStrDupView(__xrtIniTakePending(pPending));
++	if ( !pConfig->Failed && Pending.Size != 0u ) {
++		pConfig->Trailing = xrtStrDupView(__xrtIniTakePending(&Pending));
+@@ -218,2 +197,0 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-			xrtBufferDestroy(pPending);
+-			return false;
+@@ -222,2 +200,27 @@ static bool __xrtIniParseBuffer(xrtiniconfig* pConfig, const unsigned char* pDat
+-	xrtBufferDestroy(pPending);
+-	return true;
++	xrtBufferUnit(&Pending);
++}
++
++/* 输入只在解析期间借用；Reader 和内存入口共用校验与位置计算。 */
++static void __xrtIniParseInput(xrtiniconfig* pConfig, const unsigned char* pText, size_t iSize)
++{
++	size_t iBadUtf8 = 0u;
++	pConfig->InputBytes = iSize;
++	if ( iSize == 0u || xrtUtf8Valid((xstrview){ (cstr)pText, iSize }, &iBadUtf8) ) {
++		__xrtIniParseBuffer(pConfig, pText, iSize);
++		return;
++	}
++
++	/* 偏移保留原始 BOM 字节，列号与正文解析一样跳过 BOM。 */
++	size_t i = iSize >= 3u && pText[0] == 0xefu &&
++		pText[1] == 0xbbu && pText[2] == 0xbfu ? 3u : 0u;
++	uint64 iLine = 1u, iColumn = 1u;
++	while ( i < iBadUtf8 ) {
++		if ( pText[i] == '\r' || pText[i] == '\n' ) {
++			if ( pText[i] == '\r' && i + 1u < iBadUtf8 && pText[i + 1u] == '\n' ) { ++i; }
++			++iLine;
++			iColumn = 1u;
++		} else { ++iColumn; }
++		++i;
++	}
++	__xrtIniSetError(pConfig, XRT_INI_ERROR_FORMAT, iLine, iColumn, iBadUtf8,
++		"INI input is not valid UTF-8");
+@@ -297,25 +300 @@ XRT_API xrtiniconfig* xrtIniParse(xreader* pReader, bool bTakeOwnership,
+-			size_t iBadUtf8 = 0u;
+-			pConfig->InputBytes = pData->Size;
+-			if ( !xrtUtf8Valid((xstrview){ (cstr)pData->Data,
+-				pData->Size }, &iBadUtf8) ) {
+-				const unsigned char* pText = pData->Data;
+-				size_t i = pData->Size >= 3u && pText[0] == 0xefu &&
+-					pText[1] == 0xbbu && pText[2] == 0xbfu ? 3u : 0u;
+-				uint64 iLine = 1u, iColumn = 1u;
+-				/* 偏移保留原始 BOM 字节，列号与正文解析一样跳过 BOM。 */
+-				while ( i < iBadUtf8 ) {
+-					if ( pText[i] == '\r' || pText[i] == '\n' ) {
+-						if ( pText[i] == '\r' && i + 1u < iBadUtf8 &&
+-							pText[i + 1u] == '\n' ) { ++i; }
+-						++iLine;
+-						iColumn = 1u;
+-					} else { ++iColumn; }
+-					++i;
+-				}
+-				__xrtIniSetError(pConfig, XRT_INI_ERROR_FORMAT,
+-					iLine, iColumn, iBadUtf8,
+-					"INI input is not valid UTF-8");
+-			} else {
+-				__xrtIniParseBuffer(pConfig, (const unsigned char*)pData->Data,
+-					pData->Size);
+-			}
++			__xrtIniParseInput(pConfig, pData->Data, pData->Size);
+@@ -338,17 +317,15 @@ XRT_API xrtiniconfig* xrtIniParseMemory(const void* pData, uint64 iSize,
+-	if ( iSize > (uint64)SIZE_MAX ) {
+-		xrtiniconfig* pConfig = xrtIniCreate(pOptions);
+-		if ( pConfig != NULL ) {
+-			__xrtIniSetError(pConfig, XRT_INI_ERROR_LIMIT, 0u, 0u, 0u,
+-				"INI input size exceeds the addressable range");
+-		}
+-		return pConfig;
+-	}
+-	xreader* pReader = pData != NULL || iSize == 0u ?
+-		xrtReaderFromMemory((xbytesview){ (cbytes)pData, (size_t)iSize }) : NULL;
+-	if ( pReader == NULL && (pData != NULL || iSize == 0u) ) {
+-		xrtiniconfig* pConfig = xrtIniCreate(pOptions);
+-		if ( pConfig != NULL && !pConfig->Failed ) {
+-			__xrtIniSetError(pConfig, XRT_INI_ERROR_MEMORY, 0u, 0u, 0u,
+-				"cannot create INI memory reader");
+-		}
+-		return pConfig;
++	xrtiniconfig* pConfig = xrtIniCreate(pOptions);
++	if ( pConfig == NULL || pConfig->Failed ) { return pConfig; }
++	xrtClearError();
++	if ( iSize > (uint64)(SIZE_MAX - 1u) ) {
++		__xrtIniSetError(pConfig, XRT_INI_ERROR_LIMIT, 0u, 0u, 0u,
++			"INI input size exceeds the addressable range");
++	} else if ( pData == NULL && iSize != 0u ) {
++		__xrtIniSetError(pConfig, XRT_INI_ERROR_ARGUMENT, 0u, 0u, 0u,
++			"invalid INI memory input");
++	} else if ( pConfig->Options.tLimits.iMaxInputBytes != 0u &&
++		iSize > pConfig->Options.tLimits.iMaxInputBytes ) {
++		__xrtIniSetError(pConfig, XRT_INI_ERROR_LIMIT, 0u, 0u, 0u,
++			"INI input exceeds the configured limit");
++	} else {
++		__xrtIniParseInput(pConfig, pData, (size_t)iSize);
+@@ -356 +333 @@ XRT_API xrtiniconfig* xrtIniParseMemory(const void* pData, uint64 iSize,
+-	return xrtIniParse(pReader, true, pOptions);
++	return pConfig;
