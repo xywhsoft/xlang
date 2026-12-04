@@ -39,6 +39,12 @@ static void views_and_scopes(void)
     assert(!xl6ForeignViewCallEndV1(&call));
     assert(xrtErrorKind(xrtGetError())==XERR_RANGE && !raw->depth);
     xrtClearError();
+    xerror* ambient=xrtErrorCreate(XERR_TYPE,"test.foreign_view",0,"Caller diagnostic");
+    assert(ambient);
+    xrtSetErrorTake(ambient);
+    assert(xl6ForeignViewCallBeginV1(a,&call,&native,sizeof(native)));
+    assert(xl6ForeignViewCallEndV1(&call) && xrtGetError()==ambient);
+    xrtClearError();
     assert(xl6ForeignViewCallBeginV1(a,&call,&native,sizeof(native)) && call.raw==child);
     unsigned destroyed=childDestroyed;
     assert(xl6ForeignViewCloseV1(a));

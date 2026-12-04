@@ -828,6 +828,11 @@ bool xl6ForeignViewCallEndV1(XL6_ForeignViewCallV1* scope)
         nested=scope->execution.older || scope->execution.newer;
         xl6ForeignContextCallLeaveV1(&scope->execution);
     }
+    /* Without retirement or an already latched failure, End can take the
+     * current diagnostic itself. The checked path still latches before
+     * native teardown and discards superseded diagnostics in this scope. */
+    if (!errors.failed && (nested || !VIEW_LOAD64(&viewQueued,XMEMORY_ACQUIRE)))
+        return viewPublish(xl6ErrorScopeEnd(&errors));
     if (xrtGetError()) {
         xl6ErrorScopeCaptureFailure(&errors);
         /* Releasing a superseded diagnostic can run code. Check again. */
