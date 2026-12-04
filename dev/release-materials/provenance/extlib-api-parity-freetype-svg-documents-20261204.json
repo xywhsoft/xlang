@@ -1,0 +1,177 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "package": "freetype",
+  "version": "2.11.0",
+  "status": "targeted-candidate",
+  "sourceRevision": "01978461896502d9bc8082280519c5431ee4a9bc",
+  "previousTestedSource": "f7253dcfc3fd046ec6346830928d4edeba80a670",
+  "coverage": {
+    "FT_SVG_DocumentRec": "Face.svgDocument snapshots document, glyph identity, size metrics, em size, range, matrix and delta",
+    "FT_SvgGlyphRec": "GlyphImage.svgDocument snapshots the document and metadata from an owned glyph after its original face closes",
+    "FT_Set_Transform": "Face.setTransform",
+    "FT_Get_Transform": "Face.transform",
+    "FT_LOAD_SVG_ONLY": 8388608
+  },
+  "upstreamReferences": {
+    "win_x64": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/include/freetype/otsvg.h",
+    "linux_x64": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/include/freetype/otsvg.h"
+  },
+  "sourceSha256": {
+    "include/freetype_svg_abi.h": "8b6b1fcbe4c992d4a8b0dd922272ae98a09984fe361f6a94909e025b76501639",
+    "src/svg.xl": "e8be2544343e1057170e2371fd80608483c70533324f8204fb592eb5e8fbeb79",
+    "test/fixtures/svg_fixture.ttf": "dd76f5867044e1d5aea253e5ca7c9d612e3c84852ed962fa013c5cd4fc6580d9",
+    "examples/svg.xl": "e2f77df570a0f7459ccf5c929d1b9d41c11d152ba808d4740dfe50587b64eb41",
+    "test/svg.xl": "61bc1236607b7177a61d10da222064876f71f1b6eb50e880aad044d7dd329c3b",
+    "native/freetype_svg.c": "18d1257b86537787691838c7c636d595bef71c59726bd574ef0e7185ff159e7f",
+    "src/freetype.xl": "0faf6c19fb86d0b555d90fd410c85a69847973c98775b6a940516add7ea3f9ce",
+    "src/glyph_images.xl": "8424aa2145ceef8ba6641b951a26b6a71229c516072034ba84d02cd3437b744c",
+    "test/build_svg_fixture.py": "cd6587be2841a18e707fd8bdfb99b9f3bdf132571ca376f45f42f869dc3a3cd5"
+  },
+  "fixture": {
+    "path": "lib/bindings/freetype/test/fixtures/svg_fixture.ttf",
+    "bytes": 2648,
+    "sha256": "dd76f5867044e1d5aea253e5ca7c9d612e3c84852ed962fa013c5cd4fc6580d9",
+    "fontToolsVersion": "4.63.0",
+    "byteIdenticalRegeneration": true,
+    "gzipDocument": true
+  },
+  "ownership": "The bridge copies the native counted document once and the managed result adopts the allocation. Layout, metrics and transform are snapshots. A native allocation failure clears the byte pointer and length.",
+  "nativeWitness": {
+    "path": "D:/GIT/xlang-qualification/freetype-cache/svg-document-native.c",
+    "sha256": "929918ed7bbe6a8ea6b5ef5358185f37dab00859a0db09d556eda4f5c791e221"
+  },
+  "nativeRendererWitness": {
+    "input": "lib/bindings/freetype/test/fixtures/svg_fixture.ttf",
+    "source": {
+      "path": "D:/GIT/xlang-qualification/freetype-cache/ot-svg-baseline.c",
+      "sha256": "395ef20131577413128ae502cf8fe43f456008cc779ee3e9b8067c6e0084de4e"
+    },
+    "windowsSlotRenderHookCalls": 1,
+    "linuxSlotRenderHookCalls": 0,
+    "ownedGlyphConversionInvokesHook": true,
+    "interpretation": "On the combined COLR and SVG fixture, the slot render routing differs between the pinned releases. Standalone FT_Glyph_To_Bitmap invokes the configured native hooks on both."
+  },
+  "qualifications": {
+    "win_x64": {
+      "backendVersion": "MSYS2 FreeType 2.15.0-1",
+      "manifest": {
+        "path": "D:/GIT/xlang-qualification/freetype-cache/svg-document-win-r3/freetype/xlang.package.json",
+        "sha256": "94cada744988a8800282e9742f665987515210ae104e69e087884ad5bc3c1590"
+      },
+      "runtimeSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "nativeSha256": {
+        "libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+        "xlang_freetype.dll": "d08b76bb0bbf895d13edd4489ba9afc031e28146e8dce09c56f3d8ce022600da"
+      },
+      "nativeHeadersSha256": {
+        "otsvg.h": "3f7b2484cf4980c5dfb568e8f57b687d3add3b7cc499054f46164ca6d2690e53",
+        "ftglyph.h": "79a94788388fee750f7cb1deac0c2dfe23d6a6232f29eb9bc056ca4d5a74f137"
+      },
+      "examplesAndTests": [
+        {
+          "path": "examples/svg.xl",
+          "check": true,
+          "jit": true,
+          "standaloneAot": true,
+          "aotExecutable": {
+            "path": "D:/GIT/xlang-qualification/freetype-cache/svg-document-win-r3/verification/examples-svg.exe",
+            "sha256": "ee4bc2d9f6dde30a2dcfeec077376419d6ac78362204903272efe4a8749fd002"
+          }
+        },
+        {
+          "path": "test/svg.xl",
+          "check": true,
+          "jit": true,
+          "standaloneAot": true,
+          "aotExecutable": {
+            "path": "D:/GIT/xlang-qualification/freetype-cache/svg-document-win-r3/verification/test-svg.exe",
+            "sha256": "98c444e3a9cba32ca6e0a410075acda0cbf820935a2b864b42070bad36acdc1e"
+          }
+        }
+      ],
+      "nativeFieldComparison": {
+        "passed": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-cache/svg-document-win-r3/verification/svg-document-native.exe",
+          "sha256": "07d8f225721361b935432e76136f0f5e58bc9fbb86a346855720d27dd1f216f9"
+        }
+      },
+      "injectedAllocationFailure": {
+        "passed": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-cache/svg-document-win-r3/verification/svg-fault.exe",
+          "sha256": "c334e46760a5f97cc0e43f72101f9b0afb18910d39be418b75df143aa17f4aec"
+        }
+      }
+    },
+    "linux_x64": {
+      "backendVersion": "Ubuntu FreeType 2.14.2+dfsg-1ubuntu0.2",
+      "manifest": {
+        "path": "D:/GIT/xlang-qualification/freetype-cache/svg-document-linux-gzip-evidence/xlang.package.json",
+        "sha256": "479bae1732776389020715e6d662c44b775bd88241fa80997ae5433f0f4acb5e"
+      },
+      "runtimeSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "nativeSha256": {
+        "libfreetype.so.6": "36be278a8138d3e5773eb3f8491ff3fe73122a3051a9b36d1f86457ce0fad22d",
+        "libxlang_freetype.so": "73aa05d1082904d139a22e492434b0d091427f61d34358aefae3b4462e259439"
+      },
+      "nativeHeadersSha256": {
+        "otsvg.h": "1a679c1d9ea673e9e2ec7775ba1249c0c77e0f517623c9efa83bbd3702d830d8",
+        "ftglyph.h": "894ca8aa225b5f71938026867b9a3f0d5442c3cd2c5f089413d7b5e82a269a47"
+      },
+      "examplesAndTests": [
+        {
+          "path": "examples/svg.xl",
+          "check": true,
+          "jit": true,
+          "standaloneAot": true,
+          "aotExecutable": {
+            "path": "D:/GIT/xlang-qualification/freetype-cache/svg-document-linux-gzip-evidence/examples-svg",
+            "sha256": "54594c1a4b8d47e36f2b0e868d2b4bef1fb66ffaf2e7cfc7463871c08ddf1bf3"
+          }
+        },
+        {
+          "path": "test/svg.xl",
+          "check": true,
+          "jit": true,
+          "standaloneAot": true,
+          "aotExecutable": {
+            "path": "D:/GIT/xlang-qualification/freetype-cache/svg-document-linux-gzip-evidence/test-svg",
+            "sha256": "d4bb1669e2b281aad2ab46024e7aea3832f0bf6cdc291c56c539359dd4199b63"
+          }
+        }
+      ],
+      "nativeFieldComparison": {
+        "passed": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-cache/svg-document-linux-gzip-evidence/svg-document-native",
+          "sha256": "33c3eb234ba7f1f8e4034b22c33a83f6b4ba52f3b70db4c33e28bef652d75305"
+        }
+      },
+      "injectedAllocationFailure": {
+        "passed": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-cache/svg-document-linux-gzip-evidence/svg-fault",
+          "sha256": "02fa915d085c3143d2a7fb1eec635ca1e429b2a86dae025aa926fe284e6ef920"
+        }
+      }
+    }
+  },
+  "remaining": [
+    "Full extension regression on the 2.11.0 candidate",
+    "OpenType SVG renderer-hook registration and callbacks"
+  ],
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}
