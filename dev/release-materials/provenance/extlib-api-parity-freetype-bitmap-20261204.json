@@ -1,0 +1,379 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "candidate",
+  "package": "freetype",
+  "version": "2.6.0",
+  "sourceRevision": "e63b3ab3ba00243272dc4ebd2e6bd1398a8378e4",
+  "previousCandidate": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-freetype-stroker-20261204.json",
+    "sha256": "e6efef1ae4e05f1f445b780679edf684015325cb4dc81354d2692c2cd857b95c",
+    "version": "2.5.0"
+  },
+  "upstream": {
+    "win_x64": {
+      "header": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/include/freetype/ftbitmap.h",
+      "implementation": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/src/base/ftbitmap.c",
+      "implementationSha256": "dafcaf4738a2eefa49ea0441628cf239dca8678696a33369763c3e7907ccba2e"
+    },
+    "linux_x64": {
+      "header": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/include/freetype/ftbitmap.h",
+      "implementation": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/src/base/ftbitmap.c",
+      "implementationSha256": "8c9d34c5bc02c5ad55544e52a0d776e82a0c178c81fa6557b8e69242d0db758a"
+    }
+  },
+  "coverage": {
+    "functionMapping": {
+      "FT_Bitmap_Init": [
+        "freetype.newBitmap",
+        "Face.newBitmap"
+      ],
+      "FT_Bitmap_New": "Deprecated alias of FT_Bitmap_Init with the same xlang entry points",
+      "FT_Bitmap_Copy": [
+        "Bitmap.copyTo",
+        "Bitmap.replace",
+        "Face.copyGlyphBitmap",
+        "GlyphImage.copyBitmap"
+      ],
+      "FT_Bitmap_Convert": "Bitmap.convertTo",
+      "FT_Bitmap_Embolden": [
+        "Bitmap.embolden",
+        "Face.emboldenGlyphBitmap"
+      ],
+      "FT_Bitmap_Blend": "Bitmap.blendTo",
+      "FT_GlyphSlot_Own_Bitmap": "Face.ownGlyphBitmap",
+      "FT_Bitmap_Done": [
+        "Bitmap.reset",
+        "Bitmap.close"
+      ]
+    },
+    "layoutFields": [
+      "width",
+      "rows",
+      "pitch",
+      "num_grays",
+      "pixel_mode",
+      "palette_mode"
+    ],
+    "bufferAccess": "Owned bitmap import and pixel snapshots in physical storage order",
+    "palette": "Presence of the reserved native pointer is exposed. The pinned FreeType headers define no palette storage contract for FT_Bitmap.",
+    "colorAbi": "Four FT_Byte fields in BGRA order",
+    "statusAbi": "FT_Error as c_int",
+    "offsetAbi": "FT_Vector using the packaged SDK FT_Pos type, returned with FT_Error",
+    "pixelModesCompared": [
+      "MONO",
+      "GRAY2",
+      "GRAY4",
+      "GRAY",
+      "LCD",
+      "LCD_V",
+      "BGRA"
+    ],
+    "sourceSha256": {
+      "native/freetype_bitmap.c": "cc075646a9f114d4000bff9a3f769a4fdad69586c78edd2a1f1f87b88e01311d",
+      "native/freetype_bitmap_owner.h": "6cc2b889a2534697ac61fc66a4d07245c4ecded97ee32b4f443457ba378cbbdf",
+      "native/freetype_binding.c": "f311b52ea1878640209db30dbf45418b5ce7bcd32cf68590c9fd60f59457779b",
+      "include/freetype_bitmap_abi.h": "2a52d811391721b1a106a9eabc6648acf76971b5e5bc4f3492dd81ce5a369197",
+      "src/bitmap.xl": "8cc0683756396c206c90b755b04fe02e01e2147837f2e9128685e1b979ae9288",
+      "test/bitmap_native.c": "9746c8f9b23f8cb95bbd5d3f21f26be0017e87f64da5a625da0f51fd67c26998",
+      "test/memory_ownership.c": "ec01ce11159f6cef20395b157090e9e29b01573ae7e816a1b312630d02ff916c"
+    }
+  },
+  "ownershipAndInterop": {
+    "owner": "A bitmap retains the FreeType library. Independent copied bitmaps and byte snapshots remain valid after face or glyph destruction.",
+    "mutation": "Copy and conversion commit replacement storage after native success. Packed grayscale emboldening holds its converted image until the boldening call succeeds.",
+    "stride": "Converted row padding is zeroed before snapshots can expose it. Ordinary copies preserve the original padding bytes.",
+    "blend": "Both native versions omit the negative-pitch blend loop. The bridge normalizes input row order, calls native compositing, and restores output row order. A padded destination is packed temporarily to bound native growth copies and retains its padding when geometry is unchanged.",
+    "bridgeCosts": "Owned bitmaps require a holder and library reference or an independent library. Import and snapshots copy the pixel storage. Conversion initializes alignment padding. Bottom-up blending copies or flips rows, and blending into padded destinations can compact and restore rows.",
+    "comparisonBenchmarkPerformed": false
+  },
+  "qualification": {
+    "win_x64": {
+      "backendVersion": "MSYS2 FreeType 2.15.0-1",
+      "receiptPath": "D:/GIT/xlang-qualification/freetype-bitmap/candidate-final-r2/receipt.json",
+      "receiptSha256": "4ea4b489074ddb4d0163908fd80b5fdfcca2d6f48bf37c9636ec9f442429f7b5",
+      "manifestSha256": "26124edd7fa9124da998e146c89be7c28e35db65e1676d407f02b763f4866f89",
+      "runtimeSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "nativeSha256": {
+        "libbrotlicommon.dll": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436",
+        "libbrotlidec.dll": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8",
+        "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+        "libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "libglib-2.0-0.dll": "c893b2dabe90eccf80f0e39f10fd10dd7ab25f83c4a3b62c68c53a5a4cbf840c",
+        "libgraphite2.dll": "93953e4744bcfce9a7bc439b956544bc213095cb1349c3602a58370f32b25c18",
+        "libharfbuzz-0.dll": "982bdd069c942203b89830d9c0e8805e1d0c784a7c5bc1ff9991216e16b997eb",
+        "libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+        "libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+        "libpcre2-8-0.dll": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80",
+        "libpng16-16.dll": "28db7a8c6fcc579ce621729d27f1952324cd3a2b4e24da121611bb586346e732",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "xlang_freetype.dll": "b42f6aa584eaa01eb0c78e782003f4a57c35aa512a72b944d09bc4f8f855f7c1",
+        "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+      },
+      "resources": {
+        "resources/font_fixture.ttf": "fdd2a74c24e220a0672ea9f9a74afac40bc9f82c24a95d5dae74045d408984d9"
+      },
+      "freetypeBitmapHeaderSha256": "92b63e93b151d96fd985cfaba4ec60e47204bbc922f3bee82412ae2fc426fb03",
+      "bridgeBitmapHeaderSha256": "2a52d811391721b1a106a9eabc6648acf76971b5e5bc4f3492dd81ce5a369197",
+      "notices": {
+        "brotli-LICENSE": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+        "bzip2-LICENSE": "c6dbbf828498be844a89eaa3b84adbab3199e342eb5cb2ed2f0d4ba7ec0f38a3",
+        "freetype-FTL.TXT": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f",
+        "freetype-GPLv2.TXT": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18",
+        "gettext-runtime-COPYING": "7ef2cdfe58e0c0460657b6598b49af29d4e03c1e41cbaf0e1da1eb8ad74b95d0",
+        "gettext-runtime-intl-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "gettext-runtime-libasprintf-COPYING": "03133addae5b99a6148c538300e6d97074453089be1423b741bd081f18e2b298",
+        "gettext-runtime-libasprintf-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "glib2-COPYING": "fa6f36630bb1e0c571d34b2bbdf188d08495c9dbf58f28cac112f303fc1f58fb",
+        "graphite2-COPYING": "2c272829ff23f182c8bf7ea12fedea69b0ae148663123ed5240c117cb129c9c1",
+        "graphite2-LICENSE": "cab46cd45adbfea4b1d0f14b033c70062c73074fa0b56532c2f351576ddf455e",
+        "harfbuzz-COPYING": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+        "libgcc-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        "libgcc-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libiconv-COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libiconv-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "libiconv-libcharset-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "libiconv-README": "ff0400ffb0c3dace1a64012f4125f292a3fef58c5b8486c7f9ba0c01a0637f3c",
+        "libpng-LICENSE": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
+        "libstdc++-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        "libstdc++-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libwinpthread-COPYING": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177",
+        "pcre2-COPYING": "99272c55f3dcfa07a8a7e15a5c1a33096e4727de74241d65fa049fccfdd59507",
+        "pcre2-LICENCE.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "zlib-LICENSE": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+        "zstd-LICENSE": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+      },
+      "nativeComparison": "passed",
+      "allocatorFaultInjection": "passed",
+      "legacy2_5StrokerAotConsumer": "passed",
+      "legacy2_5AotConsumerSha256": "91ff99ed340cfd6c7be0a32cc61120b7474b78213e0e009915a06f7a20391c5f",
+      "retainedNativeSymbols": 64,
+      "addedNativeSymbols": 12,
+      "cases": [
+        {
+          "case": "examples/glyph.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/face.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/face.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/glyph_image.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/glyph_images.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/outline.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/outline.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/raster.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/raster.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/stroker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/stroker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/bitmap.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/bitmap.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ]
+    },
+    "linux_x64": {
+      "backendVersion": "Ubuntu FreeType 2.14.2+dfsg-1ubuntu0.2",
+      "receiptPath": "/var/tmp/xlang-freetype-bitmap-r2.XuePcl/receipt.json",
+      "receiptSha256": "5f7904cc56b1e90d089631e0f2ed5a1a1a945846903f1947a9a5f21e091c7118",
+      "manifestSha256": "f575541c29de872ac6a92c543cc8781b3786348f925f146ff7d6e17e7676d80d",
+      "runtimeSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "nativeSha256": {
+        "libfreetype.so.6": "36be278a8138d3e5773eb3f8491ff3fe73122a3051a9b36d1f86457ce0fad22d",
+        "libxlang_freetype.so": "b93aec63f8d41e8c15bc11896c38903894864e082f778544bb73a72942fde339"
+      },
+      "resources": {
+        "resources/font_fixture.ttf": "fdd2a74c24e220a0672ea9f9a74afac40bc9f82c24a95d5dae74045d408984d9"
+      },
+      "freetypeBitmapHeaderSha256": "0ca7dc93e7ae9572d47268990a1c5b96d84b2d8b4b100986a52ae8b04be8e8e4",
+      "bridgeBitmapHeaderSha256": "2a52d811391721b1a106a9eabc6648acf76971b5e5bc4f3492dd81ce5a369197",
+      "notices": {
+        "copyright": "8951319d2cbc54c13f091eaedff603f717026e5bf7788902ccd635a094d7a561"
+      },
+      "nativeComparison": "passed",
+      "allocatorFaultInjection": "passed",
+      "legacy2_5StrokerAotConsumer": "passed",
+      "legacy2_5AotConsumerSha256": "82cb931cd0c258f9b1359ff0cd3f0e10a8ac6c78c5535a58d27190509fad8aac",
+      "retainedNativeSymbols": 64,
+      "addedNativeSymbols": 12,
+      "cases": [
+        {
+          "case": "examples/glyph.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/face.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/face.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/glyph_image.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/glyph_images.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/outline.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/outline.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/raster.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/raster.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/stroker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/stroker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/bitmap.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/bitmap.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "environment": "WSL2 with byte-identical Linux CLI and engine libraries",
+      "addressAndUndefinedBehaviorSanitizers": "Passed on the bridge and C witness using the vendor shared library"
+    }
+  },
+  "nativeVerificationCases": [
+    "Direct C comparison of copying, aligned conversion and emboldening on seven pixel modes with both pitch signs",
+    "Source-over blending against positive-pitch native reference, including negative-pitch output and growth with relocated offsets",
+    "Preserved padding on no-growth blend and bounded repacking on growth",
+    "Extreme relative offsets rejected before allocation and destination mutation",
+    "Allocator failure leaves prior destination pixels, pitch and offset intact for replace, copy, convert, packed-gray emboldening and staged color blend",
+    "Legacy 2.5 AOT stroker example runs with candidate native libraries in standalone delivery"
+  ],
+  "remaining": [
+    "FreeType color glyphs, variable fonts, SFNT metadata, cache and remaining library, renderer and driver APIs",
+    "Additional platforms and a timed comparison against equivalent handwritten C"
+  ],
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}
