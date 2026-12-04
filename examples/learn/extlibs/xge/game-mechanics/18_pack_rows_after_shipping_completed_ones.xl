@@ -1,0 +1,34 @@
+// 发走整行货件后保留未完成行
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/18_pack_rows_after_shipping_completed_ones.xl
+// 需要 xlang 0.6.2。使用固定的模拟输入。
+// 预期逐行输出 1、0 0、1 0、2 0。
+// 练习 把中间一行填满，检查连续移除两行的结果。 修改后预期输出 2、0 0、0 0、1 0。
+
+// 模拟逻辑使用 xlang 自带类型。
+
+// 每行有两条货道。只发走两条货道都已装好的行。
+array<int> lanes = [1, 0, 2, 0, 4, 5]
+int writeRow = 2
+int readRow = 2
+int shipped = 0
+while readRow >= 0
+    int readAt = readRow * 2
+    if lanes[readAt] != 0 and lanes[readAt + 1] != 0
+        shipped += 1
+    else
+        int writeAt = writeRow * 2
+        lanes[writeAt] = lanes[readAt]
+        lanes[writeAt + 1] = lanes[readAt + 1]
+        writeRow -= 1
+    end
+    readRow -= 1
+end
+while writeRow >= 0
+    lanes[writeRow * 2] = 0
+    lanes[writeRow * 2 + 1] = 0
+    writeRow -= 1
+end
+println(shipped)
+for row in [0, 1, 2]
+    println(lanes[row * 2], lanes[row * 2 + 1])
+end

@@ -1,0 +1,23 @@
+// 摆放前逐格检查占用与边界
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/17_validate_a_footprint_before_placing_it.xl
+// 需要 xlang 0.6.2。使用固定的模拟输入。
+// 预期逐行输出 true false false。
+// 练习 把第一次摆放向右移动一列，观察越界。 修改后预期输出 false false false。
+
+// 模拟逻辑使用 xlang 自带类型。
+
+func fits(int x, int y, array<bool> occupied) as bool
+    // 一块三格 L 形货件的局部坐标。
+    array<int> dx = [0, 0, 1]
+    array<int> dy = [0, 1, 1]
+    for part in [0, 1, 2]
+        int col = x + dx[part]
+        int row = y + dy[part]
+        if col < 0 or col >= 3 or row < 0 or row >= 3 then return false end
+        if occupied[row * 3 + col] then return false end
+    end
+    return true
+end
+
+array<bool> occupied = [true, false, false, false, false, false, false, false, false]
+println(fits(1, 0, occupied), fits(0, 0, occupied), fits(2, 2, occupied))

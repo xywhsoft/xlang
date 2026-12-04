@@ -1,0 +1,23 @@
+// 压紧槽位并保持物品原有顺序
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/16_compact_slots_without_reordering.xl
+// 需要 xlang 0.6.2。使用固定的模拟输入。
+// 预期逐行输出 7 3 5 0 0。
+// 练习 在首格放入一件物品，观察其余物品的顺序。 修改后预期输出 9 7 3 5 0。
+
+// 模拟逻辑使用 xlang 自带类型。
+
+array<int> slots = [0, 7, 0, 3, 5]
+int writeAt = 0
+int readAt = 0
+while readAt < slots.length
+    if slots[readAt] != 0
+        slots[writeAt] = slots[readAt]
+        writeAt += 1
+    end
+    readAt += 1
+end
+while writeAt < slots.length
+    slots[writeAt] = 0
+    writeAt += 1
+end
+println(slots[0], slots[1], slots[2], slots[3], slots[4])

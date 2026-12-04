@@ -1,0 +1,28 @@
+// 用轴对齐矩形区分相切与重叠
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/07_detect_rectangle_overlap.xl
+// 需要 XGE 3.0.0（ABI 2），无需实际输入设备。
+// 预期逐行输出 false、true。
+// 练习 把最后一次位置设到传感区外。 修改后预期输出 false、false。
+
+import xge
+
+func overlap(xge.Rect a, xge.Rect b) as bool
+    // 使用严格小于，使边缘相切时的重叠面积为零。
+    bool horizontal = a.fX < b.fX + b.fW and b.fX < a.fX + a.fW
+    bool vertical = a.fY < b.fY + b.fH and b.fY < a.fY + a.fH
+    return horizontal and vertical
+end
+
+xge.Rect sensor
+sensor.fX = 0
+sensor.fY = 0
+sensor.fW = 10
+sensor.fH = 10
+xge.Rect cart
+cart.fX = 10
+cart.fY = 2
+cart.fW = 4
+cart.fH = 3
+println(overlap(sensor, cart))
+cart.fX = 9
+println(overlap(sensor, cart))

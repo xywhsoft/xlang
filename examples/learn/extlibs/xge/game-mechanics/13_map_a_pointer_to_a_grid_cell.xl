@@ -1,0 +1,24 @@
+// 把指针像素坐标映射到格子
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/13_map_a_pointer_to_a_grid_cell.xl
+// 需要 XGE 3.0.0（ABI 2），无需实际输入设备。
+// 预期逐行输出 1 1、false。
+// 练习 把指针平移到下一列的区域。 修改后预期输出 2 1、false。
+
+import xge
+
+xge.RectI panel
+panel.iX = 8
+panel.iY = 6
+panel.iW = 48
+panel.iH = 32
+xge.PointI pointer
+pointer.iX = 25
+pointer.iY = 23
+int localX = int(pointer.iX - panel.iX)
+int localY = int(pointer.iY - panel.iY)
+assert localX >= 0 and localX < int(panel.iW) and localY >= 0 and localY < int(panel.iH)
+int cellSize = 16
+println(localX / cellSize, localY / cellSize)
+// 右边缘属于外部，不能作为下一列的有效索引。
+int rightEdge = int(panel.iW)
+println(rightEdge >= 0 and rightEdge < int(panel.iW))

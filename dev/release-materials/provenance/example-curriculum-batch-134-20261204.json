@@ -1,0 +1,98 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-04",
+  "batch": 134,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-133-20261204.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1765,
+    "linux_x64": 1322
+  },
+  "newLessonsRetested": {
+    "win_x64": 22,
+    "linux_x64": 22
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xge/game-mechanics/01_separate_update_from_drawing.xl",
+    "extlibs/xge/game-mechanics/02_separate_a_key_press_from_a_held_key.xl",
+    "extlibs/xge/game-mechanics/03_multiply_velocity_by_elapsed_time.xl",
+    "extlibs/xge/game-mechanics/04_carry_time_into_the_next_fixed_step.xl",
+    "extlibs/xge/game-mechanics/05_bound_catch_up_after_a_slow_frame.xl",
+    "extlibs/xge/game-mechanics/06_wrap_position_with_overshoot.xl",
+    "extlibs/xge/game-mechanics/07_detect_rectangle_overlap.xl",
+    "extlibs/xge/game-mechanics/08_compare_squared_circle_distance.xl",
+    "extlibs/xge/game-mechanics/09_reflect_only_when_crossing_a_wall.xl",
+    "extlibs/xge/game-mechanics/10_steer_a_rebound_using_contact_offset.xl",
+    "extlibs/xge/game-mechanics/11_recheck_the_slot_after_swap_removal.xl",
+    "extlibs/xge/game-mechanics/12_rate_limit_a_held_action_with_ticks.xl",
+    "extlibs/xge/game-mechanics/13_map_a_pointer_to_a_grid_cell.xl",
+    "extlibs/xge/game-mechanics/14_count_valid_neighbors_at_board_edges.xl",
+    "extlibs/xge/game-mechanics/15_visit_connected_cells_once.xl",
+    "extlibs/xge/game-mechanics/16_compact_slots_without_reordering.xl",
+    "extlibs/xge/game-mechanics/17_validate_a_footprint_before_placing_it.xl",
+    "extlibs/xge/game-mechanics/18_pack_rows_after_shipping_completed_ones.xl",
+    "extlibs/xge/game-mechanics/19_award_a_contact_once_until_it_clears.xl",
+    "extlibs/xge/game-mechanics/20_choose_a_free_cell_without_a_retry_loop.xl",
+    "extlibs/xge/game-mechanics/21_apply_only_one_direction_change_per_tick.xl",
+    "extlibs/xge/game-mechanics/22_draw_a_signal_after_a_fixed_update.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "d9d3111d3f8e5cb8852aa3d6f25b773bcfc617985eb4ffc3d814da73dfee66bd",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 22,
+      "check": {
+        "passed": 22,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 22,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 22,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 22,
+      "check": {
+        "passed": 22,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 22,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 22,
+        "failed": 0
+      }
+    }
+  },
+  "sourceCount": 1998,
+  "platformTotals": {
+    "win_x64": {
+      "checkAndJit": 1778,
+      "aot": 1784,
+      "independentCHosts": 3
+    },
+    "linux_x64": {
+      "checkAndJit": 1335,
+      "aot": 1341,
+      "independentCHosts": 3
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-134-20261204.json",
+    "gitBlob": "4c1d95c34eb56fd22291e8a3d8902b8823db97da",
+    "bytes": 1748374,
+    "sha256": "61f34c6e8fdde254410891744068c7292b4a32c2cf8c59adc5e41bd1e1359c86",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-126-135-index.json"
+  }
+}

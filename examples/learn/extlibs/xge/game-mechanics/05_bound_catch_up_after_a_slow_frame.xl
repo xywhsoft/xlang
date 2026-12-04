@@ -1,0 +1,24 @@
+// 为长帧限制追赶步数
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/05_bound_catch_up_after_a_slow_frame.xl
+// 需要 xlang 0.6.2。使用固定的模拟输入。
+// 预期逐行输出 3 50 7、1 0 1。
+// 练习 把每帧最多更新次数改为 2，比较丢弃的积压。 修改后预期输出 2 60 7、1 0 1。
+
+// 模拟逻辑使用 xlang 自带类型。
+
+int stepMs = 10
+int maxSteps = 3
+int pendingMs = 0
+array<int> frameMs = [87, 4]
+for elapsed in frameMs
+    pendingMs += elapsed
+    int steps = 0
+    while pendingMs >= stepMs and steps < maxSteps
+        pendingMs -= stepMs
+        steps += 1
+    end
+    // 本例选择丢弃剩余的完整步，只保留不足一步的余量。
+    int droppedMs = pendingMs - pendingMs % stepMs
+    pendingMs -= droppedMs
+    println(steps, droppedMs, pendingMs)
+end

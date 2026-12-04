@@ -1,0 +1,18 @@
+// 由接触点偏移调整反弹方向
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/10_steer_a_rebound_using_contact_offset.xl
+// 需要 xlang 0.6.2。使用固定的模拟输入。
+// 预期逐行输出 6 -12。
+// 练习 把接触点移到反弹面的中心左侧。 修改后预期输出 -6 -12。
+
+// 模拟逻辑使用 xlang 自带类型。
+
+int centerX = 40
+int halfWidth = 12
+int contactX = 46
+int bounceSpeed = 12
+int offset = contactX - centerX
+assert offset >= -halfWidth and offset <= halfWidth
+// 绘图坐标的 y 轴向下。负 y 速度使物体离开水平反弹面。
+int velocityX = offset * bounceSpeed / halfWidth
+int velocityY = -bounceSpeed
+println(velocityX, velocityY)

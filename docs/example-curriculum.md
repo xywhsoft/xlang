@@ -293,8 +293,8 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 110 | 175 | 1480 | 204 / 208 | 784 / 806 |
-| Linux x64 | 110 | 175 | 1037 | 44 / 44 | 324 / 334 |
+| Windows x64 | 110 | 175 | 1502 | 204 / 208 | 804 / 806 |
+| Linux x64 | 110 | 175 | 1059 | 44 / 44 | 334 / 334 |
 
 课程数按目录中的平台标记统计。八个桌面扩展现均有对应 2.0 接口的两平台短课。Windows 剩余四个公开包的导入问题列在下方。 [2.0 包与原版程序](../lib/bindings/desktop-extlibs.md)
 
@@ -407,6 +407,8 @@ XUI 控件图册与嵌入式浏览器新增十四课。从常驻选择器练到�
 XGE 路径、渐变与图层合成新增十六课。从类型化轮廓、填充规则、裁剪区间和色标，推进到场景效果、绘制顺序和 Alpha 遮罩。后半段通过小型离屏目标读回像素。两端各补一份圆形遮罩原版对照，Windows 另补七份形状陈列。 [课程入口](../examples/learn/extlibs/xge/shape-compositing/README.md) · [验收记录](../dev/release-materials/provenance/example-curriculum-batch-132-20261204.json)
 
 XGE 输入法事件与文本客户端新增十四课。八节跨平台课使用固定的组合事件练习 UTF-8 选区、提交替换和顺序重读。五节 Windows 课在本程序自己的窗口刷新 TSF 文本快照和检查候选状态。Linux 专用课验证原生接口的实际不可用状态，并继续读取应用事件。两端补上输入法文本客户端原版对照。 [课程入口](../examples/learn/extlibs/xge/ime-text-input/README.md) · [验收记录](../dev/release-materials/provenance/example-curriculum-batch-133-20261204.json)
+
+XGE 游戏循环、碰撞与网格新增二十二课。先拆开输入、模拟步和绘制，再练习矩形与圆形重叠、反弹、网格连通区、占用与空格选择。两平台的九个随包游戏沿用原版的帧数参数验收，Windows 的另一份源码和素材经散列校验后共用同一课程对照。 [课程入口](../examples/learn/extlibs/xge/game-mechanics/README.md) · [原版对照](../examples/learn/extlibs/xge/game-mechanics/legacy-topics.md) · [验收记录](../dev/release-materials/provenance/example-curriculum-batch-134-20261204.json)
 
 Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、223 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)、9 份[综合应用](../examples/learn/stdlib/legacy-apps.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。Windows 有 66 份、Linux 有 59 份 [XGE 原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，涵盖形状合成、图像、渲染、输入、粒子、音频、剪贴板和字体。两平台各有 28 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。两平台各有 203 份 [XUI 原版范例对照](../examples/learn/extlibs/xui/legacy-topics.md)，涵盖控件、页面布局、滚动、菜单命令、本地化与样式、文本编辑与查找、编辑辅助、单行输入与标签、图标与资源、颜色与日期选择、文件对话框、消息列表与通知、停靠布局、工具提示与链接、文档模型、图片资源、终端、时间线、几何和自定义绘制、控件树与资源归属、文字塑形与富文本、图表、批量条目、二维码、虚拟摇杆、外部拖放、控件图册和嵌入式浏览器。Windows 另有 70 份[图册对照](../examples/learn/extlibs/xui/control-states/legacy-windows-gallery.md)和 3 份[无窗口范例对照](../examples/learn/extlibs/xui/document-view/legacy-windows-headless.md)。Linux 的 30 份原版扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件和图形范例。
 

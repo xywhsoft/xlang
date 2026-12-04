@@ -1,0 +1,23 @@
+// 每个模拟步最多接受一次转向
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/21_apply_only_one_direction_change_per_tick.xl
+// 需要 xlang 0.6.2。使用固定的模拟输入。
+// 预期逐行输出 1、0。
+// 练习 把第二次请求从向下改成向上。 修改后预期输出 3、0。
+
+// 模拟逻辑使用 xlang 自带类型。
+
+func nextHeading(int current, array<int> requested) as int
+    // 使用顺时针方向编号。相差 2 表示掉头。
+    for direction in requested
+        int turn = (direction - current + 4) % 4
+        if turn == 1 or turn == 3 then return direction end
+    end
+    return current
+end
+
+array<int> requested = [2, 1, 0]
+// 此模拟步接受的是队列里的第一个可用转向。
+int current = nextHeading(0, requested)
+println(current)
+// 下一步收到新的向右请求后才应用它。
+println(nextHeading(current, [0]))

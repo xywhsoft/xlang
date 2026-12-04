@@ -6,6 +6,8 @@
 
 Windows 发行目录的 `examples/xge/tutorial/` 有单独的 [30 章逐章对照](drawing/legacy-windows.md)。
 
+两平台的 `examples/xge/games/` 和 Windows 的 `examples/games/` 共用一份[游戏逐课对照](game-mechanics/legacy-topics.md)。
+
 ## 几何
 
 | 原版脚本 | 逐课入口 | 深入练习 |

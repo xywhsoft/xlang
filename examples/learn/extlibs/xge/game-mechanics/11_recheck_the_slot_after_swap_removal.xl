@@ -1,0 +1,25 @@
+// 交换删除后重新检查当前位置
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/11_recheck_the_slot_after_swap_removal.xl
+// 需要 xlang 0.6.2。使用固定的模拟输入。
+// 预期逐行输出 2 2 1。
+// 练习 让寿命为 1 的对象也过期，核对剩余数量。 修改后预期输出 1 2 0。
+
+// 模拟逻辑使用 xlang 自带类型。
+
+array<int> lifetimes = [2, 0, 1, 0]
+int expiredAt = 0
+int index = 0
+while index < lifetimes.length
+    if lifetimes[index] <= expiredAt
+        // 最后一项换入此槽位，它也可能过期。
+        lifetimes[index] = lifetimes[lifetimes.length - 1]
+        lifetimes.pop()
+    else
+        index += 1
+    end
+end
+int shortLived = 0
+for remaining in lifetimes
+    if remaining == 1 then shortLived += 1 end
+end
+println(lifetimes.length, lifetimes[0], shortLived)

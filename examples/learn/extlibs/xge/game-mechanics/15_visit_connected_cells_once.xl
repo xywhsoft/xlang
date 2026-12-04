@@ -1,0 +1,38 @@
+// 用队列访问连通区并避免重复入队
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/15_visit_connected_cells_once.xl
+// 需要 xlang 0.6.2。使用固定的模拟输入。
+// 预期逐行输出 4 false。
+// 练习 从墙右侧的空格开始，观察较小的连通区。 修改后预期输出 2 false。
+
+// 模拟逻辑使用 xlang 自带类型。
+
+// 地图用扁平数组表示，墙将通行格分隔成两个连通区。
+int cols = 3
+int rows = 3
+array<bool> open = [true, false, true, true, false, true, true, true, false]
+array<bool> visited = [false, false, false, false, false, false, false, false, false]
+int start = 0
+assert open[start]
+array<int> queue = [start]
+visited[start] = true
+int read = 0
+array<int> dx = [1, 0, -1, 0]
+array<int> dy = [0, 1, 0, -1]
+while read < queue.length
+    int cell = queue[read]
+    read += 1
+    int x = cell % cols
+    int y = cell / cols
+    for direction in [0, 1, 2, 3]
+        int col = x + dx[direction]
+        int row = y + dy[direction]
+        if col >= 0 and col < cols and row >= 0 and row < rows
+            int next = row * cols + col
+            if open[next] and not visited[next]
+                visited[next] = true
+                queue.push(next)
+            end
+        end
+    end
+end
+println(read, visited[4])

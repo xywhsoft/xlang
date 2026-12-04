@@ -1,0 +1,42 @@
+// 按下时触发一次，按住时持续更新
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/02_separate_a_key_press_from_a_held_key.xl
+// 需要 XGE 3.0.0（ABI 2），无需实际输入设备。
+// 预期逐行输出 press 1、held 2、released true。
+// 练习 把按住时模拟的更新次数增加到 3。 修改后预期输出 press 1、held 3、released true。
+
+import xge
+
+xge.init(32, 32, "A held key", c_int(xge.XGE_INIT_OFFSCREEN), xge.XGE_RUN_MANUAL)
+try
+    xge.InputEventInfo input
+    input.iKey = 65
+    input.iType = xge.XGE_EVENT_KEY_DOWN
+    xge.postInputEvent(input)
+    xge.postInputEvent(input)
+    auto scratch = Buffer()
+    int presses = 0
+    bool held = false
+    for eventNumber in [1, 2]
+        auto status, down = xge.readInputEvent(scratch)
+        assert status == xge.XGE_INPUT_READ_READY and down.iType == xge.XGE_EVENT_KEY_DOWN
+        if not held then presses += 1 end
+        held = true
+    end
+    int updates = 0
+    int nextFrame = 0
+    // 本课驱动两次更新，保持上一次事件建立的按住状态。
+    while nextFrame < 2
+        if held then updates += 1 end
+        nextFrame += 1
+    end
+    input.iType = xge.XGE_EVENT_KEY_UP
+    xge.postInputEvent(input)
+    auto ready, up = xge.readInputEvent(scratch)
+    assert ready == xge.XGE_INPUT_READ_READY and up.iType == xge.XGE_EVENT_KEY_UP
+    if up.iKey == input.iKey then held = false end
+    println("press", presses)
+    println("held", updates)
+    println("released", not held)
+finally
+    xge.unit()
+end

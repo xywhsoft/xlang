@@ -1,0 +1,18 @@
+// 用圆心距离的平方判断到达范围
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/08_compare_squared_circle_distance.xl
+// 需要 XGE 3.0.0（ABI 2），无需实际输入设备。
+// 预期逐行输出 true false。
+// 练习 把第二次的圆心水平距离缩短到 3。 修改后预期输出 true true。
+
+import xge
+
+xge.Vec2 drone
+drone.fX = 3
+drone.fY = 2
+int combinedRadius = 5
+int radiusSquared = combinedRadius * combinedRadius
+// 信标圆心为原点。比较平方距离省去开平方。
+float x = float(drone.fX)
+float y = float(drone.fY)
+int fartherX = 6
+println(x * x + y * y < radiusSquared, fartherX * fartherX + y * y < radiusSquared)

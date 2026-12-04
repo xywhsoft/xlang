@@ -1,0 +1,52 @@
+// 组合固定步进与信号站的帧绘制
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/22_draw_a_signal_after_a_fixed_update.xl
+// 需要 XGE 3.0.0（ABI 2）和桌面图形后端。窗口会自动退出。
+// 预期逐行输出 0 0、2 0、3 1、5 1。
+// 练习 把信号站提前一格，检查哪一帧改变颜色。 修改后预期输出 0 0、2 1、3 1、5 1。
+
+import xge
+
+xge.init(160, 120, "Signal station")
+int fixedMs = 10
+array<int> frameMs = [6, 14, 17, 13]
+int frame = 0
+int pending = 0
+int cell = 0
+int signalAt = 3
+bool lit = false
+xge.Rect marker
+marker.fY = 20
+marker.fW = 12
+marker.fH = 12
+try
+    xge.run(func() as c_int
+        // 确定的帧间隔使练习可重复。每帧绘制最后一次更新后的状态。
+        pending += frameMs[frame]
+        while pending >= fixedMs
+            pending -= fixedMs
+            cell += 1
+            if cell == signalAt then lit = true end
+        end
+        marker.fX = c_float(12 + cell * 16)
+        c_uint fill = xge.colorRGBA(77, 163, 255, 255)
+        int active = 0
+        if lit
+            fill = xge.colorRGBA(254, 175, 69, 255)
+            active = 1
+        end
+        assert xge.begin() == xge.XGE_OK
+        try
+            xge.clear(xge.colorRGBA(14, 21, 30, 255))
+            xge.shapeRectFillPx(marker, fill)
+        finally
+            assert xge.nativeEnd() == xge.XGE_OK
+        end
+        println(cell, active)
+        frame += 1
+        if frame == frameMs.length then return c_int(1) end
+        return c_int(0)
+    end)
+finally
+    xge.setFrameCallback(null)
+    xge.unit()
+end

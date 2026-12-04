@@ -1,0 +1,25 @@
+// 从空格中按序选择生成位置
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/20_choose_a_free_cell_without_a_retry_loop.xl
+// 需要 xlang 0.6.2。使用固定的模拟输入。
+// 预期逐行输出 4、-1。
+// 练习 把选择序号改为 2，检查第三个空格的下标。 修改后预期输出 5、-1。
+
+// 模拟逻辑使用 xlang 自带类型。
+
+func freeCell(array<bool> occupied, int ordinal) as int
+    int cell = 0
+    while cell < occupied.length
+        if not occupied[cell]
+            if ordinal == 0 then return cell end
+            ordinal -= 1
+        end
+        cell += 1
+    end
+    return -1
+end
+
+// 实际程序可在空格数的范围内随机取序号。固定序号便于练习。
+int choice = 1
+array<bool> floor = [true, false, true, true, false, false]
+println(freeCell(floor, choice))
+println(freeCell([true, true], 0))

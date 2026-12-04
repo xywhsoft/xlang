@@ -14,6 +14,7 @@ from check_learning_examples import (
 LEGACY = ('tutorial', 'language', 'stdlib', 'extlibs', 'feature_suite', 'http_apps')
 CROSSWALKS = {
     'win_x64': {
+        'games': 'extlibs/xge/game-mechanics/legacy-topics.md',
         'tutorial': 'language/legacy-topics.md',
         'language': 'language/quick-reference-topics.md',
         'stdlib': 'stdlib/legacy-topics.md',
@@ -26,6 +27,7 @@ CROSSWALKS = {
         'extlibs': 'extlibs/legacy-topics.md',
         'http_apps': 'extlibs/xhttp/README.md',
         'xge': 'extlibs/xge/legacy-topics.md',
+        'xge/games': 'extlibs/xge/game-mechanics/legacy-topics.md',
         'xge/tutorial': 'extlibs/xge/drawing/legacy-windows.md',
         'xge/shapes': 'extlibs/xge/shape-compositing/legacy-windows.md',
         'xge3d': 'extlibs/xge3d/legacy-topics.md',
@@ -38,6 +40,7 @@ CROSSWALKS = {
         'feature_suite': 'language/regression-linux.md',
         'extlibs': 'extlibs/legacy-linux.md',
         'xge': 'extlibs/xge/legacy-topics.md',
+        'xge/games': 'extlibs/xge/game-mechanics/legacy-topics.md',
         'xge3d': 'extlibs/xge3d/legacy-topics.md',
         'xui': 'extlibs/xui/legacy-topics.md',
     },

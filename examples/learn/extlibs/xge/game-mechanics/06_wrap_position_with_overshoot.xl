@@ -1,0 +1,18 @@
+// 跨过视口边缘时保留越界位移
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/06_wrap_position_with_overshoot.xl
+// 需要 xlang 0.6.2。使用固定的模拟输入。
+// 预期逐行输出 3 98。
+// 练习 让水平位置多跨一圈并多走 6 个单位。 修改后预期输出 9 98。
+
+// 模拟逻辑使用 xlang 自带类型。
+
+func wrapCoordinate(int value, int extent) as int
+    assert extent > 0
+    int remainder = value % extent
+    if remainder < 0 then remainder += extent end
+    return remainder
+end
+
+int x = 103
+int y = -2
+println(wrapCoordinate(x, 100), wrapCoordinate(y, 100))

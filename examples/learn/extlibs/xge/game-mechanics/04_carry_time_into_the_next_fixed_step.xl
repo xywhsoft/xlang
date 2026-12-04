@@ -1,0 +1,21 @@
+// 把不足一步的时间留给下一帧
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/04_carry_time_into_the_next_fixed_step.xl
+// 需要 xlang 0.6.2。使用固定的模拟输入。
+// 预期逐行输出 0 6、3 3、1 0。
+// 练习 把末帧缩短到 6 毫秒，观察余量。 修改后预期输出 0 6、3 3、0 9。
+
+// 模拟逻辑使用 xlang 自带类型。
+
+int stepMs = 10
+int pendingMs = 0
+array<int> frameMs = [6, 27, 7]
+for elapsed in frameMs
+    pendingMs += elapsed
+    int steps = 0
+    while pendingMs >= stepMs
+        // 每次循环只给模拟层一个完整步长。
+        pendingMs -= stepMs
+        steps += 1
+    end
+    println(steps, pendingMs)
+end

@@ -1,0 +1,35 @@
+// 在每帧先更新状态再绘制
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/01_separate_update_from_drawing.xl
+// 需要 XGE 3.0.0（ABI 2）和桌面图形后端。窗口会自动退出。
+// 预期逐行输出 1 12、2 14、3 16。
+// 练习 把退出阈值改为 2 帧。 修改后预期输出 1 12、2 14。
+
+import xge
+
+xge.init(160, 120, "Moving marker")
+int x = 10
+int completed = 0
+try
+    xge.run(func() as c_int
+        x += 2
+        auto marker = xge.Rect()
+        marker.fX = c_float(x)
+        marker.fY = 20
+        marker.fW = 8
+        marker.fH = 8
+        assert xge.begin() == xge.XGE_OK
+        try
+            xge.clear(xge.colorRGBA(15, 22, 29, 255))
+            xge.shapeRectFillPx(marker, xge.colorRGBA(92, 215, 167, 255))
+        finally
+            assert xge.nativeEnd() == xge.XGE_OK
+        end
+        completed += 1
+        println(completed, x)
+        if completed >= 3 then return c_int(1) end
+        return c_int(0)
+    end)
+finally
+    xge.setFrameCallback(null)
+    xge.unit()
+end

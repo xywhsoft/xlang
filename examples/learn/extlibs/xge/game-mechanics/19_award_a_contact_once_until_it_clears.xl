@@ -1,0 +1,16 @@
+// 持续接触期间只触发一次计分
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/19_award_a_contact_once_until_it_clears.xl
+// 需要 xlang 0.6.2。使用固定的模拟输入。
+// 预期逐行输出 5、5、5、10。
+// 练习 保持接触不中断，检查是否再次计分。 修改后预期输出 5、5、5、5。
+
+// 模拟逻辑使用 xlang 自带类型。
+
+int score = 0
+bool wasInside = false
+array<bool> overlaps = [true, true, false, true]
+for inside in overlaps
+    if inside and not wasInside then score += 5 end
+    wasInside = inside
+    println(score)
+end

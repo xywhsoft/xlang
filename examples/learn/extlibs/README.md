@@ -515,6 +515,8 @@ stb_truetype 课使用包内的 `test/assets/DejaVuSans-test.ttf` 子集和同�
 
 [XGE 输入法事件与文本客户端](xge/ime-text-input/README.md)从组合与提交事件练到 UTF-8 选区、候选窗口定位和 Windows TSF 的自定义文本快照。
 
+[XGE 游戏循环、碰撞与网格](xge/game-mechanics/README.md)从输入与帧更新练到固定步进、碰撞响应、格子遍历和占用检查。可以从每项机制转到[随包游戏对照](xge/game-mechanics/legacy-topics.md)。
+
 #### 路径、坐标和边界
 
 - [创建二维路径并释放形状](xge/01_create_shape.xl)

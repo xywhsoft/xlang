@@ -1,0 +1,19 @@
+// 用模拟步编号限制持续动作的频率
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/12_rate_limit_a_held_action_with_ticks.xl
+// 需要 xlang 0.6.2。使用固定的模拟输入。
+// 预期逐行输出 0、3、6。
+// 练习 把间隔缩短到 2 个更新步。 修改后预期输出 0、2、4、6。
+
+// 模拟逻辑使用 xlang 自带类型。
+
+int every = 3
+int nextAllowedTick = 0
+int tick = 0
+while tick < 7
+    bool requestHeld = true
+    if requestHeld and tick >= nextAllowedTick
+        println(tick)
+        nextAllowedTick = tick + every
+    end
+    tick += 1
+end

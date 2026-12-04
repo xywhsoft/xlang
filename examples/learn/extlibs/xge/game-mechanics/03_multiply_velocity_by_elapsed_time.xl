@@ -1,0 +1,25 @@
+// 把每秒速度乘以这一帧的秒数
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/03_multiply_velocity_by_elapsed_time.xl
+// 需要 XGE 3.0.0（ABI 2），无需实际输入设备。
+// 预期逐行输出 40 20、40 20。
+// 练习 把水平速度加倍，再比较同一秒的两种帧间隔。 修改后预期输出 80 20、80 20。
+
+import xge
+
+func travel(xge.Vec2 speed, array<float> frameSeconds)
+    float x = 0.0
+    float y = 0.0
+    for seconds in frameSeconds
+        x += float(speed.fX) * seconds
+        y += float(speed.fY) * seconds
+    end
+    println(int(x), int(y))
+end
+
+xge.Vec2 velocity
+velocity.fX = 40
+velocity.fY = 20
+array<float> coarse = [0.5, 0.5]
+array<float> fine = [0.25, 0.25, 0.25, 0.25]
+travel(velocity, coarse)
+travel(velocity, fine)

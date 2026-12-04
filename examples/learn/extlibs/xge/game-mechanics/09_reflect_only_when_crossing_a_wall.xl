@@ -1,0 +1,19 @@
+// 穿过墙面时修正位置和速度
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/game-mechanics/09_reflect_only_when_crossing_a_wall.xl
+// 需要 xlang 0.6.2。使用固定的模拟输入。
+// 预期逐行输出 7 -7。
+// 练习 把速度减到这一帧到不了墙，核对速度方向。 修改后预期输出 9 3。
+
+// 模拟逻辑使用 xlang 自带类型。
+
+int wall = 10
+int oldX = 6
+int velocity = 7
+int newX = oldX + velocity
+// 老位置在内侧且正在接近墙面，才会触发本例的单面反射。
+if oldX <= wall and velocity > 0 and newX >= wall
+    int overshoot = newX - wall
+    newX = wall - overshoot
+    velocity = -velocity
+end
+println(newX, velocity)
