@@ -1,0 +1,43 @@
+string zeroText = "--------------------------------"
+bytes zeroBytes = b"\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
+auto first = id.parse(zeroText)
+auto second = id.fromBytes(zeroBytes)
+
+// The fixed-size XRT values can be observed without allocating a language object.
+assert first.isZero()
+assert first.timestampMillis() == second.timestampMillis()
+assert first == second
+assert first.compare(second) == 0
+assert first.toString() == zeroText
+assert string(second) == zeroText
+assert id.parse(zeroText).toString() == zeroText
+assert id.make().timestampMillis() > 0
+
+auto next = id.fromBytes(b"\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x01")
+assert first != next
+assert not (next == first)
+assert next.compare(other=first) == 1
+assert not next.isZero()
+
+// A byte result owns its storage independently of the temporary Xid.
+bytes snapshot = id.parse(zeroText).toBytes()
+assert snapshot.length == 24
+assert snapshot == zeroBytes
+assert id.fromBytes(snapshot).isZero()
+assert first.compare(id.fromBytes(first.toBytes())) == 0
+
+bool badText = false
+try
+    assert id.parse("AAAAAAAAAAAAAAAA\0AAAAAAAAAAAAAAA").isZero()
+catch ValueError e
+    badText = e.data == "offset=16" and e.message == "XID text contains an invalid byte"
+end
+assert badText
+
+bool badBytes = false
+try
+    assert id.fromBytes(b"x").isZero()
+catch ValueError e
+    badBytes = e.message == "XID requires exactly 24 bytes"
+end
+assert badBytes

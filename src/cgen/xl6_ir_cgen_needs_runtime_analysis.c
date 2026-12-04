@@ -67,6 +67,14 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                     if (type && type->cAbi == XL6_IR_C_ABI_MANAGED_BYTES)
                         needs->needsLocalHashBoxedInput = needs->needsXValueRuntime = 1;
                 }
+            } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_XID) {
+                needs->needsLocalXid = 1;
+                const XL6_IrRuntimeBridgeKind bridge = call.native ? call.native->runtimeBridge : XL6_IR_RUNTIME_BRIDGE_NONE;
+                if (call.xidSyntax == XL6_IR_LOCAL_XID_SYNTAX_TEXT || bridge == XL6_IR_RUNTIME_BRIDGE_XID_TO_STRING ||
+                    bridge == XL6_IR_RUNTIME_BRIDGE_XID_PARSE)
+                    needs->needsStringRuntime = needs->needsStringViews = 1;
+                if (bridge == XL6_IR_RUNTIME_BRIDGE_XID_FROM_BYTES && !call.spanArgument)
+                    needs->needsXValueRuntime = 1;
             } else if (call.netAddress) {
                 needs->needsLocalNetAddress = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR) {

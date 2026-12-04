@@ -882,6 +882,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "xid_local"
+        Source = "test\cases\stdlib_xid_local_trim.xl"
+        Required = @("XRT_MODULE_XID")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xrtXidParse(v", "xrtXidMake(&v", "xrtXidEqual(&v", "!xrtXidEqual(&v", "xrtXidTime(&v", "xrtXidWrite(&v", "xrtXidCompare(&v", "xrtMalloc(XID_BINARY_SIZE)")
+        ForbiddenGeneratedC = @("xrtValue", "xlir_xid_box(", "xlir_xid_read(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "siphasher_local"
         Source = "test\cases\stdlib_siphasher_local_trim.xl"
         Required = @("XRT_MODULE_HASH_KEYED")

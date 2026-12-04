@@ -1719,6 +1719,7 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
              xl6StdlibTextEquals(declaration->text, "IoLineReader") ||
              xl6StdlibTextEquals(declaration->text, "Random") ||
              xl6StdlibTextEquals(declaration->text, "SipHasher64") ||
+             xl6StdlibTextEquals(declaration->text, "Xid") ||
              xl6StdlibTextEquals(declaration->text, "PathParts") ||
              xl6StdlibTextEquals(declaration->text, "PathIterator") ||
              xl6StdlibTextEquals(declaration->text, "NetAddress") ||

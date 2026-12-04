@@ -14,6 +14,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
     XL6_IrParameterAbi abis[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const size_t count = call->site->argumentCount;
     const bool sip = call->ownerKind == XL6_IR_TYPE_LOCAL_SIPHASHER;
+    const bool xid = call->ownerKind == XL6_IR_TYPE_LOCAL_XID;
     size_t offset = call->site->receiver ? 1 : 0;
     const size_t omit = call->omittedArgumentPlusOne;
     const bool omitPattern = op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT && xl6IrLocalDirectoryCountOmitsPattern(ctx->module, call);
@@ -47,7 +48,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
         const bool textView = (op == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN && call->binaryOutput &&
             (call->binaryOutput->bit & (XL6_IR_LOCAL_TEXT_OUTPUT_MASK | XL6_IR_LOCAL_COMPRESS_OUTPUT_MASK)) &&
             call->binaryOutput->inputAbi == XL6_IR_C_ABI_MANAGED_STRING) ||
-            (call->netAddress && call->netAddress->result == XL6_IR_LOCAL_NET_ADDRESS_CREATE) || call->hash.symbol;
+            (call->netAddress && call->netAddress->result == XL6_IR_LOCAL_NET_ADDRESS_CREATE) || call->hash.symbol || xid;
         const bool sipText = sip && parameter == 1 &&
             call->native->runtimeBridgeOperation == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_UPDATE_STRING;
         if (((!parameter && textView) || sipText) && expression && expression->sourceKind == XL6_AST_STRING &&
@@ -63,7 +64,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
                 if (!operands[parameter]) return 0;
                 continue;
             }
-            if (!sip && !call->hash.symbol && !call->alternateSpan && !xl6IrLocalReaderBytesFactory(call)) return 0;
+            if (!sip && !xid && !call->hash.symbol && !call->alternateSpan && !xl6IrLocalReaderBytesFactory(call)) return 0;
         }
         const XL6_IrLocalOwnerArgument* owner = &call->ownerArguments[parameter];
         if (owner->origin) {
@@ -120,7 +121,8 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
     XL6_IrValueId result = xl6IrLowerEmitRuntimeCall(ctx, origin, resultType, op, arguments, argumentCount);
     if (!result) return 0;
     const XL6_IrType* resultInfo = xl6IrTypeGet(&ctx->module->types, resultType);
-    if (op == XL6_IR_RUNTIME_LOCAL_LEAF_READ && call->native->errorAbi == XL6_IR_ERROR_ABI_NO_RAISE) {
+    if (op == XL6_IR_RUNTIME_LOCAL_LEAF_READ &&
+        (call->native->errorAbi == XL6_IR_ERROR_ABI_NO_RAISE || xl6IrLocalXidPureRead(call))) {
         /* The immutable getter has no thread-error outcome to observe. */
     } else if ((op == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN &&
                 (call->ownerKind == XL6_IR_TYPE_LOCAL_BUFFER || xl6IrLocalRandomByteSpan(call))) ||
@@ -172,7 +174,7 @@ static int xl6IrLowerLocalStreamDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeI
         XL6_IrCleanupAction* action = &ctx->module->cleanupActions[i];
         if (action->kind == XL6_IR_CLEANUP_RELEASE && action->targetSymbol == node->symbol) {
             action->type = type;
-            if (call.netAddress) action->kind = XL6_IR_CLEANUP_END_STORAGE;
+            if (xl6IrLocalOwnerIsPod(call.ownerKind)) action->kind = XL6_IR_CLEANUP_END_STORAGE;
         }
     }
     const XL6_IrStorage* receiver = NULL;
@@ -188,6 +190,51 @@ static int xl6IrLowerLocalStreamDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeI
                 XL6_IR_RUNTIME_LOCAL_STREAM_OPEN, clone && !receiver ? &receiverFactory : NULL);
     if (!value || !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, type, node->symbol, &value, 1, NULL))
         xl6IrLowerDiag(ctx, id, "XLIR cannot initialize local native owner storage");
+    return 1;
+}
+
+static int xl6IrLowerLocalXidSyntax(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
+    const XL6_IrNode* node, XL6_IrValueId* result)
+{
+    XL6_IrNodeId inputs[2];
+    const XL6_IrLocalXidSyntax syntax = xl6IrLocalXidSyntaxGet(ctx->module, id, inputs);
+    if (!syntax) return 0;
+    const size_t count = syntax == XL6_IR_LOCAL_XID_SYNTAX_TEXT ? 1 : 2;
+    XL6_IrLocalStreamCall factories[2];
+    XL6_SymbolId symbols[2] = {0};
+    for (size_t p = 0; p < count; ++p) {
+        const XL6_IrNode* value = xl6IrNodeGet(ctx->module, inputs[p]);
+        const XL6_IrStorage* slot = value->kind == XL6_IR_NODE_NAME ?
+            xl6IrStorageGet(ctx->module, value->targetSymbol) : NULL;
+        if (slot) {
+            const XL6_IrType* type = xl6IrTypeGet(&ctx->module->types, slot->type);
+            if (!type || type->kind != XL6_IR_TYPE_LOCAL_XID) return 0;
+            symbols[p] = slot->symbol;
+        } else if (!xl6IrLocalTemporaryFactory(ctx->module, inputs[p], &factories[p]) ||
+            factories[p].ownerKind != XL6_IR_TYPE_LOCAL_XID) return 0;
+    }
+    const size_t evaluation = ctx->evaluationOwnerCount;
+    XL6_IrValueId operands[2] = {0};
+    for (size_t p = 0; p < count; ++p) {
+        if (symbols[p]) {
+            const XL6_IrStorage* slot = xl6IrStorageGet(ctx->module, symbols[p]);
+            if (slot) xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, inputs[p], slot->type,
+                slot->symbol, NULL, 0, &operands[p]);
+        } else operands[p] = xl6IrLowerLocalOwnerTemporary(ctx, inputs[p], &factories[p]);
+        if (!operands[p]) {
+            xl6IrLowerDiag(ctx, id, "XLIR cannot lower the private Xid operand");
+            return 1;
+        }
+    }
+    *result = xl6IrLowerEmitRuntimeCall(ctx, id, node->storageType, XL6_IR_RUNTIME_LOCAL_XID_SYNTAX,
+        operands, count);
+    const XL6_IrLowerCallCleanup cleanup = {0};
+    if (!*result || (syntax == XL6_IR_LOCAL_XID_SYNTAX_TEXT &&
+        !xl6IrLowerCompleteCall(ctx, id, node, NULL, result, NULL, &cleanup)) ||
+        !xl6IrLowerCompleteEvaluationBorrows(ctx, id, evaluation, result)) {
+        *result = XL6_IR_VALUE_INVALID;
+        xl6IrLowerDiag(ctx, id, "XLIR cannot lower the private Xid operation");
+    }
     return 1;
 }
 
@@ -452,9 +499,10 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
         return 1;
     }
     const bool sip = call.ownerKind == XL6_IR_TYPE_LOCAL_SIPHASHER;
-    if ((call.netAddress || sip) && !storage && !xl6IrLocalOwnerArgumentAvailable(ctx->module, &call)) return 0;
+    const bool pod = xl6IrLocalOwnerIsPod(call.ownerKind);
+    if ((pod || sip) && !storage && !xl6IrLocalOwnerArgumentAvailable(ctx->module, &call)) return 0;
     if (xl6IrLocalOwnerTransform(&call) || xl6IrLocalRandomByteSpan(&call) ||
-        ((call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER || call.ownerKind == XL6_IR_TYPE_LOCAL_LINES || call.netAddress) &&
+        ((call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER || call.ownerKind == XL6_IR_TYPE_LOCAL_LINES || pod) &&
          xl6IrLocalStreamReadSpanSymbol(&call))) return 0;
     XL6_IrRuntimeOp op = xl6IrLocalOwnerIsLeaf(call.ownerKind)
         ? XL6_IR_RUNTIME_LOCAL_LEAF_READ : XL6_IR_RUNTIME_LOCAL_STREAM_CALL;

@@ -3143,6 +3143,9 @@ static XL6_IrValueId xl6IrLowerConvertValueToString(
     return result;
 }
 
+static int xl6IrLowerLocalXidSyntax(XL6_IrLowerContext*, XL6_IrNodeId,
+    const XL6_IrNode*, XL6_IrValueId*);
+
 static int xl6IrLowerIntrinsicStringConvert(
     XL6_IrLowerContext* ctx, XL6_IrNodeId id, const XL6_IrNode* call,
     const XL6_IrIntrinsicCall* intrinsic,
@@ -3179,6 +3182,7 @@ static int xl6IrLowerIntrinsicStringConvert(
         xl6IrLowerDiag(ctx, id, "XLIR builtin string conversion has no resolved source ABI");
         return 1;
     }
+    if (xl6IrLowerLocalXidSyntax(ctx, id, call, result)) return 1;
     operand = xl6IrLowerNode(ctx, sourceId);
     loweredTypeId = operand != XL6_IR_VALUE_INVALID
         ? xl6IrLowerValueType(ctx, operand) : XL6_IR_TYPE_INVALID;
@@ -32897,6 +32901,7 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
         }
         if ( node->opcode == XL6_IR_OPCODE_NULL_COALESCE )
             return xl6IrLowerNullableCoalesce(ctx, id, node);
+        if (xl6IrLowerLocalXidSyntax(ctx, id, node, &result)) return result;
         if ( node->callKind == XL6_SEM_CALL_PROTOCOL ) {
             const XL6_IrCallSite* operatorSite =
                 xl6IrCallSiteGet(ctx->module, id);
@@ -32905,6 +32910,9 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
                     "XLIR resolved binary operator has no canonical CallSite");
                 return XL6_IR_VALUE_INVALID;
             }
+            XL6_IrLocalStreamCall local;
+            if (xl6IrLocalStreamCallGet(ctx->module, id, &local) && local.ownerKind == XL6_IR_TYPE_LOCAL_XID &&
+                xl6IrLowerLocalStreamMethod(ctx, id, node, operatorSite, &result)) return result;
             return xl6IrLowerResolvedSyntaxCall(
                 ctx, id, node, operatorSite);
         }
@@ -33421,6 +33429,7 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
         }
     case XL6_IR_NODE_UNARY:
         if ( node->childCount != 1 ) { xl6IrLowerDiag(ctx, id, "XLIR unary instruction has invalid arity"); return 0; }
+        if (xl6IrLowerLocalXidSyntax(ctx, id, node, &result)) return result;
         if ( node->callKind == XL6_SEM_CALL_PROTOCOL ) {
             const XL6_IrCallSite* operatorSite =
                 xl6IrCallSiteGet(ctx->module, id);
@@ -33429,6 +33438,9 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
                     "XLIR resolved unary operator has no canonical CallSite");
                 return XL6_IR_VALUE_INVALID;
             }
+            XL6_IrLocalStreamCall local;
+            if (xl6IrLocalStreamCallGet(ctx->module, id, &local) && local.ownerKind == XL6_IR_TYPE_LOCAL_XID &&
+                xl6IrLowerLocalStreamMethod(ctx, id, node, operatorSite, &result)) return result;
             return xl6IrLowerResolvedSyntaxCall(
                 ctx, id, node, operatorSite);
         }

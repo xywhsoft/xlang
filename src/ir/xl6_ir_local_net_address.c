@@ -86,11 +86,11 @@ static int xl6IrLocalNetAddressCall(const XL6_IrModule* module,
 
 /* A temporary POD enters its consumer directly. A declaration still needs
  * the ordinary verified storage origin, without a retain or destructor. */
-static bool xl6IrLocalNetAddressValue(const XL6_IrModule* module,
-    const XL6_IrInstruction* value, XL6_IrNodeId origin)
+static bool xl6IrLocalPodValue(const XL6_IrModule* module,
+    const XL6_IrInstruction* value, XL6_IrNodeId origin, XL6_IrTypeKind kind)
 {
     if (value->origin != origin ||
-        xl6IrLocalStreamType(&module->types, value->type) != XL6_IR_TYPE_LOCAL_NET_ADDRESS) return false;
+        xl6IrLocalStreamType(&module->types, value->type) != kind) return false;
     if (value->kind == XL6_IR_INSTR_RUNTIME_CALL && value->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE)
         return true;
     const XL6_IrNode* source = xl6IrNodeGet(module, origin);
