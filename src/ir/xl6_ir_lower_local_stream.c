@@ -105,8 +105,9 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
         }
         arguments = forwarded;
     }
-    XL6_IrValueId result = xl6IrLowerEmitRuntimeCall(ctx, origin, resultType, op, arguments,
-        call->native->parameterCount - omitPattern);
+    const size_t argumentCount = xl6IrLocalRandomText(call) ? call->target->parameterCount :
+        call->native->parameterCount - omitPattern;
+    XL6_IrValueId result = xl6IrLowerEmitRuntimeCall(ctx, origin, resultType, op, arguments, argumentCount);
     if (!result) return 0;
     const XL6_IrType* resultInfo = xl6IrTypeGet(&ctx->module->types, resultType);
     if (op == XL6_IR_RUNTIME_LOCAL_LEAF_READ && call->native->errorAbi == XL6_IR_ERROR_ABI_NO_RAISE) {
@@ -272,6 +273,12 @@ static int xl6IrLowerLocalScalarCall(XL6_IrLowerContext* ctx, XL6_IrNodeId id, c
     const XL6_IrStorage* storage;
     if (!site || site->receiver || !xl6IrLocalStreamCallGet(ctx->module, id, &call) || call.ownerKind)
         return 0;
+    if (xl6IrLocalRandomText(&call)) {
+        *result = xl6IrLowerLocalStreamCall(ctx, id, node, &call, NULL,
+            site->resultType, XL6_IR_RUNTIME_LOCAL_LEAF_READ, NULL);
+        if (!*result) xl6IrLowerDiag(ctx, id, "XLIR cannot lower guarded random text");
+        return 1;
+    }
     if (xl6IrLocalReceiverlessOwnerCall(&call)) {
         if (!xl6IrLocalOwnerArgumentAvailable(ctx->module, &call)) return 0;
     } else if (!call.spanArgument ||
@@ -410,13 +417,14 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
          xl6IrLocalStreamReadSpanSymbol(&call))) return 0;
     XL6_IrRuntimeOp op = xl6IrLocalOwnerIsLeaf(call.ownerKind)
         ? XL6_IR_RUNTIME_LOCAL_LEAF_READ : XL6_IR_RUNTIME_LOCAL_STREAM_CALL;
-    XL6_IrTypeId output = call.native->returnType ? call.native->returnType :
+    const bool randomText = xl6IrLocalRandomText(&call);
+    XL6_IrTypeId output = randomText ? site->resultType : call.native->returnType ? call.native->returnType :
         xl6IrLowerFindTypeByCAbi(ctx->module, XL6_IR_C_ABI_BOOL);
     *result = xl6IrLowerLocalStreamCall(ctx, id, node, &call, storage,
         output, op, storage ? NULL : &factory);
     if (*result && call.ownerKind == XL6_IR_TYPE_LOCAL_RANDOM && site->resultType && output != site->resultType)
         *result = xl6IrLowerEmitScalarConvert(ctx, id, output, site->resultType, *result);
     if (!*result) xl6IrLowerDiag(ctx, id, "XLIR cannot lower private native method");
-    if (call.failure || !site->resultType) *result = XL6_IR_VALUE_INVALID;
+    if ((call.failure && !randomText) || !site->resultType) *result = XL6_IR_VALUE_INVALID;
     return 1;
 }

@@ -1,0 +1,39 @@
+random.seed(uint64(42), uint64(9))
+assert random.string(12, "abc") == "cacbcbcccaca"
+assert random.u64() == uint64(16741173340753191305)
+
+Random rng = Random(uint64(42), uint64(9))
+string sample = rng.string(alphabet="abc", length=12)
+assert sample == "cacbcbcccaca"
+assert rng.u64() == uint64(16741173340753191305)
+assert rng.string(0, "ab") == ""
+assert rng.string(6, "ab\0c", 2) == "aababa"
+assert Random(uint64(42), uint64(9)).string(12, "abc") == sample
+
+assert crypto.randomString(0, "ab") == ""
+string secure = crypto.randomString(8, "ab\0c", 2)
+assert secure.length == 8
+
+bool invalidLength = false
+try
+    assert random.string(-1, "ab") == ""
+catch RangeError e
+    invalidLength = e.message == "random string length is invalid"
+end
+assert invalidLength
+
+bool invalidLimit = false
+try
+    assert rng.string(4, "ab", -2) == ""
+catch RangeError e
+    invalidLimit = e.message == "random string length is invalid"
+end
+assert invalidLimit
+
+bool invalidSecureLength = false
+try
+    assert crypto.randomString(-1, "ab") == ""
+catch RangeError e
+    invalidSecureLength = e.message == "secure random string length is invalid"
+end
+assert invalidSecureLength

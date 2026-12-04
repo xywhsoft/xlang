@@ -882,6 +882,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "random_owned_counted_text"
+        Source = "test\cases\stdlib_random_text_counted_trim.xl"
+        Required = @("XRT_MODULE_RANDOM_TEXT", "XRT_MODULE_RANDOM_TEXT_DEFAULT", "XRT_MODULE_RANDOM_SECURE_TEXT")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6_xrt_rng_string(", "xl6_xrt_random_string(", "xl6_xrt_secure_string(", "(xlir_string){text, (size_t)")
+        ForbiddenGeneratedC = @("xrtValue", "xl6RandomStateHandlePolicyV1Get(", "xl6_xrt_take_cstr(", "xl6_xrt_string_byte_len(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "random_bytes_private_span"
         Source = "test\cases\stdlib_random_bytes_span_trim.xl"
         Required = @("XRT_MODULE_RANDOM", "XRT_MODULE_RANDOM_DEFAULT", "XRT_MODULE_RANDOM_SECURE")

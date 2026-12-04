@@ -47,7 +47,7 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
             } else if (xl6IrLocalRandomByteSpan(&call)) {
                 needs->randomByteSpans |=
                     1u << (call.native->runtimeBridgeOperation - XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_CREATE);
-            } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_RANDOM) {
+            } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_RANDOM || xl6IrLocalRandomText(&call)) {
                 needs->randomBridgeOperations |=
                     1u << (call.native->runtimeBridgeOperation - XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_CREATE);
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_DATETIME) {

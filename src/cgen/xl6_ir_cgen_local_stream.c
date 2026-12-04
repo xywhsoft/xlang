@@ -277,6 +277,26 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
             instruction->result, args[0], args[1], args[1], args[2], args[3]);
         return 1;
     }
+    if (xl6IrLocalRandomText(&call)) {
+        const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+        const size_t offset = call.site->receiver ? 1 : 0;
+        const XL6_IrValueId count = args[offset], alphabet = args[offset + 1], limit = args[offset + 2];
+        unsigned result = instruction->result;
+        xl6OutputPrintf(out, "    v%u = (xlir_string){0};\n"
+            "    if (v%u < 0 || v%u < -1) {\n"
+            "      xrtSetErrorTake(xl6ErrorCreateV1(\"RangeError\", "
+            "(xstrview){(const char*)(const unsigned char[]){", result, count, limit);
+        for (size_t n = 0; n < call.message->literalSize; ++n)
+            xl6OutputPrintf(out, "0x%02x,", (unsigned)call.message->literalData[n]);
+        xl6OutputPrintf(out, "0}, %zu}, %d, %d));\n"
+            "    } else {\n      const char* text = %s(", call.message->literalSize,
+            call.failure->span.line, call.failure->span.column, call.native->cName);
+        if (offset) xl6OutputPrintf(out, "v%u, ", args[0]);
+        xl6OutputPrintf(out, "v%u.Data, v%u.Size, v%u, v%u);\n"
+            "      if (text != NULL) v%u = (xlir_string){text, (size_t)v%u};\n"
+            "    }\n", alphabet, alphabet, limit, count, result, count);
+        return 1;
+    }
     const bool open = xl6IrRuntimeOpIsLocalOwnerCreate(instruction->runtimeOp);
     const bool returnsVoid = call.native->returnType == XL6_IR_TYPE_INVALID;
     const char* resultType = xl6IrCgenType(module, instruction->type);

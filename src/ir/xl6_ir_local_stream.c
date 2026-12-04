@@ -406,20 +406,28 @@ static XL6_IrNodeId xl6IrLocalIoFailureCall(
     return call;
 }
 
-static bool xl6IrLocalRandomNativeMethod(const XL6_IrModule* module, const XL6_IrCallTarget* target)
+static bool xl6IrLocalRandomHandleArgument(const XL6_IrModule* module, const XL6_IrCallTarget* target)
 {
-    if (target->runtimeBridgeOperation < XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_SEED ||
-        target->runtimeBridgeOperation > XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_BYTES ||
-        !xl6IrLocalRandomBridgeTargetMatches(module, target)) return false;
-    XL6_IrTypeId receiver = target->parameterTypes[0];
-    const XL6_IrClassField* field = xl6IrResidentNativeResourceField(module, receiver, "xl6_xrt_rng_destroy");
+    const XL6_IrClassField* field = xl6IrResidentNativeResourceField(module, target->parameterTypes[0],
+        "xl6_xrt_rng_destroy");
     return field && xl6IrCallTargetNativeClassPhysicalField(module, target, 0) == field;
 }
+
+static bool xl6IrLocalRandomNativeMethod(const XL6_IrModule* module, const XL6_IrCallTarget* target)
+{
+    return target->runtimeBridgeOperation >= XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_SEED &&
+        target->runtimeBridgeOperation <= XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_BYTES &&
+        xl6IrLocalRandomBridgeTargetMatches(module, target) &&
+        xl6IrLocalRandomHandleArgument(module, target);
+}
+
+static bool xl6IrLocalRandomTextCall(const XL6_IrModule*, XL6_IrLocalStreamCall*);
 
 static const XL6_IrCallTarget* xl6IrLocalRandomMethod(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
 {
     const XL6_IrCallTarget* target = call->target;
     if (xl6IrLocalRandomNativeMethod(module, target)) return target;
+    if (xl6IrLocalRandomTextCall(module, call)) return call->native;
     if (target->kind != XL6_IR_CALL_TARGET_INTERNAL || !target->parameterCount || !target->parameterTypes)
         return NULL;
     /* The public seed and u32 methods forward to the exact native method.
@@ -778,40 +786,41 @@ static const XL6_IrCallTarget* xl6IrLocalScalarForwarder(const XL6_IrModule* mod
     return xl6IrLocalScalarForwardedCall(module, call, symbol, xl6IrLocalSingleReturn(module, declaration));
 }
 
-/* Prove a checked count guard before forwarding a public wrapper. */
-static XL6_IrNodeId xl6IrLocalNegativeRangeGuard(const XL6_IrModule* module,
-    const XL6_IrCallTarget* target, size_t parameter,
-    const XL6_IrNode** error, const XL6_IrNode** diagnostic)
+static bool xl6IrLocalRangeBelow(const XL6_IrModule* module, const XL6_IrNode* condition,
+    const XL6_IrNode* parameter, XL6_IrTypeId type, unsigned bound, int isNegative)
 {
-    if (target->kind != XL6_IR_CALL_TARGET_INTERNAL || parameter >= target->parameterCount ||
-        !target->parameterTypes) return 0;
-    const XL6_IrNode* declaration = xl6IrNodeGet(module, target->declaration);
-    const XL6_IrNode* params = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, declaration, 1));
-    const XL6_IrNode* limit = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, parameter));
-    const XL6_IrNode* body = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, declaration, 3));
-    if (!limit || !body || body->kind != XL6_IR_NODE_BLOCK || body->childCount != 2) return 0;
+    if (!parameter || !parameter->symbol || !condition || condition->kind != XL6_IR_NODE_BINARY ||
+        condition->opcode != XL6_IR_OPCODE_LT || condition->childCount != 2 ||
+        condition->compoundOperatorSymbol || condition->operatorErrorAbi != XL6_IR_ERROR_ABI_NO_RAISE ||
+        condition->operatorExecutionType != type ||
+        condition->operatorOperandAbis[0] != XL6_IR_OPERATOR_OPERAND_EXACT ||
+        condition->operatorOperandAbis[1] != XL6_IR_OPERATOR_OPERAND_EXACT) return false;
+    const XL6_IrNode* left = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, condition, 0));
+    const XL6_IrNodeId rightId = xl6IrLocalStreamChild(module, condition, 1);
+    const XL6_IrNode* right = xl6IrNodeGet(module, rightId);
+    uint64_t magnitude;
+    int negative;
+    return left && left->kind == XL6_IR_NODE_NAME && left->targetSymbol == parameter->symbol &&
+        right && (right->kind != XL6_IR_NODE_UNARY ||
+            (!right->compoundOperatorSymbol && right->operatorErrorAbi == XL6_IR_ERROR_ABI_NO_RAISE)) &&
+        xl6IrContextualIntegerLiteralValue(module, rightId, type, &magnitude, &negative) &&
+        magnitude == bound && negative == isNegative;
+}
 
+static XL6_IrNodeId xl6IrLocalRangeGuardedReturn(const XL6_IrModule* module, const XL6_IrCallTarget* target,
+    const XL6_IrNode** condition, const XL6_IrNode** error, const XL6_IrNode** diagnostic)
+{
+    if (target->kind != XL6_IR_CALL_TARGET_INTERNAL || !target->parameterTypes) return 0;
+    const XL6_IrNode* declaration = xl6IrNodeGet(module, target->declaration);
+    const XL6_IrNode* body = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, declaration, 3));
+    if (!body || body->kind != XL6_IR_NODE_BLOCK || body->childCount != 2) return 0;
     const XL6_IrNode* guard = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, body, 0));
     if (!guard || guard->sourceKind != XL6_AST_IF || guard->childCount != 4) return 0;
-    const XL6_IrNode* condition = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, guard, 0));
     const XL6_IrNode* rejected = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, guard, 1));
     const XL6_IrNode* elseIfs = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, guard, 2));
     const XL6_IrNode* otherwise = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, guard, 3));
-    if (!condition || condition->kind != XL6_IR_NODE_BINARY || condition->opcode != XL6_IR_OPCODE_LT ||
-        condition->childCount != 2 || condition->compoundOperatorSymbol ||
-        condition->operatorErrorAbi != XL6_IR_ERROR_ABI_NO_RAISE ||
-        condition->operatorExecutionType != target->parameterTypes[parameter] ||
-        condition->operatorOperandAbis[0] != XL6_IR_OPERATOR_OPERAND_EXACT ||
-        condition->operatorOperandAbis[1] != XL6_IR_OPERATOR_OPERAND_EXACT ||
-        !rejected || rejected->kind != XL6_IR_NODE_BLOCK || rejected->childCount != 1 ||
+    if (!rejected || rejected->kind != XL6_IR_NODE_BLOCK || rejected->childCount != 1 ||
         !elseIfs || elseIfs->childCount || !otherwise || otherwise->childCount) return 0;
-    const XL6_IrNode* left = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, condition, 0));
-    uint64_t magnitude;
-    int negative;
-    if (!left || left->kind != XL6_IR_NODE_NAME || left->targetSymbol != limit->symbol ||
-        !xl6IrContextualIntegerLiteralValue(module, xl6IrLocalStreamChild(module, condition, 1),
-            target->parameterTypes[parameter], &magnitude, &negative) || magnitude || negative) return 0;
-
     const XL6_IrNode* failure = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, rejected, 0));
     if (!failure || failure->sourceKind != XL6_AST_THROW || failure->childCount != 2) return 0;
     const XL6_IrNode* kind = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, failure, 0));
@@ -821,10 +830,23 @@ static XL6_IrNodeId xl6IrLocalNegativeRangeGuard(const XL6_IrModule* module,
         !message || message->sourceKind != XL6_AST_STRING || !message->literalDecoded ||
         !message->literalSize || !returned || returned->sourceKind != XL6_AST_RETURN ||
         returned->childCount != 1) return 0;
-
+    *condition = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, guard, 0));
     *error = failure;
     *diagnostic = message;
     return xl6IrLocalStreamChild(module, returned, 0);
+}
+
+static XL6_IrNodeId xl6IrLocalNegativeRangeGuard(const XL6_IrModule* module,
+    const XL6_IrCallTarget* target, size_t parameter,
+    const XL6_IrNode** error, const XL6_IrNode** diagnostic)
+{
+    const XL6_IrNode* condition;
+    XL6_IrNodeId result = xl6IrLocalRangeGuardedReturn(module, target, &condition, error, diagnostic);
+    if (!result || parameter >= target->parameterCount) return 0;
+    const XL6_IrNode* declaration = xl6IrNodeGet(module, target->declaration);
+    const XL6_IrNode* params = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, declaration, 1));
+    const XL6_IrNode* limit = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, parameter));
+    return xl6IrLocalRangeBelow(module, condition, limit, target->parameterTypes[parameter], 0, 0) ? result : 0;
 }
 
 static bool xl6IrLocalIoReadFileCall(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
@@ -867,6 +889,105 @@ static bool xl6IrLocalRandomBytesCall(const XL6_IrModule* module, XL6_IrLocalStr
     if (!xl6IrLocalRandomByteSpan(&bytes) || !xl6IrLocalRandomBridgeTargetMatches(module, target) ||
         target->parameterCount != 1 || bytes.forwardLiterals[0]) return false;
     *call = bytes;
+    return true;
+}
+
+static XL6_IrNodeId xl6IrLocalPositionalArgument(const XL6_IrModule* module, const XL6_IrCallSite* site, size_t p)
+{
+    const XL6_IrCallArgument* argument = xl6IrCallSiteEvaluationArgument(module, site, p);
+    return argument && argument->parameter == p && argument->source == XL6_IR_CALL_ARGUMENT_EXPLICIT
+        ? argument->expression : 0;
+}
+
+static bool xl6IrLocalRandomTextParameter(const XL6_IrModule* module, XL6_IrNodeId id,
+    const XL6_IrNode* parameter)
+{
+    const XL6_IrNode* value = xl6IrNodeGet(module, id);
+    return parameter && parameter->symbol && value && value->kind == XL6_IR_NODE_NAME &&
+        value->targetSymbol == parameter->symbol && value->storageType == parameter->storageType;
+}
+
+static bool xl6IrLocalRandomAlphabetSize(const XL6_IrModule* module, XL6_IrNodeId id,
+    const XL6_IrNode* alphabet, XL6_IrTypeId size)
+{
+    /* Random.string spells the identity c_size conversion explicitly. */
+    const XL6_IrNode* conversion = xl6IrNodeGet(module, id);
+    if (conversion && conversion->kind == XL6_IR_NODE_CALL &&
+        conversion->callKind == XL6_SEM_CALL_BUILTIN && conversion->storageType == size) {
+        const XL6_IrNode* callee = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, conversion, 0));
+        const XL6_IrNode* args = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, conversion, 1));
+        const XL6_IrNode* arg = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, args, 0));
+        if (!callee || !callee->text || strcmp(callee->text, "c_size") ||
+            !args || args->childCount != 1 || !arg || arg->sourceKind != XL6_AST_ARG ||
+            arg->childCount != 1) return false;
+        id = xl6IrLocalStreamChild(module, arg, 0);
+    }
+    XL6_IrLocalStreamCall length;
+    return xl6IrLocalDirectCall(module, id, &length) && !length.site->receiver &&
+        length.site->resultType == size && length.site->argumentCount == 1 &&
+        length.target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_STRING_BYTE_LEN &&
+        xl6IrRuntimeStringBridgeTargetMatches(module, length.target) &&
+        xl6IrLocalRandomTextParameter(module, xl6IrLocalPositionalArgument(module, length.site, 0), alphabet);
+}
+
+/* XRT writes exactly the requested byte count from a validated ASCII
+ * alphabet. Resolve the checked wrapper and consume the original allocation
+ * as a managed string without calling the generic NUL-scanning adopter. */
+static bool xl6IrLocalRandomTextCall(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
+{
+    const XL6_IrCallTarget* target = call->target;
+    const size_t offset = call->site->receiver ? 1 : 0;
+    if ((offset && call->ownerKind != XL6_IR_TYPE_LOCAL_RANDOM) ||
+        target->parameterCount != offset + 3 || call->site->argumentCount != 3 ||
+        call->site->resultType != target->returnType) return false;
+    const XL6_IrNode* condition;
+    const XL6_IrNode* error;
+    const XL6_IrNode* diagnostic;
+    const XL6_IrNodeId result = xl6IrLocalRangeGuardedReturn(module, target, &condition, &error, &diagnostic);
+    if (!result || !condition || condition->kind != XL6_IR_NODE_BINARY ||
+        condition->opcode != XL6_IR_OPCODE_LOGICAL_OR || condition->childCount != 2 ||
+        condition->compoundOperatorSymbol || condition->operatorErrorAbi != XL6_IR_ERROR_ABI_NO_RAISE)
+        return false;
+    const XL6_IrNode* decl = xl6IrNodeGet(module, target->declaration);
+    const XL6_IrNode* params = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 1));
+    const XL6_IrNode* count = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, 0));
+    const XL6_IrNode* alphabet = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, 1));
+    const XL6_IrNode* limit = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, 2));
+    if (!params || params->childCount != 3 ||
+        !xl6IrLocalRangeBelow(module, xl6IrNodeGet(module, xl6IrLocalStreamChild(module, condition, 0)),
+            count, target->parameterTypes[offset], 0, 0) ||
+        !xl6IrLocalRangeBelow(module, xl6IrNodeGet(module, xl6IrLocalStreamChild(module, condition, 1)),
+            limit, target->parameterTypes[offset + 2], 1, 1)) return false;
+
+    XL6_IrLocalStreamCall take, draw;
+    if (!xl6IrLocalDirectCall(module, result, &take) || take.site->receiver ||
+        take.site->argumentCount != 1 || take.site->resultType != target->returnType ||
+        take.target->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_TAKE_CSTR ||
+        !xl6IrRuntimeStringBridgeTargetMatches(module, take.target) ||
+        !xl6IrLocalDirectCall(module, xl6IrLocalPositionalArgument(module, take.site, 0), &draw) ||
+        !!draw.site->receiver != !!offset || draw.site->argumentCount != 4 ||
+        draw.site->resultType != take.target->parameterTypes[0] ||
+        !xl6IrLocalRandomBridgeTargetMatches(module, draw.target)) return false;
+    XL6_IrRuntimeBridgeOperation op = draw.target->runtimeBridgeOperation;
+    if (offset) {
+        const XL6_IrNode* self = xl6IrNodeGet(module, draw.site->receiver);
+        if (op != XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_STRING ||
+            !self || self->kind != XL6_IR_NODE_NAME || !self->text || strcmp(self->text, "self") ||
+            self->storageType != target->parameterTypes[0] ||
+            draw.target->parameterTypes[0] != target->parameterTypes[0] ||
+            !xl6IrLocalRandomHandleArgument(module, draw.target)) return false;
+    } else if (op != XL6_IR_RUNTIME_BRIDGE_OPERATION_RAND_STRING &&
+               op != XL6_IR_RUNTIME_BRIDGE_OPERATION_SECURE_STRING) return false;
+    const XL6_IrTypeId* types = draw.target->parameterTypes + offset;
+    if (types[0] != target->parameterTypes[offset + 1] || types[2] != target->parameterTypes[offset + 2] ||
+        types[3] != target->parameterTypes[offset] ||
+        !xl6IrLocalRandomTextParameter(module, xl6IrLocalPositionalArgument(module, draw.site, 0), alphabet) ||
+        !xl6IrLocalRandomAlphabetSize(module, xl6IrLocalPositionalArgument(module, draw.site, 1), alphabet, types[1]) ||
+        !xl6IrLocalRandomTextParameter(module, xl6IrLocalPositionalArgument(module, draw.site, 2), limit) ||
+        !xl6IrLocalRandomTextParameter(module, xl6IrLocalPositionalArgument(module, draw.site, 3), count)) return false;
+    call->native = draw.target;
+    call->failure = error;
+    call->message = diagnostic;
     return true;
 }
 
@@ -1710,6 +1831,7 @@ int xl6IrLocalStreamCallGet(
         }
         if (result->cAbi != XL6_IR_C_ABI_MANAGED_STRING && result->cAbi != XL6_IR_C_ABI_I64 &&
             result->nativeProductAbi != XL6_IR_NATIVE_PRODUCT_I64X3_V1) return 0;
+        if (result->cAbi == XL6_IR_C_ABI_MANAGED_STRING && xl6IrLocalRandomTextCall(module, call)) return 1;
         call->native = xl6IrLocalSpanConsumer(module, call->target);
         if (!call->native && result->cAbi == XL6_IR_C_ABI_MANAGED_STRING) {
             const XL6_IrCallTarget* boxed = xl6IrLocalScalarForwarder(module, call, "xl6EncodingDecodeV1");
@@ -2796,19 +2918,22 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
     }
     bool span = i->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN;
     const bool leaf = xl6IrLocalOwnerIsLeaf(call->ownerKind);
+    const bool randomText = xl6IrLocalRandomText(call);
     const bool snapshot = xl6IrLocalOwnerSnapshot(call);
     XL6_IrRuntimeOp expected;
     if (snapshot || (span && (call->digest || call->binaryOutput || xl6IrLocalRandomByteSpan(call))) ||
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ ||
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READ_FILE)
         expected = XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN;
-    else if (xl6IrLocalReceiverlessOwnerCall(call) ||
+    else if (randomText || xl6IrLocalReceiverlessOwnerCall(call) ||
              (!offset && call->spanArgument && !leaf && !readerBytes)) expected = XL6_IR_RUNTIME_LOCAL_LEAF_READ;
     else if (presence || offsets) expected = i->runtimeOp;
     else if (leaf) expected = offset ? XL6_IR_RUNTIME_LOCAL_LEAF_READ : XL6_IR_RUNTIME_LOCAL_LEAF_CREATE;
     else if (!offset) expected = XL6_IR_RUNTIME_LOCAL_STREAM_OPEN;
     else expected = span ? XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN : XL6_IR_RUNTIME_LOCAL_STREAM_CALL;
-    if (i->operandCount != call->native->parameterCount || i->runtimeOp != expected) return 0;
+    const XL6_IrCallTarget* operands = randomText ? call->target : call->native;
+    if (i->operandCount != operands->parameterCount || i->runtimeOp != expected) return 0;
+    if (randomText && i->type != call->site->resultType) return 0;
     if (offset) {
         const XL6_IrNode* receiver = xl6IrNodeGet(module, call->site->receiver);
         const XL6_IrInstruction* load = xl6IrValueDefinition(module, module->operands[i->firstOperand], NULL);
@@ -2833,14 +2958,16 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
                 (call->regexUse & XL6_IR_LOCAL_REGEX_USE_CAPTURE_MASK) < (required & XL6_IR_LOCAL_REGEX_USE_CAPTURE_MASK) ||
                 (required & ownership & ~call->regexUse)) return 0;
         }
-        XL6_IrTypeId output = !presence && call->native->returnType ? call->native->returnType : xl6IrFindCanonicalBoolType(module);
+        XL6_IrTypeId output = randomText ? call->site->resultType : call->native->returnType;
+        if (presence || !output) output = xl6IrFindCanonicalBoolType(module);
         if (offsets ? xl6IrLocalStreamType(&module->types, i->type) != xl6IrLocalRegexStorageKind(call->regexUse) :
                       !span && i->type != output) return 0;
-    } else if (xl6IrLocalReceiverlessOwnerCall(call) ||
-               (call->spanArgument && !leaf && !readerBytes)) {
-        XL6_IrTypeId output = call->spanResult ? call->site->resultType : call->native->returnType;
-        if (!span && i->type != output) return 0;
-    } else if (!span && xl6IrLocalStreamType(&module->types, i->type) != xl6IrLocalFactoryStorageKind(call)) return 0;
+    } else if (!randomText && !span) {
+        if (xl6IrLocalReceiverlessOwnerCall(call) || (call->spanArgument && !leaf && !readerBytes)) {
+            XL6_IrTypeId output = call->spanResult ? call->site->resultType : call->native->returnType;
+            if (i->type != output) return 0;
+        } else if (xl6IrLocalStreamType(&module->types, i->type) != xl6IrLocalFactoryStorageKind(call)) return 0;
+    }
     if (span) {
         const XL6_IrType* type = xl6IrTypeGet(&module->types, i->type);
         if (!xl6IrLocalStreamReadSpanSymbol(call) ||
@@ -2888,7 +3015,7 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
                     (slot->kind != XL6_IR_STORAGE_LOCAL && slot->kind != XL6_IR_STORAGE_GLOBAL) :
                     slot->kind != XL6_IR_STORAGE_TEMPORARY || slot->declaration != owner->origin))
                 return 0;
-        } else if (arg->type != call->native->parameterTypes[p]) return 0;
+        } else if (arg->type != operands->parameterTypes[p]) return 0;
         if (call->forwardLiterals[p] &&
             (arg->kind != XL6_IR_INSTR_CONST || arg->origin != call->forwardLiterals[p])) return 0;
     }

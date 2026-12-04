@@ -8506,6 +8506,17 @@ static inline bool xl6IrLocalRandomByteSpan(const XL6_IrLocalStreamCall* call)
         op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SECURE_BYTES;
 }
 
+/* The existing RNG bridge returns a point. The verified wrapper exposes a
+ * counted, owned string, using its original public argument order. */
+static inline bool xl6IrLocalRandomText(const XL6_IrLocalStreamCall* call)
+{
+    if (!call->native || !call->failure) return false;
+    XL6_IrRuntimeBridgeOperation op = call->native->runtimeBridgeOperation;
+    return op == XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_STRING ||
+        op == XL6_IR_RUNTIME_BRIDGE_OPERATION_RAND_STRING ||
+        op == XL6_IR_RUNTIME_BRIDGE_OPERATION_SECURE_STRING;
+}
+
 static inline bool xl6IrLocalReaderBytesFactory(const XL6_IrLocalStreamCall* call)
 {
     return call->native && call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_BYTES;
