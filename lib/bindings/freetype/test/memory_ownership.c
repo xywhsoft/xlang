@@ -2,6 +2,9 @@
 #ifdef XL_TEST_BITMAP_ALLOCATOR
 #include "freetype_bitmap_abi.h"
 #endif
+#ifdef XL_TEST_VARIATION_ALLOCATOR
+#include "freetype_variation_abi.h"
+#endif
 
 #include <assert.h>
 #include <limits.h>
@@ -274,11 +277,54 @@ static void bitmap_native_allocations(void)
     use_native_allocator = 0;
 }
 #endif
+
+#ifdef XL_TEST_VARIATION_ALLOCATOR
+static void variation_allocations(const char *path)
+{
+    use_native_allocator = 1;
+    void *font = xl_ft_open(path, 0);
+    assert(xl_ft_error(font) == 0);
+    FT_Face face = xl_ft_face(font);
+    size_t before = native_live;
+    unsigned owners = live;
+    void *descriptor = font;
+    native_failure = native_allocations + 1;
+    assert(xl_ft_get_mm_var(font, &descriptor) == FT_Err_Out_Of_Memory);
+    assert(!descriptor && native_live == before && live == owners);
+    native_failure = 0;
+    assert(xl_ft_get_mm_var(font, &descriptor) == 0);
+    assert(descriptor && native_live == before + 1 && live == owners);
+
+    void *values = font;
+    fail_at = allocations + 1;
+    assert(xl_ft_get_var_design(face, 1, &values) == FT_Err_Out_Of_Memory);
+    assert(!values && live == owners);
+    FT_UInt count = 0;
+    fail_at = allocations + 1;
+    assert(xl_ft_get_mm_weights(face, 4, &count, &values) == FT_Err_Out_Of_Memory);
+    assert(!values && count == 4 && live == owners);
+    fail_at = 0;
+    assert(xl_ft_get_mm_weights(face, 1, &count, &values) == FT_Err_Invalid_Argument);
+    assert(!values && count == 2 && live == owners);
+    assert(xl_ft_get_mm_weights(face, 2, &count, &values) == 0 && count == 2 && live == owners + 1);
+    xl_ft_free(values);
+
+    xl_ft_close(font);
+    assert(xl_ft_var_counts(descriptor).axes == 1 && live == 1);
+    assert(xl_ft_done_mm_var(font, descriptor) == 0);
+    assert(native_live == 0 && live == 0);
+    use_native_allocator = 0;
+}
+#endif
 #endif
 
 int main(int argc, char **argv)
 {
+#if defined(XL_TEST_FREETYPE_ALLOCATOR) && defined(XL_TEST_VARIATION_ALLOCATOR)
+    assert(argc == 3);
+#else
     assert(argc == 2);
+#endif
     FILE *file = fopen(argv[1], "rb");
     assert(file);
     assert(fseek(file, 0, SEEK_END) == 0);
@@ -308,6 +354,9 @@ int main(int argc, char **argv)
     stroker_native_allocations(data, size);
 #ifdef XL_TEST_BITMAP_ALLOCATOR
     bitmap_native_allocations();
+#endif
+#ifdef XL_TEST_VARIATION_ALLOCATOR
+    variation_allocations(argv[2]);
 #endif
 #endif
 

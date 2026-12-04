@@ -1,0 +1,153 @@
+import freetype
+
+func design(freetype.Face face, c_uint count) as freetype.VariationValues
+    auto status, list = face.variationDesignCoordinates(count)
+    if status != 0 or list == null then throw RuntimeError "Unable to read design coordinates" end
+    assert(list.count() == count)
+    return list
+end
+
+func expectDesign(freetype.Face face, c_long weight, c_long width)
+    auto actual = design(face, c_uint(3))
+    assert(actual.at(c_uint(0)) == weight and actual.at(c_uint(1)) == width and actual.at(c_uint(2)) == 0)
+    actual.close()
+end
+
+func midpointAlpha(freetype.Face face) as c_short
+    auto ref = face.colorGlyphPaint(face.charIndex(c_ulong(78)))
+    if ref == null then throw RuntimeError "Missing variable paint" end
+    auto paint = ref.paint()
+    if paint == null then throw RuntimeError "Unable to read variable paint" end
+    auto stops = paint.linearGradient().colorLine.stops()
+    assert(stops.isVariable() and stops.next() != null)
+    auto stop = stops.next()
+    if stop == null then throw RuntimeError "Missing midpoint stop" end
+    return stop.color.alpha
+end
+
+func checkOpenType()
+    auto face = freetype.open(env.get("XLANG_VAR_FONT_FIXTURE") ?? "")
+    auto error, unsupported = face.multiMaster()
+    assert(error != 0 and unsupported == null)
+    auto status, variation = face.variations()
+    if status != 0 or variation == null then throw RuntimeError "Expected an OpenType variation descriptor" end
+    auto counts = variation.info()
+    assert(counts.axes == 2 and counts.instances == 3)
+    auto weight = variation.axis(c_uint(0))
+    auto width = variation.axis(c_uint(1))
+    assert(weight.tag == c_ulong(0x77676874) and width.tag == c_ulong(0x77647468))
+    assert(weight.name != null and width.name != null and weight.nameId != width.nameId)
+    assert(weight.minimum == 100 * 65536 and weight.defaultValue == 400 * 65536)
+    assert(weight.maximum == 900 * 65536 and width.maximum == 125 * 65536)
+    auto flagStatus, flags = variation.axisFlags(c_uint(1))
+    auto invalidStatus, invalid = variation.axisFlags(c_uint(2))
+    assert(flagStatus == 0 and flags == freetype.FT_VAR_AXIS_FLAG_HIDDEN and invalidStatus != 0)
+
+    auto named = variation.namedInstance(c_uint(1))
+    auto synthesized = variation.namedInstance(c_uint(3))
+    assert(named.postscriptNameId != 65535 and variation.namedInstance(c_uint(2)).postscriptNameId == 65535)
+    assert(named.coordinateAt(c_uint(0)) == 900 * 65536 and named.coordinateAt(c_uint(1)) == 125 * 65536)
+    assert(synthesized.coordinateAt(c_uint(0)) == 400 * 65536)
+    auto defaultStatus, defaultIndex = face.defaultNamedInstance()
+    assert(defaultStatus == 0 and defaultIndex == synthesized.index())
+    expectDesign(face, c_long(400 * 65536), c_long(100 * 65536))
+    assert(midpointAlpha(face) == 8192)
+    assert(face.setNamedInstance(named.index()) == 0)
+    assert((face.info().faceIndex & c_long(0x7fff0000)) == c_long(65536))
+    assert((face.info().flags & freetype.FT_FACE_FLAG_VARIATION) == 0)
+    expectDesign(face, c_long(900 * 65536), c_long(125 * 65536))
+    assert(midpointAlpha(face) == 12288)
+    assert(face.setVariationDesignCoordinates([c_long(520 * 65536)]) == 0)
+    expectDesign(face, c_long(520 * 65536), c_long(125 * 65536))
+    assert((face.info().flags & freetype.FT_FACE_FLAG_VARIATION) != 0)
+    assert(face.setVariationDesignCoordinates([]) == 0)
+    expectDesign(face, c_long(400 * 65536), c_long(100 * 65536))
+    assert(face.setNamedInstance(c_uint(99)) != 0)
+    assert(face.setNamedInstance(c_uint(0)) == 0)
+    expectDesign(face, c_long(400 * 65536), c_long(100 * 65536))
+
+    assert(face.setVariationBlendCoordinates([c_long(32768), c_long(-65536), c_long(111)]) == 0)
+    auto blendStatus, blend = face.variationBlendCoordinates(c_uint(3))
+    if blendStatus != 0 or blend == null then throw RuntimeError "Unable to read normalized variation coordinates" end
+    assert(blend.at(c_uint(0)) == 32768 and blend.at(c_uint(1)) == -65536 and blend.at(c_uint(2)) == 0)
+    assert(face.setMMBlendCoordinates([]) == 0)
+    auto empty = design(face, c_uint(0))
+    assert(empty.count() == 0)
+    empty.close()
+    face.close()
+    assert(blend.at(c_uint(0)) == 32768)
+    blend.close()
+    assert(variation.info().instances == 3 and named.coordinateAt(c_uint(1)) == 125 * 65536)
+    bool rejected = false
+    try
+        variation.axis(c_uint(0))
+    catch RuntimeError error
+        rejected = true
+    end
+    assert(rejected and weight.maximum == 900 * 65536)
+    assert(variation.close() == 0 and variation.close() == 0)
+    rejected = false
+    try
+        named.coordinateAt(c_uint(0))
+    catch RuntimeError error
+        rejected = true
+    end
+    assert(rejected)
+end
+
+func checkAdobeMM()
+    auto face = freetype.open(env.get("XLANG_MM_FONT_FIXTURE") ?? "")
+    auto status, master = face.multiMaster()
+    if status != 0 or master == null then throw RuntimeError "Expected a Type 1 Multiple Master font" end
+    assert(master.info().axes == 1 and master.info().designs == 2)
+    auto axis = master.axis(c_uint(0))
+    assert(axis.name != null and axis.minimum == 100 and axis.maximum == 900)
+    auto varStatus, variation = face.variations()
+    if varStatus != 0 or variation == null then throw RuntimeError "Missing Type 1 variation descriptor" end
+    assert(variation.info().axes == 1 and variation.info().designs == 2 and variation.info().instances == 0)
+    auto varAxis = variation.axis(c_uint(0))
+    assert(varAxis.defaultValue == 300 * 65536 and varAxis.nameId == c_uint(4294967295))
+    auto flagStatus, flags = variation.axisFlags(c_uint(0))
+    auto defaultStatus, defaultIndex = face.defaultNamedInstance()
+    assert(flagStatus == 0 and flags == 0 and defaultStatus == 0 and defaultIndex == 0)
+
+    auto queryStatus, needed, missing = face.mmWeightVector(c_uint(0))
+    auto shortStatus, shortCount, shortList = face.mmWeightVector(c_uint(1))
+    assert(queryStatus != 0 and needed == 2 and missing == null)
+    assert(shortStatus == queryStatus and shortCount == 2 and shortList == null)
+    auto getStatus, used, weights = face.mmWeightVector(c_uint(4))
+    if getStatus != 0 or weights == null then throw RuntimeError "Unable to read Multiple Master weights" end
+    assert(used == 2 and weights.count() == 4)
+    assert(weights.at(c_uint(0)) == 49152 and weights.at(c_uint(1)) == 16384 and weights.at(c_uint(3)) == 0)
+    weights.close()
+    assert(face.setMMDesignCoordinates([c_long(500), c_long(1234)]) == 0)
+    auto coordinated = design(face, c_uint(2))
+    assert(coordinated.at(c_uint(0)) == 500 * 65536 and coordinated.at(c_uint(1)) == 0)
+    coordinated.close()
+    assert(face.setMMBlendCoordinates([c_long(49152)]) == 0)
+    auto bStatus, blended = face.mmBlendCoordinates(c_uint(2))
+    if bStatus != 0 or blended == null then throw RuntimeError "Unable to read Adobe blend coordinates" end
+    assert(blended.at(c_uint(0)) == 49152 and blended.at(c_uint(1)) == 32768)
+    blended.close()
+    assert(face.setMMWeightVector([c_long(65536)]) == 0)
+    auto shifted = design(face, c_uint(1))
+    assert(shifted.at(c_uint(0)) == 100 * 65536)
+    shifted.close()
+    assert(face.setMMWeightVector([]) == 0)
+    auto reset = design(face, c_uint(1))
+    assert(reset.at(c_uint(0)) == 300 * 65536)
+    reset.close()
+    face.close()
+    assert(variation.info().designs == 2 and variation.close() == 0)
+    assert(axis.minimum == 100)
+end
+
+func main(...)
+    checkOpenType()
+    checkAdobeMM()
+    auto plain = freetype.open(env.get("XLANG_FONT_FIXTURE") ?? "")
+    auto status, absent = plain.variations()
+    assert(status != 0 and absent == null)
+    plain.close()
+    println("FreeType variation API ok")
+end

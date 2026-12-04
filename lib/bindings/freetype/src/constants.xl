@@ -208,3 +208,8 @@ export const c_uint FT_COLR_COMPOSITE_MAX = 28
 export const c_uint FT_COLOR_INCLUDE_ROOT_TRANSFORM = 0
 export const c_uint FT_COLOR_NO_ROOT_TRANSFORM = 1
 export const c_uint FT_COLOR_ROOT_TRANSFORM_MAX = 2
+
+export const c_uint T1_MAX_MM_AXIS = 4
+export const c_uint T1_MAX_MM_DESIGNS = 16
+export const c_uint T1_MAX_MM_MAP_POINTS = 20
+export const c_uint FT_VAR_AXIS_FLAG_HIDDEN = 1

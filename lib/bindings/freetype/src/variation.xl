@@ -1,0 +1,264 @@
+extern "xl_ft_master" struct _MasterRecord @header("freetype_variation_abi.h")
+    c_ulonglong[13] words
+end
+
+export extern "xl_ft_master_info" struct MultiMasterInfo @header("freetype_variation_abi.h")
+    c_uint axes
+    c_uint designs
+end
+
+extern "xl_ft_master_axis" struct _MasterAxis @header("freetype_variation_abi.h")
+    c_long minimum
+    c_long maximum
+end
+
+export extern "xl_ft_variation_info" struct VariationInfo @header("freetype_variation_abi.h")
+    c_uint axes
+    c_uint designs
+    c_uint instances
+end
+
+extern "xl_ft_variation_axis" struct _VariationAxis @header("freetype_variation_abi.h")
+    c_long minimum
+    c_long default_value
+    c_long maximum
+    c_ulong tag
+    c_uint name_id
+end
+
+extern "xl_ft_named_style" struct _NamedStyle @header("freetype_variation_abi.h")
+    c_uint name_id
+    c_uint postscript_name_id
+end
+
+extern "xl_ft_get_multi_master" @header("freetype_variation_abi.h") @no_raise @c_outputs(-1,1) func _readAdobeMaster(_NativeFace face) as (c_int,_MasterRecord)
+extern "xl_ft_master_counts" @header("freetype_variation_abi.h") @no_raise @c_ref(0) func _masterCounts(_MasterRecord data) as MultiMasterInfo
+extern "xl_ft_master_axis_at" @header("freetype_variation_abi.h") @no_raise @c_ref(0) func _masterAxis(_MasterRecord data, c_uint index) as _MasterAxis
+extern "xl_ft_master_axis_name" @header("freetype_variation_abi.h") @no_raise @c_ref(0) @c_result("text_view") func _masterAxisName(_MasterRecord data, c_uint index) as string?
+extern "xl_ft_get_mm_var" @header("freetype_variation_abi.h") @no_raise @c_outputs(-1,1) func _readVariation(_GlyphOwner font) as (c_int,point)
+extern "xl_ft_done_mm_var" @header("freetype_variation_abi.h") @no_raise func _doneVariation(_GlyphOwner font, point data) as c_int
+extern "xl_ft_var_counts" @header("freetype_variation_abi.h") @no_raise func _variationInfo(point data) as VariationInfo
+extern "xl_ft_var_axis_at" @header("freetype_variation_abi.h") @no_raise func _variationAxis(point data, c_uint index) as _VariationAxis
+extern "xl_ft_var_axis_name" @header("freetype_variation_abi.h") @no_raise @c_result("text_view") func _variationAxisName(point data, c_uint index) as string?
+extern "xl_ft_var_axis_flags" @header("freetype_variation_abi.h") @no_raise @c_outputs(-1,2) func _variationAxisFlags(point data, c_uint index) as (c_int,c_uint)
+extern "xl_ft_var_named_style" @header("freetype_variation_abi.h") @no_raise func _variationNamedStyle(point data, c_uint index) as _NamedStyle
+extern "xl_ft_var_named_coordinate" @header("freetype_variation_abi.h") @no_raise func _variationNamedCoordinate(point data, c_uint style, c_uint axis) as c_long
+extern "xl_ft_variation_coordinate" @header("freetype_variation_abi.h") @no_raise func _variationValueAt(point values, c_uint index) as c_long
+extern "FT_Set_Named_Instance" @header("freetype_variation_abi.h") @no_raise func _setNamedFontInstance(_NativeFace face, c_uint index) as c_int
+extern "FT_Get_Default_Named_Instance" @header("freetype_variation_abi.h") @no_raise @c_outputs(-1,1) func _defaultNamedFontInstance(_NativeFace face) as (c_int,c_uint)
+extern "xl_ft_get_var_design" @header("freetype_variation_abi.h") @no_raise @c_outputs(-1,2) func _getVarDesign(_NativeFace face, c_uint count) as (c_int,point)
+extern "xl_ft_get_mm_blend" @header("freetype_variation_abi.h") @no_raise @c_outputs(-1,2) func _getMMBlend(_NativeFace face, c_uint count) as (c_int,point)
+extern "xl_ft_get_var_blend" @header("freetype_variation_abi.h") @no_raise @c_outputs(-1,2) func _getVarBlend(_NativeFace face, c_uint count) as (c_int,point)
+extern "xl_ft_get_mm_weights" @header("freetype_variation_abi.h") @no_raise @c_outputs(-1,2,3) func _getMMWeights(_NativeFace face, c_uint capacity) as (c_int,c_uint,point)
+extern "xl_ft_set_mm_design" @header("freetype_variation_abi.h") @no_raise @c_array_group(1,1,1,"size_t",2) @c_array_input(1,0,"FT_Long*","value") func _setMMDesign(_NativeFace face, array<c_long> values, int count) as c_int
+extern "xl_ft_set_var_design" @header("freetype_variation_abi.h") @no_raise @c_array_group(1,1,1,"size_t",2) @c_array_input(1,0,"FT_Fixed*","value") func _setVarDesign(_NativeFace face, array<c_long> values, int count) as c_int
+extern "xl_ft_set_mm_blend" @header("freetype_variation_abi.h") @no_raise @c_array_group(1,1,1,"size_t",2) @c_array_input(1,0,"FT_Fixed*","value") func _setMMBlend(_NativeFace face, array<c_long> values, int count) as c_int
+extern "xl_ft_set_var_blend" @header("freetype_variation_abi.h") @no_raise @c_array_group(1,1,1,"size_t",2) @c_array_input(1,0,"FT_Fixed*","value") func _setVarBlend(_NativeFace face, array<c_long> values, int count) as c_int
+extern "xl_ft_set_mm_weights" @header("freetype_variation_abi.h") @no_raise @c_array_group(1,1,1,"size_t",2) @c_array_input(1,0,"FT_Fixed*","value") func _setMMWeights(_NativeFace face, array<c_long> values, int count) as c_int
+
+export class MultiMasterAxis
+    string? name
+    c_long minimum
+    c_long maximum
+
+    create(string? name, _MasterAxis axis)
+        self.name = name
+        self.minimum = axis.minimum
+        self.maximum = axis.maximum
+    end
+end
+
+export class MultiMaster
+    private Face owner
+    private _MasterRecord data
+
+    create(Face owner, _MasterRecord data)
+        self.owner = owner
+        self.data = data
+    end
+
+    func info() as MultiMasterInfo
+        return _masterCounts(self.data)
+    end
+
+    func axis(c_uint index) as MultiMasterAxis
+        if not self.owner.isOpen() then throw RuntimeError "FreeType face is closed" end
+        if index >= self.info().axes then throw ValueError "FreeType master axis index is out of range" end
+        return MultiMasterAxis(_masterAxisName(self.data, index), _masterAxis(self.data, index))
+    end
+end
+
+export class VariationAxis
+    string? name
+    c_long minimum
+    c_long defaultValue
+    c_long maximum
+    c_ulong tag
+    c_uint nameId
+
+    create(string? name, _VariationAxis axis)
+        self.name = name
+        self.minimum = axis.minimum
+        self.defaultValue = axis.default_value
+        self.maximum = axis.maximum
+        self.tag = axis.tag
+        self.nameId = axis.name_id
+    end
+end
+
+export class Variations
+    private Face owner
+    private _GlyphOwner font
+    private point data
+
+    private create(Face owner, _GlyphOwner font)
+        self.owner = owner
+        self.font = font
+        self.data = null
+    end
+
+    destroy()
+        _doneVariation(self.font, self.data)
+    end
+
+    static func fromFace(Face owner, _GlyphOwner font) as (c_int,Variations?)
+        auto result = Variations(owner, font)
+        auto status, handle = _readVariation(font)
+        result.data = handle
+        if status != 0 then return status, null end
+        return status, result
+    end
+
+    func close() as c_int
+        point old = self.data
+        self.data = null
+        return _doneVariation(self.font, old)
+    end
+
+    private func checked() as point
+        if self.data == null then throw RuntimeError "FreeType variation descriptor is closed" end
+        return self.data
+    end
+
+    func info() as VariationInfo
+        return _variationInfo(self.checked())
+    end
+
+    func axis(c_uint index) as VariationAxis
+        if not self.owner.isOpen() then throw RuntimeError "FreeType face is closed" end
+        point data = self.checked()
+        if index >= _variationInfo(data).axes then throw ValueError "FreeType variation axis index is out of range" end
+        return VariationAxis(_variationAxisName(data, index), _variationAxis(data, index))
+    end
+
+    func axisFlags(c_uint index) as (c_int,c_uint)
+        return _variationAxisFlags(self.checked(), index)
+    end
+
+    func namedInstance(c_uint index) as NamedFontInstance
+        point data = self.checked()
+        auto info = _variationInfo(data)
+        if index == 0 or index > info.instances then throw ValueError "FreeType named instance index is out of range" end
+        return NamedFontInstance(self, index, info.axes, _variationNamedStyle(data, index - 1))
+    end
+
+    func instanceCoordinate(c_uint instance, c_uint axis) as c_long
+        point data = self.checked()
+        auto info = _variationInfo(data)
+        if instance == 0 or instance > info.instances then throw ValueError "FreeType named instance index is out of range" end
+        if axis >= info.axes then throw ValueError "FreeType variation axis index is out of range" end
+        return _variationNamedCoordinate(data, instance - 1, axis)
+    end
+end
+
+export class NamedFontInstance
+    private Variations owner
+    private c_uint instanceIndex
+    private c_uint axes
+    c_uint nameId
+    c_uint postscriptNameId
+
+    create(Variations owner, c_uint index, c_uint axes, _NamedStyle style)
+        self.owner = owner
+        self.instanceIndex = index
+        self.axes = axes
+        self.nameId = style.name_id
+        self.postscriptNameId = style.postscript_name_id
+    end
+
+    func index() as c_uint
+        return self.instanceIndex
+    end
+
+    func count() as c_uint
+        return self.axes
+    end
+
+    func coordinateAt(c_uint index) as c_long
+        return self.owner.instanceCoordinate(self.instanceIndex, index)
+    end
+end
+
+export class VariationValues
+    private point data
+    private c_uint length
+    private bool closed
+
+    private create(c_uint count)
+        self.data = null
+        self.length = count
+    end
+
+    destroy()
+        _free(self.data)
+    end
+
+    func close()
+        point old = self.data
+        self.data = null
+        self.closed = true
+        _free(old)
+    end
+
+    func count() as c_uint
+        return self.length
+    end
+
+    func at(c_uint index) as c_long
+        if self.closed then throw RuntimeError "FreeType coordinate vector is closed" end
+        if index >= self.length then throw ValueError "FreeType coordinate index is out of range" end
+        return _variationValueAt(self.data, index)
+    end
+
+    static func readDesign(_NativeFace face, c_uint count) as (c_int,VariationValues?)
+        auto result = VariationValues(count)
+        auto status, data = _getVarDesign(face, count)
+        result.data = data
+        if status != 0 then return status, null end
+        return status, result
+    end
+
+    static func readMMBlend(_NativeFace face, c_uint count) as (c_int,VariationValues?)
+        auto result = VariationValues(count)
+        auto status, data = _getMMBlend(face, count)
+        result.data = data
+        if status != 0 then return status, null end
+        return status, result
+    end
+
+    static func readBlend(_NativeFace face, c_uint count) as (c_int,VariationValues?)
+        auto result = VariationValues(count)
+        auto status, data = _getVarBlend(face, count)
+        result.data = data
+        if status != 0 then return status, null end
+        return status, result
+    end
+
+    static func readWeights(_NativeFace face, c_uint capacity) as (c_int,c_uint,VariationValues?)
+        auto result = VariationValues(capacity)
+        auto status, count, data = _getMMWeights(face, capacity)
+        result.data = data
+        if status != 0 then return status, count, null end
+        return status, count, result
+    end
+end

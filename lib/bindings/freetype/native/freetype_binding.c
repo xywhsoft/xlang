@@ -1,4 +1,5 @@
 #include "../include/freetype_stroker_abi.h"
+#include "../include/freetype_variation_abi.h"
 #include "freetype_bitmap_owner.h"
 
 #include <limits.h>
@@ -700,3 +701,26 @@ API FT_Error xl_ft_bitmap_destroy(void *handle)
 API void *xl_ft_glyph_library_owner(void *image) { return ((GlyphImage *)image)->font; }
 
 API const FT_Bitmap *xl_ft_owned_bitmap(void *handle) { return &((const xl_ft_bitmap *)handle)->bitmap; }
+
+API FT_Error xl_ft_get_mm_var(void *handle, void **output)
+{
+    Font *font = handle;
+    *output = NULL;
+    if (font->references == SIZE_MAX) return FT_Err_Out_Of_Memory;
+    FT_MM_Var *variation = NULL;
+    FT_Error status = FT_Get_MM_Var(font->face, &variation);
+    if (!status) {
+        ++font->references;
+        *output = variation;
+    }
+    return status;
+}
+
+API FT_Error xl_ft_done_mm_var(void *handle, void *variation)
+{
+    if (!variation) return FT_Err_Ok;
+    Font *font = handle;
+    FT_Error status = FT_Done_MM_Var(font->library, variation);
+    release_font(font);
+    return status;
+}

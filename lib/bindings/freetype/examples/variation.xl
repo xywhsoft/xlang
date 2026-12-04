@@ -1,0 +1,19 @@
+import freetype
+
+func main(...)
+    auto face = freetype.open(env.get("XLANG_VAR_FONT_FIXTURE") ?? "")
+    auto descriptorStatus, variation = face.variations()
+    if descriptorStatus != 0 or variation == null then throw RuntimeError "Expected a variable font" end
+    assert(variation.info().axes == 2 and variation.info().instances >= 2)
+    auto bold = variation.namedInstance(c_uint(1))
+    assert(face.setNamedInstance(bold.index()) == 0)
+    auto status, coordinates = face.variationDesignCoordinates(bold.count())
+    if status != 0 or coordinates == null then throw RuntimeError "Unable to read selected coordinates" end
+    assert(coordinates.at(c_uint(0)) == c_long(900 * 65536))
+    assert(coordinates.at(c_uint(1)) == bold.coordinateAt(c_uint(1)))
+    assert(variation.close() == 0)
+    face.close()
+    assert(coordinates.at(c_uint(1)) == c_long(125 * 65536))
+    coordinates.close()
+    println("FreeType variation example ok")
+end

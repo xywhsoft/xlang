@@ -10,6 +10,7 @@
 void *xl_ft_open(const char *path, FT_Long index);
 void *xl_ft_open_memory(const uint8_t *data, size_t size, FT_Long index);
 void xl_ft_close(void *handle);
+void xl_ft_free(void *pointer);
 int xl_ft_error(void *handle);
 FT_Face xl_ft_face(void *handle);
 FT_CharMap xl_ft_charmap_at(FT_Face face, FT_Int index);

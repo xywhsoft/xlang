@@ -92,6 +92,60 @@ export class Face
         return FaceInfo(_nativeFace(self.checked()))
     end
 
+    func multiMaster() as (c_int,MultiMaster?)
+        auto status, data = _readAdobeMaster(_nativeFace(self.checked()))
+        if status != 0 then return status, null end
+        return status, MultiMaster(self, data)
+    end
+
+    func variations() as (c_int,Variations?)
+        return Variations.fromFace(self, _glyphOwner(self.checked()))
+    end
+
+    func setMMDesignCoordinates(array<c_long> values) as c_int
+        return _setMMDesign(_nativeFace(self.checked()), values, -1)
+    end
+
+    func setVariationDesignCoordinates(array<c_long> values) as c_int
+        return _setVarDesign(_nativeFace(self.checked()), values, -1)
+    end
+
+    func variationDesignCoordinates(c_uint count) as (c_int,VariationValues?)
+        return VariationValues.readDesign(_nativeFace(self.checked()), count)
+    end
+
+    func setMMBlendCoordinates(array<c_long> values) as c_int
+        return _setMMBlend(_nativeFace(self.checked()), values, -1)
+    end
+
+    func mmBlendCoordinates(c_uint count) as (c_int,VariationValues?)
+        return VariationValues.readMMBlend(_nativeFace(self.checked()), count)
+    end
+
+    func setVariationBlendCoordinates(array<c_long> values) as c_int
+        return _setVarBlend(_nativeFace(self.checked()), values, -1)
+    end
+
+    func variationBlendCoordinates(c_uint count) as (c_int,VariationValues?)
+        return VariationValues.readBlend(_nativeFace(self.checked()), count)
+    end
+
+    func setMMWeightVector(array<c_long> values) as c_int
+        return _setMMWeights(_nativeFace(self.checked()), values, -1)
+    end
+
+    func mmWeightVector(c_uint capacity=T1_MAX_MM_DESIGNS) as (c_int,c_uint,VariationValues?)
+        return VariationValues.readWeights(_nativeFace(self.checked()), capacity)
+    end
+
+    func setNamedInstance(c_uint index) as c_int
+        return _setNamedFontInstance(_nativeFace(self.checked()), index)
+    end
+
+    func defaultNamedInstance() as (c_int,c_uint)
+        return _defaultNamedFontInstance(_nativeFace(self.checked()))
+    end
+
     func paletteData() as (c_int,PaletteData?)
         auto status, data = _paletteInfo(_nativeFace(self.checked()))
         if status != 0 then return status, null end

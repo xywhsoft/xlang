@@ -114,6 +114,9 @@ def main():
         if 'test/color.xl' in metadata['coverage']['tests']:
             cases.update({'examples/color.xl': 'FreeType color example ok',
                           'test/color.xl': 'FreeType color API ok'})
+        if 'test/variation.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/variation.xl': 'FreeType variation example ok',
+                          'test/variation.xl': 'FreeType variation API ok'})
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
@@ -180,6 +183,10 @@ def main():
         if 'test/color.xl' in cases:
             test_fixtures.extend(package / 'test' / name for name in
                                  ('color_native.c', 'build_color_fixture.py', 'fixtures/color_fixture.ttf'))
+        if 'test/variation.xl' in cases:
+            test_fixtures.extend(package / 'test' / name for name in
+                                 ('variation_native.c', 'build_variation_fixtures.py',
+                                  'fixtures/variation_fixture.ttf', 'fixtures/master_fixture.pfa'))
     if args.name == 'webview' and 'test/status.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('embedding.c', 'unavailable.xl'))
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
@@ -199,6 +206,9 @@ def main():
         environ['XLANG_FONT_FIXTURE'] = str(package / 'resources' / 'font_fixture.ttf')
         if 'test/color.xl' in cases:
             environ['XLANG_COLOR_FONT_FIXTURE'] = str(package / 'test' / 'fixtures' / 'color_fixture.ttf')
+        if 'test/variation.xl' in cases:
+            environ['XLANG_VAR_FONT_FIXTURE'] = str(package / 'test' / 'fixtures' / 'variation_fixture.ttf')
+            environ['XLANG_MM_FONT_FIXTURE'] = str(package / 'test' / 'fixtures' / 'master_fixture.pfa')
     if args.name == 'jieba':
         environ['XLANG_JIEBA_DICT'] = str(package / 'resources')
         if test_fixtures:

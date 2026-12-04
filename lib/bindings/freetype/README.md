@@ -186,6 +186,36 @@ coordinates. Missing roots, clip boxes, and finished iterators yield
 `null`, matching FreeType's Boolean result. Color paint data is ready
 for traversal by an application renderer.
 
+`Face.variations()` returns a native status and a descriptor with axis,
+design and named-instance counts. Use zero-based axis indices and
+one-based named-instance indices. `axis` copies the axis name, tag,
+name-table ID and coordinate bounds. `axisFlags` reports the native
+status and flags, including `FT_VAR_AXIS_FLAG_HIDDEN`. A named instance
+provides its design coordinates and both native name IDs.
+
+`defaultNamedInstance()` reports the index chosen by FreeType.
+`setNamedInstance(index)` selects a preset and index zero clears the
+selection. `setVariationDesignCoordinates` and
+`setVariationBlendCoordinates` take 16.16 values. Their getters accept
+the requested length, return a native status and expose coordinates
+through `VariationValues.at(index)`. Empty arrays use FreeType's reset
+path. The tested OpenType fixture returns to its font defaults when
+resetting design coordinates after an explicit variation.
+
+`multiMaster()` reads legacy Adobe Type 1 Multiple Master metadata.
+`setMMDesignCoordinates` takes integer design units.
+`setMMBlendCoordinates` and `setMMWeightVector` take 16.16 values.
+`mmWeightVector(capacity)` returns the native status, the required or
+written count and the values. On success the returned vector preserves
+the requested capacity and FreeType's zero padding.
+
+Call `close()` on a `Variations` descriptor or `VariationValues`
+when finished. The descriptor retains the native library and its
+counts, axis flags and named coordinates can still be read after the
+face closes. Fetch axis names while the face is open. Type 1 names can
+borrow the source face's memory. Coordinate vectors and copied axis
+values have an independent lifetime.
+
 Set `XLANG_FONT_FIXTURE` to the path of a TrueType font containing the Latin
 letter A. Run `xl run examples/glyph.xl` to rasterize a glyph, or
 `xl run test/integration.xl` to exercise sizing, errors and face lifetime.
@@ -236,3 +266,15 @@ variable gradient against FreeType. Pass the color fixture first and
 the regular TrueType fixture second.
 `test/build_color_fixture.py` regenerates the synthetic color fixture
 with `fonttools==4.63.0` and takes the output path as its argument.
+`examples/variation.xl` selects a named instance and reads its design
+coordinates. Set `XLANG_VAR_FONT_FIXTURE` to
+`test/fixtures/variation_fixture.ttf` and `XLANG_MM_FONT_FIXTURE` to
+`test/fixtures/master_fixture.pfa`. `test/variation.xl` covers both
+formats, including changes to COLR stop alpha. `test/variation_native.c`
+takes those two files and the regular TrueType fixture in that order.
+`test/build_variation_fixtures.py` regenerates both fixtures with
+`fonttools==4.63.0` and takes the output directory as its argument.
+For allocator faults, compile `freetype_variation.c` with the allocation
+redirects, link it into the allocator test, then define
+`XL_TEST_VARIATION_ALLOCATOR` alongside `XL_TEST_FREETYPE_ALLOCATOR`
+and pass the Multiple Master fixture as the second argument.
