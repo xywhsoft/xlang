@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "status": "phase-measured-cold-regression-not-reproduced",
+  "platform": "win_x64",
+  "previousUninstrumentedDiagnosis": {
+    "path": "dev/release-materials/provenance/lsp-cold-single-file-regression-20261205.json",
+    "sha256": "612db631b01529ed1ff98fe72a1cc54c562c8d89d8a21beded72e6e627a70b0a"
+  },
+  "analysis": {
+    "path": "F:/CodexTestData/xlang-lsp-0403-cold-native-phase-control/phase-summary-recovered.json",
+    "sha256": "856e4dc6b45219cc0f111dabf8cc4e2716641a3f7bce7709896d9c142de01a51"
+  },
+  "pairedProcesses": 16,
+  "requests": 480,
+  "modes": {
+    "prepare": {
+      "installed": 0.02215000131400302,
+      "candidate": 0.02644999767653644,
+      "pairedChange": 0.00344999716617167
+    },
+    "parse": {
+      "installed": 2.1914500030106865,
+      "candidate": 2.442750002956018,
+      "pairedChange": 0.009900002623908222
+    },
+    "imports": {
+      "installed": 0.8900499960873276,
+      "candidate": 0.9669999926700257,
+      "pairedChange": 0.1165000066976063
+    },
+    "semantics": {
+      "installed": 34.15004999988014,
+      "candidate": 32.83755000302335,
+      "pairedChange": -0.4602499902830459
+    },
+    "typedIndex": {
+      "installed": 1.6581000018049963,
+      "candidate": 1.4545999947586097,
+      "pairedChange": -0.2142000012099743
+    },
+    "IR": {
+      "installed": 19.63670000259299,
+      "candidate": 17.998650000663474,
+      "pairedChange": -3.259600001911167
+    },
+    "tail": {
+      "installed": 1.3641499972436577,
+      "candidate": 1.1876499993377365,
+      "pairedChange": -0.2739999981713481
+    }
+  },
+  "measurement": "Groups of 14 fresh front-end checks in serialized process-chain order. Exact repeats produce no front-end row.",
+  "inputFiles": {
+    "benchmark": {
+      "path": "F:/CodexTestData/xlang-lsp-0403-cold-native-phase-control/benchmark/result.json",
+      "sha256": "eccca17f35cd91776b56652dd2d87a5de55c034ae3685369d4afc755109f6cc4"
+    },
+    "plan": {
+      "path": "F:/CodexTestData/xlang-lsp-0403-cold-native-phase-control/benchmark/plan.json",
+      "sha256": "efdecec593adb28c30fb5a959072d7f9a53d52c3e7feb0e2dad49f0a5c7b0383"
+    },
+    "timing": {
+      "path": "F:/CodexTestData/xlang-lsp-0403-cold-native-phase-control/phases.csv",
+      "sha256": "1bf9ebdc131d1e1b85f9b93eabd9a3a116bfc76eab1698635487fbac8a30a333"
+    }
+  },
+  "reproducedOriginalCheckObjects": true
+}
