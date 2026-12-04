@@ -69322,7 +69322,7 @@ static VOID WINAPI __xrtErrorTlsDestroy(PVOID pValue)
 
 
 /* 初始化两个 FLS 槽和一个 TLS 槽，失败时释放全部已取得资源。 */
-static bool __xrtErrorTlsEnsure(void)
+static bool __xrtErrorTlsInitialize(void)
 {
 	LONG iState = InterlockedCompareExchange(&__xrtErrorTlsState, 1, 0);
 
@@ -69363,21 +69363,36 @@ static bool __xrtErrorTlsEnsure(void)
 
 
 
-/* 读取当前线程错误。 */
+/* 已发布的键保持不变，热路径只需 acquire 读取终态。 */
+static inline bool __xrtErrorTlsEnsure(void)
+{
+	LONG iState;
+#if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
+	iState = __atomic_load_n(&__xrtErrorTlsState, __ATOMIC_ACQUIRE);
+#elif defined(__TINYC__) && (defined(__x86_64__) || defined(__i386__))
+	/* x86 自然对齐的 32 位读取具有 acquire 顺序。 */
+	__asm__ volatile ("movl (%1), %0"
+		: "=r"(iState) : "r"(&__xrtErrorTlsState) : "memory");
+#else
+	iState = InterlockedCompareExchange(&__xrtErrorTlsState, 0, 0);
+#endif
+	return iState >= 2 ? iState == 2 : __xrtErrorTlsInitialize();
+}
+
+
+
+/* 读写键的内部调用者已经确认初始化成功。 */
 static xerror* __xrtThreadErrorGet(void)
 {
-	return __xrtErrorTlsEnsure() ?
-		(xerror*)FlsGetValue(__xrtErrorTlsError) : NULL;
+	return (xerror*)FlsGetValue(__xrtErrorTlsError);
 }
 
 
 
 /* 写入当前线程错误。 */
-static void __xrtThreadErrorSet(xerror* pError)
+static bool __xrtThreadErrorSet(xerror* pError)
 {
-	if ( __xrtErrorTlsEnsure() ) {
-		(void)FlsSetValue(__xrtErrorTlsError, pError);
-	}
+	return FlsSetValue(__xrtErrorTlsError, pError) != 0;
 }
 
 
@@ -69385,8 +69400,7 @@ static void __xrtThreadErrorSet(xerror* pError)
 /* 读取当前错误执行上下文。 */
 static xrt_error_context* __xrtBoundErrorContextGet(void)
 {
-	return __xrtErrorTlsEnsure() ?
-		(xrt_error_context*)TlsGetValue(__xrtErrorTlsContext) : NULL;
+	return (xrt_error_context*)TlsGetValue(__xrtErrorTlsContext);
 }
 
 
@@ -69394,9 +69408,7 @@ static xrt_error_context* __xrtBoundErrorContextGet(void)
 /* 写入当前错误执行上下文。 */
 static void __xrtBoundErrorContextSet(xrt_error_context* pContext)
 {
-	if ( __xrtErrorTlsEnsure() ) {
-		(void)TlsSetValue(__xrtErrorTlsContext, pContext);
-	}
+	(void)TlsSetValue(__xrtErrorTlsContext, pContext);
 }
 
 
@@ -69471,20 +69483,18 @@ static bool __xrtErrorTlsEnsure(void)
 
 
 
-/* 读取当前线程错误。 */
+/* 读写键的内部调用者已经确认初始化成功。 */
 static xerror* __xrtThreadErrorGet(void)
 {
-	return __xrtErrorTlsEnsure() ? (xerror*)pthread_getspecific(__xrtErrorTlsError) : NULL;
+	return (xerror*)pthread_getspecific(__xrtErrorTlsError);
 }
 
 
 
 /* 写入当前线程错误。 */
-static void __xrtThreadErrorSet(xerror* pError)
+static bool __xrtThreadErrorSet(xerror* pError)
 {
-	if ( __xrtErrorTlsEnsure() ) {
-		(void)pthread_setspecific(__xrtErrorTlsError, pError);
-	}
+	return pthread_setspecific(__xrtErrorTlsError, pError) == 0;
 }
 
 
@@ -69492,7 +69502,7 @@ static void __xrtThreadErrorSet(xerror* pError)
 /* 读取当前错误执行上下文。 */
 static xrt_error_context* __xrtBoundErrorContextGet(void)
 {
-	return __xrtErrorTlsEnsure() ? (xrt_error_context*)pthread_getspecific(__xrtErrorTlsContext) : NULL;
+	return (xrt_error_context*)pthread_getspecific(__xrtErrorTlsContext);
 }
 
 
@@ -69500,9 +69510,7 @@ static xrt_error_context* __xrtBoundErrorContextGet(void)
 /* 写入当前错误执行上下文。 */
 static void __xrtBoundErrorContextSet(xrt_error_context* pContext)
 {
-	if ( __xrtErrorTlsEnsure() ) {
-		(void)pthread_setspecific(__xrtErrorTlsContext, pContext);
-	}
+	(void)pthread_setspecific(__xrtErrorTlsContext, pContext);
 }
 
 
@@ -69530,27 +69538,9 @@ static void __xrtErrorHandlerSetActive(bool bActive)
 /* 返回当前执行上下文借用的错误。 */
 static xerror* __xrtCurrentErrorGet(void)
 {
+	if ( !__xrtErrorTlsEnsure() ) return NULL;
 	xrt_error_context* pContext = __xrtBoundErrorContextGet();
-
-	if ( pContext != NULL ) {
-		return pContext->Error;
-	}
-
-	return __xrtThreadErrorGet();
-}
-
-
-
-/* 写入当前执行上下文错误，不改变引用计数。 */
-static void __xrtCurrentErrorSet(xerror* pError)
-{
-	xrt_error_context* pContext = __xrtBoundErrorContextGet();
-
-	if ( pContext != NULL ) {
-		pContext->Error = pError;
-	} else {
-		__xrtThreadErrorSet(pError);
-	}
+	return pContext != NULL ? pContext->Error : __xrtThreadErrorGet();
 }
 
 
@@ -69577,13 +69567,12 @@ static xstrview __xrtErrorCopyText(char** pWrite, xstrview Text)
 /* 将错误所有权转移到当前执行上下文。 */
 void __xrtErrorSetOwned(xerror* pError)
 {
-	xerror* pOldError = __xrtCurrentErrorGet();
+	xerror* pOldError = __xrtErrorSwapOwned(pError);
 	xerror* pObservedError;
 	xerror* pHandlerError;
 	xerrorhandler pHandler;
 	ptr pUserData;
 
-	__xrtCurrentErrorSet(pError);
 	__xrtErrorHandlerGet(&pHandler, &pUserData);
 	if ( (pHandler != NULL) && !__xrtErrorHandlerActive() && (pError != NULL) ) {
 		/* 处理器中的失败不能覆盖正在通知的主错误。 */
@@ -69604,9 +69593,16 @@ void __xrtErrorSetOwned(xerror* pError)
 /* 静默交换当前错误所有权，供受控的用户回调边界隔离旧错误。 */
 xerror* __xrtErrorSwapOwned(xerror* pError)
 {
-	xerror* pPrevious = __xrtCurrentErrorGet();
-
-	__xrtCurrentErrorSet(pError);
+	if ( !__xrtErrorTlsEnsure() ) return NULL;
+	xrt_error_context* pContext = __xrtBoundErrorContextGet();
+	xerror* pPrevious;
+	if ( pContext != NULL ) {
+		pPrevious = pContext->Error;
+		pContext->Error = pError;
+	} else {
+		pPrevious = __xrtThreadErrorGet();
+		(void)__xrtThreadErrorSet(pError);
+	}
 	return pPrevious;
 }
 
@@ -69811,6 +69807,7 @@ void __xrtErrorSetInternal(void)
 /* 为协程或任务切换错误执行上下文。 */
 xrt_error_context* __xrtErrorContextSwap(xrt_error_context* pContext)
 {
+	if ( !__xrtErrorTlsEnsure() ) return NULL;
 	xrt_error_context* pPrevious = __xrtBoundErrorContextGet();
 
 	__xrtBoundErrorContextSet(pContext);
@@ -70143,29 +70140,20 @@ XRT_API const xerror* xrtGetError(void)
 /* 取走当前执行上下文的错误对象。 */
 XRT_API xerror* xrtTakeError(void)
 {
-	xerror* pError = __xrtCurrentErrorGet();
-
-	__xrtCurrentErrorSet(NULL);
-	return pError;
+	return __xrtErrorSwapOwned(NULL);
 }
 
 XRT_API bool xrtTrySwapErrorTake(xerror* pError,xerror** pPrevious)
 {
 	if (pPrevious==NULL || !xrtMemRangeValid(pPrevious,sizeof(*pPrevious))) return false;
 	if (!__xrtErrorTlsEnsure()) return false;
-	xerror* pOld=__xrtCurrentErrorGet();
 	xrt_error_context* pContext=__xrtBoundErrorContextGet();
+	xerror* pOld=pContext!=NULL ? pContext->Error : __xrtThreadErrorGet();
 	if ((pError!=NULL && xrtMemRangesOverlap(pPrevious,sizeof(*pPrevious),pError,sizeof(*pError))) ||
 		(pOld!=NULL && xrtMemRangesOverlap(pPrevious,sizeof(*pPrevious),pOld,sizeof(*pOld))) ||
 		(pContext!=NULL && xrtMemRangesOverlap(pPrevious,sizeof(*pPrevious),pContext,sizeof(*pContext)))) return false;
 	if (pContext!=NULL) pContext->Error=pError;
-	else {
-#if defined(_WIN32) || defined(_WIN64)
-		if (!FlsSetValue(__xrtErrorTlsError,pError)) return false;
-#else
-		if (pthread_setspecific(__xrtErrorTlsError,pError)!=0) return false;
-#endif
-	}
+	else if (!__xrtThreadErrorSet(pError)) return false;
 	*pPrevious=pOld;
 	return true;
 }

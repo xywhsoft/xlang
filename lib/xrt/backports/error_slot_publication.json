@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "canonicalCommit": "a118a9dac3fc36cde3619322b51af80ea1db1e58",
+  "coreBaseCommit": "e2ceb59a0fa16f71c6291056a77b394903abd920",
+  "integration": "Exact canonical diagnostic implementation section.",
+  "sections": [
+    "source: src/core/error.c"
+  ],
+  "implementationBeforeSha256": "4947FA622F8932488DC1C6D15DA153AF7650F801AC6F1E0780814128FA94005E",
+  "implementationSha256": "FE4D9C02E32080E20E1F87771A81318200CC62079E3BF3F04852F22229BA0E95",
+  "declarationSha256": "DC44776B29B3BC0A36125C496C315E5E32AAB051EAB33F31760543F3F3C30A5A",
+  "qualification": "dev/release-materials/provenance/xlang-xrt-error-slot-20261205.json"
+}
