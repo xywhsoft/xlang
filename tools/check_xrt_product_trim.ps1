@@ -116,6 +116,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "raw_digest_span"
+        Source = "test\cases\stdlib_raw_digest_span_trim.xl"
+        Required = @("XRT_MODULE_CRYPTO_MD5", "XRT_MODULE_CRYPTO_SHA1", "XRT_MODULE_CRYPTO_SHA224", "XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_SHA512", "XRT_MODULE_CRYPTO_SHA512_256", "XRT_MODULE_FILE_WHOLE", "XRT_MODULE_BUFFER")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xrtSha256(", "xrtSecureZero(digest", "xl6CodecHexBytesSpanV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6CryptoSha256TextV1(", "xl6CryptoSha256BytesSpanV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "process_exec"
         Source = "test\cases\xlir_process_exec_bridge.xl"
         Required = @("XRT_MODULE_PROCESS_RUN")

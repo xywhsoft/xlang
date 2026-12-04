@@ -1,3 +1,30 @@
+/* Use the same prefix checks and stack wipe as the boxed digest adapters.
+ * Allocate the private result after hashing so native failures still win. */
+static void xl6IrCgenEmitLocalDigestRuntime(XL6_Output* out, uint32_t operations)
+{
+    xl6OutputPuts(
+        "static bool xlir_digest_prefix(xbytesview* data, int64_t limit, bool text)\n"
+        "{ if (limit < -1) { xrtSetErrorKind(XERR_RANGE); return false; }\n"
+        "  if (data->Size && !data->Data) { xrtSetErrorKind(XERR_ARGUMENT); return false; }\n"
+        "  if (limit >= 0 && (uint64_t)limit < data->Size) data->Size = (size_t)limit;\n"
+        "  if (data->Size > INT64_MAX || (text && data->Size == SIZE_MAX)) { xrtSetErrorKind(XERR_RANGE); return false; }\n"
+        "  if (text && !data->Data) data->Data = (const uint8*)\"\";\n"
+        "  return true; }\n", out);
+    for (size_t i = 0; i < XL6_IR_LOCAL_DIGEST_COUNT; ++i) {
+        const XL6_IrLocalDigest* digest = xl6IrLocalDigestGet(i);
+        if (!(operations & digest->bit)) continue;
+        xl6OutputPrintf(out,
+            "static bool %s(xbytesview data, int64_t limit, bool text, XL6_COwnedV1* output)\n"
+            "{ uint8 digest[%u]; void* copy = NULL;\n"
+            "  if (!xlir_digest_prefix(&data,limit,text)) return false;\n"
+            "  if (%s(data.Data,data.Size,digest) && xrtGetError() == NULL) copy = xrtMemDup(digest,sizeof(digest));\n"
+            "  xrtSecureZero(digest,sizeof(digest));\n"
+            "  if (!copy) return false;\n"
+            "  *output = (XL6_COwnedV1){copy,sizeof(digest),NULL}; return true; }\n",
+            digest->helper, digest->size, digest->native);
+    }
+}
+
 /* Small public-XRT-backed standard-library adapters.  Every family is enabled
  * only by an explicit, verified XLIR runtime bridge; this file never scans C
  * names or source declarations. */
@@ -24,6 +51,8 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
         xl6OutputPuts("extern void xl6_xrt_io_reader_destroy(void*);\n", out);
     if (needs->needsLocalWriter)
         xl6OutputPuts("extern void xl6_xrt_io_writer_destroy(void*);\n", out);
+    if (needs->localDigestOperations)
+        xl6IrCgenEmitLocalDigestRuntime(out, needs->localDigestOperations);
     if (needs->needsPathJoinTextRuntime)
         xl6IrCgenEmitPathJoinViews(out);
     if (needs->needsTextJoinPieces)

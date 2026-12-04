@@ -1,0 +1,26 @@
+func verifyFile(string path)
+    auto input = file.readBytes(path)
+    auto digest = crypto.sha256(input)
+    assert digest.length == 32 and digest[0] == uint8(186)
+    assert codec.hexEncode(digest) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+
+    int total = 0
+    for value in digest
+        total += value
+    end
+    assert total == 3730
+    assert codec.hexEncode(crypto.sha256(digest)) == "4f8b42c22dd3729b519ba6f68d2da7cc5b2d606d05daed5ad5128cc03e6c6358"
+end
+
+string path = "build/test/xrt_product_trim_raw_digest_span.data"
+io.writeFile(path, "abc")
+verifyFile(path)
+assert file.delete(path)
+
+// Text, detached Buffer snapshots, and named digest results share the same byte observations.
+assert codec.hexEncode(cryptoLegacy.md5("abc")) == "900150983cd24fb0d6963f7d28e17f72"
+assert codec.hexEncode(cryptoLegacy.sha1(Buffer("abc").toBytes())) == "a9993e364706816aba3e25717850c26c9cd0d89d"
+assert crypto.sha224("abc").length == 28
+assert crypto.sha384("abc").length == 48
+assert crypto.sha512("abc").length == 64
+assert crypto.sha512_256("abc").length == 32

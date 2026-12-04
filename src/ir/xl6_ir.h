@@ -8380,7 +8380,20 @@ int xl6IrTextLocalInstructionCompatible(
     const XL6_IrModule*, const XL6_IrInstruction*, size_t*, XL6_IrTextPiecesMode*);
 XL6_IrTextPiecesMode xl6IrTextLoopPiecesMode(const XL6_IrModule*, XL6_IrNodeId);
 
-enum { XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT = 8 };
+enum { XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT = 8, XL6_IR_LOCAL_DIGEST_COUNT = 7 };
+typedef struct XL6_IrLocalDigest {
+    uint32_t bit;
+    const char* text;
+    const char* boxed;
+    const char* span;
+    const char* native;
+    const char* nativeModule;
+    const char* helper;
+    unsigned size;
+} XL6_IrLocalDigest;
+
+const XL6_IrLocalDigest* xl6IrLocalDigestGet(size_t index);
+
 typedef struct XL6_IrLocalStreamCall {
     const XL6_IrCallSite* site;
     const XL6_IrCallTarget* target;
@@ -8392,6 +8405,7 @@ typedef struct XL6_IrLocalStreamCall {
     size_t omittedArgumentPlusOne;
     XL6_IrNodeId patternOptionsArgument;
     XL6_IrNodeId spanArgument;
+    const XL6_IrLocalDigest* digest;
 } XL6_IrLocalStreamCall;
 static inline int xl6IrRuntimeOpIsLocalStream(XL6_IrRuntimeOp op)
 {

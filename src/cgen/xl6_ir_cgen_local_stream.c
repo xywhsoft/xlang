@@ -6,6 +6,16 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) {
         unsigned result = instruction->result;
         const char* symbol = xl6IrLocalStreamReadSpanSymbol(&call);
+        if (call.digest) {
+            unsigned input = module->operands[instruction->firstOperand];
+            const XL6_IrType* type = xl6IrTypeGet(&module->types, call.native->parameterTypes[0]);
+            xl6OutputPrintf(out,
+                "    v%u = (XL6_COwnedV1){0};\n"
+                "    bool projection_ok_%u = %s((xbytesview){(const uint8*)v%u.Data, v%u.Size}, v%u, %s, &v%u);\n",
+                result, result, symbol, input, input, module->operands[instruction->firstOperand + 1],
+                type->cAbi == XL6_IR_C_ABI_MANAGED_STRING ? "true" : "false", result);
+            return 1;
+        }
         if (call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER) {
             xl6OutputPrintf(out,
                 "    { extern bool %s(void*, int64_t, xbytesview*);\n"

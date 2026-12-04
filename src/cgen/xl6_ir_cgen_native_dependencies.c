@@ -369,6 +369,10 @@ int xl6IrCgenVisitNativeModules(const XL6_IrModule* module, XL6_DiagList* diags,
         !visitor(context,"XRT_MODULE_JSON_FILE")) return 0;
     if (needs.needsLocalFileReadSpan &&
         !visitor(context, xl6IrRuntimeFsBridgeModule(XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ))) return 0;
+    if (needs.localDigestOperations) for (size_t i = 0; i < XL6_IR_LOCAL_DIGEST_COUNT; ++i) {
+        const XL6_IrLocalDigest* digest = xl6IrLocalDigestGet(i);
+        if ((needs.localDigestOperations & digest->bit) && !visitor(context, digest->nativeModule)) return 0;
+    }
     if ((needs.needsPersistenceFileFormats & XL6_IR_PERSIST_FORMAT_XLON) &&
         !visitor(context,"XRT_MODULE_XLON_FILE")) return 0;
     for (size_t i = 0; i < module->instructionCount; ++i) {
@@ -869,7 +873,8 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
         if (xl6IrRuntimeOpIsLocalOwner(instruction->runtimeOp)) {
             XL6_IrLocalStreamCall call;
             if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;
-            if (call.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ) {
+            if (call.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ &&
+                !(call.digest && instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN)) {
                 const char* symbol = instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN ?
                     xl6IrLocalStreamReadSpanSymbol(&call) : call.native->cName;
                 if (!visitor(context, symbol)) return 0;

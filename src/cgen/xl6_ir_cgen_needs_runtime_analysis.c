@@ -39,6 +39,8 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                 needs->needsLocalPatternOptions = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER) {
                 needs->needsLocalBuffer = 1;
+            } else if (call.digest && module->instructions[i].runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) {
+                needs->localDigestOperations |= call.digest->bit;
             } else if (call.spanArgument || call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ) {
                 if (!call.spanArgument) needs->needsLocalFileReadSpan = 1;
                 needs->needsStringRuntime = needs->needsStringViews = 1;
