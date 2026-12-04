@@ -37,6 +37,21 @@ Window methods return `REJECTED` when the upstream boolean operation returns
 false. Standard window commands keep the SDK's signed native result beside
 the binding status.
 
+`Window.rootElement()`, `focusElement()`, `elementAt(x, y)`, and
+`elementByUid(uid)` return an SDK DOM status and an optional `Element`.
+Element indexes count child elements. `Element.asNode()` gives access to
+`DomNode` traversal, where child and sibling operations include text and
+comment nodes. The binding preserves the SDK's status for a missing node
+or an incompatible cast. Text setters take UTF-8, including supplementary
+characters, and text getters handle a successful empty value.
+
+Each returned handle holds its own SDK reference. Release it with `close()`
+or let xlang release it when the object is destroyed. Starting an explicit
+document load through `html`, `loadHtml`, or `loadFile` releases the old
+handles for that window. Closing the window also releases its handles.
+Operations on retired wrappers return `CLOSED`. Use the GUI thread for DOM
+access and destruction.
+
 `Window.evalValue(source)` returns the status and an owned `Value`.
 `Value.typeInfo()` returns the SDK type and unit tags. `integer`, `integer64`,
 `floating`, `text`, and `binary` use the matching SDK getters and return their

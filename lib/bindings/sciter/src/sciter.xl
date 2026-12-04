@@ -551,6 +551,22 @@ export class Window
         return _getPlacement(self.handle)
     end
 
+    func rootElement() as (c_int,Element?)
+        return Element.fromRoot(self.handle)
+    end
+
+    func focusElement() as (c_int,Element?)
+        return Element.fromFocus(self.handle)
+    end
+
+    func elementAt(c_int x, c_int y) as (c_int,Element?)
+        return Element.fromPoint(self.handle, x, y)
+    end
+
+    func elementByUid(c_uint id) as (c_int,Element?)
+        return Element.fromUid(self.handle, id)
+    end
+
     func setPlacement(c_int x, c_int y, c_int width, c_int height, c_uint fields=PLACEMENT_POSITION + PLACEMENT_SIZE) as (c_int,c_intptr)
         return _setPlacement(self.handle, x, y, width, height, fields)
     end

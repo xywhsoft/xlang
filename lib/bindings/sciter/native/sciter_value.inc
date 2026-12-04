@@ -213,12 +213,10 @@ int value_get(SciterValue *opaque, Result *result)
     return read_number<getter, Native>(value->api, &value->data, result);
 }
 
-int read_text(const ISciterAPI *api, const VALUE *data, void **result, size_t *length)
+int copy_utf16(LPCWSTR text, UINT count, void **result, size_t *length)
 {
-    LPCWSTR text = nullptr;
-    UINT count = 0;
-    int status = static_cast<int>(api->ValueStringData(data, &text, &count));
-    if (status != HV_OK || !count) return status;
+    if (!count) return HV_OK;
+    if (!text) return XL_SCITER_BAD_INPUT;
 #ifdef _WIN32
     if (count > (std::numeric_limits<int>::max)()) return XL_SCITER_BAD_INPUT;
     const int input_size = static_cast<int>(count);
@@ -258,6 +256,15 @@ int read_text(const ISciterAPI *api, const VALUE *data, void **result, size_t *l
     *result = output;
     *length = written;
     return HV_OK;
+}
+
+int read_text(const ISciterAPI *api, const VALUE *data, void **result, size_t *length)
+{
+    LPCWSTR text = nullptr;
+    UINT count = 0;
+    int status = static_cast<int>(api->ValueStringData(data, &text, &count));
+    if (status != HV_OK) return status;
+    return copy_utf16(text, count, result, length);
 }
 
 int value_text(SciterValue *opaque, void **result, size_t *length)

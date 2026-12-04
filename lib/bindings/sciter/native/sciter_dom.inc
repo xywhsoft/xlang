@@ -1,0 +1,287 @@
+extern const SciterDomOperations dom_operations;
+
+struct DomHandle : SciterDomHandle {
+    Window *owner;
+    DomHandle *previous = nullptr;
+    DomHandle *next;
+    void *native;
+    bool element;
+    size_t pins = 0;
+    bool retiring = false;
+
+    DomHandle(Window *window, void *value, bool is_element)
+        : SciterDomHandle{&dom_operations}, owner(window), next(window->dom_handles),
+          native(value), element(is_element)
+    {
+        if (next) next->previous = this;
+        window->dom_handles = this;
+    }
+
+    void clear()
+    {
+        if (!owner) return;
+        Window *window = owner;
+        owner = nullptr;
+        if (previous) previous->next = next;
+        else window->dom_handles = next;
+        if (next) next->previous = previous;
+        if (element) window->api->Sciter_UnuseElement(static_cast<HELEMENT>(native));
+        else window->api->SciterNodeRelease(static_cast<HNODE>(native));
+    }
+
+    ~DomHandle() { clear(); }
+};
+
+void clear_dom_handles(Window *window)
+{
+    while (window->dom_handles) window->dom_handles->clear();
+}
+
+class DocumentLoad {
+    WindowCall call;
+    Window *window;
+
+public:
+    explicit DocumentLoad(Window *owner) : call(owner), window(owner)
+    {
+        window->loading_document = true;
+        clear_dom_handles(window);
+    }
+
+    ~DocumentLoad() { window->loading_document = false; }
+};
+
+class DomCall {
+    WindowCall call;
+    Window *window;
+    DomHandle *handle;
+
+public:
+    explicit DomCall(Window *owner, DomHandle *argument = nullptr)
+        : call(owner), window(owner), handle(argument)
+    {
+        ++window->dom_calls;
+        if (handle) ++handle->pins;
+    }
+
+    ~DomCall()
+    {
+        if (handle && --handle->pins == 0 && handle->retiring) delete handle;
+        --window->dom_calls;
+    }
+};
+
+DomHandle *dom_handle(void *opaque)
+{
+    return static_cast<DomHandle *>(static_cast<SciterDomHandle *>(opaque));
+}
+
+void dom_close(void *opaque)
+{
+    DomHandle *handle = dom_handle(opaque);
+    if (handle->pins) {
+        handle->retiring = true;
+        return;
+    }
+    if (handle->owner) {
+        DomCall call(handle->owner);
+        delete handle;
+    } else {
+        delete handle;
+    }
+}
+
+template<typename Native>
+int hold_dom(Window *window, Native native, void **result)
+{
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (!native) return SCDOM_OK;
+    constexpr bool element = std::is_same_v<Native, HELEMENT>;
+    int status;
+    if constexpr (element) status = window->api->Sciter_UseElement(native);
+    else status = window->api->SciterNodeAddRef(native);
+    if (status != SCDOM_OK) return status;
+    auto *held = new (std::nothrow) DomHandle(window, native, element);
+    if (!held) {
+        if constexpr (element) window->api->Sciter_UnuseElement(native);
+        else window->api->SciterNodeRelease(native);
+        return XL_SCITER_NO_MEMORY;
+    }
+    *result = static_cast<SciterDomHandle *>(held);
+    return SCDOM_OK;
+}
+
+template<typename Native, typename Action>
+int with_dom(void *opaque, Action act)
+{
+    DomHandle *handle = dom_handle(opaque);
+    Window *window = handle->owner;
+    if (handle->retiring || !window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (handle->element != std::is_same_v<Native, HELEMENT>) return SCDOM_INVALID_HANDLE;
+    DomCall call(window, handle);
+    return act(window, static_cast<Native>(handle->native));
+}
+
+template<auto operation, typename... Args>
+int window_element(void *opaque, void **result, Args... arguments)
+{
+    auto *window = static_cast<Window *>(opaque);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (window->loading_document) return XL_SCITER_BUSY;
+    DomCall call(window);
+    HELEMENT element = nullptr;
+    int status = (window->api->*operation)(window->handle, arguments..., &element);
+    if (status != SCDOM_OK) return status;
+    return hold_dom(window, element, result);
+}
+
+template<auto operation>
+int window_dom_root(void *opaque, void **result)
+{
+    return window_element<operation>(opaque, result);
+}
+
+int window_dom_find(void *opaque, int x, int y, void **result)
+{
+    return window_element<&ISciterAPI::SciterFindElement>(opaque, result, POINT{x, y});
+}
+
+int window_dom_uid(void *opaque, unsigned id, void **result)
+{
+    return window_element<&ISciterAPI::SciterGetElementByUID>(opaque, result, id);
+}
+
+template<typename In, typename Out, auto operation, typename... Args>
+int related_dom(void *opaque, void **result, Args... arguments)
+{
+    return with_dom<In>(opaque, [&](Window *window, In input) -> int {
+        Out handle = nullptr;
+        int status = (window->api->*operation)(input, arguments..., &handle);
+        if (status != SCDOM_OK) return status;
+        return hold_dom(window, handle, result);
+    });
+}
+
+template<typename In, typename Out, auto operation>
+int dom_relation(void *opaque, void **result)
+{
+    return related_dom<In, Out, operation>(opaque, result);
+}
+
+template<typename Native, auto operation>
+int dom_child(void *opaque, unsigned index, void **result)
+{
+    return related_dom<Native, Native, operation>(opaque, result, index);
+}
+
+template<typename Native, auto operation>
+int dom_number(void *opaque, unsigned *result)
+{
+    return with_dom<Native>(opaque, [&](Window *window, Native handle) {
+        return (window->api->*operation)(handle, result);
+    });
+}
+
+struct DomText {
+    void *data = nullptr;
+    size_t length = 0;
+    int status = SCDOM_OK;
+
+    ~DomText() { std::free(data); }
+
+    int take(void **output, size_t *count)
+    {
+        if (status != SCDOM_OK) return status;
+        *output = std::exchange(data, nullptr);
+        *count = length;
+        return SCDOM_OK;
+    }
+
+    static void SC_CALLBACK wide_text(LPCWSTR characters, UINT count, LPVOID tag)
+    {
+        auto &text = *static_cast<DomText *>(tag);
+        std::free(std::exchange(text.data, nullptr));
+        text.length = 0;
+        text.status = copy_utf16(characters, count, &text.data, &text.length);
+    }
+
+    static void SC_CALLBACK narrow_text(LPCSTR characters, UINT count, LPVOID tag)
+    {
+        auto &text = *static_cast<DomText *>(tag);
+        std::free(std::exchange(text.data, nullptr));
+        text.length = 0;
+        if (!characters && count) {
+            text.status = XL_SCITER_BAD_INPUT;
+            return;
+        }
+        if (!count) {
+            text.status = SCDOM_OK;
+            return;
+        }
+        size_t length = count;
+        if (length == (std::numeric_limits<size_t>::max)()) {
+            text.status = XL_SCITER_BAD_INPUT;
+            return;
+        }
+        auto *data = static_cast<char *>(std::malloc(length + 1));
+        if (!data) {
+            text.status = XL_SCITER_NO_MEMORY;
+            return;
+        }
+        std::memcpy(data, characters, length);
+        data[length] = '\0';
+        text.data = data;
+        text.length = length;
+        text.status = SCDOM_OK;
+    }
+};
+
+template<typename Native, auto operation, auto receiver>
+int dom_text(void *opaque, void **result, size_t *count)
+{
+    return with_dom<Native>(opaque, [&](Window *window, Native handle) -> int {
+        DomText text;
+        int status = (window->api->*operation)(handle, receiver, &text);
+        if (status != SCDOM_OK) return status;
+        return text.take(result, count);
+    });
+}
+
+template<typename Native, auto operation>
+int dom_set_text(void *opaque, const char *data, size_t length)
+{
+    return with_dom<Native>(opaque, [&](Window *window, Native handle) -> int {
+        std::basic_string<WCHAR> text;
+        int status = wide_value_input(data, length, text);
+        if (status != SCDOM_OK) return status;
+        return (window->api->*operation)(handle, text.data(), static_cast<UINT>(text.size()));
+    });
+}
+
+const SciterDomOperations dom_operations = {
+    window_dom_root<&ISciterAPI::SciterGetRootElement>,
+    window_dom_root<&ISciterAPI::SciterGetFocusElement>,
+    window_dom_find,
+    window_dom_uid,
+    dom_close,
+    dom_number<HELEMENT, &ISciterAPI::SciterGetChildrenCount>,
+    dom_child<HELEMENT, &ISciterAPI::SciterGetNthChild>,
+    dom_relation<HELEMENT, HELEMENT, &ISciterAPI::SciterGetParentElement>,
+    dom_number<HELEMENT, &ISciterAPI::SciterGetElementIndex>,
+    dom_number<HELEMENT, &ISciterAPI::SciterGetElementUID>,
+    dom_text<HELEMENT, &ISciterAPI::SciterGetElementTypeCB, DomText::narrow_text>,
+    dom_text<HELEMENT, &ISciterAPI::SciterGetElementTextCB, DomText::wide_text>,
+    dom_set_text<HELEMENT, &ISciterAPI::SciterSetElementText>,
+    dom_relation<HELEMENT, HNODE, &ISciterAPI::SciterNodeCastFromElement>,
+    dom_relation<HNODE, HELEMENT, &ISciterAPI::SciterNodeCastToElement>,
+    dom_number<HNODE, &ISciterAPI::SciterNodeType>,
+    dom_number<HNODE, &ISciterAPI::SciterNodeChildrenCount>,
+    dom_child<HNODE, &ISciterAPI::SciterNodeNthChild>,
+    dom_relation<HNODE, HNODE, &ISciterAPI::SciterNodeFirstChild>,
+    dom_relation<HNODE, HNODE, &ISciterAPI::SciterNodeLastChild>,
+    dom_relation<HNODE, HNODE, &ISciterAPI::SciterNodeNextSibling>,
+    dom_relation<HNODE, HNODE, &ISciterAPI::SciterNodePrevSibling>,
+    dom_relation<HNODE, HELEMENT, &ISciterAPI::SciterNodeParent>,
+    dom_text<HNODE, &ISciterAPI::SciterNodeGetText, DomText::wide_text>,
+    dom_set_text<HNODE, &ISciterAPI::SciterNodeSetText>
+};

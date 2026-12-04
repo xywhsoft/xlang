@@ -1,9 +1,42 @@
 #pragma once
 
+#include "../include/sciter_dom_abi.h"
 #include "../include/sciter_functor_abi.h"
 #include "../include/sciter_window_abi.h"
 
 struct SciterOperations;
+
+struct SciterDomOperations {
+    int (*root)(void *window, void **result);
+    int (*focus)(void *window, void **result);
+    int (*find)(void *window, int x, int y, void **result);
+    int (*element_by_uid)(void *window, unsigned uid, void **result);
+    void (*close)(void *handle);
+    int (*element_count)(void *element, unsigned *result);
+    int (*element_child)(void *element, unsigned index, void **result);
+    int (*element_parent)(void *element, void **result);
+    int (*element_index)(void *element, unsigned *result);
+    int (*element_uid)(void *element, unsigned *result);
+    int (*element_tag)(void *element, void **data, size_t *length);
+    int (*element_text)(void *element, void **data, size_t *length);
+    int (*element_set_text)(void *element, const char *data, size_t length);
+    int (*element_as_node)(void *element, void **result);
+    int (*node_as_element)(void *node, void **result);
+    int (*node_type)(void *node, unsigned *result);
+    int (*node_count)(void *node, unsigned *result);
+    int (*node_child)(void *node, unsigned index, void **result);
+    int (*node_first)(void *node, void **result);
+    int (*node_last)(void *node, void **result);
+    int (*node_next)(void *node, void **result);
+    int (*node_previous)(void *node, void **result);
+    int (*node_parent)(void *node, void **result);
+    int (*node_text)(void *node, void **data, size_t *length);
+    int (*node_set_text)(void *node, const char *data, size_t length);
+};
+
+struct SciterDomHandle {
+    const SciterDomOperations *ops;
+};
 
 struct SciterValue {
     const SciterOperations *ops;
@@ -97,6 +130,7 @@ struct SciterOperations {
     int (*activate)(void *, bool, intptr_t *);
     int (*get_placement)(void *, xl_sciter_placement *);
     int (*set_placement)(void *, int, int, int, int, unsigned, intptr_t *);
+    const SciterDomOperations *dom;
 };
 
 extern const SciterOperations legacy_sciter;

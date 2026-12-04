@@ -1,0 +1,250 @@
+extern "void*" class _DomHandle @header("sciter_dom_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_sciter_dom_root" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domRoot(_WindowHandle? window) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_focus" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domFocus(_WindowHandle? window) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_find" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,3) func _domFind(_WindowHandle? window, c_int x, c_int y) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_element_by_uid" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2) func _domByUid(_WindowHandle? window, c_uint uid) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_close" @header("sciter_dom_abi.h") @no_raise func _domClose(_DomHandle? handle)
+extern "xl_sciter_dom_element_count" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domElementCount(_DomHandle? handle) as (c_int,c_uint)
+extern "xl_sciter_dom_element_child" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2) func _domElementChild(_DomHandle? handle, c_uint index) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_element_parent" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domElementParent(_DomHandle? handle) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_element_index" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domElementIndex(_DomHandle? handle) as (c_int,c_uint)
+extern "xl_sciter_dom_element_uid" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domElementUid(_DomHandle? handle) as (c_int,c_uint)
+extern "xl_sciter_dom_element_tag" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1,2) func _domElementTag(_DomHandle? handle) as (c_int,point,c_size)
+extern "xl_sciter_dom_element_text" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1,2) func _domElementText(_DomHandle? handle) as (c_int,point,c_size)
+extern "xl_sciter_dom_element_set_text" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") func _domElementSetText(_DomHandle? handle, string text) as c_int
+extern "xl_sciter_dom_element_as_node" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domElementAsNode(_DomHandle? handle) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_node_as_element" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domNodeAsElement(_DomHandle? handle) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_node_type" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domNodeType(_DomHandle? handle) as (c_int,c_uint)
+extern "xl_sciter_dom_node_count" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domNodeCount(_DomHandle? handle) as (c_int,c_uint)
+extern "xl_sciter_dom_node_child" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2) func _domNodeChild(_DomHandle? handle, c_uint index) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_node_first" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domNodeFirst(_DomHandle? handle) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_node_last" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domNodeLast(_DomHandle? handle) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_node_next" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domNodeNext(_DomHandle? handle) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_node_previous" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domNodePrevious(_DomHandle? handle) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_node_parent" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domNodeParent(_DomHandle? handle) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_node_text" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1,2) func _domNodeText(_DomHandle? handle) as (c_int,point,c_size)
+extern "xl_sciter_dom_node_set_text" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") func _domNodeSetText(_DomHandle? handle, string text) as c_int
+
+export const c_int SCDOM_OK = 0
+export const c_int SCDOM_INVALID_HWND = 1
+export const c_int SCDOM_INVALID_HANDLE = 2
+export const c_int SCDOM_PASSIVE_HANDLE = 3
+export const c_int SCDOM_INVALID_PARAMETER = 4
+export const c_int SCDOM_OPERATION_FAILED = 5
+export const c_int SCDOM_OK_NOT_HANDLED = -1
+
+export const c_uint NT_ELEMENT = 0
+export const c_uint NT_TEXT = 1
+export const c_uint NT_COMMENT = 2
+
+func domText(c_int status, point data, c_size length) as (c_int,string?)
+    if status != SCDOM_OK then return status, null end
+    if data == null then return status, "" end
+    return status, cstring.take(data, length, _free)
+end
+
+export class Element
+    private _DomHandle? handle
+
+    private create()
+        self.handle = null
+    end
+
+    destroy()
+        _domClose(self.handle)
+    end
+
+    func close()
+        auto old = self.handle
+        self.handle = null
+        _domClose(old)
+    end
+
+    static func fromRoot(_WindowHandle? window) as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _domRoot(window)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    static func fromFocus(_WindowHandle? window) as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _domFocus(window)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    static func fromPoint(_WindowHandle? window, c_int x, c_int y) as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _domFind(window, x, y)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    static func fromUid(_WindowHandle? window, c_uint id) as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _domByUid(window, id)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    static func fromNode(_DomHandle? handle) as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _domNodeAsElement(handle)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    static func fromNodeParent(_DomHandle? handle) as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _domNodeParent(handle)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    func parent() as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _domElementParent(self.handle)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    func child(c_uint index) as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _domElementChild(self.handle, index)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    func childCount() as (c_int,c_uint)
+        return _domElementCount(self.handle)
+    end
+
+    func uid() as (c_int,c_uint)
+        return _domElementUid(self.handle)
+    end
+
+    func index() as (c_int,c_uint)
+        return _domElementIndex(self.handle)
+    end
+
+    func tag() as (c_int,string?)
+        auto status, data, length = _domElementTag(self.handle)
+        return domText(status, data, length)
+    end
+
+    func text() as (c_int,string?)
+        auto status, data, length = _domElementText(self.handle)
+        return domText(status, data, length)
+    end
+
+    func setText(string text) as c_int
+        return _domElementSetText(self.handle, text)
+    end
+
+    func asNode() as (c_int,DomNode?)
+        return DomNode.fromElement(self.handle)
+    end
+end
+
+export class DomNode
+    private _DomHandle? handle
+
+    private create()
+        self.handle = null
+    end
+
+    destroy()
+        _domClose(self.handle)
+    end
+
+    func close()
+        auto old = self.handle
+        self.handle = null
+        _domClose(old)
+    end
+
+    static func fromElement(_DomHandle? handle) as (c_int,DomNode?)
+        auto result = DomNode()
+        auto status, acquired = _domElementAsNode(handle)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    func child(c_uint index) as (c_int,DomNode?)
+        auto result = DomNode()
+        auto status, acquired = _domNodeChild(self.handle, index)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    func firstChild() as (c_int,DomNode?)
+        auto result = DomNode()
+        auto status, acquired = _domNodeFirst(self.handle)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    func lastChild() as (c_int,DomNode?)
+        auto result = DomNode()
+        auto status, acquired = _domNodeLast(self.handle)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    func nextSibling() as (c_int,DomNode?)
+        auto result = DomNode()
+        auto status, acquired = _domNodeNext(self.handle)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    func previousSibling() as (c_int,DomNode?)
+        auto result = DomNode()
+        auto status, acquired = _domNodePrevious(self.handle)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    func childCount() as (c_int,c_uint)
+        return _domNodeCount(self.handle)
+    end
+
+    func kind() as (c_int,c_uint)
+        return _domNodeType(self.handle)
+    end
+
+    func asElement() as (c_int,Element?)
+        return Element.fromNode(self.handle)
+    end
+
+    func parentElement() as (c_int,Element?)
+        return Element.fromNodeParent(self.handle)
+    end
+
+    func text() as (c_int,string?)
+        auto status, data, length = _domNodeText(self.handle)
+        return domText(status, data, length)
+    end
+
+    func setText(string text) as c_int
+        return _domNodeSetText(self.handle, text)
+    end
+end

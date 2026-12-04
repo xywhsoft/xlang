@@ -558,3 +558,178 @@ XL_EXPORT void xl_sciter_free(void *data)
 {
     std::free(data);
 }
+
+XL_EXPORT int xl_sciter_dom_root(void *window, void **result)
+{
+    auto *owner = static_cast<SciterWindow *>(window);
+    *result = nullptr;
+    return owner ? owner->ops->dom->root(owner->object, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_focus(void *window, void **result)
+{
+    auto *owner = static_cast<SciterWindow *>(window);
+    *result = nullptr;
+    return owner ? owner->ops->dom->focus(owner->object, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_find(void *window, int x, int y, void **result)
+{
+    auto *owner = static_cast<SciterWindow *>(window);
+    *result = nullptr;
+    return owner ? owner->ops->dom->find(owner->object, x, y, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_by_uid(void *window, unsigned uid, void **result)
+{
+    auto *owner = static_cast<SciterWindow *>(window);
+    *result = nullptr;
+    return owner ? owner->ops->dom->element_by_uid(owner->object, uid, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT void xl_sciter_dom_close(void *handle)
+{
+    auto *dom = static_cast<SciterDomHandle *>(handle);
+    if (dom) dom->ops->close(handle);
+}
+
+XL_EXPORT int xl_sciter_dom_element_count(void *element, unsigned *result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    *result = 0;
+    return dom ? dom->ops->element_count(element, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_child(void *element, unsigned index, void **result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    *result = nullptr;
+    return dom ? dom->ops->element_child(element, index, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_parent(void *element, void **result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    *result = nullptr;
+    return dom ? dom->ops->element_parent(element, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_index(void *element, unsigned *result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    *result = 0;
+    return dom ? dom->ops->element_index(element, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_uid(void *element, unsigned *result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    *result = 0;
+    return dom ? dom->ops->element_uid(element, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_tag(void *element, void **data, size_t *length)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    *data = nullptr;
+    *length = 0;
+    return dom ? dom->ops->element_tag(element, data, length) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_text(void *element, void **data, size_t *length)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    *data = nullptr;
+    *length = 0;
+    return dom ? dom->ops->element_text(element, data, length) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_set_text(void *element, const char *data, size_t length)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    return dom ? dom->ops->element_set_text(element, data, length) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_as_node(void *element, void **result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(element);
+    *result = nullptr;
+    return dom ? dom->ops->element_as_node(element, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_node_as_element(void *node, void **result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(node);
+    *result = nullptr;
+    return dom ? dom->ops->node_as_element(node, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_node_type(void *node, unsigned *result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(node);
+    *result = 0;
+    return dom ? dom->ops->node_type(node, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_node_count(void *node, unsigned *result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(node);
+    *result = 0;
+    return dom ? dom->ops->node_count(node, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_node_child(void *node, unsigned index, void **result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(node);
+    *result = nullptr;
+    return dom ? dom->ops->node_child(node, index, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_node_first(void *node, void **result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(node);
+    *result = nullptr;
+    return dom ? dom->ops->node_first(node, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_node_last(void *node, void **result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(node);
+    *result = nullptr;
+    return dom ? dom->ops->node_last(node, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_node_next(void *node, void **result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(node);
+    *result = nullptr;
+    return dom ? dom->ops->node_next(node, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_node_previous(void *node, void **result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(node);
+    *result = nullptr;
+    return dom ? dom->ops->node_previous(node, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_node_parent(void *node, void **result)
+{
+    auto *dom = static_cast<SciterDomHandle *>(node);
+    *result = nullptr;
+    return dom ? dom->ops->node_parent(node, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_node_text(void *node, void **data, size_t *length)
+{
+    auto *dom = static_cast<SciterDomHandle *>(node);
+    *data = nullptr;
+    *length = 0;
+    return dom ? dom->ops->node_text(node, data, length) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_node_set_text(void *node, const char *data, size_t length)
+{
+    auto *dom = static_cast<SciterDomHandle *>(node);
+    return dom ? dom->ops->node_set_text(node, data, length) : XL_SCITER_CLOSED;
+}

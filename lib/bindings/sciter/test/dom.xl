@@ -1,0 +1,175 @@
+import sciter
+
+func requireElement(c_int status, sciter.Element? element) as sciter.Element
+    if status != sciter.SCDOM_OK or element == null then throw RuntimeError "Expected DOM element" end
+    return element
+end
+
+func requireNode(c_int status, sciter.DomNode? node) as sciter.DomNode
+    if status != sciter.SCDOM_OK or node == null then throw RuntimeError "Expected DOM node" end
+    return node
+end
+
+func checkTag(sciter.Element element, string wanted)
+    auto status, tag = element.tag()
+    assert status == sciter.SCDOM_OK and (tag ?? "missing") == wanted, "tag"
+end
+
+func checkText(sciter.DomNode node, c_uint wantedKind, string wanted)
+    auto kindStatus, kind = node.kind()
+    assert kindStatus == sciter.SCDOM_OK and kind == wantedKind, "node kind"
+    auto textStatus, text = node.text()
+    assert textStatus == sciter.SCDOM_OK and (text ?? "missing") == wanted, "node text"
+end
+
+func documentBody(sciter.Element root, c_uint count) as (sciter.Element,c_uint)
+    c_uint position = 0
+    while position < count
+        auto status, value = root.child(position)
+        auto child = requireElement(status, value)
+        auto tagStatus, tag = child.tag()
+        assert tagStatus == sciter.SCDOM_OK
+        if (tag ?? "") == "body" then return child, position end
+        position += 1
+    end
+    throw RuntimeError "Expected document body"
+end
+
+func checkTree(sciter.Window window, sciter.Element root) as (sciter.Element,sciter.DomNode)
+    checkTag(root, "html")
+    auto noParent, missingParent = root.parent()
+    assert noParent == sciter.SCDOM_OK and missingParent == null
+    auto focusStatus, focus = window.focusElement()
+    assert focusStatus == sciter.SCDOM_OK
+    if focus != null then focus.close() end
+    auto pointStatus, atPoint = window.elementAt(1, 1)
+    assert pointStatus == sciter.SCDOM_OK
+    if atPoint != null then atPoint.close() end
+    auto rootCountStatus, rootCount = root.childCount()
+    assert rootCountStatus == sciter.SCDOM_OK and rootCount >= 2
+    auto badIndex, missingChild = root.child(1000)
+    assert badIndex == sciter.SCDOM_INVALID_PARAMETER and missingChild == null
+    auto body, expectedIndex = documentBody(root, rootCount)
+    checkTag(body, "body")
+    auto indexStatus, index = body.index()
+    assert indexStatus == sciter.SCDOM_OK and index == expectedIndex
+    auto parentStatus, parentValue = body.parent()
+    checkTag(requireElement(parentStatus, parentValue), "html")
+
+    auto paragraphStatus, paragraphValue = body.child(0)
+    auto paragraph = requireElement(paragraphStatus, paragraphValue)
+    auto uidStatus, uid = paragraph.uid()
+    assert uidStatus == sciter.SCDOM_OK and uid != 0
+    auto lookupStatus, lookedUp = window.elementByUid(uid)
+    if lookedUp != null then
+        assert lookupStatus == sciter.SCDOM_OK
+        auto comparedStatus, compared = lookedUp.uid()
+        assert comparedStatus == sciter.SCDOM_OK and compared == uid
+        lookedUp.close()
+    else
+        // The pinned x64 Linux engines return this status for the generated UID.
+        assert lookupStatus == sciter.SCDOM_OPERATION_FAILED
+    end
+    auto aliasStatus, aliasValue = body.child(0)
+    auto alias = requireElement(aliasStatus, aliasValue)
+    auto nodeStatus, nodeValue = paragraph.asNode()
+    auto node = requireNode(nodeStatus, nodeValue)
+    paragraph.close()
+    checkTag(alias, "p")
+    auto castStatus, castValue = node.asElement()
+    checkTag(requireElement(castStatus, castValue), "p")
+    auto elementCountStatus, elements = alias.childCount()
+    auto nodeCountStatus, nodes = node.childCount()
+    assert elementCountStatus == sciter.SCDOM_OK and elements == 1
+    assert nodeCountStatus == sciter.SCDOM_OK and nodes == 4
+
+    auto firstStatus, firstValue = node.firstChild()
+    auto first = requireNode(firstStatus, firstValue)
+    checkText(first, sciter.NT_TEXT, "左🙂")
+    auto nonElement, missingElement = first.asElement()
+    assert nonElement == sciter.SCDOM_OK_NOT_HANDLED and missingElement == null
+    auto parentElementStatus, parentElement = first.parentElement()
+    checkTag(requireElement(parentElementStatus, parentElement), "p")
+    auto nextStatus, nextValue = first.nextSibling()
+    checkText(requireNode(nextStatus, nextValue), sciter.NT_COMMENT, "memo")
+    auto lastStatus, lastValue = node.lastChild()
+    auto last = requireNode(lastStatus, lastValue)
+    checkText(last, sciter.NT_TEXT, "right")
+    auto previousStatus, previousValue = last.previousSibling()
+    auto previous = requireNode(previousStatus, previousValue)
+    auto indexNodeStatus, indexNodeValue = node.child(2)
+    auto indexNode = requireNode(indexNodeStatus, indexNodeValue)
+    auto boldStatus, boldValue = previous.asElement()
+    auto indexedStatus, indexedValue = indexNode.asElement()
+    checkTag(requireElement(boldStatus, boldValue), "b")
+    checkTag(requireElement(indexedStatus, indexedValue), "b")
+
+    assert first.setText("替换🌍") == sciter.SCDOM_OK
+    checkText(first, sciter.NT_TEXT, "替换🌍")
+    auto emptyStatus, emptyValue = body.child(1)
+    auto empty = requireElement(emptyStatus, emptyValue)
+    auto readEmptyStatus, emptyText = empty.text()
+    assert readEmptyStatus == sciter.SCDOM_OK and (emptyText ?? "missing") == ""
+    assert empty.setText("完整🙂") == sciter.SCDOM_OK
+    auto updatedStatus, updated = empty.text()
+    assert updatedStatus == sciter.SCDOM_OK and (updated ?? "missing") == "完整🙂"
+    assert empty.setText("") == sciter.SCDOM_OK
+    auto clearedStatus, cleared = empty.text()
+    assert clearedStatus == sciter.SCDOM_OK and (cleared ?? "missing") == ""
+    return alias, first
+end
+
+func checkLifetime(sciter.Window window, bool classic)
+    string page = "<html><head><meta charset='utf-8'></head><body><p>左🙂<!--memo--><b>bold</b>right</p><p></p></body></html>"
+    assert window.loadHtml(page) == sciter.HV_OK
+    auto rootStatus, rootValue = window.rootElement()
+    auto root = requireElement(rootStatus, rootValue)
+    auto element, node = checkTree(window, root)
+    assert window.loadHtml(page, "file:///bad\0base") == sciter.BAD_INPUT
+    checkTag(element, "p")
+    assert window.loadHtml("<body>Next document</body>") == sciter.HV_OK
+    auto oldStatus, oldText = element.text()
+    auto oldNodeStatus, oldKind = node.kind()
+    assert oldStatus == sciter.CLOSED and oldText == null
+    assert oldNodeStatus == sciter.CLOSED and oldKind == 0
+    assert element.setText("discarded") == sciter.CLOSED
+    element.close()
+    element.close()
+    node.close()
+    auto secondStatus, secondValue = window.rootElement()
+    auto second = requireElement(secondStatus, secondValue)
+    window.html("<body>Compatibility loader</body>")
+    auto secondGone, secondTag = second.tag()
+    assert secondGone == sciter.CLOSED and secondTag == null
+    auto thirdStatus, thirdValue = window.rootElement()
+    auto third = requireElement(thirdStatus, thirdValue)
+    string base = env.get("XLANG_SCITER_WINDOW_BASE_URL") ?? ""
+    assert base != ""
+    string document = "standard.htm"
+    if classic then document = "classic.htm" end
+    assert window.loadFile(base + document) == sciter.HV_OK
+    auto thirdGone, thirdTag = third.tag()
+    assert thirdGone == sciter.CLOSED and thirdTag == null
+    auto finalStatus, finalValue = window.rootElement()
+    auto finalRoot = requireElement(finalStatus, finalValue)
+
+    window.close()
+    auto closedRootStatus, closedRoot = window.rootElement()
+    auto closedTreeStatus, closedCount = finalRoot.childCount()
+    assert closedRootStatus == sciter.CLOSED and closedRoot == null
+    assert closedTreeStatus == sciter.CLOSED and closedCount == 0
+    root.close()
+    second.close()
+    third.close()
+    finalRoot.close()
+end
+
+func main(...) as int
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for classic in [true,false]
+        auto window = sciter.Window(sciter.enginePath(engines, classic), classic)
+        checkLifetime(window, classic)
+    end
+    println("Sciter DOM traversal and lifetime ok")
+    return 0
+end

@@ -20,6 +20,7 @@ namespace {
 
 struct Value;
 struct Window;
+struct DomHandle;
 
 struct FunctorWindow {
     Window *window;
@@ -30,9 +31,12 @@ struct Window {
     const ISciterAPI *api;
     HWINDOW handle;
     Value *values;
+    DomHandle *dom_handles;
     std::shared_ptr<FunctorWindow> functor_window;
     size_t active_calls;
     size_t active_functors;
+    size_t dom_calls;
+    bool loading_document;
     bool close_pending;
     bool close_posted;
     bool disposing;
@@ -95,6 +99,7 @@ std::basic_string<WCHAR> wide(const char *source, size_t length)
 
 #include "sciter_value.inc"
 #include "sciter_functor.inc"
+#include "sciter_dom.inc"
 #include "sciter_window.inc"
 
 UINT SC_CALLBACK on_engine_notification(LPSCITER_CALLBACK_NOTIFICATION notification, LPVOID tag)
@@ -104,6 +109,7 @@ UINT SC_CALLBACK on_engine_notification(LPSCITER_CALLBACK_NOTIFICATION notificat
     if (notification->code == SC_ENGINE_DESTROYED) {
         window->handle = nullptr;
         if (window->functor_window) window->functor_window->window = nullptr;
+        clear_dom_handles(window);
         clear_window_values(window);
     } else if (notification->code == SC_POSTED_NOTIFICATION) {
         auto *posted = reinterpret_cast<LPSCN_POSTED_NOTIFICATION>(notification);
@@ -256,6 +262,7 @@ void finish_window_close(Window *window)
         window->close_posted = false;
     }
 #endif
+    clear_dom_handles(window);
     clear_window_values(window);
     // Keep the host callback installed until native teardown completes.
     if (window->handle) {
@@ -290,7 +297,9 @@ int set_html(void *opaque, const char *html)
     auto *window = static_cast<Window *>(opaque);
     size_t size = std::strlen(html);
     if (!window_accepts_values(window) || size > (std::numeric_limits<UINT>::max)()) return 0;
-    WindowCall call(window);
+    if (window->dom_calls || window->loading_document) return 0;
+    DocumentLoad call(window);
+    if (!window_accepts_values(window)) return 0;
     return window->api->SciterLoadHtml(window->handle, reinterpret_cast<LPCBYTE>(html),
                                         static_cast<UINT>(size), nullptr);
 }
@@ -397,7 +406,7 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             functor_set_number<&ISciterAPI::ValueInt64DataSet, int64_t>,
                                             functor_set_number<&ISciterAPI::ValueFloatDataSet, double>,
                                             functor_set_text, functor_set_bytes, functor_set_value,
-                                            window_set_text<&ISciterAPI::SciterLoadFile>,
+                                            window_load_file,
                                             window_load_html,
                                             window_set_text<&ISciterAPI::SciterSetHomeURL>,
                                             window_set_css,
@@ -405,4 +414,4 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             window_set_media_vars, window_set_option, window_get_ppi,
                                             window_min_width, window_min_height, window_engine_version,
                                             window_get_state, window_set_state, window_activate,
-                                            window_get_placement, window_set_placement};
+                                            window_get_placement, window_set_placement, &dom_operations};
