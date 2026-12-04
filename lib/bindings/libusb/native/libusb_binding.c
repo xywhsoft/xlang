@@ -1,6 +1,9 @@
 #include <libusb.h>
+#include <stdatomic.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
+#include "../include/libusb_binding_abi.h"
 
 #ifdef _WIN32
 #define API __declspec(dllexport)
@@ -10,7 +13,7 @@
 
 typedef struct {
     libusb_context *native;
-    unsigned refs;
+    atomic_uint refs;
     int status;
 } Usb;
 
@@ -38,18 +41,28 @@ typedef struct {
     int status;
 } Transfer;
 
+struct XlUsbDeviceRef {
+    libusb_device *native;
+    Usb *owner;
+};
+
+static void retain_context(Usb *context)
+{
+    atomic_fetch_add_explicit(&context->refs, 1, memory_order_relaxed);
+}
+
 API Usb *xl_usb_create(void)
 {
     Usb *context = calloc(1, sizeof(*context));
     if (!context) return NULL;
-    context->refs = 1;
+    atomic_init(&context->refs, 1);
     context->status = libusb_init_context(&context->native, NULL, 0);
     return context;
 }
 
 API void xl_usb_dispose(Usb *context)
 {
-    if (context && !--context->refs) {
+    if (context && atomic_fetch_sub_explicit(&context->refs, 1, memory_order_acq_rel) == 1) {
         if (!context->status) libusb_exit(context->native);
         free(context);
     }
@@ -110,6 +123,136 @@ API unsigned xl_usb_info_class(const Info *info) { return info->descriptor.bDevi
 API unsigned xl_usb_info_bus(const Info *info) { return info->bus; }
 API unsigned xl_usb_info_address(const Info *info) { return info->address; }
 
+API void xl_usb_scan(void *handle, void **result, size_t *size, int *status)
+{
+    Usb *context = handle;
+    *result = NULL;
+    *size = 0;
+    libusb_device **devices = NULL;
+    const ssize_t count = libusb_get_device_list(context->native, &devices);
+    if (count < 0) {
+        *status = (int)count;
+        return;
+    }
+    *result = devices;
+    *size = (size_t)count;
+    *status = 0;
+}
+
+API void xl_usb_scan_free(void *list)
+{
+    if (list) libusb_free_device_list(list, 1);
+}
+
+API XlUsbDeviceRef *xl_usb_scan_at(void *handle, void *list, size_t index)
+{
+    Usb *context = handle;
+    libusb_device **devices = list;
+    XlUsbDeviceRef *device = malloc(sizeof(*device));
+    if (!device) return NULL;
+    device->native = libusb_ref_device(devices[index]);
+    device->owner = context;
+    retain_context(context);
+    return device;
+}
+
+API void xl_usb_ref_close(XlUsbDeviceRef *device)
+{
+    if (device) {
+        libusb_unref_device(device->native);
+        xl_usb_dispose(device->owner);
+        free(device);
+    }
+}
+
+API int xl_usb_ref_descriptor(XlUsbDeviceRef *device, struct libusb_device_descriptor *descriptor)
+{
+    return libusb_get_device_descriptor(device->native, descriptor);
+}
+
+API unsigned xl_usb_ref_bus(XlUsbDeviceRef *device) { return libusb_get_bus_number(device->native); }
+API unsigned xl_usb_ref_address(XlUsbDeviceRef *device) { return libusb_get_device_address(device->native); }
+API unsigned xl_usb_ref_port(XlUsbDeviceRef *device) { return libusb_get_port_number(device->native); }
+API int xl_usb_ref_speed(XlUsbDeviceRef *device) { return libusb_get_device_speed(device->native); }
+
+API void xl_usb_ref_ports(XlUsbDeviceRef *device, void **result, size_t *size, int *status)
+{
+    uint8_t ports[7];
+    *result = NULL;
+    *size = 0;
+    const int count = libusb_get_port_numbers(device->native, ports, sizeof(ports));
+    *status = count < 0 ? count : 0;
+    if (count <= 0) return;
+    void *copy = malloc((size_t)count);
+    if (!copy) {
+        *status = LIBUSB_ERROR_NO_MEM;
+        return;
+    }
+    memcpy(copy, ports, (size_t)count);
+    *result = copy;
+    *size = (size_t)count;
+}
+
+API void xl_usb_ref_config(XlUsbDeviceRef *device, uint8_t index,
+                           struct libusb_config_descriptor **config, int *status)
+{
+    *config = NULL;
+    *status = libusb_get_config_descriptor(device->native, index, config);
+}
+
+API void xl_usb_ref_active_config(XlUsbDeviceRef *device, struct libusb_config_descriptor **config,
+                                  int *status)
+{
+    *config = NULL;
+    *status = libusb_get_active_config_descriptor(device->native, config);
+}
+
+API void xl_usb_ref_config_by_value(XlUsbDeviceRef *device, uint8_t value,
+                                    struct libusb_config_descriptor **config, int *status)
+{
+    *config = NULL;
+    *status = libusb_get_config_descriptor_by_value(device->native, value, config);
+}
+
+API void xl_usb_config_free(struct libusb_config_descriptor *config)
+{
+    libusb_free_config_descriptor(config);
+}
+
+API const struct libusb_interface *xl_usb_config_interface(const struct libusb_config_descriptor *config,
+                                                          size_t index)
+{
+    return &config->interface[index];
+}
+
+API const struct libusb_interface_descriptor *xl_usb_interface_alt(
+    const struct libusb_interface *interface, size_t index)
+{
+    return &interface->altsetting[index];
+}
+
+API const struct libusb_endpoint_descriptor *xl_usb_alt_endpoint(
+    const struct libusb_interface_descriptor *alt, size_t index)
+{
+    return &alt->endpoint[index];
+}
+
+static void open_device(Device *device, Usb *context, libusb_device *native)
+{
+    device->status = libusb_open(native, &device->native);
+    if (!device->status) {
+        device->owner = context;
+        retain_context(context);
+    }
+}
+
+API void *xl_usb_ref_open(XlUsbDeviceRef *reference)
+{
+    Device *device = calloc(1, sizeof(*device));
+    if (device) open_device(device, reference->owner, reference->native);
+    return device;
+}
+
 API Device *xl_usb_open(Usb *context, unsigned vid, unsigned pid)
 {
     Device *device = calloc(1, sizeof(*device));
@@ -122,15 +265,11 @@ API Device *xl_usb_open(Usb *context, unsigned vid, unsigned pid)
         struct libusb_device_descriptor info;
         if (!libusb_get_device_descriptor(devices[i], &info) &&
             info.idVendor == vid && info.idProduct == pid) {
-            device->status = libusb_open(devices[i], &device->native);
+            open_device(device, context, devices[i]);
             break;
         }
     }
     libusb_free_device_list(devices, 1);
-    if (!device->status) {
-        device->owner = context;
-        ++context->refs;
-    }
     return device;
 }
 
@@ -160,8 +299,9 @@ API Transfer *xl_usb_read(Device *device, unsigned endpoint, int size, unsigned 
     return transfer;
 }
 
-API Transfer *xl_usb_write(Device *device, unsigned endpoint, const char *data, size_t size, unsigned timeout)
+API void *xl_usb_write(void *handle, unsigned endpoint, const char *data, size_t size, unsigned timeout)
 {
+    Device *device = handle;
     Transfer *transfer = calloc(1, sizeof(*transfer));
     if (!transfer) return NULL;
     if (size > INT32_MAX) {

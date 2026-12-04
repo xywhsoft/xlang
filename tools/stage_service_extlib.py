@@ -30,7 +30,7 @@ def main():
                         help='Runtime-loadable MariaDB Connector/C authentication plugin')
     parser.add_argument('--notice', type=Path, action='append', required=True)
     parser.add_argument('--native-version', required=True)
-    parser.add_argument('--package-version', default='2.0.0')
+    parser.add_argument('--package-version')
     args = parser.parse_args()
     if args.plugin and args.name != 'mysql':
         parser.error('--plugin applies to mysql')
@@ -51,6 +51,10 @@ def main():
     runtime = [item.absolute() for item in (*args.library, *args.dependency, *args.plugin)]
     notices = [path.resolve(strict=True) for path in args.notice]
     headers = [path.resolve(strict=True) for path in args.headers]
+    if args.name == 'libusb':
+        libusb_header = next((path / 'libusb.h' for path in headers if (path / 'libusb.h').is_file()), None)
+        if libusb_header is None:
+            parser.error('Supply the matching libusb.h directory through --headers')
     if len({bridge, *(path.name for path in runtime)}) != len(runtime) + 1:
         parser.error('Duplicate runtime file name')
     if len({path.name for path in args.notice}) != len(notices):
@@ -84,6 +88,8 @@ def main():
     shutil.copytree(source / 'test', package / 'test')
     if (source / 'include').is_dir():
         shutil.copytree(source / 'include', package / 'include')
+    if args.name == 'libusb':
+        shutil.copy2(libusb_header, package / 'include/libusb.h')
     if args.resource:
         (package / 'resources').mkdir()
         for path in args.resource:
@@ -95,8 +101,9 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
+    package_version = args.package_version or ('2.1.0' if args.name == 'libusb' else '2.0.0')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.name, 'version': args.package_version,
+        'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': [f'src/{args.name}.xl'], 'xrtModules': []},
         'coverage': {'mode': 'suite', 'tests': ['test/integration.xl']},
@@ -106,6 +113,9 @@ def main():
     }
     if (package / 'include').is_dir():
         manifest['artifact']['includeDirs'] = ['include']
+    if args.name == 'libusb':
+        manifest['artifact']['xlSources'].append('src/descriptors.xl')
+        manifest['coverage']['tests'].append('test/descriptors.xl')
     (package / 'xlang.package.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({'package': str(package), 'runtime_sha256': hashes}, indent=2))
 

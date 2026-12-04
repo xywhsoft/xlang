@@ -1,0 +1,275 @@
+export const c_int SPEED_UNKNOWN = 0
+export const c_int SPEED_LOW = 1
+export const c_int SPEED_FULL = 2
+export const c_int SPEED_HIGH = 3
+export const c_int SPEED_SUPER = 4
+export const c_int SPEED_SUPER_PLUS = 5
+export const c_int SPEED_SUPER_PLUS_X2 = 6
+
+export extern "XlUsbDeviceDescriptor" struct DeviceDescriptor @header("libusb_binding_abi.h")
+    c_uchar bLength
+    c_uchar bDescriptorType
+    c_ushort bcdUSB
+    c_uchar bDeviceClass
+    c_uchar bDeviceSubClass
+    c_uchar bDeviceProtocol
+    c_uchar bMaxPacketSize0
+    c_ushort idVendor
+    c_ushort idProduct
+    c_ushort bcdDevice
+    c_uchar iManufacturer
+    c_uchar iProduct
+    c_uchar iSerialNumber
+    c_uchar bNumConfigurations
+end
+
+extern "const struct libusb_endpoint_descriptor*" class _EndpointView @header("libusb_binding_abi.h") @lifetime("caller")
+    native point handle
+    extern "bLength" @c_field get bLength() as c_uchar
+    extern "bDescriptorType" @c_field get bDescriptorType() as c_uchar
+    extern "bEndpointAddress" @c_field get bEndpointAddress() as c_uchar
+    extern "bmAttributes" @c_field get bmAttributes() as c_uchar
+    extern "wMaxPacketSize" @c_field get wMaxPacketSize() as c_ushort
+    extern "bInterval" @c_field get bInterval() as c_uchar
+    extern "bRefresh" @c_field get bRefresh() as c_uchar
+    extern "bSynchAddress" @c_field get bSynchAddress() as c_uchar
+    extern "extra" @c_field @c_length("extra_length","int") @c_result("bytes_view") get extra() as bytes
+end
+
+extern "const struct libusb_interface_descriptor*" class _AlternateView @header("libusb_binding_abi.h") @lifetime("caller")
+    native point handle
+    extern "bLength" @c_field get bLength() as c_uchar
+    extern "bDescriptorType" @c_field get bDescriptorType() as c_uchar
+    extern "bInterfaceNumber" @c_field get bInterfaceNumber() as c_uchar
+    extern "bAlternateSetting" @c_field get bAlternateSetting() as c_uchar
+    extern "bNumEndpoints" @c_field get bNumEndpoints() as c_uchar
+    extern "bInterfaceClass" @c_field get bInterfaceClass() as c_uchar
+    extern "bInterfaceSubClass" @c_field get bInterfaceSubClass() as c_uchar
+    extern "bInterfaceProtocol" @c_field get bInterfaceProtocol() as c_uchar
+    extern "iInterface" @c_field get iInterface() as c_uchar
+    extern "extra" @c_field @c_length("extra_length","int") @c_result("bytes_view") get extra() as bytes
+end
+
+extern "struct libusb_config_descriptor*" class _ConfigurationView @header("libusb_binding_abi.h") @lifetime("caller")
+    native point handle
+    extern "bLength" @c_field get bLength() as c_uchar
+    extern "bDescriptorType" @c_field get bDescriptorType() as c_uchar
+    extern "wTotalLength" @c_field get wTotalLength() as c_ushort
+    extern "bNumInterfaces" @c_field get bNumInterfaces() as c_uchar
+    extern "bConfigurationValue" @c_field get bConfigurationValue() as c_uchar
+    extern "iConfiguration" @c_field get iConfiguration() as c_uchar
+    extern "bmAttributes" @c_field get bmAttributes() as c_uchar
+    extern "MaxPower" @c_field get MaxPower() as c_uchar
+    extern "extra" @c_field @c_length("extra_length","int") @c_result("bytes_view") get extra() as bytes
+end
+
+extern "const struct libusb_interface*" class _InterfaceView @header("libusb_binding_abi.h") @lifetime("caller")
+    native point handle
+    extern "num_altsetting" @c_field get alternateCount() as c_int
+end
+
+extern "XlUsbDeviceRef*" class _DeviceRef @header("libusb_binding_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_usb_scan" @header("libusb_binding_abi.h") @no_raise @c_outputs(1,2,3) func _scan(point context) as (point,c_size,c_int)
+extern "xl_usb_scan_free" @header("libusb_binding_abi.h") @no_raise func _scanFree(point scan)
+extern "xl_usb_scan_at" @header("libusb_binding_abi.h") @no_raise func _scanAt(point context, point scan, c_size index) as _DeviceRef?
+extern "xl_usb_ref_close" @header("libusb_binding_abi.h") @no_raise func _refClose(_DeviceRef device)
+extern "xl_usb_ref_open" @header("libusb_binding_abi.h") @no_raise func _refOpen(_DeviceRef device) as point
+extern "xl_usb_ref_descriptor" @header("libusb_binding_abi.h") @no_raise @c_outputs(-1,1) func _refDescriptor(_DeviceRef device) as (c_int,DeviceDescriptor)
+extern "xl_usb_ref_bus" @header("libusb_binding_abi.h") @no_raise func _refBus(_DeviceRef device) as c_uint
+extern "xl_usb_ref_address" @header("libusb_binding_abi.h") @no_raise func _refAddress(_DeviceRef device) as c_uint
+extern "xl_usb_ref_port" @header("libusb_binding_abi.h") @no_raise func _refPort(_DeviceRef device) as c_uint
+extern "xl_usb_ref_speed" @header("libusb_binding_abi.h") @no_raise func _refSpeed(_DeviceRef device) as c_int
+extern "xl_usb_ref_ports" @header("libusb_binding_abi.h") @no_raise @c_outputs(1,2,3) func _refPorts(_DeviceRef device) as (point,c_size,c_int)
+extern "xl_usb_ref_config" @header("libusb_binding_abi.h") @no_raise @c_outputs(2,3) func _refConfig(_DeviceRef device, c_uchar index) as (_ConfigurationView?,c_int)
+extern "xl_usb_ref_active_config" @header("libusb_binding_abi.h") @no_raise @c_outputs(1,2) func _refActiveConfig(_DeviceRef device) as (_ConfigurationView?,c_int)
+extern "xl_usb_ref_config_by_value" @header("libusb_binding_abi.h") @no_raise @c_outputs(2,3) func _refConfigByValue(_DeviceRef device, c_uchar value) as (_ConfigurationView?,c_int)
+extern "xl_usb_config_free" @header("libusb_binding_abi.h") @no_raise func _configFree(_ConfigurationView config)
+extern "xl_usb_config_interface" @header("libusb_binding_abi.h") @no_raise @c_const(0) func _configInterface(_ConfigurationView config, c_size index) as _InterfaceView
+extern "xl_usb_interface_alt" @header("libusb_binding_abi.h") @no_raise func _interfaceAlt(_InterfaceView usbInterface, c_size index) as _AlternateView
+extern "xl_usb_alt_endpoint" @header("libusb_binding_abi.h") @no_raise func _altEndpoint(_AlternateView alternate, c_size index) as _EndpointView
+
+export class EndpointDescriptor
+    int bLength
+    int bDescriptorType
+    int bEndpointAddress
+    int bmAttributes
+    int wMaxPacketSize
+    int bInterval
+    int bRefresh
+    int bSynchAddress
+    bytes extra
+
+    create(_EndpointView view)
+        self.bLength = int(view.bLength)
+        self.bDescriptorType = int(view.bDescriptorType)
+        self.bEndpointAddress = int(view.bEndpointAddress)
+        self.bmAttributes = int(view.bmAttributes)
+        self.wMaxPacketSize = int(view.wMaxPacketSize)
+        self.bInterval = int(view.bInterval)
+        self.bRefresh = int(view.bRefresh)
+        self.bSynchAddress = int(view.bSynchAddress)
+        self.extra = view.extra
+    end
+end
+
+export class AlternateSetting
+    int bLength
+    int bDescriptorType
+    int bInterfaceNumber
+    int bAlternateSetting
+    int bNumEndpoints
+    int bInterfaceClass
+    int bInterfaceSubClass
+    int bInterfaceProtocol
+    int iInterface
+    bytes extra
+    array<EndpointDescriptor> endpoints = []
+
+    create(_AlternateView view)
+        self.bLength = int(view.bLength)
+        self.bDescriptorType = int(view.bDescriptorType)
+        self.bInterfaceNumber = int(view.bInterfaceNumber)
+        self.bAlternateSetting = int(view.bAlternateSetting)
+        self.bNumEndpoints = int(view.bNumEndpoints)
+        self.bInterfaceClass = int(view.bInterfaceClass)
+        self.bInterfaceSubClass = int(view.bInterfaceSubClass)
+        self.bInterfaceProtocol = int(view.bInterfaceProtocol)
+        self.iInterface = int(view.iInterface)
+        self.extra = view.extra
+        for index in range(self.bNumEndpoints)
+            self.endpoints.append(EndpointDescriptor(_altEndpoint(view, c_size(index))))
+        end
+    end
+end
+
+export class ConfigurationDescriptor
+    int bLength
+    int bDescriptorType
+    int wTotalLength
+    int bNumInterfaces
+    int bConfigurationValue
+    int iConfiguration
+    int bmAttributes
+    int MaxPower
+    bytes extra
+    array<InterfaceDescriptor> interfaces = []
+
+    create(_ConfigurationView view)
+        self.bLength = int(view.bLength)
+        self.bDescriptorType = int(view.bDescriptorType)
+        self.wTotalLength = int(view.wTotalLength)
+        self.bNumInterfaces = int(view.bNumInterfaces)
+        self.bConfigurationValue = int(view.bConfigurationValue)
+        self.iConfiguration = int(view.iConfiguration)
+        self.bmAttributes = int(view.bmAttributes)
+        self.MaxPower = int(view.MaxPower)
+        self.extra = view.extra
+        for index in range(self.bNumInterfaces)
+            self.interfaces.append(InterfaceDescriptor(_configInterface(view, c_size(index))))
+        end
+    end
+end
+
+export class InterfaceDescriptor
+    array<AlternateSetting> alternateSettings = []
+
+    create(_InterfaceView view)
+        for index in range(int(view.alternateCount))
+            self.alternateSettings.append(AlternateSetting(_interfaceAlt(view, c_size(index))))
+        end
+    end
+end
+
+func _copyConfiguration(_ConfigurationView? view, c_int status) as (c_int,ConfigurationDescriptor?)
+    if status != 0 then return status, null end
+    if view == null then throw RuntimeError "libusb returned no configuration descriptor" end
+    ConfigurationDescriptor snapshot
+    try
+        snapshot = ConfigurationDescriptor(view)
+    finally
+        _configFree(view)
+    end
+    return c_int(0), snapshot
+end
+
+export class DeviceReference
+    private _DeviceRef? handle
+
+    create(_DeviceRef handle)
+        try
+            self.handle = handle
+        catch error
+            _refClose(handle)
+            throw
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        _DeviceRef? view = self.handle
+        self.handle = null
+        if view != null then _refClose(view) end
+    end
+
+    private func checked() as _DeviceRef
+        _DeviceRef? view = self.handle
+        if view == null then throw RuntimeError "USB device reference is closed" end
+        return view
+    end
+
+    func descriptor() as DeviceDescriptor
+        auto status, descriptor = _refDescriptor(self.checked())
+        check(status)
+        return descriptor
+    end
+
+    func bus() as int
+        return int(_refBus(self.checked()))
+    end
+
+    func address() as int
+        return int(_refAddress(self.checked()))
+    end
+
+    func port() as int
+        return int(_refPort(self.checked()))
+    end
+
+    func speed() as int
+        return int(_refSpeed(self.checked()))
+    end
+
+    func portNumbers() as bytes
+        auto data, size, status = _refPorts(self.checked())
+        check(status)
+        if size == 0 then return b"" end
+        return cbytes.take(data, int(size), _free)
+    end
+
+    func configuration(int index) as (c_int,ConfigurationDescriptor?)
+        if index < 0 or index > 255 then throw ValueError "Invalid USB configuration index" end
+        auto view, status = _refConfig(self.checked(), c_uchar(index))
+        return _copyConfiguration(view, status)
+    end
+
+    func activeConfiguration() as (c_int,ConfigurationDescriptor?)
+        auto view, status = _refActiveConfig(self.checked())
+        return _copyConfiguration(view, status)
+    end
+
+    func configurationByValue(int value) as (c_int,ConfigurationDescriptor?)
+        if value < 0 or value > 255 then throw ValueError "Invalid USB configuration value" end
+        auto view, status = _refConfigByValue(self.checked(), c_uchar(value))
+        return _copyConfiguration(view, status)
+    end
+
+    func open() as Device
+        return Device(_refOpen(self.checked()))
+    end
+end

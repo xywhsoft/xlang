@@ -218,3 +218,18 @@ Windows 和 POSIX 上游均在解锁成功时销毁锁句柄，绑定会在解�
 [LevelDB 1.23 Env](https://github.com/google/leveldb/blob/1.23/include/leveldb/env.h)
 [Windows 实现](https://github.com/google/leveldb/blob/1.23/util/env_windows.cc)
 [POSIX 实现](https://github.com/google/leveldb/blob/1.23/util/env_posix.cc)
+
+## libusb 2.1.0 候选包
+
+| libusb 1.0.30 / 1.0.29 入口 | xlang 调用 |
+| --- | --- |
+| `libusb_get_device_list`、`libusb_ref_device`、`libusb_unref_device` | `Context.enumerate()`、`DeviceReference.close()` |
+| `libusb_get_device_descriptor` | `DeviceReference.descriptor()`，保留全部字段和宽度 |
+| `libusb_get_bus_number`、`libusb_get_device_address`、`libusb_get_port_number`、`libusb_get_port_numbers`、`libusb_get_device_speed` | 总线、地址、端口、端口路径及 `SPEED_*` |
+| `libusb_get_config_descriptor`、`libusb_get_active_config_descriptor`、`libusb_get_config_descriptor_by_value`、`libusb_free_config_descriptor` | `configuration()`、`activeConfiguration()`、`configurationByValue()` |
+| `libusb_open`、`libusb_close` | `DeviceReference.open()`、`Device.close()` |
+
+枚举返回保持原生设备身份的引用，同一 VID/PID 的设备可分别打开。配置快照按上游顺序
+复制接口、备用设置、端点和额外描述符字节，调用者收到原生状态码和可空快照。
+匹配的 SDK 头随候选包交付。BOS 和补充描述符、异步传输及热插拔等接口仍需补齐。
+[libusb 设备描述符](https://libusb.sourceforge.io/api-1.0/group__libusb__desc.html)

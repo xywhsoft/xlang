@@ -1,0 +1,84 @@
+import libusb
+
+func verifyGraph(libusb.ConfigurationDescriptor config)
+    assert config.bLength == 9 and config.bDescriptorType == 2 and config.wTotalLength == 48
+    assert config.bConfigurationValue == 8 and config.iConfiguration == 4
+    assert config.bmAttributes == 160 and config.MaxPower == 50
+    assert config.bNumInterfaces == 1 and config.interfaces.length == 1
+    assert config.extra == b"\x03\0\xff"
+    auto settings = config.interfaces[0].alternateSettings
+    assert settings.length == 2
+    assert settings[0].bAlternateSetting == 0 and settings[0].endpoints.length == 0
+    assert settings[0].extra == b""
+    auto alternate = settings[1]
+    assert alternate.bLength == 9 and alternate.bDescriptorType == 4 and alternate.bInterfaceNumber == 2
+    assert alternate.bAlternateSetting == 3 and alternate.bNumEndpoints == 2
+    assert alternate.bInterfaceClass == 255 and alternate.bInterfaceSubClass == 4
+    assert alternate.bInterfaceProtocol == 5 and alternate.iInterface == 6
+    assert alternate.extra == b"\x21\0" and alternate.endpoints.length == 2
+    auto endpoint = alternate.endpoints[0]
+    assert endpoint.bLength == 9 and endpoint.bDescriptorType == 5
+    assert endpoint.bEndpointAddress == 131 and endpoint.bmAttributes == 1
+    assert endpoint.wMaxPacketSize == 576 and endpoint.bInterval == 2
+    assert endpoint.bRefresh == 7 and endpoint.bSynchAddress == 4
+    assert endpoint.extra == b"\0\x31"
+    assert alternate.endpoints[1].extra == b""
+end
+
+func main(...)
+    auto context = libusb.Context()
+    auto devices = context.enumerate()
+    context.close()
+    assert devices.length == 2
+    auto first = devices[0]
+    auto second = devices[1]
+    auto firstDescriptor = first.descriptor()
+    auto secondDescriptor = second.descriptor()
+    assert firstDescriptor.idVendor == secondDescriptor.idVendor
+    assert firstDescriptor.idProduct == secondDescriptor.idProduct
+    assert secondDescriptor.bLength == 18 and secondDescriptor.bDescriptorType == 1
+    assert secondDescriptor.bcdUSB == 512 and secondDescriptor.bcdDevice == 291
+    assert secondDescriptor.bDeviceClass == 0 and secondDescriptor.bDeviceSubClass == 3
+    assert secondDescriptor.bDeviceProtocol == 9 and secondDescriptor.bMaxPacketSize0 == 64
+    assert secondDescriptor.idVendor == 17767 and secondDescriptor.idProduct == 35243
+    assert secondDescriptor.iManufacturer == 1 and secondDescriptor.iProduct == 2
+    assert secondDescriptor.iSerialNumber == 3 and secondDescriptor.bNumConfigurations == 1
+    assert first.bus() == 8 and first.address() == 9 and first.port() == 0
+    assert first.portNumbers() == b""
+    assert second.bus() == 8 and second.address() == 10 and second.port() == 4
+    assert second.portNumbers() == b"\x05\x02\x04" and second.speed() == libusb.SPEED_HIGH
+
+    auto inactive, noActive = first.activeConfiguration()
+    assert inactive == -5 and noActive == null
+    auto missing, noIndex = second.configuration(1)
+    assert missing == -5 and noIndex == null
+    auto wrong, noValue = second.configurationByValue(7)
+    assert wrong == -5 and noValue == null
+    auto status, config = second.configuration(0)
+    if status != 0 or config == null then throw RuntimeError "Missing indexed fixture configuration" end
+    auto activeStatus, active = second.activeConfiguration()
+    if activeStatus != 0 or active == null then throw RuntimeError "Missing active fixture configuration" end
+    auto valueStatus, byValue = second.configurationByValue(8)
+    if valueStatus != 0 or byValue == null then throw RuntimeError "Missing fixture configuration by value" end
+
+    bool denied = false
+    try
+        first.open()
+    catch RuntimeError error
+        denied = string(error).contains("LIBUSB_ERROR_ACCESS")
+    end
+    assert denied
+    auto opened = second.open()
+    first.close()
+    second.close()
+    opened.claimInterface(2)
+    opened.releaseInterface(2)
+    opened.close()
+    verifyGraph(config)
+    verifyGraph(active)
+    verifyGraph(byValue)
+    // The backend rejects a new initialization if any old owner failed to exit.
+    auto fresh = libusb.Context()
+    fresh.close()
+    println("libusb descriptor fixture ok")
+end

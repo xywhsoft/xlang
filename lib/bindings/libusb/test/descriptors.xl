@@ -1,0 +1,79 @@
+import libusb
+
+func verifyStructure(libusb.ConfigurationDescriptor config)
+    assert config.bDescriptorType == 2
+    assert config.bLength >= 9 and config.wTotalLength >= config.bLength
+    assert config.bNumInterfaces == config.interfaces.length
+    for usbInterface in config.interfaces
+        for alternate in usbInterface.alternateSettings
+            assert alternate.bDescriptorType == 4
+            assert alternate.bNumEndpoints == alternate.endpoints.length
+            for endpoint in alternate.endpoints
+                assert endpoint.bDescriptorType == 5
+                assert endpoint.wMaxPacketSize >= 0 and endpoint.wMaxPacketSize <= 65535
+            end
+        end
+    end
+end
+
+func exercise(libusb.DeviceReference device)
+    assert device.address() >= 0 and device.address() <= 255
+    bytes ports = device.portNumbers()
+    assert ports.length <= 7
+    auto descriptor = device.descriptor()
+    assert descriptor.bDescriptorType == c_uchar(1)
+
+    bool invalid = false
+    try
+        device.configuration(-1)
+    catch ValueError error
+        invalid = true
+    end
+    assert invalid
+    auto status, config = device.configuration(0)
+    auto activeStatus, active = device.activeConfiguration()
+    if activeStatus == 0 and active != null then
+        verifyStructure(active)
+    else
+        assert activeStatus < 0 and active == null
+    end
+    if status == 0 and config != null then
+        verifyStructure(config)
+        auto matchedStatus, matched = device.configurationByValue(config.bConfigurationValue)
+        if matchedStatus == 0 and matched != null then
+            assert matched.wTotalLength == config.wTotalLength
+            assert matched.bConfigurationValue == config.bConfigurationValue
+        else
+            assert matchedStatus < 0 and matched == null
+        end
+    else
+        assert status < 0 and config == null
+    end
+    device.close()
+    device.close()
+    if config != null then verifyStructure(config) end
+    bool closed = false
+    try
+        device.descriptor()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+end
+
+func main(...)
+    auto context = libusb.Context()
+    auto devices = context.enumerate()
+    context.close()
+    for device in devices
+        exercise(device)
+    end
+    bool closed = false
+    try
+        context.enumerate()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    println("libusb descriptor boundaries ok")
+end

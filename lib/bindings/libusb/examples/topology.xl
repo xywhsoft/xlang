@@ -1,0 +1,18 @@
+import libusb
+
+func main(...)
+    auto context = libusb.Context()
+    auto devices = context.enumerate()
+    context.close()
+    for device in devices
+        auto descriptor = device.descriptor()
+        if descriptor.bNumConfigurations > 0 then
+            auto status, config = device.configuration(0)
+            if status == 0 and config != null then
+                assert config.bNumInterfaces == config.interfaces.length
+            end
+        end
+        device.close()
+    end
+    println("libusb topology ok")
+end

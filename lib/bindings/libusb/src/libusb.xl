@@ -169,6 +169,23 @@ export class Context
         end
         return Device(_open(self.checked(), c_uint(vendorId), c_uint(productId)))
     end
+
+    func enumerate() as array<DeviceReference>
+        array<DeviceReference> devices = []
+        point context = self.checked()
+        auto scan, count, status = _scan(context)
+        check(status)
+        try
+            for index in range(int(count))
+                _DeviceRef? device = _scanAt(context, scan, c_size(index))
+                if device == null then throw RuntimeError "Unable to retain USB device reference" end
+                devices.append(DeviceReference(device))
+            end
+        finally
+            _scanFree(scan)
+        end
+        return devices
+    end
 end
 
 export func errorName(int status) as string

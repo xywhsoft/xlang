@@ -112,6 +112,10 @@ def main():
         if 'test/leveldb_background.xl' in tests:
             cases = {**cases, 'examples/background.xl': 'leveldb background ok',
                      'test/leveldb_background.xl': 'leveldb background boundaries ok'}
+    if args.name == 'libusb' and 'test/descriptors.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'examples/topology.xl': 'libusb topology ok',
+                 'test/descriptors.xl': 'libusb descriptor boundaries ok'}
+        public_headers = sorted((package / 'include').glob('*.h'))
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
