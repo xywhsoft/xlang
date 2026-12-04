@@ -1,0 +1,93 @@
+import xjwt
+
+extern "xjwtBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xjwtBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xjwtBenchPrepareToken" @header("reference.h") @c_const(0) @owned func prepareToken(var claims) as string
+extern "xjwtBenchReference" @header("reference.h") @no_raise @c_const(2) @c_cstr(3) @c_cstr(4) func reference(c_int workload, c_int count, var claims, string token, string pem) as int
+extern "xjwtBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xjwtBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+
+func language(int workload, int count, var claims, string token, string pem, string secret, string? kidId) as int
+    int sum = 0
+    if workload == 0 then
+        string? signKey = secret
+        for unused in range(count)
+            string result = xjwt.sign(claims, xjwt.XJWT_ALG_HS256, signKey, kidId)
+            if string.byteLen(result) != 0 then
+                sum += 1
+            end
+        end
+    elseif workload == 1 then
+        for unused in range(count)
+            var result = xjwt.verify(token, secret)
+            if result != null then
+                sum += 1
+            end
+        end
+    elseif workload == 2 then
+        for unused in range(count)
+            auto result, alg, kid = xjwt.decodeHeaderDetails(token)
+            if result != null then
+                sum += 1
+            end
+            sum += alg
+            if kid != null then
+                sum += 1
+            end
+        end
+    else
+        for unused in range(count)
+            auto key = xjwt.parseKey(pem)
+            key.close()
+            sum += 1
+        end
+    end
+    return sum
+end
+
+func run(c_int workload, c_int mode, c_int count, var claims, string token, string pem, string secret, string? kidId) as int
+    if mode == 0 then
+        return reference(workload, count, claims, token, pem)
+    end
+    return language(int(workload), int(count), claims, token, pem, secret, kidId)
+end
+
+func sample(c_int workload, c_int mode, c_int count, var claims, string token, string pem, string secret, string? kidId, int round)
+    auto begin = ticks()
+    int result = run(workload, mode, count, claims, token, pem, secret, kidId)
+    auto elapsed = ticks() - begin
+    assert(result == (workload == 2 ? 3 : 1) * count)
+    println("sample", workload, mode, round, count, elapsed, frequency(), result)
+end
+
+func main(...) as int
+    assert(arg.length == 3)
+    string pem = file.readText(string(arg[1]))
+    c_int initial = c_int(int(arg[2]))
+    assert(initial == 0 or initial == 1)
+    var claims = json.parse(`{"sub":"local-benchmark"}`)
+    string secret = "local-xjwt-bench-key"
+    string? kidId = "bench"
+    // Both implementations share the same token and PEM. Preparing this token
+    // warms native signing, but does not call the measured configuration binding.
+    string token = prepareToken(claims)
+    for workload in range(4)
+        c_int kind = c_int(workload)
+        c_int other = c_int(1 - initial)
+        sample(kind, initial, 1, claims, token, pem, secret, kidId, -1)
+        sample(kind, other, 1, claims, token, pem, secret, kidId, -1)
+        c_int reps = c_int(workload == 3 ? 1000 : 5000)
+        for round in range(7)
+            c_int first = c_int((round + initial) % 2)
+            sample(kind, first, reps, claims, token, pem, secret, kidId, round)
+            sample(kind, c_int(1 - first), reps, claims, token, pem, secret, kidId, round)
+        end
+        for mode in range(2)
+            startCounts()
+            int result = run(kind, c_int(mode), 128, claims, token, pem, secret, kidId)
+            printCounts(kind, c_int(mode), 128)
+            assert(result == (kind == 2 ? 3 : 1) * 128)
+        end
+    end
+    return 0
+end

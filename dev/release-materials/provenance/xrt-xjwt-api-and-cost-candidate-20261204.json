@@ -1,0 +1,276 @@
+{
+  "date": "2026-12-04",
+  "scope": "xjwt API, allocation-failure, worker-lifetime and mixed C benchmark candidate",
+  "upstreamRevision": "c64718aad83ec8d98ceaff202a31fa22b785a5ba",
+  "upstreamFunctionsCovered": 24,
+  "upstreamFunctionCount": 24,
+  "installedInDefaultRuntime": false,
+  "runs": {
+    "windows": {
+      "functionalEvidence": {
+        "path": "build/xjwt-windows-validation-bdb7dc/functional/checks.json",
+        "sha256": "98ebe28a9ac0000b9111227f9730ff3b148c4756dccecee62f26d58eec358641"
+      },
+      "benchmarkEvidence": {
+        "path": "build/xjwt-windows-validation-bdb7dc/bench/summary.json",
+        "sha256": "5416f20f1f61bb7807e8d639c80b8815ffc6ff001b407ee5e1a6b1624e56cc67"
+      },
+      "toolchainSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "passedCases": [
+        "test/hmac_and_errors.xl",
+        "test/pem_and_claims.xl",
+        "test/key_and_jwks_lifetime.xl",
+        "test/config_and_decode.xl",
+        "test/allocation_failures.xl"
+      ],
+      "examples": [
+        "sign_and_verify.xl",
+        "require_issuer_and_audience.xl"
+      ],
+      "benchmarkAotSha256": "bec29e0dbd2a13062708cf55013fa297e40c4231b339ecefc3baadd9210a7c83",
+      "benchmarkAotInputReportSha256": "8e6de663d6a12af60fc84fbb33401884eec7579d4a334703cce4aa0d3122d149",
+      "warmMedianNsByHostModeAndOrder": {
+        "aot-c-first": {
+          "config_sign": [
+            57969.62,
+            58607.1
+          ],
+          "hmac_verify": [
+            37725.66,
+            38122.08
+          ],
+          "header_details": [
+            12929.9,
+            15130.14
+          ],
+          "key_parse_close": [
+            19436.1,
+            24210.3
+          ]
+        },
+        "aot-xlang-first": {
+          "config_sign": [
+            55042.32,
+            55637.36
+          ],
+          "hmac_verify": [
+            47369.3,
+            45189.0
+          ],
+          "header_details": [
+            14446.26,
+            15922.78
+          ],
+          "key_parse_close": [
+            19861.7,
+            26554.1
+          ]
+        },
+        "jit-c-first": {
+          "config_sign": [
+            15091.52,
+            16185.52
+          ],
+          "hmac_verify": [
+            11438.6,
+            11844.16
+          ],
+          "header_details": [
+            4277.42,
+            5032.82
+          ],
+          "key_parse_close": [
+            7084.2,
+            9961.4
+          ]
+        },
+        "jit-xlang-first": {
+          "config_sign": [
+            15013.7,
+            15876.76
+          ],
+          "hmac_verify": [
+            11957.04,
+            12730.36
+          ],
+          "header_details": [
+            4310.56,
+            5406.82
+          ],
+          "key_parse_close": [
+            7812.4,
+            10658.2
+          ]
+        }
+      }
+    },
+    "linux": {
+      "functionalEvidence": {
+        "path": "build/xjwt-linux-validation.d6W8vO/functional/checks.json",
+        "sha256": "903c436f11210102059cc2ef9e2dc203f04272a5d6d8e6184c4f9394d73cdbf9"
+      },
+      "benchmarkEvidence": {
+        "path": "build/xjwt-linux-validation.d6W8vO/bench/summary.json",
+        "sha256": "408fd51b761f348fcced5d914fa51c365b2e8c9240311c12ae1809202fada48c"
+      },
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "passedCases": [
+        "test/hmac_and_errors.xl",
+        "test/pem_and_claims.xl",
+        "test/key_and_jwks_lifetime.xl",
+        "test/config_and_decode.xl",
+        "test/allocation_failures.xl"
+      ],
+      "examples": [
+        "sign_and_verify.xl",
+        "require_issuer_and_audience.xl"
+      ],
+      "benchmarkAotSha256": "53e0e55a66b2e8e6bd7463a9232766e01ddbc32d92c8a8831856aa373d7d7ee3",
+      "benchmarkAotInputReportSha256": "dbe5f6a483254fcb020e6fb1e85777875f0906f75b2563eb28341644dd229e5d",
+      "warmMedianNsByHostModeAndOrder": {
+        "aot-c-first": {
+          "config_sign": [
+            13599.9,
+            13819.48
+          ],
+          "hmac_verify": [
+            11188.9,
+            11451.04
+          ],
+          "header_details": [
+            4159.08,
+            5193.78
+          ],
+          "key_parse_close": [
+            6522.7,
+            8892.4
+          ]
+        },
+        "aot-xlang-first": {
+          "config_sign": [
+            14372.06,
+            14640.5
+          ],
+          "hmac_verify": [
+            8695.14,
+            10027.86
+          ],
+          "header_details": [
+            3993.88,
+            4814.16
+          ],
+          "key_parse_close": [
+            5743.5,
+            9166.9
+          ]
+        },
+        "jit-c-first": {
+          "config_sign": [
+            13134.32,
+            14600.36
+          ],
+          "hmac_verify": [
+            13514.38,
+            12906.46
+          ],
+          "header_details": [
+            4057.18,
+            5248.52
+          ],
+          "key_parse_close": [
+            7580.7,
+            11095.3
+          ]
+        },
+        "jit-xlang-first": {
+          "config_sign": [
+            13255.57,
+            15366.97
+          ],
+          "hmac_verify": [
+            14597.63,
+            15616.21
+          ],
+          "header_details": [
+            4640.42,
+            4871.46
+          ],
+          "key_parse_close": [
+            7500.49,
+            11052.59
+          ]
+        }
+      }
+    }
+  },
+  "measuredWorkload": {
+    "warmPairsPerRun": 7,
+    "firstSamplesPerPath": 2,
+    "heapCallsPerPath": 128,
+    "sharedRuntime": true,
+    "unit": "ns per operation",
+    "coldScope": "first measured calls after constructing shared inputs"
+  },
+  "generatedCObservations": [
+    "The C layout witnesses cover every Check and Config field, their offsets, sizes and alignment.",
+    "Configured signing builds a native xjwtconfig on the stack. The adapter calls xjwtSign and scans its result once to pass the length. Trusted ASCII-compatible UTF-8 admission adopts the original buffer.",
+    "C-string admission scans present inputs for NUL. The benchmark prepares strings outside its inner loop. The extra signing allocation occurs when the language loop prepares its nullable key value once per batch.",
+    "Header details pay for one status/output adapter, a header lookup and retaining the existing kid value. The upstream kid allocation still happens. No additional payload copy or allocation was measured; foreign error and result cleanup calls remain.",
+    "The key path has one constructor adapter plus view reservation, admission and checked close. It has 256 extra allocations over 128 warm calls on both hosts."
+  ],
+  "pending": [
+    "Final installed package, delivery archive and applicable native linkage packaging.",
+    "Disposition of the measured resource and result-admission overhead."
+  ],
+  "fixtureSha256": {
+    "rsa-private-test.pem": "75dff3603bd6c72416ffa632f68c89c888e59dfe4166818fe46b32a91721716e",
+    "rsa-public-test.pem": "a779c25382d2e0a5b1183a241990576066082888d535a5c19803fdd76e98bbeb",
+    "ec-private-test.pem": "406daf830d6568be23d4f136b3847c9096d09a8a8a6ed9a6a45e6fbad65750dc",
+    "ec-public-test.pem": "c845917df0e1d26cfada8ccb9e4457904cd892649ada99f28ac862ebcf85515a",
+    "jwks-test.json": "92af209ab98a6c0cd5bfc63c1dba2598935a362d041c6dc023dc395c1867e33c"
+  },
+  "warmTimingColumns": [
+    "handwritten C",
+    "xlang"
+  ],
+  "extraAllocationsPer128WarmCalls": {
+    "config_sign": 1,
+    "hmac_verify": 0,
+    "header_details": 0,
+    "key_parse_close": 256
+  },
+  "upstreamToNativeDeclaration": {
+    "xjwtAlgName": "xjwtAlgName",
+    "xjwtAlgParse": "xjwtAlgParse",
+    "xjwtCheckInit": "xjwtCheckInit",
+    "xjwtClaimString": "xjwtClaimString",
+    "xjwtClaimsValid": "xjwtClaimsValid",
+    "xjwtConfigInit": "xjwtConfigInit",
+    "xjwtDecode": "xjwtDecode",
+    "xjwtDecodeHeader": "xjwtDecodeHeader",
+    "xjwtEs256": "xjwtEs256",
+    "xjwtHs256": "xjwtHs256",
+    "xjwtHs384": "xjwtHs384",
+    "xjwtHs512": "xjwtHs512",
+    "xjwtJwksFree": "xjwtJwksFree",
+    "xjwtJwksParse": "xl6XjwtParseJwks",
+    "xjwtKeyFree": "xjwtKeyFree",
+    "xjwtKeyParse": "xl6XjwtParseKey",
+    "xjwtLastError": "xjwtLastError",
+    "xjwtRs256": "xjwtRs256",
+    "xjwtRs384": "xjwtRs384",
+    "xjwtRs512": "xjwtRs512",
+    "xjwtSign": "xl6XjwtSignText",
+    "xjwtVerify": "xjwtVerify",
+    "xjwtVerifyJwks": "xjwtVerifyJwks",
+    "xjwtVerifyKey": "xjwtVerifyKey"
+  }
+}

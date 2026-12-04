@@ -14,7 +14,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref c64718aad83ec8d98cea
 
 | 批次 | 产品 | 上游扩展依赖 | xlang 起点 |
 | --- | --- | --- | --- |
-| 1 | `xjwt` | | 源码候选已覆盖签发、直接验签、公钥缓存、JWKS、算法查询及部分解码和 claims 读取 |
+| 1 | `xjwt` | | 源码候选覆盖 24 个函数，有 JIT、独立 AOT、分配失败及手写 C 对照证据。默认包交付待验收 |
 | 1 | `xoauth2` | `xjwt` | 核对基础能力与 OIDC 模块的独立接入 |
 | 1 | `xacme` | | 更新现有旧版绑定，补齐成本账和安装验收 |
 | 2 | `xhttp` | | 核对现有核心包与 `xhttp.*` 导入 |
@@ -40,7 +40,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref c64718aad83ec8d98cea
 | 5 | `xllm-session` | `xllm` | 独立会话 API 与生命周期验收 |
 | 5 | `xwork` | `xllm-session`, `xhttp-client` | 验证工作流与依赖组合 |
 
-当前 `xjwt` 候选通过 Windows 和 Linux 的 JIT 与独立 AOT 验证。已绑定接口和验证命令见包目录。 [当前候选验收回执](../dev/release-materials/provenance/xrt-xjwt-pem-and-keys-candidate-20261204.json) · [xjwt 候选说明](../lib/bindings/xjwt/README.md)
+当前 `xjwt` 候选通过 Windows 和 Linux 的 JIT 与独立 AOT 验证。已绑定接口、手写 C 对照与验证命令见包目录。 [当前候选验收回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [xjwt 候选说明](../lib/bindings/xjwt/README.md)
 
 ## 验收
 

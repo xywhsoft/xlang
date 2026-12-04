@@ -1,0 +1,42 @@
+// Exact C records retain upstream field positions, scalar widths and const pointers.
+// Text fields obtained from the initializers are null and have no owned storage.
+extern "const char*" class _ConstChar @header("xlang_xjwt.h") @lifetime("caller")
+    native point handle
+end
+
+export extern "xjwtcheck" struct Check @header("xlang_xjwt.h")
+    _ConstChar? Issuer
+    _ConstChar? Audience
+    int64 NowOverride
+    c_int ClockLeeway
+end
+
+export extern "xjwtconfig" struct Config @header("xlang_xjwt.h")
+    c_int Alg
+    _ConstChar? KeyPem
+    _ConstChar? KeyId
+    _ConstChar? Issuer
+    _ConstChar? Audience
+    _ConstChar? Subject
+    c_int ExpireSeconds
+    _ConstChar? Jti
+end
+
+export extern "xjwtCheckInit" @header("xlang_xjwt.h") @no_raise @c_output(0) func checkInit() as Check
+export extern "xjwtConfigInit" @header("xlang_xjwt.h") @no_raise @c_output(0) func configInit() as Config
+export extern "xjwtLastError" @header("xlang_xjwt.h") @no_raise func lastError() as c_int
+
+// The upstream result consists only of Base64url ASCII and separating dots.
+export extern "xl6XjwtSignText" @header("xlang_xjwt_results.h") @no_raise @c_pack(0,"xjwtconfig",1,8) @c_const(0) @c_pack_field(0,"Alg",1,"value") @c_pack_field(0,"KeyPem",2,"c_string") @c_pack_field(0,"KeyId",3,"c_string") @c_pack_field(0,"Issuer",4,"c_string") @c_pack_field(0,"Audience",5,"c_string") @c_pack_field(0,"Subject",6,"c_string") @c_pack_field(0,"ExpireSeconds",7,"value") @c_pack_field(0,"Jti",8,"c_string") @c_output_text(2,3,"char*","size_t","xrt",0,utf8) func sign(
+    var claims, c_int algorithm, string? keyPem, string? keyId=null,
+    string? issuer=null, string? audience=null, string? subject=null,
+    c_int expireSeconds=0, string? jti=null) as string
+
+// Decoding inspects contents. Use one of the verify functions before trusting claims.
+export extern "xl6XjwtDecodeClaims" @header("xlang_xjwt_results.h") @no_raise @c_cstr(0) @c_outputs(1,2) @c_status(0) @c_output_view(1,"owned_value") func decodeWithAlgorithm(string token) as (var,c_int)
+
+export extern "xl6XjwtDecodeHeaderWithAlgorithm" @header("xlang_xjwt_results.h") @no_raise @c_cstr(0) @c_outputs(1,2) @c_null(3,"xvalue**") @c_status(0) @c_output_view(1,"owned_value") func decodeHeaderWithAlgorithm(string token) as (var,c_int)
+
+export extern "xl6XjwtDecodeHeaderWithKid" @header("xlang_xjwt_results.h") @no_raise @c_cstr(0) @c_outputs(1,3) @c_null(2,"int*") @c_status(0) @c_output_view(1,"owned_value") @c_output_view(3,"owned_value") func decodeHeaderWithKid(string token) as (var,var)
+
+export extern "xl6XjwtDecodeHeader" @header("xlang_xjwt_results.h") @no_raise @c_cstr(0) @c_outputs(1,2,3) @c_status(0) @c_output_view(1,"owned_value") @c_output_view(3,"owned_value") func decodeHeaderDetails(string token) as (var,c_int,var)

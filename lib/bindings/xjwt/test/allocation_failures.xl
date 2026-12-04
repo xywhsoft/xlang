@@ -1,0 +1,91 @@
+import xjwt
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func sweepAllocations(func() perform)
+    int injected = 0
+    bool completed = false
+    for budget in range(256)
+        bool rejected = false
+        bool triggered = false
+        assert(failAfter(uint64(budget)))
+        try
+            perform()
+        catch Error
+            rejected = true
+        finally
+            triggered = failureTriggered()
+            clearFailure()
+        end
+        assert(triggered == rejected)
+        if not triggered then
+            completed = true
+            break
+        end
+        injected += 1
+    end
+    assert(injected > 0 and completed)
+end
+
+func checkAllocations(func() perform)
+    // Warm capacities and error metadata before checking live allocations.
+    sweepAllocations(perform)
+    auto before = heapSnapshot()
+    assert(before.Enabled)
+    sweepAllocations(perform)
+    auto after = heapSnapshot()
+    assert(after.LiveCount == before.LiveCount and after.LiveBytes == before.LiveBytes)
+    assert(after.InvalidFreeCount == before.InvalidFreeCount)
+    assert(after.DoubleFreeCount == before.DoubleFreeCount)
+end
+
+func main(...) as int
+    assert(arg.length == 3)
+    string publicPem = file.readText(string(arg[1]))
+    string jwks = file.readText(string(arg[2]))
+    string secret = "local-xjwt-memory-test"
+    var claims = json.parse(`{"sub":"input"}`)
+    string token = xjwt.sign(claims, xjwt.XJWT_ALG_HS256, secret, "test-key")
+
+    checkAllocations(func()
+        xjwt.sign(claims, xjwt.XJWT_ALG_HS256, secret, "test-key", subject="signed")
+    end)
+    checkAllocations(func()
+        auto header, alg, kid = xjwt.decodeHeaderDetails(token)
+    end)
+    checkAllocations(func()
+        auto key = xjwt.parseKey(publicPem)
+    end)
+    checkAllocations(func()
+        auto keys = xjwt.parseJwks(jwks)
+    end)
+    assert(claims["sub"] == "input" and claims["iat"] == null)
+    println("xjwt binding allocation failure checks passed")
+    return 0
+end

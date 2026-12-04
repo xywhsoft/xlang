@@ -6,8 +6,8 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xjwt.c", "native/resources.c"],
-    "xlSources": ["src/constants.xl", "src/xjwt.xl", "src/resources.xl"],
+    "cSources": ["native/xjwt.c", "native/resources.c", "native/results.c"],
+    "xlSources": ["src/constants.xl", "src/xjwt.xl", "src/resources.xl", "src/results.xl"],
     "includeDirs": ["include"],
     "xrtModules": [
       "XRT_MODULE_JSON_READ",

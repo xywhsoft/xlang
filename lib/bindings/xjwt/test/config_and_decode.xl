@@ -1,0 +1,82 @@
+import xjwt
+
+func kidAfterReleasingHeader(string token) as var
+    auto header, kid = xjwt.decodeHeaderWithKid(token)
+    header = null
+    return kid
+end
+
+func verifyHmac(string secret)
+    auto config = xjwt.configInit()
+    auto check = xjwt.checkInit()
+    assert(config.Alg == xjwt.XJWT_ALG_HS256 and config.ExpireSeconds == 0)
+    assert(config.KeyPem == null and config.KeyId == null and config.Issuer == null)
+    assert(config.Audience == null and config.Subject == null and config.Jti == null)
+    assert(check.Issuer == null and check.Audience == null)
+    assert(check.NowOverride == 0 and check.ClockLeeway == 0)
+    assert(xjwt.lastError() == 0)
+
+    var input = json.parse(`{"sub":"original","jti":"original-id"}`)
+    string token = xjwt.sign(input, config.Alg, secret, issuer="test-issuer",
+        audience="service-a", subject="configured", expireSeconds=60, jti="configured-id")
+    var claims = xjwt.verify(token, secret, "test-issuer", "service-a")
+    assert(claims["sub"] == "configured" and claims["jti"] == "configured-id")
+    assert(claims["exp"] != null and claims["iat"] != null)
+    assert(input["sub"] == "original" and input["jti"] == "original-id")
+    assert(input["exp"] == null and input["iss"] == null)
+
+    auto decoded, payloadAlg = xjwt.decodeWithAlgorithm(token)
+    assert(decoded["sub"] == claims["sub"] and payloadAlg == config.Alg)
+    auto algorithmHeader, headerAlg = xjwt.decodeHeaderWithAlgorithm(token)
+    assert(algorithmHeader["alg"] == "HS256" and headerAlg == config.Alg)
+    auto header, alg, kid = xjwt.decodeHeaderDetails(token)
+    assert(header["alg"] == "HS256" and alg == config.Alg and kid == null)
+
+    string emptyKidToken = xjwt.sign(input, config.Alg, secret, "")
+    auto emptyHeader, emptyAlg, emptyKid = xjwt.decodeHeaderDetails(emptyKidToken)
+    assert(emptyHeader["kid"] == "" and emptyAlg == config.Alg and emptyKid == "")
+    assert(kidAfterReleasingHeader(emptyKidToken) == "")
+    assert(kidAfterReleasingHeader(token) == null)
+
+    bool failed = false
+    try
+        header, alg, kid = xjwt.decodeHeaderDetails("invalid-local-token")
+    catch RuntimeError error
+        failed = error.domain == "xrt.jwt" and error.code == xjwt.XJWT_ERROR_MALFORMED
+    end
+    assert(failed and header["alg"] == "HS256" and alg == config.Alg and kid == null)
+    failed = false
+    try
+        xjwt.sign(input, config.Alg, null)
+    catch RuntimeError error
+        failed = error.domain == "xrt.jwt" and error.code == xjwt.XJWT_ERROR_ARGUMENT
+    end
+    assert(failed)
+end
+
+func verifyKnownKey(string privatePem, string setJson)
+    var input = json.parse(`{"sub":"account-42"}`)
+    auto keys = xjwt.parseJwks(setJson)
+    string known = xjwt.sign(input, xjwt.XJWT_ALG_RS256, privatePem, "rsa-key-1")
+    var claims = xjwt.verifyJwks(known, keys)
+    assert(claims["sub"] == "account-42")
+    assert(kidAfterReleasingHeader(known) == "rsa-key-1")
+
+    string empty = xjwt.sign(input, xjwt.XJWT_ALG_RS256, privatePem, "")
+    bool missing = false
+    try
+        xjwt.verifyJwks(empty, keys)
+    catch RuntimeError error
+        missing = error.domain == "xrt.jwt" and error.code == xjwt.XJWT_ERROR_KEY_NOT_FOUND
+    end
+    assert(missing)
+    keys.close()
+end
+
+func main(...) as int
+    assert(arg.length == 3)
+    verifyHmac("local-xjwt-config-fixture")
+    verifyKnownKey(file.readText(string(arg[1])), file.readText(string(arg[2])))
+    println("xjwt configuration and decode checks passed")
+    return 0
+end

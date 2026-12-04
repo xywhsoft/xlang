@@ -34,6 +34,38 @@ func checkJwks(string token, string json)
     assert(retired)
 end
 
+func verifyOnWorker(xjwt.Key key, xjwt.Jwks keys, string token) as int
+    for unused in range(32)
+        var cached = xjwt.verifyKey(token, key)
+        var fromSet = xjwt.verifyJwks(token, keys)
+        assert(cached["sub"] == "account-42" and fromSet["sub"] == "account-42")
+    end
+    return 0
+end
+
+func closeOnWorker(xjwt.Key key, xjwt.Jwks keys) as int
+    key.close()
+    keys.close()
+    return 0
+end
+
+func checkThreadNeutralOwners(string token, string publicPem, string json)
+    auto key = xjwt.parseKey(publicPem)
+    auto keys = xjwt.parseJwks(json)
+    auto first = task.spawn(verifyOnWorker, key, keys, token)
+    auto second = task.spawn(verifyOnWorker, key, keys, token)
+    assert(first.wait() and second.wait())
+    auto closer = task.spawn(closeOnWorker, key, keys)
+    assert(closer.wait())
+    bool retired = false
+    try
+        xjwt.verifyKey(token, key)
+    catch StateError
+        retired = true
+    end
+    assert(retired)
+end
+
 func main(...) as int
     assert(arg.length == 4)
     string privatePem = file.readText(string(arg[1]))
@@ -44,6 +76,7 @@ func main(...) as int
     if token != null then
         checkKey(token, publicPem)
         checkJwks(token, setJson)
+        checkThreadNeutralOwners(token, publicPem, setJson)
     else
         return 1
     end

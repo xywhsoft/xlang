@@ -59,6 +59,10 @@ def verify(xl, out):
         ("test/pem_and_claims.xl", keys, "xjwt PEM and claims checks passed"),
         ("test/key_and_jwks_lifetime.xl", [*keys[:2], jwks],
          "xjwt key and JWKS lifetime checks passed"),
+        ("test/config_and_decode.xl", [keys[0], jwks],
+         "xjwt configuration and decode checks passed"),
+        ("test/allocation_failures.xl", [keys[1], jwks],
+         "xjwt binding allocation failure checks passed"),
     ]
     builds = {}
     for relative, arguments, expected in cases:
