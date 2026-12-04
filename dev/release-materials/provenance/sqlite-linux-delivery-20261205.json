@@ -1,0 +1,114 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-05",
+  "package": "sqlite",
+  "status": "R",
+  "installedOn": [
+    "linux_x64"
+  ],
+  "installedFiles": {
+    "release/linux_x64/examples/extlibs/database/sqlite.xl": "2b35722eed46f619af2a16ab3a2eec10240442b5190c676bd7e314c658fcbb9d",
+    "release/linux_x64/examples/extlibs/database/sqlite_basic.expected.txt": "eeca0aa74df20cc8930827d033246abe8c4e5afb795d03b64f9b3d4813c16102",
+    "release/linux_x64/examples/extlibs/database/sqlite_basic.xl": "21bc92bad4b19a321bf84688c5d36fbfd51bd5df583aa97c4b17d226275e440a",
+    "release/linux_x64/extlibs/sqlite/README.md": "e9c9c8476236bcf75c62d1c888bebd155c5bd5aba84a8abb2d408693481e116c",
+    "release/linux_x64/extlibs/sqlite/VENDOR.md": "a8dd71cdfca617621c144bcf83f0e638d2ea771259edaf1a16943c984e6246e7",
+    "release/linux_x64/extlibs/sqlite/docs/site.html": "b9dad5bf4875f094adc5cbd3fa8e4bad15186fb06f87e02990e3b5cce7efb201",
+    "release/linux_x64/extlibs/sqlite/examples/basic.c": "b5f8520ff5291f3d3d966b91667422216f4a469d453f35472de96ad8fd9c944c",
+    "release/linux_x64/extlibs/sqlite/examples/column_storage.xl": "3618a06f2244d8bef9208d2e2489df7c225539d173acd37b3df0962540c8b4de",
+    "release/linux_x64/extlibs/sqlite/examples/column_storage_c.c": "14e2ec999c8d58f87a677f184b5beba7cf0e3e220951fafd6ebc43dff7b81a09",
+    "release/linux_x64/extlibs/sqlite/examples/text_bytes.xl": "a3d7deda7862db24ab1abe5941d1e06824696482c742b22178d38cc94a4ffe36",
+    "release/linux_x64/extlibs/sqlite/examples/text_bytes_c.c": "8d7a229c5ec65f06534a39758b1edac10e88489145d35c836585822124da7a0a",
+    "release/linux_x64/extlibs/sqlite/examples/transactions.expected.txt": "b7e19705b588f8e9da09450babefc3ece36750750d1ce820f43390dd26915503",
+    "release/linux_x64/extlibs/sqlite/examples/transactions.xl": "dead2ad0fc1c264291f227d67cc9ef0eb97abd232f60bfb6ce185fae89de61ee",
+    "release/linux_x64/extlibs/sqlite/examples/transactions_c.c": "2be6879ad076d25cb505bf7a425fe4021345c48a35a6331ad49f66580cafeae4",
+    "release/linux_x64/extlibs/sqlite/examples/wal_snapshots.expected.txt": "00005473f48e2318643f2214290bbd5c97d28cef93ee57a476d5824c60f8280c",
+    "release/linux_x64/extlibs/sqlite/examples/wal_snapshots.xl": "c6565b85805c5c001bbc5b2326773cc6e010e8b1ea7e7329334617ef3514f87b",
+    "release/linux_x64/extlibs/sqlite/examples/wal_snapshots_c.c": "5d106f200a160f0f55a7739336e002eb9f3600e4a8771f2888065a45592f81b7",
+    "release/linux_x64/extlibs/sqlite/include/sqlite_native.h": "47388abed0fe63a4be4295280ac121504b597900007cf913f0b3ad407accc532",
+    "release/linux_x64/extlibs/sqlite/sqlite_native.c": "e1ce0f7efce2f15f7806038e387dcb0eadd27f5a1134f950c3fc31281c62cfe1",
+    "release/linux_x64/extlibs/sqlite/src/sqlite.xl": "805dece986888a4a5d0343e4e6aa9b43f57a7a7ca70cebdc6929483d1344953f",
+    "release/linux_x64/extlibs/sqlite/test/boundaries.xl": "8f4c3e3b195ddbd46c07886c36434e5dcb8014d4602ba4de47a2c5ade003414a",
+    "release/linux_x64/extlibs/sqlite/test/file.xl": "9aa73c5426b03387ad07db7e30929b24be2cb5d3cbc33dea8fe042ed8f015f78",
+    "release/linux_x64/extlibs/sqlite/test/nul_inputs.xl": "6a4e8d70ec65ef3df6f1226172cb372cd540b1c24b319fcd24f3e6130440e909",
+    "release/linux_x64/extlibs/sqlite/test/owned_results.xl": "950ce6e6dddf972f6baf3235bd9920aff18fe5ba06078c55018cdc78f6a168f8",
+    "release/linux_x64/extlibs/sqlite/test/test_sqlite.c": "4d562b1a1f11abd09e4d8adbcfab3f84e984fdd250a3b891dfb1396decb7dbc5",
+    "release/linux_x64/extlibs/sqlite/test/test_sqlite_alloc.c": "6e2032b4be9503391750a9a8ce3eaabd9cab1cf279dccde10202c73f9f3941b5",
+    "release/linux_x64/extlibs/sqlite/test/test_sqlite_error_priority.c": "2cc5c8e82acd9ee8e765698fe07cb7aded06cffe85936de89ad0c685d9c04fef",
+    "release/linux_x64/extlibs/sqlite/test/test_sqlite_threads.c": "493aadfa50e714d55535ebfb59fb3a3f956abdc3005788e2aedc78dd0a72e725",
+    "release/linux_x64/extlibs/sqlite/test/test_wal_example_cleanup.c": "250c220d3ace7ff22199a081196ce66adeaa938c021a35d7de5fcc1a470b2198",
+    "release/linux_x64/extlibs/sqlite/third_party/sqlite3.c": "47c2be8440a285d26bb9d4a176568ceae0b7a44059cbbd36becb6c9334f01d63",
+    "release/linux_x64/extlibs/sqlite/third_party/sqlite3.h": "8ff4eb239e86a498da5fea9931a9a72a82cb815cd8b798cb238706e4e903be61",
+    "release/linux_x64/extlibs/sqlite/third_party/sqlite3ext.h": "a3ca6e430c8e97edf8cbd66867ac178ab179a41d85c04cad48889a8b84806dcd",
+    "release/linux_x64/extlibs/sqlite/xlang.package.json": "b75dd5ccb5add0f94d2f1e6e6415c723c775b1792ee2eb93b789728c41890340"
+  },
+  "checkedSdkFiles": 2062,
+  "host": {
+    "release/linux_x64/libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+    "release/linux_x64/libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907",
+    "release/linux_x64/xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+  },
+  "plan": {
+    "path": "F:/xlang-validation/sqlite-linux-delivery-20261205/plan.json",
+    "bytes": 4969,
+    "sha256": "6c7f24ad48eb526fec89d09dfc67154cdca68048cceef948f530415f15ecdb77"
+  },
+  "installLog": {
+    "path": "F:/xlang-validation/sqlite-linux-delivery-20261205/install.log",
+    "bytes": 61,
+    "sha256": "b2f247c46ebc7dcf22538452b5354e1a457d7d8f95091c2305905a6e2b7982c3"
+  },
+  "baseline": {
+    "path": "F:/xlang-validation/sqlite-linux-delivery-20261205/baseline.log",
+    "bytes": 153,
+    "sha256": "6d2ec4f32988369a73a1c8064d4c65f07a5489e4ea5f2e504b7e8ecefd5cffb4"
+  },
+  "installedCheck": {
+    "report": {
+      "path": "F:/xlang-validation/sqlite-linux-delivery-20261205/installed.log",
+      "bytes": 947,
+      "sha256": "58b3584e1148c57934a6cfe29f8274713409847df8dd15eb7ddef9a099157ae3"
+    },
+    "checks": 39,
+    "aotPrograms": 13,
+    "artifacts": "/root/xlang-sqlite-published-YuxotY"
+  },
+  "sourceQualification": {
+    "path": "dev/release-materials/provenance/sqlite-column-utf8-20261205.json",
+    "bytes": 4043,
+    "sha256": "9d3b98ad500f34912847a0875746be294be97588afc23ba53e609a97cd5328b7"
+  },
+  "sourceArchive": {
+    "path": "F:\\xlang-validation\\sqlite-utf8-20261205/delivery/sqlite.zip",
+    "bytes": 2713226,
+    "sha256": "59ea9d2e73ea278c82df11f40dfbfdb57138a24258e7360a3ed1717908442205"
+  },
+  "previousLinuxGate": {
+    "path": "F:\\xlang-validation\\sqlite-utf8-20261205/linux-gate.report.txt",
+    "bytes": 277462,
+    "sha256": "77bed5a1e149dbb6c819c6a429cfa3e52e0975d17f9193f20105607cfb5f7a14"
+  },
+  "existingFilesOverwritten": false,
+  "compilerOrPackageSourceChanged": false,
+  "externalPublishPerformed": false,
+  "ideCatalog": {
+    "exitCode": 1,
+    "report": {
+      "path": "F:/xlang-validation/sqlite-linux-delivery-20261205/ide-coverage.log",
+      "bytes": 34,
+      "sha256": "81fc774e723af9eff139028d3e2978d4bbb862dbc5ba55bf73bf2b0c1e9c097d"
+    },
+    "catalog": {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    },
+    "expectedXlExeSha256": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "actualXlExeSha256": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+    "installed": false
+  },
+  "unresolved": [
+    "Historical Windows PE truncation",
+    "Historical Linux gate exit without a decisive diagnosis",
+    "Global IDE release/compiler binding"
+  ]
+}
