@@ -3194,6 +3194,224 @@
         ]
       },
       {
+        "path": "extlibs/xge/shape-compositing/01_build_a_closed_contour_from_typed_points.xl",
+        "title": "用类型化顶点创建闭合路径",
+        "stdout": "24 16\ntrue false\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "shape_values.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/shape-compositing/02_cut_a_hole_by_changing_the_fill_rule.xl",
+        "title": "切换填充规则来检查内轮廓的洞",
+        "stdout": "true true\nfalse true\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/shape-compositing/03_read_and_clear_a_path_trim_range.xl",
+        "title": "读取并清除路径裁剪区间",
+        "stdout": "25 75 1 1\n0 100 0\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/shape-compositing/04_capture_a_gradient_from_typed_color_stops.xl",
+        "title": "用色标数组设置渐变并核对色标顺序",
+        "stdout": "true 3\n50 true\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "shape_values.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/shape-compositing/05_translate_gradient_coordinates_without_moving_the_path.xl",
+        "title": "单独平移渐变坐标并保留路径位置",
+        "stdout": "true 6 2\n0 0\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "shape_values.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/shape-compositing/06_clear_an_explicit_scene_blend_override.xl",
+        "title": "比较场景混合覆盖与默认状态",
+        "stdout": "true true\nfalse\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/shape-compositing/07_inspect_an_ordered_scene_effect_chain.xl",
+        "title": "读取场景效果的顺序和副本",
+        "stdout": "2 true true 2\n0 2\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/shape-compositing/08_retain_a_clip_shape_after_clearing_the_scene_clip.xl",
+        "title": "清除场景剪裁后读回保留的剪裁路径",
+        "stdout": "1 true\n0 20\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/shape-compositing/09_compare_one_rounded_corner_in_sdf_and_mesh.xl",
+        "title": "比较 SDF 和网格绘制的独立圆角",
+        "stdout": "true true\ntrue true\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "offscreen",
+        "files": [
+          "target_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/shape-compositing/10_swap_fill_and_stroke_on_the_inner_border.xl",
+        "title": "翻转填充与描边顺序观察边缘覆盖",
+        "stdout": "0000ffff\n0000ffff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "offscreen",
+        "files": [
+          "target_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/shape-compositing/11_draw_only_the_first_half_of_a_stroked_line.xl",
+        "title": "只绘制直线描边的前半段",
+        "stdout": "ffffffff\n000000ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "offscreen",
+        "files": [
+          "target_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/shape-compositing/12_read_two_padded_ends_of_a_linear_gradient.xl",
+        "title": "读回线性渐变两端的延伸色",
+        "stdout": "ff0000ff\n0000ffff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "offscreen",
+        "files": [
+          "shape_values.xl",
+          "target_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/shape-compositing/13_compare_multiply_and_screen_on_one_background.xl",
+        "title": "在同一底色上比较正片叠底与滤色",
+        "stdout": "000000ff\nffff00ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "offscreen",
+        "files": [
+          "target_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/shape-compositing/14_limit_scene_drawing_to_a_clip_rectangle.xl",
+        "title": "用场景剪裁矩形限制可见范围",
+        "stdout": "ff8000ff\n000000ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "offscreen",
+        "files": [
+          "target_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/shape-compositing/15_recolor_a_scene_without_filling_its_background.xl",
+        "title": "给整个场景换色并保留透明区域",
+        "stdout": "a040e0ff\n000000ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "offscreen",
+        "files": [
+          "target_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/shape-compositing/16_composite_a_layer_through_a_circular_mask.xl",
+        "title": "用圆形遮罩合成回调绘制的图层",
+        "stdout": "ff8000ff\n000000ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "offscreen",
+        "files": [
+          "target_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
         "path": "extlibs/xui/code-editor/01_count_utf8_bytes_and_lines.xl",
         "title": "区分文档的字符数、字节数和行数",
         "stdout": "3\n5\n2\n",

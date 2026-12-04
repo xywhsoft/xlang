@@ -1,0 +1,25 @@
+// 在同一底色上比较正片叠底与滤色
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/shape-compositing/13_compare_multiply_and_screen_on_one_background.xl
+// 需要 XGE 3.0.0（ABI 2）和可用的离屏图形后端。
+// 预期逐行输出 000000ff、ffff00ff。
+// 练习 把左块的混合改成普通 Alpha，观察不透明红色如何覆盖底色。
+
+import xge
+from "./target_fixture.xl" import renderPixels, rect, pixelHex
+
+auto pixels = renderPixels(56, 24, func()
+    auto front = xge.createShape()
+    try
+        front.appendRect(3, 3, 20, 18, 0, 0, 1)
+        front.fillColor(c_uint(0xFF0000FF))
+        front.blend(xge.XGE_BLEND_MULTIPLY)
+        front.drawPx(c_float(0.25))
+        front.blend(xge.XGE_BLEND_SCREEN)
+        front.transformTranslate(28, 0)
+        front.drawPx(c_float(0.25))
+    finally
+        front.close()
+    end
+end, c_uint(0x00FF00FF))
+println(pixelHex(pixels, 56, 12, 12))
+println(pixelHex(pixels, 56, 40, 12))

@@ -1,0 +1,21 @@
+// 读取并清除路径裁剪区间
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/shape-compositing/03_read_and_clear_a_path_trim_range.xl
+// 需要 XGE 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 25 75 1 1、0 100 0。
+// 练习 把起点从四分之一移到二分之一，检查存储的百分比。
+
+import xge
+
+auto shape = xge.createShape()
+try
+    shape.appendLine(0, 0, 60, 0)
+    shape.strokeWidth(c_float(3))
+    shape.trimPath(c_float(0.25), c_float(0.75), 1)
+    auto start, finish, together, enabled = shape.trimPathGet()
+    println(int(start * 100), int(finish * 100), together, enabled)
+    shape.trimClear()
+    auto wholeStart, wholeFinish, ignored, stillEnabled = shape.trimPathGet()
+    println(int(wholeStart * 100), int(wholeFinish * 100), stillEnabled)
+finally
+    shape.close()
+end

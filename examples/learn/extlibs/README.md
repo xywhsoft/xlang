@@ -511,6 +511,8 @@ stb_truetype 课使用包内的 `test/assets/DejaVuSans-test.ttf` 子集和同�
 
 [从帧循环到二维图元](xge/drawing/README.md)从匀速更新和相机坐标走到裁剪、混合与像素读回，提供 [Windows 原版 30 章对照](xge/drawing/legacy-windows.md)。
 
+[XGE 路径、渐变与图层合成](xge/shape-compositing/README.md)从类型化轮廓和填充规则练到色标、路径裁剪、混合、场景效果和圆形遮罩。
+
 #### 路径、坐标和边界
 
 - [创建二维路径并释放形状](xge/01_create_shape.xl)

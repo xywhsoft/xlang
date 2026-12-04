@@ -1,0 +1,28 @@
+// 清除场景剪裁后读回保留的剪裁路径
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/shape-compositing/08_retain_a_clip_shape_after_clearing_the_scene_clip.xl
+// 需要 XGE 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 1 true、0 20。
+// 练习 把减去剪裁改为相交剪裁，比较读回的模式。
+
+import xge
+
+auto scene = xge.createShapeScene()
+try
+    auto clip = xge.createShape()
+    try
+        clip.appendRect(0, 0, 20, 12, 0, 0, 1)
+        scene.clipShapeAddEx(clip, xge.XGE_SHAPE_EX_CLIP_SUBTRACT)
+    finally
+        clip.close()
+    end
+    auto retained, mode = scene.clipShapeAt(0)
+    try
+        println(scene.clipShapeGetCount(), mode == xge.XGE_SHAPE_EX_CLIP_SUBTRACT)
+        scene.clipShapeClear()
+        println(scene.clipShapeGetCount(), int(retained.getBounds(c_float(0.25)).fW))
+    finally
+        retained.close()
+    end
+finally
+    scene.close()
+end

@@ -1,0 +1,16 @@
+// 使用当前 XGE 包的值类型构建顶点和渐变色标。
+import xge
+
+export func point(float x, float y) as xge.Vec2
+    xge.Vec2 value
+    value.fX = c_float(x)
+    value.fY = c_float(y)
+    return value
+end
+
+export func stop(float fraction, c_uint color) as xge.ShapeExColorStop
+    xge.ShapeExColorStop value
+    value.fOffset = c_float(fraction)
+    value.iColor = color
+    return value
+end

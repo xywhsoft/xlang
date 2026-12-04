@@ -1,0 +1,92 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-04",
+  "batch": 132,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-131-20261204.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1736,
+    "linux_x64": 1297
+  },
+  "newLessonsRetested": {
+    "win_x64": 16,
+    "linux_x64": 16
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xge/shape-compositing/01_build_a_closed_contour_from_typed_points.xl",
+    "extlibs/xge/shape-compositing/02_cut_a_hole_by_changing_the_fill_rule.xl",
+    "extlibs/xge/shape-compositing/03_read_and_clear_a_path_trim_range.xl",
+    "extlibs/xge/shape-compositing/04_capture_a_gradient_from_typed_color_stops.xl",
+    "extlibs/xge/shape-compositing/05_translate_gradient_coordinates_without_moving_the_path.xl",
+    "extlibs/xge/shape-compositing/06_clear_an_explicit_scene_blend_override.xl",
+    "extlibs/xge/shape-compositing/07_inspect_an_ordered_scene_effect_chain.xl",
+    "extlibs/xge/shape-compositing/08_retain_a_clip_shape_after_clearing_the_scene_clip.xl",
+    "extlibs/xge/shape-compositing/09_compare_one_rounded_corner_in_sdf_and_mesh.xl",
+    "extlibs/xge/shape-compositing/10_swap_fill_and_stroke_on_the_inner_border.xl",
+    "extlibs/xge/shape-compositing/11_draw_only_the_first_half_of_a_stroked_line.xl",
+    "extlibs/xge/shape-compositing/12_read_two_padded_ends_of_a_linear_gradient.xl",
+    "extlibs/xge/shape-compositing/13_compare_multiply_and_screen_on_one_background.xl",
+    "extlibs/xge/shape-compositing/14_limit_scene_drawing_to_a_clip_rectangle.xl",
+    "extlibs/xge/shape-compositing/15_recolor_a_scene_without_filling_its_background.xl",
+    "extlibs/xge/shape-compositing/16_composite_a_layer_through_a_circular_mask.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "bbae1f71089ef18a3d665a2dc8069fd3aa99fcd04bff61154cbe9909a86b97d3",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 16,
+      "check": {
+        "passed": 16,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 16,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 16,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 16,
+      "check": {
+        "passed": 16,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 16,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 16,
+        "failed": 0
+      }
+    }
+  },
+  "sourceCount": 1957,
+  "platformTotals": {
+    "win_x64": {
+      "checkAndJit": 1743,
+      "aot": 1749,
+      "independentCHosts": 3
+    },
+    "linux_x64": {
+      "checkAndJit": 1304,
+      "aot": 1310,
+      "independentCHosts": 3
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-132-20261204.json",
+    "gitBlob": "4bb553e676951648ed66d1d047b80420ffd39a49",
+    "bytes": 1707289,
+    "sha256": "5cef96cc02c1e3c0539e8808a7ef37826adc938e92f2f9f09f537b9311480d2f",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-126-135-index.json"
+  }
+}

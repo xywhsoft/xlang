@@ -1,0 +1,26 @@
+// 读取场景效果的顺序和副本
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/shape-compositing/07_inspect_an_ordered_scene_effect_chain.xl
+// 需要 XGE 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2 true true 2、0 2。
+// 练习 将第一项模糊的标准差改为 3，观察副本清理前的读数。
+
+import xge
+
+auto scene = xge.createShapeScene()
+try
+    scene.effectGaussianBlur(c_float(2), xge.XGE_SHAPE_EX_BLUR_BOTH, xge.XGE_SHAPE_EX_BORDER_DUPLICATE, 65)
+    scene.effectFill(c_uint(0xA05020FF))
+    auto first = scene.effectGetAt(0)
+    auto second = scene.effectGetAt(1)
+    println(scene.effectGetCount(), first.iType == xge.XGE_SHAPE_EX_EFFECT_GAUSSIAN_BLUR,
+            second.iType == xge.XGE_SHAPE_EX_EFFECT_FILL, int(first.fSigma))
+    auto copy = scene.clone()
+    try
+        scene.effectClear()
+        println(scene.effectGetCount(), copy.effectGetCount())
+    finally
+        copy.close()
+    end
+finally
+    scene.close()
+end

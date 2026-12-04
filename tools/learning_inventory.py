@@ -27,6 +27,7 @@ CROSSWALKS = {
         'http_apps': 'extlibs/xhttp/README.md',
         'xge': 'extlibs/xge/legacy-topics.md',
         'xge/tutorial': 'extlibs/xge/drawing/legacy-windows.md',
+        'xge/shapes': 'extlibs/xge/shape-compositing/legacy-windows.md',
         'xge3d': 'extlibs/xge3d/legacy-topics.md',
         'xui': 'extlibs/xui/legacy-topics.md',
         'xui/widgets': 'extlibs/xui/control-states/legacy-windows-gallery.md',

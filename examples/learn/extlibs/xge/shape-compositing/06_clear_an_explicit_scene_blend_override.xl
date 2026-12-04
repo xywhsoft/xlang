@@ -1,0 +1,19 @@
+// 比较场景混合覆盖与默认状态
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/shape-compositing/06_clear_an_explicit_scene_blend_override.xl
+// 需要 XGE 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true true、false。
+// 练习 把场景的显式模式改成滤色，检查覆盖标记。
+
+import xge
+
+auto scene = xge.createShapeScene()
+try
+    scene.blend(xge.XGE_BLEND_MULTIPLY)
+    auto mode, hasOverride = scene.blendGet()
+    println(hasOverride != 0, mode == xge.XGE_BLEND_MULTIPLY)
+    scene.blendClear()
+    auto defaultMode, hasExplicitMode = scene.blendGet()
+    println(hasExplicitMode != 0)
+finally
+    scene.close()
+end

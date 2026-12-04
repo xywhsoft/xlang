@@ -1,0 +1,48 @@
+// 绘制课共用的离屏目标。每次执行一个绘制回调并读回像素。
+import xge
+
+export func renderPixels(int width, int height, func() draw,
+                         c_uint background = xge.colorRGBA(0, 0, 0, 255)) as bytes
+    bytes pixels = b""
+    xge.init(160, 120, "Read back XGE shapes", c_int(xge.XGE_INIT_OFFSCREEN))
+    try
+        xge.run(func() as c_int
+            auto target = xge.createRenderTarget(c_int(width), c_int(height))
+            try
+                auto pass = xge.createPass(target, c_uint(xge.XGE_PASS_CLEAR_COLOR), background)
+                try
+                    pass.begin()
+                    try
+                        draw()
+                    finally
+                        pass.finish()
+                    end
+                    pixels = target.readPixels()
+                finally
+                    pass.close()
+                end
+            finally
+                target.close()
+            end
+            return c_int(1)
+        end)
+    finally
+        xge.setFrameCallback(null)
+        xge.unit()
+    end
+    return pixels
+end
+
+export func rect(float x, float y, float width, float height) as xge.Rect
+    xge.Rect bounds
+    bounds.fX = c_float(x)
+    bounds.fY = c_float(y)
+    bounds.fW = c_float(width)
+    bounds.fH = c_float(height)
+    return bounds
+end
+
+export func pixelHex(bytes pixels, int width, int x, int y) as string
+    // 每行有 width 个像素，每个像素占四个字节。十六进制占八个字符。
+    return string.slice(codec.hexEncode(pixels), (y * width + x) * 8, 8)
+end

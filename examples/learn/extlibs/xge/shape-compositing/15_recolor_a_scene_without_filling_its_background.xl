@@ -1,0 +1,28 @@
+// 给整个场景换色并保留透明区域
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/shape-compositing/15_recolor_a_scene_without_filling_its_background.xl
+// 需要 XGE 3.0.0（ABI 2）和可用的离屏图形后端。
+// 预期逐行输出 a040e0ff、000000ff。
+// 练习 将效果色改成黄色，观察源形状内外的颜色。
+
+import xge
+from "./target_fixture.xl" import renderPixels, rect, pixelHex
+
+auto pixels = renderPixels(52, 36, func()
+    auto scene = xge.createShapeScene()
+    try
+        auto shape = xge.createShape()
+        try
+            shape.appendRect(12, 8, 28, 20, 0, 0, 1)
+            shape.fillColor(c_uint(0x30E070FF))
+            scene.add(shape)
+        finally
+            shape.close()
+        end
+        scene.effectFill(c_uint(0xA040E0FF))
+        scene.drawPx(c_float(0.25))
+    finally
+        scene.close()
+    end
+end)
+println(pixelHex(pixels, 52, 24, 16))
+println(pixelHex(pixels, 52, 5, 5))

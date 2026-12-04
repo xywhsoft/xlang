@@ -1,0 +1,23 @@
+// 只绘制直线描边的前半段
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/shape-compositing/11_draw_only_the_first_half_of_a_stroked_line.xl
+// 需要 XGE 3.0.0（ABI 2）和可用的离屏图形后端。
+// 预期逐行输出 ffffffff、000000ff。
+// 练习 把结束位置延长到 90%，观察右侧采样点是否进入描边。
+
+import xge
+from "./target_fixture.xl" import renderPixels, rect, pixelHex
+
+auto pixels = renderPixels(60, 28, func()
+    auto shape = xge.createShape()
+    try
+        shape.appendLine(4, 14, 52, 14)
+        shape.strokeColor(c_uint(0xFFFFFFFF))
+        shape.strokeWidth(c_float(4))
+        shape.trimPath(0, c_float(0.5), 1)
+        shape.drawPx(c_float(0.25))
+    finally
+        shape.close()
+    end
+end)
+println(pixelHex(pixels, 60, 11, 14))
+println(pixelHex(pixels, 60, 44, 14))

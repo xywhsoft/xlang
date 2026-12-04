@@ -1,0 +1,21 @@
+// 用类型化顶点创建闭合路径
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/shape-compositing/01_build_a_closed_contour_from_typed_points.xl
+// 需要 XGE 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 24 16、true false。
+// 练习 把顶点的高度改为 8，比较边界高度与两个采样点。
+
+import xge
+from "./shape_values.xl" import point as pathPoint
+
+auto shape = xge.createShape()
+try
+    auto points = [pathPoint(0, 0), pathPoint(24, 0), pathPoint(12, 16)]
+    shape.appendPolygon(points)
+    shape.fillColor(c_uint(0x2080FFFF))
+    auto bounds = shape.getBounds(c_float(0.25))
+    println(int(bounds.fW), int(bounds.fH))
+    println(shape.containsPoint(12, 10, c_float(0.25)) != 0,
+            shape.containsPoint(2, 14, c_float(0.25)) != 0)
+finally
+    shape.close()
+end

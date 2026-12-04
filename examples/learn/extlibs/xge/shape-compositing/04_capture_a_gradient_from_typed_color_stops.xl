@@ -1,0 +1,27 @@
+// 用色标数组设置渐变并核对色标顺序
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/shape-compositing/04_capture_a_gradient_from_typed_color_stops.xl
+// 需要 XGE 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true 3、50 true。
+// 练习 把中间色标移到四分之一处，检查快照记录的百分比。
+
+import xge
+from "./shape_values.xl" import stop
+
+auto shape = xge.createShape()
+try
+    shape.appendRect(0, 0, 40, 20, 0, 0, 1)
+    auto stops = [stop(0, c_uint(0xFF0000FF)), stop(0.5, c_uint(0x00FF00FF)), stop(1, c_uint(0x0000FFFF))]
+    shape.fillLinearGradient(0, 0, 1, 0, xge.XGE_SHAPE_EX_GRADIENT_OBJECT_BOUNDING_BOX, stops)
+    auto snapshot = shape.captureFillGradient()
+    try
+        auto info = snapshot.info()
+        auto retained = snapshot.stops()
+        println(info.iUnits == xge.XGE_SHAPE_EX_GRADIENT_OBJECT_BOUNDING_BOX, retained.count())
+        auto middle = retained[1]
+        println(int(middle.fOffset * 100), middle.iColor == c_uint(0x00FF00FF))
+    finally
+        snapshot.close()
+    end
+finally
+    shape.close()
+end

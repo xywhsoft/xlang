@@ -1,0 +1,26 @@
+// 读回线性渐变两端的延伸色
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/shape-compositing/12_read_two_padded_ends_of_a_linear_gradient.xl
+// 需要 XGE 3.0.0（ABI 2）和可用的离屏图形后端。
+// 预期逐行输出 ff0000ff、0000ffff。
+// 练习 把最后一个色标改成绿色，观察端点区的采样颜色。
+
+import xge
+from "./shape_values.xl" import stop
+from "./target_fixture.xl" import renderPixels, rect, pixelHex
+
+auto pixels = renderPixels(64, 24, func()
+    auto shape = xge.createShape()
+    try
+        shape.appendRect(2, 2, 60, 20, 0, 0, 1)
+        auto stops = [stop(0, c_uint(0xFF0000FF)), stop(1, c_uint(0x0000FFFF))]
+        // 渐变只覆盖边界框中央的一半，两侧延伸各自的端点色。
+        shape.fillLinearGradient(c_float(0.25), 0, c_float(0.75), 0,
+                                 xge.XGE_SHAPE_EX_GRADIENT_OBJECT_BOUNDING_BOX, stops)
+        shape.fillGradientSpread(xge.XGE_SHAPE_EX_GRADIENT_SPREAD_PAD)
+        shape.drawPx(c_float(0.25))
+    finally
+        shape.close()
+    end
+end)
+println(pixelHex(pixels, 64, 4, 12))
+println(pixelHex(pixels, 64, 60, 12))

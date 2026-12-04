@@ -19,6 +19,14 @@ Windows 发行目录的 `examples/xge/tutorial/` 有单独的 [30 章逐章对�
 | `shape_snapshots.xl` | [读取路径顶点](13_read_path_points_from_snapshot.xl)、[在编辑后读取旧虚线样式](14_read_dash_snapshot_after_edit.xl) | 原版还捕获渐变色标，并在快照关闭后使用其保留的序列。 |
 | `headless_batches.xl` | [数出矩形批次生成的三角形](21_count_prepared_rectangles_as_triangles.xl) | 原版从只放入一个矩形的批次开始。 |
 
+## 形状陈列与合成
+
+Windows 发行目录还有七个形状陈列原版。 [Windows 形状陈列对照](shape-compositing/legacy-windows.md)
+
+| 发行原版 | 逐课入口 | 原版行为 |
+| --- | --- | --- |
+| `shape_mask.xl` | [用圆形遮罩合成图层](shape-compositing/16_composite_a_layer_through_a_circular_mask.xl) | 两平台原版均通过圆形 Alpha 遮罩绘制橙色层。 |
+
 ## SVG 文档
 
 | 原版脚本 | 逐课入口 | 深入练习 |

@@ -1,0 +1,18 @@
+// 比较 SDF 和网格绘制的独立圆角
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/shape-compositing/09_compare_one_rounded_corner_in_sdf_and_mesh.xl
+// 需要 XGE 3.0.0（ABI 2）和可用的离屏图形后端。
+// 预期逐行输出 true true、true true。
+// 练习 把左上圆角半径改为 2，比较两个角内采样点。
+
+import xge
+from "./target_fixture.xl" import renderPixels, rect, pixelHex
+
+auto pixels = renderPixels(64, 32, func()
+    xge.ShapeRoundRect radii
+    radii.fTopLeft = c_float(10)
+    xge.shapeRoundRectFillExPx(rect(2, 2, 24, 24), radii, xge.XGE_SHAPE_ROUND_RECT_SDF, c_uint(0xFF0000FF))
+    xge.shapeRoundRectFillExPx(rect(34, 2, 24, 24), radii, xge.XGE_SHAPE_ROUND_RECT_MESH, c_uint(0x00FF00FF))
+end)
+// 先采两块的左上角，再采各自内部。
+println(pixelHex(pixels, 64, 3, 3) == "000000ff", pixelHex(pixels, 64, 35, 3) == "000000ff")
+println(pixelHex(pixels, 64, 14, 14) == "ff0000ff", pixelHex(pixels, 64, 46, 14) == "00ff00ff")

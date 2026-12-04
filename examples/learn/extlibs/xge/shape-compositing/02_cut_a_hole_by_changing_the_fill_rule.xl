@@ -1,0 +1,23 @@
+// 切换填充规则来检查内轮廓的洞
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/shape-compositing/02_cut_a_hole_by_changing_the_fill_rule.xl
+// 需要 XGE 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true true、false true。
+// 练习 把第二次填充规则改回非零环绕，比较中心和边缘的包含结果。
+
+import xge
+
+auto shape = xge.createShape()
+try
+    // 两个矩形采用相同方向，中心点在两条闭合轮廓内。
+    shape.appendRect(0, 0, 40, 40, 0, 0, 1)
+    shape.appendRect(10, 10, 20, 20, 0, 0, 1)
+    shape.fillColor(c_uint(0x4080FFFF))
+    shape.fillRule(xge.XGE_SHAPE_EX_FILL_NON_ZERO)
+    println(shape.containsPoint(20, 20, c_float(0.25)) != 0,
+            shape.containsPoint(5, 5, c_float(0.25)) != 0)
+    shape.fillRule(xge.XGE_SHAPE_EX_FILL_EVEN_ODD)
+    println(shape.containsPoint(20, 20, c_float(0.25)) != 0,
+            shape.containsPoint(5, 5, c_float(0.25)) != 0)
+finally
+    shape.close()
+end

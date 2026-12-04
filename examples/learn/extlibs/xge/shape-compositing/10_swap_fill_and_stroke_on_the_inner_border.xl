@@ -1,0 +1,24 @@
+// 翻转填充与描边顺序观察边缘覆盖
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/shape-compositing/10_swap_fill_and_stroke_on_the_inner_border.xl
+// 需要 XGE 3.0.0（ABI 2）和可用的离屏图形后端。
+// 预期逐行输出 0000ffff、0000ffff。
+// 练习 改成先描边后填充，分别观察内侧与外侧的像素。
+
+import xge
+from "./target_fixture.xl" import renderPixels, rect, pixelHex
+
+auto pixels = renderPixels(52, 40, func()
+    auto shape = xge.createShape()
+    try
+        shape.appendRect(12, 12, 24, 20, 0, 0, 1)
+        shape.fillColor(c_uint(0xFF0000FF))
+        shape.strokeColor(c_uint(0x0000FFFF))
+        shape.strokeWidth(c_float(8))
+        shape.paintOrder(0)
+        shape.drawPx(c_float(0.25))
+    finally
+        shape.close()
+    end
+end)
+println(pixelHex(pixels, 52, 13, 18))
+println(pixelHex(pixels, 52, 9, 18))

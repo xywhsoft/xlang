@@ -1,0 +1,24 @@
+// 单独平移渐变坐标并保留路径位置
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/shape-compositing/05_translate_gradient_coordinates_without_moving_the_path.xl
+// 需要 XGE 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true 6 2、0 0。
+// 练习 把渐变横向平移改成 10，比较渐变矩阵和平面边界的读数。
+
+import xge
+from "./shape_values.xl" import stop
+
+auto shape = xge.createShape()
+try
+    shape.appendRect(0, 0, 40, 20, 0, 0, 1)
+    auto stops = [stop(0, c_uint(0xFF0000FF)), stop(1, c_uint(0x0000FFFF))]
+    shape.fillLinearGradient(0, 0, 20, 0, xge.XGE_SHAPE_EX_GRADIENT_USER_SPACE, stops)
+    shape.fillGradientSpread(xge.XGE_SHAPE_EX_GRADIENT_SPREAD_REFLECT)
+    shape.fillGradientTransformSet(xge.shapeExMatrixTranslate(6, 2))
+    auto matrix = shape.fillGradientTransformGet()
+    auto bounds = shape.getBounds(c_float(0.25))
+    println(shape.fillGradientSpreadGet() == xge.XGE_SHAPE_EX_GRADIENT_SPREAD_REFLECT,
+            int(matrix.fE), int(matrix.fF))
+    println(int(bounds.fX), int(bounds.fY))
+finally
+    shape.close()
+end
