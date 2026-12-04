@@ -12,11 +12,41 @@ struct xide_call_view {
  size_t count,depth,page;
  xide_document* source;
  uint64_t serial,token,deadline,epoch,watch,session;
- int caret,supported,kind,request,direction,visible;
+ int caret,supported,typesSupported,typeMode,kind,request,direction,visible;
 };
 
 static void callMessage(xide_language_view* v,const char* message)
 {xuiLabelSetText(v->calls->status,message);xgeRenderRequest();}
+
+static const char* callDirection(const struct xide_call_view* r,int direction)
+{
+ if(r->typeMode)return direction==XIDE_CALL_INCOMING ? "子类型" : "父类型";
+ return direction==XIDE_CALL_INCOMING ? "调用者" : "被调用者";
+}
+
+static void callMode(struct xide_call_view* r,int types)
+{
+ if(r->typeMode==types)return;
+ r->typeMode=types;
+ xuiButtonSetText(r->incoming,callDirection(r,XIDE_CALL_INCOMING));
+ xuiButtonSetText(r->outgoing,callDirection(r,XIDE_CALL_OUTGOING));
+ xuiWidgetSetAccessibleName(r->tree,types ? "类型层级结果" : "调用层级结果");
+}
+
+static int hierarchySupported(const struct xide_call_view* r,int types)
+{return types ? r->typesSupported : r->supported;}
+
+static int hierarchyDecodeKind(const struct xide_call_view* r,int kind)
+{
+ if(!r->typeMode)return kind;
+ switch(kind){
+ case XIDE_CALL_PREPARE:return XIDE_TYPE_PREPARE;
+ case XIDE_CALL_INCOMING:return XIDE_TYPE_SUBTYPES;
+ case XIDE_CALL_OUTGOING:return XIDE_TYPE_SUPERTYPES;
+ case XIDE_CALL_JUMP:return XIDE_TYPE_JUMP;
+ default:return 0;
+ }
+}
 
 static int callsCurrent(xide_language_view* v)
 {
@@ -57,7 +87,12 @@ static void callRows(xide_language_view* v)
    nodes[i]=(xui_tree_view_node_t){.iId=(int)i+1,.iParent=parent,.iDepth=parent<0?0:1,.sText=labels[i],.bEnabled=1};
   }
  }
- if(!shown){nodes[0]=(xui_tree_view_node_t){.iId=0,.iParent=-1,.sText=r->kind?"正在查询…":"在 xlang 函数或调用处按 Ctrl+Shift+H。"};shown=1;}
+ if(!shown){
+  const char* text=r->kind ? "正在查询…" : list ? "没有直接关系。" :
+   r->typeMode ? "在 xlang 类型或表达式处按 Ctrl+Alt+H。" : "在 xlang 函数或调用处按 Ctrl+Shift+H。";
+  nodes[0]=(xui_tree_view_node_t){.iId=0,.iParent=-1,.sText=text};
+  shown=1;
+ }
  xuiTreeViewSetNodes(r->tree,nodes,(int)shown);
 }
 
@@ -87,10 +122,15 @@ static void callDiscard(xide_language_view* v,const char* message)
 }
 
 static void resetCalls(xide_language_view* v)
-{if(v && v->calls){callDiscard(v,"语言服务或分析配置已变化，请重新查询。");v->calls->supported=0;}}
+{if(v && v->calls){callDiscard(v,"语言服务或分析配置已变化，请重新查询。");v->calls->supported=v->calls->typesSupported=0;}}
 static int callsBusy(xide_language_view* v){return v && v->calls && (v->calls->kind || v->calls->depth);}
 static void callsCapabilities(xide_language_view* v,const xvalue* cap)
-{if(v->calls)v->calls->supported=v->nativeBackend && formatProvider(cap,"callHierarchyProvider");}
+{
+ if(v->calls){
+  v->calls->supported=v->nativeBackend && formatProvider(cap,"callHierarchyProvider");
+  v->calls->typesSupported=v->nativeBackend && formatProvider(cap,"typeHierarchyProvider");
+ }
+}
 
 static void destroyCalls(xide_language_view* v)
 {
@@ -103,12 +143,14 @@ static void destroyCalls(xide_language_view* v)
  free(r);v->calls=NULL;
 }
 
-int xideLanguageViewCanCalls(xide_app* app)
+static int canHierarchy(xide_app* app,int types)
 {
  xide_language_view* v=app?app->languageView:NULL;
  return v && v->calls && !v->busy && canSnapshot(app,app->activeDocument) && xideTaskViewCompiler(app) &&
-        (!v->initialized || (v->onDemandSupported && v->calls->supported));
+        (!v->initialized || (v->onDemandSupported && hierarchySupported(v->calls,types)));
 }
+int xideLanguageViewCanCalls(xide_app* app){return canHierarchy(app,0);}
+int xideLanguageViewCanTypes(xide_app* app){return canHierarchy(app,1);}
 
 static void callBegin(xide_language_view* v,int kind)
 {
@@ -117,23 +159,24 @@ static void callBegin(xide_language_view* v,int kind)
  r->deadline=GetTickCount64()+30000;
  if(kind!=XIDE_CALL_JUMP){r->visible=0;r->page=0;callRows(v);}
  callButtons(v);
- callMessage(v,kind==XIDE_CALL_JUMP?"正在核对跳转位置…":"正在查询调用层级…");
+ callMessage(v,kind==XIDE_CALL_JUMP?"正在核对跳转位置…":r->typeMode?"正在查询类型层级…":"正在查询调用层级…");
  xgeRenderRequestAfter(30.0f);
 }
 
-static int requestCalls(xide_app* app)
+static int requestHierarchy(xide_app* app,int types)
 {
- if(!xideLanguageViewCanCalls(app))return 0;
+ if(!canHierarchy(app,types))return 0;
  xide_language_view* v=app->languageView;
  struct xide_call_view* r=v->calls;
  xide_document* source=app->activeDocument;
  xui_code_selection_t selection={0};
  if(xuiCodeSelectionGetState(xuiCodeEditGetSelection(source->editor),&selection)!=XUI_OK ||
     !prepareSymbolsDocument(app,source) || xideWorkbenchRevealBottom(app,XIDE_CALLS)!=XUI_OK)return 0;
- callDiscard(v,"正在准备调用层级…");
+ callDiscard(v,"正在准备层级查询…");
+ callMode(r,types);
  if(!r->decoder)InterlockedExchangePointer((void* volatile*)&r->decoder,xideReferenceDecoderCreateWith(xideCallDecode,languageWake,app));
  if(!r->decoder || !navigationInputsCapture(app,r->inputs,&r->count)){
-  navigationInputsFree(r->inputs,&r->count);callMessage(v,"无法准备调用层级查询。");return 0;
+  navigationInputsFree(r->inputs,&r->count);callMessage(v,"无法准备层级查询。");return 0;
  }
  r->source=source;r->caret=selection.iCaretOffset;r->session=v->highlightSession;
  r->epoch=xideDocumentsSourceEpoch(&app->documents);
@@ -154,9 +197,13 @@ static int callSend(xide_language_view* v)
  xvalue* params=prepare ? queryParams(v,r->source,r->caret) : xrtValueObject();
  int okay=params && (prepare || (r->depth && xrtValueObjectSet(params,sv("item"),r->history[r->depth-1])));
  if(!okay || v->nextId==INT_MAX){xrtValueRelease(params);return 0;}
- const char* method=prepare?"textDocument/prepareCallHierarchy":r->kind==XIDE_CALL_INCOMING?"callHierarchy/incomingCalls":"callHierarchy/outgoingCalls";
+ const char* method;
+ if(r->typeMode)method=prepare ? "textDocument/prepareTypeHierarchy" :
+                               r->kind==XIDE_CALL_INCOMING ? "typeHierarchy/subtypes" : "typeHierarchy/supertypes";
+ else method=prepare ? "textDocument/prepareCallHierarchy" :
+                       r->kind==XIDE_CALL_INCOMING ? "callHierarchy/incomingCalls" : "callHierarchy/outgoingCalls";
  r->request=++v->nextId;
- if(!xideReferenceDecoderArmKind(r->decoder,r->token,r->request,r->kind)){xrtValueRelease(params);return 0;}
+ if(!xideReferenceDecoderArmKind(r->decoder,r->token,r->request,hierarchyDecodeKind(r,r->kind))){xrtValueRelease(params);return 0;}
  if(prepare)r->watch=xideFileSyncRevision(v->app);
  return sendMessage(v,method,params,r->request);
 }
@@ -205,10 +252,10 @@ static void pollCalls(xide_app* app)
  if(!r->visible && r->answer && xideReferenceDecoderRetire(r->decoder,r->answer))r->answer=NULL;
  if((r->kind || r->depth) && !callsCurrent(v)){callDiscard(v,"源码或工作空间已变化，请重新查询。");return;}
  if(!r->kind)return;
- if(GetTickCount64()>=r->deadline){callDiscard(v,"调用层级查询超时。");return;}
+ if(GetTickCount64()>=r->deadline){callDiscard(v,"层级查询超时。");return;}
  if(r->kind!=XIDE_CALL_JUMP && !r->request && v->initialized && !v->waitingInitialize && !v->syncMode && !v->receiptRequest){
-  if(!r->supported){callDiscard(v,"当前语言服务不支持调用层级。");return;}
-  if(referenceReady(v) && !callSend(v)){callDiscard(v,"无法发送调用层级查询。");return;}
+  if(!hierarchySupported(r,r->typeMode)){callDiscard(v,r->typeMode?"当前语言服务不支持类型层级。":"当前语言服务不支持调用层级。");return;}
+  if(referenceReady(v) && !callSend(v)){callDiscard(v,"无法发送层级查询。");return;}
  }
  if(r->retired || (r->kind!=XIDE_CALL_JUMP && r->answer))return;
  xide_reference_result* ready=xideReferenceDecoderTake(r->decoder);
@@ -217,12 +264,12 @@ static void pollCalls(xide_app* app)
  xide_call_result* result=ready->payload;
  const char* reason=boundedString(get(get(ready->message,"error"),"message"),512);
  if(!ready->valid || ready->token!=r->token){
-  callMessage(v,reason?reason:(kind==XIDE_CALL_JUMP?"源码与查询时不一致，未跳转。":"调用层级结果无效或过期。"));
+  callMessage(v,reason?reason:(kind==XIDE_CALL_JUMP?"源码与查询时不一致，未跳转。":"层级结果无效或过期。"));
   callRetire(r,ready);callRows(v);callButtons(v);return;
  }
  if(kind==XIDE_CALL_PREPARE){
   if(result && result->count){r->history[r->depth++]=xrtValueRetain((xvalue*)result->groups[0].item);callBegin(v,r->direction);}
-  else {callMessage(v,"当前位置没有可查询的具名函数。");callRows(v);callButtons(v);}
+  else {callMessage(v,r->typeMode?"当前位置没有可查询的类型。":"当前位置没有可查询的具名函数。");callRows(v);callButtons(v);}
   callRetire(r,ready);
  }else if(kind==XIDE_CALL_JUMP){
   if(!result || !callApplyJump(v,result))callMessage(v,"源码与查询时不一致，未跳转。");
@@ -233,7 +280,7 @@ static void pollCalls(xide_app* app)
   char summary[768];
   snprintf(summary,sizeof(summary),"%s  ·  %s %zu 项",
    boundedString(get(r->history[r->depth-1],"name"),512),
-   r->direction==XIDE_CALL_INCOMING?"调用者":"被调用者",result?result->count:0);
+   callDirection(r,r->direction),result?result->count:0);
   callMessage(v,summary);
  }
 }
@@ -265,7 +312,7 @@ static int callJump(xide_language_view* v,int declaration)
  int okay=consistent && job && item && range && xrtValueObjectSet(job,sv("item"),item) &&
           xrtValueObjectSet(job,sv("range"),range) &&
           (!binding || (binding->textValue && xrtValueObjectSet(job,sv("text"),binding->textValue))) &&
-          xideReferenceDecoderLocal(r->decoder,r->serial+1,XIDE_CALL_JUMP,job);
+          xideReferenceDecoderLocal(r->decoder,r->serial+1,hierarchyDecodeKind(r,XIDE_CALL_JUMP),job);
  if(!okay){xrtValueRelease(job);return 0;}
  callBegin(v,XIDE_CALL_JUMP);
  return 1;
@@ -278,7 +325,7 @@ static int callEvent(xui_widget widget,const xui_event_t* event,void* user)
  struct xide_call_view* r=v->calls;
  if(event->iPhase==XUI_EVENT_PHASE_TARGET){
   if(event->iType==XUI_EVENT_KEY_DOWN && event->iKey==XUI_KEY_ESCAPE && r->kind){
-   callDiscard(v,"调用层级查询已取消。");return XUI_EVENT_DISPATCH_STOP;
+   callDiscard(v,"层级查询已取消。");return XUI_EVENT_DISPATCH_STOP;
   }
   if(!r->kind && r->depth && callsCurrent(v) &&
      (event->iType==XUI_EVENT_POINTER_DOUBLE_CLICK || (event->iType==XUI_EVENT_KEY_DOWN && event->iKey==XUI_KEY_ENTER))){
@@ -299,7 +346,7 @@ static void callClicked(xui_widget widget,void* user)
  xide_app* app=user;
  xide_language_view* v=app->languageView;
  struct xide_call_view* r=v->calls;
- if(widget==r->cancel){callDiscard(v,"调用层级查询已取消。");return;}
+ if(widget==r->cancel){callDiscard(v,"层级查询已取消。");return;}
  if(r->kind || !r->depth || !callsCurrent(v))return;
  if(widget==r->jump){if(!callJump(v,1))callMessage(v,"无法核对所选声明。");}
  else if(widget==r->back && r->depth>1){xrtValueRelease(r->history[--r->depth]);callBegin(v,r->direction);}

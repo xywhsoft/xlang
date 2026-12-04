@@ -3,7 +3,7 @@
 #undef main
 #undef CHECK
 
-typedef struct calls_fixture {const char *directory,*compiler;HDESK desktop;int started,failed,checks,manual,legacy;} calls_fixture;
+typedef struct calls_fixture {const char *directory,*compiler;HDESK desktop;int started,failed,checks,manual,legacy,types;} calls_fixture;
 #define CHECK(v) do{++f->checks;if(!(v)){fprintf(stderr,"call_hierarchy_view_test:%d:%s; %s; %s; %s\n",__LINE__,#v, \
  error.message,xideLanguageViewMessage(&app),app.languageView && app.languageView->calls?xuiLabelGetText(app.languageView->calls->status):""); \
  f->failed=1;goto cleanup;}}while(0)
@@ -73,7 +73,8 @@ static int showCalls(void* user)
  CHECK(startCalls(&app,mainDoc) && waitCalls(&app));
  if(f->legacy){
   CHECK(app.languageView->initialized && !r->supported && !r->depth && !callList(r) &&
-        !xideActionQuery(&app,XIDE_ACTION_CALL_HIERARCHY).enabled);
+         !xideActionQuery(&app,XIDE_ACTION_CALL_HIERARCHY).enabled &&
+        !xideActionQuery(&app,XIDE_ACTION_TYPE_HIERARCHY).enabled);
   goto verified;
  }
  CHECK(r->supported && anchorName(r) && !strcmp(anchorName(r),"compute") && r->direction==XIDE_CALL_INCOMING &&
@@ -159,6 +160,93 @@ cleanup:
  return XGE_OK;
 }
 
+
+static int startTypes(xide_app* app,xide_document* document)
+{return gotoSymbol(app,document,"target=") && key(app,'H',XUI_MOD_CTRL|XUI_MOD_ALT);}
+
+static int showTypes(void* user)
+{
+ calls_fixture* f=user;
+ if(f->started)return XGE_OK;
+ f->started=1;
+ xide_app app={.hidden=1,.noSession=1,.compilerPath=f->compiler,.disableAutomaticDiagnostics=f->manual};
+ xide_model_error error={0};
+ int began=0;
+ char *entry=NULL,*member=NULL,*library=NULL,*manifest=NULL,*image=NULL,*c=NULL;
+ const char* body="import shared\nfunc main(...) as int\n auto target=shared.类😀()\n return 0\nend\n";
+ const char* children="import shared\nclass Child extends shared.类😀\nend\nclass Grandchild extends Child\nend\n";
+ const char* lib="\xef\xbb\xbf" "export class 根😀\r\nend\r\nexport class 类😀 extends 根😀\r\nend\r\n";
+ const char* shifted="\xef\xbb\xbf" "// source changed\r\nexport class 根😀\r\nend\r\nexport class 类😀 extends 根😀\r\nend\r\n";
+ entry=xidePathResolve(f->directory,"层级😀.xl");member=xidePathResolve(f->directory,"member.xl");
+ library=xidePathResolve(f->directory,"shared.xl");manifest=xidePathResolve(f->directory,"types.xlp");
+ image=xidePathResolve(f->directory,"type-hierarchy.png");c=xidePathResolve(f->directory,"source.c");
+ CHECK(entry && member && library && manifest && image && c);
+ CHECK(writeText(entry,body) && writeText(member,children) && writeText(library,lib) &&
+       writeText(c,"int main(void){return 0;}\n"));
+ CHECK(writeText(manifest,"{\"format\":\"xlang-project-1\",\"entry\":\"层级😀.xl\","
+       "\"ide\":{\"files\":[{\"id\":\"member\",\"path\":\"member.xl\"},"
+       "{\"id\":\"shared\",\"path\":\"shared.xl\"}]}}"));
+ CHECK(xideAppCreate(&app)==XUI_OK && xgeBegin()==XGE_OK);
+ began=1;
+ CHECK(xideWorkspaceCreate(&app.workspaceModel,"类型层级验证",&error) &&
+       xideWorkspaceAddProject(&app.workspaceModel,manifest,NULL,&error) && xideWorkspaceViewRefresh(&app)==XUI_OK &&
+       xideWorkspaceViewSelectProject(&app,app.workspaceModel.projects[0].id));
+ CHECK(xideEditorOpen(&app,entry,&error) && pump(&app));
+ xide_document* mainDoc=app.activeDocument;
+ struct xide_call_view* r=app.languageView->calls;
+ CHECK(startTypes(&app,mainDoc) && waitCalls(&app));
+ CHECK(r->typesSupported && r->typeMode && anchorName(r) && !strcmp(anchorName(r),"类😀") &&
+       r->direction==XIDE_CALL_INCOMING && callList(r) && callList(r)->count==1 && callList(r)->rows==1);
+ CHECK(xideActionQuery(&app,XIDE_ACTION_TYPE_HIERARCHY).enabled &&
+       callGroupRow(r,member)==0 && !xideDocumentsFind(&app.documents,member));
+ xui_dock_window_info_t dock={.iSize=sizeof(dock)};
+ CHECK(xuiDockPanelGetWindowInfo(app.dock,app.windows[XIDE_CALLS],&dock)==XUI_OK &&
+       dock.iRegion==XUI_DOCK_PANEL_REGION_DOCUMENT && dock.iPane==app.helpPane && capture(&app,image));
+ CHECK(selectCallRow(&app,0) && key(&app,XUI_KEY_ENTER,0) && waitCalls(&app) &&
+       r->depth==2 && !strcmp(anchorName(r),"Child") && callList(r) && callList(r)->rows==1);
+ CHECK(selectCallRow(&app,0) && key(&app,XUI_KEY_ENTER,0) && waitCalls(&app) &&
+       r->depth==3 && !strcmp(anchorName(r),"Grandchild") && callList(r) && !callList(r)->rows);
+ CHECK(click(&app,r->outgoing) && waitCalls(&app) && callList(r) && callGroupRow(r,member)==0);
+ CHECK(click(&app,r->back) && waitCalls(&app) && r->depth==2 &&
+       !strcmp(anchorName(r),"Child") && callGroupRow(r,library)==0);
+ CHECK(click(&app,r->back) && waitCalls(&app) && r->depth==1 &&
+       !strcmp(anchorName(r),"类😀") && callGroupRow(r,library)==0);
+
+ uint64_t diskRevision=xideFileSyncRevision(&app);
+ CHECK(selectCallRow(&app,0) && writeText(library,shifted) && click(&app,r->jump) && waitCalls(&app) &&
+       !xideDocumentsFind(&app.documents,library) && app.activeDocument==mainDoc && waitDiskChange(&app,diskRevision));
+ CHECK(startTypes(&app,mainDoc) && waitCalls(&app) && r->depth==1 && click(&app,r->outgoing) && waitCalls(&app) &&
+       selectCallRow(&app,0) && click(&app,r->jump) && waitCalls(&app) && app.activeDocument!=mainDoc &&
+       xidePathLexicalEqual(app.activeDocument->path,library) && !r->depth);
+ xui_code_selection_t caret={0};
+ CHECK(xuiCodeSelectionGetState(xuiCodeEditGetSelection(app.activeDocument->editor),&caret)==XUI_OK &&
+       abs(caret.iCaretOffset-caret.iAnchorOffset)==(int)strlen("根😀") &&
+       xuiGetFocusWidget(app.context)==app.activeDocument->editor);
+
+ /* Re-selecting an already open type declaration preserves the hierarchy
+    and automatically exposes an input edit as an expired result. */
+ CHECK(startTypes(&app,mainDoc) && waitCalls(&app) && click(&app,r->outgoing) && waitCalls(&app) &&
+       selectCallRow(&app,0) && click(&app,r->jump) && waitCalls(&app) && r->depth==1);
+ xui_code_document_t* source=xuiCodeEditGetDocument(mainDoc->editor);
+ CHECK(startTypes(&app,mainDoc) && callsBusy(app.languageView) &&
+       xuiCodeDocumentInsert(source,0,"// edit while hierarchy pending\n")==XUI_OK &&
+       pump(&app) && waitCalls(&app) && !r->depth && !callList(r));
+ CHECK(startTypes(&app,mainDoc) && callsBusy(app.languageView) &&
+       xuiSetFocusWidget(app.context,r->tree)==XUI_OK && key(&app,XUI_KEY_ESCAPE,0) && waitCalls(&app) && !r->depth);
+ CHECK(xideEditorOpen(&app,c,&error) && !xideActionQuery(&app,XIDE_ACTION_TYPE_HIERARCHY).enabled);
+
+ xide_text_file original={0};
+ CHECK(xideTextFileRead(entry,&original,&error) && original.rawLength==strlen(body) && !memcmp(original.raw,body,original.rawLength));
+ xideTextFileClear(&original);
+ printf("call_hierarchy_view_test passed: %d checks; type hierarchy, %s language service.\n",f->checks,f->manual?"on-demand":"automatic");
+cleanup:
+ if(began)xgeEnd();
+ xideAppDestroy(&app);
+ free(entry);free(member);free(library);free(manifest);free(image);free(c);
+ xgeQuit();
+ return XGE_OK;
+}
+
 static DWORD WINAPI callsWorker(void* user)
 {
  calls_fixture* f=user;
@@ -166,7 +254,7 @@ static DWORD WINAPI callsWorker(void* user)
  xge_desc_t desc={.iWidth=1280,.iHeight=800,.sTitle="IDE call hierarchy",
    .iFlags=XGE_INIT_WINDOW|XGE_INIT_HIGHDPI,.iRunMode=XGE_RUN_GAME_LOOP};
  int status=xgeInit(&desc);
- if(status==XGE_OK)status=xgeRun(showCalls,f);
+ if(status==XGE_OK)status=xgeRun(f->types?showTypes:showCalls,f);
  xgeUnit();
  return status!=XGE_OK || !f->started || f->failed;
 }
@@ -175,8 +263,10 @@ int main(int argc,char** argv)
 {
  if((argc!=3 && argc!=4) || !xrtDirCreateAll(argv[1]))return 2;
  calls_fixture f={.directory=argv[1],.compiler=argv[2],
-   .manual=argc==4 && !strcmp(argv[3],"--manual"),.legacy=argc==4 && !strcmp(argv[3],"--legacy")};
- if(argc==4 && !f.manual && !f.legacy)return 2;
+   .manual=argc==4 && (!strcmp(argv[3],"--manual") || !strcmp(argv[3],"--types-manual")),
+   .legacy=argc==4 && !strcmp(argv[3],"--legacy"),
+   .types=argc==4 && (!strcmp(argv[3],"--types") || !strcmp(argv[3],"--types-manual"))};
+ if(argc==4 && !f.manual && !f.legacy && !f.types)return 2;
  wchar_t name[96];swprintf(name,96,L"XlangCalls-%lu",GetCurrentProcessId());
  f.desktop=CreateDesktopW(name,NULL,NULL,0,DESKTOP_CREATEWINDOW|DESKTOP_READOBJECTS|DESKTOP_WRITEOBJECTS|DESKTOP_ENUMERATE,NULL);
  if(!f.desktop)return 1;

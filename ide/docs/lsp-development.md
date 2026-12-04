@@ -8,7 +8,9 @@ Windows 和 Linux 各通过 94 项原生断言，覆盖直接关系、重复协�
 
 语言服务通过标准 `textDocument/prepareTypeHierarchy`、`typeHierarchy/subtypes` 和 `typeHierarchy/supertypes` 接入工作区分析队列。展开会汇总当前配置的工程和独立文件，在后台合并同一声明、编码结果，并在交付前复核输入。文档、磁盘、工作区配置发生变化时，旧项或未完成请求会按现有守卫失效。类型缓存只保留图和源码摘要。
 
-两平台各通过 13 项类型层级协议场景和 52 组原有协议回归。24 个源文件、768 个直接子类型的样例在 12 次热查询中复用全部类型图，改动一个文件后只重建了一个成员。Windows 配套 IDE 通过 17 项现有界面联调。类型层级的 IDE 入口与随包性能验收仍待完成。[服务接入验收](../../dev/release-materials/provenance/lsp-type-hierarchy-service-20261204.json)
+两平台各通过 13 项类型层级协议场景和 52 组原有协议回归。24 个源文件、768 个直接子类型的样例在 12 次热查询中复用全部类型图，改动一个文件后只重建了一个成员。Windows 配套 IDE 通过 17 项现有界面联调。本阶段完成了语言服务的接入。[服务接入验收](../../dev/release-materials/provenance/lsp-type-hierarchy-service-20261204.json)
+
+Windows IDE 在“编辑 → 查看类型层级”提供入口，快捷键为 Ctrl+Alt+H。底部“层级”面板显示直接父类型或子类型，支持逐级展开、返回和转到声明。跳转根据当前打开的缓冲区或磁盘内容校验源码摘要，外部改动和输入版本变更会撤销旧结果。自动分析和按需分析各通过 23 项界面断言。配套候选通过 19 项 IDE 联调，并完成 1,440 次功能矩阵请求。候选输入中的 typeHierarchyGuiRequired 会要求同时提供两种分析模式的 IDE 日志和类型层级协议结果。随包性能验收继续进行。[IDE 接入验收](../../dev/release-materials/provenance/lsp-type-hierarchy-ide-20261204.json)
 
 ## 别名遍历开销与边界诊断
 

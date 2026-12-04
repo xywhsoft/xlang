@@ -137,7 +137,7 @@ void xideLanguageViewDocumentChanged(xide_app* app,xide_document* d)
  inlaysDocumentChanged(app?app->languageView:NULL,d);
  if(app&&app->languageView&&d)xideEditRequestInvalidate(app->languageView->editRequest,XIDE_EDIT_REQUEST_DOCUMENT);
  if(app && d && callsBusy(app->languageView) && !callsCurrent(app->languageView))
-  callDiscard(app->languageView,"源码已变化，请重新查询调用层级。");
+  callDiscard(app->languageView,"源码已变化，请重新查询层级。");
  if(app && app->languageView && (app->languageView->sourceToken || app->languageView->sourceDrain)){sourceChanged(app->languageView,0);return;}
  xide_language_view* v=app?app->languageView:NULL;struct xide_color_view* c=v?v->colors:NULL;if(!c || !d)return;
  if(!namedXlang(d) && c->applied.document!=d && c->wanted.document!=d)return;

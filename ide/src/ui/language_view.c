@@ -232,7 +232,7 @@ static void referencesCapabilities(xide_language_view* v,const xvalue* cap);
 static int referenceReceiverInstall(xide_language_view* v);
 static int takeReferences(xide_language_view* v,xvalue* message);
 static int createCalls(xide_app*);
-static int requestCalls(xide_app*);
+static int requestHierarchy(xide_app*,int types);
 static void pollCalls(xide_app*);
 static void resetCalls(xide_language_view*);
 static void destroyCalls(xide_language_view*);
@@ -431,7 +431,7 @@ static int connectClientPath(xide_app* app,const char* path)
   int symbolReady=td && symbols && put(symbols,"hierarchicalDocumentSymbolSupport",xrtValueBool(true));
   if(symbolReady){symbolReady=put(td,"documentSymbol",symbols);symbols=NULL;}
   if(symbolReady && v->renamePrepare){xvalue* rename=xrtValueObject();symbolReady=rename && put(rename,"prepareSupport",xrtValueBool(true));if(symbolReady){symbolReady=put(td,"rename",rename);rename=NULL;}xrtValueRelease(rename);}
-  if(!symbolReady || !colorsAdvertise(v,td) || !inlaysAdvertise(td) || !quickFixAdvertise(capabilities,td) || !put(td,"callHierarchy",xrtValueObject())){xrtValueRelease(td);xrtValueRelease(symbols);xrtValueRelease(p);xrtValueRelease(options);xrtValueRelease(capabilities);xrtValueRelease(experimental);reset(app);free(directory);return 0;}
+  if(!symbolReady || !colorsAdvertise(v,td) || !inlaysAdvertise(td) || !quickFixAdvertise(capabilities,td) || !put(td,"callHierarchy",xrtValueObject()) || !put(td,"typeHierarchy",xrtValueObject())){xrtValueRelease(td);xrtValueRelease(symbols);xrtValueRelease(p);xrtValueRelease(options);xrtValueRelease(capabilities);xrtValueRelease(experimental);reset(app);free(directory);return 0;}
   if(v->autoView && !app->disableAutomaticDiagnostics) {
    xvalue* diagnostics=xrtValueObject();put(diagnostics,"versionSupport",xrtValueBool(true));put(td,"publishDiagnostics",diagnostics);
    put(experimental,"diagnosticInputProof",xrtValueBool(true));put(experimental,"diagnosticDependencyProof",xrtValueBool(true));put(experimental,"diagnosticOverlayProof",xrtValueBool(true));
@@ -657,7 +657,8 @@ int xideLanguageViewAction(xide_app* app,int action)
 {
  if(app && app->languageView && (app->languageView->sourceToken || app->languageView->sourceDrain))return 0;
  if(action==XIDE_ACTION_FIND_REFERENCES || action==XIDE_ACTION_IMPLEMENTATION)return requestLocations(app,action==XIDE_ACTION_IMPLEMENTATION);
- if(action==XIDE_ACTION_CALL_HIERARCHY)return requestCalls(app);
+ if(action==XIDE_ACTION_CALL_HIERARCHY || action==XIDE_ACTION_TYPE_HIERARCHY)
+  return requestHierarchy(app,action==XIDE_ACTION_TYPE_HIERARCHY);
  if(action==XIDE_ACTION_WORKSPACE_SYMBOLS)return xideLanguageViewWorkspaceSymbolsOpen(app);
 
 #if XIDE_ENABLE_C_LSP
@@ -674,7 +675,7 @@ int xideLanguageViewAction(xide_app* app,int action)
  if(action==XIDE_ACTION_DEFINITION || action==XIDE_ACTION_TYPE_DEFINITION) return requestDefinition(app,action==XIDE_ACTION_TYPE_DEFINITION);
  if(action==XIDE_ACTION_CHECK_CURRENT) { if(app->languageView) app->languageView->retryInputs=app->languageView->retryFailures=0; return checkMode(app,1,app->activeDocument); }
  if(action==XIDE_ACTION_CHECK_SAVED) return check(app);
- if(action==XIDE_ACTION_CANCEL_CHECK && app->languageView) { xide_language_view* v=app->languageView; if(symbolPreparing(v)){symbolCancel(app,0);return 1;}resetWorkspaceSearch(v);cancelReferences(v);callDiscard(v,"调用层级查询已取消。"); v->pendingSave=NULL; v->automatic=0; v->recheckAt=v->semanticRefreshAt=v->preemptDeadline=0;
+ if(action==XIDE_ACTION_CANCEL_CHECK && app->languageView) { xide_language_view* v=app->languageView; if(symbolPreparing(v)){symbolCancel(app,0);return 1;}resetWorkspaceSearch(v);cancelReferences(v);callDiscard(v,"层级查询已取消。"); v->pendingSave=NULL; v->automatic=0; v->recheckAt=v->semanticRefreshAt=v->preemptDeadline=0;
   if(v->autoEnabled) {automaticPause(v);reset(app);snprintf(v->message,sizeof(v->message),"已暂停 xlang 自动检查；修改源码或再次查询可恢复。");return 1;}
   suppressHighlights(v);
   if(v->checkRetryAt) { v->checkRetryAt=0; v->busy=0; }

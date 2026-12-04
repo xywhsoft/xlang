@@ -29,17 +29,19 @@ PROTOCOL_SUITES = tuple((
 DECODER_BUILD = 'semantic_color_result_test-build'
 
 
-def paired_suites(selection_required):
-    return (*PROTOCOL_SUITES, 'selection') if selection_required else PROTOCOL_SUITES
+def paired_suites(selection_required, type_hierarchy_required=False):
+    suites = (*PROTOCOL_SUITES, 'selection') if selection_required else PROTOCOL_SUITES
+    return (*suites, 'type_hierarchy') if type_hierarchy_required else suites
 
 
-def check_protocol_runs(protocol, receipt, input_digest, baseline, sdk_digest, *, selection_required=False):
+def check_protocol_runs(protocol, receipt, input_digest, baseline, sdk_digest, *,
+                        selection_required=False, type_hierarchy_required=False):
     require(protocol['inputReportSha256'] == input_digest and
             protocol['liveReleaseBefore'] == baseline and
             all(protocol['liveReleaseAfter'].get(name) == baseline[name] for name in ANALYSIS_BASELINE_FILES),
             'The stdio run belongs to a different candidate input or installed runtime.')
     suites = protocol['suites']
-    require(tuple(row['name'] for row in suites) == (DECODER_BUILD, *paired_suites(selection_required)),
+    require(tuple(row['name'] for row in suites) == (DECODER_BUILD, *paired_suites(selection_required, type_hierarchy_required)),
             'The paired protocol suite is incomplete or out of order.')
     decoder = receipt.parent / 'decoder'
     require(sha(decoder / 'semantic_color_result_test.exe') == protocol['decoderSha256'] and
@@ -100,7 +102,8 @@ def run(args):
         receipt['decoderSha256'] = sha(decoder)
         programs = dict(server=dict(path=candidate / 'xlang-ls.exe', sha256=receipt['serverSha256']))
         with runtime_programs(programs, runtime) as active:
-            for name in paired_suites(frozen / 'src/ui/language_selection.inc' in inputs):
+            for name in paired_suites(frozen / 'src/ui/language_selection.inc' in inputs,
+                                      report.get('typeHierarchyGuiRequired', False)):
                 script = Path(__file__).with_name(f'check_lsp_{name}.py')
                 command = [sys.executable, '-X', 'utf8', '-B', script,
                            '--server', active['server']['path'], '--output', output / name]

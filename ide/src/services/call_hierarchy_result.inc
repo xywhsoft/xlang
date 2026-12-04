@@ -1,5 +1,6 @@
 #include "services/call_hierarchy_result.h"
 #include "platform/file_io.h"
+#include "services/semantic_hierarchy.h"
 
 #define CALL_SOURCE_BYTES (8u*1024u*1024u)
 
@@ -14,16 +15,20 @@ static int callRange(const xvalue* value,xide_lsp_position* start,xide_lsp_posit
  return position(field(value,"start"),start) && position(field(value,"end"),end) && callPositionOrder(*start,*end)<0;
 }
 
-static int callToken(const xvalue* item,unsigned char digest[32])
+static int callToken(const xvalue* item,int types,unsigned char digest[32],int* utf16Prefix)
 {
  const xvalue* data=field(item,"data");
  const char* hash=string(field(data,"sha256"),64);
  const char* uri=string(field(data,"origin"),262144);
  int schema,prefix,start,end;
  size_t written=0;
- return uri && hash && strlen(hash)==64 && xrtHexDecode(xrtStrView(hash),digest,32,&written,0) && written==32 &&
-        integer(field(data,"schema"),&schema) && schema==1 && integer(field(data,"prefix"),&prefix) && !prefix &&
-        integer(field(data,"start"),&start) && integer(field(data,"end"),&end) && end>start && (unsigned)end<=CALL_SOURCE_BYTES;
+ if(!uri || !hash || strlen(hash)!=64 || !xrtHexDecode(xrtStrView(hash),digest,32,&written,0) || written!=32 ||
+    !integer(field(data,"schema"),&schema) || schema!=(types ? XIDE_HIERARCHY_TYPE : XIDE_HIERARCHY_CALL) ||
+    !integer(field(data,"prefix"),&prefix) || (prefix!=0 && (prefix!=1 || !types)) ||
+    !integer(field(data,"start"),&start) || !integer(field(data,"end"),&end) ||
+    end<=start || (unsigned)end>CALL_SOURCE_BYTES)return 0;
+ if(utf16Prefix)*utf16Prefix=prefix;
+ return 1;
 }
 
 static void callRelease(void* data)
@@ -33,15 +38,16 @@ static void callRelease(void* data)
  xrtFree(result->groups);xideTextFileClear(&result->snapshot);xrtFree(result);
 }
 
-static int callGroup(xide_call_group* group,const xvalue* item,const xvalue* sites,size_t* bytes)
+static int callGroup(xide_call_group* group,const xvalue* item,const xvalue* sites,int types,size_t* bytes)
 {
  const char* name=string(field(item,"name"),512);
  const char* uri=string(field(item,"uri"),262144);
  xide_lsp_position start={0},end={0},selection={0},tail={0};
  unsigned char hash[32];
  int kind;
- if(!name || !xrtUtf8Valid(xrtStrView(name),NULL) || !uri || !integer(field(item,"kind"),&kind) || (kind!=6 && kind!=12) ||
-    !callToken(item,hash) || !callRange(field(item,"range"),&start,&end) ||
+ if(!name || !xrtUtf8Valid(xrtStrView(name),NULL) || !uri || !integer(field(item,"kind"),&kind) ||
+    (types ? (kind!=5 && kind!=10 && kind!=11 && kind!=23) : (kind!=6 && kind!=12)) ||
+    !callToken(item,types,hash,NULL) || !callRange(field(item,"range"),&start,&end) ||
     !callRange(field(item,"selectionRange"),&selection,&tail) || callPositionOrder(start,selection)>0 || callPositionOrder(tail,end)>0)
   return 0;
  group->path=xideLspUriToPath(uri,NULL);
@@ -96,18 +102,21 @@ static int callReadSource(const char* path,const unsigned char digest[32],xide_c
  return okay;
 }
 
-static int callVerify(xide_call_result* result,const xvalue* job,int (*stop)(void*),void* user)
+static int callVerify(xide_call_result* result,const xvalue* job,int types,int (*stop)(void*),void* user)
 {
  unsigned char digest[32],hash[32];
  const xvalue* item=field(job,"item");
  const xvalue* text=field(job,"text");
  xstrview overlay={0};
  xide_lsp_position at[2]={{0}};
- if(!callToken(item,digest) || !callRange(field(job,"range"),at,at+1) || (stop && stop(user)))return 0;
+ int prefix;
+ if(!callToken(item,types,digest,&prefix) || !callRange(field(job,"range"),at,at+1) || (stop && stop(user)))return 0;
  if(text){
-  if(!xrtValueGetString(text,&overlay) || overlay.Size>CALL_SOURCE_BYTES ||
-     !xrtSha256(overlay.Data,overlay.Size,hash) || memcmp(hash,digest,32))return 0;
- }else if(!callReadSource(result->groups[0].path,digest,result,stop,user))return 0;
+  if(!xrtValueGetString(text,&overlay) || overlay.Size>CALL_SOURCE_BYTES+3u)return 0;
+  size_t skip=types && overlay.Size>=3 && !memcmp(overlay.Data,"\xef\xbb\xbf",3) ? 3u : 0u;
+  if(prefix!=(skip!=0) || overlay.Size-skip>CALL_SOURCE_BYTES ||
+     !xrtSha256(overlay.Data+skip,overlay.Size-skip,hash) || memcmp(hash,digest,32))return 0;
+ }else if(prefix || !callReadSource(result->groups[0].path,digest,result,stop,user))return 0;
  if((stop && stop(user)) || !xideLspPositionsToOffsets(text?overlay.Data:result->snapshot.text,at,2) ||
     at[1].offset<=at[0].offset)return 0;
  result->start=at[0];result->end=at[1];
@@ -118,7 +127,10 @@ void xideCallDecode(xide_reference_result* out,int kind,int (*stop)(void*),void*
 {
  const xvalue* value=field(out->message,"result");
  int id;
- int jump=kind==XIDE_CALL_JUMP,prepare=kind==XIDE_CALL_PREPARE;
+ if(kind<XIDE_CALL_PREPARE || kind>XIDE_TYPE_JUMP)return;
+ const int types=kind>=XIDE_TYPE_PREPARE;
+ const int jump=kind==XIDE_CALL_JUMP || kind==XIDE_TYPE_JUMP;
+ const int prepare=kind==XIDE_CALL_PREPARE || kind==XIDE_TYPE_PREPARE;
  const char* rpc=string(field(out->message,"jsonrpc"),16);
  if(!jump && (!rpc || strcmp(rpc,"2.0") || field(out->message,"method") ||
               !integer(field(out->message,"id"),&id) || !id || field(out->message,"error")))return;
@@ -134,19 +146,20 @@ void xideCallDecode(xide_reference_result* out,int kind,int (*stop)(void*),void*
  for(size_t i=0;i<count;++i){
   if(stop && stop(user))return;
   const xvalue* row=xrtValueArrayGet(value,i);
-  const xvalue* item=jump?field(out->message,"item"):prepare?row:field(row,kind==XIDE_CALL_INCOMING?"from":"to");
-  const xvalue* sites=jump||prepare?NULL:field(row,"fromRanges");
+  const int hasSites=!jump && !prepare && !types;
+  const xvalue* item=jump?field(out->message,"item"):hasSites?field(row,kind==XIDE_CALL_INCOMING?"from":"to"):row;
+  const xvalue* sites=hasSites ? field(row,"fromRanges") : NULL;
   size_t n=xrtValueCount(sites);
-  if(!jump && !prepare && (xrtValueType(sites)!=XVALUE_ARRAY || !n || n>=ROW_LIMIT))return;
+  if(hasSites && (xrtValueType(sites)!=XVALUE_ARRAY || !n || n>=ROW_LIMIT))return;
   xide_call_group* group=result->groups+i;result->count=i+1;
-  if(!callGroup(group,item,sites,&bytes) || n+1>ROW_LIMIT-result->rows)return;
+  if(!callGroup(group,item,sites,types,&bytes) || n+1>ROW_LIMIT-result->rows)return;
   group->first=result->rows;result->rows+=n+1;
   for(size_t j=0;j<n;++j){
    xide_lsp_position at[2]={{0}};
    if((stop && stop(user)) || !callRange(xrtValueArrayGet(sites,j),at,at+1))return;
   }
  }
- out->valid=jump ? callVerify(result,out->message,stop,user) : (!stop || !stop(user));
+ out->valid=jump ? callVerify(result,out->message,types,stop,user) : (!stop || !stop(user));
 }
 
 const xide_call_group* xideCallResultRow(const xide_call_result* result,size_t row,size_t* site)

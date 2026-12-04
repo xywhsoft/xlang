@@ -27,6 +27,7 @@ int xideLanguageViewQuickFixAction(xide_app* app,int action);
 int xideLanguageViewCanFindReferences(xide_app* app);
 int xideLanguageViewCanFindImplementation(xide_app* app);
 int xideLanguageViewCanCalls(xide_app* app);
+int xideLanguageViewCanTypes(xide_app* app);
 size_t xideLanguageViewReferenceCount(xide_app* app);
 int xideLanguageViewCanSearchWorkspace(xide_app* app);
 int xideLanguageViewWorkspaceSymbolsOpen(xide_app* app);

@@ -55,6 +55,8 @@ def run(args):
     require((frozen / 'src/ui/language_view.c') in inputs, 'Use the IDE source tree bound by the build receipt.')
     require(all(sha(path) == expected for path, expected in inputs.items()), 'GUI build inputs changed.')
     fixtures = dict(FIXTURES)
+    if report.get('typeHierarchyGuiRequired'):
+        fixtures['call_hierarchy_view_test'] += ('--types', '--types-manual')
     if INLAY_FLAG in meta['flags']:
         fixtures['inlay_view_test'] = ('',)
     if frozen / 'src/ui/language_selection.inc' in inputs:

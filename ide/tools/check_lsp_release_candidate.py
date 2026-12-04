@@ -78,9 +78,11 @@ def check_correctness(report, candidate_directory):
     require(protocol['status'] == 'passed' and protocol['serverSha256'] == candidate['xlang-ls.exe'] and
             protocol['passed'] == len(protocol['suites']), 'Protocol acceptance belongs to a different server or failed.')
     protocol_count = check_runs(protocol['suites'], 'name', report['protocolGroups'])
-    if selection_required or 'inputReportSha256' in protocol:
+    type_hierarchy_required = report.get('typeHierarchyGuiRequired', False)
+    if selection_required or type_hierarchy_required or 'inputReportSha256' in protocol:
         check_protocol_runs(protocol, Path(protocol_ref['path']), report['matrixInput']['sha256'], baseline,
-                            candidate['xlang_ide_xge.dll'], selection_required=selection_required)
+                            candidate['xlang_ide_xge.dll'], selection_required=selection_required,
+                            type_hierarchy_required=type_hierarchy_required)
     require(gui_count >= 11 and protocol_count >= 46, 'Incomplete paired IDE or protocol coverage.')
 
     if selection_required:
@@ -123,6 +125,20 @@ def check_correctness(report, candidate_directory):
                     f'{name} did not reach native acceptance.')
         require(sha(gui_dir / 'signature-frame.xl') == gui.get('signatureFrameSourceSha256'),
                 'The signature frame input changed after validation.')
+
+    if type_hierarchy_required:
+        require(gui.get('inputReportSha256') == report['matrixInput']['sha256'] and
+                any(row['label'] == 'call_hierarchy_view_test-build' for row in gui['runs']),
+                'The candidate requires the native hierarchy fixture for its paired GUI.')
+        for name, mode in (('call_hierarchy_view_test-types', b'automatic language service'),
+                           ('call_hierarchy_view_test-types-manual', b'on-demand language service')):
+            run = next((row for row in gui['runs'] if row['label'] == name), None)
+            log = Path(gui_ref['path']).parent / (name + '.log')
+            require(run is not None and sha(log) == run['logSha256'],
+                    f'{name} did not reach native acceptance.')
+            output = log.read_bytes()
+            require(b'call_hierarchy_view_test passed:' in output and b'type hierarchy,' in output and mode in output,
+                    f'{name} did not reach native acceptance.')
 
     workspace_entry = report['largeWorkspace']
     workspace, workspace_ref = reported_record(workspace_entry['result'])

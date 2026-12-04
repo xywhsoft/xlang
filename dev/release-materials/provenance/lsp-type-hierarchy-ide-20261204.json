@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "correctness-passed-performance-pending",
+  "scope": "IDE type hierarchy and paired Windows release-candidate correctness",
+  "platform": "win_x64",
+  "installedServerVersion": "0.137",
+  "candidateServerVersion": "0.137",
+  "candidate": {
+    "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "f3dac9285bf85c116e8380be1f51d4913b658489f0da8e2badb63747cfbb3821",
+    "gui-candidate-build-inputs.json": "96a99e922ec516c7f033af82e6ffe75a9042b1a874acd53bb2a330f4a6a32705"
+  },
+  "productionBuild": {
+    "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/build-result.json",
+    "sha256": "44767d0a2bab6bdf3e57cf3a310023a93e6186bda39e0b86e462b4a4dbcc1928",
+    "bytes": 394630
+  },
+  "fullIdeTranslationUnits": 208,
+  "pairInput": {
+    "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/pair-input.json",
+    "sha256": "2f49285554fd950a4847ea6c1ef44194e990728637e9dcd3d4cc6ac7466631ee",
+    "bytes": 1302
+  },
+  "gui": {
+    "checks": 19,
+    "automaticTypeHierarchyAssertions": 23,
+    "onDemandTypeHierarchyAssertions": 23,
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/native-gui-retry/result.json",
+      "sha256": "751b1ba148ce633c430b45ee19e33d04f5d649ec77ae4cc7574ae159c8578f0f",
+      "bytes": 322057
+    },
+    "automaticLog": {
+      "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/native-gui-retry/call_hierarchy_view_test-types.log",
+      "sha256": "aa7994cc0b1cbe9e0cb37c59263747a9cfa9acb43bbc92aaf3d12cd64d83d1cf",
+      "bytes": 89
+    },
+    "onDemandLog": {
+      "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/native-gui-retry/call_hierarchy_view_test-types-manual.log",
+      "sha256": "d3d06d2b6b073cc1323df92f290e10a005032cd15bf13f6c25b27d967772f62d",
+      "bytes": 89
+    },
+    "screenshot": {
+      "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/types/type-hierarchy.png",
+      "sha256": "cca8924c0299971151dba297fecbaebe0ac83d2416b7811ed21e9e7a168920de",
+      "bytes": 98597
+    },
+    "firstRun": {
+      "result": {
+        "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/gui-receipt.json",
+        "sha256": "b5f2b6230c731c51812f0e759d7f3680b660a04eddc454423f6b11faeeaaea40",
+        "bytes": 1045
+      },
+      "completionLog": {
+        "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/native-gui/completion_view_test.log",
+        "sha256": "74ebc5d2360135bdd39cd4438d2760c4eccc1b38638b2384b776eda1b18ee23f",
+        "bytes": 149
+      },
+      "finding": "The completion fixture timed out awaiting the command catalog while validation jobs were concurrent. The same GUI, SDK and server passed when rerun serially."
+    }
+  },
+  "protocol": {
+    "groups": 53,
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/paired-protocol/result.json",
+      "sha256": "5e0a6d1700c0738775465fdd23914d632c7159ac6ecf1ebd66d389fe4c890f66",
+      "bytes": 94864
+    },
+    "typeHierarchyResult": {
+      "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/paired-protocol/type_hierarchy/result.json",
+      "sha256": "71d95e3eead3a4d43591703162f34c5c09e83c62c477002776c52dfa8dd90dcc",
+      "bytes": 958
+    }
+  },
+  "windowsWorkspace": {
+    "status": "passed",
+    "serverVersion": "0.137",
+    "serverSha256": "f3dac9285bf85c116e8380be1f51d4913b658489f0da8e2badb63747cfbb3821",
+    "sourceLines": 109256,
+    "roots": 17,
+    "closeCycles": 2,
+    "memberEdits": 8,
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/workspace-current/large-workspace/result.json",
+      "sha256": "58ff1247587fa34b66b4bb9533099870ec1ebbdfe9eef34e32672ef90c76fd76",
+      "bytes": 615425
+    }
+  },
+  "linuxWorkspace": {
+    "status": "passed",
+    "serverVersion": "0.137",
+    "serverSha256": "7927f200eae2966ad4c699d5d8eec301f6a6c292293f973255e46128d27e7bbc",
+    "sourceLines": 109256,
+    "roots": 17,
+    "closeCycles": 2,
+    "memberEdits": 8,
+    "result": {
+      "path": "/var/tmp/xlang-lsp-0265-hierarchy-service-linux/workspace-current/large-workspace/result.json",
+      "sha256": "052c2bd79579ef80cf8ea5d7a3a259fce181933681012b33448df732d05a6de9",
+      "bytes": 407038
+    }
+  },
+  "functionalMatrix": {
+    "cases": 12,
+    "queries": 1440,
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/functional-matrix/qualification.json",
+      "sha256": "235bd172b86daae2f42c306e62fe05d3de28f9139bfb0d090062d8a0fc63f1df",
+      "bytes": 3202
+    }
+  },
+  "candidateReport": {
+    "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/candidate-report.json",
+    "sha256": "706be8e5ff27df2cef4d945669b23febffcf39549b7ae5b96fbf9c87669c7487",
+    "bytes": 2660
+  },
+  "readiness": {
+    "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/readiness.json",
+    "sha256": "5657f7ba5962ec4fadb404a3a88c0ad2773047d1526e12106422f9ee95c4c836",
+    "bytes": 2798
+  },
+  "installedRuntimeHashesVerified": true,
+  "installedOrPublished": false
+}
