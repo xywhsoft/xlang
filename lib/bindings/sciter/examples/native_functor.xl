@@ -1,0 +1,36 @@
+import sciter
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for legacy in [true, false]
+        auto window = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+        window.html("<html><body></body></html>")
+        auto hostStatus, host = window.newValue()
+        auto argsStatus, arguments = window.newValue()
+        auto scriptStatus, script = window.evalValue("(function(host){return host(19,23);})")
+        if hostStatus != 0 or host == null or argsStatus != 0 or arguments == null or scriptStatus != 0 or script == null then
+            throw RuntimeError "Cannot prepare Sciter callback example"
+        end
+        assert(host.setFunctor(func(sciter.NativeCall call) as c_int
+            auto first = call.argument(0)
+            auto second = call.argument(1)
+            if call.count() != 2 or first == null or second == null then
+                return call.setText("Expected two integers", sciter.UT_STRING_ERROR)
+            end
+            auto firstStatus, a = first.integer()
+            auto secondStatus, b = second.integer()
+            if firstStatus != 0 or secondStatus != 0 then
+                return call.setText("Expected two integers", sciter.UT_STRING_ERROR)
+            end
+            return call.setInteger(c_int(a + b))
+        end) == sciter.HV_OK)
+        assert(arguments.setItem(0, host) == sciter.HV_OK)
+        auto status, result = script.invoke(arguments)
+        if status != sciter.HV_OK or result == null then throw RuntimeError "Cannot invoke Sciter script" end
+        auto numberStatus, answer = result.integer()
+        assert(numberStatus == sciter.HV_OK and answer == 42)
+        window.close()
+    end
+    println("Sciter native functor example ok")
+    return 0
+end

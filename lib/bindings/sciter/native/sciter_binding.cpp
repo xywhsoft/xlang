@@ -14,7 +14,7 @@ struct SciterWindow {
     void *object;
 };
 
-thread_local size_t sciter_active_enumerations = 0;
+thread_local size_t sciter_active_callbacks = 0;
 
 XL_EXPORT void *xl_sciter_open(const char *engine, int legacy, int width, int height)
 {
@@ -361,6 +361,67 @@ XL_EXPORT int xl_sciter_view_copy(const xl_sciter_value_view *view, void **resul
     int status = view ? view->ops->view_copy(view, &copy) : XL_SCITER_BAD_INPUT;
     *result = copy;
     return status;
+}
+
+XL_EXPORT int xl_sciter_value_set_functor(void *opaque, xl_sciter_functor_invoke invoke,
+                                          void *user, const xl_sciter_functor_owner *owner)
+{
+    auto *value = static_cast<SciterValue *>(opaque);
+    return value ? value->ops->value_set_functor(value, invoke, user, owner) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT unsigned xl_sciter_functor_count(const xl_sciter_functor_call *call)
+{
+    return call ? call->count : 0;
+}
+
+XL_EXPORT const xl_sciter_value_view *xl_sciter_functor_argument(const xl_sciter_functor_call *call,
+                                                                  unsigned index)
+{
+    return call && index < call->count ? &call->args[index] : nullptr;
+}
+
+template<auto operation, typename Number>
+int set_functor_number(xl_sciter_functor_call *call, Number number, unsigned type, unsigned units)
+{
+    return call ? (call->ops->*operation)(call, number, type, units) : XL_SCITER_BAD_INPUT;
+}
+
+XL_EXPORT int xl_sciter_functor_set_int(xl_sciter_functor_call *call, int number, unsigned type, unsigned units)
+{
+    return set_functor_number<&SciterOperations::functor_set_int>(call, number, type, units);
+}
+
+XL_EXPORT int xl_sciter_functor_set_int64(xl_sciter_functor_call *call, int64_t number,
+                                         unsigned type, unsigned units)
+{
+    return set_functor_number<&SciterOperations::functor_set_int64>(call, number, type, units);
+}
+
+XL_EXPORT int xl_sciter_functor_set_float(xl_sciter_functor_call *call, double number, unsigned type, unsigned units)
+{
+    return set_functor_number<&SciterOperations::functor_set_float>(call, number, type, units);
+}
+
+XL_EXPORT int xl_sciter_functor_set_text(xl_sciter_functor_call *call, const char *data, size_t length,
+                                        unsigned units)
+{
+    return call ? call->ops->functor_set_text(call, data, length, units) : XL_SCITER_BAD_INPUT;
+}
+
+XL_EXPORT int xl_sciter_functor_set_bytes(xl_sciter_functor_call *call, const char *data, size_t length,
+                                         unsigned units)
+{
+    return call ? call->ops->functor_set_bytes(call, data, length, units) : XL_SCITER_BAD_INPUT;
+}
+
+XL_EXPORT int xl_sciter_functor_set_value(xl_sciter_functor_call *call, void *opaque)
+{
+    auto *value = static_cast<SciterValue *>(opaque);
+    if (!call) return XL_SCITER_BAD_INPUT;
+    if (!value) return XL_SCITER_CLOSED;
+    if (call->ops != value->ops) return XL_SCITER_WRONG_ENGINE;
+    return call->ops->functor_set_value(call, value);
 }
 
 XL_EXPORT void xl_sciter_free(void *data)

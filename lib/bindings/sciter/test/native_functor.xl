@@ -1,0 +1,194 @@
+import sciter
+
+class Visits
+    int calls
+    int released
+    sciter.NativeCall? expiredCall
+    sciter.ValueView? expiredArgument
+end
+
+class Capture
+    Visits visits
+    create(Visits visits)
+        self.visits = visits
+    end
+    destroy()
+        self.visits.released += 1
+    end
+end
+
+func fresh(sciter.Window window) as sciter.Value
+    auto status, value = window.newValue()
+    if status != sciter.HV_OK or value == null then throw RuntimeError "Cannot create Sciter value" end
+    return value
+end
+
+func evaluated(sciter.Window window, string script) as sciter.Value
+    auto status, value = window.evalValue(script)
+    if status != sciter.HV_OK or value == null then throw RuntimeError "Cannot create Sciter script" end
+    return value
+end
+
+func callValue(sciter.Value fn, sciter.Value? args=null) as sciter.Value
+    auto status, value = fn.invoke(args)
+    if status != sciter.HV_OK or value == null then throw RuntimeError "Sciter call failed" end
+    return value
+end
+
+func register(sciter.Window window, Visits visits) as sciter.Value
+    auto function = fresh(window)
+    auto capture = Capture(visits)
+    assert(function.setFunctor(func(sciter.NativeCall call) as c_int
+        auto first = call.argument(0)
+        auto last = call.argument(11)
+        if first == null or last == null then throw RuntimeError "Missing Sciter argument" end
+        auto firstStatus, a = first.integer()
+        auto lastStatus, b = last.integer()
+        assert(call.count() == 12 and call.argument(12) == null)
+        assert(firstStatus == sciter.HV_OK and lastStatus == sciter.HV_OK)
+        capture.visits.calls += 1
+        capture.visits.expiredCall = call
+        capture.visits.expiredArgument = first
+        return call.setInteger(c_int(a+b))
+    end) == sciter.HV_OK)
+    return function
+end
+
+func checkRetained(sciter.Window window)
+    auto visits = Visits()
+    auto function = register(window, visits)
+    auto cloneStatus, alias = function.clone()
+    if cloneStatus != sciter.HV_OK or alias == null then throw RuntimeError "Cannot clone Sciter functor" end
+    assert(function.reset() == sciter.HV_OK and visits.released == 0)
+    auto nativeStatus, native = alias.isNativeFunctor()
+    assert(nativeStatus == sciter.HV_OK and native)
+    auto args = evaluated(window, "[17,0,0,0,0,0,0,0,0,0,0,25]")
+    auto total = callValue(alias, args)
+    auto totalStatus, number = total.integer()
+    assert(totalStatus == sciter.HV_OK and number == 42 and visits.calls == 1)
+    auto expiredCall = visits.expiredCall
+    auto expiredArgument = visits.expiredArgument
+    if expiredCall == null or expiredArgument == null then throw RuntimeError "Sciter callback was skipped" end
+    bool callExpired = false
+    bool argumentExpired = false
+    try
+        expiredCall.count()
+    catch RuntimeError error
+        callExpired = true
+    end
+    try
+        expiredArgument.integer()
+    catch RuntimeError error
+        argumentExpired = true
+    end
+    assert(callExpired and argumentExpired)
+    assert(alias.reset() == sciter.HV_OK and visits.released == 1)
+end
+
+func checkScriptOwnership(sciter.Window window) as Visits
+    auto visits = Visits()
+    auto native = register(window, visits)
+    auto factory = evaluated(window, "(function(f){return function(){return f(20,0,0,0,0,0,0,0,0,0,0,22);};})")
+    auto args = fresh(window)
+    assert(args.setItem(0, native) == sciter.HV_OK)
+    auto script = callValue(factory, args)
+    native.close()
+    args.close()
+    factory.close()
+    assert(visits.released == 0)
+    auto result = callValue(script)
+    auto status, answer = result.integer()
+    assert(status == sciter.HV_OK and answer == 42 and visits.calls == 1)
+    script.close()
+    return visits
+end
+
+func checkResults(sciter.Window window)
+    auto fn = fresh(window)
+    auto map = evaluated(window, "({result:42})")
+    assert(fn.setFunctor(func(sciter.NativeCall call) as c_int
+        return map.writeResult(call)
+    end) == sciter.HV_OK)
+    auto output = callValue(fn)
+    auto key = fresh(window)
+    assert(key.setText("result") == sciter.HV_OK)
+    auto found, property = output.lookup(key)
+    if found != sciter.HV_OK or property == null then throw RuntimeError "Missing Sciter result property" end
+    auto resultStatus, number = property.integer()
+    assert(resultStatus == sciter.HV_OK and number == 42)
+
+    bytes payload = string.bytes("词\0🙂")
+    assert(fn.setFunctor(func(sciter.NativeCall call) as c_int
+        return call.setBinary(payload)
+    end) == sciter.HV_OK)
+    auto binary = callValue(fn)
+    auto bytesStatus, read = binary.binary()
+    if read == null then throw RuntimeError "Missing Sciter bytes" end
+    assert(bytesStatus == sciter.HV_OK and read == payload)
+
+    assert(fn.setFunctor(func(sciter.NativeCall call) as c_int
+        return call.setFloating(1.25)
+    end) == sciter.HV_OK)
+    auto floating = callValue(fn)
+    auto floatStatus, fraction = floating.floating()
+    assert(floatStatus == sciter.HV_OK and fraction == 1.25)
+
+    assert(fn.setFunctor(func(sciter.NativeCall call) as c_int
+        return call.setInteger64(4294967297, sciter.T_DATE, sciter.DT_UTC)
+    end) == sciter.HV_OK)
+    auto wide = callValue(fn)
+    auto wideStatus, integer = wide.integer64()
+    assert(wideStatus == sciter.HV_OK and integer == 4294967297)
+
+    assert(fn.setFunctor(func(sciter.NativeCall call) as c_int
+        throw ValueError "Sciter callback exception"
+    end) == sciter.HV_OK)
+    auto error = callValue(fn)
+    auto typeStatus, tag, units = error.typeInfo()
+    auto textStatus, message = error.text()
+    if message == null then throw RuntimeError "Missing Sciter callback diagnostic" end
+    assert(typeStatus == sciter.HV_OK and tag == sciter.T_STRING and units == sciter.UT_STRING_ERROR)
+    assert(textStatus == sciter.HV_OK and message == "Sciter callback exception")
+
+    assert(fn.setFunctor(func(sciter.NativeCall call) as c_int
+        assert(fn.reset() == sciter.HV_OK)
+        return call.setInteger(42)
+    end) == sciter.HV_OK)
+    auto resetResult = callValue(fn)
+    auto resetStatus, answer = resetResult.integer()
+    assert(resetStatus == sciter.HV_OK and answer == 42)
+    auto nativeStatus, native = fn.isNativeFunctor()
+    assert(nativeStatus == sciter.HV_OK and not native)
+end
+
+func checkClosure(string directory, bool legacy)
+    auto window = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+    window.html("<html><body></body></html>")
+    auto visits = Visits()
+    auto fn = fresh(window)
+    assert(fn.setFunctor(func(sciter.NativeCall call) as c_int
+        visits.calls += 1
+        window.close()
+        assert(call.setInteger(42) == sciter.CLOSED)
+        return 0
+    end) == sciter.HV_OK)
+    auto status, result = fn.invoke()
+    assert(status == sciter.CLOSED and result == null and visits.calls == 1)
+    window.close()
+end
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for legacy in [true, false]
+        auto window = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+        window.html("<html><body></body></html>")
+        checkRetained(window)
+        auto visits = checkScriptOwnership(window)
+        checkResults(window)
+        window.close()
+        assert(visits.released == 1)
+        checkClosure(directory, legacy)
+    end
+    println("Sciter native functor API ok")
+    return 0
+end

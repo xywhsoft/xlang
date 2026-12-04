@@ -1,3 +1,4 @@
+#include <atomic>
 #include <cstring>
 #include <cstdlib>
 #include <limits>
@@ -6,7 +7,9 @@
 #include <new>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <type_traits>
+#include <utility>
 
 #ifndef _WIN32
 #include <dlfcn.h>
@@ -16,16 +19,48 @@
 namespace {
 
 struct Value;
+struct Window;
+
+struct FunctorWindow {
+    Window *window;
+    std::thread::id thread;
+};
 
 struct Window {
     const ISciterAPI *api;
     HWINDOW handle;
     Value *values;
-    size_t active_enumerations;
+    std::shared_ptr<FunctorWindow> functor_window;
+    size_t active_calls;
+    size_t active_functors;
     bool close_pending;
+    bool close_posted;
+    bool disposing;
+    bool running;
 };
 
 void close_window(void *opaque);
+void finish_window_close(Window *window);
+void post_window_close(Window *window);
+
+bool window_accepts_values(const Window *window)
+{
+    return window && window->handle && !window->close_pending;
+}
+
+class WindowCall {
+    Window *window;
+
+public:
+    explicit WindowCall(Window *owner) : window(owner) { ++window->active_calls; }
+    ~WindowCall()
+    {
+        --window->active_calls;
+        finish_window_close(window);
+    }
+};
+
+static const char posted_close_tag = 0;
 std::basic_string<WCHAR> wide(const char *source, size_t length)
 {
     if (!length) return {};
@@ -56,13 +91,22 @@ std::basic_string<WCHAR> wide(const char *source, size_t length)
 }
 
 #include "sciter_value.inc"
+#include "sciter_functor.inc"
 
 UINT SC_CALLBACK on_engine_notification(LPSCITER_CALLBACK_NOTIFICATION notification, LPVOID tag)
 {
-    if (tag && notification->code == SC_ENGINE_DESTROYED) {
-        auto *window = static_cast<Window *>(tag);
+    auto *window = static_cast<Window *>(tag);
+    if (!window) return 0;
+    if (notification->code == SC_ENGINE_DESTROYED) {
         window->handle = nullptr;
+        if (window->functor_window) window->functor_window->window = nullptr;
         clear_window_values(window);
+    } else if (notification->code == SC_POSTED_NOTIFICATION) {
+        auto *posted = reinterpret_cast<LPSCN_POSTED_NOTIFICATION>(notification);
+        if (posted->wparam == reinterpret_cast<UINT_PTR>(&posted_close_tag)) {
+            window->close_posted = false;
+            finish_window_close(window);
+        }
     }
     return 0;
 }
@@ -166,34 +210,54 @@ void *open_window(const char *path, int width, int height)
     }
 }
 
-void close_window(void *opaque)
+void post_window_close(Window *window)
 {
-    auto *pending = static_cast<Window *>(opaque);
-    if (pending->active_enumerations) {
-        pending->close_pending = true;
-        clear_window_values(pending);
+    if (!window->close_pending || window->close_posted || !window->handle || window->active_calls)
+        return;
+    window->close_posted = true;
+    window->api->SciterPostCallback(window->handle, reinterpret_cast<UINT_PTR>(&posted_close_tag), 0, 1);
+}
+
+void finish_window_close(Window *window)
+{
+    if (!window->close_pending || window->active_calls || window->active_functors || window->disposing)
+        return;
+    window->disposing = true;
+    clear_window_values(window);
+    // Keep the host callback installed until native teardown completes.
+    if (window->handle) {
+#ifdef SCITER_STANDARD
+        window->api->SciterWindowExec(window->handle, SCITER_WINDOW_SET_STATE, SCITER_WINDOW_STATE_CLOSED, 1);
+        if (window->handle)
+            window->api->SciterSetCallback(window->handle, on_engine_notification, nullptr);
+#elif defined(_WIN32)
+        if (IsWindow(window->handle)) DestroyWindow(window->handle);
+#else
+        gtk.destroy(gtk.toplevel(window->handle));
+#endif
+        window->handle = nullptr;
+    }
+    if (window->running) {
+        window->disposing = false;
         return;
     }
-    std::unique_ptr<Window> window(pending);
-    clear_window_values(window.get());
-    if (!window->handle) return;
-    // Keep the host callback installed until native teardown completes.
-#ifdef SCITER_STANDARD
-    window->api->SciterWindowExec(window->handle, SCITER_WINDOW_SET_STATE, SCITER_WINDOW_STATE_CLOSED, 1);
-    if (window->handle)
-        window->api->SciterSetCallback(window->handle, on_engine_notification, nullptr);
-#elif defined(_WIN32)
-    if (IsWindow(window->handle)) DestroyWindow(window->handle);
-#else
-    if (window->handle) gtk.destroy(gtk.toplevel(window->handle));
-#endif
+    delete window;
+}
+
+void close_window(void *opaque)
+{
+    auto *window = static_cast<Window *>(opaque);
+    window->close_pending = true;
+    if (window->functor_window) window->functor_window->window = nullptr;
+    finish_window_close(window);
 }
 
 int set_html(void *opaque, const char *html)
 {
     auto *window = static_cast<Window *>(opaque);
     size_t size = std::strlen(html);
-    if (!window->handle || size > (std::numeric_limits<UINT>::max)()) return 0;
+    if (!window_accepts_values(window) || size > (std::numeric_limits<UINT>::max)()) return 0;
+    WindowCall call(window);
     return window->api->SciterLoadHtml(window->handle, reinterpret_cast<LPCBYTE>(html),
                                         static_cast<UINT>(size), nullptr);
 }
@@ -201,7 +265,8 @@ int set_html(void *opaque, const char *html)
 int eval_integer(void *opaque, const char *source, int *result)
 {
     auto *window = static_cast<Window *>(opaque);
-    if (!window->handle) return 0;
+    if (!window_accepts_values(window)) return 0;
+    WindowCall call(window);
     try {
         auto script = wide(source, std::strlen(source));
         if (script.size() > (std::numeric_limits<UINT>::max)()) return 0;
@@ -212,7 +277,8 @@ int eval_integer(void *opaque, const char *source, int *result)
         window->api->ValueInit(&value);
         const bool success = window->api->SciterEval(window->handle, script.c_str(),
                     static_cast<UINT>(script.size()), reinterpret_cast<SCITER_VALUE *>(&value)) &&
-                             value.t == T_INT && window->api->ValueIntData(&value, result) == 0;
+                             window_accepts_values(window) && value.t == T_INT &&
+                             window->api->ValueIntData(&value, result) == 0;
         window->api->ValueClear(&value);
         return success;
     } catch (...) {
@@ -223,7 +289,8 @@ int eval_integer(void *opaque, const char *source, int *result)
 void show_window(void *opaque)
 {
     auto *window = static_cast<Window *>(opaque);
-    if (!window->handle) return;
+    if (!window_accepts_values(window)) return;
+    WindowCall call(window);
 #ifdef SCITER_STANDARD
     window->api->SciterWindowExec(window->handle, SCITER_WINDOW_SET_STATE, SCITER_WINDOW_STATE_SHOWN, 0);
 #elif defined(_WIN32)
@@ -244,24 +311,29 @@ void on_gtk_close(void *, void *opaque)
 int run_window(void *opaque)
 {
     auto *window = static_cast<Window *>(opaque);
-    if (!window->handle) return XL_SCITER_CLOSED;
-    // Either engine's loop can dispatch destruction while another engine's
-    // iterator still owns borrowed script values on this GUI thread.
-    if (sciter_active_enumerations) return XL_SCITER_BUSY;
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    // Either engine's loop can dispatch destruction while a script callback
+    // still owns borrowed values on this GUI thread.
+    if (sciter_active_callbacks) return XL_SCITER_BUSY;
+    window->running = true;
     show_window(window);
+    if (window->handle) {
 #ifdef SCITER_STANDARD
-    window->api->SciterExec(SCITER_APP_LOOP, 0, 0);
+        window->api->SciterExec(SCITER_APP_LOOP, 0, 0);
 #elif defined(_WIN32)
-    MSG message = {};
-    while (IsWindow(window->handle) && GetMessageW(&message, nullptr, 0, 0) > 0) {
-        TranslateMessage(&message);
-        DispatchMessageW(&message);
-    }
-    if (message.message == WM_QUIT) PostQuitMessage(static_cast<int>(message.wParam));
+        MSG message = {};
+        while (IsWindow(window->handle) && GetMessageW(&message, nullptr, 0, 0) > 0) {
+            TranslateMessage(&message);
+            DispatchMessageW(&message);
+        }
+        if (message.message == WM_QUIT) PostQuitMessage(static_cast<int>(message.wParam));
 #else
-    gtk.connect(gtk.toplevel(window->handle), "destroy", on_gtk_close, window, nullptr, 0);
-    gtk.run();
+        gtk.connect(gtk.toplevel(window->handle), "destroy", on_gtk_close, window, nullptr, 0);
+        gtk.run();
 #endif
+    }
+    window->running = false;
+    finish_window_close(window);
     return HV_OK;
 }
 
@@ -286,4 +358,9 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             view_get<&ISciterAPI::ValueInt64Data, INT64, int64_t>,
                                             view_get<&ISciterAPI::ValueFloatData, double>,
                                             view_text, view_bytes,
-                                            view_get<&ISciterAPI::ValueElementsCount, int>, view_copy};
+                                            view_get<&ISciterAPI::ValueElementsCount, int>, view_copy,
+                                            value_set_functor,
+                                            functor_set_number<&ISciterAPI::ValueIntDataSet, int>,
+                                            functor_set_number<&ISciterAPI::ValueInt64DataSet, int64_t>,
+                                            functor_set_number<&ISciterAPI::ValueFloatDataSet, double>,
+                                            functor_set_text, functor_set_bytes, functor_set_value};

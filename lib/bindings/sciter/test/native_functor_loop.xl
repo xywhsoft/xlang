@@ -1,0 +1,40 @@
+import sciter
+
+class Visits
+    int count
+end
+
+func checkLoop(string directory, bool legacy)
+    auto window = sciter.Window(sciter.enginePath(directory, legacy), legacy, 120, 100)
+    window.html("<html><body></body></html>")
+    auto visits = Visits()
+    auto hostStatus, host = window.newValue()
+    auto argsStatus, args = window.newValue()
+    string timerSource = "(function(f){setTimeout(() => f(), 150);})"
+    if legacy then timerSource = "(function(f){self.timer(150ms,function(){f(); return false;});})" end
+    auto scheduleStatus, schedule = window.evalValue(timerSource)
+    if hostStatus != 0 or host == null or argsStatus != 0 or args == null or scheduleStatus != 0 or schedule == null then
+        throw RuntimeError "Cannot schedule Sciter callback"
+    end
+    assert(host.setFunctor(func(sciter.NativeCall call) as c_int
+        visits.count += 1
+        window.close()
+        return 0
+    end) == sciter.HV_OK)
+    assert(args.setItem(0, host) == sciter.HV_OK)
+    auto scheduled, timer = schedule.invoke(args)
+    assert(scheduled == sciter.HV_OK)
+    schedule.close()
+    args.close()
+    host.close()
+    window.run()
+    assert(visits.count == 1)
+end
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    checkLoop(directory, true)
+    checkLoop(directory, false)
+    println("Sciter native functor loop ok")
+    return 0
+end

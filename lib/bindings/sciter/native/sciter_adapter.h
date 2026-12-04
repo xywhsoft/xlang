@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../include/sciter_binding_abi.h"
+#include "../include/sciter_functor_abi.h"
 
 struct SciterOperations;
 
@@ -12,6 +12,14 @@ struct xl_sciter_value_view {
     const SciterOperations *ops;
     void *window;
     const void *data;
+};
+
+struct xl_sciter_functor_call {
+    const SciterOperations *ops;
+    void *window;
+    unsigned count;
+    const xl_sciter_value_view *args;
+    void *result;
 };
 
 struct SciterOperations {
@@ -58,8 +66,15 @@ struct SciterOperations {
     int (*view_bytes)(const xl_sciter_value_view *, void **, size_t *);
     int (*view_count)(const xl_sciter_value_view *, int *);
     int (*view_copy)(const xl_sciter_value_view *, SciterValue **);
+    int (*value_set_functor)(SciterValue *, xl_sciter_functor_invoke, void *, const xl_sciter_functor_owner *);
+    int (*functor_set_int)(xl_sciter_functor_call *, int, unsigned, unsigned);
+    int (*functor_set_int64)(xl_sciter_functor_call *, int64_t, unsigned, unsigned);
+    int (*functor_set_float)(xl_sciter_functor_call *, double, unsigned, unsigned);
+    int (*functor_set_text)(xl_sciter_functor_call *, const char *, size_t, unsigned);
+    int (*functor_set_bytes)(xl_sciter_functor_call *, const char *, size_t, unsigned);
+    int (*functor_set_value)(xl_sciter_functor_call *, SciterValue *);
 };
 
 extern const SciterOperations legacy_sciter;
 extern const SciterOperations standard_sciter;
-extern thread_local size_t sciter_active_enumerations;
+extern thread_local size_t sciter_active_callbacks;

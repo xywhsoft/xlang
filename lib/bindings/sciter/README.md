@@ -59,7 +59,24 @@ An active enumeration retains the source value until the SDK returns.
 Closing its window from a visitor stops delivery, invalidates the window's
 values, and reports `CLOSED`. The bridge finishes native window teardown
 after the SDK iterator returns. On the same GUI thread, `Window.run` raises
-if called from a visitor because the event loop can destroy an active iterator.
+if called from a visitor or native function because the event loop can destroy
+the window while the engine is still using its values.
+
+`Value.setFunctor(callback)` registers an xlang closure as a Sciter function
+that can be called from either engine's script. The SDK retains the callback
+through copies and script references. Closing one xlang value releases that
+reference. When the SDK releases the last reference to the function, the
+bridge releases the callback and its captures.
+
+Use `NativeCall.count()` and `argument(index)` to read the callback's arguments.
+The call and its derived views expire on return. Write a primitive with the
+result setters, or call `Value.writeResult(call)` to return an existing Sciter
+value from the same window. Return `HV_OK` to accept the result. An xlang
+exception becomes a Sciter error string carrying the original message.
+
+Callbacks run on the original GUI thread. If a callback closes its window,
+the current engine call finishes first. A callback invoked from the event
+loop schedules native teardown after the callback returns.
 
 Value status codes `HV_OK`, `HV_OK_TRUE`, `HV_BAD_PARAMETER`, and
 `HV_INCOMPATIBLE_TYPE` follow the SDK. The bridge reports `BAD_INPUT` for an

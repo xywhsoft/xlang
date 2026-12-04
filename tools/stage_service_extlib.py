@@ -68,7 +68,7 @@ def main():
     notices = [path.resolve(strict=True) for path in args.notice]
     headers = [path.resolve(strict=True) for path in args.headers]
     native_sources = [path.resolve() for path in args.source]
-    if args.name in ('freetype', 'libusb'):
+    if args.name in ('freetype', 'libusb', 'sciter'):
         runtime_include = (args.runtime_include or ROOT / 'release' / platform_name / 'include').resolve()
         if not (runtime_include / '__xl_runtime/xrt_decl.h').is_file():
             parser.error(f'Missing xlang runtime declarations in {runtime_include}')
@@ -142,7 +142,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'sciter': '2.4.0', 'webview': '2.2.0'}
+    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'sciter': '2.5.0', 'webview': '2.2.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
@@ -192,7 +192,9 @@ def main():
                                               'examples/value_mutation.xl', 'test/value_mutation.xl',
                                               'test/window_unwind.xl', 'examples/invoke.xl',
                                               'test/invoke.xl', 'test/invoke_errors.xl',
-                                              'examples/enumeration.xl', 'test/enumeration.xl'))
+                                              'examples/enumeration.xl', 'test/enumeration.xl',
+                                              'examples/native_functor.xl', 'test/native_functor.xl',
+                                              'test/native_functor_loop.xl'))
     if args.name == 'libusb':
         manifest['native']['transferBufferAllocator'] = heap if windows else 'libc'
         manifest['artifact']['xlSources'].extend(('src/descriptors.xl', 'src/sync_io.xl', 'src/async_io.xl',

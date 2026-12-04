@@ -174,6 +174,10 @@ def main():
         if 'test/enumeration.xl' in metadata['coverage']['tests']:
             cases.update({'examples/enumeration.xl': 'Sciter enumeration example ok',
                           'test/enumeration.xl': 'Sciter enumeration API ok'})
+        if 'test/native_functor.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/native_functor.xl': 'Sciter native functor example ok',
+                          'test/native_functor.xl': 'Sciter native functor API ok',
+                          'test/native_functor_loop.xl': 'Sciter native functor loop ok'})
     if args.name == 'leveldb':
         tests = metadata.get('coverage', {}).get('tests', [])
         if 'test/leveldb_resources.xl' in tests:

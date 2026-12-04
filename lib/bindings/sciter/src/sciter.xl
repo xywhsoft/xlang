@@ -13,6 +13,19 @@ end
 
 export typedef ValueVisitor = func(ValueView?, ValueView?) as c_int
 
+export extern "xl_sciter_functor_call*" class NativeCall @header("sciter_functor_abi.h") @lifetime("callback")
+    native point handle
+    extern "xl_sciter_functor_count" @c_const(0) @no_raise func count() as c_uint
+    extern "xl_sciter_functor_argument" @c_const(0) @no_raise @c_result("scope_view",0) func argument(c_uint index) as ValueView?
+    extern "xl_sciter_functor_set_int" @no_raise func setInteger(c_int number, c_uint tag=T_INT, c_uint units=0) as c_int
+    extern "xl_sciter_functor_set_int64" @no_raise func setInteger64(int64 number, c_uint tag, c_uint units=0) as c_int
+    extern "xl_sciter_functor_set_float" @no_raise func setFloating(c_double number, c_uint tag=T_FLOAT, c_uint units=0) as c_int
+    extern "xl_sciter_functor_set_text" @no_raise @c_span(0,"const char*","size_t") func setText(string value, c_uint units=UT_STRING_STRING) as c_int
+    extern "xl_sciter_functor_set_bytes" @no_raise @c_span(0,"const char*","size_t") func setBinary(bytes value, c_uint units=0) as c_int
+end
+
+export typedef NativeFunctor = func(NativeCall) as c_int
+
 extern "xl_sciter_open" @header("sciter_binding_abi.h") @no_raise func _open(string engine, c_int legacy, c_int width, c_int height) as _WindowHandle?
 extern "xl_sciter_close" @header("sciter_binding_abi.h") @no_raise func _close(_WindowHandle? handle)
 extern "xl_sciter_html" @header("sciter_binding_abi.h") @no_raise func _html(_WindowHandle? handle, string content) as c_int
@@ -52,6 +65,8 @@ extern "xl_sciter_value_enumerate" @header("sciter_binding_abi.h") @no_raise @c_
 extern "xl_sciter_view_text" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1,2) func _viewText(ValueView view) as (c_int,point,c_size)
 extern "xl_sciter_view_bytes" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1,2) func _viewBytes(ValueView view) as (c_int,point,c_size)
 extern "xl_sciter_view_copy" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1) func _viewCopy(ValueView view) as (c_int,point)
+extern "xl_sciter_value_set_functor" @header("sciter_functor_abi.h") @no_raise @c_owned_callback(1,-1,"xl_sciter_functor_owner",-1006) func _valueSetFunctor(point handle, NativeFunctor callback) as c_int
+extern "xl_sciter_functor_set_value" @header("sciter_functor_abi.h") @no_raise func _functorSetValue(NativeCall call, point handle) as c_int
 extern "xl_sciter_free" @header("sciter_binding_abi.h") @no_raise func _free(point data)
 
 export const c_int HV_OK_TRUE = -1
@@ -321,6 +336,20 @@ export class Value
     func enumerate(ValueVisitor visitor) as c_int
         return _valueEnumerate(self.handle, visitor)
     end
+
+    func setFunctor(NativeFunctor callback) as c_int
+        return _valueSetFunctor(self.handle, func(NativeCall call) as c_int
+            try
+                return callback(call)
+            catch error
+                return call.setText(error.message, UT_STRING_ERROR)
+            end
+        end)
+    end
+
+    func writeResult(NativeCall call) as c_int
+        return _functorSetValue(call, self.handle)
+    end
 end
 
 func text(string value) as string
@@ -382,7 +411,7 @@ export class Window
 
     func run()
         if _run(self.checked()) == BUSY then
-            throw RuntimeError "Sciter cannot enter its event loop during value enumeration"
+            throw RuntimeError "Sciter cannot enter its event loop during a script callback"
         end
         self.close()
     end
