@@ -100,7 +100,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_pattern_match.c", D(R(NATIVE_HANDLE)), {"XRT_MODULE_PATTERN", "XRT_MODULE_STRING", "XRT_MODULE_UNICODE_TEXT"}},
     {"src/runtime/xl6_pattern_builder.c", D(R(NATIVE_HANDLE),R(ARRAY_INPUT)), {"XRT_MODULE_PATTERN", "XRT_MODULE_STRING", "XRT_MODULE_UNICODE_TEXT", "XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_THREAD", "XRT_MODULE_ATOMIC"}},
     {"src/runtime/xl6_time_core.c", D(), {"XRT_MODULE_TIME"}},
-    {"src/runtime/xl6_time_datetime.c", D(R(NATIVE_HANDLE)), {"XRT_MODULE_TIME"}},
+    {"src/runtime/xl6_time_datetime.c", D(), {"XRT_MODULE_TIME"}},
     {"src/runtime/xl6_time_local.c", D(R(TIME_DATETIME)), {"XRT_MODULE_TIME_LOCAL"}},
     {"src/runtime/xl6_time_text.c", D(), {"XRT_MODULE_TIME_TEXT", "XRT_MODULE_UNICODE_TEXT"}},
     {"src/runtime/xl6_time_datetime_text.c", D(R(TIME_DATETIME)), {"XRT_MODULE_TIME_TEXT", "XRT_MODULE_UNICODE_TEXT"}},
@@ -660,7 +660,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_xlang_context_policy.c",D(R(NATIVE_HANDLE)),{NULL},XL6_ARTIFACT_HOST_XLANG_RUNTIME_V1},
     {"src/runtime/xl6_ownership_domain_xlang_context.c",D(R(OWNERSHIP_CATALOG),R(XLANG_CONTEXT_POLICY)),{NULL}},
     {"src/runtime/xl6_ownership_domain_buffer.c",D(R(OWNERSHIP_CATALOG),R(BUFFER_CORE)),{NULL}},
-    {"src/runtime/xl6_ownership_domain_resource_time_date_time.c",D(R(OWNERSHIP_CATALOG),R(TIME_DATETIME)),{NULL}},
+    {"src/runtime/xl6_ownership_domain_resource_time_date_time.c",D(R(OWNERSHIP_CATALOG),R(TIME_DATETIME_POLICY)),{NULL}},
     {"src/runtime/xl6_ownership_domain_resource_unicode_validator.c",D(R(OWNERSHIP_CATALOG),R(UNICODE_VALIDATOR)),{NULL}},
     {"src/runtime/xl6_ownership_domain_resource_text_iterator.c",D(R(OWNERSHIP_CATALOG),R(TEXT_ITERATOR)),{NULL}},
     {"src/runtime/xl6_ownership_domain_resource_pattern_core.c",D(R(OWNERSHIP_CATALOG),R(PATTERN_CORE)),{NULL}},
@@ -1104,6 +1104,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_io_reader_all_span.c",D(),{"XRT_MODULE_IO_BUFFER","XRT_MODULE_BUFFER"}},
     {"src/runtime/xl6_log_domain.c", D(R(LOG_CORE),R(OWNERSHIP_CATALOG),R(NATIVE_HANDLE),R(FOREIGN_ERROR)), {NULL}},
     {"src/runtime/xl6_process_scalar.c", NULL, 0, {"XRT_MODULE_PROCESS_RUN","XRT_MODULE_STRING","XRT_MODULE_UNICODE_TEXT"}},
+    {"src/runtime/xl6_time_datetime_policy.c", D(R(TIME_DATETIME),R(NATIVE_HANDLE),R(FOREIGN_ERROR)), {NULL}},
 };
 _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) == XL6_ARTIFACT_RUNTIME_COUNT,
     "Every resident component needs one dependency descriptor");

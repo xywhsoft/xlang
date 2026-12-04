@@ -1,0 +1,31 @@
+func checkFields()
+    time instant = #2024-02-29 23:59:58#
+    auto split = time.split(instant, offset = 3600)
+    assert split.year == 2024 and split.month == 3 and split.day == 1
+    assert split.hour == 0 and split.minute == 59 and split.second == 58
+    assert split.weekday == 5 and split.dayOfYear == 61
+    assert split.offset == 3600 and split.isDST == -1
+    assert split.toTime() == instant
+    assert split.format("%F") == "2024-03-01"
+
+    auto parts = DateTime(2024, 2, 29, 23, 59, 58, millisecond = 123)
+    assert parts.millisecond == 123 and parts.month == 2
+    assert time.parseFields("2024-02-29ignore", "%Fignore", 10, 2).day == 29
+    assert time.local(instant).toTime() == instant
+    assert DateTime(instant, false).hour == 23
+end
+
+checkFields()
+assert time.split(#2024-02-29#).month == 2
+
+func checkInvalidOffset()
+    bool invalid = false
+    try
+        auto bad = time.split(#2024-02-29#, 86400)
+        assert bad.day == 0
+    catch RangeError
+        invalid = true
+    end
+    assert invalid
+end
+checkInvalidOffset()

@@ -31681,6 +31681,7 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
         }
         {
             const XL6_IrCallSite* memberSite = xl6IrCallSiteGet(ctx->module, id);
+            if (xl6IrLowerLocalStreamMethod(ctx, id, node, memberSite, &result)) return result;
             if (memberSite != NULL && memberSite->receiverGate == XL6_IR_CALL_RECEIVER_NULLABLE_GETTER)
                 return xl6IrLowerNullablePropertyGet(ctx, id, node, memberSite);
             if (xl6IrNodeIsDynamicMemberRead(ctx->module, id))

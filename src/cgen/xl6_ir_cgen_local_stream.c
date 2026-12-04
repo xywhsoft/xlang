@@ -22,7 +22,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
             all ? "" : exact ? "true, " : "false, ", result, result, result);
         return 1;
     }
-    const bool open = instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN;
+    const bool open = xl6IrRuntimeOpIsLocalOwnerCreate(instruction->runtimeOp);
     const char* resultType = xl6IrCgenType(module, instruction->type);
     if (!resultType) return 0;
     xl6OutputPrintf(out, "    { extern %s %s(", resultType, call.native->cName);

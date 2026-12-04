@@ -650,7 +650,7 @@ $sources = @('src/api/xl_api.c','src/api/xl_api_symbols.c','src/api/xl_api_path.
     'src/runtime/xl6_pattern_core.c','src/runtime/xl6_pattern_options.c','src/runtime/xl6_pattern_match.c',
     'src/runtime/xl6_pattern_builder.c',
     'src/runtime/xl6_time_core.c',
-    'src/runtime/xl6_time_datetime.c','src/runtime/xl6_time_local.c',
+    'src/runtime/xl6_time_datetime.c','src/runtime/xl6_time_datetime_policy.c','src/runtime/xl6_time_local.c',
     'src/runtime/xl6_net_address.c','src/runtime/xl6_net_resolve_address.c','src/runtime/xl6_ownership_domain_net_address.c',
     'src/runtime/xl6_net_interfaces.c',
     'src/runtime/xl6_net_backends.c',

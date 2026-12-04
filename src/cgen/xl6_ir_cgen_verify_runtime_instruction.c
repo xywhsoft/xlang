@@ -4,7 +4,7 @@ static int xl6IrCgenVerifyRuntimeInstruction(const XL6_IrModule* module,
 {
     switch (instruction->kind) {
         case XL6_IR_INSTR_RUNTIME_CALL:
-            if (xl6IrRuntimeOpIsLocalStream(instruction->runtimeOp)) {
+            if (xl6IrRuntimeOpIsLocalOwner(instruction->runtimeOp)) {
                 XL6_IrLocalStreamCall call;
                 if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call))
                     return xl6IrCgenDiag(diags, module, instruction->origin,

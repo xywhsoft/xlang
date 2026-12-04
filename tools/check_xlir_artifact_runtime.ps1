@@ -466,7 +466,7 @@ $process=Start-Process @start
                 }elseif($case-in@('stdlib_time_text_only','stdlib_time_text','stdlib_time_protocol','stdlib_time_fields_text')){
                     $baseline=Get-Content -LiteralPath "$outputPath/cgen_basic.native-plan.log" -TotalCount 1|ConvertFrom-Json
                     $extraSources=if($case-eq'stdlib_time_fields_text'){@('src/runtime/xl6_code_finalizer.c','src/runtime/xl6_time_core.c',
-                        'src/runtime/xl6_time_datetime.c','src/runtime/xl6_time_datetime_text.c')}
+                        'src/runtime/xl6_time_datetime.c','src/runtime/xl6_time_datetime_policy.c','src/runtime/xl6_time_datetime_text.c')}
                         elseif($case-eq'stdlib_time_text_only'){@('src/runtime/xl6_time_text.c')}
                         else{@('src/runtime/xl6_time_core.c','src/runtime/xl6_time_text.c')}
                     if($case-eq'stdlib_time_text'){$extraSources+='src/runtime/xl6_text_value.c'}

@@ -70,7 +70,8 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_C_FUNCTION_POINTER,
     XL6_IR_TYPE_NATIVE_SEQUENCE_READ,
     XL6_IR_TYPE_LOCAL_WRITER,
-    XL6_IR_TYPE_LOCAL_READER
+    XL6_IR_TYPE_LOCAL_READER,
+    XL6_IR_TYPE_LOCAL_DATETIME
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -505,7 +506,8 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_CURRENCY_I64,
     XL6_IR_C_ABI_TEXT_PIECES_READ_PTR,
     XL6_IR_C_ABI_LOCAL_WRITER_PTR,
-    XL6_IR_C_ABI_LOCAL_READER_PTR
+    XL6_IR_C_ABI_LOCAL_READER_PTR,
+    XL6_IR_C_ABI_LOCAL_DATETIME_PTR
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -2358,6 +2360,8 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_LOCAL_STREAM_OPEN,
     XL6_IR_RUNTIME_LOCAL_STREAM_CALL,
     XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN,
+    XL6_IR_RUNTIME_LOCAL_DATETIME_CREATE,
+    XL6_IR_RUNTIME_LOCAL_DATETIME_READ,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8368,6 +8372,7 @@ int xl6IrTextLocalInstructionCompatible(
     const XL6_IrModule*, const XL6_IrInstruction*, size_t*, XL6_IrTextPiecesMode*);
 XL6_IrTextPiecesMode xl6IrTextLoopPiecesMode(const XL6_IrModule*, XL6_IrNodeId);
 
+enum { XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT = 8 };
 typedef struct XL6_IrLocalStreamCall {
     const XL6_IrCallSite* site;
     const XL6_IrCallTarget* target;
@@ -8375,10 +8380,20 @@ typedef struct XL6_IrLocalStreamCall {
     const XL6_IrNode* failure;
     const XL6_IrNode* message;
     XL6_IrTypeKind ownerKind;
+    XL6_IrNodeId localTimeArgument;
 } XL6_IrLocalStreamCall;
 static inline int xl6IrRuntimeOpIsLocalStream(XL6_IrRuntimeOp op)
 {
     return op >= XL6_IR_RUNTIME_LOCAL_STREAM_OPEN && op <= XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN;
+}
+static inline int xl6IrRuntimeOpIsLocalOwner(XL6_IrRuntimeOp op)
+{
+    return xl6IrRuntimeOpIsLocalStream(op) || op == XL6_IR_RUNTIME_LOCAL_DATETIME_CREATE ||
+        op == XL6_IR_RUNTIME_LOCAL_DATETIME_READ;
+}
+static inline int xl6IrRuntimeOpIsLocalOwnerCreate(XL6_IrRuntimeOp op)
+{
+    return op == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN || op == XL6_IR_RUNTIME_LOCAL_DATETIME_CREATE;
 }
 const char* xl6IrLocalStreamReadSpanSymbol(const XL6_IrLocalStreamCall*);
 int xl6IrLocalStreamCallGet(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);

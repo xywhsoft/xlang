@@ -329,6 +329,7 @@ static const char* xl6IrCgenStorageReleaseFunction(
     case XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR:return "xlir_native_sequence_cursor_drop";
     case XL6_IR_C_ABI_TEXT_PIECES_READ_PTR:return "xl6TextLoopDrop";
     case XL6_IR_C_ABI_LOCAL_READER_PTR: return "xl6_xrt_io_reader_destroy";
+    case XL6_IR_C_ABI_LOCAL_DATETIME_PTR: return "xl6DateTimeDestroyV1";
     case XL6_IR_C_ABI_LOCAL_WRITER_PTR: return "xl6_xrt_io_writer_destroy";
     case XL6_IR_C_ABI_RUNTIME_VALUE_ITERATOR_PTR:
         return "xlir_xvalue_iterator_destroy";

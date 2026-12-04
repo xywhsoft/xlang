@@ -528,6 +528,7 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
     if (xl6IrCgenNeedsTccRuntime(module) &&
         !visitor(context,"xl6ArrayInputAcquireBoundedV1")) return 0;
     if (needs.needsLocalReader && !visitor(context, "xl6_xrt_io_reader_destroy")) return 0;
+    if (needs.needsLocalDateTime && !visitor(context, "xl6DateTimeDestroyV1")) return 0;
     if (needs.needsLocalWriter && !visitor(context, "xl6_xrt_io_writer_destroy")) return 0;
     if (needs.needsNominalIdentityRuntime && !visitor(context,"xl6ValueAdmitsNominalV1")) return 0;
     if ((xl6IrCgenDynamicArgumentAdmissionNeeds(module)&1u) &&
@@ -859,7 +860,7 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
     for (size_t i=0;i<module->instructionCount;++i) {
         if (!xl6IrCgenInstructionIsReachable(module,i)) continue;
         const XL6_IrInstruction* instruction=&module->instructions[i];
-        if (xl6IrRuntimeOpIsLocalStream(instruction->runtimeOp)) {
+        if (xl6IrRuntimeOpIsLocalOwner(instruction->runtimeOp)) {
             XL6_IrLocalStreamCall call;
             if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;
             const char* symbol = instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN ?
