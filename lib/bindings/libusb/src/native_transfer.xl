@@ -1,0 +1,84 @@
+export extern "XlUsbNativeTransferBuffer" class NativeTransferBuffer @header("libusb_native_transfer_abi.h") @lifetime("caller")
+    private native point handle
+    extern "xl_usb_native_buffer_at" @no_raise @nonblocking func at(c_size offset) as c_uchar
+    extern "xl_usb_native_buffer_pointer" @no_raise @nonblocking func pointer() as point
+    extern "xl_usb_native_buffer_copy_from" @no_raise @nonblocking @c_span(1,"const char*","size_t") func copyFrom(c_size offset, bytes data)
+    extern "libusb_fill_control_setup" @no_raise @nonblocking func fillControlSetup(c_uchar requestType, c_uchar request, c_ushort value, c_ushort index, c_ushort length)
+    extern "xl_usb_native_buffer_free" @no_raise func free()
+end
+
+export extern "libusb_transfer_cb_fn" class NativeTransferCallback @header("libusb.h") @lifetime("caller")
+    private native point handle
+end
+
+export extern "struct libusb_control_setup*" class NativeControlSetup @header("libusb.h") @lifetime("caller")
+    private native point handle
+    extern "bmRequestType" @c_field @no_raise @nonblocking get bmRequestType() as c_uchar
+    extern "bmRequestType" @c_field @no_raise @nonblocking let bmRequestType(c_uchar value)
+    extern "bRequest" @c_field @no_raise @nonblocking get bRequest() as c_uchar
+    extern "bRequest" @c_field @no_raise @nonblocking let bRequest(c_uchar value)
+    extern "wValue" @c_field @no_raise @nonblocking get wValue() as c_ushort
+    extern "wValue" @c_field @no_raise @nonblocking let wValue(c_ushort value)
+    extern "wIndex" @c_field @no_raise @nonblocking get wIndex() as c_ushort
+    extern "wIndex" @c_field @no_raise @nonblocking let wIndex(c_ushort value)
+    extern "wLength" @c_field @no_raise @nonblocking get wLength() as c_ushort
+    extern "wLength" @c_field @no_raise @nonblocking let wLength(c_ushort value)
+end
+
+export extern "struct libusb_iso_packet_descriptor*" class NativeIsoPacket @header("libusb.h") @lifetime("caller")
+    private native point handle
+    extern "length" @c_field @no_raise @nonblocking get length() as c_uint
+    extern "length" @c_field @no_raise @nonblocking let length(c_uint value)
+    extern "actual_length" @c_field @no_raise @nonblocking get actualLength() as c_uint
+    extern "status" @c_field @no_raise @nonblocking get status() as c_uint
+end
+
+export extern "struct libusb_transfer*" class NativeTransfer @header("libusb_native_transfer_abi.h") @lifetime("caller")
+    private native point handle
+    extern "dev_handle" @c_field @no_raise @nonblocking get device() as NativeDeviceHandle?
+    extern "dev_handle" @c_field @no_raise @nonblocking let device(NativeDeviceHandle? value)
+    extern "flags" @c_field @no_raise @nonblocking get flags() as c_uchar
+    extern "flags" @c_field @no_raise @nonblocking let flags(c_uchar value)
+    extern "endpoint" @c_field @no_raise @nonblocking get endpoint() as c_uchar
+    extern "endpoint" @c_field @no_raise @nonblocking let endpoint(c_uchar value)
+    extern "type" @c_field @no_raise @nonblocking get transferType() as c_uchar
+    extern "type" @c_field @no_raise @nonblocking let transferType(c_uchar value)
+    extern "timeout" @c_field @no_raise @nonblocking get timeoutMs() as c_uint
+    extern "timeout" @c_field @no_raise @nonblocking let timeoutMs(c_uint value)
+    extern "status" @c_field @no_raise @nonblocking get status() as c_uint
+    extern "length" @c_field @no_raise @nonblocking get length() as c_int
+    extern "length" @c_field @no_raise @nonblocking let length(c_int value)
+    extern "actual_length" @c_field @no_raise @nonblocking get actualLength() as c_int
+    extern "xl_usb_native_user_data" @no_raise @nonblocking func userData() as point
+    extern "xl_usb_native_set_user_data" @no_raise @nonblocking func setUserData(point value)
+    extern "buffer" @c_field @no_raise @nonblocking get buffer() as NativeTransferBuffer?
+    extern "buffer" @c_field @no_raise @nonblocking let buffer(NativeTransferBuffer? value)
+    extern "num_iso_packets" @c_field @no_raise @nonblocking get isoPacketCount() as c_int
+    extern "num_iso_packets" @c_field @no_raise @nonblocking let isoPacketCount(c_int value)
+
+    extern "callback" @c_field @no_raise @nonblocking get callback() as NativeTransferCallback?
+    extern "callback" @c_field @no_raise @nonblocking let callback(NativeTransferCallback? value)
+    extern "xl_usb_native_set_callback" @no_raise @nonblocking @c_static_callback(0) func setCallback(c_callback func(NativeTransfer) callback)
+    extern "callback" @c_field_call @no_raise func invokeCallback()
+
+    extern "libusb_fill_control_transfer" @no_raise @nonblocking @c_static_callback(2) func fillControl(NativeDeviceHandle device, NativeTransferBuffer? buffer, c_callback func(NativeTransfer) callback, point userData, c_uint timeoutMs)
+    extern "libusb_fill_bulk_transfer" @no_raise @nonblocking @c_static_callback(4) func fillBulk(NativeDeviceHandle device, c_uchar endpoint, NativeTransferBuffer? buffer, c_int length, c_callback func(NativeTransfer) callback, point userData, c_uint timeoutMs)
+    extern "libusb_fill_bulk_stream_transfer" @no_raise @nonblocking @c_static_callback(5) func fillBulkStream(NativeDeviceHandle device, c_uchar endpoint, c_uint streamId, NativeTransferBuffer? buffer, c_int length, c_callback func(NativeTransfer) callback, point userData, c_uint timeoutMs)
+    extern "libusb_fill_interrupt_transfer" @no_raise @nonblocking @c_static_callback(4) func fillInterrupt(NativeDeviceHandle device, c_uchar endpoint, NativeTransferBuffer? buffer, c_int length, c_callback func(NativeTransfer) callback, point userData, c_uint timeoutMs)
+    extern "libusb_fill_iso_transfer" @no_raise @nonblocking @c_static_callback(5) func fillIso(NativeDeviceHandle device, c_uchar endpoint, NativeTransferBuffer? buffer, c_int length, c_int packets, c_callback func(NativeTransfer) callback, point userData, c_uint timeoutMs)
+
+    extern "libusb_control_transfer_get_setup" @no_raise @nonblocking func controlSetup() as NativeControlSetup
+    extern "libusb_control_transfer_get_data" @no_raise @nonblocking func controlData() as NativeTransferBuffer
+    extern "libusb_set_iso_packet_lengths" @no_raise @nonblocking func setIsoPacketLengths(c_uint length)
+    extern "xl_usb_native_packet" @no_raise @nonblocking func isoPacket(c_int index) as NativeIsoPacket?
+    extern "libusb_get_iso_packet_buffer" @no_raise @nonblocking func isoPacketBuffer(c_uint index) as NativeTransferBuffer?
+    extern "libusb_get_iso_packet_buffer_simple" @no_raise @nonblocking func isoPacketBufferSimple(c_uint index) as NativeTransferBuffer?
+    extern "libusb_transfer_set_stream_id" @no_raise func setStreamId(c_uint id)
+    extern "libusb_transfer_get_stream_id" @no_raise func streamId() as c_uint
+    extern "libusb_submit_transfer" @no_raise func submit() as c_int
+    extern "libusb_cancel_transfer" @no_raise func cancel() as c_int
+end
+
+export extern "libusb_alloc_transfer" @header("libusb.h") @no_raise func allocateNativeTransfer(c_int packets = c_int(0)) as NativeTransfer?
+export extern "libusb_free_transfer" @header("libusb.h") @no_raise func freeNativeTransfer(NativeTransfer? transfer)
+export extern "xl_usb_native_buffer_allocate" @header("libusb_native_transfer_abi.h") @no_raise func allocateNativeTransferBuffer(c_size capacity) as NativeTransferBuffer?

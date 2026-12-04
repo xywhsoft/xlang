@@ -1,0 +1,141 @@
+import libusb
+
+extern "xl_usb_fixture_freed_transfer_buffers" @no_raise func freedBuffers() as c_uint
+extern "xl_usb_fixture_live_transfers" @no_raise func liveTransfers() as c_uint
+
+c_uint observedStatus = c_uint(99)
+c_int observedLength = c_int(-1)
+point observedUser = null
+
+func observe(libusb.NativeTransfer transfer)
+    observedStatus = transfer.status
+    observedLength = transfer.actualLength
+    observedUser = transfer.userData()
+end
+
+func allocate(c_int packets = c_int(0)) as libusb.NativeTransfer
+    auto transfer = libusb.allocateNativeTransfer(packets)
+    if transfer == null then throw RuntimeError "Missing native transfer" end
+    return transfer
+end
+
+func buffer(c_size length) as libusb.NativeTransferBuffer
+    auto allocated = libusb.allocateNativeTransferBuffer(length)
+    if allocated == null then throw RuntimeError "Missing native transfer buffer" end
+    return allocated
+end
+
+func exerciseControl(libusb.Context context, libusb.NativeDeviceHandle device)
+    auto transfer = allocate()
+    auto data = buffer(c_size(16))
+    point user = data.pointer()
+    assert user != null
+    assert transfer.device == null and transfer.buffer == null and transfer.callback == null
+    transfer.length = c_int(16)
+    transfer.fillControl(device, null, observe, user, c_uint(200))
+    assert transfer.length == c_int(16) and transfer.buffer == null
+    data.fillControlSetup(c_uchar(193), c_uchar(77), c_ushort(65535), c_ushort(32769), c_ushort(8))
+    transfer.fillControl(device, data, observe, user, c_uint(200))
+    auto callback = transfer.callback
+    assert callback != null
+    transfer.callback = null
+    assert transfer.callback == null
+    transfer.callback = callback
+    assert transfer.device != null and transfer.buffer != null and transfer.userData() == user
+    transfer.setUserData(null)
+    assert transfer.userData() == null
+    transfer.setUserData(user)
+    assert transfer.transferType == libusb.TRANSFER_TYPE_CONTROL and transfer.endpoint == 0
+    assert transfer.length == 16 and transfer.timeoutMs == 200
+    auto setup = transfer.controlSetup()
+    assert setup.bRequest == 77 and libusb.le16ToCpu(setup.wValue) == 65535
+    assert libusb.le16ToCpu(setup.wIndex) == 32769 and libusb.le16ToCpu(setup.wLength) == 8
+    transfer.flags = c_uchar(libusb.TRANSFER_FREE_BUFFER)
+    assert transfer.submit() == libusb.SUCCESS
+    assert context.handleEvents(0) == libusb.SUCCESS
+    assert observedStatus == libusb.TRANSFER_COMPLETED and observedLength == 3 and observedUser == user
+    assert transfer.controlData().at(c_size(2)) == c_uchar(255)
+    libusb.freeNativeTransfer(transfer)
+    assert liveTransfers() == 0 and freedBuffers() == 1
+end
+
+func exerciseCancellation(libusb.Context context, libusb.NativeDeviceHandle device)
+    auto transfer = allocate()
+    auto data = buffer(c_size(8))
+    point user = data.pointer()
+    transfer.fillBulk(device, c_uchar(131), data, c_int(8), observe, user, c_uint(77))
+    transfer.flags = c_uchar(libusb.TRANSFER_FREE_BUFFER + libusb.TRANSFER_FREE_TRANSFER)
+    assert transfer.submit() == libusb.ERROR_IO
+    assert transfer.cancel() == libusb.ERROR_NOT_FOUND and liveTransfers() == 1
+    transfer.fillInterrupt(device, c_uchar(131), data, c_int(8), observe, user, c_uint(17))
+    assert transfer.transferType == libusb.TRANSFER_TYPE_INTERRUPT
+    observedStatus = c_uint(99)
+    assert transfer.submit() == libusb.SUCCESS
+    assert transfer.cancel() == libusb.SUCCESS and observedStatus == 99
+    assert context.handleEvents(0) == libusb.SUCCESS
+    assert observedStatus == libusb.TRANSFER_CANCELLED and observedLength == 2 and observedUser == user
+    assert liveTransfers() == 0 and freedBuffers() == 2
+end
+
+func exerciseIso(libusb.Context context, libusb.NativeDeviceHandle device)
+    auto transfer = allocate(c_int(2))
+    auto data = buffer(c_size(4))
+    data.copyFrom(c_size(0), b"\0\0\0\0")
+    transfer.fillIso(device, c_uchar(131), data, c_int(4), c_int(2), observe, null, c_uint(66))
+    transfer.setIsoPacketLengths(c_uint(2))
+    assert transfer.isoPacketCount == 2
+    assert transfer.isoPacket(c_int(-1)) == null and transfer.isoPacket(c_int(2)) == null
+    assert transfer.isoPacketBuffer(c_uint(2)) == null
+    auto packet = transfer.isoPacket(c_int(1))
+    if packet == null then throw RuntimeError "Missing native ISO descriptor" end
+    assert packet.length == 2
+    assert transfer.submit() == libusb.SUCCESS and context.handleEvents(0) == libusb.SUCCESS
+    auto general = transfer.isoPacketBuffer(c_uint(1))
+    auto simple = transfer.isoPacketBufferSimple(c_uint(1))
+    if general == null or simple == null then throw RuntimeError "Missing native ISO buffer" end
+    assert packet.actualLength == 2 and packet.status == libusb.TRANSFER_TIMED_OUT
+    assert general.at(c_size(0)) == c_uchar(83) and simple.at(c_size(1)) == c_uchar(0)
+    assert observedStatus == libusb.TRANSFER_COMPLETED and observedLength == 0 and observedUser == null
+    libusb.freeNativeTransfer(transfer)
+    data.free()
+    assert liveTransfers() == 0 and freedBuffers() == 2
+end
+
+func exerciseStreams(libusb.Context context, libusb.Device device)
+    auto count, streams = device.allocateStreams(9, b"\x83\x04")
+    if streams == null then throw RuntimeError "Missing stream allocation" end
+    assert count >= 2
+    auto transfer = allocate()
+    auto data = buffer(c_size(3))
+    transfer.fillBulkStream(device.nativeHandle(), c_uchar(131), c_uint(1), data, c_int(3),
+                            observe, null, c_uint(1000))
+    assert transfer.transferType == libusb.TRANSFER_TYPE_BULK_STREAM and transfer.streamId() == 1
+    transfer.setStreamId(c_uint(2))
+    assert transfer.streamId() == 2
+    assert transfer.submit() == libusb.SUCCESS and context.handleEvents(0) == libusb.SUCCESS
+    assert observedStatus == libusb.TRANSFER_COMPLETED and observedLength == 3
+    assert data.at(c_size(0)) == c_uchar(66) and data.at(c_size(2)) == c_uchar(83)
+    libusb.freeNativeTransfer(transfer)
+    data.free()
+    assert streams.close() == libusb.ERROR_IO and streams.close() == libusb.SUCCESS
+end
+
+func main(...)
+    auto context = libusb.Context()
+    auto references = context.enumerate()
+    auto device = references[1].open()
+    for reference in references
+        reference.close()
+    end
+    libusb.freeNativeTransfer(null)
+    assert libusb.allocateNativeTransfer(c_int(13)) == null
+    auto handle = device.nativeHandle()
+    exerciseControl(context, handle)
+    exerciseCancellation(context, handle)
+    exerciseIso(context, handle)
+    exerciseStreams(context, device)
+    assert liveTransfers() == 0 and freedBuffers() == 2
+    device.close()
+    context.close()
+    println("libusb native transfer fixture ok")
+end

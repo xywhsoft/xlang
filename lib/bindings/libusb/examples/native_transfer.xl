@@ -1,0 +1,31 @@
+import libusb
+
+c_uchar seenEndpoint = c_uchar(0)
+
+func recordEndpoint(libusb.NativeTransfer transfer)
+    seenEndpoint = transfer.endpoint
+end
+
+func main(...)
+    // Exercise the native allocation and callback ABI without opening a USB device.
+    auto context = libusb.Context()
+    auto transfer = libusb.allocateNativeTransfer()
+    if transfer == null then throw RuntimeError "Unable to allocate a native transfer" end
+    auto buffer = libusb.allocateNativeTransferBuffer(c_size(8))
+    if buffer == null then
+        libusb.freeNativeTransfer(transfer)
+        throw RuntimeError "Unable to allocate a libusb-compatible buffer"
+    end
+    transfer.buffer = buffer
+    transfer.flags = c_uchar(libusb.TRANSFER_FREE_BUFFER)
+    transfer.endpoint = c_uchar(131)
+    buffer.fillControlSetup(c_uchar(128), c_uchar(6), c_ushort(256), c_ushort(0), c_ushort(18))
+    assert buffer.at(c_size(6)) == c_uchar(18)
+    transfer.setCallback(recordEndpoint)
+    transfer.invokeCallback()
+    assert seenEndpoint == c_uchar(131)
+    // libusb releases the transfer and its buffer using the vendor allocator.
+    libusb.freeNativeTransfer(transfer)
+    context.close()
+    println("libusb native transfer example ok")
+end

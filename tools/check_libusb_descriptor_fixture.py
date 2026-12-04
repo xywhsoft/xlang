@@ -28,6 +28,9 @@ def main():
     vendor = 'libusb-1.0.dll' if windows else 'libusb-1.0.so.0'
     bridge = 'xlang_libusb.dll' if windows else 'libxlang_libusb.so'
     linker = ['-static-libgcc'] if windows else ['-fPIC', f'-Wl,-soname,{vendor}']
+    metadata = json.loads((package / 'xlang.package.json').read_bytes())
+    if windows and metadata['native'].get('transferBufferAllocator') == 'ucrtbase.dll':
+        linker.append('-DXL_USB_FIXTURE_UCRT')
     with tempfile.TemporaryDirectory(prefix='xlang-libusb-fixture-') as root:
         work = Path(root)
         clone = shutil.copytree(package, work / 'libusb')
@@ -42,6 +45,8 @@ def main():
                           'examples/asynchronous.xl': 'libusb asynchronous example ok'})
         if (clone / 'test/async_reuse.xl').is_file():
             cases['test/async_reuse.xl'] = 'libusb asynchronous reuse fixture ok'
+        if (clone / 'test/native_transfer.xl').is_file():
+            cases['test/native_transfer.xl'] = 'libusb native transfer fixture ok'
         if (clone / 'src/events.xl').is_file():
             arrivals = ['USB event 1 at 8:9', 'USB event 1 at 8:10']
             changes = ['USB event 1 at 8:10', 'USB event 2 at 8:10'] * 10

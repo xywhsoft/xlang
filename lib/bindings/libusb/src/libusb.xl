@@ -157,7 +157,7 @@ export class Device
         return self.handle
     end
 
-    private func nativeDevice() as _UsbHandle
+    func nativeHandle() as NativeDeviceHandle
         return _usbHandle(self.checked())
     end
 
@@ -198,46 +198,46 @@ export class Device
     end
 
     func getConfiguration() as (c_int,c_int)
-        return _getConfiguration(self.nativeDevice())
+        return _getConfiguration(self.nativeHandle())
     end
 
     func setConfiguration(int value) as c_int
         if value < -1 or value > 255 then throw ValueError "Invalid USB configuration value" end
-        return _setConfiguration(self.nativeDevice(), c_int(value))
+        return _setConfiguration(self.nativeHandle(), c_int(value))
     end
 
     func setAlternateSetting(int interfaceNumber, int setting) as c_int
         _checkInterface(interfaceNumber)
         if setting < 0 or setting > 255 then throw ValueError "Invalid USB alternate setting" end
-        return _setAlternate(self.nativeDevice(), c_int(interfaceNumber), c_int(setting))
+        return _setAlternate(self.nativeHandle(), c_int(interfaceNumber), c_int(setting))
     end
 
     func clearHalt(int endpoint) as c_int
         if endpoint < 0 or endpoint > 255 then throw ValueError "Invalid USB endpoint address" end
-        return _clearHalt(self.nativeDevice(), c_uchar(endpoint))
+        return _clearHalt(self.nativeHandle(), c_uchar(endpoint))
     end
 
     func resetDevice() as c_int
-        return _resetDevice(self.nativeDevice())
+        return _resetDevice(self.nativeHandle())
     end
 
     func kernelDriverActive(int interfaceNumber) as c_int
         _checkInterface(interfaceNumber)
-        return _kernelDriverActive(self.nativeDevice(), c_int(interfaceNumber))
+        return _kernelDriverActive(self.nativeHandle(), c_int(interfaceNumber))
     end
 
     func detachKernelDriver(int interfaceNumber) as c_int
         _checkInterface(interfaceNumber)
-        return _detachKernelDriver(self.nativeDevice(), c_int(interfaceNumber))
+        return _detachKernelDriver(self.nativeHandle(), c_int(interfaceNumber))
     end
 
     func attachKernelDriver(int interfaceNumber) as c_int
         _checkInterface(interfaceNumber)
-        return _attachKernelDriver(self.nativeDevice(), c_int(interfaceNumber))
+        return _attachKernelDriver(self.nativeHandle(), c_int(interfaceNumber))
     end
 
     func setAutoDetachKernelDriver(bool enable) as c_int
-        return _setAutoDetach(self.nativeDevice(), c_int(enable))
+        return _setAutoDetach(self.nativeHandle(), c_int(enable))
     end
 
     func readBulk(int endpoint, int size, int timeoutMs=1000) as Transfer
@@ -254,23 +254,23 @@ export class Device
     func readInterrupt(int endpoint, int size, int timeoutMs=1000) as Transfer
         _checkPipe(endpoint, timeoutMs, true)
         _checkReadSize(size)
-        return transfer(_readInterrupt(self.nativeDevice(), c_uchar(endpoint), c_int(size), c_uint(timeoutMs)), true)
+        return transfer(_readInterrupt(self.nativeHandle(), c_uchar(endpoint), c_int(size), c_uint(timeoutMs)), true)
     end
 
     func writeInterrupt(int endpoint, bytes data, int timeoutMs=1000) as Transfer
         _checkPipe(endpoint, timeoutMs, false)
-        return transfer(_writeInterrupt(self.nativeDevice(), c_uchar(endpoint), data, c_uint(timeoutMs)), false)
+        return transfer(_writeInterrupt(self.nativeHandle(), c_uchar(endpoint), data, c_uint(timeoutMs)), false)
     end
 
     func readControl(int requestType, int request, int value, int index, int size, int timeoutMs=1000) as Transfer
         _checkControl(requestType, request, value, index, size, timeoutMs, true)
-        return transfer(_readControl(self.nativeDevice(), c_uchar(requestType), c_uchar(request),
+        return transfer(_readControl(self.nativeHandle(), c_uchar(requestType), c_uchar(request),
                                      c_ushort(value), c_ushort(index), c_ushort(size), c_uint(timeoutMs)), true)
     end
 
     func writeControl(int requestType, int request, int value, int index, bytes data, int timeoutMs=1000) as Transfer
         _checkControl(requestType, request, value, index, data.length, timeoutMs, false)
-        return transfer(_writeControl(self.nativeDevice(), c_uchar(requestType), c_uchar(request),
+        return transfer(_writeControl(self.nativeHandle(), c_uchar(requestType), c_uchar(request),
                                       c_ushort(value), c_ushort(index), data, c_uint(timeoutMs)), false)
     end
 
@@ -278,20 +278,20 @@ export class Device
         if descriptorType < 0 or descriptorType > 255 or index < 0 or index > 255 or size < 0 or size > 65535 then
             throw ValueError "Invalid USB descriptor type, index or capacity"
         end
-        return transfer(_readDescriptor(self.nativeDevice(), c_uchar(descriptorType), c_uchar(index), c_ushort(size)), true)
+        return transfer(_readDescriptor(self.nativeHandle(), c_uchar(descriptorType), c_uchar(index), c_ushort(size)), true)
     end
 
     func readStringDescriptor(int index, int language, int size=255) as Transfer
         if index < 0 or index > 255 or language < 0 or language > 65535 or size < 0 or size > 65535 then
             throw ValueError "Invalid USB string descriptor index, language or capacity"
         end
-        return transfer(_readStringDescriptor(self.nativeDevice(), c_uchar(index), c_ushort(language), c_ushort(size)), true)
+        return transfer(_readStringDescriptor(self.nativeHandle(), c_uchar(index), c_ushort(language), c_ushort(size)), true)
     end
 
     func readAsciiStringDescriptor(int index, int size=255) as Transfer
         if index < 0 or index > 255 then throw ValueError "Invalid USB string descriptor index" end
         _checkReadSize(size)
-        return transfer(_readAsciiStringDescriptor(self.nativeDevice(), c_uchar(index), c_int(size)), true)
+        return transfer(_readAsciiStringDescriptor(self.nativeHandle(), c_uchar(index), c_int(size)), true)
     end
 
     func bosDescriptor() as (c_int,BosDescriptor?)

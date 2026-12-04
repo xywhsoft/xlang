@@ -13,6 +13,21 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def libusb_windows_heap(library):
+    imports = subprocess.run(['objdump', '-p', str(library)], check=True,
+                             capture_output=True, text=True).stdout
+    heaps = set()
+    for match in re.finditer(r'DLL Name: (\S+)(.*?)(?=DLL Name:|\Z)', imports, re.DOTALL):
+        if re.search(r'\bfree[ \t]*$', match[2], re.MULTILINE):
+            dll = match[1].lower()
+            heaps.add('ucrtbase.dll' if dll.startswith('api-ms-win-crt-heap-') else dll)
+    if len(heaps) == 1:
+        heap = heaps.pop()
+        if heap in ('ucrtbase.dll', 'msvcrt.dll'):
+            return heap
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('name', choices=('mongodb', 'mysql', 'rabbitmq', 'freetype',
@@ -62,7 +77,8 @@ def main():
             parser.error(f'Missing xlang callback declarations in {runtime_include}')
         headers.append(runtime_include)
         native_sources.extend(source / f'native/libusb_{name}.c' for name in
-                              ('async', 'events', 'poll_notifiers', 'supplement', 'device_queries', 'logging'))
+                              ('async', 'events', 'poll_notifiers', 'supplement', 'device_queries',
+                               'logging', 'native_transfer'))
     if len({bridge, *(path.name for path in runtime)}) != len(runtime) + 1:
         parser.error('Duplicate runtime file name')
     if len({path.name for path in args.notice}) != len(notices):
@@ -74,6 +90,9 @@ def main():
     for path in [*runtime, *notices, *native_sources, *args.resource, binding]:
         if not path.is_file():
             parser.error(f'Missing native input: {path}')
+    heap = None
+    if args.name == 'libusb' and windows and args.library:
+        heap = libusb_windows_heap(args.library[0])
     native = package / 'native'
     native.mkdir(parents=True)
     for path in runtime:
@@ -81,6 +100,8 @@ def main():
     platform_options = (['-DXL_SERVICE_BUILD_DLL', '-static-libgcc'] if windows else
                         ['-D_POSIX_C_SOURCE=200809L', '-fPIC', '-pthread', '-Wl,-z,defs',
                          '-Wl,--disable-new-dtags,-rpath,$ORIGIN'])
+    if heap:
+        platform_options.append(f'-DXL_USB_HEAP_DLL=L"{heap}"')
     include_options = [option for directory in headers for option in ('-isystem', str(directory))]
     libraries = [str(native / path.name) for path in args.library]
     compiler = ['g++', '-std=c++17'] if args.cxx else ['gcc', '-std=c11']
@@ -109,7 +130,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    package_version = args.package_version or ('2.13.0' if args.name == 'libusb' else '2.0.0')
+    package_version = args.package_version or ('2.14.0' if args.name == 'libusb' else '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
         'abiVersion': '1', 'kind': 'demo6-extlib',
@@ -122,16 +143,19 @@ def main():
     if (package / 'include').is_dir():
         manifest['artifact']['includeDirs'] = ['include']
     if args.name == 'libusb':
+        manifest['native']['transferBufferAllocator'] = heap if windows else 'libc'
         manifest['artifact']['xlSources'].extend(('src/descriptors.xl', 'src/sync_io.xl', 'src/async_io.xl',
                                                   'src/events.xl', 'src/supplemental_descriptors.xl',
                                                   'src/device_queries.xl', 'src/advanced_io.xl',
                                                   'src/context_options.xl', 'src/logging.xl',
-                                                  'src/constants.xl', 'src/control_setup.xl'))
+                                                  'src/constants.xl', 'src/control_setup.xl',
+                                                  'src/native_transfer.xl'))
         manifest['coverage']['tests'].extend(('test/descriptors.xl', 'test/events.xl', 'test/hotplug_host.xl',
                                               'test/event_locks.xl', 'test/supplemental_descriptors.xl',
                                               'test/device_queries.xl', 'test/advanced_io_host.xl',
                                               'test/context_options_host.xl', 'examples/logging.xl',
-                                              'examples/shared_default.xl', 'examples/control_setup.xl'))
+                                              'examples/shared_default.xl', 'examples/control_setup.xl',
+                                              'examples/native_transfer.xl'))
         vendor_links = [f'native/{path.name}' for path in args.library]
         manifest['links'].extend(vendor_links)
         manifest['loadlibs'].extend(vendor_links)

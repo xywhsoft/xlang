@@ -146,6 +146,43 @@ Previously returned snapshots retain their data. Changes return `ERROR_BUSY`
 while that transfer is active. Changes that copy bytes into attached device
 memory also return `ERROR_BUSY` while another transfer uses the allocation.
 
+### Native asynchronous transfers
+
+`allocateNativeTransfer(isoPacketCapacity)` returns a caller-owned libusb
+transfer. The fields, fill helpers, packet descriptors, control setup view,
+stream ID and submission methods follow the native header. Assign
+`isoPacketCount` within the count originally allocated. The control setup view
+stores its 16-bit fields in little-endian order. Use `cpuToLe16()` and
+`le16ToCpu()` when accessing those fields.
+
+- `Device.nativeHandle()` borrows the open device handle. Keep its owning
+  `Device` and the event context alive through completion. Keep transfer
+  buffers and data supplied to `setUserData()` alive for the same interval. Buffer offsets and
+  transfer lengths must fit the actual allocation.
+- A named, capture-free xlang function with a no-raise body can be used as the
+  native completion callback. Its parameter is the same `NativeTransfer`,
+  with `status`, `actualLength` and `userData()` available during completion.
+  Keep the callback code resident and drive events until it returns, including
+  after a successful cancellation request. Use `AsyncTransfer.submit()` for
+  closures with managed captures.
+- With `TRANSFER_FREE_BUFFER`, libusb frees the buffer when freeing the
+  transfer. `allocateNativeTransferBuffer()` uses the heap used by the staged
+  vendor's `free()`. It returns null on exhaustion or when the Windows vendor
+  heap could not be identified. A buffer allocated by this function can also
+  be freed explicitly through `buffer.free()` while the caller owns it. DMA,
+  xlang-managed bytes and pointers into the middle of a buffer have their own
+  lifetime and must stay clear of this flag.
+- `TRANSFER_FREE_TRANSFER` transfers ownership on successful submission.
+  libusb frees the transfer after the callback returns. After cancellation,
+  continue handling events through the completion. After a failed submission,
+  the caller still owns the transfer. Without this flag, call
+  `freeNativeTransfer()` after the final completion or once an unsubmitted
+  transfer is no longer needed.
+
+Run `xl run examples/native_transfer.xl` to exercise the native callback,
+control setup bytes and vendor-owned buffer release. This example uses an
+allocated transfer without submitting it to a USB device.
+
 ### Bulk streams, device memory and WinUSB RAW_IO
 
 - Claim the relevant interfaces before calling

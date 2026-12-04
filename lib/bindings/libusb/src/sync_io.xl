@@ -1,4 +1,4 @@
-extern "libusb_device_handle*" class _UsbHandle @header("libusb_binding_abi.h") @lifetime("caller")
+export extern "libusb_device_handle*" class NativeDeviceHandle @header("libusb_binding_abi.h") @lifetime("caller")
     native point handle
 end
 
@@ -17,24 +17,24 @@ export const c_int ERROR_NO_MEM = -11
 export const c_int ERROR_NOT_SUPPORTED = -12
 export const c_int ERROR_OTHER = -99
 
-extern "xl_usb_handle" @header("libusb_binding_abi.h") @no_raise func _usbHandle(point device) as _UsbHandle
-extern "libusb_get_configuration" @header("libusb.h") @no_raise @c_outputs(-1,1) func _getConfiguration(_UsbHandle device) as (c_int,c_int)
-extern "libusb_set_configuration" @header("libusb.h") @no_raise func _setConfiguration(_UsbHandle device, c_int value) as c_int
-extern "libusb_set_interface_alt_setting" @header("libusb.h") @no_raise func _setAlternate(_UsbHandle device, c_int interfaceNumber, c_int setting) as c_int
-extern "libusb_clear_halt" @header("libusb.h") @no_raise func _clearHalt(_UsbHandle device, c_uchar endpoint) as c_int
-extern "libusb_reset_device" @header("libusb.h") @no_raise func _resetDevice(_UsbHandle device) as c_int
-extern "libusb_kernel_driver_active" @header("libusb.h") @no_raise func _kernelDriverActive(_UsbHandle device, c_int interfaceNumber) as c_int
-extern "libusb_detach_kernel_driver" @header("libusb.h") @no_raise func _detachKernelDriver(_UsbHandle device, c_int interfaceNumber) as c_int
-extern "libusb_attach_kernel_driver" @header("libusb.h") @no_raise func _attachKernelDriver(_UsbHandle device, c_int interfaceNumber) as c_int
-extern "libusb_set_auto_detach_kernel_driver" @header("libusb.h") @no_raise func _setAutoDetach(_UsbHandle device, c_int enable) as c_int
+extern "xl_usb_handle" @header("libusb_binding_abi.h") @no_raise func _usbHandle(point device) as NativeDeviceHandle
+extern "libusb_get_configuration" @header("libusb.h") @no_raise @c_outputs(-1,1) func _getConfiguration(NativeDeviceHandle device) as (c_int,c_int)
+extern "libusb_set_configuration" @header("libusb.h") @no_raise func _setConfiguration(NativeDeviceHandle device, c_int value) as c_int
+extern "libusb_set_interface_alt_setting" @header("libusb.h") @no_raise func _setAlternate(NativeDeviceHandle device, c_int interfaceNumber, c_int setting) as c_int
+extern "libusb_clear_halt" @header("libusb.h") @no_raise func _clearHalt(NativeDeviceHandle device, c_uchar endpoint) as c_int
+extern "libusb_reset_device" @header("libusb.h") @no_raise func _resetDevice(NativeDeviceHandle device) as c_int
+extern "libusb_kernel_driver_active" @header("libusb.h") @no_raise func _kernelDriverActive(NativeDeviceHandle device, c_int interfaceNumber) as c_int
+extern "libusb_detach_kernel_driver" @header("libusb.h") @no_raise func _detachKernelDriver(NativeDeviceHandle device, c_int interfaceNumber) as c_int
+extern "libusb_attach_kernel_driver" @header("libusb.h") @no_raise func _attachKernelDriver(NativeDeviceHandle device, c_int interfaceNumber) as c_int
+extern "libusb_set_auto_detach_kernel_driver" @header("libusb.h") @no_raise func _setAutoDetach(NativeDeviceHandle device, c_int enable) as c_int
 
-extern "xl_usb_read_interrupt" @header("libusb_binding_abi.h") @no_raise func _readInterrupt(_UsbHandle device, c_uchar endpoint, c_int size, c_uint timeout) as point
-extern "xl_usb_write_interrupt" @header("libusb_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _writeInterrupt(_UsbHandle device, c_uchar endpoint, bytes data, c_uint timeout) as point
-extern "xl_usb_read_control" @header("libusb_binding_abi.h") @no_raise func _readControl(_UsbHandle device, c_uchar requestType, c_uchar request, c_ushort value, c_ushort index, c_ushort size, c_uint timeout) as point
-extern "xl_usb_write_control" @header("libusb_binding_abi.h") @no_raise @c_span(5,"const char*","size_t") func _writeControl(_UsbHandle device, c_uchar requestType, c_uchar request, c_ushort value, c_ushort index, bytes data, c_uint timeout) as point
-extern "xl_usb_read_descriptor" @header("libusb_binding_abi.h") @no_raise func _readDescriptor(_UsbHandle device, c_uchar descriptorType, c_uchar index, c_ushort size) as point
-extern "xl_usb_read_string_descriptor" @header("libusb_binding_abi.h") @no_raise func _readStringDescriptor(_UsbHandle device, c_uchar index, c_ushort language, c_ushort size) as point
-extern "xl_usb_read_ascii_string_descriptor" @header("libusb_binding_abi.h") @no_raise func _readAsciiStringDescriptor(_UsbHandle device, c_uchar index, c_int size) as point
+extern "xl_usb_read_interrupt" @header("libusb_binding_abi.h") @no_raise func _readInterrupt(NativeDeviceHandle device, c_uchar endpoint, c_int size, c_uint timeout) as point
+extern "xl_usb_write_interrupt" @header("libusb_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _writeInterrupt(NativeDeviceHandle device, c_uchar endpoint, bytes data, c_uint timeout) as point
+extern "xl_usb_read_control" @header("libusb_binding_abi.h") @no_raise func _readControl(NativeDeviceHandle device, c_uchar requestType, c_uchar request, c_ushort value, c_ushort index, c_ushort size, c_uint timeout) as point
+extern "xl_usb_write_control" @header("libusb_binding_abi.h") @no_raise @c_span(5,"const char*","size_t") func _writeControl(NativeDeviceHandle device, c_uchar requestType, c_uchar request, c_ushort value, c_ushort index, bytes data, c_uint timeout) as point
+extern "xl_usb_read_descriptor" @header("libusb_binding_abi.h") @no_raise func _readDescriptor(NativeDeviceHandle device, c_uchar descriptorType, c_uchar index, c_ushort size) as point
+extern "xl_usb_read_string_descriptor" @header("libusb_binding_abi.h") @no_raise func _readStringDescriptor(NativeDeviceHandle device, c_uchar index, c_ushort language, c_ushort size) as point
+extern "xl_usb_read_ascii_string_descriptor" @header("libusb_binding_abi.h") @no_raise func _readAsciiStringDescriptor(NativeDeviceHandle device, c_uchar index, c_int size) as point
 
 func _checkInterface(int index)
     if index < 0 or index > 255 then throw ValueError "Invalid USB interface number" end

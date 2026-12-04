@@ -47,6 +47,7 @@ static unsigned configurations;
 static unsigned bos_descriptors;
 static unsigned iad_arrays;
 static unsigned allocated_transfers;
+static unsigned freed_transfer_buffers;
 static unsigned queued;
 static int interrupted;
 static int rejected_submission;
@@ -58,6 +59,9 @@ static void *poll_userdata;
 static unsigned hotplug_iteration;
 static int default_log_level;
 static libusb_log_cb global_log;
+#ifdef XL_USB_FIXTURE_UCRT
+static HMODULE fixture_heap;
+#endif
 
 typedef struct {
     libusb_hotplug_callback_fn callback;
@@ -137,6 +141,7 @@ API int LIBUSB_CALL libusb_init_context(libusb_context **ctx, const struct libus
     next_scan_fails = 0;
     interrupted = 0;
     rejected_submission = 0;
+    freed_transfer_buffers = 0;
     event_lock = 0;
     waiters_lock = 0;
     poll_added = NULL;
@@ -170,6 +175,10 @@ API void LIBUSB_CALL libusb_exit(libusb_context *ctx)
     }
     for (unsigned i = 0; i < next_hotplug; ++i) assert(!hotplug[i].callback || hotplug[i].removed);
     emit_log(&context, LIBUSB_LOG_LEVEL_WARNING, "fixture exit");
+#ifdef XL_USB_FIXTURE_UCRT
+    if (fixture_heap) FreeLibrary(fixture_heap);
+    fixture_heap = NULL;
+#endif
     context.active = 0;
     context.log = NULL;
 }
@@ -966,6 +975,11 @@ API uint32_t LIBUSB_CALL libusb_transfer_get_stream_id(struct libusb_transfer *t
 API struct libusb_transfer * LIBUSB_CALL libusb_alloc_transfer(int packets)
 {
     assert(context.active && packets >= 0);
+    if (packets == 13) return NULL;
+#ifdef XL_USB_FIXTURE_UCRT
+    if (!fixture_heap) fixture_heap = LoadLibraryExW(L"ucrtbase.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    assert(fixture_heap);
+#endif
     FixtureTransfer *transfer =
         calloc(1, sizeof(*transfer) + (size_t)packets * sizeof(transfer->native.iso_packet_desc[0]));
     if (!transfer) return NULL;
@@ -975,10 +989,32 @@ API struct libusb_transfer * LIBUSB_CALL libusb_alloc_transfer(int packets)
 
 API void LIBUSB_CALL libusb_free_transfer(struct libusb_transfer *transfer)
 {
+    if (!transfer) return;
     for (unsigned i = 0; i < queued; ++i) assert(pending[i].transfer != transfer);
     assert(allocated_transfers);
     --allocated_transfers;
+    if (transfer->flags & LIBUSB_TRANSFER_FREE_BUFFER) {
+        if (transfer->buffer) ++freed_transfer_buffers;
+#ifdef XL_USB_FIXTURE_UCRT
+        union { FARPROC address; void (__cdecl *release)(void *); } heap;
+        heap.address = GetProcAddress(fixture_heap, "free");
+        assert(heap.address);
+        heap.release(transfer->buffer);
+#else
+        free(transfer->buffer);
+#endif
+    }
     free(fixture_transfer(transfer));
+}
+
+API unsigned xl_usb_fixture_freed_transfer_buffers(void)
+{
+    return freed_transfer_buffers;
+}
+
+API unsigned xl_usb_fixture_live_transfers(void)
+{
+    return allocated_transfers;
 }
 
 API int LIBUSB_CALL libusb_submit_transfer(struct libusb_transfer *transfer)
@@ -1253,9 +1289,13 @@ API int LIBUSB_CALL libusb_handle_events_locked(libusb_context *ctx, struct time
         const Pending request = pending[0];
         memmove(pending, pending + 1, (--queued) * sizeof(pending[0]));
         fill_completion(request);
-        libusb_lock_event_waiters(ctx);
-        request.transfer->callback(request.transfer);
-        libusb_unlock_event_waiters(ctx);
+        const uint8_t flags = request.transfer->flags;
+        if (request.transfer->callback) {
+            libusb_lock_event_waiters(ctx);
+            request.transfer->callback(request.transfer);
+            libusb_unlock_event_waiters(ctx);
+        }
+        if (flags & LIBUSB_TRANSFER_FREE_TRANSFER) libusb_free_transfer(request.transfer);
     }
     return 0;
 }
