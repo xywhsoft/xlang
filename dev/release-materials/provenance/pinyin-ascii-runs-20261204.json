@@ -1,0 +1,112 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "pinyin",
+  "sourceBase": "21d34d3e90c4b60d0d26bad34a05fc885f9456e0",
+  "status": "G",
+  "scope": "ASCII runs and platform release layout; fixed 395-character table, error rules and API/ABI unchanged",
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxDisposition": "verified source candidate, not installed",
+  "ascii": {
+    "equivalentResults": 806450,
+    "inputBytes": 1048576,
+    "beforeAppendCalls": 1048576,
+    "afterAppendCalls": 1,
+    "beforeDecodeCalls": 1048576,
+    "afterDecodeCalls": 0,
+    "report": {
+      "path": "F:/xlang-validation/pinyin-ascii-20261204/ascii-ops.json",
+      "bytes": 3380,
+      "sha256": "27fa6e6edc8eae6ac2d66561e00536ed0ceacdd43f2cbcc49da316b39469d2b4"
+    }
+  },
+  "oldGccExample": {
+    "path": "F:/xlang-validation/pinyin-ascii-20261204/windows.original-gcc-example.json",
+    "bytes": 391,
+    "sha256": "fb82a98ee14d80d934689e33f227a72feb91c8d6391959685818f391b93112e4"
+  },
+  "windows": {
+    "checks": 42,
+    "aot": 9,
+    "prototypes": 2,
+    "readingChecks": 55328,
+    "report": {
+      "path": "F:\\xlang-validation\\pinyin-ascii-20261204\\gate\\build\\test\\pinyin_guard\\run_692755589a964ba6a93191cc97b7c78d.json",
+      "bytes": 433569,
+      "sha256": "779c41477f04ebf8d2ea563a7dc7cb945575df6d801c7cee400a7c8df0807552"
+    }
+  },
+  "linux": {
+    "checks": 42,
+    "aot": 9,
+    "prototypes": 2,
+    "readingChecks": 55328,
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/pinyin-ascii-20261204/linux.report.txt",
+      "bytes": 9551,
+      "sha256": "fbc3276e284e0b62c8bc4f90e7fba4b18ebb37dbb9c07226453ef5a7ab20d045"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/pinyin-ascii-20261204/linux.inputs.sha256",
+      "bytes": 273995,
+      "sha256": "507f0125e8aba2749a0c87cb6449e85250a4446b6733af14eabfc4521296ea3a"
+    },
+    "output": {
+      "path": "F:/xlang-validation/pinyin-ascii-20261204/linux.final.log",
+      "bytes": 284,
+      "sha256": "b6aefe4fd57048122c186a3e883783e24e277cd6f9112e103e47674e054878f5"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\pinyin\\ascii-runs-20261204\\package.patch",
+    "bytes": 18910,
+    "sha256": "9515e91a676a72f6e7e1392ee86910dc4da30edaad4efbd92537c676c012529d"
+  },
+  "examplePatch": {
+    "path": "dev/extlibs/pinyin/ascii-runs-20261204/example.patch",
+    "bytes": 305,
+    "sha256": "2b72aa7cc3b3b0df4c2fbc3937fac0096e1dc79c9199064170e6196d372ce135"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/pinyin-ascii-20261204/pinyin-platform-source-ac8eaf1a.zip",
+    "bytes": 30811,
+    "sha256": "39b017d33bac0f3ab57b359024f1c81427eb41f95310f36a5d856d3f32e5fada"
+  },
+  "website": {
+    "path": "F:/xlang-validation/pinyin-ascii-20261204/site-ac8eaf1a/extlibs/pinyin.html",
+    "bytes": 3132,
+    "sha256": "6130e5340244f00031882d11119bc650f91844f1a383b837a9a5891023c6698f"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/pinyin-ascii-20261204/installed-pinyin_c.c.out",
+      "bytes": 107,
+      "sha256": "df5bdc42c3eb20d744e100bb9819cd4abc425f5cb59860b7469c498eac56c8a4"
+    },
+    {
+      "path": "F:/xlang-validation/pinyin-ascii-20261204/installed-pinyin.xl.out",
+      "bytes": 102,
+      "sha256": "3c2b7d61c4c9bd48fd629365d6bda16bf604af0921c65a9fe5b37461a3985e9e"
+    },
+    {
+      "path": "F:/xlang-validation/pinyin-ascii-20261204/installed-search_keys_c.c.out",
+      "bytes": 192,
+      "sha256": "8c8ed3e11113b9d25133305ccf36e65a0509d17179cd8a59e9bebb00ea2926fe"
+    },
+    {
+      "path": "F:/xlang-validation/pinyin-ascii-20261204/installed-search_keys.xl.out",
+      "bytes": 183,
+      "sha256": "e29a9af12df27935c22dd60f70b984ba3d368c8cee689d8403bb3f0a7cfd8f80"
+    }
+  ]
+}

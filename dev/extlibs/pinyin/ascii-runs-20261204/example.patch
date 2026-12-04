@@ -1,0 +1,8 @@
+diff --git a/pinyin_c.c b/pinyin_c.c
+--- a/pinyin_c.c
++++ b/pinyin_c.c
+@@ -1,2 +1,2 @@
+-#include "../../extlibs/pinyin/include/pinyin_native.h"
+-#include "../../extlibs/pinyin/pinyin_native.c"
++#include "../../../extlibs/pinyin/include/pinyin_native.h"
++#include "../../../extlibs/pinyin/pinyin_native.c"

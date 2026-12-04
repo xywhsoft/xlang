@@ -1,0 +1,273 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -32,0 +33 @@ println(pinyin.initials("中国"))  // zg</code></pre>
++    <p>连续 ASCII 按段追加，原有空格与错误规则不变。从当前平台的发行目录运行 <code>xl run examples/extlibs/data_format/pinyin.xl</code> 或同目录的 <code>pinyin_c.c</code>，两者使用同一组示例。</p>
+diff --git a/pinyin_native.c b/pinyin_native.c
+--- a/pinyin_native.c
++++ b/pinyin_native.c
+@@ -112,0 +113,5 @@ static int py_append(xbuffer *output, const char *text, size_t size) {
++static int py_ascii_word(uint8 ch) {
++    return (ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'Z') ||
++           (ch >= 'a' && ch <= 'z');
++}
++
+@@ -114,0 +120 @@ static char *py_convert(const char *text, size_t size, int initials) {
++    enum { OTHER, ASCII_WORD, MAPPED, HAN };
+@@ -117 +123 @@ static char *py_convert(const char *text, size_t size, int initials) {
+-    int previousKind = 0;
++    int previousKind = OTHER;
+@@ -124,0 +131 @@ static char *py_convert(const char *text, size_t size, int initials) {
++        uint8 first = (uint8)text[offset];
+@@ -128,0 +136,12 @@ static char *py_convert(const char *text, size_t size, int initials) {
++        /* ASCII 段内部不插空格，只在与汉字交界处使用首尾字节分类。 */
++        if (first != 0 && first < 0x80) {
++            size_t end = offset + 1;
++            while (end < size && text[end] != 0 && (uint8)text[end] < 0x80) ++end;
++            if (!initials && previousKind >= MAPPED && py_ascii_word(first) &&
++                !xrtBufferAppendByte(&output, ' ')) goto fail;
++            if (!py_append(&output, text + offset, end - offset)) goto fail;
++            previousKind = py_ascii_word((uint8)text[end - 1]) ? ASCII_WORD : OTHER;
++            offset = end;
++            continue;
++        }
++
+@@ -137,5 +156,2 @@ static char *py_convert(const char *text, size_t size, int initials) {
+-        kind = syllable != NULL ? 2 :
+-               ((scalar >= '0' && scalar <= '9') ||
+-                (scalar >= 'A' && scalar <= 'Z') ||
+-                (scalar >= 'a' && scalar <= 'z')) ? 1 :
+-               (scalar >= 0x3400 && scalar <= 0x9fff) ? 3 : 0;
++        kind = syllable != NULL ? MAPPED :
++               (scalar >= 0x3400 && scalar <= 0x9fff) ? HAN : OTHER;
+@@ -146,3 +162 @@ static char *py_convert(const char *text, size_t size, int initials) {
+-            if (!initials && ((kind == 1 && previousKind >= 2) ||
+-                              (kind == 3 && previousKind == 1) ||
+-                              (kind == 3 && previousKind == 2)) &&
++            if (!initials && kind == HAN && (previousKind == ASCII_WORD || previousKind == MAPPED) &&
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,4 @@
++连续 ASCII 字节按段追加，只有与汉字相邻的首尾字节参与空格判定；
++标点、空白、未知字符和输入错误规则不变。该路径适用于英文编号、
++路径片段及中英文混排，不改变固定汉字词表。
++
+@@ -28,2 +32,2 @@
+-xl run release/extlibs/pinyin/examples/search_keys.xl
+-xl run release/extlibs/pinyin/examples/search_keys_c.c
++xl run extlibs/pinyin/examples/search_keys.xl
++xl run extlibs/pinyin/examples/search_keys_c.c
+@@ -32 +36 @@ xl run release/extlibs/pinyin/examples/search_keys_c.c
+-从仓库根目录运行。示例同时保留未收录的“海”“龘”与 emoji，
++从当前平台的发行目录运行。示例同时保留未收录的“海”“龘”与 emoji，
+@@ -91,4 +95,4 @@ C ASan/UBSan 与 XLang 包门禁通过；当时的 Windows 发布版从 `release
+-- `release/examples/extlibs/pinyin.xl` 与 `pinyin_c.c` 可直接 `xl run`，输出完全一致。
+-- `release/extlibs/pinyin/test/test_pinyin.c` 覆盖长输入、结果所有权、非法 UTF-8、嵌入 NUL 和未知字符。
+-- `release/extlibs/pinyin/test/boundaries.xl` 覆盖 XLang 桥接及异常；`test/cases/extlib_pinyin.xl` 是原有核心用例。
+-- `release/extlibs/pinyin/test/allocations.xl` 逐点检查两条 XLang 入口在分配失败时抛 `MemoryError`，解除故障后可正常转换。
++- 发行目录下的 `examples/extlibs/data_format/pinyin.xl` 与同目录 `pinyin_c.c` 可直接 `xl run`，输出完全一致。
++- 包内 `test/test_pinyin.c` 覆盖长输入、ASCII 片段交界、结果所有权、非法 UTF-8、嵌入 NUL 和未知字符。
++- 包内 `test/boundaries.xl` 覆盖 XLang 桥接及异常；仓库的 `test/cases/extlib_pinyin.xl` 是原有核心用例。
++- 包内 `test/allocations.xl` 逐点检查两条 XLang 入口在分配失败时抛 `MemoryError`，解除故障后可正常转换。
+@@ -96 +100 @@ C ASan/UBSan 与 XLang 包门禁通过；当时的 Windows 发布版从 `release
+-Linux 可从仓库根目录运行 `bash release/extlibs/pinyin/test/check.sh`。
++Linux 可从仓库根目录运行 `bash release/linux_x64/extlibs/pinyin/test/check.sh`。
+@@ -98 +102 @@ Linux 可从仓库根目录运行 `bash release/extlibs/pinyin/test/check.sh`。
+-Windows 可运行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/pinyin/test/check.ps1 -SkipAot`，一次执行严格 GCC 宏检查、C 边界、中央与两组包内 XLang 用例，并将包运行器 C、`xl run` 直跑 C、XLang 范例分别与包内固定中文输出比较；去掉 `-SkipAot` 还会执行完整 AOT 门禁。
++Windows 可运行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/pinyin/test/check.ps1`，一次执行严格 GCC 宏检查、C 边界、中央与包内 XLang 用例、双语黄金输出及完整 AOT 门禁。`-SkipAot` 仅用于开发时缩短反馈。
+diff --git a/test/boundaries.xl b/test/boundaries.xl
+--- a/test/boundaries.xl
++++ b/test/boundaries.xl
+@@ -5,0 +6,2 @@ func main(...) as int
++    assert pinyin.convert("中A-龘9中,foo中 \tB龘!C😀d中") == "zhong A-龘 9 zhong,foo zhong \tB 龘!C😀d zhong"
++    assert pinyin.initials("中A-龘9中,foo中 \tB龘!C😀d中") == "zA-龘9z,fooz \tB龘!C😀dz"
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++param([switch]$SkipAot)
+@@ -4 +4,4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$release = 'release/win_x64'
++$pkg = "$release/extlibs/pinyin"
++$samples = "$release/examples/extlibs/data_format"
+@@ -11 +14 @@ $gcc = if ($command) { $command.Source } else { $compiler }
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root "$release/xl.exe"
+@@ -16,2 +19,2 @@ $hashes = [ordered]@{}
+-$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/extlibs'}
+-$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/pinyin','-Irelease/extlibs/pinyin/include')
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root "$release/extlibs"}
++$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt',"-I$pkg","-I$pkg/include")
+@@ -26,4 +29,4 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/pinyin') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
+-        'test/cases/extlib_pinyin.xl','release/examples/extlibs/pinyin.xl','release/examples/extlibs/pinyin_c.c',
++    Get-ChildItem -LiteralPath (Join-Path $root "$pkg") -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root "$release/include") -Recurse -File | ForEach-Object FullName
++    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h',"$release/xl.exe","$release/xl.dll","$release/xlc.dll",
++        'test/cases/extlib_pinyin.xl',"$samples/pinyin.xl","$samples/pinyin_c.c",
+@@ -45,2 +48,2 @@ try {
+-    $null = Run 'public header' $gcc ($flags + @('-x','c','-fsyntax-only','release/extlibs/pinyin/include/pinyin_native.h'))
+-    $manifest = Get-Content -LiteralPath release/extlibs/pinyin/xlang.package.json -Raw | ConvertFrom-Json
++    $null = Run 'public header' $gcc ($flags + @('-x','c','-fsyntax-only',"$pkg/include/pinyin_native.h"))
++    $manifest = Get-Content -LiteralPath "$pkg/xlang.package.json" -Raw | ConvertFrom-Json
+@@ -48 +51 @@ try {
+-    $null = Run 'manifest C syntax' $gcc ($flags + $modules + @('-fsyntax-only','release/extlibs/pinyin/pinyin_native.c'))
++    $null = Run 'manifest C syntax' $gcc ($flags + $modules + @('-fsyntax-only',"$pkg/pinyin_native.c"))
+@@ -51,2 +54,2 @@ try {
+-    $null = Run 'selected XRT compile' $gcc ($flags + @('-c','release/extlibs/pinyin/test/xrt_runtime.c','-o',$runtime))
+-    $null = Run 'native compile' $gcc ($flags + @('-c','release/extlibs/pinyin/pinyin_native.c','-o',$native))
++    $null = Run 'selected XRT compile' $gcc ($flags + @('-c',"$pkg/test/xrt_runtime.c",'-o',$runtime))
++    $null = Run 'native compile' $gcc ($flags + @('-c',"$pkg/pinyin_native.c",'-o',$native))
+@@ -54 +57 @@ try {
+-        $source = "release/extlibs/pinyin/test/$name.c"
++        $source = "$pkg/test/$name.c"
+@@ -60 +63 @@ try {
+-    $output = Run 'reading oracle direct C' $xl @('run','release/extlibs/pinyin/test/readings_c.c')
++    $output = Run 'reading oracle direct C' $xl @('run',"$pkg/test/readings_c.c")
+@@ -62,2 +65,2 @@ try {
+-    $sources = @('test/cases/extlib_pinyin.xl','release/extlibs/pinyin/test/boundaries.xl',
+-        'release/extlibs/pinyin/test/allocations.xl','release/extlibs/pinyin/test/owned_probe.xl')
++    $sources = @('test/cases/extlib_pinyin.xl',"$pkg/test/boundaries.xl",
++        "$pkg/test/allocations.xl","$pkg/test/owned_probe.xl")
+@@ -67 +70 @@ try {
+-    $null = Run 'complete return cgen' $xl @('cgen','release/extlibs/pinyin/test/owned_probe.xl','--emit',$probe)
++    $null = Run 'complete return cgen' $xl @('cgen',"$pkg/test/owned_probe.xl",'--emit',$probe)
+@@ -83,2 +86,2 @@ try {
+-    foreach ($pair in @(@('release/examples/extlibs/pinyin_c.c','release/examples/extlibs/pinyin.xl',$golden),
+-        @('release/extlibs/pinyin/examples/search_keys_c.c','release/extlibs/pinyin/examples/search_keys.xl',$keysGolden))) {
++    foreach ($pair in @(@("$samples/pinyin_c.c","$samples/pinyin.xl",$golden),
++        @("$pkg/examples/search_keys_c.c","$pkg/examples/search_keys.xl",$keysGolden))) {
+@@ -96,2 +99,2 @@ try {
+-        foreach ($source in ($sources + @('release/extlibs/pinyin/test/readings_c.c','release/examples/extlibs/pinyin_c.c',
+-            'release/examples/extlibs/pinyin.xl','release/extlibs/pinyin/examples/search_keys.xl','release/extlibs/pinyin/examples/search_keys_c.c'))) {
++        foreach ($source in ($sources + @("$pkg/test/readings_c.c","$samples/pinyin_c.c",
++            "$samples/pinyin.xl","$pkg/examples/search_keys.xl","$pkg/examples/search_keys_c.c"))) {
+@@ -102 +105 @@ try {
+-            if ($source -in @('release/examples/extlibs/pinyin.xl','release/examples/extlibs/pinyin_c.c') -and $output -cne $golden) { throw 'Example AOT golden differs' }
++            if ($source -in @("$samples/pinyin.xl","$samples/pinyin_c.c") -and $output -cne $golden) { throw 'Example AOT golden differs' }
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -5,0 +6,4 @@ cd "$root"
++release=release/linux_x64
++pkg="$release/extlibs/pinyin"
++samples="$release/examples/extlibs/data_format"
++xl="$release/xl"
+@@ -11,3 +15,3 @@ input_paths() {
+-    find release/extlibs/pinyin release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_pinyin.xl release/examples/extlibs/pinyin.xl release/examples/extlibs/pinyin_c.c
++    find "$pkg" "$release/include" -type f -print0 || return
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h "$xl" "$release/libxl.so" "$release/libxlc.so" \
++        test/cases/extlib_pinyin.xl "$samples/pinyin.xl" "$samples/pinyin_c.c"
+@@ -15,0 +20 @@ input_paths() {
++snapshot() { input_paths | sort -zu | xargs -0 sha256sum; }
+@@ -21,3 +26,2 @@ cleanup() {
+-    mapfile -d '' after < <(input_paths | sort -zu)
+-    sha256sum "${after[@]}" > "$work/inputs.after.sha256"
+-    if ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
++    if ! snapshot > "$work/inputs.after.sha256" ||
++       ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
+@@ -34,2 +38 @@ trap 'printf "exit=%s line=%s command=%s\n" "$?" "$LINENO" "$BASH_COMMAND" > "$w
+-mapfile -d '' inputs < <(input_paths | sort -zu)
+-sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
++snapshot > "$work/inputs.before.sha256"
+@@ -51,2 +54,2 @@ run 10 "$cc" --version > "$work/compiler.txt"
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/pinyin
+-       -Irelease/extlibs/pinyin/include -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread)
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -I"$pkg"
++       -I"$pkg"/include -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread)
+@@ -56,5 +59,5 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
+-compile -x c -fsyntax-only release/extlibs/pinyin/include/pinyin_native.h
+-compile -DXRT_MODULE_BUFFER -DXRT_MODULE_UNICODE -fsyntax-only release/extlibs/pinyin/pinyin_native.c
+-compile -c release/extlibs/pinyin/test/xrt_runtime.c -o "$work/runtime.o"
+-compile -c release/extlibs/pinyin/pinyin_native.c -o "$work/native.o"
++export XLANG_PACKAGE_PATH="$root/$release/extlibs"
++compile -x c -fsyntax-only "$pkg/include/pinyin_native.h"
++compile -DXRT_MODULE_BUFFER -DXRT_MODULE_UNICODE -fsyntax-only "$pkg/pinyin_native.c"
++compile -c "$pkg/test/xrt_runtime.c" -o "$work/runtime.o"
++compile -c "$pkg/pinyin_native.c" -o "$work/native.o"
+@@ -62 +65 @@ for name in test_pinyin readings_c; do
+-    compile -DNDEBUG "release/extlibs/pinyin/test/$name.c" "$work/native.o" "$work/runtime.o" -no-pie -lm -ldl -o "$work/$name"
++    compile -DNDEBUG "$pkg/test/$name.c" "$work/native.o" "$work/runtime.o" -no-pie -lm -ldl -o "$work/$name"
+@@ -68 +71 @@ diff -u "$work/readings.expected" "$work/readings_c.txt"
+-run 90 ./release/xl run release/extlibs/pinyin/test/readings_c.c > "$work/readings.direct"
++run 90 "$xl" run "$pkg/test/readings_c.c" > "$work/readings.direct"
+@@ -70,4 +73,4 @@ diff -u "$work/readings.expected" "$work/readings.direct"
+-sources=(test/cases/extlib_pinyin.xl release/extlibs/pinyin/test/boundaries.xl
+-         release/extlibs/pinyin/test/allocations.xl release/extlibs/pinyin/test/owned_probe.xl)
+-for source in "${sources[@]}"; do run 90 ./release/xl run "$source"; done
+-run 90 ./release/xl cgen release/extlibs/pinyin/test/owned_probe.xl --emit "$work/probe.c"
++sources=(test/cases/extlib_pinyin.xl "$pkg/test/boundaries.xl"
++         "$pkg/test/allocations.xl" "$pkg/test/owned_probe.xl")
++for source in "${sources[@]}"; do run 90 "$xl" run "$source"; done
++run 90 "$xl" cgen "$pkg/test/owned_probe.xl" --emit "$work/probe.c"
+@@ -93,2 +96,2 @@ for name in old keys; do
+-        c=release/examples/extlibs/pinyin_c.c; language=release/examples/extlibs/pinyin.xl
+-        expected=release/extlibs/pinyin/test/pinyin.expected.txt
++        c="$samples/pinyin_c.c"; language="$samples/pinyin.xl"
++        expected="$pkg/test/pinyin.expected.txt"
+@@ -96,2 +99,2 @@ for name in old keys; do
+-        c=release/extlibs/pinyin/examples/search_keys_c.c; language=release/extlibs/pinyin/examples/search_keys.xl
+-        expected=release/extlibs/pinyin/examples/search_keys.expected.txt; objects+=("$work/native.o")
++        c="$pkg/examples/search_keys_c.c"; language="$pkg/examples/search_keys.xl"
++        expected="$pkg/examples/search_keys.expected.txt"; objects+=("$work/native.o")
+@@ -102,2 +105,2 @@ for name in old keys; do
+-    run 90 ./release/xl run "$c" > "$work/$name.direct.txt"
+-    run 90 ./release/xl run "$language" > "$work/$name.xl.txt"
++    run 90 "$xl" run "$c" > "$work/$name.direct.txt"
++    run 90 "$xl" run "$language" > "$work/$name.xl.txt"
+@@ -106,2 +109,2 @@ done
+-for source in "${sources[@]}" release/extlibs/pinyin/test/readings_c.c release/examples/extlibs/pinyin_c.c \
+-    release/examples/extlibs/pinyin.xl release/extlibs/pinyin/examples/search_keys.xl release/extlibs/pinyin/examples/search_keys_c.c; do
++for source in "${sources[@]}" "$pkg/test/readings_c.c" "$samples/pinyin_c.c" \
++    "$samples/pinyin.xl" "$pkg/examples/search_keys.xl" "$pkg/examples/search_keys_c.c"; do
+@@ -109 +112 @@ for source in "${sources[@]}" release/extlibs/pinyin/test/readings_c.c release/e
+-    run 180 ./release/xl build "$source" -o "$target"
++    run 180 "$xl" build "$source" -o "$target"
+@@ -113 +116 @@ for source in "${sources[@]}" release/extlibs/pinyin/test/readings_c.c release/e
+-        release/examples/extlibs/pinyin.xl|release/examples/extlibs/pinyin_c.c) diff -u "$work/old.expected" "$target.out" ;;
++        "$samples/pinyin.xl"|"$samples/pinyin_c.c") diff -u "$work/old.expected" "$target.out" ;;
+diff --git a/test/test_pinyin.c b/test/test_pinyin.c
+--- a/test/test_pinyin.c
++++ b/test/test_pinyin.c
+@@ -76,0 +77,27 @@ static int malformed_utf8(void) {
++static int ascii_runs(void) {
++    static const char mixed[] = "中A-龘9中,foo中 \tB龘!C😀d中";
++    char input[8193];
++    size_t len = sizeof(input) - 1;
++    int mode;
++    CHECK(check_text(mixed, "zhong A-龘 9 zhong,foo zhong \tB 龘!C😀d zhong", 0));
++    CHECK(check_text(mixed, "zA-龘9z,fooz \tB龘!C😀dz", 1));
++    memset(input, 'a', len);
++    input[len] = 0;
++    for (mode = 0; mode < 2; ++mode) {
++        char *(*convert)(const char *, size_t) = mode ? xpinyin_initials_n : xpinyin_convert_n;
++        char *result = convert(input, len);
++        CHECK(result && memcmp(result, input, len + 1) == 0 && !xrtGetError());
++        xrtFree(result);
++        CHECK(convert(input, len + 1) == NULL && xrtErrorKind(xrtGetError()) == XERR_VALUE);
++        input[len] = (char)0xff;
++        CHECK(convert(input, len + 1) == NULL && xrtErrorKind(xrtGetError()) == XERR_VALUE);
++        input[len] = 0;
++        CHECK(xrtMemDebugFailAfter(0));
++        result = convert(input, len);
++        xrtMemDebugFailClear();
++        CHECK(result == NULL && xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++        CHECK(check_text(input, input, mode) && !xrtGetError());
++    }
++    return 0;
++}
++
+@@ -151,0 +179 @@ int main(void) {
++    CHECK(ascii_runs() == 0);
