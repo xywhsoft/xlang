@@ -113,7 +113,11 @@
       "examples": [
         "request_target.xl",
         "resolve_reference.xl"
-      ]
+      ],
+      "upstreamSingleHeaderTest": {
+        "path": "D:/GIT/xrt/out/xhttp-xlang-url-single-linux.log",
+        "sha256": "362451565bedecde1f32f133c840b9eb8dd4e16c2d7e0cf14ced6855e214b5bd"
+      }
     }
   },
   "legacyWindowsPackageModules": [
