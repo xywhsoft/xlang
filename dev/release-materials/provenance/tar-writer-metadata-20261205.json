@@ -1,0 +1,158 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-05",
+  "package": "tar",
+  "status": "R",
+  "contract": "Only extended entries allocate PAX content. Reject invalid UTF-8 with a fresh argument diagnostic independently from path validation. Preserve archive bytes and recoverability after PAX allocation failure.",
+  "unchangedRisks": [
+    "Overwrite extraction failure atomicity",
+    "Rollback of a closed transaction under low memory",
+    "Typed callback release binding"
+  ],
+  "mainlineChanged": false,
+  "publicSignaturesChanged": false,
+  "ideCatalogChanged": false,
+  "publicSiteDeployed": false,
+  "measurements": {
+    "windows": {
+      "old-normal": {
+        "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/windows-measure-old-normal.log",
+        "bytes": 44,
+        "sha256": "69c17e6f78a01ab9a693a03640ba50f5e0d34100b27c0d5098e2db133539676e"
+      },
+      "new-normal": {
+        "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/windows-measure-new-normal.log",
+        "bytes": 41,
+        "sha256": "6f36f2518a7f8a4bf2c97aeb8a374f06d7d3c13be8d1facde2e1717b5f8d5752"
+      },
+      "old-extended": {
+        "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/windows-measure-old-extended.log",
+        "bytes": 40,
+        "sha256": "9f51a6fe5c523ef891e90b089deab7de7a7fa3de7be53d697e49fcd7cbf9d22d"
+      },
+      "new-extended": {
+        "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/windows-measure-new-extended.log",
+        "bytes": 40,
+        "sha256": "1e73a4862f2707cdee29e578681b7e9a3c7013c3cdff513f912172589f18ce24"
+      },
+      "independent": {
+        "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/windows-independent.log",
+        "bytes": 80,
+        "sha256": "c5309e79c9ff4ffa0cb6350efbddf140100980dab1033ac61212a09ffe1a0b5b"
+      },
+      "oldRegression": {
+        "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/windows-test-old.log",
+        "bytes": 238,
+        "sha256": "63f8f93f80602117692bc6fcebe78c4a78c0a066e67a592b7f0f6350aaa0d19e"
+      },
+      "newRegression": {
+        "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/windows-test-new.log",
+        "bytes": 91,
+        "sha256": "d5b92c2f0300bc9ee6648b2dd958ea0dbfdea12712799082c2622599994aaadc"
+      }
+    },
+    "linux": {
+      "old-normal": {
+        "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/linux-measure-old-normal.log",
+        "bytes": 43,
+        "sha256": "2f1b01788c3050828a1362b6e968650996998a27723faafc3a74cf4e8ebcdff9"
+      },
+      "new-normal": {
+        "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/linux-measure-new-normal.log",
+        "bytes": 40,
+        "sha256": "33ddcb239ec7f0efdacacefdfa25e75afe53760cb904d12dac87748d47ff6156"
+      },
+      "old-extended": {
+        "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/linux-measure-old-extended.log",
+        "bytes": 39,
+        "sha256": "acde6b0c8f8d343e03ce78d85b5fb58fbbc8a063674236ec44f0021b4986f68c"
+      },
+      "new-extended": {
+        "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/linux-measure-new-extended.log",
+        "bytes": 39,
+        "sha256": "66488c25a67daaaf08a8763fa4eb6b5746aec89258e691caf51e8be1e2ab045d"
+      },
+      "independent": {
+        "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/linux-independent.log",
+        "bytes": 79,
+        "sha256": "e2c886655babe7d82e7865f40f7cda291773641c05eea7003a41bf50c927cf45"
+      },
+      "oldRegression": {
+        "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/linux-test-old.log",
+        "bytes": 233,
+        "sha256": "f978b5a2b9712f00719f6fa491bfa4f94665286490c8c33c13eb7f156f3e5d58"
+      },
+      "newRegression": {
+        "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/linux-test-new.log",
+        "bytes": 90,
+        "sha256": "0ee8f1162631ce001c738b850a5d3507ccb155442b95d5b576d43f41a778d21e"
+      }
+    }
+  },
+  "tools": {
+    "allocationFixture": {
+      "path": "dev/extlibs/tar/writer-metadata-20261205/measure.c",
+      "bytes": 2463,
+      "sha256": "30171d7c7c1f81ec563d5a9198422c90391629b97a23589fa67df35c4a705ec3"
+    },
+    "archiveOracle": {
+      "path": "dev/extlibs/tar/writer-metadata-20261205/check_archives.py",
+      "bytes": 1999,
+      "sha256": "0ae7dbfbd3641567c5e68cdac37eeccacd11dd3ce58faa8f19d600e62d9eb000"
+    }
+  },
+  "windows": {
+    "gate": {
+      "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/windows-gate.json",
+      "bytes": 2038,
+      "sha256": "a4529ad0ee8a4654a0e93a8b6d245630658c1cb8adcbfce8b2535309312669be"
+    },
+    "closedRollbackOomStillFails": true,
+    "passedStages": 27,
+    "installedExamples": {
+      "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/installed-windows.json",
+      "bytes": 1225,
+      "sha256": "bd59b18be32c4ce9e7852198e384b2ffc9e929a74b7afcafbaae07582f7ef43d"
+    },
+    "installed": true,
+    "inputFingerprints": {
+      "path": "F:\\xlang-validation\\tar-writer-metadata-20261205\\win\\build\\test\\tar_writer_e9cf14a98e8247f1ae47f7a56fadf64a/inputs.sha256",
+      "bytes": 411669,
+      "sha256": "18587a57a16680ac0faef841f9b7482a43df44f5a3bc0dab32410d70499173b6"
+    },
+    "commands": {
+      "path": "F:\\xlang-validation\\tar-writer-metadata-20261205\\win\\build\\test\\tar_writer_e9cf14a98e8247f1ae47f7a56fadf64a/commands.log",
+      "bytes": 12070,
+      "sha256": "60a473deaaf5a24cacf8129d35fb08bbbe5eb0425e4faf47ab297ff7a8542188"
+    }
+  },
+  "linux": {
+    "gate": {
+      "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/linux-gate.log",
+      "bytes": 3614,
+      "sha256": "a6e4acc75f2e3ebc01f4c719172712d93576bbab153f7b1a36c6be02acbf2f24"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/linux-before.sha256",
+      "bytes": 296520,
+      "sha256": "a5cf1d12bba98413f6e650609d03f001531833f6602ecefbfc5610c2aa855759"
+    },
+    "passedStages": 29,
+    "installed": false
+  },
+  "archive": {
+    "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/delivery/tar.zip",
+    "bytes": 139008,
+    "sha256": "81ab388198f82cba8be0a7afc66a74d069291496aa88a11deb8d4bcb93bbf4de"
+  },
+  "patch": {
+    "path": "dev/extlibs/tar/writer-metadata-20261205/writer-metadata.patch",
+    "bytes": 13868,
+    "sha256": "2045e684216765687523dd1a12e73273a8196ba62b385b6df26a9ba800306cdd"
+  },
+  "offlineSite": {
+    "path": "F:\\xlang-validation\\tar-writer-metadata-20261205/delivery/site/extlibs/tar.html",
+    "bytes": 11244,
+    "sha256": "c985e168779168ad5335769406205d18632eab62481b70c0d076f8f5b8c444e1"
+  }
+}

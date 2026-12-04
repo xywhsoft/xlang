@@ -1,0 +1,268 @@
+diff --git a/xrt_tar_writer.c b/xrt_tar_writer.c
+--- a/xrt_tar_writer.c
++++ b/xrt_tar_writer.c
+@@ -62 +62,3 @@ static bool __xrtTarPaxAppend(xbuffer* pPax, const char* sKey, const char* sValu
+-	size_t iBody = strlen(sKey) + 1u + strlen(sValue) + 1u;
++	size_t iKey = strlen(sKey);
++	size_t iValue = strlen(sValue);
++	size_t iBody = iKey + iValue + 2u;
+@@ -72 +74,2 @@ static bool __xrtTarPaxAppend(xbuffer* pPax, const char* sKey, const char* sValu
+-	return (iPrefix > 0) && xrtBufferAppend(pPax,
++	return (iPrefix > 0) && (pPax->Capacity != 0u || xrtBufferReserve(pPax, 256u)) &&
++		xrtBufferAppend(pPax,
+@@ -74 +77 @@ static bool __xrtTarPaxAppend(xbuffer* pPax, const char* sKey, const char* sValu
+-		xrtBufferAppend(pPax, (xbytesview){ (const uint8*)sKey, strlen(sKey) }) &&
++		xrtBufferAppend(pPax, (xbytesview){ (const uint8*)sKey, iKey }) &&
+@@ -76 +79 @@ static bool __xrtTarPaxAppend(xbuffer* pPax, const char* sKey, const char* sValu
+-		xrtBufferAppend(pPax, (xbytesview){ (const uint8*)sValue, strlen(sValue) }) &&
++		xrtBufferAppend(pPax, (xbytesview){ (const uint8*)sValue, iValue }) &&
+@@ -237 +240 @@ static bool __xrtTarWriteEntryHeader(xrttarwriter* pWriter, const xrttarentry* p
+-	xbuffer* pPax;
++	xbuffer Pax;
+@@ -240 +243 @@ static bool __xrtTarWriteEntryHeader(xrttarwriter* pWriter, const xrttarentry* p
+-	unsigned char iType = __xrtTarTypeFlag(pEntry->iType);
++	unsigned char iType;
+@@ -242 +245,3 @@ static bool __xrtTarWriteEntryHeader(xrttarwriter* pWriter, const xrttarentry* p
+-	if ( pEntry == NULL || pEntry->sName == NULL || pEntry->sName[0] == 0 || iType == 0u ) {
++	bool bResult = false;
++	if ( pEntry == NULL || pEntry->sName == NULL || pEntry->sName[0] == 0 ||
++		(iType = __xrtTarTypeFlag(pEntry->iType)) == 0u ) {
+@@ -252,10 +257,9 @@ static bool __xrtTarWriteEntryHeader(xrttarwriter* pWriter, const xrttarentry* p
+-		 !xrtUtf8Valid(xrtStrView(pEntry->sGroupName), NULL)) ||
+-		!__xrtTarEntryPathSafe(pEntry->sName,
+-		 pEntry->iType == XRT_TAR_ENTRY_DIRECTORY, &pWriter->Error, pWriter->EntryCount) ) {
+-		if ( pWriter->Error.iCode == XRT_TAR_OK ) {
+-			__xrtTarSetWriterError(pWriter, XRT_TAR_ERROR_ARGUMENT,
+-				"TAR entry metadata is not valid UTF-8");
+-		} else {
+-			xrtSetErrorInfo(XERR_PERMISSION, "xlang.extlib.tar",
+-				pWriter->Error.iCode, pWriter->Error.sMessage);
+-		}
++		 !xrtUtf8Valid(xrtStrView(pEntry->sGroupName), NULL)) ) {
++		__xrtTarSetWriterError(pWriter, XRT_TAR_ERROR_ARGUMENT,
++			"TAR entry metadata is not valid UTF-8");
++		return false;
++	}
++	if ( !__xrtTarEntryPathSafe(pEntry->sName,
++		pEntry->iType == XRT_TAR_ENTRY_DIRECTORY, &pWriter->Error, pWriter->EntryCount) ) {
++		xrtSetErrorInfo(XERR_PERMISSION, "xlang.extlib.tar",
++			pWriter->Error.iCode, pWriter->Error.sMessage);
+@@ -300,7 +304,2 @@ static bool __xrtTarWriteEntryHeader(xrttarwriter* pWriter, const xrttarentry* p
+-	pPax = xrtBufferCreate();
+-	if ( (pPax == NULL) || !xrtBufferReserve(pPax, 256u) ) {
+-		xrtBufferDestroy(pPax);
+-		__xrtTarSetWriterError(pWriter, XRT_TAR_ERROR_MEMORY,
+-			"cannot allocate TAR PAX metadata");
+-		return false;
+-	}
++	/* 普通 USTAR 条目只用空的栈上 Buffer；第一个扩展字段才申请存储。 */
++	xrtBufferInit(&Pax);
+@@ -308 +307 @@ static bool __xrtTarWriteEntryHeader(xrttarwriter* pWriter, const xrttarentry* p
+-	if ( bNeedPax && !__xrtTarPaxAppend(pPax, "path", pEntry->sName) ) { goto memory_error; }
++	if ( bNeedPax && !__xrtTarPaxAppend(&Pax, "path", pEntry->sName) ) { goto memory_error; }
+@@ -310,2 +309,2 @@ static bool __xrtTarWriteEntryHeader(xrttarwriter* pWriter, const xrttarentry* p
+-		!__xrtTarPaxAppend(pPax, "linkpath", pEntry->sLinkName) ) { goto memory_error; }
+-	if ( !__xrtTarOctalFits(iDataSize, 12u) && !__xrtTarPaxAppendUInt(pPax, "size", iDataSize) ) {
++		!__xrtTarPaxAppend(&Pax, "linkpath", pEntry->sLinkName) ) { goto memory_error; }
++	if ( !__xrtTarOctalFits(iDataSize, 12u) && !__xrtTarPaxAppendUInt(&Pax, "size", iDataSize) ) {
+@@ -315,2 +314,2 @@ static bool __xrtTarWriteEntryHeader(xrttarwriter* pWriter, const xrttarentry* p
+-		!__xrtTarPaxAppendInt(pPax, "mtime", pEntry->iMTime) ) { goto memory_error; }
+-	if ( !__xrtTarOctalFits(pEntry->iUID, 8u) && !__xrtTarPaxAppendUInt(pPax, "uid", pEntry->iUID) ) {
++		!__xrtTarPaxAppendInt(&Pax, "mtime", pEntry->iMTime) ) { goto memory_error; }
++	if ( !__xrtTarOctalFits(pEntry->iUID, 8u) && !__xrtTarPaxAppendUInt(&Pax, "uid", pEntry->iUID) ) {
+@@ -319 +318 @@ static bool __xrtTarWriteEntryHeader(xrttarwriter* pWriter, const xrttarentry* p
+-	if ( !__xrtTarOctalFits(pEntry->iGID, 8u) && !__xrtTarPaxAppendUInt(pPax, "gid", pEntry->iGID) ) {
++	if ( !__xrtTarOctalFits(pEntry->iGID, 8u) && !__xrtTarPaxAppendUInt(&Pax, "gid", pEntry->iGID) ) {
+@@ -323 +322 @@ static bool __xrtTarWriteEntryHeader(xrttarwriter* pWriter, const xrttarentry* p
+-		!__xrtTarPaxAppend(pPax, "uname", pEntry->sUserName) ) { goto memory_error; }
++		!__xrtTarPaxAppend(&Pax, "uname", pEntry->sUserName) ) { goto memory_error; }
+@@ -325,5 +324,2 @@ static bool __xrtTarWriteEntryHeader(xrttarwriter* pWriter, const xrttarentry* p
+-		!__xrtTarPaxAppend(pPax, "gname", pEntry->sGroupName) ) { goto memory_error; }
+-	if ( !__xrtTarEntryFrameFits(pWriter, pPax->Size, iDataSize) ) {
+-		xrtBufferDestroy(pPax);
+-		return false;
+-	}
++		!__xrtTarPaxAppend(&Pax, "gname", pEntry->sGroupName) ) { goto memory_error; }
++	if ( !__xrtTarEntryFrameFits(pWriter, Pax.Size, iDataSize) ) { goto cleanup; }
+@@ -332 +328 @@ static bool __xrtTarWriteEntryHeader(xrttarwriter* pWriter, const xrttarentry* p
+-		xrtBufferDestroy(pPax);
++		xrtBufferUnit(&Pax);
+@@ -337,8 +333,7 @@ static bool __xrtTarWriteEntryHeader(xrttarwriter* pWriter, const xrttarentry* p
+-	if ( (pPax->Size != 0u && !__xrtTarWritePaxHeader(pWriter, pEntry, pPax)) ||
+-		!__xrtTarWriteAll(pWriter, sHeader, sizeof(sHeader)) ) {
+-		xrtBufferDestroy(pPax);
+-		return false;
+-	}
+-	xrtBufferDestroy(pPax);
+-	pWriter->EntryCount += 1u;
+-	return true;
++	bResult = (Pax.Size == 0u || __xrtTarWritePaxHeader(pWriter, pEntry, &Pax)) &&
++		__xrtTarWriteAll(pWriter, sHeader, sizeof(sHeader));
++	if ( bResult ) { pWriter->EntryCount += 1u; }
++
++cleanup:
++	if ( Pax.Data != NULL ) { xrtBufferUnit(&Pax); }
++	return bResult;
+@@ -347 +342 @@ memory_error:
+-	xrtBufferDestroy(pPax);
++	xrtBufferUnit(&Pax);
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,10 @@
++## Writer 头部编码与错误分类
++
++可直接写入 USTAR 头的普通条目不分配 PAX 临时缓冲；遇到长路径、超出头字段范围的
++UID/GID 或负时间戳等扩展元数据时才分配。输出缓冲预留后的 4,096 条普通条目
++减少 8,192 次 XRT 分配；含 1 条 USTAR 和 2 条 PAX 的对照从 6 次降至 2 次。
++两组归档分别与改动前的字节一致。此计数不含 Writer 建立或输出缓冲的分配。
++
++非法 UTF-8 名称、链接名及用户名/组名均报告参数错误，不沿用前一次写入错误。
++安全路径限制仍独立执行；真正需要 PAX 而分配失败时，不写出该条目，可以重试。
++
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -27,0 +28 @@
++    <p>普通 USTAR 条目不再分配 PAX 缓冲，只有扩展字段才分配。已预留输出的 4,096 条普通条目从 8,192 次 XRT 分配降至零，归档字节不变。四类文本元数据的非法 UTF-8 各自报告参数错误，不沿用之前的错误；路径安全检查与 PAX 的失败重试语义不变。</p>
+diff --git a/examples/README.md b/examples/README.md
+--- a/examples/README.md
++++ b/examples/README.md
+@@ -20,0 +21,2 @@ xl run extlibs/tar/examples/select_c.c
++- `metadata.xl` / `metadata_c.c`：写入需要 PAX 的完整 64 位 UID/GID 与负时间戳，
++  然后从归档读回同样的值；不需要提供文件素材。
+diff --git a/test/test_writer_metadata.c b/test/test_writer_metadata.c
+new file mode 100644
+--- /dev/null
++++ b/test/test_writer_metadata.c
+@@ -0,0 +1,97 @@
++#ifndef XRT_MODULE_MEMORY_DEBUG
++#define XRT_MODULE_MEMORY_DEBUG
++#endif
++#define XRT_MODULE_IO_BUFFER
++#include "../include/xrt_tar.h"
++#include <stdio.h>
++#include <string.h>
++
++static bool invalid_text(xrttarwriter* writer, unsigned field)
++{
++    static const char bad[] = "\xc3(";
++    xrttarentry entry;
++    xrtTarEntryInit(&entry);
++    entry.sName = "valid";
++    entry.iType = XRT_TAR_ENTRY_SYMLINK;
++    entry.sLinkName = "elsewhere";
++    if (xrtTarWriterAdd(writer, &entry, NULL, 0u) ||
++        xrtTarWriterError(writer)->iCode != XRT_TAR_ERROR_UNSUPPORTED) return false;
++
++    /* 清除线程错误，故意保留前一次操作的 Writer 错误。 */
++    xrtClearError();
++    entry.iType = XRT_TAR_ENTRY_FILE;
++    entry.sLinkName = NULL;
++    if (field == 0) entry.sName = bad;
++    else if (field == 1) entry.sLinkName = bad;
++    else if (field == 2) entry.sUserName = bad;
++    else entry.sGroupName = bad;
++    bool rejected = !xrtTarWriterAdd(writer, &entry, NULL, 0u);
++    int code = xrtTarWriterError(writer)->iCode;
++    xerrkind kind = xrtGetError() != NULL ? xrtErrorKind(xrtGetError()) : XERR_NONE;
++    if (rejected && code == XRT_TAR_ERROR_ARGUMENT && kind == XERR_ARGUMENT) return true;
++    fprintf(stderr, "TAR UTF-8 field %u: rejected=%d code=%d kind=%d\n", field, rejected, code, kind);
++    return false;
++}
++
++int main(void)
++{
++    char long_name[121];
++    xrttarentry entry;
++    xbuffer storage;
++    xwriter* stream = NULL;
++    xrttarwriter* writer = NULL;
++    bool admitted, injected;
++    unsigned failures = 0;
++    if (!xrtMemDebugEnabled() || !xrtBufferInit(&storage)) return 2;
++    if (!xrtBufferReserve(&storage, 8192u)) goto setup_failed;
++    stream = xrtWriterFromBuffer(&storage);
++    writer = stream != NULL ? xrtTarWriterCreate(stream, false, NULL) : NULL;
++    if (writer == NULL) goto setup_failed;
++
++    for (unsigned field = 0; field < 4; ++field) {
++        if (!invalid_text(writer, field) || storage.Size != 0u) ++failures;
++    }
++
++    /* PAX 仍会分配；失败不能写条目头，解除故障后可直接重试。 */
++    xrtClearError();
++    memset(long_name, 'n', sizeof(long_name) - 1u);
++    long_name[sizeof(long_name) - 1u] = 0;
++    xrtTarEntryInit(&entry);
++    entry.sName = long_name;
++    if (!xrtMemDebugFailAfter(0)) goto setup_failed;
++    admitted = xrtTarWriterAdd(writer, &entry, "a", 1u);
++    injected = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    if (admitted || !injected || storage.Size != 0u ||
++        xrtTarWriterError(writer)->iCode != XRT_TAR_ERROR_MEMORY ||
++        xrtGetError() == NULL || xrtErrorKind(xrtGetError()) != XERR_MEMORY) ++failures;
++    xrtClearError();
++    if (!xrtTarWriterAdd(writer, &entry, "a", 1u) || storage.Size != 2048u) ++failures;
++
++    /* 输出已预留，普通条目不需要临时元数据分配。 */
++    entry.sName = "ordinary";
++    if (!xrtMemDebugFailAfter(0)) goto setup_failed;
++    admitted = xrtTarWriterAdd(writer, &entry, "b", 1u);
++    injected = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    if (!admitted || injected || storage.Size != 3072u) {
++        fprintf(stderr, "ordinary TAR entry: admitted=%d injected=%d bytes=%zu\n",
++            admitted, injected, storage.Size);
++        ++failures;
++    }
++    xrtClearError();
++    if (!xrtTarWriterClose(writer)) ++failures;
++    xrtTarWriterDestroy(writer);
++    (void)xrtWriterDestroy(stream);
++    xrtBufferUnit(&storage);
++    if (failures != 0) return 1;
++    puts("TAR metadata: 4 fresh UTF-8 errors, PAX OOM/retry, ordinary entry without allocation PASS");
++    return 0;
++
++setup_failed:
++    xrtMemDebugFailClear();
++    xrtTarWriterDestroy(writer);
++    (void)xrtWriterDestroy(stream);
++    xrtBufferUnit(&storage);
++    return 2;
++}
+diff --git a/test/check_writer.ps1 b/test/check_writer.ps1
+--- a/test/check_writer.ps1
++++ b/test/check_writer.ps1
+@@ -48 +48,2 @@ try {
+-    foreach ($test in @('test_writer_allocations', 'test_tar_c', 'writer_commit_retry', 'closed_transaction_oom')) {
++    foreach ($test in @('test_writer_allocations', 'test_tar_c', 'writer_commit_retry',
++            'test_writer_metadata', 'closed_transaction_oom')) {
+@@ -58,0 +60 @@ try {
++    Run 'C writer metadata admission and errors' (Join-Path $work 'test_writer_metadata.exe') @()
+@@ -69,2 +71,3 @@ try {
+-    $golden = 'TAR commit retried: first.txt = keep'
+-    foreach ($sample in @('commit_retry.xl', 'commit_retry_c.c')) {
++    foreach ($sample in @('commit_retry.xl', 'commit_retry_c.c', 'metadata.xl', 'metadata_c.c')) {
++        $golden = if ($sample.StartsWith('commit_retry')) {'TAR commit retried: first.txt = keep'}
++            else {'mtime=-1;uid=18446744073709551615;gid=9223372036854775808'}
+diff --git a/test/check_writer.sh b/test/check_writer.sh
+--- a/test/check_writer.sh
++++ b/test/check_writer.sh
+@@ -61,0 +62,3 @@ run 'C finalized writer and commit retry' "$work/retry_c" "$work"
++run 'C writer metadata sanitizer build' "$cc" $flags -Ilib/xrt -I"$tar" $sources \
++    "$tar/test/test_writer_metadata.c" -pthread -lm -o "$work/metadata_c"
++run 'C writer metadata admission and errors' "$work/metadata_c"
+@@ -70 +73,3 @@ printf 'TAR commit retried: first.txt = keep\n' > "$work/retry.golden"
+-for sample in commit_retry.xl commit_retry_c.c; do
++printf 'mtime=-1;uid=18446744073709551615;gid=9223372036854775808\n' > "$work/metadata.golden"
++for sample in commit_retry.xl commit_retry_c.c metadata.xl metadata_c.c; do
++    case "$sample" in commit_retry*) golden=retry;; *) golden=metadata;; esac
+@@ -72 +77 @@ for sample in commit_retry.xl commit_retry_c.c; do
+-    cmp "$work/retry.golden" "$work/run-$count.log"
++    cmp "$work/$golden.golden" "$work/run-$count.log"
+@@ -75 +80 @@ for sample in commit_retry.xl commit_retry_c.c; do
+-    cmp "$work/retry.golden" "$work/run-$count.log"
++    cmp "$work/$golden.golden" "$work/run-$count.log"
