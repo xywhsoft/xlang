@@ -1,0 +1,268 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "serverVersion": "0.136",
+  "native": {
+    "sourceCommit": "23c313358896be30e8ea2e9795f1f1bdbf99dda6",
+    "fullSdk": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0223-xge-inlay-rebase-20261204\\full-native\\receipt.json",
+      "sha256": "ecaea48ef4ce6faf0b81b79c6834b2d1742a429c5f3a94a5c209eefe9e7e18c5",
+      "bytes": 9890,
+      "checks": 4
+    },
+    "composedSdk": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0224-current-xge-inlay-sdk-20261204\\receipt.json",
+      "sha256": "49f00f8fa66508cf5b08563d5fb3244c1c58a2c6e24c3a5bc32bbd396c6ee052",
+      "bytes": 97772,
+      "checks": 7
+    },
+    "consumerPreflight": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0223-xge-inlay-rebase-20261204\\consumer-preflight\\result.json",
+      "sha256": "91c3f11aed04b5b8afdc85c7fb30f0eb9f5e19d7b2ae96643273914f2476c87d",
+      "bytes": 5210
+    },
+    "topicCheck": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0224-current-xge-inlay-sdk-20261204\\git-topic-check\\receipt.json",
+      "sha256": "9aae50b56ad3cd4c5684aa3245bbc77b2bebaaa610b6578695504485458a2e00",
+      "bytes": 2282
+    }
+  },
+  "windows": {
+    "candidate": {
+      "xlang_ide.exe": "a6d2ebab5d9e98634cbb36ed7c9bfeddc0426f611aaa6b5d7997fb3250bada67",
+      "xlang_ide_xge.dll": "222cb9ba6d185c19f1bb1cdecbe1fd99683f26c2dea142c14b2351c0ebd3368c",
+      "xlang-ls.exe": "6b5655829d65dd5e118311ac97cffdf818d342d228765efeff8dfacdd58a8b30",
+      "gui-candidate-build-inputs.json": "078392056c675c3f1b0856fc7fcbf691a29e52863ee7e98d4cbaa8097ba5a6b6"
+    },
+    "manifest": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0224-ide-with-native-inlays-v2-20261204\\pair-input.json",
+      "sha256": "b87ccd47bc7376c06be9d4d28c6b76eb2b2d88610dc56c5d583f61f31b6ef17a",
+      "bytes": 1278
+    },
+    "build": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0224-ide-with-native-inlays-v2-20261204\\build-receipt.json",
+      "sha256": "d276349eb53e67d0ba64ef0307088d6850620c854f29fdb8e66c049e8a0ece01",
+      "bytes": 392669
+    },
+    "gui": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0224-ide-with-native-inlays-v2-20261204\\gui\\result.json",
+      "sha256": "8f1532f6b82fc1864a1314cb9722fce67394955ef486f63c1c1286a0374dc617",
+      "bytes": 382272,
+      "checks": 18
+    },
+    "inlay": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0224-ide-with-native-inlays-v2-20261204\\gui\\inlay_view_test.log",
+      "sha256": "c024dfb011fd01a8d48a5151f5f9b45860fba2d25e2d834b1add69aa812b9db5",
+      "bytes": 59,
+      "checks": 234,
+      "publications": 8
+    },
+    "protocol": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0224-ide-with-native-inlays-v2-20261204\\protocol-retry\\result.json",
+      "sha256": "81866d19f4ffe3c034ba79133a14bc5477dfc946674c402dbe050134a2ef76d6",
+      "bytes": 100515,
+      "checkedGroups": 52,
+      "decoderBuildPassed": true,
+      "accepted": false,
+      "changedInstalled": [
+        "xlang_ide.exe"
+      ]
+    },
+    "functional": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0224-ide-with-native-inlays-v2-20261204\\functional-reuse.json",
+      "sha256": "92e4940cad0819feff09f10ecfada3cbdf2705c895ae5a574a07512654b1d8de",
+      "bytes": 655,
+      "queries": 1440,
+      "processes": 96,
+      "toolCommit": "e62fe01ac"
+    },
+    "repair": {
+      "initialAssertionLog": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0224-ide-with-native-inlays-v2-20261204\\protocol\\module_semantics.log",
+        "sha256": "c38df05443acf9fda2755cba35be89fe79259e49c8a5348710b78d259cebcb22",
+        "bytes": 655
+      },
+      "replay": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0225-mixed-member-replay-20261204\\result.json",
+        "sha256": "951b671e42beaf3461e82fe09ae391a1199263e73cb7ddd817a85b4567e24f01",
+        "bytes": 10990,
+        "responses": 7
+      }
+    },
+    "formalInput": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0225-formal-20261204\\matrix-input.json",
+      "sha256": "2cefba7123265678a056f1f06a96332f80e2a86e5406f43aeb4ae8c1cbd35f0c",
+      "bytes": 1278
+    },
+    "timing": {
+      "comparison": {
+        "qualification": {
+          "path": "F:\\CodexTestData\\xlang-lsp-0225-formal-20261204\\comparison\\qualification.json",
+          "sha256": "6905405b13cb7e61db75013778eba58652eb939254ea2eecd77a892a756ff4d6",
+          "bytes": 3544
+        },
+        "raw": {
+          "path": "F:\\CodexTestData\\xlang-lsp-0225-formal-20261204\\comparison\\benchmark\\result.json",
+          "sha256": "5b456eb12134a48f58a249781fa8bc67b983d997e2807684512d396da7ee572e",
+          "bytes": 9907404
+        },
+        "status": "gates-failed",
+        "passedGates": 90,
+        "gates": 96,
+        "minimumCommitGiB": 13.199390411376953,
+        "failedGates": [
+          "32-single-literal/cold/wireP50",
+          "32-imported-literal/cold/wireP50",
+          "32-imported-trailing-comment/cold/wireP50",
+          "512-single-declaration/cold/wireP50",
+          "512-imported-literal/hot/wireP95",
+          "512-imported-declaration/hot/wireP95"
+        ]
+      },
+      "calibration": {
+        "qualification": {
+          "path": "F:\\CodexTestData\\xlang-lsp-0225-formal-20261204\\calibration\\qualification.json",
+          "sha256": "dfd15512c08e9bcbd3bfec480c254e564b6ed129cb9a8757f8515c6a1f3938b9",
+          "bytes": 8011
+        },
+        "raw": {
+          "path": "F:\\CodexTestData\\xlang-lsp-0225-formal-20261204\\calibration\\benchmark\\result.json",
+          "sha256": "94eb981841a7e1d9044f0e066951d522af7e3b8891e3459920f922b537707d71",
+          "bytes": 9913835
+        },
+        "status": "calibration-failed",
+        "passedGates": 34,
+        "gates": 84,
+        "minimumCommitGiB": 9.433456420898438,
+        "failedGates": [
+          "32-single-literal/first/wireP50",
+          "32-single-literal/hot/wireP50",
+          "32-single-literal/hot/wireP95",
+          "32-single-literal/exact/wireP50",
+          "32-single-declaration/cold/wireP50",
+          "32-single-declaration/first/wireP50",
+          "32-single-declaration/hot/wireP95",
+          "32-single-declaration/exact/wireP50",
+          "32-single-trailing-comment/hot/wireP95",
+          "32-single-trailing-comment/exact/wireP50",
+          "32-imported-literal/cold/wireP50",
+          "32-imported-literal/first/wireP50",
+          "32-imported-literal/hot/wireP95",
+          "32-imported-literal/exact/wireP50",
+          "32-imported-declaration/cold/wireP50",
+          "32-imported-declaration/first/wireP50",
+          "32-imported-trailing-comment/cold/wireP50",
+          "32-imported-trailing-comment/first/wireP50",
+          "32-imported-trailing-comment/hot/wireP50",
+          "32-imported-trailing-comment/hot/wireP95",
+          "32-imported-trailing-comment/exact/wireP50",
+          "512-single-literal/cold/wireP50",
+          "512-single-literal/first/wireP50",
+          "512-single-literal/hot/wireP50",
+          "512-single-literal/exact/wireP50",
+          "512-single-declaration/cold/wireP50",
+          "512-single-declaration/first/wireP50",
+          "512-single-declaration/hot/wireP50",
+          "512-single-declaration/hot/wireP95",
+          "512-single-declaration/exact/wireP50",
+          "512-single-trailing-comment/cold/wireP50",
+          "512-single-trailing-comment/first/wireP50",
+          "512-single-trailing-comment/hot/wireP50",
+          "512-single-trailing-comment/hot/cpuP50",
+          "512-single-trailing-comment/exact/wireP50",
+          "512-imported-literal/cold/wireP50",
+          "512-imported-literal/first/wireP50",
+          "512-imported-literal/hot/wireP50",
+          "512-imported-literal/hot/cpuP50",
+          "512-imported-literal/exact/wireP50",
+          "512-imported-declaration/cold/wireP50",
+          "512-imported-declaration/first/wireP50",
+          "512-imported-declaration/hot/wireP50",
+          "512-imported-declaration/hot/wireP95",
+          "512-imported-declaration/exact/wireP50",
+          "512-imported-trailing-comment/cold/wireP50",
+          "512-imported-trailing-comment/first/wireP50",
+          "512-imported-trailing-comment/hot/wireP50",
+          "512-imported-trailing-comment/hot/wireP95",
+          "512-imported-trailing-comment/exact/wireP50"
+        ]
+      },
+      "calibrationFailedByMeasure": {
+        "first/wireP50": 11,
+        "hot/wireP50": 8,
+        "hot/wireP95": 8,
+        "exact/wireP50": 11,
+        "cold/wireP50": 10,
+        "hot/cpuP50": 2
+      },
+      "overlap": [
+        "32-imported-literal/cold/wireP50",
+        "32-imported-trailing-comment/cold/wireP50",
+        "512-imported-declaration/hot/wireP95",
+        "512-single-declaration/cold/wireP50"
+      ],
+      "timingsForComparisonFailures": [
+        {
+          "name": "32-single-literal/cold/wireP50",
+          "baselineMs": 114.0521,
+          "candidateMs": 161.9008,
+          "limitMs": 119.754705,
+          "baselineCpuP50": 78.125,
+          "candidateCpuP50": 78.125,
+          "baselineCyclesP50": 284465720,
+          "candidateCyclesP50": 279614055
+        },
+        {
+          "name": "32-imported-literal/cold/wireP50",
+          "baselineMs": 113.9786,
+          "candidateMs": 136.0477,
+          "limitMs": 119.67753,
+          "baselineCpuP50": 93.75,
+          "candidateCpuP50": 93.75,
+          "baselineCyclesP50": 327176080,
+          "candidateCyclesP50": 291956350
+        },
+        {
+          "name": "32-imported-trailing-comment/cold/wireP50",
+          "baselineMs": 103.5134,
+          "candidateMs": 117.6171,
+          "limitMs": 108.68907000000002,
+          "baselineCpuP50": 93.75,
+          "candidateCpuP50": 78.125,
+          "baselineCyclesP50": 314423690,
+          "candidateCyclesP50": 302230985
+        },
+        {
+          "name": "512-single-declaration/cold/wireP50",
+          "baselineMs": 1899.932,
+          "candidateMs": 2015.1276,
+          "limitMs": 1994.9286000000002,
+          "baselineCpuP50": 1390.625,
+          "candidateCpuP50": 1375.0,
+          "baselineCyclesP50": 5035789955,
+          "candidateCyclesP50": 4837443695
+        },
+        {
+          "name": "512-imported-literal/hot/wireP95",
+          "baselineMs": 672.8031,
+          "candidateMs": 718.2519,
+          "limitMs": 706.443255,
+          "baselineCpuP50": 375.0,
+          "candidateCpuP50": 328.125,
+          "baselineCyclesP50": 1329938925,
+          "candidateCyclesP50": 1152971785
+        },
+        {
+          "name": "512-imported-declaration/hot/wireP95",
+          "baselineMs": 1682.6116,
+          "candidateMs": 1891.9761,
+          "limitMs": 1766.74218,
+          "baselineCpuP50": 421.875,
+          "candidateCpuP50": 359.375,
+          "baselineCyclesP50": 1445633070,
+          "candidateCyclesP50": 1240731800
+        }
+      ]
+    }
+  }
+}
