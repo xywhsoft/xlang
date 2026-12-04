@@ -1,0 +1,254 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "baselineSourceCommit": "9b135cf13",
+  "status": "performance-pending",
+  "change": "Carry the absence of C variadic descriptors in the existing admitted call index. Only the C-vararg effect lookup uses it; ordinary and first-physical duplicate lookup remain intact.",
+  "productionOverlay": {
+    "path": "F:/CodexTestData/xlang-lsp-0331-derive-c-vararg-current/result.json",
+    "sha256": "8b0a82028393784baa8fbf9287f746b5bea5adb7546637194a84dfabc24b2dad",
+    "bytes": 648
+  },
+  "linux": {
+    "serverSha256": "d1c3147aa7a0dc8080ce6256f184d14fb7aabb95b649ddead2cd30ab9831ed44",
+    "build": {
+      "path": "/var/tmp/xlang-lsp-0329-c-vararg-scan-linux/build-result.json",
+      "sha256": "0b09c2ce198eec83edc7844c9a18387be6e8076e82bef850c278e16c7f250624",
+      "bytes": 61424
+    },
+    "native": {
+      "analysis_ir_callsite_test": {
+        "assertions": 24900,
+        "log": {
+          "path": "/var/tmp/xlang-lsp-0329-c-vararg-scan-linux/run-analysis_ir_callsite_test.log",
+          "sha256": "e6ebf485a15fc08cd49dbc1396ca5799978988224b551442b595019795b995d3",
+          "bytes": 229
+        }
+      },
+      "analysis_ir_vararg_bounds_test": {
+        "assertions": 20,
+        "log": {
+          "path": "/var/tmp/xlang-lsp-0329-c-vararg-scan-linux/run-analysis_ir_vararg_bounds_test.log",
+          "sha256": "06f3801422e520a13ed37dc2a56c4a44b8d5e117d51bd919c65b7c3702bb4532",
+          "bytes": 111
+        }
+      },
+      "analysis_ir_topology_test": {
+        "assertions": 2084,
+        "log": {
+          "path": "/var/tmp/xlang-lsp-0329-c-vararg-scan-linux/run-analysis_ir_topology_test.log",
+          "sha256": "6a8fdc824e39e884906021f4cb21567d15b2be4252d578e47376f782a2530451",
+          "bytes": 302
+        }
+      }
+    },
+    "fullVerifierReference": {
+      "path": "/var/tmp/xlang-lsp-0329-c-vararg-scan-linux/extra-scan-result.json",
+      "sha256": "6e50a9f8f0230ee3eec54800003db00f2f48f3289fd657b17e41f3180975be4a",
+      "bytes": 4362
+    },
+    "nativeVarargEdits": {
+      "path": "/var/tmp/xlang-lsp-0329-c-vararg-scan-linux/c-vararg-protocol/result.json",
+      "sha256": "67399fa0937196b7be0e210ade1903a383ddb0334247b376c293afc4b24be9f1",
+      "bytes": 3684
+    },
+    "editRequests": 32,
+    "largeWorkspace": {
+      "path": "/var/tmp/xlang-lsp-0329-c-vararg-scan-linux/workspace-current/large-workspace/result.json",
+      "sha256": "b7bb2d16e55e37ae3a6d757c5d9a87de4c52152195fbfa6597743e47e7176f49",
+      "bytes": 288154
+    },
+    "largeWorkspaceLines": 109256,
+    "protocol": {
+      "path": "/var/tmp/xlang-lsp-0329-c-vararg-scan-linux/protocol/result.json",
+      "sha256": "a167d436f6ad161c494ac23a33324e040aa345db3fe939ff777457dac3987fec",
+      "bytes": 5564
+    },
+    "protocolGroups": 10
+  },
+  "windows": {
+    "serverSha256": "5eba40ba173653b38fea9cf0a81c15906ad16fba7a59a675c9943df87bea2d61",
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0329-c-vararg-scan-win/build-result.json",
+      "sha256": "723676ec49014971e3618e156b233a3af2986f8813a50c1b119c56ccd1db2e7a",
+      "bytes": 72441
+    },
+    "native": {
+      "analysis_ir_callsite_test": {
+        "assertions": 24900,
+        "log": {
+          "path": "F:/CodexTestData/xlang-lsp-0329-c-vararg-scan-win/run-analysis_ir_callsite_test.log",
+          "sha256": "623f894645161fdbd21b41f28110ccd5971cced67310155d1e7dfa420c290474",
+          "bytes": 230
+        }
+      },
+      "analysis_ir_vararg_bounds_test": {
+        "assertions": 20,
+        "log": {
+          "path": "F:/CodexTestData/xlang-lsp-0329-c-vararg-scan-win/run-analysis_ir_vararg_bounds_test.log",
+          "sha256": "5e62d3bdab220af639eb022ae95761eea8c5f33c907af545db8a44558d016792",
+          "bytes": 112
+        }
+      },
+      "analysis_ir_topology_test": {
+        "assertions": 2104,
+        "log": {
+          "path": "F:/CodexTestData/xlang-lsp-0329-c-vararg-scan-win/run-analysis_ir_topology_test.log",
+          "sha256": "292ea4cc18b0b8189c15b5b62df531c08aed4ffcbfb9b6d74a3694302ff9700f",
+          "bytes": 303
+        }
+      }
+    },
+    "fullVerifierReference": {
+      "path": "F:/CodexTestData/xlang-lsp-0329-c-vararg-scan-win/extra-scan-result.json",
+      "sha256": "7a8b9d702c65ac511f29664cdd03d9590449a0a418a1283d709cd89a6d232335",
+      "bytes": 5547
+    },
+    "nativeVarargEdits": {
+      "path": "F:/CodexTestData/xlang-lsp-0329-c-vararg-scan-win/c-vararg-protocol/result.json",
+      "sha256": "ed7779dacf951c0cd00e00181e7aab9a33c48a15edcb8771219a7f9f275c1d66",
+      "bytes": 3897
+    },
+    "editRequests": 32,
+    "largeWorkspaceAdmission": {
+      "status": "memory-floor",
+      "first": {
+        "path": "F:/CodexTestData/xlang-lsp-0329-c-vararg-scan-win/workspace-current/large-workspace/result.json",
+        "sha256": "41c36a50072d1acfe0d52c90c1ef6a1a833886fd0c5348002de9efd90ade2f9e",
+        "bytes": 6084
+      },
+      "latest": {
+        "path": "F:/CodexTestData/xlang-lsp-0329-c-vararg-scan-win/workspace-current-recheck/large-workspace/result.json",
+        "sha256": "3432408bd775a5918a95e29689e1eb70195c1befffe0fea7f1d2896f34092433",
+        "bytes": 6220
+      },
+      "availableCommitBytes": 3182555136,
+      "startupFloorGiB": 3
+    }
+  },
+  "pairedWindows": {
+    "input": {
+      "path": "F:/CodexTestData/xlang-lsp-0334-c-vararg-scan-pair/pair-input.json",
+      "sha256": "2ea7a88aa0fd1f2f1e3cc03ad00c7b23ebac34ab2ccf6a5f7fbf5af1bacd9733",
+      "bytes": 1299
+    },
+    "protocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0334-c-vararg-scan-pair/paired-protocol/result.json",
+      "sha256": "29cc419834bcf56f7512680f8eed589bd2ff3a83ed68cca9b11c6e1c2cae5416",
+      "bytes": 94699
+    },
+    "protocolGroups": 53,
+    "gui": {
+      "path": "F:/CodexTestData/xlang-lsp-0334-c-vararg-scan-pair/native-gui/result.json",
+      "sha256": "800e9d375e54449dcca9bf54dce409c7dd04f465ad6aa05f1e41e11feeea35b1",
+      "bytes": 321328
+    },
+    "guiChecks": 19
+  },
+  "linuxNativeStage": {
+    "result": {
+      "path": "/var/tmp/xlang-lsp-0329-c-vararg-scan-linux/stage-probe/result.json",
+      "sha256": "36efd820baec2b83599a089e3b6f51cf7dd80116734e7903a1d0464fab6260fd",
+      "bytes": 72032
+    },
+    "processes": 16,
+    "measurement": "Separate paired builds on identical typed IR; repeated native verifier and structure refresh; not the stdio release matrix.",
+    "model": [
+      {
+        "case": 32,
+        "mode": "baseline",
+        "irSha256": "8d0e0b8baa5bb95b844b9395de10090f42fc1d4625db83832845a1890c1ef383",
+        "bytes": 16163006,
+        "sourceSha256": "9d1b4c6b158d273ddca95e4da29b51a471a78d49b2caf3ddd7c695854c369449"
+      },
+      {
+        "case": 32,
+        "mode": "candidate",
+        "irSha256": "8d0e0b8baa5bb95b844b9395de10090f42fc1d4625db83832845a1890c1ef383",
+        "bytes": 16163006,
+        "sourceSha256": "9d1b4c6b158d273ddca95e4da29b51a471a78d49b2caf3ddd7c695854c369449"
+      },
+      {
+        "case": 512,
+        "mode": "baseline",
+        "irSha256": "65c680122874733342155d72f67ca1d4adde8d6191e07c2b8ca6ecfd6992c3ea",
+        "bytes": 257233249,
+        "sourceSha256": "018e11fec36e1f0d0ce9beafa7275149a197462bd25c4169b0c6707c691059d1"
+      },
+      {
+        "case": 512,
+        "mode": "candidate",
+        "irSha256": "65c680122874733342155d72f67ca1d4adde8d6191e07c2b8ca6ecfd6992c3ea",
+        "bytes": 257233249,
+        "sourceSha256": "018e11fec36e1f0d0ce9beafa7275149a197462bd25c4169b0c6707c691059d1"
+      }
+    ],
+    "summary": {
+      "32": {
+        "verify": {
+          "baseline": {
+            "medianMs": 3.2821,
+            "queries": 12706.0,
+            "direct": 12706.0,
+            "samples": 32
+          },
+          "candidate": {
+            "medianMs": 3.237,
+            "queries": 6546.0,
+            "direct": 6546.0,
+            "samples": 32
+          }
+        },
+        "refresh": {
+          "baseline": {
+            "medianMs": 0.2346,
+            "queries": 6160.0,
+            "direct": 6160.0,
+            "samples": 32
+          },
+          "candidate": {
+            "medianMs": 0.2143,
+            "queries": 0.0,
+            "direct": 0.0,
+            "samples": 32
+          }
+        }
+      },
+      "512": {
+        "verify": {
+          "baseline": {
+            "medianMs": 104.4326,
+            "queries": 201826.0,
+            "direct": 201826.0,
+            "samples": 32
+          },
+          "candidate": {
+            "medianMs": 85.7051,
+            "queries": 103986.0,
+            "direct": 103986.0,
+            "samples": 32
+          }
+        },
+        "refresh": {
+          "baseline": {
+            "medianMs": 16.1555,
+            "queries": 97840.0,
+            "direct": 97840.0,
+            "samples": 32
+          },
+          "candidate": {
+            "medianMs": 13.6478,
+            "queries": 0.0,
+            "direct": 0.0,
+            "samples": 32
+          }
+        }
+      }
+    }
+  },
+  "windowsFormalTiming": {
+    "status": "pending",
+    "availableCommitGiB": 2.4,
+    "initialFloorGiB": 5
+  }
+}

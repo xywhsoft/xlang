@@ -176,6 +176,9 @@ typedef struct xls_ir_call_scan {
     xarray first;
 #endif
     int attempted,ready,ordered;
+#ifdef XLS_NATIVE_IR_C_VARARG_SCAN
+    int hasCVarargs;
+#endif
     struct xls_ir_call_scan* previous;
 } xls_ir_call_scan;
 static _Thread_local xls_ir_call_scan* xlsActiveCallScan;
@@ -234,7 +237,15 @@ static const xls_ir_call_scan* xlsIrCallScan(const XL6_IrModule* module)
         if(!source || !count || count>module->callSiteCapacity ||
            count>scan->budget/(2*(sizeof(xls_ir_plan_candidate)+sizeof(size_t))))return NULL;
         size_t ordered=1;
-        while(ordered<count && source[ordered-1].origin<=source[ordered].origin)++ordered;
+#ifdef XLS_NATIVE_IR_C_VARARG_SCAN
+        scan->hasCVarargs=source[0].variadicAbi==XL6_IR_CALL_VARIADIC_C;
+#endif
+        while(ordered<count && source[ordered-1].origin<=source[ordered].origin){
+#ifdef XLS_NATIVE_IR_C_VARARG_SCAN
+            scan->hasCVarargs|=source[ordered].variadicAbi==XL6_IR_CALL_VARIADIC_C;
+#endif
+            ++ordered;
+        }
         scan->ordered=ordered==count;
         uint64_t bytes=0;
         /* The original phase owns and pins the records for this scope. In
@@ -248,6 +259,9 @@ static const xls_ir_call_scan* xlsIrCallScan(const XL6_IrModule* module)
                 (uint64_t)scan->positions.Capacity*sizeof(size_t);
             if(bytes>scan->budget)goto failed;
             for(size_t i=0;i<count;++i) {
+#ifdef XLS_NATIVE_IR_C_VARARG_SCAN
+                scan->hasCVarargs|=source[i].variadicAbi==XL6_IR_CALL_VARIADIC_C;
+#endif
                 xls_ir_plan_candidate item={source[i].origin,i};
                 if(!xrtArrayPush(&scan->calls,&item))goto failed;
             }
@@ -315,16 +329,27 @@ static size_t xlsIrNextCallCandidate(const XL6_IrModule* module,XL6_IrNodeId ori
     ++xlsIrCallWork.indexedVisits; return item->index;
 }
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
-const XL6_IrCallSite* xl6IrCallSiteGet(const XL6_IrModule* module,XL6_IrNodeId origin)
+static inline const XL6_IrCallSite* xlsIrCallSiteLookup(const XL6_IrModule* module,
+                                                      XL6_IrNodeId origin,int cVarargOnly)
 {
     /* Both indexes retain physical ordinals,so duplicate origins still
      * select the first original record. ABI/argument fields remain live. */
     if(!module || !origin || !module->callSiteCount)return NULL;
     const xls_ir_call_scan* scan=xlsIrCallScan(module);
     if(!scan)return xlsIrCallSiteGetOriginal(module,origin);
+#ifdef XLS_NATIVE_IR_C_VARARG_SCAN
+    /* The admitted table is stable within this native phase. An absent C
+     * variadic ABI needs no origin lookup. When present, retain the first
+     * physical descriptor, including duplicates with a different ABI. */
+    if(cVarargOnly && !scan->hasCVarargs)return NULL;
+#else
+    (void)cVarargOnly;
+#endif
     size_t first=xlsIrIndexedFirstCall(scan,origin);
     return first<scan->count ? &scan->source[first] : NULL;
 }
+const XL6_IrCallSite* xl6IrCallSiteGet(const XL6_IrModule* module,XL6_IrNodeId origin)
+{return xlsIrCallSiteLookup(module,origin,0);}
 static int xl6IrBuildMemberAbis(XL6_IrModule* module)
 {
     xls_ir_call_scan scan;xlsIrCallScanBegin(&scan,module,XLS_IR_CALL_BYTES);

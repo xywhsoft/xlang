@@ -97,6 +97,15 @@ def restrict_build_loops(source, name, group, occurrences):
     return source.replace(body, restricted.replace(selection, declaration + selection, 1), 1)
 
 
+def reuse_c_vararg_absence(source):
+    from check_native_bridge_catalog import function
+    body = function(source, 'xl6IrCVarargCallSiteHasText')
+    lookup = 'xl6IrCallSiteGet(module, origin)'
+    if body.count(lookup) != 1:
+        raise ValueError('Native C-vararg lookup changed')
+    return source.replace(body, body.replace(lookup, 'xlsIrCallSiteLookup(module, origin, 1)', 1), 1)
+
+
 def derive_build_candidates(source: str, source_digest: str, header_digest: str, dependency_contract: str):
     """Reuse physical node order in the audited module build."""
     from native_ir_derived_overlay import CURRENCY_CONTRACT_SHA256, CURRENCY_PAIR
@@ -119,7 +128,9 @@ def derive_build_candidates(source: str, source_digest: str, header_digest: str,
     )
     for name, group, occurrences in bodies:
         source = restrict_build_loops(source, name, group, occurrences)
-    return '#define XLS_NATIVE_IR_BUILD_CANDIDATES 1\n' + source, dict(
+    source = reuse_c_vararg_absence(source)
+    return '#define XLS_NATIVE_IR_BUILD_CANDIDATES 1\n#define XLS_NATIVE_IR_C_VARARG_SCAN 1\n' + source, dict(
         enabled=True, functions=[name for name, _, _ in bodies], bytes=1024 * 1024,
+        cVarargAbsence=True,
         scope='One physical-order call/member/for index in the audited full module build. Native filters and fallbacks retained.',
     )

@@ -273,6 +273,43 @@ static int loopBuildCandidates(void)
 }
 #endif
 
+#ifdef XLS_NATIVE_IR_C_VARARG_SCAN
+static int variadicCallLookup(void)
+{
+    XL6_IrNode node={.storageType=1};
+    XL6_IrType type={.cAbi=XL6_IR_C_ABI_MANAGED_STRING};
+    XL6_IrCallArgument arg={.expression=1};
+    XL6_IrCallSite sites[]={{.origin=1,.argumentCount=1}, {.origin=1,.argumentCount=1}};
+    XL6_IrModule module={.nodes=&node,.nodeCount=1,.nodeCapacity=1,
+        .types={.items=&type,.count=1,.capacity=1},
+        .callSites=sites,.callSiteCount=2,.callSiteCapacity=2,
+        .callArguments=&arg,.callArgumentCount=1,.callArgumentCapacity=1};
+    xls_ir_call_scan scan;
+    xlsFrontendIrCallScanReset();
+    xlsIrCallScanBegin(&scan,&module,XLS_IR_CALL_BYTES);
+    CHECK(!xl6IrCVarargCallSiteHasText(&module,1));
+    CHECK(xlsFrontendIrCallScanWork().indexes==1 && !xlsFrontendIrCallScanWork().queries);
+    CHECK(xl6IrCallSiteGet(&module,1)==sites && xlsFrontendIrCallScanWork().queries==1);
+    xlsIrCallScanDone(&scan);
+
+    sites[1].variadicAbi=XL6_IR_CALL_VARIADIC_C;
+    xlsFrontendIrCallScanReset();
+    xlsIrCallScanBegin(&scan,&module,XLS_IR_CALL_BYTES);
+    CHECK(!xl6IrCVarargCallSiteHasText(&module,1) && xlsFrontendIrCallScanWork().queries==1);
+    xlsIrCallScanDone(&scan);
+
+    sites[0].variadicAbi=XL6_IR_CALL_VARIADIC_C;
+    for(size_t mode=0;mode<2;++mode){
+        xlsFrontendIrCallScanReset();
+        xlsIrCallScanBegin(&scan,&module,mode ? XLS_IR_CALL_BYTES : 0);
+        CHECK(xl6IrCVarargCallSiteHasText(&module,1));
+        CHECK(xlsFrontendIrCallScanWork().indexes==mode);
+        xlsIrCallScanDone(&scan);
+    }
+    return 1;
+}
+#endif
+
 static int run(void)
 {
     const char* sources[]={
@@ -285,6 +322,9 @@ static int run(void)
     CHECK(malformedTreeCases());
 #if defined(XLS_NATIVE_IR_BUILD_CANDIDATES) && defined(XLS_NATIVE_IR_CLASSIFIER_PREFIXES)
     CHECK(loopBuildCandidates());
+#endif
+#ifdef XLS_NATIVE_IR_C_VARARG_SCAN
+    CHECK(variadicCallLookup());
 #endif
     CHECK(guardedStorage());return 1;
 }
