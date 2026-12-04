@@ -8389,9 +8389,9 @@ XL6_IrTextPiecesMode xl6IrTextLoopPiecesMode(const XL6_IrModule*, XL6_IrNodeId);
 enum {
     XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT = 8,
     XL6_IR_LOCAL_DIGEST_COUNT = 7,
-    XL6_IR_LOCAL_BINARY_OUTPUT_COUNT = 5,
+    XL6_IR_LOCAL_BINARY_OUTPUT_COUNT = 6,
     XL6_IR_LOCAL_CODEC_OUTPUT_MASK = (1u << 3) - 1u,
-    XL6_IR_LOCAL_ENCODING_OUTPUT_MASK = ((1u << 5) - 1u) & ~XL6_IR_LOCAL_CODEC_OUTPUT_MASK
+    XL6_IR_LOCAL_ENCODING_OUTPUT_MASK = ((1u << XL6_IR_LOCAL_BINARY_OUTPUT_COUNT) - 1u) & ~XL6_IR_LOCAL_CODEC_OUTPUT_MASK
 };
 typedef struct XL6_IrLocalDigest {
     uint32_t bit;
@@ -8405,6 +8405,8 @@ typedef struct XL6_IrLocalDigest {
 } XL6_IrLocalDigest;
 typedef struct XL6_IrLocalBinaryOutput {
     uint32_t bit;
+    XL6_IrCAbi inputAbi;
+    size_t parameterCount;
     const char* boxed;
     const char* span;
     const char* raw;

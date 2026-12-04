@@ -341,7 +341,7 @@ static bool xl6IrLocalSpanBridgeAbi(const XL6_IrModule* module, const XL6_IrCall
         target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR ||
         target->variadicAbi != XL6_IR_CALL_VARIADIC_NONE || !target->parameterCount ||
         !target->parameterTypes || !target->parameterPhysicalAbis || !target->parameterAbis ||
-        target->parameterAbis[0] != XL6_IR_PARAMETER_ABI_BORROW ||
+        target->parameterAbis[0] != (inputAbi == XL6_IR_C_ABI_I64 ? XL6_IR_PARAMETER_ABI_VALUE : XL6_IR_PARAMETER_ABI_BORROW) ||
         target->parameterPhysicalAbis[0] != physicalAbi) return false;
     const XL6_IrType* input = xl6IrTypeGet(&module->types, target->parameterTypes[0]);
     return input && input->kind == XL6_IR_TYPE_BUILTIN && input->cAbi == inputAbi &&
@@ -588,11 +588,18 @@ static int xl6IrLocalDigestCall(const XL6_IrModule* module, XL6_IrLocalStreamCal
 const XL6_IrLocalBinaryOutput* xl6IrLocalBinaryOutputGet(size_t index)
 {
     static const XL6_IrLocalBinaryOutput outputs[] = {
-        {1u << 0, "xl6CodecHexDecodeV1", NULL, "xl6CodecHexDecodeRaw", "XRT_MODULE_CODEC_HEX"},
-        {1u << 1, "xl6CodecBase64DecodeV1", NULL, "xl6CodecBase64DecodeRaw", "XRT_MODULE_CODEC_BASE64"},
-        {1u << 2, "xl6CodecPercentDecodeV1", NULL, "xl6CodecPercentDecodeRaw", "XRT_MODULE_CODEC_PERCENT"},
-        {1u << 3, "xl6EncodingEncodeV1", NULL, "xl6EncodingEncodeRaw", "XRT_MODULE_CHARSET"},
-        {1u << 4, "xl6EncodingTranscodeV1", "xl6EncodingTranscodeSpanV1", "xl6EncodingTranscodeRaw", "XRT_MODULE_CHARSET"}
+        {1u << 0, XL6_IR_C_ABI_MANAGED_STRING, 3,
+            "xl6CodecHexDecodeV1", NULL, "xl6CodecHexDecodeRaw", "XRT_MODULE_CODEC_HEX"},
+        {1u << 1, XL6_IR_C_ABI_MANAGED_STRING, 5,
+            "xl6CodecBase64DecodeV1", NULL, "xl6CodecBase64DecodeRaw", "XRT_MODULE_CODEC_BASE64"},
+        {1u << 2, XL6_IR_C_ABI_MANAGED_STRING, 3,
+            "xl6CodecPercentDecodeV1", NULL, "xl6CodecPercentDecodeRaw", "XRT_MODULE_CODEC_PERCENT"},
+        {1u << 3, XL6_IR_C_ABI_MANAGED_STRING, 5,
+            "xl6EncodingEncodeV1", NULL, "xl6EncodingEncodeRaw", "XRT_MODULE_CHARSET"},
+        {1u << 4, XL6_IR_C_ABI_MANAGED_BYTES, 6,
+            "xl6EncodingTranscodeV1", "xl6EncodingTranscodeSpanV1", "xl6EncodingTranscodeRaw", "XRT_MODULE_CHARSET"},
+        {1u << 5, XL6_IR_C_ABI_I64, 1,
+            "xl6EncodingBomBytesV1", NULL, "xl6EncodingBomBytesRaw", "XRT_MODULE_CHARSET"}
     };
     _Static_assert(sizeof(outputs) / sizeof(outputs[0]) == XL6_IR_LOCAL_BINARY_OUTPUT_COUNT,
         "Local binary output table must match its feature mask");
@@ -608,9 +615,9 @@ static int xl6IrLocalBinaryOutputCall(const XL6_IrModule* module, XL6_IrLocalStr
         const XL6_IrLocalBinaryOutput* output = xl6IrLocalBinaryOutputGet(n);
         bool span = output->span && !strcmp(target->cName, output->span);
         if (!span && strcmp(target->cName, output->boxed)) continue;
-        XL6_IrCAbi input = span ? XL6_IR_C_ABI_C_BYTES :
-            output->span ? XL6_IR_C_ABI_MANAGED_BYTES : XL6_IR_C_ABI_MANAGED_STRING;
-        if (!xl6IrLocalSpanBridgeAbi(module, target, input, span ?
+        XL6_IrCAbi input = span ? XL6_IR_C_ABI_C_BYTES : output->inputAbi;
+        if (target->parameterCount != output->parameterCount ||
+            !xl6IrLocalSpanBridgeAbi(module, target, input, span ?
                 XL6_IR_CALL_PARAMETER_PHYSICAL_C_SPAN_BORROW : XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT)) return 0;
         if ((output->bit & XL6_IR_LOCAL_CODEC_OUTPUT_MASK) &&
             (target->effectAbi != XL6_IR_CALL_EFFECT_PURE ||

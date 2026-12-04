@@ -49,6 +49,15 @@ static inline bytes xl6EncodingEncodeRaw(xstrview text, int64_t encoding, bool b
         XENCODING_UTF8, (xencoding)encoding, (xutfpolicy)policy, bom, output);
 }
 
+static inline bytes xl6EncodingBomBytesRaw(int64_t encoding, size_t* output)
+{
+    if (!xl6EncodingOptions(encoding, XUTF_STRICT)) return NULL;
+    bytes data = xrtMalloc(4);
+    if (!data) return NULL;
+    *output = xrtEncodingWriteBom((xencoding)encoding, data, 4);
+    return data;
+}
+
 static inline bytes xl6EncodingTranscodeText(xstrview input, int64_t source, int64_t target,
     int64_t policy, int64_t bom, size_t* output)
 {

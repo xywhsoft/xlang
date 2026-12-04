@@ -11,3 +11,8 @@ assert codec.hexEncode(encoding.encode("A", encoding.utf32BE)) == "00000041"
 assert encoding.encodeUtf8("").length == 0
 assert encoding.transcode(b"\0A", encoding.utf16BE, encoding.utf16LE) == b"A\0"
 assert encoding.decodeUtf8(encoding.transcode(codec.hexDecode("610062"), encoding.utf8, encoding.utf8)) == "a\0b"
+assert encoding.bomBytes(encoding.utf8) == b"\xef\xbb\xbf"
+assert encoding.bomBytes(encoding.utf16LE) == b"\xff\xfe"
+assert encoding.bomBytes(encoding.utf16BE) == b"\xfe\xff"
+assert encoding.bomBytes(encoding.utf32LE) == b"\xff\xfe\0\0"
+assert encoding.bomBytes(encoding.utf32BE) == b"\0\0\xfe\xff"
