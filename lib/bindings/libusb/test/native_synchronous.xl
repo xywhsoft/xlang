@@ -1,0 +1,86 @@
+import libusb
+
+c_uint observedStatus = c_uint(99)
+c_int observedLength = c_int(-1)
+
+func observe(libusb.NativeTransfer transfer)
+    observedStatus = transfer.status
+    observedLength = transfer.actualLength
+end
+
+func exerciseBuffer(libusb.NativeDeviceHandle handle, libusb.NativeTransferBuffer buffer)
+    buffer.copyFrom(c_size(0), b"........")
+    auto status, actual = handle.bulkTransfer(c_uchar(131), buffer, c_int(8), c_uint(21))
+    assert status == libusb.ERROR_TIMEOUT and actual == 2
+    assert buffer.at(c_size(0)) == 66 and buffer.at(c_size(1)) == 0 and buffer.at(c_size(2)) == 46
+    auto empty, zero = handle.bulkTransfer(c_uchar(4), null, c_int(0), c_uint(0))
+    assert empty == libusb.SUCCESS and zero == 0
+
+    auto received, receivedCount = handle.interruptTransfer(c_uchar(131), buffer, c_int(8), c_uint(0))
+    assert received == libusb.SUCCESS and receivedCount == 3
+    assert buffer.at(c_size(0)) == 73 and buffer.at(c_size(2)) == 255
+    buffer.copyFrom(c_size(0), b"O\0P")
+    auto sent, sentCount = handle.interruptTransfer(c_uchar(4), buffer, c_int(3), c_uint(4294967295))
+    assert sent == libusb.ERROR_TIMEOUT and sentCount == 1
+
+    assert handle.controlTransfer(c_uchar(193), c_uchar(77), c_ushort(65535), c_ushort(32769),
+                                  buffer, c_ushort(8), c_uint(0)) == 3
+    assert buffer.at(c_size(0)) == 67 and buffer.at(c_size(1)) == 0 and buffer.at(c_size(2)) == 255
+    assert handle.controlTransfer(c_uchar(193), c_uchar(77), c_ushort(65535), c_ushort(32769),
+                                  buffer, c_ushort(8), c_uint(17)) == libusb.ERROR_TIMEOUT
+    assert buffer.at(c_size(0)) == 84 and buffer.at(c_size(1)) == 0 and buffer.at(c_size(2)) == 255
+    assert buffer.at(c_size(7)) == 46
+    buffer.copyFrom(c_size(0), b"R\0Q")
+    assert handle.controlTransfer(c_uchar(65), c_uchar(77), c_ushort(65535), c_ushort(32769),
+                                  buffer, c_ushort(3), c_uint(4294967295)) == 2
+
+    assert handle.getDescriptor(c_uchar(1), c_uchar(0), buffer, c_int(8)) == 4
+    assert buffer.at(c_size(0)) == 18 and buffer.at(c_size(1)) == 1
+    assert handle.getStringDescriptor(c_uchar(0), c_ushort(0), buffer, c_int(8)) == 4
+    assert buffer.at(c_size(2)) == 9 and buffer.at(c_size(3)) == 4
+    assert handle.getStringDescriptor(c_uchar(2), c_ushort(1033), buffer, c_int(8)) == 6
+    assert buffer.at(c_size(2)) == 65 and buffer.at(c_size(4)) == 66
+    assert handle.getAsciiStringDescriptor(c_uchar(2), buffer, c_int(0)) == libusb.ERROR_INVALID_PARAM
+    assert handle.getAsciiStringDescriptor(c_uchar(2), buffer, c_int(8)) == 2
+    assert buffer.at(c_size(0)) == 65 and buffer.at(c_size(1)) == 66 and buffer.at(c_size(2)) == 0
+end
+
+func exerciseDeviceMemory(libusb.Context context, libusb.NativeDeviceHandle handle)
+    assert handle.allocateDeviceMemory(c_size(1)) == null
+    c_size length = c_size(65)
+    auto buffer = handle.allocateDeviceMemory(length)
+    if buffer == null then throw RuntimeError "Missing fixture device memory" end
+    auto status, count = handle.bulkTransfer(c_uchar(131), buffer, c_int(8), c_uint(21))
+    assert status == libusb.ERROR_TIMEOUT and count == 2 and buffer.at(c_size(0)) == 66
+
+    auto pending = libusb.allocateNativeTransfer()
+    if pending == null then throw RuntimeError "Missing native transfer for device memory" end
+    pending.fillBulk(handle, c_uchar(131), buffer, c_int(8), observe, null, c_uint(123))
+    assert pending.submit() == libusb.SUCCESS and context.handleEvents(0) == libusb.SUCCESS
+    assert observedStatus == libusb.TRANSFER_COMPLETED and observedLength == 2 and buffer.at(c_size(0)) == 80
+    libusb.freeNativeTransfer(pending)
+    assert handle.freeDeviceMemory(buffer, length) == libusb.ERROR_IO
+    assert buffer.at(c_size(0)) == 80
+    assert handle.freeDeviceMemory(buffer, length) == libusb.SUCCESS
+end
+
+func main(...)
+    auto context = libusb.Context()
+    auto references = context.enumerate()
+    auto device = references[1].open()
+    for reference in references
+        reference.close()
+    end
+    auto handle = device.nativeHandle()
+    auto buffer = libusb.allocateNativeTransferBuffer(c_size(8))
+    if buffer == null then throw RuntimeError "Missing native transfer buffer" end
+    try
+        exerciseBuffer(handle, buffer)
+    finally
+        buffer.free()
+    end
+    exerciseDeviceMemory(context, handle)
+    device.close()
+    context.close()
+    println("libusb native synchronous fixture ok")
+end

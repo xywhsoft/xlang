@@ -71,6 +71,25 @@ Timeouts for bulk, interrupt and control transfers are in milliseconds.
 A zero timeout lets libusb wait without a deadline. Use `Transfer.status`,
 `transferred` and `data` to inspect the result.
 
+For caller-owned buffers, `Device.nativeHandle()` provides
+`bulkTransfer()`, `interruptTransfer()`, `controlTransfer()`,
+`getDescriptor()`, `getStringDescriptor()` and
+`getAsciiStringDescriptor()`. The bulk and interrupt methods return
+`(status, transferred)`, including the transferred count on a timeout.
+Control and descriptor reads return libusb's byte count or error code.
+The caller keeps the buffer and can inspect bytes written before a control
+error. An ASCII string descriptor's NUL terminator is present in the
+buffer when the read succeeds, outside the returned count.
+
+`allocateNativeTransferBuffer()` supplies a general-purpose buffer.
+`NativeDeviceHandle.allocateDeviceMemory(size)` supplies a device-owned DMA
+allocation when the backend supports it. The same device handle, buffer and
+size must be supplied to `freeDeviceMemory()` after all transfers using it
+finish. Keep the owning `Device` open until then. The DMA allocation uses
+the device allocator and must stay clear of `buffer.free()` and
+`TRANSFER_FREE_BUFFER`. Keep the buffer on a free error so that the caller
+can handle the error and retry.
+
 Set `XLANG_USB_BUS` and `XLANG_USB_ADDRESS` to select a device and run
 `xl run examples/synchronous.xl` to read its standard device descriptor.
 The selected device must be accessible through the host libusb driver.

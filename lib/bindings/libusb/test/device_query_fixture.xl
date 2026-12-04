@@ -45,6 +45,10 @@ func checkPaths(libusb.DeviceReference root, libusb.DeviceReference child)
     assert invalid == libusb.ERROR_INVALID_PARAM and invalidPath == null
     auto rootStatus, rootPath = root.portNumbers(1)
     assert rootStatus == 0 and (rootPath ?? b"missing") == b""
+    auto emptyCapacity, noPath = root.portNumbers(0)
+    auto emptyLegacy, noLegacyPath = child.portPath(0)
+    assert emptyCapacity == libusb.ERROR_INVALID_PARAM and noPath == null
+    assert emptyLegacy == libusb.ERROR_INVALID_PARAM and noLegacyPath == null
 end
 
 func checkOpenRollback(libusb.Context context)

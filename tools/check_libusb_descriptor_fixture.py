@@ -40,6 +40,8 @@ def main():
         if (clone / 'src/sync_io.xl').is_file():
             cases.update({'test/synchronous.xl': 'libusb synchronous fixture ok',
                           'examples/synchronous.xl': 'libusb synchronous example ok'})
+        if (clone / 'test/native_synchronous.xl').is_file():
+            cases['test/native_synchronous.xl'] = 'libusb native synchronous fixture ok'
         if (clone / 'src/async_io.xl').is_file():
             cases.update({'test/asynchronous.xl': 'libusb asynchronous fixture ok',
                           'examples/asynchronous.xl': 'libusb asynchronous example ok'})

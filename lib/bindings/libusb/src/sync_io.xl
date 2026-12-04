@@ -1,5 +1,26 @@
 export extern "libusb_device_handle*" class NativeDeviceHandle @header("libusb_binding_abi.h") @lifetime("caller")
     native point handle
+    extern "libusb_bulk_transfer" @no_raise @c_outputs(-1,4) func bulkTransfer(c_uchar endpoint,
+        NativeTransferBuffer? buffer, c_int length, c_uint timeoutMs) as (c_int,c_int)
+
+    extern "libusb_interrupt_transfer" @no_raise @c_outputs(-1,4) func interruptTransfer(c_uchar endpoint,
+        NativeTransferBuffer? buffer, c_int length, c_uint timeoutMs) as (c_int,c_int)
+
+    extern "libusb_control_transfer" @no_raise func controlTransfer(c_uchar requestType, c_uchar request,
+        c_ushort value, c_ushort index, NativeTransferBuffer buffer, c_ushort length, c_uint timeoutMs) as c_int
+
+    extern "libusb_get_descriptor" @no_raise func getDescriptor(c_uchar descriptorType, c_uchar index,
+        NativeTransferBuffer buffer, c_int length) as c_int
+
+    extern "libusb_get_string_descriptor" @no_raise func getStringDescriptor(c_uchar index, c_ushort language,
+        NativeTransferBuffer buffer, c_int length) as c_int
+
+    extern "libusb_get_string_descriptor_ascii" @no_raise func getAsciiStringDescriptor(c_uchar index,
+        NativeTransferBuffer buffer, c_int length) as c_int
+
+    extern "libusb_dev_mem_alloc" @no_raise func allocateDeviceMemory(c_size length) as NativeTransferBuffer?
+
+    extern "libusb_dev_mem_free" @no_raise func freeDeviceMemory(NativeTransferBuffer buffer, c_size length) as c_int
 end
 
 export const c_int SUCCESS = 0

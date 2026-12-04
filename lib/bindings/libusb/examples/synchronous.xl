@@ -1,5 +1,22 @@
 import libusb
 
+func readIntoNativeBuffer(libusb.Device device)
+    // Reuse a caller-owned buffer for both synchronous descriptor reads.
+    auto buffer = libusb.allocateNativeTransferBuffer(c_size(18))
+    if buffer == null then throw RuntimeError "Unable to allocate a libusb buffer" end
+    try
+        auto handle = device.nativeHandle()
+        c_int count = handle.getDescriptor(c_uchar(1), c_uchar(0), buffer, c_int(18))
+        if count < 0 then throw RuntimeError libusb.errorName(int(count)) end
+        assert count >= 2 and buffer.at(c_size(1)) == 1
+        count = handle.getDescriptor(c_uchar(1), c_uchar(0), buffer, c_int(18))
+        if count < 0 then throw RuntimeError libusb.errorName(int(count)) end
+        assert count >= 2 and buffer.at(c_size(1)) == 1
+    finally
+        buffer.free()
+    end
+end
+
 func main(...)
     string bus = env.get("XLANG_USB_BUS") ?? ""
     string address = env.get("XLANG_USB_ADDRESS") ?? ""
@@ -20,6 +37,7 @@ func main(...)
                 auto reply = device.readControl(128, 6, 256, 0, 18)
                 if not reply.ok() then throw RuntimeError libusb.errorName(reply.status) end
                 assert reply.transferred == reply.data.length and reply.transferred >= 2
+                readIntoNativeBuffer(device)
                 found = true
             finally
                 device.close()

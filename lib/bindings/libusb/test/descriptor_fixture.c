@@ -781,7 +781,7 @@ API int LIBUSB_CALL libusb_bulk_transfer(libusb_device_handle *handle, unsigned 
                                         unsigned char *data, int length, int *actual, unsigned timeout)
 {
     *actual = 0;
-    assert(context.active && handle->device->refs && data);
+    assert(context.active && handle->device->refs && (data || length == 0));
     if ((endpoint == 0x83 || endpoint == 4) && length == 0 && timeout == 0) return 0;
     if (endpoint == 0x83 && length == 8 && timeout == 21) {
         memcpy(data, "B\0", 2);
@@ -828,7 +828,10 @@ API int LIBUSB_CALL libusb_control_transfer(libusb_device_handle *handle, uint8_
         if (type == 0x41 && size == 3 && timeout == UINT32_MAX && !memcmp(data, "R\0Q", 3))
             return 2;
         if (type == 0x41 && size == 0 && timeout == 0) return 0;
-        if (type == 0xc1 && size == 8 && timeout == 17) return LIBUSB_ERROR_TIMEOUT;
+        if (type == 0xc1 && size == 8 && timeout == 17) {
+            memcpy(data, "T\0", 2);
+            return LIBUSB_ERROR_TIMEOUT;
+        }
     }
     if (type == LIBUSB_ENDPOINT_IN && request == LIBUSB_REQUEST_GET_DESCRIPTOR && timeout == 1000) {
         if (value == 0x0100 && index == 0 && size >= 4) {
