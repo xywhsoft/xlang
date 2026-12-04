@@ -1,0 +1,214 @@
+import sciter
+
+class Match
+    sciter.Element? element
+end
+
+func requireElement(c_int status, sciter.Element? element) as sciter.Element
+    if status != sciter.SCDOM_OK or element == null then throw RuntimeError "Expected element" end
+    return element
+end
+
+func requireNode(c_int status, sciter.DomNode? node) as sciter.DomNode
+    if status != sciter.SCDOM_OK or node == null then throw RuntimeError "Expected node" end
+    return node
+end
+
+func selected(sciter.Window window, string selector) as sciter.Element
+    auto status, result = window.rootElement()
+    auto root = requireElement(status, result)
+    auto selection = Match()
+    auto queried = root.select(selector, func(sciter.ElementView view) as c_int
+        auto retained, element = sciter.Element.retain(view)
+        selection.element = requireElement(retained, element)
+        return 1
+    end)
+    root.close()
+    return requireElement(queried, selection.element)
+end
+
+func elementChild(sciter.Element parent, c_uint index) as sciter.Element
+    auto status, result = parent.child(index)
+    return requireElement(status, result)
+end
+
+func asNode(sciter.Element element) as sciter.DomNode
+    auto status, node = element.asNode()
+    return requireNode(status, node)
+end
+
+func nodeChild(sciter.DomNode parent, c_uint index) as sciter.DomNode
+    auto status, node = parent.child(index)
+    return requireNode(status, node)
+end
+
+func elementText(sciter.Element element, string wanted)
+    auto status, content = element.text()
+    assert status == sciter.SCDOM_OK and (content ?? "missing") == wanted, "element text"
+end
+
+func nodeText(sciter.DomNode node, c_uint wantedType, string wantedText)
+    auto kindStatus, kind = node.kind()
+    auto textStatus, content = node.text()
+    assert kindStatus == sciter.SCDOM_OK and kind == wantedType, "node type"
+    assert textStatus == sciter.SCDOM_OK and (content ?? "missing") == wantedText, "node text"
+end
+
+func elements(sciter.Element parent, c_uint wanted)
+    auto status, count = parent.childCount()
+    assert status == sciter.SCDOM_OK and count == wanted, "element count"
+end
+
+func nodes(sciter.DomNode parent, c_uint wanted)
+    auto status, count = parent.childCount()
+    assert status == sciter.SCDOM_OK and count == wanted, "node count"
+end
+
+func checkElements(sciter.Window window)
+    auto left = selected(window, "#left")
+    auto right = selected(window, "#right")
+    auto newStatus, newValue = window.newElement("span", "字🙂 <b>")
+    auto element = requireElement(newStatus, newValue)
+    auto detachedStatus, detachedParent = element.parent()
+    assert detachedStatus == sciter.SCDOM_OK and detachedParent == null
+    elementText(element, "字🙂 <b>")
+    elements(element, 0)
+    assert element.insertInto(left, 0) == sciter.SCDOM_OK, "indexed insertion"
+    elementText(elementChild(left, 0), "字🙂 <b>")
+    assert element.insertInto(right, 4294967295) == sciter.SCDOM_OK, "move and append using a large unsigned index"
+    elements(left, 1)
+    elements(right, 1)
+
+    auto source = elementChild(left, 0)
+    auto cloneStatus, clone = source.clone()
+    auto deep = requireElement(cloneStatus, clone)
+    auto initiallyDetached, cloneParent = deep.parent()
+    assert initiallyDetached == sciter.SCDOM_OK and cloneParent == null
+    elements(deep, 1)
+    assert deep.insertInto(right, 99) == sciter.SCDOM_OK, "append beyond child count"
+    assert elementChild(deep, 0).setText("Changed") == sciter.SCDOM_OK
+    elementText(elementChild(source, 0), "Original")
+    elementText(elementChild(elementChild(right, 1), 0), "Changed")
+
+    auto alias = elementChild(right, 0)
+    assert element.detach() == sciter.SCDOM_OK
+    elementText(alias, "字🙂 <b>")
+    elements(right, 1)
+    assert alias.insertInto(left) == sciter.SCDOM_OK, "reinsert detached element"
+    assert element.deleteElement() == sciter.SCDOM_OK
+    elements(left, 1)
+    elementText(alias, "字🙂 <b>")
+    auto invalidTag, badTag = window.newElement("p\0div")
+    auto invalidText, badText = window.newElement("p", "a\0b")
+    assert invalidTag == sciter.BAD_INPUT and badTag == null
+    assert invalidText == sciter.BAD_INPUT and badText == null
+    element.close()
+    alias.close()
+end
+
+func checkNodes(sciter.Window window)
+    auto container = asNode(selected(window, "#nodes"))
+    auto textStatus, textValue = window.newTextNode("字🙂")
+    auto text = requireNode(textStatus, textValue)
+    auto commentStatus, commentValue = window.newCommentNode("注释")
+    auto comment = requireNode(commentStatus, commentValue)
+    auto tailStatus, tailValue = window.newTextNode("Tail")
+    auto tail = requireNode(tailStatus, tailValue)
+    auto headStatus, headValue = window.newCommentNode("Head")
+    auto head = requireNode(headStatus, headValue)
+    nodeText(text, sciter.NT_TEXT, "字🙂")
+    nodeText(comment, sciter.NT_COMMENT, "注释")
+    assert container.insert(sciter.NIT_APPEND, text) == sciter.SCDOM_OK, "append text"
+    assert container.insert(sciter.NIT_PREPEND, head) == sciter.SCDOM_OK, "prepend comment"
+    assert text.insert(sciter.NIT_BEFORE, comment) == sciter.SCDOM_OK, "insert before"
+    assert text.insert(sciter.NIT_AFTER, tail) == sciter.SCDOM_OK, "insert after"
+    nodes(container, 4)
+    nodeText(nodeChild(container, 0), sciter.NT_COMMENT, "Head")
+    nodeText(nodeChild(container, 1), sciter.NT_COMMENT, "注释")
+    nodeText(nodeChild(container, 2), sciter.NT_TEXT, "字🙂")
+    nodeText(nodeChild(container, 3), sciter.NT_TEXT, "Tail")
+
+    assert comment.remove(false) == sciter.SCDOM_OK, "detach comment"
+    nodeText(comment, sciter.NT_COMMENT, "注释")
+    nodes(container, 3)
+    assert container.insert(sciter.NIT_APPEND, comment) == sciter.SCDOM_INVALID_HANDLE, "native detached comment insertion status"
+    assert tail.remove() == sciter.SCDOM_OK, "finalize text"
+    nodes(container, 2)
+    nodeText(tail, sciter.NT_TEXT, "Tail")
+    assert container.insert(100, tail) == sciter.SCDOM_INVALID_PARAMETER
+    tail.close()
+    assert container.insert(sciter.NIT_APPEND, tail) == sciter.CLOSED
+end
+
+func checkWindowMove(string engines, bool classic)
+    auto source = sciter.Window(sciter.enginePath(engines, classic), classic)
+    auto destination = sciter.Window(sciter.enginePath(engines, classic), classic)
+    assert source.loadHtml("<body><div id='source'><p id='moving'><b id='inner'>Move</b></p></div></body>") == sciter.HV_OK
+    assert destination.loadHtml("<body><div id='target'></div></body>") == sciter.HV_OK
+    auto previous = selected(source, "#source")
+    auto moving = selected(source, "#moving")
+    auto alias = elementChild(previous, 0)
+    auto inner = selected(source, "#inner")
+    auto firstText = nodeChild(asNode(inner), 0)
+    auto target = selected(destination, "#target")
+    assert moving.insertInto(target) == sciter.SCDOM_OK, "cross-window element insert"
+    elements(previous, 0)
+    elements(target, 1)
+    assert asNode(previous).insert(sciter.NIT_APPEND, asNode(moving)) == sciter.SCDOM_INVALID_HANDLE, "attached node retains its native insertion status"
+    elements(previous, 0)
+    elements(target, 1)
+
+    auto nodeStatus, detached = source.newTextNode("Moved text")
+    auto text = requireNode(nodeStatus, detached)
+    auto targetNode = asNode(target)
+    assert targetNode.insert(sciter.NIT_APPEND, text) == sciter.SCDOM_OK, "cross-window detached text"
+    assert source.loadHtml("<body><div id='return'></div></body>") == sciter.HV_OK
+    auto retired, unused = previous.text()
+    assert retired == sciter.CLOSED and unused == null, "source document retires its remaining handles"
+    elementText(alias, "Move")
+    elementText(inner, "Move")
+    nodeText(firstText, sciter.NT_TEXT, "Move")
+    nodeText(text, sciter.NT_TEXT, "Moved text")
+    auto returned = selected(source, "#return")
+    assert alias.insertInto(returned) == sciter.SCDOM_OK, "move the same subtree again"
+    assert destination.loadHtml("<body>New target</body>") == sciter.HV_OK
+    elementText(moving, "Move")
+    nodeText(firstText, sciter.NT_TEXT, "Move")
+    auto replacementStatus, replacement = text.text()
+    assert replacementStatus == sciter.CLOSED and replacement == null
+    source.close()
+    auto movedStatus, stale = alias.text()
+    auto movedNodeStatus, staleText = firstText.text()
+    assert movedStatus == sciter.CLOSED and stale == null
+    assert movedNodeStatus == sciter.CLOSED and staleText == null
+    destination.close()
+end
+
+func checkDifferentEngines(string engines)
+    auto classic = sciter.Window(sciter.enginePath(engines, true), true)
+    auto standard = sciter.Window(sciter.enginePath(engines))
+    assert classic.loadHtml("<body><div id='classic'></div></body>") == sciter.HV_OK
+    assert standard.loadHtml("<body><div id='standard'></div></body>") == sciter.HV_OK
+    auto left = selected(classic, "#classic")
+    auto right = selected(standard, "#standard")
+    assert left.insertInto(right) == sciter.WRONG_ENGINE
+    auto status, value = classic.newTextNode("Classic")
+    assert asNode(right).insert(sciter.NIT_APPEND, requireNode(status, value)) == sciter.WRONG_ENGINE
+    classic.close()
+    standard.close()
+end
+
+func main(...) as int
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for classic in [true,false]
+        auto window = sciter.Window(sciter.enginePath(engines, classic), classic)
+        assert window.loadHtml("<body><div id='left'><p><b>Original</b></p></div><div id='right'></div><div id='nodes'></div></body>") == sciter.HV_OK
+        checkElements(window)
+        checkNodes(window)
+        window.close()
+        checkWindowMove(engines, classic)
+    end
+    checkDifferentEngines(engines)
+    println("Sciter DOM tree construction and mutation ok")
+    return 0
+end

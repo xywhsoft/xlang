@@ -54,6 +54,15 @@ extern "xl_sciter_dom_view_tag" @header("sciter_dom_abi.h") @no_raise @c_outputs
 extern "xl_sciter_dom_view_text" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1,2) func _domViewText(ElementView view) as (c_int,point,c_size)
 extern "xl_sciter_dom_view_attribute" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3,4,5) func _domViewAttribute(ElementView view, string name) as (c_int,point,c_size,c_int)
 extern "xl_sciter_dom_view_retain" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domViewRetain(ElementView view) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_create_element" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") @c_outputs(-1,6) func _domCreateElement(_WindowHandle? window, string tag, string text, c_int hasText) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_clone_element" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domCloneElement(_DomHandle? element) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_insert_element" @header("sciter_dom_abi.h") @no_raise func _domInsertElement(_DomHandle? element, _DomHandle? parent, c_uint index) as c_int
+extern "xl_sciter_dom_detach_element" @header("sciter_dom_abi.h") @no_raise func _domDetachElement(_DomHandle? element) as c_int
+extern "xl_sciter_dom_delete_element" @header("sciter_dom_abi.h") @no_raise func _domDeleteElement(_DomHandle? element) as c_int
+extern "xl_sciter_dom_create_text_node" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3) func _domCreateTextNode(_WindowHandle? window, string text) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_create_comment_node" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3) func _domCreateCommentNode(_WindowHandle? window, string text) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_insert_node" @header("sciter_dom_abi.h") @no_raise func _domInsertNode(_DomHandle? node, c_uint where, _DomHandle? inserted) as c_int
+extern "xl_sciter_dom_remove_node" @header("sciter_dom_abi.h") @no_raise func _domRemoveNode(_DomHandle? node, c_int finalize) as c_int
 
 export const c_int SCDOM_OK = 0
 export const c_int SCDOM_INVALID_HWND = 1
@@ -66,6 +75,11 @@ export const c_int SCDOM_OK_NOT_HANDLED = -1
 export const c_uint NT_ELEMENT = 0
 export const c_uint NT_TEXT = 1
 export const c_uint NT_COMMENT = 2
+
+export const c_uint NIT_BEFORE = 0
+export const c_uint NIT_AFTER = 1
+export const c_uint NIT_APPEND = 2
+export const c_uint NIT_PREPEND = 3
 
 export const c_uint SIH_REPLACE_CONTENT = 0
 export const c_uint SIH_INSERT_AT_START = 1
@@ -168,6 +182,14 @@ export class Element
     static func retain(ElementView view) as (c_int,Element?)
         auto result = Element()
         auto status, acquired = _domViewRetain(view)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    static func fromNew(_WindowHandle? window, string tag, string? text) as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _domCreateElement(window, tag, text ?? "", c_int(int(text != null)))
         result.handle = acquired
         if acquired == null then return status, null end
         return status, result
@@ -290,6 +312,26 @@ export class Element
         return status, result
     end
 
+    func clone() as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _domCloneElement(self.handle)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    func insertInto(Element parent, c_uint index=2147483647) as c_int
+        return _domInsertElement(self.handle, parent.handle, index)
+    end
+
+    func detach() as c_int
+        return _domDetachElement(self.handle)
+    end
+
+    func deleteElement() as c_int
+        return _domDeleteElement(self.handle)
+    end
+
     func asNode() as (c_int,DomNode?)
         return DomNode.fromElement(self.handle)
     end
@@ -315,6 +357,22 @@ export class DomNode
     static func fromElement(_DomHandle? handle) as (c_int,DomNode?)
         auto result = DomNode()
         auto status, acquired = _domElementAsNode(handle)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    static func fromText(_WindowHandle? window, string text) as (c_int,DomNode?)
+        auto result = DomNode()
+        auto status, acquired = _domCreateTextNode(window, text)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    static func fromComment(_WindowHandle? window, string text) as (c_int,DomNode?)
+        auto result = DomNode()
+        auto status, acquired = _domCreateCommentNode(window, text)
         result.handle = acquired
         if acquired == null then return status, null end
         return status, result
@@ -383,5 +441,13 @@ export class DomNode
 
     func setText(string text) as c_int
         return _domNodeSetText(self.handle, text)
+    end
+
+    func insert(c_uint where, DomNode node) as c_int
+        return _domInsertNode(self.handle, where, node.handle)
+    end
+
+    func remove(bool finalize=true) as c_int
+        return _domRemoveNode(self.handle, c_int(int(finalize)))
     end
 end

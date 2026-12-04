@@ -1,32 +1,49 @@
 extern const SciterDomOperations dom_operations;
 
 struct DomHandle : SciterDomHandle {
-    Window *owner;
+    Window *owner = nullptr;
     DomHandle *previous = nullptr;
-    DomHandle *next;
+    DomHandle *next = nullptr;
     void *native;
     bool element;
     size_t pins = 0;
     bool retiring = false;
 
     DomHandle(Window *window, void *value, bool is_element)
-        : SciterDomHandle{&dom_operations}, owner(window), next(window->dom_handles),
-          native(value), element(is_element)
+        : SciterDomHandle{&dom_operations}, native(value), element(is_element)
     {
+        link(window);
+    }
+
+    void link(Window *window)
+    {
+        owner = window;
+        previous = nullptr;
+        next = window->dom_handles;
         if (next) next->previous = this;
         window->dom_handles = this;
+    }
+
+    void unlink()
+    {
+        if (previous) previous->next = next;
+        else owner->dom_handles = next;
+        if (next) next->previous = previous;
+        owner = nullptr;
     }
 
     void clear()
     {
         if (!owner) return;
         Window *window = owner;
-        owner = nullptr;
-        if (previous) previous->next = next;
-        else window->dom_handles = next;
-        if (next) next->previous = previous;
+        unlink();
         if (element) window->api->Sciter_UnuseElement(static_cast<HELEMENT>(native));
         else window->api->SciterNodeRelease(static_cast<HNODE>(native));
+    }
+
+    void unpin()
+    {
+        if (--pins == 0 && retiring) delete this;
     }
 
     ~DomHandle() { clear(); }
@@ -66,7 +83,7 @@ public:
 
     ~DomCall()
     {
-        if (handle && --handle->pins == 0 && handle->retiring) delete handle;
+        if (handle) handle->unpin();
         --window->dom_calls;
     }
 };
@@ -92,23 +109,39 @@ void dom_close(void *opaque)
 }
 
 template<typename Native>
-int hold_dom(Window *window, Native native, void **result)
+void release_dom(Window *window, Native native)
 {
-    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if constexpr (std::is_same_v<Native, HELEMENT>) window->api->Sciter_UnuseElement(native);
+    else window->api->SciterNodeRelease(native);
+}
+
+template<typename Native>
+int adopt_dom(Window *window, Native native, void **result)
+{
+    if (!window_accepts_values(window)) {
+        if (native) release_dom(window, native);
+        return XL_SCITER_CLOSED;
+    }
     if (!native) return SCDOM_OK;
-    constexpr bool element = std::is_same_v<Native, HELEMENT>;
-    int status;
-    if constexpr (element) status = window->api->Sciter_UseElement(native);
-    else status = window->api->SciterNodeAddRef(native);
-    if (status != SCDOM_OK) return status;
-    auto *held = new (std::nothrow) DomHandle(window, native, element);
+    auto *held = new (std::nothrow) DomHandle(window, native, std::is_same_v<Native, HELEMENT>);
     if (!held) {
-        if constexpr (element) window->api->Sciter_UnuseElement(native);
-        else window->api->SciterNodeRelease(native);
+        release_dom(window, native);
         return XL_SCITER_NO_MEMORY;
     }
     *result = static_cast<SciterDomHandle *>(held);
     return SCDOM_OK;
+}
+
+template<typename Native>
+int hold_dom(Window *window, Native native, void **result)
+{
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (!native) return SCDOM_OK;
+    int status;
+    if constexpr (std::is_same_v<Native, HELEMENT>) status = window->api->Sciter_UseElement(native);
+    else status = window->api->SciterNodeAddRef(native);
+    if (status != SCDOM_OK) return status;
+    return adopt_dom(window, native, result);
 }
 
 template<typename Native, typename Action>
@@ -465,6 +498,186 @@ int dom_view_retain(const xl_sciter_element_view *view, void **result)
     });
 }
 
+int dom_create_element(void *opaque, const char *tag, size_t tag_length,
+                       const char *text, size_t text_length, int has_text, void **result)
+{
+    auto *window = static_cast<Window *>(opaque);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (window->loading_document) return XL_SCITER_BUSY;
+    std::string name;
+    int status = dom_cstring(tag, tag_length, name);
+    if (status != SCDOM_OK) return status;
+    std::basic_string<WCHAR> content;
+    if (has_text) {
+        if (!dom_cstring_valid(text, text_length)) return XL_SCITER_BAD_INPUT;
+        status = wide_value_input(text, text_length, content);
+        if (status != SCDOM_OK) return status;
+    }
+    DomCall call(window);
+    HELEMENT element = nullptr;
+    status = window->api->SciterCreateElement(name.c_str(), has_text ? content.c_str() : nullptr, &element);
+    if (status != SCDOM_OK) return status;
+    return adopt_dom(window, element, result);
+}
+
+int dom_clone_element(void *opaque, void **result)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) {
+        HELEMENT copy = nullptr;
+        int status = window->api->SciterCloneElement(element, &copy);
+        if (status != SCDOM_OK) return status;
+        return adopt_dom(window, copy, result);
+    });
+}
+
+template<auto operation>
+int dom_create_node(void *opaque, const char *text, size_t length, void **result)
+{
+    auto *window = static_cast<Window *>(opaque);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (window->loading_document) return XL_SCITER_BUSY;
+    std::basic_string<WCHAR> content;
+    int status = wide_value_input(text, length, content);
+    if (status != SCDOM_OK) return status;
+    DomCall call(window);
+    HNODE node = nullptr;
+    status = (window->api->*operation)(content.c_str(), static_cast<UINT>(content.size()), &node);
+    if (status != SCDOM_OK) return status;
+    return adopt_dom(window, node, result);
+}
+
+template<typename Native, typename Action>
+int with_dom_pair(void *first, void *second, Action act)
+{
+    return with_dom<Native>(first, [&](Window *first_window, Native first_native) {
+        return with_dom<Native>(second, [&](Window *second_window, Native second_native) -> int {
+            if (first_window->api != second_window->api) return XL_SCITER_WRONG_ENGINE;
+            return act(first_window, first_native, second_window, second_native);
+        });
+    });
+}
+
+bool in_moving_subtree(const ISciterAPI *api, const DomHandle *handle, HELEMENT root, HNODE root_node)
+{
+    HELEMENT current = nullptr;
+    if (handle->element) {
+        current = static_cast<HELEMENT>(handle->native);
+    } else {
+        HNODE node = static_cast<HNODE>(handle->native);
+        if (node == root_node) return true;
+        if (!root) return false;
+        if (api->SciterNodeCastToElement(node, &current) != SCDOM_OK || !current) {
+            current = nullptr;
+            if (api->SciterNodeParent(node, &current) != SCDOM_OK) return false;
+        }
+    }
+    if (!root) return false;
+    while (current) {
+        if (current == root) return true;
+        if (api->Sciter_UseElement(current) != SCDOM_OK) return false;
+        HELEMENT parent = nullptr;
+        int status = api->SciterGetParentElement(current, &parent);
+        api->Sciter_UnuseElement(current);
+        if (status != SCDOM_OK) return false;
+        current = parent;
+    }
+    return false;
+}
+
+// A cross-window SDK move can keep the same native handles. Transfer the references
+// to the receiving document before the source window can retire them.
+class MovingDomHandles {
+    std::vector<DomHandle *> held;
+
+public:
+    int collect(Window *source, HELEMENT root, HNODE root_node)
+    {
+        try {
+            for (auto *handle = source->dom_handles; handle; handle = handle->next) {
+                if (!in_moving_subtree(source->api, handle, root, root_node)) continue;
+                held.push_back(handle);
+                ++handle->pins;
+            }
+            return SCDOM_OK;
+        } catch (const std::bad_alloc &) {
+            return XL_SCITER_NO_MEMORY;
+        } catch (const std::length_error &) {
+            return XL_SCITER_NO_MEMORY;
+        }
+    }
+
+    void transfer(Window *source, Window *destination)
+    {
+        for (auto *handle : held) {
+            if (handle->owner != source) continue;
+            if (!destination->handle) {
+                handle->clear();
+                continue;
+            }
+            handle->unlink();
+            handle->link(destination);
+        }
+    }
+
+    ~MovingDomHandles()
+    {
+        for (auto *handle : held) handle->unpin();
+    }
+};
+
+template<typename Action>
+int dom_move(Window *source, Window *destination, HELEMENT root, HNODE root_node, Action move)
+{
+    if (source == destination) return move();
+    MovingDomHandles handles;
+    int status = handles.collect(source, root, root_node);
+    if (status != SCDOM_OK) return status;
+    status = move();
+    if (status == SCDOM_OK) handles.transfer(source, destination);
+    return status;
+}
+
+int dom_insert_element(void *opaque, void *parent, unsigned index)
+{
+    // Both SDK C++ append helpers use the largest positive signed index.
+    if (index > 0x7fffffffU) index = 0x7fffffffU;
+    return with_dom_pair<HELEMENT>(opaque, parent,
+        [&](Window *source, HELEMENT element, Window *destination, HELEMENT container) {
+            return dom_move(source, destination, element, nullptr, [&] {
+                return source->api->SciterInsertElement(element, container, index);
+            });
+        });
+}
+
+template<auto operation>
+int dom_remove_element(void *opaque)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) {
+        return (window->api->*operation)(element);
+    });
+}
+
+int dom_insert_node(void *opaque, unsigned where, void *inserted)
+{
+    if (where > NIT_PREPEND) return SCDOM_INVALID_PARAMETER;
+    return with_dom_pair<HNODE>(opaque, inserted,
+        [&](Window *destination, HNODE target, Window *source, HNODE node) {
+            HELEMENT element = nullptr;
+            if (source != destination && source->api->SciterNodeCastToElement(node, &element) != SCDOM_OK)
+                element = nullptr;
+            return dom_move(source, destination, element, node, [&] {
+                return source->api->SciterNodeInsert(target, where, node);
+            });
+        });
+}
+
+int dom_remove_node(void *opaque, int finalize)
+{
+    return with_dom<HNODE>(opaque, [&](Window *window, HNODE node) {
+        return window->api->SciterNodeRemove(node, finalize != 0);
+    });
+}
+
 const SciterDomOperations dom_operations = {
     window_dom_root<&ISciterAPI::SciterGetRootElement>,
     window_dom_root<&ISciterAPI::SciterGetFocusElement>,
@@ -510,5 +723,14 @@ const SciterDomOperations dom_operations = {
     dom_view_text<&ISciterAPI::SciterGetElementTypeCB, DomText::narrow_text>,
     dom_view_text<&ISciterAPI::SciterGetElementTextCB, DomText::wide_text>,
     dom_view_attribute,
-    dom_view_retain
+    dom_view_retain,
+    dom_create_element,
+    dom_clone_element,
+    dom_insert_element,
+    dom_remove_element<&ISciterAPI::SciterDetachElement>,
+    dom_remove_element<&ISciterAPI::SciterDeleteElement>,
+    dom_create_node<&ISciterAPI::SciterCreateTextNode>,
+    dom_create_node<&ISciterAPI::SciterCreateCommentNode>,
+    dom_insert_node,
+    dom_remove_node
 };

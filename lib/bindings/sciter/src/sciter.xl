@@ -567,6 +567,18 @@ export class Window
         return Element.fromUid(self.handle, id)
     end
 
+    func newElement(string tag, string? text=null) as (c_int,Element?)
+        return Element.fromNew(self.handle, tag, text)
+    end
+
+    func newTextNode(string text) as (c_int,DomNode?)
+        return DomNode.fromText(self.handle, text)
+    end
+
+    func newCommentNode(string text) as (c_int,DomNode?)
+        return DomNode.fromComment(self.handle, text)
+    end
+
     func setPlacement(c_int x, c_int y, c_int width, c_int height, c_uint fields=PLACEMENT_POSITION + PLACEMENT_SIZE) as (c_int,c_intptr)
         return _setPlacement(self.handle, x, y, width, height, fields)
     end

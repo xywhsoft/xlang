@@ -74,6 +74,20 @@ Use `viewElementTag`, `viewElementText`, or `viewElementAttribute` to read
 the borrowed element. `selectParent(selector, depth?)` includes the starting
 element and uses a depth of zero to search through the root.
 
+`Window.newElement`, `newTextNode`, and `newCommentNode` create detached
+DOM objects. `Element.clone()` makes a detached deep copy. `insertInto()`
+accepts an element parent and optionally an index. Out-of-range indexes
+append, using the positive index range supported by the SDK. `detach()`
+removes the element from its parent. `deleteElement()` also finalizes its
+behaviors. Existing owned references remain usable as the SDK permits.
+
+`DomNode.insert(where, child)` maps the four `NIT_*` positions.
+`remove(finalize?)` defaults to finalizing the node. The native insert
+status still applies to a node detached with `remove(false)`. A successful
+move between windows of the same engine transfers owned references to
+the destination document, including references to nodes in the moved
+subtree. Handles from different engines return `WRONG_ENGINE`.
+
 `Window.evalValue(source)` returns the status and an owned `Value`.
 `Value.typeInfo()` returns the SDK type and unit tags. `integer`, `integer64`,
 `floating`, `text`, and `binary` use the matching SDK getters and return their

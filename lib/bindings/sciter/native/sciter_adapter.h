@@ -52,6 +52,15 @@ struct SciterDomOperations {
     int (*view_text)(const xl_sciter_element_view *view, void **data, size_t *length);
     int (*view_attribute)(const xl_sciter_element_view *view, const char *name, size_t name_length, void **data, size_t *length, int *present);
     int (*view_retain)(const xl_sciter_element_view *view, void **result);
+    int (*create_element)(void *window, const char *tag, size_t tag_length, const char *text, size_t text_length, int has_text, void **result);
+    int (*clone_element)(void *element, void **result);
+    int (*insert_element)(void *element, void *parent, unsigned index);
+    int (*detach_element)(void *element);
+    int (*delete_element)(void *element);
+    int (*create_text_node)(void *window, const char *text, size_t length, void **result);
+    int (*create_comment_node)(void *window, const char *text, size_t length, void **result);
+    int (*insert_node)(void *node, unsigned where, void *child);
+    int (*remove_node)(void *node, int finalize);
 };
 
 struct SciterDomHandle {

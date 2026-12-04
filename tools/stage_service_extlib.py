@@ -142,7 +142,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'sciter': '2.10.0', 'webview': '2.2.0'}
+    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'sciter': '2.11.0', 'webview': '2.2.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
@@ -200,7 +200,8 @@ def main():
                                               'examples/window_configuration.xl', 'test/window_configuration.xl',
                                               'examples/dom.xl', 'test/dom.xl',
                                               'examples/dom_attributes.xl', 'test/dom_attributes.xl',
-                                              'examples/dom_selectors.xl', 'test/dom_selectors.xl'))
+                                              'examples/dom_selectors.xl', 'test/dom_selectors.xl',
+                                              'examples/dom_tree.xl', 'test/dom_tree.xl'))
     if args.name == 'libusb':
         manifest['native']['transferBufferAllocator'] = heap if windows else 'libc'
         manifest['artifact']['xlSources'].extend(('src/descriptors.xl', 'src/sync_io.xl', 'src/async_io.xl',

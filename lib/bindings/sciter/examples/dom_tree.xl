@@ -1,0 +1,32 @@
+import sciter
+
+class Target
+    sciter.Element? body
+end
+
+func main(...) as int
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines))
+    assert window.loadHtml("<html><head></head><body></body></html>") == sciter.HV_OK
+    auto status, root = window.rootElement()
+    if status != sciter.SCDOM_OK or root == null then throw RuntimeError "Missing document root" end
+
+    auto target = Target()
+    auto selected = root.select("body", func(sciter.ElementView view) as c_int
+        auto retained, element = sciter.Element.retain(view)
+        assert retained == sciter.SCDOM_OK
+        target.body = element
+        return 1
+    end)
+    auto body = target.body
+    if selected != sciter.SCDOM_OK or body == null then throw RuntimeError "Missing document body" end
+    auto created, paragraph = window.newElement("p", "Built from xlang")
+    if created != sciter.SCDOM_OK or paragraph == null then throw RuntimeError "Cannot create paragraph" end
+    assert paragraph.insertInto(body) == sciter.SCDOM_OK
+    auto countStatus, count = body.childCount()
+    assert countStatus == sciter.SCDOM_OK and count == 1
+
+    window.close()
+    println("Sciter DOM tree example ok")
+    return 0
+end

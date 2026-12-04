@@ -874,3 +874,67 @@ XL_EXPORT int xl_sciter_dom_view_retain(const xl_sciter_element_view *view, void
     *result = nullptr;
     return view ? view->ops->view_retain(view, result) : XL_SCITER_CLOSED;
 }
+
+XL_EXPORT int xl_sciter_dom_create_element(void *window, const char *tag, size_t tag_length, const char *text, size_t text_length, int has_text, void **result)
+{
+    auto *wrapped = static_cast<SciterWindow *>(window);
+    *result = nullptr;
+    return wrapped ? wrapped->ops->dom->create_element(wrapped->object, tag, tag_length, text, text_length, has_text, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_clone_element(void *element, void **result)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    *result = nullptr;
+    return wrapped ? wrapped->ops->clone_element(element, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_insert_element(void *element, void *parent, unsigned index)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    auto *other = static_cast<SciterDomHandle *>(parent);
+    if (!wrapped || !other) return XL_SCITER_CLOSED;
+    if (wrapped->ops != other->ops) return XL_SCITER_WRONG_ENGINE;
+    return wrapped->ops->insert_element(element, parent, index);
+}
+
+XL_EXPORT int xl_sciter_dom_detach_element(void *element)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->detach_element(element) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_delete_element(void *element)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->delete_element(element) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_create_text_node(void *window, const char *text, size_t length, void **result)
+{
+    auto *wrapped = static_cast<SciterWindow *>(window);
+    *result = nullptr;
+    return wrapped ? wrapped->ops->dom->create_text_node(wrapped->object, text, length, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_create_comment_node(void *window, const char *text, size_t length, void **result)
+{
+    auto *wrapped = static_cast<SciterWindow *>(window);
+    *result = nullptr;
+    return wrapped ? wrapped->ops->dom->create_comment_node(wrapped->object, text, length, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_insert_node(void *node, unsigned where, void *child)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(node);
+    auto *other = static_cast<SciterDomHandle *>(child);
+    if (!wrapped || !other) return XL_SCITER_CLOSED;
+    if (wrapped->ops != other->ops) return XL_SCITER_WRONG_ENGINE;
+    return wrapped->ops->insert_node(node, where, child);
+}
+
+XL_EXPORT int xl_sciter_dom_remove_node(void *node, int finalize)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(node);
+    return wrapped ? wrapped->ops->remove_node(node, finalize) : XL_SCITER_CLOSED;
+}
