@@ -1,0 +1,108 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "slugify",
+  "sourceBase": "f09f285a2bde5036660b4761fed2aef1ec841635",
+  "status": "G",
+  "scope": "Unicode 17 assigned Hangul, Kana and selected ideographic text preservation without normalization; public signatures and ownership unchanged",
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxDisposition": "verified source candidate, not installed",
+  "oldC": {
+    "path": "F:/xlang-validation/slugify-cjk-20261204/before.windows.c.json",
+    "bytes": 213,
+    "sha256": "ca6312a94c5c56ef799d2293238579688c7836824671d2c80de4c95c23eeaef6"
+  },
+  "oldXLang": {
+    "path": "F:/xlang-validation/slugify-cjk-20261204/before.windows.xlang.json",
+    "bytes": 191,
+    "sha256": "1e56f21a2ced719591e47d72296e53e1451225cdc6c3808054c11319cb2ce989"
+  },
+  "unicode": {
+    "version": "17.0.0",
+    "url": "https://www.unicode.org/Public/17.0.0/ucd/Scripts.txt",
+    "source": {
+      "path": "F:/xlang-validation/slugify-cjk-20261204/Scripts-17.0.0.txt",
+      "bytes": 192460,
+      "sha256": "9f5e50d3abaee7d6ce09480f325c706f485ae3240912527e651954d2d6b035bf"
+    },
+    "scalarChecks": 1112063,
+    "restored": 907,
+    "unexpected": 0,
+    "report": {
+      "path": "F:/xlang-validation/slugify-cjk-20261204/scalar-comparison.json",
+      "bytes": 603,
+      "sha256": "19fe856d48c9c7d6cb846b8b07026a4d540191040f94e2ffe16892e1468d0a63"
+    }
+  },
+  "windows": {
+    "checks": 24,
+    "aot": 5,
+    "prototypes": 2,
+    "report": {
+      "path": "F:\\xlang-validation\\slugify-cjk-20261204\\gate\\build\\test\\slugify_guard_e9a80f87e65045a793f1b0952f633c8a.json",
+      "bytes": 18561,
+      "sha256": "69cde6e2a7322fd9f96d43d73b52289e0aa8e7671cb3c7f6268cbeff276b734a"
+    }
+  },
+  "linux": {
+    "aot": 5,
+    "prototypes": 2,
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/slugify-cjk-20261204/linux.report.txt",
+      "bytes": 7,
+      "sha256": "19eaf43821a7660ec323a87c8457bf74823beb296c39f5e01aa8a683aa50f061"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/slugify-cjk-20261204/linux.inputs.sha256",
+      "bytes": 273392,
+      "sha256": "30a13e882f4dccc6257424c9c524113b2a4a07035e43b1b6b3d04c61a4ee4266"
+    },
+    "output": {
+      "path": "F:/xlang-validation/slugify-cjk-20261204/linux.final.log",
+      "bytes": 295,
+      "sha256": "fd383262c8e48ebd8cf820be28f5cdff3b9094325e24ab2920da28e001c1cafb"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\slugify\\cjk-coverage-20261204\\package.patch",
+    "bytes": 19617,
+    "sha256": "f0cff7b45467365400397d12cff4de63540621b2b707dcea1e66bbca2e73c155"
+  },
+  "examplePatch": {
+    "path": "dev/extlibs/slugify/cjk-coverage-20261204/example.patch",
+    "bytes": 173,
+    "sha256": "a22d315e03211cb8156275cd584a97378eac6c6195f44e3f2b26887a3e1ce886"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/slugify-cjk-20261204/slugify-platform-source-84de55af.zip",
+    "bytes": 24872,
+    "sha256": "3edaf2a41c7c69c7e8d16d6a7b1d058cd0ed6490cf1c458394640d9c908c5726"
+  },
+  "website": {
+    "path": "F:/xlang-validation/slugify-cjk-20261204/site-84de55af/extlibs/slugify.html",
+    "bytes": 3272,
+    "sha256": "55beb0ad4c399e0315195301efef41c2b639503bbd9488620158076f572d293a"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/slugify-cjk-20261204/installed-slugify.xl.out",
+      "bytes": 95,
+      "sha256": "b0f65796f20f1b311e7e60c85736ea7cf96b9cbd0f231a4c23527a5b9022f28e"
+    },
+    {
+      "path": "F:/xlang-validation/slugify-cjk-20261204/installed-slugify_c.c.out",
+      "bytes": 101,
+      "sha256": "4c2a912b97d3835dd650c644fd30269b3d0d7d63d241891df6ccdcf0bfca6dd2"
+    }
+  ]
+}

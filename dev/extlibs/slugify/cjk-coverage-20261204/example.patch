@@ -1,0 +1,5 @@
+diff --git a/slugify.xl b/slugify.xl
+--- a/slugify.xl
++++ b/slugify.xl
+@@ -9,0 +10 @@ func main(...) as int
++    println(slugify.slugify("한 ﾊﾝｶｸ･ｶﾞ"))

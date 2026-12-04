@@ -1,0 +1,323 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -30,0 +31 @@ println(slugify.slugify("Café &amp; 你好"))  // cafe-and-你好</code></pre>
++    <p>分解韩文和半角假名保持原样：<code>한 ﾊﾝｶｸ･ｶﾞ</code> 得到 <code>한-ﾊﾝｶｸ-ｶﾞ</code>，不会做 Unicode 归一化。在发行目录可执行 <code>xl run examples/extlibs/data_format/slugify.xl</code> 或 <code>xl run extlibs/slugify/examples/slugify_c.c</code>。</p>
+diff --git a/examples/slugify_c.c b/examples/slugify_c.c
+--- a/examples/slugify_c.c
++++ b/examples/slugify_c.c
+@@ -20 +20 @@ int main(void)
+-        !show("Release v2.0 -- 新特性")) return 1;
++        !show("Release v2.0 -- 新特性") || !show("한 ﾊﾝｶｸ･ｶﾞ")) return 1;
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,5 @@
++分解韩文、兼容及半角谚文、半角及补充假名字母按原 UTF-8 字节保留。
++`〇`、表意反复记号和同区汉字数字也不再当成分隔符。`・`、`･` 仍为词边界。
++依据 [Unicode 17.0 Scripts](https://www.unicode.org/Public/17.0.0/ucd/Scripts.txt)
++区分字母、标记与标点；不会将预组、分解、全角或半角形式统一为同一个 slug。
++
+@@ -91,2 +96,2 @@ C ASan/UBSan、线程、XLang 联合门禁通过。完整带输出 AOT 的共享
+-- XLang：`release/examples/extlibs/slugify.xl`
+-- 同输出 C：`release/extlibs/slugify/examples/slugify_c.c`
++- XLang：发行目录下的 `examples/extlibs/data_format/slugify.xl`。
++- 同输出 C：发行目录下的 `extlibs/slugify/examples/slugify_c.c`。
+@@ -94 +99 @@ C ASan/UBSan、线程、XLang 联合门禁通过。完整带输出 AOT 的共享
+-在 `release` 可直接运行 `xl run extlibs/slugify/examples/slugify_c.c`；
++在当前平台的发行目录可直接运行 `xl run extlibs/slugify/examples/slugify_c.c`；
+@@ -98 +103 @@ C ASan/UBSan、线程、XLang 联合门禁通过。完整带输出 AOT 的共享
+-在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/slugify/test/check.ps1`；Linux 运行 `bash release/extlibs/slugify/test/check.sh`。两份脚本均覆盖 C 边界、线程、中央与包内 XLang 用例及 C/XLang 范例逐字节同输出，默认构建运行核心、边界、拥有型结果预算和双语范例 AOT；`-SkipAot` 只做 Windows C/JIT 快测。Windows 另以严格 GCC 构建运行 C 边界/预算，Linux 的 C 测试启用 ASan/UBSan。`test/owned_results.xl` 进入 coverage，`test/owned_probe.xl` 独立核对完整生成返回链。测试覆盖长 ASCII/汉字输入、畸形 UTF-8、内嵌 NUL、独立结果和并发；独占目录在成功时清理，失败时保留命令、输入指纹和产物。
++在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/slugify/test/check.ps1`；Linux 运行 `bash release/linux_x64/extlibs/slugify/test/check.sh`。两份脚本均覆盖 C 边界、线程、中央与包内 XLang 用例及 C/XLang 固定输出，默认构建运行核心、边界、拥有型结果预算和双语范例 AOT；`-SkipAot` 只做 Windows C/JIT 快测。Windows 另以严格 GCC 构建运行 C 边界/预算，Linux 的 C 测试启用 ASan/UBSan。`test/owned_results.xl` 进入 coverage，`test/owned_probe.xl` 核对完整生成返回链及两个实际 C 原型。独占目录在成功时清理，失败时保留报告和产物。
+diff --git a/slugify_native.c b/slugify_native.c
+--- a/slugify_native.c
++++ b/slugify_native.c
+@@ -135,0 +136,22 @@ static bool xsl_ascii(xbuffer* output, bool* separator, unsigned char c)
++/* Unicode 17 Scripts：补充字母、声调及小写假名；保留区间空洞和标点规则。 */
++static bool xsl_cjk_extra(uint32 scalar)
++{
++    static const uint32 ranges[][2] = {
++        {0x1100,0x11ff}, {0x3005,0x3005}, {0x3007,0x3007}, {0x3021,0x3029},
++        {0x302e,0x302f}, {0x3038,0x303b}, {0x3131,0x318e}, {0x31f0,0x31ff},
++        {0xa960,0xa97c}, {0xd7b0,0xd7c6}, {0xd7cb,0xd7fb}, {0xff66,0xffbe},
++        {0xffc2,0xffc7}, {0xffca,0xffcf}, {0xffd2,0xffd7}, {0xffda,0xffdc},
++        {0x1aff0,0x1aff3}, {0x1aff5,0x1affb}, {0x1affd,0x1affe}, {0x1b000,0x1b122},
++        {0x1b132,0x1b132}, {0x1b150,0x1b152}, {0x1b155,0x1b155}, {0x1b164,0x1b167}
++    };
++    size_t low = 0u, high = sizeof(ranges) / sizeof(ranges[0]);
++    if (scalar < ranges[0][0] || scalar > ranges[high - 1u][1]) return false;
++    while (low < high) {
++        size_t mid = low + (high - low) / 2u;
++        if (scalar < ranges[mid][0]) high = mid;
++        else if (scalar > ranges[mid][1]) low = mid + 1u;
++        else return true;
++    }
++    return false;
++}
++
+@@ -145,2 +167,2 @@ static bool xsl_cjk(uint32 scalar)
+-        (scalar >= 0x3040u && scalar <= 0x30ffu) ||
+-        (scalar >= 0xac00u && scalar <= 0xd7afu);
++        (scalar >= 0x3040u && scalar <= 0x30ffu && scalar != 0x30fbu) ||
++        (scalar >= 0xac00u && scalar <= 0xd7afu) || xsl_cjk_extra(scalar);
+@@ -183,0 +206,2 @@ char* xsl_slugify(const char* text, long long length)
++        } else if (xsl_cjk(scalar)) {
++            if (!xsl_token(&output, &separator, text + position, read)) goto done;
+@@ -190,2 +213,0 @@ char* xsl_slugify(const char* text, long long length)
+-        } else if (xsl_cjk(scalar)) {
+-            if (!xsl_token(&output, &separator, text + position, read)) goto done;
+diff --git a/test/boundaries.xl b/test/boundaries.xl
+--- a/test/boundaries.xl
++++ b/test/boundaries.xl
+@@ -24,0 +25,4 @@ assert slugify.slugify("日本・語") == "日本-語"
++assert slugify.slugify("한 ﾊﾝｶｸ･ｶﾞ") == "한-ﾊﾝｶｸ-ｶﾞ"
++assert slugify.slugify("ㄱￂAᄓ〮ㇰ") == "ㄱￂaᄓ〮ㇰ"
++assert slugify.slugify("한・時々 二〇二六") == "한-時々-二〇二六"
++assert slugify.slugify("한-ﾊﾝｶｸ-ｶﾞ") == "한-ﾊﾝｶｸ-ｶﾞ"
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4 +4,4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$release = 'release/win_x64'
++$pkg = "$release/extlibs/slugify"
++$sample = "$release/examples/extlibs/data_format/slugify.xl"
+@@ -6 +9 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root "$release/xl.exe"
+@@ -10 +13,6 @@ $work = Join-Path $workRoot ('slugify_guard_' + [guid]::NewGuid().ToString('N'))
+-$inputs = @(Get-ChildItem (Join-Path $root 'release/extlibs/slugify') -Recurse -File |
++. (Join-Path $root 'tools/extlib_smoke_process.ps1')
++$shell = (Get-Process -Id $PID).Path
++$environment = @{ XLANG_PACKAGE_PATH = Join-Path $root "$release/extlibs" }
++$checks = [Collections.Generic.List[object]]::new()
++$utf8 = [Text.UTF8Encoding]::new($false)
++$inputs = @(Get-ChildItem (Join-Path $root "$pkg") -Recurse -File |
+@@ -12,4 +20,4 @@ $inputs = @(Get-ChildItem (Join-Path $root 'release/extlibs/slugify') -Recurse -
+-$inputs += @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll', 'lib/xrt/xrt.h',
+-    'lib/xruntime/xruntime.h', 'release/include/xrt_decl.h', 'release/include/xruntime_decl.h',
+-    'release/include/xl_extlib_abi.h', 'tools/run_extlib_c.ps1',
+-    'test/cases/extlib_slugify.xl', 'release/examples/extlibs/slugify.xl') |
++$inputs += @("$release/xl.exe", "$release/xl.dll", "$release/xlc.dll", 'lib/xrt/xrt.h',
++    'lib/xruntime/xruntime.h', "$release/include/xrt_decl.h", "$release/include/xruntime_decl.h",
++    "$release/include/xl_extlib_abi.h", 'tools/run_extlib_c.ps1', 'tools/extlib_smoke_process.ps1', 'tools/xlir_native_process.ps1',
++    'test/cases/extlib_slugify.xl', $sample) |
+@@ -17,0 +26 @@ $hashes = @{}
++$inputs += @($gcc,$shell)
+@@ -22,12 +31,4 @@ function Run([string]$name, [string]$program, [string[]]$arguments) {
+-    $previousPreference = $ErrorActionPreference
+-    $ErrorActionPreference = 'Continue'
+-    try {
+-        $output = @(& $program @arguments 2>&1 | ForEach-Object { $_.ToString() })
+-        $code = $LASTEXITCODE
+-    } finally {
+-        $ErrorActionPreference = $previousPreference
+-    }
+-    [IO.File]::AppendAllText((Join-Path $work 'commands.log'),
+-        "${name}: $program $($arguments -join ' ')`nexit=$code`n$($output -join "`n")`n")
+-    if ($code -ne 0) {
+-        throw "${name}: exit $code`n$($output -join "`n")"
++    $result = Invoke-ExtlibSmokeProcess $program $arguments $root 180 $environment
++    $checks.Add([ordered]@{name=$name;program=$program;arguments=$arguments;result=$result})
++    if ($result.status -ne 'pass') {
++        throw "${name}: $($result.status)/$($result.exitCode)`n$($result.stderr)`n$($result.stdout)"
+@@ -36 +37 @@ function Run([string]$name, [string]$program, [string[]]$arguments) {
+-    return ($output -join "`n").Replace("`r`n", "`n").TrimEnd("`n")
++    return $result.stdout.Replace("`r`n", "`n").TrimEnd("`n")
+@@ -44 +45 @@ try {
+-        '-Ilib/xrt', '-Irelease/extlibs/slugify',
++        '-Ilib/xrt', "-I$pkg",
+@@ -47 +48 @@ try {
+-        'release/extlibs/slugify/slugify_native.c'))
++        "$pkg/slugify_native.c"))
+@@ -51 +52 @@ try {
+-        'release/extlibs/slugify/test/xrt_runtime.c', '-o', $runtime))
++        "$pkg/test/xrt_runtime.c", '-o', $runtime))
+@@ -54 +55 @@ try {
+-        'release/extlibs/slugify/slugify_native.c', 'release/extlibs/slugify/test/test_slugify.c',
++        "$pkg/slugify_native.c", "$pkg/test/test_slugify.c",
+@@ -59 +60 @@ try {
+-            'release/extlibs/slugify/examples/slugify_c.c'
++            "$pkg/examples/slugify_c.c"
+@@ -61 +62 @@ try {
+-            "release/extlibs/slugify/test/$name"
++            "$pkg/test/$name"
+@@ -64 +65 @@ try {
+-            $null = Run $name 'powershell' @('-NoProfile', '-ExecutionPolicy',
++            $null = Run $name $shell @('-NoProfile', '-ExecutionPolicy',
+@@ -67 +68 @@ try {
+-            $cOutput = Run 'C example' 'powershell' @('-NoProfile', '-ExecutionPolicy',
++            $cOutput = Run 'C example' $shell @('-NoProfile', '-ExecutionPolicy',
+@@ -73 +74 @@ try {
+-        'release/extlibs/slugify/examples/slugify_c.c')
++        "$pkg/examples/slugify_c.c")
+@@ -77 +78 @@ try {
+-    $null = Run 'XLang boundaries' $xl @('run', 'release/extlibs/slugify/test/boundaries.xl')
++    $null = Run 'XLang boundaries' $xl @('run', "$pkg/test/boundaries.xl")
+@@ -79 +80 @@ try {
+-        'release/extlibs/slugify/test/owned_results.xl')
++        "$pkg/test/owned_results.xl")
+@@ -82 +83 @@ try {
+-        'release/extlibs/slugify/test/owned_probe.xl', '--emit', $generated)
++        "$pkg/test/owned_probe.xl", '--emit', $generated)
+@@ -92,2 +93,8 @@ try {
+-    $xlOutput = Run 'XLang example' $xl @('run', 'release/examples/extlibs/slugify.xl')
+-    if ($cOutput -cne $xlOutput) {
++    $decls = @($generatedText -split "`r?`n" | Where-Object { $_ -match '^extern .*\bxsl_(slugify|is_ascii)\(' } | Sort-Object -Unique)
++    if ($decls.Count -ne 2) { throw 'Expected both generated slugify C prototypes' }
++    $abi = Join-Path $work 'abi.c'
++    [IO.File]::WriteAllText($abi,"#include `"include/slugify_native.h`"`n" + ($decls -join "`n"),$utf8)
++    $null = Run 'generated C ABI' $gcc ($compileFlags + @("-I$pkg",'-fsyntax-only',$abi))
++    $xlOutput = Run 'XLang example' $xl @('run', $sample)
++    $golden = [IO.File]::ReadAllText((Join-Path $root "$pkg/test/example.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
++    if ($cOutput -cne $golden -or $xlOutput -cne $golden) {
+@@ -100 +107 @@ try {
+-            'release/extlibs/slugify/test/owned_results.xl', '-o', $owned)
++            "$pkg/test/owned_results.xl", '-o', $owned)
+@@ -108 +115 @@ try {
+-            'release/extlibs/slugify/test/boundaries.xl', '-o', $boundaries)
++            "$pkg/test/boundaries.xl", '-o', $boundaries)
+@@ -115 +122 @@ try {
+-            'release/examples/extlibs/slugify.xl', '-o', $example)
++            $sample, '-o', $example)
+@@ -122 +129 @@ try {
+-            'release/extlibs/slugify/examples/slugify_c.c', '-o', $cExample)
++            "$pkg/examples/slugify_c.c", '-o', $cExample)
+@@ -136,0 +144,3 @@ try {
++    $report = [ordered]@{passed=$passed;aotSkipped=[bool]$SkipAot;inputs=$hashes;checks=$checks.ToArray()}
++    [IO.File]::WriteAllText(($work+'.json'),($report | ConvertTo-Json -Depth 8),$utf8)
++    Write-Host "[slugify] report: $work.json"
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4,8 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
++cd "$root"
++release=release/linux_x64
++pkg="$release/extlibs/slugify"
++sample="$release/examples/extlibs/data_format/slugify.xl"
++xl="$release/xl"
++cc=${CC:-gcc}
++export XLANG_PACKAGE_PATH="$root/$release/extlibs"
+@@ -5,0 +13,6 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-slugify-XXXXXX")
++input_paths() {
++    find "$pkg" "$release/include" -type f -print0 || return
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h "$xl" "$release/libxl.so" "$release/libxlc.so" \
++        test/cases/extlib_slugify.xl "$sample" "$(command -v "$cc")"
++}
++snapshot() { input_paths | sort -zu | xargs -0 sha256sum; }
+@@ -9,0 +23,4 @@ cleanup() {
++    if ! snapshot > "$work/inputs.after.sha256" ||
++       ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
++    printf 'exit=%s\n' "$result" > "$work.report.txt"
++    cp -- "$work/inputs.before.sha256" "$work.inputs.sha256"
+@@ -14,0 +32 @@ cleanup() {
++    printf '[slugify] report: %s.report.txt\n' "$work"
+@@ -23,4 +40,0 @@ trap 'record_failure "$?" "$LINENO" "$BASH_COMMAND" "${PIPESTATUS[*]}"' ERR
+-exec > >(tee "$work/output.log") 2>&1
+-cd "$root"
+-
+-cc=${CC:-gcc}
+@@ -28 +42 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt
+-       -Irelease/extlibs/slugify -fsanitize=address,undefined
++       -I"$pkg" -fsanitize=address,undefined
+@@ -32,4 +46 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-mapfile -d '' inputs < <(find release/extlibs/slugify release/include -type f -print0)
+-inputs+=(lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so
+-          test/cases/extlib_slugify.xl release/examples/extlibs/slugify.xl)
+-sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
++snapshot > "$work/inputs.before.sha256"
+@@ -39,2 +50,2 @@ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+-    -Irelease/extlibs/slugify -DXRT_MODULE_BUFFER -DXRT_MODULE_UNICODE \
+-    release/extlibs/slugify/slugify_native.c
++    -I"$pkg" -DXRT_MODULE_BUFFER -DXRT_MODULE_UNICODE \
++    "$pkg/slugify_native.c"
+@@ -42 +53 @@ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+-"$cc" "${flags[@]}" -c release/extlibs/slugify/test/xrt_runtime.c \
++"$cc" "${flags[@]}" -c "$pkg/test/xrt_runtime.c" \
+@@ -44,2 +55,2 @@ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+-"$cc" "${flags[@]}" release/extlibs/slugify/slugify_native.c \
+-    release/extlibs/slugify/test/test_slugify.c "$work/xrt_runtime.o" \
++"$cc" "${flags[@]}" "$pkg/slugify_native.c" \
++    "$pkg/test/test_slugify.c" "$work/xrt_runtime.o" \
+@@ -48,2 +59,2 @@ timeout 90s "$work/test_slugify"
+-"$cc" "${flags[@]}" release/extlibs/slugify/slugify_native.c \
+-    release/extlibs/slugify/test/test_threads.c "$work/xrt_runtime.o" \
++"$cc" "${flags[@]}" "$pkg/slugify_native.c" \
++    "$pkg/test/test_threads.c" "$work/xrt_runtime.o" \
+@@ -52,2 +63,2 @@ timeout 90s "$work/test_threads"
+-"$cc" "${flags[@]}" release/extlibs/slugify/slugify_native.c \
+-    release/extlibs/slugify/examples/slugify_c.c "$work/xrt_runtime.o" \
++"$cc" "${flags[@]}" "$pkg/slugify_native.c" \
++    "$pkg/examples/slugify_c.c" "$work/xrt_runtime.o" \
+@@ -56 +67 @@ timeout 30s "$work/example_c" > "$work/example_c.txt"
+-timeout 30s release/xl run release/extlibs/slugify/examples/slugify_c.c > "$work/example_c_direct.txt"
++timeout 30s "$xl" run "$pkg/examples/slugify_c.c" > "$work/example_c_direct.txt"
+@@ -58,9 +69,5 @@ diff -u "$work/example_c.txt" "$work/example_c_direct.txt"
+-
+-if [[ ! -x release/xl ]]; then
+-    printf 'missing Linux release/xl for slugify XLang gate\n' >&2
+-    exit 1
+-fi
+-timeout 90s release/xl run test/cases/extlib_slugify.xl
+-timeout 90s release/xl run release/extlibs/slugify/test/boundaries.xl
+-timeout 90s release/xl run release/extlibs/slugify/test/owned_results.xl
+-timeout 90s release/xl cgen release/extlibs/slugify/test/owned_probe.xl --emit "$work/owned_probe.c"
++diff -u <(sed 's/\r$//' "$pkg/test/example.expected.txt") "$work/example_c.txt"
++timeout 90s "$xl" run test/cases/extlib_slugify.xl
++timeout 90s "$xl" run "$pkg/test/boundaries.xl"
++timeout 90s "$xl" run "$pkg/test/owned_results.xl"
++timeout 90s "$xl" cgen "$pkg/test/owned_probe.xl" --emit "$work/owned_probe.c"
+@@ -73 +80,6 @@ fi
+-timeout 30s release/xl run release/examples/extlibs/slugify.xl > "$work/example_xl.txt"
++grep -E '^extern .*xsl_(slugify|is_ascii)[(]' "$work/owned_probe.c" | sort -u > "$work/abi.decls"
++test "$(wc -l < "$work/abi.decls")" -eq 2
++printf '#include "include/slugify_native.h"\n' > "$work/abi.c"
++cat "$work/abi.decls" >> "$work/abi.c"
++"$cc" "${flags[@]}" -fsyntax-only "$work/abi.c"
++timeout 30s "$xl" run "$sample" > "$work/example_xl.txt"
+@@ -75 +87 @@ diff -u "$work/example_c.txt" "$work/example_xl.txt"
+-timeout 120s release/xl build test/cases/extlib_slugify.xl \
++timeout 120s "$xl" build test/cases/extlib_slugify.xl \
+@@ -78 +90 @@ timeout 45s "$work/slugify_core_aot"
+-timeout 120s release/xl build release/extlibs/slugify/test/owned_results.xl \
++timeout 120s "$xl" build "$pkg/test/owned_results.xl" \
+@@ -81 +93 @@ timeout 45s "$work/slugify_owned_aot"
+-timeout 120s release/xl build release/extlibs/slugify/test/boundaries.xl \
++timeout 120s "$xl" build "$pkg/test/boundaries.xl" \
+@@ -86 +98 @@ diff -u "$work/boundaries_expected.txt" "$work/boundaries_aot.txt"
+-timeout 120s release/xl build release/examples/extlibs/slugify.xl \
++timeout 120s "$xl" build "$sample" \
+@@ -90 +102 @@ diff -u "$work/example_c.txt" "$work/example_xl_aot.txt"
+-timeout 120s release/xl build release/extlibs/slugify/examples/slugify_c.c \
++timeout 120s "$xl" build "$pkg/examples/slugify_c.c" \
+@@ -94 +105,0 @@ diff -u "$work/example_c.txt" "$work/example_c_aot.txt"
+-sha256sum -c "$work/inputs.before.sha256" > "$work/inputs.after.txt"
+diff --git a/test/example.expected.txt b/test/example.expected.txt
+new file mode 100644
+--- /dev/null
++++ b/test/example.expected.txt
+@@ -0,0 +1,6 @@
++cafe-and-你好
++world
++full123
++release-v2-0-新特性
++한-ﾊﾝｶｸ-ｶﾞ
++ASCII: true
+diff --git a/test/owned_probe.xl b/test/owned_probe.xl
+--- a/test/owned_probe.xl
++++ b/test/owned_probe.xl
+@@ -4,0 +5 @@ assert slugify.slugify("Hello, World!") == "hello-world"
++assert slugify.isAscii("abc")
+diff --git a/test/test_slugify.c b/test/test_slugify.c
+--- a/test/test_slugify.c
++++ b/test/test_slugify.c
+@@ -113,0 +114,6 @@ int main(void)
++    CHECK(same("한 ﾊﾝｶｸ･ｶﾞ", "한-ﾊﾝｶｸ-ｶﾞ"));
++    CHECK(same("ㄱￂAᄓ〮ㇰ", "ㄱￂaᄓ〮ㇰ"));
++    CHECK(same("한・時々 二〇二六", "한-時々-二〇二六"));
++    CHECK(same("a\U0001b132\U0001b166b", "a\U0001b132\U0001b166b"));
++    CHECK(same("a\uff61\uff65\uffbfb", "a-b")); /* 半角标点及未分配码位仍走原分隔规则。 */
++    CHECK(same("a\U0001b123b", "ab"));          /* 补充假名区的空洞不纳入。 */
