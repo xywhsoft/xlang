@@ -1,0 +1,13 @@
+// 读取色块内外的 RGB 值
+// xl run examples/learn/extlibs/op/09_sample_rgb_on_either_side_of_a_boundary.xl examples/learn/extlibs/op/native_sample_window.c
+// 需要 Windows x64 发行版的 OP 1.0.0（ABI 1）和可供 GDI 使用的桌面会话。从发行根目录运行。
+// 预期逐行输出 8x6、D04020 000000。
+// 练习 把第一处取样移到色块右边缘外。 修改后预期输出 8x6、000000 000000。
+
+import op
+from "./window_sample.xl" import withSampleCapture
+
+withSampleCapture(func(op.Op context, int handle)
+    println(context.getFrameInfo())
+    println(context.getColor(2, 1), context.getColor(0, 0))
+end, true)

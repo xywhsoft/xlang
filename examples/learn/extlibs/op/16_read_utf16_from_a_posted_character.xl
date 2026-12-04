@@ -1,0 +1,16 @@
+// 从自有窗口读取字符的 UTF-16 单元
+// xl run examples/learn/extlibs/op/16_read_utf16_from_a_posted_character.xl examples/learn/extlibs/op/native_sample_window.c
+// 需要 Windows x64 发行版的 OP 1.0.0（ABI 1）。从发行根目录运行。
+// 预期逐行输出 55357 56898、true。
+// 练习 改用 ASCII 的 A，观察只收到一个 UTF-16 单元。 修改后预期输出 65 -1、true。
+
+import op
+from "./window_sample.xl" import withSampleCapture, takeSampleCharacter
+
+withSampleCapture(func(op.Op context, int handle)
+    assert context.keyChar(0x1F642) != 0
+    int first = takeSampleCharacter(handle)
+    int second = takeSampleCharacter(handle)
+    println(first, second)
+    println(takeSampleCharacter(handle) == -1)
+end)

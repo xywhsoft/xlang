@@ -1,0 +1,20 @@
+// 在窗口坐标和屏幕坐标之间往返
+// xl run examples/learn/extlibs/op/06_round_trip_a_client_coordinate.xl examples/learn/extlibs/op/native_sample_window.c
+// 需要 Windows x64 发行版的 OP 1.0.0（ABI 1）。从发行根目录运行。
+// 预期逐行输出 true、2,3。
+// 练习 把客户端 x 坐标改为 5，检查往返结果。 修改后预期输出 true、5,3。
+
+import op
+from "./window_sample.xl" import withSampleWindow
+
+withSampleWindow(func(int handle)
+    int x = 2
+    int y = 3
+    // API 返回逗号分隔的坐标。屏幕坐标会随窗口位置变化。
+    string absolute = op.clientToScreen(handle, x, y)
+    array<string> input = string.split(absolute, ",")
+    assert input.length == 2
+    string client = op.screenToClient(handle, int(input[0]), int(input[1]))
+    println(absolute != client)
+    println(client)
+end)

@@ -1,0 +1,20 @@
+// 销毁窗口前解除 OP 绑定
+// xl run examples/learn/extlibs/op/07_unbind_before_destroying_the_window.xl examples/learn/extlibs/op/native_sample_window.c
+// 需要 Windows x64 发行版的 OP 1.0.0（ABI 1）。从发行根目录运行。
+// 预期逐行输出 0、true、0。
+// 练习 在绑定期间查询它是否未绑定。 修改后预期输出 0、false、0。
+
+import op
+from "./window_sample.xl" import withSampleWindow
+
+withSampleWindow(func(int handle)
+    auto context = op.create()
+    println(context.isBind())
+    assert context.bindWindow(handle, "gdi", "windows", "windows", 0) == 1
+    try
+        println(context.getBindWindow() == handle)
+    finally
+        assert context.unbind() == 1
+    end
+    println(context.getBindWindow())
+end)

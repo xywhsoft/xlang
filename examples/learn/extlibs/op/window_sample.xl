@@ -1,0 +1,57 @@
+// 创建固定图案的测试窗口，用当前课例返回的句柄访问它。
+import op
+
+extern "op_lesson_create_window" func createSampleWindow(int forCapture) as int
+extern "op_lesson_destroy_window" func destroySampleWindow(int handle) as int
+extern "op_lesson_take_character" func readCharacterMessage(int handle) as int
+extern "op_lesson_take_mouse_position" func readMouseMessage(int handle) as int
+
+export func takeSampleCharacter(int handle) as int
+    return readCharacterMessage(handle)
+end
+
+export func takeSampleMousePosition(int handle) as int
+    return readMouseMessage(handle)
+end
+
+export func withSampleWindow(func(int) exercise, bool forCapture=false)
+    int handle = createSampleWindow(forCapture ? 1 : 0)
+    assert handle != 0
+    try
+        exercise(handle)
+    finally
+        assert destroySampleWindow(handle) != 0
+    end
+end
+
+export func withSampleCapture(func(op.Op, int) exercise, bool forCapture=false)
+    withSampleWindow(func(int handle)
+        auto capture = op.create()
+        assert capture.bindWindow(handle, "gdi", "windows", "windows", 0) == 1
+        try
+            assert capture.getBindWindow() == handle
+            exercise(capture, handle)
+        finally
+            assert capture.unbind() == 1
+        end
+    end, forCapture)
+end
+
+export func saveOpaqueTemplate(op.Op capture, int left, int top, int right, int bottom, string destination)
+    assert capture.capture(left, top, right, bottom, destination) == 1
+    bytes image = file.readBytes(destination)
+    int pixelStart = 54
+    int pixelCount = (right - left) * (bottom - top)
+    assert image.length == pixelStart + 4 * pixelCount
+    assert int(image[10]) == pixelStart and int(image[11]) == 0 and int(image[12]) == 0 and int(image[13]) == 0
+    assert int(image[28]) == 32 and int(image[29]) == 0
+
+    // 这里处理本课刚保存的 32 位 BMP。OP 跳过模板中 alpha 为 0 的像素。
+    auto opaque = Buffer(image)
+    int alpha = pixelStart + 3
+    while alpha < image.length
+        assert opaque.setByte(alpha, 255)
+        alpha += 4
+    end
+    assert file.writeBytes(destination, opaque.toBytes())
+end

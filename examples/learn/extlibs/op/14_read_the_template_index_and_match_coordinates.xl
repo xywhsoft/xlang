@@ -1,0 +1,27 @@
+// 拆开模板列表的命中编号与坐标
+// xl run examples/learn/extlibs/op/14_read_the_template_index_and_match_coordinates.xl examples/learn/extlibs/op/native_sample_window.c
+// 需要 Windows x64 发行版的 OP 1.0.0（ABI 1）和可供 GDI 使用的桌面会话。从发行根目录运行。
+// 预期逐行输出 1 2 1。
+// 练习 交换模板的顺序，核对命中编号改变。 修改后预期输出 0 2 1。
+
+import op
+from "./window_sample.xl" import withSampleCapture, saveOpaqueTemplate
+
+withSampleCapture(func(op.Op context, int handle)
+    string folder = dir.temp()
+    string black = path.join(folder, "background.bmp")
+    string color = path.join(folder, "color.bmp")
+    try
+        saveOpaqueTemplate(context, 0, 0, 1, 1, black)
+        saveOpaqueTemplate(context, 2, 1, 5, 3, color)
+        string templates = black + "|" + color
+        // 只搜索色块内。纯黑模板在这个区域无法命中。
+        array<string> result = string.split(context.findPicN(2, 1, 4, 2, templates, "", 1.0, 0), ",")
+        assert result.length == 3
+        println(int(result[0]), int(result[1]), int(result[2]))
+    finally
+        if file.exists(black) then assert file.delete(black) end
+        if file.exists(color) then assert file.delete(color) end
+        assert dir.delete(folder)
+    end
+end, true)

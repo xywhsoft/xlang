@@ -1,0 +1,15 @@
+// 按闭区间统计颜色命中数
+// xl run examples/learn/extlibs/op/10_count_matches_in_an_inclusive_region.xl examples/learn/extlibs/op/native_sample_window.c
+// 需要 Windows x64 发行版的 OP 1.0.0（ABI 1）和可供 GDI 使用的桌面会话。从发行根目录运行。
+// 预期逐行输出 6、0。
+// 练习 令右端少覆盖一列，核对统计值。 修改后预期输出 4、0。
+
+import op
+from "./window_sample.xl" import withSampleCapture
+
+withSampleCapture(func(op.Op context, int handle)
+    // 颜色搜索的右、下坐标会参与计算。
+    int right = 4
+    println(context.getColorNum(2, 1, right, 2, "D04020", 1.0))
+    println(context.getColorNum(2, 1, right, 2, "00FF00", 1.0))
+end, true)

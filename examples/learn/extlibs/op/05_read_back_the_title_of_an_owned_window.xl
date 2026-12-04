@@ -1,0 +1,14 @@
+// 读回测试窗口的 UTF-8 标题
+// xl run examples/learn/extlibs/op/05_read_back_the_title_of_an_owned_window.xl examples/learn/extlibs/op/native_sample_window.c
+// 需要 Windows x64 发行版的 OP 1.0.0（ABI 1）。从发行根目录运行。
+// 预期逐行输出 Color sample、颜色样本。
+// 练习 为本程序的窗口换一个短标题。 修改后预期输出 Color sample、标注样本。
+
+import op
+from "./window_sample.xl" import withSampleWindow
+
+withSampleWindow(func(int handle)
+    println(op.getWindowTitle(handle))
+    assert op.setWindowTitle(handle, "颜色样本") == 1
+    println(op.getWindowTitle(handle))
+end)

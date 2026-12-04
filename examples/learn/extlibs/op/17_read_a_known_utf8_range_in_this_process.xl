@@ -1,0 +1,18 @@
+// 按字节读取本进程的 UTF-8 样本
+// xl run examples/learn/extlibs/op/17_read_a_known_utf8_range_in_this_process.xl examples/learn/extlibs/op/text_sample.c
+// 需要 Windows x64 发行版的 OP 1.0.0（ABI 1）。从发行根目录运行。
+// 预期逐行输出 tea:红、7。
+// 练习 只读取英文前缀，保留一个完整的 UTF-8 边界。 修改后预期输出 tea:、4。
+
+import op
+
+extern "op_lesson_current_pid" func samplePid() as int
+extern "op_lesson_text_address" func sampleAddress() as int
+extern "op_lesson_text_size" func sampleSize() as int
+
+int length = sampleSize()
+assert length > 0 and length <= sampleSize()
+// 进程号和地址由本课链接的 C 源码返回，范围在静态样本内。
+string text = op.readString(samplePid(), sampleAddress(), length)
+println(text)
+println(string.byteLen(text))

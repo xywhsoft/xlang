@@ -1,0 +1,19 @@
+// 拆开内存帧的尺寸与 BGR 像素
+// xl run examples/learn/extlibs/op/12_decode_the_dimensions_and_bgr_of_a_crop.xl examples/learn/extlibs/op/native_sample_window.c
+// 需要 Windows x64 发行版的 OP 1.0.0（ABI 1）和可供 GDI 使用的桌面会话。从发行根目录运行。
+// 预期逐行输出 1x1、8、2040D0。
+// 练习 将裁剪多取一列，核对尺寸和字节数。 修改后预期输出 2x1、16、2040D0。
+
+import op
+from "./window_sample.xl" import withSampleCapture
+
+withSampleCapture(func(op.Op context, int handle)
+    // captureToMem 的右、下边界是排他的。每个 BGRA 像素占八个十六进制字符。
+    int right = 3
+    array<string> frame = string.split(context.captureToMem(2, 1, right, 2), "|")
+    assert frame.length == 2
+    println(frame[0])
+    println(string.len(frame[1]))
+    // 位图的第四字节由 GDI 提供，这里仅核对前三个通道。
+    println(string.slice(frame[1], 0, 6))
+end, true)

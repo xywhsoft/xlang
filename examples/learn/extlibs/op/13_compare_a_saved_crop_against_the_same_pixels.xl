@@ -1,0 +1,22 @@
+// 把临时 BMP 与原窗口像素比较
+// xl run examples/learn/extlibs/op/13_compare_a_saved_crop_against_the_same_pixels.xl examples/learn/extlibs/op/native_sample_window.c
+// 需要 Windows x64 发行版的 OP 1.0.0（ABI 1）和可供 GDI 使用的桌面会话。从发行根目录运行。
+// 预期逐行输出 true、true。
+// 练习 把比较区域移到背景处，检查是否仍完全一致。 修改后预期输出 true、false。
+
+import op
+from "./window_sample.xl" import withSampleCapture, saveOpaqueTemplate
+
+withSampleCapture(func(op.Op context, int handle)
+    string folder = dir.temp()
+    string crop = path.join(folder, "crop.bmp")
+    try
+        saveOpaqueTemplate(context, 2, 1, 5, 3, crop)
+        bytes image = file.readBytes(crop)
+        println(image.length > 2 and int(image[0]) == 66 and int(image[1]) == 77)
+        println(context.imageCompare(2, 1, 5, 3, crop, 1.0) == 1.0)
+    finally
+        if file.exists(crop) then assert file.delete(crop) end
+        assert dir.delete(folder)
+    end
+end, true)

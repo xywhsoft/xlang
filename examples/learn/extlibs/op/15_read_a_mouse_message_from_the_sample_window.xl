@@ -1,0 +1,17 @@
+// 从自有窗口读取客户区鼠标消息
+// xl run examples/learn/extlibs/op/15_read_a_mouse_message_from_the_sample_window.xl examples/learn/extlibs/op/native_sample_window.c
+// 需要 Windows x64 发行版的 OP 1.0.0（ABI 1）。从发行根目录运行。
+// 预期逐行输出 3 2、true。
+// 练习 更改本窗口内部的坐标。 修改后预期输出 5 4、true。
+
+import op
+from "./window_sample.xl" import withSampleCapture, takeSampleMousePosition
+
+withSampleCapture(func(op.Op context, int handle)
+    // 辅助函数固定使用 windows 消息模式，并确认目标是本课的隐藏窗口。
+    assert context.moveTo(3, 2) == 1
+    int position = takeSampleMousePosition(handle)
+    assert position >= 0
+    println(position % 65536, position / 65536)
+    println(takeSampleMousePosition(handle) == -1)
+end)

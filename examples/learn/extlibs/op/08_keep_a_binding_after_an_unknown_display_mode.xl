@@ -1,0 +1,18 @@
+// 显示模式错误后检查原有绑定
+// xl run examples/learn/extlibs/op/08_keep_a_binding_after_an_unknown_display_mode.xl examples/learn/extlibs/op/native_sample_window.c
+// 需要 Windows x64 发行版的 OP 1.0.0（ABI 1）。从发行根目录运行。
+// 预期逐行输出 true true。
+// 练习 改用有效的 normal 模式，这一课只核对绑定状态。 修改后预期输出 false true。
+
+import op
+from "./window_sample.xl" import withSampleCapture
+
+withSampleCapture(func(op.Op context, int handle)
+    bool rejected = false
+    try
+        rejected = context.bindWindow(handle, "missing-mode", "windows", "windows", 0) != 1
+    catch Error failure
+        rejected = true
+    end
+    println(rejected, context.getBindWindow() == handle)
+end)

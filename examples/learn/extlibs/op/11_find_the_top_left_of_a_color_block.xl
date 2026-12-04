@@ -1,0 +1,18 @@
+// 定位完全匹配的色块左上角
+// xl run examples/learn/extlibs/op/11_find_the_top_left_of_a_color_block.xl examples/learn/extlibs/op/native_sample_window.c
+// 需要 Windows x64 发行版的 OP 1.0.0（ABI 1）和可供 GDI 使用的桌面会话。从发行根目录运行。
+// 预期逐行输出 true 2,1。
+// 练习 检查窗口内只有三列相邻同色像素时请求四列的结果。 修改后预期输出 false missing。
+
+import op
+from "./window_sample.xl" import withSampleCapture
+
+withSampleCapture(func(op.Op context, int handle)
+    int blockWidth = 3
+    string hit = context.findColorBlock(0, 0, 7, 5, "D04020", 1.0, blockWidth, 2)
+    if hit == "" then
+        println(false, "missing")
+    else
+        println(true, hit)
+    end
+end, true)

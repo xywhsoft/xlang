@@ -1,0 +1,18 @@
+// 在自有样本的半开区间内找字节前缀
+// xl run examples/learn/extlibs/op/18_search_for_a_prefix_in_the_owned_sample.xl examples/learn/extlibs/op/text_sample.c
+// 需要 Windows x64 发行版的 OP 1.0.0（ABI 1）。从发行根目录运行。
+// 预期逐行输出 true、true。
+// 练习 把范围缩到两个字节，让三字节前缀无法完整匹配。 修改后预期输出 false、true。
+
+import op
+
+extern "op_lesson_current_pid" func samplePid() as int
+extern "op_lesson_text_address" func sampleAddress() as int
+extern "op_lesson_text_size" func sampleSize() as int
+
+int start = sampleAddress()
+int length = sampleSize()
+assert length > 0 and length <= sampleSize()
+// 十六进制 74 65 61 是 tea。地址随进程变化，只判断是否命中。
+println(op.findMemory(samplePid(), start, start + length, "74 65 61") != "")
+println(op.findMemory(samplePid(), start, start + length, "62 65 64") == "")

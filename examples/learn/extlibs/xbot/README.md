@@ -20,6 +20,8 @@
 - [验证闭区间里的随机整数](../op/03_sample_an_inclusive_integer_interval.xl)
 - [处理随机整数区间的上下界顺序错误](../op/04_handle_a_reversed_random_interval.xl)
 
+接着从 [Windows OP 窗口、图像与本进程样本](../op/README.md)练习窗口绑定、GDI 截图和颜色匹配。
+
 ## XBot Agent 的本地工具
 
 从注册表查看参数描述，再把一份固定 JSON 交给本地计算函数。策略课用内存计数验证拒绝发生在回调之前。其余课练习保留调用编号、读取自建样本的元数据，以及核对执行记录和关闭后的返回值。各课在程序内直接发起固定调用。

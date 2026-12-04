@@ -2184,6 +2184,262 @@
         ]
       },
       {
+        "path": "extlibs/op/05_read_back_the_title_of_an_owned_window.xl",
+        "title": "读回测试窗口的 UTF-8 标题",
+        "stdout": "Color sample\n颜色样本\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "native_sample_window.c",
+          "window_sample.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/op/06_round_trip_a_client_coordinate.xl",
+        "title": "在窗口坐标和屏幕坐标之间往返",
+        "stdout": "true\n2,3\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "native_sample_window.c",
+          "window_sample.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/op/07_unbind_before_destroying_the_window.xl",
+        "title": "销毁窗口前解除 OP 绑定",
+        "stdout": "0\ntrue\n0\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "native_sample_window.c",
+          "window_sample.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/op/08_keep_a_binding_after_an_unknown_display_mode.xl",
+        "title": "显示模式错误后检查原有绑定",
+        "stdout": "true true\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "native_sample_window.c",
+          "window_sample.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/op/09_sample_rgb_on_either_side_of_a_boundary.xl",
+        "title": "读取色块内外的 RGB 值",
+        "stdout": "8x6\nD04020 000000\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "native_sample_window.c",
+          "window_sample.xl"
+        ],
+        "graphics": "desktop",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/op/10_count_matches_in_an_inclusive_region.xl",
+        "title": "按闭区间统计颜色命中数",
+        "stdout": "6\n0\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "native_sample_window.c",
+          "window_sample.xl"
+        ],
+        "graphics": "desktop",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/op/11_find_the_top_left_of_a_color_block.xl",
+        "title": "定位完全匹配的色块左上角",
+        "stdout": "true 2,1\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "native_sample_window.c",
+          "window_sample.xl"
+        ],
+        "graphics": "desktop",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/op/12_decode_the_dimensions_and_bgr_of_a_crop.xl",
+        "title": "拆开内存帧的尺寸与 BGR 像素",
+        "stdout": "1x1\n8\n2040D0\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "native_sample_window.c",
+          "window_sample.xl"
+        ],
+        "graphics": "desktop",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/op/13_compare_a_saved_crop_against_the_same_pixels.xl",
+        "title": "把临时 BMP 与原窗口像素比较",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "native_sample_window.c",
+          "window_sample.xl"
+        ],
+        "graphics": "desktop",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/op/14_read_the_template_index_and_match_coordinates.xl",
+        "title": "拆开模板列表的命中编号与坐标",
+        "stdout": "1 2 1\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "native_sample_window.c",
+          "window_sample.xl"
+        ],
+        "graphics": "desktop",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/op/15_read_a_mouse_message_from_the_sample_window.xl",
+        "title": "从自有窗口读取客户区鼠标消息",
+        "stdout": "3 2\ntrue\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "native_sample_window.c",
+          "window_sample.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/op/16_read_utf16_from_a_posted_character.xl",
+        "title": "从自有窗口读取字符的 UTF-16 单元",
+        "stdout": "55357 56898\ntrue\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "native_sample_window.c",
+          "window_sample.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/op/17_read_a_known_utf8_range_in_this_process.xl",
+        "title": "按字节读取本进程的 UTF-8 样本",
+        "stdout": "tea:红\n7\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "text_sample.c"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/op/18_search_for_a_prefix_in_the_owned_sample.xl",
+        "title": "在自有样本的半开区间内找字节前缀",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "text_sample.c"
+        ],
+        "stderr": ""
+      },
+      {
         "path": "extlibs/passkey/01_read_cose_algorithm_and_key_type.xl",
         "title": "读出 COSE 算法和密钥类型名称",
         "stdout": "ES256\nEC2\nUnknown\n",
