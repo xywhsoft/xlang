@@ -1,0 +1,123 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "netrc",
+  "status": "M",
+  "contract": "Preserve actual Reader metadata faults before body reads. Unsupported metadata falls back to bounded XRT reads. No API, ABI or dependency changes.",
+  "native": {
+    "oldPassed": 18,
+    "total": 26,
+    "after": {
+      "path": "F:/xlang-validation/netrc-reader-preflight-20261204/windows-green.json",
+      "bytes": 193,
+      "sha256": "88b30ff1ded753be690715ed68fb2731039b90b52d3ef858657b03297bfe2629"
+    },
+    "existingStreamCases": 126,
+    "before": {
+      "path": "F:/xlang-validation/netrc-reader-preflight-20261204/windows-red.json",
+      "bytes": 729,
+      "sha256": "548908bb03ae54641b0af020ecade49445b88603b9a963fa02a502752134c523"
+    },
+    "newPassed": 26
+  },
+  "windows": {
+    "gate": {
+      "path": "F:\\xlang-validation\\netrc-reader-preflight-20261204\\gate\\build\\test\\netrc_guard\\run_aa7b34854b694d2e9a81e11b85baa788.json",
+      "bytes": 494687,
+      "sha256": "6ef7fe2909bc90d65d61c058a91b0dbc7feb2842219a4b6fbe3fe7a7cc178280"
+    },
+    "passBeforeM1": 88,
+    "total": 89,
+    "ordinaryAot": 17,
+    "runtime": {
+      "release/win_x64/xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "release/win_x64/xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "release/win_x64/xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "lib/xrt/xrt.h": "4947fa622f8932488dc1c6d15da153af7650f801ac6f1e0780814128fa94005e",
+      "lib/xruntime/xruntime.h": "e202ffb9e81b6a43271aaf149a6c088a24858bcddd295d720957cf84b7eb98e7"
+    },
+    "installedSmoke": [
+      {
+        "path": "extlibs/netrc/examples/escaped_credentials.xl",
+        "exitCode": 0,
+        "output": "input limit: true\nquoted host: true\nquoted account: true\npassword roundtrip: true\nquoted macro: true\noutput limit: true"
+      },
+      {
+        "path": "extlibs/netrc/examples/escaped_credentials_c.c",
+        "exitCode": 0,
+        "output": "input limit: true\nquoted host: true\nquoted account: true\npassword roundtrip: true\nquoted macro: true\noutput limit: true"
+      }
+    ]
+  },
+  "linux": {
+    "gate": {
+      "path": "F:\\xlang-validation\\netrc-reader-preflight-20261204\\linux-native\\xlang-netrc-1RoC3x.report.txt",
+      "bytes": 19947,
+      "sha256": "c9d3c195eb527074606651088831cb0924024ece2808cbf8e4d88fd6bcdfd669"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\netrc-reader-preflight-20261204\\linux-native\\xlang-netrc-1RoC3x.inputs.sha256",
+      "bytes": 5900,
+      "sha256": "b7ae47b16844677443e9571d84d0cb3dc8a24b452b0be8224ffa5475bd05e34f"
+    },
+    "stage": {
+      "path": "F:/xlang-validation/netrc-reader-preflight-20261204/linux-native/result.txt",
+      "bytes": 9,
+      "sha256": "965ffba58ba64de5cbcee716e9029060c78218d447261828f6908842e8c06482"
+    },
+    "firstEnvironmentFailure": {
+      "path": "F:/xlang-validation/netrc-reader-preflight-20261204/linux-final/stderr.log",
+      "bytes": 275,
+      "sha256": "e5699a80666d6291fad77f5f32861237cfdaafe56e40417ef887a9a44d495ed6"
+    },
+    "passBeforeM1": 87,
+    "total": 88,
+    "ordinaryAot": 17,
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ],
+    "installed": false
+  },
+  "blocker": {
+    "unchangedPositive": "test/named_type.xl",
+    "diagnostic": "netrc document must be a dict",
+    "id": "M1",
+    "details": "dev/extlib_blockers/netrc_language_document_write.md"
+  },
+  "patch": {
+    "file": "dev/extlibs/netrc/reader-preflight-20261204/package.patch",
+    "verifiedByteForByteReplay": true,
+    "changed": [
+      "docs/site.html",
+      "examples/escaped_credentials_c.c",
+      "examples/escaped_credentials.expected.txt",
+      "examples/escaped_credentials.xl",
+      "include/xrt_netrc.h",
+      "README.md",
+      "test/check.ps1",
+      "test/check.sh",
+      "test/stream_errors_c.c",
+      "xrt_netrc_parser.c"
+    ],
+    "sha256": "f1c5f82deaaa859fbfd03f0cad38b9455d9c47fc434a557e62d29ffbf926af3f"
+  },
+  "baseline": {
+    "path": "F:/xlang-validation/netrc-reader-preflight-20261204/baseline-tree-09065e15.txt",
+    "bytes": 3176,
+    "sha256": "a30d3a5bad11b466bfcff61b5fd1ea526f8e91ef2f285d5fd52ffa81a500c7b9"
+  },
+  "sourceArchive": {
+    "path": "F:/xlang-validation/netrc-reader-preflight-20261204/netrc-source-09065e15.zip",
+    "bytes": 75642,
+    "sha256": "bafc8d6f75140d623e8e549b381f34a3f1701b3be939602a0567bc2385cf9af8"
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/netrc-reader-preflight-20261204/site/extlibs/netrc.html",
+    "bytes": 8856,
+    "sha256": "f35868cd1c4e69abba9993cd944215d29a6e3ee54436deaaa74d7a2039cf2788"
+  },
+  "windowsInstalled": "release/win_x64/extlibs/netrc",
+  "externalPublicationPerformed": false
+}

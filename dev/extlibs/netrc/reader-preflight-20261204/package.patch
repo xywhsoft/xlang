@@ -1,0 +1,259 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -47,0 +48 @@ println(auth["login"])</code></pre>
++    <p>Reader 未提供元数据查询或返回 <code>UNSUPPORTED</code> 时使用 XRT 有界读取。实际 Size/Tell 故障会在读正文之前按 <code>IO</code> 或 <code>MEMORY</code> 返回，并保留原 XRT 错误；不限输入时不做元数据查询。</p>
+diff --git a/examples/escaped_credentials_c.c b/examples/escaped_credentials_c.c
+--- a/examples/escaped_credentials_c.c
++++ b/examples/escaped_credentials_c.c
+@@ -18 +18,10 @@ int main(void)
+-    xvalue* config = xrtNetrcParseMemory(source, sizeof(source) - 1u, NULL, &error);
++    /* 字节限额包含 UTF-8、空白与转义的原始字节。 */
++    xrtNetrcOptionsInit(&options);
++    options.tLimits.iMaxInputBytes = sizeof(source) - 2u;
++    xvalue* config = xrtNetrcParseMemory(source, sizeof(source) - 1u, &options, &error);
++    if (config != NULL || error.iCode != XRT_NETRC_ERROR_LIMIT) {
++        xrtValueRelease(config);
++        return 1;
++    }
++    ++options.tLimits.iMaxInputBytes;
++    config = xrtNetrcParseMemory(source, sizeof(source) - 1u, &options, &error);
+@@ -25,0 +35 @@ int main(void)
++    puts("input limit: true");
+diff --git a/examples/escaped_credentials.expected.txt b/examples/escaped_credentials.expected.txt
+--- a/examples/escaped_credentials.expected.txt
++++ b/examples/escaped_credentials.expected.txt
+@@ -0,0 +1 @@
++input limit: true
+diff --git a/examples/escaped_credentials.xl b/examples/escaped_credentials.xl
+--- a/examples/escaped_credentials.xl
++++ b/examples/escaped_credentials.xl
+@@ -13 +13,12 @@ macdef "deploy job"
+-    return netrc.parse(source)
++    // 输入限额按 UTF-8 字节而非字符计算。
++    int limit = string.byteLen(source)
++    bool rejected = false
++    try
++        netrc.parse(source, maxInput = limit - 1)
++    catch ConfigError error
++        rejected = netrc.errorCode() == 4
++    end
++    assert rejected
++    auto result = netrc.parse(source, maxInput = limit)
++    println("input limit: true")
++    return result
+diff --git a/include/xrt_netrc.h b/include/xrt_netrc.h
+--- a/include/xrt_netrc.h
++++ b/include/xrt_netrc.h
+@@ -54 +54,2 @@ XRT_API void xrtNetrcErrorInit(xrtnetrcerror* pError);
+-/* 拥有型流在所有退出路径关闭；正文成功但关闭失败时返回 IO 错误。 */
++/* 限额预检仅在不支持计长时使用有界读取；实际计长错误保留 XRT 首因。
++ * 拥有型流在所有退出路径关闭；已有错误不被关闭故障覆盖。 */
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -206,2 +206,4 @@ C 的 Reader 输入限额只计算**当前游标之后**的字节：若 `Size`
+-都可用，预检按剩余长度判断；只支持其中一个或都不支持时，仍由限额
+-读取器按实际读到的字节裁决，不按文件总大小误拒绝已 seek 的流。
++都可用，预检按剩余长度判断；缺少查询能力或返回 `UNSUPPORTED` 时，仍由
++XRT 按实际读取量裁决，不按文件总大小误拒绝已 seek 的流。实际 Size/Tell
++故障不读正文，按 `MEMORY` 或 `IO` 分类并保留原 XRT 错误。关闭不会覆盖首因。
++显式不限输入时不做元数据查询；双语 `escaped_credentials` 对照精确输入限额和差一字节拒绝。
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -60 +60 @@ try {
+-        stream_errors_c='netrc stream first cause: 126 checks, 0 failures';
++        stream_errors_c="netrc stream first cause: 126 checks, 0 failures`nnetrc reader metadata: 26/26 cases PASS";
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -78 +78,2 @@ printf 'netrc resource budgets: 285 checks, 0 failures\n' > "$work/resources.exp
+-printf 'netrc stream first cause: 126 checks, 0 failures\n' > "$work/streams.expected"
++printf '%s\n' 'netrc stream first cause: 126 checks, 0 failures' \
++    'netrc reader metadata: 26/26 cases PASS' > "$work/streams.expected"
+diff --git a/test/stream_errors_c.c b/test/stream_errors_c.c
+--- a/test/stream_errors_c.c
++++ b/test/stream_errors_c.c
+@@ -175,0 +176,138 @@ static void save_case(xvalue* document, xerrkind body, xerrkind flush,
++typedef struct {
++    const char* Name;
++    uint64 Limit;
++    bool HasSize, HasTell, PastEnd, Reads;
++    xerrkind SizeError, TellError;
++    int Expected;
++    xerrkind Cause;
++} input_budget_case;
++
++static const char budget_text[] = "# fixture\nmachine h login u\n";
++static char budget_message[321];
++typedef struct {
++    const input_budget_case* Case;
++    size_t Offset;
++    unsigned Sizes, Tells, Reads, Closes;
++} budget_input;
++
++static bool budget_size(ptr context, uint64* size)
++{
++    budget_input* input = context;
++    ++input->Sizes;
++    if (input->Case->SizeError != XERR_NONE) {
++        xrtSetErrorInfo(input->Case->SizeError, "test.netrc.size", 31, budget_message);
++        return false;
++    }
++    *size = sizeof(budget_text) - 1u;
++    return true;
++}
++
++static bool budget_tell(ptr context, uint64* position)
++{
++    budget_input* input = context;
++    ++input->Tells;
++    if (input->Case->TellError != XERR_NONE) {
++        xrtSetErrorInfo(input->Case->TellError, "test.netrc.tell", 43, budget_message);
++        return false;
++    }
++    *position = input->Offset;
++    return true;
++}
++
++static bool budget_read(ptr context, ptr result, size_t requested, size_t* count)
++{
++    budget_input* input = context;
++    size_t total = sizeof(budget_text) - 1u;
++    size_t available = input->Offset < total ? total - input->Offset : 0u;
++    ++input->Reads;
++    *count = requested < available ? requested : available;
++    if (*count != 0u) memcpy(result, budget_text + input->Offset, *count);
++    input->Offset += *count;
++    return true;
++}
++
++static bool budget_close(ptr context)
++{
++    budget_input* input = context;
++    ++input->Closes;
++    /* 错误路径的关闭也失败，验证不会冲掉 Size/Tell 的原始诊断。 */
++    return fail(input->Case->Cause == XERR_MEMORY || input->Case->Cause == XERR_IO ?
++        XERR_STATE : XERR_NONE, "budget close failure");
++}
++
++static bool reader_budget(const input_budget_case* test, bool owned)
++{
++    const size_t start = test->PastEnd ? sizeof(budget_text) : sizeof("# fixture\n") - 1u;
++    budget_input input = {test, start, 0, 0, 0, 0};
++    xreaderops ops = {.Read = budget_read, .Close = budget_close,
++        .Size = test->HasSize ? budget_size : NULL, .Tell = test->HasTell ? budget_tell : NULL};
++    xrtnetrcoptions options;
++    xrtnetrcerror error;
++    xmemdebugsnapshot before, after;
++    xrtClearError();
++    xrtMemDebugSnapshot(&before);
++    xreader* reader = xrtReaderCreate(&ops, &input);
++    if (reader == NULL) return false;
++    xrtNetrcOptionsInit(&options);
++    options.tLimits.iMaxInputBytes = test->Limit;
++    xvalue* parsed = xrtNetrcParse(reader, owned, &options, &error);
++    const xerror* cause = xrtGetError();
++    bool queried = test->Limit != 0 && test->HasSize;
++    bool told = queried && test->SizeError == XERR_NONE && test->HasTell;
++    bool ok = (parsed != NULL) == (test->Expected == XRT_NETRC_OK) &&
++        error.iCode == test->Expected && input.Closes == (unsigned)owned &&
++        input.Sizes == (unsigned)queried && input.Tells == (unsigned)told &&
++        (input.Reads != 0u) == test->Reads &&
++        (test->Reads || input.Offset == start) && xrtErrorKind(cause) == test->Cause;
++    if (test->Cause == XERR_IO || test->Cause == XERR_MEMORY) {
++        bool in_size = test->SizeError != XERR_NONE;
++        ok = ok && cause != NULL && xrtErrorCode(cause) == (in_size ? 31 : 43) &&
++            strcmp(xrtErrorDomain(cause), in_size ? "test.netrc.size" : "test.netrc.tell") == 0 &&
++            strcmp(xrtErrorMessage(cause), budget_message) == 0 &&
++            strstr(error.sMessage, in_size ? "size" : "position") != NULL;
++    }
++    if (!owned && test->Cause == XERR_RANGE) {
++        char next = '\0';
++        size_t count = 0;
++        ok = xrtReaderRead(reader, &next, 1u, &count) && count == 1u && next == 'i' && ok;
++    }
++    if (!owned) xrtReaderDestroy(reader);
++    xrtValueRelease(parsed);
++    xrtClearError();
++    xrtMemDebugSnapshot(&after);
++    ok = ok && input.Closes == 1u && before.LiveCount == after.LiveCount &&
++        before.LiveBytes == after.LiveBytes;
++    if (!ok) fprintf(stderr, "netrc metadata %s owned=%d package=%d size=%u tell=%u read=%u\n",
++        test->Name, owned, error.iCode, input.Sizes, input.Tells, input.Reads);
++    return ok;
++}
++
++static bool reader_budgets(void)
++{
++    static const input_budget_case cases[] = {
++        {"unlimited", 0, true, true, false, true, XERR_IO, XERR_IO, XRT_NETRC_OK, XERR_NONE},
++        {"missing size", 18, false, true, false, true, XERR_NONE, XERR_IO, XRT_NETRC_OK, XERR_NONE},
++        {"unsupported size", 18, true, true, false, true, XERR_UNSUPPORTED, XERR_IO, XRT_NETRC_OK, XERR_NONE},
++        {"missing tell", 18, true, false, false, true, XERR_NONE, XERR_NONE, XRT_NETRC_OK, XERR_NONE},
++        {"unsupported tell", 18, true, true, false, true, XERR_NONE, XERR_UNSUPPORTED, XRT_NETRC_OK, XERR_NONE},
++        {"exact remaining", 18, true, true, false, true, XERR_NONE, XERR_NONE, XRT_NETRC_OK, XERR_NONE},
++        {"past end", 4, true, true, true, true, XERR_NONE, XERR_NONE, XRT_NETRC_OK, XERR_NONE},
++        {"known too long", 17, true, true, false, false, XERR_NONE, XERR_NONE, XRT_NETRC_ERROR_LIMIT, XERR_NONE},
++        {"unknown too long", 4, false, false, false, true, XERR_NONE, XERR_NONE, XRT_NETRC_ERROR_LIMIT, XERR_RANGE},
++        {"size io", 18, true, true, false, false, XERR_IO, XERR_NONE, XRT_NETRC_ERROR_IO, XERR_IO},
++        {"size memory", 18, true, true, false, false, XERR_MEMORY, XERR_NONE, XRT_NETRC_ERROR_MEMORY, XERR_MEMORY},
++        {"tell io", 18, true, true, false, false, XERR_NONE, XERR_IO, XRT_NETRC_ERROR_IO, XERR_IO},
++        {"tell memory", 18, true, true, false, false, XERR_NONE, XERR_MEMORY, XRT_NETRC_ERROR_MEMORY, XERR_MEMORY},
++    };
++    unsigned passed = 0;
++    unsigned total = 2u * (unsigned)(sizeof(cases) / sizeof(cases[0]));
++    memset(budget_message, 'x', sizeof(budget_message) - 1u);
++    memcpy(budget_message, "metadata failure: ", sizeof("metadata failure: ") - 1u);
++    for (unsigned i = 0; i < total / 2u; ++i) {
++        passed += reader_budget(&cases[i], false);
++        passed += reader_budget(&cases[i], true);
++    }
++    printf("netrc reader metadata: %u/%u cases PASS\n", passed, total);
++    return passed == total;
++}
++
+@@ -201 +339,2 @@ int main(void)
+-    return failures != 0;
++    bool metadata = reader_budgets();
++    return failures != 0 || !metadata;
+diff --git a/xrt_netrc_parser.c b/xrt_netrc_parser.c
+--- a/xrt_netrc_parser.c
++++ b/xrt_netrc_parser.c
+@@ -544,0 +545,23 @@ fail:
++static bool __xrtNetrcCheckInputLimit(xreader* pReader, uint64 iLimit,
++	xrtnetrcerror* pError)
++{
++	uint64 iSize, iPosition;
++	if ( iLimit == 0u || !xrtReaderCanSize(pReader) ) { return true; }
++	bool bSize = xrtReaderSize(pReader, &iSize);
++	if ( !bSize || !xrtReaderTell(pReader, &iPosition) ) {
++		xerrkind eKind = xrtErrorKind(xrtGetError());
++		if ( eKind == XERR_UNSUPPORTED ) { return true; }
++		/* 只补包级分类，底层首因交给已有的关闭保留路径。 */
++		__xrtNetrcSetError(pError, eKind == XERR_MEMORY ? XRT_NETRC_ERROR_MEMORY :
++			XRT_NETRC_ERROR_IO, 0u, 0u, 0u, bSize ?
++			"cannot query netrc reader position" : "cannot query netrc reader size");
++		return false;
++	}
++	if ( iPosition <= iSize && iSize - iPosition > iLimit ) {
++		__xrtNetrcSetError(pError, XRT_NETRC_ERROR_LIMIT, 0u, 0u, 0u,
++			"netrc input exceeds the configured limit");
++		return false;
++	}
++	return true;
++}
++
+@@ -552,2 +574,0 @@ xvalue* xrtNetrcParse(xreader* pReader, bool bTakeOwnership,
+-	uint64 iSize = 0u;
+-	uint64 iPosition = 0u;
+@@ -575,7 +596 @@ xvalue* xrtNetrcParse(xreader* pReader, bool bTakeOwnership,
+-	if ( iLimit != 0u && xrtReaderSize(pReader, &iSize) &&
+-		xrtReaderTell(pReader, &iPosition) && iPosition <= iSize &&
+-		iSize - iPosition > iLimit ) {
+-		__xrtNetrcSetError(pError, XRT_NETRC_ERROR_LIMIT, 0u, 0u, 0u,
+-			"netrc input exceeds the configured limit");
+-		goto cleanup;
+-	}
++	if ( !__xrtNetrcCheckInputLimit(pReader, iLimit, pError) ) { goto cleanup; }
