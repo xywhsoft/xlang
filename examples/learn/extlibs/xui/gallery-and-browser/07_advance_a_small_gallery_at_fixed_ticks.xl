@@ -1,0 +1,36 @@
+// 按固定更新次数推进图册
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/gallery-and-browser/07_advance_a_small_gallery_at_fixed_ticks.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 5 2、Switches。
+// 练习 把切换间隔改为三次更新，查看切换次数和最终页面。
+
+import xui
+from "./fixture.xl" import GalleryStudy
+
+GalleryStudy.run(func(xui.Context ui, xui.Widget root)
+    auto label = ui.labelNative()
+    GalleryStudy.place(root, label, 12, 72, 180, 32)
+    auto scenes = ["Buttons", "Details", "Switches"]
+    label.setText(scenes[0])
+    int ticks = 0
+    int scene = 0
+    int stride = 2
+    root.setUpdateCallback(func(xui.Widget sender, c_float delta) as c_int
+        ticks += 1
+        if ticks % stride == 0 and scene + 1 < scenes.length then
+            scene += 1
+            label.setText(scenes[scene])
+            assert ui.invalidateAll() == xui.XUI_OK
+        end
+        return xui.XUI_OK
+    end)
+    try
+        for step in range(0, 5)
+            assert ui.update(c_float(0.02)) == xui.XUI_OK
+        end
+        println(ticks, scene)
+        println(label.getText() ?? "")
+    finally
+        root.setUpdateCallback(null)
+    end
+end)

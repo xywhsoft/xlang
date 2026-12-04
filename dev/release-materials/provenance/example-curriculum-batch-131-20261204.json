@@ -1,0 +1,90 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-04",
+  "batch": 131,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-130-20261204.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1722,
+    "linux_x64": 1283
+  },
+  "newLessonsRetested": {
+    "win_x64": 14,
+    "linux_x64": 14
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/gallery-and-browser/01_give_the_gallery_a_persistent_selector.xl",
+    "extlibs/xui/gallery-and-browser/02_initialize_the_page_for_a_programmatic_choice.xl",
+    "extlibs/xui/gallery-and-browser/03_open_the_page_selected_with_the_keyboard.xl",
+    "extlibs/xui/gallery-and-browser/04_replace_the_page_under_one_container.xl",
+    "extlibs/xui/gallery-and-browser/05_restore_app_data_when_a_page_is_rebuilt.xl",
+    "extlibs/xui/gallery-and-browser/06_close_a_floating_window_before_leaving_its_page.xl",
+    "extlibs/xui/gallery-and-browser/07_advance_a_small_gallery_at_fixed_ticks.xl",
+    "extlibs/xui/gallery-and-browser/08_let_a_button_update_only_its_page_label.xl",
+    "extlibs/xui/gallery-and-browser/09_compare_two_browser_widget_lifecycles.xl",
+    "extlibs/xui/gallery-and-browser/10_read_the_browser_startup_result_and_native_error.xl",
+    "extlibs/xui/gallery-and-browser/11_guard_local_navigation_until_the_browser_is_ready.xl",
+    "extlibs/xui/gallery-and-browser/12_validate_the_zoom_value_before_browser_operations.xl",
+    "extlibs/xui/gallery-and-browser/13_observe_one_closed_event_before_destroying_the_widget.xl",
+    "extlibs/xui/gallery-and-browser/14_load_an_in_memory_page_from_a_ready_callback.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 14,
+      "check": {
+        "passed": 14,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 14,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 14,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 14,
+      "check": {
+        "passed": 14,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 14,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 14,
+        "failed": 0
+      }
+    }
+  },
+  "sourceCount": 1937,
+  "platformTotals": {
+    "win_x64": {
+      "checkAndJit": 1727,
+      "aot": 1733,
+      "independentCHosts": 3
+    },
+    "linux_x64": {
+      "checkAndJit": 1288,
+      "aot": 1294,
+      "independentCHosts": 3
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-131-20261204.json",
+    "gitBlob": "38e4f94f350d235fa14c0600357768cb9f2c222a",
+    "bytes": 1680998,
+    "sha256": "0fd48698247222274b18df284ac06898167bba442511b71abb1be3046d6f4f1e",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-126-135-index.json"
+  }
+}

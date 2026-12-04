@@ -1,0 +1,31 @@
+// 离开页面前先关闭它的浮动窗口
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/gallery-and-browser/06_close_a_floating_window_before_leaving_its_page.xl
+// 需要 XUI 和 XGE 3.0.0（ABI 2）及离屏图形后端。
+// 预期逐行输出 true false、0。
+// 练习 设为关闭页面前不打开浮层，比较初始和最终打开标志。
+
+import xui
+from "./fixture.xl" import GalleryStudy
+from "./graphics_fixture.xl" import GalleryFrame
+
+GalleryFrame.run(func(xui.Context ui, xui.Widget root) as c_int
+    auto page = ui.widget()
+    GalleryStudy.place(root, page, 12, 72, 440, 200)
+    auto overlay = ui.windowNative()
+    overlay.setTitle("Details")
+    xui.Rect bounds
+    bounds.fX = 40
+    bounds.fY = 85
+    bounds.fW = 220
+    bounds.fH = 120
+    assert overlay.setRect(bounds) == xui.XUI_OK
+    bool showDetails = true
+    assert overlay.setOpen(c_int(showDetails ? 1 : 0)) == xui.XUI_OK
+    bool wasOpen = overlay.isOpen() != 0
+    assert overlay.setOpen(0) == xui.XUI_OK
+    println(wasOpen, overlay.isOpen() != 0)
+    overlay.close()
+    page.close()
+    println(root.getChildCount())
+    return c_int(1)
+end)

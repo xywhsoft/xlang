@@ -1,0 +1,38 @@
+// 让按钮只更新当前页的标签
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/gallery-and-browser/08_let_a_button_update_only_its_page_label.xl
+// 需要 XUI 和 XGE 3.0.0（ABI 2）及离屏图形后端。
+// 预期逐行输出 Ready、Applied Home。
+// 练习 改变按钮动作的文案，检查常驻标题是否随之变化。
+
+import xui
+from "./fixture.xl" import GalleryStudy
+from "./graphics_fixture.xl" import GalleryFrame
+
+GalleryFrame.run(func(xui.Context ui, xui.Widget root) as c_int
+    auto title = ui.labelNative()
+    title.setText("Home")
+    GalleryStudy.place(root, title, 12, 12, 180, 32)
+    auto page = ui.widget()
+    GalleryStudy.place(root, page, 12, 72, 440, 200)
+    auto button = ui.buttonNative()
+    button.setText("Apply")
+    GalleryStudy.place(page, button, 12, 12, 130, 34)
+    auto message = ui.labelNative()
+    message.setText("Ready")
+    GalleryStudy.place(page, message, 12, 62, 180, 32)
+    button.setClick(func(xui.Widget sender)
+        message.setText("Applied")
+    end)
+    try
+        assert ui.layout() == xui.XUI_OK
+        println(message.getText() ?? "")
+        c_int left = xui.XUI_POINTER_BUTTON_LEFT
+        assert ui.inputPointerDown(30, 95, left, c_uint(left)) == xui.XUI_OK
+        assert ui.inputPointerUp(30, 95, left, c_uint(0)) == xui.XUI_OK
+        assert ui.dispatchPendingEvents() == xui.XUI_OK
+        println(message.getText() ?? "", title.getText() ?? "")
+    finally
+        button.setClick(null)
+    end
+    return c_int(1)
+end)

@@ -1,0 +1,16 @@
+// 分别读取浏览器启动结果与原生错误
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/gallery-and-browser/10_read_the_browser_startup_result_and_native_error.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true true、true。
+// 练习 先关闭控件再启动，观察不支持与状态检查的区别。
+
+import xui
+from "./fixture.xl" import GalleryStudy
+
+GalleryStudy.run(func(xui.Context ui, xui.Widget root)
+    auto browser = ui.webView()
+    c_int result = browser.initializeAsync()
+    // 当前默认发行包会在启动入口直接返回不支持。
+    println(result == xui.XUI_ERROR_UNSUPPORTED, browser.getState() == xui.XUI_WEBVIEW_CREATED)
+    println(browser.getNativeError() == 0)
+end)

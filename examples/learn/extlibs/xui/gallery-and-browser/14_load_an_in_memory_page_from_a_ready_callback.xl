@@ -1,0 +1,58 @@
+// 在浏览器就绪回调中加载内存页面
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/gallery-and-browser/14_load_an_in_memory_page_from_a_ready_callback.xl
+// 需要 XUI 和 XGE 3.0.0（ABI 2）及桌面后端。预期输出对应默认发行包。
+// 预期逐行输出 fallback Notes。
+// 练习 把离线页面的标题改为 Journal，检查退回终端输出时保留的标题。
+
+import xui
+from "./fixture.xl" import GalleryStudy
+from "./graphics_fixture.xl" import GalleryFrame
+import xge
+from xui import WebView
+
+string title = "Notes"
+string html = "<!doctype html><meta charset='utf-8'><h1>" + title + "</h1>"
+WebView? control = null
+bool fallback = false
+bool loaded = false
+int ticks = 0
+uint64 deadline = 0
+
+GalleryFrame.run(func(xui.Context ui, xui.Widget root) as c_int
+    if control == null then
+        auto browser = ui.webView()
+        control = browser
+        GalleryStudy.place(root, browser, 12, 48, 440, 220)
+        assert ui.layout() == xui.XUI_OK
+        browser.setEvent(func(xui.Widget sender, c_int event, c_int nativeError)
+            if event == xui.XUI_WEBVIEW_EVENT_READY then
+                fallback = browser.loadHtml(html) != xui.XUI_OK
+            elseif event == xui.XUI_WEBVIEW_EVENT_NAVIGATION_COMPLETE then
+                loaded = true
+            elseif event == xui.XUI_WEBVIEW_EVENT_FAILED or event == xui.XUI_WEBVIEW_EVENT_NAVIGATION_FAILED then
+                fallback = true
+            end
+        end)
+        int status = int(browser.initializeAsync())
+        if status != xui.XUI_OK then fallback = true end
+        deadline = time.monotonic() + uint64(12000)
+    end
+
+    assert ui.proxyXgePumpInput() == xui.XUI_OK
+    assert ui.dispatchPendingEvents() == xui.XUI_OK
+    assert ui.update(c_float(xge.getDelta())) == xui.XUI_OK
+    ticks += 1
+    if not fallback and not loaded and ticks < 600 and time.monotonic() < deadline then
+        return c_int(0)
+    end
+
+    auto browser = control as WebView
+    browser.setEvent(null)
+    browser.closeBrowser()
+    if loaded then
+        println("loaded", title)
+    else
+        println("fallback", title)
+    end
+    return c_int(1)
+end, offscreen=false)

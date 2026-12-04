@@ -1,0 +1,16 @@
+// 区分缩放参数校验与浏览器准备状态
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/gallery-and-browser/12_validate_the_zoom_value_before_browser_operations.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true true。
+// 练习 把第一个缩放值改到有效范围内，观察参数校验结果。
+
+import xui
+from "./fixture.xl" import GalleryStudy
+
+GalleryStudy.run(func(xui.Context ui, xui.Widget root)
+    auto browser = ui.webView()
+    c_int invalid = browser.setZoomFactor(c_double(0.1))
+    c_int legal = browser.setZoomFactor(c_double(1.25))
+    // 先校验可用范围 0.25 到 5，再检查浏览器是否已经就绪。
+    println(invalid == xui.XUI_ERROR_INVALID_ARGUMENT, legal == xui.XUI_ERROR_INVALID_STATE)
+end)

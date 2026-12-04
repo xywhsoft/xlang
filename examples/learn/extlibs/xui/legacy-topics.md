@@ -270,6 +270,13 @@
 | `virtualjoystick.xl` | [保存回调轴值](joystick-and-drag/05_read_notified_axes_in_a_change_callback.xl)、[追踪被捕获的指针](joystick-and-drag/07_follow_a_captured_pointer_beyond_the_widget.xl)、[松手后恢复方向通道](joystick-and-drag/08_return_to_held_channels_on_pointer_release.xl) | 窗口内拖动摇杆时更新 X 和 Y 读数。 |
 | `external_drag.xl` | [启用接收区](joystick-and-drag/09_enable_a_drop_target.xl)、[选择复制动作](joystick-and-drag/11_choose_a_supported_drag_effect.xl)、[放下时确认](joystick-and-drag/14_commit_a_copy_only_at_drop_time.xl)、[读取载荷](joystick-and-drag/15_copy_binary_drop_data_into_a_buffer.xl) | 模拟宿主拖入文本并放下，输出复制是否被接受。 |
 
+## 控件图册与嵌入式浏览器
+
+| 发行原版 | 课程 | 原版行为 |
+| --- | --- | --- |
+| `all_controls.xl` | [布置常驻选择器](gallery-and-browser/01_give_the_gallery_a_persistent_selector.xl)、[切换页面](gallery-and-browser/04_replace_the_page_under_one_container.xl)、[清理浮动窗口](gallery-and-browser/06_close_a_floating_window_before_leaving_its_page.xl)、[按步进切换场景](gallery-and-browser/07_advance_a_small_gallery_at_fixed_ticks.xl) | 在一个窗口中切换 57 个场景，选择时清理上一页和独立浮层。 |
+| `webview.xl` | [读取实际启动结果](gallery-and-browser/10_read_the_browser_startup_result_and_native_error.xl)、[核对就绪前的导航返回码](gallery-and-browser/11_guard_local_navigation_until_the_browser_is_ready.xl)、[在就绪后加载本地 HTML](gallery-and-browser/14_load_an_in_memory_page_from_a_ready_callback.xl) | 窗口尝试初始化后端，从内存加载本地 HTML，并用标签显示成功或失败。默认发行包进入失败提示。 |
+
 ## 文字塑形、换行与富文本
 
 | 原版脚本 | 逐课入口 | 原版重点 |

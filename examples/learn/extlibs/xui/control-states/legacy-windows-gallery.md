@@ -127,6 +127,15 @@
 | --- | --- | --- |
 | `virtualjoystick.xl` | [保存变化回调中的轴值](../joystick-and-drag/05_read_notified_axes_in_a_change_callback.xl)、[在控件外继续接收指针](../joystick-and-drag/07_follow_a_captured_pointer_beyond_the_widget.xl)、[松开时恢复方向通道](../joystick-and-drag/08_return_to_held_channels_on_pointer_release.xl) | 窗口中的标签跟随摇杆轴值更新。 |
 
+## 图册入门与嵌入式浏览器
+
+| 图册脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `basic.xl` | [布置常驻区与页面](../gallery-and-browser/01_give_the_gallery_a_persistent_selector.xl)、[重建开关时恢复状态](../gallery-and-browser/05_restore_app_data_when_a_page_is_rebuilt.xl)、[通过页内按钮更新标签](../gallery-and-browser/08_let_a_button_update_only_its_page_label.xl) | 手动定位按钮、反馈标签和开关。 |
+| `button.xl` | [通过页内按钮更新标签](../gallery-and-browser/08_let_a_button_update_only_its_page_label.xl) | 点击按钮后通过回调改变文字。 |
+| `all_controls.xl` | [用键盘选项回调切换内容](../gallery-and-browser/03_open_the_page_selected_with_the_keyboard.xl)、[在同一容器替换页面](../gallery-and-browser/04_replace_the_page_under_one_container.xl)、[按固定更新次数推进图册](../gallery-and-browser/07_advance_a_small_gallery_at_fixed_ticks.xl) | 在一个窗口中切换 57 个控件场景。 |
+| `webview.xl` | [读取浏览器启动结果](../gallery-and-browser/10_read_the_browser_startup_result_and_native_error.xl)、[在就绪回调中加载内存页面](../gallery-and-browser/14_load_an_in_memory_page_from_a_ready_callback.xl) | 显示本地 HTML 或宿主后端的启动失败提示。 |
+
 ## 富文本
 
 | 图册脚本 | 逐课入口 | 原版重点 |

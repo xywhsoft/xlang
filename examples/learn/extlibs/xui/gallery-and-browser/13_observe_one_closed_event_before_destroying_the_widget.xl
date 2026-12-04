@@ -1,0 +1,30 @@
+// 观察浏览器关闭回调和控件归属
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/gallery-and-browser/13_observe_one_closed_event_before_destroying_the_widget.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 1 true、1、0。
+// 练习 提前解除事件回调，检查关闭后收到了几次通知。
+
+import xui
+from "./fixture.xl" import GalleryStudy
+
+GalleryStudy.run(func(xui.Context ui, xui.Widget root)
+    auto browser = ui.webView()
+    GalleryStudy.place(root, browser, 12, 72, 440, 200)
+    int events = 0
+    bool observeClose = true
+    if observeClose then
+        browser.setEvent(func(xui.Widget sender, c_int event, c_int nativeError)
+            if event == xui.XUI_WEBVIEW_EVENT_CLOSED then events += 1 end
+        end)
+    end
+    try
+        browser.closeBrowser()
+        browser.closeBrowser()
+        println(events, browser.getState() == xui.XUI_WEBVIEW_CLOSED)
+        println(root.getChildCount())
+    finally
+        browser.setEvent(null)
+        browser.close()
+    end
+    println(root.getChildCount())
+end)

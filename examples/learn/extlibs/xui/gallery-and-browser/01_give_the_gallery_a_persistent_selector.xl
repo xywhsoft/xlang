@@ -1,0 +1,21 @@
+// 给图册布置常驻选择器和页面容器
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/gallery-and-browser/01_give_the_gallery_a_persistent_selector.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2 true、48 72。
+// 练习 把页面顶边下移到 92，检查选择器下方的空隙。
+
+import xui
+from "./fixture.xl" import GalleryStudy
+
+GalleryStudy.run(func(xui.Context ui, xui.Widget root)
+    auto selector = ui.comboBoxNative()
+    auto page = ui.widget()
+    selector.setItems(["Buttons", "Switches"])
+    GalleryStudy.place(root, selector, 12, 12, 240, 36)
+    GalleryStudy.place(root, page, 12, 72, 440, 200)
+    assert ui.layout() == xui.XUI_OK
+    auto menu = selector.getWorldRect()
+    auto body = page.getWorldRect()
+    println(root.getChildCount(), menu.fY + menu.fH < body.fY)
+    println(menu.fY + menu.fH, body.fY)
+end)

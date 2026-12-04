@@ -1,0 +1,22 @@
+// 重建页面时从应用变量恢复开关
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/gallery-and-browser/05_restore_app_data_when_a_page_is_rebuilt.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true true。
+// 练习 把应用中保存的状态改为关闭，观察新旧控件的读数。
+
+import xui
+from "./fixture.xl" import GalleryStudy
+
+GalleryStudy.run(func(xui.Context ui, xui.Widget root)
+    bool livePreview = true
+    auto first = ui.toggleNative()
+    GalleryStudy.place(root, first, 12, 72, 160, 32)
+    assert first.setChecked(c_int(livePreview ? 1 : 0)) == xui.XUI_OK
+    bool before = first.getChecked() != 0
+    first.close()
+    auto second = ui.toggleNative()
+    GalleryStudy.place(root, second, 12, 72, 160, 32)
+    // 应用变量比任意一页活得更久。新控件从它恢复状态。
+    assert second.setChecked(c_int(livePreview ? 1 : 0)) == xui.XUI_OK
+    println(before, second.getChecked() != 0)
+end)

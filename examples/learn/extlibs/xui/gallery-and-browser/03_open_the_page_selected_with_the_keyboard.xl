@@ -1,0 +1,38 @@
+// 用键盘选项回调切换图册内容
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/gallery-and-browser/03_open_the_page_selected_with_the_keyboard.xl
+// 需要 XUI 和 XGE 3.0.0（ABI 2）及离屏图形后端。
+// 预期逐行输出 Switches 1。
+// 练习 把起始项改到第二项，再按向下键确认下一项。
+
+import xui
+from "./fixture.xl" import GalleryStudy
+from "./graphics_fixture.xl" import GalleryFrame
+
+GalleryFrame.run(func(xui.Context ui, xui.Widget root) as c_int
+    auto selector = ui.comboBoxNative()
+    selector.setItems(["Buttons", "Switches", "Details"])
+    GalleryStudy.place(root, selector, 12, 12, 240, 36)
+    auto title = ui.labelNative()
+    GalleryStudy.place(root, title, 12, 72, 240, 32)
+    c_int start = 0
+    assert selector.setSelected(start) == xui.XUI_OK
+    assert ui.layout() == xui.XUI_OK
+    assert ui.setFocusWidget(selector) == xui.XUI_OK
+    c_int chosen = -1
+    selector.setSelect(func(xui.Widget sender, c_int index, c_int value)
+        chosen = index
+        title.setText(selector.getItemText(index) ?? "")
+    end)
+    try
+        assert ui.inputKeyDown(xui.XUI_KEY_DOWN, c_uint(0)) == xui.XUI_OK
+        assert ui.inputKeyUp(xui.XUI_KEY_DOWN, c_uint(0)) == xui.XUI_OK
+        assert ui.dispatchPendingEvents() == xui.XUI_OK
+        assert ui.inputKeyDown(xui.XUI_KEY_ENTER, c_uint(0)) == xui.XUI_OK
+        assert ui.inputKeyUp(xui.XUI_KEY_ENTER, c_uint(0)) == xui.XUI_OK
+        assert ui.dispatchPendingEvents() == xui.XUI_OK
+        println(title.getText() ?? "", chosen)
+    finally
+        selector.setSelect(null)
+    end
+    return c_int(1)
+end)

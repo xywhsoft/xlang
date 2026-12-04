@@ -1,0 +1,27 @@
+// 程序切换选项后主动初始化页面
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/gallery-and-browser/02_initialize_the_page_for_a_programmatic_choice.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 Switches、0 1。
+// 练习 改为初始化按钮页，检查显示名称与回调次数。
+
+import xui
+from "./fixture.xl" import GalleryStudy
+
+GalleryStudy.run(func(xui.Context ui, xui.Widget root)
+    auto selector = ui.comboBoxNative()
+    auto title = ui.labelNative()
+    selector.setItems(["Buttons", "Switches"])
+    int notifications = 0
+    selector.setSelect(func(xui.Widget sender, c_int index, c_int value)
+        notifications += 1
+    end)
+    try
+        assert selector.setSelected(1) == xui.XUI_OK
+        // setSelected 只设置选择结果。首次加载由应用主动处理。
+        title.setText(selector.getItemText(selector.getSelected()) ?? "")
+        println(title.getText() ?? "")
+        println(notifications, selector.getSelected())
+    finally
+        selector.setSelect(null)
+    end
+end)

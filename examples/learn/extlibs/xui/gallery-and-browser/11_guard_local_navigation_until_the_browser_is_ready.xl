@@ -1,0 +1,18 @@
+// 观察浏览器就绪前的导航状态
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/gallery-and-browser/11_guard_local_navigation_until_the_browser_is_ready.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true true、true。
+// 练习 改用本地空白页地址，观察同一就绪条件。
+
+import xui
+from "./fixture.xl" import GalleryStudy
+
+GalleryStudy.run(func(xui.Context ui, xui.Widget root)
+    auto browser = ui.webView()
+    string html = "<!doctype html><meta charset='utf-8'><p>Local preview</p>"
+    bool ready = browser.getState() == xui.XUI_WEBVIEW_READY
+    c_int premature = browser.loadHtml(html)
+    // 保留由应用持有的正文，等 READY 事件再提交。
+    println(not ready, premature == xui.XUI_ERROR_INVALID_STATE)
+    println(html != "")
+end)

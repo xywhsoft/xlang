@@ -10122,6 +10122,210 @@
         "stderr": ""
       },
       {
+        "path": "extlibs/xui/gallery-and-browser/01_give_the_gallery_a_persistent_selector.xl",
+        "title": "给图册布置常驻选择器和页面容器",
+        "stdout": "2 true\n48 72\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/gallery-and-browser/02_initialize_the_page_for_a_programmatic_choice.xl",
+        "title": "程序切换选项后主动初始化页面",
+        "stdout": "Switches\n0 1\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/gallery-and-browser/03_open_the_page_selected_with_the_keyboard.xl",
+        "title": "用键盘选项回调切换图册内容",
+        "stdout": "Switches 1\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/gallery-and-browser/04_replace_the_page_under_one_container.xl",
+        "title": "在同一容器内销毁旧页并创建新页",
+        "stdout": "1 0 1\nSwitches\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/gallery-and-browser/05_restore_app_data_when_a_page_is_rebuilt.xl",
+        "title": "重建页面时从应用变量恢复开关",
+        "stdout": "true true\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/gallery-and-browser/06_close_a_floating_window_before_leaving_its_page.xl",
+        "title": "离开页面前先关闭它的浮动窗口",
+        "stdout": "true false\n0\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/gallery-and-browser/07_advance_a_small_gallery_at_fixed_ticks.xl",
+        "title": "按固定更新次数推进图册",
+        "stdout": "5 2\nSwitches\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/gallery-and-browser/08_let_a_button_update_only_its_page_label.xl",
+        "title": "让按钮只更新当前页的标签",
+        "stdout": "Ready\nApplied Home\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/gallery-and-browser/09_compare_two_browser_widget_lifecycles.xl",
+        "title": "分别读取两个浏览器控件的初始状态",
+        "stdout": "true true\ntrue true\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/gallery-and-browser/10_read_the_browser_startup_result_and_native_error.xl",
+        "title": "分别读取浏览器启动结果与原生错误",
+        "stdout": "true true\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/gallery-and-browser/11_guard_local_navigation_until_the_browser_is_ready.xl",
+        "title": "观察浏览器就绪前的导航状态",
+        "stdout": "true true\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/gallery-and-browser/12_validate_the_zoom_value_before_browser_operations.xl",
+        "title": "区分缩放参数校验与浏览器准备状态",
+        "stdout": "true true\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/gallery-and-browser/13_observe_one_closed_event_before_destroying_the_widget.xl",
+        "title": "观察浏览器关闭回调和控件归属",
+        "stdout": "1 true\n1\n0\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/gallery-and-browser/14_load_an_in_memory_page_from_a_ready_callback.xl",
+        "title": "在浏览器就绪回调中加载内存页面",
+        "stdout": "fallback Notes\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "desktop",
+        "stderr": ""
+      },
+      {
         "path": "extlibs/xui/joystick-and-drag/01_read_programmatic_axes.xl",
         "title": "读取程序设置的摇杆向量",
         "stdout": "true true\ntrue true\n",

@@ -1,0 +1,34 @@
+// 回调返回 1 时退出窗口循环。先解除宿主回调，再释放控件树。
+import xge
+import xui
+from "./fixture.xl" import GalleryStudy
+
+export typedef GalleryTick = func(xui.Context, xui.Widget) as c_int
+
+export class GalleryFrame
+    static func run(GalleryTick advance, bool offscreen=true)
+        c_int flags = c_int(0)
+        if offscreen then flags = c_int(xge.XGE_INIT_OFFSCREEN) end
+        xge.init(480, 300, "XUI gallery", flags)
+        try
+            GalleryStudy.run(func(xui.Context ui, xui.Widget root)
+                try
+                    xge.run(func() as c_int
+                        assert xge.begin() == xge.XGE_OK
+                        c_int stop = 0
+                        try
+                            stop = advance(ui, root)
+                        finally
+                            assert xge.nativeEnd() == xge.XGE_OK
+                        end
+                        return stop
+                    end)
+                finally
+                    xge.setFrameCallback(null)
+                end
+            end)
+        finally
+            xge.unit()
+        end
+    end
+end

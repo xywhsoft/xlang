@@ -1,0 +1,28 @@
+// 在同一容器内销毁旧页并创建新页
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/gallery-and-browser/04_replace_the_page_under_one_container.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 1 0 1、Switches。
+// 练习 将新页标题改为 Info，确认旧页清理后只显示新页。
+
+import xui
+from "./fixture.xl" import GalleryStudy
+
+GalleryStudy.run(func(xui.Context ui, xui.Widget root)
+    auto content = ui.widget()
+    GalleryStudy.place(root, content, 12, 72, 440, 200)
+    auto oldPage = ui.widget()
+    GalleryStudy.place(content, oldPage, 0, 0, 440, 200)
+    auto oldButton = ui.buttonNative()
+    oldButton.setText("Apply")
+    GalleryStudy.place(oldPage, oldButton, 12, 12, 180, 32)
+    int before = int(content.getChildCount())
+    // 页面拥有它的子控件。关闭页面会清理整棵页面子树。
+    oldPage.close()
+    int between = int(content.getChildCount())
+    auto label = ui.labelNative()
+    string nextTitle = "Switches"
+    label.setText(nextTitle)
+    GalleryStudy.place(content, label, 12, 12, 180, 32)
+    println(before, between, content.getChildCount())
+    println(label.getText() ?? "")
+end)

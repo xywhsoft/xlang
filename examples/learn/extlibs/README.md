@@ -662,6 +662,8 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 [XUI 虚拟摇杆与外部拖放](xui/joystick-and-drag/README.md)从摇杆向量、死区和方向通道练到指针捕获，再处理拖放格式、动作协商和回调内的二进制载荷。
 
+[XUI 控件图册与嵌入式浏览器](xui/gallery-and-browser/README.md)从常驻选择器和页面内按钮练到页面切换、浮层清理，以及本地 HTML 的异步加载和回退。
+
 [XUI 文字塑形、换行与富文本](xui/text-shaping-and-layout/README.md)从 UTF-8 簇和光标入手，再核对换行、离屏绘制与跨样式选区。
 
 [XUI 上下文、控件树与资源归属](xui/context-and-ownership/README.md)从父子关系与管理器入手，再练习类型数据、共享单元格、二进制格式和错误观察者。
