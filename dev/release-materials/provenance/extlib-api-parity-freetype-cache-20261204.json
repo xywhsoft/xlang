@@ -1,0 +1,715 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "candidate",
+  "package": "freetype",
+  "version": "2.10.0",
+  "sourceRevision": "f7253dcfc3fd046ec6346830928d4edeba80a670",
+  "previousCandidate": {
+    "version": "2.9.0",
+    "path": "dev/release-materials/provenance/extlib-api-parity-freetype-sfnt-20261204.json",
+    "sha256": "37e2a91c3a24df4ff6a27820210a06fcf7460099edc55fd97771cd582ff65170"
+  },
+  "upstream": {
+    "win_x64": {
+      "include/freetype/ftcache.h": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/include/freetype/ftcache.h",
+        "sha256": "ba20c0391cc39373474ce3d57adb65559e3954d413d98c2100d77d40bf82bf07"
+      },
+      "src/cache/ftcmanag.c": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/src/cache/ftcmanag.c",
+        "sha256": "039f9a730a8a8a46ecc0a72b52a6014cf65cb943bb2a74dbab76938ecb577239"
+      },
+      "src/cache/ftccache.c": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/src/cache/ftccache.c",
+        "sha256": "8e428b6d4b70ea7fe5a33457cd30bf2b5f80da476a7788d75a41d27774b17d6f"
+      },
+      "src/cache/ftccache.h": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/src/cache/ftccache.h",
+        "sha256": "958b7aeaa3700a3fbe9ab4904c6676f93e87bab7014ee9a131f809f8bbb71dec"
+      },
+      "src/cache/ftcsbits.c": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/src/cache/ftcsbits.c",
+        "sha256": "372d7ef4081a0f93ae85b642d3551c8b09f898635a3fe1e9569490494f7cd27d"
+      },
+      "src/base/ftobjs.c": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/src/base/ftobjs.c",
+        "sha256": "5e7fc925b1962b2e14b8e95cfdb7d0a31b12d71fc841d9ac7f18e080381d0314"
+      }
+    },
+    "linux_x64": {
+      "include/freetype/ftcache.h": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/include/freetype/ftcache.h",
+        "sha256": "312182acf2ca9f336bcefb2481c699fec8bfd1577b94458a1da8d3ed02de98b7"
+      },
+      "src/cache/ftcmanag.c": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/src/cache/ftcmanag.c",
+        "sha256": "994534c632a5e6036e0734f5f4b273d9f36bd7600699f9cd0c33471950826246"
+      },
+      "src/cache/ftccache.c": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/src/cache/ftccache.c",
+        "sha256": "b583c7040a13d21fe5187fea366706966f3e2134f929378d9a0b0986226f70af"
+      },
+      "src/cache/ftccache.h": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/src/cache/ftccache.h",
+        "sha256": "6f360642b37473a14d1555cccc718ef47fb83f0023f2be2971e620903185c1a6"
+      },
+      "src/cache/ftcsbits.c": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/src/cache/ftcsbits.c",
+        "sha256": "b86b7057391f5d72863ab848ed2e91df0be3bb4eeb30540ebbf4df7558baa343"
+      },
+      "src/base/ftobjs.c": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/src/base/ftobjs.c",
+        "sha256": "e1052046b99f6a5aef9491ac9908cef1a896468bba6bf736aa75cfffb16e30d8"
+      }
+    }
+  },
+  "api": {
+    "FTC_Manager_New": [
+      "CacheManager.open",
+      "CacheRequester",
+      "CacheRequest.openMemory"
+    ],
+    "FTC_Manager_Reset": [
+      "CacheManager.reset"
+    ],
+    "FTC_Manager_Done": [
+      "CacheManager.close",
+      "CacheManager destruction"
+    ],
+    "FTC_Manager_LookupFace": [
+      "CacheFaceId.info"
+    ],
+    "FTC_Manager_LookupSize": [
+      "CacheFaceId.size",
+      "CacheScaler.size"
+    ],
+    "FTC_Manager_RemoveFaceID": [
+      "CacheFaceId.invalidate"
+    ],
+    "FTC_Node_Unref": [
+      "CachedGlyph.close",
+      "CachedBitmap.close",
+      "result destruction"
+    ],
+    "FTC_CMapCache_New": [
+      "CacheManager.createCMapCache"
+    ],
+    "FTC_CMapCache_Lookup": [
+      "CMapCache.lookup"
+    ],
+    "FTC_ImageCache_New": [
+      "CacheManager.createImageCache"
+    ],
+    "FTC_ImageCache_Lookup": [
+      "ImageCache.lookup(CacheImageType, glyph)"
+    ],
+    "FTC_ImageCache_LookupScaler": [
+      "ImageCache.lookup(CacheScaler, flags, glyph)"
+    ],
+    "FTC_SBitCache_New": [
+      "CacheManager.createSBitCache"
+    ],
+    "FTC_SBitCache_Lookup": [
+      "SBitCache.lookup(CacheImageType, glyph)"
+    ],
+    "FTC_SBitCache_LookupScaler": [
+      "SBitCache.lookup(CacheScaler, flags, glyph)"
+    ],
+    "FTC_IMAGE_TYPE_COMPARE": [
+      "CacheImageType.matches"
+    ]
+  },
+  "types": {
+    "FTC_FaceID": "CacheFaceId with a client key and a distinct manager-scoped native identity",
+    "FTC_Face_Requester": "CacheRequester captures application context and receives a callback-scoped face output",
+    "FTC_ScalerRec": [
+      "face_id",
+      "width",
+      "height",
+      "pixel",
+      "x_res",
+      "y_res"
+    ],
+    "FTC_ImageTypeRec": [
+      "face_id",
+      "width",
+      "height",
+      "flags"
+    ],
+    "FTC_SBitRec": [
+      "width",
+      "height",
+      "left",
+      "top",
+      "format",
+      "max_grays",
+      "pitch",
+      "xadvance",
+      "yadvance",
+      "buffer presence and exact pixel bytes"
+    ],
+    "FTC_Node": "read-only pinned glyph or small bitmap with explicit release"
+  },
+  "sourceSha256": {
+    "README.md": "377e86a35f170a43d522869f140633b7397e3a63746bf36a25e18107d9e8bc08",
+    "examples/cache.xl": "8e3ec0861a96abe3e0b3ff53fd3cb65b5d480fa19b7f78503a2f90700cec3039",
+    "include/freetype_cache_abi.h": "0d555b7c39617a7ccf45f3cea29c930cbfea83628f711784dd5fb4f10fe759cf",
+    "native/freetype_binding.c": "e837c7ae981ff12619d0fe5b89469b29b0e5fd8e768de851d77e5329cc42bc95",
+    "native/freetype_cache.c": "3dba8d3b43e42446f1a3b189c69358dc619c93ddad5b5d4d920e23eb46ee4e7f",
+    "native/freetype_cache_owner.h": "06c04d96665c792a54eb2fd9c1d0e060025a9842e5296d5ade096c9189ae5150",
+    "src/cache.xl": "c2a857b2f7ac923e25f7cd0b699a9cc21c4b611b4dfa0ac15f3d322085f8b174",
+    "src/glyph_images.xl": "fea0e5264628089f6b39510c917ccf589ae4e9dcf832534d8e4c228000a09300",
+    "test/cache.xl": "3ff0996342b8477d0bd7c800499b792cc921724f947144d8cd25b9ec5b1f304e",
+    "test/cache_native.c": "85d856188a60bc04c94665decb765ca5e526a50c6fcf9587b6602c7100c715fb"
+  },
+  "ownershipAndCosts": {
+    "library": "Each manager creates one FreeType library owned by the existing bridge library record. A successful owned glyph copy retains the library until that copy closes.",
+    "request": "A native closure Hold at manager creation retains the requester once. A cold face request copies the supplied bytes into a single stream allocation owned by FreeType. A requester error after opening a face destroys the unpublished face.",
+    "views": "Face and size results are snapshots. Cache nodes are owned by FreeType; a binding handle keeps a native reference. Closing the manager invalidates cache views before the native library and callback owner are released.",
+    "identity": "IDs allocate a native record and lazily allocate a face version. The bound RemoveFaceID operation changes that version immediately for new lookups and delays physical removal of a pinned old version. The pinned C implementations can free nodes on physical removal regardless of the documented reference protection.",
+    "references": "The bridge limits live handles per face version to 32766 to protect the short upstream node counter. Closing a node allows an immediate retry.",
+    "hotPath": "CMap lookup reuses its face version and calls FTC_CMapCache_Lookup once with an active-call guard and pending removals check. Native glyph and bitmap pin-producing routes allocate one handle each. Managed guards, managed handles, FFI and callback entry add separate costs."
+  },
+  "benchmark": {
+    "workload": "Read the same warmed charmap entry for A in the same staged fixture, accumulate glyph indices, and compare handwritten FreeType C, C bridge and released xlang AOT.",
+    "iterationsPerSample": 100000,
+    "samplesPerMethodAndPlatform": 5,
+    "warmupIterations": 2000,
+    "nativeColumns": [
+      "directFreeType",
+      "cBridge"
+    ],
+    "timing": "Native samples use a monotonic high-resolution clock and rotate method order. xlang uses time.monotonic with millisecond resolution. Wall time on shared hosts includes loop and access checks.",
+    "inputs": {
+      "cache-perf.c": {
+        "path": "D:/GIT/xlang-qualification/freetype-cache/candidate-win-r3/verification/cache-perf.c",
+        "sha256": "af195b57eac99a67a75b03621a761782ae53d9d8ca2a0518bcae84d0b4ee9f39"
+      },
+      "cache-perf-aot.xl": {
+        "path": "D:/GIT/xlang-qualification/freetype-cache/candidate-win-r3/verification/cache-perf-aot.xl",
+        "sha256": "0f598aac4be2a03c190ad62d961991ad95aaa4498bb27d293fc7cbaa2712f9b1"
+      }
+    }
+  },
+  "qualifications": {
+    "win_x64": {
+      "backendVersion": "MSYS2 FreeType 2.15.0-1",
+      "environment": "Windows x64",
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/freetype-cache/candidate-win-r3/receipt.json",
+        "sha256": "8edd8b5e3496525e7581b76d02b13036cf95ee9ce014511d06f968dbcaa52f0e"
+      },
+      "manifestSha256": "ab7800a8ff64149630b2225e21b5cd0dd219ceb2b2fdcb573e5b7657e2b787b5",
+      "runtimeSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "nativeSha256": {
+        "libbrotlicommon.dll": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436",
+        "libbrotlidec.dll": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8",
+        "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+        "libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "libglib-2.0-0.dll": "c893b2dabe90eccf80f0e39f10fd10dd7ab25f83c4a3b62c68c53a5a4cbf840c",
+        "libgraphite2.dll": "93953e4744bcfce9a7bc439b956544bc213095cb1349c3602a58370f32b25c18",
+        "libharfbuzz-0.dll": "982bdd069c942203b89830d9c0e8805e1d0c784a7c5bc1ff9991216e16b997eb",
+        "libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+        "libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+        "libpcre2-8-0.dll": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80",
+        "libpng16-16.dll": "28db7a8c6fcc579ce621729d27f1952324cd3a2b4e24da121611bb586346e732",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "xlang_freetype.dll": "9a567eb25b48f49616795aa1b8d8b22e292c50682fbb1510a35473a86bef33f3",
+        "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+      },
+      "resourcesSha256": {
+        "resources/font_fixture.ttf": "fdd2a74c24e220a0672ea9f9a74afac40bc9f82c24a95d5dae74045d408984d9"
+      },
+      "cacheAbiHeaderSha256": "0d555b7c39617a7ccf45f3cea29c930cbfea83628f711784dd5fb4f10fe759cf",
+      "noticesSha256": {
+        "brotli-LICENSE": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+        "bzip2-LICENSE": "c6dbbf828498be844a89eaa3b84adbab3199e342eb5cb2ed2f0d4ba7ec0f38a3",
+        "freetype-FTL.TXT": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f",
+        "freetype-GPLv2.TXT": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18",
+        "gettext-runtime-COPYING": "7ef2cdfe58e0c0460657b6598b49af29d4e03c1e41cbaf0e1da1eb8ad74b95d0",
+        "gettext-runtime-intl-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "gettext-runtime-libasprintf-COPYING": "03133addae5b99a6148c538300e6d97074453089be1423b741bd081f18e2b298",
+        "gettext-runtime-libasprintf-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "glib2-COPYING": "fa6f36630bb1e0c571d34b2bbdf188d08495c9dbf58f28cac112f303fc1f58fb",
+        "graphite2-COPYING": "2c272829ff23f182c8bf7ea12fedea69b0ae148663123ed5240c117cb129c9c1",
+        "graphite2-LICENSE": "cab46cd45adbfea4b1d0f14b033c70062c73074fa0b56532c2f351576ddf455e",
+        "harfbuzz-COPYING": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+        "libgcc-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        "libgcc-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libiconv-COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libiconv-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "libiconv-libcharset-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "libiconv-README": "ff0400ffb0c3dace1a64012f4125f292a3fef58c5b8486c7f9ba0c01a0637f3c",
+        "libpng-LICENSE": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
+        "libstdc++-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        "libstdc++-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libwinpthread-COPYING": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177",
+        "pcre2-COPYING": "99272c55f3dcfa07a8a7e15a5c1a33096e4727de74241d65fa049fccfdd59507",
+        "pcre2-LICENCE.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "zlib-LICENSE": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+        "zstd-LICENSE": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+      },
+      "cases": [
+        {
+          "case": "examples/glyph.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/face.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/face.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/glyph_image.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/glyph_images.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/outline.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/outline.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/raster.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/raster.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/stroker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/stroker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/bitmap.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/bitmap.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/color.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/color.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/variation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/variation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/sfnt.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/sfnt.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/cache.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/cache.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "nativeCParity": "passed",
+      "allocationFaultInjection": "passed",
+      "bridgeSymbols": {
+        "retained": 86,
+        "added": [
+          "xl_ft_cache_bitmap",
+          "xl_ft_cache_bitmap_new",
+          "xl_ft_cache_bitmap_scaler",
+          "xl_ft_cache_char",
+          "xl_ft_cache_cmap_new",
+          "xl_ft_cache_done",
+          "xl_ft_cache_face",
+          "xl_ft_cache_id_done",
+          "xl_ft_cache_id_new",
+          "xl_ft_cache_image",
+          "xl_ft_cache_image_new",
+          "xl_ft_cache_image_scaler",
+          "xl_ft_cache_new",
+          "xl_ft_cache_node_bitmap",
+          "xl_ft_cache_node_done",
+          "xl_ft_cache_node_glyph",
+          "xl_ft_cache_node_glyph_copy",
+          "xl_ft_cache_node_live",
+          "xl_ft_cache_node_pixels",
+          "xl_ft_cache_open_memory",
+          "xl_ft_cache_remove",
+          "xl_ft_cache_reset",
+          "xl_ft_cache_size"
+        ]
+      },
+      "previousAotConsumer": {
+        "version": "2.9.0",
+        "case": "examples/sfnt.xl",
+        "artifact": {
+          "path": "D:/GIT/xlang-qualification/freetype-cache/candidate-win-r3/verification/legacy-sfnt.exe",
+          "sha256": "da72efbbbc480fca0a493324cd3573de9cd3e4c2d77597ddcb2edea22de97981"
+        },
+        "result": "runs with 2.10.0 native libraries and package resolution disabled"
+      },
+      "benchmark": {
+        "nativeNsPerLookup": [
+          [
+            6.81,
+            11.62
+          ],
+          [
+            6.88,
+            12.3
+          ],
+          [
+            6.93,
+            11.81
+          ],
+          [
+            7.0,
+            11.93
+          ],
+          [
+            6.83,
+            12.01
+          ]
+        ],
+        "xlangAotSampleMilliseconds": [
+          732,
+          765,
+          683,
+          674,
+          690
+        ],
+        "medianNsPerLookup": {
+          "directFreeType": 6.88,
+          "cBridge": 11.93,
+          "xlangAot": 6900
+        }
+      }
+    },
+    "linux_x64": {
+      "backendVersion": "Ubuntu FreeType 2.14.2+dfsg-1ubuntu0.2",
+      "environment": "WSL2 with byte-identical Linux x64 shipped engine components",
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/freetype-cache/linux-evidence/receipt.json",
+        "sha256": "8eabf30e3e622f5e4d733f498232f6de2a4fccad1c70118a8bc3cb4a4d48404f"
+      },
+      "manifestSha256": "29a359064585e2002da086da0c33882d856b644d414035a76893462f7892913c",
+      "runtimeSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "nativeSha256": {
+        "libfreetype.so.6": "36be278a8138d3e5773eb3f8491ff3fe73122a3051a9b36d1f86457ce0fad22d",
+        "libxlang_freetype.so": "c17920ad90e51018bd15462c81690fcbc0b9287b57f1458cef684ae77b7a4042"
+      },
+      "resourcesSha256": {
+        "resources/font_fixture.ttf": "fdd2a74c24e220a0672ea9f9a74afac40bc9f82c24a95d5dae74045d408984d9"
+      },
+      "cacheAbiHeaderSha256": "0d555b7c39617a7ccf45f3cea29c930cbfea83628f711784dd5fb4f10fe759cf",
+      "noticesSha256": {
+        "copyright": "8951319d2cbc54c13f091eaedff603f717026e5bf7788902ccd635a094d7a561"
+      },
+      "cases": [
+        {
+          "case": "examples/glyph.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/face.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/face.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/glyph_image.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/glyph_images.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/outline.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/outline.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/raster.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/raster.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/stroker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/stroker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/bitmap.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/bitmap.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/color.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/color.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/variation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/variation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/sfnt.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/sfnt.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/cache.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/cache.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "nativeCParity": "passed",
+      "allocationFaultInjection": "passed",
+      "bridgeSymbols": {
+        "retained": 86,
+        "added": [
+          "xl_ft_cache_bitmap",
+          "xl_ft_cache_bitmap_new",
+          "xl_ft_cache_bitmap_scaler",
+          "xl_ft_cache_char",
+          "xl_ft_cache_cmap_new",
+          "xl_ft_cache_done",
+          "xl_ft_cache_face",
+          "xl_ft_cache_id_done",
+          "xl_ft_cache_id_new",
+          "xl_ft_cache_image",
+          "xl_ft_cache_image_new",
+          "xl_ft_cache_image_scaler",
+          "xl_ft_cache_new",
+          "xl_ft_cache_node_bitmap",
+          "xl_ft_cache_node_done",
+          "xl_ft_cache_node_glyph",
+          "xl_ft_cache_node_glyph_copy",
+          "xl_ft_cache_node_live",
+          "xl_ft_cache_node_pixels",
+          "xl_ft_cache_open_memory",
+          "xl_ft_cache_remove",
+          "xl_ft_cache_reset",
+          "xl_ft_cache_size"
+        ]
+      },
+      "previousAotConsumer": {
+        "version": "2.9.0",
+        "case": "examples/sfnt.xl",
+        "artifact": {
+          "path": "D:/GIT/xlang-qualification/freetype-cache/linux-evidence/legacy-sfnt",
+          "sha256": "156125cc376e2485814fb6022b588ace9f47638c186f9e029e01d98a56b04400"
+        },
+        "result": "runs with 2.10.0 native libraries and package resolution disabled"
+      },
+      "linuxReceiptOriginalPath": "/var/tmp/xlang-freetype-cache-r3.6uyWcP/receipt.json",
+      "addressAndUndefinedBehaviorSanitizers": "C bridge and test passed ASan, leak detection and UBSan with the vendor DSO",
+      "benchmark": {
+        "nativeNsPerLookup": [
+          [
+            7.96,
+            11.94
+          ],
+          [
+            8.1,
+            13.24
+          ],
+          [
+            7.84,
+            12.2
+          ],
+          [
+            7.98,
+            12.04
+          ],
+          [
+            8.05,
+            11.61
+          ]
+        ],
+        "xlangAotSampleMilliseconds": [
+          666,
+          709,
+          544,
+          551,
+          642
+        ],
+        "medianNsPerLookup": {
+          "directFreeType": 7.98,
+          "cBridge": 12.04,
+          "xlangAot": 6420
+        }
+      }
+    }
+  },
+  "remaining": [
+    "Caller-supplied FreeType library integration and broader scoped access to native cached faces and sizes",
+    "OT-SVG hooks and remaining FreeType library, renderer and driver APIs",
+    "Platforms outside the two candidates"
+  ],
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}
