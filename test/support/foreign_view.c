@@ -20,6 +20,15 @@ static void views_and_scopes(void)
     assert(!xl6ForeignViewCallEndV1(&copied)); xrtClearError();
     assert(xl6ForeignViewCallEndV1(&call));
     assert(xl6ForeignViewCallEndV1(&call));
+    xerror* recorded=xrtErrorCreate(XERR_TYPE,"test.foreign_view",0,"Callback failed before admission");
+    assert(recorded);
+    xl6ForeignViewRecordCallbackFailureV1(root,(xl6_error_result){false,recorded});
+    assert(!xl6ForeignViewCallBeginV1(a,&call,&native,sizeof(native)));
+    assert(xrtGetError()==recorded && !call.self && !call.execution.self && !raw->depth);
+    xrtClearError();
+    xl6ForeignViewRecordCallbackFailureV1(a,(xl6_error_result){false,NULL});
+    assert(!xl6ForeignViewCallBeginV1(root,&call,&native,sizeof(native)));
+    assert(!xrtGetError() && !call.self && !call.execution.self && !raw->depth);
     assert(xl6ForeignViewCallBeginV1(a,&call,&native,sizeof(native)));
     xrtMemDebugSnapshot(&before);assert(xrtMemDebugFailAfter(0));
     XL6_ForeignView* owner=xl6ForeignViewBorrowRootV1(raw,a);assert(owner==root && xl6ForeignViewReleaseV1(owner));
@@ -286,6 +295,10 @@ static void metadata_and_admission(void)
     assert(!xl6ForeignViewBorrowChildV1(child,root,&childDescriptor,&codeOwner)); xrtClearError();
     NativeScope native={0}; XL6_ForeignViewCallV1 call={0};
     assert(!xl6ForeignViewCallBeginV1(root,&call,&native,sizeof(native)-1)); xrtClearError();
+    _Alignas(NativeScope) unsigned char misaligned[sizeof(NativeScope)+1]={0};
+    assert(!xl6ForeignViewCallBeginV1(root,&call,misaligned+1,sizeof(native)));
+    assert(xrtErrorKind(xrtGetError())==XERR_STATE && !call.self && !call.execution.self && !raw->depth);
+    xrtClearError();
     assert(xl6ForeignViewCallBeginV1(root,&call,&native,sizeof(native)));
     XL6_ForeignView* view=xl6ForeignViewBorrowChildV1(child,root,&childDescriptor,&codeOwner); assert(view);
     XL6_ForeignViewDescriptorV1 other=childDescriptor; other.family="wrong.family";

@@ -620,6 +620,19 @@ static void viewCallPinsEnd(XL6_ForeignView* view,XL6_ForeignView* root)
     if (!released) viewDrop(view);
     if (!rootReleased) viewDrop(root);
 }
+
+/* A published failure may have been consumed before we acquire the lock. */
+static bool viewCheckPendingCallbackFailure(XL6_ForeignView* root)
+{
+    xrtownershipscope mutation={0};viewMutationBegin(&mutation);viewLockEnter();
+    bool failed=xrtAtomic32Load(&root->callbackFailed,XMEMORY_RELAXED)!=0;
+    xerror* error=root->callbackError;root->callbackError=NULL;
+    xrtAtomic32Store(&root->callbackFailed,0,XMEMORY_RELEASE);
+    viewLockLeave();viewMutationEnd(&mutation);
+    if(failed)xrtSetErrorTake(error);
+    return !failed;
+}
+
 bool xl6ForeignViewCallBeginV1(XL6_ForeignView* view,XL6_ForeignViewCallV1* scope,
     void* storage,size_t bytes)
 {
@@ -629,23 +642,28 @@ bool xl6ForeignViewCallBeginV1(XL6_ForeignView* view,XL6_ForeignViewCallV1* scop
     }
     XL6_ForeignView* root=viewRoot(view);
     const XL6_ForeignViewDescriptorV1* d=&root->descriptor;
-    if (!viewThreadAdmits(root) || bytes!=d->callBytes ||
-        (d->CallBegin ? !storage || (uintptr_t)storage%d->callAlignment : storage!=NULL)) {
+    uint64 thread=root->thread;
+    /* Descriptor admission verifies a nonzero power-of-two alignment. */
+    if ((thread && thread!=xrtThreadCurrentId()) || bytes!=d->callBytes ||
+        (d->CallBegin ? !storage || ((uintptr_t)storage & (d->callAlignment-1)) : storage!=NULL)) {
         xrtSetErrorKind(XERR_STATE); return false;
     }
-    if(!xl6ForeignViewThrowIfCallbackFailedV1(root))return false;
+    if(xrtAtomic32Load(&root->callbackFailed,XMEMORY_ACQUIRE) && !viewCheckPendingCallbackFailure(root))return false;
     if(!xl6ForeignContextCallEnterV1(&scope->execution,root))return false;
+    bool separateRoot=root!=view;
     xrtownershipscope mutation={0}; viewMutationBegin(&mutation);
-    if (!root->thread) viewLockEnter();
-    bool ok=!root->unadopted && !root->closeRequesting && !view->closeRequesting && !root->claim && !view->claim && !root->prepared && !view->cleared && view->raw && root->raw &&
-        !xrtAtomic32Load(&root->closing,XMEMORY_ACQUIRE) && !xrtAtomic32Load(&view->closing,XMEMORY_ACQUIRE) &&
+    if (!thread) viewLockEnter();
+    bool ok=!root->unadopted && !root->closeRequesting && !root->claim && !root->prepared && root->raw &&
+        !view->cleared && !xrtAtomic32Load(&root->closing,XMEMORY_ACQUIRE) &&
+        (!separateRoot || (!view->closeRequesting && !view->claim && view->raw &&
+            !xrtAtomic32Load(&view->closing,XMEMORY_ACQUIRE))) &&
         xrtAtomic32Load(&root->active,XMEMORY_RELAXED)!=UINT32_MAX;
     if (ok) {
         ok=viewHold(view);
-        if (ok && root!=view && !viewHold(root)) { viewDrop(view); ok=false; }
+        if (ok && separateRoot && !viewHold(root)) { viewDrop(view); ok=false; }
         if (ok) xrtAtomic32FetchAdd(&root->active,1,XMEMORY_RELAXED);
     }
-    if (!root->thread) viewLockLeave();
+    if (!thread) viewLockLeave();
     viewMutationEnd(&mutation);
     if (!ok) { xl6ForeignContextCallLeaveV1(&scope->execution);xrtSetErrorKind(XERR_STATE); return false; }
     if (d->CallBegin && !d->CallBegin(root->raw,storage)) {
@@ -672,14 +690,7 @@ bool xl6ForeignViewThrowIfCallbackFailedV1(XL6_ForeignView* view)
 {
     if(!view){xrtSetErrorKind(XERR_ARGUMENT);return false;}
     XL6_ForeignView* root=viewRoot(view);
-    if(!xrtAtomic32Load(&root->callbackFailed,XMEMORY_ACQUIRE))return true;
-    xrtownershipscope mutation={0};viewMutationBegin(&mutation);viewLockEnter();
-    bool failed=xrtAtomic32Load(&root->callbackFailed,XMEMORY_RELAXED)!=0;
-    xerror* error=root->callbackError;root->callbackError=NULL;
-    xrtAtomic32Store(&root->callbackFailed,0,XMEMORY_RELEASE);
-    viewLockLeave();viewMutationEnd(&mutation);
-    if(failed)xrtSetErrorTake(error);
-    return !failed;
+    return !xrtAtomic32Load(&root->callbackFailed,XMEMORY_ACQUIRE) || viewCheckPendingCallbackFailure(root);
 }
 bool xl6ForeignViewCallbackFailureCountV1(XL6_ForeignView* view,uint64_t* output)
 {

@@ -1,0 +1,1043 @@
+{
+  "date": "2026-12-04",
+  "platform": "Windows x64",
+  "referenceCommit": "6d395b216",
+  "scope": "Reuse validated storage alignment and native view identity during call admission.",
+  "method": [
+    "The paired drivers differ only in xl6_foreign_view.c. Both use the same compiler, runtime context object, error-scope object, TinyCC, XRT and pinned XGE package. Artifact build logs identify the corresponding object. The XGE PE import list confirms static versus DLL linkage and the generated C and headers are byte-identical.",
+    "Two GCC O2 resident DLLs share one XRT runtime in each process. Four single-CPU processes reverse order and alternate 27 measured pairs after four warmups. The synthetic root has real scope begin/end hooks and the child is a watched native view of that root.",
+    "The admission-only fixture times groups of 256 nested successful Begin calls, unwinding each group outside the measured interval in reverse order. Each sample includes 8192 calls. Reported end-to-end resident numbers continue to include both Begin and End on every iteration.",
+    "The XGE benchmark loads an SVG, keeps its document live and measures the same native visibility getter on the same paint on both lanes. Hand-written C holds the document through one admitted batch, while xlang calls the getter 64000 times with normal per-call checks. Four interleaved processes per version alternate nine measured pairs after two warmups. The checksum and allocation counters are checked for both lanes.",
+    "The resident call now tests storage alignment with the validated power-of-two mask, keeps the immutable creating thread locally, and tests a root receiver state only once. A distinct child still checks its own admission state. A published callback failure goes through the original locked consumption logic. The initial acquire observation remains before context publication and pin acquisition. Test cases cover misaligned storage and one-time delivery of pending failures with and without diagnostics.",
+    "For a thread-neutral root, the admission still observes closing and publishes its active pin while holding the view lock. A concurrent close queues retirement under that lock and cannot retire an admitted active call. The repeated acquire of the same closing location was redundant."
+  ],
+  "resident": {
+    "results": {
+      "hookedRoot": {
+        "baselineCycles": 1031.02043,
+        "candidateCycles": 994.771641,
+        "pairedDeltaMedian": -0.025547,
+        "perProcessPairedDeltas": [
+          -0.002111,
+          -0.034137,
+          -0.033877,
+          -0.014819
+        ]
+      },
+      "watchedChild": {
+        "baselineCycles": 1099.590352,
+        "candidateCycles": 1093.946055,
+        "pairedDeltaMedian": -0.004943,
+        "perProcessPairedDeltas": [
+          -0.019864,
+          -0.00687,
+          -0.016484,
+          0.044578
+        ]
+      }
+    },
+    "logs": [
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/paired-pins-0.log",
+        "sha256": "d692f184555b746387ee304dc3fa6733ba3421cd2a19fbe80385dc92e0a5a81c"
+      },
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/paired-pins-1.log",
+        "sha256": "15c6a533645de9b3d0cbc97e310f17f4d6e74319e914f5e620684456c7dfb9d6"
+      },
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/paired-pins-2.log",
+        "sha256": "bc68bc9b4cea0ad9455fd37067f0a460b74acb6694a3534db6889172e23c397a"
+      },
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/paired-pins-3.log",
+        "sha256": "2c0c9bac483053db76e25e9baa9c667df5d8297d961ca71a32ebf2daada85234"
+      }
+    ],
+    "binaries": [
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/pins-baseline.dll",
+        "sha256": "e251fcbe194c738233fc76f86cb6472a3f5229e24a6590f8b5f759cbee7dbd0b"
+      },
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/pins-candidate.dll",
+        "sha256": "a641836947f0481160704f34677fbd8e2e592eebb59c183065ed8423d0e454ed"
+      },
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/paired-pins.exe",
+        "sha256": "2f09a1bbba0d3d2a29581bfc1e1298c640267f237c39b3e15d56defdae0ab8bd"
+      }
+    ]
+  },
+  "residentAdmissionOnly": {
+    "results": {
+      "hookedRoot": {
+        "baselineCycles": 317.847595,
+        "candidateCycles": 293.543701,
+        "pairedDeltaMedian": -0.08088,
+        "perProcessPairedDeltas": [
+          -0.052604,
+          -0.079974,
+          -0.08004,
+          -0.093596
+        ]
+      },
+      "watchedChild": {
+        "baselineCycles": 342.593689,
+        "candidateCycles": 330.664978,
+        "pairedDeltaMedian": -0.035356,
+        "perProcessPairedDeltas": [
+          -0.040074,
+          -0.042997,
+          -0.018416,
+          -0.033481
+        ]
+      }
+    },
+    "logs": [
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/paired-admission-0.log",
+        "sha256": "2047cade8dcfa2bfff7a3f88aa422394e538b5eb915bae3fd84166cc6d8aeb14"
+      },
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/paired-admission-1.log",
+        "sha256": "56a41ed2c8ac841fe658a44d3c21379b096171e9d5657b7d54b365637fbf53c6"
+      },
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/paired-admission-2.log",
+        "sha256": "2e4323756311fb7ef018997c3e9dae03e6c658a21ac5c5c06af7408fff8beb5a"
+      },
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/paired-admission-3.log",
+        "sha256": "2bb9cf3504011805c7bc8195e68127bf3837e6c0a3e8379dc95bc27c05a688c0"
+      }
+    ],
+    "binaries": [
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/pins-baseline.dll",
+        "sha256": "e251fcbe194c738233fc76f86cb6472a3f5229e24a6590f8b5f759cbee7dbd0b"
+      },
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/pins-candidate.dll",
+        "sha256": "a641836947f0481160704f34677fbd8e2e592eebb59c183065ed8423d0e454ed"
+      },
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/paired-admission.exe",
+        "sha256": "0082cedb0615d07e8d35d3b5199f0c9c54f197f7ef378313ad24f54ee3400b81"
+      }
+    ]
+  },
+  "xgePaint": {
+    "jit": {
+      "baseline": {
+        "cCycles": 18.516914,
+        "xlangCycles": 3195.00918,
+        "pairedRatio": 172.755909,
+        "pairedExtraCycles": 3176.939336,
+        "processPairedRatios": [
+          177.569663,
+          175.554882,
+          163.046677,
+          176.699801
+        ],
+        "allocationCounters": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "logs": [
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-jit-baseline-0.log",
+            "sha256": "bf2affa1ef58fc29a06697bc5622bd9956d91fec2cde018da827204b352fd451"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-jit-baseline-3.log",
+            "sha256": "f3fb1ae152992a4a56c8f317a24f389c1c2fb4b83c187e9c322cffbdb5fbbd16"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-jit-baseline-4.log",
+            "sha256": "00b9087d1fdb1b8020c5de187a1b82099606497652c4683221d69c4ef94e2ceb"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-jit-baseline-7.log",
+            "sha256": "cc4c2165ea08844d2105cbafb6570739d7296fdfb07558c752c792b3cc8702f3"
+          }
+        ]
+      },
+      "candidate": {
+        "cCycles": 19.072539,
+        "xlangCycles": 3322.35668,
+        "pairedRatio": 173.231701,
+        "pairedExtraCycles": 3302.600547,
+        "processPairedRatios": [
+          177.578866,
+          167.662745,
+          173.520804,
+          172.942597
+        ],
+        "allocationCounters": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "logs": [
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-jit-candidate-1.log",
+            "sha256": "ef0c9d1653feec6a4055643a87c3ee97bd07982feea963a5ab18509088bcd22e"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-jit-candidate-2.log",
+            "sha256": "584b12b7f5df6895fae77ffc2fe4521e8992f19fa7139709b7fc63318a764c24"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-jit-candidate-5.log",
+            "sha256": "8ade006ef797d30987d9ffce8fd1c6ea7610e6e2dd6ef02ed165a3f1f2db4995"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-jit-candidate-6.log",
+            "sha256": "8646358cc5198c72886db20022588a37ba93f275a7c8d327bc67023a72cc49db"
+          }
+        ]
+      },
+      "xlangCyclesDelta": 0.039858,
+      "pairedRatioDelta": 0.002754
+    },
+    "static": {
+      "baseline": {
+        "cCycles": 14.632734,
+        "xlangCycles": 3782.145664,
+        "pairedRatio": 253.229011,
+        "pairedExtraCycles": 3767.500625,
+        "processPairedRatios": [
+          245.42096,
+          261.239988,
+          253.124189,
+          253.333833
+        ],
+        "allocationCounters": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "logs": [
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-static-baseline-0.log",
+            "sha256": "8504352e6c6a8fa729fad4b35f0fcbf0d6e7c8472b1bda953a56356ebcdf43be"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-static-baseline-3.log",
+            "sha256": "cf40896aa82b2d8540f870fc44233b3188b2ca5eb48b64fbead9d0c68fabc89f"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-static-baseline-4.log",
+            "sha256": "5625bd76a5eb7d355c1b21b0eaaf6df4df6736321baa6d63f615ecb1764d1465"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-static-baseline-7.log",
+            "sha256": "c678f553602abe4fd488ec68e96ce24113f4eed459be340988057accc413e4d7"
+          }
+        ]
+      },
+      "candidate": {
+        "cCycles": 14.954023,
+        "xlangCycles": 3896.666758,
+        "pairedRatio": 263.454055,
+        "pairedExtraCycles": 3882.493672,
+        "processPairedRatios": [
+          263.157617,
+          267.138473,
+          254.589807,
+          368.689245
+        ],
+        "allocationCounters": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "logs": [
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-static-candidate-1.log",
+            "sha256": "867db68325022002750fc0112bbb49da214cd033b4f9b002a62767ec86473e3d"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-static-candidate-2.log",
+            "sha256": "69ead9bd8a668308581c551f4bb8bcd21523d73a3ad02500b2a4e8388ad8006c"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-static-candidate-5.log",
+            "sha256": "c66b5297a975bc6c9b9157e770bbc560aa3722c527f41081576a0a7074fbb2bb"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-static-candidate-6.log",
+            "sha256": "f288acbb396491fd794b8674173810d77f8a11677b16c4b0d28172d874563da2"
+          }
+        ]
+      },
+      "xlangCyclesDelta": 0.030279,
+      "pairedRatioDelta": 0.040379,
+      "generated": [
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/paint-static-baseline.temps/module.c",
+          "sha256": "5460cfbc68a23464f2e6252ba4dc67dba35d1c399d953bc094ad0ba3d98884ff"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/paint-static-baseline.temps/module.h",
+          "sha256": "ef4cbd7c588d5ba73e1819ca27a3cded346467aa597ce6f62335ab3b5d806d9b"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/paint-static-candidate.temps/module.c",
+          "sha256": "5460cfbc68a23464f2e6252ba4dc67dba35d1c399d953bc094ad0ba3d98884ff"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/paint-static-candidate.temps/module.h",
+          "sha256": "ef4cbd7c588d5ba73e1819ca27a3cded346467aa597ce6f62335ab3b5d806d9b"
+        }
+      ],
+      "binaries": [
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/paint-static-baseline.exe",
+          "sha256": "526d4f874c10462f27272fec204e4c8ecff526882a8f34e757a7c7b648afd4b7"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/paint-static-candidate.exe",
+          "sha256": "c48dcf50004db8e2b4b6bd70db24aea4463c2e11c3a68b3b0ef378f79a4dc527"
+        }
+      ],
+      "imports": [
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/paint-static-baseline-imports.txt",
+          "sha256": "f1ad2e035a7e5b979bbd7696ec6d4f9e7273fe5706007f44d349587725a2e1cb"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/paint-static-candidate-imports.txt",
+          "sha256": "f1ad2e035a7e5b979bbd7696ec6d4f9e7273fe5706007f44d349587725a2e1cb"
+        }
+      ]
+    },
+    "dynamic": {
+      "baseline": {
+        "cCycles": 18.519375,
+        "xlangCycles": 3801.642031,
+        "pairedRatio": 205.557779,
+        "pairedExtraCycles": 3783.204687,
+        "processPairedRatios": [
+          207.380397,
+          205.864584,
+          203.29415,
+          205.023482
+        ],
+        "allocationCounters": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "logs": [
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-baseline-0.log",
+            "sha256": "18da28214d38736c55176093900b55172a2a86476fabdbd124ac07af4ace3ecc"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-baseline-3.log",
+            "sha256": "56f7627db93a746cb92f058b1f19de6bacbd5f21a485675df561f17eaaf886e4"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-baseline-4.log",
+            "sha256": "231cd0788a5893f695c13e7756dc9312de2ead8daf870477559baf4daee449ce"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-baseline-7.log",
+            "sha256": "b6811f7daa9131078911d919950aa34789f925b67835a248208a6de186328f98"
+          }
+        ]
+      },
+      "candidate": {
+        "cCycles": 19.169883,
+        "xlangCycles": 3904.211172,
+        "pairedRatio": 202.912561,
+        "pairedExtraCycles": 3885.062891,
+        "processPairedRatios": [
+          205.266744,
+          199.579499,
+          210.098198,
+          194.227111
+        ],
+        "allocationCounters": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "logs": [
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-candidate-1.log",
+            "sha256": "55cfd250f3de322979c928bd01a34228d14a809bf3fa1414eacfc927fed21476"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-candidate-2.log",
+            "sha256": "37d11d8317e246056684842f3b5c2f794e917ecda5c475739aab28a9233fb2bc"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-candidate-5.log",
+            "sha256": "c292ad461ba58d4926e4a2b7eaf2fc3881e73cccc1156b99bad9c8bfca35617b"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-candidate-6.log",
+            "sha256": "689793b500d243c39bebcf068cc267833d67e3adc8014ac4e89290e99511b63e"
+          }
+        ]
+      },
+      "xlangCyclesDelta": 0.02698,
+      "pairedRatioDelta": -0.012868,
+      "generated": [
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-baseline.temps/module.c",
+          "sha256": "5460cfbc68a23464f2e6252ba4dc67dba35d1c399d953bc094ad0ba3d98884ff"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-baseline.temps/module.h",
+          "sha256": "ef4cbd7c588d5ba73e1819ca27a3cded346467aa597ce6f62335ab3b5d806d9b"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-candidate.temps/module.c",
+          "sha256": "5460cfbc68a23464f2e6252ba4dc67dba35d1c399d953bc094ad0ba3d98884ff"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-candidate.temps/module.h",
+          "sha256": "ef4cbd7c588d5ba73e1819ca27a3cded346467aa597ce6f62335ab3b5d806d9b"
+        }
+      ],
+      "binaries": [
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-baseline.exe",
+          "sha256": "0d369e8163aa4cf2358bfe821e10506579b354cb9c54da558082de89151879e4"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-candidate.exe",
+          "sha256": "8b02e33f858972cf7d57c0575d6fe7e5ab91183bf54c776694336a44c77d8b01"
+        }
+      ],
+      "imports": [
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-baseline-imports.txt",
+          "sha256": "171c9885942969117c53c6f3657b9ac147a1c3365c39f16acc4d7e48ccc23de3"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-candidate-imports.txt",
+          "sha256": "171c9885942969117c53c6f3657b9ac147a1c3365c39f16acc4d7e48ccc23de3"
+        }
+      ]
+    }
+  },
+  "xgePaintReversedAot": {
+    "static": {
+      "baseline": {
+        "cCycles": 14.997773,
+        "xlangCycles": 3841.648125,
+        "pairedRatio": 248.309788,
+        "pairedExtraCycles": 3824.042578,
+        "processPairedRatios": [
+          248.493435,
+          197.663902,
+          245.222893,
+          274.512698
+        ],
+        "allocationCounters": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "logs": [
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/reverse-paint-static-baseline-1.log",
+            "sha256": "bf51c24b613a814e55bb4437da1ead6159f7668ddaa8394e75e575638296a743"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/reverse-paint-static-baseline-2.log",
+            "sha256": "a59cd667ae5a0730bff923490a950a2f914f5ccb1450801ad98d902734f9f07b"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/reverse-paint-static-baseline-5.log",
+            "sha256": "5a7aedc060eac3185db5ae82093ac091b3ca535a45d4c7adc1793caf365892d3"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/reverse-paint-static-baseline-6.log",
+            "sha256": "0afa937ee12f8f5677af8bd08dbc18c119824bb6803d52b25b7d6a47c43933b6"
+          }
+        ]
+      },
+      "candidate": {
+        "cCycles": 15.633516,
+        "xlangCycles": 3857.792695,
+        "pairedRatio": 246.512455,
+        "pairedExtraCycles": 3842.568789,
+        "processPairedRatios": [
+          246.170906,
+          250.744593,
+          242.549362,
+          245.537811
+        ],
+        "allocationCounters": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "logs": [
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/reverse-paint-static-candidate-0.log",
+            "sha256": "bc6a21ded81e583abf975d5d2c107144ca81253f2690306023b0ba189e5e6e37"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/reverse-paint-static-candidate-3.log",
+            "sha256": "8b1e9b0be97afec61840cb26f2d025d61db5477436c23cb8796917f2cac42a33"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/reverse-paint-static-candidate-4.log",
+            "sha256": "2baf6a01916e78df6c7e8faeee7de9ec57c8000ad20d09298a618ce604404c76"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/reverse-paint-static-candidate-7.log",
+            "sha256": "088188cf1b1e16ff5e41c25922fe360cccb9bc7374a93ef3796329a260ed3e4c"
+          }
+        ]
+      },
+      "xlangCyclesDelta": 0.004203,
+      "pairedRatioDelta": -0.007238
+    },
+    "dynamic": {
+      "baseline": {
+        "cCycles": 19.649219,
+        "xlangCycles": 3887.720977,
+        "pairedRatio": 199.237364,
+        "pairedExtraCycles": 3868.627109,
+        "processPairedRatios": [
+          193.27686,
+          197.924351,
+          204.523725,
+          200.509206
+        ],
+        "allocationCounters": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "logs": [
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/reverse-paint-dynamic-baseline-1.log",
+            "sha256": "b494d217fcadb7abfed6a176d49a02075f6eeee0d9a877f637607c568c316f22"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/reverse-paint-dynamic-baseline-2.log",
+            "sha256": "70ad27f39d8ddfea833f3d3b9326d92f8f0465649a2542df4314e7f23a6b336a"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/reverse-paint-dynamic-baseline-5.log",
+            "sha256": "e5943f9d11b48ed68151129f0420bd352f340e13eb70fc456f5c308c7b970f81"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/reverse-paint-dynamic-baseline-6.log",
+            "sha256": "669faf19249751fad4f3b6a3c5c32abd88f2aa641634a6f2e8c62fe64c30400d"
+          }
+        ]
+      },
+      "candidate": {
+        "cCycles": 19.338594,
+        "xlangCycles": 3901.160703,
+        "pairedRatio": 201.337723,
+        "pairedExtraCycles": 3881.858203,
+        "processPairedRatios": [
+          198.263414,
+          207.052277,
+          203.276888,
+          198.360522
+        ],
+        "allocationCounters": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "logs": [
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/reverse-paint-dynamic-candidate-0.log",
+            "sha256": "b9a5748644b05e315d58cdf20b6f18c77418fa4cf786c252ac8f139123fd9fb3"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/reverse-paint-dynamic-candidate-3.log",
+            "sha256": "1dc34ed4b53ffd1789532f64026d13aa956840ec7e5ccbbc1f3667109c62a34c"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/reverse-paint-dynamic-candidate-4.log",
+            "sha256": "e9e56cfbf7803a6b45b985a5ca534c7a53cfa3ec6e6d6079355766b913013a87"
+          },
+          {
+            "path": "F:/xlang-validation/view-admission-20261204/reverse-paint-dynamic-candidate-7.log",
+            "sha256": "d0595895894d4f2100b4daaf484f505401e7dfbe309f9004edbecf909c17a329"
+          }
+        ]
+      },
+      "xlangCyclesDelta": 0.003457,
+      "pairedRatioDelta": 0.010542
+    }
+  },
+  "checks": {
+    "ordinaryRootTinyCC": [
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/ordinary-root-baseline.asm",
+        "sha256": "44b8a26e09168d0319244f4659f8a9594445e928371afddea3ca9fe6c22cffd5"
+      },
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/ordinary-root-candidate.asm",
+        "sha256": "44b8a26e09168d0319244f4659f8a9594445e928371afddea3ca9fe6c22cffd5"
+      }
+    ],
+    "admissionTinyCC": [
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/admission-baseline.asm",
+        "sha256": "9a465e06248dddea48df020aa03714c5f0065a7ec4015059507c0e7aff46a7cb"
+      },
+      {
+        "path": "F:/xlang-validation/view-admission-20261204/admission-candidate.asm",
+        "sha256": "1880f074983343b9fcd829605386f0a2987606e2204412c109e25270aa5f02bb"
+      }
+    ],
+    "managed": {
+      "generated": [
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/managed-baseline.c",
+          "sha256": "d6456927392ed1d8a9f171b319e481f8e28e695f3eecdba2707cf8362dca1834"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/managed-candidate.c",
+          "sha256": "d6456927392ed1d8a9f171b319e481f8e28e695f3eecdba2707cf8362dca1834"
+        }
+      ],
+      "logs": [
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/cgen-managed-baseline.log",
+          "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/cgen-managed-candidate.log",
+          "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/dynamic-managed-baseline-build.log",
+          "sha256": "e24211d92ee1ce7baa43977ee27efa9c07f41ee7e8fa298d351e7076459da40e"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/dynamic-managed-baseline.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/dynamic-managed-candidate-build.log",
+          "sha256": "94a3e9d731c313537091d074666deb2ebd53682252d20474b7c076436e4a1742"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/dynamic-managed-candidate.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/jit-managed-baseline.log",
+          "sha256": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/jit-managed-candidate.log",
+          "sha256": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/static-managed-baseline-build.log",
+          "sha256": "e24211d92ee1ce7baa43977ee27efa9c07f41ee7e8fa298d351e7076459da40e"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/static-managed-baseline.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/static-managed-candidate-build.log",
+          "sha256": "94a3e9d731c313537091d074666deb2ebd53682252d20474b7c076436e4a1742"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/static-managed-candidate.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    "scope": {
+      "generated": [
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/scope-baseline.c",
+          "sha256": "c6ae79c84439041541441adaaef2bcb9f75eae440aac34aa4891049e7478c306"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/scope-candidate.c",
+          "sha256": "c6ae79c84439041541441adaaef2bcb9f75eae440aac34aa4891049e7478c306"
+        }
+      ],
+      "logs": [
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/cgen-scope-baseline.log",
+          "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/cgen-scope-candidate.log",
+          "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/dynamic-scope-baseline-build.log",
+          "sha256": "e24211d92ee1ce7baa43977ee27efa9c07f41ee7e8fa298d351e7076459da40e"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/dynamic-scope-baseline.log",
+          "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/dynamic-scope-candidate-build.log",
+          "sha256": "94a3e9d731c313537091d074666deb2ebd53682252d20474b7c076436e4a1742"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/dynamic-scope-candidate.log",
+          "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/jit-scope-baseline.log",
+          "sha256": "503c140e2745434bdb2638649b9fd6559089942efc89d327d41e5ad31d8e54dd"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/jit-scope-candidate.log",
+          "sha256": "503c140e2745434bdb2638649b9fd6559089942efc89d327d41e5ad31d8e54dd"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/static-scope-baseline-build.log",
+          "sha256": "e24211d92ee1ce7baa43977ee27efa9c07f41ee7e8fa298d351e7076459da40e"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/static-scope-baseline.log",
+          "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/static-scope-candidate-build.log",
+          "sha256": "94a3e9d731c313537091d074666deb2ebd53682252d20474b7c076436e4a1742"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/static-scope-candidate.log",
+          "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+        }
+      ]
+    },
+    "native": {
+      "foreign_view-*.log": [
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/foreign_view-O0-baseline-build.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/foreign_view-O0-baseline.log",
+          "sha256": "bf538399b953e3f8eb898194b60c018ec7fd795a04faa438f2ed62261cfd11f8"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/foreign_view-O0-candidate-build.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/foreign_view-O0-candidate.log",
+          "sha256": "bf538399b953e3f8eb898194b60c018ec7fd795a04faa438f2ed62261cfd11f8"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/foreign_view-O2-baseline-build.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/foreign_view-O2-baseline.log",
+          "sha256": "bf538399b953e3f8eb898194b60c018ec7fd795a04faa438f2ed62261cfd11f8"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/foreign_view-O2-candidate-build.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/foreign_view-O2-candidate.log",
+          "sha256": "bf538399b953e3f8eb898194b60c018ec7fd795a04faa438f2ed62261cfd11f8"
+        }
+      ],
+      "foreign_thread_neutral_leaf-*.log": [
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/foreign_thread_neutral_leaf-O0-baseline-build.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/foreign_thread_neutral_leaf-O0-baseline.log",
+          "sha256": "91054debbfec298dfcd4bf4e163887e091ed25e484f27f2efe1e8a9a7d0f6248"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/foreign_thread_neutral_leaf-O0-candidate-build.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/foreign_thread_neutral_leaf-O0-candidate.log",
+          "sha256": "91054debbfec298dfcd4bf4e163887e091ed25e484f27f2efe1e8a9a7d0f6248"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/foreign_thread_neutral_leaf-O2-baseline-build.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/foreign_thread_neutral_leaf-O2-baseline.log",
+          "sha256": "91054debbfec298dfcd4bf4e163887e091ed25e484f27f2efe1e8a9a7d0f6248"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/foreign_thread_neutral_leaf-O2-candidate-build.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "F:/xlang-validation/view-admission-20261204/foreign_thread_neutral_leaf-O2-candidate.log",
+          "sha256": "91054debbfec298dfcd4bf4e163887e091ed25e484f27f2efe1e8a9a7d0f6248"
+        }
+      ]
+    }
+  },
+  "affinity": {
+    "pinnedMask": 2
+  },
+  "inputs": [
+    {
+      "path": "D:/GIT/x-lang/src/runtime/xl6_foreign_view.c",
+      "sha256": "7364bdf6c7ba587828f1e24fcdb71c53969cf32a78914b4928269b6f8e8798a1"
+    },
+    {
+      "path": "D:/GIT/x-lang/test/support/foreign_view.c",
+      "sha256": "75a30fc7089f6d3d3cebce1ef1e0423d8f22930b59e7f4c7bd387a483b9d9137"
+    },
+    {
+      "path": "D:/GIT/x-lang/test/support/foreign_view_native_fixture.h",
+      "sha256": "6f17429f32464da2843c0b3da80095a61fee8e0c2442ee1680702e6f1c4a2dfc"
+    },
+    {
+      "path": "F:/xlang-validation/view-child-pin-20261204/xge/api.xl",
+      "sha256": "8969c91072c21ed7e378ddb55a45ca6c35b2f36b6e8782a9ebd18211afa6167e"
+    },
+    {
+      "path": "F:/xlang-validation/view-child-pin-20261204/xge/bench.xl",
+      "sha256": "2de309426a0affdac348e9fafed1c0e3d2a6f07b13d4d4fe44d15e0581521aae"
+    },
+    {
+      "path": "F:/xlang-validation/view-child-pin-20261204/xge/perf.c",
+      "sha256": "ab3289c7fdf2af90a2e80dafb0d9494886e080799e5a952e1899bda7b7411c83"
+    },
+    {
+      "path": "F:/xlang-validation/view-child-pin-20261204/xge/perf.h",
+      "sha256": "39580dea56f300a0570145df9568c237bcfbbdb9cf6e89dce222f711db38cf89"
+    },
+    {
+      "path": "F:/xlang-validation/view-child-pin-20261204/xge/xlang.package.json",
+      "sha256": "4ad9e654a5e0d2b714a6cf238d155ce10a7bdb7ca7e4696cbe30d530ceedcfb5"
+    },
+    {
+      "path": "F:/xlang-validation/view-admission-20261204/paired_pins.c",
+      "sha256": "4aab6de9cb0610c83b51f9316110d19e56a7e49429d4ecc2ef37c27cd37fb802"
+    },
+    {
+      "path": "F:/xlang-validation/view-admission-20261204/paired_admission.c",
+      "sha256": "43c1542037012249442872ab370068d9d81ede1b9f7b986ff53cbbb6150f7525"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/view_admission_baseline_driver.exe",
+      "sha256": "b3869a87d298ddf44aded39ed1e115470577c960e0df58c207af79e6d14d4386"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/view_admission_candidate_driver.exe",
+      "sha256": "5ac75765daeea6a8f3d2c95046a5f5e74e1d709ff0ec684a8f76c16adb16a0ac"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xl.dll",
+      "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xlc.dll",
+      "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+    },
+    {
+      "path": "F:/xlang-validation/view-admission-20261204/baseline/view-tcc.o",
+      "sha256": "8f4f53ec0a8754aca0bca72737633b013e272e798bdd3a10c34b48d287331568"
+    },
+    {
+      "path": "F:/xlang-validation/view-admission-20261204/baseline/view-gcc.o",
+      "sha256": "1f7f287322bae1cd197c7277103c5c180f304159f790b1ddac0c08bb924315a6"
+    },
+    {
+      "path": "F:/xlang-validation/view-admission-20261204/candidate/view-tcc.o",
+      "sha256": "3836bb84fe01b6f0536db443b823c78551f8bc3bae0fcc026b5bc2e1018ff570"
+    },
+    {
+      "path": "F:/xlang-validation/view-admission-20261204/candidate/view-gcc.o",
+      "sha256": "e8bfe722c77218068ca1447ffbc013629534e8e684e2714fc9e4b575dd5ff3df"
+    },
+    {
+      "path": "F:/xlang-validation/view-context-reuse-20261204/candidate/context-tcc.o",
+      "sha256": "c3229744b1b0f61991369dcf4b04055a18a5898a2cee54b924bcc47a44b979c3"
+    },
+    {
+      "path": "F:/xlang-validation/inline-leaf-cleanup-20261204/scope-aot.o",
+      "sha256": "b5c3596e927b283f04e6f56fdbb78e37eb5c97c10f82ee2dc710374da95081fa"
+    },
+    {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/extlibs/_xge_native/native/xge3_host.dll",
+      "sha256": "04268a38093c50943097499fff388821b894efbfc278d51a79527219e1cbddfb"
+    },
+    {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libxge3_static.a",
+      "sha256": "c292a957fd6a0f5c88c9026043fdd8bdc0c05250c018d95fe49db21350e2ef2d"
+    }
+  ],
+  "reproduction": [
+    {
+      "path": "F:/xlang-validation/view-admission-20261204/build.py",
+      "sha256": "1847a9bb36799c761876b62533a35d91fd11fe49614f6c4d8a831f4c73e47ac4"
+    },
+    {
+      "path": "F:/xlang-validation/view-admission-20261204/verify.py",
+      "sha256": "9f2129238a790aea03350d157a5da7f2e18ddfeb7dbe69dd332bd3bcf303d8ae"
+    },
+    {
+      "path": "F:/xlang-validation/view-admission-20261204/native.py",
+      "sha256": "539af2f1f62fa2a0e428fda65ff395b1681ee5f8ba2e0cda5ad2038fcd0297c1"
+    },
+    {
+      "path": "F:/xlang-validation/view-admission-20261204/repeat.py",
+      "sha256": "43c68e7624ea460c6763e309458c15d19225aa19485f1c4eee28fa1d9e7da1b0"
+    },
+    {
+      "path": "F:/xlang-validation/view-admission-20261204/report.py",
+      "sha256": "233d0dc207d43a33e97f9c35f6442b5b0a036b8f1fb8b0eefa825b9eee84a129"
+    },
+    {
+      "path": "F:/xlang-validation/view-admission-20261204/source.patch",
+      "sha256": "284268bee5b2f4badaaa7f25482089a5fbc8ead30b16523cbcbf0c075f6ed44f"
+    }
+  ],
+  "buildLogs": [
+    {
+      "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-baseline-build.log",
+      "sha256": "e24211d92ee1ce7baa43977ee27efa9c07f41ee7e8fa298d351e7076459da40e"
+    },
+    {
+      "path": "F:/xlang-validation/view-admission-20261204/paint-dynamic-candidate-build.log",
+      "sha256": "94a3e9d731c313537091d074666deb2ebd53682252d20474b7c076436e4a1742"
+    },
+    {
+      "path": "F:/xlang-validation/view-admission-20261204/paint-static-baseline-build.log",
+      "sha256": "e24211d92ee1ce7baa43977ee27efa9c07f41ee7e8fa298d351e7076459da40e"
+    },
+    {
+      "path": "F:/xlang-validation/view-admission-20261204/paint-static-candidate-build.log",
+      "sha256": "94a3e9d731c313537091d074666deb2ebd53682252d20474b7c076436e4a1742"
+    }
+  ]
+}
