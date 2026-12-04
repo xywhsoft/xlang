@@ -1097,8 +1097,8 @@ static int xl6IrCgenEmitDirectCall(
         xl6OutputPrintf(out, "    v%u = (%s){0};\n", (unsigned int)instruction->result, type);
     }
     if (statusLeaf) {
-        const XL6_IrType* root=xl6IrForeignRootType(module,target->parameterTypes[0]);
-        if (!root || !root->cName[0] || errorPhysicalAbi!=XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE) return 0;
+        const XL6_IrType* type=xl6IrTypeGet(&module->types,target->parameterTypes[0]);
+        if (!type || !type->cName[0] || errorPhysicalAbi!=XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE) return 0;
         char receiver[32];
         if (viewMode==XL6_CGEN_VIEW_LOCAL_OWNER)
             snprintf(receiver,sizeof(receiver),"v%u",(unsigned)module->operands[instruction->firstOperand]);
@@ -1107,7 +1107,7 @@ static int xl6IrCgenEmitDirectCall(
             "    if (%s) {\n",instructionIndex,viewMode==XL6_CGEN_VIEW_LOCAL_OWNER ? receiver : "native_view_0.self");
         if (viewMode==XL6_CGEN_VIEW_LOCAL_OWNER)
             xl6OutputPuts("      if (!native_read_queues.retirement) xl6ForeignViewReadLoopQueuesV1(&native_read_queues);\n",out);
-        xl6OutputPrintf(out,"      int leaf_status = %s((%s)%s",target->cName,root->cName,receiver);
+        xl6OutputPrintf(out,"      int leaf_status = %s((%s)%s",target->cName,type->cName,receiver);
         for (size_t p=1;p<target->parameterCount;++p)
             xl6OutputPrintf(out,", v%u",(unsigned)module->operands[instruction->firstOperand+p]);
         if (!localWriteLeaf) xl6OutputPrintf(out,", &%s",nativeResult);

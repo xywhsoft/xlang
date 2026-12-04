@@ -1,5 +1,6 @@
 #include "foreign_view_native_fixture.h"
 #include "src/runtime/xl6_foreign_context.h"
+#include "src/runtime/xl6_foreign_view_abi.h"
 #if defined(_WIN32)
 #include <windows.h>
 #endif
@@ -58,6 +59,79 @@ static void scopes(void)
     assert(xl6ForeignViewCallEndV1(&cx));
     assert(!xl6ForeignContextGetV1(XL6_FOREIGN_CONTEXT_VIEW_CALLS_V1));
     assert(xl6ForeignViewReleaseV1(root));
+}
+
+static bool read_scope_begin(void* raw,void* storage)
+{
+    NativeScope* scope=storage;
+    assert(!scope->self && !scope->root);
+    *scope=(NativeScope){scope,raw};
+    return true;
+}
+
+static bool read_scope_end(void* storage)
+{
+    NativeScope* scope=storage;
+    assert(scope->self==scope && scope->root);
+    *scope=(NativeScope){0};
+    return true;
+}
+
+static void child_read_scope(void)
+{
+    XL6_ForeignViewDescriptorV1 descriptor={
+        .size=sizeof(descriptor),.abiTag=XL6_FOREIGN_VIEW_V1_TAG,.family="native.test.read_root",
+        .watchAlignment=1,.Destroy=destroy_native,.callBytes=sizeof(NativeScope),
+        .callAlignment=_Alignof(NativeScope),.CallBegin=read_scope_begin,.CallEnd=read_scope_end,
+        .flags=XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY
+    };
+    XL6_ForeignViewDescriptorV1 childPolicy=childDescriptor;
+    childPolicy.Destroy=NULL;
+    for (unsigned optIn=0;optIn<2;++optIn) {
+        if (optIn) descriptor.flags|=XL6_FOREIGN_VIEW_RETAINABLE_READ_SCOPE;
+        Native* raw=native_create();Native* rawChild=native_child(raw);
+        XL6_ForeignView* root=xl6ForeignViewCreateRootV1(raw,&descriptor,NULL);
+        XL6_ForeignViewCallV1 call={0};NativeScope storage={0};
+        assert(root && xl6ForeignViewCallBeginV1(root,&call,&storage,sizeof(storage)));
+        XL6_ForeignView* child=xl6ForeignViewBorrowChildV1(rawChild,root,&childPolicy,NULL);
+        assert(child && xl6ForeignViewCallEndV1(&call) && !storage.self);
+
+        xl6_error_scope errors={0};
+        assert(xl6ErrorScopeBegin(&errors));
+        assert(xl6ForeignViewCallBeginV1(child,&call,&storage,sizeof(storage)));
+        xl6_error_result result=xl6ForeignViewReadLoopStepV1(&call,&errors);
+        assert(result.ok && !result.error && !!call.self==(bool)optIn);
+        if (optIn) {
+            assert(call.nativeStorage==&storage && storage.self==&storage && call.raw==rawChild);
+            xl6ForeignViewReadLoopLeaveV1(&call);
+
+            assert(xl6ErrorScopeBegin(&errors));
+            assert(xl6ForeignViewCallBeginV1(child,&call,&storage,sizeof(storage)));
+            result=xl6ForeignViewReadLoopStepV1(&call,&errors);
+            assert(result.ok && call.self);
+            result=xl6ForeignViewReadLoopFinishV2(&call,-7,true,"read_child");
+            assert(!result.ok && result.error && !call.self && !storage.self);
+            xrtErrorFree(result.error);
+        }
+        assert(!call.self && !storage.self);
+
+        /* Existing diagnostics keep their checked restoration boundary. */
+        xrtSetErrorKind(XERR_VALUE);
+        assert(xl6ErrorScopeBegin(&errors));
+        assert(xl6ForeignViewCallBeginV1(child,&call,&storage,sizeof(storage)));
+        result=xl6ForeignViewReadLoopStepV1(&call,&errors);
+        assert(result.ok && !result.error && !call.self && !storage.self);
+        assert(xrtErrorKind(xrtGetError())==XERR_VALUE);xrtClearError();
+
+        assert(xl6ErrorScopeBegin(&errors));
+        assert(xl6ForeignViewCallBeginV1(child,&call,&storage,sizeof(storage)));
+        assert(xl6ForeignViewCloseV1(root) && xl6ForeignViewReadLoopPendingV2());
+        result=xl6ForeignViewReadLoopStepV1(&call,&errors);
+        assert(result.ok && !result.error && !call.self && !storage.self);
+        assert(!xl6ForeignViewCallBeginV1(child,&call,&storage,sizeof(storage)));
+        assert(xrtErrorKind(xrtGetError())==XERR_STATE);xrtClearError();
+        assert(xl6ForeignViewReleaseV1(child) && xl6ForeignViewReleaseV1(root));
+    }
 }
 typedef struct WorkerScopes {
     XL6_ForeignCallbackScopeV1* callback;
@@ -148,7 +222,8 @@ static void allocation(void)
 int main(int argc,char** argv)
 {
     assert(xrtMemDebugEnabled() || xrtMemDebugEnable(true));xmemdebugsnapshot before,after;xrtMemDebugSnapshot(&before);
-    const struct{const char* name;void(*run)(void);} cases[]={ {"scopes",scopes},{"threads",threads},{"fibers",fibers},{"allocation",allocation} };
+    const struct{const char* name;void(*run)(void);} cases[]={ {"scopes",scopes},{"child_read_scope",child_read_scope},
+        {"threads",threads},{"fibers",fibers},{"allocation",allocation} };
     bool found=argc==1;
     for(size_t i=0;i<sizeof(cases)/sizeof(cases[0]);++i)if(argc==1 || !strcmp(argv[1],cases[i].name)){found=true;cases[i].run();}
     assert(found && argc<=2);assert(xl6ForeignViewDrainV1());xrtClearError();xrtMemDebugSnapshot(&after);

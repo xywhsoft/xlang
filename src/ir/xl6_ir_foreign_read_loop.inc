@@ -43,7 +43,8 @@ static bool xl6IrForeignReadLoopPlain(const XL6_IrModule* module,const XL6_IrFun
     }
 }
 
-static const XL6_IrCallTarget* xl6IrForeignDirectReceiver(const XL6_IrModule* module,const XL6_IrInstruction* call)
+static const XL6_IrCallTarget* xl6IrForeignDirectReceiver(const XL6_IrModule* module,
+    const XL6_IrInstruction* call,bool allowChild)
 {
     if (call->kind!=XL6_IR_INSTR_CALL || !call->operandCount) return NULL;
     const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,call->targetSymbol);
@@ -55,8 +56,9 @@ static const XL6_IrCallTarget* xl6IrForeignDirectReceiver(const XL6_IrModule* mo
         target->nativeContextAbi || target->nativeServicesRequired || target->nativeResultAbi ||
         target->nativeArrayResultAbi || target->variadicAbi!=XL6_IR_CALL_VARIADIC_NONE) return NULL;
     const XL6_IrType* receiver=xl6IrTypeGet(&module->types,target->parameterTypes[0]);
-    if (!receiver || receiver->kind!=XL6_IR_TYPE_CLASS || receiver->foreignLifetime!=XL6_FOREIGN_LIFETIME_OWNED ||
-        receiver->foreignScope) return NULL;
+    if (!receiver || receiver->kind!=XL6_IR_TYPE_CLASS || receiver->foreignScope ||
+        (receiver->foreignLifetime!=XL6_FOREIGN_LIFETIME_OWNED &&
+         !(allowChild && receiver->foreignLifetime==XL6_FOREIGN_LIFETIME_OWNER))) return NULL;
     for (size_t p=1;p<target->parameterCount;++p) {
         const XL6_IrType* parameter=xl6IrTypeGet(&module->types,target->parameterTypes[p]);
         if (!parameter || parameter->ownershipAbi!=XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
@@ -68,17 +70,20 @@ static const XL6_IrCallTarget* xl6IrForeignDirectReceiver(const XL6_IrModule* mo
 
 static bool xl6IrForeignReadLoopTarget(const XL6_IrModule* module,const XL6_IrInstruction* call)
 {
-    const XL6_IrCallTarget* target=xl6IrForeignDirectReceiver(module,call);
+    const XL6_IrCallTarget* target=xl6IrForeignDirectReceiver(module,call,true);
     if (!target || !call->result ||
         target->executionBoundaryAbi!=XL6_IR_CALL_EXECUTION_FOREIGN_NONBLOCKING ||
         target->outputResultAbi!=XL6_IR_CALL_OUTPUT_RESULT_INT_STATUS ||
         target->resultConversionAbi!=XL6_IR_CALL_RESULT_CONVERSION_NATIVE_OUTPUT_VALUE) return false;
     const XL6_IrType* result=xl6IrTypeGet(&module->types,call->type);
+    const XL6_IrType* receiver=xl6IrTypeGet(&module->types,target->parameterTypes[0]);
     const XL6_IrNode* declaration=xl6IrNodeGet(module,target->declaration);
     if (!result || result->ownershipAbi!=XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
         !declaration || !(declaration->flags&XL6_AST_FLAG_FOREIGN_NO_RAISE) ||
         (target->effectAbi!=XL6_IR_CALL_EFFECT_PURE &&
          !xl6ForeignValueOutputIsStatusRead(declaration->foreignCall.valueOutput))) return false;
+    if (receiver->foreignLifetime==XL6_FOREIGN_LIFETIME_OWNER &&
+        !xl6ForeignValueOutputIsStatusLeaf(declaration->foreignCall.valueOutput)) return false;
     XL6_ForeignCallFacts facts={0};
     facts.outputIndexPlusOne=(uint32)target->parameterCount+1;
     facts.valueOutput=XL6_FOREIGN_VALUE_OUTPUT_STATUS |
@@ -110,6 +115,8 @@ bool xl6IrForeignReadLoop(const XL6_IrModule* module,const XL6_IrFunction* funct
     const XL6_IrInstruction* receiver=xl6IrValueDefinition(module,module->operands[call->firstOperand],NULL);
     if (!receiver || receiver->kind!=XL6_IR_INSTR_LOAD ||
         !xl6IrForeignReadLoopPlace(module,function,receiver->targetSymbol)) return false;
+    const XL6_IrType* receiverType=xl6IrTypeGet(&module->types,receiver->type);
+    bool child=receiverType && receiverType->foreignLifetime==XL6_FOREIGN_LIFETIME_OWNER;
     for (size_t i=function->firstInstruction;i<function->firstInstruction+function->instructionCount;++i) {
         const XL6_IrInstruction* instruction=&module->instructions[i];
         if (instruction->kind==XL6_IR_INSTR_STORAGE_ADDRESS && instruction->targetSymbol==receiver->targetSymbol)
@@ -137,7 +144,9 @@ bool xl6IrForeignReadLoop(const XL6_IrModule* module,const XL6_IrFunction* funct
                 const XL6_IrInstruction* load=xl6IrValueDefinition(module,module->operands[site->firstOperand],NULL);
                 if (!load || load->kind!=XL6_IR_INSTR_LOAD || load->targetSymbol!=receiver->targetSymbol) continue;
                 callBlock=true;
-            } else if (site->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
+            /* A failed conversion can publish a diagnostic to native user
+             * code, which can invalidate a watched child synchronously. */
+            } else if (child || site->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
                 site->runtimeOp!=XL6_IR_RUNTIME_NATIVE_SCALAR_CONVERT_CHECKED) continue;
         } else if (term->kind!=XL6_IR_INSTR_JUMP && term->kind!=XL6_IR_INSTR_BRANCH) continue;
         bool plain=true;

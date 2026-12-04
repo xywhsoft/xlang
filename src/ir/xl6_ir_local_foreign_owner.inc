@@ -128,9 +128,10 @@ static size_t xl6IrLocalForeignValue(const XL6_IrFunction* function,const size_t
 
 static bool xl6IrLocalForeignMethod(const XL6_IrModule* module,const XL6_IrInstruction* instruction)
 {
+    const XL6_IrCallTarget* target=xl6IrForeignDirectReceiver(module,instruction,false);
+    if (!target) return false;
     if (xl6IrForeignReadLoopTarget(module,instruction)) return true;
-    const XL6_IrCallTarget* target=xl6IrForeignDirectReceiver(module,instruction);
-    if (!target || target->returnType) return false;
+    if (target->returnType) return false;
     const XL6_IrNode* declaration=xl6IrNodeGet(module,target->declaration);
     if (!declaration || !xl6ForeignResultIntStatus(declaration->foreignCall.borrowedViewResult)) return false;
     XL6_ForeignCallFacts facts={0};

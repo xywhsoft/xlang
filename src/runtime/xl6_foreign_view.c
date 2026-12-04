@@ -205,9 +205,12 @@ static bool viewDescriptorValid(const XL6_ForeignViewDescriptorV1* d,bool root)
 {
     if (!d || d->size!=sizeof(*d) || d->abiTag!=XL6_FOREIGN_VIEW_V1_TAG ||
         !d->family || !*d->family || (!d->Destroy && (root || d->DestroyUnadopted)) || !!d->Watch!=!!d->Unwatch ||
-        (d->flags&~(XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY|XL6_FOREIGN_VIEW_RELIABLE_OWNED_WATCH|XL6_FOREIGN_VIEW_DESTROY_OWNS_NATIVE_SCOPE|XL6_FOREIGN_VIEW_DESTROY_REPORTS_FAILURE|XL6_FOREIGN_VIEW_CONTINUABLE_FINALIZE|XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF)) ||
+        (d->flags&~(XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY|XL6_FOREIGN_VIEW_RELIABLE_OWNED_WATCH|XL6_FOREIGN_VIEW_DESTROY_OWNS_NATIVE_SCOPE|XL6_FOREIGN_VIEW_DESTROY_REPORTS_FAILURE|XL6_FOREIGN_VIEW_CONTINUABLE_FINALIZE|XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF|XL6_FOREIGN_VIEW_RETAINABLE_READ_SCOPE)) ||
         (viewThreadNeutral(d) && (!root || d->flags!=XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF ||
           d->Watch || d->CallBegin || d->TraceRaw || d->Busy || d->RequestClose)) ||
+        ((d->flags&XL6_FOREIGN_VIEW_RETAINABLE_READ_SCOPE) && (!root ||
+          d->flags!=(XL6_FOREIGN_VIEW_RETAINABLE_READ_SCOPE|XL6_FOREIGN_VIEW_DEFER_ACTIVE_DESTROY) ||
+          d->Watch || d->TraceRaw || d->Busy || d->RequestClose)) ||
         ((d->flags&XL6_FOREIGN_VIEW_DESTROY_OWNS_NATIVE_SCOPE) && (!root || !d->Busy || !d->CallBegin)) ||
         ((d->flags&XL6_FOREIGN_VIEW_DESTROY_REPORTS_FAILURE) && !root) ||
         ((d->flags&XL6_FOREIGN_VIEW_CONTINUABLE_FINALIZE) &&
@@ -879,13 +882,14 @@ bool xl6ForeignViewCallEndV1(XL6_ForeignViewCallV1* scope)
     return viewPublish(xl6ErrorScopeEnd(&errors));
 }
 
-static bool viewReadLoopRoot(const XL6_ForeignViewCallV1* scope)
+static bool viewCanRetainReadCall(const XL6_ForeignViewCallV1* scope)
 {
     const XL6_ForeignView* root=scope->root;
-    return scope->view==root && root->thread && !root->nativeDomain &&
-        !root->descriptor.flags && !root->descriptor.CallBegin &&
-        !root->descriptor.CallEnd && !root->descriptor.Watch &&
-        !root->descriptor.RequestClose;
+    if (!root->thread || root->nativeDomain) return false;
+    if (scope->view==root)
+        return !root->descriptor.flags && !root->descriptor.CallBegin &&
+            !root->descriptor.CallEnd && !root->descriptor.Watch && !root->descriptor.RequestClose;
+    return (root->descriptor.flags&XL6_FOREIGN_VIEW_RETAINABLE_READ_SCOPE) && viewObservationOnly(scope->view);
 }
 
 bool xl6ForeignViewReadLoopPendingV2(void)
@@ -907,8 +911,11 @@ static xl6_error_result viewReadLoopFinish(XL6_ForeignViewCallV1* scope,xl6_erro
 
 xl6_error_result xl6ForeignViewReadLoopStepV1(XL6_ForeignViewCallV1* scope,xl6_error_scope* errors)
 {
-    if (scope->self && !errors->failed && !xrtGetError() &&
-        viewReadLoopRoot(scope) && !xl6ForeignViewReadLoopPendingV2())
+    /* Restoring an incoming diagnostic can run a handler at this boundary.
+     * Finish the pin first so the handler can invalidate it normally. */
+    if (scope->self && !errors->failed && !errors->previous_diagnostic && !xrtGetError() &&
+        viewCanRetainReadCall(scope) && (scope->view==scope->root ||
+        (scope->view->watched && scope->raw==scope->view->raw)) && !xl6ForeignViewReadLoopPendingV2())
         return xl6ErrorScopeEnd(errors);
 
     return viewReadLoopFinish(scope,errors);
@@ -928,11 +935,13 @@ xl6_error_result xl6ForeignViewReadLoopFinishV2(XL6_ForeignViewCallV1* scope,int
 void xl6ForeignViewReadLoopLeaveV1(XL6_ForeignViewCallV1* scope)
 {
     if (!scope->self) return;
-    if (scope->self!=scope || !viewReadLoopRoot(scope)) abort();
+    if (scope->self!=scope || !viewCanRetainReadCall(scope)) abort();
     /* The last call already polled both safe-point queues. Only the compiler's
      * own pin remains. Its external owner is live until after this edge. */
     XL6_ForeignView* root=scope->root;
-    viewEndPinnedCall(root,root,&scope->execution);
+    if (root->descriptor.CallEnd && (!xl6ForeignContextCallContainsV1(&scope->execution) ||
+        !root->descriptor.CallEnd(scope->nativeStorage))) abort();
+    viewEndPinnedCall(scope->view,root,&scope->execution);
     *scope=(XL6_ForeignViewCallV1){0};
 }
 

@@ -21,7 +21,7 @@ XL6_CODE_LEASE_API void xl6ForeignViewDropValueV1(XL6_ForeignView*);
 XL6_CODE_LEASE_API bool xl6ForeignViewEqualValueV1(XL6_ForeignView*,XL6_ForeignView*);
 
 /* A compiler-verified, synchronous read-only loop may keep its admitted
- * root pinned across plain instructions. Each call still commits its own
+ * view pinned across plain instructions. Each call still commits its own
  * error scope. Work visible at its safe point ends the pin first. */
 XL6_CODE_LEASE_API xl6_error_result xl6ForeignViewReadLoopStepV1(XL6_ForeignViewCallV1*,xl6_error_scope*);
 XL6_CODE_LEASE_API void xl6ForeignViewReadLoopLeaveV1(XL6_ForeignViewCallV1*);

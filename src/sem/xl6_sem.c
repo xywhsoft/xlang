@@ -22136,8 +22136,9 @@ static int xl6SemCheckForeignFunctionDeclaration(XL6_SemContext* ctx, XL6_AstNod
         if(xl6ForeignValueOutputIsStatusLeaf(facts.valueOutput) || xl6ForeignValueOutputIsStatusRead(facts.valueOutput)){
             XL6_ForeignClassDecl leafOwner={0};
             if(facts.outputIndexPlusOne!=count+2 || !ownerClass || xl6ForeignClassRead(ownerClass,&leafOwner,NULL)!=1 ||
-                leafOwner.lifetime!=XL6_FOREIGN_LIFETIME_OWNED){
-                xl6SemErrorNode(ctx,node,"checked read or leaf C output requires an owned native receiver and a trailing result slot");return 0;
+                (leafOwner.lifetime!=XL6_FOREIGN_LIFETIME_OWNED &&
+                 !(leafOwner.lifetime==XL6_FOREIGN_LIFETIME_OWNER && xl6ForeignValueOutputIsStatusLeaf(facts.valueOutput)))){
+                xl6SemErrorNode(ctx,node,"checked read C output needs an owned receiver; leaf C output also accepts an owner-bound receiver. Both need a trailing result slot");return 0;
             }
         }
         if(xl6ForeignValueOutputIsOwned(facts.valueOutput)){

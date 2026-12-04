@@ -48,7 +48,8 @@ static int xl6IrCgenForeignViewsBegin(XL6_Output* out,const XL6_IrModule* module
                 (unsigned long)p,(unsigned long)p,errors);
             continue;
         }
-        if(root->foreignScope)xl6OutputPrintf(out,"    %s native_scope_%lu = {0};\n",root->foreignScope,(unsigned long)p);
+        if(root->foreignScope && mode!=XL6_CGEN_VIEW_READ_LOOP)
+            xl6OutputPrintf(out,"    %s native_scope_%lu = {0};\n",root->foreignScope,(unsigned long)p);
         xl6OutputPuts("    if (native_views_ok",out);
         if(type->kind==XL6_IR_TYPE_NULLABLE){
             xl6OutputPuts(" && ",out);xl6IrCgenForeignViewArgument(out,values,p,receiver);xl6OutputPuts(" != NULL",out);
@@ -57,7 +58,10 @@ static int xl6IrCgenForeignViewsBegin(XL6_Output* out,const XL6_IrModule* module
             ") { if (!xl6ForeignViewCallBeginV1(",out);
         xl6IrCgenForeignViewArgument(out,values,p,receiver);
         xl6OutputPrintf(out,", &native_view_%lu, ",(unsigned long)p);
-        if(root->foreignScope)xl6OutputPrintf(out,"&native_scope_%lu, sizeof(native_scope_%lu)",(unsigned long)p,(unsigned long)p);
+        if(root->foreignScope && mode==XL6_CGEN_VIEW_READ_LOOP)
+            xl6OutputPrintf(out,"(native_read_scope_%s = (%s){0}, &native_read_scope_%s), sizeof(native_read_scope_%s)",
+                errors,root->foreignScope,errors,errors);
+        else if(root->foreignScope)xl6OutputPrintf(out,"&native_scope_%lu, sizeof(native_scope_%lu)",(unsigned long)p,(unsigned long)p);
         else xl6OutputPuts("NULL, 0",out);
         xl6OutputPrintf(out,")) { native_views_ok = false; xl6ErrorScopeCaptureFailure(&%s); } }\n",errors);
         /* With NULL storage, CallBegin rejects any descriptor with an entry

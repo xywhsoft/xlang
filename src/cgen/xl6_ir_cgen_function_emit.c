@@ -778,7 +778,20 @@ static int xl6IrCgenEmitFunction(
             }
         }
     }
-    if (readBlocks) xl6OutputPuts("    XL6_ForeignViewCallV1 native_view_0 = {0};\n",out);
+    if (readBlocks) {
+        xl6OutputPuts("    XL6_ForeignViewCallV1 native_view_0 = {0};\n",out);
+        /* The first read reached in a region supplies the typed native scope.
+         * Its storage stays valid through every exit from that region. */
+        for (size_t b=0;b<function->blockCount;++b) {
+            if (!(readBlocks[b]&XL6_CGEN_READ_CALL)) continue;
+            const XL6_IrBlock* block=&module->blocks[function->firstBlock+b];
+            size_t callIndex=block->firstInstruction+block->instructionCount-2;
+            const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,module->instructions[callIndex].targetSymbol);
+            const XL6_IrType* root=xl6IrForeignRootType(module,target->parameterTypes[0]);
+            if (root->foreignScope)
+                xl6OutputPrintf(out,"    %s native_read_scope_fs%lu;\n",root->foreignScope,(unsigned long)callIndex);
+        }
+    }
     if (readBlocks || needsQueues) xl6OutputPuts("    XL6_ForeignReadLoopQueuesV1 native_read_queues = {0};\n",out);
     int ok=1;
     xl6OutputPrintf(out, "    goto b%u;\n", (unsigned int)function->entryBlock);

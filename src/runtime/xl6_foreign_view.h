@@ -98,6 +98,16 @@ typedef struct XL6_ForeignViewDescriptorV1 {
  * Destroy and optional DestroyUnadopted must not invoke user code or require
  * the creating thread. Individual call/result tokens remain thread-local. */
 #define XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF UINT64_C(32)
+/* A creator-thread document scope may span a compiler-proven region of
+ * status-only reads of one watched, parent-owned child. CallBegin and CallEnd
+ * only prepare and clear their own scope storage. Both leave the diagnostic
+ * slot unchanged and neither can enter user code or alter native lifetime or
+ * externally visible state. Closing valid admitted storage always succeeds.
+ * The caller may keep the scope across reads up to the next pending safe
+ * point. Native invalidation and failure publication for this resource run
+ * synchronously on the creator thread. The watcher and the active pin still
+ * govern destruction. */
+#define XL6_FOREIGN_VIEW_RETAINABLE_READ_SCOPE UINT64_C(64)
 
 /* Stable compiler-owned storage; never copy a live call or callback scope.
  * nativeStorage is a separately typed C record emitted from the declaration,
