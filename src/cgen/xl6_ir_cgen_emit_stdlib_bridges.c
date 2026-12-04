@@ -12,6 +12,8 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
         xl6IrCgenEmitRandomRuntime(out, needs->randomBridgeOperations);
     if (needs->needsLocalDateTime)
         xl6OutputPuts("extern void xl6DateTimeDestroyV1(void*);\n", out);
+    if (needs->needsLocalRegex)
+        xl6OutputPuts("extern void xl6RegexDestroyV1(void*);\n", out);
     if (needs->needsLocalReader)
         xl6OutputPuts("extern void xl6_xrt_io_reader_destroy(void*);\n", out);
     if (needs->needsLocalWriter)

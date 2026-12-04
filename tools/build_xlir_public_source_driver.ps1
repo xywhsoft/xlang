@@ -644,6 +644,7 @@ $sources = @('src/api/xl_api.c','src/api/xl_api_symbols.c','src/api/xl_api_path.
     'src/runtime/xl6_encoding.c','src/runtime/xl6_encoding_span.c','src/runtime/xl6_encoding_meta.c',
     'src/runtime/xl6_encoding_detect.c','src/runtime/xl6_encoding_detect_value.c',
     'src/runtime/xl6_regex_core.c','src/runtime/xl6_regex_match.c',
+    'src/runtime/xl6_regex_test.c','src/runtime/xl6_ownership_policy_regex_core.c',
     'src/runtime/xl6_regex_iterator.c','src/runtime/xl6_regex_replace.c','src/runtime/xl6_regex_replace_buffer.c',
     'src/runtime/xl6_regex_split.c','src/runtime/xl6_regex_set.c',
     'src/runtime/xl6_regex_replace_func.c','src/runtime/xl6_regex_replace_func_buffer.c',

@@ -1,0 +1,19 @@
+func matches(string expression, string text) as bool
+    auto compiled = regex.compile(expression)
+    return compiled.test(text, true)
+end
+
+func redact(string text) as string
+    auto expression = Regex("(?<word>[a-z]+)")
+    assert expression.captureCount == 2
+    assert expression.captureName(1) == "word"
+    assert expression.captureIndex("word") == 1
+    assert expression.pattern == "(?<word>[a-z]+)"
+    return expression.replace(text, "X", limit = 1)
+end
+
+assert matches("[a-z]+", "sample")
+assert not matches("[a-z]+", "sample!")
+assert Regex("a+b").test("xxaabyy")
+assert Regex("a+").test("aa!", size = 2, full = true)
+assert redact("abc def") == "X def"

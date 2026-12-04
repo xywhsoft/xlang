@@ -41,7 +41,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
         call->native->parameterCount);
     if (!result) return 0;
     const XL6_IrType* resultInfo = xl6IrTypeGet(&ctx->module->types, resultType);
-    if (op == XL6_IR_RUNTIME_LOCAL_DATETIME_READ && call->native->errorAbi == XL6_IR_ERROR_ABI_NO_RAISE) {
+    if (op == XL6_IR_RUNTIME_LOCAL_LEAF_READ && call->native->errorAbi == XL6_IR_ERROR_ABI_NO_RAISE) {
         /* The immutable getter has no thread-error outcome to observe. */
     } else if (resultInfo && (resultInfo->cAbi == XL6_IR_C_ABI_MANAGED_BYTES ||
                              resultInfo->cAbi == XL6_IR_C_ABI_MANAGED_STRING)) {
@@ -62,7 +62,7 @@ static int xl6IrLowerLocalStreamDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeI
     if (!xl6IrLocalStreamCallGet(ctx->module, init, &call)) return 0;
     XL6_IrTypeId type = xl6IrTypeInternLocalStream(ctx->module, call.ownerKind);
     if (!type || !xl6IrLowerRegisterStorage(ctx, XL6_IR_STORAGE_LOCAL, node->symbol, type, id, function->declaration)) {
-        xl6IrLowerDiag(ctx, id, "XLIR cannot register local file stream storage");
+        xl6IrLowerDiag(ctx, id, "XLIR cannot register local native owner storage");
         return 1;
     }
     for (size_t i = 0; i < ctx->module->cleanupActionCount; ++i) {
@@ -71,10 +71,10 @@ static int xl6IrLowerLocalStreamDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeI
             action->type = type;
     }
     XL6_IrValueId value = xl6IrLowerLocalStreamCall(ctx, init, xl6IrNodeGet(ctx->module, init), &call, NULL,
-        type, call.ownerKind == XL6_IR_TYPE_LOCAL_DATETIME ? XL6_IR_RUNTIME_LOCAL_DATETIME_CREATE :
+        type, xl6IrLocalOwnerIsLeaf(call.ownerKind) ? XL6_IR_RUNTIME_LOCAL_LEAF_CREATE :
             XL6_IR_RUNTIME_LOCAL_STREAM_OPEN, 0);
     if (!value || !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, type, node->symbol, &value, 1, NULL))
-        xl6IrLowerDiag(ctx, id, "XLIR cannot initialize local file stream storage");
+        xl6IrLowerDiag(ctx, id, "XLIR cannot initialize local native owner storage");
     return 1;
 }
 
@@ -141,13 +141,13 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
         ? xl6IrStorageGet(ctx->module, receiver->targetSymbol) : NULL;
     const XL6_IrType* type = storage ? xl6IrTypeGet(&ctx->module->types, storage->type) : NULL;
     bool named = type && (type->kind == XL6_IR_TYPE_LOCAL_WRITER ||
-        type->kind == XL6_IR_TYPE_LOCAL_READER || type->kind == XL6_IR_TYPE_LOCAL_DATETIME);
+        type->kind == XL6_IR_TYPE_LOCAL_READER || xl6IrLocalOwnerIsLeaf(type->kind));
     XL6_IrLocalStreamCall call;
     XL6_IrLocalStreamCall factory;
     if (!named) {
         if (!receiver || receiver->kind != XL6_IR_NODE_CALL ||
             !xl6IrLocalStreamCallGet(ctx->module, site->receiver, &factory) ||
-            factory.ownerKind != XL6_IR_TYPE_LOCAL_DATETIME || factory.site->receiver) return 0;
+            !xl6IrLocalOwnerIsLeaf(factory.ownerKind) || factory.site->receiver) return 0;
         const XL6_IrFunction* function = &ctx->module->functions[ctx->functionIndex];
         const XL6_IrNode* decl = xl6IrNodeGet(ctx->module, function->declaration);
         if (function->kind != XL6_IR_FUNCTION_MODULE_INIT &&
@@ -155,7 +155,7 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
              (decl->flags & XL6_AST_FLAG_ASYNC))) return 0;
     }
     if (!xl6IrLocalStreamCallGet(ctx->module, id, &call) || call.site != site ||
-        (!named && call.ownerKind != XL6_IR_TYPE_LOCAL_DATETIME)) {
+        (!named && call.ownerKind != factory.ownerKind)) {
         if (!named) return 0;
         xl6IrLowerDiag(ctx, id, "XLIR private native method has no exact target");
         return 1;
@@ -163,17 +163,17 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
     size_t evaluation = ctx->evaluationOwnerCount;
     XL6_IrValueId value = 0;
     if (!named) {
-        XL6_IrTypeId nativeType = xl6IrTypeInternLocalStream(ctx->module, XL6_IR_TYPE_LOCAL_DATETIME);
+        XL6_IrTypeId nativeType = xl6IrTypeInternLocalStream(ctx->module, factory.ownerKind);
         if (nativeType) value = xl6IrLowerLocalStreamCall(ctx, site->receiver, receiver, &factory, NULL,
-            nativeType, XL6_IR_RUNTIME_LOCAL_DATETIME_CREATE, 0);
+            nativeType, XL6_IR_RUNTIME_LOCAL_LEAF_CREATE, 0);
         if (value) value = xl6IrLowerProtectOwnedBorrow(ctx, site->receiver, value);
         if (!value) {
-            xl6IrLowerDiag(ctx, id, "XLIR cannot keep the native DateTime receiver alive");
+            xl6IrLowerDiag(ctx, id, "XLIR cannot keep the native receiver alive");
             return 1;
         }
     }
-    XL6_IrRuntimeOp op = call.ownerKind == XL6_IR_TYPE_LOCAL_DATETIME
-        ? XL6_IR_RUNTIME_LOCAL_DATETIME_READ : XL6_IR_RUNTIME_LOCAL_STREAM_CALL;
+    XL6_IrRuntimeOp op = xl6IrLocalOwnerIsLeaf(call.ownerKind)
+        ? XL6_IR_RUNTIME_LOCAL_LEAF_READ : XL6_IR_RUNTIME_LOCAL_STREAM_CALL;
     *result = xl6IrLowerLocalStreamCall(ctx, id, node, &call, named ? storage : NULL,
         call.native->returnType, op, value);
     if (!*result || !xl6IrLowerCompleteEvaluationBorrows(ctx, id, evaluation, result))

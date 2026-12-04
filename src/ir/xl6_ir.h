@@ -71,7 +71,8 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_NATIVE_SEQUENCE_READ,
     XL6_IR_TYPE_LOCAL_WRITER,
     XL6_IR_TYPE_LOCAL_READER,
-    XL6_IR_TYPE_LOCAL_DATETIME
+    XL6_IR_TYPE_LOCAL_DATETIME,
+    XL6_IR_TYPE_LOCAL_REGEX
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -507,7 +508,8 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_TEXT_PIECES_READ_PTR,
     XL6_IR_C_ABI_LOCAL_WRITER_PTR,
     XL6_IR_C_ABI_LOCAL_READER_PTR,
-    XL6_IR_C_ABI_LOCAL_DATETIME_PTR
+    XL6_IR_C_ABI_LOCAL_DATETIME_PTR,
+    XL6_IR_C_ABI_LOCAL_REGEX_PTR
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -2360,8 +2362,8 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_LOCAL_STREAM_OPEN,
     XL6_IR_RUNTIME_LOCAL_STREAM_CALL,
     XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN,
-    XL6_IR_RUNTIME_LOCAL_DATETIME_CREATE,
-    XL6_IR_RUNTIME_LOCAL_DATETIME_READ,
+    XL6_IR_RUNTIME_LOCAL_LEAF_CREATE,
+    XL6_IR_RUNTIME_LOCAL_LEAF_READ,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8386,14 +8388,19 @@ static inline int xl6IrRuntimeOpIsLocalStream(XL6_IrRuntimeOp op)
 {
     return op >= XL6_IR_RUNTIME_LOCAL_STREAM_OPEN && op <= XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN;
 }
+static inline bool xl6IrLocalOwnerIsLeaf(XL6_IrTypeKind kind)
+{
+    return kind == XL6_IR_TYPE_LOCAL_DATETIME || kind == XL6_IR_TYPE_LOCAL_REGEX;
+}
+
 static inline int xl6IrRuntimeOpIsLocalOwner(XL6_IrRuntimeOp op)
 {
-    return xl6IrRuntimeOpIsLocalStream(op) || op == XL6_IR_RUNTIME_LOCAL_DATETIME_CREATE ||
-        op == XL6_IR_RUNTIME_LOCAL_DATETIME_READ;
+    return xl6IrRuntimeOpIsLocalStream(op) || op == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE ||
+        op == XL6_IR_RUNTIME_LOCAL_LEAF_READ;
 }
 static inline int xl6IrRuntimeOpIsLocalOwnerCreate(XL6_IrRuntimeOp op)
 {
-    return op == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN || op == XL6_IR_RUNTIME_LOCAL_DATETIME_CREATE;
+    return op == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN || op == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE;
 }
 const char* xl6IrLocalStreamReadSpanSymbol(const XL6_IrLocalStreamCall*);
 int xl6IrLocalStreamCallGet(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);

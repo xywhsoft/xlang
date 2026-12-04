@@ -31,12 +31,6 @@ void* xl6RegexMatchCreateV1(void* regex, xstrview text, int64_t mode, int64_t st
     }
     xrtRegexMatcherFree(matcher); xrtValueRelease(input); return snapshot;
 }
-bool xl6RegexTestV1(void* regex, xstrview text, bool full, int64_t size)
-{
-    if (!xl6RegexInput(regex, &text, 0, size)) return false;
-    xregexresult result = full ? xrtRegexFullTest(regex, text) : xrtRegexTest(regex, text);
-    return result == XREGEX_MATCH;
-}
 bool xl6RegexMatchMatchedV1(void* handle)
 {
     const XL6_RegexSnapshot* s = xl6RegexSnapshotCheck(handle);

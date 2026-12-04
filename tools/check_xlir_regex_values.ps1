@@ -47,8 +47,8 @@ try {
         $undeclared=@()
     }
     $nativeGroups=[ordered]@{
-        native=@('src/runtime/xl6_regex_core.c','src/runtime/xl6_regex_match.c')
-        extended=@('src/runtime/xl6_regex_core.c','src/runtime/xl6_regex_match.c','src/runtime/xl6_regex_iterator.c',
+        native=@('src/runtime/xl6_regex_core.c','src/runtime/xl6_regex_match.c','src/runtime/xl6_regex_test.c')
+        extended=@('src/runtime/xl6_regex_core.c','src/runtime/xl6_regex_match.c','src/runtime/xl6_regex_test.c','src/runtime/xl6_regex_iterator.c',
             'src/runtime/xl6_regex_replace.c','src/runtime/xl6_regex_replace_buffer.c','src/runtime/xl6_regex_split.c',
             'src/runtime/xl6_regex_set.c','src/runtime/xl6_array_input.c','src/runtime/xl6_sequence.c')
         pattern=@('src/runtime/xl6_pattern_core.c','src/runtime/xl6_pattern_options.c','src/runtime/xl6_pattern_match.c')

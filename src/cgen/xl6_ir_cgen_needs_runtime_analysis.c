@@ -31,6 +31,8 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                     "Local stream operation has no exact native ABI");
             if (call.ownerKind == XL6_IR_TYPE_LOCAL_DATETIME) {
                 needs->needsLocalDateTime = 1;
+            } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_REGEX) {
+                needs->needsLocalRegex = 1;
             } else {
                 if (call.ownerKind == XL6_IR_TYPE_LOCAL_READER) needs->needsLocalReader = 1;
                 else needs->needsLocalWriter = 1;

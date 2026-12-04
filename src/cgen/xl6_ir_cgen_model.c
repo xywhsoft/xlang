@@ -97,6 +97,7 @@ static const char* xl6IrCgenType(const XL6_IrModule* module, XL6_IrTypeId type)
     case XL6_IR_C_ABI_TEXT_PIECES_READ_PTR:return "XL6_TextLoopCursor*";
     case XL6_IR_C_ABI_LOCAL_READER_PTR:
     case XL6_IR_C_ABI_LOCAL_DATETIME_PTR:
+    case XL6_IR_C_ABI_LOCAL_REGEX_PTR:
     case XL6_IR_C_ABI_LOCAL_WRITER_PTR: return "void*";
     case XL6_IR_C_ABI_RUNTIME_VALUE_ITERATOR_PTR:
         return "xlir_xvalue_iterator*";

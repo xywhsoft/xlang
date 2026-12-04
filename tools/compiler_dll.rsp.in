@@ -1096,6 +1096,8 @@ src\runtime\xl6_dict_import_chain.c
     src\runtime\xl6_encoding_detect_value.c
     src\runtime\xl6_regex_core.c
     src\runtime\xl6_regex_match.c
+    src\runtime\xl6_regex_test.c
+    src\runtime\xl6_ownership_policy_regex_core.c
     src\runtime\xl6_regex_iterator.c
     src\runtime\xl6_regex_replace.c
     src\runtime\xl6_regex_replace_buffer.c

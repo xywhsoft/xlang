@@ -493,6 +493,7 @@ $process=Start-Process @start
                 }elseif($case-in@('stdlib_regex_core_only','stdlib_regex_match','stdlib_regex_errors')){
                     $selectionMatches='src/runtime/xl6_regex_core.c'-in$selectedSources-and
                         (('src/runtime/xl6_regex_match.c'-in$selectedSources)-eq($case-ne'stdlib_regex_core_only'))-and
+                        (('src/runtime/xl6_regex_test.c'-in$selectedSources)-eq($case-eq'stdlib_regex_match'))-and
                         'XRT_MODULE_REGEX_CORE'-in$plan.NativeModules-and
                         (('XRT_MODULE_REGEX_MATCH'-in$plan.NativeModules)-eq($case-ne'stdlib_regex_core_only'))-and
                         !@($selectedSources|Where-Object {$_-match 'xl6_number_|xl6_text_|xl6_html\.|xl6_unicode\.|xl6_encoding'}).Count-and

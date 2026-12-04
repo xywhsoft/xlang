@@ -106,14 +106,14 @@ close_sources() {
     run "$name.sources" python3 -c 'import json,sys; r=json.load(open(sys.argv[1],encoding="utf-8")); s=r["Sources"]; assert s and len(s)==len(set(s)); print("\n".join(s))' "$OUT/$name.closure.log"
 }
 if [[ "$GROUP" = all ]]; then
-close_sources native src/runtime/xl6_regex_core.c src/runtime/xl6_regex_match.c
+close_sources native src/runtime/xl6_regex_core.c src/runtime/xl6_regex_match.c src/runtime/xl6_regex_test.c
 mapfile -t native_sources <"$OUT/native.sources.log"
 run native-build "$CC" "${strict[@]}" "${sanitize[@]}" test/cases/xlir_regex_host.c \
     test/support/regex_native.c "${native_sources[@]}" \
     -pthread -ldl -lm -o "$OUT/native"
 run native "$OUT/native"
 grep -q '68 actual failures, 5 first no-hit completions' "$OUT/native.log"
-close_sources extended src/runtime/xl6_regex_core.c src/runtime/xl6_regex_match.c src/runtime/xl6_regex_iterator.c \
+close_sources extended src/runtime/xl6_regex_core.c src/runtime/xl6_regex_match.c src/runtime/xl6_regex_test.c src/runtime/xl6_regex_iterator.c \
     src/runtime/xl6_regex_replace.c src/runtime/xl6_regex_replace_buffer.c src/runtime/xl6_regex_split.c src/runtime/xl6_regex_set.c src/runtime/xl6_array_input.c src/runtime/xl6_sequence.c
 mapfile -t extended_sources <"$OUT/extended.sources.log"
 run extended-native-build "$CC" "${strict[@]}" "${sanitize[@]}" test/cases/xlir_regex_extended_host.c \
@@ -193,7 +193,7 @@ if name.startswith("stdlib_pattern_"):
     assert not any("src/runtime/xl6_regex_" in s for s in p["Sources"])
     assert "XRT_MODULE_PATTERN" in p["NativeModules"] and "XRT_MODULE_REGEX_CORE" not in p["NativeModules"] and "XRT_MODULE_BUFFER" not in p["NativeModules"]
 else:
-    expected={"stdlib_regex_core_only":["core"],"stdlib_regex_match":["core","match"],"stdlib_regex_errors":["core","match"],"stdlib_regex_iterators":["core","match","iterator"],"stdlib_regex_replace_only":["core","replace"],"stdlib_regex_replace_buffer":["core","replace_buffer"],"stdlib_regex_replace_buffer_errors":["core","replace_buffer"],"stdlib_regex_split_only":["core","split"],"stdlib_regex_set_only":["core","set"],"stdlib_regex_extended_errors":["core","match","iterator","replace","split","set"],"stdlib_regex_byte_boundaries":["core","match","replace","split"],"stdlib_regex_replace_func":["core","match","replace_func"],"stdlib_regex_replace_func_buffer":["core","match","replace_func","replace_func_buffer"],"stdlib_regex_replace_func_errors":["core","match","replace_func","replace_func_buffer"],"stdlib_regex_error_metadata":["core","set"]}[name]; assert sorted(s for s in p["Sources"] if "src/runtime/xl6_regex_" in s)==sorted("src/runtime/xl6_regex_"+s+".c" for s in expected); assert "XRT_MODULE_REGEX_CORE" in p["NativeModules"]; assert ("XRT_MODULE_BUFFER" in p["NativeModules"])==(name in ("stdlib_regex_replace_buffer","stdlib_regex_replace_buffer_errors","stdlib_regex_replace_func_buffer","stdlib_regex_replace_func_errors")); assert "XRT_MODULE_PATTERN" not in p["NativeModules"]' \
+    expected={"stdlib_regex_core_only":["core"],"stdlib_regex_match":["core","match","test"],"stdlib_regex_errors":["core","match"],"stdlib_regex_iterators":["core","match","iterator"],"stdlib_regex_replace_only":["core","replace"],"stdlib_regex_replace_buffer":["core","replace_buffer"],"stdlib_regex_replace_buffer_errors":["core","replace_buffer"],"stdlib_regex_split_only":["core","split"],"stdlib_regex_set_only":["core","set"],"stdlib_regex_extended_errors":["core","match","iterator","replace","split","set"],"stdlib_regex_byte_boundaries":["core","match","replace","split"],"stdlib_regex_replace_func":["core","match","replace_func"],"stdlib_regex_replace_func_buffer":["core","match","replace_func","replace_func_buffer"],"stdlib_regex_replace_func_errors":["core","match","replace_func","replace_func_buffer"],"stdlib_regex_error_metadata":["core","set"]}[name]; assert sorted(s for s in p["Sources"] if "src/runtime/xl6_regex_" in s)==sorted("src/runtime/xl6_regex_"+s+".c" for s in expected); assert "XRT_MODULE_REGEX_CORE" in p["NativeModules"]; assert ("XRT_MODULE_BUFFER" in p["NativeModules"])==(name in ("stdlib_regex_replace_buffer","stdlib_regex_replace_buffer_errors","stdlib_regex_replace_func_buffer","stdlib_regex_replace_func_errors")); assert "XRT_MODULE_PATTERN" not in p["NativeModules"]' \
         "$OUT/$fixture.native-plan.log" "$fixture"
 done
 for fixture in "${negative[@]}"; do

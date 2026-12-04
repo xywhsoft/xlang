@@ -44,6 +44,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "regex_native_local"
+        Source = "test\cases\stdlib_regex_local_trim.xl"
+        Required = @("XRT_MODULE_REGEX_CORE", "XRT_MODULE_REGEX_MATCH", "XRT_MODULE_REGEX_REPLACE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_REGEX_SET", "XRT_MODULE_REGEX_SPLIT")
+        RequiredGeneratedC = @("xl6RegexCreateV1(", "xl6RegexTestV1(", "xl6RegexReplaceV1(", "xl6RegexDestroyV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6RegexHandlePolicyV1Get(", "xl6RegexMatchCreateV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "process_exec"
         Source = "test\cases\xlir_process_exec_bridge.xl"
         Required = @("XRT_MODULE_PROCESS_RUN")

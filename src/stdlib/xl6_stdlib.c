@@ -1715,7 +1715,8 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
         } else if (declaration->kind == XL6_AST_CLASS &&
             (xl6StdlibTextEquals(declaration->text, "IoWriter") ||
              xl6StdlibTextEquals(declaration->text, "IoReader") ||
-             xl6StdlibTextEquals(declaration->text, "DateTime"))) {
+             xl6StdlibTextEquals(declaration->text, "DateTime") ||
+             xl6StdlibTextEquals(declaration->text, "Regex"))) {
             declaration->flags |= XL6_AST_FLAG_STDLIB_LOCAL_OWNER;
         } else if (declaration->kind == XL6_AST_FUNC && declaration->childCount) {
             const char* name = declaration->children[0]->text;
@@ -1725,7 +1726,7 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
                 declaration->flags |= XL6_AST_FLAG_STDLIB_TEXT_ITERATOR;
             if (xl6StdlibTextEquals(name, "__xl_std_io_openWriter") || xl6StdlibTextEquals(name, "__xl_std_io_openReader") ||
                 xl6StdlibTextEquals(name, "__xl_std_time_split") || xl6StdlibTextEquals(name, "__xl_std_time_local") ||
-                xl6StdlibTextEquals(name, "__xl_std_time_parse_fields"))
+                xl6StdlibTextEquals(name, "__xl_std_time_parse_fields") || xl6StdlibTextEquals(name, "__xl_std_regex_compile"))
                 declaration->flags |= XL6_AST_FLAG_STDLIB_LOCAL_OWNER;
         }
     }
