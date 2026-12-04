@@ -428,6 +428,8 @@ $sources = @('src/api/xl_api.c','src/api/xl_api_symbols.c','src/api/xl_api_path.
     'src/runtime/xl6_io_reader_policy.c',
     'src/runtime/xl6_io_reader_data.c',
     'src/runtime/xl6_io_reader_all.c',
+    'src/runtime/xl6_io_reader_span.c',
+    'src/runtime/xl6_io_reader_all_span.c',
     'src/runtime/xl6_io_reader_into.c',
     'src/runtime/xl6_io_reader_position.c',
     'src/runtime/xl6_io_writer.c',

@@ -856,11 +856,12 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
     for (size_t i=0;i<module->instructionCount;++i) {
         if (!xl6IrCgenInstructionIsReachable(module,i)) continue;
         const XL6_IrInstruction* instruction=&module->instructions[i];
-        if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN ||
-            instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_CALL) {
+        if (xl6IrRuntimeOpIsLocalStream(instruction->runtimeOp)) {
             XL6_IrLocalStreamCall call;
-            if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call) ||
-                !visitor(context, call.native->cName)) return 0;
+            if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;
+            const char* symbol = instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN ?
+                xl6IrLocalStreamReadSpanSymbol(&call) : call.native->cName;
+            if (!visitor(context, symbol)) return 0;
         }
         if (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_COUNT) {
             const char* symbol = xl6IrCgenTextPiecesCountSymbol(xl6IrTextPiecesInstructionMode(module, instruction));

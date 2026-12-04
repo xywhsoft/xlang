@@ -3,6 +3,25 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
 {
     XL6_IrLocalStreamCall call;
     if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) {
+        unsigned result = instruction->result;
+        const char* symbol = xl6IrLocalStreamReadSpanSymbol(&call);
+        bool all = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_ALL;
+        bool exact = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_EXACT;
+        xl6OutputPrintf(out,
+            "    bool projection_ok_%u;\n"
+            "    { extern bool %s(void*, int64_t, %sxbytesview*);\n"
+            "      xbytesview span;\n"
+            "      projection_ok_%u = %s(v%u, v%u, %s&span);\n"
+            "      if (projection_ok_%u && xrtGetError() != NULL) {\n"
+            "          xrtFree((void*)span.Data); span = (xbytesview){0}; projection_ok_%u = false;\n"
+            "      }\n"
+            "      v%u = (XL6_COwnedV1){(void*)span.Data, span.Size, NULL};\n"
+            "    }\n", result, symbol, all ? "" : "bool, ", result, symbol,
+            module->operands[instruction->firstOperand], module->operands[instruction->firstOperand + 1],
+            all ? "" : exact ? "true, " : "false, ", result, result, result);
+        return 1;
+    }
     const bool open = instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN;
     const char* resultType = xl6IrCgenType(module, instruction->type);
     if (!resultType) return 0;

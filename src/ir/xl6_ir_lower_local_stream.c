@@ -1,6 +1,7 @@
 static XL6_IrValueId xl6IrLowerLocalStreamCall(
     XL6_IrLowerContext* ctx, XL6_IrNodeId origin, const XL6_IrNode* node,
-    const XL6_IrLocalStreamCall* call, const XL6_IrStorage* storage, XL6_IrTypeId resultType)
+    const XL6_IrLocalStreamCall* call, const XL6_IrStorage* storage,
+    XL6_IrTypeId resultType, XL6_IrRuntimeOp op)
 {
     XL6_IrValueId operands[3] = {0};
     XL6_IrCallArgument bindings[2];
@@ -31,9 +32,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
         if (!operands[parameter] || (temporary && !xl6IrLowerProtectEvaluationStorage(ctx, binding->expression,
                 temporary, operands[parameter], 0, 0))) return 0;
     }
-    XL6_IrValueId result = xl6IrLowerEmitRuntimeCall(ctx, origin, resultType,
-        storage ? XL6_IR_RUNTIME_LOCAL_STREAM_CALL : XL6_IR_RUNTIME_LOCAL_STREAM_OPEN,
-        operands, offset + count);
+    XL6_IrValueId result = xl6IrLowerEmitRuntimeCall(ctx, origin, resultType, op, operands, offset + count);
     if (!result) return 0;
     const XL6_IrType* resultInfo = xl6IrTypeGet(&ctx->module->types, resultType);
     if (resultInfo && resultInfo->cAbi == XL6_IR_C_ABI_MANAGED_BYTES) {
@@ -64,9 +63,25 @@ static int xl6IrLowerLocalStreamDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeI
         if (action->kind == XL6_IR_CLEANUP_RELEASE && action->targetSymbol == node->symbol)
             action->type = type;
     }
-    XL6_IrValueId value = xl6IrLowerLocalStreamCall(ctx, init, xl6IrNodeGet(ctx->module, init), &call, NULL, type);
+    XL6_IrValueId value = xl6IrLowerLocalStreamCall(ctx, init, xl6IrNodeGet(ctx->module, init), &call, NULL,
+        type, XL6_IR_RUNTIME_LOCAL_STREAM_OPEN);
     if (!value || !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, type, node->symbol, &value, 1, NULL))
         xl6IrLowerDiag(ctx, id, "XLIR cannot initialize local file stream storage");
+    return 1;
+}
+
+static int xl6IrLowerLocalStreamReadSpan(XL6_IrLowerContext* ctx, XL6_IrNodeId origin, XL6_IrValueId* result)
+{
+    XL6_IrLocalStreamCall call;
+    if (!xl6IrLocalStreamCallGet(ctx->module, origin, &call) || !xl6IrLocalStreamReadSpanSymbol(&call)) return 0;
+    const XL6_IrNode* receiver = xl6IrNodeGet(ctx->module, call.site->receiver);
+    const XL6_IrStorage* storage = receiver ? xl6IrStorageGet(ctx->module, receiver->targetSymbol) : NULL;
+    const XL6_IrType* type = storage ? xl6IrTypeGet(&ctx->module->types, storage->type) : NULL;
+    if (!type || type->kind != XL6_IR_TYPE_LOCAL_READER) return 0;
+    XL6_IrTypeId bytes = xl6IrTypeInternCOwnedBytes(ctx->module);
+    *result = bytes ? xl6IrLowerLocalStreamCall(ctx, origin, xl6IrNodeGet(ctx->module, origin),
+        &call, storage, bytes, XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) : XL6_IR_VALUE_INVALID;
+    if (!*result) xl6IrLowerDiag(ctx, origin, "XLIR cannot lower local file reader byte span");
     return 1;
 }
 
@@ -82,7 +97,8 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
         xl6IrLowerDiag(ctx, id, "XLIR local file stream method has no exact native target");
         return 1;
     }
-    *result = xl6IrLowerLocalStreamCall(ctx, id, node, &call, storage, call.native->returnType);
+    *result = xl6IrLowerLocalStreamCall(ctx, id, node, &call, storage,
+        call.native->returnType, XL6_IR_RUNTIME_LOCAL_STREAM_CALL);
     if (!*result) xl6IrLowerDiag(ctx, id, "XLIR cannot lower local file stream method");
     if (call.failure) *result = XL6_IR_VALUE_INVALID;
     return 1;

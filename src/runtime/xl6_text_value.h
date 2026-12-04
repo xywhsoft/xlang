@@ -789,6 +789,9 @@ XL6_TEXT_API void* xl6_xrt_io_reader_handle(void* handle);
 XL6_TEXT_API xvalue* xl6_xrt_io_reader_read(void* r, int64_t n);
 XL6_TEXT_API xvalue* xl6_xrt_io_reader_exact(void* r, int64_t n);
 XL6_TEXT_API xvalue* xl6_xrt_io_reader_all(void* handle, int64_t limit);
+/* On success, the compiler owns output->Data and releases it with xrtFree. */
+XL6_TEXT_API bool xl6_xrt_io_reader_read_span(void* handle, int64_t limit, bool exact, xbytesview* output);
+XL6_TEXT_API bool xl6_xrt_io_reader_all_span(void* handle, int64_t limit, xbytesview* output);
 XL6_TEXT_API int64_t xl6_xrt_io_reader_into(void* handle, void* target, int64_t limit);
 XL6_TEXT_API int64_t xl6_xrt_io_reader_tell(void* handle);
 XL6_TEXT_API int64_t xl6_xrt_io_reader_size(void* handle);

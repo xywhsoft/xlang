@@ -22828,6 +22828,15 @@ reserved:
         "XLIR module code owner binding symbol is reserved for the artifact boundary");
 }
 
+XL6_IrTypeId xl6IrTypeInternCOwnedBytes(XL6_IrModule* module)
+{
+    XL6_AstNode type = {0};
+    type.kind = XL6_AST_TYPE;
+    type.text = "cbytes";
+    type.semanticTypeAbiId = xl6TypeAbiIdText("xlang.cbytes.v1");
+    return xl6IrInternAstType(module, NULL, &type);
+}
+
 XL6_IrTypeId xl6IrTypeInternTypeIdCarrier(XL6_IrModule* module)
 {
     XL6_AstNode type;
@@ -24939,6 +24948,8 @@ static XL6_IrCallErrorPhysicalAbi xl6IrRuntimeInstructionErrorPhysicalAbi(
         return XL6_IR_CALL_ERROR_PHYSICAL_INVALID;
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN)
         return XL6_IR_CALL_ERROR_PHYSICAL_NULL_RESULT;
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN)
+        return XL6_IR_CALL_ERROR_PHYSICAL_STATUS_OUTPUT;
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_CALL) {
         XL6_IrLocalStreamCall call;
         if (!xl6IrLocalStreamCallGet(module, instruction->origin, &call))
@@ -47952,8 +47963,7 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                             outcome->firstOperand>=module->operandCount ||
                             module->operands[outcome->firstOperand]!=instruction->result)
                             return xl6IrDiag(diags,NULL,"XLIR SlotMap has no exact typed slot, owner, key or checked outcome contract");
-                    } else if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN ||
-                               instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_CALL) {
+                    } else if (xl6IrRuntimeOpIsLocalStream(instruction->runtimeOp)) {
                         XL6_IrLocalStreamCall call;
                         if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call))
                             return xl6IrDiag(diags, instructionOrigin, "XLIR private stream call has no exact native ABI");
@@ -49595,8 +49605,7 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                       instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN ||
                       instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN ||
                       instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_ITEM ||
-                      instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN ||
-                      instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_CALL)) ||
+                      xl6IrRuntimeOpIsLocalStream(instruction->runtimeOp))) ||
                     (instruction->kind == XL6_IR_INSTR_RUNTIME_CALL &&
                      xl6IrRuntimeStringAllocationErrorPhysicalAbi(instruction->runtimeOp) != XL6_IR_CALL_ERROR_PHYSICAL_INVALID) ||
                     (instruction->kind == XL6_IR_INSTR_RUNTIME_CALL &&
@@ -53342,6 +53351,7 @@ case XL6_IR_RUNTIME_XVALUE_INT_MAP_AT_I64_OR_NULL: return "xvalue-int-map-at-i64
     case XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN: return "text-pieces-read-local-begin";
     case XL6_IR_RUNTIME_LOCAL_STREAM_OPEN: return "local-stream-open";
     case XL6_IR_RUNTIME_LOCAL_STREAM_CALL: return "local-stream-call";
+    case XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN: return "local-stream-read-span";
     case XL6_IR_RUNTIME_TEXT_PIECES_ADVANCE: return "text-pieces-advance";
     case XL6_IR_RUNTIME_TEXT_PIECES_ITEM: return "text-pieces-item";
     case XL6_IR_RUNTIME_TEXT_PIECES_ORDINAL: return "text-pieces-ordinal";

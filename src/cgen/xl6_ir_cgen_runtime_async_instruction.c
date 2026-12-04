@@ -259,8 +259,7 @@ static int xl6IrCgenEmitRawRuntimeCallInstruction(
     const XL6_IrInstruction* instruction, size_t instructionIndex,
     XL6_DiagList* diags)
 {
-    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN ||
-        instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_CALL)
+    if (xl6IrRuntimeOpIsLocalStream(instruction->runtimeOp))
         return xl6IrCgenEmitLocalStream(out, module, instruction);
     int nativeSequence=xl6IrCgenNativeSequenceInstruction(out,module,instruction);
     if(nativeSequence)return nativeSequence>0;

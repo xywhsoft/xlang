@@ -6,11 +6,16 @@ func readFromFile(string path) as bytes
     return reader.readAll()
 end
 
+func fileLengthFromRead(string path) as int
+    auto reader = io.openReader(path)
+    return reader.readAll().length
+end
+
 string path = "build/test/io_allocation_reader.data"
 io.writeFile(path, "file\0bytes")
 int failed = 0
 int succeeded = 0
-for operation in range(4)
+for operation in range(5)
     for point in range(64)
         bool caught = false
         assert failAfter(uint64(point))
@@ -25,8 +30,10 @@ for operation in range(4)
             elseif operation == 2 then
                 auto lines = io.lines(io.fromBytes(b"a\r\n\x00b\n"))
                 auto found, value, ending = lines.next()
-            else
+            elseif operation == 3 then
                 assert readFromFile(path) == b"file\0bytes"
+            else
+                assert fileLengthFromRead(path) == 10
             end
         catch MemoryError
             caught = true

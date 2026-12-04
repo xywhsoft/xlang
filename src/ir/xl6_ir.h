@@ -2357,6 +2357,7 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN,
     XL6_IR_RUNTIME_LOCAL_STREAM_OPEN,
     XL6_IR_RUNTIME_LOCAL_STREAM_CALL,
+    XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8355,8 +8356,14 @@ typedef struct XL6_IrLocalStreamCall {
     const XL6_IrNode* message;
     XL6_IrTypeKind ownerKind;
 } XL6_IrLocalStreamCall;
+static inline int xl6IrRuntimeOpIsLocalStream(XL6_IrRuntimeOp op)
+{
+    return op >= XL6_IR_RUNTIME_LOCAL_STREAM_OPEN && op <= XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN;
+}
+const char* xl6IrLocalStreamReadSpanSymbol(const XL6_IrLocalStreamCall*);
 int xl6IrLocalStreamCallGet(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);
 XL6_IrNodeId xl6IrLocalStreamInitializer(const XL6_IrModule*, XL6_IrNodeId);
+XL6_IrTypeId xl6IrTypeInternCOwnedBytes(XL6_IrModule*);
 XL6_IrTypeId xl6IrTypeInternLocalStream(XL6_IrModule*, XL6_IrTypeKind);
 int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*, XL6_IrLocalStreamCall*);
 int xl6IrTextLoopInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*);

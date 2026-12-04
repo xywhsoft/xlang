@@ -239,6 +239,29 @@ static XL6_IrTypeKind xl6IrLocalStreamType(const XL6_IrTypePool* pool, XL6_IrTyp
     return 0;
 }
 
+const char* xl6IrLocalStreamReadSpanSymbol(const XL6_IrLocalStreamCall* call)
+{
+    if (!call->native || call->ownerKind != XL6_IR_TYPE_LOCAL_READER || call->failure) return NULL;
+    switch (call->native->runtimeBridge) {
+    case XL6_IR_RUNTIME_BRIDGE_IO_READER_READ:
+    case XL6_IR_RUNTIME_BRIDGE_IO_READER_EXACT:
+        return "xl6_xrt_io_reader_read_span";
+    case XL6_IR_RUNTIME_BRIDGE_IO_READER_ALL:
+        return "xl6_xrt_io_reader_all_span";
+    default:
+        return NULL;
+    }
+}
+
+static int xl6IrLocalStreamScalarRead(const XL6_IrModule* module, XL6_IrNodeId origin)
+{
+    const XL6_IrNode* call = xl6IrNodeGet(module, origin);
+    const XL6_IrNode* consumer = call ? xl6IrNodeGet(module, call->parent) : NULL;
+    return consumer && xl6IrLocalStreamChild(module, consumer, 0) == origin &&
+        ((consumer->sourceKind == XL6_AST_INDEX && consumer->childCount == 2) ||
+         (consumer->kind == XL6_IR_NODE_MEMBER && consumer->memberAbi == XL6_IR_MEMBER_ABI_BYTES_LENGTH));
+}
+
 int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_IrInstruction* i,
     XL6_IrLocalStreamCall* call)
 {
@@ -246,15 +269,22 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
         i->firstOperand > module->operandCount || i->operandCount > module->operandCount - i->firstOperand ||
         !xl6IrLocalStreamCallGet(module, i->origin, call)) return 0;
     size_t offset = call->site->receiver ? 1 : 0;
+    bool span = i->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN;
     if (i->operandCount != offset + call->site->argumentCount ||
-        i->runtimeOp != (offset ? XL6_IR_RUNTIME_LOCAL_STREAM_CALL : XL6_IR_RUNTIME_LOCAL_STREAM_OPEN))
-        return 0;
+        i->runtimeOp != (!offset ? XL6_IR_RUNTIME_LOCAL_STREAM_OPEN :
+            span ? XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN : XL6_IR_RUNTIME_LOCAL_STREAM_CALL)) return 0;
     if (offset) {
         const XL6_IrNode* receiver = xl6IrNodeGet(module, call->site->receiver);
         const XL6_IrInstruction* load = xl6IrValueDefinition(module, module->operands[i->firstOperand], NULL);
         if (!receiver || !load || load->kind != XL6_IR_INSTR_LOAD ||
-            receiver->targetSymbol != load->targetSymbol || xl6IrLocalStreamType(&module->types, load->type) != call->ownerKind ||
-            i->type != call->native->returnType) return 0;
+            receiver->targetSymbol != load->targetSymbol ||
+            xl6IrLocalStreamType(&module->types, load->type) != call->ownerKind) return 0;
+        if (span) {
+            const XL6_IrType* type = xl6IrTypeGet(&module->types, i->type);
+            if (!xl6IrLocalStreamReadSpanSymbol(call) || !xl6IrLocalStreamScalarRead(module, i->origin) ||
+                !xl6IrTypeIsCOwned(type) || type->kind != XL6_IR_TYPE_BUILTIN ||
+                type->cAbi != XL6_IR_C_ABI_C_BYTES) return 0;
+        } else if (i->type != call->native->returnType) return 0;
     } else if (xl6IrLocalStreamType(&module->types, i->type) != call->ownerKind) return 0;
     for (size_t p = offset; p < i->operandCount; ++p) {
         const XL6_IrInstruction* arg = xl6IrValueDefinition(module, module->operands[i->firstOperand + p], NULL);
@@ -290,7 +320,9 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
         for (size_t p = 0; p < i->operandCount; ++p) {
             const XL6_IrInstruction* input = xl6IrValueDefinition(module, module->operands[i->firstOperand + p], NULL);
             if (!input || !xl6IrLocalStreamType(&module->types, input->type)) continue;
-            if (i->kind == XL6_IR_INSTR_RUNTIME_CALL && i->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_CALL && p == 0)
+            if (i->kind == XL6_IR_INSTR_RUNTIME_CALL && p == 0 &&
+                (i->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_CALL ||
+                 i->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN))
                 continue;
             if (input->runtimeOp != XL6_IR_RUNTIME_LOCAL_STREAM_OPEN || p != 0) goto invalid;
             if (i->kind == XL6_IR_INSTR_ERROR_TEST) continue;

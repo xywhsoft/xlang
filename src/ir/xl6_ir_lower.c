@@ -6874,6 +6874,8 @@ static XL6_IrValueId xl6IrLowerSafeClassFieldProject(
     return result;
 }
 
+static int xl6IrLowerLocalStreamReadSpan(XL6_IrLowerContext*, XL6_IrNodeId, XL6_IrValueId*);
+
 static XL6_IrValueId xl6IrLowerBuiltinSequenceLength(
     XL6_IrLowerContext* ctx, XL6_IrNodeId origin, const XL6_IrNode* node)
 {
@@ -6898,7 +6900,10 @@ static XL6_IrValueId xl6IrLowerBuiltinSequenceLength(
         return XL6_IR_VALUE_INVALID;
     operation = node->memberAbi == XL6_IR_MEMBER_ABI_STRING_UTF8_COUNT
         ? XL6_IR_RUNTIME_STRING_UTF8_COUNT : XL6_IR_RUNTIME_BYTES_LENGTH;
-    value = xl6IrLowerNode(ctx, ctx->module->children[node->firstChild]);
+    XL6_IrNodeId receiverId = ctx->module->children[node->firstChild];
+    if (operation == XL6_IR_RUNTIME_BYTES_LENGTH && xl6IrLowerLocalStreamReadSpan(ctx, receiverId, &value))
+        operation = XL6_IR_RUNTIME_CBYTES_LENGTH;
+    else value = xl6IrLowerNode(ctx, receiverId);
     /* The count borrows its string. An owning projection or call result must
      * remain a protected storage owner until that borrow ends; named local
      * strings keep their existing lexical owner. */
@@ -6959,8 +6964,10 @@ static XL6_IrValueId xl6IrLowerBuiltinSequenceIndex(
         return XL6_IR_VALUE_INVALID;
     }
     first = ctx->evaluationOwnerCount;
-    owned = xl6IrLowerNode(
-        ctx, ctx->module->children[node->firstChild]);
+    XL6_IrNodeId receiverId = ctx->module->children[node->firstChild];
+    if (operation == XL6_IR_RUNTIME_BYTES_AT && xl6IrLowerLocalStreamReadSpan(ctx, receiverId, &owned))
+        operation = XL6_IR_RUNTIME_CBYTES_AT;
+    else owned = xl6IrLowerNode(ctx, receiverId);
     /* Snapshot before a key that may mutate the source. Reading an ordinary
      * private integer slot or a literal cannot invalidate this borrow. */
     const XL6_IrNode* magnitude=key->kind==XL6_IR_NODE_UNARY && key->callKind!=XL6_SEM_CALL_PROTOCOL &&
@@ -6972,7 +6979,8 @@ static XL6_IrValueId xl6IrLowerBuiltinSequenceIndex(
     bool privateIndex=indexSlot && !indexSlot->cellType && indexSlot->type==indexType &&
         (indexSlot->kind==XL6_IR_STORAGE_LOCAL || indexSlot->kind==XL6_IR_STORAGE_PARAMETER ||
          indexSlot->kind==XL6_IR_STORAGE_TEMPORARY);
-    if (operation!=XL6_IR_RUNTIME_BYTES_AT || (!privateIndex && (!magnitude || magnitude->sourceKind!=XL6_AST_INT)))
+    if (operation != XL6_IR_RUNTIME_CBYTES_AT &&
+        (operation != XL6_IR_RUNTIME_BYTES_AT || (!privateIndex && (!magnitude || magnitude->sourceKind != XL6_AST_INT))))
         owned=xl6IrLowerAcquireValueOwner(ctx,origin,owned);
     operands[0] = xl6IrLowerProtectOwnedBorrow(ctx, origin, owned);
     operands[1] = xl6IrLowerNodeAsType(

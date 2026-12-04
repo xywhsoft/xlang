@@ -1,0 +1,43 @@
+string path = "build/test/xrt_product_trim_io_reader_span.data"
+int order = 0
+
+func rank(int ordinal, int value) as int
+    order = order * 10 + ordinal
+    return value
+end
+
+func failKey() as int
+    throw ValueError "index expression failed"
+end
+
+func check(string source)
+    auto reader = io.openReader(source)
+    assert reader.read(rank(1, 2))[rank(2, -1)] == 0
+    assert order == 12 and reader.tell() == 2
+
+    bool caught = false
+    try
+        reader.read(1)[failKey()]
+    catch ValueError
+        caught = true
+    end
+    assert caught and reader.tell() == 3
+
+    assert reader.readExact(2)[0] == 100
+    assert reader.read(0).length == 0
+    assert reader.read(100).length == 1
+    assert reader.tell() == 6
+
+    caught = false
+    try
+        reader.read(1)[0]
+    catch RangeError
+        caught = true
+    end
+    assert caught and reader.eof()
+end
+
+io.writeFile(path, "a\0cdef")
+check(path)
+assert file.delete(path)
+writeln("checked reader byte span")

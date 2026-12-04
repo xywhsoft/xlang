@@ -1100,6 +1100,8 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_io_writer_policy.c",D(R(IO_WRITER),R(NATIVE_HANDLE)),{"XRT_MODULE_VALUE"}},
     {"src/runtime/xl6_io_line_policy.c",D(R(IO_LINE),R(NATIVE_HANDLE)),{"XRT_MODULE_VALUE"}},
     {"src/runtime/xl6_io_line_bytes.c",D(R(IO_LINE)),{"XRT_MODULE_VALUE"}},
+    {"src/runtime/xl6_io_reader_span.c",D(),{"XRT_MODULE_IO"}},
+    {"src/runtime/xl6_io_reader_all_span.c",D(),{"XRT_MODULE_IO_BUFFER","XRT_MODULE_BUFFER"}},
 };
 _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) == XL6_ARTIFACT_RUNTIME_COUNT,
     "Every resident component needs one dependency descriptor");
