@@ -4,15 +4,6 @@
 #include "xl6_text_pieces.h"
 #include <string.h>
 
-static inline bool xl6TextPiecesCheck(
-    xstrview text, xstrview separator, int64_t size, int64_t separatorSize, unsigned mode)
-{
-    if (!xl6TextSelect(&text, size) || (mode == 0 && !xl6TextSelect(&separator, separatorSize)))
-        return false;
-    XL6_TextPieces cursor;
-    return xl6TextPiecesInit(&cursor, text, separator, mode);
-}
-
 /* Text and delimiter are still owned by the caller after the checked split
  * input boundary. The bounded cache avoids searching short inputs twice. */
 static inline xstrview xl6TextJoinPieces(

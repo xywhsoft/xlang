@@ -706,6 +706,8 @@ static int xl6IrCgenSharedScalarStringRuntimeOpIs(
            operation == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL ||
            operation == XL6_IR_RUNTIME_TEXT_JOIN_PIECES ||
            operation == XL6_IR_RUNTIME_TEXT_PIECES_CHECK ||
+           operation == XL6_IR_RUNTIME_TEXT_PIECE_AT ||
+           operation == XL6_IR_RUNTIME_TEXT_PIECE_AT_LOCAL ||
            operation == XL6_IR_RUNTIME_BOOL_TO_STRING ||
            operation == XL6_IR_RUNTIME_I64_TO_STRING ||
            operation == XL6_IR_RUNTIME_U64_TO_STRING ||
@@ -724,10 +726,12 @@ static int xl6IrCgenSharedScalarStringRuntimeAbi(
         return xl6IrPathJoinTextInstructionCompatible(module, instruction);
     if (instruction != NULL && instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_VIEWS)
         return xl6IrTextJoinViewsInstructionCompatible(module, instruction);
-    if (instruction != NULL && instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL)
-        return xl6IrTextJoinLocalInstructionCompatible(module, instruction, NULL, NULL);
+    if (instruction != NULL && (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL ||
+                                instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECE_AT_LOCAL))
+        return xl6IrTextLocalInstructionCompatible(module, instruction, NULL, NULL);
     if (instruction != NULL && (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_PIECES ||
-                                instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK))
+                                instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK ||
+                                instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECE_AT))
         return xl6IrTextPiecesInstructionMode(module, instruction) != XL6_IR_TEXT_PIECES_NONE;
     if ( module == NULL || instruction == NULL ||
          instruction->kind != XL6_IR_INSTR_RUNTIME_CALL ||
@@ -778,19 +782,22 @@ static int xl6IrCgenEmitSharedScalarStringRuntime(
     }
     size_t localCount = 0;
     XL6_IrTextPiecesMode mode = XL6_IR_TEXT_PIECES_NONE;
-    int local = instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL;
-    if (local && !xl6IrTextJoinLocalInstructionCompatible(module, instruction, &localCount, &mode))
+    int index = instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECE_AT ||
+                instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECE_AT_LOCAL;
+    int local = instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL ||
+                instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECE_AT_LOCAL;
+    if (local && !xl6IrTextLocalInstructionCompatible(module, instruction, &localCount, &mode))
         return -1;
-    if (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_PIECES ||
-        instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK)
+    if (!local && (index || instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_PIECES ||
+        instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK))
         mode = xl6IrTextPiecesInstructionMode(module, instruction);
     if (mode != XL6_IR_TEXT_PIECES_NONE) {
         const XL6_IrValueId* values = module->operands + instruction->firstOperand;
-        int join = instruction->runtimeOp != XL6_IR_RUNTIME_TEXT_PIECES_CHECK;
+        int check = instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK;
         int split = mode == XL6_IR_TEXT_PIECES_SPLIT;
         unsigned first = (unsigned)values[0];
         xl6OutputPrintf(out, "    v%u = %s(", (unsigned)instruction->result,
-            join ? "xl6TextJoinPieces" : "xl6TextPiecesCheck");
+            check ? "xl6TextPiecesCheck" : index ? "xl6TextPieceAt" : "xl6TextJoinPieces");
         if (local && split)
             xl6OutputPrintf(out, "v%u.e0, v%u.e1, v%u.e2, v%u.e3", first, first, first, first);
         else if (local)
@@ -801,10 +808,11 @@ static int xl6IrCgenEmitSharedScalarStringRuntime(
         else
             xl6OutputPrintf(out, "v%u, (xstrview){NULL, 0}, v%u, -1", first, (unsigned)values[1]);
         xl6OutputPrintf(out, ", %u", (unsigned)mode - 1u);
-        if (join) {
-            size_t glue = local ? 1 : split ? 4 : 2;
-            xl6OutputPrintf(out, ", v%u, v%u, v%u",
-                (unsigned)values[glue], (unsigned)values[glue + 1], (unsigned)values[glue + 2]);
+        if (!check) {
+            size_t firstArgument = local ? 1 : split ? 4 : 2;
+            xl6OutputPrintf(out, ", v%u", (unsigned)values[firstArgument]);
+            if (!index) xl6OutputPrintf(out, ", v%u, v%u",
+                (unsigned)values[firstArgument + 1], (unsigned)values[firstArgument + 2]);
         }
         xl6OutputPuts(");\n", out);
         return xl6OutputHasFailed(out) ? -1 : 1;

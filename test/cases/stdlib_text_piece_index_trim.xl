@@ -1,0 +1,56 @@
+string source = "a\0b | last"
+string separator = " | "
+int visits = 0
+
+func key(int value) as int
+    visits += 1
+    source = "changed"
+    separator = "?"
+    return value
+end
+
+func selected(int index) as string
+    auto parts = string.split(source, separator)
+    return parts[key(index)]
+end
+
+func badPrefix() as string
+    return string.split("你|好", "|", 1)[key(0)]
+end
+
+func line(int index) as string
+    return string.splitLines("a\r\nb\nc\r")[index]
+end
+
+assert selected(0) == "a\0b"
+assert source == "changed" and separator == "?" and visits == 1
+assert line(-1) == "c" and line(-3) == "a"
+assert string.split("|a||", "|")[2] == ""
+assert string.split("all", "")[0] == "all"
+assert string.fields(" \t你 \r\n好 ")[-2] == "你"
+
+bool rejected = false
+try
+    assert badPrefix() == ""
+catch ValueError
+    rejected = true
+end
+assert rejected and visits == 1
+
+rejected = false
+try
+    assert line(-9223372036854775807 - 1) == ""
+catch RangeError
+    rejected = true
+end
+assert rejected
+
+rejected = false
+try
+    assert string.fields("\t \n")[0] == ""
+catch RangeError
+    rejected = true
+end
+assert rejected
+
+writeln("selected text pieces")

@@ -2342,6 +2342,8 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_TEXT_PIECES_CHECK,
     XL6_IR_RUNTIME_TEXT_JOIN_PIECES,
     XL6_IR_RUNTIME_TEXT_JOIN_LOCAL,
+    XL6_IR_RUNTIME_TEXT_PIECE_AT,
+    XL6_IR_RUNTIME_TEXT_PIECE_AT_LOCAL,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8319,10 +8321,11 @@ int xl6IrTextJoinViewsInstructionCompatible(const XL6_IrModule*, const XL6_IrIns
 typedef enum XL6_IrTextPiecesMode {
     XL6_IR_TEXT_PIECES_NONE, XL6_IR_TEXT_PIECES_SPLIT, XL6_IR_TEXT_PIECES_LINES, XL6_IR_TEXT_PIECES_FIELDS
 } XL6_IrTextPiecesMode;
-XL6_IrNodeId xl6IrTextJoinLocalInitializer(const XL6_IrModule*, XL6_IrNodeId, XL6_IrTextPiecesMode*);
-const XL6_IrStorage* xl6IrTextJoinLocalSource(const XL6_IrModule*, XL6_IrNodeId);
-int xl6IrTextJoinLocalInstructionCompatible(
+XL6_IrNodeId xl6IrTextLocalInitializer(const XL6_IrModule*, XL6_IrNodeId, XL6_IrTextPiecesMode*);
+const XL6_IrStorage* xl6IrTextLocalSource(const XL6_IrModule*, XL6_IrNodeId);
+int xl6IrTextLocalInstructionCompatible(
     const XL6_IrModule*, const XL6_IrInstruction*, size_t*, XL6_IrTextPiecesMode*);
+XL6_IrNodeId xl6IrTextIndexPiecesSource(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrNodeId xl6IrTextJoinPiecesSource(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrTextPiecesMode xl6IrTextPiecesInstructionMode(const XL6_IrModule*, const XL6_IrInstruction*);
 XL6_IrCallErrorPhysicalAbi xl6IrRuntimeStringAllocationErrorPhysicalAbi(XL6_IrRuntimeOp operation);

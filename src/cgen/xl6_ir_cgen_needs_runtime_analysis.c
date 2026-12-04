@@ -25,18 +25,20 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
     for ( i = 0; i < module->instructionCount; ++i ) {
         if ( !xl6IrCgenInstructionIsReachable(module, i) ) continue;
         if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_PIECES ||
-            module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK) {
+            module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK ||
+            module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_PIECE_AT) {
             if (xl6IrTextPiecesInstructionMode(module, &module->instructions[i]) == XL6_IR_TEXT_PIECES_NONE)
                 return xl6IrCgenDiag(diags, module, module->instructions[i].origin,
-                    "Text piece join has no exact producer");
+                    "Text piece operation has no exact producer");
             needs->needsTextJoinPieces = 1;
             needs->needsStringRuntime = needs->needsStringViews = 1;
         }
-        if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL) {
+        if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL ||
+            module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_PIECE_AT_LOCAL) {
             XL6_IrTextPiecesMode mode;
-            if (!xl6IrTextJoinLocalInstructionCompatible(module, &module->instructions[i], NULL, &mode))
+            if (!xl6IrTextLocalInstructionCompatible(module, &module->instructions[i], NULL, &mode))
                 return xl6IrCgenDiag(diags, module, module->instructions[i].origin,
-                    "Local string join has no exact private storage");
+                    "Local text operation has no exact private storage");
             if (mode == XL6_IR_TEXT_PIECES_NONE) needs->needsTextJoinViews = 1;
             else needs->needsTextJoinPieces = 1;
             needs->needsStringRuntime = needs->needsStringViews = 1;

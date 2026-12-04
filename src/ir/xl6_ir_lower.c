@@ -30599,7 +30599,7 @@ static XL6_IrValueId xl6IrLowerTextViewArgument(XL6_IrLowerContext* ctx,
         xl6IrLowerCallArgumentAsType(ctx, origin, binding, type));
 }
 
-static XL6_IrValueId xl6IrLowerTextJoinPiecesSource(XL6_IrLowerContext* ctx,
+static XL6_IrValueId xl6IrLowerCheckedTextPieces(XL6_IrLowerContext* ctx,
     XL6_IrNodeId source, XL6_IrValueId* values, size_t* count, int retainSources)
 {
     const XL6_IrCallSite* site = xl6IrCallSiteGet(ctx->module, source);
@@ -30629,13 +30629,51 @@ static XL6_IrValueId xl6IrLowerTextJoinPiecesSource(XL6_IrLowerContext* ctx,
         XL6_IR_RUNTIME_TEXT_PIECES_CHECK, values, *count);
 }
 
-static int xl6IrLowerTextJoinLocalDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
+static int xl6IrLowerTextPieceIndex(XL6_IrLowerContext* ctx,
+    XL6_IrNodeId origin, const XL6_IrNode* node, XL6_IrValueId* result)
+{
+    XL6_IrNodeId source = xl6IrTextIndexPiecesSource(ctx->module, origin);
+    const XL6_IrStorage* local = source ? NULL : xl6IrTextLocalSource(ctx->module, origin);
+    if (!source && !local) return 0;
+    XL6_SymbolId symbol = local ? local->symbol : 0;
+    XL6_IrTypeId type = local ? local->type : XL6_IR_TYPE_INVALID;
+    XL6_IrValueId operands[6] = {0};
+    XL6_IrValueId checked = XL6_IR_VALUE_INVALID;
+    size_t first = ctx->evaluationOwnerCount;
+    size_t count = 1;
+    if (source) {
+        checked = xl6IrLowerCheckedTextPieces(ctx, source, operands, &count, 0);
+        if (!checked) goto done;
+    }
+
+    operands[count] = xl6IrLowerNode(ctx, ctx->module->children[node->firstChild + 1]);
+    if (!operands[count]) goto done;
+    if (local) {
+        /* Any call while evaluating the index is unable to access the
+         * private slot. Load its captured inputs only after the key. */
+        if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, origin, type,
+                symbol, NULL, 0, &operands[0])) goto done;
+        *result = xl6IrLowerEmitRuntimeCall(ctx, origin, node->storageType,
+            XL6_IR_RUNTIME_TEXT_PIECE_AT_LOCAL, operands, count + 1);
+    } else {
+        operands[count + 1] = checked;
+        *result = xl6IrLowerEmitRuntimeCall(ctx, origin, node->storageType,
+            XL6_IR_RUNTIME_TEXT_PIECE_AT, operands, count + 2);
+    }
+    if (*result && !xl6IrLowerCompleteEvaluationBorrows(ctx, origin, first, result))
+        *result = XL6_IR_VALUE_INVALID;
+done:
+    ctx->evaluationOwnerCount = first;
+    return 1;
+}
+
+static int xl6IrLowerTextLocalDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
     const XL6_IrNode* node)
 {
     const XL6_IrFunction* function = &ctx->module->functions[ctx->functionIndex];
     if (function->kind != XL6_IR_FUNCTION_USER) return 0;
     XL6_IrTextPiecesMode mode;
-    XL6_IrNodeId init = xl6IrTextJoinLocalInitializer(ctx->module, id, &mode);
+    XL6_IrNodeId init = xl6IrTextLocalInitializer(ctx->module, id, &mode);
     if (!init) return 0;
     const XL6_IrNode* items = xl6IrNodeGet(ctx->module, init);
     XL6_IrTypeId elementType = xl6IrTypeGet(&ctx->module->types, node->storageType)->params[0];
@@ -30669,7 +30707,7 @@ static int xl6IrLowerTextJoinLocalDeclaration(XL6_IrLowerContext* ctx, XL6_IrNod
     XL6_IrValueId value;
     size_t first = ctx->evaluationOwnerCount;
     if (mode != XL6_IR_TEXT_PIECES_NONE) {
-        if (!xl6IrLowerTextJoinPiecesSource(ctx, init, part, &count, 1)) return 1;
+        if (!xl6IrLowerCheckedTextPieces(ctx, init, part, &count, 1)) return 1;
     } else {
         for (size_t i = 0; i < count; ++i) {
             XL6_IrNodeId itemId = ctx->module->children[items->firstChild + i];
@@ -30703,7 +30741,7 @@ static int xl6IrLowerStaticTextJoin(
     const XL6_IrNode* items = xl6IrTextJoinViewLiteral(ctx->module, origin);
     XL6_IrNodeId source = items ? XL6_IR_NODE_INVALID : xl6IrTextJoinPiecesSource(ctx->module, origin);
     const XL6_IrStorage* local = !items && source == XL6_IR_NODE_INVALID
-        ? xl6IrTextJoinLocalSource(ctx->module, origin) : NULL;
+        ? xl6IrTextLocalSource(ctx->module, origin) : NULL;
     if (!items && source == XL6_IR_NODE_INVALID && !local) return 0;
     XL6_SymbolId localSymbol = local ? local->symbol : 0;
     XL6_IrTypeId localType = local ? local->type : XL6_IR_TYPE_INVALID;
@@ -30735,7 +30773,7 @@ static int xl6IrLowerStaticTextJoin(
 
         if (localSymbol) continue;
         if (source != XL6_IR_NODE_INVALID) {
-            checked = xl6IrLowerTextJoinPiecesSource(ctx, source, views, &pieceArgumentCount, 0);
+            checked = xl6IrLowerCheckedTextPieces(ctx, source, views, &pieceArgumentCount, 0);
             if (!checked) return 1;
             continue;
         }
@@ -31246,7 +31284,7 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
             return result;
         }
     case XL6_IR_NODE_VALUE_DECL:
-        if (xl6IrLowerTextJoinLocalDeclaration(ctx, id, node)) return 0;
+        if (xl6IrLowerTextLocalDeclaration(ctx, id, node)) return 0;
         {
             const XL6_IrType* product = xl6IrTypeGet(&ctx->module->types, node->storageType);
             const XL6_IrNode* names = node->childCount == 2
@@ -31510,6 +31548,7 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
             return XL6_IR_VALUE_INVALID;
         }
     case XL6_IR_NODE_INDEX:
+        if (xl6IrLowerTextPieceIndex(ctx, id, node, &result)) return result;
         if(node->callKind==XL6_SEM_CALL_C_OWNED_READ)return xl6IrLowerCOwnedRead(ctx,id,node);
         if (node->sourceKind == XL6_AST_INDEX && node->childCount == 2) {
             const XL6_IrNode* receiver = xl6IrNodeGet(ctx->module, ctx->module->children[node->firstChild]);

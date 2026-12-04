@@ -229,6 +229,13 @@ $cases = @(
         ExpectedOutput = "joined local text pieces`n"
     },
     @{
+        Name = "string_piece_index"
+        Source = "test\cases\stdlib_text_piece_index_trim.xl"
+        Required = @("XRT_MODULE_STRING_SPLIT", "XRT_MODULE_UNICODE_TEXT")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_BUFFER", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "selected text pieces`n"
+    },
+    @{
         Name = "digest_stream_text"
         Source = "test\cases\stdlib_crypto_stream_trim.xl"
         Required = @("XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_SHA512_256", "XRT_MODULE_CRYPTO_HMAC_SHA256")
