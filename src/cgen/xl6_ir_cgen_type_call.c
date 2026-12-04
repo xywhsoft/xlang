@@ -1043,6 +1043,22 @@ static int xl6IrCgenEmitDirectCall(
         return xl6IrCgenDiag(diags, module,
             instruction != NULL ? instruction->origin : XL6_IR_NODE_INVALID,
             unresolvedDiagnostic);
+    if (target->runtimeBridge==XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE && target->parameterCount==2 &&
+        errorPhysicalAbi==XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR &&
+        !strcmp(target->cName,"xl6TextByteLengthV1")) {
+        unsigned text=module->operands[instruction->firstOperand];
+        unsigned limit=module->operands[instruction->firstOperand+1];
+        unsigned result=instruction->result;
+        /* The common view already fits a signed byte length. The runtime
+         * handles malformed views and clipping an oversized input, keeping
+         * the order of its validation and diagnostics. */
+        xl6OutputPrintf(out,"    { size_t byte_length=v%u.Size;\n"
+            "      if (v%u>=-1 && byte_length<=INT64_MAX && byte_length<SIZE_MAX && (v%u.Data || !byte_length))\n"
+            "        v%u=(uint64_t)v%u<byte_length ? v%u : (int64_t)byte_length;\n"
+            "      else v%u=xl6TextByteLengthV1(v%u,v%u); }\n",
+            text,limit,text,result,limit,limit,result,text,limit);
+        return !xl6OutputHasFailed(out);
+    }
     if (!xl6IrNativeCallValuePlanBuild(module,target,&nativeValue))
         return xl6IrCgenDiag(diags,module,instruction->origin,"XLIR native call has no closed logical/storage value plan");
     const XL6_IrNode* declaration=xl6IrNodeGet(module,target->declaration);
