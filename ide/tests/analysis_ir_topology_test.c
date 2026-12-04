@@ -257,6 +257,12 @@ static int initializerOrder(XL6_IrModule* module)
 static int loopBuildCandidates(void)
 {
     xstrbuf source={0};
+#ifdef XLS_NATIVE_IR_MEMBER_ABI_CANDIDATES
+    CHECK(xrtStrBufAppend(&source,xrtStrView(
+        "class CandidateBox\n string item=\"owned\"\n"
+        " func implicitValue() as string\n return item\n end\n"
+        " func explicitValue() as string\n return self.item\n end\nend\n")));
+#endif
     for(unsigned i=0;i<100;++i){
         char function[256];
         int size=snprintf(function,sizeof(function),
@@ -288,6 +294,33 @@ static int loopBuildCandidates(void)
     }
     CHECK(forLoops==100 && whileLoops==100 && !xlsActiveIrBuildCandidates);
     XL6_IrNode* root=&normal.nodes[normal.root-1];
+#ifdef XLS_NATIVE_IR_MEMBER_ABI_CANDIDATES
+    unsigned explicitFields=0,implicitFields=0;
+    xls_ir_build_candidates mask={.module=&normal};
+    xlsActiveIrBuildCandidates=&mask;
+    xls_ir_build_selection members=xlsIrBuildSelect(&normal,XLS_IR_BUILD_MEMBERS);
+    CHECK(members.mask && members.count==normal.nodeCount);
+    size_t selected=0;
+    for(size_t i=xlsIrBuildNext(members,0);i<members.count;i=xlsIrBuildNext(members,i+1)){
+        const XL6_IrNode* node=&normal.nodes[i];
+        CHECK(node->kind==XL6_IR_NODE_MEMBER || (node->kind==XL6_IR_NODE_NAME &&
+            node->implicitNameAbi==XL6_IR_IMPLICIT_NAME_CLASS_FIELD));
+        if(node->memberAbi==XL6_IR_MEMBER_ABI_CLASS_FIELD_STRING_COPY){
+            explicitFields+=node->kind==XL6_IR_NODE_MEMBER;
+            implicitFields+=node->kind==XL6_IR_NODE_NAME;
+        }
+        ++selected;
+    }
+    CHECK(explicitFields && implicitFields && selected<normal.nodeCount);
+    root->memberAbi=XL6_IR_MEMBER_ABI_LENGTH_PROTOCOL_CALL;
+    root->targetSymbol=1;
+    root->unionField=1;
+    /* A standalone refresh still repairs the full range, even with a live mask. */
+    CHECK(xl6IrRefreshMemberAbis(&normal));
+    CHECK(!root->targetSymbol && root->memberAbi==XL6_IR_MEMBER_ABI_NONE && root->unionField==SIZE_MAX);
+    xlsActiveIrBuildCandidates=NULL;
+    xrtFree(mask.masks);
+#endif
     root->loopResourceType=1;root->loopProtocolNextTarget=1;
     CHECK(xl6IrRefreshLoopAbis(&normal));
     CHECK(root->loopResourceType==XL6_IR_TYPE_INVALID && !root->loopProtocolNextTarget);

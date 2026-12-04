@@ -1,0 +1,357 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "baselineSourceCommit": "b16bb5237",
+  "status": "performance-pending",
+  "change": "Reuse the shared physical-order build mask for member ABI classification after implicit names are resolved. Keep every native classifier and the final owned-read pass. Independent refresh clears the full module.",
+  "windows": {
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0354-member-abi-win/build-result.json",
+      "sha256": "f19a6e3bc3c91fdbd0c15fe441100dc37a8a5cb77aa81a808231905010727ad2",
+      "bytes": 69220
+    },
+    "productionDerivation": {
+      "path": "F:/CodexTestData/xlang-lsp-0354-member-abi-win/production-derivation.json",
+      "sha256": "3d795776c8a2611e245d0488681a2572bb9d7eab515a2b1acfc18e99f7efbdc6",
+      "bytes": 1135
+    },
+    "baselineSha256": "2a2ffabc6e049bd027b5f35a1cffd35301c20ae151cc413a388114bfa6131a1b",
+    "serverSha256": "8a2956464167b8be46dac781d7677d35523bb32b4d7d2f48f4a8e59eba181212",
+    "native": {
+      "analysis_ir_topology_test": {
+        "assertions": 2249,
+        "log": {
+          "path": "F:/CodexTestData/xlang-lsp-0354-member-abi-win/run-analysis_ir_topology_test.log",
+          "sha256": "6d6df30851ba0258e7804575cdcb9eeb594ecec8405bf3251f96c922718f515f",
+          "bytes": 303
+        }
+      },
+      "analysis_ir_scan_test": {
+        "assertions": 12211,
+        "log": {
+          "path": "F:/CodexTestData/xlang-lsp-0354-member-abi-win/run-analysis_ir_scan_test.log",
+          "sha256": "380a643e799843aac5a5a07bb916536173c8a685c6f221429fb5cdd21800a27e",
+          "bytes": 1103
+        }
+      }
+    },
+    "nativeFixtureRetry": {
+      "reason": "Exact topology fixture was stopped by GCC temporary memory allocation failure",
+      "logPath": "F:/CodexTestData/xlang-lsp-0354-member-abi-win/link-analysis_ir_topology_test.log",
+      "logSha256": "d1ffcdd1597f5a911e0c42fabf3a99b77ded050edc7f820330a260f14a15a7f1",
+      "topologyOptimization": "-O0",
+      "productOptimization": "-O2"
+    },
+    "pair": {
+      "path": "F:/CodexTestData/xlang-lsp-0354-member-abi-pair/pair-input.json",
+      "sha256": "ced88d99bf63fa383116d6b9c87230781f38c82054b3ed749ee4956c1074699c",
+      "bytes": 1296
+    },
+    "pairedProtocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0354-member-abi-pair/paired-protocol/result.json",
+      "sha256": "84de96ce1a433f4f7c9b60dec45f5c1a70cdcba53e6972c8485874a36ad9f395",
+      "bytes": 94534
+    },
+    "pairedProtocolGroups": 53,
+    "gui": {
+      "path": "F:/CodexTestData/xlang-lsp-0354-member-abi-pair/native-gui/result.json",
+      "sha256": "9d84bb12a670d84ae7d4e2526ba8bec3f038e366c5fea349096609f3a83cb040",
+      "bytes": 321085
+    },
+    "guiChecks": 19
+  },
+  "linux": {
+    "build": {
+      "path": "/var/tmp/xlang-lsp-0354-member-abi-linux/build-result.json",
+      "sha256": "7afb85cbe9fc4629e563151a6db76af797c2e24c95141f29d17fd4db5202538e",
+      "bytes": 58647
+    },
+    "productionDerivation": {
+      "path": "/var/tmp/xlang-lsp-0354-member-abi-linux/production-derivation.json",
+      "sha256": "95f2a7c59b7dc955ccc2482d95712f876f955a34672ee90c48cd51f943a693b2",
+      "bytes": 1110
+    },
+    "baselineSha256": "e9f753ff2bbd69c01cb5033eccd1f22e823940ecb26c12cf727be6c12f48f524",
+    "serverSha256": "b6f1b816fc76be9b04bd163beaaaadc1b030499884ea1188ced08385fec02bab",
+    "native": {
+      "analysis_ir_topology_test": {
+        "assertions": 2229,
+        "log": {
+          "path": "/var/tmp/xlang-lsp-0354-member-abi-linux/run-analysis_ir_topology_test.log",
+          "sha256": "495f1ec0dcbd450587a0efc0cdd9de6e197046ce06eadb5bdedc76aa831e3f2e",
+          "bytes": 302
+        }
+      },
+      "analysis_ir_scan_test": {
+        "assertions": 12211,
+        "log": {
+          "path": "/var/tmp/xlang-lsp-0354-member-abi-linux/run-analysis_ir_scan_test.log",
+          "sha256": "4db0afe9a5789771efc14277fcb67d12f120ed4847cae41eeea00971bc992e95",
+          "bytes": 1080
+        }
+      }
+    },
+    "protocol": {
+      "path": "/var/tmp/xlang-lsp-0354-member-abi-linux/protocol/result.json",
+      "sha256": "1c0e748edcb9e2297381be0b9aad9beda98dbae2780184366d71cc35d8c707bb",
+      "bytes": 5534
+    },
+    "protocolGroups": 10,
+    "workspace": {
+      "path": "/var/tmp/xlang-lsp-0354-member-abi-linux/workspace-current/large-workspace/result.json",
+      "sha256": "d1353da7a501e502933777a3e2c8055ed23c84e112f271099924a2dcc8530769",
+      "bytes": 266309
+    },
+    "workspaceLines": 109256
+  },
+  "nativeTiming": {
+    "result": {
+      "path": "/var/tmp/xlang-lsp-0354-member-abi-linux/native-timing-v2/result.json",
+      "sha256": "e1be8b1d1eb2c4e38db5f73872f7ec39935de74a98cb1f0303904d61441a570c",
+      "bytes": 37378
+    },
+    "methodology": "Single binary, alternating whole physical-node enumeration and the member mask over the same verified modules, excluding mask construction. Includes all owned-read cleanup. Complete JSON IR dumps match.",
+    "largeFixture": {
+      "nodes": 49004,
+      "selected": 14,
+      "explicit": 13,
+      "implicit": 1
+    },
+    "summary": {
+      "32": {
+        "full": {
+          "samples": 48,
+          "wallMedianMs": 0.16849999999999998,
+          "cpuMedianMs": 0.1695
+        },
+        "selected": {
+          "samples": 48,
+          "wallMedianMs": 0.14195,
+          "cpuMedianMs": 0.143
+        }
+      },
+      "512": {
+        "full": {
+          "samples": 48,
+          "wallMedianMs": 4.0799,
+          "cpuMedianMs": 4.085
+        },
+        "selected": {
+          "samples": 48,
+          "wallMedianMs": 2.7377504999999998,
+          "cpuMedianMs": 2.7430000000000003
+        }
+      }
+    }
+  },
+  "stdioTiming": {
+    "result": {
+      "path": "/var/tmp/xlang-lsp-0354-member-abi-linux/member-edits/result.json",
+      "sha256": "1daba01d967d490d10b81b333f6d76a538db12d8c99c050ea272f1bd163b64d7",
+      "bytes": 57826
+    },
+    "methodology": "Alternating triples with the candidate between two instances of the same baseline. The three verified semantic responses match in every case. Concurrent host workloads were active. Diagnostic-only timings.",
+    "processes": 24,
+    "requests": 288,
+    "summary": {
+      "512": {
+        "cold": {
+          "baseline": {
+            "samples": 4,
+            "medianMs": 2194.7008695,
+            "serverMedianMs": 2183.0,
+            "cpuMedianMs": 2105.0,
+            "minimumReused": 0
+          },
+          "candidate": {
+            "samples": 4,
+            "medianMs": 1828.0750604999998,
+            "serverMedianMs": 1813.0,
+            "cpuMedianMs": 1795.0,
+            "minimumReused": 0
+          },
+          "repeat": {
+            "samples": 4,
+            "medianMs": 1874.5041284999998,
+            "serverMedianMs": 1862.5,
+            "cpuMedianMs": 1795.0,
+            "minimumReused": 0
+          }
+        },
+        "hot": {
+          "baseline": {
+            "samples": 36,
+            "medianMs": 439.14133449999997,
+            "serverMedianMs": 430.0,
+            "cpuMedianMs": 415.0,
+            "minimumReused": 510
+          },
+          "candidate": {
+            "samples": 36,
+            "medianMs": 418.20882800000004,
+            "serverMedianMs": 410.0,
+            "cpuMedianMs": 395.0,
+            "minimumReused": 510
+          },
+          "repeat": {
+            "samples": 36,
+            "medianMs": 461.07856300000003,
+            "serverMedianMs": 452.5,
+            "cpuMedianMs": 435.0,
+            "minimumReused": 510
+          }
+        },
+        "exact": {
+          "baseline": {
+            "samples": 4,
+            "medianMs": 9.121602500000002,
+            "serverMedianMs": 7.5,
+            "cpuMedianMs": 0.0,
+            "minimumReused": 510
+          },
+          "candidate": {
+            "samples": 4,
+            "medianMs": 13.562849499999999,
+            "serverMedianMs": 12.5,
+            "cpuMedianMs": 5.0,
+            "minimumReused": 510
+          },
+          "repeat": {
+            "samples": 4,
+            "medianMs": 8.60095,
+            "serverMedianMs": 7.0,
+            "cpuMedianMs": 0.0,
+            "minimumReused": 510
+          }
+        }
+      },
+      "96": {
+        "cold": {
+          "baseline": {
+            "samples": 4,
+            "medianMs": 349.3589735,
+            "serverMedianMs": 343.5,
+            "cpuMedianMs": 305.0,
+            "minimumReused": 0
+          },
+          "candidate": {
+            "samples": 4,
+            "medianMs": 346.419957,
+            "serverMedianMs": 342.0,
+            "cpuMedianMs": 305.0,
+            "minimumReused": 0
+          },
+          "repeat": {
+            "samples": 4,
+            "medianMs": 308.16105400000004,
+            "serverMedianMs": 303.5,
+            "cpuMedianMs": 280.0,
+            "minimumReused": 0
+          }
+        },
+        "hot": {
+          "baseline": {
+            "samples": 32,
+            "medianMs": 323.5545065,
+            "serverMedianMs": 321.0,
+            "cpuMedianMs": 310.0,
+            "minimumReused": 0
+          },
+          "candidate": {
+            "samples": 32,
+            "medianMs": 313.904765,
+            "serverMedianMs": 311.0,
+            "cpuMedianMs": 305.0,
+            "minimumReused": 0
+          },
+          "repeat": {
+            "samples": 32,
+            "medianMs": 309.2691065,
+            "serverMedianMs": 306.0,
+            "cpuMedianMs": 300.0,
+            "minimumReused": 0
+          }
+        },
+        "exact": {
+          "baseline": {
+            "samples": 4,
+            "medianMs": 7.629149999999999,
+            "serverMedianMs": 6.0,
+            "cpuMedianMs": 5.0,
+            "minimumReused": 0
+          },
+          "candidate": {
+            "samples": 4,
+            "medianMs": 7.4119,
+            "serverMedianMs": 6.0,
+            "cpuMedianMs": 0.0,
+            "minimumReused": 0
+          },
+          "repeat": {
+            "samples": 4,
+            "medianMs": 8.08265,
+            "serverMedianMs": 7.0,
+            "cpuMedianMs": 0.0,
+            "minimumReused": 0
+          }
+        }
+      }
+    },
+    "paired": {
+      "512": {
+        "wallMs": {
+          "samples": 36,
+          "candidateMedianRatio": 0.9212126854057812,
+          "sameProgramMedianRatio": 1.0008779382952395,
+          "sameProgramMedianAbsoluteDeviation": 0.23785563346604405
+        },
+        "cpuMs": {
+          "samples": 36,
+          "candidateMedianRatio": 0.9290285876831177,
+          "sameProgramMedianRatio": 1.0307136404697381,
+          "sameProgramMedianAbsoluteDeviation": 0.2154411764705882
+        },
+        "serverMs": {
+          "samples": 36,
+          "candidateMedianRatio": 0.9201683888251053,
+          "sameProgramMedianRatio": 1.0011164003173523,
+          "sameProgramMedianAbsoluteDeviation": 0.23930828033748758
+        }
+      },
+      "96": {
+        "wallMs": {
+          "samples": 32,
+          "candidateMedianRatio": 0.9757865705509248,
+          "sameProgramMedianRatio": 0.9825004758188793,
+          "sameProgramMedianAbsoluteDeviation": 0.2132487630060474
+        },
+        "cpuMs": {
+          "samples": 32,
+          "candidateMedianRatio": 0.974561403508772,
+          "sameProgramMedianRatio": 1.0,
+          "sameProgramMedianAbsoluteDeviation": 0.1887464387464387
+        },
+        "serverMs": {
+          "samples": 32,
+          "candidateMedianRatio": 0.97662207136452,
+          "sameProgramMedianRatio": 0.9821521287642783,
+          "sameProgramMedianAbsoluteDeviation": 0.2129468177855275
+        }
+      }
+    }
+  },
+  "windowsReleaseAcceptance": {
+    "status": "pending",
+    "workspaceInitialGiB": 3,
+    "formalTimingInitialGiB": 5,
+    "workspaceStatus": "insufficient",
+    "formalTimingStatus": "insufficient",
+    "availableCommitGiB": 1.19,
+    "availablePhysicalGiB": 4.64,
+    "preflight": {
+      "path": "F:/CodexTestData/xlang-lsp-0354-member-abi-pair/windows-resource-preflight.json",
+      "sha256": "f5d0b9739282c7664476d02d12b32679b2868afc375bbbc135bd0c7d65b3ec49",
+      "bytes": 894
+    }
+  }
+}

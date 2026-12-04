@@ -5,6 +5,7 @@ _Static_assert(XL6_IR_LOOP_ABI_NONE==0 && XL6_IR_ERROR_ABI_INVALID==0 &&
     XL6_IR_LOOP_KEY_NONE==0 && XL6_IR_LOOP_ITEM_NONE==0 && XL6_IR_LOOP_RESOURCE_NONE==0 &&
     XL6_IR_TYPE_INVALID==0 && XL6_IR_LOOP_TARGET_LIFETIME_NONE==0,
     "Fresh non-for nodes have the native default loop ABI");
+_Static_assert(XL6_IR_MEMBER_ABI_NONE==0, "Fresh nodes have no derived member ABI");
 #define XLS_IR_BUILD_CANDIDATE_BYTES (1024u * 1024u)
 typedef struct xls_ir_build_candidates {
     struct xls_ir_build_candidates* previous;
@@ -38,6 +39,10 @@ static void xlsIrBuildCandidateMasks(xls_ir_build_candidates* scan,const XL6_IrM
         const XL6_IrNode* node=&module->nodes[i];
         switch(node->kind){
         case XL6_IR_NODE_CALL: masks[word]|=UINT64_C(1)<<(i%64);break;
+        case XL6_IR_NODE_NAME:
+            /* The native handle projection pass still filters for MEMBER. */
+            if(node->implicitNameAbi!=XL6_IR_IMPLICIT_NAME_CLASS_FIELD)break;
+            /* fall through */
         case XL6_IR_NODE_MEMBER: masks[words+word]|=UINT64_C(1)<<(i%64);break;
         case XL6_IR_NODE_LOOP:
             if(node->sourceKind==XL6_AST_FOR)masks[2*words+word]|=UINT64_C(1)<<(i%64);

@@ -69,7 +69,11 @@ static int xlsIrBuildModuleOriginal(XL6_IrModule*,const XL6_AstNode*,XL6_DiagLis
 static const XL6_AstNode* xlsIrFindTypeDeclOriginal(const XL6_AstNode*,const XL6_AstNode*);
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 static const XL6_IrCallSite* xlsIrCallSiteGetOriginal(const XL6_IrModule*,XL6_IrNodeId);
+#ifdef XLS_NATIVE_IR_MEMBER_ABI_CANDIDATES
+static int xlsIrBuildMemberAbisOriginal(XL6_IrModule*,xls_ir_build_selection);
+#else
 static int xlsIrBuildMemberAbisOriginal(XL6_IrModule*);
+#endif
 static int xlsIrRefreshLoopAbisOriginal(XL6_IrModule*);
 #endif
 
@@ -350,11 +354,30 @@ static inline const XL6_IrCallSite* xlsIrCallSiteLookup(const XL6_IrModule* modu
 }
 const XL6_IrCallSite* xl6IrCallSiteGet(const XL6_IrModule* module,XL6_IrNodeId origin)
 {return xlsIrCallSiteLookup(module,origin,0);}
+#ifdef XLS_NATIVE_IR_MEMBER_ABI_CANDIDATES
+static int xlsIrBuildMemberAbisWithSelection(XL6_IrModule* module,xls_ir_build_selection selected)
+{
+    xls_ir_call_scan scan;xlsIrCallScanBegin(&scan,module,XLS_IR_CALL_BYTES);
+    int okay=xlsIrBuildMemberAbisOriginal(module,selected);xlsIrCallScanDone(&scan);return okay;
+}
+static int xlsIrBuildFreshMemberAbis(XL6_IrModule* module)
+{
+    xls_ir_build_selection selected=xlsIrBuildSelect(module,XLS_IR_BUILD_MEMBERS);
+    if(xlsFrontendCancelObserved())return 0;
+    return xlsIrBuildMemberAbisWithSelection(module,selected);
+}
+static int xl6IrBuildMemberAbis(XL6_IrModule* module)
+{
+    xls_ir_build_selection all={NULL,module ? module->nodeCount : 0};
+    return xlsIrBuildMemberAbisWithSelection(module,all);
+}
+#else
 static int xl6IrBuildMemberAbis(XL6_IrModule* module)
 {
     xls_ir_call_scan scan;xlsIrCallScanBegin(&scan,module,XLS_IR_CALL_BYTES);
     int okay=xlsIrBuildMemberAbisOriginal(module);xlsIrCallScanDone(&scan);return okay;
 }
+#endif
 int xl6IrRefreshLoopAbis(XL6_IrModule* module)
 {
     xls_ir_call_scan scan;xlsIrCallScanBegin(&scan,module,XLS_IR_CALL_BYTES);

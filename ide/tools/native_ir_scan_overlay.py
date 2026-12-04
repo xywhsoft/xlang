@@ -106,6 +106,39 @@ def reuse_c_vararg_absence(source):
     return source.replace(body, body.replace(lookup, 'xlsIrCallSiteLookup(module, origin, 1)', 1), 1)
 
 
+def restrict_fresh_member_abis(source):
+    from check_native_bridge_catalog import function
+    name = 'xlsIrBuildMemberAbisOriginal'
+    body = function(source, name)
+    signature = name + '(XL6_IrModule* module)'
+    visit = '    for ( i = 0; i < module->nodeCount; ++i ) {'
+    build = function(source, 'xlsIrBuildModuleOriginal')
+    phase = '!xl6IrBuildMemberAbis(module)'
+    implicit = '!xl6IrBuildImplicitNameAbis(module)'
+    first_selection = '!xl6IrNormalizeExpressionCallKinds(module)'
+    projects = function(source, 'xl6IrBuildNativeHandleProjects')
+    seams = (
+        (body, signature), (body, visit), (build, phase),
+        (build, implicit), (build, first_selection),
+        (projects, 'if ( access->kind != XL6_IR_NODE_MEMBER ||'),
+    )
+    if any(text.count(seam) != 1 for text, seam in seams):
+        raise ValueError('Native fresh member ABI phase changed')
+    if not (build.index(implicit) < build.index(first_selection) < build.index(phase)):
+        raise ValueError('Member ABI selection requires finalized implicit names')
+
+    # Raw creation and memo restore preserve the native NONE/SIZE_MAX defaults.
+    # Independent refreshes must still clear previously derived fields.
+    updated = body.replace(signature, name + '(XL6_IrModule* module,xls_ir_build_selection selected)', 1)
+    updated = updated.replace(visit, (
+        '    for ( i = xlsIrBuildNext(selected,0); i < selected.count;\n'
+        '          i = xlsIrBuildNext(selected,i+1) ) {'
+    ), 1)
+    source = source.replace(body, updated, 1)
+    source = source.replace(build, build.replace(phase, '!xlsIrBuildFreshMemberAbis(module)', 1), 1)
+    return '#define XLS_NATIVE_IR_MEMBER_ABI_CANDIDATES 1\n' + source
+
+
 def derive_build_candidates(source: str, source_digest: str, header_digest: str, dependency_contract: str):
     """Reuse physical node order in the audited module build."""
     from native_ir_derived_overlay import CURRENCY_CONTRACT_SHA256, CURRENCY_PAIR
@@ -129,8 +162,9 @@ def derive_build_candidates(source: str, source_digest: str, header_digest: str,
     for name, group, occurrences in bodies:
         source = restrict_build_loops(source, name, group, occurrences)
     source = reuse_c_vararg_absence(source)
+    source = restrict_fresh_member_abis(source)
     return '#define XLS_NATIVE_IR_BUILD_CANDIDATES 1\n#define XLS_NATIVE_IR_C_VARARG_SCAN 1\n' + source, dict(
         enabled=True, functions=[name for name, _, _ in bodies], bytes=1024 * 1024,
-        cVarargAbsence=True,
-        scope='One physical-order call/member/for index in the audited full module build. Native filters and fallbacks retained.',
+        cVarargAbsence=True, freshMemberAbis=True,
+        scope='One physical-order call/member/for index in the audited full module build, including implicit field names. Native filters and fallbacks retained.',
     )
