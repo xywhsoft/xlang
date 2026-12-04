@@ -1,0 +1,119 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "toml",
+  "status": "M",
+  "contract": "Propagate actual Size/Tell errors without reading the body. Unsupported metadata uses bounded XRT reads; preserve absolute vendor length cap, native error identity and close ordering.",
+  "native": {
+    "total": 144,
+    "before": {
+      "path": "F:/xlang-validation/toml-reader-preflight-20261204/windows-red.json",
+      "bytes": 3391,
+      "sha256": "48a73c2aaf564150c7da7294b3fbe0728f6f1fdb5240a1e89e5a2d06d581a644"
+    },
+    "after": {
+      "path": "F:/xlang-validation/toml-reader-preflight-20261204/windows-green.json",
+      "bytes": 198,
+      "sha256": "1569d09041913b07beafacdae0eaec28cc04d01ce8c33001569405c136ac3c3d"
+    },
+    "newPassed": 144,
+    "existingOwnershipCalendarCases": 288,
+    "oldPassed": 96
+  },
+  "windows": {
+    "gate": {
+      "path": "F:\\xlang-validation\\toml-reader-preflight-20261204\\gate\\build\\test\\toml_guard\\run_6190c669edfa42d3928ccdc4e7f07a10.json",
+      "bytes": 197560,
+      "sha256": "7872484033a0356db1e4625ea5511cbea2b76edeb74e05dadf4e1c6b084d53d4"
+    },
+    "passBeforeM1": 71,
+    "total": 72,
+    "ordinaryAot": 9,
+    "runtime": {
+      "release/win_x64/xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "release/win_x64/xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "release/win_x64/xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "lib/xrt/xrt.h": "4947fa622f8932488dc1c6d15da153af7650f801ac6f1e0780814128fa94005e",
+      "lib/xruntime/xruntime.h": "e202ffb9e81b6a43271aaf149a6c088a24858bcddd295d720957cf84b7eb98e7"
+    },
+    "installedSmoke": [
+      {
+        "path": "extlibs/toml/examples/output_limit.xl",
+        "exitCode": 0,
+        "output": "input quota: exact UTF-8 bytes\nquota: rejected\ninput: preserved\nretry: worker/3"
+      },
+      {
+        "path": "extlibs/toml/examples/output_limit_c.c",
+        "exitCode": 0,
+        "output": "input quota: exact UTF-8 bytes\nquota: rejected\ninput: preserved\nretry: worker/3"
+      }
+    ]
+  },
+  "linux": {
+    "gate": {
+      "path": "F:\\xlang-validation\\toml-reader-preflight-20261204\\linux-native\\xlang-toml-ClZ8Hd.report.txt",
+      "bytes": 150975,
+      "sha256": "258752886ba3ad5763c63944ef0ea887157198771a1838ebc898976f4f88a586"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\toml-reader-preflight-20261204\\linux-native\\xlang-toml-ClZ8Hd.inputs.sha256",
+      "bytes": 6399,
+      "sha256": "932672d330e206266d685266f259d25755219620f6af4da16436d55ddb47bb68"
+    },
+    "stage": {
+      "path": "F:/xlang-validation/toml-reader-preflight-20261204/linux-native/result.txt",
+      "bytes": 9,
+      "sha256": "965ffba58ba64de5cbcee716e9029060c78218d447261828f6908842e8c06482"
+    },
+    "passBeforeM1": 72,
+    "total": 73,
+    "ordinaryAot": 9,
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ],
+    "installed": false
+  },
+  "blocker": {
+    "id": "M1",
+    "diagnostic": "TOML document root must be a dict",
+    "details": "dev/extlib_blockers/toml_dict_var_projection.md",
+    "unchangedPositive": "test/cases/extlib_toml.xl"
+  },
+  "vendorTomlc17SourceSha256": "14bb03344d68d07fdaa10fea4d1beb48dbc2ae95d686bee0fcbd2a5e380feb4a",
+  "patch": {
+    "changed": [
+      "docs/site.html",
+      "examples/output_limit_c.c",
+      "examples/output_limit.expected.txt",
+      "examples/output_limit.xl",
+      "include/xrt_toml.h",
+      "README.md",
+      "test/check.ps1",
+      "test/check.sh",
+      "test/ownership_bounds_c.c",
+      "xrt_toml_parser.c"
+    ],
+    "file": "dev/extlibs/toml/reader-preflight-20261204/package.patch",
+    "verifiedByteForByteReplay": true,
+    "sha256": "33174c0f9db334ac33093a301416fbe5c00a41f14ce554c3e20c30a0ec7d4cbc"
+  },
+  "baseline": {
+    "path": "F:/xlang-validation/toml-reader-preflight-20261204/baseline-tree-e48b1a3f.txt",
+    "bytes": 3060,
+    "sha256": "0808099c346fcdff2ff1b8c696825df7459f1540831d604afe38931104a632d2"
+  },
+  "sourceArchive": {
+    "path": "F:/xlang-validation/toml-reader-preflight-20261204/toml-source-e48b1a3f.zip",
+    "bytes": 101823,
+    "sha256": "9d3d73ec4445da16b959da69c28c2834620994ee1fba456713ec72e5d3227e7e"
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/toml-reader-preflight-20261204/site/extlibs/toml.html",
+    "bytes": 12268,
+    "sha256": "fa1b372271ac686539eb9c515ec3c3413358577159547e903a5a32f4ee47911e"
+  },
+  "windowsInstalled": "release/win_x64/extlibs/toml",
+  "externalPublicationPerformed": false
+}

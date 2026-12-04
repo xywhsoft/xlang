@@ -1,0 +1,240 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -51 +51 @@ assert toml.dateTimeKind(toml.parse(text)["released"]) == 1</code></pre>
+-    <p><code>parse(string)</code> 直接传递 UTF-8 数据及字节长度，不另建 XLang Buffer 副本。Reader 同时支持总长度与当前位置查询时，按剩余字节数在读取前拒绝超限；其他 Reader 仍受限额读取约束。正文或注释中的内嵌 NUL 均作为格式错误拒绝。</p>
++    <p><code>parse(string)</code> 直接传递 UTF-8 数据及字节长度，不另建 XLang Buffer 副本。Reader 同时支持总长度与当前位置查询时，按剩余字节数在读取前拒绝超限。无计长能力或返回 <code>UNSUPPORTED</code> 时由 XRT 有界读取；实际查询故障保留原 XRT 错误，并在读正文前返回 <code>IO</code> 或 <code>MEMORY</code>。正文或注释中的内嵌 NUL 均作为格式错误拒绝。</p>
+diff --git a/examples/output_limit_c.c b/examples/output_limit_c.c
+--- a/examples/output_limit_c.c
++++ b/examples/output_limit_c.c
+@@ -9 +9 @@ int main(void)
+-    static const char source[] = "items = [{name = \"worker\", retries = 3, \"display.name\" = \"new\\tworker\"}, 0]\n";
++    static const char source[] = "items = [{name = \"worker\", retries = 3, \"display.name\" = \"新\\tworker\"}, 0]\n";
+@@ -12 +12,10 @@ int main(void)
+-    xvalue* config = xrtTomlParseMemory(source, sizeof(source) - 1u, NULL, &error);
++    /* 以 UTF-8 字节数验证少一字节拒绝，随后按准确配额重试。 */
++    xrtTomlOptionsInit(&options);
++    options.tLimits.iMaxInputBytes = sizeof(source) - 2u;
++    xvalue* config = xrtTomlParseMemory(source, sizeof(source) - 1u, &options, &error);
++    if (config != NULL || error.iCode != XRT_TOML_ERROR_LIMIT) {
++        xrtValueRelease(config);
++        return 1;
++    }
++    ++options.tLimits.iMaxInputBytes;
++    config = xrtTomlParseMemory(source, sizeof(source) - 1u, &options, &error);
+@@ -26,2 +35,2 @@ int main(void)
+-        display.Size == 10u && memcmp(display.Data, "new\tworker", 10u) == 0;
+-    if (ok) puts("quota: rejected\ninput: preserved\nretry: worker/3");
++        display.Size == 10u && memcmp(display.Data, "新\tworker", 10u) == 0;
++    if (ok) puts("input quota: exact UTF-8 bytes\nquota: rejected\ninput: preserved\nretry: worker/3");
+diff --git a/examples/output_limit.expected.txt b/examples/output_limit.expected.txt
+--- a/examples/output_limit.expected.txt
++++ b/examples/output_limit.expected.txt
+@@ -0,0 +1 @@
++input quota: exact UTF-8 bytes
+diff --git a/examples/output_limit.xl b/examples/output_limit.xl
+--- a/examples/output_limit.xl
++++ b/examples/output_limit.xl
+@@ -3,0 +4,11 @@ func main(...) as int
++    // 输入配额按实际 UTF-8 字节数，而非字符数。
++    string source = "items = [{name = \"worker\", retries = 3, \"display.name\" = \"新\\tworker\"}, 0]\n"
++    int bytes = string.byteLen(source)
++    bool inputRejected = false
++    try
++        toml.parse(source, maxInput = bytes - 1)
++    catch RangeError error
++        inputRejected = toml.errorCode() == 5
++    end
++    assert inputRejected
++    var config = toml.parse(source, maxInput = bytes)
+@@ -5 +15,0 @@ func main(...) as int
+-    var config = toml.parse("items = [{name = \"worker\", retries = 3, \"display.name\" = \"new\\tworker\"}, 0]\n")
+@@ -18 +28,2 @@ func main(...) as int
+-    assert restored["items"][0]["display.name"] == "new\tworker"
++    assert restored["items"][0]["display.name"] == "新\tworker"
++    println("input quota: exact UTF-8 bytes")
+diff --git a/include/xrt_toml.h b/include/xrt_toml.h
+--- a/include/xrt_toml.h
++++ b/include/xrt_toml.h
+@@ -70,0 +71 @@ XRT_API void xrtTomlErrorInit(xrttomlerror* pError);
++/* 不支持计长的 Reader 使用有界读取；实际计长失败不读正文，关闭不覆盖首因。 */
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -134 +134,4 @@ Buffer 副本。Reader 同时支持总长度和当前位置查询时，会先按
+-检查输入限额；其他 Reader 仍由限额读取约束。正文或注释中的内嵌 NUL
++检查输入限额，仍受解析器长度硬上限约束。缺少查询能力或返回
++`UNSUPPORTED` 时使用 XRT 有界读取；实际计长故障不读正文，按 `IO` 或
++`MEMORY` 分类，并保留原 XRT 错误，不被关闭故障覆盖。双语 `output_limit`
++同时验证带中文的精确输入字节配额。正文或注释中的内嵌 NUL
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -66 +66 @@ try {
+-    $expected='toml ownership/calendar: 288 checks, 0 failures'
++    $expected="toml ownership/calendar: 288 checks, 0 failures`ntoml reader metadata: 144 checks, 0 failures"
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -69 +69,2 @@ done
+-printf 'toml ownership/calendar: 288 checks, 0 failures\n' > "$work/bounds.expected"
++printf '%s\n' 'toml ownership/calendar: 288 checks, 0 failures' \
++    'toml reader metadata: 144 checks, 0 failures' > "$work/bounds.expected"
+diff --git a/test/ownership_bounds_c.c b/test/ownership_bounds_c.c
+--- a/test/ownership_bounds_c.c
++++ b/test/ownership_bounds_c.c
+@@ -3,0 +4 @@
++#include <limits.h>
+@@ -109,0 +111,119 @@ static bool io_case(bool writer, unsigned body, unsigned close, bool owned, bool
++typedef struct {
++    const char* label;
++    xerrkind size_error, tell_error;
++    uint64 limit;
++    int expected;
++    bool has_size, has_tell, past_end, hard_limit;
++} metadata_case;
++
++static const char offset_toml[] = "\nvalue = 1\n";
++
++typedef struct {
++    const metadata_case* test;
++    probe io;
++    unsigned sizes, tells, reads;
++} metadata_probe;
++
++static bool metadata_size(ptr context, uint64* size)
++{
++    metadata_probe* p = context;
++    ++p->sizes;
++    if (p->test->size_error != XERR_NONE) { xrtSetError(p->io.first); return false; }
++    *size = p->test->hard_limit ? (uint64)INT_MAX + 2u : sizeof(offset_toml) - 1u;
++    return true;
++}
++
++static bool metadata_tell(ptr context, uint64* position)
++{
++    metadata_probe* p = context;
++    ++p->tells;
++    if (p->test->tell_error != XERR_NONE) { xrtSetError(p->io.first); return false; }
++    *position = p->io.offset;
++    return true;
++}
++
++static bool metadata_read(ptr context, ptr data, size_t size, size_t* count)
++{
++    metadata_probe* p = context;
++    size_t length = sizeof(offset_toml) - 1u;
++    size_t remaining = p->io.offset < length ? length - p->io.offset : 0u;
++    ++p->reads;
++    *count = size < remaining ? size : remaining;
++    if (*count != 0u) memcpy(data, offset_toml + p->io.offset, *count);
++    p->io.offset += *count;
++    return true;
++}
++
++static bool metadata_close(ptr context)
++{
++    return close_probe(&((metadata_probe*)context)->io);
++}
++
++static bool check_metadata_case(const metadata_case* test, unsigned close, bool owned, bool with_error)
++{
++    xmemdebugsnapshot before;
++    xrtClearError(); xrtMemDebugSnapshot(&before);
++    xerrkind kind = test->size_error != XERR_NONE ? test->size_error : test->tell_error;
++    size_t start = test->past_end ? sizeof(offset_toml) : 1u;
++    metadata_probe p = {.test = test, .io = {.close = close, .offset = start}};
++    if (kind != XERR_NONE) p.io.first = xrtErrorCreate(kind,"test.toml.metadata",314,"original metadata failure");
++    p.io.last = xrtErrorCreate(close == 2 ? XERR_MEMORY : XERR_IO,"test.toml.close",922,"close second");
++    xreaderops ops = {.Read = metadata_read, .Close = metadata_close,
++        .Size = test->has_size ? metadata_size : NULL, .Tell = test->has_tell ? metadata_tell : NULL};
++    xreader* reader = xrtReaderCreate(&ops,&p);
++    xrttomloptions options;
++    xrttomlerror error = {0};
++    xrtTomlOptionsInit(&options);
++    options.tLimits.iMaxInputBytes = test->limit;
++    bool ok = reader != NULL && p.io.last != NULL && (kind == XERR_NONE || p.io.first != NULL);
++    xvalue* result = ok ? xrtTomlParse(reader,owned,&options,with_error ? &error : NULL) : NULL;
++    int expected = test->expected;
++    const xerror* cause = kind == XERR_MEMORY || kind == XERR_IO ? p.io.first : NULL;
++    if (expected == XRT_TOML_OK && owned && close != 0) {
++        expected = close == 2 ? XRT_TOML_ERROR_MEMORY : XRT_TOML_ERROR_IO;
++        cause = p.io.last;
++    }
++    if (ok && owned) reader = NULL;
++    bool should_read = test->expected == XRT_TOML_OK;
++    ok = ok && (result != NULL) == (expected == XRT_TOML_OK) &&
++        (!with_error || error.iCode == expected) && xrtGetError() == cause &&
++        p.sizes == (unsigned)test->has_size &&
++        p.tells == (unsigned)(test->has_size && test->has_tell && test->size_error == XERR_NONE) &&
++        (p.reads != 0u) == should_read && (should_read || p.io.offset == start) && p.io.closed == (unsigned)owned;
++    if (!ok) fprintf(stderr,"TOML metadata %s close=%u owned=%d errorOut=%d code=%d read=%u\n",
++        test->label,close,(int)owned,(int)with_error,error.iCode,p.reads);
++    xrtValueRelease(result);
++    if (reader != NULL) (void)xrtReaderDestroy(reader);
++    xrtErrorFree(p.io.first); xrtErrorFree(p.io.last);
++    return balanced(before) && ok;
++}
++
++static bool metadata_cases(void)
++{
++    /* 每组经过借用/接管、关闭成功/IO/OOM、提供/省略错误输出。 */
++    static const metadata_case cases[] = {
++        {"size IO",XERR_IO,XERR_NONE,10,XRT_TOML_ERROR_IO,true,true,false,false},
++        {"size OOM",XERR_MEMORY,XERR_NONE,10,XRT_TOML_ERROR_MEMORY,true,true,false,false},
++        {"tell IO",XERR_NONE,XERR_IO,10,XRT_TOML_ERROR_IO,true,true,false,false},
++        {"tell OOM",XERR_NONE,XERR_MEMORY,10,XRT_TOML_ERROR_MEMORY,true,true,false,false},
++        {"no size",XERR_NONE,XERR_NONE,10,XRT_TOML_OK,false,true,false,false},
++        {"no tell",XERR_NONE,XERR_NONE,10,XRT_TOML_OK,true,false,false,false},
++        {"unsupported size",XERR_UNSUPPORTED,XERR_NONE,10,XRT_TOML_OK,true,true,false,false},
++        {"unsupported tell",XERR_NONE,XERR_UNSUPPORTED,10,XRT_TOML_OK,true,true,false,false},
++        {"early limit",XERR_NONE,XERR_NONE,9,XRT_TOML_ERROR_LIMIT,true,true,false,false},
++        {"exact limit",XERR_NONE,XERR_NONE,10,XRT_TOML_OK,true,true,false,false},
++        {"past end",XERR_NONE,XERR_NONE,1,XRT_TOML_OK,true,true,true,false},
++        {"vendor hard limit",XERR_NONE,XERR_NONE,0,XRT_TOML_ERROR_LIMIT,true,true,false,true},
++    };
++    unsigned total = 0, failed = 0;
++    for (size_t i = 0; i < sizeof(cases)/sizeof(cases[0]); ++i)
++        for (unsigned close = 0; close < 3; ++close)
++            for (unsigned owned = 0; owned < 2; ++owned)
++                for (unsigned output = 0; output < 2; ++output) {
++                    ++total;
++                    if (!check_metadata_case(&cases[i],close,owned != 0,output != 0)) ++failed;
++                }
++    printf("toml reader metadata: %u checks, %u failures\n",total,failed);
++    return failed == 0;
++}
++
+@@ -255 +375,2 @@ int main(int argc, char** argv)
+-    return failures != 0;
++    bool reader_ok = metadata_cases();
++    return failures != 0 || !reader_ok;
+diff --git a/xrt_toml_parser.c b/xrt_toml_parser.c
+--- a/xrt_toml_parser.c
++++ b/xrt_toml_parser.c
+@@ -221 +221 @@ XRT_API xvalue* xrtTomlParse(xreader* pReader, bool bTakeOwnership,
+-	/* 总大小须减去当前游标；缺少任一查询能力时由 ReadAll 限额。 */
++	/* 总大小须减去当前游标；解析器自身的长度硬上限始终有效。 */
+@@ -225,6 +225,16 @@ XRT_API xvalue* xrtTomlParse(xreader* pReader, bool bTakeOwnership,
+-	if ( xrtReaderSize(pReader, &iKnownSize) &&
+-		xrtReaderTell(pReader, &iPosition) &&
+-		iKnownSize > iPosition && iKnownSize - iPosition > iLimit ) {
+-		__xrtTomlSetError(pError, XRT_TOML_ERROR_LIMIT, 0u, 0u, 0u,
+-			"TOML input exceeds the configured limit");
+-		goto cleanup;
++	if ( xrtReaderCanSize(pReader) ) {
++		bool bSize = xrtReaderSize(pReader, &iKnownSize);
++		if ( !bSize || !xrtReaderTell(pReader, &iPosition) ) {
++			xerrkind iKind = xrtErrorKind(xrtGetError());
++			/* 仅能力缺失可改走有界读取；真正的故障保留原 XRT 错误。 */
++			if ( iKind != XERR_UNSUPPORTED ) {
++				__xrtTomlSetError(pError, iKind == XERR_MEMORY ?
++					XRT_TOML_ERROR_MEMORY : XRT_TOML_ERROR_IO, 0u, 0u, 0u,
++					bSize ? "cannot query TOML reader position" : "cannot query TOML reader size");
++				goto cleanup;
++			}
++		} else if ( iKnownSize > iPosition && iKnownSize - iPosition > iLimit ) {
++			__xrtTomlSetError(pError, XRT_TOML_ERROR_LIMIT, 0u, 0u, 0u,
++				"TOML input exceeds the configured limit");
++			goto cleanup;
++		}
