@@ -16,7 +16,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | --- | --- | --- | --- |
 | 1 | `xjwt` | | 候选覆盖 24 个函数，有分配失败与手写 C 对照证据。隔离运行树的默认导入、静态归档联接和下游共享模块通过验证。正式交付待完成 |
 | 1 | `xoauth2` | `xjwt` | 基础源码候选覆盖 PKCE、授权码、刷新、用户资料及与 `xjwt` 的 OIDC 组合。预设、回调、完整的传输生命周期及交付待验收 |
-| 1 | `xacme` | | 更新现有旧版绑定，补齐成本账和安装验收 |
+| 1 | `xacme` | | 最新快照在隔离目录匹配 43 个公开函数及 38 个常量。双端通过宿主适配器编译探针。更新绑定、联接、行为和成本待验收 |
 | 2 | `xhttp` | | 核对现有核心包与 `xhttp.*` 导入 |
 | 2 | `xhttp-policy` | `xhttp` | 建独立包，核对策略覆盖 |
 | 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 核对旧 `xhttp.client` 导入和兼容迁移 |
@@ -43,6 +43,8 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 `xjwt` 已在 Windows 和 Linux 的隔离运行树从源码归档解包，经默认导入运行五组 JIT、独立 AOT 验收和两个教学示例。两端另验证了静态原生归档版和使用 `xjwt` 的下游共享模块。独立的原生动态扩展以及正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [xjwt 候选说明](../lib/bindings/xjwt/README.md)
 
 `xoauth2` 的 Windows、Linux 源码候选验证覆盖授权码交换、刷新、Bearer 用户资料及与 `xjwt` 组合的 JWKS 验签。测试使用回环 HTTP，无外部账户和凭据。正式交付前需要补齐服务商预设、回调与传输合同、故障、成本和联接验收。 [回环候选回执](../dev/release-materials/provenance/xrt-xoauth2-loopback-candidate-20261204.json) · [xoauth2 候选说明](../lib/bindings/xoauth2/README.md)
+
+现有 Windows `xacme` 包记录的是 `2d1c55d7`。把旧包复制到隔离目录后，`tools/sync_xacme_upstream.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47b8305e894cd1989cade3 --package <隔离包目录>` 可恢复最新提交的头、模块清单及许可证。`tools/check_xacme_api.py --package <隔离包目录> --write` 更新隔离包的映射，去掉 `--write` 再检查。新版的 DNS 等待使用 `__xrtNetUdpReceiveWait` 接受原生绝对截止时间。编译探针向隔离包引入从 XRT 内部声明读取的签名，在 Windows 和 Linux 编译了宿主适配器。独立联接和期限语义待验收。
 
 ## 验收
 
