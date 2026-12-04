@@ -1,0 +1,359 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "paired-correctness-passed",
+  "candidateVersion": "0.137",
+  "installedWindowsVersion": "0.110",
+  "source": {
+    "path": "D:/GIT/x-lang/ide/src/server/xlang_ls.c",
+    "sha256": "4bbf09e11a6657c700b756008e99818f4c077b1f6f32584c1615b5240b944735"
+  },
+  "passiveDiskEditTest": {
+    "path": "D:/GIT/x-lang/ide/tools/check_lsp_automatic_diagnostics.py",
+    "sha256": "a56b690b71a3e0dd016b85555b4f26dfb501cd61eef12c38f52bdeb80f1ff154"
+  },
+  "idleTestRunner": {
+    "path": "F:/CodexTestData/xlang-lsp-0236-measure-owner-wait.py",
+    "sha256": "92463aeccd63364e64a3e0b5e6c37b0185490a20d2723b83139d29f228e50e7d"
+  },
+  "relinkRunner": {
+    "path": "F:/CodexTestData/xlang-lsp-0236-build-owner-wait.py",
+    "sha256": "feea3477313289b6f4c15d341bdad3d70e31dfd41254811241b49d3848e98128"
+  },
+  "windows": {
+    "serverBuild": {
+      "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/receipt.json",
+      "sha256": "743af4aa1e8e0b9e49ff8e9543cde823112610d85218c8fdeed5b27ac7ddb0ec"
+    },
+    "ideBuild": {
+      "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/pair/receipt.json",
+      "sha256": "32dd576fc0b9984254ab671ae8ea91a27fe1919b22e931d48fb1fa20a1e2e668"
+    },
+    "gui": {
+      "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/pair/gui/result.json",
+      "sha256": "031601ec81001deeb85545f7f9ff19de43bfecd44bd85c7a683d97ce7d55f041",
+      "checks": 18
+    },
+    "protocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/pair/protocol/result.json",
+      "sha256": "ba3076295ef2fd214bc5f4e2cb549944ef4a37ebc8ce1ba4601ef5f37e6f4b51",
+      "groups": 52
+    },
+    "automaticDiagnostics": {
+      "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/passive-disk-edit/result.json",
+      "sha256": "22e874e27a9130fdbafd07d36ec08fa3571485931c07ab2af9ba0e573a59ac93",
+      "cases": 25
+    },
+    "workspace": {
+      "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/workspace-control/workspace/result.json",
+      "sha256": "7d4f9443a92157cb211ea1a035e714fc5fc9b8bf47068c96abc11466778974e0",
+      "lines": 109256,
+      "roots": 17,
+      "closeCycles": 2,
+      "memoryCounter": "private",
+      "beforeCloseBytes": 589762560,
+      "afterCloseBytes": 49614848
+    },
+    "functional": {
+      "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/workspace-control/functional-v2/qualification.json",
+      "sha256": "bd2edbcc5d60dab27a041d05e38317a935aa80cd0a0bf7d9436df454a57f7189",
+      "requests": 1440,
+      "processes": 96
+    },
+    "rejectedFunctionalAttempt": {
+      "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/workspace-control/functional/qualification.json",
+      "sha256": "8a36533bc15127628255b6b65e008778a4c1b9baa48a66e60ef223552570cf34",
+      "reason": "An LSP test was edited while the matrix still used it as a protected input."
+    },
+    "candidateReport": {
+      "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/workspace-control/candidate-report.json",
+      "sha256": "d0a4ee10a6ea46860ba9f691c1a70ea453b8d379d9f7c9b2ba8fffb07535663e"
+    },
+    "idle": {
+      "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/idle-validation/result.json",
+      "sha256": "c461d6b52b03162c144a6ebbc19ea1109ce21e9df5918242e875a5542486c598",
+      "samples": 12,
+      "samplingSeconds": 3.2,
+      "summary": [
+        {
+          "case": "before-initialize",
+          "counter": "processCycles",
+          "0.136": {
+            "values": [
+              7058450,
+              9422140
+            ],
+            "median": 8240295.0
+          },
+          "0.137": {
+            "values": [
+              0,
+              0
+            ],
+            "median": 0.0
+          }
+        },
+        {
+          "case": "checked-document",
+          "counter": "processCycles",
+          "0.136": {
+            "values": [
+              17747590,
+              18742360
+            ],
+            "median": 18244975.0,
+            "recheckMs": [
+              484.0,
+              500.0
+            ]
+          },
+          "0.137": {
+            "values": [
+              3904040,
+              4074105
+            ],
+            "median": 3989072.5,
+            "recheckMs": [
+              469.0,
+              438.0
+            ]
+          }
+        },
+        {
+          "case": "automatic-diagnostics",
+          "counter": "processCycles",
+          "0.136": {
+            "values": [
+              23509255,
+              23803955
+            ],
+            "median": 23656605.0,
+            "recheckMs": [
+              438.0,
+              438.0
+            ]
+          },
+          "0.137": {
+            "values": [
+              8676395,
+              8899380
+            ],
+            "median": 8787887.5,
+            "recheckMs": [
+              468.0,
+              468.0
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "linux": {
+    "serverBuild": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0236-owner-wait/receipt.json",
+      "sha256": "428eba15dc65300e3a8e1c6510e9ec5f22e9a54879c5c09c9ce88956c0421524"
+    },
+    "protocol": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0236-owner-wait/full-protocol/result.json",
+      "sha256": "85fc7f0a6ca868d1ccc6e558a3e93bb865bc5041208571eb1f8428f0929124fa",
+      "groups": 52
+    },
+    "automaticDiagnostics": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0236-owner-wait/passive-disk-edit/result.json",
+      "sha256": "97af27fc319683776bd9e6d157671fe60b96ac2fab8d85af0677e4319d8c6bb0",
+      "cases": 25
+    },
+    "workspace": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0236-owner-wait/workspace/result.json",
+      "sha256": "96011c616c1c4192ff8e21b394261664126c9a87fec9a96d1897afc83b61b087",
+      "lines": 109256,
+      "roots": 17,
+      "closeCycles": 2,
+      "memoryCounter": "privateResident",
+      "beforeCloseBytes": 733274112,
+      "afterCloseBytes": 95387648
+    },
+    "idle": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0236-owner-wait/idle-validation/result.json",
+      "sha256": "2a844d3b3e5978c71caee73b74220e009212311225e2b18b1b225fa7d976b345",
+      "samples": 12,
+      "samplingSeconds": 3.2,
+      "summary": [
+        {
+          "case": "before-initialize",
+          "counter": "ownerVoluntarySwitches",
+          "0.136": {
+            "values": [
+              313,
+              316
+            ],
+            "median": 314.5
+          },
+          "0.137": {
+            "values": [
+              0,
+              0
+            ],
+            "median": 0.0
+          }
+        },
+        {
+          "case": "checked-document",
+          "counter": "ownerVoluntarySwitches",
+          "0.136": {
+            "values": [
+              315,
+              316
+            ],
+            "median": 315.5,
+            "recheckMs": [
+              451.837,
+              496.878
+            ]
+          },
+          "0.137": {
+            "values": [
+              0,
+              0
+            ],
+            "median": 0.0,
+            "recheckMs": [
+              454.326,
+              451.773
+            ]
+          }
+        },
+        {
+          "case": "automatic-diagnostics",
+          "counter": "ownerVoluntarySwitches",
+          "0.136": {
+            "values": [
+              319,
+              319
+            ],
+            "median": 319.0,
+            "recheckMs": [
+              469.128,
+              468.886
+            ]
+          },
+          "0.137": {
+            "values": [
+              6,
+              6
+            ],
+            "median": 6.0,
+            "recheckMs": [
+              446.809,
+              449.034
+            ]
+          }
+        }
+      ]
+    },
+    "timing": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0236-owner-wait/declaration-controlled/result.json",
+      "sha256": "26df54fd8ddc114fa322008430a9f96e8185d93bf16ba635fd7042bfdaa2cd13",
+      "requests": 270,
+      "processes": 18,
+      "pairedRatios": {
+        "wireMs": {
+          "cold": {
+            "candidate": 1.236470835356007,
+            "sameProgram": 1.0668987372063303,
+            "samples": 6
+          },
+          "first": {
+            "candidate": 1.2819292389031318,
+            "sameProgram": 1.151686709903779,
+            "samples": 6
+          },
+          "hot": {
+            "candidate": 1.1990259282911584,
+            "sameProgram": 0.8538905186063799,
+            "samples": 72
+          },
+          "exact": {
+            "candidate": 0.9363729487651569,
+            "sameProgram": 0.8866694267186417,
+            "samples": 6
+          }
+        },
+        "cpuMs": {
+          "cold": {
+            "candidate": 1.2338803988027989,
+            "sameProgram": 1.0681450681450682,
+            "samples": 6
+          },
+          "first": {
+            "candidate": 1.293245264207378,
+            "sameProgram": 1.1410032079323418,
+            "samples": 6
+          },
+          "hot": {
+            "candidate": 1.2146807440925087,
+            "sameProgram": 0.8665183537263625,
+            "samples": 72
+          }
+        }
+      }
+    },
+    "sameImageTiming": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0236-owner-wait/same-image-probe/controlled/result.json",
+      "sha256": "19957a76b82e5ede199c659e6ed9919313108c679d9458845c8c1acce3c34ec2",
+      "probeBuild": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0236-owner-wait/same-image-probe/receipt.json",
+        "sha256": "fd361e8153592472035803e9b7c94e6d8a73920412fc684639bd82a71b70e318"
+      },
+      "requests": 270,
+      "processes": 18,
+      "matchingWorkTriples": 90,
+      "pairedRatios": {
+        "wireMs": {
+          "cold": {
+            "candidate": 0.8301083138139083,
+            "sameProgram": 1.0656444446139215,
+            "samples": 6
+          },
+          "first": {
+            "candidate": 0.9883828084458708,
+            "sameProgram": 0.979505237040426,
+            "samples": 6
+          },
+          "hot": {
+            "candidate": 0.9735652936441379,
+            "sameProgram": 0.9015337871485214,
+            "samples": 72
+          },
+          "exact": {
+            "candidate": 0.570158031362286,
+            "sameProgram": 0.6995502862140235,
+            "samples": 6
+          }
+        },
+        "cpuMs": {
+          "cold": {
+            "candidate": 0.8253783951897159,
+            "sameProgram": 1.0678733031674208,
+            "samples": 6
+          },
+          "first": {
+            "candidate": 1.1188552188552188,
+            "sameProgram": 0.9837333107993916,
+            "samples": 6
+          },
+          "hot": {
+            "candidate": 0.9666888494528245,
+            "sameProgram": 0.905223880597015,
+            "samples": 72
+          },
+          "exact": {
+            "candidate": 0.0,
+            "sameProgram": 0.0,
+            "samples": 3
+          }
+        }
+      }
+    }
+  }
+}

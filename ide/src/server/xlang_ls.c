@@ -1286,7 +1286,7 @@ static void dispatch(server* s,const xvalue* message)
   put(scope,"referenceCompilationOwners",xrtValueBool(!s->cliCompletion && !s->cliDiagnostics));
   put(scope,"renameCandidate",xrtValueInt(!s->cliCompletion && !s->cliDiagnostics?1:0));
 #endif
-  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.136"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
+  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.137"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
  }
  if(!s->initialized) { if(id) response(s,id,NULL,-32002,"Server not initialized."); return; }
  if(s->shutdown) { if(id) response(s,id,NULL,-32600,"Server has shut down."); return; }
@@ -1425,6 +1425,59 @@ static void dispatch(server* s,const xvalue* message)
  if(!strcmp(method,"textDocument/didOpen") || !strcmp(method,"textDocument/didChange") || !strcmp(method,"textDocument/didSave") || !strcmp(method,"textDocument/didClose")) { if(id) response(s,id,NULL,-32600,"Document lifecycle messages must be notifications."); else documents(s,method,params); return; }
  if(id) response(s,id,NULL,-32601,"Method not implemented.");
 }
+
+static uint64_t earlierDeadline(uint64_t a,uint64_t b) { return a<b ? a : b; }
+
+/* The transport and published input guards signal the owner when they change.
+ * Retain the bounded poll while pending jobs may need retirement or handoff. */
+static uint32_t ownerWaitMs(server* s)
+{
+ const uint32_t activeWait=10;
+ if(s->check || s->guardCancelled || s->completionPendingId || s->signaturePendingId ||
+    (s->completion && (s->completionCancelled || !s->completionResponded)) ||
+    (s->signature && (s->signatureCancelled || !s->signatureResponded)) ||
+    s->diagnosticQuery || s->analysisLeaseId || (s->retireEditorThrough && !s->shutdown)) return activeWait;
+
+ uint64_t now=serverNow(), next=UINT64_MAX;
+ int diagnostics=s->automaticDiagnostics && !s->shutdown && !s->analysisLeaseToken;
+ for(size_t i=0;i<DOC_LIMIT;++i){
+  if(s->native[i].query || s->semantic[i].id || s->diagnosticPull[i].id)return activeWait;
+  if(diagnostics && s->docs[i].uri && s->diagnosticDue[i] && (!s->pullDiagnostics || s->pullAnswered[i]))
+   next=earlierDeadline(next,s->diagnosticDue[i]);
+ }
+ if(diagnostics){
+  uint64_t storeDue=s->diagnosticReset || s->diagnosticPathCount || s->diagnosticResult ||
+                    s->diagnosticNeedsSnapshot ? now : s->diagnosticSweepAt;
+  next=earlierDeadline(next,storeDue);
+  if(next<s->diagnosticRetryAt)next=s->diagnosticRetryAt;
+ }
+ if(s->pullDiagnostics && s->pullRefreshSupported && !s->shutdown && !s->analysisLeaseToken){
+  if(s->pullRefreshId[0])next=earlierDeadline(next,s->pullRefreshDeadline);
+#ifdef XLS_COMPILER_XRT
+  else if(s->pullWorkspaceRefreshAt && !s->renameWorkspaceDirty)
+   next=earlierDeadline(next,s->pullWorkspaceRefreshAt);
+#endif
+ }
+#ifdef XLS_COMPILER_XRT
+ /* Discovery proofs can also be invalidated by a worker without an owner event. */
+ if(automaticWorkspaceMode(s) && s->discovery.ready && !s->shutdown && !s->analysisLeaseToken &&
+    (s->discovery.installed || s->discovery.pending || s->discovery.query))return activeWait;
+ for(size_t i=0;i<sizeof(s->tokenJobs)/sizeof(*s->tokenJobs);++i)if(s->tokenJobs[i])return activeWait;
+ for(size_t i=0;i<sizeof(s->renameRequests)/sizeof(*s->renameRequests);++i)if(s->renameRequests[i].query)return activeWait;
+ for(size_t i=0;i<sizeof(s->referenceRequests)/sizeof(*s->referenceRequests);++i)if(s->referenceRequests[i].query)return activeWait;
+ for(size_t i=0;i<sizeof(s->workspaceSymbolRequests)/sizeof(*s->workspaceSymbolRequests);++i)
+  if(s->workspaceSymbolRequests[i].query)return activeWait;
+ if(s->workspaceRefresh.query)return activeWait;
+ if(s->workspaceRefresh.pending){
+  if(workspaceRefreshBusy(s))return activeWait;
+  next=earlierDeadline(next,s->workspaceRefresh.due);
+ }
+#endif
+ if(next==UINT64_MAX)return UINT32_MAX;
+ if(next<=now)return activeWait;
+ return (uint32_t)earlierDeadline(next-now,UINT32_MAX-1u);
+}
+
 #ifdef _WIN32
 static char* utf8(const wchar_t* value) { int n=WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,value,-1,NULL,0,NULL,NULL); char* p=n ? malloc((size_t)n) : NULL; if(p) WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,value,-1,p,n,NULL,NULL); return p; }
 int main(void)
@@ -1484,7 +1537,8 @@ int main(int argc,char** argv)
   pollWorkspaceRefresh(&s);
 #endif
   analysisLeasePoll(&s);
-  if(!m && !deferred) {
+  if(!m && !deferred && !s.exitRequested && !s.writeFailed) {
+   uint32_t wait=ownerWaitMs(&s);
 #ifdef _WIN32
    HANDLE waits[5]={s.event}; DWORD count=1;
    if(s.signatureCancelled){HANDLE h=xideLanguageCheckWorkerSignal(s.signature);if(h)waits[count++]=h;}
@@ -1493,9 +1547,10 @@ int main(int argc,char** argv)
    if(s.check) { HANDLE h=xideLanguageCheckWorkerSignal(s.check); if(h) waits[count++]=h; }
    /* A retired guard can exit after pollCompletion. Wake on the real thread
       signal, so a new query never waits for the 10 ms fallback timer. */
-   WaitForMultipleObjects(count,waits,FALSE,10);
+   if(WaitForMultipleObjects(count,waits,FALSE,wait==UINT32_MAX ? INFINITE : wait)==WAIT_FAILED){s.exitCode=2;break;}
 #else
-   if(xrtEventWaitFor(s.event,XIDE_XRT_TIMEOUT_MS(10))==XWAIT_ERROR){s.exitCode=2;break;}
+   xwaitresult result=wait==UINT32_MAX ? xrtEventWait(s.event) : xrtEventWaitFor(s.event,XIDE_XRT_TIMEOUT_MS(wait));
+   if(result==XWAIT_ERROR){s.exitCode=2;break;}
 #endif
   }
  }

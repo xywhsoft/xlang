@@ -115,7 +115,13 @@ def main():
         c,folder=client('disk');entry,dep=folder/'entry.xl',folder/'disk_dep.xl'
         dep.write_text(dep_good,encoding='utf-8');imported='import disk_dep\nfunc main(...) as int\n return disk_dep.value()\nend\n'
         opened(c,entry,imported);c.quiet();assert count(c,dep)==0,c.latest
-        dep.write_text(dep_bad,encoding='utf-8');stats=c.wait_for(lambda s:count(c,dep)==1 and not s['checking'] and not s['pendingReport'])
+        dep.write_text(dep_bad,encoding='utf-8')
+        # A disk-only change must publish even when the client sends no requests.
+        deadline=time.monotonic()+12
+        while count(c,dep)!=1:
+            assert time.monotonic()<deadline,c.events
+            c.next()
+        stats=c.wait_for(lambda s:not s['checking'] and not s['pendingReport'])
         assert stats['lastAnalysis']['invalidations']>=1,stats
         done('unopened-disk-edit-is-observed-and-reanalyzed')
         before=stats['lastAnalysis']['invalidations'];replacement=folder/'replacement.tmp';replacement.write_bytes(dep.read_bytes());os.replace(replacement,dep)
