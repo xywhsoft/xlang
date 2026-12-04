@@ -500,7 +500,8 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_C_ARRAY,
     XL6_IR_C_ABI_C_FUNCTION_POINTER,
     XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR,
-    XL6_IR_C_ABI_CURRENCY_I64
+    XL6_IR_C_ABI_CURRENCY_I64,
+    XL6_IR_C_ABI_TEXT_PIECES_READ_PTR
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -2345,6 +2346,10 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_TEXT_PIECE_AT,
     XL6_IR_RUNTIME_TEXT_PIECE_AT_LOCAL,
     XL6_IR_RUNTIME_TEXT_PIECES_COUNT,
+    XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN,
+    XL6_IR_RUNTIME_TEXT_PIECES_ADVANCE,
+    XL6_IR_RUNTIME_TEXT_PIECES_ITEM,
+    XL6_IR_RUNTIME_TEXT_PIECES_ORDINAL,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8332,6 +8337,8 @@ const XL6_IrStorage* xl6IrTextLocalLengthSource(const XL6_IrModule*, XL6_IrNodeI
 const XL6_IrStorage* xl6IrTextLocalSource(const XL6_IrModule*, XL6_IrNodeId);
 int xl6IrTextLocalInstructionCompatible(
     const XL6_IrModule*, const XL6_IrInstruction*, size_t*, XL6_IrTextPiecesMode*);
+XL6_IrTextPiecesMode xl6IrTextLoopPiecesMode(const XL6_IrModule*, XL6_IrNodeId);
+int xl6IrTextLoopInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*);
 XL6_IrNodeId xl6IrTextIndexPiecesSource(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrNodeId xl6IrTextJoinPiecesSource(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrTextPiecesMode xl6IrTextPiecesInstructionMode(const XL6_IrModule*, const XL6_IrInstruction*);

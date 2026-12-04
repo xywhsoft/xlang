@@ -19492,7 +19492,8 @@ static int xl6IrLowerPushLoopResource(
                  type->cAbi !=
                      XL6_IR_C_ABI_RUNTIME_VALUE_ITERATOR_PTR)
               : loop->loopResourceAbi==XL6_IR_LOOP_RESOURCE_NATIVE_SEQUENCE_READ_END
-                    ? (type->kind!=XL6_IR_TYPE_NATIVE_SEQUENCE_READ || type->cAbi!=XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR)
+                    ? (type->kind!=XL6_IR_TYPE_NATIVE_SEQUENCE_READ ||
+                        (type->cAbi!=XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR && type->cAbi!=XL6_IR_C_ABI_TEXT_PIECES_READ_PTR))
               : (loop->loopResourceAbi ==
                      XL6_IR_LOOP_RESOURCE_STRING_SNAPSHOT_RELEASE)
                     ? (type->cAbi != XL6_IR_C_ABI_MANAGED_STRING && type->cAbi!=XL6_IR_C_ABI_C_STRING)
@@ -23394,6 +23395,9 @@ static XL6_IrValueId xl6IrLowerGeneratorFor(
     ctx->loopCount -= 1;
     return XL6_IR_VALUE_INVALID;
 }
+
+static int xl6IrLowerTextPiecesArguments(XL6_IrLowerContext*, XL6_IrNodeId,
+    XL6_IrValueId*, size_t*, int);
 
 #include "src/ir/xl6_ir_lower_native_sequence.c"
 
@@ -34695,6 +34699,14 @@ int xl6IrLowerModule(XL6_IrModule* module, XL6_DiagList* diags)
             xl6IrLowerDiag(&ctx, module->root,
                 "XLIR lowering call-target error ABI analysis failed without diagnostic provenance");
         return 0;
+    }
+    /* Seal the direct text-loop representation once the native producer's
+     * physical result and error contracts are available. */
+    for (i = 0; i < module->nodeCount; ++i) {
+        if (xl6IrTextLoopPiecesMode(module, (XL6_IrNodeId)(i + 1)) == XL6_IR_TEXT_PIECES_NONE) continue;
+        if (!xl6IrRefreshLoopAbis(module) || !xl6IrRefreshExitPlans(module))
+            return xl6IrLowerDiag(&ctx, (XL6_IrNodeId)(i + 1), "XLIR split loop plan refresh failed");
+        break;
     }
     xl6IrLowerRefreshRawCallbackAbis(module);
     if ( !xl6IrLowerLinkDynamicMethods(&ctx) ) return 0;

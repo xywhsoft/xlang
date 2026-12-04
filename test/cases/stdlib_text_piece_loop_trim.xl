@@ -1,0 +1,74 @@
+string source = "|a\0b||你|"
+string separator = "|"
+int calls = 0
+
+func record(int ordinal, string text) as string
+    calls = calls * 10 + ordinal
+    return text
+end
+
+func collect() as string
+    string result = ""
+    for pos, part in string.split(sep = record(1, separator), text = record(2, source))
+        if pos == 0
+            source = "changed"
+            separator = "?"
+            continue
+        end
+        result += part
+        if pos == 3
+            break
+        end
+    end
+    return result
+end
+
+func firstLine() as string
+    for line in string.splitLines("alpha\r\nbeta\n")
+        return line
+    end
+    return ""
+end
+
+func invalidSplit()
+    for field in string.fields("你", 1)
+        calls = 99
+    end
+end
+
+func raiseFromBody()
+    for field in string.fields("a b")
+        throw ValueError(field)
+    end
+end
+
+assert collect() == "a\0b你" and calls == 12
+assert source == "changed" and separator == "?"
+assert firstLine() == "alpha"
+
+int count = 0
+for _, _ in string.fields("\t你 \n好\r")
+    count += 1
+end
+for _, _ in string.fields("\t \n")
+    count += 100
+end
+assert count == 2
+
+bool rejected = false
+try
+    invalidSplit()
+catch ValueError
+    rejected = true
+end
+assert rejected and calls == 12
+
+rejected = false
+try
+    raiseFromBody()
+catch ValueError
+    rejected = true
+end
+assert rejected
+
+writeln("iterated over text pieces")

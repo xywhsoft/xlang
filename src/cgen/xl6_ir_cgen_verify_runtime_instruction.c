@@ -18,6 +18,13 @@ static int xl6IrCgenVerifyRuntimeInstruction(const XL6_IrModule* module,
                         "Native sequence operation has no exact immutable element and read-scope ABI");
                 break;
             }
+            if (instruction->runtimeOp >= XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN &&
+                instruction->runtimeOp <= XL6_IR_RUNTIME_TEXT_PIECES_ORDINAL) {
+                if (!xl6IrTextLoopInstructionCompatible(module, instruction))
+                    return xl6IrCgenDiag(diags, module, instruction->origin,
+                        "XLIR split loop has no exact cursor ABI");
+                break;
+            }
             if(xl6IrCOwnedRuntimeOpIs(instruction->runtimeOp)) {
                 if(!xl6IrCOwnedInstructionCompatible(module,instruction))
                     return xl6IrCgenDiag(diags,module,instruction->origin,"C owner operation has no exact lifetime ABI");

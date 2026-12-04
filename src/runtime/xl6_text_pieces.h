@@ -111,4 +111,44 @@ failure:
     *output = xl6TextFailure;
     return false;
 }
+/* The generated C activation owns this cursor. Opening transfers the two
+ * managed string owners, including on failure, without copying the text. */
+typedef struct XL6_TextLoopCursor {
+    XL6_TextPieces pieces;
+    xstrview item;
+    const char* text;
+    const char* separator;
+    uint64_t ordinal;
+} XL6_TextLoopCursor;
+
+static inline void xl6TextLoopDrop(XL6_TextLoopCursor* cursor)
+{
+    if (!cursor) return;
+    const char* text = cursor->text;
+    const char* separator = cursor->separator;
+    cursor->text = NULL;
+    cursor->separator = NULL;
+    xrtFree((void*)text);
+    xrtFree((void*)separator);
+}
+
+static inline XL6_TextLoopCursor* xl6TextLoopOpen(
+    XL6_TextLoopCursor* cursor, xstrview text, xstrview separator,
+    int64_t size, int64_t separatorSize, unsigned mode)
+{
+    cursor->text = text.Data;
+    cursor->separator = separator.Data;
+    cursor->ordinal = UINT64_MAX;
+    if (xl6TextSelect(&text, size) && (mode != 0 || xl6TextSelect(&separator, separatorSize)) &&
+        xl6TextPiecesInit(&cursor->pieces, text, separator, mode)) return cursor;
+    xl6TextLoopDrop(cursor);
+    return NULL;
+}
+
+static inline bool xl6TextLoopAdvance(XL6_TextLoopCursor* cursor, unsigned mode)
+{
+    if (!xl6TextPiecesNext(&cursor->pieces, &cursor->item, mode)) return false;
+    ++cursor->ordinal;
+    return true;
+}
 #endif

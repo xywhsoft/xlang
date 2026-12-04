@@ -166,16 +166,83 @@ int xl6IrNativeSequenceInstructionCompatible(const XL6_IrModule* m,const XL6_IrI
   i->runtimeOp==XL6_IR_RUNTIME_NATIVE_SEQUENCE_ORDINAL ? result->cAbi==XL6_IR_C_ABI_I64:0;
 }
 
+int xl6IrTextLoopInstructionCompatible(const XL6_IrModule* m, const XL6_IrInstruction* i)
+{
+    if (!m || !i || i->kind != XL6_IR_INSTR_RUNTIME_CALL || !i->result ||
+        i->targetSymbol || i->immediateText || i->immediateData || i->immediateSize ||
+        !m->operands || i->firstOperand > m->operandCount ||
+        i->operandCount > m->operandCount - i->firstOperand) return 0;
+    const XL6_IrNode* loop = xl6IrNodeGet(m, i->origin);
+    XL6_IrTextPiecesMode mode = xl6IrTextLoopPiecesMode(m, i->origin);
+    if (mode == XL6_IR_TEXT_PIECES_NONE || !loop ||
+        loop->loopResourceAbi != XL6_IR_LOOP_RESOURCE_NATIVE_SEQUENCE_READ_END) return 0;
+    const XL6_IrType* cursor = xl6IrTypeGet(&m->types, loop->loopResourceType);
+    if (!cursor || cursor->cAbi != XL6_IR_C_ABI_TEXT_PIECES_READ_PTR ||
+        cursor->kind != XL6_IR_TYPE_NATIVE_SEQUENCE_READ || cursor->paramCount != 1 || !cursor->params) return 0;
+    const XL6_IrValueId* operands = m->operands + i->firstOperand;
+    if (i->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN) {
+        XL6_IrNodeId source = m->children[loop->firstChild + 1];
+        const XL6_IrCallSite* site = xl6IrCallSiteGet(m, source);
+        const XL6_IrCallTarget* target = xl6IrCallTargetGet(m, site->targetSymbol);
+        if (i->type != loop->loopResourceType || i->operandCount != target->parameterCount) return 0;
+        for (size_t n = 0; n < i->operandCount; ++n) {
+            const XL6_IrInstruction* argument = xl6IrValueDefinition(m, operands[n], NULL);
+            if (!argument || argument->type != target->parameterTypes[n]) return 0;
+        }
+        return 1;
+    }
+    if (i->operandCount != 1) return 0;
+    const XL6_IrInstruction* read = xl6IrValueDefinition(m, operands[0], NULL);
+    if (!read || read->kind != XL6_IR_INSTR_LOAD || read->origin != i->origin ||
+        read->type != loop->loopResourceType) return 0;
+    const XL6_IrType* result = xl6IrTypeGet(&m->types, i->type);
+    if (!result) return 0;
+    if (i->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_ADVANCE) return result->cAbi == XL6_IR_C_ABI_BOOL;
+    if (i->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_ITEM) {
+        const XL6_IrType* array = xl6IrTypeGet(&m->types, cursor->params[0]);
+        if (!array || array->paramCount != 1 || !array->params || i->type != array->params[0]) return 0;
+    } else if (i->runtimeOp != XL6_IR_RUNTIME_TEXT_PIECES_ORDINAL || result->cAbi != XL6_IR_C_ABI_I64) return 0;
+    const XL6_IrBlock* block = NULL;
+    size_t at = (size_t)(i - m->instructions);
+    for (size_t b = 0; b < m->blockCount; ++b) {
+        if (at >= m->blocks[b].firstInstruction && at - m->blocks[b].firstInstruction < m->blocks[b].instructionCount) {
+            block = &m->blocks[b];
+            break;
+        }
+    }
+    for (size_t n = 0; block && n < m->instructionCount; ++n) {
+        const XL6_IrInstruction* advance = &m->instructions[n];
+        if (advance->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_ADVANCE && advance->operandCount == 1 &&
+            advance->firstOperand < m->operandCount && m->operands[advance->firstOperand] == operands[0] &&
+            xl6IrNativeArrayGuardDominates(m, advance, i, block)) return 1;
+    }
+    return 0;
+}
+
 XL6_IrTypeId xl6IrTypeInternNativeSequenceRead(XL6_IrModule* m,XL6_IrTypeId sequence)
 {
- if(!xl6IrNativeSequenceElement(m,sequence))return 0;
+ const XL6_IrType* source=xl6IrTypeGet(&m->types,sequence);
+ bool text=source && source->collectionAbi==XL6_IR_COLLECTION_ARRAY &&
+  source->paramCount==1 && source->params && xl6IrTypeIsManagedString(m,source->params[0]);
+ if(!text && !xl6IrNativeSequenceElement(m,sequence))return 0;
  for(size_t n=0;n<m->types.count;++n){const XL6_IrType* t=&m->types.items[n];if(t->kind==XL6_IR_TYPE_NATIVE_SEQUENCE_READ && t->paramCount==1 && t->params && t->params[0]==sequence)return (XL6_IrTypeId)n+1;}
  XL6_IrTypeId* params=xrtCalloc(1,sizeof(*params));if(!params)return 0;params[0]=sequence;
  if(!xl6IrGrow((void**)&m->types.items,&m->types.capacity,m->types.count,sizeof(*m->types.items))){xrtFree(params);return 0;}
- XL6_IrType* t=&m->types.items[m->types.count];memset(t,0,sizeof(*t));t->kind=XL6_IR_TYPE_NATIVE_SEQUENCE_READ;t->cAbi=XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR;
- t->ownershipAbi=XL6_IR_OWNERSHIP_ABI_MANAGED;t->nullAbi=XL6_IR_NULL_ABI_POINTER_SENTINEL;t->name=xrtStrDup("native-sequence-read");t->params=params;t->paramCount=1;
+ XL6_IrType* t=&m->types.items[m->types.count];memset(t,0,sizeof(*t));t->kind=XL6_IR_TYPE_NATIVE_SEQUENCE_READ;t->cAbi=text ? XL6_IR_C_ABI_TEXT_PIECES_READ_PTR : XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR;
+ t->ownershipAbi=XL6_IR_OWNERSHIP_ABI_MANAGED;t->nullAbi=XL6_IR_NULL_ABI_POINTER_SENTINEL;t->name=xrtStrDup(text ? "text-pieces-read" : "native-sequence-read");t->params=params;t->paramCount=1;
  if(!t->name || !xl6IrTypeFinalizeDisplayName(&m->types,t)){xrtFree(t->name);xrtFree(t->displayName);xrtFree(params);memset(t,0,sizeof(*t));return 0;}
  return (XL6_IrTypeId)++m->types.count;
+}
+
+static bool xl6IrReadCursorBeginOp(XL6_IrRuntimeOp op)
+{
+    return op == XL6_IR_RUNTIME_NATIVE_SEQUENCE_READ_BEGIN || op == XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN;
+}
+
+static bool xl6IrReadCursorUseOp(XL6_IrRuntimeOp op)
+{
+    return (op >= XL6_IR_RUNTIME_NATIVE_SEQUENCE_ADVANCE && op <= XL6_IR_RUNTIME_NATIVE_SEQUENCE_ORDINAL) ||
+        (op >= XL6_IR_RUNTIME_TEXT_PIECES_ADVANCE && op <= XL6_IR_RUNTIME_TEXT_PIECES_ORDINAL);
 }
 
 /* Compiler-only cursor lifetime follows its actual unique owner through
@@ -200,7 +267,7 @@ static int xl6IrVerifyNativeSequenceReads(const XL6_IrModule* m,XL6_DiagList* di
    const XL6_IrBlock* b=&m->blocks[blockId];if(b->firstInstruction>m->instructionCount || b->instructionCount>m->instructionCount-b->firstInstruction || !b->instructionCount){ok=false;break;}
    for(size_t n=0;n<b->instructionCount;++n){const XL6_IrInstruction* i=&m->instructions[b->firstInstruction+n];
     if(owner && (i->kind==XL6_IR_INSTR_AWAIT || i->kind==XL6_IR_INSTR_GENERATOR_PREPARE_YIELD)){ok=false;break;}
-    if(i->kind==XL6_IR_INSTR_RUNTIME_CALL && i->runtimeOp==XL6_IR_RUNTIME_NATIVE_SEQUENCE_READ_BEGIN && i->origin==storage->declaration){if(owner){ok=false;break;}owner=(uint64)i->result<<1;}
+    if(i->kind==XL6_IR_INSTR_RUNTIME_CALL && xl6IrReadCursorBeginOp(i->runtimeOp) && i->origin==storage->declaration){if(owner){ok=false;break;}owner=(uint64)i->result<<1;}
     const XL6_IrStorage* slot=i->targetSymbol ? xl6IrStorageGet(m,i->targetSymbol):NULL;
     bool related=slot && slot->type==storage->type && slot->declaration==storage->declaration;
     if(related){
@@ -211,10 +278,10 @@ static int xl6IrVerifyNativeSequenceReads(const XL6_IrModule* m,XL6_DiagList* di
      else if(i->kind==XL6_IR_INSTR_RELEASE){if(owner==key)owner=0;}
      else if(owner!=key){ok=false;break;}
     }
-    if(i->kind==XL6_IR_INSTR_RUNTIME_CALL && i->runtimeOp>=XL6_IR_RUNTIME_NATIVE_SEQUENCE_ADVANCE && i->runtimeOp<=XL6_IR_RUNTIME_NATIVE_SEQUENCE_ORDINAL && i->operandCount==1 && i->firstOperand<m->operandCount){
+    if(i->kind==XL6_IR_INSTR_RUNTIME_CALL && xl6IrReadCursorUseOp(i->runtimeOp) && i->operandCount==1 && i->firstOperand<m->operandCount){
      const XL6_IrInstruction* read=xl6IrValueDefinition(m,m->operands[i->firstOperand],NULL);const XL6_IrStorage* borrowed=read && read->kind==XL6_IR_INSTR_LOAD ? xl6IrStorageGet(m,read->targetSymbol):NULL;
      if(borrowed && borrowed->declaration==storage->declaration && borrowed->type==storage->type && owner!=(((uint64)borrowed->symbol<<1)|1)){ok=false;break;}
-     if(read && read->runtimeOp==XL6_IR_RUNTIME_NATIVE_SEQUENCE_READ_BEGIN && read->origin==storage->declaration && owner!=((uint64)read->result<<1)){ok=false;break;}
+     if(read && xl6IrReadCursorBeginOp(read->runtimeOp) && read->origin==storage->declaration && owner!=((uint64)read->result<<1)){ok=false;break;}
     }
     if(i->kind==XL6_IR_INSTR_VALUE_RELEASE && i->operandCount==1 && i->firstOperand<m->operandCount && owner==((uint64)m->operands[i->firstOperand]<<1))owner=0;
    }
@@ -223,7 +290,7 @@ static int xl6IrVerifyNativeSequenceReads(const XL6_IrModule* m,XL6_DiagList* di
    if(owner && !edges[0] && !edges[1]){ok=false;break;}
    for(size_t e=0;e<2;++e){if(!edges[e])continue;if(edges[e]>m->blockCount){ok=false;break;}uint64 nextOwner=owner;
     if(e==1 && last->kind==XL6_IR_INSTR_ERROR_TEST && last->operandCount==1 && last->firstOperand<m->operandCount){const XL6_IrInstruction* def=xl6IrValueDefinition(m,m->operands[last->firstOperand],NULL);
-     if(def && def->runtimeOp==XL6_IR_RUNTIME_NATIVE_SEQUENCE_READ_BEGIN && def->origin==storage->declaration && owner==((uint64)def->result<<1))nextOwner=0;}
+     if(def && xl6IrReadCursorBeginOp(def->runtimeOp) && def->origin==storage->declaration && owner==((uint64)def->result<<1))nextOwner=0;}
     size_t next=(size_t)edges[e]-1;if(incoming[next]==UINT64_MAX){incoming[next]=nextOwner;queue[tail++]=next;}else if(incoming[next]!=nextOwner){ok=false;break;}
    }
   }
@@ -231,13 +298,13 @@ static int xl6IrVerifyNativeSequenceReads(const XL6_IrModule* m,XL6_DiagList* di
  }
  for(size_t n=0;n<m->instructionCount;++n){const XL6_IrInstruction* i=&m->instructions[n];const XL6_IrType* t=xl6IrTypeGet(&m->types,i->type);
   if(t && t->kind==XL6_IR_TYPE_NATIVE_SEQUENCE_READ && i->kind!=XL6_IR_INSTR_LOAD && i->kind!=XL6_IR_INSTR_STORE && i->kind!=XL6_IR_INSTR_RELEASE && i->kind!=XL6_IR_INSTR_STORAGE_TAKE && i->kind!=XL6_IR_INSTR_VALUE_RELEASE &&
-   !(i->kind==XL6_IR_INSTR_RUNTIME_CALL && i->runtimeOp==XL6_IR_RUNTIME_NATIVE_SEQUENCE_READ_BEGIN))goto invalid;
+   !(i->kind==XL6_IR_INSTR_RUNTIME_CALL && xl6IrReadCursorBeginOp(i->runtimeOp)))goto invalid;
   for(size_t p=0;p<i->operandCount;++p){if(i->firstOperand>m->operandCount || i->operandCount>m->operandCount-i->firstOperand)goto invalid;
    const XL6_IrInstruction* d=xl6IrValueDefinition(m,m->operands[i->firstOperand+p],NULL);const XL6_IrType* dt=d ? xl6IrTypeGet(&m->types,d->type):NULL;
    if(dt && dt->kind==XL6_IR_TYPE_NATIVE_SEQUENCE_READ && i->kind!=XL6_IR_INSTR_STORE && i->kind!=XL6_IR_INSTR_VALUE_RELEASE && i->kind!=XL6_IR_INSTR_ERROR_TEST &&
-    !(i->kind==XL6_IR_INSTR_RUNTIME_CALL && i->runtimeOp>=XL6_IR_RUNTIME_NATIVE_SEQUENCE_ADVANCE && i->runtimeOp<=XL6_IR_RUNTIME_NATIVE_SEQUENCE_ORDINAL))goto invalid;
+    !(i->kind==XL6_IR_INSTR_RUNTIME_CALL && xl6IrReadCursorUseOp(i->runtimeOp)))goto invalid;
   }
  }
  return 1;
-invalid:return xl6IrDiag(diags,NULL,"NativeSequence read cursor cannot escape, copy, suspend or outlive its exact lexical loop cleanup");
+invalid:return xl6IrDiag(diags,NULL,"Native read cursor cannot escape, copy, suspend or outlive its exact lexical loop cleanup");
 }
