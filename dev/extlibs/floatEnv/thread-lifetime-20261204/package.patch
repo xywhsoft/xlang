@@ -1,0 +1,344 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -36 +36,2 @@ saved.restore()</code></pre>
+-    <p>状态属于 OS 线程，不能把快照带到其他线程恢复。<code>hold()</code> 先持有快照再改变环境；分配失败时保持原舍入模式和异常标志。C 范例可直接使用 <code>xl run release/extlibs/floatEnv/examples/float_env_c.c</code>，与包运行器及 XLang 范例同输出。模块级裸句柄入口不可从导入方访问，已有只编译负例；但 <code>Snapshot(point)</code> 仍受主线私有构造器缺陷阻断。Windows 聚焦门禁通过 C/XLang 分配边界和双语对照；默认门禁的无输出 AOT 核心通过后，公开范例构建因共享 <code>xl6ValueDataSnapshotV1</code> 缺符号失败，不能签收完整边界和发布级。Linux 严格 GCC、ASan/UBSan 与 XLang 门禁已有通过记录。C API 与异常路径注意事项见包内 README。</p>
++    <p>状态属于 OS 线程，不能把快照带到其他线程恢复。<code>hold()</code> 先持有快照再改变环境；分配失败时保持原舍入模式和异常标志。C 范例可以用 <code>xl run release/win_x64/extlibs/floatEnv/examples/float_env_c.c</code> 直接运行，输出与 XLang 范例一致。模块内部原生入口和裸指针构造均不向导入方开放。Windows/Linux 的原生、JIT、独立 AOT 和包外访问拒绝测试见包内 README。</p>
++    <p>快照只属于创建它的线程生命周期。原线程退出后，即使系统把同一个线程 ID 分配给新线程，恢复也会被拒绝；同一存活线程可以重复恢复。最后一个快照销毁时归还原生线程槽。</p>
+diff --git a/examples/float_env_c.c b/examples/float_env_c.c
+--- a/examples/float_env_c.c
++++ b/examples/float_env_c.c
+@@ -19,0 +20,4 @@ int main(void)
++    /* 同一线程可以反复使用同一个快照，不必重复捕获。 */
++    if (!xfenv_set_round(2) || xfenv_snapshot_restore(held) != 1 ||
++        xfenv_get_round() != 1 || xfenv_get_flags() != 2) goto done;
++    puts("repeat restore: true");
+diff --git a/float_env_native.c b/float_env_native.c
+--- a/float_env_native.c
++++ b/float_env_native.c
+@@ -2,2 +2,8 @@
+-#ifndef XRT_MODULE_THREAD
+-#define XRT_MODULE_THREAD
++#include <stdint.h>
++#ifdef _WIN32
++#include <windows.h>
++#else
++#include <pthread.h>
++#endif
++#ifndef XRT_MODULE_SPIN
++#define XRT_MODULE_SPIN
+@@ -110 +116,55 @@ static int xfenv_win_hold(fenv_t* saved)
+-/* 线程身份由宿主和扩展包共用的 XRT 提供。 */
++/* 原生线程 ID 会被回收。槽内只存整数令牌，不需要线程退出回调；
++ * 最后一个快照释放后立刻归还 OS 槽，避免上下文反复加载时累积。 */
++#ifdef _WIN32
++static DWORD xfenv_owner_slot;
++#define XFENV_SLOT_CREATE() ((xfenv_owner_slot = TlsAlloc()) != TLS_OUT_OF_INDEXES)
++#define XFENV_SLOT_GET() TlsGetValue(xfenv_owner_slot)
++#define XFENV_SLOT_SET(value) (TlsSetValue(xfenv_owner_slot, (void*)(value)) != 0)
++#define XFENV_SLOT_DELETE() (TlsFree(xfenv_owner_slot) != 0)
++#else
++static pthread_key_t xfenv_owner_slot;
++#define XFENV_SLOT_CREATE() (pthread_key_create(&xfenv_owner_slot, NULL) == 0)
++#define XFENV_SLOT_GET() pthread_getspecific(xfenv_owner_slot)
++#define XFENV_SLOT_SET(value) (pthread_setspecific(xfenv_owner_slot, (void*)(value)) == 0)
++#define XFENV_SLOT_DELETE() (pthread_key_delete(xfenv_owner_slot) == 0)
++#endif
++
++static xspinlock xfenv_owner_lock = XRT_SPIN_INIT;
++static size_t xfenv_owner_users;
++static uintptr_t xfenv_owner_last;
++static bool xfenv_owner_ready;
++
++static void xfenv_owner_drop_unused(void)
++{
++    if (xfenv_owner_ready && xfenv_owner_users == 0 && XFENV_SLOT_DELETE()) {
++        xfenv_owner_ready = false;
++        xfenv_owner_last = 0;
++    }
++}
++
++static uintptr_t xfenv_owner_acquire(void)
++{
++    uintptr_t owner = 0;
++    if (!xrtSpinLock(&xfenv_owner_lock)) return 0;
++    if (!xfenv_owner_ready) xfenv_owner_ready = XFENV_SLOT_CREATE();
++    if (xfenv_owner_ready) {
++        owner = (uintptr_t)XFENV_SLOT_GET();
++        if (owner == 0 && xfenv_owner_last != UINTPTR_MAX && XFENV_SLOT_SET(xfenv_owner_last + 1u))
++            owner = ++xfenv_owner_last;
++        if (owner != 0) ++xfenv_owner_users;
++        else xfenv_owner_drop_unused();
++    }
++    (void)xrtSpinUnlock(&xfenv_owner_lock);
++    if (owner == 0) xrtSetErrorInfo(XERR_MEMORY, "xlang.extlib.floatEnv", 0,
++        "cannot allocate floating-point snapshot thread identity");
++    return owner;
++}
++
++static void xfenv_owner_release(void)
++{
++    if (!xrtSpinLock(&xfenv_owner_lock)) return;
++    --xfenv_owner_users;
++    xfenv_owner_drop_unused();
++    (void)xrtSpinUnlock(&xfenv_owner_lock);
++}
++
+@@ -113 +173 @@ typedef struct xfenv_snapshot {
+-    uint64 owner_thread;
++    uintptr_t owner_thread;
+@@ -186 +246,2 @@ static xfenv_snapshot* xfenv_snapshot_new(int hold)
+-    snapshot->owner_thread = xrtThreadCurrentId();
++    snapshot->owner_thread = xfenv_owner_acquire();
++    if (snapshot->owner_thread == 0) { xrtFree(snapshot); return NULL; }
+@@ -188,0 +250 @@ static xfenv_snapshot* xfenv_snapshot_new(int hold)
++        xfenv_owner_release();
+@@ -197 +259,6 @@ void* xfenv_snapshot_adopt(void* snapshot) { return snapshot; }
+-void xfenv_snapshot_destroy(void* snapshot) { xrtFree(snapshot); }
++void xfenv_snapshot_destroy(void* snapshot)
++{
++    if (snapshot == NULL) return;
++    xrtFree(snapshot);
++    xfenv_owner_release();
++}
+@@ -205 +272,2 @@ int xfenv_snapshot_hold(void* raw)
+-    if (snapshot->owner_thread != xrtThreadCurrentId()) return -1;
++    /* 快照持有一份槽租约；恢复与就地保存不需要共享锁。 */
++    if (snapshot->owner_thread != (uintptr_t)XFENV_SLOT_GET()) return -1;
+@@ -218 +286 @@ int xfenv_snapshot_restore(void* raw)
+-    if (snapshot->owner_thread != xrtThreadCurrentId()) return -1;
++    if (snapshot->owner_thread != (uintptr_t)XFENV_SLOT_GET()) return -1;
+diff --git a/include/float_env_native.h b/include/float_env_native.h
+--- a/include/float_env_native.h
++++ b/include/float_env_native.h
+@@ -17 +17 @@ int xfenv_raise_flags(int flags);
+-/* 快照由调用方持有；只能在创建它的线程恢复。 */
++/* 快照由调用方持有；只能在原线程仍存活且为当前线程时恢复。 */
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,4 @@
++> 2026-12-04：快照按实际线程生命周期识别归属，拒绝退出线程的快照。
++> C 测试覆盖 16 组先后运行的线程和 4096 次槽位回收，双语例演示重复恢复；
++> Windows/Linux 当前门禁包含原顶层 AOT 和私有构造器拒绝用例。
++
+@@ -17,0 +22,2 @@
++线程退出后，即使平台把原线程 ID 分配给另一个线程，旧快照仍不能恢复或就地 hold。
++原生线程槽只保存数值令牌，不安装退出回调；最后一个快照销毁时归还槽位，可从其他线程销毁快照。捕获和销毁会经过 XRT 短锁，恢复只检查当前线程槽。
+@@ -31,2 +37,2 @@ CRT 失败诊断直接调用原生状态码入口。模块级 `hold()` 经未导
+-- XLang 范例：`release/examples/extlibs/floatEnv.xl`
+-- 同输出 C 范例：`release/extlibs/floatEnv/examples/float_env_c.c`
++- XLang 范例：`release/win_x64/examples/extlibs/system/floatEnv.xl`
++- 同输出 C 范例：`release/win_x64/extlibs/floatEnv/examples/float_env_c.c`
+@@ -38 +44 @@ CRT 失败诊断直接调用原生状态码入口。模块级 `hold()` 经未导
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/floatEnv/test/check.ps1
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/floatEnv/test/check.ps1
+@@ -44 +50 @@ Linux 严格 GCC、C ASan/UBSan 与 XLang 双语门禁：
+-bash release/extlibs/floatEnv/test/check.sh
++bash release/linux_x64/extlibs/floatEnv/test/check.sh
+diff --git a/src/floatEnv.xl b/src/floatEnv.xl
+--- a/src/floatEnv.xl
++++ b/src/floatEnv.xl
+@@ -36,2 +36 @@ export class Snapshot
+-    // fenv_t plus creating thread ID has no owning language or native edges.
+-    // The existing audited leaf-resource protocol retains its real code owner.
++    // 快照拥有创建线程身份的租约；叶资源协议保留真正的代码拥有者。
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4,2 +4,2 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = if ($Compiler) { [IO.Path]::GetFullPath($Compiler) } else { Join-Path $root 'release/xl.exe' }
++$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
++$xl = if ($Compiler) { [IO.Path]::GetFullPath($Compiler) } else { Join-Path $root 'release/win_x64/xl.exe' }
+@@ -40,2 +40,2 @@ try {
+-        'release/extlibs/floatEnv/float_env_native.c',
+-        'release/extlibs/floatEnv/test/test_float_env.c') | Out-Null
++        'release/win_x64/extlibs/floatEnv/float_env_native.c',
++        'release/win_x64/extlibs/floatEnv/test/test_float_env.c') | Out-Null
+@@ -44,7 +44,7 @@ try {
+-        '-Source', 'release/extlibs/floatEnv/test/test_float_env.c') | Out-Null
+-    Run 'XLang boundaries' $xl @('run', 'release/extlibs/floatEnv/test/boundaries.xl') | Out-Null
+-    RunNegative 'restoreNative access' 'release/extlibs/floatEnv/test/private_restore_native_negative.xl' 'restoreNative'
+-    RunNegative 'holdNative access' 'release/extlibs/floatEnv/test/private_hold_native_negative.xl' 'holdNative'
+-    RunNegative 'module native export' 'release/extlibs/floatEnv/test/private_module_native_negative.xl' '' 'no such exported symbol'
+-    RunNegative 'round native export' 'release/extlibs/floatEnv/test/private_round_native_negative.xl' '' 'no such exported symbol'
+-    Run 'XLang allocation boundary' $xl @('run', 'release/extlibs/floatEnv/test/allocations.xl') | Out-Null
++        '-Source', 'release/win_x64/extlibs/floatEnv/test/test_float_env.c') | Out-Null
++    Run 'XLang boundaries' $xl @('run', 'release/win_x64/extlibs/floatEnv/test/boundaries.xl') | Out-Null
++    RunNegative 'restoreNative access' 'release/win_x64/extlibs/floatEnv/test/private_restore_native_negative.xl' 'restoreNative'
++    RunNegative 'holdNative access' 'release/win_x64/extlibs/floatEnv/test/private_hold_native_negative.xl' 'holdNative'
++    RunNegative 'module native export' 'release/win_x64/extlibs/floatEnv/test/private_module_native_negative.xl' '' 'no such exported symbol'
++    RunNegative 'round native export' 'release/win_x64/extlibs/floatEnv/test/private_round_native_negative.xl' '' 'no such exported symbol'
++    Run 'XLang allocation boundary' $xl @('run', 'release/win_x64/extlibs/floatEnv/test/allocations.xl') | Out-Null
+@@ -53 +53 @@ try {
+-        '-Source', 'release/extlibs/floatEnv/examples/float_env_c.c')
++        '-Source', 'release/win_x64/extlibs/floatEnv/examples/float_env_c.c')
+@@ -55 +55 @@ try {
+-        'release/extlibs/floatEnv/examples/float_env_c.c')
++        'release/win_x64/extlibs/floatEnv/examples/float_env_c.c')
+@@ -59 +59 @@ try {
+-    $xlang = Run 'XLang example' $xl @('run', 'release/examples/extlibs/floatEnv.xl')
++    $xlang = Run 'XLang example' $xl @('run', 'release/win_x64/examples/extlibs/system/floatEnv.xl')
+@@ -65,2 +64,0 @@ try {
+-        Run 'AOT core build' $xl @('build', 'test/cases/stdlib_crt_float_env.xl', '-o', $out) | Out-Null
+-        Run 'AOT core' $out @() | Out-Null
+@@ -68 +66 @@ try {
+-            'release/examples/extlibs/floatEnv.xl', '-o', $exampleOut) | Out-Null
++            'release/win_x64/examples/extlibs/system/floatEnv.xl', '-o', $exampleOut) | Out-Null
+@@ -74 +72 @@ try {
+-            'release/extlibs/floatEnv/test/boundaries.xl', '-o', $boundsOut) | Out-Null
++            'release/win_x64/extlibs/floatEnv/test/boundaries.xl', '-o', $boundsOut) | Out-Null
+@@ -75,0 +74,2 @@ try {
++        Run 'AOT core build' $xl @('build', 'test/cases/stdlib_crt_float_env.xl', '-o', $out) | Out-Null
++        Run 'AOT core' $out @() | Out-Null
+@@ -78 +78 @@ try {
+-        'release/extlibs/floatEnv/test/private_adopt_constructor_negative.xl' '' 'expected 0, actual 1'
++        'release/win_x64/extlibs/floatEnv/test/private_adopt_constructor_negative.xl' '' 'expected 0, actual 1'
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -15 +15 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-"$cc" "${flags[@]}" -c release/extlibs/floatEnv/test/xrt_runtime.c \
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/floatEnv/test/xrt_runtime.c \
+@@ -17 +17 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-"$cc" "${flags[@]}" -c release/extlibs/floatEnv/test/test_float_env.c \
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/floatEnv/test/test_float_env.c \
+@@ -19 +19 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-"$cc" "${flags[@]}" -c release/extlibs/floatEnv/float_env_native.c \
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/floatEnv/float_env_native.c \
+@@ -25 +25 @@ timeout 90s "$work/test"
+-"$cc" "${flags[@]}" release/extlibs/floatEnv/examples/float_env_c.c \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/floatEnv/examples/float_env_c.c \
+@@ -30,2 +30,2 @@ timeout 30s "$work/example" > "$work/c.txt"
+-if [[ ! -x ./release/xl ]]; then
+-    printf 'floatEnv: Linux release/xl is missing\n' >&2
++if [[ ! -x ./release/linux_x64/xl ]]; then
++    printf 'floatEnv: Linux release/linux_x64/xl is missing\n' >&2
+@@ -34 +34 @@ fi
+-timeout 45s ./release/xl run release/extlibs/floatEnv/examples/float_env_c.c \
++timeout 45s ./release/linux_x64/xl run release/linux_x64/extlibs/floatEnv/examples/float_env_c.c \
+@@ -37 +37 @@ diff -u "$work/c.txt" "$work/c_direct.txt"
+-timeout 45s ./release/xl run release/extlibs/floatEnv/test/boundaries.xl
++timeout 45s ./release/linux_x64/xl run release/linux_x64/extlibs/floatEnv/test/boundaries.xl
+@@ -39,2 +39,2 @@ for method in restore hold; do
+-    if timeout 45s ./release/xl check \
+-        "release/extlibs/floatEnv/test/private_${method}_native_negative.xl" \
++    if timeout 45s ./release/linux_x64/xl check \
++        "release/linux_x64/extlibs/floatEnv/test/private_${method}_native_negative.xl" \
+@@ -53,2 +53,2 @@ done
+-if timeout 45s ./release/xl check \
+-    release/extlibs/floatEnv/test/private_module_native_negative.xl \
++if timeout 45s ./release/linux_x64/xl check \
++    release/linux_x64/extlibs/floatEnv/test/private_module_native_negative.xl \
+@@ -65,2 +65,2 @@ fi
+-if timeout 45s ./release/xl check \
+-    release/extlibs/floatEnv/test/private_round_native_negative.xl \
++if timeout 45s ./release/linux_x64/xl check \
++    release/linux_x64/extlibs/floatEnv/test/private_round_native_negative.xl \
+@@ -77,2 +77,2 @@ fi
+-timeout 45s ./release/xl run release/extlibs/floatEnv/test/allocations.xl
+-timeout 45s ./release/xl run release/examples/extlibs/floatEnv.xl > "$work/xl.txt"
++timeout 45s ./release/linux_x64/xl run release/linux_x64/extlibs/floatEnv/test/allocations.xl
++timeout 45s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/system/floatEnv.xl > "$work/xl.txt"
+@@ -80,2 +80,6 @@ diff -u "$work/c.txt" "$work/xl.txt"
+-if timeout 45s ./release/xl check \
+-    release/extlibs/floatEnv/test/private_adopt_constructor_negative.xl \
++timeout 90s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/system/floatEnv.xl \
++    -o "$work/xlang_example"
++timeout 45s "$work/xlang_example" > "$work/xlang_aot.txt"
++diff -u "$work/c.txt" "$work/xlang_aot.txt"
++if timeout 45s ./release/linux_x64/xl check \
++    release/linux_x64/extlibs/floatEnv/test/private_adopt_constructor_negative.xl \
+@@ -92 +96 @@ fi
+-timeout 90s ./release/xl build test/cases/stdlib_crt_float_env.xl \
++timeout 90s ./release/linux_x64/xl build test/cases/stdlib_crt_float_env.xl \
+@@ -95 +99 @@ timeout 45s "$work/core"
+-timeout 90s ./release/xl build release/extlibs/floatEnv/test/boundaries.xl \
++timeout 90s ./release/linux_x64/xl build release/linux_x64/extlibs/floatEnv/test/boundaries.xl \
+@@ -98,4 +101,0 @@ timeout 45s "$work/boundaries"
+-timeout 90s ./release/xl build release/examples/extlibs/floatEnv.xl \
+-    -o "$work/xlang_example"
+-timeout 45s "$work/xlang_example" > "$work/xlang_aot.txt"
+-diff -u "$work/c.txt" "$work/xlang_aot.txt"
+diff --git a/test/test_float_env.c b/test/test_float_env.c
+--- a/test/test_float_env.c
++++ b/test/test_float_env.c
+@@ -3,0 +4,3 @@
++#ifndef XRT_MODULE_SPIN
++#define XRT_MODULE_SPIN
++#endif
+@@ -31,0 +35,50 @@ static int change_other_thread(void* unused)
++static int capture_retiring_thread(void* context)
++{
++    void** snapshot = context;
++    if (!xfenv_set_round(1)) return 1;
++    *snapshot = xfenv_capture();
++    return *snapshot == NULL ? 1 : 0;
++}
++
++static int reject_retired_owner(void* snapshot)
++{
++    if (!xfenv_set_round(2) || !xfenv_clear_flags(31) || !xfenv_raise_flags(2)) return 1;
++    /* 获取自己的身份后也不能恢复或覆盖已退出线程的快照。 */
++    void* own = xfenv_capture();
++    int ok = own != NULL && xfenv_snapshot_restore(snapshot) == -1 &&
++        xfenv_snapshot_hold(snapshot) == -1 && xfenv_get_round() == 2 &&
++        xfenv_get_flags() == 2 && xfenv_snapshot_restore(own) == 1;
++    xfenv_snapshot_destroy(own);
++    return !ok;
++}
++
++static bool run_thread(xthreadproc proc, void* context)
++{
++    xthread* thread = xrtThreadCreate(proc, context, 0);
++    if (thread == NULL) return false;
++    bool ok = xrtThreadWait(thread) == XWAIT_OK && xrtThreadExitCode(thread) == 0;
++    xrtThreadDestroy(thread);
++    return ok;
++}
++
++static int thread_lifetimes(void)
++{
++    for (unsigned i = 0; i < 16u; ++i) {
++        void* retired = NULL;
++        bool ok = run_thread(capture_retiring_thread,&retired) &&
++            run_thread(reject_retired_owner,retired);
++        /* 销毁不要求处在创建线程；测试跨线程回收最后一个租约。 */
++        xfenv_snapshot_destroy(retired);
++        CHECK(ok);
++    }
++    /* 起落次数高于常见有限 TLS 槽数，防止每次捕获永久占用一个槽。 */
++    for (unsigned i = 0; i < 4096u; ++i) {
++        void* saved = xfenv_capture();
++        bool ok = saved != NULL && xfenv_snapshot_restore(saved) == 1;
++        xfenv_snapshot_destroy(saved);
++        CHECK(ok);
++    }
++    puts("floatEnv lifetimes: 16 retired owners, 4096 slot cycles PASS");
++    return 0;
++}
++
+@@ -113,0 +167 @@ int main(void)
++    CHECK(thread_lifetimes() == 0);
+@@ -116,0 +171,4 @@ int main(void)
++
++#ifdef __TINYC__
++#include "../float_env_native.c"
++#endif
+diff --git a/test/xrt_runtime.c b/test/xrt_runtime.c
+--- a/test/xrt_runtime.c
++++ b/test/xrt_runtime.c
+@@ -3,0 +4,3 @@
++#ifndef XRT_MODULE_SPIN
++#define XRT_MODULE_SPIN
++#endif
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -11 +11 @@
+-        "xrtModules": ["XRT_MODULE_THREAD"]
++        "xrtModules": ["XRT_MODULE_SPIN"]

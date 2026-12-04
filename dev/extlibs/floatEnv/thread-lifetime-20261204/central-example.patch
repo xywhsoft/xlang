@@ -1,0 +1,10 @@
+diff --git a/examples/extlibs/system/floatEnv.xl b/examples/extlibs/system/floatEnv.xl
+--- a/examples/extlibs/system/floatEnv.xl
++++ b/examples/extlibs/system/floatEnv.xl
+@@ -15,0 +16,6 @@ func main(...) as int
++    // 快照仍在创建它的线程上，可以反复恢复。
++    floatEnv.setRounding(floatEnv.RoundingMode.upward)
++    held.restore()
++    assert floatEnv.getRounding() == floatEnv.RoundingMode.downward
++    assert floatEnv.getFlags() == int(floatEnv.ExceptionFlag.divideByZero)
++    println("repeat restore: true")

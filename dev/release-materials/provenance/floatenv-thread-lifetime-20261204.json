@@ -1,0 +1,146 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "floatEnv",
+  "status": "G",
+  "contract": "Snapshot ownership is a native thread-lifetime identity, not a reusable platform ID. Restore/hold checks only TLS; capture/destruction synchronize slot lifetime. Last snapshot returns the slot, including off-owner destruction. API and ABI unchanged.",
+  "xrtDependency": "Use XRT_MODULE_SPIN for capture/destroy; snapshot check uses native dynamic TLS and does not allocate.",
+  "oldLinux": {
+    "path": "F:/xlang-validation/floatenv-thread-lifetime-20261204/linux-old.log",
+    "bytes": 48,
+    "sha256": "7136eb7cbc6cf75a968584238da23caf4212c575aba6910d2944fbf6d31b74a7"
+  },
+  "oldProbe": {
+    "path": "F:/xlang-validation/floatenv-thread-lifetime-20261204/reuse-probe.c",
+    "bytes": 1465,
+    "sha256": "d0110a604fb9d6e686b5448359824bcdd6345ea2be58c2dfd2f8f33a4ea0e85a"
+  },
+  "windows": {
+    "gate": {
+      "path": "F:/xlang-validation/floatenv-thread-lifetime-20261204/windows-final.json",
+      "bytes": 1939,
+      "sha256": "078668a518f58293d1d6e6347b42e7299218fb65f67479f017d4823a7028fdf4"
+    },
+    "focused": {
+      "path": "F:/xlang-validation/floatenv-thread-lifetime-20261204/windows-recheck.json",
+      "bytes": 1061,
+      "sha256": "46a8a9dcfd276c43aa465cf3b76bf3ac22f41d70722c79a396805e2b83af9da9"
+    },
+    "runtime": {
+      "release/win_x64/xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "release/win_x64/xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "release/win_x64/xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "lib/xrt/xrt.h": "4947fa622f8932488dc1c6d15da153af7650f801ac6f1e0780814128fa94005e",
+      "lib/xruntime/xruntime.h": "e202ffb9e81b6a43271aaf149a6c088a24858bcddd295d720957cf84b7eb98e7"
+    },
+    "installedSmoke": [
+      {
+        "output": "round mode: 1\nflags: 2\nheld flags: 0\nrestored flags: 2\nrepeat restore: true\nfloatEnv example: PASS\n",
+        "exitCode": 0,
+        "path": "extlibs/floatEnv/examples/float_env_c.c"
+      },
+      {
+        "output": "round mode: 1\nflags: 2\nheld flags: 0\nrestored flags: 2\nrepeat restore: true\nfloatEnv example: PASS\n",
+        "exitCode": 0,
+        "path": "examples/extlibs/system/floatEnv.xl"
+      }
+    ]
+  },
+  "linux": {
+    "gate": {
+      "path": "F:/xlang-validation/floatenv-thread-lifetime-20261204/linux-full.stdout",
+      "bytes": 223,
+      "sha256": "6b720b8c375fdfa9325df1eb117201fc92e0080be175e1a33aa1200a232b0db1"
+    },
+    "trace": {
+      "path": "F:/xlang-validation/floatenv-thread-lifetime-20261204/linux-full.trace",
+      "bytes": 5840,
+      "sha256": "02abba6ca8c50ff597432306c2566270f54d3b77b0c076a66aa81822aa5150be"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/floatenv-thread-lifetime-20261204/linux-inputs-before.sha256",
+      "bytes": 3639,
+      "sha256": "b420fd96b65a0a5579a4af1fcfc68cd6a00caa08eaa07b9e2edbdd3295af791a"
+    },
+    "finalTest": {
+      "path": "F:/xlang-validation/floatenv-thread-lifetime-20261204/linux-final-test.sha256",
+      "bytes": 123,
+      "sha256": "8b7a7e01d761b53b0a4a157bde8220114ee33db9c43f40c19d00d32731b5aedc"
+    },
+    "finalNative": {
+      "path": "F:/xlang-validation/floatenv-thread-lifetime-20261204/linux-final-native.log",
+      "bytes": 89,
+      "sha256": "a338ad96a52cbfc73c0d9434eb51d27509258ee23e56ba4b865782742f738d4c"
+    },
+    "finalJit": {
+      "path": "F:/xlang-validation/floatenv-thread-lifetime-20261204/linux-final-direct.log",
+      "bytes": 89,
+      "sha256": "a338ad96a52cbfc73c0d9434eb51d27509258ee23e56ba4b865782742f738d4c"
+    },
+    "finalAot": {
+      "path": "F:/xlang-validation/floatenv-thread-lifetime-20261204/linux-final-aot.log",
+      "bytes": 89,
+      "sha256": "a338ad96a52cbfc73c0d9434eb51d27509258ee23e56ba4b865782742f738d4c"
+    },
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ],
+    "installed": false
+  },
+  "standaloneCompilerIssue": {
+    "detail": "dev/extlib_blockers/floatenv_windows_c_static_tls_20261204.md",
+    "staticTlsSource": {
+      "path": "F:/xlang-validation/floatenv-thread-lifetime-20261204/tls-probe.c",
+      "bytes": 614,
+      "sha256": "60c9a62a2b22c77a64e5693c49185b451415fe74bffc1e08c24ece3c5c75d2a2"
+    },
+    "staticTlsProbe": {
+      "path": "F:/xlang-validation/floatenv-thread-lifetime-20261204/windows-tls.json",
+      "bytes": 396,
+      "sha256": "181f0e3ef3a2e575d3006d7f76a735043ee4d34b4334fffa87dcba56cf7c3a3e"
+    },
+    "doesNotBlockPackage": true
+  },
+  "baseline": {
+    "path": "F:/xlang-validation/floatenv-thread-lifetime-20261204/baseline-tree-6b3520c7.txt",
+    "bytes": 1623,
+    "sha256": "6eb396f7666c4b7571e61d25ced04bfa67210388ee3ecc41b328647f6a6dfc68"
+  },
+  "sourceArchive": {
+    "path": "F:/xlang-validation/floatenv-thread-lifetime-20261204/floatEnv-source-6b3520c7.zip",
+    "bytes": 20403,
+    "sha256": "23ba1614cf06abc5f09f5bd6b12cd5baf35721549fcc5b023af09c3207ebfdad"
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/floatenv-thread-lifetime-20261204/site/extlibs/floatEnv.html",
+    "bytes": 2995,
+    "sha256": "97367bb3690d830012ccf2ba8b736e83e87449a496c52304408aa980b468806c"
+  },
+  "packagePatch": {
+    "sha256": "17063619446bdc70a075ccfd8604a989124cbb9dade286826bfeb15d74b86f66",
+    "paths": [
+      "docs/site.html",
+      "examples/float_env_c.c",
+      "float_env_native.c",
+      "include/float_env_native.h",
+      "README.md",
+      "src/floatEnv.xl",
+      "test/check.ps1",
+      "test/check.sh",
+      "test/test_float_env.c",
+      "test/xrt_runtime.c",
+      "xlang.package.json"
+    ],
+    "verifiedReplay": true,
+    "path": "dev/extlibs/floatEnv/thread-lifetime-20261204/package.patch"
+  },
+  "examplePatch": {
+    "sha256": "b9f10bedbc83a9ea2f43b5c5ff007ba47559f775e7fc665e1a9854a95f3d11a4",
+    "verifiedReplay": true,
+    "path": "dev/extlibs/floatEnv/thread-lifetime-20261204/central-example.patch"
+  },
+  "windowsInstalled": "release/win_x64/extlibs/floatEnv",
+  "externalPublicationPerformed": false
+}
