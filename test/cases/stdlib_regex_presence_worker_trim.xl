@@ -1,0 +1,21 @@
+async func sourceText() as string
+    return "za"
+end
+
+async func matches() as bool
+    string text = await sourceText()
+    return Regex("a").at(text, start = 1) != null
+end
+
+func comparisons() as generator<bool>
+    yield Regex("a").find("zz") == null
+    yield Regex("a+").full("aa!", size = 2) != null
+end
+
+assert await matches()
+int count = 0
+for result in comparisons()
+    assert result
+    count = count + 1
+end
+assert count == 2

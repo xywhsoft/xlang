@@ -278,7 +278,7 @@ static int xl6IrLowerLocalSpanCall(XL6_IrLowerContext* ctx, XL6_IrNodeId id, con
 }
 
 static bool xl6IrLowerLocalStreamReceiver(XL6_IrLowerContext* ctx, const XL6_IrCallSite* site,
-    const XL6_IrStorage** local, XL6_IrLocalStreamCall* factory)
+    const XL6_IrStorage** local, XL6_IrLocalStreamCall* factory, bool privateWorker)
 {
     if (!site || !site->receiver) return false;
     const XL6_IrNode* receiver = xl6IrNodeGet(ctx->module, site->receiver);
@@ -295,7 +295,7 @@ static bool xl6IrLowerLocalStreamReceiver(XL6_IrLowerContext* ctx, const XL6_IrC
             !xl6IrLocalPatternOptionsAvailable(ctx->module, factory->patternOptionsArgument)) return false;
         const XL6_IrFunction* function = &ctx->module->functions[ctx->functionIndex];
         const XL6_IrNode* decl = xl6IrNodeGet(ctx->module, function->declaration);
-        if (function->kind != XL6_IR_FUNCTION_MODULE_INIT &&
+        if (!privateWorker && function->kind != XL6_IR_FUNCTION_MODULE_INIT &&
             (function->kind != XL6_IR_FUNCTION_USER || !decl || decl->sourceKind != XL6_AST_FUNC ||
              (decl->flags & XL6_AST_FLAG_ASYNC))) return false;
     }
@@ -305,8 +305,11 @@ static bool xl6IrLowerLocalStreamReceiver(XL6_IrLowerContext* ctx, const XL6_IrC
 static bool xl6IrLowerLocalRegexPresenceProducer(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
     XL6_IrLocalStreamCall* call, const XL6_IrStorage** storage, XL6_IrLocalStreamCall* factory)
 {
-    if (!xl6IrLocalRegexPresenceCall(ctx->module, id, call) ||
-        !xl6IrLowerLocalStreamReceiver(ctx, call->site, storage, factory)) return false;
+    if (!xl6IrLocalRegexPresenceCall(ctx->module, id, call)) return false;
+    XL6_IrFunctionKind kind = ctx->module->functions[ctx->functionIndex].kind;
+    const bool worker = kind == XL6_IR_FUNCTION_ASYNC_WORKER || kind == XL6_IR_FUNCTION_GENERATOR_WORKER;
+    if (worker && !xl6IrLocalRegexPresenceWorkerCall(ctx->module, call)) return false;
+    if (!xl6IrLowerLocalStreamReceiver(ctx, call->site, storage, factory, worker)) return false;
     if (!*storage) return factory->ownerKind == XL6_IR_TYPE_LOCAL_REGEX;
     const XL6_IrType* receiver = xl6IrTypeGet(&ctx->module->types, (*storage)->type);
     return receiver && receiver->kind == XL6_IR_TYPE_LOCAL_REGEX;
@@ -363,7 +366,7 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
 {
     XL6_IrLocalStreamCall call, factory;
     const XL6_IrStorage* storage;
-    if (!xl6IrLowerLocalStreamReceiver(ctx, site, &storage, &factory)) return 0;
+    if (!xl6IrLowerLocalStreamReceiver(ctx, site, &storage, &factory, false)) return 0;
     if (!xl6IrLocalStreamCallGet(ctx->module, id, &call) || call.site != site ||
         (!storage && call.ownerKind != factory.ownerKind)) {
         if (!storage) return 0;

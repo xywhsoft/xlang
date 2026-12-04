@@ -143,6 +143,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "regex_presence_worker_private"
+        Source = "test\cases\stdlib_regex_presence_worker_trim.xl"
+        Required = @("XRT_MODULE_REGEX_MATCH")
+        Forbidden = @()
+        RequiredGeneratedC = @("xl6RegexMatchPresent(", "xl6_regex_search.h")
+        ForbiddenGeneratedC = @("xl6RegexMatchCreateV1(", "xl6RegexMatchMatchedV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "dir_entries_count_private"
         Source = "test\cases\stdlib_dir_entries_count_trim.xl"
         Required = @("XRT_MODULE_FILE_WALK")

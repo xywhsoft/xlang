@@ -903,6 +903,37 @@ bool xl6IrLocalRegexPresenceCall(const XL6_IrModule* module, XL6_IrNodeId origin
     return true;
 }
 
+static bool xl6IrLocalRegexEvaluationWithinState(const XL6_IrModule* module, XL6_IrNodeId id)
+{
+    const XL6_IrNode* node = xl6IrNodeGet(module, id);
+    if (!node || node->kind == XL6_IR_NODE_AWAIT || node->kind == XL6_IR_NODE_YIELD) return false;
+    const XL6_IrCallSite* site = xl6IrCallSiteGet(module, id);
+    if (site) {
+        /* Default expressions belong to the callee's tree but are evaluated
+         * here. Literal defaults cannot suspend or reach another default. */
+        for (size_t i = 0; i < site->argumentCount; ++i) {
+            const XL6_IrCallArgument* arg = xl6IrCallSiteEvaluationArgument(module, site, i);
+            if (!arg) return false;
+            if (arg->source != XL6_IR_CALL_ARGUMENT_DEFAULT) continue;
+            const XL6_IrNode* value = xl6IrNodeGet(module, arg->expression);
+            if (value && value->kind == XL6_IR_NODE_UNARY && value->opcode == XL6_IR_OPCODE_NEG &&
+                value->childCount == 1 && !value->compoundOperatorSymbol)
+                value = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, value, 0));
+            if (!value || value->kind != XL6_IR_NODE_LITERAL || value->childCount) return false;
+        }
+    }
+    for (size_t i = 0; i < node->childCount; ++i)
+        if (!xl6IrLocalRegexEvaluationWithinState(module, xl6IrLocalStreamChild(module, node, i))) return false;
+    return true;
+}
+
+bool xl6IrLocalRegexPresenceWorkerCall(const XL6_IrModule* module, const XL6_IrLocalStreamCall* call)
+{
+    const XL6_IrNode* receiver = xl6IrNodeGet(module, call->site->receiver);
+    return receiver && receiver->kind == XL6_IR_NODE_CALL &&
+        xl6IrLocalRegexEvaluationWithinState(module, call->site->origin);
+}
+
 bool xl6IrLocalDirListCountCall(
     const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
 {
@@ -1605,6 +1636,11 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
     const bool presence = i->runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE;
     if (presence ? !xl6IrLocalRegexPresenceCall(module, i->origin, call)
                  : !xl6IrLocalStreamCallGet(module, i->origin, call)) return 0;
+    if (presence) {
+        const XL6_IrNode* owner = xl6IrNodeGet(module, xl6IrCleanupEnclosingCallable(module, i->origin));
+        if (owner && ((owner->flags & XL6_AST_FLAG_ASYNC) || xl6IrGeneratorDeclaration(module, owner)) &&
+            !xl6IrLocalRegexPresenceWorkerCall(module, call)) return 0;
+    }
     size_t offset = call->site->receiver ? 1 : 0;
     if (call->alternateSpan && i->operandCount > offset) {
         const XL6_IrInstruction* arg = xl6IrValueDefinition(module, module->operands[i->firstOperand + offset], NULL);
