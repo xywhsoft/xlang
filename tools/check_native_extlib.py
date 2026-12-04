@@ -108,6 +108,10 @@ def main():
     engine = [cli, *(cli.with_name(name) for name in runtime)]
     cases = CASES[args.name]
     public_headers = []
+    if args.name == 'postgresql' and 'test/execution.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'examples/prepared_copy.xl': 'PostgreSQL prepared and COPY example ok',
+                 'test/execution.xl': 'PostgreSQL extended execution ok'}
+        public_headers = sorted((package / 'include').glob('*.h'))
     if args.name == 'freetype' and 'test/face.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/face.xl': 'FreeType face example ok',
                  'test/face.xl': 'FreeType face API ok'}

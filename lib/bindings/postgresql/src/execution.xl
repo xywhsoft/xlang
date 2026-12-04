@@ -1,0 +1,410 @@
+extern "PQexec" @no_raise func _exec(point connection, string sql) as point
+extern "PQconnectStart" @no_raise func _connectStart(string connectionInfo) as point
+extern "PQconnectPoll" @no_raise func _connectPoll(point connection) as c_int
+extern "PQreset" @no_raise func _reset(point connection)
+extern "PQresetStart" @no_raise func _resetStart(point connection) as c_int
+extern "PQresetPoll" @no_raise func _resetPoll(point connection) as c_int
+extern "PQbackendPID" @no_raise func _backendPid(point connection) as c_int
+extern "PQclientEncoding" @no_raise func _clientEncoding(point connection) as c_int
+extern "PQnotifies" @no_raise func _notifies(point connection) as point
+extern "PQcancelCreate" @no_raise func _cancelCreate(point connection) as point
+extern "PQcancelStart" @no_raise func _cancelStart(point request) as c_int
+extern "PQcancelBlocking" @no_raise func _cancelBlocking(point request) as c_int
+extern "PQcancelPoll" @no_raise func _cancelPoll(point request) as c_int
+extern "PQcancelSocket" @no_raise func _cancelSocket(point request) as c_int
+extern "PQcancelStatus" @no_raise func _cancelStatus(point request) as c_int
+extern "PQcancelErrorMessage" @no_raise func _cancelError(point request) as string
+extern "PQcancelReset" @no_raise func _cancelReset(point request)
+extern "PQcancelFinish" @no_raise func _cancelFinish(point request)
+extern "PQsendQuery" @no_raise func _sendQuery(point connection, string sql) as c_int
+extern "PQsocket" @no_raise func _socket(point connection) as c_int
+extern "PQsocketPoll" @no_raise func _socketPoll(c_int socket, c_int read, c_int write, int64 deadline) as c_int
+export extern "PQgetCurrentTimeUSec" @no_raise func clockMicroseconds() as int64
+extern "PQsetnonblocking" @no_raise func _setNonblocking(point connection, c_int nonblocking) as c_int
+extern "PQisnonblocking" @no_raise func _isNonblocking(point connection) as c_int
+extern "PQconsumeInput" @no_raise func _consumeInput(point connection) as c_int
+extern "PQisBusy" @no_raise func _isBusy(point connection) as c_int
+extern "PQflush" @no_raise func _flush(point connection) as c_int
+extern "PQgetResult" @no_raise func _getResult(point connection) as point
+extern "PQsetSingleRowMode" @no_raise func _singleRowMode(point connection) as c_int
+extern "PQsetChunkedRowsMode" @no_raise func _chunkedRowsMode(point connection, c_int chunkSize) as c_int
+extern "PQenterPipelineMode" @no_raise func _enterPipeline(point connection) as c_int
+extern "PQexitPipelineMode" @no_raise func _exitPipeline(point connection) as c_int
+extern "PQpipelineStatus" @no_raise func _pipelineStatus(point connection) as c_int
+extern "PQpipelineSync" @no_raise func _pipelineSync(point connection) as c_int
+extern "PQsendPipelineSync" @no_raise func _sendPipelineSync(point connection) as c_int
+extern "PQsendFlushRequest" @no_raise func _sendFlushRequest(point connection) as c_int
+extern "PQfreemem" @no_raise func _pgFree(point data)
+extern "PQbinaryTuples" @no_raise func _binaryTuples(point result) as c_int
+extern "PQnparams" @no_raise func _paramCount(point result) as c_int
+extern "PQparamtype" @no_raise func _paramType(point result, c_int parameter) as c_uint
+extern "PQfnumber" @no_raise func _columnNumber(point result, string name) as c_int
+extern "PQfformat" @no_raise func _columnFormat(point result, c_int column) as c_int
+extern "PQfsize" @no_raise func _columnSize(point result, c_int column) as c_int
+extern "PQfmod" @no_raise func _columnModifier(point result, c_int column) as c_int
+extern "PQftable" @no_raise func _columnTable(point result, c_int column) as c_uint
+extern "PQftablecol" @no_raise func _columnTableField(point result, c_int column) as c_int
+extern "PQdescribePrepared" @no_raise func _describePrepared(point connection, string name) as point
+extern "PQsendDescribePrepared" @no_raise func _sendDescribePrepared(point connection, string name) as c_int
+extern "PQdescribePortal" @no_raise func _describePortal(point connection, string name) as point
+extern "PQsendDescribePortal" @no_raise func _sendDescribePortal(point connection, string name) as c_int
+extern "PQclosePrepared" @no_raise func _closePrepared(point connection, string name) as point
+extern "PQsendClosePrepared" @no_raise func _sendClosePrepared(point connection, string name) as c_int
+extern "PQclosePortal" @no_raise func _closePortal(point connection, string name) as point
+extern "PQsendClosePortal" @no_raise func _sendClosePortal(point connection, string name) as c_int
+
+extern "xl_pg_exec_params" @header("pg_binding.h") @no_raise @c_array_group(2,2,5,"int",7) @c_array_record(2,"xl_pg_parameter") @c_array_field(2,"text",0,"c_string") @c_array_span_field(2,"binary","binary_length",1,"const char*","int") @c_array_field(2,"format",2,"value") @c_array_field(2,"present",3,"value") @c_array_field(2,"type",4,"value") @c_outputs(-1,5) func _execParams(point connection, string sql, array<string?> texts, array<bytes> binaries, array<c_int> formats, array<c_int> present, array<c_uint> types, int count, c_int resultFormat) as (c_int,point)
+extern "xl_pg_exec_prepared" @header("pg_binding.h") @no_raise @c_array_group(2,2,5,"int",7) @c_array_record(2,"xl_pg_parameter") @c_array_field(2,"text",0,"c_string") @c_array_span_field(2,"binary","binary_length",1,"const char*","int") @c_array_field(2,"format",2,"value") @c_array_field(2,"present",3,"value") @c_array_field(2,"type",4,"value") @c_outputs(-1,5) func _execPrepared(point connection, string sql, array<string?> texts, array<bytes> binaries, array<c_int> formats, array<c_int> present, array<c_uint> types, int count, c_int resultFormat) as (c_int,point)
+extern "xl_pg_send_params" @header("pg_binding.h") @no_raise @c_array_group(2,2,5,"int",7) @c_array_record(2,"xl_pg_parameter") @c_array_field(2,"text",0,"c_string") @c_array_span_field(2,"binary","binary_length",1,"const char*","int") @c_array_field(2,"format",2,"value") @c_array_field(2,"present",3,"value") @c_array_field(2,"type",4,"value") func _sendParams(point connection, string sql, array<string?> texts, array<bytes> binaries, array<c_int> formats, array<c_int> present, array<c_uint> types, int count, c_int resultFormat) as c_int
+extern "xl_pg_send_prepared" @header("pg_binding.h") @no_raise @c_array_group(2,2,5,"int",7) @c_array_record(2,"xl_pg_parameter") @c_array_field(2,"text",0,"c_string") @c_array_span_field(2,"binary","binary_length",1,"const char*","int") @c_array_field(2,"format",2,"value") @c_array_field(2,"present",3,"value") @c_array_field(2,"type",4,"value") func _sendPrepared(point connection, string sql, array<string?> texts, array<bytes> binaries, array<c_int> formats, array<c_int> present, array<c_uint> types, int count, c_int resultFormat) as c_int
+extern "xl_pg_prepare" @header("pg_binding.h") @no_raise @c_array_group(3,3,1,"int",4) @c_array_input(3,0,"const uint32_t*","value") func _prepare(point connection, string name, string sql, array<c_uint> types, int count) as point
+extern "xl_pg_send_prepare" @header("pg_binding.h") @no_raise @c_array_group(3,3,1,"int",4) @c_array_input(3,0,"const uint32_t*","value") func _sendPrepare(point connection, string name, string sql, array<c_uint> types, int count) as c_int
+extern "xl_pg_diagnostic" @header("pg_binding.h") @no_raise @c_result("text_view") func _diagnostic(point result, c_int field) as string?
+extern "xl_pg_cell" @header("pg_binding.h") @no_raise @c_result("bytes_view") func _cellBytes(point result, c_int row, c_int column) as bytes?
+extern "xl_pg_put_copy_data" @header("pg_binding.h") @no_raise @c_span(1,"const char*","size_t") func _putCopyData(point connection, bytes data) as c_int
+extern "xl_pg_get_copy_data" @header("pg_binding.h") @no_raise @c_outputs(-1,2) func _getCopyData(point connection, c_int asyncMode) as (c_int,point)
+extern "xl_pg_put_copy_end" @header("pg_binding.h") @no_raise func _putCopyEnd(point connection, string error, c_int hasError) as c_int
+extern "xl_pg_notify_channel" @header("pg_binding.h") @no_raise func _notifyChannel(point notification) as string
+extern "xl_pg_notify_payload" @header("pg_binding.h") @no_raise func _notifyPayload(point notification) as string
+extern "xl_pg_notify_pid" @header("pg_binding.h") @no_raise func _notifyPid(point notification) as c_int
+
+export const int COPY_OUT = 3
+export const int COPY_IN = 4
+export const int BAD_RESPONSE = 5
+export const int NONFATAL_ERROR = 6
+export const int FATAL_ERROR = 7
+export const int COPY_BOTH = 8
+export const int SINGLE_TUPLE = 9
+export const int PIPELINE_SYNC = 10
+export const int PIPELINE_ABORTED = 11
+export const int TUPLES_CHUNK = 12
+
+export const c_int PIPELINE_OFF = 0
+export const c_int PIPELINE_ON = 1
+export const c_int PIPELINE_FAILED = 2
+export const c_int CONNECTION_OK = 0
+export const c_int CONNECTION_BAD = 1
+export const c_int CONNECTION_STARTED = 2
+export const c_int CONNECTION_MADE = 3
+export const c_int CONNECTION_AWAITING_RESPONSE = 4
+export const c_int CONNECTION_AUTH_OK = 5
+export const c_int CONNECTION_SETENV = 6
+export const c_int CONNECTION_SSL_STARTUP = 7
+export const c_int CONNECTION_NEEDED = 8
+export const c_int CONNECTION_CHECK_WRITABLE = 9
+export const c_int CONNECTION_CONSUME = 10
+export const c_int CONNECTION_GSS_STARTUP = 11
+export const c_int CONNECTION_CHECK_TARGET = 12
+export const c_int CONNECTION_CHECK_STANDBY = 13
+export const c_int CONNECTION_ALLOCATED = 14
+export const c_int CONNECTION_AUTHENTICATING = 15
+export const c_int POLLING_FAILED = 0
+export const c_int POLLING_READING = 1
+export const c_int POLLING_WRITING = 2
+export const c_int POLLING_OK = 3
+export const c_int POLLING_ACTIVE = 4
+export const c_int TEXT_FORMAT = 0
+export const c_int BINARY_FORMAT = 1
+export const c_int DIAG_SEVERITY = 83
+export const c_int DIAG_SEVERITY_NONLOCALIZED = 86
+export const c_int DIAG_SQLSTATE = 67
+export const c_int DIAG_MESSAGE_PRIMARY = 77
+export const c_int DIAG_MESSAGE_DETAIL = 68
+export const c_int DIAG_MESSAGE_HINT = 72
+export const c_int DIAG_STATEMENT_POSITION = 80
+export const c_int DIAG_INTERNAL_POSITION = 112
+export const c_int DIAG_INTERNAL_QUERY = 113
+export const c_int DIAG_CONTEXT = 87
+export const c_int DIAG_SCHEMA_NAME = 115
+export const c_int DIAG_TABLE_NAME = 116
+export const c_int DIAG_COLUMN_NAME = 99
+export const c_int DIAG_DATATYPE_NAME = 100
+export const c_int DIAG_CONSTRAINT_NAME = 110
+export const c_int DIAG_SOURCE_FILE = 70
+export const c_int DIAG_SOURCE_LINE = 76
+export const c_int DIAG_SOURCE_FUNCTION = 82
+
+export class Parameter
+    private string? textData
+    private bytes binaryData = b""
+    private bool hasBinary
+    private c_int wireFormat
+    private c_uint oid
+
+    create(string? data, c_uint type=0)
+        if data != null then _checkText(data, "PostgreSQL text parameter") end
+        self.textData = data
+        self.oid = type
+        self.wireFormat = TEXT_FORMAT
+    end
+
+    static func binary(bytes? data, c_uint type=0) as Parameter
+        auto parameter = Parameter(null, type)
+        if data != null then
+            parameter.binaryData = data
+            parameter.hasBinary = true
+        end
+        parameter.wireFormat = BINARY_FORMAT
+        return parameter
+    end
+
+    func format() as c_int
+        return self.wireFormat
+    end
+
+    func typeOid() as c_uint
+        return self.oid
+    end
+
+    func textValue() as string?
+        return self.textData
+    end
+
+    func binaryValue() as bytes?
+        if not self.hasBinary then return null end
+        return self.binaryData
+    end
+end
+
+class _ParameterColumns
+    array<string?> texts = []
+    array<bytes> binaries = []
+    array<c_int> formats = []
+    array<c_int> present = []
+    array<c_uint> types = []
+
+    create(array<Parameter> parameters)
+        _checkCount(parameters.length)
+        for parameter in parameters
+            auto text = parameter.textValue()
+            auto binary = parameter.binaryValue()
+            self.texts.append(text)
+            self.binaries.append(binary ?? b"")
+            self.formats.append(parameter.format())
+            self.present.append(c_int(int(text != null or binary != null)))
+            self.types.append(parameter.typeOid())
+        end
+    end
+end
+
+func _checkCount(int count)
+    if count > 65535 then throw ValueError "Too many PostgreSQL parameters" end
+end
+
+func _checkPacking(c_int status)
+    if status < 0 then throw RuntimeError "Unable to allocate PostgreSQL parameter arrays" end
+end
+
+export class Notification
+    string channel
+    string payload
+    c_int backendPid
+
+    create(string channel, string payload, c_int backendPid)
+        self.channel = channel
+        self.payload = payload
+        self.backendPid = backendPid
+    end
+end
+
+export class CancelRequest
+    private point handle
+
+    private create()
+    end
+
+    static func fromConnection(point connection) as CancelRequest?
+        auto request = CancelRequest()
+        request.handle = _cancelCreate(connection)
+        if request.handle == null then return null end
+        return request
+    end
+
+    destroy()
+        if self.handle != null then _cancelFinish(self.handle) end
+    end
+
+    func close()
+        point request = self.handle
+        if request == null then return end
+        self.handle = null
+        _cancelFinish(request)
+    end
+
+    private func checkedHandle() as point
+        if self.handle == null then throw RuntimeError "PostgreSQL cancel request is closed" end
+        return self.handle
+    end
+
+    func status() as c_int
+        return _cancelStatus(self.checkedHandle())
+    end
+
+    func errorMessage() as string
+        return _cancelError(self.checkedHandle())
+    end
+
+    func start() as bool
+        return _cancelStart(self.checkedHandle()) != 0
+    end
+
+    func blocking() as bool
+        return _cancelBlocking(self.checkedHandle()) != 0
+    end
+
+    func poll() as c_int
+        return _cancelPoll(self.checkedHandle())
+    end
+
+    func socket() as c_int
+        return _cancelSocket(self.checkedHandle())
+    end
+
+    func pollSocket(bool read, bool write, int64 deadline) as c_int
+        return _socketPoll(self.socket(), c_int(int(read)), c_int(int(write)), deadline)
+    end
+
+    func reset()
+        _cancelReset(self.checkedHandle())
+    end
+end
+
+export class QueryResult
+    private point handle
+
+    private create(point result)
+        self.handle = result
+    end
+
+    static func adopt(point result) as QueryResult?
+        if result == null then return null end
+        bool adopted = false
+        try
+            auto native = QueryResult(result)
+            adopted = true
+            return native
+        finally
+            if not adopted then _clear(result) end
+        end
+    end
+
+    destroy()
+        if self.handle != null then _clear(self.handle) end
+    end
+
+    func close()
+        point result = self.handle
+        if result == null then return end
+        self.handle = null
+        _clear(result)
+    end
+
+    private func checkedHandle() as point
+        if self.handle == null then throw RuntimeError "PostgreSQL result is closed" end
+        return self.handle
+    end
+
+    private func checkedColumn(c_int column) as point
+        point result = self.checkedHandle()
+        if column < 0 or column >= _columnCount(result) then
+            throw ValueError "PostgreSQL column index is out of range"
+        end
+        return result
+    end
+
+    private func checkedCell(c_int row, c_int column) as point
+        point result = self.checkedColumn(column)
+        if row < 0 or row >= _rowCount(result) then throw ValueError "PostgreSQL row index is out of range" end
+        return result
+    end
+
+    func status() as int
+        return int(_resultStatus(self.checkedHandle()))
+    end
+
+    func errorMessage() as string
+        return _resultError(self.checkedHandle())
+    end
+
+    func diagnostic(c_int field) as string?
+        return _diagnostic(self.checkedHandle(), field)
+    end
+
+    func commandTag() as string
+        return _commandStatus(self.checkedHandle())
+    end
+
+    func affectedRows() as string
+        return _commandRows(self.checkedHandle())
+    end
+
+    func rowCount() as c_int
+        return _rowCount(self.checkedHandle())
+    end
+
+    func columnCount() as c_int
+        return _columnCount(self.checkedHandle())
+    end
+
+    func columnName(c_int column) as string
+        return _columnName(self.checkedColumn(column), column)
+    end
+
+    func columnNumber(string name) as c_int
+        _checkText(name, "PostgreSQL column name")
+        return _columnNumber(self.checkedHandle(), name)
+    end
+
+    func columnType(c_int column) as c_uint
+        return _columnType(self.checkedColumn(column), column)
+    end
+
+    func columnFormat(c_int column) as c_int
+        return _columnFormat(self.checkedColumn(column), column)
+    end
+
+    func columnSize(c_int column) as c_int
+        return _columnSize(self.checkedColumn(column), column)
+    end
+
+    func columnModifier(c_int column) as c_int
+        return _columnModifier(self.checkedColumn(column), column)
+    end
+
+    func columnTable(c_int column) as c_uint
+        return _columnTable(self.checkedColumn(column), column)
+    end
+
+    func columnTableField(c_int column) as c_int
+        return _columnTableField(self.checkedColumn(column), column)
+    end
+
+    func parameterCount() as c_int
+        return _paramCount(self.checkedHandle())
+    end
+
+    func parameterType(c_int parameter) as c_uint
+        point result = self.checkedHandle()
+        if parameter < 0 or parameter >= _paramCount(result) then
+            throw ValueError "PostgreSQL parameter index is out of range"
+        end
+        return _paramType(result, parameter)
+    end
+
+    func binaryTuples() as bool
+        return _binaryTuples(self.checkedHandle()) != 0
+    end
+
+    func cell(c_int row, c_int column) as string?
+        point result = self.checkedCell(row, column)
+        if _columnFormat(result, column) != TEXT_FORMAT then
+            throw ValueError "Use cellBytes for a binary PostgreSQL column"
+        end
+        if _isNull(result, row, column) != 0 then return null end
+        return _value(result, row, column)
+    end
+
+    func cellBytes(c_int row, c_int column) as bytes?
+        return _cellBytes(self.checkedCell(row, column), row, column)
+    end
+end

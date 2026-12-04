@@ -1,0 +1,296 @@
+import postgresql
+
+func expect(postgresql.QueryResult? value, int status) as postgresql.QueryResult
+    if value == null then throw RuntimeError "Missing PostgreSQL result" end
+    assert value.status() == status, value.errorMessage()
+    return value
+end
+
+func poll(postgresql.Connection connection, bool read, bool write, int64 deadline)
+    assert connection.pollSocket(read, write, deadline) > 0, "PostgreSQL socket poll failed"
+end
+
+func pollConnection(postgresql.Connection connection, bool reset)
+    int64 deadline = postgresql.clockMicroseconds() + 10000000
+    c_int direction = postgresql.POLLING_WRITING
+    while direction == postgresql.POLLING_READING or direction == postgresql.POLLING_WRITING
+        poll(connection, direction == postgresql.POLLING_READING, direction == postgresql.POLLING_WRITING, deadline)
+        if reset then
+            direction = connection.resetPoll()
+        else
+            direction = connection.connectPoll()
+        end
+    end
+    assert direction == postgresql.POLLING_OK and connection.status() == postgresql.CONNECTION_OK, connection.errorMessage()
+end
+
+func flush(postgresql.Connection connection)
+    int64 deadline = postgresql.clockMicroseconds() + 10000000
+    c_int status = connection.flush()
+    while status == 1
+        poll(connection, true, true, deadline)
+        assert connection.consumeInput(), connection.errorMessage()
+        status = connection.flush()
+    end
+    assert status == 0, connection.errorMessage()
+end
+
+func nextResult(postgresql.Connection connection) as postgresql.QueryResult?
+    int64 deadline = postgresql.clockMicroseconds() + 10000000
+    assert connection.consumeInput(), connection.errorMessage()
+    while connection.busy()
+        poll(connection, true, false, deadline)
+        assert connection.consumeInput(), connection.errorMessage()
+    end
+    return connection.getResult()
+end
+
+func checkParameters(postgresql.Connection connection)
+    auto bytesParam = postgresql.Parameter.binary(b"a\0b\xFF", 17)
+    auto empty = postgresql.Parameter.binary(b"", 17)
+    auto missing = postgresql.Parameter.binary(null, 17)
+    array<postgresql.Parameter> input = [bytesParam, empty, missing, postgresql.Parameter("中文'🚀", 25)]
+    auto result = expect(connection.executeParams("SELECT $1 AS bytes, $2 AS empty, $3 AS missing, $4 AS text", input, postgresql.BINARY_FORMAT), postgresql.TUPLES_OK)
+    assert result.rowCount() == 1 and result.columnCount() == 4 and result.binaryTuples()
+    assert result.columnNumber("text") == 3 and result.columnNumber("absent") == -1
+    assert result.columnName(0) == "bytes" and result.columnFormat(0) == postgresql.BINARY_FORMAT
+    assert result.columnType(0) == 17 and result.columnSize(0) == -1 and result.columnModifier(0) == -1
+    assert result.columnTable(0) == 0 and result.columnTableField(0) == 0
+    assert (result.cellBytes(0, 0) ?? b"") == b"a\0b\xFF"
+    auto emptyCell = result.cellBytes(0, 1)
+    assert emptyCell != null
+    if emptyCell == null then throw RuntimeError "Missing empty binary parameter" end
+    assert emptyCell == b"" and result.cellBytes(0, 2) == null
+    bool rejected = false
+    try
+        result.cell(0, 0)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+
+    // Cross the bridge's small-array capacity.
+    array<postgresql.Parameter> many = []
+    string sql = "SELECT "
+    for i in range(20)
+        if i != 0 then sql += "," end
+        sql += "$" + string(i + 1) + "::int"
+        many.append(postgresql.Parameter(string(i)))
+    end
+    auto wider = expect(connection.executeParams(sql, many), postgresql.TUPLES_OK)
+    assert wider.columnCount() == 20 and (wider.cell(0, 19) ?? "") == "19"
+
+    expect(connection.prepare("xl_prepared", "SELECT $1::bytea AS payload", [c_uint(17)]), postgresql.COMMAND_OK)
+    auto shape = expect(connection.describePrepared("xl_prepared"), postgresql.COMMAND_OK)
+    assert shape.parameterCount() == 1 and shape.parameterType(0) == 17
+    assert shape.columnName(0) == "payload" and shape.columnType(0) == 17
+    auto bound = expect(connection.executePrepared("xl_prepared", [bytesParam], postgresql.BINARY_FORMAT), postgresql.TUPLES_OK)
+    auto retained = bound.cellBytes(0, 0)
+    assert (retained ?? b"") == b"a\0b\xFF"
+    bound.close()
+    bound.close()
+    assert (retained ?? b"") == b"a\0b\xFF"
+    expect(connection.closePrepared("xl_prepared"), postgresql.COMMAND_OK)
+    auto invalid = expect(connection.executePrepared("xl_prepared", [bytesParam]), postgresql.FATAL_ERROR)
+    assert (invalid.diagnostic(postgresql.DIAG_SQLSTATE) ?? "") == "26000"
+    assert invalid.diagnostic(postgresql.DIAG_CONSTRAINT_NAME) == null
+
+    expect(connection.execute("BEGIN; DECLARE xl_port CURSOR FOR SELECT 12::int AS value"), postgresql.COMMAND_OK)
+    auto portal = expect(connection.describePortal("xl_port"), postgresql.COMMAND_OK)
+    assert portal.columnName(0) == "value" and portal.columnType(0) == 23
+    expect(connection.closePortal("xl_port"), postgresql.COMMAND_OK)
+    expect(connection.execute("ROLLBACK"), postgresql.COMMAND_OK)
+end
+
+func checkRowsAndPipeline(postgresql.Connection connection)
+    assert connection.setNonblocking(true) == 0 and connection.isNonblocking()
+    assert connection.sendQuery("SELECT generate_series(1, 3)") and connection.singleRowMode()
+    flush(connection)
+    for i in range(3)
+        auto row = expect(nextResult(connection), postgresql.SINGLE_TUPLE)
+        assert row.rowCount() == 1 and (row.cell(0, 0) ?? "") == string(i + 1)
+    end
+    assert expect(nextResult(connection), postgresql.TUPLES_OK).rowCount() == 0
+    assert nextResult(connection) == null
+
+    assert connection.sendParams("SELECT generate_series(1, $1)", [postgresql.Parameter("5", 23)])
+    assert connection.chunkedRowsMode(2)
+    flush(connection)
+    for expected in [2, 2, 1]
+        assert expect(nextResult(connection), postgresql.TUPLES_CHUNK).rowCount() == expected
+    end
+    expect(nextResult(connection), postgresql.TUPLES_OK)
+    assert nextResult(connection) == null
+
+    assert connection.sendQuery("BEGIN; DECLARE xl_async_cursor CURSOR FOR SELECT 42 AS n")
+    flush(connection)
+    expect(nextResult(connection), postgresql.COMMAND_OK)
+    expect(nextResult(connection), postgresql.COMMAND_OK)
+    assert nextResult(connection) == null
+    assert connection.sendDescribePortal("xl_async_cursor")
+    flush(connection)
+    assert expect(nextResult(connection), postgresql.COMMAND_OK).columnName(0) == "n"
+    assert nextResult(connection) == null
+    assert connection.sendClosePortal("xl_async_cursor")
+    flush(connection)
+    expect(nextResult(connection), postgresql.COMMAND_OK)
+    assert nextResult(connection) == null
+    assert connection.sendQuery("ROLLBACK")
+    flush(connection)
+    expect(nextResult(connection), postgresql.COMMAND_OK)
+    assert nextResult(connection) == null
+
+    assert connection.enterPipeline() and connection.pipelineStatus() == postgresql.PIPELINE_ON
+    assert not connection.sendQuery("SELECT 0")
+    assert connection.sendPrepare("xl_async", "SELECT $1::int AS value", [c_uint(23)])
+    assert connection.sendDescribePrepared("xl_async")
+    assert connection.sendPrepared("xl_async", [postgresql.Parameter("42")])
+    assert connection.sendParams("SELECT 1 / 0", [])
+    assert connection.sendPrepared("xl_async", [postgresql.Parameter("24")])
+    assert connection.sendFlushRequest() and connection.sendPipelineSync()
+    assert connection.sendClosePrepared("xl_async")
+    assert connection.pipelineSync()
+    flush(connection)
+    expect(nextResult(connection), postgresql.COMMAND_OK)
+    assert nextResult(connection) == null
+    auto shape = expect(nextResult(connection), postgresql.COMMAND_OK)
+    assert shape.parameterCount() == 1 and shape.parameterType(0) == 23
+    assert nextResult(connection) == null
+    assert (expect(nextResult(connection), postgresql.TUPLES_OK).cell(0, 0) ?? "") == "42"
+    assert nextResult(connection) == null
+    auto failed = expect(nextResult(connection), postgresql.FATAL_ERROR)
+    assert (failed.diagnostic(postgresql.DIAG_SQLSTATE) ?? "") == "22012"
+    assert connection.pipelineStatus() == postgresql.PIPELINE_FAILED
+    assert nextResult(connection) == null
+    expect(nextResult(connection), postgresql.PIPELINE_ABORTED)
+    assert nextResult(connection) == null
+    expect(nextResult(connection), postgresql.PIPELINE_SYNC)
+    assert connection.pipelineStatus() == postgresql.PIPELINE_ON
+    expect(nextResult(connection), postgresql.COMMAND_OK)
+    assert nextResult(connection) == null
+    expect(nextResult(connection), postgresql.PIPELINE_SYNC)
+    assert nextResult(connection) == null
+    assert connection.exitPipeline() and connection.pipelineStatus() == postgresql.PIPELINE_OFF
+    assert connection.setNonblocking(false) == 0
+    assert connection.query("SELECT 1").ok()
+end
+
+func checkCopy(postgresql.Connection connection)
+    assert connection.query("CREATE TEMP TABLE xl_original(data bytea)").ok()
+    assert connection.query("CREATE TEMP TABLE xl_duplicate(data bytea)").ok()
+    expect(connection.executeParams("INSERT INTO xl_original VALUES ($1), ($2), ($3)",
+        [postgresql.Parameter.binary(b"\0a\xFF", 17), postgresql.Parameter.binary(b"", 17), postgresql.Parameter.binary(null, 17)]), postgresql.COMMAND_OK)
+    expect(connection.execute("COPY xl_original TO STDOUT (FORMAT BINARY)"), postgresql.COPY_OUT)
+    array<bytes> chunks = []
+    while true
+        auto length, chunk = connection.getCopyData(true)
+        if length == -1 then
+            assert chunk == null
+            break
+        end
+        if length == 0 then
+            poll(connection, true, false, postgresql.clockMicroseconds() + 10000000)
+            assert connection.consumeInput()
+            continue
+        end
+        if length < 0 or chunk == null then throw RuntimeError connection.errorMessage() end
+        assert chunk.length == length
+        chunks.append(chunk)
+    end
+    expect(connection.getResult(), postgresql.COMMAND_OK)
+    assert connection.getResult() == null
+    expect(connection.execute("COPY xl_duplicate FROM STDIN (FORMAT BINARY)"), postgresql.COPY_IN)
+    for chunk in chunks
+        assert connection.putCopyData(chunk) == 1
+    end
+    assert connection.putCopyEnd() == 1
+    assert expect(connection.getResult(), postgresql.COMMAND_OK).affectedRows() == "3"
+    assert connection.getResult() == null
+    auto copied = expect(connection.executeParams("SELECT data FROM xl_duplicate ORDER BY octet_length(data) NULLS LAST", [], postgresql.BINARY_FORMAT), postgresql.TUPLES_OK)
+    assert copied.rowCount() == 3 and (copied.cellBytes(0, 0) ?? b"bad") == b""
+    assert (copied.cellBytes(1, 0) ?? b"") == b"\0a\xFF" and copied.cellBytes(2, 0) == null
+    expect(connection.execute("COPY xl_duplicate FROM STDIN"), postgresql.COPY_IN)
+    assert connection.putCopyEnd("abort from test") == 1
+    assert (expect(connection.getResult(), postgresql.FATAL_ERROR).diagnostic(postgresql.DIAG_SQLSTATE) ?? "") == "57014"
+    assert connection.getResult() == null
+    assert (connection.query("SELECT count(*) FROM xl_duplicate").cell(0, 0) ?? "") == "3"
+end
+
+func waitSleeping(postgresql.Connection target, postgresql.Connection observer)
+    assert target.sendQuery("SELECT pg_sleep(30)")
+    flush(target)
+    int64 deadline = postgresql.clockMicroseconds() + 10000000
+    array<string?> params = [string(int(target.backendPid()))]
+    while true
+        auto observed = observer.query("SELECT wait_event FROM pg_stat_activity WHERE pid=$1::int", params)
+        assert observed.ok() and observed.rowCount == 1
+        if (observed.cell(0, 0) ?? "") == "PgSleep" then return end
+        assert postgresql.clockMicroseconds() < deadline, "Server did not start the cancellation fixture"
+    end
+end
+
+func checkNotifyAndCancel(postgresql.Connection connection, string options)
+    auto observer = postgresql.connect(options)
+    string channel = "xl_notification_" + string(int(connection.backendPid()))
+    assert connection.query("LISTEN " + channel).ok()
+    assert connection.nextNotification() == null
+    array<string?> notifyArgs = [channel, "跨会话 🚀"]
+    assert observer.query("SELECT pg_notify($1, $2)", notifyArgs).ok()
+    poll(connection, true, false, postgresql.clockMicroseconds() + 10000000)
+    assert connection.consumeInput()
+    auto received = connection.nextNotification()
+    if received == null then throw RuntimeError "Missing PostgreSQL notification" end
+    assert received.channel == channel and received.payload == "跨会话 🚀"
+    assert received.backendPid == observer.backendPid() and connection.nextNotification() == null
+    assert connection.query("UNLISTEN " + channel).ok()
+
+    auto request = connection.cancelRequest()
+    if request == null then throw RuntimeError "Unable to allocate PostgreSQL cancel request" end
+    assert request.status() == postgresql.CONNECTION_ALLOCATED
+    assert connection.setNonblocking(true) == 0
+    waitSleeping(connection, observer)
+    assert request.start(), request.errorMessage()
+    int64 deadline = postgresql.clockMicroseconds() + 10000000
+    c_int direction = postgresql.POLLING_WRITING
+    while direction == postgresql.POLLING_READING or direction == postgresql.POLLING_WRITING
+        assert request.pollSocket(direction == postgresql.POLLING_READING,
+                                  direction == postgresql.POLLING_WRITING, deadline) > 0
+        direction = request.poll()
+    end
+    assert direction == postgresql.POLLING_OK and request.status() == postgresql.CONNECTION_OK
+    auto cancelled = expect(nextResult(connection), postgresql.FATAL_ERROR)
+    assert (cancelled.diagnostic(postgresql.DIAG_SQLSTATE) ?? "") == "57014"
+    assert nextResult(connection) == null
+    request.reset()
+    assert request.status() == postgresql.CONNECTION_ALLOCATED
+    waitSleeping(connection, observer)
+    assert request.blocking() and request.status() == postgresql.CONNECTION_OK, request.errorMessage()
+    assert (expect(nextResult(connection), postgresql.FATAL_ERROR).diagnostic(postgresql.DIAG_SQLSTATE) ?? "") == "57014"
+    assert nextResult(connection) == null
+    request.close()
+    request.close()
+    assert connection.setNonblocking(false) == 0 and connection.query("SELECT 1").ok()
+    assert received.payload == "跨会话 🚀"
+end
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    auto connection = postgresql.Connection.start(options)
+    pollConnection(connection, false)
+    assert connection.setClientEncoding("UTF8") == 0 and connection.clientEncoding() > 0
+    checkParameters(connection)
+    checkRowsAndPipeline(connection)
+    checkCopy(connection)
+    checkNotifyAndCancel(connection, options)
+    assert connection.resetStart()
+    pollConnection(connection, true)
+    auto owned = expect(connection.execute("SELECT 'after close'"), postgresql.TUPLES_OK)
+    connection.close()
+    assert (owned.cell(0, 0) ?? "") == "after close"
+    auto bad = postgresql.Connection.start("not_a_libpq_option=invalid")
+    assert bad.status() == postgresql.CONNECTION_BAD and bad.errorMessage() != ""
+    bad.close()
+    println("PostgreSQL extended execution ok")
+    return 0
+end

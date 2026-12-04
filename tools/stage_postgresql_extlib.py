@@ -21,6 +21,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--libpq', type=Path, required=True)
     parser.add_argument('--headers', type=Path, required=True)
+    parser.add_argument('--runtime-headers', type=Path)
     parser.add_argument('--license', type=Path, required=True)
     parser.add_argument('--native-version', required=True)
     parser.add_argument('--dependency', type=Path, action='append', default=[])
@@ -40,6 +41,9 @@ def main():
     headers = args.headers.resolve(strict=True)
     if not (headers / 'libpq-fe.h').is_file():
         parser.error('--headers must point to the libpq public headers')
+    runtime_headers = args.runtime_headers or BINDING.parents[2] / 'release' / platform_name / 'include'
+    if not (runtime_headers / '__xl_runtime/xrt_decl.h').is_file():
+        parser.error('--runtime-headers must point to the matching xlang SDK include directory')
     license_file = args.license.resolve(strict=True)
     if len({path.name for path in args.notice}) != len(args.notice):
         parser.error('Use distinct notice-file names')
@@ -55,13 +59,16 @@ def main():
     options = (['-DXL_PG_BUILD_DLL', '-static-libgcc'] if windows else
                ['-fPIC', '-Wl,-z,defs', '-Wl,-rpath,$ORIGIN'])
     subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
-                    *options, '-isystem', str(headers), str(BINDING / 'native/pg_binding.c'),
+                    *options, '-isystem', str(headers), '-isystem', str(runtime_headers.resolve()),
+                    str(BINDING / 'native/pg_binding.c'),
                     str(native / client), '-o', str(native / bridge)], check=True)
     shutil.copytree(BINDING / 'src', destination / 'src')
     shutil.copytree(BINDING / 'examples', destination / 'examples')
     shutil.copytree(BINDING / 'test', destination / 'test')
     (destination / 'include').mkdir()
     shutil.copy2(BINDING / 'native/pg_binding.h', destination / 'include')
+    for name in ('libpq-fe.h', 'postgres_ext.h'):
+        shutil.copy2(headers / name, destination / 'include')
     shutil.copy2(BINDING / 'README.md', destination)
     shutil.copy2(license_file, destination / 'LICENSE.libpq')
     if notices:
@@ -69,11 +76,11 @@ def main():
         for original, file in zip(args.notice, notices):
             shutil.copy2(file, destination / 'notices' / original.name)
     manifest = {
-        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.0.0',
+        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.1.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
-        'artifact': {'kind': 'source', 'xlSources': ['src/postgresql.xl'],
+        'artifact': {'kind': 'source', 'xlSources': ['src/postgresql.xl', 'src/execution.xl'],
                      'includeDirs': ['include'], 'xrtModules': []},
-        'coverage': {'mode': 'suite', 'tests': ['test/queries.xl']},
+        'coverage': {'mode': 'suite', 'tests': ['test/queries.xl', 'examples/prepared_copy.xl', 'test/execution.xl']},
         'links': [f'native/{client}', f'native/{bridge}'],
         'loadlibs': [f'native/{client}', f'native/{bridge}'], 'dependencies': [],
         'native': {'singleton': False, 'loadName': bridge, 'version': args.native_version,

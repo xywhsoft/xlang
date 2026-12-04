@@ -1,0 +1,27 @@
+import postgresql
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    auto connection = postgresql.connect(options)
+    auto prepared = connection.prepare("example", "SELECT $1::bytea")
+    if prepared == null then throw RuntimeError connection.errorMessage() end
+    assert prepared.status() == postgresql.COMMAND_OK
+    auto binary = connection.executePrepared("example", [postgresql.Parameter.binary(b"a\0b", 17)], postgresql.BINARY_FORMAT)
+    if binary == null then throw RuntimeError connection.errorMessage() end
+    assert binary.status() == postgresql.TUPLES_OK and (binary.cellBytes(0, 0) ?? b"") == b"a\0b"
+
+    auto copy = connection.execute("COPY (SELECT 42) TO STDOUT")
+    if copy == null then throw RuntimeError connection.errorMessage() end
+    assert copy.status() == postgresql.COPY_OUT
+    auto count, data = connection.getCopyData()
+    assert count > 0 and (data ?? b"") == b"42\n"
+    auto endStatus, endData = connection.getCopyData()
+    assert endStatus == -1 and endData == null
+    auto done = connection.getResult()
+    if done == null then throw RuntimeError connection.errorMessage() end
+    assert done.status() == postgresql.COMMAND_OK and connection.getResult() == null
+    connection.close()
+    println("PostgreSQL prepared and COPY example ok")
+    return 0
+end

@@ -4,7 +4,34 @@
 
 查询结果复制为语言对象，可在连接关闭后读取。`Result.ok()`、`status`、`sqlState` 和 `errorMessage` 保留命令或查询的诊断。使用 `cell(row, column)` 按零基索引读取可空文本值。参数数组在调用期间投影为 C 指针列表。C 适配只调整 `PQexecParams` 的参数位置，并填入原生文本格式默认值。
 
-首版的 `query` 是同步入口。调用方独占一个连接时可执行查询或关闭连接。查询结果使用文本协议，`COPY` 流不通过此接口执行。
+`query` 仍是同步文本快照入口。需要原生结果、二进制参数或流式操作时，使用
+`execute`、`executeParams` 或 `executePrepared`。它们返回独立持有 `PGresult` 的
+`QueryResult`。用 `close()` 提前释放，用 `cellBytes()` 读取精确长度的字段。
+二进制字段使用 PostgreSQL 的服务端类型格式，空值和空字节串分别返回 `null` 和
+`b""`。文本访问要求客户端编码为 UTF-8。
+
+`Parameter(text, oid?)` 提供文本参数，`Parameter.binary(bytes, oid?)` 提供二进制参数。
+两者均可传入 `null` 表示 SQL NULL。带类型的执行入口将参数转为 libpq 的
+指针、长度、格式和类型数组，发送前保留源数据。预处理语句和游标入口提供
+`prepare`、`describePrepared`、`describePortal`、`closePrepared`、
+`closePortal` 及其异步版本。
+
+`Connection.start()` 配合 `connectPoll()` 建立非阻塞连接。可用
+`pollSocket()` 等待可读或可写，截止时间使用 `clockMicroseconds()` 同一时钟的绝对值。
+连接成功后可用 `setClientEncoding("UTF8")` 确认文本编码。异步查询用
+`sendQuery`、`sendParams` 或 `sendPrepared` 提交，并用 `flush`、
+`consumeInput`、`busy` 和 `getResult` 驱动结果处理。单行和分块模式须在
+提交请求后、开始读取结果前启用。开启流水线时，每个查询的结果边界可返回
+`null`，完成同步点以 `PIPELINE_SYNC` 结果表示。调用方按请求顺序读完结果。
+
+`COPY` 使用 `putCopyData`、`putCopyEnd`、`getCopyData`。读接口保留 libpq 的
+原始返回码。正数对应字节数，零表示异步数据尚未到达，-1 表示数据读完，-2
+表示错误。数据结束后继续读取最终命令结果。写接口中的零表示本次数据未排队，
+调用方可在 socket 可写后重试。一个连接由一个调用方独占驱动。
+
+`nextNotification()` 取出已缓冲的 LISTEN/NOTIFY 通知，可先用 `consumeInput()`
+接收 socket 上的数据。取消请求使用独立的 `CancelRequest`，支持阻塞派发、
+非阻塞轮询和复用。取消是否生效由被取消查询的结果确认。
 
 ## 构建与范例
 
@@ -17,3 +44,6 @@ release/win_x64/xl.exe run lib/bindings/postgresql/examples/query.xl
 Linux 使用 `release/linux_x64/xl`。在本地测试实例中运行，预期输出 `PostgreSQL query ok`。
 
 `python tools/check_native_extlib.py postgresql --cli release/win_x64/xl.exe --package-root build/pg-packages` 验证语义检查、JIT 和带同批 libpq 的独立 AOT 程序。测试在当前连接中创建临时表，并覆盖参数转义、SQL NULL、事务失败和回滚、SQLSTATE、编码边界以及连接关闭后读取结果。
+
+`examples/prepared_copy.xl` 演示二进制参数和 COPY。扩展执行测试还覆盖非阻塞
+连接与重置、分行分块、流水线错误恢复、通知和两种取消模式。

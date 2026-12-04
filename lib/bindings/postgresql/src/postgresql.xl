@@ -89,15 +89,15 @@ end
 export class Connection
     private point handle
 
-    create(string connectionInfo)
+    create(string connectionInfo, bool startOnly=false)
         _checkText(connectionInfo, "PostgreSQL connection string")
-        point connection = _connect(connectionInfo)
+        point connection = startOnly ? _connectStart(connectionInfo) : _connect(connectionInfo)
         if connection == null then
             throw RuntimeError "Unable to allocate a PostgreSQL connection"
         end
         bool adopted = false
         try
-            if _status(connection) != 0 or _setEncoding(connection, "UTF8") != 0 then
+            if not startOnly and (_status(connection) != 0 or _setEncoding(connection, "UTF8") != 0) then
                 throw RuntimeError _connectionError(connection)
             end
             self.handle = connection
@@ -105,6 +105,10 @@ export class Connection
         finally
             if not adopted then _finish(connection) end
         end
+    end
+
+    static func start(string connectionInfo) as Connection
+        return Connection(connectionInfo, true)
     end
 
     destroy()
@@ -157,6 +161,233 @@ export class Connection
     func query(string sql) as Result
         array<string?> parameters = []
         return self.query(sql, parameters)
+    end
+
+    func errorMessage() as string
+        return _connectionError(self.checkedHandle())
+    end
+
+    func backendPid() as c_int
+        return _backendPid(self.checkedHandle())
+    end
+
+    func clientEncoding() as c_int
+        return _clientEncoding(self.checkedHandle())
+    end
+
+    func cancelRequest() as CancelRequest?
+        return CancelRequest.fromConnection(self.checkedHandle())
+    end
+
+    func nextNotification() as Notification?
+        point notification = _notifies(self.checkedHandle())
+        if notification == null then return null end
+        try
+            return Notification(_notifyChannel(notification), _notifyPayload(notification), _notifyPid(notification))
+        finally
+            _pgFree(notification)
+        end
+    end
+
+    func setClientEncoding(string encoding) as c_int
+        _checkText(encoding, "PostgreSQL client encoding")
+        return _setEncoding(self.checkedHandle(), encoding)
+    end
+
+    func execute(string sql) as QueryResult?
+        _checkText(sql, "PostgreSQL query")
+        return QueryResult.adopt(_exec(self.checkedHandle(), sql))
+    end
+
+    func sendQuery(string sql) as bool
+        _checkText(sql, "PostgreSQL query")
+        return _sendQuery(self.checkedHandle(), sql) != 0
+    end
+
+    func executeParams(string sql, array<Parameter> parameters, c_int resultFormat=TEXT_FORMAT) as QueryResult?
+        _checkText(sql, "PostgreSQL query")
+        auto p = _ParameterColumns(parameters)
+        auto status, result = _execParams(self.checkedHandle(), sql, p.texts, p.binaries, p.formats, p.present, p.types, -1, resultFormat)
+        _checkPacking(status)
+        return QueryResult.adopt(result)
+    end
+
+    func executePrepared(string name, array<Parameter> parameters, c_int resultFormat=TEXT_FORMAT) as QueryResult?
+        _checkText(name, "PostgreSQL statement name")
+        auto p = _ParameterColumns(parameters)
+        auto status, result = _execPrepared(self.checkedHandle(), name, p.texts, p.binaries, p.formats, p.present, p.types, -1, resultFormat)
+        _checkPacking(status)
+        return QueryResult.adopt(result)
+    end
+
+    func sendParams(string sql, array<Parameter> parameters, c_int resultFormat=TEXT_FORMAT) as bool
+        _checkText(sql, "PostgreSQL query")
+        auto p = _ParameterColumns(parameters)
+        c_int status = _sendParams(self.checkedHandle(), sql, p.texts, p.binaries, p.formats, p.present, p.types, -1, resultFormat)
+        _checkPacking(status)
+        return status != 0
+    end
+
+    func sendPrepared(string name, array<Parameter> parameters, c_int resultFormat=TEXT_FORMAT) as bool
+        _checkText(name, "PostgreSQL statement name")
+        auto p = _ParameterColumns(parameters)
+        c_int status = _sendPrepared(self.checkedHandle(), name, p.texts, p.binaries, p.formats, p.present, p.types, -1, resultFormat)
+        _checkPacking(status)
+        return status != 0
+    end
+
+    func prepare(string name, string sql, array<c_uint> parameterTypes=[]) as QueryResult?
+        _checkText(name, "PostgreSQL statement name")
+        _checkText(sql, "PostgreSQL query")
+        _checkCount(parameterTypes.length)
+        return QueryResult.adopt(_prepare(self.checkedHandle(), name, sql, parameterTypes, -1))
+    end
+
+    func sendPrepare(string name, string sql, array<c_uint> parameterTypes=[]) as bool
+        _checkText(name, "PostgreSQL statement name")
+        _checkText(sql, "PostgreSQL query")
+        _checkCount(parameterTypes.length)
+        return _sendPrepare(self.checkedHandle(), name, sql, parameterTypes, -1) != 0
+    end
+
+    func describePrepared(string name) as QueryResult?
+        _checkText(name, "PostgreSQL statement name")
+        return QueryResult.adopt(_describePrepared(self.checkedHandle(), name))
+    end
+
+    func sendDescribePrepared(string name) as bool
+        _checkText(name, "PostgreSQL statement name")
+        return _sendDescribePrepared(self.checkedHandle(), name) != 0
+    end
+
+    func describePortal(string name) as QueryResult?
+        _checkText(name, "PostgreSQL portal name")
+        return QueryResult.adopt(_describePortal(self.checkedHandle(), name))
+    end
+
+    func sendDescribePortal(string name) as bool
+        _checkText(name, "PostgreSQL portal name")
+        return _sendDescribePortal(self.checkedHandle(), name) != 0
+    end
+
+    func closePrepared(string name) as QueryResult?
+        _checkText(name, "PostgreSQL statement name")
+        return QueryResult.adopt(_closePrepared(self.checkedHandle(), name))
+    end
+
+    func sendClosePrepared(string name) as bool
+        _checkText(name, "PostgreSQL statement name")
+        return _sendClosePrepared(self.checkedHandle(), name) != 0
+    end
+
+    func closePortal(string name) as QueryResult?
+        _checkText(name, "PostgreSQL portal name")
+        return QueryResult.adopt(_closePortal(self.checkedHandle(), name))
+    end
+
+    func sendClosePortal(string name) as bool
+        _checkText(name, "PostgreSQL portal name")
+        return _sendClosePortal(self.checkedHandle(), name) != 0
+    end
+
+    func status() as c_int
+        return _status(self.checkedHandle())
+    end
+
+    func socket() as c_int
+        return _socket(self.checkedHandle())
+    end
+
+    func isNonblocking() as bool
+        return _isNonblocking(self.checkedHandle()) != 0
+    end
+
+    func consumeInput() as bool
+        return _consumeInput(self.checkedHandle()) != 0
+    end
+
+    func busy() as bool
+        return _isBusy(self.checkedHandle()) != 0
+    end
+
+    func flush() as c_int
+        return _flush(self.checkedHandle())
+    end
+
+    func singleRowMode() as bool
+        return _singleRowMode(self.checkedHandle()) != 0
+    end
+
+    func enterPipeline() as bool
+        return _enterPipeline(self.checkedHandle()) != 0
+    end
+
+    func exitPipeline() as bool
+        return _exitPipeline(self.checkedHandle()) != 0
+    end
+
+    func pipelineStatus() as c_int
+        return _pipelineStatus(self.checkedHandle())
+    end
+
+    func pipelineSync() as bool
+        return _pipelineSync(self.checkedHandle()) != 0
+    end
+
+    func sendPipelineSync() as bool
+        return _sendPipelineSync(self.checkedHandle()) != 0
+    end
+
+    func sendFlushRequest() as bool
+        return _sendFlushRequest(self.checkedHandle()) != 0
+    end
+
+    func connectPoll() as c_int
+        return _connectPoll(self.checkedHandle())
+    end
+
+    func resetStart() as bool
+        return _resetStart(self.checkedHandle()) != 0
+    end
+
+    func resetPoll() as c_int
+        return _resetPoll(self.checkedHandle())
+    end
+
+    func reset()
+        _reset(self.checkedHandle())
+    end
+
+    func pollSocket(bool read, bool write, int64 deadline) as c_int
+        return _socketPoll(self.socket(), c_int(int(read)), c_int(int(write)), deadline)
+    end
+
+    func setNonblocking(bool nonblocking) as c_int
+        return _setNonblocking(self.checkedHandle(), c_int(int(nonblocking)))
+    end
+
+    func chunkedRowsMode(c_int chunkSize) as bool
+        return _chunkedRowsMode(self.checkedHandle(), chunkSize) != 0
+    end
+
+    func getResult() as QueryResult?
+        return QueryResult.adopt(_getResult(self.checkedHandle()))
+    end
+
+    func putCopyData(bytes data) as c_int
+        return _putCopyData(self.checkedHandle(), data)
+    end
+
+    func putCopyEnd(string? error=null) as c_int
+        if error == null then return _putCopyEnd(self.checkedHandle(), "", 0) end
+        _checkText(error, "PostgreSQL COPY error")
+        return _putCopyEnd(self.checkedHandle(), error, 1)
+    end
+
+    func getCopyData(bool asyncMode=false) as (c_int,bytes?)
+        auto status, data = _getCopyData(self.checkedHandle(), c_int(int(asyncMode)))
+        if status <= 0 then return status, null end
+        return status, cbytes.take(data, int(status), _pgFree)
     end
 end
 
