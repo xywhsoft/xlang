@@ -132,6 +132,9 @@ def main():
         if 'test/metadata.xl' in metadata['coverage']['tests']:
             cases.update({'examples/metadata.xl': 'FreeType driver metadata example ok',
                           'test/metadata.xl': 'FreeType driver metadata API ok'})
+        if 'test/metrics.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/metrics.xl': 'FreeType glyph metrics example ok',
+                          'test/metrics.xl': 'FreeType glyph metrics API ok'})
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
@@ -219,6 +222,9 @@ def main():
                                  ('metadata_native.c', 'build_metadata_fixtures.py', 'generate_metadata_constants.py',
                                   'fixtures/metadata_bitmap.bdf', 'fixtures/metadata_cid.otf',
                                   'fixtures/metadata_tt.ttf', 'fixtures/metadata_win.fnt'))
+        if 'test/metrics.xl' in cases:
+            test_fixtures.extend(package / 'test' / name for name in
+                                 ('metrics_native.c', 'build_metrics_fixture.py', 'fixtures/metrics_fixture.ttf'))
     if args.name == 'webview' and 'test/status.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('embedding.c', 'unavailable.xl'))
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
@@ -250,6 +256,8 @@ def main():
             environ['XLANG_SVG_HOOKS_FIXTURE'] = str(package / 'test' / 'fixtures' / 'svg_hooks_fixture.ttf')
         if 'test/metadata.xl' in cases:
             environ['XLANG_METADATA_FIXTURES'] = str(package / 'test' / 'fixtures')
+        if 'test/metrics.xl' in cases:
+            environ['XLANG_METRICS_FIXTURE'] = str(package / 'test' / 'fixtures' / 'metrics_fixture.ttf')
     if args.name == 'jieba':
         environ['XLANG_JIEBA_DICT'] = str(package / 'resources')
         if test_fixtures:

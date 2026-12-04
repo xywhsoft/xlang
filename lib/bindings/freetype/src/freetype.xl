@@ -437,6 +437,26 @@ export class Face
         return _charIndex(_nativeFace(self.checked()), code)
     end
 
+    func charVariantIndex(c_ulong code, c_ulong selector) as c_uint
+        return _getCharVariantIndex(_nativeFace(self.checked()), code, selector)
+    end
+
+    func charVariantIsDefault(c_ulong code, c_ulong selector) as c_int
+        return _getCharVariantIsDefault(_nativeFace(self.checked()), code, selector)
+    end
+
+    func variantSelectors() as UnicodeCodepoints?
+        return UnicodeCodepoints.fromView(_getVariantSelectors(_nativeFace(self.checked())))
+    end
+
+    func variantsOfChar(c_ulong code) as UnicodeCodepoints?
+        return UnicodeCodepoints.fromView(_getVariantsOfChar(_nativeFace(self.checked()), code))
+    end
+
+    func charsOfVariant(c_ulong selector) as UnicodeCodepoints?
+        return UnicodeCodepoints.fromView(_getCharsOfVariant(_nativeFace(self.checked()), selector))
+    end
+
     func firstChar() as (c_ulong,c_uint)
         return _firstChar(_nativeFace(self.checked()))
     end
@@ -488,6 +508,28 @@ export class Face
         point face = self.checked()
         if self.sharedLibrary then return _loadSvgGlyph(face, index, flags) end
         return _loadGlyph(_nativeFace(face), index, flags)
+    end
+
+    func advance(c_uint index, c_int flags=FT_LOAD_DEFAULT) as (c_int,c_long)
+        point face = self.checked()
+        if self.sharedLibrary then return _getSvgAdvance(face, index, flags) end
+        return _getAdvance(_nativeFace(face), index, flags)
+    end
+
+    func advances(c_uint start, c_uint count, c_int flags=FT_LOAD_DEFAULT) as (c_int,AdvanceValues?)
+        return AdvanceValues.read(self.checked(), start, count, flags)
+    end
+
+    func advancesInto(c_uint start, c_uint count, c_int flags, Buffer target) as c_int
+        return _getAdvancesInto(self.checked(), start, count, flags, target)
+    end
+
+    func subglyphCount() as c_uint
+        return _slot(_nativeFace(self.checked())).subglyphCount
+    end
+
+    func subglyphInfo(c_uint index) as (c_int,c_int,c_uint,c_int,c_int,GlyphMatrix)
+        return _getSubglyph(_slot(_nativeFace(self.checked())), index)
     end
 
     func glyphMetrics() as GlyphMetrics

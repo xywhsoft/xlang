@@ -469,3 +469,36 @@ Pass `master_fixture.pfa`, `metadata_bitmap.bdf`, `metadata_cid.otf`,
 failure, compile `freetype_metadata.c` with
 `-Dmalloc=metadata_test_malloc`, link that object into the witness, and
 compile the witness with `-DXL_TEST_METADATA_ALLOCATOR`.
+
+`Face.advance()` and `Face.advances()` return horizontal or vertical
+advances in font units with `FT_LOAD_NO_SCALE`, or in 16.16 pixels after
+scaling. `FT_ADVANCE_FLAG_FAST_ONLY` keeps FreeType's driver and hinting
+checks. `advances()` owns its result independently of the face. Call
+`close()` to release the vector early. For repeated queries, reserve
+`count * advanceElementSize()` bytes in a `Buffer` and call `advancesInto()`.
+Use `advanceBufferAt()` to read each native `FT_Fixed` value on either
+32-bit-long or 64-bit-long platforms. If FreeType writes a prefix before an
+error, that prefix remains in the caller's buffer.
+
+`charVariantIndex()` and `charVariantIsDefault()` keep FreeType's missing
+and default-result sentinels. `variantSelectors()`, `variantsOfChar()`
+and `charsOfVariant()` return snapshots of the native zero-terminated
+lists. The snapshots omit the terminator, preserve absent versus empty
+lists, and survive later FreeType calls and face closure. Load a glyph
+with `FT_LOAD_NO_RECURSE` before reading `subglyphCount()` and
+`subglyphInfo()`. Interpret component arguments using the returned flags.
+
+Set `XLANG_METRICS_FIXTURE` to `test/fixtures/metrics_fixture.ttf`. Run
+`xl run examples/metrics.xl` to look up and measure a variant glyph.
+`xl run test/metrics.xl` also needs `XLANG_FONT_FIXTURE` and
+`XLANG_SVG_HOOKS_FIXTURE` as described above. The test checks horizontal
+and vertical advances, invalid bounds, composite glyphs, variation lists
+and errors from SVG rendering hooks during fallback. Run
+`test/build_metrics_fixture.py <output-file>` with `fonttools==4.63.0`
+to regenerate the synthetic font.
+
+Link `test/metrics_native.c` with the candidate bridge and FreeType and
+pass the metrics fixture as its only argument. For the allocation
+failure test, compile all bridge sources into the witness, with
+`-Dmalloc=metrics_test_malloc` only for `freetype_metrics.c`. Compile the
+witness with `-DXL_TEST_METRICS_ALLOCATOR`.

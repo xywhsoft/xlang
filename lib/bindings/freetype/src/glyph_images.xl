@@ -25,6 +25,7 @@ extern "FT_GlyphSlot" class _NativeSlot @header("freetype_glyph_abi.h") @lifetim
     native point handle
     extern "glyph_index" @c_field get glyphIndex() as c_uint
     extern "format" @c_field get format() as c_uint
+    extern "num_subglyphs" @c_field get subglyphCount() as c_uint
     extern "advance" @c_field get advance() as GlyphVector
     extern "linearHoriAdvance" @c_field get linearHoriAdvance() as c_long
     extern "linearVertAdvance" @c_field get linearVertAdvance() as c_long

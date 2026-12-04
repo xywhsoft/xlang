@@ -1,0 +1,173 @@
+import freetype
+
+class HookState
+    bool raiseError
+end
+
+func checkVariations(freetype.Face face)
+    auto a = face.charIndex(65)
+    auto alt = face.charVariantIndex(65, 0xe0100)
+    assert(a == 1 and alt == 2)
+    assert(face.charVariantIndex(65, 0xfe0e) == a)
+    assert(face.charVariantIndex(66, 0xfe0e) == alt)
+    assert(face.charVariantIndex(66, 0xe0100) == 0)
+    assert(face.charVariantIsDefault(65, 0xfe0e) == 1)
+    assert(face.charVariantIsDefault(65, 0xe0100) == 0)
+    assert(face.charVariantIsDefault(66, 0xe0100) == -1)
+
+    auto selectors = face.variantSelectors()
+    auto forA = face.variantsOfChar(65)
+    auto forB = face.variantsOfChar(66)
+    auto forPlane = face.charsOfVariant(0xe0100)
+    if selectors == null or forA == null or forB == null or forPlane == null then
+        throw RuntimeError "Missing cmap format 14 lists"
+    end
+    assert(selectors.count() == 2 and selectors.at(0) == 0xfe0e and selectors.at(1) == 0xe0100)
+    assert(forA.count() == 2 and forA.at(0) == 0xfe0e and forA.at(1) == 0xe0100)
+    assert(forB.count() == 1 and forB.at(0) == 0xfe0e)
+    assert(forPlane.count() == 2 and forPlane.at(0) == 65 and forPlane.at(1) == 67)
+    assert(face.charsOfVariant(0xfe0f) == null)
+    auto empty = face.variantsOfChar(90)
+    if empty == null then throw RuntimeError "Missing empty cmap format 14 list" end
+    assert(empty.count() == 0)
+    bool outOfRange = false
+    try
+        selectors.at(2)
+    catch ValueError error
+        outOfRange = true
+    end
+    assert(outOfRange)
+
+    auto noVariationFace = freetype.open(env.get("XLANG_FONT_FIXTURE") ?? "")
+    assert(noVariationFace.variantSelectors() == null)
+    noVariationFace.close()
+end
+
+func checkAdvances(freetype.Face face)
+    c_int fast = freetype.FT_LOAD_NO_SCALE | freetype.FT_ADVANCE_FLAG_FAST_ONLY
+    auto status, horizontal = face.advance(1, fast)
+    auto verticalStatus, vertical = face.advance(1, fast | freetype.FT_LOAD_VERTICAL_LAYOUT)
+    assert(status == 0 and horizontal == 600 and verticalStatus == 0 and vertical == 1050)
+    auto badStatus, unused = face.advance(c_uint(0xffffffff), fast)
+    assert(badStatus == freetype.FT_Err_Invalid_Glyph_Index)
+    assert(face.setPixelSizes(20, 20) == 0)
+    auto scaledStatus, scaled = face.advance(1, freetype.FT_LOAD_NO_HINTING)
+    assert(scaledStatus == 0 and scaled > 11 * 65536 and scaled < 13 * 65536)
+    auto unsuccessful, forbidden = face.advance(1, freetype.FT_ADVANCE_FLAG_FAST_ONLY)
+    assert(unsuccessful == freetype.FT_Err_Unimplemented_Feature)
+
+    auto into = Buffer()
+    auto stride = int(freetype.advanceElementSize())
+    assert((stride == 4 or stride == 8) and into.resize(2 * stride + 1))
+    assert(into.setByte(2 * stride, 0x5a))
+    assert(face.advancesInto(1, 2, fast, into) == 0 and into.byteAt(2 * stride) == 0x5a)
+    auto firstStatus, first = freetype.advanceBufferAt(0, into)
+    auto secondStatus, second = freetype.advanceBufferAt(1, into)
+    auto missingStatus, missing = freetype.advanceBufferAt(2, into)
+    assert(firstStatus == 0 and first == 600 and secondStatus == 0 and second == 700)
+    assert(missingStatus == freetype.FT_Err_Invalid_Argument)
+    auto unchanged = into.toBytes()
+    assert(face.advancesInto(1, 3, fast, into) == freetype.FT_Err_Invalid_Argument)
+    assert(face.advancesInto(c_uint(0xffffffff), 1, fast, into) == freetype.FT_Err_Invalid_Glyph_Index)
+    assert(into.toBytes() == unchanged)
+    assert(face.advancesInto(0, 0, fast, Buffer()) == 0)
+
+    auto zeroStatus, zero = face.advances(0, 0, fast)
+    if zeroStatus != 0 or zero == null then throw RuntimeError "Missing zero-length advance vector" end
+    assert(zero.count() == 0)
+    zero.close()
+    auto invalid, noValues = face.advances(4, c_uint(0xffffffff), fast)
+    assert(invalid == freetype.FT_Err_Invalid_Glyph_Index and noValues == null)
+end
+
+func checkSubglyphs(freetype.Face face)
+    assert(face.loadChar(67, freetype.FT_LOAD_NO_RECURSE) == 0)
+    assert(face.glyphSlot().format == freetype.FT_GLYPH_FORMAT_COMPOSITE and face.subglyphCount() == 2)
+    auto status, glyph, flags, x, y, matrix = face.subglyphInfo(1)
+    assert(status == 0 and glyph == face.charIndex(66) and x == 350 and y == -20)
+    assert((flags & freetype.FT_SUBGLYPH_FLAG_ARGS_ARE_XY_VALUES) != 0)
+    assert((flags & freetype.FT_SUBGLYPH_FLAG_XY_SCALE) != 0)
+    assert(matrix.xx == 32768 and matrix.yy == 49152 and matrix.xy == 0 and matrix.yx == 0)
+    auto invalid, unusedGlyph, unusedFlags, unusedX, unusedY, unusedTransform = face.subglyphInfo(2)
+    assert(invalid != 0)
+    assert(face.loadChar(65) == 0 and face.subglyphCount() == 0)
+    auto absent, unusedG, unusedF, unusedA, unusedB, unusedM = face.subglyphInfo(0)
+    assert(absent != 0 and matrix.yy == 49152)
+end
+
+func checkSvgFallback()
+    auto path = env.get("XLANG_SVG_HOOKS_FIXTURE") ?? ""
+    auto initStatus, lib = freetype.Library.open()
+    if initStatus != 0 or lib == null then throw RuntimeError "Cannot open FreeType library" end
+    auto faceStatus, face = lib.openFace(path)
+    if faceStatus != 0 or face == null then throw RuntimeError "Cannot open SVG fixture" end
+    assert(face.setPixelSizes(18, 18) == 0)
+    int calls = 0
+    auto hooks = HookState()
+    assert(lib.setSvgHooks(func() as c_int
+        return c_int(0)
+    end, func()
+    end, func(freetype.SvgSlot slot, c_uchar cache) as c_int
+        calls += 1
+        if hooks.raiseError then throw RuntimeError "SVG preset during glyph advance" end
+        return freetype.FT_Err_Invalid_Argument
+    end, func(freetype.SvgSlot slot) as c_int
+        return c_int(0)
+    end) == 0)
+    c_int flags = freetype.FT_LOAD_COLOR | freetype.FT_LOAD_SVG_ONLY | freetype.FT_LOAD_NO_AUTOHINT
+    auto glyph = face.charIndex(65)
+    auto status, unused = face.advance(glyph, flags)
+    assert(status == freetype.FT_Err_Invalid_Argument and calls == 1)
+    auto listStatus, bad = face.advances(glyph, 1, flags)
+    assert(listStatus == freetype.FT_Err_Invalid_Argument and bad == null and calls == 2)
+    auto output = Buffer()
+    assert(output.resize(int(freetype.advanceElementSize())))
+    assert(face.advancesInto(glyph, 1, flags, output) == freetype.FT_Err_Invalid_Argument and calls == 3)
+    hooks.raiseError = true
+    bool caught = false
+    try
+        face.advancesInto(glyph, 1, flags, output)
+    catch RuntimeError error
+        caught = true
+    end
+    assert(caught and calls == 4 and output.setByte(0, 0))
+    bool caughtScalar = false
+    try
+        face.advance(glyph, flags)
+    catch RuntimeError error
+        caughtScalar = true
+    end
+    bool caughtList = false
+    try
+        face.advances(glyph, 1, flags)
+    catch RuntimeError error
+        caughtList = true
+    end
+    assert(caughtScalar and caughtList and calls == 6)
+    assert(face.advancesInto(glyph, 1, freetype.FT_LOAD_NO_SCALE, output) == 0)
+    face.close()
+    lib.close()
+end
+
+func main(...)
+    auto face = freetype.open(env.get("XLANG_METRICS_FIXTURE") ?? "")
+    checkVariations(face)
+    checkAdvances(face)
+    checkSubglyphs(face)
+    auto list = face.charsOfVariant(0xfe0e)
+    auto status, values = face.advances(1, 2, freetype.FT_LOAD_NO_SCALE)
+    if list == null or status != 0 or values == null then throw RuntimeError "Missing glyph data" end
+    face.close()
+    assert(list.at(0) == 65 and list.at(1) == 66 and values.at(1) == 700)
+    values.close()
+    values.close()
+    bool closed = false
+    try
+        values.at(0)
+    catch RuntimeError error
+        closed = true
+    end
+    assert(closed)
+    checkSvgFallback()
+    println("FreeType glyph metrics API ok")
+end

@@ -1,0 +1,18 @@
+import freetype
+
+func main(...)
+    auto face = freetype.open(env.get("XLANG_METRICS_FIXTURE") ?? "")
+    // Select a non-default glyph using its Unicode variation selector.
+    auto variant = face.charVariantIndex(65, 0xe0100)
+    assert(variant != 0 and variant != face.charIndex(65))
+    auto status, advance = face.advance(variant, freetype.FT_LOAD_NO_SCALE)
+    assert(status == 0 and advance == 700)
+
+    // Use the native font-unit advances after releasing the face.
+    auto valuesStatus, values = face.advances(face.charIndex(65), 2, freetype.FT_LOAD_NO_SCALE)
+    if valuesStatus != 0 or values == null then throw RuntimeError "Cannot read glyph advances" end
+    face.close()
+    assert(values.at(0) == 600 and values.at(1) == 700)
+    values.close()
+    println("FreeType glyph metrics example ok")
+end

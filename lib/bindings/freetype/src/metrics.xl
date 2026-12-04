@@ -1,0 +1,89 @@
+export const c_int FT_ADVANCE_FLAG_FAST_ONLY = 0x20000000
+export const c_uint FT_SUBGLYPH_FLAG_ARGS_ARE_WORDS = 1
+export const c_uint FT_SUBGLYPH_FLAG_ARGS_ARE_XY_VALUES = 2
+export const c_uint FT_SUBGLYPH_FLAG_ROUND_XY_TO_GRID = 4
+export const c_uint FT_SUBGLYPH_FLAG_SCALE = 8
+export const c_uint FT_SUBGLYPH_FLAG_XY_SCALE = 0x40
+export const c_uint FT_SUBGLYPH_FLAG_2X2 = 0x80
+export const c_uint FT_SUBGLYPH_FLAG_USE_MY_METRICS = 0x200
+
+extern "FT_Get_Advance" @header("freetype_metrics_abi.h") @no_raise @c_outputs(-1,3) func _getAdvance(_NativeFace face, c_uint glyph, c_int flags) as (c_int,c_long)
+extern "xl_ft_svg_advance" @header("freetype_metrics_abi.h") @no_raise @c_outputs(-1,3) func _getSvgAdvance(point face, c_uint glyph, c_int flags) as (c_int,c_long)
+extern "xl_ft_advances_into" @header("freetype_metrics_abi.h") @c_span(4,"void*","size_t") func _getAdvancesInto(point face, c_uint start, c_uint count, c_int flags, Buffer target) as c_int
+extern "xl_ft_advances_copy" @header("freetype_metrics_abi.h") @no_raise @c_outputs(-1,4) func _getAdvancesCopy(point face, c_uint start, c_uint count, c_int flags) as (c_int,point)
+export extern "xl_ft_advance_element_size" @header("freetype_metrics_abi.h") @no_raise func advanceElementSize() as c_size
+export extern "xl_ft_advance_buffer_at" @header("freetype_metrics_abi.h") @no_raise @c_span(1,"const void*","size_t") @c_outputs(-1,3) func advanceBufferAt(c_uint index, Buffer source) as (c_int,c_long)
+
+extern "FT_Get_SubGlyph_Info" @header("freetype_metrics_abi.h") @no_raise @c_outputs(-1,2,3,4,5,6) func _getSubglyph(_NativeSlot slot, c_uint index) as (c_int,c_int,c_uint,c_int,c_int,GlyphMatrix)
+extern "FT_Face_GetCharVariantIndex" @header("freetype_metrics_abi.h") @no_raise func _getCharVariantIndex(_NativeFace face, c_ulong code, c_ulong selector) as c_uint
+extern "FT_Face_GetCharVariantIsDefault" @header("freetype_metrics_abi.h") @no_raise func _getCharVariantIsDefault(_NativeFace face, c_ulong code, c_ulong selector) as c_int
+extern "xl_ft_variant_selectors" @header("freetype_metrics_abi.h") @no_raise @c_result("bytes_view") func _getVariantSelectors(_NativeFace face) as bytes?
+extern "xl_ft_variants_of_char" @header("freetype_metrics_abi.h") @no_raise @c_result("bytes_view") func _getVariantsOfChar(_NativeFace face, c_ulong code) as bytes?
+extern "xl_ft_chars_of_variant" @header("freetype_metrics_abi.h") @no_raise @c_result("bytes_view") func _getCharsOfVariant(_NativeFace face, c_ulong selector) as bytes?
+extern "xl_ft_unicode_point_at" @header("freetype_metrics_abi.h") @no_raise @c_span(1,"const void*","size_t") func _unicodePointAt(c_uint index, bytes data) as c_uint
+
+export class AdvanceValues
+    private point data
+    private c_uint length
+    private bool closed
+
+    private create(c_uint count, point data)
+        self.length = count
+        self.data = data
+    end
+
+    destroy()
+        _free(self.data)
+    end
+
+    func close()
+        point old = self.data
+        self.data = null
+        self.closed = true
+        _free(old)
+    end
+
+    func count() as c_uint
+        return self.length
+    end
+
+    func at(c_uint index) as c_long
+        if self.closed then throw RuntimeError "FreeType advance vector is closed" end
+        if index >= self.length then throw ValueError "FreeType advance index is out of range" end
+        return _variationValueAt(self.data, index)
+    end
+
+    static func read(point face, c_uint start, c_uint count, c_int flags) as (c_int,AdvanceValues?)
+        auto status, data = _getAdvancesCopy(face, start, count, flags)
+        if status != 0 then return status, null end
+        try
+            auto result = AdvanceValues(count, data)
+            data = null
+            return status, result
+        finally
+            _free(data)
+        end
+    end
+end
+
+export class UnicodeCodepoints
+    private bytes data
+
+    private create(bytes data)
+        self.data = data
+    end
+
+    static func fromView(bytes? data) as UnicodeCodepoints?
+        if data == null then return null end
+        return UnicodeCodepoints(data)
+    end
+
+    func count() as c_uint
+        return c_uint(self.data.length / 4)
+    end
+
+    func at(c_uint index) as c_uint
+        if index >= self.count() then throw ValueError "FreeType Unicode code point index is out of range" end
+        return _unicodePointAt(index, self.data)
+    end
+end
