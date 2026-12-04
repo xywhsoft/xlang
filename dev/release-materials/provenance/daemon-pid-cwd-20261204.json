@@ -1,0 +1,117 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "daemon",
+  "status": "M",
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "ideCatalogChanged": false,
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxIsolated": true,
+  "changedPackageFiles": [
+    "daemon_native.c",
+    "docs/site.html",
+    "examples/restart_c.c",
+    "examples/restart.expected.txt",
+    "examples/restart.xl",
+    "include/daemon_native.h",
+    "README.md",
+    "test/check.ps1",
+    "test/check.sh",
+    "test/cleanup_contract_c.c",
+    "test/pid_identity_c.c"
+  ],
+  "objectTextWindowsGccO2": {
+    "before": 2904,
+    "after": 2952
+  },
+  "oldLinuxExamples": [
+    {
+      "path": "F:/xlang-validation/daemon-pid-cwd-20261204/restart_c.c.red.stderr",
+      "bytes": 34,
+      "sha256": "22c8d052f5ce3b76f49baa90636d0a978f34e05bc7a90a2db13481242cc3e590"
+    },
+    {
+      "path": "F:/xlang-validation/daemon-pid-cwd-20261204/restart.xl.red.stderr",
+      "bytes": 128,
+      "sha256": "19e7048de8bf9f433887ac3e5df63536e75e8907cb66e792eba27de01cad68ad"
+    }
+  ],
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/daemon-pid-cwd-20261204/restart_c.c.installed.json",
+      "bytes": 206,
+      "sha256": "038b72850125ae38a5bdc075f24fa4bf0eb53cd54ef6fb1f98c06efda196dfe3"
+    },
+    {
+      "path": "F:/xlang-validation/daemon-pid-cwd-20261204/restart.xl.installed.json",
+      "bytes": 194,
+      "sha256": "cbbdfdd81025f6084c92a37084d1f681a2acc6d14c773cbe222b014bae5b6d39"
+    }
+  ],
+  "windows": {
+    "checks": 55,
+    "unexpected": [
+      "top-level-AOT"
+    ],
+    "report": {
+      "path": "F:\\xlang-validation\\daemon-pid-cwd-20261204\\gate\\build\\test\\daemon_guard_645f609a137442f99771e5c1bf1907f0.json",
+      "bytes": 444353,
+      "sha256": "42e96e16ebb00a9d048fda7213c62fc412671a21d576edb1d8d9a4165c9d64c8"
+    },
+    "runner": {
+      "path": "F:/xlang-validation/daemon-pid-cwd-20261204/win-final.run.json",
+      "bytes": 2925,
+      "sha256": "06b47e64b7f96aa24797dad39eef4c3ed261f17b7835a22c8b528f6f232c60d6"
+    }
+  },
+  "linux": {
+    "checks": 53,
+    "unexpected": [
+      "top-level-AOT"
+    ],
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/daemon-pid-cwd-20261204/linux-wFHGPi/stdout.log",
+      "bytes": 3931,
+      "sha256": "4de9f99083cda8d91107e2314bac57ef72158c9b717cd3e7eee11e0fe4f267b4"
+    },
+    "result": {
+      "path": "F:/xlang-validation/daemon-pid-cwd-20261204/linux-wFHGPi/run.txt",
+      "bytes": 42,
+      "sha256": "17e53b464b91ab9cb46f6c4fd8cea8833db059c96ae1fae4125d3a2f73708453"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/daemon-pid-cwd-20261204/linux-wFHGPi/inputs.before.sha256",
+      "bytes": 274431,
+      "sha256": "488789f927d44cdc54a093253a1a36fe590b410e175f809b066e0181cf7be6d9"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\daemon\\pid-cwd-20261204\\package.patch",
+    "bytes": 16974,
+    "sha256": "6746332c002df886f47ab533d3f20b0bb1fa516f1e8033c783c7cd35e2d5fec3"
+  },
+  "centralExamplePatch": {
+    "path": "D:\\GIT\\x-lang\\dev\\extlibs\\daemon\\pid-cwd-20261204\\central-example.patch",
+    "bytes": 409,
+    "sha256": "bde0e5c8632492a62645b790178ac971b47b88fec8524182019b5a92fc5e4dbd"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/daemon-pid-cwd-20261204/daemon-pid-cwd-source-e0a55d37.zip",
+    "bytes": 34848,
+    "sha256": "928c778d51297c808c6e45a1bdf2de7846c4e4f2917378839aee57b01a3935e2"
+  },
+  "site": {
+    "path": "F:/xlang-validation/daemon-pid-cwd-20261204/site/extlibs/daemon.html",
+    "bytes": 4085,
+    "sha256": "781c91a2d0cb08be4a6e3bf5b4ed8d1e26464a8a0773b3b50fb00ab657e72e9e"
+  }
+}

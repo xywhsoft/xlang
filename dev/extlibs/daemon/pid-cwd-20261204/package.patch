@@ -1,0 +1,315 @@
+diff --git a/daemon_native.c b/daemon_native.c
+--- a/daemon_native.c
++++ b/daemon_native.c
+@@ -180,0 +181,15 @@ void xdaemon_destroy(void *handle)
++static str xdaemon_bind_relative_path(const char *path)
++{
++#ifdef _WIN32
++    return xrtPathAbs(path);
++#else
++    /* 只加绝对目录前缀；词法折叠 link/.. 会改变内核选择的文件。 */
++    str cwd = xrtPathCwd();
++    if (cwd == NULL) return NULL;
++    xstrview parts[] = { xrtStrView(cwd), xrtStrView(path) };
++    str result = xrtStrJoin((xstrview){"/", cwd[1] != '\0'}, parts, 2u);
++    xrtFree(cwd);
++    return result;
++#endif
++}
++
+@@ -186 +201 @@ int64_t xdaemon_write_pidfile(void *handle, const char *path)
+-    str copy;
++    str copy = NULL;
+@@ -196,0 +212,5 @@ int64_t xdaemon_write_pidfile(void *handle, const char *path)
++    if (!xrtPathIsAbs(path)) {
++        copy = xdaemon_bind_relative_path(path);
++        if (copy == NULL) return 0;
++        path = copy;
++    }
+@@ -198,4 +218,9 @@ int64_t xdaemon_write_pidfile(void *handle, const char *path)
+-        if (strcmp(state->pid_path, path) == 0) return xdaemon_current_file(state->pid_file, path);
+-        xrtSetErrorInfo(XERR_STATE, "xlang.extlib.daemon", 0,
+-            "release the current PID file before changing its path");
+-        return 0;
++        if (strcmp(state->pid_path, path) == 0) {
++            okay = xdaemon_current_file(state->pid_file, path);
++        } else {
++            xrtSetErrorInfo(XERR_STATE, "xlang.extlib.daemon", 0,
++                "release the current PID file before changing its path");
++            okay = 0;
++        }
++        xrtFree(copy);
++        return okay;
+@@ -208 +233 @@ int64_t xdaemon_write_pidfile(void *handle, const char *path)
+-    if (file == NULL) return 0;
++    if (file == NULL) goto fail;
+@@ -211 +236 @@ int64_t xdaemon_write_pidfile(void *handle, const char *path)
+-        return 0;
++        goto fail;
+@@ -214,12 +239,5 @@ int64_t xdaemon_write_pidfile(void *handle, const char *path)
+-    if (!xdaemon_current_file(file, path)) {
+-        xdaemon_retire_file(file, true, NULL);
+-        return 0;
+-    }
+-    copy = xrtStrDup(path);
+-    content = copy != NULL ? xrtFormat("%lld\n", state->pid) : NULL;
+-    if (content == NULL) {
+-        xrtFree(copy);
+-        xrtFree(content);
+-        xdaemon_retire_file(file, true, NULL);
+-        return 0;
+-    }
++    if (!xdaemon_current_file(file, path)) goto unlock;
++    if (copy == NULL) copy = xrtStrDup(path);
++    if (copy == NULL) goto unlock;
++    content = xrtFormat("%lld\n", state->pid);
++    if (content == NULL) goto unlock;
+@@ -230,5 +248 @@ int64_t xdaemon_write_pidfile(void *handle, const char *path)
+-    if (!okay) {
+-        xrtFree(copy);
+-        xdaemon_retire_file(file, true, NULL);
+-        return 0;
+-    }
++    if (!okay) goto unlock;
+@@ -237,0 +252,6 @@ int64_t xdaemon_write_pidfile(void *handle, const char *path)
++
++unlock:
++    xdaemon_retire_file(file, true, NULL);
++fail:
++    xrtFree(copy);
++    return 0;
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -21,0 +22 @@
++    <p>相对 PID 路径按取得锁时的工作目录固定。之后切换目录，释放和析构仍针对原文件。<code>examples/restart.xl</code> 与 C 对照演示这一行为。</p>
+diff --git a/examples/restart_c.c b/examples/restart_c.c
+--- a/examples/restart_c.c
++++ b/examples/restart_c.c
+@@ -15,0 +16,2 @@ int main(void)
++    char* next=root ? xrtDirTemp(root,"next-",NULL) : NULL;
++    char* previous=xrtPathCwd();
+@@ -19 +21 @@ int main(void)
+-    if (!path || !other || !worker || !successor) goto done;
++    if (!path || !other || !next || !previous || !worker || !successor) goto done;
+@@ -33 +35,9 @@ int main(void)
+-    puts("stop: true"); result=0;
++    puts("stop: true");
++    /* 相对路径按取得锁时的目录解释，之后换目录不影响释放。 */
++    if (!xrtPathSetCwd(root) || !xdaemon_write_pidfile(worker,"服务.pid") ||
++        !xrtPathSetCwd(next) || !xdaemon_release_pidfile(worker) ||
++        xrtFileExists(path)) {
++        fputs("relative PID file was not removed\n", stderr);
++        goto done;
++    }
++    puts("cwd release: true"); result=0;
+@@ -34,0 +45 @@ done:
++    if (previous && !xrtPathSetCwd(previous)) result=1;
+@@ -37,0 +49 @@ done:
++    if (next && !xrtDirRemove(next)) result=1;
+@@ -38,0 +51 @@ done:
++    xrtFree(previous); xrtFree(next);
+diff --git a/examples/restart.expected.txt b/examples/restart.expected.txt
+--- a/examples/restart.expected.txt
++++ b/examples/restart.expected.txt
+@@ -5,0 +6 @@ stop: true
++cwd release: true
+diff --git a/examples/restart.xl b/examples/restart.xl
+--- a/examples/restart.xl
++++ b/examples/restart.xl
+@@ -6,0 +7,2 @@ func main(...) as int
++    string otherDir = dir.temp(root, "next-", "")
++    string previous = path.cwd()
+@@ -33,0 +36,8 @@ func main(...) as int
++
++        // 相对路径按取得锁时的目录解释，之后换目录不影响释放。
++        assert path.setCwd(root)
++        assert worker.writePidFile("服务.pid")
++        assert path.setCwd(otherDir)
++        assert worker.releasePidFile()
++        assert not file.exists(pidPath), "relative PID file was not removed"
++        println("cwd release: true")
+@@ -34,0 +45 @@ func main(...) as int
++        assert path.setCwd(previous)
+@@ -44 +55 @@ func main(...) as int
+-        assert dir.remove(root)
++        assert dir.remove(otherDir) and dir.remove(root)
+diff --git a/include/daemon_native.h b/include/daemon_native.h
+--- a/include/daemon_native.h
++++ b/include/daemon_native.h
+@@ -13 +13 @@ void xdaemon_destroy(void *handle);
+-/* 写入和同路径重入核对当前文件身份；失败不自动重试新路径。 */
++/* 相对路径按本次获取时的目录固定；同路径重入核对文件身份。 */
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,14 @@
++## 2026-12-04：切换工作目录后仍释放原 PID 文件
++
++`writePidFile` 在获取锁前固定相对路径的基目录。同一对象之后切换
++工作目录，释放和析构仍操作取得锁时的路径。POSIX 保留路径中的
++`link/..` 交给内核解析，不做会改变目标的词法折叠。
++工作目录是进程状态，调用方仍需串行安排目录切换；
++固定基目录不等于目录重命名或路径替换后的原子回滚。
++
++双语 `examples/restart` 增加 Unicode 相对文件名的目录切换和释放；
++原有持有者身份、首错及跨进程锁合同不变。
++
++在仓库根目录，Windows 用 `pwsh -File release/win_x64/extlibs/daemon/test/check.ps1`
++复验；Linux 用 `bash release/linux_x64/extlibs/daemon/test/check.sh`。
++
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++param([switch]$SkipAot)
+@@ -4 +4 @@ $ErrorActionPreference='Stop'
+-$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -7 +7 @@ $gcc=(Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object
+-$xl=Join-Path $root 'release/xl.exe'
++$xl=Join-Path $root 'release/win_x64/xl.exe'
+@@ -18 +18 @@ $failure=''
+-$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/daemon/include')
++$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/daemon/include')
+@@ -20 +20 @@ $links=@('-lWs2_32','-lAdvapi32','-lm')
+-$pkg='release/extlibs/daemon'
++$pkg='release/win_x64/extlibs/daemon'
+@@ -22,2 +22,2 @@ function InputPaths {
+-    Get-ChildItem (Join-Path $root $pkg),(Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    @('release/xl.exe','release/xl.dll','release/xlc.dll','lib/xrt/xrt.h','lib/xruntime/xruntime.h',
++    Get-ChildItem (Join-Path $root $pkg),(Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll','lib/xrt/xrt.h','lib/xruntime/xruntime.h',
+@@ -25 +25 @@ function InputPaths {
+-      'test/cases/extlib_daemon.xl','release/examples/extlibs/daemon.xl','release/examples/extlibs/daemon_c.c') | ForEach-Object {Join-Path $root $_}
++      'test/cases/extlib_daemon.xl','release/win_x64/examples/extlibs/system/daemon.xl','release/win_x64/examples/extlibs/system/daemon_c.c') | ForEach-Object {Join-Path $root $_}
+@@ -32 +32 @@ function Run([string]$Name,[string]$Program,[string[]]$Arguments,[int]$Expected=
+-    $r=Invoke-ExtlibSmokeProcess $Program $Arguments $root 120
++    $r=Invoke-ExtlibSmokeProcess $Program $Arguments $root 120 @{XLANG_PACKAGE_PATH=(Join-Path $root 'release/win_x64/extlibs')}
+@@ -97 +97 @@ try {
+-    foreach($entry in @(@('release/examples/extlibs/daemon_c.c',"$pkg/test/daemon.expected.txt"),@("$pkg/examples/restart_c.c","$pkg/examples/restart.expected.txt"))) {
++    foreach($entry in @(@('release/win_x64/examples/extlibs/system/daemon_c.c',"$pkg/test/daemon.expected.txt"),@("$pkg/examples/restart_c.c","$pkg/examples/restart.expected.txt"))) {
+@@ -109 +109 @@ try {
+-    foreach($entry in @(@('release/examples/extlibs/daemon.xl',"$pkg/test/daemon.expected.txt"),@("$pkg/examples/restart.xl","$pkg/examples/restart.expected.txt"))) {
++    foreach($entry in @(@('release/win_x64/examples/extlibs/system/daemon.xl',"$pkg/test/daemon.expected.txt"),@("$pkg/examples/restart.xl","$pkg/examples/restart.expected.txt"))) {
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -3 +3 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -8,0 +9 @@ cc1=$("$cc" -print-prog-name=cc1)
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+@@ -10,3 +11,3 @@ input_paths() {
+-    find release/extlibs/daemon release/include -type f -print0
+-    printf '%s\0' "$cc_path" "$cc1" lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_daemon.xl release/examples/extlibs/daemon.xl release/examples/extlibs/daemon_c.c
++    find release/linux_x64/extlibs/daemon release/linux_x64/include -type f -print0 || return
++    printf '%s\0' "$cc_path" "$cc1" lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_daemon.xl release/linux_x64/examples/extlibs/system/daemon.xl release/linux_x64/examples/extlibs/system/daemon_c.c
+@@ -14,2 +15,2 @@ input_paths() {
+-mapfile -d '' inputs < <(input_paths | sort -zu)
+-sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
++snapshot() { input_paths | sort -zu | xargs -0 sha256sum; }
++snapshot > "$work/inputs.before.sha256"
+@@ -18,3 +19,2 @@ finish() {
+-    mapfile -d '' after < <(input_paths | sort -zu)
+-    sha256sum "${after[@]}" > "$work/inputs.after.sha256"
+-    if ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256" > "$work/input-changes.txt"; then result=125; fi
++    if ! snapshot > "$work/inputs.after.sha256" ||
++       ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256" > "$work/input-changes.txt"; then result=125; fi
+@@ -37 +37 @@ golden() { diff -u <(sed 's/\r$//' "$1") <(sed -E 's/pid=[0-9]+/pid=<pid>/g;s/\r
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/daemon/include
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/daemon/include
+@@ -40 +40 @@ export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1
+-pkg=release/extlibs/daemon
++pkg=release/linux_x64/extlibs/daemon
+@@ -52,2 +52,2 @@ for name in cleanup_contract_c pid_liveness_c pid_identity_c; do
+-    run "$name-TCC" 0 ./release/xl run "$source"
+-    run "$name-build" 0 ./release/xl build "$source" -o "$work/$name.aot"
++    run "$name-TCC" 0 ./release/linux_x64/xl run "$source"
++    run "$name-build" 0 ./release/linux_x64/xl build "$source" -o "$work/$name.aot"
+@@ -60,2 +60,2 @@ for source in test/cases/extlib_daemon.xl "$pkg/test/ffi_boundaries.xl"; do
+-    run "$name-JIT" 0 ./release/xl run "$source"
+-    run "$name-build" 0 ./release/xl build "$source" -o "$work/$name"
++    run "$name-JIT" 0 ./release/linux_x64/xl run "$source"
++    run "$name-build" 0 ./release/linux_x64/xl build "$source" -o "$work/$name"
+@@ -65 +65 @@ done
+-run cgen 0 ./release/xl cgen test/cases/extlib_daemon.xl --emit "$work/module.c"
++run cgen 0 ./release/linux_x64/xl cgen test/cases/extlib_daemon.xl --emit "$work/module.c"
+@@ -76 +76 @@ for name in private_native_negative private_status_negative private_getter_negat
+-    run "$name" 1 ./release/xl check "$pkg/test/$name.xl"
++    run "$name" 1 ./release/linux_x64/xl check "$pkg/test/$name.xl"
+@@ -79 +79 @@ done
+-for source in release/examples/extlibs/daemon_c.c "$pkg/examples/restart_c.c"; do
++for source in release/linux_x64/examples/extlibs/system/daemon_c.c "$pkg/examples/restart_c.c"; do
+@@ -85,2 +85,2 @@ for source in release/examples/extlibs/daemon_c.c "$pkg/examples/restart_c.c"; d
+-    run "$name-TCC" 0 ./release/xl run "$source"
+-    run "$name-build" 0 ./release/xl build "$source" -o "$work/$name.aot"
++    run "$name-TCC" 0 ./release/linux_x64/xl run "$source"
++    run "$name-build" 0 ./release/linux_x64/xl build "$source" -o "$work/$name.aot"
+@@ -90 +90 @@ done
+-for source in release/examples/extlibs/daemon.xl "$pkg/examples/restart.xl"; do
++for source in release/linux_x64/examples/extlibs/system/daemon.xl "$pkg/examples/restart.xl"; do
+@@ -94,2 +94,2 @@ for source in release/examples/extlibs/daemon.xl "$pkg/examples/restart.xl"; do
+-    run "$name-JIT" 0 ./release/xl run "$source"
+-    run "$name-build" 0 ./release/xl build "$source" -o "$work/$name.aot"
++    run "$name-JIT" 0 ./release/linux_x64/xl run "$source"
++    run "$name-build" 0 ./release/linux_x64/xl build "$source" -o "$work/$name.aot"
+@@ -99,2 +99,2 @@ done
+-run top-level-JIT 0 ./release/xl run "$pkg/test/top_level.xl"
+-run top-level-build 0 ./release/xl build "$pkg/test/top_level.xl" -o "$work/top-level"
++run top-level-JIT 0 ./release/linux_x64/xl run "$pkg/test/top_level.xl"
++run top-level-build 0 ./release/linux_x64/xl build "$pkg/test/top_level.xl" -o "$work/top-level"
+diff --git a/test/cleanup_contract_c.c b/test/cleanup_contract_c.c
+--- a/test/cleanup_contract_c.c
++++ b/test/cleanup_contract_c.c
+@@ -234,0 +235,8 @@ int main(void)
++    char* cwd = xrtPathCwd();
++    if (cwd != NULL && xrtPathSetCwd(directory)) {
++        actual_oom("relative.pid");
++        require(xrtPathSetCwd(cwd), "restore cwd after relative path fault sweep");
++    } else {
++        require(false, "enter temporary cwd for relative path fault sweep");
++    }
++    xrtFree(cwd);
+diff --git a/test/pid_identity_c.c b/test/pid_identity_c.c
+--- a/test/pid_identity_c.c
++++ b/test/pid_identity_c.c
+@@ -38,0 +39,33 @@ static void require(bool ok, const char* label)
++#ifndef _WIN32
++/* POSIX 的 .. 应跟随真实父目录，不能先折叠符号链接所在的路径段。 */
++static void relative_symlink_parent(const char* root, void* owner)
++{
++    char* cwd = xrtPathCwd();
++    char* parent = xrtPathJoin(root, "parent");
++    char* target = parent ? xrtPathJoin(parent, "target") : NULL;
++    char* link = xrtPathJoin(root, "link");
++    char* actual = parent ? xrtPathJoin(parent, "relative.pid") : NULL;
++    char* lexical = xrtPathJoin(root, "relative.pid");
++    bool ready = cwd && parent && target && link && actual && lexical &&
++        xrtDirCreate(parent) && xrtDirCreate(target) && symlink(target, link) == 0;
++    require(ready, "relative fixture created");
++    if (ready) {
++        require(xrtPathSetCwd(root), "enter relative fixture");
++        require(xdaemon_write_pidfile(owner, "link/../relative.pid"), "relative path acquires lock");
++        require(xrtFileExists(actual) && !xrtFileExists(lexical), "kernel resolves the real parent");
++        require(xrtPathSetCwd(target), "change cwd with live lock");
++        require(!xdaemon_write_pidfile(owner, "link/../relative.pid") &&
++            xrtErrorKind(xrtGetError()) == XERR_STATE, "same spelling in new cwd is a different path");
++        require(xdaemon_release_pidfile(owner) && !xrtFileExists(actual), "retire the acquisition path");
++    }
++    if (cwd) require(xrtPathSetCwd(cwd), "restore fixture cwd");
++    if (link) (void)unlink(link);
++    if (actual && xrtFileExists(actual)) (void)xrtFileDelete(actual);
++    if (lexical && xrtFileExists(lexical)) (void)xrtFileDelete(lexical);
++    if (target) require(xrtDirRemove(target), "remove target directory");
++    if (parent) require(xrtDirRemove(parent), "remove fixture parent");
++    xrtFree(lexical); xrtFree(actual); xrtFree(link); xrtFree(target); xrtFree(parent); xrtFree(cwd);
++    xrtClearError();
++}
++#endif
++
+@@ -72,0 +106 @@ int main(void)
++    relative_symlink_parent(root, owner);

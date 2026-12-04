@@ -1,0 +1,9 @@
+diff --git a/examples/extlibs/system/daemon_c.c b/examples/extlibs/system/daemon_c.c
+--- a/examples/extlibs/system/daemon_c.c
++++ b/examples/extlibs/system/daemon_c.c
+@@ -4 +4 @@
+-#include "../../extlibs/daemon/daemon_native.c"
++#include "../../../extlibs/daemon/daemon_native.c"
+@@ -7 +7 @@
+-#include "../../extlibs/daemon/include/daemon_native.h"
++#include "../../../extlibs/daemon/include/daemon_native.h"
