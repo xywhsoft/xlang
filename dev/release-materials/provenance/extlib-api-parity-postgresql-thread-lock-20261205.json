@@ -1,0 +1,877 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "status": "candidate",
+  "package": "postgresql",
+  "version": "2.10.0",
+  "sourceRevision": "ec8c8787f67975468ce4df0f688f294a0586c35a",
+  "previousCandidate": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-postgresql-oauth-20261205.json",
+    "sha256": "8795dfaaafe29c36c18c9cbbe7daef32f957e7ea6f29fc344d06e8bd737aab0d"
+  },
+  "sourceSha256": {
+    "lib/bindings/postgresql/examples/credentials.xl": "a963d5d9267d366d6333f671b80ac28f0113ba87d6e3ea96b8620562aba1ed28",
+    "lib/bindings/postgresql/examples/large_object.xl": "e38d883e645844215652e25f8ba6f17ea5e3e6328d9040cb15718b0ffff2a6cd",
+    "lib/bindings/postgresql/examples/legacy_copy.xl": "05c278d284e88dcc3690d51d13891574627e9ab6ec9042d04983462270f2665c",
+    "lib/bindings/postgresql/examples/notices.xl": "8c131da3d1c844423d42238055fc2695d0d60531a1e1d6d961dcd35573514dd3",
+    "lib/bindings/postgresql/examples/oauth.xl": "44545440d55f1f671c140b45060fd9f7418b76c07e4686713dfaf2f3e5b46063",
+    "lib/bindings/postgresql/examples/output_trace.xl": "fcc3836368d6de448177fa55c1cf40d49030df050dbd84ac16d06cfbc1d75e9c",
+    "lib/bindings/postgresql/examples/prepared_copy.xl": "73767695799eacab4012189427acddb5dc8a97b1c229bfebc1744b3ba67d09c8",
+    "lib/bindings/postgresql/examples/probe.xl": "70fd6bb2ef47658cd883783bb9714e2fc3cb8b0b06ae632777316ae5f835edeb",
+    "lib/bindings/postgresql/examples/query.xl": "9d9a98617526eb2f03aece17ce1722f0015bf5d2f499e88c0981e4dec17879ec",
+    "lib/bindings/postgresql/examples/result_construction.xl": "702deb6560788d76e4a351fff4c41c805292314799170cba0711307905f5a742",
+    "lib/bindings/postgresql/examples/thread_lock.xl": "886011ccfaddeaaf952d0279e5a6b1f0dfa4095d06eea26b7f923b4af4296ef6",
+    "lib/bindings/postgresql/native/pg_binding.c": "cc510bdc33b5699070b86890d577afa1c174b5dd167235641c1294731ac63135",
+    "lib/bindings/postgresql/native/pg_binding.h": "3ea494003accd30ccb12cd774f8e99d0115c5a33533adae1232024730591ea4b",
+    "lib/bindings/postgresql/native/pg_credentials.c": "4f3ea63ecd8f3e4e231c4c9c92a482469bfcad756bd934ff8356bb8a7c72bd28",
+    "lib/bindings/postgresql/native/pg_credentials.h": "69ae19f8c2d126ee27e815785f0b2a25522fbf3a22a556e1fd7b11a164d42800",
+    "lib/bindings/postgresql/native/pg_hook_scope.h": "0e2efb1897c91d6116aac04dedab305e5b1c84e3dd19e5aa0008e27759980af0",
+    "lib/bindings/postgresql/native/pg_oauth.c": "75632969cd18539502544c1503dc24e67b52c563b2eb94da4c352acb01907ea4",
+    "lib/bindings/postgresql/native/pg_oauth.h": "d65cea1b899ee9ea54af4d45edf2599efa759a9da118f26940154a535f4d2ae3",
+    "lib/bindings/postgresql/native/pg_observers.c": "e903c8e932b319b84260561ea6113f1587226223e54b97621f0f48840987e2b0",
+    "lib/bindings/postgresql/native/pg_observers.h": "d1f722b16f8326ea57b980c803305683dfa1aeb5db034de3e73195ecc586c4cf",
+    "lib/bindings/postgresql/native/pg_stdio.c": "fe8485c4be5fcc71cb9787e8e63f977fa9b5652cf401f3c70a9e675c0c588f27",
+    "lib/bindings/postgresql/native/pg_stdio.h": "ac86927b1e77fffffbfff3db732cfcb2fe2d41394ad71c8b9a9f78133a65ecd5",
+    "lib/bindings/postgresql/README.md": "2184e4d05cc23f6c42f93eb1aa56d991f43893d12c670cc8915e1a3df97f428d",
+    "lib/bindings/postgresql/src/credentials.xl": "4aac3223276d2e91fea29a0f8c0b096834ccd23c5f7a5b3c7de4189db36d9aa3",
+    "lib/bindings/postgresql/src/diagnostics.xl": "53e89e0b058ba307bdd7916053a8c7a01f69a867fbbf472294c1d76790a8ae9a",
+    "lib/bindings/postgresql/src/encoding.xl": "d189836a99819e22b5237c1014c6061a34d2140da3772918673129aec54debaf",
+    "lib/bindings/postgresql/src/execution.xl": "7877137e1f905f4947747073155b07ab5c1254e6251fb86376838fab32ff2f7e",
+    "lib/bindings/postgresql/src/large_object.xl": "91c8e9605cf2e5d34d9119cb0a91a99e81e59982f8d35cdab6cb7d45abb61261",
+    "lib/bindings/postgresql/src/legacy.xl": "9b405c38563bb6129cff6cc1b7bc9efe1b4626380c3c502e9c49a1265fcbc01f",
+    "lib/bindings/postgresql/src/oauth.xl": "0c406041dfbc67e9cc432b29fe0a21b4c2bdfd0ff017eaaaa1593c0982b906d4",
+    "lib/bindings/postgresql/src/observers.xl": "f5643bcd3ab38978cc0fe3646be0614bf1da639fb2cc4ff10498af6b3d57d36e",
+    "lib/bindings/postgresql/src/options.xl": "0e56cc0ca001f43f58b6510a6b434e8933e44997f31f023ab9ad1f4fab5a2e7a",
+    "lib/bindings/postgresql/src/postgresql.xl": "36d50b17c2956f18bb044bc302745b035b0225903f488ba21b5b17f78b7a649c",
+    "lib/bindings/postgresql/src/results.xl": "7f6434a6aa918305726f18535c37d4f18f58ae9d64777d102ed5e290dc5dad8e",
+    "lib/bindings/postgresql/src/stdio.xl": "7bec0e0e2d7a2a0f37a56126398235122a3dfe817033fa9b69cfcac628b14558",
+    "lib/bindings/postgresql/test/credentials.xl": "86e9fa143a64ccd3ec40e433ed89d8f2e420d8bb25d3da42509bb13aca1b1604",
+    "lib/bindings/postgresql/test/credentials_native.c": "791f355a1ead75becdf21c09e209b3a53280743702a35aeb67caab88e26d52fd",
+    "lib/bindings/postgresql/test/encoding_bounds_native.c": "fc670bb5ea9dce47b0a05424134688c44de1b951d380864a76d2ddea6db5745a",
+    "lib/bindings/postgresql/test/execution.xl": "dbb330c06c1ae2c5fe2c9bebc4abc78afdd500f254bb6f7de5e53ae5c37a40e6",
+    "lib/bindings/postgresql/test/legacy.xl": "b54b7cf37db2afcfade14a68bf6a72cde52ebd5392a3c5145a1541ad419a945c",
+    "lib/bindings/postgresql/test/legacy_native.c": "cd2789892cc91b7cc0c2854d26fa3b15ccd5ae637607f4657dd65f227413744d",
+    "lib/bindings/postgresql/test/oauth.xl": "b2691f839d039dd6cfe06f86cc55eacf1145e41f80c56729aa6b856dbdc4bf08",
+    "lib/bindings/postgresql/test/oauth_native.c": "7adf16ddfeef654106514e65cf6812d0d1f3bab261a47bcb9e6dffb38ce5b6e0",
+    "lib/bindings/postgresql/test/oauth_validator.c": "9aca7ebdd71a909c20fd85dae8ad43d8ce25be145feeb1173fdf72014792b36a",
+    "lib/bindings/postgresql/test/objects_options.xl": "d516db59889073e129d2969ce0b3b7ecf0d3ee0b7bd41db7c0aef7fcf77d3736",
+    "lib/bindings/postgresql/test/observer_lifetime_native.c": "506795cadb5883a665bc84548aea4f5172dfdc23df07ea87cc153f74dddcbea0",
+    "lib/bindings/postgresql/test/observers.xl": "f4146bbdd140a4b5e99c80d107e844a601806585149f2aa7d419153bea099979",
+    "lib/bindings/postgresql/test/output_trace.xl": "3fb7d7dd54b8f1a8e7553654c36fd29f63872f9f2ed9264d7d4c0c644cf53df6",
+    "lib/bindings/postgresql/test/parameter_allocation_native.c": "798f2da64748f1fa508703005a6e5c7581af154b7b773a4e2338dfaba0da9961",
+    "lib/bindings/postgresql/test/ping_fixture.py": "98690bc8aef6521b1370cb88415db70a932ac376ee77bf9e790dc4552c506691",
+    "lib/bindings/postgresql/test/probe_and_encoding.xl": "2073e8c21b7bce67d3614cb8092f822e464db0378e054e4e5324f85ac3bed786",
+    "lib/bindings/postgresql/test/queries.xl": "026f5f8523ae8babd6710dd393705b2fc22e28db950b6df89a36fc013ad9af29",
+    "lib/bindings/postgresql/test/result_construction.xl": "1ee7e355b3b4eb41026398047c1af053a0d45d2ca9ccb237abd756421bfd9a15",
+    "lib/bindings/postgresql/test/result_construction_native.c": "6a74b0b9c6a8b033430e0e401150fd798ba1528004a0db391d205679def23b7b",
+    "lib/bindings/postgresql/test/stdio_native.c": "e5a9e532791dec26636b2197b6e43b270fa46442eef3bde2b18b161375c4f75f",
+    "lib/bindings/postgresql/test/thread_lock.xl": "6ca7c38dd35f72a7d068d585fc5d5449d2c1cb39c1f64d85b94bf87f96ead2f4",
+    "lib/bindings/postgresql/test/thread_lock_native.c": "0d336e296c28bf711e4b98b3bb896b88b3b8c1e75ccc3bd91018084f1587f2fc",
+    "tools/check_native_extlib.py": "40e85b3ad33401779938c5270230b55f5b657c12d57e43a6268be9ab6d98e282",
+    "tools/stage_postgresql_extlib.py": "16269f7fd63acf60539c9a6434ec07559d203c52987ec98bf253d6d306a58696"
+  },
+  "libpqFunctions": {
+    "prior": 191,
+    "current": 192,
+    "added": [
+      "PQregisterThreadLock"
+    ],
+    "publicDeclarationsPerPlatform": 193,
+    "unmapped": [
+      "PQfn"
+    ]
+  },
+  "headerInventory": {
+    "tool": {
+      "path": "D:/GIT/x-lang/tools/catalog_extlib_header.py",
+      "sha256": "ec13b4bdc591aa9bf028673457f79dbe9b621ff5b20a1cc85aec375b65401d9b"
+    },
+    "headers": [
+      "libpq-fe.h",
+      "libpq-events.h",
+      "postgres_ext.h",
+      "libpq/libpq-fs.h"
+    ],
+    "method": "Clang indexed each pinned header set under Linux x64 for function names. Matched vendor builds and native bridge compiler checks establish platform availability. The function count does not measure types, fields, macros, constants or behavioral coverage.",
+    "platforms": {
+      "win_x64": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/observers-windows-header-inventory.json",
+        "sha256": "1bc36fdbb00369dcf76a3cbbbe486caf4c63ece0a549ff813b9dbc3002d7a439"
+      },
+      "linux_x64": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/observers-linux-header-inventory.json",
+        "sha256": "ca41c3285d611de7430801d3ea9d069ac1fe04212a45c70d8932e279cbb02dc2"
+      }
+    }
+  },
+  "nativeFixtureBuild": {
+    "optimization": "-std=c11 -O2 -Wall -Wextra -Werror",
+    "sources": [
+      "lib/bindings/postgresql/test/thread_lock_native.c",
+      "lib/bindings/postgresql/native/pg_binding.c"
+    ],
+    "windows": {
+      "importDefinition": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/result-pg-exports.def",
+        "sha256": "21e8cf632d70231b2d7eb4aa5a459d99daeedbfd8c6d09b9b9f2f3368f91a47a"
+      },
+      "importLibrary": "GNU dlltool with the pinned public exports. The executable loads the original libpq.dll.",
+      "crtFlag": "-mcrtdll=ucrt",
+      "runtime": "UCRT"
+    },
+    "linux": {
+      "buildScript": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/check-thread-lock-native-linux.sh",
+        "sha256": "5400d9d0f501bcbac5b1cc5fd3ed7cf81c08065114d1d7de595d76818ca4e195"
+      },
+      "gssScript": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/check-thread-lock-gss-linux.sh",
+        "sha256": "bc7461ef58cea97fab1b16c535a5d0c7d717a848823a65e7d67491347af82978"
+      },
+      "threadFlag": "-pthread"
+    }
+  },
+  "documentation": {
+    "threading": "https://www.postgresql.org/docs/18/libpq-threading.html",
+    "gss": "https://www.postgresql.org/docs/18/gssapi-auth.html",
+    "hook18_7": "https://raw.githubusercontent.com/postgres/postgres/REL_18_7/src/interfaces/libpq/fe-connect.c",
+    "handshake18_6": "https://raw.githubusercontent.com/postgres/postgres/REL_18_6/src/interfaces/libpq/fe-auth.c",
+    "fastPath": "https://www.postgresql.org/docs/18/libpq-fastpath.html"
+  },
+  "serverFixture": {
+    "version": "18.6 (Ubuntu 18.6-0ubuntu0.26.04.1)",
+    "isolation": "dedicated PostgreSQL cluster in WSL2 on tmpfs",
+    "setup": {
+      "path": "D:/GIT/xlang-qualification/postgresql-execution/start-thread-lock-memory-fixture.sh",
+      "sha256": "ea05e5cfdebbfe39ee4dfc8cff0da4b424ec3246d26a467c9018edc6dbccf67d"
+    },
+    "fixtureCommand": {
+      "win_x64": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/check-thread-lock-win.ps1",
+        "sha256": "f63918b86adc60d60ce3d1ad1641e99d74e3926a814106a9d9c33d961d134714"
+      },
+      "linux_x64": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/check-thread-lock-linux.sh",
+        "sha256": "da33412c3f75e78268944fb724741480854b34be9807814194965c5e8a1a7f5c"
+      }
+    },
+    "kerberos": {
+      "version": "MIT Kerberos 1.22.1-2ubuntu4.3",
+      "endpoint": "127.0.0.1:10088",
+      "setup": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/start-thread-lock-kerberos.sh",
+        "sha256": "8db5ed77482c22a9f7dd17e10c7b84f226f790a73df3522bc7be25f97d9b3b06"
+      },
+      "service": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/resume-thread-lock-kerberos.sh",
+        "sha256": "6359fb002ac4153f66accd2cb45618b8af9e36da4a3b5445d0674a0aa50c7cd1"
+      },
+      "dependencySetup": [
+        {
+          "path": "D:/GIT/xlang-qualification/postgresql-execution/prepare-gss-kerberos-sdk.sh",
+          "sha256": "ee257a7d15f35c14989a741b1d3ded3775fef72d8328c1862376d23cef9a3ffb"
+        },
+        {
+          "path": "D:/GIT/xlang-qualification/postgresql-execution/prepare-gss-kerberos-shared.sh",
+          "sha256": "3909401d982e72c20afc88d2f1a0be653f241642c22320f58496abd2962869bb"
+        },
+        {
+          "path": "D:/GIT/xlang-qualification/postgresql-execution/prepare-gss-verto-event.sh",
+          "sha256": "e09efa041e77ec61d10f720704baf710f449845949422094b02486cb4f3e9d0e"
+        }
+      ],
+      "archives": [
+        {
+          "path": "/var/tmp/xlang-postgresql-execution/gss-fixture/krb5-kdc_1.22.1-2ubuntu4.3_amd64.deb",
+          "sha256": "b50c6938d547aa4cd59df51fbf2f1b13f7851200eaaa185afd43bdd3e4ebe46b"
+        },
+        {
+          "path": "/var/tmp/xlang-postgresql-execution/gss-fixture/krb5-admin-server_1.22.1-2ubuntu4.3_amd64.deb",
+          "sha256": "65de4218f1645952eb595e8b5eed6b66798021e05266f7e325b5127b6b84fe54"
+        },
+        {
+          "path": "/var/tmp/xlang-postgresql-execution/gss-fixture/krb5-user_1.22.1-2ubuntu4.3_amd64.deb",
+          "sha256": "fef9031faaf3e2fe0767a1907a8f6a9ca9a400084d8f071a36250ff234f3dda8"
+        },
+        {
+          "path": "/var/tmp/xlang-postgresql-execution/gss-fixture/libverto1t64_0.3.1-1.2ubuntu4_amd64.deb",
+          "sha256": "dfcb0d99e4f1a6ddb535ae179432d33325f4dbc0561d9ce218bec4577761c931"
+        },
+        {
+          "path": "/var/tmp/xlang-postgresql-execution/gss-fixture/libverto-libevent1t64_0.3.1-1.2ubuntu4_amd64.deb",
+          "sha256": "ea077ef0fe0c7f9ecf5c92ccf9663e3c105ff54e411e4da8715c67cd13d1a0b1"
+        }
+      ],
+      "auth": "Dedicated keytabs, process-local configuration and ticket cache, exact realm and user mapping."
+    }
+  },
+  "builtinDeviceFlowLinux": {
+    "package": {
+      "path": "/var/tmp/xlang-postgresql-execution/oauth-fixture/libpq-oauth_18.6-0ubuntu0.26.04.1_amd64.deb",
+      "sha256": "e6cdfd478a22f9c3863a066a7446ba82bf184c9a26f53fe5d513f82213eefbe2"
+    },
+    "module": {
+      "path": "/var/tmp/xlang-postgresql-execution/oauth-fixture/device-plugin/usr/lib/x86_64-linux-gnu/libpq-oauth-18.so",
+      "sha256": "0c5620bc9636bdaa0e89b9c31ac7833565ee95608ab01971668c52334bef6234"
+    },
+    "test": {
+      "path": "D:/GIT/xlang-qualification/postgresql-execution/test-oauth-device.xl",
+      "sha256": "239e51775ba91eed7e6be4639cd1bd153a504b80b891a8d016fd8cb021ecd0de"
+    },
+    "provider": {
+      "path": "D:/GIT/xlang-qualification/postgresql-execution/oauth-device-provider.py",
+      "sha256": "dc94e3a063b78bfcc7ac2bbcaeff8a17315c33b4d1f7ad047b968837647a82d2"
+    },
+    "script": {
+      "path": "D:/GIT/xlang-qualification/postgresql-execution/check-thread-lock-device-linux.sh",
+      "sha256": "2ed6f3d85b48ab82cd4f39a870f5f2a8af125a43ed7dc1c3d4c82c3a57be75ed"
+    },
+    "jit": {
+      "path": "D:/GIT/xlang-qualification/postgresql-execution/thread-lock-device-jit.log",
+      "sha256": "51cf6a76facb3cd3a8f904c08d13a98bd0ba196b414508ac02807ab36622308e"
+    },
+    "standaloneAot": {
+      "path": "D:/GIT/xlang-qualification/postgresql-execution/thread-lock-device-aot.log",
+      "sha256": "51cf6a76facb3cd3a8f904c08d13a98bd0ba196b414508ac02807ab36622308e"
+    }
+  },
+  "observations": [
+    "The bridge preserves the native pgthreadlock_t address and returns the original pointer on replacement. Passing NULL restores libpq's default. The call helper passes the exact native int signal and rejects a NULL pointer.",
+    "The native fixture exchanged pointers through both the wrapper and libpq, verified signed and zero signals, and ran four workers with 250 mutually exclusive increments each.",
+    "The Linux client authenticated using a ticket from the isolated Kerberos realm and a TLS connection with server certificate verification. Its registered native callback was entered and released twice.",
+    "The pinned Windows client entered its native SSPI path in a server-requested GSS exchange and released the cooperative lock when authentication was rejected without credentials.",
+    "Each platform passed 22 static-check, JIT and standalone AOT cases. The 2.9.0 standalone OAuth case ran with the new bridge. Both bridges preserved 112 exports and added two.",
+    "The Linux vendor OAuth device plugin passed the real local HTTPS flow in JIT and standalone AOT again."
+  ],
+  "remaining": [
+    "PQfn is the last unmapped public function. The pinned libpq documentation describes the binary result buffer limitation. Field, type and callback audit work continues.",
+    "The authentic Windows SSPI test verified the rejected-login path. A Windows credentialed SSPI login and other platforms remain unverified.",
+    "The registered process-wide callback and any library that saves its address must share the same lifetime and native mutex."
+  ],
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/windows-thread-lock-qualified/receipt.json",
+        "sha256": "6638b14d73de55a4a4db9c02bb4a8172af4f22508ee7cbe40559d8a2bd8e95bf"
+      },
+      "candidateRoot": "D:/GIT/xlang-qualification/postgresql-execution/windows-thread-lock-qualified/extlibs/postgresql",
+      "runtimeSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "manifestSha256": "beea8fe7301d94df95e3501ff97ac0df494f470db637a85118423a2440715161",
+      "backendVersion": "18.7 (MSYS2 18.7-2, OpenSSL 4.1.1)",
+      "nativeSha256": {
+        "libcrypto-4-x64.dll": "8b8f0a75719f3c4d75f6d647adffad8fe14f0516a43f1baa9aba1c8b6d0ea631",
+        "libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+        "libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+        "libpq.dll": "1b9467f56eb226f375a8bd06022315bcfa0459c38aa40f2b9d07557c39801c61",
+        "libssl-4-x64.dll": "56244c7451629f4988f837548fcb7dbe9009bab7a0a9c104610150ff820d34a7",
+        "xlang_pg.dll": "78970b3e7cee6abeba49790f0d64c407bfc55d23e9baa67124f549fb396f9369"
+      },
+      "headerSha256": {
+        "include/libpq/libpq-fs.h": "a9a41e40c69ae0255c8ed63f06cb161494d25f93277f928b56074fdf309caf0e",
+        "include/libpq-events.h": "1f68ab7cf5e957bac8e9a4994e6dc6253736b231ddfa1ae4ea61517a583f202a",
+        "include/libpq-fe.h": "499d984421f5490be016f7d49a8599e7f8be120f0cf80c200e872265064be7c0",
+        "include/pg_binding.h": "3ea494003accd30ccb12cd774f8e99d0115c5a33533adae1232024730591ea4b",
+        "include/pg_credentials.h": "69ae19f8c2d126ee27e815785f0b2a25522fbf3a22a556e1fd7b11a164d42800",
+        "include/pg_oauth.h": "d65cea1b899ee9ea54af4d45edf2599efa759a9da118f26940154a535f4d2ae3",
+        "include/pg_observers.h": "d1f722b16f8326ea57b980c803305683dfa1aeb5db034de3e73195ecc586c4cf",
+        "include/pg_stdio.h": "ac86927b1e77fffffbfff3db732cfcb2fe2d41394ad71c8b9a9f78133a65ecd5",
+        "include/postgres_ext.h": "7f2d7945243abf649e0c574457db63abd3b704603db245e15f2268e823154322"
+      },
+      "sdkArchive": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/postgresql-18.7-2.zst",
+        "sha256": "c51ff813af13e57807c9f3f3daf3cc0620f17cca03ec20481647b373adda0ab5"
+      },
+      "preservedNativeExports": [
+        "xl_pg_begin_auth_data_scope",
+        "xl_pg_begin_ssl_password_scope",
+        "xl_pg_callback_active",
+        "xl_pg_callback_failures",
+        "xl_pg_cell",
+        "xl_pg_close_output",
+        "xl_pg_connect_params",
+        "xl_pg_connect_start_params",
+        "xl_pg_connection_event_data",
+        "xl_pg_connection_set_event_data",
+        "xl_pg_copy_result",
+        "xl_pg_default_auth_data_hook",
+        "xl_pg_default_ssl_password",
+        "xl_pg_diagnostic",
+        "xl_pg_display_tuples",
+        "xl_pg_display_width",
+        "xl_pg_encrypt_password",
+        "xl_pg_end_auth_data_scope",
+        "xl_pg_end_ssl_password_scope",
+        "xl_pg_error_field",
+        "xl_pg_escape_bytea",
+        "xl_pg_escape_bytea_legacy",
+        "xl_pg_escape_string",
+        "xl_pg_escape_string_legacy",
+        "xl_pg_event_connection_data",
+        "xl_pg_event_data",
+        "xl_pg_event_kind",
+        "xl_pg_event_result_status",
+        "xl_pg_event_set_data",
+        "xl_pg_event_source_data",
+        "xl_pg_exec_params",
+        "xl_pg_exec_prepared",
+        "xl_pg_exec_text",
+        "xl_pg_fire_result_create",
+        "xl_pg_flush_output",
+        "xl_pg_free_local",
+        "xl_pg_get_auth_data_hook",
+        "xl_pg_get_copy_data",
+        "xl_pg_get_ssl_password_hook",
+        "xl_pg_legacy_cancel",
+        "xl_pg_legacy_get_copy_line",
+        "xl_pg_legacy_get_copy_line_async",
+        "xl_pg_legacy_login",
+        "xl_pg_legacy_put_copy_bytes",
+        "xl_pg_make_empty_result",
+        "xl_pg_mb_length",
+        "xl_pg_mb_length_bounded",
+        "xl_pg_native_connection_event_data",
+        "xl_pg_native_connection_set_event_data",
+        "xl_pg_native_result_event_data",
+        "xl_pg_native_result_set_event_data",
+        "xl_pg_notice_diagnostic",
+        "xl_pg_notice_message",
+        "xl_pg_notice_status",
+        "xl_pg_notice_verbose",
+        "xl_pg_notify_channel",
+        "xl_pg_notify_payload",
+        "xl_pg_notify_pid",
+        "xl_pg_oauth_connection_socket",
+        "xl_pg_oauth_conninfo",
+        "xl_pg_oauth_expires_in",
+        "xl_pg_oauth_kind",
+        "xl_pg_oauth_openid_configuration",
+        "xl_pg_oauth_scope",
+        "xl_pg_oauth_set_poll_socket",
+        "xl_pg_oauth_set_token",
+        "xl_pg_oauth_start_flow",
+        "xl_pg_oauth_use_default",
+        "xl_pg_oauth_user_code",
+        "xl_pg_oauth_verification_uri",
+        "xl_pg_oauth_verification_uri_complete",
+        "xl_pg_observer_message",
+        "xl_pg_open_output",
+        "xl_pg_option_compiled",
+        "xl_pg_option_display",
+        "xl_pg_option_display_size",
+        "xl_pg_option_environment",
+        "xl_pg_option_keyword",
+        "xl_pg_option_label",
+        "xl_pg_option_next",
+        "xl_pg_option_value",
+        "xl_pg_output_status",
+        "xl_pg_parameter_status",
+        "xl_pg_parse_conninfo",
+        "xl_pg_ping_params",
+        "xl_pg_prepare",
+        "xl_pg_print",
+        "xl_pg_print_tuples",
+        "xl_pg_put_copy_data",
+        "xl_pg_put_copy_end",
+        "xl_pg_register_events",
+        "xl_pg_register_native_event",
+        "xl_pg_release_observer_pin",
+        "xl_pg_result_event_data",
+        "xl_pg_result_set_event_data",
+        "xl_pg_send_params",
+        "xl_pg_send_prepare",
+        "xl_pg_send_prepared",
+        "xl_pg_set_auth_data_hook",
+        "xl_pg_set_notice_processor",
+        "xl_pg_set_notice_receiver",
+        "xl_pg_set_result_attrs",
+        "xl_pg_set_result_cell",
+        "xl_pg_set_ssl_password_hook",
+        "xl_pg_ssl_name",
+        "xl_pg_ssl_password_capacity",
+        "xl_pg_ssl_password_conninfo",
+        "xl_pg_ssl_password_use_default",
+        "xl_pg_ssl_password_write",
+        "xl_pg_standard_output",
+        "xl_pg_trace",
+        "xl_pg_unescape_bytea"
+      ],
+      "addedNativeExports": [
+        "xl_pg_call_thread_lock",
+        "xl_pg_register_thread_lock"
+      ],
+      "legacyAotWithCandidateBridge": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/windows-thread-lock-qualified/compat-2.9.log",
+        "sha256": "10dd091725123ba6a36c19c8bdb18a0e137b62dcece9fbbb494a6feade0bda56"
+      },
+      "compatibilityBridgeSha256": "78970b3e7cee6abeba49790f0d64c407bfc55d23e9baa67124f549fb396f9369",
+      "stdioRuntime": {
+        "crt": "UCRT",
+        "clientStdioImports": [
+          "api-ms-win-crt-stdio-l1-1-0.dll"
+        ],
+        "bridgeStdioImports": [
+          "api-ms-win-crt-stdio-l1-1-0.dll"
+        ]
+      },
+      "nativeLockWitness": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/thread-lock-native-win.log",
+        "sha256": "85a145dddc03b5e37877ac26f3dae6e23f813b39ac0fb5c151010972dfa367b3"
+      },
+      "nativeGssHandshakeWitness": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/thread-lock-gss-win.log",
+        "sha256": "5dfb2bc566f14f4df7917d388990679fe0c9477e1e3704fc13aade6e85d4e846"
+      },
+      "pingFixture": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/windows-thread-lock-qualified/ping-fixture.log",
+        "sha256": "63bd8a1ddf5db3bb161e02d3578eb2ada8f40fc683bd035746e2fc1a78e7c581"
+      },
+      "cases": [
+        {
+          "case": "examples/query.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/queries.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/prepared_copy.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/execution.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/large_object.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/objects_options.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/notices.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/observers.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/result_construction.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/result_construction.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/probe.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/probe_and_encoding.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/legacy_copy.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/legacy.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/output_trace.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/output_trace.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/credentials.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/credentials.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/oauth.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/oauth.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/thread_lock.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/thread_lock.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ]
+    },
+    "linux_x64": {
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/linux-thread-lock-qualified/receipt.json",
+        "sha256": "ba89b1fa532a76afc4f129e80eeaee174a52972f05693453efbafa688f75a396"
+      },
+      "candidateRoot": "/var/tmp/xlang-postgresql-execution/linux-thread-lock-qualified/extlibs/postgresql",
+      "runtimeSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "manifestSha256": "15644997f3ddfc2d1bdc4962ee9c58ce55d11a78a7ad4251dbecf2251d335245",
+      "backendVersion": "18.6",
+      "nativeSha256": {
+        "libpq.so.5": "d09bacbe478cb5b215a36a19ceafeaeeeaaab89768f16f0ffd5dbca8aab27b63",
+        "libxlang_pg.so": "dd5b2b1fc38c358c940793e0063196aae153d1e5ce4c1694a7ebefc15b109884"
+      },
+      "headerSha256": {
+        "include/libpq/libpq-fs.h": "a9a41e40c69ae0255c8ed63f06cb161494d25f93277f928b56074fdf309caf0e",
+        "include/libpq-events.h": "1f68ab7cf5e957bac8e9a4994e6dc6253736b231ddfa1ae4ea61517a583f202a",
+        "include/libpq-fe.h": "499d984421f5490be016f7d49a8599e7f8be120f0cf80c200e872265064be7c0",
+        "include/pg_binding.h": "3ea494003accd30ccb12cd774f8e99d0115c5a33533adae1232024730591ea4b",
+        "include/pg_credentials.h": "69ae19f8c2d126ee27e815785f0b2a25522fbf3a22a556e1fd7b11a164d42800",
+        "include/pg_oauth.h": "d65cea1b899ee9ea54af4d45edf2599efa759a9da118f26940154a535f4d2ae3",
+        "include/pg_observers.h": "d1f722b16f8326ea57b980c803305683dfa1aeb5db034de3e73195ecc586c4cf",
+        "include/pg_stdio.h": "ac86927b1e77fffffbfff3db732cfcb2fe2d41394ad71c8b9a9f78133a65ecd5",
+        "include/postgres_ext.h": "7f2d7945243abf649e0c574457db63abd3b704603db245e15f2268e823154322"
+      },
+      "sdkArchive": {
+        "path": "/var/tmp/xlang-postgresql-execution/sdk/libpq-dev_18.6-0ubuntu0.26.04.1_amd64.deb",
+        "sha256": "b99e6b46e99bfc86fc4b6c02a7976622ee0b5702d35cce757032a58819073613"
+      },
+      "preservedNativeExports": [
+        "xl_pg_begin_auth_data_scope",
+        "xl_pg_begin_ssl_password_scope",
+        "xl_pg_callback_active",
+        "xl_pg_callback_failures",
+        "xl_pg_cell",
+        "xl_pg_close_output",
+        "xl_pg_connect_params",
+        "xl_pg_connect_start_params",
+        "xl_pg_connection_event_data",
+        "xl_pg_connection_set_event_data",
+        "xl_pg_copy_result",
+        "xl_pg_default_auth_data_hook",
+        "xl_pg_default_ssl_password",
+        "xl_pg_diagnostic",
+        "xl_pg_display_tuples",
+        "xl_pg_display_width",
+        "xl_pg_encrypt_password",
+        "xl_pg_end_auth_data_scope",
+        "xl_pg_end_ssl_password_scope",
+        "xl_pg_error_field",
+        "xl_pg_escape_bytea",
+        "xl_pg_escape_bytea_legacy",
+        "xl_pg_escape_string",
+        "xl_pg_escape_string_legacy",
+        "xl_pg_event_connection_data",
+        "xl_pg_event_data",
+        "xl_pg_event_kind",
+        "xl_pg_event_result_status",
+        "xl_pg_event_set_data",
+        "xl_pg_event_source_data",
+        "xl_pg_exec_params",
+        "xl_pg_exec_prepared",
+        "xl_pg_exec_text",
+        "xl_pg_fire_result_create",
+        "xl_pg_flush_output",
+        "xl_pg_free_local",
+        "xl_pg_get_auth_data_hook",
+        "xl_pg_get_copy_data",
+        "xl_pg_get_ssl_password_hook",
+        "xl_pg_legacy_cancel",
+        "xl_pg_legacy_get_copy_line",
+        "xl_pg_legacy_get_copy_line_async",
+        "xl_pg_legacy_login",
+        "xl_pg_legacy_put_copy_bytes",
+        "xl_pg_make_empty_result",
+        "xl_pg_mb_length",
+        "xl_pg_mb_length_bounded",
+        "xl_pg_native_connection_event_data",
+        "xl_pg_native_connection_set_event_data",
+        "xl_pg_native_result_event_data",
+        "xl_pg_native_result_set_event_data",
+        "xl_pg_notice_diagnostic",
+        "xl_pg_notice_message",
+        "xl_pg_notice_status",
+        "xl_pg_notice_verbose",
+        "xl_pg_notify_channel",
+        "xl_pg_notify_payload",
+        "xl_pg_notify_pid",
+        "xl_pg_oauth_connection_socket",
+        "xl_pg_oauth_conninfo",
+        "xl_pg_oauth_expires_in",
+        "xl_pg_oauth_kind",
+        "xl_pg_oauth_openid_configuration",
+        "xl_pg_oauth_scope",
+        "xl_pg_oauth_set_poll_socket",
+        "xl_pg_oauth_set_token",
+        "xl_pg_oauth_start_flow",
+        "xl_pg_oauth_use_default",
+        "xl_pg_oauth_user_code",
+        "xl_pg_oauth_verification_uri",
+        "xl_pg_oauth_verification_uri_complete",
+        "xl_pg_observer_message",
+        "xl_pg_open_output",
+        "xl_pg_option_compiled",
+        "xl_pg_option_display",
+        "xl_pg_option_display_size",
+        "xl_pg_option_environment",
+        "xl_pg_option_keyword",
+        "xl_pg_option_label",
+        "xl_pg_option_next",
+        "xl_pg_option_value",
+        "xl_pg_output_status",
+        "xl_pg_parameter_status",
+        "xl_pg_parse_conninfo",
+        "xl_pg_ping_params",
+        "xl_pg_prepare",
+        "xl_pg_print",
+        "xl_pg_print_tuples",
+        "xl_pg_put_copy_data",
+        "xl_pg_put_copy_end",
+        "xl_pg_register_events",
+        "xl_pg_register_native_event",
+        "xl_pg_release_observer_pin",
+        "xl_pg_result_event_data",
+        "xl_pg_result_set_event_data",
+        "xl_pg_send_params",
+        "xl_pg_send_prepare",
+        "xl_pg_send_prepared",
+        "xl_pg_set_auth_data_hook",
+        "xl_pg_set_notice_processor",
+        "xl_pg_set_notice_receiver",
+        "xl_pg_set_result_attrs",
+        "xl_pg_set_result_cell",
+        "xl_pg_set_ssl_password_hook",
+        "xl_pg_ssl_name",
+        "xl_pg_ssl_password_capacity",
+        "xl_pg_ssl_password_conninfo",
+        "xl_pg_ssl_password_use_default",
+        "xl_pg_ssl_password_write",
+        "xl_pg_standard_output",
+        "xl_pg_trace",
+        "xl_pg_unescape_bytea"
+      ],
+      "addedNativeExports": [
+        "xl_pg_call_thread_lock",
+        "xl_pg_register_thread_lock"
+      ],
+      "legacyAotWithCandidateBridge": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/linux-thread-lock-qualified/compat-2.9.log",
+        "sha256": "e6b2abc009039b004048c4666d5076855e0579f3f03b2851847c1a80cd1b84a8"
+      },
+      "compatibilityBridgeSha256": "dd5b2b1fc38c358c940793e0063196aae153d1e5ce4c1694a7ebefc15b109884",
+      "stdioRuntime": {
+        "crt": "glibc"
+      },
+      "nativeLockWitness": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/thread-lock-native-linux.log",
+        "sha256": "089c1f5a2673ca535f2ffee73fa88dfcf008a7be5874e498f5306793adef2691"
+      },
+      "nativeGssHandshakeWitness": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/thread-lock-gss-linux.log",
+        "sha256": "90b1ee628f14f4629ba60ab6e2f0eb5808543e69f8890cd9617853e89de40183"
+      },
+      "pingFixture": {
+        "path": "D:/GIT/xlang-qualification/postgresql-execution/linux-thread-lock-qualified/ping-fixture.log",
+        "sha256": "98bbce8c19319667717e7572f95eb420ab79a69e00cb18596e843ab7ddb1ce92"
+      },
+      "cases": [
+        {
+          "case": "examples/query.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/queries.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/prepared_copy.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/execution.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/large_object.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/objects_options.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/notices.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/observers.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/result_construction.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/result_construction.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/probe.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/probe_and_encoding.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/legacy_copy.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/legacy.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/output_trace.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/output_trace.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/credentials.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/credentials.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/oauth.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/oauth.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/thread_lock.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/thread_lock.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ]
+    }
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}

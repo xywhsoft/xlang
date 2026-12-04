@@ -171,6 +171,20 @@ JIT 和独立 AOT 均核对了真实设备提示。该流程依赖可由动态�
 公开函数映射增至 **191/193**，剩余 `PQfn` 和 `PQregisterThreadLock`。
 [2.9.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-oauth-20261205.json)
 
+### PostgreSQL 2.10.0 候选包
+
+`registerThreadLock()` 映射 `PQregisterThreadLock`，保留 `pgthreadlock_t` 的原生地址、
+前任回调的返回值和用 NULL 恢复默认锁的语义。`callThreadLock()` 供应用内需要协作的
+外部代码共用原生互斥锁。两个平台的 C 测试均验证了指针往返、有符号整数参数和
+4 个线程的 1,000 次受保护访问。
+
+Windows x64 和 Linux x64 各通过 22 个静态检查、JIT 和独立 AOT 用例。
+Linux 在隔离的 Kerberos 领域完成了 GSSAPI 登录，回调配对加锁和释放两次。
+Windows 在实际的 SSPI 认证拒绝路径验证了一对加锁和释放。
+2.9.0 的独立 OAuth 程序在两平台使用新桥接库通过，Linux 也通过了内置设备授权回归。
+公开函数映射增至 **192/193**，剩余 `PQfn`。
+[2.10.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-thread-lock-20261205.json)
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |
