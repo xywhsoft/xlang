@@ -483,6 +483,50 @@ int xl6IrLocalStreamCallGet(
     return call->native != NULL;
 }
 
+static bool xl6IrLocalReadSpanSyncContext(const XL6_IrModule*, XL6_IrNodeId);
+
+const XL6_IrNode* xl6IrLocalStaticBytesLiteral(const XL6_IrModule* module, XL6_IrNodeId id)
+{
+    const XL6_IrNode* literal = xl6IrNodeGet(module, id);
+    const XL6_IrType* type = literal ? xl6IrTypeGet(&module->types, literal->storageType) : NULL;
+    return type && type->kind == XL6_IR_TYPE_BUILTIN && type->cAbi == XL6_IR_C_ABI_MANAGED_BYTES &&
+        literal->sourceKind == XL6_AST_BYTES && literal->literalDecoded && literal->literalSize <= INT64_MAX &&
+        (!literal->literalSize || literal->literalData) && xl6IrLocalReadSpanSyncContext(module, id) ? literal : NULL;
+}
+
+int xl6IrStaticBytesViewInstructionCompatible(const XL6_IrModule* module, const XL6_IrInstruction* ins)
+{
+    if (ins->kind != XL6_IR_INSTR_RUNTIME_CALL || ins->runtimeOp != XL6_IR_RUNTIME_STATIC_BYTES_VIEW ||
+        !ins->result || ins->operandCount || ins->targetSymbol || ins->immediateText) return 0;
+    const XL6_IrType* type = xl6IrTypeGet(&module->types, ins->type);
+    const XL6_IrNode* literal = xl6IrLocalStaticBytesLiteral(module, ins->origin);
+    return type && type->cAbi == XL6_IR_C_ABI_STATIC_BYTES_VIEW && literal &&
+        ins->immediateSize == literal->literalSize &&
+        (!literal->literalSize || (ins->immediateData &&
+         !memcmp(ins->immediateData, literal->literalData, literal->literalSize)));
+}
+
+XL6_IrTypeId xl6IrTypeInternStaticBytesView(XL6_IrModule* module)
+{
+    for (size_t i = 0; i < module->types.count; ++i)
+        if (module->types.items[i].cAbi == XL6_IR_C_ABI_STATIC_BYTES_VIEW) return (XL6_IrTypeId)(i + 1);
+    if (!xl6IrGrow((void**)&module->types.items, &module->types.capacity,
+            module->types.count, sizeof(*module->types.items))) return 0;
+    XL6_IrType* type = &module->types.items[module->types.count];
+    memset(type, 0, sizeof(*type));
+    type->kind = XL6_IR_TYPE_STATIC_BYTES_VIEW;
+    type->cAbi = XL6_IR_C_ABI_STATIC_BYTES_VIEW;
+    type->ownershipAbi = XL6_IR_OWNERSHIP_ABI_TRIVIAL;
+    type->name = xrtStrDup("static-bytes-view");
+    if (!type->name || !xl6IrTypeFinalizeErrorResultCName(&module->types, type)) {
+        xrtFree(type->name);
+        xrtFree(type->displayName);
+        memset(type, 0, sizeof(*type));
+        return 0;
+    }
+    return (XL6_IrTypeId)++module->types.count;
+}
+
 static int xl6IrLocalReadSpanScalarUse(const XL6_IrModule* module, XL6_IrNodeId id)
 {
     const XL6_IrNode* node = xl6IrNodeGet(module, id);
@@ -616,16 +660,22 @@ static XL6_IrNodeId xl6IrLocalStreamInitializerFor(
     XL6_IrNodeId owner = xl6IrCleanupEnclosingCallable(module, declaration);
     const XL6_IrNode* function = xl6IrNodeGet(module, owner);
     const XL6_IrValueInitializer* init = xl6IrValueInitializerGet(module, declaration);
-    XL6_IrLocalStreamCall call;
     if (!function || function->sourceKind != XL6_AST_FUNC || (function->flags & XL6_AST_FLAG_ASYNC) ||
-        xl6IrGeneratorDeclaration(module, function) || !init || init->abi != XL6_IR_INITIALIZER_EXPLICIT ||
-        !xl6IrLocalStreamCallGet(module, init->expression, &call) ||
-        call.site->resultType != node->storageType ||
-        (bytes ? !xl6IrLocalStreamReadSpanSymbol(&call) : call.site->receiver != 0) ||
-        (checkInputs && !xl6IrLocalPatternOptionsAvailable(module, call.patternOptionsArgument))) return 0;
+        xl6IrGeneratorDeclaration(module, function) || !init || init->abi != XL6_IR_INITIALIZER_EXPLICIT) return 0;
+    const XL6_IrNode* literal = bytes ? xl6IrLocalStaticBytesLiteral(module, init->expression) : NULL;
+    if (literal) {
+        if (literal->storageType != node->storageType) return 0;
+    } else {
+        XL6_IrLocalStreamCall call;
+        if (!xl6IrLocalStreamCallGet(module, init->expression, &call) ||
+            call.site->resultType != node->storageType ||
+            (bytes ? !xl6IrLocalStreamReadSpanSymbol(&call) : call.site->receiver != 0) ||
+            (checkInputs && !xl6IrLocalPatternOptionsAvailable(module, call.patternOptionsArgument))) return 0;
+    }
     for (size_t i = 0; i < module->closureCaptureCount; ++i)
         if (module->closureCaptures[i].sourceSymbol == node->symbol) return 0;
-    return xl6IrLocalStreamUses(module, owner, declaration, owner, node->symbol, call.ownerKind, bytes) ? init->expression : 0;
+    XL6_IrTypeKind ownerKind = bytes ? XL6_IR_TYPE_INVALID : xl6IrLocalStreamClass(module, node->storageType);
+    return xl6IrLocalStreamUses(module, owner, declaration, owner, node->symbol, ownerKind, bytes) ? init->expression : 0;
 }
 
 XL6_IrNodeId xl6IrLocalStreamInitializer(const XL6_IrModule* module, XL6_IrNodeId declaration)
@@ -731,7 +781,8 @@ int xl6IrLocalReadSpanReceiver(const XL6_IrModule* module, const XL6_IrLocalStre
         *storage = NULL;
         if (!xl6IrLocalReadSpanSyncContext(module, call->site->origin)) return 0;
         if (!call->digest) return call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ;
-        if (!call->spanArgument || xl6IrLocalReadSpanStorage(module, call->spanArgument)) return 1;
+        if (!call->spanArgument || xl6IrLocalReadSpanStorage(module, call->spanArgument) ||
+            xl6IrLocalStaticBytesLiteral(module, call->spanArgument)) return 1;
         XL6_IrLocalStreamCall producer;
         const XL6_IrStorage* input;
         return xl6IrLocalStreamCallGet(module, call->spanArgument, &producer) &&
@@ -752,6 +803,10 @@ int xl6IrLocalReadSpanReceiver(const XL6_IrModule* module, const XL6_IrLocalStre
 XL6_IrNodeId xl6IrLocalReadSpanLoopSource(const XL6_IrModule* module, const XL6_IrNode* loop)
 {
     XL6_IrNodeId source = xl6IrLocalStreamChild(module, loop, 1);
+    const XL6_IrNode* literal = xl6IrLocalStaticBytesLiteral(module, source);
+    if (literal && xl6IrLocalReadSpanLoopUse(module, loop, source) &&
+        loop->loopResourceAbi == XL6_IR_LOOP_RESOURCE_BYTES_SNAPSHOT_RELEASE &&
+        literal->storageType == loop->loopResourceType) return source;
     XL6_IrLocalStreamCall call, factory;
     const XL6_IrStorage* storage;
     return source && xl6IrLocalStreamCallGet(module, source, &call) &&
@@ -774,16 +829,21 @@ static XL6_IrNodeId xl6IrLocalReadSpanStorageInitializer(const XL6_IrModule* mod
 {
     if (!storage || storage->kind != XL6_IR_STORAGE_LOCAL || storage->cellType) return 0;
     const XL6_IrType* physical = xl6IrTypeGet(&module->types, storage->type);
-    if (!xl6IrTypeIsCOwned(physical) || physical->cAbi != XL6_IR_C_ABI_C_BYTES ||
-        physical->kind != XL6_IR_TYPE_BUILTIN) return 0;
+    if (!physical || (physical->kind != XL6_IR_TYPE_STATIC_BYTES_VIEW &&
+        !(physical->kind == XL6_IR_TYPE_BUILTIN && physical->cAbi == XL6_IR_C_ABI_C_BYTES &&
+          xl6IrTypeIsCOwned(physical)))) return 0;
     const XL6_IrNode* decl = xl6IrNodeGet(module, storage->declaration);
     if (!decl || storage->owner != xl6IrCleanupEnclosingCallable(module, storage->declaration)) return 0;
-    if (decl->kind == XL6_IR_NODE_LOOP) return xl6IrLocalReadSpanLoopSource(module, decl);
-
-    const XL6_IrType* logical = xl6IrTypeGet(&module->types, decl->storageType);
-    if (!logical || logical->cAbi != XL6_IR_C_ABI_MANAGED_BYTES || decl->symbol != storage->symbol) return 0;
-    const XL6_IrValueInitializer* init = xl6IrValueInitializerGet(module, storage->declaration);
-    return init && init->abi == XL6_IR_INITIALIZER_EXPLICIT ? init->expression : 0;
+    XL6_IrNodeId source;
+    if (decl->kind == XL6_IR_NODE_LOOP) source = xl6IrLocalReadSpanLoopSource(module, decl);
+    else {
+        const XL6_IrType* logical = xl6IrTypeGet(&module->types, decl->storageType);
+        if (!logical || logical->cAbi != XL6_IR_C_ABI_MANAGED_BYTES || decl->symbol != storage->symbol) return 0;
+        const XL6_IrValueInitializer* init = xl6IrValueInitializerGet(module, storage->declaration);
+        source = init && init->abi == XL6_IR_INITIALIZER_EXPLICIT ? init->expression : 0;
+    }
+    return source && ((physical->cAbi == XL6_IR_C_ABI_STATIC_BYTES_VIEW) ==
+                      (xl6IrLocalStaticBytesLiteral(module, source) != NULL)) ? source : 0;
 }
 
 const XL6_IrStorage* xl6IrLocalReadSpanStorage(const XL6_IrModule* module, XL6_IrNodeId id)
@@ -878,8 +938,18 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
     for (size_t p = offset; p < i->operandCount; ++p) {
         const XL6_IrInstruction* arg = xl6IrValueDefinition(module, module->operands[i->firstOperand + p], NULL);
         if (!arg) return 0;
-        if (!p && call->spanArgument &&
-            (arg->kind != XL6_IR_INSTR_LOAD || arg->origin != call->spanArgument)) return 0;
+        if (!p && call->spanArgument) {
+            if (arg->origin != call->spanArgument) return 0;
+            const XL6_IrType* physical = xl6IrTypeGet(&module->types, arg->type);
+            if (physical && physical->cAbi == XL6_IR_C_ABI_STATIC_BYTES_VIEW) {
+                if ((arg->kind == XL6_IR_INSTR_LOAD &&
+                     xl6IrLocalReadSpanStorage(module, call->spanArgument) ==
+                         xl6IrStorageGet(module, arg->targetSymbol) && arg->targetSymbol) ||
+                    xl6IrStaticBytesViewInstructionCompatible(module, arg)) continue;
+                return 0;
+            }
+            if (arg->kind != XL6_IR_INSTR_LOAD) return 0;
+        }
         if (!p && call->patternOptionsArgument) {
             const XL6_IrNode* value = xl6IrNodeGet(module, call->patternOptionsArgument);
             const XL6_IrStorage* slot = xl6IrStorageGet(module, arg->targetSymbol);
@@ -902,11 +972,14 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
     int hasLocalStream = 0;
     for (size_t n = 0; n < module->types.count && !hasLocalStream; ++n)
         hasLocalStream = module->types.items[n].cAbi == XL6_IR_C_ABI_C_BYTES ||
+            module->types.items[n].cAbi == XL6_IR_C_ABI_STATIC_BYTES_VIEW ||
             xl6IrLocalStreamType(&module->types, (XL6_IrTypeId)(n + 1)) != 0;
     if (!hasLocalStream) return 1;
     for (size_t n = 0; n < module->storageCount; ++n) {
         const XL6_IrStorage* storage = &module->storages[n];
         XL6_IrNodeId init = xl6IrLocalReadSpanStorageInitializer(module, storage);
+        const XL6_IrType* type = xl6IrTypeGet(&module->types, storage->type);
+        if (type && type->cAbi == XL6_IR_C_ABI_STATIC_BYTES_VIEW && !init) goto invalid;
         if (init && xl6IrNodeGet(module, storage->declaration)->kind != XL6_IR_NODE_LOOP &&
             xl6IrLocalReadSpanInitializer(module, storage->declaration) != init) goto invalid;
         XL6_IrTypeKind kind = xl6IrLocalStreamType(&module->types, storage->type);
@@ -930,6 +1003,11 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
             continue;
         const XL6_IrStorage* storage = xl6IrStorageGet(module, i->targetSymbol);
         XL6_IrNodeId span = xl6IrLocalReadSpanStorageInitializer(module, storage);
+        const XL6_IrType* type = xl6IrTypeGet(&module->types, i->type);
+        const bool staticView = type && type->cAbi == XL6_IR_C_ABI_STATIC_BYTES_VIEW;
+        if (staticView && (i->kind == XL6_IR_INSTR_RUNTIME_CALL
+                ? !xl6IrStaticBytesViewInstructionCompatible(module, i)
+                : !span || (i->kind != XL6_IR_INSTR_LOAD && i->kind != XL6_IR_INSTR_STORE))) goto invalid;
         if (span) {
             if (i->type != storage->type || (i->kind != XL6_IR_INSTR_STORE &&
                 i->kind != XL6_IR_INSTR_LOAD && i->kind != XL6_IR_INSTR_RELEASE)) goto invalid;
@@ -938,13 +1016,17 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
                     xl6IrValueDefinition(module, module->operands[i->firstOperand], NULL) : NULL;
                 if (!input || i->origin != storage->declaration || input->origin != span ||
                     input->kind != XL6_IR_INSTR_RUNTIME_CALL ||
-                    input->runtimeOp != XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) goto invalid;
+                    input->runtimeOp != (staticView ? XL6_IR_RUNTIME_STATIC_BYTES_VIEW :
+                        XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN)) goto invalid;
             }
         }
         for (size_t p = 0; p < i->operandCount; ++p) {
             const XL6_IrInstruction* input = xl6IrValueDefinition(module, module->operands[i->firstOperand + p], NULL);
-            if (input && input->kind == XL6_IR_INSTR_LOAD &&
-                xl6IrLocalReadSpanStorageInitializer(module, xl6IrStorageGet(module, input->targetSymbol))) {
+            const XL6_IrType* inputType = input ? xl6IrTypeGet(&module->types, input->type) : NULL;
+            const bool staticInput = inputType && inputType->cAbi == XL6_IR_C_ABI_STATIC_BYTES_VIEW;
+            if (staticInput && staticView && span && i->kind == XL6_IR_INSTR_STORE) continue;
+            if (staticInput || (input && input->kind == XL6_IR_INSTR_LOAD &&
+                xl6IrLocalReadSpanStorageInitializer(module, xl6IrStorageGet(module, input->targetSymbol)))) {
                 XL6_IrLocalStreamCall call;
                 if (p != 0 || i->kind != XL6_IR_INSTR_RUNTIME_CALL ||
                     (i->runtimeOp != XL6_IR_RUNTIME_CBYTES_AT && i->runtimeOp != XL6_IR_RUNTIME_CBYTES_LENGTH &&

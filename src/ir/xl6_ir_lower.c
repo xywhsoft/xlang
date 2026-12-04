@@ -21979,11 +21979,14 @@ static XL6_IrValueId xl6IrLowerPrimitiveSequenceFor(
     }
     const XL6_IrStorage* borrowed = !stringSequence ? xl6IrLocalReadSpanStorage(ctx->module, iteratorId) : NULL;
     bool directSpan = ownedIterator && xl6IrLocalReadSpanLoopSource(ctx->module, node) == iteratorId;
+    bool staticSnapshot = directSpan && xl6IrLocalStaticBytesLiteral(ctx->module, iteratorId);
     bool cOwned = borrowed || directSpan || xl6IrTypeIsCOwned(sequenceType);
     XL6_IrTypeId snapshotType = borrowed ? borrowed->type : iterator->storageType;
     XL6_SymbolId borrowedSymbol = borrowed ? borrowed->symbol : 0;
+    bool ownsSnapshot = !borrowedSymbol && !staticSnapshot;
     if (directSpan) {
-        snapshotType = xl6IrTypeInternCOwnedBytes(ctx->module);
+        snapshotType = staticSnapshot ? xl6IrTypeInternStaticBytesView(ctx->module) :
+            xl6IrTypeInternCOwnedBytes(ctx->module);
         if (!snapshotType) {
             xl6IrLowerDiag(ctx, id, "XLIR cannot allocate the file byte loop owner type");
             return 0;
@@ -22103,7 +22106,7 @@ static XL6_IrValueId xl6IrLowerPrimitiveSequenceFor(
                           positionSymbol, NULL, 0, &operands[1]) ) return 0;
     position = operands[1];
     if (!xl6IrLowerPushLoop(ctx, node->region, afterLoopBlock, incrementBlock) ||
-        (!borrowedSymbol && !xl6IrLowerPushLoopResource(ctx, node, id, snapshotSymbol))) return 0;
+        (ownsSnapshot && !xl6IrLowerPushLoopResource(ctx, node, id, snapshotSymbol))) return 0;
     item = xl6IrLowerEmitRuntimeCallMetadataBody(ctx,valueTargetId,id,valueTarget->storageType,atOp,
         NULL,XL6_IR_TYPE_INVALID,XL6_IR_TYPE_INVALID,operands,2,0);
     if ( item == XL6_IR_VALUE_INVALID ||
@@ -22116,7 +22119,7 @@ static XL6_IrValueId xl6IrLowerPrimitiveSequenceFor(
     (void)xl6IrLowerNode(
         ctx, ctx->module->children[node->firstChild + 2]);
     if (!xl6IrLowerFinishIteration(ctx, id)) return 0;
-    if ( !borrowedSymbol && !xl6IrLowerPopLoopResource(
+    if ( ownsSnapshot && !xl6IrLowerPopLoopResource(
              ctx, id, node->region, snapshotSymbol,
              XL6_IR_LOWER_LOOP_RESOURCE_HIDDEN) ) {
         ctx->loopCount -= 1;

@@ -75,7 +75,8 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_LOCAL_REGEX,
     XL6_IR_TYPE_LOCAL_PATTERN,
     XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS,
-    XL6_IR_TYPE_LOCAL_BUFFER
+    XL6_IR_TYPE_LOCAL_BUFFER,
+    XL6_IR_TYPE_STATIC_BYTES_VIEW
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -515,7 +516,9 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_LOCAL_REGEX_PTR,
     XL6_IR_C_ABI_LOCAL_PATTERN_PTR,
     XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR,
-    XL6_IR_C_ABI_LOCAL_BUFFER_PTR
+    XL6_IR_C_ABI_LOCAL_BUFFER_PTR,
+    /* A compiler-private length-bearing view of immutable static bytes. */
+    XL6_IR_C_ABI_STATIC_BYTES_VIEW
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -2370,6 +2373,7 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN,
     XL6_IR_RUNTIME_LOCAL_LEAF_CREATE,
     XL6_IR_RUNTIME_LOCAL_LEAF_READ,
+    XL6_IR_RUNTIME_STATIC_BYTES_VIEW,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8438,6 +8442,9 @@ const XL6_IrStorage* xl6IrLocalReadSpanStorage(const XL6_IrModule*, XL6_IrNodeId
 XL6_IrNodeId xl6IrLocalReadSpanLoopSource(const XL6_IrModule*, const XL6_IrNode*);
 int xl6IrLoopResourceStorageTypeCompatible(const XL6_IrModule*, const XL6_IrNode*, XL6_IrTypeId);
 XL6_IrTypeId xl6IrTypeInternCOwnedBytes(XL6_IrModule*);
+XL6_IrTypeId xl6IrTypeInternStaticBytesView(XL6_IrModule*);
+const XL6_IrNode* xl6IrLocalStaticBytesLiteral(const XL6_IrModule*, XL6_IrNodeId);
+int xl6IrStaticBytesViewInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*);
 XL6_IrTypeId xl6IrTypeInternLocalStream(XL6_IrModule*, XL6_IrTypeKind);
 int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*, XL6_IrLocalStreamCall*);
 int xl6IrTextLoopInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*);

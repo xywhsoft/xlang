@@ -88,6 +88,15 @@ static int xl6IrCgenEmitScalarRuntimeInstruction(
                     xl6OutputPrintf(out, "    v%u = xlir_xvalue_type_id(v%u);\n",
                         (unsigned int)instruction->result,
                         (unsigned int)module->operands[instruction->firstOperand]);
+                } else if (instruction->runtimeOp == XL6_IR_RUNTIME_STATIC_BYTES_VIEW) {
+                    if (!xl6IrStaticBytesViewInstructionCompatible(module, instruction))
+                        return xl6IrCgenRuntimeEmitDiag(diags, module, instruction->origin,
+                            "XLIR C emitter static byte view ABI is unresolved");
+                    unsigned result = instruction->result;
+                    xl6OutputPrintf(out, "    { static const unsigned char static_bytes_%u[] = ", result);
+                    xl6IrCgenEmitImmediateByteInitializer(out, instruction->immediateData, instruction->immediateSize);
+                    xl6OutputPrintf(out, ";\n      v%u = (xbytesview){static_bytes_%u, %zu}; }\n",
+                        result, result, instruction->immediateSize);
                 } else if (instruction->runtimeOp == XL6_IR_RUNTIME_STATIC_STRING_VIEW ||
                            instruction->runtimeOp == XL6_IR_RUNTIME_PATH_JOIN_LITERAL) {
                     unsigned result = (unsigned)instruction->result;

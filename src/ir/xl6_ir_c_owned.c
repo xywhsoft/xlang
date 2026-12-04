@@ -228,8 +228,10 @@ int xl6IrCOwnedInstructionCompatible(const XL6_IrModule* module,const XL6_IrInst
         int index=ins->runtimeOp==XL6_IR_RUNTIME_CSTRING_AT || ins->runtimeOp==XL6_IR_RUNTIME_CBYTES_AT;
         const XL6_IrInstruction* key=index && ins->operandCount==2 ?
             xl6IrValueDefinition(module,module->operands[ins->firstOperand+1],NULL) : NULL;
-        return !ins->targetSymbol && xl6IrTypeIsCOwned(source) && source->kind==XL6_IR_TYPE_BUILTIN &&
-            source->cAbi==(binary ? XL6_IR_C_ABI_C_BYTES : XL6_IR_C_ABI_C_STRING) &&
+        return !ins->targetSymbol &&
+            ((binary && source->kind==XL6_IR_TYPE_STATIC_BYTES_VIEW) ||
+             (source->kind==XL6_IR_TYPE_BUILTIN && xl6IrTypeIsCOwned(source) &&
+              source->cAbi==(binary ? XL6_IR_C_ABI_C_BYTES : XL6_IR_C_ABI_C_STRING))) &&
             ins->operandCount==(index ? 2u : 1u) &&
             (!index || (key && xl6IrTypeGet(&module->types,key->type)->cAbi==XL6_IR_C_ABI_I64)) &&
             result->cAbi==(index && !binary ? XL6_IR_C_ABI_CHAR_U32 : XL6_IR_C_ABI_I64);

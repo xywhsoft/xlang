@@ -125,6 +125,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "static_bytes_view"
+        Source = "test\cases\stdlib_static_bytes_view_trim.xl"
+        Required = @("XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CODEC_HEX")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("static const unsigned char static_bytes_", "xl6CodecHexBytesSpanV1(", "xlir_Sha256_digest_span(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6CryptoSha256BytesV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "process_exec"
         Source = "test\cases\xlir_process_exec_bridge.xl"
         Required = @("XRT_MODULE_PROCESS_RUN")

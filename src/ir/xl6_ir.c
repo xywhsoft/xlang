@@ -2035,6 +2035,7 @@ int xl6IrTypeFinalizeTypeValueId(XL6_IrTypePool* pool, XL6_IrType* type)
          type->kind == XL6_IR_TYPE_VALUE_ITERATOR ||
          type->kind == XL6_IR_TYPE_NATIVE_SEQUENCE_READ ||
          type->kind == XL6_IR_TYPE_LOCAL_WRITER || type->kind == XL6_IR_TYPE_LOCAL_READER ||
+         type->kind == XL6_IR_TYPE_STATIC_BYTES_VIEW ||
          xl6IrLocalOwnerIsLeaf(type->kind) ||
          type->kind == XL6_IR_TYPE_C_FUNCTION_POINTER ||
          type->kind == XL6_IR_TYPE_STORAGE_REF ||
@@ -26022,7 +26023,7 @@ static int xl6IrVerifyTypePool(const XL6_IrTypePool* pool, size_t* invalidIndex)
         const char* expectedResultName;
         size_t j;
          if ( type->kind < XL6_IR_TYPE_BUILTIN ||
-              type->kind > XL6_IR_TYPE_LOCAL_BUFFER ||
+              type->kind > XL6_IR_TYPE_STATIC_BYTES_VIEW ||
                type->collectionAbi < XL6_IR_COLLECTION_NONE ||
                type->collectionAbi > XL6_IR_COLLECTION_DICT ||
                type->persistenceValueAbi < XL6_IR_PERSISTENCE_VALUE_NONE ||
@@ -26031,7 +26032,7 @@ static int xl6IrVerifyTypePool(const XL6_IrTypePool* pool, size_t* invalidIndex)
                type->runtimeResourceAbi < XL6_IR_RUNTIME_RESOURCE_NONE ||
               type->runtimeResourceAbi > XL6_IR_RUNTIME_RESOURCE_NATIVE_SEQUENCE ||
               type->cAbi < XL6_IR_C_ABI_UNSUPPORTED ||
-             type->cAbi > XL6_IR_C_ABI_LOCAL_BUFFER_PTR ||
+             type->cAbi > XL6_IR_C_ABI_STATIC_BYTES_VIEW ||
              type->ownershipAbi < XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
              type->ownershipAbi > XL6_IR_OWNERSHIP_ABI_MANAGED ||
              type->callableErasureAbi < XL6_IR_CALLABLE_ERASURE_INVALID ||
@@ -26331,6 +26332,12 @@ static int xl6IrVerifyTypePool(const XL6_IrTypePool* pool, size_t* invalidIndex)
                 type->abiId || type->nominalSymbol || type->typeValueId || type->paramCount ||
                 type->returnCount || strcmp(type->name, name)) return 0;
         }
+        if ((type->kind == XL6_IR_TYPE_STATIC_BYTES_VIEW || type->cAbi == XL6_IR_C_ABI_STATIC_BYTES_VIEW) &&
+            (type->kind != XL6_IR_TYPE_STATIC_BYTES_VIEW || type->cAbi != XL6_IR_C_ABI_STATIC_BYTES_VIEW ||
+             type->ownershipAbi != XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
+             type->nullAbi != XL6_IR_NULL_ABI_NONE || type->sourceTypeId || type->abiId ||
+             type->nominalSymbol || type->typeValueId || type->paramCount || type->returnCount ||
+             strcmp(type->name, "static-bytes-view"))) return 0;
         if (type->kind == XL6_IR_TYPE_NATIVE_SEQUENCE_READ || type->cAbi == XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR ||
             type->cAbi == XL6_IR_C_ABI_TEXT_PIECES_READ_PTR) {
             if (type->kind != XL6_IR_TYPE_NATIVE_SEQUENCE_READ || type->ownershipAbi != XL6_IR_OWNERSHIP_ABI_MANAGED ||
@@ -45039,6 +45046,10 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
                              sourceType->cAbi != XL6_IR_C_ABI_RUNTIME_XVALUE_PTR )
                             return xl6IrDiag(diags, NULL,
                                 "XLIR runtime type query has no exact borrowed xvalue and TypeId result ABI");
+                    } else if (instruction->runtimeOp == XL6_IR_RUNTIME_STATIC_BYTES_VIEW) {
+                        if (!xl6IrStaticBytesViewInstructionCompatible(module, instruction))
+                            return xl6IrDiag(diags, instructionOrigin,
+                                "XLIR static byte view has no exact literal payload");
                     } else if (instruction->runtimeOp == XL6_IR_RUNTIME_STATIC_STRING_VIEW ||
                                instruction->runtimeOp == XL6_IR_RUNTIME_PATH_JOIN_LITERAL) {
                         if (!xl6IrStaticStringViewInstructionCompatible(module, instruction))
@@ -53725,6 +53736,7 @@ case XL6_IR_RUNTIME_XVALUE_INT_MAP_AT_I64_OR_NULL: return "xvalue-int-map-at-i64
     case XL6_IR_RUNTIME_PATH_JOIN_TEXT: return "path-join-text";
     case XL6_IR_RUNTIME_PATH_JOIN_LITERAL: return "path-join-literal";
     case XL6_IR_RUNTIME_STATIC_STRING_VIEW: return "static-string-view";
+    case XL6_IR_RUNTIME_STATIC_BYTES_VIEW: return "static-bytes-view";
     case XL6_IR_RUNTIME_TEXT_JOIN_VIEWS: return "text-join-views";
     case XL6_IR_RUNTIME_TEXT_PIECES_CHECK: return "text-pieces-check";
     case XL6_IR_RUNTIME_TEXT_JOIN_PIECES: return "text-join-pieces";

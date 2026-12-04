@@ -11,6 +11,12 @@ static int xl6IrCgenVerifyRuntimeInstruction(const XL6_IrModule* module,
                         "Local stream operation has no exact native ABI");
                 break;
             }
+            if (instruction->runtimeOp == XL6_IR_RUNTIME_STATIC_BYTES_VIEW) {
+                if (!xl6IrStaticBytesViewInstructionCompatible(module, instruction))
+                    return xl6IrCgenDiag(diags, module, instruction->origin,
+                        "XLIR static byte view has no exact literal");
+                break;
+            }
             if (instruction->runtimeOp == XL6_IR_RUNTIME_STATIC_STRING_VIEW ||
                 instruction->runtimeOp == XL6_IR_RUNTIME_PATH_JOIN_LITERAL) {
                 if (!xl6IrStaticStringViewInstructionCompatible(module, instruction))

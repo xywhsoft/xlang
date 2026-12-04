@@ -24,6 +24,8 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
             needs->needsCallableArrayFrameProducer=1;
     for ( i = 0; i < module->instructionCount; ++i ) {
         if ( !xl6IrCgenInstructionIsReachable(module, i) ) continue;
+        if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_STATIC_BYTES_VIEW)
+            needs->needsStaticBytesView = 1;
         if (xl6IrRuntimeOpIsLocalOwner(module->instructions[i].runtimeOp)) {
             XL6_IrLocalStreamCall call;
             if (!xl6IrLocalStreamInstructionCompatible(module, &module->instructions[i], &call))
