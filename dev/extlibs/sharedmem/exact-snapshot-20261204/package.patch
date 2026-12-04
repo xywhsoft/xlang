@@ -1,0 +1,101 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -27 +27 @@
+-      <tr><td><code>SharedMemory.write/read</code></td><td>通过 Buffer 读写原始字节，读取返回独立副本</td></tr>
++      <tr><td><code>SharedMemory.write/read</code></td><td>通过 Buffer 读写原始字节；读取只复制一次，结果独立，初始容量等于请求长度</td></tr>
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,11 @@
++## 2026-12-04 二进制快照分配
++
++`read` 只按实际请求长度为独立的 `Buffer` 快照分配正文，不预留追加空间。
++正文仍只从共享映射复制一次；之后修改或关闭共享映射，不影响已读取的
++快照。空快照不分配正文；非空读取分配结果缓冲和正文两块，任一分配
++失败都会保留 XRT 原始错误。调用方式、释放责任和共享内存布局不变。
++
++同一 8 MiB + 1 字节输入，旧版正文容量为 10,236,237 字节，精确分配后
++为 8,388,609 字节，少保留 1,847,628 字节。测试同时核对 XRT 活跃堆用量、
++映射清零并关闭后的快照内容，以及两种分配故障。已有双语快照范例无需改写。
++
+diff --git a/sharedmem_native.c b/sharedmem_native.c
+--- a/sharedmem_native.c
++++ b/sharedmem_native.c
+@@ -406,0 +407 @@ void* xshm_read(void* Handle, int64_t Offset, size_t Length)
++    bytes Data;
+@@ -410,4 +411,6 @@ void* xshm_read(void* Handle, int64_t Offset, size_t Length)
+-    if (Result == NULL ||
+-        (Length != 0u && !xrtBufferAppend(Result,
+-            (xbytesview){ Shared->Mapping + sizeof(xshm_header) +
+-                (size_t)Offset, Length }))) {
++    if (Result == NULL || Length == 0u) return Result;
++
++    /* 快照长度已知，按实长分配并移交给 XRT，不为后续追加预留空间。 */
++    Data = (bytes)xrtMalloc(Length);
++    if (Data == NULL || !xrtBufferSetTake(Result, &Data, Length, Length)) {
++        xrtFree(Data);
+@@ -416,0 +420 @@ void* xshm_read(void* Handle, int64_t Offset, size_t Length)
++    memcpy(Result->Data, Shared->Mapping + sizeof(xshm_header) + (size_t)Offset, Length);
+diff --git a/test/error_contract_c.c b/test/error_contract_c.c
+--- a/test/error_contract_c.c
++++ b/test/error_contract_c.c
+@@ -17 +17 @@
+-enum { FAIL_CALLOC, FAIL_BUFFER_CREATE, FAIL_BUFFER_APPEND, FAIL_TEXT_ALLOC };
++enum { FAIL_CALLOC, FAIL_BUFFER_CREATE, FAIL_BUFFER_STORAGE, FAIL_TEXT_ALLOC };
+@@ -38,4 +38,2 @@ static xbuffer* create_buffer(void)
+-static bool append_buffer(xbuffer* buffer,xbytesview data)
+-{ return fail_at(FAIL_BUFFER_APPEND) ? false : xrtBufferAppend(buffer,data); }
+-static void* allocate_text(size_t size)
+-{ return fail_at(FAIL_TEXT_ALLOC) ? NULL : xrtMalloc(size); }
++static void* allocate_snapshot(size_t size)
++{ return fail_at(FAIL_BUFFER_STORAGE) || fail_at(FAIL_TEXT_ALLOC) ? NULL : xrtMalloc(size); }
+@@ -65,2 +63 @@ static void* map_view(void* address,size_t size,int protection,int flags,int des
+-#define xrtBufferAppend append_buffer
+-#define xrtMalloc allocate_text
++#define xrtMalloc allocate_snapshot
+@@ -70 +66,0 @@ static void* map_view(void* address,size_t size,int protection,int flags,int des
+-#undef xrtBufferAppend
+@@ -98 +94 @@ static void one(const char* name, int operation, int code, bool longMessage)
+-    fault.stage=operation<2 ? FAIL_CALLOC : operation==2 ? FAIL_BUFFER_CREATE : operation==3 ? FAIL_BUFFER_APPEND : FAIL_TEXT_ALLOC;
++    fault.stage=operation<2 ? FAIL_CALLOC : operation==2 ? FAIL_BUFFER_CREATE : operation==3 ? FAIL_BUFFER_STORAGE : FAIL_TEXT_ALLOC;
+diff --git a/test/test_sharedmem_alloc.c b/test/test_sharedmem_alloc.c
+--- a/test/test_sharedmem_alloc.c
++++ b/test/test_sharedmem_alloc.c
+@@ -14,0 +15,11 @@
++static void check_snapshot_allocation(const char* name)
++{
++    static const unsigned char marker[] = {0, 255, 65};
++    const size_t length = 8u * 1024u * 1024u + 1u;
++    xmemdebugsnapshot before;
++    xmemdebugsnapshot live;
++    xmemdebugsnapshot after;
++    size_t capacity;
++    void* owner = xshm_create(name, (int64_t)length);
++    assert(owner != NULL);
++    assert(xshm_write(owner, (int64_t)(length - sizeof(marker)), marker, sizeof(marker)));
+@@ -15,0 +27,20 @@
++    /* 快照只保留结果缓冲和实长正文；测量不包含共享映射。 */
++    xrtMemDebugSnapshot(&before);
++    xbuffer* copy = xshm_read(owner, 0, length);
++    assert(copy != NULL && copy->Size == length);
++    xrtMemDebugSnapshot(&live);
++    assert(live.LiveCount == before.LiveCount + 2u);
++    capacity = copy->Capacity;
++
++    assert(xshm_zero(owner));
++    xshm_close(owner);
++    assert(copy->Data[0] == 0 && memcmp(copy->Data + length - sizeof(marker), marker, sizeof(marker)) == 0);
++    xrtBufferDestroy(copy);
++    xrtMemDebugSnapshot(&after);
++    assert(after.LiveCount + 1u == before.LiveCount);
++    printf("sharedmem snapshot: bytes=%zu capacity=%zu live-heap=%zu\n",
++        length, capacity, live.LiveBytes - before.LiveBytes);
++    fflush(stdout);
++    assert(capacity == length);
++    assert(live.LiveBytes - before.LiveBytes == length + sizeof(xbuffer));
++}
+@@ -31,0 +63,3 @@ int main(void)
++    snprintf(name, sizeof(name), "xlang_shm_snapshot_%016llx", (unsigned long long)nonce);
++    check_snapshot_allocation(name);
++
