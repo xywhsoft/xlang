@@ -8472,7 +8472,6 @@ typedef struct XL6_IrLocalStreamCall {
     XL6_IrTypeKind ownerKind;
     XL6_IrLocalRegexRead regexRead;
     XL6_IrLocalRegexUse regexUse;
-    XL6_IrNodeId localTimeArgument;
     size_t omittedArgumentPlusOne;
     XL6_IrNodeId ownerArgument;
     XL6_IrTypeKind ownerArgumentKind;

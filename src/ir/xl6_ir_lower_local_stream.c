@@ -81,14 +81,11 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
         if (!operands[parameter] || (temporary && !xl6IrLowerProtectEvaluationStorage(ctx, binding->expression,
                 temporary, operands[parameter], 0, 0))) return 0;
     }
-    if (call->localTimeArgument) {
-        operands[count] = xl6IrLowerNode(ctx, call->localTimeArgument);
-        if (!operands[count]) return 0;
-    }
     XL6_IrValueId forwarded[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const XL6_IrValueId* arguments = operands;
     if (omitPattern || ((call->spanArgument || call->binaryOutput || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
-        op == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE || op == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS) &&
+        op == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE || op == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS ||
+        (xl6IrRuntimeOpIsLocalOwnerCreate(op) && !omit)) &&
         call->native->parameterCount != count)) {
         size_t next = 0;
         size_t output = 0;

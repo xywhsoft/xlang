@@ -1,0 +1,20 @@
+auto input = io.stdin()
+assert not input.canSeek() and not input.canSize()
+assert input.readExact(0) == b""
+input.close()
+assert input.closed()
+assert io.stdin().readExact(0) == b""
+
+auto output = io.stdout()
+output.writeAll(b"standard")
+output.close()
+assert output.closed()
+io.stdout().writeAll("-output")
+
+io.stderr().writeAll("standard-error")
+auto sink = io.discardWriter()
+assert sink.write(b"\0\xffB", 2) == 2
+sink.writeAll(b"Z")
+assert sink.tell() == 3
+sink.close()
+assert io.discardWriter().write(b"abc") == 3
