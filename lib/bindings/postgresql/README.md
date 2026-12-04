@@ -79,6 +79,22 @@ TLS 状态与属性。`sslHandle()`、`sslStruct()` 和 `gssContext()` 返回借
 和认证使用情况。`setErrorVerbosity()` 和 `setErrorContextVisibility()` 返回上一个设置，
 `verboseErrorMessage()` 单独格式化已有结果的诊断。
 
+## 构造和修改结果
+
+`postgresql.makeEmptyResult()` 创建独立的结果，`Connection.makeEmptyResult()` 还继承
+连接的通知钩子和事件登记。用 `ResultAttribute` 指定名称、来源表和列、格式、类型、
+长度及修饰值。`setAttributes()` 只在结果尚无列时设置列定义。libpq 可能在分配失败后
+留下部分定义，此时返回 `false`，结果保留相关输入名称的存储直至关闭。
+
+`setCell()` 和 `setCellBytes()` 写入现有的行或在行尾追加一行。新行的其他列初始为
+SQL NULL。值传入 `null` 表示 SQL NULL，也可写入空文本、空字节串或含 NUL 的二进制值。
+libpq 将值复制到结果内，非法行列和原生分配失败返回 `false`。文本接口接受 UTF-8。
+有连接事件时，可在填充结果后用同一连接调用 `fireResultCreateEvents()`。
+
+`allocateMemory()` 返回结果持有的原生存储。调用方可在结果打开期间使用该指针，
+`close()` 会释放存储。零大小只保留上游的指针返回语义，没有可写字节。`insertedOid()`
+和 `insertedOidText()` 提供 libpq 的数值及旧文本查询。旧文本查询遵循 libpq 的线程限制。
+
 ## 构建与范例
 
 `tools/stage_postgresql_extlib.py` 接收同一次构建的 libpq 动态库、开发头文件及许可文件。使用 `--dependency` 提供目标环境需要的额外动态库。生成后，将包根加入 `XLANG_PACKAGE_PATH`，并用 `XLANG_PG_CONNINFO` 提供测试数据库连接串。
@@ -97,3 +113,5 @@ Linux 使用 `release/linux_x64/xl`。在本地测试实例中运行，预期输
 验证超过 4 GiB 的偏移，并验证文件往返、连接选项和转义。
 `examples/notices.xl` 演示服务端通知与结果事件。`test/observer_lifetime_native.c`
 使用匹配的 libpq 头和库测试拒绝注册、并行登记不同原生过程，以及连接释放后通知钩子的存活期。
+`examples/result_construction.xl` 演示离线构造结果。`test/result_construction_native.c`
+验证描述符布局、长度边界和分配失败处理。

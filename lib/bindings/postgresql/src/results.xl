@@ -1,0 +1,36 @@
+extern "xl_pg_set_result_attrs" @header("pg_observers.h") @no_raise @c_array_group(1,1,7,"int",8) @c_array_record(1,"xl_pg_result_attribute") @c_array_field(1,"name",0,"c_string") @c_array_field(1,"table_id",1,"value") @c_array_field(1,"column_id",2,"value") @c_array_field(1,"format",3,"value") @c_array_field(1,"type_id",4,"value") @c_array_field(1,"type_length",5,"value") @c_array_field(1,"type_modifier",6,"value") func _applyResultAttributes(point result, array<string?> names, array<c_uint> tableIds, array<c_int> columnIds, array<c_int> formats, array<c_uint> typeIds, array<c_int> lengths, array<c_int> modifiers, int count) as c_int
+extern "xl_pg_set_result_cell" @header("pg_observers.h") @no_raise @c_span(3,"const char*","size_t") func _setResultBytes(point result, c_int row, c_int column, bytes value, c_int present) as c_int
+extern "xl_pg_set_result_cell" @header("pg_observers.h") @no_raise @c_span(3,"const char*","size_t") func _setResultText(point result, c_int row, c_int column, string value, c_int present) as c_int
+extern "PQresultAlloc" @no_raise func _resultAlloc(point result, c_size size) as point
+extern "PQoidValue" @no_raise func _oidValue(point result) as c_uint
+extern "PQoidStatus" @no_raise @c_result("cstring") func _oidStatus(point result) as string
+
+export class ResultAttribute
+    string? name
+    c_uint tableId
+    c_int columnId
+    c_int format
+    c_uint typeId
+    c_int typeLength
+    c_int typeModifier
+
+    create(string? name, c_uint typeId, c_int format=TEXT_FORMAT, c_int typeLength=-1, c_int typeModifier=-1, c_uint tableId=INVALID_OID, c_int columnId=0)
+        self.name = name
+        self.tableId = tableId
+        self.columnId = columnId
+        self.format = format
+        self.typeId = typeId
+        self.typeLength = typeLength
+        self.typeModifier = typeModifier
+    end
+end
+
+func _newEmptyResult(point connection, c_int status) as QueryResult?
+    auto created, result, pin = _makeEmptyResult(connection, status)
+    if created == 0 then return null end
+    return QueryResult.adopt(result, pin)
+end
+
+export func makeEmptyResult(c_int status=c_int(TUPLES_OK)) as QueryResult?
+    return _newEmptyResult(null, status)
+end

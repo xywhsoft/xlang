@@ -261,9 +261,7 @@ export class Connection
     end
 
     func makeEmptyResult(c_int status) as QueryResult?
-        auto created, result, pin = _makeEmptyResult(self.checkedHandle(), status)
-        if created == 0 then return null end
-        return QueryResult.adopt(result, pin)
+        return _newEmptyResult(self.checkedHandle(), status)
     end
 
     func fireResultCreateEvents(QueryResult result) as bool

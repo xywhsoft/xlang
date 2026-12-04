@@ -1,6 +1,7 @@
 #include "pg_observers.h"
 
 #include <libpq-events.h>
+#include <limits.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
@@ -411,6 +412,52 @@ int xl_pg_copy_result(void *source, void *source_pin, int flags, void **result, 
 void xl_pg_release_observer_pin(void *pin)
 {
     release_state(pin);
+}
+
+int xl_pg_set_result_attrs(void *result, const xl_pg_result_attribute *attributes, int count)
+{
+    if (!result || PQnfields(result) > 0)
+        return 0;
+    if (!attributes || count <= 0)
+        return PQsetResultAttrs(result, count, NULL);
+
+    if ((size_t)count > SIZE_MAX / sizeof(PGresAttDesc))
+        return 0;
+    PGresAttDesc *native = malloc((size_t)count * sizeof(*native));
+    if (!native)
+        return 0;
+    for (int i = 0; i < count; ++i) {
+        const xl_pg_result_attribute *attribute = attributes + i;
+        native[i] = (PGresAttDesc){
+            .name = (char *)attribute->name,
+            .tableid = attribute->table_id,
+            .columnid = attribute->column_id,
+            .format = attribute->format,
+            .typid = attribute->type_id,
+            .typlen = attribute->type_length,
+            .atttypmod = attribute->type_modifier,
+        };
+    }
+    int status = PQsetResultAttrs(result, count, native);
+    free(native);
+    if (status)
+        return 1;
+    return PQnfields(result) > 0 ? -1 : 0;
+}
+
+int xl_pg_set_result_cell(void *result, int row, int column,
+                          const char *value, size_t length, int present)
+{
+    if (length > INT_MAX || (length && !value) || xl_pg_callback_active(NULL, result))
+        return 0;
+    /* A notice processor only receives text. Pin the result for either notice hook. */
+    const callback_frame frame = {active_callback, NULL, result, NULL};
+    active_callback = &frame;
+    int status = PQsetvalue(result, row, column,
+                            present ? (char *)(value ? value : "") : NULL,
+                            present ? (int)length : -1);
+    active_callback = frame.previous;
+    return status;
 }
 
 xstrview xl_pg_ssl_name(void *names, size_t index)

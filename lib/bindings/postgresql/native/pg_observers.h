@@ -43,6 +43,21 @@ XL_PG_API int xl_pg_fire_result_create(void *connection, void *result);
 XL_PG_API int xl_pg_make_empty_result(void *connection, int status, void **result, void **pin);
 XL_PG_API int xl_pg_copy_result(void *source, void *source_pin, int flags, void **result, void **pin);
 XL_PG_API void xl_pg_release_observer_pin(void *pin);
+
+typedef struct xl_pg_result_attribute {
+    const char *name;
+    unsigned int table_id;
+    int column_id;
+    int format;
+    unsigned int type_id;
+    int type_length;
+    int type_modifier;
+} xl_pg_result_attribute;
+
+/* On -1, keep name storage alive until the partially initialized result is cleared. */
+XL_PG_API int xl_pg_set_result_attrs(void *result, const xl_pg_result_attribute *attributes, int count);
+XL_PG_API int xl_pg_set_result_cell(void *result, int row, int column,
+                                    const char *value, size_t length, int present);
 XL_PG_API xstrview xl_pg_ssl_name(void *names, size_t index);
 XL_PG_API int xl_pg_register_native_event(void *connection, void *procedure, const char *name, void *passthrough);
 XL_PG_API void *xl_pg_native_connection_event_data(void *connection, void *procedure);

@@ -1,0 +1,110 @@
+import postgresql
+
+func checkRows()
+    auto result = postgresql.makeEmptyResult()
+    if result == null then throw RuntimeError "Expected standalone PostgreSQL result" end
+    assert result.status() == postgresql.TUPLES_OK and result.rowCount() == 0
+    assert result.setAttributes([]) and result.columnCount() == 0
+    bool rejectedName = false
+    try
+        result.setAttributes([postgresql.ResultAttribute("invalid\x00name", 25)])
+    catch error
+        rejectedName = true
+    end
+    assert rejectedName and result.columnCount() == 0
+    assert result.setAttributes([
+        postgresql.ResultAttribute("名称", 1043, postgresql.TEXT_FORMAT, -1, 32, 4026531857, 7),
+        postgresql.ResultAttribute("binary", 17, postgresql.BINARY_FORMAT),
+        postgresql.ResultAttribute(null, 23, postgresql.BINARY_FORMAT, 4, -1, 17, 2)
+    ])
+    assert result.columnCount() == 3 and not result.binaryTuples()
+    assert result.columnName(0) == "名称" and result.columnName(2) == ""
+    assert result.columnType(0) == 1043 and result.columnTable(0) == 4026531857
+    assert result.columnTableField(0) == 7 and result.columnSize(0) == -1 and result.columnModifier(0) == 32
+    assert result.columnFormat(1) == postgresql.BINARY_FORMAT and result.columnSize(2) == 4
+    assert not result.setAttributes([postgresql.ResultAttribute("replacement", 25)])
+    assert result.columnName(0) == "名称"
+
+    assert not result.setCell(1, 0, "gap") and result.rowCount() == 0
+    assert not result.setCell(0, 3, "column out of range") and result.rowCount() == 0
+    assert result.setCellBytes(0, 1, b"A\x00\xff") and result.rowCount() == 1
+    assert result.cell(0, 0) == null and result.cellBytes(0, 2) == null
+    assert (result.cellBytes(0, 1) ?? b"") == b"A\x00\xff"
+    assert result.setCell(0, 0, "文本") and (result.cell(0, 0) ?? "") == "文本"
+    assert result.setCell(0, 0, "") and result.cell(0, 0) != null
+    assert result.setCellBytes(0, 1, b"") and result.cellBytes(0, 1) != null
+    assert result.setCellBytes(0, 1, null) and result.cellBytes(0, 1) == null
+    assert result.setCell(1, 0, null) and result.rowCount() == 2 and result.cell(1, 0) == null
+
+    c_size memory = result.memorySize()
+    assert result.allocateMemory(c_size(8192)) != null and result.memorySize() >= memory + c_size(8192)
+    assert result.allocateMemory(c_size(0)) != null
+    assert result.insertedOid() == postgresql.INVALID_OID and result.insertedOidText() == ""
+    auto copied = result.copy()
+    if copied == null then throw RuntimeError "Expected PostgreSQL result copy" end
+    result.close()
+    assert copied.rowCount() == 2 and copied.columnName(0) == "名称" and (copied.cell(0, 0) ?? "<null>") == ""
+    bool closed = false
+    try
+        result.allocateMemory(c_size(1))
+    catch error
+        closed = true
+    end
+    assert closed
+    copied.close()
+end
+
+class MutationNotice
+    postgresql.QueryResult? result
+    bool blocked
+    int count
+end
+
+func checkCallbackMutation(string options)
+    auto db = postgresql.connect(options)
+    bool created = false
+    assert db.registerEvents("constructed results", func(postgresql.EventView event) as bool
+        if event.kind() == postgresql.PGEVT_RESULTCREATE then
+            created = event.resultStatus() == postgresql.TUPLES_OK
+        end
+        return true
+    end)
+    auto result = db.makeEmptyResult(c_int(postgresql.TUPLES_OK))
+    if result == null then throw RuntimeError "Expected PostgreSQL result with connection" end
+    assert result.setAttributes([postgresql.ResultAttribute("value", 25)])
+    assert result.setCell(0, 0, "retained after connection close")
+    assert not created and db.fireResultCreateEvents(result) and created
+    result.close()
+
+    auto notice = MutationNotice()
+    assert db.setNoticeProcessor(func(string message)
+        notice.count += 1
+        auto active = notice.result
+        if active != null then
+            try
+                active.close()
+            catch error
+                notice.blocked = true
+            end
+        end
+    end)
+    auto guarded = db.makeEmptyResult(c_int(postgresql.TUPLES_OK))
+    if guarded == null then throw RuntimeError "Expected PostgreSQL result with notice handler" end
+    notice.result = guarded
+    assert guarded.setAttributes([postgresql.ResultAttribute("value", 25)])
+    assert guarded.setCell(0, 0, "retained after connection close")
+    db.close()
+    assert not guarded.setCell(2, 0, "gap") and notice.blocked and notice.count == 1
+    assert (guarded.cell(0, 0) ?? "") == "retained after connection close"
+    notice.result = null
+    guarded.close()
+end
+
+func main(...) as int
+    checkRows()
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    checkCallbackMutation(options)
+    println("PostgreSQL result construction ok")
+    return 0
+end
