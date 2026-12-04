@@ -1,0 +1,127 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "semver",
+  "sourceBase": "9b7680ddc83a82e97c3354f7b7f47e98fdbe2b26",
+  "status": "G",
+  "scope": "platform release layout, package tests and documentation only; production, API, ABI and ownership unchanged",
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxDisposition": "verified source candidate, not installed",
+  "oldWindows": {
+    "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/semver.windows.original.json",
+    "bytes": 607,
+    "sha256": "98e320432e3638d7a1e85e6da3934d78b02be3bd23d69e3198c520d216116333"
+  },
+  "oldLinux": {
+    "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/semver.linux.original.json",
+    "bytes": 1119,
+    "sha256": "d63ac1e65c4d8d496e4902a1c0bd23c2cfa154ee5fa83ffbb3c74955f3bb91b6"
+  },
+  "windows": {
+    "checks": 60,
+    "aot": 14,
+    "prototypes": 9,
+    "report": {
+      "path": "F:\\xlang-validation\\semver-sysinfo-layout-20261204\\gate\\build\\test\\semver_guard_1648b91580c342b5b69371b9cb28c06c.json",
+      "bytes": 463392,
+      "sha256": "ffd385a1acd109159439b1781c8bee09702ffa64ce01646d9b2f2c1b7971d6cb"
+    }
+  },
+  "linux": {
+    "aot": 14,
+    "prototypes": 9,
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/semver.linux.report.txt",
+      "bytes": 7,
+      "sha256": "19eaf43821a7660ec323a87c8457bf74823beb296c39f5e01aa8a683aa50f061"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/semver.linux.inputs.sha256",
+      "bytes": 275291,
+      "sha256": "cd585de54edb4b6916f377579ed30de1119ecd8d1f7cc05d3aa9762de224e02e"
+    },
+    "output": {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/semver.linux.final.log",
+      "bytes": 572,
+      "sha256": "430dc5dadcd025c134637b163480efa10994c9a0e18c96059844ac6cc9b6c51c"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\semver\\platform-layout-20261204\\package.patch",
+    "bytes": 23281,
+    "sha256": "c1f71e3059e97b1b5d0bbc3ba59bdb111bd9b414cce9d789ae260589c60c5d9b"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/semver-platform-source-a19dccba.zip",
+    "bytes": 51645,
+    "sha256": "bd3cfd5495e0be92248d65d6d35d490497312751eb32d8ac31bbd295b0cd6ebe"
+  },
+  "website": {
+    "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/site-a19dccba/extlibs/semver.html",
+    "bytes": 8339,
+    "sha256": "ae43f0c7f3f93799e0bff01807ff599b7432f1beb525dad91d8fb6857fc6e428"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/semver-installed-basic.xl.out",
+      "bytes": 193,
+      "sha256": "82dfff658b6b8c831b8c57504069239d446aeb9adf6791931913b6c03f44bda9"
+    },
+    {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/semver-installed-semver_c.c.out",
+      "bytes": 206,
+      "sha256": "22d1d70ec2ae25f3c314077b03f5a8a9a65e5b35973d0f20943e62f53a252cdf"
+    },
+    {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/semver-installed-ranges.xl.out",
+      "bytes": 150,
+      "sha256": "4f3295cc86e4fc549b82326779e159b93fa1b65d10c81ff1a5a5ca7918813ca5"
+    },
+    {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/semver-installed-ranges_c.c.out",
+      "bytes": 157,
+      "sha256": "d6de811c8849da17e42aa22044ac3848aac047dc6ae53f8995fb41b650f25ac2"
+    },
+    {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/semver-installed-artifact_versions.xl.out",
+      "bytes": 123,
+      "sha256": "6875c55101a215b8b68f85b847ff5af42f7e0b897e7a70f30eeeb1b0bd5e6d3a"
+    },
+    {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/semver-installed-artifact_versions_c.c.out",
+      "bytes": 128,
+      "sha256": "e89b3dea24e4f0cbab3d4c7dae96af8afa9439997cb96b43e0462e11e5f5e1cc"
+    },
+    {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/semver-installed-semver.xl.out",
+      "bytes": 408,
+      "sha256": "89be94bf050b517289121be3879b18a9ca20b0bec50d14d12137c7c8153c6ee4"
+    }
+  ],
+  "independentNodeSemver": {
+    "version": "7.8.5",
+    "compared": 738115,
+    "skipped": 404,
+    "mismatches": 0,
+    "report": {
+      "path": "F:\\xlang-validation\\semver-sysinfo-layout-20261204\\gate\\build\\test\\semver_oracle_076fce8992cd40c08cd055b59f71f056.json",
+      "bytes": 14842,
+      "sha256": "febf049af8e7b6d20b8b717b06720f6bd4b51f41e4a94386da33aad524da878b"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/semver-sysinfo-layout-20261204/semver-7.8.5.tgz",
+      "bytes": 29399,
+      "sha256": "d85045d4300d7d57c891336b95df532e73f34c22ffcd222452b6d08b9d127d5d"
+    }
+  }
+}
