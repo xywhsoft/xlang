@@ -30,7 +30,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 3 | `xpop3` | `xmail` | 从旧组合包迁移 POP3 |
 | 3 | `xsmtp` | `xmail` | 从旧组合包迁移 SMTP |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
-| 4 | `xmqtt` | | 线协议、属性、双版本报文编解码、连接协商与内存会话已建立 50 个入口的源码候选。传输、持久化、静态归档以及旧 `mqtt` 迁移继续验收 |
+| 4 | `xmqtt` | | 线协议、属性、双版本报文编解码、连接协商、内存会话与快照已建立 55 个入口的源码候选。传输、持久化日志、静态归档以及旧 `mqtt` 迁移继续验收 |
 | 4 | `xredis` | | 核对并替换旧 `redis` |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
@@ -61,6 +61,8 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 `xmqtt_negotiation` 增加连接协商、正常拒绝和发包限制检查。成功或拒绝时发布新结果，错误时保留旧结果。结果可在 CONNECT、CONNACK 和属性表关闭后继续使用。测试覆盖空与缺失文本、原生拒绝原因、不同版本的会话规则及诊断分配失败。Windows 和 Linux 从同一归档通过八组测试及九个示例的 JIT 与独立 AOT。复用协商对象时，基准覆盖的两种协商和发包尺寸检查均无额外堆分配，热路径中位数为手写 C 的 2.48–6.33 倍。创建、协商并关闭的全流程每次额外分配三次。 [协商候选回执](../dev/release-materials/provenance/xrt-xmqtt-negotiation-source-candidate-20261205.json)
 
 `xmqtt_session` 接入 23 个原生入口，支持固定和服务端分配的客户端 ID、QoS 1/2、连接中断后重放、到期和保留报文引用。成功操作才替换调用方的报文槽位。发送确认使用保留的原生帧令牌，拒绝过期或重复使用的令牌。Windows 和 Linux 从同一源码归档通过十组测试和十一个示例的 JIT 与独立 AOT，共享消费者完成独立加载、调用和清退。相对同版本手写 C，复用会话的入站 QoS 2、中途保存协商结果的连接流程、出站 QoS 1 均无额外堆分配，耗时中位数分别为 19.73–36.27、3.22–9.68、2.64–4.01 倍。创建至关闭的完整流程为 3.08–6.06 倍，每次 5 次分配，原生 C 为 1 次。静态归档验收受当前编译器的受管模块归档能力限制。 [会话候选回执](../dev/release-materials/provenance/xrt-xmqtt-session-source-candidate-20261205.json)
+
+`xmqtt_session_image` 接入快照配置、测量、写入和两种恢复方式，共 5 个原生入口。MQTT 3.1.1 和 5 的快照在 Windows、Linux 的 C 和 xlang 之间逐字节相同，双向恢复验证了报文重放、入站标识符和版本差异。双端从同一归档通过十二组测试和十三个示例的 JIT 与独立 AOT，以及独立共享消费者的加载、调用和清退。149 字节快照的测量和写入均无额外堆分配，耗时中位数分别约为 C 的 4.16–8.78 倍和 1.00–1.09 倍。复用恢复报告时每次恢复增加 3 次分配，含创建报告时增加 6 次。接入时复核远端 `a118a9da` 与本地 `cfe2efdc` 均与锁定版本的 MQTT 源码和发布头一致。 [会话快照候选回执](../dev/release-materials/provenance/xrt-xmqtt-session-image-candidate-20261205.json)
 
 ## 验收
 

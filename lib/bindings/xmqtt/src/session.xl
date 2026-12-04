@@ -111,6 +111,8 @@ export extern "XL6XmqttSession*" class Session @header("xlang_xmqtt_session.h") 
     extern "xl6XmqttSessionReceiveAbort" @no_raise func receiveAbort(c_ushort identifier) as c_int
     extern "xl6XmqttSessionReceiveRelease" @no_raise @c_output(2) func receiveRelease(c_ushort identifier) as SessionRelease
     extern "xl6XmqttSessionReceiveComplete" @no_raise func receiveComplete(c_ushort identifier) as c_int
+    extern "xl6XmqttSessionMeasureImage" @header("xlang_xmqtt_session_image.h") @no_raise @c_ref(0) @c_bytes_view(1) @c_outputs(-1,3) func measureImage(SessionImageConfig config, bytes binding) as (c_int,c_size)
+    extern "xl6XmqttSessionWriteImage" @header("xlang_xmqtt_session_image.h") @no_raise @c_ref(0) @c_bytes_view(1) @c_span(2,"void*","size_t") @c_outputs(-1,5) func writeImageInto(SessionImageConfig config, bytes binding, Buffer output) as (c_int,c_size)
     extern "xl6XmqttSessionInfo" @no_raise @c_output(1,1) func info() as SessionInfo
     extern "xl6XmqttSessionClientId" @no_raise @c_result("bytes_view") func copyClientId() as bytes?
     extern "xl6XmqttSessionRaiseError" @no_raise @c_result("bool_status") func raiseError()

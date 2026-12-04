@@ -1,11 +1,4 @@
-#include "xlang_xmqtt_session.h"
-
-struct XL6XmqttSession {
-    xmqttsession* native;
-    xatomic32 busy;
-    xerror* error;
-    bool failed, closing;
-};
+#include "xmqtt_session_internal.h"
 
 struct XL6XmqttSessionSlot {
     xatomic32 busy;
@@ -61,14 +54,14 @@ int xl6XmqttSessionDefaults(XL6XmqttSessionConfig* output)
     return 1;
 }
 
-static XL6XmqttSession* allocateSession(void)
+XL6XmqttSession* xl6XmqttSessionAllocate(void)
 {
     XL6XmqttSession* value = xrtCalloc(1, sizeof(*value));
     if (value) xrtAtomic32Init(&value->busy, 0);
     return value;
 }
 
-static xmqttsessionconfig nativeConfig(const XL6XmqttSessionConfig* config, xbytesview clientId)
+xmqttsessionconfig xl6XmqttSessionNativeConfig(const XL6XmqttSessionConfig* config, xbytesview clientId)
 {
     return (xmqttsessionconfig){config->Size, config->Version, {(cstr)clientId.Data, clientId.Size},
         config->Codec, config->MaxOutgoing, config->MaxIncoming, config->MaxBytes};
@@ -76,9 +69,9 @@ static xmqttsessionconfig nativeConfig(const XL6XmqttSessionConfig* config, xbyt
 
 int xl6XmqttSessionCreate(const XL6XmqttSessionConfig* config, xbytesview clientId, XL6XmqttSession** output)
 {
-    XL6XmqttSession* value = allocateSession();
+    XL6XmqttSession* value = xl6XmqttSessionAllocate();
     if (!value) return -1;
-    xmqttsessionconfig prepared = nativeConfig(config, clientId);
+    xmqttsessionconfig prepared = xl6XmqttSessionNativeConfig(config, clientId);
     if (!xmqttSessionCreate(&prepared, &value->native)) {
         xrtFree(value);
         return -1;
@@ -89,9 +82,9 @@ int xl6XmqttSessionCreate(const XL6XmqttSessionConfig* config, xbytesview client
 
 int xl6XmqttSessionCreateUnassigned(const XL6XmqttSessionConfig* config, size_t maxClientIdBytes, XL6XmqttSession** output)
 {
-    XL6XmqttSession* value = allocateSession();
+    XL6XmqttSession* value = xl6XmqttSessionAllocate();
     if (!value) return -1;
-    xmqttsessionconfig prepared = nativeConfig(config, (xbytesview){0});
+    xmqttsessionconfig prepared = xl6XmqttSessionNativeConfig(config, (xbytesview){0});
     if (!xmqttSessionCreateUnassigned(&prepared, maxClientIdBytes, &value->native)) {
         xrtFree(value);
         return -1;
@@ -349,6 +342,23 @@ int xl6XmqttSessionReceiveComplete(XL6XmqttSession* value, uint16 identifier)
     xerror* previous;
     if (!begin(value, &previous)) return XMQTT_SESSION_STATE_ERROR;
     return finish(value, previous, xmqttSessionReceiveComplete(value->native, identifier));
+}
+
+int xl6XmqttSessionMeasureImage(XL6XmqttSession* value, const XL6XmqttSessionImageConfig* config, xbytesview binding, size_t* bytes)
+{
+    xerror* previous;
+    if (!begin(value, &previous)) return XMQTT_SESSION_STATE_ERROR;
+    xmqttsessionimageconfig prepared = xl6XmqttSessionImageNativeConfig(config, binding);
+    return finish(value, previous, xmqttSessionImageSize(value->native, &prepared, bytes));
+}
+
+int xl6XmqttSessionWriteImage(XL6XmqttSession* value, const XL6XmqttSessionImageConfig* config, xbytesview binding,
+    void* buffer, size_t capacity, size_t* bytes)
+{
+    xerror* previous;
+    if (!begin(value, &previous)) return XMQTT_SESSION_STATE_ERROR;
+    xmqttsessionimageconfig prepared = xl6XmqttSessionImageNativeConfig(config, binding);
+    return finish(value, previous, xmqttSessionImageWrite(value->native, &prepared, buffer, capacity, bytes));
 }
 
 void xl6XmqttSessionSlotRollback(XL6XmqttSessionSlot* slot)

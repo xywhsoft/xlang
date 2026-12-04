@@ -1,0 +1,117 @@
+import xmqtt
+
+func openConnection(xmqtt.Session session, c_uint version, bool resumed, c_double now)
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto reply = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto properties = xmqtt.Properties.open(c_size(1))
+    request.start(xmqtt.XMQTT_PACKET_CONNECT)
+    reply.start(xmqtt.XMQTT_PACKET_CONNACK)
+    reply.setHeader(c_uchar(0), c_ushort(0), c_uchar(0), resumed)
+    xmqtt.ConnectOptions options
+    options.CleanStart = false
+    request.setConnect(options, b"image-client")
+    if version == xmqtt.XMQTT_VERSION_5 then
+        properties.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+        assert(session.open(request, reply, now, null, properties) == xmqtt.XMQTT_SESSION_DONE)
+    else
+        assert(session.open(request, reply, now) == xmqtt.XMQTT_SESSION_DONE)
+    end
+    properties.close()
+    reply.close()
+    request.close()
+end
+
+func writeFixture(xmqtt.SessionConfig config, string path)
+    auto session = xmqtt.Session.withClientId(config, b"image-client")
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto ack = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto frame = xmqtt.SessionSlot.open()
+    openConnection(session, config.Version, false, c_double(1))
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    packet.setPublish(b"image/topic", b"x\0z")
+    packet.setHeader(c_uchar(2), c_ushort(7))
+    assert(session.publishInto(packet) == xmqtt.XMQTT_SESSION_DONE)
+    assert(session.nextInto(frame) == xmqtt.XMQTT_SESSION_DONE and session.sent(frame) == xmqtt.XMQTT_SESSION_DONE)
+    packet.setHeader(c_uchar(4), c_ushort(8))
+    assert(session.publishInto(packet) == xmqtt.XMQTT_SESSION_DONE)
+    assert(session.nextInto(frame) == xmqtt.XMQTT_SESSION_DONE and session.sent(frame) == xmqtt.XMQTT_SESSION_DONE)
+    ack.start(xmqtt.XMQTT_PACKET_PUBREC)
+    c_uchar reason = c_uchar(0)
+    if config.Version == xmqtt.XMQTT_VERSION_5 then reason = c_uchar(16) end
+    ack.setHeader(c_uchar(0), c_ushort(8), reason)
+    assert(session.acknowledge(ack) == xmqtt.XMQTT_SESSION_DONE)
+    packet.setHeader(c_uchar(2), c_ushort(9))
+    assert(session.publishInto(packet) == xmqtt.XMQTT_SESSION_DONE)
+    for id in range(17,20)
+        assert(session.receivePrepare(c_ushort(id)) == xmqtt.XMQTT_SESSION_DONE)
+        if id != 19 then assert(session.receiveCommit(c_ushort(id)) == xmqtt.XMQTT_SESSION_DONE) end
+    end
+    assert(session.receiveRelease(c_ushort(18)).Reason == 0)
+    assert(session.endConnection(c_double(10.25)) == xmqtt.XMQTT_SESSION_DONE)
+    auto image = xmqtt.SessionImageRestore.defaults()
+    image.MonotonicTime = c_double(11)
+    image.WallMilliseconds = uint64(1000000)
+    auto status, size = session.measureImage(image, b"b\0p")
+    assert(status == xmqtt.XMQTT_SESSION_DONE)
+    Buffer output = Buffer(int(size))
+    assert(output.resize(int(size)))
+    auto written, actual = session.writeImageInto(image, b"b\0p", output)
+    assert(written == xmqtt.XMQTT_SESSION_DONE and actual == size)
+    assert(file.writeBytes(path, output.toBytes()))
+    session.close()
+    frame.close()
+    ack.close()
+    packet.close()
+end
+
+func readFixture(xmqtt.SessionConfig config, string path)
+    auto restore = xmqtt.SessionImageRestore.open()
+    auto image = xmqtt.SessionImageRestore.defaults()
+    image.MonotonicTime = c_double(5)
+    image.WallMilliseconds = uint64(1001500)
+    auto session = restore.restore(config, b"image-client", image, b"b\0p", file.readBytes(path))
+    assert(session != null and restore.status() == xmqtt.XMQTT_SESSION_DONE)
+    if session != null then
+        auto before = session.info()
+        assert(not before.Connected and before.ActiveOutgoing == 3 and before.Incoming == 2 and before.Prepared == 0)
+        openConnection(session, config.Version, true, c_double(5))
+        auto frame = xmqtt.SessionSlot.open()
+        auto ack = xmqtt.Packet.open(c_size(0), c_size(0))
+        assert(session.nextInto(frame) == xmqtt.XMQTT_SESSION_DONE)
+        assert(frame.frameInfo().Type == xmqtt.XMQTT_PACKET_PUBREL and frame.frameInfo().Identifier == 8)
+        assert(session.sent(frame) == xmqtt.XMQTT_SESSION_DONE)
+        ack.start(xmqtt.XMQTT_PACKET_PUBCOMP)
+        ack.setHeader(c_uchar(0), c_ushort(8))
+        assert(session.acknowledge(ack) == xmqtt.XMQTT_SESSION_DONE)
+        assert(session.nextInto(frame) == xmqtt.XMQTT_SESSION_DONE)
+        assert(frame.frameInfo().Identifier == 7 and frame.copyPrefix() == b"\x3a")
+        assert(frame.copyPayload() == b"x\0z" and session.sent(frame) == xmqtt.XMQTT_SESSION_DONE)
+        assert(session.nextInto(frame) == xmqtt.XMQTT_SESSION_DONE)
+        assert(frame.frameInfo().Identifier == 9 and frame.copyPrefix() == b"\x32")
+        assert(session.receivePrepare(c_ushort(17)) == xmqtt.XMQTT_SESSION_DUPLICATE)
+        assert(session.receivePrepare(c_ushort(18)) == xmqtt.XMQTT_SESSION_DUPLICATE)
+        assert(session.receivePrepare(c_ushort(19)) == xmqtt.XMQTT_SESSION_DONE)
+        assert(session.endConnection(c_double(6)) == xmqtt.XMQTT_SESSION_DONE)
+        session.close()
+        frame.close()
+        ack.close()
+    end
+    restore.close()
+end
+
+func main(...) as int
+    assert(arg.length == 4)
+    auto config = xmqtt.Session.defaults()
+    if arg[3] != "5" then config.Version = xmqtt.XMQTT_VERSION_311 end
+    config.MaxOutgoing = c_size(8)
+    config.MaxIncoming = c_size(8)
+    config.MaxBytes = c_size(1048576)
+    if arg[1] == "--write" then
+        writeFixture(config, arg[2] as string)
+    else
+        assert(arg[1] == "--read")
+        readFixture(config, arg[2] as string)
+    end
+    println("xmqtt session image portable fixture passed")
+    return 0
+end

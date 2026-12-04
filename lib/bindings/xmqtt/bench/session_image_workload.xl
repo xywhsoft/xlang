@@ -1,0 +1,135 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+extern "xmqttImageBenchInit" @header("session_image_reference.h") @no_raise func nativeInit() as bool
+extern "xmqttImageBenchClose" @header("session_image_reference.h") @no_raise func nativeClose()
+extern "xmqttImageBenchSize" @header("session_image_reference.h") @no_raise func nativeSize(c_int count, c_size size) as int64
+extern "xmqttImageBenchWrite" @header("session_image_reference.h") @no_raise func nativeWrite(c_int count, c_size size) as int64
+extern "xmqttImageBenchRestore" @header("session_image_reference.h") @no_raise @c_bytes_view(1) func nativeRestore(c_int count, bytes image) as int64
+
+func restoreOne(xmqtt.SessionImageRestore restore, xmqtt.SessionConfig settings, bytes clientId,
+    xmqtt.SessionImageConfig image, bytes binding, bytes snapshot) as bool
+    auto value = restore.restore(settings, clientId, image, binding, snapshot)
+    if value == null then return false end
+    bool ok = restore.status() == xmqtt.XMQTT_SESSION_DONE and value.info().ActiveOutgoing == 2
+    value.close()
+    return ok
+end
+
+func run(c_int workload, c_int mode, c_int count, xmqtt.Session session, xmqtt.SessionConfig settings,
+    bytes clientId, xmqtt.SessionImageConfig image, bytes binding, xmqtt.SessionImageRestore restore,
+    c_size size, Buffer output, bytes snapshot) as int64
+    if mode == 0 then
+        if workload == 0 then return nativeSize(count, size) end
+        if workload == 1 then return nativeWrite(count, size) end
+        return nativeRestore(count, snapshot)
+    end
+    int64 passed = 0
+    if workload == 0 then
+        for ignored in range(int(count))
+            auto status, needed = session.measureImage(image, binding)
+            if status != xmqtt.XMQTT_SESSION_DONE or needed != size then break end
+            passed += 1
+        end
+    elseif workload == 1 then
+        for ignored in range(int(count))
+            auto status, written = session.writeImageInto(image, binding, output)
+            if status != xmqtt.XMQTT_SESSION_DONE or written != size then break end
+            passed += 1
+        end
+    elseif workload == 2 then
+        for ignored in range(int(count))
+            if not restoreOne(restore, settings, clientId, image, binding, snapshot) then break end
+            passed += 1
+        end
+    else
+        for ignored in range(int(count))
+            auto reader = xmqtt.SessionImageRestore.open()
+            bool ok = restoreOne(reader, settings, clientId, image, binding, snapshot)
+            reader.close()
+            if not ok then break end
+            passed += 1
+        end
+    end
+    return passed
+end
+
+func sample(c_int workload, c_int mode, c_int count, xmqtt.Session session, xmqtt.SessionConfig settings,
+    bytes clientId, xmqtt.SessionImageConfig image, bytes binding, xmqtt.SessionImageRestore restore,
+    c_size size, Buffer output, bytes snapshot, int trial)
+    uint64 start = ticks()
+    int64 result = run(workload, mode, count, session, settings, clientId, image, binding, restore, size, output, snapshot)
+    uint64 elapsed = ticks() - start
+    assert(result == count)
+    println("sample", workload, mode, trial, count, elapsed, frequency(), result)
+end
+
+func main(...) as int
+    assert(arg.length == 3)
+    c_int firstMode = c_int(int(arg[1]))
+    c_int workload = c_int(int(arg[2]))
+    assert((firstMode == 0 or firstMode == 1) and workload >= 0 and workload < 4)
+    assert(nativeInit())
+    auto settings = xmqtt.Session.defaults()
+    bytes clientId = b"demo"
+    bytes binding = b"service/slot"
+    auto session = xmqtt.Session.withClientId(settings, clientId)
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto reply = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto props = xmqtt.Properties.open(c_size(1))
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto restore = xmqtt.SessionImageRestore.open()
+    request.start(xmqtt.XMQTT_PACKET_CONNECT)
+    reply.start(xmqtt.XMQTT_PACKET_CONNACK)
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    xmqtt.ConnectOptions options
+    options.CleanStart = false
+    request.setConnect(options, clientId)
+    props.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(12))
+    assert(session.open(request, reply, c_double(1), null, props) == xmqtt.XMQTT_SESSION_DONE)
+    packet.setHeader(c_uchar(2))
+    packet.setPublish(b"topic", b"payload")
+    assert(session.publishInto(packet) == xmqtt.XMQTT_SESSION_DONE)
+    assert(session.publishInto(packet) == xmqtt.XMQTT_SESSION_DONE)
+    assert(session.receivePrepare(c_ushort(17)) == xmqtt.XMQTT_SESSION_DONE)
+    assert(session.receiveCommit(c_ushort(17)) == xmqtt.XMQTT_SESSION_DONE)
+    assert(session.endConnection(c_double(2)) == xmqtt.XMQTT_SESSION_DONE)
+    auto image = xmqtt.SessionImageRestore.defaults()
+    image.MonotonicTime = c_double(2)
+    image.WallMilliseconds = uint64(1000)
+    // Header and CRC, binding/identity, two packet records, one committed incoming id.
+    c_size size = c_size(68 + 12 + 4 + 2 * (12 + 19) + 3)
+    Buffer output = Buffer(int(size))
+    assert(output.resize(int(size)))
+    bytes snapshot = b""
+    if workload >= 2 then
+        auto written, emitted = session.writeImageInto(image, binding, output)
+        assert(written == xmqtt.XMQTT_SESSION_DONE and emitted == size)
+        snapshot = output.toBytes()
+    end
+    sample(workload, firstMode, c_int(1), session, settings, clientId, image, binding, restore, size, output, snapshot, -1)
+    sample(workload, c_int(1 - firstMode), c_int(1), session, settings, clientId, image, binding, restore, size, output, snapshot, -1)
+    c_int count = workload < 2 ? c_int(5000) : c_int(1000)
+    for trial in range(7)
+        c_int first = c_int((trial + firstMode) % 2)
+        sample(workload, first, count, session, settings, clientId, image, binding, restore, size, output, snapshot, trial)
+        sample(workload, c_int(1 - first), count, session, settings, clientId, image, binding, restore, size, output, snapshot, trial)
+    end
+    for mode in range(2)
+        startCounts()
+        int64 result = run(workload, c_int(mode), c_int(128), session, settings, clientId, image, binding, restore, size, output, snapshot)
+        printCounts(workload, c_int(mode), c_int(128))
+        assert(result == 128)
+    end
+    restore.close()
+    session.close()
+    request.close()
+    reply.close()
+    props.close()
+    packet.close()
+    nativeClose()
+    return 0
+end

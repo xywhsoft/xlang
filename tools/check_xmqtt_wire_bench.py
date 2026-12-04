@@ -17,9 +17,10 @@ PROPERTIES = ("read_reusing_table", "measure", "write", "open_read_close")
 CODECS = ("read311", "read5", "measure5", "write311", "write5", "open_read5_close")
 NEGOTIATION = ("negotiate_decoded", "negotiate_property_overrides", "outbound_size_check", "open_negotiate_close")
 SESSION = ("incoming_qos2", "publish_qos1", "open_capture_end", "create_open_capture_end_close")
+IMAGE = ("image_size", "image_write", "image_restore_and_close", "create_reader_restore_and_close")
 
 
-def bench(xl, out, timeout, properties=False, codecs=False, negotiation=False, session=False):
+def bench(xl, out, timeout, properties=False, codecs=False, negotiation=False, session=False, image=False):
     baseline = json.loads(BASELINE.read_bytes())
     package = xl.parent / "extlibs/xmqtt"
     header = package / "vendor/xmqtt.h"
@@ -29,7 +30,11 @@ def bench(xl, out, timeout, properties=False, codecs=False, negotiation=False, s
     env.pop("XLANG_PACKAGE_PATH", None)
     run_command = partial(run, timeout=timeout)
     source = PACKAGE / "bench"
-    if session:
+    if image:
+        sources = [source / "session_image_workload.xl", source / "reference.c", source / "session_image_reference.c"]
+        workloads = IMAGE
+        group_sizes = (5000, 5000, 1000, 1000)
+    elif session:
         sources = [source / "session_workload.xl", source / "reference.c", source / "session_reference.c"]
         workloads = SESSION
         group_sizes = (5000, 5000, 5000, 1000)
@@ -65,6 +70,8 @@ def bench(xl, out, timeout, properties=False, codecs=False, negotiation=False, s
         required.update((package / "native/negotiation.c", source / "negotiation_reference.c"))
     if session:
         required.update((package / "native/negotiation.c", package / "native/session.c", source / "session_reference.c"))
+    if image:
+        required.update((package / "native/session.c", package / "native/session_image.c", source / "session_image_reference.c"))
     if not inputs["complete"] or inputs.get("XLANG_PACKAGE_PATH") or required - paths:
         raise ValueError("the benchmark did not use the audited xmqtt package and C reference")
     report = {"upstreamRevision": baseline["revision"], "compilerSha256": sha256(xl),
@@ -91,6 +98,7 @@ def main():
     group.add_argument("--codecs", action="store_true", help="measure both MQTT packet codecs")
     group.add_argument("--negotiation", action="store_true", help="measure negotiation and outbound constraint checks")
     group.add_argument("--session", action="store_true", help="measure connection lifecycle and QoS state changes")
+    group.add_argument("--image", action="store_true", help="measure writing and restoring session checkpoints")
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
     if args.timeout <= 0:
@@ -98,7 +106,7 @@ def main():
     try:
         out = args.out.resolve()
         result = bench(args.xl.resolve(), out, args.timeout, properties=args.properties,
-                       codecs=args.codecs, negotiation=args.negotiation, session=args.session)
+                       codecs=args.codecs, negotiation=args.negotiation, session=args.session, image=args.image)
         report = out / "summary.json"
         report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(report)

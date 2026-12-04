@@ -1,0 +1,26 @@
+import xmqtt
+
+auto settings = xmqtt.Session.defaults()
+auto session = xmqtt.Session.withClientId(settings, b"sensor")
+auto image = xmqtt.SessionImageRestore.defaults()
+// 使用可信 UTC 毫秒保存退出时刻，绑定须标识同一代理、主体和存储槽。
+image.WallMilliseconds = uint64(1000)
+bytes binding = b"broker/sensor/session-1"
+auto measured, size = session.measureImage(image, binding)
+assert(measured == xmqtt.XMQTT_SESSION_DONE)
+Buffer buffer = Buffer(int(size))
+assert(buffer.resize(int(size)))
+auto written, actual = session.writeImageInto(image, binding, buffer)
+assert(written == xmqtt.XMQTT_SESSION_DONE and actual == size)
+assert(buffer.toBytes()[0] == 88)
+session.close()
+
+// 使用同一绑定恢复。此示例仍把快照留在内存，便于反复运行。
+auto restore = xmqtt.SessionImageRestore.open()
+auto recovered = restore.restore(settings, b"sensor", image, binding, buffer.toBytes())
+assert(recovered != null and restore.status() == xmqtt.XMQTT_SESSION_DONE)
+if recovered != null then
+    println(codec.hexEncode(recovered.copyClientId() ?? b""), recovered.info().Connected)
+    recovered.close()
+end
+restore.close()

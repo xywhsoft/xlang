@@ -1,0 +1,62 @@
+import xmqtt
+
+auto settings = xmqtt.Session.defaults()
+auto connected = xmqtt.Session.withClientId(settings, b"sensor")
+auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+auto reply = xmqtt.Packet.open(c_size(0), c_size(0))
+auto expiry = xmqtt.Properties.open(c_size(1))
+auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+auto frame = xmqtt.SessionSlot.open()
+request.start(xmqtt.XMQTT_PACKET_CONNECT)
+reply.start(xmqtt.XMQTT_PACKET_CONNACK)
+xmqtt.ConnectOptions options
+options.CleanStart = false
+request.setConnect(options, b"sensor")
+expiry.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(20))
+assert(connected.open(request, reply, c_double(1), null, expiry) == xmqtt.XMQTT_SESSION_DONE)
+packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+packet.setHeader(c_uchar(2), c_ushort(7))
+packet.setPublish(b"sensors/temperature", b"21")
+assert(connected.publishInto(packet) == xmqtt.XMQTT_SESSION_DONE)
+assert(connected.nextInto(frame) == xmqtt.XMQTT_SESSION_DONE)
+assert(connected.sent(frame) == xmqtt.XMQTT_SESSION_DONE)
+// 报文已完整写出，但中途断线，尚未收到 PUBACK。
+assert(connected.endConnection(c_double(2)) == xmqtt.XMQTT_SESSION_DONE)
+auto image = xmqtt.SessionImageRestore.defaults()
+image.MonotonicTime = c_double(2)
+image.WallMilliseconds = uint64(1000)
+bytes binding = b"broker/sensor/primary"
+auto measured, size = connected.measureImage(image, binding)
+assert(measured == xmqtt.XMQTT_SESSION_DONE)
+Buffer buffer = Buffer(int(size))
+assert(buffer.resize(int(size)))
+auto written, actual = connected.writeImageInto(image, binding, buffer)
+assert(written == xmqtt.XMQTT_SESSION_DONE and actual == size)
+connected.close()
+
+// 重启后使用新的单调时钟起点，并扣除 2 秒的实际停机时间。
+image.MonotonicTime = c_double(0)
+image.WallMilliseconds = uint64(3000)
+auto restore = xmqtt.SessionImageRestore.open()
+auto recovered = restore.restore(settings, b"sensor", image, binding, buffer.toBytes())
+assert(recovered != null and restore.status() == xmqtt.XMQTT_SESSION_DONE)
+if recovered != null then
+    assert(recovered.info().ActiveOutgoing == 1)
+    // 模拟已经完成身份校验、且确认原会话仍在的 CONNACK。
+    reply.setHeader(c_uchar(0), c_ushort(0), c_uchar(0), true)
+    assert(recovered.open(request, reply, c_double(0), null, expiry) == xmqtt.XMQTT_SESSION_DONE)
+    assert(recovered.nextInto(frame) == xmqtt.XMQTT_SESSION_DONE)
+    println(frame.frameInfo().Identifier, codec.hexEncode(frame.copyPrefix()))
+    assert(recovered.sent(frame) == xmqtt.XMQTT_SESSION_DONE)
+    packet.start(xmqtt.XMQTT_PACKET_PUBACK)
+    packet.setHeader(c_uchar(0), c_ushort(7))
+    assert(recovered.acknowledge(packet) == xmqtt.XMQTT_SESSION_DONE)
+    assert(recovered.endConnection(c_double(1)) == xmqtt.XMQTT_SESSION_DONE)
+    recovered.close()
+end
+restore.close()
+frame.close()
+packet.close()
+request.close()
+reply.close()
+expiry.close()

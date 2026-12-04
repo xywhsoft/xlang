@@ -1,0 +1,103 @@
+import xmqtt
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func sweepRestore(xmqtt.SessionImageRestore restore, xmqtt.SessionConfig settings, xmqtt.SessionImageConfig image,
+    bytes binding, bytes snapshot, bytes clientId, bool assigned)
+    for budget in range(64)
+        bool rejected = false
+        bool injected = false
+        xmqtt.Session? value = null
+        assert(failAfter(uint64(budget)))
+        try
+            if assigned then
+                value = restore.restoreAssigned(settings, image, binding, snapshot)
+            else
+                value = restore.restore(settings, clientId, image, binding, snapshot)
+            end
+            rejected = value == null
+            if rejected then assert(restore.status() == xmqtt.XMQTT_SESSION_ERROR) end
+        catch Error
+            rejected = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        assert(rejected == injected)
+        if value != null then
+            assert(not rejected and budget > 0 and restore.status() == xmqtt.XMQTT_SESSION_DONE)
+            assert((value.copyClientId() ?? b"") == clientId and value.info().ActiveOutgoing == 2)
+            value.close()
+            return
+        end
+    end
+    throw RuntimeError "MQTT image native and managed restore allocation sweep did not complete"
+end
+
+func checkImage()
+    bytes identity = b"demo"
+    bytes binding = b"service/slot"
+    bytes malformed = b"XMQSIMG"
+    auto settings = xmqtt.Session.defaults()
+    auto image = xmqtt.SessionImageRestore.defaults()
+    auto restore = xmqtt.SessionImageRestore.open()
+    auto session = xmqtt.Session.withClientId(settings, identity)
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto reply = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto expiry = xmqtt.Properties.open(c_size(1))
+    auto publish = xmqtt.Packet.open(c_size(0), c_size(0))
+    request.start(xmqtt.XMQTT_PACKET_CONNECT)
+    reply.start(xmqtt.XMQTT_PACKET_CONNACK)
+    publish.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    publish.setHeader(c_uchar(2))
+    publish.setPublish(b"topic", b"payload")
+    xmqtt.ConnectOptions options
+    options.CleanStart = false
+    request.setConnect(options, identity)
+    expiry.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(12))
+    assert(session.open(request, reply, c_double(1), null, expiry) == xmqtt.XMQTT_SESSION_DONE)
+    assert(session.publishInto(publish) == xmqtt.XMQTT_SESSION_DONE)
+    assert(session.publishInto(publish) == xmqtt.XMQTT_SESSION_DONE)
+    assert(session.endConnection(c_double(2)) == xmqtt.XMQTT_SESSION_DONE)
+    image.MonotonicTime = c_double(2)
+    image.WallMilliseconds = uint64(100)
+    auto status, size = session.measureImage(image, binding)
+    assert(status == xmqtt.XMQTT_SESSION_DONE)
+    Buffer output = Buffer(int(size))
+    assert(output.resize(int(size)))
+    bool injected = false
+    assert(failAfter(uint64(0)))
+    try
+        auto measured, needed = session.measureImage(image, binding)
+        auto written, actual = session.writeImageInto(image, binding, output)
+        assert(measured == xmqtt.XMQTT_SESSION_DONE and written == xmqtt.XMQTT_SESSION_DONE)
+        assert(needed == size and actual == size)
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(not injected)
+    bytes snapshot = output.toBytes()
+    sweepRestore(restore, settings, image, binding, snapshot, identity, false)
+    sweepRestore(restore, settings, image, binding, snapshot, identity, true)
+    assert(restore.restore(settings, identity, image, binding, malformed) == null)
+    assert(restore.status() == xmqtt.XMQTT_SESSION_PROTOCOL_ERROR)
+    bool diagnostic = false
+    try
+        restore.raiseError()
+    catch Error error
+        diagnostic = error.domain == "xrt.mqtt.image"
+    end
+    assert(diagnostic and session.info().ActiveOutgoing == 2)
+    restore.close()
+    session.close()
+    expiry.close()
+    publish.close()
+    request.close()
+    reply.close()
+end
+
+checkImage()
+println("xmqtt session image allocation checks passed")

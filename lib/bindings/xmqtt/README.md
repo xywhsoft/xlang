@@ -17,6 +17,8 @@ release/win_x64/xl.exe run lib/bindings/xmqtt/examples/check_negotiated_publish.
 release/win_x64/xl.exe run lib/bindings/xmqtt/examples/read_connection_refusal.xl
 release/win_x64/xl.exe run lib/bindings/xmqtt/examples/send_a_qos1_publish.xl
 release/win_x64/xl.exe run lib/bindings/xmqtt/examples/resume_after_partial_send.xl
+release/win_x64/xl.exe run lib/bindings/xmqtt/examples/checkpoint_a_disconnected_session.xl
+release/win_x64/xl.exe run lib/bindings/xmqtt/examples/recover_a_persistent_publish.xl
 ```
 
 先从分片固定头计算应收长度，再从粘连的输入中定位首帧，最后向调用方缓冲区写入包含零字节的字段。三个示例分别打印两行 `more` 和 `131`、一行 `2 4 6`、一行 `0002ff00`。Linux 设置同一源码搜索目录并使用 `release/linux_x64/xl`。
@@ -28,6 +30,8 @@ release/win_x64/xl.exe run lib/bindings/xmqtt/examples/resume_after_partial_send
 协商示例依次检查 PUBLISH 的发包限制和读取 CONNACK 拒绝信息。输出分别为三行 `30 1`、`13`、`qos restricted`，以及两行 `156` 和 `other`。
 
 会话示例先构建并确认一条 QoS 1 消息，输出编码后的 `320c0006746f7069637300010078` 及标识符和完成阶段 `1 2`。再模拟发送途中断线，输出两代连接的编号 `1 2`，以及重放前后的首字节 `32 3a`。重放首字节设置了 DUP 位。
+
+快照示例从保存一个断开的会话开始，输出账号对应的客户端 ID 十六进制和连接状态 `73656e736f72 false`。随后恢复一条已经发出、尚未完成确认的消息，输出原标识符和启用 DUP 的首字节 `7 3a`。
 
 ## 接口与数据所有权
 
@@ -95,6 +99,20 @@ release/win_x64/xl.exe run lib/bindings/xmqtt/examples/resume_after_partial_send
 入站 QoS 2 先由调用方校验报文并准备本地交付资源，再用 `receivePrepare` 预留 ID。成功 `receiveCommit` 后才能公开交付和发送 PUBREC。失败准备可调用 `receiveAbort` 回滚。收到 PUBREL 时调用 `receiveRelease` 取得可能的 PUBCOMP 原因，完整发出 PUBCOMP 后调用 `receiveComplete`。应用自行负责传输、重连时钟、持久化和身份校验。
 
 状态值保留原生分类，常规的空、配额限制、重复和拒绝可直接判断。需要抛出最近一次操作的原生诊断时立即调用 `raiseError`。会话修改必须由一个串行的协议所有者驱动。会话与报文信息可在相应受管引用仍有效时从其他线程读取。报文槽位遇到并发占用会报错，可另行保留独立槽位。
+
+## 会话快照
+
+| 上游接口 | xlang 接口 |
+| --- | --- |
+| `xmqttSessionImageConfigInit` | `SessionImageRestore.defaults` |
+| `xmqttSessionImageSize`、`xmqttSessionImageWrite` | `Session.measureImage`、`writeImageInto` 返回状态和字节数 |
+| `xmqttSessionImageRestore`、`xmqttSessionImageRestoreAssigned` | `SessionImageRestore.restore`、`restoreAssigned` 返回独立的可空 `Session` |
+
+`SessionImageConfig` 保存单调秒、可信 UTC 毫秒和快照字节上限。每次调用借用 1 至 1024 字节的绑定值，用于核对代理、身份及存储槽。测量和写入分别获取一致的状态。两者之间如有状态变化，应处理写入的 `LIMIT` 并重新测量。写入直接使用 `Buffer` 的当前长度，失败保持缓冲区原样。在线的被动会话也可生成快照。
+
+快照包含活动的出站 QoS 1/2 报文、已提交的入站 QoS 2 标识符和客户端 ID。恢复时验证 CRC、版本、绑定和身份。用 `restoreAssigned` 显式接收以前由 MQTT 5 服务端分配的 ID。`DONE` 和过期时的 `RESET` 都交付一个离线会话。`LIMIT` 或失败时返回 `null`，可从 `status` 读取原生状态，需要诊断时调用 `raiseError`。离线快照按 UTC 差值扣除停机时间。在线快照的断开时刻未知，恢复后仍需实际代理确认后才能重放。
+
+CRC 用于检测损坏。调用方负责存储防篡改、避免回退、保存应用载荷，以及将协议状态与应用交付原子提交。
 
 ## 当前范围
 

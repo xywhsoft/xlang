@@ -6,11 +6,11 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xmqtt.c", "native/properties.c", "native/packet.c", "native/negotiation.c", "native/session.c"],
-    "xlSources": ["src/wire.xl", "src/properties.xl", "src/packet.xl", "src/negotiation.xl", "src/session.xl"],
+    "cSources": ["native/xmqtt.c", "native/properties.c", "native/packet.c", "native/negotiation.c", "native/session.c", "native/session_image.c"],
+    "xlSources": ["src/wire.xl", "src/properties.xl", "src/packet.xl", "src/negotiation.xl", "src/session.xl", "src/session_image.xl"],
     "includeDirs": ["include"],
     "runtimeSymbols": ["xl6ForeignViewCallBeginV1", "xl6ForeignViewCallEndV1", "xl6ForeignViewCloseV1"],
-    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_UNICODE", "XRT_MODULE_VALUE", "XRT_MODULE_ATOMIC", "XRT_MODULE_MUTEX"]
+    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_UNICODE", "XRT_MODULE_VALUE", "XRT_MODULE_ATOMIC", "XRT_MODULE_MUTEX", "XRT_MODULE_CRC32"]
   },
   "links": [],
   "loadlibs": [],
