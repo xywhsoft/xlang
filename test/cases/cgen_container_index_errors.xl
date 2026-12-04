@@ -14,7 +14,19 @@ assert caught, "typed array out-of-range assignment should raise RangeError"
 
 func readLocalArray(int index) as int
     array<int> values = [2, 5, 7]
-    return values[index]
+    return values[index] + values.length
+end
+
+func readEmptyArray() as int
+    array<int> values = []
+    return values[0]
+end
+
+func readReboundArray() as int
+    array<int> values = [2, 5, 7]
+    int first = values[0]
+    values = [9]
+    return first + values[0]
 end
 
 array<int> sharedValues = [2, 5, 7]
@@ -38,8 +50,9 @@ func readAfterMutation() as int
     return values[changeElement(values)]
 end
 
-assert readLocalArray(-1) == 7
-assert readLocalArray(1) == 5
+assert readLocalArray(-1) == 10
+assert readLocalArray(1) == 8
+assert readReboundArray() == 11
 assert readBeforeReplacement() == 5, "index evaluation must keep the original receiver alive"
 assert readAfterMutation() == 11, "index evaluation must see mutations to the original receiver"
 for index in [3, -4, -9223372036854775807 - 1]
@@ -51,3 +64,10 @@ for index in [3, -4, -9223372036854775807 - 1]
     end
     assert caught, "typed array out-of-range read should raise RangeError"
 end
+caught = false
+try
+    readEmptyArray()
+catch e
+    caught = e.kind == "RangeError"
+end
+assert caught, "reading from an empty typed array should raise RangeError"

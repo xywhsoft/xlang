@@ -461,8 +461,11 @@ static int xl6IrCgenEmitFunction(
     bool shortTextViews=(!options || !options->debugMode) &&
         function->kind==XL6_IR_FUNCTION_USER && !closure;
     bool hasLocalText=shortTextViews && xl6IrCgenPlanUnboxedText(module,function);
-    bool hasPrivateArrays=shortTextViews && xl6IrCgenPlanPrivateI64Arrays(module,function);
-    if (shortTextViews) xl6IrCgenPlanBorrowedArrayReceivers(module,function);
+    size_t stackWords=0;
+    bool hasPrivateArrays=shortTextViews && xl6IrCgenPlanPrivateI64Arrays(module,function,&stackWords);
+    if (shortTextViews && xl6IrCgenPlanBorrowedArrayReceivers(module,function)) {
+        if (xl6IrCgenPlanIndexedStackArrays(module,function,&stackWords)) hasPrivateArrays=true;
+    }
     if (hasPrivateArrays) xl6IrCgenPlanStackCleanupBranches(module,function);
     if (shortTextViews) xl6IrCgenPlanScalarExpressions(module,function);
     XL6_IrLocalForeignPlan localOwner={0};
