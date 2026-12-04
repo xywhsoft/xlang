@@ -1,0 +1,181 @@
+import postgresql
+
+func findOption(array<postgresql.ConnectionOption> options, string keyword) as postgresql.ConnectionOption
+    for option in options
+        if option.keyword == keyword then return option end
+    end
+    throw RuntimeError "Missing PostgreSQL option " + keyword
+end
+
+func checkOptions(string conninfo)
+    auto defaults = postgresql.defaultConnectionOptions()
+    if defaults == null then throw RuntimeError "Unable to read default PostgreSQL connection options" end
+    auto password = findOption(defaults, "password")
+    assert (password.environment ?? "") == "PGPASSWORD" and (password.display ?? "") == "*"
+    assert password.label != null and password.displaySize > 0
+    auto port = findOption(defaults, "port")
+    assert port.compiledDefault != null
+
+    auto decoded, error = postgresql.parseConnectionOptions("application_name='' user='xlang escaped'")
+    if decoded == null then throw RuntimeError "Could not parse PostgreSQL options" end
+    assert error == null
+    auto blank = findOption(decoded, "application_name").value
+    if blank == null then throw RuntimeError "PostgreSQL lost an explicit empty value" end
+    assert blank == "" and findOption(decoded, "host").value == null
+    assert (findOption(decoded, "user").value ?? "") == "xlang escaped"
+    auto invalid, diagnostic = postgresql.parseConnectionOptions("not_a_libpq_option=bad")
+    if diagnostic == null then throw RuntimeError "PostgreSQL did not preserve the parse diagnostic" end
+    assert invalid == null and string.indexOf(diagnostic, "not_a_libpq_option") >= 0
+
+    bool mismatch = false
+    try
+        postgresql.connectParams(["dbname"], [])
+    catch ValueError error
+        mismatch = true
+    end
+    assert mismatch
+
+    array<string> keys = ["dbname", "application_name", "application_name", "application_name", "host"]
+    array<string?> values = [conninfo, "earlier", "xlang option final", "", null]
+    auto db = postgresql.connectParams(keys, values, true)
+    assert db.protocolVersion() == 3 and (db.parameterStatus("client_encoding") ?? "") == "UTF8"
+    assert db.parameterStatus("missing_xlang_runtime_parameter") == null
+    assert (db.parameterStatus("application_name") ?? "") == "xlang option final"
+    auto identity = db.query("SELECT current_database(), session_user")
+    assert identity.ok()
+    assert (db.database() ?? "") == (identity.cell(0, 0) ?? "")
+    assert (db.user() ?? "") == (identity.cell(0, 1) ?? "")
+    assert db.host() != null and db.port() != null and not db.needsPassword()
+    auto live = db.connectionOptions()
+    if live == null then throw RuntimeError "Unable to read live PostgreSQL options" end
+    db.close()
+    assert (findOption(live, "application_name").value ?? "") == "xlang option final"
+
+    auto asyncDb = postgresql.Connection.startParams(keys, values, true)
+    int64 deadline = postgresql.clockMicroseconds() + 10000000
+    c_int pollStatus = postgresql.POLLING_WRITING
+    while pollStatus == postgresql.POLLING_READING or pollStatus == postgresql.POLLING_WRITING
+        assert asyncDb.pollSocket(pollStatus == postgresql.POLLING_READING,
+                                 pollStatus == postgresql.POLLING_WRITING, deadline) > 0
+        pollStatus = asyncDb.connectPoll()
+    end
+    assert pollStatus == postgresql.POLLING_OK, asyncDb.errorMessage()
+    assert (asyncDb.parameterStatus("application_name") ?? "") == "xlang option final"
+    asyncDb.close()
+end
+
+func checkEscaping(postgresql.Connection db)
+    string raw = "O'Brien \\ 🚀"
+    auto literal = db.escapeLiteral(raw)
+    if literal == null then throw RuntimeError db.errorMessage() end
+    assert (db.query("SELECT " + literal).cell(0, 0) ?? "") == raw
+    string name = "alias \"宇🚀"
+    auto identifier = db.escapeIdentifier(name)
+    if identifier == null then throw RuntimeError db.errorMessage() end
+    auto query = db.query("SELECT 1 AS " + identifier)
+    assert query.ok() and query.columnNames[0] == name
+
+    auto status, middle = db.escapeString("O'Brien")
+    if middle == null then throw RuntimeError db.errorMessage() end
+    assert status == 0 and middle == "O''Brien"
+    assert (db.query("SELECT '" + middle + "'").cell(0, 0) ?? "") == "O'Brien"
+    auto emptyStatus, empty = db.escapeString("")
+    if empty == null then throw RuntimeError "Escaping an empty string returned a null value" end
+    assert emptyStatus == 0 and empty == ""
+    assert (postgresql.escapeStringLegacy("x'y") ?? "") == "x''y"
+
+    bytes rawBytes = b"\xFF\0a'\\"
+    auto escaped = db.escapeBytea(rawBytes)
+    if escaped == null then throw RuntimeError db.errorMessage() end
+    auto result = db.query("SELECT '" + escaped + "'::bytea")
+    assert result.ok()
+    assert (postgresql.unescapeBytea(result.cell(0, 0) ?? "") ?? b"") == rawBytes
+    assert (postgresql.unescapeBytea("\\000\\377") ?? b"") == b"\0\xFF"
+    if postgresql.escapeByteaLegacy(rawBytes) == null then throw RuntimeError "Legacy bytea escape failed" end
+    auto emptyUnescaped = postgresql.unescapeBytea("")
+    if emptyUnescaped == null then throw RuntimeError "PostgreSQL lost the empty bytea value" end
+    assert emptyUnescaped == b""
+
+    bool rejected = false
+    try
+        db.escapeLiteral("a\0b")
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+end
+
+func checkFiles(postgresql.Connection db, c_uint reserved)
+    string directory = dir.temp("", "xl-pg-lo-", "")
+    string source = path.join(directory, "input.bin")
+    string target = path.join(directory, "output.bin")
+    bytes raw = b"contents\0\xFF"
+    try
+        assert file.writeBytes(source, raw)
+        auto first = db.importLargeObject(source)
+        assert first != postgresql.INVALID_OID
+        auto second = db.importLargeObject(source, reserved)
+        assert second == reserved
+        assert db.exportLargeObject(first, target) == 1 and file.readBytes(target) == raw
+        assert db.unlinkLargeObject(first) == 1
+        assert db.exportLargeObject(second, target) == 1 and file.readBytes(target) == raw
+        assert db.unlinkLargeObject(second) == 1
+    finally
+        if file.exists(target) then assert file.delete(target) end
+        if file.exists(source) then assert file.delete(source) end
+        assert dir.delete(directory)
+    end
+end
+
+func checkLargeObjects(postgresql.Connection db)
+    assert db.query("BEGIN").ok()
+    c_int retired = -1
+    try
+        auto assigned = db.createLargeObjectLegacy()
+        assert assigned != postgresql.INVALID_OID and db.unlinkLargeObject(assigned) == 1
+        auto oid = db.createLargeObject(assigned)
+        assert oid == assigned
+        auto descriptor = db.openLargeObject(oid, postgresql.INV_READ | postgresql.INV_WRITE)
+        assert descriptor >= 0
+        assert db.writeLargeObject(descriptor, Buffer(b"\xFF\0ab")) == 4
+        assert db.tellLargeObject32(descriptor) == 4
+        assert db.seekLargeObject32(descriptor, -3, postgresql.SEEK_CUR) == 1
+        assert db.truncateLargeObject32(descriptor, c_size(3)) == 0
+        auto readback = Buffer(b"____")
+        assert db.readLargeObject(descriptor, readback) == 2 and readback.toBytes() == b"\0a__"
+        assert db.readLargeObject(descriptor, readback) == 0
+
+        int64 far = 4294967330
+        assert db.seekLargeObject(descriptor, far) == far
+        assert db.writeLargeObject(descriptor, b"\xFE\0") == 2
+        assert db.tellLargeObject(descriptor) == far + 2
+        assert db.seekLargeObject(descriptor, -2, postgresql.SEEK_END) == far
+        assert db.readLargeObject(descriptor, readback) == 2 and readback.toBytes() == b"\xFE\0__"
+        assert db.truncateLargeObject(descriptor, far + 5) == 0
+        assert db.tellLargeObject(descriptor) == far + 2
+        assert db.readLargeObject(descriptor, readback) == 3 and readback.toBytes() == b"\0\0\0_"
+        assert db.seekLargeObject(descriptor, 0, postgresql.SEEK_END) == far + 5
+        assert db.closeLargeObject(descriptor) == 0 and db.unlinkLargeObject(oid) == 1
+        checkFiles(db, assigned)
+        auto forRollback = db.createLargeObject()
+        assert forRollback != postgresql.INVALID_OID
+        retired = db.openLargeObject(forRollback)
+        assert retired >= 0
+    finally
+        assert db.query("ROLLBACK").ok()
+    end
+    assert db.closeLargeObject(retired) == -1
+    assert db.query("SELECT 1").ok()
+end
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    checkOptions(options)
+    auto db = postgresql.connect(options)
+    checkEscaping(db)
+    checkLargeObjects(db)
+    db.close()
+    println("PostgreSQL large objects and options ok")
+    return 0
+end

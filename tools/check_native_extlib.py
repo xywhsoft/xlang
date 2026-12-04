@@ -111,7 +111,10 @@ def main():
     if args.name == 'postgresql' and 'test/execution.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/prepared_copy.xl': 'PostgreSQL prepared and COPY example ok',
                  'test/execution.xl': 'PostgreSQL extended execution ok'}
-        public_headers = sorted((package / 'include').glob('*.h'))
+        public_headers = sorted((package / 'include').rglob('*.h'))
+        if 'test/objects_options.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/large_object.xl': 'PostgreSQL large object example ok',
+                          'test/objects_options.xl': 'PostgreSQL large objects and options ok'})
     if args.name == 'freetype' and 'test/face.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/face.xl': 'FreeType face example ok',
                  'test/face.xl': 'FreeType face API ok'}

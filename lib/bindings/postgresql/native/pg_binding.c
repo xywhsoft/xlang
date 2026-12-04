@@ -119,10 +119,14 @@ int xl_pg_send_prepare(void *connection, const char *name, const char *sql, cons
     return PQsendPrepare(connection, name, sql, count, types);
 }
 
+static xstrview string_view(const char *text)
+{
+    return (xstrview){text, text ? strlen(text) : 0};
+}
+
 xstrview xl_pg_diagnostic(void *result, int field)
 {
-    const char *text = PQresultErrorField(result, field);
-    return (xstrview){text, text ? strlen(text) : 0};
+    return string_view(PQresultErrorField(result, field));
 }
 
 xbytesview xl_pg_cell(void *result, int row, int column)
@@ -166,4 +170,138 @@ const char *xl_pg_notify_payload(void *notification)
 int xl_pg_notify_pid(void *notification)
 {
     return ((const PGnotify *)notification)->be_pid;
+}
+
+static int terminated_options(const char *const *keywords, const char *const *values, int count)
+{
+    return count > 0 && keywords && values && !keywords[count - 1] && !values[count - 1];
+}
+
+void *xl_pg_connect_params(const char *const *keywords, const char *const *values, int count, int expand_dbname)
+{
+    if (!terminated_options(keywords, values, count))
+        return NULL;
+    return PQconnectdbParams(keywords, values, expand_dbname);
+}
+
+void *xl_pg_connect_start_params(const char *const *keywords, const char *const *values, int count, int expand_dbname)
+{
+    if (!terminated_options(keywords, values, count))
+        return NULL;
+    return PQconnectStartParams(keywords, values, expand_dbname);
+}
+
+int xl_pg_parse_conninfo(const char *text, void **list, void **error)
+{
+    char *message = NULL;
+    *list = PQconninfoParse(text, &message);
+    *error = message;
+    return *list ? 0 : -1;
+}
+
+void *xl_pg_option_next(void *option)
+{
+    return (PQconninfoOption *)option + 1;
+}
+
+xstrview xl_pg_option_keyword(void *option)
+{
+    return string_view(((const PQconninfoOption *)option)->keyword);
+}
+
+xstrview xl_pg_option_environment(void *option)
+{
+    return string_view(((const PQconninfoOption *)option)->envvar);
+}
+
+xstrview xl_pg_option_compiled(void *option)
+{
+    return string_view(((const PQconninfoOption *)option)->compiled);
+}
+
+xstrview xl_pg_option_value(void *option)
+{
+    return string_view(((const PQconninfoOption *)option)->val);
+}
+
+xstrview xl_pg_option_label(void *option)
+{
+    return string_view(((const PQconninfoOption *)option)->label);
+}
+
+xstrview xl_pg_option_display(void *option)
+{
+    return string_view(((const PQconninfoOption *)option)->dispchar);
+}
+
+int xl_pg_option_display_size(void *option)
+{
+    return ((const PQconninfoOption *)option)->dispsize;
+}
+
+xstrview xl_pg_parameter_status(void *connection, const char *name)
+{
+    return string_view(PQparameterStatus(connection, name));
+}
+
+static char *new_escape_buffer(size_t size)
+{
+    if (size > (SIZE_MAX - 1) / 2)
+        return NULL;
+    return malloc(size * 2 + 1);
+}
+
+int xl_pg_escape_string(void *connection, const char *text, size_t size, void **result, size_t *length)
+{
+    *result = NULL;
+    *length = 0;
+    char *escaped = new_escape_buffer(size);
+    if (!escaped)
+        return -1;
+    int error = 0;
+    size_t escaped_size = PQescapeStringConn(connection, escaped, text, size, &error);
+    if (error) {
+        free(escaped);
+        return error;
+    }
+    *result = escaped;
+    *length = escaped_size;
+    return 0;
+}
+
+int xl_pg_escape_string_legacy(const char *text, size_t size, void **result, size_t *length)
+{
+    *length = 0;
+    char *escaped = new_escape_buffer(size);
+    *result = escaped;
+    if (!escaped)
+        return -1;
+    *length = PQescapeString(escaped, text, size);
+    return 0;
+}
+
+int xl_pg_escape_bytea(void *connection, const char *data, size_t size, void **result, size_t *length)
+{
+    *length = 0;
+    *result = PQescapeByteaConn(connection, (const unsigned char *)data, size, length);
+    return *result ? 0 : -1;
+}
+
+int xl_pg_escape_bytea_legacy(const char *data, size_t size, void **result, size_t *length)
+{
+    *length = 0;
+    *result = PQescapeBytea((const unsigned char *)data, size, length);
+    return *result ? 0 : -1;
+}
+
+int xl_pg_unescape_bytea(const char *text, void **result, size_t *length)
+{
+    *length = 0;
+    *result = PQunescapeBytea((const unsigned char *)text, length);
+    return *result ? 0 : -1;
+}
+
+void xl_pg_free_local(void *data)
+{
+    free(data);
 }

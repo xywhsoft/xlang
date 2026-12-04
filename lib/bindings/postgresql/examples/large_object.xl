@@ -1,0 +1,24 @@
+import postgresql
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    auto db = postgresql.connect(options)
+    assert db.query("BEGIN").ok()
+    try
+        auto oid = db.createLargeObject()
+        assert oid != postgresql.INVALID_OID
+        auto descriptor = db.openLargeObject(oid, postgresql.INV_READ | postgresql.INV_WRITE)
+        assert descriptor >= 0
+        assert db.writeLargeObject(descriptor, b"a\0b") == 3
+        assert db.seekLargeObject(descriptor, 0) == 0
+        auto output = Buffer(b"___")
+        assert db.readLargeObject(descriptor, output) == 3 and output.toBytes() == b"a\0b"
+        assert db.closeLargeObject(descriptor) == 0
+        assert db.unlinkLargeObject(oid) == 1
+    finally
+        assert db.query("ROLLBACK").ok()
+    end
+    println("PostgreSQL large object example ok")
+    return 0
+end

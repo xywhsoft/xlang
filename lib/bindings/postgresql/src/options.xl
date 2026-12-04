@@ -1,0 +1,103 @@
+extern "xl_pg_connect_params" @header("pg_binding.h") @no_raise @c_array_group(0,0,2,"int",2) @c_array_input(0,0,"const char* const*","c_string") @c_array_input(0,1,"const char* const*","c_string") func _connectParams(array<string?> keywords, array<string?> values, int count, c_int expandDbname) as point
+extern "xl_pg_connect_start_params" @header("pg_binding.h") @no_raise @c_array_group(0,0,2,"int",2) @c_array_input(0,0,"const char* const*","c_string") @c_array_input(0,1,"const char* const*","c_string") func _connectStartParams(array<string?> keywords, array<string?> values, int count, c_int expandDbname) as point
+extern "PQconndefaults" @no_raise func _conndefaults() as point
+extern "PQconninfo" @no_raise func _conninfo(point connection) as point
+extern "PQconninfoFree" @no_raise func _conninfoFree(point list)
+extern "xl_pg_parse_conninfo" @header("pg_binding.h") @no_raise @c_outputs(-1,1,2) func _parseConninfo(string text) as (c_int,point,point)
+extern "xl_pg_option_next" @header("pg_binding.h") @no_raise func _optionNext(point option) as point
+extern "xl_pg_option_keyword" @header("pg_binding.h") @no_raise @c_result("text_view") func _optionKeyword(point option) as string?
+extern "xl_pg_option_environment" @header("pg_binding.h") @no_raise @c_result("text_view") func _optionEnvironment(point option) as string?
+extern "xl_pg_option_compiled" @header("pg_binding.h") @no_raise @c_result("text_view") func _optionCompiled(point option) as string?
+extern "xl_pg_option_value" @header("pg_binding.h") @no_raise @c_result("text_view") func _optionValue(point option) as string?
+extern "xl_pg_option_label" @header("pg_binding.h") @no_raise @c_result("text_view") func _optionLabel(point option) as string?
+extern "xl_pg_option_display" @header("pg_binding.h") @no_raise @c_result("text_view") func _optionDisplay(point option) as string?
+extern "xl_pg_option_display_size" @header("pg_binding.h") @no_raise func _optionDisplaySize(point option) as c_int
+extern "xl_pg_parameter_status" @header("pg_binding.h") @no_raise @c_result("text_view") func _parameterStatus(point connection, string name) as string?
+extern "PQdb" @no_raise @c_result("cstring") func _connectionDatabase(point connection) as string?
+extern "PQuser" @no_raise @c_result("cstring") func _connectionUser(point connection) as string?
+extern "PQpass" @no_raise @c_result("cstring") func _connectionPassword(point connection) as string?
+extern "PQhost" @no_raise @c_result("cstring") func _connectionHost(point connection) as string?
+extern "PQhostaddr" @no_raise @c_result("cstring") func _connectionHostAddress(point connection) as string?
+extern "PQport" @no_raise @c_result("cstring") func _connectionPort(point connection) as string?
+extern "PQoptions" @no_raise @c_result("cstring") func _connectionOptions(point connection) as string?
+extern "PQprotocolVersion" @no_raise func _protocolVersion(point connection) as c_int
+extern "PQconnectionNeedsPassword" @no_raise func _needsPassword(point connection) as c_int
+extern "PQconnectionUsedPassword" @no_raise func _usedPassword(point connection) as c_int
+
+extern "PQescapeLiteral" @no_raise @c_span(1,"const char*","size_t") func _escapeLiteral(point connection, string text) as point
+extern "PQescapeIdentifier" @no_raise @c_span(1,"const char*","size_t") func _escapeIdentifier(point connection, string text) as point
+extern "xl_pg_escape_bytea" @header("pg_binding.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3,4) func _escapeBytea(point connection, bytes data) as (c_int,point,c_size)
+extern "xl_pg_escape_bytea_legacy" @header("pg_binding.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(-1,2,3) func _escapeByteaLegacy(bytes data) as (c_int,point,c_size)
+extern "xl_pg_escape_string" @header("pg_binding.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3,4) func _escapeString(point connection, string text) as (c_int,point,c_size)
+extern "xl_pg_escape_string_legacy" @header("pg_binding.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(-1,2,3) func _escapeStringLegacy(string text) as (c_int,point,c_size)
+extern "xl_pg_unescape_bytea" @header("pg_binding.h") @no_raise @c_outputs(-1,1,2) func _unescapeBytea(string text) as (c_int,point,c_size)
+extern "xl_pg_free_local" @header("pg_binding.h") @no_raise func _freeLocal(point data)
+
+export class ConnectionOption
+    string keyword
+    string? environment
+    string? compiledDefault
+    string? value
+    string? label
+    string? display
+    c_int displaySize
+end
+
+func _snapshotOptions(point list) as array<ConnectionOption>?
+    if list == null then return null end
+    try
+        array<ConnectionOption> entries = []
+        point item = list
+        while true
+            auto keyword = _optionKeyword(item)
+            if keyword == null then return entries end
+            auto option = ConnectionOption()
+            option.keyword = keyword
+            option.environment = _optionEnvironment(item)
+            option.compiledDefault = _optionCompiled(item)
+            option.value = _optionValue(item)
+            option.label = _optionLabel(item)
+            option.display = _optionDisplay(item)
+            option.displaySize = _optionDisplaySize(item)
+            entries.append(option)
+            item = _optionNext(item)
+        end
+    finally
+        _conninfoFree(list)
+    end
+end
+
+export func defaultConnectionOptions() as array<ConnectionOption>?
+    return _snapshotOptions(_conndefaults())
+end
+
+export func parseConnectionOptions(string connectionInfo) as (array<ConnectionOption>?,string?)
+    _checkText(connectionInfo, "PostgreSQL connection string")
+    auto status, list, error = _parseConninfo(connectionInfo)
+    if status != 0 then
+        if error == null then return null, null end
+        return null, cstring.take(error, _pgFree)
+    end
+    if error != null then _pgFree(error) end
+    return _snapshotOptions(list), null
+end
+
+export func escapeStringLegacy(string text) as string?
+    _checkText(text, "PostgreSQL string")
+    auto status, data, length = _escapeStringLegacy(text)
+    if status != 0 then return null end
+    return cstring.take(data, length, _freeLocal)
+end
+
+export func escapeByteaLegacy(bytes data) as string?
+    auto status, output, length = _escapeByteaLegacy(data)
+    if status != 0 then return null end
+    return cstring.take(output, int(length) - 1, _pgFree)
+end
+
+export func unescapeBytea(string text) as bytes?
+    _checkText(text, "PostgreSQL bytea text")
+    auto status, data, length = _unescapeBytea(text)
+    if status != 0 then return null end
+    return cbytes.take(data, length, _pgFree)
+end

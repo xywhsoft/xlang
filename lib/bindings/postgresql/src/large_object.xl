@@ -1,0 +1,24 @@
+extern "lo_open" @no_raise func _loOpen(point connection, c_uint oid, c_int mode) as c_int
+extern "lo_close" @no_raise func _loClose(point connection, c_int descriptor) as c_int
+extern "lo_read" @no_raise @c_span(2,"char*","size_t") func _loRead(point connection, c_int descriptor, Buffer output) as c_int
+extern "lo_write" @no_raise @c_span(2,"const char*","size_t") func _loWrite(point connection, c_int descriptor, bytes data) as c_int
+extern "lo_write" @no_raise @c_span(2,"const char*","size_t") func _loWriteBuffer(point connection, c_int descriptor, Buffer data) as c_int
+extern "lo_lseek" @no_raise func _loSeek32(point connection, c_int descriptor, c_int offset, c_int origin) as c_int
+extern "lo_lseek64" @no_raise func _loSeek(point connection, c_int descriptor, int64 offset, c_int origin) as int64
+extern "lo_tell" @no_raise func _loTell32(point connection, c_int descriptor) as c_int
+extern "lo_tell64" @no_raise func _loTell(point connection, c_int descriptor) as int64
+extern "lo_truncate" @no_raise func _loTruncate32(point connection, c_int descriptor, c_size length) as c_int
+extern "lo_truncate64" @no_raise func _loTruncate(point connection, c_int descriptor, int64 length) as c_int
+extern "lo_create" @no_raise func _loCreate(point connection, c_uint oid) as c_uint
+extern "lo_creat" @no_raise func _loCreateLegacy(point connection, c_int mode) as c_uint
+extern "lo_unlink" @no_raise func _loUnlink(point connection, c_uint oid) as c_int
+extern "lo_import" @no_raise func _loImport(point connection, string filename) as c_uint
+extern "lo_import_with_oid" @no_raise func _loImportWithOid(point connection, string filename, c_uint oid) as c_uint
+extern "lo_export" @no_raise func _loExport(point connection, c_uint oid, string filename) as c_int
+
+export const c_int INV_WRITE = 0x00020000
+export const c_int INV_READ = 0x00040000
+export const c_int SEEK_SET = 0
+export const c_int SEEK_CUR = 1
+export const c_int SEEK_END = 2
+export const c_uint INVALID_OID = 0

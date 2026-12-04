@@ -45,4 +45,25 @@ XL_PG_API const char *xl_pg_notify_channel(void *notification);
 XL_PG_API const char *xl_pg_notify_payload(void *notification);
 XL_PG_API int xl_pg_notify_pid(void *notification);
 
+XL_PG_API void *xl_pg_connect_params(const char *const *keywords, const char *const *values,
+                                    int count, int expand_dbname);
+XL_PG_API void *xl_pg_connect_start_params(const char *const *keywords, const char *const *values,
+                                          int count, int expand_dbname);
+XL_PG_API int xl_pg_parse_conninfo(const char *text, void **list, void **error);
+XL_PG_API void *xl_pg_option_next(void *option);
+XL_PG_API xstrview xl_pg_option_keyword(void *option);
+XL_PG_API xstrview xl_pg_option_environment(void *option);
+XL_PG_API xstrview xl_pg_option_compiled(void *option);
+XL_PG_API xstrview xl_pg_option_value(void *option);
+XL_PG_API xstrview xl_pg_option_label(void *option);
+XL_PG_API xstrview xl_pg_option_display(void *option);
+XL_PG_API int xl_pg_option_display_size(void *option);
+XL_PG_API xstrview xl_pg_parameter_status(void *connection, const char *name);
+XL_PG_API int xl_pg_escape_string(void *connection, const char *text, size_t size, void **result, size_t *length);
+XL_PG_API int xl_pg_escape_string_legacy(const char *text, size_t size, void **result, size_t *length);
+XL_PG_API int xl_pg_escape_bytea(void *connection, const char *data, size_t size, void **result, size_t *length);
+XL_PG_API int xl_pg_escape_bytea_legacy(const char *data, size_t size, void **result, size_t *length);
+XL_PG_API int xl_pg_unescape_bytea(const char *text, void **result, size_t *length);
+XL_PG_API void xl_pg_free_local(void *data);
+
 #endif

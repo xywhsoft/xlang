@@ -67,8 +67,10 @@ def main():
     shutil.copytree(BINDING / 'test', destination / 'test')
     (destination / 'include').mkdir()
     shutil.copy2(BINDING / 'native/pg_binding.h', destination / 'include')
-    for name in ('libpq-fe.h', 'postgres_ext.h'):
-        shutil.copy2(headers / name, destination / 'include')
+    for name in ('libpq-fe.h', 'postgres_ext.h', 'libpq/libpq-fs.h'):
+        public_header = destination / 'include' / name
+        public_header.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(headers / name, public_header)
     shutil.copy2(BINDING / 'README.md', destination)
     shutil.copy2(license_file, destination / 'LICENSE.libpq')
     if notices:
@@ -76,11 +78,14 @@ def main():
         for original, file in zip(args.notice, notices):
             shutil.copy2(file, destination / 'notices' / original.name)
     manifest = {
-        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.1.0',
+        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.2.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
-        'artifact': {'kind': 'source', 'xlSources': ['src/postgresql.xl', 'src/execution.xl'],
+        'artifact': {'kind': 'source', 'xlSources': ['src/postgresql.xl', 'src/execution.xl',
+                                                    'src/large_object.xl', 'src/options.xl'],
                      'includeDirs': ['include'], 'xrtModules': []},
-        'coverage': {'mode': 'suite', 'tests': ['test/queries.xl', 'examples/prepared_copy.xl', 'test/execution.xl']},
+        'coverage': {'mode': 'suite', 'tests': ['test/queries.xl', 'examples/prepared_copy.xl',
+                                              'test/execution.xl', 'examples/large_object.xl',
+                                              'test/objects_options.xl']},
         'links': [f'native/{client}', f'native/{bridge}'],
         'loadlibs': [f'native/{client}', f'native/{bridge}'], 'dependencies': [],
         'native': {'singleton': False, 'loadName': bridge, 'version': args.native_version,

@@ -33,6 +33,27 @@
 接收 socket 上的数据。取消请求使用独立的 `CancelRequest`，支持阻塞派发、
 非阻塞轮询和复用。取消是否生效由被取消查询的结果确认。
 
+## Large Object、连接选项与转义
+
+在显式事务中用 `createLargeObject()`、`openLargeObject()` 和
+`closeLargeObject()` 操作服务端对象。描述符由 libpq 管理，只在所属连接的
+当前事务内有效。默认的 `seekLargeObject()`、`tellLargeObject()` 和
+`truncateLargeObject()` 使用 64 位偏移或长度，后缀为 `32` 的方法保留对应
+旧接口。`readLargeObject()` 写入调用者提供的 `Buffer`，其当前长度是读入上限，
+返回实际字节数，未写入的尾部保留。写操作接受 `bytes` 或 `Buffer`。
+`importLargeObject()` 和 `exportLargeObject()` 读写客户端文件。
+
+`connectParams()` 与 `Connection.startParams()` 接收按顺序排列的键和值数组，
+可选择展开首个 `dbname` 值。用 `defaultConnectionOptions()`、
+`parseConnectionOptions()` 和 `Connection.connectionOptions()`
+读取 libpq 的全部选项描述字段。返回值是独立快照，保留 `null` 和空字符串的
+差别。连接参数与快照可能包含认证字段。
+
+`escapeLiteral()` 和 `escapeIdentifier()` 返回带引号的 SQL 记号。
+`escapeString()` 返回状态和不带外层引号的正文。`escapeBytea()` 返回适用于
+当前连接的 bytea 文本，`unescapeBytea()` 将服务端 bytea 文本还原为字节。
+无连接的旧版入口使用 `Legacy` 后缀。
+
 ## 构建与范例
 
 `tools/stage_postgresql_extlib.py` 接收同一次构建的 libpq 动态库、开发头文件及许可文件。使用 `--dependency` 提供目标环境需要的额外动态库。生成后，将包根加入 `XLANG_PACKAGE_PATH`，并用 `XLANG_PG_CONNINFO` 提供测试数据库连接串。
@@ -47,3 +68,5 @@ Linux 使用 `release/linux_x64/xl`。在本地测试实例中运行，预期输
 
 `examples/prepared_copy.xl` 演示二进制参数和 COPY。扩展执行测试还覆盖非阻塞
 连接与重置、分行分块、流水线错误恢复、通知和两种取消模式。
+`examples/large_object.xl` 演示事务中的大对象读写。配套测试使用稀疏大对象
+验证超过 4 GiB 的偏移，并验证文件往返、连接选项和转义。
