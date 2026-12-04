@@ -83,6 +83,20 @@ Unix 套接字测试。两平台各通过 4 个静态检查、JIT 和独立 AOT 
 其余 43 个包括结果构造及修改、服务探测、认证和口令、跟踪及旧版 C 接口。字段、常量和
 回调的完整验收仍需逐项复核。详细证据和剩余函数清单见 [2.3.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-observers-20261205.json)。
 
+### PostgreSQL 2.4.0 候选包
+
+| libpq 接口组 | xlang 调用 |
+| --- | --- |
+| `PQmakeEmptyPGresult`、`PQsetResultAttrs` | 独立或连接关联的结果工厂，`ResultAttribute` 和 `QueryResult.setAttributes()`，覆盖七个字段 |
+| `PQsetvalue` | `setCell()`、`setCellBytes()`，写入、追加、SQL NULL 和带长度的二进制值 |
+| `PQresultAlloc`、`PQoidValue`、`PQoidStatus` | 随结果释放的借用地址，以及数值和旧文本 OID 查询 |
+
+Windows x64 和 Linux x64 各通过 10 个静态检查、JIT 和独立 AOT 用例。两平台均验证
+描述符转换、分配失败和长度边界，并用新版动态库运行了 2.3.0 的独立 AOT 程序。
+Linux 在实际 libpq 内注入名称分配失败，观察到后续字段仍借用输入名称。Windows 使用匹配
+libpq 构造已有属性的结果，验证绑定的部分失败处理分支。覆盖增至 193 个公开函数中的 155 个。
+其余 38 个及尚未验收的 ABI 细节见 [2.4.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-results-20261205.json)。
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |
