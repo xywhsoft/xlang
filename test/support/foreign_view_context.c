@@ -72,7 +72,7 @@ static bool read_scope_begin(void* raw,void* storage)
 static bool read_scope_end(void* storage)
 {
     NativeScope* scope=storage;
-    assert(scope->self==scope && scope->root);
+    if (scope->self!=scope || !scope->root) return false;
     *scope=(NativeScope){0};
     return true;
 }
@@ -123,6 +123,16 @@ static void child_read_scope(void)
         assert(result.ok && !result.error && !call.self && !storage.self);
         assert(xrtErrorKind(xrtGetError())==XERR_VALUE);xrtClearError();
 
+        assert(xl6ForeignViewCallBeginV1(child,&call,&storage,sizeof(storage)));
+        xrtSetErrorKind(XERR_RANGE);
+        assert(xl6ForeignViewCallEndV1(&call) && !call.self && !storage.self);
+        assert(xrtErrorKind(xrtGetError())==XERR_RANGE);xrtClearError();
+
+        /* A malformed native scope still reports its hook failure once. */
+        assert(xl6ForeignViewCallBeginV1(child,&call,&storage,sizeof(storage)));
+        storage=(NativeScope){0};
+        assert(!xl6ForeignViewCallEndV1(&call) && !call.self && !xrtGetError());
+
         assert(xl6ErrorScopeBegin(&errors));
         assert(xl6ForeignViewCallBeginV1(child,&call,&storage,sizeof(storage)));
         assert(xl6ForeignViewCloseV1(root) && xl6ForeignViewReadLoopPendingV2());
@@ -131,6 +141,22 @@ static void child_read_scope(void)
         assert(!xl6ForeignViewCallBeginV1(child,&call,&storage,sizeof(storage)));
         assert(xrtErrorKind(xrtGetError())==XERR_STATE);xrtClearError();
         assert(xl6ForeignViewReleaseV1(child) && xl6ForeignViewReleaseV1(root));
+
+        /* Active native storage stays valid after both language owners drop. */
+        unsigned priorNative=nativeDestroyed,priorChild=childDestroyed;
+        raw=native_create();rawChild=native_child(raw);
+        root=xl6ForeignViewCreateRootV1(raw,&descriptor,NULL);
+        assert(root && xl6ForeignViewCallBeginV1(root,&call,&storage,sizeof(storage)));
+        child=xl6ForeignViewBorrowChildV1(rawChild,root,&childPolicy,NULL);
+        assert(child && xl6ForeignViewCallEndV1(&call));
+        assert(xl6ForeignCallBegin(&errors));
+        assert(xl6ForeignViewCallBeginV1(child,&call,&storage,sizeof(storage)));
+        assert(xl6ForeignViewReleaseV1(child) && xl6ForeignViewReleaseV1(root));
+        assert(storage.self==&storage && priorNative==nativeDestroyed && priorChild==childDestroyed);
+        assert(xl6ForeignViewCallEndV1(&call) && !storage.self);
+        assert(nativeDestroyed==priorNative+1 && childDestroyed==priorChild+1);
+        result=xl6ForeignCallEnd(&errors);
+        assert(result.ok && !result.error && !xl6ForeignViewReadLoopPendingV2());
     }
 }
 typedef struct WorkerScopes {
