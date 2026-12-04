@@ -838,6 +838,31 @@ static void xl6IrLocalBufferSelectSpan(const XL6_IrModule* module, XL6_IrLocalSt
     call->spanArgument = 0;
 }
 
+/* Both IO adapters pass a counted span to xl6IoWriteSpan. A verified
+ * byte span can take the counted-string ABI without text conversion. */
+static const XL6_IrCallTarget* xl6IrLocalWriterSpanTarget(const XL6_IrModule* module,
+    const XL6_IrCallTarget* boxed)
+{
+    XL6_IrRuntimeBridgeKind bridge;
+    if (boxed->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_BYTES)
+        bridge = XL6_IR_RUNTIME_BRIDGE_IO_WRITER_TEXT;
+    else if (boxed->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_ALL_BYTES)
+        bridge = XL6_IR_RUNTIME_BRIDGE_IO_WRITER_ALL_TEXT;
+    else
+        return NULL;
+    if (!xl6IrRuntimeIoBridgeTargetMatches(module, boxed)) return NULL;
+    for (size_t i = 0; i < module->callTargetCount; ++i) {
+        const XL6_IrCallTarget* span = &module->callTargets[i];
+        if (span->runtimeBridge != bridge || !xl6IrRuntimeIoBridgeTargetMatches(module, span)) continue;
+        if (span->parameterTypes[0] == boxed->parameterTypes[0] &&
+            span->parameterTypes[2] == boxed->parameterTypes[2] &&
+            span->returnType == boxed->returnType && span->errorAbi == boxed->errorAbi &&
+            span->effectAbi == boxed->effectAbi && span->executionBoundaryAbi == boxed->executionBoundaryAbi)
+            return span;
+    }
+    return NULL;
+}
+
 static const XL6_IrCallTarget* xl6IrLocalValidatorSpanTarget(const XL6_IrModule* module,
     const XL6_IrCallTarget* boxed)
 {
@@ -1466,6 +1491,10 @@ int xl6IrLocalStreamCallGet(
         xl6IrLocalStreamMethod(module, call->target, call->ownerKind, &call->failure, &call->message) :
         xl6IrLocalStreamFactory(module, call->target, call->ownerKind, &call->localTimeArgument);
     if (xl6IrLocalReaderBytesFactory(call) && !xl6IrLocalSpanArgument(module, call, 0)) return 0;
+    if (offset && call->ownerKind == XL6_IR_TYPE_LOCAL_WRITER && call->native) {
+        const XL6_IrCallTarget* span = xl6IrLocalWriterSpanTarget(module, call->native);
+        if (span && xl6IrLocalSpanArgument(module, call, 1)) call->alternateSpan = span;
+    }
     if (call->ownerKind == XL6_IR_TYPE_LOCAL_BUFFER && call->native)
         xl6IrLocalBufferSelectSpan(module, call);
     if (call->ownerKind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR && call->native && call->native->cName &&
@@ -2134,7 +2163,7 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ ||
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READ_FILE)
         expected = XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN;
-    else if (call->spanArgument && !leaf && !readerBytes) expected = XL6_IR_RUNTIME_LOCAL_LEAF_READ;
+    else if (!offset && call->spanArgument && !leaf && !readerBytes) expected = XL6_IR_RUNTIME_LOCAL_LEAF_READ;
     else if (presence || offsets) expected = i->runtimeOp;
     else if (leaf) expected = offset ? XL6_IR_RUNTIME_LOCAL_LEAF_READ : XL6_IR_RUNTIME_LOCAL_LEAF_CREATE;
     else if (!offset) expected = XL6_IR_RUNTIME_LOCAL_STREAM_OPEN;
@@ -2196,7 +2225,8 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
                 return 0;
             }
             if (arg->kind != XL6_IR_INSTR_LOAD) return 0;
-            if (readerBytes || call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE ||
+            if (readerBytes || xl6IrLocalWriterByteSpan(call) ||
+                call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE ||
                 call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_FILE) {
                 if (!physical || physical->kind != XL6_IR_TYPE_BUILTIN ||
                     physical->cAbi != XL6_IR_C_ABI_C_BYTES || !xl6IrTypeIsCOwned(physical)) return 0;
@@ -2306,6 +2336,7 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
                 if ((i->runtimeOp != XL6_IR_RUNTIME_LOCAL_LEAF_READ &&
                      i->runtimeOp != XL6_IR_RUNTIME_LOCAL_LEAF_CREATE &&
                      i->runtimeOp != XL6_IR_RUNTIME_LOCAL_STREAM_OPEN &&
+                     i->runtimeOp != XL6_IR_RUNTIME_LOCAL_STREAM_CALL &&
                      i->runtimeOp != XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) ||
                     !xl6IrLocalStreamInstructionCompatible(module, i, &call) ||
                     !call.spanArgument || p != call.spanOperand) goto invalid;

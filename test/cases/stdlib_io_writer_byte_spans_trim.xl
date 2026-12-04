@@ -1,0 +1,28 @@
+string input = "build/test/xrt_product_trim_io_writer_span_input.data"
+string output = "build/test/xrt_product_trim_io_writer_span_output.data"
+int order = 0
+
+func prefix() as int
+    order = order * 10 + 1
+    return 2
+end
+
+func source() as string
+    order = order * 10 + 2
+    return input
+end
+
+assert file.writeBytes(input, b"\0\xffC")
+auto writer = io.openWriter(output, io.truncate)
+assert writer.write(size = prefix(), data = io.readFile(source())) == 2
+assert order == 12
+bytes suffix = b"A\0B"
+writer.writeAll(suffix)
+writer.writeAll(b"\xff", 0)
+writer.close()
+assert file.readBytes(output) == b"\0\xffA\0B"
+assert file.delete(input) and file.delete(output)
+
+io.openWriter(output, io.createNew).writeAll(io.fromBytes(b"A\0Z").readExact(3))
+assert file.readBytes(output) == b"A\0Z"
+assert file.delete(output)

@@ -70,7 +70,8 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                 needs->needsStringRuntime = needs->needsStringViews = 1;
             } else if (xl6IrLocalReaderBytesFactory(&call) && call.spanArgument) {
                 needs->needsLocalReader = needs->needsLocalReaderSnapshot = 1;
-            } else if (call.spanArgument || call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ) {
+            } else if ((call.spanArgument && !call.site->receiver) ||
+                       call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ) {
                 if (!call.spanArgument) needs->needsLocalFileReadSpan = 1;
                 if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE)
                     needs->needsLocalFileWriteSpan = 1;

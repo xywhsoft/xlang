@@ -837,6 +837,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "io_writer_byte_spans"
+        Source = "test\cases\stdlib_io_writer_byte_spans_trim.xl"
+        Required = @("XRT_MODULE_IO_FILE", "XRT_MODULE_IO_BUFFER", "XRT_MODULE_BUFFER")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6_xrt_io_writer_text(", "xl6_xrt_io_writer_all_text(", "(xstrview){(const char*)", "xl6IoReadFileSpan(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6_xrt_io_writer_bytes(", "xl6_xrt_io_writer_all_bytes(", "xl6IoWriterHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "io_local_writer"
         Source = "test\cases\stdlib_io_local_writer_trim.xl"
         Required = @("XRT_MODULE_FILE", "XRT_MODULE_IO_FILE")
