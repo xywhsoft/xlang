@@ -1,0 +1,212 @@
+diff --git a/extlibs/blake2/docs/site.html b/extlibs/blake2/docs/site.html
+--- a/extlibs/blake2/docs/site.html
++++ b/extlibs/blake2/docs/site.html
+@@ -35,0 +36 @@
++    <p>Reader 按剩余输入配额读取。超限时，探测到的首个额外字节留在原 Reader；不发布摘要或最终进度。</p>
+diff --git a/extlibs/blake2/README.md b/extlibs/blake2/README.md
+--- a/extlibs/blake2/README.md
++++ b/extlibs/blake2/README.md
+@@ -2,0 +3,10 @@
++## 2026-12-04：按剩余配额读取
++
++长度预检不变。Reader 长度未知或读取期间增长时，正文请求不超过剩余
++输入配额；达到上限后仅探测 EOF，超出的首字节保留在原 Reader。
++失败不发布摘要，不发最终进度，不关闭或显式定位 Reader。
++
++恰好达到配额时复用 XRT 零字节上限读取（至多一个临时空 Buffer），
++保留底层 IO 错误或分配失败；不限额路径不增加分配。共用 C 合同补验
++84 个配额场景，包含非零起点、短读、元数据过时与错误快照。
++
+diff --git a/extlibs/blake2/test/reader_contract_c.c b/extlibs/blake2/test/reader_contract_c.c
+--- a/extlibs/blake2/test/reader_contract_c.c
++++ b/extlibs/blake2/test/reader_contract_c.c
+@@ -9,0 +10 @@
++#define HASH_TEST_BOUNDED_INPUT
+diff --git a/extlibs/blake2/test/test_blake2_close.c b/extlibs/blake2/test/test_blake2_close.c
+--- a/extlibs/blake2/test/test_blake2_close.c
++++ b/extlibs/blake2/test/test_blake2_close.c
+@@ -196 +196,2 @@ static void check_limit_error(bool large, int close_kind)
+-    assert(text && !*text && Probe.Closed == 1 && Probe.Offset == 3);
++    /* 只消费一个正文和一个配额探测字节，关闭仍不能替换限额诊断。 */
++    assert(text && !*text && Probe.Closed == 1 && Probe.Offset == 2);
+diff --git a/extlibs/blake2/xrt_blake2.c b/extlibs/blake2/xrt_blake2.c
+--- a/extlibs/blake2/xrt_blake2.c
++++ b/extlibs/blake2/xrt_blake2.c
+@@ -91,0 +92,29 @@ static bool blake2_reader_total(xreader* reader, uint64 maximum, xrtprogressproc
++static bool blake2_reader_read(xreader* reader, uint8* buffer, size_t capacity, size_t* count,
++    uint64 total, uint64 maximum, xrtblake2error* error)
++{
++    uint64 remaining = maximum != 0 ? maximum - total : UINT64_MAX;
++    if (remaining == 0) {
++        /* 仅探测 EOF；超出的一个字节留在借用的 Reader 内。 */
++        xbuffer* eof = xrtReaderReadAll(reader, 0);
++        if (eof != NULL) {
++            xrtBufferDestroy(eof);
++            *count = 0;
++            return true;
++        }
++        const xerror* cause = xrtGetError();
++        const char* operation = xrtErrorOperation(cause);
++        if (xrtErrorKind(cause) == XERR_RANGE &&
++            xrtErrorFind(cause, "xrt.io", XIO_ERROR_LIMIT) == cause &&
++            operation != NULL && strcmp(operation, "read-all") == 0) {
++            /* 这是本包的输入配额错误，不是 Reader 回调的失败。 */
++            xrtClearError();
++            return blake2_input(total, 1, maximum, error);
++        }
++    } else {
++        size_t request = remaining < capacity ? (size_t)remaining : capacity;
++        if (xrtReaderRead(reader, buffer, request, count) && *count <= request) return true;
++    }
++    blake2_io_fail(error, total, false);
++    return false;
++}
++
+@@ -269,4 +298 @@ XRT_API bool xrtBlake2bFile(xreader* reader, const xrtresourcelimits* limits,
+-        if (!xrtReaderRead(reader, input, sizeof(input), &count) || count > sizeof(input)) {
+-            blake2_io_fail(error, total, false);
+-            goto done;
+-        }
++        if (!blake2_reader_read(reader, input, sizeof(input), &count, total, limits->iMaxInputBytes, error)) goto done;
+@@ -449,4 +475 @@ XRT_API bool xrtBlake2sFile(xreader* reader, const xrtresourcelimits* limits,
+-        if (!xrtReaderRead(reader, input, sizeof(input), &count) || count > sizeof(input)) {
+-            blake2_io_fail(error, total, false);
+-            goto done;
+-        }
++        if (!blake2_reader_read(reader, input, sizeof(input), &count, total, limits->iMaxInputBytes, error)) goto done;
+diff --git a/extlibs/blake3/docs/site.html b/extlibs/blake3/docs/site.html
+--- a/extlibs/blake3/docs/site.html
++++ b/extlibs/blake3/docs/site.html
+@@ -33,0 +34 @@
++    <p>Reader 按剩余输入配额读取。超限时，探测到的首个额外字节留在原 Reader；不发布摘要或最终进度。</p>
+diff --git a/extlibs/blake3/README.md b/extlibs/blake3/README.md
+--- a/extlibs/blake3/README.md
++++ b/extlibs/blake3/README.md
+@@ -2,0 +3,10 @@
++## 2026-12-04：按剩余配额读取
++
++长度预检不变。Reader 长度未知或读取期间增长时，正文请求不超过剩余
++输入配额；达到上限后仅探测 EOF，超出的首字节保留在原 Reader。
++失败不发布摘要，不发最终进度，不关闭或显式定位 Reader。
++
++恰好达到配额时复用 XRT 零字节上限读取（至多一个临时空 Buffer），
++保留底层 IO 错误或分配失败；不限额路径不增加分配。共用 C 合同补验
++42 个配额场景，包含非零起点、短读、元数据过时与错误快照。
++
+diff --git a/extlibs/blake3/test/reader_contract_c.c b/extlibs/blake3/test/reader_contract_c.c
+--- a/extlibs/blake3/test/reader_contract_c.c
++++ b/extlibs/blake3/test/reader_contract_c.c
+@@ -8,0 +9 @@
++#define HASH_TEST_LIMIT_DOMAIN "xlang.extlib.blake3"
+@@ -9,0 +11 @@
++#define HASH_TEST_BOUNDED_INPUT
+diff --git a/extlibs/blake3/xrt_blake3.c b/extlibs/blake3/xrt_blake3.c
+--- a/extlibs/blake3/xrt_blake3.c
++++ b/extlibs/blake3/xrt_blake3.c
+@@ -269,0 +270,2 @@ XRT_API bool xrtBlake3File(xreader* reader, const xrtresourcelimits* limits,
++        uint64 remaining = limits->iMaxInputBytes != 0 ? limits->iMaxInputBytes - total : UINT64_MAX;
++        bool read;
+@@ -271 +273,10 @@ XRT_API bool xrtBlake3File(xreader* reader, const xrtresourcelimits* limits,
+-        if (!xrtReaderRead(reader, input, sizeof(input), &count) || count > sizeof(input)) {
++        if (remaining == 0) {
++            /* 探测 EOF 而不丢掉超限字节；不需要 Reader 支持定位。 */
++            xbuffer* eof = xrtReaderReadAll(reader, 0);
++            read = eof != NULL;
++            xrtBufferDestroy(eof);
++        } else {
++            size_t request = remaining < sizeof(input) ? (size_t)remaining : sizeof(input);
++            read = xrtReaderRead(reader, input, request, &count) && count <= request;
++        }
++        if (!read) {
+@@ -273 +284,2 @@ XRT_API bool xrtBlake3File(xreader* reader, const xrtresourcelimits* limits,
+-            if (xrtGetError() == NULL) {
++            const xerror* cause = xrtGetError();
++            if (cause == NULL) {
+@@ -275,2 +287,10 @@ XRT_API bool xrtBlake3File(xreader* reader, const xrtresourcelimits* limits,
+-            } else blake3_observe(error, xrtErrorKind(xrtGetError()) == XERR_MEMORY ?
+-                XRT_BLAKE3_ERROR_MEMORY : XRT_BLAKE3_ERROR_IO, total);
++            } else {
++                xerrkind kind = xrtErrorKind(cause);
++                const char* operation = xrtErrorOperation(cause);
++                if (remaining == 0 && kind == XERR_RANGE &&
++                    xrtErrorFind(cause, "xrt.io", XIO_ERROR_LIMIT) == cause &&
++                    operation != NULL && strcmp(operation, "read-all") == 0)
++                    (void)blake3_input(total, 1, limits->iMaxInputBytes, error);
++                else blake3_observe(error, kind == XERR_MEMORY ?
++                    XRT_BLAKE3_ERROR_MEMORY : XRT_BLAKE3_ERROR_IO, total);
++            }
+diff --git a/extlibs/xxhash/docs/site.html b/extlibs/xxhash/docs/site.html
+--- a/extlibs/xxhash/docs/site.html
++++ b/extlibs/xxhash/docs/site.html
+@@ -32,0 +33 @@
++    <p>Reader 按剩余输入配额读取。超限时，探测到的首个额外字节留在原 Reader；不发布摘要或最终进度。</p>
+diff --git a/extlibs/xxhash/README.md b/extlibs/xxhash/README.md
+--- a/extlibs/xxhash/README.md
++++ b/extlibs/xxhash/README.md
+@@ -2,0 +3,10 @@
++## 2026-12-04：按剩余配额读取
++
++长度预检不变。Reader 长度未知或读取期间增长时，正文请求不超过剩余
++输入配额；达到上限后仅探测 EOF，超出的首字节保留在原 Reader。
++失败不发布摘要，不发最终进度，不关闭或显式定位 Reader。
++
++恰好达到配额时复用 XRT 零字节上限读取（至多一个临时空 Buffer），
++保留底层 IO 错误或分配失败；不限额路径不增加分配。共用 C 合同补验
++42 个配额场景，包含非零起点、短读、元数据过时与错误快照。
++
+diff --git a/extlibs/xxhash/test/reader_contract_c.c b/extlibs/xxhash/test/reader_contract_c.c
+--- a/extlibs/xxhash/test/reader_contract_c.c
++++ b/extlibs/xxhash/test/reader_contract_c.c
+@@ -8,0 +9,3 @@
++#define HASH_TEST_LIMIT XRT_XXHASH_ERROR_LIMIT
++#define HASH_TEST_LIMIT_DOMAIN "xlang.extlib.xxhash"
++#define HASH_TEST_BOUNDED_INPUT
+@@ -11,0 +15,4 @@ static bool test_hash_file(unsigned variant, xreader* reader, hash_output* outpu
++{ return test_hash_limited(variant, reader, 0, output, progress, user, detail); }
++
++static bool test_hash_limited(unsigned variant, xreader* reader, uint64 limit, hash_output* output,
++    xrtprogressproc progress, ptr user, hash_detail* detail)
+@@ -12,0 +20,3 @@ static bool test_hash_file(unsigned variant, xreader* reader, hash_output* outpu
++    xrtresourcelimits limits;
++    xrtXxhashLimitsInit(&limits);
++    limits.iMaxInputBytes = limit;
+@@ -14 +24 @@ static bool test_hash_file(unsigned variant, xreader* reader, hash_output* outpu
+-    bool ok = xrtXxhashFile64(reader, 0, NULL, &output->Word, progress, user, detail ? &error : NULL);
++    bool ok = xrtXxhashFile64(reader, 0, &limits, &output->Word, progress, user, detail ? &error : NULL);
+diff --git a/extlibs/xxhash/test/reader_preflight_c.c b/extlibs/xxhash/test/reader_preflight_c.c
+--- a/extlibs/xxhash/test/reader_preflight_c.c
++++ b/extlibs/xxhash/test/reader_preflight_c.c
+@@ -72 +72 @@ int main(void)
+-        {3, false, false, true,  false, false, false, XRT_XXHASH_ERROR_LIMIT,1,0,0,0,0},
++        {3, false, false, true,  false, false, false, XRT_XXHASH_ERROR_LIMIT,2,0,0,0,0},
+diff --git a/extlibs/xxhash/xrt_xxhash.c b/extlibs/xxhash/xrt_xxhash.c
+--- a/extlibs/xxhash/xrt_xxhash.c
++++ b/extlibs/xxhash/xrt_xxhash.c
+@@ -256,0 +257,2 @@ XRT_API bool xrtXxhashFile64(xreader* reader, uint64 seed, const xrtresourcelimi
++        uint64 remaining = limits->iMaxInputBytes != 0 ? limits->iMaxInputBytes - total : UINT64_MAX;
++        bool read;
+@@ -258,2 +260,12 @@ XRT_API bool xrtXxhashFile64(xreader* reader, uint64 seed, const xrtresourcelimi
+-        if (!xrtReaderRead(reader, input, sizeof(input), &count) || count > sizeof(input)) {
+-            if (xrtGetError() == NULL)
++        if (remaining == 0) {
++            /* 探测 EOF 而不丢掉超限字节；不需要 Reader 支持定位。 */
++            xbuffer* eof = xrtReaderReadAll(reader, 0);
++            read = eof != NULL;
++            xrtBufferDestroy(eof);
++        } else {
++            size_t request = remaining < sizeof(input) ? (size_t)remaining : sizeof(input);
++            read = xrtReaderRead(reader, input, request, &count) && count <= request;
++        }
++        if (!read) {
++            const xerror* cause = xrtGetError();
++            if (cause == NULL)
+@@ -261,2 +273,7 @@ XRT_API bool xrtXxhashFile64(xreader* reader, uint64 seed, const xrtresourcelimi
+-            xxhash_observe(error, xrtErrorKind(xrtGetError()) == XERR_MEMORY ?
+-                XRT_XXHASH_ERROR_MEMORY : XRT_XXHASH_ERROR_IO, total);
++            xerrkind kind = xrtErrorKind(cause);
++            const char* operation = xrtErrorOperation(cause);
++            if (remaining == 0 && kind == XERR_RANGE &&
++                xrtErrorFind(cause, "xrt.io", XIO_ERROR_LIMIT) == cause &&
++                operation != NULL && strcmp(operation, "read-all") == 0)
++                return xxhash_input(total, 1, limits->iMaxInputBytes, error);
++            xxhash_observe(error, kind == XERR_MEMORY ? XRT_XXHASH_ERROR_MEMORY : XRT_XXHASH_ERROR_IO, total);

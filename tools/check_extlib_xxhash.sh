@@ -47,6 +47,7 @@ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
 timeout 120s "$cc" "${flags[@]}" "$pkg/test/reader_contract_c.c" "$work/runtime.o" -lm -ldl -o "$work/reader-contract"
 timeout 60s "$work/reader-contract" | tee "$work/reader-contract.log"
 grep -Eq '^xxhash reader contract: 1 variants, 448 cases, [0-9]+ checks, 436 guarded failures, 4 real OOM, 0 failures$' "$work/reader-contract.log"
+grep -Fxq 'xxhash Reader budget: 42 cases, 0 failures' "$work/reader-contract.log"
 objects=()
 for source in xrt_xxhash.c xxhash_native.c third_party/xxhash.c; do
     object="$work/native-${#objects[@]}.o"

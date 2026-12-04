@@ -7,7 +7,7 @@ typedef union { uint64 Word; uint8 Bytes[128]; } hash_output;
 typedef struct { int Code, Backend; uint64 Offset; char Message[256]; } hash_detail;
 static bool test_hash_file(unsigned variant, xreader* reader, hash_output* output, xrtprogressproc progress, ptr user, hash_detail* detail);
 static bool test_hash_memory(unsigned variant, const void* data, size_t size, hash_output* output);
-#ifdef HASH_TEST_INPUT_PREFLIGHT
+#if defined(HASH_TEST_INPUT_PREFLIGHT) || defined(HASH_TEST_BOUNDED_INPUT)
 static bool test_hash_limited(unsigned variant, xreader* reader, uint64 limit, hash_output* output,
     xrtprogressproc progress, ptr user, hash_detail* detail);
 #endif
@@ -290,6 +290,124 @@ static unsigned input_preflight(unsigned variant)
 }
 #endif
 
+#ifdef HASH_TEST_BOUNDED_INPUT
+enum { BUDGET_UNLIMITED, BUDGET_EXACT, BUDGET_OVER, BUDGET_GROWTH, BUDGET_PREFLIGHT, BUDGET_PROBE_IO, BUDGET_PROBE_OOM };
+typedef struct {
+    int Mode;
+    size_t Position, Limit, Step;
+    unsigned Finals, Closed;
+    bool WideRead;
+    xerror* Cause;
+} hash_budget_probe;
+
+static bool budget_read(ptr context, ptr data, size_t request, size_t* count)
+{
+    const size_t end = sizeof(hash_input) - 1;
+    hash_budget_probe* p = context;
+    size_t accepted = p->Position - 2u;
+    if (p->Limit != 0 && request > (accepted < p->Limit ? p->Limit - accepted : 1u)) p->WideRead = true;
+    if (p->Mode == BUDGET_PROBE_IO && accepted == p->Limit) {
+        xrtSetError(p->Cause);
+        return false;
+    }
+    *count = end - p->Position;
+    if (*count > request) *count = request;
+    if (*count > p->Step) *count = p->Step;
+    if (*count != 0) memcpy(data, hash_input + p->Position, *count);
+    p->Position += *count;
+    if (p->Mode == BUDGET_PROBE_OOM && *count != 0 && p->Position - 2u == p->Limit)
+        require_contract(xrtMemDebugFailAfter(0), "arm EOF probe allocation failure");
+    return true;
+}
+
+static bool budget_tell(ptr context, uint64* value)
+{ *value = ((hash_budget_probe*)context)->Position; return true; }
+static bool budget_size(ptr context, uint64* value)
+{
+    hash_budget_probe* p = context;
+    *value = p->Mode == BUDGET_GROWTH ? 2u + p->Limit : sizeof(hash_input) - 1u;
+    return true;
+}
+static bool budget_progress(const xrtprogress* info, ptr context)
+{
+    hash_budget_probe* p = context;
+    p->Finals += (info->iFlags & XRT_PROGRESS_FINAL) != 0;
+    return true;
+}
+static bool budget_close(ptr context) { ++((hash_budget_probe*)context)->Closed; return true; }
+
+static void budget_case(unsigned variant, int mode, size_t step, bool notify)
+{
+    const size_t end = sizeof(hash_input) - 1u;
+    const bool excess = mode == BUDGET_OVER || mode == BUDGET_GROWTH;
+    const bool success = mode == BUDGET_EXACT || mode == BUDGET_UNLIMITED;
+    hash_budget_probe p = {mode, 2u, 0, step, 0, 0, false, NULL};
+    xreaderops ops = {0};
+    hash_output digest, expected, sentinel;
+    hash_detail detail;
+    xmemdebugsnapshot before, alloc, after;
+    xrtClearError(); xrtMemDebugSnapshot(&before);
+    p.Limit = mode == BUDGET_UNLIMITED ? 0u : mode == BUDGET_OVER ? 1u :
+        (mode == BUDGET_GROWTH || mode == BUDGET_PREFLIGHT) ? 4u : end - p.Position;
+    ops.Read = budget_read; ops.Close = budget_close;
+    if (mode == BUDGET_GROWTH || mode == BUDGET_PREFLIGHT) { ops.Tell = budget_tell; ops.Size = budget_size; }
+    /* 与 XRT 限额错误同 kind/code，但保留应用 Reader 自己的域和身份。 */
+    if (mode == BUDGET_PROBE_IO) p.Cause = xrtErrorCreate(XERR_RANGE, "test.hash.probe", XIO_ERROR_LIMIT, "probe callback failed");
+    xreader* reader = xrtReaderCreate(&ops, &p);
+    require_contract(reader && (mode != BUDGET_PROBE_IO || p.Cause), "create bounded Reader and cause");
+    if (reader == NULL || (mode == BUDGET_PROBE_IO && p.Cause == NULL)) {
+        xrtReaderDestroy(reader); xrtErrorFree(p.Cause);
+        return;
+    }
+    memset(&sentinel, 0xa5, sizeof(sentinel)); digest = expected = sentinel;
+    require_contract(test_hash_memory(variant, hash_input + p.Position, end - p.Position, &expected), "bounded digest reference");
+    xrtMemDebugSnapshot(&alloc);
+    bool ok = test_hash_limited(variant, reader, p.Limit, &digest, notify ? budget_progress : NULL, &p, &detail);
+    bool injected = xrtMemDebugFailTriggered();
+    xrtMemDebugFailClear();
+    xrtMemDebugSnapshot(&after);
+    size_t position = excess ? 2u + p.Limit + 1u : mode == BUDGET_PREFLIGHT ? 2u : end;
+    bool matches = ok == success && !p.WideRead && p.Position == position && p.Closed == 0 &&
+        p.Finals == (unsigned)(notify && success) && memcmp(&digest, success ? &expected : &sentinel, sizeof(digest)) == 0;
+    if (success) {
+        matches = matches && detail.Code == 0 && xrtGetError() == NULL &&
+            after.AllocCount - alloc.AllocCount <= (unsigned)(mode == BUDGET_EXACT);
+    } else if (mode == BUDGET_PROBE_IO) {
+        matches = matches && xrtGetError() == p.Cause && detail.Code == HASH_TEST_IO &&
+            detail.Backend == XIO_ERROR_LIMIT && detail.Offset == p.Limit;
+    } else if (mode == BUDGET_PROBE_OOM) {
+        matches = matches && injected && xrtErrorKind(xrtGetError()) == XERR_MEMORY &&
+            detail.Code == HASH_TEST_MEMORY && detail.Offset == p.Limit;
+    } else {
+        matches = matches && detail.Code == HASH_TEST_LIMIT;
+        if (excess) {
+            uint8 next = 0;
+            size_t count = 0;
+            matches = matches && detail.Offset == p.Limit && detail.Backend == 0 &&
+                strstr(detail.Message, "maxInput") != NULL;
+#ifdef HASH_TEST_LIMIT_DOMAIN
+            matches = matches && xrtErrorKind(xrtGetError()) == XERR_RANGE &&
+                strcmp(xrtErrorDomain(xrtGetError()), HASH_TEST_LIMIT_DOMAIN) == 0;
+#else
+            matches = matches && xrtGetError() == NULL;
+#endif
+            xrtClearError();
+            bool replayed = xrtReaderRead(reader, &next, 1u, &count) && count == 1 &&
+                next == hash_input[2u + p.Limit] && p.Position == position;
+            matches = matches && replayed;
+        }
+    }
+    if (!matches && contract_failures < 4)
+        fprintf(stderr, "%s budget variant=%u mode=%d step=%zu notify=%d position=%zu expected=%zu wide=%d code=%d\n",
+            HASH_TEST_NAME, variant, mode, step, notify, p.Position, position, p.WideRead, detail.Code);
+    require_contract(matches, "input budget, digest publication and next Reader byte");
+    xrtClearError();
+    require_contract(xrtReaderDestroy(reader) && p.Closed == 1, "caller closes bounded Reader");
+    xrtErrorFree(p.Cause);
+    require_contract(contract_memory(&before), "bounded Reader and probe owners balanced");
+}
+#endif
+
 int main(void)
 {
     static const xerrkind kinds[] = {XERR_MEMORY, XERR_IO, XERR_VALUE};
@@ -318,6 +436,21 @@ int main(void)
     for (unsigned variant = 0; variant < HASH_TEST_VARIANTS; ++variant) probes += input_preflight(variant);
     require_contract(contract_memory(&before), "all preflight Reader and error owners retired");
     printf("%s Reader preflight: %u cases, %u failures\n", HASH_TEST_NAME, probes, contract_failures - before_preflight);
+#endif
+#ifdef HASH_TEST_BOUNDED_INPUT
+    static const size_t steps[] = {1, 3, SIZE_MAX};
+    unsigned bounded = 0, before_budget = contract_failures;
+    for (unsigned variant = 0; variant < HASH_TEST_VARIANTS; ++variant) {
+        for (int mode = BUDGET_UNLIMITED; mode <= BUDGET_PROBE_OOM; ++mode) {
+            for (unsigned step = 0; step < sizeof(steps) / sizeof(steps[0]); ++step) {
+                for (unsigned notify = 0; notify < 2; ++notify) {
+                    budget_case(variant, mode, steps[step], notify != 0);
+                    ++bounded;
+                }
+            }
+        }
+    }
+    printf("%s Reader budget: %u cases, %u failures\n", HASH_TEST_NAME, bounded, contract_failures - before_budget);
 #endif
     return contract_failures ? 1 : 0;
 }

@@ -80,7 +80,9 @@ try {
     $readerBinary=Join-Path $work 'reader-contract.exe'
     $null=Check 'reader-contract-compile' $gcc ($flags+@($readerContract)+$links+@('-o',$readerBinary))
     $readerSummary=Check 'reader-contract-GCC' $readerBinary @()
-    if($readerSummary -cnotmatch '^xxhash reader contract: 1 variants, 448 cases, [0-9]+ checks, 436 guarded failures, 4 real OOM, 0 failures$'){throw 'Incomplete reader contract'}
+    if ($readerSummary -cnotmatch '(?m)^xxhash reader contract: 1 variants, 448 cases, [0-9]+ checks, 436 guarded failures, 4 real OOM, 0 failures$' -or
+        $readerSummary -cnotmatch '(?m)^xxhash Reader budget: 42 cases, 0 failures$') {throw 'Incomplete reader contract'}
+    $readerBaseline = $readerSummary
     $preflight = 'release/win_x64/extlibs/xxhash/test/reader_preflight_c.c'
     $preflightBinary = Join-Path $work 'reader-preflight.exe'
     $preflightGolden = 'xxhash Reader preflight: 9 cases, 0 failures'
@@ -188,11 +190,11 @@ try {
     if ($c -cne $golden -or $jit -cne $golden) { throw 'C/XL golden output mismatch' }
     if (@(Compare-Object @($hashes.Keys) @(Inputs)).Count) { throw 'Input file set changed' }
     $readerSummary=Check 'reader-contract-TCC' $xl @('run',$readerContract)
-    if($readerSummary -cnotmatch '^xxhash reader contract: 1 variants, 448 cases, [0-9]+ checks, 436 guarded failures, 4 real OOM, 0 failures$'){throw 'Incomplete TCC reader contract'}
+    if ($readerSummary -cne $readerBaseline) {throw 'TCC Reader contract output differs from GCC'}
     if(!$SkipAot){
         $target=Join-Path $work 'reader-contract-aot.exe'
         $null=Check 'reader-contract-build' $xl @('build',$readerContract,'-o',$target)
-        $null=Check 'reader-contract-AOT' $target @()
+        if ((Check 'reader-contract-AOT' $target @()) -cne $readerBaseline) {throw 'AOT Reader contract output differs from GCC'}
     }
     $lifecycle = @('-NoProfile','-ExecutionPolicy','Bypass','-File','tools/check_extlib_native_globals.ps1',
         '-Root',$Root,'-Package','xxhash','-RuntimeDirectory',(Split-Path -Parent $xl))

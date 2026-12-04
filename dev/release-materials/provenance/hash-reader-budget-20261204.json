@@ -1,0 +1,159 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "packages": {
+    "blake2": {
+      "budgetCases": 84,
+      "windowsBaselineFailures": 60,
+      "failuresAfter": 0,
+      "windowsGateChecks": 68,
+      "windowsGateExit": 1,
+      "windowsControlFailures": [
+        "private-adopt-constructor",
+        "global-lifecycle-aot"
+      ],
+      "windowsReport": {
+        "path": "F:\\xlang-validation\\hash-reader-budget-20261204\\final\\build\\test\\blake2_guard\\results_945e701b102a478391e2bf458548cf7c.json",
+        "bytes": 50757,
+        "sha256": "9ce7022f106c0bf2a4102376cf27059435b229a162427bffaa659685c32d5542"
+      },
+      "oldFixture": {
+        "path": "F:/xlang-validation/hash-reader-budget-20261204/blake2.final.baseline.txt",
+        "bytes": 1483,
+        "sha256": "3ce555126ee576216db4b8d34253b84794cb9ab24869f22bfa303e6a3251a15a"
+      },
+      "linuxGateExit": 1,
+      "linuxReport": {
+        "path": "F:/xlang-validation/hash-reader-budget-20261204/blake2.final.linux.log",
+        "bytes": 500334,
+        "sha256": "437871e642d5ae4bbbabbd67581d7b598462d4c8fdecc9e98f27d14512a403a6"
+      },
+      "linuxInputs": {
+        "path": "F:/xlang-validation/hash-reader-budget-20261204/blake2.final.linux.before.sha256",
+        "bytes": 275870,
+        "sha256": "260e7904d10a95bc58d2c73e58d0a00ecdd0e63daa9f08c89731864fd4d2b5ed"
+      },
+      "offlineSite": {
+        "path": "F:/xlang-validation/hash-reader-budget-20261204/site-733f5e49/extlibs/blake2.html",
+        "bytes": 13797,
+        "sha256": "57fb533349a2e7bd8a681452fa9989bc506d341bf647f8e1a24d9b3f8df6a15d"
+      }
+    },
+    "blake3": {
+      "budgetCases": 42,
+      "windowsBaselineFailures": 30,
+      "failuresAfter": 0,
+      "windowsGateChecks": 65,
+      "windowsGateExit": 1,
+      "windowsControlFailures": [
+        "private-adopt-constructor",
+        "global-hasher-aot"
+      ],
+      "windowsReport": {
+        "path": "F:\\xlang-validation\\hash-reader-budget-20261204\\final\\build\\test\\blake3_guard\\results_3b9eed50d7ff4ce89a2c9d8afa2f7bbf.json",
+        "bytes": 49551,
+        "sha256": "ff64006f25f56d0a32721c43e670b52d16e3b9fa770554c20276fdb42203faa5"
+      },
+      "oldFixture": {
+        "path": "F:/xlang-validation/hash-reader-budget-20261204/blake3.final.baseline.txt",
+        "bytes": 1481,
+        "sha256": "187775e67650e352b5ac4ffe971fd055c63525351d47ecec9aceb0fdce79d73d"
+      },
+      "linuxGateExit": 1,
+      "linuxReport": {
+        "path": "F:/xlang-validation/hash-reader-budget-20261204/blake3.final.linux.log",
+        "bytes": 29528,
+        "sha256": "dba33f1e76daedbb2e7e7b1ea53994bde8d9a45e4e4d36a6ceca87727a508a01"
+      },
+      "linuxInputs": {
+        "path": "F:/xlang-validation/hash-reader-budget-20261204/blake3.final.linux.before.sha256",
+        "bytes": 5515,
+        "sha256": "33a3d5f222d9b780fe1f0b9e5b62bd82fe6be93775ae91826de04f2b91c5e7c0"
+      },
+      "offlineSite": {
+        "path": "F:/xlang-validation/hash-reader-budget-20261204/site-733f5e49/extlibs/blake3.html",
+        "bytes": 13511,
+        "sha256": "7a5578ddc35f3dbd2e0afceeb3a54cc8dbefd8c69e98c562751c83cea6a6df29"
+      }
+    },
+    "xxhash": {
+      "budgetCases": 42,
+      "windowsBaselineFailures": 30,
+      "failuresAfter": 0,
+      "windowsGateChecks": 63,
+      "windowsGateExit": 1,
+      "windowsControlFailures": "top-level-lifecycle",
+      "windowsReport": {
+        "path": "F:\\xlang-validation\\hash-reader-budget-20261204\\final\\build\\test\\xxhash_guard\\results_dd8f87d11e7047a385c981f372cec683.json",
+        "bytes": 45544,
+        "sha256": "cc7534cfe0496a45511d8768b84b9c0b714cf4ba9f89376d9bcbc14c1dbc6aa6"
+      },
+      "oldFixture": {
+        "path": "F:/xlang-validation/hash-reader-budget-20261204/xxhash.final.baseline.txt",
+        "bytes": 1435,
+        "sha256": "7256a926aefc2d4d6b791a32ce4290dee694554b10ee1f2e2187e85afc7c7742"
+      },
+      "linuxGateExit": 1,
+      "linuxReport": {
+        "path": "F:/xlang-validation/hash-reader-budget-20261204/xxhash.final.linux.log",
+        "bytes": 299428,
+        "sha256": "24896f6379efeffa8eef18339744921521e77d19a91ebb5fc3a6115e5204a36e"
+      },
+      "linuxInputs": {
+        "path": "F:/xlang-validation/hash-reader-budget-20261204/xxhash.final.linux.before.sha256",
+        "bytes": 276357,
+        "sha256": "5789e2f0be20573ee01fc91d08dcea60c8cbf8a589ed3e841bde38609f779177"
+      },
+      "offlineSite": {
+        "path": "F:/xlang-validation/hash-reader-budget-20261204/site-733f5e49/extlibs/xxhash.html",
+        "bytes": 10089,
+        "sha256": "d0720c611a9ea2fed56b55a8bba47d9a71e33d29704edf4243d6640ada9620cb"
+      }
+    }
+  },
+  "budgetCases": 168,
+  "failuresBefore": 120,
+  "failuresAfter": 0,
+  "windowsInstalled": true,
+  "linuxInstalled": false,
+  "linuxNativeFilesystem": true,
+  "linuxAsanUbsan": true,
+  "linuxBlake2Lifecycle": {
+    "path": "F:/xlang-validation/hash-reader-budget-20261204/blake2.final.linux.lifecycle.aot",
+    "bytes": 104,
+    "sha256": "44fcb5d2101f64521e7f69005d3d64ba17926f0f813abcf9a34f65231b3e7415"
+  },
+  "windowsInstalledRegression": {
+    "path": "F:/xlang-validation/hash-reader-budget-20261204/windows.installed.json",
+    "bytes": 937,
+    "sha256": "2498b0aba4c2fe2a669c7587365ab25e3d6cafbe1ed1eb72849886805f326f96"
+  },
+  "recovery": {
+    "patch": {
+      "path": "dev\\extlibs\\hash-reader-budget-20261204\\package.patch",
+      "bytes": 12061,
+      "sha256": "4ad5caa21fd283e1962fd97436aa781bdc25fc74600093ac82f2f981641db449"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/hash-reader-budget-20261204/hash-reader-budget-source-733f5e49.zip",
+      "bytes": 264033,
+      "sha256": "b5dde03a14c81447aef101e8b94bbeb9c09c2dc5543f2eb8d9ab079e6bc68af5"
+    },
+    "candidateTree": {
+      "path": "F:/xlang-validation/hash-reader-budget-20261204/candidate-tree.sha256",
+      "bytes": 9572,
+      "sha256": "ca7ca03cfa9c359880ccfbbc8b4757b01cdf920c1e3f1ce5dad5c276285258f9"
+    },
+    "linuxInputsArchive": {
+      "path": "F:/xlang-validation/hash-reader-budget-20261204/final-linux-inputs.tar",
+      "bytes": 88562176,
+      "sha256": "1f4faeb4a8345f438eb8d26000790c6a5dd36a6973953f94ae283709423063f3"
+    },
+    "patchReplayExact": true,
+    "archiveExact": true
+  },
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "mainlineRuntimeModified": false,
+  "externalPublishPerformed": false
+}
