@@ -2337,6 +2337,8 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_XVALUE_CURRENCY,
     XL6_IR_RUNTIME_PATH_JOIN_TEXT,
     XL6_IR_RUNTIME_PATH_JOIN_LITERAL,
+    XL6_IR_RUNTIME_STATIC_STRING_VIEW,
+    XL6_IR_RUNTIME_TEXT_JOIN_VIEWS,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8307,7 +8309,10 @@ int xl6IrFutureCastInstructionCompatible(const XL6_IrModule*,const XL6_IrInstruc
  * operation is outside the family. Shared by lowering and module verification;
  * a nullable string copy uses status, never NULL as a failure discriminator. */
 int xl6IrPathJoinTextInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*);
-int xl6IrPathJoinLiteralInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*);
+int xl6IrStaticStringViewInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*);
+enum { XL6_IR_TEXT_JOIN_VIEW_CAPACITY = 64 };
+const XL6_IrNode* xl6IrTextJoinViewLiteral(const XL6_IrModule*, XL6_IrNodeId);
+int xl6IrTextJoinViewsInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*);
 XL6_IrCallErrorPhysicalAbi xl6IrRuntimeStringAllocationErrorPhysicalAbi(XL6_IrRuntimeOp operation);
 /* Allocating scalar/string/union erasure produces an owned xvalue. Language
  * null is the non-NULL XRT singleton; NULL always denotes boxing failure. */

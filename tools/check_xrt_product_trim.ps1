@@ -201,6 +201,13 @@ $cases = @(
         ExpectedOutput = "timing-safe equality`n"
     },
     @{
+        Name = "string_join_literal"
+        Source = "test\cases\stdlib_text_join_literal_trim.xl"
+        Required = @("XRT_MODULE_STRING", "XRT_MODULE_UNICODE_TEXT")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_BUFFER", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "alpha / beta / gamma`n"
+    },
+    @{
         Name = "digest_stream_text"
         Source = "test\cases\stdlib_crypto_stream_trim.xl"
         Required = @("XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_SHA512_256", "XRT_MODULE_CRYPTO_HMAC_SHA256")

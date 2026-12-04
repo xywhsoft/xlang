@@ -4,10 +4,11 @@ static int xl6IrCgenVerifyRuntimeInstruction(const XL6_IrModule* module,
 {
     switch (instruction->kind) {
         case XL6_IR_INSTR_RUNTIME_CALL:
-            if (instruction->runtimeOp == XL6_IR_RUNTIME_PATH_JOIN_LITERAL) {
-                if (!xl6IrPathJoinLiteralInstructionCompatible(module, instruction))
+            if (instruction->runtimeOp == XL6_IR_RUNTIME_STATIC_STRING_VIEW ||
+                instruction->runtimeOp == XL6_IR_RUNTIME_PATH_JOIN_LITERAL) {
+                if (!xl6IrStaticStringViewInstructionCompatible(module, instruction))
                     return xl6IrCgenDiag(diags, module, instruction->origin,
-                        "XLIR C emitter path literal view has no exact UTF-8 payload");
+                        "XLIR C emitter static string view has no exact UTF-8 payload");
                 break;
             }
             if(instruction->runtimeOp>=XL6_IR_RUNTIME_NATIVE_SEQUENCE_CREATE &&

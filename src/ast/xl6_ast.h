@@ -120,6 +120,8 @@ static inline int xl6AstKindIsAggregate(XL6_AstKind kind)
  * IMPORT_SELECTIVE shares this bit and belongs only to import nodes. */
 #define XL6_AST_FLAG_STDLIB_PATH_JOIN 0x00002000u
 #define XL6_AST_FLAG_PROTOCOL_REQUIREMENT 0x00004000u
+/* A CALL-only marker. The same bit on a declaration marks a protocol requirement. */
+#define XL6_AST_FLAG_STDLIB_TEXT_JOIN 0x00004000u
 #define XL6_AST_FLAG_PROTOCOL_HANDLE 0x00008000u
 #define XL6_AST_FLAG_NUMERIC_ENUM 0x00010000u
 #define XL6_AST_FLAG_MATCH_EXPR 0x00020000u

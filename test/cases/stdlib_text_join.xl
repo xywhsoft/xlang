@@ -25,3 +25,38 @@ catch RangeError
 end
 assert(rejected)
 assert(string.join(words, "") == "你tail好tail")
+
+// A borrowed literal must preserve named argument order and snapshot a string
+// before a later element changes the global that supplied it.
+int order = 0
+string original = "original"
+
+func joinPart(int step, string text) as string
+    order = order * 10 + step
+    return text
+end
+
+func joinSize(int step) as int
+    order = order * 10 + step
+    return -1
+end
+
+func changeJoinPart() as string
+    original = "updated"
+    return "next"
+end
+
+assert(string.join(sep = joinPart(1, "/"), values = [joinPart(2, "a"), joinPart(3, "b")], itemSize = joinSize(4)) == "a/b")
+assert(order == 1234)
+assert(string.join([original, changeJoinPart()], "|") == "original|next")
+assert(original == "updated")
+assert(string.join(["你tail", "好tail"], " / ", 1, 3) == "你 好")
+assert(string.join([], "unused") == "")
+
+rejected = false
+try
+    string.join(["tail"], "你", 1, -2)
+catch ValueError
+    rejected = true
+end
+assert(rejected)

@@ -702,6 +702,7 @@ static int xl6IrCgenSharedScalarStringRuntimeOpIs(
     XL6_IrRuntimeOp operation)
 {
     return operation == XL6_IR_RUNTIME_PATH_JOIN_TEXT ||
+           operation == XL6_IR_RUNTIME_TEXT_JOIN_VIEWS ||
            operation == XL6_IR_RUNTIME_BOOL_TO_STRING ||
            operation == XL6_IR_RUNTIME_I64_TO_STRING ||
            operation == XL6_IR_RUNTIME_U64_TO_STRING ||
@@ -718,6 +719,8 @@ static int xl6IrCgenSharedScalarStringRuntimeAbi(
     XL6_IrCAbi expected;
     if (instruction != NULL && instruction->runtimeOp == XL6_IR_RUNTIME_PATH_JOIN_TEXT)
         return xl6IrPathJoinTextInstructionCompatible(module, instruction);
+    if (instruction != NULL && instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_VIEWS)
+        return xl6IrTextJoinViewsInstructionCompatible(module, instruction);
     if ( module == NULL || instruction == NULL ||
          instruction->kind != XL6_IR_INSTR_RUNTIME_CALL ||
          !xl6IrCgenSharedScalarStringRuntimeOpIs(instruction->runtimeOp) ||
@@ -763,6 +766,20 @@ static int xl6IrCgenEmitSharedScalarStringRuntime(
             xl6OutputPrintf(out, "%sv%u", i ? ", " : "",
                 (unsigned)module->operands[instruction->firstOperand + i]);
         xl6OutputPrintf(out, "}, %zu);\n", instruction->operandCount);
+        return xl6OutputHasFailed(out) ? -1 : 1;
+    }
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_VIEWS) {
+        const XL6_IrValueId* values = module->operands + instruction->firstOperand;
+        size_t count = instruction->operandCount - 3;
+        xl6OutputPrintf(out, "    v%u = xl6TextJoinViews(v%u, v%u, v%u, ",
+            (unsigned)instruction->result, (unsigned)values[0], (unsigned)values[1], (unsigned)values[2]);
+        if (count) {
+            xl6OutputPuts("(xstrview[]){", out);
+            for (size_t i = 0; i < count; ++i)
+                xl6OutputPrintf(out, "%sv%u", i ? ", " : "", (unsigned)values[i + 3]);
+            xl6OutputPuts("}", out);
+        } else xl6OutputPuts("NULL", out);
+        xl6OutputPrintf(out, ", %zu);\n", count);
         return xl6OutputHasFailed(out) ? -1 : 1;
     }
     helper = instruction->runtimeOp == XL6_IR_RUNTIME_BOOL_TO_STRING

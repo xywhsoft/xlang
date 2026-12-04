@@ -27,7 +27,9 @@ static int xl6IrRuntimePreservesLoans(XL6_IrRuntimeOp operation)
     case XL6_IR_RUNTIME_NATIVE_VALUE_PROJECT_TRY:
     case XL6_IR_RUNTIME_STRING_CONCAT:
     case XL6_IR_RUNTIME_PATH_JOIN_TEXT:
+    case XL6_IR_RUNTIME_TEXT_JOIN_VIEWS:
     case XL6_IR_RUNTIME_PATH_JOIN_LITERAL:
+    case XL6_IR_RUNTIME_STATIC_STRING_VIEW:
     case XL6_IR_RUNTIME_STRING_EQUAL:
     case XL6_IR_RUNTIME_NULLABLE_STRING_EQUAL:
     case XL6_IR_RUNTIME_NULLABLE_SCALAR_EQUAL:
@@ -263,8 +265,9 @@ static int xl6IrLifetimeSourceForValue(const XL6_IrModule* module, size_t defini
     }
     source->base = definition; source->storage = 0; source->projected = 0;
     if (instruction->kind == XL6_IR_INSTR_RUNTIME_CALL &&
-        instruction->runtimeOp == XL6_IR_RUNTIME_PATH_JOIN_LITERAL)
-        return xl6IrPathJoinLiteralInstructionCompatible(module, instruction);
+        (instruction->runtimeOp == XL6_IR_RUNTIME_STATIC_STRING_VIEW ||
+         instruction->runtimeOp == XL6_IR_RUNTIME_PATH_JOIN_LITERAL))
+        return xl6IrStaticStringViewInstructionCompatible(module, instruction);
     if (instruction->kind == XL6_IR_INSTR_LOAD || instruction->kind == XL6_IR_INSTR_CELL_LOAD) {
         source->storage = instruction->targetSymbol;
         return source->storage != 0;

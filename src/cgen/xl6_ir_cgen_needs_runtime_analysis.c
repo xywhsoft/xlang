@@ -24,6 +24,14 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
             needs->needsCallableArrayFrameProducer=1;
     for ( i = 0; i < module->instructionCount; ++i ) {
         if ( !xl6IrCgenInstructionIsReachable(module, i) ) continue;
+        if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_VIEWS) {
+            if (!xl6IrTextJoinViewsInstructionCompatible(module, &module->instructions[i]))
+                return xl6IrCgenDiag(diags, module, module->instructions[i].origin,
+                    "String join has no exact borrowed view contract");
+            needs->needsTextJoinViews = 1;
+            needs->needsStringRuntime = 1;
+            needs->needsStringViews = 1;
+        }
         if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_PATH_JOIN_TEXT) {
             needs->needsPathJoinTextRuntime = 1;
             needs->needsStringRuntime = 1;

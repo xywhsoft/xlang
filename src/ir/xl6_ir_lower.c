@@ -30587,6 +30587,71 @@ static int xl6IrLowerNullOperand(XL6_IrLowerContext* ctx,XL6_IrNodeId origin,
     return 0;
 }
 
+static int xl6IrLowerStaticTextJoin(
+    XL6_IrLowerContext* ctx, XL6_IrNodeId origin, const XL6_IrCallSite* site,
+    const XL6_IrCallTarget* target, XL6_IrValueId* result)
+{
+    const XL6_IrNode* items = xl6IrTextJoinViewLiteral(ctx->module, origin);
+    if (items == NULL) return 0;
+
+    XL6_IrValueId arguments[4] = {0};
+    XL6_IrValueId views[3 + XL6_IR_TEXT_JOIN_VIEW_CAPACITY];
+    XL6_IrNodeId literalSeparator = XL6_IR_NODE_INVALID;
+    size_t firstOwner = ctx->evaluationOwnerCount;
+    *result = XL6_IR_VALUE_INVALID;
+    for (size_t i = 0; i < site->argumentCount; ++i) {
+        const XL6_IrCallArgument* binding = xl6IrCallSiteEvaluationArgument(ctx->module, site, i);
+        size_t parameter = binding->parameter;
+        if (parameter != 0) {
+            const XL6_IrNode* argument = xl6IrNodeGet(ctx->module, binding->expression);
+            if (parameter == 1 && argument && argument->sourceKind == XL6_AST_STRING &&
+                argument->literalDecoded && argument->storageType == target->parameterTypes[1]) {
+                literalSeparator = binding->expression;
+                continue;
+            }
+            arguments[parameter] = xl6IrLowerCallArgumentAsType(
+                ctx, origin, binding, target->parameterTypes[parameter]);
+            if (parameter == 1)
+                arguments[parameter] = xl6IrLowerProtectOwnedBorrow(ctx, origin, arguments[parameter]);
+            if (!arguments[parameter]) return 1;
+            continue;
+        }
+
+        /* Evaluate items where the array appeared in source order, even for a
+         * named values argument. Their owners span subsequent argument effects. */
+        for (size_t j = 0; j < items->childCount; ++j) {
+            XL6_IrNodeId id = ctx->module->children[items->firstChild + j];
+            const XL6_IrNode* item = xl6IrNodeGet(ctx->module, id);
+            views[3 + j] = XL6_IR_VALUE_INVALID;
+            if (item->sourceKind == XL6_AST_STRING && item->literalDecoded) continue;
+            views[3 + j] = xl6IrLowerProtectOwnedBorrow(ctx, origin, xl6IrLowerNode(ctx, id));
+            if (!views[3 + j]) return 1;
+        }
+    }
+    for (size_t j = 0; j < items->childCount; ++j) {
+        if (views[3 + j]) continue;
+        XL6_IrNodeId id = ctx->module->children[items->firstChild + j];
+        const XL6_IrNode* literal = xl6IrNodeGet(ctx->module, id);
+        views[3 + j] = xl6IrLowerEmitRuntimeDataCall(ctx, id, target->parameterTypes[1],
+            XL6_IR_RUNTIME_STATIC_STRING_VIEW, literal->literalData, literal->literalSize);
+        if (!views[3 + j]) return 1;
+    }
+    if (literalSeparator != XL6_IR_NODE_INVALID) {
+        const XL6_IrNode* literal = xl6IrNodeGet(ctx->module, literalSeparator);
+        arguments[1] = xl6IrLowerEmitRuntimeDataCall(ctx, literalSeparator, target->parameterTypes[1],
+            XL6_IR_RUNTIME_STATIC_STRING_VIEW, literal->literalData, literal->literalSize);
+        if (!arguments[1]) return 1;
+    }
+    views[0] = arguments[1];
+    views[1] = arguments[2];
+    views[2] = arguments[3];
+    *result = xl6IrLowerEmitRuntimeCall(ctx, origin, target->returnType,
+        XL6_IR_RUNTIME_TEXT_JOIN_VIEWS, views, 3 + items->childCount);
+    if (*result && !xl6IrLowerCompleteEvaluationBorrows(ctx, origin, firstOwner, result))
+        *result = XL6_IR_VALUE_INVALID;
+    return 1;
+}
+
 static int xl6IrLowerStaticPathJoin(
     XL6_IrLowerContext* ctx, XL6_IrNodeId origin, const XL6_IrNode* call,
     const XL6_IrCallSite* site, XL6_IrValueId* result)
@@ -31991,7 +32056,8 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
                     return XL6_IR_VALUE_INVALID;
                 }
             }
-            if (xl6IrLowerStaticPathJoin(ctx, id, node, callSite, &result)) return result;
+            if (xl6IrLowerStaticPathJoin(ctx, id, node, callSite, &result) ||
+                xl6IrLowerStaticTextJoin(ctx, id, callSite, target, &result)) return result;
             args = xl6IrNodeGet(ctx->module, ctx->module->children[node->firstChild + 1]);
             if ( args == NULL || args->kind != XL6_IR_NODE_LIST ) {
                 xl6IrLowerDiag(ctx, id, "XLIR call arguments are not normalized"); return 0;

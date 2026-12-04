@@ -1,0 +1,5 @@
+func label() as string
+    return "beta"
+end
+
+writeln(string.join(["alpha", label(), "gamma"], " / "))

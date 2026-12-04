@@ -841,6 +841,9 @@ static int xl6StdlibRewriteRefsScoped(
             } else if (xl6StdlibTextEquals(owner, "path") &&
                        xl6StdlibTextEquals(callee->text, "join")) {
                 node->flags |= XL6_AST_FLAG_STDLIB_PATH_JOIN;
+            } else if (xl6StdlibTextEquals(owner, "string") &&
+                       xl6StdlibTextEquals(callee->text, "join")) {
+                node->flags |= XL6_AST_FLAG_STDLIB_TEXT_JOIN;
             }
         }
     }
