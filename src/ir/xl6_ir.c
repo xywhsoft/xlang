@@ -6010,6 +6010,7 @@ static int xl6IrBuildUnionLayouts(XL6_IrModule* module)
 #include "src/ir/xl6_ir_foreign_output_record.c"
 #include "src/ir/xl6_ir_foreign_output_view.c"
 static int xl6IrTypeIsManagedString(const XL6_IrModule* module, XL6_IrTypeId type);
+static XL6_IrTypeId xl6IrTextLoopSourceType(const XL6_IrModule* module, XL6_IrNodeId iterable);
 #include "src/ir/xl6_ir_foreign_native_sequence.c"
 #include "src/ir/xl6_ir_foreign_owned_output.c"
 
@@ -20799,6 +20800,7 @@ XL6_IrGeneratorYieldAbi xl6IrGeneratorYieldAbiForType(
 }
 
 static XL6_IrTextPiecesMode xl6IrTextPiecesModeForCall(const XL6_IrModule*, XL6_IrNodeId);
+static XL6_IrTextPiecesMode xl6IrTextPiecesIteratorMode(const XL6_IrModule*, XL6_IrNodeId);
 
 static int xl6IrTextLoopBodyAwaits(const XL6_IrModule* module, XL6_IrNodeId id)
 {
@@ -20836,6 +20838,20 @@ XL6_IrTextPiecesMode xl6IrTextLoopPiecesMode(const XL6_IrModule* module, XL6_IrN
     if (mode != XL6_IR_TEXT_PIECES_NONE)
         return xl6IrTextLoopCanReadInActivation(module, origin, 0) ? mode : XL6_IR_TEXT_PIECES_NONE;
 
+    mode = xl6IrTextPiecesIteratorMode(module, iterable);
+    if (mode != XL6_IR_TEXT_PIECES_NONE) {
+        const XL6_IrNode* loop = xl6IrNodeGet(module, origin);
+        const XL6_IrNode* source = xl6IrNodeGet(module, iterable);
+        XL6_IrResolvedLoopProtocol protocol;
+        /* Preserve the iterator protocol's source and target requirements.
+         * Its discarded result tuple has not necessarily been interned yet. */
+        return xl6IrTextLoopCanReadInActivation(module, origin, 0) &&
+            xl6IrResolveLoopProtocol(module, loop, &protocol, 0) &&
+            protocol.iteratorType == source->storageType &&
+            protocol.itemType == xl6IrTextLoopSourceType(module, iterable)
+            ? mode : XL6_IR_TEXT_PIECES_NONE;
+    }
+
     const XL6_IrNode* name = xl6IrNodeGet(module, iterable);
     const XL6_IrNode* declaration = name && name->kind == XL6_IR_NODE_NAME
         ? xl6IrSymbolNodeGet(module, name->targetSymbol) : NULL;
@@ -20843,6 +20859,18 @@ XL6_IrTextPiecesMode xl6IrTextLoopPiecesMode(const XL6_IrModule* module, XL6_IrN
         declaration->storageType != name->storageType) return XL6_IR_TEXT_PIECES_NONE;
     return xl6IrTextLocalInitializer(module, (XL6_IrNodeId)(declaration - module->nodes + 1), &mode, NULL)
         ? mode : XL6_IR_TEXT_PIECES_NONE;
+}
+
+/* For an immediate StringIterator traversal, the private cursor records a
+ * string payload type. The wrapper class has no runtime role in this path. */
+static XL6_IrTypeId xl6IrTextLoopSourceType(const XL6_IrModule* module, XL6_IrNodeId iterable)
+{
+    const XL6_IrNode* source = xl6IrNodeGet(module, iterable);
+    if (!source) return XL6_IR_TYPE_INVALID;
+    if (xl6IrTextPiecesIteratorMode(module, iterable) == XL6_IR_TEXT_PIECES_NONE)
+        return source->storageType;
+    const XL6_IrCallSite* site = xl6IrCallSiteGet(module, iterable);
+    return xl6IrCallTargetGet(module, site->targetSymbol)->parameterTypes[0];
 }
 
 static XL6_IrLoopAbi xl6IrClassifyLoopAbi(
@@ -20964,11 +20992,14 @@ static XL6_IrLoopAbi xl6IrClassifyLoopAbi(
 
     iteratorType = xl6IrTypeGet(&module->types, iterator->storageType);
     XL6_IrTextPiecesMode textMode = xl6IrTextLoopPiecesMode(module, (XL6_IrNodeId)(node - module->nodes + 1));
-    XL6_IrTypeId nativeElement = textMode != XL6_IR_TEXT_PIECES_NONE
-        ? iteratorType->params[0] : xl6IrNativeSequenceElement(module, iterator->storageType);
+    XL6_IrTypeId cursorSource = textMode == XL6_IR_TEXT_PIECES_NONE ? iterator->storageType :
+        xl6IrTextLoopSourceType(module, module->children[node->firstChild + 1]);
+    XL6_IrTypeId nativeElement = textMode == XL6_IR_TEXT_PIECES_NONE
+        ? xl6IrNativeSequenceElement(module, cursorSource)
+        : cursorSource == iterator->storageType ? iteratorType->params[0] : cursorSource;
     if(nativeElement){
         XL6_IrTypeId element=nativeElement,cursor=0;
-        for(size_t n=0;n<module->types.count;++n){const XL6_IrType* t=&module->types.items[n];if(t->kind==XL6_IR_TYPE_NATIVE_SEQUENCE_READ && t->paramCount==1 && t->params && t->params[0]==iterator->storageType){cursor=(XL6_IrTypeId)n+1;break;}}
+        for(size_t n=0;n<module->types.count;++n){const XL6_IrType* t=&module->types.items[n];if(t->kind==XL6_IR_TYPE_NATIVE_SEQUENCE_READ && t->paramCount==1 && t->params && t->params[0]==cursorSource){cursor=(XL6_IrTypeId)n+1;break;}}
         if(!cursor)return XL6_IR_LOOP_ABI_NONE;
         for(size_t n=0;n<targets->childCount;++n){const XL6_IrNode* target=xl6IrNodeGet(module,module->children[targets->firstChild+n]);
             const XL6_IrType* t=target ? xl6IrTypeGet(&module->types,target->storageType):NULL;
@@ -21579,7 +21610,8 @@ int xl6IrRefreshLoopAbis(XL6_IrModule* module)
             ? xl6IrTypeGet(&module->types, iterator->storageType) : NULL;
         if(iterator && (xl6IrNativeSequenceElement(module,iterator->storageType) ||
             xl6IrTextLoopPiecesMode(module, (XL6_IrNodeId)(i + 1)) != XL6_IR_TEXT_PIECES_NONE)){
-            if(!xl6IrTypeInternNativeSequenceRead(module,iterator->storageType))return 0;
+            XL6_IrTypeId source = xl6IrTextLoopSourceType(module, module->children[loop->firstChild + 1]);
+            if(!xl6IrTypeInternNativeSequenceRead(module,source))return 0;
             collection=xl6IrTypeGet(&module->types,iterator->storageType);
         }
         if (collection && collection->runtimeResourceAbi==XL6_IR_RUNTIME_RESOURCE_SLOT_MAP) {
@@ -24357,8 +24389,8 @@ int xl6IrTextJoinViewsInstructionCompatible(
     return instruction->type == target->returnType;
 }
 
-static XL6_IrTextPiecesMode xl6IrTextPiecesModeForCall(
-    const XL6_IrModule* module, XL6_IrNodeId origin)
+static XL6_IrTextPiecesMode xl6IrTextPiecesCallMode(
+    const XL6_IrModule* module, XL6_IrNodeId origin, int iterator)
 {
     const XL6_IrNode* call = xl6IrNodeGet(module, origin);
     if (!call || call->sourceKind != XL6_AST_CALL || !(call->flags & XL6_AST_FLAG_STDLIB_TEXT_PIECES))
@@ -24367,23 +24399,42 @@ static XL6_IrTextPiecesMode xl6IrTextPiecesModeForCall(
     if (!site || site->dispatchKind != XL6_IR_CALL_DISPATCH_DIRECT || site->receiver ||
         site->variadicAbi != XL6_IR_CALL_VARIADIC_NONE) return XL6_IR_TEXT_PIECES_NONE;
     const XL6_IrCallTarget* target = xl6IrCallTargetGet(module, site->targetSymbol);
-    if (!target || target->kind != XL6_IR_CALL_TARGET_EXTERN_C || !target->cName ||
-        !target->parameterTypes || target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_NULL_RESULT)
-        return XL6_IR_TEXT_PIECES_NONE;
-    XL6_IrTextPiecesMode mode = !strcmp(target->cName, "xl6TextSplitV2") ? XL6_IR_TEXT_PIECES_SPLIT :
-        !strcmp(target->cName, "xl6TextLinesV2") ? XL6_IR_TEXT_PIECES_LINES :
-        !strcmp(target->cName, "xl6TextFieldsV2") ? XL6_IR_TEXT_PIECES_FIELDS : XL6_IR_TEXT_PIECES_NONE;
+    if (!target || !target->parameterTypes) return XL6_IR_TEXT_PIECES_NONE;
+    const XL6_IrType* result = xl6IrTypeGet(&module->types, target->returnType);
+    if (!result || site->resultType != target->returnType) return XL6_IR_TEXT_PIECES_NONE;
+    XL6_IrTextPiecesMode mode;
+    if (iterator) {
+        const XL6_IrNode* declaration = xl6IrNodeGet(module, target->declaration);
+        const XL6_IrNode* owner = xl6IrSymbolNodeGet(module, result->nominalSymbol);
+        if (target->kind != XL6_IR_CALL_TARGET_INTERNAL ||
+            target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_RESULT_CARRIER ||
+            !declaration || declaration->sourceKind != XL6_AST_FUNC || !declaration->childCount ||
+            !(declaration->flags & XL6_AST_FLAG_STDLIB_TEXT_ITERATOR) ||
+            !owner || owner->sourceKind != XL6_AST_CLASS ||
+            !(owner->flags & XL6_AST_FLAG_STDLIB_TEXT_ITERATOR)) return XL6_IR_TEXT_PIECES_NONE;
+        const XL6_IrNode* name = xl6IrNodeGet(module, module->children[declaration->firstChild]);
+        if (!name || !name->text) return XL6_IR_TEXT_PIECES_NONE;
+        mode = !strcmp(name->text, "__xl_std_string_splitIter") ? XL6_IR_TEXT_PIECES_SPLIT :
+            !strcmp(name->text, "__xl_std_string_linesIter") ? XL6_IR_TEXT_PIECES_LINES :
+            !strcmp(name->text, "__xl_std_string_fieldsIter") ? XL6_IR_TEXT_PIECES_FIELDS : XL6_IR_TEXT_PIECES_NONE;
+    } else {
+        if (target->kind != XL6_IR_CALL_TARGET_EXTERN_C || !target->cName ||
+            target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_NULL_RESULT ||
+            result->collectionAbi != XL6_IR_COLLECTION_ARRAY || result->paramCount != 1 || !result->params)
+            return XL6_IR_TEXT_PIECES_NONE;
+        mode = !strcmp(target->cName, "xl6TextSplitV2") ? XL6_IR_TEXT_PIECES_SPLIT :
+            !strcmp(target->cName, "xl6TextLinesV2") ? XL6_IR_TEXT_PIECES_LINES :
+            !strcmp(target->cName, "xl6TextFieldsV2") ? XL6_IR_TEXT_PIECES_FIELDS : XL6_IR_TEXT_PIECES_NONE;
+    }
     size_t textCount = mode == XL6_IR_TEXT_PIECES_SPLIT ? 2 : 1;
     size_t count = 2 * textCount;
-    const XL6_IrType* result = xl6IrTypeGet(&module->types, target->returnType);
     if (mode == XL6_IR_TEXT_PIECES_NONE || site->fixedParameterCount != count ||
-        site->argumentCount != count || target->parameterCount != count ||
-        !result || result->collectionAbi != XL6_IR_COLLECTION_ARRAY ||
-        result->paramCount != 1 || !result->params ||
-        !xl6IrTypeIsManagedString(module, result->params[0])) return XL6_IR_TEXT_PIECES_NONE;
+        site->argumentCount != count || target->parameterCount != count) return XL6_IR_TEXT_PIECES_NONE;
+    XL6_IrTypeId stringType = iterator ? target->parameterTypes[0] : result->params[0];
+    if (!xl6IrTypeIsManagedString(module, stringType)) return XL6_IR_TEXT_PIECES_NONE;
     for (size_t i = 0; i < textCount; ++i) {
         const XL6_IrType* sizeType = xl6IrTypeGet(&module->types, target->parameterTypes[i + textCount]);
-        if (target->parameterTypes[i] != result->params[0] || !sizeType || sizeType->cAbi != XL6_IR_C_ABI_I64)
+        if (target->parameterTypes[i] != stringType || !sizeType || sizeType->cAbi != XL6_IR_C_ABI_I64)
             return XL6_IR_TEXT_PIECES_NONE;
     }
     unsigned mask = 0;
@@ -24409,6 +24460,16 @@ static XL6_IrTextPiecesMode xl6IrTextPiecesModeForCall(
             return XL6_IR_TEXT_PIECES_NONE;
     }
     return mode;
+}
+
+static XL6_IrTextPiecesMode xl6IrTextPiecesModeForCall(const XL6_IrModule* module, XL6_IrNodeId origin)
+{
+    return xl6IrTextPiecesCallMode(module, origin, 0);
+}
+
+static XL6_IrTextPiecesMode xl6IrTextPiecesIteratorMode(const XL6_IrModule* module, XL6_IrNodeId origin)
+{
+    return xl6IrTextPiecesCallMode(module, origin, 1);
 }
 
 XL6_IrNodeId xl6IrTextIndexPiecesSource(const XL6_IrModule* module, XL6_IrNodeId origin)
@@ -25976,7 +26037,7 @@ static int xl6IrVerifyTypePool(const XL6_IrTypePool* pool, size_t* invalidIndex)
             if (!source) return 0;
             if (type->cAbi == XL6_IR_C_ABI_TEXT_PIECES_READ_PTR) {
                 const XL6_IrType* element = source->collectionAbi == XL6_IR_COLLECTION_ARRAY &&
-                    source->paramCount == 1 && source->params ? xl6IrTypeGet(pool, source->params[0]) : NULL;
+                    source->paramCount == 1 && source->params ? xl6IrTypeGet(pool, source->params[0]) : source;
                 if (!element || element->kind != XL6_IR_TYPE_BUILTIN || element->cAbi != XL6_IR_C_ABI_MANAGED_STRING)
                     return 0;
             } else if (type->cAbi != XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR ||

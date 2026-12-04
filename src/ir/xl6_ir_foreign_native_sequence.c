@@ -178,7 +178,8 @@ int xl6IrTextLoopInstructionCompatible(const XL6_IrModule* m, const XL6_IrInstru
         loop->loopResourceAbi != XL6_IR_LOOP_RESOURCE_NATIVE_SEQUENCE_READ_END) return 0;
     const XL6_IrType* cursor = xl6IrTypeGet(&m->types, loop->loopResourceType);
     if (!cursor || cursor->cAbi != XL6_IR_C_ABI_TEXT_PIECES_READ_PTR ||
-        cursor->kind != XL6_IR_TYPE_NATIVE_SEQUENCE_READ || cursor->paramCount != 1 || !cursor->params) return 0;
+        cursor->kind != XL6_IR_TYPE_NATIVE_SEQUENCE_READ || cursor->paramCount != 1 || !cursor->params ||
+        cursor->params[0] != xl6IrTextLoopSourceType(m, m->children[loop->firstChild + 1])) return 0;
     const XL6_IrValueId* operands = m->operands + i->firstOperand;
     if (i->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN) {
         XL6_IrNodeId source = m->children[loop->firstChild + 1];
@@ -204,8 +205,12 @@ int xl6IrTextLoopInstructionCompatible(const XL6_IrModule* m, const XL6_IrInstru
     if (!result) return 0;
     if (i->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_ADVANCE) return result->cAbi == XL6_IR_C_ABI_BOOL;
     if (i->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_ITEM) {
-        const XL6_IrType* array = xl6IrTypeGet(&m->types, cursor->params[0]);
-        if (!array || array->paramCount != 1 || !array->params || i->type != array->params[0]) return 0;
+        const XL6_IrType* source = xl6IrTypeGet(&m->types, cursor->params[0]);
+        if (!source) return 0;
+        XL6_IrTypeId element = source->collectionAbi == XL6_IR_COLLECTION_ARRAY &&
+            source->paramCount == 1 && source->params
+            ? source->params[0] : cursor->params[0];
+        if (i->type != element) return 0;
     } else if (i->runtimeOp != XL6_IR_RUNTIME_TEXT_PIECES_ORDINAL || result->cAbi != XL6_IR_C_ABI_I64) return 0;
     const XL6_IrBlock* block = NULL;
     size_t at = (size_t)(i - m->instructions);
@@ -227,8 +232,9 @@ int xl6IrTextLoopInstructionCompatible(const XL6_IrModule* m, const XL6_IrInstru
 XL6_IrTypeId xl6IrTypeInternNativeSequenceRead(XL6_IrModule* m,XL6_IrTypeId sequence)
 {
  const XL6_IrType* source=xl6IrTypeGet(&m->types,sequence);
- bool text=source && source->collectionAbi==XL6_IR_COLLECTION_ARRAY &&
-  source->paramCount==1 && source->params && xl6IrTypeIsManagedString(m,source->params[0]);
+ bool text=xl6IrTypeIsManagedString(m,sequence) ||
+  (source && source->collectionAbi==XL6_IR_COLLECTION_ARRAY && source->paramCount==1 &&
+   source->params && xl6IrTypeIsManagedString(m,source->params[0]));
  if(!text && !xl6IrNativeSequenceElement(m,sequence))return 0;
  for(size_t n=0;n<m->types.count;++n){const XL6_IrType* t=&m->types.items[n];if(t->kind==XL6_IR_TYPE_NATIVE_SEQUENCE_READ && t->paramCount==1 && t->params && t->params[0]==sequence)return (XL6_IrTypeId)n+1;}
  XL6_IrTypeId* params=xrtCalloc(1,sizeof(*params));if(!params)return 0;params[0]=sequence;

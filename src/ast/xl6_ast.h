@@ -123,8 +123,10 @@ static inline int xl6AstKindIsAggregate(XL6_AstKind kind)
 /* A CALL-only marker. The same bit on a declaration marks a protocol requirement. */
 #define XL6_AST_FLAG_STDLIB_TEXT_JOIN 0x00004000u
 #define XL6_AST_FLAG_PROTOCOL_HANDLE 0x00008000u
-/* CALL-only marker for standard split, splitLines and fields. */
+/* CALL marker for the standard text split and iterator constructors. */
 #define XL6_AST_FLAG_STDLIB_TEXT_PIECES 0x00008000u
+/* CLASS/FUNC marker on the injected StringIterator class and its factories. */
+#define XL6_AST_FLAG_STDLIB_TEXT_ITERATOR 0x00008000u
 #define XL6_AST_FLAG_NUMERIC_ENUM 0x00010000u
 #define XL6_AST_FLAG_MATCH_EXPR 0x00020000u
 #define XL6_AST_FLAG_TAGGED_ENUM 0x00040000u

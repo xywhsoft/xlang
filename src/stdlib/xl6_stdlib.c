@@ -847,7 +847,10 @@ static int xl6StdlibRewriteRefsScoped(
             } else if (xl6StdlibTextEquals(owner, "string") &&
                        (xl6StdlibTextEquals(callee->text, "split") ||
                         xl6StdlibTextEquals(callee->text, "splitLines") ||
-                        xl6StdlibTextEquals(callee->text, "fields"))) {
+                        xl6StdlibTextEquals(callee->text, "fields") ||
+                        xl6StdlibTextEquals(callee->text, "splitIter") ||
+                        xl6StdlibTextEquals(callee->text, "linesIter") ||
+                        xl6StdlibTextEquals(callee->text, "fieldsIter"))) {
                 node->flags |= XL6_AST_FLAG_STDLIB_TEXT_PIECES;
             }
         }
@@ -1705,6 +1708,23 @@ static int xl6StdlibApplyCOutputPointers(XL6_AstNode* generated,
     return 1;
 }
 
+static void xl6StdlibMarkTextIteratorDeclarations(XL6_AstNode* root)
+{
+    for (size_t i = 0; i < root->childCount; ++i) {
+        XL6_AstNode* declaration = root->children[i];
+        if (declaration->kind == XL6_AST_CLASS &&
+            xl6StdlibTextEquals(declaration->text, "StringIterator")) {
+            declaration->flags |= XL6_AST_FLAG_STDLIB_TEXT_ITERATOR;
+        } else if (declaration->kind == XL6_AST_FUNC && declaration->childCount) {
+            const char* name = declaration->children[0]->text;
+            if (xl6StdlibTextEquals(name, "__xl_std_string_splitIter") ||
+                xl6StdlibTextEquals(name, "__xl_std_string_linesIter") ||
+                xl6StdlibTextEquals(name, "__xl_std_string_fieldsIter"))
+                declaration->flags |= XL6_AST_FLAG_STDLIB_TEXT_ITERATOR;
+        }
+    }
+}
+
 static int xl6StdlibMergeGeneratedDecls(XL6_AstNode* root, const char* generated, XL6_DiagList* diags)
 {
     XL6_ParseResult result;
@@ -1734,6 +1754,7 @@ static int xl6StdlibMergeGeneratedDecls(XL6_AstNode* root, const char* generated
     }
     if ( result.root != NULL ) {
         size_t originalCount=root->childCount, preludeCount=0;
+        xl6StdlibMarkTextIteratorDeclarations(result.root);
         xl6AstMoveChildren(root, result.root);
         /* Library-owned state is a normal module global, initialized before
          * user statements and destroyed after them. Keep function/type

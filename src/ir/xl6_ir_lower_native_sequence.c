@@ -7,10 +7,12 @@ static XL6_IrValueId xl6IrLowerNativeSequenceFor(XL6_IrLowerContext* ctx,XL6_IrN
  const XL6_IrNode* source=xl6IrNodeGet(ctx->module,ctx->module->children[loop->firstChild+1]);
  const XL6_IrType* cursorType=xl6IrTypeGet(&ctx->module->types,loop->loopResourceType);
  bool text=cursorType && cursorType->cAbi==XL6_IR_C_ABI_TEXT_PIECES_READ_PTR;
- XL6_IrTypeId element=source && text ? xl6IrTypeGet(&ctx->module->types,source->storageType)->params[0] :
-  source ? xl6IrNativeSequenceElement(ctx->module,source->storageType):0;
  bool pair=loop->loopAbi==XL6_IR_LOOP_ABI_NATIVE_SEQUENCE_INDEX_VALUE;
- if(!targets || targets->childCount!=(pair ? 2u:1u) || !element || !cursorType || cursorType->kind!=XL6_IR_TYPE_NATIVE_SEQUENCE_READ || !cursorType->params || cursorType->paramCount!=1 || cursorType->params[0]!=source->storageType)return 0;
+ if(!source || !targets || targets->childCount!=(pair ? 2u:1u) || !cursorType ||
+    cursorType->kind!=XL6_IR_TYPE_NATIVE_SEQUENCE_READ || !cursorType->params ||
+    cursorType->paramCount!=1 ||
+    (!text && (cursorType->params[0]!=source->storageType ||
+               !xl6IrNativeSequenceElement(ctx->module,source->storageType))))return 0;
  XL6_IrTypeId boolean=xl6IrLowerFindTypeByCAbi(ctx->module,XL6_IR_C_ABI_BOOL);
  if(!boolean)return xl6IrLowerDiag(ctx,id,"NativeSequence traversal requires canonical bool"),0;
  for(size_t n=0;n<targets->childCount;++n){XL6_IrNodeId tid=ctx->module->children[targets->firstChild+n];const XL6_IrNode* t=xl6IrNodeGet(ctx->module,tid);

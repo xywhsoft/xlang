@@ -1,0 +1,74 @@
+string source = "a\0|b||"
+string separator = "|"
+int order = 0
+
+func record(int ordinal, string value) as string
+    order = order * 10 + ordinal
+    return value
+end
+
+func splitOnce() as string
+    string result = ""
+    for pos, item in string.splitIter(separator = record(1, separator), text = record(2, source))
+        source = "changed"
+        separator = "!"
+        if pos == 1
+            continue
+        end
+        if pos == 3
+            break
+        end
+        result += item + "#"
+    end
+    return result
+end
+
+func firstLine() as string
+    for line in string.linesIter("a\0\r\nb\n")
+        return line
+    end
+    return ""
+end
+
+func countFields() as int
+    int count = 0
+    for field in string.fieldsIter(" 你\0 \t好\n ")
+        assert field != ""
+        count += 1
+    end
+    for field in string.fieldsIter("")
+        assert false
+    end
+    return count
+end
+
+func invalidPrefix()
+    for field in string.fieldsIter("你", 1)
+        assert false
+    end
+end
+
+func invalidSize()
+    for line in string.linesIter("ok", -2)
+        assert false
+    end
+end
+
+assert splitOnce() == "a\0##" and order == 12
+assert source == "changed" and separator == "!"
+assert firstLine() == "a\0"
+assert countFields() == 2
+
+int caught = 0
+try
+    invalidPrefix()
+catch ValueError
+    caught += 1
+end
+try
+    invalidSize()
+catch RangeError
+    caught += 1
+end
+assert caught == 2
+writeln("iterated without a text iterator object")
