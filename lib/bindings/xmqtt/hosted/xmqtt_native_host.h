@@ -15,6 +15,7 @@ typedef struct XL6XmqttNativeContract {
     uint32 writeResultSize, writePubcompOffset, subscriptionResultSize;
     uint32 storeConfigSize, storeClockOffset, storeOutcomeSize, storeEndOffset;
     uint32 dialConfigSize, dialFallbackOffset, dialMaxAttemptsOffset;
+    uint32 authConfigSize, authTimeoutOffset, authResultSize, authFinalOffset;
     const char* headerSha256;
 } XL6XmqttNativeContract;
 
@@ -26,7 +27,7 @@ typedef struct XL6XmqttNativeContract {
 #error "The xmqtt native provider requires a qualified target"
 #endif
 
-#define XL6_XMQTT_NATIVE_CONTRACT {sizeof(XL6XmqttNativeContract), 4u, XL6_XMQTT_NATIVE_TARGET, \
+#define XL6_XMQTT_NATIVE_CONTRACT {sizeof(XL6XmqttNativeContract), 5u, XL6_XMQTT_NATIVE_TARGET, \
     sizeof(xbytesview), offsetof(xbytesview, Size), sizeof(xmqttjournalconfig), \
     sizeof(xmqttjournalworkerconfig), sizeof(xmqttjournalworkerinfo), sizeof(xmqttcommitresult), \
     offsetof(xmqttcommitresult, Data), offsetof(xmqttcommitresult, Cause), sizeof(xnetaddr), \
@@ -34,7 +35,8 @@ typedef struct XL6XmqttNativeContract {
     offsetof(xmqttwriteresult, Pubcomp), sizeof(xmqttsubscriptionresult), sizeof(xmqttclientstoreconfig), \
     offsetof(xmqttclientstoreconfig, Wall), sizeof(xmqttclientstoreoutcome), \
     offsetof(xmqttclientstoreoutcome, End), sizeof(xmqttclientdialconfig), offsetof(xmqttclientdialconfig, FallbackDelay), \
-    offsetof(xmqttclientdialconfig, MaxAttempts), XMQTT_HOST_HEADER_SHA256}
+    offsetof(xmqttclientdialconfig, MaxAttempts), sizeof(xmqttauthconfig), offsetof(xmqttauthconfig, ResponseTimeout), \
+    sizeof(xmqttauthresult), offsetof(xmqttauthresult, Final), XMQTT_HOST_HEADER_SHA256}
 
 enum {
     XL6_XMQTT_HOST_OK = 0,

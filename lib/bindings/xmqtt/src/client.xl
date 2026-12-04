@@ -38,6 +38,24 @@ export const c_uint XNET_FAMILY_IPV6 = 6
 export const c_uint XMQTT_DIAL_ADDRESSES_MAX = 64
 export const c_uint XMQTT_DIAL_HOST_MAX = 65535
 
+export const c_uint XMQTT_AUTH_CHALLENGE = 0
+export const c_uint XMQTT_AUTH_VERIFY_CONNECT = 1
+export const c_uint XMQTT_AUTH_VERIFY_REAUTH = 2
+
+export extern "xmqttauthconfig" struct ClientAuthConfig @header("xlang_xmqtt_client.h")
+    c_size Size
+    c_size MaxRounds
+    c_size MaxExchangeBytes
+    int64 ResponseTimeout
+end
+
+export extern "XL6XmqttAuthInfo" struct ClientAuthInfo @header("xlang_xmqtt_client.h")
+    c_uint Status
+    c_size AcceptedBytes
+    bool HasFinal
+    bool HasCause
+end
+
 export extern "xmqttclientdialconfig" struct ClientDialConfig @header("xlang_xmqtt_client.h")
     c_size Size
     c_uint Family
@@ -223,16 +241,44 @@ export extern "XL6XmqttClientResult*" class ClientSubscription @header("xlang_xm
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
+extern "xmqttAuthRelease" @header("xlang_xmqtt_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropAuthTicket(AuthTicket ticket)
+extern "xl6XmqttClientResultRollback" @header("xlang_xmqtt_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropClientAuthResult(ClientAuthResult result)
+
+export extern "xmqttauthticket*" class AuthTicket @header("xlang_xmqtt_client.h") @lifetime("owned") @policy("xl6XmqttAuthTicketPolicy")
+    native point handle
+    extern "xmqttAuthPhase" @no_raise @c_const(0) func phase() as c_uint
+    extern "xl6XmqttAuthTicketMessage" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropClientMessage) func message() as ClientMessage?
+    extern "xl6XmqttAuthRespond" func respond(Packet packet, Properties? properties=null) as c_int
+    extern "xmqttAuthComplete" func complete(bool accept) as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6XmqttClientResult*" class ClientAuthResult @header("xlang_xmqtt_client.h") @lifetime("owned") @policy("xl6XmqttAuthResultPolicy") @scope("XL6XmqttCallScope")
+    native point handle
+    static extern "xl6XmqttClientResultAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropClientAuthResult) func allocate() as ClientAuthResult
+    extern "xl6XmqttClientResultWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6XmqttClientResultCancel" @no_raise func cancel() as bool
+    extern "xl6XmqttClientResultClear" @no_raise @c_result("bool_status") func clear()
+    extern "xl6XmqttClientResultRetainInto" @no_raise @c_result("bool_status") func retainInto(ClientAuthResult result)
+    extern "xl6XmqttClientResultRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6XmqttAuthResultPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,ClientAuthInfo)
+    extern "xl6XmqttAuthResultRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6XmqttAuthResultFinal" @no_raise @c_result("owned_view") @factory(1,0,_dropClientMessage) func finalMessage() as ClientMessage?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
 export extern "xmqttclient*" class ClientEvent @header("xlang_xmqtt_client.h") @lifetime("callback")
     native point handle
     extern "xl6XmqttEventInfo" @no_raise @c_output(1,1) func info() as ClientInfo
     extern "xl6XmqttEventTake" @no_raise @c_result("owned_view") @factory(1,0,_dropClientMessage) func takeMessage() as ClientMessage?
+    extern "xl6XmqttEventTakeAuth" @no_raise @c_result("owned_view") @factory(1,0,_dropAuthTicket) func takeAuth() as AuthTicket?
     extern "xmqttClientClose" @no_raise @c_result("bool_status") func abort()
     extern "xmqttClientPollRetired" @no_raise func pollRetired() as c_int
     extern "xl6XmqttEventPublish" @no_raise func publishAsync(Packet packet, Properties? properties, ClientWrite result, int64 timeout=-1) as c_int
     extern "xl6XmqttEventSubscribe" @no_raise func subscribeAsync(Packet packet, Properties? properties, ClientSubscription result, int64 timeout=-1) as c_int
     extern "xl6XmqttEventUnsubscribe" @no_raise func unsubscribeAsync(Packet packet, Properties? properties, ClientSubscription result, int64 timeout=-1) as c_int
     extern "xl6XmqttEventDisconnect" @no_raise func disconnectAsync(Packet? packet, Properties? properties, ClientWrite result, int64 timeout) as c_int
+    extern "xl6XmqttEventReauthenticate" @no_raise func reauthenticateAsync(Packet packet, Properties? properties, ClientAuthResult result, int64 timeout) as c_int
 end
 
 export typedef ClientNotify = func(ClientEvent)
@@ -242,6 +288,7 @@ export extern "XL6XmqttClient*" class Client @header("xlang_xmqtt_client.h") @li
     native point handle
     static extern "xl6XmqttClientDefaults" @no_raise @c_output(0,1) func defaults() as ClientConfig
     static extern "xl6XmqttClientDialDefaults" @no_raise @c_output(0,1) func dialDefaults() as ClientDialConfig
+    static extern "xl6XmqttClientAuthDefaults" @no_raise @c_output(0,1) func authDefaults() as ClientAuthConfig
     static extern "xl6XmqttClientAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropClient) func allocate() as Client
     extern "xl6XmqttClientConnect" @no_raise @c_ref(3) @c_owned_callback(7,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func connect(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
     extern "xl6XmqttClientConnectSession" @no_raise @c_ref(3) @c_control(5) @c_owned_callback(8,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func connectSession(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
@@ -252,7 +299,19 @@ export extern "XL6XmqttClient*" class Client @header("xlang_xmqtt_client.h") @li
     extern "xl6XmqttClientDialAddressesSession" @no_raise @c_ref(3) @c_ref(4) @c_control(6) @c_owned_callback(9,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dialAddressesSession(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientDialConfig dial, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
     extern "xl6XmqttClientDialStore" @no_raise @c_text_view(2) @c_ref(5) @c_ref(6) @c_control(8) @c_control(9) @c_owned_callback(9,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(13,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dialStore(NetEngine engine, NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientDialConfig dial, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
     extern "xl6XmqttClientDialAddressesStore" @no_raise @c_ref(3) @c_ref(4) @c_control(6) @c_control(7) @c_owned_callback(7,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(11,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dialAddressesStore(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientDialConfig dial, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientConnectAuth" @no_raise @c_ref(3) @c_ref(4) @c_owned_callback(8,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func connectAuth(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, ClientAuthConfig auth, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientConnectSessionAuth" @no_raise @c_ref(3) @c_ref(4) @c_control(6) @c_owned_callback(9,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func connectSessionAuth(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, ClientAuthConfig auth, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientConnectStoreAuth" @no_raise @c_ref(3) @c_ref(4) @c_control(6) @c_control(7) @c_owned_callback(7,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(11,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func connectStoreAuth(NetEngine engine, NetAddress remote, uint64 affinity, ClientConfig config, ClientAuthConfig auth, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientDialAuth" @no_raise @c_text_view(2) @c_ref(5) @c_ref(6) @c_ref(7) @c_owned_callback(11,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dialAuth(NetEngine engine, NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientDialConfig dial, ClientAuthConfig auth, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientDialAddressesAuth" @no_raise @c_ref(3) @c_ref(4) @c_ref(5) @c_owned_callback(9,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dialAddressesAuth(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientDialConfig dial, ClientAuthConfig auth, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientDialSessionAuth" @no_raise @c_text_view(2) @c_ref(5) @c_ref(6) @c_ref(7) @c_control(9) @c_owned_callback(12,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dialSessionAuth(NetEngine engine, NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientDialConfig dial, ClientAuthConfig auth, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientDialAddressesSessionAuth" @no_raise @c_ref(3) @c_ref(4) @c_ref(5) @c_control(7) @c_owned_callback(10,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dialAddressesSessionAuth(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientDialConfig dial, ClientAuthConfig auth, Session session, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientDialStoreAuth" @no_raise @c_text_view(2) @c_ref(5) @c_ref(6) @c_ref(7) @c_control(9) @c_control(10) @c_owned_callback(10,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(14,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dialStoreAuth(NetEngine engine, NetResolver resolver, string host, c_ushort port, uint64 affinity, ClientConfig config, ClientDialConfig dial, ClientAuthConfig auth, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
+    extern "xl6XmqttClientDialAddressesStoreAuth" @no_raise @c_ref(3) @c_ref(4) @c_ref(5) @c_control(7) @c_control(8) @c_owned_callback(8,-1,"XL6XmqttClientCallbackOwner",-1) @c_owned_callback(12,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func dialAddressesStoreAuth(NetEngine engine, NetAddressList addresses, uint64 affinity, ClientConfig config, ClientDialConfig dial, ClientAuthConfig auth, Session session, StoreWriter writer, ClientStoreClock wall, Packet packet, Properties? properties=null, Properties? will=null, ClientNotify? notify=null)
     extern "xl6XmqttClientReady" @no_raise @c_result("owned_view") @factory(1,0,_dropClientReady) func ready() as ClientReady
+    extern "xl6XmqttClientTakeAuth" @no_raise @c_result("owned_view") @factory(1,0,_dropAuthTicket) func takeAuth() as AuthTicket?
+    extern "xl6XmqttClientReauthenticate" @no_raise func reauthenticate(Packet packet, Properties? properties, ClientAuthResult result, int64 timeout) as c_int
+    extern "xl6XmqttClientReauthenticateAsync" @no_raise func reauthenticateAsync(Packet packet, Properties? properties, ClientAuthResult result, int64 timeout) as c_int
     extern "xl6XmqttClientPublish" @no_raise func publish(Packet packet, Properties? properties, ClientWrite result, int64 timeout=-1) as c_int
     extern "xl6XmqttClientPublishAsync" @no_raise func publishAsync(Packet packet, Properties? properties, ClientWrite result, int64 timeout=-1) as c_int
     extern "xl6XmqttClientSubscribe" @no_raise func subscribe(Packet packet, Properties? properties, ClientSubscription result, int64 timeout=-1) as c_int

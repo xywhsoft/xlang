@@ -1,0 +1,229 @@
+import concurrent
+import xmqtt
+
+extern "xmqttTestFailClientAuth" @header("tcp_client_fault_peer.h") @no_raise @c_ref(3) @c_ref(4) func failAuth(xmqtt.Client client, NetEngine engine, NetAddress remote, xmqtt.ClientConfig config, xmqtt.ClientAuthConfig auth, xmqtt.Packet packet, xmqtt.Properties properties) as bool
+extern "xmqttTestObserveWorker" @header("tcp_client_thread_peer.h") @no_raise func observeWorker(c_int slot) as bool
+extern "xmqttTestWaitForWorkers" @header("tcp_client_thread_peer.h") @no_raise func waitForWorkerExit(c_int count) as bool
+
+func take(TcpStream peer, int count) as bytes
+    bytes result = b""
+    while result.length < count
+        auto part = peer.recv(count - result.length, 5000)
+        assert(part.length > 0)
+        result = result + part
+    end
+    return result
+end
+
+func frame(TcpStream peer) as bytes
+    auto header = take(peer, 2)
+    assert(header[1] < 128)
+    return header + take(peer, int(header[1]))
+end
+
+func send(TcpStream peer, bytes data)
+    assert(peer.send(Buffer(data)) == NetStatus.ok)
+end
+
+func ticketFrom(channel<xmqtt.AuthTicket> inbox) as xmqtt.AuthTicket
+    auto status, ticket = inbox.recvTimeout(5000)
+    assert(status == channelStatus.ok)
+    if ticket == null then throw ValueError("missing worker authentication ticket") end
+    return ticket
+end
+
+func waitTicket(xmqtt.Client client) as xmqtt.AuthTicket
+    uint64 deadline = time.monotonic() + uint64(5000)
+    while time.monotonic() < deadline
+        auto ticket = client.takeAuth()
+        if ticket != null then return ticket end
+        time.sleep(1)
+    end
+    throw ValueError("missing authentication ticket")
+end
+
+func expectReady(xmqtt.ClientReady ready, c_uint status)
+    assert(ready.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto available, value = ready.poll()
+    assert(available == 1 and value.Status == status)
+end
+
+func authFields(bytes method, bytes data, bool session=false) as xmqtt.Properties
+    auto fields = xmqtt.Properties.open(c_size(3))
+    if session then fields.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60)) end
+    fields.addText(xmqtt.XMQTT_PROPERTY_AUTH_METHOD, method)
+    fields.addBinary(xmqtt.XMQTT_PROPERTY_AUTH_DATA, data)
+    return fields
+end
+
+func finalConnect(TcpStream peer)
+    send(peer, b"\x20\x11\x00\x00\x0e\x15\x00\x03lab\x16\x00\x05proof")
+end
+
+func finalReauth(TcpStream peer)
+    send(peer, b"\xf0\x10\x00\x0e\x15\x00\x03lab\x16\x00\x05proof")
+end
+
+func closeClient(xmqtt.Client client)
+    client.abort()
+    assert(client.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    client.close()
+end
+
+func roundtrip(NetEngine engine, TcpListener listener, xmqtt.Packet opening, xmqtt.Properties fields)
+    auto config = xmqtt.Client.defaults()
+    auto auth = xmqtt.Client.authDefaults()
+    assert(auth.MaxRounds == 32 and auth.MaxExchangeBytes == 1048576 and auth.ResponseTimeout == 5000)
+    auto client = xmqtt.Client.allocate()
+    assert(failAuth(client, engine, listener.localAddress(), config, auth, opening, fields))
+    channel<xmqtt.AuthTicket> inbox = channel::<xmqtt.AuthTicket>(2)
+    auto observed = AtomicInt64()
+    client.connectAuth(engine, listener.localAddress(), uint64(0), config, auth, opening, fields, null,
+        func(xmqtt.ClientEvent event)
+            if observed.fetchAdd(1) == 0 then assert(observeWorker(c_int(0))) end
+            auto ticket = event.takeAuth()
+            if ticket != null then assert(inbox.trySend(ticket)) end
+        end)
+    auto ready = client.ready()
+    auto peer = listener.accept(5000)
+    assert(frame(peer)[0] == 0x10)
+    send(peer, b"\xf0\x10\x18\x0e\x15\x00\x03lab\x16\x00\x05token")
+    auto challenge = ticketFrom(inbox)
+    assert(challenge.phase() == xmqtt.XMQTT_AUTH_CHALLENGE and client.takeAuth() == null)
+    bool premature = false
+    try
+        challenge.complete(true)
+    catch Error
+        premature = true
+    end
+    assert(premature and ready.waitFor(int64(0)) == xmqtt.XMQTT_WAIT_TIMEOUT)
+    auto reply = xmqtt.Packet.open(c_size(0), c_size(0))
+    reply.start(xmqtt.XMQTT_PACKET_AUTH)
+    reply.setHeader(c_uchar(0), c_ushort(0), c_uchar(0x18))
+    auto response = authFields(b"lab", b"reply")
+    assert(challenge.respond(reply, response) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    bool duplicate = false
+    try
+        challenge.respond(reply, response)
+    catch Error
+        duplicate = true
+    end
+    assert(duplicate)
+    challenge.close()
+    assert(frame(peer) == b"\xf0\x10\x18\x0e\x15\x00\x03lab\x16\x00\x05reply")
+
+    // The engine may ACK an early publication while the application still cannot take it.
+    send(peer, b"\x20\x11\x00\x00\x0e\x15\x00\x03lab\x16\x00\x05proof\x32\x07\x00\x01t\x00\x07\x00x")
+    auto initial = ticketFrom(inbox)
+    assert(initial.phase() == xmqtt.XMQTT_AUTH_VERIFY_CONNECT)
+    auto initialMessage = initial.message()
+    assert(initialMessage != null)
+    assert(frame(peer) == b"\x40\x02\x00\x07")
+    assert(ready.waitFor(int64(0)) == xmqtt.XMQTT_WAIT_TIMEOUT and client.takeMessage() == null)
+    assert(initial.complete(true) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    initial.close()
+    expectReady(ready, xmqtt.XMQTT_STATUS_OK)
+    auto early = client.takeMessage()
+    if early == null then throw ValueError("early publication was not released") end
+    assert(early.info().Identifier == 7)
+    early.close()
+
+    reply.setHeader(c_uchar(0), c_ushort(0), c_uchar(0x19))
+    auto result = xmqtt.ClientAuthResult.allocate()
+    assert(client.reauthenticateAsync(reply, response, result, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    assert(frame(peer)[2] == 0x19)
+    assert(client.reauthenticateAsync(reply, response, result, int64(5000)) == xmqtt.XMQTT_ADMISSION_OVERLOADED)
+    finalReauth(peer)
+    auto refreshed = ticketFrom(inbox)
+    assert(refreshed.phase() == xmqtt.XMQTT_AUTH_VERIFY_REAUTH)
+    assert(result.waitFor(int64(0)) == xmqtt.XMQTT_WAIT_TIMEOUT)
+    assert(refreshed.complete(true) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    refreshed.close()
+    assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto firstReady, authenticated = result.poll()
+    assert(firstReady == 1 and authenticated.Status == xmqtt.XMQTT_STATUS_OK and authenticated.HasFinal and authenticated.AcceptedBytes > 0)
+
+    auto saved = xmqtt.ClientAuthResult.allocate()
+    result.retainInto(saved)
+    auto peerThread = thread(func() as int
+        assert(observeWorker(c_int(1)))
+        assert(frame(peer)[2] == 0x19)
+        finalReauth(peer)
+        auto proof = ticketFrom(inbox)
+        assert(proof.phase() == xmqtt.XMQTT_AUTH_VERIFY_REAUTH and proof.complete(true) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+        assert(inbox.trySend(proof))
+        return 0
+    end)
+    assert(client.reauthenticate(reply, response, result, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    assert(peerThread.waitTimeout(5000) and peerThread.wait() and peerThread.exitCode() == 0)
+    auto held = ticketFrom(inbox)
+    client.abort()
+    assert(client.waitFor(int64(0)) == xmqtt.XMQTT_WAIT_TIMEOUT)
+    held.close()
+    assert(client.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    client.close()
+    auto last = saved.finalMessage()
+    saved.close()
+    if last == null then throw ValueError("the retained future lost its AUTH message") end
+    assert(last.info().Type == xmqtt.XMQTT_PACKET_AUTH and last.info().Reason == 0)
+    last.close()
+    if initialMessage != null then
+        assert(initialMessage.info().Type == xmqtt.XMQTT_PACKET_CONNACK)
+        initialMessage.close()
+    end
+    inbox.close()
+    result.close()
+    ready.close()
+    peer.close()
+    reply.close()
+    response.close()
+end
+
+func proofFailures(NetEngine engine, TcpListener listener, xmqtt.Packet opening, xmqtt.Properties fields)
+    for mode in range(3)
+        auto auth = xmqtt.Client.authDefaults()
+        if mode == 2 then auth.ResponseTimeout = int64(200) end
+        auto client = xmqtt.Client.allocate()
+        client.connectAuth(engine, listener.localAddress(), uint64(0), xmqtt.Client.defaults(), auth, opening, fields)
+        auto ready = client.ready()
+        auto peer = listener.accept(5000)
+        assert(frame(peer)[0] == 0x10)
+        finalConnect(peer)
+        auto ticket = waitTicket(client)
+        if mode == 0 then
+            assert(ticket.complete(false) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+            expectReady(ready, xmqtt.XMQTT_STATUS_AUTHENTICATION)
+        elseif mode == 1 then
+            assert(ready.cancel())
+            expectReady(ready, xmqtt.XMQTT_STATUS_CANCELLED)
+        else
+            expectReady(ready, xmqtt.XMQTT_STATUS_TIMEOUT)
+        end
+        ticket.close()
+        ready.close()
+        closeClient(client)
+        peer.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto opening = xmqtt.Packet.open(c_size(0), c_size(0))
+    opening.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = true
+    opening.setConnect(connect, b"auth-qualify")
+    auto fields = authFields(b"lab", b"initial")
+    roundtrip(engine, listener, opening, fields)
+    proofFailures(engine, listener, opening, fields)
+    fields.close()
+    opening.close()
+    listener.close()
+    engine.close()
+    assert(engine.wait(5000))
+    assert(waitForWorkerExit(c_int(2)))
+    println("xmqtt authentication thread handoff, proof gates, sync and async reauth passed")
+    return 0
+end

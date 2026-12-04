@@ -34,3 +34,15 @@ bool xmqttTestFailClientDial(XL6XmqttClient* client, xvalue* engine, xvalue* res
     xrtClearError();
     return injected && !connected;
 }
+
+bool xmqttTestFailClientAuth(XL6XmqttClient* client, xvalue* engine, xvalue* address,
+    const XL6XmqttClientConfig* config, const xmqttauthconfig* auth, XL6XmqttPacket* packet, XL6XmqttProperties* properties)
+{
+    if (!xrtMemDebugFailAfter(0)) return false;
+    bool connected = xl6XmqttClientConnectAuth(client, engine, address, 0, config, auth, packet,
+        properties, NULL, NULL, NULL, NULL);
+    bool injected = xrtMemDebugFailTriggered();
+    xrtMemDebugFailClear();
+    xrtClearError();
+    return injected && !connected;
+}

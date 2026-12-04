@@ -11,6 +11,7 @@ static bool nativeLeaf(const void* raw, XL6_ModuleOwnershipVisit visit, void* co
 
 static bool dropMessage(void* raw) { xmqttMessageRelease(raw); return true; }
 static bool dropReady(void* raw) { xl6XmqttReadyDrop(raw); return true; }
+static bool dropAuthTicket(void* raw) { xmqttAuthRelease(raw); return true; }
 
 const XL6_ForeignViewDescriptorV1 xl6XmqttMessagePolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
@@ -22,6 +23,12 @@ const XL6_ForeignViewDescriptorV1 xl6XmqttReadyPolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xmqtt.client_ready", .watchAlignment = 1, .callAlignment = 1,
     .Destroy = dropReady
+};
+
+const XL6_ForeignViewDescriptorV1 xl6XmqttAuthTicketPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xmqtt.auth_ticket", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = dropAuthTicket, .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
 };
 
 static bool traceResult(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
@@ -50,6 +57,7 @@ static bool dropResult(void* raw)
     };
 RESULT_POLICY(Write, "xmqtt.client_write")
 RESULT_POLICY(Subscription, "xmqtt.client_subscription")
+RESULT_POLICY(AuthResult, "xmqtt.client_auth_result")
 
 static bool pending(xfuture* future)
 {
@@ -91,6 +99,24 @@ int xl6XmqttMessageRetain(const xmqttmessage* value, const xmqttmessage** output
     if (value && !xmqttMessageRetain(value)) return -1;
     *output = value;
     return 0;
+}
+
+int xl6XmqttAuthTicketMessage(const xmqttauthticket* ticket, const xmqttmessage** output)
+{
+    return xl6XmqttMessageRetain(xmqttAuthMessage(ticket), output);
+}
+
+xmqttclientadmission xl6XmqttAuthRespond(xmqttauthticket* ticket, XL6XmqttPacket* packet, XL6XmqttProperties* properties)
+{
+    XL6XmqttPacketLoan loan;
+    if (!xl6XmqttPacketBorrowDescriptor(packet, &loan)) return XMQTT_ADMISSION_ERROR;
+    XL6XmqttPropertyLoans propertyLoans = {0};
+    xmqttpacket prepared;
+    const xmqttpacket* response = xl6XmqttWithProperties(loan.descriptor, properties, NULL, &propertyLoans, &prepared);
+    xmqttclientadmission status = response ? xmqttAuthRespond(ticket, response) : XMQTT_ADMISSION_ERROR;
+    xl6XmqttEndPropertyLoans(&propertyLoans);
+    xl6XmqttPacketEndDescriptor(packet);
+    return status;
 }
 
 int xl6XmqttReadyConnack(xfuture* future, const xmqttmessage** output)
@@ -176,6 +202,27 @@ int xl6XmqttSubscriptionAck(XL6XmqttClientResult* result, const xmqttmessage** o
 {
     const xmqttsubscriptionresult* value = xl6XmqttCommitResolved(result);
     return value ? xl6XmqttMessageRetain(value->Ack, output) : -1;
+}
+
+int xl6XmqttAuthResultPoll(XL6XmqttClientResult* result, XL6XmqttAuthInfo* output)
+{
+    if (pending(result->future)) return 0;
+    const xmqttauthresult* value = xl6XmqttCommitResolved(result);
+    if (!value) return -1;
+    *output = (XL6XmqttAuthInfo){value->Status, value->AcceptedBytes, value->Final != NULL, value->Cause != NULL};
+    return 1;
+}
+
+bool xl6XmqttAuthResultRaiseCause(XL6XmqttClientResult* result)
+{
+    const xmqttauthresult* value = xl6XmqttCommitResolved(result);
+    return value && raiseCause(value->Cause);
+}
+
+int xl6XmqttAuthResultFinal(XL6XmqttClientResult* result, const xmqttmessage** output)
+{
+    const xmqttauthresult* value = xl6XmqttCommitResolved(result);
+    return value ? xl6XmqttMessageRetain(value->Final, output) : -1;
 }
 
 int xl6XmqttMessageInfo(const xmqttmessage* value, XL6XmqttPacketInfo* output)

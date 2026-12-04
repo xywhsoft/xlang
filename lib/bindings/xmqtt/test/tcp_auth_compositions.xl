@@ -1,0 +1,201 @@
+import xmqtt
+
+func take(TcpStream peer, int count) as bytes
+    bytes result = b""
+    while result.length < count
+        auto part = peer.recv(count - result.length, 5000)
+        assert(part.length > 0)
+        result = result + part
+    end
+    return result
+end
+
+func verifiedTicket(TcpListener listener, xmqtt.Client client) as (TcpStream, xmqtt.AuthTicket)
+    auto peer = listener.accept(5000)
+    auto header = take(peer, 2)
+    assert(header[0] == 0x10 and header[1] < 128)
+    take(peer, int(header[1]))
+    // The Authentication Method is present and has zero bytes.
+    assert(peer.send(Buffer(b"\x20\x09\x00\x00\x06\x15\x00\x00\x16\x00\x00")) == NetStatus.ok)
+    uint64 deadline = time.monotonic() + uint64(5000)
+    while time.monotonic() < deadline
+        auto ticket = client.takeAuth()
+        if ticket != null then
+            assert(ticket.phase() == xmqtt.XMQTT_AUTH_VERIFY_CONNECT)
+            auto proof = ticket.message()
+            if proof == null then throw ValueError("missing composed authentication proof") end
+            auto method = proof.copyPropertyFirst(c_size(0))
+            assert(method != null)
+            if method != null then assert(method.length == 0) end
+            proof.close()
+            return peer, ticket
+        end
+        time.sleep(1)
+    end
+    throw ValueError("missing composed authentication ticket")
+end
+
+func decide(xmqtt.Client client, xmqtt.AuthTicket ticket, bool accept)
+    auto ready = client.ready()
+    assert(ready.waitFor(int64(0)) == xmqtt.XMQTT_WAIT_TIMEOUT)
+    assert(ticket.complete(accept) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    ticket.close()
+    assert(ready.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto available, status = ready.poll()
+    assert(available == 1 and status.Status == (accept ? xmqtt.XMQTT_STATUS_OK : xmqtt.XMQTT_STATUS_AUTHENTICATION))
+    ready.close()
+end
+
+func finish(xmqtt.Client client, TcpStream peer)
+    client.abort()
+    assert(client.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    client.close()
+    peer.close()
+end
+
+func testVolatile(NetEngine engine, NetResolver resolver, TcpListener listener,
+    xmqtt.Packet opening, xmqtt.Properties fields, xmqtt.ClientDialConfig dial)
+    auto target = listener.localAddress()
+    auto config = xmqtt.Client.defaults()
+    auto auth = xmqtt.Client.authDefaults()
+    for transport in range(3)
+        auto client = xmqtt.Client.allocate()
+        if transport == 0 then
+            client.connectAuth(engine, target, uint64(0), config, auth, opening, fields)
+        elseif transport == 1 then
+            client.dialAuth(engine, resolver, "localhost", c_ushort(target.port), uint64(0), config, dial, auth, opening, fields)
+        else
+            client.dialAddressesAuth(engine, NetAddressList([target]), uint64(0), config, dial, auth, opening, fields)
+        end
+        auto peer, ticket = verifiedTicket(listener, client)
+        decide(client, ticket, true)
+        finish(client, peer)
+    end
+end
+
+func testSession(NetEngine engine, NetResolver resolver, TcpListener listener,
+    xmqtt.Packet opening, xmqtt.Properties fields, xmqtt.ClientDialConfig dial)
+    auto target = listener.localAddress()
+    auto config = xmqtt.Client.defaults()
+    auto auth = xmqtt.Client.authDefaults()
+    for transport in range(3)
+        auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), b"auth-composed")
+        auto client = xmqtt.Client.allocate()
+        if transport == 0 then
+            client.connectSessionAuth(engine, target, uint64(0), config, auth, session, opening, fields)
+        elseif transport == 1 then
+            client.dialSessionAuth(engine, resolver, "localhost", c_ushort(target.port), uint64(0), config, dial, auth,
+                session, opening, fields)
+        else
+            client.dialAddressesSessionAuth(engine, NetAddressList([target]), uint64(0), config, dial, auth,
+                session, opening, fields)
+        end
+        auto peer, ticket = verifiedTicket(listener, client)
+        assert(not session.info().Connected)
+        decide(client, ticket, true)
+        assert(session.info().Connected)
+        finish(client, peer)
+        session.close()
+    end
+end
+
+func testStore(NetEngine engine, NetResolver resolver, TcpListener listener,
+    xmqtt.Packet opening, xmqtt.Properties fields, xmqtt.ClientDialConfig dial)
+    auto target = listener.localAddress()
+    auto config = xmqtt.Client.defaults()
+    auto auth = xmqtt.Client.authDefaults()
+    bytes id = b"auth-composed"
+    bytes binding = b"test/mqtt-auth"
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    for transport in range(3)
+        auto storage = file.temp("", "mqtt-auth-qualify-", ".wal")
+        auto journal = xmqtt.Journal.allocate()
+        auto jc = xmqtt.Journal.defaults()
+        jc.Generation = uint64(1)
+        jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+        assert(journal.initialize(storage, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+        auto recovery = xmqtt.StoreRecovery.open()
+        auto rc = xmqtt.StoreRecovery.defaults()
+        rc.Generation = jc.Generation
+        rc.WallMilliseconds = uint64(200000)
+        auto state = recovery.recover(journal, rc, binding, id)
+        if state == null then
+            recovery.raiseError()
+            throw ValueError("the composed auth fixture requires an empty native store")
+        end
+        auto writer = xmqtt.StoreWriter.allocate()
+        writer.attach(pool, journal, state, xmqtt.StoreWriter.defaults())
+        journal.close()
+        state.close()
+        recovery.close()
+        auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), id)
+        auto client = xmqtt.Client.allocate()
+        xmqtt.ClientStoreClock clock = func() as int64
+            return int64(200000)
+        end
+        if transport == 0 then
+            auto invalid = auth
+            invalid.MaxRounds = c_size(0)
+            bool rejected = false
+            try
+                client.connectStoreAuth(engine, target, uint64(0), config, invalid, session, writer, clock, opening, fields)
+            catch Error
+                rejected = true
+            end
+            assert(rejected and writer.info().State.Transactions == 0)
+            client.connectStoreAuth(engine, target, uint64(0), config, auth, session, writer, clock, opening, fields)
+        elseif transport == 1 then
+            client.dialStoreAuth(engine, resolver, "localhost", c_ushort(target.port), uint64(0), config, dial, auth,
+                session, writer, clock, opening, fields)
+        else
+            client.dialAddressesStoreAuth(engine, NetAddressList([target]), uint64(0), config, dial, auth,
+                session, writer, clock, opening, fields)
+        end
+        auto peer, ticket = verifiedTicket(listener, client)
+        assert(writer.info().State.Transactions == 0 and not session.info().Connected)
+        decide(client, ticket, transport != 0)
+        if transport != 0 then assert(writer.info().State.Transactions == 1 and session.info().Connected) end
+        finish(client, peer)
+        assert(writer.info().State.Transactions == (transport != 0 ? 2 : 0))
+        assert(not writer.info().State.LiveAtCut)
+        writer.stop()
+        assert(writer.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+        writer.close()
+        session.close()
+        storage.close()
+    end
+    pool.stop()
+    assert(pool.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    pool.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto config = xmqtt.Client.dialDefaults()
+    config.Family = xmqtt.XNET_FAMILY_IPV4
+    auto opening = xmqtt.Packet.open(c_size(0), c_size(0))
+    opening.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = false
+    opening.setConnect(connect, b"auth-composed")
+    auto fields = xmqtt.Properties.open(c_size(3))
+    fields.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+    fields.addText(xmqtt.XMQTT_PROPERTY_AUTH_METHOD, b"")
+    fields.addBinary(xmqtt.XMQTT_PROPERTY_AUTH_DATA, b"")
+    testVolatile(engine, resolver, listener, opening, fields, config)
+    testSession(engine, resolver, listener, opening, fields, config)
+    testStore(engine, resolver, listener, opening, fields, config)
+    fields.close()
+    opening.close()
+    resolver.close()
+    assert(resolver.wait(5000))
+    listener.close()
+    engine.close()
+    assert(engine.wait(5000))
+    println("xmqtt all nine TCP auth factories and durable proof gates passed")
+    return 0
+end

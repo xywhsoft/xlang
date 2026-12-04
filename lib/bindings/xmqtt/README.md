@@ -269,6 +269,22 @@ CRC 用于检测损坏。调用方负责存储防篡改、避免回退、保存�
 
 预期依次输出 `hostname connected to loopback broker` 和 `fallback connected to second endpoint`。 [TCP 拨号验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-tcp-dial-candidate-20261205.json)
 
+### MQTT 5 增强认证
+
+为 CONNECT 添加 `XMQTT_PROPERTY_AUTH_METHOD`，再调用与普通、会话或持久化客户端对应的 `*Auth` 连接入口。数字地址、主机名和预设端点均可用。`Client.authDefaults()` 提供 32 轮挑战、1 MiB 交换预算和每次决策 5000 毫秒的默认值。整个交换仍受原始 `SetupTimeout` 或重新认证超时约束。
+
+`Client.takeAuth()` 和 `ClientEvent.takeAuth()` 取出一张待处理票据。读取 `phase()` 和 `message()` 后，挑战阶段用 `respond` 提交携带同一认证方法的 AUTH，最终确认阶段用 `complete` 提交本地判定。票据可以从 Engine 通知回调交给应用线程，每张票据只能成功提交一次。票据拥有原生的 Client 引用。等待 Client 物理退役前关闭已取出的所有票据。单独保留的 `ClientMessage` 可在票据和 Client 关闭后继续读取。
+
+`respond` 和 `complete` 返回原生接纳状态，包括关闭或暂时过载。无效的认证阶段、重复提交等原生调用错误会抛出异常。`ready()` 在本地确认 CONNACK 的最终证明后才可成功。持久化客户端还会等待日志 OPEN 提交。
+
+`reauthenticateAsync` 和 `reauthenticate` 使用 `ClientAuthResult`，其中 `AcceptedBytes` 表示传输接纳的 AUTH 字节数，协议结果通过 `Status` 和 `finalMessage()` 读取。示例用固定的证明数据演示时序，认证方法由调用方实现。
+
+```powershell
+./xl.exe run extlibs/xmqtt/examples/answer_an_auth_challenge.xl --native-linkage dynamic
+```
+
+使用配套候选包在本机运行。Linux 将 `./xl.exe` 换为 `./xl`。预期输出 `initial proof accepted` 和 `reauthentication proof accepted`。 [增强认证验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-tcp-auth-candidate-20261205.json)
+
 ## 当前范围
 
-TLS、WebSocket、增强认证、自动重连、服务端及旧 `mqtt` 包迁移待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+TLS、WebSocket、自动重连、服务端及旧 `mqtt` 包迁移待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

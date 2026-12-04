@@ -46,11 +46,19 @@ typedef struct XL6XmqttSubscriptionInfo {
     size_t Requested, Granted, Rejected;
 } XL6XmqttSubscriptionInfo;
 
+typedef struct XL6XmqttAuthInfo {
+    xmqttclientstatus Status;
+    size_t AcceptedBytes;
+    bool HasFinal, HasCause;
+} XL6XmqttAuthInfo;
+
 extern const XL6_ForeignViewDescriptorV1 xl6XmqttClientPolicy, xl6XmqttMessagePolicy, xl6XmqttReadyPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XmqttWritePolicy, xl6XmqttSubscriptionPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6XmqttAuthTicketPolicy, xl6XmqttAuthResultPolicy;
 
 int xl6XmqttClientDefaults(XL6XmqttClientConfig* output);
 int xl6XmqttClientDialDefaults(xmqttclientdialconfig* output);
+int xl6XmqttClientAuthDefaults(xmqttauthconfig* output);
 int xl6XmqttClientAllocate(XL6XmqttClient** output);
 void xl6XmqttClientRollback(XL6XmqttClient* client);
 bool xl6XmqttClientConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
@@ -84,6 +92,34 @@ bool xl6XmqttClientDialAddressesStore(XL6XmqttClient*, xvalue*, xvalue*, uint64,
     const xmqttclientdialconfig*, XL6_ForeignView*, XL6_ForeignView*, XL6XmqttStoreClock, void*,
     const XL6XmqttClientCallbackOwner*, XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*, xmqttclientnotify,
     void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientConnectAuth(XL6XmqttClient*, xvalue*, xvalue*, uint64, const XL6XmqttClientConfig*, const xmqttauthconfig*,
+    XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*, xmqttclientnotify, void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientConnectSessionAuth(XL6XmqttClient*, xvalue*, xvalue*, uint64, const XL6XmqttClientConfig*, const xmqttauthconfig*,
+    XL6_ForeignView*, XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*, xmqttclientnotify, void*,
+    const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientConnectStoreAuth(XL6XmqttClient*, xvalue*, xvalue*, uint64, const XL6XmqttClientConfig*, const xmqttauthconfig*,
+    XL6_ForeignView*, XL6_ForeignView*, XL6XmqttStoreClock, void*, const XL6XmqttClientCallbackOwner*,
+    XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*, xmqttclientnotify, void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientDialAuth(XL6XmqttClient*, xvalue*, xvalue*, xstrview, uint16, uint64, const XL6XmqttClientConfig*,
+    const xmqttclientdialconfig*, const xmqttauthconfig*, XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*,
+    xmqttclientnotify, void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientDialAddressesAuth(XL6XmqttClient*, xvalue*, xvalue*, uint64, const XL6XmqttClientConfig*,
+    const xmqttclientdialconfig*, const xmqttauthconfig*, XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*,
+    xmqttclientnotify, void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientDialSessionAuth(XL6XmqttClient*, xvalue*, xvalue*, xstrview, uint16, uint64, const XL6XmqttClientConfig*,
+    const xmqttclientdialconfig*, const xmqttauthconfig*, XL6_ForeignView*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttProperties*, xmqttclientnotify, void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientDialAddressesSessionAuth(XL6XmqttClient*, xvalue*, xvalue*, uint64, const XL6XmqttClientConfig*,
+    const xmqttclientdialconfig*, const xmqttauthconfig*, XL6_ForeignView*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttProperties*, xmqttclientnotify, void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientDialStoreAuth(XL6XmqttClient*, xvalue*, xvalue*, xstrview, uint16, uint64, const XL6XmqttClientConfig*,
+    const xmqttclientdialconfig*, const xmqttauthconfig*, XL6_ForeignView*, XL6_ForeignView*, XL6XmqttStoreClock, void*,
+    const XL6XmqttClientCallbackOwner*, XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*, xmqttclientnotify,
+    void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientDialAddressesStoreAuth(XL6XmqttClient*, xvalue*, xvalue*, uint64, const XL6XmqttClientConfig*,
+    const xmqttclientdialconfig*, const xmqttauthconfig*, XL6_ForeignView*, XL6_ForeignView*, XL6XmqttStoreClock, void*,
+    const XL6XmqttClientCallbackOwner*, XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*, xmqttclientnotify,
+    void*, const XL6XmqttClientCallbackOwner*);
 int xl6XmqttClientReady(XL6XmqttClient* client, xfuture** output);
 int xl6XmqttClientInfo(XL6XmqttClient* client, xmqttclientinfo* output);
 bool xl6XmqttClientAbort(XL6XmqttClient* client);
@@ -92,6 +128,8 @@ xwaitresult xl6XmqttClientWaitFor(XL6XmqttClient* client, int64 timeout);
 int xl6XmqttClientTake(XL6XmqttClient* client, const xmqttmessage** output);
 int xl6XmqttEventInfo(xmqttclient* client, xmqttclientinfo* output);
 int xl6XmqttEventTake(xmqttclient* client, const xmqttmessage** output);
+int xl6XmqttClientTakeAuth(XL6XmqttClient* client, xmqttauthticket** output);
+int xl6XmqttEventTakeAuth(xmqttclient* client, xmqttauthticket** output);
 
 xmqttclientadmission xl6XmqttClientPublish(XL6XmqttClient*, XL6XmqttPacket*, XL6XmqttProperties*,
     XL6XmqttClientResult*, int64);
@@ -117,6 +155,17 @@ xmqttclientadmission xl6XmqttEventUnsubscribe(xmqttclient*, XL6XmqttPacket*, XL6
     XL6XmqttClientResult*, int64);
 xmqttclientadmission xl6XmqttEventDisconnect(xmqttclient*, XL6XmqttPacket*, XL6XmqttProperties*,
     XL6XmqttClientResult*, int64);
+xmqttclientadmission xl6XmqttClientReauthenticate(XL6XmqttClient*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttClientResult*, int64);
+xmqttclientadmission xl6XmqttClientReauthenticateAsync(XL6XmqttClient*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttClientResult*, int64);
+xmqttclientadmission xl6XmqttEventReauthenticate(xmqttclient*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttClientResult*, int64);
+xmqttclientadmission xl6XmqttAuthRespond(xmqttauthticket*, XL6XmqttPacket*, XL6XmqttProperties*);
+int xl6XmqttAuthTicketMessage(const xmqttauthticket*, const xmqttmessage**);
+int xl6XmqttAuthResultPoll(XL6XmqttClientResult*, XL6XmqttAuthInfo*);
+bool xl6XmqttAuthResultRaiseCause(XL6XmqttClientResult*);
+int xl6XmqttAuthResultFinal(XL6XmqttClientResult*, const xmqttmessage**);
 
 int xl6XmqttReadyPoll(xfuture* future, XL6XmqttReadyInfo* output);
 bool xl6XmqttReadyRaiseCause(xfuture* future);
