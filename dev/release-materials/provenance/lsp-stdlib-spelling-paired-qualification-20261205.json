@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "status": "correctness-passed",
+  "productionSourceCommit": "69dbc5c46",
+  "candidateVersion": "0.137",
+  "developmentQualification": {
+    "path": "dev/release-materials/provenance/lsp-stdlib-spelling-filter-20261205.json",
+    "sha256": "5c1859fb8ce505927d99b815c7f3870d7a5ff6c942a99f67ab655ef0ffe989b1",
+    "bytes": 8307
+  },
+  "windows": {
+    "candidate": {
+      "path": "F:/CodexTestData/xlang-lsp-0410-stdlib-spellings-pair/formal-candidate.json",
+      "sha256": "9e3e2f459dca51b5d0b7c727b2c383fc556969721448daf3a0abfe4e680236a8",
+      "bytes": 2643
+    },
+    "candidateHashes": {
+      "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang-ls.exe": "07db87617515b6e76869d8a591766dbec8d930b46678560036342b70e785c7ff",
+      "gui-candidate-build-inputs.json": "a639a9427a1f0e375dbae6ba15dafd3bd9789a70cba159ecd9b378c19774cc87"
+    },
+    "liveReleaseHashes": {
+      "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang_ide.exe": "4834e23d44795b86f0d150fee20d291ea8da377d0d5eee5a0dabd84d1eac93b8",
+      "xlang-ls.exe": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345"
+    },
+    "gui": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0410-stdlib-spellings-pair\\native-gui\\result.json",
+      "sha256": "bc3f1016e9c8dd1808d7cfc2b84788a8a340bdbcb68c3e59fc2a508b989a04f2",
+      "bytes": 321571
+    },
+    "guiChecks": 19,
+    "protocol": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0410-stdlib-spellings-pair\\paired-protocol\\result.json",
+      "sha256": "2fcb9f27e2b887c51837a32b8ec2a9001062467dcd7c221f74f5ff719f12e3ec",
+      "bytes": 94864
+    },
+    "protocolGroups": 53,
+    "workspace": {
+      "result": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0408-stdlib-spellings-win\\protocol\\workspace-100k\\result.json",
+        "sha256": "697bbdb58d6045affc29baa124aa383a9dbf3b3d87dd85318932ab55af23d526",
+        "bytes": 590652
+      },
+      "sourceLines": 109256,
+      "roots": 17,
+      "edits": 8,
+      "closeCycles": 2
+    },
+    "functionalMatrix": {
+      "result": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0410-stdlib-spellings-pair\\functional-matrix\\qualification.json",
+        "sha256": "b58874acd3ba719a42d203993c80837a3b40642a4cab1d244d1f8af5b9dfdd51",
+        "bytes": 3202
+      },
+      "queries": 1440,
+      "processes": 96
+    }
+  },
+  "linux": {
+    "serverSha256": "1d4d71af09739159b625aced7fd2b4c7eba4849cae9181ce27c035756b827dde",
+    "protocol": {
+      "path": "/var/tmp/xlang-lsp-0408-stdlib-spellings-linux/full-protocol/result.json",
+      "sha256": "8cd9a4b54e7cae35e7c5da8acaafbf371222dc2d8709aa03e2202dee19a01998",
+      "bytes": 29238
+    },
+    "protocolGroups": 52,
+    "workspace": {
+      "path": "/var/tmp/xlang-lsp-0408-stdlib-spellings-linux/protocol/workspace-1m/result.json",
+      "sha256": "448a1678f812f880d28b675e2f5acea79fce8ccc8b84c7c2831aa4220554033c",
+      "bytes": 1506339
+    },
+    "sourceLines": 1092488,
+    "roots": 161,
+    "indexRows": 35522,
+    "rebuildWallMs": 91387.79029699981,
+    "warmNavigationWallMs": {
+      "workspaceNeedle_000": 489.97579000024416,
+      "workspaceNeedle_080": 409.88109200043255,
+      "workspaceNeedle_159": 373.13709299996844
+    },
+    "memberEdits": 8,
+    "closeCycles": 2
+  }
+}
