@@ -1,0 +1,125 @@
+import libusb
+
+func exerciseManagement(libusb.Device device)
+    auto queried, original = device.getConfiguration()
+    assert queried == libusb.SUCCESS and original == 8
+    assert device.resetDevice() == libusb.SUCCESS
+    assert device.setConfiguration(7) == libusb.ERROR_NOT_FOUND
+    assert device.setConfiguration(-1) == libusb.SUCCESS
+    auto unconfigured, empty = device.getConfiguration()
+    assert unconfigured == libusb.SUCCESS and empty == 0
+    assert device.resetDevice() == libusb.ERROR_NOT_FOUND
+    assert device.setConfiguration(8) == libusb.SUCCESS
+    assert device.setAlternateSetting(2, 3) == libusb.SUCCESS
+    assert device.setAlternateSetting(2, 4) == libusb.ERROR_NOT_FOUND
+    assert device.clearHalt(131) == libusb.SUCCESS
+    assert device.clearHalt(4) == libusb.ERROR_NOT_FOUND
+
+    assert device.kernelDriverActive(2) == 0
+    assert device.attachKernelDriver(2) == libusb.SUCCESS
+    assert device.kernelDriverActive(2) == 1
+    assert device.detachKernelDriver(2) == libusb.SUCCESS
+    assert device.detachKernelDriver(2) == libusb.ERROR_NOT_FOUND
+    assert device.kernelDriverActive(4) == libusb.ERROR_NOT_SUPPORTED
+    assert device.attachKernelDriver(4) == libusb.ERROR_NOT_SUPPORTED
+    assert device.attachKernelDriver(2) == libusb.SUCCESS
+    assert device.setAutoDetachKernelDriver(true) == libusb.SUCCESS
+    device.claimInterface(2)
+    assert device.kernelDriverActive(2) == 0
+    assert device.setAutoDetachKernelDriver(false) == libusb.SUCCESS
+end
+
+func exercisePipes(libusb.Device device)
+    auto emptyRead = device.readBulk(131, 0, 0)
+    assert emptyRead.ok() and emptyRead.transferred == 0 and emptyRead.data == b""
+    auto emptyWrite = device.writeBulk(4, b"", 0)
+    assert emptyWrite.ok() and emptyWrite.transferred == 0 and emptyWrite.data == b""
+    auto bulkTimeout = device.readBulk(131, 8, 21)
+    assert bulkTimeout.status == libusb.ERROR_TIMEOUT and bulkTimeout.transferred == 2
+    assert bulkTimeout.data == b"B\0"
+
+    auto interrupt = device.readInterrupt(131, 8, 0)
+    assert interrupt.ok() and interrupt.transferred == 3 and interrupt.data == b"I\0\xff"
+    auto interruptTimeout = device.readInterrupt(131, 8, 17)
+    assert interruptTimeout.status == libusb.ERROR_TIMEOUT and interruptTimeout.transferred == 2
+    assert interruptTimeout.data == b"I\0"
+    auto output = device.writeInterrupt(4, b"O\0P", 4294967295)
+    assert output.status == libusb.ERROR_TIMEOUT and output.transferred == 1 and output.data == b""
+end
+
+func exerciseControl(libusb.Device device)
+    auto control = device.readControl(193, 77, 65535, 32769, 8, 0)
+    assert control.ok() and control.transferred == 3 and control.data == b"C\0\xff"
+    auto timeout = device.readControl(193, 77, 65535, 32769, 8, 17)
+    assert timeout.status == libusb.ERROR_TIMEOUT and timeout.transferred == 0 and timeout.data == b""
+    auto output = device.writeControl(65, 77, 65535, 32769, b"R\0Q", 4294967295)
+    assert output.ok() and output.transferred == 2 and output.data == b""
+    auto noData = device.writeControl(65, 77, 65535, 32769, b"", 0)
+    assert noData.ok() and noData.transferred == 0
+
+    auto descriptor = device.readDescriptor(1, 0)
+    assert descriptor.ok() and descriptor.data == b"\x12\x01\0\x02"
+    auto languages = device.readStringDescriptor(0, 0)
+    assert languages.ok() and languages.data == b"\x04\x03\x09\x04"
+    auto name = device.readStringDescriptor(2, 1033)
+    assert name.ok() and name.transferred == 6 and name.data == b"\x06\x03\x41\0B\0"
+    auto ascii = device.readAsciiStringDescriptor(2)
+    assert ascii.ok() and ascii.transferred == 2 and ascii.data == b"AB"
+    auto invalid = device.readAsciiStringDescriptor(2, 0)
+    assert invalid.status == libusb.ERROR_INVALID_PARAM and invalid.data == b""
+end
+
+func exerciseBounds(libusb.Device device)
+    int rejects = 0
+    try
+        device.readControl(65, 0, 0, 0, 8)
+    catch ValueError error
+        rejects += 1
+    end
+    try
+        device.readControl(128, 0, 0, 0, 65536)
+    catch ValueError error
+        rejects += 1
+    end
+    try
+        device.readInterrupt(4, 2)
+    catch ValueError error
+        rejects += 1
+    end
+    try
+        device.writeInterrupt(4, b"", 4294967296)
+    catch ValueError error
+        rejects += 1
+    end
+    try
+        device.setConfiguration(-2)
+    catch ValueError error
+        rejects += 1
+    end
+    assert rejects == 5
+end
+
+func main(...)
+    auto context = libusb.Context()
+    auto references = context.enumerate()
+    assert references.length == 2
+    auto device = references[1].open()
+    for reference in references
+        reference.close()
+    end
+    context.close()
+    exerciseManagement(device)
+    exercisePipes(device)
+    exerciseControl(device)
+    exerciseBounds(device)
+    device.releaseInterface(2)
+    device.close()
+    bool closed = false
+    try
+        device.getConfiguration()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    println("libusb synchronous fixture ok")
+end

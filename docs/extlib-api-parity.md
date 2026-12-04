@@ -233,3 +233,19 @@ Windows 和 POSIX 上游均在解锁成功时销毁锁句柄，绑定会在解�
 复制接口、备用设置、端点和额外描述符字节，调用者收到原生状态码和可空快照。
 匹配的 SDK 头随候选包交付。BOS 和补充描述符、异步传输及热插拔等接口仍需补齐。
 [libusb 设备描述符](https://libusb.sourceforge.io/api-1.0/group__libusb__desc.html)
+
+### libusb 2.2.0 候选包
+
+| libusb 1.0.30 / 1.0.29 入口 | xlang 调用 |
+| --- | --- |
+| `libusb_get_configuration`、`libusb_set_configuration`、`libusb_set_interface_alt_setting` | `Device.getConfiguration()`、`setConfiguration()`、`setAlternateSetting()` |
+| `libusb_clear_halt`、`libusb_reset_device` | `clearHalt()`、`resetDevice()` |
+| `libusb_kernel_driver_active`、`libusb_attach_kernel_driver`、`libusb_detach_kernel_driver`、`libusb_set_auto_detach_kernel_driver` | `Device` 的驱动查询、分离、附加及自动分离方法 |
+| `libusb_bulk_transfer`、`libusb_interrupt_transfer`、`libusb_control_transfer` | 批量、中断和控制的同步读写 |
+| `libusb_get_descriptor`、`libusb_get_string_descriptor`、`libusb_get_string_descriptor_ascii` | `readDescriptor()`、`readStringDescriptor()`、`readAsciiStringDescriptor()` |
+
+设备管理直接调用同版的 C 符号。同步读写保留原生状态和实际字节数，批量及中断传输
+可以收到超时前已传输的数据。控制接口按原生位宽检查方向和字段，0 毫秒沿用上游的无限等待语义。
+资格夹具验证设备状态、短传输、部分超时、零长度及原始描述符字节。物理开关、复位及
+同步传输仍需要专用设备验收。
+[libusb 同步 I/O](https://libusb.sourceforge.io/api-1.0/group__libusb__syncio.html)

@@ -31,5 +31,18 @@ const struct libusb_interface_descriptor *xl_usb_interface_alt(const struct libu
 const struct libusb_endpoint_descriptor *xl_usb_alt_endpoint(const struct libusb_interface_descriptor *alt,
                                                             size_t index);
 
+libusb_device_handle *xl_usb_handle(void *device);
 void *xl_usb_write(void *device, unsigned endpoint, const char *data, size_t size, unsigned timeout);
+void *xl_usb_read_interrupt(libusb_device_handle *device, uint8_t endpoint, int size, unsigned timeout);
+void *xl_usb_write_interrupt(libusb_device_handle *device, uint8_t endpoint, const char *data,
+                             size_t size, unsigned timeout);
+void *xl_usb_read_control(libusb_device_handle *device, uint8_t type, uint8_t request,
+                          uint16_t value, uint16_t index, uint16_t size, unsigned timeout);
+void *xl_usb_write_control(libusb_device_handle *device, uint8_t type, uint8_t request,
+                           uint16_t value, uint16_t index, const char *data, size_t size,
+                           unsigned timeout);
+void *xl_usb_read_descriptor(libusb_device_handle *device, uint8_t type, uint8_t index, uint16_t size);
+void *xl_usb_read_string_descriptor(libusb_device_handle *device, uint8_t index,
+                                    uint16_t language, uint16_t size);
+void *xl_usb_read_ascii_string_descriptor(libusb_device_handle *device, uint8_t index, int size);
 #endif

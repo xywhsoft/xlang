@@ -1,0 +1,32 @@
+import libusb
+
+func main(...)
+    string bus = env.get("XLANG_USB_BUS") ?? ""
+    string address = env.get("XLANG_USB_ADDRESS") ?? ""
+    if bus == "" or address == "" then
+        println("Set XLANG_USB_BUS and XLANG_USB_ADDRESS for the device to inspect")
+        return
+    end
+
+    auto context = libusb.Context()
+    auto references = context.enumerate()
+    context.close()
+    bool found = false
+    for reference in references
+        if reference.bus() == int(bus) and reference.address() == int(address) then
+            auto device = reference.open()
+            try
+                // GET_DESCRIPTOR reads the device's standard descriptor.
+                auto reply = device.readControl(128, 6, 256, 0, 18)
+                if not reply.ok() then throw RuntimeError libusb.errorName(reply.status) end
+                assert reply.transferred == reply.data.length and reply.transferred >= 2
+                found = true
+            finally
+                device.close()
+            end
+        end
+        reference.close()
+    end
+    if not found then throw RuntimeError "USB device was not found at the selected address" end
+    println("libusb synchronous example ok")
+end

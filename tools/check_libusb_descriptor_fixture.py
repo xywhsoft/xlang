@@ -1,4 +1,4 @@
-"""Verify libusb descriptor and ownership paths with identical devices in a test backend."""
+"""Verify libusb descriptor, ownership and I/O paths with a deterministic backend."""
 
 import argparse
 import json
@@ -23,33 +23,39 @@ def main():
     vendor = 'libusb-1.0.dll' if windows else 'libusb-1.0.so.0'
     bridge = 'xlang_libusb.dll' if windows else 'libxlang_libusb.so'
     linker = ['-static-libgcc'] if windows else ['-fPIC', f'-Wl,-soname,{vendor}']
-    expect = 'libusb descriptor fixture ok'
-
     with tempfile.TemporaryDirectory(prefix='xlang-libusb-fixture-') as root:
         work = Path(root)
         clone = shutil.copytree(package, work / 'libusb')
         native = clone / 'native'
         backend = clone / 'test/descriptor_fixture.c'
-        source = clone / 'test/descriptor_lifetime.xl'
+        cases = {'test/descriptor_lifetime.xl': 'libusb descriptor fixture ok'}
+        if (clone / 'src/sync_io.xl').is_file():
+            cases.update({'test/synchronous.xl': 'libusb synchronous fixture ok',
+                          'examples/synchronous.xl': 'libusb synchronous example ok'})
         run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *linker,
              '-isystem', clone / 'include', backend, '-o', native / vendor],
             os.environ, work, args.timeout)
-        environ = {**os.environ, 'XLANG_PACKAGE_PATH': str(work)}
-        run([cli, 'check', source], environ, cli.parent, args.timeout)
-        check_output([cli, 'run', source], environ, cli.parent, expect, args.timeout)
-
-        executable = native / ('descriptors.exe' if windows else 'descriptors')
-        run([cli, 'build', source, '-o', executable], environ, cli.parent, args.timeout)
-        deploy = os.environ.copy()
+        environ = {**os.environ, 'XLANG_PACKAGE_PATH': str(work),
+                   'XLANG_USB_BUS': '8', 'XLANG_USB_ADDRESS': '10'}
+        deploy = environ.copy()
         deploy.pop('XLANG_PACKAGE_PATH', None)
         deploy['PATH' if windows else 'LD_LIBRARY_PATH'] = str(native)
-        check_output([executable], deploy, native, expect, args.timeout)
+
+        for index, (case, expected) in enumerate(cases.items()):
+            source = clone / case
+            run([cli, 'check', source], environ, cli.parent, args.timeout)
+            check_output([cli, 'run', source], environ, cli.parent, expected, args.timeout)
+            executable = native / (f'fixture-{index}.exe' if windows else f'fixture-{index}')
+            run([cli, 'build', source, '-o', executable], environ, cli.parent, args.timeout)
+            check_output([executable], deploy, native, expected, args.timeout)
 
         report = {'bridge_sha256': sha256(native / bridge),
                   'original_vendor_sha256': sha256(package / 'native' / vendor),
                   'fixture_vendor_sha256': sha256(native / vendor),
                   'header_sha256': sha256(clone / 'include/libusb.h'),
-                  'source_sha256': {file.name: sha256(file) for file in (backend, source)},
+                  'source_sha256': {backend.relative_to(clone).as_posix(): sha256(backend),
+                                    **{case: sha256(clone / case) for case in cases}},
+                  'cases': list(cases),
                   'check': True, 'jit': True, 'aot': True}
     result = json.dumps(report, indent=2) + '\n'
     if args.receipt:

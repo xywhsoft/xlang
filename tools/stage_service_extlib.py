@@ -101,7 +101,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    package_version = args.package_version or ('2.1.0' if args.name == 'libusb' else '2.0.0')
+    package_version = args.package_version or ('2.2.0' if args.name == 'libusb' else '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
         'abiVersion': '1', 'kind': 'demo6-extlib',
@@ -114,8 +114,11 @@ def main():
     if (package / 'include').is_dir():
         manifest['artifact']['includeDirs'] = ['include']
     if args.name == 'libusb':
-        manifest['artifact']['xlSources'].append('src/descriptors.xl')
+        manifest['artifact']['xlSources'].extend(('src/descriptors.xl', 'src/sync_io.xl'))
         manifest['coverage']['tests'].append('test/descriptors.xl')
+        vendor_links = [f'native/{path.name}' for path in args.library]
+        manifest['links'].extend(vendor_links)
+        manifest['loadlibs'].extend(vendor_links)
     (package / 'xlang.package.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({'package': str(package), 'runtime_sha256': hashes}, indent=2))
 

@@ -14,6 +14,7 @@ controlled by the permissions of the corresponding USB device.
 `xl run examples/devices.xl` and `xl run test/integration.xl` use the host
 enumerator and work when the device list is empty. They do not open or send
 traffic to a USB device.
+
 ## Device references and descriptors
 
 `Context.enumerate()` returns an array of owning `DeviceReference` objects.
@@ -42,3 +43,39 @@ opening device handles. It prints `libusb topology ok`. Use
 `tools/check_libusb_descriptor_fixture.py` with the staged package root and
 matching CLI to exercise duplicate IDs, native descriptor ownership and
 failure statuses in JIT and standalone AOT with a fixture backend.
+
+## Device management and synchronous I/O
+
+- `getConfiguration()` returns the native status and configuration value.
+  A successful query can return 0 for an unconfigured device.
+  `setConfiguration(-1)` requests the unconfigured state.
+- `setAlternateSetting()`, `clearHalt()`, `resetDevice()` and the kernel
+  driver operations return libusb's status code. `kernelDriverActive()`
+  returns 0 or 1 on success and a negative error on failure. Support for
+  driver operations depends on the backend. If reset returns
+  `ERROR_NOT_FOUND`, close the handle and enumerate again.
+- `readBulk()`, `writeBulk()`, `readInterrupt()` and
+  `writeInterrupt()` preserve the native status and actual byte count,
+  including data or counts returned with a timeout. Zero length is accepted.
+- `readControl()` and `writeControl()` take the USB setup fields in
+  `bmRequestType`, `bRequest`, `wValue` and `wIndex` order. Select the
+  appropriate read or write direction in `bmRequestType`. Successful short
+  transfers report the returned byte count. A control error supplies a
+  status code with zero transferred bytes.
+- `readDescriptor()` and `readStringDescriptor()` return the raw descriptor
+  bytes, including its USB header. String descriptor index 0 can read the
+  language table. `readAsciiStringDescriptor()` uses libusb's conversion and
+  returns the reported bytes without the terminator.
+
+Timeouts for bulk, interrupt and control transfers are in milliseconds.
+A zero timeout lets libusb wait without a deadline. Use `Transfer.status`,
+`transferred` and `data` to inspect the result.
+
+Set `XLANG_USB_BUS` and `XLANG_USB_ADDRESS` to select a device and run
+`xl run examples/synchronous.xl` to read its standard device descriptor.
+The selected device must be accessible through the host libusb driver.
+The fixture runner qualifies this example together with the management and
+transfer boundary tests without requiring a physical test device.
+
+Use the matching upstream library with `--library` when staging the package.
+The device management declarations link directly to its public C functions.

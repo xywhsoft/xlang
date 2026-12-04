@@ -1,0 +1,68 @@
+extern "libusb_device_handle*" class _UsbHandle @header("libusb_binding_abi.h") @lifetime("caller")
+    native point handle
+end
+
+export const c_int SUCCESS = 0
+export const c_int ERROR_IO = -1
+export const c_int ERROR_INVALID_PARAM = -2
+export const c_int ERROR_ACCESS = -3
+export const c_int ERROR_NO_DEVICE = -4
+export const c_int ERROR_NOT_FOUND = -5
+export const c_int ERROR_BUSY = -6
+export const c_int ERROR_TIMEOUT = -7
+export const c_int ERROR_OVERFLOW = -8
+export const c_int ERROR_PIPE = -9
+export const c_int ERROR_INTERRUPTED = -10
+export const c_int ERROR_NO_MEM = -11
+export const c_int ERROR_NOT_SUPPORTED = -12
+export const c_int ERROR_OTHER = -99
+
+extern "xl_usb_handle" @header("libusb_binding_abi.h") @no_raise func _usbHandle(point device) as _UsbHandle
+extern "libusb_get_configuration" @header("libusb.h") @no_raise @c_outputs(-1,1) func _getConfiguration(_UsbHandle device) as (c_int,c_int)
+extern "libusb_set_configuration" @header("libusb.h") @no_raise func _setConfiguration(_UsbHandle device, c_int value) as c_int
+extern "libusb_set_interface_alt_setting" @header("libusb.h") @no_raise func _setAlternate(_UsbHandle device, c_int interfaceNumber, c_int setting) as c_int
+extern "libusb_clear_halt" @header("libusb.h") @no_raise func _clearHalt(_UsbHandle device, c_uchar endpoint) as c_int
+extern "libusb_reset_device" @header("libusb.h") @no_raise func _resetDevice(_UsbHandle device) as c_int
+extern "libusb_kernel_driver_active" @header("libusb.h") @no_raise func _kernelDriverActive(_UsbHandle device, c_int interfaceNumber) as c_int
+extern "libusb_detach_kernel_driver" @header("libusb.h") @no_raise func _detachKernelDriver(_UsbHandle device, c_int interfaceNumber) as c_int
+extern "libusb_attach_kernel_driver" @header("libusb.h") @no_raise func _attachKernelDriver(_UsbHandle device, c_int interfaceNumber) as c_int
+extern "libusb_set_auto_detach_kernel_driver" @header("libusb.h") @no_raise func _setAutoDetach(_UsbHandle device, c_int enable) as c_int
+
+extern "xl_usb_read_interrupt" @header("libusb_binding_abi.h") @no_raise func _readInterrupt(_UsbHandle device, c_uchar endpoint, c_int size, c_uint timeout) as point
+extern "xl_usb_write_interrupt" @header("libusb_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _writeInterrupt(_UsbHandle device, c_uchar endpoint, bytes data, c_uint timeout) as point
+extern "xl_usb_read_control" @header("libusb_binding_abi.h") @no_raise func _readControl(_UsbHandle device, c_uchar requestType, c_uchar request, c_ushort value, c_ushort index, c_ushort size, c_uint timeout) as point
+extern "xl_usb_write_control" @header("libusb_binding_abi.h") @no_raise @c_span(5,"const char*","size_t") func _writeControl(_UsbHandle device, c_uchar requestType, c_uchar request, c_ushort value, c_ushort index, bytes data, c_uint timeout) as point
+extern "xl_usb_read_descriptor" @header("libusb_binding_abi.h") @no_raise func _readDescriptor(_UsbHandle device, c_uchar descriptorType, c_uchar index, c_ushort size) as point
+extern "xl_usb_read_string_descriptor" @header("libusb_binding_abi.h") @no_raise func _readStringDescriptor(_UsbHandle device, c_uchar index, c_ushort language, c_ushort size) as point
+extern "xl_usb_read_ascii_string_descriptor" @header("libusb_binding_abi.h") @no_raise func _readAsciiStringDescriptor(_UsbHandle device, c_uchar index, c_int size) as point
+
+func _checkInterface(int index)
+    if index < 0 or index > 255 then throw ValueError "Invalid USB interface number" end
+end
+
+func _checkPipe(int endpoint, int timeoutMs, bool input)
+    int first = 1
+    if input then first = 129 end
+    if endpoint < first or endpoint > first + 14 then throw ValueError "Invalid USB endpoint address" end
+    _checkTimeout(timeoutMs)
+end
+
+func _checkTimeout(int timeoutMs)
+    if timeoutMs < 0 or timeoutMs > 4294967295 then throw ValueError "Invalid USB timeout in milliseconds" end
+end
+
+func _checkReadSize(int size)
+    if size < 0 or size > 2147483647 then throw ValueError "Invalid USB receive capacity" end
+end
+
+func _checkControl(int requestType, int request, int value, int index, int size, int timeoutMs, bool input)
+    int first = 0
+    if input then first = 128 end
+    if requestType < first or requestType > first + 127 or request < 0 or request > 255 then
+        throw ValueError "Invalid USB control request direction or number"
+    end
+    if value < 0 or value > 65535 or index < 0 or index > 65535 or size < 0 or size > 65535 then
+        throw ValueError "Invalid USB control value, index or capacity"
+    end
+    _checkTimeout(timeoutMs)
+end

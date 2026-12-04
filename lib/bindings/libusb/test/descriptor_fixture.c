@@ -1,6 +1,7 @@
 #include <libusb.h>
 #include <assert.h>
 #include <stdlib.h>
+#include <string.h>
 
 #ifdef _WIN32
 #define API __declspec(dllexport)
@@ -10,7 +11,12 @@
 
 struct libusb_context { int active; };
 struct libusb_device { unsigned index, refs; };
-struct libusb_device_handle { libusb_device *device; };
+struct libusb_device_handle {
+    libusb_device *device;
+    int configuration;
+    int kernel_driver;
+    int auto_detach;
+};
 
 static libusb_context context;
 static libusb_device devices[] = {{0, 0}, {1, 0}};
@@ -166,9 +172,10 @@ API int LIBUSB_CALL libusb_open(libusb_device *device, libusb_device_handle **ha
 {
     assert(context.active && device->refs);
     if (!device->index) return LIBUSB_ERROR_ACCESS;
-    *handle = malloc(sizeof(**handle));
+    *handle = calloc(1, sizeof(**handle));
     if (!*handle) return LIBUSB_ERROR_NO_MEM;
     (*handle)->device = libusb_ref_device(device);
+    (*handle)->configuration = 8;
     return 0;
 }
 
@@ -181,24 +188,158 @@ API void LIBUSB_CALL libusb_close(libusb_device_handle *handle)
 API int LIBUSB_CALL libusb_claim_interface(libusb_device_handle *handle, int index)
 {
     assert(context.active && handle->device->index == 1 && handle->device->refs);
-    return index == 2 ? 0 : LIBUSB_ERROR_NOT_FOUND;
+    if (index != 2) return LIBUSB_ERROR_NOT_FOUND;
+    if (handle->kernel_driver && !handle->auto_detach) return LIBUSB_ERROR_BUSY;
+    if (handle->auto_detach) handle->kernel_driver = 0;
+    return 0;
 }
 
 API int LIBUSB_CALL libusb_release_interface(libusb_device_handle *handle, int index)
 {
-    return libusb_claim_interface(handle, index);
+    assert(context.active && handle->device->refs);
+    return index == 2 ? 0 : LIBUSB_ERROR_NOT_FOUND;
+}
+
+API int LIBUSB_CALL libusb_get_configuration(libusb_device_handle *handle, int *value)
+{
+    assert(context.active && handle->device->refs);
+    *value = handle->configuration;
+    return 0;
+}
+
+API int LIBUSB_CALL libusb_set_configuration(libusb_device_handle *handle, int value)
+{
+    assert(context.active && handle->device->refs);
+    if (value != -1 && value != 0 && value != 8) return LIBUSB_ERROR_NOT_FOUND;
+    handle->configuration = value < 0 ? 0 : value;
+    return 0;
+}
+
+API int LIBUSB_CALL libusb_set_interface_alt_setting(libusb_device_handle *handle, int index, int setting)
+{
+    assert(context.active && handle->device->refs);
+    return index == 2 && setting == 3 ? 0 : LIBUSB_ERROR_NOT_FOUND;
+}
+
+API int LIBUSB_CALL libusb_clear_halt(libusb_device_handle *handle, unsigned char endpoint)
+{
+    assert(context.active && handle->device->refs);
+    return endpoint == 0x83 ? 0 : LIBUSB_ERROR_NOT_FOUND;
+}
+
+API int LIBUSB_CALL libusb_reset_device(libusb_device_handle *handle)
+{
+    assert(context.active && handle->device->refs);
+    return handle->configuration == 8 ? 0 : LIBUSB_ERROR_NOT_FOUND;
+}
+
+API int LIBUSB_CALL libusb_kernel_driver_active(libusb_device_handle *handle, int index)
+{
+    assert(context.active && handle->device->refs);
+    return index == 2 ? handle->kernel_driver : LIBUSB_ERROR_NOT_SUPPORTED;
+}
+
+API int LIBUSB_CALL libusb_attach_kernel_driver(libusb_device_handle *handle, int index)
+{
+    assert(context.active && handle->device->refs);
+    if (index != 2) return LIBUSB_ERROR_NOT_SUPPORTED;
+    handle->kernel_driver = 1;
+    return 0;
+}
+
+API int LIBUSB_CALL libusb_detach_kernel_driver(libusb_device_handle *handle, int index)
+{
+    assert(context.active && handle->device->refs);
+    if (index != 2) return LIBUSB_ERROR_NOT_SUPPORTED;
+    if (!handle->kernel_driver) return LIBUSB_ERROR_NOT_FOUND;
+    handle->kernel_driver = 0;
+    return 0;
+}
+
+API int LIBUSB_CALL libusb_set_auto_detach_kernel_driver(libusb_device_handle *handle, int enabled)
+{
+    assert(context.active && handle->device->refs && (enabled == 0 || enabled == 1));
+    handle->auto_detach = enabled;
+    return 0;
 }
 
 API int LIBUSB_CALL libusb_bulk_transfer(libusb_device_handle *handle, unsigned char endpoint,
                                         unsigned char *data, int length, int *actual, unsigned timeout)
 {
-    (void)handle;
-    (void)endpoint;
-    (void)data;
-    (void)length;
-    (void)timeout;
     *actual = 0;
-    return LIBUSB_ERROR_NOT_SUPPORTED;
+    assert(context.active && handle->device->refs && data);
+    if ((endpoint == 0x83 || endpoint == 4) && length == 0 && timeout == 0) return 0;
+    if (endpoint == 0x83 && length == 8 && timeout == 21) {
+        memcpy(data, "B\0", 2);
+        *actual = 2;
+        return LIBUSB_ERROR_TIMEOUT;
+    }
+    return LIBUSB_ERROR_PIPE;
+}
+
+API int LIBUSB_CALL libusb_interrupt_transfer(libusb_device_handle *handle, unsigned char endpoint,
+                                             unsigned char *data, int length, int *actual, unsigned timeout)
+{
+    assert(context.active && handle->device->refs && data);
+    *actual = 0;
+    if (endpoint == 0x83 && length == 8) {
+        if (timeout == 17) {
+            memcpy(data, "I\0", 2);
+            *actual = 2;
+            return LIBUSB_ERROR_TIMEOUT;
+        }
+        if (timeout == 0) {
+            memcpy(data, "I\0\xff", 3);
+            *actual = 3;
+            return 0;
+        }
+    }
+    if (endpoint == 4 && length == 3 && timeout == UINT32_MAX && !memcmp(data, "O\0P", 3)) {
+        *actual = 1;
+        return LIBUSB_ERROR_TIMEOUT;
+    }
+    return LIBUSB_ERROR_PIPE;
+}
+
+API int LIBUSB_CALL libusb_control_transfer(libusb_device_handle *handle, uint8_t type, uint8_t request,
+                                           uint16_t value, uint16_t index, unsigned char *data,
+                                           uint16_t size, unsigned int timeout)
+{
+    assert(context.active && handle->device->refs && data);
+    if (value == UINT16_MAX && index == 0x8001 && request == 77) {
+        if (type == 0xc1 && size == 8 && timeout == 0) {
+            memcpy(data, "C\0\xff", 3);
+            return 3;
+        }
+        if (type == 0x41 && size == 3 && timeout == UINT32_MAX && !memcmp(data, "R\0Q", 3))
+            return 2;
+        if (type == 0x41 && size == 0 && timeout == 0) return 0;
+        if (type == 0xc1 && size == 8 && timeout == 17) return LIBUSB_ERROR_TIMEOUT;
+    }
+    if (type == LIBUSB_ENDPOINT_IN && request == LIBUSB_REQUEST_GET_DESCRIPTOR && timeout == 1000) {
+        if (value == 0x0100 && index == 0 && size >= 4) {
+            memcpy(data, "\x12\x01\0\x02", 4);
+            return 4;
+        }
+        if (value == 0x0300 && index == 0 && size >= 4) {
+            memcpy(data, "\x04\x03\x09\x04", 4);
+            return 4;
+        }
+        if (value == 0x0302 && index == 0x0409 && size >= 6) {
+            memcpy(data, "\x06\x03" "A\0B\0", 6);
+            return 6;
+        }
+    }
+    return LIBUSB_ERROR_PIPE;
+}
+
+API int LIBUSB_CALL libusb_get_string_descriptor_ascii(libusb_device_handle *handle, uint8_t index,
+                                                       unsigned char *data, int size)
+{
+    assert(context.active && handle->device->refs && data);
+    if (index != 2 || size < 3) return LIBUSB_ERROR_INVALID_PARAM;
+    memcpy(data, "AB", 3);
+    return 2;
 }
 
 API const char * LIBUSB_CALL libusb_error_name(int status)

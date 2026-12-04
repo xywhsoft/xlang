@@ -1,4 +1,5 @@
 #include <libusb.h>
+#include <limits.h>
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -285,32 +286,128 @@ API int xl_usb_device_status(const Device *device) { return device ? device->sta
 API int xl_usb_claim(Device *device, int index) { return libusb_claim_interface(device->native, index); }
 API int xl_usb_release(Device *device, int index) { return libusb_release_interface(device->native, index); }
 
-API Transfer *xl_usb_read(Device *device, unsigned endpoint, int size, unsigned timeout)
+API libusb_device_handle *xl_usb_handle(void *handle)
+{
+    const Device *device = handle;
+    return device->native;
+}
+
+typedef int (LIBUSB_CALL *PipeTransfer)(libusb_device_handle *, unsigned char, unsigned char *,
+                                        int, int *, unsigned int);
+
+static Transfer *input_transfer(int size)
 {
     Transfer *transfer = calloc(1, sizeof(*transfer));
     if (!transfer) return NULL;
-    transfer->data = malloc((size_t)size);
-    if (!transfer->data) {
-        transfer->status = LIBUSB_ERROR_NO_MEM;
+    if (size < 0) {
+        transfer->status = LIBUSB_ERROR_INVALID_PARAM;
     } else {
-        transfer->status = libusb_bulk_transfer(device->native, (unsigned char)endpoint,
-                                                transfer->data, size, &transfer->actual, timeout);
+        transfer->data = malloc(size ? (size_t)size : 1);
+        if (!transfer->data) transfer->status = LIBUSB_ERROR_NO_MEM;
     }
     return transfer;
 }
 
-API void *xl_usb_write(void *handle, unsigned endpoint, const char *data, size_t size, unsigned timeout)
+static Transfer *read_pipe(libusb_device_handle *device, uint8_t endpoint, int size, unsigned timeout,
+                           PipeTransfer submit)
 {
-    Device *device = handle;
+    Transfer *transfer = input_transfer(size);
+    if (transfer && !transfer->status)
+        transfer->status = submit(device, endpoint, transfer->data, size, &transfer->actual, timeout);
+    return transfer;
+}
+
+static Transfer *write_pipe(libusb_device_handle *device, uint8_t endpoint, const char *data,
+                            size_t size, unsigned timeout, PipeTransfer submit)
+{
     Transfer *transfer = calloc(1, sizeof(*transfer));
     if (!transfer) return NULL;
-    if (size > INT32_MAX) {
+    if (size > INT_MAX) {
         transfer->status = LIBUSB_ERROR_INVALID_PARAM;
     } else {
-        transfer->status = libusb_bulk_transfer(device->native, (unsigned char)endpoint,
-                                                (unsigned char *)data, (int)size,
-                                                &transfer->actual, timeout);
+        unsigned char empty = 0;
+        transfer->status = submit(device, endpoint, data ? (unsigned char *)data : &empty, (int)size,
+                                  &transfer->actual, timeout);
     }
+    return transfer;
+}
+
+API Transfer *xl_usb_read(Device *device, unsigned endpoint, int size, unsigned timeout)
+{
+    return read_pipe(device->native, (uint8_t)endpoint, size, timeout, libusb_bulk_transfer);
+}
+
+API void *xl_usb_write(void *handle, unsigned endpoint, const char *data, size_t size, unsigned timeout)
+{
+    return write_pipe(xl_usb_handle(handle), (uint8_t)endpoint, data, size, timeout, libusb_bulk_transfer);
+}
+
+API void *xl_usb_read_interrupt(libusb_device_handle *device, uint8_t endpoint, int size, unsigned timeout)
+{
+    return read_pipe(device, endpoint, size, timeout, libusb_interrupt_transfer);
+}
+
+API void *xl_usb_write_interrupt(libusb_device_handle *device, uint8_t endpoint,
+                                 const char *data, size_t size, unsigned timeout)
+{
+    return write_pipe(device, endpoint, data, size, timeout, libusb_interrupt_transfer);
+}
+
+static void complete_with_count(Transfer *transfer, int result)
+{
+    if (result < 0) transfer->status = result;
+    else transfer->actual = result;
+}
+
+API void *xl_usb_read_control(libusb_device_handle *device, uint8_t type, uint8_t request,
+                              uint16_t value, uint16_t index, uint16_t size, unsigned timeout)
+{
+    Transfer *transfer = input_transfer(size);
+    if (transfer && !transfer->status)
+        complete_with_count(transfer, libusb_control_transfer(device, type, request, value, index,
+                                                              transfer->data, size, timeout));
+    return transfer;
+}
+
+API void *xl_usb_write_control(libusb_device_handle *device, uint8_t type, uint8_t request,
+                               uint16_t value, uint16_t index, const char *data, size_t size,
+                               unsigned timeout)
+{
+    Transfer *transfer = calloc(1, sizeof(*transfer));
+    if (!transfer) return NULL;
+    if (size > UINT16_MAX) transfer->status = LIBUSB_ERROR_INVALID_PARAM;
+    else {
+        unsigned char empty = 0;
+        complete_with_count(transfer, libusb_control_transfer(device, type, request, value, index,
+                                                              data ? (unsigned char *)data : &empty,
+                                                              (uint16_t)size, timeout));
+    }
+    return transfer;
+}
+
+API void *xl_usb_read_descriptor(libusb_device_handle *device, uint8_t type, uint8_t index, uint16_t size)
+{
+    Transfer *transfer = input_transfer(size);
+    if (transfer && !transfer->status)
+        complete_with_count(transfer, libusb_get_descriptor(device, type, index, transfer->data, size));
+    return transfer;
+}
+
+API void *xl_usb_read_string_descriptor(libusb_device_handle *device, uint8_t index,
+                                        uint16_t language, uint16_t size)
+{
+    Transfer *transfer = input_transfer(size);
+    if (transfer && !transfer->status)
+        complete_with_count(transfer, libusb_get_string_descriptor(device, index, language,
+                                                                  transfer->data, size));
+    return transfer;
+}
+
+API void *xl_usb_read_ascii_string_descriptor(libusb_device_handle *device, uint8_t index, int size)
+{
+    Transfer *transfer = input_transfer(size);
+    if (transfer && !transfer->status)
+        complete_with_count(transfer, libusb_get_string_descriptor_ascii(device, index, transfer->data, size));
     return transfer;
 }
 
