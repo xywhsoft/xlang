@@ -23,11 +23,15 @@ static size_t xlsStdlibSpellingSize(const char* text)
     size_t size=0; while(size<=XLS_STDLIB_NAME_BYTES && text[size]) ++size;
     return size;
 }
-static int xlsStdlibCollect(const XL6_AstNode* node,xls_stdlib_scan* scan,size_t depth)
+static int xlsStdlibCollect(const XL6_AstNode* node,xls_stdlib_scan* scan,size_t depth,int typeName)
 {
     if(!node || depth>512) return 0;
     ++scan->work.nodes;
-    size_t size=xlsStdlibSpellingSize(node->text);
+    /* The audited predicates read type and member spellings and the base
+     * name of a call, member access, or explicit generic instantiation. */
+    int relevant=node->kind==XL6_AST_TYPE || node->kind==XL6_AST_MEMBER ||
+        (typeName && node->kind==XL6_AST_NAME);
+    size_t size=relevant ? xlsStdlibSpellingSize(node->text) : 0;
     if(size && size<=XLS_STDLIB_NAME_BYTES) {
         xbytesview key={(const unsigned char*)node->text,size};
         if(!xrtMapHas(&scan->names,key)) {
@@ -39,14 +43,16 @@ static int xlsStdlibCollect(const XL6_AstNode* node,xls_stdlib_scan* scan,size_t
             scan->work.bytes+=charge; ++scan->work.names;
         }
     }
-    for(size_t i=0;i<node->childCount;++i) if(!xlsStdlibCollect(node->children[i],scan,depth+1)) return 0;
+    int firstIsTypeName=node->kind==XL6_AST_CALL || node->kind==XL6_AST_MEMBER || node->kind==XL6_AST_GENERIC_INSTANT;
+    for(size_t i=0;i<node->childCount;++i)
+        if(!xlsStdlibCollect(node->children[i],scan,depth+1,firstIsTypeName && i==0)) return 0;
     return 1;
 }
 static void xlsStdlibScanBegin(const XL6_AstNode* root)
 {
     xls_stdlib_scan* scan=xlsActiveStdlibScan;
     if(!scan || scan->root!=root || !scan->limit) return;
-    scan->enabled=xrtMapInit(&scan->names,sizeof(unsigned char)) && xlsStdlibCollect(root,scan,0);
+    scan->enabled=xrtMapInit(&scan->names,sizeof(unsigned char)) && xlsStdlibCollect(root,scan,0,0);
 }
 static void xlsStdlibScanEnd(void)
 { if(xlsActiveStdlibScan) xlsActiveStdlibScan->enabled=0; }

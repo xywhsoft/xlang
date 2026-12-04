@@ -1,0 +1,284 @@
+{
+  "schema": 1,
+  "status": "development-qualified",
+  "sourceCommitBeforeChange": "3927d8f4a",
+  "scope": "Standard-library relevance filter with unchanged original predicates and fallback.",
+  "attribution": {
+    "path": "dev/release-materials/provenance/lsp-small-file-literal-latency-20261205.json",
+    "sha256": "379dac4a81d7df4aef081f45be73c9a3d2b4aef9b7caf4795faa458ef1756995",
+    "bytes": 17254
+  },
+  "platforms": {
+    "win_x64": {
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0408-stdlib-spellings-win/build-result.json",
+        "sha256": "6121bde271b23b188911260c1acc37ed74494dce6fc26c01b2102c13b3d66175",
+        "bytes": 24380
+      },
+      "serverSha256": "07db87617515b6e76869d8a591766dbec8d930b46678560036342b70e785c7ff",
+      "sourceSha256": "8df9146b43e0b409ac9895a387652e598f1f3f3d108d0a21e3a7e795ee0331f5",
+      "protocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0408-stdlib-spellings-win/protocol/receipt.json",
+        "sha256": "30df0743e0aee4e355ba8292679e3514dbb2e4a698f4b712a011266e7b35a874",
+        "bytes": 4446
+      },
+      "protocolGroups": 6,
+      "workspace": {
+        "path": "F:/CodexTestData/xlang-lsp-0408-stdlib-spellings-win/protocol/workspace-100k/result.json",
+        "sha256": "697bbdb58d6045affc29baa124aa383a9dbf3b3d87dd85318932ab55af23d526",
+        "bytes": 590652
+      },
+      "native": {
+        "before": {
+          "file": {
+            "path": "F:/CodexTestData/xlang-lsp-0408-stdlib-spellings-win/stdlib-scan-before.log",
+            "sha256": "93400e7c09e7c9fd8d1a6ff9449aaff472a02c0a15aaf1e3214fbbc1699058a4",
+            "bytes": 604
+          },
+          "scannedNodes": 50268,
+          "indexAccountedBytes": 18617,
+          "assertions": 4743
+        },
+        "after": {
+          "file": {
+            "path": "F:/CodexTestData/xlang-lsp-0408-stdlib-spellings-win/stdlib-scan-after.log",
+            "sha256": "57467a91e494d7f00badae903b3779c00c2b1b8faeadd885a74e6fe1ac05dc63",
+            "bytes": 602
+          },
+          "scannedNodes": 50268,
+          "indexAccountedBytes": 515,
+          "assertions": 4743
+        }
+      }
+    },
+    "linux_x64": {
+      "build": {
+        "path": "/var/tmp/xlang-lsp-0408-stdlib-spellings-linux/build-result.json",
+        "sha256": "48377c72743cb27df472fd161e5afc7459ad944b7ca8b02b991d6d473f122649",
+        "bytes": 20172
+      },
+      "serverSha256": "1d4d71af09739159b625aced7fd2b4c7eba4849cae9181ce27c035756b827dde",
+      "sourceSha256": "8df9146b43e0b409ac9895a387652e598f1f3f3d108d0a21e3a7e795ee0331f5",
+      "protocol": {
+        "path": "/var/tmp/xlang-lsp-0408-stdlib-spellings-linux/protocol/receipt.json",
+        "sha256": "6b9e7ff89fa6b8e782defd04b9a85cca3de4960908a71a7d99f543a5d08cff7a",
+        "bytes": 4207
+      },
+      "protocolGroups": 6,
+      "workspace": {
+        "path": "/var/tmp/xlang-lsp-0408-stdlib-spellings-linux/protocol/workspace-100k/result.json",
+        "sha256": "a9cc0fe2fe88b5e32d9121df553fd443df66b3c3e8092a67006d7bf4c2e5eedd",
+        "bytes": 225140
+      },
+      "native": {
+        "before": {
+          "file": {
+            "path": "/var/tmp/xlang-lsp-0408-stdlib-spellings-linux/stdlib-scan-before.log",
+            "sha256": "39ed3abd9eb719eb521c1ebaae1afdb9ce8e53332820e366243354b9dab406e2",
+            "bytes": 588
+          },
+          "scannedNodes": 50268,
+          "indexAccountedBytes": 18617,
+          "assertions": 4743
+        },
+        "after": {
+          "file": {
+            "path": "/var/tmp/xlang-lsp-0408-stdlib-spellings-linux/stdlib-scan-after.log",
+            "sha256": "c42ebcf78d2f457828a32422952af534fbdaf9764a735d199ea041b465de13c4",
+            "bytes": 586
+          },
+          "scannedNodes": 50268,
+          "indexAccountedBytes": 515,
+          "assertions": 4743
+        }
+      }
+    }
+  },
+  "measurements": {
+    "path": "F:/CodexTestData/xlang-lsp-0408-stdlib-spellings-win/measurements/summary.json",
+    "sha256": "d03d829c13e23a629c65e0a59a062842f651d44396200d3cedfa810e12bff2cd",
+    "bytes": 15756
+  },
+  "preprocessingStages": {
+    "cold": {
+      "wallMs": {
+        "before": 8.502350006892812,
+        "after": 7.646850004675798,
+        "pairedDelta": -0.43605000246316195
+      },
+      "threadCycles": {
+        "before": 28947065.0,
+        "after": 26508860.0,
+        "pairedDelta": -1357352.5
+      }
+    },
+    "first": {
+      "wallMs": {
+        "before": 0.7789499941281974,
+        "after": 0.760499999159947,
+        "pairedDelta": -0.04435000300873071
+      },
+      "threadCycles": {
+        "before": 2719115.0,
+        "after": 2643042.5,
+        "pairedDelta": -97807.5
+      }
+    },
+    "hot": {
+      "wallMs": {
+        "before": 0.7327999919652939,
+        "after": 0.705700003891252,
+        "pairedDelta": -0.020499996026046574
+      },
+      "threadCycles": {
+        "before": 2541665.0,
+        "after": 2438047.5,
+        "pairedDelta": -71995.0
+      }
+    }
+  },
+  "comparisonGates": [
+    {
+      "name": "32-imported-literal/cold/wireP50",
+      "actual": 50.4447,
+      "limit": 52.806075,
+      "passed": true,
+      "baseline": 50.2915,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-imported-literal/first/wireP50",
+      "actual": 11.1081,
+      "limit": 12.61344,
+      "passed": true,
+      "baseline": 12.0128,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-imported-literal/hot/wireP50",
+      "actual": 10.9327,
+      "limit": 11.90868,
+      "passed": true,
+      "baseline": 11.3416,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-imported-literal/hot/wireP95",
+      "actual": 18.3677,
+      "limit": 15.499260000000001,
+      "passed": false,
+      "baseline": 14.7612
+    },
+    {
+      "name": "32-imported-literal/hot/cpuP50",
+      "actual": 15.625,
+      "limit": 16.40625,
+      "passed": true,
+      "baseline": 15.625
+    },
+    {
+      "name": "32-imported-literal/exact/wireP50",
+      "actual": 1.1805,
+      "limit": 1.6981,
+      "passed": true,
+      "baseline": 1.1981,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-imported-literal/exact/absoluteP50",
+      "actual": 1.1805,
+      "limit": 10,
+      "passed": true
+    },
+    {
+      "name": "32-imported-literal/privateExtra",
+      "actual": -389120,
+      "limit": 201326592,
+      "passed": true,
+      "baseline": 26075136,
+      "candidate": 25686016
+    },
+    {
+      "name": "512-imported-literal/cold/wireP50",
+      "actual": 830.7102,
+      "limit": 882.4459350000001,
+      "passed": true,
+      "baseline": 840.4247,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-imported-literal/first/wireP50",
+      "actual": 187.2186,
+      "limit": 204.987825,
+      "passed": true,
+      "baseline": 195.2265,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-imported-literal/hot/wireP50",
+      "actual": 189.7692,
+      "limit": 207.91806000000003,
+      "passed": true,
+      "baseline": 198.0172,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-imported-literal/hot/wireP95",
+      "actual": 230.0907,
+      "limit": 246.85594500000002,
+      "passed": true,
+      "baseline": 235.1009
+    },
+    {
+      "name": "512-imported-literal/hot/cpuP50",
+      "actual": 187.5,
+      "limit": 196.875,
+      "passed": true,
+      "baseline": 187.5
+    },
+    {
+      "name": "512-imported-literal/exact/wireP50",
+      "actual": 1.3189,
+      "limit": 1.8835,
+      "passed": true,
+      "baseline": 1.3835,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-imported-literal/exact/absoluteP50",
+      "actual": 1.3189,
+      "limit": 10,
+      "passed": true
+    },
+    {
+      "name": "512-imported-literal/privateExtra",
+      "actual": 8192,
+      "limit": 201326592,
+      "passed": true,
+      "baseline": 304553984,
+      "candidate": 304562176
+    }
+  ],
+  "focusedRepeat": {
+    "path": "F:/CodexTestData/xlang-lsp-0409-stdlib-tail-repeat/summary.json",
+    "sha256": "713d49628bef0bda90a1f27a8f87fd225a048a040db033aaeb6935230b89a78f",
+    "bytes": 5272
+  },
+  "focusedOutcomes": {
+    "calibration": {
+      "queries": 720,
+      "passed": 5,
+      "total": 7,
+      "failures": [
+        "32-imported-literal/hot/wireP50",
+        "32-imported-literal/hot/wireP95"
+      ]
+    },
+    "comparison": {
+      "queries": 720,
+      "passed": 8,
+      "total": 8,
+      "failures": []
+    }
+  }
+}
