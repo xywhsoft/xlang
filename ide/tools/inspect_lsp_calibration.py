@@ -7,7 +7,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from benchmark_lsp_analysis import CALIBRATION_POLICY, evaluate
-from check_lsp_release_matrix import nonnegative_measurement
+from check_lsp_release_matrix import host_cpu_idle_by_chain, nonnegative_measurement
 
 
 THREAD_FIELDS = {'workerThreadId', 'captureThreadId', 'adapterThreadId'}
@@ -48,6 +48,7 @@ def analyze(plan, result):
             {(p['case'], p['pair'], p['variant']) for p in processes} != expected_processes or
             any(type(p['exit']) is not int or p['exit'] != 0 or p['cleanupErrors'] for p in processes)):
         raise ValueError('The process chains are incomplete.')
+    host_idle = host_cpu_idle_by_chain(plan, processes)
     groups, matched = defaultdict(list), defaultdict(dict)
     invalid_check_times = 0
     for query in queries:
@@ -83,6 +84,8 @@ def analyze(plan, result):
         for variant in VARIANTS:
             ranked = sorted(groups[case, phase, variant], key=lambda q: q['ms'])
             rows[variant] = sample(ranked[math.ceil(len(ranked) * quantile) - 1])
+            if host_idle:
+                rows[variant]['hostIdlePercentDuringProcess'] = host_idle[case, rows[variant]['pair'], variant]
         failures.append(dict(gate=gate, samples=rows))
     same_work = sum(work_counters(pair['baseline']) == work_counters(pair['candidate'])
                     for pair in matched.values())

@@ -8,12 +8,13 @@ import math
 import os
 from pathlib import Path
 import re
+from statistics import median
 import subprocess
 import sys
 from tempfile import NamedTemporaryFile
 
-from benchmark_lsp_analysis import (CALIBRATION_POLICY, CACHED_CHECK_P50_LIMIT_MS, Counters, evaluate, sha,
-                                    summarize, validate_affinity_options)
+from benchmark_lsp_analysis import (CALIBRATION_POLICY, CACHED_CHECK_P50_LIMIT_MS, HOST_CPU_TIME_POLICY,
+                                    Counters, evaluate, sha, summarize, validate_affinity_options)
 from lsp_functional_resume import load_prefix, verify_resume
 from lsp_profile_inputs import runtime_programs
 
@@ -158,6 +159,29 @@ def audit_plan(plan, mode, pairs, images):
     return cases, functional, initial, generations
 
 
+def host_cpu_idle_by_chain(plan, processes):
+    if 'hostCpuTimePolicy' not in plan:
+        require(all('hostCpuTime' not in process for process in processes), 'Unplanned host CPU time evidence.')
+        return {}
+    require(plan['hostCpuTimePolicy'] == HOST_CPU_TIME_POLICY and plan['mode'] != 'functional-only',
+            'Unknown or inapplicable host CPU time policy.')
+    idle_percent = {}
+    fields = ('idle', 'kernel', 'user')
+    for process in processes:
+        sample = process.get('hostCpuTime', {})
+        require(isinstance(sample, dict), 'Invalid host CPU time sample.')
+        before, after = sample.get('before'), sample.get('after')
+        require(all(isinstance(reading, dict) and all(type(reading.get(name)) is int and reading[name] >= 0
+                    for name in fields) for reading in (before, after)), 'Missing or invalid host CPU time sample.')
+        idle, kernel, user = (after[name] - before[name] for name in fields)
+        # GetSystemTimes includes idle time in its kernel counter.
+        total = kernel + user
+        require(0 <= idle <= kernel and user >= 0, 'Inconsistent host CPU time deltas.')
+        chain = process['case'], process['pair'], process['variant']
+        idle_percent[chain] = (100 * idle / total) if total else None
+    return idle_percent
+
+
 def audit_matrix(plan, result, mode, pairs, returncode, images):
     cases, functional, initial, generations = audit_plan(plan, mode, pairs, images)
     headroom = audit_pair_headroom(plan, result, cases, pairs, initial, functional)
@@ -168,6 +192,15 @@ def audit_matrix(plan, result, mode, pairs, returncode, images):
             all(type(p['exit']) is int and p['exit'] == 0 and not p['cleanupErrors'] for p in processes),
             'Missing or unsuccessful benchmark process chain.')
     affinity = audit_affinity(plan, result)
+    host_idle = host_cpu_idle_by_chain(plan, processes)
+    host_cpu = {}
+    if host_idle:
+        idle = [value for value in host_idle.values() if value is not None]
+        host_cpu['hostCpuTime'] = dict(policy=HOST_CPU_TIME_POLICY, samples=len(host_idle),
+                                       belowClockResolution=len(host_idle) - len(idle),
+                                       minimumIdlePercent=min(idle, default=None),
+                                       medianIdlePercent=median(idle) if idle else None,
+                                       maximumIdlePercent=max(idle, default=None))
     queries = result['queries']
     steps = [(step, 'cold' if step == 0 else 'first' if step == 1 else 'hot')
              for step in range(GENERATIONS)]
@@ -237,7 +270,8 @@ def audit_matrix(plan, result, mode, pairs, returncode, images):
                 caseCount=len(cases), queries=len(queries), processes=len(processes),
                 gateCount=len(gates), failedGates=failures,
                 minimumAvailableCommitGiB=min(row['availableCommit'] for row in
-                    itertools.chain(resources, result.get('resumeAdmission', []))) / 2**30, **headroom, **affinity, **diagnostics)
+                    itertools.chain(resources, result.get('resumeAdmission', []))) / 2**30,
+                **headroom, **affinity, **host_cpu, **diagnostics)
 
 
 def capture_checkpoint(args):

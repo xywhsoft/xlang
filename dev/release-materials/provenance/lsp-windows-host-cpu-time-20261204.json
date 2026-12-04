@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "status": "instrumentation-verified",
+  "date": "2026-12-04",
+  "baselineVersion": "0.110",
+  "protectedBaselineSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+  "unitTests": 58,
+  "plan": {
+    "path": "F:/CodexTestData/xlang-lsp-0235-host-cpu-smoke-20261204/plan.json",
+    "sha256": "8df46b202f74870c4b070804030323ca4f410c0a65bb1d416b73a99629efe3a5"
+  },
+  "result": {
+    "path": "F:/CodexTestData/xlang-lsp-0235-host-cpu-smoke-20261204/result.json",
+    "sha256": "d253bb7c1b0765a336ce9100740d471688e6c8ce3f7b6f56b964961fc44c27f5"
+  },
+  "inspection": {
+    "path": "F:/CodexTestData/xlang-lsp-0235-host-cpu-smoke-20261204/inspection.json",
+    "sha256": "0c2fcad57001e572428c693efd6de97833b0ec521b0135e7add5f934f1b6acaf"
+  },
+  "processChains": 8,
+  "requests": 120,
+  "hostCpuTimePolicy": "windows-system-filetime-v1",
+  "allObservedIdlePercent": 0,
+  "workCounterPairs": 60,
+  "calibration": {
+    "gates": 14,
+    "failed": 9
+  },
+  "minimumAvailableCommitGiB": 13.968177795410156
+}

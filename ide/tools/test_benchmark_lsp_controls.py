@@ -13,8 +13,9 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 import benchmark_lsp_analysis as benchmark
 import check_lsp_release_matrix as matrix
-from benchmark_lsp_analysis import (CALIBRATION_POLICY, Counters, ResourceFloorError, append_checkpoint, evaluate, summarize,
-                                    validate_affinity_options, wait_for_pair_headroom)
+from benchmark_lsp_analysis import (CALIBRATION_POLICY, HOST_CPU_TIME_POLICY, Counters, ResourceFloorError,
+                                    append_checkpoint, evaluate, summarize, validate_affinity_options,
+                                    wait_for_pair_headroom)
 from check_lsp_paired_protocol import DECODER_BUILD, PROTOCOL_SUITES, check_protocol_runs
 from check_lsp_release_candidate import check_functional, check_matrix, check_workspace_coverage
 from check_lsp_release_matrix import ANALYSIS_BASELINE_FILES, audit_matrix, sha
@@ -307,6 +308,38 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
                     for case, pair in product(self.plan['cases'], range(2))]
         self.result['pairHeadroom'] = [dict(readings[0], availableCommit=4 << 30), *readings]
 
+    def add_host_cpu_time(self):
+        self.plan['hostCpuTimePolicy'] = HOST_CPU_TIME_POLICY
+        for row in self.processes:
+            idle = 1 if row['variant'] == 'baseline' else 4
+            row['hostCpuTime'] = dict(before=dict(idle=10, kernel=20, user=30),
+                                      after=dict(idle=10 + idle, kernel=24, user=36))
+
+    def test_host_cpu_time_is_audited_as_context_without_changing_gates(self):
+        self.matrix('comparison')
+        original = self.audit('comparison')
+        self.add_host_cpu_time()
+        measured = self.audit('comparison')
+        self.assertEqual(measured.pop('hostCpuTime'),
+                         dict(policy=HOST_CPU_TIME_POLICY, samples=len(self.processes), belowClockResolution=0,
+                              minimumIdlePercent=10.0, medianIdlePercent=25.0, maximumIdlePercent=40.0))
+        self.assertEqual(original, measured)
+        row = self.processes[0]
+        sample = row['hostCpuTime']
+        previous = sample['after']
+        sample['after'] = sample['before'].copy()
+        self.assertEqual(self.audit('comparison')['hostCpuTime']['belowClockResolution'], 1)
+        sample['after'] = previous
+        sample['after']['idle'] += 5
+        with self.assertRaisesRegex(ValueError, 'Inconsistent host CPU time'):
+            self.audit('comparison')
+        row.pop('hostCpuTime')
+        with self.assertRaisesRegex(ValueError, 'Missing or invalid host CPU time'):
+            self.audit('comparison')
+        self.plan.pop('hostCpuTimePolicy')
+        with self.assertRaisesRegex(ValueError, 'Unplanned host CPU time'):
+            self.audit('comparison')
+
     def prepare_calibration_inspection(self):
         self.matrix('calibration')
         self.plan.update(calibrationPolicy=CALIBRATION_POLICY, cpuInteractionChains=False,
@@ -317,6 +350,7 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
 
     def test_calibration_inspection_uses_samples_at_the_failed_wire_ranks(self):
         self.prepare_calibration_inspection()
+        self.add_host_cpu_time()
         selected = [q for q in self.queries if q['case'] == '512-imported-declaration' and q['phase'] == 'cold']
         for row in selected:
             if row['variant'] == 'candidate':
@@ -332,6 +366,7 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         self.assertEqual(failure['gate']['name'], '512-imported-declaration/cold/wireP50')
         self.assertEqual(failure['samples']['candidate']['pair'], 0)
         self.assertEqual(failure['samples']['candidate']['outsideReportedCheckMs'], 12)
+        self.assertEqual(failure['samples']['candidate']['hostIdlePercentDuringProcess'], 40.0)
 
     def test_calibration_inspection_rejects_incomplete_or_changed_evidence(self):
         self.prepare_calibration_inspection()
@@ -867,7 +902,14 @@ class FunctionalResumeTests(unittest.TestCase):
             client.transcript += [dict(send=dict(method='xlang/check', id=rid)), dict(receive=dict(id=rid, result=answer))]
             return answer
 
-        counters = Mock(qualify=qualification, cpu=lambda _: (0, 0), memory=lambda _: {'private': 0})
+        ticks = count(1)
+
+        def system_cpu_time():
+            step = next(ticks)
+            return dict(idle=step, kernel=step * 2, user=step * 3)
+
+        counters = Mock(qualify=qualification, cpu=lambda _: (0, 0), memory=lambda _: {'private': 0},
+                        system_cpu_time=system_cpu_time)
         cmd = ['benchmark', '--baseline', str(images['baseline']), '--candidate', str(images['candidate']),
                '--isolated-processes', '--functions', '32', '--topologies', 'single',
                '--edits', 'literal', '--pairs', '3' if performance else '2', '--generations', '4',

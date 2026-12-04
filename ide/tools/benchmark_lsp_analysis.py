@@ -27,6 +27,7 @@ from lsp_functional_resume import chain_key, fixture_root as original_fixture_ro
 
 CALIBRATION_POLICY = 'symmetric-repeatability-v1'
 CACHED_CHECK_P50_LIMIT_MS = 10
+HOST_CPU_TIME_POLICY = 'windows-system-filetime-v1'
 
 
 def sha(path):
@@ -77,6 +78,8 @@ class Counters:
         self.psapi = ctypes.WinDLL('psapi', use_last_error=True)
         self.kernel.GetProcessTimes.argtypes = [w.HANDLE] + [ctypes.POINTER(w.FILETIME)]*4
         self.kernel.GetProcessTimes.restype = w.BOOL
+        self.kernel.GetSystemTimes.argtypes = [ctypes.POINTER(w.FILETIME)] * 3
+        self.kernel.GetSystemTimes.restype = w.BOOL
         self.kernel.QueryProcessCycleTime.argtypes = [w.HANDLE, ctypes.POINTER(ctypes.c_ulonglong)]
         self.kernel.QueryProcessCycleTime.restype = w.BOOL
         self.kernel.GlobalMemoryStatusEx.argtypes = [ctypes.POINTER(SystemMemory)]
@@ -102,6 +105,12 @@ class Counters:
         self.require(self.kernel.QueryProcessCycleTime(handle, ctypes.byref(cycles)))
         milliseconds = sum((v.dwHighDateTime << 32)+v.dwLowDateTime for v in fields[2:])*.0001
         return milliseconds, cycles.value
+
+    def system_cpu_time(self):
+        fields = [w.FILETIME() for _ in range(3)]
+        self.require(self.kernel.GetSystemTimes(*(ctypes.byref(value) for value in fields)))
+        return {name: (value.dwHighDateTime << 32) + value.dwLowDateTime
+                for name, value in zip(('idle', 'kernel', 'user'), fields, strict=True)}
 
     def memory(self, client):
         value = ProcessMemory()
@@ -410,6 +419,10 @@ def main():
         plan['calibrationPolicy'] = CALIBRATION_POLICY
         plan['gates'] = ('Symmetric 5percent P50/P95/CPU differences,0.5ms wall tolerance,192MiB private difference. '
                          'Cached P50 is also recorded for both runs. The 10ms limit applies in comparison mode.')
+    sample_system_cpu = (args.isolated_processes and not args.functional_only and
+                         (not resume_path or prior_plan.get('hostCpuTimePolicy') == HOST_CPU_TIME_POLICY))
+    if sample_system_cpu:
+        plan['hostCpuTimePolicy'] = HOST_CPU_TIME_POLICY
     if args.pair_headroom_wait_seconds:
         plan['pairHeadroomWaitSeconds'] = args.pair_headroom_wait_seconds
     if resume_path:
@@ -478,6 +491,7 @@ def main():
                         if (case, pair, variant) in retained:
                             continue
                         counters.qualify(record['resources'], args.minimum_available_gib, phase='process', case=case, pair=pair, variant=variant)
+                        host_before = counters.system_cpu_time() if sample_system_cpu else None
                         client = AutomaticClient(servers[variant], fixture_root/'absent/xl.exe', folder)
                         process_affinity=None
                         chain_begin, cpu_chain = None, None
@@ -569,6 +583,12 @@ def main():
                                     client.process.kill(); client.process.wait(timeout=5)
                                 except BaseException as error:
                                     errors.append(repr(error))
+                            host_time = {}
+                            if host_before is not None:
+                                try:
+                                    host_time['hostCpuTime'] = dict(before=host_before, after=counters.system_cpu_time())
+                                except BaseException as error:
+                                    errors.append(repr(error))
                             sp, tp = [output/case/f'{pair}-{variant}-{suffix}' for suffix in ('stderr.log','transcript.json')]
                             stderr_digest = transcript_digest = None
                             try:
@@ -581,7 +601,8 @@ def main():
                                 pid=client.process.pid,exit=client.process.returncode,stderr=str(sp),transcript=str(tp),
                                 cpuChain=cpu_chain,cpuCadenceChain=cadence_chain,cpuExtensionChain=extension_chain,
                                 affinity=process_affinity,
-                                cleanupErrors=errors,stderrSha256=stderr_digest,transcriptSha256=transcript_digest))
+                                cleanupErrors=errors,stderrSha256=stderr_digest,transcriptSha256=transcript_digest,
+                                **host_time))
                             checkpoint()
                             if not original_error and (errors or client.process.returncode or stderr):
                                 raise RuntimeError('server/cleanup failed: '+json.dumps(record['processes'][-1]))

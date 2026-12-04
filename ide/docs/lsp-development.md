@@ -94,6 +94,10 @@ XGE 全量编译期间，用同一发布版 0.110 对单文件的字面量和尾
 
 用相同的发布版、CPU 亲和性和门槛复验了 96 个进程和 1,440 次请求。同版本校准由 35/84 项通过增至 56/84 项。超限包括 17 项往返 P50、10 项热编辑 P95 和 1 项热编辑 CPU P50。720 对请求的分析工作计数全部一致，最低可用提交额度为 13.65 GiB。Windows 随包候选重新汇总后仍处于 `performance-pending`。[同版本复验与随包汇总](../../dev/release-materials/provenance/lsp-windows-calibration-recheck-20261204.json)
 
+Windows 隔离进程性能基准开始记录每条进程链启动前、退出后的空闲、内核和用户时间原值。验收工具复算其空闲比例，校准报告在超限样本旁标注对应进程链的读数。此信息用于排查测量波动，继续按原始往返时延、服务端 CPU 和内存门槛判定。历史收据和从历史计划继续的运行沿用原证据格式。[Windows 计时接口](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getsystemtimes)
+
+实机验证记录了 8 条进程链、120 次请求和 60 对一致的分析工作计数。8 条链的系统空闲占比均为 0%，定向校准的 14 项门槛有 9 项超限。58 项工具测试通过，覆盖原始计时校验、低于时钟分辨率及历史收据读取。[CPU 空闲采样验证](../../dev/release-materials/provenance/lsp-windows-host-cpu-time-20261204.json)
+
 ## Windows IDE 配套候选复验
 
 基于当前发布 IDE 与 XGE 的冻结源码，移植 CodeEdit 内联提示，重新编译了 350 个 XGE 单元和 208 个 IDE 单元。4 组 XGE 原生测试、18 项 IDE 联调及 52 组协议回归通过。内联提示夹具验证了 234 项断言并观察到 8 次提示发布。此组合另通过 96 个进程、1,440 次请求的功能矩阵，以及同一语言服务的 109,256 行工作区复核。
