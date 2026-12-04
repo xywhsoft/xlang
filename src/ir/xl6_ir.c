@@ -3421,6 +3421,7 @@ static int xl6IrCleanupDeclarationIsLiveAtExit(
 static XL6_IrNodeId xl6IrTextLocalStorageInitializer(
     const XL6_IrModule*, const XL6_IrStorage*, XL6_IrTextPiecesMode*, XL6_IrTypeId*);
 static XL6_IrTypeKind xl6IrLocalStreamType(const XL6_IrTypePool*, XL6_IrTypeId);
+static XL6_IrNodeId xl6IrLocalReadSpanStorageInitializer(const XL6_IrModule*, const XL6_IrStorage*);
 
 static XL6_IrNodeId xl6IrCleanupEnclosingCallable(
     const XL6_IrModule* module, XL6_IrNodeId id)
@@ -3930,7 +3931,8 @@ static int xl6IrVerifyScopeExitActions(
             cleanupType = binding.type;
             if (storage && storage->type != cleanupType &&
                 (xl6IrTextLocalStorageInitializer(module, storage, NULL, NULL) ||
-                 xl6IrLocalStreamType(&module->types, storage->type)))
+                 xl6IrLocalStreamType(&module->types, storage->type) ||
+                 xl6IrLocalReadSpanStorageInitializer(module, storage)))
                 cleanupType = storage->type;
             type = xl6IrTypeGet(&module->types, cleanupType);
             if (type == NULL) return 0;
@@ -36956,8 +36958,20 @@ static int xl6IrVerifyPrimitiveSequenceLoopOutcomes(
         expected = loop->loopAbi == XL6_IR_LOOP_ABI_STRING_UTF8_VALUE ||
                    loop->loopAbi == XL6_IR_LOOP_ABI_STRING_UTF8_INDEX_VALUE
             ? XL6_IR_RUNTIME_STRING_SCALAR_AT : XL6_IR_RUNTIME_BYTES_AT;
-        if(xl6IrTypeIsCOwned(xl6IrTypeGet(&module->types,loop->loopResourceType)))
-            expected=expected==XL6_IR_RUNTIME_STRING_SCALAR_AT ? XL6_IR_RUNTIME_CSTRING_AT : XL6_IR_RUNTIME_CBYTES_AT;
+        XL6_IrNodeId source = module->children[loop->firstChild + 1];
+        const XL6_IrStorage* borrowed = xl6IrLocalReadSpanStorage(module, source);
+        if (borrowed) {
+            const XL6_IrInstruction* load = projection->operandCount == 2 &&
+                projection->firstOperand < module->operandCount ?
+                    xl6IrValueDefinition(module, module->operands[projection->firstOperand], NULL) : NULL;
+            if (!xl6IrLocalReadSpanLoopUse(module, loop, source) || !load ||
+                load->kind != XL6_IR_INSTR_LOAD || load->targetSymbol != borrowed->symbol ||
+                load->type != borrowed->type) goto invalid;
+            expected = XL6_IR_RUNTIME_CBYTES_AT;
+        } else if (xl6IrTypeIsCOwned(xl6IrTypeGet(&module->types, loop->loopResourceType))) {
+            expected = expected == XL6_IR_RUNTIME_STRING_SCALAR_AT ?
+                XL6_IR_RUNTIME_CSTRING_AT : XL6_IR_RUNTIME_CBYTES_AT;
+        }
         for (b = 0; b < module->blockCount; ++b) {
             const XL6_IrBlock* candidate = &module->blocks[b];
             if ( i >= candidate->firstInstruction &&

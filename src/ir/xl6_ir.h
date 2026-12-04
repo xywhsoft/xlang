@@ -8363,6 +8363,8 @@ static inline int xl6IrRuntimeOpIsLocalStream(XL6_IrRuntimeOp op)
 const char* xl6IrLocalStreamReadSpanSymbol(const XL6_IrLocalStreamCall*);
 int xl6IrLocalStreamCallGet(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);
 XL6_IrNodeId xl6IrLocalStreamInitializer(const XL6_IrModule*, XL6_IrNodeId);
+XL6_IrNodeId xl6IrLocalReadSpanInitializer(const XL6_IrModule*, XL6_IrNodeId);
+const XL6_IrStorage* xl6IrLocalReadSpanStorage(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrTypeId xl6IrTypeInternCOwnedBytes(XL6_IrModule*);
 XL6_IrTypeId xl6IrTypeInternLocalStream(XL6_IrModule*, XL6_IrTypeKind);
 int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*, XL6_IrLocalStreamCall*);

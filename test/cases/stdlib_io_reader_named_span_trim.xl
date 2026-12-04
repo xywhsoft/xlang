@@ -1,0 +1,39 @@
+string path = "build/test/xrt_product_trim_io_reader_named_span.data"
+
+func summarize(string input) as int
+    auto reader = io.openReader(input)
+    bytes head = reader.readExact(2)
+    auto tail = reader.read(8)
+    reader.close()
+
+    assert head.length == 2 and head[-1] == 0
+    assert tail.length == 4 and tail[0] == 98
+    int total = 0
+    for offset, item in tail
+        if offset == 0
+            continue
+        end
+        total += item
+        if offset == 2
+            break
+        end
+    end
+    return total + head[0]
+end
+
+func reject(string input)
+    auto reader = io.openReader(input)
+    auto data = reader.read(2)
+    assert data[data.length] == 0
+end
+
+io.writeFile(path, "a\0bcde")
+assert summarize(path) == 296
+bool caught = false
+try
+    reject(path)
+catch RangeError
+    caught = true
+end
+assert caught and file.delete(path)
+writeln("checked named reader byte spans")

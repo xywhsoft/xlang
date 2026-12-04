@@ -21975,7 +21975,10 @@ static XL6_IrValueId xl6IrLowerPrimitiveSequenceFor(
             "XLIR primitive-sequence loop has no exact stable or owned source ABI");
         return 0;
     }
-    if(xl6IrTypeIsCOwned(sequenceType)) {
+    const XL6_IrStorage* borrowed = !stringSequence ? xl6IrLocalReadSpanStorage(ctx->module, iteratorId) : NULL;
+    XL6_IrTypeId snapshotType = borrowed ? borrowed->type : iterator->storageType;
+    XL6_SymbolId borrowedSymbol = borrowed ? borrowed->symbol : 0;
+    if (borrowed || xl6IrTypeIsCOwned(sequenceType)) {
         copyOp=XL6_IR_RUNTIME_C_OWNED_COPY;
         countOp=stringSequence ? XL6_IR_RUNTIME_CSTRING_LENGTH : XL6_IR_RUNTIME_CBYTES_LENGTH;
         atOp=stringSequence ? XL6_IR_RUNTIME_CSTRING_AT : XL6_IR_RUNTIME_CBYTES_AT;
@@ -22021,8 +22024,8 @@ static XL6_IrValueId xl6IrLowerPrimitiveSequenceFor(
               ctx, XL6_IR_STORAGE_LOCAL, valueTarget->symbol,
               valueTarget->storageType, valueTargetId,
               ctx->module->functions[ctx->functionIndex].declaration) ||
-         (snapshotSymbol = xl6IrLowerNewHiddenLocalStorage(
-              ctx, iterator->storageType, id)) == 0 ||
+         (snapshotSymbol = borrowedSymbol ? borrowedSymbol :
+              xl6IrLowerNewHiddenLocalStorage(ctx, snapshotType, id)) == 0 ||
          (countSymbol = xl6IrLowerNewTempStorage(
               ctx, integerType, id)) == 0 ||
          (positionSymbol = xl6IrLowerNewTempStorage(
@@ -22032,20 +22035,19 @@ static XL6_IrValueId xl6IrLowerPrimitiveSequenceFor(
         return 0;
     }
 
-    iteratorValue = xl6IrLowerNode(ctx, iteratorId);
-    snapshot = iteratorValue == XL6_IR_VALUE_INVALID
-        ? XL6_IR_VALUE_INVALID
-        : (ownedIterator
-            ? iteratorValue
-            : xl6IrLowerEmitRuntimeCall(
-                  ctx, id, iterator->storageType,
-                  copyOp, &iteratorValue, 1));
-    if ( snapshot == XL6_IR_VALUE_INVALID ||
-         !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id,
-                          iterator->storageType, snapshotSymbol,
-                          &snapshot, 1, NULL) ||
-         !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id,
-                          iterator->storageType, snapshotSymbol,
+    /* The lexical owner outlives this loop and the use proof rules out
+     * replacement through any alias. Borrow it without a loop-owned copy. */
+    if (!borrowedSymbol) {
+        iteratorValue = xl6IrLowerNode(ctx, iteratorId);
+        snapshot = iteratorValue == XL6_IR_VALUE_INVALID ? XL6_IR_VALUE_INVALID :
+            ownedIterator ? iteratorValue : xl6IrLowerEmitRuntimeCall(
+                ctx, id, snapshotType, copyOp, &iteratorValue, 1);
+        if (snapshot == XL6_IR_VALUE_INVALID ||
+            !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, snapshotType,
+                snapshotSymbol, &snapshot, 1, NULL)) return 0;
+    }
+    if ( !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id,
+                          snapshotType, snapshotSymbol,
                           NULL, 0, &operands[0]) ||
          (count = xl6IrLowerEmitRuntimeCall(
               ctx, id, integerType, countOp,
@@ -22080,18 +22082,18 @@ static XL6_IrValueId xl6IrLowerPrimitiveSequenceFor(
 
     xl6IrLowerEnterBlock(ctx, bodyBlock);
     if ( !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id,
-                          iterator->storageType, snapshotSymbol,
+                          snapshotType, snapshotSymbol,
                           NULL, 0, &operands[0]) ||
          !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id, integerType,
                           positionSymbol, NULL, 0, &operands[1]) ) return 0;
     position = operands[1];
     if (!xl6IrLowerPushLoop(ctx, node->region, afterLoopBlock, incrementBlock) ||
-        !xl6IrLowerPushLoopResource(ctx, node, id, snapshotSymbol)) return 0;
+        (!borrowedSymbol && !xl6IrLowerPushLoopResource(ctx, node, id, snapshotSymbol))) return 0;
     item = xl6IrLowerEmitRuntimeCallMetadataBody(ctx,valueTargetId,id,valueTarget->storageType,atOp,
         NULL,XL6_IR_TYPE_INVALID,XL6_IR_TYPE_INVALID,operands,2,0);
     if ( item == XL6_IR_VALUE_INVALID ||
-         !xl6IrLowerEmitRuntimeErrorEdge(
-             ctx, id, node, item) ||
+         !xl6IrLowerEmitRuntimeErrorEdgeWithPlan(
+             ctx, id, node, item, xl6IrLoopFailurePlanGet(ctx->module, id, 0)) ||
          (hasIndex && !xl6IrLowerInitializeIterationTarget(
               ctx, id, node, indexTargetId, position,
               node->loopKeyLifetimeAbi)) ||
@@ -22099,7 +22101,7 @@ static XL6_IrValueId xl6IrLowerPrimitiveSequenceFor(
     (void)xl6IrLowerNode(
         ctx, ctx->module->children[node->firstChild + 2]);
     if (!xl6IrLowerFinishIteration(ctx, id)) return 0;
-    if ( !xl6IrLowerPopLoopResource(
+    if ( !borrowedSymbol && !xl6IrLowerPopLoopResource(
              ctx, id, node->region, snapshotSymbol,
              XL6_IR_LOWER_LOOP_RESOURCE_HIDDEN) ) {
         ctx->loopCount -= 1;
@@ -31342,6 +31344,7 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
         }
     case XL6_IR_NODE_VALUE_DECL:
         if (xl6IrLowerLocalStreamDeclaration(ctx, id, node) ||
+            xl6IrLowerLocalReadSpanDeclaration(ctx, id, node) ||
             xl6IrLowerTextLocalDeclaration(ctx, id, node)) return 0;
         {
             const XL6_IrType* product = xl6IrTypeGet(&ctx->module->types, node->storageType);
