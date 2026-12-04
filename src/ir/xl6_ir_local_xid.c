@@ -179,6 +179,52 @@ XL6_IrNodeId xl6IrLocalXidCheckedCastOperand(const XL6_IrModule* module, XL6_IrN
     return optional->params[0] == node->storageType ? operand : 0;
 }
 
+/* Only an exact Xid is known to pass the nominal try-cast. For a
+ * declaration, use the canonical initialization record and its exact TypeId. */
+XL6_IrLocalXidSyntax xl6IrLocalXidOptionalSyntaxGet(const XL6_IrModule* module, XL6_IrNodeId origin,
+    XL6_IrNodeId* operand)
+{
+    const XL6_IrNode* node = xl6IrNodeGet(module, origin);
+    if (!node || xl6IrLocalStreamClass(module, node->storageType) != XL6_IR_TYPE_LOCAL_XID_OPTIONAL ||
+        !xl6IrLocalReadSpanSyncContext(module, origin)) return XL6_IR_LOCAL_XID_SYNTAX_NONE;
+
+    const XL6_IrType* nullable = xl6IrTypeGet(&module->types, node->storageType);
+    XL6_IrNodeId input;
+    if (node->kind == XL6_IR_NODE_VALUE_DECL) {
+        const XL6_IrValueInitializer* init = xl6IrValueInitializerGet(module, origin);
+        if (!init || init->type != node->storageType || init->errorAbi != XL6_IR_ERROR_ABI_NO_RAISE ||
+            init->runtimeOp != XL6_IR_RUNTIME_NONE || init->scalarConversionAbi != XL6_IR_SCALAR_CONVERSION_INVALID)
+            return XL6_IR_LOCAL_XID_SYNTAX_NONE;
+        if (init->abi == XL6_IR_INITIALIZER_XVALUE_NULL && !init->expression) {
+            *operand = 0;
+            return XL6_IR_LOCAL_XID_SYNTAX_EMPTY;
+        }
+        if (init->abi != XL6_IR_INITIALIZER_EXPLICIT) return XL6_IR_LOCAL_XID_SYNTAX_NONE;
+        input = init->expression;
+    } else {
+        if (node->kind != XL6_IR_NODE_BINARY || node->sourceKind != XL6_AST_TYPE_AS || node->childCount != 2 ||
+            node->castErrorAbi != XL6_IR_ERROR_ABI_NO_RAISE ||
+            (node->castAbi != XL6_IR_CAST_XVALUE_TO_NULLABLE_NOMINAL_TRY &&
+             node->castAbi != XL6_IR_CAST_NULL_TO_NULLABLE)) return XL6_IR_LOCAL_XID_SYNTAX_NONE;
+        const XL6_IrNode* target = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, node, 1));
+        if (!target || target->storageType != node->storageType) return XL6_IR_LOCAL_XID_SYNTAX_NONE;
+        input = xl6IrLocalStreamChild(module, node, 0);
+    }
+
+    const XL6_IrNode* value = xl6IrNodeGet(module, input);
+    if (!value) return XL6_IR_LOCAL_XID_SYNTAX_NONE;
+    if (value->sourceKind == XL6_AST_NULL && !value->childCount &&
+        (node->kind == XL6_IR_NODE_VALUE_DECL || node->castAbi == XL6_IR_CAST_NULL_TO_NULLABLE)) {
+        *operand = 0;
+        return XL6_IR_LOCAL_XID_SYNTAX_EMPTY;
+    }
+    if (xl6IrNodeMaterializedValueType(module, value) != nullable->params[0] ||
+        (node->kind != XL6_IR_NODE_VALUE_DECL && node->castAbi != XL6_IR_CAST_XVALUE_TO_NULLABLE_NOMINAL_TRY))
+        return XL6_IR_LOCAL_XID_SYNTAX_NONE;
+    *operand = input;
+    return XL6_IR_LOCAL_XID_SYNTAX_WRAP;
+}
+
 XL6_IrLocalXidSyntax xl6IrLocalXidSyntaxGet(const XL6_IrModule* module, XL6_IrNodeId origin,
     XL6_IrNodeId operands[2])
 {

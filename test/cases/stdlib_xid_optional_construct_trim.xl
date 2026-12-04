@@ -1,0 +1,35 @@
+string zero = "--------------------------------"
+int evaluations = 0
+func text(string value) as string
+    evaluations = evaluations + 1
+    return value
+end
+
+auto raw = id.parse(text(zero))
+Xid? implicit = raw
+auto explicit = raw as Xid?
+assert implicit != null and implicit.isZero()
+assert explicit != null and explicit.isZero()
+assert raw.isZero() and evaluations == 1
+
+// The typed zeros are absent, even when the Xid payload would be all zero.
+Xid? empty
+Xid? literal = null
+auto castNull = null as Xid?
+assert empty == null and literal == null and castNull == null
+
+auto selected = (id.parse(text(zero)) as Xid?) ?? id.parse("unreachable")
+assert selected.isZero() and evaluations == 2
+auto fallback = (null as Xid?) ?? id.parse(text(zero))
+assert fallback.isZero() and evaluations == 3
+assert ((id.parse(zero) as Xid?) as Xid).isZero()
+
+bool rejected = false
+try
+    Xid? invalid = id.parse(text("missing"))
+    assert invalid != null
+    assert false
+catch ValueError e
+    rejected = e.data == "offset=7"
+end
+assert rejected and evaluations == 4

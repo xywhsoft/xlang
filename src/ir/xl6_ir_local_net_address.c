@@ -91,10 +91,16 @@ static bool xl6IrLocalPodValue(const XL6_IrModule* module,
 {
     if (value->origin != origin ||
         xl6IrLocalStreamType(&module->types, value->type) != kind) return false;
-    if (value->kind == XL6_IR_INSTR_RUNTIME_CALL)
-        return value->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE ||
-            (value->runtimeOp == XL6_IR_RUNTIME_LOCAL_XID_SYNTAX && kind == XL6_IR_TYPE_LOCAL_XID &&
-             (xl6IrLocalXidRefinedName(module, origin) || xl6IrLocalXidCheckedCastOperand(module, origin)));
+    if (value->kind == XL6_IR_INSTR_RUNTIME_CALL) {
+        if (value->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE) return true;
+        if (value->runtimeOp != XL6_IR_RUNTIME_LOCAL_XID_SYNTAX) return false;
+        if (kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL) {
+            XL6_IrNodeId operand;
+            return xl6IrLocalXidOptionalSyntaxGet(module, origin, &operand) != XL6_IR_LOCAL_XID_SYNTAX_NONE;
+        }
+        return kind == XL6_IR_TYPE_LOCAL_XID &&
+            (xl6IrLocalXidRefinedName(module, origin) || xl6IrLocalXidCheckedCastOperand(module, origin));
+    }
     const XL6_IrNode* source = xl6IrNodeGet(module, origin);
     const XL6_IrStorage* storage = xl6IrStorageGet(module, value->targetSymbol);
     if (source && value->kind == XL6_IR_INSTR_LOAD && storage && storage->type == value->type &&

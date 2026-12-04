@@ -8530,17 +8530,21 @@ typedef enum XL6_IrLocalXidSyntax {
     XL6_IR_LOCAL_XID_SYNTAX_NOT_EQUAL,
     XL6_IR_LOCAL_XID_SYNTAX_IS_NULL,
     XL6_IR_LOCAL_XID_SYNTAX_IS_PRESENT,
-    XL6_IR_LOCAL_XID_SYNTAX_UNWRAP
+    XL6_IR_LOCAL_XID_SYNTAX_UNWRAP,
+    XL6_IR_LOCAL_XID_SYNTAX_WRAP,
+    XL6_IR_LOCAL_XID_SYNTAX_EMPTY
 } XL6_IrLocalXidSyntax;
 
 XL6_IrLocalXidSyntax xl6IrLocalXidSyntaxGet(const XL6_IrModule*, XL6_IrNodeId, XL6_IrNodeId[2]);
 bool xl6IrLocalXidRefinedName(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrTypeKind xl6IrLocalXidCoalesceKind(const XL6_IrModule*, XL6_IrNodeId, XL6_IrNodeId[2]);
 XL6_IrNodeId xl6IrLocalXidCheckedCastOperand(const XL6_IrModule*, XL6_IrNodeId);
+XL6_IrLocalXidSyntax xl6IrLocalXidOptionalSyntaxGet(const XL6_IrModule*, XL6_IrNodeId, XL6_IrNodeId*);
 
 static inline XL6_IrTypeKind xl6IrLocalXidSyntaxInputKind(XL6_IrLocalXidSyntax syntax)
 {
-    return syntax >= XL6_IR_LOCAL_XID_SYNTAX_IS_NULL ? XL6_IR_TYPE_LOCAL_XID_OPTIONAL : XL6_IR_TYPE_LOCAL_XID;
+    return syntax >= XL6_IR_LOCAL_XID_SYNTAX_IS_NULL && syntax <= XL6_IR_LOCAL_XID_SYNTAX_UNWRAP ?
+        XL6_IR_TYPE_LOCAL_XID_OPTIONAL : XL6_IR_TYPE_LOCAL_XID;
 }
 
 typedef struct XL6_IrLocalStreamCall {

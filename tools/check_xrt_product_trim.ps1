@@ -882,6 +882,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "xid_optional_construct"
+        Source = "test\cases\stdlib_xid_optional_construct_trim.xl"
+        Required = @("XRT_MODULE_XID")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xlir_xid_optional", "{.Has = true, .Value = v", "(xlir_xid_optional){0}", " = !v", ".Value;", "xrtXidIsZero(&v")
+        ForbiddenGeneratedC = @("xrtValue", "xlir_xid_box(", "xlir_xid_read(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "xid_checked_cast"
         Source = "test\cases\stdlib_xid_checked_cast_trim.xl"
         Required = @("XRT_MODULE_XID")

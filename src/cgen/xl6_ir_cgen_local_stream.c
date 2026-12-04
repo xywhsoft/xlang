@@ -193,6 +193,14 @@ static void xl6IrCgenEmitLocalXid(XL6_Output* out, const XL6_IrModule* module,
             "      }\n    }\n", result, result, result, args[0], result, result, result, result);
         return;
     }
+    if (call->xidSyntax == XL6_IR_LOCAL_XID_SYNTAX_WRAP) {
+        xl6OutputPrintf(out, "    v%u = (xlir_xid_optional){.Has = true, .Value = v%u};\n", result, args[0]);
+        return;
+    }
+    if (call->xidSyntax == XL6_IR_LOCAL_XID_SYNTAX_EMPTY) {
+        xl6OutputPrintf(out, "    v%u = (xlir_xid_optional){0};\n", result);
+        return;
+    }
     if (call->xidSyntax >= XL6_IR_LOCAL_XID_SYNTAX_IS_NULL) {
         if (call->xidSyntax == XL6_IR_LOCAL_XID_SYNTAX_UNWRAP)
             xl6OutputPrintf(out, "    v%u = v%u.Value;\n", result, args[0]);
