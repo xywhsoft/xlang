@@ -598,12 +598,27 @@ bool xl6ForeignViewReleaseV1(XL6_ForeignView* view)
     return true;
 }
 
+/* The caller holds a pin and has entered an ownership mutation. A final
+ * release or a concurrent reference change stays on the checked path. */
+static bool viewTryDropNonfinal(XL6_ForeignView* view)
+{
+    uint64 refs=xrtAtomic64Load(&view->references,XMEMORY_RELAXED);
+    return refs>1 && xrtAtomic64CompareExchange(&view->references,&refs,refs-1,
+        XMEMORY_ACQ_REL,XMEMORY_RELAXED);
+}
+
 static void viewCallPinsEnd(XL6_ForeignView* view,XL6_ForeignView* root)
 {
     xrtownershipscope mutation={0}; viewMutationBegin(&mutation);
     if (!xrtAtomic32FetchSub(&root->active,1,XMEMORY_ACQ_REL) || !viewCalls()) abort();
+    bool separateRoot=root!=view;
+    bool released=viewTryDropNonfinal(view);
+    /* A final child release may drop its owner reference. Keep the call's
+     * root pin in place until the child's checked release has finished. */
+    bool rootReleased=!separateRoot || (released && viewTryDropNonfinal(root));
     viewMutationEnd(&mutation);
-    viewDrop(view); if (root!=view) viewDrop(root);
+    if (!released) viewDrop(view);
+    if (!rootReleased) viewDrop(root);
 }
 bool xl6ForeignViewCallBeginV1(XL6_ForeignView* view,XL6_ForeignViewCallV1* scope,
     void* storage,size_t bytes)
@@ -726,6 +741,7 @@ static bool viewCallEndRootPin(XL6_ForeignView* root)
     xrtownershipscope mutation={0};
     viewMutationBegin(&mutation);
     if (!xrtAtomic32FetchSub(&root->active,1,XMEMORY_ACQ_REL)) abort();
+    /* Keep the ordinary root epilogue inline for TinyCC. */
     uint64 refs=xrtAtomic64Load(&root->references,XMEMORY_RELAXED);
     bool released=refs>1 && xrtAtomic64CompareExchange(&root->references,&refs,refs-1,
         XMEMORY_ACQ_REL,XMEMORY_RELAXED);

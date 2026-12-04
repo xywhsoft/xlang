@@ -26,6 +26,11 @@ static void views_and_scopes(void)
     assert(xrtMemDebugFailAfter(-1));xrtMemDebugSnapshot(&after);
     assert(before.AllocCount==after.AllocCount && before.FreeCount==after.FreeCount && before.ReallocCount==after.ReallocCount);
     assert(!xl6ForeignViewBorrowRootV1(child,a));xrtClearError();
+    raw->failEnd=true;
+    assert(!xl6ForeignViewCallEndV1(&call));
+    assert(xrtErrorKind(xrtGetError())==XERR_RANGE && !raw->depth);
+    xrtClearError();
+    assert(xl6ForeignViewCallBeginV1(a,&call,&native,sizeof(native)) && call.raw==child);
     unsigned destroyed=childDestroyed;
     assert(xl6ForeignViewCloseV1(a));
     assert(childDestroyed==destroyed && child->closing);
