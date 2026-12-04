@@ -1,0 +1,15 @@
+import xhttp
+
+auto base = xhttp.Url.parse("https://example.test/guides/start")
+try
+    // Resolve against the page address before constructing a request target.
+    auto next = base.resolve("../items?limit=2#notes")
+    try
+        println(next.text())
+        println(next.target())
+    finally
+        next.close()
+    end
+finally
+    base.close()
+end

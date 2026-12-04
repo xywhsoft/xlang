@@ -1,0 +1,84 @@
+import xhttp
+
+func checkOutput(xhttp.Url url)
+    string expected = "https://user@[::1]:00443/a/index?x=1&x=2#part"
+    assert(url.text() == expected and url.build() == expected)
+    assert(url.hasScheme and url.hasAuthority and url.hasUserInfo and url.hasHost)
+    assert(url.hasPort and url.hasPortValue and url.hasQuery and url.hasFragment)
+    assert(url.hostIsIpLiteral and not url.portIsEmpty)
+    assert(url.flags == c_uint(767))
+    assert(url.scheme() == "https" and url.schemeIs("HTTPS") and url.secure)
+    assert(url.authority() == "user@[::1]:00443" and url.authorityText() == url.authority())
+    assert(url.host() == "::1" and url.hostText() == "[::1]:00443")
+    assert(url.userInfo() == "user" and url.portText() == "00443")
+    assert(url.explicitPort == 443 and url.port == 443 and url.portIsDefault)
+    assert(url.path() == "/a/index" and url.query() == "x=1&x=2" and url.fragment() == "part")
+    assert(url.target() == "/a/index?x=1&x=2")
+
+    Buffer output = Buffer(128)
+    assert(output.resize(128))
+    auto urlOk, urlSize = url.writeInto(output)
+    assert(urlOk == 1 and urlSize == c_size(expected.length))
+    auto authorityOk, authoritySize = url.writeAuthorityInto(output)
+    assert(authorityOk == 1 and authoritySize == 16)
+    auto hostOk, hostSize = url.writeHostInto(output)
+    assert(hostOk == 1 and hostSize == 11)
+    auto targetOk, targetSize = url.writeTargetInto(output)
+    assert(targetOk == 1 and targetSize == 16)
+    assert(output.resize(int(targetSize)))
+    assert(output.text() == "/a/index?x=1&x=2")
+
+    const string resolved = "https://user@[::1]:00443/items?next="
+    assert(url.resolveText("../items?next=") == resolved)
+    auto next = url.resolve("../items?next=")
+    assert(next.text() == resolved and next.query() == "next=")
+    next.close()
+    assert(output.resize(128))
+    auto resolveOk, resolveSize = url.resolveInto("../items?next=", output)
+    assert(resolveOk == 1 and resolveSize == c_size(resolved.length))
+    assert(output.resize(int(resolveSize)) and output.text() == resolved)
+    assert(output.resize(128))
+    auto pathOk, pathSize = xhttp.normalizePathInto("/a/../items", output)
+    assert(pathOk == 1 and pathSize == 6)
+    assert(output.resize(int(pathSize)) and output.text() == "/items")
+    assert(xhttp.Url.normalizePath("/a/../items") == "/items")
+end
+
+func main(...) as int
+    auto url = xhttp.Url.parse("https://user@[::1]:00443/a/index?x=1&x=2#part")
+    checkOutput(url)
+    assert(xhttp.Url.defaultPort("WSS") == 443 and xhttp.Url.defaultPort("urn") == 0)
+
+    auto authority = xhttp.Url.parseAuthority("example.test:")
+    assert(authority.hasAuthority and authority.portIsEmpty and not authority.hasPortValue)
+    auto cloned = authority.clone()
+    authority.close()
+    assert(cloned.host() == "example.test" and cloned.hostText() == "example.test:")
+    cloned.close()
+
+    auto empty = xhttp.Url.parse("https://example.test?#")
+    assert(empty.hasQuery and empty.hasFragment and empty.query() == "" and empty.fragment() == "")
+    assert(empty.userInfo() == "" and empty.portText() == "" and empty.target() == "/?")
+    string host = empty.host()
+    auto alias = empty
+    empty.close()
+    assert(host == "example.test")
+    bool closed = false
+    try
+        alias.host()
+    catch Error
+        closed = true
+    end
+    assert(closed)
+
+    bool invalid = false
+    try
+        xhttp.Url.parse("https://example.test/%zz")
+    catch Error
+        invalid = true
+    end
+    assert(invalid)
+    url.close()
+    println("xhttp URL contract checks passed")
+    return 0
+end

@@ -1,0 +1,134 @@
+{
+  "date": "2026-12-04",
+  "scope": "xhttp URL-only source delivery candidate in isolated default runtime trees",
+  "installedInDefaultRuntime": false,
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "nativeImplementation": {
+    "path": "single/extlibs/xhttp.h",
+    "sha256": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a"
+  },
+  "license": {
+    "path": "LICENSE",
+    "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+  },
+  "publicUrlFunctionsCovered": [
+    "xrtUrlParse",
+    "xrtUrlAuthorityParse",
+    "xrtUrlDefaultPort",
+    "xrtUrlPort",
+    "xrtUrlSchemeIs",
+    "xrtUrlSecure",
+    "xrtUrlPortIsDefault",
+    "xrtUrlWrite",
+    "xrtUrlBuild",
+    "xrtUrlAuthorityWrite",
+    "xrtUrlHostWrite",
+    "xrtUrlTargetWrite",
+    "xrtUrlPathNormalize",
+    "xrtUrlPathNormalizeBuild",
+    "xrtUrlResolve",
+    "xrtUrlResolveBuild"
+  ],
+  "checkedConstants": 10,
+  "sourceArchive": {
+    "path": "build/xhttp-url-first/staged-default/xhttp-1.0.0-url-source.zip",
+    "sha256": "285eecaf0582c804c9f75fe1f8d7b6a4c125c9a255eeb6aa344ac27472366910"
+  },
+  "manifest": {
+    "path": "lib/bindings/xhttp/xlang.package.json",
+    "sha256": "56db8659116cb19f79d712fda6d6aa86b78de16f888c1a6599c76fcc18112f88"
+  },
+  "runs": {
+    "windows": {
+      "evidence": {
+        "path": "build/xhttp-url-first/staged-default/verification-win/checks.json",
+        "sha256": "f486306b9eba0899d02ea11724cb614ec1de18d75327744f6af74f8b7e6e5280"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "cases": {
+        "url_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "3d385bb042e08aed97afda469519bb0f4206a0a856cdc460858eb841970d92c2",
+          "aotSha256": "62c37b5d286b3c6939856a40867064298833a5b0a98552e89814e8be1c74ee58"
+        },
+        "url_allocation_failures": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "14a6b210ff13d0a5047e7fe01da6216061f988d2be8712092c83e9dc700755ac",
+          "aotSha256": "7c9dfcc122241b8aabea660de9d75be9ba0fc2975039521bf730f2d5db475b93"
+        }
+      },
+      "examples": [
+        "request_target.xl",
+        "resolve_reference.xl"
+      ],
+      "upstreamSingleHeaderTest": {
+        "path": "D:/GIT/xrt/out/xhttp-xlang-url-single-win.log",
+        "sha256": "789fa25b23d4184ddf986c110a185f80bd240b58f610afef3317fe83add4988e"
+      }
+    },
+    "linux": {
+      "evidence": {
+        "path": "build/xhttp-url-first/staged-default/verification-linux/checks.json",
+        "sha256": "a3ef24f0d561b9be04893315a51bd1d5fe753b7f3c5c22c2e997849f93cc7b9d"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "cases": {
+        "url_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "2b9bb3f6cb06f9b89c5aa9b611e439c86dc3cc4d8d29f48711d67c92de1adb61",
+          "aotSha256": "8998d31445cbc082d625307048b7856f0e178961b8a0f8fd07d3dd0c5d5a5521"
+        },
+        "url_allocation_failures": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "8475076a57406d5f3d28a39b0f17cdb362be62bc6df7fc73eb44b9708e704b26",
+          "aotSha256": "cb0c146f1cf0640fc4f134de596c68d47a6d6a785ea8178ef6a632f659624cff"
+        }
+      },
+      "examples": [
+        "request_target.xl",
+        "resolve_reference.xl"
+      ]
+    }
+  },
+  "legacyWindowsPackageModules": [
+    "url",
+    "query",
+    "query_codec",
+    "form_urlencoded",
+    "query_params"
+  ],
+  "pending": [
+    "URL HTTP parameter validation",
+    "query, form, body and protocol modules",
+    "legacy public contract mapping",
+    "native linkage variants",
+    "manual C cost comparison",
+    "official installation"
+  ]
+}

@@ -1,0 +1,66 @@
+export const int URL_HAS_SCHEME = 1
+export const int URL_HAS_AUTHORITY = 2
+export const int URL_HAS_USERINFO = 4
+export const int URL_HAS_HOST = 8
+export const int URL_HAS_PORT = 16
+export const int URL_HAS_QUERY = 32
+export const int URL_HAS_FRAGMENT = 64
+export const int URL_HOST_IP_LITERAL = 128
+export const int URL_PORT_EMPTY = 256
+export const int URL_PORT_VALUE = 512
+
+
+extern "xl6XhttpFreeUrl" @header("xlang_xhttp_url.h") @no_raise @nonblocking @c_result("local_drop") func _dropUrl(Url value)
+
+export extern "xl6XhttpNormalizePathInto" @header("xlang_xhttp_url.h") @no_raise @c_text_view(0) @c_span(1,"void*","size_t") @c_outputs(-1,3) func normalizePathInto(string path, Buffer output) as (c_int,c_size)
+
+export extern "xurl*" class Url @header("xlang_xhttp_url.h") @lifetime("owned") @policy("xl6XhttpUrlPolicy")
+    native point handle
+
+    static extern "xl6XhttpParseUrl" @no_raise @c_text_view(0) @c_result("owned_view") @factory(1,0,_dropUrl) func parse(string text) as Url
+    static extern "xl6XhttpParseAuthority" @no_raise @c_text_view(0) @c_result("owned_view") @factory(1,0,_dropUrl) func parseAuthority(string text) as Url
+    static extern "xl6XhttpNormalizePath" @no_raise @c_text_view(0) @c_output_text(1,2,"char*","size_t","xrt",0,utf8) func normalizePath(string path) as string
+    static extern "xrtUrlDefaultPort" @no_raise @c_text_view(0) func defaultPort(string scheme) as c_ushort
+
+    extern "Flags" @c_field get flags() as c_uint
+    extern "xl6XhttpHasScheme" @no_raise @c_const(0) get hasScheme() as bool
+    extern "xl6XhttpHasAuthority" @no_raise @c_const(0) get hasAuthority() as bool
+    extern "xl6XhttpHasUserInfo" @no_raise @c_const(0) get hasUserInfo() as bool
+    extern "xl6XhttpHasHost" @no_raise @c_const(0) get hasHost() as bool
+    extern "xl6XhttpHasPort" @no_raise @c_const(0) get hasPort() as bool
+    extern "xl6XhttpHasQuery" @no_raise @c_const(0) get hasQuery() as bool
+    extern "xl6XhttpHasFragment" @no_raise @c_const(0) get hasFragment() as bool
+    extern "xl6XhttpHostIsIpLiteral" @no_raise @c_const(0) get hostIsIpLiteral() as bool
+    extern "xl6XhttpPortIsEmpty" @no_raise @c_const(0) get portIsEmpty() as bool
+    extern "xl6XhttpHasPortValue" @no_raise @c_const(0) get hasPortValue() as bool
+    extern "xl6XhttpExplicitPort" @no_raise @c_const(0) get explicitPort() as c_int
+    extern "xl6XhttpPort" @no_raise @c_const(0) @c_output(1,1) get port() as c_ushort
+    extern "xrtUrlSecure" @no_raise @c_const(0) get secure() as bool
+    extern "xrtUrlPortIsDefault" @no_raise @c_const(0) get portIsDefault() as bool
+    extern "xrtUrlSchemeIs" @no_raise @c_const(0) @c_text_view(0) func schemeIs(string value) as bool
+
+    extern "xl6XhttpUrlText" @no_raise @c_const(0) @c_result("text_view") func text() as string
+    extern "xl6XhttpScheme" @no_raise @c_const(0) @c_result("text_view") func scheme() as string
+    extern "xl6XhttpAuthority" @no_raise @c_const(0) @c_result("text_view") func authority() as string
+    extern "xl6XhttpUserInfo" @no_raise @c_const(0) @c_result("text_view") func userInfo() as string
+    extern "xl6XhttpHost" @no_raise @c_const(0) @c_result("text_view") func host() as string
+    extern "xl6XhttpPortText" @no_raise @c_const(0) @c_result("text_view") func portText() as string
+    extern "xl6XhttpPath" @no_raise @c_const(0) @c_result("text_view") func path() as string
+    extern "xl6XhttpQuery" @no_raise @c_const(0) @c_result("text_view") func query() as string
+    extern "xl6XhttpFragment" @no_raise @c_const(0) @c_result("text_view") func fragment() as string
+
+    extern "xl6XhttpBuildUrl" @no_raise @c_const(0) @c_output_text(1,2,"char*","size_t","xrt",0,utf8) func build() as string
+    extern "xl6XhttpAuthorityText" @no_raise @c_const(0) @c_output_text(1,2,"char*","size_t","xrt",0,utf8) func authorityText() as string
+    extern "xl6XhttpHostText" @no_raise @c_const(0) @c_output_text(1,2,"char*","size_t","xrt",0,utf8) func hostText() as string
+    extern "xl6XhttpTargetText" @no_raise @c_const(0) @c_output_text(1,2,"char*","size_t","xrt",0,utf8) func target() as string
+    extern "xl6XhttpWrite" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_outputs(-1,3) func writeInto(Buffer output) as (c_int,c_size)
+    extern "xl6XhttpWriteAuthority" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_outputs(-1,3) func writeAuthorityInto(Buffer output) as (c_int,c_size)
+    extern "xl6XhttpWriteHost" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_outputs(-1,3) func writeHostInto(Buffer output) as (c_int,c_size)
+    extern "xl6XhttpWriteTarget" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_outputs(-1,3) func writeTargetInto(Buffer output) as (c_int,c_size)
+    extern "xl6XhttpResolveInto" @no_raise @c_const(0) @c_text_view(0) @c_span(1,"void*","size_t") @c_outputs(-1,4) func resolveInto(string reference, Buffer output) as (c_int,c_size)
+    extern "xl6XhttpResolveText" @no_raise @c_const(0) @c_text_view(0) @c_output_text(2,3,"char*","size_t","xrt",0,utf8) func resolveText(string reference) as string
+    extern "xl6XhttpResolveUrl" @no_raise @c_const(0) @c_text_view(0) @c_result("owned_view") @factory(2,0,_dropUrl) func resolve(string reference) as Url
+    extern "xl6XhttpCloneUrl" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropUrl) func clone() as Url
+
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

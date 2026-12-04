@@ -1,0 +1,9 @@
+import xhttp
+
+// An HTTP request target keeps the path and query and removes the fragment.
+auto page = xhttp.Url.parse("https://example.test/search?q=tea#results")
+try
+    println(page.target())
+finally
+    page.close()
+end

@@ -1,0 +1,99 @@
+"""Check the pinned xhttp URL candidate with a real xlang compiler."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+
+from check_xjwt import run, sha256
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = ROOT / "lib/bindings/xhttp"
+
+
+def verify(xl, out, default_package):
+    baseline = json.loads((ROOT / "dev/extlibs/xrt-integration/upstream.json").read_bytes())
+    product = baseline["products"]["xhttp"]
+    package = xl.parent / "extlibs/xhttp" if default_package else PACKAGE
+    header = package / "vendor/xhttp.h"
+    if sha256(header) != product["implementationHeader"]["sha256"]:
+        raise ValueError("xhttp.h differs from the pinned implementation")
+    if sha256(package / "vendor/LICENSE") != baseline["rootLicense"]["sha256"]:
+        raise ValueError("the xhttp license differs from the upstream baseline")
+    constants = dict(re.findall(r"^#define X(URL_\w+)\s+UINT32_C\((0x[0-9A-Fa-f]+)\)",
+                                header.read_text(encoding="utf-8"), re.M))
+    declarations = dict(re.findall(r"^export const int (URL_\w+) = (\d+)$",
+                                   (package / "src/url.xl").read_text(encoding="utf-8"), re.M))
+    if len(constants) != 10 or {name: int(value, 0) for name, value in constants.items()} != {
+            name: int(value) for name, value in declarations.items()}:
+        raise ValueError("the URL bit flags differ from the native declarations")
+
+    out.mkdir(parents=True, exist_ok=False)
+    base_env = dict(os.environ)
+    base_env.pop("XLANG_PACKAGE_PATH", None)
+    package_env = base_env if default_package else dict(base_env, XLANG_PACKAGE_PATH=str(PACKAGE.parent))
+    runtime_names = ("xl.dll", "xlc.dll") if os.name == "nt" else ("libxl.so", "libxlc.so")
+    evidence = {
+        "upstreamRevision": baseline["revision"],
+        "version": run([xl, "--version"], out, base_env),
+        "toolchainSha256": {path.name: sha256(path) for path in [xl, *(xl.parent / name for name in runtime_names)]},
+        "checkedConstants": len(constants),
+        "defaultPackage": str(package) if default_package else None,
+        "cases": {},
+    }
+    cases = {
+        "url_contract": "xhttp URL contract checks passed",
+        "url_allocation_failures": "xhttp URL allocation failure checks passed",
+    }
+    for name, expected in cases.items():
+        source = PACKAGE / "test" / f"{name}.xl"
+        run([xl, "check", source], out, package_env, "ok")
+        run([xl, "run", source], out, package_env, expected)
+        deploy = out / name
+        deploy.mkdir()
+        binary = deploy / ("check.exe" if os.name == "nt" else "check")
+        report = out / f"{name}-input.json"
+        run([xl, "build", source, "-o", binary, "--input-report", report], out, package_env)
+        inputs = json.loads(report.read_bytes())
+        files = {Path(entry["path"]).resolve() for entry in inputs["files"]}
+        if (not inputs["complete"] or not {package / "xlang.package.json", header}.issubset(files)
+                or (default_package and inputs.get("XLANG_PACKAGE_PATH"))):
+            raise ValueError(f"{name} did not build with the pinned xhttp package")
+        run([binary], deploy, base_env, expected)
+        evidence["cases"][name] = {
+            "passed": ["check", "JIT", "standalone AOT"],
+            "inputReportSha256": sha256(report),
+            "aotSha256": sha256(binary),
+        }
+        print(f"{name}: check, JIT and standalone AOT passed", flush=True)
+
+    examples = {
+        "request_target.xl": "/search?q=tea",
+        "resolve_reference.xl": "https://example.test/items?limit=2#notes\n/items?limit=2",
+    }
+    for name, expected in examples.items():
+        run([xl, "run", package / "examples" / name], out, package_env, expected)
+    evidence["examples"] = list(examples)
+    return evidence
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--xl", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--default-package", action="store_true", help="use extlibs/xhttp next to the compiler")
+    args = parser.parse_args()
+    try:
+        out = args.out.resolve()
+        result = verify(args.xl.resolve(), out, args.default_package)
+        (out / "checks.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        print(out / "checks.json")
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
+        parser.exit(1, f"xhttp URL verification failed: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

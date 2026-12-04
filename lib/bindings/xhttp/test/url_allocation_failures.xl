@@ -1,0 +1,83 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func sweep(func() workload)
+    for budget in range(32)
+        assert(failAfter(uint64(budget)))
+        bool rejected = false
+        bool injected = false
+        try
+            workload()
+        catch Error
+            rejected = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert(injected == rejected)
+        if not injected then
+            assert(budget > 0)
+            return
+        end
+    end
+    throw RuntimeError "Allocation sweep did not reach a successful invocation"
+end
+
+func check(func() workload)
+    sweep(workload)
+    auto before = heapSnapshot()
+    assert(before.Enabled)
+    sweep(workload)
+    auto after = heapSnapshot()
+    assert(after.LiveCount == before.LiveCount and after.LiveBytes == before.LiveBytes)
+    assert(after.DoubleFreeCount == before.DoubleFreeCount and after.InvalidFreeCount == before.InvalidFreeCount)
+end
+
+func main(...) as int
+    check(func()
+        auto value = xhttp.Url.parse("https://example.test/guides/start")
+        value.close()
+    end)
+    auto base = xhttp.Url.parse("https://example.test/guides/start")
+    try
+        check(func()
+            auto value = base.resolve("../items?limit=2")
+            value.close()
+        end)
+        check(func()
+            string target = base.target()
+        end)
+        assert(base.text() == "https://example.test/guides/start")
+    finally
+        base.close()
+    end
+    println("xhttp URL allocation failure checks passed")
+    return 0
+end
