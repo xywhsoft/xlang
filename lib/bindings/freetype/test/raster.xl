@@ -1,0 +1,202 @@
+import freetype
+
+class SpanCapture
+    freetype.OutlineSpanBatch? batch
+    freetype.OutlineSpan span
+end
+
+func vector(c_long x, c_long y) as freetype.GlyphVector
+    auto point = freetype.GlyphVector()
+    point.x = x
+    point.y = y
+    return point
+end
+
+func rectangle() as freetype.GlyphImage
+    auto font = freetype.open(env.get("XLANG_FONT_FIXTURE") ?? "")
+    auto status, glyph = font.newGlyph(freetype.FT_GLYPH_FORMAT_OUTLINE)
+    font.close()
+    if status != 0 or glyph == null then throw RuntimeError "Unable to create raster test outline" end
+    array<freetype.GlyphVector> points = [vector(32,32), vector(224,32), vector(224,160), vector(32,160)]
+    c_uchar on = freetype.FT_CURVE_TAG_ON
+    array<c_uchar> tags = [on,on,on,on]
+    assert(glyph.replaceOutline(points, tags, [c_ushort(3)]) == 0)
+    return glyph
+end
+
+func bitmapTargets(freetype.GlyphImage glyph) as Buffer
+    auto positive = Buffer()
+    auto negative = Buffer()
+    assert(positive.resize(26) and negative.resize(26))
+    for y in range(3)
+        assert(positive.setByte(y * 7 + 5, 171) and positive.setByte(y * 7 + 6, 172))
+        assert(negative.setByte(y * 7 + 5, 173) and negative.setByte(y * 7 + 6, 174))
+    end
+    assert(glyph.getOutlineBitmap(positive, c_int(5), c_int(4), freetype.FT_PIXEL_MODE_GRAY, c_int(7)) == 0)
+    assert(glyph.renderOutlineBitmap(negative, c_int(5), c_int(4), freetype.FT_RASTER_FLAG_AA, c_int(-7)) == 0)
+    assert(positive.length == 26 and negative.length == 26)
+    for y in range(3)
+        assert(positive.byteAt(y * 7 + 5) == 171 and positive.byteAt(y * 7 + 6) == 172)
+        assert(negative.byteAt(y * 7 + 5) == 173 and negative.byteAt(y * 7 + 6) == 174)
+    end
+    for y in range(4)
+        for x in range(5)
+            assert(positive.byteAt(y * 7 + x) == negative.byteAt((3 - y) * 7 + x))
+        end
+    end
+    assert(positive.byteAt(0) == 0 and positive.byteAt(15) == 255)
+    assert(positive.byteAt(7) > 0 and positive.byteAt(7) < 255)
+
+    auto packed = Buffer()
+    assert(packed.resize(8))
+    assert(glyph.renderOutlineBitmap(packed, c_int(9), c_int(4), freetype.FT_RASTER_FLAG_DEFAULT) == 0)
+    assert(packed.byteAt(2) != 0 or packed.byteAt(4) != 0)
+    auto packedNative = Buffer()
+    assert(packedNative.resize(8))
+    assert(glyph.getOutlineBitmap(packedNative, c_int(9), c_int(4), freetype.FT_PIXEL_MODE_MONO) == 0)
+    assert(packedNative.toBytes() == packed.toBytes())
+
+    auto empty = Buffer()
+    assert(glyph.getOutlineBitmap(empty, c_int(0), c_int(4)) == 0)
+    assert(glyph.renderOutlineBitmap(empty, c_int(5), c_int(0), freetype.FT_RASTER_FLAG_DEFAULT) == 0)
+    assert(empty.length == 0)
+
+    auto short = Buffer()
+    assert(short.resize(25) and short.setByte(0, 123))
+    bytes before = short.toBytes()
+    bool rejected = false
+    try
+        glyph.getOutlineBitmap(short, c_int(5), c_int(4), freetype.FT_PIXEL_MODE_GRAY, c_int(-7))
+    catch error
+        rejected = true
+    end
+    assert(rejected and short.toBytes() == before)
+
+    bytes raster = positive.toBytes()
+    rejected = false
+    try
+        glyph.renderOutlineBitmap(positive, c_int(5), c_int(4), freetype.FT_RASTER_FLAG_AA, c_int(4))
+    catch error
+        rejected = true
+    end
+    assert(rejected and positive.toBytes() == raster)
+    assert(glyph.renderOutlineBitmap(positive, c_int(5), c_int(4), freetype.FT_RASTER_FLAG_DIRECT) != 0)
+    assert(glyph.getOutlineBitmap(positive, c_int(5), c_int(4), freetype.FT_PIXEL_MODE_BGRA) != 0)
+    assert(positive.toBytes() == raster)
+    return positive
+end
+
+func directSpans(freetype.GlyphImage glyph, Buffer expected)
+    auto actual = Buffer()
+    assert(actual.resize(20))
+    auto saved = SpanCapture()
+    int calls = 0
+    bool rangeRejected = false
+    bool closeRejected = false
+    c_int status = glyph.renderOutlineSpans(func(c_int y, freetype.OutlineSpanBatch spans)
+        assert(y >= 0 and y < 4 and spans.count > 0)
+        saved.batch = spans
+        saved.span = spans.at(c_size(0))
+        calls += 1
+        for index in range(int(spans.count))
+            auto span = spans.at(c_size(index))
+            int x = int(span.x)
+            assert(x >= 0 and x + int(span.len) <= 5)
+            for j in range(int(span.len))
+                assert(actual.setByte((3 - int(y)) * 5 + x + j, span.coverage))
+            end
+        end
+        if calls == 1 then
+            try
+                spans.at(spans.count)
+            catch error
+                rangeRejected = true
+            end
+            try
+                glyph.close()
+            catch RuntimeError error
+                closeRejected = true
+            end
+        end
+    end)
+    assert(status == 0 and calls > 0 and rangeRejected and closeRejected and saved.span.len > 0)
+    for y in range(4)
+        for x in range(5)
+            assert(expected.byteAt(y * 7 + x) == actual.byteAt(y * 5 + x))
+        end
+    end
+
+    auto expired = saved.batch
+    if expired == null then throw RuntimeError "Missing FreeType span batch" end
+    bool unavailable = false
+    try
+        auto count = expired.count
+    catch error
+        unavailable = true
+    end
+    assert(unavailable)
+
+    auto clip = freetype.GlyphBox()
+    clip.xMin = c_long(1)
+    clip.yMin = c_long(1)
+    clip.xMax = c_long(3)
+    clip.yMax = c_long(2)
+    int clipped = 0
+    freetype.OutlineSpanVisitor countClipped = func(c_int y, freetype.OutlineSpanBatch spans)
+        assert(y == 1)
+        for index in range(int(spans.count))
+            auto span = spans.at(c_size(index))
+            assert(span.x >= 1 and int(span.x) + int(span.len) <= 3 and span.coverage == 255)
+            clipped += int(span.len)
+        end
+    end
+    assert(glyph.renderOutlineSpans(clip, countClipped) == 0 and clipped == 2)
+    clip.xMax = clip.xMin
+    assert(glyph.renderOutlineSpans(clip, countClipped) == 0 and clipped == 2)
+
+    int full = 0
+    freetype.OutlineSpanVisitor countAll = func(c_int y, freetype.OutlineSpanBatch spans)
+        for index in range(int(spans.count))
+            full += int(spans.at(c_size(index)).len)
+        end
+    end
+    assert(glyph.renderOutlineSpans(countAll) == 0 and full > 0)
+    int withoutClip = full
+    full = 0
+    clip.xMin = c_long(-2147483648)
+    clip.yMin = c_long(-2147483648)
+    clip.xMax = c_long(2147483647)
+    clip.yMax = c_long(2147483647)
+    assert(glyph.renderOutlineSpans(clip, countAll) == 0 and full == withoutClip)
+
+    bool raised = false
+    try
+        glyph.renderOutlineSpans(func(c_int y, freetype.OutlineSpanBatch spans)
+            throw RuntimeError "stop raster visitor"
+        end)
+    catch RuntimeError error
+        raised = true
+    end
+    assert(raised)
+    glyph.translateOutline(c_long(-64), c_long(-64))
+    bool nativeX = false
+    bool negativeY = false
+    bool signedX = freetype.spanXIsSigned()
+    assert(glyph.renderOutlineSpans(func(c_int y, freetype.OutlineSpanBatch spans)
+        c_int x = spans.at(c_size(0)).x
+        if (signedX and x == -1) or (not signedX and x == 65535) then nativeX = true end
+        if y < 0 then negativeY = true end
+    end) == 0)
+    assert(nativeX and negativeY)
+end
+
+func main(...)
+    auto glyph = rectangle()
+    try
+        auto expected = bitmapTargets(glyph)
+        directSpans(glyph, expected)
+    finally
+        glyph.close()
+    end
+    println("FreeType raster API ok")
+end

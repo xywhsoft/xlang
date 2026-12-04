@@ -136,3 +136,9 @@ export const c_uint FT_ORIENTATION_POSTSCRIPT = 1
 export const c_uint FT_ORIENTATION_FILL_RIGHT = FT_ORIENTATION_TRUETYPE
 export const c_uint FT_ORIENTATION_FILL_LEFT = FT_ORIENTATION_POSTSCRIPT
 export const c_uint FT_ORIENTATION_NONE = 2
+
+export const c_int FT_RASTER_FLAG_DEFAULT = 0
+export const c_int FT_RASTER_FLAG_AA = 1
+export const c_int FT_RASTER_FLAG_DIRECT = 2
+export const c_int FT_RASTER_FLAG_CLIP = 4
+export const c_int FT_RASTER_FLAG_SDF = 8

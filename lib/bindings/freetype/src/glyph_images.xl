@@ -128,7 +128,7 @@ end
 
 export class GlyphImage
     private point handle
-    private bool decomposing
+    private bool visitingOutline
 
     private create()
     end
@@ -138,7 +138,7 @@ export class GlyphImage
     end
 
     func close()
-        self.checkDecomposition()
+        self.checkOutlineVisit()
         point old = self.handle
         self.handle = null
         _doneGlyph(old)
@@ -149,12 +149,12 @@ export class GlyphImage
         return self.handle
     end
 
-    private func checkDecomposition()
-        if self.decomposing then throw RuntimeError "FreeType outline decomposition is active" end
+    private func checkOutlineVisit()
+        if self.visitingOutline then throw RuntimeError "FreeType outline callback is active" end
     end
 
     private func editable() as point
-        self.checkDecomposition()
+        self.checkOutlineVisit()
         return self.checked()
     end
 
@@ -165,7 +165,7 @@ export class GlyphImage
     end
 
     private func editableOutline() as _NativeOutline
-        self.checkDecomposition()
+        self.checkOutlineVisit()
         return self.checkedOutline()
     end
 
@@ -306,14 +306,50 @@ export class GlyphImage
     func decompose(OutlinePointVisitor moveTo, OutlinePointVisitor lineTo, OutlineConicVisitor conicTo,
                    OutlineCubicVisitor cubicTo, c_int shift=0, c_long delta=0) as c_int
         auto outline = self.checkedOutline()
-        bool previous = self.decomposing
-        self.decomposing = true
+        bool previous = self.visitingOutline
+        self.visitingOutline = true
         c_int status = 0
         try
             status = _decomposeOutline(outline, shift, delta, moveTo, lineTo, conicTo, cubicTo)
         finally
-            self.decomposing = previous
+            self.visitingOutline = previous
         end
         return status
+    end
+
+    func getOutlineBitmap(Buffer output, c_int width, c_int rows, c_uint pixelMode=FT_PIXEL_MODE_GRAY, c_int pitch=0) as c_int
+        auto glyph = _glyph(self.editable())
+        auto layout = _rasterLayout(width, rows, pitch, pixelMode)
+        if width == 0 or rows == 0 then return _getEmptyOutlineBitmap(glyph, layout) end
+        return _getOutlineBitmap(glyph, layout, output)
+    end
+
+    func renderOutlineBitmap(Buffer output, c_int width, c_int rows, c_int flags=FT_RASTER_FLAG_AA, c_int pitch=0) as c_int
+        auto glyph = _glyph(self.editable())
+        c_uint pixelMode = FT_PIXEL_MODE_MONO
+        if (flags & FT_RASTER_FLAG_AA) != 0 then pixelMode = FT_PIXEL_MODE_GRAY end
+        auto layout = _rasterLayout(width, rows, pitch, pixelMode)
+        if width == 0 or rows == 0 then return _renderEmptyOutlineBitmap(glyph, layout, flags) end
+        return _renderOutlineBitmap(glyph, layout, output, flags)
+    end
+
+    private func visitRaster(GlyphBox clip, c_int useClip, OutlineSpanVisitor visitor) as c_int
+        auto glyph = _glyph(self.editable())
+        self.visitingOutline = true
+        c_int status = 0
+        try
+            status = _renderOutlineSpans(glyph, clip, useClip, visitor)
+        finally
+            self.visitingOutline = false
+        end
+        return status
+    end
+
+    func renderOutlineSpans(OutlineSpanVisitor visitor) as c_int
+        return self.visitRaster(GlyphBox(), c_int(0), visitor)
+    end
+
+    func renderOutlineSpans(GlyphBox clip, OutlineSpanVisitor visitor) as c_int
+        return self.visitRaster(clip, c_int(1), visitor)
     end
 end

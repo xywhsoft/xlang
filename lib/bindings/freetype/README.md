@@ -72,6 +72,31 @@ that cannot safely participate in native signed midpoint arithmetic return
 an invalid-argument status. Callbacks may inspect or traverse the same
 outline again. Closing or editing the active glyph raises a checked error.
 
+`getOutlineBitmap` and `renderOutlineBitmap` write into an initialized
+`Buffer`. Set its length before calling and zero the pixel bytes for a
+fresh raster. A zero pitch selects packed rows. Positive pitch stores
+rows top to bottom, and negative pitch stores them bottom to top.
+Grayscale needs one byte per pixel and monochrome packs eight pixels per
+byte, most significant bit first. The Buffer must include the written
+bytes of the final row. Rasterization preserves its length and leaves
+row padding alone. A zero width or height has no pixel output.
+
+`getOutlineBitmap` accepts `MONO`, `GRAY`, `LCD` and `LCD_V` as native
+target modes. The outline raster uses grayscale coverage for the last
+three. `renderOutlineBitmap` uses the `FT_RASTER_FLAG_AA` bit to select
+grayscale and defaults to it. Use `FT_RASTER_FLAG_DEFAULT` for one-bit
+output. Use `renderGlyph(FT_RENDER_MODE_SDF)` for signed distance fields.
+
+`renderOutlineSpans` delivers grayscale coverage batches synchronously.
+The optional `GlyphBox` is a half-open clipping rectangle in integer
+pixels. Rendering is limited to its intersection with the drawable
+outline bounds. The callback receives an upward `y` coordinate and a view
+valid for that callback. `spans.at(index)` copies a span with `x`, `len`,
+and `coverage` in the range 0–255. The `x` field is widened to `c_int`
+using the packaged FreeType version's signedness. Call `spanXIsSigned()`
+to distinguish the two layouts. Keep the copied span if it is needed later.
+The active glyph is protected from editing or closing during the visitor.
+
 Set `XLANG_FONT_FIXTURE` to the path of a TrueType font containing the Latin
 letter A. Run `xl run examples/glyph.xl` to rasterize a glyph, or
 `xl run test/integration.xl` to exercise sizing, errors and face lifetime.
@@ -91,3 +116,8 @@ fixture as its only argument to exercise allocation failure and cleanup.
 `test/outline_ownership.c` links the candidate bridge and FreeType. It
 injects failures through a custom FreeType allocator and verifies that
 failed replacements preserve the original outline and release temporaries.
+`examples/raster.xl` renders an outline into a Buffer and visits its
+coverage spans. `test/raster.xl` compares coverage against direct pixel
+output and checks clipped and expired spans and undersized Buffers.
+`test/raster_native.c` compares the bridge with direct C calls using the
+same SDK, checking both pitch signs, packed output, clipping and canaries.

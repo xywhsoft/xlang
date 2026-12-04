@@ -1,0 +1,48 @@
+extern "xl_ft_raster_layout" struct _RasterLayout @header("freetype_raster_abi.h")
+    c_int width
+    c_int rows
+    c_int pitch
+    c_int rowBytes
+    c_int stride
+    c_uint pixelMode
+end
+
+export extern "xl_ft_outline_span" struct OutlineSpan @header("freetype_raster_abi.h")
+    c_int x
+    c_ushort len
+    c_uchar coverage
+end
+
+export extern "const xl_ft_span_batch*" class OutlineSpanBatch @header("freetype_raster_abi.h") @lifetime("callback")
+    native point handle
+    extern "Count" @c_field @no_raise get count() as c_size
+    extern "xl_ft_span_batch_read" @no_raise @c_output(2,0) func at(c_size index) as OutlineSpan
+end
+
+export typedef OutlineSpanVisitor = func(c_int,OutlineSpanBatch)
+export extern "xl_ft_span_x_is_signed" @header("freetype_raster_abi.h") @no_raise func spanXIsSigned() as bool
+
+extern "xl_ft_outline_get_bitmap" @header("freetype_raster_abi.h") @no_raise @c_region(2,"write","1.rowBytes","1.rows","1.stride",1) func _getOutlineBitmap(_NativeGlyph glyph, _RasterLayout layout, Buffer output) as c_int
+extern "xl_ft_outline_get_empty_bitmap" @header("freetype_raster_abi.h") @no_raise func _getEmptyOutlineBitmap(_NativeGlyph glyph, _RasterLayout layout) as c_int
+extern "xl_ft_outline_render_bitmap" @header("freetype_raster_abi.h") @no_raise @c_region(2,"write","1.rowBytes","1.rows","1.stride",1) func _renderOutlineBitmap(_NativeGlyph glyph, _RasterLayout layout, Buffer output, c_int flags) as c_int
+extern "xl_ft_outline_render_empty_bitmap" @header("freetype_raster_abi.h") @no_raise func _renderEmptyOutlineBitmap(_NativeGlyph glyph, _RasterLayout layout, c_int flags) as c_int
+extern "xl_ft_outline_render_spans" @header("freetype_raster_abi.h") @no_raise @c_ref(1) @c_sync_callback(3,-1,0,"last") @c_callback_span(3,1,"const FT_Span*","int","elements") func _renderOutlineSpans(_NativeGlyph glyph, GlyphBox clip, c_int useClip, OutlineSpanVisitor visitor) as c_int
+
+func _rasterLayout(c_int width, c_int rows, c_int pitch, c_uint pixelMode) as _RasterLayout
+    if width < 0 or rows < 0 then throw ValueError "Invalid FreeType raster target dimensions" end
+    if pitch == -2147483648 then throw ValueError "Invalid FreeType raster target pitch" end
+
+    auto layout = _RasterLayout()
+    layout.width = width
+    layout.rows = rows
+    layout.pixelMode = pixelMode
+    layout.rowBytes = width
+    if pixelMode == FT_PIXEL_MODE_MONO then
+        layout.rowBytes = c_int((int(width) + 7) / 8)
+    end
+    if pitch == 0 then pitch = layout.rowBytes end
+    layout.pitch = pitch
+    layout.stride = pitch
+    if pitch < 0 then layout.stride = c_int(-int(pitch)) end
+    return layout
+end

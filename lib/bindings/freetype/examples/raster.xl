@@ -1,0 +1,27 @@
+import freetype
+
+func main(...)
+    auto face = freetype.open(env.get("XLANG_FONT_FIXTURE") ?? "")
+    face.setPixelSize(24)
+    assert(face.loadChar(c_ulong(65), freetype.FT_LOAD_NO_BITMAP) == 0)
+    auto status, glyph = face.getGlyph()
+    face.close()
+    if status != 0 or glyph == null then throw RuntimeError "Unable to capture outline" end
+
+    auto pixels = Buffer()
+    assert(pixels.resize(32 * 32))
+    int covered = 0
+    try
+        assert(glyph.getOutlineBitmap(pixels, c_int(32), c_int(32)) == 0)
+        assert(glyph.renderOutlineSpans(func(c_int y, freetype.OutlineSpanBatch spans)
+            for index in range(int(spans.count))
+                auto span = spans.at(c_size(index))
+                if span.coverage != 0 then covered += int(span.len) end
+            end
+        end) == 0)
+    finally
+        glyph.close()
+    end
+    assert(covered > 0)
+    println("FreeType raster example ok")
+end
