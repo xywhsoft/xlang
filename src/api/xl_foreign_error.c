@@ -15,9 +15,26 @@ static pthread_key_t xl6_foreign_error_key;
 static xonce xl6_foreign_error_once = XRT_ONCE_INIT;
 static xatomicptr xl6_deferred_cleanup;
 
+/* This resident slot is naturally aligned and always live. Its readers
+ * need acquire ordering. TinyCC's general atomic load uses compare/exchange,
+ * while an aligned x86-64 load already has the required ordering. */
+#if defined(__TINYC__) && defined(__x86_64__)
+_Static_assert(_Alignof(xatomicptr) >= sizeof(void*), "deferred queue pointer must be aligned");
+#define XL6_DEFERRED_LOAD() __extension__ ({ \
+    void* head; \
+    __asm__ __volatile__("movq (%1), %0" \
+        : "=r"(head) : "r"(&xl6_deferred_cleanup.Value) : "memory"); \
+    head; \
+})
+#elif (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
+#define XL6_DEFERRED_LOAD() __atomic_load_n(&xl6_deferred_cleanup.Value, __ATOMIC_ACQUIRE)
+#else
+#define XL6_DEFERRED_LOAD() xrtAtomicPtrLoad(&xl6_deferred_cleanup,XMEMORY_ACQUIRE)
+#endif
+
 bool xl6DeferredCleanupPendingV1(void)
 {
-    return xrtAtomicPtrLoad(&xl6_deferred_cleanup,XMEMORY_ACQUIRE)!=NULL;
+    return XL6_DEFERRED_LOAD()!=NULL;
 }
 
 void* volatile const* xl6DeferredCleanupPendingAddressV1(void)
@@ -30,7 +47,7 @@ XL6_FOREIGN_API void xl6DeferredCleanupScheduleV1(XL6_DeferredCleanupV1* work)
     if (!work || !work->Run) abort();
     uint32 expected=0;
     if (!xrtAtomic32CompareExchange(&work->scheduled,&expected,1,XMEMORY_ACQ_REL,XMEMORY_ACQUIRE)) return;
-    void* head=xrtAtomicPtrLoad(&xl6_deferred_cleanup,XMEMORY_ACQUIRE);
+    void* head=XL6_DEFERRED_LOAD();
     do { work->next=head; }
     while (!xrtAtomicPtrCompareExchange(&xl6_deferred_cleanup,&head,work,XMEMORY_ACQ_REL,XMEMORY_ACQUIRE));
 }
@@ -164,7 +181,7 @@ XL6_FOREIGN_API xl6_error_result xl6ErrorScopeEndAtSafePointV1(xl6_error_scope* 
 {
     /* The ordinary empty path adds one acquire load, without another FLS or
      * diagnostic lookup, allocation, graph lock or callback. */
-    if (!xl6DeferredCleanupPendingV1()) return xl6ErrorScopeEnd(scope);
+    if (!XL6_DEFERRED_LOAD()) return xl6ErrorScopeEnd(scope);
     if (scope == NULL || xl6ForeignErrorTop() != scope) return xl6ErrorScopeEnd(scope);
     /* Latch the primary failure before destructors can execute language code.
      * A failed drain without a diagnostic must still fail this boundary. */
@@ -181,15 +198,24 @@ XL6_FOREIGN_API xl6_error_result xl6ErrorScopeEndAtSafePointV1(xl6_error_scope* 
     return xl6ErrorScopeEnd(scope);
 }
 
-XL6_FOREIGN_API bool xl6ErrorScopeCompleteLeafCleanupV1(void)
+#if (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
+__attribute__((noinline))
+#endif
+static bool xl6FinishDeferredLeafCleanup(void)
 {
-    if (!xl6DeferredCleanupPendingV1()) return true;
     xl6_error_scope scope={0};
     if (!xl6ErrorScopeBegin(&scope)) abort();
     xl6_error_result result=xl6ErrorScopeEndAtSafePointV1(&scope);
     if (!result.ok) xrtSetErrorTake(result.error);
     return result.ok;
 }
+
+XL6_FOREIGN_API bool xl6ErrorScopeCompleteLeafCleanupV1(void)
+{
+    return !XL6_DEFERRED_LOAD() || xl6FinishDeferredLeafCleanup();
+}
+
+#undef XL6_DEFERRED_LOAD
 
 XL6_FOREIGN_API void xl6ErrorScopeCaptureFailure(xl6_error_scope* scope)
 {

@@ -47,9 +47,14 @@ int main(void)
     assert(boundary().ok && xrtGetError()==prior);xrtClearError();
     xthread* threads[4]={0};
     for(unsigned i=0;i<4;++i){concurrentWork[i].Run=concurrent;threads[i]=xrtThreadCreate(producer,&concurrentWork[i],0);assert(threads[i]);}
-    while(xrtAtomic32Load(&producersDone,XMEMORY_ACQUIRE)<4){assert(boundary().ok);xrtThreadYield();}
+    while (xrtAtomic32Load(&producersDone,XMEMORY_ACQUIRE)<4) {
+        assert(xl6ErrorScopeCompleteLeafCleanupV1());
+        assert(boundary().ok);
+        xrtThreadYield();
+    }
     for(unsigned i=0;i<4;++i){assert(xrtThreadWaitFor(threads[i],10000)==XWAIT_OK);xrtThreadDestroy(threads[i]);}
-    assert(boundary().ok && xrtAtomic32Load(&concurrentCalls,XMEMORY_RELAXED)>0);
+    assert(xl6ErrorScopeCompleteLeafCleanupV1() && boundary().ok);
+    assert(xrtAtomic32Load(&concurrentCalls,XMEMORY_RELAXED)>0 && !xl6DeferredCleanupPendingV1());
     for(unsigned i=0;i<4;++i)assert(!xrtAtomic32Load(&concurrentWork[i].scheduled,XMEMORY_ACQUIRE));
     puts("deferred cleanup: duplicate coalescing, bounded batches, NULL failure and primary preservation");
     return 0;
