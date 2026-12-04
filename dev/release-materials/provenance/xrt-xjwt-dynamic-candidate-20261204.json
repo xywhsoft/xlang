@@ -1,0 +1,569 @@
+{
+  "date": "2026-12-04",
+  "scope": "Hosted native xjwt package archives verified using isolated Windows and Linux release compilers",
+  "installedInDefaultRuntime": false,
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "upstreamImplementation": {
+    "path": "single/extlibs/xjwt.h",
+    "sha256": "fa1b5355d0ab95bcc978b69509803eb0c091538e81ebd6c6a5853f110ebf1ac4"
+  },
+  "license": {
+    "path": "LICENSE",
+    "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+  },
+  "abi": {
+    "nativeImage": "24 upstream JWT functions and xl6XjwtNativeBindV1; independent platform DLL or DSO",
+    "host": "One resident XRT provider, matched SDK header fingerprint, target model and exact typed slots",
+    "coldBinding": "One checked module initialization binds 62 exact names through the resident resolver, publishes only after validation, and compares every address on repeated bind",
+    "hotCalls": "Public JWT entry points use native linking; each XRT call inside the DLL or DSO uses its already resolved typed slot",
+    "lifetime": "The host XRT remains resident through all calls and resources. Native admission validates before publication and rejects rebind to different addresses."
+  },
+  "scopeLimits": [
+    "Benchmarks compare the binding with handwritten C calling the same hosted native image; they start after host binding",
+    "The unchanged source and static archive receipts describe their independently verified variants",
+    "A consolidated package with automatic dynamic and static variant selection and official installation remains pending"
+  ],
+  "toolSources": [
+    {
+      "path": "tools/stage_xjwt_dynamic.py",
+      "sha256": "2f6779e948731ece3caa094a18428a883911147a79b279f87c5de7463519add6"
+    },
+    {
+      "path": "tools/check_xjwt.py",
+      "sha256": "c8e3b23ce22b5e8379e7523b62363e392fe3b6441cbcc41675a0bad01e4b0252"
+    },
+    {
+      "path": "tools/check_xjwt_artifacts.py",
+      "sha256": "5a91895d85830aafcebe9530061a0a4e4858c62ae2c304a2c4893103fa85a690"
+    },
+    {
+      "path": "tools/check_xjwt_bench.py",
+      "sha256": "5236b4284a26bb7ad396411599ea7be4c4bb4183d9e4a233fe7f537c543824fc"
+    }
+  ],
+  "runs": {
+    "windows": {
+      "archive": {
+        "path": "build/xjwt-hosted-first/delivery-win/xjwt-win_x64-candidate.zip",
+        "sha256": "ebe35424f57a013b1fd2b63515db87542e8334b756b8c750e8658b7074f976ce"
+      },
+      "nativeImage": {
+        "path": "build/xjwt-hosted-first/delivery-win/final-package/native/xjwt_native.dll",
+        "sha256": "9636a064c9dabd875035289b07103bcbc534d9253cdc98678f266ec24784a98b"
+      },
+      "packageManifest": {
+        "path": "build/xjwt-hosted-first/delivery-win/final-package/xlang.package.json",
+        "sha256": "02163ffa15a10de01d06705ebf649256b08570a59812755cbd621d401ecb2162"
+      },
+      "nativeBuild": {
+        "path": "build/xjwt-hosted-first/delivery-win/native-build/native-build.json",
+        "sha256": "571788783799c89b810a9117803928e472e2f13ea2c0685a25a99ad998b7adce"
+      },
+      "nativeBindingContract": {
+        "result": "xjwt native binding contract passed",
+        "sourceSha256": "fa1cb0011a7f12bf20cfc01dac7f87c74b85c13f975045a9de55005b65b51ed8",
+        "binarySha256": "224282f8e7205fba2d3aa461c05bbf0f4b61c47d31a75634624bb34e7089a699"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "hostXrtHeaderSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "hostImports": [
+        "xrtClearError",
+        "xrtConstTimeEqual",
+        "xrtCryptoHashSize",
+        "xrtDerBitString",
+        "xrtDerDone",
+        "xrtDerEnter",
+        "xrtDerInit",
+        "xrtDerIs",
+        "xrtDerOctets",
+        "xrtDerOid",
+        "xrtDerOidEqual",
+        "xrtDerRead",
+        "xrtDerUInt64",
+        "xrtDerUnsigned",
+        "xrtDerValidate",
+        "xrtEcdsaP256Sign",
+        "xrtEcdsaP256Verify",
+        "xrtErrorCode",
+        "xrtErrorDomain",
+        "xrtErrorFree",
+        "xrtErrorKind",
+        "xrtFree",
+        "xrtGetError",
+        "xrtHmacSha256",
+        "xrtHmacSha384",
+        "xrtHmacSha512",
+        "xrtJsonParse",
+        "xrtJsonStringify",
+        "xrtMalloc",
+        "xrtNow",
+        "xrtP256Public",
+        "xrtP256Valid",
+        "xrtPemDecodeNew",
+        "xrtPemFind",
+        "xrtRsaPkcs1Sign",
+        "xrtRsaPkcs1Verify",
+        "xrtSecureZero",
+        "xrtSetError",
+        "xrtSetErrorInfo",
+        "xrtSetErrorTake",
+        "xrtSha256",
+        "xrtSha384",
+        "xrtSha512",
+        "xrtStrView",
+        "xrtStrViewN",
+        "xrtTakeError",
+        "xrtTimeUnix",
+        "xrtTrySwapErrorTake",
+        "xrtValueArrayGet",
+        "xrtValueClone",
+        "xrtValueCount",
+        "xrtValueGetBool",
+        "xrtValueGetInt",
+        "xrtValueGetString",
+        "xrtValueInt",
+        "xrtValueIs",
+        "xrtValueObject",
+        "xrtValueObjectGet",
+        "xrtValueObjectSetNew",
+        "xrtValueRelease",
+        "xrtValueString",
+        "xrtVersion"
+      ],
+      "nativeExports": [
+        "xjwtAlgName",
+        "xjwtAlgParse",
+        "xjwtCheckInit",
+        "xjwtClaimString",
+        "xjwtClaimsValid",
+        "xjwtConfigInit",
+        "xjwtDecode",
+        "xjwtDecodeHeader",
+        "xjwtEs256",
+        "xjwtHs256",
+        "xjwtHs384",
+        "xjwtHs512",
+        "xjwtJwksFree",
+        "xjwtJwksParse",
+        "xjwtKeyFree",
+        "xjwtKeyParse",
+        "xjwtLastError",
+        "xjwtRs256",
+        "xjwtRs384",
+        "xjwtRs512",
+        "xjwtSign",
+        "xjwtVerify",
+        "xjwtVerifyJwks",
+        "xjwtVerifyKey",
+        "xl6XjwtNativeBindV1"
+      ],
+      "defaultImportChecks": {
+        "path": "build/xjwt-hosted-first/delivery-win/final-verified/checks.json",
+        "sha256": "fd9b7308901322649621c68af4d297f77fec26acaa7df11586c992c19b72c25a"
+      },
+      "standaloneJitAndAot": {
+        "test/hmac_and_errors.xl": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "b89b91d5b394ce5bccad7bd8ab7b790806d57a57c6b915bef58bb5c273ff7fd6",
+          "inputReportSha256": "347fb1c65409405a68319f1562bd15b26a309c4cc2a9bbb5babd7e2ce4fe4367",
+          "generatedCSha256": "95ebed96eb4c9532e6b493365d96a292ef6067cd8b9ea7e2b71dfc3291671a88",
+          "nativeImports": [
+            "msvcrt.dll",
+            "xjwt_native.dll",
+            "kernel32.dll",
+            "ucrtbase.dll"
+          ]
+        },
+        "test/pem_and_claims.xl": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "05ed186446bd41663151e479a63da4f1e9ea4ce837c8c55eca7795016e8649eb",
+          "inputReportSha256": "ac3ad3491a3f1de54c141e08ddbcd57757544366f4f97f4b6dc31d60de8dae67",
+          "generatedCSha256": "a7a0a746e0ed46442a3038fb3a286ad83db70cc72516d4bde781c2f6b9d440c4",
+          "nativeImports": [
+            "msvcrt.dll",
+            "xjwt_native.dll",
+            "kernel32.dll",
+            "SHELL32.dll",
+            "ucrtbase.dll"
+          ]
+        },
+        "test/key_and_jwks_lifetime.xl": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "bc7c94156e596c0ac6b1af3026f39842c853ffd61fd181fe86e780ec468a05c6",
+          "inputReportSha256": "a62cd321adde1e75251d34175efa5a3d478cb110b59758f74a02ef5bec9c43ce",
+          "generatedCSha256": "ebfd1ff117dcaa2ec2df815f2eb1e891a1b7db757649c8647c8f97678e97c0b3",
+          "nativeImports": [
+            "msvcrt.dll",
+            "xjwt_native.dll",
+            "kernel32.dll",
+            "SHELL32.dll",
+            "ucrtbase.dll"
+          ]
+        },
+        "test/config_and_decode.xl": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "beebbccb76b63cfeee38cab5beaab65f80c2a890ec0e916beab5b06b1dc1e3f9",
+          "inputReportSha256": "b577e5711cf8875894be1effb3ad224a1a0936cc168377b6cfca987b731c19fb",
+          "generatedCSha256": "76d2fb7db5ca35a500d11e5f9337008663479703d5a741035acc938dfc5dc65f",
+          "nativeImports": [
+            "msvcrt.dll",
+            "xjwt_native.dll",
+            "kernel32.dll",
+            "SHELL32.dll",
+            "ucrtbase.dll"
+          ]
+        },
+        "test/allocation_failures.xl": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "ee2569858b4aa55ccbb355d4951dc0ddfb0f0ba75bc55454dc16eec4d88490b8",
+          "inputReportSha256": "4b48c5ecfe178f3ba6e4e79f54eea3959c6036baa676df9d3acb87d11acaefda",
+          "generatedCSha256": "b68fc33511453d439d5a7229c80e342ab593a2c11017be5d6a07a0c3100900f4",
+          "nativeImports": [
+            "msvcrt.dll",
+            "xjwt_native.dll",
+            "kernel32.dll",
+            "SHELL32.dll",
+            "ucrtbase.dll"
+          ]
+        }
+      },
+      "jitExamples": [
+        "sign_and_verify.xl",
+        "require_issuer_and_audience.xl"
+      ],
+      "sharedConsumerChecks": {
+        "path": "build/xjwt-hosted-first/delivery-win/shared/artifacts.json",
+        "sha256": "52ed17f3c83603b27e3f95b6b73616655c16e08bd9e156cae3025245d4f15e4e"
+      },
+      "benchmark": {
+        "path": "build/xjwt-hosted-first/delivery-win/bench/summary.json",
+        "sha256": "358f1ca04c1e6d405c7b77c2aea6b092434ed23eb013f77e72c8e78836e725a1"
+      },
+      "warmCostSummary": {
+        "config_sign": {
+          "xlangToHandwrittenCWarmMedianRange": [
+            1.038,
+            1.116
+          ],
+          "extraAllocationsPer128": [
+            1
+          ]
+        },
+        "hmac_verify": {
+          "xlangToHandwrittenCWarmMedianRange": [
+            0.885,
+            1.1
+          ],
+          "extraAllocationsPer128": [
+            0
+          ]
+        },
+        "header_details": {
+          "xlangToHandwrittenCWarmMedianRange": [
+            1.073,
+            1.295
+          ],
+          "extraAllocationsPer128": [
+            0
+          ]
+        },
+        "key_parse_close": {
+          "xlangToHandwrittenCWarmMedianRange": [
+            1.269,
+            1.468
+          ],
+          "extraAllocationsPer128": [
+            256
+          ]
+        }
+      }
+    },
+    "linux": {
+      "archive": {
+        "path": "build/xjwt-hosted-first/delivery-linux/xjwt-linux_x64-candidate.zip",
+        "sha256": "50fca3f59d86436915b39627c944b480385cdedc2baf77b1587feb52d3a67170"
+      },
+      "nativeImage": {
+        "path": "build/xjwt-hosted-first/delivery-linux/final-package/native/libxjwt_native.so",
+        "sha256": "ecad247e55af87b9cbefa69cdf5ba4c917e13afe633409741b5bfd6dda8cfa2c"
+      },
+      "packageManifest": {
+        "path": "build/xjwt-hosted-first/delivery-linux/final-package/xlang.package.json",
+        "sha256": "888434e3e82cd77fc5c2bcfe838880b46ab6de0b832be69b3fb657b8036eb0f3"
+      },
+      "nativeBuild": {
+        "path": "build/xjwt-hosted-first/delivery-linux/native-build/native-build.json",
+        "sha256": "08b05b8e98751b03bb3076128c1c150e54871bad2e19320014d53e001f4b1fe2"
+      },
+      "nativeBindingContract": {
+        "result": "xjwt native binding contract passed",
+        "sourceSha256": "fa1cb0011a7f12bf20cfc01dac7f87c74b85c13f975045a9de55005b65b51ed8",
+        "binarySha256": "ca5d79a45441287af312695a2e534d779b11d3ebddff5190385e689c73b3ff6c"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "hostXrtHeaderSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "hostImports": [
+        "xrtClearError",
+        "xrtConstTimeEqual",
+        "xrtCryptoHashSize",
+        "xrtDerBitString",
+        "xrtDerDone",
+        "xrtDerEnter",
+        "xrtDerInit",
+        "xrtDerIs",
+        "xrtDerOctets",
+        "xrtDerOid",
+        "xrtDerOidEqual",
+        "xrtDerRead",
+        "xrtDerUInt64",
+        "xrtDerUnsigned",
+        "xrtDerValidate",
+        "xrtEcdsaP256Sign",
+        "xrtEcdsaP256Verify",
+        "xrtErrorCode",
+        "xrtErrorDomain",
+        "xrtErrorFree",
+        "xrtErrorKind",
+        "xrtFree",
+        "xrtGetError",
+        "xrtHmacSha256",
+        "xrtHmacSha384",
+        "xrtHmacSha512",
+        "xrtJsonParse",
+        "xrtJsonStringify",
+        "xrtMalloc",
+        "xrtNow",
+        "xrtP256Public",
+        "xrtP256Valid",
+        "xrtPemDecodeNew",
+        "xrtPemFind",
+        "xrtRsaPkcs1Sign",
+        "xrtRsaPkcs1Verify",
+        "xrtSecureZero",
+        "xrtSetError",
+        "xrtSetErrorInfo",
+        "xrtSetErrorTake",
+        "xrtSha256",
+        "xrtSha384",
+        "xrtSha512",
+        "xrtStrView",
+        "xrtStrViewN",
+        "xrtTakeError",
+        "xrtTimeUnix",
+        "xrtTrySwapErrorTake",
+        "xrtValueArrayGet",
+        "xrtValueClone",
+        "xrtValueCount",
+        "xrtValueGetBool",
+        "xrtValueGetInt",
+        "xrtValueGetString",
+        "xrtValueInt",
+        "xrtValueIs",
+        "xrtValueObject",
+        "xrtValueObjectGet",
+        "xrtValueObjectSetNew",
+        "xrtValueRelease",
+        "xrtValueString",
+        "xrtVersion"
+      ],
+      "nativeExports": [
+        "xjwtAlgName",
+        "xjwtAlgParse",
+        "xjwtCheckInit",
+        "xjwtClaimString",
+        "xjwtClaimsValid",
+        "xjwtConfigInit",
+        "xjwtDecode",
+        "xjwtDecodeHeader",
+        "xjwtEs256",
+        "xjwtHs256",
+        "xjwtHs384",
+        "xjwtHs512",
+        "xjwtJwksFree",
+        "xjwtJwksParse",
+        "xjwtKeyFree",
+        "xjwtKeyParse",
+        "xjwtLastError",
+        "xjwtRs256",
+        "xjwtRs384",
+        "xjwtRs512",
+        "xjwtSign",
+        "xjwtVerify",
+        "xjwtVerifyJwks",
+        "xjwtVerifyKey",
+        "xl6XjwtNativeBindV1"
+      ],
+      "defaultImportChecks": {
+        "path": "build/xjwt-hosted-first/delivery-linux/final-verified/checks.json",
+        "sha256": "ccfdcf3b05311b6d1b7e7f9f9bdb50bf16914c2469279ece5648e270ca98f1d6"
+      },
+      "standaloneJitAndAot": {
+        "test/hmac_and_errors.xl": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "c60a5b9b96a19c9f3d806ba2c4db84e1f6943d50c1f6e3beedf96c23005c52c6",
+          "inputReportSha256": "7554c0ef24dd927751178267b2bea23cfcd2aa783cf583460b20ab449397786c",
+          "generatedCSha256": "0e52dd0400caad6643391b87689566025cd1d170c402a146857b1c84d7f3e135",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libxjwt_native.so",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        },
+        "test/pem_and_claims.xl": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "2b78acb31d9682ee3142f53e603cc5e2a0588e4bc8beb9416d83ddc269c7a0e7",
+          "inputReportSha256": "f272a5168cd3dae1498ae8a8a63ce360f174995e57b8ccb983cb849a3736afa7",
+          "generatedCSha256": "544d60e74b82a1d9cae99754cf2944e61024e48c95f953b901bb9fd80a9156ec",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libxjwt_native.so",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        },
+        "test/key_and_jwks_lifetime.xl": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "305fd12fcc2fab3723380b2035016d42dc105ccf58b359a097751591fc3cd487",
+          "inputReportSha256": "fcdc448eeeb0afb6b4cb082fd0e3954439cfd60e72dcb6aad8fd5c0cd97c51bc",
+          "generatedCSha256": "0354a7f1feb02a9f5b58346c62aa014f184651754f313c7e4bf923bbf182b242",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libxjwt_native.so",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        },
+        "test/config_and_decode.xl": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "0eb58c21cae321bab0eccd9545d595036700a63caece33bf0c7c727bd8613ce5",
+          "inputReportSha256": "4b202b07da4b662bcf94842feb80cdeff94c635ccdfd010b6671f906d256451f",
+          "generatedCSha256": "3dfffa40b7c38c19b530c6438c225aca502f5906dc63dd5a8f23b1a7ad1ac4b4",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libxjwt_native.so",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        },
+        "test/allocation_failures.xl": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "f0f7c09f92001025321ff328546549eb5f2c9dccfc176b89ff60a70dce85d565",
+          "inputReportSha256": "61bb3f506ccfc1d86217663dd2b765a64f23ef8b4134c51be7bde013e52b0ff4",
+          "generatedCSha256": "af32d2cc6a38ee9e1959fa49c66f396ed8862a782a616ba48aa5d47e9f0fcc06",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libxjwt_native.so",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        }
+      },
+      "jitExamples": [
+        "sign_and_verify.xl",
+        "require_issuer_and_audience.xl"
+      ],
+      "sharedConsumerChecks": {
+        "path": "build/xjwt-hosted-first/delivery-linux/shared/artifacts.json",
+        "sha256": "b8fc157c140933777ecb53717ea8fe508a34bf7e5384af03ce8c66a742496358"
+      },
+      "benchmark": {
+        "path": "build/xjwt-hosted-first/delivery-linux/bench/summary.json",
+        "sha256": "de5713e1c8bfb054eb589105a176f25003baecdc64785f471de13da01df5fb8b"
+      },
+      "warmCostSummary": {
+        "config_sign": {
+          "xlangToHandwrittenCWarmMedianRange": [
+            0.935,
+            1.066
+          ],
+          "extraAllocationsPer128": [
+            1
+          ]
+        },
+        "hmac_verify": {
+          "xlangToHandwrittenCWarmMedianRange": [
+            0.785,
+            1.024
+          ],
+          "extraAllocationsPer128": [
+            0
+          ]
+        },
+        "header_details": {
+          "xlangToHandwrittenCWarmMedianRange": [
+            0.95,
+            1.144
+          ],
+          "extraAllocationsPer128": [
+            0
+          ]
+        },
+        "key_parse_close": {
+          "xlangToHandwrittenCWarmMedianRange": [
+            1.057,
+            1.64
+          ],
+          "extraAllocationsPer128": [
+            256
+          ]
+        }
+      }
+    }
+  }
+}

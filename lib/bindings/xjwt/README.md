@@ -22,6 +22,17 @@ release/linux_x64/xl run lib/bindings/xjwt/examples/require_issuer_and_audience.
 
 在带有实际编译器与 SDK 的隔离运行树中执行 `python tools/stage_xrt_source_package.py xjwt --package-root <隔离运行树>/extlibs`。用同一运行树的 `xl` 和 `--default-package` 运行上述验收脚本，验证默认导入。`tools/check_xjwt_artifacts.py` 接受同样的 `--xl` 和 `--out` 参数，使用 GCC 和 `ar` 验证静态归档联接，并通过本地宿主验证使用 `xjwt` 的下游共享模块。 [源码交付候选回执](../../../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json)
 
+## 原生动态包
+
+使用与实际编译器配套的 SDK 构建 DLL 或 DSO。以下命令将 Windows 候选写入隔离运行树，Linux 使用相同的参数结构和该平台的配套 SDK。
+
+```powershell
+python tools/stage_xjwt_dynamic.py --sdk release/win_x64/include --package-root <隔离运行树>/extlibs --out <新的原生构建目录>
+python tools/check_xjwt.py --xl <隔离运行树>/xl.exe --default-package --dynamic-package --out <新的验收目录>
+```
+
+平台动态库导出上游 24 个 JWT 入口和一个版本化的宿主绑定入口。动态库初次使用时解析实际宿主的 XRT 地址，校验目标 ABI、布局和配套头文件指纹。绑定失败不会发布部分结果，重复绑定必须解析到同一批地址。所有对象、诊断和分配仍由宿主 XRT 管理。动态库内部的 XRT 调用多一次间接调用，已有的结果和资源适配仍由语言包编译。Windows 独立程序使用同目录的 DLL，Linux 验收通过 `LD_LIBRARY_PATH` 指定同目录的 DSO。 [动态交付候选回执](../../../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json)
+
 验收覆盖七种签发算法、配置字段覆盖、错误密钥、输入不变、时钟容差、缺失和显式空 `kid`、精确选钥、解码输出回滚以及调用方缓冲区截断。公钥和 JWKS 测试还覆盖工作线程的共享验签和关闭。专用分配失败测试逐点覆盖配置签发、header 解码及两种资源工厂，并核对存活分配和无效释放计数。PEM 和 JWKS 测试数据来自本基线的 `extlibs/xjwt/tests/test_keys.h` 中的 `K_RSA_PRIV`、`K_RSA_PUB`、`K_EC_PRIV`、`K_EC_PUB` 和 `K_JWKS`。
 
 ## 当前合同与待验收项
@@ -59,4 +70,6 @@ release/linux_x64/xl run lib/bindings/xjwt/examples/require_issuer_and_audience.
 | header、算法和 `kid` | 1.05–1.29 倍 | 0 |
 | 公钥解析与关闭 | 1.25–1.60 倍 | 256 |
 
-公钥解析与关闭保留原生工厂适配、控制记录、句柄准入和关闭作用域。带附加输出的解码保留一次状态和输出适配，以及结果引用接管。现有 `@c_pack` 与 `@owned` 的组合和带输出参数的拥有指针返回仍有通用互操作限制。正式运行树安装和独立的原生动态扩展交付待验收。 [接口及成本回执](../../../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json)
+公钥解析与关闭保留原生工厂适配、控制记录、句柄准入和关闭作用域。带附加输出的解码保留一次状态和输出适配，以及结果引用接管。现有 `@c_pack` 与 `@owned` 的组合和带输出参数的拥有指针返回仍有通用互操作限制。表中的测量对应源码包。 [接口及成本回执](../../../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json)
+
+动态包可用同一基准脚本加 `--dynamic-package`、指定隔离运行树中的 `xl` 复验。两端均让手写 C 和 xlang 调用同一动态库。动态包四组工作负载中的公钥解析与关闭在热路径为手写 C 的 1.06–1.64 倍，每 128 次额外分配 256 次。测量从包初始化之后开始，首次宿主绑定的 62 次符号查询另行记录。静态与动态变体的统一包装及正式运行树安装待验收。 [动态交付候选回执](../../../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json)

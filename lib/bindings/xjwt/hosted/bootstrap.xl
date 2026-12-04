@@ -1,0 +1,2 @@
+extern "xl6XjwtRuntimeBindV1" @header("xjwt_native_host.h") @no_raise @c_result("status",0) func _bindXjwtRuntime()
+_bindXjwtRuntime()

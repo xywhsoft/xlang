@@ -1,6 +1,7 @@
-"""Exercise a staged xjwt source package in shared and native archive builds."""
+"""Exercise a staged xjwt source or native package in real artifact builds."""
 
 import argparse
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -8,7 +9,7 @@ import shutil
 import subprocess
 import sys
 
-from check_xjwt import PACKAGE, run, sha256
+from check_xjwt import PACKAGE, dynamic_image, prepare_dynamic_deployment, run, sha256
 
 
 SHARED_HOST = """\
@@ -32,18 +33,39 @@ else:
 """
 
 
-def verify(xl, out):
+def verify(xl, out, dynamic=False, timeout=120):
     installed = xl.parent / "extlibs/xjwt"
     manifest = json.loads((installed / "xlang.package.json").read_text(encoding="utf-8"))
     default_env = dict(os.environ)
     default_env.pop("XLANG_PACKAGE_PATH", None)
     out.mkdir(parents=True, exist_ok=False)
+    run_command = partial(run, timeout=timeout)
 
     windows = os.name == "nt"
     entry = PACKAGE / "test/ffi_export.xl"
     shared = out / ("xjwt-consumer.dll" if windows else "xjwt-consumer.so")
-    run([xl, "build", entry, "--shared", "-o", shared], out, default_env)
-    run([sys.executable, "-B", "-c", SHARED_HOST, shared], out, default_env)
+    if dynamic:
+        image = dynamic_image(installed)
+        report = out / "shared-inputs.json"
+        run_command([xl, "build", entry, "--shared", "--native-linkage", "dynamic", "-o", shared,
+                     "--input-report", report], out, default_env)
+        inputs = json.loads(report.read_bytes())
+        files = {Path(item["path"]).resolve() for item in inputs["files"]}
+        if not inputs["complete"] or image not in files or (installed / "native/xjwt.c").resolve() in files:
+            raise ValueError("the shared xlang consumer did not link the hosted xjwt library")
+        host_env, imports = prepare_dynamic_deployment(shared, image, out, default_env, run_command)
+        run_command([sys.executable, "-B", "-c", SHARED_HOST, shared], out, host_env)
+        print("hosted xjwt shared consumer: initialized, called twice, and unloaded from a native host")
+        return {
+            "compilerSha256": sha256(xl),
+            "nativeImageSha256": sha256(image),
+            "sharedConsumerSha256": sha256(shared),
+            "sharedInputReportSha256": sha256(report),
+            "nativeImports": imports,
+        }
+
+    run_command([xl, "build", entry, "--shared", "-o", shared], out, default_env)
+    run_command([sys.executable, "-B", "-c", SHARED_HOST, shared], out, default_env)
     print("shared xlang consumer: initialized, called and retired from a native host")
 
     archive_root = out / "archive-packages"
@@ -58,12 +80,12 @@ def verify(xl, out):
         flags = ["-ffunction-sections", "-fdata-sections"]
         if not windows:
             flags.append("-fPIC")
-        run(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", *flags, *modules,
-             "-I", xl.parent / "include", "-I", installed / "include",
-             "-c", installed / source, "-o", obj], out, default_env)
+        run_command(["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", *flags, *modules,
+                     "-I", xl.parent / "include", "-I", installed / "include",
+                     "-c", installed / source, "-o", obj], out, default_env)
         objects.append(obj)
     archive = native / "libxjwt_native.a"
-    run(["ar", "rcs", archive, *objects], out, default_env)
+    run_command(["ar", "rcs", archive, *objects], out, default_env)
     manifest["links"] = [archive.relative_to(archive_package).as_posix()]
     manifest["native"] = {"linkage": "static", "version": manifest["version"]}
     archive_manifest = archive_package / "xlang.package.json"
@@ -75,8 +97,8 @@ def verify(xl, out):
     executable = out / ("archive-consumer.exe" if windows else "archive-consumer")
     report = out / "archive-inputs.json"
     archive_env = dict(default_env, XLANG_PACKAGE_PATH=str(archive_root))
-    run([xl, "build", consumer, "--native-linkage", "static", "-o", executable,
-         "--input-report", report], out, archive_env)
+    run_command([xl, "build", consumer, "--native-linkage", "static", "-o", executable,
+                 "--input-report", report], out, archive_env)
     inputs = json.loads(report.read_text(encoding="utf-8"))
     files = {Path(item["path"]).resolve() for item in inputs["files"]}
     if not inputs["complete"] or archive not in files or archive_manifest not in files:
@@ -84,7 +106,7 @@ def verify(xl, out):
     if any((installed / source).resolve() in files for source in
            ("native/xjwt.c", "native/resources.c", "native/results.c")):
         raise ValueError("the AOT consumer compiled installed xjwt sources")
-    run([executable], out, default_env)
+    run_command([executable], out, default_env)
     print("native xjwt archive: selected and linked by the standalone consumer")
 
     return {
@@ -100,12 +122,16 @@ def verify(xl, out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--xl", type=Path, required=True, help="compiler with the staged xjwt source package")
+    parser.add_argument("--xl", type=Path, required=True, help="compiler with the staged xjwt package")
     parser.add_argument("--out", type=Path, required=True, help="new artifact verification directory")
+    parser.add_argument("--dynamic-package", action="store_true", help="verify a shared consumer of the hosted DLL/DSO")
+    parser.add_argument("--timeout", type=int, default=120, help="maximum seconds per compiler or test command")
     args = parser.parse_args()
+    if args.timeout <= 0:
+        parser.error("--timeout must be positive")
     try:
         out = args.out.resolve()
-        result = verify(args.xl.resolve(), out)
+        result = verify(args.xl.resolve(), out, args.dynamic_package, args.timeout)
         (out / "artifacts.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(out / "artifacts.json")
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:

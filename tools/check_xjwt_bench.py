@@ -1,13 +1,15 @@
 """Compare xjwt bindings and handwritten C in one JIT or AOT process."""
 
 import argparse
+from functools import partial
 import json
 import os
 from pathlib import Path
 from statistics import median
 import subprocess
 
-from check_xjwt import BASELINE, BINDINGS, PACKAGE, run, sha256
+from check_xjwt import (BASELINE, BINDINGS, PACKAGE, dynamic_image,
+                        prepare_dynamic_deployment, run, sha256)
 
 
 WORKLOADS = ("config_sign", "hmac_verify", "header_details", "key_parse_close")
@@ -57,21 +59,26 @@ def summarize(lines, first_mode):
     }
 
 
-def bench(xl, out):
+def bench(xl, out, dynamic=False, timeout=120):
     baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
-    if sha256(PACKAGE / "vendor/xjwt.h") != baseline["products"]["xjwt"]["implementationHeader"]["sha256"]:
+    package = xl.parent / "extlibs/xjwt" if dynamic else PACKAGE
+    image = dynamic_image(package) if dynamic else None
+    if sha256(package / "vendor/xjwt.h") != baseline["products"]["xjwt"]["implementationHeader"]["sha256"]:
         raise ValueError("xjwt.h differs from the upstream baseline")
     out.mkdir(parents=True, exist_ok=False)
     source = PACKAGE / "bench"
     fixtures = PACKAGE / "test/fixtures"
     flags = [source / "workload.xl", source / "reference.c",
-             "--inc-path", source, "--inc-path", PACKAGE / "include"]
+             "--inc-path", source, "--inc-path", package / "include"]
+    if dynamic:
+        flags.extend(["--native-linkage", "dynamic"])
     aot = out / ("xjwt-bench.exe" if os.name == "nt" else "xjwt-bench")
     report = out / "aot-input.json"
     standalone_env = dict(os.environ)
     standalone_env.pop("XLANG_PACKAGE_PATH", None)
-    package_env = dict(standalone_env, XLANG_PACKAGE_PATH=str(BINDINGS))
-    run([xl, "build", *flags, "--input-report", report, "-o", aot], out, package_env)
+    package_env = standalone_env if dynamic else dict(standalone_env, XLANG_PACKAGE_PATH=str(BINDINGS))
+    run_command = partial(run, timeout=timeout)
+    run_command([xl, "build", *flags, "--input-report", report, "-o", aot], out, package_env)
     summary = {
         "upstreamRevision": baseline["revision"],
         "compilerSha256": sha256(xl),
@@ -79,11 +86,19 @@ def bench(xl, out):
         "aotBuildReportSha256": sha256(report),
         "runs": {},
     }
+    if image is not None:
+        inputs = json.loads(report.read_bytes())
+        files = {Path(item["path"]).resolve() for item in inputs["files"]}
+        if not inputs["complete"] or image not in files or (package / "native/xjwt.c").resolve() in files:
+            raise ValueError("the benchmark did not link the dynamic xjwt provider")
+        standalone_env, imports = prepare_dynamic_deployment(aot, image, out, standalone_env, run_command)
+        summary["nativeImageSha256"] = sha256(image)
+        summary["nativeImports"] = imports
     for execution, command, env in (("aot", [aot], standalone_env),
                                     ("jit", [xl, "run", *flags, "--"], package_env)):
         for first, label in enumerate(MODES):
             name = f"{execution}-{label}-first"
-            output = run([*command, fixtures / "rsa-public-test.pem", str(first)], out, env)
+            output = run_command([*command, fixtures / "rsa-public-test.pem", str(first)], out, env)
             summary["runs"][name] = summarize(output, first)
             (out / f"{name}.log").write_text(output + "\n", encoding="utf-8")
             print(f"{name}: 64 timing samples and 8 heap samples verified")
@@ -94,10 +109,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True, help="new benchmark directory")
+    parser.add_argument("--dynamic-package", action="store_true", help="compare both modes against the staged hosted DLL/DSO")
+    parser.add_argument("--timeout", type=int, default=120, help="maximum seconds per compiler or test command")
     args = parser.parse_args()
+    if args.timeout <= 0:
+        parser.error("--timeout must be positive")
     try:
         out = args.out.resolve()
-        summary = bench(args.xl.resolve(), out)
+        summary = bench(args.xl.resolve(), out, args.dynamic_package, args.timeout)
         evidence = out / "summary.json"
         evidence.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
         print(evidence)
