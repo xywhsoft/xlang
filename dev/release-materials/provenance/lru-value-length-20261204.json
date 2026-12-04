@@ -1,0 +1,131 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "lru",
+  "status": "M",
+  "contract": "Record stored value length. Equal-sized overwrite writes in place and counts as use; changed-size overwrite is failure-atomic. Hits duplicate the stored bytes at known length; snapshots remain separately owned. No ABI or public API changes.",
+  "measurement": {
+    "nativeOverwritesOld": 1,
+    "nativeOverwritesNew": 0,
+    "xlangOverwritesOld": 3,
+    "xlangOverwritesNew": 2,
+    "oldRetainedBytes8kKey": 8295,
+    "newRetainedBytes8kKey": 8303,
+    "perEntryBytesAdded": 8
+  },
+  "baselineTests": {
+    "c": {
+      "path": "F:/xlang-validation/lru-value-length-20261204/red.json",
+      "bytes": 275,
+      "sha256": "1fb71947cdec63dca4e3f66629887c9c70baa754e52df49133d47ebc622ef7c5"
+    },
+    "xlang": {
+      "path": "F:/xlang-validation/lru-value-length-20261204/xl-red.json",
+      "bytes": 233,
+      "sha256": "355309944738b304691209d95745884223b8fdd2c6c6f33abe5675a19f9d6c67"
+    },
+    "storage": {
+      "path": "F:/xlang-validation/lru-value-length-20261204/baseline-storage.json",
+      "bytes": 203,
+      "sha256": "e1178bd06191a40eeaa91961943f76294d08d4cda7376bee672a01377c567d46"
+    }
+  },
+  "coverage": {
+    "equalSizeCases": 4,
+    "nativeInputs": 32,
+    "xlangInputs": 60,
+    "growthOom": 6,
+    "abiPrototypes": 11,
+    "ordinaryAotPerPlatform": 11
+  },
+  "windows": {
+    "gate": {
+      "path": "F:\\xlang-validation\\lru-value-length-20261204\\gate\\build\\test\\lru_guard\\run_09a06462b4344429b71643b46620b0ff.json",
+      "bytes": 41560,
+      "sha256": "19c18bc5eb2870d85078349f097d8ec9487c7e41327848c71ba0c540b4926c4e"
+    },
+    "matched": 54,
+    "total": 55,
+    "installedExamples": [
+      {
+        "example": "snapshots_c.c",
+        "exitCode": 0,
+        "matchesGolden": true
+      },
+      {
+        "example": "snapshots.xl",
+        "exitCode": 0,
+        "matchesGolden": true
+      }
+    ]
+  },
+  "linux": {
+    "report": {
+      "path": "F:/xlang-validation/lru-value-length-20261204/linux-gate.report.txt",
+      "bytes": 107,
+      "sha256": "1528c2833a81982e47dad5ccb336038089d092598e5f8f7670fed3ccaccfdf06"
+    },
+    "stdout": {
+      "path": "F:/xlang-validation/lru-value-length-20261204/linux-stdout.log",
+      "bytes": 3745,
+      "sha256": "9e0c8862e78a735718de1da53092818bdefa39a67e47f2199e5fb66dbcc2079b"
+    },
+    "stderr": {
+      "path": "F:/xlang-validation/lru-value-length-20261204/linux-stderr.log",
+      "bytes": 448,
+      "sha256": "7c482ec6bcbe822a7e3f3b2aceb2b4dec4d58808a6b26bd9ae156500f716b7c6"
+    },
+    "inputHashes": {
+      "path": "F:/xlang-validation/lru-value-length-20261204/inputs.before.sha256",
+      "bytes": 4125,
+      "sha256": "fe1bbb414807d8901db23f31e6509c317c15801433e8d0475f109c4368feddbf"
+    },
+    "phases": {
+      "path": "F:/xlang-validation/lru-value-length-20261204/phases.tsv",
+      "bytes": 887,
+      "sha256": "d0db713086cd7aea53b8e1eb99088c447f22450fb09174b63a57b183cae5de1e"
+    },
+    "matched": 54,
+    "total": 55,
+    "asanUbsanLeakDetection": true,
+    "installed": false
+  },
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/lru-value-length-20261204/baseline-7826309c.sha256",
+      "bytes": 2050,
+      "sha256": "05d4d97eba836c1c4d6fd0b76d36ed49c4f33543c3e3741f6b5585b8fe1fa079"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/lru-value-length-20261204/source-7826309c.zip",
+      "bytes": 34913,
+      "sha256": "5456c636bae586811ea09cf93ca7d15247437cbd6fba3c3c506dbe69724587aa"
+    },
+    "patch": {
+      "path": "dev\\extlibs\\lru\\value-length-20261204\\package.patch",
+      "bytes": 9144,
+      "sha256": "57e0e355f3d96fef6ab80d039d268034afd34071c0fcc1c4bb8c9e32e38e05c1"
+    },
+    "files": [
+      "docs/site.html",
+      "examples/snapshots_c.c",
+      "examples/snapshots.xl",
+      "lru_native.c",
+      "README.md",
+      "test/allocations.xl",
+      "test/check.ps1",
+      "test/check.sh",
+      "test/input_budgets_c.c",
+      "test/input_budgets.xl",
+      "test/map_storage_c.c"
+    ],
+    "verifiedByteForByteReplay": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/lru-value-length-20261204/site/extlibs/lru.html",
+    "bytes": 4198,
+    "sha256": "45c379abc535c79d6d543dc7f17cd77081e3c6324e9f84e8146ffb72b9357057"
+  },
+  "externalPublicationPerformed": false,
+  "remaining": "Original global AOT M2 remains on both platforms. No compiler or XRT changes."
+}

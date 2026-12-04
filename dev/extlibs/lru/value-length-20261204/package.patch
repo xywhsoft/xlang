@@ -1,0 +1,179 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -34,0 +35 @@ println(cache.get("user:1", "missing"))</code></pre>
++    <p>2026-12-04：等长覆盖复用存储，仍刷新使用次序；命中按已知长度生成独立快照。不同长度的覆盖分配失败时保留原值和淘汰顺序。两平台各保留 32 个 C 和 60 个 XLang 分配预算检查。</p>
+diff --git a/examples/snapshots_c.c b/examples/snapshots_c.c
+--- a/examples/snapshots_c.c
++++ b/examples/snapshots_c.c
+@@ -27,0 +28 @@ int main(void)
++    /* 等长覆盖不影响之前读到的独立快照。 */
+diff --git a/examples/snapshots.xl b/examples/snapshots.xl
+--- a/examples/snapshots.xl
++++ b/examples/snapshots.xl
+@@ -6,0 +7 @@ func main(...) as int
++    // 等长覆盖不影响之前读到的独立快照。
+diff --git a/lru_native.c b/lru_native.c
+--- a/lru_native.c
++++ b/lru_native.c
+@@ -20,0 +21 @@ typedef struct xlru_entry {
++    size_t value_size;
+@@ -68,2 +69,2 @@ static bool xlru_init_entry(xbytesview key, void* slot, void* data)
+-    const char* const* value = data;
+-    entry->value = xrtStrDup(*value);
++    const xstrview* value = data;
++    entry->value = xrtStrDupView(*value);
+@@ -71,0 +73 @@ static bool xlru_init_entry(xbytesview key, void* slot, void* data)
++    entry->value_size = value->Size;
+@@ -131,0 +134 @@ int64_t xlru_put(void* handle, const char* key, const char* value)
++    xstrview text;
+@@ -138 +141 @@ int64_t xlru_put(void* handle, const char* key, const char* value)
+-    if (value == NULL) value = "";
++    text = xrtStrView(value);
+@@ -140 +143 @@ int64_t xlru_put(void* handle, const char* key, const char* value)
+-    entry = xrtMapGetOrInit(&cache->items, xlru_key(key), xlru_init_entry, &value, &inserted);
++    entry = xrtMapGetOrInit(&cache->items, xlru_key(key), xlru_init_entry, &text, &inserted);
+@@ -147,4 +150,10 @@ int64_t xlru_put(void* handle, const char* key, const char* value)
+-        char* replacement = xrtStrDup(value);
+-        if (replacement == NULL) goto fail;
+-        xrtFree(entry->value);
+-        entry->value = replacement;
++        /* 等长覆盖复用现有空间；长度变化先分配，失败不改正文或淘汰次序。 */
++        if (entry->value_size == text.Size) {
++            if (text.Size != 0u) memmove(entry->value, text.Data, text.Size);
++        } else {
++            char* replacement = xrtStrDupView(text);
++            if (replacement == NULL) goto fail;
++            xrtFree(entry->value);
++            entry->value = replacement;
++            entry->value_size = text.Size;
++        }
+@@ -175,2 +184,2 @@ void* xlru_get(void* handle, const char* key, const char* fallback)
+-    result = xrtStrDup(entry != NULL ? entry->value :
+-        (fallback != NULL ? fallback : ""));
++    /* 命中快照按已知长度复制，不在锁内重新扫描已存正文。 */
++    result = entry != NULL ? xrtStrDupN(entry->value, entry->value_size) : xrtStrDup(fallback);
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,13 @@
++## 2026-12-04 等长覆盖与计长快照
++
++节点记录值的字节长度。命中读取直接按这个长度复制，不在锁内再
++扫描存储的正文；仍返回一份独立快照，与后续覆盖、删除或清空无关。
++等长覆盖直接复用存储并刷新次数与淘汰顺序，空值也不重新分配。
++长度变化仍先分配再提交，失败不改变值或淘汰顺序；变短成功后
++释放旧的较大分配。节点在当前两种 x64 发布布局中各增加 8 字节。
++
++固定的等长覆盖用例中，C 分配由 1 降到 0，XLang 包含入参桥从 3
++降到 2。新用例同时覆盖 LRU/LFU 的空值、8 KiB 正文、旧快照、
++回滚、缩短后的堆占用及淘汰目标，原 32 个 C/60 个语言预算检查
++保留。未调整公开 ABI、接口或线程同步，也不据此承诺整条路径零拷贝。
++
+diff --git a/test/allocations.xl b/test/allocations.xl
+--- a/test/allocations.xl
++++ b/test/allocations.xl
+@@ -66 +66,2 @@ for mode in range(2)
+-            cache.put("a", "new")
++            // 不同字节长度仍需要分配正文；等长预算在 input_budgets 中单独断言。
++            cache.put("a", "replacement")
+@@ -77 +78 @@ for mode in range(2)
+-            assert cache.get("a") == "new"
++            assert cache.get("a") == "replacement"
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -49 +49 @@ try {
+-    $storagePattern = '^lru map storage: create 1 allocations; 8 KiB insert 2 allocations/[0-9]+ bytes; growth 6 OOM points PASS$'
++    $storagePattern = '^lru map storage: create 1 allocations; 8 KiB insert 2 allocations/[0-9]+ bytes; growth 6 OOM points; equal-size 4 cases/0 allocations PASS$'
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -55 +55 @@ run native-compile timeout 120s "$cc" "${flags[@]}" -c release/linux_x64/extlibs
+-storage_pattern='^lru map storage: create 1 allocations; 8 KiB insert 2 allocations/[0-9]+ bytes; growth 6 OOM points PASS$'
++storage_pattern='^lru map storage: create 1 allocations; 8 KiB insert 2 allocations/[0-9]+ bytes; growth 6 OOM points; equal-size 4 cases/0 allocations PASS$'
+diff --git a/test/input_budgets_c.c b/test/input_budgets_c.c
+--- a/test/input_budgets_c.c
++++ b/test/input_budgets_c.c
+@@ -89 +89 @@ int main(void)
+-    static const unsigned costs[] = {1, 1, 1, 0, 0, 0, 2, 1};
++    static const unsigned costs[] = {0, 1, 1, 0, 0, 0, 2, 1};
+@@ -96 +96 @@ int main(void)
+-            unsigned limit = kind == 6 ? 4 : costs[kind];
++            unsigned limit = kind == 6 ? 4 : kind == 0 ? 1 : costs[kind];
+diff --git a/test/input_budgets.xl b/test/input_budgets.xl
+--- a/test/input_budgets.xl
++++ b/test/input_budgets.xl
+@@ -18 +18 @@ func main(...) as int
+-    array<int> required = [3, 3, 3, 1, 1, 1, 4, 4]
++    array<int> required = [2, 3, 3, 1, 1, 1, 4, 4]
+@@ -23 +23 @@ func main(...) as int
+-            int limit = kind == 6 ? 6 : required[kind]
++            int limit = kind == 6 ? 6 : kind == 0 ? 3 : required[kind]
+diff --git a/test/map_storage_c.c b/test/map_storage_c.c
+--- a/test/map_storage_c.c
++++ b/test/map_storage_c.c
+@@ -25,0 +26,58 @@ static bool balanced(xmemdebugsnapshot before)
++static bool equal_size_overwrite(int mode, size_t size)
++{
++    char original[8193], replacement[8193];
++    xmemdebugsnapshot before, start, end;
++    void* cache = NULL;
++    char *held = NULL, *current = NULL;
++    const char* resized = size ? "short" : "longer";
++    bool okay = false;
++    memset(original, 'a', size);
++    memset(replacement, 'b', size);
++    original[size] = replacement[size] = '\0';
++    xrtMemDebugSnapshot(&before);
++    cache = xlru_create(2, mode);
++    CHECK(cache && xlru_put(cache, "a", original));
++    held = xlru_get(cache, "a", "");
++    CHECK(held && strcmp(held, original) == 0 && xlru_put(cache, "b", "other"));
++    current = xlru_get(cache, "b", "");
++    CHECK(current && strcmp(current, "other") == 0);
++    xrtFree(current);
++    current = NULL;
++
++    /* a、b 同频，a 更旧。等长覆盖必须刷新次序/频次，但不能分配。 */
++    xrtMemDebugSnapshot(&start);
++    CHECK(xrtMemDebugFailAfter(0u));
++    bool overwritten = xlru_put(cache, "a", size ? replacement : NULL) != 0;
++    bool triggered = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(overwritten && !triggered && xrtGetError() == NULL);
++    xrtMemDebugSnapshot(&end);
++    CHECK(start.AllocCount == end.AllocCount && start.ReallocCount == end.ReallocCount && balanced(start));
++    CHECK(xlru_hits(cache) == 2 && xlru_misses(cache) == 0);
++    CHECK(xlru_put(cache, "c", "third") && xlru_contains(cache, "a") == 1 && xlru_contains(cache, "b") == 0);
++
++    /* 长度不同时分配失败仍保留当前正文；成功缩短则归还多占的空间。 */
++    CHECK(xrtMemDebugFailAfter(0u));
++    CHECK(!xlru_put(cache, "a", resized) && xrtMemDebugFailTriggered());
++    CHECK(xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++    xrtMemDebugFailClear();
++    current = xlru_get(cache, "a", "missing");
++    CHECK(current && strcmp(current, replacement) == 0);
++    xrtMemDebugSnapshot(&start);
++    CHECK(xlru_put(cache, "a", resized));
++    xrtMemDebugSnapshot(&end);
++    if (size) CHECK(start.LiveBytes - end.LiveBytes == size - strlen(resized));
++    CHECK(strcmp(current, replacement) == 0);
++    xlru_destroy(cache);
++    cache = NULL;
++    CHECK(strcmp(held, original) == 0);
++    okay = true;
++done:
++    xrtMemDebugFailClear();
++    xrtFree(held);
++    xrtFree(current);
++    xlru_destroy(cache);
++    xrtClearError();
++    return okay && balanced(before);
++}
++
+@@ -112,0 +171 @@ int main(void)
++        CHECK(equal_size_overwrite(mode, 8192u) && equal_size_overwrite(mode, 0u));
+@@ -115 +174 @@ int main(void)
+-    printf("lru map storage: create %llu allocations; 8 KiB insert %llu allocations/%llu bytes; growth %u OOM points PASS\n",
++    printf("lru map storage: create %llu allocations; 8 KiB insert %llu allocations/%llu bytes; growth %u OOM points; equal-size 4 cases/0 allocations PASS\n",
