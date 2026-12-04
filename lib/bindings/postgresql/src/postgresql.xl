@@ -88,6 +88,7 @@ end
 
 export class Connection
     private point handle
+    private bool observerInstalled
 
     create(string connectionInfo, bool startOnly=false)
         _checkText(connectionInfo, "PostgreSQL connection string")
@@ -145,13 +146,128 @@ export class Connection
     func close()
         point connection = self.handle
         if connection == null then return end
+        if self.observerInstalled and _callbackActive(connection, null) != 0 then
+            throw RuntimeError "PostgreSQL connection is active in a callback"
+        end
         self.handle = null
         _finish(connection)
     end
 
     private func checkedHandle() as point
         if self.handle == null then throw RuntimeError "PostgreSQL connection is closed" end
+        if self.observerInstalled and _callbackActive(self.handle, null) != 0 then
+            throw RuntimeError "PostgreSQL connection is active in a callback"
+        end
         return self.handle
+    end
+
+    func setNoticeReceiver(NoticeReceiver? handler=null) as bool
+        point connection = self.checkedHandle()
+        if handler != null then self.observerInstalled = true end
+        return _setNoticeReceiver(connection, _adaptReceiver(handler)) != 0
+    end
+
+    func setNoticeProcessor(NoticeProcessor? handler=null) as bool
+        point connection = self.checkedHandle()
+        if handler != null then self.observerInstalled = true end
+        return _setNoticeProcessor(connection, _adaptProcessor(handler)) != 0
+    end
+
+    func registerEvents(string name, EventHandler handler) as bool
+        point connection = self.checkedHandle()
+        _checkText(name, "PostgreSQL event procedure name")
+        self.observerInstalled = true
+        return _registerEvents(connection, name, _adaptEvent(handler)) != 0
+    end
+
+    func registerNativeEvent(point procedure, string name, point passthrough=null) as bool
+        _checkText(name, "PostgreSQL event procedure name")
+        return _registerNativeEvent(self.checkedHandle(), procedure, name, passthrough) != 0
+    end
+
+    func nativeEventData(point procedure) as point
+        return _nativeConnectionEventData(self.checkedHandle(), procedure)
+    end
+
+    func setNativeEventData(point procedure, point data) as bool
+        return _nativeConnectionSetEventData(self.checkedHandle(), procedure, data) != 0
+    end
+
+    func callbackFailures() as uint64
+        return _callbackFailures(self.checkedHandle())
+    end
+
+    func setErrorVerbosity(c_int verbosity) as c_int
+        return _setErrorVerbosity(self.checkedHandle(), verbosity)
+    end
+
+    func setErrorContextVisibility(c_int visibility) as c_int
+        return _setErrorVisibility(self.checkedHandle(), visibility)
+    end
+
+    func sslInUse() as bool
+        return _sslInUse(self.checkedHandle()) != 0
+    end
+
+    func sslHandle() as point
+        return _sslHandle(self.checkedHandle())
+    end
+
+    func sslStruct(string name) as point
+        _checkText(name, "PostgreSQL SSL structure name")
+        return _sslStruct(self.checkedHandle(), name)
+    end
+
+    func sslAttribute(string name) as string?
+        _checkText(name, "PostgreSQL SSL attribute name")
+        return _sslAttribute(self.checkedHandle(), name)
+    end
+
+    func sslAttributeNames() as array<string>
+        array<string> attributes = []
+        point list = _sslAttributeNames(self.checkedHandle())
+        if list == null then return attributes end
+        c_size offset = 0
+        while true
+            auto name = _sslName(list, offset)
+            if name == null then return attributes end
+            attributes.append(name)
+            offset += 1
+        end
+    end
+
+    func fullProtocolVersion() as c_int
+        return _fullProtocolVersion(self.checkedHandle())
+    end
+
+    func gssEncryptionInUse() as bool
+        return _gssEncInUse(self.checkedHandle()) != 0
+    end
+
+    func gssContext() as point
+        return _gssContext(self.checkedHandle())
+    end
+
+    func usedGSSAPI() as bool
+        return _usedGSSAPI(self.checkedHandle()) != 0
+    end
+
+    func eventData() as point
+        return _connectionEventData(self.checkedHandle())
+    end
+
+    func setEventData(point data) as bool
+        return _connectionSetEventData(self.checkedHandle(), data) != 0
+    end
+
+    func makeEmptyResult(c_int status) as QueryResult?
+        auto created, result, pin = _makeEmptyResult(self.checkedHandle(), status)
+        if created == 0 then return null end
+        return QueryResult.adopt(result, pin)
+    end
+
+    func fireResultCreateEvents(QueryResult result) as bool
+        return QueryResult.fireCreation(self.checkedHandle(), result)
     end
 
     func serverVersion() as int

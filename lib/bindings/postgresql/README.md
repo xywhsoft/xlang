@@ -54,6 +54,31 @@
 当前连接的 bytea 文本，`unescapeBytea()` 将服务端 bytea 文本还原为字节。
 无连接的旧版入口使用 `Legacy` 后缀。
 
+## 通知处理、事件和传输诊断
+
+`setNoticeReceiver()` 接收 `NoticeView`，可读取结果状态、SQLSTATE 等诊断字段和
+格式化消息。`setNoticeProcessor()` 接收已经格式化的文本，在默认接收器启用时处理
+服务端通知。传入 `null` 恢复该钩子的默认处理。旧钩子的闭包保留至连接和相关结果
+全部释放，已有结果及其副本可以继续使用原来的通知钩子。
+
+`registerEvents()` 为一个连接登记一个 xlang 闭包，接收注册、连接重置与关闭、
+结果创建、复制和销毁六种事件。libpq 以 C 函数地址识别注册。需要多个原生过程时，
+使用 `registerNativeEvent()`，并使原生代码和传入的数据指针在连接及相关结果存活
+期间保持有效。原生 `PGEventProc` 和 `passthrough` 可按 libpq 的声明使用。
+`eventData()` 和 `nativeEventData()` 及其写入方法传递借用指针，调用方管理这些指针。
+
+`NoticeView` 和 `EventView` 在本次回调期间有效。用它们读取回调参数或设置实例数据。
+同一连接及参与事件的结果拒绝从托管回调中再次进入或关闭。`callbackFailures()`
+统计从托管回调抛出的异常。结果创建时拒绝该事件会停止为该结果登记当前事件处理程序。
+`makeEmptyResult()` 生成的结果可用同一连接调用 `fireResultCreateEvents()`。
+`QueryResult.copy()` 接受 `PG_COPYRES_*` 位组合，可控制复制的属性、元组、事件和通知钩子。
+
+`sslInUse()`、`sslLibrary()`、`sslAttributeNames()` 和 `sslAttribute()` 查询 libpq 的
+TLS 状态与属性。`sslHandle()`、`sslStruct()` 和 `gssContext()` 返回借用句柄，仅在
+对应传输上下文有效时使用。`gssEncryptionInUse()` 和 `usedGSSAPI()` 分别查询传输加密
+和认证使用情况。`setErrorVerbosity()` 和 `setErrorContextVisibility()` 返回上一个设置，
+`verboseErrorMessage()` 单独格式化已有结果的诊断。
+
 ## 构建与范例
 
 `tools/stage_postgresql_extlib.py` 接收同一次构建的 libpq 动态库、开发头文件及许可文件。使用 `--dependency` 提供目标环境需要的额外动态库。生成后，将包根加入 `XLANG_PACKAGE_PATH`，并用 `XLANG_PG_CONNINFO` 提供测试数据库连接串。
@@ -70,3 +95,5 @@ Linux 使用 `release/linux_x64/xl`。在本地测试实例中运行，预期输
 连接与重置、分行分块、流水线错误恢复、通知和两种取消模式。
 `examples/large_object.xl` 演示事务中的大对象读写。配套测试使用稀疏大对象
 验证超过 4 GiB 的偏移，并验证文件往返、连接选项和转义。
+`examples/notices.xl` 演示服务端通知与结果事件。`test/observer_lifetime_native.c`
+使用匹配的 libpq 头和库测试拒绝注册、并行登记不同原生过程，以及连接释放后通知钩子的存活期。

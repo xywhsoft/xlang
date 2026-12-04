@@ -1,0 +1,97 @@
+export extern "const xl_pg_notice_view*" class NoticeView @header("pg_observers.h") @lifetime("callback")
+    native point handle
+    extern "xl_pg_notice_status" @no_raise func status() as c_int
+    extern "xl_pg_notice_diagnostic" @no_raise @c_result("text_view") func diagnostic(c_int field) as string?
+    extern "xl_pg_notice_message" @no_raise @c_result("text_view") func message() as string
+end
+
+export extern "const xl_pg_event_view*" class EventView @header("pg_observers.h") @lifetime("callback")
+    native point handle
+    extern "xl_pg_event_kind" @no_raise func kind() as c_int
+    extern "xl_pg_event_result_status" @no_raise func resultStatus() as c_int
+    extern "xl_pg_event_data" @no_raise func data() as point
+    extern "xl_pg_event_set_data" @no_raise func setData(point data) as c_int
+    extern "xl_pg_event_connection_data" @no_raise func connectionData() as point
+    extern "xl_pg_event_source_data" @no_raise func sourceData() as point
+end
+
+export typedef NoticeReceiver = func(NoticeView)
+export typedef NoticeProcessor = func(string)
+export typedef EventHandler = func(EventView) as bool
+typedef _NativeReceiver = func(NoticeView) as c_int
+typedef _NativeProcessor = func(point) as c_int
+typedef _NativeEvent = func(EventView) as c_int
+
+extern "xl_pg_callback_active" @header("pg_observers.h") @no_raise func _callbackActive(point connection, point result) as c_int
+extern "xl_pg_set_notice_receiver" @header("pg_observers.h") @no_raise @c_owned_callback(1,-1,"xl_pg_callback_owner",0) func _setNoticeReceiver(point connection, _NativeReceiver? handler) as c_int
+extern "xl_pg_set_notice_processor" @header("pg_observers.h") @no_raise @c_owned_callback(1,-1,"xl_pg_callback_owner",0) func _setNoticeProcessor(point connection, _NativeProcessor? handler) as c_int
+extern "xl_pg_register_events" @header("pg_observers.h") @no_raise @c_owned_callback(2,-1,"xl_pg_callback_owner",0) func _registerEvents(point connection, string name, _NativeEvent handler) as c_int
+extern "xl_pg_callback_failures" @header("pg_observers.h") @no_raise func _callbackFailures(point connection) as uint64
+extern "xl_pg_connection_event_data" @header("pg_observers.h") @no_raise func _connectionEventData(point connection) as point
+extern "xl_pg_connection_set_event_data" @header("pg_observers.h") @no_raise func _connectionSetEventData(point connection, point data) as c_int
+extern "xl_pg_result_event_data" @header("pg_observers.h") @no_raise func _resultEventData(point result) as point
+extern "xl_pg_result_set_event_data" @header("pg_observers.h") @no_raise func _resultSetEventData(point result, point data) as c_int
+extern "xl_pg_fire_result_create" @header("pg_observers.h") @no_raise func _fireResultCreate(point connection, point result) as c_int
+extern "xl_pg_make_empty_result" @header("pg_observers.h") @no_raise @c_outputs(-1,2,3) func _makeEmptyResult(point connection, c_int status) as (c_int,point,point)
+extern "xl_pg_copy_result" @header("pg_observers.h") @no_raise @c_outputs(-1,3,4) func _copyResult(point source, point sourcePin, c_int flags) as (c_int,point,point)
+extern "xl_pg_release_observer_pin" @header("pg_observers.h") @no_raise func _releaseObserverPin(point pin)
+extern "xl_pg_observer_message" @header("pg_observers.h") @no_raise @c_result("cstring") func _processorMessage(point message) as string
+extern "xl_pg_notice_verbose" @header("pg_observers.h") @no_raise func _noticeVerbose(NoticeView notice, c_int verbosity, c_int context) as point
+extern "xl_pg_register_native_event" @header("pg_observers.h") @no_raise func _registerNativeEvent(point connection, point procedure, string name, point passthrough) as c_int
+extern "xl_pg_native_connection_event_data" @header("pg_observers.h") @no_raise func _nativeConnectionEventData(point connection, point procedure) as point
+extern "xl_pg_native_connection_set_event_data" @header("pg_observers.h") @no_raise func _nativeConnectionSetEventData(point connection, point procedure, point data) as c_int
+extern "xl_pg_native_result_event_data" @header("pg_observers.h") @no_raise func _nativeResultEventData(point result, point procedure) as point
+extern "xl_pg_native_result_set_event_data" @header("pg_observers.h") @no_raise func _nativeResultSetEventData(point result, point procedure, point data) as c_int
+
+export const c_int PGEVT_REGISTER = 0
+export const c_int PGEVT_CONNRESET = 1
+export const c_int PGEVT_CONNDESTROY = 2
+export const c_int PGEVT_RESULTCREATE = 3
+export const c_int PGEVT_RESULTCOPY = 4
+export const c_int PGEVT_RESULTDESTROY = 5
+export const c_int PG_COPYRES_ATTRS = 1
+export const c_int PG_COPYRES_TUPLES = 2
+export const c_int PG_COPYRES_EVENTS = 4
+export const c_int PG_COPYRES_NOTICEHOOKS = 8
+
+export func noticeVerboseMessage(NoticeView notice, c_int verbosity, c_int context) as string?
+    point message = _noticeVerbose(notice, verbosity, context)
+    if message == null then return null end
+    return cstring.take(message, _pgFree)
+end
+
+func _adaptReceiver(NoticeReceiver? handler) as _NativeReceiver?
+    if handler == null then return null end
+    NoticeReceiver listener = handler
+    return func(NoticeView notice) as c_int
+        try
+            listener(notice)
+            return 0
+        catch error
+            return 1
+        end
+    end
+end
+
+func _adaptProcessor(NoticeProcessor? handler) as _NativeProcessor?
+    if handler == null then return null end
+    NoticeProcessor listener = handler
+    return func(point message) as c_int
+        try
+            listener(_processorMessage(message))
+            return 0
+        catch error
+            return 1
+        end
+    end
+end
+
+func _adaptEvent(EventHandler handler) as _NativeEvent
+    return func(EventView event) as c_int
+        try
+            return c_int(int(handler(event)))
+        catch error
+            return -1
+        end
+    end
+end

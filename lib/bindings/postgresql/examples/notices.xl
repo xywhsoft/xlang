@@ -1,0 +1,18 @@
+import postgresql
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    auto db = postgresql.connect(options)
+    int received = 0
+    assert db.setNoticeReceiver(func(postgresql.NoticeView notice)
+        assert notice.status() == postgresql.NONFATAL_ERROR
+        assert (notice.diagnostic(postgresql.DIAG_MESSAGE_PRIMARY) ?? "") == "hello from PostgreSQL"
+        received += 1
+    end)
+    assert db.query("DO $$ BEGIN RAISE NOTICE 'hello from PostgreSQL'; END $$").ok()
+    assert received == 1 and db.callbackFailures() == 0
+    db.close()
+    println("PostgreSQL notices example ok")
+    return 0
+end

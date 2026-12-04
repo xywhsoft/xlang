@@ -1,0 +1,216 @@
+import postgresql
+
+class Notices
+    int received
+    int processed
+    int reentry
+    string message
+    postgresql.NoticeView? oldView
+end
+
+func emit(postgresql.Connection db)
+    assert db.query("DO $$ BEGIN RAISE WARNING USING MESSAGE='warning in xlang', DETAIL='extra detail', HINT='hint text'; END $$").ok()
+end
+
+func checkNotices(postgresql.Connection db)
+    auto seen = Notices()
+    assert db.setNoticeProcessor(func(string message)
+        seen.processed += 1
+        seen.message = message
+    end)
+    emit(db)
+    assert seen.processed == 1 and string.indexOf(seen.message, "warning in xlang") >= 0
+    assert db.setNoticeReceiver(func(postgresql.NoticeView notice)
+        assert notice.status() == postgresql.NONFATAL_ERROR
+        assert (notice.diagnostic(postgresql.DIAG_SQLSTATE) ?? "") == "01000"
+        assert (notice.diagnostic(postgresql.DIAG_MESSAGE_DETAIL) ?? "") == "extra detail"
+        assert (notice.diagnostic(postgresql.DIAG_MESSAGE_HINT) ?? "") == "hint text"
+        auto formatted = postgresql.noticeVerboseMessage(notice, postgresql.PQERRORS_SQLSTATE, postgresql.PQSHOW_CONTEXT_NEVER)
+        if formatted == null then throw RuntimeError "Could not format PostgreSQL notice" end
+        assert string.indexOf(formatted, "01000") >= 0
+        assert string.indexOf(notice.message(), "warning in xlang") >= 0
+        seen.oldView = notice
+        seen.received += 1
+        try
+            db.query("SELECT 1")
+        catch RuntimeError error
+            seen.reentry += 1
+        end
+        try
+            db.close()
+        catch RuntimeError error
+            seen.reentry += 1
+        end
+    end)
+    emit(db)
+    assert seen.received == 1 and seen.processed == 1 and seen.reentry == 2
+    assert db.callbackFailures() == 0
+    auto expired = seen.oldView
+    if expired == null then throw RuntimeError "Missing PostgreSQL notice view" end
+    bool rejected = false
+    try
+        expired.status()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    assert db.setNoticeReceiver()
+    emit(db)
+    assert seen.processed == 2 and seen.received == 1
+    assert db.setNoticeProcessor(func(string message)
+        throw RuntimeError "intentional notice processor exception"
+    end)
+    emit(db)
+    assert db.callbackFailures() == 1
+    assert db.setNoticeProcessor()
+    emit(db)
+    assert seen.received == 1 and seen.processed == 2 and db.callbackFailures() == 1
+end
+
+class Events
+    int registered
+    int reset
+    int connDestroyed
+    int created
+    int copied
+    int resultDestroyed
+    bool rejectCreate
+    bool rejectRegister
+    int failureCount
+    postgresql.QueryResult? copyingSource
+end
+
+func attach(postgresql.Connection db, Events seen) as bool
+    return db.registerEvents("xlang integration", func(postgresql.EventView event) as bool
+        c_int kind = event.kind()
+        if kind == postgresql.PGEVT_REGISTER then
+            seen.registered += 1
+            assert event.resultStatus() == -1 and event.data() == null
+            assert event.setData(null) == 1
+            if seen.rejectRegister then return false end
+        elseif kind == postgresql.PGEVT_CONNRESET then
+            seen.reset += 1
+        elseif kind == postgresql.PGEVT_CONNDESTROY then
+            seen.connDestroyed += 1
+        elseif kind == postgresql.PGEVT_RESULTCREATE then
+            seen.created += 1
+            assert event.resultStatus() >= 0 and event.connectionData() == null
+            assert event.data() == null and event.setData(null) == 1
+            if seen.rejectCreate then
+                seen.rejectCreate = false
+                return false
+            end
+        elseif kind == postgresql.PGEVT_RESULTCOPY then
+            seen.copied += 1
+            assert event.sourceData() == null
+            auto source = seen.copyingSource
+            if source != null then
+                try
+                    source.close()
+                catch RuntimeError error
+                    seen.failureCount += 1
+                end
+            end
+        elseif kind == postgresql.PGEVT_RESULTDESTROY then
+            seen.resultDestroyed += 1
+        end
+        return true
+    end)
+end
+
+func checkEvents(string options)
+    auto db = postgresql.connect(options)
+    auto seen = Events()
+    seen.rejectRegister = true
+    assert not attach(db, seen)
+    seen.rejectRegister = false
+    assert attach(db, seen)
+    assert seen.registered == 2
+    assert not attach(db, seen) and seen.registered == 2
+    assert db.eventData() == null and db.setEventData(null)
+
+    auto native = db.makeEmptyResult(c_int(postgresql.COMMAND_OK))
+    if native == null then throw RuntimeError "Unable to allocate PostgreSQL result" end
+    assert seen.created == 0
+    assert db.fireResultCreateEvents(native) and seen.created == 1
+    assert db.fireResultCreateEvents(native) and seen.created == 1
+    native.close()
+    assert seen.resultDestroyed == 1
+
+    auto row = db.execute("SELECT 7::int AS value")
+    if row == null then throw RuntimeError db.errorMessage() end
+    assert seen.created == 2 and row.eventData() == null and row.setEventData(null)
+    seen.copyingSource = row
+    auto copied = row.copy()
+    if copied == null then throw RuntimeError "Unable to copy PostgreSQL result" end
+    seen.copyingSource = null
+    assert seen.failureCount == 1 and seen.copied == 1
+    assert copied.columnName(0) == "value" and (copied.cell(0, 0) ?? "") == "7"
+    auto withoutEvents = row.copy(postgresql.PG_COPYRES_TUPLES | postgresql.PG_COPYRES_NOTICEHOOKS)
+    if withoutEvents == null then throw RuntimeError "Unable to copy PostgreSQL result without event data" end
+    assert seen.copied == 1 and not withoutEvents.setEventData(null)
+    withoutEvents.close()
+    assert seen.resultDestroyed == 1
+
+    seen.rejectCreate = true
+    auto rejected = db.execute("SELECT 8")
+    if rejected == null then throw RuntimeError "Expected rejected PostgreSQL result object" end
+    rejected.close()
+    assert seen.created == 3 and seen.resultDestroyed == 1 and db.callbackFailures() == 0
+    db.reset()
+    assert db.status() == postgresql.CONNECTION_OK and seen.reset == 1
+    db.close()
+    assert seen.connDestroyed == 1 and seen.resultDestroyed == 1
+    assert (copied.cell(0, 0) ?? "") == "7"
+    copied.close()
+    row.close()
+    assert seen.resultDestroyed == 3
+end
+
+func checkDiagnostics(postgresql.Connection db)
+    assert db.fullProtocolVersion() >= 30000 and db.fullProtocolVersion() < 40000
+    auto ssl = db.query("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()")
+    assert ssl.ok() and db.sslInUse() == ((ssl.cell(0, 0) ?? "") == "t")
+    assert (postgresql.sslLibrary() ?? "") == "OpenSSL"
+    if db.sslInUse() then
+        assert db.sslHandle() != null and db.sslStruct("OpenSSL") != null
+        assert db.sslAttribute("protocol") != null and db.sslAttribute("cipher") != null
+        bool libraryListed = false
+        for name in db.sslAttributeNames()
+            if name == "library" then libraryListed = true end
+        end
+        assert libraryListed
+    else
+        assert db.sslHandle() == null and db.sslAttribute("protocol") == null
+    end
+    assert db.sslStruct("not-an-ssl-structure") == null and db.sslAttribute("not-an-ssl-attribute") == null
+    assert not db.gssEncryptionInUse() and not db.usedGSSAPI() and db.gssContext() == null
+
+    assert db.setErrorVerbosity(postgresql.PQERRORS_TERSE) == postgresql.PQERRORS_DEFAULT
+    assert db.setErrorContextVisibility(postgresql.PQSHOW_CONTEXT_NEVER) == postgresql.PQSHOW_CONTEXT_ERRORS
+    auto result = db.execute("SELECT 1 / 0")
+    if result == null then throw RuntimeError "Expected PostgreSQL error result" end
+    assert result.status() == postgresql.FATAL_ERROR and result.memorySize() > 0
+    assert (postgresql.statusName(c_int(result.status())) ?? "") == "PGRES_FATAL_ERROR"
+    string message = result.errorMessage()
+    auto verbose = result.verboseErrorMessage()
+    if verbose == null then throw RuntimeError "Expected verbose PostgreSQL error" end
+    assert string.indexOf(verbose, "22012") >= 0 and string.indexOf(message, "22012") == -1
+    assert db.setErrorVerbosity(postgresql.PQERRORS_SQLSTATE) == postgresql.PQERRORS_TERSE
+    auto second = db.execute("SELECT 1 / 0")
+    if second == null then throw RuntimeError "Expected second PostgreSQL error result" end
+    assert string.indexOf(second.errorMessage(), "22012") >= 0 and result.errorMessage() == message
+end
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    postgresql.initOpenSSL(true, true)
+    auto db = postgresql.connect(options)
+    checkNotices(db)
+    checkDiagnostics(db)
+    db.close()
+    checkEvents(options)
+    println("PostgreSQL observer and TLS interfaces ok")
+    return 0
+end

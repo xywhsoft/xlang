@@ -115,6 +115,9 @@ def main():
         if 'test/objects_options.xl' in metadata['coverage']['tests']:
             cases.update({'examples/large_object.xl': 'PostgreSQL large object example ok',
                           'test/objects_options.xl': 'PostgreSQL large objects and options ok'})
+        if 'test/observers.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/notices.xl': 'PostgreSQL notices example ok',
+                          'test/observers.xl': 'PostgreSQL observer and TLS interfaces ok'})
     if args.name == 'freetype' and 'test/face.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/face.xl': 'FreeType face example ok',
                  'test/face.xl': 'FreeType face API ok'}
