@@ -1,0 +1,23 @@
+auto validator = unicode.validator()
+
+assert validator.feed(b"A\xe4") == unicode.more
+assert validator.feed(b"\xbd\xa0\0", true) == unicode.complete
+assert validator.finished and validator.total == 5 and validator.errorOffset == -1
+
+bool rejected = false
+try
+    assert validator.feed(b"x", true) == unicode.complete
+catch RuntimeError
+    rejected = true
+end
+assert rejected and validator.total == 5
+
+validator.reset()
+assert not validator.finished and validator.total == 0
+assert validator.feed(b"ok\xe4") == unicode.more
+assert validator.feed(b"", true) == unicode.invalid
+assert validator.errorOffset == 2 and validator.finished
+
+validator.reset()
+assert validator.feed(b"A\xff", true, 1) == unicode.complete
+assert validator.finished and validator.total == 1

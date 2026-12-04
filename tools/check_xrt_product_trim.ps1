@@ -71,6 +71,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "pattern_native_module"
+        Source = "test\cases\stdlib_pattern_module_trim.xl"
+        Required = @("XRT_MODULE_PATTERN")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_REGEX_CORE")
+        RequiredGeneratedC = @("xl6PatternOptionsCreateV1(", "xl6PatternCreateOptionsV1(void*", "xl6PatternTestV1(", "xl6PatternDestroyV1(", "xl6PatternOptionsDestroyV1(", "xlir_module_fini")
+        ForbiddenGeneratedC = @("xrtValue", "xl6PatternOptionsHandlePolicyV1Get(", "xl6PatternHandlePolicyV1Get(", "xl6PatternMatchCreateV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "buffer_native_local"
         Source = "test\cases\stdlib_buffer_local_trim.xl"
         Required = @("XRT_MODULE_BUFFER")
@@ -644,6 +653,15 @@ $cases = @(
         Required = @("XRT_MODULE_UNICODE", "XRT_MODULE_THREAD")
         Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
         RequiredGeneratedC = @("xl6UnicodeValidatorCreateV1(", "xl6UnicodeValidatorFeedSpanV1(", "xl6UnicodeValidatorResetV1(", "xl6UnicodeValidatorDestroyV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6UnicodeValidatorFeedV1(", "xl6UnicodeValidatorHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "unicode_validator_module"
+        Source = "test\cases\stdlib_utf8_validator_module_trim.xl"
+        Required = @("XRT_MODULE_UNICODE", "XRT_MODULE_THREAD")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6UnicodeValidatorCreateV1(", "xl6UnicodeValidatorFeedSpanV1(", "xl6UnicodeValidatorResetV1(", "xl6UnicodeValidatorDestroyV1(", "xlir_module_fini")
         ForbiddenGeneratedC = @("xrtValue", "xl6UnicodeValidatorFeedV1(", "xl6UnicodeValidatorHandlePolicyV1Get(")
         ExpectedOutput = ""
     },

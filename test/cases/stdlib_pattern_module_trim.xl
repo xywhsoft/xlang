@@ -1,0 +1,28 @@
+auto options = PatternOptions(".", maxPatterns = 4)
+
+func patternSource() as string
+    return "users.{id}"
+end
+
+auto compiled = pattern.compile(options, patternSource())
+auto second = Pattern(options, "tools.{item}", tag = null)
+
+assert options.separators == "." and options.maxPatterns == 4
+assert compiled.count == 1 and compiled.compiledBytes > 0
+assert compiled.source() == "users.{id}"
+assert compiled.test("users.7") and not compiled.test("users.7.extra")
+assert compiled.captureName(0) == "id" and compiled.captureIndex("id") == 0
+assert second.first("tools.item") == 0 and second.separators == "."
+
+bool caught = false
+try
+    assert compiled.captureName(99) == ""
+catch RangeError
+    caught = true
+end
+assert caught and compiled.test("users.42")
+
+if true then
+    auto nested = Pattern(options, "docs.{file}")
+    assert nested.test("docs.index")
+end
