@@ -187,6 +187,20 @@ $cases = @(
         ExpectedOutput = "native digest`n"
     },
     @{
+        Name = "chacha20_without_buffer"
+        Source = "test\cases\stdlib_crypto_chacha20_only.xl"
+        Required = @("XRT_MODULE_CRYPTO_CHACHA20", "XRT_MODULE_VALUE")
+        Forbidden = @("XRT_MODULE_BUFFER", "XRT_MODULE_CRYPTO_CHACHA20_POLY1305", "XRT_MODULE_TLS")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "cbytes_timing_safe_equal"
+        Source = "test\cases\stdlib_crypto_equal_trim.xl"
+        Required = @("XRT_MODULE_CRYPTO_CORE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_BUFFER", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "timing-safe equality`n"
+    },
+    @{
         Name = "digest_stream_text"
         Source = "test\cases\stdlib_crypto_stream_trim.xl"
         Required = @("XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_SHA512_256", "XRT_MODULE_CRYPTO_HMAC_SHA256")

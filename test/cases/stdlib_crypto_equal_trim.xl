@@ -1,0 +1,26 @@
+extern "xrtMalloc" @no_raise func allocate(c_size size) as point
+extern "xrtFree" @no_raise func drop(point data)
+extern "memset" @no_raise func fill(point data, c_int value, c_size size) as point
+
+func check()
+    point leftRaw = allocate(c_size(3))
+    point rightRaw = allocate(c_size(3))
+    point shortRaw = allocate(c_size(2))
+    assert leftRaw != null and rightRaw != null and shortRaw != null
+    fill(leftRaw, c_int(0), c_size(3))
+    fill(rightRaw, c_int(0), c_size(3))
+    fill(shortRaw, c_int(0), c_size(2))
+    cbytes left = cbytes.take(leftRaw, 3, drop)
+    cbytes right = cbytes.take(rightRaw, 3, drop)
+    cbytes shorter = cbytes.take(shortRaw, 2, drop)
+    left[0] = 97
+    right[0] = 97
+    shorter[0] = 97
+    assert crypto.timingSafeEqual(left, right)
+    assert not crypto.timingSafeEqual(left, shorter)
+    right[2] = 98
+    assert not crypto.timingSafeEqual(left, right)
+end
+
+check()
+writeln("timing-safe equality")

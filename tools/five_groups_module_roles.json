@@ -1507,6 +1507,7 @@
       "Reason": "公开长度、等长内容的原生比较和共享摘要枚举；内部擦除／清理不构成新的语言内存 API。",
       "SourceWitnesses": [
         "src/runtime/xl6_crypto_equal.c",
+        "src/runtime/xl6_crypto_equal_value.c",
         "src/runtime/xl6_crypto_rsa_public_internal.h",
         "src/runtime/xl6_crypto_abi.h",
         "src/ir/xl6_ir_crypto_contracts.inc"
@@ -1828,6 +1829,8 @@
       "Reason": "显式 raw 流密码，不是 AEAD；完整 key/nonce、字节前缀、无回绕 uint32 计数器，旧断链 HEX 包装已退出。",
       "SourceWitnesses": [
         "src/runtime/xl6_crypto_chacha20.c",
+        "src/runtime/xl6_crypto_chacha20_buffer.c",
+        "src/runtime/xl6_crypto_chacha20_core.c",
         "src/runtime/xl6_crypto_abi.h",
         "src/ir/xl6_ir_crypto_contracts.inc"
       ],

@@ -63,8 +63,9 @@ def main():
             plan=json.loads(run(name+'.plan',[binaries['stdlib53_pruning_plan'],case]))
             if name.endswith('_only'):
                 sources={Path(p).name for p in plan['Sources']}
-                assert 'xl6_crypto_chacha20.c' in sources
-                assert not any(p.startswith('xl6_crypto_') and p!='xl6_crypto_chacha20.c' for p in sources)
+                assert {p for p in sources if p.startswith('xl6_crypto_')} == {
+                    'xl6_crypto_chacha20.c', 'xl6_crypto_chacha20_core.c'
+                }
                 assert not any(p.startswith(('xl6_tls_','xl6_x509_','xl6_der_','xl6_pem_')) for p in sources)
         diagnostic=run('legacy-name-rejected',[driver,negative,'emit',out/'legacy'],expected_failure=True)
         assert 'public source compile failed:' in diagnostic and negative.name in diagnostic
