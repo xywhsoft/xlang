@@ -1,0 +1,233 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "baselineSourceCommit": "d6428f89a",
+  "status": "performance-pending",
+  "change": "Validate initializer uniqueness over the proven ordered prefix. Check declaration coverage with a forward cursor when every row remains ordered; use original checks for unordered input.",
+  "namedArtifact": {
+    "path": "F:/CodexTestData/xlang-lsp-0338-initializer-order-derive/result.json",
+    "sha256": "e3b8039d3b88d1e1517e5d42015fc1c54ba4819ac11e06175d0cfc8a957f9709",
+    "bytes": 302
+  },
+  "windows": {
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0339-initializer-order-win/build-result.json",
+      "sha256": "9e1e52f4371f9737db0317b32df178f95c02c3fff00751beb4ae43d7222c2730",
+      "bytes": 68077
+    },
+    "serverSha256": "2a2ffabc6e049bd027b5f35a1cffd35301c20ae151cc413a388114bfa6131a1b",
+    "native": {
+      "analysis_ir_topology_test": {
+        "assertions": 2230,
+        "log": {
+          "path": "F:/CodexTestData/xlang-lsp-0339-initializer-order-win/run-analysis_ir_topology_test.log",
+          "sha256": "2b3c4efef12116314371055c9187ed930bdeb46e515be282a3154ac1558e2aa1",
+          "bytes": 303
+        }
+      },
+      "analysis_ir_scan_test": {
+        "assertions": 12211,
+        "log": {
+          "path": "F:/CodexTestData/xlang-lsp-0339-initializer-order-win/run-analysis_ir_scan_test.log",
+          "sha256": "380a643e799843aac5a5a07bb916536173c8a685c6f221429fb5cdd21800a27e",
+          "bytes": 1103
+        }
+      }
+    },
+    "manifest": {
+      "path": "F:/CodexTestData/xlang-lsp-0343-initializer-order-pair/pair-input.json",
+      "sha256": "907b8ab33336acdf31875d3da52945c4b09dd011cdf8f2bcdaa6a305668bbb6a",
+      "bytes": 1303
+    },
+    "protocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0343-initializer-order-pair/paired-protocol/result.json",
+      "sha256": "50db937252d360c85e3bb44a557caed73ce0f550f23942929c448ae23170e8f6",
+      "bytes": 94919
+    },
+    "protocolGroups": 53,
+    "gui": {
+      "path": "F:/CodexTestData/xlang-lsp-0343-initializer-order-pair/native-gui/result.json",
+      "sha256": "0701535ca078b883d8b53959e7ba423e2ad5505f5df0f278c763fff40d3fcd9f",
+      "bytes": 321652
+    },
+    "guiChecks": 19
+  },
+  "linux": {
+    "build": {
+      "path": "/var/tmp/xlang-lsp-0339-initializer-order-linux/build-result.json",
+      "sha256": "7136abc3b0a282b71fcdf4ded6f27c7ab3868324c9c22b7bafe78d231a94712a",
+      "bytes": 57935
+    },
+    "serverSha256": "e9f753ff2bbd69c01cb5033eccd1f22e823940ecb26c12cf727be6c12f48f524",
+    "native": {
+      "analysis_ir_topology_test": {
+        "assertions": 2210,
+        "log": {
+          "path": "/var/tmp/xlang-lsp-0339-initializer-order-linux/run-analysis_ir_topology_test.log",
+          "sha256": "16cdfff1a5e43ccf8191b51b979d5bedb7d4bcba7d17f5ccf0345936c24ebc8c",
+          "bytes": 302
+        }
+      },
+      "analysis_ir_scan_test": {
+        "assertions": 12211,
+        "log": {
+          "path": "/var/tmp/xlang-lsp-0339-initializer-order-linux/run-analysis_ir_scan_test.log",
+          "sha256": "4db0afe9a5789771efc14277fcb67d12f120ed4847cae41eeea00971bc992e95",
+          "bytes": 1080
+        }
+      }
+    },
+    "protocol": {
+      "path": "/var/tmp/xlang-lsp-0339-initializer-order-linux/protocol/result.json",
+      "sha256": "f0ed8efd63c84b6d76c4dfc3f8620f8d2383243daf42ea68205f92f17b0b626b",
+      "bytes": 5604
+    },
+    "protocolGroups": 10,
+    "workspace": {
+      "path": "/var/tmp/xlang-lsp-0339-initializer-order-linux/workspace-current/large-workspace/result.json",
+      "sha256": "7b47b8b4967846617c58fcf29c65d92dd54a11e421366373e7ee3cefe3959783",
+      "bytes": 250699
+    },
+    "workspaceLines": 109256
+  },
+  "nativeTiming": {
+    "result": {
+      "path": "/var/tmp/xlang-lsp-0339-initializer-order-linux/stage-probe-v2/result.json",
+      "sha256": "8e5f8456499f160359aad83f8bc872ea7dc84b7d0e254827fc9d56b040715189",
+      "bytes": 80186
+    },
+    "processes": 16,
+    "largeInitializerCount": 9216,
+    "methodology": "ABBA, identical source and matched complete typed IR SHA-256, process CPU and monotonic wall time, native verifier only.",
+    "summary": {
+      "32": {
+        "verify": {
+          "baseline": {
+            "medianMs": 0.3997,
+            "cpuMedianMs": 0.401,
+            "queries": 1009.0,
+            "direct": 1009.0,
+            "samples": 32
+          },
+          "candidate": {
+            "medianMs": 0.3577,
+            "cpuMedianMs": 0.3605,
+            "queries": 1009.0,
+            "direct": 1009.0,
+            "samples": 32
+          }
+        },
+        "refresh": {
+          "baseline": {
+            "medianMs": 0.0239,
+            "cpuMedianMs": 0.025,
+            "queries": 0.0,
+            "direct": 0.0,
+            "samples": 32
+          },
+          "candidate": {
+            "medianMs": 0.0244,
+            "cpuMedianMs": 0.025,
+            "queries": 0.0,
+            "direct": 0.0,
+            "samples": 32
+          }
+        }
+      },
+      "192": {
+        "verify": {
+          "baseline": {
+            "medianMs": 148.0417,
+            "cpuMedianMs": 148.0465,
+            "queries": 48209.0,
+            "direct": 48209.0,
+            "samples": 32
+          },
+          "candidate": {
+            "medianMs": 25.0241,
+            "cpuMedianMs": 25.0285,
+            "queries": 48209.0,
+            "direct": 48209.0,
+            "samples": 32
+          }
+        },
+        "refresh": {
+          "baseline": {
+            "medianMs": 3.8411,
+            "cpuMedianMs": 3.8455,
+            "queries": 0.0,
+            "direct": 0.0,
+            "samples": 32
+          },
+          "candidate": {
+            "medianMs": 3.7138,
+            "cpuMedianMs": 3.7175,
+            "queries": 0.0,
+            "direct": 0.0,
+            "samples": 32
+          }
+        }
+      }
+    }
+  },
+  "stdioTiming": {
+    "result": {
+      "path": "/var/tmp/xlang-lsp-0339-initializer-order-linux/initializer-edits/result.json",
+      "sha256": "07f023a243017bd85babf473fec85addf8917124c4e926836f2dfa169c80f0dd",
+      "bytes": 21987
+    },
+    "processes": 8,
+    "requests": 112,
+    "methodology": "Four alternating pairs; same xlang source, edited initializer table, diagnostic and repair; regular repository runtime.",
+    "summary": {
+      "cold": {
+        "baseline": {
+          "samples": 4,
+          "wallMedianMs": 841.4783,
+          "serverMedianMs": 834.0,
+          "minimumReused": 0
+        },
+        "candidate": {
+          "samples": 4,
+          "wallMedianMs": 813.1315,
+          "serverMedianMs": 802.5,
+          "minimumReused": 0
+        }
+      },
+      "hot": {
+        "baseline": {
+          "samples": 36,
+          "wallMedianMs": 248.237,
+          "serverMedianMs": 244.0,
+          "minimumReused": 190
+        },
+        "candidate": {
+          "samples": 36,
+          "wallMedianMs": 137.4743,
+          "serverMedianMs": 132.5,
+          "minimumReused": 190
+        }
+      },
+      "cache": {
+        "baseline": {
+          "samples": 4,
+          "wallMedianMs": 0.849,
+          "serverMedianMs": 0.0,
+          "minimumReused": 0
+        },
+        "candidate": {
+          "samples": 4,
+          "wallMedianMs": 0.8491,
+          "serverMedianMs": 0.0,
+          "minimumReused": 0
+        }
+      }
+    }
+  },
+  "windowsReleaseAcceptance": {
+    "status": "pending",
+    "availableCommitGiB": 1.57,
+    "workspaceInitialGiB": 3,
+    "formalTimingInitialGiB": 5
+  }
+}

@@ -107,6 +107,7 @@ def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
     parameter_overlay=None
     classifier_overlay=None
     topology_overlay=None
+    initializer_order=None
     if phases:
         from native_ir_parameter_overlay import derive as parameters
         source,parameter_overlay=parameters(source,frontend,hashlib.sha256(selected.read_bytes()).hexdigest(),audited[str(frontend/'src/ir/xl6_ir.h')])
@@ -119,6 +120,11 @@ def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
         from native_ir_topology_overlay import derive as topology
         source,topology_overlay=topology(source,frontend,hashlib.sha256(selected.read_bytes()).hexdigest(),audited[str(frontend/'src/ir/xl6_ir.h')])
         dependency=Path(__file__).with_name('native_ir_topology_overlay.py')
+        audited[str(dependency)]=hashlib.sha256(dependency.read_bytes()).hexdigest()
+        from native_initializer_overlay import derive_ordered_verification
+        source,initializer_order=derive_ordered_verification(
+            source,frontend,hashlib.sha256(selected.read_bytes()).hexdigest(),audited[str(frontend/'src/ir/xl6_ir.h')])
+        dependency=Path(__file__).with_name('native_initializer_overlay.py')
         audited[str(dependency)]=hashlib.sha256(dependency.read_bytes()).hexdigest()
     from native_ir_exit_profile import qualify as qualify_exits
     exit_production=qualify_exits(frontend) if phases else dict(enabled=False,reason='Unaudited production phase target')
@@ -178,6 +184,7 @@ def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
         parameterMasks=parameter_overlay,
         classifierAdmission=classifier_overlay,
         topologyObserver=topology_overlay,
+        initializerOrder=initializer_order,
         buildCandidates=build_candidates,
         auditedScanSeams=seams if phases else 0,
         originalAncestorContainmentPreserved=phases,

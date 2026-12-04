@@ -230,6 +230,30 @@ static int malformedTreeCases(void)
 }
 
 #if defined(XLS_NATIVE_IR_BUILD_CANDIDATES) && defined(XLS_NATIVE_IR_CLASSIFIER_PREFIXES)
+#ifdef XLS_NATIVE_IR_ORDERED_INITIALIZERS
+static int initializerOrder(XL6_IrModule* module)
+{
+    size_t count=module->valueInitializerCount;
+    XL6_IrValueInitializer* rows=module->valueInitializers;
+    CHECK(count>=100);
+    for(size_t i=1;i<count;++i)CHECK(rows[i-1].declaration<rows[i].declaration);
+    CHECK(verifyPair(module,1,1,0,1));
+
+    XL6_IrValueInitializer first=rows[0],last=rows[count-1];
+    rows[0]=last;rows[count-1]=first;
+    CHECK(verifyPair(module,1,1,0,1));
+    rows[count-1]=rows[1];
+    CHECK(verifyPair(module,0,1,0,1));
+    rows[0]=first;rows[count-1]=last;
+
+    --module->valueInitializerCount;
+    CHECK(verifyPair(module,0,1,0,1));
+    ++module->valueInitializerCount;
+    CHECK(verifyPair(module,1,1,0,1));
+    return 1;
+}
+#endif
+
 static int loopBuildCandidates(void)
 {
     xstrbuf source={0};
@@ -268,6 +292,9 @@ static int loopBuildCandidates(void)
     CHECK(xl6IrRefreshLoopAbis(&normal));
     CHECK(root->loopResourceType==XL6_IR_TYPE_INVALID && !root->loopProtocolNextTarget);
     CHECK(xl6IrVerifyModule(&normal,&parsed.diags) && !parsed.diags.count);
+#ifdef XLS_NATIVE_IR_ORDERED_INITIALIZERS
+    CHECK(initializerOrder(&normal));
+#endif
     xl6IrModuleFree(&normal);xl6IrModuleFree(&reference);xl6IrModuleFree(&fallback);
     xl6ParseResultFree(&parsed);xrtStrBufFree(&source);return 1;
 }
