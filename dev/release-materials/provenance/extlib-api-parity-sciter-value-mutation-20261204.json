@@ -1,0 +1,263 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "package": "sciter",
+  "version": "2.2.0",
+  "status": "candidate",
+  "sourceRevision": "115cc38053378a5963ae3f62f5fde436792f5607",
+  "checkerRevision": "115cc38053378a5963ae3f62f5fde436792f5607",
+  "sourceSha256": {
+    "lib/bindings/sciter/README.md": "18862c765518082fd18f94cf279e4a92482f3facbc67e52855534737a91c9651",
+    "lib/bindings/sciter/examples/values.xl": "cfdf35d0377b67fc116b5d7a81131ecbaffc52135913399c4295fcfc54dc61e0",
+    "lib/bindings/sciter/test/values.xl": "0457a3b3a689864ac27ab7ab6f22e5f8a6e1f208a76da6f9945514cc9a15b30d",
+    "lib/bindings/sciter/examples/value_mutation.xl": "b61e87438723e040e5adc67aeee39f8cfb9d8da6c40cfa1f5d81cc374e156f2b",
+    "lib/bindings/sciter/test/value_mutation.xl": "4ae192554d6136412e539caa0f2fa0b6ad20a4509bdc751c601da12bff9fb73c",
+    "lib/bindings/sciter/test/window_unwind.xl": "01bf03187ca57a2fcb319745e3e03a902db718a4bfeed1440ba71ea2d1cfa9eb",
+    "lib/bindings/sciter/include/sciter_binding_abi.h": "db7aaa2c735c91485b75edc67254b4c2dbbd69d6e461e42e50fa593c580af846",
+    "lib/bindings/sciter/native/sciter_adapter.h": "d7b84530e4aa4015daf0516248093a9e9a5fb5ea35a05b15a94cf2683d0c8c3c",
+    "lib/bindings/sciter/native/sciter_binding.cpp": "0f1fd0ca1924d34e02b26308f7bdbfed9a14de8b778ddb9c0578e143789d6ef0",
+    "lib/bindings/sciter/native/sciter_engine.inc": "c16d5c4956d52dfb95404070d6eb0e0e8883cf8a9e3f0f2cfa08493f16715761",
+    "lib/bindings/sciter/native/sciter_value.inc": "93b19c0d3663367a7e3b753d2f3d381ee0f3bb1d22db3a736e7bc7b039faac0b",
+    "lib/bindings/sciter/src/sciter.xl": "5b3dbc780d270c7df50836c33b4b63be4f5d881b2ea4eacee0e2a7478a67c781",
+    "tools/check_native_extlib.py": "4b1039ce9a09f528dfe910477f0c6189fb4b91fca606fee67c2b339ba2c8db8b",
+    "tools/stage_service_extlib.py": "81cb3de0d6303f4ee8745ba6d4fae891943c58eaee2357a30d1685ff1dfae59f"
+  },
+  "upstreamPinRecord": {
+    "path": "dev/release-materials/provenance/desktop-extlibs-upstream-20261203.json",
+    "sha256": "ee5a68aa7b1e2354d0baf1900adc9f547341a8482c669d611b14b12a549c5ed7"
+  },
+  "upstream": {
+    "classic": {
+      "url": "https://codeload.github.com/c-smile/sciter-sdk/tar.gz/f33df075d9eb2f8d252cb88f1b2c8096e56197ed",
+      "sha256": "cab559ed9679b6be3611ce9eef1d7f84085ea4a659c578937d05fbcfa0673a15",
+      "apiVersion": 9,
+      "commit": "f33df075d9eb2f8d252cb88f1b2c8096e56197ed"
+    },
+    "standard": {
+      "url": "https://gitlab.com/sciter-engine/sciter-js-sdk/-/archive/6.0.5.7/sciter-js-sdk-6.0.5.7.tar.gz",
+      "sha256": "a0a21053c8638052b9476df616a89145911110102fd2080e9b87a3f602df7dc3",
+      "apiVersion": 10,
+      "tag": "6.0.5.7",
+      "commit": "edba60f0cb3ef80ef20d865873e102b042a046ec"
+    }
+  },
+  "sdkHeadersSha256": {
+    "legacy/sciter-x-api.h": "0002a6bec4aaa74bff1923a9457686e8ca147094e17da3d3150af2dc64a82052",
+    "legacy/value.h": "9a655f2148bca23af900e8a66633dbfc8990e96544912e54227b2678b4106002",
+    "standard/sciter-x-api.h": "e28cf304b2ec4020b343866c0f9ac4d3339c3d5ddb02c319cfcef1d6dccb2e11",
+    "standard/value.h": "3f81dbc5988e570db1d3e52ece793b8c71543920c4aef4252925b173c3e8fc32"
+  },
+  "upstreamFunctionsInScope": [
+    "SciterSetCallback",
+    "ValueClear",
+    "ValueCopy",
+    "ValueCompare",
+    "ValueStringDataSet",
+    "ValueIntDataSet",
+    "ValueInt64DataSet",
+    "ValueFloatDataSet",
+    "ValueNthElementValueSet",
+    "ValueGetValueOfKey",
+    "ValueSetValueToKey",
+    "ValueToString",
+    "ValueFromString",
+    "ValueIsNativeFunctor"
+  ],
+  "tested": [
+    "Classic TIScript and standard JavaScript use their corresponding engine ABI and checked-in examples.",
+    "Scalar setters, native date flags, signed 64-bit classic currency and standard BigInt, Unicode with embedded NUL, and native functor detection for an ordinary value.",
+    "Reset, SDK cloning and comparison, indexed mutation, keyed mutation and lookup, missing-key undefined value, and JSON parse and output.",
+    "Different engine ABIs and different owner windows, and the exact native parse remainder on both versions.",
+    "Windows classic shutdown regression reproduced with the 2.1.0 candidate. Keeping the callback installed until teardown fixes the crash. The uncaught-error test requires exit status 1 and its exact diagnostic marker in both execution modes.",
+    "Standalone AOT runs in a temporary deployment with the native bridge and both copied engine resources and without XLANG_PACKAGE_PATH."
+  ],
+  "pending": [
+    "ValueInvoke, ValueEnumElements, ValueNativeFunctorSet, other callback lifetimes and isolated cross-window value transfer.",
+    "Full window, DOM, request, graphics and engine-specific table coverage.",
+    "macOS, non-x64 targets and native allocation fault injection."
+  ],
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/sciter-value-mutation/windows-qualified/standalone-receipt.json",
+        "sha256": "cefef6e1ec86df297686fbd62448f8ef3a15c25d97056924a99d4879136532c7"
+      },
+      "runtimeSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "manifestSha256": "ec83910ef3588b262b1a08688d7d5af70de5eff8620fda6125ee9b2c4f9ff2b2",
+      "nativeSha256": {
+        "xlang_sciter.dll": "47bddc6dc1830fadf1b1302153fe605b7aefbfc3e221180b90a9224141a983a8"
+      },
+      "resourceSha256": {
+        "resources/sciter-legacy.engine": "4d97528e157c55ef1fabe9e37a9697116ab66660d7da6163f90a3a7abf80dd56",
+        "resources/sciter-standard.engine": "c4f602ac049c99dc7f11df4a78219f32e260861499c465c4065dce9e930ea72a"
+      },
+      "preservedNativeExports": [
+        "xl_sciter_close",
+        "xl_sciter_eval_integer",
+        "xl_sciter_eval_value",
+        "xl_sciter_free",
+        "xl_sciter_html",
+        "xl_sciter_new_value",
+        "xl_sciter_open",
+        "xl_sciter_run",
+        "xl_sciter_show",
+        "xl_sciter_value_bytes",
+        "xl_sciter_value_close",
+        "xl_sciter_value_count",
+        "xl_sciter_value_float",
+        "xl_sciter_value_int",
+        "xl_sciter_value_int64",
+        "xl_sciter_value_isolate",
+        "xl_sciter_value_item",
+        "xl_sciter_value_key",
+        "xl_sciter_value_set_bytes",
+        "xl_sciter_value_text",
+        "xl_sciter_value_type"
+      ],
+      "nativeExportCount": 34,
+      "cases": [
+        {
+          "case": "examples/window.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/values.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/values.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/value_mutation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/value_mutation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/window_unwind.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "candidateRoot": "D:/GIT/xlang-qualification/sciter-value-mutation/windows-qualified/extlibs"
+    },
+    "linux_x64": {
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/sciter-value-mutation/linux-qualified/standalone-receipt.json",
+        "sha256": "52b9dad5bc02a5edfc3bea3a52d162e6ae20be75c1b25d4c91664026317fcd70"
+      },
+      "runtimeSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "manifestSha256": "dcd1e9d6c257af29006ce9b65d0555e79e285f372155b421747015f474048260",
+      "nativeSha256": {
+        "libxlang_sciter.so": "7e382709bd434ed979781f136319c506f95d551cb56fb57ff2c42953fb23b8d4"
+      },
+      "resourceSha256": {
+        "resources/sciter-legacy.engine": "a1682fbf55e004f1862d6ace31b5220121d20906bdbf308d0a9237b451e4db86",
+        "resources/sciter-standard.engine": "77925093ffd9629897e8467626b209d6f5088648a156810afae9f8678eb08d3a"
+      },
+      "preservedNativeExports": [
+        "xl_sciter_close",
+        "xl_sciter_eval_integer",
+        "xl_sciter_eval_value",
+        "xl_sciter_free",
+        "xl_sciter_html",
+        "xl_sciter_new_value",
+        "xl_sciter_open",
+        "xl_sciter_run",
+        "xl_sciter_show",
+        "xl_sciter_value_bytes",
+        "xl_sciter_value_close",
+        "xl_sciter_value_count",
+        "xl_sciter_value_float",
+        "xl_sciter_value_int",
+        "xl_sciter_value_int64",
+        "xl_sciter_value_isolate",
+        "xl_sciter_value_item",
+        "xl_sciter_value_key",
+        "xl_sciter_value_set_bytes",
+        "xl_sciter_value_text",
+        "xl_sciter_value_type"
+      ],
+      "nativeExportCount": 34,
+      "cases": [
+        {
+          "case": "examples/window.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/values.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/values.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/value_mutation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/value_mutation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/window_unwind.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "candidateRoot": "/var/tmp/xlang-sciter-value-mutation-qualified/extlibs",
+      "originalReceipt": "/var/tmp/xlang-sciter-value-mutation-qualified/standalone-receipt.json",
+      "displayServer": "Xvfb"
+    }
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}
