@@ -1,0 +1,209 @@
+diff --git a/extlibs/json5/docs/site.html b/extlibs/json5/docs/site.html
+--- a/extlibs/json5/docs/site.html
++++ b/extlibs/json5/docs/site.html
+@@ -31,0 +32 @@
++    <p>词法器内存不足时保留底层原始错误，不再分配新对象来重写诊断。C 调用者可在失败返回后用 <code>xrtGetError()</code> 区分内存不足和无效输入。</p>
+diff --git a/extlibs/json5/json5_native.c b/extlibs/json5/json5_native.c
+--- a/extlibs/json5/json5_native.c
++++ b/extlibs/json5/json5_native.c
+@@ -42,0 +43,5 @@ static void xjson5_parse_error(const pdjson_stream* parser) {
++    bool memory = pdjson_get_error_subtype(parser) == PDJSON_ERROR_MEMORY;
++    const xerror* cause = memory ? xrtGetError() : NULL;
++    /* 分配器已报告内存错误时，保留原错误，不为诊断再次分配。 */
++    if (cause && xrtErrorKind(cause) == XERR_MEMORY) return;
++
+@@ -49,2 +54 @@ static void xjson5_parse_error(const pdjson_stream* parser) {
+-    xrtSetErrorInfo(pdjson_get_error_subtype(parser) == PDJSON_ERROR_MEMORY ?
+-        XERR_MEMORY : XERR_VALUE, XJSON5_DOMAIN, 0, message);
++    xrtSetErrorInfo(memory ? XERR_MEMORY : XERR_VALUE, XJSON5_DOMAIN, 0, message);
+diff --git a/extlibs/json5/README.md b/extlibs/json5/README.md
+--- a/extlibs/json5/README.md
++++ b/extlibs/json5/README.md
+@@ -3 +3 @@
+-## 当前验收状态（2026-12-03）
++## 当前验收状态（2026-12-04）
+@@ -12,0 +13,9 @@ Windows JIT 和独立 EXE 均已复现。详见
++词法器分配失败时保留 XRT 原始内存错误，不再分配新对象来重写诊断。
++只有分配器未提供内存错误时，才补上 JSON5 的行列诊断。
++`valid` 对无效输入返回 false，内存不足不算语法无效，XLang 仍抛
++`MemoryError`；C 在失败返回后通过 `xrtGetError()` 区分原因。
++`test/test_allocator_cause.c` 覆盖四个入口、长字符串缓冲区及嵌套栈扩容，
++检查原始错误身份、失败后无额外分配和释放后的活动内存平衡。
++
++## 键名缓冲区（2026-12-03）
++
+diff --git a/extlibs/json5/test/check.ps1 b/extlibs/json5/test/check.ps1
+--- a/extlibs/json5/test/check.ps1
++++ b/extlibs/json5/test/check.ps1
+@@ -72,6 +72,8 @@ try {
+-    # 该用例直接包含解析器和桥接，只链接同一份 XRT 实现。
+-    $unicode = Join-Path $work 'unicode.exe'
+-    $null = Run 'C Unicode compile' $gcc ($flags + @('release/win_x64/extlibs/json5/test/test_unicode_escapes.c',
+-        $runtime) + $links + @('-o',$unicode))
+-    $null = Run 'C Unicode' $unicode @()
+-    $null = Run 'TCC Unicode' $xl @('run','release/win_x64/extlibs/json5/test/test_unicode_escapes.c')
++    # 这些用例直接包含解析器和桥接，只链接同一份 XRT 实现。
++    foreach ($name in @('unicode_escapes', 'allocator_cause')) {
++        $source = "release/win_x64/extlibs/json5/test/test_$name.c"
++        $target = Join-Path $work "$name.exe"
++        $null = Run "C $name compile" $gcc ($flags + @($source,$runtime) + $links + @('-o',$target))
++        $null = Run "C $name" $target @()
++        $null = Run "TCC $name" $xl @('run',$source)
++    }
+@@ -95 +97 @@ try {
+-        foreach ($source in @('test/test_unicode_escapes.c','test/unicode_escapes.xl',
++        foreach ($source in @('test/test_unicode_escapes.c','test/test_allocator_cause.c','test/unicode_escapes.xl',
+diff --git a/extlibs/json5/test/check.sh b/extlibs/json5/test/check.sh
+--- a/extlibs/json5/test/check.sh
++++ b/extlibs/json5/test/check.sh
+@@ -54,5 +54,5 @@ done
+-timeout 120s "$cc" "${flags[@]}" "$pkg/test/test_unicode_escapes.c" "$work/xrt_runtime.o" \
+-    -lm -ldl -o "$work/unicode"
+-timeout 90s "$work/unicode"
+-timeout 90s release/linux_x64/xl run "$pkg/test/test_unicode_escapes.c"
+-timeout 90s release/linux_x64/xl run "$pkg/test/unicode_escapes.xl"
++for name in unicode_escapes allocator_cause; do
++    timeout 120s "$cc" "${flags[@]}" "$pkg/test/test_$name.c" "$work/xrt_runtime.o" \
++        -lm -ldl -o "$work/$name"
++    timeout 90s "$work/$name"
++done
+@@ -65 +65 @@ done
+-for source in test/test_unicode_escapes.c test/unicode_escapes.xl \
++for source in test/test_unicode_escapes.c test/test_allocator_cause.c test/unicode_escapes.xl \
+diff --git a/extlibs/json5/test/test_allocator_cause.c b/extlibs/json5/test/test_allocator_cause.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/json5/test/test_allocator_cause.c
+@@ -0,0 +1,132 @@
++/* 只替换词法器使用的分配器，保留真实的 XRT 错误槽和释放路径。 */
++#define XRT_MODULE_BUFFER
++#define XRT_MODULE_MEMORY_DEBUG
++#define XRT_MODULE_NUMBER_FLOAT
++#define XRT_MODULE_NUMBER_INTEGER
++#define XRT_MODULE_STRING
++#define XRT_MODULE_UNICODE
++#define XRT_MODULE_VALUE_CONTAINER
++#include "xrt.h"
++
++static size_t calls, fail_at;
++static bool failed, armed;
++static unsigned alloc_faults, realloc_faults;
++static xerror* cause;
++
++static bool inject(bool growing)
++{
++    if (calls++ != fail_at) return false;
++    failed = true;
++    if (growing) ++realloc_faults;
++    else ++alloc_faults;
++    if (cause != NULL) {
++        xrtSetError(cause);
++        armed = xrtMemDebugFailAfter(0);
++    }
++    return true;
++}
++
++static void* fault_malloc(size_t size) { return inject(false) ? NULL : xrtMalloc(size); }
++static void* fault_realloc(void* ptr, size_t size) { return inject(true) ? NULL : xrtRealloc(ptr, size); }
++#undef xrtMalloc
++#undef xrtRealloc
++#define xrtMalloc fault_malloc
++#define xrtRealloc fault_realloc
++#include "../json5_native.c"
++#undef xrtMalloc
++#undef xrtRealloc
++#include "../vendor/pdjson5.c"
++
++#define CHECK(condition) do { if (!(condition)) { \
++    fprintf(stderr, "JSON5 allocator fault %zu, line %d: %s\n", fail_at, __LINE__, #condition); \
++    return 1; \
++} } while (0)
++
++static int sweep(const char* doc, const char* expected, unsigned entry)
++{
++    for (fail_at = 0; fail_at < 32; ++fail_at) {
++        xmemdebugsnapshot before, after;
++        xvalue* value = NULL;
++        str text = NULL;
++        bool valid = false, extra;
++        size_t size = strlen(doc);
++
++        xrtMemDebugSnapshot(&before);
++        cause = xrtErrorCreate(XERR_MEMORY, "test.json5.allocator", 73, "original allocator failure");
++        CHECK(cause && xrtErrorCode(cause) == 73);
++        calls = 0;
++        failed = armed = false;
++        if (entry == 0) value = xjson5_parse_len(doc, size);
++        if (entry == 1) valid = xjson5_valid_len(doc, size);
++        if (entry == 2) value = xjson5_get_value_len(doc, size, "v");
++        if (entry == 3) text = xjson5_get_text_len(doc, size, "v");
++        extra = xrtMemDebugFailTriggered();
++        xrtMemDebugFailClear();
++        if (failed) {
++            bool original = xrtGetError() == cause;
++            bool result = entry == 1 ? !valid : entry == 3 ? text == NULL : value == xrtValueNull();
++            if (!original || extra || !armed || !result) {
++                fprintf(stderr, "JSON5 entry %u fault %zu: original=%d extra-allocation=%d armed=%d failed-result=%d\n",
++                    entry, fail_at, original, extra, armed, result);
++            }
++            xrtClearError();
++            xrtErrorFree(cause);
++            cause = NULL;
++            xrtValueRelease(value);
++            xrtFree(text);
++            CHECK(original && !extra && armed && result);
++        } else {
++            xstrview view;
++            const xvalue* selected = entry == 0 ? xrtValueObjectGet(value, (xstrview){"v", 1}) : value;
++            CHECK(!xrtGetError());
++            CHECK(entry == 1 ? valid : entry == 3 ? text && strcmp(text, expected) == 0 :
++                xrtValueGetString(selected, &view) && view.Size == strlen(expected) &&
++                memcmp(view.Data, expected, view.Size) == 0);
++            xrtErrorFree(cause);
++            cause = NULL;
++            xrtValueRelease(value);
++            xrtFree(text);
++        }
++        xrtMemDebugSnapshot(&after);
++        CHECK(before.LiveCount == after.LiveCount && before.LiveBytes == after.LiveBytes);
++        if (!failed) { CHECK(fail_at > 0); return 0; }
++    }
++    CHECK(false);
++}
++
++int main(void)
++{
++    char long_value[8193], large[8208];
++    char deep[100];
++    static const char simple[] = "{v:'ok'}";
++    unsigned entry;
++
++    CHECK(xrtMemDebugEnabled() || xrtMemDebugEnable(true));
++    memset(long_value, 'x', sizeof(long_value) - 1);
++    long_value[sizeof(long_value) - 1] = '\0';
++    CHECK(snprintf(large, sizeof(large), "{v:'%s'}", long_value) > 0);
++    memcpy(deep, "{nest:", 6);
++    memset(deep + 6, '[', 40);
++    deep[46] = '0';
++    memset(deep + 47, ']', 40);
++    memcpy(deep + 87, ",v:'ok'}", sizeof(",v:'ok'}"));
++    for (entry = 0; entry < 4; ++entry) {
++        CHECK(sweep(simple, "ok", entry) == 0);
++        CHECK(sweep(large, long_value, entry) == 0);
++        CHECK(sweep(deep, "ok", entry) == 0);
++    }
++    CHECK(alloc_faults > 0 && realloc_faults > 0);
++    printf("JSON5 allocator causes: %u malloc, %u realloc faults, PASS\n", alloc_faults, realloc_faults);
++
++    /* 没有底层错误对象时，词法器自身的行列信息仍应保留。 */
++    fail_at = calls = 0;
++    xvalue* value = xjson5_parse_len(simple, sizeof(simple) - 1);
++    const xerror* error = xrtGetError();
++    CHECK(value == xrtValueNull() && error && xrtErrorKind(error) == XERR_MEMORY);
++    CHECK(strcmp(xrtErrorDomain(error), XJSON5_DOMAIN) == 0);
++    CHECK(strstr(xrtErrorMessage(error), "JSON5 line 1, column ") != NULL);
++    CHECK(strstr(xrtErrorMessage(error), "out of memory") != NULL);
++    xrtValueRelease(value);
++    xrtClearError();
++    return 0;
++}

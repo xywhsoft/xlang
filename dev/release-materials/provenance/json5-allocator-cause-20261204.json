@@ -1,0 +1,106 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "json5",
+  "status": "M",
+  "blocker": "M10",
+  "allocatorCause": {
+    "mallocFaults": 12,
+    "reallocFaults": 44,
+    "publicEntryPoints": 4,
+    "noCauseFallbackChecked": true,
+    "preservesErrorIdentity": true,
+    "furtherXrtAllocationAttempts": 0,
+    "liveCountsBalanced": true,
+    "redBaseline": {
+      "path": "F:/xlang-validation/json5-allocator-cause-20261204/baseline.log",
+      "bytes": 219,
+      "sha256": "cc78ceeb70c73e87d61629b383b6b579844d8da5bfbe6b40751569af2e0fb41c"
+    }
+  },
+  "windows": {
+    "installed": true,
+    "passed": 60,
+    "failed": 1,
+    "ordinaryAot": 13,
+    "numericJitExit": 1,
+    "numericAotExit": 1,
+    "report": {
+      "path": "F:\\xlang-validation\\json5-allocator-cause-20261204\\windows\\build\\test\\json5_guard_26586170e0a347f0b63d3c565c35df68.report.json",
+      "bytes": 80270,
+      "sha256": "b500b54f70c7b9b9e07fba9478279fe92fb499243268c861b18b4742124e1b77"
+    },
+    "numericAot": {
+      "path": "F:/xlang-validation/json5-allocator-cause-20261204/windows.consumer.run.json",
+      "bytes": 181,
+      "sha256": "5050f5fa69292599dd7a05580923b616ecc70478ad6c209d36dbf7e763cd590f"
+    },
+    "installedChecks": {
+      "path": "F:/xlang-validation/json5-allocator-cause-20261204/windows.installed.json",
+      "bytes": 686,
+      "sha256": "76a43bf366259f8c2858d2dfb71b3422a6d4e65cb58c37af57f31fbc2e68be3f"
+    }
+  },
+  "linux": {
+    "installed": false,
+    "nativeFilesystem": true,
+    "asanUbsan": true,
+    "ordinaryAot": 13,
+    "numericJitExit": 1,
+    "numericAotExit": 1,
+    "report": {
+      "path": "F:/xlang-validation/json5-allocator-cause-20261204/linux.gate.log",
+      "bytes": 19833,
+      "sha256": "d3599d6313eb8f2ba1738e351611e164c2b59a117d1c688c134bfdea12b38c79"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/json5-allocator-cause-20261204/linux.inputs.sha256",
+      "bytes": 5272,
+      "sha256": "83f4861f9bcf5c786a4711e002d6d9308c10ef7a7c2698cbe945728a4286d831"
+    },
+    "inputChecks": {
+      "path": "F:/xlang-validation/json5-allocator-cause-20261204/linux.inputs.checked.txt",
+      "bytes": 2420,
+      "sha256": "a7702ef13d6feff87748c7e5bffdb4232ddaa7960b9b610d9e8a0a05255cc141"
+    },
+    "numericAot": {
+      "path": "F:/xlang-validation/json5-allocator-cause-20261204/linux.consumer.stderr",
+      "bytes": 82,
+      "sha256": "de2eb5b45f4faa60f39cfbe2804b6d0a57451d455767d1184ae75eefa81c15eb"
+    }
+  },
+  "optionalExternalCorpusRun": false,
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "mainlineModified": false,
+  "offlineSite": {
+    "path": "F:/xlang-validation/json5-allocator-cause-20261204/site-e66d5193/extlibs/json5.html",
+    "bytes": 6063,
+    "sha256": "93bc5b09ff25f4743da1eb60e2df4cb8b16e64a5597bc7fba7388f1ab49cc409"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/json5-allocator-cause-20261204/baseline-tree.sha256",
+      "bytes": 3048,
+      "sha256": "ccdebb295141cef03d994f6cd370629e200f6f45d9eaa170849ad940be3edb34"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/json5-allocator-cause-20261204/candidate-tree.sha256",
+      "bytes": 3142,
+      "sha256": "cecaf22ff9ff93be31f906938cc4450bda423b1afdada2279c298261267b182e"
+    },
+    "patch": {
+      "path": "dev\\extlibs\\json5\\allocator-cause-20261204\\package.patch",
+      "bytes": 9551,
+      "sha256": "1d62a6d726d9178455fd18aabe93186f15b140f38bc10c2a8ccbdcd7b7975c63"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/json5-allocator-cause-20261204/json5-allocator-cause-source-e66d5193.zip",
+      "bytes": 82485,
+      "sha256": "0eb126f1384deff291ba44eba1e1e8738a49be799f43724b6090dcfaae0281d7"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}
