@@ -1,0 +1,42 @@
+#ifndef XL6_XMQTT_NATIVE_HOST_H
+#define XL6_XMQTT_NATIVE_HOST_H
+
+#include "xlang_xmqtt.h"
+#include "xmqtt_host_header_sha.h"
+#include <__xl_runtime/xl6_host_xrt.h>
+
+typedef XL6_HostXrtFunctionV1 (*XL6XmqttNativeResolve)(const char* name);
+
+typedef struct XL6XmqttNativeContract {
+    uint32 size, revision, target;
+    uint32 bytesViewSize, bytesLengthOffset, journalConfigSize;
+    uint32 workerConfigSize, workerInfoSize, resultSize, resultDataOffset, resultCauseOffset;
+    const char* headerSha256;
+} XL6XmqttNativeContract;
+
+#if defined(_WIN64) && defined(__x86_64__)
+#define XL6_XMQTT_NATIVE_TARGET 1u
+#elif defined(__linux__) && defined(__x86_64__)
+#define XL6_XMQTT_NATIVE_TARGET 2u
+#else
+#error "The xmqtt native provider requires a qualified target"
+#endif
+
+#define XL6_XMQTT_NATIVE_CONTRACT {sizeof(XL6XmqttNativeContract), 1u, XL6_XMQTT_NATIVE_TARGET, \
+    sizeof(xbytesview), offsetof(xbytesview, Size), sizeof(xmqttjournalconfig), \
+    sizeof(xmqttjournalworkerconfig), sizeof(xmqttjournalworkerinfo), sizeof(xmqttcommitresult), \
+    offsetof(xmqttcommitresult, Data), offsetof(xmqttcommitresult, Cause), XMQTT_HOST_HEADER_SHA256}
+
+enum {
+    XL6_XMQTT_HOST_OK = 0,
+    XL6_XMQTT_HOST_CONTRACT = -1,
+    XL6_XMQTT_HOST_SYMBOL = -2,
+    XL6_XMQTT_HOST_RUNTIME = -3,
+    XL6_XMQTT_HOST_BUSY = -4
+};
+
+int xl6XmqttNativeBindV1(const XL6XmqttNativeContract* contract, XL6XmqttNativeResolve resolve,
+    const char** missing);
+int xl6XmqttRuntimeBindV1(void);
+
+#endif

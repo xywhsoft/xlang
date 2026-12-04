@@ -1,0 +1,60 @@
+#include "xmqtt_native_host.h"
+#include <string.h>
+
+#define XMQTT_HOST_SLOT(name) static __typeof__(&name) host_##name;
+#include "xmqtt_host_slots.inc"
+#undef XMQTT_HOST_SLOT
+
+static const char* const required[] = {
+#define XMQTT_HOST_SLOT(name) #name,
+#include "xmqtt_host_slots.inc"
+#undef XMQTT_HOST_SLOT
+};
+
+static int binding;
+static bool bound;
+
+int xl6XmqttNativeBindV1(const XL6XmqttNativeContract* contract, XL6XmqttNativeResolve resolve,
+    const char** missing)
+{
+    static const XL6XmqttNativeContract expected = XL6_XMQTT_NATIVE_CONTRACT;
+    if (missing) *missing = NULL;
+    if (!contract || !resolve || contract->size != expected.size ||
+        contract->revision != expected.revision || contract->target != expected.target ||
+        contract->bytesViewSize != expected.bytesViewSize || contract->bytesLengthOffset != expected.bytesLengthOffset ||
+        contract->journalConfigSize != expected.journalConfigSize || contract->workerConfigSize != expected.workerConfigSize ||
+        contract->workerInfoSize != expected.workerInfoSize || contract->resultSize != expected.resultSize ||
+        contract->resultDataOffset != expected.resultDataOffset || contract->resultCauseOffset != expected.resultCauseOffset ||
+        !contract->headerSha256 || strcmp(contract->headerSha256, expected.headerSha256)) return XL6_XMQTT_HOST_CONTRACT;
+
+    if (__atomic_exchange_n(&binding, 1, __ATOMIC_ACQUIRE)) return XL6_XMQTT_HOST_BUSY;
+    XL6_HostXrtFunctionV1 addresses[sizeof(required) / sizeof(*required)];
+    int status = XL6_XMQTT_HOST_OK;
+    for (size_t i = 0; i < sizeof(required) / sizeof(*required); ++i) {
+        addresses[i] = resolve(required[i]);
+        if (!addresses[i]) {
+            if (missing) *missing = required[i];
+            status = XL6_XMQTT_HOST_SYMBOL;
+            goto done;
+        }
+    }
+
+    size_t i = 0;
+    if (bound) {
+#define XMQTT_HOST_SLOT(name) \
+        if ((XL6_HostXrtFunctionV1)host_##name != addresses[i++]) { status = XL6_XMQTT_HOST_RUNTIME; goto done; }
+#include "xmqtt_host_slots.inc"
+#undef XMQTT_HOST_SLOT
+    } else {
+#define XMQTT_HOST_SLOT(name) host_##name = (__typeof__(host_##name))addresses[i++];
+#include "xmqtt_host_slots.inc"
+#undef XMQTT_HOST_SLOT
+        bound = true;
+    }
+done:
+    __atomic_store_n(&binding, 0, __ATOMIC_RELEASE);
+    return status;
+}
+
+#include "xmqtt_host_redirects.h"
+#include "xmqtt.c"

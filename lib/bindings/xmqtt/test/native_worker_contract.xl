@@ -1,0 +1,13 @@
+import xmqtt
+
+extern "xl6XmqttExerciseNativeWorker" @header("native_worker_contract.h") @no_raise func exercise(point first, point second) as bool
+
+func main(...) as int
+    auto first = file.temp("", "xmqtt-native-worker-a-", ".wal")
+    auto second = file.temp("", "xmqtt-native-worker-b-", ".wal")
+    assert(exercise(first.nativeHandle(), second.nativeHandle()))
+    first.close()
+    second.close()
+    println("xmqtt native worker dispatch and retirement passed")
+    return 0
+end

@@ -1,0 +1,15 @@
+import xmqtt
+
+extern "xl6XmqttCheckNativeRebind" @header("worker_bind_peer.h") @no_raise func checkBind() as bool
+extern "xl6XmqttExerciseNativeWorker" @header("native_worker_contract.h") @no_raise func exercise(point first, point second) as bool
+
+func main(...) as int
+    assert(checkBind())
+    auto first = file.temp("", "xmqtt-native-rebind-a-", ".wal")
+    auto second = file.temp("", "xmqtt-native-rebind-b-", ".wal")
+    assert(exercise(first.nativeHandle(), second.nativeHandle()))
+    first.close()
+    second.close()
+    println("xmqtt native ABI refusal and intact original worker passed")
+    return 0
+end

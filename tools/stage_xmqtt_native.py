@@ -1,0 +1,151 @@
+"""Build matched native xmqtt providers with OS-loader thread-local storage."""
+
+import argparse
+from copy import deepcopy
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
+
+from check_xjwt import ROOT, run, sha256
+from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
+from stage_xrt_source_package import stage
+
+
+HOSTED = ROOT / "lib/bindings/xmqtt/hosted"
+WORKER_MODULES = ("XRT_MODULE_TASK_POOL", "XRT_MODULE_COND")
+
+
+def set_manifest(path, value):
+    write_text(path, json.dumps(value, indent=2) + "\n")
+
+
+def build_variants(package, sdk, work):
+    manifest_path = package / "xlang.package.json"
+    manifest = json.loads(manifest_path.read_bytes())
+    runtime = manifest["artifact"]
+    runtime["xrtModules"] += list(WORKER_MODULES)
+    header = package / "include/xlang_xmqtt.h"
+    write_text(header, header.read_text(encoding="utf-8").replace(
+        "#define XMQTT_MODULE_XMQTT_JOURNAL\n",
+        "#define XMQTT_MODULE_XMQTT_JOURNAL\n#define XMQTT_MODULE_XMQTT_JOURNAL_WORKER\n"))
+    sdk_sha = sha256(sdk / "xrt.h")
+    write_text(package / "include/xmqtt_host_header_sha.h", f'#define XMQTT_HOST_HEADER_SHA256 "{sdk_sha}"\n')
+    shutil.copy2(HOSTED / "xmqtt_native_host.h", package / "include/xmqtt_native_host.h")
+    shutil.copy2(HOSTED / "bootstrap.c", package / "native/host_bootstrap.c")
+    shutil.copy2(HOSTED / "bootstrap.xl", package / "src/host_bootstrap.xl")
+
+    env = dict(os.environ)
+    windows = os.name == "nt"
+    platform = "win_x64" if windows else "linux_x64"
+    flags = ["-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-ffunction-sections", "-fdata-sections"]
+    if not windows:
+        flags.append("-fPIC")
+    flags += [*(f"-D{module}" for module in runtime["xrtModules"]),
+              "-I", sdk, "-I", package / "include", "-I", package / "native", "-I", work]
+    entry = package / "native/xmqtt.c"
+    direct = work / "xmqtt-direct.o"
+    run(["gcc", *flags, *([] if windows else ["-ftls-model=initial-exec"]), "-c", entry, "-o", direct], work, env)
+    providers = (ROOT / "src/runtime/xl6_host_xrt_symbols.h").read_text(encoding="utf-8")
+    allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$", providers, re.M))
+    imports = xrt_imports(direct, work, env)
+    if missing := sorted(set(imports) - allowed):
+        raise ValueError("the resident XRT resolver lacks " + ", ".join(missing))
+    if not {"xrtTrySwapErrorTake", "xrtTaskSubmit", "xrtCalloc", "xrtFree"}.issubset(imports):
+        raise ValueError("the object lost its host task, diagnostic or allocator dependencies")
+
+    write_text(work / "xmqtt_host_slots.inc", "".join(f"XMQTT_HOST_SLOT({name})\n" for name in imports))
+    write_text(work / "xmqtt_host_redirects.h", "".join(f"#undef {name}\n#define {name} (*host_{name})\n" for name in imports))
+    hosted = work / "xmqtt-hosted.o"
+    run(["gcc", *flags, "-c", HOSTED / "provider.c", "-o", hosted], work, env)
+    if xrt_imports(hosted, work, env):
+        raise ValueError("the shared provider still imports a separate XRT")
+    symbols = run(["nm", "-g", "--defined-only", direct], work, env)
+    exports = sorted(re.findall(r"^\w+\s+T\s+(xmqtt(?!Internal)\w+)$", symbols, re.M))
+    if len(exports) != 70 or "xmqttJournalWorkerAppendAsync" not in exports:
+        raise ValueError("the staged MQTT native API differs from the audited 70 symbols")
+    binary = package / "native" / ("xmqtt_native.dll" if windows else "libxmqtt_native.so")
+    shared_exports = sorted([*exports, "xl6XmqttNativeBindV1"])
+    if windows:
+        spec = work / "xmqtt.def"
+        write_text(spec, f"LIBRARY {binary.name}\nEXPORTS\n" + "".join(f"    {name}\n" for name in shared_exports))
+        link = [spec, "-Wl,--exclude-all-symbols"]
+    else:
+        spec = work / "xmqtt.map"
+        write_text(spec, "{\n    global:\n" + "".join(f"        {name};\n" for name in shared_exports) + "    local: *;\n};\n")
+        link = [f"-Wl,-soname,{binary.name}", f"-Wl,--version-script={spec}", "-Wl,-z,defs", "-lm"]
+    run(["gcc", "-shared", hosted, *link, "-o", binary], work, env)
+    if exports_from_binary(binary, work, env) != shared_exports:
+        raise ValueError("the shared object has an unexpected export table")
+
+    runtime["cSources"].remove("native/xmqtt.c")
+    runtime["xlSources"].append("src/host_bootstrap.xl")
+    static = deepcopy(manifest)
+    static_dir = package / "native/static"
+    static_dir.mkdir()
+    archive = static_dir / "libxmqtt_native.a"
+    run(["ar", "rcs", archive, direct], work, env)
+    shutil.copy2(HOSTED / "static_bootstrap.c", static_dir / "bootstrap.c")
+    static_runtime = static["artifact"]
+    static_runtime["cSources"] = [f"../../{path}" for path in runtime["cSources"]] + ["bootstrap.c"]
+    static_runtime["includeDirs"] = ["../../include"]
+    static_runtime["nativeLink"] = {"functionSections": True, "dataSections": True, "gcSections": True}
+    static["links"] = [f"./{archive.name}"]
+    static["loadlibs"] = []
+    static["native"] = {"linkage": "static", "platform": platform, "version": manifest["version"], "sha256": sha256(archive)}
+    static_path = static_dir / "xlang.package.json"
+    set_manifest(static_path, static)
+
+    runtime["cSources"].append("native/host_bootstrap.c")
+    runtime["runtimeSymbols"].append("xl6HostXrtResolveV1")
+    relative = binary.relative_to(package).as_posix()
+    manifest["links"] = [relative]
+    manifest["loadlibs"] = [relative]
+    manifest["native"] = {
+        "linkage": "dynamic", "singleton": True, "platform": platform, "loadName": binary.name,
+        "version": manifest["version"], "sha256": sha256(binary),
+        "variants": {"static": static_path.relative_to(package).as_posix()},
+    }
+    entry.unlink()
+    set_manifest(manifest_path, manifest)
+    if sdk_sha != sha256(sdk / "xrt.h"):
+        raise ValueError("the SDK changed during native artifact build")
+    return {
+        "platform": platform, "cc": run(["gcc", "--version"], work, env).splitlines()[0],
+        "sdkXrtHeaderSha256": sdk_sha, "nativeXMqttImplementationSha256": sha256(package / "vendor/xmqtt.h"),
+        "hostImports": imports, "apiExports": exports,
+        "shared": {"file": relative, "sha256": sha256(binary), "manifestSha256": sha256(manifest_path)},
+        "static": {"file": archive.relative_to(package).as_posix(), "sha256": sha256(archive),
+                   "manifestSha256": sha256(static_path)},
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sdk", type=Path, required=True)
+    parser.add_argument("--package-root", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    sdk, root, work = (p.resolve() for p in (args.sdk, args.package_root, args.out))
+    try:
+        target = root / "xmqtt"
+        if target.exists() or target.is_symlink():
+            raise ValueError(f"use a fresh package slot: {target}")
+        root.mkdir(parents=True, exist_ok=True)
+        work.mkdir(parents=True, exist_ok=False)
+        with TemporaryDirectory(prefix=".xmqtt-native-", dir=root) as directory:
+            package = stage("xmqtt", Path(directory))
+            report = build_variants(package, sdk, work)
+            package.rename(target)
+        report_path = work / "build.json"
+        set_manifest(report_path, report)
+        print(report_path)
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
+        parser.exit(1, f"xmqtt native package failed: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

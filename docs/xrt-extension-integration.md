@@ -30,7 +30,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 3 | `xpop3` | `xmail` | 从旧组合包迁移 POP3 |
 | 3 | `xsmtp` | `xmail` | 从旧组合包迁移 SMTP |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
-| 4 | `xmqtt` | | 线协议、属性、报文编解码、协商、内存会话、快照与同步事务日志已建立 63 个入口的源码候选。日志工作线程、存储组合、传输、静态归档和旧 `mqtt` 迁移继续验收 |
+| 4 | `xmqtt` | | 线协议、属性、报文编解码、协商、内存会话、快照与同步事务日志已建立 63 个 xlang 入口。70 个原生入口的双端动态库与静态归档已建立候选，工作线程的语言接口、存储组合、传输和旧 `mqtt` 迁移继续验收 |
 | 4 | `xredis` | | 核对并替换旧 `redis` |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
@@ -65,6 +65,8 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 `xmqtt_session_image` 接入快照配置、测量、写入和两种恢复方式，共 5 个原生入口。MQTT 3.1.1 和 5 的快照在 Windows、Linux 的 C 和 xlang 之间逐字节相同，双向恢复验证了报文重放、入站标识符和版本差异。双端从同一归档通过十二组测试和十三个示例的 JIT 与独立 AOT，以及独立共享消费者的加载、调用和清退。149 字节快照的测量和写入均无额外堆分配，耗时中位数分别约为 C 的 4.16–8.78 倍和 1.00–1.09 倍。复用恢复报告时每次恢复增加 3 次分配，含创建报告时增加 6 次。接入时复核远端 `a118a9da` 与本地 `cfe2efdc` 均与锁定版本的 MQTT 源码和发布头一致。 [会话快照候选回执](../dev/release-materials/provenance/xrt-xmqtt-session-image-candidate-20261205.json)
 
 `xmqtt_journal` 接入 8 个原生入口，复用标准库 `File` 并保持它的原生引用，保留追加、重放、发布前缀和失败结果的原始合同。Windows 和 Linux 从同一源码归档通过十四组测试和十五个示例的 JIT 与独立 AOT，共享消费者完成独立加载、调用和清退。两端从 7 个实际进程中断点各自恢复，原生 C、xlang 与独立格式校验器对相同日志得出一致结果。与同版本手写 C 相比，追加和重放中位数分别为 0.96–1.09 倍和 1.03–1.55 倍，均无额外堆分配。查询缓存状态为 15.72–37.23 倍，创建至关闭每次增加 3 次堆分配。 [事务日志候选回执](../dev/release-materials/provenance/xrt-xmqtt-journal-source-candidate-20261205.json)
+
+`xmqtt_journal_worker` 使用的线程局部存储由操作系统装载。双端候选使用原生编译器生成动态库和静态归档。默认 JIT 选择动态库，默认独立 AOT 选择静态归档。实际运行覆盖双 Worker 共用原生任务池、提交结果跨任务池销毁存活，以及静态和动态下游共享消费者。显式静态 JIT 在装载阶段拒绝线程局部存储。动态库解析 47 个原生函数绑定到同一份宿主 XRT，ABI 不兼容、缺少函数和不同运行时的重新绑定均被拒绝。新产物的日志同步追加中位数为同产物手写 C 的 0.95–1.08 倍，两边均无额外堆分配。缓存状态查询的 C 中位数约为 6–8 纳秒，xlang 约为 432–1155 纳秒。工作线程原生入口已通过真实调用，语言层仍需交付可长期借用的任务池接口和原生 Future 结果的类型化所有权。 [原生库候选回执](../dev/release-materials/provenance/xrt-xmqtt-native-worker-candidate-20261205.json)
 
 ## 验收
 
