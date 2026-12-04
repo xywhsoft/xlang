@@ -8434,6 +8434,25 @@ typedef enum XL6_IrLocalSpanResult {
     XL6_IR_LOCAL_SPAN_RESULT_UTF8_VALID_AND_OFFSET
 } XL6_IrLocalSpanResult;
 
+typedef enum XL6_IrLocalRegexRead {
+    XL6_IR_LOCAL_REGEX_READ_NONE = 0,
+    XL6_IR_LOCAL_REGEX_READ_MATCHED,
+    XL6_IR_LOCAL_REGEX_READ_COUNT,
+    XL6_IR_LOCAL_REGEX_READ_GROUP,
+    XL6_IR_LOCAL_REGEX_READ_START,
+    XL6_IR_LOCAL_REGEX_READ_END
+} XL6_IrLocalRegexRead;
+
+/* Ordered by the amount of match state a consumer observes. */
+typedef enum XL6_IrLocalRegexUse {
+    XL6_IR_LOCAL_REGEX_USE_INVALID = 0,
+    XL6_IR_LOCAL_REGEX_USE_UNUSED,
+    XL6_IR_LOCAL_REGEX_USE_PRESENCE,
+    XL6_IR_LOCAL_REGEX_USE_HEADER,
+    XL6_IR_LOCAL_REGEX_USE_GROUPS,
+    XL6_IR_LOCAL_REGEX_USE_SPANS
+} XL6_IrLocalRegexUse;
+
 typedef struct XL6_IrLocalStreamCall {
     const XL6_IrCallSite* site;
     const XL6_IrCallTarget* target;
@@ -8441,6 +8460,8 @@ typedef struct XL6_IrLocalStreamCall {
     const XL6_IrNode* failure;
     const XL6_IrNode* message;
     XL6_IrTypeKind ownerKind;
+    XL6_IrLocalRegexRead regexRead;
+    XL6_IrLocalRegexUse regexUse;
     XL6_IrNodeId localTimeArgument;
     size_t omittedArgumentPlusOne;
     XL6_IrNodeId ownerArgument;

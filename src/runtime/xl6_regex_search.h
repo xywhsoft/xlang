@@ -36,8 +36,13 @@ static inline bool xl6RegexMatchPresent(void* regex, xstrview text, int64_t mode
     return true;
 }
 
-/* Offset observers need neither borrowed capture text nor a retained Regex.
- * Materialize the spans while the matcher still has a valid input view. */
+typedef enum XL6_RegexCaptureDetail {
+    XL6_REGEX_CAPTURE_NONE,
+    XL6_REGEX_CAPTURE_GROUPS
+} XL6_RegexCaptureDetail;
+
+/* Capture metadata is materialized while the matcher borrows the input.
+ * The compiler selects a header, one byte per group, or spans. */
 typedef struct XL6_RegexOffsets {
     size_t count;
     bool matched;
@@ -97,6 +102,103 @@ static inline bool xl6RegexOffsetsSearch(void* regex, xstrview text,
     int64_t mode, int64_t start, int64_t size, void** output)
 {
     return xl6RegexOffsetsBuild(regex, text, mode, start, size, true, output);
+}
+
+static inline bool xl6RegexMetadataBuild(void* regex, xstrview text,
+    int64_t mode, int64_t start, int64_t size, bool nullable, XL6_RegexCaptureDetail detail, void** output)
+{
+    *output = NULL;
+    if (XL6_REGEX_MATCH_MODE_INVALID(mode, start)) { xrtSetErrorKind(XERR_RANGE); return false; }
+    if (!xl6RegexInput(regex, &text, start, size)) return false;
+    xregexmatcher* matcher = xrtRegexMatcherCreate(regex);
+    if (!matcher) return false;
+    xregexresult result = XL6_REGEX_MATCH_SEARCH(matcher, text, mode, start);
+    XL6_RegexOffsets* offsets = NULL;
+    if (result == XREGEX_MATCH || (result != XREGEX_ERROR && !nullable)) {
+        size_t count = xrtRegexCaptureCount(regex);
+        bool matched = result == XREGEX_MATCH;
+        size_t recorded = matched && detail == XL6_REGEX_CAPTURE_GROUPS ? count : 0;
+        if (recorded > SIZE_MAX - sizeof(*offsets)) {
+            xrtSetErrorKind(XERR_RANGE);
+        } else {
+            offsets = xrtMalloc(sizeof(*offsets) + recorded);
+            if (offsets) {
+                offsets->count = count;
+                offsets->matched = matched;
+                unsigned char* groups = (unsigned char*)offsets + sizeof(*offsets);
+                for (size_t index = 0; index < recorded; ++index) {
+                    xregexcapture capture;
+                    if (!xrtRegexMatcherCapture(matcher, index, &capture)) {
+                        xrtFree(offsets);
+                        offsets = NULL;
+                        break;
+                    }
+                    groups[index] = capture.Matched;
+                }
+            }
+        }
+    }
+    xrtRegexMatcherFree(matcher);
+    if (xrtGetError()) {
+        xrtFree(offsets);
+        return false;
+    }
+    *output = offsets;
+    return offsets || (nullable && result == XREGEX_NONE);
+}
+
+static inline void* xl6RegexMetadataCreate(void* regex, xstrview text,
+    int64_t mode, int64_t start, int64_t size, XL6_RegexCaptureDetail detail)
+{
+    void* output;
+    return xl6RegexMetadataBuild(regex, text, mode, start, size, false, detail, &output) ? output : NULL;
+}
+
+/* A successful search with no match has no snapshot to allocate or release. */
+static inline bool xl6RegexMetadataSearch(void* regex, xstrview text,
+    int64_t mode, int64_t start, int64_t size, XL6_RegexCaptureDetail detail, void** output)
+{
+    return xl6RegexMetadataBuild(regex, text, mode, start, size, true, detail, output);
+}
+
+static inline const XL6_RegexOffsets* xl6RegexOffsetsCheck(const void* handle)
+{
+    if (!handle) xrtSetErrorKind(XERR_ARGUMENT);
+    return handle;
+}
+
+static inline bool xl6RegexOffsetsMatched(const void* handle)
+{
+    const XL6_RegexOffsets* offsets = xl6RegexOffsetsCheck(handle);
+    return offsets && offsets->matched;
+}
+
+static inline int64_t xl6RegexOffsetsCount(const void* handle)
+{
+    const XL6_RegexOffsets* offsets = xl6RegexOffsetsCheck(handle);
+    return offsets ? (int64_t)offsets->count : 0;
+}
+
+static inline bool xl6RegexOffsetsIndex(const XL6_RegexOffsets* offsets, int64_t index)
+{
+    if (!xl6RegexOffsetsCheck(offsets)) return false;
+    if (index < 0 || (uint64_t)index >= offsets->count) { xrtSetErrorKind(XERR_RANGE); return false; }
+    return true;
+}
+
+static inline bool xl6RegexOffsetsGroupMatched(const void* handle, int64_t index)
+{
+    const XL6_RegexOffsets* offsets = handle;
+    return xl6RegexOffsetsIndex(offsets, index) && offsets->matched &&
+        offsets->spans[index].Begin != SIZE_MAX;
+}
+
+static inline bool xl6RegexMetadataGroupMatched(const void* handle, int64_t index)
+{
+    const XL6_RegexOffsets* offsets = handle;
+    if (!xl6RegexOffsetsIndex(offsets, index) || !offsets->matched) return false;
+    const unsigned char* groups = (const unsigned char*)offsets + sizeof(*offsets);
+    return groups[index] != 0;
 }
 
 static inline int64_t xl6RegexOffsetsRead(const void* handle, int64_t index, bool end)

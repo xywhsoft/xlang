@@ -1,0 +1,43 @@
+func inspect(int group)
+    auto expression = Regex("(a+)(z)?")
+    auto matched = RegexMatch(expression, "zaa")
+    assert matched.matched and matched.captureCount == 3
+    assert RegexMatch(Regex("a"), "b").captureCount == 1
+
+    auto absent = RegexMatch(expression, "!")
+    assert not absent.matched and absent.captureCount == 3
+
+    auto header = expression.find("zaa")
+    assert header != null and header.matched and header.captureCount == 3
+    auto missingHeader = expression.at("!")
+    if missingHeader != null then
+        assert missingHeader.captureCount == 3
+        assert false
+    end
+
+    auto flags = expression.at("aa")
+    assert flags != null and flags.groupMatched(group) and not flags.groupMatched(2)
+
+    auto withOffsets = expression.find("zaa")
+    assert withOffsets != null and withOffsets.groupMatched(group) and withOffsets.endByte(group) == 3
+    assert withOffsets != null and not withOffsets.groupMatched(2) and withOffsets.startByte(2) == -1
+
+    auto noFlags = RegexMatch(expression, "!")
+    assert not noFlags.groupMatched()
+    assert RegexMatch(Regex("(a*)"), "").groupMatched(1)
+
+    int rejected = 0
+    try
+        assert noFlags.groupMatched(-1)
+    catch RangeError
+        rejected = rejected + 1
+    end
+    try
+        assert flags != null and flags.groupMatched(3)
+    catch RangeError
+        rejected = rejected + 1
+    end
+    assert rejected == 2
+end
+
+inspect(1)

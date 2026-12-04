@@ -6,6 +6,12 @@ static bool xl6IrCgenLocalStreamByteParameter(const XL6_IrModule* module,
         target->parameterPhysicalAbis[index] == XL6_IR_CALL_PARAMETER_PHYSICAL_C_SPAN_BORROW;
 }
 
+static const char* xl6IrCgenRegexCaptureDetail(XL6_IrLocalRegexUse use)
+{
+    if (use == XL6_IR_LOCAL_REGEX_USE_GROUPS) return "XL6_REGEX_CAPTURE_GROUPS";
+    return "XL6_REGEX_CAPTURE_NONE";
+}
+
 static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction, size_t instructionIndex)
 {
@@ -21,22 +27,46 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS) {
         unsigned result = instruction->result;
         const XL6_IrValueId* args = module->operands + instruction->firstOperand;
-        xl6OutputPrintf(out,
-            "    bool projection_ok_%u = xl6RegexOffsetsSearch(v%u, v%u, v%u, v%u, v%u, &v%u);\n",
-            result, args[0], args[1], args[2], args[3], args[4], result);
+        if (call.regexUse == XL6_IR_LOCAL_REGEX_USE_SPANS)
+            xl6OutputPrintf(out, "    bool projection_ok_%u = xl6RegexOffsetsSearch(v%u, v%u, v%u, v%u, v%u, &v%u);\n",
+                result, args[0], args[1], args[2], args[3], args[4], result);
+        else
+            xl6OutputPrintf(out, "    bool projection_ok_%u = xl6RegexMetadataSearch(v%u, v%u, v%u, v%u, v%u, %s, &v%u);\n",
+                result, args[0], args[1], args[2], args[3], args[4], xl6IrCgenRegexCaptureDetail(call.regexUse), result);
         return 1;
     }
     if (call.ownerKind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS) {
         unsigned result = instruction->result;
         const XL6_IrValueId* args = module->operands + instruction->firstOperand;
         if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE) {
-            xl6OutputPrintf(out, "    v%u = xl6RegexOffsetsCreate(v%u, v%u, v%u, v%u, v%u);\n",
-                result, args[0], args[1], args[2], args[3], args[4]);
+            if (call.regexUse == XL6_IR_LOCAL_REGEX_USE_SPANS)
+                xl6OutputPrintf(out, "    v%u = xl6RegexOffsetsCreate(v%u, v%u, v%u, v%u, v%u);\n",
+                    result, args[0], args[1], args[2], args[3], args[4]);
+            else
+                xl6OutputPrintf(out, "    v%u = xl6RegexMetadataCreate(v%u, v%u, v%u, v%u, v%u, %s);\n",
+                    result, args[0], args[1], args[2], args[3], args[4], xl6IrCgenRegexCaptureDetail(call.regexUse));
             xl6OutputPrintf(out, "    if (!v%u && !xrtGetError()) xrtSetErrorKind(XERR_ARGUMENT);\n", result);
         } else {
-            const bool end = !strcmp(call.native->cName, "xl6RegexMatchEndV1");
-            xl6OutputPrintf(out, "    v%u = xl6RegexOffsetsRead(v%u, v%u, %s);\n",
-                result, args[0], args[1], end ? "true" : "false");
+            switch (call.regexRead) {
+            case XL6_IR_LOCAL_REGEX_READ_MATCHED:
+            case XL6_IR_LOCAL_REGEX_READ_COUNT:
+                xl6OutputPrintf(out, "    v%u = %s(v%u);\n", result,
+                    call.regexRead == XL6_IR_LOCAL_REGEX_READ_MATCHED ? "xl6RegexOffsetsMatched" :
+                                                                      "xl6RegexOffsetsCount", args[0]);
+                break;
+            case XL6_IR_LOCAL_REGEX_READ_GROUP:
+                xl6OutputPrintf(out, "    v%u = %s(v%u, v%u);\n", result,
+                    call.regexUse == XL6_IR_LOCAL_REGEX_USE_SPANS ? "xl6RegexOffsetsGroupMatched" :
+                                                                    "xl6RegexMetadataGroupMatched", args[0], args[1]);
+                break;
+            case XL6_IR_LOCAL_REGEX_READ_START:
+            case XL6_IR_LOCAL_REGEX_READ_END:
+                xl6OutputPrintf(out, "    v%u = xl6RegexOffsetsRead(v%u, v%u, %s);\n",
+                    result, args[0], args[1], call.regexRead == XL6_IR_LOCAL_REGEX_READ_END ? "true" : "false");
+                break;
+            default:
+                return 0;
+            }
         }
         return 1;
     }
