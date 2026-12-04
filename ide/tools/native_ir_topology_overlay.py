@@ -56,6 +56,25 @@ def reuse_tree_proof(source, verifier):
     return body
 
 
+def reuse_empty_foreign_contracts(verifier):
+    # With zero table counts and zero node-side facts, these audited
+    # validators have no records to inspect and their absence checks pass.
+    # Keep the exact native order and leave the validators that also read
+    # type/call-target data active even when the auxiliary tables are empty.
+    names = (
+        'OwnedOutputs', 'ForeignOutputs', 'OutputRecords', 'OutputSizes', 'OutputViews',
+        'Regions', 'Packs', 'ArrayGroups', 'ForeignParameters', 'ForeignFieldLengths',
+        'ForeignStorage', 'ForeignRetains', 'ForeignCallbackSpans',
+    )
+    first = '    if (!xl6IrVerifyOwnedOutputs(module,diags)'
+    verifier = replace_once(verifier, first,
+        '    const int foreignContractsAbsent=xlsIrForeignContractsAbsent(module);\n' + first)
+    for name in names:
+        check = f'!xl6IrVerify{name}(module,diags)'
+        verifier = replace_once(verifier, check, f'(!foreignContractsAbsent && {check})')
+    return verifier
+
+
 def derive(source,frontend,source_digest,header_digest):
     pins=pins_for(frontend)
     if not current_pair(source_digest,header_digest) or not current_contract(pins):
@@ -77,11 +96,14 @@ def derive(source,frontend,source_digest,header_digest):
     if body.count(point)!=1 or source.count(include)!=1:
         raise ValueError('Native IR topology observer seam changed')
     observed = body.replace(point,point+'\n    xlsIrScanVerifyTopologyReady(module);',1)
+    definitions = '#define '+FEATURE+' 1\n'
     if reuse:
-        observed = reuse_tree_proof(source, observed)
+        observed = reuse_empty_foreign_contracts(reuse_tree_proof(source, observed))
+        definitions += '#define XLS_NATIVE_IR_EMPTY_FOREIGN_CONTRACTS 1\n'
     source=source.replace(body,observed,1)
-    source=source.replace(include,'#define '+FEATURE+' 1\n'+include,1)
+    source=source.replace(include,definitions+include,1)
     details = dict(enabled=True, originalBodySha256=expected, reusedTreeProof=reuse,
+                   reusedEmptyForeignContracts=reuse,
                    scope='Native topology admission, optional indexes, and all ABI rules.')
     if reuse:
         details['topologyBodySha256'] = CURRENCY_TOPOLOGY_SHA256

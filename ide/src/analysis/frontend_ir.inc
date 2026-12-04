@@ -30,6 +30,9 @@ typedef struct xls_ir_scan {
     int ready,topology,plansReady,plansAttempted,verifying,scopeAttempted,scopeReady;
     int topologyPending;
     int originalClassifiers; /* Inherit independent native reference selection. */
+#ifdef XLS_NATIVE_IR_EMPTY_FOREIGN_CONTRACTS
+    int foreignContractsAbsent;
+#endif
     xls_ir_region_index regions;
     size_t regionBudget;
     int regionsAttempted;
@@ -414,12 +417,50 @@ static void xlsIrScanBegin(xls_ir_scan* scan)
     scan->originalClassifiers=scan->previous && scan->previous->originalClassifiers;
     scan->regionBudget=XLS_IR_REGION_BYTES;
 }
+#ifdef XLS_NATIVE_IR_EMPTY_FOREIGN_CONTRACTS
+static int xlsIrForeignTablesEmpty(const XL6_IrModule* module)
+{
+    return !module->foreignOwnedOutputsCount && !module->foreignOutputCount &&
+        !module->foreignOutputRecordCount && !module->foreignOutputFieldCount &&
+        !module->foreignOutputSizeCount && !module->foreignOutputViewCount &&
+        !module->foreignRegionCount && !module->foreignRegionObserverCount &&
+        !module->foreignPackCount && !module->foreignPackFieldCount && !module->foreignFixedInputCount &&
+        !module->foreignArrayGroupCount && !module->foreignArrayFieldCount && !module->foreignArrayInputCount &&
+        !module->foreignParameterCount && !module->foreignFieldLengthCount &&
+        !module->foreignStorageCount && !module->foreignRetainCount && !module->foreignCallbackSpanCount;
+}
+
+static int xlsIrForeignContractsAbsent(const XL6_IrModule* module)
+{
+    const xls_ir_scan* scan=xlsActiveIrScan;
+    return scan && scan->verifying && scan->topology && scan->module==module &&
+        scan->nodes==module->nodes && scan->count==module->nodeCount && scan->foreignContractsAbsent;
+}
+#endif
 static void xlsIrScanBuildValidated(xls_ir_scan* scan,const XL6_IrModule* module)
 {
     scan->topology=1; scan->module=module; scan->nodes=module->nodes; scan->count=module->nodeCount;
     size_t count=0;
-    for(size_t i=0;i<module->nodeCount;++i)
-        count+=module->nodes[i].kind==XL6_IR_NODE_VALUE_DECL || module->nodes[i].kind==XL6_IR_NODE_PATTERN;
+#ifdef XLS_NATIVE_IR_EMPTY_FOREIGN_CONTRACTS
+    const int observeForeign=scan->verifying && !scan->originalClassifiers && xlsIrForeignTablesEmpty(module);
+    uint64_t foreignFacts=0;
+#endif
+    for(size_t i=0;i<module->nodeCount;++i) {
+        const XL6_IrNode* node=&module->nodes[i];
+        count+=node->kind==XL6_IR_NODE_VALUE_DECL || node->kind==XL6_IR_NODE_PATTERN;
+#ifdef XLS_NATIVE_IR_EMPTY_FOREIGN_CONTRACTS
+        if(observeForeign) {
+            const XL6_ForeignCallFacts* facts=&node->foreignCall;
+            foreignFacts|=facts->valueOutput | facts->inputMappingFacts | facts->borrowedViewResult |
+                facts->inplaceOutput | facts->spanPrefixCount | facts->physicalPairs | facts->retainedCallbacks;
+        }
+#endif
+    }
+#ifdef XLS_NATIVE_IR_EMPTY_FOREIGN_CONTRACTS
+    /* Zero rows alone cannot authenticate a missing foreign contract.
+     * Inspect every admitted node, including non-declarations in malformed IR. */
+    scan->foreignContractsAbsent=observeForeign && !foreignFacts;
+#endif
     /* XRT's geometric capacities can reserve up to twice the requested
      * count. A failed optional index always uses the original linear scan. */
     if(count>XLS_IR_SCAN_BYTES/(2*(sizeof(XL6_IrNodeId)+sizeof(xls_ir_candidate))) ||
