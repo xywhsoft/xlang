@@ -744,7 +744,9 @@ static int xl6IrCgenEmitGeneratorMachine(
             storage->cellType != XL6_IR_TYPE_INVALID ? storage->cellType : storage->type);
         if ( type == NULL || cType == NULL ) return xl6IrCgenDiag(diags, module,
             storage->declaration, "XLIR generator local storage has no C ABI");
-        if (type->cAbi == XL6_IR_C_ABI_MANAGED_STRING || type->cAbi == XL6_IR_C_ABI_NATIVE_VALUE || xl6IrTypeIsCOwned(type))
+        if (type->cAbi == XL6_IR_C_ABI_MANAGED_STRING || type->cAbi == XL6_IR_C_ABI_NATIVE_VALUE ||
+            (type->cAbi == XL6_IR_C_ABI_PRODUCT && type->ownershipAbi == XL6_IR_OWNERSHIP_ABI_MANAGED) ||
+            xl6IrTypeIsCOwned(type))
             xl6OutputPrintf(out, "    %s s%u = {0};\n",
                 cType, (unsigned int)storage->symbol);
         else

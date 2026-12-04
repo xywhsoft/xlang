@@ -211,15 +211,15 @@ static int xl6IrCgenEmitSymbolRelease(
     XL6_Output spelling;
     char* place;
     int ok;
-    const char* destroy = xl6IrCgenStorageReleaseFunction(
-        xl6IrTypeGet(&module->types, type));
-    if (destroy == NULL || !xl6OutputOpenMemory(&spelling)) return 0;
+    const XL6_IrType* owner = xl6IrTypeGet(&module->types, type);
+    if (!owner || owner->ownershipAbi != XL6_IR_OWNERSHIP_ABI_MANAGED ||
+        !xl6OutputOpenMemory(&spelling)) return 0;
     if (indirect) xl6OutputPuts("*", &spelling);
     xl6IrCgenPutStorageName(&spelling, module, symbol);
     place = xl6OutputTakeMemoryText(&spelling, NULL);
     xl6OutputDiscard(&spelling);
     if (place == NULL) return 0;
-    ok = xl6IrCgenEmitDetachedRelease(out, xl6IrCgenType(module, type), destroy, place, NULL);
+    ok = xl6IrCgenEmitOwnedPlaceRelease(out, module, type, place, NULL);
     xrtFree(place);
     return ok;
 }

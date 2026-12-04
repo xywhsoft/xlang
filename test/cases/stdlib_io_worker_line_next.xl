@@ -1,0 +1,30 @@
+async func syncPoint() as bool
+    return true
+end
+
+async func readLength() as int
+    auto lines = io.lines(io.fromBytes(b"A\0B\r\n"))
+    auto found, value, ending = lines.next()
+    assert await syncPoint()
+    assert found and value == b"A\0B" and ending == io.lineCrLf
+    auto exhausted, empty, lastEnding = lines.next()
+    assert not exhausted and empty.length == 0 and lastEnding == io.lineNone
+    return value.length
+end
+assert await readLength() == 3
+
+func lengths() as generator<int>
+    auto lines = io.lines(io.fromBytes(b"one\ntwo\r\n"))
+    auto first, one, firstEnding = lines.next()
+    assert first and firstEnding == io.lineLf
+    yield one.length
+    auto second, two, secondEnding = lines.next()
+    assert second and two == b"two" and secondEnding == io.lineCrLf
+    yield two.length
+end
+int count = 0
+for value in lengths()
+    assert value == 3
+    count += 1
+end
+assert count == 2
