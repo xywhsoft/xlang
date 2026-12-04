@@ -65,6 +65,67 @@ Unix 套接字测试。两平台各通过 4 个静态检查、JIT 和独立 AOT 
 新版桥接库运行。
 [2.2.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-large-objects-20261205.json)
 
+### PostgreSQL 2.3.0 候选包
+
+| libpq 接口组 | xlang 调用 |
+| --- | --- |
+| `PQsetNoticeReceiver`、`PQsetNoticeProcessor` | `Connection.setNoticeReceiver()`、`setNoticeProcessor()`、回调期 `NoticeView` 和详细诊断 |
+| libpq 事件注册、实例数据及结果生命周期 | `registerEvents()`、`registerNativeEvent()`、`EventView`、`makeEmptyResult()`、`fireResultCreateEvents()`、`QueryResult.copy()` |
+| TLS、GSS 和协议版本 | `sslInUse()`、`sslAttributeNames()`、`sslAttribute()`、借用的 TLS 和 GSS 句柄及 `fullProtocolVersion()` |
+| 错误格式和结果内存 | `setErrorVerbosity()`、`setErrorContextVisibility()`、`verboseErrorMessage()`、`memorySize()` |
+
+两平台各通过 8 个静态检查、JIT 和独立 AOT 用例。Windows 使用校验主机名和服务端证书的
+真实 TLS，Linux 在 WSL2 中使用专用 Unix 套接字。GSS 验证了未启用时的返回值。两个原生
+测试验证了登记失败后的引用回收、多个原生过程共存，以及连接关闭后复制结果仍可使用原通知
+闭包。两平台均保留 34 个原桥接导出并新增 30 个，2.2.0 的独立 AOT 程序使用新版库通过回归。
+
+锁定的两套 SDK 在四个公开头中各声明 193 个函数，2.3.0 的 xlang 实现调用其中 150 个。
+其余 43 个包括结果构造及修改、服务探测、认证和口令、跟踪及旧版 C 接口。字段、常量和
+回调的完整验收仍需逐项复核。详细证据和剩余函数清单见 [2.3.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-observers-20261205.json)。
+
+### PostgreSQL 2.4.0 候选包
+
+| libpq 接口组 | xlang 调用 |
+| --- | --- |
+| `PQmakeEmptyPGresult`、`PQsetResultAttrs` | 独立或连接关联的结果工厂，`ResultAttribute` 和 `QueryResult.setAttributes()`，覆盖七个字段 |
+| `PQsetvalue` | `setCell()`、`setCellBytes()`，写入、追加、SQL NULL 和带长度的二进制值 |
+| `PQresultAlloc`、`PQoidValue`、`PQoidStatus` | 随结果释放的借用地址，以及数值和旧文本 OID 查询 |
+
+Windows x64 和 Linux x64 各通过 10 个静态检查、JIT 和独立 AOT 用例。两平台均验证
+描述符转换、分配失败和长度边界，并用新版动态库运行了 2.3.0 的独立 AOT 程序。
+Linux 在实际 libpq 内注入名称分配失败，观察到后续字段仍借用输入名称。Windows 使用匹配
+libpq 构造已有属性的结果，验证绑定的部分失败处理分支。覆盖增至 193 个公开函数中的 155 个。
+其余 38 个及尚未验收的 ABI 细节见 [2.4.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-results-20261205.json)。
+
+### PostgreSQL 2.5.0 候选包
+
+| libpq 接口组 | xlang 调用 |
+| --- | --- |
+| `PQping`、`PQpingParams`、`PGPing` | `ping()`、`pingParams()` 和四个原生状态常量 |
+| `PQsetdbLogin`、`PQsetdb`、`PQtty` | `Connection.login()` 的七个可空值和 `tty()`，保留原生客户端编码和失败连接的诊断 |
+| `pg_char_to_encoding`、`pg_encoding_to_char`、`pg_valid_server_encoding_id`、`PQenv2encoding` | 编码 ID、名称、服务端可用性及进程环境默认值 |
+| `PQmblen`、`PQmblenBounded`、`PQdsplen`、`PQisthreadsafe` | 输入前缀的字节长度、显示宽度和库的线程能力 |
+
+两平台各通过 12 个静态检查、JIT 和独立 AOT 用例。服务探测使用真实 PostgreSQL、
+返回 `57P03` 的本地测试端点及已绑定的离线端口，验证四个返回值。42 种原生编码通过
+了内存页边界的对照测试。2.4.0 的独立 AOT 程序使用新版库通过回归。覆盖增至 193 个
+公开函数中的 167 个。其余 26 个和证据见 [2.5.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-probe-20261205.json)。
+
+### PostgreSQL 2.6.0 候选包
+
+| libpq 接口组 | xlang 调用 |
+| --- | --- |
+| `PQgetCancel`、`PQcancel`、`PQfreeCancel`、`PQrequestCancel` | `legacyCancelRequest()`、`LegacyCancelRequest.dispatch()`、`close()`、`requestCancelLegacy()` |
+| `PQgetline`、`PQgetlineAsync` | 同步文本分段读取和按字节数的异步读取 |
+| `PQputline`、`PQputnbytes`、`PQendcopy` | 写入文本、任意字节和结束 COPY IN |
+
+Windows x64 和 Linux x64 各通过 14 个静态检查、JIT 和独立 AOT 用例。旧版取消的两种
+入口均在协议 3.0 和 3.2 上中断了真实查询，确认 `57014` 后可继续查询。旧版 COPY
+测试覆盖文本片段、二进制回传、失败诊断及同一命令串中的后续结果。COPY OUT 读完后，
+两套 libpq 均通过 `PQgetResult` 返回最终状态，`PQendcopy` 保留其原生返回值 `1`。
+2.5.0 的独立 AOT 程序使用新版库通过回归。已覆盖 193 个公开函数中的 176 个。
+剩余 17 个及验收细节见 [2.6.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-legacy-20261205.json)。
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |

@@ -1,0 +1,73 @@
+import xmqtt
+
+extern "xmqttTestFailClientConnect" @header("tcp_client_fault_peer.h") @no_raise @c_ref(3) func failConnect(xmqtt.Client client, NetEngine engine, NetAddress remote, xmqtt.ClientConfig config, xmqtt.Packet packet) as bool
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto address = listener.localAddress()
+    auto client = xmqtt.Client.allocate()
+    auto config = xmqtt.Client.defaults()
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    request.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions settings
+    settings.CleanStart = true
+    request.setConnect(settings, b"local-failure")
+    assert(failConnect(client, engine, address, config, request))
+    client.connect(engine, address, uint64(0), config, request)
+    auto ready = client.ready()
+    auto peer = listener.accept(5000)
+    assert(peer.recv(64, 5000).length > 0)
+    request.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    request.setHeader(c_uchar(2), c_ushort(7))
+    request.setPublish(b"stock", b"held-until-ready")
+    auto cancelled = xmqtt.ClientWrite.allocate()
+    auto timed = xmqtt.ClientWrite.allocate()
+    assert(client.publishAsync(request, null, cancelled, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    assert(cancelled.cancel())
+    request.setHeader(c_uchar(2), c_ushort(8))
+    assert(client.publishAsync(request, null, timed, int64(30)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    assert(cancelled.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    assert(timed.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto readyCancel, stopped = cancelled.poll()
+    auto readyTimed, expired = timed.poll()
+    assert(readyCancel == 1 and stopped.Status == xmqtt.XMQTT_STATUS_CANCELLED and stopped.Delivery == xmqtt.XMQTT_NOT_SENT)
+    assert(readyTimed == 1 and expired.Status == xmqtt.XMQTT_STATUS_TIMEOUT and expired.AcceptedBytes == 0)
+    assert(ready.waitFor(int64(0)) == xmqtt.XMQTT_WAIT_TIMEOUT)
+
+    request.start(xmqtt.XMQTT_PACKET_PINGREQ)
+    assert(client.publishAsync(request, null, timed, int64(5000)) == xmqtt.XMQTT_ADMISSION_ERROR)
+    auto stillReady, saved = timed.poll()
+    assert(stillReady == 1 and saved.Status == xmqtt.XMQTT_STATUS_TIMEOUT)
+    bool diagnostic = false
+    try
+        timed.raiseAdmissionError()
+    catch Error
+        diagnostic = true
+    end
+    assert(diagnostic)
+
+    assert(peer.send(Buffer(b"\x20\x03\x00\x87\x00")) == NetStatus.ok)
+    assert(ready.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto hasReply, refused = ready.poll()
+    assert(hasReply == 1 and refused.Status == xmqtt.XMQTT_STATUS_REJECTED and refused.Reason == 0x87 and refused.HasConnack)
+    auto ack = ready.connack()
+    assert(ack != null)
+    peer.close()
+    assert(client.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK and client.pollRetired() == xmqtt.XMQTT_WAIT_OK)
+    client.close()
+    listener.close()
+    engine.close()
+    assert(engine.wait(5000))
+    ready.close()
+    if ack != null then
+        assert(ack.info().Type == xmqtt.XMQTT_PACKET_CONNACK and ack.info().Reason == 0x87)
+        ack.close()
+    end
+    cancelled.close()
+    timed.close()
+    request.close()
+    println("xmqtt TCP client rollback, cancellation, deadline and rejection passed")
+    return 0
+end

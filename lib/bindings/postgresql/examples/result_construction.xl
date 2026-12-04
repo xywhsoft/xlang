@@ -1,0 +1,12 @@
+import postgresql
+
+func main(...) as int
+    auto rows = postgresql.makeEmptyResult()
+    if rows == null then throw RuntimeError "Could not create PostgreSQL result" end
+    assert rows.setAttributes([postgresql.ResultAttribute("value", 25)])
+    assert rows.setCell(0, 0, "created locally")
+    assert (rows.cell(0, 0) ?? "") == "created locally"
+    rows.close()
+    println("PostgreSQL result construction example ok")
+    return 0
+end

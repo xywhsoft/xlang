@@ -1,0 +1,12 @@
+import postgresql
+
+func main(...) as int
+    string connection = env.get("XLANG_PG_CONNINFO") ?? ""
+    if connection == "" then throw ValueError "Set XLANG_PG_CONNINFO" end
+    assert postgresql.ping(connection) == postgresql.PQPING_OK
+    c_int utf8 = postgresql.encodingId("UTF8")
+    assert postgresql.multibyteLength(b"\xe8\xaf\xad", utf8) == 3
+    assert postgresql.displayWidth(b"\xe8\xaf\xad", utf8) == 2
+    println("PostgreSQL service probe example ok")
+    return 0
+end

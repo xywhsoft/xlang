@@ -1,0 +1,169 @@
+import xmqtt
+
+func take(TcpStream peer, int count) as bytes
+    bytes result = b""
+    while result.length < count
+        auto part = peer.recv(count - result.length, 5000)
+        assert(part.length > 0)
+        result = result + part
+    end
+    return result
+end
+
+func frame(TcpStream peer) as bytes
+    auto header = take(peer, 2)
+    assert(header[1] < 128)
+    return header + take(peer, int(header[1]))
+end
+
+func send(TcpStream peer, bytes data)
+    assert(peer.send(Buffer(data)) == NetStatus.ok)
+end
+
+func requireReady(xmqtt.Client client)
+    auto ready = client.ready()
+    assert(ready.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto available, connection = ready.poll()
+    assert(available == 1)
+    ready.raiseCause()
+    assert(connection.Status == xmqtt.XMQTT_STATUS_OK)
+    ready.close()
+end
+
+func recover(xmqtt.Journal journal, xmqtt.StoreStateConfig config, bytes binding, bytes id) as xmqtt.StoreState
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto state = recovery.recover(journal, config, binding, id)
+    if state == null then
+        recovery.raiseError()
+        throw ValueError("cannot recover the example journal")
+    end
+    recovery.close()
+    return state
+end
+
+func stopWriter(xmqtt.StoreWriter writer)
+    writer.stop()
+    assert(writer.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    writer.close()
+end
+
+func main(...) as int
+    bytes binding = b"example/mqtt-durable-tcp"
+    bytes clientId = b"tea-store"
+    // This local broker and its fixed nondecreasing clock make recovery reproducible.
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto expiry = xmqtt.Properties.open(c_size(1))
+    expiry.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+
+    auto storage = file.temp("", "xmqtt-tcp-", ".wal")
+    auto journalConfig = xmqtt.Journal.defaults()
+    journalConfig.Generation = uint64(1)
+    journalConfig.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    auto storeConfig = xmqtt.StoreRecovery.defaults()
+    storeConfig.Generation = journalConfig.Generation
+    storeConfig.WallMilliseconds = uint64(200000)
+    auto sessionConfig = xmqtt.Session.defaults()
+    auto journal = xmqtt.Journal.allocate()
+    assert(journal.initialize(storage, journalConfig, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto state = recover(journal, storeConfig, binding, clientId)
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    auto writer = xmqtt.StoreWriter.allocate()
+    writer.attach(pool, journal, state, xmqtt.StoreWriter.defaults())
+    state.close()
+    journal.close()
+
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions request
+    request.CleanStart = false
+    packet.setConnect(request, clientId)
+    auto opening = xmqtt.Session.withClientId(sessionConfig, clientId)
+    auto first = xmqtt.Client.allocate()
+    first.connectStore(engine, listener.localAddress(), uint64(0), xmqtt.Client.defaults(), opening, writer,
+        func() as int64
+            return int64(200000)
+        end, packet, expiry)
+    auto peer = listener.accept(5000)
+    assert(frame(peer)[0] == 0x10)
+    // A new broker session becomes visible only after OPEN reaches the journal.
+    send(peer, b"\x20\x03\x00\x00\x00")
+    requireReady(first)
+    assert(writer.info().State.LiveAtCut)
+
+    auto publish = xmqtt.Packet.open(c_size(0), c_size(0))
+    publish.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    publish.setHeader(c_uchar(2), c_ushort(7))
+    publish.setPublish(b"tea", b"green")
+    auto outcome = xmqtt.ClientWrite.allocate()
+    assert(first.publishAsync(publish, null, outcome, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    assert(frame(peer) == b"\x32\x0d\x00\x03tea\x00\x07\x00green")
+    peer.close()
+    assert(outcome.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    assert(first.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    first.close()
+    auto found, written = outcome.storeOutcome()
+    assert(found == 1 and written.Attempt.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED)
+    assert(written.Key > 0 and written.Completion.Sequence == 0)
+    outcome.close()
+    publish.close()
+    stopWriter(writer)
+    opening.close()
+
+    // Rebuild both native owners from the file; the old Session and Writer are gone.
+    journal = xmqtt.Journal.allocate()
+    assert(journal.open(storage, journalConfig, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    storeConfig.WallMilliseconds = uint64(201000)
+    state = recover(journal, storeConfig, binding, clientId)
+    assert(state.info().Outgoing == 1 and not state.info().LiveAtCut)
+    auto loader = xmqtt.StoreSessionRestore.open()
+    auto restoreConfig = xmqtt.StoreSessionRestore.defaults()
+    restoreConfig.Generation = storeConfig.Generation
+    restoreConfig.WallMilliseconds = storeConfig.WallMilliseconds
+    restoreConfig.MonotonicTime = c_double(time.monotonic()) / c_double(1000)
+    auto restored = loader.restore(state, sessionConfig, clientId, restoreConfig, binding)
+    if restored == null then
+        loader.raiseError()
+        throw ValueError("cannot restore the example session")
+    end
+    loader.close()
+    writer = xmqtt.StoreWriter.allocate()
+    writer.attach(pool, journal, state, xmqtt.StoreWriter.defaults())
+    state.close()
+    journal.close()
+
+    auto second = xmqtt.Client.allocate()
+    second.connectStore(engine, listener.localAddress(), uint64(0), xmqtt.Client.defaults(), restored, writer,
+        func() as int64
+            return int64(201000)
+        end, packet, expiry)
+    peer = listener.accept(5000)
+    assert(frame(peer)[0] == 0x10)
+    send(peer, b"\x20\x03\x01\x00\x00")
+    requireReady(second)
+    // DUP and the original identifier distinguish replay from a new publish.
+    assert(frame(peer) == b"\x3a\x0d\x00\x03tea\x00\x07\x00green")
+    send(peer, b"\x40\x02\x00\x07")
+    uint64 deadline = time.monotonic() + uint64(5000)
+    while writer.info().State.Outgoing != 0
+        assert(time.monotonic() < deadline)
+        time.sleep(1)
+    end
+    println("durable replay acknowledged packet 7")
+
+    peer.close()
+    assert(second.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    second.close()
+    stopWriter(writer)
+    restored.close()
+    pool.close()
+    packet.close()
+    expiry.close()
+    storage.close()
+    listener.close()
+    engine.close()
+    assert(engine.wait(5000))
+    return 0
+end

@@ -1,0 +1,41 @@
+extern "PQsetErrorVerbosity" @no_raise func _setErrorVerbosity(point connection, c_int verbosity) as c_int
+extern "PQsetErrorContextVisibility" @no_raise func _setErrorVisibility(point connection, c_int visibility) as c_int
+extern "PQresultVerboseErrorMessage" @no_raise func _verboseResult(point result, c_int verbosity, c_int visibility) as point
+extern "PQresStatus" @no_raise @c_result("cstring") func _statusName(c_int status) as string?
+extern "PQresultMemorySize" @no_raise func _resultMemorySize(point result) as c_size
+extern "PQsslInUse" @no_raise func _sslInUse(point connection) as c_int
+extern "PQgetssl" @no_raise func _sslHandle(point connection) as point
+extern "PQsslStruct" @no_raise func _sslStruct(point connection, string name) as point
+extern "PQsslAttribute" @no_raise @c_result("cstring") func _sslAttribute(point connection, string name) as string?
+extern "PQsslAttributeNames" @no_raise func _sslAttributeNames(point connection) as point
+extern "xl_pg_ssl_name" @header("pg_observers.h") @no_raise @c_result("text_view") func _sslName(point names, c_size index) as string?
+extern "PQfullProtocolVersion" @no_raise func _fullProtocolVersion(point connection) as c_int
+extern "PQgssEncInUse" @no_raise func _gssEncInUse(point connection) as c_int
+extern "PQgetgssctx" @no_raise func _gssContext(point connection) as point
+extern "PQconnectionUsedGSSAPI" @no_raise func _usedGSSAPI(point connection) as c_int
+extern "PQinitSSL" @no_raise func _initSSL(c_int initialize)
+extern "PQinitOpenSSL" @no_raise func _initOpenSSL(c_int ssl, c_int crypto)
+
+export const c_int PQERRORS_TERSE = 0
+export const c_int PQERRORS_DEFAULT = 1
+export const c_int PQERRORS_VERBOSE = 2
+export const c_int PQERRORS_SQLSTATE = 3
+export const c_int PQSHOW_CONTEXT_NEVER = 0
+export const c_int PQSHOW_CONTEXT_ERRORS = 1
+export const c_int PQSHOW_CONTEXT_ALWAYS = 2
+
+export func statusName(c_int status) as string?
+    return _statusName(status)
+end
+
+export func sslLibrary() as string?
+    return _sslAttribute(null, "library")
+end
+
+export func initSSL(bool initialize)
+    _initSSL(c_int(int(initialize)))
+end
+
+export func initOpenSSL(bool ssl, bool crypto)
+    _initOpenSSL(c_int(int(ssl)), c_int(int(crypto)))
+end

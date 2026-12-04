@@ -115,6 +115,18 @@ def main():
         if 'test/objects_options.xl' in metadata['coverage']['tests']:
             cases.update({'examples/large_object.xl': 'PostgreSQL large object example ok',
                           'test/objects_options.xl': 'PostgreSQL large objects and options ok'})
+        if 'test/observers.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/notices.xl': 'PostgreSQL notices example ok',
+                          'test/observers.xl': 'PostgreSQL observer and TLS interfaces ok'})
+        if (package / 'test/result_construction.xl').is_file():
+            cases.update({'examples/result_construction.xl': 'PostgreSQL result construction example ok',
+                          'test/result_construction.xl': 'PostgreSQL result construction ok'})
+        if 'test/probe_and_encoding.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/probe.xl': 'PostgreSQL service probe example ok',
+                          'test/probe_and_encoding.xl': 'PostgreSQL service probe and encoding ok'})
+        if 'test/legacy.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/legacy_copy.xl': 'PostgreSQL legacy COPY example ok',
+                          'test/legacy.xl': 'PostgreSQL legacy cancellation and COPY ok'})
     if args.name == 'freetype' and 'test/face.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/face.xl': 'FreeType face example ok',
                  'test/face.xl': 'FreeType face API ok'}

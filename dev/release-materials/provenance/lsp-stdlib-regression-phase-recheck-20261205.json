@@ -1,0 +1,552 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "candidateSourceCommit": "69dbc5c46",
+  "priorFormal": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-stdlib-spelling-formal-qualification-20261205.json",
+    "bytes": 27564,
+    "sha256": "d99c45f3e1b945aa73b2f87722dd33526c063e32e1b9aa6700d2ebebb0bac2be"
+  },
+  "build": {
+    "path": "F:/CodexTestData/xlang-lsp-0412-stdlib-cold-phase-recheck/build.json",
+    "bytes": 35245,
+    "sha256": "20d4bfc581f936c00dd9e0a7430956cf60bb7bdf75a4e523084bc0ee8369bb0d"
+  },
+  "nativePhaseSummary": {
+    "path": "F:/CodexTestData/xlang-lsp-0412-stdlib-cold-phase-recheck/summary.json",
+    "bytes": 23224,
+    "sha256": "507889a2362a66fd6438a34ac7084ffde2c97fe1a5a160bf6fe89db5b18f058f"
+  },
+  "candidateHashes": {
+    "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "07db87617515b6e76869d8a591766dbec8d930b46678560036342b70e785c7ff",
+    "gui-candidate-build-inputs.json": "a639a9427a1f0e375dbae6ba15dafd3bd9789a70cba159ecd9b378c19774cc87"
+  },
+  "installedHashes": {
+    "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+    "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+    "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang_ide.exe": "4834e23d44795b86f0d150fee20d291ea8da377d0d5eee5a0dabd84d1eac93b8",
+    "xlang-ls.exe": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345"
+  },
+  "pairsPerCase": 16,
+  "unmodifiedRequests": 1440,
+  "instrumentedRequests": 1440,
+  "cases": {
+    "512-single-trailing-comment": {
+      "original": {
+        "name": "512-single-trailing-comment/cold/wireP50",
+        "actual": 1040.545,
+        "limit": 940.2351,
+        "passed": false,
+        "baseline": 895.462,
+        "ratio": 1.05
+      },
+      "stock": {
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0412-stdlib-cold-phase-recheck/exact-comparison-512-single-trailing-comment/result.json",
+          "bytes": 3294489,
+          "sha256": "51cb749601eda2dd8b0edd51a3826557720f0434f7268a4e921bad49b6860481"
+        },
+        "passedGates": 8,
+        "gates": 8,
+        "medianIdlePercent": 61.6929882694763
+      },
+      "probe": {
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0412-stdlib-cold-phase-recheck/native-phase-probe-512-single-trailing-comment/result.json",
+          "bytes": 3298560,
+          "sha256": "62a0522a76f2afed74d2323a5c2d4373280d4744749576b9b674d05ef36aa0b0"
+        },
+        "passedGates": 8,
+        "gates": 8,
+        "medianIdlePercent": 39.40152061545859
+      },
+      "stockGate": {
+        "name": "512-single-trailing-comment/cold/wireP50",
+        "actual": 728.5863,
+        "limit": 761.029815,
+        "passed": true,
+        "baseline": 724.7903,
+        "ratio": 1.05
+      },
+      "probeGate": {
+        "name": "512-single-trailing-comment/cold/wireP50",
+        "actual": 795.9402,
+        "limit": 848.633625,
+        "passed": true,
+        "baseline": 808.2225,
+        "ratio": 1.05
+      },
+      "matchingStockAndProbeResponses": 480,
+      "sourcePathByteCounters": {
+        "semanticMemoBytes": {
+          "samples": 480,
+          "minimumDelta": 1030,
+          "maximumDelta": 1030
+        },
+        "sessionCache.inputStorageBytes": {
+          "samples": 480,
+          "minimumDelta": 16,
+          "maximumDelta": 16
+        },
+        "memoTypes.treeBytes": {
+          "samples": 480,
+          "minimumDelta": 1028,
+          "maximumDelta": 1028
+        },
+        "memoTypes.keyBytes": {
+          "samples": 480,
+          "minimumDelta": 1028,
+          "maximumDelta": 1028
+        },
+        "navigation.residentBytes": {
+          "samples": 480,
+          "minimumDelta": 4,
+          "maximumDelta": 4
+        },
+        "navigation.deferredBytes": {
+          "samples": 480,
+          "minimumDelta": 2,
+          "maximumDelta": 2
+        },
+        "navigation.points.bytes": {
+          "samples": 480,
+          "minimumDelta": 2,
+          "maximumDelta": 2
+        },
+        "lastBuildPersistentIr.keyBytes": {
+          "samples": 448,
+          "minimumDelta": 1032,
+          "maximumDelta": 1032
+        }
+      },
+      "nativePhases": {
+        "prepare": {
+          "ms": {
+            "installed": 0.024300003133248538,
+            "candidate": 0.022700005501974374,
+            "pairedDelta": -0.000300002284348011
+          },
+          "cycles": {
+            "installed": 76107.5,
+            "candidate": 68845.0,
+            "pairedDelta": -1487.5
+          }
+        },
+        "parse": {
+          "ms": {
+            "installed": 38.102349994005635,
+            "candidate": 37.221749997115694,
+            "pairedDelta": 0.37855000846320763
+          },
+          "cycles": {
+            "installed": 132884780.0,
+            "candidate": 129905230.0,
+            "pairedDelta": 1295945.0
+          }
+        },
+        "import": {
+          "ms": {
+            "installed": 17.81374999700347,
+            "candidate": 16.364400005841162,
+            "pairedDelta": -3.4364500097581185
+          },
+          "cycles": {
+            "installed": 62113625.0,
+            "candidate": 56970812.5,
+            "pairedDelta": -11975022.5
+          }
+        },
+        "semantic": {
+          "ms": {
+            "installed": 320.45510000170907,
+            "candidate": 320.00279999920167,
+            "pairedDelta": -7.582849997561425
+          },
+          "cycles": {
+            "installed": 1116451927.5,
+            "candidate": 1115330090.0,
+            "pairedDelta": -27273732.5
+          }
+        },
+        "typedIndex": {
+          "ms": {
+            "installed": 23.243750001711305,
+            "candidate": 20.690350007498637,
+            "pairedDelta": -2.6360000047134236
+          },
+          "cycles": {
+            "installed": 81047050.0,
+            "candidate": 72162965.0,
+            "pairedDelta": -9105792.5
+          }
+        },
+        "IR": {
+          "ms": {
+            "installed": 245.07894999987911,
+            "candidate": 231.7014000072959,
+            "pairedDelta": -13.07960000121966
+          },
+          "cycles": {
+            "installed": 853792572.5,
+            "candidate": 807158800.0,
+            "pairedDelta": -31266480.0
+          }
+        },
+        "tail": {
+          "ms": {
+            "installed": 6.171699998958502,
+            "candidate": 6.02009999420261,
+            "pairedDelta": -0.255150007433258
+          },
+          "cycles": {
+            "installed": 21473812.5,
+            "candidate": 20988642.5,
+            "pairedDelta": -883645.0
+          }
+        }
+      }
+    },
+    "32-imported-declaration": {
+      "original": {
+        "name": "32-imported-declaration/cold/wireP50",
+        "actual": 122.9203,
+        "limit": 117.54771,
+        "passed": false,
+        "baseline": 111.9502,
+        "ratio": 1.05
+      },
+      "stock": {
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0412-stdlib-cold-phase-recheck/exact-comparison-32-imported-declaration/result.json",
+          "bytes": 3449581,
+          "sha256": "e3877cbaf63fcbb6562c9987d2a1a51238e1a94f1846b807215af461ed545a7d"
+        },
+        "passedGates": 8,
+        "gates": 8,
+        "medianIdlePercent": 73.27380952380952
+      },
+      "probe": {
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0412-stdlib-cold-phase-recheck/native-phase-probe-32-imported-declaration/result.json",
+          "bytes": 3454470,
+          "sha256": "7f1785a3ef534c0bebfd0afb0c076d2b07241f02f7e419fc9412d0ec1b05a076"
+        },
+        "passedGates": 8,
+        "gates": 8,
+        "medianIdlePercent": 30.555555555555557
+      },
+      "stockGate": {
+        "name": "32-imported-declaration/cold/wireP50",
+        "actual": 43.3835,
+        "limit": 44.4276,
+        "passed": true,
+        "baseline": 42.312,
+        "ratio": 1.05
+      },
+      "probeGate": {
+        "name": "32-imported-declaration/cold/wireP50",
+        "actual": 68.3064,
+        "limit": 73.74874500000001,
+        "passed": true,
+        "baseline": 70.2369,
+        "ratio": 1.05
+      },
+      "matchingStockAndProbeResponses": 480,
+      "sourcePathByteCounters": {
+        "semanticMemoBytes": {
+          "samples": 480,
+          "minimumDelta": 74,
+          "maximumDelta": 74
+        },
+        "sessionCache.inputStorageBytes": {
+          "samples": 480,
+          "minimumDelta": 24,
+          "maximumDelta": 24
+        },
+        "memoTypes.treeBytes": {
+          "samples": 480,
+          "minimumDelta": 70,
+          "maximumDelta": 70
+        },
+        "memoTypes.keyBytes": {
+          "samples": 480,
+          "minimumDelta": 70,
+          "maximumDelta": 70
+        },
+        "navigation.residentBytes": {
+          "samples": 480,
+          "minimumDelta": 8,
+          "maximumDelta": 8
+        },
+        "navigation.deferredBytes": {
+          "samples": 480,
+          "minimumDelta": 4,
+          "maximumDelta": 4
+        },
+        "navigation.points.bytes": {
+          "samples": 480,
+          "minimumDelta": 4,
+          "maximumDelta": 4
+        }
+      },
+      "nativePhases": {
+        "prepare": {
+          "ms": {
+            "installed": 0.036299999919719994,
+            "candidate": 0.032649993954692036,
+            "pairedDelta": -0.002549997589085251
+          },
+          "cycles": {
+            "installed": 120417.5,
+            "candidate": 107590.0,
+            "pairedDelta": -8522.5
+          }
+        },
+        "parse": {
+          "ms": {
+            "installed": 0.054299998737405986,
+            "candidate": 0.04815000283997506,
+            "pairedDelta": -0.004050001734867692
+          },
+          "cycles": {
+            "installed": 189647.5,
+            "candidate": 168140.0,
+            "pairedDelta": -14105.0
+          }
+        },
+        "import": {
+          "ms": {
+            "installed": 11.693749998812564,
+            "candidate": 10.832200001459569,
+            "pairedDelta": -0.6179999982123263
+          },
+          "cycles": {
+            "installed": 40826310.0,
+            "candidate": 37829505.0,
+            "pairedDelta": -2114595.0
+          }
+        },
+        "semantic": {
+          "ms": {
+            "installed": 34.72134999174159,
+            "candidate": 33.62879999622237,
+            "pairedDelta": -1.1035999996238388
+          },
+          "cycles": {
+            "installed": 120893990.0,
+            "candidate": 117282165.0,
+            "pairedDelta": -3637935.0
+          }
+        },
+        "typedIndex": {
+          "ms": {
+            "installed": 1.155849990027491,
+            "candidate": 1.1567999972612597,
+            "pairedDelta": -0.02164999023079872
+          },
+          "cycles": {
+            "installed": 4039455.0,
+            "candidate": 4036935.0,
+            "pairedDelta": -81462.5
+          }
+        },
+        "IR": {
+          "ms": {
+            "installed": 17.496499996923376,
+            "candidate": 16.651450001518242,
+            "pairedDelta": -2.5192500033881515
+          },
+          "cycles": {
+            "installed": 61035957.5,
+            "candidate": 58037087.5,
+            "pairedDelta": -8718237.5
+          }
+        },
+        "tail": {
+          "ms": {
+            "installed": 1.1481999972602352,
+            "candidate": 1.148899995314423,
+            "pairedDelta": -0.01569999585626647
+          },
+          "cycles": {
+            "installed": 4005767.5,
+            "candidate": 4005960.0,
+            "pairedDelta": -73570.0
+          }
+        }
+      }
+    },
+    "32-imported-literal": {
+      "original": {
+        "name": "32-imported-literal/hot/wireP95",
+        "actual": 19.4718,
+        "limit": 18.432435,
+        "passed": false,
+        "baseline": 17.5547
+      },
+      "stock": {
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0412-stdlib-cold-phase-recheck/exact-comparison-32-imported-literal/result.json",
+          "bytes": 3424694,
+          "sha256": "8ff09b8fdf3e5b60c44e9c440386fc2e24605b352a225205c15c2328e8160b09"
+        },
+        "passedGates": 8,
+        "gates": 8,
+        "medianIdlePercent": 49.1540404040404
+      },
+      "probe": {
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0412-stdlib-cold-phase-recheck/native-phase-probe-32-imported-literal/result.json",
+          "bytes": 3429434,
+          "sha256": "e4b7bf3b4d9527dd4d33c37bf3854141f9d6dee7238619f21b8d43bfe5e4ae99"
+        },
+        "passedGates": 7,
+        "gates": 8,
+        "medianIdlePercent": 35.30701754385965
+      },
+      "stockGate": {
+        "name": "32-imported-literal/hot/wireP95",
+        "actual": 15.01,
+        "limit": 15.49968,
+        "passed": true,
+        "baseline": 14.7616
+      },
+      "probeGate": {
+        "name": "32-imported-literal/hot/wireP95",
+        "actual": 20.2586,
+        "limit": 21.94017,
+        "passed": true,
+        "baseline": 20.8954
+      },
+      "matchingStockAndProbeResponses": 480,
+      "sourcePathByteCounters": {
+        "semanticMemoBytes": {
+          "samples": 480,
+          "minimumDelta": 74,
+          "maximumDelta": 74
+        },
+        "sessionCache.inputStorageBytes": {
+          "samples": 480,
+          "minimumDelta": 24,
+          "maximumDelta": 24
+        },
+        "memoTypes.treeBytes": {
+          "samples": 480,
+          "minimumDelta": 70,
+          "maximumDelta": 70
+        },
+        "memoTypes.keyBytes": {
+          "samples": 480,
+          "minimumDelta": 70,
+          "maximumDelta": 70
+        },
+        "navigation.residentBytes": {
+          "samples": 480,
+          "minimumDelta": 8,
+          "maximumDelta": 8
+        },
+        "navigation.deferredBytes": {
+          "samples": 480,
+          "minimumDelta": 4,
+          "maximumDelta": 4
+        },
+        "navigation.points.bytes": {
+          "samples": 480,
+          "minimumDelta": 4,
+          "maximumDelta": 4
+        }
+      },
+      "nativePhases": {
+        "prepare": {
+          "ms": {
+            "installed": 0.1341500028502196,
+            "candidate": 0.13395000132732093,
+            "pairedDelta": -0.0017999991541728377
+          },
+          "cycles": {
+            "installed": 466392.5,
+            "candidate": 465710.0,
+            "pairedDelta": -2660.0
+          }
+        },
+        "parse": {
+          "ms": {
+            "installed": 0.036749996070284396,
+            "candidate": 0.031600000511389226,
+            "pairedDelta": -0.004350004019215703
+          },
+          "cycles": {
+            "installed": 128380.0,
+            "candidate": 110005.0,
+            "pairedDelta": -15575.0
+          }
+        },
+        "import": {
+          "ms": {
+            "installed": 1.0071499928017147,
+            "candidate": 0.9797499951673672,
+            "pairedDelta": -0.021249994460958987
+          },
+          "cycles": {
+            "installed": 3509572.5,
+            "candidate": 3415177.5,
+            "pairedDelta": -76300.0
+          }
+        },
+        "semantic": {
+          "ms": {
+            "installed": 1.181150000775233,
+            "candidate": 1.141000000643544,
+            "pairedDelta": -0.01604999852133915
+          },
+          "cycles": {
+            "installed": 4122527.5,
+            "candidate": 3979885.0,
+            "pairedDelta": -70437.5
+          }
+        },
+        "typedIndex": {
+          "ms": {
+            "installed": 0.7722500013187528,
+            "candidate": 0.7555000047432259,
+            "pairedDelta": -0.014400000509340316
+          },
+          "cycles": {
+            "installed": 2687947.5,
+            "candidate": 2638230.0,
+            "pairedDelta": -47372.5
+          }
+        },
+        "IR": {
+          "ms": {
+            "installed": 7.832849994883873,
+            "candidate": 7.482200002414174,
+            "pairedDelta": -0.31524999940302223
+          },
+          "cycles": {
+            "installed": 27331062.5,
+            "candidate": 26079812.5,
+            "pairedDelta": -1090985.0
+          }
+        },
+        "tail": {
+          "ms": {
+            "installed": 0.1617499947315082,
+            "candidate": 0.16250000044237822,
+            "pairedDelta": -0.004050001734867692
+          },
+          "cycles": {
+            "installed": 566387.5,
+            "candidate": 567980.0,
+            "pairedDelta": -14472.5
+          }
+        }
+      }
+    }
+  }
+}

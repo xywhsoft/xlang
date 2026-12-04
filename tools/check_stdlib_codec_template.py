@@ -165,8 +165,7 @@ def main():
                     assert not any('xl6_codec_'+other in s for s in sourceNames for other in ('hex','base64','percent') if other!=family)
                     assert not any(s.startswith(('xl6_compress_','xl6_template_')) for s in sourceNames)
                 if name=='stdlib_compress_deflate_only':
-                    assert 'xl6_compress_deflate_all.c' in sourceNames
-                    assert not any(s.startswith('xl6_compress_inflat') for s in sourceNames)
+                    assert not any(s.startswith('xl6_compress_') for s in sourceNames)
                 if name=='stdlib_template_core_only':
                     assert 'xl6_template_core.c' in sourceNames
                     assert not sourceNames&{'xl6_template_buffer.c','xl6_template_writer.c','xl6_template_file.c','xl6_template_vfs.c'}
@@ -177,7 +176,9 @@ def main():
             data=run(name+'.features',[cc,*flags,'-I'+str(sdk),'-E','-dM',body])
             found=set(re.findall(rb'^#define (XRT_FEATURE_[A-Z0-9_]+)\b',data,re.M));features[name]=sorted(n.decode() for n in found)
             if 'codec_' in name:assert not found&{b'XRT_FEATURE_INFLATE',b'XRT_FEATURE_DEFLATE',b'XRT_FEATURE_TEMPLATE_CORE'}
-            if name=='stdlib_compress_deflate_only':assert b'XRT_FEATURE_DEFLATE' in found and b'XRT_FEATURE_INFLATE' not in found
+            if name=='stdlib_compress_deflate_only':
+                assert b'XRT_FEATURE_DEFLATE' in found
+                assert not found&{b'XRT_FEATURE_INFLATE',b'XRT_FEATURE_VALUE'}
         report['Features']=features
         report['InputsUnchanged']=all(sha(r['Path'])==r['Sha256'] for r in inputs)
         assert report['InputsUnchanged'];report['Complete']=not failures

@@ -229,6 +229,32 @@ CRC 用于检测损坏。调用方负责存储防篡改、避免回退、保存�
 
 `measure_a_live_checkpoint.xl` 演示测量和按阈值跳过发布。它输出 `checkpoint skipped at generation 1`。 [回调验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-checkpoint-callbacks-candidate-20261205.json)
 
+### 数字地址 TCP 客户端
+
+`Client.defaults()` 给出 MQTT 5 和原生 TCP 的默认限制。通过 `Client.allocate()` 创建空客户端，再用运行中的标准库 `NetEngine`、数字 `NetAddress` 和 CONNECT `Packet` 调用 `connect`。MQTT 3.1.1 用 `config.Version = XMQTT_VERSION_311` 选择。原生客户端在提交 CONNECT 时编码报文，并持有 Engine 到物理退役。建立连接的结果由 `Client.ready()` 返回，检查 `poll` 的可用状态、MQTT 状态和原因码。CONNACK 可单独保留。
+
+| 要做的事 | xlang 接口 |
+| --- | --- |
+| 发布 QoS 0、1、2 报文，保留三个确认报文 | `publishAsync`、`publish` 与 `ClientWrite` |
+| 订阅和取消订阅，读取各过滤器的结果和 ACK | `subscribeAsync`、`subscribe`、`unsubscribeAsync`、`unsubscribe` 与 `ClientSubscription` |
+| 读取已经入队的消息 | `takeMessage()` 返回可独立持有的 `ClientMessage`，队列为空时返回 `null` |
+| 停止接纳并排空后发送 DISCONNECT | `disconnectAsync` 或 `disconnect`，传入 `null` 选择正常原因码 |
+| 中止连接或确认物理退役 | `abort`、`pollRetired`、`waitFor`、`close` |
+
+异步提交的接纳状态与 Future 的协议结果分开。等待超时保留结果槽。已接受部分网络字节后取消或超时，可以使连接退役。QoS 0 的完成表示原生输出队列已退役，QoS 1 或 QoS 2 的确认表示对端的协议决定。收到的消息和确认报文可在客户端关闭后继续读取。报文原始字节由 `copyWire` 显式复制，`copyTopic` 返回解析后的逻辑主题。
+
+`connect` 可选的 `ClientNotify` 在 Engine 工作线程上运行。`ClientEvent` 只在该次回调内有效，提供非等待的消息、状态和提交入口。从普通语言线程完成等待和物理销毁。关闭客户端之后再关闭 Engine。
+
+候选包中的 `publish_over_loopback_tcp.xl` 使用本机回环对端，演示握手、QoS 1 发布、PUBACK 和有序断开。预期输出为 `peer acknowledged 7 for tea`。 [TCP 客户端验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-tcp-client-candidate-20261205.json)
+
+### TCP 会话与磁盘恢复
+
+`Client.connectSession` 使用独占的 `Session`。关闭连接后，调用方可以用同一个 `Session` 显式连接到同一逻辑代理，并由上游重放前一连接中尚未完成的协议义务。原连接的 Future 在断开时结算。`Client.connectStore` 再接收同一绑定的 `StoreWriter`。`ready()` 成功表示 CONNACK 和日志 OPEN 都已完成。应用收到的消息仍从该连接的易失队列取得。
+
+`ClientStoreClock` 在 Engine 工作线程上运行，应立即返回可信且不回退的 Unix 毫秒数，负值报告取时失败。客户端保持 Session、StoreWriter 和时钟上下文直到 `close()` 完成。先关闭客户端，再关闭写入器和会话。`ClientWrite.storeOutcome()` 返回可用状态和 `ClientStoreOutcome`。已结算的持久化结果可读到 `Epoch`、`Key` 以及 Attempt、Pubrel、Completion 和 End 的序号与物理提交效果。未就绪或没有磁盘效果的普通网络结果返回状态 `0`。拿到对端 ACK 和确认日志提交是两个独立的结果。
+
+先运行普通回环发布，再运行 `resume_a_durable_tcp_publish.xl`。后者创建临时日志，在收到 PUBACK 前关闭第一条连接，从落盘数据重建 `Session` 和写入器，再核对 DUP、原始报文编号及收到 ACK 后日志中的待发记录。该回环示例使用模拟墙钟，预期输出为 `durable replay acknowledged packet 7`。 [持久化 TCP 验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-durable-tcp-candidate-20261205.json)
+
 ## 当前范围
 
-在线检查点与代数发布、实时客户端传输和重连调度、服务端接入仍待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+主机名解析、TLS、WebSocket、增强认证、自动重连、服务端及旧 `mqtt` 包迁移待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

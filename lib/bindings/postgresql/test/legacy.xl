@@ -1,0 +1,151 @@
+import postgresql
+
+func expect(postgresql.QueryResult? result, int status) as postgresql.QueryResult
+    if result == null then throw RuntimeError "Missing PostgreSQL result" end
+    assert result.status() == status, result.errorMessage()
+    return result
+end
+
+func checkCancel(string options)
+    auto unready = postgresql.Connection.start(options)
+    auto noKey = unready.legacyCancelRequest()
+    if noKey == null then throw RuntimeError "Expected a legacy cancel object before startup finishes" end
+    auto tiny = Buffer(b"X")
+    assert not noKey.dispatch(tiny) and tiny.toBytes() == b"\0"
+    auto truncated = Buffer(b"XXXX")
+    assert not noKey.dispatch(truncated) and truncated.toBytes() == b"PQc\0"
+    assert not noKey.dispatch(Buffer(0))
+    unready.close()
+    noKey.close()
+    noKey.close()
+    bool invalidAfterClose = false
+    try
+        noKey.dispatch(tiny)
+    catch error
+        invalidAfterClose = true
+    end
+    assert invalidAfterClose
+
+    auto invalid = postgresql.Connection.start("not_a_libpq_option=xlang")
+    assert invalid.legacyCancelRequest() == null
+    assert not invalid.requestCancelLegacy() and invalid.errorMessage() != ""
+    invalid.close()
+
+    auto observer = postgresql.connect(options)
+    auto target = postgresql.connect(options)
+    checkLiveCancel(target, observer)
+    target.close()
+    if observer.serverVersion() >= 180000 then
+        auto extended = postgresql.connectParams(["dbname", "min_protocol_version", "max_protocol_version"],
+                                                  [options, "3.2", "3.2"], true)
+        assert extended.fullProtocolVersion() == 30002
+        checkLiveCancel(extended, observer)
+        extended.close()
+    end
+    observer.close()
+end
+
+func checkLiveCancel(postgresql.Connection target, postgresql.Connection observer)
+    auto request = target.legacyCancelRequest()
+    if request == null then throw RuntimeError "Expected a legacy cancel object" end
+    array<string?> backend = [string(int(target.backendPid()))]
+    auto unchanged = Buffer(b"cancel diagnostics placeholder")
+    for attempt in range(2)
+        assert target.sendQuery("SELECT pg_sleep(30)") and target.flush() == 0
+        int64 startDeadline = postgresql.clockMicroseconds() + 10000000
+        while true
+            auto state = observer.query("SELECT wait_event FROM pg_stat_activity WHERE pid=$1::int", backend)
+            assert state.ok() and state.rowCount == 1
+            if (state.cell(0, 0) ?? "") == "PgSleep" then break end
+            assert postgresql.clockMicroseconds() < startDeadline, "PostgreSQL did not reach the cancellation point"
+        end
+        if attempt == 0 then
+            assert request.dispatch(unchanged) and unchanged.toBytes() == b"cancel diagnostics placeholder"
+        else
+            assert target.requestCancelLegacy(), target.errorMessage()
+        end
+        int64 resultDeadline = postgresql.clockMicroseconds() + 10000000
+        assert target.consumeInput()
+        while target.busy()
+            assert target.pollSocket(true, false, resultDeadline) > 0 and target.consumeInput()
+        end
+        auto result = expect(target.getResult(), postgresql.FATAL_ERROR)
+        assert (result.diagnostic(postgresql.DIAG_SQLSTATE) ?? "") == "57014"
+        result.close()
+        assert target.getResult() == null and target.query("SELECT 42").ok()
+    end
+    request.close()
+end
+
+func checkTextCopy(postgresql.Connection db)
+    assert db.query("CREATE TEMP TABLE xl_legacy_copy(value text)").ok()
+    expect(db.execute("COPY xl_legacy_copy FROM STDIN"), postgresql.COPY_IN).close()
+    assert db.putCopyLineLegacy("abcdef") == 0
+    assert db.putCopyBytesLegacy(b"\n\n") == 0
+    assert db.endCopyLegacy() == 0 and db.getResult() == null
+    assert db.sendQuery("COPY (SELECT value FROM xl_legacy_copy ORDER BY length(value) DESC) TO STDOUT; SELECT 'after copy'")
+    expect(db.getResult(), postgresql.COPY_OUT).close()
+
+    auto shortLine = Buffer(b"XY")
+    assert db.getCopyLineLegacy(shortLine) == -1 and shortLine.toBytes() == b"\0Y"
+    auto line = Buffer(b"____")
+    assert db.getCopyLineLegacy(line) == 1 and line.toBytes() == b"abc\0"
+    assert db.getCopyLineLegacy(line) == 1 and line.toBytes() == b"def\0"
+    assert db.getCopyLineLegacy(line) == 0 and line.toBytes() == b"\0ef\0"
+    assert db.getCopyLineLegacy(line) == 0 and line.toBytes() == b"\0ef\0"
+    assert db.getCopyLineLegacy(line) == 0 and line.toBytes() == b"\\.\0\0"
+    assert db.endCopyLegacy() == 1
+    assert expect(db.getResult(), postgresql.COMMAND_OK).affectedRows() == "2"
+    assert (expect(db.getResult(), postgresql.TUPLES_OK).cell(0, 0) ?? "") == "after copy"
+    assert db.getResult() == null
+
+    assert db.query("CREATE TEMP TABLE xl_legacy_numbers(value int)").ok()
+    expect(db.execute("COPY xl_legacy_numbers FROM STDIN"), postgresql.COPY_IN).close()
+    assert db.putCopyLineLegacy("not_an_integer\n") == 0
+    assert db.endCopyLegacy() != 0 and db.errorMessage() != ""
+    assert db.getResult() == null and db.query("SELECT count(*) FROM xl_legacy_numbers").ok()
+end
+
+func checkBinaryCopy(postgresql.Connection db)
+    assert db.query("CREATE TEMP TABLE xl_legacy_binary(value bytea)").ok()
+    expect(db.execute("COPY (SELECT decode('00ff5c', 'hex')) TO STDOUT (FORMAT BINARY)"), postgresql.COPY_OUT).close()
+    assert db.getCopyLineLegacy(Buffer(8)) == -1
+    assert db.getCopyLineAsyncLegacy(Buffer(0)) == 0
+    array<bytes> chunks = []
+    int64 deadline = postgresql.clockMicroseconds() + 10000000
+    while true
+        auto buffer = Buffer(b"_______")
+        c_int size = db.getCopyLineAsyncLegacy(buffer)
+        if size == -1 then break end
+        if size == 0 then
+            assert db.pollSocket(true, false, deadline) > 0 and db.consumeInput()
+            continue
+        end
+        assert size > 0 and size <= 7 and buffer.resize(int(size))
+        chunks.append(buffer.toBytes())
+    end
+    assert chunks.length > 3 and chunks[0] == b"PGCOPY\n"
+    assert db.endCopyLegacy() == 1
+    assert expect(db.getResult(), postgresql.COMMAND_OK).affectedRows() == "1"
+    assert db.getResult() == null
+    expect(db.execute("COPY xl_legacy_binary FROM STDIN (FORMAT BINARY)"), postgresql.COPY_IN).close()
+    for chunk in chunks
+        assert db.putCopyBytesLegacy(chunk) == 0
+    end
+    assert db.endCopyLegacy() == 0 and db.getResult() == null
+    auto copied = expect(db.executeParams("SELECT value FROM xl_legacy_binary", [], postgresql.BINARY_FORMAT), postgresql.TUPLES_OK)
+    assert copied.rowCount() == 1 and (copied.cellBytes(0, 0) ?? b"") == b"\0\xff\\"
+    assert db.getCopyLineAsyncLegacy(Buffer(7)) == -1 and db.putCopyBytesLegacy(b"outside copy") == -1
+end
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    auto db = postgresql.connect(options)
+    checkTextCopy(db)
+    checkBinaryCopy(db)
+    db.close()
+    checkCancel(options)
+    println("PostgreSQL legacy cancellation and COPY ok")
+    return 0
+end

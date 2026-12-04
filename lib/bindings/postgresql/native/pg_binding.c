@@ -2,6 +2,7 @@
 
 #include <libpq-fe.h>
 #include <limits.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -157,6 +158,39 @@ int xl_pg_put_copy_end(void *connection, const char *error, int has_error)
     return PQputCopyEnd(connection, has_error ? error : NULL);
 }
 
+int xl_pg_legacy_cancel(void *request, char *error, size_t capacity)
+{
+    if (capacity > INT_MAX || (capacity && !error))
+        return 0;
+    /* PQcancel may read its diagnostic buffer after writing an error. */
+    char discarded = '\0';
+    if (capacity == 0)
+        return PQcancel(request, &discarded, 1);
+    return PQcancel(request, error, (int)capacity);
+}
+
+int xl_pg_legacy_get_copy_line(void *connection, char *buffer, size_t length)
+{
+    if (length > INT_MAX || (length && !buffer))
+        return EOF;
+    return PQgetline(connection, buffer, (int)length);
+}
+
+int xl_pg_legacy_get_copy_line_async(void *connection, char *buffer, size_t length)
+{
+    if (length > INT_MAX || (length && !buffer))
+        return -1;
+    char unused;
+    return PQgetlineAsync(connection, length ? buffer : &unused, (int)length);
+}
+
+int xl_pg_legacy_put_copy_bytes(void *connection, const char *buffer, size_t length)
+{
+    if (length > INT_MAX || (length && !buffer))
+        return EOF;
+    return PQputnbytes(connection, length ? buffer : "", (int)length);
+}
+
 const char *xl_pg_notify_channel(void *notification)
 {
     return ((const PGnotify *)notification)->relname;
@@ -189,6 +223,56 @@ void *xl_pg_connect_start_params(const char *const *keywords, const char *const 
     if (!terminated_options(keywords, values, count))
         return NULL;
     return PQconnectStartParams(keywords, values, expand_dbname);
+}
+
+int xl_pg_ping_params(const char *const *keywords, const char *const *values, int count, int expand_dbname)
+{
+    if (!terminated_options(keywords, values, count))
+        return PQPING_NO_ATTEMPT;
+    return PQpingParams(keywords, values, expand_dbname);
+}
+
+void *xl_pg_legacy_login(const xl_pg_login_options *options)
+{
+    if (!options)
+        return NULL;
+    return PQsetdbLogin(options->host, options->port, options->options, options->tty,
+                        options->database, options->user, options->password);
+}
+
+/* In the pinned libpq versions these routines inspect at most four bytes. */
+enum { ENCODING_PREFIX_SIZE = 4 };
+
+static const char *encoding_prefix(const char *bytes, size_t length, char padded[ENCODING_PREFIX_SIZE])
+{
+    if (!bytes && length)
+        return NULL;
+    if (length >= ENCODING_PREFIX_SIZE)
+        return bytes;
+    if (length)
+        memcpy(padded, bytes, length);
+    return padded;
+}
+
+int xl_pg_mb_length(const char *bytes, size_t length, int encoding)
+{
+    char padded[ENCODING_PREFIX_SIZE] = {0};
+    const char *prefix = encoding_prefix(bytes, length, padded);
+    return prefix ? PQmblen(prefix, encoding) : -1;
+}
+
+int xl_pg_mb_length_bounded(const char *bytes, size_t length, int encoding)
+{
+    char padded[ENCODING_PREFIX_SIZE] = {0};
+    const char *prefix = encoding_prefix(bytes, length, padded);
+    return prefix ? PQmblenBounded(prefix, encoding) : -1;
+}
+
+int xl_pg_display_width(const char *bytes, size_t length, int encoding)
+{
+    char padded[ENCODING_PREFIX_SIZE] = {0};
+    const char *prefix = encoding_prefix(bytes, length, padded);
+    return prefix ? PQdsplen(prefix, encoding) : -1;
 }
 
 int xl_pg_parse_conninfo(const char *text, void **list, void **error)

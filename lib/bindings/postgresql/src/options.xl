@@ -1,5 +1,8 @@
 extern "xl_pg_connect_params" @header("pg_binding.h") @no_raise @c_array_group(0,0,2,"int",2) @c_array_input(0,0,"const char* const*","c_string") @c_array_input(0,1,"const char* const*","c_string") func _connectParams(array<string?> keywords, array<string?> values, int count, c_int expandDbname) as point
 extern "xl_pg_connect_start_params" @header("pg_binding.h") @no_raise @c_array_group(0,0,2,"int",2) @c_array_input(0,0,"const char* const*","c_string") @c_array_input(0,1,"const char* const*","c_string") func _connectStartParams(array<string?> keywords, array<string?> values, int count, c_int expandDbname) as point
+extern "xl_pg_ping_params" @header("pg_binding.h") @no_raise @c_array_group(0,0,2,"int",2) @c_array_input(0,0,"const char* const*","c_string") @c_array_input(0,1,"const char* const*","c_string") func _pingParams(array<string?> keywords, array<string?> values, int count, c_int expandDbname) as c_int
+extern "PQping" @no_raise func _ping(string connectionInfo) as c_int
+extern "xl_pg_legacy_login" @header("pg_binding.h") @no_raise @c_pack(0,"xl_pg_login_options",0,7) @c_pack_field(0,"host",0,"c_string") @c_pack_field(0,"port",1,"c_string") @c_pack_field(0,"options",2,"c_string") @c_pack_field(0,"tty",3,"c_string") @c_pack_field(0,"database",4,"c_string") @c_pack_field(0,"user",5,"c_string") @c_pack_field(0,"password",6,"c_string") func _legacyLogin(string? host, string? port, string? options, string? tty, string? database, string? user, string? password) as point
 extern "PQconndefaults" @no_raise func _conndefaults() as point
 extern "PQconninfo" @no_raise func _conninfo(point connection) as point
 extern "PQconninfoFree" @no_raise func _conninfoFree(point list)
@@ -19,6 +22,7 @@ extern "PQpass" @no_raise @c_result("cstring") func _connectionPassword(point co
 extern "PQhost" @no_raise @c_result("cstring") func _connectionHost(point connection) as string?
 extern "PQhostaddr" @no_raise @c_result("cstring") func _connectionHostAddress(point connection) as string?
 extern "PQport" @no_raise @c_result("cstring") func _connectionPort(point connection) as string?
+extern "PQtty" @no_raise @c_result("cstring") func _connectionTty(point connection) as string
 extern "PQoptions" @no_raise @c_result("cstring") func _connectionOptions(point connection) as string?
 extern "PQprotocolVersion" @no_raise func _protocolVersion(point connection) as c_int
 extern "PQconnectionNeedsPassword" @no_raise func _needsPassword(point connection) as c_int
@@ -41,6 +45,38 @@ export class ConnectionOption
     string? label
     string? display
     c_int displaySize
+end
+
+export const c_int PQPING_OK = 0
+export const c_int PQPING_REJECT = 1
+export const c_int PQPING_NO_RESPONSE = 2
+export const c_int PQPING_NO_ATTEMPT = 3
+
+func _connectionParameters(array<string> keywords, array<string?> values) as (array<string?>,array<string?>)
+    if keywords.length != values.length then throw ValueError "PostgreSQL connection option arrays differ in length" end
+    array<string?> names = []
+    array<string?> supplied = []
+    for index in range(keywords.length)
+        string name = keywords[index]
+        auto value = values[index]
+        _checkText(name, "PostgreSQL connection option")
+        if value != null then _checkText(value, "PostgreSQL connection option value") end
+        names.append(name)
+        supplied.append(value)
+    end
+    names.append(null)
+    supplied.append(null)
+    return names, supplied
+end
+
+export func ping(string connectionInfo) as c_int
+    _checkText(connectionInfo, "PostgreSQL connection string")
+    return _ping(connectionInfo)
+end
+
+export func pingParams(array<string> keywords, array<string?> values, bool expandDbname=false) as c_int
+    auto names, supplied = _connectionParameters(keywords, values)
+    return _pingParams(names, supplied, -1, c_int(int(expandDbname)))
 end
 
 func _snapshotOptions(point list) as array<ConnectionOption>?

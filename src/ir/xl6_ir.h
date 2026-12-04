@@ -83,7 +83,8 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_LOCAL_LINES,
     XL6_IR_TYPE_LOCAL_RANDOM,
     XL6_IR_TYPE_LOCAL_PATH_PARTS,
-    XL6_IR_TYPE_LOCAL_PATH_ITERATOR
+    XL6_IR_TYPE_LOCAL_PATH_ITERATOR,
+    XL6_IR_TYPE_LOCAL_NET_ADDRESS
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -532,7 +533,8 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_LOCAL_LINES_PTR,
     XL6_IR_C_ABI_LOCAL_RANDOM_PTR,
     XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR,
-    XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR
+    XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR,
+    XL6_IR_C_ABI_LOCAL_NET_ADDRESS
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -2397,6 +2399,7 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_LOCAL_PATH_ITER_ADVANCE,
     XL6_IR_RUNTIME_LOCAL_PATH_ITER_TEXT,
     XL6_IR_RUNTIME_LOCAL_PATH_ITER_KIND,
+    XL6_IR_RUNTIME_LOCAL_HASH,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8418,10 +8421,11 @@ XL6_IrTextPiecesMode xl6IrTextLoopPiecesMode(const XL6_IrModule*, XL6_IrNodeId);
 enum {
     XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT = 8,
     XL6_IR_LOCAL_DIGEST_COUNT = 7,
-    XL6_IR_LOCAL_BINARY_OUTPUT_COUNT = 7,
+    XL6_IR_LOCAL_BINARY_OUTPUT_COUNT = 12,
     XL6_IR_LOCAL_CODEC_OUTPUT_MASK = (1u << 3) - 1u,
     XL6_IR_LOCAL_ENCODING_OUTPUT_MASK = ((1u << 6) - 1u) & ~XL6_IR_LOCAL_CODEC_OUTPUT_MASK,
-    XL6_IR_LOCAL_TEXT_OUTPUT_MASK = 1u << 6
+    XL6_IR_LOCAL_TEXT_OUTPUT_MASK = 1u << 6,
+    XL6_IR_LOCAL_COMPRESS_OUTPUT_MASK = ((1u << 5) - 1u) << 7
 };
 typedef struct XL6_IrLocalDigest {
     uint32_t bit;
@@ -8482,6 +8486,37 @@ typedef struct XL6_IrLocalOwnerArgument {
     XL6_IrTypeKind kind;
 } XL6_IrLocalOwnerArgument;
 
+typedef enum XL6_IrLocalNetAddressResult {
+    XL6_IR_LOCAL_NET_ADDRESS_CREATE,
+    XL6_IR_LOCAL_NET_ADDRESS_FIELD,
+    XL6_IR_LOCAL_NET_ADDRESS_PREDICATE,
+    XL6_IR_LOCAL_NET_ADDRESS_COMPARE,
+    XL6_IR_LOCAL_NET_ADDRESS_TEXT,
+    XL6_IR_LOCAL_NET_ADDRESS_ENDPOINT_TEXT,
+    XL6_IR_LOCAL_NET_ADDRESS_BYTES
+} XL6_IrLocalNetAddressResult;
+
+typedef struct XL6_IrLocalNetAddress {
+    const char* name;
+    const char* native;
+    XL6_IrLocalNetAddressResult result;
+    size_t parameterCount;
+} XL6_IrLocalNetAddress;
+
+enum {
+    XL6_IR_LOCAL_HASH32 = 1u << 0,
+    XL6_IR_LOCAL_HASH64 = 1u << 1,
+    XL6_IR_LOCAL_SIPHASH = 1u << 2
+};
+
+typedef struct XL6_IrLocalHash {
+    const char* symbol;
+    unsigned module;
+    XL6_IrNodeId spans[2];
+    const XL6_IrNode* keyFailure;
+    const XL6_IrNode* keyMessage;
+} XL6_IrLocalHash;
+
 typedef struct XL6_IrLocalStreamCall {
     const XL6_IrCallSite* site;
     const XL6_IrCallTarget* target;
@@ -8502,7 +8537,19 @@ typedef struct XL6_IrLocalStreamCall {
     XL6_IrNodeId forwardLiterals[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const XL6_IrLocalDigest* digest;
     const XL6_IrLocalBinaryOutput* binaryOutput;
+    const XL6_IrLocalNetAddress* netAddress;
+    XL6_IrLocalHash hash;
 } XL6_IrLocalStreamCall;
+
+static inline XL6_IrNodeId xl6IrLocalHashSpan(const XL6_IrLocalStreamCall* call, size_t operand)
+{
+    return operand < sizeof(call->hash.spans) / sizeof(call->hash.spans[0]) ? call->hash.spans[operand] : 0;
+}
+
+static inline bool xl6IrLocalNetAddressTransform(const XL6_IrLocalStreamCall* call)
+{
+    return call->netAddress && call->netAddress->result == XL6_IR_LOCAL_NET_ADDRESS_CREATE && call->site->receiver;
+}
 
 static inline bool xl6IrLocalRandomByteSpan(const XL6_IrLocalStreamCall* call)
 {
@@ -8581,7 +8628,7 @@ static inline bool xl6IrLocalOwnerIsLeaf(XL6_IrTypeKind kind)
         kind == XL6_IR_TYPE_LOCAL_PATTERN || kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS ||
         kind == XL6_IR_TYPE_LOCAL_BUFFER || kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR ||
         kind == XL6_IR_TYPE_LOCAL_RANDOM || kind == XL6_IR_TYPE_LOCAL_PATH_PARTS ||
-        kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR ||
+        kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR || kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS ||
         xl6IrLocalRegexMatchKind(kind);
 }
 
@@ -8598,7 +8645,7 @@ static inline bool xl6IrRuntimeOpIsLocalPathIteration(XL6_IrRuntimeOp op)
 static inline int xl6IrRuntimeOpIsLocalOwner(XL6_IrRuntimeOp op)
 {
     return xl6IrRuntimeOpIsLocalStream(op) || xl6IrRuntimeOpIsLocalLinesIteration(op) ||
-        xl6IrRuntimeOpIsLocalPathIteration(op) ||
+        xl6IrRuntimeOpIsLocalPathIteration(op) || op == XL6_IR_RUNTIME_LOCAL_HASH ||
         op == XL6_IR_RUNTIME_LOCAL_LINES_NEXT ||
         op == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE ||
         op == XL6_IR_RUNTIME_LOCAL_LEAF_READ || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||

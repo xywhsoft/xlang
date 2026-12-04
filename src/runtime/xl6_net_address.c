@@ -1,45 +1,8 @@
 #include "xl6_text_value.h"
 #include "xl6_native_handle.h"
 #include "src/api/xl_foreign_error.h"
-#include <string.h>
+#include "xl6_net_address_raw.h"
 
-static bool port_value(int64_t value,uint16* output)
-{
-    if(value<0 || value>UINT16_MAX){xrtSetErrorKind(XERR_RANGE);return false;}
-    *output=(uint16)value;return true;
-}
-static bool family_value(int64_t value,xnetfamily* output)
-{
-    if(value!=XNET_FAMILY_IPV4 && value!=XNET_FAMILY_IPV6){xrtSetErrorKind(XERR_VALUE);return false;}
-    *output=(xnetfamily)value;return true;
-}
-/* Longest numeric IPv6 (including mixed IPv4), numeric zone and endpoint fit
- * in 80 bytes. Copy a bounded view to stack; never read Data[Size] or allocate
- * a temporary heap C string. Numeric parsing cannot invoke DNS/interface-name
- * lookup, irrespective of other XRT features present in the executable. */
-static bool numeric_text(xstrview input,char output[80])
-{
-    if(!input.Data || !input.Size || input.Size>=80 || memchr(input.Data,0,input.Size)){
-        xrtSetErrorKind(XERR_VALUE);return false;
-    }
-    const char* zone=memchr(input.Data,'%',input.Size);
-    if(zone){
-        size_t at=(size_t)(zone-input.Data)+1;
-        size_t first=at;
-        for(;at<input.Size && input.Data[at]!=']';++at)
-            if(input.Data[at]<'0' || input.Data[at]>'9'){xrtSetErrorKind(XERR_VALUE);return false;}
-        if(at==first){xrtSetErrorKind(XERR_VALUE);return false;}
-        if(at<input.Size){
-            ++at;
-            if(at<input.Size){
-                if(input.Data[at++]!=':' || at==input.Size){xrtSetErrorKind(XERR_VALUE);return false;}
-                for(;at<input.Size;++at)
-                    if(input.Data[at]<'0' || input.Data[at]>'9'){xrtSetErrorKind(XERR_VALUE);return false;}
-            }
-        }
-    }
-    memcpy(output,input.Data,input.Size);output[input.Size]=0;return true;
-}
 void* xl6NetAddressCopyV1(const xnetaddr* address)
 {
     if(!address || (address->Family!=XNET_FAMILY_IPV4 && address->Family!=XNET_FAMILY_IPV6)){
@@ -50,42 +13,34 @@ void* xl6NetAddressCopyV1(const xnetaddr* address)
 void* xl6NetAddressAnyV1(int64_t family,int64_t port)
 {
     xnetfamily selected;uint16 number;xnetaddr address;
-    return family_value(family,&selected) && port_value(port,&number) && xrtNetAddrAny(&address,selected,number)
+    return xl6NetAddressFamilyValue(family,&selected) && xl6NetAddressPortValue(port,&number) && xrtNetAddrAny(&address,selected,number)
         ?xl6NetAddressCopyV1(&address):NULL;
 }
 void* xl6NetAddressLoopbackV1(int64_t family,int64_t port)
 {
     xnetfamily selected;uint16 number;xnetaddr address;
-    return family_value(family,&selected) && port_value(port,&number) && xrtNetAddrLoopback(&address,selected,number)
+    return xl6NetAddressFamilyValue(family,&selected) && xl6NetAddressPortValue(port,&number) && xrtNetAddrLoopback(&address,selected,number)
         ?xl6NetAddressCopyV1(&address):NULL;
 }
 void* xl6NetAddressDefaultV1(void){return xl6NetAddressAnyV1(XNET_FAMILY_IPV4,0);}
 void* xl6NetAddressParseV1(xstrview text,int64_t port)
 {
     char input[80];uint16 number;xnetaddr address;
-    return port_value(port,&number) && numeric_text(text,input) && xrtNetAddrParse(&address,input,number)
+    return xl6NetAddressPortValue(port,&number) && xl6NetAddressNumericText(text,input) && xrtNetAddrParse(&address,input,number)
         ?xl6NetAddressCopyV1(&address):NULL;
 }
 void* xl6NetAddressEndpointV1(xstrview text,int64_t port)
 {
     char input[80];uint16 number;xnetaddr address;
-    return port_value(port,&number) && numeric_text(text,input) && xrtNetAddrParseEndpoint(&address,input,number)
+    return xl6NetAddressPortValue(port,&number) && xl6NetAddressNumericText(text,input) && xrtNetAddrParseEndpoint(&address,input,number)
         ?xl6NetAddressCopyV1(&address):NULL;
 }
 void xl6NetAddressDestroyV1(void* address){xrtFree(address);}
 int64_t xl6NetAddressFamilyV1(void* address){return address?((const xnetaddr*)address)->Family:0;}
 int64_t xl6NetAddressPortV1(void* address){return address?((const xnetaddr*)address)->Port:0;}
 int64_t xl6NetAddressScopeV1(void* address){return address?((const xnetaddr*)address)->Scope:0;}
-static xstrview text_value(void* raw,bool endpoint)
-{
-    if(!raw){xrtSetErrorKind(XERR_ARGUMENT);return (xstrview){NULL,0};}
-    char text[80];size_t size=endpoint?xrtNetAddrEndpointText(raw,text,sizeof(text)):xrtNetAddrText(raw,text,sizeof(text));
-    if(!size || size>=sizeof(text)){if(!xrtGetError())xrtSetErrorKind(XERR_INTERNAL);return (xstrview){NULL,0};}
-    char* data=xrtStrDupView((xstrview){text,size});
-    return (xstrview){data,data?size:0};
-}
-xstrview xl6NetAddressTextV1(void* raw){return text_value(raw,false);}
-xstrview xl6NetAddressEndpointTextV1(void* raw){return text_value(raw,true);}
+xstrview xl6NetAddressTextV1(void* raw){return xl6NetAddressFormatRaw(raw,false);}
+xstrview xl6NetAddressEndpointTextV1(void* raw){return xl6NetAddressFormatRaw(raw,true);}
 xvalue* xl6NetAddressBytesV1(void* raw)
 {
     if(!raw){xrtSetErrorKind(XERR_ARGUMENT);return NULL;}
@@ -106,7 +61,7 @@ void* xl6NetAddressUnmapV1(void* a)
 void* xl6NetAddressWithPortV1(void* raw,int64_t port)
 {
     uint16 number;if(!raw){xrtSetErrorKind(XERR_ARGUMENT);return NULL;}
-    if(!port_value(port,&number))return NULL;
+    if(!xl6NetAddressPortValue(port,&number))return NULL;
     xnetaddr value=*(const xnetaddr*)raw;value.Port=number;return xl6NetAddressCopyV1(&value);
 }
 void* xl6NetAddressWithScopeV1(void* raw,int64_t scope)

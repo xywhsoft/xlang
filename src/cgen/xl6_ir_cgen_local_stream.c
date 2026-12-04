@@ -13,11 +13,121 @@ static const char* xl6IrCgenRegexCaptureDetail(XL6_IrLocalRegexUse use)
     return "XL6_REGEX_CAPTURE_NONE";
 }
 
+static void xl6IrCgenEmitLocalNetAddress(XL6_Output* out, const XL6_IrInstruction* instruction,
+    const XL6_IrValueId* arguments, const XL6_IrLocalNetAddress* operation, bool receiver)
+{
+    const unsigned result = instruction->result;
+    switch (operation->result) {
+    case XL6_IR_LOCAL_NET_ADDRESS_CREATE:
+        xl6OutputPrintf(out, "    v%u = (xnetaddr){0};\n    bool projection_ok_%u = %s(",
+            result, result, operation->native);
+        for (size_t p = 0; p < instruction->operandCount; ++p)
+            xl6OutputPrintf(out, "%sv%u, ", !p && receiver ? "&" : "", arguments[p]);
+        xl6OutputPrintf(out, "&v%u) && xrtGetError() == NULL;\n", result);
+        break;
+    case XL6_IR_LOCAL_NET_ADDRESS_FIELD:
+        xl6OutputPrintf(out, "    v%u = v%u.%s;\n", result, arguments[0], operation->native);
+        break;
+    case XL6_IR_LOCAL_NET_ADDRESS_PREDICATE:
+    case XL6_IR_LOCAL_NET_ADDRESS_COMPARE:
+        xl6OutputPrintf(out, "    v%u = %s(&v%u", result, operation->native, arguments[0]);
+        if (instruction->operandCount == 2) xl6OutputPrintf(out, ", &v%u", arguments[1]);
+        xl6OutputPuts(");\n", out);
+        break;
+    case XL6_IR_LOCAL_NET_ADDRESS_TEXT:
+    case XL6_IR_LOCAL_NET_ADDRESS_ENDPOINT_TEXT:
+        xl6OutputPrintf(out, "    v%u = %s(&v%u, %s);\n", result, operation->native, arguments[0],
+            operation->result == XL6_IR_LOCAL_NET_ADDRESS_ENDPOINT_TEXT ? "true" : "false");
+        break;
+    case XL6_IR_LOCAL_NET_ADDRESS_BYTES:
+        xl6OutputPrintf(out,
+            "    bool projection_ok_%u;\n"
+            "    { size_t length = v%u.Family == XNET_FAMILY_IPV4 ? 4u : 16u;\n"
+            "      void* data = %s(length);\n"
+            "      projection_ok_%u = data != NULL && xrtGetError() == NULL;\n"
+            "      if (projection_ok_%u) {\n"
+            "          memcpy(data, v%u.Address, length);\n"
+            "          v%u = (XL6_COwnedV1){data, length, NULL};\n"
+            "      } else {\n"
+            "          xerror* error = xrtTakeError();\n"
+            "          xrtFree(data); xrtClearError(); xrtSetErrorTake(error);\n"
+            "          v%u = (XL6_COwnedV1){0};\n"
+            "      }\n"
+            "    }\n", result, arguments[0], operation->native, result, result, arguments[0], result, result);
+        break;
+    }
+}
+
+static void xl6IrCgenEmitHashByteView(XL6_Output* out, const XL6_IrModule* module,
+    XL6_IrValueId value, const char* name)
+{
+    const XL6_IrInstruction* argument = xl6IrCgenValueDefinition(module, value, NULL);
+    const XL6_IrType* type = argument ? xl6IrTypeGet(&module->types, argument->type) : NULL;
+    if (type && type->cAbi == XL6_IR_C_ABI_MANAGED_BYTES)
+        xl6OutputPrintf(out, "      xbytesview %s = xlir_hash_bytes_view(v%u);\n", name, value);
+    else xl6OutputPrintf(out, "      xbytesview %s = {(const uint8*)v%u.Data, v%u.Size};\n", name, value, value);
+}
+
+static void xl6IrCgenEmitHashError(XL6_Output* out, const char* kind, const XL6_IrNode* failure,
+    const XL6_IrNode* message, unsigned result)
+{
+    xl6OutputPrintf(out, "        xrtSetErrorTake(xl6ErrorCreateV1(\"%s\","
+        " (xstrview){(const char*)(const unsigned char[]){", kind);
+    for (size_t p = 0; p < message->literalSize; ++p)
+        xl6OutputPrintf(out, "0x%02x,", (unsigned)message->literalData[p]);
+    xl6OutputPrintf(out, "0}, %zu}, %d, %d));\n        projection_ok_%u = false;\n",
+        message->literalSize, failure->span.line, failure->span.column, result);
+}
+
+static void xl6IrCgenEmitLocalHash(XL6_Output* out, const XL6_IrModule* module,
+    const XL6_IrInstruction* instruction, const XL6_IrLocalStreamCall* call)
+{
+    const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+    const unsigned result = instruction->result;
+    const bool buffer = call->ownerArguments[0].origin != 0;
+    const bool keyed = call->hash.keyFailure != NULL;
+    xl6OutputPrintf(out, "    v%u = 0;\n    bool projection_ok_%u = true;\n    {\n", result, result);
+    if (keyed) {
+        xl6IrCgenEmitHashByteView(out, module, args[1], "key");
+        xl6OutputPuts("      if (key.Size != 16u) {\n", out);
+        xl6IrCgenEmitHashError(out, "ValueError", call->hash.keyFailure, call->hash.keyMessage, result);
+        xl6OutputPuts("      } else ", out);
+    } else xl6OutputPuts("      ", out);
+    const XL6_IrValueId size = args[instruction->operandCount - 1];
+    xl6OutputPrintf(out, "if (v%u < -1) {\n", size);
+    xl6IrCgenEmitHashError(out, "RangeError", call->failure, call->message, result);
+    xl6OutputPuts("      } else {\n", out);
+    if (buffer) {
+        xl6OutputPrintf(out,
+            "        extern void* xl6BufferHandleV1(void*);\n"
+            "        const xbuffer* buffer = xl6BufferHandleV1(v%u);\n"
+            "        projection_ok_%u = buffer != NULL && xrtGetError() == NULL;\n"
+            "        xbytesview data = projection_ok_%u ? (xbytesview){buffer->Data, buffer->Size} : (xbytesview){0};\n"
+            "        if (projection_ok_%u) ", args[0], result, result, result);
+    } else {
+        xl6IrCgenEmitHashByteView(out, module, args[0], "data");
+        xl6OutputPuts("        ", out);
+    }
+    xl6OutputPrintf(out, "v%u = %s(data.Data, xlir_hash_limit(data.Size, v%u)", result, call->hash.symbol, size);
+    if (keyed) xl6OutputPuts(", xl6SipHashKey16(key.Data)", out);
+    else if (instruction->operandCount == 3) xl6OutputPrintf(out, ", v%u", args[1]);
+    xl6OutputPuts(");\n      }\n    }\n", out);
+}
+
 static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction, size_t instructionIndex)
 {
     XL6_IrLocalStreamCall call;
     if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;
+    if (call.hash.symbol) {
+        xl6IrCgenEmitLocalHash(out, module, instruction, &call);
+        return 1;
+    }
+    if (call.netAddress) {
+        const XL6_IrValueId* args = instruction->operandCount ? module->operands + instruction->firstOperand : NULL;
+        xl6IrCgenEmitLocalNetAddress(out, instruction, args, call.netAddress, call.site->receiver != 0);
+        return 1;
+    }
     const bool ownsText = (call.regexUse & XL6_IR_LOCAL_REGEX_USE_TEXT) != 0;
     const bool ownsNames = (call.regexUse & XL6_IR_LOCAL_REGEX_USE_NAMES) != 0;
     const XL6_IrLocalRegexUse captures = call.regexUse & XL6_IR_LOCAL_REGEX_USE_CAPTURE_MASK;
@@ -196,7 +306,8 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                 "      if (projection_ok_%u) v%u = (XL6_COwnedV1){data, length, NULL};\n"
                 "      else { xlir_binary_output_failed(data, length, %s); v%u = (XL6_COwnedV1){0}; }\n"
                 "    }\n", result, result, result,
-                call.binaryOutput->bit & XL6_IR_LOCAL_CODEC_OUTPUT_MASK ? "true" : "false", result);
+                call.binaryOutput->bit & (XL6_IR_LOCAL_CODEC_OUTPUT_MASK | XL6_IR_LOCAL_COMPRESS_OUTPUT_MASK)
+                    ? "true" : "false", result);
             return 1;
         }
         if (call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER) {

@@ -353,10 +353,8 @@ static bool hasResult(const XL6XmqttNegotiated* value)
     return value->peer.Size != 0 || fail(XERR_STATE, "MQTT negotiation has no committed result");
 }
 
-int xl6XmqttNegotiatedInfo(const XL6XmqttNegotiated* value, XL6XmqttNegotiatedInfo* output)
+void xl6XmqttProjectNegotiatedInfo(const xmqttnegotiated* peer, XL6XmqttNegotiatedInfo* output)
 {
-    if (!hasResult(value)) return 0;
-    const xmqttnegotiated* peer = &value->peer;
     *output = (XL6XmqttNegotiatedInfo){
         peer->Size, peer->Version, peer->Accepted, peer->SessionPresent, peer->ServerAssignedId, peer->HasAuthMethod,
         peer->Reason, peer->MaximumQos, peer->RetainAvailable, peer->WildcardAvailable, peer->SharedAvailable,
@@ -365,6 +363,12 @@ int xl6XmqttNegotiatedInfo(const XL6XmqttNegotiated* value, XL6XmqttNegotiatedIn
         peer->RequestedSessionExpiry, peer->SessionExpiry, peer->ClientId.Size, peer->AuthMethod.Size,
         peer->ServerReference.Size, peer->ResponseInfo.Size, peer->ServerReference.Data != NULL, peer->ResponseInfo.Data != NULL
     };
+}
+
+int xl6XmqttNegotiatedInfo(const XL6XmqttNegotiated* value, XL6XmqttNegotiatedInfo* output)
+{
+    if (!hasResult(value)) return 0;
+    xl6XmqttProjectNegotiatedInfo(&value->peer, output);
     return 1;
 }
 

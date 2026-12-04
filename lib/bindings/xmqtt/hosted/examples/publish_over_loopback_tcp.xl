@@ -1,0 +1,76 @@
+import xmqtt
+
+func take(TcpStream stream, int count) as bytes
+    bytes received = b""
+    while received.length < count
+        auto part = stream.recv(count - received.length, 5000)
+        assert(part.length > 0)
+        received = received + part
+    end
+    return received
+end
+
+// 示例只发送短帧。对端先取得帧头，再取出剩余字节。
+func takeShortFrame(TcpStream stream) as bytes
+    bytes header = take(stream, 2)
+    int count = int(header[1])
+    assert(count < 128)
+    return header + take(stream, count)
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto client = xmqtt.Client.allocate()
+    auto config = xmqtt.Client.defaults()
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = true
+    packet.setConnect(connect, b"tea-client")
+    client.connect(engine, listener.localAddress(), uint64(0), config, packet)
+    auto ready = client.ready()
+    auto peer = listener.accept(5000)
+    auto received = xmqtt.Packet.open(c_size(0), c_size(0))
+    assert(received.read5(takeShortFrame(peer), xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE)
+    assert(peer.send(Buffer(b"\x20\x03\x00\x00\x00")) == NetStatus.ok)
+    assert(ready.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto available, connection = ready.poll()
+    assert(available == 1)
+    ready.raiseCause()
+    assert(connection.Status == xmqtt.XMQTT_STATUS_OK)
+
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    packet.setHeader(c_uchar(2), c_ushort(7))
+    packet.setPublish(b"stock", b"tea")
+    auto result = xmqtt.ClientWrite.allocate()
+    auto admitted = client.publishAsync(packet, null, result, int64(5000))
+    if admitted == xmqtt.XMQTT_ADMISSION_ERROR then result.raiseAdmissionError() end
+    assert(admitted == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    assert(received.read5(takeShortFrame(peer), xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE)
+    // 对端使用发布报文中的编号发送 PUBACK。
+    assert(received.info().Identifier == 7 and received.copyPayload() == b"tea")
+    assert(peer.send(Buffer(b"\x40\x02\x00\x07")) == NetStatus.ok)
+    assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto written, outcome = result.poll()
+    assert(written == 1)
+    result.raiseCause()
+    assert(outcome.Status == xmqtt.XMQTT_STATUS_OK and outcome.Delivery == xmqtt.XMQTT_PEER_ACCEPTED)
+    println("peer acknowledged", outcome.Identifier, "for", encoding.decodeUtf8(received.copyPayload()))
+
+    assert(client.disconnectAsync(null, null, result, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    assert(takeShortFrame(peer) == b"\xe0\x00")
+    peer.close()
+    assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    assert(client.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    client.close()
+    result.close()
+    ready.close()
+    received.close()
+    packet.close()
+    listener.close()
+    engine.close()
+    assert(engine.wait(5000))
+    return 0
+end

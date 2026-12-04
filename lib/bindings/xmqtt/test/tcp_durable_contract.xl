@@ -1,0 +1,198 @@
+import concurrent
+import xmqtt
+
+extern "xmqttTestFailClientSessionConnect" @header("tcp_client_fault_peer.h") @no_raise @c_ref(3) @c_control(4) func failSessionConnect(xmqtt.Client client, NetEngine engine, NetAddress remote, xmqtt.ClientConfig config, xmqtt.Session session, xmqtt.Packet packet) as bool
+extern "xmqttTestObserveWorker" @header("tcp_client_thread_peer.h") @no_raise func observeWorker(c_int slot) as bool
+extern "xmqttTestWaitForWorkers" @header("tcp_client_thread_peer.h") @no_raise func waitForWorkerExit(c_int count) as bool
+
+func take(TcpStream peer, int count) as bytes
+    bytes result = b""
+    while result.length < count
+        auto part = peer.recv(count - result.length, 5000)
+        assert(part.length > 0)
+        result = result + part
+    end
+    return result
+end
+
+func frame(TcpStream peer) as bytes
+    auto header = take(peer, 2)
+    assert(header[1] < 128)
+    return header + take(peer, int(header[1]))
+end
+
+func send(TcpStream peer, bytes data)
+    assert(peer.send(Buffer(data)) == NetStatus.ok)
+end
+
+func accept(TcpListener listener, bool resumed) as TcpStream
+    auto peer = listener.accept(5000)
+    assert(frame(peer)[0] == 0x10)
+    send(peer, resumed ? b"\x20\x03\x01\x00\x00" : b"\x20\x03\x00\x00\x00")
+    return peer
+end
+
+func expectReady(xmqtt.Client client, c_uint status)
+    auto result = client.ready()
+    assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto available, ready = result.poll()
+    assert(available == 1 and ready.Status == status)
+    result.close()
+end
+
+func sessionCloseRefused(xmqtt.Session session)
+    bool refused = false
+    try
+        session.close()
+    catch Error
+        refused = true
+    end
+    assert(refused)
+end
+
+func writerCloseRefused(xmqtt.StoreWriter writer)
+    bool refused = false
+    try
+        writer.close()
+    catch Error
+        refused = true
+    end
+    assert(refused)
+end
+
+func sessionReconnect(NetEngine engine, TcpListener listener, xmqtt.Packet connect, xmqtt.Properties expiry)
+    auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), b"test-store")
+    auto target = listener.localAddress()
+    auto first = xmqtt.Client.allocate()
+    assert(failSessionConnect(first, engine, target, xmqtt.Client.defaults(), session, connect))
+    auto calls = AtomicInt64()
+    first.connectSession(engine, target, uint64(0), xmqtt.Client.defaults(), session, connect, expiry, null,
+        func(xmqtt.ClientEvent event)
+            if calls.fetchAdd(1) == 0 then assert(observeWorker(c_int(0))) end
+            event.info()
+        end)
+    sessionCloseRefused(session)
+    auto peer = accept(listener, false)
+    expectReady(first, xmqtt.XMQTT_STATUS_OK)
+    assert(session.info().Connected)
+    auto publish = xmqtt.Packet.open(c_size(0), c_size(0))
+    publish.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    publish.setHeader(c_uchar(2), c_ushort(9))
+    publish.setPublish(b"t", b"x")
+    auto result = xmqtt.ClientWrite.allocate()
+    auto absent, initial = result.storeOutcome()
+    assert(absent == 0)
+    assert(first.publishAsync(publish, null, result, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+    assert(frame(peer) == b"\x32\x07\x00\x01t\x00\x09\x00x")
+    peer.close()
+    assert(first.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto retained, interrupted = result.poll()
+    assert(retained == 1 and interrupted.Delivery == xmqtt.XMQTT_MAY_HAVE_REACHED_PEER)
+    auto volatileOutcome, unused = result.storeOutcome()
+    assert(volatileOutcome == 0)
+    assert(not session.info().Connected)
+    sessionCloseRefused(session)
+    first.close()
+    assert(calls.load() > 0 and session.info().ActiveOutgoing == 1)
+
+    auto second = xmqtt.Client.allocate()
+    second.connectSession(engine, target, uint64(0), xmqtt.Client.defaults(), session, connect, expiry)
+    peer = accept(listener, true)
+    expectReady(second, xmqtt.XMQTT_STATUS_OK)
+    assert(frame(peer) == b"\x3a\x07\x00\x01t\x00\x09\x00x")
+    send(peer, b"\x40\x02\x00\x09")
+    uint64 deadline = time.monotonic() + uint64(5000)
+    while session.info().ActiveOutgoing != 0
+        assert(time.monotonic() < deadline)
+        time.sleep(1)
+    end
+    peer.close()
+    assert(second.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    second.close()
+    session.close()
+    result.close()
+    publish.close()
+end
+
+func storeClockFailure(NetEngine engine, TcpListener listener, xmqtt.Packet connect, xmqtt.Properties expiry)
+    auto storage = file.temp("", "mqtt-clock-failure-", ".wal")
+    auto journal = xmqtt.Journal.allocate()
+    auto journalConfig = xmqtt.Journal.defaults()
+    journalConfig.Generation = uint64(1)
+    journalConfig.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    bytes binding = b"test/mqtt-wall"
+    bytes id = b"test-store"
+    assert(journal.initialize(storage, journalConfig, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto storeConfig = xmqtt.StoreRecovery.defaults()
+    storeConfig.Generation = uint64(1)
+    storeConfig.WallMilliseconds = uint64(2000)
+    auto state = recovery.recover(journal, storeConfig, binding, id)
+    if state == null then
+        recovery.raiseError()
+        throw ValueError("the fixture requires an empty native store")
+    end
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    auto writer = xmqtt.StoreWriter.allocate()
+    writer.attach(pool, journal, state, xmqtt.StoreWriter.defaults())
+    state.close()
+    journal.close()
+    recovery.close()
+    auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), id)
+    auto client = xmqtt.Client.allocate()
+    auto wallCalls = AtomicInt64()
+    auto notifications = AtomicInt64()
+    client.connectStore(engine, listener.localAddress(), uint64(0), xmqtt.Client.defaults(), session, writer,
+        func() as int64
+            wallCalls.fetchAdd(1)
+            return int64(-1)
+        end, connect, expiry, null,
+        func(xmqtt.ClientEvent event)
+            event.info()
+            notifications.fetchAdd(1)
+        end)
+    writerCloseRefused(writer)
+    sessionCloseRefused(session)
+    auto peer = accept(listener, false)
+    expectReady(client, xmqtt.XMQTT_STATUS_INITIALIZATION)
+    peer.close()
+    assert(client.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    writerCloseRefused(writer)
+    sessionCloseRefused(session)
+    client.close()
+    assert(wallCalls.load() > 0 and notifications.load() > 0)
+    assert(writer.info().State.Transactions == 0 and not session.info().Connected)
+    writer.stop()
+    assert(writer.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    writer.close()
+    session.close()
+    pool.stop()
+    assert(pool.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    pool.close()
+    storage.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto connect = xmqtt.Packet.open(c_size(0), c_size(0))
+    connect.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = false
+    connect.setConnect(options, b"test-store")
+    auto expiry = xmqtt.Properties.open(c_size(1))
+    expiry.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+    sessionReconnect(engine, listener, connect, expiry)
+    storeClockFailure(engine, listener, connect, expiry)
+    expiry.close()
+    connect.close()
+    listener.close()
+    engine.close()
+    assert(engine.wait(5000))
+    assert(waitForWorkerExit(c_int(1)))
+    println("xmqtt session ownership, replay and durable clock rollback passed")
+    return 0
+end

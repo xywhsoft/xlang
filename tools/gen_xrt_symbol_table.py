@@ -17,6 +17,7 @@ FUNCTION = re.compile(
     r"\bXRT_API\s+[^;{}]*?\b(xrt[A-Za-z0-9_]*)\s*\([^;{}]*\)\s*;",
     re.DOTALL,
 )
+EXTENSION_LINK_FUNCTION = re.compile(r"\bXRT_API\s+[^;{}]*?\b(__xrtNetEngineSchedule)\s*\([^;{}]*\)\s*;")
 
 
 def _declarations(header: Path) -> str:
@@ -58,6 +59,8 @@ def _render(*headers: Path) -> str:
     names: set[str] = set()
     for header in headers:
         owned = set(_api_names(header))
+        # This separately declared absolute timer is an extension link ABI.
+        owned.update(EXTENSION_LINK_FUNCTION.findall(_declarations(header)))
         overlap = names & owned
         if overlap:
             raise ValueError(f"runtime products duplicate API ownership: {sorted(overlap)[:5]}")
@@ -66,7 +69,7 @@ def _render(*headers: Path) -> str:
 
     lines = [
         "/* 由 tools/gen_xrt_symbol_table.py 或 .ps1 生成；不要手工修改。 */",
-        f"/* 当前登记 {len(unique)} 个 XRT/xruntime 公共函数。 */",
+        f"/* 当前登记 {len(unique)} 个 XRT/xruntime 公共及扩展链接函数。 */",
     ]
     lines.extend(f"XL_XRT_SYMBOL({name})" for name in unique)
     return "\n".join(lines) + "\n"

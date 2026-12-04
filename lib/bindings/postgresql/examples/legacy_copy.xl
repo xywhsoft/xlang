@@ -1,0 +1,18 @@
+import postgresql
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO" end
+    auto db = postgresql.connect(options)
+    assert db.query("CREATE TEMP TABLE xl_legacy_example(value text)").ok()
+    auto started = db.execute("COPY xl_legacy_example FROM STDIN")
+    if started == null then throw RuntimeError "Expected COPY result" end
+    assert started.status() == postgresql.COPY_IN
+    started.close()
+    assert db.putCopyLineLegacy("old client format\n") == 0
+    assert db.endCopyLegacy() == 0
+    assert (db.query("SELECT value FROM xl_legacy_example").cell(0, 0) ?? "") == "old client format"
+    db.close()
+    println("PostgreSQL legacy COPY example ok")
+    return 0
+end

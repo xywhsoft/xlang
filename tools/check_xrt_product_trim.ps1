@@ -882,6 +882,42 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "hash_span_private"
+        Source = "test\cases\stdlib_hash_span_trim.xl"
+        Required = @("XRT_MODULE_HASH32", "XRT_MODULE_HASH64", "XRT_MODULE_HASH_KEYED")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xrtSipHash(data.Data", "xl6SipHashKey16(key.Data)", "xrtHash64(data.Data", "xrtHash32Seed(data.Data")
+        ForbiddenGeneratedC = @("xrtValue", "xl6_xrt_siphash64_bytes(", "xl6_xrt_hash32_bytes(", "xl6BufferHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "net_address_private"
+        Source = "test\cases\stdlib_net_address_private_trim.xl"
+        Required = @("XRT_MODULE_NET")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRT_MODULE_NET_DNS", "XRT_MODULE_NET_SOCKET", "XRT_MODULE_NET_INTERFACE", "XRT_MODULE_NET_ENGINE")
+        RequiredGeneratedC = @("xl6_net_address_raw.h", "xl6NetAddressParseRaw(", "xl6NetAddressEndpointRaw(", "xl6NetAddressWithPortRaw(", "xl6NetAddressWithScopeRaw(", "xrtNetAddrUnmap(", "memcpy(data, ")
+        ForbiddenGeneratedC = @("xrtValue", "xl6NetAddressHandlePolicyV1Get(", "xl6NetAddressParseV1(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "compress_deflate_only"
+        Source = "test\cases\stdlib_compress_deflate_only.xl"
+        Required = @("XRT_MODULE_DEFLATE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRT_MODULE_INFLATE")
+        RequiredGeneratedC = @("xl6_compress_raw.h", "xl6DeflateTextRaw(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6DeflateTextV1(")
+        ExpectedOutput = "deflate only passed`n"
+    },
+    @{
+        Name = "compress_private"
+        Source = "test\cases\stdlib_compress_private_trim.xl"
+        Required = @("XRT_MODULE_DEFLATE", "XRT_MODULE_INFLATE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6DeflateTextRaw(", "xl6DeflateBytesRaw(", "xl6InflateBytesRaw(", "xl6DeflateBufferRaw(", "xl6InflateBufferRaw(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6DeflateTextV1(", "xl6InflateBytesV1(", "xl6BufferHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "path_iterator_private"
         Source = "test\cases\stdlib_path_iterator_private_trim.xl"
         Required = @("XRT_MODULE_PATH")

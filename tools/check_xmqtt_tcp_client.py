@@ -1,0 +1,177 @@
+"""Run the MQTT TCP client against a local peer using matched native variants."""
+
+import argparse
+from functools import partial
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+
+from check_xjwt import binary_imports, run, sha256
+from check_xmqtt_wire import PACKAGE
+
+
+ENGINE_NAMES = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
+
+
+def check(xl, out, timeout, static_only, durable=False):
+    out.mkdir(parents=True, exist_ok=False)
+    windows = os.name == "nt"
+    env = dict(os.environ)
+    env.pop("XLANG_PACKAGE_PATH", None)
+    execute = partial(run, timeout=timeout)
+    package = xl.parent / "extlibs/xmqtt"
+    manifest = json.loads((package / "xlang.package.json").read_bytes())
+    variant = package / manifest["native"]["variants"]["static"]
+    static = json.loads(variant.read_bytes())
+    shared = (package / manifest["links"][0]).resolve()
+    archive = (variant.parent / static["links"][0]).resolve()
+    if sha256(shared) != manifest["native"]["sha256"] or sha256(archive) != static["native"]["sha256"]:
+        raise ValueError("the TCP client package does not match its native manifests")
+    if ENGINE_NAMES.intersection(name.lower() for name in binary_imports(shared, out, env, execute)):
+        raise ValueError("the provider brings its own engine")
+    demo = package / "examples/publish_over_loopback_tcp.xl"
+    if demo.read_bytes() != (PACKAGE / "hosted/examples" / demo.name).read_bytes():
+        raise ValueError("the staged TCP example differs from its source")
+    test = PACKAGE / "test"
+    cases = {
+        "contract": (test / "tcp_client_contract.xl", [test / "tcp_client_thread_peer.c"],
+                     "xmqtt TCP client MQTT 5 and 3.1.1 loopback passed"),
+        "faults": (test / "tcp_client_failures.xl", [test / "tcp_client_fault_peer.c"],
+                   "xmqtt TCP client rollback, cancellation, deadline and rejection passed"),
+        "example": (demo, [], "peer acknowledged 7 for tea"),
+    }
+    if durable:
+        replay = package / "examples/resume_a_durable_tcp_publish.xl"
+        if replay.read_bytes() != (PACKAGE / "hosted/examples" / replay.name).read_bytes():
+            raise ValueError("the staged durable example differs from its source")
+        cases.update({
+            "durable-contract": (test / "tcp_durable_contract.xl",
+                                 [test / "tcp_client_fault_peer.c", test / "tcp_client_thread_peer.c"],
+                                 "xmqtt session ownership, replay and durable clock rollback passed"),
+            "durable-example": (replay, [], "durable replay acknowledged packet 7"),
+        })
+    includes = ["--inc-path", test, "--inc-path", package / "include"]
+    engine = ("xl.dll", "xlc.dll") if windows else ("libxl.so", "libxlc.so")
+    report = {"compiler": execute([xl, "--version"], out, env),
+              "host": {path.name: sha256(path) for path in (xl, *(xl.parent / name for name in engine))},
+              "providers": {path.name: sha256(path) for path in (shared, archive)}, "cases": {}, "shared": {}}
+    if not static_only:
+        report["hostContract"] = execute([xl, "run", test / "native_worker_bind_contract.xl",
+            test / "worker_native_peer.c", test / "worker_bind_peer.c", *includes, "--native-linkage", "dynamic"],
+            out, env, "xmqtt native ABI refusal and intact original worker passed")
+
+    def build(name, source, helpers, mode, library=False):
+        directory = out / name
+        directory.mkdir()
+        output = directory / (("tcp.dll" if windows else "libtcp.so") if library else ("tcp.exe" if windows else "tcp"))
+        inputs = directory / "inputs.json"
+        execute([xl, "build", source, *helpers, *includes, "--native-linkage", mode, "--input-report", inputs,
+                 *(["--shared"] if library else []), "-o", output], directory, env)
+        observed = json.loads(inputs.read_bytes())
+        provider = shared if mode == "dynamic" else archive
+        if not observed["complete"] or observed.get("XLANG_PACKAGE_PATH") or not any(
+                Path(entry["path"]).resolve() == provider and entry.get("sha256", "").lower() == sha256(provider)
+                for entry in observed["files"]):
+            raise ValueError(f"{name} did not use the expected native artifact")
+        imports = binary_imports(output, directory, env, execute)
+        if ENGINE_NAMES.intersection(name.lower() for name in imports) or (shared.name in imports) != (mode == "dynamic"):
+            raise ValueError(f"{name} has unexpected imports {imports}")
+        active = dict(env)
+        if mode == "dynamic":
+            shutil.copy2(shared, directory / shared.name)
+            if not windows:
+                active["LD_LIBRARY_PATH"] = str(directory)
+        return output, active, {"artifactSha256": sha256(output), "inputsSha256": sha256(inputs), "imports": imports}
+
+    modes = ("static",) if static_only else ("auto", "static", "dynamic")
+    for name, (source, helpers, expected) in cases.items():
+        case = {"jit": {}, "aot": {}}
+        report["cases"][name] = case
+        if not static_only:
+            for mode in ("auto", "dynamic"):
+                case["jit"][mode] = execute([xl, "run", source, *helpers, *includes, "--native-linkage", mode],
+                                            out, env, expected)
+        for mode in modes:
+            output, active, evidence = build(f"{name}-aot-{mode}", source, helpers, mode)
+            evidence["stdout"] = execute([output], output.parent, active, expected)
+            case["aot"][mode] = evidence
+        print(f"MQTT TCP {name} passed", flush=True)
+
+    source, helpers, expected = cases["durable-contract" if durable else "contract"]
+    exported = out / "export.xl"
+    exported.write_text(source.read_text(encoding="utf-8").replace(
+        "func main(...) as int", 'export "exercise_mqtt" func run() as c_int').replace(
+        "    return 0\n", "    return c_int(0)\n"), encoding="utf-8", newline="\n")
+    host = out / "host.py"
+    host.write_text("""
+import _ctypes
+import ctypes
+import os
+import sys
+
+path = sys.argv[1]
+if sys.platform == "win32":
+    get_module = ctypes.WinDLL("kernel32").GetModuleHandleW
+    get_module.argtypes = [ctypes.c_wchar_p]
+    get_module.restype = ctypes.c_void_p
+
+    def loaded():
+        return bool(get_module(path))
+else:
+    loader = ctypes.CDLL("libdl.so.2")
+    loader.dlopen.argtypes = [ctypes.c_char_p, ctypes.c_int]
+    loader.dlopen.restype = ctypes.c_void_p
+    loader.dlclose.argtypes = [ctypes.c_void_p]
+    loader.dlclose.restype = ctypes.c_int
+
+    def loaded():
+        handle = loader.dlopen(os.fsencode(path), os.RTLD_NOW | os.RTLD_NOLOAD)
+        if handle:
+            assert loader.dlclose(handle) == 0
+        return bool(handle)
+
+assert not loaded()
+package = ctypes.CDLL(path)
+assert loaded()
+exercise = package.exercise_mqtt
+exercise.argtypes = []
+exercise.restype = ctypes.c_int
+assert exercise() == 0
+retire = package.xl_script_module_unit_checked
+retire.argtypes = []
+retire.restype = ctypes.c_int
+assert retire() == 1
+handle = package._handle
+if sys.platform == "win32":
+    # Terminal runtime retirement frees the XRT FLS callbacks before unloading their code.
+    runtime_retire = package.xl_script_runtime_retire_checked
+    runtime_retire.argtypes = []
+    runtime_retire.restype = ctypes.c_int
+    assert runtime_retire() == 1 and runtime_retire() == 1
+    _ctypes.FreeLibrary(handle)
+else:
+    _ctypes.dlclose(handle)
+assert not loaded()
+print("MQTT TCP shared artifact physically unloaded")
+""", encoding="utf-8", newline="\n")
+    for mode in (("static",) if static_only else ("static", "dynamic")):
+        output, active, evidence = build("shared-" + mode, exported, helpers, mode, library=True)
+        evidence["stdout"] = execute([sys.executable, "-B", host, output], output.parent, active)
+        if sorted(evidence["stdout"].splitlines()) != sorted((expected, "MQTT TCP shared artifact physically unloaded")):
+            raise ValueError(f"{mode} shared consumer did not complete the MQTT contract")
+        report["shared"][mode] = evidence
+    print("MQTT TCP downstream consumer passed checked retirement", flush=True)
+    (out / "checks.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--xl", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--timeout", type=int, default=120)
+    parser.add_argument("--static-only", action="store_true")
+    parser.add_argument("--durable", action="store_true", help="also verify managed Session and durable Store replay")
+    args = parser.parse_args()
+    check(args.xl.resolve(), args.out.resolve(), args.timeout, args.static_only, args.durable)

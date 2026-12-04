@@ -1,0 +1,135 @@
+#ifndef XLANG_XMQTT_CLIENT_H
+#define XLANG_XMQTT_CLIENT_H
+
+#include "xlang_xmqtt_negotiation.h"
+#include "xlang_xmqtt_worker.h"
+
+typedef struct XL6XmqttClient XL6XmqttClient;
+typedef struct XL6XmqttCommit XL6XmqttClientResult;
+typedef struct XL6XmqttClientCallbackOwner {
+    xrtownershipref reference;
+    bool (*Hold)(const void*);
+    bool (*Drop)(const void*);
+} XL6XmqttClientCallbackOwner;
+
+typedef struct XL6XmqttClientConfig {
+    size_t Size;
+    xmqttversion Version;
+    xnetstreamconfig Stream;
+    xmqttcodecconfig Codec;
+    size_t MaxRequests, MaxOutgoingBytes, MaxObjects, MaxObjectBytes, MaxMessages, MaxMessageBytes;
+    size_t MaxPrivateBytes, MaxSetupBytes, InitialInputBytes, ReadBytes, WriteBytes, WriteChunkBytes, WorkPackets;
+    int64 SetupTimeout, PingTimeout, CloseTimeout;
+} XL6XmqttClientConfig;
+
+typedef struct XL6XmqttReadyInfo {
+    xmqttclientstatus Status;
+    uint8 Reason;
+    bool HasConnack, HasCause;
+    XL6XmqttNegotiatedInfo Negotiated;
+} XL6XmqttReadyInfo;
+
+typedef struct XL6XmqttWriteInfo {
+    xmqttclientstatus Status;
+    xmqttdelivery Delivery;
+    size_t AcceptedBytes;
+    uint16 Identifier;
+    uint8 Reason, PubrecReason;
+    bool PubrecReceived, PubcompReceived, HasPuback, HasPubrec, HasPubcomp, HasCause;
+} XL6XmqttWriteInfo;
+
+typedef struct XL6XmqttSubscriptionInfo {
+    xmqttclientstatus Status;
+    size_t AcceptedBytes;
+    uint16 Identifier;
+    bool Acknowledged, HasAck, HasCause;
+    size_t Requested, Granted, Rejected;
+} XL6XmqttSubscriptionInfo;
+
+extern const XL6_ForeignViewDescriptorV1 xl6XmqttClientPolicy, xl6XmqttMessagePolicy, xl6XmqttReadyPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6XmqttWritePolicy, xl6XmqttSubscriptionPolicy;
+
+int xl6XmqttClientDefaults(XL6XmqttClientConfig* output);
+int xl6XmqttClientAllocate(XL6XmqttClient** output);
+void xl6XmqttClientRollback(XL6XmqttClient* client);
+bool xl6XmqttClientConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
+    const XL6XmqttClientConfig* config, XL6XmqttPacket* packet, XL6XmqttProperties* properties,
+    XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner);
+typedef int64 (*XL6XmqttStoreClock)(void*);
+bool xl6XmqttClientConnectSession(XL6XmqttClient*, xvalue*, xvalue*, uint64, const XL6XmqttClientConfig*,
+    XL6_ForeignView*, XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*, xmqttclientnotify,
+    void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientConnectStore(XL6XmqttClient*, xvalue*, xvalue*, uint64, const XL6XmqttClientConfig*,
+    XL6_ForeignView*, XL6_ForeignView*, XL6XmqttStoreClock, void*, const XL6XmqttClientCallbackOwner*,
+    XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*, xmqttclientnotify,
+    void*, const XL6XmqttClientCallbackOwner*);
+int xl6XmqttClientReady(XL6XmqttClient* client, xfuture** output);
+int xl6XmqttClientInfo(XL6XmqttClient* client, xmqttclientinfo* output);
+bool xl6XmqttClientAbort(XL6XmqttClient* client);
+xwaitresult xl6XmqttClientPollRetired(XL6XmqttClient* client);
+xwaitresult xl6XmqttClientWaitFor(XL6XmqttClient* client, int64 timeout);
+int xl6XmqttClientTake(XL6XmqttClient* client, const xmqttmessage** output);
+int xl6XmqttEventInfo(xmqttclient* client, xmqttclientinfo* output);
+int xl6XmqttEventTake(xmqttclient* client, const xmqttmessage** output);
+
+xmqttclientadmission xl6XmqttClientPublish(XL6XmqttClient*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttClientResult*, int64);
+xmqttclientadmission xl6XmqttClientPublishAsync(XL6XmqttClient*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttClientResult*, int64);
+xmqttclientadmission xl6XmqttClientSubscribe(XL6XmqttClient*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttClientResult*, int64);
+xmqttclientadmission xl6XmqttClientSubscribeAsync(XL6XmqttClient*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttClientResult*, int64);
+xmqttclientadmission xl6XmqttClientUnsubscribe(XL6XmqttClient*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttClientResult*, int64);
+xmqttclientadmission xl6XmqttClientUnsubscribeAsync(XL6XmqttClient*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttClientResult*, int64);
+xmqttclientadmission xl6XmqttClientDisconnect(XL6XmqttClient*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttClientResult*, int64);
+xmqttclientadmission xl6XmqttClientDisconnectAsync(XL6XmqttClient*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttClientResult*, int64);
+xmqttclientadmission xl6XmqttEventPublish(xmqttclient*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttClientResult*, int64);
+xmqttclientadmission xl6XmqttEventSubscribe(xmqttclient*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttClientResult*, int64);
+xmqttclientadmission xl6XmqttEventUnsubscribe(xmqttclient*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttClientResult*, int64);
+xmqttclientadmission xl6XmqttEventDisconnect(xmqttclient*, XL6XmqttPacket*, XL6XmqttProperties*,
+    XL6XmqttClientResult*, int64);
+
+int xl6XmqttReadyPoll(xfuture* future, XL6XmqttReadyInfo* output);
+bool xl6XmqttReadyRaiseCause(xfuture* future);
+int xl6XmqttReadyConnack(xfuture* future, const xmqttmessage** output);
+xbytesview xl6XmqttReadyClientId(xfuture* future);
+xbytesview xl6XmqttReadyAuthMethod(xfuture* future);
+xbytesview xl6XmqttReadyServerReference(xfuture* future);
+xbytesview xl6XmqttReadyResponseInfo(xfuture* future);
+static inline void xl6XmqttReadyDrop(xfuture* future) { xrtFutureDestroy(future); }
+
+int xl6XmqttClientResultAllocate(XL6XmqttClientResult** output);
+void xl6XmqttClientResultRollback(XL6XmqttClientResult* result);
+bool xl6XmqttClientResultClear(XL6XmqttClientResult* result);
+bool xl6XmqttClientResultRetainInto(XL6XmqttClientResult* result, XL6XmqttClientResult* output);
+bool xl6XmqttClientResultCancel(XL6XmqttClientResult* result);
+xwaitresult xl6XmqttClientResultWaitFor(XL6XmqttClientResult* result, int64 timeout);
+bool xl6XmqttClientResultRaiseAdmissionError(XL6XmqttClientResult* result);
+int xl6XmqttWritePoll(XL6XmqttClientResult* result, XL6XmqttWriteInfo* output);
+int xl6XmqttWriteStoreOutcome(XL6XmqttClientResult* result, xmqttclientstoreoutcome* output);
+bool xl6XmqttWriteRaiseCause(XL6XmqttClientResult* result);
+int xl6XmqttWritePuback(XL6XmqttClientResult* result, const xmqttmessage** output);
+int xl6XmqttWritePubrec(XL6XmqttClientResult* result, const xmqttmessage** output);
+int xl6XmqttWritePubcomp(XL6XmqttClientResult* result, const xmqttmessage** output);
+int xl6XmqttSubscriptionPoll(XL6XmqttClientResult* result, XL6XmqttSubscriptionInfo* output);
+bool xl6XmqttSubscriptionRaiseCause(XL6XmqttClientResult* result);
+int xl6XmqttSubscriptionAck(XL6XmqttClientResult* result, const xmqttmessage** output);
+
+int xl6XmqttMessageRetain(const xmqttmessage* value, const xmqttmessage** output);
+int xl6XmqttMessageInfo(const xmqttmessage* value, XL6XmqttPacketInfo* output);
+int xl6XmqttMessageProperty(const xmqttmessage* value, size_t index, XL6XmqttProperty* output);
+xbytesview xl6XmqttMessagePropertyFirst(const xmqttmessage* value, size_t index);
+xbytesview xl6XmqttMessagePropertySecond(const xmqttmessage* value, size_t index);
+xbytesview xl6XmqttMessageWire(const xmqttmessage* value);
+xbytesview xl6XmqttMessageTopic(const xmqttmessage* value);
+xbytesview xl6XmqttMessagePayload(const xmqttmessage* value);
+xbytesview xl6XmqttMessageReasons(const xmqttmessage* value);
+#endif

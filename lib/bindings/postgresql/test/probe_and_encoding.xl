@@ -1,0 +1,96 @@
+import postgresql
+
+func checkService(string options)
+    assert postgresql.libraryIsThreadSafe()
+    assert postgresql.ping(options) == postgresql.PQPING_OK
+    assert postgresql.pingParams(["dbname", "application_name", "host"], [options, "xlang_probe", null], true) == postgresql.PQPING_OK
+    assert postgresql.ping("not_a_libpq_option=xlang") == postgresql.PQPING_NO_ATTEMPT
+    assert postgresql.pingParams(["not_a_libpq_option"], ["xlang"]) == postgresql.PQPING_NO_ATTEMPT
+    bool mismatched = false
+    try
+        postgresql.pingParams(["dbname"], [])
+    catch error
+        mismatched = true
+    end
+    assert mismatched
+
+    auto rejectPort = env.get("XLANG_PG_PING_REJECT_PORT")
+    auto offlinePort = env.get("XLANG_PG_PING_OFFLINE_PORT")
+    if rejectPort != null and offlinePort != null then
+        string local = "host=127.0.0.1 gssencmode=disable sslmode=disable connect_timeout=3"
+        assert postgresql.ping(local + " port=" + rejectPort) == postgresql.PQPING_REJECT
+        assert postgresql.pingParams(["dbname", "port"], [local, rejectPort], true) == postgresql.PQPING_REJECT
+        assert postgresql.ping(local + " port=" + offlinePort) == postgresql.PQPING_NO_RESPONSE
+        assert postgresql.pingParams(["dbname", "port"], [local, offlinePort], true) == postgresql.PQPING_NO_RESPONSE
+    end
+end
+
+func checkLogin(string options)
+    auto legacy = postgresql.Connection.login(null, null, "-c application_name=xlang_legacy_login", "ignored", options)
+    assert legacy.status() == postgresql.CONNECTION_OK, legacy.errorMessage()
+    assert legacy.tty() == ""
+    assert (legacy.parameterStatus("application_name") ?? "") == "xlang_legacy_login"
+    auto expected = env.get("XLANG_PG_PING_EXPECTED_ENCODING")
+    if expected != null then
+        assert postgresql.environmentEncoding() == postgresql.encodingId(expected)
+        assert postgresql.encodingName(legacy.clientEncoding()) == expected
+        auto normal = postgresql.connect(options)
+        assert normal.clientEncoding() == postgresql.encodingId("UTF8")
+        normal.close()
+    end
+    legacy.close()
+
+    auto failed = postgresql.Connection.login(null, null, null, null, "not_a_libpq_option=xlang")
+    assert failed.status() == postgresql.CONNECTION_BAD and failed.errorMessage() != ""
+    failed.close()
+
+    auto offlinePort = env.get("XLANG_PG_PING_OFFLINE_PORT")
+    if offlinePort != null then
+        auto offline = postgresql.Connection.login("127.0.0.1", offlinePort, "-c application_name=offline",
+                                                   "ignored", "dbname=postgres connect_timeout=3",
+                                                   "xlang_fixture", "fixture-password")
+        assert offline.status() == postgresql.CONNECTION_BAD
+        assert (offline.user() ?? "") == "xlang_fixture" and (offline.password() ?? "") == "fixture-password"
+        assert (offline.port() ?? "") == offlinePort and (offline.host() ?? "") == "127.0.0.1"
+        offline.close()
+    end
+
+    bool rejectedNul = false
+    try
+        postgresql.Connection.login("127.0.0.1\x00ignored", null, null, null, options)
+    catch error
+        rejectedNul = true
+    end
+    assert rejectedNul
+end
+
+func checkEncoding()
+    c_int utf8 = postgresql.encodingId("utF-8")
+    c_int gb18030 = postgresql.encodingId("GB18030")
+    c_int latin1 = postgresql.encodingId("LATIN1")
+    assert postgresql.validServerEncoding(utf8) and postgresql.validServerEncoding(latin1)
+    assert gb18030 >= 0 and not postgresql.validServerEncoding(gb18030)
+    assert postgresql.encodingName(utf8) == "UTF8" and postgresql.encodingName(gb18030) == "GB18030"
+    assert postgresql.encodingId("xlang_unknown_encoding") == -1 and postgresql.encodingName(-1) == ""
+    assert postgresql.multibyteLength(b"\xf0\x9f\x9a\x80", utf8) == 4
+    assert postgresql.displayWidth(b"\xf0\x9f\x9a\x80", utf8) == 2
+    assert postgresql.displayWidth(b"\xcc\x81", utf8) == 0
+    assert postgresql.displayWidth(b"\x07", utf8) == -1
+    assert postgresql.multibyteLength(b"\x81\x30\x81\x30", gb18030) == 4
+    assert postgresql.multibyteLength(b"\x81", gb18030) == 2
+    assert postgresql.multibyteLength(b"\x81\x30", gb18030) == 4
+    assert postgresql.boundedMultibyteLength(b"\x81\x30", gb18030) == 2
+    assert postgresql.boundedMultibyteLength(b"\xf0\x00anything", utf8) == 1
+    assert postgresql.boundedMultibyteLength(b"", utf8) == 0
+    assert postgresql.displayWidth(b"", utf8) == 0
+end
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    checkService(options)
+    checkLogin(options)
+    checkEncoding()
+    println("PostgreSQL service probe and encoding ok")
+    return 0
+end

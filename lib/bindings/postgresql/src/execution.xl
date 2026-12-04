@@ -271,37 +271,76 @@ end
 
 export class QueryResult
     private point handle
+    private point observerPin
+    private array<string?>? retainedAttributeNames
 
-    private create(point result)
+    private create(point result, point pin)
         self.handle = result
+        self.observerPin = pin
     end
 
-    static func adopt(point result) as QueryResult?
+    static func adopt(point result, point pin=null) as QueryResult?
         if result == null then return null end
         bool adopted = false
         try
-            auto native = QueryResult(result)
+            auto native = QueryResult(result, pin)
             adopted = true
             return native
         finally
-            if not adopted then _clear(result) end
+            if not adopted then
+                _clear(result)
+                if pin != null then _releaseObserverPin(pin) end
+            end
         end
     end
 
     destroy()
         if self.handle != null then _clear(self.handle) end
+        if self.observerPin != null then _releaseObserverPin(self.observerPin) end
     end
 
     func close()
         point result = self.handle
         if result == null then return end
+        if _callbackActive(null, result) != 0 then throw RuntimeError "PostgreSQL result is active in a callback" end
+        point pin = self.observerPin
         self.handle = null
+        self.observerPin = null
         _clear(result)
+        if pin != null then _releaseObserverPin(pin) end
+        self.retainedAttributeNames = null
     end
 
     private func checkedHandle() as point
         if self.handle == null then throw RuntimeError "PostgreSQL result is closed" end
+        if _callbackActive(null, self.handle) != 0 then throw RuntimeError "PostgreSQL result is active in a callback" end
         return self.handle
+    end
+
+    static func fireCreation(point connection, QueryResult result) as bool
+        return _fireResultCreate(connection, result.checkedHandle()) != 0
+    end
+
+    func copy(c_int flags=PG_COPYRES_TUPLES | PG_COPYRES_EVENTS | PG_COPYRES_NOTICEHOOKS) as QueryResult?
+        auto status, copyHandle, pin = _copyResult(self.checkedHandle(), self.observerPin, flags)
+        if status == 0 then return null end
+        return QueryResult.adopt(copyHandle, pin)
+    end
+
+    func eventData() as point
+        return _resultEventData(self.checkedHandle())
+    end
+
+    func setEventData(point data) as bool
+        return _resultSetEventData(self.checkedHandle(), data) != 0
+    end
+
+    func nativeEventData(point procedure) as point
+        return _nativeResultEventData(self.checkedHandle(), procedure)
+    end
+
+    func setNativeEventData(point procedure, point data) as bool
+        return _nativeResultSetEventData(self.checkedHandle(), procedure, data) != 0
     end
 
     private func checkedColumn(c_int column) as point
@@ -324,6 +363,68 @@ export class QueryResult
 
     func errorMessage() as string
         return _resultError(self.checkedHandle())
+    end
+
+    func verboseErrorMessage(c_int verbosity=PQERRORS_VERBOSE, c_int visibility=PQSHOW_CONTEXT_ALWAYS) as string?
+        point text = _verboseResult(self.checkedHandle(), verbosity, visibility)
+        if text == null then return null end
+        return cstring.take(text, _pgFree)
+    end
+
+    func memorySize() as c_size
+        return _resultMemorySize(self.checkedHandle())
+    end
+
+    func allocateMemory(c_size size) as point
+        return _resultAlloc(self.checkedHandle(), size)
+    end
+
+    func setAttributes(array<ResultAttribute> attributes) as bool
+        point result = self.checkedHandle()
+        if _columnCount(result) != 0 then return false end
+
+        array<string?> names = []
+        array<c_uint> tableIds = []
+        array<c_int> columnIds = []
+        array<c_int> formats = []
+        array<c_uint> typeIds = []
+        array<c_int> lengths = []
+        array<c_int> modifiers = []
+        for attribute in attributes
+            names.append(attribute.name)
+            tableIds.append(attribute.tableId)
+            columnIds.append(attribute.columnId)
+            formats.append(attribute.format)
+            typeIds.append(attribute.typeId)
+            lengths.append(attribute.typeLength)
+            modifiers.append(attribute.typeModifier)
+        end
+        self.retainedAttributeNames = names
+        c_int status = _applyResultAttributes(result, names, tableIds, columnIds, formats, typeIds, lengths, modifiers, attributes.length)
+        // Libpq can leave later column names borrowed after a partial allocation failure.
+        if status >= 0 then self.retainedAttributeNames = null end
+        return status > 0
+    end
+
+    func setCell(c_int row, c_int column, string? value) as bool
+        point result = self.checkedHandle()
+        if value == null then return _setResultText(result, row, column, "", 0) != 0 end
+        _checkText(value, "PostgreSQL cell value")
+        return _setResultText(result, row, column, value, 1) != 0
+    end
+
+    func setCellBytes(c_int row, c_int column, bytes? value) as bool
+        point result = self.checkedHandle()
+        if value == null then return _setResultBytes(result, row, column, b"", 0) != 0 end
+        return _setResultBytes(result, row, column, value, 1) != 0
+    end
+
+    func insertedOid() as c_uint
+        return _oidValue(self.checkedHandle())
+    end
+
+    func insertedOidText() as string
+        return _oidStatus(self.checkedHandle())
     end
 
     func diagnostic(c_int field) as string?

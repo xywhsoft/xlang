@@ -88,39 +88,32 @@ end
 
 export class Connection
     private point handle
+    private bool observerInstalled
 
     create(string connectionInfo, bool startOnly=false)
         _checkText(connectionInfo, "PostgreSQL connection string")
         point connection = startOnly ? _connectStart(connectionInfo) : _connect(connectionInfo)
-        self.adoptConnection(connection, startOnly)
+        self.adoptConnection(connection, not startOnly)
     end
 
     create(array<string> keywords, array<string?> values, bool expandDbname=false, bool startOnly=false)
-        if keywords.length != values.length then throw ValueError "PostgreSQL connection option arrays differ in length" end
-        array<string?> names = []
-        array<string?> supplied = []
-        for index in range(keywords.length)
-            string name = keywords[index]
-            auto value = values[index]
-            _checkText(name, "PostgreSQL connection option")
-            if value != null then _checkText(value, "PostgreSQL connection option value") end
-            names.append(name)
-            supplied.append(value)
-        end
-        names.append(null)
-        supplied.append(null)
+        auto names, supplied = _connectionParameters(keywords, values)
         c_int expand = c_int(int(expandDbname))
         point connection = startOnly ? _connectStartParams(names, supplied, -1, expand) : _connectParams(names, supplied, -1, expand)
-        self.adoptConnection(connection, startOnly)
+        self.adoptConnection(connection, not startOnly)
     end
 
-    private func adoptConnection(point connection, bool startOnly)
+    create(string? host, string? port, string? options, string? tty, string? database, string? user, string? password)
+        self.adoptConnection(_legacyLogin(host, port, options, tty, database, user, password), false)
+    end
+
+    private func adoptConnection(point connection, bool requireUtf8)
         if connection == null then
             throw RuntimeError "Unable to allocate a PostgreSQL connection"
         end
         bool adopted = false
         try
-            if not startOnly and (_status(connection) != 0 or _setEncoding(connection, "UTF8") != 0) then
+            if requireUtf8 and (_status(connection) != 0 or _setEncoding(connection, "UTF8") != 0) then
                 throw RuntimeError _connectionError(connection)
             end
             self.handle = connection
@@ -138,6 +131,10 @@ export class Connection
         return Connection(keywords, values, expandDbname, true)
     end
 
+    static func login(string? host=null, string? port=null, string? options=null, string? tty=null, string? database=null, string? user=null, string? password=null) as Connection
+        return Connection(host, port, options, tty, database, user, password)
+    end
+
     destroy()
         if self.handle != null then _finish(self.handle) end
     end
@@ -145,13 +142,126 @@ export class Connection
     func close()
         point connection = self.handle
         if connection == null then return end
+        if self.observerInstalled and _callbackActive(connection, null) != 0 then
+            throw RuntimeError "PostgreSQL connection is active in a callback"
+        end
         self.handle = null
         _finish(connection)
     end
 
     private func checkedHandle() as point
         if self.handle == null then throw RuntimeError "PostgreSQL connection is closed" end
+        if self.observerInstalled and _callbackActive(self.handle, null) != 0 then
+            throw RuntimeError "PostgreSQL connection is active in a callback"
+        end
         return self.handle
+    end
+
+    func setNoticeReceiver(NoticeReceiver? handler=null) as bool
+        point connection = self.checkedHandle()
+        if handler != null then self.observerInstalled = true end
+        return _setNoticeReceiver(connection, _adaptReceiver(handler)) != 0
+    end
+
+    func setNoticeProcessor(NoticeProcessor? handler=null) as bool
+        point connection = self.checkedHandle()
+        if handler != null then self.observerInstalled = true end
+        return _setNoticeProcessor(connection, _adaptProcessor(handler)) != 0
+    end
+
+    func registerEvents(string name, EventHandler handler) as bool
+        point connection = self.checkedHandle()
+        _checkText(name, "PostgreSQL event procedure name")
+        self.observerInstalled = true
+        return _registerEvents(connection, name, _adaptEvent(handler)) != 0
+    end
+
+    func registerNativeEvent(point procedure, string name, point passthrough=null) as bool
+        _checkText(name, "PostgreSQL event procedure name")
+        return _registerNativeEvent(self.checkedHandle(), procedure, name, passthrough) != 0
+    end
+
+    func nativeEventData(point procedure) as point
+        return _nativeConnectionEventData(self.checkedHandle(), procedure)
+    end
+
+    func setNativeEventData(point procedure, point data) as bool
+        return _nativeConnectionSetEventData(self.checkedHandle(), procedure, data) != 0
+    end
+
+    func callbackFailures() as uint64
+        return _callbackFailures(self.checkedHandle())
+    end
+
+    func setErrorVerbosity(c_int verbosity) as c_int
+        return _setErrorVerbosity(self.checkedHandle(), verbosity)
+    end
+
+    func setErrorContextVisibility(c_int visibility) as c_int
+        return _setErrorVisibility(self.checkedHandle(), visibility)
+    end
+
+    func sslInUse() as bool
+        return _sslInUse(self.checkedHandle()) != 0
+    end
+
+    func sslHandle() as point
+        return _sslHandle(self.checkedHandle())
+    end
+
+    func sslStruct(string name) as point
+        _checkText(name, "PostgreSQL SSL structure name")
+        return _sslStruct(self.checkedHandle(), name)
+    end
+
+    func sslAttribute(string name) as string?
+        _checkText(name, "PostgreSQL SSL attribute name")
+        return _sslAttribute(self.checkedHandle(), name)
+    end
+
+    func sslAttributeNames() as array<string>
+        array<string> attributes = []
+        point list = _sslAttributeNames(self.checkedHandle())
+        if list == null then return attributes end
+        c_size offset = 0
+        while true
+            auto name = _sslName(list, offset)
+            if name == null then return attributes end
+            attributes.append(name)
+            offset += 1
+        end
+    end
+
+    func fullProtocolVersion() as c_int
+        return _fullProtocolVersion(self.checkedHandle())
+    end
+
+    func gssEncryptionInUse() as bool
+        return _gssEncInUse(self.checkedHandle()) != 0
+    end
+
+    func gssContext() as point
+        return _gssContext(self.checkedHandle())
+    end
+
+    func usedGSSAPI() as bool
+        return _usedGSSAPI(self.checkedHandle()) != 0
+    end
+
+    func eventData() as point
+        return _connectionEventData(self.checkedHandle())
+    end
+
+    func setEventData(point data) as bool
+        return _connectionSetEventData(self.checkedHandle(), data) != 0
+    end
+
+    func makeEmptyResult(c_int status) as QueryResult?
+        return _newEmptyResult(self.checkedHandle(), status)
+    end
+
+    func fireResultCreateEvents(QueryResult result) as bool
+        return QueryResult.fireCreation(self.checkedHandle(), result)
     end
 
     func serverVersion() as int
@@ -204,6 +314,14 @@ export class Connection
 
     func cancelRequest() as CancelRequest?
         return CancelRequest.fromConnection(self.checkedHandle())
+    end
+
+    func legacyCancelRequest() as LegacyCancelRequest?
+        return LegacyCancelRequest.fromConnection(self.checkedHandle())
+    end
+
+    func requestCancelLegacy() as bool
+        return _requestCancelLegacy(self.checkedHandle()) != 0
     end
 
     func nextNotification() as Notification?
@@ -417,6 +535,29 @@ export class Connection
         return status, cbytes.take(data, int(status), _pgFree)
     end
 
+    func getCopyLineLegacy(Buffer output) as c_int
+        return _getCopyLineLegacy(self.checkedHandle(), output)
+    end
+
+    func getCopyLineAsyncLegacy(Buffer output) as c_int
+        return _getCopyLineAsyncLegacy(self.checkedHandle(), output)
+    end
+
+    func putCopyLineLegacy(string data) as c_int
+        point connection = self.checkedHandle()
+        if string.byteLen(data) > 2147483647 then return -1 end
+        _checkText(data, "PostgreSQL COPY text")
+        return _putCopyLineLegacy(connection, data)
+    end
+
+    func putCopyBytesLegacy(bytes data) as c_int
+        return _putCopyBytesLegacy(self.checkedHandle(), data)
+    end
+
+    func endCopyLegacy() as c_int
+        return _endCopyLegacy(self.checkedHandle())
+    end
+
     func createLargeObject(c_uint oid=INVALID_OID) as c_uint
         return _loCreate(self.checkedHandle(), oid)
     end
@@ -514,6 +655,10 @@ export class Connection
 
     func port() as string?
         return _connectionPort(self.checkedHandle())
+    end
+
+    func tty() as string
+        return _connectionTty(self.checkedHandle())
     end
 
     func startupOptions() as string?
