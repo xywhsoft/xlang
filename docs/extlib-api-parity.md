@@ -201,6 +201,24 @@ Windows x64 和 Linux x64 各通过 24 个静态检查、JIT 和独立 AOT 用�
 两个锁定版本的 **193 个原有公开 C 函数**均有 xlang 映射。类型、字段、常量与回调继续逐项验收。
 [2.11.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json)
 
+## RabbitMQ 2.1.0 候选包
+
+| rabbitmq-c 入口 | xlang 调用 |
+| --- | --- |
+| `amqp_queue_declare` | `declareQueue()` 返回实际名称、消息数和消费者数，支持被动声明和服务器生成名称 |
+| `amqp_queue_purge`、`amqp_queue_delete` | `purgeQueue()`、`deleteQueue()` 保留消息计数及条件删除选项 |
+| `amqp_exchange_declare`、`amqp_exchange_delete` | `declareExchange()`、`deleteExchange()`，交换机类型交由 broker 处理 |
+| `amqp_queue_bind`、`amqp_queue_unbind` | `bindQueue()`、`unbindQueue()` |
+| `amqp_exchange_bind`、`amqp_exchange_unbind` | `bindExchange()`、`unbindExchange()`，目的交换机在前 |
+| `amqp_basic_publish` | `publishTo()` 选择交换机与路由键，保留二进制和空载荷 |
+
+回复中的队列名按字节长度从原生解码池复制到 xlang，关闭连接后仍可访问。
+Windows x64 和 Linux x64 分别使用锁定的 rabbitmq-c 0.18.1 和 0.15.0，
+连接到实际的 RabbitMQ 4.0.5。两平台各通过 4 个静态检查、JIT 和独立 AOT 用例，
+另各通过 10 次使用不同名称的拓扑回归。2.0.0 独立程序换用新桥接库后仍通过。
+拓扑方法当前使用空 AMQP 参数表，后续继续补齐参数表、消息属性、确认、消费、TLS 与多频道。
+[2.1.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-topology-20261205.json)
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |

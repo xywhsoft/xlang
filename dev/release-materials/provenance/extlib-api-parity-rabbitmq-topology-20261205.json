@@ -1,0 +1,258 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "package": "rabbitmq",
+  "version": "2.1.0",
+  "status": "candidate",
+  "sourceRevision": "2d56c25bf68430a620684317f712201b6e00bd4d",
+  "priorDelivery": {
+    "path": "dev/release-materials/provenance/rabbitmq-extlib-installed-20261202.json",
+    "sha256": "af724b78de38d78590e041964fef9b17db0d40cc2f2bb9152cc89e7dadfd10bb"
+  },
+  "sourceSha256": {
+    "lib/bindings/rabbitmq/README.md": "f12710c69619cbcea6a6a172073c47e0319770b5be1c54bc5e1b10c86ad11c75",
+    "lib/bindings/rabbitmq/examples/message.xl": "10fa45426a64d6f3e7796e2d46d1776482ffe1a42aada53ab7831278156ff931",
+    "lib/bindings/rabbitmq/examples/routing.xl": "a547d8b8098faf494d0ef9d993339e419483bd6e4225aa1a93dee8a22ba8fbd1",
+    "lib/bindings/rabbitmq/include/rabbitmq_binding_abi.h": "088e811023a894c72d0257210a13620ef3765cc6bc4f39d2ce5be445ca0fae24",
+    "lib/bindings/rabbitmq/native/rabbitmq_binding.c": "20b75a4f64babda92eccd95a8e67eacab2b5386e9e1de3b1d9e0b4451800ccc5",
+    "lib/bindings/rabbitmq/src/rabbitmq.xl": "898dc52fdd63ba6e5898eb19b0ecd6affd4b9abbb6936e1b2f2dff62de9b7049",
+    "lib/bindings/rabbitmq/test/integration.xl": "c31a680fd76d2ad6ee210f99ed5c946a71792d3e901bf738a42d42695bdc5c38",
+    "lib/bindings/rabbitmq/test/topology.xl": "8bdd479447b5e3d284de90a2d38c5a3af484a4a8bfc6e5fe53617573b12085be",
+    "tools/check_native_extlib.py": "bac0d635cab32eb11305285a71a67a7bc3e597005401148b27964ab99794161f",
+    "tools/stage_service_extlib.py": "9f7d74f5ad36b320490e071b8b8a96b3e3d8a86fcacf2e4ff9885824195747db"
+  },
+  "upstream": {
+    "windowsSdkArchive": {
+      "path": "D:/GIT/xlang-qualification/rabbitmq-topology/rabbitmq-c-v0.18.1.tar.gz",
+      "sha256": "0779bd4f00175ff2f722f9dc43b542bea3bc606ed079e7099fa8a18627c2ddc9"
+    },
+    "linuxSdkArchive": {
+      "path": "/var/tmp/xlang-rabbit-topology/sdk/librabbitmq-dev_0.15.0-1ubuntu0.26.04.2_amd64.deb",
+      "sha256": "ffa124838d5c396dc9882db78283f7cd529278044f40bf9bf8699f5c72fd02c2"
+    },
+    "backendTransport": "The existing locked TCP-capable runtime is byte-identical on each platform.",
+    "sourceMappings": {
+      "previousNativeCalls": 17,
+      "currentNativeCalls": 25,
+      "added": [
+        "amqp_exchange_bind",
+        "amqp_exchange_declare",
+        "amqp_exchange_delete",
+        "amqp_exchange_unbind",
+        "amqp_queue_bind",
+        "amqp_queue_delete",
+        "amqp_queue_purge",
+        "amqp_queue_unbind"
+      ],
+      "expanded": [
+        "amqp_basic_publish",
+        "amqp_queue_declare"
+      ],
+      "scope": "Named C calls made by the binding. Field, mode, feature and behavioral completeness require separate evidence."
+    },
+    "references": {
+      "windowsMethods": "https://raw.githubusercontent.com/alanxz/rabbitmq-c/v0.18.1/include/rabbitmq-c/framing.h",
+      "linuxMethods": "https://raw.githubusercontent.com/alanxz/rabbitmq-c/v0.15.0/include/rabbitmq-c/framing.h",
+      "exchanges": "https://www.rabbitmq.com/docs/exchanges",
+      "queues": "https://www.rabbitmq.com/docs/queues"
+    }
+  },
+  "broker": {
+    "version": {
+      "path": "D:/GIT/xlang-qualification/rabbitmq-topology/broker-version.log",
+      "sha256": "d120d15070c61c3642f9da2c2004616fcadbea7d1d0fdfaa17a459acefa1d64e"
+    },
+    "operationErrors": {
+      "path": "D:/GIT/xlang-qualification/rabbitmq-topology/broker-topology-errors.log",
+      "sha256": "c2b4bfde9a4157d20e9485316ad497e6cc59310f621904f820caddd063fca2f2"
+    },
+    "transport": "AMQP 0-9-1 over loopback TCP to the same isolated RabbitMQ 4.0.5 broker in WSL2.",
+    "launcher": {
+      "path": "D:/GIT/xlang-qualification/rabbitmq-topology/run-broker-foreground.sh",
+      "sha256": "7179ddbf11d16b153d929c62e93d95ee92382bc1779740295c3600187bf3f1eb"
+    },
+    "shutdown": {
+      "path": "D:/GIT/xlang-qualification/rabbitmq-topology/stop-broker.sh",
+      "sha256": "9bb610afc4beacfd7509f89029a5a3176137445fdca874febd785e4e3439cfc4"
+    }
+  },
+  "observations": [
+    "Queue.DeclareOk name data is borrowed from the decoding pool and copied by the counted xlang output conversion while valid. Counts use native unsigned width.",
+    "Both platforms declared and inspected broker-named queues and a 255-byte multibyte queue name, exercised an internal fanout destination of a topic exchange, and verified queue and exchange binding removal using ordered marker messages.",
+    "The test waited for broker queue counts after sends and checked binary, empty, UTF-8 and unmatched routes, purge/delete counts, conditional deletion and passive declaration errors.",
+    "Each platform passed all four check, JIT and standalone AOT cases and ten additional JIT topology runs with fresh names. The original 2.0.0 example compiled against the installed package and ran after replacing its isolated native libraries with the candidate copies."
+  ],
+  "remaining": [
+    "Map AMQP argument tables, publisher confirms and returns, properties, consuming and advanced acknowledgement, TLS, channels and remaining public methods."
+  ],
+  "qualification": {
+    "win_x64": {
+      "backendVersion": "rabbitmq-c 0.18.1 (upstream, TCP)",
+      "candidate": "D:/GIT/xlang-qualification/rabbitmq-topology/windows-topology-2.1.0-r2/extlibs/rabbitmq",
+      "command": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-topology/qualify-win-2.1.0-r2.ps1",
+        "sha256": "f29484734ecc219b8ba6afbb26fa1ded7eda921b3fde569a13f74ad45a551a5f"
+      },
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-topology/windows-topology-2.1.0-r2/receipt.json",
+        "sha256": "37863aeae67eb54108d0f703399adc151918160e3678cd294027edd27ac4ca43"
+      },
+      "runtimeSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "manifestSha256": "65a1dac9e50c649703cf82baaa5586aad432e80cd967130f84e8f84b341d4258",
+      "nativeSha256": {
+        "librabbitmq.4.dll": "bb921978e938b2b5601d593887bd78907cd3b656df1d1d0dc76ad2d61b934b42",
+        "xlang_rabbitmq.dll": "1ec0eacf6d3e7431521584f7aeee7d0eaefb4d2f28fee1f8729ab67fd490c2b9"
+      },
+      "publicBridgeHeaderSha256": "088e811023a894c72d0257210a13620ef3765cc6bc4f39d2ce5be445ca0fae24",
+      "noticeSha256": "3111fdaa26e86dd844d7c6cbb2723d0ed31702a840978ef116c86963c2429b0f",
+      "publicHeaderInventory": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-topology/windows-header-inventory.json",
+        "sha256": "1e00826629d1f80dfef4a03fdfe1564b2f1dba1b8341d75967dc99faeb05dc85"
+      },
+      "publicFunctionsDeclared": 114,
+      "bridgeExports": {
+        "preservedByName": 14,
+        "added": [
+          "xl_rabbit_bind_exchange",
+          "xl_rabbit_bind_queue",
+          "xl_rabbit_declare_exchange",
+          "xl_rabbit_declare_queue",
+          "xl_rabbit_delete_exchange",
+          "xl_rabbit_delete_queue",
+          "xl_rabbit_publish_to",
+          "xl_rabbit_purge_queue",
+          "xl_rabbit_unbind_exchange",
+          "xl_rabbit_unbind_queue"
+        ]
+      },
+      "backendExportDump": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-topology/windows-topology-2.1.0-r2/backend-exports.log",
+        "sha256": "b875342a5fceaab4e43c4f3a9fc073057c543592ea42a3acdd4b93546433b3e8"
+      },
+      "standalone2_0With2_1Bridge": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-topology/windows-topology-2.1.0-r2/legacy-2.0.log",
+        "sha256": "cc2423747b7a97024c90ab63863bf60c361f8967fb1a92d8dd1cd4d9966e66aa"
+      },
+      "jitRepeatWithDistinctTopologies": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-topology/windows-topology-2.1.0-r2/repeat-topology-jit.log",
+        "sha256": "e50c4d62f88b62cb74c0fb2d04bee635249da07eceed91e6bbb8ea6c6ce99df6"
+      },
+      "cases": [
+        {
+          "case": "examples/message.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/routing.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/topology.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ]
+    },
+    "linux_x64": {
+      "backendVersion": "rabbitmq-c 0.15.0 (Ubuntu 0.15.0-1ubuntu0.26.04.2)",
+      "candidate": "/var/tmp/xlang-rabbit-topology/linux-topology-2.1.0-r2/extlibs/rabbitmq",
+      "command": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-topology/qualify-linux-2.1.0-r2.sh",
+        "sha256": "a50c9148b3cd29de9b7752dde605a39954f33fd8dfcaee71c0b7524610c31668"
+      },
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-topology/linux-topology-2.1.0-r2/receipt.json",
+        "sha256": "7eb756a79fd276a274bd29eae2e10e48e737477f73da6d71e74c5ae029302347"
+      },
+      "runtimeSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "manifestSha256": "b6e2f618ed32c9c9f7d1ef62f25727c609a44139eee60df01e5483da839bf3fc",
+      "nativeSha256": {
+        "librabbitmq.so.4": "e611180266c7ad589293e0b59d8d665deb567538c98458bc1969f70d17374bbb",
+        "libxlang_rabbitmq.so": "e92aee530f1ab2f57c4e9a117a6e8d7c11967bf130919ed9299d8f0611462ae4"
+      },
+      "publicBridgeHeaderSha256": "088e811023a894c72d0257210a13620ef3765cc6bc4f39d2ce5be445ca0fae24",
+      "noticeSha256": "99f53e190f9ca2ec8a8cbd98f2ccd34f885e91e0e36bceacfa763582dfa2f8f7",
+      "publicHeaderInventory": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-topology/linux-header-inventory.json",
+        "sha256": "2de6988a47d558d0c086662388cb3151e448797285d1db53c132e42d42cdf866"
+      },
+      "publicFunctionsDeclared": 114,
+      "bridgeExports": {
+        "preservedByName": 14,
+        "added": [
+          "xl_rabbit_bind_exchange",
+          "xl_rabbit_bind_queue",
+          "xl_rabbit_declare_exchange",
+          "xl_rabbit_declare_queue",
+          "xl_rabbit_delete_exchange",
+          "xl_rabbit_delete_queue",
+          "xl_rabbit_publish_to",
+          "xl_rabbit_purge_queue",
+          "xl_rabbit_unbind_exchange",
+          "xl_rabbit_unbind_queue"
+        ]
+      },
+      "backendExportDump": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-topology/linux-topology-2.1.0-r2/backend-exports.log",
+        "sha256": "068a2809b1b7135218df27a51253cdd71be9e130d14404396b4588d04bc54aa4"
+      },
+      "standalone2_0With2_1Bridge": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-topology/linux-topology-2.1.0-r2/legacy-2.0.log",
+        "sha256": "730f1e5237f04455657727f9a7cb705a02d5303e7649269fcf9f681ada20eef4"
+      },
+      "jitRepeatWithDistinctTopologies": {
+        "path": "D:/GIT/xlang-qualification/rabbitmq-topology/linux-topology-2.1.0-r2/repeat-topology-jit.log",
+        "sha256": "9d6285643db039c94f3a0f871c41ffe6a09ea2373cfa6cefe4ecd8720357b45d"
+      },
+      "cases": [
+        {
+          "case": "examples/message.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/routing.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/topology.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ]
+    }
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}
