@@ -48,7 +48,7 @@ def main():
     if os.name != 'nt':env['LD_LIBRARY_PATH']=str(runtime.parent)+':'+env.get('LD_LIBRARY_PATH','')
     for version in ('baseline', 'current'):
         profile = baseline if version == 'baseline' else current
-        executable = out/(version+('.exe' if os.name == 'nt' else ''))
+        executable = out/(version+('.exe' if os.name == 'nt' else '.out'))
         command = ['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
                    '-Wno-unused-function', '-Wno-unused-parameter', '-Wno-unused-variable',
                    '-I'+str(profile), '-I'+str(current),
