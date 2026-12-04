@@ -24041,7 +24041,8 @@ static XL6_IrNodeId xl6IrTextEnclosingLoop(const XL6_IrModule* module, XL6_IrNod
 static XL6_IrNodeId xl6IrTextIndexReceiver(const XL6_IrModule* module, XL6_IrNodeId origin)
 {
     const XL6_IrNode* index = xl6IrNodeGet(module, origin);
-    if (!index || index->kind != XL6_IR_NODE_INDEX || index->sourceKind != XL6_AST_INDEX ||
+    if (!index || index->kind != XL6_IR_NODE_INDEX ||
+        (index->sourceKind != XL6_AST_INDEX && index->sourceKind != XL6_AST_SAFE_INDEX) ||
         index->indexReceiverGate != XL6_IR_INDEX_RECEIVER_UNCONDITIONAL ||
         index->callKind != XL6_SEM_CALL_NONE || index->childCount != 2) return XL6_IR_NODE_INVALID;
     XL6_IrNodeId receiverId = module->children[index->firstChild];
@@ -24049,9 +24050,18 @@ static XL6_IrNodeId xl6IrTextIndexReceiver(const XL6_IrModule* module, XL6_IrNod
     const XL6_IrNode* key = xl6IrNodeGet(module, module->children[index->firstChild + 1]);
     const XL6_IrType* array = receiver ? xl6IrTypeGet(&module->types, receiver->storageType) : NULL;
     const XL6_IrType* keyType = key ? xl6IrTypeGet(&module->types, key->storageType) : NULL;
+    XL6_IrTypeId elementType = index->storageType;
+    if (index->sourceKind == XL6_AST_SAFE_INDEX) {
+        const XL6_IrType* result = xl6IrTypeGet(&module->types, index->storageType);
+        if (!result || result->kind != XL6_IR_TYPE_NULLABLE || result->paramCount != 1 ||
+            !result->params || result->cAbi != XL6_IR_C_ABI_MANAGED_STRING ||
+            result->ownershipAbi != XL6_IR_OWNERSHIP_ABI_MANAGED ||
+            result->nullAbi != XL6_IR_NULL_ABI_POINTER_SENTINEL) return XL6_IR_NODE_INVALID;
+        elementType = result->params[0];
+    }
     if (!array || array->collectionAbi != XL6_IR_COLLECTION_ARRAY || array->paramCount != 1 ||
-        !array->params || array->params[0] != index->storageType ||
-        !xl6IrTypeIsManagedString(module, index->storageType) || !keyType ||
+        !array->params || array->params[0] != elementType ||
+        !xl6IrTypeIsManagedString(module, elementType) || !keyType ||
         keyType->cAbi != XL6_IR_C_ABI_I64) return XL6_IR_NODE_INVALID;
 
     XL6_IrNodeId place = origin;
@@ -24310,7 +24320,9 @@ XL6_IrTextPiecesMode xl6IrTextPiecesInstructionMode(
     const XL6_IrCallTarget* target = xl6IrCallTargetGet(module, site->targetSymbol);
     const XL6_IrType* type = xl6IrTypeGet(&module->types, instruction->type);
     size_t count = target->parameterCount;
-    if (!type || (check ? type->cAbi != XL6_IR_C_ABI_BOOL : instruction->type != target->parameterTypes[0]) ||
+    XL6_IrTypeId resultType = index
+        ? xl6IrNodeGet(module, instruction->origin)->storageType : target->parameterTypes[0];
+    if (!type || (check ? type->cAbi != XL6_IR_C_ABI_BOOL : instruction->type != resultType) ||
         instruction->operandCount != count + (join ? 4 : index ? 2 : 0))
         return XL6_IR_TEXT_PIECES_NONE;
     const XL6_IrValueId* operands = module->operands + instruction->firstOperand;
@@ -24361,8 +24373,6 @@ XL6_IrCallErrorPhysicalAbi xl6IrRuntimeStringAllocationErrorPhysicalAbi(XL6_IrRu
     case XL6_IR_RUNTIME_TEXT_JOIN_VIEWS:
     case XL6_IR_RUNTIME_TEXT_JOIN_PIECES:
     case XL6_IR_RUNTIME_TEXT_JOIN_LOCAL:
-    case XL6_IR_RUNTIME_TEXT_PIECE_AT:
-    case XL6_IR_RUNTIME_TEXT_PIECE_AT_LOCAL:
     case XL6_IR_RUNTIME_STRING_COPY:
     case XL6_IR_RUNTIME_CSTRING_COPY:
     case XL6_IR_RUNTIME_STRING_CONCAT:
@@ -24384,6 +24394,9 @@ XL6_IrCallErrorPhysicalAbi xl6IrRuntimeStringAllocationErrorPhysicalAbi(XL6_IrRu
     case XL6_IR_RUNTIME_STRING_CONCAT_CHAR_RIGHT:
     case XL6_IR_RUNTIME_STRING_CONCAT_CHAR_LEFT:
         return XL6_IR_CALL_ERROR_PHYSICAL_NULL_RESULT;
+    case XL6_IR_RUNTIME_TEXT_PIECE_AT:
+    case XL6_IR_RUNTIME_TEXT_PIECE_AT_LOCAL:
+        return XL6_IR_CALL_ERROR_PHYSICAL_STATUS_OUTPUT;
     default:
         return XL6_IR_CALL_ERROR_PHYSICAL_INVALID;
     }

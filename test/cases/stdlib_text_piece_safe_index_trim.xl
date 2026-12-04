@@ -1,0 +1,54 @@
+string source = "a\0b | last"
+string separator = " | "
+int keys = 0
+int defaults = 0
+
+func key(int index) as int
+    keys += 1
+    source = "changed"
+    separator = "?"
+    return index
+end
+
+func defaultText() as string
+    defaults += 1
+    return "missing"
+end
+
+func selectLocal(int index) as string
+    auto parts = string.split(source, separator)
+    return parts?[key(index)] ?? defaultText()
+end
+
+func selectLine(int index) as string?
+    return string.splitLines("a\r\nb\nc\r")?[index]
+end
+
+func invalidPrefix() as string?
+    return string.split("你|好", "|", 1)?[key(0)]
+end
+
+assert selectLocal(0) == "a\0b"
+assert keys == 1 and defaults == 0
+assert source == "changed" and separator == "?"
+source = "a | b"
+separator = " | "
+assert selectLocal(-3) == "missing"
+assert keys == 2 and defaults == 1
+
+assert (selectLine(-1) ?? "missing") == "c" and (selectLine(-3) ?? "missing") == "a"
+assert selectLine(3) == null
+assert selectLine(-9223372036854775807 - 1) == null
+assert (string.split("|a||", "|")?[2] ?? "missing") == ""
+assert string.fields("\t \r\n")?[0] == null
+assert (string.fields("\t你 \n好\r")?[-2] ?? "missing") == "你"
+
+bool rejected = false
+try
+    assert invalidPrefix() == null
+catch ValueError
+    rejected = true
+end
+assert rejected and keys == 2
+
+writeln("safely selected text pieces")

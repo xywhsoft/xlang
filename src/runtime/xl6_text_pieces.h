@@ -27,14 +27,16 @@ static inline bool xl6TextPiecesCheck(
     return xl6TextPiecesInit(&cursor, text, separator, mode);
 }
 
-static inline xstrview xl6TextPieceAt(
+/* A successful miss publishes the nullable string sentinel. The separate
+ * outcome also reports copy failure when no XRT diagnostic can be allocated. */
+static inline bool xl6TextPieceRead(
     xstrview text, xstrview separator, int64_t size, int64_t separatorSize,
-    unsigned mode, int64_t index)
+    unsigned mode, int64_t index, bool optional, xstrview* output)
 {
     if (!xl6TextSelectRaw(&text, size) || (mode == 0 && !xl6TextSelectRaw(&separator, separatorSize)))
-        return xl6TextFailure;
+        goto failure;
     XL6_TextPieces cursor;
-    if (!xl6TextPiecesInit(&cursor, text, separator, mode)) return xl6TextFailure;
+    if (!xl6TextPiecesInit(&cursor, text, separator, mode)) goto failure;
 
     uint64_t position;
     xstrview item;
@@ -52,16 +54,28 @@ static inline xstrview xl6TextPieceAt(
         }
         const uint64_t distance = (uint64_t)(-(index + 1)) + 1;
         if (distance > count) goto missing;
-        if (distance == 1) return xl6TextCopy(last);
+        if (distance == 1) {
+            item = last;
+            goto selected;
+        }
         position = count - distance;
         cursor = first;
     }
     while (xl6TextPiecesNext(&cursor, &item, mode)) {
-        if (!position) return xl6TextCopy(item);
+        if (!position) goto selected;
         --position;
     }
 missing:
+    if (optional) {
+        *output = xl6TextFailure;
+        return true;
+    }
     xrtSetErrorKind(XERR_RANGE);
-    return xl6TextFailure;
+failure:
+    *output = xl6TextFailure;
+    return false;
+selected:
+    *output = xl6TextCopy(item);
+    return output->Data != NULL;
 }
 #endif
