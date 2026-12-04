@@ -105,6 +105,22 @@ HTML 保留字节长度和可空的基准 URL，媒体变量要求归属于同�
 2.9.0 原生桥上通过。
 [2.9.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-sciter-dom-attributes-20261205.json)
 
+### Sciter DOM 选择器与回调
+
+`Element.select()` 映射 `SciterSelectElements` 和 `SciterSelectElementsW`。
+`selectParent()` 映射 `SciterSelectParent` 和 `SciterSelectParentW`，保留从当前元素
+开始匹配的深度规则。
+字符串参数走上游宽字符入口，字节参数走窄字符入口。回调返回非零值会停止遍历。
+
+`ElementView` 仅在单次回调中有效。`Element.retain(view)` 单独获取原生引用，供
+回调结束后使用。验收覆盖嵌套查询、回调异常、视图过期、在回调中关闭来源元素，以及
+延迟关闭窗口。
+
+2.10.0 候选包在 Windows x64 和 Linux x64 各通过 26 个静态检查、JIT 和独立 AOT
+用例。两平台均保留原有 106 个导出，并新增 10 个。2.9.0 的属性与 HTML 独立 AOT
+测试也在 2.10.0 原生桥上通过。
+[2.10.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-sciter-dom-selectors-20261205.json)
+
 ## YAML 文档树与事件流
 
 | libfyaml 0.9.6 入口 | xlang 调用 |
