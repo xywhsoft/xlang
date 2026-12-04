@@ -11,9 +11,12 @@ static const char* xl6IrLocalLeafDestroy(XL6_IrTypeKind kind)
     switch (kind) {
     case XL6_IR_TYPE_LOCAL_DATETIME: return "xl6DateTimeDestroyV1";
     case XL6_IR_TYPE_LOCAL_REGEX: return "xl6RegexDestroyV1";
+    case XL6_IR_TYPE_LOCAL_PATTERN: return "xl6PatternDestroyV1";
     default: return NULL;
     }
 }
+
+static const XL6_IrClassField* xl6IrLocalPatternCode(const XL6_IrModule*, XL6_IrTypeId);
 
 static XL6_IrTypeKind xl6IrLocalStreamClass(const XL6_IrModule* module, XL6_IrTypeId id)
 {
@@ -24,6 +27,8 @@ static XL6_IrTypeKind xl6IrLocalStreamClass(const XL6_IrModule* module, XL6_IrTy
         !decl->text) return 0;
     if (strcmp(decl->text, "IoReader") == 0) return XL6_IR_TYPE_LOCAL_READER;
     if (strcmp(decl->text, "IoWriter") == 0) return XL6_IR_TYPE_LOCAL_WRITER;
+    if (strcmp(decl->text, "Pattern") == 0)
+        return xl6IrLocalPatternCode(module, id) ? XL6_IR_TYPE_LOCAL_PATTERN : 0;
     XL6_IrTypeKind kind;
     if (strcmp(decl->text, "DateTime") == 0) kind = XL6_IR_TYPE_LOCAL_DATETIME;
     else if (strcmp(decl->text, "Regex") == 0) kind = XL6_IR_TYPE_LOCAL_REGEX;
@@ -232,6 +237,8 @@ static const XL6_IrCallTarget* xl6IrLocalStreamMethod(
     return native;
 }
 
+#include "src/ir/xl6_ir_local_pattern.c"
+
 int xl6IrLocalStreamCallGet(
     const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
 {
@@ -239,19 +246,32 @@ int xl6IrLocalStreamCallGet(
     call->site = xl6IrCallSiteGet(module, origin);
     call->target = call->site ? xl6IrCallTargetGet(module, call->site->targetSymbol) : NULL;
     if (!call->target || call->site->dispatchKind != XL6_IR_CALL_DISPATCH_DIRECT ||
-        call->site->resultType != call->target->returnType ||
         call->site->argumentCount != call->site->fixedParameterCount ||
         call->site->argumentCount > XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT ||
         call->site->receiverGate != XL6_IR_CALL_RECEIVER_UNCONDITIONAL ||
         call->site->variadicAbi != XL6_IR_CALL_VARIADIC_NONE)
         return 0;
     size_t offset = call->site->receiver ? 1 : 0;
-    if (call->target->parameterCount != call->site->argumentCount + offset ||
-        call->target->parameterCount > XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT ||
-        (offset && !call->target->parameterTypes)) return 0;
-    call->ownerKind = xl6IrLocalStreamClass(module,
-        offset ? call->target->parameterTypes[0] : call->target->returnType);
+    if (offset && (!call->target->parameterCount || !call->target->parameterTypes)) return 0;
+    XL6_IrTypeId ownerType = offset ? call->target->parameterTypes[0] : call->site->resultType;
+    call->ownerKind = xl6IrLocalStreamClass(module, ownerType);
     if (!call->ownerKind) return 0;
+    if (call->ownerKind == XL6_IR_TYPE_LOCAL_PATTERN) {
+        const XL6_IrClassField* code = xl6IrLocalPatternCode(module, ownerType);
+        if (offset) {
+            if (call->site->resultType != call->target->returnType ||
+                call->target->parameterCount != call->site->argumentCount + 1 ||
+                call->target->parameterCount > XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT) return 0;
+            call->native = xl6IrLocalPatternMethod(module, call->site, call->target, code);
+        } else {
+            call->native = xl6IrLocalPatternFactory(module, call->site, call->target, code);
+            call->omitNullPatternTag = call->native != NULL;
+        }
+        return call->native != NULL;
+    }
+    if (call->site->resultType != call->target->returnType ||
+        call->target->parameterCount != call->site->argumentCount + offset ||
+        call->target->parameterCount > XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT) return 0;
     call->native = offset ?
         xl6IrLocalStreamMethod(module, call->target, call->ownerKind, &call->failure, &call->message) :
         xl6IrLocalStreamFactory(module, call->target, call->ownerKind, &call->localTimeArgument);
@@ -325,7 +345,7 @@ static XL6_IrNodeId xl6IrLocalStreamInitializerFor(
     if (!function || function->sourceKind != XL6_AST_FUNC || (function->flags & XL6_AST_FLAG_ASYNC) ||
         xl6IrGeneratorDeclaration(module, function) || !init || init->abi != XL6_IR_INITIALIZER_EXPLICIT ||
         !xl6IrLocalStreamCallGet(module, init->expression, &call) ||
-        call.target->returnType != node->storageType ||
+        call.site->resultType != node->storageType ||
         (bytes ? !xl6IrLocalStreamReadSpanSymbol(&call) : call.site->receiver != 0)) return 0;
     for (size_t i = 0; i < module->closureCaptureCount; ++i)
         if (module->closureCaptures[i].sourceSymbol == node->symbol) return 0;
@@ -349,6 +369,7 @@ static const char* xl6IrLocalOwnerTypeName(XL6_IrTypeKind kind)
     case XL6_IR_TYPE_LOCAL_WRITER: return "local-io-writer";
     case XL6_IR_TYPE_LOCAL_DATETIME: return "local-datetime";
     case XL6_IR_TYPE_LOCAL_REGEX: return "local-regex";
+    case XL6_IR_TYPE_LOCAL_PATTERN: return "local-pattern";
     default: return NULL;
     }
 }
@@ -366,7 +387,8 @@ XL6_IrTypeId xl6IrTypeInternLocalStream(XL6_IrModule* module, XL6_IrTypeKind kin
     type->kind = kind;
     type->cAbi = kind == XL6_IR_TYPE_LOCAL_READER ? XL6_IR_C_ABI_LOCAL_READER_PTR :
         kind == XL6_IR_TYPE_LOCAL_WRITER ? XL6_IR_C_ABI_LOCAL_WRITER_PTR :
-        kind == XL6_IR_TYPE_LOCAL_DATETIME ? XL6_IR_C_ABI_LOCAL_DATETIME_PTR : XL6_IR_C_ABI_LOCAL_REGEX_PTR;
+        kind == XL6_IR_TYPE_LOCAL_DATETIME ? XL6_IR_C_ABI_LOCAL_DATETIME_PTR :
+        kind == XL6_IR_TYPE_LOCAL_REGEX ? XL6_IR_C_ABI_LOCAL_REGEX_PTR : XL6_IR_C_ABI_LOCAL_PATTERN_PTR;
     type->ownershipAbi = XL6_IR_OWNERSHIP_ABI_MANAGED;
     type->nullAbi = XL6_IR_NULL_ABI_POINTER_SENTINEL;
     type->name = xrtStrDup(name);
@@ -385,7 +407,8 @@ static XL6_IrTypeKind xl6IrLocalStreamType(const XL6_IrTypePool* pool, XL6_IrTyp
     if ((type->kind == XL6_IR_TYPE_LOCAL_READER && type->cAbi == XL6_IR_C_ABI_LOCAL_READER_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_WRITER && type->cAbi == XL6_IR_C_ABI_LOCAL_WRITER_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_DATETIME && type->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME_PTR) ||
-        (type->kind == XL6_IR_TYPE_LOCAL_REGEX && type->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR))
+        (type->kind == XL6_IR_TYPE_LOCAL_REGEX && type->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR) ||
+        (type->kind == XL6_IR_TYPE_LOCAL_PATTERN && type->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_PTR))
         return type->kind;
     return 0;
 }

@@ -9,24 +9,29 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
     XL6_IrParameterAbi abis[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const size_t count = call->site->argumentCount;
     size_t offset = call->site->receiver ? 1 : 0;
+    const size_t targetOffset = offset + (call->omitNullPatternTag &&
+        call->site->callKind == XL6_SEM_CALL_CONSTRUCTOR);
     operands[0] = receiver;
     size_t evaluation = ctx->evaluationOwnerCount;
     for (size_t i = 0; i < count; ++i) {
         const XL6_IrCallArgument* binding = xl6IrCallSiteEvaluationArgument(ctx->module, call->site, i);
         if (!binding || binding->parameter >= count) return 0;
         bindings[i] = *binding;
-        types[i] = call->target->parameterTypes[offset + binding->parameter];
-        abis[i] = call->target->parameterAbis[offset + binding->parameter];
+        types[i] = call->target->parameterTypes[targetOffset + binding->parameter];
+        abis[i] = call->target->parameterAbis[targetOffset + binding->parameter];
     }
     if (storage && !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, call->site->receiver,
             storage->type, storage->symbol, NULL, 0, &operands[0])) return 0;
     for (size_t i = 0; i < count; ++i) {
         const XL6_IrCallArgument* binding = &bindings[i];
-        size_t parameter = offset + binding->parameter;
+        if (call->omitNullPatternTag && binding->parameter == 1) continue;
+        size_t parameter = offset + binding->parameter - (call->omitNullPatternTag && binding->parameter > 1);
         XL6_IrTypeId type = types[i];
         const XL6_IrNode* expression = xl6IrNodeGet(ctx->module, binding->expression);
         XL6_SymbolId temporary = 0;
-        XL6_IrValueId argument = xl6IrLowerFixedCallArgumentAsType(ctx, origin, binding, type, operands, offset);
+        XL6_IrValueId argument = call->ownerKind == XL6_IR_TYPE_LOCAL_PATTERN
+            ? xl6IrLowerCallArgumentAsType(ctx, origin, binding, type)
+            : xl6IrLowerFixedCallArgumentAsType(ctx, origin, binding, type, operands, offset);
         if (!argument) return 0;
         operands[parameter] = xl6IrLowerAnchorResolvedCallBorrow(ctx, origin, binding->expression,
             expression, type, abis[i], argument, &temporary);

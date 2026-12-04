@@ -1,0 +1,18 @@
+func check(string route, string text) as bool
+    auto compiled = pattern.compile(route)
+    assert compiled.count == 1
+    assert compiled.compiledBytes > 0
+    assert compiled.source() == route
+    assert compiled.separators == "/"
+    assert compiled.captureCount() == 1
+    assert compiled.captureName(0) == "id"
+    assert compiled.captureIndex("id") == 0
+    assert compiled.id() != uint64(0)
+    return compiled.test(text) and compiled.first(text) == 0
+end
+
+assert check("/users/{id}", "/users/7")
+assert not check("/users/{id}", "/other/7")
+assert pattern.compile("/fixedIGNORED", size = 6, tag = null).test("/fixed")
+assert Pattern("/users/{id}").test("/users/7!!", 8)
+assert Pattern("/users/{id}").first("/other/7") == -1
