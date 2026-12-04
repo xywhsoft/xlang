@@ -789,13 +789,15 @@ static const XL6_IrValueInitializer* xl6IrLocalRegexMatchInitializer(
         xl6IrCallTargetNativeClassPhysicalField(module, getter, 0) == field ? init : NULL;
 }
 
-bool xl6IrLocalRegexPresenceCall(const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
+static const XL6_IrClassField* xl6IrLocalRegexMatchField(const XL6_IrModule* module, XL6_IrTypeId id)
 {
-    if (!xl6IrLocalDirectCall(module, origin, call) || !call->site->receiver ||
-        call->target->kind != XL6_IR_CALL_TARGET_INTERNAL || !call->target->parameterTypes ||
-        !call->target->parameterAbis || call->site->resultType != call->target->returnType ||
-        call->target->parameterCount != call->site->argumentCount + 1 ||
-        (call->site->argumentCount != 2 && call->site->argumentCount != 3)) return false;
+    const XL6_IrType* type = xl6IrTypeGet(&module->types, id);
+    return type && type->kind == XL6_IR_TYPE_NULLABLE && type->paramCount == 1 && type->params
+        ? xl6IrResidentNativeResourceField(module, type->params[0], "xl6RegexMatchDestroyV1") : NULL;
+}
+
+static bool xl6IrLocalRegexNullComparison(const XL6_IrModule* module, XL6_IrNodeId origin)
+{
     const XL6_IrNode* expression = xl6IrNodeGet(module, origin);
     const XL6_IrNode* comparison = expression ? xl6IrNodeGet(module, expression->parent) : NULL;
     if (!comparison || comparison->kind != XL6_IR_NODE_BINARY || comparison->childCount != 2 ||
@@ -804,14 +806,62 @@ bool xl6IrLocalRegexPresenceCall(const XL6_IrModule* module, XL6_IrNodeId origin
     XL6_IrNodeId left = xl6IrLocalStreamChild(module, comparison, 0);
     XL6_IrNodeId right = xl6IrLocalStreamChild(module, comparison, 1);
     const XL6_IrNode* null = xl6IrNodeGet(module, left == origin ? right : right == origin ? left : 0);
-    const XL6_IrType* result = xl6IrTypeGet(&module->types, call->site->resultType);
+    return null && null->sourceKind == XL6_AST_NULL && !null->childCount &&
+        comparison->storageType == xl6IrFindCanonicalBoolType(module);
+}
+
+static bool xl6IrLocalRegexPresenceUses(const XL6_IrModule* module, XL6_IrNodeId id,
+    XL6_IrNodeId owner, XL6_IrNodeId declaration, XL6_SymbolId symbol, bool* tested)
+{
+    const XL6_IrNode* node = xl6IrNodeGet(module, id);
+    if (!node) return false;
+    if (id != declaration && (node->symbol == symbol || node->targetSymbol == symbol)) {
+        if (node->kind != XL6_IR_NODE_NAME || node->targetSymbol != symbol ||
+            xl6IrCleanupEnclosingCallable(module, id) != owner || !xl6IrLocalRegexNullComparison(module, id))
+            return false;
+        *tested = true;
+    }
+    for (size_t i = 0; i < node->childCount; ++i)
+        if (!xl6IrLocalRegexPresenceUses(module, xl6IrLocalStreamChild(module, node, i),
+                owner, declaration, symbol, tested)) return false;
+    return true;
+}
+
+static bool xl6IrLocalRegexPresenceBinding(const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrTypeId type)
+{
+    const XL6_IrNode* expression = xl6IrNodeGet(module, origin);
+    if (!expression) return false;
+    XL6_IrNodeId declaration = expression->parent;
+    const XL6_IrNode* node = xl6IrNodeGet(module, declaration);
+    if (!node || node->kind != XL6_IR_NODE_VALUE_DECL || !node->symbol || node->storageType != type ||
+        (node->sourceKind != XL6_AST_VAR_DECL && node->sourceKind != XL6_AST_CONST_DECL)) return false;
+    const XL6_IrValueInitializer* init = xl6IrValueInitializerGet(module, declaration);
+    if (!init || init->abi != XL6_IR_INITIALIZER_EXPLICIT || init->expression != origin) return false;
+    XL6_IrNodeId owner = xl6IrCleanupEnclosingCallable(module, declaration);
+    const XL6_IrNode* function = xl6IrNodeGet(module, owner);
+    if (!function || function->sourceKind != XL6_AST_FUNC || (function->flags & XL6_AST_FLAG_ASYNC) ||
+        xl6IrGeneratorDeclaration(module, function)) return false;
+    for (size_t i = 0; i < module->closureCaptureCount; ++i)
+        if (module->closureCaptures[i].sourceSymbol == node->symbol) return false;
+    bool tested = false;
+    return xl6IrLocalRegexPresenceUses(module, owner, owner, declaration, node->symbol, &tested) && tested;
+}
+
+bool xl6IrLocalRegexPresenceCall(const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
+{
+    if (!xl6IrLocalDirectCall(module, origin, call) || !call->site->receiver ||
+        call->target->kind != XL6_IR_CALL_TARGET_INTERNAL || !call->target->parameterTypes ||
+        !call->target->parameterAbis || call->site->resultType != call->target->returnType ||
+        call->target->parameterCount != call->site->argumentCount + 1 ||
+        (call->site->argumentCount != 2 && call->site->argumentCount != 3)) return false;
+    const XL6_IrClassField* field = xl6IrLocalRegexMatchField(module, call->site->resultType);
     XL6_IrTypeId receiverType = call->target->parameterTypes[0];
-    if (!null || null->sourceKind != XL6_AST_NULL || null->childCount ||
-        !result || result->kind != XL6_IR_TYPE_NULLABLE || result->paramCount != 1 || !result->params ||
-        xl6IrLocalStreamClass(module, receiverType) != XL6_IR_TYPE_LOCAL_REGEX) return false;
-    const XL6_IrClassField* field = xl6IrResidentNativeResourceField(module, result->params[0], "xl6RegexMatchDestroyV1");
+    if (!field || xl6IrLocalStreamClass(module, receiverType) != XL6_IR_TYPE_LOCAL_REGEX ||
+        (!xl6IrLocalRegexNullComparison(module, origin) &&
+         !xl6IrLocalRegexPresenceBinding(module, origin, call->site->resultType))) return false;
+    const XL6_IrType* result = xl6IrTypeGet(&module->types, call->site->resultType);
     const XL6_IrNode* decl = xl6IrNodeGet(module, call->target->declaration);
-    if (!field || !decl || decl->sourceKind != XL6_AST_FUNC || decl->declarationOwnerType != receiverType) return false;
+    if (!decl || decl->sourceKind != XL6_AST_FUNC || decl->declarationOwnerType != receiverType) return false;
     const XL6_IrNode* body = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 3));
     const XL6_IrValueInitializer* init = xl6IrLocalRegexMatchInitializer(module, body, result->params[0], field);
     XL6_IrLocalStreamCall factory;

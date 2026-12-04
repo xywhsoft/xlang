@@ -134,6 +134,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "regex_presence_local_private"
+        Source = "test\cases\stdlib_regex_presence_local_trim.xl"
+        Required = @("XRT_MODULE_REGEX_MATCH")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6RegexMatchPresent(", "xl6_regex_search.h")
+        ForbiddenGeneratedC = @("xrtValue", "xl6RegexMatchCreateV1(", "xl6RegexMatchMatchedV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "dir_entries_count_private"
         Source = "test\cases\stdlib_dir_entries_count_trim.xl"
         Required = @("XRT_MODULE_FILE_WALK")

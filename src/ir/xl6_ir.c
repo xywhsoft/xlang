@@ -3548,6 +3548,7 @@ static int xl6IrCleanupDeclarationIsLiveAtExit(
 static XL6_IrNodeId xl6IrTextLocalStorageInitializer(
     const XL6_IrModule*, const XL6_IrStorage*, XL6_IrTextPiecesMode*, XL6_IrTypeId*);
 static XL6_IrNodeId xl6IrLocalDirListCountStorageInitializer(const XL6_IrModule*, const XL6_IrStorage*);
+static bool xl6IrLocalRegexPresenceStorage(const XL6_IrModule*, const XL6_IrStorage*);
 static XL6_IrTypeKind xl6IrLocalStreamType(const XL6_IrTypePool*, XL6_IrTypeId);
 static XL6_IrNodeId xl6IrLocalReadSpanStorageInitializer(const XL6_IrModule*, const XL6_IrStorage*);
 
@@ -4060,6 +4061,7 @@ static int xl6IrVerifyScopeExitActions(
             if (storage && storage->type != cleanupType &&
                 (xl6IrTextLocalStorageInitializer(module, storage, NULL, NULL) ||
                  xl6IrLocalDirListCountStorageInitializer(module, storage) ||
+                 xl6IrLocalRegexPresenceStorage(module, storage) ||
                  xl6IrLocalStreamType(&module->types, storage->type) ||
                  xl6IrLocalReadSpanStorageInitializer(module, storage)))
                 cleanupType = storage->type;
@@ -24527,6 +24529,60 @@ XL6_IrNodeId xl6IrTextLocalInitializer(
 
 #include "src/ir/xl6_ir_local_stream.c"
 
+XL6_IrNodeId xl6IrLocalRegexPresenceInitializer(const XL6_IrModule* module, XL6_IrNodeId declaration)
+{
+    const XL6_IrNode* node = xl6IrNodeGet(module, declaration);
+    if (!node || !xl6IrLocalRegexMatchField(module, node->storageType)) return 0;
+    const XL6_IrValueInitializer* init = xl6IrValueInitializerGet(module, declaration);
+    const XL6_IrNode* source = init ? xl6IrNodeGet(module, init->expression) : NULL;
+    XL6_IrLocalStreamCall call;
+    return source && source->parent == declaration && init->abi == XL6_IR_INITIALIZER_EXPLICIT &&
+        xl6IrLocalRegexPresenceCall(module, init->expression, &call) ? init->expression : 0;
+}
+
+static bool xl6IrLocalRegexPresenceStorage(const XL6_IrModule* module, const XL6_IrStorage* storage)
+{
+    if (!storage || storage->kind != XL6_IR_STORAGE_LOCAL || storage->cellType) return false;
+    const XL6_IrType* physical = xl6IrTypeGet(&module->types, storage->type);
+    if (!physical || physical->cAbi != XL6_IR_C_ABI_BOOL) return false;
+    const XL6_IrNode* declaration = xl6IrNodeGet(module, storage->declaration);
+    return declaration && declaration->symbol == storage->symbol &&
+        xl6IrLocalRegexMatchField(module, declaration->storageType) &&
+        storage->type == xl6IrFindCanonicalBoolType(module) &&
+        storage->owner == xl6IrCleanupEnclosingCallable(module, storage->declaration);
+}
+
+const XL6_IrStorage* xl6IrLocalRegexPresenceSource(const XL6_IrModule* module, XL6_IrNodeId origin)
+{
+    const XL6_IrNode* comparison = xl6IrNodeGet(module, origin);
+    if (!comparison || comparison->kind != XL6_IR_NODE_BINARY || comparison->childCount != 2) return NULL;
+    XL6_IrNodeId operand = xl6IrLocalStreamChild(module, comparison, 0);
+    const XL6_IrNode* name = xl6IrNodeGet(module, operand);
+    if (name && name->sourceKind == XL6_AST_NULL) {
+        operand = xl6IrLocalStreamChild(module, comparison, 1);
+        name = xl6IrNodeGet(module, operand);
+    }
+    if (!name || name->kind != XL6_IR_NODE_NAME || !xl6IrLocalRegexNullComparison(module, operand)) return NULL;
+    const XL6_IrStorage* storage = xl6IrStorageGet(module, name->targetSymbol);
+    return xl6IrLocalRegexPresenceStorage(module, storage) &&
+        storage->owner == xl6IrCleanupEnclosingCallable(module, origin) ? storage : NULL;
+}
+
+static bool xl6IrLocalRegexPresenceAccessIsValid(const XL6_IrModule* module,
+    const XL6_IrInstruction* instruction, const XL6_IrStorage* storage)
+{
+    if (!xl6IrLocalRegexPresenceStorage(module, storage)) return true;
+    if (instruction->type != storage->type) return false;
+    if (instruction->kind == XL6_IR_INSTR_LOAD)
+        return xl6IrLocalRegexPresenceSource(module, instruction->origin) == storage;
+    if (instruction->origin != storage->declaration || instruction->operandCount != 1 ||
+        instruction->firstOperand >= module->operandCount) return false;
+    const XL6_IrValueInitializer* init = xl6IrValueInitializerGet(module, storage->declaration);
+    const XL6_IrInstruction* value = xl6IrValueDefinition(module, module->operands[instruction->firstOperand], NULL);
+    return init && value && value->type == storage->type && value->origin == init->expression &&
+        value->runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE;
+}
+
 XL6_IrNodeId xl6IrLocalDirListCountInitializer(
     const XL6_IrModule* module, XL6_IrNodeId declaration, XL6_IrTypeId* type)
 {
@@ -42949,6 +43005,9 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
                 (uses.readsPieces != !xl6IrTextLengthTypeIs(module, storage->type)))
                 return xl6IrDiag(diags, NULL, "XLIR native text array has an incompatible source use");
         }
+        if (xl6IrLocalRegexPresenceStorage(module, storage) &&
+            !xl6IrLocalRegexPresenceInitializer(module, storage->declaration))
+            return xl6IrDiag(diags, NULL, "XLIR private regex presence has an incompatible source use");
         if ( storage->cellType != XL6_IR_TYPE_INVALID &&
              !xl6IrTypeIsCellOf(module, storage->cellType, storage->type) )
             return xl6IrDiag(diags, NULL, "XLIR cell-backed storage has no exact element ABI");
@@ -50504,6 +50563,9 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
                     if (!xl6IrTextLocalLengthAccessIsValid(module, instruction, storage))
                         return xl6IrDiag(diags, xl6IrNodeGet(module, instruction->origin),
                             "XLIR private text length has no exact initialization or read");
+                    if (!xl6IrLocalRegexPresenceAccessIsValid(module, instruction, storage))
+                        return xl6IrDiag(diags, xl6IrNodeGet(module, instruction->origin),
+                            "XLIR private regex presence has no exact initialization or read");
                 }
                 if ( (instruction->kind == XL6_IR_INSTR_LOAD || instruction->kind == XL6_IR_INSTR_STORE ||
                       instruction->kind == XL6_IR_INSTR_RELEASE || instruction->kind == XL6_IR_INSTR_DROP) &&

@@ -1,0 +1,30 @@
+int evaluations = 0
+
+func text() as string
+    evaluations = evaluations + 1
+    return "你aa!"
+end
+
+func inspect()
+    auto expression = regex.compile("a+")
+    auto saved = expression.find(text(), start = 3)
+    assert evaluations == 1
+    assert saved != null and null != saved
+    assert evaluations == 1
+
+    RegexMatch? absent = expression.at("zaa")
+    assert absent == null and null == absent
+    auto fullMatch = Regex("a+").full("aa!", size = 2)
+    assert fullMatch != null
+
+    bool rejected = false
+    try
+        auto invalid = expression.find("你a", start = 1)
+        assert invalid != null
+    catch RangeError
+        rejected = true
+    end
+    assert rejected
+end
+
+inspect()

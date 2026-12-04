@@ -8385,6 +8385,8 @@ XL6_IrNodeId xl6IrTextLocalInitializer(
     const XL6_IrModule*, XL6_IrNodeId, XL6_IrTextPiecesMode*, XL6_IrTextLocalUses*);
 XL6_IrNodeId xl6IrTextLengthPiecesSource(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrNodeId xl6IrLocalDirListCountInitializer(const XL6_IrModule*, XL6_IrNodeId, XL6_IrTypeId*);
+XL6_IrNodeId xl6IrLocalRegexPresenceInitializer(const XL6_IrModule*, XL6_IrNodeId);
+const XL6_IrStorage* xl6IrLocalRegexPresenceSource(const XL6_IrModule*, XL6_IrNodeId);
 const XL6_IrStorage* xl6IrTextLocalLengthSource(const XL6_IrModule*, XL6_IrNodeId);
 const XL6_IrStorage* xl6IrTextLocalSource(const XL6_IrModule*, XL6_IrNodeId);
 int xl6IrTextLocalInstructionCompatible(

@@ -31391,6 +31391,7 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
     case XL6_IR_NODE_VALUE_DECL:
         if (xl6IrLowerLocalStreamDeclaration(ctx, id, node) ||
             xl6IrLowerLocalReadSpanDeclaration(ctx, id, node) ||
+            xl6IrLowerLocalRegexPresenceDeclaration(ctx, id, node) ||
             xl6IrLowerLocalLengthOrTextDeclaration(ctx, id, node)) return 0;
         {
             const XL6_IrType* product = xl6IrTypeGet(&ctx->module->types, node->storageType);
@@ -33106,9 +33107,14 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
                                         : "XLIR null comparison has no resolved operand representation");
                     return XL6_IR_VALUE_INVALID;
                 }
-                const bool presence = empty.operands[1 - otherIndex] == XL6_IR_NULL_OPERAND_LITERAL &&
-                    xl6IrLowerLocalRegexPresence(ctx, otherId, node->storageType, &tested);
-                if (presence) {
+                const bool literal = empty.operands[1 - otherIndex] == XL6_IR_NULL_OPERAND_LITERAL;
+                const XL6_IrStorage* stored = literal ? xl6IrLocalRegexPresenceSource(ctx->module, id) : NULL;
+                const bool presence = stored || (literal &&
+                    xl6IrLowerLocalRegexPresence(ctx, otherId, node->storageType, &tested));
+                if (stored) {
+                    if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id, stored->type, stored->symbol, NULL, 0, &tested))
+                        return XL6_IR_VALUE_INVALID;
+                } else if (presence) {
                     if (tested == XL6_IR_VALUE_INVALID) return XL6_IR_VALUE_INVALID;
                 } else {
                     /* Null testing observes the slot sentinel itself. A narrowed
