@@ -42,6 +42,7 @@ struct SciterOperations {
     int (*value_to_string)(SciterValue *, unsigned);
     int64_t (*value_from_string)(SciterValue *, const char *, size_t, unsigned);
     int (*value_is_native_functor)(SciterValue *, int *);
+    int (*value_invoke)(SciterValue *, SciterValue *, SciterValue *, const char *, size_t, bool, SciterValue **);
 };
 
 extern const SciterOperations legacy_sciter;

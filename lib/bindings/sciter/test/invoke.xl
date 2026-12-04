@@ -1,0 +1,79 @@
+import sciter
+
+func evaluated(sciter.Window window, string script) as sciter.Value
+    auto status, value = window.evalValue(script)
+    if status != sciter.HV_OK or value == null then throw RuntimeError "Sciter evaluation failed" end
+    return value
+end
+
+func requireNumber(c_int status, sciter.Value? value, int expected)
+    if status != sciter.HV_OK or value == null then throw RuntimeError "Missing Sciter call result" end
+    auto resultStatus, number = value.integer()
+    assert(resultStatus == sciter.HV_OK and number == expected)
+    value.close()
+end
+
+func checkInvocation(string directory, bool legacy)
+    auto window = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+    window.html("<html><body></body></html>")
+
+    auto zero = evaluated(window, "(function(){return 42;})")
+    auto zeroStatus, constant = zero.invoke()
+    requireNumber(zeroStatus, constant, 42)
+
+    auto receiver = evaluated(window, "({base:40})")
+    auto add = evaluated(window, "(function(a,b){return this.base + a + b;})")
+    auto args = evaluated(window, "[1,1]")
+    auto addStatus, sum = add.invoke(args, receiver, "this://例子/调用.xl")
+    requireNumber(addStatus, sum, 42)
+
+    auto many = evaluated(window, "(function(a,b,c,d,e,f,g,h,i,j,k,l){return a + l;})")
+    auto manyArgs = evaluated(window, "[1,2,3,4,5,6,7,8,9,10,11,41]")
+    assert(manyArgs.isolate() == sciter.HV_OK)
+    auto manyStatus, result = many.invoke(manyArgs, null, "")
+    requireNumber(manyStatus, result, 42)
+
+    auto makeAdd = evaluated(window, "(function(a){return function(b){return a+b;};})")
+    auto part = evaluated(window, "[40]")
+    auto closureStatus, closure = makeAdd.invoke(part)
+    if closureStatus != sciter.HV_OK or closure == null then throw RuntimeError "Missing Sciter closure" end
+    makeAdd.close()
+    part.close()
+    auto tail = evaluated(window, "[2]")
+    auto applyStatus, applied = closure.invoke(tail)
+    requireNumber(applyStatus, applied, 42)
+
+    auto scalar = evaluated(window, "42")
+    auto scalarStatus, failureValue = scalar.invoke()
+    if failureValue == null then throw RuntimeError "Missing native Sciter failure value" end
+    auto failureStatus, failureType, failureUnits = failureValue.typeInfo()
+    assert(scalarStatus == sciter.HV_INCOMPATIBLE_TYPE)
+    assert(failureStatus == sciter.HV_OK and failureType == sciter.T_UNDEFINED)
+
+    auto vectorStatus, noVector = zero.invoke(scalar)
+    assert(vectorStatus == sciter.HV_INCOMPATIBLE_TYPE and noVector == null)
+    auto urlStatus, noUrl = zero.invoke(null, null, "a\0b")
+    assert(urlStatus == sciter.BAD_INPUT and noUrl == null)
+
+    args.close()
+    auto closedStatus, closedArgs = zero.invoke(args)
+    assert(closedStatus == sciter.CLOSED and closedArgs == null)
+    auto other = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+    auto otherStatus, otherValue = other.newValue()
+    if otherStatus != sciter.HV_OK or otherValue == null then throw RuntimeError "Missing argument from other Sciter window" end
+    auto ownerStatus, otherResult = zero.invoke(null, otherValue)
+    assert(ownerStatus == sciter.HV_BAD_PARAMETER and otherResult == null)
+    other.close()
+
+    window.close()
+    auto expiredStatus, expired = closure.invoke()
+    assert(expiredStatus == sciter.CLOSED and expired == null)
+end
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    checkInvocation(directory, true)
+    checkInvocation(directory, false)
+    println("Sciter invocation API ok")
+    return 0
+end

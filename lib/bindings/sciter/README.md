@@ -36,6 +36,18 @@ binding errors. Parsing behavior can differ by engine. For example, the
 pinned classic SDK reports four unparsed UTF-16 code units for `[1,2` in
 JSON literal mode, and the pinned standard SDK returns zero for that input.
 
+`Value.invoke(arguments, receiver, url)` calls a script function. Omit
+`arguments` for a zero-argument call, or pass a Sciter array built with
+`setItem` or returned by a script. The optional `receiver` supplies `this`.
+The optional `url` supplies a script name for diagnostics and supports Unicode.
+The binding obtains each argument by index into the contiguous array required
+by the SDK. Up to eight argument records fit in local storage.
+
+Invocation returns the SDK status and its owned return value. Inspect both
+when handling script errors. When a function throws a string, the pinned
+classic engine returns `HV_OK` with an ordinary string, and the pinned standard
+engine returns `HV_OK` with a string tagged `UT_STRING_ERROR`.
+
 Value status codes `HV_OK`, `HV_OK_TRUE`, `HV_BAD_PARAMETER`, and
 `HV_INCOMPATIBLE_TYPE` follow the SDK. The bridge reports `BAD_INPUT` for an
 invalid encoding or unrepresentable length and `NO_MEMORY` for its own

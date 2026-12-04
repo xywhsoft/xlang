@@ -274,6 +274,22 @@ XL_EXPORT int xl_sciter_value_is_native_functor(void *opaque, int *result)
     return get_value<&SciterOperations::value_is_native_functor>(opaque, result);
 }
 
+XL_EXPORT int xl_sciter_value_invoke(void *opaque, void *arguments, void *receiver,
+                                     const char *url, size_t url_length, int has_url, void **result)
+{
+    auto *value = static_cast<SciterValue *>(opaque);
+    auto *args = static_cast<SciterValue *>(arguments);
+    auto *self = static_cast<SciterValue *>(receiver);
+    *result = nullptr;
+    if (!value) return XL_SCITER_CLOSED;
+    if ((args && !matching_engines(value, args)) || (self && !matching_engines(value, self)))
+        return XL_SCITER_WRONG_ENGINE;
+    SciterValue *returned = nullptr;
+    int status = value->ops->value_invoke(value, args, self, url, url_length, has_url != 0, &returned);
+    *result = returned;
+    return status;
+}
+
 XL_EXPORT void xl_sciter_free(void *data)
 {
     std::free(data);

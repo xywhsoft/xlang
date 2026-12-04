@@ -267,4 +267,5 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             value_set_number<&ISciterAPI::ValueInt64DataSet, int64_t>,
                                             value_set_number<&ISciterAPI::ValueFloatDataSet, double>,
                                             value_set_text, value_set_item, value_lookup, value_set_key,
-                                            value_to_string, value_from_string, value_is_native_functor};
+                                            value_to_string, value_from_string, value_is_native_functor,
+                                            value_invoke};

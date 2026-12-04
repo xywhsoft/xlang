@@ -8,6 +8,13 @@ struct Value : SciterValue {
 
     explicit Value(const ISciterAPI *engine) : SciterValue{&SCITER_OPERATIONS}, api(engine) {}
 
+    int init()
+    {
+        int status = static_cast<int>(api->ValueInit(&data));
+        initialized = status == HV_OK;
+        return status;
+    }
+
     void attach(Window *window)
     {
         owner = window;
@@ -43,9 +50,7 @@ int init_value(Window *window, std::unique_ptr<Value> &value)
     if (!window->handle) return XL_SCITER_CLOSED;
     value.reset(new (std::nothrow) Value(window->api));
     if (!value) return XL_SCITER_NO_MEMORY;
-    int status = static_cast<int>(value->api->ValueInit(&value->data));
-    value->initialized = status == HV_OK;
-    return status;
+    return value->init();
 }
 
 template<typename Fill>
@@ -333,4 +338,93 @@ int value_is_native_functor(SciterValue *opaque, int *result)
     if (!value->owner) return XL_SCITER_CLOSED;
     *result = value->api->ValueIsNativeFunctor(&value->data);
     return HV_OK;
+}
+
+class InvocationArguments {
+    const ISciterAPI *api;
+    VALUE inline_values[8];
+    std::unique_ptr<VALUE[]> heap_values;
+    VALUE *values = inline_values;
+    int initialized = 0;
+
+public:
+    explicit InvocationArguments(const ISciterAPI *engine) : api(engine) {}
+
+    ~InvocationArguments()
+    {
+        while (initialized) api->ValueClear(&values[--initialized]);
+    }
+
+    int read(const Value *source)
+    {
+        if (!source) return HV_OK;
+        int count = 0;
+        int status = static_cast<int>(api->ValueElementsCount(&source->data, &count));
+        if (status != HV_OK) return status;
+        if (!source->owner) return XL_SCITER_CLOSED;
+        if (count < 0) return HV_BAD_PARAMETER;
+        if (static_cast<size_t>(count) > sizeof(inline_values) / sizeof(inline_values[0])) {
+            heap_values.reset(new (std::nothrow) VALUE[count]);
+            if (!heap_values) return XL_SCITER_NO_MEMORY;
+            values = heap_values.get();
+        }
+        for (int index = 0; index < count; ++index) {
+            status = static_cast<int>(api->ValueInit(&values[index]));
+            if (status != HV_OK) return status;
+            ++initialized;
+            status = static_cast<int>(api->ValueNthElementValue(&source->data, index, &values[index]));
+            if (status != HV_OK) return status;
+            if (!source->owner) return XL_SCITER_CLOSED;
+        }
+        return HV_OK;
+    }
+
+    UINT count() const { return static_cast<UINT>(initialized); }
+    const VALUE *data() const { return initialized ? values : nullptr; }
+};
+
+int value_invoke(SciterValue *opaque, SciterValue *arguments, SciterValue *receiver,
+                  const char *url, size_t url_length, bool has_url, SciterValue **result)
+{
+    auto *value = static_cast<Value *>(opaque);
+    auto *args = static_cast<Value *>(arguments);
+    auto *self_source = static_cast<Value *>(receiver);
+    Window *window = value->owner;
+    if (!window) return XL_SCITER_CLOSED;
+    if (args) {
+        int status = owner_status(value, args);
+        if (status != HV_OK) return status;
+    }
+    if (self_source) {
+        int status = owner_status(value, self_source);
+        if (status != HV_OK) return status;
+    }
+
+    std::basic_string<WCHAR> name;
+    if (has_url) {
+        int status = wide_value_input(url, url_length, name);
+        if (status != HV_OK) return status;
+        if (name.find(static_cast<WCHAR>(0)) != name.npos) return XL_SCITER_BAD_INPUT;
+    }
+
+    InvocationArguments native_args(value->api);
+    int status = native_args.read(args);
+    if (status != HV_OK) return status;
+    if (!window->handle) return XL_SCITER_CLOSED;
+    Value self(value->api);
+    status = self.init();
+    if (status != HV_OK) return status;
+    if (self_source) {
+        status = static_cast<int>(value->api->ValueCopy(&self.data, &self_source->data));
+        if (status != HV_OK) return status;
+    }
+    std::unique_ptr<Value> returned;
+    status = init_value(window, returned);
+    if (status != HV_OK) return status;
+    status = static_cast<int>(value->api->ValueInvoke(&value->data, &self.data, native_args.count(),
+                              native_args.data(), &returned->data, has_url ? name.c_str() : nullptr));
+    if (!window->handle) return XL_SCITER_CLOSED;
+    returned->attach(window);
+    *result = returned.release();
+    return status;
 }

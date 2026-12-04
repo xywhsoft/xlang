@@ -36,6 +36,7 @@ extern "xl_sciter_value_set_key" @header("sciter_binding_abi.h") @no_raise func 
 extern "xl_sciter_value_to_string" @header("sciter_binding_abi.h") @no_raise func _valueToString(point handle, c_uint mode) as c_int
 extern "xl_sciter_value_from_string" @header("sciter_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _valueFromString(point handle, string data, c_uint mode) as int64
 extern "xl_sciter_value_is_native_functor" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1) func _valueIsNativeFunctor(point handle) as (c_int,c_int)
+extern "xl_sciter_value_invoke" @header("sciter_binding_abi.h") @no_raise @c_span(3,"const char*","size_t") @c_outputs(-1,6) func _valueInvoke(point handle, point arguments, point receiver, string url, c_int hasUrl) as (c_int,point)
 extern "xl_sciter_free" @header("sciter_binding_abi.h") @no_raise func _free(point data)
 
 export const c_int HV_OK_TRUE = -1
@@ -261,6 +262,24 @@ export class Value
     func isNativeFunctor() as (c_int,bool)
         auto status, result = _valueIsNativeFunctor(self.handle)
         return status, result != 0
+    end
+
+    func invoke(Value? arguments=null, Value? receiver=null, string? url=null) as (c_int,Value?)
+        point args = null
+        point selfValue = null
+        if arguments != null then
+            args = arguments.handle
+            if args == null then return CLOSED, null end
+        end
+        if receiver != null then
+            selfValue = receiver.handle
+            if selfValue == null then return CLOSED, null end
+        end
+        auto returned = Value()
+        auto status, handle = _valueInvoke(self.handle, args, selfValue, url ?? "", c_int(int(url != null)))
+        returned.handle = handle
+        if handle == null then return status, null end
+        return status, returned
     end
 end
 

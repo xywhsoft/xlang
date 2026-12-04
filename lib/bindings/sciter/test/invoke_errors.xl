@@ -1,0 +1,26 @@
+import sciter
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for legacy in [true, false]
+        auto window = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+        window.html("<html><body></body></html>")
+        auto compileStatus, function = window.evalValue("(function(){throw \"Sciter invocation sentinel\";})")
+        if compileStatus != sciter.HV_OK or function == null then throw RuntimeError "Cannot compile Sciter error fixture" end
+        auto status, diagnostic = function.invoke(null, null, "invocation-error.xl")
+        if diagnostic == null then throw RuntimeError "Sciter call returned no diagnostic value" end
+        auto typeStatus, tag, units = diagnostic.typeInfo()
+        auto textStatus, text = diagnostic.text()
+        if text == null then throw RuntimeError "Sciter script produced no diagnostic text" end
+        assert(status == sciter.HV_OK and typeStatus == sciter.HV_OK and tag == sciter.T_STRING)
+        assert(textStatus == sciter.HV_OK and text.length > 0)
+        if legacy then
+            assert(units == sciter.UT_STRING_STRING and text == "Sciter invocation sentinel")
+        else
+            assert(units == sciter.UT_STRING_ERROR)
+        end
+        window.close()
+    end
+    println("Sciter invocation errors ok")
+    return 0
+end

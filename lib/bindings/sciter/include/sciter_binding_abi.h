@@ -47,6 +47,8 @@ int xl_sciter_value_set_key(void *value, void *key, void *item);
 int xl_sciter_value_to_string(void *value, unsigned mode);
 int64_t xl_sciter_value_from_string(void *value, const char *data, size_t length, unsigned mode);
 int xl_sciter_value_is_native_functor(void *value, int *result);
+int xl_sciter_value_invoke(void *value, void *arguments, void *receiver,
+                           const char *url, size_t url_length, int has_url, void **result);
 void xl_sciter_free(void *data);
 #ifdef __cplusplus
 }

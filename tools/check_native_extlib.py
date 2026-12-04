@@ -166,6 +166,11 @@ def main():
                           'test/value_mutation.xl': 'Sciter value mutation API ok'})
         if 'test/window_unwind.xl' in metadata['coverage']['tests']:
             cases['test/window_unwind.xl'] = ''
+        if 'test/invoke.xl' in metadata['coverage']['tests']:
+            engine_log = '' if windows else 'Sciter invocation sentinel\n'
+            cases.update({'examples/invoke.xl': 'Sciter invocation example ok',
+                          'test/invoke.xl': 'Sciter invocation API ok',
+                          'test/invoke_errors.xl': engine_log + 'Sciter invocation errors ok'})
     if args.name == 'leveldb':
         tests = metadata.get('coverage', {}).get('tests', [])
         if 'test/leveldb_resources.xl' in tests:

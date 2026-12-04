@@ -1,0 +1,26 @@
+import sciter
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for legacy in [true, false]
+        auto window = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+        window.html("<html><body></body></html>")
+        auto fnStatus, function = window.evalValue("(function(a,b){return a + b;})")
+        auto argsStatus, args = window.newValue()
+        auto numberStatus, number = window.newValue()
+        if fnStatus != 0 or argsStatus != 0 or numberStatus != 0 or function == null or args == null or number == null then
+            throw RuntimeError "Cannot prepare Sciter call"
+        end
+        assert(number.setInteger(19) == sciter.HV_OK)
+        assert(args.setItem(0, number) == sciter.HV_OK)
+        assert(number.setInteger(23) == sciter.HV_OK)
+        assert(args.setItem(1, number) == sciter.HV_OK)
+        auto status, result = function.invoke(args)
+        if status != sciter.HV_OK or result == null then throw RuntimeError "Sciter call failed" end
+        auto readStatus, answer = result.integer()
+        assert(readStatus == sciter.HV_OK and answer == 42)
+        window.close()
+    end
+    println("Sciter invocation example ok")
+    return 0
+end
