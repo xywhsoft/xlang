@@ -71,6 +71,23 @@ HTML 保留字节长度和可空的基准 URL，媒体变量要求归属于同�
 的 Xvfb 中。候选包与本地运行时的已安装包分别保留。
 [2.7.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-sciter-window-20261205.json)
 
+### Sciter DOM 遍历与文本
+
+| SDK 入口 | xlang 调用 |
+| --- | --- |
+| `SciterGetRootElement`、`SciterGetFocusElement`、`SciterFindElement`、`SciterGetElementByUID` | `Window.rootElement()`、`focusElement()`、`elementAt()`、`elementByUid()` |
+| 元素子项、父项、索引、UID、标签、文本及元素转节点 | `Element.childCount()`、`child()`、`parent()`、`index()`、`uid()`、`tag()`、`text()`、`setText()`、`asNode()` |
+| 节点类型、子项、兄弟、父元素、元素转换及文本 | `DomNode.kind()`、`childCount()`、`child()`、`firstChild()`、`lastChild()`、`nextSibling()`、`previousSibling()`、`parentElement()`、`asElement()`、`text()`、`setText()` |
+
+每个元素和节点句柄分别持有原生引用。开始显式加载新文档时释放旧句柄，关闭窗口时
+释放当前句柄。验收覆盖 Unicode、成功但未找到元素、不能转为元素的节点和越界索引。
+原生 SDK 对照显示，两套锁定的 Linux 引擎在该夹具上以 `SCDOM_OPERATION_FAILED`
+返回 UID 回查失败，Windows 返回相同的元素。
+
+2.8.0 候选包在 Windows x64 和 Linux x64 各通过 22 个静态检查、JIT 和独立 AOT
+用例，各平台保留 71 个原有导出并新增 25 个。候选包尚未正式交付。
+[2.8.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-sciter-dom-20261205.json)
+
 ## YAML 文档树与事件流
 
 | libfyaml 0.9.6 入口 | xlang 调用 |

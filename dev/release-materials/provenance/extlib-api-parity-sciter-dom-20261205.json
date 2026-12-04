@@ -1,0 +1,541 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "package": "sciter",
+  "version": "2.8.0",
+  "status": "candidate",
+  "sourceRevision": "2025cf9e1806f799309367bc52ee1dab701a915d",
+  "sourceSha256": {
+    "lib/bindings/sciter/examples/dom.xl": "8f71e2f577761ec9475e6e9773a07a058b369efdcaca7e35f9e22a05a09f5d79",
+    "lib/bindings/sciter/examples/enumeration.xl": "f548d0dc854a39c5cae6c3ceff905b34b34ab7165fc4cef9503ddc26a5a0034a",
+    "lib/bindings/sciter/examples/functor_release.xl": "1792c7215364c80b0577c989fe735ca5265a65a15c5142ed4b46cfdbae93b5af",
+    "lib/bindings/sciter/examples/invoke.xl": "cc44f762a98d887b6a7551e3fed2a1aa9de5adb2680db9d5ec58afdbd20a8bf9",
+    "lib/bindings/sciter/examples/native_functor.xl": "81c1d24ae23b44ac1042ed29231283cfe764a9f34cbd781e6f67855fd2a563bf",
+    "lib/bindings/sciter/examples/value_mutation.xl": "b61e87438723e040e5adc67aeee39f8cfb9d8da6c40cfa1f5d81cc374e156f2b",
+    "lib/bindings/sciter/examples/values.xl": "cfdf35d0377b67fc116b5d7a81131ecbaffc52135913399c4295fcfc54dc61e0",
+    "lib/bindings/sciter/examples/window.xl": "ef6b21361a47ce6c7c82ab42c13363ba637f253f812f4b15adda64db0721d15a",
+    "lib/bindings/sciter/examples/window_configuration.xl": "00863391358bffc17aaa78014c534ad00b05fa98da510c2f092a0fbc092cbd2d",
+    "lib/bindings/sciter/include/sciter_binding_abi.h": "97ec923c043779faed1202ee58d81bdec70e6ab034ab9a4194144a28ac0778ca",
+    "lib/bindings/sciter/include/sciter_dom_abi.h": "61bc098de8d82072484a979a90062c87ce14730921c30a4f79269665a39ba084",
+    "lib/bindings/sciter/include/sciter_functor_abi.h": "9e1edcf2828942bbb9b7570256d64e16462274b16a11f95ce0300e94f54c7438",
+    "lib/bindings/sciter/include/sciter_window_abi.h": "71b8cd4d1431b0e44cae61f7b05aaa20e973219ef1209f86fc6adc4a22bc730f",
+    "lib/bindings/sciter/native/sciter_adapter.h": "9a585da8884f39e5d59538784f45fadf68416cda91a7e00a30d805eacefc5b88",
+    "lib/bindings/sciter/native/sciter_binding.cpp": "b9926a7084b8ac38c0694694e40d875b0ec70f8b5d85dd6851c4fcf4657186f5",
+    "lib/bindings/sciter/native/sciter_dom.inc": "87656148f8fd8154a753f0fc5dc935f287e2971d9afbaf7f4ad9d0c64e90d4a4",
+    "lib/bindings/sciter/native/sciter_engine.inc": "7b06a938a98fb46eeb9eee21000a42cb847b5d561fad93734b1d1c2162ffa80c",
+    "lib/bindings/sciter/native/sciter_functor.inc": "01857f8a4a9a368d1629a9eb2849eefdb67b9ba1cbc31780aac64a1b2a4815c5",
+    "lib/bindings/sciter/native/sciter_legacy.cpp": "8a72d07bc4fd4a7ef03777880e7e682afb9ce6e1a3ce864af12e084a0fda6f0f",
+    "lib/bindings/sciter/native/sciter_standard.cpp": "528ef102207ffee4771774532d9d7d68ff72e94607e40dca9073aa199b54a223",
+    "lib/bindings/sciter/native/sciter_value.inc": "719392075d88d41b069986629a5cb44d9d7ebc164eb9cb1a08a3efb7cefb499e",
+    "lib/bindings/sciter/native/sciter_window.inc": "5aa4a31a6a0b92a9ec5b6c2e54f4652d0fe3d97131b49661adf599dc52d3c6bc",
+    "lib/bindings/sciter/README.md": "7bd8b5343a49b935fb156e6c2b34f42bce54c02d1e4145d4856e785d597b9521",
+    "lib/bindings/sciter/src/dom.xl": "20a02bd699a4e672ee7bb7ace4c6a8c7386615de951806906bb66afe769fa87a",
+    "lib/bindings/sciter/src/sciter.xl": "01017da1a2c6f00c4b67f5c5d2cb35f6fc1a9aced39efd9c4bc478ed2c461638",
+    "lib/bindings/sciter/test/dom.xl": "1bbab85078a3b37ea5c17e996f61d129b5acdee72089fd0ff372ef8ef190891b",
+    "lib/bindings/sciter/test/dom_uid_native.cpp": "0f6f882f1dbf37f95879152d1413ba121f3b56dd860a9271c24445884b3f5fa8",
+    "lib/bindings/sciter/test/enumeration.xl": "65599d80d495948e72f3c1f8fc826c24d3730f3e3a271bae55cbe7e8287ef848",
+    "lib/bindings/sciter/test/fixtures/classic.htm": "2f8f3b1e0dde17daa56506ae486e2db11e9393b477911093e36da3c0b1258867",
+    "lib/bindings/sciter/test/fixtures/classic.tis": "2b0c5da07782e1d7b1a48953ef7a561ed6f1c9cd791cf2fe85dec15f0ad5c7b4",
+    "lib/bindings/sciter/test/fixtures/standard.htm": "580a6c4fd53a3fb97edea868950c7ba25b235b170f732b6e3a0d4e218c6c90f3",
+    "lib/bindings/sciter/test/fixtures/standard.js": "1febe752214dd56e27dbc9fb61f8015e1e5881d65ef574ee3a92ef6a3836ac83",
+    "lib/bindings/sciter/test/functor_release.xl": "678b1004089ae192ce6e6cbf7c260a12eb57cf1bf393a656b9f7fa7aac8bb294",
+    "lib/bindings/sciter/test/functor_release_loop.xl": "2635e06bc1aa39077dac1919c907d747e54e91ceb5be4237f2790886dd5d1a26",
+    "lib/bindings/sciter/test/functor_release_native.c": "6445685de74736b200f93ab51be9767dd42968f7acde48977824818d72db22c9",
+    "lib/bindings/sciter/test/integration.xl": "01d559e151f6430f73f68d4e847a1793f9a6b320aebd91fec4d2bbba2c107103",
+    "lib/bindings/sciter/test/invoke.xl": "4f4a9b79506c0acb8c545d6f9f53a4b6707ac27915aacee235dcafa85f6e41c4",
+    "lib/bindings/sciter/test/invoke_errors.xl": "9dcfc1a4fa84ffc6a21fb77c7d949e5fe10e96dcecd81fd0e4190c52edab675c",
+    "lib/bindings/sciter/test/native_functor.xl": "6e0b51956168a74608a71fc76cdcd519c9897f8f226ce6566301afbc84295282",
+    "lib/bindings/sciter/test/native_functor_loop.xl": "ab0579a48534ad948d9e5040af13fe1233ba444f7305ee7b0a03aef4cd0689b5",
+    "lib/bindings/sciter/test/value_mutation.xl": "4ae192554d6136412e539caa0f2fa0b6ad20a4509bdc751c601da12bff9fb73c",
+    "lib/bindings/sciter/test/values.xl": "0457a3b3a689864ac27ab7ab6f22e5f8a6e1f208a76da6f9945514cc9a15b30d",
+    "lib/bindings/sciter/test/window_configuration.xl": "500ced4c4fbb61ce9ea57f080a2545bf366e73ff8d4241873dd902e9445bee8f",
+    "lib/bindings/sciter/test/window_unwind.xl": "01bf03187ca57a2fcb319745e3e03a902db718a4bfeed1440ba71ea2d1cfa9eb",
+    "tools/check_native_extlib.py": "372d855ee43bdbf8dc330653fc892ede2a291cca884412a1162449bb4b7a7eee",
+    "tools/stage_service_extlib.py": "b7d6954f717ee94c26365672f6260a7cada45427c0b08233cbfc33c4dfacfc02"
+  },
+  "previous": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-sciter-window-20261205.json",
+    "sha256": "c6e6739e911f33032d2dfd38ba578d6b4b191915313187b8acea4873fa690a5c"
+  },
+  "upstreamPinRecord": {
+    "path": "dev/release-materials/provenance/desktop-extlibs-upstream-20261203.json",
+    "sha256": "ee5a68aa7b1e2354d0baf1900adc9f547341a8482c669d611b14b12a549c5ed7"
+  },
+  "sdkHeadersSha256": {
+    "legacy/sciter-x-api.h": "0002a6bec4aaa74bff1923a9457686e8ca147094e17da3d3150af2dc64a82052",
+    "legacy/sciter-x-def.h": "0049519358defc8ee3d4b346ef50ab11dad75c604d71248d9420d00767457e00",
+    "legacy/sciter-x-types.h": "6dd9a6ba401d8d8c43c574a230115b19f18d2563019255050297c742e04984fc",
+    "standard/sciter-x-api.h": "e28cf304b2ec4020b343866c0f9ac4d3339c3d5ddb02c319cfcef1d6dccb2e11",
+    "standard/sciter-x-def.h": "24b8cf9c7bce2e0324d5f3a12150f0bbb9a07ce56bb1eeec2a4654704d469d6f",
+    "standard/sciter-x-types.h": "9cdfb2e88e8bc6452654644f9771189aa5c8e0d69c7bfa2fd9b535fd19baa20e"
+  },
+  "upstreamFunctions": [
+    "SciterGetRootElement",
+    "SciterGetFocusElement",
+    "SciterFindElement",
+    "SciterGetElementByUID",
+    "Sciter_UseElement",
+    "Sciter_UnuseElement",
+    "SciterGetChildrenCount",
+    "SciterGetNthChild",
+    "SciterGetParentElement",
+    "SciterGetElementIndex",
+    "SciterGetElementUID",
+    "SciterGetElementTypeCB",
+    "SciterGetElementTextCB",
+    "SciterSetElementText",
+    "SciterNodeCastFromElement",
+    "SciterNodeCastToElement",
+    "SciterNodeAddRef",
+    "SciterNodeRelease",
+    "SciterNodeType",
+    "SciterNodeChildrenCount",
+    "SciterNodeNthChild",
+    "SciterNodeFirstChild",
+    "SciterNodeLastChild",
+    "SciterNodeNextSibling",
+    "SciterNodePrevSibling",
+    "SciterNodeParent",
+    "SciterNodeGetText",
+    "SciterNodeSetText"
+  ],
+  "observations": [
+    "Both engine families traversed separately retained element and node aliases, including comment nodes.",
+    "The xlang tests exercised UTF-8 reads and writes, empty element text, successful null, unhandled cast, and the native out-of-range status.",
+    "Embedded NUL validation left existing handles alive. The counted HTML, legacy HTML and file-loading entry points retired their document handles. Closing the window retired the current handles.",
+    "Direct native SDK calls confirmed UID lookup succeeds on Windows and returns SCDOM_OPERATION_FAILED on both pinned Linux engines in these fixtures. Standard Linux injects a header before the document head.",
+    "Linux qualification ran under Xvfb in WSL2. The runtime hashes match the repository release binaries."
+  ],
+  "pending": [
+    "Remaining DOM methods including HTML and attributes, selectors and callbacks, node construction and tree mutation, events, requests, graphics and application commands.",
+    "macOS and targets other than Windows and Linux x64."
+  ],
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/sciter-dom/windows-verified/standalone-receipt.json",
+        "sha256": "1c6afa74a0b7b352546d8a21fa947bde9bc71b2890257f7f7dcba98a133e2052"
+      },
+      "runtimeSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "manifestSha256": "5662ed7e49911970818d4bf0f247c1ba8baafe7385b791cacaab25663ccf034e",
+      "nativeSha256": {
+        "xlang_sciter.dll": "033bdde865c0284e05455f9f8e843fb4abe0b817eb568f123111f4857110582c"
+      },
+      "resourceSha256": {
+        "resources/sciter-legacy.engine": "4d97528e157c55ef1fabe9e37a9697116ab66660d7da6163f90a3a7abf80dd56",
+        "resources/sciter-standard.engine": "c4f602ac049c99dc7f11df4a78219f32e260861499c465c4065dce9e930ea72a"
+      },
+      "fixtureSha256": {
+        "test/fixtures/classic.htm": "2f8f3b1e0dde17daa56506ae486e2db11e9393b477911093e36da3c0b1258867",
+        "test/fixtures/classic.tis": "2b0c5da07782e1d7b1a48953ef7a561ed6f1c9cd791cf2fe85dec15f0ad5c7b4",
+        "test/fixtures/standard.htm": "580a6c4fd53a3fb97edea868950c7ba25b235b170f732b6e3a0d4e218c6c90f3",
+        "test/fixtures/standard.js": "1febe752214dd56e27dbc9fb61f8015e1e5881d65ef574ee3a92ef6a3836ac83"
+      },
+      "cases": [
+        {
+          "case": "examples/window.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/values.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/values.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/value_mutation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/value_mutation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/window_unwind.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/invoke.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/invoke.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/invoke_errors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/enumeration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/enumeration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/native_functor.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/native_functor.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/native_functor_loop.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/functor_release.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/functor_release.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/functor_release_loop.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/window_configuration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/window_configuration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dom.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "preservedNativeExportCount": 71,
+      "addedNativeExports": [
+        "xl_sciter_dom_close",
+        "xl_sciter_dom_element_as_node",
+        "xl_sciter_dom_element_by_uid",
+        "xl_sciter_dom_element_child",
+        "xl_sciter_dom_element_count",
+        "xl_sciter_dom_element_index",
+        "xl_sciter_dom_element_parent",
+        "xl_sciter_dom_element_set_text",
+        "xl_sciter_dom_element_tag",
+        "xl_sciter_dom_element_text",
+        "xl_sciter_dom_element_uid",
+        "xl_sciter_dom_find",
+        "xl_sciter_dom_focus",
+        "xl_sciter_dom_node_as_element",
+        "xl_sciter_dom_node_child",
+        "xl_sciter_dom_node_count",
+        "xl_sciter_dom_node_first",
+        "xl_sciter_dom_node_last",
+        "xl_sciter_dom_node_next",
+        "xl_sciter_dom_node_parent",
+        "xl_sciter_dom_node_previous",
+        "xl_sciter_dom_node_set_text",
+        "xl_sciter_dom_node_text",
+        "xl_sciter_dom_node_type",
+        "xl_sciter_dom_root"
+      ],
+      "directSdkUidWitness": {
+        "legacy": {
+          "path": "D:/GIT/xlang-qualification/sciter-dom/windows-verified/uid-legacy.log",
+          "sha256": "6f1a2428b206daa54ae207f3d26b39609a452553bf597b6a565c62edcfe29544",
+          "result": "SDK UID status 0 found 1"
+        },
+        "standard": {
+          "path": "D:/GIT/xlang-qualification/sciter-dom/windows-verified/uid-standard.log",
+          "sha256": "6f1a2428b206daa54ae207f3d26b39609a452553bf597b6a565c62edcfe29544",
+          "result": "SDK UID status 0 found 1"
+        }
+      },
+      "predecessorNativeWitness": {
+        "legacy": {
+          "path": "D:/GIT/xlang-qualification/sciter-dom/windows-verified/old-native-witness-legacy.log",
+          "sha256": "7fd348f1e6cc047290158770f7a7e6ceaf0098b94966fb2c7055a6c74c2b8a53"
+        },
+        "standard": {
+          "path": "D:/GIT/xlang-qualification/sciter-dom/windows-verified/old-native-witness-standard.log",
+          "sha256": "7fd348f1e6cc047290158770f7a7e6ceaf0098b94966fb2c7055a6c74c2b8a53"
+        }
+      },
+      "candidateRoot": "D:/GIT/xlang-qualification/sciter-dom/windows-verified/extlibs"
+    },
+    "linux_x64": {
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/sciter-dom/linux-verified/standalone-receipt.json",
+        "sha256": "4d991e2e351a9b184208abcd01c6f0d8f24a89dfba3a0e6fe00f27099d0aa521"
+      },
+      "runtimeSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "manifestSha256": "c369af070bdf7176a9ad755fdb64919dfcba581b3be2e515f68abc359f94fa5e",
+      "nativeSha256": {
+        "libxlang_sciter.so": "cfd0da566f3dcd0f70ec358facbaad9a24f72c29afe5ada13a8eeb4c2269b2a6"
+      },
+      "resourceSha256": {
+        "resources/sciter-legacy.engine": "a1682fbf55e004f1862d6ace31b5220121d20906bdbf308d0a9237b451e4db86",
+        "resources/sciter-standard.engine": "77925093ffd9629897e8467626b209d6f5088648a156810afae9f8678eb08d3a"
+      },
+      "fixtureSha256": {
+        "test/fixtures/classic.htm": "2f8f3b1e0dde17daa56506ae486e2db11e9393b477911093e36da3c0b1258867",
+        "test/fixtures/classic.tis": "2b0c5da07782e1d7b1a48953ef7a561ed6f1c9cd791cf2fe85dec15f0ad5c7b4",
+        "test/fixtures/standard.htm": "580a6c4fd53a3fb97edea868950c7ba25b235b170f732b6e3a0d4e218c6c90f3",
+        "test/fixtures/standard.js": "1febe752214dd56e27dbc9fb61f8015e1e5881d65ef574ee3a92ef6a3836ac83"
+      },
+      "cases": [
+        {
+          "case": "examples/window.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/values.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/values.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/value_mutation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/value_mutation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/window_unwind.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/invoke.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/invoke.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/invoke_errors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/enumeration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/enumeration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/native_functor.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/native_functor.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/native_functor_loop.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/functor_release.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/functor_release.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/functor_release_loop.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/window_configuration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/window_configuration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dom.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/dom.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "preservedNativeExportCount": 71,
+      "addedNativeExports": [
+        "xl_sciter_dom_close",
+        "xl_sciter_dom_element_as_node",
+        "xl_sciter_dom_element_by_uid",
+        "xl_sciter_dom_element_child",
+        "xl_sciter_dom_element_count",
+        "xl_sciter_dom_element_index",
+        "xl_sciter_dom_element_parent",
+        "xl_sciter_dom_element_set_text",
+        "xl_sciter_dom_element_tag",
+        "xl_sciter_dom_element_text",
+        "xl_sciter_dom_element_uid",
+        "xl_sciter_dom_find",
+        "xl_sciter_dom_focus",
+        "xl_sciter_dom_node_as_element",
+        "xl_sciter_dom_node_child",
+        "xl_sciter_dom_node_count",
+        "xl_sciter_dom_node_first",
+        "xl_sciter_dom_node_last",
+        "xl_sciter_dom_node_next",
+        "xl_sciter_dom_node_parent",
+        "xl_sciter_dom_node_previous",
+        "xl_sciter_dom_node_set_text",
+        "xl_sciter_dom_node_text",
+        "xl_sciter_dom_node_type",
+        "xl_sciter_dom_root"
+      ],
+      "directSdkUidWitness": {
+        "legacy": {
+          "path": "D:/GIT/xlang-qualification/sciter-dom/linux-verified/uid-legacy.log",
+          "sha256": "90ceee989cfeb1ca7bddca0ee4f63c4e58998b9b105d62eecbb095323d68ce64",
+          "result": "SDK UID status 5 found 0"
+        },
+        "standard": {
+          "path": "D:/GIT/xlang-qualification/sciter-dom/linux-verified/uid-standard.log",
+          "sha256": "90ceee989cfeb1ca7bddca0ee4f63c4e58998b9b105d62eecbb095323d68ce64",
+          "result": "SDK UID status 5 found 0"
+        }
+      },
+      "predecessorNativeWitness": {
+        "legacy": {
+          "path": "D:/GIT/xlang-qualification/sciter-dom/linux-verified/old-native-witness-legacy.log",
+          "sha256": "d86d1e49c783a29eaf7f942debc16f6d8e079b997d80e95d45b14ac5ca727259"
+        },
+        "standard": {
+          "path": "D:/GIT/xlang-qualification/sciter-dom/linux-verified/old-native-witness-standard.log",
+          "sha256": "d86d1e49c783a29eaf7f942debc16f6d8e079b997d80e95d45b14ac5ca727259"
+        }
+      },
+      "candidateRoot": "/var/tmp/xlang-sciter-dom-verified/extlibs",
+      "displayServer": "Xvfb",
+      "originalReceipt": "/var/tmp/xlang-sciter-dom-verified/standalone-receipt.json"
+    }
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}
