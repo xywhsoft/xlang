@@ -1,0 +1,149 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "packages": [
+    "xml.dom",
+    "xml.etree"
+  ],
+  "status": "M",
+  "preservedBlockers": [
+    "M9",
+    "M3"
+  ],
+  "missingPublicTypes": [
+    "Reader",
+    "Node",
+    "Element"
+  ],
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "ideCatalogChanged": false,
+  "windows": {
+    "checks": 39,
+    "aot": 9,
+    "report": {
+      "path": "F:\\xlang-validation\\xml-preserve-space-20261204/win/results.json",
+      "bytes": 456716,
+      "sha256": "54b658974e67e951b74798f4126682095f6b9cd5150e817403197ff2162bbde5"
+    }
+  },
+  "linux": {
+    "aot": 9,
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ],
+    "result": {
+      "path": "F:\\xlang-validation\\xml-preserve-space-20261204/linux/status.txt",
+      "bytes": 41,
+      "sha256": "20d5426c0e6704fc82a23b5aebe029a664d4ecae63bc725a47f1eedadb6e5c98"
+    },
+    "trace": {
+      "path": "F:\\xlang-validation\\xml-preserve-space-20261204/linux.trace.log",
+      "bytes": 10234,
+      "sha256": "7cee29f2a1f7e0efb1853f46887641e5ba92cb86d79b862adb13ab92de77b311"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\xml-preserve-space-20261204/linux/inputs.before.sha256",
+      "bytes": 284261,
+      "sha256": "822edd6256cec536701cfe7a49c820dd602e196c748c1b41f41337c3d5ff2129"
+    }
+  },
+  "oldRegression": {
+    "path": "F:\\xlang-validation\\xml-preserve-space-20261204/red.json",
+    "bytes": 541,
+    "sha256": "5e2055ad2791d3003351bf82d55935ea0347a7aa67a27cf7c002862f4a3aa275"
+  },
+  "independentOracle": {
+    "path": "F:\\xlang-validation\\xml-preserve-space-20261204/oracle.json",
+    "bytes": 140,
+    "sha256": "4e7c1214eee93fc28a14fab519f022ac22a7d9132db1a37f73dfcb656da92f76"
+  },
+  "installedWindowsExamples": [
+    {
+      "path": "F:\\xlang-validation\\xml-preserve-space-20261204/xml.dom-pretty_space.xl-installed.xml",
+      "bytes": 183,
+      "sha256": "11a7786bd8c1dce4bb7691697737609e56196791c53969d35207e82570bfea3f"
+    },
+    {
+      "path": "F:\\xlang-validation\\xml-preserve-space-20261204/xml.dom-pretty_space_c.c-installed.xml",
+      "bytes": 183,
+      "sha256": "11a7786bd8c1dce4bb7691697737609e56196791c53969d35207e82570bfea3f"
+    },
+    {
+      "path": "F:\\xlang-validation\\xml-preserve-space-20261204/xml.etree-pretty_space.xl-installed.xml",
+      "bytes": 183,
+      "sha256": "11a7786bd8c1dce4bb7691697737609e56196791c53969d35207e82570bfea3f"
+    },
+    {
+      "path": "F:\\xlang-validation\\xml-preserve-space-20261204/xml.etree-pretty_space_c.c-installed.xml",
+      "bytes": 183,
+      "sha256": "11a7786bd8c1dce4bb7691697737609e56196791c53969d35207e82570bfea3f"
+    }
+  ],
+  "deliveries": [
+    {
+      "name": "xml.dom",
+      "installed": [
+        "win_x64",
+        "linux_x64"
+      ],
+      "files": [
+        "docs/site.html",
+        "examples/pretty_space_c.c",
+        "examples/pretty_space.expected.txt",
+        "examples/pretty_space.xl",
+        "README.md",
+        "test/test_xml_dom.c",
+        "xrt_xml_dom_writer.c"
+      ],
+      "patch": {
+        "path": "dev/extlibs/xml/space-20261204/xml.dom.patch",
+        "bytes": 7908,
+        "sha256": "29e9bba634c70482b79cebdbbaee28ad427ae1b3595b0504058c87f1a104d4f9"
+      },
+      "archive": {
+        "path": "F:\\xlang-validation\\xml-preserve-space-20261204/xml.dom-preserve-space-a8fc3e9d.zip",
+        "bytes": 46539,
+        "sha256": "5260a4e1006f68d85546596ea29bd5282f8175f49d1709f368444391ce5c10ad"
+      },
+      "site": {
+        "path": "F:\\xlang-validation\\xml-preserve-space-20261204/site/extlibs/xml_dom.html",
+        "bytes": 6828,
+        "sha256": "3e2971c1ca67b692036067ef1031c0bcd3816e4bcd66ba72ab0664915e567e43"
+      }
+    },
+    {
+      "name": "xml.etree",
+      "installed": [
+        "win_x64"
+      ],
+      "files": [
+        "docs/site.html",
+        "examples/pretty_space_c.c",
+        "examples/pretty_space.expected.txt",
+        "examples/pretty_space.xl",
+        "README.md",
+        "test/test_xml_etree.c",
+        "xrt_xml_etree_writer.c"
+      ],
+      "patch": {
+        "path": "dev/extlibs/xml/space-20261204/xml.etree.patch",
+        "bytes": 7910,
+        "sha256": "46a3bff3a80106ce8c2ea120a3b8c84c32f420ed038d41a8aa8264c3b63f3b3d"
+      },
+      "archive": {
+        "path": "F:\\xlang-validation\\xml-preserve-space-20261204/xml.etree-preserve-space-a8fc3e9d.zip",
+        "bytes": 36549,
+        "sha256": "53bceb6e1de952e05d76c7add48b2ac9c470d90c629ea776bbf379d22557bebe"
+      },
+      "site": {
+        "path": "F:\\xlang-validation\\xml-preserve-space-20261204/site/extlibs/xml_etree.html",
+        "bytes": 6421,
+        "sha256": "40c2fabaf32b84acb0f26fff750ff9674d0ba5c1acdf751c65c80583ad0989f5"
+      }
+    }
+  ]
+}

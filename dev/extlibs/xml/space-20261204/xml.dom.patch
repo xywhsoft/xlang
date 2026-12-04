@@ -1,0 +1,175 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -36,0 +37 @@
++    <p>漂亮打印遵守 <code>xml:space="preserve"</code>，包括继承该属性的子树；<code>default</code> 恢复正常缩进。<code>examples/pretty_space.xl</code> 和 <code>pretty_space_c.c</code> 展示两种模式及单独写出子树，使用同一输出对照文件。</p>
+diff --git a/examples/pretty_space_c.c b/examples/pretty_space_c.c
+new file mode 100644
+--- /dev/null
++++ b/examples/pretty_space_c.c
+@@ -0,0 +1,48 @@
++#define XRT_MODULE_ALL
++#include "../include/xrt_xml_dom.h"
++#include <stdio.h>
++#include <string.h>
++
++/* 与 XLang 范例对照：完整树、紧凑输出、直接写出仍挂接的子树。 */
++int main(void)
++{
++    static const char source[] = "<doc><keep xml:space=\"preserve\"><nested><value/></nested>"
++        "<reset xml:space=\"default\"><leaf/></reset><after><v/></after></keep>"
++        "<normal><leaf/></normal></doc>";
++    static const char fragment[] = "<nested><value/></nested>\n";
++    xrtxmlerror error;
++    xrtxmldomwriteoptions options;
++    xrtxmldomnode* document = xrtXmlDomParseMemory(source, sizeof(source) - 1, NULL, &error);
++    xrtxmldomnode* root = xrtXmlDomDocumentElement(document);
++    xrtxmldomnode* keep = xrtXmlDomNodeChild(root, 0);
++    xrtxmldomnode* nested = xrtXmlDomNodeChild(keep, 0);
++    xbuffer* compact = xrtXmlDomStringify(document, NULL, &error);
++    xrtXmlDomWriteOptionsInit(&options);
++    options.bPretty = true;
++    xbuffer* subtree = xrtXmlDomStringify(nested, &options, &error);
++    xbuffer* pretty = xrtXmlDomStringify(document, &options, &error);
++    int ok = compact && compact->Size == sizeof(source) - 1 &&
++        memcmp(compact->Data, source, compact->Size) == 0 && subtree &&
++        subtree->Size == sizeof(fragment) - 1 &&
++        memcmp(subtree->Data, fragment, subtree->Size) == 0 && pretty;
++    if (ok) ok = fwrite(pretty->Data, 1, pretty->Size, stdout) == pretty->Size;
++    else fputs("xml.dom: compact output or preserved subtree differs\n", stderr);
++    xrtBufferDestroy(pretty);
++    xrtBufferDestroy(subtree);
++    xrtBufferDestroy(compact);
++    xrtXmlDomNodeRelease(nested);
++    xrtXmlDomNodeRelease(keep);
++    xrtXmlDomNodeRelease(root);
++    xrtXmlDomNodeRelease(document);
++    return ok ? 0 : 1;
++}
++
++#include "../xrt_xml_dom_tree.c"
++#include "../xrt_xml_dom_parser.c"
++#include "../xrt_xml_dom_writer.c"
++#include "../../xml.sax/xrt_xml_common.c"
++#include "../../xml.sax/xrt_xml_sax.c"
++#include "../../_expat/vendor/expat/lib/xmlparse.c"
++#include "../../_expat/vendor/expat/lib/xmlrole.c"
++#include "../../_expat/vendor/expat/lib/xmltok.c"
++#include "../../_expat/expat_random.c"
+diff --git a/examples/pretty_space.expected.txt b/examples/pretty_space.expected.txt
+new file mode 100644
+--- /dev/null
++++ b/examples/pretty_space.expected.txt
+@@ -0,0 +1,8 @@
++<doc>
++  <keep xml:space="preserve"><nested><value/></nested><reset xml:space="default">
++      <leaf/>
++    </reset><after><v/></after></keep>
++  <normal>
++    <leaf/>
++  </normal>
++</doc>
+diff --git a/examples/pretty_space.xl b/examples/pretty_space.xl
+new file mode 100644
+--- /dev/null
++++ b/examples/pretty_space.xl
+@@ -0,0 +1,13 @@
++import xml.dom
++
++func main(...) as int
++    // preserve 传给后代；default 只恢复当前子树的普通缩进。
++    string source = "<doc><keep xml:space=\"preserve\"><nested><value/></nested><reset xml:space=\"default\"><leaf/></reset><after><v/></after></keep><normal><leaf/></normal></doc>"
++    auto document = xml.dom.parse(source)
++    auto root = document.documentElement
++    assert document.stringify() == source
++    auto nested = root.child(0).child(0)
++    assert nested.stringify(true) == "<nested><value/></nested>\n"
++    print(document.stringify(true))
++    return 0
++end
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,11 @@
++## 2026-12-04：漂亮打印与 xml:space
++
++漂亮打印不会为 `xml:space="preserve"` 区域添加空白；设置沿树向下继承，
++`xml:space="default"` 只为该子树恢复正常缩进规则。直接写出仍挂在树上的
++子节点时也读取祖先设置。不认识的属性值不会覆盖父级，紧凑输出保持原样。
++
++包内 `examples/pretty_space.xl` 和 `examples/pretty_space_c.c` 使用同一
++输入和 `pretty_space.expected.txt`，展示保留区、默认区和单独写出子树。
++在对应平台发布目录执行 `xl run extlibs/xml.dom/examples/pretty_space.xl`
++或将文件名替换为 `pretty_space_c.c`。
++
+diff --git a/test/test_xml_dom.c b/test/test_xml_dom.c
+--- a/test/test_xml_dom.c
++++ b/test/test_xml_dom.c
+@@ -607,0 +608,28 @@ static int testDeepTree(void)
++/* 越过写出栈初始容量，未识别的属性值不能取消祖先的 preserve。 */
++static bool testPrettySpace(void)
++{
++	char sSource[1024] = "<root xml:space=\"preserve\">";
++	char* pNext = sSource + strlen(sSource);
++	unsigned i;
++	for ( i = 0; i < 70u; i++ ) { memcpy(pNext, "<n>", 3u); pNext += 3u; }
++	const char sLeaf[] = "<branch xml:space=\"other\" space=\"default\"><leaf/></branch>";
++	memcpy(pNext, sLeaf, sizeof(sLeaf) - 1u);
++	pNext += sizeof(sLeaf) - 1u;
++	for ( i = 0; i < 70u; i++ ) { memcpy(pNext, "</n>", 4u); pNext += 4u; }
++	memcpy(pNext, "</root>", 7u);
++	size_t iSize = (size_t)(pNext + 7u - sSource);
++	xrtxmlerror tError;
++	xrtxmldomwriteoptions tWrite;
++	xrtxmldomnode* pRoot = xrtXmlDomParseMemory(sSource, iSize, NULL, &tError);
++	xrtXmlDomWriteOptionsInit(&tWrite);
++	tWrite.bPretty = true;
++	tWrite.iMaxOutputBytes = iSize + 1u;
++	xbuffer* pText = pRoot != NULL ? xrtXmlDomStringify(pRoot, &tWrite, &tError) : NULL;
++	bool bOk = pText != NULL && pText->Size == iSize + 1u &&
++		memcmp(pText->Data, sSource, iSize) == 0 && pText->Data[iSize] == '\n';
++	if ( !bOk ) { fputs("xml.dom: deep xml:space preservation failed\n", stderr); }
++	xrtBufferDestroy(pText);
++	xrtXmlDomNodeRelease(pRoot);
++	return bOk;
++}
++
+@@ -615 +643 @@ int main(void)
+-		testParseCloseFailure() && testDeepTree();
++		testParseCloseFailure() && testDeepTree() && testPrettySpace();
+diff --git a/xrt_xml_dom_writer.c b/xrt_xml_dom_writer.c
+--- a/xrt_xml_dom_writer.c
++++ b/xrt_xml_dom_writer.c
+@@ -121,0 +122,13 @@ static bool __xrtXmlDomHasTextChildren(const xrtxmldomnode* pNode)
++/* 非法值不覆盖父级；直接写出挂接的子树时也沿用祖先的设置。 */
++static bool __xrtXmlDomPreservesSpace(const xrtxmldomnode* pNode,
++	const xrtxmldomnode* pStop, bool bInherited)
++{
++	for ( ; pNode != pStop; pNode = pNode->pParent ) {
++		str sMode = xrtXmlDomGetAttribute(pNode, (str)"xml:space");
++		if ( sMode == NULL ) { continue; }
++		if ( strcmp((const char*)sMode, "preserve") == 0 ) { return true; }
++		if ( strcmp((const char*)sMode, "default") == 0 ) { return false; }
++	}
++	return bInherited;
++}
++
+@@ -128,0 +142 @@ typedef struct {
++	bool bPreserveSpace;
+@@ -140 +154,2 @@ static bool __xrtXmlDomWriteNode(xrtxmldomwriter* pWriter,
+-	pStack[0] = (xrtxmldomwriteframe){ pNode, 0u, 0u, false, false, false };
++	pStack[0] = (xrtxmldomwriteframe){ pNode, 0u, 0u, false, false, false,
++		pWriter->bPretty && __xrtXmlDomPreservesSpace(pNode->pParent, NULL, false) };
+@@ -210 +225,5 @@ static bool __xrtXmlDomWriteNode(xrtxmldomwriter* pWriter,
+-			pFrame->bPrettyChildren = pWriter->bPretty &&
++			if ( pWriter->bPretty ) {
++				pFrame->bPreserveSpace = __xrtXmlDomPreservesSpace(
++					pCurrent, pCurrent->pParent, pFrame->bPreserveSpace);
++			}
++			pFrame->bPrettyChildren = pWriter->bPretty && !pFrame->bPreserveSpace &&
+@@ -242,0 +262 @@ static bool __xrtXmlDomWriteNode(xrtxmldomwriter* pWriter,
++			bool bPreserveSpace = pFrame->bPreserveSpace;
+@@ -265 +285,2 @@ static bool __xrtXmlDomWriteNode(xrtxmldomwriter* pWriter,
+-				iChildDepth, bChildPretty, false, false };
++				iChildDepth, bChildPretty, false, false,
++				bPreserveSpace };
