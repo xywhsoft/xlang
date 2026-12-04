@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-04",
+  "scope": "canonical XACME resident source, native host linkage and offline CA/DNS candidate",
+  "installedInDefaultRuntime": false,
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "previousInstalledWindowsPackageRevision": "2d1c55d77b879d8ef7081c7a6d2465f827e89325",
+  "sourceManifest": {
+    "path": "lib/bindings/xacme/xlang.package.json",
+    "sha256": "e1769def560551933e2ed07cee7e8c1aa55741ad616334e92201a229f88bbcd4"
+  },
+  "upstreamEvidence": {
+    "path": "lib/bindings/xacme/upstream/source.json",
+    "sha256": "bbe8c3335e5519ffac5013ee228f9fc844689caa86582eda0f08ec2733f6ee06"
+  },
+  "apiMap": {
+    "path": "lib/bindings/xacme/api-map.json",
+    "sha256": "e26096bc9d56285863bc5b0d6ae4faaf896bddd2565a95bdfd356359e41cca28"
+  },
+  "publicFunctionsMapped": 43,
+  "publicConstantsMapped": 38,
+  "compilerVfsInputs": {
+    "path": "build/xacme-upstream-f0153ae3f/canonical-vfs-inputs.json",
+    "sha256": "d5342022e3f4fab162b06b774679aaa3722534fab184ca3084c1c38fab665421"
+  },
+  "externalReferenceMatrix": {
+    "path": "build/xacme-upstream-f0153ae3f/source-matrix.json",
+    "sha256": "88eaf924ceb8e1202f0b3c7cc8afd8791ea768b773615202550bd1110b36c4b8"
+  },
+  "externalReferences": 42,
+  "runs": {
+    "windows": {
+      "hostCompiler": "gcc (GCC) 16.2.0",
+      "hostEvidence": {
+        "path": "build/xacme-upstream-f0153ae3f/canonical-native-win-37f85b05/result.json",
+        "sha256": "a8e1c7f84e0a50ce6ec0a884751640b52c8795c6a0b238022732ebde59f0b588"
+      },
+      "hostResults": {
+        "inventory": 0,
+        "native-link": 0,
+        "native-contract": 0,
+        "native-mock": 0,
+        "independent-grant-pair": 0,
+        "native-compiler-version": 0
+      },
+      "hostNativeHarnessSha256": "0e4ca484512a4260e17d7e96781e4c9e830c9d71ac1b565da0c4b4834e8a7850",
+      "mockFlowLog": {
+        "path": "build/xacme-upstream-f0153ae3f/canonical-native-win-37f85b05/native-mock.log",
+        "sha256": "72299ede3ad1eaf5ea54325389dc120a19517a0f86b47860273ac38907f417c2"
+      },
+      "upstreamDNSFaultSuite": {
+        "path": "D:/GIT/xrt/out/xacme-xlang-dns-deadline-win.log",
+        "sha256": "6e7891d12f560eb2cd6a5b1bab22c749b592b860d8d56d08baa77450bd96f025"
+      },
+      "timedDNSRows": 60,
+      "dnsParserRows": 15,
+      "dnsMatchRows": 18
+    },
+    "linux": {
+      "hostCompiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "hostEvidence": {
+        "path": "build/xacme-upstream-f0153ae3f/canonical-native-linux-1796388134-2539/result.json",
+        "sha256": "3eb0617e08e98c462df6e116da856fc78156b869f3bee5778a9ea38c794f504a"
+      },
+      "hostResults": {
+        "inventory": 0,
+        "native-link": 0,
+        "native-contract": 0,
+        "native-mock": 0,
+        "independent-grant-pair": 0,
+        "native-compiler-version": 0
+      },
+      "hostNativeHarnessSha256": "3dca4240fec36858efca7f9a2e58b43e0a201f94845b81fc2fef9fcd7da75c52",
+      "mockFlowLog": {
+        "path": "build/xacme-upstream-f0153ae3f/canonical-native-linux-1796388134-2539/native-mock.log",
+        "sha256": "9166891a6fb003363b4e54caee98a455db2563ce097ba77ddb84ce34de0785b4"
+      },
+      "upstreamDNSFaultSuite": {
+        "path": "D:/GIT/xrt/out/xacme-xlang-dns-deadline-linux.log",
+        "sha256": "64907d2b5dbb35f49a042d1cd9231568d77a0fea9a99f7595d7354b6ee2f94da"
+      },
+      "timedDNSRows": 60,
+      "dnsParserRows": 15,
+      "dnsMatchRows": 18
+    }
+  },
+  "pending": [
+    "match and ship a compiler runtime built from these sources",
+    "new-snapshot xlang JIT and AOT",
+    "native package delivery variants",
+    "bridge performance against handwritten C"
+  ]
+}

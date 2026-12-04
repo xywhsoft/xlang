@@ -6,28 +6,42 @@ verified public source driver. No public CA or cloud credentials are used.
 """
 from pathlib import Path
 import argparse,hashlib,json,os,re,subprocess,sys
+from runtime_layout import runtime_directory
 
 ROOT=Path(__file__).resolve().parents[1]
+SOURCE_PACKAGE=ROOT/'lib/bindings/xacme'
 
 def native_sources():
     def expand(text):
-        return re.sub(r'#include "([^"\n]+\.inc)"',
+        expanded = re.sub(r'#include "([^"\n]+\.inc)"',
             lambda m:(ROOT/'src/compile'/m[1]).read_text(encoding='utf-8'),text)
+        return re.sub(r'/\*.*?\*/|//[^\n]*', '', expanded, flags=re.S)
     unit=(ROOT/'src/compile/xl6_compile_unit.c').read_text(encoding='utf-8')
     body=expand(unit.split('xl6ArtifactComponents[] = {',1)[1].split('\n};',1)[0])
     enum=(ROOT/'src/compile/xl6_artifact_runtime.h').read_text(encoding='utf-8')
     ids=re.findall(r'XL6_ARTIFACT_(\w+)',expand(enum.split('typedef enum XL6_ArtifactRuntimeId {')[1].split('} XL6_ArtifactRuntimeId;')[0]))
     ids=ids[:ids.index('RUNTIME_COUNT')]
-    rows=re.findall(r'\{"([^"\n]+\.c)",(.*?)(?=\n    \{|\Z)',body,re.S)
+    # Module lists are nested braces within a row. Rows without C sources
+    # still occupy positions in the runtime enum and have dependencies.
+    pattern = r'\{(?:[^{}]|\{[^{}]*\})*\}'
+    rows = re.findall(pattern, body)
     assert len(ids)==len(rows),'runtime registry differs from enum'
+    assert not re.sub(pattern, '', body).strip(' ,\t\r\n'), 'unparsed runtime registry entries'
     mapping=dict(zip(ids,rows));selected=set()
     def require(name):
         if name in selected:return
         selected.add(name)
-        for dep in re.findall(r'R\((\w+)\)',mapping[name][1]):require(dep)
+        for dep in re.findall(r'\bR\((\w+)\)',mapping[name]):require(dep)
     require('XACME')
     # The implementation TU includes the canonical foreign error scope once.
-    return [mapping[n][0] for n in ids if n in selected and n not in ('XACME','FOREIGN_ERROR')]+['tools/xrt_single_header_impl.c']
+    sources = []
+    for name in ids:
+        if name not in selected or name in ('XACME', 'FOREIGN_ERROR'):
+            continue
+        source = re.match(r'\{\s*"([^"\n]+\.c)"', mapping[name])
+        if source:
+            sources.append(source[1])
+    return [*dict.fromkeys(sources), 'tools/xrt_single_header_impl.c']
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -35,14 +49,21 @@ def main():
     parser.add_argument('--xrt',type=Path,required=True)
     parser.add_argument('--driver',type=Path)
     parser.add_argument('--cli',type=Path,help='Use a normal xl CLI for language acceptance instead of --driver')
+    parser.add_argument('--package',type=Path,help='Use a staged copy of the XACME source package')
+    parser.add_argument('--sdk-directory',type=Path,help='Use native headers from a matching SDK')
     parser.add_argument('--reuse-native',type=Path,help='An already built native executable; receipt records reuse explicitly')
     parser.add_argument('--cc',default='gcc')
     parser.add_argument('--source-head',help='Explicit revision for WSL reading a Windows-managed Git worktree')
     parser.add_argument('--cases',nargs='+',choices=['basic','owned','retirement','flow','provenance','read_account'],default=['basic','owned','retirement','flow','provenance','read_account'])
     args=parser.parse_args();work=args.directory.resolve()
+    runtime = runtime_directory(ROOT)
+    sdk = (args.sdk_directory or runtime).resolve()
+    package = (args.package or SOURCE_PACKAGE).resolve()
+    if package.name != 'xacme':
+        parser.error('--package must identify an xacme directory')
     work.mkdir(parents=True,exist_ok=False);records=[];inputs={}
-    env=os.environ.copy();env['XLANG_PACKAGE_PATH']=str(ROOT/'release/win_x64/extlibs')
-    env['PATH']=str(ROOT/'release')+os.pathsep+env.get('PATH','')
+    env=os.environ.copy();env['XLANG_PACKAGE_PATH']=str(package.parent)
+    env['PATH']=str(runtime)+os.pathsep+env.get('PATH','')
     def run(name,command,timeout=120):
         result=subprocess.run([str(v) for v in command],cwd=ROOT,env=env,capture_output=True,
             text=True,encoding='utf-8',errors='replace',timeout=timeout)
@@ -52,19 +73,26 @@ def main():
         print(name+': PASS',flush=True)
         return result.stdout
     def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
-    run('inventory',[sys.executable,ROOT/'tools/check_xacme_api.py'])
+    for name in ('native/xacme_impl.c', 'upstream/xacme.h', 'upstream/host-features.h', 'upstream/host-wait.h'):
+        if digest(package/name) != digest(SOURCE_PACKAGE/name):
+            raise ValueError(f'{name} differs from the resident XACME source')
+    run('inventory',[sys.executable,ROOT/'tools/check_xacme_api.py','--package',package])
     native=args.reuse_native.resolve() if args.reuse_native else work/('native.exe' if os.name=='nt' else 'native')
     if not args.reuse_native:
         sources=native_sources();objects=[]
-        for index,source in enumerate(sources+['test/cases/xlir_xacme_native.c']):
+        for source in sources+['test/cases/xlir_xacme_native.c']:
             obj=work/(Path(source).stem+'.o');dep=obj.with_suffix('.d')
             run('compile-'+Path(source).stem,[args.cc,'-std=c11','-O0','-Wall','-Wextra','-Werror',
                 '-Wno-unused-function','-Wno-unused-variable','-Wno-missing-field-initializers',
-                '-DXL_STATIC_EMBED','-I.','-Irelease','-Irelease/include','-MMD','-MF',dep,'-c',source,'-o',obj],180)
+                '-DXL_STATIC_EMBED','-I.', '-I'+str(sdk),
+                '-I'+str(sdk/'include/__xl_compiler'), '-I'+str(sdk/'include'),
+                '-MMD','-MF',dep,'-c',source,'-o',obj],180)
             dependencies=dep.read_text(encoding='utf-8').split(': ',1)[1].replace('\\\n',' ').split()
             for item in dependencies:
                 path=(ROOT/item).resolve()
-                if path.is_file() and path.is_relative_to(ROOT):inputs[str(path.relative_to(ROOT))]=digest(path)
+                if path.is_file():
+                    key = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+                    inputs[str(key)] = digest(path)
             objects.append(obj)
         libraries=['-lWs2_32','-lAdvapi32','-lIphlpapi','-lBcrypt','-lCrypt32','-lUser32','-lShell32','-lOle32','-lOleAut32','-lm'] if os.name=='nt' else ['-lm','-pthread','-ldl']
         run('native-link',[args.cc,*objects,*libraries,'-o',native])
@@ -93,7 +121,7 @@ def main():
         if args.driver or args.cli:
             driver=(args.driver or args.cli).resolve()
             for case in args.cases:
-                source=ROOT/f'release/win_x64/extlibs/xacme/{"examples" if case=="read_account" else "test"}/{case}.xl'
+                source=package/f'{"examples" if case=="read_account" else "test"}/{case}.xl'
                 sidecars=[ROOT/'test/cases/xlir_xacme_owned_probe.c'] if case=='owned' else [ROOT/'test/cases/xlir_xacme_mock_dns.c'] if case=='flow' else []
                 mode='module' if case=='retirement' else 'run'
                 env['XACME_LANGUAGE_ROOT']=str(work/'mock/language-jit')
@@ -116,6 +144,8 @@ def main():
     assert all(digest(ROOT/path)==value for path,value in inputs.items()),'Native build inputs changed'
     source_head=args.source_head or subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     receipt={'complete':True,'platform':sys.platform,'sourceHead':source_head,
+        'package':str(package),'packageRevision':json.loads((package/'upstream/source.json').read_bytes())['revision'],
+        'sdkDirectory':str(sdk),'nativeCompiler':run('native-compiler-version',[args.cc,'--version']).splitlines()[0],
         'nativeExecutable':str(native),'nativeSha256':digest(native),'nativeReused':bool(args.reuse_native),
         'driver':str(args.driver or args.cli) if args.driver or args.cli else None,'inputs':inputs,'checks':records}
     (work/'result.json').write_text(json.dumps(receipt,indent=2),encoding='utf-8')

@@ -13,7 +13,7 @@ parser.add_argument("--package", type=Path, help="XACME package tree to update o
 parser.add_argument("--check", action="store_true")
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
-target = (args.package or root / "release/win_x64/extlibs/xacme").resolve() / "upstream"
+target = (args.package or root / "lib/bindings/xacme").resolve() / "upstream"
 revision = subprocess.check_output(["git", "rev-parse", "--verify", f"{args.ref}^{{commit}}"],
                                    cwd=args.xrt, text=True).strip()
 
@@ -29,16 +29,21 @@ files = {
     "LICENSE": "LICENSE",
 }
 contents = {name: read_blob(source) for name, source in files.items()}
-wait = read_blob("include/xrt/wait.h").decode("utf-8")
-contents["wait-arithmetic.h"] = ("/* Extracted shared arithmetic from upstream include/xrt/wait.h. */\n"
-    + "#define XRT_WAIT_FOREVER INT64_C(-1)\n"
-    + wait[wait.index("/* Shared arithmetic"):wait.rfind("#endif")]).encode()
+wait_failure = "XRT detail/wait.h must declare the native absolute-deadline UDP wait"
+wait = re.search(rb"^XRT_API xnetudppacket\* __xrtNetUdpReceiveWait\([^;]*;",
+                 read_blob("include/xrt/detail/wait.h"), re.M)
+if wait is None:
+    parser.exit(1, wait_failure + "\n")
+contents["host-wait.h"] = (
+    b"/* Host XRT compiles this symbol in its own implementation unit. */\n"
+    + wait[0] + b"\n"
+)
 features = sorted(set(re.findall(rb"defined\((XRT_FEATURE_[A-Z0-9_]+)\)", contents["xacme.h"])))
 contents["host-features.h"] = (b"/* Declaration-only hosts already expose the complete API. */\n" +
     b"".join(b"#ifndef " + f + b"\n#define " + f + b" 1\n#endif\n" for f in features))
 metadata = {"repository": "xrt", "revision": revision,
     "files": {
-    name: {"source": files.get(name, "include/xrt/wait.h (arithmetic only)" if name=="wait-arithmetic.h" else "single/extlibs/xacme.h (feature guards only)"),
+    name: {"source": files.get(name, "include/xrt/detail/wait.h (UDP wait declaration)" if name=="host-wait.h" else "single/extlibs/xacme.h (feature guards only)"),
            "sha256": hashlib.sha256(data).hexdigest()} for name, data in contents.items()}}
 contents["source.json"] = (json.dumps(metadata, ensure_ascii=False, indent=2) + "\n").encode()
 for name, data in contents.items():

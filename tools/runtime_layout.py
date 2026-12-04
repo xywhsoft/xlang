@@ -52,5 +52,6 @@ def runtime_example(runtime, relative):
 
 def source_directories(root):
     root=Path(root);runtime=runtime_directory(root)
+    xacme=root/'lib/bindings/xacme'
     return [root/name for name in ('src','lib/tcc','lib/lzma','lib/xrt','lib/xruntime')]+[
-        runtime/'include',runtime/'extlibs/xacme']
+        runtime/'include',xacme if xacme.is_dir() else runtime/'extlibs/xacme']

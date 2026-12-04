@@ -1,0 +1,30 @@
+{
+  "repository": "xrt",
+  "revision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "files": {
+    "xacme.h": {
+      "source": "single/extlibs/xacme.h",
+      "sha256": "5ad7c4cea698e2b4cff400104d91d4dd02f14a919853d18060afe72c4e1724f6"
+    },
+    "xacme_decl.h": {
+      "source": "single/extlibs/xacme_decl.h",
+      "sha256": "3623c1cb4d9622eef75a12289092d0e20d1d978b8d0b39d7c5643b485657e171"
+    },
+    "modules.json": {
+      "source": "extlibs/xacme/config/modules.json",
+      "sha256": "618645c508e688d4a86d1f7c7d460f12639e2a0ea44e31e638565a6417e4d474"
+    },
+    "LICENSE": {
+      "source": "LICENSE",
+      "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+    },
+    "host-wait.h": {
+      "source": "include/xrt/detail/wait.h (UDP wait declaration)",
+      "sha256": "f7ad2baafab22b43480cac468572c2605d797e68ed7a6a3eb9e961f7d56d7570"
+    },
+    "host-features.h": {
+      "source": "single/extlibs/xacme.h (feature guards only)",
+      "sha256": "618b07e81c7b4d5f2dddfc6278b09f2f8f68ad30f61377d2dfc6f09d9163fb96"
+    }
+  }
+}

@@ -115,10 +115,23 @@ int main(void)
     assert(faults>=8);
     size_t references=0;assert(count(c,&references)&&references==1);
     size_t outgoing=0;assert(trace(c,edges,&outgoing)&&outgoing==0);
-    uint64 us=99;assert(xlacmeTimeout(2,&us)&&us==2000);
-    assert(xlacmeTimeout(-1,&us)&&us==0);
-    assert(xlacmeTimeout(INT64_MAX,&us)&&us==UINT64_MAX);
-    assert(!xlacmeTimeout(-2,&us));xrtClearError();
+    const int64 timeouts[]={0,2,-1,INT64_MAX};
+    for(size_t i=0;i<sizeof(timeouts)/sizeof(timeouts[0]);++i){
+        AcmeOwner* configured=xl6AcmeConfigCreateV1(texts,resolvers,timeouts[i],120,timeouts[i]);
+        assert(configured);
+        xacmeaccountconfig account;
+        xacmeclientconfig native;
+        config(configured,&account,&native,NULL);
+        assert(native.uTimeoutMs==timeouts[i]&&native.uIssueTimeoutMs==timeouts[i]);
+        assert(native.uPropagateTimeoutMs==120);
+        xl6AcmeDropV1(configured);
+    }
+    xl6_error_scope invalidTimeout={0};assert(xl6ErrorScopeBegin(&invalidTimeout));
+    assert(!xl6AcmeConfigCreateV1(texts,resolvers,-2,0,0));
+    xl6_error_result rejectedTimeout=xl6ErrorScopeEnd(&invalidTimeout);
+    assert(!rejectedTimeout.ok&&xrtErrorKind(rejectedTimeout.error)==XERR_ARGUMENT);
+    xrtErrorFree(rejectedTimeout.error);
+    xrtClearError();
     const char* credentials[][4]={{"id","secret",""},{"token",""},{"id","secret",""},{"id","secret","region",""},{"id","secret",""}};
     const size_t counts[]={3,2,3,4,3};
     for(int i=0;i<5;++i){

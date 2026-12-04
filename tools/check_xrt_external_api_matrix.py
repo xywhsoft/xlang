@@ -19,7 +19,11 @@ def main():
         declaration=fixture/contract['declarations'];declaration.parent.mkdir(parents=True)
         provider=fixture/contract['provider'];provider.parent.mkdir(parents=True)
         provider.write_text('/* Static fixture, never compiled or executed. */\n')
-        consumer=fixture/contract['consumers'][0];consumer.parent.mkdir(parents=True)
+        consumers=[fixture/name for name in contract['consumers']]
+        for path in consumers:
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.touch()
+        consumer=consumers[0]
         consumer.write_text('void f(void) { xrtAcmeKnown(); }\n')
         runtime=fixture/'release/win_x64/include/xl_runtime.h';runtime.parent.mkdir(parents=True);runtime.write_text('')
         section='/* public: extlibs/xacme/include/xrt/acme.h */\n'
@@ -51,12 +55,14 @@ def main():
         rejected('missing-provider','is missing',lambda:matrix._external_api_catalog(fixture,set()))
         provider.write_text('/* Static fixture. */\n');declaration.unlink()
         rejected('missing-public-declaration','is missing',lambda:matrix._external_api_catalog(fixture,set()))
-        consumer.unlink();assert not matrix._external_api_catalog(fixture,set());checks.append('inactive-product-is-not-core')
+        for path in consumers:path.unlink()
+        assert not matrix._external_api_catalog(fixture,set());checks.append('inactive-product-is-not-core')
     current,report=matrix.check(root);assert current
     names={row['name'] for row in report['apis']};external=report['externalProductReferences']
     assert external and not names.intersection(row['name'] for row in external)
     assert len(names)==report['runtimeApiCount'] and report['deferredApiCount']==0
-    assert all(row['product']=='xacme' and row['references']==['src/runtime/xl6_xacme.c'] for row in external)
+    consumers=set(matrix.EXTERNAL_API_PRODUCTS['xacme']['consumers'])
+    assert all(row['product']=='xacme' and set(row['references']).issubset(consumers) for row in external)
     checks.append('actual-core-and-external-counts-separated')
     sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
     files=[Path(__file__).resolve(),Path(matrix.__file__).resolve(),root/'docs/XRT与xlang能力矩阵.md',
