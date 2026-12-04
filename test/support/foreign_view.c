@@ -120,6 +120,28 @@ static void native_stack_residency(void)
     assert(xl6ForeignViewDrainV1() && codeReferences==1 && xl6ForeignViewPendingV1(0)==0);
     assert(xl6ForeignViewReleaseV1(other));
 }
+static void child_call_retirement(void)
+{
+    for (unsigned observation=0;observation<2;++observation) {
+        Native* raw=native_create();
+        Native* childRaw=native_child(raw);
+        XL6_ForeignView* root=xl6ForeignViewCreateRootV1(raw,&rootDescriptor,&codeOwner);
+        XL6_ForeignViewDescriptorV1 descriptor=childDescriptor;
+        if (observation) descriptor.Destroy=NULL;
+        NativeScope storage={0};XL6_ForeignViewCallV1 call={0};
+        assert(root && xl6ForeignViewCallBeginV1(root,&call,&storage,sizeof(storage)));
+        XL6_ForeignView* child=xl6ForeignViewBorrowChildV1(childRaw,root,&descriptor,&codeOwner);
+        assert(child && xl6ForeignViewCallEndV1(&call));
+        assert(xl6ForeignViewCallBeginV1(child,&call,&storage,sizeof(storage)));
+        unsigned roots=nativeDestroyed,children=childDestroyed;
+        assert(xl6ForeignViewReleaseV1(root) && xl6ForeignViewReleaseV1(child));
+        assert(raw->depth==1 && nativeDestroyed==roots && childDestroyed==children);
+        assert(codeReferences==3 && xl6ForeignViewPendingV1(0)>0);
+        assert(xl6ForeignViewCallEndV1(&call));
+        assert(nativeDestroyed==roots+1 && childDestroyed==children+1);
+        assert(codeReferences==1 && xl6ForeignViewPendingV1(0)==0);
+    }
+}
 static int32 drop_on_worker(void* raw)
 {
     XL6_ForeignView* view=raw;
@@ -339,7 +361,8 @@ int main(int argc,char** argv)
     assert(xrtMemDebugEnable(true));
     xmemdebugsnapshot before,after; xrtMemDebugSnapshot(&before);
     const struct { const char* name; void (*run)(void); } cases[]={
-        {"views",views_and_scopes},{"existing-root",existing_root},{"residency",native_stack_residency},{"affinity",affinity},
+        {"views",views_and_scopes},{"existing-root",existing_root},{"residency",native_stack_residency},
+        {"child-retirement",child_call_retirement},{"affinity",affinity},
         {"retry",checked_retry},{"graph",graph_cycle},{"allocation",allocation_rollback},
         {"exclusive",exclusive_root},{"admission",metadata_and_admission},{"deferred",deferred_active_close}};
     bool found=argc==1;

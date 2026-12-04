@@ -134,7 +134,7 @@ static bool viewHold(const void* raw)
     while (!VIEW_COMPARE_EXCHANGE64(&view->references,&refs,refs+1,XMEMORY_RELAXED,XMEMORY_RELAXED));
     return true;
 }
-static void viewDrop(const void*);
+static void viewDrop(const void*,XL6_ForeignView**);
 static bool viewPublish(xl6_error_result);
 static bool viewRequestClose(XL6_ForeignView*,bool,bool*);
 static bool viewReleaseRequested(XL6_ForeignView*,XL6_ForeignView*);
@@ -564,7 +564,9 @@ XL6_ForeignView* xl6ForeignViewFindExistingRootV1(const void* raw,XL6_ForeignVie
     return match;
 }
 
-static void viewDrop(const void* raw)
+/* A final call pin can carry the record's existing owner reference through
+ * code release and drop it at the end of the physical call. */
+static void viewDrop(const void* raw,XL6_ForeignView** retainedOwner)
 {
     XL6_ForeignView* view=(XL6_ForeignView*)raw;
     if (!view) return;
@@ -589,7 +591,9 @@ static void viewDrop(const void* raw)
     if(callbackFailed)xl6ErrorScopePropagateFailure((xl6_error_result){false,callbackError});
     if (!owner) xrtMapUnit(&view->directory);
     xrtFree(view);
-    viewDrop(owner); xl6CodeLeaseRelease(code);
+    if (!retainedOwner) viewDrop(owner,NULL);
+    xl6CodeLeaseRelease(code);
+    if (retainedOwner) *retainedOwner=owner;
 }
 XL6_ForeignView* xl6ForeignViewNativePinV1(XL6_ForeignView* view)
 {
@@ -621,7 +625,7 @@ bool xl6ForeignViewRetainCodeLeaseV1(XL6_ForeignView* view,XL6_CodeLease** outpu
     return ok;
 }
 void xl6ForeignViewNativeUnpinV1(XL6_ForeignView* root)
-{ viewDrop(root); }
+{ viewDrop(root,NULL); }
 bool xl6ForeignViewReleaseV1(XL6_ForeignView* view)
 {
     if (!view) return true;
@@ -644,7 +648,7 @@ bool xl6ForeignViewReleaseV1(XL6_ForeignView* view)
     viewMutationEnd(&mutation);
     if(request && root->descriptor.RequestClose && !root->unadopted && root->thread==xrtThreadCurrentId())
         return viewReleaseRequested(view,root);
-    viewDrop(view);
+    viewDrop(view,NULL);
     return xl6ForeignViewDrainV1();
 }
 
@@ -663,17 +667,16 @@ static bool viewEndPinnedCall(XL6_ForeignView* view,XL6_ForeignView* root,
     if (!xl6ForeignContextCallContainsV1(execution)) abort();
     xrtownershipscope mutation={0}; viewMutationBegin(&mutation);
     if (!VIEW_FETCH_SUB32(&root->active,1,XMEMORY_ACQ_REL)) abort();
-    bool separateRoot=root!=view;
     bool released=viewTryDropNonfinal(view);
-    /* A final child release may drop its owner reference. Keep the call's
-     * root pin in place until the child's checked release has finished. */
-    bool rootReleased=!separateRoot || (released && viewTryDropNonfinal(root));
     viewMutationEnd(&mutation);
-    if (!released) viewDrop(view);
-    if (!rootReleased) viewDrop(root);
+    if (!released) {
+        XL6_ForeignView* owner=NULL;
+        viewDrop(view,&owner);
+        if (owner) viewDrop(owner,NULL);
+    }
     bool nested=execution->older || execution->newer;
     /* Only a checked release can have run code since verifying membership. */
-    if (released && rootReleased) xl6ForeignContextCallUnlinkV1(execution);
+    if (released) xl6ForeignContextCallUnlinkV1(execution);
     else xl6ForeignContextCallLeaveV1(execution);
     return nested;
 }
@@ -716,8 +719,8 @@ bool xl6ForeignViewCallBeginV1(XL6_ForeignView* view,XL6_ForeignViewCallV1* scop
             !VIEW_LOAD32(&view->closing,XMEMORY_ACQUIRE))) &&
         VIEW_LOAD32(&root->active,XMEMORY_RELAXED)!=UINT32_MAX;
     if (ok) {
+        /* A published child owns its root until the child record is freed. */
         ok=viewHold(view);
-        if (ok && separateRoot && !viewHold(root)) { viewDrop(view); ok=false; }
         if (ok) VIEW_FETCH_ADD32(&root->active,1,XMEMORY_RELAXED);
     }
     if (!thread) viewLockLeave();
@@ -769,12 +772,12 @@ static bool viewRequestClose(XL6_ForeignView* view,bool autoOnly,bool* cancelled
     if(view->closeRequesting){xrtSetErrorKind(XERR_STATE);return false;}
     if(!viewHold(view)){xrtSetErrorKind(XERR_RANGE);return false;}
     XL6_ForeignView* root=viewRoot(view);XL6_ForeignCallContextV1 execution={0};
-    if(!xl6ForeignContextCallEnterV1(&execution,root)){viewDrop(view);return false;}
+    if(!xl6ForeignContextCallEnterV1(&execution,root)){viewDrop(view,NULL);return false;}
     xrtownershipscope mutation={0};viewMutationBegin(&mutation);viewLockEnter();
     if(autoOnly && !view->closeRequested && !xrtAtomic32Load(&view->closing,XMEMORY_ACQUIRE) &&
        xrtAtomic64Load(&root->external,XMEMORY_ACQUIRE)){
         if(cancelled)*cancelled=true;
-        viewLockLeave();viewMutationEnd(&mutation);xl6ForeignContextCallLeaveV1(&execution);viewDrop(view);return true;
+        viewLockLeave();viewMutationEnd(&mutation);xl6ForeignContextCallLeaveV1(&execution);viewDrop(view,NULL);return true;
     }
     view->closeRequesting=true;xrtAtomic32FetchAdd(&root->active,1,XMEMORY_RELAXED);
     viewLockLeave();viewMutationEnd(&mutation);
@@ -788,14 +791,14 @@ static bool viewRequestClose(XL6_ForeignView* view,bool autoOnly,bool* cancelled
     view->closeRequested=accepted;view->closeRequesting=false;
     if(accepted && view->raw)xrtAtomic32Store(&view->closing,1,XMEMORY_RELEASE);
     if(!xrtAtomic32FetchSub(&root->active,1,XMEMORY_ACQ_REL))abort();
-    viewLockLeave();viewMutationEnd(&mutation);xl6ForeignContextCallLeaveV1(&execution);viewDrop(view);
+    viewLockLeave();viewMutationEnd(&mutation);xl6ForeignContextCallLeaveV1(&execution);viewDrop(view,NULL);
     return viewPublish(result);
 }
 static bool viewReleaseRequested(XL6_ForeignView* view,XL6_ForeignView* root)
 {
     xl6_error_scope errors={0};if(!xl6ErrorScopeBegin(&errors))abort();
     (void)root;
-    viewDrop(view);if(xrtGetError())xl6ErrorScopeCaptureFailure(&errors);
+    viewDrop(view,NULL);if(xrtGetError())xl6ErrorScopeCaptureFailure(&errors);
     if(!xl6ForeignViewDrainV1())xl6ErrorScopeCaptureFailure(&errors);
     return viewPublish(xl6ErrorScopeEnd(&errors));
 }
@@ -847,7 +850,7 @@ bool xl6ForeignViewCallEndV1(XL6_ForeignViewCallV1* scope)
             xl6ErrorScopeCaptureFailure(&errors);
         nested=viewEndPinnedCall(view,root,&scope->execution);
     } else if (!released) {
-        viewDrop(view);
+        viewDrop(view,NULL);
         /* An enclosing call keeps retirement deferred after this unlink. */
         nested=scope->execution.older || scope->execution.newer;
         xl6ForeignContextCallLeaveV1(&scope->execution);
@@ -995,7 +998,7 @@ static bool viewDestroyThreadNeutral(XL6_ForeignView* view)
     }
     if (xrtAtomic32FetchSub(&view->active,1,XMEMORY_ACQ_REL)!=1) abort();
     viewLockLeave(); viewMutationEnd(&mutation);
-    if (detach) viewDrop(view);
+    if (detach) viewDrop(view,NULL);
     xl6ForeignContextCallLeaveV1(&execution);
     return viewPublish(xl6ErrorScopeEnd(&errors));
 }
@@ -1063,7 +1066,7 @@ static void viewDetach(XL6_ForeignView* view)
         }
     }
     viewMutationEnd(&mutation);
-    if (release) viewDrop(view);
+    if (release) viewDrop(view,NULL);
 }
 bool xl6ForeignViewDrainV1(void)
 {
@@ -1114,7 +1117,7 @@ bool xl6ForeignViewDrainV1(void)
             }
         }
         if (work&VIEW_DETACH) viewDetach(view);
-        viewDrop(view); /* Drop the actual work-queue reference after C returns. */
+        viewDrop(view,NULL); /* Drop the actual work-queue reference after C returns. */
         if (xrtGetError()) xl6ErrorScopeCaptureFailure(&errors);
     }
     if(!xl6ForeignContextSetV1(XL6_FOREIGN_CONTEXT_VIEW_DRAINING_V1,NULL))abort();
@@ -1238,7 +1241,7 @@ static void viewFinalizationDetach(XL6_ForeignView* view)
         if(!xrtAtomic64FetchSub(&viewQueued,1,XMEMORY_ACQ_REL))abort();
     }
     viewLockLeave();viewMutationEnd(&mutation);
-    viewDetach(view);if(queued)viewDrop(view);
+    viewDetach(view);if(queued)viewDrop(view,NULL);
 }
 static bool viewFinalizationCanStep(const void* raw,const void* token)
 {
@@ -1268,7 +1271,7 @@ static bool viewFinalizationStep(const void* raw,const void* token,bool* complet
             if(child && (child->owner!=view || !viewHold(child)))abort();
             viewMutationEnd(&mutation);
             if(!child)break;
-            viewFinalizationDetach(child);viewDrop(child);
+            viewFinalizationDetach(child);viewDrop(child,NULL);
             /* A final code-lease Drop may reenter cleanup. Rescan the actual
              * live directory; no cached unpinned next pointer crosses it. */
         }
@@ -1281,13 +1284,15 @@ static bool viewFinalizationStep(const void* raw,const void* token,bool* complet
  * The distinct immutable adapter prevents capability erasure by V1 consumers. */
 static bool viewFinalizationLegacyReject(const void* raw,const void* token)
 {(void)raw;(void)token;return false;}
-static const xrtownershipadapterv1 viewContinuationAdapter={sizeof(viewContinuationAdapter),viewHold,viewDrop,
+static void viewAdapterDrop(const void* raw)
+{ viewDrop(raw,NULL); }
+static const xrtownershipadapterv1 viewContinuationAdapter={sizeof(viewContinuationAdapter),viewHold,viewAdapterDrop,
     viewClaim,viewRestore,viewFinalizationLegacyReject,viewClear,viewFinish};
 static const xrtownershippreparationv1 viewContinuationPreparation={sizeof(viewContinuationPreparation),
     &viewContinuationAdapter,viewReady,viewPrepare};
 static const xrtownershipfinalizationv1 viewFinalization={sizeof(viewFinalization),
     XRT_OWNERSHIP_FINALIZATION_V1_TAG,&viewContinuationAdapter,viewFinalizationCanStep,viewFinalizationStep};
-static const xrtownershipadapterv1 viewAdapter={sizeof(viewAdapter),viewHold,viewDrop,
+static const xrtownershipadapterv1 viewAdapter={sizeof(viewAdapter),viewHold,viewAdapterDrop,
     viewClaim,viewRestore,viewFinalize,viewClear,viewFinish};
 static const xrtownershippreparationv1 viewPreparation={sizeof(viewPreparation),&viewAdapter,viewReady,viewPrepare};
 static const xrtownershipquiescencev1 viewQuiescence={sizeof(viewQuiescence),&viewOps,viewBusy};
@@ -1540,7 +1545,7 @@ bool xl6ForeignResultProbeEndV1(XL6_ForeignResultProbeV1* probe)
         if(!reserved->rootsPrevious){viewDiscardUnpublished(reserved);return true;}
         xl6_error_scope errors={0};if(!xl6ErrorScopeBegin(&errors))abort();
         if(!viewCloseBody(reserved) || xrtGetError())xl6ErrorScopeCaptureFailure(&errors);
-        viewDrop(reserved);if(xrtGetError())xl6ErrorScopeCaptureFailure(&errors);
+        viewDrop(reserved,NULL);if(xrtGetError())xl6ErrorScopeCaptureFailure(&errors);
         return viewPublish(xl6ErrorScopeEnd(&errors));
     }
     if(probe->storage && probe->descriptor.Unwatch)probe->descriptor.Unwatch(probe->storage);
