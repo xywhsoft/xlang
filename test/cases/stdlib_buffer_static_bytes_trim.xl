@@ -1,0 +1,41 @@
+int order = 0
+func prefixSize() as int
+    order = order * 10 + 1
+    return 2
+end
+func insertIndex() as int
+    order = order * 10 + 2
+    return 1
+end
+
+auto buffer = Buffer(b"\xff\0ab", 3)
+assert buffer.len() == 3 and buffer[0] == uint8(255) and buffer[1] == uint8(0)
+assert buffer.append(b"\x80Z", size = 1) and buffer[3] == uint8(128)
+assert buffer.assign(b"abc\0", size = 3)
+assert buffer.insert(size = prefixSize(), data = b"\0\xfe\0", index = insertIndex())
+assert order == 12 and buffer.len() == 5
+assert buffer[0] == uint8(97) and buffer[1] == uint8(0) and buffer[2] == uint8(254)
+assert buffer[3] == uint8(98) and buffer[4] == uint8(99)
+
+int invalid = 0
+try
+    assert buffer.assign(b"no", -2)
+catch RangeError
+    invalid += 1
+end
+try
+    assert buffer.insert(-1, b"x")
+catch RangeError
+    invalid += 1
+end
+assert invalid == 2 and buffer.len() == 5 and buffer[2] == uint8(254)
+
+func checkNamedBytes()
+    bytes data = b"\xff\0ab"
+    auto local = Buffer(data, 3)
+    assert local.append(data, 2)
+    assert local.insert(1, data, 0) and local.len() == 5
+    assert local[3] == uint8(255) and local[4] == uint8(0)
+end
+checkNamedBytes()
+assert Buffer(b"").len() == 0

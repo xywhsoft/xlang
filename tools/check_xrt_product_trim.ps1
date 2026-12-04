@@ -125,6 +125,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "buffer_native_static_bytes"
+        Source = "test\cases\stdlib_buffer_static_bytes_trim.xl"
+        Required = @("XRT_MODULE_BUFFER")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6BufferFromBytesSpanV1(", "xl6BufferAssignBytesSpanV1(", "xl6BufferAppendBytesSpanV1(", "xl6BufferInsertBytesSpanV1(", "xl6ForeignCallEnd(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6BufferFromBytesV1(", "xl6BufferAssignBytesV1(", "xl6BufferAppendBytesV1(", "xl6BufferInsertBytesV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "dir_list_count_private"
         Source = "test\cases\stdlib_dir_list_count_trim.xl"
         Required = @("XRT_MODULE_FILE_WALK", "XRT_MODULE_UNICODE")

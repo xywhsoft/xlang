@@ -48,7 +48,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
             if (!operands[parameter]) return 0;
             continue;
         }
-        if (call->spanArgument && parameter == offset) {
+        if (call->spanArgument && parameter == call->spanOperand) {
             XL6_IrValueId owned = XL6_IR_VALUE_INVALID;
             if (xl6IrLowerLocalStreamReadSpan(ctx, binding->expression, &owned)) {
                 operands[parameter] = xl6IrLowerProtectOwnedBorrow(ctx, binding->expression, owned);
@@ -267,7 +267,8 @@ static int xl6IrLowerLocalSpanCall(XL6_IrLowerContext* ctx, XL6_IrNodeId id, con
 {
     XL6_IrLocalStreamCall call, producer, factory;
     const XL6_IrStorage* storage;
-    if (!site || site->receiver || !xl6IrLocalStreamCallGet(ctx->module, id, &call) || !call.spanArgument ||
+    if (!site || site->receiver || !xl6IrLocalStreamCallGet(ctx->module, id, &call) ||
+        call.ownerKind || !call.spanArgument ||
         (!xl6IrLocalReadSpanStorage(ctx->module, call.spanArgument) &&
          !xl6IrLocalStaticBytesData(ctx->module, call.spanArgument, NULL, NULL) &&
          !xl6IrLocalBytesConcat(ctx->module, call.spanArgument) &&

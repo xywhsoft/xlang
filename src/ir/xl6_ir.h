@@ -8477,6 +8477,7 @@ typedef struct XL6_IrLocalStreamCall {
     XL6_IrNodeId ownerArgument;
     XL6_IrTypeKind ownerArgumentKind;
     XL6_IrNodeId spanArgument;
+    size_t spanOperand;
     XL6_IrLocalSpanResult spanResult;
     const XL6_IrCallTarget* alternateSpan;
     /* Constants inserted by a verified single-return forwarding function. */
