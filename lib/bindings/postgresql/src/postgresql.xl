@@ -743,6 +743,38 @@ export class Connection
         end
     end
 
+    static func withAuthDataHandler(AuthDataHandler handler, AuthDataAction action)
+        auto checked = func(OAuthDataView view) as c_int
+            try
+                return handler(view)
+            catch error
+                return -1
+            end
+        end
+        auto status, scope = _beginAuthDataScope(checked)
+        if status == 0 then throw RuntimeError "Unable to activate PostgreSQL authentication callback" end
+        try
+            action()
+        finally
+            _endAuthDataScope(scope)
+        end
+    end
+
+    static func startOAuthFlow(OAuthDataView request, OAuthPoll poll, OAuthCleanup cleanup=_emptyOAuthCleanup) as bool
+        auto flow = func(OAuthDataView view, c_int cleanupRequested) as c_int
+            try
+                if cleanupRequested != 0 then
+                    cleanup(view)
+                    return POLLING_OK
+                end
+                return poll(view)
+            catch error
+                return POLLING_FAILED
+            end
+        end
+        return _startOAuthFlow(request, flow) != 0
+    end
+
     func host() as string?
         return _connectionHost(self.checkedHandle())
     end

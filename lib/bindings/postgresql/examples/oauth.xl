@@ -1,0 +1,24 @@
+import postgresql
+
+func main(...) as int
+    string options = env.get("XLANG_PG_OAUTH_CONNINFO") ?? ""
+    string token = env.get("XLANG_PG_OAUTH_TOKEN") ?? ""
+    if options == "" or token == "" then
+        throw ValueError "Set XLANG_PG_OAUTH_CONNINFO and XLANG_PG_OAUTH_TOKEN"
+    end
+    bytes credential = string.bytes(token)
+    postgresql.Connection.withAuthDataHandler(func(postgresql.OAuthDataView request) as c_int
+        if request.kind() != postgresql.PQAUTHDATA_OAUTH_BEARER_TOKEN then return 0 end
+        return request.setToken(credential) == 1 ? c_int(1) : c_int(-1)
+    end, func()
+        auto db = postgresql.connect(options)
+        try
+            assert db.sslInUse()
+            assert db.query("SELECT current_user").ok()
+        finally
+            db.close()
+        end
+    end)
+    println("PostgreSQL OAuth example ok")
+    return 0
+end

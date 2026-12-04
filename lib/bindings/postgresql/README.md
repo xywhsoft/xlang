@@ -172,6 +172,27 @@ C 运行库，文件路径使用 UTF-8。
 安装或恢复钩子。托管作用域允许同一线程按嵌套顺序执行，退出时恢复上一钩子，
 并为已进入的回调保留闭包。托管作用域内的直接设置会返回 `false`。
 
+## OAuth 认证数据
+
+`Connection.withAuthDataHandler(handler, action)` 在操作期间安装进程级 OAuth 认证钩子。
+处理函数返回正值表示已处理，负值终止认证，`0` 交给之前的钩子。用
+`view.useDefault()` 可直接交回 libpq 默认流程。钩子可以同线程嵌套，安装和恢复须在
+没有其他线程并发进入 OAuth 认证回调时进行。`authDataHook()`、`setAuthDataHook()`
+和 `defaultAuthDataHook()` 提供对应的原生操作，原生函数指针及其资源由调用方管理。
+
+根据 `view.kind()` 区分设备授权提示和 Bearer 请求。提示提供访问 URI、用户码、
+可空的完整 URI 和有效秒数。Bearer 请求提供发现文档地址和可空的 scope。
+`authDataOptions(view)` 提供可选的连接配置快照，其中可能含凭据。
+`OAuthDataView` 只在本次回调内有效。
+
+即时获得的令牌可用 `view.setToken(bytes)` 提交，调用成功后向钩子返回正值。
+需要异步获取时调用 `Connection.startOAuthFlow(view, poll, cleanup)`。
+`poll` 回调可返回 `POLLING_READING` 或 `POLLING_WRITING`，同时用
+`view.setPollSocket()` 指定待就绪的原生套接字。连接端仍用 `pollSocket()` 和
+`connectPoll()` 驱动握手。得到令牌时提交字节并返回 `POLLING_OK`，失败则返回
+`POLLING_FAILED`。关闭连接时会清理仍在等待的请求。异步闭包由请求独立持有，
+可以在初始钩子作用域结束后继续轮询，清理回调在 libpq 不再需要请求时执行。
+
 ## 构建与范例
 
 `tools/stage_postgresql_extlib.py` 接收同一次构建的 libpq 动态库、开发头文件及许可文件。使用 `--dependency` 提供目标环境需要的额外动态库。生成后，将包根加入 `XLANG_PACKAGE_PATH`，并用 `XLANG_PG_CONNINFO` 提供测试数据库连接串。
@@ -206,3 +227,13 @@ Linux 使用 `release/linux_x64/xl`。在本地测试实例中运行，预期输
 并用 `XLANG_PG_TLS_TEST_CERT` 和 `XLANG_PG_TLS_TEST_KEY` 指定证书和加密私钥。
 测试私钥使用脚本内的固定测试口令。原生程序 `test/credentials_native.c` 与匹配的
 libpq 和 `native/pg_credentials.c` 一起构建，验证函数指针往返、嵌套、回调所有权及输出边界。
+
+`examples/oauth.xl` 使用 `XLANG_PG_OAUTH_CONNINFO` 和 `XLANG_PG_OAUTH_TOKEN`
+中的连接配置和令牌。回归用例使用 `test/oauth_validator.c` 在 PostgreSQL 18 的
+隔离实例中验证令牌。用对应版本的服务器开发头构建该共享模块，将其名字配置到
+`oauth_validator_libraries`，为数据库和登录角色 `xlang_oauth_fixture` 增加
+`hostssl` OAuth 规则，发行者设为 `https://xlang-fixture.invalid`，scope 设为
+`xlang-fixture`。由测试服务进程读取 `XLANG_PG_OAUTH_FIXTURE_EXPECTED`，测试客户端
+从本地环境取得相同的随机令牌，使用 `sslmode=verify-full` 和 `require_auth=oauth`。
+`test/oauth_native.c` 与 `native/pg_oauth.c` 一起构建，验证设备提示、原生钩子、
+跨作用域清理以及 Windows 和 Linux 的套接字 ABI。

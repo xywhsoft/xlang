@@ -133,6 +133,9 @@ def main():
         if 'test/credentials.xl' in metadata['coverage']['tests']:
             cases.update({'examples/credentials.xl': 'PostgreSQL credential example ok',
                           'test/credentials.xl': 'PostgreSQL credentials and SSL password hooks ok'})
+        if 'test/oauth.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/oauth.xl': 'PostgreSQL OAuth example ok',
+                          'test/oauth.xl': 'PostgreSQL OAuth hooks and asynchronous cleanup ok'})
     if args.name == 'freetype' and 'test/face.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/face.xl': 'FreeType face example ok',
                  'test/face.xl': 'FreeType face API ok'}
@@ -293,6 +296,8 @@ def main():
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     if args.name == 'postgresql' and 'test/credentials.xl' in cases:
         test_fixtures.append(package / 'test/credentials_native.c')
+    if args.name == 'postgresql' and 'test/oauth.xl' in cases:
+        test_fixtures.extend((package / 'test/oauth_native.c', package / 'test/oauth_validator.c'))
     if args.name == 'freetype' and 'test/face.xl' in cases:
         test_fixtures.append(package / 'test/memory_ownership.c')
         if 'test/outline.xl' in cases:

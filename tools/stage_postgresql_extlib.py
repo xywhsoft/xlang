@@ -78,7 +78,8 @@ def main():
                ['-fPIC', '-Wl,-z,defs', '-Wl,-rpath,$ORIGIN'])
     subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
                     *options, '-isystem', str(headers), '-isystem', str(runtime_headers.resolve()),
-                    *(str(BINDING / f'native/{name}.c') for name in ('pg_binding', 'pg_observers', 'pg_stdio', 'pg_credentials')),
+                    *(str(BINDING / f'native/{name}.c') for name in
+                      ('pg_binding', 'pg_observers', 'pg_stdio', 'pg_credentials', 'pg_oauth')),
                     str(native / client), '-o', str(native / bridge)], check=True)
     if windows and windows_crt(native / bridge) != crt:
         parser.error('The staged bridge and libpq use different Windows stdio runtimes')
@@ -86,7 +87,7 @@ def main():
     shutil.copytree(BINDING / 'examples', destination / 'examples')
     shutil.copytree(BINDING / 'test', destination / 'test')
     (destination / 'include').mkdir()
-    for name in ('pg_binding.h', 'pg_observers.h', 'pg_stdio.h', 'pg_credentials.h'):
+    for name in ('pg_binding.h', 'pg_observers.h', 'pg_stdio.h', 'pg_credentials.h', 'pg_oauth.h'):
         shutil.copy2(BINDING / 'native' / name, destination / 'include')
     for name in ('libpq-fe.h', 'libpq-events.h', 'postgres_ext.h', 'libpq/libpq-fs.h'):
         public_header = destination / 'include' / name
@@ -99,13 +100,13 @@ def main():
         for original, file in zip(args.notice, notices):
             shutil.copy2(file, destination / 'notices' / original.name)
     manifest = {
-        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.8.0',
+        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.9.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': ['src/postgresql.xl', 'src/execution.xl',
                                                     'src/large_object.xl', 'src/options.xl',
                                                     'src/observers.xl', 'src/diagnostics.xl', 'src/results.xl',
                                                     'src/encoding.xl', 'src/legacy.xl', 'src/stdio.xl',
-                                                    'src/credentials.xl'],
+                                                    'src/credentials.xl', 'src/oauth.xl'],
                      'includeDirs': ['include'], 'xrtModules': []},
         'coverage': {'mode': 'suite', 'tests': ['test/queries.xl', 'examples/prepared_copy.xl',
                                               'test/execution.xl', 'examples/large_object.xl',
@@ -114,7 +115,8 @@ def main():
                                               'test/result_construction.xl', 'examples/probe.xl', 'test/probe_and_encoding.xl',
                                               'examples/legacy_copy.xl', 'test/legacy.xl',
                                               'examples/output_trace.xl', 'test/output_trace.xl',
-                                              'examples/credentials.xl', 'test/credentials.xl']},
+                                              'examples/credentials.xl', 'test/credentials.xl',
+                                              'examples/oauth.xl', 'test/oauth.xl']},
         'links': [f'native/{client}', f'native/{bridge}'],
         'loadlibs': [f'native/{client}', f'native/{bridge}'], 'dependencies': [],
         'native': {'singleton': False, 'loadName': bridge, 'version': args.native_version,

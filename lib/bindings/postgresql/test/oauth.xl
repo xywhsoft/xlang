@@ -1,0 +1,174 @@
+import postgresql
+
+class OAuthCheck
+    postgresql.OAuthDataView? saved
+    int initialCalls
+    int polls
+    int cleanups
+    bool closingBlocked
+    bool cleanupValid
+end
+
+func waitStep(postgresql.Connection db, c_int status, int64 deadline) as c_int
+    assert status == postgresql.POLLING_READING or status == postgresql.POLLING_WRITING, db.errorMessage()
+    assert db.pollSocket(status == postgresql.POLLING_READING, status == postgresql.POLLING_WRITING, deadline) > 0
+    return db.connectPoll()
+end
+
+func finishLogin(postgresql.Connection db, c_int status, int64 deadline) as c_int
+    while status == postgresql.POLLING_READING or status == postgresql.POLLING_WRITING
+        status = waitStep(db, status, deadline)
+    end
+    return status
+end
+
+func checkIdentity(postgresql.Connection db)
+    assert db.sslInUse()
+    auto identity = db.query("SELECT current_user, system_user")
+    assert identity.ok(), identity.errorMessage
+    assert (identity.cell(0, 0) ?? "") == "xlang_oauth_fixture"
+    assert (identity.cell(0, 1) ?? "") == "oauth:xlang_oauth_fixture"
+end
+
+func checkRequest(postgresql.OAuthDataView request)
+    assert request.kind() == postgresql.PQAUTHDATA_OAUTH_BEARER_TOKEN
+    assert (request.openidConfiguration() ?? "") == "https://xlang-fixture.invalid/.well-known/openid-configuration"
+    assert (request.scope() ?? "") == "xlang-fixture"
+    assert request.verificationUri() == null and request.userCode() == null
+    assert request.verificationUriComplete() == null and request.expiresInSeconds() == -1
+end
+
+func checkExpired(postgresql.OAuthDataView? saved)
+    if saved == null then throw RuntimeError "OAuth callback did not run" end
+    bool expired = false
+    try
+        saved.kind()
+    catch error
+        expired = true
+    end
+    assert expired, "OAuth view outlived its callback"
+end
+
+func checkImmediate(string options, bytes token)
+    point original = postgresql.authDataHook()
+    auto check = OAuthCheck()
+    auto db = postgresql.Connection.start(options)
+    try
+        postgresql.Connection.withAuthDataHandler(func(postgresql.OAuthDataView view) as c_int
+            check.initialCalls += 1
+            check.saved = view
+            checkRequest(view)
+            assert postgresql.authDataOptions(view) != null
+            assert view.setToken(b"fake\0token") == 0
+            assert view.setToken(b"") == 0
+            try
+                db.close()
+            catch RuntimeError error
+                check.closingBlocked = true
+            end
+            return view.setToken(token) == 1 ? c_int(1) : c_int(-1)
+        end, func()
+            assert postgresql.authDataHook() != original
+            assert not postgresql.setAuthDataHook(original)
+            postgresql.Connection.withAuthDataHandler(func(postgresql.OAuthDataView view) as c_int
+                return 0
+            end, func()
+                c_int status = finishLogin(db, postgresql.POLLING_WRITING, postgresql.clockMicroseconds() + 30000000)
+                assert status == postgresql.POLLING_OK, db.errorMessage()
+            end)
+        end)
+        checkIdentity(db)
+    finally
+        db.close()
+    end
+    assert check.initialCalls == 1 and check.closingBlocked
+    assert postgresql.authDataHook() == original
+    checkExpired(check.saved)
+end
+
+func checkAsync(string options, string ordinaryOptions, bytes token, bool cancel)
+    point original = postgresql.authDataHook()
+    auto readiness = postgresql.connect(ordinaryOptions)
+    auto db = postgresql.Connection.start(options)
+    auto check = OAuthCheck()
+    try
+        c_int otherSocket = readiness.socket()
+        assert otherSocket >= 0 and readiness.sendQuery("SELECT 1")
+        c_int status = postgresql.POLLING_WRITING
+        int64 deadline = postgresql.clockMicroseconds() + 30000000
+        postgresql.Connection.withAuthDataHandler(func(postgresql.OAuthDataView request) as c_int
+            check.initialCalls += 1
+            checkRequest(request)
+            assert request.setPollSocket(uint64(otherSocket)) == 0
+            return postgresql.Connection.startOAuthFlow(request, func(postgresql.OAuthDataView current) as c_int
+                check.polls += 1
+                check.saved = current
+                checkRequest(current)
+                if check.polls <= 2 then
+                    assert current.setPollSocket(uint64(otherSocket)) == 1
+                    return check.polls == 1 ? postgresql.POLLING_WRITING : postgresql.POLLING_READING
+                end
+                if current.setToken(token) == 0 then return postgresql.POLLING_FAILED end
+                return postgresql.POLLING_OK
+            end, func(postgresql.OAuthDataView released)
+                check.cleanups += 1
+                check.cleanupValid = released.kind() == postgresql.PQAUTHDATA_OAUTH_BEARER_TOKEN and released.setToken(b"cleanup-unused") == 0
+            end) ? c_int(1) : c_int(-1)
+        end, func()
+            while check.polls == 0
+                status = waitStep(db, status, deadline)
+            end
+        end)
+        assert postgresql.authDataHook() == original and check.initialCalls == 1
+        assert status == postgresql.POLLING_WRITING and db.socket() == otherSocket
+        assert check.polls == 1 and check.cleanups == 0
+        checkExpired(check.saved)
+        if not cancel then
+            status = finishLogin(db, status, deadline)
+            assert status == postgresql.POLLING_OK, db.errorMessage()
+            assert check.polls == 3
+            checkIdentity(db)
+        end
+    finally
+        db.close()
+        readiness.close()
+    end
+    assert check.cleanups == 1 and check.cleanupValid
+end
+
+func checkRejection(string options, bool handlerThrows)
+    auto db = postgresql.Connection.start(options)
+    try
+        postgresql.Connection.withAuthDataHandler(func(postgresql.OAuthDataView view) as c_int
+            if handlerThrows then throw RuntimeError "Intentional OAuth callback failure" end
+            assert view.setToken(b"unrecognized-fixture-token") == 1
+            return 1
+        end, func()
+            assert finishLogin(db, postgresql.POLLING_WRITING,
+                               postgresql.clockMicroseconds() + 30000000) == postgresql.POLLING_FAILED
+            assert db.errorMessage() != ""
+        end)
+    finally
+        db.close()
+    end
+end
+
+func main(...) as int
+    assert postgresql.defaultAuthDataHook(postgresql.PQAUTHDATA_OAUTH_BEARER_TOKEN, null, null) == 0
+    point original = postgresql.authDataHook()
+    assert original != null and postgresql.setAuthDataHook(null) and postgresql.authDataHook() == original
+    string ordinaryOptions = env.get("XLANG_PG_CONNINFO") ?? ""
+    string options = env.get("XLANG_PG_OAUTH_CONNINFO") ?? ""
+    string token = env.get("XLANG_PG_OAUTH_TOKEN") ?? ""
+    if options == "" or token == "" or ordinaryOptions == "" then
+        throw ValueError "Set XLANG_PG_OAUTH_CONNINFO, XLANG_PG_OAUTH_TOKEN and XLANG_PG_CONNINFO"
+    end
+    bytes credential = string.bytes(token)
+    checkImmediate(options, credential)
+    checkAsync(options, ordinaryOptions, credential, false)
+    checkAsync(options, ordinaryOptions, credential, true)
+    checkRejection(options, false)
+    checkRejection(options, true)
+    println("PostgreSQL OAuth hooks and asynchronous cleanup ok")
+    return 0
+end

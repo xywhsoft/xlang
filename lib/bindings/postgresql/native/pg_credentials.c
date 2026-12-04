@@ -1,10 +1,8 @@
 #include "pg_credentials.h"
+#include "pg_hook_scope.h"
 
 #include <libpq-fe.h>
 #include <limits.h>
-#include <stdatomic.h>
-#include <stdlib.h>
-#include <string.h>
 
 struct xl_pg_ssl_password_view {
     PGconn *connection;
@@ -13,62 +11,47 @@ struct xl_pg_ssl_password_view {
     int written;
 };
 
-typedef struct key_scope {
-    struct key_scope *previous;
-    PQsslKeyPassHook_OpenSSL_type previous_hook;
-    const void *thread;
-    size_t references;
+typedef struct {
+    xl_pg_hook_scope base;
     xl_pg_ssl_password_handler handler;
-    xl_pg_callback_owner owner;
-    void *user;
 } key_scope;
 
-static atomic_flag scopes_lock = ATOMIC_FLAG_INIT;
-static key_scope *active_scope;
-static _Thread_local unsigned char scope_thread;
+static int dispatch_ssl_password(char *buffer, int capacity, PGconn *connection);
 
-static void lock_scopes(void)
+static xl_pg_hook_address get_ssl_password_hook(void)
 {
-    while (atomic_flag_test_and_set_explicit(&scopes_lock, memory_order_acquire)) {
-    }
+    return (xl_pg_hook_address)PQgetSSLKeyPassHook_OpenSSL();
 }
 
-static void unlock_scopes(void)
+static void set_ssl_password_hook(xl_pg_hook_address hook)
 {
-    atomic_flag_clear_explicit(&scopes_lock, memory_order_release);
+    PQsetSSLKeyPassHook_OpenSSL((PQsslKeyPassHook_OpenSSL_type)hook);
 }
 
-static void destroy_scope(key_scope *scope)
-{
-    scope->owner.Drop(scope->user);
-    free(scope);
-}
+static xl_pg_hook_registry scopes = {
+    .lock = ATOMIC_FLAG_INIT,
+    .get = get_ssl_password_hook,
+    .set = set_ssl_password_hook,
+    .dispatch = (xl_pg_hook_address)dispatch_ssl_password,
+};
 
 static int dispatch_ssl_password(char *buffer, int capacity, PGconn *connection)
 {
     if (!buffer || capacity <= 0)
         return 0;
-    lock_scopes();
-    key_scope *scope = active_scope;
-    if (scope)
-        ++scope->references;
-    unlock_scopes();
+    key_scope *scope = (key_scope *)xl_pg_hook_acquire(&scopes);
     if (!scope)
         return PQdefaultSSLKeyPassHook_OpenSSL(buffer, capacity, connection);
 
     buffer[0] = '\0';
     xl_pg_ssl_password_view view = {connection, buffer, capacity, 0};
-    int written = scope->handler(&view, scope->user);
+    int written = scope->handler(&view, scope->base.user);
     if (written <= 0 || written != view.written) {
         buffer[0] = '\0';
         written = 0;
     }
 
-    lock_scopes();
-    bool last = --scope->references == 0;
-    unlock_scopes();
-    if (last)
-        destroy_scope(scope);
+    xl_pg_hook_release(&scopes, &scope->base);
     return written;
 }
 
@@ -76,76 +59,31 @@ int xl_pg_begin_ssl_password_scope(xl_pg_ssl_password_handler handler, void *use
                                    const xl_pg_callback_owner *owner, void **result)
 {
     *result = NULL;
-    if (!handler || !user || !owner || !owner->Hold || !owner->Drop)
+    if (!handler)
         return 0;
     key_scope *scope = malloc(sizeof(*scope));
     if (!scope)
         return 0;
-    if (!owner->Hold(user)) {
-        free(scope);
+    scope->handler = handler;
+    if (!xl_pg_hook_push(&scopes, &scope->base, owner, user))
         return 0;
-    }
-    *scope = (key_scope){.thread = &scope_thread, .references = 1,
-                        .handler = handler, .owner = *owner, .user = user};
-
-    lock_scopes();
-    if (active_scope && active_scope->thread != &scope_thread) {
-        unlock_scopes();
-        destroy_scope(scope);
-        return 0;
-    }
-    scope->previous = active_scope;
-    scope->previous_hook = PQgetSSLKeyPassHook_OpenSSL();
-    active_scope = scope;
-    if (scope->previous_hook != dispatch_ssl_password)
-        PQsetSSLKeyPassHook_OpenSSL(dispatch_ssl_password);
-    unlock_scopes();
-    *result = scope;
+    *result = &scope->base;
     return 1;
 }
 
 int xl_pg_end_ssl_password_scope(void *value)
 {
-    key_scope *scope = value;
-    lock_scopes();
-    if (!scope || scope != active_scope || scope->thread != &scope_thread) {
-        unlock_scopes();
-        return 0;
-    }
-    active_scope = scope->previous;
-    if (scope->previous_hook != dispatch_ssl_password && PQgetSSLKeyPassHook_OpenSSL() == dispatch_ssl_password)
-        PQsetSSLKeyPassHook_OpenSSL(scope->previous_hook);
-    bool last = --scope->references == 0;
-    unlock_scopes();
-    if (last)
-        destroy_scope(scope);
-    return 1;
+    return xl_pg_hook_pop(&scopes, value);
 }
 
 void *xl_pg_get_ssl_password_hook(void)
 {
-    lock_scopes();
-    PQsslKeyPassHook_OpenSSL_type hook = PQgetSSLKeyPassHook_OpenSSL();
-    unlock_scopes();
-    void *opaque = NULL;
-    _Static_assert(sizeof(hook) == sizeof(opaque), "libpq SSL hook pointer width");
-    memcpy(&opaque, &hook, sizeof(opaque));
-    return opaque;
+    return xl_pg_hook_get_raw(&scopes);
 }
 
 int xl_pg_set_ssl_password_hook(void *opaque)
 {
-    PQsslKeyPassHook_OpenSSL_type hook = NULL;
-    _Static_assert(sizeof(hook) == sizeof(opaque), "libpq SSL hook pointer width");
-    memcpy(&hook, &opaque, sizeof(hook));
-    lock_scopes();
-    if (active_scope) {
-        unlock_scopes();
-        return 0;
-    }
-    PQsetSSLKeyPassHook_OpenSSL(hook);
-    unlock_scopes();
-    return 1;
+    return xl_pg_hook_set_raw(&scopes, opaque);
 }
 
 int xl_pg_default_ssl_password(void *connection, char *buffer, size_t capacity)

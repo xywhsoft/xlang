@@ -1,0 +1,42 @@
+export const c_int PQAUTHDATA_PROMPT_OAUTH_DEVICE = 0
+export const c_int PQAUTHDATA_OAUTH_BEARER_TOKEN = 1
+
+export typedef AuthDataHandler = func(OAuthDataView) as c_int
+export typedef AuthDataAction = func()
+export typedef OAuthPoll = func(OAuthDataView) as c_int
+export typedef OAuthCleanup = func(OAuthDataView)
+typedef _OAuthFlow = func(OAuthDataView, c_int) as c_int
+
+func _emptyOAuthCleanup(OAuthDataView view)
+end
+
+export extern "xl_pg_oauth_view*" class OAuthDataView @header("pg_oauth.h") @lifetime("callback")
+    native point handle
+    extern "xl_pg_oauth_kind" @no_raise func kind() as c_int
+    extern "xl_pg_oauth_verification_uri" @no_raise @c_result("cstring") func verificationUri() as string?
+    extern "xl_pg_oauth_user_code" @no_raise @c_result("cstring") func userCode() as string?
+    extern "xl_pg_oauth_verification_uri_complete" @no_raise @c_result("cstring") func verificationUriComplete() as string?
+    extern "xl_pg_oauth_expires_in" @no_raise func expiresInSeconds() as c_int
+    extern "xl_pg_oauth_openid_configuration" @no_raise @c_result("cstring") func openidConfiguration() as string?
+    extern "xl_pg_oauth_scope" @no_raise @c_result("cstring") func scope() as string?
+    extern "xl_pg_oauth_connection_socket" @no_raise func connectionSocket() as c_int
+    extern "xl_pg_oauth_use_default" @no_raise func useDefault() as c_int
+    extern "xl_pg_oauth_set_token" @no_raise @c_span(0,"const char*","size_t") func setToken(bytes token) as c_int
+    extern "xl_pg_oauth_set_poll_socket" @no_raise func setPollSocket(uint64 handle) as c_int
+end
+
+export extern "xl_pg_get_auth_data_hook" @header("pg_oauth.h") @no_raise func authDataHook() as point
+export extern "xl_pg_default_auth_data_hook" @header("pg_oauth.h") @no_raise func defaultAuthDataHook(c_int kind, point connection, point data) as c_int
+extern "xl_pg_set_auth_data_hook" @header("pg_oauth.h") @no_raise func _setAuthDataHook(point hook) as c_int
+extern "xl_pg_begin_auth_data_scope" @header("pg_oauth.h") @no_raise @c_owned_callback(0,-1,"xl_pg_callback_owner",-1) @c_outputs(-1,3) func _beginAuthDataScope(AuthDataHandler handler) as (c_int,point)
+extern "xl_pg_end_auth_data_scope" @header("pg_oauth.h") @no_raise func _endAuthDataScope(point scope) as c_int
+extern "xl_pg_oauth_conninfo" @header("pg_oauth.h") @no_raise func _oauthConninfo(OAuthDataView view) as point
+extern "xl_pg_oauth_start_flow" @header("pg_oauth.h") @no_raise @c_owned_callback(1,-1,"xl_pg_callback_owner",0) func _startOAuthFlow(OAuthDataView view, _OAuthFlow handler) as c_int
+
+export func setAuthDataHook(point hook) as bool
+    return _setAuthDataHook(hook) != 0
+end
+
+export func authDataOptions(OAuthDataView view) as array<ConnectionOption>?
+    return _snapshotOptions(_oauthConninfo(view))
+end
