@@ -145,6 +145,20 @@ static inline XL6_TextLoopCursor* xl6TextLoopOpen(
     return NULL;
 }
 
+/* A private split local keeps the validated input owners live until its
+ * borrower leaves the loop. This cursor has no string owners to release. */
+static inline XL6_TextLoopCursor* xl6TextLoopBorrow(
+    XL6_TextLoopCursor* cursor, xstrview text, xstrview separator,
+    int64_t size, int64_t separatorSize, unsigned mode)
+{
+    cursor->text = NULL;
+    cursor->separator = NULL;
+    cursor->ordinal = UINT64_MAX;
+    return xl6TextSelectRaw(&text, size) &&
+        (mode != 0 || xl6TextSelectRaw(&separator, separatorSize)) &&
+        xl6TextPiecesInit(&cursor->pieces, text, separator, mode) ? cursor : NULL;
+}
+
 static inline bool xl6TextLoopAdvance(XL6_TextLoopCursor* cursor, unsigned mode)
 {
     if (!xl6TextPiecesNext(&cursor->pieces, &cursor->item, mode)) return false;

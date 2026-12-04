@@ -183,8 +183,8 @@ int xl6IrTextLoopInstructionCompatible(const XL6_IrModule* m, const XL6_IrInstru
     if (i->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN) {
         XL6_IrNodeId source = m->children[loop->firstChild + 1];
         const XL6_IrCallSite* site = xl6IrCallSiteGet(m, source);
-        const XL6_IrCallTarget* target = xl6IrCallTargetGet(m, site->targetSymbol);
-        if (i->type != loop->loopResourceType || i->operandCount != target->parameterCount) return 0;
+        const XL6_IrCallTarget* target = site ? xl6IrCallTargetGet(m, site->targetSymbol) : NULL;
+        if (!target || i->type != loop->loopResourceType || i->operandCount != target->parameterCount) return 0;
         for (size_t n = 0; n < i->operandCount; ++n) {
             const XL6_IrInstruction* argument = xl6IrValueDefinition(m, operands[n], NULL);
             if (!argument || argument->type != target->parameterTypes[n]) return 0;
@@ -193,8 +193,13 @@ int xl6IrTextLoopInstructionCompatible(const XL6_IrModule* m, const XL6_IrInstru
     }
     if (i->operandCount != 1) return 0;
     const XL6_IrInstruction* read = xl6IrValueDefinition(m, operands[0], NULL);
-    if (!read || read->kind != XL6_IR_INSTR_LOAD || read->origin != i->origin ||
-        read->type != loop->loopResourceType) return 0;
+    if (!read || read->kind != XL6_IR_INSTR_LOAD || read->origin != i->origin) return 0;
+    if (i->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN) {
+        const XL6_IrStorage* source = xl6IrTextLocalSource(m, i->origin);
+        return source && i->type == loop->loopResourceType &&
+            read->targetSymbol == source->symbol && read->type == source->type;
+    }
+    if (read->type != loop->loopResourceType) return 0;
     const XL6_IrType* result = xl6IrTypeGet(&m->types, i->type);
     if (!result) return 0;
     if (i->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_ADVANCE) return result->cAbi == XL6_IR_C_ABI_BOOL;
@@ -236,7 +241,8 @@ XL6_IrTypeId xl6IrTypeInternNativeSequenceRead(XL6_IrModule* m,XL6_IrTypeId sequ
 
 static bool xl6IrReadCursorBeginOp(XL6_IrRuntimeOp op)
 {
-    return op == XL6_IR_RUNTIME_NATIVE_SEQUENCE_READ_BEGIN || op == XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN;
+    return op == XL6_IR_RUNTIME_NATIVE_SEQUENCE_READ_BEGIN || op == XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN ||
+        op == XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN;
 }
 
 static bool xl6IrReadCursorUseOp(XL6_IrRuntimeOp op)
@@ -258,6 +264,8 @@ static int xl6IrVerifyNativeSequenceReads(const XL6_IrModule* m,XL6_DiagList* di
   bool prior=false;for(size_t q=0;q<r;++q)if(m->storages[q].declaration==storage->declaration && m->storages[q].type==storage->type){prior=true;break;}if(prior)continue;
   const XL6_IrFunction* function=NULL;for(size_t f=0;f<m->functionCount;++f)if(m->functions[f].declaration==storage->owner){function=&m->functions[f];break;}
   if(!function || function->firstBlock>m->blockCount || function->blockCount>m->blockCount-function->firstBlock || !function->entryBlock || function->entryBlock>m->blockCount)goto invalid;
+  const XL6_IrStorage* borrowedSource=type->cAbi==XL6_IR_C_ABI_TEXT_PIECES_READ_PTR
+   ? xl6IrTextLocalSource(m,storage->declaration):NULL;
   uint64* incoming=xrtMalloc((m->blockCount ? m->blockCount:1)*sizeof(*incoming));size_t* queue=xrtMalloc((m->blockCount ? m->blockCount:1)*sizeof(*queue));
   if(!incoming || !queue){xrtFree(incoming);xrtFree(queue);return xl6IrDiag(diags,NULL,"cannot verify NativeSequence read lifetime");}
   for(size_t n=0;n<m->blockCount;++n)incoming[n]=UINT64_MAX;
@@ -266,7 +274,8 @@ static int xl6IrVerifyNativeSequenceReads(const XL6_IrModule* m,XL6_DiagList* di
    if(blockId<function->firstBlock || blockId>=function->firstBlock+function->blockCount){ok=false;break;}
    const XL6_IrBlock* b=&m->blocks[blockId];if(b->firstInstruction>m->instructionCount || b->instructionCount>m->instructionCount-b->firstInstruction || !b->instructionCount){ok=false;break;}
    for(size_t n=0;n<b->instructionCount;++n){const XL6_IrInstruction* i=&m->instructions[b->firstInstruction+n];
-    if(owner && (i->kind==XL6_IR_INSTR_AWAIT || i->kind==XL6_IR_INSTR_GENERATOR_PREPARE_YIELD)){ok=false;break;}
+    if(owner && (i->kind==XL6_IR_INSTR_AWAIT || i->kind==XL6_IR_INSTR_GENERATOR_PREPARE_YIELD ||
+     (borrowedSource && i->targetSymbol==borrowedSource->symbol && i->kind!=XL6_IR_INSTR_LOAD))){ok=false;break;}
     if(i->kind==XL6_IR_INSTR_RUNTIME_CALL && xl6IrReadCursorBeginOp(i->runtimeOp) && i->origin==storage->declaration){if(owner){ok=false;break;}owner=(uint64)i->result<<1;}
     const XL6_IrStorage* slot=i->targetSymbol ? xl6IrStorageGet(m,i->targetSymbol):NULL;
     bool related=slot && slot->type==storage->type && slot->declaration==storage->declaration;

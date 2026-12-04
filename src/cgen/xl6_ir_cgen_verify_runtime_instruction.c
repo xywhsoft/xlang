@@ -19,7 +19,7 @@ static int xl6IrCgenVerifyRuntimeInstruction(const XL6_IrModule* module,
                 break;
             }
             if (instruction->runtimeOp >= XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN &&
-                instruction->runtimeOp <= XL6_IR_RUNTIME_TEXT_PIECES_ORDINAL) {
+                instruction->runtimeOp <= XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN) {
                 if (!xl6IrTextLoopInstructionCompatible(module, instruction))
                     return xl6IrCgenDiag(diags, module, instruction->origin,
                         "XLIR split loop has no exact cursor ABI");

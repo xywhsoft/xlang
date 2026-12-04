@@ -20810,21 +20810,39 @@ static int xl6IrTextLoopBodyAwaits(const XL6_IrModule* module, XL6_IrNodeId id)
     return 0;
 }
 
-XL6_IrTextPiecesMode xl6IrTextLoopPiecesMode(const XL6_IrModule* module, XL6_IrNodeId origin)
+static XL6_IrNodeId xl6IrTextLoopIterable(const XL6_IrModule* module, XL6_IrNodeId origin)
 {
     const XL6_IrNode* loop = xl6IrNodeGet(module, origin);
-    if (!loop || loop->kind != XL6_IR_NODE_LOOP || loop->sourceKind != XL6_AST_FOR ||
-        loop->childCount != 3) return XL6_IR_TEXT_PIECES_NONE;
-    XL6_IrTextPiecesMode mode = xl6IrTextPiecesModeForCall(module, module->children[loop->firstChild + 1]);
-    if (mode == XL6_IR_TEXT_PIECES_NONE) return mode;
+    return loop && loop->kind == XL6_IR_NODE_LOOP && loop->sourceKind == XL6_AST_FOR &&
+        loop->childCount == 3 ? module->children[loop->firstChild + 1] : XL6_IR_NODE_INVALID;
+}
+
+static int xl6IrTextLoopCanReadInActivation(const XL6_IrModule* module, XL6_IrNodeId origin, int local)
+{
+    const XL6_IrNode* loop = xl6IrNodeGet(module, origin);
     const XL6_IrNode* owner = xl6IrNodeGet(module, xl6IrCleanupEnclosingCallable(module, origin));
-    /* These cursors live in the C activation. Coroutine lowering uses its
-     * existing frame-owned iteration until it can keep this state in-frame. */
-    if (!owner || owner->sourceKind == XL6_AST_ASYNC_FUNC || (owner->flags & XL6_AST_FLAG_ASYNC) ||
-        xl6IrGeneratorDeclaration(module, owner) ||
-        xl6IrTextLoopBodyAwaits(module, module->children[loop->firstChild + 2]))
-        return XL6_IR_TEXT_PIECES_NONE;
-    return mode;
+    /* The cursor must remain on the C stack. A named source also needs
+     * the private local storage provided for a normal user function. */
+    return owner && (!local || owner->sourceKind == XL6_AST_FUNC) &&
+        owner->sourceKind != XL6_AST_ASYNC_FUNC && !(owner->flags & XL6_AST_FLAG_ASYNC) &&
+        !xl6IrGeneratorDeclaration(module, owner) &&
+        !xl6IrTextLoopBodyAwaits(module, module->children[loop->firstChild + 2]);
+}
+
+XL6_IrTextPiecesMode xl6IrTextLoopPiecesMode(const XL6_IrModule* module, XL6_IrNodeId origin)
+{
+    XL6_IrNodeId iterable = xl6IrTextLoopIterable(module, origin);
+    XL6_IrTextPiecesMode mode = xl6IrTextPiecesModeForCall(module, iterable);
+    if (mode != XL6_IR_TEXT_PIECES_NONE)
+        return xl6IrTextLoopCanReadInActivation(module, origin, 0) ? mode : XL6_IR_TEXT_PIECES_NONE;
+
+    const XL6_IrNode* name = xl6IrNodeGet(module, iterable);
+    const XL6_IrNode* declaration = name && name->kind == XL6_IR_NODE_NAME
+        ? xl6IrSymbolNodeGet(module, name->targetSymbol) : NULL;
+    if (!declaration || declaration->kind != XL6_IR_NODE_VALUE_DECL ||
+        declaration->storageType != name->storageType) return XL6_IR_TEXT_PIECES_NONE;
+    return xl6IrTextLocalInitializer(module, (XL6_IrNodeId)(declaration - module->nodes + 1), &mode, NULL)
+        ? mode : XL6_IR_TEXT_PIECES_NONE;
 }
 
 static XL6_IrLoopAbi xl6IrClassifyLoopAbi(
@@ -24151,11 +24169,14 @@ static int xl6IrTextLocalUses(const XL6_IrModule* module, XL6_IrNodeId id,
         } else {
             const XL6_IrNode* arguments = parent ? xl6IrNodeGet(module, parent->parent) : NULL;
             int join = arguments && xl6IrTextJoinViewSource(module, arguments->parent) == id;
-            if (!join && (!split || xl6IrTextIndexReceiver(module, node->parent) != id))
+            int traversal = split && xl6IrTextLoopIterable(module, node->parent) == id &&
+                xl6IrTextLoopCanReadInActivation(module, node->parent, 1);
+            if (!join && !traversal && (!split || xl6IrTextIndexReceiver(module, node->parent) != id))
                 return 0;
-            /* Joining or indexing a deferred split scans the source on the
-             * read. Keep it to one read in the declaration's loop. */
-            if (split && (uses->readsPieces || xl6IrTextEnclosingLoop(module, id) != loop)) return 0;
+            /* The iterable itself is evaluated outside the new loop. Count
+             * that read in the surrounding loop, just like a join or index. */
+            XL6_IrNodeId evaluation = traversal ? parent->parent : id;
+            if (split && (uses->readsPieces || xl6IrTextEnclosingLoop(module, evaluation) != loop)) return 0;
             uses->readsPieces = 1;
         }
     }
@@ -24232,6 +24253,7 @@ const XL6_IrStorage* xl6IrTextLocalSource(const XL6_IrModule* module, XL6_IrNode
 {
     XL6_IrNodeId source = xl6IrTextIndexReceiver(module, origin);
     if (!source) source = xl6IrTextJoinViewSource(module, origin);
+    if (!source) source = xl6IrTextLoopIterable(module, origin);
     const XL6_IrNode* name = xl6IrNodeGet(module, source);
     const XL6_IrStorage* storage = name && name->kind == XL6_IR_NODE_NAME
         ? xl6IrStorageGet(module, name->targetSymbol) : NULL;
@@ -24847,6 +24869,7 @@ static XL6_IrCallErrorPhysicalAbi xl6IrRuntimeInstructionErrorPhysicalAbi(
     if (instruction == NULL || instruction->kind != XL6_IR_INSTR_RUNTIME_CALL)
         return XL6_IR_CALL_ERROR_PHYSICAL_INVALID;
     if (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN ||
+        instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN ||
         instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_ITEM)
         return XL6_IR_CALL_ERROR_PHYSICAL_NULL_RESULT;
     if(instruction->runtimeOp>=XL6_IR_RUNTIME_NATIVE_SEQUENCE_CREATE && instruction->runtimeOp<=XL6_IR_RUNTIME_NATIVE_SEQUENCE_READ_BEGIN)
@@ -36035,6 +36058,9 @@ static int xl6IrVerifyManagedProductConsumption(
                         (user->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL ||
                          user->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECE_AT_LOCAL) && operand == 0 &&
                         xl6IrTextLocalInstructionCompatible(module, user, NULL, NULL)) continue;
+                    if (user->kind == XL6_IR_INSTR_RUNTIME_CALL &&
+                        user->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN && operand == 0 &&
+                        xl6IrTextLoopInstructionCompatible(module, user)) continue;
                     if ( user->kind == XL6_IR_INSTR_STORE &&
                          user->operandCount == 1 ) {
                         const XL6_IrStorage* storage = xl6IrStorageGet(
@@ -47838,7 +47864,7 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                             module->operands[outcome->firstOperand]!=instruction->result)
                             return xl6IrDiag(diags,NULL,"XLIR SlotMap has no exact typed slot, owner, key or checked outcome contract");
                     } else if (instruction->runtimeOp >= XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN &&
-                               instruction->runtimeOp <= XL6_IR_RUNTIME_TEXT_PIECES_ORDINAL) {
+                               instruction->runtimeOp <= XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN) {
                         if (!xl6IrTextLoopInstructionCompatible(module, instruction))
                             return xl6IrDiag(diags, instructionOrigin, "XLIR split loop has no exact cursor ABI");
                     } else if(instruction->runtimeOp>=XL6_IR_RUNTIME_NATIVE_SEQUENCE_CREATE && instruction->runtimeOp<=XL6_IR_RUNTIME_NATIVE_SEQUENCE_ORDINAL){
@@ -49473,6 +49499,7 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                      (instruction->runtimeOp == XL6_IR_RUNTIME_TAGGED_ENUM_NEW ||
                       instruction->runtimeOp == XL6_IR_RUNTIME_TAGGED_ENUM_PAYLOAD_SET_NEW ||
                       instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN ||
+                      instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN ||
                       instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_ITEM)) ||
                     (instruction->kind == XL6_IR_INSTR_RUNTIME_CALL &&
                      xl6IrRuntimeStringAllocationErrorPhysicalAbi(instruction->runtimeOp) != XL6_IR_CALL_ERROR_PHYSICAL_INVALID) ||
@@ -53216,6 +53243,7 @@ case XL6_IR_RUNTIME_XVALUE_INT_MAP_AT_I64_OR_NULL: return "xvalue-int-map-at-i64
     case XL6_IR_RUNTIME_TEXT_PIECE_AT_LOCAL: return "text-piece-at-local";
     case XL6_IR_RUNTIME_TEXT_PIECES_COUNT: return "text-pieces-count";
     case XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN: return "text-pieces-read-begin";
+    case XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN: return "text-pieces-read-local-begin";
     case XL6_IR_RUNTIME_TEXT_PIECES_ADVANCE: return "text-pieces-advance";
     case XL6_IR_RUNTIME_TEXT_PIECES_ITEM: return "text-pieces-item";
     case XL6_IR_RUNTIME_TEXT_PIECES_ORDINAL: return "text-pieces-ordinal";

@@ -1,0 +1,70 @@
+string source = "|a\0b||你|"
+string separator = "|"
+int calls = 0
+
+func record(int ordinal, string value) as string
+    calls = calls * 10 + ordinal
+    return value
+end
+
+func collect() as string
+    auto pieces = string.split(sep = record(1, separator), text = record(2, source))
+    source = "changed"
+    separator = "?"
+    assert pieces.length == 5
+    string result = ""
+    for pos, piece in pieces
+        assert pieces.length == 5
+        if pos == 0
+            continue
+        end
+        result += piece
+        if pos == 3
+            break
+        end
+    end
+    assert pieces.length == 5
+    return result
+end
+
+func firstLine() as string
+    auto lines = string.splitLines("alpha\r\nbeta\n")
+    for line in lines
+        return line
+    end
+    return ""
+end
+
+func rejectBeforeLoop()
+    auto fields = string.fields("你", 1)
+    calls = 99
+    for field in fields
+        writeln(field)
+    end
+end
+
+func discardFields() as int
+    int count = 0
+    for i in range(0, 2)
+        auto fields = string.fields(" \t你 \r\n好 ")
+        for _, _ in fields
+            count += 1
+        end
+    end
+    return count
+end
+
+assert collect() == "a\0b你" and calls == 12
+assert source == "changed" and separator == "?"
+assert firstLine() == "alpha"
+assert discardFields() == 4
+
+bool rejected = false
+try
+    rejectBeforeLoop()
+catch ValueError
+    rejected = true
+end
+assert rejected and calls == 12
+
+writeln("iterated over local text pieces")

@@ -19,7 +19,12 @@ static XL6_IrValueId xl6IrLowerNativeSequenceFor(XL6_IrLowerContext* ctx,XL6_IrN
  XL6_SymbolId storage=xl6IrLowerNewHiddenLocalStorage(ctx,loop->loopResourceType,id);if(!storage)return 0;
  size_t evaluation=ctx->evaluationOwnerCount;
  XL6_IrValueId cursor;
- if (text) {
+ const XL6_IrStorage* local=text ? xl6IrTextLocalSource(ctx->module,id):NULL;
+ if (local) {
+  XL6_IrValueId snapshot;
+  if (!xl6IrLowerEmit(ctx,XL6_IR_INSTR_LOAD,id,local->type,local->symbol,NULL,0,&snapshot)) return 0;
+  cursor=xl6IrLowerEmitRuntimeCall(ctx,id,loop->loopResourceType,XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN,&snapshot,1);
+ } else if (text) {
   XL6_IrValueId inputs[4];
   size_t count;
   XL6_IrNodeId sourceId=ctx->module->children[loop->firstChild+1];

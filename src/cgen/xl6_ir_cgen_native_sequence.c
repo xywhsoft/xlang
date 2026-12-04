@@ -4,7 +4,8 @@ static void xl6IrCgenNativeSequenceCursorDeclaration(XL6_Output* out,const XL6_I
  if(instruction->kind==XL6_IR_INSTR_RUNTIME_CALL && instruction->runtimeOp==XL6_IR_RUNTIME_NATIVE_SEQUENCE_READ_BEGIN)
   xl6OutputPrintf(out,"    xlir_native_sequence_cursor native_cursor_v%u={0};\n",(unsigned)instruction->result);
  else if (instruction->kind == XL6_IR_INSTR_RUNTIME_CALL &&
-          instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN)
+          (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN ||
+           instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN))
   xl6OutputPrintf(out,"    XL6_TextLoopCursor text_cursor_v%u;\n",(unsigned)instruction->result);
 }
 static int xl6IrCgenNativeSequenceSchemas(XL6_Output* out,const XL6_IrModule* m)
@@ -79,6 +80,13 @@ static int xl6IrCgenTextLoopInstruction(XL6_Output* out, const XL6_IrModule* m, 
         else xl6OutputPrintf(out, "(xstrview){NULL, 0}, v%u, -1", (unsigned)m->operands[i->firstOperand+1]);
         xl6OutputPrintf(out, ", %u);\n", (unsigned)mode - 1u);
         break;
+    case XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN:
+        xl6OutputPrintf(out, "    v%u = xl6TextLoopBorrow(&text_cursor_v%u, v%u.e0, ", r, r, source);
+        if (mode == XL6_IR_TEXT_PIECES_SPLIT)
+            xl6OutputPrintf(out, "v%u.e1, v%u.e2, v%u.e3", source, source, source);
+        else xl6OutputPrintf(out, "(xstrview){NULL, 0}, v%u.e1, -1", source);
+        xl6OutputPrintf(out, ", %u);\n", (unsigned)mode - 1u);
+        break;
     case XL6_IR_RUNTIME_TEXT_PIECES_ADVANCE:
         xl6OutputPrintf(out, "    v%u = xl6TextLoopAdvance(v%u, %u);\n", r, source, (unsigned)mode - 1u);
         break;
@@ -96,7 +104,7 @@ static int xl6IrCgenTextLoopInstruction(XL6_Output* out, const XL6_IrModule* m, 
 static int xl6IrCgenNativeSequenceInstruction(XL6_Output* out,const XL6_IrModule* m,const XL6_IrInstruction* i)
 {
  if(i->kind==XL6_IR_INSTR_RUNTIME_CALL && i->runtimeOp>=XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN &&
-    i->runtimeOp<=XL6_IR_RUNTIME_TEXT_PIECES_ORDINAL) return xl6IrCgenTextLoopInstruction(out,m,i);
+    i->runtimeOp<=XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN) return xl6IrCgenTextLoopInstruction(out,m,i);
  if(i->kind!=XL6_IR_INSTR_RUNTIME_CALL || i->runtimeOp<XL6_IR_RUNTIME_NATIVE_SEQUENCE_CREATE || i->runtimeOp>XL6_IR_RUNTIME_NATIVE_SEQUENCE_ORDINAL)return 0;
  if(!xl6IrNativeSequenceInstructionCompatible(m,i))return -1;
  unsigned r=(unsigned)i->result,a=i->operandCount ? (unsigned)m->operands[i->firstOperand]:0;

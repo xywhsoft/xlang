@@ -25,7 +25,7 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
     for ( i = 0; i < module->instructionCount; ++i ) {
         if ( !xl6IrCgenInstructionIsReachable(module, i) ) continue;
         if (module->instructions[i].runtimeOp >= XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN &&
-            module->instructions[i].runtimeOp <= XL6_IR_RUNTIME_TEXT_PIECES_ORDINAL) {
+            module->instructions[i].runtimeOp <= XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN) {
             needs->needsTextJoinPieces = 1;
             needs->needsStringRuntime = needs->needsStringViews = 1;
         }
