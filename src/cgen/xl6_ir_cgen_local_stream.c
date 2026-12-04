@@ -18,6 +18,22 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
             result, args[0], args[1], args[2], args[3], args[4], result);
         return 1;
     }
+    if (call.ownerKind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS) {
+        unsigned result = instruction->result;
+        const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+        if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE) {
+            xl6OutputPrintf(out, "    v%u = xl6RegexOffsetsCreate(v%u, v%u, v%u, v%u, v%u);\n",
+                result, args[0], args[1], args[2], args[3], args[4]);
+            xl6OutputPrintf(out, "    if (v%u && xrtGetError()) { xrtFree(v%u); v%u = NULL; }\n"
+                "    else if (!v%u && !xrtGetError()) xrtSetErrorKind(XERR_ARGUMENT);\n",
+                result, result, result, result);
+        } else {
+            const bool end = !strcmp(call.native->cName, "xl6RegexMatchEndV1");
+            xl6OutputPrintf(out, "    v%u = xl6RegexOffsetsRead(v%u, v%u, %s);\n",
+                result, args[0], args[1], end ? "true" : "false");
+        }
+        return 1;
+    }
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT) {
         unsigned result = instruction->result;
         if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_DIR_ROOTS) {
@@ -113,7 +129,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     xl6OutputPrintf(out, "    { extern %s %s(", nativeResultType, call.native->cName);
     for (size_t n = 0; n < instruction->operandCount; ++n) {
         const char* type = xl6IrCgenLocalStreamByteParameter(module, call.native, n) ? "xbytesview" :
-            n == 0 && (!open || call.patternOptionsArgument) ? "void*" :
+            n == 0 && (!open || call.ownerArgument) ? "void*" :
             xl6IrCgenType(module, call.native->parameterTypes[n]);
         const XL6_IrType* parameter = xl6IrTypeGet(&module->types, call.native->parameterTypes[n]);
         if (parameter && parameter->cAbi == XL6_IR_C_ABI_MANAGED_BYTES) type = "const xvalue*";

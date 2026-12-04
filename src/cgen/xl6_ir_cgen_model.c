@@ -102,6 +102,7 @@ static const char* xl6IrCgenType(const XL6_IrModule* module, XL6_IrTypeId type)
     case XL6_IR_C_ABI_LOCAL_PATTERN_PTR:
     case XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR:
     case XL6_IR_C_ABI_LOCAL_BUFFER_PTR:
+    case XL6_IR_C_ABI_LOCAL_REGEX_OFFSETS_PTR:
     case XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR:
     case XL6_IR_C_ABI_LOCAL_WRITER_PTR: return "void*";
     case XL6_IR_C_ABI_RUNTIME_VALUE_ITERATOR_PTR:

@@ -49,7 +49,9 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_REGEX) {
                 needs->needsLocalRegex = 1;
                 if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE)
-                    needs->needsLocalRegexPresence = 1;
+                    needs->needsLocalRegexSearch = 1;
+            } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS) {
+                needs->needsLocalRegexSearch = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_PATTERN) {
                 needs->needsLocalPattern = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS) {

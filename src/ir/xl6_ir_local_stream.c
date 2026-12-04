@@ -11,6 +11,7 @@ static const char* xl6IrLocalLeafDestroy(XL6_IrTypeKind kind)
     switch (kind) {
     case XL6_IR_TYPE_LOCAL_DATETIME: return "xl6DateTimeDestroyV1";
     case XL6_IR_TYPE_LOCAL_REGEX: return "xl6RegexDestroyV1";
+    case XL6_IR_TYPE_LOCAL_REGEX_OFFSETS: return "xl6RegexMatchDestroyV1";
     case XL6_IR_TYPE_LOCAL_PATTERN: return "xl6PatternDestroyV1";
     case XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS: return "xl6PatternOptionsDestroyV1";
     case XL6_IR_TYPE_LOCAL_BUFFER: return "xl6BufferDestroyV1";
@@ -35,6 +36,7 @@ static XL6_IrTypeKind xl6IrLocalStreamClass(const XL6_IrModule* module, XL6_IrTy
     XL6_IrTypeKind kind;
     if (strcmp(decl->text, "DateTime") == 0) kind = XL6_IR_TYPE_LOCAL_DATETIME;
     else if (strcmp(decl->text, "Regex") == 0) kind = XL6_IR_TYPE_LOCAL_REGEX;
+    else if (strcmp(decl->text, "RegexMatch") == 0) kind = XL6_IR_TYPE_LOCAL_REGEX_OFFSETS;
     else if (strcmp(decl->text, "PatternOptions") == 0) kind = XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS;
     else if (strcmp(decl->text, "Buffer") == 0) kind = XL6_IR_TYPE_LOCAL_BUFFER;
     else if (strcmp(decl->text, "Utf8Validator") == 0) kind = XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR;
@@ -1041,6 +1043,34 @@ int xl6IrLocalStreamCallGet(
         call->native = xl6IrLocalBufferForwardingMethod(module, call->target);
         return call->native != NULL;
     }
+    if (call->ownerKind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS) {
+        if (offset) {
+            if (call->target->parameterCount != 2 || !call->target->cName ||
+                (strcmp(call->target->cName, "xl6RegexMatchStartV1") &&
+                 strcmp(call->target->cName, "xl6RegexMatchEndV1"))) return 0;
+            call->native = xl6IrLocalLeafMethod(module, call->target, call->ownerKind);
+        } else {
+            const XL6_IrCallTarget* target = call->target;
+            if (!target->cName || strcmp(target->cName, "xl6RegexMatchCreateV1") ||
+                target->parameterCount != 5 || !target->parameterTypes || !target->parameterAbis ||
+                target->parameterAbis[0] != XL6_IR_PARAMETER_ABI_BORROW ||
+                xl6IrLocalStreamClass(module, target->parameterTypes[0]) != XL6_IR_TYPE_LOCAL_REGEX ||
+                xl6IrCallTargetNativeClassPhysicalField(module, target, 0) !=
+                    xl6IrResidentNativeResourceField(module, target->parameterTypes[0], "xl6RegexDestroyV1") ||
+                !xl6IrLocalOwnerNativeFactory(module, target, call->ownerKind, 1)) return 0;
+            for (size_t p = 0; p < call->site->argumentCount; ++p) {
+                const XL6_IrCallArgument* source = xl6IrCallSiteEvaluationArgument(module, call->site, p);
+                if (!source || source->parameter != 0) continue;
+                if (source->source != XL6_IR_CALL_ARGUMENT_EXPLICIT || !source->expression) return 0;
+                call->ownerArgument = source->expression;
+                break;
+            }
+            if (!call->ownerArgument) return 0;
+            call->ownerArgumentKind = XL6_IR_TYPE_LOCAL_REGEX;
+            call->native = target;
+        }
+        return call->native != NULL;
+    }
     call->native = offset ?
         xl6IrLocalStreamMethod(module, call->target, call->ownerKind, &call->failure, &call->message) :
         xl6IrLocalStreamFactory(module, call->target, call->ownerKind, &call->localTimeArgument);
@@ -1304,7 +1334,7 @@ static int xl6IrLocalOwnerReceiverUse(const XL6_IrModule* module, XL6_IrNodeId r
 
 /* The consumer's lexical eligibility does not depend on the representation
  * of its arguments. Check that separately when admitting its factory. */
-static bool xl6IrLocalPatternOptionsUse(const XL6_IrModule* module, XL6_IrNodeId argument)
+static bool xl6IrLocalOwnerArgumentUse(const XL6_IrModule* module, XL6_IrNodeId argument, XL6_IrTypeKind kind)
 {
     const XL6_IrNode* value = xl6IrNodeGet(module, argument);
     const XL6_IrNode* arg = value ? xl6IrNodeGet(module, value->parent) : NULL;
@@ -1312,17 +1342,18 @@ static bool xl6IrLocalPatternOptionsUse(const XL6_IrModule* module, XL6_IrNodeId
     if (!arg || (arg->sourceKind != XL6_AST_ARG && arg->sourceKind != XL6_AST_NAMED_ARG) || !args) return false;
     XL6_IrNodeId origin = args->parent;
     XL6_IrLocalStreamCall call;
-    if (!xl6IrLocalStreamCallGet(module, origin, &call) || call.patternOptionsArgument != argument) return false;
-    if (xl6IrLocalOwnerReceiverUse(module, origin, XL6_IR_TYPE_LOCAL_PATTERN)) return true;
+    if (!xl6IrLocalStreamCallGet(module, origin, &call) || call.ownerArgument != argument || call.ownerArgumentKind != kind) return false;
+    if (xl6IrLocalOwnerReceiverUse(module, origin, call.ownerKind)) return true;
     const XL6_IrNode* consumer = xl6IrNodeGet(module, origin);
     return consumer && xl6IrLocalStreamInitializerFor(module, consumer->parent, false, false, NULL) == origin;
 }
 
-bool xl6IrLocalPatternOptionsAvailable(const XL6_IrModule* module, XL6_IrNodeId input)
+bool xl6IrLocalOwnerArgumentAvailable(const XL6_IrModule* module, const XL6_IrLocalStreamCall* call)
 {
+    const XL6_IrNodeId input = call->ownerArgument;
     if (!input) return true;
     const XL6_IrNode* value = xl6IrNodeGet(module, input);
-    if (!value || xl6IrLocalStreamClass(module, value->storageType) != XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS)
+    if (!value || xl6IrLocalStreamClass(module, value->storageType) != call->ownerArgumentKind)
         return false;
     if (value->kind == XL6_IR_NODE_NAME) {
         const XL6_IrNode* decl = xl6IrSymbolNodeGet(module, value->targetSymbol);
@@ -1333,7 +1364,7 @@ bool xl6IrLocalPatternOptionsAvailable(const XL6_IrModule* module, XL6_IrNodeId 
     }
     XL6_IrLocalStreamCall factory;
     return xl6IrLocalStreamCallGet(module, input, &factory) &&
-        factory.ownerKind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS && !factory.site->receiver;
+        factory.ownerKind == call->ownerArgumentKind && !factory.site->receiver;
 }
 
 static int xl6IrLocalStreamUses(const XL6_IrModule* module, XL6_IrNodeId id, XL6_IrNodeId declaration,
@@ -1351,7 +1382,8 @@ static int xl6IrLocalStreamUses(const XL6_IrModule* module, XL6_IrNodeId id, XL6
                 !xl6IrLocalReadSpanCompareUse(module, id) && !xl6IrLocalReadSpanConcatUse(module, id, memo))
                 return 0;
         } else if (!xl6IrLocalOwnerReceiverUse(module, id, kind) &&
-            (kind != XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS || !xl6IrLocalPatternOptionsUse(module, id))) return 0;
+            ((kind != XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS && kind != XL6_IR_TYPE_LOCAL_REGEX) ||
+             !xl6IrLocalOwnerArgumentUse(module, id, kind))) return 0;
     }
     for (size_t i = 0; i < node->childCount; ++i) {
         if (!xl6IrLocalStreamUses(module, xl6IrLocalStreamChild(module, node, i), declaration, owner, symbol, kind, bytes, memo))
@@ -1382,7 +1414,7 @@ static XL6_IrNodeId xl6IrLocalStreamInitializerFor(
         if (!xl6IrLocalStreamCallGet(module, init->expression, &call) ||
             call.site->resultType != node->storageType ||
             (bytes ? !xl6IrLocalStreamReadSpanSymbol(&call) : call.site->receiver != 0) ||
-            (checkInputs && !xl6IrLocalPatternOptionsAvailable(module, call.patternOptionsArgument))) return 0;
+            (checkInputs && !xl6IrLocalOwnerArgumentAvailable(module, &call))) return 0;
     }
     for (size_t i = 0; i < module->closureCaptureCount; ++i)
         if (module->closureCaptures[i].sourceSymbol == node->symbol) return 0;
@@ -1410,6 +1442,7 @@ static const char* xl6IrLocalOwnerTypeName(XL6_IrTypeKind kind)
     case XL6_IR_TYPE_LOCAL_WRITER: return "local-io-writer";
     case XL6_IR_TYPE_LOCAL_DATETIME: return "local-datetime";
     case XL6_IR_TYPE_LOCAL_REGEX: return "local-regex";
+    case XL6_IR_TYPE_LOCAL_REGEX_OFFSETS: return "local-regex-offsets";
     case XL6_IR_TYPE_LOCAL_PATTERN: return "local-pattern";
     case XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS: return "local-pattern-options";
     case XL6_IR_TYPE_LOCAL_BUFFER: return "local-buffer";
@@ -1433,6 +1466,7 @@ XL6_IrTypeId xl6IrTypeInternLocalStream(XL6_IrModule* module, XL6_IrTypeKind kin
         kind == XL6_IR_TYPE_LOCAL_WRITER ? XL6_IR_C_ABI_LOCAL_WRITER_PTR :
         kind == XL6_IR_TYPE_LOCAL_DATETIME ? XL6_IR_C_ABI_LOCAL_DATETIME_PTR :
         kind == XL6_IR_TYPE_LOCAL_REGEX ? XL6_IR_C_ABI_LOCAL_REGEX_PTR :
+        kind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS ? XL6_IR_C_ABI_LOCAL_REGEX_OFFSETS_PTR :
         kind == XL6_IR_TYPE_LOCAL_PATTERN ? XL6_IR_C_ABI_LOCAL_PATTERN_PTR :
         kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS ? XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR :
         kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR ? XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR : XL6_IR_C_ABI_LOCAL_BUFFER_PTR;
@@ -1455,6 +1489,7 @@ static XL6_IrTypeKind xl6IrLocalStreamType(const XL6_IrTypePool* pool, XL6_IrTyp
         (type->kind == XL6_IR_TYPE_LOCAL_WRITER && type->cAbi == XL6_IR_C_ABI_LOCAL_WRITER_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_DATETIME && type->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_REGEX && type->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR) ||
+        (type->kind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS && type->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_OFFSETS_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_PATTERN && type->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS && type->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR) ||
         (type->kind == XL6_IR_TYPE_LOCAL_BUFFER && type->cAbi == XL6_IR_C_ABI_LOCAL_BUFFER_PTR) ||
@@ -1607,9 +1642,10 @@ static XL6_IrNodeId xl6IrLocalOwnerStorageInitializer(const XL6_IrModule* module
     XL6_IrLocalStreamCall factory;
     return xl6IrLocalStreamCallGet(module, storage->declaration, &factory) &&
         factory.ownerKind == kind && !factory.site->receiver &&
-        xl6IrLocalPatternOptionsAvailable(module, factory.patternOptionsArgument) &&
+        xl6IrLocalOwnerArgumentAvailable(module, &factory) &&
         (xl6IrLocalOwnerReceiverUse(module, storage->declaration, kind) ||
-         (kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS && xl6IrLocalPatternOptionsUse(module, storage->declaration)))
+         ((kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS || kind == XL6_IR_TYPE_LOCAL_REGEX) &&
+          xl6IrLocalOwnerArgumentUse(module, storage->declaration, kind)))
         ? storage->declaration : 0;
 }
 
@@ -1706,15 +1742,15 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
             }
             if (arg->kind != XL6_IR_INSTR_LOAD) return 0;
         }
-        if (!p && call->patternOptionsArgument) {
-            const XL6_IrNode* value = xl6IrNodeGet(module, call->patternOptionsArgument);
+        if (!p && call->ownerArgument) {
+            const XL6_IrNode* value = xl6IrNodeGet(module, call->ownerArgument);
             const XL6_IrStorage* slot = xl6IrStorageGet(module, arg->targetSymbol);
-            if (!value || arg->kind != XL6_IR_INSTR_LOAD || arg->origin != call->patternOptionsArgument ||
+            if (!value || arg->kind != XL6_IR_INSTR_LOAD || arg->origin != call->ownerArgument ||
                 !slot || slot->type != arg->type ||
-                xl6IrLocalStreamType(&module->types, arg->type) != XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS ||
+                xl6IrLocalStreamType(&module->types, arg->type) != call->ownerArgumentKind ||
                 !xl6IrLocalOwnerStorageInitializer(module, slot) ||
                 (value->kind == XL6_IR_NODE_NAME ? slot->symbol != value->targetSymbol :
-                    slot->kind != XL6_IR_STORAGE_TEMPORARY || slot->declaration != call->patternOptionsArgument))
+                    slot->kind != XL6_IR_STORAGE_TEMPORARY || slot->declaration != call->ownerArgument))
                 return 0;
         } else if (arg->type != call->native->parameterTypes[p]) return 0;
         if (call->forwardLiterals[p] &&
@@ -1815,7 +1851,7 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
                 continue;
             if (p == 0 && i->kind == XL6_IR_INSTR_RUNTIME_CALL && i->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE) {
                 XL6_IrLocalStreamCall factory;
-                if (xl6IrLocalStreamInstructionCompatible(module, i, &factory) && factory.patternOptionsArgument)
+                if (xl6IrLocalStreamInstructionCompatible(module, i, &factory) && factory.ownerArgument)
                     continue;
             }
             if (!xl6IrRuntimeOpIsLocalOwnerCreate(input->runtimeOp) || p != 0) goto invalid;

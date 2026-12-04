@@ -105,6 +105,7 @@ static int xl6IrCgenAnalyzeReleaseNeeds(
     case XL6_IR_C_ABI_LOCAL_READER_PTR: needs->needsLocalReader = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_DATETIME_PTR: needs->needsLocalDateTime = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_REGEX_PTR: needs->needsLocalRegex = 1; return 1;
+    case XL6_IR_C_ABI_LOCAL_REGEX_OFFSETS_PTR: needs->needsLocalRegexSearch = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_PATTERN_PTR: needs->needsLocalPattern = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR: needs->needsLocalPatternOptions = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_BUFFER_PTR: needs->needsLocalBuffer = 1; return 1;

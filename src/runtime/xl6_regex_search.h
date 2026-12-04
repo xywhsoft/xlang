@@ -35,5 +35,58 @@ static inline bool xl6RegexMatchPresent(void* regex, xstrview text, int64_t mode
     *output = result == XREGEX_MATCH;
     return true;
 }
+
+/* Offset observers need neither borrowed capture text nor a retained Regex.
+ * Materialize the spans while the matcher still has a valid input view. */
+typedef struct XL6_RegexOffsets {
+    size_t count;
+    bool matched;
+    xregexspan spans[];
+} XL6_RegexOffsets;
+
+static inline void* xl6RegexOffsetsCreate(void* regex, xstrview text,
+    int64_t mode, int64_t start, int64_t size)
+{
+    if (XL6_REGEX_MATCH_MODE_INVALID(mode, start)) { xrtSetErrorKind(XERR_RANGE); return NULL; }
+    if (!xl6RegexInput(regex, &text, start, size)) return NULL;
+    xregexmatcher* matcher = xrtRegexMatcherCreate(regex);
+    if (!matcher) return NULL;
+    xregexresult result = XL6_REGEX_MATCH_SEARCH(matcher, text, mode, start);
+    XL6_RegexOffsets* offsets = NULL;
+    if (result != XREGEX_ERROR) {
+        size_t count = xrtRegexCaptureCount(regex);
+        if (count > (SIZE_MAX - sizeof(*offsets)) / sizeof(offsets->spans[0])) {
+            xrtSetErrorKind(XERR_RANGE);
+        } else {
+            bool matched = result == XREGEX_MATCH;
+            offsets = xrtMalloc(sizeof(*offsets) + (matched ? count : 0) * sizeof(offsets->spans[0]));
+            if (offsets) {
+                offsets->count = count;
+                offsets->matched = matched;
+                for (size_t index = 0; matched && index < count; ++index) {
+                    xregexcapture capture;
+                    if (!xrtRegexMatcherCapture(matcher, index, &capture)) {
+                        xrtFree(offsets);
+                        offsets = NULL;
+                        break;
+                    }
+                    offsets->spans[index] = capture.Matched ? capture.Span : (xregexspan){SIZE_MAX, SIZE_MAX};
+                }
+            }
+        }
+    }
+    xrtRegexMatcherFree(matcher);
+    return offsets;
+}
+
+static inline int64_t xl6RegexOffsetsRead(const void* handle, int64_t index, bool end)
+{
+    const XL6_RegexOffsets* offsets = handle;
+    if (!offsets) { xrtSetErrorKind(XERR_ARGUMENT); return -1; }
+    if (index < 0 || (uint64_t)index >= offsets->count) { xrtSetErrorKind(XERR_RANGE); return -1; }
+    if (!offsets->matched) return -1;
+    const xregexspan span = offsets->spans[index];
+    return span.Begin == SIZE_MAX ? -1 : (int64_t)(end ? span.End : span.Begin);
+}
 #endif
 #endif

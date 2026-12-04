@@ -380,7 +380,7 @@ int xl6IrCgenVisitNativeModules(const XL6_IrModule* module, XL6_DiagList* diags,
         !visitor(context, "XRT_MODULE_STRING_GLOB")) return 0;
     if (needs.needsLocalDirRootsCount &&
         !visitor(context, xl6IrRuntimeFsBridgeModule(XL6_IR_RUNTIME_BRIDGE_FS_DIR_ROOTS))) return 0;
-    if (needs.needsLocalRegexPresence && !visitor(context, "XRT_MODULE_REGEX_MATCH")) return 0;
+    if (needs.needsLocalRegexSearch && !visitor(context, "XRT_MODULE_REGEX_MATCH")) return 0;
     if (needs.localDigestOperations) for (size_t i = 0; i < XL6_IR_LOCAL_DIGEST_COUNT; ++i) {
         const XL6_IrLocalDigest* digest = xl6IrLocalDigestGet(i);
         if ((needs.localDigestOperations & digest->bit) && !visitor(context, digest->nativeModule)) return 0;
@@ -892,6 +892,7 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
             if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;
             if (instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT &&
                 instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE &&
+                call.ownerKind != XL6_IR_TYPE_LOCAL_REGEX_OFFSETS &&
                 call.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ &&
                 !((call.digest || call.binaryOutput) && instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN)) {
                 const char* symbol = instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN ?

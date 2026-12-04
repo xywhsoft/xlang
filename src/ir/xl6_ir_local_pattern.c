@@ -137,9 +137,10 @@ static const XL6_IrCallTarget* xl6IrLocalPatternFactory(const XL6_IrModule* modu
         for (size_t p = 0; p < site->argumentCount; ++p) {
             const XL6_IrCallArgument* arg = xl6IrCallSiteEvaluationArgument(module, site, p);
             if (arg && arg->parameter == 0 && arg->source == XL6_IR_CALL_ARGUMENT_EXPLICIT)
-                call->patternOptionsArgument = arg->expression;
+                call->ownerArgument = arg->expression;
         }
-        if (!call->patternOptionsArgument) return NULL;
+        if (!call->ownerArgument) return NULL;
+        call->ownerArgumentKind = XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS;
     }
     call->omittedArgumentPlusOne = tagIndex + 1;
     return native;

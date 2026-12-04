@@ -1718,6 +1718,7 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
              xl6StdlibTextEquals(declaration->text, "IoReader") ||
              xl6StdlibTextEquals(declaration->text, "DateTime") ||
              xl6StdlibTextEquals(declaration->text, "Regex") ||
+             xl6StdlibTextEquals(declaration->text, "RegexMatch") ||
              xl6StdlibTextEquals(declaration->text, "Pattern") ||
              xl6StdlibTextEquals(declaration->text, "PatternOptions") ||
              xl6StdlibTextEquals(declaration->text, "Buffer") ||

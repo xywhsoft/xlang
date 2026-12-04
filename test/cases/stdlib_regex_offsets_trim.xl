@@ -1,0 +1,42 @@
+int evaluations = 0
+
+func subject() as string
+    evaluations = evaluations + 1
+    return "你aa!"
+end
+
+func inspect(int group)
+    auto expression = Regex("(a+)(z)?")
+    auto offsets = RegexMatch(expression, subject(), start = 3)
+    assert evaluations == 1
+    assert offsets.startByte(group) == 3
+    assert offsets.endByte(group) == 5
+    assert offsets.startByte(2) == -1
+    assert offsets.endByte(2) == -1
+    assert offsets.startByte() == 3
+
+    auto absent = RegexMatch(expression, "!", mode = 1)
+    assert absent.startByte() == -1
+    assert absent.endByte(1) == -1
+    assert RegexMatch(Regex("a*"), "", mode = 2).endByte() == 0
+
+    int rejected = 0
+    try
+        assert absent.startByte(3) == 0
+    catch RangeError
+        rejected = rejected + 1
+    end
+    try
+        assert offsets.endByte(-1) == 0
+    catch RangeError
+        rejected = rejected + 1
+    end
+    try
+        assert RegexMatch(expression, "你a", start = 1).startByte() == 0
+    catch RangeError
+        rejected = rejected + 1
+    end
+    assert rejected == 3
+end
+
+inspect(1)
