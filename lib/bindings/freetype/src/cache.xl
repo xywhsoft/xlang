@@ -1,0 +1,415 @@
+extern "xl_ft_cache_manager*" class _NativeCache @header("freetype_cache_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_ft_cache_id*" class _NativeCacheFaceId @header("freetype_cache_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_ft_cache_node*" class _NativeCacheNode @header("freetype_cache_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "FTC_CMapCache" class _NativeCMapCache @header("freetype_cache_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "FTC_ImageCache" class _NativeImageCache @header("freetype_cache_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "FTC_SBitCache" class _NativeSBitCache @header("freetype_cache_abi.h") @lifetime("caller")
+    native point handle
+end
+
+export extern "xl_ft_cache_request*" class CacheRequest @header("freetype_cache_abi.h") @lifetime("callback")
+    native point handle
+    extern "xl_ft_cache_open_memory" @no_raise @c_span(0,"const uint8_t*","size_t") func openMemory(bytes font, c_long index=0) as c_int
+end
+
+export typedef CacheRequester = func(c_size,CacheRequest) as c_int
+
+export extern "xl_ft_cached_bitmap_info" struct CachedBitmapInfo @header("freetype_cache_abi.h")
+    c_uchar width
+    c_uchar height
+    c_schar left
+    c_schar top
+    c_uchar format
+    c_uchar max_grays
+    c_short pitch
+    c_schar xadvance
+    c_schar yadvance
+    c_uchar has_buffer
+end
+
+extern "xl_ft_cache_new" @header("freetype_cache_abi.h") @no_raise @c_owned_callback(3,-1,"xl_ft_cache_callback_owner",6) @c_outputs(-1,6) func _newCache(c_uint maxFaces, c_uint maxSizes, c_ulong maxBytes, CacheRequester requester) as (c_int,_NativeCache?)
+extern "xl_ft_cache_done" @header("freetype_cache_abi.h") @no_raise func _doneCache(_NativeCache? manager) as c_int
+extern "xl_ft_cache_reset" @header("freetype_cache_abi.h") @no_raise func _resetCache(_NativeCache manager) as c_int
+extern "xl_ft_cache_id_new" @header("freetype_cache_abi.h") @no_raise @c_outputs(-1,2) func _newCacheId(_NativeCache manager, c_size key) as (c_int,_NativeCacheFaceId?)
+extern "xl_ft_cache_id_done" @header("freetype_cache_abi.h") @no_raise func _doneCacheId(_NativeCacheFaceId? id)
+extern "xl_ft_cache_remove" @header("freetype_cache_abi.h") @no_raise func _removeCacheId(_NativeCacheFaceId id) as c_int
+extern "xl_ft_cache_face" @header("freetype_cache_abi.h") @no_raise @c_outputs(-1,1) func _cacheFaceInfo(_NativeCacheFaceId id) as (c_int,_NativeFace?)
+extern "xl_ft_cache_size" @header("freetype_cache_abi.h") @no_raise @c_outputs(-1,6) func _cacheSizeInfo(_NativeCacheFaceId id, c_uint width, c_uint height, c_int pixel, c_uint xRes, c_uint yRes) as (c_int,_NativeSizeMetrics?)
+extern "xl_ft_cache_cmap_new" @header("freetype_cache_abi.h") @no_raise @c_outputs(-1,1) func _newCMapCache(_NativeCache manager) as (c_int,_NativeCMapCache?)
+extern "xl_ft_cache_image_new" @header("freetype_cache_abi.h") @no_raise @c_outputs(-1,1) func _newImageCache(_NativeCache manager) as (c_int,_NativeImageCache?)
+extern "xl_ft_cache_bitmap_new" @header("freetype_cache_abi.h") @no_raise @c_outputs(-1,1) func _newSBitCache(_NativeCache manager) as (c_int,_NativeSBitCache?)
+extern "xl_ft_cache_char" @header("freetype_cache_abi.h") @no_raise func _cacheChar(_NativeCacheFaceId id, _NativeCMapCache cache, c_int map, c_uint code) as c_uint
+extern "xl_ft_cache_image" @header("freetype_cache_abi.h") @no_raise @c_outputs(-1,6) func _cacheImage(_NativeCacheFaceId id, _NativeImageCache cache, c_uint width, c_uint height, c_int flags, c_uint glyph) as (c_int,_NativeCacheNode?)
+extern "xl_ft_cache_image_scaler" @header("freetype_cache_abi.h") @no_raise @c_outputs(-1,9) func _cacheImageScaler(_NativeCacheFaceId id, _NativeImageCache cache, c_uint width, c_uint height, c_int pixel, c_uint xRes, c_uint yRes, c_ulong flags, c_uint glyph) as (c_int,_NativeCacheNode?)
+extern "xl_ft_cache_bitmap" @header("freetype_cache_abi.h") @no_raise @c_outputs(-1,6) func _cacheBitmap(_NativeCacheFaceId id, _NativeSBitCache cache, c_uint width, c_uint height, c_int flags, c_uint glyph) as (c_int,_NativeCacheNode?)
+extern "xl_ft_cache_bitmap_scaler" @header("freetype_cache_abi.h") @no_raise @c_outputs(-1,9) func _cacheBitmapScaler(_NativeCacheFaceId id, _NativeSBitCache cache, c_uint width, c_uint height, c_int pixel, c_uint xRes, c_uint yRes, c_ulong flags, c_uint glyph) as (c_int,_NativeCacheNode?)
+extern "xl_ft_cache_node_done" @header("freetype_cache_abi.h") @no_raise func _doneCacheNode(_NativeCacheNode? node)
+extern "xl_ft_cache_node_live" @header("freetype_cache_abi.h") @no_raise @c_const(0) func _cacheNodeLive(_NativeCacheNode? node) as c_uchar
+extern "xl_ft_cache_node_glyph" @header("freetype_cache_abi.h") @no_raise @c_const(0) func _cacheNodeGlyph(_NativeCacheNode? node) as _NativeGlyph?
+extern "xl_ft_cache_node_glyph_copy" @header("freetype_cache_abi.h") @no_raise @c_const(0) @c_outputs(-1,1) func _copyCachedGlyph(_NativeCacheNode? node) as (c_int,point)
+extern "xl_ft_cache_node_bitmap" @header("freetype_cache_abi.h") @no_raise @c_const(0) @c_outputs(-1,1) func _cacheNodeBitmap(_NativeCacheNode? node) as (c_int,CachedBitmapInfo)
+extern "xl_ft_cache_node_pixels" @header("freetype_cache_abi.h") @no_raise @c_const(0) @c_outputs(-1,1,2) func _cacheNodePixels(_NativeCacheNode? node) as (c_int,point,c_size)
+extern "xl_ft_cache_image_compare" @header("freetype_cache_abi.h") @no_raise func _compareCacheImages(_NativeCacheFaceId left, c_uint leftWidth, c_uint leftHeight, c_int leftFlags, _NativeCacheFaceId right, c_uint rightWidth, c_uint rightHeight, c_int rightFlags) as c_int
+
+export class CacheManager
+    private _NativeCache? handle
+
+    private create()
+    end
+
+    destroy()
+        _doneCache(self.handle)
+    end
+
+    static func open(CacheRequester requester, c_uint maxFaces=0, c_uint maxSizes=0, c_ulong maxBytes=0) as (c_int,CacheManager?)
+        auto manager = CacheManager()
+        auto status, handle = _newCache(maxFaces, maxSizes, maxBytes, requester)
+        manager.handle = handle
+        if status != 0 then return status, null end
+        return status, manager
+    end
+
+    func close() as c_int
+        auto handle = self.handle
+        self.handle = null
+        auto status = _doneCache(handle)
+        if status != 0 then self.handle = handle end
+        return status
+    end
+
+    func isOpen() as bool
+        return self.handle != null
+    end
+
+    func checkedCache() as _NativeCache
+        auto handle = self.handle
+        if handle == null then throw RuntimeError "FreeType cache manager is closed" end
+        return handle
+    end
+
+    func reset() as c_int
+        return _resetCache(self.checkedCache())
+    end
+
+    func createFaceId(c_size key) as (c_int,CacheFaceId?)
+        return CacheFaceId.forManager(self, key)
+    end
+
+    func createCMapCache() as (c_int,CMapCache?)
+        return CMapCache.forManager(self)
+    end
+
+    func createImageCache() as (c_int,ImageCache?)
+        return ImageCache.forManager(self)
+    end
+
+    func createSBitCache() as (c_int,SBitCache?)
+        return SBitCache.forManager(self)
+    end
+end
+
+export class CacheFaceId
+    private CacheManager manager
+    private _NativeCacheFaceId? handle
+
+    private create(CacheManager manager)
+        self.manager = manager
+    end
+
+    destroy()
+        _doneCacheId(self.handle)
+    end
+
+    static func forManager(CacheManager manager, c_size key) as (c_int,CacheFaceId?)
+        auto id = CacheFaceId(manager)
+        auto status, handle = _newCacheId(manager.checkedCache(), key)
+        id.handle = handle
+        if status != 0 then return status, null end
+        return status, id
+    end
+
+    func close()
+        auto handle = self.handle
+        self.handle = null
+        _doneCacheId(handle)
+    end
+
+    func checkedId() as _NativeCacheFaceId
+        auto handle = self.handle
+        if handle == null then throw RuntimeError "FreeType cache face ID is closed" end
+        self.manager.checkedCache()
+        return handle
+    end
+
+    func forCache(CacheManager manager) as _NativeCacheFaceId
+        if self.manager != manager then throw ValueError "FreeType face ID belongs to another cache manager" end
+        return self.checkedId()
+    end
+
+    func invalidate() as c_int
+        return _removeCacheId(self.checkedId())
+    end
+
+    func info() as (c_int,FaceInfo?)
+        auto status, face = _cacheFaceInfo(self.checkedId())
+        if face == null then return status, null end
+        return status, FaceInfo(face)
+    end
+
+    func size(c_uint width, c_uint height, c_int pixel=1, c_uint xResolution=0, c_uint yResolution=0) as (c_int,SizeMetrics?)
+        auto status, metrics = _cacheSizeInfo(self.checkedId(), width, height, pixel, xResolution, yResolution)
+        if metrics == null then return status, null end
+        return status, SizeMetrics(metrics)
+    end
+end
+
+export class CacheScaler
+    CacheFaceId face
+    c_uint width
+    c_uint height
+    c_int pixel
+    c_uint xResolution
+    c_uint yResolution
+
+    create(CacheFaceId face, c_uint width, c_uint height, c_int pixel=1, c_uint xResolution=0, c_uint yResolution=0)
+        self.face = face
+        self.width = width
+        self.height = height
+        self.pixel = pixel
+        self.xResolution = xResolution
+        self.yResolution = yResolution
+    end
+
+    func size() as (c_int,SizeMetrics?)
+        return self.face.size(self.width, self.height, self.pixel, self.xResolution, self.yResolution)
+    end
+end
+
+export class CacheImageType
+    CacheFaceId face
+    c_uint width
+    c_uint height
+    c_int flags
+
+    create(CacheFaceId face, c_uint width, c_uint height, c_int flags=FT_LOAD_DEFAULT)
+        self.face = face
+        self.width = width
+        self.height = height
+        self.flags = flags
+    end
+
+    func matches(CacheImageType other) as bool
+        return _compareCacheImages(self.face.checkedId(), self.width, self.height, self.flags,
+            other.face.checkedId(), other.width, other.height, other.flags) != 0
+    end
+end
+
+export class CMapCache
+    private CacheManager manager
+    private _NativeCMapCache? handle
+
+    private create(CacheManager manager)
+        self.manager = manager
+    end
+
+    static func forManager(CacheManager manager) as (c_int,CMapCache?)
+        auto cache = CMapCache(manager)
+        auto status, handle = _newCMapCache(manager.checkedCache())
+        if handle == null then return status, null end
+        cache.handle = handle
+        return status, cache
+    end
+
+    func lookup(CacheFaceId face, c_int mapIndex, c_uint code) as c_uint
+        auto handle = self.handle
+        if handle == null then throw RuntimeError "FreeType character map cache is closed" end
+        return _cacheChar(face.forCache(self.manager), handle, mapIndex, code)
+    end
+end
+
+export class ImageCache
+    private CacheManager manager
+    private _NativeImageCache? handle
+
+    private create(CacheManager manager)
+        self.manager = manager
+    end
+
+    static func forManager(CacheManager manager) as (c_int,ImageCache?)
+        auto cache = ImageCache(manager)
+        auto status, handle = _newImageCache(manager.checkedCache())
+        if handle == null then return status, null end
+        cache.handle = handle
+        return status, cache
+    end
+
+    private func checkedImageCache() as _NativeImageCache
+        auto handle = self.handle
+        if handle == null then throw RuntimeError "FreeType image cache is closed" end
+        return handle
+    end
+
+    func lookup(CacheImageType image, c_uint glyph) as (c_int,CachedGlyph?)
+        return CachedGlyph.fromImage(self.checkedImageCache(), image.face.forCache(self.manager), image, glyph)
+    end
+
+    func lookup(CacheScaler scaler, c_ulong flags, c_uint glyph) as (c_int,CachedGlyph?)
+        return CachedGlyph.fromScaler(self.checkedImageCache(), scaler.face.forCache(self.manager), scaler, flags, glyph)
+    end
+end
+
+export class SBitCache
+    private CacheManager manager
+    private _NativeSBitCache? handle
+
+    private create(CacheManager manager)
+        self.manager = manager
+    end
+
+    static func forManager(CacheManager manager) as (c_int,SBitCache?)
+        auto cache = SBitCache(manager)
+        auto status, handle = _newSBitCache(manager.checkedCache())
+        if handle == null then return status, null end
+        cache.handle = handle
+        return status, cache
+    end
+
+    private func checkedSBitCache() as _NativeSBitCache
+        auto handle = self.handle
+        if handle == null then throw RuntimeError "FreeType small bitmap cache is closed" end
+        return handle
+    end
+
+    func lookup(CacheImageType image, c_uint glyph) as (c_int,CachedBitmap?)
+        return CachedBitmap.fromImage(self.checkedSBitCache(), image.face.forCache(self.manager), image, glyph)
+    end
+
+    func lookup(CacheScaler scaler, c_ulong flags, c_uint glyph) as (c_int,CachedBitmap?)
+        return CachedBitmap.fromScaler(self.checkedSBitCache(), scaler.face.forCache(self.manager), scaler, flags, glyph)
+    end
+end
+
+export class CachedGlyph
+    private _NativeCacheNode? handle
+
+    private create()
+    end
+
+    destroy()
+        _doneCacheNode(self.handle)
+    end
+
+    static func fromImage(_NativeImageCache cache, _NativeCacheFaceId id, CacheImageType image, c_uint glyph) as (c_int,CachedGlyph?)
+        auto result = CachedGlyph()
+        auto status, handle = _cacheImage(id, cache, image.width, image.height, image.flags, glyph)
+        result.handle = handle
+        if handle == null then return status, null end
+        return status, result
+    end
+
+    static func fromScaler(_NativeImageCache cache, _NativeCacheFaceId id, CacheScaler scaler, c_ulong flags, c_uint glyph) as (c_int,CachedGlyph?)
+        auto result = CachedGlyph()
+        auto status, handle = _cacheImageScaler(id, cache, scaler.width, scaler.height, scaler.pixel,
+            scaler.xResolution, scaler.yResolution, flags, glyph)
+        result.handle = handle
+        if handle == null then return status, null end
+        return status, result
+    end
+
+    func close()
+        auto handle = self.handle
+        self.handle = null
+        _doneCacheNode(handle)
+    end
+
+    func isOpen() as bool
+        return _cacheNodeLive(self.handle) != 0
+    end
+
+    private func checkedGlyph() as _NativeGlyph
+        auto glyph = _cacheNodeGlyph(self.handle)
+        if glyph == null then throw RuntimeError "FreeType cached glyph is closed" end
+        return glyph
+    end
+
+    func format() as c_uint
+        return self.checkedGlyph().format
+    end
+
+    func advance() as GlyphVector
+        return self.checkedGlyph().advance
+    end
+
+    func controlBox(c_uint units=FT_GLYPH_BBOX_SUBPIXELS) as GlyphBox
+        return _glyphBox(self.checkedGlyph(), units)
+    end
+
+    func copy() as (c_int,GlyphImage?)
+        return GlyphImage.fromCache(self.handle)
+    end
+end
+
+export class CachedBitmap
+    private _NativeCacheNode? handle
+
+    private create()
+    end
+
+    destroy()
+        _doneCacheNode(self.handle)
+    end
+
+    static func fromImage(_NativeSBitCache cache, _NativeCacheFaceId id, CacheImageType image, c_uint glyph) as (c_int,CachedBitmap?)
+        auto result = CachedBitmap()
+        auto status, handle = _cacheBitmap(id, cache, image.width, image.height, image.flags, glyph)
+        result.handle = handle
+        if handle == null then return status, null end
+        return status, result
+    end
+
+    static func fromScaler(_NativeSBitCache cache, _NativeCacheFaceId id, CacheScaler scaler, c_ulong flags, c_uint glyph) as (c_int,CachedBitmap?)
+        auto result = CachedBitmap()
+        auto status, handle = _cacheBitmapScaler(id, cache, scaler.width, scaler.height, scaler.pixel,
+            scaler.xResolution, scaler.yResolution, flags, glyph)
+        result.handle = handle
+        if handle == null then return status, null end
+        return status, result
+    end
+
+    func close()
+        auto handle = self.handle
+        self.handle = null
+        _doneCacheNode(handle)
+    end
+
+    func isOpen() as bool
+        return _cacheNodeLive(self.handle) != 0
+    end
+
+    func info() as CachedBitmapInfo
+        auto available, snapshot = _cacheNodeBitmap(self.handle)
+        if available == 0 then throw RuntimeError "FreeType cached bitmap is closed" end
+        return snapshot
+    end
+
+    func pixels() as (c_int,bytes?)
+        auto status, data, length = _cacheNodePixels(self.handle)
+        if status != 0 then return status, null end
+        return status, _takeSfntBytes(data, length)
+    end
+end

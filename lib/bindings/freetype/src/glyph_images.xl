@@ -177,6 +177,14 @@ export class GlyphImage
         return status, image
     end
 
+    static func fromCache(_NativeCacheNode? node) as (c_int,GlyphImage?)
+        auto image = GlyphImage()
+        auto status, handle = _copyCachedGlyph(node)
+        image.handle = handle
+        if status != 0 then return status, null end
+        return status, image
+    end
+
     static func emptyImage(_GlyphOwner font, c_uint format) as (c_int,GlyphImage?)
         auto image = GlyphImage()
         auto status, handle = _newGlyph(font, format)

@@ -243,6 +243,47 @@ provide presence flags for the two native internal pointers.
 The SFNT constant catalog also provides `TT_PLATFORM_*`, encoding,
 language, name IDs and Unicode range flags.
 
+`CacheManager.open(requester, maxFaces, maxSizes, maxBytes)` creates a
+FreeType cache manager. Zero limits select the native defaults. The
+requester receives the client key from `createFaceId(key)` and a
+callback-scoped `CacheRequest`. Return `request.openMemory(font, index)`
+to supply the face. The cache owns a copy of those bytes until FreeType
+closes the face. A requester can read a file or supply bytes from
+another source. It can return a FreeType error, or raise a language
+error which the lookup delivers to its caller. Run operations on each
+manager serially. Closing or reentering an active manager from its own
+requester is rejected.
+
+Each face ID is a stable identity associated with one manager. The
+client key is passed to its requester, and multiple IDs may carry the
+same key. `info()` snapshots the selected face and `size()` snapshots a
+FreeType size. `CacheScaler` selects pixel dimensions, or 26.6 point
+dimensions with horizontal and vertical DPI. `CacheImageType` selects
+pixel dimensions and load flags. `matches` follows
+`FTC_IMAGE_TYPE_COMPARE`, which compares face ID, width and flags.
+
+A manager creates `CMapCache`, `ImageCache` and `SBitCache` children.
+`CMapCache.lookup` takes a charmap index and a 32-bit character code.
+Index −1 selects the face's default charmap. A missing result returns
+zero. Both glyph caches accept either an image type or a scaler.
+`CachedGlyph` exposes format, advance and control bounds. Its `copy()`
+returns an independent, editable `GlyphImage`. `CachedBitmap` exposes
+the native signed metrics, format, dimensions and buffer presence.
+`pixels()` copies the original bytes, using the absolute pitch for
+row storage. A missing native bitmap buffer gives empty bytes.
+
+The glyph and bitmap results hold native cache references until
+`close()` or destruction. Reset preserves referenced nodes while
+clearing faces, sizes and eligible cache nodes. Invalidating a face
+ID gives later lookups a fresh identity. An older version with live
+references defers native removal until those references close. This
+preserves the documented node lifetime with the two bundled backends,
+whose physical face removal can otherwise dispose referenced nodes.
+The bridge limits each face version to 32,766 live node handles to
+keep FreeType's signed reference counter in range. Closing the
+manager invalidates its cache views. Owned glyph and byte copies have
+independent lifetimes.
+
 Set `XLANG_FONT_FIXTURE` to the path of a TrueType font containing the Latin
 letter A. Run `xl run examples/glyph.xl` to rasterize a glyph, or
 `xl run test/integration.xl` to exercise sizing, errors and face lifetime.
@@ -322,3 +363,15 @@ enabled fixture arguments.
 directory and the output path. FreeType 2.14.2 contains the same numeric
 values for its subset of the catalog. The additional tag numbers can
 also be passed to the raw table reader.
+
+Run `xl run examples/cache.xl` with `XLANG_FONT_FIXTURE` set to the
+staged font. The example looks up the glyph for A and prints
+`FreeType cache example ok`. Set `XLANG_SFNT_TTC_FIXTURE` as above for
+`test/cache.xl`. It also checks request scope, callback errors,
+reentry, reset and retained glyphs. Run `test/cache_native.c` against
+the staged bridge and FreeType with the staged font path as its sole
+argument. It compares cached glyph and bitmap data with direct FreeType
+calls and checks reference limits. To inject allocation faults, compile
+`freetype_cache.c` with `-Dmalloc=cache_test_malloc
+-Dcalloc=cache_test_calloc`, link the bridge sources into the test,
+and define `XL_TEST_CACHE_ALLOCATOR` for `test/cache_native.c`.

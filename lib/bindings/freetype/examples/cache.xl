@@ -1,0 +1,23 @@
+import freetype
+
+func main(...)
+    auto font = file.readBytes(env.get("XLANG_FONT_FIXTURE") ?? "")
+    auto status, manager = freetype.CacheManager.open(func(c_size key, freetype.CacheRequest request) as c_int
+        return request.openMemory(font)
+    end)
+    if status != 0 or manager == null then throw RuntimeError "Cannot create FreeType cache" end
+    auto faceStatus, face = manager.createFaceId(c_size(1))
+    auto cmapStatus, cmap = manager.createCMapCache()
+    auto imageStatus, images = manager.createImageCache()
+    if faceStatus != 0 or face == null or cmapStatus != 0 or cmap == null or imageStatus != 0 or images == null then
+        throw RuntimeError "Cannot initialize FreeType caches"
+    end
+    auto glyphIndex = cmap.lookup(face, -1, c_uint(65))
+    auto glyphStatus, glyph = images.lookup(freetype.CacheImageType(face, 18, 18), glyphIndex)
+    if glyphStatus != 0 or glyph == null then throw RuntimeError "Cannot find cached glyph" end
+    assert(glyphIndex != 0 and glyph.controlBox().yMax > 0)
+    glyph.close()
+    face.close()
+    assert(manager.close() == 0)
+    println("FreeType cache example ok")
+end

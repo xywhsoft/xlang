@@ -1,6 +1,7 @@
 #include "../include/freetype_stroker_abi.h"
 #include "../include/freetype_variation_abi.h"
 #include "freetype_bitmap_owner.h"
+#include "freetype_cache_owner.h"
 
 #include <limits.h>
 #include <stdint.h>
@@ -156,6 +157,21 @@ API int xl_ft_error(void *handle)
 {
     Font *font = handle;
     return font ? font->error : FT_Err_Out_Of_Memory;
+}
+
+FT_Error xl_ft_new_library_owner(void **owner, FT_Library *library)
+{
+    *owner = NULL;
+    *library = NULL;
+    Font *font = make_font();
+    FT_Error status = xl_ft_error(font);
+    if (status) {
+        xl_ft_close(font);
+        return status;
+    }
+    *library = font->library;
+    *owner = font;
+    return FT_Err_Ok;
 }
 API const char *xl_ft_family(Font *font) { return font->face->family_name; }
 API unsigned int xl_ft_glyph_index(Font *font, unsigned int value)
@@ -313,6 +329,14 @@ static FT_Error publish_glyph(GlyphImage *image, FT_Error status, void **output)
     ++image->font->references;
     *output = image;
     return FT_Err_Ok;
+}
+
+FT_Error xl_ft_copy_library_glyph(void *owner, FT_Glyph glyph, void **output)
+{
+    *output = NULL;
+    GlyphImage *image = reserve_glyph(owner);
+    if (!image) return FT_Err_Out_Of_Memory;
+    return publish_glyph(image, FT_Glyph_Copy(glyph, &image->glyph), output);
 }
 
 API FT_Error xl_ft_get_glyph(void *handle, void **output)

@@ -120,6 +120,9 @@ def main():
         if 'test/sfnt.xl' in metadata['coverage']['tests']:
             cases.update({'examples/sfnt.xl': 'FreeType sfnt example ok',
                           'test/sfnt.xl': 'FreeType sfnt API ok'})
+        if 'test/cache.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/cache.xl': 'FreeType cache example ok',
+                          'test/cache.xl': 'FreeType cache API ok'})
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
@@ -194,6 +197,8 @@ def main():
             test_fixtures.extend(package / 'test' / name for name in
                                  ('sfnt_native.c', 'build_sfnt_fixtures.py', 'generate_sfnt_constants.py',
                                   'fixtures/sfnt_fixture.ttf', 'fixtures/sfnt_collection.ttc'))
+        if 'test/cache.xl' in cases:
+            test_fixtures.append(package / 'test' / 'cache_native.c')
     if args.name == 'webview' and 'test/status.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('embedding.c', 'unavailable.xl'))
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),

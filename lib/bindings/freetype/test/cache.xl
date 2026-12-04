@@ -1,0 +1,142 @@
+import freetype
+
+func main(...)
+    auto font = file.readBytes(env.get("XLANG_FONT_FIXTURE") ?? "")
+    auto collection = file.readBytes(env.get("XLANG_SFNT_TTC_FIXTURE") ?? "")
+    freetype.CacheManager? liveManager = null
+    freetype.CacheRequest? expired = null
+    int calls = 0
+    auto status, manager = freetype.CacheManager.open(func(c_size key, freetype.CacheRequest request) as c_int
+        calls += 1
+        expired = request
+        auto active = liveManager
+        if active != null then
+            assert(active.close() == 6 and active.isOpen())
+            assert(active.reset() == 6)
+        end
+        if key == 3 then return c_int(1) end
+        if key == 4 then throw RuntimeError "Cache requester test error" end
+        if key == 5 then return c_int(0) end
+        if key == 6 then
+            assert(request.openMemory(font) == 0)
+            return c_int(1)
+        end
+        if key == 2 then return request.openMemory(collection, c_long(1)) end
+        return request.openMemory(font)
+    end, 1, 1, c_ulong(2048))
+    if status != 0 or manager == null then throw RuntimeError "Cache manager initialization failed" end
+    liveManager = manager
+    auto firstStatus, face = manager.createFaceId(c_size(1))
+    auto otherStatus, other = manager.createFaceId(c_size(2))
+    if firstStatus != 0 or face == null or otherStatus != 0 or other == null then throw RuntimeError "Cache IDs failed" end
+    assert(calls == 0)
+    auto infoStatus, info = face.info()
+    if infoStatus != 0 or info == null then throw RuntimeError "Cache face lookup failed" end
+    assert(info.faceIndex == 0 and calls == 1)
+    auto scope = expired
+    if scope == null then throw RuntimeError "Cache request scope missing" end
+    bool rejected = false
+    try
+        scope.openMemory(font)
+    catch RuntimeError failure
+        rejected = true
+    end
+    assert(rejected)
+    auto otherInfoStatus, otherInfo = other.info()
+    if otherInfoStatus != 0 or otherInfo == null then throw RuntimeError "Second cache face failed" end
+    assert(otherInfo.faceIndex == 1 and calls == 2)
+
+    auto cmapStatus, cmap = manager.createCMapCache()
+    auto imageStatus, images = manager.createImageCache()
+    auto bitmapStatus, bitmaps = manager.createSBitCache()
+    if cmapStatus != 0 or cmap == null or imageStatus != 0 or images == null or bitmapStatus != 0 or bitmaps == null then
+        throw RuntimeError "Native child cache initialization failed"
+    end
+    auto glyphIndex = cmap.lookup(face, -1, c_uint(65))
+    assert(glyphIndex != 0 and calls == 3)
+    assert(cmap.lookup(face, -1, c_uint(65)) == glyphIndex and calls == 3)
+    assert(cmap.lookup(face, -1, c_uint(0x10ffff)) == 0)
+    auto pixelSize = freetype.CacheScaler(face, 19, 19)
+    auto pointSize = freetype.CacheScaler(face, 768, 768, 0, 144, 144)
+    auto pixelStatus, pixels = pixelSize.size()
+    auto pointStatus, points = pointSize.size()
+    if pixelStatus != 0 or pixels == null or pointStatus != 0 or points == null then throw RuntimeError "Size lookup failed" end
+    assert(pixels.yPpem == 19 and points.yPpem == 24)
+
+    auto imageType = freetype.CacheImageType(face, 19, 19, freetype.FT_LOAD_NO_BITMAP)
+    assert(imageType.matches(freetype.CacheImageType(face, 19, 20, freetype.FT_LOAD_NO_BITMAP)))
+    assert(not imageType.matches(freetype.CacheImageType(other, 19, 19, freetype.FT_LOAD_NO_BITMAP)))
+    auto glyphStatus, glyph = images.lookup(imageType, glyphIndex)
+    auto largerStatus, larger = images.lookup(pointSize, c_ulong(freetype.FT_LOAD_NO_BITMAP), glyphIndex)
+    if glyphStatus != 0 or glyph == null or largerStatus != 0 or larger == null then throw RuntimeError "Glyph caching failed" end
+    assert(glyph.format() == freetype.FT_GLYPH_FORMAT_OUTLINE and larger.advance().x > glyph.advance().x)
+    auto box = glyph.controlBox()
+    auto copyStatus, copied = glyph.copy()
+    if copyStatus != 0 or copied == null then throw RuntimeError "Cache glyph copy failed" end
+    auto sbitStatus, bitmap = bitmaps.lookup(freetype.CacheImageType(face, 19, 19, freetype.FT_LOAD_RENDER), glyphIndex)
+    auto scaledStatus, scaled = bitmaps.lookup(pointSize, c_ulong(freetype.FT_LOAD_RENDER), glyphIndex)
+    if sbitStatus != 0 or bitmap == null or scaledStatus != 0 or scaled == null then throw RuntimeError "Small bitmap cache failed" end
+    auto bitmapInfo = bitmap.info()
+    assert(bitmapInfo.has_buffer != 0 and bitmapInfo.width > 0 and scaled.info().height > bitmapInfo.height)
+    auto bytesStatus, data = bitmap.pixels()
+    if bytesStatus != 0 or data == null then throw RuntimeError "Small bitmap pixel copy failed" end
+    int rowBytes = int(bitmapInfo.pitch)
+    if rowBytes < 0 then rowBytes = -rowBytes end
+    assert(data.length == rowBytes * int(bitmapInfo.height))
+
+    assert(manager.reset() == 0)
+    assert(glyph.controlBox().xMax == box.xMax)
+    int oldCalls = calls
+    assert(face.invalidate() == 0)
+    assert(cmap.lookup(face, -1, c_uint(65)) == glyphIndex and calls == oldCalls + 1)
+    assert(glyph.controlBox().yMax == box.yMax and bitmap.info().width == bitmapInfo.width)
+    glyph.close()
+    larger.close()
+    bitmap.close()
+    scaled.close()
+    assert(not glyph.isOpen() and not bitmap.isOpen())
+
+    for key in range(3, 7)
+        auto idStatus, id = manager.createFaceId(c_size(key))
+        if idStatus != 0 or id == null then throw RuntimeError "Cache error fixture ID failed" end
+        if key == 4 then
+            rejected = false
+            try
+                id.info()
+            catch RuntimeError failure
+                rejected = true
+            end
+            assert(rejected)
+        else
+            auto lookupStatus, missing = id.info()
+            assert(lookupStatus != 0 and missing == null)
+            if key == 3 or key == 6 then assert(lookupStatus == 1) end
+        end
+        id.close()
+    end
+    auto secondStatus, secondManager = freetype.CacheManager.open(func(c_size key, freetype.CacheRequest request) as c_int
+        return request.openMemory(font)
+    end)
+    if secondStatus != 0 or secondManager == null then throw RuntimeError "Second cache manager failed" end
+    auto secondIdStatus, secondId = secondManager.createFaceId(c_size(1))
+    if secondIdStatus != 0 or secondId == null then throw RuntimeError "Second cache manager face failed" end
+    rejected = false
+    try
+        cmap.lookup(secondId, -1, c_uint(65))
+    catch ValueError failure
+        rejected = true
+    end
+    assert(rejected)
+    secondId.close()
+    assert(secondManager.close() == 0)
+    auto lastStatus, last = images.lookup(imageType, glyphIndex)
+    if lastStatus != 0 or last == null then throw RuntimeError "Cache retry failed" end
+    assert(manager.close() == 0 and manager.close() == 0)
+    assert(not last.isOpen() and copied.controlBox().xMax == box.xMax and data.length > 0)
+    copied.close()
+    last.close()
+    face.close()
+    other.close()
+    liveManager = null
+    println("FreeType cache API ok")
+end
