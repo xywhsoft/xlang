@@ -135,7 +135,10 @@ a name and an SDK value from the same window. Use `CUSTOM` for a named
 event and pass `post=true` to queue it. The engine retains the queued name
 and value, so callers may release them after a successful post. During
 synchronous delivery the value stays pinned and attempts to mutate it
-report `BUSY`.
+report `BUSY`. When the source is omitted it defaults to the receiver.
+An explicit null source preserves the native behavior. The classic engine
+accepts that record without delivering an event, while the standard engine
+delivers it with an empty source.
 
 `traverseMouse` and `traverseKey` use the SDK's sink and bubble traversal.
 The callback can use `setMouseCursor`, `setFocusCancel` or

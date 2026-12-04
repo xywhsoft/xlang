@@ -546,7 +546,11 @@ export class Element
         return _postElementEvent(self.handle, sequence, origin, reason)
     end
 
-    func fireEvent(c_uint command, Element? source=null, c_uintptr reason=0, string? name=null, Value? data=null, bool post=false) as (c_int,bool)
+    func fireEvent(c_uint command, c_uintptr reason=0, string? name=null, Value? data=null, bool post=false) as (c_int,bool)
+        return self.fireEvent(command, self, reason, name, data, post)
+    end
+
+    func fireEvent(c_uint command, Element? source, c_uintptr reason=0, string? name=null, Value? data=null, bool post=false) as (c_int,bool)
         _DomHandle? origin = null
         if source != null then
             origin = source.handle
