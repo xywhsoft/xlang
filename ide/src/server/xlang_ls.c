@@ -1282,7 +1282,7 @@ static void dispatch(server* s,const xvalue* message)
   put(signature,"triggerCharacters",signatureTriggers);put(signature,"retriggerCharacters",retriggers);put(cap,"signatureHelpProvider",signature);put(scope,"signatureInputGuard",xrtValueString(sv("background-poll")));
   put(cap,"documentHighlightProvider",xrtValueBool(true));
 #ifdef XLS_COMPILER_XRT
-  if(!s->cliCompletion && !s->cliDiagnostics){xvalue* rename=prepareSupport ? xrtValueObject() : xrtValueBool(true);if(prepareSupport)put(rename,"prepareProvider",xrtValueBool(true));put(cap,"renameProvider",rename);put(cap,"referencesProvider",xrtValueBool(true));put(cap,"callHierarchyProvider",xrtValueBool(true));put(cap,"workspaceSymbolProvider",xrtValueBool(true));put(scope,"workspaceSymbolInputProof",xrtValueBool(true));put(scope,"workspaceSymbolBackgroundIndex",xrtValueBool(true));workspaceSymbolCapabilities(s,params);}
+  if(!s->cliCompletion && !s->cliDiagnostics){xvalue* rename=prepareSupport ? xrtValueObject() : xrtValueBool(true);if(prepareSupport)put(rename,"prepareProvider",xrtValueBool(true));put(cap,"renameProvider",rename);put(cap,"referencesProvider",xrtValueBool(true));put(cap,"callHierarchyProvider",xrtValueBool(true));put(cap,"typeHierarchyProvider",xrtValueBool(true));put(cap,"workspaceSymbolProvider",xrtValueBool(true));put(scope,"workspaceSymbolInputProof",xrtValueBool(true));put(scope,"workspaceSymbolBackgroundIndex",xrtValueBool(true));workspaceSymbolCapabilities(s,params);}
   put(scope,"referenceCompilationOwners",xrtValueBool(!s->cliCompletion && !s->cliDiagnostics));
   put(scope,"renameCandidate",xrtValueInt(!s->cliCompletion && !s->cliDiagnostics?1:0));
 #endif
@@ -1372,9 +1372,12 @@ static void dispatch(server* s,const xvalue* message)
  }
  #ifdef XLS_COMPILER_XRT
  if(!strcmp(method,"textDocument/references")){if(id)requestReferences(s,id,params);return;}
- if(!strcmp(method,"textDocument/prepareCallHierarchy")){if(id)requestCallHierarchy(s,id,params,PREPARE_CALLS);return;}
- if(!strcmp(method,"callHierarchy/incomingCalls")){if(id)requestCallHierarchy(s,id,params,INCOMING_CALLS);return;}
- if(!strcmp(method,"callHierarchy/outgoingCalls")){if(id)requestCallHierarchy(s,id,params,OUTGOING_CALLS);return;}
+ if(!strcmp(method,"textDocument/prepareCallHierarchy")){if(id)requestHierarchy(s,id,params,PREPARE_CALLS,XIDE_HIERARCHY_CALL);return;}
+ if(!strcmp(method,"callHierarchy/incomingCalls")){if(id)requestHierarchy(s,id,params,INCOMING_CALLS,XIDE_HIERARCHY_CALL);return;}
+ if(!strcmp(method,"callHierarchy/outgoingCalls")){if(id)requestHierarchy(s,id,params,OUTGOING_CALLS,XIDE_HIERARCHY_CALL);return;}
+ if(!strcmp(method,"textDocument/prepareTypeHierarchy")){if(id)requestHierarchy(s,id,params,PREPARE_CALLS,XIDE_HIERARCHY_TYPE);return;}
+ if(!strcmp(method,"typeHierarchy/subtypes")){if(id)requestHierarchy(s,id,params,INCOMING_CALLS,XIDE_HIERARCHY_TYPE);return;}
+ if(!strcmp(method,"typeHierarchy/supertypes")){if(id)requestHierarchy(s,id,params,OUTGOING_CALLS,XIDE_HIERARCHY_TYPE);return;}
  if(!strcmp(method,XIDE_NATIVE_RENAME_METHOD)){if(id)requestRename(s,id,params,0);return;}
  if(!strcmp(method,"textDocument/prepareRename")){if(id)requestRename(s,id,params,2);return;}
  if(!strcmp(method,"textDocument/rename")){if(id)requestRename(s,id,params,1);return;}

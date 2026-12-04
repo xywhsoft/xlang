@@ -22,16 +22,16 @@
 _Static_assert(XIDE_REFERENCE_MEMBER_WORKERS>=1 && XIDE_REFERENCE_MEMBER_WORKERS<=4,"bounded member actors");
 typedef struct path_slot {xide_path_key* key;size_t index;} path_slot;
 typedef struct path_index {path_slot* slots;size_t count;} path_index;
-typedef struct reference_record {xatomic32 references;xls_context* scope;xide_reference_shard* shard;xide_reference_graph* graph;xide_call_graph* calls;xide_language_input_guard* guard;char** overlays;path_index paths;xide_path_key* key;size_t count,bytes;uint64_t used;} reference_record;
+typedef struct reference_record {xatomic32 references;xls_context* scope;xide_reference_shard* shard;xide_reference_graph* graph;xide_call_graph* calls;xide_type_graph* types;xide_language_input_guard* guard;char** overlays;path_index paths;xide_path_key* key;size_t count,bytes;uint64_t used;} reference_record;
 struct xide_project_references {xtaskpool* pool;xls_worker *analysis,*keys,*members[XIDE_REFERENCE_MEMBER_WORKERS];size_t memberCount;xide_toolchains* cache;char* compiler;xarray records;struct {xls_context* context;size_t count;} scopes[64];size_t bytes;uint64_t clock;};
 struct xide_reference_query {xfuture* future;xfuturewatch watch;int initialized,linked;void (*wake)(void*);void* user;};
 enum call_operation {CALL_NONE,CALL_PREPARE,CALL_INCOMING,CALL_OUTGOING};
 typedef struct call_collection call_collection;
-typedef struct call_request {enum call_operation operation;xide_reference_key* key;const char* path;const xide_call_identity* identity;} call_request;
-typedef struct reference_input {xide_project_references* store;xls_context* scope;xls_analysis_document docs[64];path_index paths;size_t count;char *trigger,*path,*renameName,*callPath;int line,character,include,proof,workspacePart,familyMode,renameAt,referencesAt,emitProof;xide_rename_scope* renameScope;xide_rename_target* renameTarget;xide_reference_key* queryKey;xvalue* requestId;enum call_operation callMode;xide_call_identity callIdentity;call_collection* calls;} reference_input;
+typedef struct call_request {enum call_operation operation;xide_reference_key* key;const char* path;const xide_hierarchy_identity* identity;int typeHierarchy;} call_request;
+typedef struct reference_input {xide_project_references* store;xls_context* scope;xls_analysis_document docs[64];path_index paths;size_t count;char *trigger,*path,*renameName,*callPath;int line,character,include,proof,workspacePart,familyMode,renameAt,referencesAt,emitProof;xide_rename_scope* renameScope;xide_rename_target* renameTarget;xide_reference_key* queryKey;xvalue* requestId;enum call_operation callMode;int typeHierarchy;xide_hierarchy_identity callIdentity;call_collection* calls;} reference_input;
 typedef struct result_row {char* path;xide_path_key* key;xide_lsp_position start,end;const xvalue* proof;int ownedProof;} result_row;
 typedef struct reference_output {xvalue* locations;xide_reference_family* family;xide_rename_plan* plan;xide_rename_target* prepareTarget;xide_reference_key* callKey;xarray prepareDependencies;size_t prepareBytes;xide_project_reference_stats stats;uint64_t memberThreads[XIDE_REFERENCE_MEMBER_WORKERS];char error[512];xarray rows,proofs,guards,graphs;size_t guardBytes,graphBytes;char* frame;size_t frameBytes;int code;} reference_output;
-typedef struct reference_job {const char* path;xevent* event;xide_language_check* check;reference_record* record;int fresh,sourceRejected;char error[512];} reference_job;
+typedef struct reference_job {const char* path;xevent* event;xide_language_check* check;reference_record* record;size_t typeItem;int fresh,sourceRejected,typePositionValid;char error[512];} reference_job;
 typedef struct root {char* path;xide_path_key* key;int covered,mustAnalyze;char* rejection;reference_record* cached;} root;
 static xstrview sv(const char* s){return (xstrview){s,strlen(s)};}
 static const xvalue* get(const xvalue* v,const char* key){return v && xrtValueType(v)==XVALUE_OBJECT ? xrtValueObjectGet(v,sv(key)) : NULL;}
@@ -72,7 +72,7 @@ static int pathIndexFind(const path_index* index,const xide_path_key* key)
 static reference_record* retainRecord(reference_record* r)
 {if(r)xrtAtomic32FetchAdd(&r->references,1,XMEMORY_RELAXED);return r;}
 static void releaseRecord(reference_record* r)
-{if(!r || xrtAtomic32FetchSub(&r->references,1,XMEMORY_ACQ_REL)!=1)return;pathIndexUnit(&r->paths);if(r->overlays)for(size_t i=0;i<r->count;++i)xrtFree(r->overlays[i]);xrtFree(r->overlays);free(r->key);xlsContextRelease(r->scope);xideSemanticReferenceShardRelease(r->shard);xideSemanticReferenceGraphRelease(r->graph);xideSemanticCallGraphRelease(r->calls);xideLanguageInputGuardRelease(r->guard);xrtFree(r);}
+{if(!r || xrtAtomic32FetchSub(&r->references,1,XMEMORY_ACQ_REL)!=1)return;pathIndexUnit(&r->paths);if(r->overlays)for(size_t i=0;i<r->count;++i)xrtFree(r->overlays[i]);xrtFree(r->overlays);free(r->key);xlsContextRelease(r->scope);xideSemanticReferenceShardRelease(r->shard);xideSemanticReferenceGraphRelease(r->graph);xideSemanticCallGraphRelease(r->calls);xideSemanticTypeGraphRelease(r->types);xideLanguageInputGuardRelease(r->guard);xrtFree(r);}
 static void freeInput(void* data,void* user)
 {(void)user;reference_input* in=data;pathIndexUnit(&in->paths);for(size_t i=0;i<in->count;++i){xrtFree((char*)in->docs[i].key);xrtFree((char*)in->docs[i].path);xlsTextRelease(in->docs[i].text);}xlsContextRelease(in->scope);xideRenameScopeRelease(in->renameScope);xideRenameTargetRelease(in->renameTarget);xideSemanticReferenceKeyRelease(in->queryKey);xrtValueRelease(in->requestId);xrtFree(in->trigger);xrtFree(in->path);xrtFree(in->renameName);xrtFree(in->callPath);xrtFree(in);}
 static void workspaceRowsFree(xarray* rows)
@@ -103,12 +103,26 @@ static int hasOverlay(const reference_record* r,const char* path){for(size_t i=0
 static int currentDocument(const reference_input* in,const char* path){for(size_t i=0;i<in->count;++i)if(same(in->docs[i].path,path))return (int)i;return -1;}
 static int indexedDocument(const reference_input* in,const char* path)
 {xide_path_key* key=in->paths.count ? xidePathLexicalKey(path) : NULL;if(!key)return currentDocument(in,path);int at=pathIndexFind(&in->paths,key);free(key);return at;}
+static int typeOverlayCurrent(const xide_type_graph* graph,const xls_analysis_document* document)
+{
+ const char* text=xlsTextData(document->text);
+ int prefix=xlsTextSize(document->text)>=3 && !memcmp(text,"\xef\xbb\xbf",3);
+ for(size_t i=0;;++i){
+  const xide_type_source* source=xideSemanticTypeGraphSource(graph,i);
+  if(!source)return 0;
+  if(!same(source->path,document->path))continue;
+  unsigned char digest[32];
+  return prefix==source->utf16Prefix && xlsTextOverlayDigest(document->text,NULL,digest) &&
+         !memcmp(digest,source->sha256,sizeof(digest));
+ }
+}
 static int overlayCurrent(const reference_record* r,const reference_input* in,xcancel* cancel)
 {
  const xvalue* files=xideLanguageInputGuardFiles(r->guard);
  for(size_t i=0;i<xrtValueCount(files);++i){if(stopped(cancel))return 0;const xvalue* row=xrtValueArrayGet(files,i);const char *path=string(get(row,"path")),*origin=string(get(row,"origin"));if(!path || !origin)return 0;int at=indexedDocument(in,path),overlay=!strcmp(origin,"overlay");
   if(overlay!=(at>=0))return 0;
-  if(overlay){int found=0;for(size_t j=0;j<xideSemanticReferenceShardSources(r->shard);++j){xide_semantic_source source;if(!xideSemanticReferenceShardSource(r->shard,j,&source))return 0;if(!same(source.path,path))continue;const char* text=xlsTextData(in->docs[at].text);size_t size=xlsTextSize(in->docs[at].text),bom=size>=3 && !memcmp(text,"\xef\xbb\xbf",3)?3:0;found=source.utf16Prefix==(int)(bom!=0) && strlen(source.text)==size-bom && !memcmp(source.text,text+bom,size-bom);break;}if(!found)return 0;}
+  if(overlay && r->types){if(!typeOverlayCurrent(r->types,in->docs+at))return 0;}
+  else if(overlay){int found=0;for(size_t j=0;j<xideSemanticReferenceShardSources(r->shard);++j){xide_semantic_source source;if(!xideSemanticReferenceShardSource(r->shard,j,&source))return 0;if(!same(source.path,path))continue;const char* text=xlsTextData(in->docs[at].text);size_t size=xlsTextSize(in->docs[at].text),bom=size>=3 && !memcmp(text,"\xef\xbb\xbf",3)?3:0;found=source.utf16Prefix==(int)(bom!=0) && strlen(source.text)==size-bom && !memcmp(source.text,text+bom,size-bom);break;}if(!found)return 0;}
  }
  /* Overlay topology can change a previously negative import candidate even
     though the candidate's disk existence is unchanged. Unused body edits do
@@ -123,15 +137,17 @@ static int overlayCurrent(const reference_record* r,const reference_input* in,xc
  xide_model_error error={0};return xideLanguageInputGuardValidate(r->guard,stopped,cancel,&error);
 }
 static reference_record** records(xide_project_references* store){return (reference_record**)store->records.Data;}
-static int recordOrder(const reference_record* r,uint64_t hash,const xide_path_key* key,int calls)
+static int recordHierarchy(const reference_record* r)
+{return r->types ? XIDE_HIERARCHY_TYPE : r->calls ? XIDE_HIERARCHY_CALL : 0;}
+static int recordOrder(const reference_record* r,uint64_t hash,const xide_path_key* key,int hierarchy)
 {
  uint64_t other=xlsContextHash(r->scope);
  if(other!=hash)return (other>hash)-(other<hash);
  int path=xidePathNativeKeyCompare(r->key,key);
- return path ? path : (r->calls!=NULL)-calls;
+ return path ? path : recordHierarchy(r)-hierarchy;
 }
-static size_t lowerRecord(xide_project_references* store,const xls_context* scope,const xide_path_key* key,int calls)
-{size_t lo=0,hi=store->records.Count;uint64_t hash=xlsContextHash(scope);while(lo<hi){size_t mid=lo+(hi-lo)/2;if(recordOrder(records(store)[mid],hash,key,calls)<0)lo=mid+1;else hi=mid;}return lo;}
+static size_t lowerRecord(xide_project_references* store,const xls_context* scope,const xide_path_key* key,int hierarchy)
+{size_t lo=0,hi=store->records.Count;uint64_t hash=xlsContextHash(scope);while(lo<hi){size_t mid=lo+(hi-lo)/2;if(recordOrder(records(store)[mid],hash,key,hierarchy)<0)lo=mid+1;else hi=mid;}return lo;}
 static void removeRecord(xide_project_references* store,size_t at)
 {
  reference_record* r=records(store)[at];store->bytes-=r->bytes;
@@ -140,9 +156,9 @@ static void removeRecord(xide_project_references* store,size_t at)
 }
 static reference_record* findRecord(xide_project_references* store,const reference_input* in,const root* target,xcancel* cancel)
 {
- int calls=in->callMode!=CALL_NONE;
- size_t at=lowerRecord(store,in->scope,target->key,calls);uint64_t hash=xlsContextHash(in->scope);
- while(at<store->records.Count && !recordOrder(records(store)[at],hash,target->key,calls)){reference_record* r=records(store)[at];
+ int hierarchy=in->typeHierarchy ? XIDE_HIERARCHY_TYPE : in->callMode!=CALL_NONE ? XIDE_HIERARCHY_CALL : 0;
+ size_t at=lowerRecord(store,in->scope,target->key,hierarchy);uint64_t hash=xlsContextHash(in->scope);
+ while(at<store->records.Count && !recordOrder(records(store)[at],hash,target->key,hierarchy)){reference_record* r=records(store)[at];
   if(!xlsContextEqual(r->scope,in->scope)){++at;continue;}
   if(overlayCurrent(r,in,cancel)){if(in->familyMode && !r->graph)return NULL;r->used=++store->clock;return r;}
   if(!stopped(cancel))removeRecord(store,at);
@@ -155,9 +171,9 @@ static int cacheRecord(xide_project_references* store,reference_record* r)
 {
  const size_t limit=RETAINED_BYTES-2u*RECORDS*sizeof(reference_record*)-sizeof(*store);
  if(r->bytes>limit || xlsContextBytes(r->scope)>limit-r->bytes)return 0;
- int calls=r->calls!=NULL;
- size_t at=lowerRecord(store,r->scope,r->key,calls);uint64_t hash=xlsContextHash(r->scope);
- while(at<store->records.Count && !recordOrder(records(store)[at],hash,r->key,calls)){if(xlsContextEqual(records(store)[at]->scope,r->scope)){removeRecord(store,at);break;}++at;}
+ int hierarchy=recordHierarchy(r);
+ size_t at=lowerRecord(store,r->scope,r->key,hierarchy);uint64_t hash=xlsContextHash(r->scope);
+ while(at<store->records.Count && !recordOrder(records(store)[at],hash,r->key,hierarchy)){if(xlsContextEqual(records(store)[at]->scope,r->scope)){removeRecord(store,at);break;}++at;}
  size_t empty,scope=scopeSlot(store,r->scope,&empty);
  while(store->records.Count>=RECORDS || (scope==64 && empty==64) || store->bytes>limit-r->bytes-(scope==64 ? xlsContextBytes(r->scope) : 0)){
   if(!store->records.Count)return 0;
@@ -166,7 +182,7 @@ static int cacheRecord(xide_project_references* store,reference_record* r)
   scope=scopeSlot(store,r->scope,&empty);
  }
  if(scope!=64){xls_context* canonical=xlsContextRetain(store->scopes[scope].context);xlsContextRelease(r->scope);r->scope=canonical;}
- at=lowerRecord(store,r->scope,r->key,calls);if(!xrtArrayInsert(&store->records,at,&r,1))return 0;
+ at=lowerRecord(store,r->scope,r->key,hierarchy);if(!xrtArrayInsert(&store->records,at,&r,1))return 0;
  retainRecord(r);
  if(scope==64){scope=empty;store->scopes[scope].context=r->scope;store->bytes+=xlsContextBytes(r->scope);}++store->scopes[scope].count;store->bytes+=r->bytes;r->used=++store->clock;return 1;
 }
@@ -190,7 +206,12 @@ static int beginAnalysis(reference_input* in,const char* path,int keyWanted,xls_
     Every semantic option and the project/configuration identity are retained. */
  job->path=path;job->fresh=1;
  xls_context_spec spec=*xlsContextSpec(in->scope);spec.entry=path;spec.lists[XLS_CONTEXT_MEMBERS]=(xls_context_strings){0};xls_context* context=xlsContextCreate(&spec,16u*1024u*1024u,NULL);job->event=xrtEventCreate(false,false);xide_model_error error={0};xide_language_analysis_options options={.nativeBackend=1,.wake=childWake,.user=job->event};
- job->check=context && job->event ? (in->callMode ? xideLanguageCheckStartCallCapture : in->renameAt && keyWanted ? xideLanguageCheckStartRenameCapture : in->familyMode ? xideLanguageCheckStartFamilyCapture : xideLanguageCheckStartReferenceCapture)(context,in->store->cache,in->store->compiler,actor,in->docs,in->count,in->trigger,keyWanted?in->path:NULL,in->line,in->character,&options,&error) : NULL;xlsContextRelease(context);
+ if(context && job->event){
+  const char* keyPath=keyWanted ? in->path : NULL;
+  if(in->typeHierarchy)job->check=xideLanguageCheckStartTypeCapture(context,in->store->cache,in->store->compiler,actor,in->docs,in->count,in->trigger,keyPath,in->line,in->character,&options,&error);
+  else job->check=(in->callMode ? xideLanguageCheckStartCallCapture : in->renameAt && keyWanted ? xideLanguageCheckStartRenameCapture : in->familyMode ? xideLanguageCheckStartFamilyCapture : xideLanguageCheckStartReferenceCapture)(context,in->store->cache,in->store->compiler,actor,in->docs,in->count,in->trigger,keyPath,in->line,in->character,&options,&error);
+ }
+ xlsContextRelease(context);
  if(!job->check)snprintf(job->error,sizeof(job->error),"Cannot start a configured member reference analysis.");
  return job->check!=NULL;
 }
@@ -202,9 +223,11 @@ static reference_record* finishAnalysis(reference_input* in,reference_job* job,i
  while(xideLanguageCheckState(check,NULL,0)==XIDE_CHECK_RUNNING && !stopped(cancel))xrtEventWaitFor(job->event,XIDE_XRT_TIMEOUT_MS(10));
  if(stopped(cancel)){xideLanguageCheckCancel(check);goto done;}
  r=xrtCalloc(1,sizeof(*r));if(r)xrtAtomic32Init(&r->references,1);xide_reference_key* captured=NULL;
- if(!r || !xideLanguageCheckCaptureReferences(check,&r->shard,&captured)){job->sourceRejected=r && !keyWanted && xideLanguageCheckReferenceSourceRejected(check);fail(out,"A configured member did not produce complete verified reference facts.");goto failed;}
+ int capturedFacts=r && (in->typeHierarchy ? xideLanguageCheckCaptureTypeGraph(check,&r->types,&job->typeItem,&job->typePositionValid) :
+                                            xideLanguageCheckCaptureReferences(check,&r->shard,&captured));
+ if(!capturedFacts){job->sourceRejected=r && !keyWanted && xideLanguageCheckReferenceSourceRejected(check);fail(out,in->typeHierarchy ? "A configured member did not produce verified type hierarchy facts." : "A configured member did not produce complete verified reference facts.");goto failed;}
  if(in->familyMode && !xideLanguageCheckCaptureReferenceGraph(check,&r->graph)){xideSemanticReferenceKeyRelease(captured);fail(out,"A configured member did not produce complete declaration components.");goto failed;}
- if(in->callMode && !xideLanguageCheckCaptureCallGraph(check,&r->calls)){xideSemanticReferenceKeyRelease(captured);fail(out,"A configured member did not produce complete call facts.");goto failed;}
+ if(in->callMode && !in->typeHierarchy && !xideLanguageCheckCaptureCallGraph(check,&r->calls)){xideSemanticReferenceKeyRelease(captured);fail(out,"A configured member did not produce complete call facts.");goto failed;}
  if(in->renameAt && keyWanted && !xideLanguageCheckCaptureRenameTarget(check,&target)){xideSemanticReferenceKeyRelease(captured);fail(out,"Cannot capture an exact native rename target.");goto failed;}
  if(keyWanted){xls_check_stats work;xls_worker_cache_stats sessions;xide_navigation_work navigation;
   if(!xideLanguageCheckReferenceWork(check,&work,&sessions,&navigation)){xideSemanticReferenceKeyRelease(captured);fail(out,"Cannot capture verified key worker work.");goto failed;}
@@ -218,6 +241,7 @@ static reference_record* finishAnalysis(reference_input* in,reference_job* job,i
  r->guard=xideLanguageCheckCaptureInputGuard(check,&error);r->scope=xlsContextRetain(in->scope);r->key=xidePathNativeKey(job->path);r->count=in->count;r->overlays=r->count ? xrtCalloc(r->count,sizeof(char*)) : NULL;r->bytes=sizeof(*r)+r->count*sizeof(char*);int okay=r->guard && (!r->count || r->overlays) && r->key && charge(&r->bytes,xidePathKeyBytes(r->key),SIZE_MAX) && charge(&r->bytes,xideSemanticReferenceShardBytes(r->shard),SIZE_MAX) && charge(&r->bytes,xideLanguageInputGuardReportBytes(r->guard),SIZE_MAX);
  if(r->graph){xide_reference_graph_info info;xide_reference_shard* shared=xideSemanticReferenceGraphRetainShard(r->graph);okay=okay && shared==r->shard && xideSemanticReferenceGraphInfo(r->graph,&info) && charge(&r->bytes,info.ownedBytes,SIZE_MAX);xideSemanticReferenceShardRelease(shared);}
  if(r->calls){xide_call_graph_info info;xide_reference_shard* shared=xideSemanticCallGraphRetainShard(r->calls);okay=okay && shared==r->shard && xideSemanticCallGraphInfo(r->calls,&info) && charge(&r->bytes,info.ownedBytes,SIZE_MAX);xideSemanticReferenceShardRelease(shared);}
+ if(r->types){xide_type_graph_info info;okay=okay && xideSemanticTypeGraphInfo(r->types,&info) && charge(&r->bytes,info.bytes,SIZE_MAX);}
  for(size_t i=0;okay && i<r->count;++i){r->overlays[i]=xrtStrDup(in->docs[i].path);okay=r->overlays[i] && charge(&r->bytes,strlen(r->overlays[i])+1,SIZE_MAX);}
  pathIndexClone(&r->paths,&in->paths);
  okay=okay && charge(&r->bytes,r->paths.count*sizeof(path_slot),SIZE_MAX);
@@ -281,19 +305,39 @@ static int sortedLocations(xarray* rows,reference_output* out){return sortedLoca
 static int locations(xarray* rows,reference_output* out)
 {return xrtArraySort(rows,compareRow) && sortedLocations(rows,out);}
 
+static int recordSource(const reference_record* record,size_t index,const char** path,int* kind)
+{
+ if(record->types){
+  const xide_type_source* source=xideSemanticTypeGraphSource(record->types,index);
+  if(!source)return 0;
+  *path=source->path;*kind=source->kind;return 1;
+ }
+ if(index>=xideSemanticReferenceShardSources(record->shard))return 0;
+ xide_semantic_source source;
+ if(!xideSemanticReferenceShardSource(record->shard,index,&source))return -1;
+ *path=source.path;*kind=source.kind;return 1;
+}
 static int ownsSource(const reference_record* record,const char* path)
 {
- for(size_t i=0;i<xideSemanticReferenceShardSources(record->shard);++i){xide_semantic_source source;if(!xideSemanticReferenceShardSource(record->shard,i,&source))return -1;if((source.kind&1) && same(source.path,path))return 1;}return 0;
+ for(size_t i=0;;++i){
+  const char* source;int kind;
+  int result=recordSource(record,i,&source,&kind);
+  if(result<=0)return result;
+  if((kind&1) && same(source,path))return 1;
+ }
 }
 static int coverSources(root* roots,size_t count,const reference_record* record,const char* primary)
 {
- for(size_t i=0;i<xideSemanticReferenceShardSources(record->shard);++i){
-  xide_semantic_source source;if(!xideSemanticReferenceShardSource(record->shard,i,&source))return 0;if(!(source.kind&1))continue;
-  xide_path_key* key=xidePathNativeKey(source.path);if(!key)return 0;size_t lo=0,hi=count;
+ for(size_t i=0;;++i){
+  const char* source;int kind;
+  int result=recordSource(record,i,&source,&kind);
+  if(result<=0)return result==0;
+  if(!(kind&1))continue;
+  xide_path_key* key=xidePathNativeKey(source);if(!key)return 0;size_t lo=0,hi=count;
   while(lo<hi){size_t mid=lo+(hi-lo)/2;if(xidePathNativeKeyCompare(roots[mid].key,key)<0)lo=mid+1;else hi=mid;}
   if(lo<count && !xidePathNativeKeyCompare(roots[lo].key,key) && (!same(roots[lo].path,primary) || !xidePathNativeKeyCompare(record->key,key)))roots[lo].covered=1;
   free(key);
- }return 1;
+ }
 }
 
 /* Query-local pins of already checked,currently validated compilation owners.
@@ -396,7 +440,8 @@ static xtaskoutcome execute(xcancel* cancel,void* data,xtaskvalue* value)
  if(jobs[0].fresh)++out->stats.roots;
  if(!fixed && ownsSource(jobs[0].record,in->path)!=1){fail(out,"Selected compilation no longer owns the requested source.");goto done;}
  if(in->callMode==CALL_PREPARE){
-  if(prepareCallItem(in,out,jobs[0].record,key) && prepareGuard(out,jobs[0].record->guard))
+  int prepared=in->typeHierarchy ? prepareTypeItem(in,out,jobs) : prepareCallItem(in,out,jobs[0].record,key);
+  if(prepared && prepareGuard(out,jobs[0].record->guard))
    cacheRecord(in->store,jobs[0].record);
   goto done;
  }
@@ -415,7 +460,7 @@ static xtaskoutcome execute(xcancel* cancel,void* data,xtaskvalue* value)
    reference_record* record=jobs[slot].record;
    size_t charged=xideLanguageInputGuardReportBytes(record->guard);if(charged==SIZE_MAX || !charge(&proofBytes,charged,PROOF_BYTES))goto failed;
    xide_language_input_guard* guard=xideLanguageInputGuardRetain(record->guard);if(!xrtArrayPush(&guards,&guard)){xideLanguageInputGuardRelease(guard);goto failed;}
-   if(in->calls){if(!appendCallRows(in,record,key,cancel,out))goto done;}
+   if(in->calls){if(!(in->typeHierarchy ? appendTypeRows(in,record,cancel,out) : appendCallRows(in,record,key,cancel,out)))goto done;}
    else if(in->familyMode){if(!appendGraph(out,record->graph))goto done;}
    else if(!appendRows(in,&rows,record,key,in->include,&rowBytes,&known,&proofs,&proofBytes,out))goto done;
    if(!coverSources(all,roots.Count,record,scope->entry))goto failed;
@@ -507,7 +552,7 @@ static xide_reference_query* submitReference(xide_project_references* store,xls_
  reference_input* in=xrtCalloc(1,sizeof(*in));xide_reference_query* q=xrtCalloc(1,sizeof(*q));if(!in || !q){xrtFree(in);xrtFree(q);return NULL;}in->store=store;in->scope=xlsContextRetain(context);in->trigger=trigger ? xrtStrDup(trigger) : NULL;in->path=xrtStrDup(path);in->line=line;in->character=character;in->include=include;in->referencesAt=workspace==7;in->emitProof=proof;in->proof=in->referencesAt?1:proof;in->familyMode=workspace==7?0:workspace>=3 ? 2 : workspace==2;in->requestId=requestId?xrtValueDeepClone(requestId):NULL;in->renameScope=xideRenameScopeRetain(renameScope);in->renameTarget=xideRenameTargetRetain(renameTarget);if(newName)in->renameName=xrtStrDupN(newName->Data,newName->Size);int okay=(closed || in->trigger) && in->path && (!newName || in->renameName) && (!requestId||in->requestId);
  for(size_t i=0;okay && i<count;++i){in->docs[i]=docs[i];in->docs[i].key=docs[i].key ? xrtStrDup(docs[i].key) : NULL;in->docs[i].path=docs[i].path ? xrtStrDup(docs[i].path) : NULL;in->docs[i].text=xlsTextRetain(docs[i].text);++in->count;okay=in->docs[i].key && in->docs[i].path && in->docs[i].text;}
  if(call){
-  in->callMode=call->operation;in->queryKey=xideSemanticReferenceKeyRetain(call->key);
+  in->callMode=call->operation;in->typeHierarchy=call->typeHierarchy;in->queryKey=xideSemanticReferenceKeyRetain(call->key);
   if(call->path){in->callPath=xrtStrDup(call->path);in->callIdentity=*call->identity;okay=okay && in->callPath;}
  }
  in->renameAt=workspace==6 ? 2 : workspace==5;
@@ -603,16 +648,32 @@ xide_reference_query* xideProjectCallsPrepareFramed(xide_project_references* sto
  return submitCallRequest(store,catalog,selected,docs,count,trigger,path,line,character,
   (call_request){.operation=CALL_PREPARE},requestId);
 }
-xide_reference_query* xideProjectCallsExpandFramed(xide_project_references* store,xide_analysis_catalog* catalog,
+static xide_reference_query* submitHierarchyExpansion(xide_project_references* store,xide_analysis_catalog* catalog,
  xls_context* selected,const xls_analysis_document* docs,size_t count,const char* trigger,
- const char* origin,const char* path,const xide_call_identity* identity,int incoming,const xvalue* requestId)
+ const char* origin,const char* path,const xide_hierarchy_identity* identity,int incoming,int types,const xvalue* requestId)
 {
  if(!xideLspRequestIdValid(requestId) || !path || !xrtPathIsAbs(path) || !xidePathHasExtension(path,".xl") ||
     !identity || identity->end<=identity->start || identity->end>INT_MAX ||
     (identity->utf16Prefix!=0 && identity->utf16Prefix!=1) || (incoming!=0 && incoming!=1))return NULL;
  return submitCallRequest(store,catalog,selected,docs,count,trigger,origin,0,0,
-  (call_request){.operation=incoming?CALL_INCOMING:CALL_OUTGOING,.path=path,.identity=identity},requestId);
+  (call_request){.operation=incoming?CALL_INCOMING:CALL_OUTGOING,.path=path,.identity=identity,.typeHierarchy=types},requestId);
 }
+xide_reference_query* xideProjectCallsExpandFramed(xide_project_references* store,xide_analysis_catalog* catalog,
+ xls_context* selected,const xls_analysis_document* docs,size_t count,const char* trigger,
+ const char* origin,const char* path,const xide_call_identity* identity,int incoming,const xvalue* requestId)
+{return submitHierarchyExpansion(store,catalog,selected,docs,count,trigger,origin,path,identity,incoming,0,requestId);}
+xide_reference_query* xideProjectTypesPrepareFramed(xide_project_references* store,xide_analysis_catalog* catalog,
+ xls_context* selected,const xls_analysis_document* docs,size_t count,const char* trigger,
+ const char* path,int line,int character,const xvalue* requestId)
+{
+ if(!xideLspRequestIdValid(requestId))return NULL;
+ return submitCallRequest(store,catalog,selected,docs,count,trigger,path,line,character,
+  (call_request){.operation=CALL_PREPARE,.typeHierarchy=1},requestId);
+}
+xide_reference_query* xideProjectTypesExpandFramed(xide_project_references* store,xide_analysis_catalog* catalog,
+ xls_context* selected,const xls_analysis_document* docs,size_t count,const char* trigger,
+ const char* origin,const char* path,const xide_type_identity* identity,int subtypes,const xvalue* requestId)
+{return submitHierarchyExpansion(store,catalog,selected,docs,count,trigger,origin,path,identity,subtypes,1,requestId);}
 xide_reference_key* xideProjectCallsRetainKey(xide_reference_query* query)
 {
  if(xideProjectReferencesResult(query,NULL,NULL,NULL,0)!=XIDE_REFERENCES_READY)return NULL;

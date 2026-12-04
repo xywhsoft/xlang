@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "passed",
+  "scope": "native workspace type hierarchy and paired IDE regression",
+  "sources": {
+    "ide/src/server/automatic_workspace.inc": "585aecdef5c215e1481c36d6874921ac4336299a7970831fe4e198d6d7035e21",
+    "ide/src/server/call_hierarchy.inc": "5d89f18ed217db46cd21bcd7a5dcd0f877348650aa01e2a02fb9f6b4b1675e3b",
+    "ide/src/server/xlang_ls.c": "b940e91bbc8b54fe3aae4e620f40a513f5c63c15790670dd49ff6bf888e1d691",
+    "ide/src/services/language_check.c": "48434dca3640309ce047430d4bd2e2c3fce20d95847b28ea13140970b66e7dda",
+    "ide/src/services/language_check.h": "1ed725166ef56ce702ebd44cc333ab9bd988889fda1d8a1bb1548022d8564005",
+    "ide/src/services/language_check_internal.h": "ab6faaf058807355454deb73f1bb82fd918e25467bc647432daf45779617e00e",
+    "ide/src/services/language_snapshot.c": "323eb28918c6ddba7ca9a1481703bdbada0bf3938ced91f7f17c90b4e77ac404",
+    "ide/src/services/project_call_rows.inc": "0d8f62db7be6111997b0a93b01fd57757d742bf8088bd3b61da99507ec47342b",
+    "ide/src/services/project_references.c": "66962d9d1d33788c6dbd7e712ea0ac8e9557009187dcbeeada8fe5e797c2c986",
+    "ide/src/services/project_references.h": "f7e68e8a57fd6edf5205d4fba26ed75b712ca9261d73522abd1798efd4d623b8",
+    "ide/src/services/semantic_call_graph.h": "0f21de263fd0991bc97c744219fb02870ac43de2d0b37eea60cd27d252685b18",
+    "ide/src/services/semantic_type_graph.h": "0ab3fd751a7bbdced9198487d4ac62d2baffdaf0f92b3189dc0dc2969bb6f212",
+    "ide/src/services/semantic_type_graph.inc": "74a0ed81518a4b8b95656ba9b04c75e8860b94a99a7541be17e8d0a43403d0a3",
+    "ide/src/services/semantic_hierarchy.h": "72d5a06bdfbe177be463284c57c6cf73db0d15250cc45feaf6d319c952cf0ef1",
+    "ide/tools/check_lsp_type_hierarchy.py": "9ac0bfc441ce7609fe334909b21f7ee375e7e7194628ba2dc65a32b17509f691"
+  },
+  "platforms": {
+    "win_x64": {
+      "candidateSha256": "f3dac9285bf85c116e8380be1f51d4913b658489f0da8e2badb63747cfbb3821",
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0265-hierarchy-service-windows/build-result.json",
+        "sha256": "88790950ddf7974ff6c31ca56154cd6e956ee19929e36eef24fd88cc0c1f3594",
+        "bytes": 200427
+      },
+      "rebuiltUnits": [
+        "rename_candidate.o",
+        "language_check.o",
+        "language_snapshot.o",
+        "diagnostic_store.o",
+        "semantic_definition.o",
+        "project_references.o",
+        "workspace_symbols.o",
+        "xlang_ls.o"
+      ],
+      "targeted": {
+        "path": "F:/CodexTestData/xlang-lsp-0266-hierarchy-service-windows-final/result.json",
+        "sha256": "cab7fab453addbdd6fc85a0e6f013abaedc71716d07bbc78f85a8e6cdcfecbda",
+        "bytes": 54732
+      },
+      "typeHierarchy": {
+        "path": "F:/CodexTestData/xlang-lsp-0266-hierarchy-service-windows-final/type_hierarchy/result.json",
+        "sha256": "71d95e3eead3a4d43591703162f34c5c09e83c62c477002776c52dfa8dd90dcc",
+        "bytes": 958
+      },
+      "typeHierarchyCases": 13,
+      "native": {
+        "path": "F:/CodexTestData/xlang-lsp-0268-native-type-hierarchy-windows/result.json",
+        "sha256": "bff208268d7e94ea7e0bfbc186a6b01f99a7db2a634b57ffe27c60143c6d20ca",
+        "bytes": 14953
+      },
+      "nativeAssertions": 94,
+      "fanout": {
+        "path": "F:/CodexTestData/xlang-lsp-0268-hierarchy-fanout-windows/result.json",
+        "sha256": "bf022d8c2c66bdad8ff16154d0b0b2d64c5f0e2bc66e8eee3a27bbc30f309e8e",
+        "bytes": 6129
+      },
+      "subtypes": 768,
+      "warmExpansions": 12,
+      "editedProvidersRebuilt": 1,
+      "gui": {
+        "path": "F:/CodexTestData/xlang-lsp-0265-hierarchy-service-windows/paired-current-release/gui/result.json",
+        "sha256": "47e7d1582b8d27908e5ebb7993807225594f8003b1eb00e966f7af6e968f92bb",
+        "bytes": 294329
+      },
+      "guiChecks": 17,
+      "protocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0265-hierarchy-service-windows/paired-current-release/protocol/result.json",
+        "sha256": "fcefe2146616c6beed560b068e051d222041bb789450993f6f7177e7ed02cf5f",
+        "bytes": 90822
+      },
+      "protocolGroups": 52,
+      "paired": {
+        "path": "F:/CodexTestData/xlang-lsp-0265-hierarchy-service-windows/paired-current-release/receipt.json",
+        "sha256": "ebf85b1e1a99e55ddaca7225c8bac2535c4f1499acc43a9bf847ac1b916cecae",
+        "bytes": 300197
+      }
+    },
+    "linux_x64": {
+      "candidateSha256": "7927f200eae2966ad4c699d5d8eec301f6a6c292293f973255e46128d27e7bbc",
+      "build": {
+        "path": "/var/tmp/xlang-lsp-0265-hierarchy-service-linux/build-result.json",
+        "sha256": "288f8740a830830092c010614e1682f9a21a48cde8d1bf64bdb75f8b901c374a",
+        "bytes": 168026
+      },
+      "rebuiltUnits": [
+        "rename_candidate.o",
+        "language_check.o",
+        "language_snapshot.o",
+        "diagnostic_store.o",
+        "semantic_definition.o",
+        "project_references.o",
+        "workspace_symbols.o",
+        "xlang_ls.o"
+      ],
+      "targeted": {
+        "path": "/var/tmp/xlang-lsp-0266-hierarchy-service-linux-final/result.json",
+        "sha256": "118779111bbf1801ec3293a1055644fbcf77729223935e865e2d7c1ed42d1718",
+        "bytes": 53649
+      },
+      "typeHierarchy": {
+        "path": "/var/tmp/xlang-lsp-0266-hierarchy-service-linux-final/type_hierarchy/result.json",
+        "sha256": "62a834fa33c00e3d7d8447a32c86e28ccc90298da70763aff833976bbfb6566c",
+        "bytes": 939
+      },
+      "typeHierarchyCases": 13,
+      "native": {
+        "path": "/var/tmp/xlang-lsp-0268-native-type-hierarchy-linux/result.json",
+        "sha256": "476c4b9c4537487d15b1f8f10c9e871bfe71b7241455cec7fc3d64e2dd4ab46b",
+        "bytes": 12150
+      },
+      "nativeAssertions": 94,
+      "fanout": {
+        "path": "/var/tmp/xlang-lsp-0268-hierarchy-fanout-linux/result.json",
+        "sha256": "902451135a71f8b2aa5fb87bdac77877651c46dfd7473d03661023d9d9889372",
+        "bytes": 5679
+      },
+      "subtypes": 768,
+      "warmExpansions": 12,
+      "editedProvidersRebuilt": 1,
+      "protocol": {
+        "path": "/var/tmp/xlang-lsp-0265-hierarchy-service-linux/full-protocol/result.json",
+        "sha256": "3d2331f862b751f265607975c9cfc9d17a163aa8ce6c460e52b31319673f04f4",
+        "bytes": 79899
+      },
+      "protocolGroups": 52
+    }
+  },
+  "scripts": [
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0265-hierarchy-service-build.py",
+      "sha256": "6c74d97de3ebb30a5ab8dc92fa440a611f7418e3569e62911cd02283dc88cc2d",
+      "bytes": 6111
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0266-hierarchy-service-regression-final.py",
+      "sha256": "969f4d4fead8dda555437192ad3fd9afb271d1f6fb5e6d98a305280222f8e1db",
+      "bytes": 2498
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0267-pair-hierarchy-service.py",
+      "sha256": "ccab523c2ab2cd989a1b614a08d91045675ceecd570646301578cfb30e6060a8",
+      "bytes": 4663
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0267-linux-hierarchy-full.py",
+      "sha256": "70bea350ca90700ff2719199155f8c1ae46372dee20c4abc23e865e6c7d1992e",
+      "bytes": 2576
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0268-hierarchy-fanout.py",
+      "sha256": "02de10d217de8468f461e4e309843d5c8650dccdfe656e8d9f15e2930bdd1b5e",
+      "bytes": 4506
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0268-native-type-hierarchy-regression.py",
+      "sha256": "0723f4a1ef3dfe6e032015adab001d10b8664cc3e93682ef160517f8a3650ae8",
+      "bytes": 2365
+    }
+  ]
+}

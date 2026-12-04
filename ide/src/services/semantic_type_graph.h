@@ -1,22 +1,18 @@
 #ifndef XIDE_SEMANTIC_TYPE_GRAPH_H
 #define XIDE_SEMANTIC_TYPE_GRAPH_H
+#include "services/semantic_hierarchy.h"
 #include "services/semantic_reference_shard.h"
 #ifdef XLS_COMPILER_XRT
 
 typedef struct xide_type_graph xide_type_graph;
-typedef struct xide_type_range {xide_lsp_position start,end;} xide_type_range;
-typedef struct xide_type_identity {
- unsigned char sha256[32];
- uint32_t start,end;
- int utf16Prefix;
-} xide_type_identity;
-typedef struct xide_type_item {
+typedef xide_hierarchy_range xide_type_range;
+typedef xide_hierarchy_identity xide_type_identity;
+typedef xide_hierarchy_item xide_type_item;
+typedef struct xide_type_source {
  const char* path;
- xstrview name;
- int kind;
- xide_type_range range,selection;
- xide_type_identity identity;
-} xide_type_item;
+ unsigned char sha256[32];
+ int kind,utf16Prefix;
+} xide_type_source;
 typedef struct xide_type_point {const char* path;int line,character;} xide_type_point;
 typedef struct xide_type_graph_info {size_t items,relations,bytes;} xide_type_graph_info;
 typedef struct xide_type_view {
@@ -47,6 +43,8 @@ xide_type_graph* xideSemanticTypeGraphCreate(xls_projection_store*,xls_semantic_
 xide_type_graph* xideSemanticTypeGraphRetain(xide_type_graph*);
 void xideSemanticTypeGraphRelease(xide_type_graph*);
 int xideSemanticTypeGraphInfo(const xide_type_graph*,xide_type_graph_info*);
+/* Iterate in checked source order. Returned metadata borrows the graph. */
+const xide_type_source* xideSemanticTypeGraphSource(const xide_type_graph*,size_t);
 /* Items and views borrow the immutable graph. A matching source with no
  * declaration at the interval returns MATCH with SIZE_MAX. */
 enum xide_reference_match xideSemanticTypeGraphFind(const xide_type_graph*,const char*,

@@ -1077,7 +1077,22 @@ analysed:
    xide_semantic_source sources[512];
    for(size_t i=0;i<graph.count;++i) { int64 kind=0; xrtValueGetInt(get(graph.items[i].report,"kind"),&kind); sources[i]=(xide_semantic_source){graph.items[i].path,graph.items[i].original,(int)kind,graph.items[i].overlay>=0 && strlen(q->snapshots[graph.items[i].overlay].text)>=3 && !memcmp(q->snapshots[graph.items[i].overlay].text,"\xef\xbb\xbf",3) ? 1 : 0}; }
 #ifdef XLS_COMPILER_XRT
-   if(q->declarationMode){
+   if(q->typeGraphMode){
+    /* Validate closed-document coordinates while the original source exists.
+       Detached type records only retain source hashes and declaration text. */
+    xide_type_point point={q->referencePath,q->referenceLine,q->referenceCharacter};
+    for(size_t i=0;point.path && i<graph.count;++i){
+     if(!(sources[i].kind&1) || !xidePathLexicalEqual(sources[i].path,point.path))continue;
+     int column=point.character-(point.line ? 0 : sources[i].utf16Prefix),offset;
+     q->typePositionValid=column>=0 && xideLspPositionToOffset(sources[i].text,point.line,column,&offset);
+     break;
+    }
+    q->typeItem=SIZE_MAX;
+    q->typeGraph=xideSemanticTypeGraphCreate(xlsWorkerProjectionStore(q->semanticActor),nativeCheck,sources,graph.count,
+      q->typePositionValid ? &point : NULL,q->typePositionValid ? &q->typeItem : NULL,
+      XIDE_REFERENCE_BYTES,symbolsCancelled,q,e);
+    if(!q->typeGraph)goto done;
+   }else if(q->declarationMode){
     if(!nativeCheck || !captureDeclarations(q,nativeCheck,sources,graph.count,e))goto done;
    }else{
    if(nativeCheck && !q->referenceMode && xideCheckNavigationEvent(q) && xlsWorkerProjectionStore(q->semanticActor)) {

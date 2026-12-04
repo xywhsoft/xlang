@@ -100,6 +100,7 @@ xide_language_check* xideLanguageCheckStartPooledSnapshot(xls_context* context,i
 int xideLanguageCheckMatchesContext(const xide_language_check* check,const xls_context* context);
 #include "services/semantic_reference_shard.h"
 #include "services/semantic_call_graph.h"
+#include "services/semantic_type_graph.h"
 #include "services/semantic_rename.h"
 /* Dedicated project-query capture,never completion or ordinary diagnostics.
  * A NULL keyPath captures only a shard. trigger remains an open document even
@@ -130,6 +131,12 @@ xide_language_check* xideLanguageCheckStartCallCapture(xls_context*,xide_toolcha
  const char* compiler,xls_worker*,const xls_analysis_document*,size_t,const char* trigger,
  const char* keyPath,int line,int character,const xide_language_analysis_options*,xide_model_error*);
 int xideLanguageCheckCaptureCallGraph(xide_language_check*,xide_call_graph**);
+/* Type projection uses the original checked source vector and input guard.
+ * With a cursor, validity distinguishes an invalid position from no type. */
+xide_language_check* xideLanguageCheckStartTypeCapture(xls_context*,xide_toolchains*,
+ const char* compiler,xls_worker*,const xls_analysis_document*,size_t,const char* trigger,
+ const char* path,int line,int character,const xide_language_analysis_options*,xide_model_error*);
+int xideLanguageCheckCaptureTypeGraph(xide_language_check*,xide_type_graph**,size_t* item,int* positionValid);
 /* Explicit rename selection on the SAME checked provider/source bank as the
  * family graph. No spelling lookup, second check or diagnostic/typing work.
  * Missing/unsupported cursor is a failed capture, never a partial candidate.

@@ -1,16 +1,11 @@
 #include "services/semantic_type_graph.h"
 
-typedef struct type_graph_source {
- const char* path;
- unsigned char sha256[32];
- int prefix;
-} type_graph_source;
 typedef struct type_graph_item {span range,selection;xstrview name;int kind;} type_graph_item;
 typedef struct type_graph_edge {uint32_t derived,base;unsigned relation;} type_graph_edge;
 struct xide_type_graph {
  xatomic32 refs;
  size_t bytes,sources,items,relations;
- type_graph_source* source;
+ xide_type_source* source;
  type_graph_item* item;
  type_graph_edge *parents,*children;
  char* strings;
@@ -153,7 +148,7 @@ xide_type_graph* xideSemanticTypeGraphCreate(xls_projection_store* cache,xls_sem
   ++items;
  }
  if(items>limit/sizeof(type_graph_item) ||
-    !referenceCharge(&bytes,count*sizeof(type_graph_source),limit) ||
+    !referenceCharge(&bytes,count*sizeof(xide_type_source),limit) ||
     !referenceCharge(&bytes,items*sizeof(type_graph_item),limit) ||
     !referenceCharge(&bytes,2u*edgeSlots*sizeof(type_graph_edge),limit) ||
     !referenceCharge(&bytes,strings,limit))goto failed;
@@ -173,7 +168,8 @@ xide_type_graph* xideSemanticTypeGraphCreate(xls_projection_store* cache,xls_sem
   if(callGraphStopped(cancelled,user,i) || !xlsSemanticCheckSource(check,i,&source))goto failed;
   size_t length=strlen(sources[i].path)+1;
   memcpy(label,sources[i].path,length);
-  graph->source[i].path=label;graph->source[i].prefix=sources[i].utf16Prefix;
+  graph->source[i].path=label;
+  graph->source[i].kind=sources[i].kind;graph->source[i].utf16Prefix=sources[i].utf16Prefix;
   memcpy(graph->source[i].sha256,source.textSha256,sizeof(source.textSha256));
   label+=length;
  }
@@ -229,6 +225,9 @@ int xideSemanticTypeGraphInfo(const xide_type_graph* graph,xide_type_graph_info*
  return 1;
 }
 
+const xide_type_source* xideSemanticTypeGraphSource(const xide_type_graph* graph,size_t index)
+{return graph && index<graph->sources ? graph->source+index : NULL;}
+
 enum xide_reference_match xideSemanticTypeGraphFind(const xide_type_graph* graph,const char* path,
  const xide_type_identity* identity,size_t* out)
 {
@@ -241,8 +240,8 @@ enum xide_reference_match xideSemanticTypeGraphFind(const xide_type_graph* graph
   for(index=0;index<graph->sources;++index)if(xidePathLexicalEqual(graph->source[index].path,path))break;
  }
  if(index==graph->sources)return XIDE_REFERENCE_MATCH;
- const type_graph_source* source=graph->source+index;
- if(source->prefix!=identity->utf16Prefix || memcmp(source->sha256,identity->sha256,sizeof(source->sha256)))
+ const xide_type_source* source=graph->source+index;
+ if(source->utf16Prefix!=identity->utf16Prefix || memcmp(source->sha256,identity->sha256,sizeof(source->sha256)))
   return XIDE_REFERENCE_SOURCE_CHANGED;
  span selection={.source=(int)index+1,.startOffset=(int)identity->start,.endOffset=(int)identity->end};
  *out=typeGraphFindSpan(graph,&selection);
@@ -259,10 +258,10 @@ int xideSemanticTypeGraphItem(const xide_type_graph* graph,size_t index,xide_typ
  if(out)*out=(xide_type_item){0};
  if(!graph || !out || index>=graph->items)return 0;
  const type_graph_item* item=graph->item+index;
- const type_graph_source* source=graph->source+item->selection.source-1;
+ const xide_type_source* source=graph->source+item->selection.source-1;
  *out=(xide_type_item){.path=source->path,.name=item->name,.kind=item->kind,
   .range=typeGraphRange(&item->range),.selection=typeGraphRange(&item->selection),
-  .identity={.start=(uint32_t)item->selection.startOffset,.end=(uint32_t)item->selection.endOffset,.utf16Prefix=source->prefix}};
+  .identity={.start=(uint32_t)item->selection.startOffset,.end=(uint32_t)item->selection.endOffset,.utf16Prefix=source->utf16Prefix}};
  memcpy(out->identity.sha256,source->sha256,sizeof(source->sha256));
  return 1;
 }

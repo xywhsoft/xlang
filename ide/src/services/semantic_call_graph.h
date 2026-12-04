@@ -1,22 +1,13 @@
 #ifndef XIDE_SEMANTIC_CALL_GRAPH_H
 #define XIDE_SEMANTIC_CALL_GRAPH_H
+#include "services/semantic_hierarchy.h"
 #include "services/semantic_reference_shard.h"
 #ifdef XLS_COMPILER_XRT
 
 typedef struct xide_call_graph xide_call_graph;
-typedef struct xide_call_range { xide_lsp_position start,end; } xide_call_range;
-typedef struct xide_call_identity {
- unsigned char sha256[32];
- uint32_t start,end;
- int utf16Prefix;
-} xide_call_identity;
-typedef struct xide_call_item {
- const char* path;
- xstrview name;
- int kind;
- xide_call_range range,selection;
- xide_call_identity identity;
-} xide_call_item;
+typedef xide_hierarchy_range xide_call_range;
+typedef xide_hierarchy_identity xide_call_identity;
+typedef xide_hierarchy_item xide_call_item;
 typedef struct xide_call_site {size_t from,to;xide_call_range range;} xide_call_site;
 typedef struct xide_call_view {
  const xide_call_graph* graph;

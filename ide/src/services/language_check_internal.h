@@ -56,6 +56,7 @@ struct xide_language_check {
  struct xide_reference_shard* referenceShard;struct xide_reference_key* referenceKey;
  struct xide_reference_graph* referenceGraph;
  int callGraphMode;xide_call_graph* callGraph;
+ int typeGraphMode,typePositionValid;xide_type_graph* typeGraph;size_t typeItem;
  int renameMode;struct xide_rename_target* renameTarget;
  xls_projection* navigationProjection;xide_navigation_work navigationWork;
  xide_navigation_snapshot* deferredNavigation;

@@ -43,6 +43,7 @@ static int discoveryContextMethod(const char* method)
 {
  static const char* const names[]={"workspace/symbol","xlang/workspaceSymbolNavigation","textDocument/references","textDocument/prepareRename","textDocument/rename",XIDE_NATIVE_RENAME_METHOD,
   "textDocument/prepareCallHierarchy","callHierarchy/incomingCalls","callHierarchy/outgoingCalls",
+  "textDocument/prepareTypeHierarchy","typeHierarchy/subtypes","typeHierarchy/supertypes",
   "textDocument/definition","textDocument/typeDefinition","textDocument/implementation","textDocument/hover","textDocument/documentSymbol","textDocument/documentHighlight","textDocument/completion","textDocument/signatureHelp",
   "textDocument/semanticTokens/full","textDocument/semanticTokens/range","textDocument/semanticTokens/full/delta","textDocument/inlayHint",
   "textDocument/diagnostic","workspace/diagnostic","xlang/check","xlang/checkSaved"};

@@ -87,6 +87,32 @@ static int appendCallRows(reference_input* in,const reference_record* record,con
  return 1;
 }
 
+static int appendTypeRows(reference_input* in,const reference_record* record,xcancel* cancel,reference_output* out)
+{
+ size_t item;
+ enum xide_reference_match match=xideSemanticTypeGraphFind(record->types,in->callPath,&in->callIdentity,&item);
+ if(match!=XIDE_REFERENCE_MATCH){
+  if(match==XIDE_REFERENCE_SOURCE_CHANGED)out->code=-32801;
+  return fail(out,"Type hierarchy declaration source changed or its identity is invalid.");
+ }
+ if(item==SIZE_MAX)return 1;
+ call_collection* items=in->calls;
+ items->found=1;
+ xide_type_view view;
+ if(!xideSemanticTypeGraphNeighbors(record->types,item,in->callMode==CALL_INCOMING,&view))
+  return fail(out,"Cannot read checked type adjacency.");
+ for(size_t i=0;i<view.count;++i){
+  if(stopped(cancel))return 0;
+  size_t peer;unsigned relation;xide_type_item type;
+  if(!xideSemanticTypeGraphNeighborAt(&view,i,&peer,&relation) || !xideSemanticTypeGraphItem(record->types,peer,&type))
+   return fail(out,"Invalid checked type hierarchy item.");
+  call_row row={.endpoint=addCallEndpoint(items,&type)};
+  if(!row.endpoint || items->rows.Count>=RESULT_BYTES/sizeof(row) || !xrtArrayPush(&items->rows,&row) ||
+     !callStorageFits(items))return fail(out,"Type hierarchy result storage exceeded.");
+ }
+ return 1;
+}
+
 static int callPositionOrder(xide_lsp_position a,xide_lsp_position b)
 {
  if(a.line!=b.line)return (a.line>b.line)-(a.line<b.line);
@@ -128,26 +154,26 @@ static xvalue* callUri(const char* path)
  return value;
 }
 
-static xvalue* callWireData(const xide_call_identity* identity,xvalue* origin)
+static xvalue* callWireData(const xide_hierarchy_identity* identity,xvalue* origin,enum xide_hierarchy_kind schema)
 {
  char hex[65];
  size_t size=0;
  if(!xrtHexEncode(identity->sha256,sizeof(identity->sha256),hex,sizeof(hex),&size,0) || size!=64)return NULL;
  xvalue* data=xrtValueObject();
- if(data && put(data,"schema",xrtValueInt(1)) && put(data,"origin",xrtValueRetain(origin)) &&
+ if(data && put(data,"schema",xrtValueInt(schema)) && put(data,"origin",xrtValueRetain(origin)) &&
     put(data,"sha256",xrtValueString((xstrview){hex,size})) && put(data,"start",xrtValueInt(identity->start)) &&
     put(data,"end",xrtValueInt(identity->end)) && put(data,"prefix",xrtValueInt(identity->utf16Prefix)))return data;
  xrtValueRelease(data);
  return NULL;
 }
 
-static xvalue* callWireItem(const xide_call_item* item,xvalue* origin)
+static xvalue* callWireItem(const xide_hierarchy_item* item,xvalue* origin,enum xide_hierarchy_kind schema)
 {
  xvalue* value=xrtValueObject();
  int okay=value && put(value,"name",xrtValueString(item->name)) &&
           put(value,"kind",xrtValueInt(item->kind)) && put(value,"uri",callUri(item->path)) &&
           put(value,"range",callWireRange(item->range)) && put(value,"selectionRange",callWireRange(item->selection)) &&
-          (!origin || put(value,"data",callWireData(&item->identity,origin)));
+          (!origin || put(value,"data",callWireData(&item->identity,origin,schema)));
  if(okay)return value;
  xrtValueRelease(value);
  return NULL;
@@ -164,12 +190,35 @@ static int prepareCallItem(reference_input* in,reference_output* out,reference_r
   xide_call_item callable;
   if(!xideSemanticCallGraphItem(record->calls,item,&callable))return fail(out,"Invalid checked call hierarchy item.");
   xvalue* origin=in->requestId ? callUri(in->path) : NULL;
-  xvalue* value=!in->requestId || origin ? callWireItem(&callable,origin) : NULL;
+  xvalue* value=!in->requestId || origin ? callWireItem(&callable,origin,XIDE_HIERARCHY_CALL) : NULL;
   xrtValueRelease(origin);
   if(!value || !xrtValueArrayAppendNew(out->locations,value))return fail(out,"Cannot encode checked call hierarchy item.");
   if(!in->requestId)out->callKey=xideSemanticReferenceKeyRetain(key);
  }
  return 1;
+}
+
+static int prepareTypeItem(reference_input* in,reference_output* out,const reference_job* job)
+{
+ if(!job->typePositionValid){
+  out->code=-32602;
+  return fail(out,"Type hierarchy cursor is not a valid UTF16 position in the checked source.");
+ }
+ if(job->typeItem==SIZE_MAX){
+  out->locations=xrtValueNull();
+  return out->locations ? 1 : fail(out,"Cannot encode empty type hierarchy preparation.");
+ }
+ xide_type_item type;
+ if(!xideSemanticTypeGraphItem(job->record->types,job->typeItem,&type))
+  return fail(out,"Invalid checked type hierarchy item.");
+ xvalue* origin=callUri(in->path);
+ xvalue* item=origin ? callWireItem(&type,origin,XIDE_HIERARCHY_TYPE) : NULL;
+ xrtValueRelease(origin);
+ out->locations=xrtValueArray();
+ if(item && out->locations){
+  if(xrtValueArrayAppendNew(out->locations,item))return 1;
+ }else xrtValueRelease(item);
+ return fail(out,"Cannot encode type hierarchy preparation.");
 }
 
 static int callItemsAgree(const xide_call_item* a,const xide_call_item* b)
@@ -215,7 +264,7 @@ static int callWriteRange(xjsonwriter* writer,xide_call_range range)
         callWritePosition(writer,"end",range.end) && xrtJsonWriterEnd(writer);
 }
 
-static int callWriteItem(xjsonwriter* writer,const xide_call_item* item,xstrview uri,xstrview origin)
+static int callWriteItem(xjsonwriter* writer,const xide_hierarchy_item* item,xstrview uri,xstrview origin,enum xide_hierarchy_kind schema)
 {
  const xide_call_identity* identity=&item->identity;
  char hex[65];
@@ -227,7 +276,7 @@ static int callWriteItem(xjsonwriter* writer,const xide_call_item* item,xstrview
         xrtJsonWriterName(writer,sv("range")) && callWriteRange(writer,item->range) &&
         xrtJsonWriterName(writer,sv("selectionRange")) && callWriteRange(writer,item->selection) &&
         xrtJsonWriterName(writer,sv("data")) && xrtJsonWriterObject(writer) &&
-        callWriteInt(writer,"schema",1) && callWriteString(writer,"origin",origin) &&
+        callWriteInt(writer,"schema",schema) && callWriteString(writer,"origin",origin) &&
         callWriteString(writer,"sha256",(xstrview){hex,size}) &&
         callWriteInt(writer,"start",identity->start) && callWriteInt(writer,"end",identity->end) &&
         callWriteInt(writer,"prefix",identity->utf16Prefix) &&
@@ -265,14 +314,17 @@ static int callFrame(reference_input* in,const call_row* rows,size_t count,xcanc
    uri=xideLspPathToUri(item->path,NULL);
    lastPath=item->path;
   }
-  okay=uri && xrtJsonWriterObject(writer) && xrtJsonWriterName(writer,sv(direction)) &&
-       callWriteItem(writer,item,sv(uri),sv(origin)) &&
-       xrtJsonWriterName(writer,sv("fromRanges")) && xrtJsonWriterArray(writer);
-  for(size_t i=first;okay && i<end;++i){
-   if(stopped(cancel)){okay=0;break;}
-   if(i==first || callRangeOrder(rows[i-1].site,rows[i].site))okay=callWriteRange(writer,rows[i].site);
+  if(in->typeHierarchy)okay=uri && callWriteItem(writer,item,sv(uri),sv(origin),XIDE_HIERARCHY_TYPE);
+  else{
+   okay=uri && xrtJsonWriterObject(writer) && xrtJsonWriterName(writer,sv(direction)) &&
+        callWriteItem(writer,item,sv(uri),sv(origin),XIDE_HIERARCHY_CALL) &&
+        xrtJsonWriterName(writer,sv("fromRanges")) && xrtJsonWriterArray(writer);
+   for(size_t i=first;okay && i<end;++i){
+    if(stopped(cancel)){okay=0;break;}
+    if(i==first || callRangeOrder(rows[i-1].site,rows[i].site))okay=callWriteRange(writer,rows[i].site);
+   }
+   okay=okay && xrtJsonWriterEnd(writer) && xrtJsonWriterEnd(writer);
   }
-  okay=okay && xrtJsonWriterEnd(writer) && xrtJsonWriterEnd(writer);
   ++groups;
   first=end;
  }
@@ -297,7 +349,7 @@ static int callFrame(reference_input* in,const call_row* rows,size_t count,xcanc
 
 static int callResults(reference_input* in,call_collection* calls,xcancel* cancel,reference_output* out)
 {
- if(!calls->found){out->code=-32801;return fail(out,"Call hierarchy item is no longer present in the workspace.");}
+ if(!calls->found){out->code=-32801;return fail(out,"Hierarchy item is no longer present in the workspace.");}
  if(!xrtArraySort(&calls->rows,callRowOrder))return fail(out,"Cannot sort bounded call hierarchy results.");
  const call_row* rows=(const call_row*)calls->rows.Data;
  if(in->requestId)return callFrame(in,rows,calls->rows.Count,cancel,out);
@@ -310,7 +362,7 @@ static int callResults(reference_input* in,call_collection* calls,xcancel* cance
   if(!end)return fail(out,"Cannot merge compatible, complete call hierarchy results.");
   const call_endpoint* peer=rows[i].endpoint;
   xvalue *entry=xrtValueObject(),*ranges=xrtValueArray();
-  int okay=entry && ranges && put(entry,incoming?"from":"to",callWireItem(&peer->item,NULL));
+  int okay=entry && ranges && put(entry,incoming?"from":"to",callWireItem(&peer->item,NULL,XIDE_HIERARCHY_CALL));
   for(size_t j=i;okay && j<end;++j){
    if(stopped(cancel)){okay=0;break;}
    if(j!=i && !callRangeOrder(rows[j-1].site,rows[j].site))continue;
