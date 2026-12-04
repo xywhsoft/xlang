@@ -1,0 +1,666 @@
+{
+  "schema": 1,
+  "repository": "xrt",
+  "revision": "6e0bc21385900fb65de37a00012e2a8673c80d60",
+  "coreManifest": {
+    "path": "config/modules.json",
+    "sha256": "b2151fdd005aa2b69b37adb75b2d2676224c6a0912ba2b3bcb1a9db6238a415e"
+  },
+  "rootLicense": {
+    "path": "LICENSE",
+    "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+  },
+  "products": {
+    "xacme": {
+      "tree": "bfc1877203048528608baa4bc041377efad7bf78",
+      "manifestProduct": "xacme",
+      "manifest": {
+        "path": "extlibs/xacme/config/modules.json",
+        "sha256": "618645c508e688d4a86d1f7c7d460f12639e2a0ea44e31e638565a6417e4d474"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xacme.h",
+        "sha256": "5ad7c4cea698e2b4cff400104d91d4dd02f14a919853d18060afe72c4e1724f6"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xacme_decl.h",
+        "sha256": "3623c1cb4d9622eef75a12289092d0e20d1d978b8d0b39d7c5643b485657e171"
+      },
+      "licenses": [],
+      "dependencyManifests": [],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xcron": {
+      "tree": "95366062aa0a8c5c2826258318e0b9497d849b18",
+      "manifestProduct": "xcron",
+      "manifest": {
+        "path": "extlibs/xcron/config/modules.json",
+        "sha256": "29402d9e6317ded504a1ce9eaf80a70e069339ab95d082b88ceae0713ccde283"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xcron.h",
+        "sha256": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xcron_decl.h",
+        "sha256": "1e777db936a5954a2601ad5420ae3ef38581225fecbb0fb1fa228e6e180c9dce"
+      },
+      "licenses": [],
+      "dependencyManifests": [],
+      "optionalProductModules": [
+        "xcron_scheduler"
+      ],
+      "moduleStates": {
+        "xcron": "developing",
+        "xcron_scheduler": "developing"
+      }
+    },
+    "xhttp-client": {
+      "tree": "f7db99d98999b262f2eb05956a3ee4ffd0d3d3c6",
+      "manifestProduct": "xhttp_client",
+      "manifest": {
+        "path": "extlibs/xhttp-client/config/modules.json",
+        "sha256": "bbf0be632a9ccd26ad5abf1f9ecc5b66773eb071b3d8f1f603e4587d6d8516e5"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xhttp-client.h",
+        "sha256": "203d5bfd0ed6c3b4085df930b96712ff65a90b1656227957bf8a8fb11e3ed952"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xhttp-client_decl.h",
+        "sha256": "8f23b574563aca32c111e95d0ce009c5d0bef71ad9d92c8784b5e8d35dabd01c"
+      },
+      "licenses": [],
+      "dependencyManifests": [
+        "extlibs/xhttp/config/modules.json",
+        "extlibs/xhttp-policy/config/modules.json"
+      ],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xhttp-policy": {
+      "tree": "1da6e92e990f0021af766041fbe812344fe5bb61",
+      "manifestProduct": "xhttp_policy",
+      "manifest": {
+        "path": "extlibs/xhttp-policy/config/modules.json",
+        "sha256": "123230d8dbce8f43d928a9aad26d3969b5664281bc165be2bfed3909080370b6"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xhttp-policy.h",
+        "sha256": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xhttp-policy_decl.h",
+        "sha256": "707f23170dd1fe7857566a2d206b92162d65e403dc11c66bf718c782ae1897dc"
+      },
+      "licenses": [],
+      "dependencyManifests": [
+        "extlibs/xhttp/config/modules.json"
+      ],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xhttp-server": {
+      "tree": "ce477d69b62d005dbb45592292607f585402e3f0",
+      "manifestProduct": "xhttp_server",
+      "manifest": {
+        "path": "extlibs/xhttp-server/config/modules.json",
+        "sha256": "cffcb51b75be3847f39b81f9f0c1b6387be8339d5a6c9d3ff10aed4b2943c91e"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xhttp-server.h",
+        "sha256": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xhttp-server_decl.h",
+        "sha256": "4d784d7d7d5f1fa828e96e9cbcfc13e6b25e4ce24aef3c2184eaa68c612c22b7"
+      },
+      "licenses": [],
+      "dependencyManifests": [
+        "extlibs/xhttp/config/modules.json"
+      ],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xhttp": {
+      "tree": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+      "manifestProduct": "xhttp",
+      "manifest": {
+        "path": "extlibs/xhttp/config/modules.json",
+        "sha256": "4b45ea91b0028bb5e9b218d1a772ff6c3594abc195d987784a3006e8354998ae"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xhttp.h",
+        "sha256": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xhttp_decl.h",
+        "sha256": "a01a69fc4bbabc629b66cbfa851ad20f787d4f7c16b34633d0b3caa4e9eb22b5"
+      },
+      "licenses": [],
+      "dependencyManifests": [],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "ximap": {
+      "tree": "f91ae01c792df224dd7ac214b43dfb9a67576bbc",
+      "manifestProduct": "ximap",
+      "manifest": {
+        "path": "extlibs/ximap/config/modules.json",
+        "sha256": "20c1df6a5b36eaee6b8349c9cf22bc424ca87eecec816d2ee0ae6d27c4c80c39"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/ximap.h",
+        "sha256": "05efd8f37ea9ee5fd083ed33ca4e176ee4e1bc55d7d2333c2864bc79f4fb7cca"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/ximap_decl.h",
+        "sha256": "74d934216599caf5ff460846f74d7a941ce51fdde4842b256fc802027be692c8"
+      },
+      "licenses": [],
+      "dependencyManifests": [
+        "extlibs/xmail/config/modules.json"
+      ],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xjwt": {
+      "tree": "aae3946d377ba61c2c0587b2326040afef11a264",
+      "manifestProduct": "xjwt",
+      "manifest": {
+        "path": "extlibs/xjwt/config/modules.json",
+        "sha256": "8ef75acd9e9e7fc51e041fdde588ecaa1728d4f1ffffd0454367b2692d681b13"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xjwt.h",
+        "sha256": "574588d295f177bb21a6d4e4934e34b6c261a5eef2b6f01d207b6e558795f234"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xjwt_decl.h",
+        "sha256": "f0ff9d35b462f5ddb2957363aa3d8ebb53925334118a95faa5e6d7e1a8abf4ea"
+      },
+      "licenses": [],
+      "dependencyManifests": [],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xllm-session": {
+      "tree": "e4a7880e6a4834ff0cab79d2f14831e55033b519",
+      "manifestProduct": "xllm_session",
+      "manifest": {
+        "path": "extlibs/xllm-session/config/modules.json",
+        "sha256": "bde9f07018cd19adbfd8af4033a554b9daf51e97213cb145470c8ad90748ade1"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xllm-session.h",
+        "sha256": "d017a799d489a6065df00ad440a5fccf7cdd834902452ecb74a82b7349d056d0"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xllm-session_decl.h",
+        "sha256": "27465d762e64803a77fc77c7b2bf8d5d42fb286b73e354760f29540d738f142a"
+      },
+      "licenses": [],
+      "dependencyManifests": [
+        "extlibs/xllm/config/modules.json"
+      ],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xllm": {
+      "tree": "2f1c412b70896fb0057848640db3abb271aa670e",
+      "manifestProduct": "xllm",
+      "manifest": {
+        "path": "extlibs/xllm/config/modules.json",
+        "sha256": "b5cf48bba565dff953418a2ff715559e44e4606330982c40aa5b47e4a11cf995"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xllm.h",
+        "sha256": "4d8a8fee4af2502d29aaef139f896537a05aae6cc7f66580c16b998727f13b8b"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xllm_decl.h",
+        "sha256": "103d02d395a90ec245a10b5ca23e69b50f3cf7f7d7dd5673a1bdc38b91956d3a"
+      },
+      "licenses": [],
+      "dependencyManifests": [],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xmail": {
+      "tree": "14cdfceff19e1e2737a670626892c97d347b36ce",
+      "manifestProduct": "xmail",
+      "manifest": {
+        "path": "extlibs/xmail/config/modules.json",
+        "sha256": "8b8fb037fad76abc8672b3d01f4f268f4798d64a371c3664d50e4b976d9a261e"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xmail.h",
+        "sha256": "17a1e00d74f3d811aa9493cac745fb6847494fec58f43b04b5315dbccde5d0e4"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xmail_decl.h",
+        "sha256": "78748952952e0485e00434dc822f922eb8305159c9b60efcd6b9ed29dd365d3c"
+      },
+      "licenses": [],
+      "dependencyManifests": [],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xmqtt": {
+      "tree": "c881c4714d9fab4f7d4f20c9c652cc5dc0da8672",
+      "manifestProduct": "xmqtt",
+      "manifest": {
+        "path": "extlibs/xmqtt/config/modules.json",
+        "sha256": "b32864913f0034adca54f294fe56e04d4c3617161fe1710db133b1d019f3159d"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xmqtt.h",
+        "sha256": "f291a294936ab3464690314ce9626244f731c5820f279e6902bea419a1fa63cc"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xmqtt_decl.h",
+        "sha256": "1d765770e4ed51fedaa5366a60def38ff9297e2b9e572feedea5ea1ad84056be"
+      },
+      "licenses": [],
+      "dependencyManifests": [],
+      "optionalProductModules": [
+        "xmqtt_server",
+        "xmqtt_server_auth",
+        "xmqtt_server_store",
+        "xmqtt_server_retained_commit",
+        "xmqtt_server_tls",
+        "xmqtt_server_ws",
+        "xmqtt_server_ws_tls"
+      ],
+      "moduleStates": {
+        "xmqtt": "developing",
+        "xmqtt_server": "developing",
+        "xmqtt_server_auth": "developing",
+        "xmqtt_server_store": "developing",
+        "xmqtt_server_retained_commit": "developing",
+        "xmqtt_server_tls": "developing",
+        "xmqtt_server_ws": "developing",
+        "xmqtt_server_ws_tls": "developing",
+        "xmqtt_client": "developing",
+        "xmqtt_client_auth": "developing",
+        "xmqtt_client_dial": "developing",
+        "xmqtt_client_tls": "developing",
+        "xmqtt_client_tls_resume": "developing",
+        "xmqtt_session": "developing",
+        "xmqtt_client_session": "developing",
+        "xmqtt_client_session_tls": "developing",
+        "xmqtt_client_session_dial": "developing",
+        "xmqtt_reconnect": "developing",
+        "xmqtt_reconnect_subscriptions": "developing",
+        "xmqtt_client_ws": "developing",
+        "xmqtt_client_ws_tls": "developing",
+        "xmqtt_client_ws_connect": "developing",
+        "xmqtt_client_ws_connect_tls": "developing",
+        "xmqtt_client_ws_uri": "developing",
+        "xmqtt_client_ws_uri_tls": "developing",
+        "xmqtt_client_ws_tls_resume": "developing",
+        "xmqtt_session_image": "developing",
+        "xmqtt_journal": "developing",
+        "xmqtt_store_delta": "developing",
+        "xmqtt_store_state": "developing",
+        "xmqtt_store_session": "developing",
+        "xmqtt_journal_worker": "developing",
+        "xmqtt_store_write": "developing",
+        "xmqtt_client_store": "developing",
+        "xmqtt_client_store_tls": "developing",
+        "xmqtt_client_store_ws": "developing",
+        "xmqtt_reconnect_store": "developing",
+        "xmqtt_store_checkpoint": "developing",
+        "xmqtt_store_checkpoint_online": "developing"
+      }
+    },
+    "xoauth2": {
+      "tree": "821b2b4f0e80d73731e3a9b78646693171c7341d",
+      "manifestProduct": "xoauth2",
+      "manifest": {
+        "path": "extlibs/xoauth2/config/modules.json",
+        "sha256": "2bd532a3ceae842eeee358c8d7b34852284e7d513231e7d81e6c7de1735c327d"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xoauth2.h",
+        "sha256": "0eef1077c2e38cc2b37de4c6bf5c6b7a9cb5d30d9f6498192983f8f638a76aa1"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xoauth2_decl.h",
+        "sha256": "e88d9f077bd7a1cff76f3007bb9674e3ae84a1b9a0bb93b91a08e77554cc95b4"
+      },
+      "licenses": [],
+      "dependencyManifests": [
+        "extlibs/xjwt/config/modules.json"
+      ],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xpop3": {
+      "tree": "8983c0e8585b14efb10592aadce8a929a885d244",
+      "manifestProduct": "xpop3",
+      "manifest": {
+        "path": "extlibs/xpop3/config/modules.json",
+        "sha256": "3d79414b78618597c04bf2a90a97a126af183374b067be7e958f5db81ada35ac"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xpop3.h",
+        "sha256": "0a29e83127657270f62bbb8f3321cd38fa297a9ecea77aae00b80d3bff07035a"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xpop3_decl.h",
+        "sha256": "37cb71f9185349d041292f17cebae7f646a60b9c5844c0d578e7e712d5da7953"
+      },
+      "licenses": [],
+      "dependencyManifests": [
+        "extlibs/xmail/config/modules.json"
+      ],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xredis": {
+      "tree": "9dad2794c698031f6de8c30e728dd567ff263ecd",
+      "manifestProduct": "xredis",
+      "manifest": {
+        "path": "extlibs/xredis/config/modules.json",
+        "sha256": "9373fa19983bf70a340635cf697f1b8e617fc27ba9172de057258f53c26301fd"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xredis.h",
+        "sha256": "96158b1581c0567bd2ef042f744f52543eb2d3665eb8f8973ff57c9064d6e2d6"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xredis_decl.h",
+        "sha256": "6e37a0454101685bfdb6a2e2e899eb296979a0f1251791da5ed926ef2c406394"
+      },
+      "licenses": [],
+      "dependencyManifests": [],
+      "optionalProductModules": [],
+      "moduleStates": {
+        "xredis_pool_connect": "developing",
+        "xredis_pool_transaction": "developing",
+        "xredis_pool_watch": "developing",
+        "xredis_pool": "developing",
+        "xredis_watch": "developing",
+        "xredis": "developing",
+        "xredis_transaction": "developing",
+        "xredis_tls_auth": "developing",
+        "xredis_tracking": "developing",
+        "xredis_pubsub": "developing",
+        "xredis_subscriber": "developing",
+        "xredis_subscriber_notify": "developing",
+        "xredis_subscriptions": "developing",
+        "xredis_subscription_session": "developing",
+        "xredis_role": "developing",
+        "xredis_role_client": "developing",
+        "xredis_sentinel": "developing",
+        "xredis_sentinel_pool": "developing",
+        "xredis_sentinel_events": "developing",
+        "xredis_cluster_topology": "developing",
+        "xredis_pool_asking": "developing",
+        "xredis_pool_shared": "developing",
+        "xredis_pool_shared_connect": "developing",
+        "xredis_pool_shared_asking": "developing",
+        "xredis_cluster_route": "developing",
+        "xredis_cluster_nodes": "developing",
+        "xredis_cluster_refresh": "developing",
+        "xredis_cluster_client": "developing",
+        "xredis_cluster_client_sync": "developing"
+      }
+    },
+    "xrpc": {
+      "tree": "2ba215c2462fb35240e0139b7f5f4fb9bc27d232",
+      "manifestProduct": "xrpc",
+      "manifest": {
+        "path": "extlibs/xrpc/config/modules.json",
+        "sha256": "387a23b370469d34d2a9f61a46c1abc513a9eebe069520a954af09d6fcebe8c8"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xrpc.h",
+        "sha256": "790dfe63941ceb01c5919780f275536885d609ac9a54507f02c4fd61250d9f9f"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xrpc_decl.h",
+        "sha256": "f033726f4a43f94b2e95e94f8d6894468b0e5746126a726c1c177601bedb5846"
+      },
+      "licenses": [],
+      "dependencyManifests": [],
+      "optionalProductModules": [],
+      "moduleStates": {
+        "xrpc": "developing",
+        "xrpc_duplex": "developing"
+      }
+    },
+    "xrudp": {
+      "tree": "61d004f514b3fb7956e8e134ef7bf68eda567df1",
+      "manifestProduct": "xrudp",
+      "manifest": {
+        "path": "extlibs/xrudp/config/modules.json",
+        "sha256": "c9ff0aec64b40c9a4ddde40e3c01094f0d918d946c17877c9df6d054a3686863"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xrudp.h",
+        "sha256": "10c33975c9de57567d9d67f3162eb4d54ac7a20995cfebca44b6ed6687cf3919"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xrudp_decl.h",
+        "sha256": "5707aff9d7c66f03ee75e129e9921b45c993bbac1faee41ddded6439bfa54896"
+      },
+      "licenses": [
+        {
+          "path": "extlibs/xrudp/LICENSE",
+          "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+        }
+      ],
+      "dependencyManifests": [],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xsmtp": {
+      "tree": "714fcf3eb95dd49a6cf8559adc45d80fece7df43",
+      "manifestProduct": "xsmtp",
+      "manifest": {
+        "path": "extlibs/xsmtp/config/modules.json",
+        "sha256": "0cc2cbac5a5654354da6f02523eee49a12c8f34d2bf102296c845bf4c29d8f93"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xsmtp.h",
+        "sha256": "5eff53950c5dfb8fc924cd8e348179c69e85a212a5d1d876105ebeba4bb316f8"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xsmtp_decl.h",
+        "sha256": "702012240413d9a7f66a3c432fd06d2c071449f7682eaa413d414f2cbe734fdd"
+      },
+      "licenses": [],
+      "dependencyManifests": [
+        "extlibs/xmail/config/modules.json"
+      ],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xssh": {
+      "tree": "6f80f8afd876104d5c6137c0fd583e0d45ec9546",
+      "manifestProduct": "xssh",
+      "manifest": {
+        "path": "extlibs/xssh/config/modules.json",
+        "sha256": "618ec9d6cd7678b98be892b3e0831871756765f5038e47c463b5485f602627d6"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xssh.h",
+        "sha256": "f6eedbd9d6628120cc978e96f6237f777047c5f1cbe3a2f2fdb363fab3aceb11"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xssh_decl.h",
+        "sha256": "88c76538ff7f5f2dda4dbd2cafd84e91e454716e18d0c46d075f945cd9c07f3d"
+      },
+      "licenses": [],
+      "dependencyManifests": [],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xtp": {
+      "tree": "4b6a8db776f27ee91cc01414a95047f965d1722d",
+      "manifestProduct": "xtp",
+      "manifest": {
+        "path": "extlibs/xtp/config/modules.json",
+        "sha256": "9482d68cbfea297909d9909d824861fced6dbbf4363969a0facf9f49ff29fbd0"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xtp.h",
+        "sha256": "ea3ba8c0306ae30883ecf951c4bd7fe4f213ff76ec4919f74d9e01004283f0ae"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xtp_decl.h",
+        "sha256": "3180c8bec8e23a8504a92ee5fb5d4a07ca554bf71f4e063bbf74acf40de929a9"
+      },
+      "licenses": [
+        {
+          "path": "extlibs/xtp/LICENSE",
+          "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+        }
+      ],
+      "dependencyManifests": [
+        "extlibs/xws/config/modules.json",
+        "extlibs/xrudp/config/modules.json"
+      ],
+      "optionalProductModules": [
+        "xtp_native",
+        "xtp_tcp",
+        "xtp_tls",
+        "xtp_ws",
+        "xtp_xrudp"
+      ],
+      "moduleStates": {
+        "xtp": "developing",
+        "xtp_codec": "developing",
+        "xtp_reader": "developing",
+        "xtp_session": "developing",
+        "xtp_delivery": "developing",
+        "xtp_transport": "developing",
+        "xtp_tcp": "developing",
+        "xtp_tls": "developing",
+        "xtp_ws": "developing",
+        "xtp_tests": "developing",
+        "xtp_native": "developing",
+        "xtp_xrudp": "developing",
+        "xtp_native_tests": "developing",
+        "xtp_xrudp_tests": "developing",
+        "xtp_wss_tests": "developing",
+        "xtp_delivery_native_tests": "developing"
+      }
+    },
+    "xwork": {
+      "tree": "71096061555367a0cf7a6e238d44aebb5c9d9541",
+      "manifestProduct": "xwork",
+      "manifest": {
+        "path": "extlibs/xwork/config/modules.json",
+        "sha256": "8efe06963f6e41bde58aa8545f4c4e7be056691bcc30724decd7b4bdff9d9b6a"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xwork.h",
+        "sha256": "18b03e69bb2705be6eae81d44cfb94d01a5b5592ac273c46b3daf95e4d495ee5"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xwork_decl.h",
+        "sha256": "226ce75000a09c1351ed18f3aa249c5ffe0bef287eaeeff770bbe5b2f2ed73dc"
+      },
+      "licenses": [],
+      "dependencyManifests": [
+        "extlibs/xllm-session/config/modules.json",
+        "extlibs/xhttp-client/config/modules.json"
+      ],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xws-client": {
+      "tree": "225e1e415a60c7e765f58b3db6e4f58f0ef2e2f8",
+      "manifestProduct": "xws_client",
+      "manifest": {
+        "path": "extlibs/xws-client/config/modules.json",
+        "sha256": "800e64fa28383351c931dd680a45595f138bed12150604469a267a88eea69642"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xws-client.h",
+        "sha256": "762e3f99e868924e37c2cb97af3076fa3c75b131078b2233f634664fa6b66eac"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xws-client_decl.h",
+        "sha256": "72f612fcbbf74727490c3002003e16df7218c9f168a68e59bada526f749bbac4"
+      },
+      "licenses": [],
+      "dependencyManifests": [
+        "extlibs/xws/config/modules.json",
+        "extlibs/xhttp-client/config/modules.json"
+      ],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xws-group": {
+      "tree": "3bb1dd51650446730711fe06e53068cf058ac8c8",
+      "manifestProduct": "xws_group",
+      "manifest": {
+        "path": "extlibs/xws-group/config/modules.json",
+        "sha256": "7d55e1be614adc5b50cdb0a2b73b9f0f4157b6302921f171d6023321f70910b6"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xws-group.h",
+        "sha256": "39e6f72d5c3975072019dbda83f9d63258b6441b31b764e7b976be9dad804a1f"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xws-group_decl.h",
+        "sha256": "0c62c95159e8c0f4869be1997968e75e5dd4d85e6bad9a1a0011780387faef4f"
+      },
+      "licenses": [],
+      "dependencyManifests": [
+        "extlibs/xws/config/modules.json"
+      ],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xws-server": {
+      "tree": "4b0c57af1a7c74fd3b41ddbffebb4118d013c117",
+      "manifestProduct": "xws_server",
+      "manifest": {
+        "path": "extlibs/xws-server/config/modules.json",
+        "sha256": "af5031ca29b59180b45a4ec001f30d77f12fbf6c3081d30f2e91d95715cf662a"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xws-server.h",
+        "sha256": "5ab700be8d3a3c55e80a2be9cffd15680033b7daf2ebc4f1008c4d8f49fdb7c3"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xws-server_decl.h",
+        "sha256": "e2b17de1d9bab7dd6936b39f335836098bf197a80ea47beb67ef1b05423ba346"
+      },
+      "licenses": [],
+      "dependencyManifests": [
+        "extlibs/xws/config/modules.json",
+        "extlibs/xhttp-server/config/modules.json",
+        "extlibs/xws-client/config/modules.json"
+      ],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "xws": {
+      "tree": "d40867e6092ca6afe35daec9001019bad97b3baf",
+      "manifestProduct": "xws",
+      "manifest": {
+        "path": "extlibs/xws/config/modules.json",
+        "sha256": "48ec310dee31a516007bbb545da5f9f02dffe0d0a43f89a7d093f613c94c5511"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xws.h",
+        "sha256": "cf95d9878239fc610eb51d82b9235b035981ad9887c7347c641dd16da20e7c33"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xws_decl.h",
+        "sha256": "d086d9493f516df340aaae3cb2ee8091ad8e10999f6c7ede1b71c23fd1cdcde2"
+      },
+      "licenses": [],
+      "dependencyManifests": [],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    }
+  }
+}

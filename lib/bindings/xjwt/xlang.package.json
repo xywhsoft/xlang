@@ -1,0 +1,36 @@
+{
+  "format": "xlang-package-1",
+  "name": "xjwt",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "cSources": ["native/xjwt.c"],
+    "xlSources": ["src/xjwt.xl"],
+    "includeDirs": ["include"],
+    "xrtModules": [
+      "XRT_MODULE_JSON_READ",
+      "XRT_MODULE_JSON_WRITE",
+      "XRT_MODULE_VALUE",
+      "XRT_MODULE_CODEC_BASE64",
+      "XRT_MODULE_CRYPTO_CORE",
+      "XRT_MODULE_CRYPTO_SHA256",
+      "XRT_MODULE_CRYPTO_SHA512",
+      "XRT_MODULE_CRYPTO_HMAC_SHA256",
+      "XRT_MODULE_CRYPTO_HMAC_SHA512",
+      "XRT_MODULE_CRYPTO_RSA",
+      "XRT_MODULE_CRYPTO_RSA_PRIVATE",
+      "XRT_MODULE_CRYPTO_RSA_PKCS1_SIGN",
+      "XRT_MODULE_CRYPTO_ECDSA_P256",
+      "XRT_MODULE_CRYPTO_ECDSA_P256_SIGN",
+      "XRT_MODULE_PEM",
+      "XRT_MODULE_ASN1_DER",
+      "XRT_MODULE_TIME",
+      "XRT_MODULE_STRING"
+    ]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}

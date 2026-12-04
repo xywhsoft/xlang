@@ -1,0 +1,14 @@
+import xjwt
+
+// This key is for the offline example. Signing adds iat and exp to the token.
+string secret = "local-xjwt-example-key"
+var claims = json.parse(`{"sub":"account-42"}`)
+string? token = xjwt.hs256(claims, secret, 60)
+if token != null then
+    // Use verified claims after signature and time checks succeed.
+    var verified = xjwt.verify(token, secret)
+    assert(verified["sub"] == "account-42")
+    println(string(verified["sub"]))
+else
+    throw RuntimeError "Signing returned an empty token"
+end

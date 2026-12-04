@@ -1,0 +1,9 @@
+// The signing overloads take XRT JSON objects, e.g. objects from json.parse.
+// Native xlang dictionaries have a different representation.
+export extern "xjwtHs256" @header("xlang_xjwt.h") @c_const(0) @c_cstr(1) @owned func hs256(var claims, string secret, c_int expireSeconds) as string?
+export extern "xjwtHs384" @header("xlang_xjwt.h") @c_const(0) @c_cstr(1) @owned func hs384(var claims, string secret, c_int expireSeconds) as string?
+export extern "xjwtHs512" @header("xlang_xjwt.h") @c_const(0) @c_cstr(1) @owned func hs512(var claims, string secret, c_int expireSeconds) as string?
+
+export extern "xjwtVerify" @header("xlang_xjwt.h") @no_raise @c_cstr(0) @c_cstr(1) @c_null(2,"const xjwtcheck*") func verify(string token, string key) as var
+export extern "xjwtAlgParse" @header("xlang_xjwt.h") @no_raise @c_cstr(0) func algParse(string name) as c_int
+export extern "xjwtAlgName" @header("xlang_xjwt.h") @no_raise @c_result("cstring") func algName(c_int algorithm) as string?

@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-04",
+  "scope": "xjwt HMAC source candidate",
+  "package": "lib/bindings/xjwt",
+  "upstreamRevision": "6e0bc21385900fb65de37a00012e2a8673c80d60",
+  "verifiedFunctions": [
+    "xjwtAlgParse",
+    "xjwtAlgName",
+    "xjwtHs256",
+    "xjwtHs384",
+    "xjwtHs512",
+    "xjwtVerify with a null xjwtcheck"
+  ],
+  "upstreamFunctionCount": 24,
+  "installedInDefaultRuntime": false,
+  "verification": {
+    "case": "lib/bindings/xjwt/test/hmac_and_errors.xl",
+    "example": "lib/bindings/xjwt/examples/sign_and_verify.xl",
+    "windows": {
+      "version": "0.6.2",
+      "compiler": "release/win_x64/xl.exe",
+      "compilerSha256": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "xlDllSha256": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "xlcDllSha256": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "passed": ["check", "JIT case", "JIT example", "standalone AOT case", "upstream native C package consumer"],
+      "aotSha256": "8671f43b5b72066af4b47ea6bb594c0092541502bcc46929f91ab1cbb13f8648",
+      "aotInputReportSha256": "d1e82b8a4fce7bd7c5df4a3652606ad67b3648a6bfc8aa4ed8fe0a5f99e5fafb",
+      "aotDynamicDependencies": ["msvcrt.dll", "kernel32.dll", "ucrtbase.dll"]
+    },
+    "linux": {
+      "version": "0.6.2",
+      "compiler": "release/linux_x64/xl",
+      "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "libxlSha256": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+      "libxlcSha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907",
+      "passed": ["check", "JIT case", "JIT example", "standalone AOT case"],
+      "aotSha256": "32157e08c0d8680a8e046060642bbf9c3be9f2bfb55eb76d35ce7c66ce8b75bc",
+      "aotInputReportSha256": "b2b2b8623320da9795e1a801eb12840c93b78151bcd75f637d86784035a73aa3",
+      "aotDynamicDependencies": ["libm.so.6", "libmvec.so.1", "libc.so.6", "ld-linux-x86-64.so.2"]
+    }
+  },
+  "generatedC": {
+    "sha256": "60f7b8d0234cf1187a341210633457f3f7c94504c0adb631dc9fbf6b3c998ea5",
+    "abiWitnesses": 6,
+    "observations": [
+      "Each declaration calls the authoritative C function directly.",
+      "The signing result adopts the XRT allocation and scans for NUL to determine length.",
+      "A present algorithm-name result is length-scanned and copied.",
+      "The verifying call adopts the returned XRT JSON value and uses foreign error-scope bookkeeping."
+    ]
+  },
+  "pending": [
+    "Full public API and constants, structure and resource ownership contracts",
+    "Exact C null/last-error interaction at the language boundary",
+    "Dedicated OOM and lifetime contracts",
+    "Equivalent C performance comparison, including cold paths",
+    "Package in the default runtime tree"
+  ]
+}

@@ -1,0 +1,43 @@
+import xjwt
+
+func verifySubject(string? token, string key)
+    if token == null then
+        throw RuntimeError "Signing returned an empty token"
+    end
+    var verified = xjwt.verify(token, key)
+    assert(verified["sub"] == "account-42")
+    assert(verified["exp"] != null)
+
+    bool rejected = false
+    try
+        xjwt.verify(token, "different-local-key")
+    catch RuntimeError error
+        rejected = error.domain == "xrt.jwt" and error.code == 4
+    end
+    assert(rejected)
+end
+
+func assertAlgorithmName(c_int algorithm, string expected)
+    string? name = xjwt.algName(algorithm)
+    if name == null then
+        throw RuntimeError "Expected a known algorithm"
+    end
+    assert(name == expected)
+end
+
+var claims = json.parse(`{"sub":"account-42"}`)
+string key = "local-xjwt-test-key"
+assert(xjwt.algParse("HS256") == 1)
+assert(xjwt.algParse("HS384") == 2)
+assert(xjwt.algParse("HS512") == 3)
+assert(xjwt.algParse("unknown") == -1)
+assertAlgorithmName(1, "HS256")
+assertAlgorithmName(2, "HS384")
+assertAlgorithmName(3, "HS512")
+assert(xjwt.algName(-1) == null)
+verifySubject(xjwt.hs256(claims, key, 60), key)
+verifySubject(xjwt.hs384(claims, key, 60), key)
+verifySubject(xjwt.hs512(claims, key, 60), key)
+assert(claims["exp"] == null)
+assert(claims["iat"] == null)
+println("xjwt HMAC and error checks passed")
