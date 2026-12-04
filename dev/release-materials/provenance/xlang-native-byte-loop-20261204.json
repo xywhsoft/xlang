@@ -1,0 +1,272 @@
+{
+  "date": "2026-12-04",
+  "scope": "Windows x64 TinyCC qualification of bounded native bytes loop emission.",
+  "referenceCommit": "706a06680",
+  "drivers": {
+    "baseline": {
+      "path": "F:/xlang-validation/xge-seven-20261204/win-driver-parallel/stage_native_text_read_final.exe",
+      "sha256": "8208aaf019c2af672497b71fa7a3e20337e6162ed59b0956dba61c44c57489c8"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/xge-seven-20261204/win-driver-parallel/stage_byte_loop_final.exe",
+      "sha256": "eb009b397eee27cb00d0f60fef28871da81c199db3a12ccce6fe778ee080a8b3"
+    },
+    "xgeBaseline": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/byte_loop_imports_reference.exe",
+      "sha256": "e74e98655b462654029f226c9718902f3728fcc75fe7b0f63020bc9c8b008dbb"
+    },
+    "xgeCandidate": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/byte_loop_imports_driver.exe",
+      "sha256": "a72abeee93cc673688f2415684a3117800ea03d3ddca3c8d627a7997489d843f"
+    }
+  },
+  "inputs": {
+    "cycleWorkload": {
+      "path": "F:/xlang-validation/scalar-loops-20261204/cycles/cycle_workload.xl",
+      "sha256": "a8f4c07323d581c76604561985082473ee265727f0e3bfa9a513ad06d85c42e8"
+    },
+    "cReference": {
+      "path": "F:/xlang-validation/scalar-loops-20261204/cycles/reference.c",
+      "sha256": "95408d13e70f726077a89593d05312fbc22aa24fbf56ca6ba1ecb2320b5462a7"
+    },
+    "xgeLifetimeWorkload": {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/fixture/lifetime_cycles.xl",
+      "sha256": "b08f3988e3267f022fff0371a79c03ee8b41c10995a99fdc8074673ea88d0a96"
+    },
+    "xgeSafetyWorkload": {
+      "path": "F:/xlang-validation/xge-shape-lifetime-20261204/fixture/scope_safety.xl",
+      "sha256": "e953c7d11cb87548d24e89aee2917939b7638ff26ee4d90c63ba52576cd26148"
+    },
+    "xgeStaticArchive": {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libxge3_static.a",
+      "sha256": "c292a957fd6a0f5c88c9026043fdd8bdc0c05250c018d95fe49db21350e2ef2d"
+    },
+    "runtime": {
+      "path": "F:/xlang-validation/native-byte-loop-20261204/xl.dll",
+      "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+    }
+  },
+  "method": [
+    "The source-driver pair differs only in the C generator object. The XGE pair uses the same static native provider admission policy and the same native archive.",
+    "Both languages execute in each artifact with equal checksum and input length. Each process records nine paired QueryThreadCycleTime samples for the compiler workloads and eleven for XGE after two warmups. Each configuration has two process runs.",
+    "Values report median thread cycles per operation. An operation is a range iteration, byte read, returned text, array element read, or shape create and drop.",
+    "The same TinyCC backend compiles the C reference and xlang-generated C. Code placement can move unrelated timings when the emitted module changes."
+  ],
+  "medianThreadCycles": {
+    "jit": {
+      "baseline": {
+        "fixedRange": {
+          "c": 3.1523,
+          "xlang": 3.2518,
+          "xlangOverC": 1.0316
+        },
+        "nativeBytesScan": {
+          "c": 3.3824,
+          "xlang": 6.271,
+          "xlangOverC": 1.854
+        },
+        "shortVarText": {
+          "c": 812.9844,
+          "xlang": 1763.5376,
+          "xlangOverC": 2.1692
+        },
+        "privateI64Array": {
+          "c": 3.9853,
+          "xlang": 8.2375,
+          "xlangOverC": 2.067
+        }
+      },
+      "candidate": {
+        "fixedRange": {
+          "c": 3.1516,
+          "xlang": 3.2556,
+          "xlangOverC": 1.033
+        },
+        "nativeBytesScan": {
+          "c": 3.3877,
+          "xlang": 5.6562,
+          "xlangOverC": 1.6696
+        },
+        "shortVarText": {
+          "c": 835.3485,
+          "xlang": 1781.9519,
+          "xlangOverC": 2.1332
+        },
+        "privateI64Array": {
+          "c": 4.2318,
+          "xlang": 6.98,
+          "xlangOverC": 1.6494
+        }
+      }
+    },
+    "static": {
+      "baseline": {
+        "fixedRange": {
+          "c": 3.4374,
+          "xlang": 3.5763,
+          "xlangOverC": 1.0404
+        },
+        "nativeBytesScan": {
+          "c": 3.451,
+          "xlang": 6.2319,
+          "xlangOverC": 1.8059
+        },
+        "shortVarText": {
+          "c": 1008.9227,
+          "xlang": 2197.1604,
+          "xlangOverC": 2.1777
+        },
+        "privateI64Array": {
+          "c": 4.3527,
+          "xlang": 8.1063,
+          "xlangOverC": 1.8624
+        }
+      },
+      "candidate": {
+        "fixedRange": {
+          "c": 3.1572,
+          "xlang": 3.2528,
+          "xlangOverC": 1.0303
+        },
+        "nativeBytesScan": {
+          "c": 3.2697,
+          "xlang": 5.6183,
+          "xlangOverC": 1.7183
+        },
+        "shortVarText": {
+          "c": 1102.2764,
+          "xlang": 2321.1409,
+          "xlangOverC": 2.1058
+        },
+        "privateI64Array": {
+          "c": 4.5787,
+          "xlang": 6.7899,
+          "xlangOverC": 1.4829
+        }
+      }
+    },
+    "dynamic": {
+      "baseline": {
+        "fixedRange": {
+          "c": 3.1522,
+          "xlang": 3.2525,
+          "xlangOverC": 1.0318
+        },
+        "nativeBytesScan": {
+          "c": 3.4089,
+          "xlang": 6.1867,
+          "xlangOverC": 1.8149
+        },
+        "shortVarText": {
+          "c": 1026.0911,
+          "xlang": 2220.7246,
+          "xlangOverC": 2.1643
+        },
+        "privateI64Array": {
+          "c": 4.3706,
+          "xlang": 8.1431,
+          "xlangOverC": 1.8631
+        }
+      },
+      "candidate": {
+        "fixedRange": {
+          "c": 3.1595,
+          "xlang": 3.2547,
+          "xlangOverC": 1.0301
+        },
+        "nativeBytesScan": {
+          "c": 3.2903,
+          "xlang": 5.6201,
+          "xlangOverC": 1.7081
+        },
+        "shortVarText": {
+          "c": 1064.5705,
+          "xlang": 2256.6565,
+          "xlangOverC": 2.1198
+        },
+        "privateI64Array": {
+          "c": 4.5676,
+          "xlang": 6.7492,
+          "xlangOverC": 1.4776
+        }
+      }
+    }
+  },
+  "nativeBytesScanMemory": {
+    "c": {
+      "count": 256,
+      "allocations": 1,
+      "frees": 1,
+      "reallocations": 0
+    },
+    "xlang": {
+      "count": 256,
+      "allocations": 1,
+      "frees": 1,
+      "reallocations": 0
+    }
+  },
+  "generatedCode": [
+    "The checked normal successor of the proven bounded raw byte access is private and rejoins the next physical block. Its scalar operations now execute immediately after the raw load.",
+    "Two unconditional branches and the separate integer conversion temporary are removed per byte. The accumulator and subscript still use generated temporaries.",
+    "The compiler reuses the existing range proof. Unproven accesses retain their bounds checks, and native ownership and release use their existing ABI."
+  ],
+  "xgeEndToEndCreateAndDrop": {
+    "static": {
+      "baseline": {
+        "c": 3083.4767,
+        "xlang": 3724.5985,
+        "xlangOverC": 1.2079
+      },
+      "candidate": {
+        "c": 3152.9563,
+        "xlang": 3750.5358,
+        "xlangOverC": 1.1895
+      }
+    },
+    "dynamic": {
+      "baseline": {
+        "c": 2725.9761,
+        "xlang": 19896.9447,
+        "xlangOverC": 7.299
+      },
+      "candidate": {
+        "c": 2793.5145,
+        "xlang": 20334.4155,
+        "xlangOverC": 7.2792
+      }
+    }
+  },
+  "xgeInterpretation": "The shape create/drop workload did not show a clear change attributable to this optimization. Static and dynamic XGE safety runs passed, including bounded SVG bytes scans, rebindings, OOM recovery and closed handles.",
+  "evidence": {
+    "directory": "F:/xlang-validation/native-byte-loop-20261204",
+    "build": {
+      "path": "F:/xlang-validation/native-byte-loop-20261204/build.py",
+      "sha256": "c524990e13f552cd1d1b96b41a396bdc0ee70059c8407d01f5dc98cc24265a44"
+    },
+    "runner": {
+      "path": "F:/xlang-validation/native-byte-loop-20261204/run.py",
+      "sha256": "17463dc233657c7c363176582c26e6bbeee752826939c56055ba11d30f6d1600"
+    },
+    "qualification": {
+      "path": "F:/xlang-validation/native-byte-loop-20261204/qualify.py",
+      "sha256": "368f694270cfdf7a6aa18b49fd70e0c04ef0ecbc47985ba2510dc709007d46fd"
+    },
+    "summarizer": {
+      "path": "F:/xlang-validation/native-byte-loop-20261204/report.py",
+      "sha256": "ca93ffdb1cd0c70af55dd935d1dfcc53c5927dcdedb23edd8a60736a06e90a2c"
+    },
+    "generatedBaseline": {
+      "path": "F:/xlang-validation/native-text-read-20261204/final-core.c",
+      "sha256": "f1df2a80d420222fb0c6a1b14b26b0d65a5ee6582b1ae05b8995ee22add5298e"
+    },
+    "generatedCandidate": {
+      "path": "F:/xlang-validation/native-byte-loop-20261204/candidate-core.c",
+      "sha256": "5951933c920406cc136e98c33a2cd697d6cd9c5fdbb53cda497d08bbb62ff549"
+    },
+    "functionalAndMemoryReport": {
+      "path": "F:/xlang-validation/native-byte-loop-20261204/core-jit-summary.json",
+      "sha256": "4bcb7114d452967155d5df95ac1547cfb571fdca1c42e5bd342e445f30a79057"
+    }
+  }
+}

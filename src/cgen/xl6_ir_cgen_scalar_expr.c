@@ -27,6 +27,9 @@ static bool xl6IrCgenPureScalar(const XL6_IrModule* module,const XL6_IrFunction*
     } else if (ins->kind==XL6_IR_INSTR_BINARY) {
         if (ins->operandCount!=2 || ins->opcode==XL6_IR_OPCODE_DIV || ins->opcode==XL6_IR_OPCODE_MOD ||
             ins->opcode==XL6_IR_OPCODE_SHL || ins->opcode==XL6_IR_OPCODE_SHR || !xl6IrCgenOperator(ins->opcode)) return false;
+    } else if (ins->kind==XL6_IR_INSTR_SCALAR_CONVERT) {
+        if (ins->operandCount!=1 ||
+            ins->scalarConversionAbi!=XL6_IR_SCALAR_CONVERSION_INTEGER_TO_INTEGER) return false;
     } else return false;
     for (size_t i=0;i<ins->operandCount;++i) {
         const XL6_IrInstruction* operand=xl6IrCgenValueDefinition(module,module->operands[ins->firstOperand+i],NULL);

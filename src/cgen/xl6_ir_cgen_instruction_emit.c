@@ -76,7 +76,7 @@ enum {
     XL6_TEXT_VALUE_LITERAL
 };
 
-static const XL6_IrBlock* xl6IrCgenTextViewOnlySuccess(const XL6_IrModule* module,
+static const XL6_IrBlock* xl6IrCgenUniqueCheckedSuccess(const XL6_IrModule* module,
     const XL6_IrFunction* function,const XL6_IrInstruction* test,XL6_IrValueId value)
 {
     XL6_IrBlockId target=test->trueTarget;
@@ -102,7 +102,7 @@ static bool xl6IrCgenTextViewReadPath(const XL6_IrModule* module,const XL6_IrFun
         if (ins->kind==XL6_IR_INSTR_LOAD || ins->kind==XL6_IR_INSTR_CONST) continue;
         if (literalSeen || ins->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
             ins->runtimeOp!=XL6_IR_RUNTIME_STRING_FROM_UTF8 || stop-ins!=2) return false;
-        const XL6_IrBlock* next=xl6IrCgenTextViewOnlySuccess(module,function,ins+1,ins->result);
+        const XL6_IrBlock* next=xl6IrCgenUniqueCheckedSuccess(module,function,ins+1,ins->result);
         if (!next || next->instructionCount<2) return false;
         const XL6_IrInstruction* literalStore=&module->instructions[next->firstInstruction];
         if (literalStore->kind!=XL6_IR_INSTR_STORE ||
@@ -129,7 +129,7 @@ static const XL6_IrStorage* xl6IrCgenTextViewTemporary(const XL6_IrModule* modul
     size_t end=first+function->instructionCount;
     if ((size_t)(conversion-module->instructions)+1>=end) return NULL;
     const XL6_IrInstruction* test=conversion+1;
-    const XL6_IrBlock* success=xl6IrCgenTextViewOnlySuccess(module,function,test,conversion->result);
+    const XL6_IrBlock* success=xl6IrCgenUniqueCheckedSuccess(module,function,test,conversion->result);
     if (!success || success->instructionCount<3) return NULL;
     const XL6_IrInstruction* store=&module->instructions[success->firstInstruction];
     if (store->kind!=XL6_IR_INSTR_STORE || store->operandCount!=1 ||
@@ -392,7 +392,7 @@ static void xl6IrCgenPlanTextComparisonLiteral(const XL6_IrModule* module,const 
     const XL6_IrInstruction* literal=xl6IrCgenValueDefinition(module,module->operands[store->firstOperand],NULL);
     if (!literal || literal+1>=module->instructions+end || literal->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
         literal->runtimeOp!=XL6_IR_RUNTIME_STRING_FROM_UTF8 || table->sites[literal->result].useCount!=2) return;
-    const XL6_IrBlock* success=xl6IrCgenTextViewOnlySuccess(module,function,literal+1,literal->result);
+    const XL6_IrBlock* success=xl6IrCgenUniqueCheckedSuccess(module,function,literal+1,literal->result);
     if (!success || &module->instructions[success->firstInstruction]!=store) return;
     table->textSlots[slot-module->storages]=(XL6_IrCgenTextSlot){.borrowed=true};
     table->textValues[literal->result]=(XL6_IrCgenTextValue){0,XL6_TEXT_VALUE_LITERAL};
@@ -412,7 +412,7 @@ static bool xl6IrCgenPlanUnboxedText(const XL6_IrModule* module,const XL6_IrFunc
         if (box->kind!=XL6_IR_INSTR_RUNTIME_CALL || box->runtimeOp!=XL6_IR_RUNTIME_XVALUE_STRING_COPY) continue;
         const XL6_IrStorage* original=xl6IrCgenStringBoxTemporary(module,function,box,i);
         if (!original || table->sites[box->result].useCount!=2) continue;
-        const XL6_IrBlock* success=xl6IrCgenTextViewOnlySuccess(module,function,box+1,box->result);
+        const XL6_IrBlock* success=xl6IrCgenUniqueCheckedSuccess(module,function,box+1,box->result);
         if (!success || success->instructionCount<2) continue;
         const XL6_IrInstruction* release=&module->instructions[success->firstInstruction];
         const XL6_IrInstruction* store=release+1;
@@ -817,6 +817,16 @@ static int xl6IrCgenEmitInstruction(
                         out, module, instruction, instructionIndex, diags) ) return 0;
                 break;
             case XL6_IR_INSTR_SCALAR_CONVERT:
+                if (xl6IrCgenPureScalar(module,function,instruction)) {
+                    XL6_IrValueId value=module->operands[instruction->firstOperand];
+                    if (xl6IrCgenForwardedScalar(module,value)) {
+                        xl6OutputPrintf(out,"    v%u = (%s)",(unsigned)instruction->result,
+                            xl6IrCgenType(module,instruction->type));
+                        xl6IrCgenPutScalarValue(out,module,value);
+                        xl6OutputPuts(";\n",out);
+                        break;
+                    }
+                }
                 if (!xl6IrCgenEmitScalarConversion(out, module, instruction, diags)) return 0;
                 break;
             case XL6_IR_INSTR_NATIVE_HANDLE_BIND:

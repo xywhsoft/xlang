@@ -134,6 +134,35 @@ static bool xl6IrCgenLocalLeafCleanup(const XL6_IrModule* module,
     return drop && xl6ForeignCallIsLocalDrop(&drop->foreignCall);
 }
 
+/* The bounded raw read has only its normal edge at runtime. Keep its private
+ * scalar continuation beside the read when it rejoins the next emitted block. */
+static const XL6_IrBlock* xl6IrCgenRawBytesContinuation(const XL6_IrModule* module,
+    const XL6_IrFunction* function,size_t blockIndex,const XL6_IrLocalForeignPlan* plan)
+{
+    const XL6_IrBlock* block=&module->blocks[blockIndex];
+    if (!plan->owners || block->instructionCount<2) return NULL;
+    size_t accessIndex=block->firstInstruction+block->instructionCount-2;
+    const XL6_IrInstruction* access=&module->instructions[accessIndex];
+    const XL6_IrInstruction* test=access+1;
+    XL6_IrBlockId following=(XL6_IrBlockId)(blockIndex+2);
+    if (access->kind!=XL6_IR_INSTR_RUNTIME_CALL || access->runtimeOp!=XL6_IR_RUNTIME_BYTES_AT ||
+        access->operandCount!=2 || test->trueTarget<=following) return NULL;
+    const XL6_IrBlock* next=xl6IrCgenUniqueCheckedSuccess(module,function,test,access->result);
+    if (!next || next->instructionCount<2) return NULL;
+    size_t end=next->firstInstruction+next->instructionCount-1;
+    if (module->instructions[end].kind!=XL6_IR_INSTR_JUMP ||
+        module->instructions[end].trueTarget!=following) return NULL;
+    for (size_t i=next->firstInstruction;i<end;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        if (xl6IrCgenPureScalar(module,function,ins)) continue;
+        if (ins->kind!=XL6_IR_INSTR_STORE || ins->operandCount!=1 ||
+            !xl6IrCgenScalarType(module,ins->type) ||
+            !xl6IrCgenDirectScalarSlot(module,function,ins)) return NULL;
+    }
+    const XL6_IrInstruction* bytes=xl6IrCgenValueDefinition(module,module->operands[access->firstOperand],NULL);
+    return xl6IrCgenRawBytesRangeIndex(module,function,access,accessIndex,bytes,plan,NULL) ? next : NULL;
+}
+
 static int xl6IrCgenEmitFunction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrFunction* function,
@@ -407,9 +436,27 @@ static int xl6IrCgenEmitFunction(
     if (hasReadLoop) xl6OutputPuts("    XL6_ForeignViewCallV1 native_view_0 = {0};\n",out);
     if (hasReadLoop || needsQueues) xl6OutputPuts("    XL6_ForeignReadLoopQueuesV1 native_read_queues = {0};\n",out);
     int ok=1;
+    unsigned char* inlinedBlocks=NULL;
     xl6OutputPrintf(out, "    goto b%u;\n", (unsigned int)function->entryBlock);
     for ( i = function->firstBlock; ok && i < function->firstBlock + function->blockCount; ++i ) {
         const XL6_IrBlock* block = &module->blocks[i];
+        size_t blockOffset=i-function->firstBlock;
+        if (inlinedBlocks && inlinedBlocks[blockOffset]) continue;
+        const XL6_IrBlock* continuation=NULL;
+        if (shortTextViews && (!hasReadLoop || !readBlocks[blockOffset])) {
+            continuation=xl6IrCgenRawBytesContinuation(module,function,i,&localOwner);
+            if (continuation) {
+                size_t offset=(size_t)(continuation-module->blocks)-function->firstBlock;
+                if ((hasReadLoop && readBlocks[offset]) ||
+                    (inlinedBlocks && (inlinedBlocks[offset] || inlinedBlocks[blockOffset+1]))) {
+                    continuation=NULL;
+                } else {
+                    if (!inlinedBlocks) inlinedBlocks=calloc(function->blockCount,1);
+                    if (inlinedBlocks) inlinedBlocks[offset]=1;
+                    else continuation=NULL;
+                }
+            }
+        }
         size_t j;
         int lastDebugLine = 0;
         if ( block->instructionCount == 0 && (XL6_IrBlockId)(i + 1) != function->entryBlock &&
@@ -421,6 +468,13 @@ static int xl6IrCgenEmitFunction(
             xl6OutputPuts("    if (native_view_0.self) xl6ForeignViewReadLoopLeaveV1(&native_view_0);\n",out);
         for ( j = block->firstInstruction; j < block->firstInstruction + block->instructionCount; ++j ) {
             const XL6_IrInstruction* instruction = &module->instructions[j];
+            if (continuation && j+1==block->firstInstruction+block->instructionCount) {
+                size_t end=continuation->firstInstruction+continuation->instructionCount-1;
+                for (size_t k=continuation->firstInstruction;ok && k<end;++k)
+                    ok=xl6IrCgenEmitInstruction(out,module,function,&module->instructions[k],closure,k,
+                        diags,false,0,&localOwner,shortTextViews);
+                break;
+            }
             if (shortTextViews && i+1<function->firstBlock+function->blockCount &&
                 j+1==block->firstInstruction+block->instructionCount) {
                 XL6_IrBlockId following=(XL6_IrBlockId)(i+2);
@@ -509,6 +563,7 @@ static int xl6IrCgenEmitFunction(
         }
     }
     xl6OutputPuts("}\n\n", out);
+    free(inlinedBlocks);
     free(readBlocks);
     free(localOwner.owners);
     return ok && !xl6OutputHasFailed(out);
