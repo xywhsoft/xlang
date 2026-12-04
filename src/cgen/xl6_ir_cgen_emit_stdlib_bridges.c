@@ -74,6 +74,8 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
         xl6IrCgenEmitPathJoinViews(out);
     if (needs->needsTextJoinPieces)
         xl6OutputPuts("#include <__xl_runtime/xl6_text_join_pieces.h>\n", out);
+    else if (needs->needsTextCharViews)
+        xl6OutputPuts("#include <__xl_runtime/xl6_text_pieces.h>\n", out);
     if (needs->needsTextJoinViews)
         xl6OutputPuts("#include <__xl_runtime/xl6_text_join_views.h>\n", out);
     if (needs->needsLocalFileReadSpan || needs->fsBridgeOperations0 != 0 ||

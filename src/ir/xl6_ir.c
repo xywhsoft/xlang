@@ -21203,6 +21203,7 @@ static XL6_IrLoopAbi xl6IrClassifyLoopAbi(
         if(resourceType)*resourceType=cursor;
         if(keyAbi)*keyAbi=targets->childCount==2 ? (discardKey ? XL6_IR_LOOP_KEY_DISCARD:XL6_IR_LOOP_KEY_ORDINAL_I64):XL6_IR_LOOP_KEY_NONE;
         if(itemAbi)*itemAbi=discardItem ? XL6_IR_LOOP_ITEM_DISCARD :
+            textMode == XL6_IR_TEXT_PIECES_CHARS ? XL6_IR_LOOP_ITEM_CHAR :
             textMode != XL6_IR_TEXT_PIECES_NONE ? XL6_IR_LOOP_ITEM_STRING_COPY : XL6_IR_LOOP_ITEM_PROTOCOL_PRODUCT_VALUE;
         return targets->childCount==1 ? XL6_IR_LOOP_ABI_NATIVE_SEQUENCE_VALUE:XL6_IR_LOOP_ABI_NATIVE_SEQUENCE_INDEX_VALUE;
     }
@@ -24364,7 +24365,7 @@ static XL6_IrNodeId xl6IrTextLocalInitializerShape(
         return XL6_IR_NODE_INVALID;
     const XL6_IrType* array = xl6IrTypeGet(&module->types, node->storageType);
     if (!array || array->collectionAbi != XL6_IR_COLLECTION_ARRAY ||
-        array->paramCount != 1 || !array->params || !xl6IrTypeIsManagedString(module, array->params[0]))
+        array->paramCount != 1 || !array->params)
         return XL6_IR_NODE_INVALID;
     const XL6_IrValueInitializer* init = xl6IrValueInitializerGet(module, declaration);
     if (!init || init->abi != XL6_IR_INITIALIZER_EXPLICIT) return XL6_IR_NODE_INVALID;
@@ -24373,6 +24374,7 @@ static XL6_IrNodeId xl6IrTextLocalInitializerShape(
         const XL6_IrNode* call = xl6IrNodeGet(module, init->expression);
         return call->storageType == node->storageType ? init->expression : XL6_IR_NODE_INVALID;
     }
+    if (!xl6IrTypeIsManagedString(module, array->params[0])) return XL6_IR_NODE_INVALID;
     const XL6_IrNode* literal = xl6IrTextArrayLiteral(module, init->expression, node->storageType, array->params[0]);
     /* Before the product is committed each fallible initializer needs an
      * unwind edge for the owners already acquired. Bound that generated code. */
@@ -24408,15 +24410,19 @@ static XL6_IrNodeId xl6IrTextIndexReceiver(const XL6_IrModule* module, XL6_IrNod
     XL6_IrTypeId elementType = index->storageType;
     if (index->sourceKind == XL6_AST_SAFE_INDEX) {
         const XL6_IrType* result = xl6IrTypeGet(&module->types, index->storageType);
-        if (!result || result->kind != XL6_IR_TYPE_NULLABLE || result->paramCount != 1 ||
-            !result->params || result->cAbi != XL6_IR_C_ABI_MANAGED_STRING ||
-            result->ownershipAbi != XL6_IR_OWNERSHIP_ABI_MANAGED ||
-            result->nullAbi != XL6_IR_NULL_ABI_POINTER_SENTINEL) return XL6_IR_NODE_INVALID;
+        if (!result || result->kind != XL6_IR_TYPE_NULLABLE || result->paramCount != 1 || !result->params)
+            return XL6_IR_NODE_INVALID;
         elementType = result->params[0];
+        const XL6_IrType* element = xl6IrTypeGet(&module->types, elementType);
+        if (!element || (element->cAbi == XL6_IR_C_ABI_CHAR_U32 ?
+            result->cAbi != XL6_IR_C_ABI_TAGGED_NULLABLE || result->nullAbi != XL6_IR_NULL_ABI_TAGGED_VALUE :
+            result->cAbi != XL6_IR_C_ABI_MANAGED_STRING || result->nullAbi != XL6_IR_NULL_ABI_POINTER_SENTINEL ||
+            result->ownershipAbi != XL6_IR_OWNERSHIP_ABI_MANAGED)) return XL6_IR_NODE_INVALID;
     }
+    const XL6_IrType* element = xl6IrTypeGet(&module->types, elementType);
     if (!array || array->collectionAbi != XL6_IR_COLLECTION_ARRAY || array->paramCount != 1 ||
-        !array->params || array->params[0] != elementType ||
-        !xl6IrTypeIsManagedString(module, elementType) || !keyType ||
+        !array->params || array->params[0] != elementType || !element ||
+        (element->cAbi != XL6_IR_C_ABI_CHAR_U32 && !xl6IrTypeIsManagedString(module, elementType)) || !keyType ||
         keyType->cAbi != XL6_IR_C_ABI_I64) return XL6_IR_NODE_INVALID;
 
     XL6_IrNodeId place = origin;
@@ -24450,6 +24456,12 @@ static XL6_IrNodeId xl6IrTextLengthReceiver(const XL6_IrModule* module, XL6_IrNo
         member->lvalueKind != XL6_SEM_LVALUE_NONE || member->childCount != 1 ||
         !xl6IrTextLengthTypeIs(module, member->storageType)) return XL6_IR_NODE_INVALID;
     return module->children[member->firstChild];
+}
+
+XL6_IrNodeId xl6IrTextLengthPiecesSource(const XL6_IrModule* module, XL6_IrNodeId origin)
+{
+    XL6_IrNodeId source = xl6IrTextLengthReceiver(module, origin);
+    return xl6IrTextPiecesModeForCall(module, source) != XL6_IR_TEXT_PIECES_NONE ? source : XL6_IR_NODE_INVALID;
 }
 
 static int xl6IrTextLocalUses(const XL6_IrModule* module, XL6_IrNodeId id,
@@ -24694,7 +24706,8 @@ static XL6_IrTextPiecesMode xl6IrTextPiecesCallMode(
             target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_NULL_RESULT ||
             result->collectionAbi != XL6_IR_COLLECTION_ARRAY || result->paramCount != 1 || !result->params)
             return XL6_IR_TEXT_PIECES_NONE;
-        mode = !strcmp(target->cName, "xl6TextSplitV2") ? XL6_IR_TEXT_PIECES_SPLIT :
+        mode = !strcmp(target->cName, "xl6TextCharsV2") ? XL6_IR_TEXT_PIECES_CHARS :
+            !strcmp(target->cName, "xl6TextSplitV2") ? XL6_IR_TEXT_PIECES_SPLIT :
             !strcmp(target->cName, "xl6TextLinesV2") ? XL6_IR_TEXT_PIECES_LINES :
             !strcmp(target->cName, "xl6TextFieldsV2") ? XL6_IR_TEXT_PIECES_FIELDS : XL6_IR_TEXT_PIECES_NONE;
     }
@@ -24702,8 +24715,15 @@ static XL6_IrTextPiecesMode xl6IrTextPiecesCallMode(
     size_t count = 2 * textCount;
     if (mode == XL6_IR_TEXT_PIECES_NONE || site->fixedParameterCount != count ||
         site->argumentCount != count || target->parameterCount != count) return XL6_IR_TEXT_PIECES_NONE;
-    XL6_IrTypeId stringType = iterator ? target->parameterTypes[0] : result->params[0];
+    XL6_IrTypeId stringType = iterator || mode == XL6_IR_TEXT_PIECES_CHARS ?
+        target->parameterTypes[0] : result->params[0];
     if (!xl6IrTypeIsManagedString(module, stringType)) return XL6_IR_TEXT_PIECES_NONE;
+    if (mode == XL6_IR_TEXT_PIECES_CHARS) {
+        const XL6_IrType* character = xl6IrTypeGet(&module->types, result->params[0]);
+        if (!character || character->kind != XL6_IR_TYPE_BUILTIN || character->cAbi != XL6_IR_C_ABI_CHAR_U32 ||
+            character->ownershipAbi != XL6_IR_OWNERSHIP_ABI_TRIVIAL)
+            return XL6_IR_TEXT_PIECES_NONE;
+    }
     for (size_t i = 0; i < textCount; ++i) {
         const XL6_IrType* sizeType = xl6IrTypeGet(&module->types, target->parameterTypes[i + textCount]);
         if (target->parameterTypes[i] != stringType || !sizeType || sizeType->cAbi != XL6_IR_C_ABI_I64)
@@ -25224,7 +25244,8 @@ static XL6_IrCallErrorPhysicalAbi xl6IrRuntimeInstructionErrorPhysicalAbi(
     }
     if (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN ||
         instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN ||
-        instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_ITEM)
+        (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_ITEM &&
+         xl6IrTypeIsManagedString(module, instruction->type)))
         return XL6_IR_CALL_ERROR_PHYSICAL_NULL_RESULT;
     if(instruction->runtimeOp>=XL6_IR_RUNTIME_NATIVE_SEQUENCE_CREATE && instruction->runtimeOp<=XL6_IR_RUNTIME_NATIVE_SEQUENCE_READ_BEGIN)
         return XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE;
@@ -26350,7 +26371,9 @@ static int xl6IrVerifyTypePool(const XL6_IrTypePool* pool, size_t* invalidIndex)
             if (type->cAbi == XL6_IR_C_ABI_TEXT_PIECES_READ_PTR) {
                 const XL6_IrType* element = source->collectionAbi == XL6_IR_COLLECTION_ARRAY &&
                     source->paramCount == 1 && source->params ? xl6IrTypeGet(pool, source->params[0]) : source;
-                if (!element || element->kind != XL6_IR_TYPE_BUILTIN || element->cAbi != XL6_IR_C_ABI_MANAGED_STRING)
+                if (!element || element->kind != XL6_IR_TYPE_BUILTIN ||
+                    (element->cAbi != XL6_IR_C_ABI_MANAGED_STRING &&
+                     (source == element || element->cAbi != XL6_IR_C_ABI_CHAR_U32)))
                     return 0;
             } else if (type->cAbi != XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR ||
                 source->runtimeResourceAbi != XL6_IR_RUNTIME_RESOURCE_NATIVE_SEQUENCE) return 0;
@@ -50000,7 +50023,8 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
                       instruction->runtimeOp == XL6_IR_RUNTIME_TAGGED_ENUM_PAYLOAD_SET_NEW ||
                       instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN ||
                       instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN ||
-                      instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_ITEM ||
+                      (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_ITEM &&
+                       xl6IrTypeIsManagedString(module, instruction->type)) ||
                       xl6IrRuntimeOpIsLocalStream(instruction->runtimeOp) ||
                       instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE ||
                       (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_READ &&

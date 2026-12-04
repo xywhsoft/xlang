@@ -886,8 +886,11 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
             }
         }
         if (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_COUNT) {
-            const char* symbol = xl6IrCgenTextPiecesCountSymbol(xl6IrTextPiecesInstructionMode(module, instruction));
-            if (!symbol || !visitor(context, symbol)) return 0;
+            XL6_IrTextPiecesMode mode = xl6IrTextPiecesInstructionMode(module, instruction);
+            if (mode != XL6_IR_TEXT_PIECES_CHARS) {
+                const char* symbol = xl6IrCgenTextPiecesCountSymbol(mode);
+                if (!symbol || !visitor(context, symbol)) return 0;
+            }
         }
         if (xl6IrCgenInstructionIsReachable(module,i) && instruction->displayGraphProviders &&
             !xl6IrCgenVisitValueGraphProviders(instruction->displayGraphProviders,0,visitor,context)) return 0;

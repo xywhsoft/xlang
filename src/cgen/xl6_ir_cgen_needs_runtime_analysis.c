@@ -62,17 +62,21 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
         }
         if (module->instructions[i].runtimeOp >= XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN &&
             module->instructions[i].runtimeOp <= XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN) {
-            needs->needsTextJoinPieces = 1;
+            if (xl6IrTextLoopPiecesMode(module, module->instructions[i].origin) == XL6_IR_TEXT_PIECES_CHARS)
+                needs->needsTextCharViews = 1;
+            else needs->needsTextJoinPieces = 1;
             needs->needsStringRuntime = needs->needsStringViews = 1;
         }
         if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_PIECES ||
             module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK ||
             module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_COUNT ||
             module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_PIECE_AT) {
-            if (xl6IrTextPiecesInstructionMode(module, &module->instructions[i]) == XL6_IR_TEXT_PIECES_NONE)
+            XL6_IrTextPiecesMode mode = xl6IrTextPiecesInstructionMode(module, &module->instructions[i]);
+            if (mode == XL6_IR_TEXT_PIECES_NONE)
                 return xl6IrCgenDiag(diags, module, module->instructions[i].origin,
                     "Text piece operation has no exact producer");
-            needs->needsTextJoinPieces = 1;
+            if (mode == XL6_IR_TEXT_PIECES_CHARS) needs->needsTextCharViews = 1;
+            else needs->needsTextJoinPieces = 1;
             needs->needsStringRuntime = needs->needsStringViews = 1;
         }
         if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_LOCAL ||
@@ -82,6 +86,7 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                 return xl6IrCgenDiag(diags, module, module->instructions[i].origin,
                     "Local text operation has no exact private storage");
             if (mode == XL6_IR_TEXT_PIECES_NONE) needs->needsTextJoinViews = 1;
+            else if (mode == XL6_IR_TEXT_PIECES_CHARS) needs->needsTextCharViews = 1;
             else needs->needsTextJoinPieces = 1;
             needs->needsStringRuntime = needs->needsStringViews = 1;
         }

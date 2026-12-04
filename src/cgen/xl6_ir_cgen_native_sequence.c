@@ -73,6 +73,11 @@ static int xl6IrCgenTextLoopInstruction(XL6_Output* out, const XL6_IrModule* m, 
     XL6_IrTextPiecesMode mode = xl6IrTextLoopPiecesMode(m, i->origin);
     switch (i->runtimeOp) {
     case XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN:
+        if (mode == XL6_IR_TEXT_PIECES_CHARS) {
+            xl6OutputPrintf(out, "    v%u = xl6TextCharLoopOpen(&text_cursor_v%u, v%u, v%u);\n",
+                r, r, source, (unsigned)m->operands[i->firstOperand+1]);
+            break;
+        }
         xl6OutputPrintf(out, "    v%u = xl6TextLoopOpen(&text_cursor_v%u, v%u, ", r, r, source);
         if (mode == XL6_IR_TEXT_PIECES_SPLIT)
             xl6OutputPrintf(out, "v%u, v%u, v%u", (unsigned)m->operands[i->firstOperand+1],
@@ -81,6 +86,11 @@ static int xl6IrCgenTextLoopInstruction(XL6_Output* out, const XL6_IrModule* m, 
         xl6OutputPrintf(out, ", %u);\n", (unsigned)mode - 1u);
         break;
     case XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN:
+        if (mode == XL6_IR_TEXT_PIECES_CHARS) {
+            xl6OutputPrintf(out, "    v%u = xl6TextCharLoopBorrow(&text_cursor_v%u, v%u.e0, v%u.e1);\n",
+                r, r, source, source);
+            break;
+        }
         xl6OutputPrintf(out, "    v%u = xl6TextLoopBorrow(&text_cursor_v%u, v%u.e0, ", r, r, source);
         if (mode == XL6_IR_TEXT_PIECES_SPLIT)
             xl6OutputPrintf(out, "v%u.e1, v%u.e2, v%u.e3", source, source, source);
@@ -88,10 +98,14 @@ static int xl6IrCgenTextLoopInstruction(XL6_Output* out, const XL6_IrModule* m, 
         xl6OutputPrintf(out, ", %u);\n", (unsigned)mode - 1u);
         break;
     case XL6_IR_RUNTIME_TEXT_PIECES_ADVANCE:
-        xl6OutputPrintf(out, "    v%u = xl6TextLoopAdvance(v%u, %u);\n", r, source, (unsigned)mode - 1u);
+        if (mode == XL6_IR_TEXT_PIECES_CHARS)
+            xl6OutputPrintf(out, "    v%u = xl6TextCharLoopAdvance(v%u);\n", r, source);
+        else xl6OutputPrintf(out, "    v%u = xl6TextLoopAdvance(v%u, %u);\n", r, source, (unsigned)mode - 1u);
         break;
     case XL6_IR_RUNTIME_TEXT_PIECES_ITEM:
-        xl6OutputPrintf(out, "    v%u = xl6TextCopy(v%u->item);\n", r, source);
+        if (mode == XL6_IR_TEXT_PIECES_CHARS)
+            xl6OutputPrintf(out, "    v%u = v%u->scalar;\n", r, source);
+        else xl6OutputPrintf(out, "    v%u = xl6TextCopy(v%u->item);\n", r, source);
         break;
     case XL6_IR_RUNTIME_TEXT_PIECES_ORDINAL:
         xl6OutputPrintf(out, "    v%u = (int64_t)v%u->ordinal;\n", r, source);

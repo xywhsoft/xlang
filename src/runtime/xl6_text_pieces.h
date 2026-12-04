@@ -6,7 +6,44 @@ typedef union XL6_TextPieces {
     xstrsplit split;
     xstrlines lines;
     xstrfields fields;
+    xstrview chars;
 } XL6_TextPieces;
+
+/* Count and validate the same complete prefix as string.chars. */
+static inline int xl6TextCharsCount(xstrview text, int64_t size, int64_t* output)
+{
+    if (!xl6TextSelectRaw(&text, size)) return -1;
+    size_t count = xrtUtf8Count(text);
+    if (count == XRT_NPOS) {
+        xstrview ignored;
+        (void)xrtUtf8Range(text, 0, 0, &ignored);
+        return -1;
+    }
+    *output = (int64_t)count;
+    return 0;
+}
+
+static inline bool xl6TextCharRead(xstrview text, int64_t size, int64_t index,
+    int64_t count, bool* found, uint32* output)
+{
+    if (!xl6TextSelectRaw(&text, size)) return false;
+    /* The producer validated this prefix before the index was evaluated. */
+    if (count < 0 && (index < 0 || found)) {
+        size_t width = xrtUtf8Count(text);
+        if (width == XRT_NPOS) { xrtSetErrorKind(XERR_STATE); return false; }
+        count = (int64_t)width;
+    }
+    if ((count >= 0 && (index < -count || index >= count)) ||
+        (index >= 0 && (uint64_t)index >= text.Size)) {
+        if (found) return true;
+        xrtSetErrorKind(XERR_RANGE);
+        return false;
+    }
+    if (index < 0) index += count;
+    if (!xrtUtf8At(text, (size_t)index, output)) return false;
+    if (found) *found = true;
+    return true;
+}
 static inline bool xl6TextPiecesInit(XL6_TextPieces* pieces, xstrview text, xstrview separator, unsigned mode)
 {
     return mode == 0 ? xrtStrSplitInit(&pieces->split, text, separator) :
@@ -115,7 +152,7 @@ failure:
  * managed string owners, including on failure, without copying the text. */
 typedef struct XL6_TextLoopCursor {
     XL6_TextPieces pieces;
-    xstrview item;
+    union { xstrview item; uint32 scalar; };
     const char* text;
     const char* separator;
     uint64_t ordinal;
@@ -162,6 +199,42 @@ static inline XL6_TextLoopCursor* xl6TextLoopBorrow(
 static inline bool xl6TextLoopAdvance(XL6_TextLoopCursor* cursor, unsigned mode)
 {
     if (!xl6TextPiecesNext(&cursor->pieces, &cursor->item, mode)) return false;
+    ++cursor->ordinal;
+    return true;
+}
+
+static inline XL6_TextLoopCursor* xl6TextCharLoopOpen(
+    XL6_TextLoopCursor* cursor, xstrview text, int64_t size)
+{
+    cursor->text = text.Data;
+    cursor->separator = NULL;
+    cursor->ordinal = UINT64_MAX;
+    if (xl6TextSelect(&text, size)) {
+        cursor->pieces.chars = text;
+        return cursor;
+    }
+    xl6TextLoopDrop(cursor);
+    return NULL;
+}
+
+static inline XL6_TextLoopCursor* xl6TextCharLoopBorrow(
+    XL6_TextLoopCursor* cursor, xstrview text, int64_t size)
+{
+    cursor->text = NULL;
+    cursor->separator = NULL;
+    cursor->ordinal = UINT64_MAX;
+    if (!xl6TextSelectRaw(&text, size)) return NULL;
+    cursor->pieces.chars = text;
+    return cursor;
+}
+
+static inline bool xl6TextCharLoopAdvance(XL6_TextLoopCursor* cursor)
+{
+    xstrview* text = &cursor->pieces.chars;
+    size_t read;
+    if (!text->Size || xrtUtf8Decode(*text, &cursor->scalar, &read) != XUTF_OK) return false;
+    text->Data += read;
+    text->Size -= read;
     ++cursor->ordinal;
     return true;
 }

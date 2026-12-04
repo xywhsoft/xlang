@@ -7,6 +7,7 @@ static XL6_IrValueId xl6IrLowerNativeSequenceFor(XL6_IrLowerContext* ctx,XL6_IrN
  const XL6_IrNode* source=xl6IrNodeGet(ctx->module,ctx->module->children[loop->firstChild+1]);
  const XL6_IrType* cursorType=xl6IrTypeGet(&ctx->module->types,loop->loopResourceType);
  bool text=cursorType && cursorType->cAbi==XL6_IR_C_ABI_TEXT_PIECES_READ_PTR;
+ bool chars=text && xl6IrTextLoopPiecesMode(ctx->module,id)==XL6_IR_TEXT_PIECES_CHARS;
  bool pair=loop->loopAbi==XL6_IR_LOOP_ABI_NATIVE_SEQUENCE_INDEX_VALUE;
  if(!source || !targets || targets->childCount!=(pair ? 2u:1u) || !cursorType ||
     cursorType->kind!=XL6_IR_TYPE_NATIVE_SEQUENCE_READ || !cursorType->params ||
@@ -63,7 +64,7 @@ static XL6_IrValueId xl6IrLowerNativeSequenceFor(XL6_IrLowerContext* ctx,XL6_IrN
    ? (ordinal ? XL6_IR_RUNTIME_TEXT_PIECES_ORDINAL : XL6_IR_RUNTIME_TEXT_PIECES_ITEM)
    : (ordinal ? XL6_IR_RUNTIME_NATIVE_SEQUENCE_ORDINAL : XL6_IR_RUNTIME_NATIVE_SEQUENCE_ITEM);
   XL6_IrValueId value=xl6IrLowerEmitRuntimeCall(ctx,text ? id:tid,target->storageType,op,&read,1);
-  if(!value || (text && !ordinal && !xl6IrLowerEmitRuntimeErrorEdge(ctx,id,loop,value)) ||
+  if(!value || (text && !chars && !ordinal && !xl6IrLowerEmitRuntimeErrorEdge(ctx,id,loop,value)) ||
      !xl6IrLowerInitializeIterationTarget(ctx,id,loop,tid,value,ordinal ? loop->loopKeyLifetimeAbi:loop->loopItemLifetimeAbi))return 0;
  }
  (void)xl6IrLowerNode(ctx,ctx->module->children[loop->firstChild+2]);

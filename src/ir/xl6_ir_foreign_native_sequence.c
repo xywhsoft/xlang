@@ -232,9 +232,10 @@ int xl6IrTextLoopInstructionCompatible(const XL6_IrModule* m, const XL6_IrInstru
 XL6_IrTypeId xl6IrTypeInternNativeSequenceRead(XL6_IrModule* m,XL6_IrTypeId sequence)
 {
  const XL6_IrType* source=xl6IrTypeGet(&m->types,sequence);
+ const XL6_IrType* element=source && source->collectionAbi==XL6_IR_COLLECTION_ARRAY &&
+  source->paramCount==1 && source->params ? xl6IrTypeGet(&m->types,source->params[0]) : NULL;
  bool text=xl6IrTypeIsManagedString(m,sequence) ||
-  (source && source->collectionAbi==XL6_IR_COLLECTION_ARRAY && source->paramCount==1 &&
-   source->params && xl6IrTypeIsManagedString(m,source->params[0]));
+  (element && (element->cAbi==XL6_IR_C_ABI_CHAR_U32 || xl6IrTypeIsManagedString(m,source->params[0])));
  if(!text && !xl6IrNativeSequenceElement(m,sequence))return 0;
  for(size_t n=0;n<m->types.count;++n){const XL6_IrType* t=&m->types.items[n];if(t->kind==XL6_IR_TYPE_NATIVE_SEQUENCE_READ && t->paramCount==1 && t->params && t->params[0]==sequence)return (XL6_IrTypeId)n+1;}
  XL6_IrTypeId* params=xrtCalloc(1,sizeof(*params));if(!params)return 0;params[0]=sequence;

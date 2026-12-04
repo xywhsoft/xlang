@@ -704,6 +704,7 @@ static const char* xl6IrCgenTextPiecesCountSymbol(XL6_IrTextPiecesMode mode)
     case XL6_IR_TEXT_PIECES_SPLIT: return "xl6TextSplitCountV1";
     case XL6_IR_TEXT_PIECES_LINES: return "xl6TextLinesCountV1";
     case XL6_IR_TEXT_PIECES_FIELDS: return "xl6TextFieldsCountV1";
+    case XL6_IR_TEXT_PIECES_CHARS: return "xl6TextCharsCount";
     default: return NULL;
     }
 }
@@ -813,6 +814,29 @@ static int xl6IrCgenEmitSharedScalarStringRuntime(
     if (!local && (index || instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_JOIN_PIECES ||
         instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK))
         mode = xl6IrTextPiecesInstructionMode(module, instruction);
+    if (mode == XL6_IR_TEXT_PIECES_CHARS) {
+        const XL6_IrValueId* values = module->operands + instruction->firstOperand;
+        unsigned first = (unsigned)values[0];
+        unsigned result = (unsigned)instruction->result;
+        if (!index) {
+            if (instruction->runtimeOp != XL6_IR_RUNTIME_TEXT_PIECES_CHECK) return -1;
+            xl6OutputPrintf(out, "    { int64_t count; v%u = xl6TextCharsCount(v%u, v%u, &count) == 0; }\n",
+                result, first, (unsigned)values[1]);
+            return xl6OutputHasFailed(out) ? -1 : 1;
+        }
+        const XL6_IrType* type = xl6IrTypeGet(&module->types, instruction->type);
+        bool optional = type->kind == XL6_IR_TYPE_NULLABLE;
+        if (optional) xl6OutputPrintf(out, "    v%u = (%s){0};\n", result, xl6IrCgenType(module, instruction->type));
+        xl6OutputPrintf(out, "    bool projection_ok_%u = xl6TextCharRead(", result);
+        if (local) xl6OutputPrintf(out, "v%u.e0, v%u.e1, ", first, first);
+        else xl6OutputPrintf(out, "v%u, v%u, ", first, (unsigned)values[1]);
+        xl6OutputPrintf(out, "v%u, ", (unsigned)values[local ? 1 : 2]);
+        if (local && localCount == 3) xl6OutputPrintf(out, "v%u.e2, ", first);
+        else xl6OutputPuts("-1, ", out);
+        if (optional) xl6OutputPrintf(out, "&v%u.hasValue, &v%u.value);\n", result, result);
+        else xl6OutputPrintf(out, "NULL, &v%u);\n", result);
+        return xl6OutputHasFailed(out) ? -1 : 1;
+    }
     if (mode != XL6_IR_TEXT_PIECES_NONE) {
         const XL6_IrValueId* values = module->operands + instruction->firstOperand;
         int check = instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_CHECK;

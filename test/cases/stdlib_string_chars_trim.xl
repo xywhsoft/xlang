@@ -1,0 +1,28 @@
+func inspect(string text)
+    auto chars = string.chars(text)
+    assert chars.length == 4
+    int visited = 0
+    for index, item in chars
+        if index == 1
+            assert item == '\0'
+            continue
+        end
+        if index == 3
+            assert item == '😀'
+            break
+        end
+        visited += 1
+    end
+    assert visited == 2
+
+    auto indexed = string.chars(text, 5)
+    assert indexed.length == 3
+    assert indexed[-1] == '你'
+end
+
+inspect("A\0你😀")
+assert string.chars("A\0你").length == 3
+assert string.chars("")?[0] == null
+for letter in string.chars("😀")
+    assert letter == '😀'
+end

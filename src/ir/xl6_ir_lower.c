@@ -6718,6 +6718,8 @@ static XL6_IrValueId xl6IrLowerRuntimeXValueMemberGetTaggedNullable(
  * lowered storage ABI is xvalue*.  Cardinality is therefore a separate,
  * scalar-producing intrinsic; Cgen neither examines `.length` syntax nor
  * guesses which concrete container representation carries the value. */
+static int xl6IrLowerTextPiecesArguments(XL6_IrLowerContext*, XL6_IrNodeId, XL6_IrValueId*, size_t*, int);
+
 static XL6_IrValueId xl6IrLowerRuntimeXValueCount(
     XL6_IrLowerContext* ctx, XL6_IrNodeId origin, const XL6_IrNode* node)
 {
@@ -6732,6 +6734,15 @@ static XL6_IrValueId xl6IrLowerRuntimeXValueCount(
     receiver = xl6IrNodeGet(ctx->module, ctx->module->children[node->firstChild]);
     if ( receiver == NULL || !xl6IrLowerTypeIsRuntimeXValue(ctx->module, receiver->storageType) )
         return XL6_IR_VALUE_INVALID;
+    XL6_IrNodeId source = xl6IrTextLengthPiecesSource(ctx->module, origin);
+    if (source) {
+        XL6_IrValueId arguments[4];
+        size_t count;
+        if (!xl6IrLowerTextPiecesArguments(ctx, source, arguments, &count, 0)) return XL6_IR_VALUE_INVALID;
+        result = xl6IrLowerEmitRuntimeCall(ctx, source, node->storageType,
+            XL6_IR_RUNTIME_TEXT_PIECES_COUNT, arguments, count);
+        return result && xl6IrLowerCompleteEvaluationBorrows(ctx, origin, first, &result) ? result : 0;
+    }
     const XL6_IrStorage* length = xl6IrTextLocalLengthSource(ctx->module, origin);
     if (length) {
         if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, origin, length->type,
@@ -23426,9 +23437,6 @@ static XL6_IrValueId xl6IrLowerGeneratorFor(
     ctx->loopCount -= 1;
     return XL6_IR_VALUE_INVALID;
 }
-
-static int xl6IrLowerTextPiecesArguments(XL6_IrLowerContext*, XL6_IrNodeId,
-    XL6_IrValueId*, size_t*, int);
 
 #include "src/ir/xl6_ir_lower_native_sequence.c"
 
