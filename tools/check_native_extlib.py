@@ -135,6 +135,12 @@ def main():
         if 'test/metrics.xl' in metadata['coverage']['tests']:
             cases.update({'examples/metrics.xl': 'FreeType glyph metrics example ok',
                           'test/metrics.xl': 'FreeType glyph metrics API ok'})
+        if 'test/computations.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/computations.xl': 'FreeType computations example ok',
+                          'test/computations.xl': 'FreeType computations API ok'})
+        if 'test/lcd.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/lcd.xl': 'FreeType LCD example ok',
+                          'test/lcd.xl': 'FreeType LCD API ok'})
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
@@ -225,6 +231,10 @@ def main():
         if 'test/metrics.xl' in cases:
             test_fixtures.extend(package / 'test' / name for name in
                                  ('metrics_native.c', 'build_metrics_fixture.py', 'fixtures/metrics_fixture.ttf'))
+        if 'test/computations.xl' in cases:
+            test_fixtures.append(package / 'test' / 'computations_native.c')
+        if 'test/lcd.xl' in cases:
+            test_fixtures.append(package / 'test' / 'lcd_native.c')
     if args.name == 'webview' and 'test/status.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('embedding.c', 'unavailable.xl'))
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),

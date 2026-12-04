@@ -55,6 +55,18 @@ export class Library
         return _clearSvgHooks(self.checked())
     end
 
+    func setLcdFilter(c_int filter) as c_int
+        return _setLcdFilter(_libraryNative(self.checked()), filter)
+    end
+
+    func setLcdFilterWeights(LcdFilterWeights weights) as c_int
+        return _setLcdWeights(_libraryNative(self.checked()), weights)
+    end
+
+    func setLcdGeometry(GlyphVector red, GlyphVector green, GlyphVector blue) as c_int
+        return _setLcdGeometry(_libraryNative(self.checked()), red, green, blue)
+    end
+
     func openFace(string path, c_long index=0) as (c_int,Face?)
         return Face.fromLibrary(_glyphOwner(self.checked()), path, index)
     end

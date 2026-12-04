@@ -1,0 +1,28 @@
+import freetype
+
+func main(...)
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "Cannot open FreeType" end
+    auto filterStatus = library.setLcdFilter(freetype.FT_LCD_FILTER_LIGHT)
+    if filterStatus == freetype.FT_Err_Unimplemented_Feature then
+        // Harmony builds use subpixel geometry in 26.6 pixel units.
+        auto red = freetype.GlyphVector()
+        auto green = freetype.GlyphVector()
+        auto blue = freetype.GlyphVector()
+        red.x = c_long(-21)
+        blue.x = c_long(21)
+        assert(library.setLcdGeometry(red, green, blue) == 0)
+    else
+        assert(filterStatus == 0)
+    end
+    auto faceStatus, face = library.openFace(env.get("XLANG_FONT_FIXTURE") ?? "")
+    if faceStatus != 0 or face == null then throw RuntimeError "Cannot open font fixture" end
+    assert(face.setPixelSizes(22, 22) == 0 and face.loadChar(65, freetype.FT_LOAD_NO_BITMAP) == 0)
+    assert(face.renderGlyph(freetype.FT_RENDER_MODE_LCD) == 0)
+    auto bitmap = face.glyphBitmap()
+    if bitmap == null then throw RuntimeError "Missing LCD bitmap" end
+    assert(bitmap.pixelMode == freetype.FT_PIXEL_MODE_LCD and bitmap.pixels.length > 0)
+    face.close()
+    library.close()
+    println("FreeType LCD example ok")
+end

@@ -1,0 +1,29 @@
+export typedef Fixed = c_long
+export typedef Angle = c_long
+
+export const c_long FT_ANGLE_PI = 11796480
+export const c_long FT_ANGLE_2PI = 23592960
+export const c_long FT_ANGLE_PI2 = 5898240
+export const c_long FT_ANGLE_PI4 = 2949120
+
+export extern "FT_MulDiv" @header("freetype_computations_abi.h") @no_raise func mulDiv(c_long a, c_long b, c_long c) as c_long
+export extern "FT_MulFix" @header("freetype_computations_abi.h") @no_raise func mulFix(c_long a, Fixed b) as c_long
+export extern "FT_DivFix" @header("freetype_computations_abi.h") @no_raise func divFix(c_long a, c_long b) as c_long
+export extern "FT_RoundFix" @header("freetype_computations_abi.h") @no_raise func roundFix(Fixed a) as Fixed
+export extern "FT_CeilFix" @header("freetype_computations_abi.h") @no_raise func ceilFix(Fixed a) as Fixed
+export extern "FT_FloorFix" @header("freetype_computations_abi.h") @no_raise func floorFix(Fixed a) as Fixed
+
+export extern "xl_ft_vector_transform" @header("freetype_computations_abi.h") @no_raise @c_ref(1) func vectorTransform(GlyphVector vector, GlyphMatrix matrix) as GlyphVector
+export extern "xl_ft_matrix_multiply" @header("freetype_computations_abi.h") @no_raise @c_ref(0) func matrixMultiply(GlyphMatrix left, GlyphMatrix right) as GlyphMatrix
+export extern "xl_ft_matrix_invert" @header("freetype_computations_abi.h") @no_raise @c_outputs(-1,1) func matrixInvert(GlyphMatrix matrix) as (c_int,GlyphMatrix)
+
+export extern "FT_Sin" @header("freetype_computations_abi.h") @no_raise func sin(Angle angle) as Fixed
+export extern "FT_Cos" @header("freetype_computations_abi.h") @no_raise func cos(Angle angle) as Fixed
+export extern "FT_Tan" @header("freetype_computations_abi.h") @no_raise func tan(Angle angle) as Fixed
+export extern "FT_Atan2" @header("freetype_computations_abi.h") @no_raise func atan2(Fixed x, Fixed y) as Angle
+export extern "FT_Angle_Diff" @header("freetype_computations_abi.h") @no_raise func angleDiff(Angle fromAngle, Angle toAngle) as Angle
+export extern "xl_ft_vector_unit" @header("freetype_computations_abi.h") @no_raise func vectorUnit(Angle angle) as GlyphVector
+export extern "xl_ft_vector_rotate" @header("freetype_computations_abi.h") @no_raise func vectorRotate(GlyphVector vector, Angle angle) as GlyphVector
+export extern "xl_ft_vector_length" @header("freetype_computations_abi.h") @no_raise func vectorLength(GlyphVector vector) as Fixed
+export extern "xl_ft_vector_polarize" @header("freetype_computations_abi.h") @no_raise @c_outputs(1,2) func vectorPolarize(GlyphVector vector) as (Fixed,Angle)
+export extern "xl_ft_vector_from_polar" @header("freetype_computations_abi.h") @no_raise func vectorFromPolar(Fixed length, Angle angle) as GlyphVector

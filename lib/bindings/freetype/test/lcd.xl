@@ -1,0 +1,100 @@
+import freetype
+
+func render(freetype.Face face, c_uint mode) as freetype.GlyphBitmap
+    assert(face.loadChar(65, freetype.FT_LOAD_NO_BITMAP) == 0)
+    assert(face.renderGlyph(mode) == 0)
+    auto bitmap = face.glyphBitmap()
+    if bitmap == null then throw RuntimeError "Missing LCD test bitmap" end
+    assert(bitmap.width > 0 and bitmap.rows > 0)
+    return bitmap
+end
+
+func trace(freetype.GlyphBitmap bitmap)
+    int checksum = 0
+    for index in range(bitmap.pixels.length)
+        checksum += int(bitmap.pixels[index]) * (index + 1)
+    end
+    println(bitmap.width)
+    println(bitmap.rows)
+    println(bitmap.pitch)
+    println(bitmap.pixelMode)
+    println(bitmap.left)
+    println(bitmap.top)
+    println(checksum)
+end
+
+func main(...)
+    string path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto status, library = freetype.Library.open()
+    auto otherStatus, otherLibrary = freetype.Library.open()
+    if status != 0 or library == null or otherStatus != 0 or otherLibrary == null then
+        throw RuntimeError "Cannot open separate FreeType libraries"
+    end
+    auto faceStatus, face = library.openFace(path)
+    auto otherFaceStatus, otherFace = otherLibrary.openFace(path)
+    if faceStatus != 0 or face == null or otherFaceStatus != 0 or otherFace == null then
+        throw RuntimeError "Cannot open font fixtures"
+    end
+    assert(face.setPixelSizes(21, 21) == 0 and otherFace.setPixelSizes(21, 21) == 0)
+    auto reference = render(otherFace, freetype.FT_RENDER_MODE_LCD)
+    c_int defaultStatus = library.setLcdFilter(freetype.FT_LCD_FILTER_DEFAULT)
+    c_int lightStatus = library.setLcdFilter(freetype.FT_LCD_FILTER_LIGHT)
+    assert(defaultStatus == lightStatus)
+    assert(lightStatus == 0 or lightStatus == freetype.FT_Err_Unimplemented_Feature)
+    println(defaultStatus)
+    println(lightStatus)
+    auto light = render(face, freetype.FT_RENDER_MODE_LCD)
+    assert(light.pixelMode == freetype.FT_PIXEL_MODE_LCD)
+    trace(light)
+
+    auto custom = freetype.LcdFilterWeights()
+    custom.taps[0] = c_uchar(0)
+    custom.taps[1] = c_uchar(30)
+    custom.taps[2] = c_uchar(196)
+    custom.taps[3] = c_uchar(30)
+    custom.taps[4] = c_uchar(0)
+    auto weightsStatus = library.setLcdFilterWeights(custom)
+    assert(weightsStatus == lightStatus)
+    println(weightsStatus)
+    auto weighted = render(face, freetype.FT_RENDER_MODE_LCD)
+    if weightsStatus == 0 then assert(weighted.pixels != light.pixels) end
+    trace(weighted)
+    c_int disabled = library.setLcdFilter(freetype.FT_LCD_FILTER_NONE)
+    assert(disabled == weightsStatus)
+    println(disabled)
+    trace(render(face, freetype.FT_RENDER_MODE_LCD))
+
+    auto red = freetype.GlyphVector()
+    auto green = freetype.GlyphVector()
+    auto blue = freetype.GlyphVector()
+    red.x = c_long(21)
+    blue.x = c_long(-21)
+    auto geometryStatus = library.setLcdGeometry(red, green, blue)
+    if lightStatus == 0 then
+        assert(geometryStatus == freetype.FT_Err_Unimplemented_Feature)
+    else
+        assert(geometryStatus == 0)
+    end
+    println(geometryStatus)
+    trace(render(face, freetype.FT_RENDER_MODE_LCD))
+    auto vertical = render(face, freetype.FT_RENDER_MODE_LCD_V)
+    assert(vertical.pixelMode == freetype.FT_PIXEL_MODE_LCD_V)
+    trace(vertical)
+    auto again = render(otherFace, freetype.FT_RENDER_MODE_LCD)
+    assert(again.pixels == reference.pixels and again.width == reference.width and again.rows == reference.rows)
+    println(library.setLcdFilter(freetype.FT_LCD_FILTER_LEGACY1))
+    println(library.setLcdFilter(freetype.FT_LCD_FILTER_LEGACY))
+    println(library.setLcdFilter(freetype.FT_LCD_FILTER_MAX))
+    face.close()
+    otherFace.close()
+    library.close()
+    otherLibrary.close()
+    bool closed = false
+    try
+        library.setLcdFilter(freetype.FT_LCD_FILTER_NONE)
+    catch RuntimeError error
+        closed = true
+    end
+    assert(closed)
+    println("FreeType LCD API ok")
+end

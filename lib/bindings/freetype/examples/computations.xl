@@ -1,0 +1,12 @@
+import freetype
+
+func main(...)
+    auto vector = freetype.GlyphVector()
+    vector.x = c_long(64)
+    vector.y = c_long(128)
+    // Positive FreeType angles rotate counterclockwise in 16.16 degrees.
+    auto rotated = freetype.vectorRotate(vector, freetype.FT_ANGLE_PI2)
+    assert(rotated.x == -128 and rotated.y == 64)
+    assert(freetype.mulFix(1000, 32768) == 500)
+    println("FreeType computations example ok")
+end

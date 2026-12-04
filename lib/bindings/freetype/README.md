@@ -502,3 +502,26 @@ pass the metrics fixture as its only argument. For the allocation
 failure test, compile all bridge sources into the witness, with
 `-Dmalloc=metrics_test_malloc` only for `freetype_metrics.c`. Compile the
 witness with `-DXL_TEST_METRICS_ALLOCATOR`.
+
+The fixed-point functions follow FreeType's arithmetic and rounding rules.
+`Fixed` and `Angle` use native `c_long`. Supply values in the documented
+signed 32-bit range even when `c_long` is wider. Angles use 16.16 degrees
+and `atan2(x, y)` takes the horizontal coordinate first. Matrix and vector
+operations return value records. `matrixMultiply(left, right)` computes
+`left * right` and `matrixInvert()` returns the native status with the
+resulting matrix. Run `xl run examples/computations.xl` and
+`xl run test/computations.xl` without a font file. Link
+`test/computations_native.c` directly with FreeType to compare the numeric
+output and verify the angle constants.
+
+Call `Library.setLcdFilter()` or `setLcdFilterWeights()` on builds with
+FreeType's ClearType-style subpixel filtering. `LcdFilterWeights.taps`
+holds five weights in 1/256 units. Harmony builds use `setLcdGeometry()`
+with three 26.6-pixel vectors in red, green and blue order. The methods
+return the status from the active backend. Render with
+`FT_RENDER_MODE_LCD` or `FT_RENDER_MODE_LCD_V` to apply the setting to
+the library's faces. Set `XLANG_FONT_FIXTURE` as above and run
+`xl run examples/lcd.xl` and `xl run test/lcd.xl`. Link
+`test/lcd_native.c` directly with FreeType and pass the same font fixture.
+The native witness compares the rendered bytes and emits the same status,
+layout and bitmap checksums as the xlang test.

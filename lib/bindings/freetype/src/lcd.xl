@@ -1,0 +1,15 @@
+export const c_int FT_LCD_FILTER_NONE = 0
+export const c_int FT_LCD_FILTER_DEFAULT = 1
+export const c_int FT_LCD_FILTER_LIGHT = 2
+export const c_int FT_LCD_FILTER_LEGACY1 = 3
+export const c_int FT_LCD_FILTER_LEGACY = 16
+export const c_int FT_LCD_FILTER_MAX = 17
+export const c_int FT_LCD_FILTER_FIVE_TAPS = 5
+
+export extern "xl_ft_lcd_weights" struct LcdFilterWeights @header("freetype_lcd_abi.h")
+    c_uchar[5] taps
+end
+
+extern "xl_ft_lcd_set_filter" @header("freetype_lcd_abi.h") @no_raise func _setLcdFilter(_NativeLibrary library, c_int filter) as c_int
+extern "xl_ft_lcd_set_weights" @header("freetype_lcd_abi.h") @no_raise func _setLcdWeights(_NativeLibrary library, LcdFilterWeights weights) as c_int
+extern "xl_ft_lcd_set_geometry" @header("freetype_lcd_abi.h") @no_raise func _setLcdGeometry(_NativeLibrary library, GlyphVector red, GlyphVector green, GlyphVector blue) as c_int
