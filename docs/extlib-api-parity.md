@@ -126,6 +126,19 @@ Windows x64 和 Linux x64 各通过 14 个静态检查、JIT 和独立 AOT 用�
 2.5.0 的独立 AOT 程序使用新版库通过回归。已覆盖 193 个公开函数中的 176 个。
 剩余 17 个及验收细节见 [2.6.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-legacy-20261205.json)。
 
+### PostgreSQL 2.7.0 候选包
+
+| libpq 接口组 | xlang 调用 |
+| --- | --- |
+| `PQtrace`、`PQsetTraceFlags`、`PQuntrace` | `Connection.trace()`、`setTraceFlags()`、`untrace()` 及两个跟踪标志 |
+| `PQprint` | `QueryResult.print()`、`PrintOptions`，包含 `PQprintOpt` 的各项设置和替换列名 |
+| `PQdisplayTuples`、`PQprintTuples` | `displayTuples()`、`printTuples()`，复用相同的输出流所有权 |
+
+Windows x64 和 Linux x64 各通过 16 个静态检查、JIT 和独立 AOT 用例。三种结果输出的
+原生见证逐字节对照 libpq，并验证只读流上的写入失败。Windows 通过导入表核对桥接库与
+libpq 的 UCRT 依赖。Linux 在伪终端实测了 libpq 的分页器分支。覆盖增至 193 个公开函数
+中的 182 个。其余 11 个和验收细节见 [2.7.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-stdio-20261205.json)。
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |
