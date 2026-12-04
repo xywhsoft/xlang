@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "correctness-passed-performance-pending",
+  "sources": {
+    "ide/src/services/semantic_point_functions.inc": {
+      "path": "F:/CodexTestData/xlang-lsp-0297-shifted-navigation/source/ide/src/services/semantic_point_functions.inc",
+      "sha256": "6a698ec7c09d25a3f4933603ba44414e6375d947885d5dae66bcddce29067989",
+      "bytes": 10698
+    },
+    "ide/tests/navigation_function_reuse_test.c": {
+      "path": "F:/CodexTestData/xlang-lsp-0297-shifted-navigation/source/ide/tests/navigation_function_reuse_test.c",
+      "sha256": "e28c7cb5f5312f6ae9e8bfa1fb38fd5d9bb06889177f21d90e0678eb46b9943c",
+      "bytes": 11348
+    }
+  },
+  "windows": {
+    "serverSha256": "a79cf1ae8295eaefa50522d79e902aa03f4caed0a6f75648b8cee28775cb5c61",
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0297-shifted-navigation-win/build-result.json",
+      "sha256": "71d03eb1e8a622df1d21aeed4d19f12bba83d28b597fc3deb6c224c963ed553e",
+      "bytes": 56506
+    },
+    "gui": {
+      "path": "F:/CodexTestData/xlang-lsp-0302-shifted-navigation-paired-ide/native-gui/result.json",
+      "sha256": "a8b8eb8eaeb9f829d2634676417dad60a77aab094742dafb691141dea1f1696a",
+      "bytes": 322219
+    },
+    "guiInput": {
+      "path": "F:/CodexTestData/xlang-lsp-0302-shifted-navigation-paired-ide/pair-input.json",
+      "sha256": "076af50b31a728c972896ca2c580f8f71b30b3210375af1edb699e2b2562f420",
+      "bytes": 1310
+    },
+    "protocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0297-shifted-navigation-win/protocol/result.json",
+      "sha256": "825ed14c189ab843e14e6efebfa082fa62a8f19a59a94fa575f3693c1aad0471",
+      "bytes": 6125
+    },
+    "workspace": {
+      "path": "F:/CodexTestData/xlang-lsp-0302-shifted-navigation-paired-ide/workspace-current/large-workspace/result.json",
+      "sha256": "0151b3975c387454fa2d52cd1f49a2c2b30cf74474163abf72dddf787c55b907",
+      "bytes": 789644
+    },
+    "native": {
+      "path": "F:/CodexTestData/xlang-lsp-0297-shifted-navigation-win/test-candidate.log",
+      "sha256": "63ffc77eae631e843f33713e30806026fdde2f96f5ad8758e5461de51eebd9f1",
+      "bytes": 2706
+    },
+    "budget": {
+      "path": "F:/CodexTestData/xlang-lsp-0297-shifted-navigation-win/navigation-budget/test.log",
+      "sha256": "b619b13ac384c90509f5a12bb82afd225b59bfe8c702587c6c942f024229b001",
+      "bytes": 128
+    },
+    "priorAlgorithmRegression": {
+      "path": "F:/CodexTestData/xlang-lsp-0297-shifted-navigation-win/test-baseline.log",
+      "sha256": "28c702935b98289c063cdad148dedea072c836ee7d1fd5ff60f8269b5f7338fe",
+      "bytes": 1355
+    }
+  },
+  "linux": {
+    "serverSha256": "b6b23dd28f79ce40b5800534f9c37ab9a87330146cebb30943d8101b5dc9d302",
+    "build": {
+      "path": "/var/tmp/xlang-lsp-0297-shifted-navigation-linux/build-result.json",
+      "sha256": "9160ed62de497a40ea0d01f35e6ba72ea0e1dca2d0c63808995858a61115ee8b",
+      "bytes": 46942
+    },
+    "protocol": {
+      "path": "/var/tmp/xlang-lsp-0297-shifted-navigation-linux/protocol/result.json",
+      "sha256": "167f83756a9a6ba9f3e56d0f19947b90e8d139f0136d3b9870f9ed4fdb2ec42a",
+      "bytes": 5614
+    },
+    "workspace": {
+      "path": "/var/tmp/xlang-lsp-0297-shifted-navigation-linux/workspace-current/large-workspace/result.json",
+      "sha256": "c1fbc5db0cd0dbe06f3da17a3eb1beee377c3dd576b51552ab95aff1f56e1f2c",
+      "bytes": 317494
+    },
+    "native": {
+      "path": "/var/tmp/xlang-lsp-0297-shifted-navigation-linux/test-candidate.log",
+      "sha256": "b5d7bcaef442bc28b6486583997106f8cb565b0359820668be2aff09555ea190",
+      "bytes": 2669
+    },
+    "budget": {
+      "path": "/var/tmp/xlang-lsp-0297-shifted-navigation-linux/navigation-budget/test.log",
+      "sha256": "ca1b43fee009ec331868cef06717df00576f5275f1a98944474beb3c6c1d02f9",
+      "bytes": 127
+    }
+  },
+  "sameImageProbe": {
+    "requests": 168,
+    "processes": 12,
+    "tenthGeneration": {
+      "fixed": {
+        "totalProjectionCycles": 151365690.0,
+        "functions": [
+          0
+        ],
+        "cpuCycles": 1272860330.0,
+        "wireMs": 446.0856,
+        "phases": {
+          "setup": 4540112.5,
+          "facts": 66494347.5,
+          "coordinates": 17588392.5,
+          "cursors": 25013887.5,
+          "seal": 2520.0,
+          "finish": 44166062.5
+        }
+      },
+      "shifted": {
+        "totalProjectionCycles": 69039512.5,
+        "functions": [
+          511
+        ],
+        "cpuCycles": 1138617375.0,
+        "wireMs": 387.0186,
+        "phases": {
+          "setup": 4599420.0,
+          "facts": 2134720.0,
+          "coordinates": 5339810.0,
+          "cursors": 9298345.0,
+          "seal": 2916252.5,
+          "finish": 43683377.5
+        }
+      }
+    },
+    "receipt": {
+      "path": "F:/CodexTestData/xlang-lsp-0304-shifted-navigation-attribution/result.json",
+      "sha256": "00191a3eef30b8a6858af0669a3062f17d0c4090312a5926c7c2447d506afd33",
+      "bytes": 165210
+    }
+  },
+  "sideBySideDiagnostic": {
+    "requests": 120,
+    "processes": 8,
+    "gates": 8,
+    "passed": 4,
+    "failures": [
+      {
+        "name": "512-imported-declaration/cold/wireP50",
+        "actual": 1231.9426,
+        "limit": 1217.886075,
+        "passed": false,
+        "baseline": 1159.8915,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-declaration/first/wireP50",
+        "actual": 634.8098,
+        "limit": 590.40303,
+        "passed": false,
+        "baseline": 562.2886,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-declaration/hot/wireP50",
+        "actual": 320.8212,
+        "limit": 305.876865,
+        "passed": false,
+        "baseline": 291.3113,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-declaration/hot/cpuP50",
+        "actual": 296.875,
+        "limit": 295.3125,
+        "passed": false,
+        "baseline": 281.25
+      }
+    ],
+    "receipt": {
+      "path": "F:/CodexTestData/xlang-lsp-0301-shifted-navigation-benchmark/benchmark/result.json",
+      "sha256": "3db974c7e86b98cdada3cede573b1dbc1a55bade0acd932e7a83ebf93f039170",
+      "bytes": 856944
+    }
+  },
+  "installedOrPublished": false
+}

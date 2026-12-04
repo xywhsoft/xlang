@@ -82,6 +82,11 @@ static int runReuse(void)
  const char* shifted[]={STABLE MAIN1,"\n" STABLE MAIN2,"//abcdef\n" STABLE MAIN1,STABLE MAIN2};CHECK(sequence(shifted,4,0,0,NULL));
  /* New facts before an unchanged function move its preorder ordinal. */
  const char* ordinals[]={"func first(int x) as int\n return  x+1\nend\n" STABLE MAIN1,"func first(int x) as int\n return +x+1\nend\n" STABLE MAIN2};CHECK(sequence(ordinals,2,0,1,NULL));
+ /* An earlier expression gains a byte without moving later UTF-16 rows. */
+ const char* byteShift[]={
+  "\xef\xbb\xbf" "func first(int x) as int\r\n return x+9\r\nend\r\n" STABLE MAIN1,
+  "\xef\xbb\xbf" "func first(int x) as int\r\n return x+10\r\nend\r\n" STABLE MAIN2};
+ CHECK(sequence(byteShift,2,1,1,NULL));
  const char* endings[]={STABLE "func main(...) as int\r\n return helper(1)\r\nend",STABLE "func main(...) as int\r\n return helper(2)\r\nend\r\n",STABLE "func main(...) as int\r\n return helper(3)\r\nend\r"};CHECK(sequence(endings,3,0,0,NULL));
  const char* rich="typedef Count = int\r\nclass Box<T>\r\n T field\r\nend\r\nfunc choose(int value) as int\r\n if value>0 then\r\n return value\r\n end\r\n return 0\r\nend\r\nfunc choose(string value) as int\r\n return 1\r\nend\r\nfunc helper(int 值) as int\r\n Count local=choose(值)\r\n string text=\"😀\"\r\n int selected=choose(text)+local\r\n if true\r\n int local=2\r\n selected=selected+local\r\n end\r\n return selected+local\r\nend\r\n";
  xstrbuf a={0},b={0};CHECK(xrtStrBufAppend(&a,xrtStrView(rich)) && xrtStrBufAppend(&a,xrtStrView(MAIN1)) && xrtStrBufAppend(&b,xrtStrView(rich)) && xrtStrBufAppend(&b,xrtStrView(MAIN2)));const char* overloads[]={a.Data,b.Data,a.Data};CHECK(sequence(overloads,3,0,1,NULL));xrtStrBufFree(&a);xrtStrBufFree(&b);
