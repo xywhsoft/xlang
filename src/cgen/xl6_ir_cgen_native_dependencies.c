@@ -900,7 +900,9 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
                 call.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE &&
                 !((call.digest || call.binaryOutput) && instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN)) {
                 const char* symbol = instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN ?
-                    xl6IrLocalStreamReadSpanSymbol(&call) : call.native->cName;
+                    xl6IrLocalStreamReadSpanSymbol(&call) :
+                    call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_FILE ?
+                        "xl6_xrt_io_write_text_file" : call.native->cName;
                 if (!visitor(context, symbol)) return 0;
             }
         }

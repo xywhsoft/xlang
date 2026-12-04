@@ -267,6 +267,31 @@ static const XL6_IrCallTarget* xl6IrLocalLeafMethod(
          target->errorPhysicalAbi == XL6_IR_CALL_ERROR_PHYSICAL_NONE) ? target : NULL;
 }
 
+static XL6_IrNodeId xl6IrLocalIoFailureCall(
+    const XL6_IrModule* module, const XL6_IrNode* stmt,
+    const XL6_IrNode** failure, const XL6_IrNode** message)
+{
+    if (!stmt || stmt->sourceKind != XL6_AST_IF) return 0;
+    XL6_IrNodeId call;
+    const XL6_IrNode* condition = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, stmt, 0));
+    const XL6_IrNode* onFalse = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, stmt, 1));
+    const XL6_IrNode* elseIfs = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, stmt, 2));
+    const XL6_IrNode* onTrue = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, stmt, 3));
+    if (!condition || condition->sourceKind != XL6_AST_UNARY || condition->childCount != 1 ||
+        !condition->text || strcmp(condition->text, "not") ||
+        !onFalse || onFalse->childCount != 1 || !elseIfs || elseIfs->childCount ||
+        !onTrue || onTrue->childCount) return 0;
+    call = xl6IrLocalStreamChild(module, condition, 0);
+    *failure = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, onFalse, 0));
+    const XL6_IrNode* kind = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, *failure, 0));
+    *message = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, *failure, 1));
+    if (!*failure || (*failure)->sourceKind != XL6_AST_THROW || (*failure)->childCount != 2 ||
+        !kind || !kind->text || strcmp(kind->text, "IOError") ||
+        !*message || (*message)->sourceKind != XL6_AST_STRING || !(*message)->literalDecoded ||
+        !(*message)->literalSize) return 0;
+    return call;
+}
+
 static const XL6_IrCallTarget* xl6IrLocalStreamMethod(
     const XL6_IrModule* module, const XL6_IrCallTarget* target, XL6_IrTypeKind kind,
     const XL6_IrNode** failure, const XL6_IrNode** message)
@@ -284,22 +309,8 @@ static const XL6_IrCallTarget* xl6IrLocalStreamMethod(
     if (!stmt) return NULL;
     XL6_IrNodeId call = xl6IrLocalStreamChild(module, stmt, 0);
     if (stmt->sourceKind == XL6_AST_IF && !target->returnType) {
-        const XL6_IrNode* condition = xl6IrNodeGet(module, call);
-        const XL6_IrNode* onFalse = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, stmt, 1));
-        const XL6_IrNode* elseIfs = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, stmt, 2));
-        const XL6_IrNode* onTrue = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, stmt, 3));
-        if (!condition || condition->sourceKind != XL6_AST_UNARY || condition->childCount != 1 ||
-            !condition->text || strcmp(condition->text, "not") ||
-            !onFalse || onFalse->childCount != 1 || !elseIfs || elseIfs->childCount ||
-            !onTrue || onTrue->childCount) return NULL;
-        call = xl6IrLocalStreamChild(module, condition, 0);
-        *failure = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, onFalse, 0));
-        const XL6_IrNode* kind = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, *failure, 0));
-        *message = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, *failure, 1));
-        if (!*failure || (*failure)->sourceKind != XL6_AST_THROW || (*failure)->childCount != 2 ||
-            !kind || !kind->text || strcmp(kind->text, "IOError") ||
-            !*message || (*message)->sourceKind != XL6_AST_STRING || !(*message)->literalDecoded ||
-            !(*message)->literalSize) return NULL;
+        call = xl6IrLocalIoFailureCall(module, stmt, failure, message);
+        if (!call) return NULL;
     } else if (stmt->sourceKind != XL6_AST_RETURN || stmt->childCount != 1) return NULL;
     const XL6_IrCallSite* site = xl6IrCallSiteGet(module, call);
     const XL6_IrCallTarget* native = site ? xl6IrCallTargetGet(module, site->targetSymbol) : NULL;
@@ -539,7 +550,8 @@ static const XL6_IrCallTarget* xl6IrLocalScalarForwardedCall(const XL6_IrModule*
     if (!parameters || parameters->childCount != target->parameterCount ||
         !boxed || !boxed->cName || strcmp(boxed->cName, symbol) ||
         (boxed->parameterCount && (!boxed->parameterTypes || !boxed->parameterAbis)) ||
-        (!records && boxed->returnType != target->returnType) || forward->resultType != boxed->returnType ||
+        (!records && boxed->returnType != (call->failure ? xl6IrFindCanonicalBoolType(module) : target->returnType)) ||
+        forward->resultType != boxed->returnType ||
         boxed->errorAbi != target->errorAbi ||
         forward->dispatchKind != XL6_IR_CALL_DISPATCH_DIRECT || forward->receiver ||
         forward->receiverGate != XL6_IR_CALL_RECEIVER_UNCONDITIONAL || forward->preparedGetter ||
@@ -675,6 +687,28 @@ static int xl6IrLocalSpanArgument(const XL6_IrModule* module, XL6_IrLocalStreamC
         return 1;
     }
     return 0;
+}
+
+/* io.writeFile forwards the native failure or throws its explicit IOError. */
+static bool xl6IrLocalIoWriteFileCall(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
+{
+    if (call->site->receiver || call->site->resultType || call->target->returnType ||
+        call->target->kind != XL6_IR_CALL_TARGET_INTERNAL || call->target->parameterCount != 4 ||
+        call->site->argumentCount != 4) return false;
+    const XL6_IrNode* decl = xl6IrNodeGet(module, call->target->declaration);
+    const XL6_IrNode* body = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 3));
+    if (!body || body->kind != XL6_IR_NODE_BLOCK || body->childCount != 1) return false;
+    XL6_IrLocalStreamCall write = *call;
+    const XL6_IrNode* stmt = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, body, 0));
+    XL6_IrNodeId source = xl6IrLocalIoFailureCall(module, stmt, &write.failure, &write.message);
+    if (!source) return false;
+    write.native = xl6IrLocalScalarForwardedCall(module, &write, "xl6_xrt_io_write_file", source);
+    if (!write.native || write.native->kind != XL6_IR_CALL_TARGET_EXTERN_C ||
+        write.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_IO_WRITE_FILE ||
+        write.native->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR ||
+        write.native->parameterCount != 4 || !xl6IrLocalSpanArgument(module, &write, 1)) return false;
+    *call = write;
+    return true;
 }
 
 /* The file wrappers forward path, bytes and the prefix limit unchanged.
@@ -1286,6 +1320,7 @@ int xl6IrLocalStreamCallGet(
     const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
 {
     if (!xl6IrLocalDirectCall(module, origin, call)) return 0;
+    if (xl6IrLocalIoWriteFileCall(module, call)) return 1;
     size_t offset = call->site->receiver ? 1 : 0;
     if (offset && (!call->target->parameterCount || !call->target->parameterTypes)) return 0;
     XL6_IrTypeId ownerType = offset ? call->target->parameterTypes[0] : call->site->resultType;
@@ -2083,7 +2118,8 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
                 return 0;
             }
             if (arg->kind != XL6_IR_INSTR_LOAD) return 0;
-            if (call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE) {
+            if (call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE ||
+                call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_FILE) {
                 if (!physical || physical->kind != XL6_IR_TYPE_BUILTIN ||
                     physical->cAbi != XL6_IR_C_ABI_C_BYTES || !xl6IrTypeIsCOwned(physical)) return 0;
                 continue;

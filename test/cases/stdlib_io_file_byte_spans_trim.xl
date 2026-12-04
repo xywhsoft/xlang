@@ -1,0 +1,57 @@
+string path = "build/test/stdlib_io_file_byte_spans_trim.bin"
+if file.exists(path) then
+    assert file.delete(path)
+end
+
+int order = 0
+func count() as int
+    order = order * 10 + 1
+    return 3
+end
+func destination() as string
+    order = order * 10 + 2
+    return path
+end
+
+bytes data = b"A\0\xffZ"
+io.writeFile(size = count(), data = data, path = destination(), mode = io.createNew)
+assert order == 12
+
+bool existsRejected = false
+try
+    io.writeFile(path, b"ignored", io.createNew)
+catch error
+    existsRejected = true
+end
+assert existsRejected and file.readBytes(path) == b"A\0\xff"
+
+io.writeFile(path, codec.hexDecode("008043"), io.append, 2)
+bytes saved = file.readBytes(path)
+assert saved == b"A\0\xff\0\x80"
+io.writeFile(path, saved + b"x", io.truncate, 4)
+assert file.readBytes(path) == b"A\0\xff\0"
+
+int rejected = 0
+try
+    io.writeFile(path, b"ignored", 8)
+catch RangeError
+    rejected += 1
+end
+try
+    io.writeFile(path, b"ignored", io.truncate, -2)
+catch RangeError
+    rejected += 1
+end
+assert rejected == 2 and file.readBytes(path) == b"A\0\xff\0"
+
+bool nulPath = false
+try
+    io.writeFile(path + "\0ignored", b"ignored")
+catch ValueError
+    nulPath = true
+end
+assert nulPath and file.readBytes(path) == b"A\0\xff\0"
+
+io.writeFile(path, b"", io.truncate)
+assert file.readBytes(path).length == 0
+assert file.delete(path)

@@ -778,6 +778,15 @@ $cases = @(
         ExpectedOutput = "stdlib_fs_scalar_trim.xl`n"
     },
     @{
+        Name = "io_file_byte_spans"
+        Source = "test\cases\stdlib_io_file_byte_spans_trim.xl"
+        Required = @("XRT_MODULE_FILE_WHOLE", "XRT_MODULE_IO_FILE", "XRT_MODULE_CODEC_HEX")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6_xrt_io_write_text_file((xstrview)", "xlir_fs_whole_read_span(", "xl6ErrorCreateV1(""IOError""")
+        ForbiddenGeneratedC = @("xrtValue", "xl6_xrt_io_write_file(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "io_write_text"
         Source = "test\cases\stdlib_io_write_text_trim.xl"
         Required = @("XRT_MODULE_FILE", "XRT_MODULE_IO_FILE")

@@ -274,9 +274,11 @@ static int xl6IrLowerLocalSpanCall(XL6_IrLowerContext* ctx, XL6_IrNodeId id, con
          !xl6IrLocalStaticBytesData(ctx->module, call.spanArgument, NULL, NULL) &&
          !xl6IrLocalBytesConcat(ctx->module, call.spanArgument) &&
          !xl6IrLowerLocalReadSpanProducer(ctx->module, call.spanArgument, &producer, &storage, &factory))) return 0;
+    XL6_IrTypeId output = call.failure ? call.native->returnType : site->resultType;
     *result = xl6IrLowerLocalStreamCall(ctx, id, node, &call, NULL,
-        site->resultType, XL6_IR_RUNTIME_LOCAL_LEAF_READ, NULL);
+        output, XL6_IR_RUNTIME_LOCAL_LEAF_READ, NULL);
     if (!*result) xl6IrLowerDiag(ctx, id, "XLIR cannot lower private byte span call");
+    if (call.failure) *result = XL6_IR_VALUE_INVALID;
     return 1;
 }
 
