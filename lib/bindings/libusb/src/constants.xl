@@ -1,0 +1,86 @@
+export const c_int CLASS_PER_INTERFACE = 0
+export const c_int CLASS_AUDIO = 1
+export const c_int CLASS_COMM = 2
+export const c_int CLASS_HID = 3
+export const c_int CLASS_PHYSICAL = 5
+export const c_int CLASS_IMAGE = 6
+export const c_int CLASS_PTP = 6
+export const c_int CLASS_PRINTER = 7
+export const c_int CLASS_MASS_STORAGE = 8
+export const c_int CLASS_HUB = 9
+export const c_int CLASS_DATA = 10
+export const c_int CLASS_SMART_CARD = 11
+export const c_int CLASS_CONTENT_SECURITY = 13
+export const c_int CLASS_VIDEO = 14
+export const c_int CLASS_PERSONAL_HEALTHCARE = 15
+export const c_int CLASS_AUDIO_VIDEO = 16
+export const c_int CLASS_BILLBOARD = 17
+export const c_int CLASS_TYPE_C_BRIDGE = 18
+export const c_int CLASS_BULK_DISPLAY_PROTOCOL = 19
+export const c_int CLASS_MCTP = 20
+export const c_int CLASS_I3C = 60
+export const c_int CLASS_DIAGNOSTIC_DEVICE = 220
+export const c_int CLASS_WIRELESS = 224
+export const c_int CLASS_MISCELLANEOUS = 239
+export const c_int CLASS_APPLICATION = 254
+export const c_int CLASS_VENDOR_SPEC = 255
+
+export const c_int ENDPOINT_OUT = 0
+export const c_int ENDPOINT_IN = 128
+
+export const c_int ENDPOINT_TRANSFER_TYPE_CONTROL = 0
+export const c_int ENDPOINT_TRANSFER_TYPE_ISOCHRONOUS = 1
+export const c_int ENDPOINT_TRANSFER_TYPE_BULK = 2
+export const c_int ENDPOINT_TRANSFER_TYPE_INTERRUPT = 3
+
+export const c_int REQUEST_GET_STATUS = 0
+export const c_int REQUEST_CLEAR_FEATURE = 1
+export const c_int REQUEST_SET_FEATURE = 3
+export const c_int REQUEST_SET_ADDRESS = 5
+export const c_int REQUEST_GET_DESCRIPTOR = 6
+export const c_int REQUEST_SET_DESCRIPTOR = 7
+export const c_int REQUEST_GET_CONFIGURATION = 8
+export const c_int REQUEST_SET_CONFIGURATION = 9
+export const c_int REQUEST_GET_INTERFACE = 10
+export const c_int REQUEST_SET_INTERFACE = 11
+export const c_int REQUEST_SYNCH_FRAME = 12
+export const c_int REQUEST_SET_SEL = 48
+export const c_int SET_ISOCH_DELAY = 49
+
+export const c_int REQUEST_TYPE_STANDARD = 0
+export const c_int REQUEST_TYPE_CLASS = 32
+export const c_int REQUEST_TYPE_VENDOR = 64
+export const c_int REQUEST_TYPE_RESERVED = 96
+
+export const c_int RECIPIENT_DEVICE = 0
+export const c_int RECIPIENT_INTERFACE = 1
+export const c_int RECIPIENT_ENDPOINT = 2
+export const c_int RECIPIENT_OTHER = 3
+
+export const c_int ISO_SYNC_TYPE_NONE = 0
+export const c_int ISO_SYNC_TYPE_ASYNC = 1
+export const c_int ISO_SYNC_TYPE_ADAPTIVE = 2
+export const c_int ISO_SYNC_TYPE_SYNC = 3
+
+export const c_int ISO_USAGE_TYPE_DATA = 0
+export const c_int ISO_USAGE_TYPE_FEEDBACK = 1
+export const c_int ISO_USAGE_TYPE_IMPLICIT = 2
+
+export const c_int TRANSFER_TYPE_CONTROL = 0
+export const c_int TRANSFER_TYPE_ISOCHRONOUS = 1
+export const c_int TRANSFER_TYPE_BULK = 2
+export const c_int TRANSFER_TYPE_INTERRUPT = 3
+export const c_int TRANSFER_TYPE_BULK_STREAM = 4
+
+export const c_int TRANSFER_SHORT_NOT_OK = 1
+export const c_int TRANSFER_FREE_BUFFER = 2
+export const c_int TRANSFER_FREE_TRANSFER = 4
+export const c_int TRANSFER_ADD_ZERO_PACKET = 8
+
+export const c_int ENDPOINT_ADDRESS_MASK = 15
+export const c_int ENDPOINT_DIR_MASK = 128
+export const c_int TRANSFER_TYPE_MASK = 3
+export const c_int ISO_SYNC_TYPE_MASK = 12
+export const c_int ISO_USAGE_TYPE_MASK = 48
+export const c_int CONTROL_SETUP_SIZE = 8
+export const c_int ERROR_COUNT = 14

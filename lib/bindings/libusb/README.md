@@ -378,3 +378,29 @@ context, their initialization references remain valid. Coordinate
 changes to the native logger and poll hooks with any other libusb
 users in the same process. Run `xl run examples/shared_default.xl` to
 enumerate through a surviving wrapper after another closes.
+
+### USB constants and transfer setup
+
+- Public USB class codes, standard requests, endpoint and isochronous
+  attributes, masks, transfer types and flags are available as compile-time
+  constants. The package keeps one set of wire identifiers across the pinned
+  SDKs, including USB classes first named by libusb 1.0.30. Use
+  `nativeApiVersion()` and the device or backend capability APIs for
+  feature detection.
+- `ControlSetup` contains the fields of a USB control setup packet in host
+  byte order. `encodeControlSetup()` emits the eight-byte wire packet.
+  `decodeControlSetup()` reads that header from a standalone packet or a
+  larger control buffer. `cpuToLe16()` and `le16ToCpu()` expose libusb's
+  inline conversions. Run `xl run examples/control_setup.xl` to round-trip
+  a standard GET_DESCRIPTOR request without a device.
+- `AsyncTransfer.controlSetup()` reads the current control header.
+  `controlData()` copies the prepared outbound payload or the bytes
+  actually received on completion. Input reads before completion and any
+  payload read while a transfer is pending return `ERROR_BUSY`.
+- `AsyncTransfer.setIsoPacketLengths()` sets one length for all packets,
+  within the original buffer capacity, and clears any previous completion.
+  `isoPacketBuffer(index)` copies a prepared outbound packet or the bytes
+  actually received for an inbound packet. The `simple=true` lookup requires
+  equal packet lengths. As with control payload reads, a device-memory
+  allocation must be available for CPU access. Managed transfers retain
+  their own buffers and use `close()` for release.

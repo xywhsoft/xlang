@@ -1,0 +1,12 @@
+import libusb
+
+func main(...)
+    bytes wire = b"\x80\x06\x00\x01\x00\x00\x12\x00"
+    auto status, setup = libusb.decodeControlSetup(wire)
+    assert status == libusb.SUCCESS
+    assert setup.bmRequestType == libusb.ENDPOINT_IN
+    assert setup.bRequest == libusb.REQUEST_GET_DESCRIPTOR
+    assert setup.wValue == 256 and setup.wIndex == 0 and setup.wLength == 18
+    assert libusb.encodeControlSetup(setup) == wire
+    println("libusb control setup example ok")
+end

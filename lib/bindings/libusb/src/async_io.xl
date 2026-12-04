@@ -21,6 +21,8 @@ extern "xl_usb_async_abandon" @header("libusb_async_abi.h") @no_raise func _asyn
 extern "xl_usb_async_pending" @header("libusb_async_abi.h") @no_raise func _asyncPending(point handle) as c_int
 extern "xl_usb_async_completed" @header("libusb_async_abi.h") @no_raise func _asyncCompleted(point handle) as c_int
 extern "xl_usb_async_set_flags" @header("libusb_async_abi.h") @no_raise func _asyncSetFlags(point handle, c_int shortNotOk, c_int addZeroPacket) as c_int
+extern "xl_usb_async_set_iso_packet_lengths" @header("libusb_async_abi.h") @no_raise func _asyncSetIsoPacketLengths(point handle, c_int length) as c_int
+extern "xl_usb_async_iso_packet_buffer" @header("libusb_async_abi.h") @no_raise @c_outputs(3,4,5) func _asyncIsoPacketBuffer(point handle, c_int index, c_int simple) as (point,c_size,c_int)
 extern "xl_usb_async_result" @header("libusb_async_abi.h") @no_raise @c_outputs(1,2,3,4,5) func _asyncResult(point handle) as (c_int,c_int,point,c_size,c_int)
 extern "xl_usb_async_packet_count" @header("libusb_async_abi.h") @no_raise func _asyncPacketCount(point handle) as c_int
 extern "xl_usb_async_packet" @header("libusb_async_abi.h") @no_raise @c_outputs(2,3,4,5,6,7) func _asyncPacket(point handle, c_int index) as (c_uint,c_uint,c_int,point,c_size,c_int)
@@ -135,6 +137,28 @@ export class AsyncTransfer
 
     func setFlags(bool shortNotOk = false, bool addZeroPacket = false) as c_int
         return _asyncSetFlags(self.checked(), c_int(shortNotOk), c_int(addZeroPacket))
+    end
+
+    func controlSetup() as (c_int,ControlSetup)
+        return _asyncControlSetup(self.checked())
+    end
+
+    func controlData() as (c_int,bytes?)
+        auto data, size, status = _asyncControlData(self.checked())
+        if status != SUCCESS then return status, null end
+        return status, _asyncBytes(data, size)
+    end
+
+    func setIsoPacketLengths(int length) as c_int
+        if length < 0 or length > 2147483647 then return ERROR_INVALID_PARAM end
+        return _asyncSetIsoPacketLengths(self.checked(), c_int(length))
+    end
+
+    func isoPacketBuffer(int index, bool simple = false) as (c_int,bytes?)
+        if index < 0 or index > 2147483647 then return ERROR_INVALID_PARAM, null end
+        auto data, size, status = _asyncIsoPacketBuffer(self.checked(), c_int(index), c_int(simple))
+        if status != SUCCESS then return status, null end
+        return status, _asyncBytes(data, size)
     end
 
     func streamId() as int

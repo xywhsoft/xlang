@@ -54,18 +54,85 @@ func waitResult(libusb.AsyncTransfer request) as libusb.AsyncResult
     return result
 end
 
+func exerciseControl(libusb.Device device)
+    auto request = device.asyncControlRead(193, 77, 65535, 32769, 8)
+    auto setupStatus, setup = request.controlSetup()
+    assert setupStatus == libusb.SUCCESS and setup.bmRequestType == 193
+    assert setup.bRequest == 77 and setup.wValue == 65535 and setup.wIndex == 32769
+    assert setup.wLength == 8
+    bytes wire = libusb.encodeControlSetup(setup)
+    assert wire == b"\xc1\x4d\xff\xff\x01\x80\x08\0"
+    auto shortStatus, shortSetup = libusb.decodeControlSetup(b"\xc1\x4d\xff")
+    assert shortStatus == libusb.ERROR_INVALID_PARAM and shortSetup.wLength == 0
+    auto readStatus, readSetup = libusb.decodeControlSetup(wire + b"C\0\xff")
+    assert readStatus == libusb.SUCCESS and readSetup.wIndex == 32769
+    assert libusb.le16ToCpu(libusb.cpuToLe16(c_ushort(32769))) == c_ushort(32769)
+    auto idle, missing = request.controlData()
+    assert idle == libusb.ERROR_BUSY and missing == null
+    assert request.submit() == libusb.SUCCESS
+    auto pending, stillMissing = request.controlData()
+    assert pending == libusb.ERROR_BUSY and stillMissing == null
+    assert request.handleEvents(0) == libusb.SUCCESS
+    auto complete, data = request.controlData()
+    if data == null then throw RuntimeError "Missing control payload" end
+    assert complete == libusb.SUCCESS and data == b"C\0\xff"
+    auto result = request.result()
+    if result == null then throw RuntimeError "Missing control result" end
+    assert result.ok() and result.transferred == 3 and result.data == data
+    assert request.close() == libusb.SUCCESS
+
+    auto send = device.asyncControlWrite(65, 77, 65535, 32769, b"R\0Q")
+    auto sendStatus, outbound = send.controlData()
+    if outbound == null then throw RuntimeError "Missing prepared control payload" end
+    assert sendStatus == libusb.SUCCESS and outbound == b"R\0Q"
+    auto sent = waitResult(send)
+    assert sent.ok() and sent.transferred == 2 and sent.data == b""
+end
+
+func exerciseIsoBuffers(libusb.Device device)
+    array<c_int> lengths = [c_int(2), c_int(5)]
+    auto outbound = device.asyncIsoWrite(4, lengths, b"N\0other")
+    auto writeStatus, writeData = outbound.isoPacketBuffer(1)
+    assert writeStatus == libusb.SUCCESS and (writeData ?? b"") == b"other"
+    auto unequal, simpleData = outbound.isoPacketBuffer(1, true)
+    assert unequal == libusb.ERROR_INVALID_PARAM and simpleData == null
+    auto outside, missing = outbound.isoPacketBuffer(2147483648)
+    assert outside == libusb.ERROR_INVALID_PARAM and missing == null
+    assert outbound.close() == libusb.SUCCESS
+
+    auto inbound = device.asyncIsoRead(131, lengths, 66)
+    assert inbound.setIsoPacketLengths(4) == libusb.ERROR_INVALID_PARAM
+    assert inbound.setIsoPacketLengths(2) == libusb.SUCCESS
+    auto unread, emptyData = inbound.isoPacketBuffer(1, true)
+    assert unread == libusb.ERROR_BUSY and emptyData == null
+    assert inbound.submit() == libusb.SUCCESS
+    assert inbound.setIsoPacketLengths(2) == libusb.ERROR_BUSY
+    assert inbound.handleEvents(0) == libusb.SUCCESS
+    auto simple, part = inbound.isoPacketBuffer(1, true)
+    auto variable, same = inbound.isoPacketBuffer(1)
+    assert simple == libusb.SUCCESS and variable == libusb.SUCCESS
+    assert (part ?? b"") == b"S\0" and same == part
+    auto result = inbound.result()
+    if result == null then throw RuntimeError "Missing isochronous packet results" end
+    assert result.packets[1].length == 2 and result.packets[1].data == b"S\0"
+    assert inbound.setIsoPacketLengths(1) == libusb.SUCCESS and inbound.result() == null
+    assert inbound.close() == libusb.SUCCESS
+end
+
 func exerciseTypes(libusb.Device device)
     auto interrupted = waitResult(device.asyncInterruptRead(131, 8, 17))
     assert interrupted.status == libusb.TRANSFER_TIMED_OUT and interrupted.data == b"P\0"
     auto outRequest = device.asyncBulkWrite(4, b"O\0P")
+    auto setupStatus, absentSetup = outRequest.controlSetup()
+    auto dataStatus, absentData = outRequest.controlData()
+    assert setupStatus == libusb.ERROR_INVALID_PARAM and absentSetup.wLength == 0
+    assert dataStatus == libusb.ERROR_INVALID_PARAM and absentData == null
     assert outRequest.setFlags(addZeroPacket=true) == libusb.SUCCESS
     auto output = waitResult(outRequest)
     assert output.ok() and output.transferred == 1 and output.data == b""
 
-    auto control = waitResult(device.asyncControlRead(193, 77, 65535, 32769, 8))
-    assert control.ok() and control.transferred == 3 and control.data == b"C\0\xff"
-    auto controlOut = waitResult(device.asyncControlWrite(65, 77, 65535, 32769, b"R\0Q"))
-    assert controlOut.ok() and controlOut.transferred == 2 and controlOut.data == b""
+    exerciseControl(device)
+    exerciseIsoBuffers(device)
 
     array<c_int> lengths = [c_int(2), c_int(5)]
     auto iso = waitResult(device.asyncIsoRead(131, lengths))

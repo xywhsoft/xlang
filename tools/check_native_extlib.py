@@ -136,6 +136,8 @@ def main():
             cases['examples/logging.xl'] = 'libusb logging example ok'
         if 'examples/shared_default.xl' in metadata['coverage']['tests']:
             cases['examples/shared_default.xl'] = 'libusb shared default example ok'
+        if 'examples/control_setup.xl' in metadata['coverage']['tests']:
+            cases['examples/control_setup.xl'] = 'libusb control setup example ok'
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),

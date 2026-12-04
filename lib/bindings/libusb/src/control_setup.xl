@@ -1,0 +1,26 @@
+export extern "libusb_cpu_to_le16" @header("libusb.h") @no_raise func cpuToLe16(c_ushort value) as c_ushort
+export extern "libusb_le16_to_cpu" @header("libusb.h") @no_raise func le16ToCpu(c_ushort value) as c_ushort
+
+export extern "XlUsbControlSetup" struct ControlSetup @header("libusb_async_abi.h")
+    c_uchar bmRequestType
+    c_uchar bRequest
+    c_ushort wValue
+    c_ushort wIndex
+    c_ushort wLength
+end
+
+extern "xl_usb_encode_control_setup" @header("libusb_async_abi.h") @no_raise func _encodeControlSetup(c_uchar requestType, c_uchar request, c_ushort value, c_ushort index, c_ushort length) as point
+extern "xl_usb_decode_control_setup" @header("libusb_async_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(-1,2) func _decodeControlSetup(bytes wire) as (c_int,ControlSetup)
+extern "xl_usb_async_control_setup" @header("libusb_async_abi.h") @no_raise @c_outputs(-1,1) func _asyncControlSetup(point handle) as (c_int,ControlSetup)
+extern "xl_usb_async_control_data" @header("libusb_async_abi.h") @no_raise @c_outputs(1,2,3) func _asyncControlData(point handle) as (point,c_size,c_int)
+
+export func encodeControlSetup(ControlSetup setup) as bytes
+    point encoded = _encodeControlSetup(setup.bmRequestType, setup.bRequest, setup.wValue,
+                                       setup.wIndex, setup.wLength)
+    if encoded == null then check(ERROR_NO_MEM) end
+    return _asyncBytes(encoded, c_size(CONTROL_SETUP_SIZE))
+end
+
+export func decodeControlSetup(bytes wire) as (c_int,ControlSetup)
+    return _decodeControlSetup(wire)
+end

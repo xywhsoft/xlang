@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <stdarg.h>
 #include <stdatomic.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1171,19 +1172,20 @@ static void fill_completion(Pending request)
 {
     struct libusb_transfer *transfer = request.transfer;
     if (transfer->type == LIBUSB_TRANSFER_TYPE_ISOCHRONOUS) {
-        assert(transfer->num_iso_packets == 2 && transfer->length == 7);
+        const bool uniform = transfer->timeout == 66;
+        assert(transfer->num_iso_packets == 2 && transfer->length == (uniform ? 4 : 7));
         struct libusb_iso_packet_descriptor *packets = transfer->iso_packet_desc;
-        assert(packets[0].length == 2 && packets[1].length == 5);
+        assert(packets[0].length == 2 && packets[1].length == (uniform ? 2u : 5u));
         if (transfer->endpoint & LIBUSB_ENDPOINT_IN) {
             memcpy(transfer->buffer, "Q", 1);
-            memcpy(transfer->buffer + 2, "S\0\xff", 3);
+            memcpy(transfer->buffer + 2, "S\0\xff", uniform ? 2 : 3);
         } else {
             assert(!memcmp(transfer->buffer, "N\0other", 7));
         }
         packets[0].status = LIBUSB_TRANSFER_COMPLETED;
         packets[0].actual_length = 1;
         packets[1].status = LIBUSB_TRANSFER_TIMED_OUT;
-        packets[1].actual_length = 3;
+        packets[1].actual_length = uniform ? 2u : 3u;
         transfer->actual_length = 0;
     } else if (transfer->type == LIBUSB_TRANSFER_TYPE_CONTROL) {
         const struct libusb_control_setup *setup = libusb_control_transfer_get_setup(transfer);

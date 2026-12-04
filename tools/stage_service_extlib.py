@@ -109,7 +109,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    package_version = args.package_version or ('2.11.0' if args.name == 'libusb' else '2.0.0')
+    package_version = args.package_version or ('2.12.0' if args.name == 'libusb' else '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
         'abiVersion': '1', 'kind': 'demo6-extlib',
@@ -125,12 +125,13 @@ def main():
         manifest['artifact']['xlSources'].extend(('src/descriptors.xl', 'src/sync_io.xl', 'src/async_io.xl',
                                                   'src/events.xl', 'src/supplemental_descriptors.xl',
                                                   'src/device_queries.xl', 'src/advanced_io.xl',
-                                                  'src/context_options.xl', 'src/logging.xl'))
+                                                  'src/context_options.xl', 'src/logging.xl',
+                                                  'src/constants.xl', 'src/control_setup.xl'))
         manifest['coverage']['tests'].extend(('test/descriptors.xl', 'test/events.xl', 'test/hotplug_host.xl',
                                               'test/event_locks.xl', 'test/supplemental_descriptors.xl',
                                               'test/device_queries.xl', 'test/advanced_io_host.xl',
                                               'test/context_options_host.xl', 'examples/logging.xl',
-                                              'examples/shared_default.xl'))
+                                              'examples/shared_default.xl', 'examples/control_setup.xl'))
         vendor_links = [f'native/{path.name}' for path in args.library]
         manifest['links'].extend(vendor_links)
         manifest['loadlibs'].extend(vendor_links)
