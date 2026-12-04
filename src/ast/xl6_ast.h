@@ -128,7 +128,7 @@ static inline int xl6AstKindIsAggregate(XL6_AstKind kind)
 /* CLASS/FUNC marker on the injected StringIterator class and its factories. */
 #define XL6_AST_FLAG_STDLIB_TEXT_ITERATOR 0x00008000u
 /* CLASS/FUNC marker on the injected IoWriter and its file factory. */
-#define XL6_AST_FLAG_STDLIB_LOCAL_WRITER 0x00002000u
+#define XL6_AST_FLAG_STDLIB_LOCAL_STREAM 0x00002000u
 #define XL6_AST_FLAG_NUMERIC_ENUM 0x00010000u
 #define XL6_AST_FLAG_MATCH_EXPR 0x00020000u
 #define XL6_AST_FLAG_TAGGED_ENUM 0x00040000u

@@ -252,16 +252,16 @@ static int xl6IrCgenEmitAsyncRuntimeInstruction(
     return 1;
 }
 
-#include "src/cgen/xl6_ir_cgen_local_writer.c"
+#include "src/cgen/xl6_ir_cgen_local_stream.c"
 
 static int xl6IrCgenEmitRawRuntimeCallInstruction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction, size_t instructionIndex,
     XL6_DiagList* diags)
 {
-    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_WRITER_OPEN ||
-        instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_WRITER_CALL)
-        return xl6IrCgenEmitLocalWriter(out, module, instruction);
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN ||
+        instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_CALL)
+        return xl6IrCgenEmitLocalStream(out, module, instruction);
     int nativeSequence=xl6IrCgenNativeSequenceInstruction(out,module,instruction);
     if(nativeSequence)return nativeSequence>0;
     int emitted = xl6IrCgenEmitScalarRuntimeInstruction(

@@ -4,12 +4,12 @@ static int xl6IrCgenVerifyRuntimeInstruction(const XL6_IrModule* module,
 {
     switch (instruction->kind) {
         case XL6_IR_INSTR_RUNTIME_CALL:
-            if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_WRITER_OPEN ||
-                instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_WRITER_CALL) {
-                XL6_IrLocalWriterCall call;
-                if (!xl6IrLocalWriterInstructionCompatible(module, instruction, &call))
+            if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN ||
+                instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_CALL) {
+                XL6_IrLocalStreamCall call;
+                if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call))
                     return xl6IrCgenDiag(diags, module, instruction->origin,
-                        "Local writer operation has no exact native ABI");
+                        "Local stream operation has no exact native ABI");
                 break;
             }
             if (instruction->runtimeOp == XL6_IR_RUNTIME_STATIC_STRING_VIEW ||

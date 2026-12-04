@@ -1715,16 +1715,18 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
         if (declaration->kind == XL6_AST_CLASS &&
             xl6StdlibTextEquals(declaration->text, "StringIterator")) {
             declaration->flags |= XL6_AST_FLAG_STDLIB_TEXT_ITERATOR;
-        } else if (declaration->kind == XL6_AST_CLASS && xl6StdlibTextEquals(declaration->text, "IoWriter")) {
-            declaration->flags |= XL6_AST_FLAG_STDLIB_LOCAL_WRITER;
+        } else if (declaration->kind == XL6_AST_CLASS &&
+            (xl6StdlibTextEquals(declaration->text, "IoWriter") ||
+             xl6StdlibTextEquals(declaration->text, "IoReader"))) {
+            declaration->flags |= XL6_AST_FLAG_STDLIB_LOCAL_STREAM;
         } else if (declaration->kind == XL6_AST_FUNC && declaration->childCount) {
             const char* name = declaration->children[0]->text;
             if (xl6StdlibTextEquals(name, "__xl_std_string_splitIter") ||
                 xl6StdlibTextEquals(name, "__xl_std_string_linesIter") ||
                 xl6StdlibTextEquals(name, "__xl_std_string_fieldsIter"))
                 declaration->flags |= XL6_AST_FLAG_STDLIB_TEXT_ITERATOR;
-            if (xl6StdlibTextEquals(name, "__xl_std_io_openWriter"))
-                declaration->flags |= XL6_AST_FLAG_STDLIB_LOCAL_WRITER;
+            if (xl6StdlibTextEquals(name, "__xl_std_io_openWriter") || xl6StdlibTextEquals(name, "__xl_std_io_openReader"))
+                declaration->flags |= XL6_AST_FLAG_STDLIB_LOCAL_STREAM;
         }
     }
 }

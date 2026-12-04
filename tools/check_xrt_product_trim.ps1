@@ -376,6 +376,13 @@ $cases = @(
         ExpectedOutput = "wrote through local native writer`n"
     },
     @{
+        Name = "io_local_reader"
+        Source = "test\cases\stdlib_io_local_reader_trim.xl"
+        Required = @("XRT_MODULE_FILE", "XRT_MODULE_IO_FILE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_BUFFER", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "checked local native reader`n"
+    },
+    @{
         Name = "class_lifetime"
         Source = "test\cases\cgen_class_lifetime_trim.xl"
         Required = @("XRT_MODULE_VALUE_GRAPH")

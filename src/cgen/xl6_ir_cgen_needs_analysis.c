@@ -102,6 +102,7 @@ static int xl6IrCgenAnalyzeReleaseNeeds(
     case XL6_IR_C_ABI_CLOSURE_PTR: needs->needsClosureRuntime=1;return 1;
     case XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR:needs->needsNativeSequenceRuntime=needs->needsForeignErrorRuntime=1;return 1;
     case XL6_IR_C_ABI_TEXT_PIECES_READ_PTR:needs->needsTextJoinPieces=1;return 1;
+    case XL6_IR_C_ABI_LOCAL_READER_PTR: needs->needsLocalReader = 1; return 1;
     case XL6_IR_C_ABI_LOCAL_WRITER_PTR: needs->needsLocalWriter = 1; return 1;
     case XL6_IR_C_ABI_RUNTIME_VALUE_ITERATOR_PTR:
         needs->needsXValueIteratorRuntime=needs->needsXValueRuntime=needs->needsRuntimeTrap=1;return 1;

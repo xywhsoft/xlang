@@ -24,13 +24,15 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
             needs->needsCallableArrayFrameProducer=1;
     for ( i = 0; i < module->instructionCount; ++i ) {
         if ( !xl6IrCgenInstructionIsReachable(module, i) ) continue;
-        if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_LOCAL_WRITER_OPEN ||
-            module->instructions[i].runtimeOp == XL6_IR_RUNTIME_LOCAL_WRITER_CALL) {
-            XL6_IrLocalWriterCall call;
-            if (!xl6IrLocalWriterInstructionCompatible(module, &module->instructions[i], &call))
+        if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN ||
+            module->instructions[i].runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_CALL) {
+            XL6_IrLocalStreamCall call;
+            if (!xl6IrLocalStreamInstructionCompatible(module, &module->instructions[i], &call))
                 return xl6IrCgenDiag(diags, module, module->instructions[i].origin,
-                    "Local writer operation has no exact native ABI");
-            needs->needsLocalWriter = needs->needsStringRuntime = needs->needsStringViews = 1;
+                    "Local stream operation has no exact native ABI");
+            if (call.ownerKind == XL6_IR_TYPE_LOCAL_READER) needs->needsLocalReader = 1;
+            else needs->needsLocalWriter = 1;
+            needs->needsStringRuntime = needs->needsStringViews = 1;
             needs->needsErrorRuntime = needs->needsForeignErrorRuntime = 1;
             needs->ioBridgeOperations |= UINT64_C(1) <<
                 (call.native->runtimeBridge - XL6_IR_RUNTIME_BRIDGE_IO_READ_FILE);

@@ -1,0 +1,40 @@
+string output = "build/test/xrt_product_trim_io_local_reader.data"
+int order = 0
+
+func rank(int ordinal, int value) as int
+    order = order * 10 + ordinal
+    return value
+end
+
+func inspect(string path)
+    auto reader = io.openReader(path = path)
+    assert reader.canSeek() and reader.canSize() and not reader.closed()
+    assert reader.size() == 6 and reader.tell() == 0
+    assert reader.seek(origin = rank(1, io.seekStart), offset = rank(2, 4)) == 4
+    assert reader.tell() == 4 and not reader.eof()
+    reader.close()
+    assert reader.closed() and reader.closeNative()
+end
+
+func readSize(string path) as int
+    auto reader = IoReader(path)
+    return reader.size()
+end
+
+func unwind(string path)
+    auto reader = io.openReader(path)
+    assert reader.size() == 6
+    throw ValueError "leave reader scope"
+end
+
+io.writeFile(output, "12\0abc")
+inspect(output)
+assert order == 12 and readSize(output) == 6
+bool caught = false
+try
+    unwind(output)
+catch ValueError
+    caught = true
+end
+assert caught and file.delete(output)
+writeln("checked local native reader")

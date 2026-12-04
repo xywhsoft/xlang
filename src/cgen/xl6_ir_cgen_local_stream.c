@@ -1,9 +1,9 @@
-static int xl6IrCgenEmitLocalWriter(XL6_Output* out, const XL6_IrModule* module,
+static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction)
 {
-    XL6_IrLocalWriterCall call;
-    if (!xl6IrLocalWriterInstructionCompatible(module, instruction, &call)) return 0;
-    const bool open = instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_WRITER_OPEN;
+    XL6_IrLocalStreamCall call;
+    if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;
+    const bool open = instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN;
     const char* resultType = xl6IrCgenType(module, instruction->type);
     if (!resultType) return 0;
     xl6OutputPrintf(out, "    { extern %s %s(", resultType, call.native->cName);
@@ -20,9 +20,11 @@ static int xl6IrCgenEmitLocalWriter(XL6_Output* out, const XL6_IrModule* module,
     xl6OutputPuts(");\n", out);
     if (open) {
         unsigned result = instruction->result;
-        xl6OutputPrintf(out, "      if (v%u && xrtGetError() != NULL) { xl6_xrt_io_writer_destroy(v%u); v%u = NULL; }\n"
+        const char* destroy = xl6IrCgenStorageReleaseFunction(xl6IrTypeGet(&module->types, instruction->type));
+        if (!destroy) return 0;
+        xl6OutputPrintf(out, "      if (v%u && xrtGetError() != NULL) { %s(v%u); v%u = NULL; }\n"
                             "      else if (!v%u && xrtGetError() == NULL) xrtSetErrorKind(XERR_ARGUMENT);\n",
-            result, result, result, result);
+            result, destroy, result, result, result);
     } else if (call.failure) {
         xl6OutputPrintf(out, "      if (xrtGetError() != NULL) v%u = false;\n      else if (!v%u) {\n"
             "          xrtSetErrorTake(xl6ErrorCreateV1(\"IOError\", (xlir_string){(const char*)(const unsigned char[]){",

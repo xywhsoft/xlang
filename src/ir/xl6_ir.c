@@ -428,6 +428,7 @@ static XL6_IrNullAbi xl6IrNullAbiFromCAbi(XL6_IrCAbi cAbi)
     case XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR:
     case XL6_IR_C_ABI_TEXT_PIECES_READ_PTR:
     case XL6_IR_C_ABI_LOCAL_WRITER_PTR:
+    case XL6_IR_C_ABI_LOCAL_READER_PTR:
     case XL6_IR_C_ABI_STORAGE_REF_PTR:
     case XL6_IR_C_ABI_C_FUNCTION_POINTER:
         return XL6_IR_NULL_ABI_POINTER_SENTINEL;
@@ -1910,7 +1911,7 @@ int xl6IrTypeFinalizeTypeValueId(XL6_IrTypePool* pool, XL6_IrType* type)
     if ( type->kind == XL6_IR_TYPE_CELL ||
          type->kind == XL6_IR_TYPE_VALUE_ITERATOR ||
          type->kind == XL6_IR_TYPE_NATIVE_SEQUENCE_READ ||
-         type->kind == XL6_IR_TYPE_LOCAL_WRITER ||
+         type->kind == XL6_IR_TYPE_LOCAL_WRITER || type->kind == XL6_IR_TYPE_LOCAL_READER ||
          type->kind == XL6_IR_TYPE_C_FUNCTION_POINTER ||
          type->kind == XL6_IR_TYPE_STORAGE_REF ||
          type->kind == XL6_IR_TYPE_PERSISTENCE_WIRE ||
@@ -3419,7 +3420,7 @@ static int xl6IrCleanupDeclarationIsLiveAtExit(
 
 static XL6_IrNodeId xl6IrTextLocalStorageInitializer(
     const XL6_IrModule*, const XL6_IrStorage*, XL6_IrTextPiecesMode*, XL6_IrTypeId*);
-static int xl6IrLocalWriterType(const XL6_IrModule*, XL6_IrTypeId);
+static XL6_IrTypeKind xl6IrLocalStreamType(const XL6_IrTypePool*, XL6_IrTypeId);
 
 static XL6_IrNodeId xl6IrCleanupEnclosingCallable(
     const XL6_IrModule* module, XL6_IrNodeId id)
@@ -3885,7 +3886,7 @@ static int xl6IrVerifyScopeExitActions(
             cleanupType = binding.type;
             if (storage && storage->type != cleanupType &&
                 (xl6IrTextLocalStorageInitializer(module, storage, NULL, NULL) ||
-                 xl6IrLocalWriterType(module, storage->type)))
+                 xl6IrLocalStreamType(&module->types, storage->type)))
                 cleanupType = storage->type;
             type = xl6IrTypeGet(&module->types, cleanupType);
             if (type == NULL) return 0;
@@ -24246,7 +24247,7 @@ XL6_IrNodeId xl6IrTextLocalInitializer(
     return init;
 }
 
-#include "src/ir/xl6_ir_local_writer.c"
+#include "src/ir/xl6_ir_local_stream.c"
 
 static XL6_IrNodeId xl6IrTextLocalStorageInitializer(
     const XL6_IrModule* module, const XL6_IrStorage* storage, XL6_IrTextPiecesMode* mode, XL6_IrTypeId* lengthType)
@@ -24936,11 +24937,11 @@ static XL6_IrCallErrorPhysicalAbi xl6IrRuntimeInstructionErrorPhysicalAbi(
     XL6_IrCallErrorPhysicalAbi stringAbi;
     if (instruction == NULL || instruction->kind != XL6_IR_INSTR_RUNTIME_CALL)
         return XL6_IR_CALL_ERROR_PHYSICAL_INVALID;
-    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_WRITER_OPEN)
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN)
         return XL6_IR_CALL_ERROR_PHYSICAL_NULL_RESULT;
-    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_WRITER_CALL) {
-        XL6_IrLocalWriterCall call;
-        if (!xl6IrLocalWriterCallGet(module, instruction->origin, &call))
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_CALL) {
+        XL6_IrLocalStreamCall call;
+        if (!xl6IrLocalStreamCallGet(module, instruction->origin, &call))
             return XL6_IR_CALL_ERROR_PHYSICAL_INVALID;
         return call.failure ? XL6_IR_CALL_ERROR_PHYSICAL_FALSE_RESULT
                             : XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR;
@@ -25747,7 +25748,7 @@ static int xl6IrVerifyTypePool(const XL6_IrTypePool* pool, size_t* invalidIndex)
         const char* expectedResultName;
         size_t j;
          if ( type->kind < XL6_IR_TYPE_BUILTIN ||
-              type->kind > XL6_IR_TYPE_LOCAL_WRITER ||
+              type->kind > XL6_IR_TYPE_LOCAL_READER ||
                type->collectionAbi < XL6_IR_COLLECTION_NONE ||
                type->collectionAbi > XL6_IR_COLLECTION_DICT ||
                type->persistenceValueAbi < XL6_IR_PERSISTENCE_VALUE_NONE ||
@@ -25756,7 +25757,7 @@ static int xl6IrVerifyTypePool(const XL6_IrTypePool* pool, size_t* invalidIndex)
                type->runtimeResourceAbi < XL6_IR_RUNTIME_RESOURCE_NONE ||
               type->runtimeResourceAbi > XL6_IR_RUNTIME_RESOURCE_NATIVE_SEQUENCE ||
               type->cAbi < XL6_IR_C_ABI_UNSUPPORTED ||
-             type->cAbi > XL6_IR_C_ABI_LOCAL_WRITER_PTR ||
+             type->cAbi > XL6_IR_C_ABI_LOCAL_READER_PTR ||
              type->ownershipAbi < XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
              type->ownershipAbi > XL6_IR_OWNERSHIP_ABI_MANAGED ||
              type->callableErasureAbi < XL6_IR_CALLABLE_ERASURE_INVALID ||
@@ -26043,12 +26044,14 @@ static int xl6IrVerifyTypePool(const XL6_IrTypePool* pool, size_t* invalidIndex)
         }
         if ( type->cAbi == XL6_IR_C_ABI_RUNTIME_VALUE_ITERATOR_PTR &&
              type->kind != XL6_IR_TYPE_VALUE_ITERATOR ) return 0;
-        if (type->kind == XL6_IR_TYPE_LOCAL_WRITER || type->cAbi == XL6_IR_C_ABI_LOCAL_WRITER_PTR) {
-            if (type->kind != XL6_IR_TYPE_LOCAL_WRITER || type->cAbi != XL6_IR_C_ABI_LOCAL_WRITER_PTR ||
+        if (type->kind == XL6_IR_TYPE_LOCAL_WRITER || type->kind == XL6_IR_TYPE_LOCAL_READER ||
+            type->cAbi == XL6_IR_C_ABI_LOCAL_WRITER_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_READER_PTR) {
+            const char* name = type->kind == XL6_IR_TYPE_LOCAL_READER ? "local-io-reader" : "local-io-writer";
+            if (!xl6IrLocalStreamType(pool, (XL6_IrTypeId)(i + 1)) ||
                 type->ownershipAbi != XL6_IR_OWNERSHIP_ABI_MANAGED ||
                 type->nullAbi != XL6_IR_NULL_ABI_POINTER_SENTINEL || type->sourceTypeId ||
                 type->abiId || type->nominalSymbol || type->typeValueId || type->paramCount ||
-                type->returnCount || strcmp(type->name, "local-io-writer")) return 0;
+                type->returnCount || strcmp(type->name, name)) return 0;
         }
         if (type->kind == XL6_IR_TYPE_NATIVE_SEQUENCE_READ || type->cAbi == XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR ||
             type->cAbi == XL6_IR_C_ABI_TEXT_PIECES_READ_PTR) {
@@ -26598,7 +26601,7 @@ static int xl6IrTypeHasStorageReleaseAbiDepth(
          item->cAbi == XL6_IR_C_ABI_RUNTIME_GENERATOR_PTR ||
          item->cAbi == XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR ||
          item->cAbi == XL6_IR_C_ABI_TEXT_PIECES_READ_PTR ||
-         item->cAbi == XL6_IR_C_ABI_LOCAL_WRITER_PTR ||
+         item->cAbi == XL6_IR_C_ABI_LOCAL_WRITER_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_READER_PTR ||
          item->cAbi == XL6_IR_C_ABI_CLOSURE_PTR ||
          item->cAbi == XL6_IR_C_ABI_RUNTIME_VALUE_ITERATOR_PTR ) return 1;
     if ( item->kind != XL6_IR_TYPE_TUPLE ||
@@ -26624,7 +26627,8 @@ static XL6_IrReleaseEffect xl6IrTypeReleaseEffectDepth(
     if (xl6IrTypeIsCOwned(item) || item->cAbi == XL6_IR_C_ABI_MANAGED_STRING ||
         item->cAbi == XL6_IR_C_ABI_MANAGED_BYTES ||
         item->cAbi == XL6_IR_C_ABI_RUNTIME_ERROR_PTR ||
-        item->cAbi == XL6_IR_C_ABI_TEXT_PIECES_READ_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_WRITER_PTR)
+        item->cAbi == XL6_IR_C_ABI_TEXT_PIECES_READ_PTR ||
+        item->cAbi == XL6_IR_C_ABI_LOCAL_WRITER_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_READER_PTR)
         return effect;
     if (item->kind == XL6_IR_TYPE_CELL && item->cAbi == XL6_IR_C_ABI_RUNTIME_CELL_PTR) {
         if (item->paramCount != 1 || item->params == NULL) return XL6_IR_RELEASE_EFFECT_INVALID;
@@ -38543,7 +38547,7 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
             (target->foreignHeaderIndexPlusOne && target->kind!=XL6_IR_CALL_TARGET_EXTERN_C))
             return xl6IrDiag(diags,NULL,"native function header index disagrees with its declaration");
     }
-    if (!xl6IrVerifyOwnedOutputs(module,diags) || !xl6IrVerifyNativeSequences(module,diags) || !xl6IrVerifyNativeSequenceReads(module,diags) || !xl6IrVerifyLocalWriters(module,diags) || !xl6IrVerifyForeignOutputs(module,diags) || !xl6IrVerifyOutputRecords(module,diags) || !xl6IrVerifyOutputSizes(module,diags) || !xl6IrVerifyOutputViews(module,diags) || !xl6IrVerifyRegions(module,diags) || !xl6IrVerifyPacks(module,diags) || !xl6IrVerifyArrayGroups(module,diags) || !xl6IrVerifyForeignParameters(module,diags) || !xl6IrVerifyForeignFieldLengths(module,diags) ||
+    if (!xl6IrVerifyOwnedOutputs(module,diags) || !xl6IrVerifyNativeSequences(module,diags) || !xl6IrVerifyNativeSequenceReads(module,diags) || !xl6IrVerifyLocalStreams(module,diags) || !xl6IrVerifyForeignOutputs(module,diags) || !xl6IrVerifyOutputRecords(module,diags) || !xl6IrVerifyOutputSizes(module,diags) || !xl6IrVerifyOutputViews(module,diags) || !xl6IrVerifyRegions(module,diags) || !xl6IrVerifyPacks(module,diags) || !xl6IrVerifyArrayGroups(module,diags) || !xl6IrVerifyForeignParameters(module,diags) || !xl6IrVerifyForeignFieldLengths(module,diags) ||
         !xl6IrVerifyForeignStorage(module,diags) || !xl6IrVerifyForeignRetains(module,diags) ||
         !xl6IrVerifyForeignCallbackSpans(module,diags) || !xl6IrVerifyForeignValues(module,diags) ||
         !xl6IrVerifyPointerQualifiers(module,diags) || !xl6IrVerifyDataSnapshots(module,diags) || !xl6IrVerifyFunctionHeaders(module,diags) ||
@@ -47948,11 +47952,11 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                             outcome->firstOperand>=module->operandCount ||
                             module->operands[outcome->firstOperand]!=instruction->result)
                             return xl6IrDiag(diags,NULL,"XLIR SlotMap has no exact typed slot, owner, key or checked outcome contract");
-                    } else if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_WRITER_OPEN ||
-                               instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_WRITER_CALL) {
-                        XL6_IrLocalWriterCall call;
-                        if (!xl6IrLocalWriterInstructionCompatible(module, instruction, &call))
-                            return xl6IrDiag(diags, instructionOrigin, "XLIR private writer call has no exact native ABI");
+                    } else if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN ||
+                               instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_CALL) {
+                        XL6_IrLocalStreamCall call;
+                        if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call))
+                            return xl6IrDiag(diags, instructionOrigin, "XLIR private stream call has no exact native ABI");
                     } else if (instruction->runtimeOp >= XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN &&
                                instruction->runtimeOp <= XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN) {
                         if (!xl6IrTextLoopInstructionCompatible(module, instruction))
@@ -49591,8 +49595,8 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                       instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN ||
                       instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN ||
                       instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_ITEM ||
-                      instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_WRITER_OPEN ||
-                      instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_WRITER_CALL)) ||
+                      instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN ||
+                      instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_CALL)) ||
                     (instruction->kind == XL6_IR_INSTR_RUNTIME_CALL &&
                      xl6IrRuntimeStringAllocationErrorPhysicalAbi(instruction->runtimeOp) != XL6_IR_CALL_ERROR_PHYSICAL_INVALID) ||
                     (instruction->kind == XL6_IR_INSTR_RUNTIME_CALL &&
@@ -53336,8 +53340,8 @@ case XL6_IR_RUNTIME_XVALUE_INT_MAP_AT_I64_OR_NULL: return "xvalue-int-map-at-i64
     case XL6_IR_RUNTIME_TEXT_PIECES_COUNT: return "text-pieces-count";
     case XL6_IR_RUNTIME_TEXT_PIECES_READ_BEGIN: return "text-pieces-read-begin";
     case XL6_IR_RUNTIME_TEXT_PIECES_READ_LOCAL_BEGIN: return "text-pieces-read-local-begin";
-    case XL6_IR_RUNTIME_LOCAL_WRITER_OPEN: return "local-writer-open";
-    case XL6_IR_RUNTIME_LOCAL_WRITER_CALL: return "local-writer-call";
+    case XL6_IR_RUNTIME_LOCAL_STREAM_OPEN: return "local-stream-open";
+    case XL6_IR_RUNTIME_LOCAL_STREAM_CALL: return "local-stream-call";
     case XL6_IR_RUNTIME_TEXT_PIECES_ADVANCE: return "text-pieces-advance";
     case XL6_IR_RUNTIME_TEXT_PIECES_ITEM: return "text-pieces-item";
     case XL6_IR_RUNTIME_TEXT_PIECES_ORDINAL: return "text-pieces-ordinal";
