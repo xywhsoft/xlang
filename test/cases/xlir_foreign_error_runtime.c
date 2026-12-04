@@ -22,6 +22,12 @@ static void expectSuccess(xl6_foreign_error_result result)
     assert(result.ok && result.error == NULL);
 }
 
+static void countRestoredError(const xerror* error, void* data)
+{
+    assert(error != NULL);
+    ++*(unsigned*)data;
+}
+
 #if defined(_WIN32)
 typedef struct { const xerror* error; void* main_fiber; } worker_input;
 
@@ -64,6 +70,22 @@ int main(void)
     description.Cause = cause;
     original = xrtErrorBuildAt(&description, &location);
     assert(original != NULL && other != NULL && cause != NULL);
+
+    /* Empty nested transactions leave a pending caller diagnostic alone.
+     * Closing the boundary that owns it still restores it through XRT. */
+    xrtSetError(other);
+    unsigned notifications = 0;
+    xrtSetErrorHandler(countRestoredError, &notifications);
+    assert(xl6ForeignCallBegin(&outer));
+    assert(xl6ForeignCallBegin(&inner) && inner.previous == &outer);
+    expectSuccess(xl6ForeignCallEnd(&inner));
+    assert(xrtGetError() == NULL && notifications == 0);
+    assert(inner.previous == NULL && inner.pending == NULL && inner.previous_diagnostic == NULL);
+    expectSuccess(xl6ForeignCallEnd(&outer));
+    assert(xrtGetError() == other && notifications == 1);
+    xrtSetErrorHandler(NULL, NULL);
+    xrtClearError();
+
     for (iteration = 0; iteration < 1000; ++iteration) {
         xrtSetError(other);
         assert(xl6ForeignCallBegin(&outer));

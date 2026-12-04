@@ -97,7 +97,8 @@ XL6_FOREIGN_API bool xl6ErrorScopeBegin(xl6_error_scope* scope)
         xl6ForeignErrorSetFailure(XERR_MEMORY, "error scope context binding failed");
         return false;
     }
-    scope->previous_diagnostic = xrtTakeError();
+    /* Taking an empty diagnostic still writes the XRT execution-local slot. */
+    if (xrtGetError() != NULL) scope->previous_diagnostic = xrtTakeError();
     return true;
 }
 
@@ -128,6 +129,13 @@ XL6_FOREIGN_API xl6_error_result xl6ErrorScopeEnd(xl6_error_scope* scope)
      * An OS binding failure is a runtime invariant failure: never continue
      * with a pointer to a stack frame that is about to disappear. */
     if (!xl6ForeignErrorSetTop(scope->previous)) abort();
+    scope->previous = NULL;
+    /* Restoring an empty slot through XRT also takes the error-handler lock.
+     * The successful empty transaction has no diagnostic to transfer. */
+    if (!scope->failed && scope->previous_diagnostic == NULL && xrtGetError() == NULL) {
+        result.ok = true;
+        return result;
+    }
     diagnostic = xrtTakeError();
     /* A failed step may have no diagnostic (e.g. allocation failure). The
      * failure bit, not a non-NULL pointer, latches the first outcome. Never
@@ -137,7 +145,6 @@ XL6_FOREIGN_API xl6_error_result xl6ErrorScopeEnd(xl6_error_scope* scope)
     result.error = failure;
     if (scope->failed) xrtErrorFree(diagnostic);
     scope->pending = NULL;
-    scope->previous = NULL;
     xrtSetErrorTake(scope->previous_diagnostic);
     scope->previous_diagnostic = NULL;
     return result;

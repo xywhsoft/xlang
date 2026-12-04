@@ -1,0 +1,757 @@
+{
+  "date": "2026-12-04",
+  "scope": "xlang runtime foreign and language cleanup error scopes, paired native and xlang performance on Windows x64.",
+  "referenceCommit": "1711f8732a15411f6bb3d78f8d2fb18cb19f6d9c",
+  "method": {
+    "scopeDll": "Separate scopes and peer DLLs linked to the same shipping XRT provider. PE import tables verified calls resolve through scope.dll. Baseline and candidate scope objects use identical GCC flags.",
+    "jit": "Both drivers use the same frozen compiler, XRT, and XGE package. Each links its own scope object. The older scope symbols in the frozen host object were renamed in the qualification build.",
+    "aot": "Both drivers use the same qualification-only source change selecting exactly one matching TinyCC foreign-error object. Build logs prove the selected scope object for each artifact. Native dependency linkage is selected independently of the resident xlang scope code.",
+    "timing": "Trial order rotates lanes and uses two warmups. Scope-only and text use QueryThreadCycleTime. The XGE Shape create and destroy workload uses QueryPerformanceCounter with raw native C and xlang consuming the same XGE operations. Two runs per cohort, in baseline/candidate/candidate/baseline order. XGE AOT was retested with four runs each, inheriting one logical processor per process.",
+    "units": "A diagnostic-free scope pair, one short owned native string consumed by byteLen, or one XGE shape created and released. The xlang shape case uses an admitted managed view; both cohorts use the same XGE provider."
+  },
+  "results": {
+    "paired-micro": {
+      "unit": "thread cycles per call",
+      "baseline": {
+        "pooled": {
+          "c": 4.8254,
+          "cWithForeignErrorScope": 411.7364
+        },
+        "runs": [
+          {
+            "c": 4.7359,
+            "cWithForeignErrorScope": 435.4603
+          },
+          {
+            "c": 4.856,
+            "cWithForeignErrorScope": 405.2838
+          }
+        ]
+      },
+      "candidate": {
+        "pooled": {
+          "c": 5.0564,
+          "cWithForeignErrorScope": 182.5828
+        },
+        "runs": [
+          {
+            "c": 5.0634,
+            "cWithForeignErrorScope": 217.8336
+          },
+          {
+            "c": 4.9185,
+            "cWithForeignErrorScope": 167.8277
+          }
+        ]
+      },
+      "improvementPercent": 55.66
+    },
+    "text-jit": {
+      "unit": "thread cycles per text result",
+      "baseline": {
+        "pooled": {
+          "c": 798.6348,
+          "cWithForeignErrorScope": 1389.2694,
+          "xlang": 1814.3786
+        },
+        "runs": [
+          {
+            "c": 794.0844,
+            "cWithForeignErrorScope": 1364.9668,
+            "xlang": 1766.3153
+          },
+          {
+            "c": 810.215,
+            "cWithForeignErrorScope": 1417.8867,
+            "xlang": 1878.3949
+          }
+        ]
+      },
+      "candidate": {
+        "pooled": {
+          "c": 838.201,
+          "cWithForeignErrorScope": 1104.3077,
+          "xlang": 1539.9116
+        },
+        "runs": [
+          {
+            "c": 884.3056,
+            "cWithForeignErrorScope": 1160.4381,
+            "xlang": 1554.8129
+          },
+          {
+            "c": 833.4865,
+            "cWithForeignErrorScope": 1102.3766,
+            "xlang": 1518.7235
+          }
+        ]
+      },
+      "improvementPercent": 15.13
+    },
+    "verified-static": {
+      "unit": "thread cycles per text result",
+      "baseline": {
+        "pooled": {
+          "c": 1684.8663,
+          "cWithForeignErrorScope": 2903.6936,
+          "xlang": 3738.7402
+        },
+        "runs": [
+          {
+            "c": 1674.9224,
+            "cWithForeignErrorScope": 2901.3084,
+            "xlang": 3734.5586
+          },
+          {
+            "c": 1709.0001,
+            "cWithForeignErrorScope": 2915.0896,
+            "xlang": 3779.9869
+          }
+        ]
+      },
+      "candidate": {
+        "pooled": {
+          "c": 1686.3608,
+          "cWithForeignErrorScope": 2343.4683,
+          "xlang": 3176.663
+        },
+        "runs": [
+          {
+            "c": 1692.1485,
+            "cWithForeignErrorScope": 2338.9109,
+            "xlang": 3174.367
+          },
+          {
+            "c": 1673.1374,
+            "cWithForeignErrorScope": 2347.1131,
+            "xlang": 3178.119
+          }
+        ]
+      },
+      "improvementPercent": 15.03
+    },
+    "verified-dynamic": {
+      "unit": "thread cycles per text result",
+      "baseline": {
+        "pooled": {
+          "c": 1703.9741,
+          "cWithForeignErrorScope": 2887.4387,
+          "xlang": 3806.0221
+        },
+        "runs": [
+          {
+            "c": 1709.2031,
+            "cWithForeignErrorScope": 2909.9989,
+            "xlang": 3852.6224
+          },
+          {
+            "c": 1665.4531,
+            "cWithForeignErrorScope": 2874.3663,
+            "xlang": 3792.2754
+          }
+        ]
+      },
+      "candidate": {
+        "pooled": {
+          "c": 1729.6287,
+          "cWithForeignErrorScope": 2387.5001,
+          "xlang": 3264.4216
+        },
+        "runs": [
+          {
+            "c": 1711.7205,
+            "cWithForeignErrorScope": 2343.1537,
+            "xlang": 3234.8304
+          },
+          {
+            "c": 1753.4711,
+            "cWithForeignErrorScope": 2431.0799,
+            "xlang": 3264.4412
+          }
+        ]
+      },
+      "improvementPercent": 14.23
+    },
+    "xge-jit": {
+      "unit": "nanoseconds per shape",
+      "baseline": {
+        "pooled": {
+          "c": 686.894,
+          "xlang": 5244.282
+        },
+        "runs": [
+          {
+            "c": 669.484,
+            "xlang": 5220.412
+          },
+          {
+            "c": 704.304,
+            "xlang": 5249.276
+          }
+        ]
+      },
+      "candidate": {
+        "pooled": {
+          "c": 679.324,
+          "xlang": 5006.542
+        },
+        "runs": [
+          {
+            "c": 675.684,
+            "xlang": 4829.528
+          },
+          {
+            "c": 682.964,
+            "xlang": 5153.264
+          }
+        ]
+      },
+      "improvementPercent": 4.53
+    },
+    "xge-verified-static": {
+      "unit": "nanoseconds per shape",
+      "baseline": {
+        "pooled": {
+          "c": 2145.634,
+          "xlang": 13103.148
+        },
+        "runs": [
+          {
+            "c": 2138.304,
+            "xlang": 14298.016
+          },
+          {
+            "c": 2152.964,
+            "xlang": 12852.496
+          }
+        ]
+      },
+      "candidate": {
+        "pooled": {
+          "c": 2249.216,
+          "xlang": 13940.828
+        },
+        "runs": [
+          {
+            "c": 2447.612,
+            "xlang": 14153.116
+          },
+          {
+            "c": 2037.296,
+            "xlang": 11292.72
+          }
+        ]
+      },
+      "improvementPercent": -6.39,
+      "singleProcessorRepeat": {
+        "baseline": {
+          "medianPairedRatio": 5.8271,
+          "runs": [
+            {
+              "c": 3520.1,
+              "xlang": 17071.016,
+              "xlangOverC": 4.8496
+            },
+            {
+              "c": 4828.588,
+              "xlang": 31991.896,
+              "xlangOverC": 6.6255
+            },
+            {
+              "c": 5058.608,
+              "xlang": 30097.956,
+              "xlangOverC": 5.9498
+            },
+            {
+              "c": 5263.584,
+              "xlang": 32231.284,
+              "xlangOverC": 6.1234
+            }
+          ]
+        },
+        "candidate": {
+          "medianPairedRatio": 7.0224,
+          "runs": [
+            {
+              "c": 5044.824,
+              "xlang": 31200.952,
+              "xlangOverC": 6.1847
+            },
+            {
+              "c": 6957.496,
+              "xlang": 41571.912,
+              "xlangOverC": 5.9751
+            },
+            {
+              "c": 3954.56,
+              "xlang": 28168.992,
+              "xlangOverC": 7.1232
+            },
+            {
+              "c": 5035.564,
+              "xlang": 37952.428,
+              "xlangOverC": 7.5369
+            }
+          ]
+        }
+      }
+    },
+    "xge-verified-dynamic": {
+      "unit": "nanoseconds per shape",
+      "baseline": {
+        "pooled": {
+          "c": 2059.236,
+          "xlang": 13997.784
+        },
+        "runs": [
+          {
+            "c": 2083.36,
+            "xlang": 15054.292
+          },
+          {
+            "c": 1974.824,
+            "xlang": 13558.816
+          }
+        ]
+      },
+      "candidate": {
+        "pooled": {
+          "c": 2380.894,
+          "xlang": 14172.186
+        },
+        "runs": [
+          {
+            "c": 2805.036,
+            "xlang": 15324.164
+          },
+          {
+            "c": 2012.932,
+            "xlang": 12810.848
+          }
+        ]
+      },
+      "improvementPercent": -1.25,
+      "singleProcessorRepeat": {
+        "baseline": {
+          "medianPairedRatio": 6.953,
+          "runs": [
+            {
+              "c": 2575.364,
+              "xlang": 14239.976,
+              "xlangOverC": 5.5293
+            },
+            {
+              "c": 4821.188,
+              "xlang": 34479.356,
+              "xlangOverC": 7.1516
+            },
+            {
+              "c": 4379.672,
+              "xlang": 34238.116,
+              "xlangOverC": 7.8175
+            },
+            {
+              "c": 7485.736,
+              "xlang": 65362.128,
+              "xlangOverC": 8.7316
+            }
+          ]
+        },
+        "candidate": {
+          "medianPairedRatio": 6.0048,
+          "runs": [
+            {
+              "c": 3214.164,
+              "xlang": 19842.088,
+              "xlangOverC": 6.1733
+            },
+            {
+              "c": 7117.764,
+              "xlang": 58058.848,
+              "xlangOverC": 8.1569
+            },
+            {
+              "c": 6057.304,
+              "xlang": 35844.3,
+              "xlangOverC": 5.9175
+            },
+            {
+              "c": 5038.78,
+              "xlang": 27838.416,
+              "xlangOverC": 5.5248
+            }
+          ]
+        }
+      }
+    }
+  },
+  "checks": [
+    "Windows DLL tests bind both their host and peer to the scoped runtime under test. They cover first error identity and NULL failure, diagnostic restoration including an installed handler, nesting, out-of-order rejection, threads, fibers, and allocation failures.",
+    "Linux shared-object scope and cleanup tests passed with the candidate source and the pinned XRT provider.",
+    "Both JIT variants and the candidate with dynamically linked native dependencies passed the XGE scope-safety suite and nested language callback fixture.",
+    "All matched timing samples produced equal workload checksums."
+  ],
+  "resultLimits": [
+    "Text latency and isolated scope cost improved in each measured mode. XGE JIT shape lifetime also improved.",
+    "The XGE AOT benchmark was variable even on one logical processor. The median paired xlang/C ratio rose with static XGE and fell with dynamic XGE. These observations do not isolate whether the static regression comes from the scope or build and machine effects."
+  ],
+  "remainingCosts": [
+    "Per-context stack get and set, empty diagnostic reads, safe-point queue inspection, and contract checks remain in every checked foreign call.",
+    "A scope entered with a pending diagnostic performs a read before its ownership transfer. The cold restoration still uses the original XRT API and preserves error handler notifications.",
+    "The comparison drivers change only the scoped runtime component relative to the common frozen driver. Artifacts do not replace files in release/."
+  ],
+  "toolsAndInputs": [
+    {
+      "path": "F:/xlang-validation/build-foreign-scope-20261204.py",
+      "sha256": "618ec4bce9e5e687f952c32f6a909ea31605050bd91f7393eeddfe5075df33a4"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/qualify_dll.py",
+      "sha256": "ad938700b5c1b2824544413a09e805ee688fa1dc055bb8de553e6857659d1018"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/qualify_xlang.py",
+      "sha256": "2444a6587283f8af21c0a2ed12b224af8353814477d7c425b20a1359a4d6640f"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/verify_aot.py",
+      "sha256": "04bba232804dac14c609fd937bf322fff9baef3d2bc84e3193f5f6d0fcc0810c"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/qualify_linux.sh",
+      "sha256": "dd28be02a3a23610317a8ecfe79507b0ea2a2421d70178255d0b774e3f4b01fa"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/verify_aot_safety.py",
+      "sha256": "401efdbc26961a6436e1c08a7bda402d0c1aa4adbc6342b984eb38ac42ece7d6"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/repeat_xge_aot.py",
+      "sha256": "04f7a23d5dd7ae76abb0634c13b49224136b2bdf7e3305edbee6761e6f193fa6"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/scope_cycles.c",
+      "sha256": "bfda9c9fc312fb250f9d63b2fd05bfc3100c805f12bcd19340813efd4cdac34e"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/xge/lifetime_cycles.xl",
+      "sha256": "9fc11cf4012c08d7befbea2185b71d389d8f03e30a7aef1f51e746e1f570dd26"
+    },
+    {
+      "path": "F:/xlang-validation/native-text-read-20261204/isolated/native_text_cycles.xl",
+      "sha256": "4c545b9c7ce880d9977dc72b5861486e3bcbad40ae63e6e5c99dfbd307d60bcc"
+    },
+    {
+      "path": "F:/xlang-validation/native-text-read-20261204/isolated/reference.c",
+      "sha256": "79e7940614a703302aeeabbb5210de29696bd7107aa4c96d73d69e7d99e97e75"
+    },
+    {
+      "path": "F:/xlang-validation/xge-seven-20261204/win-driver-parallel/xlc.dll",
+      "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xl.dll",
+      "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+    }
+  ],
+  "qualificationEvidence": [
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/linux-status.log",
+      "sha256": "76df826c303bfae00289608de557100feb06afbc3dcc27c8b18f52bf36849b0c"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/xge-affinity-status.log",
+      "sha256": "dffe84f85247282ed99d3ecd589a87cad187639ab8100097cf209c2d17c16d59"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/nested-aot-build.log",
+      "sha256": "a101387aafc5431397703aefda51c36c1dfe0ce1c6aa400e4965e55b1097a4e4"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/nested-aot-run.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-safety-aot-build.log",
+      "sha256": "a101387aafc5431397703aefda51c36c1dfe0ce1c6aa400e4965e55b1097a4e4"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-safety-aot-run.log",
+      "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/driver.exe",
+      "sha256": "a25d0bfbdd26ce963724f660bc3952d25abd66ad4365f950bdd510d5f10faa9c"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/bench-imports.txt",
+      "sha256": "1b19f9657eeb774f5acb1ece589c13769356e9ce24a6d6e0ed51495da0fffd77"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/scope-static.o",
+      "sha256": "167dd4e1a1db561ca4be057b49559f7f230416a92df66226881cbe419d309412"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/scope-aot.o",
+      "sha256": "4287c662a1895bc00169293c6c49e1a5e09048005a31faedcacea1e3d413d9f8"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xlir_foreign_error_runtime.log",
+      "sha256": "1aa167e71ce25ec8ef5f1b01399b6c6bbaf3570987eb2f4b84bae9d546133566"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xlir_cleanup_error_scope_runtime.log",
+      "sha256": "2872365b3331003c5aec61ee2648d4bf5fe6bb4bbf3049de364c27e7f843e568"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/scope-jit.log",
+      "sha256": "503c140e2745434bdb2638649b9fd6559089942efc89d327d41e5ad31d8e54dd"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/nested-callback.log",
+      "sha256": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/verified-static-build.log",
+      "sha256": "dcbd818ab9179cdca02c94eea370ae808daac1b60b4dae270b95f8cb81913706"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/verified-dynamic-build.log",
+      "sha256": "dcbd818ab9179cdca02c94eea370ae808daac1b60b4dae270b95f8cb81913706"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xge-verified-static-build.log",
+      "sha256": "dcbd818ab9179cdca02c94eea370ae808daac1b60b4dae270b95f8cb81913706"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xge-verified-dynamic-build.log",
+      "sha256": "dcbd818ab9179cdca02c94eea370ae808daac1b60b4dae270b95f8cb81913706"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/driver.exe",
+      "sha256": "74cec84b35499a4486a658cd444c8a2ea6e38c1fe1885409999ac7e4afc38e0d"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/bench-imports.txt",
+      "sha256": "ad5db49adcdfa12b1ac1efe4816b3efa5bddf6fae7940eda8243b00e6165ae9c"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/scope-static.o",
+      "sha256": "d902474a2db1f987c4ff8032e249ebc105e731d5ff6f508ecfcea6562a9f8101"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/scope-aot.o",
+      "sha256": "74fd0591e8270f272804078e131374c4a94f049b01618e959b448d6dd45e22c5"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xlir_foreign_error_runtime.log",
+      "sha256": "1aa167e71ce25ec8ef5f1b01399b6c6bbaf3570987eb2f4b84bae9d546133566"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xlir_cleanup_error_scope_runtime.log",
+      "sha256": "2872365b3331003c5aec61ee2648d4bf5fe6bb4bbf3049de364c27e7f843e568"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/scope-jit.log",
+      "sha256": "503c140e2745434bdb2638649b9fd6559089942efc89d327d41e5ad31d8e54dd"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/nested-callback.log",
+      "sha256": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/verified-static-build.log",
+      "sha256": "a101387aafc5431397703aefda51c36c1dfe0ce1c6aa400e4965e55b1097a4e4"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/verified-dynamic-build.log",
+      "sha256": "a101387aafc5431397703aefda51c36c1dfe0ce1c6aa400e4965e55b1097a4e4"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-verified-static-build.log",
+      "sha256": "a101387aafc5431397703aefda51c36c1dfe0ce1c6aa400e4965e55b1097a4e4"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-verified-dynamic-build.log",
+      "sha256": "a101387aafc5431397703aefda51c36c1dfe0ce1c6aa400e4965e55b1097a4e4"
+    }
+  ],
+  "timingLogs": [
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/paired-micro-0.log",
+      "sha256": "d547bc10beaef9d468c90262cfe13d6a4b4f5d5cfeadf2ee46a90aa9857e0a94"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/paired-micro-1.log",
+      "sha256": "79cdc68a75412b13c1347262cee5c446d3a5c117bc56d7dbf89c7b929584e006"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/paired-micro-0.log",
+      "sha256": "0ada552ec2fdd1bbfbe1c7e21069aa2ec15d673a8a7b437af5ab6d6c4d687108"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/paired-micro-1.log",
+      "sha256": "9ed320fc6ef9666ed68c29a08f5f6e9ebf5624b963ad51c13a62fece69e51b99"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/text-jit-0.log",
+      "sha256": "0a7d8b51cded557ef416ae7c8772bced994b363e0b0ce1793840610437ce3645"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/text-jit-1.log",
+      "sha256": "a637d5d6bcd1bf3f695238eb18f7938e30ab67b2a95a4d44d9cbffe25c833d87"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/text-jit-0.log",
+      "sha256": "d1a0b739f1f377ef82eb00c1552429d376acf1d72d091de497e04699bfaf0cda"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/text-jit-1.log",
+      "sha256": "e5cafab35ee92700ee433afc178abb14522f4cd0a5202a7942479cc9b37261d0"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/verified-static-0.log",
+      "sha256": "d5545b25448ad8616fa8bb838aebd819ba0ab23af13284498930d57bdac235b0"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/verified-static-1.log",
+      "sha256": "86ccd25909086c5cf8f7cb9f5f95422750ef9fae304e3359b4bee405549b936c"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/verified-static-0.log",
+      "sha256": "64b48b0c91971931df28b9fa9379a23a16bc5eb1abe928462c91099cee038a68"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/verified-static-1.log",
+      "sha256": "774f44ebd57f31cbcf7d328efdaf38ad9c868a1ce3e510d9e1c67cc5d80e0770"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/verified-dynamic-0.log",
+      "sha256": "8e58373e3e0f359c25fd22c5702751c57f25ca43bf3f51adf67fbeb312e02270"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/verified-dynamic-1.log",
+      "sha256": "09e7f4b2a5286dbf571a19d33aa66d7c81fa5f8689bab6d0a4203b3f306cc409"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/verified-dynamic-0.log",
+      "sha256": "cb3bb61b8d8df526d824f34188188b003e99f3a8cce3305831b34e7c05834105"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/verified-dynamic-1.log",
+      "sha256": "949dffee3a9414f2b7ec9e5182278b1d3c48765ebf0ed7059fbc689bc1816386"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xge-jit-0.log",
+      "sha256": "fd86ed2aa19b113946e593e26b2da3157a346d11932140afe3edb08e75c4ef9b"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xge-jit-1.log",
+      "sha256": "ae40033e017bbd1cf1119727e62232e493563e152788d6c1d0b47c7870020502"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-jit-0.log",
+      "sha256": "4c0cd3ad3884b1f96a22cf1ba6e6b9ced37d089c1be540d72a7500a5cb567a90"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-jit-1.log",
+      "sha256": "9d2ca882adfe8360817b0666a95e1b45d8100fc764c492449e8fd869130e34f0"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xge-verified-static-0.log",
+      "sha256": "823074946f197e8bc48826d92349368de46cac56f83cf53768dc714ee4ebcffa"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xge-verified-static-1.log",
+      "sha256": "d0cdd52ea3e1aba12a17146be6ea569f619cd3bce756cec61f65cd4b88f93fe5"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-verified-static-0.log",
+      "sha256": "09952c2a71b9a3277da0fc6d128a9adcb006d42e637612735813e7e8c9589847"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-verified-static-1.log",
+      "sha256": "86416a488fd0522aa15cdd17522b4c4179ee49dd68624d20195668079988a3c2"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xge-verified-dynamic-0.log",
+      "sha256": "ea17b20aae2ec33ae649dcc5db0a5dfdcb28a71d6abf0f31ece6f4c269c12c07"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xge-verified-dynamic-1.log",
+      "sha256": "7f4971422d74d4c980122d868970f6ff7b808f697e50a05cdffb6dfc521b25e7"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-verified-dynamic-0.log",
+      "sha256": "a43ba434a7bdf80edfc4d9cfc8a3f0ff9c842ced083bfb35705eae939781b168"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-verified-dynamic-1.log",
+      "sha256": "3e05e6f6aa617e8824385185158694d19bb8f8649c26c1574e2add55d5b8db7e"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xge-verified-static-affinity-0.log",
+      "sha256": "ba14a8153b00bdb02f142ff7a1787a31203e27035cae1f8ba67b3cac265f9eb5"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xge-verified-static-affinity-3.log",
+      "sha256": "fa8f29f6d25fa2ba93ea48241be012fd3eb9c7e55c5b69961a9b7ba53aab56c6"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xge-verified-static-affinity-5.log",
+      "sha256": "2c55fd54ed5876459fce3640628f39cab4dd1782ec65603c801ebf5a45401045"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xge-verified-static-affinity-6.log",
+      "sha256": "376a3b9ca3f419d51e00210055abcdc9d8fd5b50de8db658fd68d4b20aa2943d"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-verified-static-affinity-1.log",
+      "sha256": "a57e90ad66671b047fced6ccc0ab02bb320f26fbb9a59937b65acfd47c34029a"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-verified-static-affinity-2.log",
+      "sha256": "0b32c8f30f9234a17688d5a05fd959744a855c52707f3593959ad296f1bfb1d0"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-verified-static-affinity-4.log",
+      "sha256": "533eeed2666044666254447bfe1c158fc95f129531066fed538ec2bf2475dc08"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-verified-static-affinity-7.log",
+      "sha256": "b2a18cbcd03d5cbe05729d8c5a6f79b7f3b176e9a9db72677716d7e5fe46fc76"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xge-verified-dynamic-affinity-0.log",
+      "sha256": "ec9157220ed0fbce4bd1f0ecf16bfba0c8cfd70ea841df1af5bfa7b157fe8cde"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xge-verified-dynamic-affinity-3.log",
+      "sha256": "f679e4611af9c746eb63521dd2ec4dff8b7a2ecc11c1bf773cbb801cbc4b8d5d"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xge-verified-dynamic-affinity-5.log",
+      "sha256": "0d35774114bf7c7a56e66d953e0912605791798664d22d5c258b7037f8195b68"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/baseline/xge-verified-dynamic-affinity-6.log",
+      "sha256": "ddc728961c3b9f97f68b016052e9d4b9b3a286b405c8aa2718629bf6068088aa"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-verified-dynamic-affinity-1.log",
+      "sha256": "c1fbd7017faf34028b5f4c1b6b7d818d9b73937b31412e27d22c19ec37f38790"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-verified-dynamic-affinity-2.log",
+      "sha256": "401542feb2c6d2ee3235aa6944f3227b234c9111ebfe567655d9e55727ab471a"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-verified-dynamic-affinity-4.log",
+      "sha256": "43eaf9b0a26de91440b45e67c857ea6b742480b726c99c04e7358bf19f1c670a"
+    },
+    {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xge-verified-dynamic-affinity-7.log",
+      "sha256": "fa761005793d8464c1a2a2fc3cdec92a8996460acb334421100e2b43f7a107f1"
+    }
+  ]
+}
