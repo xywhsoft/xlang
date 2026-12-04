@@ -637,42 +637,51 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'counts differ'):
                 check_functional(report)
 
-    def test_functional_matrix_can_follow_a_new_gui_with_identical_analysis(self):
-        with TemporaryDirectory() as folder:
-            directory = Path(folder)
-            receipt, _, original = self.candidate_evidence(directory, 'functional-only')
-            original['platform'] = 'win_x64'
-            original['liveReleaseAfter'].update({
-                'xl.exe': 'compiler', 'xlang_ide.exe': 'old-installed-gui', 'xlang_ide_xge.dll': 'old-installed-sdk',
-            })
-            original['candidate'].update({
-                'xlang_ide.exe': 'old-candidate-gui', 'xlang_ide_xge.dll': 'old-candidate-sdk',
-            })
-            original_path = directory / 'original.json'
-            original_path.write_text(json.dumps(original), encoding='utf8')
-            recorded = json.loads(receipt.read_bytes())
-            recorded.update(candidateReport=str(original_path), candidateReportSha256=sha(original_path),
-                            installedHashes=original['liveReleaseAfter'], candidateHashes=original['candidate'])
-            receipt.write_text(json.dumps(recorded), encoding='utf8')
-            updated = dict(original, liveReleaseAfter=dict(original['liveReleaseAfter']),
-                           candidate=dict(original['candidate']))
-            updated['liveReleaseAfter']['xlang_ide_xge.dll'] = 'current-installed-sdk'
-            updated['candidate']['xlang_ide.exe'] = 'current-candidate-gui'
-            updated['candidate']['xlang_ide_xge.dll'] = 'current-candidate-sdk'
-            verified = check_matrix(receipt, 'functional-only', updated, 'updated-hash')
-            self.assertEqual(verified['status'], 'functional-results-passed')
-            self.assertEqual(verified['originalMatrixInput']['sha256'], sha(original_path))
-            for key in ('xl.exe', 'xl.dll', 'xlc.dll', 'xge.dll', 'xlang-ls.exe'):
-                with self.subTest(baseline=key):
-                    changed = dict(updated, liveReleaseAfter={**updated['liveReleaseAfter'], key: 'changed'})
-                    with self.assertRaisesRegex(ValueError, 'Functional matrix baseline changed'):
-                        check_matrix(receipt, 'functional-only', changed, 'updated-hash')
-            changed = dict(updated, candidate={**updated['candidate'], 'xlang-ls.exe': 'changed'})
-            with self.assertRaisesRegex(ValueError, 'candidate language server changed'):
-                check_matrix(receipt, 'functional-only', changed, 'updated-hash')
-            original_path.write_text('{}', encoding='utf8')
-            with self.assertRaisesRegex(ValueError, 'Evidence digest differs'):
-                check_matrix(receipt, 'functional-only', updated, 'updated-hash')
+    def test_completed_matrices_can_follow_a_new_gui_with_identical_analysis(self):
+        for mode, status in (('functional-only', 'functional-results-passed'),
+                             ('comparison', 'performance-matrix-passed'), ('calibration', 'calibration-passed')):
+            with self.subTest(mode=mode), TemporaryDirectory() as folder:
+                directory = Path(folder)
+                receipt, _, original = self.candidate_evidence(directory, mode)
+                original['platform'] = 'win_x64'
+                original['candidate'].update({
+                    'xlang_ide.exe': 'old-candidate-gui', 'xlang_ide_xge.dll': 'old-candidate-sdk',
+                })
+                original_path = directory / 'original.json'
+                original_path.write_text(json.dumps(original), encoding='utf8')
+                recorded = json.loads(receipt.read_bytes())
+                recorded.update(candidateReport=str(original_path), candidateReportSha256=sha(original_path),
+                                candidateHashes=original['candidate'])
+                receipt.write_text(json.dumps(recorded), encoding='utf8')
+                updated = dict(original, liveReleaseAfter={**original['liveReleaseAfter'],
+                                                           'xlang_ide_xge.dll': 'current-installed-sdk'},
+                               candidate={**original['candidate'], 'xlang_ide.exe': 'current-candidate-gui',
+                                          'xlang_ide_xge.dll': 'current-candidate-sdk'})
+
+                def verify(report):
+                    current = directory / 'current.json'
+                    current.write_text(json.dumps(report), encoding='utf8')
+                    assembled = dict(report, matrixInput=dict(path=str(current), sha256=sha(current)))
+                    return check_matrix(receipt, mode, assembled, 'assembled-hash')
+
+                verified = verify(updated)
+                self.assertEqual(verified['status'], status)
+                self.assertEqual(verified['originalMatrixInput']['sha256'], sha(original_path))
+                for key in ANALYSIS_BASELINE_FILES:
+                    with self.subTest(baseline=key):
+                        changed = dict(updated, liveReleaseAfter={**updated['liveReleaseAfter'], key: 'changed'})
+                        with self.assertRaisesRegex(ValueError, 'matrix baseline changed'):
+                            verify(changed)
+                changed = dict(updated, candidate={**updated['candidate'], 'xlang-ls.exe': 'changed'})
+                with self.assertRaisesRegex(ValueError, 'candidate language server changed'):
+                    verify(changed)
+                original_path.write_text('{}', encoding='utf8')
+                with self.assertRaisesRegex(ValueError, 'Evidence digest differs'):
+                    verify(updated)
+
+                receipt.write_text(json.dumps(dict(recorded, status='benchmark-failed')), encoding='utf8')
+                with self.assertRaisesRegex(ValueError, 'must be complete'):
+                    verify(updated)
 
     def test_candidate_rejects_matrix_with_another_frontend(self):
         with TemporaryDirectory() as folder:

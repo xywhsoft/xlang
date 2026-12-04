@@ -144,21 +144,6 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
     baseline, candidate = report['liveReleaseAfter'], report['candidate']
     recorded_baseline, recorded_candidate = baseline, candidate
     reused_input = None
-    if mode == 'functional-only' and receipt['candidateReportSha256'] != report_digest:
-        # This matrix exercises stdio only. The paired IDE and decoder still
-        # need fresh receipts for the current GUI and its private SDK.
-        require(receipt['status'] == 'functional-results-passed',
-                'Only a completed functional matrix may be reused.')
-        original, reused_input = reported_record(dict(path=receipt['candidateReport'],
-                                                     sha256=receipt['candidateReportSha256']))
-        require(all(original[field] == report[field] for field in ('platform', 'installedVersion', 'candidateVersion')),
-                'The functional matrix input identifies a different platform or server version.')
-        recorded_baseline, recorded_candidate = original['liveReleaseAfter'], original['candidate']
-        for name in ANALYSIS_BASELINE_FILES:
-            require(recorded_baseline[name] == baseline[name], f'Functional matrix baseline changed: {name}')
-        require(recorded_candidate['xlang-ls.exe'] == candidate['xlang-ls.exe'],
-                'Functional matrix candidate language server changed.')
-        report_digest = reused_input['sha256']
     if (mode in ('calibration', 'comparison') and 'matrixInput' in report and
             receipt['candidateReportSha256'] != report_digest):
         matrix_input, binding = reported_record(report['matrixInput'])
@@ -169,6 +154,26 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
         require(all(recorded_baseline[name] == baseline[name] for name in ANALYSIS_BASELINE_FILES),
                 'The original matrix input identifies a different analysis baseline.')
         report_digest = binding['sha256']
+    if receipt['candidateReportSha256'] != report_digest and 'candidateReport' in receipt:
+        # These matrices exercise stdio only. The paired IDE and decoder still
+        # need fresh receipts for the current GUI and its private SDK.
+        completed = {
+            'functional-only': ('functional-results-passed',),
+            'calibration': ('calibration-passed', 'calibration-failed'),
+            'comparison': ('performance-matrix-passed', 'gates-failed'),
+        }
+        label = 'Functional' if mode == 'functional-only' else mode.capitalize()
+        require(receipt['status'] in completed[mode], f'{label} matrix must be complete before reuse.')
+        original, reused_input = reported_record(dict(path=receipt['candidateReport'],
+                                                     sha256=receipt['candidateReportSha256']))
+        require(all(original[field] == report[field] for field in ('platform', 'installedVersion', 'candidateVersion')),
+                f'{label} matrix input identifies a different platform or server version.')
+        recorded_baseline, recorded_candidate = original['liveReleaseAfter'], original['candidate']
+        for name in ANALYSIS_BASELINE_FILES:
+            require(recorded_baseline[name] == baseline[name], f'{label} matrix baseline changed: {name}')
+        require(recorded_candidate['xlang-ls.exe'] == candidate['xlang-ls.exe'],
+                f'{label} matrix candidate language server changed.')
+        report_digest = reused_input['sha256']
     require(receipt['schema'] == 1 and receipt['inputsVerified'] is True and receipt['mode'] == mode and
             receipt['candidateReportSha256'] == report_digest and receipt['installedHashes'] == recorded_baseline and
             receipt['candidateHashes'] == recorded_candidate and receipt['baselineVersion'] == report['installedVersion'] and
