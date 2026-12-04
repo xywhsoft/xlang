@@ -1,0 +1,36 @@
+bytes seed = b"a\0b"
+auto buffer = Buffer(seed)
+bytes snapshot = buffer.toBytes()
+assert buffer.reserve(4096)
+buffer[0] = 90
+assert buffer.append(b"!")
+assert snapshot == seed and snapshot[-1] == uint8(98)
+assert buffer.text() == "Z\0b!"
+
+int total = 0
+for index, item in snapshot
+    total += index + item
+end
+assert total == 198
+
+int caps = 0
+func size() as int
+    caps += 1
+    return 2
+end
+assert encoding.decodeUtf8(snapshot, size = size()) == "a\0"
+assert caps == 1
+
+auto decoded = codec.hexDecode("6100ff")
+bytes pair = snapshot + decoded
+assert pair.length == 6 and pair[1] == uint8(0) and pair[-1] == uint8(255)
+assert codec.hexEncode(decoded) == "6100ff"
+
+bool caught = false
+try
+    auto invalid = codec.hexDecode("QQ")
+    assert invalid.length == 0
+catch ValueError
+    caught = true
+end
+assert caught and snapshot.length == 3

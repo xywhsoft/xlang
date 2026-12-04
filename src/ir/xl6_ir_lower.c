@@ -3661,8 +3661,10 @@ static XL6_IrValueId xl6IrLowerStableBorrowValue(
     if (depth > ctx->module->instructionCount) return XL6_IR_VALUE_INVALID;
     if (definition->kind == XL6_IR_INSTR_LOAD) {
         const XL6_IrStorage* storage = xl6IrStorageGet(ctx->module, definition->targetSymbol);
-        if (storage != NULL && storage->kind != XL6_IR_STORAGE_GLOBAL &&
-            storage->kind != XL6_IR_STORAGE_EXTERN_GLOBAL) return value;
+        if (storage != NULL && storage->kind != XL6_IR_STORAGE_EXTERN_GLOBAL &&
+            (storage->kind != XL6_IR_STORAGE_GLOBAL ||
+             (ctx->module->functions[ctx->functionIndex].kind == XL6_IR_FUNCTION_MODULE_INIT &&
+              xl6IrLocalOwnerIsStableGlobal(ctx->module, storage)))) return value;
     }
     return xl6IrLowerAcquireValueOwner(ctx, origin, value);
 }

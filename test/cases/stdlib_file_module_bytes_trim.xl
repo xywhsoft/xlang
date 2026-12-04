@@ -1,0 +1,6 @@
+string path = "build/test/stdlib_file_module_bytes_trim.bin"
+assert file.writeText(path, "a\0b")
+bytes result = file.readBytes(path)
+assert result.length == 3 and result[-1] == uint8(98)
+assert file.delete(path)
+assert encoding.decodeUtf8(result) == "a\0b"

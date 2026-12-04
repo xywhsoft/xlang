@@ -134,6 +134,24 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "module_byte_spans"
+        Source = "test\cases\stdlib_module_byte_spans_trim.xl"
+        Required = @("XRT_MODULE_BUFFER", "XRT_MODULE_CODEC_HEX", "XRT_MODULE_CHARSET")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6BufferFromBytesSpanV1(", "xl6BufferBytesSnapshotV1(", "xl6CodecHexDecodeRaw(", "xl6EncodingDecodeSpanV1(", "xl6COwnedDropValueV1(", "xlir_module_fini")
+        ForbiddenGeneratedC = @("xrtValue", "xl6BufferBytesV1(", "xl6CodecHexDecodeV1(", "xl6EncodingDecodeV1(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "file_module_byte_span"
+        Source = "test\cases\stdlib_file_module_bytes_trim.xl"
+        Required = @("XRT_MODULE_FILE", "XRT_MODULE_CHARSET")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xlir_fs_whole_read_span(", "xl6EncodingDecodeSpanV1(", "xl6COwnedDropValueV1(", "xlir_module_fini")
+        ForbiddenGeneratedC = @("xrtValue", "xl6_xrt_fs_read_bytes(", "xl6EncodingDecodeV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "dir_list_count_private"
         Source = "test\cases\stdlib_dir_list_count_trim.xl"
         Required = @("XRT_MODULE_FILE_WALK", "XRT_MODULE_UNICODE")

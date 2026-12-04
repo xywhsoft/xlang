@@ -1030,20 +1030,30 @@ static bool xl6IrLocalOwnerModuleKind(XL6_IrTypeKind kind)
         kind == XL6_IR_TYPE_LOCAL_BUFFER;
 }
 
-static bool xl6IrLocalOwnerGlobalStorage(const XL6_IrModule* module, const XL6_IrStorage* storage)
+static const XL6_IrNode* xl6IrLocalPrivateGlobalDeclaration(
+    const XL6_IrModule* module, const XL6_IrStorage* storage)
 {
     const XL6_IrNode* declaration = storage ? xl6IrNodeGet(module, storage->declaration) : NULL;
     if (!declaration || storage->kind != XL6_IR_STORAGE_GLOBAL || storage->cellType ||
         declaration->parent != module->root || declaration->symbol != storage->symbol ||
-        !xl6IrLocalOwnerModuleBinding(module, declaration, storage->owner)) return false;
+        !xl6IrLocalOwnerModuleBinding(module, declaration, storage->owner)) return NULL;
+    return declaration;
+}
+
+static bool xl6IrLocalOwnerGlobalStorage(const XL6_IrModule* module, const XL6_IrStorage* storage)
+{
+    const XL6_IrNode* declaration = xl6IrLocalPrivateGlobalDeclaration(module, storage);
+    if (!declaration) return false;
     XL6_IrTypeKind kind = xl6IrLocalStreamClass(module, declaration->storageType);
     return xl6IrLocalOwnerModuleKind(kind) || xl6IrLocalRegexMatchField(module, declaration->storageType);
 }
 
 bool xl6IrLocalOwnerIsStableGlobal(const XL6_IrModule* module, const XL6_IrStorage* storage)
 {
-    if (!xl6IrLocalOwnerGlobalStorage(module, storage)) return false;
-    return xl6IrLocalOwnerModuleKind(xl6IrLocalStreamType(&module->types, storage->type));
+    if (!storage || storage->kind != XL6_IR_STORAGE_GLOBAL) return false;
+    if (xl6IrLocalReadSpanStorageInitializer(module, storage)) return true;
+    return xl6IrLocalOwnerGlobalStorage(module, storage) &&
+        xl6IrLocalOwnerModuleKind(xl6IrLocalStreamType(&module->types, storage->type));
 }
 
 static XL6_IrLocalRegexUse xl6IrLocalRegexBinding(
@@ -1680,7 +1690,7 @@ static XL6_IrNodeId xl6IrLocalStreamInitializerFor(
     XL6_IrNodeId owner = xl6IrCleanupEnclosingCallable(module, declaration);
     const XL6_IrValueInitializer* init = xl6IrValueInitializerGet(module, declaration);
     if (!init || init->abi != XL6_IR_INITIALIZER_EXPLICIT ||
-        !xl6IrLocalOwnerBindingScope(module, node, owner, xl6IrLocalOwnerModuleKind(ownerKind))) return 0;
+        !xl6IrLocalOwnerBindingScope(module, node, owner, bytes || xl6IrLocalOwnerModuleKind(ownerKind))) return 0;
     if (bytes && (xl6IrLocalStaticBytesData(module, init->expression, NULL, NULL) ||
                   xl6IrLocalBytesConcat(module, init->expression))) {
         if (xl6IrNodeGet(module, init->expression)->storageType != node->storageType) return 0;
@@ -1860,12 +1870,13 @@ int xl6IrLoopResourceStorageTypeCompatible(const XL6_IrModule* module, const XL6
  * Source types and all public or escaping bytes keep their ordinary ABI. */
 static XL6_IrNodeId xl6IrLocalReadSpanStorageInitializer(const XL6_IrModule* module, const XL6_IrStorage* storage)
 {
-    if (!storage || storage->kind != XL6_IR_STORAGE_LOCAL || storage->cellType) return 0;
+    if (!storage || storage->cellType) return 0;
     const XL6_IrType* physical = xl6IrTypeGet(&module->types, storage->type);
     if (!physical || (physical->kind != XL6_IR_TYPE_STATIC_BYTES_VIEW &&
         !(physical->kind == XL6_IR_TYPE_BUILTIN && physical->cAbi == XL6_IR_C_ABI_C_BYTES &&
           xl6IrTypeIsCOwned(physical)))) return 0;
-    const XL6_IrNode* decl = xl6IrNodeGet(module, storage->declaration);
+    const XL6_IrNode* decl = storage->kind == XL6_IR_STORAGE_LOCAL ?
+        xl6IrNodeGet(module, storage->declaration) : xl6IrLocalPrivateGlobalDeclaration(module, storage);
     if (!decl || storage->owner != xl6IrCleanupEnclosingCallable(module, storage->declaration)) return 0;
     XL6_IrNodeId source;
     if (decl->kind == XL6_IR_NODE_LOOP) source = xl6IrLocalReadSpanLoopSource(module, decl);

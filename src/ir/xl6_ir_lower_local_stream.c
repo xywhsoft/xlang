@@ -234,7 +234,7 @@ static int xl6IrLowerLocalReadSpanDeclaration(
     XL6_IrLowerContext* ctx, XL6_IrNodeId id, const XL6_IrNode* node)
 {
     const XL6_IrFunction* function = &ctx->module->functions[ctx->functionIndex];
-    if (function->kind != XL6_IR_FUNCTION_USER) return 0;
+    if (function->kind != XL6_IR_FUNCTION_USER && function->kind != XL6_IR_FUNCTION_MODULE_INIT) return 0;
     XL6_IrNodeId init = xl6IrLocalReadSpanInitializer(ctx->module, id);
     XL6_IrLocalStreamCall call, factory;
     const XL6_IrStorage* storage;
@@ -245,7 +245,8 @@ static int xl6IrLowerLocalReadSpanDeclaration(
     XL6_IrTypeId type = staticView ? xl6IrTypeInternStaticBytesView(ctx->module) :
         xl6IrTypeInternCOwnedBytes(ctx->module);
     XL6_IrValueId value = XL6_IR_VALUE_INVALID;
-    if (!type || !xl6IrLowerRegisterStorage(ctx, XL6_IR_STORAGE_LOCAL, node->symbol, type, id, function->declaration)) {
+    XL6_IrStorageKind kind = ctx->moduleTopLevel ? XL6_IR_STORAGE_GLOBAL : XL6_IR_STORAGE_LOCAL;
+    if (!type || !xl6IrLowerRegisterStorage(ctx, kind, node->symbol, type, id, function->declaration)) {
         xl6IrLowerDiag(ctx, id, "XLIR cannot register local byte span storage");
         return 1;
     }
