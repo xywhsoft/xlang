@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "status": "correctness-passed",
+  "sourceCommit": "39e4010de",
+  "candidate": {
+    "path": "F:/CodexTestData/xlang-lsp-0384-entity-version-batching-pair/formal-candidate.json",
+    "sha256": "e29789094a0cd20a8bdb5b4df1682dbc7f317104de7fdafd92e70ed345e904cc",
+    "bytes": 2695
+  },
+  "candidateHashes": {
+    "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "246785595a91e86022547ceed19197debe3c928d3715a56f4cd0b8e5f1b275b5",
+    "gui-candidate-build-inputs.json": "362fb8a57c91370791fe44b0a65feb9eb74dd053c512d3c6fcf5b2f94bb8ced0"
+  },
+  "installedHashes": {
+    "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+    "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+    "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang_ide.exe": "4834e23d44795b86f0d150fee20d291ea8da377d0d5eee5a0dabd84d1eac93b8",
+    "xlang-ls.exe": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345"
+  },
+  "protocol": {
+    "groups": 53,
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0384-entity-version-batching-pair/paired-protocol/result.json",
+      "sha256": "88fee185d810aaa45ebbe394d28441fd2d9535ffbbab0be96c3de9559ea50780",
+      "bytes": 95249
+    }
+  },
+  "gui": {
+    "checks": 19,
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0384-entity-version-batching-pair/native-gui/result.json",
+      "sha256": "05bd2249dc780b64863c401b69b8f4862f2f0bec942476ee64cceadff79bed81",
+      "bytes": 322138
+    }
+  },
+  "workspace": {
+    "roots": 17,
+    "sourceLines": 109256,
+    "closeCycles": 2,
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0377-entity-version-batching-win/workspace-current/large-workspace/result.json",
+      "sha256": "6d4da448a503eb5df5aeb0d140396b2070fd52b7201e71413ce99866768a985a",
+      "bytes": 746524
+    }
+  },
+  "functional": {
+    "requests": 1440,
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0384-entity-version-batching-pair/functional-matrix/qualification.json",
+      "sha256": "a01bb910c8467e9fba416e937344c662aa4b711ef8518a15dfbd4875d09b482f",
+      "bytes": 3218
+    }
+  },
+  "verifierProfile": {
+    "requests": 360,
+    "hot": {
+      "32-single-literal": {
+        "initial": 0.000100000761449337,
+        "topology": 0.05919999966863543,
+        "foreignContracts": 0.19914998847525567,
+        "typesAndLayouts": 0.17954999930225313,
+        "tableShapes": 0.06859999120933935,
+        "valueInitializers": 0.003150002157781273,
+        "nativeHandles": 0.05080000119050965,
+        "callTargetsAndEntrypoints": 0.02094999945256859,
+        "cleanupAndStorage": 0.1693500016699545,
+        "typedNodeContracts": 1.015549998555798,
+        "perNodeExitPlans": 0.24625000514788553,
+        "afterNodeChecks": 0.0033999967854470015
+      },
+      "512-single-literal": {
+        "initial": 0.000200001522898674,
+        "topology": 3.600449999794364,
+        "foreignContracts": 7.898850002675317,
+        "typesAndLayouts": 5.830849993799347,
+        "tableShapes": 3.944100004446227,
+        "valueInitializers": 0.18965000344906002,
+        "nativeHandles": 2.3049500086926855,
+        "callTargetsAndEntrypoints": 0.9322999976575375,
+        "cleanupAndStorage": 6.164349993923679,
+        "typedNodeContracts": 15.426950005348772,
+        "perNodeExitPlans": 6.351500000164378,
+        "afterNodeChecks": 0.004550005542114377
+      },
+      "512-imported-declaration": {
+        "initial": 0.000200001522898674,
+        "topology": 3.926950004824903,
+        "foreignContracts": 6.6140500057372265,
+        "typesAndLayouts": 5.046949998359196,
+        "tableShapes": 3.7230500020086765,
+        "valueInitializers": 0.17824999667936936,
+        "nativeHandles": 2.567850002378691,
+        "callTargetsAndEntrypoints": 0.8680500031914562,
+        "cleanupAndStorage": 4.824950003239792,
+        "typedNodeContracts": 13.977850001538172,
+        "perNodeExitPlans": 5.807499997899868,
+        "afterNodeChecks": 0.0046499990276061
+      }
+    },
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0388-ir-verifier-measure/result.json",
+      "sha256": "f9c3335b5714e30d25bb8a4b86ed306838e15de27660cb3bc7a7015415c96aef",
+      "bytes": 1329429
+    }
+  }
+}
