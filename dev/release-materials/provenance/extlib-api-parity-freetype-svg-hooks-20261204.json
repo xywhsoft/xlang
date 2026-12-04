@@ -1,0 +1,704 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "package": "freetype",
+  "version": "2.12.0",
+  "status": "targeted-candidate",
+  "sourceRevision": "ef5d155f30f9a76c7088e603a180fd612a19079f",
+  "previousCandidate": {
+    "version": "2.11.0",
+    "sourceRevision": "01978461896502d9bc8082280519c5431ee4a9bc",
+    "path": "dev/release-materials/provenance/extlib-api-parity-freetype-svg-regression-20261204.json",
+    "sha256": "e6eff59693810ba1881d8270c8541540bf82a048a48709673223d6ca3ba5d8d4"
+  },
+  "upstream": {
+    "win_x64": {
+      "include/freetype/otsvg.h": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/include/freetype/otsvg.h",
+        "sha256": "3f7b2484cf4980c5dfb568e8f57b687d3add3b7cc499054f46164ca6d2690e53"
+      },
+      "include/freetype/ftmodapi.h": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/include/freetype/ftmodapi.h",
+        "sha256": "1e526ff1f741cce96bf8d5e935bd9f1ba8db4afdd5c76f387ac54964b25d3fde"
+      },
+      "src/svg/ftsvg.c": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/src/svg/ftsvg.c",
+        "sha256": "a1a681862e9030f4a5454d741cf2f4cd3ffcdb7e16887132397f3a04f549d51c"
+      },
+      "src/base/ftglyph.c": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/src/base/ftglyph.c",
+        "sha256": "0420bd19c41022b017e232ecf5aca3b5907642bc214d57b49da3604ee8afd34e"
+      },
+      "src/base/ftobjs.c": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/src/base/ftobjs.c",
+        "sha256": "5e7fc925b1962b2e14b8e95cfdb7d0a31b12d71fc841d9ac7f18e080381d0314"
+      }
+    },
+    "linux_x64": {
+      "include/freetype/otsvg.h": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/include/freetype/otsvg.h",
+        "sha256": "1a679c1d9ea673e9e2ec7775ba1249c0c77e0f517623c9efa83bbd3702d830d8"
+      },
+      "include/freetype/ftmodapi.h": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/include/freetype/ftmodapi.h",
+        "sha256": "73b25b863225d20ced1e2be028106ab71a46ca951c6e9c252a0cc71a23ee765b"
+      },
+      "src/svg/ftsvg.c": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/src/svg/ftsvg.c",
+        "sha256": "f40d469a00857dbb45b50908613f6f11a99e4159ab6ef55833544ec6257a0693"
+      },
+      "src/base/ftglyph.c": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/src/base/ftglyph.c",
+        "sha256": "c7c70e7a37365e54fb2c7fbe5b7cf69fb90d53ef541b938da69a681a0ee27d99"
+      },
+      "src/base/ftobjs.c": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/src/base/ftobjs.c",
+        "sha256": "e1052046b99f6a5aef9491ac9908cef1a896468bba6bf736aa75cfffb16e30d8"
+      }
+    }
+  },
+  "api": {
+    "FT_Init_FreeType and FT_Library_Version": [
+      "Library.open",
+      "Library.version"
+    ],
+    "FT_New_Face and FT_New_Memory_Face": [
+      "Library.openFace"
+    ],
+    "FT_Done_FreeType": [
+      "Library.close and last native child release"
+    ],
+    "FTC_Manager_New": [
+      "Library.openCache with a shared native library"
+    ],
+    "FT_Bitmap_Init and FT_Stroker_New": [
+      "Library.newBitmap",
+      "Library.newStroker"
+    ],
+    "FT_Property_Set(ot-svg, svg-hooks)": [
+      "Library.setSvgHooks",
+      "Library.clearSvgHooks"
+    ],
+    "SVG_Lib_Init_Func": [
+      "SvgInitHook"
+    ],
+    "SVG_Lib_Free_Func": [
+      "SvgDoneHook"
+    ],
+    "SVG_Lib_Preset_Slot_Func": [
+      "SvgPresetHook",
+      "SvgSlot.metrics",
+      "SvgSlot.setMetrics",
+      "SvgSlot.presetBitmap"
+    ],
+    "SVG_Lib_Render_Func": [
+      "SvgRenderHook",
+      "SvgSlot.bitmap",
+      "SvgSlot.writePixels",
+      "SvgSlot.finish"
+    ],
+    "FT_Load_Char, FT_Load_Glyph, FT_Render_Glyph, FT_Glyph_To_Bitmap": "shared-library entry points and detached conversion"
+  },
+  "sourceSha256": {
+    "README.md": "37a11d1551c238cdb6ea686c5b3045ae16e044ab55de1b4bfa223c78ca32e028",
+    "examples/svg_hooks.xl": "12aa942ac764a144c0c87003ca0751ac7275ac72d4934e928f4b72b71a82214e",
+    "include/freetype_cache_abi.h": "3456c0560706df0adedbf59d7865d533ad11efe679f15259104caa8dc5e1ce3a",
+    "include/freetype_library_abi.h": "f14209f22612404a6f90bff309d292dbb81b200ee324605a6c23b2e899fe11cf",
+    "include/freetype_svg_abi.h": "f92deb4f55863ce23e6d02785390e2d4b6a12aecc86b2656876afe69a367deb3",
+    "native/freetype_binding.c": "b34e15f83ed7d1acc201de548d31dd98c51d3a4cc1538608ad467f213333972e",
+    "native/freetype_cache.c": "7f23c874ee1d0a0798c11c3a1c343bf01e3adea66eb96397267bbc684e21f136",
+    "native/freetype_cache_owner.h": "b5595f1a6f8df680f4e620eaac98c91f10fda198118c8f80c403957f721b6ebc",
+    "native/freetype_svg_hooks.c": "7e94bb2066813e1b362b26ce16b3d4c509b51febdd999daa415598201dac226f",
+    "native/freetype_svg_hooks.h": "3c45858474b700b1705c8661c15ae5173ea31974b6f1e392d44d759f222c2512",
+    "src/cache.xl": "8866b60ad4447d5f72522769cd18527fcf9e6c9de398d84340c108b7bfea8f18",
+    "src/freetype.xl": "7b2fcd480ff423a3d4d20c7192d526946cd8f2241eb4a6e932f12ade075b409c",
+    "src/glyph_images.xl": "a0d76b7be91647fc938e9266c248d797ce84d682c7d643e81587f3a01fb7fcf7",
+    "src/library.xl": "0e6b7fbf54d87dcaeb8ff822e9a7e4babebeb7a171fdc721abd8122dc1535de7",
+    "src/svg.xl": "d9c6315a3117d5c9b0440c1c55904f1e210e1fc0ddaf151103cb9e037568b89a",
+    "test/build_svg_fixture.py": "885aec0b4ede6b2dd2d3f2999e51bdbd2e69ea64d9db16346409a555cb455887",
+    "test/fixtures/svg_hooks_fixture.ttf": "8283067b2b9b5b37cdd4daafd5e1254d3a0b647788a84f79e66489173b031d52",
+    "test/svg_hooks.xl": "ef4c574ee49f3600cdbbf8cb3de3f74d28ceaff369d43bf31cd03a20ce0a0076",
+    "test/svg_hooks_native.c": "dc4c475a5d5230973181bba4b0464864afaafe628b2163ed3252c0c3a5de880b"
+  },
+  "fixture": {
+    "path": "lib/bindings/freetype/test/fixtures/svg_hooks_fixture.ttf",
+    "size": 2048,
+    "sha256": "8283067b2b9b5b37cdd4daafd5e1254d3a0b647788a84f79e66489173b031d52",
+    "fontToolsVersion": "4.63.0",
+    "features": [
+      "gzip SVG document",
+      "no competing COLR tables",
+      "reproduced byte-identically"
+    ]
+  },
+  "ownershipAndBehavior": {
+    "context": "FT_Library is retained by shared faces, caches and associated native resource holders. Four hooks are retained during registration and dropped after native cleanup.",
+    "slotScope": "Preset and render receive expiring slot views. Bounded writes target FreeType-owned storage. Document snapshots own counted bytes.",
+    "errors": "The entry scope preserves the first hook error when the native renderer discards a preset result. Failed init can be retried; cleanup applies to initialized renderer state. Cache glyph routes retire failed cached face versions.",
+    "nestedContext": "One thread-local scope per rendering entry routes native callbacks to the active library. The native witness renders on a different library from inside an outer render hook.",
+    "vendorLeak": "LeakSanitizer found an eight-byte temporary bitmap retained by FreeType 2.14.2 after FT_Glyph_To_Bitmap copied its result. Older-backend scoped SVG conversion releases the temporary through FT_Bitmap_Done. The same witness then passed ASan, LeakSanitizer and UBSan. FreeType 2.15.0 transfers the bitmap."
+  },
+  "benchmark": {
+    "description": "Load and render the same memory-backed gzip SVG glyph at 18 ppem and validate identical two-pixel output outside each timed loop.",
+    "iterationsPerSample": 2000,
+    "sampleCount": 5,
+    "warmup": 100,
+    "nativeColumns": [
+      "directFreeType",
+      "cBridge"
+    ],
+    "inputs": {
+      "svg-hooks-perf.c": {
+        "path": "D:/GIT/xlang-qualification/freetype-hooks/candidate-win-r2/verification/svg-hooks-perf.c",
+        "sha256": "5a990f2a8c21dac2d713da61355eae248eae81ce620b8813ddd5d20fb2bb6be4"
+      },
+      "svg-hooks-perf-aot-input.xl": {
+        "path": "D:/GIT/xlang-qualification/freetype-hooks/candidate-win-r2/verification/svg-hooks-perf-aot-input.xl",
+        "sha256": "fd0fc14506fe997fde6c453bebc4ea4ac599509b601ab288d26432b9bf1e7b04"
+      }
+    },
+    "overhead": "Registration allocates and retains four callback owners. Each bound render activates one scope and validates layout and pixel copy ranges. Copying caller pixels writes to the same native destination as the handwritten C path. Callback snapshots allocate or copy only when requested.",
+    "timing": "Native high-resolution measurements and xlang time.monotonic millisecond measurements on shared hosts.",
+    "secondaryFileRoute": "File input uses the vendor file stream in direct C and the existing bridge path stream. These samples include backend stream differences, particularly on Windows.",
+    "secondaryInputs": {
+      "svg-hooks-perf-path.c": {
+        "path": "D:/GIT/xlang-qualification/freetype-hooks/candidate-win-r2/verification/svg-hooks-perf-path.c",
+        "sha256": "2120fe70c9ff9be06ad077fac057d045f1b26e005e250254dfecaeacf742ab9c"
+      },
+      "svg-hooks-perf-path-aot-input.xl": {
+        "path": "D:/GIT/xlang-qualification/freetype-hooks/candidate-win-r2/verification/svg-hooks-perf-path-aot-input.xl",
+        "sha256": "980708e39cf983a068b67bea64003ae77e6c8ae6fd6942407c2edec829e90579"
+      }
+    }
+  },
+  "qualifications": {
+    "win_x64": {
+      "backendVersion": "MSYS2 FreeType 2.15.0-1",
+      "environment": "Windows x64",
+      "packageOriginalPath": "D:/GIT/xlang-qualification/freetype-hooks/candidate-win-r2/freetype",
+      "manifest": {
+        "path": "D:/GIT/xlang-qualification/freetype-hooks/candidate-win-r2/freetype/xlang.package.json",
+        "sha256": "adccac676c8129227ef45d5b042235ae2efc7ffd7596346ac7c6a19dd2ece4ba"
+      },
+      "runtimeSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "nativeSha256": {
+        "libbrotlicommon.dll": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436",
+        "libbrotlidec.dll": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8",
+        "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+        "libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "libglib-2.0-0.dll": "c893b2dabe90eccf80f0e39f10fd10dd7ab25f83c4a3b62c68c53a5a4cbf840c",
+        "libgraphite2.dll": "93953e4744bcfce9a7bc439b956544bc213095cb1349c3602a58370f32b25c18",
+        "libharfbuzz-0.dll": "982bdd069c942203b89830d9c0e8805e1d0c784a7c5bc1ff9991216e16b997eb",
+        "libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+        "libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+        "libpcre2-8-0.dll": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80",
+        "libpng16-16.dll": "28db7a8c6fcc579ce621729d27f1952324cd3a2b4e24da121611bb586346e732",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "xlang_freetype.dll": "17b4e4642dd79765da0980df78f28e8f0c203b754bd7618ed9f7b618c4d4c635",
+        "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+      },
+      "noticesSha256": {
+        "brotli-LICENSE": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+        "bzip2-LICENSE": "c6dbbf828498be844a89eaa3b84adbab3199e342eb5cb2ed2f0d4ba7ec0f38a3",
+        "freetype-FTL.TXT": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f",
+        "freetype-GPLv2.TXT": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18",
+        "gettext-runtime-COPYING": "7ef2cdfe58e0c0460657b6598b49af29d4e03c1e41cbaf0e1da1eb8ad74b95d0",
+        "gettext-runtime-intl-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "gettext-runtime-libasprintf-COPYING": "03133addae5b99a6148c538300e6d97074453089be1423b741bd081f18e2b298",
+        "gettext-runtime-libasprintf-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "glib2-COPYING": "fa6f36630bb1e0c571d34b2bbdf188d08495c9dbf58f28cac112f303fc1f58fb",
+        "graphite2-COPYING": "2c272829ff23f182c8bf7ea12fedea69b0ae148663123ed5240c117cb129c9c1",
+        "graphite2-LICENSE": "cab46cd45adbfea4b1d0f14b033c70062c73074fa0b56532c2f351576ddf455e",
+        "harfbuzz-COPYING": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+        "libgcc-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        "libgcc-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libiconv-COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libiconv-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "libiconv-libcharset-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "libiconv-README": "ff0400ffb0c3dace1a64012f4125f292a3fef58c5b8486c7f9ba0c01a0637f3c",
+        "libpng-LICENSE": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
+        "libstdc++-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        "libstdc++-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libwinpthread-COPYING": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177",
+        "pcre2-COPYING": "99272c55f3dcfa07a8a7e15a5c1a33096e4727de74241d65fa049fccfdd59507",
+        "pcre2-LICENCE.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "zlib-LICENSE": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+        "zstd-LICENSE": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+      },
+      "targetedCases": [
+        {
+          "case": "examples/svg_hooks.xl",
+          "check": true,
+          "jit": true,
+          "standaloneAot": true,
+          "aotExecutable": {
+            "path": "D:/GIT/xlang-qualification/freetype-hooks/candidate-win-r2/verification/examples-svg-hooks.exe",
+            "sha256": "7bb5711ad6cae154a0adc81d2dca6d08f2d85162529ac7afb11992690226bd5f"
+          }
+        },
+        {
+          "case": "test/svg_hooks.xl",
+          "check": true,
+          "jit": true,
+          "standaloneAot": true,
+          "aotExecutable": {
+            "path": "D:/GIT/xlang-qualification/freetype-hooks/candidate-win-r2/verification/test-svg-hooks.exe",
+            "sha256": "3e6b41c3ae6aa8f78d11a1d5c36d9813cdbb577879905de838a2a58c61532f23"
+          }
+        }
+      ],
+      "nativeWitness": {
+        "passed": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-hooks/candidate-win-r2/verification/svg-hooks-native.exe",
+          "sha256": "c0690dcdbe4a1cce0060e96a85d047b5d1cd790dbb1c4e1a243a4a46d74b343c"
+        }
+      },
+      "allocatorWitness": {
+        "passed": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-hooks/candidate-win-r2/verification/svg-hooks-fault.exe",
+          "sha256": "50480bd42c83b5eead454f24508d97ed1bef3d44d8ca7205a9c445f407d1e747"
+        }
+      },
+      "previousAotConsumer": {
+        "case": "test/svg.xl from 2.11.0",
+        "passed": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-hooks/candidate-win-r2/verification/legacy-svg.exe",
+          "sha256": "98c444e3a9cba32ca6e0a410075acda0cbf820935a2b864b42070bad36acdc1e"
+        }
+      },
+      "nativeSymbols": {
+        "retained": 111,
+        "added": [
+          "xl_ft_cache_new_on",
+          "xl_ft_library_native",
+          "xl_ft_library_new",
+          "xl_ft_library_open",
+          "xl_ft_library_open_memory",
+          "xl_ft_svg_callback_bitmap",
+          "xl_ft_svg_callback_document",
+          "xl_ft_svg_callback_finish",
+          "xl_ft_svg_callback_metrics",
+          "xl_ft_svg_callback_pixels",
+          "xl_ft_svg_callback_preset",
+          "xl_ft_svg_callback_set_metrics",
+          "xl_ft_svg_clear_hooks",
+          "xl_ft_svg_glyph_busy",
+          "xl_ft_svg_load_char",
+          "xl_ft_svg_load_glyph",
+          "xl_ft_svg_owner_busy",
+          "xl_ft_svg_render_slot",
+          "xl_ft_svg_set_hooks"
+        ]
+      },
+      "performance": {
+        "nativeNanosecondsPerRender": [
+          [
+            1940.3,
+            1389.95
+          ],
+          [
+            1289.2,
+            1364.25
+          ],
+          [
+            1446.95,
+            1924.8
+          ],
+          [
+            1185.8,
+            1392.05
+          ],
+          [
+            1298.75,
+            1529.3
+          ]
+        ],
+        "aotSampleMilliseconds": [
+          23,
+          22,
+          22,
+          20,
+          19
+        ],
+        "mediansNanosecondsPerRender": {
+          "directFreeType": 1298.75,
+          "cBridge": 1392.05,
+          "xlangAot": 11000.0
+        }
+      },
+      "secondaryFileRouteSamples": {
+        "nativeNanosecondsPerRender": [
+          [
+            1357.1,
+            12311.35
+          ],
+          [
+            1482.05,
+            12376.85
+          ],
+          [
+            1431.45,
+            12160.95
+          ],
+          [
+            1241.85,
+            10382.15
+          ],
+          [
+            1221.6,
+            10645.65
+          ]
+        ],
+        "aotSampleMilliseconds": [
+          42,
+          42,
+          47,
+          49,
+          39
+        ]
+      },
+      "fullRegression": {
+        "receipt": {
+          "path": "D:/GIT/xlang-qualification/freetype-hooks/candidate-win-r2/receipt.json",
+          "sha256": "551157db506a872b2649caafb423d9a8394aa6775cec9c3af4ba63b44a56ecc8"
+        },
+        "cases": [
+          {
+            "case": "examples/glyph.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/face.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/face.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/glyph_image.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/glyph_images.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/outline.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/outline.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/raster.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/raster.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/stroker.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/stroker.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/bitmap.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bitmap.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/color.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/color.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/variation.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/variation.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/sfnt.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/sfnt.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/cache.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/cache.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/svg.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/svg.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/svg_hooks.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/svg_hooks.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ]
+      }
+    },
+    "linux_x64": {
+      "backendVersion": "Ubuntu FreeType 2.14.2+dfsg-1ubuntu0.2",
+      "environment": "WSL2 using shipped Linux x64 engine",
+      "packageOriginalPath": "/var/tmp/xlang-freetype-hooks-r2.pUVetx/packages/freetype",
+      "manifest": {
+        "path": "D:/GIT/xlang-qualification/freetype-hooks/linux-evidence/packages/freetype/xlang.package.json",
+        "sha256": "bc85dfbed66939082114899853243f494bb120547fea2f9e543c3115ebd5b1a5"
+      },
+      "runtimeSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "nativeSha256": {
+        "libfreetype.so.6": "36be278a8138d3e5773eb3f8491ff3fe73122a3051a9b36d1f86457ce0fad22d",
+        "libxlang_freetype.so": "26585ef528987f5e27eeee45ffc998797780103a59c80e829c932eb85e443f60"
+      },
+      "noticesSha256": {
+        "copyright": "8951319d2cbc54c13f091eaedff603f717026e5bf7788902ccd635a094d7a561"
+      },
+      "targetedCases": [
+        {
+          "case": "examples/svg_hooks.xl",
+          "check": true,
+          "jit": true,
+          "standaloneAot": true,
+          "aotExecutable": {
+            "path": "D:/GIT/xlang-qualification/freetype-hooks/linux-evidence/examples-svg-hooks",
+            "sha256": "df73dcbc737086d7cb828b217b4b0afddde5b694c5710d7f1321e5d25c5d1376"
+          }
+        },
+        {
+          "case": "test/svg_hooks.xl",
+          "check": true,
+          "jit": true,
+          "standaloneAot": true,
+          "aotExecutable": {
+            "path": "D:/GIT/xlang-qualification/freetype-hooks/linux-evidence/test-svg-hooks",
+            "sha256": "c4362e37d41c554ac555d9c7f933163d2326db90c334636ec90a30ffc955f121"
+          }
+        }
+      ],
+      "nativeWitness": {
+        "passed": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-hooks/linux-evidence/svg-hooks-native",
+          "sha256": "c2d0dd72961f17c23357e0563011098680eea3acc9461097e151cc4a1ffd5f5a"
+        }
+      },
+      "allocatorWitness": {
+        "passed": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-hooks/linux-evidence/svg-hooks-fault",
+          "sha256": "f8901cadabb5e613bdc7b28a3ca4bed6a6e7f6893198cfe789969b02bca21fda"
+        }
+      },
+      "previousAotConsumer": {
+        "case": "test/svg.xl from 2.11.0",
+        "passed": true,
+        "executable": {
+          "path": "D:/GIT/xlang-qualification/freetype-hooks/linux-evidence/legacy-svg",
+          "sha256": "d4bb1669e2b281aad2ab46024e7aea3832f0bf6cdc291c56c539359dd4199b63"
+        }
+      },
+      "nativeSymbols": {
+        "retained": 111,
+        "added": [
+          "xl_ft_cache_new_on",
+          "xl_ft_library_native",
+          "xl_ft_library_new",
+          "xl_ft_library_open",
+          "xl_ft_library_open_memory",
+          "xl_ft_svg_callback_bitmap",
+          "xl_ft_svg_callback_document",
+          "xl_ft_svg_callback_finish",
+          "xl_ft_svg_callback_metrics",
+          "xl_ft_svg_callback_pixels",
+          "xl_ft_svg_callback_preset",
+          "xl_ft_svg_callback_set_metrics",
+          "xl_ft_svg_clear_hooks",
+          "xl_ft_svg_glyph_busy",
+          "xl_ft_svg_load_char",
+          "xl_ft_svg_load_glyph",
+          "xl_ft_svg_owner_busy",
+          "xl_ft_svg_render_slot",
+          "xl_ft_svg_set_hooks"
+        ]
+      },
+      "performance": {
+        "nativeNanosecondsPerRender": [
+          [
+            1381.2,
+            1268.05
+          ],
+          [
+            1966.9,
+            1415.2
+          ],
+          [
+            1257.05,
+            3250.7
+          ],
+          [
+            1184.0,
+            1248.85
+          ],
+          [
+            1174.4,
+            1608.5
+          ]
+        ],
+        "aotSampleMilliseconds": [
+          22,
+          16,
+          21,
+          21,
+          20
+        ],
+        "mediansNanosecondsPerRender": {
+          "directFreeType": 1257.05,
+          "cBridge": 1415.2,
+          "xlangAot": 10500.0
+        }
+      },
+      "secondaryFileRouteSamples": {
+        "nativeNanosecondsPerRender": [
+          [
+            1467.15,
+            1869.6
+          ],
+          [
+            1240.45,
+            1595.3
+          ],
+          [
+            1170.35,
+            1416.2
+          ],
+          [
+            1118.8,
+            1641.3
+          ],
+          [
+            1416.9,
+            1548.5
+          ]
+        ],
+        "aotSampleMilliseconds": [
+          21,
+          19,
+          20,
+          21,
+          22
+        ]
+      },
+      "sanitizers": [
+        "ASan",
+        "LeakSanitizer",
+        "UBSan"
+      ]
+    }
+  },
+  "remaining": [
+    "Full Linux x64 26-case regression on the 2.12.0 candidate",
+    "Additional library properties, renderer management, face stream and driver APIs"
+  ],
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}

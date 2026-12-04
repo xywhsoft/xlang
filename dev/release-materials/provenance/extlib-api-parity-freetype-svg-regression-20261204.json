@@ -1,0 +1,365 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "package": "freetype",
+  "version": "2.11.0",
+  "status": "candidate",
+  "sourceRevision": "01978461896502d9bc8082280519c5431ee4a9bc",
+  "targetedQualification": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-freetype-svg-documents-20261204.json",
+    "sha256": "8202809fa718dbe42d9bd9989a6af6b23aa4b6da54bcea0ef3550af56e55e7af"
+  },
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/freetype-cache/svg-document-win-r3/receipt.json",
+        "sha256": "993c84e93362d82816cf67e386094197aef3b47b031e208932ae73210a181c42"
+      },
+      "backendVersion": "MSYS2 FreeType 2.15.0-1",
+      "environment": "Windows x64",
+      "manifestSha256": "94cada744988a8800282e9742f665987515210ae104e69e087884ad5bc3c1590",
+      "runtimeSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "nativeSha256": {
+        "libbrotlicommon.dll": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436",
+        "libbrotlidec.dll": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8",
+        "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+        "libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "libglib-2.0-0.dll": "c893b2dabe90eccf80f0e39f10fd10dd7ab25f83c4a3b62c68c53a5a4cbf840c",
+        "libgraphite2.dll": "93953e4744bcfce9a7bc439b956544bc213095cb1349c3602a58370f32b25c18",
+        "libharfbuzz-0.dll": "982bdd069c942203b89830d9c0e8805e1d0c784a7c5bc1ff9991216e16b997eb",
+        "libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+        "libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+        "libpcre2-8-0.dll": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80",
+        "libpng16-16.dll": "28db7a8c6fcc579ce621729d27f1952324cd3a2b4e24da121611bb586346e732",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "xlang_freetype.dll": "d08b76bb0bbf895d13edd4489ba9afc031e28146e8dce09c56f3d8ce022600da",
+        "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+      },
+      "svgAbiHeaderSha256": "8b6b1fcbe4c992d4a8b0dd922272ae98a09984fe361f6a94909e025b76501639",
+      "fixtureSha256": "dd76f5867044e1d5aea253e5ca7c9d612e3c84852ed962fa013c5cd4fc6580d9",
+      "cases": [
+        {
+          "case": "examples/glyph.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/face.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/face.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/glyph_image.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/glyph_images.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/outline.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/outline.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/raster.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/raster.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/stroker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/stroker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/bitmap.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/bitmap.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/color.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/color.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/variation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/variation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/sfnt.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/sfnt.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/cache.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/cache.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/svg.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/svg.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ]
+    },
+    "linux_x64": {
+      "receipt": {
+        "path": "D:/GIT/xlang-qualification/freetype-hooks/svg-document-linux-full-receipt.json",
+        "sha256": "014ea2dd7351046720ba80af1c3b66d0445571977d16e34bcca52fbab8e876ef"
+      },
+      "backendVersion": "Ubuntu FreeType 2.14.2+dfsg-1ubuntu0.2",
+      "environment": "WSL2 using shipped Linux x64 engine",
+      "manifestSha256": "479bae1732776389020715e6d662c44b775bd88241fa80997ae5433f0f4acb5e",
+      "runtimeSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "nativeSha256": {
+        "libfreetype.so.6": "36be278a8138d3e5773eb3f8491ff3fe73122a3051a9b36d1f86457ce0fad22d",
+        "libxlang_freetype.so": "73aa05d1082904d139a22e492434b0d091427f61d34358aefae3b4462e259439"
+      },
+      "svgAbiHeaderSha256": "8b6b1fcbe4c992d4a8b0dd922272ae98a09984fe361f6a94909e025b76501639",
+      "fixtureSha256": "dd76f5867044e1d5aea253e5ca7c9d612e3c84852ed962fa013c5cd4fc6580d9",
+      "cases": [
+        {
+          "case": "examples/glyph.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/face.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/face.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/glyph_image.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/glyph_images.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/outline.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/outline.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/raster.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/raster.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/stroker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/stroker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/bitmap.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/bitmap.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/color.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/color.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/variation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/variation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/sfnt.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/sfnt.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/cache.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/cache.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/svg.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/svg.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "linuxReceiptOriginalPath": "/var/tmp/xlang-freetype-svg-r3.QyvM1h/receipt.json"
+    }
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}
