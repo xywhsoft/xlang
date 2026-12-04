@@ -805,8 +805,8 @@ $cases = @(
     @{
         Name = "io_stream"
         Source = "test\cases\stdlib_io_stream_trim.xl"
-        Required = @("XRT_MODULE_IO_FILE", "XRT_MODULE_VALUE")
-        Forbidden = @("XRT_MODULE_BUFFER", "XRT_MODULE_IO_BUFFER")
+        Required = @("XRT_MODULE_IO_FILE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_BUFFER", "XRT_MODULE_IO_BUFFER", "XRUNTIME_MODULE_TYPED_")
         ExpectedOutput = "transferred stream data`n"
     },
     @{
