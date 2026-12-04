@@ -1,0 +1,12 @@
+func inspect()
+    auto data = b"a\0\xff"
+    assert data == b"a\0\xff"
+    assert data != b"a"
+    assert data > b"a\0"
+    assert b"a\0\xfe" < data
+    assert data <= b"a\0\xff"
+    assert data >= b""
+    println(b"", data, "end")
+end
+
+inspect()

@@ -117,7 +117,7 @@ XL6_IrPrintKind xl6IrPrintArgumentKind(const XL6_IrModule* module, XL6_IrTypeId 
     if (!type) return XL6_IR_PRINT_VALUE;
     if (type->cAbi == XL6_IR_C_ABI_MANAGED_STRING ||
         (type->cAbi == XL6_IR_C_ABI_C_STRING && xl6IrTypeIsCOwned(type))) return XL6_IR_PRINT_TEXT;
-    if (type->cAbi == XL6_IR_C_ABI_MANAGED_BYTES ||
+    if (type->cAbi == XL6_IR_C_ABI_MANAGED_BYTES || type->cAbi == XL6_IR_C_ABI_STATIC_BYTES_VIEW ||
         (type->cAbi == XL6_IR_C_ABI_C_BYTES && xl6IrTypeIsCOwned(type))) return XL6_IR_PRINT_BYTES;
     if (type->nullAbi == XL6_IR_NULL_ABI_POINTER_SENTINEL) {
         if (type->cAbi == XL6_IR_C_ABI_RUNTIME_ERROR_PTR &&
@@ -215,13 +215,16 @@ int xl6IrCOwnedInstructionCompatible(const XL6_IrModule* module,const XL6_IrInst
             xl6IrValueDefinition(module,module->operands[ins->firstOperand+1],NULL) : NULL;
         const XL6_IrType* other=right ? xl6IrTypeGet(&module->types,right->type) : NULL;
         int text=source->cAbi==XL6_IR_C_ABI_C_STRING || source->cAbi==XL6_IR_C_ABI_MANAGED_STRING;
-        int binary=source->cAbi==XL6_IR_C_ABI_C_BYTES || source->cAbi==XL6_IR_C_ABI_MANAGED_BYTES;
+        int binary=source->cAbi==XL6_IR_C_ABI_C_BYTES || source->cAbi==XL6_IR_C_ABI_MANAGED_BYTES ||
+            source->cAbi==XL6_IR_C_ABI_STATIC_BYTES_VIEW;
         return !ins->targetSymbol && other && result->cAbi==XL6_IR_C_ABI_BOOL &&
             ((source->kind==XL6_IR_TYPE_NULLABLE)==(other->kind==XL6_IR_TYPE_NULLABLE)) &&
             (source->kind!=XL6_IR_TYPE_NULLABLE || ins->runtimeOp==XL6_IR_RUNTIME_C_COMPARE_EQ || ins->runtimeOp==XL6_IR_RUNTIME_C_COMPARE_NE) &&
-            (xl6IrTypeIsCOwned(source) || xl6IrTypeIsCOwned(other)) &&
+            (xl6IrTypeIsCOwned(source) || xl6IrTypeIsCOwned(other) ||
+             source->cAbi==XL6_IR_C_ABI_STATIC_BYTES_VIEW || other->cAbi==XL6_IR_C_ABI_STATIC_BYTES_VIEW) &&
             ((text && (other->cAbi==XL6_IR_C_ABI_C_STRING || other->cAbi==XL6_IR_C_ABI_MANAGED_STRING)) ||
-             (binary && (other->cAbi==XL6_IR_C_ABI_C_BYTES || other->cAbi==XL6_IR_C_ABI_MANAGED_BYTES)));
+             (binary && (other->cAbi==XL6_IR_C_ABI_C_BYTES || other->cAbi==XL6_IR_C_ABI_MANAGED_BYTES ||
+                         other->cAbi==XL6_IR_C_ABI_STATIC_BYTES_VIEW)));
     }
     if(ins->runtimeOp>=XL6_IR_RUNTIME_CSTRING_LENGTH) {
         int binary=ins->runtimeOp==XL6_IR_RUNTIME_CBYTES_LENGTH || ins->runtimeOp==XL6_IR_RUNTIME_CBYTES_AT;

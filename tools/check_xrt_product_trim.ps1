@@ -134,6 +134,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "byte_span_observers"
+        Source = "test\cases\stdlib_byte_span_observers_trim.xl"
+        Required = @("XRT_MODULE_CODEC_BASE64", "XRT_MODULE_CONSOLE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("static const unsigned char static_bytes_", "memcmp(a.Data,b.Data,n)", "xlir_print_bytes(")
+        ForbiddenGeneratedC = @("xrtValue", "xlir_bytes_compare(")
+        ExpectedOutput = 'bytes("") bytes("YQD/") end' + "`n"
+    },
+    @{
         Name = "process_exec"
         Source = "test\cases\xlir_process_exec_bridge.xl"
         Required = @("XRT_MODULE_PROCESS_RUN")

@@ -4925,6 +4925,8 @@ static XL6_IrValueId xl6IrLowerCOwnedRead(XL6_IrLowerContext* ctx,XL6_IrNodeId o
     return result;
 }
 
+static int xl6IrLowerLocalStreamReadSpan(XL6_IrLowerContext*, XL6_IrNodeId, XL6_IrValueId*);
+
 static int xl6IrLowerCOwnedPrint(XL6_IrLowerContext* ctx,XL6_IrNodeId id,const XL6_IrNode* node)
 {
     const XL6_IrNode* args=xl6IrNodeGet(ctx->module,ctx->module->children[node->firstChild+1]);
@@ -4940,9 +4942,11 @@ static int xl6IrLowerCOwnedPrint(XL6_IrLowerContext* ctx,XL6_IrNodeId id,const X
         if (source->sourceKind == XL6_AST_NULL &&
             xl6IrTypeIsZeroPayload(ctx->module, source->storageType)) continue;
 
-        values[i] = xl6IrPrintArgumentKind(ctx->module, source->storageType) != XL6_IR_PRINT_VALUE
-            ? xl6IrLowerNode(ctx, expression)
-            : xl6IrLowerNodeAsRuntimeXValue(ctx,id,expression,source,xl6IrLowerFindDynamicBuiltinType(ctx->module));
+        XL6_IrPrintKind kind = xl6IrPrintArgumentKind(ctx->module, source->storageType);
+        if (kind != XL6_IR_PRINT_BYTES || !xl6IrLowerLocalStreamReadSpan(ctx, expression, &values[i]))
+            values[i] = kind != XL6_IR_PRINT_VALUE
+                ? xl6IrLowerNode(ctx, expression)
+                : xl6IrLowerNodeAsRuntimeXValue(ctx,id,expression,source,xl6IrLowerFindDynamicBuiltinType(ctx->module));
         values[i]=xl6IrLowerProtectOwnedBorrow(ctx,id,values[i]);
         if(!values[i]){xrtFree(values);return 0;}
     }
@@ -6874,7 +6878,6 @@ static XL6_IrValueId xl6IrLowerSafeClassFieldProject(
     return result;
 }
 
-static int xl6IrLowerLocalStreamReadSpan(XL6_IrLowerContext*, XL6_IrNodeId, XL6_IrValueId*);
 
 static XL6_IrValueId xl6IrLowerBuiltinSequenceLength(
     XL6_IrLowerContext* ctx, XL6_IrNodeId origin, const XL6_IrNode* node)
@@ -28518,6 +28521,7 @@ static int xl6IrLowerManagedBinary(
     XL6_IrTypeId operandType = XL6_IR_TYPE_INVALID;
     XL6_IrTypeId payloadType = XL6_IR_TYPE_INVALID;
     XL6_IrRuntimeOp operation = XL6_IR_RUNTIME_NONE;
+    XL6_IrRuntimeOp spanComparison = XL6_IR_RUNTIME_NONE;
     XL6_IrValueId values[2];
     XL6_IrOpcode opcode = node->opcode;
     size_t first = ctx->evaluationOwnerCount;
@@ -28548,6 +28552,7 @@ static int xl6IrLowerManagedBinary(
          abis[1] == XL6_IR_C_ABI_MANAGED_BYTES ) {
         bytes = 1;
         operandType = sourceTypes[0];
+        spanComparison = xl6IrLocalReadSpanCompareOp(ctx->module, origin);
         switch ( opcode ) {
         case XL6_IR_OPCODE_ADD: operation = XL6_IR_RUNTIME_BYTES_CONCAT; break;
         case XL6_IR_OPCODE_EQ: case XL6_IR_OPCODE_NE:
@@ -28636,6 +28641,13 @@ static int xl6IrLowerManagedBinary(
         XL6_IrNodeId child = ctx->module->children[node->firstChild + i];
         XL6_IrValueId owned;
         XL6_IrTypeId ownedType = operandType;
+        if (spanComparison != XL6_IR_RUNTIME_NONE && xl6IrLowerLocalStreamReadSpan(ctx, child, &owned)) {
+            values[i] = xl6IrLowerProtectOwnedBorrow(ctx, origin, owned);
+            if (!values[i]) goto done;
+            operation = spanComparison;
+            negate = 0;
+            continue;
+        }
         if ( stringChar && abis[i] == XL6_IR_C_ABI_CHAR_U32 ) {
             values[i] = xl6IrLowerNode(ctx, child);
             if ( values[i] == XL6_IR_VALUE_INVALID ) goto done;

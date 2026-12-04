@@ -8445,6 +8445,7 @@ XL6_IrTypeId xl6IrTypeInternCOwnedBytes(XL6_IrModule*);
 XL6_IrTypeId xl6IrTypeInternStaticBytesView(XL6_IrModule*);
 const XL6_IrNode* xl6IrLocalStaticBytesLiteral(const XL6_IrModule*, XL6_IrNodeId);
 int xl6IrStaticBytesViewInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*);
+XL6_IrRuntimeOp xl6IrLocalReadSpanCompareOp(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrTypeId xl6IrTypeInternLocalStream(XL6_IrModule*, XL6_IrTypeKind);
 int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*, XL6_IrLocalStreamCall*);
 int xl6IrTextLoopInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*);
