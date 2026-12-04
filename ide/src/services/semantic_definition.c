@@ -628,23 +628,28 @@ xvalue* xideSemanticDefinition(xide_semantic_definitions* d,const char* path,int
  return declarationLocation(d,decl);
 }
 #ifdef XLS_COMPILER_XRT
-xvalue* xideSemanticTypeDefinition(xide_semantic_definitions* d,const xls_semantic_index* index,const char* path,int line,int character)
+static int typeFactDeclaration(xide_semantic_definitions* d,const xls_semantic_index* index,size_t at,size_t* decl)
 {
- int source=sourceFor(d,path);
- if(!source || line<0 || character<0 || !index || xlsSemanticIndexCount(index)!=d->count)return NULL;
- size_t at=selectCursor(d,source,line,character,NULL);
- if(at==SIZE_MAX)return xrtValueNull();
+ *decl=SIZE_MAX;
+ if(at==SIZE_MAX)return 1;
  xls_index_point_fact selected={0};
- if(!xlsSemanticIndexPointFact(index,at,&selected))return NULL;
+ if(!xlsSemanticIndexPointFact(index,at,&selected))return 0;
  xls_index_fact fact=selected.fact;
  /* A declared field can carry its type on its first syntax child instead
   * of an inferred or declared type object on the field itself. */
  if(!fact.typeId && !fact.typeObjectId && selected.kind==XLS_INDEX_POINT_FIELD &&
     xlsSemanticIndexPointFact(index,at+1,&selected) && selected.fact.parent==fact.id && selected.fact.referencedType)
     fact=selected.fact;
- size_t decl=typeDeclaration(d,fact.typeId,fact.typeAbi);
- if(decl==SIZE_MAX)decl=typeDeclaration(d,fact.typeObjectId,fact.typeObjectAbi);
- return declarationLocation(d,decl);
+ *decl=typeDeclaration(d,fact.typeId,fact.typeAbi);
+ if(*decl==SIZE_MAX)*decl=typeDeclaration(d,fact.typeObjectId,fact.typeObjectAbi);
+ return 1;
+}
+xvalue* xideSemanticTypeDefinition(xide_semantic_definitions* d,const xls_semantic_index* index,const char* path,int line,int character)
+{
+ int source=sourceFor(d,path);
+ if(!source || line<0 || character<0 || !index || xlsSemanticIndexCount(index)!=d->count)return NULL;
+ size_t decl,at=selectCursor(d,source,line,character,NULL);
+ return typeFactDeclaration(d,index,at,&decl) ? declarationLocation(d,decl) : NULL;
 }
 
 static size_t implementationSymbol(const xide_semantic_definitions* d,uint32_t symbol)
@@ -1016,6 +1021,7 @@ xvalue* xideSemanticDocumentSymbols(xide_semantic_definitions* d,const char* pat
 #ifdef XLS_COMPILER_XRT
 #include "services/semantic_reference_shard.inc"
 #include "services/semantic_call_graph.inc"
+#include "services/semantic_type_graph.inc"
 #include "services/semantic_binding_check.inc"
 #include "services/semantic_native_points.inc"
 #endif

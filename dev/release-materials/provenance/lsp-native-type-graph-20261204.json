@@ -1,0 +1,159 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "passed",
+  "scope": "native type hierarchy projection and existing stdio navigation regression",
+  "sources": {
+    "ide/src/services/semantic_definition.c": "9fc3b1c77a02f4a1a69c5089f8be1efe76db2a477f121f969fa09d9e53ed3712",
+    "ide/src/services/semantic_type_graph.h": "961cf9b3c6e374a621a0bec3ca174b178e818e0e946b0c373a9256d2bf9a85a4",
+    "ide/src/services/semantic_type_graph.inc": "24321079ab697f725a9b61885ca5f6d22dc53eb586f27a2cd53dd4f49b56517a",
+    "ide/tests/semantic_type_graph_test.c": "ae527d9a81f41589420138aba73e162209c0db51a910a43fad87b25059840681",
+    "ide/tools/build_lsp_core.py": "3ba66fa2f9257fbaf2ac130ac1619ea8e2c7aaa0c47a7aa10e311105ff8d1f03"
+  },
+  "buildScript": {
+    "path": "F:/CodexTestData/xlang-lsp-0262-type-graph-build.py",
+    "bytes": 5133,
+    "sha256": "f8f3dbe0634d6aaff698e5af26b110ef51e1296ddaec58b252bd4ca964d0f0d9"
+  },
+  "regressionScript": {
+    "path": "F:/CodexTestData/xlang-lsp-0263-type-graph-regression-v5.py",
+    "bytes": 3137,
+    "sha256": "75ccff80837c25d8b287f3f67e7f8494674f781abbe7eae39b9799f6badb4176"
+  },
+  "platforms": {
+    "win_x64": {
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0262-type-graph-windows-v5/build-result.json",
+        "bytes": 76338,
+        "sha256": "4de8abbf44d9c18d1fdc3ff70c29389234d054763ed27a989f71054908fb1e72"
+      },
+      "native": {
+        "path": "F:/CodexTestData/xlang-lsp-0262-type-graph-windows-v5/test.log",
+        "bytes": 44,
+        "sha256": "7f559fcf43ddde63a0ad2cfaf24c50b8746daf004fc0e78a1b33dfbcecd2a1d5"
+      },
+      "nativeAssertions": 94,
+      "protocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0263-type-graph-windows-regression-v5/result.json",
+        "bytes": 54847,
+        "sha256": "3cb6d38611ae0f04de708ac329a2a2b65e12becde7e6cd37bad644e754af891a"
+      },
+      "protocolCases": 37,
+      "protocolGroups": [
+        {
+          "name": "stdio_entry",
+          "cases": 5,
+          "evidence": {
+            "path": "F:/CodexTestData/xlang-lsp-0263-type-graph-windows-regression-v5/stdio_entry/result.json",
+            "bytes": 285,
+            "sha256": "e23162a4d3c509028bf3f9cc69c021f9881c979c1b41b3bf4a3f5136f2a4cc7f"
+          }
+        },
+        {
+          "name": "type_definition",
+          "cases": 6,
+          "evidence": {
+            "path": "F:/CodexTestData/xlang-lsp-0263-type-graph-windows-regression-v5/type_definition/result.json",
+            "bytes": 1886,
+            "sha256": "4823d7e1b8e9b871cfc279e3486f8af80002ed3a69ee8077edba331abe37b097"
+          }
+        },
+        {
+          "name": "implementation",
+          "cases": 5,
+          "evidence": {
+            "path": "F:/CodexTestData/xlang-lsp-0263-type-graph-windows-regression-v5/implementation/result.json",
+            "bytes": 400,
+            "sha256": "adaa1f749a3bafda04c28c08cd34de5cb8f91cf47d1ce6bfee0af0f70d947194"
+          }
+        },
+        {
+          "name": "implementation-proof",
+          "cases": 5,
+          "evidence": {
+            "path": "F:/CodexTestData/xlang-lsp-0263-type-graph-windows-regression-v5/implementation-proof/result.json",
+            "bytes": 399,
+            "sha256": "2688159d105320fadac15da6d17cff3c9d7b3e1652bca221d33373f14f5abc8a"
+          }
+        },
+        {
+          "name": "call_hierarchy",
+          "cases": 16,
+          "evidence": {
+            "path": "F:/CodexTestData/xlang-lsp-0263-type-graph-windows-regression-v5/call_hierarchy/result.json",
+            "bytes": 1171,
+            "sha256": "5ec10302e148ef8afc9a168ed7b53bf3dd13c188d0be1e2ea5743b0dcdc95a60"
+          }
+        }
+      ],
+      "candidateSha256": "9dd503e9af9de37a801e0dc8e71611c7aab6f9f59d867f705b6fa8901dd969ff"
+    },
+    "linux_x64": {
+      "build": {
+        "path": "/var/tmp/xlang-lsp-0262-type-graph-linux-v5/build-result.json",
+        "bytes": 64045,
+        "sha256": "9e733b31ea0881b8199d65c8b11a19c51e45c647e4eec7706cdc7a9c19867b94"
+      },
+      "native": {
+        "path": "/var/tmp/xlang-lsp-0262-type-graph-linux-v5/test.log",
+        "bytes": 43,
+        "sha256": "3cd25da2d7045bf5dca2bb7d9ff3b4e82a520f6e6ea62758440f9ed4121d5db3"
+      },
+      "nativeAssertions": 94,
+      "protocol": {
+        "path": "/var/tmp/xlang-lsp-0263-type-graph-linux-regression-v5/result.json",
+        "bytes": 53791,
+        "sha256": "79bc444c95a3290c705c9c51479a7d46b6da275c90628dbbb666c581e584a675"
+      },
+      "protocolCases": 37,
+      "protocolGroups": [
+        {
+          "name": "stdio_entry",
+          "cases": 5,
+          "evidence": {
+            "path": "/var/tmp/xlang-lsp-0263-type-graph-linux-regression-v5/stdio_entry/result.json",
+            "bytes": 272,
+            "sha256": "b7c8737894d1dbc34434cf2eb4f078550d2f27d2693ad3d36a0e98a26e68b016"
+          }
+        },
+        {
+          "name": "type_definition",
+          "cases": 6,
+          "evidence": {
+            "path": "/var/tmp/xlang-lsp-0263-type-graph-linux-regression-v5/type_definition/result.json",
+            "bytes": 1810,
+            "sha256": "82b1949af83dd389ed7c5e5ced2051ffce7b0f4010b2666aa2d0326681e3ea17"
+          }
+        },
+        {
+          "name": "implementation",
+          "cases": 5,
+          "evidence": {
+            "path": "/var/tmp/xlang-lsp-0263-type-graph-linux-regression-v5/implementation/result.json",
+            "bytes": 386,
+            "sha256": "b9b4b41e31cd89f5ab16a8809f3dd9f90f2bf14f2c05269da8a1ac3305109ec2"
+          }
+        },
+        {
+          "name": "implementation-proof",
+          "cases": 5,
+          "evidence": {
+            "path": "/var/tmp/xlang-lsp-0263-type-graph-linux-regression-v5/implementation-proof/result.json",
+            "bytes": 385,
+            "sha256": "cecf21a0e0affb1d5f151f1b46e439469b69cab6d2a32aa231ff5a96173a1cae"
+          }
+        },
+        {
+          "name": "call_hierarchy",
+          "cases": 16,
+          "evidence": {
+            "path": "/var/tmp/xlang-lsp-0263-type-graph-linux-regression-v5/call_hierarchy/result.json",
+            "bytes": 1149,
+            "sha256": "f609822bd88b3a1a92b1276fff21847ef1258ad8b2eb06357cccd59d9eaa7987"
+          }
+        }
+      ],
+      "candidateSha256": "a991129aa09a13fb21ccaafa33c8c1de3f1be979aa82238698c4094daf0bc281"
+    }
+  }
+}
