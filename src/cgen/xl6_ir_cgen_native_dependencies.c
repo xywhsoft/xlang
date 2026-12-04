@@ -908,6 +908,7 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
                 instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE &&
                 instruction->runtimeOp != XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS &&
                 call.ownerKind != XL6_IR_TYPE_LOCAL_REGEX_OFFSETS &&
+                call.ownerKind != XL6_IR_TYPE_LOCAL_RANDOM &&
                 call.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ &&
                 call.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE &&
                 call.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_IO_READ_FILE &&

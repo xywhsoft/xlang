@@ -1,0 +1,21 @@
+Random first = Random(uint64(2026))
+Random replay = Random(uint64(2026), uint64(1))
+assert first.u32() == uint32(831089821)
+assert replay.u32() == uint32(831089821)
+assert first.u64() == uint64(8737511480176693540)
+assert replay.u64() == uint64(8737511480176693540)
+assert first.below(uint64(1)) == uint64(0)
+assert first.range(7, 8) == 7
+assert first.rangeClosed(7, 7) == 7
+float sample = first.real()
+assert sample >= 0.0 and sample < 1.0
+
+first.seed(uint64(42))
+replay.seed(uint64(42), uint64(1))
+assert first.u32() == replay.u32()
+
+func next(uint64 seed) as uint64
+    Random local = Random(seed)
+    return local.u64()
+end
+assert next(uint64(42)) == Random(uint64(42)).u64()

@@ -882,6 +882,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "random_private_scalar"
+        Source = "test\cases\stdlib_random_private_trim.xl"
+        Required = @("XRT_MODULE_RANDOM", "XRT_MODULE_THREAD")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6RandomStateCreate(", "xl6RandomStateCreateDefault(", "xl6RandomStateDestroy(", "xl6_xrt_rng_u32(", "xl6_xrt_rng_seed(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6RandomStateHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "io_local_line_next"
         Source = "test\cases\stdlib_io_local_line_next_trim.xl"
         Required = @("XRT_MODULE_IO_LINE")

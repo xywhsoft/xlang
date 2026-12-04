@@ -548,6 +548,7 @@ static XL6_IrNullAbi xl6IrNullAbiFromCAbi(XL6_IrCAbi cAbi)
     case XL6_IR_C_ABI_LOCAL_WRITER_PTR:
     case XL6_IR_C_ABI_LOCAL_READER_PTR:
     case XL6_IR_C_ABI_LOCAL_LINES_PTR:
+    case XL6_IR_C_ABI_LOCAL_RANDOM_PTR:
     case XL6_IR_C_ABI_LOCAL_DATETIME_PTR:
     case XL6_IR_C_ABI_LOCAL_REGEX_PTR:
     case XL6_IR_C_ABI_LOCAL_PATTERN_PTR:
@@ -25337,8 +25338,11 @@ static XL6_IrCallErrorPhysicalAbi xl6IrRuntimeInstructionErrorPhysicalAbi(
         instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE ||
         instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS)
         return XL6_IR_CALL_ERROR_PHYSICAL_STATUS_OUTPUT;
-    if (xl6IrRuntimeOpIsLocalOwnerCreate(instruction->runtimeOp))
-        return XL6_IR_CALL_ERROR_PHYSICAL_NULL_RESULT;
+    if (xl6IrRuntimeOpIsLocalOwnerCreate(instruction->runtimeOp)) {
+        const XL6_IrType* type = xl6IrTypeGet(&module->types, instruction->type);
+        return type && type->kind == XL6_IR_TYPE_LOCAL_RANDOM ? XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE :
+            XL6_IR_CALL_ERROR_PHYSICAL_NULL_RESULT;
+    }
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN) {
         XL6_IrLocalStreamCall call;
         if (!xl6IrLocalStreamCallGet(module, instruction->origin, &call))
@@ -26161,7 +26165,7 @@ static int xl6IrVerifyTypePool(const XL6_IrTypePool* pool, size_t* invalidIndex)
         const char* expectedResultName;
         size_t j;
          if ( type->kind < XL6_IR_TYPE_BUILTIN ||
-              type->kind > XL6_IR_TYPE_LOCAL_LINES ||
+              type->kind > XL6_IR_TYPE_LOCAL_RANDOM ||
                type->collectionAbi < XL6_IR_COLLECTION_NONE ||
                type->collectionAbi > XL6_IR_COLLECTION_DICT ||
                type->persistenceValueAbi < XL6_IR_PERSISTENCE_VALUE_NONE ||
@@ -26170,7 +26174,7 @@ static int xl6IrVerifyTypePool(const XL6_IrTypePool* pool, size_t* invalidIndex)
                type->runtimeResourceAbi < XL6_IR_RUNTIME_RESOURCE_NONE ||
               type->runtimeResourceAbi > XL6_IR_RUNTIME_RESOURCE_NATIVE_SEQUENCE ||
               type->cAbi < XL6_IR_C_ABI_UNSUPPORTED ||
-             type->cAbi > XL6_IR_C_ABI_LOCAL_LINES_PTR ||
+             type->cAbi > XL6_IR_C_ABI_LOCAL_RANDOM_PTR ||
              type->ownershipAbi < XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
              type->ownershipAbi > XL6_IR_OWNERSHIP_ABI_MANAGED ||
              type->callableErasureAbi < XL6_IR_CALLABLE_ERASURE_INVALID ||
@@ -26460,7 +26464,7 @@ static int xl6IrVerifyTypePool(const XL6_IrTypePool* pool, size_t* invalidIndex)
         if (xl6IrLocalOwnerIsStream(type->kind) ||
             xl6IrLocalOwnerIsLeaf(type->kind) ||
             type->cAbi == XL6_IR_C_ABI_LOCAL_WRITER_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_READER_PTR ||
-            type->cAbi == XL6_IR_C_ABI_LOCAL_LINES_PTR ||
+            type->cAbi == XL6_IR_C_ABI_LOCAL_LINES_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_RANDOM_PTR ||
             type->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR ||
             type->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR ||
             type->cAbi == XL6_IR_C_ABI_LOCAL_BUFFER_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR ||
@@ -27029,7 +27033,7 @@ static int xl6IrTypeHasStorageReleaseAbiDepth(
          item->cAbi == XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR ||
          item->cAbi == XL6_IR_C_ABI_TEXT_PIECES_READ_PTR ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_WRITER_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_READER_PTR ||
-         item->cAbi == XL6_IR_C_ABI_LOCAL_LINES_PTR ||
+         item->cAbi == XL6_IR_C_ABI_LOCAL_LINES_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_RANDOM_PTR ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_BUFFER_PTR ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_OFFSETS_PTR ||
@@ -27061,7 +27065,7 @@ static XL6_IrReleaseEffect xl6IrTypeReleaseEffectDepth(
         item->cAbi == XL6_IR_C_ABI_RUNTIME_ERROR_PTR ||
         item->cAbi == XL6_IR_C_ABI_TEXT_PIECES_READ_PTR ||
         item->cAbi == XL6_IR_C_ABI_LOCAL_WRITER_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_READER_PTR ||
-         item->cAbi == XL6_IR_C_ABI_LOCAL_LINES_PTR ||
+         item->cAbi == XL6_IR_C_ABI_LOCAL_LINES_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_RANDOM_PTR ||
         item->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR ||
         item->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR ||
         item->cAbi == XL6_IR_C_ABI_LOCAL_BUFFER_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR ||

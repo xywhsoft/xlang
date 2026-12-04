@@ -286,12 +286,14 @@ static int xl6IrCgenEmitRuntimeCallWithOutcome(
     const XL6_IrInstruction* instruction, size_t instructionIndex,
     bool scoped, XL6_DiagList* diags)
 {
-    const bool borrowed = scoped && (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_READ ||
-        instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN);
+    const bool createsOwner = scoped && instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE;
+    const bool canSkipCall = createsOwner || (scoped &&
+        (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_READ ||
+         instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN));
     if (scoped) {
-        /* A native local method borrows the receiver and its inputs. Scope
-         * setup can fail before entry without skipping a consuming call. */
-        xl6OutputPrintf(out, borrowed
+        /* Scope setup can fail before a local constructor or borrowed call
+         * without skipping any consumption of its inputs. */
+        xl6OutputPrintf(out, canSkipCall
             ? "    xl6_foreign_error_scope fs%lu = {0};\n    if (xl6ForeignCallBegin(&fs%lu)) {\n"
             : "    xl6_foreign_error_scope fs%lu = {0};\n    if (!xl6ForeignCallBegin(&fs%lu)) abort();\n",
             (unsigned long)instructionIndex, (unsigned long)instructionIndex);
@@ -299,7 +301,13 @@ static int xl6IrCgenEmitRuntimeCallWithOutcome(
     if (!xl6IrCgenEmitRawRuntimeCallInstruction(out, module, instruction, instructionIndex, diags)) return 0;
     if (scoped) xl6OutputPrintf(out, "    fr%lu = xl6ForeignCallEnd(&fs%lu);\n",
         (unsigned long)instructionIndex, (unsigned long)instructionIndex);
-    if (borrowed) {
+    if (createsOwner) {
+        const char* destroy = xl6IrCgenStorageReleaseFunction(xl6IrTypeGet(&module->types, instruction->type));
+        if (!destroy) return 0;
+        xl6OutputPrintf(out, "    if (v%u && !fr%lu.ok) { %s(v%u); v%u = NULL; }\n",
+            instruction->result, (unsigned long)instructionIndex, destroy, instruction->result, instruction->result);
+    }
+    if (canSkipCall) {
         const char* type = xl6IrCgenType(module, instruction->type);
         if (!type) return 0;
         xl6OutputPrintf(out,

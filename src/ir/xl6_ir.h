@@ -80,7 +80,8 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR,
     XL6_IR_TYPE_LOCAL_REGEX_OFFSETS,
     XL6_IR_TYPE_LOCAL_REGEX_NAMED,
-    XL6_IR_TYPE_LOCAL_LINES
+    XL6_IR_TYPE_LOCAL_LINES,
+    XL6_IR_TYPE_LOCAL_RANDOM
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -526,7 +527,8 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR,
     XL6_IR_C_ABI_LOCAL_REGEX_OFFSETS_PTR,
     XL6_IR_C_ABI_LOCAL_REGEX_NAMED_PTR,
-    XL6_IR_C_ABI_LOCAL_LINES_PTR
+    XL6_IR_C_ABI_LOCAL_LINES_PTR,
+    XL6_IR_C_ABI_LOCAL_RANDOM_PTR
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -8551,6 +8553,7 @@ static inline bool xl6IrLocalOwnerIsLeaf(XL6_IrTypeKind kind)
     return kind == XL6_IR_TYPE_LOCAL_DATETIME || kind == XL6_IR_TYPE_LOCAL_REGEX ||
         kind == XL6_IR_TYPE_LOCAL_PATTERN || kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS ||
         kind == XL6_IR_TYPE_LOCAL_BUFFER || kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR ||
+        kind == XL6_IR_TYPE_LOCAL_RANDOM ||
         xl6IrLocalRegexMatchKind(kind);
 }
 

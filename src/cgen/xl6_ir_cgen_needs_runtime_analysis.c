@@ -44,6 +44,9 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                     } else needs->needsLocalDirListCount = 1;
                     needs->needsStringRuntime = needs->needsStringViews = 1;
                 }
+            } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_RANDOM) {
+                needs->randomBridgeOperations |=
+                    1u << (call.native->runtimeBridgeOperation - XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_CREATE);
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_DATETIME) {
                 needs->needsLocalDateTime = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_REGEX) {

@@ -133,3 +133,10 @@ static int xl6IrRandomBridgeTargetMatches(
     }
     return 1;
 }
+
+static bool xl6IrLocalRandomBridgeTargetMatches(const XL6_IrModule* module, const XL6_IrCallTarget* target)
+{
+    const XL6_IrRandomBridgeContract* contract = xl6IrRandomBridgeContract(target->cName);
+    return contract && target->errorPhysicalAbi == XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE &&
+        xl6IrRandomBridgeTargetMatches(module, target, contract);
+}

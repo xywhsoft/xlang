@@ -412,6 +412,8 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
         xl6IrLowerFindTypeByCAbi(ctx->module, XL6_IR_C_ABI_BOOL);
     *result = xl6IrLowerLocalStreamCall(ctx, id, node, &call, storage,
         output, op, storage ? NULL : &factory);
+    if (*result && call.ownerKind == XL6_IR_TYPE_LOCAL_RANDOM && site->resultType && output != site->resultType)
+        *result = xl6IrLowerEmitScalarConvert(ctx, id, output, site->resultType, *result);
     if (!*result) xl6IrLowerDiag(ctx, id, "XLIR cannot lower private native method");
     if (call.failure || !site->resultType) *result = XL6_IR_VALUE_INVALID;
     return 1;

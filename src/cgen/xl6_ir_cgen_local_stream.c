@@ -276,14 +276,18 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     const bool bufferWriter = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_BUFFER;
     const size_t bufferOperand = xl6IrLocalBufferArgumentOperand(&call);
     const bool bufferArgument = call.ownerArguments[bufferOperand].kind == XL6_IR_TYPE_LOCAL_BUFFER;
+    const bool randomFactory = open && call.ownerKind == XL6_IR_TYPE_LOCAL_RANDOM;
     const char* symbol = memoryReaderSpan ? "xl6IoReaderSnapshot" : bufferWriter ? "xl6IoBufferWriter" :
         ioWrite ? "xl6_xrt_io_write_text_file" : call.native->cName;
+    if (randomFactory)
+        symbol = call.native->runtimeBridgeOperation == XL6_IR_RUNTIME_BRIDGE_OPERATION_RNG_CREATE ?
+            "xl6RandomStateCreate" : "xl6RandomStateCreateDefault";
     if (bufferReader)
         xl6OutputPrintf(out, "    { extern void* xl6BufferHandleV1(void*);\n"
             "      void* buffer = xl6BufferHandleV1(v%u);\n"
             "      v%u = buffer && xrtGetError() == NULL ? xl6IoReaderSnapshot(",
             module->operands[instruction->firstOperand], instruction->result);
-    else if (memoryReaderSpan || bufferWriter)
+    else if (memoryReaderSpan || bufferWriter || randomFactory)
         xl6OutputPrintf(out, "    {\n      v%u = %s(", instruction->result, symbol);
     else {
         xl6OutputPrintf(out, "    { extern %s %s(", nativeResultType, symbol);
@@ -327,7 +331,10 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
         xl6OutputPrintf(out, "      v%u = (%s){offset == -1, offset};\n", instruction->result, resultType);
     else if (returnsVoid)
         xl6OutputPrintf(out, "      v%u = true;\n", instruction->result);
-    if (open) {
+    if (randomFactory) {
+        xl6OutputPrintf(out, "      if (!v%u && xrtGetError() == NULL) xrtSetErrorKind(XERR_ARGUMENT);\n",
+            instruction->result);
+    } else if (open) {
         unsigned result = instruction->result;
         const char* destroy = xl6IrCgenStorageReleaseFunction(xl6IrTypeGet(&module->types, instruction->type));
         if (!destroy) return 0;
