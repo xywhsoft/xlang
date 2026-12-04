@@ -10,6 +10,7 @@
 
 void *xl_webview_create_with_host(int debug, void *host);
 int xl_webview_destroy(void *window);
+int xl_webview_unbind(void *window, const char *name);
 void *xl_webview_window(void *window);
 void *xl_webview_native_handle(void *window, int kind);
 
@@ -31,10 +32,22 @@ static bool drop(const void *context)
     return true;
 }
 
+static bool refuse_hold(const void *context)
+{
+    ++((struct action_state *)context)->holds;
+    return false;
+}
+
 static int action(void *context)
 {
     ++((struct action_state *)context)->calls;
     return 0;
+}
+
+static int binding(void *request, void *context)
+{
+    (void)request;
+    return action(context);
 }
 
 #ifndef _WIN32
@@ -67,12 +80,29 @@ int main(void)
     assert(xl_webview_native_handle(view, 2));
     assert(!xl_webview_native_handle(view, -1));
 
-    struct action_state state = {0};
     xl_webview_callback_owner owner = {.Hold = hold, .Drop = drop};
+    xl_webview_callback_owner refusing_owner = {.Hold = refuse_hold, .Drop = drop};
+    struct action_state refused = {0};
+    assert(xl_webview_bind(view, "", binding, &refused, &refusing_owner) == -1);
+    assert(refused.holds == 1 && refused.drops == 0 && refused.calls == 0);
+    assert(xl_webview_unbind(view, "") == 2);
+
+    struct action_state registered = {0};
+    struct action_state duplicate = {0};
+    assert(xl_webview_bind(view, "", binding, &registered, &owner) == 0);
+    assert(xl_webview_bind(view, "", binding, &duplicate, &owner) == 1);
+    assert(duplicate.holds == 1 && duplicate.drops == 1 && duplicate.calls == 0);
+    assert(registered.holds == 1 && registered.drops == 0 && registered.calls == 0);
+    assert(xl_webview_unbind(view, "") == 0);
+    assert(registered.drops == 1 && registered.calls == 0);
+    assert(xl_webview_unbind(view, "") == 2);
+
+    struct action_state state = {0};
     assert(xl_webview_dispatch(view, action, &state, &owner) == 0);
     assert(state.holds == 1);
     assert(xl_webview_destroy(view) == 0);
     assert(state.drops == 1 && state.calls == 0);
+    assert(registered.drops == 1 && duplicate.drops == 1 && refused.drops == 0);
 
 #ifdef _WIN32
     assert(IsWindow(host));

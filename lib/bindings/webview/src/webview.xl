@@ -45,13 +45,31 @@ extern "xl_webview_json" @no_raise func _json(point request) as string
 extern "xl_webview_bind" @header("webview_binding_abi.h") @no_raise @c_owned_callback(2,-1,"xl_webview_callback_owner",-1) func _bind(point window, string name, NativeHandler handler) as c_int
 extern "xl_webview_dispatch" @header("webview_binding_abi.h") @no_raise @c_owned_callback(1,-1,"xl_webview_callback_owner",-1) func _dispatch(point window, NativeAction action) as c_int
 
+func hasNul(string text) as bool
+    return string.indexOf(text, "\0") >= 0
+end
+
 func checkedText(string text) as string
-    if string.indexOf(text, "\0") >= 0 then throw ValueError "WebView text contains a NUL byte" end
+    if hasNul(text) then throw ValueError "WebView text contains a NUL byte" end
     return text
 end
 
 func check(c_int status)
     if status != WEBVIEW_ERROR_OK then throw RuntimeError "WebView status " + string(int(status)) end
+end
+
+func bindHandler(point window, string name, Handler handler) as c_int
+    return _bind(window, name, func(point request) as c_int
+        handler(_id(request), _json(request))
+        return 0
+    end)
+end
+
+func dispatchAction(point window, Action action) as c_int
+    return _dispatch(window, func() as c_int
+        action()
+        return 0
+    end)
 end
 
 export class Version
@@ -92,6 +110,17 @@ export class Window
         if self.handle == null then throw RuntimeError "Unable to initialize the platform WebView" end
     end
 
+    private create(bool debug, point host, bool requireBackend)
+        self.handle = _create(c_int(int(debug)), host)
+        if requireBackend and self.handle == null then throw RuntimeError "Unable to initialize the platform WebView" end
+    end
+
+    static func tryCreate(bool debug=false, point host=null) as Window?
+        auto result = Window(debug, host, false)
+        if result.handle == null then return null end
+        return result
+    end
+
     destroy()
         if self.handle != null then _destroy(self.handle) end
     end
@@ -101,16 +130,30 @@ export class Window
         return self.handle
     end
 
+    private func closeWindow() as c_int
+        c_int status = _destroy(self.handle)
+        if status == WEBVIEW_ERROR_OK then self.handle = null end
+        return status
+    end
+
     func close()
         if self.running then throw RuntimeError "Stop the WebView loop before closing the window" end
-        if self.handle != null then
-            check(_destroy(self.handle))
-            self.handle = null
-        end
+        if self.handle != null then check(self.closeWindow()) end
+    end
+
+    func closeStatus() as c_int
+        if self.running or self.handle == null then return WEBVIEW_ERROR_INVALID_STATE end
+        return self.closeWindow()
     end
 
     func title(string value)
         check(_title(self.checked(), checkedText(value)))
+    end
+
+    func titleStatus(string value) as c_int
+        if self.handle == null then return WEBVIEW_ERROR_INVALID_STATE end
+        if hasNul(value) then return WEBVIEW_ERROR_INVALID_ARGUMENT end
+        return _title(self.handle, value)
     end
 
     func nativeWindow() as point
@@ -131,20 +174,50 @@ export class Window
         check(_size(self.checked(), c_int(width), c_int(height), c_int(hint)))
     end
 
+    func sizeStatus(c_int width, c_int height, c_int hint=WEBVIEW_HINT_NONE) as c_int
+        if self.handle == null then return WEBVIEW_ERROR_INVALID_STATE end
+        if hint < WEBVIEW_HINT_NONE or hint > WEBVIEW_HINT_FIXED then return WEBVIEW_ERROR_INVALID_ARGUMENT end
+        return _size(self.handle, width, height, hint)
+    end
+
     func html(string content)
         check(_html(self.checked(), checkedText(content)))
+    end
+
+    func htmlStatus(string content) as c_int
+        if self.handle == null then return WEBVIEW_ERROR_INVALID_STATE end
+        if hasNul(content) then return WEBVIEW_ERROR_INVALID_ARGUMENT end
+        return _html(self.handle, content)
     end
 
     func navigate(string url)
         check(_url(self.checked(), checkedText(url)))
     end
 
+    func navigateStatus(string url) as c_int
+        if self.handle == null then return WEBVIEW_ERROR_INVALID_STATE end
+        if hasNul(url) then return WEBVIEW_ERROR_INVALID_ARGUMENT end
+        return _url(self.handle, url)
+    end
+
     func init(string script)
         check(_init(self.checked(), checkedText(script)))
     end
 
+    func initStatus(string script) as c_int
+        if self.handle == null then return WEBVIEW_ERROR_INVALID_STATE end
+        if hasNul(script) then return WEBVIEW_ERROR_INVALID_ARGUMENT end
+        return _init(self.handle, script)
+    end
+
     func eval(string script)
         check(_eval(self.checked(), checkedText(script)))
+    end
+
+    func evalStatus(string script) as c_int
+        if self.handle == null then return WEBVIEW_ERROR_INVALID_STATE end
+        if hasNul(script) then return WEBVIEW_ERROR_INVALID_ARGUMENT end
+        return _eval(self.handle, script)
     end
 
     func reply(string id, string json="null", bool failed=false)
@@ -155,12 +228,21 @@ export class Window
         check(_reply(self.checked(), checkedText(id), status, checkedText(json)))
     end
 
+    func returnStatus(string id, c_int status, string json="null") as c_int
+        if self.handle == null then return WEBVIEW_ERROR_INVALID_STATE end
+        if hasNul(id) or hasNul(json) then return WEBVIEW_ERROR_INVALID_ARGUMENT end
+        return _reply(self.handle, id, status, json)
+    end
+
     func bind(string name, Handler handler)
         if name == "" then throw ValueError "WebView binding name is empty" end
-        check(_bind(self.checked(), checkedText(name), func(point request) as c_int
-            handler(_id(request), _json(request))
-            return 0
-        end))
+        check(bindHandler(self.checked(), checkedText(name), handler))
+    end
+
+    func bindStatus(string name, Handler handler) as c_int
+        if self.handle == null then return WEBVIEW_ERROR_INVALID_STATE end
+        if hasNul(name) then return WEBVIEW_ERROR_INVALID_ARGUMENT end
+        return bindHandler(self.handle, name, handler)
     end
 
     func unbind(string name) as bool
@@ -171,22 +253,40 @@ export class Window
         return true
     end
 
+    func unbindStatus(string name) as c_int
+        if self.handle == null then return WEBVIEW_ERROR_INVALID_STATE end
+        if hasNul(name) then return WEBVIEW_ERROR_INVALID_ARGUMENT end
+        return _unbind(self.handle, name)
+    end
+
     func dispatch(Action action)
-        check(_dispatch(self.checked(), func() as c_int
-            action()
-            return 0
-        end))
+        check(dispatchAction(self.checked(), action))
+    end
+
+    func dispatchStatus(Action action) as c_int
+        if self.handle == null then return WEBVIEW_ERROR_INVALID_STATE end
+        return dispatchAction(self.handle, action)
+    end
+
+    private func runWindow(point window) as c_int
+        c_int status = WEBVIEW_ERROR_OK
+        self.running = true
+        try
+            status = _run(window)
+        finally
+            self.running = false
+        end
+        return status
     end
 
     func run()
         if self.running then throw RuntimeError "WebView event loop is already active" end
-        point window = self.checked()
-        self.running = true
-        try
-            check(_run(window))
-        finally
-            self.running = false
-        end
+        check(self.runWindow(self.checked()))
+    end
+
+    func runStatus() as c_int
+        if self.running or self.handle == null then return WEBVIEW_ERROR_INVALID_STATE end
+        return self.runWindow(self.handle)
     end
 
     func runWith(string name, Handler handler)
@@ -201,5 +301,10 @@ export class Window
 
     func stop()
         check(_stop(self.checked()))
+    end
+
+    func stopStatus() as c_int
+        if self.handle == null then return WEBVIEW_ERROR_INVALID_STATE end
+        return _stop(self.handle)
     end
 end

@@ -201,7 +201,7 @@ static void on_request(const char *id, const char *json, void *serial)
 XL_EXPORT int xl_webview_bind(void *w, const char *name, xl_webview_handler handler, void *user,
                              const xl_webview_callback_owner *owner)
 {
-    if (!name || !*name || !handler) return WEBVIEW_ERROR_INVALID_ARGUMENT;
+    if (!name || !handler) return WEBVIEW_ERROR_INVALID_ARGUMENT;
     struct slot *slot = make_slot(w, name, user, owner);
     if (!slot) return WEBVIEW_ERROR_UNSPECIFIED;
     slot->handler = handler;

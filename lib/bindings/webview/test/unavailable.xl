@@ -1,0 +1,14 @@
+import webview
+
+func main(...)
+    assert(webview.Window.tryCreate() == null)
+    bool unavailable = false
+    try
+        auto window = webview.Window()
+        window.close()
+    catch RuntimeError error
+        unavailable = true
+    end
+    assert(unavailable)
+    print("WebView unavailable backend ok")
+end

@@ -92,6 +92,9 @@ def main():
     engine = [cli, *(cli.with_name(name) for name in runtime)]
     cases = CASES[args.name]
     public_headers = []
+    if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'test/status.xl': 'WebView native status ok'}
+        public_headers = sorted((package / 'include').glob('*.h'))
     if args.name == 'leveldb':
         tests = metadata.get('coverage', {}).get('tests', [])
         if 'test/leveldb_resources.xl' in tests:
@@ -142,6 +145,8 @@ def main():
             cases['examples/native_transfer.xl'] = 'libusb native transfer example ok'
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
+    if args.name == 'webview' and 'test/status.xl' in cases:
+        test_fixtures.extend(package / 'test' / name for name in ('embedding.c', 'unavailable.xl'))
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
              *sorted(file for file in (package / 'resources').glob('**/*') if file.is_file()),
              *test_fixtures, *public_headers,

@@ -1,0 +1,89 @@
+import webview
+
+func main(...)
+    c_int ok = webview.WEBVIEW_ERROR_OK
+    c_int invalidArgument = webview.WEBVIEW_ERROR_INVALID_ARGUMENT
+    c_int invalidState = webview.WEBVIEW_ERROR_INVALID_STATE
+    c_int notFound = webview.WEBVIEW_ERROR_NOT_FOUND
+    auto window = webview.Window.tryCreate()
+    if window == null then throw RuntimeError "WebView backend unavailable" end
+
+    int dispatches = 0
+    int replies = 0
+    bool resultsMatch = false
+    webview.Handler ignored = func(string id, string json)
+        replies = -100
+    end
+    webview.Action ignoredAction = func()
+        dispatches = -100
+    end
+
+    try
+        assert(window.titleStatus("Native status test") == ok)
+        assert(window.sizeStatus(c_int(320), c_int(240)) == ok)
+        assert(window.initStatus("window.fromInit = 7") == ok)
+        assert(window.titleStatus("invalid\0title") == invalidArgument)
+        assert(window.sizeStatus(c_int(320), c_int(240), c_int(4)) == invalidArgument)
+        assert(window.navigateStatus("about:\0blank") == invalidArgument)
+        assert(window.htmlStatus("<p>\0</p>") == invalidArgument)
+        assert(window.initStatus("\0") == invalidArgument)
+        assert(window.evalStatus("\0") == invalidArgument)
+        assert(window.returnStatus("bad\0id", c_int(0)) == invalidArgument)
+        assert(window.returnStatus("id", c_int(0), "null\0") == invalidArgument)
+        assert(window.bindStatus("bad\0name", ignored) == invalidArgument)
+        assert(window.unbindStatus("bad\0name") == invalidArgument)
+        assert(window.unbindStatus("") == notFound)
+
+        assert(window.bindStatus("", func(string id, string json)
+            replies += 1
+            if json == "[0]" then
+                assert(window.returnStatus(id, c_int(0), "") == ok)
+            elseif json == "[1]" then
+                assert(window.returnStatus(id, c_int(0)) == ok)
+            else
+                assert(json == "[2]")
+                assert(window.unbindStatus("") == ok)
+                assert(window.returnStatus(id, c_int(-37), "17") == ok)
+            end
+        end) == ok)
+        assert(window.bindStatus("", ignored) == webview.WEBVIEW_ERROR_DUPLICATE)
+        assert(window.bindStatus("finishNative", func(string id, string json)
+            resultsMatch = json == "[true,true,true,7]"
+            assert(window.evalStatus("void 0") == ok)
+            assert(window.returnStatus(id, c_int(0)) == ok)
+            assert(window.stopStatus() == ok)
+        end) == ok)
+        string page = "<script>async function test(){if(!window['']||!window.finishNative){setTimeout(test,25);return;} try{const u=await window[''](0); const n=await window[''](1); let error; try{await window[''](2);}catch(e){error=e;} await finishNative(u===undefined,n===null,error===17,window.fromInit);}catch(e){await finishNative(false);}} test();</script>"
+        assert(window.htmlStatus(page) == ok)
+        assert(window.dispatchStatus(func()
+            dispatches += 1
+            assert(window.runStatus() == invalidState)
+            assert(window.closeStatus() == invalidState)
+        end) == ok)
+        assert(window.runStatus() == ok)
+        assert(window.unbindStatus("") == notFound)
+        assert(window.unbindStatus("finishNative") == ok)
+        assert(dispatches == 1 and replies == 3 and resultsMatch)
+        assert(window.navigateStatus("about:blank") == ok)
+        assert(window.dispatchStatus(ignoredAction) == ok)
+        assert(window.closeStatus() == ok)
+        assert(dispatches == 1)
+
+        assert(window.closeStatus() == invalidState)
+        assert(window.titleStatus("closed") == invalidState)
+        assert(window.sizeStatus(c_int(1), c_int(1)) == invalidState)
+        assert(window.htmlStatus("") == invalidState)
+        assert(window.navigateStatus("") == invalidState)
+        assert(window.initStatus("") == invalidState)
+        assert(window.evalStatus("") == invalidState)
+        assert(window.returnStatus("id", c_int(0)) == invalidState)
+        assert(window.bindStatus("", ignored) == invalidState)
+        assert(window.unbindStatus("") == invalidState)
+        assert(window.dispatchStatus(ignoredAction) == invalidState)
+        assert(window.runStatus() == invalidState)
+        assert(window.stopStatus() == invalidState)
+    finally
+        window.close()
+    end
+    print("WebView native status ok")
+end
