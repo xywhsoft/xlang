@@ -1772,13 +1772,13 @@ static const char xl6StdStringDistanceBody[] =
     "extern \"xl6TextDistanceV1\" func __xl_std_string_distance(string left, string right, int limit = -1, int leftSize = -1, int rightSize = -1) as int\n";
 
 static const char xl6StdProcessExecBody[] =
-    "func __xl_std_process_exec(string command, int timeoutMs = -1, int size = -1) as string\n    return ProcessCommand(command, size).run(b\"\", timeoutMs).stdoutText()\nend\n";
+    "extern \"xl6ProcessExecV1\" func __xl_std_process_exec(string command, int timeoutMs = -1, int size = -1) as string\n";
 
 static const char xl6StdProcessSuccessBody[] =
-    "func __xl_std_process_success(string command, int timeoutMs = -1, int size = -1) as bool\n    return ProcessCommand(command, size).run(b\"\", timeoutMs).success\nend\n";
+    "extern \"xl6ProcessSuccessV1\" func __xl_std_process_success(string command, int timeoutMs = -1, int size = -1) as bool\n";
 
 static const char xl6StdProcessExitCodeBody[] =
-    "func __xl_std_process_exit_code(string command, int timeoutMs = -1, int size = -1) as int\n    return ProcessCommand(command, size).run(b\"\", timeoutMs).exitCode\nend\n";
+    "extern \"xl6ProcessExitCodeV1\" func __xl_std_process_exit_code(string command, int timeoutMs = -1, int size = -1) as int\n";
 
 static const char xl6StdProcessRunBody[] =
     "func __xl_std_process_run(string command, int timeoutMs = -1, int size = -1) as ProcessResult\n    return ProcessCommand(command, size).run(b\"\", timeoutMs)\nend\n";
@@ -2403,7 +2403,7 @@ static const char xl6StdOsStartFileBody[] =
 
 static const char xl6StdOsChainBody[] =
     "func __xl_std_os_chain(string command) as int\n"
-    "    return ProcessCommand(command).run().exitCode\n"
+    "    return __xl_std_process_exit_code(command)\n"
     "end\n";
 
 static const char xl6StdPathHomeBody[] =

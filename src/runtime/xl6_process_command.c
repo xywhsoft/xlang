@@ -18,10 +18,7 @@ static XL6_ProcessCommand* commandCreate(void)
     if(!xl6TextThreadInit(&command->owner) || !xrtProcessConfigInit(&command->config)) {
         xl6ProcessCommandDestroyV1(command);return NULL;
     }
-    command->config.HideWindow=true;
-    command->config.Stdin.Mode=XPROCESS_IO_PIPE;
-    command->config.Stdout.Mode=XPROCESS_IO_PIPE;
-    command->config.Stderr.Mode=XPROCESS_IO_PIPE;
+    XL6_PROCESS_CONFIG_PIPES(command->config);
     return command;
 }
 void* xl6ProcessCommandDirectV1(xstrview program,const xvalue* args,int64_t size,int64_t argSize)

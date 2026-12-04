@@ -40,9 +40,10 @@ $contracts = @{
     "fs-DIR_SIZE" = @{ Symbol = "xl6_xrt_fs_dir_size"; Result = "uint64"; Parameters = @("string", "bool") }
 }
 $fixtures = @(
-    @{ Name = "xlir_process_exec_bridge"; Bridges = @(); ManagedProcess = $true },
-    @{ Name = "xlir_process_success_bridge"; Bridges = @(); ManagedProcess = $true },
-    @{ Name = "xlir_process_exit_code_bridge"; Bridges = @(); ManagedProcess = $true },
+    @{ Name = "xlir_process_exec_bridge"; Bridges = @(); ScalarProcess = "xl6ProcessExecV1"; ScalarResult = "string" },
+    @{ Name = "xlir_process_success_bridge"; Bridges = @(); ScalarProcess = "xl6ProcessSuccessV1"; ScalarResult = "bool" },
+    @{ Name = "xlir_process_exit_code_bridge"; Bridges = @(); ScalarProcess = "xl6ProcessExitCodeV1"; ScalarResult = "int" },
+    @{ Name = "stdlib_process_shell_exact"; Bridges = @(); ManagedProcess = $true },
     @{ Name = "xlir_dir_list_bridge"; Bridges = @("fs-DIR_LIST") },
     @{ Name = "xlir_dir_glob_bridge"; Bridges = @("fs-DIR_GLOB") },
     @{ Name = "xlir_dir_entries_bridge"; Bridges = @("fs-DIR_ENTRIES") },
@@ -93,6 +94,22 @@ try {
                     $target.parameterPhysicalFieldDeclarations[$i] -ne 0) { throw "$name lost borrowed string/scalar parameter ABI" }
             }
         }
+        if ($fixture.ScalarProcess) {
+            $calls = @($module.callTargets | Where-Object {
+                $_.reachability -ne "unreachable" -and $_.cName -like "xl6Process*"
+            })
+            if ($calls.Count -ne 1) { throw "$name retained managed process calls" }
+            $call = $calls[0]
+            if ($call.cName -ne $fixture.ScalarProcess -or $call.kind -ne 2 -or
+                $call.runtimeBridgeName -ne "text-value" -or $call.variadicAbiName -ne "none" -or
+                $call.errorAbiName -ne "may-raise" -or $call.errorPhysicalAbiName -ne "xrt-thread-error" -or
+                $call.resultPhysicalAbiName -ne "direct" -or $types[$call.returnType].name -ne $fixture.ScalarResult -or
+                $call.parameterCount -ne 3 -or $types[$call.parameterTypes[0]].name -ne "string" -or
+                $types[$call.parameterTypes[1]].name -ne "int" -or $types[$call.parameterTypes[2]].name -ne "int" -or
+                ($call.parameterPhysicalAbis -join ',') -ne 'direct,direct,direct') {
+                throw "$name lost the checked native scalar process ABI"
+            }
+        }
         if ($fixture.ManagedProcess) {
             $managed = @($module.callTargets | Where-Object {
                 $_.reachability -ne "unreachable" -and $_.cName -like "xl6Process*"
@@ -122,6 +139,10 @@ try {
             $c -match 'xl6_process_live|xl6_process_command|XL6_PROCESS_RUNTIME|xl6_xrt_process_|\bxrtProcess[A-Za-z]+\(') {
             throw "$name includes private headers or the legacy live-process runtime"
         }
+        if ($fixture.ScalarProcess -and ($c -notmatch ($fixture.ScalarProcess + '\(') -or
+            $c -match 'xrtValue\w+\(|xl6Process(?:Command|RunOptions|RunV1|Result)\w*\(')) {
+            throw "$name did not emit the direct native process call"
+        }
         foreach ($bridge in $contracts.Keys) {
             $pattern = '\b' + $contracts[$bridge].Symbol + '\([^;{}]*\)\s*\{'
             $expected = if ($bridge -in $fixture.Bridges) { 1 } else { 0 }
@@ -130,7 +151,7 @@ try {
         $strictExe = Join-Path $outputDir "$name.strict.exe"
         $hostFile = "test\cases\xlir_generated_module_host.c"
         $probeFlag = ""
-        if ($fixture.ManagedProcess) { $hostFile = "test\cases\xlir_process_cleanup_host.c" }
+        if ($fixture.ManagedProcess -or $fixture.ScalarProcess) { $hostFile = "test\cases\xlir_process_cleanup_host.c" }
         $command = 'call test\suites\common.bat && !XL6_CGEN_CC! !XL6_CGEN_FLAGS! !XL6_CGEN_INCLUDES! -Werror {0} -DXLIR_GENERATED_MODULE=\"{1}\" {2} !XL6_CGEN_LINKS! -o "{3}"' -f $probeFlag,$cPath.Replace('\','/'),$hostFile,$strictExe
         & cmd.exe /d /v:on /c $command
         if ($LASTEXITCODE -ne 0) { throw "$name strict standalone C failed" }

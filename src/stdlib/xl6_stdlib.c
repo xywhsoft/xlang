@@ -1312,9 +1312,6 @@ static int xl6StdlibNeedsProcessClass(const XL6_AstNode* root, const int* used)
         xl6StdlibNodeUsesTypeName(root,"ProcessPipeline") ||
         xl6StdlibNodeUsesTypeName(root,"ProcessStageResult") ||
         xl6StdlibNodeUsesTypeName(root,"PipelineResult")) return 1;
-    if (xl6StdlibFuncUsed(used,"process","exec") ||
-        xl6StdlibFuncUsed(used,"process","success") ||
-        xl6StdlibFuncUsed(used,"process","exitCode")) return 1;
     if ( used == NULL ) {
         return 0;
     }

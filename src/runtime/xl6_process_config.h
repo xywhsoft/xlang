@@ -2,6 +2,14 @@
 #define XL6_PROCESS_CONFIG_H
 #include "xl6_process_internal.h"
 
+/* The same hidden, piped shell defaults in both synchronous call paths. */
+#define XL6_PROCESS_CONFIG_PIPES(config) do { \
+    (config).HideWindow = true; \
+    (config).Stdin.Mode = XPROCESS_IO_PIPE; \
+    (config).Stdout.Mode = XPROCESS_IO_PIPE; \
+    (config).Stderr.Mode = XPROCESS_IO_PIPE; \
+} while (0)
+
 /* Private owned OS configuration, never a view into a language object. */
 static inline void xl6ProcessConfigUnit(xprocessconfig* config)
 {

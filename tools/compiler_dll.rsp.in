@@ -1129,6 +1129,7 @@ src\runtime\xl6_dict_import_chain.c
     src\runtime\xl6_process_command.c
     src\runtime\xl6_process_options.c
     src\runtime\xl6_process_run.c
+    src\runtime\xl6_process_scalar.c
     src\runtime\xl6_process_status.c
     src\runtime\xl6_process_open.c
     src\runtime\xl6_process_terminal.c

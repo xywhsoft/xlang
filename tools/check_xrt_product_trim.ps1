@@ -35,6 +35,33 @@ $cases = @(
         Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE", "XRUNTIME_MODULE_TYPED_")
     },
     @{
+        Name = "process_exec"
+        Source = "test\cases\xlir_process_exec_bridge.xl"
+        Required = @("XRT_MODULE_PROCESS_RUN")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_PROCESS_PIPELINE")
+        RequiredGeneratedC = @("xl6ProcessExecV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6ProcessCommandShellV1(", "xl6ProcessRunOptionsCreateV1(", "xl6ProcessRunV1(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "process_success"
+        Source = "test\cases\xlir_process_success_bridge.xl"
+        Required = @("XRT_MODULE_PROCESS_RUN")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_PROCESS_PIPELINE")
+        RequiredGeneratedC = @("xl6ProcessSuccessV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6ProcessCommandShellV1(", "xl6ProcessRunOptionsCreateV1(", "xl6ProcessRunV1(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "process_exit_code"
+        Source = "test\cases\xlir_process_exit_code_bridge.xl"
+        Required = @("XRT_MODULE_PROCESS_RUN")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_PROCESS_PIPELINE")
+        RequiredGeneratedC = @("xl6ProcessExitCodeV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6ProcessCommandShellV1(", "xl6ProcessRunOptionsCreateV1(", "xl6ProcessRunV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "log_global"
         Source = "test\cases\stdlib_log_global_only.xl"
         Required = @("XRT_MODULE_LOGGER_CORE")

@@ -319,6 +319,9 @@ XL6_TEXT_API void* xl6ProcessRunOptionsCreateV1(int64_t p0, int64_t p1, int64_t 
 XL6_TEXT_API void xl6ProcessRunOptionsDestroyV1(void* p0);
 XL6_TEXT_API bool xl6ProcessRunOptionsCancelV1(void* p0);
 XL6_TEXT_API bool xl6ProcessRunOptionsRequestedV1(void* p0);
+XL6_TEXT_API xstrview xl6ProcessExecV1(xstrview command, int64_t timeoutMs, int64_t size);
+XL6_TEXT_API bool xl6ProcessSuccessV1(xstrview command, int64_t timeoutMs, int64_t size);
+XL6_TEXT_API int64_t xl6ProcessExitCodeV1(xstrview command, int64_t timeoutMs, int64_t size);
 XL6_TEXT_API void* xl6ProcessRunV1(void* command, void* options, const xvalue* input, int64_t size);
 XL6_TEXT_API void xl6ProcessResultDestroyV1(void* p0);
 XL6_TEXT_API bool xl6ProcessResultSuccessV1(void* p0);

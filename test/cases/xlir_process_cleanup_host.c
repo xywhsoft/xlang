@@ -1,5 +1,6 @@
 /* Process execution is resident, not a generated-C algorithm to intercept.
  * The real runtime must release the complete module-owned object graph. */
+#include <__xl_runtime/xrt_decl.h>
 #include <__xl_runtime/xruntime_decl.h>
 #include <assert.h>
 #include <stdio.h>
