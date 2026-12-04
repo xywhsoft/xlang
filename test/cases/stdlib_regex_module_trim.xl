@@ -1,0 +1,44 @@
+auto expression = regex.compile("(?<number>[0-9]+)")
+func sourceText() as string
+    return "order-2026"
+end
+
+auto first = expression.find(sourceText())
+if first != null then
+    int number = first.captureIndex("number")
+    assert first.captureName(number) == "number"
+    assert first.startByte(number) == 6 and first.endByte(number) == 10
+    auto text = first.text(first.captureIndex("number"))
+    assert text != null and text == "2026"
+else
+    assert false
+end
+
+auto missing = expression.full("none")
+assert missing == null and null == missing
+auto present = expression.at("2026")
+assert present != null
+auto offsets = expression.find("order-7")
+assert offsets != null and offsets.startByte() == 6
+
+func unmatchedText() as string
+    return "none"
+end
+
+auto absent = RegexMatch(expression, unmatchedText())
+assert absent.captureName(1) == "number" and not absent.matched
+
+if true then
+    auto nested = expression.at("7")
+    assert nested != null and nested.captureIndex("number") == 1
+end
+
+bool rejected = false
+try
+    auto invalid = expression.find("你7", start = 1)
+    assert invalid != null
+catch RangeError
+    rejected = true
+end
+assert rejected
+assert first != null and first.captureIndex("number") == 1

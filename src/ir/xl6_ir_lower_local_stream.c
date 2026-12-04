@@ -140,13 +140,14 @@ static XL6_IrValueId xl6IrLowerLocalLeafTemporary(
 static int xl6IrLowerLocalStreamDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeId id, const XL6_IrNode* node)
 {
     const XL6_IrFunction* function = &ctx->module->functions[ctx->functionIndex];
-    if (function->kind != XL6_IR_FUNCTION_USER) return 0;
+    if (function->kind != XL6_IR_FUNCTION_USER && function->kind != XL6_IR_FUNCTION_MODULE_INIT) return 0;
     XL6_IrNodeId init = xl6IrLocalStreamInitializer(ctx->module, id);
     if (!init) return 0;
     XL6_IrLocalStreamCall call;
     if (!xl6IrLocalStreamCallGet(ctx->module, init, &call)) return 0;
     XL6_IrTypeId type = xl6IrTypeInternLocalStream(ctx->module, xl6IrLocalFactoryStorageKind(&call));
-    if (!type || !xl6IrLowerRegisterStorage(ctx, XL6_IR_STORAGE_LOCAL, node->symbol, type, id, function->declaration)) {
+    XL6_IrStorageKind kind = ctx->moduleTopLevel ? XL6_IR_STORAGE_GLOBAL : XL6_IR_STORAGE_LOCAL;
+    if (!type || !xl6IrLowerRegisterStorage(ctx, kind, node->symbol, type, id, function->declaration)) {
         xl6IrLowerDiag(ctx, id, "XLIR cannot register local native owner storage");
         return 1;
     }
@@ -331,7 +332,7 @@ static int xl6IrLowerLocalRegexDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeId
     const XL6_IrNode* node)
 {
     const XL6_IrFunction* function = &ctx->module->functions[ctx->functionIndex];
-    if (function->kind != XL6_IR_FUNCTION_USER) return 0;
+    if (function->kind != XL6_IR_FUNCTION_USER && function->kind != XL6_IR_FUNCTION_MODULE_INIT) return 0;
     XL6_IrNodeId init = xl6IrLocalRegexPresenceInitializer(ctx->module, id);
     const bool presence = init != 0;
     if (!presence) init = xl6IrLocalRegexOffsetsInitializer(ctx->module, id);
@@ -343,7 +344,8 @@ static int xl6IrLowerLocalRegexDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeId
     XL6_SymbolId receiver = storage ? storage->symbol : 0;
     XL6_IrTypeId type = presence ? xl6IrLowerFindTypeByCAbi(ctx->module, XL6_IR_C_ABI_BOOL) :
         xl6IrTypeInternLocalStream(ctx->module, xl6IrLocalRegexStorageKind(call.regexUse));
-    if (!type || !xl6IrLowerRegisterStorage(ctx, XL6_IR_STORAGE_LOCAL, node->symbol, type, id, function->declaration)) {
+    XL6_IrStorageKind kind = ctx->moduleTopLevel ? XL6_IR_STORAGE_GLOBAL : XL6_IR_STORAGE_LOCAL;
+    if (!type || !xl6IrLowerRegisterStorage(ctx, kind, node->symbol, type, id, function->declaration)) {
         xl6IrLowerDiag(ctx, id, "XLIR cannot register private regex result storage");
         return 1;
     }

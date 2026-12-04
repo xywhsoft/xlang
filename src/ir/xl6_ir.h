@@ -8393,6 +8393,7 @@ XL6_IrNodeId xl6IrLocalDirListCountInitializer(const XL6_IrModule*, XL6_IrNodeId
 XL6_IrNodeId xl6IrLocalRegexPresenceInitializer(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrNodeId xl6IrLocalRegexOffsetsInitializer(const XL6_IrModule*, XL6_IrNodeId);
 const XL6_IrStorage* xl6IrLocalRegexOffsetsNullSource(const XL6_IrModule*, XL6_IrNodeId);
+bool xl6IrLocalRegexIsStableGlobal(const XL6_IrModule*, const XL6_IrStorage*);
 const XL6_IrStorage* xl6IrLocalRegexPresenceSource(const XL6_IrModule*, XL6_IrNodeId);
 const XL6_IrStorage* xl6IrTextLocalLengthSource(const XL6_IrModule*, XL6_IrNodeId);
 const XL6_IrStorage* xl6IrTextLocalSource(const XL6_IrModule*, XL6_IrNodeId);

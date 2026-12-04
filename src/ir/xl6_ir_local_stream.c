@@ -842,6 +842,49 @@ static XL6_IrLocalRegexUse xl6IrLocalRegexObserverUse(const XL6_IrModule* module
     return xl6IrLocalRegexReadUse(call.regexRead);
 }
 
+static bool xl6IrLocalRegexUseOwner(const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrNodeId owner)
+{
+    if (xl6IrCleanupEnclosingCallable(module, origin) != owner) return false;
+    if (owner != module->root) return true;
+
+    /* Class field initializers can run before the module body or in an
+     * implicit constructor, even when their syntax has no enclosing func. */
+    for (XL6_IrNodeId id = origin; id != owner; ) {
+        const XL6_IrNode* node = xl6IrNodeGet(module, id);
+        if (!node || node->kind == XL6_IR_NODE_TYPE_DECL || node->kind == XL6_IR_NODE_ENUM_DECL)
+            return false;
+        id = node->parent;
+    }
+    return true;
+}
+
+static bool xl6IrLocalRegexBindingAccess(const XL6_IrModule* module, XL6_IrNodeId origin,
+    XL6_IrNodeId declaration, XL6_IrNodeId owner)
+{
+    if (!xl6IrLocalRegexUseOwner(module, origin, owner)) return false;
+    if (owner != module->root) return true;
+
+    /* Module symbols can be resolved before their initializer runs. Prove
+     * execution order from the enclosing statement list, not node IDs. */
+    const XL6_IrNodeId scopeId = xl6IrNodeGet(module, declaration)->parent;
+    const XL6_IrNode* scope = xl6IrNodeGet(module, scopeId);
+    if (!scope || (scope->kind != XL6_IR_NODE_BLOCK && scope->kind != XL6_IR_NODE_MODULE)) return false;
+    XL6_IrNodeId statement = origin;
+    while (statement && statement != owner) {
+        const XL6_IrNode* node = xl6IrNodeGet(module, statement);
+        if (!node) return false;
+        if (node->parent == scopeId) break;
+        statement = node->parent;
+    }
+    bool initialized = false;
+    for (size_t slot = 0; slot < scope->childCount; ++slot) {
+        XL6_IrNodeId child = xl6IrLocalStreamChild(module, scope, slot);
+        if (child == statement) return initialized;
+        if (child == declaration) initialized = true;
+    }
+    return false;
+}
+
 static bool xl6IrLocalRegexBindingUses(const XL6_IrModule* module, XL6_IrNodeId id,
     XL6_IrNodeId owner, XL6_IrNodeId declaration, XL6_SymbolId symbol, XL6_IrLocalRegexUse* use)
 {
@@ -849,7 +892,7 @@ static bool xl6IrLocalRegexBindingUses(const XL6_IrModule* module, XL6_IrNodeId 
     if (!node) return false;
     if (id != declaration && (node->symbol == symbol || node->targetSymbol == symbol)) {
         if (node->kind != XL6_IR_NODE_NAME || node->targetSymbol != symbol ||
-            xl6IrCleanupEnclosingCallable(module, id) != owner) return false;
+            !xl6IrLocalRegexBindingAccess(module, id, declaration, owner)) return false;
         XL6_IrLocalRegexUse observer = xl6IrLocalRegexNullComparison(module, id)
             ? XL6_IR_LOCAL_REGEX_USE_PRESENCE : xl6IrLocalRegexObserverUse(module, id);
         if (!observer) return false;
@@ -862,6 +905,44 @@ static bool xl6IrLocalRegexBindingUses(const XL6_IrModule* module, XL6_IrNodeId 
         if (!xl6IrLocalRegexBindingUses(module, xl6IrLocalStreamChild(module, node, i),
                 owner, declaration, symbol, use)) return false;
     return true;
+}
+
+/* These declarations keep their module lifetime. The existing use walk
+ * must see all their references in the initializer, including nested blocks. */
+static bool xl6IrLocalRegexModuleBinding(const XL6_IrModule* module, const XL6_IrNode* declaration,
+    XL6_IrNodeId owner)
+{
+    return owner == module->root && declaration && !declaration->compiledPackageLink &&
+        !(declaration->flags & XL6_AST_FLAG_PUBLIC) &&
+        (declaration->sourceKind == XL6_AST_VAR_DECL || declaration->sourceKind == XL6_AST_CONST_DECL) &&
+        xl6IrLocalRegexUseOwner(module, (XL6_IrNodeId)(declaration - module->nodes + 1), owner);
+}
+
+static bool xl6IrLocalRegexBindingScope(const XL6_IrModule* module, const XL6_IrNode* declaration,
+    XL6_IrNodeId owner)
+{
+    if (xl6IrLocalRegexModuleBinding(module, declaration, owner)) return true;
+    const XL6_IrNode* function = xl6IrNodeGet(module, owner);
+    return function && function->sourceKind == XL6_AST_FUNC && !(function->flags & XL6_AST_FLAG_ASYNC) &&
+        !xl6IrGeneratorDeclaration(module, function);
+}
+
+static bool xl6IrLocalRegexGlobalStorage(const XL6_IrModule* module, const XL6_IrStorage* storage)
+{
+    const XL6_IrNode* declaration = storage ? xl6IrNodeGet(module, storage->declaration) : NULL;
+    if (!declaration || storage->kind != XL6_IR_STORAGE_GLOBAL || storage->cellType ||
+        declaration->parent != module->root || declaration->symbol != storage->symbol ||
+        !xl6IrLocalRegexModuleBinding(module, declaration, storage->owner)) return false;
+    XL6_IrTypeKind kind = xl6IrLocalStreamClass(module, declaration->storageType);
+    return kind == XL6_IR_TYPE_LOCAL_REGEX || kind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS ||
+        xl6IrLocalRegexMatchField(module, declaration->storageType);
+}
+
+bool xl6IrLocalRegexIsStableGlobal(const XL6_IrModule* module, const XL6_IrStorage* storage)
+{
+    if (!xl6IrLocalRegexGlobalStorage(module, storage)) return false;
+    const XL6_IrTypeKind kind = xl6IrLocalStreamType(&module->types, storage->type);
+    return kind == XL6_IR_TYPE_LOCAL_REGEX || xl6IrLocalRegexMatchKind(kind);
 }
 
 static XL6_IrLocalRegexUse xl6IrLocalRegexBinding(
@@ -878,9 +959,7 @@ static XL6_IrLocalRegexUse xl6IrLocalRegexBinding(
     if (!init || init->abi != XL6_IR_INITIALIZER_EXPLICIT || init->expression != origin)
         return XL6_IR_LOCAL_REGEX_USE_INVALID;
     XL6_IrNodeId owner = xl6IrCleanupEnclosingCallable(module, declaration);
-    const XL6_IrNode* function = xl6IrNodeGet(module, owner);
-    if (!function || function->sourceKind != XL6_AST_FUNC || (function->flags & XL6_AST_FLAG_ASYNC) ||
-        xl6IrGeneratorDeclaration(module, function)) return XL6_IR_LOCAL_REGEX_USE_INVALID;
+    if (!xl6IrLocalRegexBindingScope(module, node, owner)) return XL6_IR_LOCAL_REGEX_USE_INVALID;
     for (size_t i = 0; i < module->closureCaptureCount; ++i)
         if (module->closureCaptures[i].sourceSymbol == node->symbol) return XL6_IR_LOCAL_REGEX_USE_INVALID;
     XL6_IrLocalRegexUse use = XL6_IR_LOCAL_REGEX_USE_UNUSED;
@@ -1462,7 +1541,7 @@ static int xl6IrLocalStreamUses(const XL6_IrModule* module, XL6_IrNodeId id, XL6
     if (id != declaration && (node->symbol == symbol || node->targetSymbol == symbol)) {
         const XL6_IrNode* parent = xl6IrNodeGet(module, node->parent);
         if (node->kind != XL6_IR_NODE_NAME || node->targetSymbol != symbol ||
-            xl6IrCleanupEnclosingCallable(module, id) != owner) return 0;
+            !xl6IrLocalRegexBindingAccess(module, id, declaration, owner)) return 0;
         if (bytes) {
             if (!xl6IrLocalReadSpanScalarUse(module, id) && !xl6IrLocalReadSpanLoopUse(module, parent, id) &&
                 !xl6IrLocalReadSpanArgumentUse(module, id) &&
@@ -1486,13 +1565,16 @@ static XL6_IrNodeId xl6IrLocalStreamInitializerFor(
     if (!node || node->kind != XL6_IR_NODE_VALUE_DECL || !node->symbol ||
         (node->sourceKind != XL6_AST_VAR_DECL && node->sourceKind != XL6_AST_CONST_DECL)) return 0;
     const XL6_IrType* type = xl6IrTypeGet(&module->types, node->storageType);
-    if (bytes ? !type || type->cAbi != XL6_IR_C_ABI_MANAGED_BYTES
-              : !xl6IrLocalStreamClass(module, node->storageType)) return 0;
+    const XL6_IrTypeKind ownerKind = bytes ? XL6_IR_TYPE_INVALID : xl6IrLocalStreamClass(module, node->storageType);
+    if (bytes ? !type || type->cAbi != XL6_IR_C_ABI_MANAGED_BYTES : !ownerKind) return 0;
     XL6_IrNodeId owner = xl6IrCleanupEnclosingCallable(module, declaration);
+    const bool regex = ownerKind == XL6_IR_TYPE_LOCAL_REGEX || xl6IrLocalRegexMatchKind(ownerKind);
     const XL6_IrNode* function = xl6IrNodeGet(module, owner);
     const XL6_IrValueInitializer* init = xl6IrValueInitializerGet(module, declaration);
-    if (!function || function->sourceKind != XL6_AST_FUNC || (function->flags & XL6_AST_FLAG_ASYNC) ||
-        xl6IrGeneratorDeclaration(module, function) || !init || init->abi != XL6_IR_INITIALIZER_EXPLICIT) return 0;
+    if (!init || init->abi != XL6_IR_INITIALIZER_EXPLICIT) return 0;
+    if (regex ? !xl6IrLocalRegexBindingScope(module, node, owner) :
+        (!function || function->sourceKind != XL6_AST_FUNC || (function->flags & XL6_AST_FLAG_ASYNC) ||
+         xl6IrGeneratorDeclaration(module, function))) return 0;
     if (bytes && (xl6IrLocalStaticBytesData(module, init->expression, NULL, NULL) ||
                   xl6IrLocalBytesConcat(module, init->expression))) {
         if (xl6IrNodeGet(module, init->expression)->storageType != node->storageType) return 0;
@@ -1505,7 +1587,6 @@ static XL6_IrNodeId xl6IrLocalStreamInitializerFor(
     }
     for (size_t i = 0; i < module->closureCaptureCount; ++i)
         if (module->closureCaptures[i].sourceSymbol == node->symbol) return 0;
-    XL6_IrTypeKind ownerKind = bytes ? XL6_IR_TYPE_INVALID : xl6IrLocalStreamClass(module, node->storageType);
     return xl6IrLocalStreamUses(module, owner, declaration, owner, node->symbol, ownerKind, bytes, memo) ? init->expression : 0;
 }
 
@@ -1725,7 +1806,7 @@ static int xl6IrLocalReadSpanDeclared(const XL6_IrModule* module, XL6_IrNodeId o
 static XL6_IrNodeId xl6IrLocalOwnerStorageInitializer(const XL6_IrModule* module, const XL6_IrStorage* storage)
 {
     if (!storage) return 0;
-    if (storage->kind == XL6_IR_STORAGE_LOCAL) {
+    if (storage->kind == XL6_IR_STORAGE_LOCAL || xl6IrLocalRegexGlobalStorage(module, storage)) {
         const XL6_IrType* type = xl6IrTypeGet(&module->types, storage->type);
         const XL6_IrNode* decl = xl6IrNodeGet(module, storage->declaration);
         if (type && xl6IrLocalRegexMatchKind(type->kind) && decl &&
@@ -1750,7 +1831,8 @@ const XL6_IrStorage* xl6IrLocalRegexOffsetsNullSource(const XL6_IrModule* module
     const XL6_IrNode* name = xl6IrNodeGet(module, operand);
     if (!name || name->kind != XL6_IR_NODE_NAME || !xl6IrLocalRegexNullComparison(module, operand)) return NULL;
     const XL6_IrStorage* storage = xl6IrStorageGet(module, name->targetSymbol);
-    return storage && storage->kind == XL6_IR_STORAGE_LOCAL && !storage->cellType &&
+    return storage && !storage->cellType &&
+        (storage->kind == XL6_IR_STORAGE_LOCAL || xl6IrLocalRegexGlobalStorage(module, storage)) &&
         xl6IrLocalRegexMatchKind(xl6IrLocalStreamType(&module->types, storage->type)) &&
         storage->owner == xl6IrCleanupEnclosingCallable(module, operand) ? storage : NULL;
 }
@@ -1909,7 +1991,8 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
             (declared != XL6_IR_TYPE_LOCAL_REGEX_OFFSETS && !xl6IrLocalRegexMatchField(module, decl->storageType))))
             goto invalid;
         XL6_IrNodeId owner = xl6IrCleanupEnclosingCallable(module, storage->declaration);
-        if (storage->kind == XL6_IR_STORAGE_LOCAL && (decl->symbol != storage->symbol || storage->owner != owner))
+        if ((storage->kind == XL6_IR_STORAGE_LOCAL || storage->kind == XL6_IR_STORAGE_GLOBAL) &&
+            (decl->symbol != storage->symbol || storage->owner != owner))
             goto invalid;
         if (storage->kind == XL6_IR_STORAGE_TEMPORARY && storage->owner != (owner ? owner : module->root))
             goto invalid;

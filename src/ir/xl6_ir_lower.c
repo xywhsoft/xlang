@@ -33133,10 +33133,10 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
                                 values[0] = other->kind == XL6_IR_NODE_NAME
                                     ? xl6IrLowerNamePhysicalStorageValue(ctx, id, otherId, other)
                                     : xl6IrLowerNodeAsType(ctx, id, otherId, other, other->storageType);
+                                if (values[0] == XL6_IR_VALUE_INVALID) return XL6_IR_VALUE_INVALID;
+                                values[0] = xl6IrLowerProtectOwnedBorrow(ctx, id, values[0]);
+                                if (values[0] == XL6_IR_VALUE_INVALID) return XL6_IR_VALUE_INVALID;
                             }
-                            if (values[0]==XL6_IR_VALUE_INVALID) return XL6_IR_VALUE_INVALID;
-                            values[0]=xl6IrLowerProtectOwnedBorrow(ctx,id,values[0]);
-                            if (values[0]==XL6_IR_VALUE_INVALID) return XL6_IR_VALUE_INVALID;
                         }
                     }
                     if (values[0] == XL6_IR_VALUE_INVALID ||

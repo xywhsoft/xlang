@@ -24544,7 +24544,8 @@ XL6_IrNodeId xl6IrLocalRegexPresenceInitializer(const XL6_IrModule* module, XL6_
 
 static bool xl6IrLocalRegexPresenceStorage(const XL6_IrModule* module, const XL6_IrStorage* storage)
 {
-    if (!storage || storage->kind != XL6_IR_STORAGE_LOCAL || storage->cellType) return false;
+    if (!storage || storage->cellType ||
+        (storage->kind != XL6_IR_STORAGE_LOCAL && !xl6IrLocalRegexGlobalStorage(module, storage))) return false;
     const XL6_IrType* physical = xl6IrTypeGet(&module->types, storage->type);
     if (!physical || physical->cAbi != XL6_IR_C_ABI_BOOL) return false;
     const XL6_IrNode* declaration = xl6IrNodeGet(module, storage->declaration);
@@ -32394,6 +32395,9 @@ static XL6_IrContinuationFrameTraceAbi xl6IrModuleStorageTraceFor(
     XL6_IrContinuationFrameTraceAbi trace;
     if (module->stage != XL6_IR_STAGE_LOWERED || storage->kind != XL6_IR_STORAGE_GLOBAL)
         return XL6_IR_FRAME_TRACE_INVALID;
+    /* Native regexes own only native matching data and references. Their
+     * storage participates in module finalization without graph edges. */
+    if (xl6IrLocalRegexIsStableGlobal(module, storage)) return XL6_IR_FRAME_TRACE_NONE;
     trace = xl6IrOwnedValueTraceAbi(module,storage->cellType != XL6_IR_TYPE_INVALID ? storage->cellType : storage->type);
     return trace != XL6_IR_FRAME_TRACE_INVALID ? trace : XL6_IR_FRAME_TRACE_OPAQUE;
 }

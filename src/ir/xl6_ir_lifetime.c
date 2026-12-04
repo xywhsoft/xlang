@@ -438,7 +438,12 @@ int xl6IrVerifyValueLifetimes(const XL6_IrModule* module, XL6_DiagList* diags)
             if (!xl6IrLifetimeSourceForValue(module, valueDefinition, &source, 0) ||
                 source.base < function->firstInstruction || source.base >= limit) goto flow_failed;
             storage = source.storage != 0 ? xl6IrStorageGet(module, source.storage) : NULL;
-            exposed = storage != NULL && (storage->kind == XL6_IR_STORAGE_GLOBAL ||
+            /* The private regex storage verifier proves that this slot
+             * is initialized once, carries no aliases and is only read here.
+             * Real writes and release still invalidate any active loan. */
+            const bool stableModuleRegex = function->kind == XL6_IR_FUNCTION_MODULE_INIT &&
+                xl6IrLocalRegexIsStableGlobal(module, storage);
+            exposed = storage != NULL && ((storage->kind == XL6_IR_STORAGE_GLOBAL && !stableModuleRegex) ||
                 storage->kind == XL6_IR_STORAGE_EXTERN_GLOBAL ||
                 module->instructions[source.base].kind == XL6_IR_INSTR_CELL_LOAD);
             memset(seen, 0, function->blockCount);
