@@ -79,6 +79,12 @@ Windows 发行目录还有七个形状陈列原版。 [Windows 形状陈列对�
 | `resource_provider.xl` | [从内存资源读回原始字节](46_read_bytes_from_a_resource_provider.xl) | 原版查询一个资源 URI，并将资源正文解码成文本。 |
 | `miniprogram_bridge.xl` | [转发帧请求](47_request_a_frame_from_a_host.xl)、[改变宿主画布的像素尺寸](48_resize_a_host_canvas.xl) | 原版还把资源读取和音频命令交给宿主回调。 |
 
+## 输入法文本客户端
+
+| 原版脚本 | 逐课入口 | 原版行为 |
+| --- | --- | --- |
+| `ime_text_client.xl` | [按字节读取选区](ime-text-input/02_read_utf8_selection_offsets_and_display_attributes.xl)、[向 Windows TSF 提供选区](ime-text-input/10_provide_a_selection_to_a_native_text_client.xl)、[为全文的一段提交带版本的窗口](ime-text-input/11_provide_a_document_window_with_a_revision.xl)、[Linux 能力探测](ime-text-input/14_handle_an_unavailable_native_text_client_on_linux.xl) | Windows 原版在自己的窗口为 TSF 注册所选文本。Linux 原版输出 Windows TSF 的运行条件。 |
+
 ## 粒子
 
 | 原版脚本 | 逐课入口 | 深入练习 |

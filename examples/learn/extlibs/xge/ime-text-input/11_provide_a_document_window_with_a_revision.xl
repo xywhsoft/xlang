@@ -1,0 +1,40 @@
+// 为较长文档提交带版本的文本窗口
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/ime-text-input/11_provide_a_document_window_with_a_revision.xl
+// 需要 Windows x64、XGE 3.0.0（ABI 2）和可用的 Windows TSF 桌面会话。
+// 预期逐行输出 6 6 12 15、7 6 12 15。
+// 练习 把第二次提供的正文改成一个汉字，检查新窗口的字节范围。
+
+import xge
+from "./tsf_frame.xl" import TsfFrame
+
+TsfFrame.run(func()
+    string left = "章节"
+    string right = "。"
+    auto window = ["草稿"]
+    auto revisions = [c_uint(6)]
+    c_uint sentRevision = 0
+    c_int offset = c_int(string.byteLen(left))
+    c_int windowEnd = 0
+    c_int documentSize = 0
+    xge.setImeTextClient(func(xge.ImeTextOutput output) as c_int
+        string part = window[0]
+        c_uint revision = revisions[0]
+        c_int size = c_int(string.byteLen(left + part + right))
+        c_int selection = c_int(string.byteLen(part))
+        // 选区相对 part，文档偏移相对全文。
+        output.set(part, 0, selection, documentOffset=offset, documentSize=size, revision=revision)
+        windowEnd = offset + selection
+        documentSize = size
+        sentRevision = revision
+        return xge.XGE_OK
+    end)
+    try
+        println(sentRevision, offset, windowEnd, documentSize)
+        window[0] = "新稿"
+        revisions[0] += c_uint(1)
+        assert xge.imeRefreshTextClient() == xge.XGE_OK
+        println(sentRevision, offset, windowEnd, documentSize)
+    finally
+        xge.setImeTextClient(null)
+    end
+end)

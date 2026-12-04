@@ -1,0 +1,22 @@
+// 按顺序读取组合开始、更新和结束
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/ime-text-input/01_read_composition_start_update_and_end_in_order.xl
+// 需要 XGE 3.0.0（ABI 2）。用程序提交输入事件。
+// 预期逐行输出 true、茶、true true。
+// 练习 把临时组合文本改成 米，检查中间事件的内容。
+
+import xge
+from "./ime_queue.xl" import ImeQueue
+
+ImeQueue.run(func()
+    ImeQueue.send(xge.XGE_EVENT_IME_START)
+    ImeQueue.send(xge.XGE_EVENT_IME_UPDATE, "茶")
+    ImeQueue.send(xge.XGE_EVENT_IME_END)
+    auto start, ignored = ImeQueue.take()
+    auto update, preview = ImeQueue.take()
+    auto finish, empty = ImeQueue.take()
+    assert update.iType == xge.XGE_EVENT_IME_UPDATE
+    println(start.iType == xge.XGE_EVENT_IME_START)
+    println(preview)
+    println(finish.iType == xge.XGE_EVENT_IME_END,
+            start.iSequence < update.iSequence and update.iSequence < finish.iSequence)
+end)

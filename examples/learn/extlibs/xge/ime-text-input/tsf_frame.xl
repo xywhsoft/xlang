@@ -1,0 +1,17 @@
+// 在本程序自己的 Windows 窗口内执行一次 TSF 练习。
+import xge
+
+export class TsfFrame
+    static func run(func() exercise)
+        xge.init(320, 180, "XGE TSF text client", 0, xge.XGE_RUN_GAME_LOOP)
+        try
+            xge.run(func() as c_int
+                exercise()
+                return c_int(1)
+            end)
+        finally
+            xge.setFrameCallback(null)
+            xge.unit()
+        end
+    end
+end

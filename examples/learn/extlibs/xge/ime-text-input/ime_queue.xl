@@ -1,0 +1,53 @@
+// 在手动模式中练习向当前 XGE 实例提交和读取事件。
+import xge
+
+export class ImeQueue
+    static func run(func() exercise)
+        xge.init(32, 32, "XGE text input", c_int(xge.XGE_INIT_OFFSCREEN), xge.XGE_RUN_MANUAL)
+        try
+            exercise()
+        finally
+            xge.unit()
+        end
+    end
+
+    static func send(c_int kind, string payload="")
+        xge.InputEventInfo event
+        event.iType = kind
+        xge.postInputEvent(event, payload)
+    end
+
+    static func take() as (xge.InputEventInfo, string)
+        auto text = Buffer()
+        auto status, info = xge.readInputEvent(text)
+        if status == xge.XGE_INPUT_READ_NEED_BUFFER then
+            assert text.resize(info.iTextSize)
+            auto ready, same = xge.readInputEvent(text)
+            assert ready == xge.XGE_INPUT_READ_READY and info.iSequence == same.iSequence
+            return same, encoding.decodeUtf8(text.toBytes())
+        end
+        assert status == xge.XGE_INPUT_READ_READY
+        return info, ""
+    end
+
+    static func textIndex(string text, int byteOffset) as int
+        assert byteOffset >= 0 and byteOffset <= string.byteLen(text)
+        c_size cursor = 0
+        int index = 0
+        while int(cursor) < byteOffset
+            auto codepoint, next = xge.readUtf8(text, cursor)
+            // 拒绝落在一个 UTF-8 字符内部的边界。
+            assert next > cursor and int(next) <= byteOffset
+            cursor = next
+            index += 1
+        end
+        return index
+    end
+
+    static func sliceBytes(string text, int firstByte, int endByte) as string
+        assert firstByte <= endByte
+        int first = ImeQueue.textIndex(text, firstByte)
+        int finish = ImeQueue.textIndex(text, endByte)
+        return string.slice(text, first, finish - first)
+    end
+end

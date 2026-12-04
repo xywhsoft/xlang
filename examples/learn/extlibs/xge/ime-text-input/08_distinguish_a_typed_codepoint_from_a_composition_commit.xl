@@ -1,0 +1,22 @@
+// 分别读取普通字符码点和输入法提交文本
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/ime-text-input/08_distinguish_a_typed_codepoint_from_a_composition_commit.xl
+// 需要 XGE 3.0.0（ABI 2）。用程序提交输入事件。
+// 预期逐行输出 65 0、3 茶。
+// 练习 把普通字符改为 B 的码点 66，检查后面的提交仍独立到达。
+
+import xge
+from "./ime_queue.xl" import ImeQueue
+
+ImeQueue.run(func()
+    xge.InputEventInfo key
+    key.iType = xge.XGE_EVENT_TEXT
+    key.iCodepoint = c_uint(65)
+    xge.postInputEvent(key)
+    ImeQueue.send(xge.XGE_EVENT_IME_COMMIT, "茶")
+    auto character, empty = ImeQueue.take()
+    assert character.iType == xge.XGE_EVENT_TEXT
+    println(character.iCodepoint, character.iTextSize)
+    auto commit, text = ImeQueue.take()
+    assert commit.iType == xge.XGE_EVENT_IME_COMMIT
+    println(commit.iTextSize, text)
+end)

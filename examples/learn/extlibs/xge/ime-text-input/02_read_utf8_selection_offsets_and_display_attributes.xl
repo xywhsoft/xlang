@@ -1,0 +1,25 @@
+// 读取 UTF-8 字节选区和组合显示属性
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/ime-text-input/02_read_utf8_selection_offsets_and_display_attributes.xl
+// 需要 XGE 3.0.0（ABI 2）。用程序提交输入事件。
+// 预期逐行输出 7 3 7、true 🍵。
+// 练习 把选中的内容改成 好，检查它与四字节字符的偏移差别。
+
+import xge
+from "./ime_queue.xl" import ImeQueue
+
+ImeQueue.run(func()
+    string prefix = "你"
+    string selected = "🍵"
+    string preview = prefix + selected
+    xge.InputEventInfo event
+    event.iType = xge.XGE_EVENT_IME_UPDATE
+    event.iSelectStart = c_int(string.byteLen(prefix))
+    event.iSelectEnd = c_int(string.byteLen(preview))
+    event.iCursor = event.iSelectEnd
+    event.iAttribute = xge.XGE_IME_ATTRIBUTE_TARGET_CONVERTED
+    xge.postInputEvent(event, preview)
+    auto ready, text = ImeQueue.take()
+    println(ready.iCursor, ready.iSelectStart, ready.iSelectEnd)
+    string marked = ImeQueue.sliceBytes(text, int(ready.iSelectStart), int(ready.iSelectEnd))
+    println(ready.iAttribute == xge.XGE_IME_ATTRIBUTE_TARGET_CONVERTED, marked)
+end)

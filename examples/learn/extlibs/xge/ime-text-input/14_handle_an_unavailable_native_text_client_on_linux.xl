@@ -1,0 +1,27 @@
+// 在 Linux 查询原生文本客户端能力并继续处理应用输入
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/ime-text-input/14_handle_an_unavailable_native_text_client_on_linux.xl
+// 需要 Linux x64 和 XGE 3.0.0（ABI 2）。
+// 预期逐行输出 true true、茶。
+// 练习 把应用提交的内容换成 米，比较结果与原生能力标志。
+
+import xge
+from "./ime_queue.xl" import ImeQueue
+
+ImeQueue.run(func()
+    int callbacks = 0
+    bool rejected = false
+    try
+        xge.setImeTextClient(func(xge.ImeTextOutput output) as c_int
+            callbacks += 1
+            output.set("", 0, 0)
+            return xge.XGE_OK
+        end)
+    catch Error failure
+        rejected = true
+    end
+    println(rejected and callbacks == 0, xge.imeRefreshTextClient() == xge.XGE_ERROR_UNSUPPORTED)
+    ImeQueue.send(xge.XGE_EVENT_IME_COMMIT, "茶")
+    auto event, text = ImeQueue.take()
+    assert event.iType == xge.XGE_EVENT_IME_COMMIT
+    println(text)
+end)

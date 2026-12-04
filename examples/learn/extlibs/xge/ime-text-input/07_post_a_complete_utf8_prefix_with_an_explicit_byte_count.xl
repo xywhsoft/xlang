@@ -1,0 +1,18 @@
+// 按字节提交一个完整的 UTF-8 前缀
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/ime-text-input/07_post_a_complete_utf8_prefix_with_an_explicit_byte_count.xl
+// 需要 XGE 3.0.0（ABI 2）。用程序提交输入事件。
+// 预期逐行输出 3 茶。
+// 练习 把有效字节数改成完整字符串的长度，观察四字节字符一同到达。
+
+import xge
+from "./ime_queue.xl" import ImeQueue
+
+ImeQueue.run(func()
+    string payload = "茶🍵"
+    int payloadLength = string.byteLen("茶")
+    xge.InputEventInfo event
+    event.iType = xge.XGE_EVENT_IME_COMMIT
+    xge.postInputEvent(event, payload, payloadLength)
+    auto commit, text = ImeQueue.take()
+    println(commit.iTextSize, text)
+end)

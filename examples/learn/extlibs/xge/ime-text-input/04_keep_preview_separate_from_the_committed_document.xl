@@ -1,0 +1,29 @@
+// 把临时组合与已提交正文分开保存
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/ime-text-input/04_keep_preview_separate_from_the_committed_document.xl
+// 需要 XGE 3.0.0（ABI 2）。用程序提交输入事件。
+// 预期逐行输出 A 预、A true。
+// 练习 打开提交分支，检查正文只在提交事件后更新。
+
+import xge
+from "./ime_queue.xl" import ImeQueue
+
+ImeQueue.run(func()
+    string document = "A"
+    string preview = ""
+    bool accept = false
+    ImeQueue.send(xge.XGE_EVENT_IME_UPDATE, "预")
+    if accept then ImeQueue.send(xge.XGE_EVENT_IME_COMMIT, "预") end
+    ImeQueue.send(xge.XGE_EVENT_IME_END)
+    while xge.inputEventPendingCount() > 0
+        auto event, text = ImeQueue.take()
+        if event.iType == xge.XGE_EVENT_IME_UPDATE then
+            preview = text
+            println(document, preview)
+        elseif event.iType == xge.XGE_EVENT_IME_COMMIT then
+            document = document + text
+        elseif event.iType == xge.XGE_EVENT_IME_END then
+            preview = ""
+        end
+    end
+    println(document, preview == "")
+end)

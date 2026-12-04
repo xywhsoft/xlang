@@ -1,0 +1,24 @@
+// 显示自绘候选列表前检查候选状态
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/ime-text-input/13_inspect_candidates_before_showing_a_custom_list.xl
+// 需要 Windows x64、XGE 3.0.0（ABI 2）和可用的 Windows TSF 桌面会话。
+// 预期逐行输出 true、0 false false。
+// 练习 把 Full 模式改成 Composition，检查模式标志和候选数。
+
+import xge
+from "./tsf_frame.xl" import TsfFrame
+
+TsfFrame.run(func()
+    c_int previous = xge.imeGetMode()
+    c_int mode = xge.XGE_IME_MODE_FULL
+    assert xge.imeSetMode(mode) == xge.XGE_OK
+    try
+        assert xge.imeSetCandidatePresenterReady(1) == xge.XGE_OK
+        auto state = xge.imeCandidateGetInfo()
+        println(xge.imeGetMode() == xge.XGE_IME_MODE_FULL)
+        println(state.iCount, state.bVisible != 0, state.bCanSelect != 0)
+        // 只有可见且可选的候选列表才进入自绘选择逻辑。
+    finally
+        assert xge.imeSetCandidatePresenterReady(0) == xge.XGE_OK
+        assert xge.imeSetMode(previous) == xge.XGE_OK
+    end
+end)

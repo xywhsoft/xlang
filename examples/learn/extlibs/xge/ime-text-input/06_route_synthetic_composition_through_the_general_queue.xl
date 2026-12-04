@@ -1,0 +1,17 @@
+// 从通用队列识别应用提交的合成事件
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/ime-text-input/06_route_synthetic_composition_through_the_general_queue.xl
+// 需要 XGE 3.0.0（ABI 2）。用程序提交输入事件。
+// 预期逐行输出 true 1、true 模拟。
+// 练习 把合成文本改成 探测，观察来源标记和兼容队列。
+
+import xge
+from "./ime_queue.xl" import ImeQueue
+
+ImeQueue.run(func()
+    ImeQueue.send(xge.XGE_EVENT_IME_UPDATE, "模拟")
+    auto compatibility, notice = xge.readImeEvent(Buffer())
+    // 兼容队列只读取原生输入法事件。应用注入的事件在通用队列。
+    println(compatibility == xge.XGE_INPUT_READ_EMPTY, xge.inputEventPendingCount())
+    auto event, text = ImeQueue.take()
+    println((event.iFlags & c_uint(xge.XGE_INPUT_EVENT_FLAG_SYNTHETIC)) != 0, text)
+end)

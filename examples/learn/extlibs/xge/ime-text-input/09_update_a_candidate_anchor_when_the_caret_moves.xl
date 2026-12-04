@@ -1,0 +1,24 @@
+// 光标移动后更新候选窗口锚点
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/ime-text-input/09_update_a_candidate_anchor_when_the_caret_moves.xl
+// 需要 Windows x64、XGE 3.0.0（ABI 2）和可用的 Windows TSF 桌面会话。
+// 预期逐行输出 28 24、62 24。
+// 练习 把第二次光标位置改成 74，检查候选锚点的读回坐标。
+
+import xge
+from "./tsf_frame.xl" import TsfFrame
+
+TsfFrame.run(func()
+    xge.Rect caret
+    caret.fX = c_float(28)
+    caret.fY = c_float(24)
+    caret.fW = c_float(2)
+    caret.fH = c_float(18)
+    // 传入本窗口帧缓冲区中的光标矩形。
+    assert xge.imeSetCandidateRect(caret) == xge.XGE_OK
+    auto first = xge.imeGetCandidateRect()
+    println(int(first.fX), int(first.fY))
+    caret.fX = c_float(62)
+    assert xge.imeSetCandidateRect(caret) == xge.XGE_OK
+    auto after = xge.imeGetCandidateRect()
+    println(int(after.fX), int(after.fY))
+end)

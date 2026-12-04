@@ -1,0 +1,30 @@
+// 向原生文本客户端提供选区并刷新
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/ime-text-input/10_provide_a_selection_to_a_native_text_client.xl
+// 需要 Windows x64、XGE 3.0.0（ABI 2）和可用的 Windows TSF 桌面会话。
+// 预期逐行输出 3 9、true true。
+// 练习 把选区改成一个四字节字符，观察终点随字节长度改变。
+
+import xge
+from "./tsf_frame.xl" import TsfFrame
+
+TsfFrame.run(func()
+    string prefix = "abc"
+    string selected = "你好"
+    string text = prefix + selected + "!"
+    c_int first = c_int(string.byteLen(prefix))
+    c_int last = first + c_int(string.byteLen(selected))
+    int requests = 0
+    xge.setImeTextClient(func(xge.ImeTextOutput output) as c_int
+        output.set(text, first, last)
+        requests += 1
+        return xge.XGE_OK
+    end)
+    try
+        int afterRegistration = requests
+        println(first, last)
+        assert xge.imeRefreshTextClient() == xge.XGE_OK
+        println(afterRegistration > 0, requests > afterRegistration)
+    finally
+        xge.setImeTextClient(null)
+    end
+end)

@@ -1,0 +1,25 @@
+// 扩大缓冲区后保留组合事件的队列次序
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/ime-text-input/05_retry_the_same_composition_before_the_next_key_event.xl
+// 需要 XGE 3.0.0（ABI 2）。用程序提交输入事件。
+// 预期逐行输出 true 2、输入 true、true true。
+// 练习 把临时文本改成 茶，核对事件序列及后续按键。
+
+import xge
+from "./ime_queue.xl" import ImeQueue
+
+ImeQueue.run(func()
+    ImeQueue.send(xge.XGE_EVENT_IME_UPDATE, "输入")
+    xge.InputEventInfo key
+    key.iType = xge.XGE_EVENT_KEY_UP
+    key.iKey = 65
+    xge.postInputEvent(key)
+    auto text = Buffer()
+    auto small, pending = xge.readInputEvent(text)
+    println(small == xge.XGE_INPUT_READ_NEED_BUFFER, xge.inputEventPendingCount())
+    assert text.resize(pending.iTextSize)
+    auto ready, first = xge.readInputEvent(text)
+    assert ready == xge.XGE_INPUT_READ_READY
+    println(encoding.decodeUtf8(text.toBytes()), first.iSequence == pending.iSequence)
+    auto second, ignored = ImeQueue.take()
+    println(second.iType == xge.XGE_EVENT_KEY_UP, second.iSequence > first.iSequence)
+end)

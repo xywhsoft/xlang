@@ -1,0 +1,27 @@
+// 用提交文本替换文档中的字节区间
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/ime-text-input/03_apply_a_commit_to_a_document_byte_range.xl
+// 需要 XGE 3.0.0（ABI 2）。用程序提交输入事件。
+// 预期逐行输出 旧、预新完。
+// 练习 把提交内容改成两个汉字，核对后缀仍保留。
+
+import xge
+from "./ime_queue.xl" import ImeQueue
+
+ImeQueue.run(func()
+    string document = "预旧完"
+    xge.InputEventInfo event
+    event.iType = xge.XGE_EVENT_IME_COMMIT
+    event.bReplacementRange = 1
+    event.iReplacementStart = c_int(string.byteLen("预"))
+    event.iReplacementEnd = c_int(string.byteLen("预旧"))
+    xge.postInputEvent(event, "新")
+    auto commit, insertion = ImeQueue.take()
+    assert commit.iType == xge.XGE_EVENT_IME_COMMIT and commit.bReplacementRange != 0
+    int left = int(commit.iReplacementStart)
+    int right = int(commit.iReplacementEnd)
+    println(ImeQueue.sliceBytes(document, left, right))
+    string before = ImeQueue.sliceBytes(document, 0, left)
+    string after = ImeQueue.sliceBytes(document, right, string.byteLen(document))
+    document = before + insertion + after
+    println(document)
+end)

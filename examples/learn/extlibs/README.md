@@ -513,6 +513,8 @@ stb_truetype 课使用包内的 `test/assets/DejaVuSans-test.ttf` 子集和同�
 
 [XGE 路径、渐变与图层合成](xge/shape-compositing/README.md)从类型化轮廓和填充规则练到色标、路径裁剪、混合、场景效果和圆形遮罩。
 
+[XGE 输入法事件与文本客户端](xge/ime-text-input/README.md)从组合与提交事件练到 UTF-8 选区、候选窗口定位和 Windows TSF 的自定义文本快照。
+
 #### 路径、坐标和边界
 
 - [创建二维路径并释放形状](xge/01_create_shape.xl)

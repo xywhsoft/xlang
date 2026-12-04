@@ -1,0 +1,31 @@
+// 切换两个原生文本提供者并解除注册
+// 从发行根目录运行 xl run examples/learn/extlibs/xge/ime-text-input/12_switch_between_two_native_text_providers.xl
+// 需要 Windows x64、XGE 3.0.0（ABI 2）和可用的 Windows TSF 桌面会话。
+// 预期逐行输出 left、right、true。
+// 练习 让第二个提供者提交 review，观察刷新后的来源。
+
+import xge
+from "./tsf_frame.xl" import TsfFrame
+
+TsfFrame.run(func()
+    string text = ""
+    try
+        xge.setImeTextClient(func(xge.ImeTextOutput output) as c_int
+            text = "left"
+            output.set(text, 0, 0)
+            return xge.XGE_OK
+        end)
+        assert xge.imeRefreshTextClient() == xge.XGE_OK
+        println(text)
+        xge.setImeTextClient(func(xge.ImeTextOutput output) as c_int
+            text = "right"
+            output.set(text, 0, 0)
+            return xge.XGE_OK
+        end)
+        assert xge.imeRefreshTextClient() == xge.XGE_OK
+        println(text)
+    finally
+        xge.setImeTextClient(null)
+    end
+    println(xge.imeRefreshTextClient() == xge.XGE_ERROR_NOT_INITIALIZED)
+end)
