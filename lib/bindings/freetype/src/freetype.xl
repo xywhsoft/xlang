@@ -40,6 +40,32 @@ export class Face
     private point handle
     private point paletteColors
     private c_ushort paletteEntries
+    private bool sharedLibrary
+
+    private create()
+    end
+
+    static func fromLibrary(_GlyphOwner library, string path, c_long index) as (c_int,Face?)
+        if path == "" or string.indexOf(path, "\0") >= 0 or index < 0 or index > 2147483647 then
+            throw ValueError "Invalid font path or face index"
+        end
+        auto face = Face()
+        auto status, handle = _libraryOpen(library, path, index)
+        face.handle = handle
+        face.sharedLibrary = true
+        if status != 0 then return status, null end
+        return status, face
+    end
+
+    static func fromLibrary(_GlyphOwner library, bytes data, c_long index) as (c_int,Face?)
+        if index < 0 or index > 2147483647 then throw ValueError "Invalid FreeType face index" end
+        auto face = Face()
+        auto status, handle = _libraryOpenMemory(library, data, index)
+        face.handle = handle
+        face.sharedLibrary = true
+        if status != 0 then return status, null end
+        return status, face
+    end
 
     create(string path, int index=0)
         if path == "" or string.indexOf(path, "\0") >= 0 or index < 0 or index > 2147483647 then
@@ -68,6 +94,7 @@ export class Face
     end
 
     func close()
+        self.checkSvgCallback()
         point old = self.handle
         self.handle = null
         self.paletteColors = null
@@ -81,7 +108,14 @@ export class Face
 
     private func checked() as point
         if self.handle == null then throw RuntimeError "FreeType face is closed" end
+        self.checkSvgCallback()
         return self.handle
+    end
+
+    private func checkSvgCallback()
+        if self.sharedLibrary and _svgOwnerBusy(self.handle) != 0 then
+            throw RuntimeError "FreeType SVG callback is active"
+        end
     end
 
     func family() as string
@@ -352,11 +386,15 @@ export class Face
     end
 
     func loadChar(c_ulong code, c_int flags=FT_LOAD_DEFAULT) as c_int
-        return _loadChar(_nativeFace(self.checked()), code, flags)
+        point face = self.checked()
+        if self.sharedLibrary then return _loadSvgChar(face, code, flags) end
+        return _loadChar(_nativeFace(face), code, flags)
     end
 
     func loadGlyph(c_uint index, c_int flags=FT_LOAD_DEFAULT) as c_int
-        return _loadGlyph(_nativeFace(self.checked()), index, flags)
+        point face = self.checked()
+        if self.sharedLibrary then return _loadSvgGlyph(face, index, flags) end
+        return _loadGlyph(_nativeFace(face), index, flags)
     end
 
     func glyphMetrics() as GlyphMetrics
@@ -380,7 +418,9 @@ export class Face
     end
 
     func renderGlyph(c_uint mode=FT_RENDER_MODE_NORMAL) as c_int
-        return _slotRender(_slot(_nativeFace(self.checked())), mode)
+        point face = self.checked()
+        if self.sharedLibrary then return _renderSvgSlot(face, mode) end
+        return _slotRender(_slot(_nativeFace(face)), mode)
     end
 
     func glyphBitmap() as GlyphBitmap?

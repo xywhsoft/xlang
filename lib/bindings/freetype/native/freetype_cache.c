@@ -1,4 +1,5 @@
 #include "freetype_cache_owner.h"
+#include "freetype_svg_hooks.h"
 
 #include <limits.h>
 #include <stdlib.h>
@@ -26,6 +27,7 @@ struct xl_ft_cache_manager {
     xl_ft_cache_callback_owner owner;
     size_t references;
     bool active;
+    bool shared_library;
     FaceVersion *pending;
 };
 
@@ -76,7 +78,8 @@ API FT_Error xl_ft_cache_open_memory(xl_ft_cache_request *request, const uint8_t
 static FT_Error require_idle(const xl_ft_cache_manager *manager)
 {
     if (!manager || !manager->native) return FT_Err_Invalid_Cache_Handle;
-    if (manager->active) return FT_Err_Invalid_Argument;
+    if (manager->active || (manager->shared_library && xl_ft_svg_owner_busy(manager->library_owner)))
+        return FT_Err_Invalid_Argument;
     return FT_Err_Ok;
 }
 
@@ -144,9 +147,9 @@ static FT_Error request_face(FTC_FaceID id, FT_Library library, FT_Pointer user,
     return FT_Err_Ok;
 }
 
-API FT_Error xl_ft_cache_new(FT_UInt faces, FT_UInt sizes, FT_ULong bytes,
-                             xl_ft_cache_requester requester, void *user,
-                             const xl_ft_cache_callback_owner *owner, xl_ft_cache_manager **out)
+static FT_Error new_cache(void *shared, FT_UInt faces, FT_UInt sizes, FT_ULong bytes,
+                           xl_ft_cache_requester requester, void *user,
+                           const xl_ft_cache_callback_owner *owner, xl_ft_cache_manager **out)
 {
     *out = NULL;
     if (!requester || !user || !owner || !owner->Hold || !owner->Drop)
@@ -154,7 +157,13 @@ API FT_Error xl_ft_cache_new(FT_UInt faces, FT_UInt sizes, FT_ULong bytes,
     xl_ft_cache_manager *manager = calloc(1, sizeof(*manager));
     if (!manager) return FT_Err_Out_Of_Memory;
     FT_Library library;
-    FT_Error status = xl_ft_new_library_owner(&manager->library_owner, &library);
+    FT_Error status;
+    if (shared) {
+        status = xl_ft_share_library_owner(shared, &library);
+        if (!status) manager->library_owner = shared;
+    } else {
+        status = xl_ft_new_library_owner(&manager->library_owner, &library);
+    }
     if (!status)
         status = FTC_Manager_New(library, faces, sizes, bytes, request_face, manager, &manager->native);
     if (!status && !owner->Hold(user)) status = FT_Err_Out_Of_Memory;
@@ -165,11 +174,30 @@ API FT_Error xl_ft_cache_new(FT_UInt faces, FT_UInt sizes, FT_ULong bytes,
         return status;
     }
     manager->references = 1;
+    manager->shared_library = shared != NULL;
     manager->requester = requester;
     manager->user = user;
     manager->owner = *owner;
     *out = manager;
     return FT_Err_Ok;
+}
+
+API FT_Error xl_ft_cache_new(FT_UInt faces, FT_UInt sizes, FT_ULong bytes,
+                             xl_ft_cache_requester requester, void *user,
+                             const xl_ft_cache_callback_owner *owner, xl_ft_cache_manager **out)
+{
+    return new_cache(NULL, faces, sizes, bytes, requester, user, owner, out);
+}
+
+API FT_Error xl_ft_cache_new_on(void *library, FT_UInt faces, FT_UInt sizes, FT_ULong bytes,
+                                xl_ft_cache_requester requester, void *user,
+                                const xl_ft_cache_callback_owner *owner, xl_ft_cache_manager **out)
+{
+    if (!library) {
+        *out = NULL;
+        return FT_Err_Invalid_Library_Handle;
+    }
+    return new_cache(library, faces, sizes, bytes, requester, user, owner, out);
 }
 
 API FT_Error xl_ft_cache_done(xl_ft_cache_manager *manager)
@@ -294,7 +322,7 @@ API FT_UInt xl_ft_cache_char(xl_ft_cache_id *id, FTC_CMapCache cache, FT_Int cma
     return glyph;
 }
 
-static FT_Error begin_node(xl_ft_cache_id *id, xl_ft_cache_node **node)
+static FT_Error begin_node(xl_ft_cache_id *id, xl_ft_cache_node **node, SvgFrame *frame)
 {
     FaceVersion *version;
     FT_Error status = begin_lookup(id, &version);
@@ -313,12 +341,27 @@ static FT_Error begin_node(xl_ft_cache_id *id, xl_ft_cache_node **node)
     }
     (*node)->manager = manager;
     (*node)->face = version;
+    *frame = (SvgFrame){0};
+    if (manager->shared_library) {
+        status = xl_ft_svg_enter(manager->library_owner, frame);
+        if (status) {
+            free(*node);
+            end_lookup(manager);
+            return status;
+        }
+    }
     return FT_Err_Ok;
 }
 
-static FT_Error end_node(xl_ft_cache_node *node, FT_Error status, xl_ft_cache_node **out)
+static FT_Error end_node(xl_ft_cache_id *id, xl_ft_cache_node *node, SvgFrame *frame,
+                          FT_Error status, xl_ft_cache_node **out)
 {
     xl_ft_cache_manager *manager = node->manager;
+    if (manager->shared_library) status = xl_ft_svg_leave(frame, status);
+    if (frame->failure && !node->face->retired) {
+        id->current = NULL;
+        retire_face(manager, node->face);
+    }
     if (!status && node->face->retired) status = FT_Err_Invalid_Argument;
     if (status) {
         if (node->native) FTC_Node_Unref(node->native, manager->native);
@@ -338,11 +381,12 @@ API FT_Error xl_ft_cache_image(xl_ft_cache_id *id, FTC_ImageCache cache, FT_UInt
     *out = NULL;
     if (!cache) return FT_Err_Invalid_Cache_Handle;
     xl_ft_cache_node *node;
-    FT_Error status = begin_node(id, &node);
+    SvgFrame frame;
+    FT_Error status = begin_node(id, &node, &frame);
     if (status) return status;
     FTC_ImageTypeRec type = {node->face, width, height, flags};
     status = FTC_ImageCache_Lookup(cache, &type, glyph, &node->glyph, &node->native);
-    return end_node(node, status, out);
+    return end_node(id, node, &frame, status, out);
 }
 
 API FT_Error xl_ft_cache_image_scaler(xl_ft_cache_id *id, FTC_ImageCache cache, FT_UInt width,
@@ -352,11 +396,12 @@ API FT_Error xl_ft_cache_image_scaler(xl_ft_cache_id *id, FTC_ImageCache cache, 
     *out = NULL;
     if (!cache) return FT_Err_Invalid_Cache_Handle;
     xl_ft_cache_node *node;
-    FT_Error status = begin_node(id, &node);
+    SvgFrame frame;
+    FT_Error status = begin_node(id, &node, &frame);
     if (status) return status;
     FTC_ScalerRec scaler = {node->face, width, height, pixel, x_res, y_res};
     status = FTC_ImageCache_LookupScaler(cache, &scaler, flags, glyph, &node->glyph, &node->native);
-    return end_node(node, status, out);
+    return end_node(id, node, &frame, status, out);
 }
 
 API FT_Error xl_ft_cache_bitmap(xl_ft_cache_id *id, FTC_SBitCache cache, FT_UInt width,
@@ -365,11 +410,12 @@ API FT_Error xl_ft_cache_bitmap(xl_ft_cache_id *id, FTC_SBitCache cache, FT_UInt
     *out = NULL;
     if (!cache) return FT_Err_Invalid_Cache_Handle;
     xl_ft_cache_node *node;
-    FT_Error status = begin_node(id, &node);
+    SvgFrame frame;
+    FT_Error status = begin_node(id, &node, &frame);
     if (status) return status;
     FTC_ImageTypeRec type = {node->face, width, height, flags};
     status = FTC_SBitCache_Lookup(cache, &type, glyph, &node->bitmap, &node->native);
-    return end_node(node, status, out);
+    return end_node(id, node, &frame, status, out);
 }
 
 API FT_Error xl_ft_cache_bitmap_scaler(xl_ft_cache_id *id, FTC_SBitCache cache, FT_UInt width,
@@ -379,11 +425,12 @@ API FT_Error xl_ft_cache_bitmap_scaler(xl_ft_cache_id *id, FTC_SBitCache cache, 
     *out = NULL;
     if (!cache) return FT_Err_Invalid_Cache_Handle;
     xl_ft_cache_node *node;
-    FT_Error status = begin_node(id, &node);
+    SvgFrame frame;
+    FT_Error status = begin_node(id, &node, &frame);
     if (status) return status;
     FTC_ScalerRec scaler = {node->face, width, height, pixel, x_res, y_res};
     status = FTC_SBitCache_LookupScaler(cache, &scaler, flags, glyph, &node->bitmap, &node->native);
-    return end_node(node, status, out);
+    return end_node(id, node, &frame, status, out);
 }
 
 API void xl_ft_cache_node_done(xl_ft_cache_node *node)

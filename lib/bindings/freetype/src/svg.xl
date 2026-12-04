@@ -25,6 +25,52 @@ extern "xl_ft_svg_glyph_document" @header("freetype_svg_abi.h") @no_raise @c_out
 extern "FT_Get_Transform" @header("freetype_svg_abi.h") @no_raise @c_outputs(1,2) func _faceTransform(_NativeFace face) as (GlyphMatrix,GlyphVector)
 extern "xl_ft_face_set_transform" @header("freetype_svg_abi.h") @no_raise func _setFaceTransform(_NativeFace face, GlyphMatrix matrix, GlyphVector delta)
 
+export extern "FT_Glyph_Metrics" struct SvgGlyphMetrics @header("freetype_svg_abi.h")
+    c_long width
+    c_long height
+    c_long horiBearingX
+    c_long horiBearingY
+    c_long horiAdvance
+    c_long vertBearingX
+    c_long vertBearingY
+    c_long vertAdvance
+end
+
+export extern "xl_ft_svg_bitmap_info" struct SvgBitmapInfo @header("freetype_svg_abi.h")
+    c_uint width
+    c_uint rows
+    c_int pitch
+    c_int left
+    c_int top
+    c_uchar mode
+    c_ushort grays
+end
+
+export extern "xl_ft_svg_slot*" class SvgSlot @header("freetype_svg_abi.h") @lifetime("callback")
+    native point handle
+    extern "xl_ft_svg_callback_metrics" @no_raise @c_output(1) func metrics() as SvgGlyphMetrics
+    extern "xl_ft_svg_callback_set_metrics" @no_raise @c_ref(0) func setMetrics(SvgGlyphMetrics metrics) as c_int
+    extern "xl_ft_svg_callback_bitmap" @no_raise @c_output(1) func bitmap() as SvgBitmapInfo
+    extern "xl_ft_svg_callback_preset" @no_raise func presetBitmap(c_uint width, c_uint rows, c_int pitch,
+        c_uchar mode, c_int left, c_int top) as c_int
+    extern "xl_ft_svg_callback_pixels" @no_raise @c_span(0,"const uint8_t*","size_t") func writePixels(bytes pixels, c_size offset=0) as c_int
+    extern "xl_ft_svg_callback_finish" @no_raise func finish(c_ushort grays) as c_int
+end
+
+export typedef SvgInitHook = func() as c_int
+export typedef SvgDoneHook = func()
+export typedef SvgPresetHook = func(SvgSlot,c_uchar) as c_int
+export typedef SvgRenderHook = func(SvgSlot) as c_int
+
+extern "xl_ft_svg_set_hooks" @header("freetype_svg_abi.h") @no_raise @c_owned_callback(1,-1,"xl_ft_svg_callback_owner",6) @c_owned_callback(2,-1,"xl_ft_svg_callback_owner",0) @c_owned_callback(3,-1,"xl_ft_svg_callback_owner",6) @c_owned_callback(4,-1,"xl_ft_svg_callback_owner",6) func _setSvgHooks(point library, SvgInitHook initialize, SvgDoneHook done, SvgPresetHook preset, SvgRenderHook render) as c_int
+extern "xl_ft_svg_clear_hooks" @header("freetype_svg_abi.h") @no_raise func _clearSvgHooks(point library) as c_int
+extern "xl_ft_svg_owner_busy" @header("freetype_svg_abi.h") @no_raise func _svgOwnerBusy(point handle) as c_uchar
+extern "xl_ft_svg_glyph_busy" @header("freetype_svg_abi.h") @no_raise func _svgGlyphBusy(point handle) as c_uchar
+extern "xl_ft_svg_load_char" @header("freetype_svg_abi.h") @no_raise func _loadSvgChar(point face, c_ulong code, c_int flags) as c_int
+extern "xl_ft_svg_load_glyph" @header("freetype_svg_abi.h") @no_raise func _loadSvgGlyph(point face, c_uint index, c_int flags) as c_int
+extern "xl_ft_svg_render_slot" @header("freetype_svg_abi.h") @no_raise func _renderSvgSlot(point face, c_uint mode) as c_int
+extern "xl_ft_svg_callback_document" @header("freetype_svg_abi.h") @no_raise @c_outputs(-1,1,2,3) func _callbackSvgDocument(SvgSlot slot) as (c_int,SvgDocumentInfo,point,c_size)
+
 export class SvgDocument
     SvgDocumentInfo info
     bytes data
@@ -44,6 +90,15 @@ export class SvgDocument
     static func fromGlyph(_NativeGlyph glyph) as (c_int,SvgDocument?)
         auto document = SvgDocument()
         auto status, info, data, length = _glyphSvg(glyph)
+        if status != 0 then return status, null end
+        document.data = _takeSfntBytes(data, length)
+        document.info = info
+        return status, document
+    end
+
+    static func fromCallback(SvgSlot slot) as (c_int,SvgDocument?)
+        auto document = SvgDocument()
+        auto status, info, data, length = _callbackSvgDocument(slot)
         if status != 0 then return status, null end
         document.data = _takeSfntBytes(data, length)
         document.info = info

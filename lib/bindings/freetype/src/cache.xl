@@ -43,6 +43,7 @@ export extern "xl_ft_cached_bitmap_info" struct CachedBitmapInfo @header("freety
 end
 
 extern "xl_ft_cache_new" @header("freetype_cache_abi.h") @no_raise @c_owned_callback(3,-1,"xl_ft_cache_callback_owner",6) @c_outputs(-1,6) func _newCache(c_uint maxFaces, c_uint maxSizes, c_ulong maxBytes, CacheRequester requester) as (c_int,_NativeCache?)
+extern "xl_ft_cache_new_on" @header("freetype_cache_abi.h") @no_raise @c_owned_callback(4,-1,"xl_ft_cache_callback_owner",6) @c_outputs(-1,7) func _newCacheOn(_GlyphOwner library, c_uint maxFaces, c_uint maxSizes, c_ulong maxBytes, CacheRequester requester) as (c_int,_NativeCache?)
 extern "xl_ft_cache_done" @header("freetype_cache_abi.h") @no_raise func _doneCache(_NativeCache? manager) as c_int
 extern "xl_ft_cache_reset" @header("freetype_cache_abi.h") @no_raise func _resetCache(_NativeCache manager) as c_int
 extern "xl_ft_cache_id_new" @header("freetype_cache_abi.h") @no_raise @c_outputs(-1,2) func _newCacheId(_NativeCache manager, c_size key) as (c_int,_NativeCacheFaceId?)
@@ -79,6 +80,14 @@ export class CacheManager
     static func open(CacheRequester requester, c_uint maxFaces=0, c_uint maxSizes=0, c_ulong maxBytes=0) as (c_int,CacheManager?)
         auto manager = CacheManager()
         auto status, handle = _newCache(maxFaces, maxSizes, maxBytes, requester)
+        manager.handle = handle
+        if status != 0 then return status, null end
+        return status, manager
+    end
+
+    static func fromLibrary(_GlyphOwner library, CacheRequester requester, c_uint maxFaces, c_uint maxSizes, c_ulong maxBytes) as (c_int,CacheManager?)
+        auto manager = CacheManager()
+        auto status, handle = _newCacheOn(library, maxFaces, maxSizes, maxBytes, requester)
         manager.handle = handle
         if status != 0 then return status, null end
         return status, manager

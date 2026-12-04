@@ -1,0 +1,141 @@
+import freetype
+
+class HookErrors
+    bool preset
+    bool render
+end
+
+func main(...)
+    auto path = env.get("XLANG_SVG_HOOKS_FIXTURE") ?? ""
+    auto font = file.readBytes(path)
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "Cannot open shared FreeType library" end
+    auto major, minor, patch = library.version()
+    assert(major == 2 and minor >= 14 and patch >= 0)
+    auto badStatus, bad = library.openFace(string.bytes("invalid font"))
+    assert(badStatus != 0 and bad == null)
+    auto firstStatus, first = library.openFace(path)
+    auto secondStatus, second = library.openFace(font)
+    if firstStatus != 0 or first == null or secondStatus != 0 or second == null then
+        throw RuntimeError "Cannot open shared faces"
+    end
+    assert(first.setPixelSizes(18,18) == 0 and second.setPixelSizes(24,24) == 0)
+
+    c_int loadFlags = freetype.FT_LOAD_COLOR | freetype.FT_LOAD_SVG_ONLY
+    int attempts = 0
+    int cleanups = 0
+    int loads = 0
+    int presets = 0
+    int renders = 0
+    auto errors = HookErrors()
+    freetype.SvgSlot? escaped = null
+
+    freetype.SvgInitHook initialize = func() as c_int
+        attempts += 1
+        if attempts == 1 then return c_int(3) end
+        return c_int(0)
+    end
+    freetype.SvgDoneHook done = func()
+        cleanups += 1
+    end
+    freetype.SvgPresetHook preset = func(freetype.SvgSlot slot, c_uchar cache) as c_int
+        auto docStatus, doc = freetype.SvgDocument.fromCallback(slot)
+        if docStatus != 0 or doc == null then throw RuntimeError "Missing SVG callback document" end
+        assert(doc.data.length > 100 and doc.data[0] == 60 and doc.info.glyph_index > 0)
+        assert(doc.info.metrics.y_ppem == 18 or doc.info.metrics.y_ppem == 24)
+        if cache == 0 then loads += 1 else presets += 1 end
+        escaped = slot
+        if errors.preset then return c_int(6) end
+        auto metrics = slot.metrics()
+        metrics.width = c_long(128)
+        assert(slot.setMetrics(metrics) == 0)
+        assert(slot.writePixels(string.bytes("x")) == 6)
+        assert(slot.presetBitmap(2,1,1,c_uchar(freetype.FT_PIXEL_MODE_BGRA),-1,2) == 6)
+        return slot.presetBitmap(2,1,8,c_uchar(freetype.FT_PIXEL_MODE_BGRA),-1,2)
+    end
+    freetype.SvgRenderHook render = func(freetype.SvgSlot slot) as c_int
+        if errors.render then throw RuntimeError "SVG render callback failed" end
+        renders += 1
+        bool busy = false
+        try
+            first.close()
+        catch RuntimeError error
+            busy = true
+        end
+        assert(busy)
+        auto bitmap = slot.bitmap()
+        assert(bitmap.width == 2 and bitmap.rows == 1 and bitmap.pitch == 8 and bitmap.left == -1 and bitmap.top == 2)
+        assert(slot.writePixels(string.bytes("x"),c_size(8)) == 6)
+        assert(slot.writePixels(string.bytes("12345678")) == 0)
+        return slot.finish(256)
+    end
+
+    assert(library.setSvgHooks(initialize,done,preset,render) == 0)
+    assert(first.loadChar(65,loadFlags) == 3 and attempts == 1 and loads == 0)
+    assert(first.loadChar(65,loadFlags) == 0 and attempts == 2 and loads == 1)
+    auto slot = escaped
+    if slot == null then throw RuntimeError "Expected a scoped SVG slot" end
+    bool expired = false
+    try
+        slot.bitmap()
+    catch RuntimeError error
+        expired = true
+    end
+    assert(expired)
+    errors.preset = true
+    assert(first.renderGlyph() == 6 and renders == 0)
+    errors.preset = false
+    assert(first.loadChar(65,loadFlags) == 0)
+    errors.render = true
+    bool renderError = false
+    try
+        first.renderGlyph()
+    catch RuntimeError error
+        renderError = true
+    end
+    assert(renderError)
+    errors.render = false
+    assert(first.loadChar(65,loadFlags | freetype.FT_LOAD_RENDER) == 0 and renders == 1)
+    auto firstBitmap = first.glyphBitmap()
+    if firstBitmap == null then throw RuntimeError "Missing rendered SVG bitmap" end
+    assert(firstBitmap.pixels == string.bytes("12345678") and firstBitmap.numGrays == 256)
+
+    assert(second.loadChar(65,loadFlags) == 0 and attempts == 2 and presets >= 2)
+    auto glyphStatus, glyph = second.getGlyph()
+    if glyphStatus != 0 or glyph == null then throw RuntimeError "Cannot detach SVG glyph" end
+    auto cacheStatus, cache = library.openCache(func(c_size key, freetype.CacheRequest request) as c_int
+        return request.openMemory(font)
+    end)
+    if cacheStatus != 0 or cache == null then throw RuntimeError "Cannot open shared SVG cache" end
+    auto idStatus, id = cache.createFaceId(c_size(1))
+    auto imagesStatus, images = cache.createImageCache()
+    if idStatus != 0 or id == null or imagesStatus != 0 or images == null then throw RuntimeError "Cannot initialize SVG cache" end
+    auto index = c_uint(second.glyphIndex(65))
+    auto cacheImage = freetype.CacheImageType(id,18,18,loadFlags | freetype.FT_LOAD_RENDER)
+    errors.preset = true
+    auto failStatus, missing = images.lookup(cacheImage,index)
+    assert(failStatus == 6 and missing == null)
+    errors.preset = false
+    auto imageStatus, image = images.lookup(cacheImage,index)
+    if imageStatus != 0 or image == null then throw RuntimeError "SVG image cache retry failed" end
+    assert(image.format() == freetype.FT_GLYPH_FORMAT_BITMAP)
+
+    assert(library.clearSvgHooks() == 0 and cleanups == 1)
+    assert(second.loadChar(65,loadFlags) != 0)
+    assert(library.setSvgHooks(initialize,done,preset,render) == 0)
+    assert(second.loadChar(65,loadFlags) == 0 and attempts == 3)
+    library.close()
+    second.close()
+    auto bitmapStatus, copied = glyph.toBitmap()
+    if bitmapStatus != 0 or copied == null then throw RuntimeError "Detached SVG rendering failed" end
+    auto pixels = copied.bitmap()
+    if pixels == null then throw RuntimeError "Detached bitmap unavailable" end
+    assert(pixels.pixels == string.bytes("12345678") and cleanups == 1)
+    first.close()
+    glyph.close()
+    copied.close()
+    image.close()
+    id.close()
+    assert(cache.close() == 0 and cleanups == 2)
+    println("FreeType SVG hooks and library ok")
+end

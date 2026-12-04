@@ -126,6 +126,9 @@ def main():
         if 'test/svg.xl' in metadata['coverage']['tests']:
             cases.update({'examples/svg.xl': 'FreeType SVG document example ok',
                           'test/svg.xl': 'FreeType SVG document API ok'})
+        if 'test/svg_hooks.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/svg_hooks.xl': 'FreeType SVG hook example ok',
+                          'test/svg_hooks.xl': 'FreeType SVG hooks and library ok'})
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
@@ -205,6 +208,9 @@ def main():
         if 'test/svg.xl' in cases:
             test_fixtures.extend(package / 'test' / name for name in
                                  ('build_svg_fixture.py', 'fixtures/svg_fixture.ttf'))
+        if 'test/svg_hooks.xl' in cases:
+            test_fixtures.extend(package / 'test' / name for name in
+                                 ('svg_hooks_native.c', 'fixtures/svg_hooks_fixture.ttf'))
     if args.name == 'webview' and 'test/status.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('embedding.c', 'unavailable.xl'))
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
@@ -232,6 +238,8 @@ def main():
             environ['XLANG_SFNT_TTC_FIXTURE'] = str(package / 'test' / 'fixtures' / 'sfnt_collection.ttc')
         if 'test/svg.xl' in cases:
             environ['XLANG_SVG_FONT_FIXTURE'] = str(package / 'test' / 'fixtures' / 'svg_fixture.ttf')
+        if 'test/svg_hooks.xl' in cases:
+            environ['XLANG_SVG_HOOKS_FIXTURE'] = str(package / 'test' / 'fixtures' / 'svg_hooks_fixture.ttf')
     if args.name == 'jieba':
         environ['XLANG_JIEBA_DICT'] = str(package / 'resources')
         if test_fixtures:

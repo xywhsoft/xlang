@@ -9,4 +9,5 @@
 #endif
 
 XL_FT_INTERNAL FT_Error xl_ft_new_library_owner(void **owner, FT_Library *library);
+XL_FT_INTERNAL FT_Error xl_ft_share_library_owner(void *owner, FT_Library *library);
 XL_FT_INTERNAL FT_Error xl_ft_copy_library_glyph(void *owner, FT_Glyph glyph, void **output);

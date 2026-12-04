@@ -1,7 +1,9 @@
 #include "../include/freetype_stroker_abi.h"
 #include "../include/freetype_variation_abi.h"
+#include "../include/freetype_library_abi.h"
 #include "freetype_bitmap_owner.h"
 #include "freetype_cache_owner.h"
+#include "freetype_svg_hooks.h"
 
 #include <limits.h>
 #include <stdint.h>
@@ -16,8 +18,11 @@
 #define API __attribute__((visibility("default")))
 #endif
 
-typedef struct {
+typedef struct Font Font;
+struct Font {
     FT_Library library;
+    Font *library_owner;
+    SvgHooks *svg_hooks;
     FT_Face face;
     FT_Error error;
     size_t references;
@@ -25,7 +30,7 @@ typedef struct {
 #ifdef _WIN32
     FT_StreamRec stream;
 #endif
-} Font;
+};
 
 typedef struct {
     Font *font;
@@ -100,42 +105,46 @@ static Font *make_font(void)
     return font;
 }
 
-API void *xl_ft_open(const char *path, long index)
+static FT_Error open_font_path(Font *font, const char *path, FT_Long index)
+{
+#ifdef _WIN32
+    return open_font(font, path, index);
+#else
+    return FT_New_Face(font->library, path, index, &font->face);
+#endif
+}
+
+static FT_Error open_font_memory(Font *font, const uint8_t *data, size_t size, FT_Long index)
+{
+    if (!data || !size || size > LONG_MAX) return FT_Err_Invalid_Argument;
+    font->memory = malloc(size);
+    if (!font->memory) return FT_Err_Out_Of_Memory;
+    memcpy(font->memory, data, size);
+    return FT_New_Memory_Face(font->library, font->memory, (FT_Long)size, index, &font->face);
+}
+
+API void *xl_ft_open(const char *path, FT_Long index)
 {
     Font *font = make_font();
-    if (!font) return NULL;
-    if (!font->error) {
-#ifdef _WIN32
-        font->error = open_font(font, path, index);
-#else
-        font->error = FT_New_Face(font->library, path, index, &font->face);
-#endif
-    }
+    if (font && !font->error) font->error = open_font_path(font, path, index);
     return font;
 }
 
 API void *xl_ft_open_memory(const uint8_t *data, size_t size, FT_Long index)
 {
     Font *font = make_font();
-    if (!font || font->error) return font;
-    if (!data || !size || size > LONG_MAX) {
-        font->error = FT_Err_Invalid_Argument;
-        return font;
-    }
-    font->memory = malloc(size);
-    if (!font->memory) {
-        font->error = FT_Err_Out_Of_Memory;
-        return font;
-    }
-    memcpy(font->memory, data, size);
-    font->error = FT_New_Memory_Face(font->library, font->memory, (FT_Long)size, index, &font->face);
+    if (font && !font->error) font->error = open_font_memory(font, data, size, index);
     return font;
 }
 
 static void release_font(Font *font)
 {
     if (--font->references != 0) return;
-    if (font->library) FT_Done_FreeType(font->library);
+    if (font->library_owner) release_font(font->library_owner);
+    else {
+        if (font->library) FT_Done_FreeType(font->library);
+        xl_ft_svg_hooks_destroy(font->svg_hooks);
+    }
     free(font);
 }
 
@@ -172,6 +181,111 @@ FT_Error xl_ft_new_library_owner(void **owner, FT_Library *library)
     *library = font->library;
     *owner = font;
     return FT_Err_Ok;
+}
+
+FT_Error xl_ft_share_library_owner(void *owner, FT_Library *library)
+{
+    Font *font = owner;
+    *library = NULL;
+    if (!font || !font->library) return FT_Err_Invalid_Library_Handle;
+    if (xl_ft_svg_owner_busy(owner)) return FT_Err_Invalid_Argument;
+    if (font->references == SIZE_MAX) return FT_Err_Out_Of_Memory;
+    ++font->references;
+    *library = font->library;
+    return FT_Err_Ok;
+}
+
+API FT_Error xl_ft_library_new(void **out)
+{
+    FT_Library library;
+    return xl_ft_new_library_owner(out, &library);
+}
+
+API FT_Library xl_ft_library_native(void *owner)
+{
+    return owner ? ((Font *)owner)->library : NULL;
+}
+
+SvgHooks **xl_ft_svg_hooks_storage(void *owner)
+{
+    Font *font = owner;
+    if (!font) return NULL;
+    if (font->library_owner) font = font->library_owner;
+    return &font->svg_hooks;
+}
+
+API FT_Bool xl_ft_svg_glyph_busy(void *handle)
+{
+    const GlyphImage *image = handle;
+    return image && xl_ft_svg_owner_busy(image->font);
+}
+
+API FT_Error xl_ft_svg_load_char(void *handle, FT_ULong code, FT_Int32 flags)
+{
+    Font *font = handle;
+    SvgFrame frame;
+    FT_Error status = xl_ft_svg_enter(font, &frame);
+    if (status) return status;
+    return xl_ft_svg_leave(&frame, FT_Load_Char(font->face, code, flags));
+}
+
+API FT_Error xl_ft_svg_load_glyph(void *handle, FT_UInt index, FT_Int32 flags)
+{
+    Font *font = handle;
+    SvgFrame frame;
+    FT_Error status = xl_ft_svg_enter(font, &frame);
+    if (status) return status;
+    return xl_ft_svg_leave(&frame, FT_Load_Glyph(font->face, index, flags));
+}
+
+API FT_Error xl_ft_svg_render_slot(void *handle, FT_UInt mode)
+{
+    Font *font = handle;
+    if (mode >= FT_RENDER_MODE_MAX) return FT_Err_Invalid_Argument;
+    SvgFrame frame;
+    FT_Error status = xl_ft_svg_enter(font, &frame);
+    if (status) return status;
+    return xl_ft_svg_leave(&frame, FT_Render_Glyph(font->face->glyph, (FT_Render_Mode)mode));
+}
+
+static FT_Error new_library_face(void *owner, Font **out)
+{
+    *out = NULL;
+    FT_Library library;
+    FT_Error status = xl_ft_share_library_owner(owner, &library);
+    if (status) return status;
+    Font *font = calloc(1, sizeof(*font));
+    if (!font) {
+        release_font(owner);
+        return FT_Err_Out_Of_Memory;
+    }
+    font->library = library;
+    font->library_owner = owner;
+    font->references = 1;
+    *out = font;
+    return FT_Err_Ok;
+}
+
+API FT_Error xl_ft_library_open(void *owner, const char *path, FT_Long index, void **out)
+{
+    *out = NULL;
+    Font *font;
+    FT_Error status = new_library_face(owner, &font);
+    if (!status) status = open_font_path(font, path, index);
+    if (status) xl_ft_close(font);
+    else *out = font;
+    return status;
+}
+
+API FT_Error xl_ft_library_open_memory(void *owner, const uint8_t *data, size_t size, FT_Long index, void **out)
+{
+    *out = NULL;
+    Font *font;
+    FT_Error status = new_library_face(owner, &font);
+    if (!status) status = open_font_memory(font, data, size, index);
+    if (status) xl_ft_close(font);
+    else *out = font;
+    return status;
 }
 API const char *xl_ft_family(Font *font) { return font->face->family_name; }
 API unsigned int xl_ft_glyph_index(Font *font, unsigned int value)
@@ -247,7 +361,9 @@ API int xl_ft_set_pixels(Font *font, unsigned int width, unsigned int height)
 
 API int xl_ft_render(Font *font, unsigned int value)
 {
-    int status = FT_Load_Char(font->face, value, FT_LOAD_RENDER);
+    int status = font->library_owner || font->svg_hooks
+        ? xl_ft_svg_load_char(font, value, FT_LOAD_RENDER)
+        : FT_Load_Char(font->face, value, FT_LOAD_RENDER);
     if (status) return status;
     const FT_Bitmap *bitmap = &font->face->glyph->bitmap;
     if (bitmap->width && bitmap->rows && bitmap->pixel_mode != FT_PIXEL_MODE_GRAY) {
@@ -385,18 +501,40 @@ API FT_BitmapGlyph xl_ft_bitmap_glyph(void *handle)
 
 API const FT_Bitmap *xl_ft_bitmap_image(FT_BitmapGlyph image) { return &image->bitmap; }
 
-static FT_Error render_glyph(FT_Glyph *glyph, FT_UInt mode, FT_Pos x, FT_Pos y)
+static FT_Error render_glyph(Font *font, FT_Glyph *glyph, FT_UInt mode, FT_Pos x, FT_Pos y)
 {
     if (mode >= FT_RENDER_MODE_MAX || x == LONG_MIN || y == LONG_MIN) return FT_Err_Invalid_Argument;
     FT_Vector origin = { x, y };
-    return FT_Glyph_To_Bitmap(glyph, (FT_Render_Mode)mode, x || y ? &origin : NULL, 0);
+    if ((*glyph)->format != FT_GLYPH_FORMAT_SVG)
+        return FT_Glyph_To_Bitmap(glyph, (FT_Render_Mode)mode, x || y ? &origin : NULL, 0);
+    SvgFrame frame;
+    FT_Error status = xl_ft_svg_enter(font, &frame);
+    if (status) return status;
+    FT_Glyph original = *glyph;
+    status = FT_Glyph_To_Bitmap(glyph, (FT_Render_Mode)mode, x || y ? &origin : NULL, 0);
+#if FREETYPE_MAJOR == 2 && FREETYPE_MINOR < 15
+    /* FreeType 2.14 copies the dummy slot bitmap into its result and
+       leaves the original allocation behind. 2.15 transfers it. */
+    if (frame.detached_bitmap.buffer) {
+        const FT_BitmapGlyph bitmap = *glyph != original && (*glyph)->format == FT_GLYPH_FORMAT_BITMAP
+            ? (FT_BitmapGlyph)*glyph : NULL;
+        if (!bitmap || bitmap->bitmap.buffer != frame.detached_bitmap.buffer)
+            FT_Bitmap_Done(font->library, &frame.detached_bitmap);
+    }
+#endif
+    status = xl_ft_svg_leave(&frame, status);
+    if (status && original != *glyph) {
+        FT_Done_Glyph(*glyph);
+        *glyph = original;
+    }
+    return status;
 }
 
 API FT_Error xl_ft_glyph_convert(void *handle, FT_UInt mode, FT_Pos x, FT_Pos y)
 {
     GlyphImage *image = handle;
     FT_Glyph old = image->glyph;
-    FT_Error status = render_glyph(&image->glyph, mode, x, y);
+    FT_Error status = render_glyph(image->font, &image->glyph, mode, x, y);
     if (!status && old != image->glyph) FT_Done_Glyph(old);
     return status;
 }
@@ -408,7 +546,7 @@ API FT_Error xl_ft_glyph_to_bitmap(void *handle, FT_UInt mode, FT_Pos x, FT_Pos 
     GlyphImage *image = reserve_glyph(source->font);
     if (!image) return FT_Err_Out_Of_Memory;
     image->glyph = source->glyph;
-    FT_Error status = render_glyph(&image->glyph, mode, x, y);
+    FT_Error status = render_glyph(image->font, &image->glyph, mode, x, y);
     if (!status && image->glyph == source->glyph) status = FT_Glyph_Copy(source->glyph, &image->glyph);
     return publish_glyph(image, status, output);
 }

@@ -151,6 +151,7 @@ export class GlyphImage
 
     private func checkOutlineVisit()
         if self.visitingOutline then throw RuntimeError "FreeType outline callback is active" end
+        if _svgGlyphBusy(self.handle) != 0 then throw RuntimeError "FreeType SVG callback is active" end
     end
 
     private func editable() as point

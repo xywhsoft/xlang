@@ -1,0 +1,77 @@
+extern "FT_Library" class _NativeLibrary @header("freetype_library_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_ft_library_new" @header("freetype_library_abi.h") @no_raise @c_outputs(-1,0) func _libraryNew() as (c_int,point)
+extern "xl_ft_library_native" @header("freetype_library_abi.h") @no_raise func _libraryNative(point handle) as _NativeLibrary
+extern "xl_ft_library_open" @header("freetype_library_abi.h") @c_cstr(1) @no_raise @c_outputs(-1,3) func _libraryOpen(_GlyphOwner library, string path, c_long index) as (c_int,point)
+extern "xl_ft_library_open_memory" @header("freetype_library_abi.h") @c_span(1,"const uint8_t*","size_t") @no_raise @c_outputs(-1,4) func _libraryOpenMemory(_GlyphOwner library, bytes data, c_long index) as (c_int,point)
+extern "FT_Library_Version" @header("freetype_library_abi.h") @no_raise @c_outputs(1,2,3) func _libraryVersion(_NativeLibrary library) as (c_int,c_int,c_int)
+
+export class Library
+    private point handle
+
+    private create()
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    static func open() as (c_int,Library?)
+        auto library = Library()
+        auto status, handle = _libraryNew()
+        library.handle = handle
+        if status != 0 then return status, null end
+        return status, library
+    end
+
+    func close()
+        if _svgOwnerBusy(self.handle) != 0 then throw RuntimeError "FreeType SVG callback is active" end
+        point handle = self.handle
+        self.handle = null
+        _close(handle)
+    end
+
+    func isOpen() as bool
+        return self.handle != null
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "FreeType library is closed" end
+        if _svgOwnerBusy(self.handle) != 0 then throw RuntimeError "FreeType SVG callback is active" end
+        return self.handle
+    end
+
+    func version() as (c_int,c_int,c_int)
+        return _libraryVersion(_libraryNative(self.checked()))
+    end
+
+    func setSvgHooks(SvgInitHook initialize, SvgDoneHook done, SvgPresetHook preset, SvgRenderHook render) as c_int
+        return _setSvgHooks(self.checked(), initialize, done, preset, render)
+    end
+
+    func clearSvgHooks() as c_int
+        return _clearSvgHooks(self.checked())
+    end
+
+    func openFace(string path, c_long index=0) as (c_int,Face?)
+        return Face.fromLibrary(_glyphOwner(self.checked()), path, index)
+    end
+
+    func openFace(bytes data, c_long index=0) as (c_int,Face?)
+        return Face.fromLibrary(_glyphOwner(self.checked()), data, index)
+    end
+
+    func newBitmap() as (c_int,Bitmap?)
+        return Bitmap.fromLibrary(_glyphOwner(self.checked()))
+    end
+
+    func newStroker() as (c_int,Stroker?)
+        return Stroker.fromLibrary(_glyphOwner(self.checked()))
+    end
+
+    func openCache(CacheRequester requester, c_uint maxFaces=0, c_uint maxSizes=0, c_ulong maxBytes=0) as (c_int,CacheManager?)
+        return CacheManager.fromLibrary(_glyphOwner(self.checked()), requester, maxFaces, maxSizes, maxBytes)
+    end
+end

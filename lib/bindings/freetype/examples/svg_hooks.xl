@@ -1,0 +1,38 @@
+import freetype
+
+func main(...)
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "Cannot start FreeType library" end
+
+    // The fixture has a solid rectangle. A general renderer would rasterize
+    // the SVG bytes from SvgDocument.fromCallback with an SVG library.
+    auto pixel = Buffer()
+    assert(pixel.resize(4))
+    assert(pixel.setByte(0,0xbd) and pixel.setByte(1,0x7c) and pixel.setByte(2,0x13) and pixel.setByte(3,0xff))
+    auto bgra = pixel.toBytes()
+    assert(library.setSvgHooks(
+        func() as c_int
+            return c_int(0)
+        end,
+        func()
+        end,
+        func(freetype.SvgSlot slot, c_uchar cache) as c_int
+            return slot.presetBitmap(1, 1, 4, c_uchar(freetype.FT_PIXEL_MODE_BGRA), 0, 1)
+        end,
+        func(freetype.SvgSlot slot) as c_int
+            auto result = slot.writePixels(bgra)
+            if result != 0 then return result end
+            return slot.finish(256)
+        end) == 0)
+
+    auto openStatus, face = library.openFace(env.get("XLANG_SVG_HOOKS_FIXTURE") ?? "")
+    if openStatus != 0 or face == null then throw RuntimeError "Cannot open SVG font fixture" end
+    assert(face.setPixelSizes(18, 18) == 0)
+    assert(face.loadChar(65, freetype.FT_LOAD_COLOR | freetype.FT_LOAD_SVG_ONLY | freetype.FT_LOAD_RENDER) == 0)
+    auto bitmap = face.glyphBitmap()
+    if bitmap == null then throw RuntimeError "SVG renderer produced no bitmap" end
+    assert(bitmap.width == 1 and bitmap.rows == 1 and bitmap.pixelMode == freetype.FT_PIXEL_MODE_BGRA)
+    face.close()
+    library.close()
+    println("FreeType SVG hook example ok")
+end

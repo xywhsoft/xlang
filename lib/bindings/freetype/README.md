@@ -293,6 +293,36 @@ snapshot. The bytes remain readable after the face or glyph closes.
 `Face.transform()` and `Face.setTransform(matrix, delta)` use the
 native 16.16 matrix and 26.6 translation.
 
+`Library.open()` creates a shared FreeType library. Use `version()`,
+`openFace(pathOrBytes, index)`, `newBitmap()`, `newStroker()` and
+`openCache(requester, limits...)` on this library. Faces, caches,
+owned glyphs, bitmaps and strokers keep their native library alive
+until their own references are released. A closed `Library` handle
+cannot create more resources. Use an external lock to serialize
+operations on a shared library when multiple threads use it.
+
+`Library.setSvgHooks(initialize, done, preset, render)` installs the
+four OpenType SVG callbacks for shared faces and caches. Capture
+renderer state in the callbacks. Initialization runs at the first
+preset and can be retried after a failure. Cleanup runs once for each
+initialized renderer on replacement, clearing or library destruction.
+`Library.clearSvgHooks()` releases the installed callbacks.
+
+The preset callback sees a scoped `SvgSlot`. Use
+`SvgDocument.fromCallback(slot)` for the document and transform,
+`metrics()` and `setMetrics()` for glyph metrics, and
+`presetBitmap(width, rows, pitch, mode, left, top)` to set the layout.
+Its second parameter reports whether FreeType expects immediate
+rendering and metadata reuse. The render callback can query `bitmap()`,
+write bounded pixel bytes with `writePixels(pixels, offset)`, then call
+`finish(grays)`. The slot expires when the callback returns. A shared
+face cannot be closed or mutated through ordinary methods while its
+library is inside a renderer callback. Returning an error from a hook
+fails the enclosing operation, and a language exception is delivered
+to the caller by the retained-callback boundary.
+For standalone SVG glyph conversion, the bridge releases the
+temporary bitmap on FreeType 2.14 after FreeType copies the result.
+
 Set `XLANG_FONT_FIXTURE` to the path of a TrueType font containing the Latin
 letter A. Run `xl run examples/glyph.xl` to rasterize a glyph, or
 `xl run test/integration.xl` to exercise sizing, errors and face lifetime.
@@ -391,3 +421,16 @@ document and `xl run test/svg.xl` to check transforms and lifetimes.
 The example prints `FreeType SVG document example ok`.
 `test/build_svg_fixture.py` builds the fixture with
 `fonttools==4.63.0`.
+
+Generate `test/fixtures/svg_hooks_fixture.ttf` with the same script
+and `--svg-only`, which removes the competing COLR data from the
+rendering fixture. Set `XLANG_SVG_HOOKS_FIXTURE` to that path. Run
+`xl run examples/svg_hooks.xl` for a renderer specific to the sample
+rectangle or `xl run test/svg_hooks.xl` for hook order, failures, cache
+retry and library lifetime. The sample prints
+`FreeType SVG hook example ok`. Run `test/svg_hooks_native.c` against
+the staged bridge and FreeType with the same font path as its argument.
+To inject allocation failure during hook installation, compile
+`freetype_svg_hooks.c` with `-Dcalloc=svg_hook_test_calloc`, link the
+bridge sources into the test, and define `XL_TEST_SVG_HOOKS_ALLOCATOR`
+for `test/svg_hooks_native.c`.

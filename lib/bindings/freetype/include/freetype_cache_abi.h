@@ -29,6 +29,8 @@ typedef struct {
 FT_Error xl_ft_cache_open_memory(xl_ft_cache_request *, const uint8_t *, size_t, FT_Long);
 FT_Error xl_ft_cache_new(FT_UInt, FT_UInt, FT_ULong, xl_ft_cache_requester, void *,
                          const xl_ft_cache_callback_owner *, xl_ft_cache_manager **);
+FT_Error xl_ft_cache_new_on(void *, FT_UInt, FT_UInt, FT_ULong, xl_ft_cache_requester, void *,
+                            const xl_ft_cache_callback_owner *, xl_ft_cache_manager **);
 FT_Error xl_ft_cache_done(xl_ft_cache_manager *);
 FT_Error xl_ft_cache_reset(xl_ft_cache_manager *);
 FT_Error xl_ft_cache_id_new(xl_ft_cache_manager *, size_t, xl_ft_cache_id **);
