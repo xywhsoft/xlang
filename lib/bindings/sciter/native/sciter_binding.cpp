@@ -938,3 +938,118 @@ XL_EXPORT int xl_sciter_dom_remove_node(void *node, int finalize)
     auto *wrapped = static_cast<SciterDomHandle *>(node);
     return wrapped ? wrapped->ops->remove_node(node, finalize) : XL_SCITER_CLOSED;
 }
+
+XL_EXPORT int xl_sciter_dom_element_state(void *element, unsigned *result)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    *result = 0;
+    return wrapped ? wrapped->ops->element_state(element, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_set_state(void *element, unsigned set, unsigned clear, int update)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->element_set_state(element, set, clear, update) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_visible(void *element, int *result)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    *result = 0;
+    return wrapped ? wrapped->ops->element_visible(element, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_enabled(void *element, int *result)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    *result = 0;
+    return wrapped ? wrapped->ops->element_enabled(element, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_location(void *element, unsigned area, xl_sciter_element_rect *result)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    *result = {};
+    return wrapped ? wrapped->ops->element_location(element, area, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_intrinsic_widths(void *element, int *minimum, int *maximum)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    *minimum = 0;
+    *maximum = 0;
+    return wrapped ? wrapped->ops->element_intrinsic_widths(element, minimum, maximum) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_intrinsic_height(void *element, int for_width, int *result)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    *result = 0;
+    return wrapped ? wrapped->ops->element_intrinsic_height(element, for_width, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_update(void *element, int render_now)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->element_update(element, render_now) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_refresh(void *element, const xl_sciter_element_rect *area)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->element_refresh(element, area) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_scroll_info(void *element, xl_sciter_scroll_info *result)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    *result = {};
+    return wrapped ? wrapped->ops->element_scroll_info(element, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_set_scroll_position(void *element, int x, int y, int smooth)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->element_set_scroll_position(element, x, y, smooth) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_scroll_to_view(void *element, unsigned flags)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->element_scroll_to_view(element, flags) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_set_capture(void *element)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->element_set_capture(element) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_release_capture(void *element)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->element_release_capture(element) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_element_native_window(void *element, int root_window, void **result)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    *result = nullptr;
+    return wrapped ? wrapped->ops->element_native_window(element, root_window, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_get_highlighted(void *window, void **result)
+{
+    auto *wrapped = static_cast<SciterWindow *>(window);
+    *result = nullptr;
+    return wrapped ? wrapped->ops->dom->get_highlighted(wrapped->object, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_set_highlighted(void *window, void *element)
+{
+    auto *wrapped = static_cast<SciterWindow *>(window);
+    if (!wrapped) return XL_SCITER_CLOSED;
+    auto *target = static_cast<SciterDomHandle *>(element);
+    if (target && target->ops != wrapped->ops->dom) return XL_SCITER_WRONG_ENGINE;
+    return wrapped->ops->dom->set_highlighted(wrapped->object, element);
+}

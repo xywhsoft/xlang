@@ -65,6 +65,39 @@ int xl_sciter_dom_create_comment_node(void *window, const char *text, size_t len
 int xl_sciter_dom_insert_node(void *node, unsigned where, void *child);
 int xl_sciter_dom_remove_node(void *node, int finalize);
 
+typedef struct {
+    int32_t left;
+    int32_t top;
+    int32_t right;
+    int32_t bottom;
+} xl_sciter_element_rect;
+
+typedef struct {
+    int32_t x;
+    int32_t y;
+    xl_sciter_element_rect viewport;
+    int32_t contentWidth;
+    int32_t contentHeight;
+} xl_sciter_scroll_info;
+
+int xl_sciter_dom_element_state(void *element, unsigned *result);
+int xl_sciter_dom_element_set_state(void *element, unsigned set, unsigned clear, int update);
+int xl_sciter_dom_element_visible(void *element, int *result);
+int xl_sciter_dom_element_enabled(void *element, int *result);
+int xl_sciter_dom_element_location(void *element, unsigned area, xl_sciter_element_rect *result);
+int xl_sciter_dom_element_intrinsic_widths(void *element, int *minimum, int *maximum);
+int xl_sciter_dom_element_intrinsic_height(void *element, int for_width, int *result);
+int xl_sciter_dom_element_update(void *element, int render_now);
+int xl_sciter_dom_element_refresh(void *element, const xl_sciter_element_rect *area);
+int xl_sciter_dom_element_scroll_info(void *element, xl_sciter_scroll_info *result);
+int xl_sciter_dom_element_set_scroll_position(void *element, int x, int y, int smooth);
+int xl_sciter_dom_element_scroll_to_view(void *element, unsigned flags);
+int xl_sciter_dom_element_set_capture(void *element);
+int xl_sciter_dom_element_release_capture(void *element);
+int xl_sciter_dom_element_native_window(void *element, int root_window, void **result);
+int xl_sciter_dom_get_highlighted(void *window, void **result);
+int xl_sciter_dom_set_highlighted(void *window, void *element);
+
 #ifdef __cplusplus
 }
 #endif

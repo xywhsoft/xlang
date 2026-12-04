@@ -1,0 +1,152 @@
+import sciter
+
+class Match
+    sciter.Element? element
+end
+
+func selected(sciter.Window window, string selector) as sciter.Element
+    auto rootStatus, root = window.rootElement()
+    if rootStatus != sciter.SCDOM_OK or root == null then throw RuntimeError "Expected document root" end
+    auto result = Match()
+    auto status = root.select(selector, func(sciter.ElementView view) as c_int
+        auto retained, element = sciter.Element.retain(view)
+        assert retained == sciter.SCDOM_OK
+        result.element = element
+        return 1
+    end)
+    root.close()
+    auto element = result.element
+    if status != sciter.SCDOM_OK or element == null then throw RuntimeError "Expected selected element" end
+    return element
+end
+
+func width(sciter.ElementRect rect) as c_int
+    return rect.right - rect.left
+end
+
+func height(sciter.ElementRect rect) as c_int
+    return rect.bottom - rect.top
+end
+
+func checkGeometry(sciter.Element element, bool classic)
+    assert element.update() == sciter.SCDOM_OK
+    auto contentStatus, content = element.location()
+    auto paddingStatus, padding = element.location(sciter.SELF_RELATIVE | sciter.PADDING_BOX)
+    auto borderStatus, border = element.location(sciter.SELF_RELATIVE | sciter.BORDER_BOX)
+    auto marginStatus, margin = element.location(sciter.SELF_RELATIVE | sciter.MARGIN_BOX)
+    assert contentStatus == sciter.SCDOM_OK and paddingStatus == sciter.SCDOM_OK
+    assert borderStatus == sciter.SCDOM_OK and marginStatus == sciter.SCDOM_OK
+    assert content.left > 0 and content.top > 0 and width(content) > 0 and height(content) > 0, "root-relative content"
+    assert padding.left < 0 and padding.top < 0, "self-relative padding origin"
+    assert width(content) < width(padding) and width(padding) < width(border) and width(border) < width(margin)
+    assert height(content) < height(padding) and height(padding) < height(border) and height(border) < height(margin)
+    assert element.refresh(border) == sciter.SCDOM_OK
+
+    auto pixelStatus, pixels = element.location(sciter.AS_PPX | sciter.SELF_RELATIVE | sciter.CONTENT_BOX)
+    if classic then
+        assert pixelStatus == sciter.UNSUPPORTED and width(pixels) == 0 and height(pixels) == 0
+    else
+        assert pixelStatus == sciter.SCDOM_OK and width(pixels) > 0 and height(pixels) > 0
+    end
+
+    auto widthStatus, minimum, maximum = element.intrinsicWidths()
+    auto heightStatus, measuredHeight = element.intrinsicHeight(100)
+    assert widthStatus == sciter.SCDOM_OK and minimum > 0 and maximum >= minimum, "intrinsic width"
+    assert heightStatus == sciter.SCDOM_OK and measuredHeight > 0, "intrinsic height"
+end
+
+func checkState(sciter.Window window, sciter.Element box, sciter.Element child)
+    auto beforeStatus, before = box.state()
+    assert beforeStatus == sciter.SCDOM_OK
+    c_uint changed = sciter.STATE_DISABLED | sciter.STATE_CHECKED
+    assert box.setState(changed) == sciter.SCDOM_OK
+    auto setStatus, setBits = box.state()
+    assert setStatus == sciter.SCDOM_OK and (setBits & changed) == changed
+    auto disabledStatus, disabled = box.enabled()
+    assert disabledStatus == sciter.SCDOM_OK and not disabled
+    assert box.setState(0, changed) == sciter.SCDOM_OK
+    auto clearStatus, clearBits = box.state()
+    assert clearStatus == sciter.SCDOM_OK and (clearBits & changed) == 0
+
+    assert box.setStyle("display", "none") == sciter.SCDOM_OK
+    auto hiddenStatus, visible = child.visible()
+    assert hiddenStatus == sciter.SCDOM_OK and not visible
+    assert box.setStyle("display", null) == sciter.SCDOM_OK
+    assert box.update(true) == sciter.SCDOM_OK
+    auto restoredStatus, restored = child.visible()
+    assert restoredStatus == sciter.SCDOM_OK and restored
+
+    auto handleStatus, native = child.nativeWindow()
+    assert handleStatus == sciter.SCDOM_OK and native != null
+    auto nearestStatus, nearest = child.nativeWindow(false)
+    assert nearestStatus == sciter.SCDOM_OK
+    auto capture = child.setCapture()
+    auto released = child.releaseCapture()
+    assert capture == sciter.SCDOM_OK and released == sciter.SCDOM_OK
+
+    assert window.setHighlightedElement(child) == sciter.SCDOM_OK
+    auto highlightStatus, highlighted = window.highlightedElement()
+    if highlightStatus != sciter.SCDOM_OK or highlighted == null then throw RuntimeError "Expected highlighted element" end
+    auto idStatus, id = highlighted.attribute("id")
+    assert idStatus == sciter.SCDOM_OK and (id ?? "") == "child"
+    assert window.setHighlightedElement() == sciter.SCDOM_OK
+    auto removedStatus, removed = window.highlightedElement()
+    assert removedStatus == sciter.SCDOM_OK and removed == null
+    auto retainedStatus, retained = highlighted.attribute("id")
+    assert retainedStatus == sciter.SCDOM_OK and (retained ?? "") == "child"
+    highlighted.close()
+    assert window.setHighlightedElement(highlighted) == sciter.CLOSED
+end
+
+func checkForeignHighlight(string engines, bool classic, sciter.Window window)
+    auto peer = sciter.Window(sciter.enginePath(engines, classic), classic)
+    assert peer.loadHtml("<body><p id='peer'>Other document</p></body>") == sciter.HV_OK
+    auto foreignElement = selected(peer, "#peer")
+    assert window.setHighlightedElement(foreignElement) == sciter.SCDOM_INVALID_PARAMETER
+    peer.close()
+end
+
+func checkScroll(sciter.Window window, sciter.Element scroller, sciter.Element tail)
+    window.show()
+    auto initialStatus, initial = scroller.scrollInfo()
+    assert initialStatus == sciter.SCDOM_OK and initial.x == 0 and initial.y == 0
+    assert initial.contentWidth > width(initial.viewport) and initial.contentHeight > height(initial.viewport)
+    assert width(initial.viewport) > 0 and height(initial.viewport) > 0
+    assert scroller.setScrollPosition(30, 90) == sciter.SCDOM_OK
+    auto movedStatus, moved = scroller.scrollInfo()
+    assert movedStatus == sciter.SCDOM_OK and moved.x == 30 and moved.y == 90, "position after direct scroll"
+    assert tail.scrollToView(sciter.SCROLL_TO_TOP) == sciter.SCDOM_OK
+    assert tail.update(true) == sciter.SCDOM_OK
+    auto tailStatus, atTail = scroller.scrollInfo()
+    assert tailStatus == sciter.SCDOM_OK and atTail.y > moved.y, "scroll child into view"
+    assert scroller.setScrollPosition(0, 0) == sciter.SCDOM_OK
+    auto resetStatus, reset = scroller.scrollInfo()
+    assert resetStatus == sciter.SCDOM_OK and reset.x == 0 and reset.y == 0
+end
+
+func main(...) as int
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    string page = "<html><head><style>body{margin:0;} #box{width:110px;height:60px;padding:5px 9px;border:3px solid black;margin:7px 11px;} #scroller{width:120px;height:65px;overflow:scroll;} #filler{height:260px;width:200px;} #tail{height:250px;}</style></head><body><div id='box'><span id='child'>Words for measurement</span></div><div id='scroller'><div id='filler'>First</div><div id='tail'>Last</div></div></body></html>"
+    for classic in [true,false]
+        auto window = sciter.Window(sciter.enginePath(engines, classic), classic)
+        assert window.loadHtml(page) == sciter.HV_OK
+        auto box = selected(window, "#box")
+        auto child = selected(window, "#child")
+        auto scroller = selected(window, "#scroller")
+        auto tail = selected(window, "#tail")
+        checkGeometry(box, classic)
+        checkState(window, box, child)
+        checkScroll(window, scroller, tail)
+        checkForeignHighlight(engines, classic, window)
+        window.close()
+
+        auto closedStatus, closed = box.location()
+        auto closedScrollStatus, closedScroll = scroller.scrollInfo()
+        assert closedStatus == sciter.CLOSED and width(closed) == 0
+        assert closedScrollStatus == sciter.CLOSED and closedScroll.y == 0 and height(closedScroll.viewport) == 0
+        assert child.setState(sciter.STATE_DISABLED) == sciter.CLOSED
+        assert window.setHighlightedElement() == sciter.CLOSED
+    end
+    println("Sciter DOM layout, state and scroll ok")
+    return 0
+end

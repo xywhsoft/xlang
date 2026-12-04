@@ -61,6 +61,23 @@ struct SciterDomOperations {
     int (*create_comment_node)(void *window, const char *text, size_t length, void **result);
     int (*insert_node)(void *node, unsigned where, void *child);
     int (*remove_node)(void *node, int finalize);
+    int (*element_state)(void *element, unsigned *result);
+    int (*element_set_state)(void *element, unsigned set, unsigned clear, int update);
+    int (*element_visible)(void *element, int *result);
+    int (*element_enabled)(void *element, int *result);
+    int (*element_location)(void *element, unsigned area, xl_sciter_element_rect *result);
+    int (*element_intrinsic_widths)(void *element, int *minimum, int *maximum);
+    int (*element_intrinsic_height)(void *element, int for_width, int *result);
+    int (*element_update)(void *element, int render_now);
+    int (*element_refresh)(void *element, const xl_sciter_element_rect *area);
+    int (*element_scroll_info)(void *element, xl_sciter_scroll_info *result);
+    int (*element_set_scroll_position)(void *element, int x, int y, int smooth);
+    int (*element_scroll_to_view)(void *element, unsigned flags);
+    int (*element_set_capture)(void *element);
+    int (*element_release_capture)(void *element);
+    int (*element_native_window)(void *element, int root_window, void **result);
+    int (*get_highlighted)(void *window, void **result);
+    int (*set_highlighted)(void *window, void *element);
 };
 
 struct SciterDomHandle {

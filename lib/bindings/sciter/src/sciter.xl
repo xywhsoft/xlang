@@ -579,6 +579,14 @@ export class Window
         return DomNode.fromComment(self.handle, text)
     end
 
+    func highlightedElement() as (c_int,Element?)
+        return Element.fromHighlight(self.handle)
+    end
+
+    func setHighlightedElement(Element? element=null) as c_int
+        return Element.setWindowHighlight(self.handle, element)
+    end
+
     func setPlacement(c_int x, c_int y, c_int width, c_int height, c_uint fields=PLACEMENT_POSITION + PLACEMENT_SIZE) as (c_int,c_intptr)
         return _setPlacement(self.handle, x, y, width, height, fields)
     end

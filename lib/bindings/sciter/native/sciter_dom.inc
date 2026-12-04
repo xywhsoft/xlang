@@ -656,7 +656,7 @@ int dom_insert_element(void *opaque, void *parent, unsigned index)
 }
 
 template<auto operation>
-int dom_remove_element(void *opaque)
+int dom_element_action(void *opaque)
 {
     return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) {
         return (window->api->*operation)(element);
@@ -696,6 +696,133 @@ int dom_remove_node(void *opaque, int finalize)
 {
     return with_dom<HNODE>(opaque, [&](Window *window, HNODE node) {
         return window->api->SciterNodeRemove(node, finalize != 0);
+    });
+}
+
+int dom_set_state(void *opaque, unsigned set, unsigned clear, int update)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) {
+        return window->api->SciterSetElementState(element, set, clear, update != 0);
+    });
+}
+
+template<auto operation>
+int dom_element_flag(void *opaque, int *result)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) {
+        SBOOL flag = false;
+        int status = (window->api->*operation)(element, &flag);
+        if (status == SCDOM_OK) *result = flag != 0;
+        return status;
+    });
+}
+
+template<auto operation>
+int dom_element_bool_action(void *opaque, int flag)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) {
+        return (window->api->*operation)(element, flag != 0);
+    });
+}
+
+xl_sciter_element_rect dom_rect(const RECT &area)
+{
+    static_assert(sizeof(area.left) <= sizeof(int32_t), "Sciter coordinate width");
+    return {static_cast<int32_t>(area.left), static_cast<int32_t>(area.top),
+            static_cast<int32_t>(area.right), static_cast<int32_t>(area.bottom)};
+}
+
+int dom_location(void *opaque, unsigned area, xl_sciter_element_rect *result)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+#ifndef SCITER_STANDARD
+        if (area & 0x8000u) return XL_SCITER_UNSUPPORTED; // Standard-only AS_PPX.
+#else
+        static_assert(AS_PPX == 0x8000u, "Sciter location flag");
+#endif
+        RECT rect{};
+        int status = window->api->SciterGetElementLocation(element, &rect, area);
+        if (status == SCDOM_OK) *result = dom_rect(rect);
+        return status;
+    });
+}
+
+int dom_intrinsic_widths(void *opaque, int *minimum, int *maximum)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) {
+        return window->api->SciterGetElementIntrinsicWidths(element, minimum, maximum);
+    });
+}
+
+int dom_intrinsic_height(void *opaque, int for_width, int *result)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) {
+        return window->api->SciterGetElementIntrinsicHeight(element, for_width, result);
+    });
+}
+
+int dom_refresh(void *opaque, const xl_sciter_element_rect *area)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+        if (!area) return SCDOM_INVALID_PARAMETER;
+        return window->api->SciterRefreshElementArea(element,
+            RECT{area->left, area->top, area->right, area->bottom});
+    });
+}
+
+int dom_scroll_info(void *opaque, xl_sciter_scroll_info *result)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) {
+        POINT position{};
+        RECT viewport{};
+        SIZE content{};
+        static_assert(sizeof(position.x) <= sizeof(int32_t) && sizeof(content.cx) <= sizeof(int32_t),
+                      "Sciter scroll geometry field width");
+        int status = window->api->SciterGetScrollInfo(element, &position, &viewport, &content);
+        if (status == SCDOM_OK) {
+            *result = {static_cast<int32_t>(position.x), static_cast<int32_t>(position.y), dom_rect(viewport),
+                       static_cast<int32_t>(content.cx), static_cast<int32_t>(content.cy)};
+        }
+        return status;
+    });
+}
+
+int dom_set_scroll_position(void *opaque, int x, int y, int smooth)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) {
+        return window->api->SciterSetScrollPos(element, POINT{x, y}, smooth != 0);
+    });
+}
+
+int dom_scroll_to_view(void *opaque, unsigned flags)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) {
+        return window->api->SciterScrollToView(element, flags);
+    });
+}
+
+int dom_native_window(void *opaque, int root_window, void **result)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) {
+        HWINDOW native = nullptr;
+        int status = window->api->SciterGetElementHwnd(element, &native, root_window != 0);
+        if (status == SCDOM_OK) *result = native;
+        return status;
+    });
+}
+
+int dom_set_highlighted(void *opaque, void *target)
+{
+    auto *window = static_cast<Window *>(opaque);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (window->loading_document) return XL_SCITER_BUSY;
+    if (!target) {
+        DomCall call(window);
+        return window->api->SciterSetHighlightedElement(window->handle, nullptr);
+    }
+    return with_dom<HELEMENT>(target, [&](Window *owner, HELEMENT element) -> int {
+        if (owner != window) return SCDOM_INVALID_PARAMETER;
+        return window->api->SciterSetHighlightedElement(window->handle, element);
     });
 }
 
@@ -748,10 +875,27 @@ const SciterDomOperations dom_operations = {
     dom_create_element,
     dom_clone_element,
     dom_insert_element,
-    dom_remove_element<&ISciterAPI::SciterDetachElement>,
-    dom_remove_element<&ISciterAPI::SciterDeleteElement>,
+    dom_element_action<&ISciterAPI::SciterDetachElement>,
+    dom_element_action<&ISciterAPI::SciterDeleteElement>,
     dom_create_node<&ISciterAPI::SciterCreateTextNode>,
     dom_create_node<&ISciterAPI::SciterCreateCommentNode>,
     dom_insert_node,
-    dom_remove_node
+    dom_remove_node,
+    dom_number<HELEMENT, &ISciterAPI::SciterGetElementState>,
+    dom_set_state,
+    dom_element_flag<&ISciterAPI::SciterIsElementVisible>,
+    dom_element_flag<&ISciterAPI::SciterIsElementEnabled>,
+    dom_location,
+    dom_intrinsic_widths,
+    dom_intrinsic_height,
+    dom_element_bool_action<&ISciterAPI::SciterUpdateElement>,
+    dom_refresh,
+    dom_scroll_info,
+    dom_set_scroll_position,
+    dom_scroll_to_view,
+    dom_element_action<&ISciterAPI::SciterSetCapture>,
+    dom_element_action<&ISciterAPI::SciterReleaseCapture>,
+    dom_native_window,
+    window_dom_root<&ISciterAPI::SciterGetHighlightedElement>,
+    dom_set_highlighted
 };

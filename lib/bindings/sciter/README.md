@@ -89,6 +89,24 @@ the destination document, including references to nodes in the moved
 subtree. Handles from different engines return `WRONG_ENGINE`.
 Insertion that would create a cycle returns `SCDOM_INVALID_PARAMETER`.
 
+`Element.state()` returns the full SDK state mask. `setState(setBits,
+clearBits, updateView?)` applies masks, and `visible()` and `enabled()`
+query the SDK's visibility and enabled state. `location(area?)` returns
+signed rectangle edges in the requested coordinate space. Combine the box
+and reference flags, then add `AS_PPX` to request physical pixels from the
+standard engine. The classic engine reports `UNSUPPORTED` for that flag.
+`intrinsicWidths()` and `intrinsicHeight(width)` return the SDK layout
+measurements.
+
+`scrollInfo()` returns the scroll position, viewport and content size.
+`setScrollPosition()` sets coordinates and `scrollToView()` uses native
+scroll flags. `update(true)` can apply a pending scroll before measuring.
+`refresh(area)` requests repaint of a rectangle, and `setCapture()` pairs
+with `releaseCapture()`. `nativeWindow(rootWindow?)` returns a borrowed
+platform handle. Pass an element from the same window to
+`Window.setHighlightedElement()` to highlight it. Omit the element to
+clear the highlight.
+
 `Window.evalValue(source)` returns the status and an owned `Value`.
 `Value.typeInfo()` returns the SDK type and unit tags. `integer`, `integer64`,
 `floating`, `text`, and `binary` use the matching SDK getters and return their

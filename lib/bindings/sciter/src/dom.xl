@@ -10,6 +10,21 @@ end
 
 export typedef ElementVisitor = func(ElementView) as c_int
 
+export extern "xl_sciter_element_rect" struct ElementRect @header("sciter_dom_abi.h")
+    c_int left
+    c_int top
+    c_int right
+    c_int bottom
+end
+
+export extern "xl_sciter_scroll_info" struct ScrollInfo @header("sciter_dom_abi.h")
+    c_int x
+    c_int y
+    ElementRect viewport
+    c_int contentWidth
+    c_int contentHeight
+end
+
 extern "xl_sciter_dom_root" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domRoot(_WindowHandle? window) as (c_int,_DomHandle?)
 extern "xl_sciter_dom_focus" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domFocus(_WindowHandle? window) as (c_int,_DomHandle?)
 extern "xl_sciter_dom_find" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,3) func _domFind(_WindowHandle? window, c_int x, c_int y) as (c_int,_DomHandle?)
@@ -63,6 +78,23 @@ extern "xl_sciter_dom_create_text_node" @header("sciter_dom_abi.h") @no_raise @c
 extern "xl_sciter_dom_create_comment_node" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3) func _domCreateCommentNode(_WindowHandle? window, string text) as (c_int,_DomHandle?)
 extern "xl_sciter_dom_insert_node" @header("sciter_dom_abi.h") @no_raise func _domInsertNode(_DomHandle? node, c_uint where, _DomHandle? inserted) as c_int
 extern "xl_sciter_dom_remove_node" @header("sciter_dom_abi.h") @no_raise func _domRemoveNode(_DomHandle? node, c_int finalize) as c_int
+extern "xl_sciter_dom_element_state" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domState(_DomHandle? element) as (c_int,c_uint)
+extern "xl_sciter_dom_element_set_state" @header("sciter_dom_abi.h") @no_raise func _domSetState(_DomHandle? element, c_uint setBits, c_uint clearBits, c_int updateView) as c_int
+extern "xl_sciter_dom_element_visible" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domVisible(_DomHandle? element) as (c_int,c_int)
+extern "xl_sciter_dom_element_enabled" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domEnabled(_DomHandle? element) as (c_int,c_int)
+extern "xl_sciter_dom_element_location" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2) func _domLocation(_DomHandle? element, c_uint area) as (c_int,ElementRect)
+extern "xl_sciter_dom_element_intrinsic_widths" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1,2) func _domIntrinsicWidths(_DomHandle? element) as (c_int,c_int,c_int)
+extern "xl_sciter_dom_element_intrinsic_height" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2) func _domIntrinsicHeight(_DomHandle? element, c_int forWidth) as (c_int,c_int)
+extern "xl_sciter_dom_element_update" @header("sciter_dom_abi.h") @no_raise func _domUpdate(_DomHandle? element, c_int renderNow) as c_int
+extern "xl_sciter_dom_element_refresh" @header("sciter_dom_abi.h") @no_raise @c_ref(1) func _domRefresh(_DomHandle? element, ElementRect area) as c_int
+extern "xl_sciter_dom_element_scroll_info" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domScrollInfo(_DomHandle? element) as (c_int,ScrollInfo)
+extern "xl_sciter_dom_element_set_scroll_position" @header("sciter_dom_abi.h") @no_raise func _domSetScrollPosition(_DomHandle? element, c_int x, c_int y, c_int smooth) as c_int
+extern "xl_sciter_dom_element_scroll_to_view" @header("sciter_dom_abi.h") @no_raise func _domScrollToView(_DomHandle? element, c_uint flags) as c_int
+extern "xl_sciter_dom_element_set_capture" @header("sciter_dom_abi.h") @no_raise func _domSetCapture(_DomHandle? element) as c_int
+extern "xl_sciter_dom_element_release_capture" @header("sciter_dom_abi.h") @no_raise func _domReleaseCapture(_DomHandle? element) as c_int
+extern "xl_sciter_dom_element_native_window" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2) func _domNativeWindow(_DomHandle? element, c_int rootWindow) as (c_int,point)
+extern "xl_sciter_dom_get_highlighted" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domGetHighlighted(_WindowHandle? window) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_set_highlighted" @header("sciter_dom_abi.h") @no_raise func _domSetHighlighted(_WindowHandle? window, _DomHandle? element) as c_int
 
 export const c_int SCDOM_OK = 0
 export const c_int SCDOM_INVALID_HWND = 1
@@ -87,6 +119,53 @@ export const c_uint SIH_APPEND_AFTER_LAST = 2
 export const c_uint SOH_REPLACE = 3
 export const c_uint SOH_INSERT_BEFORE = 4
 export const c_uint SOH_INSERT_AFTER = 5
+
+export const c_uint ROOT_RELATIVE = 0x01
+export const c_uint SELF_RELATIVE = 0x02
+export const c_uint CONTAINER_RELATIVE = 0x03
+export const c_uint VIEW_RELATIVE = 0x04
+export const c_uint CONTENT_BOX = 0x00
+export const c_uint PADDING_BOX = 0x10
+export const c_uint BORDER_BOX = 0x20
+export const c_uint MARGIN_BOX = 0x30
+export const c_uint BACK_IMAGE_AREA = 0x40
+export const c_uint FORE_IMAGE_AREA = 0x50
+export const c_uint SCROLLABLE_AREA = 0x60
+export const c_uint AS_PPX = 0x8000
+
+export const c_uint SCROLL_TO_TOP = 0x01
+export const c_uint SCROLL_SMOOTH = 0x10
+
+export const c_uint STATE_LINK = 0x00000001
+export const c_uint STATE_HOVER = 0x00000002
+export const c_uint STATE_ACTIVE = 0x00000004
+export const c_uint STATE_FOCUS = 0x00000008
+export const c_uint STATE_VISITED = 0x00000010
+export const c_uint STATE_CURRENT = 0x00000020
+export const c_uint STATE_CHECKED = 0x00000040
+export const c_uint STATE_DISABLED = 0x00000080
+export const c_uint STATE_READONLY = 0x00000100
+export const c_uint STATE_EXPANDED = 0x00000200
+export const c_uint STATE_COLLAPSED = 0x00000400
+export const c_uint STATE_INCOMPLETE = 0x00000800
+export const c_uint STATE_ANIMATING = 0x00001000
+export const c_uint STATE_FOCUSABLE = 0x00002000
+export const c_uint STATE_ANCHOR = 0x00004000
+export const c_uint STATE_SYNTHETIC = 0x00008000
+export const c_uint STATE_OWNS_POPUP = 0x00010000
+export const c_uint STATE_TABFOCUS = 0x00020000
+export const c_uint STATE_EMPTY = 0x00040000
+export const c_uint STATE_BUSY = 0x00080000
+export const c_uint STATE_DRAG_OVER = 0x00100000
+export const c_uint STATE_DROP_TARGET = 0x00200000
+export const c_uint STATE_MOVING = 0x00400000
+export const c_uint STATE_COPYING = 0x00800000
+export const c_uint STATE_DRAG_SOURCE = 0x01000000
+export const c_uint STATE_DROP_MARKER = 0x02000000
+export const c_uint STATE_PRESSED = 0x04000000
+export const c_uint STATE_POPUP = 0x08000000
+export const c_uint STATE_IS_LTR = 0x10000000
+export const c_uint STATE_IS_RTL = 0x20000000
 
 func domText(c_int status, point data, c_size length) as (c_int,string?)
     if status != SCDOM_OK then return status, null end
@@ -193,6 +272,20 @@ export class Element
         result.handle = acquired
         if acquired == null then return status, null end
         return status, result
+    end
+
+    static func fromHighlight(_WindowHandle? window) as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _domGetHighlighted(window)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    static func setWindowHighlight(_WindowHandle? window, Element? element) as c_int
+        if element == null then return _domSetHighlighted(window, null) end
+        if element.handle == null then return CLOSED end
+        return _domSetHighlighted(window, element.handle)
     end
 
     func parent() as (c_int,Element?)
@@ -330,6 +423,68 @@ export class Element
 
     func deleteElement() as c_int
         return _domDeleteElement(self.handle)
+    end
+
+    func state() as (c_int,c_uint)
+        return _domState(self.handle)
+    end
+
+    func setState(c_uint setBits, c_uint clearBits=0, bool updateView=true) as c_int
+        return _domSetState(self.handle, setBits, clearBits, c_int(int(updateView)))
+    end
+
+    func visible() as (c_int,bool)
+        auto status, flag = _domVisible(self.handle)
+        return status, flag != 0
+    end
+
+    func enabled() as (c_int,bool)
+        auto status, flag = _domEnabled(self.handle)
+        return status, flag != 0
+    end
+
+    func location(c_uint area=ROOT_RELATIVE | CONTENT_BOX) as (c_int,ElementRect)
+        return _domLocation(self.handle, area)
+    end
+
+    func intrinsicWidths() as (c_int,c_int,c_int)
+        return _domIntrinsicWidths(self.handle)
+    end
+
+    func intrinsicHeight(c_int width) as (c_int,c_int)
+        return _domIntrinsicHeight(self.handle, width)
+    end
+
+    func update(bool renderNow=false) as c_int
+        return _domUpdate(self.handle, c_int(int(renderNow)))
+    end
+
+    func refresh(ElementRect area) as c_int
+        return _domRefresh(self.handle, area)
+    end
+
+    func scrollInfo() as (c_int,ScrollInfo)
+        return _domScrollInfo(self.handle)
+    end
+
+    func setScrollPosition(c_int x, c_int y, bool smooth=false) as c_int
+        return _domSetScrollPosition(self.handle, x, y, c_int(int(smooth)))
+    end
+
+    func scrollToView(c_uint flags=0) as c_int
+        return _domScrollToView(self.handle, flags)
+    end
+
+    func setCapture() as c_int
+        return _domSetCapture(self.handle)
+    end
+
+    func releaseCapture() as c_int
+        return _domReleaseCapture(self.handle)
+    end
+
+    func nativeWindow(bool rootWindow=true) as (c_int,point)
+        return _domNativeWindow(self.handle, c_int(int(rootWindow)))
     end
 
     func asNode() as (c_int,DomNode?)
