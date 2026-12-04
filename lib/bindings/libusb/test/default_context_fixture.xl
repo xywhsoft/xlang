@@ -1,0 +1,73 @@
+import libusb
+
+class Logs
+    int globalCalls = 0
+    int contextCalls = 0
+end
+
+func collect(Logs logs) as libusb.LogCallback
+    return func(point origin, c_int level, string message)
+        assert level == libusb.LOG_LEVEL_WARNING and message.length > 0
+        if origin == null then
+            logs.globalCalls += 1
+        else
+            logs.contextCalls += 1
+        end
+    end
+end
+
+func defaults(libusb.LogCallback callback)
+    auto named = libusb.Context([libusb.InitOption(libusb.OPTION_LOG_LEVEL, libusb.LOG_LEVEL_WARNING)])
+    assert libusb.setDefaultLogCallback(callback) == libusb.SUCCESS
+    assert named.devices().length == 2
+    named.close()
+end
+
+func main(...)
+    auto inherited = Logs()
+    defaults(collect(inherited))
+    assert inherited.globalCalls == 2 and inherited.contextCalls == 2
+    assert libusb.setGlobalLogCallback() == libusb.SUCCESS
+    auto options = [libusb.InitOption(libusb.OPTION_LOG_LEVEL, libusb.LOG_LEVEL_WARNING)]
+    auto first = libusb.Context.sharedDefault(options)
+    assert inherited.contextCalls == 3 and inherited.globalCalls == 2
+    auto ignored = Logs()
+    auto second = libusb.Context.sharedDefault([libusb.InitOption(c_int(-1))], collect(ignored))
+    assert ignored.contextCalls == 0 and inherited.contextCalls == 3
+    first.close()
+    assert second.devices().length == 2 and inherited.contextCalls == 4
+    auto newDefault = Logs()
+    assert libusb.setDefaultLogCallback(collect(newDefault)) == libusb.SUCCESS
+    auto references = second.enumerate()
+    auto device = references[1].open()
+    for reference in references
+        reference.close()
+    end
+    assert newDefault.globalCalls == 1 and newDefault.contextCalls == 1
+    auto transfer = device.asyncBulkRead(131, 8)
+    assert transfer.submit() == libusb.SUCCESS
+    device.close()
+    second.close()
+    assert transfer.handleEvents(0) == libusb.SUCCESS
+    auto result = transfer.result()
+    if result == null then throw RuntimeError "Missing shared-default transfer result" end
+    assert result.ok() and result.data == b"P\0"
+    assert transfer.close() == libusb.SUCCESS
+    assert newDefault.globalCalls == 2 and newDefault.contextCalls == 1
+
+    bool rejected = false
+    try
+        auto invalid = libusb.Context.sharedDefault([libusb.InitOption(libusb.OPTION_LOG_LEVEL, c_int(5))])
+        invalid.close()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    auto explicit = libusb.Context.sharedDefault([libusb.InitOption(libusb.OPTION_LOG_CB),
+        libusb.InitOption(libusb.OPTION_LOG_LEVEL, libusb.LOG_LEVEL_WARNING)])
+    assert newDefault.contextCalls == 1
+    assert explicit.devices().length == 2 and newDefault.globalCalls == 4
+    assert libusb.setDefaultLogCallback() == libusb.SUCCESS
+    explicit.close()
+    println("libusb default context fixture ok")
+end

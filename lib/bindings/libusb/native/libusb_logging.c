@@ -15,7 +15,10 @@ typedef struct XlUsbLogListener {
 static atomic_flag registry_lock = ATOMIC_FLAG_INIT;
 static atomic_uint_fast64_t failures;
 static Usb *contexts;
+static Usb *fallback_context;
+static Usb *default_context;
 static LogListener *global_listener;
+static LogListener *default_listener;
 static _Thread_local Usb *initializing;
 static _Thread_local bool dispatching;
 
@@ -108,6 +111,15 @@ static void LIBUSB_CALL context_message(libusb_context *native, enum libusb_log_
     deliver(listener, native, level, message);
 }
 
+static void LIBUSB_CALL default_message(libusb_context *native, enum libusb_log_level level,
+                                        const char *message)
+{
+    lock_registry();
+    LogListener *listener = default_context ? hold(default_context->log_listener) : NULL;
+    unlock_registry();
+    deliver(listener, native, level, message);
+}
+
 int xl_usb_logging_init(Usb *context, const libusb_init_option *options, int count)
 {
     if (count >= INT_MAX || (size_t)(count + 1) > SIZE_MAX / sizeof(*options))
@@ -119,43 +131,69 @@ int xl_usb_logging_init(Usb *context, const libusb_init_option *options, int cou
     for (int i = 0; i < count; ++i) {
         if (options[i].option == LIBUSB_OPTION_LOG_CB) hook_requested = true;
     }
+    libusb_log_cb dispatch = context->is_default ? default_message : context_message;
     int native_count = count;
     if (!hook_requested) {
         native[0] = (libusb_init_option){.option = LIBUSB_OPTION_LOG_CB,
-            .value.log_cbval = context_message};
+            .value.log_cbval = dispatch};
         if (count) memcpy(native + 1, options, (size_t)count * sizeof(*native));
         ++native_count;
     } else {
         memcpy(native, options, (size_t)count * sizeof(*native));
         for (int i = 0; i < count; ++i) {
             if (native[i].option == LIBUSB_OPTION_LOG_CB)
-                native[i].value.log_cbval = context_message;
+                native[i].value.log_cbval = dispatch;
         }
     }
+    lock_registry();
+    if (!context->log_override && !hook_requested) context->log_listener = hold(default_listener);
+    if (context->is_default) default_context = context;
+    unlock_registry();
+
     Usb *previous = initializing;
     initializing = context;
-    const int status = libusb_init_context(&context->native, native, native_count);
+    const int status = libusb_init_context(context->is_default ? NULL : &context->native,
+                                           native, native_count);
     initializing = previous;
-    if (!status) {
+    if (context->is_default) {
+        // A default context created by another caller ignores initialization options.
+        if (status) xl_usb_logging_remove_context(context);
+        else libusb_set_log_cb(NULL, default_message, LIBUSB_LOG_CB_CONTEXT);
+    } else if (!status) {
         lock_registry();
         context->log_native = context->native;
         context->log_next = contexts;
         contexts = context;
+        if (!fallback_context) fallback_context = context;
         unlock_registry();
     }
     if (native != local) free(native);
     return status;
 }
 
-void xl_usb_logging_dispose(Usb *context)
+void xl_usb_logging_remove_context(Usb *context)
 {
     lock_registry();
+    if (default_context == context) default_context = NULL;
+    if (fallback_context == context) fallback_context = NULL;
     Usb **link = &contexts;
     while (*link && *link != context) link = &(*link)->log_next;
     if (*link) *link = context->log_next;
-    LogListener *listener = context->log_listener;
     unlock_registry();
-    release(listener);
+}
+
+void xl_usb_logging_dispose(Usb *context)
+{
+    release(context->log_listener);
+}
+
+static LogListener *replace_global(LogListener *next)
+{
+    LogListener *prior = global_listener;
+    global_listener = hold(next);
+    if ((prior != NULL) != (next != NULL))
+        libusb_set_log_cb(NULL, next ? global_message : NULL, LIBUSB_LOG_CB_GLOBAL);
+    return prior;
 }
 
 XL_USB_API int xl_usb_set_log_callback(void *handle, int mode, XlUsbLogCallback callback,
@@ -174,15 +212,34 @@ XL_USB_API int xl_usb_set_log_callback(void *handle, int mode, XlUsbLogCallback 
     if (mode & LIBUSB_LOG_CB_CONTEXT) {
         previous_context = context->log_listener;
         context->log_listener = hold(next);
+        context->log_override = true;
     }
-    if (mode & LIBUSB_LOG_CB_GLOBAL) {
-        previous_global = global_listener;
-        global_listener = hold(next);
-        if ((previous_global != NULL) != (next != NULL)) {
-            libusb_set_log_cb(NULL, next ? global_message : NULL, LIBUSB_LOG_CB_GLOBAL);
-        }
+    if (mode & LIBUSB_LOG_CB_GLOBAL) previous_global = replace_global(next);
+    unlock_registry();
+    release(previous_global);
+    release(previous_context);
+    release(next);
+    return 0;
+}
+
+XL_USB_API int xl_usb_set_default_log_callback(XlUsbLogCallback callback, void *user,
+                                               const XlUsbAsyncOwner *owner)
+{
+    LogListener *next;
+    const int status = new_listener(callback, user, owner, &next);
+    if (status) return status;
+    lock_registry();
+    LogListener *previous_default = default_listener;
+    default_listener = hold(next);
+    LogListener *previous_global = replace_global(next);
+    LogListener *previous_context = NULL;
+    Usb *effective = default_context ? default_context : fallback_context;
+    if (effective) {
+        previous_context = effective->log_listener;
+        effective->log_listener = hold(next);
     }
     unlock_registry();
+    release(previous_default);
     release(previous_global);
     release(previous_context);
     release(next);

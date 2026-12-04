@@ -34,6 +34,7 @@ struct libusb_device_handle {
 };
 
 static libusb_context context;
+static unsigned default_users;
 static libusb_device devices[] = {{0, 0}, {1, 0}};
 static libusb_device replacement = {1, 0};
 static libusb_device wrapped_device = {1, 0};
@@ -82,6 +83,12 @@ static void emit_log(libusb_context *ctx, enum libusb_log_level level, const cha
     if (ctx->log) ctx->log(ctx, level, message);
 }
 
+static libusb_context *resolve_context(libusb_context *ctx)
+{
+    assert(ctx || default_users);
+    return ctx ? ctx : &context;
+}
+
 API void xl_usb_fixture_log(void)
 {
     assert(context.active);
@@ -91,6 +98,10 @@ API void xl_usb_fixture_log(void)
 API int LIBUSB_CALL libusb_init_context(libusb_context **ctx, const struct libusb_init_option options[],
                                        int count)
 {
+    if (!ctx && default_users) {
+        ++default_users;
+        return 0;
+    }
     assert(!context.active && count >= 1 && options);
     context.log = NULL;
     context.log_level = default_log_level;
@@ -134,12 +145,18 @@ API int LIBUSB_CALL libusb_init_context(libusb_context **ctx, const struct libus
     next_hotplug = 0;
     memset(hotplug, 0, sizeof(hotplug));
     emit_log(&context, LIBUSB_LOG_LEVEL_WARNING, "fixture init");
-    *ctx = &context;
+    if (ctx) *ctx = &context;
+    else default_users = 1;
     return 0;
 }
 
 API void LIBUSB_CALL libusb_exit(libusb_context *ctx)
 {
+    if (!ctx) {
+        assert(default_users);
+        if (--default_users) return;
+        ctx = &context;
+    }
     assert(ctx == &context && context.active);
     assert(!devices[0].refs && !devices[1].refs && !replacement.refs && !device_lists && !configurations);
     assert(!wrapped_handles && !wrapped_device.refs);
@@ -171,6 +188,7 @@ API void LIBUSB_CALL libusb_unref_device(libusb_device *device)
 
 API ssize_t LIBUSB_CALL libusb_get_device_list(libusb_context *ctx, libusb_device ***list)
 {
+    ctx = resolve_context(ctx);
     emit_log(ctx, LIBUSB_LOG_LEVEL_WARNING, "fixture devices");
     assert(ctx == &context && context.active);
     if (next_scan_fails) {
@@ -577,7 +595,10 @@ API int LIBUSB_CALLV libusb_set_option(libusb_context *ctx, enum libusb_option o
         if (level < LIBUSB_LOG_LEVEL_NONE || level > LIBUSB_LOG_LEVEL_DEBUG)
             return LIBUSB_ERROR_INVALID_PARAM;
         if (ctx) ctx->log_level = level;
-        else default_log_level = level;
+        else {
+            default_log_level = level;
+            if (context.active) context.log_level = level;
+        }
         return LIBUSB_SUCCESS;
     }
     if (option == LIBUSB_OPTION_NO_DEVICE_DISCOVERY) return LIBUSB_SUCCESS;
@@ -587,8 +608,13 @@ API int LIBUSB_CALLV libusb_set_option(libusb_context *ctx, enum libusb_option o
 
 API void LIBUSB_CALL libusb_set_log_cb(libusb_context *ctx, libusb_log_cb callback, int mode)
 {
-    assert(!ctx && mode == LIBUSB_LOG_CB_GLOBAL && (!!callback != !!global_log));
-    global_log = callback;
+    if (mode == LIBUSB_LOG_CB_GLOBAL) {
+        assert(!ctx && (!!callback != !!global_log));
+        global_log = callback;
+    } else {
+        assert(mode == LIBUSB_LOG_CB_CONTEXT && !ctx && default_users && context.active);
+        context.log = callback;
+    }
 }
 
 static int open_handle(libusb_device *device, libusb_device_handle **handle, int wrapped)
@@ -1054,6 +1080,7 @@ static void dispatch_hotplug(libusb_context *ctx)
 
 API int LIBUSB_CALL libusb_try_lock_events(libusb_context *ctx)
 {
+    ctx = resolve_context(ctx);
     assert(ctx == &context && ctx->active);
     if (event_lock) return 1;
     event_lock = 1;
@@ -1062,6 +1089,7 @@ API int LIBUSB_CALL libusb_try_lock_events(libusb_context *ctx)
 
 API void LIBUSB_CALL libusb_unlock_events(libusb_context *ctx)
 {
+    ctx = resolve_context(ctx);
     assert(ctx == &context && ctx->active && event_lock);
     event_lock = 0;
 }
@@ -1085,12 +1113,14 @@ API int LIBUSB_CALL libusb_event_handling_ok(libusb_context *ctx)
 
 API void LIBUSB_CALL libusb_lock_event_waiters(libusb_context *ctx)
 {
+    ctx = resolve_context(ctx);
     assert(ctx == &context && ctx->active && !waiters_lock);
     waiters_lock = 1;
 }
 
 API void LIBUSB_CALL libusb_unlock_event_waiters(libusb_context *ctx)
 {
+    ctx = resolve_context(ctx);
     assert(ctx == &context && ctx->active && waiters_lock);
     waiters_lock = 0;
 }
@@ -1106,7 +1136,8 @@ API int LIBUSB_CALL libusb_wait_for_event(libusb_context *ctx, struct timeval *t
 API void LIBUSB_CALL libusb_set_pollfd_notifiers(libusb_context *ctx, libusb_pollfd_added_cb added,
                                               libusb_pollfd_removed_cb removed, void *userdata)
 {
-    assert(ctx == &context && ctx->active && !poll_userdata);
+    assert(!ctx ? default_users && context.active : ctx == &context && ctx->active);
+    assert(added ? !poll_userdata : !ctx && !removed);
     poll_added = added;
     poll_removed = removed;
     poll_userdata = userdata;
@@ -1203,6 +1234,7 @@ static void fill_completion(Pending request)
 
 API int LIBUSB_CALL libusb_handle_events_locked(libusb_context *ctx, struct timeval *timeout)
 {
+    ctx = resolve_context(ctx);
     assert(ctx == &context && ctx->active && event_lock && timeout->tv_usec < 1000000);
     if (interrupted) {
         interrupted = 0;

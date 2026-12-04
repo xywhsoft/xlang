@@ -341,16 +341,26 @@ end
 export class Context
     private point handle
 
-    create(array<InitOption>? options = null, LogCallback? logCallback = null)
+    create(array<InitOption>? options = null, LogCallback? logCallback = null, bool useDefault = false)
         self.handle = null
         try
-            if logCallback != null or (options != null and options.length > 0) then
+            if useDefault then
+                self.handle = _acquireDefaultContext()
+                if self.handle != null then return end
+            end
+            if useDefault or logCallback != null or (options != null and options.length > 0) then
                 self.handle = _allocateContext()
                 if self.handle == null then check(ERROR_NO_MEM) end
                 if logCallback != null then
                     check(_setLogCallback(self.handle, LOG_CB_CONTEXT, _adaptLogCallback(logCallback)))
                 end
-                check(_initializeContext(self.handle, options))
+                auto status, initialized = _initializeContext(self.handle, options, useDefault)
+                check(status)
+                if initialized != self.handle then
+                    point prepared = self.handle
+                    self.handle = initialized
+                    _dispose(prepared)
+                end
             else
                 self.handle = _create()
                 check(_status(self.handle))
@@ -359,6 +369,10 @@ export class Context
             self.close()
             throw
         end
+    end
+
+    static func sharedDefault(array<InitOption>? options = null, LogCallback? logCallback = null) as Context
+        return Context(options, logCallback, true)
     end
 
     destroy()

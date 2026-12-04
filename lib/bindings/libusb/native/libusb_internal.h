@@ -5,7 +5,7 @@
 #include <stdbool.h>
 #include <stdatomic.h>
 
-#if LIBUSB_API_VERSION >= 0x0100010C && !defined(_WIN32)
+#ifndef _WIN32
 #include <pthread.h>
 #endif
 
@@ -25,6 +25,8 @@ typedef struct Usb {
     libusb_context *log_native;
     struct Usb *log_next;
     struct XlUsbLogListener *log_listener;
+    bool log_override;
+    bool is_default;
     atomic_uint refs;
     _Atomic(struct XlUsbHotplug *) retired_hotplug;
     atomic_bool poll_notifier_lock;
@@ -62,6 +64,7 @@ void xl_usb_hotplug_reap(Usb *context);
 void xl_usb_hotplug_dispose(Usb *context);
 void xl_usb_poll_notifiers_init(Usb *context);
 void xl_usb_poll_notifiers_dispose(Usb *context);
+void xl_usb_poll_notifiers_detach(Usb *context);
 int xl_usb_device_queries_init(Usb *context);
 void xl_usb_device_queries_dispose(Usb *context);
 XL_USB_API void xl_usb_dispose(Usb *context);

@@ -89,6 +89,15 @@ void xl_usb_poll_notifiers_dispose(Usb *context)
     drop_notifiers(context->poll_notifiers);
 }
 
+void xl_usb_poll_notifiers_detach(Usb *context)
+{
+#ifdef _WIN32
+    (void)context;
+#else
+    libusb_set_pollfd_notifiers(context->native, NULL, NULL, NULL);
+#endif
+}
+
 XL_USB_API int xl_usb_set_poll_notifiers(void *handle,
     XlUsbPollAdded added, void *added_data, const XlUsbAsyncOwner *added_owner,
     XlUsbPollRemoved removed, void *removed_data, const XlUsbAsyncOwner *removed_owner)

@@ -1,6 +1,7 @@
 """Verify libusb descriptor, ownership and I/O paths with a deterministic backend."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -17,7 +18,10 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--receipt', type=Path)
     parser.add_argument('--timeout', type=int, default=90)
+    parser.add_argument('--jobs', type=int, default=1)
     args = parser.parse_args()
+    if args.jobs < 1:
+        parser.error('--jobs must be positive')
     cli = args.cli.resolve(strict=True)
     package = args.package_root.resolve(strict=True) / 'libusb'
     windows = os.name == 'nt'
@@ -74,6 +78,8 @@ def main():
         logging = (clone / 'test/logging_fixture.xl').is_file()
         if logging:
             cases['test/logging_fixture.xl'] = 'libusb logging fixture ok'
+        if (clone / 'test/default_context_fixture.xl').is_file():
+            cases['test/default_context_fixture.xl'] = 'libusb default context fixture ok'
         run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *linker,
              '-isystem', clone / 'include', backend, *libraries, '-o', native / vendor],
             os.environ, work, args.timeout)
@@ -81,13 +87,17 @@ def main():
         deploy.pop('XLANG_PACKAGE_PATH', None)
         deploy['PATH' if windows else 'LD_LIBRARY_PATH'] = str(native)
 
-        for index, (case, expected) in enumerate(cases.items()):
+        def check_case(item):
+            index, (case, expected) = item
             source = clone / case
             run([cli, 'check', source], environ, cli.parent, args.timeout)
             check_output([cli, 'run', source], environ, cli.parent, expected, args.timeout)
             executable = native / (f'fixture-{index}.exe' if windows else f'fixture-{index}')
             run([cli, 'build', source, '-o', executable], environ, cli.parent, args.timeout)
             check_output([executable], deploy, native, expected, args.timeout)
+
+        with ThreadPoolExecutor(max_workers=args.jobs) as executor:
+            list(executor.map(check_case, enumerate(cases.items())))
 
         report = {'bridge_sha256': sha256(native / bridge),
                   'original_vendor_sha256': sha256(package / 'native' / vendor),

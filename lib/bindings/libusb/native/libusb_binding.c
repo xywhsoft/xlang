@@ -26,6 +26,17 @@ typedef struct {
     int status;
 } Transfer;
 
+static Usb *default_context;
+#ifdef _WIN32
+static SRWLOCK context_lifecycle = SRWLOCK_INIT;
+static void lock_lifecycle(void) { AcquireSRWLockExclusive(&context_lifecycle); }
+static void unlock_lifecycle(void) { ReleaseSRWLockExclusive(&context_lifecycle); }
+#else
+static pthread_mutex_t context_lifecycle = PTHREAD_MUTEX_INITIALIZER;
+static void lock_lifecycle(void) { pthread_mutex_lock(&context_lifecycle); }
+static void unlock_lifecycle(void) { pthread_mutex_unlock(&context_lifecycle); }
+#endif
+
 void xl_usb_retain_context(Usb *context)
 {
     atomic_fetch_add_explicit(&context->refs, 1, memory_order_relaxed);
@@ -41,9 +52,17 @@ API void *xl_usb_context_allocate(void)
     return context;
 }
 
-API int xl_usb_init_context_prepared(void *handle, const libusb_init_option *options, int count)
+API void *xl_usb_acquire_default_context(void)
 {
-    Usb *context = handle;
+    lock_lifecycle();
+    Usb *context = default_context;
+    if (context) xl_usb_retain_context(context);
+    unlock_lifecycle();
+    return context;
+}
+
+static int init_context(Usb *context, const libusb_init_option *options, int count)
+{
     if (count < 0 || (count && !options)) {
         context->status = LIBUSB_ERROR_INVALID_PARAM;
         return context->status;
@@ -66,10 +85,42 @@ API int xl_usb_init_context_prepared(void *handle, const libusb_init_option *opt
     context->status = xl_usb_logging_init(context, options, count);
     if (!context->status) {
         context->status = xl_usb_device_queries_init(context);
-        if (context->status) libusb_exit(context->native);
-        else xl_usb_poll_notifiers_init(context);
+        if (context->status) {
+            if (context->is_default) libusb_set_log_cb(NULL, NULL, LIBUSB_LOG_CB_CONTEXT);
+            libusb_exit(context->native);
+            xl_usb_logging_remove_context(context);
+        } else {
+            xl_usb_poll_notifiers_init(context);
+        }
     }
     return context->status;
+}
+
+API int xl_usb_init_context_prepared(void *handle, const libusb_init_option *options, int count)
+{
+    lock_lifecycle();
+    const int status = init_context(handle, options, count);
+    unlock_lifecycle();
+    return status;
+}
+
+API int xl_usb_init_default_prepared(void *handle, const libusb_init_option *options, int count,
+                                     void **result)
+{
+    *result = NULL;
+    Usb *prepared = handle;
+    lock_lifecycle();
+    int status = 0;
+    if (default_context) {
+        xl_usb_retain_context(default_context);
+    } else {
+        prepared->is_default = true;
+        status = init_context(prepared, options, count);
+        if (!status) default_context = prepared;
+    }
+    if (!status) *result = default_context;
+    unlock_lifecycle();
+    return status;
 }
 
 static Usb *create_context(const libusb_init_option *options, int count)
@@ -91,16 +142,29 @@ API void *xl_usb_create_with_options(const libusb_init_option *options, int coun
 
 API void xl_usb_dispose(Usb *context)
 {
-    if (context && atomic_fetch_sub_explicit(&context->refs, 1, memory_order_acq_rel) == 1) {
-        if (!context->status) {
-            libusb_exit(context->native);
-            xl_usb_device_queries_dispose(context);
-        }
-        xl_usb_poll_notifiers_dispose(context);
-        xl_usb_hotplug_dispose(context);
-        xl_usb_logging_dispose(context);
-        free(context);
+    if (!context) return;
+    const bool is_default = context->is_default;
+    if (is_default) lock_lifecycle();
+    if (atomic_fetch_sub_explicit(&context->refs, 1, memory_order_acq_rel) != 1) {
+        if (is_default) unlock_lifecycle();
+        return;
     }
+    if (!is_default) lock_lifecycle();
+    if (!context->status) {
+        if (is_default) {
+            xl_usb_poll_notifiers_detach(context);
+            libusb_set_log_cb(NULL, NULL, LIBUSB_LOG_CB_CONTEXT);
+            default_context = NULL;
+        }
+        libusb_exit(context->native);
+        xl_usb_device_queries_dispose(context);
+        xl_usb_logging_remove_context(context);
+    }
+    unlock_lifecycle();
+    xl_usb_poll_notifiers_dispose(context);
+    xl_usb_hotplug_dispose(context);
+    xl_usb_logging_dispose(context);
+    free(context);
 }
 
 API int xl_usb_status(Usb *context)

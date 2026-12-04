@@ -1,0 +1,18 @@
+import libusb
+
+func main(...)
+    auto first = libusb.Context.sharedDefault()
+    auto second = libusb.Context.sharedDefault()
+    first.close()
+    try
+        for device in second.enumerate()
+            assert device.descriptor().bLength >= 18
+            device.close()
+        end
+    finally
+        second.close()
+    end
+    auto next = libusb.Context.sharedDefault()
+    next.close()
+    println("libusb shared default example ok")
+end

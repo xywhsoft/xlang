@@ -355,3 +355,26 @@ Set `XLANG_USB_SHOW_LOG=1` and run `xl run examples/logging.xl` to display
 native startup and enumeration messages. The build options of the loaded libusb and the
 `LIBUSB_DEBUG` environment variable control which messages are emitted.
 [libusb logging contract](https://github.com/libusb/libusb/blob/v1.0.30/libusb/core.c)
+
+### Shared default context
+
+`Context.sharedDefault(options, logCallback)` acquires the native libusb
+default context. The first acquisition supplies the initialization options.
+Further acquisitions share its USB state and ignore their new initialization
+options and logger. Each wrapper can close independently. Retained devices,
+references, watches and transfers keep the shared context alive until their
+own cleanup completes. `Context()` continues to open a separate context.
+
+`setDefaultLogCallback()` sets the process-wide logger, the logger of the
+current managed default or its implicit fallback, and a preset for future
+contexts. An explicit initialization logger or an `OPTION_LOG_CB` marker
+overrides the preset on a newly created context. Passing null clears the
+preset and the process-wide and currently effective registrations.
+
+The default scope acquires one native initialization reference. When it
+releases that reference, it detaches its poll and context log hooks before
+calling `libusb_exit(NULL)`. If native callers also hold the default
+context, their initialization references remain valid. Coordinate
+changes to the native logger and poll hooks with any other libusb
+users in the same process. Run `xl run examples/shared_default.xl` to
+enumerate through a surviving wrapper after another closes.
