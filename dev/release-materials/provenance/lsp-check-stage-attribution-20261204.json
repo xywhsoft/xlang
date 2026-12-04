@@ -1,0 +1,704 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "sourceCommit": "4b3b35f2c",
+  "platform": "win_x64",
+  "status": "performance-pending",
+  "scope": "Diagnostic builds of the same accepted paired candidate. Both runs used four alternating process pairs per case, verified the same observable semantic responses, and rechecked the installed runtime hashes after execution. Probe timings are observations, not formal release results.",
+  "candidateSha256": "a79cf1ae8295eaefa50522d79e902aa03f4caed0a6f75648b8cee28775cb5c61",
+  "formal": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-shifted-navigation-formal-qualification-20261204.json",
+    "bytes": 29471,
+    "sha256": "acdcb73a234a49c718cc7013b62f9e7fc142782e1c6d08802e10dc3b9b2ee545"
+  },
+  "snapshotStages": {
+    "processes": 16,
+    "requests": 240,
+    "instrumentedRequests": 120,
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0313-check-stage-timing/build-result.json",
+      "bytes": 65809,
+      "sha256": "90a12cd5eeafd49972b1623961409304569213a9bcc7f8b9ebdadb32a4467646"
+    },
+    "probe": {
+      "path": "F:/CodexTestData/xlang-lsp-0313-check-stage-timing/xlang-ls.exe",
+      "bytes": 11726982,
+      "sha256": "ac80dfcfaa64cb96385fa13d3f4d89d941da8f2323a62c605cc1ffb8905cf07d"
+    },
+    "buildScript": {
+      "path": "F:/CodexTestData/xlang-lsp-0313-build-check-stage-timing.py",
+      "bytes": 7523,
+      "sha256": "e099c2b855d9d0165a4547462e9e4e65ca810980f6f5b5cbe9f1765ed099d3da"
+    },
+    "runScript": {
+      "path": "F:/CodexTestData/xlang-lsp-0314-run-check-stage-timing.py",
+      "bytes": 8490,
+      "sha256": "b304a12579fdb1618614a12d9d1849f88ab214e6e64ae19fa9312269e654c91c"
+    },
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0314-check-stage-measurements/result.json",
+      "bytes": 310491,
+      "sha256": "2201921127a4d0e7ac37254c463d4a269b6b249e6c7b1b8be8a38ab0f8dd8316"
+    },
+    "rows": {
+      "path": "F:/CodexTestData/xlang-lsp-0314-check-stage-measurements/completed.jsonl",
+      "bytes": 101384,
+      "sha256": "94dbb47736d8c278e52317f6a34d7994c392e50e0e9a379bb2b2b3b568c83f4b"
+    },
+    "cases": {
+      "32-single-literal": {
+        "cold": {
+          "samples": 4,
+          "medianWireMs": 71.3642,
+          "controlMedianWireMs": 65.0971,
+          "medianReportBytes": 749.0,
+          "reportAndParseMedianMs": 0.1877,
+          "stagesMedianMs": {
+            "adapterWorkMs": 70.4287,
+            "prepareAndCheckMs": 66.5992,
+            "nativeReportMs": 0.0416,
+            "parseReportMs": 0.147,
+            "loadGraphMs": 0.0446,
+            "mapResultMs": 2.973,
+            "validateAndGuardMs": 0.0245,
+            "publicationMs": 0.1423
+          },
+          "slowestQuarterStagesMedianMs": {
+            "adapterWorkMs": 75.135,
+            "prepareAndCheckMs": 71.5972,
+            "nativeReportMs": 0.0444,
+            "parseReportMs": 0.1579,
+            "loadGraphMs": 0.0502,
+            "mapResultMs": 3.0718,
+            "validateAndGuardMs": 0.0346,
+            "publicationMs": 0.135
+          },
+          "maximumGuardWaitMs": 0.0001,
+          "blockedRequests": 0
+        },
+        "first": {
+          "samples": 4,
+          "medianWireMs": 14.779,
+          "controlMedianWireMs": 11.3727,
+          "medianReportBytes": 749.0,
+          "reportAndParseMedianMs": 0.144,
+          "stagesMedianMs": {
+            "adapterWorkMs": 13.9109,
+            "prepareAndCheckMs": 11.5349,
+            "nativeReportMs": 0.0213,
+            "parseReportMs": 0.1236,
+            "loadGraphMs": 0.0255,
+            "mapResultMs": 2.2721,
+            "validateAndGuardMs": 0.0303,
+            "publicationMs": 0.1641
+          },
+          "slowestQuarterStagesMedianMs": {
+            "adapterWorkMs": 14.9674,
+            "prepareAndCheckMs": 11.898,
+            "nativeReportMs": 0.0238,
+            "parseReportMs": 0.1297,
+            "loadGraphMs": 0.0274,
+            "mapResultMs": 2.5887,
+            "validateAndGuardMs": 0.0284,
+            "publicationMs": 0.1848
+          },
+          "maximumGuardWaitMs": 0.0001,
+          "blockedRequests": 0
+        },
+        "hot": {
+          "samples": 48,
+          "medianWireMs": 12.8558,
+          "controlMedianWireMs": 11.8485,
+          "medianReportBytes": 749.0,
+          "reportAndParseMedianMs": 0.1342,
+          "stagesMedianMs": {
+            "adapterWorkMs": 11.8439,
+            "prepareAndCheckMs": 9.4775,
+            "nativeReportMs": 0.0188,
+            "parseReportMs": 0.115,
+            "loadGraphMs": 0.0275,
+            "mapResultMs": 2.0922,
+            "validateAndGuardMs": 0.0206,
+            "publicationMs": 0.1504
+          },
+          "slowestQuarterStagesMedianMs": {
+            "adapterWorkMs": 13.6494,
+            "prepareAndCheckMs": 11.1678,
+            "nativeReportMs": 0.0217,
+            "parseReportMs": 0.1257,
+            "loadGraphMs": 0.0341,
+            "mapResultMs": 2.4017,
+            "validateAndGuardMs": 0.023,
+            "publicationMs": 0.1671
+          },
+          "maximumGuardWaitMs": 0.0002,
+          "blockedRequests": 0
+        },
+        "exact": {
+          "samples": 4,
+          "medianWireMs": 0.7007,
+          "controlMedianWireMs": 0.5423,
+          "medianReportBytes": 749.0,
+          "reportAndParseMedianMs": 0.1077,
+          "stagesMedianMs": {
+            "adapterWorkMs": 0.3549,
+            "prepareAndCheckMs": 0.0418,
+            "nativeReportMs": 0.0207,
+            "parseReportMs": 0.0837,
+            "loadGraphMs": 0.0196,
+            "mapResultMs": 0.0674,
+            "validateAndGuardMs": 0.0133,
+            "publicationMs": 0.1195
+          },
+          "slowestQuarterStagesMedianMs": {
+            "adapterWorkMs": 0.4873,
+            "prepareAndCheckMs": 0.0387,
+            "nativeReportMs": 0.0155,
+            "parseReportMs": 0.1117,
+            "loadGraphMs": 0.0185,
+            "mapResultMs": 0.1613,
+            "validateAndGuardMs": 0.0171,
+            "publicationMs": 0.1216
+          },
+          "maximumGuardWaitMs": 0.0001,
+          "blockedRequests": 0
+        }
+      },
+      "512-imported-declaration": {
+        "cold": {
+          "samples": 4,
+          "medianWireMs": 1255.7087,
+          "controlMedianWireMs": 1278.9684,
+          "medianReportBytes": 1727.0,
+          "reportAndParseMedianMs": 0.5116,
+          "stagesMedianMs": {
+            "adapterWorkMs": 1249.5395,
+            "prepareAndCheckMs": 1187.9612,
+            "nativeReportMs": 0.3336,
+            "parseReportMs": 0.1619,
+            "loadGraphMs": 0.2931,
+            "mapResultMs": 60.3657,
+            "validateAndGuardMs": 0.1921,
+            "publicationMs": 0.1967
+          },
+          "slowestQuarterStagesMedianMs": {
+            "adapterWorkMs": 1521.8742,
+            "prepareAndCheckMs": 1442.5005,
+            "nativeReportMs": 0.3556,
+            "parseReportMs": 0.2086,
+            "loadGraphMs": 0.401,
+            "mapResultMs": 73.5669,
+            "validateAndGuardMs": 0.2225,
+            "publicationMs": 0.2164
+          },
+          "maximumGuardWaitMs": 0.0001,
+          "blockedRequests": 0
+        },
+        "first": {
+          "samples": 4,
+          "medianWireMs": 574.3502,
+          "controlMedianWireMs": 581.3587,
+          "medianReportBytes": 1727.0,
+          "reportAndParseMedianMs": 0.4827,
+          "stagesMedianMs": {
+            "adapterWorkMs": 567.8315,
+            "prepareAndCheckMs": 476.507,
+            "nativeReportMs": 0.332,
+            "parseReportMs": 0.146,
+            "loadGraphMs": 0.2807,
+            "mapResultMs": 94.5791,
+            "validateAndGuardMs": 0.1596,
+            "publicationMs": 0.2158
+          },
+          "slowestQuarterStagesMedianMs": {
+            "adapterWorkMs": 716.0657,
+            "prepareAndCheckMs": 564.2579,
+            "nativeReportMs": 0.3199,
+            "parseReportMs": 0.1636,
+            "loadGraphMs": 0.2937,
+            "mapResultMs": 150.3098,
+            "validateAndGuardMs": 0.229,
+            "publicationMs": 0.2209
+          },
+          "maximumGuardWaitMs": 0.0001,
+          "blockedRequests": 0
+        },
+        "hot": {
+          "samples": 48,
+          "medianWireMs": 282.5269,
+          "controlMedianWireMs": 281.8593,
+          "medianReportBytes": 1727.0,
+          "reportAndParseMedianMs": 0.4088,
+          "stagesMedianMs": {
+            "adapterWorkMs": 275.262,
+            "prepareAndCheckMs": 240.9021,
+            "nativeReportMs": 0.2653,
+            "parseReportMs": 0.1423,
+            "loadGraphMs": 0.2372,
+            "mapResultMs": 28.0995,
+            "validateAndGuardMs": 0.1814,
+            "publicationMs": 0.179
+          },
+          "slowestQuarterStagesMedianMs": {
+            "adapterWorkMs": 309.7313,
+            "prepareAndCheckMs": 274.9103,
+            "nativeReportMs": 0.2885,
+            "parseReportMs": 0.1514,
+            "loadGraphMs": 0.2679,
+            "mapResultMs": 30.1494,
+            "validateAndGuardMs": 0.1934,
+            "publicationMs": 0.1936
+          },
+          "maximumGuardWaitMs": 0.0001,
+          "blockedRequests": 0
+        },
+        "exact": {
+          "samples": 4,
+          "medianWireMs": 2.4115,
+          "controlMedianWireMs": 1.4517,
+          "medianReportBytes": 1727.0,
+          "reportAndParseMedianMs": 0.4593,
+          "stagesMedianMs": {
+            "adapterWorkMs": 1.7245,
+            "prepareAndCheckMs": 0.3983,
+            "nativeReportMs": 0.3349,
+            "parseReportMs": 0.1287,
+            "loadGraphMs": 0.285,
+            "mapResultMs": 0.2417,
+            "validateAndGuardMs": 0.1687,
+            "publicationMs": 0.1941
+          },
+          "slowestQuarterStagesMedianMs": {
+            "adapterWorkMs": 2.3998,
+            "prepareAndCheckMs": 0.5474,
+            "nativeReportMs": 0.345,
+            "parseReportMs": 0.1697,
+            "loadGraphMs": 0.3363,
+            "mapResultMs": 0.2771,
+            "validateAndGuardMs": 0.2044,
+            "publicationMs": 0.2187
+          },
+          "maximumGuardWaitMs": 0.0003,
+          "blockedRequests": 0
+        }
+      }
+    }
+  },
+  "frontendStages": {
+    "processes": 16,
+    "requests": 240,
+    "instrumentedRequests": 120,
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0315-frontend-stage-timing-v2/build-result.json",
+      "bytes": 83185,
+      "sha256": "1f9d57ffa2b0fbc7a11947cfa876a59426318288a424de5d50043feb6cc22823"
+    },
+    "probe": {
+      "path": "F:/CodexTestData/xlang-lsp-0315-frontend-stage-timing-v2/xlang-ls.exe",
+      "bytes": 11726470,
+      "sha256": "7ecfbcaa8d7433e6c1ce6cde62e2a7fc2b2a679fd64f2a2881fe935520ab7e3d"
+    },
+    "buildScript": {
+      "path": "F:/CodexTestData/xlang-lsp-0315-build-frontend-stage-timing.py",
+      "bytes": 10985,
+      "sha256": "6dbc4e29793ccba5c7183f033b451238eed0c94a861532687058b5aea324bd7f"
+    },
+    "runScript": {
+      "path": "F:/CodexTestData/xlang-lsp-0316-run-frontend-stage-timing.py",
+      "bytes": 9414,
+      "sha256": "262ab617367bebf01ae02b29a8bf9f365d7b58d5835134598a41330be71283de"
+    },
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0316-frontend-stage-measurements/result.json",
+      "bytes": 365388,
+      "sha256": "afce1d4b184ee918c69fd9a1ebe632612f711e49505d690bec43e1db4c7242d4"
+    },
+    "rows": {
+      "path": "F:/CodexTestData/xlang-lsp-0316-frontend-stage-measurements/completed.jsonl",
+      "bytes": 136241,
+      "sha256": "994983d1cc338637f761c415b6dcf8d68f3d7e7a36a14aa0a87c9eb974e6d397"
+    },
+    "cases": {
+      "32-single-literal": {
+        "cold": {
+          "samples": 4,
+          "medianWireMs": 48.8317,
+          "controlMedianWireMs": 47.5092,
+          "medianReportBytes": 752.0,
+          "reportAndParseMedianMs": 0.119,
+          "stagesMedianMs": {
+            "adapterWorkMs": 47.9364,
+            "prepareAndCheckMs": 45.0167,
+            "nativeReportMs": 0.0289,
+            "parseReportMs": 0.0911,
+            "loadGraphMs": 0.0313,
+            "mapResultMs": 2.2091,
+            "validateAndGuardMs": 0.0204,
+            "publicationMs": 0.1298,
+            "setupMs": 0.0182,
+            "parseMs": 1.5482,
+            "importsAndStdlibMs": 0.656,
+            "semanticMs": 19.6945,
+            "indexMs": 2.0657,
+            "irMs": 13.2391,
+            "finalValidationMs": 0.7231,
+            "nativeRetryMs": 0.0,
+            "checkRemainderMs": 7.1898
+          },
+          "slowestQuarterStagesMedianMs": {
+            "adapterWorkMs": 52.6101,
+            "prepareAndCheckMs": 50.1553,
+            "nativeReportMs": 0.0325,
+            "parseReportMs": 0.0974,
+            "loadGraphMs": 0.0378,
+            "mapResultMs": 2.1034,
+            "validateAndGuardMs": 0.0227,
+            "publicationMs": 0.1279,
+            "setupMs": 0.0414,
+            "parseMs": 1.9705,
+            "importsAndStdlibMs": 0.7761,
+            "semanticMs": 23.1612,
+            "indexMs": 1.7426,
+            "irMs": 14.4132,
+            "finalValidationMs": 0.8178,
+            "nativeRetryMs": 0,
+            "checkRemainderMs": 7.2325
+          },
+          "maximumGuardWaitMs": 0.0002,
+          "blockedRequests": 0
+        },
+        "first": {
+          "samples": 4,
+          "medianWireMs": 12.5093,
+          "controlMedianWireMs": 12.6476,
+          "medianReportBytes": 752.0,
+          "reportAndParseMedianMs": 0.1044,
+          "stagesMedianMs": {
+            "adapterWorkMs": 11.6097,
+            "prepareAndCheckMs": 9.1185,
+            "nativeReportMs": 0.015,
+            "parseReportMs": 0.0896,
+            "loadGraphMs": 0.0225,
+            "mapResultMs": 1.6727,
+            "validateAndGuardMs": 0.0146,
+            "publicationMs": 0.1217,
+            "setupMs": 0.0096,
+            "parseMs": 0.3376,
+            "importsAndStdlibMs": 0.2843,
+            "semanticMs": 0.8391,
+            "indexMs": 1.388,
+            "irMs": 5.9193,
+            "finalValidationMs": 0.0192,
+            "nativeRetryMs": 0.0,
+            "checkRemainderMs": 0.377
+          },
+          "slowestQuarterStagesMedianMs": {
+            "adapterWorkMs": 13.963,
+            "prepareAndCheckMs": 11.8974,
+            "nativeReportMs": 0.0147,
+            "parseReportMs": 0.0915,
+            "loadGraphMs": 0.0237,
+            "mapResultMs": 1.7552,
+            "validateAndGuardMs": 0.0154,
+            "publicationMs": 0.1145,
+            "setupMs": 0.0109,
+            "parseMs": 0.4345,
+            "importsAndStdlibMs": 0.3476,
+            "semanticMs": 1.172,
+            "indexMs": 1.8354,
+            "irMs": 7.7061,
+            "finalValidationMs": 0.0184,
+            "nativeRetryMs": 0,
+            "checkRemainderMs": 0.3725
+          },
+          "maximumGuardWaitMs": 0.0001,
+          "blockedRequests": 0
+        },
+        "hot": {
+          "samples": 48,
+          "medianWireMs": 10.3209,
+          "controlMedianWireMs": 10.137,
+          "medianReportBytes": 752.0,
+          "reportAndParseMedianMs": 0.0889,
+          "stagesMedianMs": {
+            "adapterWorkMs": 9.4713,
+            "prepareAndCheckMs": 7.469,
+            "nativeReportMs": 0.0128,
+            "parseReportMs": 0.0761,
+            "loadGraphMs": 0.0223,
+            "mapResultMs": 1.6032,
+            "validateAndGuardMs": 0.0183,
+            "publicationMs": 0.12,
+            "setupMs": 0.0073,
+            "parseMs": 0.2541,
+            "importsAndStdlibMs": 0.2255,
+            "semanticMs": 0.8051,
+            "indexMs": 1.1773,
+            "irMs": 4.6324,
+            "finalValidationMs": 0.0193,
+            "nativeRetryMs": 0.0,
+            "checkRemainderMs": 0.3355
+          },
+          "slowestQuarterStagesMedianMs": {
+            "adapterWorkMs": 12.4561,
+            "prepareAndCheckMs": 10.383,
+            "nativeReportMs": 0.0159,
+            "parseReportMs": 0.084,
+            "loadGraphMs": 0.0257,
+            "mapResultMs": 1.7647,
+            "validateAndGuardMs": 0.0206,
+            "publicationMs": 0.1326,
+            "setupMs": 0.009,
+            "parseMs": 0.3833,
+            "importsAndStdlibMs": 0.2874,
+            "semanticMs": 1.0929,
+            "indexMs": 1.5474,
+            "irMs": 7.4569,
+            "finalValidationMs": 0.0286,
+            "nativeRetryMs": 0.0,
+            "checkRemainderMs": 0.376
+          },
+          "maximumGuardWaitMs": 0.0001,
+          "blockedRequests": 0
+        },
+        "exact": {
+          "samples": 4,
+          "medianWireMs": 0.6905,
+          "controlMedianWireMs": 0.4915,
+          "medianReportBytes": 752.0,
+          "reportAndParseMedianMs": 0.1093,
+          "stagesMedianMs": {
+            "adapterWorkMs": 0.3274,
+            "prepareAndCheckMs": 0.0394,
+            "nativeReportMs": 0.0378,
+            "parseReportMs": 0.0741,
+            "loadGraphMs": 0.0169,
+            "mapResultMs": 0.0541,
+            "validateAndGuardMs": 0.012,
+            "publicationMs": 0.1094,
+            "setupMs": 0.0,
+            "parseMs": 0.0,
+            "importsAndStdlibMs": 0.0,
+            "semanticMs": 0.0,
+            "indexMs": 0.0,
+            "irMs": 0.0,
+            "finalValidationMs": 0.0,
+            "nativeRetryMs": 0.0,
+            "checkRemainderMs": 0.0394
+          },
+          "slowestQuarterStagesMedianMs": {
+            "adapterWorkMs": 0.3775,
+            "prepareAndCheckMs": 0.0371,
+            "nativeReportMs": 0.0191,
+            "parseReportMs": 0.0847,
+            "loadGraphMs": 0.0255,
+            "mapResultMs": 0.0699,
+            "validateAndGuardMs": 0.0228,
+            "publicationMs": 0.0909,
+            "setupMs": 0.0,
+            "parseMs": 0.0,
+            "importsAndStdlibMs": 0.0,
+            "semanticMs": 0.0,
+            "indexMs": 0.0,
+            "irMs": 0.0,
+            "finalValidationMs": 0.0,
+            "nativeRetryMs": 0,
+            "checkRemainderMs": 0.0371
+          },
+          "maximumGuardWaitMs": 0.0001,
+          "blockedRequests": 0
+        }
+      },
+      "512-imported-declaration": {
+        "cold": {
+          "samples": 4,
+          "medianWireMs": 1314.9309,
+          "controlMedianWireMs": 1222.2805,
+          "medianReportBytes": 1736.0,
+          "reportAndParseMedianMs": 0.4366,
+          "stagesMedianMs": {
+            "adapterWorkMs": 1306.9619,
+            "prepareAndCheckMs": 1255.6008,
+            "nativeReportMs": 0.3127,
+            "parseReportMs": 0.1267,
+            "loadGraphMs": 0.237,
+            "mapResultMs": 52.4177,
+            "validateAndGuardMs": 0.1944,
+            "publicationMs": 0.2284,
+            "setupMs": 0.0356,
+            "parseMs": 0.0613,
+            "importsAndStdlibMs": 271.0652,
+            "semanticMs": 560.6874,
+            "indexMs": 68.2043,
+            "irMs": 327.2719,
+            "finalValidationMs": 14.7474,
+            "nativeRetryMs": 0.0,
+            "checkRemainderMs": 1.4596
+          },
+          "slowestQuarterStagesMedianMs": {
+            "adapterWorkMs": 1417.5684,
+            "prepareAndCheckMs": 1365.1948,
+            "nativeReportMs": 0.3318,
+            "parseReportMs": 0.1373,
+            "loadGraphMs": 0.2394,
+            "mapResultMs": 51.2869,
+            "validateAndGuardMs": 0.1547,
+            "publicationMs": 0.1896,
+            "setupMs": 0.0305,
+            "parseMs": 0.0626,
+            "importsAndStdlibMs": 306.129,
+            "semanticMs": 642.717,
+            "indexMs": 70.5083,
+            "irMs": 329.867,
+            "finalValidationMs": 14.3818,
+            "nativeRetryMs": 0,
+            "checkRemainderMs": 1.4986
+          },
+          "maximumGuardWaitMs": 0.0001,
+          "blockedRequests": 0
+        },
+        "first": {
+          "samples": 4,
+          "medianWireMs": 577.1852,
+          "controlMedianWireMs": 563.7125,
+          "medianReportBytes": 1736.0,
+          "reportAndParseMedianMs": 0.4544,
+          "stagesMedianMs": {
+            "adapterWorkMs": 570.244,
+            "prepareAndCheckMs": 473.8791,
+            "nativeReportMs": 0.3161,
+            "parseReportMs": 0.1382,
+            "loadGraphMs": 0.2481,
+            "mapResultMs": 90.9364,
+            "validateAndGuardMs": 0.192,
+            "publicationMs": 0.2252,
+            "setupMs": 0.1741,
+            "parseMs": 0.0371,
+            "importsAndStdlibMs": 84.2629,
+            "semanticMs": 122.2838,
+            "indexMs": 43.6035,
+            "irMs": 215.5617,
+            "finalValidationMs": 5.1078,
+            "nativeRetryMs": 0.0,
+            "checkRemainderMs": 3.8348
+          },
+          "slowestQuarterStagesMedianMs": {
+            "adapterWorkMs": 631.7788,
+            "prepareAndCheckMs": 543.9951,
+            "nativeReportMs": 0.3364,
+            "parseReportMs": 0.1404,
+            "loadGraphMs": 0.2228,
+            "mapResultMs": 86.7295,
+            "validateAndGuardMs": 0.1719,
+            "publicationMs": 0.2225,
+            "setupMs": 0.1851,
+            "parseMs": 0.034,
+            "importsAndStdlibMs": 79.582,
+            "semanticMs": 136.7899,
+            "indexMs": 45.1225,
+            "irMs": 273.1424,
+            "finalValidationMs": 5.0509,
+            "nativeRetryMs": 0,
+            "checkRemainderMs": 4.0883
+          },
+          "maximumGuardWaitMs": 0.0001,
+          "blockedRequests": 0
+        },
+        "hot": {
+          "samples": 48,
+          "medianWireMs": 313.1291,
+          "controlMedianWireMs": 303.2245,
+          "medianReportBytes": 1736.0,
+          "reportAndParseMedianMs": 0.388,
+          "stagesMedianMs": {
+            "adapterWorkMs": 306.3487,
+            "prepareAndCheckMs": 270.1536,
+            "nativeReportMs": 0.2492,
+            "parseReportMs": 0.1283,
+            "loadGraphMs": 0.2496,
+            "mapResultMs": 30.1685,
+            "validateAndGuardMs": 0.2263,
+            "publicationMs": 0.2174,
+            "setupMs": 0.2142,
+            "parseMs": 0.0445,
+            "importsAndStdlibMs": 10.159,
+            "semanticMs": 29.8215,
+            "indexMs": 29.7691,
+            "irMs": 194.7057,
+            "finalValidationMs": 0.3941,
+            "nativeRetryMs": 0.0,
+            "checkRemainderMs": 1.3986
+          },
+          "slowestQuarterStagesMedianMs": {
+            "adapterWorkMs": 333.2908,
+            "prepareAndCheckMs": 294.8065,
+            "nativeReportMs": 0.2656,
+            "parseReportMs": 0.1201,
+            "loadGraphMs": 0.2366,
+            "mapResultMs": 33.6642,
+            "validateAndGuardMs": 0.2134,
+            "publicationMs": 0.1964,
+            "setupMs": 0.2372,
+            "parseMs": 0.0498,
+            "importsAndStdlibMs": 10.0409,
+            "semanticMs": 32.452,
+            "indexMs": 34.015,
+            "irMs": 218.6471,
+            "finalValidationMs": 0.3596,
+            "nativeRetryMs": 0.0,
+            "checkRemainderMs": 1.5095
+          },
+          "maximumGuardWaitMs": 0.0002,
+          "blockedRequests": 0
+        },
+        "exact": {
+          "samples": 4,
+          "medianWireMs": 2.2995,
+          "controlMedianWireMs": 1.772,
+          "medianReportBytes": 1736.0,
+          "reportAndParseMedianMs": 0.4023,
+          "stagesMedianMs": {
+            "adapterWorkMs": 1.653,
+            "prepareAndCheckMs": 0.4125,
+            "nativeReportMs": 0.2806,
+            "parseReportMs": 0.1268,
+            "loadGraphMs": 0.2796,
+            "mapResultMs": 0.2559,
+            "validateAndGuardMs": 0.1475,
+            "publicationMs": 0.2172,
+            "setupMs": 0.0,
+            "parseMs": 0.0,
+            "importsAndStdlibMs": 0.0,
+            "semanticMs": 0.0,
+            "indexMs": 0.0,
+            "irMs": 0.0,
+            "finalValidationMs": 0.0,
+            "nativeRetryMs": 0.0,
+            "checkRemainderMs": 0.4125
+          },
+          "slowestQuarterStagesMedianMs": {
+            "adapterWorkMs": 1.8356,
+            "prepareAndCheckMs": 0.3876,
+            "nativeReportMs": 0.2791,
+            "parseReportMs": 0.1265,
+            "loadGraphMs": 0.4496,
+            "mapResultMs": 0.2605,
+            "validateAndGuardMs": 0.1937,
+            "publicationMs": 0.2266,
+            "setupMs": 0.0,
+            "parseMs": 0.0,
+            "importsAndStdlibMs": 0.0,
+            "semanticMs": 0.0,
+            "indexMs": 0.0,
+            "irMs": 0.0,
+            "finalValidationMs": 0.0,
+            "nativeRetryMs": 0,
+            "checkRemainderMs": 0.3876
+          },
+          "maximumGuardWaitMs": 0.0001,
+          "blockedRequests": 0
+        }
+      }
+    }
+  }
+}
