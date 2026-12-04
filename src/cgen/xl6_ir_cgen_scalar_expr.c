@@ -84,6 +84,7 @@ static void xl6IrCgenPlanScalarExpressions(const XL6_IrModule* module,const XL6_
                 if (!xl6IrCgenDirectScalarStore(module,function,consumer)) continue;
             } else if (consumer->kind!=XL6_IR_INSTR_BRANCH &&
                        (!output || (output->stackArrayOp!=XL6_STACK_ARRAY_AT &&
+                                    output->stackArrayOp!=XL6_STACK_ARRAY_INDEX &&
                                     !xl6IrCgenPureScalar(module,function,consumer)))) continue;
             unsigned depth=output ? output->scalarDepth+1u : 1u;
             if (depth<=12) site->scalarDepth=(uint8_t)depth;

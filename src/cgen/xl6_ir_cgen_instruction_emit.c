@@ -702,19 +702,19 @@ static void xl6IrCgenEmitTextRelease(XL6_Output* out,const XL6_IrCgenTextSlot* s
         "      if (detached.Data) xlir_string_drop(detached); }\n",owner,owner);
 }
 
-/* The canonical one-argument range has a zero cursor and a unit step.
- * Only the entry block of its body can use this proof. Both loads must
- * read private slots with no replacement or indirect access in the loop. */
-static bool xl6IrCgenRawBytesRangeIndex(const XL6_IrModule* module,const XL6_IrFunction* function,
-    const XL6_IrInstruction* access,size_t index,const XL6_IrInstruction* bytes,
-    const XL6_IrLocalForeignPlan* plan,XL6_IrValueId* snapshot)
+/* The canonical one-argument range starts at zero and advances by one.
+ * Prove that the entry block still indexes by its published cursor and
+ * recover the upper limit captured before iteration. */
+static const XL6_IrInstruction* xl6IrCgenUnitRangeLimit(const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrInstruction* access,size_t index,
+    const XL6_IrInstruction* receiver)
 {
-    if (access->runtimeOp!=XL6_IR_RUNTIME_BYTES_AT || access->operandCount!=2 ||
-        !bytes || bytes->kind!=XL6_IR_INSTR_LOAD) return false;
     size_t subscriptIndex;
-    const XL6_IrInstruction* subscript=xl6IrCgenValueDefinition(module,
-        module->operands[access->firstOperand+1],&subscriptIndex);
-    if (!subscript || subscript->kind!=XL6_IR_INSTR_LOAD) return false;
+    XL6_IrValueId subscriptValue=module->operands[access->firstOperand+1];
+    const XL6_IrInstruction* subscript=xl6IrCgenValueDefinition(module,subscriptValue,&subscriptIndex);
+    const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,subscriptValue);
+    if (!subscript || subscript->kind!=XL6_IR_INSTR_LOAD || !site || site->reassigned ||
+        !xl6IrCgenDirectScalarSlot(module,function,subscript)) return NULL;
     size_t bodyId=function->firstBlock;
     size_t blockEnd=bodyId+function->blockCount;
     while (bodyId<blockEnd) {
@@ -722,29 +722,27 @@ static bool xl6IrCgenRawBytesRangeIndex(const XL6_IrModule* module,const XL6_IrF
         if (index>=block->firstInstruction && index-block->firstInstruction<block->instructionCount) break;
         ++bodyId;
     }
-    if (bodyId==blockEnd || bodyId==function->firstBlock) return false;
+    if (bodyId==blockEnd || bodyId==function->firstBlock) return NULL;
     const XL6_IrBlock* body=&module->blocks[bodyId];
     const XL6_IrInstruction* cursor=&module->instructions[body->firstInstruction];
     const XL6_IrInstruction* binding=cursor+1;
-    if (index-body->firstInstruction<2 || subscriptIndex<body->firstInstruction+2 ||
-        (size_t)(bytes-module->instructions)<body->firstInstruction+2 || cursor->kind!=XL6_IR_INSTR_LOAD ||
-        binding->kind!=XL6_IR_INSTR_STORE || binding->targetSymbol!=subscript->targetSymbol ||
-        binding->operandCount!=1 || module->operands[binding->firstOperand]!=cursor->result) return false;
+    if (index-body->firstInstruction<2 || subscriptIndex<body->firstInstruction+2 || subscriptIndex>=index ||
+        receiver<binding+1 || receiver>=access || cursor->kind!=XL6_IR_INSTR_LOAD ||
+        !xl6IrCgenDirectScalarStore(module,function,binding) || binding->targetSymbol!=subscript->targetSymbol ||
+        module->operands[binding->firstOperand]!=cursor->result) return NULL;
     const XL6_IrNode* loop=xl6IrNodeGet(module,binding->origin);
     if (!loop || loop->sourceKind!=XL6_AST_FOR || loop->childCount!=3 ||
-        loop->loopAbi!=XL6_IR_LOOP_ABI_RANGE_I64_VALUE) return false;
+        loop->loopAbi!=XL6_IR_LOOP_ABI_RANGE_I64_VALUE) return NULL;
     const XL6_IrIntrinsicCall* range=xl6IrIntrinsicCallGet(module,module->children[loop->firstChild+1]);
-    if (!range || range->kind!=XL6_IR_INTRINSIC_RANGE || range->operandCount!=1) return false;
+    if (!range || range->kind!=XL6_IR_INTRINSIC_RANGE || range->operandCount!=1) return NULL;
     const XL6_IrStorage* indexSlot=xl6IrStorageGet(module,binding->targetSymbol);
-    const XL6_IrStorage* bytesSlot=xl6IrStorageGet(module,bytes->targetSymbol);
-    if (!indexSlot || indexSlot->kind!=XL6_IR_STORAGE_LOCAL || indexSlot->cellType ||
-        indexSlot->owner!=function->declaration || !bytesSlot ||
-        !xl6IrLocalForeignStorage(plan,bytesSlot-module->storages)) return false;
+    if (indexSlot->kind!=XL6_IR_STORAGE_LOCAL) return NULL;
 
     const XL6_IrBlock* positive=&module->blocks[bodyId-1];
-    if (positive->instructionCount!=4) return false;
+    if (positive->instructionCount!=4) return NULL;
     const XL6_IrInstruction* guard=&module->instructions[positive->firstInstruction];
     XL6_IrBlockId target=(XL6_IrBlockId)(bodyId+1);
+    XL6_IrBlockId header=(XL6_IrBlockId)bodyId;
     if (guard[0].kind!=XL6_IR_INSTR_LOAD || guard[0].targetSymbol!=cursor->targetSymbol ||
         guard[1].kind!=XL6_IR_INSTR_LOAD || guard[2].kind!=XL6_IR_INSTR_BINARY ||
         guard[2].opcode!=XL6_IR_OPCODE_LT || guard[2].operandCount!=2 ||
@@ -752,38 +750,83 @@ static bool xl6IrCgenRawBytesRangeIndex(const XL6_IrModule* module,const XL6_IrF
         module->operands[guard[2].firstOperand+1]!=guard[1].result ||
         guard[3].kind!=XL6_IR_INSTR_BRANCH || guard[3].trueTarget!=target ||
         guard[3].operandCount!=1 || module->operands[guard[3].firstOperand]!=guard[2].result ||
-        guard[3].origin!=binding->origin) return false;
+        guard[3].origin!=binding->origin) return NULL;
 
-    const XL6_IrInstruction* length=NULL;
-    size_t first=function->firstInstruction;
-    size_t end=first+function->instructionCount;
-    for (size_t i=first;i<end;++i) {
-        const XL6_IrInstruction* ins=&module->instructions[i];
-        if ((ins->trueTarget==target || ins->falseTarget==target) && ins!=&guard[3]) return false;
+    const XL6_IrInstruction* first=module->instructions+function->firstInstruction;
+    const XL6_IrInstruction* end=first+function->instructionCount;
+    const XL6_IrInstruction* publish=NULL;
+    const XL6_IrInstruction* advance=NULL;
+    size_t cursorWrites=0,headerEdges=0;
+    for (const XL6_IrInstruction* ins=first;ins<end;++ins) {
+        if ((ins->trueTarget==target || ins->falseTarget==target) && ins!=&guard[3]) return NULL;
+        if (ins->trueTarget==header || ins->falseTarget==header) ++headerEdges;
         if (ins->targetSymbol==indexSlot->symbol && ins!=binding &&
-            ins->kind!=XL6_IR_INSTR_LOAD) return false;
-        if (ins->targetSymbol==bytesSlot->symbol &&
-            ins->kind!=XL6_IR_INSTR_LOAD && ins->kind!=XL6_IR_INSTR_RELEASE &&
-            (ins->kind!=XL6_IR_INSTR_STORE || i>=positive->firstInstruction)) return false;
+            ins->kind!=XL6_IR_INSTR_LOAD) return NULL;
+        if (ins->targetSymbol==cursor->targetSymbol && ins->kind!=XL6_IR_INSTR_LOAD) {
+            if (ins->kind!=XL6_IR_INSTR_STORE || ins->operandCount!=1 || ins->origin!=binding->origin) return NULL;
+            ++cursorWrites;
+            if (ins+1<end && ins[1].kind==XL6_IR_INSTR_JUMP && ins[1].trueTarget==header) advance=ins;
+        }
         if (ins->targetSymbol==guard[1].targetSymbol && ins->kind!=XL6_IR_INSTR_LOAD) {
-            if (length || ins->kind!=XL6_IR_INSTR_STORE || ins->origin!=binding->origin ||
-                ins->operandCount!=1 || i>=positive->firstInstruction) return false;
-            length=xl6IrCgenValueDefinition(module,module->operands[ins->firstOperand],NULL);
-            if (!length || length->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
-                length->runtimeOp!=XL6_IR_RUNTIME_BYTES_LENGTH || length->operandCount!=1) return false;
+            if (publish || ins->kind!=XL6_IR_INSTR_STORE || ins->origin!=binding->origin ||
+                ins->operandCount!=1) return NULL;
+            publish=ins;
         }
     }
-    if (!length) return false;
+    if (headerEdges!=2 || cursorWrites!=2 || !advance || advance-first<2 || !publish || publish<=first ||
+        publish+1>=guard || publish[-1].kind!=XL6_IR_INSTR_STORE ||
+        publish[-1].targetSymbol!=cursor->targetSymbol || publish[-1].operandCount!=1 ||
+        publish[1].kind!=XL6_IR_INSTR_JUMP || publish[1].trueTarget!=header) return NULL;
+    const XL6_IrInstruction* zero=xl6IrCgenValueDefinition(module,module->operands[publish[-1].firstOperand],NULL);
+    const XL6_IrInstruction* next=xl6IrCgenValueDefinition(module,module->operands[advance->firstOperand],NULL);
+    if (!zero || zero->kind!=XL6_IR_INSTR_CONST || !zero->immediateText || strcmp(zero->immediateText,"0LL") ||
+        next!=advance-1 || next->kind!=XL6_IR_INSTR_BINARY || next->opcode!=XL6_IR_OPCODE_ADD || next->operandCount!=2)
+        return NULL;
+    const XL6_IrInstruction* current=xl6IrCgenValueDefinition(module,module->operands[next->firstOperand],NULL);
+    const XL6_IrInstruction* one=xl6IrCgenValueDefinition(module,module->operands[next->firstOperand+1],NULL);
+    if (current!=advance-2 || current->kind!=XL6_IR_INSTR_LOAD || current->targetSymbol!=cursor->targetSymbol ||
+        !one || one->kind!=XL6_IR_INSTR_CONST || !one->immediateText || strcmp(one->immediateText,"1LL")) return NULL;
+    XL6_IrValueId limit=module->operands[publish->firstOperand];
+    const XL6_IrCgenValueSite* value=xl6IrCgenValueSite(module,limit);
+    return value && !value->reassigned ? xl6IrCgenValueDefinition(module,limit,NULL) : NULL;
+}
+
+static bool xl6IrCgenRawBytesRangeIndex(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrInstruction* access,size_t index,const XL6_IrInstruction* bytes,
+    const XL6_IrLocalForeignPlan* plan,XL6_IrValueId* snapshot)
+{
+    if (access->runtimeOp!=XL6_IR_RUNTIME_BYTES_AT || access->operandCount!=2 ||
+        !bytes || bytes->kind!=XL6_IR_INSTR_LOAD) return false;
+    const XL6_IrStorage* bytesSlot=xl6IrStorageGet(module,bytes->targetSymbol);
+    if (!bytesSlot || !xl6IrLocalForeignStorage(plan,bytesSlot-module->storages)) return false;
+    const XL6_IrInstruction* length=xl6IrCgenUnitRangeLimit(module,function,access,index,bytes);
+    if (!length || length->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
+        length->runtimeOp!=XL6_IR_RUNTIME_BYTES_LENGTH || length->operandCount!=1) return false;
     size_t lengthIndex;
     const XL6_IrInstruction* source=xl6IrCgenValueDefinition(module,module->operands[length->firstOperand],&lengthIndex);
     if (!source || source->kind!=XL6_IR_INSTR_LOAD || source->targetSymbol!=bytesSlot->symbol) return false;
     /* The snapshot's buffer must still be the one indexed in the body. */
-    for (size_t i=lengthIndex+1;i<end;++i) {
+    size_t end=function->firstInstruction+function->instructionCount;
+    for (size_t i=function->firstInstruction;i<end;++i) {
         const XL6_IrInstruction* ins=&module->instructions[i];
-        if (ins->targetSymbol==bytesSlot->symbol && ins->kind==XL6_IR_INSTR_STORE) return false;
+        if (ins->targetSymbol==bytesSlot->symbol &&
+            ins->kind!=XL6_IR_INSTR_LOAD && ins->kind!=XL6_IR_INSTR_RELEASE &&
+            (ins->kind!=XL6_IR_INSTR_STORE || i>lengthIndex)) return false;
     }
     if (snapshot) *snapshot=source->result;
     return true;
+}
+
+static bool xl6IrCgenStackArrayRangeIndex(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrInstruction* read,const XL6_IrCgenValueSite* array)
+{
+    const XL6_IrInstruction* receiver=xl6IrCgenValueDefinition(module,module->operands[read->firstOperand],NULL);
+    if (!receiver || receiver->kind!=XL6_IR_INSTR_LOAD) return false;
+    const XL6_IrInstruction* length=xl6IrCgenUnitRangeLimit(module,function,read,
+        (size_t)(read-module->instructions),receiver);
+    if (!length) return false;
+    const XL6_IrCgenValueSite* bound=xl6IrCgenValueSite(module,length->result);
+    return bound && bound->stackArrayOp==XL6_STACK_ARRAY_CHECKED_COUNT && bound->arrayView==array->arrayView;
 }
 
 static void xl6IrCgenEmitLeafCleanupBranch(XL6_Output* out,const XL6_IrInstruction* test,
@@ -801,10 +844,18 @@ static void xl6IrCgenEmitLeafCleanupBranch(XL6_Output* out,const XL6_IrInstructi
 }
 
 static void xl6IrCgenEmitStackArrayIndexTest(XL6_Output* out,const XL6_IrModule* module,
-    const XL6_IrInstruction* read,const XL6_IrInstruction* test,const XL6_IrCgenValueSite* array)
+    const XL6_IrFunction* function,const XL6_IrInstruction* read,const XL6_IrInstruction* test,
+    const XL6_IrCgenValueSite* array)
 {
     unsigned length=array->stackArrayIndex;
     unsigned value=read->result;
+    if (xl6IrCgenStackArrayRangeIndex(module,function,read,array)) {
+        xl6OutputPrintf(out,"    v%u=stack_array_%u[(size_t)",value,(unsigned)array->arrayView);
+        xl6IrCgenPutScalarValue(out,module,module->operands[read->firstOperand+1]);
+        xl6OutputPuts("];\n",out);
+        xl6IrCgenEmitLeafCleanupBranch(out,test,0);
+        return;
+    }
     xl6OutputPuts("    { int64_t stack_index=",out);
     xl6IrCgenPutScalarValue(out,module,module->operands[read->firstOperand+1]);
     xl6OutputPrintf(out,";\n      if (stack_index<0) stack_index+=%u;\n"
@@ -1345,7 +1396,7 @@ static int xl6IrCgenEmitInstruction(
                     if (xl6IrCgenBoundedByteLoopRead(module, source)) {
                         xl6OutputPrintf(out, "    goto b%u;\n", (unsigned)instruction->trueTarget);
                     } else if (array && array->stackArrayOp==XL6_STACK_ARRAY_INDEX) {
-                        xl6IrCgenEmitStackArrayIndexTest(out,module,source,instruction,array);
+                        xl6IrCgenEmitStackArrayIndexTest(out,module,function,source,instruction,array);
                     } else if (array && (array->stackArrayOp==XL6_STACK_ARRAY_APPEND ||
                                          array->stackArrayOp==XL6_STACK_ARRAY_CHECKED_COUNT)) {
                         xl6IrCgenEmitLeafCleanupBranch(out,instruction,0);

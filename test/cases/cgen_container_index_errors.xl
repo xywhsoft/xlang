@@ -50,11 +50,82 @@ func readAfterMutation() as int
     return values[changeElement(values)]
 end
 
+func scanLocalArray(int seed) as int
+    array<int> values = [seed, 5, 7]
+    int sum = 0
+    for pass in range(2)
+        for i in range(values.length)
+            sum += values[i]
+        end
+    end
+    return sum
+end
+
+func scanOtherLength() as int
+    array<int> values = [2]
+    array<int> other = [3, 5]
+    int sum = 0
+    for i in range(other.length)
+        sum += values[i]
+        assert other[i] > 0
+    end
+    return sum
+end
+
+func scanReassignedIndex(int replacement) as int
+    array<int> values = [2, 5, 7]
+    int sum = 0
+    for i in range(values.length)
+        i = replacement
+        sum += values[i]
+    end
+    return sum
+end
+
+func scanDescending() as int
+    array<int> values = [2, 5, 7]
+    int sum = 0
+    for i in range(-1, -4, -1)
+        sum += values[i]
+    end
+    return sum
+end
+
+func scanEmptyArray() as int
+    array<int> values = []
+    int sum = 0
+    for i in range(values.length)
+        sum += values[i]
+    end
+    return sum
+end
+
 assert readLocalArray(-1) == 10
 assert readLocalArray(1) == 8
 assert readReboundArray() == 11
 assert readBeforeReplacement() == 5, "index evaluation must keep the original receiver alive"
 assert readAfterMutation() == 11, "index evaluation must see mutations to the original receiver"
+assert scanLocalArray(11) == 46
+assert scanReassignedIndex(-1) == 21
+assert scanDescending() == 14
+assert scanEmptyArray() == 0
+
+caught = false
+try
+    scanOtherLength()
+catch e
+    caught = e.kind == "RangeError"
+end
+assert caught, "another array's length cannot prove this access in bounds"
+
+caught = false
+try
+    scanReassignedIndex(3)
+catch e
+    caught = e.kind == "RangeError"
+end
+assert caught, "range bounds cannot prove a reassigned index in bounds"
+
 for index in [3, -4, -9223372036854775807 - 1]
     caught = false
     try
