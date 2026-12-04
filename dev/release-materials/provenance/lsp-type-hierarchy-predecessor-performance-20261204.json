@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "scope": "One diagnostic comparison of the hierarchy candidate against its pre-hierarchy build baseline",
+  "status": "gates-failed",
+  "cases": [
+    "512-imported-declaration"
+  ],
+  "processes": 12,
+  "queries": 180,
+  "preHierarchyServerSha256": "f771a58129b06457e6b7ebdb16f8cd80d034bd60cc09c0f60262ae1c4e2e254a",
+  "preHierarchyBuild": {
+    "path": "F:/CodexTestData/xlang-lsp-0253-alias-depth-diagnostic-v3-windows-20261204/build-result.json",
+    "sha256": "5639f5ed1f68a145aa9cf963dcfb43b436e55ed61d137daf03f9cb596b8e81cc",
+    "bytes": 57352
+  },
+  "candidateServerSha256": "f3dac9285bf85c116e8380be1f51d4913b658489f0da8e2badb63747cfbb3821",
+  "candidateReport": {
+    "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/candidate-report.json",
+    "sha256": "706be8e5ff27df2cef4d945669b23febffcf39549b7ae5b96fbf9c87669c7487",
+    "bytes": 2660
+  },
+  "benchmark": {
+    "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/diagnostic-512-parent-comparison/result.json",
+    "sha256": "b2c829f1c55df8c8f836539d95b01eec560778e31d367ceea97bf1c2697c95bc",
+    "bytes": 1297112
+  },
+  "plan": {
+    "path": "F:/CodexTestData/xlang-lsp-0270-type-hierarchy-ide-v5/diagnostic-512-parent-comparison/plan.json",
+    "sha256": "b9fd3273553e5d486d9b6c34e0e4bbe33aab472970acaf873ea5dbe27e67597e",
+    "bytes": 5275
+  },
+  "hotEdit": {
+    "baseline": {
+      "ms": {
+        "samples": 72,
+        "p50": 450.0537,
+        "p95": 707.7379,
+        "maximum": 1049.8339
+      },
+      "cpuMs": {
+        "samples": 72,
+        "p50": 406.25,
+        "p95": 609.375,
+        "maximum": 765.625
+      },
+      "cycles": {
+        "samples": 72,
+        "p50": 1413335490,
+        "p95": 2202029132,
+        "maximum": 2589884850
+      }
+    },
+    "candidate": {
+      "ms": {
+        "samples": 72,
+        "p50": 414.4923,
+        "p95": 1053.8219,
+        "maximum": 2107.2244
+      },
+      "cpuMs": {
+        "samples": 72,
+        "p50": 375.0,
+        "p95": 593.75,
+        "maximum": 671.875
+      },
+      "cycles": {
+        "samples": 72,
+        "p50": 1331886220,
+        "p95": 2091064990,
+        "maximum": 2418889340
+      }
+    }
+  },
+  "failedGates": [
+    {
+      "name": "512-imported-declaration/hot/wireP95",
+      "actual": 1053.8219,
+      "limit": 743.124795,
+      "passed": false,
+      "baseline": 707.7379
+    }
+  ],
+  "qualification": "This narrower comparison preserves the Windows release qualification result."
+}
