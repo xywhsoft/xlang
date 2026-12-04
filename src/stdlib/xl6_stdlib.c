@@ -1708,19 +1708,23 @@ static int xl6StdlibApplyCOutputPointers(XL6_AstNode* generated,
     return 1;
 }
 
-static void xl6StdlibMarkTextIteratorDeclarations(XL6_AstNode* root)
+static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
 {
     for (size_t i = 0; i < root->childCount; ++i) {
         XL6_AstNode* declaration = root->children[i];
         if (declaration->kind == XL6_AST_CLASS &&
             xl6StdlibTextEquals(declaration->text, "StringIterator")) {
             declaration->flags |= XL6_AST_FLAG_STDLIB_TEXT_ITERATOR;
+        } else if (declaration->kind == XL6_AST_CLASS && xl6StdlibTextEquals(declaration->text, "IoWriter")) {
+            declaration->flags |= XL6_AST_FLAG_STDLIB_LOCAL_WRITER;
         } else if (declaration->kind == XL6_AST_FUNC && declaration->childCount) {
             const char* name = declaration->children[0]->text;
             if (xl6StdlibTextEquals(name, "__xl_std_string_splitIter") ||
                 xl6StdlibTextEquals(name, "__xl_std_string_linesIter") ||
                 xl6StdlibTextEquals(name, "__xl_std_string_fieldsIter"))
                 declaration->flags |= XL6_AST_FLAG_STDLIB_TEXT_ITERATOR;
+            if (xl6StdlibTextEquals(name, "__xl_std_io_openWriter"))
+                declaration->flags |= XL6_AST_FLAG_STDLIB_LOCAL_WRITER;
         }
     }
 }
@@ -1754,7 +1758,7 @@ static int xl6StdlibMergeGeneratedDecls(XL6_AstNode* root, const char* generated
     }
     if ( result.root != NULL ) {
         size_t originalCount=root->childCount, preludeCount=0;
-        xl6StdlibMarkTextIteratorDeclarations(result.root);
+        xl6StdlibMarkSpecializationDeclarations(result.root);
         xl6AstMoveChildren(root, result.root);
         /* Library-owned state is a normal module global, initialized before
          * user statements and destroyed after them. Keep function/type

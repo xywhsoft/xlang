@@ -30691,6 +30691,8 @@ done:
     return 1;
 }
 
+#include "src/ir/xl6_ir_lower_local_writer.c"
+
 static int xl6IrLowerTextLocalDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
     const XL6_IrNode* node)
 {
@@ -31331,7 +31333,8 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
             return result;
         }
     case XL6_IR_NODE_VALUE_DECL:
-        if (xl6IrLowerTextLocalDeclaration(ctx, id, node)) return 0;
+        if (xl6IrLowerLocalWriterDeclaration(ctx, id, node) ||
+            xl6IrLowerTextLocalDeclaration(ctx, id, node)) return 0;
         {
             const XL6_IrType* product = xl6IrTypeGet(&ctx->module->types, node->storageType);
             const XL6_IrNode* names = node->childCount == 2
@@ -32279,7 +32282,8 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
                     return XL6_IR_VALUE_INVALID;
                 }
             }
-            if (xl6IrLowerStaticPathJoin(ctx, id, node, callSite, &result) ||
+            if (xl6IrLowerLocalWriterMethod(ctx, id, node, callSite, &result) ||
+                xl6IrLowerStaticPathJoin(ctx, id, node, callSite, &result) ||
                 xl6IrLowerStaticTextJoin(ctx, id, callSite, target, &result)) return result;
             args = xl6IrNodeGet(ctx->module, ctx->module->children[node->firstChild + 1]);
             if ( args == NULL || args->kind != XL6_IR_NODE_LIST ) {

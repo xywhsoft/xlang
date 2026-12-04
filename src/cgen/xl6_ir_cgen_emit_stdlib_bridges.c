@@ -10,6 +10,8 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
          !xl6IrCgenEmitXidRuntime(out, module, needs, diags) ) return 0;
     if ( needs->randomBridgeOperations != 0 )
         xl6IrCgenEmitRandomRuntime(out, needs->randomBridgeOperations);
+    if (needs->needsLocalWriter)
+        xl6OutputPuts("extern void xl6_xrt_io_writer_destroy(void*);\n", out);
     if (needs->needsPathJoinTextRuntime)
         xl6IrCgenEmitPathJoinViews(out);
     if (needs->needsTextJoinPieces)

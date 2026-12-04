@@ -524,6 +524,7 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
     if (!visitor || !xl6IrCgenBuildNeeds(module,&needs,diags,options)) return 0;
     if (xl6IrCgenNeedsTccRuntime(module) &&
         !visitor(context,"xl6ArrayInputAcquireBoundedV1")) return 0;
+    if (needs.needsLocalWriter && !visitor(context, "xl6_xrt_io_writer_destroy")) return 0;
     if (needs.needsNominalIdentityRuntime && !visitor(context,"xl6ValueAdmitsNominalV1")) return 0;
     if ((xl6IrCgenDynamicArgumentAdmissionNeeds(module)&1u) &&
         !visitor(context,"xl6ValueAdmitsV1")) return 0;
@@ -854,6 +855,12 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
     for (size_t i=0;i<module->instructionCount;++i) {
         if (!xl6IrCgenInstructionIsReachable(module,i)) continue;
         const XL6_IrInstruction* instruction=&module->instructions[i];
+        if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_WRITER_OPEN ||
+            instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_WRITER_CALL) {
+            XL6_IrLocalWriterCall call;
+            if (!xl6IrLocalWriterInstructionCompatible(module, instruction, &call) ||
+                !visitor(context, call.native->cName)) return 0;
+        }
         if (instruction->runtimeOp == XL6_IR_RUNTIME_TEXT_PIECES_COUNT) {
             const char* symbol = xl6IrCgenTextPiecesCountSymbol(xl6IrTextPiecesInstructionMode(module, instruction));
             if (!symbol || !visitor(context, symbol)) return 0;

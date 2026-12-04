@@ -1,0 +1,51 @@
+string output = "build/test/xrt_product_trim_io_local_writer.data"
+int order = 0
+
+func rank(int ordinal, int value) as int
+    order = order * 10 + ordinal
+    return value
+end
+
+func rankText(int ordinal, string value) as string
+    order = order * 10 + ordinal
+    return value
+end
+
+func writeFileScoped(string destination)
+    auto writer = io.openWriter(mode = rank(1, io.truncate), path = rankText(2, destination))
+    writer.writeAll(size = rank(3, 4), data = rankText(4, "a\0你好"))
+    writer.flush()
+    assert writer.tell() == 4
+    return
+end
+
+func failAfterWrite(string destination)
+    auto writer = io.openWriter(destination, io.append)
+    assert writer.write("end") == 3
+    throw ValueError "end the writer scope"
+end
+
+func rejectBeforeOpening(string destination)
+    auto writer = io.openWriter(destination, -1)
+    writer.close()
+end
+
+writeFileScoped(output)
+assert order == 1234 and file.size(output) == 4
+bool caught = false
+try
+    failAfterWrite(output)
+catch ValueError
+    caught = true
+end
+assert caught and file.size(output) == 7
+
+caught = false
+try
+    rejectBeforeOpening(output)
+catch RangeError
+    caught = true
+end
+assert caught and file.size(output) == 7
+assert file.delete(output)
+writeln("wrote through local native writer")
