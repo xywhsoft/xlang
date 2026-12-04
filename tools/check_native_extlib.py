@@ -178,6 +178,10 @@ def main():
             cases.update({'examples/native_functor.xl': 'Sciter native functor example ok',
                           'test/native_functor.xl': 'Sciter native functor API ok',
                           'test/native_functor_loop.xl': 'Sciter native functor loop ok'})
+        if 'test/functor_release.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/functor_release.xl': 'Sciter functor release example ok',
+                          'test/functor_release.xl': 'Sciter functor release API ok',
+                          'test/functor_release_loop.xl': 'Sciter functor release loop ok'})
     if args.name == 'leveldb':
         tests = metadata.get('coverage', {}).get('tests', [])
         if 'test/leveldb_resources.xl' in tests:

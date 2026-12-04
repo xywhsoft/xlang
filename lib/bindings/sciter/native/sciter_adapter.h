@@ -22,6 +22,12 @@ struct xl_sciter_functor_call {
     void *result;
 };
 
+struct SciterFunctorRelease {
+    xl_sciter_functor_release callback;
+    void *user;
+    xl_sciter_functor_owner owner;
+};
+
 struct SciterOperations {
     void *(*open)(const char *, int, int);
     void (*close)(void *);
@@ -66,7 +72,8 @@ struct SciterOperations {
     int (*view_bytes)(const xl_sciter_value_view *, void **, size_t *);
     int (*view_count)(const xl_sciter_value_view *, int *);
     int (*view_copy)(const xl_sciter_value_view *, SciterValue **);
-    int (*value_set_functor)(SciterValue *, xl_sciter_functor_invoke, void *, const xl_sciter_functor_owner *);
+    int (*value_set_functor)(SciterValue *, xl_sciter_functor_invoke, void *, const xl_sciter_functor_owner *,
+                             const SciterFunctorRelease *);
     int (*functor_set_int)(xl_sciter_functor_call *, int, unsigned, unsigned);
     int (*functor_set_int64)(xl_sciter_functor_call *, int64_t, unsigned, unsigned);
     int (*functor_set_float)(xl_sciter_functor_call *, double, unsigned, unsigned);

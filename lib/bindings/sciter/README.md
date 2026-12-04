@@ -62,11 +62,19 @@ after the SDK iterator returns. On the same GUI thread, `Window.run` raises
 if called from a visitor or native function because the event loop can destroy
 the window while the engine is still using its values.
 
-`Value.setFunctor(callback)` registers an xlang closure as a Sciter function
+`Value.setFunctor(callback, onRelease)` registers an xlang closure as a Sciter function
 that can be called from either engine's script. The SDK retains the callback
 through copies and script references. Closing one xlang value releases that
 reference. When the SDK releases the last reference to the function, the
 bridge releases the callback and its captures.
+
+The optional `onRelease` closure runs once on the original GUI thread when the
+SDK releases a successfully installed function. It can run during replacement,
+reset, script collection, or window shutdown. Replacement publishes the new
+function before retiring the old one. A value whose SDK slot is still being
+modified returns `BUSY` to reentrant access from the release callback.
+The SDK release hook has no result channel, so an exception in `onRelease`
+is caught at the binding boundary.
 
 Use `NativeCall.count()` and `argument(index)` to read the callback's arguments.
 The call and its derived views expire on return. Write a primitive with the

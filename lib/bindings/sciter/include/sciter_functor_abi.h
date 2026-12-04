@@ -16,9 +16,14 @@ typedef struct {
 } xl_sciter_functor_owner;
 
 typedef int (*xl_sciter_functor_invoke)(xl_sciter_functor_call *call, void *user);
+typedef void (*xl_sciter_functor_release)(void *user);
 
 int xl_sciter_value_set_functor(void *value, xl_sciter_functor_invoke invoke,
                                 void *user, const xl_sciter_functor_owner *owner);
+int xl_sciter_value_set_functor_with_release(void *value, xl_sciter_functor_invoke invoke,
+                                             void *user, const xl_sciter_functor_owner *owner,
+                                             xl_sciter_functor_release release, void *release_user,
+                                             const xl_sciter_functor_owner *release_owner);
 unsigned xl_sciter_functor_count(const xl_sciter_functor_call *call);
 const xl_sciter_value_view *xl_sciter_functor_argument(const xl_sciter_functor_call *call, unsigned index);
 int xl_sciter_functor_set_int(xl_sciter_functor_call *call, int number, unsigned type, unsigned units);

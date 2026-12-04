@@ -4,14 +4,22 @@ struct NativeFunctor {
     xl_sciter_functor_invoke invoke;
     void *user;
     xl_sciter_functor_owner owner;
+    SciterFunctorRelease release;
     // One reference spans registration and the other belongs to the SDK.
     std::atomic<unsigned> references{2};
     std::atomic<bool> released{false};
+    bool published = false;
 };
+
+void notify_functor_release(NativeFunctor *functor);
 
 void drop_functor_reference(NativeFunctor *functor)
 {
     if (functor->references.fetch_sub(1, std::memory_order_acq_rel) == 1) {
+        if (functor->release.callback) {
+            if (functor->published) notify_functor_release(functor);
+            functor->release.owner.Drop(functor->release.user);
+        }
         functor->owner.Drop(functor->user);
         delete functor;
     }
@@ -36,6 +44,21 @@ public:
         if (--window->active_functors == 0) post_window_close(window);
     }
 };
+
+void notify_functor_release(NativeFunctor *functor)
+{
+    // A managed callback may only enter the original GUI thread. A native
+    // release on a different thread still drops the retained owners.
+    if (functor->host->thread != std::this_thread::get_id()) return;
+    Window *window = functor->host->window;
+    if (window) {
+        FunctorExecution execution(window);
+        functor->release.callback(functor->release.user);
+    } else {
+        CallbackBoundary callback;
+        functor->release.callback(functor->release.user);
+    }
+}
 
 struct FunctorSnapshot {
     xl_sciter_functor_invoke invoke;
@@ -99,15 +122,19 @@ void invoke_native_functor(void *tag, UINT argc, const VALUE *argv, VALUE *resul
 }
 
 int value_set_functor(SciterValue *opaque, xl_sciter_functor_invoke invoke, void *user,
-                      const xl_sciter_functor_owner *owner)
+                      const xl_sciter_functor_owner *owner, const SciterFunctorRelease *release)
 {
     auto *value = static_cast<Value *>(opaque);
     Window *window = value->owner;
-    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    int status = value_status(value);
+    if (status != HV_OK) return status;
+    if (value->uses) return XL_SCITER_BUSY;
     if (!invoke || !user || !owner || !owner->Hold || !owner->Drop) return HV_BAD_PARAMETER;
+    if (release && (!release->user || !release->owner.Hold || !release->owner.Drop))
+        return HV_BAD_PARAMETER;
     WindowCall call(window);
     Value prepared(window->api);
-    int status = prepared.init();
+    status = prepared.init();
     if (status != HV_OK) return status;
     if (!window->functor_window) {
         try {
@@ -117,8 +144,14 @@ int value_set_functor(SciterValue *opaque, xl_sciter_functor_invoke invoke, void
         }
     }
     if (!owner->Hold(user)) return XL_SCITER_NO_MEMORY;
-    auto *functor = new (std::nothrow) NativeFunctor{window->api, window->functor_window, invoke, user, *owner};
+    if (release && !release->owner.Hold(release->user)) {
+        owner->Drop(user);
+        return XL_SCITER_NO_MEMORY;
+    }
+    auto *functor = new (std::nothrow) NativeFunctor{window->api, window->functor_window, invoke, user,
+                                                  *owner, release ? *release : SciterFunctorRelease{}};
     if (!functor) {
+        if (release) release->owner.Drop(release->user);
         owner->Drop(user);
         return XL_SCITER_NO_MEMORY;
     }
@@ -128,12 +161,13 @@ int value_set_functor(SciterValue *opaque, xl_sciter_functor_invoke invoke, void
         prepared.clear();
         release_native_functor(functor);
     }
-    drop_functor_reference(functor);
     if (status == HV_OK && window_accepts_values(window)) {
         // Publish first. The old functor's final release may run a language
         // destructor that closes the window or the target value.
         std::swap(prepared.data, value->data);
+        functor->published = true;
     }
+    drop_functor_reference(functor);
     prepared.clear();
     return window_accepts_values(window) ? status : XL_SCITER_CLOSED;
 }
@@ -164,7 +198,10 @@ int functor_set_value(xl_sciter_functor_call *call, SciterValue *opaque)
 {
     auto *window = static_cast<Window *>(call->window);
     auto *value = static_cast<Value *>(opaque);
-    if (!window_accepts_values(window) || !window_accepts_values(value->owner)) return XL_SCITER_CLOSED;
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    int status = value_status(value);
+    if (status != HV_OK) return status;
     if (window != value->owner) return HV_BAD_PARAMETER;
+    ValuePin pin(value);
     return static_cast<int>(window->api->ValueCopy(static_cast<VALUE *>(call->result), &value->data));
 }

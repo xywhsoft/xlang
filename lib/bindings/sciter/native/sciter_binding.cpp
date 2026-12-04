@@ -367,7 +367,20 @@ XL_EXPORT int xl_sciter_value_set_functor(void *opaque, xl_sciter_functor_invoke
                                           void *user, const xl_sciter_functor_owner *owner)
 {
     auto *value = static_cast<SciterValue *>(opaque);
-    return value ? value->ops->value_set_functor(value, invoke, user, owner) : XL_SCITER_CLOSED;
+    return value ? value->ops->value_set_functor(value, invoke, user, owner, nullptr) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_value_set_functor_with_release(void *opaque, xl_sciter_functor_invoke invoke,
+                                                       void *user, const xl_sciter_functor_owner *owner,
+                                                       xl_sciter_functor_release release, void *release_user,
+                                                       const xl_sciter_functor_owner *release_owner)
+{
+    auto *value = static_cast<SciterValue *>(opaque);
+    if (!value) return XL_SCITER_CLOSED;
+    if (!release) return value->ops->value_set_functor(value, invoke, user, owner, nullptr);
+    if (!release_owner) return XL_SCITER_BAD_INPUT;
+    SciterFunctorRelease hook{release, release_user, *release_owner};
+    return value->ops->value_set_functor(value, invoke, user, owner, &hook);
 }
 
 XL_EXPORT unsigned xl_sciter_functor_count(const xl_sciter_functor_call *call)

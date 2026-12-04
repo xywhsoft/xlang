@@ -1,0 +1,29 @@
+import sciter
+
+class Counter
+    int released
+end
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for legacy in [true, false]
+        auto window = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+        auto status, function = window.newValue()
+        if status != sciter.HV_OK or function == null then throw RuntimeError "Cannot create Sciter function" end
+        auto counted = Counter()
+        assert(function.setFunctor(func(sciter.NativeCall call) as c_int
+            return call.setInteger(42)
+        end, func()
+            counted.released += 1
+        end) == sciter.HV_OK)
+        auto cloneStatus, alias = function.clone()
+        if cloneStatus != sciter.HV_OK or alias == null then throw RuntimeError "Cannot copy Sciter function" end
+        function.close()
+        assert(counted.released == 0)
+        alias.close()
+        assert(counted.released == 1)
+        window.close()
+    end
+    println("Sciter functor release example ok")
+    return 0
+end

@@ -1,0 +1,126 @@
+import sciter
+
+class Releases
+    int count
+    int status
+    int answer
+    bool seen
+end
+
+func fresh(sciter.Window window) as sciter.Value
+    auto status, value = window.newValue()
+    if status != sciter.HV_OK or value == null then throw RuntimeError "Cannot create Sciter fixture" end
+    return value
+end
+
+func evaluated(sciter.Window window, string script) as sciter.Value
+    auto status, value = window.evalValue(script)
+    if status != sciter.HV_OK or value == null then throw RuntimeError "Cannot evaluate Sciter fixture" end
+    return value
+end
+
+func called(sciter.Value function, sciter.Value? args=null) as sciter.Value
+    auto status, value = function.invoke(args)
+    if status != sciter.HV_OK or value == null then throw RuntimeError "Cannot call Sciter fixture" end
+    return value
+end
+
+func checkReplacement(sciter.Window window)
+    auto releases = Releases()
+    auto fn = fresh(window)
+    assert(fn.setFunctor(func(sciter.NativeCall call) as c_int
+        return call.setInteger(1)
+    end, func()
+        releases.count += 1
+        auto result = called(fn)
+        auto status, answer = result.integer()
+        releases.status = status
+        releases.answer = answer
+    end) == sciter.HV_OK)
+    assert(releases.count == 0)
+    assert(fn.setFunctor(func(sciter.NativeCall call) as c_int
+        return call.setInteger(42)
+    end) == sciter.HV_OK)
+    assert(releases.count == 1 and releases.status == sciter.HV_OK and releases.answer == 42)
+    assert(fn.reset() == sciter.HV_OK and releases.count == 1)
+    fn.close()
+    assert(fn.setFunctor(func(sciter.NativeCall call) as c_int
+        return call.setInteger(2)
+    end, func()
+        releases.count += 10
+    end) == sciter.CLOSED)
+    assert(releases.count == 1)
+end
+
+func checkReleaseError(sciter.Window window)
+    auto releases = Releases()
+    auto fn = fresh(window)
+    assert(fn.setFunctor(func(sciter.NativeCall call) as c_int
+        return call.setInteger(0)
+    end, func()
+        releases.count += 1
+        throw ValueError "Sciter release callback observation"
+    end) == sciter.HV_OK)
+    assert(fn.reset() == sciter.HV_OK and releases.count == 1)
+    fn.close()
+    assert(releases.count == 1)
+end
+
+func checkRetainedScript(sciter.Window window) as Releases
+    auto releases = Releases()
+    auto fn = fresh(window)
+    auto args = fresh(window)
+    auto factory = evaluated(window, "(function(f){return function(){return f();};})")
+    assert(fn.setFunctor(func(sciter.NativeCall call) as c_int
+        return call.setInteger(42)
+    end, func()
+        releases.count += 1
+    end) == sciter.HV_OK)
+    assert(args.setItem(0, fn) == sciter.HV_OK)
+    auto script = called(factory, args)
+    fn.close()
+    args.close()
+    factory.close()
+    assert(releases.count == 0)
+    auto result = called(script)
+    auto status, answer = result.integer()
+    assert(status == sciter.HV_OK and answer == 42)
+    return releases
+end
+
+func checkReentrantClose(string directory, bool legacy)
+    auto window = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+    auto releases = Releases()
+    auto victim = fresh(window)
+    assert(victim.setFunctor(func(sciter.NativeCall call) as c_int
+        return call.setInteger(0)
+    end, func()
+        releases.count += 1
+        auto typeStatus, tag, units = victim.typeInfo()
+        releases.seen = typeStatus == sciter.BUSY
+        releases.status = victim.reset()
+        victim.close()
+        window.close()
+    end) == sciter.HV_OK)
+    assert(victim.reset() == sciter.HV_OK)
+    assert(releases.count == 1 and releases.seen and releases.status == sciter.BUSY)
+    auto status, result = victim.invoke()
+    assert(status == sciter.CLOSED and result == null)
+    window.close()
+end
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for legacy in [true, false]
+        auto window = sciter.Window(sciter.enginePath(directory, legacy), legacy)
+        window.html("<html><body></body></html>")
+        checkReplacement(window)
+        checkReleaseError(window)
+        auto retained = checkRetainedScript(window)
+        window.close()
+        assert(retained.count == 1)
+        checkReentrantClose(directory, legacy)
+    end
+    println("Sciter functor release API ok")
+    return 0
+end

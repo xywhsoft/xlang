@@ -4,7 +4,10 @@ struct Value : SciterValue {
     Value *previous = nullptr;
     Value *next = nullptr;
     VALUE data{};
+    size_t uses = 0;
     bool initialized = false;
+    bool mutating = false;
+    bool delete_pending = false;
 
     explicit Value(const ISciterAPI *engine) : SciterValue{&SCITER_OPERATIONS}, api(engine) {}
 
@@ -33,11 +36,54 @@ struct Value : SciterValue {
         }
         if (initialized) {
             initialized = false;
-            api->ValueClear(&data);
+            // A release callback can close this wrapper. Clear the detached
+            // SDK record so the engine never writes to the retired wrapper.
+            VALUE released = data;
+            data = {};
+            api->ValueClear(&released);
         }
     }
 
     ~Value() { clear(); }
+};
+
+int value_status(const Value *value)
+{
+    if (value->delete_pending || !window_accepts_values(value->owner)) return XL_SCITER_CLOSED;
+    if (value->mutating) return XL_SCITER_BUSY;
+    return HV_OK;
+}
+
+int mutation_status(const Value *value)
+{
+    int status = value_status(value);
+    if (status != HV_OK) return status;
+    return value->uses ? static_cast<int>(XL_SCITER_BUSY) : static_cast<int>(HV_OK);
+}
+
+class ValuePin {
+    Value *value;
+
+public:
+    explicit ValuePin(Value *owner) : value(owner) { ++value->uses; }
+    ~ValuePin()
+    {
+        if (--value->uses == 0 && value->delete_pending) delete value;
+    }
+};
+
+class ValueMutation {
+    WindowCall call;
+    ValuePin pin;
+    Value *value;
+
+public:
+    explicit ValueMutation(Value *owner) : call(owner->owner), pin(owner), value(owner)
+    {
+        value->mutating = true;
+    }
+
+    ~ValueMutation() { value->mutating = false; }
 };
 
 void clear_window_values(Window *window)
@@ -124,13 +170,24 @@ int eval_value(void *opaque, const char *source, size_t length, SciterValue **re
 
 void close_value(SciterValue *opaque)
 {
-    delete static_cast<Value *>(opaque);
+    auto *value = static_cast<Value *>(opaque);
+    if (value->uses) {
+        value->delete_pending = true;
+        return;
+    }
+    if (value->owner) {
+        WindowCall call(value->owner);
+        delete value;
+    } else {
+        delete value;
+    }
 }
 
 int value_type(SciterValue *opaque, unsigned *type, unsigned *units)
 {
     auto *value = static_cast<Value *>(opaque);
-    if (!window_accepts_values(value->owner)) return XL_SCITER_CLOSED;
+    int status = value_status(value);
+    if (status != HV_OK) return status;
     return static_cast<int>(value->api->ValueType(&value->data, type, units));
 }
 
@@ -151,7 +208,8 @@ template<auto getter, typename Native, typename Result = Native>
 int value_get(SciterValue *opaque, Result *result)
 {
     auto *value = static_cast<Value *>(opaque);
-    if (!window_accepts_values(value->owner)) return XL_SCITER_CLOSED;
+    int status = value_status(value);
+    if (status != HV_OK) return status;
     return read_number<getter, Native>(value->api, &value->data, result);
 }
 
@@ -205,7 +263,8 @@ int read_text(const ISciterAPI *api, const VALUE *data, void **result, size_t *l
 int value_text(SciterValue *opaque, void **result, size_t *length)
 {
     auto *value = static_cast<Value *>(opaque);
-    if (!window_accepts_values(value->owner)) return XL_SCITER_CLOSED;
+    int status = value_status(value);
+    if (status != HV_OK) return status;
     return read_text(value->api, &value->data, result, length);
 }
 
@@ -226,7 +285,8 @@ int read_bytes(const ISciterAPI *api, const VALUE *data, void **result, size_t *
 int value_bytes(SciterValue *opaque, void **result, size_t *length)
 {
     auto *value = static_cast<Value *>(opaque);
-    if (!window_accepts_values(value->owner)) return XL_SCITER_CLOSED;
+    int status = value_status(value);
+    if (status != HV_OK) return status;
     return read_bytes(value->api, &value->data, result, length);
 }
 
@@ -241,7 +301,9 @@ int write_bytes(const ISciterAPI *api, VALUE *target, const char *data, size_t l
 int value_set_bytes(SciterValue *opaque, const char *data, size_t length, unsigned units)
 {
     auto *value = static_cast<Value *>(opaque);
-    if (!window_accepts_values(value->owner)) return XL_SCITER_CLOSED;
+    int status = mutation_status(value);
+    if (status != HV_OK) return status;
+    ValueMutation mutation(value);
     return write_bytes(value->api, &value->data, data, length, units);
 }
 
@@ -249,6 +311,10 @@ template<auto getter>
 int value_element(SciterValue *opaque, int index, SciterValue **result)
 {
     auto *parent = static_cast<Value *>(opaque);
+    int status = value_status(parent);
+    if (status != HV_OK) return status;
+    WindowCall call(parent->owner);
+    ValuePin pin(parent);
     return create_value(parent->owner, result, [&](VALUE *child) {
         return static_cast<int>((parent->api->*getter)(&parent->data, index, child));
     });
@@ -257,20 +323,26 @@ int value_element(SciterValue *opaque, int index, SciterValue **result)
 int value_isolate(SciterValue *opaque)
 {
     auto *value = static_cast<Value *>(opaque);
-    if (!window_accepts_values(value->owner)) return XL_SCITER_CLOSED;
+    int status = mutation_status(value);
+    if (status != HV_OK) return status;
+    ValueMutation mutation(value);
     return static_cast<int>(value->api->ValueIsolate(&value->data));
 }
 
 int value_reset(SciterValue *opaque)
 {
     auto *value = static_cast<Value *>(opaque);
-    if (!window_accepts_values(value->owner)) return XL_SCITER_CLOSED;
+    int status = mutation_status(value);
+    if (status != HV_OK) return status;
+    ValueMutation mutation(value);
     return static_cast<int>(value->api->ValueClear(&value->data));
 }
 
 int value_clone(SciterValue *opaque, SciterValue **result)
 {
     auto *value = static_cast<Value *>(opaque);
+    int status = value_status(value);
+    if (status != HV_OK) return status;
     return create_value(value->owner, result, [&](VALUE *copy) {
         return static_cast<int>(value->api->ValueCopy(copy, &value->data));
     });
@@ -278,8 +350,10 @@ int value_clone(SciterValue *opaque, SciterValue **result)
 
 int owner_status(const Value *first, const Value *second)
 {
-    if (!window_accepts_values(first->owner) || !window_accepts_values(second->owner))
-        return XL_SCITER_CLOSED;
+    int status = value_status(first);
+    if (status != HV_OK) return status;
+    status = value_status(second);
+    if (status != HV_OK) return status;
     if (first->owner != second->owner) return HV_BAD_PARAMETER;
     return HV_OK;
 }
@@ -299,7 +373,9 @@ template<auto setter, typename Number>
 int value_set_number(SciterValue *opaque, Number number, unsigned type, unsigned units)
 {
     auto *value = static_cast<Value *>(opaque);
-    if (!window_accepts_values(value->owner)) return XL_SCITER_CLOSED;
+    int status = mutation_status(value);
+    if (status != HV_OK) return status;
+    ValueMutation mutation(value);
     return static_cast<int>((value->api->*setter)(&value->data, number, type, units));
 }
 
@@ -315,7 +391,9 @@ int write_text(const ISciterAPI *api, VALUE *target, const char *data, size_t le
 int value_set_text(SciterValue *opaque, const char *data, size_t length, unsigned units)
 {
     auto *value = static_cast<Value *>(opaque);
-    if (!window_accepts_values(value->owner)) return XL_SCITER_CLOSED;
+    int status = mutation_status(value);
+    if (status != HV_OK) return status;
+    ValueMutation mutation(value);
     return write_text(value->api, &value->data, data, length, units);
 }
 
@@ -325,6 +403,9 @@ int value_set_item(SciterValue *opaque, int index, SciterValue *item)
     auto *child = static_cast<Value *>(item);
     int status = owner_status(parent, child);
     if (status != HV_OK) return status;
+    if (parent->uses) return XL_SCITER_BUSY;
+    ValueMutation mutation(parent);
+    ValuePin pin(child);
     return static_cast<int>(parent->api->ValueNthElementValueSet(&parent->data, index, &child->data));
 }
 
@@ -334,6 +415,9 @@ int value_lookup(SciterValue *opaque, SciterValue *key_handle, SciterValue **res
     auto *key = static_cast<Value *>(key_handle);
     int status = owner_status(parent, key);
     if (status != HV_OK) return status;
+    WindowCall call(parent->owner);
+    ValuePin parent_pin(parent);
+    ValuePin key_pin(key);
     return create_value(parent->owner, result, [&](VALUE *child) {
         return static_cast<int>(parent->api->ValueGetValueOfKey(&parent->data, &key->data, child));
     });
@@ -348,22 +432,30 @@ int value_set_key(SciterValue *opaque, SciterValue *key_handle, SciterValue *ite
     if (status != HV_OK) return status;
     status = owner_status(parent, child);
     if (status != HV_OK) return status;
+    if (parent->uses) return XL_SCITER_BUSY;
+    ValueMutation mutation(parent);
+    ValuePin key_pin(key);
+    ValuePin child_pin(child);
     return static_cast<int>(parent->api->ValueSetValueToKey(&parent->data, &key->data, &child->data));
 }
 
 int value_to_string(SciterValue *opaque, unsigned mode)
 {
     auto *value = static_cast<Value *>(opaque);
-    if (!window_accepts_values(value->owner)) return XL_SCITER_CLOSED;
+    int status = mutation_status(value);
+    if (status != HV_OK) return status;
+    ValueMutation mutation(value);
     return static_cast<int>(value->api->ValueToString(&value->data, mode));
 }
 
 int64_t value_from_string(SciterValue *opaque, const char *data, size_t length, unsigned mode)
 {
     auto *value = static_cast<Value *>(opaque);
-    if (!window_accepts_values(value->owner)) return XL_SCITER_CLOSED;
+    int status = mutation_status(value);
+    if (status != HV_OK) return status;
+    ValueMutation mutation(value);
     std::basic_string<WCHAR> text;
-    int status = wide_value_input(data, length, text);
+    status = wide_value_input(data, length, text);
     if (status != HV_OK) return status;
     return value->api->ValueFromString(&value->data, text.c_str(), static_cast<UINT>(text.size()), mode);
 }
@@ -371,7 +463,8 @@ int64_t value_from_string(SciterValue *opaque, const char *data, size_t length, 
 int value_is_native_functor(SciterValue *opaque, int *result)
 {
     auto *value = static_cast<Value *>(opaque);
-    if (!window_accepts_values(value->owner)) return XL_SCITER_CLOSED;
+    int status = value_status(value);
+    if (status != HV_OK) return status;
     *result = value->api->ValueIsNativeFunctor(&value->data);
     return HV_OK;
 }
@@ -425,8 +518,9 @@ int value_invoke(SciterValue *opaque, SciterValue *arguments, SciterValue *recei
     auto *value = static_cast<Value *>(opaque);
     auto *args = static_cast<Value *>(arguments);
     auto *self_source = static_cast<Value *>(receiver);
+    int ready = value_status(value);
+    if (ready != HV_OK) return ready;
     Window *window = value->owner;
-    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
     WindowCall call(window);
     if (args) {
         int status = owner_status(value, args);
@@ -495,8 +589,9 @@ SBOOL SC_CALLBACK visit_element(void *opaque, const VALUE *key, const VALUE *ite
 int value_enumerate(SciterValue *opaque, xl_sciter_value_visitor visit, void *user)
 {
     auto *value = static_cast<Value *>(opaque);
+    int ready = value_status(value);
+    if (ready != HV_OK) return ready;
     Window *window = value->owner;
-    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
     if (!visit) return HV_BAD_PARAMETER;
     // The active native iterator keeps a reference even if a visitor closes
     // its source value. Keep the engine live until that reference is cleared.

@@ -1,0 +1,37 @@
+import sciter
+
+class State
+    int calls
+    int releases
+end
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(directory), false, 120, 100)
+    window.html("<html><body></body></html>")
+    auto state = State()
+    auto a, fn = window.newValue()
+    auto b, args = window.newValue()
+    auto c, schedule = window.evalValue("(function(f){setTimeout(() => { f(); f=null; },150);})")
+    if a != 0 or b != 0 or c != 0 or fn == null or args == null or schedule == null then
+        throw RuntimeError "Cannot create Sciter release fixture"
+    end
+    assert(fn.setFunctor(func(sciter.NativeCall call) as c_int
+        state.calls += 1
+        return 0
+    end, func()
+        state.releases += 1
+        window.close()
+    end) == sciter.HV_OK)
+    assert(args.setItem(0, fn) == sciter.HV_OK)
+    auto scheduled, timer = schedule.invoke(args)
+    assert(scheduled == sciter.HV_OK)
+    schedule.close()
+    args.close()
+    fn.close()
+    assert(state.calls == 0 and state.releases == 0)
+    window.run()
+    assert(state.calls == 1 and state.releases == 1)
+    println("Sciter functor release loop ok")
+    return 0
+end

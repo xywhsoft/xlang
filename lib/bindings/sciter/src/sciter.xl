@@ -25,6 +25,7 @@ export extern "xl_sciter_functor_call*" class NativeCall @header("sciter_functor
 end
 
 export typedef NativeFunctor = func(NativeCall) as c_int
+export typedef NativeFunctorRelease = func()
 
 extern "xl_sciter_open" @header("sciter_binding_abi.h") @no_raise func _open(string engine, c_int legacy, c_int width, c_int height) as _WindowHandle?
 extern "xl_sciter_close" @header("sciter_binding_abi.h") @no_raise func _close(_WindowHandle? handle)
@@ -66,6 +67,7 @@ extern "xl_sciter_view_text" @header("sciter_binding_abi.h") @no_raise @c_output
 extern "xl_sciter_view_bytes" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1,2) func _viewBytes(ValueView view) as (c_int,point,c_size)
 extern "xl_sciter_view_copy" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,1) func _viewCopy(ValueView view) as (c_int,point)
 extern "xl_sciter_value_set_functor" @header("sciter_functor_abi.h") @no_raise @c_owned_callback(1,-1,"xl_sciter_functor_owner",-1006) func _valueSetFunctor(point handle, NativeFunctor callback) as c_int
+extern "xl_sciter_value_set_functor_with_release" @header("sciter_functor_abi.h") @no_raise @c_owned_callback(1,-1,"xl_sciter_functor_owner",-1006) @c_owned_callback(2,-1,"xl_sciter_functor_owner",0) func _valueSetFunctorWithRelease(point handle, NativeFunctor callback, NativeFunctorRelease release) as c_int
 extern "xl_sciter_functor_set_value" @header("sciter_functor_abi.h") @no_raise func _functorSetValue(NativeCall call, point handle) as c_int
 extern "xl_sciter_free" @header("sciter_binding_abi.h") @no_raise func _free(point data)
 
@@ -337,12 +339,21 @@ export class Value
         return _valueEnumerate(self.handle, visitor)
     end
 
-    func setFunctor(NativeFunctor callback) as c_int
-        return _valueSetFunctor(self.handle, func(NativeCall call) as c_int
+    func setFunctor(NativeFunctor callback, NativeFunctorRelease? onRelease=null) as c_int
+        NativeFunctor invoke = func(NativeCall call) as c_int
             try
                 return callback(call)
             catch error
                 return call.setText(error.message, UT_STRING_ERROR)
+            end
+        end
+        if onRelease == null then return _valueSetFunctor(self.handle, invoke) end
+        NativeFunctorRelease release = onRelease
+        return _valueSetFunctorWithRelease(self.handle, invoke, func()
+            try
+                release()
+            catch error
+                return
             end
         end)
     end
