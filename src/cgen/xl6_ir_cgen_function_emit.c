@@ -134,19 +134,23 @@ static bool xl6IrCgenLocalLeafCleanup(const XL6_IrModule* module,
     return drop && xl6ForeignCallIsLocalDrop(&drop->foreignCall);
 }
 
-/* The bounded raw read has only its normal edge at runtime. Keep its private
+/* The bounded read has only its normal edge at runtime. Keep its private
  * scalar continuation beside the read when it rejoins the next emitted block. */
-static const XL6_IrBlock* xl6IrCgenRawBytesContinuation(const XL6_IrModule* module,
-    const XL6_IrFunction* function,size_t blockIndex,const XL6_IrLocalForeignPlan* plan)
+static const XL6_IrBlock* xl6IrCgenBoundedReadContinuation(const XL6_IrModule* module,
+    const XL6_IrFunction* function,size_t blockIndex,const XL6_IrLocalForeignPlan* plan,
+    XL6_IrCgenBoundedRead* read)
 {
     const XL6_IrBlock* block=&module->blocks[blockIndex];
-    if (!plan->owners || block->instructionCount<2) return NULL;
+    if (block->instructionCount<2) return NULL;
     size_t accessIndex=block->firstInstruction+block->instructionCount-2;
     const XL6_IrInstruction* access=&module->instructions[accessIndex];
     const XL6_IrInstruction* test=access+1;
     XL6_IrBlockId following=(XL6_IrBlockId)(blockIndex+2);
-    if (access->kind!=XL6_IR_INSTR_RUNTIME_CALL || access->runtimeOp!=XL6_IR_RUNTIME_BYTES_AT ||
-        access->operandCount!=2 || test->trueTarget<=following) return NULL;
+    if (access->kind!=XL6_IR_INSTR_RUNTIME_CALL || access->operandCount!=2 ||
+        test->trueTarget<=following) return NULL;
+    const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,access->result);
+    bool stackArray=site && site->stackArrayOp==XL6_STACK_ARRAY_AT;
+    if (!stackArray && (!plan->owners || access->runtimeOp!=XL6_IR_RUNTIME_BYTES_AT)) return NULL;
     const XL6_IrBlock* next=xl6IrCgenUniqueCheckedSuccess(module,function,test,access->result);
     if (!next || next->instructionCount<2) return NULL;
     size_t end=next->firstInstruction+next->instructionCount-1;
@@ -155,12 +159,98 @@ static const XL6_IrBlock* xl6IrCgenRawBytesContinuation(const XL6_IrModule* modu
     for (size_t i=next->firstInstruction;i<end;++i) {
         const XL6_IrInstruction* ins=&module->instructions[i];
         if (xl6IrCgenPureScalar(module,function,ins)) continue;
-        if (ins->kind!=XL6_IR_INSTR_STORE || ins->operandCount!=1 ||
-            !xl6IrCgenScalarType(module,ins->type) ||
-            !xl6IrCgenDirectScalarSlot(module,function,ins)) return NULL;
+        if (!xl6IrCgenScalarType(module,ins->type) || !xl6IrCgenDirectScalarStore(module,function,ins))
+            return NULL;
     }
-    const XL6_IrInstruction* bytes=xl6IrCgenValueDefinition(module,module->operands[access->firstOperand],NULL);
-    return xl6IrCgenRawBytesRangeIndex(module,function,access,accessIndex,bytes,plan,NULL) ? next : NULL;
+    XL6_IrValueId buffer;
+    if (stackArray) {
+        buffer=site->arrayView;
+    } else {
+        const XL6_IrInstruction* bytes=xl6IrCgenValueDefinition(module,module->operands[access->firstOperand],NULL);
+        if (!xl6IrCgenRawBytesRangeIndex(module,function,access,accessIndex,bytes,plan,&buffer)) return NULL;
+    }
+    *read=(XL6_IrCgenBoundedRead){access->result,buffer,module->operands[access->firstOperand+1],stackArray};
+    return next;
+}
+
+typedef struct XL6_IrCgenBoundedReadBlock {
+    const XL6_IrBlock* continuation;
+    XL6_IrCgenBoundedRead expression;
+    bool inlined;
+} XL6_IrCgenBoundedReadBlock;
+
+/* The read and the fused successor share one scalar expression window.
+ * Forward through the first write only. Later operands must still observe
+ * the original read when an earlier statement changes a local slot. */
+static void xl6IrCgenPlanBoundedReadExpr(const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrBlock* block,const XL6_IrBlock* continuation,
+    XL6_IrCgenBoundedRead* read)
+{
+    XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    if (!table || table->module!=module) {
+        read->value=0;
+        return;
+    }
+    size_t accessIndex=block->firstInstruction+block->instructionCount-2;
+    const XL6_IrInstruction* access=&module->instructions[accessIndex];
+    const XL6_IrInstruction* buffer=xl6IrCgenValueDefinition(module,module->operands[access->firstOperand],NULL);
+    size_t first=continuation->firstInstruction;
+    size_t end=first+continuation->instructionCount-1;
+    size_t barrier=first;
+    while (barrier<end && xl6IrCgenPureScalar(module,function,&module->instructions[barrier])) ++barrier;
+    if (barrier<end && xl6IrCgenDirectScalarStore(module,function,&module->instructions[barrier])) ++barrier;
+
+    XL6_IrCgenValueSite* result=&table->sites[access->result];
+    bool forwardRead=false;
+    /* The first use is the removed ERROR_TEST. The only remaining use
+     * must print the value through the scalar emitter before a write. */
+    if (!result->reassigned && result->useCount==2 && result->firstUse==accessIndex+2) {
+        for (size_t i=first;i<barrier && !forwardRead;++i) {
+            const XL6_IrInstruction* ins=&module->instructions[i];
+            for (size_t p=0;p<ins->operandCount;++p) {
+                if (module->operands[ins->firstOperand+p]!=access->result) continue;
+                forwardRead=true;
+                result->scalarDepth=1;
+                break;
+            }
+        }
+    }
+    if (!forwardRead) read->value=0;
+    /* The immutable buffer load is transparent to neighboring scalar
+     * loads. A store, call or other effect still ends the window. */
+    for (size_t i=accessIndex;i>block->firstInstruction;) {
+        const XL6_IrInstruction* ins=&module->instructions[--i];
+        if (ins==buffer) continue;
+        if (!xl6IrCgenPureScalar(module,function,ins)) break;
+        if (ins->kind!=XL6_IR_INSTR_LOAD) continue;
+        XL6_IrCgenValueSite* site=&table->sites[ins->result];
+        if (site->useCount!=1 || site->reassigned || site->stackArrayOp) continue;
+        size_t use=site->firstUse-1;
+        if ((use==accessIndex && ins->result==read->subscript) ||
+            (use>=first && use<barrier)) site->scalarDepth=1;
+    }
+}
+
+static XL6_IrCgenBoundedReadBlock* xl6IrCgenPlanBoundedReadBlocks(const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrLocalForeignPlan* owners,const unsigned char* readBlocks)
+{
+    XL6_IrCgenBoundedReadBlock* plan=NULL;
+    for (size_t b=0;b+1<function->blockCount;++b) {
+        if ((readBlocks && readBlocks[b]) || (plan && (plan[b].inlined || plan[b+1].inlined))) continue;
+        XL6_IrCgenBoundedRead read;
+        const XL6_IrBlock* continuation=xl6IrCgenBoundedReadContinuation(module,function,
+            function->firstBlock+b,owners,&read);
+        if (!continuation) continue;
+        size_t target=(size_t)(continuation-module->blocks)-function->firstBlock;
+        if ((readBlocks && readBlocks[target]) || (plan && plan[target].inlined)) continue;
+        if (!plan) plan=calloc(function->blockCount,sizeof(*plan));
+        if (!plan) break;
+        plan[target].inlined=true;
+        plan[b].continuation=continuation;
+        xl6IrCgenPlanBoundedReadExpr(module,function,&module->blocks[function->firstBlock+b],continuation,&read);
+        plan[b].expression=read;
+    }
+    return plan;
 }
 
 static int xl6IrCgenEmitFunction(
@@ -299,77 +389,6 @@ static int xl6IrCgenEmitFunction(
         free(localOwner.owners);
         return xl6IrCgenDiag(diags,module,function->declaration,"XLIR raw native return proof changed during emission");
     }
-    for ( i = 0; i < module->storageCount; ++i ) {
-        const XL6_IrStorage* storage = &module->storages[i];
-        /* The verified finalizer has no local storage. Its root declaration
-         * identity must not duplicate the initializer's temporary arena. */
-        if ( function->kind == XL6_IR_FUNCTION_MODULE_FINI ||
-             function->kind == XL6_IR_FUNCTION_CLASS_FINI ) break;
-        if ( (storage->kind == XL6_IR_STORAGE_LOCAL ||
-              storage->kind == XL6_IR_STORAGE_TEMPORARY) &&
-             storage->owner == function->declaration ) {
-            const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,storage);
-            if (array && array->onStack) continue;
-            const XL6_IrCgenTextSlot* text=xl6IrCgenTextSlot(module,storage);
-            if (text && text->owner && text->owner!=storage->symbol) continue;
-            XL6_IrTypeId physicalType = storage->cellType !=
-                    XL6_IR_TYPE_INVALID
-                ? storage->cellType : storage->type;
-            const XL6_IrLocalForeignOwner* owner=xl6IrLocalForeignStorage(&localOwner,i);
-            const char* type=owner ? (owner->rawBytes ? "xbytesview"
-                : xl6IrTypeGet(&module->types,physicalType)->cName) : xl6IrCgenType(module,physicalType);
-            if (type==NULL) { free(localOwner.owners); return xl6IrCgenDiag(diags,module,storage->declaration,"XLIR C emitter does not support local storage ABI"); }
-            if ( storage->cellType != XL6_IR_TYPE_INVALID ||
-                 xl6IrTypeGet(&module->types, storage->type)->ownershipAbi ==
-                     XL6_IR_OWNERSHIP_ABI_MANAGED ) {
-                /* C zero initialization is valid for both owning aggregates
-                 * and pointer carriers; NULL is not an aggregate value. */
-                xl6OutputPrintf(out, "    %s s%u = {0};\n", type,
-                    (unsigned int)storage->symbol);
-            }
-            else
-                xl6OutputPrintf(out, "    %s s%u;\n", type, (unsigned int)storage->symbol);
-        }
-    }
-    /* This is a mechanical use of the already-declared parameter ABI.  It
-     * keeps generated C warning-clean even when a source function does not
-     * reference one of its validated parameters. */
-    for ( i = 0; i < function->parameterCount; ++i ) {
-        XL6_SymbolId symbol = module->functionParameters[function->firstParameter + i];
-        xl6OutputPrintf(out, "    (void)s%u;\n", (unsigned int)symbol);
-    }
-    for ( i = function->firstInstruction; i < function->firstInstruction + function->instructionCount; ++i ) {
-        const XL6_IrInstruction* instruction = &module->instructions[i];
-        const XL6_IrCgenTextValue* text=xl6IrCgenTextValue(module,instruction->result);
-        if (text && text->operation==XL6_TEXT_VALUE_OMIT) continue;
-        const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,instruction->result);
-        if (site && site->stackArrayOp==XL6_STACK_ARRAY_STORAGE) {
-            unsigned length=site->stackArrayIndex;
-            xl6OutputPrintf(out,"    int64_t stack_array_%u[%u];\n",(unsigned)instruction->result,length ? length : 1);
-            continue;
-        }
-        if (site && (site->scalarDepth || site->stackArrayOp==XL6_STACK_ARRAY_OMIT ||
-                     site->stackArrayOp==XL6_STACK_ARRAY_APPEND)) continue;
-        if ( instruction->result != XL6_IR_VALUE_INVALID &&
-             !xl6IrCgenIsControlCarrier(module, instruction) &&
-             !xl6IrCgenResultStorageOmitted(module, instruction) ) {
-            const XL6_IrLocalForeignOwner* owner=xl6IrLocalForeignInstruction(&localOwner,i);
-            const char* type=owner ? (owner->rawBytes ? "xbytesview"
-                : xl6IrTypeGet(&module->types,instruction->type)->cName) : xl6IrCgenType(module,instruction->type);
-            if (type==NULL) { free(localOwner.owners); return xl6IrCgenDiag(diags,module,instruction->origin,"XLIR C emitter does not support a value ABI"); }
-            if(instruction->kind==XL6_IR_INSTR_RUNTIME_CALL && instruction->runtimeOp==XL6_IR_RUNTIME_NATIVE_SEQUENCE_INDEX)
-                xl6OutputPrintf(out, "    %s v%u={0};\n", type, (unsigned int)instruction->result);
-            else
-                xl6OutputPrintf(out, "    %s v%u;\n", type, (unsigned int)instruction->result);
-            xl6IrCgenNativeSequenceCursorDeclaration(out,instruction);
-            if (instruction->kind==XL6_IR_INSTR_RUNTIME_CALL && instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_CLONE &&
-                xl6IrCgenPrivateArrayView(module,instruction->result)) {
-                unsigned id=instruction->result;
-                xl6OutputPrintf(out,"    const int64_t* private_array_cache_%u=NULL;\n"
-                    "    const int64_t* private_array_%u=NULL;\n    size_t private_array_count_%u=0;\n",id,id,id);
-            }
-        }
-    }
     enum { READ_MEMBER=1, READ_CALL=2, READ_EXIT=4 };
     bool hasReadLoop=false,needsQueues=false;
     unsigned char* readBlocks=NULL;
@@ -433,30 +452,91 @@ static int xl6IrCgenEmitFunction(
             }
         }
     }
+    XL6_IrCgenBoundedReadBlock* boundedReadBlocks=(localOwner.owners || hasPrivateArrays)
+        ? xl6IrCgenPlanBoundedReadBlocks(module,function,&localOwner,hasReadLoop ? readBlocks : NULL) : NULL;
+    for ( i = 0; i < module->storageCount; ++i ) {
+        const XL6_IrStorage* storage = &module->storages[i];
+        /* The verified finalizer has no local storage. Its root declaration
+         * identity must not duplicate the initializer's temporary arena. */
+        if ( function->kind == XL6_IR_FUNCTION_MODULE_FINI ||
+             function->kind == XL6_IR_FUNCTION_CLASS_FINI ) break;
+        if ( (storage->kind == XL6_IR_STORAGE_LOCAL ||
+              storage->kind == XL6_IR_STORAGE_TEMPORARY) &&
+             storage->owner == function->declaration ) {
+            const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,storage);
+            if (array && array->onStack) continue;
+            const XL6_IrCgenTextSlot* text=xl6IrCgenTextSlot(module,storage);
+            if (text && text->owner && text->owner!=storage->symbol) continue;
+            XL6_IrTypeId physicalType = storage->cellType !=
+                    XL6_IR_TYPE_INVALID
+                ? storage->cellType : storage->type;
+            const XL6_IrLocalForeignOwner* owner=xl6IrLocalForeignStorage(&localOwner,i);
+            const char* type=owner ? (owner->rawBytes ? "xbytesview"
+                : xl6IrTypeGet(&module->types,physicalType)->cName) : xl6IrCgenType(module,physicalType);
+            if (type==NULL) { free(boundedReadBlocks); free(readBlocks); free(localOwner.owners); return xl6IrCgenDiag(diags,module,storage->declaration,"XLIR C emitter does not support local storage ABI"); }
+            if ( storage->cellType != XL6_IR_TYPE_INVALID ||
+                 xl6IrTypeGet(&module->types, storage->type)->ownershipAbi ==
+                     XL6_IR_OWNERSHIP_ABI_MANAGED ) {
+                /* C zero initialization is valid for both owning aggregates
+                 * and pointer carriers; NULL is not an aggregate value. */
+                xl6OutputPrintf(out, "    %s s%u = {0};\n", type,
+                    (unsigned int)storage->symbol);
+            }
+            else
+                xl6OutputPrintf(out, "    %s s%u;\n", type, (unsigned int)storage->symbol);
+        }
+    }
+    /* This is a mechanical use of the already-declared parameter ABI.  It
+     * keeps generated C warning-clean even when a source function does not
+     * reference one of its validated parameters. */
+    for ( i = 0; i < function->parameterCount; ++i ) {
+        XL6_SymbolId symbol = module->functionParameters[function->firstParameter + i];
+        xl6OutputPrintf(out, "    (void)s%u;\n", (unsigned int)symbol);
+    }
+    for ( i = function->firstInstruction; i < function->firstInstruction + function->instructionCount; ++i ) {
+        const XL6_IrInstruction* instruction = &module->instructions[i];
+        const XL6_IrCgenTextValue* text=xl6IrCgenTextValue(module,instruction->result);
+        if (text && text->operation==XL6_TEXT_VALUE_OMIT) continue;
+        const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,instruction->result);
+        if (site && site->stackArrayOp==XL6_STACK_ARRAY_STORAGE) {
+            unsigned length=site->stackArrayIndex;
+            xl6OutputPrintf(out,"    int64_t stack_array_%u[%u];\n",(unsigned)instruction->result,length ? length : 1);
+            continue;
+        }
+        if (site && (site->scalarDepth || site->stackArrayOp==XL6_STACK_ARRAY_OMIT ||
+                     site->stackArrayOp==XL6_STACK_ARRAY_APPEND)) continue;
+        if ( instruction->result != XL6_IR_VALUE_INVALID &&
+             !xl6IrCgenIsControlCarrier(module, instruction) &&
+             !xl6IrCgenResultStorageOmitted(module, instruction) ) {
+            const XL6_IrLocalForeignOwner* owner=xl6IrLocalForeignInstruction(&localOwner,i);
+            const char* type=owner ? (owner->rawBytes ? "xbytesview"
+                : xl6IrTypeGet(&module->types,instruction->type)->cName) : xl6IrCgenType(module,instruction->type);
+            if (type==NULL) { free(boundedReadBlocks); free(readBlocks); free(localOwner.owners); return xl6IrCgenDiag(diags,module,instruction->origin,"XLIR C emitter does not support a value ABI"); }
+            if(instruction->kind==XL6_IR_INSTR_RUNTIME_CALL && instruction->runtimeOp==XL6_IR_RUNTIME_NATIVE_SEQUENCE_INDEX)
+                xl6OutputPrintf(out, "    %s v%u={0};\n", type, (unsigned int)instruction->result);
+            else
+                xl6OutputPrintf(out, "    %s v%u;\n", type, (unsigned int)instruction->result);
+            xl6IrCgenNativeSequenceCursorDeclaration(out,instruction);
+            if (instruction->kind==XL6_IR_INSTR_RUNTIME_CALL && instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_CLONE &&
+                xl6IrCgenPrivateArrayView(module,instruction->result)) {
+                unsigned id=instruction->result;
+                xl6OutputPrintf(out,"    const int64_t* private_array_cache_%u=NULL;\n"
+                    "    const int64_t* private_array_%u=NULL;\n    size_t private_array_count_%u=0;\n",id,id,id);
+            }
+        }
+    }
     if (hasReadLoop) xl6OutputPuts("    XL6_ForeignViewCallV1 native_view_0 = {0};\n",out);
     if (hasReadLoop || needsQueues) xl6OutputPuts("    XL6_ForeignReadLoopQueuesV1 native_read_queues = {0};\n",out);
     int ok=1;
-    unsigned char* inlinedBlocks=NULL;
     xl6OutputPrintf(out, "    goto b%u;\n", (unsigned int)function->entryBlock);
     for ( i = function->firstBlock; ok && i < function->firstBlock + function->blockCount; ++i ) {
         const XL6_IrBlock* block = &module->blocks[i];
         size_t blockOffset=i-function->firstBlock;
-        if (inlinedBlocks && inlinedBlocks[blockOffset]) continue;
-        const XL6_IrBlock* continuation=NULL;
-        if (shortTextViews && (!hasReadLoop || !readBlocks[blockOffset])) {
-            continuation=xl6IrCgenRawBytesContinuation(module,function,i,&localOwner);
-            if (continuation) {
-                size_t offset=(size_t)(continuation-module->blocks)-function->firstBlock;
-                if ((hasReadLoop && readBlocks[offset]) ||
-                    (inlinedBlocks && (inlinedBlocks[offset] || inlinedBlocks[blockOffset+1]))) {
-                    continuation=NULL;
-                } else {
-                    if (!inlinedBlocks) inlinedBlocks=calloc(function->blockCount,1);
-                    if (inlinedBlocks) inlinedBlocks[offset]=1;
-                    else continuation=NULL;
-                }
-            }
-        }
+        const XL6_IrCgenBoundedReadBlock* raw=boundedReadBlocks ? &boundedReadBlocks[blockOffset] : NULL;
+        if (raw && raw->inlined) continue;
+        const XL6_IrBlock* continuation=raw ? raw->continuation : NULL;
+        if (boundedReadBlocks && xl6IrCgenActiveValues)
+            xl6IrCgenActiveValues->boundedRead=continuation ? &raw->expression : NULL;
         size_t j;
         int lastDebugLine = 0;
         if ( block->instructionCount == 0 && (XL6_IrBlockId)(i + 1) != function->entryBlock &&
@@ -563,7 +643,8 @@ static int xl6IrCgenEmitFunction(
         }
     }
     xl6OutputPuts("}\n\n", out);
-    free(inlinedBlocks);
+    if (boundedReadBlocks && xl6IrCgenActiveValues) xl6IrCgenActiveValues->boundedRead=NULL;
+    free(boundedReadBlocks);
     free(readBlocks);
     free(localOwner.owners);
     return ok && !xl6OutputHasFailed(out);

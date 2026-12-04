@@ -80,6 +80,17 @@ func sumBytes(xge.Shape shape) as int
  return sum
 end
 
+func accumulateBytes(xge.Shape shape) as int
+ bytes path=shape.exportSvgPathBytes()
+ int running=5
+ int total=0
+ for i in range(path.length)
+  running+=path[i]
+  total+=running+i
+ end
+ return total
+end
+
 func rebindBytesInRange(xge.Shape shape,xge.Shape empty) as int
  bytes path=shape.exportSvgPathBytes()
  int sum=0
@@ -279,6 +290,7 @@ func main(...) as int
  assert returned.idGet()==7
  assert readBytes(shape)==138
  assert sumBytes(shape)==448
+ assert accumulateBytes(shape)==2403
  auto empty=xge.createShape()
  bool rangeRejected=false
  try

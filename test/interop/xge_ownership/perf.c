@@ -171,6 +171,19 @@ static int64_t export_text(xge_shape_ex shape, bool copy)
     return result;
 }
 
+int64_t own_perf_bytes_scan(xge_shape_ex shape, int64_t count)
+{
+    char* data = NULL;
+    size_t length = 0;
+    REQUIRE(xgeShapeExExportSvgPathData(shape, &data, &length) == XGE_OK && data && length);
+    const unsigned char* bytes = (const unsigned char*)data;
+    int64_t sum = 0;
+    for (int64_t pass = 0; pass < count; ++pass)
+        for (size_t i = 0; i < length; ++i) sum += bytes[i];
+    xrtFree(data);
+    return sum;
+}
+
 static xge_shape_ex prepared_shape;
 static XL6_ForeignView* prepared_view;
 

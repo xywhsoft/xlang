@@ -139,7 +139,7 @@ func main(...) as int
    end
   end
  elseif operation==7 then
-  sum=scanBytes(shape,count)
+  sum=mode==0 ? perf.cScanBytes(shape,count) : scanBytes(shape,count)
  else
   if mode==0 then
    sum=perf.cLocalWrite(count)

@@ -692,10 +692,12 @@ static int xl6IrCgenEmitInstruction(
                     XL6_IrValueId snapshot;
                     if (instruction->runtimeOp==XL6_IR_RUNTIME_BYTES_LENGTH)
                         xl6OutputPrintf(out,"    v%u = (int64_t)v%u.Size;\n",(unsigned)instruction->result,(unsigned)value);
-                    else if (xl6IrCgenRawBytesRangeIndex(module,function,instruction,instructionIndex,input,plan,&snapshot))
-                        xl6OutputPrintf(out,"    v%u = (int64_t)v%u.Data[(size_t)v%u];\n",
-                            (unsigned)instruction->result,(unsigned)snapshot,
-                            (unsigned)module->operands[instruction->firstOperand+1]);
+                    else if (xl6IrCgenRawBytesRangeIndex(module,function,instruction,instructionIndex,input,plan,&snapshot)) {
+                        xl6OutputPrintf(out,"    v%u = (int64_t)v%u.Data[(size_t)",
+                            (unsigned)instruction->result,(unsigned)snapshot);
+                        xl6IrCgenPutScalarValue(out,module,module->operands[instruction->firstOperand+1]);
+                        xl6OutputPuts("];\n",out);
+                    }
                     else xl6OutputPrintf(out,"    size_t raw_bytes_index_%u;\n"
                         "    bool projection_ok_%u = xlir_sequence_index(v%u.Size, v%u, &raw_bytes_index_%u);\n"
                         "    if (projection_ok_%u) v%u = (int64_t)v%u.Data[raw_bytes_index_%u];\n",

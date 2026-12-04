@@ -32,8 +32,14 @@ typedef struct XL6_IrCgenTextValue {
     uint8_t operation;
 } XL6_IrCgenTextValue;
 
+typedef struct XL6_IrCgenBoundedRead {
+    XL6_IrValueId value, buffer, subscript;
+    bool stackArray;
+} XL6_IrCgenBoundedRead;
+
 typedef struct XL6_IrCgenValueIndex {
     const XL6_IrModule* module;
+    const XL6_IrCgenBoundedRead* boundedRead;
     XL6_IrCgenValueSite* sites;
     XL6_IrCgenTextSlot* textSlots;
     XL6_IrCgenTextValue* textValues;

@@ -16,6 +16,14 @@ static bool xl6IrCgenDirectScalarSlot(const XL6_IrModule* module,const XL6_IrFun
           !xl6IrCgenParameterAbiIsIndirect(xl6IrCgenStorageParameterAbi(module,slot,NULL))));
 }
 
+static bool xl6IrCgenDirectScalarStore(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrInstruction* ins)
+{
+    return ins->kind==XL6_IR_INSTR_STORE && ins->operandCount==1 &&
+        module->abi.slotTransferAbi==XL6_IR_SLOT_TRANSFER_RESIDENT_ORDERED_WRITES_V1 &&
+        xl6IrCgenDirectScalarSlot(module,function,ins);
+}
+
 static bool xl6IrCgenPureScalar(const XL6_IrModule* module,const XL6_IrFunction* function,
     const XL6_IrInstruction* ins)
 {
@@ -68,8 +76,7 @@ static void xl6IrCgenPlanScalarExpressions(const XL6_IrModule* module,const XL6_
             const XL6_IrInstruction* consumer=&module->instructions[use];
             const XL6_IrCgenValueSite* output=xl6IrCgenValueSite(module,consumer->result);
             if (consumer->kind==XL6_IR_INSTR_STORE) {
-                if (consumer->operandCount!=1 || module->abi.slotTransferAbi!=XL6_IR_SLOT_TRANSFER_RESIDENT_ORDERED_WRITES_V1 ||
-                    !xl6IrCgenDirectScalarSlot(module,function,consumer)) continue;
+                if (!xl6IrCgenDirectScalarStore(module,function,consumer)) continue;
             } else if (consumer->kind!=XL6_IR_INSTR_BRANCH &&
                        (!output || (output->stackArrayOp!=XL6_STACK_ARRAY_AT &&
                                     !xl6IrCgenPureScalar(module,function,consumer)))) continue;
@@ -83,6 +90,14 @@ static void xl6IrCgenPutScalarValue(XL6_Output* out,const XL6_IrModule* module,X
 {
     if (!xl6IrCgenForwardedScalar(module,value)) {
         xl6OutputPrintf(out,"v%u",(unsigned)value);
+        return;
+    }
+    const XL6_IrCgenBoundedRead* read=xl6IrCgenActiveValues->boundedRead;
+    if (read && read->value==value) {
+        xl6OutputPrintf(out,read->stackArray ? "(stack_array_%u[(size_t)" : "((int64_t)v%u.Data[(size_t)",
+            (unsigned)read->buffer);
+        xl6IrCgenPutScalarValue(out,module,read->subscript);
+        xl6OutputPuts("])",out);
         return;
     }
     const XL6_IrInstruction* ins=xl6IrCgenValueDefinition(module,value,NULL);
