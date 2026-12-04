@@ -2,6 +2,7 @@
 
 #include <libpq-fe.h>
 #include <limits.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -155,6 +156,39 @@ int xl_pg_get_copy_data(void *connection, int async, void **data)
 int xl_pg_put_copy_end(void *connection, const char *error, int has_error)
 {
     return PQputCopyEnd(connection, has_error ? error : NULL);
+}
+
+int xl_pg_legacy_cancel(void *request, char *error, size_t capacity)
+{
+    if (capacity > INT_MAX || (capacity && !error))
+        return 0;
+    /* PQcancel may read its diagnostic buffer after writing an error. */
+    char discarded = '\0';
+    if (capacity == 0)
+        return PQcancel(request, &discarded, 1);
+    return PQcancel(request, error, (int)capacity);
+}
+
+int xl_pg_legacy_get_copy_line(void *connection, char *buffer, size_t length)
+{
+    if (length > INT_MAX || (length && !buffer))
+        return EOF;
+    return PQgetline(connection, buffer, (int)length);
+}
+
+int xl_pg_legacy_get_copy_line_async(void *connection, char *buffer, size_t length)
+{
+    if (length > INT_MAX || (length && !buffer))
+        return -1;
+    char unused;
+    return PQgetlineAsync(connection, length ? buffer : &unused, (int)length);
+}
+
+int xl_pg_legacy_put_copy_bytes(void *connection, const char *buffer, size_t length)
+{
+    if (length > INT_MAX || (length && !buffer))
+        return EOF;
+    return PQputnbytes(connection, length ? buffer : "", (int)length);
 }
 
 const char *xl_pg_notify_channel(void *notification)

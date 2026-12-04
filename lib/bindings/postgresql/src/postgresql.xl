@@ -316,6 +316,14 @@ export class Connection
         return CancelRequest.fromConnection(self.checkedHandle())
     end
 
+    func legacyCancelRequest() as LegacyCancelRequest?
+        return LegacyCancelRequest.fromConnection(self.checkedHandle())
+    end
+
+    func requestCancelLegacy() as bool
+        return _requestCancelLegacy(self.checkedHandle()) != 0
+    end
+
     func nextNotification() as Notification?
         point notification = _notifies(self.checkedHandle())
         if notification == null then return null end
@@ -525,6 +533,29 @@ export class Connection
         auto status, data = _getCopyData(self.checkedHandle(), c_int(int(asyncMode)))
         if status <= 0 then return status, null end
         return status, cbytes.take(data, int(status), _pgFree)
+    end
+
+    func getCopyLineLegacy(Buffer output) as c_int
+        return _getCopyLineLegacy(self.checkedHandle(), output)
+    end
+
+    func getCopyLineAsyncLegacy(Buffer output) as c_int
+        return _getCopyLineAsyncLegacy(self.checkedHandle(), output)
+    end
+
+    func putCopyLineLegacy(string data) as c_int
+        point connection = self.checkedHandle()
+        if string.byteLen(data) > 2147483647 then return -1 end
+        _checkText(data, "PostgreSQL COPY text")
+        return _putCopyLineLegacy(connection, data)
+    end
+
+    func putCopyBytesLegacy(bytes data) as c_int
+        return _putCopyBytesLegacy(self.checkedHandle(), data)
+    end
+
+    func endCopyLegacy() as c_int
+        return _endCopyLegacy(self.checkedHandle())
     end
 
     func createLargeObject(c_uint oid=INVALID_OID) as c_uint

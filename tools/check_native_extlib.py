@@ -124,6 +124,9 @@ def main():
         if 'test/probe_and_encoding.xl' in metadata['coverage']['tests']:
             cases.update({'examples/probe.xl': 'PostgreSQL service probe example ok',
                           'test/probe_and_encoding.xl': 'PostgreSQL service probe and encoding ok'})
+        if 'test/legacy.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/legacy_copy.xl': 'PostgreSQL legacy COPY example ok',
+                          'test/legacy.xl': 'PostgreSQL legacy cancellation and COPY ok'})
     if args.name == 'freetype' and 'test/face.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/face.xl': 'FreeType face example ok',
                  'test/face.xl': 'FreeType face API ok'}

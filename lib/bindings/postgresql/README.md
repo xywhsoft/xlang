@@ -111,6 +111,24 @@ libpq 将值复制到结果内，非法行列和原生分配失败返回 `false`
 或显示宽度。少于四字节的输入在调用前补零，`boundedMultibyteLength()` 遇到首个零字节
 结束。三个接口沿用上游对输入前缀的解释。
 
+## 旧版取消与 COPY 兼容接口
+
+`legacyCancelRequest()` 创建独立的 `LegacyCancelRequest`。`dispatch(buffer)` 阻塞派发，
+成功时保留缓冲区原样，失败时在给定容量内写入以 NUL 结尾的诊断。空缓冲区丢弃诊断。
+用 `close()` 释放请求对象。`requestCancelLegacy()` 直接在连接上执行，失败时写入连接
+诊断，须由连接的单一调用者操作。旧版派发使用 libpq 的明文取消路径，`cancelRequest()`
+提供继承原连接加密要求的现代接口。最终是否取消成功，以原查询的结果为准。
+
+`getCopyLineLegacy()` 返回 `0` 表示读到行尾，`1` 表示缓冲区装满，`-1` 表示读取失败。
+文本行在缓冲区内以 NUL 结尾，读到完整的 `\.` 行表示 COPY OUT 已结束。若曾收到 `1`，
+先合并同一行的片段。`getCopyLineAsyncLegacy()` 返回实际字节数、`0` 表示需等待更多输入、
+`-1` 表示 COPY OUT 结束或发生错误。异步读的输出按返回字节数使用。
+
+`putCopyLineLegacy()` 和 `putCopyBytesLegacy()` 成功返回 `0`，无法写入返回 `-1`。
+在 COPY IN 写完后用 `endCopyLegacy()` 结束并检查完成状态。锁定的两套 libpq 在 COPY OUT
+读取结束时已从 COPY 状态切换，随后调用 `endCopyLegacy()` 会返回 `1`。用 `getResult()`
+读取 COPY 的最终结果并处理命令串中后续的结果。
+
 ## 构建与范例
 
 `tools/stage_postgresql_extlib.py` 接收同一次构建的 libpq 动态库、开发头文件及许可文件。使用 `--dependency` 提供目标环境需要的额外动态库。生成后，将包根加入 `XLANG_PACKAGE_PATH`，并用 `XLANG_PG_CONNINFO` 提供测试数据库连接串。
@@ -134,3 +152,5 @@ Linux 使用 `release/linux_x64/xl`。在本地测试实例中运行，预期输
 `examples/probe.xl` 演示服务探测与首字符测量。可在整包检查命令前加
 `python lib/bindings/postgresql/test/ping_fixture.py`，以覆盖拒绝连接、无响应和
 `LATIN1` 环境默认值。`test/encoding_bounds_native.c` 将短字节串放在内存页边界验证读取范围。
+`examples/legacy_copy.xl` 演示旧版 COPY 写入。`test/legacy_native.c` 验证旧版接口的原生
+缓冲区和长度边界。

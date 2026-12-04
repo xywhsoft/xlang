@@ -1,0 +1,40 @@
+extern "PQgetCancel" @no_raise func _getLegacyCancel(point connection) as point
+extern "PQfreeCancel" @no_raise func _freeLegacyCancel(point request)
+extern "PQrequestCancel" @no_raise func _requestCancelLegacy(point connection) as c_int
+extern "xl_pg_legacy_cancel" @header("pg_binding.h") @no_raise @c_span(1,"char*","size_t") func _dispatchLegacyCancel(point request, Buffer errorBuffer) as c_int
+
+extern "xl_pg_legacy_get_copy_line" @header("pg_binding.h") @no_raise @c_span(1,"char*","size_t") func _getCopyLineLegacy(point connection, Buffer output) as c_int
+extern "xl_pg_legacy_get_copy_line_async" @header("pg_binding.h") @no_raise @c_span(1,"char*","size_t") func _getCopyLineAsyncLegacy(point connection, Buffer output) as c_int
+extern "PQputline" @no_raise func _putCopyLineLegacy(point connection, string data) as c_int
+extern "xl_pg_legacy_put_copy_bytes" @header("pg_binding.h") @no_raise @c_span(1,"const char*","size_t") func _putCopyBytesLegacy(point connection, bytes data) as c_int
+extern "PQendcopy" @no_raise func _endCopyLegacy(point connection) as c_int
+
+export class LegacyCancelRequest
+    private point handle
+
+    private create()
+    end
+
+    static func fromConnection(point connection) as LegacyCancelRequest?
+        auto request = LegacyCancelRequest()
+        request.handle = _getLegacyCancel(connection)
+        if request.handle == null then return null end
+        return request
+    end
+
+    destroy()
+        if self.handle != null then _freeLegacyCancel(self.handle) end
+    end
+
+    func close()
+        point request = self.handle
+        if request == null then return end
+        self.handle = null
+        _freeLegacyCancel(request)
+    end
+
+    func dispatch(Buffer errorBuffer) as bool
+        if self.handle == null then throw RuntimeError "PostgreSQL legacy cancel request is closed" end
+        return _dispatchLegacyCancel(self.handle, errorBuffer) != 0
+    end
+end
