@@ -1,0 +1,348 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "candidate",
+  "scope": "libusb hotplug registration and lifetime, backend capability queries, poll descriptor snapshots",
+  "previous": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-libusb-asynchronous-20261204.json",
+    "sha256": "93c92e2cf4a7fe2719683b1577a2e631d8fe4b0024a3c4985f949d8f67f854f0"
+  },
+  "sourceRevision": "32031037bd13bd997b8f0f4d043f48f4d58e8b77",
+  "upstream": {
+    "win_x64": "https://github.com/libusb/libusb/blob/v1.0.30/libusb/hotplug.c",
+    "linux_x64": "https://github.com/libusb/libusb/blob/v1.0.29/libusb/hotplug.c",
+    "poll": "https://libusb.sourceforge.io/api-1.0/group__libusb__poll.html"
+  },
+  "qualification_tools": {
+    "tools/stage_service_extlib.py": "5d6007b80bd8af2c2983f94dbbf4c10cf081707068ca5509829740f1db6a40eb",
+    "tools/check_native_extlib.py": "820366242fffb2a0b069293c0e6cf524a3d1ebdf40ea3e86044619fd67cf2386",
+    "tools/check_libusb_descriptor_fixture.py": "e3d47004ada973e59c871814608d196856a9b1ca5d363c7a7b7a32c691737f46"
+  },
+  "implementation_source_sha256": {
+    "native/libusb_binding.c": "32b71e74492e2885c645f8091b3a31d8bbab6f64ed85a8ff18c041b274c14d4c",
+    "native/libusb_async.c": "bda7c29f2a5190d0de5425525f1c0e5df83f90d6f443b2d03f2783181d8684d3",
+    "native/libusb_events.c": "4aa7ed75200d42268146f1b0eaf4a272c1c58e7071617d0c66dbdd729b550d2c",
+    "native/libusb_internal.h": "eee525962d3f48671c88ffd0d2ccde379edf85553145fc967c04f6eada732110",
+    "include/libusb_events_abi.h": "db8fc19d4b41a2cd2f3178eef730833bcdb2a5d9cdc20fe10438a7a54be229b2",
+    "src/events.xl": "70fda7741b0eb326d3bdeede6d04b937f2c425e17d94098f3aafba1e1a09cf72"
+  },
+  "libusb": {
+    "version": "2.4.0",
+    "win_x64": {
+      "real_backend_suite": {
+        "package": "libusb",
+        "platform": "win_x64",
+        "backend_version": "MSYS2 libusb 1.0.30-1",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+          "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+          "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+        },
+        "manifest_sha256": "64c052eecdc0382f4674ab86a88525c67cf6076a489f439cdafb9e2ff47dc31c",
+        "native_sha256": {
+          "libusb-1.0.dll": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+          "xlang_libusb.dll": "c464a45b665b843687e4646ba2d9684e76ecdc9a9a3c18c64aeb85e476d59cfe"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/async_io.xl": "20f70a3e2c68bfaf129f445a93657441425ad252e4bc9869d47842d95ff10eba",
+          "src/descriptors.xl": "07c96569476a0c7beb8ebaf0b3b4dac40c19963a40a595d97aa30c76bc7d157d",
+          "src/events.xl": "70fda7741b0eb326d3bdeede6d04b937f2c425e17d94098f3aafba1e1a09cf72",
+          "src/libusb.xl": "a2aa2e4f90dc09aeacbccdd6b648b1cb96b8e6e3beeb1d5d7d8251003732d086",
+          "src/sync_io.xl": "9b311c9e01ddc1a42888b476c5ee68c91e91c09e9fa3f9ee16cf77a7b5b0243c",
+          "examples/devices.xl": "ac7b1a6ecd4189265f9f53646daa61b2b70e84a9360402456353a4a30dfd3cf9",
+          "test/integration.xl": "1d7199daff96fd33b01c89252266964277ef19bc729aadfe7fb830b0805a3898",
+          "examples/topology.xl": "94ed9e9654a8f9de715a88a6cccbc920e9319a058c29b73ea2b5556e55514f01",
+          "test/descriptors.xl": "056205c6ebc27ab3249a460c1ea19a3ebd7773e3c1b7dcad90eba24b8c3d3e0f",
+          "test/events.xl": "f89762daa8f225c61fb6035ea0c168d9f3d371ae5dd87cba61b3989d002eb8fb",
+          "test/hotplug_host.xl": "d0827b7c60738430598c6d8f5e446af01d99180904840a982ef843c620b77055"
+        },
+        "results": [
+          {
+            "case": "examples/devices.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/topology.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/descriptors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/events.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/hotplug_host.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/libusb.h": "a61260ab145b051b86df2b0575956f01810190abe2c7df6aca831c33bdc8082c",
+          "include/libusb_async_abi.h": "03a9f3fe0e40816d3ffb0016c8e95c8409d13b575a8517d9ef8bd54273318e40",
+          "include/libusb_binding_abi.h": "0cd72ddd280ba289418ade31ce647c3c24c72da5609c12f10800d44d5c0805ec",
+          "include/libusb_events_abi.h": "db8fc19d4b41a2cd2f3178eef730833bcdb2a5d9cdc20fe10438a7a54be229b2"
+        }
+      },
+      "deterministic_fixture": {
+        "bridge_sha256": "c464a45b665b843687e4646ba2d9684e76ecdc9a9a3c18c64aeb85e476d59cfe",
+        "original_vendor_sha256": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+        "fixture_vendor_sha256": "bb025706a06f7e270a22769afb2bbf9193acc0fe95c33bfd6d1e00b4ac446981",
+        "header_sha256": "a61260ab145b051b86df2b0575956f01810190abe2c7df6aca831c33bdc8082c",
+        "source_sha256": {
+          "test/descriptor_fixture.c": "22071ab7301749a4a70b4e5239994a80a5fdc5123d0caa4c1f890cf3a9c4df20",
+          "test/descriptor_lifetime.xl": "b94d5e265f126d02c8c9dd94bf15d20733473890c772ec6efd846d1fd50d2c6e",
+          "test/synchronous.xl": "dcb356994c9eaae7aba605caa7c03b38ffe6854bd0b11537b3a52422bff12733",
+          "examples/synchronous.xl": "49a8f43d52094a09456a496a96b9f6e87452f0869fdaca9acc8807a214ac1565",
+          "test/asynchronous.xl": "32d3809287cd1702f81a0d542eaaf44a49cb3f9b5a7d83762f7af2cf73339571",
+          "examples/asynchronous.xl": "823c85d0bb97a426f626a7d8b7f3d4001d394d6236d38912acee30a75c7b6ec6",
+          "test/hotplug.xl": "f96877973bdcc3e8ec8e08429d19dadff81f1206123193891a9cedc9569b6d6d",
+          "examples/hotplug.xl": "26657dc564b1264b4834a6b429aa112c96ea3657330f6a009c8fe8321c47af81"
+        },
+        "cases": [
+          "test/descriptor_lifetime.xl",
+          "test/synchronous.xl",
+          "examples/synchronous.xl",
+          "test/asynchronous.xl",
+          "examples/asynchronous.xl",
+          "test/hotplug.xl",
+          "examples/hotplug.xl"
+        ],
+        "check": true,
+        "jit": true,
+        "aot": true
+      },
+      "host_and_legacy_aot": {
+        "bridge_sha256": "c464a45b665b843687e4646ba2d9684e76ecdc9a9a3c18c64aeb85e476d59cfe",
+        "legacy_aot": {
+          "2.0.0": {
+            "case": "examples/devices.xl",
+            "sha256": "b766dd0b8dc80bdd05f0994ae31d9a8840e6f904fe0eaeb2894f14ee4a22b653",
+            "aot": true
+          },
+          "2.1.0": {
+            "case": "examples/topology.xl",
+            "sha256": "ac6941a95fa69e6a1a3f4710bb171479ed52074f3132f89b81519ed45ba369b5",
+            "aot": true
+          },
+          "2.2.0": {
+            "case": "examples/topology.xl",
+            "sha256": "b156adfb736cda30d54198117622a1866e21a91044dc1942608ac92200a13d02",
+            "aot": true
+          },
+          "2.3.0": {
+            "case": "test/events.xl",
+            "sha256": "9eb2a3d677b93c7ba4f4e4c3d3d25f8f2c65f9f7db04f0809374e53af0de200a",
+            "aot": true
+          }
+        },
+        "host_probe": {
+          "jit": {
+            "poll_descriptor_status": -12,
+            "poll_descriptor_count": 0,
+            "poll_handles_timeouts": 1,
+            "hotplug_capable": 0,
+            "registration_status": -12,
+            "enumeration_callbacks": 0,
+            "visible_devices": 4
+          },
+          "aot": {
+            "poll_descriptor_status": -12,
+            "poll_descriptor_count": 0,
+            "poll_handles_timeouts": 1,
+            "hotplug_capable": 0,
+            "registration_status": -12,
+            "enumeration_callbacks": 0,
+            "visible_devices": 4
+          }
+        },
+        "host_probe_sha256": "41b0fcdf0526a27e51ad14c6d441a802503890f42bac472a9a734b12948f3a15"
+      },
+      "notice_sha256": {
+        "libusb-COPYING": "5df07007198989c622f5d41de8d703e7bef3d0e79d62e24332ee739a452af62a"
+      }
+    },
+    "linux_x64": {
+      "real_backend_suite": {
+        "package": "libusb",
+        "platform": "linux_x64",
+        "backend_version": "libusb 1.0.29",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+          "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+          "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        },
+        "manifest_sha256": "3b8718833121f66db0b1bb70d1ee75a2f33c5ddddca6b2fb90d38cab1f1f91bc",
+        "native_sha256": {
+          "libusb-1.0.so.0": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+          "libxlang_libusb.so": "2a5be38c0e0f0ca744277990191bb1b3f73bf4e0e91e206e628ae6c336e2549a"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/async_io.xl": "20f70a3e2c68bfaf129f445a93657441425ad252e4bc9869d47842d95ff10eba",
+          "src/descriptors.xl": "07c96569476a0c7beb8ebaf0b3b4dac40c19963a40a595d97aa30c76bc7d157d",
+          "src/events.xl": "70fda7741b0eb326d3bdeede6d04b937f2c425e17d94098f3aafba1e1a09cf72",
+          "src/libusb.xl": "a2aa2e4f90dc09aeacbccdd6b648b1cb96b8e6e3beeb1d5d7d8251003732d086",
+          "src/sync_io.xl": "9b311c9e01ddc1a42888b476c5ee68c91e91c09e9fa3f9ee16cf77a7b5b0243c",
+          "examples/devices.xl": "ac7b1a6ecd4189265f9f53646daa61b2b70e84a9360402456353a4a30dfd3cf9",
+          "test/integration.xl": "1d7199daff96fd33b01c89252266964277ef19bc729aadfe7fb830b0805a3898",
+          "examples/topology.xl": "94ed9e9654a8f9de715a88a6cccbc920e9319a058c29b73ea2b5556e55514f01",
+          "test/descriptors.xl": "056205c6ebc27ab3249a460c1ea19a3ebd7773e3c1b7dcad90eba24b8c3d3e0f",
+          "test/events.xl": "f89762daa8f225c61fb6035ea0c168d9f3d371ae5dd87cba61b3989d002eb8fb",
+          "test/hotplug_host.xl": "d0827b7c60738430598c6d8f5e446af01d99180904840a982ef843c620b77055"
+        },
+        "results": [
+          {
+            "case": "examples/devices.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/topology.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/descriptors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/events.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/hotplug_host.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/libusb.h": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b",
+          "include/libusb_async_abi.h": "03a9f3fe0e40816d3ffb0016c8e95c8409d13b575a8517d9ef8bd54273318e40",
+          "include/libusb_binding_abi.h": "0cd72ddd280ba289418ade31ce647c3c24c72da5609c12f10800d44d5c0805ec",
+          "include/libusb_events_abi.h": "db8fc19d4b41a2cd2f3178eef730833bcdb2a5d9cdc20fe10438a7a54be229b2"
+        }
+      },
+      "deterministic_fixture": {
+        "bridge_sha256": "2a5be38c0e0f0ca744277990191bb1b3f73bf4e0e91e206e628ae6c336e2549a",
+        "original_vendor_sha256": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+        "fixture_vendor_sha256": "4bea25df1b06c5b9a77dc029f359b27426c19f8063ef3759854f380364d07d29",
+        "header_sha256": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b",
+        "source_sha256": {
+          "test/descriptor_fixture.c": "22071ab7301749a4a70b4e5239994a80a5fdc5123d0caa4c1f890cf3a9c4df20",
+          "test/descriptor_lifetime.xl": "b94d5e265f126d02c8c9dd94bf15d20733473890c772ec6efd846d1fd50d2c6e",
+          "test/synchronous.xl": "dcb356994c9eaae7aba605caa7c03b38ffe6854bd0b11537b3a52422bff12733",
+          "examples/synchronous.xl": "49a8f43d52094a09456a496a96b9f6e87452f0869fdaca9acc8807a214ac1565",
+          "test/asynchronous.xl": "32d3809287cd1702f81a0d542eaaf44a49cb3f9b5a7d83762f7af2cf73339571",
+          "examples/asynchronous.xl": "823c85d0bb97a426f626a7d8b7f3d4001d394d6236d38912acee30a75c7b6ec6",
+          "test/hotplug.xl": "f96877973bdcc3e8ec8e08429d19dadff81f1206123193891a9cedc9569b6d6d",
+          "examples/hotplug.xl": "26657dc564b1264b4834a6b429aa112c96ea3657330f6a009c8fe8321c47af81"
+        },
+        "cases": [
+          "test/descriptor_lifetime.xl",
+          "test/synchronous.xl",
+          "examples/synchronous.xl",
+          "test/asynchronous.xl",
+          "examples/asynchronous.xl",
+          "test/hotplug.xl",
+          "examples/hotplug.xl"
+        ],
+        "check": true,
+        "jit": true,
+        "aot": true
+      },
+      "host_and_legacy_aot": {
+        "bridge_sha256": "2a5be38c0e0f0ca744277990191bb1b3f73bf4e0e91e206e628ae6c336e2549a",
+        "legacy_aot": {
+          "2.0.0": {
+            "case": "examples/devices.xl",
+            "sha256": "ecf6996ed4cf64328e42e10976b6da826f3f108bb99ae94d608d57662951dad5",
+            "aot": true
+          },
+          "2.1.0": {
+            "case": "examples/topology.xl",
+            "sha256": "f2f0301dbbcb810bb1bb17e1f913e3a0300ee3c1cfc4e0759753c2b7075c9ea8",
+            "aot": true
+          },
+          "2.2.0": {
+            "case": "examples/topology.xl",
+            "sha256": "be93e96bb91645bc90739237514a0d70726856b84516776c4f22fe312fbeced0",
+            "aot": true
+          },
+          "2.3.0": {
+            "case": "test/events.xl",
+            "sha256": "a6c4a8ee26a4175a68816ad5d59ee1b7c82fa131752e090a475a0474822d71d3",
+            "aot": true
+          }
+        },
+        "host_probe": {
+          "jit": {
+            "poll_descriptor_status": 0,
+            "poll_descriptor_count": 2,
+            "poll_handles_timeouts": 1,
+            "hotplug_capable": 1,
+            "registration_status": 0,
+            "enumeration_callbacks": 0,
+            "visible_devices": 0
+          },
+          "aot": {
+            "poll_descriptor_status": 0,
+            "poll_descriptor_count": 2,
+            "poll_handles_timeouts": 1,
+            "hotplug_capable": 1,
+            "registration_status": 0,
+            "enumeration_callbacks": 0,
+            "visible_devices": 0
+          }
+        },
+        "host_probe_sha256": "4a90ab349ea6ed5ac9fd6743d683398129d240298f425619ad88281c8818b519"
+      },
+      "notice_sha256": {
+        "copyright": "a627862d217aed18b58086a8711ebf9a66b0e090fa16f64ef92b59e920921b15"
+      }
+    }
+  },
+  "observations": [
+    "Real backend and deterministic fixture suites passed check, JIT and standalone AOT for both platforms.",
+    "The fixture verifies an exact device reference, filtered and unfiltered arrivals, departure, enumerate return handling, automatic and explicit deregistration, callback failure delivery, registration failures and source lifetime.",
+    "The fixture models a selected callback that reaches the trampoline after deregistration while the event lock remains held.",
+    "The Windows backend reports hotplug and poll descriptors unsupported. The Linux WSL backend registered a watch and returned two poll descriptors with no attached USB devices.",
+    "Physical insertion and removal require a hotplug-capable host with an attached USB device.",
+    "Poll descriptor change notifications, event waiter and lock controls, and additional libusb interfaces remain outside this candidate milestone."
+  ]
+}
