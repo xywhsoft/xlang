@@ -82,9 +82,23 @@ def derive(source: str, *, current=False):
     return source,len(changes)
 
 
-def derive_build_candidates(source: str, source_digest: str, header_digest: str, dependency_contract: str):
-    """Reuse physical node order across four read-only kind enumerations."""
+def restrict_build_loops(source, name, group, occurrences):
     from check_native_bridge_catalog import function
+    body = function(source, name)
+    loop = '    for ( i = 0; i < module->nodeCount; ++i )'
+    if body.count(loop) != occurrences:
+        raise ValueError('Native build candidate enumeration changed: ' + name)
+    declaration = (
+        '    xls_ir_build_selection selected=xlsIrBuildSelect(module,XLS_IR_BUILD_' + group + ');\n'
+        '    if(xlsFrontendCancelObserved())return 0;\n'
+    )
+    selection = '    for ( i = xlsIrBuildNext(selected,0); i < selected.count; i = xlsIrBuildNext(selected,i+1) )'
+    restricted = body.replace(loop, selection)
+    return source.replace(body, restricted.replace(selection, declaration + selection, 1), 1)
+
+
+def derive_build_candidates(source: str, source_digest: str, header_digest: str, dependency_contract: str):
+    """Reuse physical node order in the audited module build."""
     from native_ir_derived_overlay import CURRENCY_CONTRACT_SHA256, CURRENCY_PAIR
 
     # Only the reviewed normal build cohort proves that kind, node order,
@@ -94,23 +108,18 @@ def derive_build_candidates(source: str, source_digest: str, header_digest: str,
             or dependency_contract != CURRENCY_CONTRACT_SHA256):
         return source, dict(enabled=False)
     bodies = (
-        ('xl6IrNormalizeExpressionCallKinds', 'CALLS'),
-        ('xl6IrBuildIntrinsicCalls', 'CALLS'),
-        ('xl6IrBuildNativeHandleBinds', 'CALLS'),
-        ('xl6IrBuildNativeHandleProjects', 'MEMBERS'),
+        ('xl6IrNormalizeExpressionCallKinds', 'CALLS', 1),
+        ('xl6IrBuildIntrinsicCalls', 'CALLS', 1),
+        ('xl6IrBuildNativeHandleBinds', 'CALLS', 1),
+        ('xl6IrBuildNativeHandleProjects', 'MEMBERS', 1),
+        # Fresh nodes have zeroed loop fields, including raw memo fragments
+        # captured before derivation. Only for-loops can change those fields.
+        # The public refresh outside the build scope retains both full scans.
+        ('xlsIrRefreshLoopAbisOriginal', 'FOR_LOOPS', 2),
     )
-    loop = '    for ( i = 0; i < module->nodeCount; ++i )'
-    for name, group in bodies:
-        original = function(source, name)
-        if original.count(loop) != 1:
-            raise ValueError('Native build candidate enumeration changed: ' + name)
-        selection = (
-            '    xls_ir_build_selection selected=xlsIrBuildSelect(module,XLS_IR_BUILD_' + group + ');\n'
-            '    if(xlsFrontendCancelObserved())return 0;\n'
-            '    for ( i = xlsIrBuildNext(selected,0); i < selected.count; i = xlsIrBuildNext(selected,i+1) )'
-        )
-        source = source.replace(original, original.replace(loop, selection, 1), 1)
+    for name, group, occurrences in bodies:
+        source = restrict_build_loops(source, name, group, occurrences)
     return '#define XLS_NATIVE_IR_BUILD_CANDIDATES 1\n' + source, dict(
-        enabled=True, functions=[name for name, _ in bodies], bytes=1024 * 1024,
-        scope='One physical-order CALL/MEMBER index in the audited full module build. Native filters and fallbacks retained.',
+        enabled=True, functions=[name for name, _, _ in bodies], bytes=1024 * 1024,
+        scope='One physical-order call/member/for index in the audited full module build. Native filters and fallbacks retained.',
     )

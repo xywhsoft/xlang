@@ -1,6 +1,10 @@
-/* Shared only by the audited native build passes that select CALL or
- * MEMBER nodes. Their original predicates still read the current node. */
-enum {XLS_IR_BUILD_CALLS, XLS_IR_BUILD_MEMBERS, XLS_IR_BUILD_GROUPS};
+/* Shared only by the audited native module build. Each pass still applies
+ * its native predicates to the selected nodes. */
+enum {XLS_IR_BUILD_CALLS, XLS_IR_BUILD_MEMBERS, XLS_IR_BUILD_FOR_LOOPS, XLS_IR_BUILD_GROUPS};
+_Static_assert(XL6_IR_LOOP_ABI_NONE==0 && XL6_IR_ERROR_ABI_INVALID==0 &&
+    XL6_IR_LOOP_KEY_NONE==0 && XL6_IR_LOOP_ITEM_NONE==0 && XL6_IR_LOOP_RESOURCE_NONE==0 &&
+    XL6_IR_TYPE_INVALID==0 && XL6_IR_LOOP_TARGET_LIFETIME_NONE==0,
+    "Fresh non-for nodes have the native default loop ABI");
 #define XLS_IR_BUILD_CANDIDATE_BYTES (1024u * 1024u)
 typedef struct xls_ir_build_candidates {
     struct xls_ir_build_candidates* previous;
@@ -31,9 +35,13 @@ static void xlsIrBuildCandidateMasks(xls_ir_build_candidates* scan,const XL6_IrM
             return;
         }
         size_t word=i/64;
-        switch(module->nodes[i].kind){
+        const XL6_IrNode* node=&module->nodes[i];
+        switch(node->kind){
         case XL6_IR_NODE_CALL: masks[word]|=UINT64_C(1)<<(i%64);break;
         case XL6_IR_NODE_MEMBER: masks[words+word]|=UINT64_C(1)<<(i%64);break;
+        case XL6_IR_NODE_LOOP:
+            if(node->sourceKind==XL6_AST_FOR)masks[2*words+word]|=UINT64_C(1)<<(i%64);
+            break;
         default: break;
         }
     }

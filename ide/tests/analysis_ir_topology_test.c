@@ -8,9 +8,14 @@
 #endif
 static size_t topologyCalls,traceNodes;
 static int tracing,denyTopology;
+static unsigned buildMaskCalls;
+static int denyBuildMask;
 static const char* topologyAllocationArgument(void);
 static void* trackTopologyCalloc(size_t count,size_t bytes,const char* expression)
 {
+    if(!strcmp(expression,"words*XLS_IR_BUILD_GROUPS")){
+        ++buildMaskCalls;if(denyBuildMask){denyBuildMask=0;return NULL;}
+    }
     if(tracing && count==traceNodes && bytes==1 && !strcmp(expression,topologyAllocationArgument())){
         ++topologyCalls;if(denyTopology){denyTopology=0;return NULL;}
     }
@@ -224,6 +229,50 @@ static int malformedTreeCases(void)
     return 1;
 }
 
+#if defined(XLS_NATIVE_IR_BUILD_CANDIDATES) && defined(XLS_NATIVE_IR_CLASSIFIER_PREFIXES)
+static int loopBuildCandidates(void)
+{
+    xstrbuf source={0};
+    for(unsigned i=0;i<100;++i){
+        char function[256];
+        int size=snprintf(function,sizeof(function),
+            "func loop%u(int n) as int\n int total=0\n for i in range(n)\n total=total+i\n end\n"
+            " while total<0\n total=total+1\n end\n return total\nend\n",i);
+        CHECK(size>0 && (size_t)size<sizeof(function) && xrtStrBufAppend(&source,(xstrview){function,(size_t)size}));
+    }
+    XL6_ParseResult parsed;xl6ParseResultInit(&parsed);
+    XL6_IrModule normal,reference,fallback;xl6IrModuleInit(&normal);xl6IrModuleInit(&reference);xl6IrModuleInit(&fallback);
+    CHECK(xl6ParseSource(source.Data,"loop-candidates.xl",&parsed) && xl6StdlibExpandModule(parsed.root,&parsed.diags) &&
+        xl6SemCheckModuleWithIndex(parsed.root,&parsed.diags,"loop_candidates",1));
+    buildMaskCalls=0;
+    CHECK(xl6IrBuildModuleFromAst(&normal,parsed.root,&parsed.diags) && normal.nodeCount>=1024 && buildMaskCalls==1);
+    buildMaskCalls=0;
+    CHECK(xlsIrClassifierReferenceBuild(&reference,parsed.root,&parsed.diags) && buildMaskCalls==0);
+    denyBuildMask=1;
+    CHECK(xl6IrBuildModuleFromAst(&fallback,parsed.root,&parsed.diags) && buildMaskCalls==1 && !denyBuildMask);
+    char *a=moduleJson(&normal),*b=moduleJson(&reference),*c=moduleJson(&fallback);
+    CHECK(a && b && c && !strcmp(a,b) && !strcmp(a,c));
+    xrtFree(a);xrtFree(b);xrtFree(c);
+    unsigned forLoops=0,whileLoops=0;
+    for(size_t i=0;i<normal.nodeCount;++i){
+        XL6_IrNode* node=&normal.nodes[i];
+        if(node->kind==XL6_IR_NODE_LOOP && node->sourceKind==XL6_AST_FOR){
+            CHECK(node->loopAbi!=XL6_IR_LOOP_ABI_NONE);++forLoops;
+        }else if(node->kind==XL6_IR_NODE_LOOP){
+            CHECK(node->loopAbi==XL6_IR_LOOP_ABI_NONE);++whileLoops;
+        }
+    }
+    CHECK(forLoops==100 && whileLoops==100 && !xlsActiveIrBuildCandidates);
+    XL6_IrNode* root=&normal.nodes[normal.root-1];
+    root->loopResourceType=1;root->loopProtocolNextTarget=1;
+    CHECK(xl6IrRefreshLoopAbis(&normal));
+    CHECK(root->loopResourceType==XL6_IR_TYPE_INVALID && !root->loopProtocolNextTarget);
+    CHECK(xl6IrVerifyModule(&normal,&parsed.diags) && !parsed.diags.count);
+    xl6IrModuleFree(&normal);xl6IrModuleFree(&reference);xl6IrModuleFree(&fallback);
+    xl6ParseResultFree(&parsed);xrtStrBufFree(&source);return 1;
+}
+#endif
+
 static int run(void)
 {
     const char* sources[]={
@@ -234,6 +283,9 @@ static int run(void)
     for(size_t i=0;i<sizeof(sources)/sizeof(*sources);++i)CHECK(corpus(sources[i]));
     CHECK(conversionAbis());
     CHECK(malformedTreeCases());
+#if defined(XLS_NATIVE_IR_BUILD_CANDIDATES) && defined(XLS_NATIVE_IR_CLASSIFIER_PREFIXES)
+    CHECK(loopBuildCandidates());
+#endif
     CHECK(guardedStorage());return 1;
 }
 #endif

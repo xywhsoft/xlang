@@ -1,0 +1,209 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "baselineSourceCommit": "4b3b35f2c",
+  "status": "performance-pending",
+  "change": "Extend the audited physical-order build mask to for-loop nodes. Preserve the native predicates, construction effects, and full independent refresh. Raw nodes start with canonical defaults, and the optional index retains its 1 MiB bound.",
+  "windows": {
+    "serverSha256": "1be35085af8da57d7431689e29d6431eeff77be7f7c6beb2a3445bed85319b3b",
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0319-loop-masks-win-v2/build-result.json",
+      "sha256": "5b9dac652824610dff68460dbb7ada752b34a0af492a40aa89f88fcdd43dad05",
+      "bytes": 63628
+    },
+    "native": {
+      "path": "F:/CodexTestData/xlang-lsp-0319-loop-masks-win-v2/check-loop-parity-corrected.log",
+      "sha256": "20eee936710bb82e7e2695f87ecfa7cadf70c432aca57dd968fa8527590697a9",
+      "bytes": 303
+    },
+    "nativeResult": "analysis_ir_topology_test passed:2095 checks;3 modules,346 comparisons,4 guarded paths;single native topology validation,full diagnostic parity,allocation rejection,node/child and conversion ABI corruptions,statistics corruption rejection,unready/stage/cancellation guards and observer scope admission",
+    "protocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0319-loop-masks-win-v2/protocol/result.json",
+      "sha256": "8739f4c4b51778abb0364735ef2a6a561ce5a4a63597dac20c5271369f434856",
+      "bytes": 6075
+    },
+    "protocolGroups": 10,
+    "mixedLoops": {
+      "path": "F:/CodexTestData/xlang-lsp-0319-loop-masks-win-v2/mixed-loop-protocol-v2/result.json",
+      "sha256": "e25bb22117f0df326af70addb34ab246846c8e1a4f92ec28a519a53619382b41",
+      "bytes": 18222
+    },
+    "mixedRequests": 42,
+    "minimumReusedFragments": 158,
+    "workspace": {
+      "path": "F:/CodexTestData/xlang-lsp-0319-loop-masks-win-v2/workspace-current/large-workspace/result.json",
+      "sha256": "14b74231bbd1fd766946486323a2be4e326fa0af1ae325c7f95237bce981c750",
+      "bytes": 809834
+    },
+    "workspaceLines": 109256
+  },
+  "linux": {
+    "serverSha256": "8f232e8898540e36ecbb39b0b7b06879aadb1a945972fb3f6aca970271c45a18",
+    "build": {
+      "path": "/var/tmp/xlang-lsp-0319-loop-masks-linux-v2/build-result.json",
+      "sha256": "ed7628d7ca6b839ea0a360ce3dc2731e4bcdea1da1a0f807939328f47f4fb125",
+      "bytes": 54309
+    },
+    "native": {
+      "path": "/var/tmp/xlang-lsp-0319-loop-masks-linux-v2/check-loop-parity-corrected.log",
+      "sha256": "3c82591e64d7ab90863c0f831a0adbbec0d246d5f47196e56af39039969c2713",
+      "bytes": 302
+    },
+    "nativeResult": "analysis_ir_topology_test passed:2075 checks;3 modules,343 comparisons,0 guarded paths;single native topology validation,full diagnostic parity,allocation rejection,node/child and conversion ABI corruptions,statistics corruption rejection,unready/stage/cancellation guards and observer scope admission",
+    "protocol": {
+      "path": "/var/tmp/xlang-lsp-0319-loop-masks-linux-v2/protocol/result.json",
+      "sha256": "dcf1caf734bec42b53438b3496d6f28efd925426f82922ec18582d520bc40f54",
+      "bytes": 5564
+    },
+    "protocolGroups": 10,
+    "mixedLoops": {
+      "path": "/var/tmp/xlang-lsp-0319-loop-masks-linux-v2/mixed-loop-protocol-v2/result.json",
+      "sha256": "4b4c7d39ad6a3da7beb69de96be5e7ca10377b41486bf0d6b63a19126efb6120",
+      "bytes": 17615
+    },
+    "mixedRequests": 42,
+    "minimumReusedFragments": 158,
+    "workspace": {
+      "path": "/var/tmp/xlang-lsp-0319-loop-masks-linux-v2/workspace-current/large-workspace/result.json",
+      "sha256": "302d747463a56d12cc884fb484f20f8da702ba26af4e5db38c7aa02fb89d9967",
+      "bytes": 397608
+    },
+    "workspaceLines": 109256
+  },
+  "productionDerivation": {
+    "path": "F:/CodexTestData/xlang-lsp-0319-loop-masks-win-v2/derive-production/result.json",
+    "sha256": "4ead923c44d4d4acfc385cfc5014fff41bd704cd0d5fb6210a722285c664a540",
+    "bytes": 733
+  },
+  "pairedWindows": {
+    "gui": {
+      "path": "F:/CodexTestData/xlang-lsp-0324-loop-masks-pair/native-gui/result.json",
+      "sha256": "cee09c828bae048056702598ad74ecc2dd0ff2c4456c6076b04f158aa9944219",
+      "bytes": 321085
+    },
+    "guiChecks": 19,
+    "protocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0324-loop-masks-pair/paired-protocol/result.json",
+      "sha256": "22ce530b58c08440d1334ef9f5710573efa60a5cd710fbf73ad1f7c64d153854",
+      "bytes": 94534
+    },
+    "protocolGroups": 53,
+    "functional": {
+      "path": "F:/CodexTestData/xlang-lsp-0324-loop-masks-pair/functional-matrix/qualification.json",
+      "sha256": "182019ce778bca7cc5d0b37ba734f105b2923f8b8c71021f21281375921e32d0",
+      "bytes": 3187
+    },
+    "processes": 96,
+    "requests": 1440,
+    "candidate": {
+      "path": "F:/CodexTestData/xlang-lsp-0324-loop-masks-pair/formal-candidate.json",
+      "sha256": "a8e5f72f12d64fdd7a0ed753dcbe88a8e2f53f6e816eaa93ac178c82aaf3068e",
+      "bytes": 2620
+    },
+    "readiness": {
+      "path": "F:/CodexTestData/xlang-lsp-0324-loop-masks-pair/formal-correctness.json",
+      "sha256": "d3a7d8a7117fc83a9655dfa7d952b6de38682ddfdd64258bb4f22a3e3d5a66a8",
+      "bytes": 2758
+    }
+  },
+  "baselineIrAttribution": {
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0318-ir-phase-measurements/result.json",
+      "sha256": "c2fae703b15e4edd3fb43201349c25a327a1733e0bb49bf75b79d30e2d26bb18",
+      "bytes": 730489
+    },
+    "probeBuild": {
+      "path": "F:/CodexTestData/xlang-lsp-0317-ir-phase-timing/build-result.json",
+      "sha256": "754e22fec573caca9e5e4e94a5f8863d39d653e888bdce24dbc11e541850e3cf",
+      "bytes": 86757
+    },
+    "requests": 240,
+    "imported512HotSamples": 48,
+    "medianMs": {
+      "irMs": 162.2027,
+      "irRawTreeMs": 27.9673,
+      "irDerivedMs": 64.1894,
+      "irStatsMs": 4.5251,
+      "irVerifyMs": 51.4813,
+      "xl6IrRefreshLoopAbis": 8.7843,
+      "xl6IrRefreshExitPlans": 16.6288
+    }
+  },
+  "sameImageDiagnostic": {
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0326-loop-phase-control/build-result.json",
+      "sha256": "4b1ab2072b187cc69398ddaf3d5c6ae15e12200e1f02208c9bab2205c861c397",
+      "bytes": 86964
+    },
+    "completeRows": {
+      "path": "F:/CodexTestData/xlang-lsp-0327-loop-phase-measurements-v4/completed.jsonl",
+      "sha256": "325cede0c31aff343e931242e502f12fdec7fa6626c44383723d38fd13b6b227",
+      "bytes": 673544
+    },
+    "interruptedRunLog": {
+      "path": "F:/CodexTestData/xlang-lsp-0327-loop-phase-measurements-v4.log",
+      "sha256": "0213a43807b7403f98b43bd8af0ebb1babfa50b45b9bdba9fcf165d76d84bf85",
+      "bytes": 1631
+    },
+    "runner": {
+      "path": "F:/CodexTestData/xlang-lsp-0327-run-loop-phase-control-v4.py",
+      "sha256": "dde4c20b946ab0dd9562a3a6973f15c029bb056cb40108c076811e2bcfddabe4",
+      "bytes": 12516
+    },
+    "resumedPair": null,
+    "retryLog": {
+      "path": "F:/CodexTestData/xlang-lsp-0327-loop-phase-measurements-final-pair.log",
+      "sha256": "d389ce7f7896f37f20fc2687c36ca01f55b9e61ca3f0cf7a86f09ce5fe5b23e6",
+      "bytes": 990
+    },
+    "requests": 210,
+    "processes": 14,
+    "queryFloorGiB": 3,
+    "hot": {
+      "32-single-literal": {
+        "samplesPerMode": 48,
+        "linearNodesPerPass": 6155.0,
+        "indexedNodesPerPass": 0.0,
+        "linearWireMedianMs": 16.2719,
+        "indexedWireMedianMs": 15.965,
+        "linearStageMedianMs": {
+          "loopClassifyMs": 0.0622,
+          "loopConstructionMs": 0.1131,
+          "xl6IrRefreshLoopAbis": 0.2972,
+          "irMs": 8.3746
+        },
+        "indexedStageMedianMs": {
+          "loopClassifyMs": 0.0005,
+          "loopConstructionMs": 0.1206,
+          "xl6IrRefreshLoopAbis": 0.2353,
+          "irMs": 8.501
+        }
+      },
+      "512-imported-declaration": {
+        "samplesPerMode": 36,
+        "linearNodesPerPass": 97841.0,
+        "indexedNodesPerPass": 0.0,
+        "linearWireMedianMs": 343.0045,
+        "indexedWireMedianMs": 336.2601,
+        "linearStageMedianMs": {
+          "loopClassifyMs": 4.9004,
+          "loopConstructionMs": 6.4367,
+          "xl6IrRefreshLoopAbis": 12.4129,
+          "irMs": 208.0149
+        },
+        "indexedStageMedianMs": {
+          "loopClassifyMs": 0.0021,
+          "loopConstructionMs": 5.1821,
+          "xl6IrRefreshLoopAbis": 5.9273,
+          "irMs": 199.0796
+        }
+      }
+    },
+    "scope": "Same binary and native inputs. Diagnostic selector disables the loop mask only in the linear arm. Timings are sampled; end-to-end qualification is separate."
+  },
+  "formalTiming": {
+    "status": "pending",
+    "initialRequiredCommitBytes": 5368709120,
+    "diagnosticFirstAdmissionAvailableCommitBytes": 4775948288
+  }
+}
