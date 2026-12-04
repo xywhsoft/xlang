@@ -51,6 +51,33 @@ static XL6_ForeignView** viewWorkTail = &viewWork;
 static size_t viewCount;
 static xatomic64 viewEpoch;
 static xatomic64 viewQueued;
+
+/* These resident fields use only relaxed or acquire loads on the call path.
+ * TinyCC's XRT entry points use compare/exchange for both. An aligned
+ * x86-64 load already provides the needed ordering and leaves the line clean. */
+#if defined(__TINYC__) && defined(__x86_64__)
+_Static_assert(_Alignof(xatomic32)>=sizeof(uint32),"view status must be aligned");
+_Static_assert(_Alignof(xatomic64)>=sizeof(uint64),"view count must be aligned");
+#define VIEW_LOAD32(field,order) __extension__ ({ \
+    uint32 view_loaded_; \
+    __asm__ __volatile__("movl (%1), %0" : "=r"(view_loaded_) : "r"(&(field)->Value) : "memory"); \
+    view_loaded_; \
+})
+#define VIEW_LOAD64(field,order) __extension__ ({ \
+    uint64 view_loaded_; \
+    __asm__ __volatile__("movq (%1), %0" : "=r"(view_loaded_) : "r"(&(field)->Value) : "memory"); \
+    view_loaded_; \
+})
+#elif defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#define VIEW_XMEMORY_ACQUIRE __ATOMIC_ACQUIRE
+#define VIEW_XMEMORY_RELAXED __ATOMIC_RELAXED
+#define VIEW_LOAD32(field,order) __atomic_load_n(&(field)->Value,VIEW_##order)
+#define VIEW_LOAD64(field,order) __atomic_load_n(&(field)->Value,VIEW_##order)
+#else
+#define VIEW_LOAD32(field,order) xrtAtomic32Load(field,order)
+#define VIEW_LOAD64(field,order) xrtAtomic64Load(field,order)
+#endif
+
 static bool viewDeferredDrain(void);
 static XL6_DeferredCleanupV1 viewDeferredCleanup={.Run=viewDeferredDrain};
 static bool viewCalls(void)
@@ -78,7 +105,7 @@ static bool viewHold(const void* raw)
 {
     XL6_ForeignView* view=(XL6_ForeignView*)raw;
     if (!view) return false;
-    uint64 refs=xrtAtomic64Load(&view->references,XMEMORY_RELAXED);
+    uint64 refs=VIEW_LOAD64(&view->references,XMEMORY_RELAXED);
     do { if (!refs || refs==UINT64_MAX) return false; }
     while (!xrtAtomic64CompareExchange(&view->references,&refs,refs+1,XMEMORY_RELAXED,XMEMORY_RELAXED));
     return true;
@@ -602,7 +629,7 @@ bool xl6ForeignViewReleaseV1(XL6_ForeignView* view)
  * release or a concurrent reference change stays on the checked path. */
 static bool viewTryDropNonfinal(XL6_ForeignView* view)
 {
-    uint64 refs=xrtAtomic64Load(&view->references,XMEMORY_RELAXED);
+    uint64 refs=VIEW_LOAD64(&view->references,XMEMORY_RELAXED);
     return refs>1 && xrtAtomic64CompareExchange(&view->references,&refs,refs-1,
         XMEMORY_ACQ_REL,XMEMORY_RELAXED);
 }
@@ -648,16 +675,16 @@ bool xl6ForeignViewCallBeginV1(XL6_ForeignView* view,XL6_ForeignViewCallV1* scop
         (d->CallBegin ? !storage || ((uintptr_t)storage & (d->callAlignment-1)) : storage!=NULL)) {
         xrtSetErrorKind(XERR_STATE); return false;
     }
-    if(xrtAtomic32Load(&root->callbackFailed,XMEMORY_ACQUIRE) && !viewCheckPendingCallbackFailure(root))return false;
+    if(VIEW_LOAD32(&root->callbackFailed,XMEMORY_ACQUIRE) && !viewCheckPendingCallbackFailure(root))return false;
     if(!xl6ForeignContextCallEnterV1(&scope->execution,root))return false;
     bool separateRoot=root!=view;
     xrtownershipscope mutation={0}; viewMutationBegin(&mutation);
     if (!thread) viewLockEnter();
     bool ok=!root->unadopted && !root->closeRequesting && !root->claim && !root->prepared && root->raw &&
-        !view->cleared && !xrtAtomic32Load(&root->closing,XMEMORY_ACQUIRE) &&
+        !view->cleared && !VIEW_LOAD32(&root->closing,XMEMORY_ACQUIRE) &&
         (!separateRoot || (!view->closeRequesting && !view->claim && view->raw &&
-            !xrtAtomic32Load(&view->closing,XMEMORY_ACQUIRE))) &&
-        xrtAtomic32Load(&root->active,XMEMORY_RELAXED)!=UINT32_MAX;
+            !VIEW_LOAD32(&view->closing,XMEMORY_ACQUIRE))) &&
+        VIEW_LOAD32(&root->active,XMEMORY_RELAXED)!=UINT32_MAX;
     if (ok) {
         ok=viewHold(view);
         if (ok && separateRoot && !viewHold(root)) { viewDrop(view); ok=false; }
@@ -753,7 +780,7 @@ static bool viewCallEndRootPin(XL6_ForeignView* root)
     viewMutationBegin(&mutation);
     if (!xrtAtomic32FetchSub(&root->active,1,XMEMORY_ACQ_REL)) abort();
     /* Keep the ordinary root epilogue inline for TinyCC. */
-    uint64 refs=xrtAtomic64Load(&root->references,XMEMORY_RELAXED);
+    uint64 refs=VIEW_LOAD64(&root->references,XMEMORY_RELAXED);
     bool released=refs>1 && xrtAtomic64CompareExchange(&root->references,&refs,refs-1,
         XMEMORY_ACQ_REL,XMEMORY_RELAXED);
     viewMutationEnd(&mutation);
@@ -780,7 +807,7 @@ bool xl6ForeignViewCallEndV1(XL6_ForeignViewCallV1* scope)
         /* Scope expiry and a nonfinal pin decrement do not run native code. */
         xl6ForeignContextCallUnlinkV1(&scope->execution);
         /* Restoring an existing diagnostic can notify the XRT error handler. */
-        if (!xrtAtomic64Load(&viewQueued,XMEMORY_ACQUIRE) && !xrtGetError()) return true;
+        if (!VIEW_LOAD64(&viewQueued,XMEMORY_ACQUIRE) && !xrtGetError()) return true;
     }
     xl6_error_scope errors={0}; if (!xl6ErrorScopeBegin(&errors)) abort();
     if (!rootOnly) {
@@ -806,7 +833,7 @@ static bool viewReadLoopRoot(const XL6_ForeignViewCallV1* scope)
 
 bool xl6ForeignViewReadLoopPendingV2(void)
 {
-    return xrtAtomic64Load(&viewQueued,XMEMORY_ACQUIRE) || xl6DeferredCleanupPendingV1();
+    return VIEW_LOAD64(&viewQueued,XMEMORY_ACQUIRE) || xl6DeferredCleanupPendingV1();
 }
 
 void xl6ForeignViewReadLoopQueuesV1(XL6_ForeignReadLoopQueuesV1* queues)
@@ -1005,7 +1032,7 @@ bool xl6ForeignViewDrainV1(void)
     /* Most language cleanup boundaries have never held a foreign view. Do
      * not initialize execution-context storage or acquire the graph lock on
      * that path. Queue publication/removal owns this counter under viewLock. */
-    if (!xrtAtomic64Load(&viewQueued,XMEMORY_ACQUIRE)) return true;
+    if (!VIEW_LOAD64(&viewQueued,XMEMORY_ACQUIRE)) return true;
     if(!xl6ForeignContextReadyV1())return false;
     if (viewIsDraining() || viewCalls() || xl6ForeignCallbackActiveV1()) return true;
     if(!xl6ForeignContextSetV1(XL6_FOREIGN_CONTEXT_VIEW_DRAINING_V1,(void*)(uintptr_t)1))return false;
