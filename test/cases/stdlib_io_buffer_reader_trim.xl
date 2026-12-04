@@ -1,0 +1,19 @@
+Buffer source = Buffer(b"\xff\0BC")
+auto original = io.fromBuffer(source)
+auto prefix = io.fromBuffer(size = 2, data = source)
+
+assert source.clear()
+assert source.append("replacement")
+assert prefix.size() == 2 and prefix.readExact(2) == b"\xff\0"
+assert original.readExact(4) == b"\xff\0BC"
+prefix.close()
+original.close()
+assert source.text() == "replacement"
+
+assert io.fromBuffer(Buffer("A\0B"), 3).readExact(3) == b"A\0B"
+assert io.fromBuffer(Buffer(), 0).readExact(0) == b""
+
+string path = "build/test/xrt_product_trim_io_buffer_reader.data"
+assert file.writeBytes(path, b"\xff\0C")
+assert io.fromBuffer(Buffer(io.readFile(path)), 2).readExact(2) == b"\xff\0"
+assert file.delete(path)

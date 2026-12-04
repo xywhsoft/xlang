@@ -1731,7 +1731,8 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
                 xl6StdlibTextEquals(name, "__xl_std_string_fieldsIter"))
                 declaration->flags |= XL6_AST_FLAG_STDLIB_TEXT_ITERATOR;
             if (xl6StdlibTextEquals(name, "__xl_std_io_openWriter") || xl6StdlibTextEquals(name, "__xl_std_io_openReader") ||
-                xl6StdlibTextEquals(name, "__xl_std_io_fromBytes") || xl6StdlibTextEquals(name, "__xl_std_file_read_bytes") ||
+                xl6StdlibTextEquals(name, "__xl_std_io_fromBytes") || xl6StdlibTextEquals(name, "__xl_std_io_fromBuffer") ||
+                xl6StdlibTextEquals(name, "__xl_std_file_read_bytes") ||
                 xl6StdlibTextEquals(name, "__xl_std_io_stdin") || xl6StdlibTextEquals(name, "__xl_std_io_stdout") ||
                 xl6StdlibTextEquals(name, "__xl_std_io_stderr") || xl6StdlibTextEquals(name, "__xl_std_io_discardWriter") ||
                 xl6StdlibTextEquals(name, "__xl_std_time_split") || xl6StdlibTextEquals(name, "__xl_std_time_local") ||

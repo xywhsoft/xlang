@@ -8490,6 +8490,11 @@ static inline bool xl6IrLocalReaderBytesFactory(const XL6_IrLocalStreamCall* cal
     return call->native && call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_BYTES;
 }
 
+static inline bool xl6IrLocalReaderBufferFactory(const XL6_IrLocalStreamCall* call)
+{
+    return call->native && call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_BUFFER;
+}
+
 static inline bool xl6IrLocalWriterByteSpan(const XL6_IrLocalStreamCall* call)
 {
     return call->spanArgument && (call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_TEXT ||

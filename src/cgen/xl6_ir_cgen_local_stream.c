@@ -230,9 +230,15 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     const bool ioWrite = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_FILE;
     const bool writerSpan = xl6IrLocalWriterByteSpan(&call);
     const bool memoryReaderSpan = xl6IrLocalReaderBytesFactory(&call) && call.spanArgument;
+    const bool bufferReader = xl6IrLocalReaderBufferFactory(&call);
     const char* symbol = memoryReaderSpan ? "xl6IoReaderSnapshot" :
         ioWrite ? "xl6_xrt_io_write_text_file" : call.native->cName;
-    if (memoryReaderSpan)
+    if (bufferReader)
+        xl6OutputPrintf(out, "    { extern void* xl6BufferHandleV1(void*);\n"
+            "      void* buffer = xl6BufferHandleV1(v%u);\n"
+            "      v%u = buffer && xrtGetError() == NULL ? xl6IoReaderSnapshot(",
+            module->operands[instruction->firstOperand], instruction->result);
+    else if (memoryReaderSpan)
         xl6OutputPrintf(out, "    {\n      v%u = %s(", instruction->result, symbol);
     else {
         xl6OutputPrintf(out, "    { extern %s %s(", nativeResultType, symbol);
@@ -254,11 +260,13 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
         unsigned value = module->operands[instruction->firstOperand + n];
         if ((ioWrite && n < 2) || (writerSpan && n == call.spanOperand))
             xl6OutputPrintf(out, "%s(xstrview){(const char*)v%u.Data, v%u.Size}", n ? ", " : "", value, value);
+        else if (!n && bufferReader)
+            xl6OutputPuts("xrtBufferView((xbuffer*)buffer)", out);
         else if ((!n && memoryReaderSpan) || xl6IrCgenLocalStreamByteParameter(module, call.native, n))
             xl6OutputPrintf(out, "%s(xbytesview){(const uint8*)v%u.Data, v%u.Size}", n ? ", " : "", value, value);
         else xl6OutputPrintf(out, "%sv%u", n ? ", " : "", value);
     }
-    xl6OutputPuts(");\n", out);
+    xl6OutputPuts(bufferReader ? ") : NULL;\n" : ");\n", out);
     if (call.spanResult == XL6_IR_LOCAL_SPAN_RESULT_UTF8_VALID)
         xl6OutputPrintf(out, "      v%u = offset == -1;\n", instruction->result);
     else if (call.spanResult == XL6_IR_LOCAL_SPAN_RESULT_UTF8_VALID_AND_OFFSET)
