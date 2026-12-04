@@ -557,6 +557,20 @@ int with_dom_pair(void *first, void *second, Action act)
     });
 }
 
+bool in_element_subtree(const ISciterAPI *api, HELEMENT current, HELEMENT root)
+{
+    while (current) {
+        if (current == root) return true;
+        if (api->Sciter_UseElement(current) != SCDOM_OK) return false;
+        HELEMENT parent = nullptr;
+        int status = api->SciterGetParentElement(current, &parent);
+        api->Sciter_UnuseElement(current);
+        if (status != SCDOM_OK) return false;
+        current = parent;
+    }
+    return false;
+}
+
 bool in_moving_subtree(const ISciterAPI *api, const DomHandle *handle, HELEMENT root, HNODE root_node)
 {
     HELEMENT current = nullptr;
@@ -571,17 +585,7 @@ bool in_moving_subtree(const ISciterAPI *api, const DomHandle *handle, HELEMENT 
             if (api->SciterNodeParent(node, &current) != SCDOM_OK) return false;
         }
     }
-    if (!root) return false;
-    while (current) {
-        if (current == root) return true;
-        if (api->Sciter_UseElement(current) != SCDOM_OK) return false;
-        HELEMENT parent = nullptr;
-        int status = api->SciterGetParentElement(current, &parent);
-        api->Sciter_UnuseElement(current);
-        if (status != SCDOM_OK) return false;
-        current = parent;
-    }
-    return false;
+    return root && in_element_subtree(api, current, root);
 }
 
 // A cross-window SDK move can keep the same native handles. Transfer the references
@@ -642,7 +646,9 @@ int dom_insert_element(void *opaque, void *parent, unsigned index)
     // Both SDK C++ append helpers use the largest positive signed index.
     if (index > 0x7fffffffU) index = 0x7fffffffU;
     return with_dom_pair<HELEMENT>(opaque, parent,
-        [&](Window *source, HELEMENT element, Window *destination, HELEMENT container) {
+        [&](Window *source, HELEMENT element, Window *destination, HELEMENT container) -> int {
+            if (source == destination && in_element_subtree(source->api, container, element))
+                return SCDOM_INVALID_PARAMETER;
             return dom_move(source, destination, element, nullptr, [&] {
                 return source->api->SciterInsertElement(element, container, index);
             });
@@ -657,14 +663,29 @@ int dom_remove_element(void *opaque)
     });
 }
 
+HELEMENT node_element(const ISciterAPI *api, HNODE node)
+{
+    HELEMENT element = nullptr;
+    return api->SciterNodeCastToElement(node, &element) == SCDOM_OK ? element : nullptr;
+}
+
+HELEMENT node_insertion_parent(const ISciterAPI *api, HNODE target, unsigned where)
+{
+    if (where == NIT_APPEND || where == NIT_PREPEND) return node_element(api, target);
+    HELEMENT parent = nullptr;
+    return api->SciterNodeParent(target, &parent) == SCDOM_OK ? parent : nullptr;
+}
+
 int dom_insert_node(void *opaque, unsigned where, void *inserted)
 {
     if (where > NIT_PREPEND) return SCDOM_INVALID_PARAMETER;
     return with_dom_pair<HNODE>(opaque, inserted,
-        [&](Window *destination, HNODE target, Window *source, HNODE node) {
-            HELEMENT element = nullptr;
-            if (source != destination && source->api->SciterNodeCastToElement(node, &element) != SCDOM_OK)
-                element = nullptr;
+        [&](Window *destination, HNODE target, Window *source, HNODE node) -> int {
+            if (target == node) return SCDOM_INVALID_PARAMETER;
+            HELEMENT element = node_element(source->api, node);
+            if (source == destination && element &&
+                in_element_subtree(source->api, node_insertion_parent(source->api, target, where), element))
+                return SCDOM_INVALID_PARAMETER;
             return dom_move(source, destination, element, node, [&] {
                 return source->api->SciterNodeInsert(target, where, node);
             });

@@ -80,6 +80,14 @@ func checkElements(sciter.Window window)
     elements(right, 1)
 
     auto source = elementChild(left, 0)
+    auto nested = elementChild(source, 0)
+    assert source.insertInto(source) == sciter.SCDOM_INVALID_PARAMETER, "element cannot contain itself"
+    assert source.insertInto(nested) == sciter.SCDOM_INVALID_PARAMETER, "element cannot be moved into its descendant"
+    auto sourceNode = asNode(source)
+    auto nestedNode = asNode(nested)
+    assert sourceNode.insert(sciter.NIT_APPEND, sourceNode) == sciter.SCDOM_INVALID_PARAMETER
+    assert nestedNode.insert(sciter.NIT_APPEND, sourceNode) == sciter.SCDOM_INVALID_PARAMETER
+    assert nestedNode.insert(sciter.NIT_BEFORE, sourceNode) == sciter.SCDOM_INVALID_PARAMETER
     auto cloneStatus, clone = source.clone()
     auto deep = requireElement(cloneStatus, clone)
     auto initiallyDetached, cloneParent = deep.parent()

@@ -87,6 +87,7 @@ status still applies to a node detached with `remove(false)`. A successful
 move between windows of the same engine transfers owned references to
 the destination document, including references to nodes in the moved
 subtree. Handles from different engines return `WRONG_ENGINE`.
+Insertion that would create a cycle returns `SCDOM_INVALID_PARAMETER`.
 
 `Window.evalValue(source)` returns the status and an owned `Value`.
 `Value.typeInfo()` returns the SDK type and unit tags. `integer`, `integer64`,
