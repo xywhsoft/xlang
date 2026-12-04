@@ -9,14 +9,7 @@
 /* Private resident helpers. No generated callback or arbitrary host stream is
  * admitted by this ABI. Certified process contexts publish their actual owner
  * edge; unique stream moves and detaches participate in the graph freeze. */
-static inline const char* xl6IoPath(xstrview path)
-{
-    if(!path.Data){xrtSetErrorKind(XERR_ARGUMENT);return NULL;}
-    if(memchr(path.Data,0,path.Size)){xrtSetErrorKind(XERR_VALUE);return NULL;}
-    return path.Data;
-}
-static inline void xl6IoRestoreFailure(xerror* error)
-{ xrtClearError();xrtSetErrorTake(error); }
+#include "xl6_io_path.h"
 /* File overloads share the raw span writer. Only the selected adapter
  * extracts a byte view from its input representation. */
 bool xl6IoWriteFileView(xstrview path, const void* data, size_t size,

@@ -174,6 +174,28 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                 module->operands[instruction->firstOperand + 1], result);
             return 1;
         }
+        if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READ_FILE) {
+            const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+            xl6OutputPrintf(out,
+                "    bool projection_ok_%u = false;\n"
+                "    v%u = (XL6_COwnedV1){0};\n"
+                "    if (v%u < 0) {\n"
+                "        xrtSetErrorTake(xl6ErrorCreateV1(\"RangeError\", (xstrview){"
+                "(const char*)(const unsigned char[]){", result, result, args[1]);
+            for (size_t n = 0; n < call.message->literalSize; ++n)
+                xl6OutputPrintf(out, "0x%02x,", (unsigned)call.message->literalData[n]);
+            xl6OutputPrintf(out,
+                "0}, %zu}, %d, %d));\n"
+                "    } else {\n"
+                "        xbytesview span = {0};\n"
+                "        if (%s((xstrview){v%u.Data, v%u.Size}, v%u, &span)) {\n"
+                "            if (xrtGetError() != NULL) xrtFree((void*)span.Data);\n"
+                "            else { v%u = (XL6_COwnedV1){(void*)span.Data, span.Size, NULL}; projection_ok_%u = true; }\n"
+                "        }\n"
+                "    }\n", call.message->literalSize, call.failure->span.line, call.failure->span.column,
+                symbol, args[0], args[0], args[1], result, result);
+            return 1;
+        }
         bool all = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_ALL;
         bool exact = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_EXACT;
         xl6OutputPrintf(out,

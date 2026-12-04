@@ -373,6 +373,10 @@ int xl6IrCgenVisitNativeModules(const XL6_IrModule* module, XL6_DiagList* diags,
         !visitor(context, xl6IrRuntimeFsBridgeModule(XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ))) return 0;
     if (needs.needsLocalFileWriteSpan &&
         !visitor(context, xl6IrRuntimeFsBridgeModule(XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE))) return 0;
+    if (needs.needsLocalIoReadFileSpan &&
+        (!visitor(context, "XRT_MODULE_IO_FILE") ||
+         !visitor(context, "XRT_MODULE_IO_BUFFER") ||
+         !visitor(context, "XRT_MODULE_BUFFER"))) return 0;
     if ((needs.needsLocalDirListCount || needs.needsLocalDirGlobCount ||
          needs.needsLocalDirRecordsCount || needs.needsLocalDirMatchingRecordsCount) &&
         !visitor(context, xl6IrRuntimeFsBridgeModule(XL6_IR_RUNTIME_BRIDGE_FS_DIR_LIST))) return 0;
@@ -898,6 +902,7 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
                 call.ownerKind != XL6_IR_TYPE_LOCAL_REGEX_OFFSETS &&
                 call.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ &&
                 call.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_WRITE &&
+                call.native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_IO_READ_FILE &&
                 !((call.digest || call.binaryOutput) && instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN)) {
                 const char* symbol = instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN ?
                     xl6IrLocalStreamReadSpanSymbol(&call) :
