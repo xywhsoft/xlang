@@ -144,6 +144,23 @@ int main(void)
         assert(!failed.ok && failed.error == NULL);
     }
 
+    /* Deferred delivery owns its error until a live scope accepts it. */
+    xl6_error_result deferred={false,xrtErrorRef(original)};
+    assert(!xl6ErrorScopeTryPropagateFailureV1(&deferred));
+    assert(!deferred.ok && deferred.error==original && !xrtGetError());
+    assert(xl6ForeignCallBegin(&outer));
+    assert(xl6ErrorScopeTryPropagateFailureV1(&deferred));
+    assert(deferred.ok && !deferred.error && xrtGetError()==original);
+    xl6_error_result later={false,xrtErrorRef(other)};
+    assert(xl6ErrorScopeTryPropagateFailureV1(&later));
+    assert(later.ok && !later.error && xrtGetError()==other);
+    expectFailure(xl6ForeignCallEnd(&outer),original);
+    assert(xl6ForeignCallBegin(&outer));
+    xl6_error_result withoutDiagnostic={false,NULL};
+    assert(xl6ErrorScopeTryPropagateFailureV1(&withoutDiagnostic));
+    assert(withoutDiagnostic.ok && !withoutDiagnostic.error);
+    expectFailure(xl6ForeignCallEnd(&outer),NULL);
+
     /* An out-of-order End must not detach live scopes or consume their errors. */
     assert(xl6ForeignCallBegin(&outer));
     xlir_foreign_error_peer_fail(original);

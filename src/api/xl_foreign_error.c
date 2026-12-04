@@ -13,6 +13,7 @@ static DWORD xl6_foreign_error_key = FLS_OUT_OF_INDEXES;
 static pthread_key_t xl6_foreign_error_key;
 #endif
 static xonce xl6_foreign_error_once = XRT_ONCE_INIT;
+static xatomic32 xl6_foreign_error_ready;
 static xatomicptr xl6_deferred_cleanup;
 XL6_FOREIGN_API void* volatile const* const xl6DeferredCleanupHeadV1=&xl6_deferred_cleanup.Value;
 
@@ -21,6 +22,13 @@ XL6_FOREIGN_API void* volatile const* const xl6DeferredCleanupHeadV1=&xl6_deferr
  * while an aligned x86-64 load already has the required ordering. */
 #if defined(__TINYC__) && defined(__x86_64__)
 _Static_assert(_Alignof(xatomicptr) >= sizeof(void*), "deferred queue pointer must be aligned");
+_Static_assert(_Alignof(xatomic32) >= sizeof(uint32), "error context flag must be aligned");
+#define XL6_ERROR_READY_LOAD() __extension__ ({ \
+    uint32 ready; \
+    __asm__ __volatile__("movl (%1), %0" \
+        : "=r"(ready) : "r"(&xl6_foreign_error_ready.Value) : "memory"); \
+    ready; \
+})
 #define XL6_DEFERRED_LOAD() __extension__ ({ \
     void* head; \
     __asm__ __volatile__("movq (%1), %0" \
@@ -28,8 +36,10 @@ _Static_assert(_Alignof(xatomicptr) >= sizeof(void*), "deferred queue pointer mu
     head; \
 })
 #elif (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
+#define XL6_ERROR_READY_LOAD() __atomic_load_n(&xl6_foreign_error_ready.Value, __ATOMIC_ACQUIRE)
 #define XL6_DEFERRED_LOAD() __atomic_load_n(&xl6_deferred_cleanup.Value, __ATOMIC_ACQUIRE)
 #else
+#define XL6_ERROR_READY_LOAD() xrtAtomic32Load(&xl6_foreign_error_ready,XMEMORY_ACQUIRE)
 #define XL6_DEFERRED_LOAD() xrtAtomicPtrLoad(&xl6_deferred_cleanup,XMEMORY_ACQUIRE)
 #endif
 
@@ -60,11 +70,16 @@ static bool xl6ForeignErrorKeyInit(void* data)
     /* Match XRT's default error isolation: different Windows fibers may have
      * live native stacks on one OS thread. A plain TLS pointer aliases them. */
     xl6_foreign_error_key = FlsAlloc(NULL);
-    return xl6_foreign_error_key != FLS_OUT_OF_INDEXES;
+    if (xl6_foreign_error_key == FLS_OUT_OF_INDEXES) return false;
 #else
-    return pthread_key_create(&xl6_foreign_error_key, NULL) == 0;
+    if (pthread_key_create(&xl6_foreign_error_key, NULL) != 0) return false;
 #endif
+    xrtAtomic32Store(&xl6_foreign_error_ready,1,XMEMORY_RELEASE);
+    return true;
 }
+
+#define XL6_ERROR_KEY_READY() \
+    (XL6_ERROR_READY_LOAD() || xrtOnce(&xl6_foreign_error_once,xl6ForeignErrorKeyInit,NULL))
 
 static xl6_foreign_error_scope* xl6ForeignErrorTop(void)
 {
@@ -86,7 +101,7 @@ static bool xl6ForeignErrorSetTop(xl6_foreign_error_scope* scope)
 
 XL6_FOREIGN_API bool xl6ErrorScopeCanAcceptDeferredFailureV1(void)
 {
-    if(!xrtOnce(&xl6_foreign_error_once,xl6ForeignErrorKeyInit,NULL))return false;
+    if(!XL6_ERROR_KEY_READY())return false;
     xl6_foreign_error_scope* scope=xl6ForeignErrorTop();
     return scope!=NULL && !scope->failed && xrtGetError()==NULL;
 }
@@ -106,7 +121,7 @@ XL6_FOREIGN_API bool xl6ErrorScopeBegin(xl6_error_scope* scope)
     scope->pending = NULL;
     scope->previous_diagnostic = NULL;
     scope->failed = false;
-    if (!xrtOnce(&xl6_foreign_error_once, xl6ForeignErrorKeyInit, NULL)) {
+    if (!XL6_ERROR_KEY_READY()) {
         xl6ForeignErrorSetFailure(XERR_MEMORY, "error scope context initialization failed");
         return false;
     }
@@ -232,16 +247,18 @@ XL6_FOREIGN_API void xl6ErrorScopeCaptureFailure(xl6_error_scope* scope)
     scope->failed = true;
 }
 
-static void xl6ErrorScopeObserveFailure(xerror* original)
+static void xl6ErrorScopeRecordFailure(xl6_error_scope* scope,xerror* original)
 {
-    xl6_error_scope* scope = NULL;
-    if (xrtOnce(&xl6_foreign_error_once, xl6ForeignErrorKeyInit, NULL))
-        scope = xl6ForeignErrorTop();
     if (scope != NULL && !scope->failed) {
         scope->failed = true;
         if (original != NULL)
             scope->pending = xrtErrorRef(original);
     }
+}
+
+static void xl6ErrorScopeObserveFailure(xerror* original)
+{
+    if (XL6_ERROR_KEY_READY()) xl6ErrorScopeRecordFailure(xl6ForeignErrorTop(),original);
 }
 
 XL6_FOREIGN_API void xl6ErrorScopePropagateFailure(xl6_error_result failure)
@@ -253,11 +270,16 @@ XL6_FOREIGN_API void xl6ErrorScopePropagateFailure(xl6_error_result failure)
 
 XL6_FOREIGN_API bool xl6ErrorScopeTryPropagateFailureV1(xl6_error_result* failure)
 {
-    if(!failure || failure->ok)return false;
-    if(!xrtOnce(&xl6_foreign_error_once,xl6ForeignErrorKeyInit,NULL) || !xl6ForeignErrorTop())return false;
-    xl6ErrorScopePropagateFailure(*failure);
+    if(!failure || failure->ok || !XL6_ERROR_KEY_READY())return false;
+    xl6_error_scope* scope=xl6ForeignErrorTop();
+    if(!scope)return false;
+    xl6ErrorScopeRecordFailure(scope,failure->error);
+    xrtSetErrorTake(failure->error);
     *failure=(xl6_error_result){true,NULL};return true;
 }
+
+#undef XL6_ERROR_KEY_READY
+#undef XL6_ERROR_READY_LOAD
 
 XL6_FOREIGN_API void xl6ForeignCallbackFail(void)
 {
