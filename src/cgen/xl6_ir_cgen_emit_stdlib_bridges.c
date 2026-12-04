@@ -55,6 +55,10 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
         xl6OutputPuts("#include <__xl_runtime/xl6_io_reader_snapshot.h>\n", out);
     if (needs->needsLocalWriter)
         xl6OutputPuts("extern void xl6_xrt_io_writer_destroy(void*);\n", out);
+    if (needs->needsLocalBufferWriter)
+        xl6OutputPuts("#define XL6_IO_WRITER_BUFFER_AS_SPAN\n"
+            "#include <__xl_runtime/xl6_io_writer_buffer_impl.h>\n"
+            "#undef XL6_IO_WRITER_BUFFER_AS_SPAN\n", out);
     if (needs->localDigestOperations)
         xl6IrCgenEmitLocalDigestRuntime(out, needs->localDigestOperations);
     if (needs->localBinaryOutputOperations & XL6_IR_LOCAL_CODEC_OUTPUT_MASK)

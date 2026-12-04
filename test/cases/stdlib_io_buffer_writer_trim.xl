@@ -1,0 +1,12 @@
+auto writer = io.bufferWriter()
+assert writer.write(b"\0\xffA", 2) == 2
+bytes prefix = writer.toBytes()
+writer.writeAll("tail")
+bytes payload = writer.toBytes()
+writer.close()
+bytes afterClose = writer.toBytes()
+
+assert prefix == b"\0\xff"
+assert payload == b"\0\xfftail" and afterClose == payload
+assert io.fromBytes(afterClose).readExact(3) == b"\0\xfft"
+assert io.bufferWriter().toBytes().length == 0

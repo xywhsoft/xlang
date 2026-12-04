@@ -27,14 +27,4 @@ static inline xwriter* xlir_io_writer_get(void* handle)
 { xlir_io_writer* w = (xlir_io_writer*)handle;
   if (w == NULL || w->stream == NULL) { xrtSetErrorKind(XERR_STATE); return NULL; } return w->stream; }
 
-static inline void* xlir_io_writer_take(xwriter* stream, void* owner, void (*drop)(void*))
-{ xlir_io_writer* w; xerror* error;
-  if (stream == NULL) { error = xrtTakeError(); if (drop != NULL) { drop(owner); }
-    xl6IoRestoreFailure(error); return NULL; }
-  w = (xlir_io_writer*)xrtCalloc(1, sizeof(*w));
-  if (w == NULL) { error = xrtTakeError(); (void)xrtWriterDestroy(stream);
-    if (drop != NULL) { drop(owner); } xl6IoRestoreFailure(error); return NULL; }
-  w->stream = stream; w->owner = owner; w->drop = drop;
-  w->origin=XL6_IO_ORIGIN_BUILTIN; return w; }
-
 #endif

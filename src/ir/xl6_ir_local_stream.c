@@ -73,6 +73,7 @@ static int xl6IrLocalStreamBridge(XL6_IrTypeKind kind, XL6_IrRuntimeBridgeKind b
     case XL6_IR_RUNTIME_BRIDGE_IO_WRITER_TEXT:
     case XL6_IR_RUNTIME_BRIDGE_IO_WRITER_ALL_BYTES:
     case XL6_IR_RUNTIME_BRIDGE_IO_WRITER_ALL_TEXT:
+    case XL6_IR_RUNTIME_BRIDGE_IO_WRITER_TO_BYTES:
         return kind == XL6_IR_TYPE_LOCAL_WRITER;
     default:
         return 0;
@@ -163,7 +164,8 @@ static bool xl6IrLocalOwnerNativeFactory(
             target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_BYTES ||
             target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_STDIN;
     return target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_OPEN ||
-        target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_STANDARD;
+        target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_STANDARD ||
+        target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_BUFFER;
 }
 
 static bool xl6IrLocalDirectCall(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);
@@ -1207,7 +1209,7 @@ static bool xl6IrLocalOwnerBindingScope(const XL6_IrModule* module, const XL6_Ir
  * edges. Pattern's factory admits only the program with NULL Value metadata,
  * the validator's native policy does not trace its creator identity,
  * DateTime contains scalar fields, and Buffer owns its raw bytes.
- * File, standard and byte-snapshot streams own their contexts without edges. */
+ * File, standard and memory streams own their contexts without edges. */
 static bool xl6IrLocalOwnerModuleKind(XL6_IrTypeKind kind)
 {
     return kind == XL6_IR_TYPE_LOCAL_REGEX || xl6IrLocalRegexMatchKind(kind) ||
@@ -1992,6 +1994,8 @@ const char* xl6IrLocalStreamReadSpanSymbol(const XL6_IrLocalStreamCall* call)
     if (call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ) return "xlir_fs_whole_read_span";
     if (call->ownerKind == XL6_IR_TYPE_LOCAL_BUFFER)
         return xl6IrLocalBufferSnapshot(call->native) ? "xl6BufferBytesSnapshotV1" : NULL;
+    if (call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_TO_BYTES)
+        return "xl6IoBufferWriterSnapshot";
     if (call->ownerKind != XL6_IR_TYPE_LOCAL_READER) return NULL;
     switch (call->native->runtimeBridge) {
     case XL6_IR_RUNTIME_BRIDGE_IO_READER_READ:
@@ -2047,8 +2051,8 @@ int xl6IrLocalReadSpanReceiver(const XL6_IrModule* module, const XL6_IrLocalStre
     *storage = receiver && receiver->kind == XL6_IR_NODE_NAME ?
         xl6IrStorageGet(module, receiver->targetSymbol) : NULL;
     if (*storage) return xl6IrLocalStreamType(&module->types, (*storage)->type) == call->ownerKind;
-    if (call->ownerKind != XL6_IR_TYPE_LOCAL_BUFFER && call->ownerKind != XL6_IR_TYPE_LOCAL_READER)
-        return 0;
+    if (call->ownerKind != XL6_IR_TYPE_LOCAL_BUFFER && call->ownerKind != XL6_IR_TYPE_LOCAL_READER &&
+        call->ownerKind != XL6_IR_TYPE_LOCAL_WRITER) return 0;
     return xl6IrLocalReadSpanSyncContext(module, id) && xl6IrLocalTemporaryFactory(module, id, factory) &&
         factory->ownerKind == call->ownerKind && xl6IrLocalOwnerReceiverUse(module, id, call->ownerKind);
 }

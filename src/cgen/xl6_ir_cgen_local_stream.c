@@ -196,6 +196,19 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                 symbol, args[0], args[0], args[1], result, result);
             return 1;
         }
+        if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_TO_BYTES) {
+            unsigned writer = module->operands[instruction->firstOperand];
+            xl6OutputPrintf(out,
+                "    bool projection_ok_%u;\n"
+                "    { xbytesview span = {0};\n"
+                "      projection_ok_%u = %s(v%u, &span);\n"
+                "      if (projection_ok_%u && xrtGetError() != NULL) {\n"
+                "          xrtFree((void*)span.Data); span = (xbytesview){0}; projection_ok_%u = false;\n"
+                "      }\n"
+                "      v%u = (XL6_COwnedV1){(void*)span.Data, span.Size, NULL};\n"
+                "    }\n", result, result, symbol, writer, result, result, result);
+            return 1;
+        }
         bool all = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_ALL;
         bool exact = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READER_EXACT;
         xl6OutputPrintf(out,
@@ -231,14 +244,15 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     const bool writerSpan = xl6IrLocalWriterByteSpan(&call);
     const bool memoryReaderSpan = xl6IrLocalReaderBytesFactory(&call) && call.spanArgument;
     const bool bufferReader = xl6IrLocalReaderBufferFactory(&call);
-    const char* symbol = memoryReaderSpan ? "xl6IoReaderSnapshot" :
+    const bool bufferWriter = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITER_BUFFER;
+    const char* symbol = memoryReaderSpan ? "xl6IoReaderSnapshot" : bufferWriter ? "xl6IoBufferWriter" :
         ioWrite ? "xl6_xrt_io_write_text_file" : call.native->cName;
     if (bufferReader)
         xl6OutputPrintf(out, "    { extern void* xl6BufferHandleV1(void*);\n"
             "      void* buffer = xl6BufferHandleV1(v%u);\n"
             "      v%u = buffer && xrtGetError() == NULL ? xl6IoReaderSnapshot(",
             module->operands[instruction->firstOperand], instruction->result);
-    else if (memoryReaderSpan)
+    else if (memoryReaderSpan || bufferWriter)
         xl6OutputPrintf(out, "    {\n      v%u = %s(", instruction->result, symbol);
     else {
         xl6OutputPrintf(out, "    { extern %s %s(", nativeResultType, symbol);

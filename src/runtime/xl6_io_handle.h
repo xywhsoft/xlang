@@ -29,4 +29,14 @@ static inline void* xlir_io_reader_take(xreader* stream)
     xl6IoRestoreFailure(error); return NULL; }
   r->stream = stream; r->origin=XL6_IO_ORIGIN_BUILTIN; return r; }
 
+static inline void* xlir_io_writer_take(xwriter* stream, void* owner, void (*drop)(void*))
+{ xlir_io_writer* w; xerror* error;
+  if (stream == NULL) { error = xrtTakeError(); if (drop != NULL) { drop(owner); }
+    xl6IoRestoreFailure(error); return NULL; }
+  w = (xlir_io_writer*)xrtCalloc(1, sizeof(*w));
+  if (w == NULL) { error = xrtTakeError(); (void)xrtWriterDestroy(stream);
+    if (drop != NULL) { drop(owner); } xl6IoRestoreFailure(error); return NULL; }
+  w->stream = stream; w->owner = owner; w->drop = drop;
+  w->origin=XL6_IO_ORIGIN_BUILTIN; return w; }
+
 #endif
