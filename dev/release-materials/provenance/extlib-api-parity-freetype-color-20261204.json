@@ -1,0 +1,449 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "candidate",
+  "package": "freetype",
+  "version": "2.7.0",
+  "sourceRevision": "148cac18cf1ac80727530806c13585b5aaf5a6a9",
+  "previousCandidate": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-freetype-bitmap-20261204.json",
+    "sha256": "8c897c591a8f1095adf0e8c64353f30b146cb14ba2611c9e61510e599ed7dc80",
+    "version": "2.6.0"
+  },
+  "upstream": {
+    "win_x64": {
+      "declaredApi": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/include/freetype/ftcolor.h",
+        "sha256": "217af290dc25ceba7b77ed62bf7710e17d6396d6a20438072ab3a0685f4b2137"
+      },
+      "paletteSelection": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/src/base/ftcolor.c",
+        "sha256": "23d9b09c41996f3a1f57015e7cd1794a4855879f8c18023ae5351c92126a62cc"
+      },
+      "cpalLoading": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/src/sfnt/ttcpal.c",
+        "sha256": "3167aadf88466838fd870e2c26f409c10eb55231a5124d864bb77f4ca899327c"
+      }
+    },
+    "linux_x64": {
+      "declaredApi": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/include/freetype/ftcolor.h",
+        "sha256": "f97322c9180380ca94550dbb97f4276d180e38c2d79a2a81d2d0aa44a47b5175"
+      },
+      "paletteSelection": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/src/base/ftcolor.c",
+        "sha256": "824cf0f48033109317b81bc2cbca9e725ed7287aa31ee670fac41101a7192d37"
+      },
+      "cpalLoading": {
+        "url": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/src/sfnt/ttcpal.c",
+        "sha256": "0463d9db92ee9d64ef969ff4404d0806da782fb268b5a805118d3b00c007abe2"
+      }
+    }
+  },
+  "coverage": {
+    "functionMapping": {
+      "FT_Palette_Data_Get": [
+        "Face.paletteData",
+        "PaletteData"
+      ],
+      "FT_Palette_Select": [
+        "Face.selectPalette",
+        "Face.paletteColor",
+        "Face.setPaletteColor"
+      ],
+      "FT_Palette_Set_Foreground_Color": "Face.setPaletteForegroundColor",
+      "FT_Get_Color_Glyph_Layer": [
+        "Face.colorGlyphLayers",
+        "ColorGlyphLayers.next"
+      ],
+      "FT_Get_Color_Glyph_Paint": "Face.colorGlyphPaint",
+      "FT_Get_Color_Glyph_ClipBox": "Face.colorGlyphClipBox",
+      "FT_Get_Paint_Layers": [
+        "ColorPaint.layers",
+        "ColorPaintLayers.next"
+      ],
+      "FT_Get_Colorline_Stops": [
+        "ColorLine.stops",
+        "ColorStops.next"
+      ],
+      "FT_Get_Paint": "ColorPaintRef.paint"
+    },
+    "paintPayloads": [
+      "COLR_LAYERS",
+      "SOLID",
+      "LINEAR_GRADIENT",
+      "RADIAL_GRADIENT",
+      "SWEEP_GRADIENT",
+      "GLYPH",
+      "COLR_GLYPH",
+      "TRANSFORM",
+      "TRANSLATE",
+      "SCALE",
+      "ROTATE",
+      "SKEW",
+      "COMPOSITE"
+    ],
+    "constantAssertionsChecked": 193,
+    "newConstantAssertionsChecked": 52,
+    "constantAssertionsSourceSha256": "2fb5adc2880e92f53c59011f8c9054e637729edbcca2a5cd9d9c22c8dd7a3d05",
+    "statusAbi": "CPAL FT_Error maps to c_int. COLR lookup and iteration preserve native Boolean success and absence.",
+    "fixedPointAbi": "FT_F2Dot14 maps to c_short. FT_Fixed and FT_Pos map to c_long.",
+    "sourceSha256": {
+      "include/freetype_color_abi.h": "67525cee8911720bcaf0c8309a8776d488d1b3515c1e321ae64aa9a463348900",
+      "src/color.xl": "054216589944b36f273403138f4dbcf85e16a0dcb91eda7c60356425df7adda0",
+      "src/freetype.xl": "bc70c0ac0f7724756eee336fb137009083c63ada2c29fb563edc46021c7aead4",
+      "test/color_native.c": "e8c2e311dd0e758f0c4985b52e1ca97d9326347c334c1d55e10cd40bf5ccff71",
+      "test/build_color_fixture.py": "56919740af622eaec0240b2dfa24af458471ca7ef4673576c2247415f5cfc6e5"
+    }
+  },
+  "fixture": {
+    "path": "lib/bindings/freetype/test/fixtures/color_fixture.ttf",
+    "sha256": "309d8baa08f6bf1c15e77da6af9852139392d3ef1891c13e8ffcf8043af2dd76",
+    "bytes": 1936,
+    "generatorDependency": "fonttools==4.63.0",
+    "regenerationMatched": true,
+    "features": [
+      "CPAL v1 labels and flags",
+      "COLR v0",
+      "all COLR v1 paint kinds",
+      "clip box",
+      "variable color stop"
+    ]
+  },
+  "ownershipAndInterop": {
+    "palette": "The active palette remains owned by the face. Entry reads and writes require a selected, live palette and a validated index.",
+    "nativePaletteFlags": "In both backends the fixture encodes CPAL flags [1, 2] as 32-bit values, while FreeType exposes the 16-bit sequence [0, 1]. The binding returns the values supplied by FreeType.",
+    "nativePaletteSelection": "Reselecting the current palette index keeps edits in these backends. Changing to a different palette and back restores the original entries.",
+    "paint": "A private ABI-sized record holds the native paint union. Typed accessors project only the checked discriminant.",
+    "lifetime": "Palette metadata, paint references and cursors retain a managed reference to the face and check explicit closure before accessing native memory.",
+    "bridgeCosts": "Compile-time adapters project native records and Boolean outputs. Managed paint nodes and cursors carry ownership references and fixed-size native values.",
+    "comparisonBenchmarkPerformed": false
+  },
+  "qualification": {
+    "win_x64": {
+      "backendVersion": "MSYS2 FreeType 2.15.0-1",
+      "receiptPath": "D:/GIT/xlang-qualification/freetype-color/candidate-final-r1/receipt.json",
+      "receiptSha256": "dc67f1b4d2f89ef36c4fe73929d808cc5a62a602bc50919bdf23217cd8349a06",
+      "manifestSha256": "09b3f9e0b041f652973e9f0d73e33152051d222e1e18a91827387413b5fdff15",
+      "runtimeSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "nativeSha256": {
+        "libbrotlicommon.dll": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436",
+        "libbrotlidec.dll": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8",
+        "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+        "libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "libglib-2.0-0.dll": "c893b2dabe90eccf80f0e39f10fd10dd7ab25f83c4a3b62c68c53a5a4cbf840c",
+        "libgraphite2.dll": "93953e4744bcfce9a7bc439b956544bc213095cb1349c3602a58370f32b25c18",
+        "libharfbuzz-0.dll": "982bdd069c942203b89830d9c0e8805e1d0c784a7c5bc1ff9991216e16b997eb",
+        "libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+        "libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+        "libpcre2-8-0.dll": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80",
+        "libpng16-16.dll": "28db7a8c6fcc579ce621729d27f1952324cd3a2b4e24da121611bb586346e732",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "xlang_freetype.dll": "5783821515f1499fae8231b69b7b658f52eda8a3da5c2262aeeb3ffa60bb6654",
+        "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+      },
+      "resources": {
+        "resources/font_fixture.ttf": "fdd2a74c24e220a0672ea9f9a74afac40bc9f82c24a95d5dae74045d408984d9"
+      },
+      "colorFixtureSha256": "309d8baa08f6bf1c15e77da6af9852139392d3ef1891c13e8ffcf8043af2dd76",
+      "freetypeColorHeaderSha256": "217af290dc25ceba7b77ed62bf7710e17d6396d6a20438072ab3a0685f4b2137",
+      "bridgeColorHeaderSha256": "67525cee8911720bcaf0c8309a8776d488d1b3515c1e321ae64aa9a463348900",
+      "notices": {
+        "brotli-LICENSE": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+        "bzip2-LICENSE": "c6dbbf828498be844a89eaa3b84adbab3199e342eb5cb2ed2f0d4ba7ec0f38a3",
+        "freetype-FTL.TXT": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f",
+        "freetype-GPLv2.TXT": "c4120c6752c910c299e3bd9cb3a46ff262c268303ca2069b61f92f10a5656c18",
+        "gettext-runtime-COPYING": "7ef2cdfe58e0c0460657b6598b49af29d4e03c1e41cbaf0e1da1eb8ad74b95d0",
+        "gettext-runtime-intl-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "gettext-runtime-libasprintf-COPYING": "03133addae5b99a6148c538300e6d97074453089be1423b741bd081f18e2b298",
+        "gettext-runtime-libasprintf-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "glib2-COPYING": "fa6f36630bb1e0c571d34b2bbdf188d08495c9dbf58f28cac112f303fc1f58fb",
+        "graphite2-COPYING": "2c272829ff23f182c8bf7ea12fedea69b0ae148663123ed5240c117cb129c9c1",
+        "graphite2-LICENSE": "cab46cd45adbfea4b1d0f14b033c70062c73074fa0b56532c2f351576ddf455e",
+        "harfbuzz-COPYING": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+        "libgcc-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        "libgcc-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libiconv-COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libiconv-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "libiconv-libcharset-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "libiconv-README": "ff0400ffb0c3dace1a64012f4125f292a3fef58c5b8486c7f9ba0c01a0637f3c",
+        "libpng-LICENSE": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
+        "libstdc++-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+        "libstdc++-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "libwinpthread-COPYING": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177",
+        "pcre2-COPYING": "99272c55f3dcfa07a8a7e15a5c1a33096e4727de74241d65fa049fccfdd59507",
+        "pcre2-LICENCE.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "zlib-LICENSE": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+        "zstd-LICENSE": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+      },
+      "nativeComparison": "passed",
+      "constantAssertions": "passed",
+      "legacy2_6BitmapAotConsumer": "passed",
+      "legacy2_6AotConsumerSha256": "65ec43f8e12347d6774ca2acb382e53844129cc5bd74ee326d2ffed2594e44dc",
+      "retainedNativeBridgeSymbols": 76,
+      "addedNativeBridgeSymbols": 0,
+      "cases": [
+        {
+          "case": "examples/glyph.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/face.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/face.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/glyph_image.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/glyph_images.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/outline.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/outline.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/raster.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/raster.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/stroker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/stroker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/bitmap.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/bitmap.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/color.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/color.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "privateStateNegativeCompile": [
+        "invalid-paint-ref.xl",
+        "private-palette.xl"
+      ]
+    },
+    "linux_x64": {
+      "backendVersion": "Ubuntu FreeType 2.14.2+dfsg-1ubuntu0.2",
+      "receiptPath": "/var/tmp/xlang-freetype-color-r1.gaPzay/receipt.json",
+      "receiptSha256": "9207f458152b56d6deb1220cecd15b1bf6c08d9a76076af3280b5d67dad0080a",
+      "manifestSha256": "6240242681de2adb9bdc14cb39654366c6162d5755a613501e8d78d837fd8b00",
+      "runtimeSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "nativeSha256": {
+        "libfreetype.so.6": "36be278a8138d3e5773eb3f8491ff3fe73122a3051a9b36d1f86457ce0fad22d",
+        "libxlang_freetype.so": "b93aec63f8d41e8c15bc11896c38903894864e082f778544bb73a72942fde339"
+      },
+      "resources": {
+        "resources/font_fixture.ttf": "fdd2a74c24e220a0672ea9f9a74afac40bc9f82c24a95d5dae74045d408984d9"
+      },
+      "colorFixtureSha256": "309d8baa08f6bf1c15e77da6af9852139392d3ef1891c13e8ffcf8043af2dd76",
+      "freetypeColorHeaderSha256": "f97322c9180380ca94550dbb97f4276d180e38c2d79a2a81d2d0aa44a47b5175",
+      "bridgeColorHeaderSha256": "67525cee8911720bcaf0c8309a8776d488d1b3515c1e321ae64aa9a463348900",
+      "notices": {
+        "copyright": "8951319d2cbc54c13f091eaedff603f717026e5bf7788902ccd635a094d7a561"
+      },
+      "nativeComparison": "passed",
+      "constantAssertions": "passed",
+      "legacy2_6BitmapAotConsumer": "passed",
+      "legacy2_6AotConsumerSha256": "68cca099ac30164db51b36f56be0fa3ced92419630b451a79f79b673078f8958",
+      "retainedNativeBridgeSymbols": 76,
+      "addedNativeBridgeSymbols": 0,
+      "cases": [
+        {
+          "case": "examples/glyph.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/face.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/face.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/glyph_image.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/glyph_images.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/outline.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/outline.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/raster.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/raster.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/stroker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/stroker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/bitmap.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/bitmap.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/color.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/color.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "environment": "WSL2 with byte-identical Linux CLI and engine libraries",
+      "addressAndUndefinedBehaviorSanitizers": "Passed for inline bridge adapters and the C witness using the vendor shared library"
+    }
+  },
+  "foregroundRenderingWitness": {
+    "sourcePath": "D:/GIT/xlang-qualification/freetype-color/candidate-final-r1/verification/foreground-render.xl",
+    "sha256": "6456f880a04f92562edeef6baf25dc360e83afc942cf92a59318284fe2f8ffb4",
+    "win_x64": "passed",
+    "linux_x64": "passed"
+  },
+  "verificationCases": [
+    "All 13 paint payload types, child paint references and composite inputs",
+    "Separate COLR v0, paint layer and gradient cursors with stable end-of-iteration behavior",
+    "Palette selection, mutation, native same-index behavior, optional metadata and sentinel name IDs",
+    "FreeType renders the configured COLR v0 foreground color as the expected BGRA sample",
+    "Root transform modes, scaled clip corners and missing results",
+    "Variable midpoint alpha changes from 8192 to 12288 at the fixture peak axis coordinate",
+    "Dependent view checks after explicit face close and face retention through a returned paint reference",
+    "Legacy 2.6 AOT bitmap example runs with candidate native libraries in a standalone directory"
+  ],
+  "remaining": [
+    "FreeType general variable-font controls, SFNT metadata, caches, OT-SVG hooks and remaining library, renderer and driver APIs",
+    "Additional platforms and a timed comparison against equivalent handwritten C"
+  ],
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}
