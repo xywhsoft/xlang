@@ -1,0 +1,826 @@
+diff --git a/lib/bindings/xcron/examples/schedule_job.xl b/lib/bindings/xcron/examples/schedule_job.xl
+new file mode 100644
+index 000000000..d390c001a
+--- /dev/null
++++ b/lib/bindings/xcron/examples/schedule_job.xl
+@@ -0,0 +1,17 @@
++import xcron
++
++// 六字段表达式的第一个字段是秒。这条任务每秒到期一次。
++auto scheduler = xcron.Scheduler.open(c_size(4), xcron.XCRON_SECONDS6)
++auto job = scheduler.add("* * * * * *", func()
++    println("job ran")
++end)
++
++// wait 在当前线程执行回调。用有界等待区分派发和超时。
++auto status, report = scheduler.wait(2000)
++if status == xcron.XCRON_SCHEDULE_DISPATCHED then
++    println("dispatched", report.Count)
++else
++    println("wait status", status)
++end
++scheduler.remove(job)
++scheduler.close()
+diff --git a/lib/bindings/xcron/examples/wake_scheduler.xl b/lib/bindings/xcron/examples/wake_scheduler.xl
+new file mode 100644
+index 000000000..2bfa21b3c
+--- /dev/null
++++ b/lib/bindings/xcron/examples/wake_scheduler.xl
+@@ -0,0 +1,21 @@
++import xcron
++
++func notify(xcron.WakeHandle handle) as bool
++    time.sleep(30)
++    handle.signal()
++    return true
++end
++
++auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_SECONDS6)
++// 调度器由创建线程操作。其他线程只需要一个唤醒句柄。
++auto handle = scheduler.wakeHandle()
++auto worker = task.spawn(notify, handle)
++auto status, report = scheduler.wait(2000)
++if status == xcron.XCRON_SCHEDULE_WOKEN then
++    println("woken", report.Count)
++else
++    println("wait status", status)
++end
++assert(worker.wait())
++handle.close()
++scheduler.close()
+diff --git a/lib/bindings/xcron/include/xlang_xcron.h b/lib/bindings/xcron/include/xlang_xcron.h
+index 723204d61..c5a0f72d0 100644
+--- a/lib/bindings/xcron/include/xlang_xcron.h
++++ b/lib/bindings/xcron/include/xlang_xcron.h
+@@ -3,6 +3,7 @@
+ 
+ #include <xrt.h>
+ #define XCRON_MODULE_XCRON
++#define XCRON_MODULE_XCRON_SCHEDULER
+ #include "../vendor/xcron.h"
+ #include <__xl_runtime/xl6_foreign_view.h>
+ 
+diff --git a/lib/bindings/xcron/include/xlang_xcron_scheduler.h b/lib/bindings/xcron/include/xlang_xcron_scheduler.h
+new file mode 100644
+index 000000000..0da2cd9d5
+--- /dev/null
++++ b/lib/bindings/xcron/include/xlang_xcron_scheduler.h
+@@ -0,0 +1,29 @@
++#ifndef XLANG_XCRON_SCHEDULER_H
++#define XLANG_XCRON_SCHEDULER_H
++
++#include "xlang_xcron.h"
++
++typedef struct XL6XcronScheduler XL6XcronScheduler;
++typedef struct XL6XcronWake XL6XcronWake;
++typedef struct XL6XcronCallbackOwner {
++    xrtownershipref reference;
++    bool (*Hold)(const void*);
++    bool (*Drop)(const void*);
++} XL6XcronCallbackOwner;
++
++extern const XL6_ForeignViewDescriptorV1 xl6XcronSchedulerPolicy;
++extern const XL6_ForeignViewDescriptorV1 xl6XcronWakePolicy;
++
++int xl6XcronSchedulerCreate(size_t capacity, int dialect, XL6XcronScheduler** output);
++void xl6XcronSchedulerRollback(XL6XcronScheduler* scheduler);
++int xl6XcronSchedulerAdd(XL6XcronScheduler* scheduler, xstrview expression, xcroncallback callback,
++    void* context, const XL6XcronCallbackOwner* owner, xcronjobid* output);
++bool xl6XcronSchedulerRemove(XL6XcronScheduler* scheduler, xcronjobid job);
++int xl6XcronSchedulerPoll(XL6XcronScheduler* scheduler, xcronpoll* output);
++int xl6XcronSchedulerWait(XL6XcronScheduler* scheduler, int64 timeout, xcronpoll* output);
++bool xl6XcronSchedulerWake(XL6XcronScheduler* scheduler);
++int xl6XcronSchedulerWakeHandle(XL6XcronScheduler* scheduler, XL6XcronWake** output);
++bool xl6XcronWakeSignal(XL6XcronWake* wake);
++void xl6XcronWakeFree(XL6XcronWake* wake);
++
++#endif
+diff --git a/lib/bindings/xcron/native/scheduler.inc b/lib/bindings/xcron/native/scheduler.inc
+new file mode 100644
+index 000000000..53c8aca3e
+--- /dev/null
++++ b/lib/bindings/xcron/native/scheduler.inc
+@@ -0,0 +1,296 @@
++#include "xlang_xcron_scheduler.h"
++
++typedef struct XL6XcronEntry {
++    xcroncallback callback;
++    void* context;
++    XL6XcronCallbackOwner owner;
++} XL6XcronEntry;
++
++typedef struct XL6XcronSlot {
++    XL6XcronScheduler* scheduler;
++    XL6XcronEntry entry;
++} XL6XcronSlot;
++
++typedef struct XL6XcronWakeState {
++    xcronscheduler* scheduler;
++    xatomic32 refs;
++    xatomic32 active;
++} XL6XcronWakeState;
++
++struct XL6XcronWake {
++    XL6XcronWakeState* state;
++};
++
++struct XL6XcronScheduler {
++    xcronscheduler* native;
++    XL6XcronWakeState* wake;
++    size_t capacity;
++    bool active;
++    XL6XcronSlot slots[];
++};
++
++#define XL6_XCRON_WAKE_CLOSED UINT32_MAX
++
++static bool beginScheduler(XL6XcronScheduler* scheduler)
++{
++    if (!scheduler->native || scheduler->active)
++        return xcronScheduleError(XERR_STATE, "scheduler operation is active or closed");
++    scheduler->active = true;
++    return true;
++}
++
++static bool dropOwner(const XL6XcronCallbackOwner* owner)
++{
++    if (owner->Drop == NULL) return true;
++    xerror* earlier = xrtTakeError();
++    bool ok = owner->Drop(owner->reference.Data);
++    if (earlier != NULL) {
++        xrtErrorFree(xrtTakeError());
++        xrtSetErrorTake(earlier);
++    } else if (!ok && !xrtGetError()) {
++        xcronScheduleError(XERR_STATE, "scheduler callback release failed");
++    }
++    return ok;
++}
++
++static bool holdOwner(const XL6XcronCallbackOwner* owner)
++{
++    if (owner->Hold(owner->reference.Data)) return true;
++    if (!xrtGetError()) xcronScheduleError(XERR_STATE, "scheduler callback retention failed");
++    return false;
++}
++
++static bool retireSlot(XL6XcronSlot* slot)
++{
++    if (!slot->entry.callback) return true;
++    xrtownershipscope mutation = {0};
++    if (!xrtOwnershipMutationBegin(&mutation)) return false;
++    XL6XcronCallbackOwner owner = slot->entry.owner;
++    slot->entry = (XL6XcronEntry){0};
++    bool ended = xrtOwnershipScopeEnd(&mutation);
++    return dropOwner(&owner) && ended;
++}
++
++/* In the pinned implementation the last occurrence clears the native slot
++ * before invoking its callback. The public callback has no retirement flag.
++ * Inspect that same slot so the owning closure drops after its final call. */
++static void invokeSlot(void* raw)
++{
++    XL6XcronSlot* slot = raw;
++    XL6XcronScheduler* scheduler = slot->scheduler;
++    const xcronslot* native = scheduler->native->Jobs + (slot - scheduler->slots);
++    bool terminal = native->Context != slot;
++    XL6XcronEntry entry = slot->entry;
++    bool held = holdOwner(&entry.owner);
++    if (held) entry.callback(entry.context);
++    if (terminal) (void)retireSlot(slot);
++    if (held) (void)dropOwner(&entry.owner);
++}
++
++static void dropWakeState(XL6XcronWakeState* state)
++{
++    if (state && xrtAtomic32FetchSub(&state->refs, 1, XMEMORY_ACQ_REL) == 1) xrtFree(state);
++}
++
++static bool requestSchedulerClose(void* raw)
++{
++    XL6XcronScheduler* scheduler = raw;
++    if (scheduler->active) return xcronScheduleError(XERR_STATE, "scheduler operation is active");
++    if (scheduler->wake) {
++        uint32 previous = 0;
++        if (!xrtAtomic32CompareExchange(&scheduler->wake->active, &previous, XL6_XCRON_WAKE_CLOSED,
++                XMEMORY_ACQ_REL, XMEMORY_ACQUIRE) && previous != XL6_XCRON_WAKE_CLOSED)
++            return xcronScheduleError(XERR_STATE, "scheduler wake is active");
++    }
++    return true;
++}
++
++static bool destroyScheduler(void* raw)
++{
++    XL6XcronScheduler* scheduler = raw;
++    if (!requestSchedulerClose(scheduler)) return false;
++    if (scheduler->native) {
++        if (!xcronSchedulerDestroy(scheduler->native)) return false;
++        scheduler->native = NULL;
++    }
++    bool occupied = false;
++    for (size_t index = 0; index < scheduler->capacity; ++index) {
++        XL6XcronSlot* slot = &scheduler->slots[index];
++        (void)retireSlot(slot);
++        occupied |= slot->entry.callback != NULL;
++    }
++    if (occupied) return false;
++    dropWakeState(scheduler->wake);
++    xrtFree(scheduler);
++    return true;
++}
++
++static bool traceScheduler(const void* raw, XL6_ModuleOwnershipVisit visit, void* user)
++{
++    const XL6XcronScheduler* scheduler = raw;
++    for (size_t index = 0; index < scheduler->capacity; ++index) {
++        const XL6XcronEntry* entry = &scheduler->slots[index].entry;
++        if (entry->callback && !visit(entry->owner.reference, user)) return false;
++    }
++    return true;
++}
++
++const XL6_ForeignViewDescriptorV1 xl6XcronSchedulerPolicy = {
++    .size = sizeof(XL6_ForeignViewDescriptorV1),
++    .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
++    .family = "xcron.scheduler",
++    .watchAlignment = 1,
++    .callAlignment = 1,
++    .Destroy = destroyScheduler,
++    .TraceRaw = traceScheduler,
++    .flags = XL6_FOREIGN_VIEW_DESTROY_REPORTS_FAILURE | XL6_FOREIGN_VIEW_CONTINUABLE_FINALIZE,
++    .DestroyUnadopted = destroyScheduler,
++    .RequestClose = requestSchedulerClose
++};
++
++int xl6XcronSchedulerCreate(size_t capacity, int dialect, XL6XcronScheduler** output)
++{
++    *output = NULL;
++    if (!capacity || capacity >= UINT32_MAX || (dialect != XCRON_UNIX5 && dialect != XCRON_SECONDS6) ||
++        capacity > (SIZE_MAX - sizeof(XL6XcronScheduler)) / sizeof(XL6XcronSlot)) {
++        xcronScheduleError(XERR_ARGUMENT, "invalid scheduler capacity or dialect");
++        return -1;
++    }
++    XL6XcronScheduler* scheduler = xrtCalloc(1, sizeof(*scheduler) + capacity * sizeof(XL6XcronSlot));
++    if (!scheduler) return -1;
++    if (!xcronSchedulerCreate(capacity, (xcrondialect)dialect, &scheduler->native)) {
++        xrtFree(scheduler);
++        return -1;
++    }
++    scheduler->capacity = capacity;
++    *output = scheduler;
++    return 0;
++}
++
++void xl6XcronSchedulerRollback(XL6XcronScheduler* scheduler)
++{
++    (void)destroyScheduler(scheduler);
++}
++
++int xl6XcronSchedulerAdd(XL6XcronScheduler* scheduler, xstrview expression, xcroncallback callback,
++    void* context, const XL6XcronCallbackOwner* owner, xcronjobid* output)
++{
++    if (!beginScheduler(scheduler)) return 0;
++    xcronscheduler* native = scheduler->native;
++    bool ok = false;
++    if (!callback || !owner || !owner->Hold || !owner->Drop || !owner->reference.Data || !owner->reference.Ops) {
++        xcronScheduleError(XERR_ARGUMENT, "scheduler requires an owned callback");
++    } else if (native->Free == XCRON_NO_SLOT || native->Serial == UINT32_MAX) {
++        ok = xcronSchedulerAdd(native, expression, callback, context, output);
++    } else {
++        XL6XcronSlot* slot = &scheduler->slots[native->Free];
++        if (retireSlot(slot) && holdOwner(owner)) {
++            xrtownershipscope mutation = {0};
++            if (xrtOwnershipMutationBegin(&mutation)) {
++                slot->scheduler = scheduler;
++                slot->entry = (XL6XcronEntry){callback, context, *owner};
++                ok = xrtOwnershipScopeEnd(&mutation) && xcronSchedulerAdd(native, expression, invokeSlot, slot, output);
++                if (!ok) (void)retireSlot(slot);
++            } else {
++                (void)dropOwner(owner);
++            }
++        }
++    }
++    scheduler->active = false;
++    return ok;
++}
++
++bool xl6XcronSchedulerRemove(XL6XcronScheduler* scheduler, xcronjobid job)
++{
++    if (!beginScheduler(scheduler)) return false;
++    bool ok = xcronSchedulerRemove(scheduler->native, job);
++    /* The pinned version encodes the one-based slot in the low 32 bits.
++     * Accept that index only after native validation of the complete ID. */
++    if (ok) ok = retireSlot(&scheduler->slots[(uint32)job - 1]);
++    scheduler->active = false;
++    return ok;
++}
++
++int xl6XcronSchedulerPoll(XL6XcronScheduler* scheduler, xcronpoll* output)
++{
++    if (!beginScheduler(scheduler)) return XCRON_SCHEDULE_ERROR;
++    int status = xcronSchedulerPoll(scheduler->native, output);
++    scheduler->active = false;
++    return status;
++}
++
++int xl6XcronSchedulerWait(XL6XcronScheduler* scheduler, int64 timeout, xcronpoll* output)
++{
++    if (!beginScheduler(scheduler)) return XCRON_SCHEDULE_ERROR;
++    int status = xcronSchedulerWait(scheduler->native, timeout, output);
++    scheduler->active = false;
++    return status;
++}
++
++bool xl6XcronSchedulerWake(XL6XcronScheduler* scheduler)
++{
++    return xcronSchedulerWake(scheduler->native);
++}
++
++void xl6XcronWakeFree(XL6XcronWake* wake)
++{
++    dropWakeState(wake->state);
++    xrtFree(wake);
++}
++
++static bool destroyWake(void* raw)
++{
++    xl6XcronWakeFree(raw);
++    return true;
++}
++
++const XL6_ForeignViewDescriptorV1 xl6XcronWakePolicy = {
++    .size = sizeof(XL6_ForeignViewDescriptorV1),
++    .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
++    .family = "xcron.scheduler_wake",
++    .watchAlignment = 1,
++    .callAlignment = 1,
++    .Destroy = destroyWake,
++    .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
++};
++
++int xl6XcronSchedulerWakeHandle(XL6XcronScheduler* scheduler, XL6XcronWake** output)
++{
++    *output = NULL;
++    XL6XcronWake* handle = xrtMalloc(sizeof(*handle));
++    if (!handle) return -1;
++    if (!scheduler->wake) {
++        XL6XcronWakeState* state = xrtMalloc(sizeof(*state));
++        if (!state) {
++            xrtFree(handle);
++            return -1;
++        }
++        state->scheduler = scheduler->native;
++        xrtAtomic32Init(&state->active, 0);
++        xrtAtomic32Init(&state->refs, 1);
++        scheduler->wake = state;
++    }
++    XL6XcronWakeState* state = scheduler->wake;
++    if (xrtAtomic32Load(&state->refs, XMEMORY_RELAXED) == UINT32_MAX) {
++        xrtFree(handle);
++        xcronScheduleError(XERR_RANGE, "scheduler wake handle limit reached");
++        return -1;
++    }
++    (void)xrtAtomic32FetchAdd(&state->refs, 1, XMEMORY_RELAXED);
++    handle->state = state;
++    *output = handle;
++    return 0;
++}
++
++bool xl6XcronWakeSignal(XL6XcronWake* wake)
++{
++    XL6XcronWakeState* state = wake->state;
++    uint32 active = xrtAtomic32Load(&state->active, XMEMORY_ACQUIRE);
++    do {
++        if (active == XL6_XCRON_WAKE_CLOSED) return xcronScheduleError(XERR_STATE, "scheduler is closed");
++        if (active == XL6_XCRON_WAKE_CLOSED - 1) return xcronScheduleError(XERR_RANGE, "scheduler wake limit reached");
++    } while (!xrtAtomic32CompareExchange(&state->active, &active, active + 1, XMEMORY_ACQ_REL, XMEMORY_ACQUIRE));
++    bool ok = xcronSchedulerWake(state->scheduler);
++    (void)xrtAtomic32FetchSub(&state->active, 1, XMEMORY_RELEASE);
++    return ok;
++}
+diff --git a/lib/bindings/xcron/native/xcron.c b/lib/bindings/xcron/native/xcron.c
+index 96fc5c3a5..22e5b4c27 100644
+--- a/lib/bindings/xcron/native/xcron.c
++++ b/lib/bindings/xcron/native/xcron.c
+@@ -1,4 +1,11 @@
+ #include "xlang_xcron.h"
+ 
++/* The implementation-only declarations in the pinned XRT header are hidden
++ * when this translation unit uses the host's XRT implementation. */
++XRT_API xtime __xrtNowWithSubMs(uint32* subNs);
++XRT_API xwaitresult __xrtEventWaiterWaitUntil(xeventwaiter* waiter, double deadline);
++
+ #define XCRON_IMPLEMENTATION
+ #include "../vendor/xcron.h"
++
++#include "scheduler.inc"
+diff --git a/lib/bindings/xcron/src/scheduler.xl b/lib/bindings/xcron/src/scheduler.xl
+new file mode 100644
+index 000000000..334ca56db
+--- /dev/null
++++ b/lib/bindings/xcron/src/scheduler.xl
+@@ -0,0 +1,35 @@
++export const c_int XCRON_SCHEDULE_ERROR = -1
++export const c_int XCRON_SCHEDULE_IDLE = 0
++export const c_int XCRON_SCHEDULE_DISPATCHED = 1
++export const c_int XCRON_SCHEDULE_TIMEOUT = 2
++export const c_int XCRON_SCHEDULE_WOKEN = 3
++export const int64 WAIT_FOREVER = -1
++
++export typedef SchedulerCallback = func()
++
++export extern "xcronpoll" struct PollResult @header("xlang_xcron_scheduler.h")
++    c_size Count
++    bool HasNext
++    int64 Next
++end
++
++extern "xl6XcronSchedulerRollback" @header("xlang_xcron_scheduler.h") @no_raise @nonblocking @c_result("local_drop") func _dropScheduler(Scheduler scheduler)
++extern "xl6XcronWakeFree" @header("xlang_xcron_scheduler.h") @no_raise @nonblocking @c_result("local_drop") func _dropWake(WakeHandle wake)
++
++export extern "XL6XcronScheduler*" class Scheduler @header("xlang_xcron_scheduler.h") @lifetime("owned") @policy("xl6XcronSchedulerPolicy")
++    native point handle
++    static extern "xl6XcronSchedulerCreate" @no_raise @c_result("owned_view") @factory(2,0,_dropScheduler) func open(c_size capacity, c_int dialect) as Scheduler
++    extern "xl6XcronSchedulerAdd" @no_raise @c_text_view(0) @c_owned_callback(1,0,"XL6XcronCallbackOwner",0) @c_output(5,1) func add(string expression, SchedulerCallback callback) as uint64
++    extern "xl6XcronSchedulerRemove" @no_raise @c_result("bool_status") func remove(uint64 job)
++    extern "xl6XcronSchedulerPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,PollResult)
++    extern "xl6XcronSchedulerWait" @no_raise @c_outputs(-1,2) func wait(int64 timeout) as (c_int,PollResult)
++    extern "xl6XcronSchedulerWake" @no_raise @c_result("bool_status") func wake()
++    extern "xl6XcronSchedulerWakeHandle" @no_raise @c_result("owned_view") @factory(1,0,_dropWake) func wakeHandle() as WakeHandle
++    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
++end
++
++export extern "XL6XcronWake*" class WakeHandle @header("xlang_xcron_scheduler.h") @lifetime("owned") @policy("xl6XcronWakePolicy")
++    native point handle
++    extern "xl6XcronWakeSignal" @no_raise @c_result("bool_status") func signal()
++    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
++end
+diff --git a/lib/bindings/xcron/test/calendar_allocation_failures.xl b/lib/bindings/xcron/test/calendar_allocation_failures.xl
+index 527c5a417..136ae09f5 100644
+--- a/lib/bindings/xcron/test/calendar_allocation_failures.xl
++++ b/lib/bindings/xcron/test/calendar_allocation_failures.xl
+@@ -91,13 +91,58 @@ func sweepCursor(xcron.Expression expression)
+     throw RuntimeError "The cursor allocation sweep did not reach a successful call"
+ end
+ 
++func sweepScheduler(func() operation)
++    for budget in range(48)
++        assert(failAfter(uint64(budget)))
++        bool rejected = false
++        bool injected = false
++        try
++            operation()
++        catch Error
++            rejected = true
++        finally
++            injected = failureTriggered()
++            clearFailure()
++        end
++        assert(injected == rejected)
++        if not injected then
++            assert(budget > 0)
++            return
++        end
++    end
++    throw RuntimeError "The scheduler allocation sweep did not reach a successful call"
++end
++
++func checkSchedulerAllocations()
++    sweepScheduler(func()
++        auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_SECONDS6)
++        scheduler.close()
++    end)
++    auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_SECONDS6)
++    sweepScheduler(func()
++        auto handle = scheduler.wakeHandle()
++        handle.close()
++    end)
++    auto jobCallback = func()
++    end
++    sweepScheduler(func()
++        auto job = scheduler.add("* * * * * *", jobCallback)
++        scheduler.remove(job)
++    end)
++    auto idle, finalReport = scheduler.poll()
++    assert(idle == xcron.XCRON_SCHEDULE_IDLE and not finalReport.HasNext)
++    scheduler.close()
++end
++
+ func main(...) as int
+     checkHeap()
+     checkDiagnostic()
+     auto expression = xcron.Cron.compile("* * * * *", xcron.XCRON_UNIX5)
+     sweepCursor(expression)
++    checkSchedulerAllocations()
+     auto start = heapSnapshot()
+     sweepCursor(expression)
++    checkSchedulerAllocations()
+     auto finish = heapSnapshot()
+     assert(finish.LiveCount == start.LiveCount and finish.LiveBytes == start.LiveBytes)
+     assert(finish.DoubleFreeCount == start.DoubleFreeCount and finish.InvalidFreeCount == start.InvalidFreeCount)
+diff --git a/lib/bindings/xcron/test/scheduler_clock_contract.c b/lib/bindings/xcron/test/scheduler_clock_contract.c
+new file mode 100644
+index 000000000..5f9f40cd1
+--- /dev/null
++++ b/lib/bindings/xcron/test/scheduler_clock_contract.c
+@@ -0,0 +1,108 @@
++#define XRT_MODULE_CORE
++#define XRT_MODULE_TIME
++#define XRT_MODULE_ATOMIC
++#define XRT_MODULE_WAIT
++#define XRT_MODULE_EVENT_WAITER
++#define XRT_IMPLEMENTATION
++#include <xrt.h>
++#include <assert.h>
++#include <stdio.h>
++
++static xtime wall;
++
++static xtime readWall(void)
++{
++    return wall;
++}
++
++static xtime readPreciseWall(uint32* fraction)
++{
++    *fraction = 0;
++    return wall;
++}
++
++#define xrtNow readWall
++#define __xrtNowWithSubMs readPreciseWall
++#include "xcron.c"
++#undef __xrtNowWithSubMs
++#undef xrtNow
++
++typedef struct CallbackState {
++    unsigned references;
++    unsigned called;
++} CallbackState;
++
++static bool retain(const void* raw)
++{
++    CallbackState* state = (CallbackState*)raw;
++    assert(state->references != 0);
++    ++state->references;
++    return true;
++}
++
++static bool release(const void* raw)
++{
++    CallbackState* state = (CallbackState*)raw;
++    assert(state->references != 0);
++    --state->references;
++    return true;
++}
++
++static void callback(void* raw)
++{
++    CallbackState* state = raw;
++    assert(state->references == 3);
++    ++state->called;
++}
++
++static bool visitReference(xrtownershipref reference, void* raw)
++{
++    CallbackState* expected = raw;
++    assert(reference.Data == expected);
++    return true;
++}
++
++int main(void)
++{
++    static const xrtownershipops ops = {0};
++    CallbackState state = {.references = 1};
++    XL6XcronCallbackOwner owner = {{.Data = &state, .Ops = &ops}, retain, release};
++    XL6XcronScheduler* scheduler;
++    xcronjobid job;
++    xcronpoll report;
++    const xtime last = INT64_MAX - INT64_MAX % 1000;
++    const char expression[] = "* * * * * *";
++    const char invalid[] = "60 * * * * *";
++    wall = last - 2000;
++
++    assert(xl6XcronSchedulerCreate(1, XCRON_SECONDS6, &scheduler) == 0);
++    assert(!xl6XcronSchedulerAdd(scheduler, (xstrview){invalid, sizeof(invalid) - 1}, callback, &state, &owner, &job));
++    assert(state.references == 1);
++    xrtErrorFree(xrtTakeError());
++    assert(xl6XcronSchedulerPoll(scheduler, &report) == XCRON_SCHEDULE_IDLE && !report.HasNext);
++
++    assert(xl6XcronSchedulerAdd(scheduler, (xstrview){expression, sizeof(expression) - 1}, callback, &state, &owner, &job));
++    assert(state.references == 2);
++    assert(xl6XcronSchedulerPolicy.TraceRaw(scheduler, visitReference, &state));
++    wall += 1000;
++    assert(xl6XcronSchedulerPoll(scheduler, &report) == XCRON_SCHEDULE_DISPATCHED);
++    assert(report.Count == 1 && report.HasNext && report.Next == last);
++    assert(state.references == 2 && state.called == 1);
++
++    wall = last;
++    assert(xl6XcronSchedulerPoll(scheduler, &report) == XCRON_SCHEDULE_DISPATCHED);
++    assert(report.Count == 1 && !report.HasNext);
++    assert(state.references == 1 && state.called == 2);
++    assert(xl6XcronSchedulerPolicy.TraceRaw(scheduler, visitReference, NULL));
++    assert(!xl6XcronSchedulerRemove(scheduler, job));
++    xrtErrorFree(xrtTakeError());
++
++    wall = last - 1000;
++    xcronjobid nextJob;
++    assert(xl6XcronSchedulerAdd(scheduler, (xstrview){expression, sizeof(expression) - 1}, callback, &state, &owner, &nextJob));
++    assert(nextJob != job && state.references == 2);
++    assert(xl6XcronSchedulerPolicy.Destroy(scheduler));
++    assert(state.references == 1 && state.called == 2);
++    puts("xcron scheduler terminal callback checks passed");
++    return 0;
++}
+diff --git a/lib/bindings/xcron/test/scheduler_contract.xl b/lib/bindings/xcron/test/scheduler_contract.xl
+new file mode 100644
+index 000000000..8daf1e579
+--- /dev/null
++++ b/lib/bindings/xcron/test/scheduler_contract.xl
+@@ -0,0 +1,98 @@
++import xcron
++
++func signalFromWorker(xcron.WakeHandle wake) as bool
++    time.sleep(30)
++    wake.signal()
++    return true
++end
++
++func checkJobs()
++    auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_SECONDS6)
++    auto idle, empty = scheduler.poll()
++    assert(idle == xcron.XCRON_SCHEDULE_IDLE and empty.Count == 0 and not empty.HasNext)
++    auto timeout, nothing = scheduler.wait(0)
++    assert(timeout == xcron.XCRON_SCHEDULE_TIMEOUT and nothing.Count == 0 and not nothing.HasNext)
++
++    bool called = false
++    bool closeRejected = false
++    auto callback = func()
++        called = true
++        try
++            scheduler.close()
++        catch Error error
++            closeRejected = error.domain == "xrt.cron.scheduler" and error.message == "scheduler operation is active"
++        end
++    end
++    bool invalid = false
++    try
++        scheduler.add("60 * * * * *", callback)
++    catch Error error
++        invalid = error.domain == "xrt.cron" and error.code == xcron.XCRON_EXPRESSION_RANGE
++    end
++    assert(invalid and not called)
++    auto id = scheduler.add("* * * * * *", callback)
++    auto dispatched, report = scheduler.wait(4000)
++    assert(dispatched == xcron.XCRON_SCHEDULE_DISPATCHED and report.Count == 1 and report.HasNext)
++    assert(called and closeRejected)
++    scheduler.remove(id)
++
++    auto replacement = scheduler.add("* * * * * *", callback)
++    assert(replacement != id)
++    bool stale = false
++    try
++        scheduler.remove(id)
++    catch Error error
++        stale = error.domain == "xrt.cron.scheduler" and error.message == "unknown scheduler job"
++    end
++    assert(stale)
++    scheduler.remove(replacement)
++    scheduler.close()
++end
++
++func checkWake()
++    auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_SECONDS6)
++    auto first = scheduler.wakeHandle()
++    auto workerWake = scheduler.wakeHandle()
++    first.close()
++    scheduler.wake()
++    auto marked, immediate = scheduler.wait(1000)
++    assert(marked == xcron.XCRON_SCHEDULE_WOKEN and immediate.Count == 0 and not immediate.HasNext)
++    auto worker = task.spawn(signalFromWorker, workerWake)
++    auto woken, report = scheduler.wait(4000)
++    assert(woken == xcron.XCRON_SCHEDULE_WOKEN and report.Count == 0 and not report.HasNext)
++    assert(worker.wait())
++    scheduler.close()
++
++    bool closed = false
++    try
++        workerWake.signal()
++    catch Error error
++        closed = error.domain == "xrt.cron.scheduler" and error.message == "scheduler is closed"
++    end
++    assert(closed)
++    workerWake.close()
++end
++
++func checkCallbackError()
++    auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_SECONDS6)
++    auto job = scheduler.add("* * * * * *", func()
++        throw RuntimeError "scheduler callback failure"
++    end)
++    bool reported = false
++    try
++        scheduler.wait(4000)
++    catch Error error
++        reported = error.message == "scheduler callback failure"
++    end
++    assert(reported)
++    scheduler.remove(job)
++    scheduler.close()
++end
++
++func main(...) as int
++    checkJobs()
++    checkCallbackError()
++    checkWake()
++    println("xcron scheduler contract checks passed")
++    return 0
++end
+diff --git a/lib/bindings/xcron/xlang.package.json b/lib/bindings/xcron/xlang.package.json
+index c55358b61..c44159e74 100644
+--- a/lib/bindings/xcron/xlang.package.json
++++ b/lib/bindings/xcron/xlang.package.json
+@@ -7,9 +7,9 @@
+   "artifact": {
+     "kind": "source",
+     "cSources": ["native/xcron.c", "native/calendar.c"],
+-    "xlSources": ["src/calendar.xl"],
++    "xlSources": ["src/calendar.xl", "src/scheduler.xl"],
+     "includeDirs": ["include"],
+-    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_TIME"]
++    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_TIME", "XRT_MODULE_ATOMIC", "XRT_MODULE_WAIT", "XRT_MODULE_EVENT_WAITER"]
+   },
+   "links": [],
+   "loadlibs": [],
+diff --git a/tools/check_xcron.py b/tools/check_xcron.py
+index 2f0b28d74..8bbfb20c0 100644
+--- a/tools/check_xcron.py
++++ b/tools/check_xcron.py
+@@ -1,4 +1,4 @@
+-"""Verify the pinned xcron calendar package with the real compiler and SDK."""
++"""Verify the pinned xcron package with the real compiler and SDK."""
+ 
+ import argparse
+ from functools import partial
+@@ -24,21 +24,25 @@ def verify(xl, sdk, out, default_package, timeout):
+     if sha256(package / "vendor/LICENSE") != baseline["rootLicense"]["sha256"]:
+         raise ValueError("the xcron license differs from the upstream baseline")
+ 
+-    language = (package / "src/calendar.xl").read_text(encoding="utf-8")
++    language = "\n".join((package / source).read_text(encoding="utf-8")
++                         for source in ("src/calendar.xl", "src/scheduler.xl"))
+     constants = dict(re.findall(r"^export const c_(?:u?int) (XCRON_\w+) = (-?\d+)$", language, re.M))
+-    if len(constants) != 34:
+-        raise ValueError("the expression and calendar constant map is incomplete")
++    if len(constants) != 39:
++        raise ValueError("the expression, calendar and scheduler constant map is incomplete")
+     out.mkdir(parents=True, exist_ok=False)
+     probe = out / "constant-check.c"
+-    lines = ['#include "xlang_xcron.h"']
++    lines = ['#include "xlang_xcron_scheduler.h"']
+     lines.extend(f'_Static_assert({name} == {value}, "{name}");' for name, value in constants.items())
++    sentinel = re.search(r"^export const int64 WAIT_FOREVER = (-?\d+)$", language, re.M)[1]
++    lines.append(f'_Static_assert(XRT_WAIT_FOREVER == {sentinel}, "XRT_WAIT_FOREVER");')
+     probe.write_text("\n".join(lines) + "\n", encoding="utf-8")
+     default_env = dict(os.environ)
+     default_env.pop("XLANG_PACKAGE_PATH", None)
+     package_env = default_env if default_package else dict(default_env, XLANG_PACKAGE_PATH=str(PACKAGE.parent))
+     run_command = partial(run, timeout=timeout)
+     run_command(["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-DXRT_MODULE_CORE",
+-                 "-DXRT_MODULE_TIME", "-I", sdk, "-I", package / "include", "-fsyntax-only", probe], out, default_env)
++                 "-DXRT_MODULE_TIME", "-DXRT_MODULE_WAIT", "-DXRT_MODULE_EVENT_WAITER",
++                 "-I", sdk, "-I", package / "include", "-fsyntax-only", probe], out, default_env)
+ 
+     windows = os.name == "nt"
+     runtime_names = ("xl.dll", "xlc.dll") if windows else ("libxl.so", "libxlc.so")
+@@ -53,10 +57,19 @@ def verify(xl, sdk, out, default_package, timeout):
+         "defaultPackage": str(package) if default_package else None,
+         "cases": {},
+     }
++    clock_source = PACKAGE / "test/scheduler_clock_contract.c"
++    clock_binary = out / ("scheduler-clock.exe" if windows else "scheduler-clock")
++    clock_flags = [] if windows else ["-pthread", "-lm"]
++    run_command(["gcc", "-std=gnu11", "-O2", "-I", sdk, "-I", package / "include",
++                 "-I", package / "native", clock_source, "-o", clock_binary, *clock_flags], out, default_env)
++    run_command([clock_binary], out, default_env, "xcron scheduler terminal callback checks passed")
++    result["schedulerClock"] = {"sourceSha256": sha256(clock_source), "binarySha256": sha256(clock_binary)}
+     expected_sources = {package / relative for relative in (
+-        "xlang.package.json", "vendor/xcron.h", "src/calendar.xl", "native/xcron.c", "native/calendar.c")}
++        "xlang.package.json", "vendor/xcron.h", "src/calendar.xl", "src/scheduler.xl", "native/xcron.c",
++        "native/calendar.c", "native/scheduler.inc", "include/xlang_xcron_scheduler.h")}
+     cases = {"calendar_contract": "xcron calendar contract checks passed",
+-             "calendar_allocation_failures": "xcron calendar allocation checks passed"}
++             "calendar_allocation_failures": "xcron calendar allocation checks passed",
++             "scheduler_contract": "xcron scheduler contract checks passed"}
+     for name, expected in cases.items():
+         source = PACKAGE / "test" / f"{name}.xl"
+         run_command([xl, "check", source], out, package_env, "ok")
+@@ -80,7 +93,8 @@ def verify(xl, sdk, out, default_package, timeout):
+                                  "nativeImports": imports}
+         print(f"{name}: check, JIT and standalone AOT passed", flush=True)
+ 
+-    examples = {"next_utc.xl": "900000", "leap_day_civil.xl": "2104 2 29", "month_budget.xl": "2104 2 29"}
++    examples = {"next_utc.xl": "900000", "leap_day_civil.xl": "2104 2 29", "month_budget.xl": "2104 2 29",
++                "schedule_job.xl": "job ran\ndispatched 1", "wake_scheduler.xl": "woken 0"}
+     for name, expected in examples.items():
+         run_command([xl, "run", package / "examples" / name], out, package_env, expected)
+     result["examples"] = examples

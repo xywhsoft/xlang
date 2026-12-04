@@ -1,0 +1,360 @@
+{
+  "date": "2026-12-04",
+  "status": "isolated prototype; Windows JIT blocked; no change to the base source package",
+  "installedInDefaultRuntime": false,
+  "countsTowardProductDelivery": false,
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "implementation": {
+    "path": "build/xcron-scheduler-probe/candidate/extlibs/xcron/vendor/xcron.h",
+    "sha256": "6d2fa1cb30e5fad0ebcf35376cfe013d3c80b767d1c0c95fff261244d2bc4f50"
+  },
+  "upstreamSchedulerDeclaration": {
+    "path": "extlibs/xcron/include/xcron/scheduler.h",
+    "sha256": "98c6a5c84205d9c63e005a58776c0e264e5efa719356e46ef84d971dba978946"
+  },
+  "license": {
+    "path": "build/xcron-scheduler-probe/candidate/extlibs/xcron/vendor/LICENSE",
+    "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+  },
+  "patch": {
+    "path": "dev/extlibs/xrt-integration/xcron-scheduler-20261204/package.patch",
+    "sha256": "ce354870f63fc03781df7be407fe601c5f8bd19a4dc8088cacda641f6fc9282e"
+  },
+  "sourceArchive": {
+    "path": "build/xcron-scheduler-probe/xcron-scheduler-prototype.zip",
+    "sha256": "32ad3aac14f37572fed229143ec2e02f9ce40c53a2023084478e8e266efc88a2"
+  },
+  "projection": {
+    "xcronSchedulerCreate": {
+      "native": "bool(size_t, xcrondialect, xcronscheduler**)",
+      "language": "Scheduler.open"
+    },
+    "xcronSchedulerAdd": {
+      "native": "bool(xcronscheduler*, xstrview, xcroncallback, void*, xcronjobid*)",
+      "language": "Scheduler.add"
+    },
+    "xcronSchedulerRemove": {
+      "native": "bool(xcronscheduler*, xcronjobid)",
+      "language": "Scheduler.remove"
+    },
+    "xcronSchedulerPoll": {
+      "native": "xcronschedulestatus(xcronscheduler*, xcronpoll*)",
+      "language": "Scheduler.poll"
+    },
+    "xcronSchedulerWait": {
+      "native": "xcronschedulestatus(xcronscheduler*, int64, xcronpoll*)",
+      "language": "Scheduler.wait"
+    },
+    "xcronSchedulerWake": {
+      "native": "bool(xcronscheduler*)",
+      "language": "Scheduler.wake; WakeHandle.signal for cross-thread use"
+    },
+    "xcronSchedulerDestroy": {
+      "native": "bool(xcronscheduler*)",
+      "language": "Scheduler.close and owner retirement"
+    }
+  },
+  "types": {
+    "xcronscheduler": "Native opaque owner and APP thread affinity",
+    "xcronjobid": "uint64 opaque generation-tagged job ID",
+    "xcroncallback": "void(void*); xlang closure captures context, executes inline and exposes its ownership reference",
+    "xcronpoll": "Native Count (size_t), HasNext (bool), Next (int64 UTC milliseconds)",
+    "xcronschedulestatus": {
+      "ERROR": -1,
+      "IDLE": 0,
+      "DISPATCHED": 1,
+      "TIMEOUT": 2,
+      "WOKEN": 3
+    },
+    "XRT_WAIT_FOREVER": -1
+  },
+  "windows": {
+    "compilerVersion": "xlang 0.6.2 (0x00000602)",
+    "toolchain": [
+      {
+        "path": "build/xcron-scheduler-probe/candidate/xl.exe",
+        "sha256": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74"
+      },
+      {
+        "path": "build/xcron-scheduler-probe/candidate/xl.dll",
+        "sha256": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f"
+      },
+      {
+        "path": "build/xcron-scheduler-probe/candidate/xlc.dll",
+        "sha256": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      }
+    ],
+    "sdkHeader": {
+      "path": "release/win_x64/include/xrt.h",
+      "sha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c"
+    },
+    "cases": {
+      "calendar_contract": {
+        "passed": [
+          "check",
+          "standalone AOT"
+        ],
+        "binary": {
+          "path": "build/xcron-scheduler-probe/win/default-calendar_contract.exe",
+          "sha256": "462db3544beb0fb2511ddcd7b39da06d78441a409568f8e78630ed50d3195b69"
+        },
+        "inputs": {
+          "path": "build/xcron-scheduler-probe/win/default-calendar_contract-input.json",
+          "sha256": "5f0448708f481dcc5c76cec7ce1e95616f6f94c233ec84aa5f4d578353f8af8c"
+        },
+        "imports": [
+          "msvcrt.dll",
+          "ucrtbase.dll",
+          "kernel32.dll"
+        ]
+      },
+      "calendar_allocation_failures": {
+        "passed": [
+          "check",
+          "standalone AOT"
+        ],
+        "binary": {
+          "path": "build/xcron-scheduler-probe/win/default-calendar_allocation_failures.exe",
+          "sha256": "4225a3648eded6a5982fce513c3e35f7b73df56c5fd5b0eb194a3d8f715d66d2"
+        },
+        "inputs": {
+          "path": "build/xcron-scheduler-probe/win/default-calendar_allocation_failures-input.json",
+          "sha256": "2ea8cff7fabc2b2623f4976406264636ddb2b5e17a47beb4377c1854b89e4cbd"
+        },
+        "imports": [
+          "msvcrt.dll",
+          "ucrtbase.dll",
+          "kernel32.dll"
+        ]
+      },
+      "scheduler_contract": {
+        "passed": [
+          "check",
+          "standalone AOT"
+        ],
+        "binary": {
+          "path": "build/xcron-scheduler-probe/win/default-scheduler_contract.exe",
+          "sha256": "4571182dae3283d54818405255fd36691d6631fbc6940d5802b70d80259ad4f0"
+        },
+        "inputs": {
+          "path": "build/xcron-scheduler-probe/win/default-scheduler_contract-input.json",
+          "sha256": "73cdaea158bcf2f599f7c76a555a0d1a4cb302f0ddea9244937c59be7f595411"
+        },
+        "imports": [
+          "msvcrt.dll",
+          "ucrtbase.dll",
+          "kernel32.dll"
+        ]
+      }
+    },
+    "clockContract": {
+      "path": "build/xcron-scheduler-probe/win/verified/scheduler-clock.exe",
+      "sha256": "fa6edde2b77d4f9dfc14eeeddc572fcc679ea1056134610ee92db39736f62767"
+    },
+    "standaloneAotExamples": {
+      "schedule_job": {
+        "binary": {
+          "path": "build/xcron-scheduler-probe/win/default-schedule_job.exe",
+          "sha256": "43f0598e1664a576b71e5b8d34ebe9dfcbdbb4bca7e0b0db4787efb375e8dd87"
+        },
+        "stdout": "job ran\ndispatched 1"
+      },
+      "wake_scheduler": {
+        "binary": {
+          "path": "build/xcron-scheduler-probe/win/default-wake_scheduler.exe",
+          "sha256": "0869e106fb85f0915502af00677a7a0e98f5de6a80e13920f8d1ed2b748746fd"
+        },
+        "stdout": "woken 0"
+      }
+    },
+    "jitBlocker": {
+      "diagnostic": "tcc: tcc: error: unresolved reference to '__xrtEventWaiterWaitUntil'",
+      "log": {
+        "path": "build/xcron-scheduler-probe/win/default-jit-diagnostic.log",
+        "sha256": "8511d03f831aa2d5d0e29ffefc969d492a43889e95221585624ea1d696831aa3"
+      },
+      "existingDllExports": [
+        "__xrtEventWaiterWaitUntil",
+        "__xrtNowWithSubMs"
+      ],
+      "symbolsOmittedFromCatalogs": [
+        "src/api/xl_xrt_symbols.inc",
+        "src/runtime/xl6_host_xrt_symbols.h"
+      ]
+    }
+  },
+  "linux": {
+    "report": {
+      "path": "build/xcron-scheduler-probe/linux/checks.json",
+      "sha256": "d5796ad6e65d8c2be4500ac941a7fba78f0045c3e057928d6c39c54ac67dc038"
+    },
+    "checks": {
+      "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "sdkHeaderSha256": "1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c",
+      "checkedConstants": {
+        "XCRON_EXPRESSION_MAX_BYTES": 4096,
+        "XCRON_DAY_MONTH_STAR": 1,
+        "XCRON_DAY_WEEK_STAR": 2,
+        "XCRON_UNIX5": 1,
+        "XCRON_SECONDS6": 2,
+        "XCRON_FIELD_SECOND": 0,
+        "XCRON_FIELD_MINUTE": 1,
+        "XCRON_FIELD_HOUR": 2,
+        "XCRON_FIELD_DAY": 3,
+        "XCRON_FIELD_MONTH": 4,
+        "XCRON_FIELD_WEEKDAY": 5,
+        "XCRON_FIELD_COUNT": 6,
+        "XCRON_FIELD_NONE": 6,
+        "XCRON_EXPRESSION_OK": 0,
+        "XCRON_EXPRESSION_ARGUMENT": 1,
+        "XCRON_EXPRESSION_SYNTAX": 2,
+        "XCRON_EXPRESSION_RANGE": 3,
+        "XCRON_EXPRESSION_OVERFLOW": 4,
+        "XCRON_EXPRESSION_LIMIT": 5,
+        "XCRON_EXPRESSION_UNSUPPORTED": 6,
+        "XCRON_SEARCH_EXCLUSIVE": 1,
+        "XCRON_CALENDAR_MAX_MONTHS": 4801,
+        "XCRON_CALENDAR_CURSOR_BYTES": 256,
+        "XCRON_CALENDAR_ERROR": -1,
+        "XCRON_CALENDAR_NONE": 0,
+        "XCRON_CALENDAR_FOUND": 1,
+        "XCRON_CALENDAR_PENDING": 2,
+        "XCRON_CALENDAR_OK": 0,
+        "XCRON_CALENDAR_ARGUMENT": 1001,
+        "XCRON_CALENDAR_EXPRESSION": 1002,
+        "XCRON_CALENDAR_DATE": 1003,
+        "XCRON_CALENDAR_RANGE": 1004,
+        "XCRON_CALENDAR_WINDOW": 1005,
+        "XCRON_CALENDAR_STATE": 1006,
+        "XCRON_SCHEDULE_ERROR": -1,
+        "XCRON_SCHEDULE_IDLE": 0,
+        "XCRON_SCHEDULE_DISPATCHED": 1,
+        "XCRON_SCHEDULE_TIMEOUT": 2,
+        "XCRON_SCHEDULE_WOKEN": 3
+      },
+      "constantProbeSha256": "ac6251157ed0c0a0faa2fce8e9e644469efe2301f8353bebfd06d413a21b2a21",
+      "defaultPackage": "/tmp/xcron-scheduler-staged.zjJzc1/runtime/extlibs/xcron",
+      "cases": {
+        "calendar_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "b606d5502299e7b1adae777589109fafe98891a612c05eb9cd511796a6f3e27d",
+          "inputReportSha256": "e586e46a4a33bda3c815a0fb7eb9127769fd7a3a2da5ea565035834b15a082bd",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        },
+        "calendar_allocation_failures": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "20a4d2950f0d96dbd9a7aba9758350c153036ca37c876517678c93dcd1610d5c",
+          "inputReportSha256": "a42b0c18b5bc43a7433b2d341461d5bea2bf9494a972f0c69374b368b419120c",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        },
+        "scheduler_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "95e04d992b81a7be57e29b41e8d5e11705ab7009c77b420bc765c1c217280714",
+          "inputReportSha256": "c3953a5a88ad315702e94d891b93b0c4b0da3247571e1b050492fe77ab6570f5",
+          "nativeImports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
+        }
+      },
+      "schedulerClock": {
+        "sourceSha256": "0e70a99859684500483e931c3dac7bc546c62fea4193431e1c8af4282481ce4f",
+        "binarySha256": "c4626c8b278655335199d1b360e7ecc1f87c4c88238170e24adce798478e1053"
+      },
+      "examples": {
+        "next_utc.xl": "900000",
+        "leap_day_civil.xl": "2104 2 29",
+        "month_budget.xl": "2104 2 29",
+        "schedule_job.xl": "job ran\ndispatched 1",
+        "wake_scheduler.xl": "woken 0"
+      }
+    },
+    "artifacts": {
+      "calendar_contract": {
+        "binary": {
+          "path": "build/xcron-scheduler-probe/linux/default-calendar_contract",
+          "sha256": "b606d5502299e7b1adae777589109fafe98891a612c05eb9cd511796a6f3e27d"
+        },
+        "inputs": {
+          "path": "build/xcron-scheduler-probe/linux/calendar_contract-input.json",
+          "sha256": "e586e46a4a33bda3c815a0fb7eb9127769fd7a3a2da5ea565035834b15a082bd"
+        }
+      },
+      "calendar_allocation_failures": {
+        "binary": {
+          "path": "build/xcron-scheduler-probe/linux/default-calendar_allocation_failures",
+          "sha256": "20a4d2950f0d96dbd9a7aba9758350c153036ca37c876517678c93dcd1610d5c"
+        },
+        "inputs": {
+          "path": "build/xcron-scheduler-probe/linux/calendar_allocation_failures-input.json",
+          "sha256": "a42b0c18b5bc43a7433b2d341461d5bea2bf9494a972f0c69374b368b419120c"
+        }
+      },
+      "scheduler_contract": {
+        "binary": {
+          "path": "build/xcron-scheduler-probe/linux/default-scheduler_contract",
+          "sha256": "95e04d992b81a7be57e29b41e8d5e11705ab7009c77b420bc765c1c217280714"
+        },
+        "inputs": {
+          "path": "build/xcron-scheduler-probe/linux/scheduler_contract-input.json",
+          "sha256": "c3953a5a88ad315702e94d891b93b0c4b0da3247571e1b050492fe77ab6570f5"
+        }
+      }
+    },
+    "clockContract": {
+      "path": "build/xcron-scheduler-probe/linux/scheduler-clock",
+      "sha256": "c4626c8b278655335199d1b360e7ecc1f87c4c88238170e24adce798478e1053"
+    }
+  },
+  "lifetime": [
+    "The native implementation clears the final occurrence's slot before invoking its callback. The pinned adapter uses that slot and releases the registered owner after the final callback returns.",
+    "The generation-tagged public ID is validated by the native remove operation before the adapter indexes the slot. Scheduler closure edges are visible to the ownership graph.",
+    "A thread-neutral wake handle uses a shared native liveness record; it cannot keep the scheduler alive. Subsequent signals report closure after scheduler retirement."
+  ],
+  "remaining": [
+    "A supported Windows JIT route for the existing paired precise-wall and absolute-monotonic XRT calls.",
+    "Adversarial close and wake overlap, automatic ownership-cycle retirement, benchmark against equivalent hand-written C, and matched native static/dynamic deployment.",
+    "Legacy crontab local-time and description migration and formal installation."
+  ],
+  "baseCalendarRegression": {
+    "scope": "After reversing the prototype patch, the active source candidate and the prior source archive still passed contract, OOM, JIT, AOT and examples.",
+    "windowsSourcePackage": {
+      "path": "build/xcron-scheduler-probe/win/calendar-regression/checks.json",
+      "sha256": "7c4a479801b230083c4e2a8928d330b0fc1ac195946bec2921275fe7a7986fd9"
+    },
+    "linuxSourceArchive": {
+      "path": "build/xcron-scheduler-probe/linux/calendar-regression.json",
+      "sha256": "0991698e6d953c73d0ec2902e2754df39b39fc2e0a248f8b97d50f5bf10f6de2"
+    }
+  }
+}
