@@ -88,7 +88,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
     XL6_IrValueId forwarded[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const XL6_IrValueId* arguments = operands;
     if (omitPattern || ((call->spanArgument || call->binaryOutput || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
-        op == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE) &&
+        op == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE || op == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS) &&
         call->native->parameterCount != count)) {
         size_t next = 0;
         size_t output = 0;
@@ -302,10 +302,9 @@ static bool xl6IrLowerLocalStreamReceiver(XL6_IrLowerContext* ctx, const XL6_IrC
     return true;
 }
 
-static bool xl6IrLowerLocalRegexPresenceProducer(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
-    XL6_IrLocalStreamCall* call, const XL6_IrStorage** storage, XL6_IrLocalStreamCall* factory)
+static bool xl6IrLowerLocalRegexWrapperReceiver(XL6_IrLowerContext* ctx, const XL6_IrLocalStreamCall* call,
+    const XL6_IrStorage** storage, XL6_IrLocalStreamCall* factory)
 {
-    if (!xl6IrLocalRegexPresenceCall(ctx->module, id, call)) return false;
     XL6_IrFunctionKind kind = ctx->module->functions[ctx->functionIndex].kind;
     const bool worker = kind == XL6_IR_FUNCTION_ASYNC_WORKER || kind == XL6_IR_FUNCTION_GENERATOR_WORKER;
     if (worker && !xl6IrLocalRegexPresenceWorkerCall(ctx->module, call)) return false;
@@ -320,33 +319,39 @@ static int xl6IrLowerLocalRegexPresence(XL6_IrLowerContext* ctx, XL6_IrNodeId id
 {
     XL6_IrLocalStreamCall call, factory;
     const XL6_IrStorage* storage;
-    if (!xl6IrLowerLocalRegexPresenceProducer(ctx, id, &call, &storage, &factory)) return 0;
+    if (!xl6IrLocalRegexPresenceCall(ctx->module, id, &call) ||
+        !xl6IrLowerLocalRegexWrapperReceiver(ctx, &call, &storage, &factory)) return 0;
     *result = xl6IrLowerLocalStreamCall(ctx, id, xl6IrNodeGet(ctx->module, id), &call, storage,
         type, XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE, storage ? NULL : &factory);
     if (!*result) xl6IrLowerDiag(ctx, id, "XLIR cannot lower private regex presence");
     return 1;
 }
 
-static int xl6IrLowerLocalRegexPresenceDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
+static int xl6IrLowerLocalRegexDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
     const XL6_IrNode* node)
 {
     const XL6_IrFunction* function = &ctx->module->functions[ctx->functionIndex];
     if (function->kind != XL6_IR_FUNCTION_USER) return 0;
     XL6_IrNodeId init = xl6IrLocalRegexPresenceInitializer(ctx->module, id);
+    const bool presence = init != 0;
+    if (!presence) init = xl6IrLocalRegexOffsetsInitializer(ctx->module, id);
     XL6_IrLocalStreamCall call, factory;
     const XL6_IrStorage* storage;
-    if (!init || !xl6IrLowerLocalRegexPresenceProducer(ctx, init, &call, &storage, &factory)) return 0;
+    if (!init || (presence ? !xl6IrLocalRegexPresenceCall(ctx->module, init, &call) :
+                             !xl6IrLocalRegexOffsetsCall(ctx->module, init, &call)) ||
+        !xl6IrLowerLocalRegexWrapperReceiver(ctx, &call, &storage, &factory)) return 0;
     XL6_SymbolId receiver = storage ? storage->symbol : 0;
-    XL6_IrTypeId type = xl6IrLowerFindTypeByCAbi(ctx->module, XL6_IR_C_ABI_BOOL);
+    XL6_IrTypeId type = presence ? xl6IrLowerFindTypeByCAbi(ctx->module, XL6_IR_C_ABI_BOOL) :
+        xl6IrTypeInternLocalStream(ctx->module, XL6_IR_TYPE_LOCAL_REGEX_OFFSETS);
     if (!type || !xl6IrLowerRegisterStorage(ctx, XL6_IR_STORAGE_LOCAL, node->symbol, type, id, function->declaration)) {
-        xl6IrLowerDiag(ctx, id, "XLIR cannot register private regex presence storage");
+        xl6IrLowerDiag(ctx, id, "XLIR cannot register private regex result storage");
         return 1;
     }
     for (size_t i = 0; i < ctx->module->cleanupActionCount; ++i) {
         XL6_IrCleanupAction* action = &ctx->module->cleanupActions[i];
         if (action->kind == XL6_IR_CLEANUP_RELEASE && action->targetSymbol == node->symbol) {
             action->type = type;
-            action->kind = XL6_IR_CLEANUP_END_STORAGE;
+            if (presence) action->kind = XL6_IR_CLEANUP_END_STORAGE;
         }
     }
     storage = receiver ? xl6IrStorageGet(ctx->module, receiver) : NULL;
@@ -355,9 +360,10 @@ static int xl6IrLowerLocalRegexPresenceDeclaration(XL6_IrLowerContext* ctx, XL6_
         return 1;
     }
     XL6_IrValueId value = xl6IrLowerLocalStreamCall(ctx, init, xl6IrNodeGet(ctx->module, init), &call, storage,
-        type, XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE, storage ? NULL : &factory);
+        type, presence ? XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE : XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS,
+        storage ? NULL : &factory);
     if (!value || !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, type, node->symbol, &value, 1, NULL))
-        xl6IrLowerDiag(ctx, id, "XLIR cannot initialize private regex presence storage");
+        xl6IrLowerDiag(ctx, id, "XLIR cannot initialize private regex result storage");
     return 1;
 }
 

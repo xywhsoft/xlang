@@ -31391,7 +31391,7 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
     case XL6_IR_NODE_VALUE_DECL:
         if (xl6IrLowerLocalStreamDeclaration(ctx, id, node) ||
             xl6IrLowerLocalReadSpanDeclaration(ctx, id, node) ||
-            xl6IrLowerLocalRegexPresenceDeclaration(ctx, id, node) ||
+            xl6IrLowerLocalRegexDeclaration(ctx, id, node) ||
             xl6IrLowerLocalLengthOrTextDeclaration(ctx, id, node)) return 0;
         {
             const XL6_IrType* product = xl6IrTypeGet(&ctx->module->types, node->storageType);
@@ -33117,6 +33117,7 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
                 } else if (presence) {
                     if (tested == XL6_IR_VALUE_INVALID) return XL6_IR_VALUE_INVALID;
                 } else {
+                    const XL6_IrStorage* offsets = xl6IrLocalRegexOffsetsNullSource(ctx->module, otherId);
                     /* Null testing observes the slot sentinel itself. A narrowed
                      * NAME projection would create an unnecessary owned copy and
                      * can even erase the absence this predicate must observe. */
@@ -33125,9 +33126,14 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
                             if (!xl6IrLowerNullOperand(ctx,id,ctx->module->children[node->firstChild+i],empty.operands[i]))
                                 return XL6_IR_VALUE_INVALID;
                         } else {
-                            values[0] = other->kind == XL6_IR_NODE_NAME
-                                ? xl6IrLowerNamePhysicalStorageValue(ctx, id, otherId, other)
-                                : xl6IrLowerNodeAsType(ctx, id, otherId, other, other->storageType);
+                            if (offsets) {
+                                if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, otherId, offsets->type,
+                                        offsets->symbol, NULL, 0, &values[0])) return XL6_IR_VALUE_INVALID;
+                            } else {
+                                values[0] = other->kind == XL6_IR_NODE_NAME
+                                    ? xl6IrLowerNamePhysicalStorageValue(ctx, id, otherId, other)
+                                    : xl6IrLowerNodeAsType(ctx, id, otherId, other, other->storageType);
+                            }
                             if (values[0]==XL6_IR_VALUE_INVALID) return XL6_IR_VALUE_INVALID;
                             values[0]=xl6IrLowerProtectOwnedBorrow(ctx,id,values[0]);
                             if (values[0]==XL6_IR_VALUE_INVALID) return XL6_IR_VALUE_INVALID;

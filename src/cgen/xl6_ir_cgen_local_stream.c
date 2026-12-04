@@ -18,15 +18,21 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
             result, args[0], args[1], args[2], args[3], args[4], result);
         return 1;
     }
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS) {
+        unsigned result = instruction->result;
+        const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+        xl6OutputPrintf(out,
+            "    bool projection_ok_%u = xl6RegexOffsetsSearch(v%u, v%u, v%u, v%u, v%u, &v%u);\n",
+            result, args[0], args[1], args[2], args[3], args[4], result);
+        return 1;
+    }
     if (call.ownerKind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS) {
         unsigned result = instruction->result;
         const XL6_IrValueId* args = module->operands + instruction->firstOperand;
         if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE) {
             xl6OutputPrintf(out, "    v%u = xl6RegexOffsetsCreate(v%u, v%u, v%u, v%u, v%u);\n",
                 result, args[0], args[1], args[2], args[3], args[4]);
-            xl6OutputPrintf(out, "    if (v%u && xrtGetError()) { xrtFree(v%u); v%u = NULL; }\n"
-                "    else if (!v%u && !xrtGetError()) xrtSetErrorKind(XERR_ARGUMENT);\n",
-                result, result, result, result);
+            xl6OutputPrintf(out, "    if (!v%u && !xrtGetError()) xrtSetErrorKind(XERR_ARGUMENT);\n", result);
         } else {
             const bool end = !strcmp(call.native->cName, "xl6RegexMatchEndV1");
             xl6OutputPrintf(out, "    v%u = xl6RegexOffsetsRead(v%u, v%u, %s);\n",

@@ -2380,6 +2380,7 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_STATIC_BYTES_VIEW,
     XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT,
     XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE,
+    XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8388,6 +8389,8 @@ XL6_IrNodeId xl6IrTextLocalInitializer(
 XL6_IrNodeId xl6IrTextLengthPiecesSource(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrNodeId xl6IrLocalDirListCountInitializer(const XL6_IrModule*, XL6_IrNodeId, XL6_IrTypeId*);
 XL6_IrNodeId xl6IrLocalRegexPresenceInitializer(const XL6_IrModule*, XL6_IrNodeId);
+XL6_IrNodeId xl6IrLocalRegexOffsetsInitializer(const XL6_IrModule*, XL6_IrNodeId);
+const XL6_IrStorage* xl6IrLocalRegexOffsetsNullSource(const XL6_IrModule*, XL6_IrNodeId);
 const XL6_IrStorage* xl6IrLocalRegexPresenceSource(const XL6_IrModule*, XL6_IrNodeId);
 const XL6_IrStorage* xl6IrTextLocalLengthSource(const XL6_IrModule*, XL6_IrNodeId);
 const XL6_IrStorage* xl6IrTextLocalSource(const XL6_IrModule*, XL6_IrNodeId);
@@ -8466,11 +8469,12 @@ static inline int xl6IrRuntimeOpIsLocalOwner(XL6_IrRuntimeOp op)
 {
     return xl6IrRuntimeOpIsLocalStream(op) || op == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE ||
         op == XL6_IR_RUNTIME_LOCAL_LEAF_READ || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
-        op == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE;
+        op == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE || op == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS;
 }
 static inline int xl6IrRuntimeOpIsLocalOwnerCreate(XL6_IrRuntimeOp op)
 {
-    return op == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN || op == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE;
+    return op == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN || op == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE ||
+        op == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS;
 }
 bool xl6IrLocalOwnerArgumentAvailable(const XL6_IrModule*, const XL6_IrLocalStreamCall*);
 const char* xl6IrLocalStreamReadSpanSymbol(const XL6_IrLocalStreamCall*);
@@ -8481,6 +8485,7 @@ int xl6IrLocalStreamCallGet(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStream
 bool xl6IrLocalDirListCountCall(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);
 bool xl6IrLocalDirectoryCountOmitsPattern(const XL6_IrModule*, const XL6_IrLocalStreamCall*);
 bool xl6IrLocalRegexPresenceCall(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);
+bool xl6IrLocalRegexOffsetsCall(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);
 bool xl6IrLocalRegexPresenceWorkerCall(const XL6_IrModule*, const XL6_IrLocalStreamCall*);
 XL6_IrNodeId xl6IrLocalStreamInitializer(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrNodeId xl6IrLocalReadSpanInitializer(const XL6_IrModule*, XL6_IrNodeId);

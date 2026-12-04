@@ -44,16 +44,17 @@ typedef struct XL6_RegexOffsets {
     xregexspan spans[];
 } XL6_RegexOffsets;
 
-static inline void* xl6RegexOffsetsCreate(void* regex, xstrview text,
-    int64_t mode, int64_t start, int64_t size)
+static inline bool xl6RegexOffsetsBuild(void* regex, xstrview text,
+    int64_t mode, int64_t start, int64_t size, bool nullable, void** output)
 {
-    if (XL6_REGEX_MATCH_MODE_INVALID(mode, start)) { xrtSetErrorKind(XERR_RANGE); return NULL; }
-    if (!xl6RegexInput(regex, &text, start, size)) return NULL;
+    *output = NULL;
+    if (XL6_REGEX_MATCH_MODE_INVALID(mode, start)) { xrtSetErrorKind(XERR_RANGE); return false; }
+    if (!xl6RegexInput(regex, &text, start, size)) return false;
     xregexmatcher* matcher = xrtRegexMatcherCreate(regex);
-    if (!matcher) return NULL;
+    if (!matcher) return false;
     xregexresult result = XL6_REGEX_MATCH_SEARCH(matcher, text, mode, start);
     XL6_RegexOffsets* offsets = NULL;
-    if (result != XREGEX_ERROR) {
+    if (result == XREGEX_MATCH || (result != XREGEX_ERROR && !nullable)) {
         size_t count = xrtRegexCaptureCount(regex);
         if (count > (SIZE_MAX - sizeof(*offsets)) / sizeof(offsets->spans[0])) {
             xrtSetErrorKind(XERR_RANGE);
@@ -76,7 +77,26 @@ static inline void* xl6RegexOffsetsCreate(void* regex, xstrview text,
         }
     }
     xrtRegexMatcherFree(matcher);
-    return offsets;
+    if (xrtGetError()) {
+        xrtFree(offsets);
+        return false;
+    }
+    *output = offsets;
+    return offsets || (nullable && result == XREGEX_NONE);
+}
+
+static inline void* xl6RegexOffsetsCreate(void* regex, xstrview text,
+    int64_t mode, int64_t start, int64_t size)
+{
+    void* output;
+    return xl6RegexOffsetsBuild(regex, text, mode, start, size, false, &output) ? output : NULL;
+}
+
+/* A successful search with no match has no snapshot to allocate or release. */
+static inline bool xl6RegexOffsetsSearch(void* regex, xstrview text,
+    int64_t mode, int64_t start, int64_t size, void** output)
+{
+    return xl6RegexOffsetsBuild(regex, text, mode, start, size, true, output);
 }
 
 static inline int64_t xl6RegexOffsetsRead(const void* handle, int64_t index, bool end)

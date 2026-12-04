@@ -1,0 +1,48 @@
+int evaluations = 0
+
+func subject() as string
+    evaluations = evaluations + 1
+    return "x你aa!"
+end
+
+func inspect(int group)
+    auto expression = Regex("(a+)(z)?")
+    auto saved = expression.find(subject(), start = 4)
+    assert evaluations == 1
+    assert null != saved and saved.startByte(group) == 4
+    if saved != null then
+        assert saved.endByte(group) == 6
+        assert saved.startByte(2) == -1
+        assert saved.endByte(2) == -1
+    end
+
+    RegexMatch? absent = expression.at("xaa")
+    if absent != null then
+        assert absent.startByte() < 0
+        assert false
+    end
+    assert absent == null
+
+    auto empty = Regex("a*").full("")
+    assert empty != null and empty.startByte() == 0 and empty.endByte() == 0
+    auto anchored = expression.at("xaa", start = 1)
+    assert anchored != null and anchored.startByte() == 1
+
+    int rejected = 0
+    try
+        if saved != null then
+            assert saved.endByte(-1) == 0
+        end
+    catch RangeError
+        rejected = rejected + 1
+    end
+    try
+        auto invalid = expression.find("你a", start = 1)
+        assert invalid != null and invalid.startByte() == 0
+    catch RangeError
+        rejected = rejected + 1
+    end
+    assert rejected == 2
+end
+
+inspect(1)
