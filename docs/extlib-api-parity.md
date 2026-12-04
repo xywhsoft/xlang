@@ -65,6 +65,24 @@ Unix 套接字测试。两平台各通过 4 个静态检查、JIT 和独立 AOT 
 新版桥接库运行。
 [2.2.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-large-objects-20261205.json)
 
+### PostgreSQL 2.3.0 候选包
+
+| libpq 接口组 | xlang 调用 |
+| --- | --- |
+| `PQsetNoticeReceiver`、`PQsetNoticeProcessor` | `Connection.setNoticeReceiver()`、`setNoticeProcessor()`、回调期 `NoticeView` 和详细诊断 |
+| libpq 事件注册、实例数据及结果生命周期 | `registerEvents()`、`registerNativeEvent()`、`EventView`、`makeEmptyResult()`、`fireResultCreateEvents()`、`QueryResult.copy()` |
+| TLS、GSS 和协议版本 | `sslInUse()`、`sslAttributeNames()`、`sslAttribute()`、借用的 TLS 和 GSS 句柄及 `fullProtocolVersion()` |
+| 错误格式和结果内存 | `setErrorVerbosity()`、`setErrorContextVisibility()`、`verboseErrorMessage()`、`memorySize()` |
+
+两平台各通过 8 个静态检查、JIT 和独立 AOT 用例。Windows 使用校验主机名和服务端证书的
+真实 TLS，Linux 在 WSL2 中使用专用 Unix 套接字。GSS 验证了未启用时的返回值。两个原生
+测试验证了登记失败后的引用回收、多个原生过程共存，以及连接关闭后复制结果仍可使用原通知
+闭包。两平台均保留 34 个原桥接导出并新增 30 个，2.2.0 的独立 AOT 程序使用新版库通过回归。
+
+锁定的两套 SDK 在四个公开头中各声明 193 个函数，2.3.0 的 xlang 实现调用其中 150 个。
+其余 43 个包括结果构造及修改、服务探测、认证和口令、跟踪及旧版 C 接口。字段、常量和
+回调的完整验收仍需逐项复核。详细证据和剩余函数清单见 [2.3.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-observers-20261205.json)。
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |
