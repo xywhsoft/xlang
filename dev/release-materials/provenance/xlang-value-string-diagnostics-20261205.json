@@ -1,0 +1,481 @@
+{
+  "purpose": "Remove the outer diagnostic save and restore from boxed string addition, using the existing operation scope. A superseded incoming error is freed after scope removal and is not republished to the handler.",
+  "revision": "2ba21a3ca4937533e6d2d6531d7a4a8b070caafe",
+  "reference": "59ea4e72d",
+  "originalConcatQualification": "dev/release-materials/provenance/xlang-value-string-concat-20261205.json",
+  "linkage": "Same XRT, inputs, lowering and resident code outside the xlang string value component. Native paired calls link the two functions together. The JIT variant relinks the checked-unload source-probe driver with only the concat object changed. EXE and DLL builds use the same driver with either private TCC string object.",
+  "codeControl": "Before TCC object imports xrtTakeError and xrtSetErrorTake directly; after imports neither. Both still use the same error scope and check the produced and cleanup diagnostics. No new translations or lifetime calls.",
+  "imports": [
+    {
+      "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/before-imports.log",
+      "sha256": "c1a1bd12fe6d745ec9894cdce586ef30f1766cb6e038d1c8f0939ef45b9ea140"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/after-imports.log",
+      "sha256": "46c4a09e74d3f35d42067c7f32f1793ff67835219115d4d5fa6e3dc0cb6c98bd"
+    }
+  ],
+  "artifactBuilds": [
+    {
+      "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/aot-before-build.log",
+      "sha256": "b160c9058a2720ae8c66146078964c943ef21393fa3f649e15db3d24455d06cc"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/aot-after-build.log",
+      "sha256": "462eab848cd9ab2c98a3ed9ecbb189ba57754f85af6147eae0ddd23c95f474eb"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/dll-before-build.log",
+      "sha256": "ee56ffb096ad3f17de5a2c32aab306da88860750e920fa08b3586f382c05dfec"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/dll-after-build.log",
+      "sha256": "5d19535451fe979bbd44d054048e6df35f2f405a624c917eb932d090f5234a92"
+    }
+  ],
+  "workload": "Allocate two input values, concatenate 0, 8, 256 or 8192 bytes per input. Same embedded NUL and trailing terminator cases as the prior workload. Measure concat plus release. The language loop includes the var call/return dispatch and generated temporary ownership. The C control operates on the same known-valid values.",
+  "gccSameProcess": {
+    "medianNs": {
+      "0": {
+        "scopeBefore": 240.675,
+        "scopeAfter": 212.704,
+        "cControl": 112.65
+      },
+      "8": {
+        "scopeBefore": 244.971,
+        "scopeAfter": 215.667,
+        "cControl": 114.65
+      },
+      "256": {
+        "scopeBefore": 263.491,
+        "scopeAfter": 233.329,
+        "cControl": 135.834
+      },
+      "8192": {
+        "scopeBefore": 1096.025,
+        "scopeAfter": 1088.55,
+        "cControl": 1049.725
+      }
+    },
+    "allocations": {
+      "0": {
+        "scopeBefore": 1,
+        "scopeAfter": 1,
+        "cControl": 1
+      },
+      "8": {
+        "scopeBefore": 1,
+        "scopeAfter": 1,
+        "cControl": 1
+      },
+      "256": {
+        "scopeBefore": 1,
+        "scopeAfter": 1,
+        "cControl": 1
+      },
+      "8192": {
+        "scopeBefore": 1,
+        "scopeAfter": 1,
+        "cControl": 1
+      }
+    },
+    "method": "Rotated before/after/C lanes in one process. Memory debug disabled for timing and explicitly enabled for allocation accounting.",
+    "logs": [
+      {
+        "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/native-performance-first.log",
+        "sha256": "9f0a43cf0b1bbf4722f75169212db1bcd7351ef2dbd478bc08aecea7e77589cb"
+      },
+      {
+        "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/native-performance.log",
+        "sha256": "25baf29ed9cfd06eb5311be26346ea7bf699db90bc571cb5bee0f46062e371f1"
+      },
+      {
+        "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/native-allocations.log",
+        "sha256": "fe4f8179237868dc95147a4bdceef62346ce9faf520bc22d741bc4c04f8dd25c"
+      }
+    ]
+  },
+  "aotAndJit": {
+    "jit": {
+      "first": {
+        "medianNs": {
+          "0": {
+            "cBefore": 392.625,
+            "cAfter": 451.375,
+            "xlangBefore": 2208.2,
+            "xlangAfter": 2461.625
+          },
+          "8": {
+            "cBefore": 399.05,
+            "cAfter": 419.15,
+            "xlangBefore": 2179.375,
+            "xlangAfter": 2343.2
+          },
+          "256": {
+            "cBefore": 844.15,
+            "cAfter": 914.025,
+            "xlangBefore": 2551.85,
+            "xlangAfter": 2870.175
+          },
+          "8192": {
+            "cBefore": 1210.0,
+            "cAfter": 1305.333,
+            "xlangBefore": 2828.0,
+            "xlangAfter": 2939.833
+          }
+        },
+        "logs": [
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/jit-before-0.log",
+            "sha256": "e2a2e952ddd2673782add029bdf8fca702785f7a3a885d560b81e5211fc418b3"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/jit-after-1.log",
+            "sha256": "fb49b47f52df2ca0ce5f677317cac90a94cb00e5164174beb0eecfaf51e63e6e"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/jit-after-2.log",
+            "sha256": "e988202b1c1a08a9292e3800469a49cebc46fc18cae48bd2cfc8032152b7e724"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/jit-before-3.log",
+            "sha256": "f2ad1c40ffaa871e5643769d1aa261c34b7a41dd1a0d4b551af846a473974da4"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/jit-after-4.log",
+            "sha256": "eb92e4cfc2705714a03ca27cb17ca5158f252643d11e59fffc8fc9206c184793"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/jit-before-5.log",
+            "sha256": "7b07af287ff6465837bde9787093fa1d91967904df147db5ffbea31aedaa5dee"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/jit-before-6.log",
+            "sha256": "6c14429dea767aff837336d821053d89c728b725ecdec0aec90d4a0cc585d51c"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/jit-after-7.log",
+            "sha256": "091cdff03a40e3ec647ee6e1650c9b97d806ae0f5871f2db0aad4ff3071806a9"
+          }
+        ]
+      },
+      "serialRepeat": {
+        "medianNs": {
+          "0": {
+            "cBefore": 424.325,
+            "cAfter": 386.75,
+            "xlangBefore": 2294.275,
+            "xlangAfter": 1985.825
+          },
+          "8": {
+            "cBefore": 408.55,
+            "cAfter": 394.85,
+            "xlangBefore": 2282.0,
+            "xlangAfter": 2065.5
+          },
+          "256": {
+            "cBefore": 764.15,
+            "cAfter": 860.55,
+            "xlangBefore": 2345.725,
+            "xlangAfter": 2654.025
+          },
+          "8192": {
+            "cBefore": 1240.167,
+            "cAfter": 1273.5,
+            "xlangBefore": 2817.5,
+            "xlangAfter": 2974.167
+          }
+        },
+        "logs": [
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/repeat-jit-after-0.log",
+            "sha256": "090027495cfb479c0871e16fdea4aa576fa0ad1ca48120a1ca27534292f15af1"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/repeat-jit-before-1.log",
+            "sha256": "6e1c756b05d9bd97df83517c766f07acf1b67954e88899d688bed99867020f56"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/repeat-jit-before-2.log",
+            "sha256": "ab920b5bef941e496dae3e66334fb1f6c28ebe819adcb52036f504187fe913ae"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/repeat-jit-after-3.log",
+            "sha256": "52d4814366d8b64f72027487bc0965ea07222e2c02adcf9416953ba70757d72e"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/repeat-jit-before-4.log",
+            "sha256": "3f5c07e69b0adfff1b8e3a3a493bc98c992deee66dcb8f258b1055b8f3551474"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/repeat-jit-after-5.log",
+            "sha256": "79ffb79dc0ca68004a81375a4f1b8bacc5cdbe11185cc54bef4facc71097bf21"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/repeat-jit-after-6.log",
+            "sha256": "d15015b28b8afb0ae378fd025c35a2c28848d6288e74f22ed05b258c977c2c18"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/repeat-jit-before-7.log",
+            "sha256": "95a8549fe8d8705c55b229b362b593da512dba8ec2b2d64da424f8a167c69c0f"
+          }
+        ]
+      }
+    },
+    "aot": {
+      "first": {
+        "medianNs": {
+          "0": {
+            "cBefore": 553.625,
+            "cAfter": 555.875,
+            "xlangBefore": 2767.7,
+            "xlangAfter": 2833.75
+          },
+          "8": {
+            "cBefore": 556.475,
+            "cAfter": 706.625,
+            "xlangBefore": 2848.35,
+            "xlangAfter": 3749.375
+          },
+          "256": {
+            "cBefore": 1167.7,
+            "cAfter": 1400.3,
+            "xlangBefore": 3403.65,
+            "xlangAfter": 4426.525
+          },
+          "8192": {
+            "cBefore": 1269.833,
+            "cAfter": 1329.5,
+            "xlangBefore": 3444.667,
+            "xlangAfter": 3469.5
+          }
+        },
+        "logs": [
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/aot-before-0.log",
+            "sha256": "1b51b17b1ef938de50a998108cdb6a6fa59c0bcc65afa3468c7be941fbdc2ebe"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/aot-after-1.log",
+            "sha256": "6aad74c8da633a541e3f1d8dd7c1d2fdbb08c0ac55c633e27da3e8b747f269f8"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/aot-after-2.log",
+            "sha256": "cb51656ae91f752e13d0ff507d059958631f24181e9428f0876a5220db0a1da5"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/aot-before-3.log",
+            "sha256": "49bf2ee059e579eb95399e30731af5d5683808be0b6693fa87c72718443e1ee4"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/aot-after-4.log",
+            "sha256": "d6fd242d62e46bd8dc43cffa046f29250ad5e2b811700da856cdc58770de5af2"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/aot-before-5.log",
+            "sha256": "7493283b329307c4a1596490a9156ca4afebc891a97d195236f5c2b3d09cbffa"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/aot-before-6.log",
+            "sha256": "f216073ddab4c26847738b61c56cc6025660b91b8277c5b705582a2e7fdf64a2"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/aot-after-7.log",
+            "sha256": "0ec67bcd9454d2b99a8c2efc308289afaf084f1abc7f6a3e0a8513599d8d38aa"
+          }
+        ]
+      },
+      "serialRepeat": {
+        "medianNs": {
+          "0": {
+            "cBefore": 541.375,
+            "cAfter": 547.05,
+            "xlangBefore": 2722.075,
+            "xlangAfter": 2656.375
+          },
+          "8": {
+            "cBefore": 555.725,
+            "cAfter": 559.65,
+            "xlangBefore": 2765.4,
+            "xlangAfter": 2675.625
+          },
+          "256": {
+            "cBefore": 1142.65,
+            "cAfter": 1154.9,
+            "xlangBefore": 3321.525,
+            "xlangAfter": 3264.225
+          },
+          "8192": {
+            "cBefore": 1283.5,
+            "cAfter": 1258.333,
+            "xlangBefore": 3472.0,
+            "xlangAfter": 3343.0
+          }
+        },
+        "logs": [
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/repeat-aot-after-0.log",
+            "sha256": "32f441ade949e5dfc0d6edd4990fecf6190a059fe2362f162305232a2cc97e5f"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/repeat-aot-before-1.log",
+            "sha256": "1df35e4fbea9b76afd98aaeecfa54863777316eb342fc42a69e9d69494633214"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/repeat-aot-before-2.log",
+            "sha256": "dcad2e45e368beb5b787cd5d7dbb859fcad6867157231c2af7dc861cfb1c392e"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/repeat-aot-after-3.log",
+            "sha256": "7ab9a56e5c25bb5b0d7e155af77f6f1e4500712a0fe4fdd4ee2e81b58612b10a"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/repeat-aot-before-4.log",
+            "sha256": "148c38e5d042747353fe2f150e69427995e88d5b0ea2b76a09805deec7ef3cfc"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/repeat-aot-after-5.log",
+            "sha256": "d36bcc5b038dda4fd3a5b7d0c1d2fc3e5c5470779e39c8393333d0946d868c4f"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/repeat-aot-after-6.log",
+            "sha256": "ef66b7a06733f7cb5fbe0a18b9b0b2504167c99eb6bf78e79ec6449ed3462a4e"
+          },
+          {
+            "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/repeat-aot-before-7.log",
+            "sha256": "2f7079da5bf39974987477a630fec6e88ea53983d9361fb6f850d8fa4809b6e3"
+          }
+        ]
+      }
+    }
+  },
+  "aotJitVariation": "Separate-process first runs also slowed the unchanged C control. Keep both runs and use the coupled DLL and native results as controls. JIT large inputs did not show a consistent speedup.",
+  "dllSameProcess": {
+    "medianNs": {
+      "0": {
+        "cBefore": 549.35,
+        "cAfter": 541.817,
+        "xlangBefore": 2929.733,
+        "xlangAfter": 2720.117
+      },
+      "8": {
+        "cBefore": 549.0,
+        "cAfter": 540.267,
+        "xlangBefore": 2749.0,
+        "xlangAfter": 2724.583
+      },
+      "256": {
+        "cBefore": 1129.117,
+        "cAfter": 1119.783,
+        "xlangBefore": 3310.7,
+        "xlangAfter": 3285.05
+      },
+      "8192": {
+        "cBefore": 1326.727,
+        "cAfter": 1316.364,
+        "xlangBefore": 3488.545,
+        "xlangAfter": 3483.182
+      }
+    },
+    "runs": [
+      {
+        "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/dll-pair-0.log",
+        "sha256": "5a8d238d9db1df9d918841c76619b689024d442d05558cff1815a7185e0125f2"
+      },
+      {
+        "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/dll-pair-1.log",
+        "sha256": "cb72b29f79ab08d3ce4e42be32c7ec9028fae55f63a3f4da0a6799488c2a2746"
+      }
+    ],
+    "method": "Main-thread batches with checked terminal retirement and physical unload. Reversed the order of the DLL variants between rounds."
+  },
+  "dllParallel": {
+    "wallNsPerCompletedOperation": {
+      "1": {
+        "cBefore": 904.328,
+        "cAfter": 919.833,
+        "xlangBefore": 4604.761,
+        "xlangAfter": 4401.683
+      },
+      "2": {
+        "cBefore": 538.211,
+        "cAfter": 514.897,
+        "xlangBefore": 2073.422,
+        "xlangAfter": 1960.175
+      },
+      "4": {
+        "cBefore": 463.474,
+        "cAfter": 472.326,
+        "xlangBefore": 1129.375,
+        "xlangAfter": 1101.792
+      }
+    },
+    "method": "Pin independent Workers to four selected logical CPUs. Use 8-byte input, one local pair per worker. Start gate excludes thread creation and prewarming. End waits for all workers. Before and after share each process, and both DLLs retire after joining.",
+    "log": {
+      "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/parallel.log",
+      "sha256": "8fbee7d517171b17b1583171e6644e001744c6f51eeff897c8909bdd405ab394"
+    }
+  },
+  "functional": {
+    "notes": "Both native versions tested first failure under reentrant allocation and secondary free-hook diagnostics, stable result after operand retirement, exact OOM prefix and heap balance, one inherited handler notification on success, no inherited failure notification, and propagation to an enclosing scope.",
+    "logs": [
+      {
+        "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/native-allocations.log",
+        "sha256": "fe4f8179237868dc95147a4bdceef62346ce9faf520bc22d741bc4c04f8dd25c"
+      },
+      {
+        "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/native-reentry.log",
+        "sha256": "71ed210b6431b63f06445444e80042d68525446d3f891194b719ccc4b5085d12"
+      },
+      {
+        "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/linux-allocations.log",
+        "sha256": "dc8e3c203c213b3b38bcb16932fef72d1cbee5c59af1ff509c63f4c4ca13de0e"
+      },
+      {
+        "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/linux-reentry.log",
+        "sha256": "9ee3a9ba6faf70acabd0246b68e435fc73c236c76d51683da26ff6d8f1dbbc51"
+      },
+      {
+        "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/regression-jit.log",
+        "sha256": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+      },
+      {
+        "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/regression-aot.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "linux": "GCC ASan/UBSan and leak detection for the same native comparator and ownership/diagnostic fixtures.",
+    "generatedLanguagePath": {
+      "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/emitted.c",
+      "sha256": "f015c373531f17ce53164b629a41ea89e0784a6684c8ae180ac1619e760374fb"
+    }
+  },
+  "remaining": "Retaining inputs across allocator callbacks, dynamic kind checks and the existing error scope still run. The heap cost remains one Value allocation and the two incoming spans are copied directly.",
+  "installedReleaseEdited": false,
+  "reproduction": [
+    {
+      "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/qualification.py",
+      "sha256": "366bd2611327ad19eb29da5bb3e002499e12de823ec36c6656e4285a6121f980"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/native.py",
+      "sha256": "8d696f4ac591ac01a02ef853ec7e4693ff25934cd8518107bc763e7aa3557987"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/native.c",
+      "sha256": "5b325aeaa01eb7b223799cfd762b5ee05c71d674dc94229654ade75d80a7a971"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/native_xrt.c",
+      "sha256": "9ece96d4b45570efa3263864c4d4b57b68ad887d399341895da74eb5432580ca"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/linux_sanitize.py",
+      "sha256": "269c0e9317e6a1983ef14b25cecef1bc2775a57f1c87c655b866d52ee53a010d"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/parallel.c",
+      "sha256": "14dd621cdd3678c94c733bab740172c7e53a23ddf0d2237d4cfd2b7e62ce5a69"
+    }
+  ]
+}
