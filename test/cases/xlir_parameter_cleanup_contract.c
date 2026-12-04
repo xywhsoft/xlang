@@ -29,17 +29,56 @@ static void reject(XL6_IrModule* ir, const char* field)
     reject(&ir, #item "." #field "=" #value); *(item) = saved; \
 } while (0)
 
+static void checkCallTargetIndex(void)
+{
+    XL6_IrCallTarget rows[] = {
+        { .symbol = UINT32_MAX }, { .symbol = 65 }, { .symbol = UINT32_MAX }, { .symbol = 7 }
+    };
+    XL6_IrCallTarget otherRow = { .symbol = UINT32_MAX };
+    XL6_IrModule module = { .callTargets = rows, .callTargetCount = 3, .callTargetCapacity = 4 };
+    XL6_IrModule other = { .callTargets = &otherRow, .callTargetCount = 1, .callTargetCapacity = 1 };
+    XL6_IrCallTargetIndex outer, inner;
+    xl6IrOpenCallTargetIndex(&outer, &module);
+    assert(xl6IrCallTargetGet(&module, UINT32_MAX) == &rows[0]);
+    assert(xl6IrCallTargetGet(&module, 65) == &rows[1]);
+    assert(xl6IrCallTargetGet(&module, 7) == NULL);
+    xl6IrOpenCallTargetIndex(&inner, &other);
+    assert(xl6IrCallTargetGet(&other, UINT32_MAX) == &otherRow);
+    assert(xl6IrCallTargetGet(&module, UINT32_MAX) == &rows[0]);
+    xl6IrCloseCallTargetIndex(&inner);
+    module.callTargetCount = 4;
+    assert(xl6IrCallTargetGet(&module, 7) == &rows[3]);
+    xl6IrCloseCallTargetIndex(&outer);
+}
+
+static void checkRebindIndex(const XL6_IrModule* ir)
+{
+    XL6_IrParameterRebindIndex index = {0};
+    for (size_t i = 0; i < ir->callTargetCount; ++i) {
+        const XL6_IrCallTarget* target = &ir->callTargets[i];
+        for (size_t p = 0; target->parameterLifetimes != NULL && p < target->parameterCount; ++p) {
+            XL6_SymbolId symbol = target->parameterLifetimes[p].sourceSymbol;
+            assert(xl6IrIndexedParameterBindingMayRebind(ir, symbol, &index) ==
+                xl6IrParameterBindingMayRebind(ir, symbol));
+        }
+    }
+    assert(index.built && index.complete && index.count > 0);
+    xl6IrFreeParameterRebindIndex(&index);
+}
+
 int main(void)
 {
     XL6_ParseResult parse;
     XL6_IrModule ir;
     size_t i, j, regions = 0, pending = 0, cells = 0, rebound = 0, stable = 0;
+    checkCallTargetIndex();
     xl6ParseResultInit(&parse); xl6IrModuleInit(&ir);
     if (!xl6ParseFile("test/cases/xlir_parameter_cleanup_outcome.xl", &parse) ||
         !xl6StdlibExpandModule(parse.root, &parse.diags) ||
         !xl6SemCheckModule(parse.root, &parse.diags, "parameter_cleanup_contract") ||
         !xl6IrBuildModuleFromAst(&ir, parse.root, &parse.diags) ||
         !xl6IrLowerModule(&ir, &parse.diags) || !xl6IrVerifyModule(&ir, &parse.diags)) goto failed;
+    checkRebindIndex(&ir);
     for (i = 0; i < ir.callTargetCount; ++i) {
         XL6_IrCallTarget* target = &ir.callTargets[i];
         if (target->kind != XL6_IR_CALL_TARGET_INTERNAL || target->parameterLifetimes == NULL) continue;

@@ -1,0 +1,336 @@
+{
+  "date": "2026-12-04",
+  "scope": "Windows x64 compiler throughput for repeated call-target and parameter binding analyses.",
+  "referenceCommit": "6c3ee8de0",
+  "sourceDelta": {
+    "path": "F:/xlang-validation/compile-binding-index-20261204/binding-index.patch",
+    "sha256": "0b1f7c5e2488d2a19cd6a13ef5062462f8d2cb5d73df3002ac9841448c5be520"
+  },
+  "drivers": {
+    "baseline": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/scope_candidates_driver_o2.exe",
+      "sha256": "81392297ac7b07d889015c905d7be76a06fee225d143aa5fd5e7f24378c05861"
+    },
+    "indexed": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/binding_index_driver_o2.exe",
+      "sha256": "8af9f0e133df05050378368d2bc2835ab85a9f19c4c5faea2428051dc5d8c5fe"
+    }
+  },
+  "inputs": {
+    "xgeWorkload": {
+      "path": "D:/GIT/x-lang/test/interop/xge_ownership/workload.xl",
+      "sha256": "a23d51efd0b854c244aebd9255f29d17b5a5b36f796338c6b6064141a0cdb5c4"
+    },
+    "jitScopeWorkload": {
+      "path": "D:/GIT/x-lang/test/interop/xge_ownership/scope_safety.xl",
+      "sha256": "9ae91c3d9e56eab0019b5da7888decccee1e6eb1f1c2d36638f01368f43c1d3e"
+    },
+    "smallControl": {
+      "path": "D:/GIT/x-lang/test/cases/cgen_function_multi_return.xl",
+      "sha256": "b088f63e2621d093a55ce5b0b0a87ea348e50bd37d798374ac75d3fafd1a06ed"
+    },
+    "parameterCleanupWorkload": {
+      "path": "D:/GIT/x-lang/test/cases/xlir_parameter_cleanup_outcome.xl",
+      "sha256": "47e222aeb1941de6ff6dac88cadab267a4e7c25353d54599b495b73507644646"
+    },
+    "runtime": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xl.dll",
+      "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+    },
+    "tinyccBackend": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xlc.dll",
+      "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+    },
+    "xgeStaticArchive": {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libxge3_static.a",
+      "sha256": "c292a957fd6a0f5c88c9026043fdd8bdc0c05250c018d95fe49db21350e2ef2d"
+    }
+  },
+  "method": [
+    "The paired drivers use the same archived compiler cohort and XGE SDK. Only the XLIR and lowering translation units differ. The XLIR unit is built with GCC -O2 and the lowering unit with -O0 in both drivers.",
+    "Four interleaved runs per configuration pin to one logical CPU. The timings record process user CPU seconds and wall seconds. C generation and both AOT modes build the same ownership workload; JIT includes execution of the scope-safety workload."
+  ],
+  "affinityMask": 2,
+  "medianTimings": {
+    "cgen": {
+      "baseline": {
+        "wallSeconds": 8.493,
+        "userSeconds": 3.3203
+      },
+      "indexed": {
+        "wallSeconds": 5.2271,
+        "userSeconds": 2.8203
+      },
+      "userTimeDecreaseFraction": 0.1506
+    },
+    "jit": {
+      "baseline": {
+        "wallSeconds": 15.5873,
+        "userSeconds": 5.4609
+      },
+      "indexed": {
+        "wallSeconds": 8.4084,
+        "userSeconds": 4.6484
+      },
+      "userTimeDecreaseFraction": 0.1488
+    },
+    "aot_dynamic": {
+      "baseline": {
+        "wallSeconds": 12.1357,
+        "userSeconds": 4.5703
+      },
+      "indexed": {
+        "wallSeconds": 7.9128,
+        "userSeconds": 4.0859
+      },
+      "userTimeDecreaseFraction": 0.106
+    },
+    "aot_static": {
+      "baseline": {
+        "wallSeconds": 13.5523,
+        "userSeconds": 5.9062
+      },
+      "indexed": {
+        "wallSeconds": 10.5253,
+        "userSeconds": 6.1094
+      },
+      "userTimeDecreaseFraction": -0.0344
+    },
+    "small_cgen": {
+      "baseline": {
+        "wallSeconds": 0.0832,
+        "userSeconds": 0.0078
+      },
+      "indexed": {
+        "wallSeconds": 0.0616,
+        "userSeconds": 0.0156
+      },
+      "userTimeDecreaseFraction": -1.0
+    }
+  },
+  "scaledXgeCgen": {
+    "workloadFunctions": 80,
+    "medianTimings": {
+      "baseline": {
+        "wallSeconds": 16.8884,
+        "userSeconds": 6.7031
+      },
+      "indexed": {
+        "wallSeconds": 16.3525,
+        "userSeconds": 5.125
+      }
+    },
+    "source": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/xge-multi-function.xl",
+      "sha256": "9e70b491933cc711122623ca01c57c28f2a44a5deb4559e6a9d12ec67df7af9e"
+    },
+    "timings": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/stress-timings.json",
+      "sha256": "cb098bb4ddd26e9b4adc4463f2156142823e1b20a04605322c3ce983c6ffa66e"
+    }
+  },
+  "repeatedSmallControl": {
+    "sampleCount": 24,
+    "medianTimings": {
+      "baseline": {
+        "wallSeconds": 0.0964,
+        "userSeconds": 0.0156,
+        "cycles": 87335762.5
+      },
+      "indexed": {
+        "wallSeconds": 0.102,
+        "userSeconds": 0.0156,
+        "cycles": 86810447.5
+      }
+    },
+    "timings": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/small-repeat.json",
+      "sha256": "c775b8267b6a24619e09a802638306fb56cefbd34ba21c04bb957fe075ec94e0"
+    }
+  },
+  "staticAotRepeat": {
+    "medianTimings": {
+      "baseline": {
+        "wallSeconds": 11.9718,
+        "userSeconds": 5.9922,
+        "cycles": 23012945848.5
+      },
+      "indexed": {
+        "wallSeconds": 13.1272,
+        "userSeconds": 4.9219,
+        "cycles": 19338657887.5
+      }
+    },
+    "timings": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/static-repeat.json",
+      "sha256": "5c928ef708720da2c13c940f0cf118e022c3e3dee5dfe2cfbfb7fd819242967a"
+    },
+    "script": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/static_repeat.py",
+      "sha256": "b2afb2559cc1b7ebf21c400bc21ab110ba749dd525142ed8fb54269563c9c2b1"
+    }
+  },
+  "xgeLoweredShape": {
+    "nodeCount": 15338,
+    "callTargetCount": 1228,
+    "callSiteCount": 65,
+    "parameterLifetimeRows": 2377,
+    "callLookupScratchBytesPerActiveScope": 32768
+  },
+  "algorithm": [
+    "After registration and during verification a scoped hash index resolves call-target symbols against arena positions, preserving first-match lookup and using the linear path for an unavailable index or changed arena.",
+    "The rebind classifier gathers mutable target names and OUT/INOUT argument bindings once per phase. Each parameter query uses the sorted set. Imported lifetime metadata retains its existing precedence, and an incomplete collection uses the conservative single-binding walk."
+  ],
+  "interpretation": [
+    "The baseline diagnostic run attributed 17.2 percent of sampled instruction pointers to linear call-target lookup and 14.8 percent to the repeated binding scanner. Neither led the corresponding indexed diagnostic sample. These are -O0 attribution samples, separate from the throughput experiment.",
+    "The larger C generation fixture improves consistently in user CPU time. The small-source repeated cycle control stays close. Static AOT varies across timing batches, so it is reported separately with the additional pinned repeat."
+  ],
+  "artifacts": {
+    "loweredXgeIr": {
+      "baseline": {
+        "path": "F:/xlang-validation/compile-throughput-20261204/xge-lowered-candidate.json",
+        "sha256": "d6f5a349f20dc2a365fb05d4de96858178c99bb9bfb6dba19b6f131eb648c898"
+      },
+      "indexed": {
+        "path": "F:/xlang-validation/compile-binding-index-20261204/xge-lowered-candidate.json",
+        "sha256": "d6f5a349f20dc2a365fb05d4de96858178c99bb9bfb6dba19b6f131eb648c898"
+      }
+    },
+    "directXgeC": {
+      "baseline": {
+        "path": "F:/xlang-validation/compile-throughput-20261204/xge-candidate.c",
+        "sha256": "358e6f5ab7ae0f9cdd02b4169e066d234400a8a5353376675adacc4812df83dd"
+      },
+      "indexed": {
+        "path": "F:/xlang-validation/compile-binding-index-20261204/xge-candidate.c",
+        "sha256": "358e6f5ab7ae0f9cdd02b4169e066d234400a8a5353376675adacc4812df83dd"
+      }
+    },
+    "parameterCleanupIr": {
+      "baseline": {
+        "path": "F:/xlang-validation/compile-binding-index-20261204/parameter-baseline.json",
+        "sha256": "7010b6a9c6bc3c934eed8a7edd7f36a752c4c94a491a517571b122140987e72a"
+      },
+      "indexed": {
+        "path": "F:/xlang-validation/compile-binding-index-20261204/parameter-candidate.json",
+        "sha256": "7010b6a9c6bc3c934eed8a7edd7f36a752c4c94a491a517571b122140987e72a"
+      }
+    },
+    "parameterCleanupC": {
+      "baseline": {
+        "path": "F:/xlang-validation/compile-binding-index-20261204/parameter-baseline.c",
+        "sha256": "1f0da5e8b5f9d03bc3472ab8a94ebeecd12ca28629b02c803b2fcbdedc83955a"
+      },
+      "indexed": {
+        "path": "F:/xlang-validation/compile-binding-index-20261204/parameter-candidate.c",
+        "sha256": "1f0da5e8b5f9d03bc3472ab8a94ebeecd12ca28629b02c803b2fcbdedc83955a"
+      }
+    },
+    "aot_dynamic": {
+      "module.c": {
+        "baseline": {
+          "path": "F:/xlang-validation/compile-binding-index-20261204/timed-aot_dynamic-baseline-0.temps/module.c",
+          "sha256": "9fdc4afc094836cd741cbd8a3b47a88f5fdd51df59b77985063ef2bb7fb2ec1d"
+        },
+        "indexed": {
+          "path": "F:/xlang-validation/compile-binding-index-20261204/timed-aot_dynamic-indexed-1.temps/module.c",
+          "sha256": "9fdc4afc094836cd741cbd8a3b47a88f5fdd51df59b77985063ef2bb7fb2ec1d"
+        }
+      },
+      "module.h": {
+        "baseline": {
+          "path": "F:/xlang-validation/compile-binding-index-20261204/timed-aot_dynamic-baseline-0.temps/module.h",
+          "sha256": "89dee654e1d57c21fbb502004f3496dad9227e344c5490bd35e832b71a39a17e"
+        },
+        "indexed": {
+          "path": "F:/xlang-validation/compile-binding-index-20261204/timed-aot_dynamic-indexed-1.temps/module.h",
+          "sha256": "89dee654e1d57c21fbb502004f3496dad9227e344c5490bd35e832b71a39a17e"
+        }
+      }
+    },
+    "aot_static": {
+      "module.c": {
+        "baseline": {
+          "path": "F:/xlang-validation/compile-binding-index-20261204/timed-aot_static-baseline-0.temps/module.c",
+          "sha256": "b2c52dc22d39787de80b8360720f1eb7e7e1bddd28d4d63e4ef10cd2d17c69cc"
+        },
+        "indexed": {
+          "path": "F:/xlang-validation/compile-binding-index-20261204/timed-aot_static-indexed-1.temps/module.c",
+          "sha256": "b2c52dc22d39787de80b8360720f1eb7e7e1bddd28d4d63e4ef10cd2d17c69cc"
+        }
+      },
+      "module.h": {
+        "baseline": {
+          "path": "F:/xlang-validation/compile-binding-index-20261204/timed-aot_static-baseline-0.temps/module.h",
+          "sha256": "89dee654e1d57c21fbb502004f3496dad9227e344c5490bd35e832b71a39a17e"
+        },
+        "indexed": {
+          "path": "F:/xlang-validation/compile-binding-index-20261204/timed-aot_static-indexed-1.temps/module.h",
+          "sha256": "89dee654e1d57c21fbb502004f3496dad9227e344c5490bd35e832b71a39a17e"
+        }
+      }
+    }
+  },
+  "correctness": [
+    "Cleanup ancestry, exit routes, scope exit plans, and scope cleanup verifier contracts passed.",
+    "The parameter contract compared indexed and linear binding results, exercised nested and sparse lookup scopes, and rejected 484 mutations before C or header emission.",
+    "The runtime verified 6600 parameter-cleanup cases, including 1100 real diagnostic allocation failures, with balanced allocations.",
+    "The compiled-package contract passed and rejected 72 host-binding mutations.",
+    "Baseline and indexed XGE dynamic/static artifacts generated identical module C and headers and produced identical SVG scan checksums and allocation counts."
+  ],
+  "evidence": {
+    "directory": "F:/xlang-validation/compile-binding-index-20261204",
+    "build": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/build.py",
+      "sha256": "9feb55051ec56a720c01a47b4245e1c8f66f95eaab549497d620f518b035ff08"
+    },
+    "benchmark": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/benchmark.py",
+      "sha256": "a0a94b9bd65370e16631daf59336cb62495f6b7d6d8fe4b4a8cfdac9bf6957d7"
+    },
+    "timings": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/timings.json",
+      "sha256": "024de957ebf55fbb543e30783c0e9a15e285d69d8915c4d6b3a2e52241db56bd"
+    },
+    "correctnessProbe": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/check.py",
+      "sha256": "6655cff775ebfe60ff6c8c86c2e18eaee97ea77382c67fa1aa66343317187946"
+    },
+    "correctnessTail": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/check_tail.py",
+      "sha256": "a2a1a9bb1b46c36e8c5a1984020fdf6d83a42b23eec08c0d459185f5db53de9c"
+    },
+    "runtimeParameterLog": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/parameter-runtime.log",
+      "sha256": "6f5013654f680e5b0ba28dca81ce186f547d4ed5e938e0e988e5cb48c33e4c8e"
+    },
+    "compiledPackageLog": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/compiled_package_ir_contract.log",
+      "sha256": "52b6b7e5e621e1a8de2fb48bc4e38ce97a1716d1e61d042681d402b3e6935d87"
+    },
+    "baselineXgeSamples": {
+      "path": "F:/xlang-validation/compile-throughput-20261204/xge-indexed-dynamic-sample.txt",
+      "sha256": "415f5d41b768abf684649cc8d2f867dffa8192a967df604d6566bbb2c83277a2"
+    },
+    "summarizer": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/report.py",
+      "sha256": "5e8073d0ba9f14c403a0426ffac65b342f24f0061cfe1390180be9edf3e4cea4"
+    },
+    "indexedXgeSamples": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/xge-binding-dynamic-sample.txt",
+      "sha256": "3a26345cff553114488707e1aca5b66fd89b6688e13f785fed34322aedbdfa56"
+    },
+    "sampleReader": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/read_samples.py",
+      "sha256": "82b85f516b29b1277a2a3778b9e6a037c29a9b24c59aa91bff2191d1f5750717"
+    },
+    "stressScript": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/stress.py",
+      "sha256": "b22a81367faa7e970f76d1d558188a4cdc51fb0a29335a351de4707b71824702"
+    },
+    "smallRepeatScript": {
+      "path": "F:/xlang-validation/compile-binding-index-20261204/small_repeat.py",
+      "sha256": "db9a98c5cd53341f774b8f8849837354094446e985624fbb092d117e359d177e"
+    }
+  }
+}

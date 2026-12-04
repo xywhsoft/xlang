@@ -15101,16 +15101,18 @@ static int xl6IrLowerPrecomputeCallTargetErrorAbis(XL6_IrLowerContext* ctx)
      * A retained, unrebound synchronous borrow cannot be the final owner:
      * its caller still owns that same referent. Rebound and frame-owned
      * parameters do not have this non-final-release guarantee. */
+    XL6_IrParameterRebindIndex rebindIndex = {0};
     for (i = 0; i < module->callTargetCount; ++i) {
         XL6_IrCallTarget* target = &module->callTargets[i];
         size_t p;
         for (p = 0; target->parameterLifetimes != NULL && p < target->parameterCount; ++p) {
             XL6_IrParameterLifetime* lifetime = &target->parameterLifetimes[p];
-            lifetime->rebindable = xl6IrParameterBindingMayRebind(module, lifetime->sourceSymbol);
+            lifetime->rebindable = xl6IrIndexedParameterBindingMayRebind(module, lifetime->sourceSymbol, &rebindIndex);
             lifetime->borrowReadOnly = xl6IrCallTargetParameterCanBorrowReadOnly(module, target, p);
             lifetime->cleanupEffect = xl6IrParameterCleanupEffect(module, target, p, lifetime->rebindable);
         }
     }
+    xl6IrFreeParameterRebindIndex(&rebindIndex);
     for ( i = 0; i < module->callTargetCount; ++i ) {
         XL6_IrCallTarget* target = &module->callTargets[i];
         const XL6_IrNode* declaration = xl6IrNodeGet(module, target->declaration);
@@ -24528,12 +24530,7 @@ xl6IrLowerRawCallbackValueProvenance(
 static XL6_IrCallTarget* xl6IrLowerMutableCallTarget(
     XL6_IrModule* module, XL6_SymbolId symbol)
 {
-    size_t i;
-    if ( module == NULL || symbol == 0 ) return NULL;
-    for ( i = 0; i < module->callTargetCount; ++i )
-        if ( module->callTargets[i].symbol == symbol )
-            return &module->callTargets[i];
-    return NULL;
+    return (XL6_IrCallTarget*)xl6IrCallTargetGet(module, symbol);
 }
 
 static XL6_IrBlockId xl6IrLowerInstructionBlock(
@@ -34633,7 +34630,19 @@ static int xl6IrLowerCanonicalizeDeadTrivialStorages(XL6_IrModule* module)
     return 1;
 }
 
+static int xl6IrLowerModuleIndexed(XL6_IrModule* module, XL6_DiagList* diags,
+    XL6_IrCallTargetIndex* targets);
+
 int xl6IrLowerModule(XL6_IrModule* module, XL6_DiagList* diags)
+{
+    XL6_IrCallTargetIndex targets = {0};
+    int result = xl6IrLowerModuleIndexed(module, diags, &targets);
+    xl6IrCloseCallTargetIndex(&targets);
+    return result;
+}
+
+static int xl6IrLowerModuleIndexed(XL6_IrModule* module, XL6_DiagList* diags,
+    XL6_IrCallTargetIndex* targets)
 {
     XL6_IrLowerContext ctx;
     size_t i;
@@ -34716,6 +34725,9 @@ int xl6IrLowerModule(XL6_IrModule* module, XL6_DiagList* diags)
                 "XLIR lowering call-target registration failed without diagnostic provenance");
         return 0;
     }
+    /* Later lowering fills in ABI and lifetime fields on these rows.
+     * Symbols and their arena have been fully registered. */
+    xl6IrOpenCallTargetIndex(targets, module);
     if (!xl6IrRefreshConstructionAbis(module) || !xl6IrRefreshExitPlans(module)) {
         if (diags == NULL || diags->count == 0)
             xl6IrLowerDiag(&ctx, module->root,

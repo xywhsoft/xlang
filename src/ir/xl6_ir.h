@@ -8131,6 +8131,15 @@ int xl6IrCallTargetParameterBindingOwnsStorage(const XL6_IrModule* module,
 int xl6IrCallTargetParameterCanBorrowReadOnly(const XL6_IrModule* module,
     const XL6_IrCallTarget* target, size_t parameter);
 int xl6IrParameterBindingMayRebind(const XL6_IrModule* module, XL6_SymbolId symbol);
+/* Use one zero-initialized index for a phase with fixed nodes and call
+ * signatures. The first query reconstructs the facts from that phase's IR. */
+typedef struct XL6_IrParameterRebindIndex {
+    XL6_SymbolId* symbols;
+    size_t count, capacity;
+    bool built, complete;
+} XL6_IrParameterRebindIndex;
+int xl6IrIndexedParameterBindingMayRebind(const XL6_IrModule*, XL6_SymbolId, XL6_IrParameterRebindIndex*);
+void xl6IrFreeParameterRebindIndex(XL6_IrParameterRebindIndex*);
 XL6_IrReleaseEffect xl6IrParameterCleanupEffect(const XL6_IrModule* module,
     const XL6_IrCallTarget* target, size_t parameter, int rebindable);
 XL6_IrReleaseEffect xl6IrTypeReleaseEffect(
@@ -8191,6 +8200,17 @@ XL6_IrTypeId xl6IrCFunctionPointerForSignature(const struct XL6_IrModule*, XL6_I
 int xl6IrForeignConstAggregateParameter(const struct XL6_IrModule*, const XL6_IrCallTarget*, size_t);
 int xl6IrForeignConstAggregateTypeSupported(const struct XL6_IrModule*,XL6_IrTypeId);
 const XL6_IrCallTarget* xl6IrCallTargetGet(const XL6_IrModule* module, XL6_SymbolId symbol);
+/* A scoped lookup accelerator for a fixed call-target symbol arena. Rows
+ * may receive new ABI facts while the arena and its symbol identities stay fixed. */
+typedef struct XL6_IrCallTargetIndex {
+    const XL6_IrModule* module;
+    const XL6_IrCallTarget* targets;
+    struct XL6_IrCallTargetIndex* previous;
+    size_t targetCount, capacity;
+    size_t* positions;
+} XL6_IrCallTargetIndex;
+void xl6IrOpenCallTargetIndex(XL6_IrCallTargetIndex*, const XL6_IrModule*);
+void xl6IrCloseCallTargetIndex(XL6_IrCallTargetIndex*);
 /* Closed value-placement plan for a single exact C call. No AST inspection,
  * allocation, managed inputs, adaptation, cleanup, or exceptional control flow. */
 const XL6_IrInstruction* xl6IrDirectCForwardingCall(const XL6_IrModule*, const XL6_IrFunction*);

@@ -23441,10 +23441,68 @@ const XL6_IrStorage* xl6IrStorageGet(const XL6_IrModule* module, XL6_SymbolId sy
     return NULL;
 }
 
+#if defined(_MSC_VER)
+static __declspec(thread) XL6_IrCallTargetIndex* xl6IrActiveCallTargetIndex;
+#else
+static _Thread_local XL6_IrCallTargetIndex* xl6IrActiveCallTargetIndex;
+#endif
+
+static size_t xl6IrCallTargetIndexSlot(const XL6_IrCallTargetIndex* index, XL6_SymbolId symbol)
+{
+    size_t mask = index->capacity - 1;
+    size_t slot = ((uint32)symbol * 2654435761u) & mask;
+    while (index->positions[slot] &&
+           index->targets[index->positions[slot] - 1].symbol != symbol)
+        slot = (slot + 1) & mask;
+    return slot;
+}
+
+void xl6IrOpenCallTargetIndex(XL6_IrCallTargetIndex* index, const XL6_IrModule* module)
+{
+    memset(index, 0, sizeof(*index));
+    index->previous = xl6IrActiveCallTargetIndex;
+    xl6IrActiveCallTargetIndex = index;
+    index->module = module;
+    if (!module || !module->callTargets || !module->callTargetCount ||
+        module->callTargetCount > module->callTargetCapacity) return;
+    size_t capacity = 2;
+    while (module->callTargetCount > capacity / 2) {
+        if (capacity > SIZE_MAX / 2) return;
+        capacity *= 2;
+    }
+    if (capacity > SIZE_MAX / sizeof(*index->positions)) return;
+    index->positions = calloc(capacity, sizeof(*index->positions));
+    if (!index->positions) return;
+    index->targets = module->callTargets;
+    index->targetCount = module->callTargetCount;
+    index->capacity = capacity;
+    for (size_t i = 0; i < index->targetCount; ++i) {
+        XL6_SymbolId symbol = index->targets[i].symbol;
+        if (symbol == 0) continue;
+        size_t slot = xl6IrCallTargetIndexSlot(index, symbol);
+        /* Keep the first row just as the linear lookup does. Validation
+         * inspects every row independently of the lookup table. */
+        if (!index->positions[slot]) index->positions[slot] = i + 1;
+    }
+}
+
+void xl6IrCloseCallTargetIndex(XL6_IrCallTargetIndex* index)
+{
+    if (xl6IrActiveCallTargetIndex != index) return;
+    xl6IrActiveCallTargetIndex = index->previous;
+    free(index->positions);
+}
+
 const XL6_IrCallTarget* xl6IrCallTargetGet(const XL6_IrModule* module, XL6_SymbolId symbol)
 {
     size_t i;
     if ( module == NULL || symbol == 0 ) return NULL;
+    const XL6_IrCallTargetIndex* index = xl6IrActiveCallTargetIndex;
+    if (index && index->module == module && index->positions &&
+        index->targetCount == module->callTargetCount && index->targets == module->callTargets) {
+        size_t position = index->positions[xl6IrCallTargetIndexSlot(index, symbol)];
+        return position ? &module->callTargets[position - 1] : NULL;
+    }
     for ( i = 0; i < module->callTargetCount; ++i ) {
         if ( module->callTargets[i].symbol == symbol ) return &module->callTargets[i];
     }
@@ -37768,54 +37826,62 @@ int xl6IrFunctionParameterBindingOwnsStorage(const XL6_IrModule* module,
         target->parameterAbis[parameter] == XL6_IR_PARAMETER_ABI_OWNED;
 }
 
-static int xl6IrTargetContainsBinding(const XL6_IrModule* module,
-    XL6_IrNodeId id, XL6_SymbolId symbol, int expression, size_t depth)
+typedef int (*XL6_IrVisitReboundSymbol)(XL6_SymbolId symbol, void* context);
+
+/* Returns nonzero if the visitor stops or a malformed subtree prevents a
+ * complete walk. Both a single query and bulk collection use these rules. */
+static int xl6IrVisitReboundTarget(const XL6_IrModule* module,
+    XL6_IrNodeId id, int expression, size_t depth, XL6_IrVisitReboundSymbol visit, void* context)
 {
     const XL6_IrNode* node = xl6IrNodeGet(module, id);
     size_t i;
     if (node == NULL || depth > module->nodeCount) return 1;
-    if (node->kind == XL6_IR_NODE_NAME && (node->targetSymbol == symbol || node->symbol == symbol)) return 1;
+    if (node->kind == XL6_IR_NODE_NAME &&
+        ((node->targetSymbol && visit(node->targetSymbol, context)) ||
+         (node->symbol && node->symbol != node->targetSymbol && visit(node->symbol, context)))) return 1;
     /* Index assignment to a value-semantic sequence replaces its receiver
      * binding; it does not mutate an independently referenced container.
      * Decide from the receiver's exact Typed IR ABI, not the index expression
      * or source spelling. A class field/array slot remains its own binding. */
     if (!expression && node->kind == XL6_IR_NODE_INDEX && node->childCount != 0) {
-        if (node->firstChild >= module->childCount) return 1;
+        if (!module->children || node->firstChild >= module->childCount) return 1;
         const XL6_IrNode* receiver=xl6IrNodeGet(module,module->children[node->firstChild]);
         const XL6_IrType* type=receiver != NULL
             ? xl6IrTypeGet(&module->types,receiver->storageType) : NULL;
         if (type != NULL && (type->cAbi == XL6_IR_C_ABI_MANAGED_STRING ||
                              type->cAbi == XL6_IR_C_ABI_MANAGED_BYTES || xl6IrTypeIsCOwned(type)))
-            return xl6IrTargetContainsBinding(module,module->children[node->firstChild],symbol,0,depth+1);
+            return xl6IrVisitReboundTarget(module, module->children[node->firstChild], 0, depth + 1, visit, context);
         return 0;
     }
     if (!expression && node->kind != XL6_IR_NODE_LIST) return 0;
-    if (node->firstChild > module->childCount || node->childCount > module->childCount - node->firstChild) return 1;
+    if (node->firstChild > module->childCount || node->childCount > module->childCount - node->firstChild ||
+        (node->childCount && !module->children)) return 1;
     for (i = 0; i < node->childCount; ++i)
-        if (xl6IrTargetContainsBinding(module, module->children[node->firstChild + i], symbol, expression, depth + 1)) return 1;
+        if (xl6IrVisitReboundTarget(module, module->children[node->firstChild + i],
+                expression, depth + 1, visit, context)) return 1;
     return 0;
 }
 
 /* This is binding mutation, not mutation of a borrowed object's fields.
  * Assignments through nested closures count; OUT/INOUT arguments count even
  * when their writes are implemented in another callable. */
-int xl6IrParameterBindingMayRebind(const XL6_IrModule* module, XL6_SymbolId symbol)
+static int xl6IrVisitParameterRebinds(const XL6_IrModule* module, XL6_IrVisitReboundSymbol visit, void* context)
 {
     size_t i, a;
-    if (module == NULL || symbol == 0) return 0;
-    unsigned compiled=xl6IrCompiledParameterLifetime(module,symbol);
-    if(compiled)return (compiled&1u)!=0;
+    if ((module->nodeCount && !module->nodes) || (module->callSiteCount && !module->callSites))
+        return 1;
     for (i = 0; i < module->nodeCount; ++i) {
         const XL6_IrNode* node = &module->nodes[i];
         /* Explicit mutable argument syntax also covers witness calls before
          * they have a lowered storage-address instruction. Field-only writes
          * must not be mistaken for rebinding the receiver itself. */
-        if (node->sourceKind == XL6_AST_ARG && node->childCount == 1 &&
-            (node->flags & (XL6_AST_FLAG_BYREF | XL6_AST_FLAG_OUT)) != 0 &&
-            xl6IrTargetContainsBinding(module, module->children[node->firstChild], symbol, 0, 0)) return 1;
-        if ((node->kind == XL6_IR_NODE_ASSIGN ||
-             (node->kind == XL6_IR_NODE_LOOP && node->sourceKind == XL6_AST_FOR)) && node->childCount != 0 &&
-            xl6IrTargetContainsBinding(module, module->children[node->firstChild], symbol, 0, 0)) return 1;
+        int explicitMutable = node->sourceKind == XL6_AST_ARG && node->childCount == 1 &&
+            (node->flags & (XL6_AST_FLAG_BYREF | XL6_AST_FLAG_OUT)) != 0;
+        int assignment = (node->kind == XL6_IR_NODE_ASSIGN ||
+            (node->kind == XL6_IR_NODE_LOOP && node->sourceKind == XL6_AST_FOR)) && node->childCount != 0;
+        if ((explicitMutable || assignment) &&
+            (!module->children || node->firstChild >= module->childCount ||
+             xl6IrVisitReboundTarget(module, module->children[node->firstChild], 0, 0, visit, context))) return 1;
     }
     for (i = 0; i < module->callSiteCount; ++i) {
         const XL6_IrCallSite* site = &module->callSites[i];
@@ -37835,10 +37901,71 @@ int xl6IrParameterBindingMayRebind(const XL6_IrModule* module, XL6_SymbolId symb
                 abi = signature->parameterAbis[argument->parameter];
             if ((abi == XL6_IR_PARAMETER_ABI_OUT || abi == XL6_IR_PARAMETER_ABI_INOUT ||
                  abi == XL6_IR_PARAMETER_ABI_INVALID) && argument->expression != XL6_IR_NODE_INVALID &&
-                xl6IrTargetContainsBinding(module, argument->expression, symbol, 1, 0)) return 1;
+                xl6IrVisitReboundTarget(module, argument->expression, 1, 0, visit, context)) return 1;
         }
     }
     return 0;
+}
+
+static int xl6IrMatchReboundSymbol(XL6_SymbolId symbol, void* context)
+{
+    return symbol == *(const XL6_SymbolId*)context;
+}
+
+static int xl6IrCollectReboundSymbol(XL6_SymbolId symbol, void* context)
+{
+    XL6_IrParameterRebindIndex* index = context;
+    if (index->count == index->capacity) {
+        if (index->capacity > SIZE_MAX / sizeof(*index->symbols) / 2) return 1;
+        size_t capacity = index->capacity ? index->capacity * 2 : 32;
+        XL6_SymbolId* grown = realloc(index->symbols, capacity * sizeof(*grown));
+        if (!grown) return 1;
+        index->symbols = grown;
+        index->capacity = capacity;
+    }
+    index->symbols[index->count++] = symbol;
+    return 0;
+}
+
+static int xl6IrCompareReboundSymbols(const void* a, const void* b)
+{
+    XL6_SymbolId left = *(const XL6_SymbolId*)a;
+    XL6_SymbolId right = *(const XL6_SymbolId*)b;
+    return (left > right) - (left < right);
+}
+
+int xl6IrIndexedParameterBindingMayRebind(const XL6_IrModule* module, XL6_SymbolId symbol,
+    XL6_IrParameterRebindIndex* index)
+{
+    if (module == NULL || symbol == 0) return 0;
+    unsigned compiled = xl6IrCompiledParameterLifetime(module, symbol);
+    if (compiled) return (compiled & 1u) != 0;
+    if (index && !index->built) {
+        index->built = true;
+        index->complete = !xl6IrVisitParameterRebinds(module, xl6IrCollectReboundSymbol, index);
+        if (index->complete && index->count > 1)
+            qsort(index->symbols, index->count, sizeof(*index->symbols), xl6IrCompareReboundSymbols);
+    }
+    if (!index || !index->complete)
+        return xl6IrVisitParameterRebinds(module, xl6IrMatchReboundSymbol, &symbol);
+    size_t low = 0, high = index->count;
+    while (low < high) {
+        size_t middle = low + (high - low) / 2;
+        if (symbol == index->symbols[middle]) return 1;
+        if (symbol < index->symbols[middle]) high = middle;
+        else low = middle + 1;
+    }
+    return 0;
+}
+
+int xl6IrParameterBindingMayRebind(const XL6_IrModule* module, XL6_SymbolId symbol)
+{
+    return xl6IrIndexedParameterBindingMayRebind(module, symbol, NULL);
+}
+
+void xl6IrFreeParameterRebindIndex(XL6_IrParameterRebindIndex* index)
+{
+    free(index->symbols);
 }
 
 XL6_IrReleaseEffect xl6IrParameterCleanupEffect(const XL6_IrModule* module,
@@ -37941,7 +38068,7 @@ static int xl6IrParameterCellInitializedAt(const XL6_IrModule* module,
 }
 
 static int xl6IrVerifyParameterLifetime(const XL6_IrModule* module,
-    const XL6_IrFunction* function, XL6_DiagList* diags)
+    const XL6_IrFunction* function, XL6_DiagList* diags, XL6_IrParameterRebindIndex* rebindIndex)
 {
     const XL6_IrCallTarget* target = (function->kind == XL6_IR_FUNCTION_USER ||
         function->kind == XL6_IR_FUNCTION_ASYNC_WORKER ||
@@ -37960,7 +38087,7 @@ static int xl6IrVerifyParameterLifetime(const XL6_IrModule* module,
             const XL6_IrParameterLifetime* lifetime = &target->parameterLifetimes[p];
             if (lifetime->sourceSymbol != symbol &&
                 !(lifetime->sourceSymbol == 0 && parameter->declaration == function->declaration)) goto invalid;
-            if (lifetime->rebindable != xl6IrParameterBindingMayRebind(module, lifetime->sourceSymbol) ||
+            if (lifetime->rebindable != xl6IrIndexedParameterBindingMayRebind(module, lifetime->sourceSymbol, rebindIndex) ||
                 lifetime->borrowReadOnly != xl6IrCallTargetParameterCanBorrowReadOnly(module, target, p) ||
                 lifetime->cleanupEffect != xl6IrParameterCleanupEffect(module, target, p, lifetime->rebindable)) goto invalid;
             if (target->parameterAbis[p] == XL6_IR_PARAMETER_ABI_BORROW && !lifetime->rebindable &&
@@ -38594,7 +38721,7 @@ invalid:
 #include "src/ir/xl6_ir_foreign_parameter.c"
 
 static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* diags,
-    const XL6_IrCleanupCandidate* candidates);
+    const XL6_IrCleanupCandidate* candidates, XL6_IrParameterRebindIndex* rebindIndex);
 
 int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
 {
@@ -38605,13 +38732,18 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
     }
     if (!xl6IrVerifyNodeTopology(module, diags)) return 0;
     XL6_IrCleanupCandidate* candidates = xl6IrBuildCleanupCandidates(module);
-    int result = xl6IrVerifyModuleIndexed(module, diags, candidates);
+    XL6_IrCallTargetIndex targets;
+    XL6_IrParameterRebindIndex rebindIndex = {0};
+    xl6IrOpenCallTargetIndex(&targets, module);
+    int result = xl6IrVerifyModuleIndexed(module, diags, candidates, &rebindIndex);
+    xl6IrCloseCallTargetIndex(&targets);
+    xl6IrFreeParameterRebindIndex(&rebindIndex);
     free(candidates);
     return result;
 }
 
 static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* diags,
-    const XL6_IrCleanupCandidate* candidates)
+    const XL6_IrCleanupCandidate* candidates, XL6_IrParameterRebindIndex* rebindIndex)
 {
     size_t i;
     size_t typed = 0;
@@ -41722,7 +41854,7 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
                 const XL6_IrParameterLifetime* lifetime = &target->parameterLifetimes[parameter];
                 if ((lifetime->rebindable != 0 && lifetime->rebindable != 1) ||
                     (lifetime->borrowReadOnly != 0 && lifetime->borrowReadOnly != 1) ||
-                    lifetime->rebindable != xl6IrParameterBindingMayRebind(module, lifetime->sourceSymbol) ||
+                    lifetime->rebindable != xl6IrIndexedParameterBindingMayRebind(module, lifetime->sourceSymbol, rebindIndex) ||
                     lifetime->borrowReadOnly != xl6IrCallTargetParameterCanBorrowReadOnly(module, target, parameter) ||
                     lifetime->cleanupEffect != xl6IrParameterCleanupEffect(module, target, parameter, lifetime->rebindable))
                     return xl6IrDiag(diags, xl6IrNodeGet(module, target->declaration),
@@ -50266,7 +50398,7 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
                     return xl6IrDiag(diags, NULL, "XLIR function parameter has no explicit storage ABI");
                 }
             }
-            if (!xl6IrVerifyParameterLifetime(module, function, diags)) return 0;
+            if (!xl6IrVerifyParameterLifetime(module, function, diags, rebindIndex)) return 0;
             if ( function->kind == XL6_IR_FUNCTION_USER &&
                  !xl6IrVerifyBorrowedParameterOwnerAbi(
                      module, function, xl6IrCallTargetGet(module, function->symbol), diags) )
