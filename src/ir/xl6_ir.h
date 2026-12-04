@@ -86,7 +86,8 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_LOCAL_PATH_ITERATOR,
     XL6_IR_TYPE_LOCAL_NET_ADDRESS,
     XL6_IR_TYPE_LOCAL_SIPHASHER,
-    XL6_IR_TYPE_LOCAL_XID
+    XL6_IR_TYPE_LOCAL_XID,
+    XL6_IR_TYPE_LOCAL_XID_OPTIONAL
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -538,7 +539,8 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR,
     XL6_IR_C_ABI_LOCAL_NET_ADDRESS,
     XL6_IR_C_ABI_LOCAL_SIPHASHER_PTR,
-    XL6_IR_C_ABI_LOCAL_XID
+    XL6_IR_C_ABI_LOCAL_XID,
+    XL6_IR_C_ABI_LOCAL_XID_OPTIONAL
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -8525,10 +8527,18 @@ typedef struct XL6_IrLocalHash {
 typedef enum XL6_IrLocalXidSyntax {
     XL6_IR_LOCAL_XID_SYNTAX_NONE,
     XL6_IR_LOCAL_XID_SYNTAX_TEXT,
-    XL6_IR_LOCAL_XID_SYNTAX_NOT_EQUAL
+    XL6_IR_LOCAL_XID_SYNTAX_NOT_EQUAL,
+    XL6_IR_LOCAL_XID_SYNTAX_IS_NULL,
+    XL6_IR_LOCAL_XID_SYNTAX_IS_PRESENT,
+    XL6_IR_LOCAL_XID_SYNTAX_UNWRAP
 } XL6_IrLocalXidSyntax;
 
 XL6_IrLocalXidSyntax xl6IrLocalXidSyntaxGet(const XL6_IrModule*, XL6_IrNodeId, XL6_IrNodeId[2]);
+bool xl6IrLocalXidRefinedName(const XL6_IrModule*, XL6_IrNodeId);
+static inline XL6_IrTypeKind xl6IrLocalXidSyntaxInputKind(XL6_IrLocalXidSyntax syntax)
+{
+    return syntax >= XL6_IR_LOCAL_XID_SYNTAX_IS_NULL ? XL6_IR_TYPE_LOCAL_XID_OPTIONAL : XL6_IR_TYPE_LOCAL_XID;
+}
 
 typedef struct XL6_IrLocalStreamCall {
     const XL6_IrCallSite* site;
@@ -8651,7 +8661,8 @@ static inline bool xl6IrLocalOwnerIsStream(XL6_IrTypeKind kind)
 
 static inline bool xl6IrLocalOwnerIsPod(XL6_IrTypeKind kind)
 {
-    return kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS || kind == XL6_IR_TYPE_LOCAL_XID;
+    return kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS || kind == XL6_IR_TYPE_LOCAL_XID ||
+        kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL;
 }
 
 static inline bool xl6IrLocalXidPureRead(const XL6_IrLocalStreamCall* call)

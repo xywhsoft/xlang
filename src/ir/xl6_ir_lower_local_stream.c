@@ -3,6 +3,28 @@ static XL6_IrValueId xl6IrLowerTextViewArgument(XL6_IrLowerContext*, XL6_IrNodeI
 static bool xl6IrLowerLocalStreamReceiver(XL6_IrLowerContext*, const XL6_IrCallSite*,
     const XL6_IrStorage**, XL6_IrLocalStreamCall*, bool);
 
+static bool xl6IrLowerLocalOwnerStorageMatches(const XL6_IrModule* module,
+    XL6_IrNodeId origin, const XL6_IrStorage* storage, XL6_IrTypeKind kind)
+{
+    const XL6_IrType* type = storage ? xl6IrTypeGet(&module->types, storage->type) : NULL;
+    return type && (type->kind == kind || (type->kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL &&
+        kind == XL6_IR_TYPE_LOCAL_XID && xl6IrLocalXidRefinedName(module, origin)));
+}
+
+static XL6_IrValueId xl6IrLowerLocalOwnerStorageBorrow(XL6_IrLowerContext* ctx,
+    XL6_IrNodeId origin, const XL6_IrStorage* storage, XL6_IrTypeKind kind)
+{
+    if (!xl6IrLowerLocalOwnerStorageMatches(ctx->module, origin, storage, kind)) return 0;
+    XL6_IrValueId value;
+    if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, origin, storage->type, storage->symbol, NULL, 0, &value))
+        return 0;
+    const XL6_IrType* physical = xl6IrTypeGet(&ctx->module->types, storage->type);
+    if (physical->kind == kind) return value;
+    const XL6_IrTypeId element = xl6IrTypeInternLocalStream(ctx->module, XL6_IR_TYPE_LOCAL_XID);
+    return element ? xl6IrLowerEmitRuntimeCall(ctx, origin, element, XL6_IR_RUNTIME_LOCAL_XID_SYNTAX,
+        &value, 1) : 0;
+}
+
 static XL6_IrValueId xl6IrLowerLocalStreamCall(
     XL6_IrLowerContext* ctx, XL6_IrNodeId origin, const XL6_IrNode* node,
     const XL6_IrLocalStreamCall* call, const XL6_IrStorage* storage,
@@ -14,7 +36,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
     XL6_IrParameterAbi abis[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const size_t count = call->site->argumentCount;
     const bool sip = call->ownerKind == XL6_IR_TYPE_LOCAL_SIPHASHER;
-    const bool xid = call->ownerKind == XL6_IR_TYPE_LOCAL_XID;
+    const bool xid = call->ownerKind == XL6_IR_TYPE_LOCAL_XID || call->ownerKind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL;
     size_t offset = call->site->receiver ? 1 : 0;
     const size_t omit = call->omittedArgumentPlusOne;
     const bool omitPattern = op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT && xl6IrLocalDirectoryCountOmitsPattern(ctx->module, call);
@@ -32,7 +54,10 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
     for (size_t i = 0; i <= count; ++i) {
         if (offset && i == call->site->receiverEvaluationIndex) {
             if (storage) {
-                if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, call->site->receiver,
+                if (call->ownerKind == XL6_IR_TYPE_LOCAL_XID) {
+                    operands[0] = xl6IrLowerLocalOwnerStorageBorrow(ctx, call->site->receiver, storage, call->ownerKind);
+                    if (!operands[0]) return 0;
+                } else if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, call->site->receiver,
                         storage->type, storage->symbol, NULL, 0, &operands[0])) return 0;
             } else if (!receiverFactory ||
                 !(operands[0] = xl6IrLowerLocalOwnerTemporary(ctx, call->site->receiver, receiverFactory)))
@@ -71,10 +96,8 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
             if (binding->expression != owner->origin) return 0;
             if (expression && expression->kind == XL6_IR_NODE_NAME) {
                 const XL6_IrStorage* slot = xl6IrStorageGet(ctx->module, expression->targetSymbol);
-                const XL6_IrType* physical = slot ? xl6IrTypeGet(&ctx->module->types, slot->type) : NULL;
-                if (!physical || physical->kind != owner->kind ||
-                    !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, binding->expression, slot->type,
-                        slot->symbol, NULL, 0, &operands[parameter])) return 0;
+                operands[parameter] = xl6IrLowerLocalOwnerStorageBorrow(ctx, binding->expression, slot, owner->kind);
+                if (!operands[parameter]) return 0;
             } else {
                 XL6_IrLocalStreamCall factory;
                 if (!xl6IrLocalStreamCallGet(ctx->module, binding->expression, &factory) ||
@@ -198,8 +221,9 @@ static int xl6IrLowerLocalXidSyntax(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
 {
     XL6_IrNodeId inputs[2];
     const XL6_IrLocalXidSyntax syntax = xl6IrLocalXidSyntaxGet(ctx->module, id, inputs);
-    if (!syntax) return 0;
-    const size_t count = syntax == XL6_IR_LOCAL_XID_SYNTAX_TEXT ? 1 : 2;
+    if (!syntax || syntax == XL6_IR_LOCAL_XID_SYNTAX_UNWRAP) return 0;
+    const size_t count = syntax == XL6_IR_LOCAL_XID_SYNTAX_NOT_EQUAL ? 2 : 1;
+    const XL6_IrTypeKind kind = xl6IrLocalXidSyntaxInputKind(syntax);
     XL6_IrLocalStreamCall factories[2];
     XL6_SymbolId symbols[2] = {0};
     for (size_t p = 0; p < count; ++p) {
@@ -207,19 +231,17 @@ static int xl6IrLowerLocalXidSyntax(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
         const XL6_IrStorage* slot = value->kind == XL6_IR_NODE_NAME ?
             xl6IrStorageGet(ctx->module, value->targetSymbol) : NULL;
         if (slot) {
-            const XL6_IrType* type = xl6IrTypeGet(&ctx->module->types, slot->type);
-            if (!type || type->kind != XL6_IR_TYPE_LOCAL_XID) return 0;
+            if (!xl6IrLowerLocalOwnerStorageMatches(ctx->module, inputs[p], slot, kind)) return 0;
             symbols[p] = slot->symbol;
         } else if (!xl6IrLocalTemporaryFactory(ctx->module, inputs[p], &factories[p]) ||
-            factories[p].ownerKind != XL6_IR_TYPE_LOCAL_XID) return 0;
+            factories[p].ownerKind != kind) return 0;
     }
     const size_t evaluation = ctx->evaluationOwnerCount;
     XL6_IrValueId operands[2] = {0};
     for (size_t p = 0; p < count; ++p) {
         if (symbols[p]) {
             const XL6_IrStorage* slot = xl6IrStorageGet(ctx->module, symbols[p]);
-            if (slot) xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, inputs[p], slot->type,
-                slot->symbol, NULL, 0, &operands[p]);
+            operands[p] = xl6IrLowerLocalOwnerStorageBorrow(ctx, inputs[p], slot, kind);
         } else operands[p] = xl6IrLowerLocalOwnerTemporary(ctx, inputs[p], &factories[p]);
         if (!operands[p]) {
             xl6IrLowerDiag(ctx, id, "XLIR cannot lower the private Xid operand");

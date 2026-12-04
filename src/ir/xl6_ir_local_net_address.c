@@ -91,8 +91,10 @@ static bool xl6IrLocalPodValue(const XL6_IrModule* module,
 {
     if (value->origin != origin ||
         xl6IrLocalStreamType(&module->types, value->type) != kind) return false;
-    if (value->kind == XL6_IR_INSTR_RUNTIME_CALL && value->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE)
-        return true;
+    if (value->kind == XL6_IR_INSTR_RUNTIME_CALL)
+        return value->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE ||
+            (value->runtimeOp == XL6_IR_RUNTIME_LOCAL_XID_SYNTAX && kind == XL6_IR_TYPE_LOCAL_XID &&
+             xl6IrLocalXidRefinedName(module, origin));
     const XL6_IrNode* source = xl6IrNodeGet(module, origin);
     const XL6_IrStorage* storage = xl6IrStorageGet(module, value->targetSymbol);
     return value->kind == XL6_IR_INSTR_LOAD && source && source->kind == XL6_IR_NODE_NAME && storage &&

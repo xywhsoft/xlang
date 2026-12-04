@@ -178,6 +178,28 @@ static void xl6IrCgenEmitLocalXid(XL6_Output* out, const XL6_IrModule* module,
 {
     const unsigned result = instruction->result;
     const XL6_IrValueId* args = instruction->operandCount ? module->operands + instruction->firstOperand : NULL;
+    if (call->ownerKind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL) {
+        xl6OutputPrintf(out,
+            "    v%u = (xlir_xid_optional){0};\n"
+            "    bool projection_ok_%u;\n"
+            "    { extern const char* xl6ErrorKindNameV1(const xerror*);\n"
+            "      v%u.Has = xrtXidParse(v%u, &v%u.Value);\n"
+            "      const xerror* error = xrtGetError();\n"
+            "      projection_ok_%u = error == NULL;\n"
+            "      if (error && strcmp(xl6ErrorKindNameV1(error), \"ValueError\") == 0) {\n"
+            "        xrtErrorFree(xrtTakeError());\n"
+            "        v%u = (xlir_xid_optional){0};\n"
+            "        projection_ok_%u = xrtGetError() == NULL;\n"
+            "      }\n    }\n", result, result, result, args[0], result, result, result, result);
+        return;
+    }
+    if (call->xidSyntax >= XL6_IR_LOCAL_XID_SYNTAX_IS_NULL) {
+        if (call->xidSyntax == XL6_IR_LOCAL_XID_SYNTAX_UNWRAP)
+            xl6OutputPrintf(out, "    v%u = v%u.Value;\n", result, args[0]);
+        else xl6OutputPrintf(out, "    v%u = %sv%u.Has;\n", result,
+            call->xidSyntax == XL6_IR_LOCAL_XID_SYNTAX_IS_NULL ? "!" : "", args[0]);
+        return;
+    }
     const XL6_IrRuntimeBridgeKind op = call->native ? call->native->runtimeBridge :
         call->xidSyntax == XL6_IR_LOCAL_XID_SYNTAX_TEXT ? XL6_IR_RUNTIME_BRIDGE_XID_TO_STRING :
         XL6_IR_RUNTIME_BRIDGE_XID_EQUAL;
@@ -258,7 +280,7 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
 {
     XL6_IrLocalStreamCall call;
     if (!xl6IrLocalStreamInstructionCompatible(module, instruction, &call)) return 0;
-    if (call.ownerKind == XL6_IR_TYPE_LOCAL_XID) {
+    if (call.ownerKind == XL6_IR_TYPE_LOCAL_XID || call.ownerKind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL) {
         xl6IrCgenEmitLocalXid(out, module, instruction, &call);
         return 1;
     }

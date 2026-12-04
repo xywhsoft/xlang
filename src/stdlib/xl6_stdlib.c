@@ -1764,6 +1764,7 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
                 xl6StdlibTextEquals(name, "__xl_std_siphash64") ||
                 xl6StdlibTextEquals(name, "__xl_std_siphash64_buffer") ||
                 xl6StdlibTextEquals(name, "__xl_std_siphasher64") ||
+                xl6StdlibTextEquals(name, "__xl_std_id_try_parse") ||
                 xl6StdlibTextEquals(name, "__xl_std_compress_encode") ||
                 xl6StdlibTextEquals(name, "__xl_std_compress_encodeBuffer") ||
                 xl6StdlibTextEquals(name, "__xl_std_compress_decode") ||
