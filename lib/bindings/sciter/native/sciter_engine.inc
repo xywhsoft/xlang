@@ -22,6 +22,7 @@ namespace {
 struct Value;
 struct Window;
 struct DomHandle;
+struct EventSubscription;
 
 struct FunctorWindow {
     Window *window;
@@ -33,6 +34,7 @@ struct Window {
     HWINDOW handle;
     Value *values;
     DomHandle *dom_handles;
+    EventSubscription *subscriptions;
     std::shared_ptr<FunctorWindow> functor_window;
     size_t active_calls;
     size_t active_functors;
@@ -101,6 +103,7 @@ std::basic_string<WCHAR> wide(const char *source, size_t length)
 #include "sciter_value.inc"
 #include "sciter_functor.inc"
 #include "sciter_dom.inc"
+#include "sciter_events.inc"
 #include "sciter_window.inc"
 
 UINT SC_CALLBACK on_engine_notification(LPSCITER_CALLBACK_NOTIFICATION notification, LPVOID tag)
@@ -108,8 +111,10 @@ UINT SC_CALLBACK on_engine_notification(LPSCITER_CALLBACK_NOTIFICATION notificat
     auto *window = static_cast<Window *>(tag);
     if (!window) return 0;
     if (notification->code == SC_ENGINE_DESTROYED) {
+        WindowCall call(window);
         window->handle = nullptr;
         if (window->functor_window) window->functor_window->window = nullptr;
+        clear_event_subscriptions(window, false);
         clear_dom_handles(window);
         clear_window_values(window);
     } else if (notification->code == SC_POSTED_NOTIFICATION) {
@@ -263,6 +268,7 @@ void finish_window_close(Window *window)
         window->close_posted = false;
     }
 #endif
+    clear_event_subscriptions(window, true);
     clear_dom_handles(window);
     clear_window_values(window);
     // Keep the host callback installed until native teardown completes.
@@ -278,6 +284,7 @@ void finish_window_close(Window *window)
 #endif
         window->handle = nullptr;
     }
+    clear_event_subscriptions(window, false);
     if (window->running) {
         window->disposing = false;
         return;

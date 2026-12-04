@@ -1053,3 +1053,5 @@ XL_EXPORT int xl_sciter_dom_set_highlighted(void *window, void *element)
     if (target && target->ops != wrapped->ops->dom) return XL_SCITER_WRONG_ENGINE;
     return wrapped->ops->dom->set_highlighted(wrapped->object, element);
 }
+
+#include "sciter_event_exports.inc"

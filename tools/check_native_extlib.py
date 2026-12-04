@@ -209,6 +209,11 @@ def main():
         if 'test/dom_layout.xl' in metadata['coverage']['tests']:
             cases.update({'examples/dom_layout.xl': 'Sciter DOM layout example ok',
                           'test/dom_layout.xl': 'Sciter DOM layout, state and scroll ok'})
+        if 'test/dom_events.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/dom_events.xl': 'Sciter DOM event example ok',
+                          'test/dom_events.xl': 'Sciter DOM event subscriptions ok',
+                          'test/dom_event_loop_classic.xl': 'Sciter classic DOM event loop ok',
+                          'test/dom_event_loop_standard.xl': 'Sciter standard DOM event loop ok'})
     if args.name == 'leveldb':
         tests = metadata.get('coverage', {}).get('tests', [])
         if 'test/leveldb_resources.xl' in tests:
@@ -311,6 +316,8 @@ def main():
         sciter_fixtures = package / 'test' / 'fixtures'
         test_fixtures.extend(sciter_fixtures / name for name in
                              ('classic.htm', 'classic.tis', 'standard.htm', 'standard.js'))
+    if 'test/dom_events.xl' in cases:
+        test_fixtures.append(package / 'test/dom_event_loop_fixture.xl')
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
              *sorted(file for file in (package / 'resources').glob('**/*') if file.is_file()),
              *test_fixtures, *public_headers,

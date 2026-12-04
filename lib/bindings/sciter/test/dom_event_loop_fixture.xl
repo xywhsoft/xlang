@@ -1,0 +1,50 @@
+import sciter
+
+const c_uint APP = sciter.FIRST_APPLICATION_EVENT_CODE + 23
+const c_uintptr REASON = 4294967300
+const c_uintptr TIMER_ID = 4294967369
+
+class Observed
+    int posted
+    int timers
+    bool timedOut
+end
+
+export func checkEventLoop(bool classic)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines, classic), classic)
+    assert window.loadHtml("<body><div>Timer</div></body>") == sciter.HV_OK
+    auto rootStatus, element = window.rootElement()
+    if rootStatus != sciter.SCDOM_OK or element == null then throw RuntimeError "Expected timer element" end
+    auto observed = Observed()
+    auto status, attached = element.subscribe(func(sciter.EventView event) as c_int
+        if event.group() == sciter.HANDLE_TIMER then
+            auto code, timer = event.timerId()
+            assert code == sciter.SCDOM_OK
+            if timer == TIMER_ID then
+                observed.timers += 1
+            else
+                observed.timedOut = true
+                window.close()
+            end
+        end
+        if event.group() == sciter.HANDLE_BEHAVIOR_EVENT then
+            auto code, command, reason = event.behavior()
+            assert code == sciter.SCDOM_OK
+            if command == APP then
+                assert reason == REASON
+                observed.posted += 1
+            end
+        end
+        if observed.posted > 0 and observed.timers > 0 then window.close() end
+        return 0
+    end, sciter.HANDLE_TIMER | sciter.HANDLE_BEHAVIOR_EVENT)
+    if status != sciter.SCDOM_OK or attached == null then throw RuntimeError "Expected active subscription" end
+    assert element.postEvent(APP, element, REASON) == sciter.SCDOM_OK
+    assert observed.posted == 0
+    assert element.setTimer(100, TIMER_ID) == sciter.SCDOM_OK
+    assert element.setTimer(900, 1) == sciter.SCDOM_OK
+    window.run()
+    assert not observed.timedOut and observed.posted == 1 and observed.timers == 1, "queued event and one-shot timer"
+    assert not attached.active()
+end

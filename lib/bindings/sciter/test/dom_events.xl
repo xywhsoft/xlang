@@ -1,0 +1,256 @@
+import sciter
+
+const c_uint APP = sciter.FIRST_APPLICATION_EVENT_CODE + 23
+const c_uintptr REASON = 4294967300
+
+class Match
+    sciter.Element? element
+end
+
+class Observed
+    int attachCount
+    int detachCount
+    int events
+    int releases
+    bool cancelInside
+    sciter.EventView? escaped
+    sciter.EventSubscription? subscription
+end
+
+class Capture
+    Observed trace
+
+    create(Observed observed)
+        self.trace = observed
+    end
+
+    destroy()
+        self.trace.releases += 1
+    end
+end
+
+func subscription(c_int status, sciter.EventSubscription? value) as sciter.EventSubscription
+    if status != sciter.SCDOM_OK or value == null then throw RuntimeError "Expected event subscription" end
+    return value
+end
+
+func requireElement(c_int status, sciter.Element? element) as sciter.Element
+    if status != sciter.SCDOM_OK or element == null then throw RuntimeError "Expected event element" end
+    return element
+end
+
+func selected(sciter.Window window, string selector) as sciter.Element
+    auto status, value = window.rootElement()
+    auto root = requireElement(status, value)
+    auto found = Match()
+    auto queried = root.select(selector, func(sciter.ElementView view) as c_int
+        auto retained, element = sciter.Element.retain(view)
+        found.element = requireElement(retained, element)
+        return 1
+    end)
+    root.close()
+    return requireElement(queried, found.element)
+end
+
+func initialization(sciter.EventView event, Observed state)
+    auto status, command = event.initialization()
+    assert status == sciter.SCDOM_OK
+    if command == sciter.BEHAVIOR_ATTACH then
+        state.attachCount += 1
+    else
+        assert command == sciter.BEHAVIOR_DETACH
+        state.detachCount += 1
+    end
+end
+
+func listenElement(sciter.Element element, Observed state) as sciter.EventSubscription
+    auto captured = Capture(state)
+    auto status, subscribed = element.subscribe(func(sciter.EventView event) as c_int
+        auto trace = captured.trace
+        if event.group() == sciter.HANDLE_INITIALIZATION then
+            initialization(event, trace)
+            return 0
+        end
+        if event.group() != sciter.HANDLE_BEHAVIOR_EVENT then return 0 end
+        auto readStatus, command, reason = event.behavior()
+        assert readStatus == sciter.SCDOM_OK
+        if (command & ~(sciter.SINKING | sciter.HANDLED)) != APP then return 0 end
+        assert reason == REASON, "pointer-width event reason"
+        auto listenerStatus, listener = sciter.Element.fromEventListener(event)
+        auto targetStatus, target = sciter.Element.fromEventTarget(event)
+        auto sourceStatus, source = sciter.Element.fromEventSource(event)
+        auto listenerNode = requireElement(listenerStatus, listener)
+        auto targetNode = requireElement(targetStatus, target)
+        auto sourceNode = requireElement(sourceStatus, source)
+        auto listenerUidStatus, listenerUid = listenerNode.uid()
+        auto targetUidStatus, targetUid = targetNode.uid()
+        auto sourceUidStatus, sourceUid = sourceNode.uid()
+        assert listenerUidStatus == sciter.SCDOM_OK and targetUidStatus == sciter.SCDOM_OK and sourceUidStatus == sciter.SCDOM_OK
+        assert listenerUid != 0 and listenerUid == targetUid and sourceUid == targetUid
+        auto dataStatus, data = sciter.Value.copyFromEvent(event)
+        assert dataStatus == sciter.SCDOM_OK and data != null
+        auto nameStatus, name = sciter.eventName(event)
+        assert nameStatus == sciter.SCDOM_OK_NOT_HANDLED and name == null
+        trace.events += 1
+        trace.escaped = event
+        if trace.cancelInside then
+            auto current = trace.subscription
+            if current == null then throw RuntimeError "Expected retained subscription" end
+            assert current.close() == sciter.SCDOM_OK
+            assert not current.active()
+        end
+        return 0
+    end, sciter.HANDLE_BEHAVIOR_EVENT)
+    return subscription(status, subscribed)
+end
+
+func listenWindow(sciter.Window window, Observed state) as sciter.EventSubscription
+    auto captured = Capture(state)
+    auto status, subscribed = window.subscribe(func(sciter.EventView event) as c_int
+        auto trace = captured.trace
+        if event.group() == sciter.HANDLE_INITIALIZATION then
+            initialization(event, trace)
+            return 0
+        end
+        if event.group() != sciter.HANDLE_BEHAVIOR_EVENT then return 0 end
+        auto readStatus, command, reason = event.behavior()
+        assert readStatus == sciter.SCDOM_OK
+        if (command & ~(sciter.SINKING | sciter.HANDLED)) == APP then
+            trace.events += 1
+            assert reason == REASON
+        end
+        return 0
+    end, sciter.HANDLE_BEHAVIOR_EVENT)
+    return subscription(status, subscribed)
+end
+
+func dispatch(sciter.Element element)
+    auto status, handled = element.sendEvent(APP, element, REASON)
+    assert status == sciter.SCDOM_OK and not handled
+end
+
+func failAtAttach(sciter.Window window, Observed trace)
+    auto capture = Capture(trace)
+    window.subscribe(func(sciter.EventView event) as c_int
+        auto state = capture.trace
+        if event.group() == sciter.HANDLE_INITIALIZATION then
+            initialization(event, state)
+            throw RuntimeError "Sciter attach callback failure fixture"
+        end
+        state.events += 1
+        return 0
+    end, sciter.HANDLE_BEHAVIOR_EVENT)
+end
+
+func checkSynchronous(sciter.Window window)
+    assert window.loadHtml("<body><div id='event'>Event</div></body>") == sciter.HV_OK
+    auto element = selected(window, "#event")
+    auto local = Observed()
+    auto windowTrace = Observed()
+    auto windowHandle = listenWindow(window, windowTrace)
+    auto extraTrace = Observed()
+    auto extraHandle = listenWindow(window, extraTrace)
+    auto elementHandle = listenElement(element, local)
+    assert local.attachCount == 1 and windowTrace.attachCount == 1
+    dispatch(element)
+    assert local.events == 2 and windowTrace.events == 2
+    assert extraTrace.events == 2 and extraHandle.close() == sciter.SCDOM_OK
+    assert extraTrace.detachCount == 1 and extraTrace.releases == 1
+    auto expired = local.escaped
+    if expired == null then throw RuntimeError "Expected event scope" end
+    bool rejected = false
+    try
+        expired.group()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected, "borrowed event view expires"
+
+    local.cancelInside = true
+    local.subscription = elementHandle
+    dispatch(element)
+    assert not elementHandle.active()
+    assert local.detachCount == 1 and local.events == 3 and local.releases == 1
+    assert windowTrace.events == 4
+    dispatch(element)
+    assert local.events == 3 and windowTrace.events == 6
+    assert elementHandle.close() == sciter.SCDOM_OK
+
+    auto second = Observed()
+    auto attached = listenElement(element, second)
+    assert window.loadHtml("<body><div id='event'>New page</div></body>") == sciter.HV_OK
+    assert not attached.active() and second.detachCount == 1 and second.releases == 1
+    assert windowHandle.active()
+    dispatch(selected(window, "#event"))
+    assert windowTrace.events == 8
+    assert windowHandle.close() == sciter.SCDOM_OK
+    assert windowTrace.detachCount == 1 and windowTrace.releases == 1
+
+    auto child = selected(window, "#event")
+    auto handledStatus, handledValue = child.subscribe(func(sciter.EventView event) as c_int
+        if event.group() != sciter.HANDLE_BEHAVIOR_EVENT then return 0 end
+        auto code, command, reason = event.behavior()
+        assert code == sciter.SCDOM_OK
+        if (command & ~(sciter.SINKING | sciter.HANDLED)) == APP then return 1 end
+        return 0
+    end, sciter.HANDLE_BEHAVIOR_EVENT)
+    auto consumer = subscription(handledStatus, handledValue)
+    auto sent, consumed = child.sendEvent(APP, child, REASON)
+    assert sent == sciter.SCDOM_OK and consumed
+    assert consumer.close() == sciter.SCDOM_OK
+
+    auto errorStatus, errorValue = child.subscribe(func(sciter.EventView event) as c_int
+        if event.group() == sciter.HANDLE_BEHAVIOR_EVENT then
+            throw RuntimeError "Sciter event callback failure fixture"
+        end
+        return 0
+    end, sciter.HANDLE_BEHAVIOR_EVENT)
+    auto failing = subscription(errorStatus, errorValue)
+    bool delivered = false
+    try
+        child.sendEvent(APP, child, REASON)
+    catch RuntimeError error
+        delivered = error.message == "Sciter event callback failure fixture"
+    end
+    assert delivered, "synchronous event callback failure is delivered"
+    assert failing.close() == sciter.SCDOM_OK
+
+    auto failedAttach = Observed()
+    bool attachErrorDelivered = false
+    try
+        failAtAttach(window, failedAttach)
+    catch RuntimeError error
+        attachErrorDelivered = error.message == "Sciter attach callback failure fixture"
+    end
+    assert attachErrorDelivered and failedAttach.attachCount == 1 and failedAttach.releases == 1
+    dispatch(child)
+    assert failedAttach.events == 0, "a failing initialization does not leave a listener"
+end
+
+func checkMove(string engines, bool classic, sciter.Window window)
+    auto peer = sciter.Window(sciter.enginePath(engines, classic), classic)
+    assert peer.loadHtml("<body><div id='target'></div></body>") == sciter.HV_OK
+    auto moving = selected(window, "#event")
+    auto transfer = Observed()
+    auto attached = listenElement(moving, transfer)
+    assert moving.insertInto(selected(peer, "#target")) == sciter.SCDOM_OK
+    assert window.loadHtml("<body>Source replaced</body>") == sciter.HV_OK
+    assert attached.active() and transfer.detachCount == 0
+    dispatch(moving)
+    assert transfer.events == 2
+    peer.close()
+    assert not attached.active() and transfer.releases == 1
+    assert attached.close() == sciter.SCDOM_OK
+end
+
+func main(...) as int
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for classic in [true,false]
+        auto window = sciter.Window(sciter.enginePath(engines, classic), classic)
+        checkSynchronous(window)
+        checkMove(engines, classic, window)
+        window.close()
+    end
+    println("Sciter DOM event subscriptions ok")
+    return 0
+end

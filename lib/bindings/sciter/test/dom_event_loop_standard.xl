@@ -1,0 +1,7 @@
+import "./dom_event_loop_fixture" as fixture
+
+func main(...) as int
+    fixture.checkEventLoop(false)
+    println("Sciter standard DOM event loop ok")
+    return 0
+end

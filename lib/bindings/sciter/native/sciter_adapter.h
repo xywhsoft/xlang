@@ -1,10 +1,46 @@
 #pragma once
 
 #include "../include/sciter_dom_abi.h"
+#include "../include/sciter_events_abi.h"
 #include "../include/sciter_functor_abi.h"
 #include "../include/sciter_window_abi.h"
 
 struct SciterOperations;
+struct SciterValue;
+
+struct SciterEventOperations {
+    int (*prepare_window)(void *window, void **result);
+    int (*prepare_element)(void *element, void **result);
+    int (*window_subscribe)(void *window, unsigned mask, xl_sciter_event_handler invoke, void *user, const xl_sciter_functor_owner *owner, void *subscription);
+    int (*element_subscribe)(void *element, unsigned mask, xl_sciter_event_handler invoke, void *user, const xl_sciter_functor_owner *owner, void *subscription);
+    int (*close)(void *subscription);
+    int (*active)(void *subscription);
+    void (*release)(void *subscription);
+    unsigned (*group)(const xl_sciter_event_view *view);
+    int (*initialization)(const xl_sciter_event_view *view, unsigned *command);
+    int (*behavior)(const xl_sciter_event_view *view, unsigned *command, uintptr_t *reason);
+    int (*timer_id)(const xl_sciter_event_view *view, uintptr_t *timer_id);
+    int (*listener)(const xl_sciter_event_view *view, void **result);
+    int (*target)(const xl_sciter_event_view *view, void **result);
+    int (*source)(const xl_sciter_event_view *view, void **result);
+    int (*copy_data)(const xl_sciter_event_view *view, SciterValue **result);
+    int (*behavior_name)(const xl_sciter_event_view *view, void **data, size_t *length);
+    int (*set_timer)(void *element, unsigned milliseconds, uintptr_t timer_id);
+    int (*send)(void *element, unsigned command, void *source, uintptr_t reason, int *handled);
+    int (*post)(void *element, unsigned command, void *source, uintptr_t reason);
+};
+
+struct SciterEventSubscription {
+    const SciterEventOperations *ops;
+};
+
+struct xl_sciter_event_view {
+    const SciterEventOperations *ops;
+    void *window;
+    void *listener;
+    unsigned group;
+    const void *payload;
+};
 
 struct SciterDomOperations {
     int (*root)(void *window, void **result);
@@ -78,6 +114,7 @@ struct SciterDomOperations {
     int (*element_native_window)(void *element, int root_window, void **result);
     int (*get_highlighted)(void *window, void **result);
     int (*set_highlighted)(void *window, void *element);
+    const SciterEventOperations *events;
 };
 
 struct SciterDomHandle {

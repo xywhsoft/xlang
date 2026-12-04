@@ -107,6 +107,28 @@ platform handle. Pass an element from the same window to
 `Window.setHighlightedElement()` to highlight it. Omit the element to
 clear the highlight.
 
+`Window.subscribe(handler, mask?)` and `Element.subscribe(handler, mask?)`
+register persistent DOM listeners. Keep the returned `EventSubscription`
+to query its state or detach it with `close()`. Element listeners follow a
+subtree moved to a different window of the same engine. Window listeners
+survive document reload. Closing the window releases its listeners and
+their captured xlang values.
+If the initialization callback fails, the owning subscription is released
+while the error is propagated to the caller.
+
+`EventView` is only valid during the callback. Read its group and, for an
+initialization, behavior or timer event, the corresponding payload.
+`Element.fromEventListener`, `fromEventTarget` and `fromEventSource`
+retain independent element references. `Value.copyFromEvent` copies the
+behavior data, and `eventName` returns the SDK name when available.
+Return zero to leave normal event propagation enabled or a nonzero
+value to mark a behavior event as handled.
+
+`sendEvent` dispatches synchronously and returns whether a handler
+consumed it. `postEvent` queues delivery. `setTimer(milliseconds, timerId)`
+uses the pointer-width timer ID. Pass zero milliseconds to cancel it.
+For timer callbacks, return zero to stop the timer.
+
 `Window.evalValue(source)` returns the status and an owned `Value`.
 `Value.typeInfo()` returns the SDK type and unit tags. `integer`, `integer64`,
 `floating`, `text`, and `binary` use the matching SDK getters and return their

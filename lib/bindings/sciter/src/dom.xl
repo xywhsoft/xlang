@@ -282,6 +282,30 @@ export class Element
         return status, result
     end
 
+    static func fromEventListener(EventView view) as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _eventListener(view)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    static func fromEventTarget(EventView view) as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _eventTarget(view)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
+    static func fromEventSource(EventView view) as (c_int,Element?)
+        auto result = Element()
+        auto status, acquired = _eventSource(view)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
     static func setWindowHighlight(_WindowHandle? window, Element? element) as c_int
         if element == null then return _domSetHighlighted(window, null) end
         if element.handle == null then return CLOSED end
@@ -485,6 +509,33 @@ export class Element
 
     func nativeWindow(bool rootWindow=true) as (c_int,point)
         return _domNativeWindow(self.handle, c_int(int(rootWindow)))
+    end
+
+    func subscribe(EventHandler handler, c_uint mask=HANDLE_ALL) as (c_int,EventSubscription?)
+        return EventSubscription.forElement(self.handle, mask, handler)
+    end
+
+    func setTimer(c_uint milliseconds, c_uintptr timerId=0) as c_int
+        return _setElementTimer(self.handle, milliseconds, timerId)
+    end
+
+    func sendEvent(c_uint sequence, Element? source=null, c_uintptr reason=0) as (c_int,bool)
+        _DomHandle? origin = null
+        if source != null then
+            origin = source.handle
+            if origin == null then return CLOSED, false end
+        end
+        auto status, handled = _sendElementEvent(self.handle, sequence, origin, reason)
+        return status, handled != 0
+    end
+
+    func postEvent(c_uint sequence, Element? source=null, c_uintptr reason=0) as c_int
+        _DomHandle? origin = null
+        if source != null then
+            origin = source.handle
+            if origin == null then return CLOSED end
+        end
+        return _postElementEvent(self.handle, sequence, origin, reason)
     end
 
     func asNode() as (c_int,DomNode?)

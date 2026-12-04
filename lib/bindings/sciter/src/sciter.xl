@@ -266,6 +266,14 @@ export class Value
         return status, copy
     end
 
+    static func copyFromEvent(EventView view) as (c_int,Value?)
+        auto result = Value()
+        auto status, acquired = _eventData(view)
+        result.handle = acquired
+        if acquired == null then return status, null end
+        return status, result
+    end
+
     destroy()
         _valueClose(self.handle)
     end
@@ -585,6 +593,10 @@ export class Window
 
     func setHighlightedElement(Element? element=null) as c_int
         return Element.setWindowHighlight(self.handle, element)
+    end
+
+    func subscribe(EventHandler handler, c_uint mask=HANDLE_ALL) as (c_int,EventSubscription?)
+        return EventSubscription.forWindow(self.handle, mask, handler)
     end
 
     func setPlacement(c_int x, c_int y, c_int width, c_int height, c_uint fields=PLACEMENT_POSITION + PLACEMENT_SIZE) as (c_int,c_intptr)

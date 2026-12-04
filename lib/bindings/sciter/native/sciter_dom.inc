@@ -1,10 +1,13 @@
 extern const SciterDomOperations dom_operations;
+extern const SciterEventOperations event_operations;
+void move_event_subscription(EventSubscription *subscription, Window *destination);
 
 struct DomHandle : SciterDomHandle {
     Window *owner = nullptr;
     DomHandle *previous = nullptr;
     DomHandle *next = nullptr;
     void *native;
+    EventSubscription *event_subscription = nullptr;
     bool element;
     size_t pins = 0;
     bool retiring = false;
@@ -51,7 +54,12 @@ struct DomHandle : SciterDomHandle {
 
 void clear_dom_handles(Window *window)
 {
-    while (window->dom_handles) window->dom_handles->clear();
+    for (;;) {
+        auto *handle = window->dom_handles;
+        while (handle && handle->event_subscription) handle = handle->next;
+        if (!handle) return;
+        handle->clear();
+    }
 }
 
 class DocumentLoad {
@@ -620,6 +628,7 @@ public:
             }
             handle->unlink();
             handle->link(destination);
+            if (handle->event_subscription) move_event_subscription(handle->event_subscription, destination);
         }
     }
 
@@ -897,5 +906,6 @@ const SciterDomOperations dom_operations = {
     dom_element_action<&ISciterAPI::SciterReleaseCapture>,
     dom_native_window,
     window_dom_root<&ISciterAPI::SciterGetHighlightedElement>,
-    dom_set_highlighted
+    dom_set_highlighted,
+    &event_operations
 };
