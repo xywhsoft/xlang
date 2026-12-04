@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "nature": "diagnostic timing during other host activity",
+  "phaseCount": 44,
+  "requests": 360,
+  "processes": 24,
+  "profile": {
+    "path": "F:/CodexTestData/xlang-lsp-0383-fresh-ir-measure/result.json",
+    "sha256": "4ba5a6503fee356d35c915b0bf5ac93c5c5597d1e6eabb82c979bbb06c9c65b0",
+    "bytes": 1213639
+  },
+  "build": {
+    "path": "F:/CodexTestData/xlang-lsp-0382-fresh-ir-timing/build-result.json",
+    "sha256": "2330f51874df7859e53ac41158ad319ad6b48916bec45286f2df803b4d80f221",
+    "bytes": 8370
+  },
+  "cases": {
+    "32-single-literal": {
+      "hotRequests": 48,
+      "hotIrMs": 7.690700003877282,
+      "phases": {
+        "rawAst": 1.8555500064394437,
+        "xl6IrRefreshExitPlans": 0.5556500036618672,
+        "statistics": 0.22649999300483614,
+        "verify": 2.7208500032429583
+      }
+    },
+    "512-single-literal": {
+      "hotRequests": 48,
+      "hotIrMs": 146.9820999991498,
+      "phases": {
+        "rawAst": 26.595700001053046,
+        "xl6IrRefreshExitPlans": 16.072350001195446,
+        "statistics": 4.28769999416545,
+        "verify": 55.95270000048913
+      }
+    },
+    "512-imported-declaration": {
+      "hotRequests": 48,
+      "hotIrMs": 131.11224999738624,
+      "phases": {
+        "rawAst": 25.64035000250442,
+        "xl6IrRefreshExitPlans": 15.284399996744469,
+        "statistics": 4.0860500012058765,
+        "verify": 47.10280000290368
+      }
+    }
+  },
+  "releaseBaseline": {
+    "version": "0.137",
+    "sha256": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345",
+    "manualBuild": {
+      "path": "D:/GIT/x-lang/dev/release-materials/provenance/xlang-win64-manual-build-20261204.json",
+      "sha256": "b0e206d3741a9394d14869c5e0beaaed3e6597cd3b1b329e8abd2103d9111cca",
+      "bytes": 3702
+    }
+  },
+  "linux": {
+    "protocolGroups": 52,
+    "sourceLines": 109256,
+    "roots": 17,
+    "closeCycles": 2,
+    "protocol": {
+      "path": "/var/tmp/xlang-lsp-0377-entity-version-batching-linux/full-protocol/result.json",
+      "sha256": "42256430c09c901b7822c97d1c3c0d9f7230742672816f157a14827d704da7e1",
+      "bytes": 29602
+    },
+    "workspace": {
+      "path": "/var/tmp/xlang-lsp-0377-entity-version-batching-linux/workspace-current/large-workspace/result.json",
+      "sha256": "38073d70c987d0f2f343fd7cf7aef27c897264d765dac79cd0919b1ea44c1fc4",
+      "bytes": 280455
+    },
+    "serverSha256": "bcbb15d72e15b4fcc91cb8f1b0ad2015a3b9db71e2b639a6b244bf51dadcafe8"
+  }
+}
