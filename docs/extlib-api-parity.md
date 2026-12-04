@@ -121,6 +121,24 @@ HTML 保留字节长度和可空的基准 URL，媒体变量要求归属于同�
 测试也在 2.10.0 原生桥上通过。
 [2.10.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-sciter-dom-selectors-20261205.json)
 
+### Sciter DOM 构造与树修改
+
+| SDK 入口 | xlang 调用 |
+| --- | --- |
+| `SciterCreateElement`、`SciterCreateTextNode`、`SciterCreateCommentNode` | `Window.newElement()`、`newTextNode()`、`newCommentNode()` |
+| `SciterCloneElement`、`SciterInsertElement`、`SciterDetachElement`、`SciterDeleteElement` | `Element.clone()`、`insertInto()`、`detach()`、`deleteElement()` |
+| `SciterNodeInsert`、`SciterNodeRemove` | `DomNode.insert()`、`remove()`，保留四种插入位置和结束行为开关 |
+
+新建对象和深复制的对象直接接管 SDK 返回的引用。同代引擎的跨窗口移动成功后，绑定将
+已持有的子树句柄转交目标文档。两代引擎的原生对照均确认，测试中分离后的注释仍可读取，
+重新插入该节点返回 `SCDOM_INVALID_HANDLE`。超出正有符号索引范围的插入按 SDK 的
+追加语义处理。试图将节点插入自身或其后代会返回 `SCDOM_INVALID_PARAMETER`。
+
+2.11.0 候选包在 Windows x64 和 Linux x64 各通过 28 个静态检查、JIT 和独立 AOT
+用例。两平台均保留原有 116 个导出，并新增 9 个。2.10.0 的选择器独立 AOT 测试也在
+2.11.0 原生桥上通过。
+[2.11.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-sciter-dom-tree-20261205.json)
+
 ## YAML 文档树与事件流
 
 | libfyaml 0.9.6 入口 | xlang 调用 |
