@@ -1,0 +1,209 @@
+{
+  "date": "2026-12-05",
+  "scope": "Qualify two generated entry layouts for checked native read loops",
+  "compilerBaseline": "aa928a998",
+  "disposition": "Archive both as performance experiments and keep the qualified baseline compiler path.",
+  "findings": [
+    "Both layouts preserve functional behavior in JIT and dynamic AOT when a native entry hook rejects the scope or returns success with a diagnostic. The getter call count for these cases is zero, and the next query verifies the view scope was retired.",
+    "The inline entry layout lowers absolute JIT call cost modestly in the same-host comparison, with a larger shift in the batched C control. The independent driver comparison shows opposite signs for absolute JIT cost across run orders.",
+    "The fallthrough layout keeps the native call on the straight path and moves admission behind completion. Dynamic AOT call costs are essentially even, and the same-host JIT comparison shows a higher median for the fallthrough program.",
+    "Static AOT generated C is byte-identical within every pair. Its absolute and C-normalized timings show the size of control variation even for identical generated C. The three-way JIT test holds the linked host layout fixed. Layout of JIT-emitted code and native fixtures can still vary."
+  ],
+  "inlineEntry": {
+    "initial": {
+      "jit": {
+        "baseline": {
+          "batchC": 12.627617,
+          "checkedC": 647.261563,
+          "xlang": 87.280156,
+          "xlangToBatchC": 6.875961,
+          "xlangToCheckedC": 0.135191
+        },
+        "candidate": {
+          "batchC": 11.84668,
+          "checkedC": 593.386719,
+          "xlang": 84.709023,
+          "xlangToBatchC": 7.130568,
+          "xlangToCheckedC": 0.146794
+        }
+      },
+      "dynamic": {
+        "baseline": {
+          "batchC": 12.655508,
+          "checkedC": 921.47207,
+          "xlang": 109.071211,
+          "xlangToBatchC": 8.620416,
+          "xlangToCheckedC": 0.118615
+        },
+        "candidate": {
+          "batchC": 12.721133,
+          "checkedC": 974.253711,
+          "xlang": 108.764688,
+          "xlangToBatchC": 8.480844,
+          "xlangToCheckedC": 0.116003
+        }
+      },
+      "static": {
+        "baseline": {
+          "batchC": 9.725078,
+          "checkedC": 867.033398,
+          "xlang": 11.685352,
+          "xlangToBatchC": 1.320397,
+          "xlangToCheckedC": 0.013556
+        },
+        "candidate": {
+          "batchC": 10.837148,
+          "checkedC": 957.609297,
+          "xlang": 11.787891,
+          "xlangToBatchC": 1.158343,
+          "xlangToCheckedC": 0.012838
+        }
+      }
+    },
+    "reverse": {
+      "jit": {
+        "baseline": {
+          "batchC": 13.310117,
+          "checkedC": 691.299219,
+          "xlang": 87.932852,
+          "xlangToBatchC": 6.853808,
+          "xlangToCheckedC": 0.130842
+        },
+        "candidate": {
+          "batchC": 12.975703,
+          "checkedC": 670.903242,
+          "xlang": 101.549766,
+          "xlangToBatchC": 7.212149,
+          "xlangToCheckedC": 0.146281
+        }
+      },
+      "dynamic": {
+        "baseline": {
+          "batchC": 12.936055,
+          "checkedC": 951.301367,
+          "xlang": 111.257891,
+          "xlangToBatchC": 8.633535,
+          "xlangToCheckedC": 0.119738
+        },
+        "candidate": {
+          "batchC": 12.663438,
+          "checkedC": 945.295039,
+          "xlang": 107.772109,
+          "xlangToBatchC": 8.441616,
+          "xlangToCheckedC": 0.114846
+        }
+      }
+    }
+  },
+  "fallthroughEntry": {
+    "jit": {
+      "baseline": {
+        "batchC": 12.639094,
+        "checkedC": 693.269063,
+        "xlang": 87.589141,
+        "xlangToBatchC": 6.913441,
+        "xlangToCheckedC": 0.129273
+      },
+      "candidate": {
+        "batchC": 11.933906,
+        "checkedC": 615.179414,
+        "xlang": 87.38707,
+        "xlangToBatchC": 7.270301,
+        "xlangToCheckedC": 0.144031
+      }
+    },
+    "dynamic": {
+      "baseline": {
+        "batchC": 12.648672,
+        "checkedC": 908.183008,
+        "xlang": 108.777266,
+        "xlangToBatchC": 8.562641,
+        "xlangToCheckedC": 0.119971
+      },
+      "candidate": {
+        "batchC": 12.644297,
+        "checkedC": 974.774609,
+        "xlang": 108.670898,
+        "xlangToBatchC": 8.566767,
+        "xlangToCheckedC": 0.112411
+      }
+    },
+    "static": {
+      "baseline": {
+        "batchC": 10.278508,
+        "checkedC": 881.068398,
+        "xlang": 11.720352,
+        "xlangToBatchC": 1.261793,
+        "xlangToCheckedC": 0.013526
+      },
+      "candidate": {
+        "batchC": 8.818359,
+        "checkedC": 887.201055,
+        "xlang": 11.636133,
+        "xlangToBatchC": 1.322037,
+        "xlangToCheckedC": 0.013246
+      }
+    }
+  },
+  "sameHostJit": {
+    "baseline": {
+      "batchC": 12.638828,
+      "checkedC": 639.026719,
+      "xlang": 87.438203,
+      "xlangToBatchC": 6.869679,
+      "xlangToCheckedC": 0.144814
+    },
+    "inline": {
+      "batchC": 11.918047,
+      "checkedC": 582.381133,
+      "xlang": 85.151992,
+      "xlangToBatchC": 7.126211,
+      "xlangToCheckedC": 0.147221
+    },
+    "fallthrough": {
+      "batchC": 11.956602,
+      "checkedC": 701.174141,
+      "xlang": 93.91457,
+      "xlangToBatchC": 7.330953,
+      "xlangToCheckedC": 0.139518
+    }
+  },
+  "sameHostMedianPairedChange": {
+    "inline": {
+      "xlang": -0.023024953807481208,
+      "xlangToBatchC": 0.0316255174245067
+    },
+    "fallthrough": {
+      "xlang": 0.09153496242575904,
+      "xlangToBatchC": 0.13348991342043448
+    }
+  },
+  "fallthroughSources": {
+    "src/cgen/xl6_ir_cgen_foreign_view.c": {
+      "path": "F:/xlang-validation/xge-checked-read-fallthrough-20261205/qualified-source/xl6_ir_cgen_foreign_view.c",
+      "sha256": "9e6acbf53ea5504689f0587a09ee10c9a42912babb57b1dcca2dfcec505da2ed"
+    },
+    "src/cgen/xl6_ir_cgen_type_call.c": {
+      "path": "F:/xlang-validation/xge-checked-read-fallthrough-20261205/qualified-source/xl6_ir_cgen_type_call.c",
+      "sha256": "33ba7df310e4447c0e6906c226fde413348bc75240f576fa4e70e55cca1d0e93"
+    }
+  },
+  "records": {
+    "inline": {
+      "path": "F:/xlang-validation/xge-checked-read-entry-20261205/xlang-checked-read-entry-confirmed-20261205.json",
+      "sha256": "b52aaaa58735483630b20ea0016f9e47092d5849dbe6d65c42433f58dc2afa30"
+    },
+    "fallthrough": {
+      "path": "F:/xlang-validation/xge-checked-read-fallthrough-20261205/xlang-checked-read-entry-20261205.json",
+      "sha256": "82dc3f98733632c646c31281e7c385ad18a78b7c3129d7d0d354c32f10ba6d9c"
+    },
+    "sameHostJit": {
+      "path": "F:/xlang-validation/xge-checked-read-fallthrough-20261205/same-host-qualified/same-host-results.json",
+      "sha256": "75318835e354ad5170472192ea810ad028cf0e48ca7f1ecab695a6017ed97df4"
+    },
+    "assessmentScript": {
+      "path": "F:/xlang-validation/xge-checked-read-fallthrough-20261205/assess_read_entry.py",
+      "sha256": "f1235ddae8c69cf9b9dd62f1f104e66a4014622a5cdd380242cf01e41447b492"
+    }
+  }
+}
