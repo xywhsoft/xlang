@@ -30,6 +30,12 @@ extern "xl_rabbit_ack" @no_raise func _ack(point channel, uint64 tag) as c_int
 extern "xl_rabbit_ack_selected" @header("rabbitmq_binding_abi.h") @no_raise func _ackSelected(point channel, uint64 tag, c_int multiple) as c_int
 extern "xl_rabbit_nack" @header("rabbitmq_binding_abi.h") @no_raise func _nack(point channel, uint64 tag, c_int multiple, c_int requeue) as c_int
 extern "xl_rabbit_reject" @header("rabbitmq_binding_abi.h") @no_raise func _reject(point channel, uint64 tag, c_int requeue) as c_int
+extern "xl_rabbit_confirm_select" @header("rabbitmq_binding_abi.h") @no_raise func _confirmSelect(point channel) as c_int
+extern "xl_rabbit_poll_confirmation" @header("rabbitmq_binding_abi.h") @no_raise @c_outputs(-1,2,3,4,5) func _pollConfirmation(point channel, c_int timeoutMs) as (c_int,uint64,c_int,c_int,c_int)
+extern "xl_rabbit_publish_tracked" @header("rabbitmq_binding_abi.h") @no_raise @c_span(3,"const char*","size_t") func _publishTracked(point channel, string exchange, string routingKey, bytes body) as uint64
+extern "xl_rabbit_tx_select" @header("rabbitmq_binding_abi.h") @no_raise func _txSelect(point channel) as c_int
+extern "xl_rabbit_tx_commit" @header("rabbitmq_binding_abi.h") @no_raise func _txCommit(point channel) as c_int
+extern "xl_rabbit_tx_rollback" @header("rabbitmq_binding_abi.h") @no_raise func _txRollback(point channel) as c_int
 extern "xl_rabbit_free" @no_raise func _free(point data)
 
 func _text(string value)
@@ -61,6 +67,13 @@ export class QueueInfo
     string name
     c_uint messageCount
     c_uint consumerCount
+end
+
+export class PublishConfirmation
+    uint64 sequence
+    bool acknowledged
+    bool multiple
+    bool requeue
 end
 
 export class Channel
@@ -253,6 +266,49 @@ export class Channel
         _shortString(routingKey)
         point conn = self.checked()
         if _publishTo(conn, exchange, routingKey, payload) == 0 then throw RuntimeError _error(conn) end
+    end
+
+    func enablePublisherConfirms()
+        point channel = self.checked()
+        if _confirmSelect(channel) == 0 then throw RuntimeError _error(channel) end
+    end
+
+    func publishTracked(string exchange, string routingKey, bytes payload) as uint64
+        _shortString(exchange)
+        _shortString(routingKey)
+        point channel = self.checked()
+        uint64 sequence = _publishTracked(channel, exchange, routingKey, payload)
+        if sequence == uint64(0) then throw RuntimeError _error(channel) end
+        return sequence
+    end
+
+    func pollConfirmation(int timeoutMs = 0) as PublishConfirmation?
+        if timeoutMs < 0 or timeoutMs > 2147483647 then throw ValueError "Invalid RabbitMQ confirmation timeout" end
+        point channel = self.present()
+        auto result = PublishConfirmation()
+        auto status, sequence, acknowledged, multiple, requeue = _pollConfirmation(channel, c_int(timeoutMs))
+        if status < 0 then throw RuntimeError _error(channel) end
+        if status == 0 then return null end
+        result.sequence = sequence
+        result.acknowledged = acknowledged != 0
+        result.multiple = multiple != 0
+        result.requeue = requeue != 0
+        return result
+    end
+
+    func beginTransaction()
+        point channel = self.checked()
+        if _txSelect(channel) == 0 then throw RuntimeError _error(channel) end
+    end
+
+    func commitTransaction()
+        point channel = self.checked()
+        if _txCommit(channel) == 0 then throw RuntimeError _error(channel) end
+    end
+
+    func rollbackTransaction()
+        point channel = self.checked()
+        if _txRollback(channel) == 0 then throw RuntimeError _error(channel) end
     end
 
     func get(string queue) as Delivery?

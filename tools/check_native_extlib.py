@@ -20,7 +20,10 @@ CASES = {
     'mongodb': {'examples/query.xl': 'MongoDB query ok', 'test/integration.xl': 'MongoDB integration ok'},
     'rabbitmq': {'examples/message.xl': 'RabbitMQ message ok', 'test/integration.xl': 'RabbitMQ integration ok',
                  'examples/routing.xl': 'RabbitMQ topic routing ok', 'test/topology.xl': 'RabbitMQ topology ok',
-                 'examples/channels.xl': 'RabbitMQ channels example ok', 'test/channels.xl': 'RabbitMQ channels ok'},
+                 'examples/channels.xl': 'RabbitMQ channels example ok', 'test/channels.xl': 'RabbitMQ channels ok',
+                 'examples/publisher.xl': 'RabbitMQ publisher example ok',
+                 'test/publisher.xl': 'RabbitMQ publisher confirms ok',
+                 'test/transactions.xl': 'RabbitMQ transactions ok'},
     'freetype': {'examples/glyph.xl': 'FreeType rendered a glyph', 'test/integration.xl': 'FreeType integration ok'},
     'libusb': {'examples/devices.xl': 'libusb enumeration ok', 'test/integration.xl': 'libusb integration ok'},
     'webview': {'examples/window.xl': 'WebView window ok', 'test/integration.xl': 'WebView integration ok'},
@@ -361,6 +364,8 @@ def main():
     if args.name == 'rabbitmq' and 'test/channels.xl' in cases:
         test_fixtures.append(package / 'test/channel_lifetime_native.c')
         public_headers = sorted((package / 'include').glob('*.h'))
+    if args.name == 'rabbitmq' and 'test/publisher.xl' in cases:
+        test_fixtures.append(package / 'test/publisher_events_native.c')
     if 'test/window_configuration.xl' in cases:
         sciter_fixtures = package / 'test' / 'fixtures'
         test_fixtures.extend(sciter_fixtures / name for name in

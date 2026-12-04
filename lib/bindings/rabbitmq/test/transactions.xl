@@ -1,0 +1,49 @@
+import rabbitmq
+
+func receive(rabbitmq.Channel channel, string queue) as rabbitmq.Delivery
+    for attempt in range(200)
+        auto result = channel.get(queue)
+        if result != null then return result end
+        time.sleep(10)
+    end
+    throw RuntimeError "RabbitMQ transaction fixture did not receive a message"
+end
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    auto connection = rabbitmq.connect("127.0.0.1", port, env.get("XLANG_RABBIT_USER") ?? "guest",
+        env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    auto transaction = connection.openChannel()
+    auto queue = connection.declareQueue("", false, false, true, true)
+    transaction.beginTransaction()
+    transaction.publish(queue.name, b"discard")
+    assert connection.get(queue.name) == null
+    transaction.rollbackTransaction()
+    assert connection.get(queue.name) == null
+    transaction.publish(queue.name, b"keep\0binary")
+    assert connection.get(queue.name) == null
+    transaction.commitTransaction()
+    auto delivery = receive(transaction, queue.name)
+    assert delivery.body == b"keep\0binary"
+    transaction.ack(delivery.tag)
+    transaction.rollbackTransaction()
+    assert connection.get(queue.name) == null
+    transaction.close()
+    auto redelivery = receive(connection, queue.name)
+    assert redelivery.body == b"keep\0binary"
+    connection.ack(redelivery.tag)
+
+    auto acknowledged = connection.openChannel(2)
+    acknowledged.beginTransaction()
+    acknowledged.publish(queue.name, b"release")
+    acknowledged.commitTransaction()
+    auto committed = receive(acknowledged, queue.name)
+    assert committed.body == b"release"
+    acknowledged.ack(committed.tag)
+    acknowledged.commitTransaction()
+    acknowledged.close()
+    assert connection.get(queue.name) == null
+    connection.close()
+    println("RabbitMQ transactions ok")
+    return 0
+end

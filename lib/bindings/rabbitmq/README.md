@@ -32,6 +32,21 @@
 [RabbitMQ 频道](https://www.rabbitmq.com/docs/channels) ·
 [RabbitMQ 消息确认](https://www.rabbitmq.com/docs/confirms)
 
+## 发布者确认与事务
+
+在频道上调用 `enablePublisherConfirms()` 后，`publishTracked(exchange, routingKey, body)`
+返回该次发送的序号。普通 `publish()` 和 `publishTo()` 同样消耗序号。
+`pollConfirmation(timeoutMs)` 返回 broker 的序号、接受或拒绝状态及批量标志。默认超时为 0 毫秒，
+超时返回 `null`。接收其他频道的确认时，绑定将其交给对应频道。broker 关闭频道前已收到的确认
+仍可从该对象取出，显式关闭对象时释放剩余确认。
+一次确认说明 broker 处理了发布。对于无匹配队列的消息，broker 也可能发送确认。
+[RabbitMQ 发布者确认](https://www.rabbitmq.com/docs/confirms)
+
+`beginTransaction()`、`commitTransaction()`、`rollbackTransaction()` 映射 AMQP 的
+事务指令。事务模式持续到频道关闭，提交或回滚后可开始同一频道上的下一批操作。
+发布和确认按 broker 的事务语义处理。每个频道在事务与发布者确认之间选择一种模式。
+[RabbitMQ 事务语义](https://www.rabbitmq.com/docs/semantics)
+
 ## 本地范例
 
 用 `tools/stage_service_extlib.py rabbitmq` 构建候选并设置 `XLANG_PACKAGE_PATH`。启动一台仅供测试的本地 RabbitMQ，通过 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD` 提供端口和测试凭据。`XLANG_RABBIT_QUEUE` 可为每次运行指定独占队列名。
@@ -45,3 +60,10 @@
 `test/channels.xl` 检查频道上限、编号复用、作用域、重新入队和 broker 错误隔离。
 将测试 broker 的 `channel_max` 设为 4，并给测试进程传入 `XLANG_RABBIT_CHANNEL_MAX=4`，
 可以验证协商上限和分配耗尽后的行为。
+
+运行 `xl run examples/publisher.xl` 观察发送序号和确认。另有 `test/publisher.xl`
+覆盖频道隔离、超时和错误关闭，`test/transactions.xl` 覆盖提交、回滚及重新入队。
+发布者拒绝用例使用名为 `xlang-confirm-denied-` 开头的测试队列。
+在测试 broker 上给这些队列设置消息上限 1 和 `reject-publish` 策略，
+并设置 `XLANG_RABBIT_CONFIRM_OVERFLOW=1` 来启用该用例。
+[RabbitMQ 队列溢出策略](https://www.rabbitmq.com/docs/maxlength)

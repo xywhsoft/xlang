@@ -1,0 +1,107 @@
+import rabbitmq
+
+func confirmation(rabbitmq.Channel channel) as rabbitmq.PublishConfirmation
+    auto result = channel.pollConfirmation(2000)
+    if result == null then throw RuntimeError "RabbitMQ confirmation timed out" end
+    return result
+end
+
+func ack(rabbitmq.Channel channel, uint64 sequence)
+    auto result = confirmation(channel)
+    assert result.sequence == sequence and result.acknowledged
+end
+
+func overflow(rabbitmq.Channel publisher, rabbitmq.Channel observer, string stem)
+    string limited = "xlang-confirm-denied-" + stem
+    observer.declareQueue(limited, false, true)
+    try
+        uint64 first = publisher.publishTracked("", limited, b"accepted")
+        ack(publisher, first)
+        uint64 second = publisher.publishTracked("", limited, b"overflow")
+        auto rejected = confirmation(publisher)
+        assert rejected.sequence == second and !rejected.acknowledged
+        assert observer.declareQueue(limited, true).messageCount == 1
+        auto item = observer.get(limited)
+        if item == null then throw RuntimeError "RabbitMQ overflow discarded the wrong message" end
+        assert item.body == b"accepted"
+        observer.ack(item.tag)
+    finally
+        observer.deleteQueue(limited)
+    end
+end
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string stem = env.get("XLANG_RABBIT_QUEUE") ?? "xlang-publisher"
+    auto connection = rabbitmq.connect("127.0.0.1", port, env.get("XLANG_RABBIT_USER") ?? "guest",
+        env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    auto publisher = connection.openChannel()
+    auto parallel = connection.openChannel()
+    auto queue = connection.declareQueue("", false, false, true, true)
+    bool invalidTimeout = false
+    try
+        publisher.pollConfirmation(-1)
+    catch ValueError error
+        invalidTimeout = true
+    end
+    assert invalidTimeout
+    bool disabled = false
+    try
+        publisher.publishTracked("", queue.name, b"must not send")
+    catch RuntimeError error
+        disabled = string.indexOf(error.message, "publisher confirms are not enabled") >= 0
+    end
+    assert disabled and connection.get(queue.name) == null
+    publisher.enablePublisherConfirms()
+    parallel.enablePublisherConfirms()
+    assert publisher.pollConfirmation() == null
+    uint64 before = time.monotonic()
+    assert publisher.pollConfirmation(20) == null
+    assert time.monotonic() - before >= uint64(10)
+
+    uint64 other = parallel.publishTracked("", queue.name, b"other")
+    uint64 first = publisher.publishTracked("", queue.name, b"a\0b")
+    assert other == uint64(1) and first == uint64(1)
+    connection.declareQueue(queue.name, true)
+    ack(publisher, first)
+    ack(parallel, other)
+    publisher.publish(queue.name, b"legacy send")
+    ack(publisher, uint64(2))
+    publisher.enablePublisherConfirms()
+    uint64 third = publisher.publishTracked("", queue.name, b"")
+    assert third == uint64(3)
+    ack(publisher, third)
+    assert connection.purgeQueue(queue.name) == 4
+
+    if (env.get("XLANG_RABBIT_CONFIRM_OVERFLOW") ?? "") == "1" then
+        overflow(publisher, connection, stem)
+    end
+
+    string unmatched = stem + "-no-route"
+    uint64 closingSequence = publisher.publishTracked("", unmatched, b"unrouted")
+    bool failed = false
+    try
+        publisher.beginTransaction()
+    catch RuntimeError error
+        failed = string.indexOf(error.message, "AMQP channel error 406:") >= 0
+    end
+    assert failed and !publisher.isOpen() and parallel.isOpen()
+    ack(publisher, closingSequence)
+    publisher.close()
+
+    auto reused = connection.openChannel(2)
+    reused.enablePublisherConfirms()
+    assert reused.publishTracked("", unmatched, b"direct close") == uint64(1)
+    reused.close()
+    assert parallel.isOpen()
+    uint64 surviving = parallel.publishTracked("", queue.name, b"surviving")
+    assert surviving == uint64(2)
+    ack(parallel, surviving)
+    auto item = connection.get(queue.name)
+    if item == null then throw RuntimeError "RabbitMQ companion channel stopped routing" end
+    assert item.body == b"surviving"
+    connection.ack(item.tag)
+    connection.close()
+    println("RabbitMQ publisher confirms ok")
+    return 0
+end

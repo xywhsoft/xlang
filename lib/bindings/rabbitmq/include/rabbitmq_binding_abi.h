@@ -19,6 +19,14 @@ void xl_rabbit_channel_free(void *channel);
 int xl_rabbit_ack_selected(void *channel, uint64_t tag, int multiple);
 int xl_rabbit_nack(void *channel, uint64_t tag, int multiple, int requeue);
 int xl_rabbit_reject(void *channel, uint64_t tag, int requeue);
+int xl_rabbit_confirm_select(void *channel);
+int xl_rabbit_poll_confirmation(void *channel, int timeout_ms, uint64_t *sequence, int *acknowledged,
+                                int *multiple, int *requeue);
+uint64_t xl_rabbit_publish_tracked(void *channel, const char *exchange, const char *routing_key,
+                                 const char *body, size_t size);
+int xl_rabbit_tx_select(void *channel);
+int xl_rabbit_tx_commit(void *channel);
+int xl_rabbit_tx_rollback(void *channel);
 
 int xl_rabbit_publish(void *connection, const char *queue, const char *body, size_t size);
 int xl_rabbit_publish_to(void *connection, const char *exchange, const char *routing_key,

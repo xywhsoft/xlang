@@ -142,7 +142,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'rabbitmq': '2.2.0',
+    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'rabbitmq': '2.3.0',
                         'sciter': '2.14.0', 'webview': '2.2.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
@@ -190,7 +190,9 @@ def main():
         manifest['coverage']['tests'].append('test/status.xl')
     if args.name == 'rabbitmq':
         manifest['coverage']['tests'].extend(('examples/routing.xl', 'test/topology.xl',
-                                              'examples/channels.xl', 'test/channels.xl'))
+                                              'examples/channels.xl', 'test/channels.xl',
+                                              'examples/publisher.xl', 'test/publisher.xl',
+                                              'test/transactions.xl'))
     if args.name == 'sciter':
         manifest['artifact']['xlSources'].extend(('src/dom.xl', 'src/events.xl'))
         manifest['coverage']['tests'].extend(('examples/values.xl', 'test/values.xl',

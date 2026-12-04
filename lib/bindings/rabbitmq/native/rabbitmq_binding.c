@@ -1,7 +1,9 @@
 #ifdef _WIN32
 #include <winsock2.h>
+#include <windows.h>
 #else
 #include <sys/time.h>
+#include <time.h>
 #endif
 
 #include <rabbitmq-c/amqp.h>
@@ -22,11 +24,27 @@
 
 typedef struct RabbitConnection RabbitConnection;
 
+typedef struct {
+    uint64_t sequence;
+    int acknowledged;
+    int multiple;
+    int requeue;
+} RabbitConfirmation;
+
+typedef struct RabbitConfirmationNode {
+    RabbitConfirmation value;
+    struct RabbitConfirmationNode *next;
+} RabbitConfirmationNode;
+
 typedef struct RabbitChannel {
     RabbitConnection *client;
     struct RabbitChannel *next;
+    RabbitConfirmationNode *confirm_head;
+    RabbitConfirmationNode *confirm_tail;
+    uint64_t next_sequence;
     amqp_channel_t number;
     int open;
+    int confirming;
     char error[256];
 } RabbitChannel;
 
@@ -73,6 +91,23 @@ static void detach(RabbitChannel *channel)
     channel->next = NULL;
 }
 
+static int take_confirmation(RabbitChannel *channel, RabbitConfirmation *out)
+{
+    RabbitConfirmationNode *head = channel->confirm_head;
+    if (!head) return 0;
+    *out = head->value;
+    channel->confirm_head = head->next;
+    if (!channel->confirm_head) channel->confirm_tail = NULL;
+    free(head);
+    return 1;
+}
+
+static void clear_confirmations(RabbitChannel *channel)
+{
+    RabbitConfirmation discarded;
+    while (take_confirmation(channel, &discarded)) {}
+}
+
 static int transport_error(RabbitConnection *client, int status)
 {
     snprintf(client->error, sizeof(client->error), "%s", amqp_error_string2(status));
@@ -80,10 +115,13 @@ static int transport_error(RabbitConnection *client, int status)
     return 0;
 }
 
-static int report(RabbitConnection *client, RabbitChannel *channel, amqp_rpc_reply_t reply)
+static int drain_pending(RabbitConnection *client);
+
+static int handle_reply(RabbitConnection *client, RabbitChannel *channel, amqp_rpc_reply_t reply, int earlier_frames)
 {
     if (reply.reply_type == AMQP_RESPONSE_NORMAL) return 1;
     if (reply.reply_type == AMQP_RESPONSE_LIBRARY_EXCEPTION) {
+        if (earlier_frames) drain_pending(client);
         return transport_error(client, reply.library_error);
     }
     if (reply.reply_type == AMQP_RESPONSE_SERVER_EXCEPTION && reply.reply.id == AMQP_CHANNEL_CLOSE_METHOD && channel) {
@@ -92,7 +130,9 @@ static int report(RabbitConnection *client, RabbitChannel *channel, amqp_rpc_rep
         const char *text = used ? closed->reply_text.bytes : "";
         snprintf(channel->error, sizeof(channel->error), "AMQP channel error %u: %.*s",
                  (unsigned)closed->reply_code, used, text);
+        if (earlier_frames) drain_pending(client);
         detach(channel);
+        if (!client->connection) return 0;
         amqp_channel_close_ok_t acknowledged = {0};
         int status = amqp_send_method(client->connection, channel->number, AMQP_CHANNEL_CLOSE_OK_METHOD, &acknowledged);
         if (status != AMQP_STATUS_OK) transport_error(client, status);
@@ -103,6 +143,8 @@ static int report(RabbitConnection *client, RabbitChannel *channel, amqp_rpc_rep
         const char *text = used ? closed->reply_text.bytes : "";
         snprintf(client->error, sizeof(client->error), "AMQP connection error %u: %.*s",
                  (unsigned)closed->reply_code, used, text);
+        if (earlier_frames) drain_pending(client);
+        if (!client->connection) return 0;
         amqp_connection_close_ok_t acknowledged = {0};
         amqp_send_method(client->connection, 0, AMQP_CONNECTION_CLOSE_OK_METHOD, &acknowledged);
     } else {
@@ -112,26 +154,72 @@ static int report(RabbitConnection *client, RabbitChannel *channel, amqp_rpc_rep
     return 0;
 }
 
+static int report(RabbitConnection *client, RabbitChannel *channel, amqp_rpc_reply_t reply)
+{
+    return handle_reply(client, channel, reply, 1);
+}
+
+static int dispatch_frame(RabbitConnection *client, const amqp_frame_t *frame,
+                          RabbitChannel *waiting, RabbitConfirmation *out)
+{
+    if (frame->frame_type != AMQP_FRAME_METHOD) {
+        transport_error(client, AMQP_STATUS_UNEXPECTED_STATE);
+        return -1;
+    }
+    amqp_method_t method = frame->payload.method;
+    amqp_rpc_reply_t close_reply = {0};
+    close_reply.reply_type = AMQP_RESPONSE_SERVER_EXCEPTION;
+    close_reply.reply = method;
+    if (frame->channel == 0 && method.id == AMQP_CONNECTION_CLOSE_METHOD) {
+        handle_reply(client, NULL, close_reply, 0);
+        return -1;
+    }
+    RabbitChannel *channel = *channel_slot(client, frame->channel);
+    if (!channel || channel->number != frame->channel) {
+        transport_error(client, AMQP_STATUS_UNEXPECTED_STATE);
+        return -1;
+    }
+    if (method.id == AMQP_CHANNEL_CLOSE_METHOD) {
+        handle_reply(client, channel, close_reply, 0);
+        return client->connection ? 0 : -1;
+    }
+    RabbitConfirmation confirmation;
+    if (channel->confirming && method.id == AMQP_BASIC_ACK_METHOD) {
+        const amqp_basic_ack_t *ack = method.decoded;
+        confirmation = (RabbitConfirmation){ack->delivery_tag, 1, ack->multiple, 0};
+    } else if (channel->confirming && method.id == AMQP_BASIC_NACK_METHOD) {
+        const amqp_basic_nack_t *nack = method.decoded;
+        confirmation = (RabbitConfirmation){nack->delivery_tag, 0, nack->multiple, nack->requeue};
+    } else {
+        transport_error(client, AMQP_STATUS_UNEXPECTED_STATE);
+        return -1;
+    }
+    amqp_maybe_release_buffers_on_channel(client->connection, frame->channel);
+    if (channel == waiting) {
+        *out = confirmation;
+        return 1;
+    }
+    RabbitConfirmationNode *node = malloc(sizeof(*node));
+    if (!node) {
+        transport_error(client, AMQP_STATUS_NO_MEMORY);
+        return -1;
+    }
+    *node = (RabbitConfirmationNode){confirmation, NULL};
+    if (channel->confirm_tail) channel->confirm_tail->next = node;
+    else channel->confirm_head = node;
+    channel->confirm_tail = node;
+    return 0;
+}
+
 static int drain_pending(RabbitConnection *client)
 {
-    /* Synchronous calls can queue channel.close frames for other channels.
-       This binding does not yet start asynchronous delivery or return streams. */
+    /* A synchronous RPC parks unrelated frames inside rabbitmq-c. */
     while (client->connection && amqp_frames_enqueued(client->connection)) {
         amqp_frame_t frame;
         struct timeval immediate = {0};
         int status = amqp_simple_wait_frame_noblock(client->connection, &frame, &immediate);
         if (status != AMQP_STATUS_OK) return transport_error(client, status);
-        if (frame.frame_type != AMQP_FRAME_METHOD) return transport_error(client, AMQP_STATUS_UNEXPECTED_STATE);
-        amqp_rpc_reply_t reply = {0};
-        reply.reply_type = AMQP_RESPONSE_SERVER_EXCEPTION;
-        reply.reply = frame.payload.method;
-        if (frame.channel == 0 && reply.reply.id == AMQP_CONNECTION_CLOSE_METHOD) {
-            return report(client, NULL, reply);
-        }
-        if (reply.reply.id != AMQP_CHANNEL_CLOSE_METHOD) return transport_error(client, AMQP_STATUS_UNEXPECTED_STATE);
-        RabbitChannel *channel = *channel_slot(client, frame.channel);
-        if (!channel || channel->number != frame.channel) return transport_error(client, AMQP_STATUS_UNEXPECTED_STATE);
-        report(client, channel, reply);
+        if (dispatch_frame(client, &frame, NULL, NULL) < 0) return 0;
     }
     return client->connection != NULL;
 }
@@ -194,6 +282,7 @@ API void xl_rabbit_close(void *handle)
     RabbitConnection *client = primary->client;
     disconnect(client);
     detach(primary);
+    clear_confirmations(primary);
     release_connection(client);
 }
 
@@ -272,6 +361,7 @@ API int xl_rabbit_channel_close(void *handle)
     int status = 1;
     if (drain_pending(client) && channel->open) {
         status = report(client, channel, amqp_channel_close(client->connection, channel->number, AMQP_REPLY_SUCCESS));
+        if (status) status = drain_pending(client);
     }
     detach(channel);
     return status;
@@ -282,9 +372,125 @@ API void xl_rabbit_channel_free(void *handle)
     RabbitChannel *channel = handle;
     if (!channel) return;
     if (channel->open) xl_rabbit_channel_close(channel);
+    clear_confirmations(channel);
     RabbitConnection *client = channel->client;
     free(channel);
     release_connection(client);
+}
+
+static int local_error(RabbitChannel *channel, const char *message)
+{
+    snprintf(channel->error, sizeof(channel->error), "%s", message);
+    return 0;
+}
+
+API int xl_rabbit_confirm_select(void *handle)
+{
+    RabbitChannel *channel = handle;
+    RabbitConnection *client = channel->client;
+    amqp_maybe_release_buffers(client->connection);
+    amqp_confirm_select(client->connection, channel->number);
+    if (!report(client, channel, amqp_get_rpc_reply(client->connection))) return 0;
+    if (!channel->confirming) {
+        channel->confirming = 1;
+        channel->next_sequence = 1;
+    }
+    return 1;
+}
+
+static int monotonic_ms(uint64_t *ticks)
+{
+#ifdef _WIN32
+    *ticks = GetTickCount64();
+#else
+    struct timespec clock;
+    if (clock_gettime(CLOCK_MONOTONIC, &clock) != 0) return 0;
+    *ticks = (uint64_t)clock.tv_sec * 1000 + (uint64_t)clock.tv_nsec / 1000000;
+#endif
+    return 1;
+}
+
+static int poll_confirmation(RabbitChannel *channel, int timeout_ms, RabbitConfirmation *out)
+{
+    if (timeout_ms < 0) {
+        local_error(channel, "RabbitMQ confirmation timeout must be nonnegative");
+        return -1;
+    }
+    if (take_confirmation(channel, out)) return 1;
+    RabbitConnection *client = channel->client;
+    if (!client->connection || !channel->open) return -1;
+    channel->error[0] = '\0';
+    if (!channel->confirming) {
+        local_error(channel, "RabbitMQ publisher confirms are not enabled");
+        return -1;
+    }
+
+    uint64_t start;
+    if (!monotonic_ms(&start)) {
+        local_error(channel, "Unable to read the RabbitMQ confirmation clock");
+        return -1;
+    }
+    int remaining = timeout_ms;
+    for (;;) {
+        struct timeval timeout = {remaining / 1000, (remaining % 1000) * 1000};
+        amqp_frame_t frame;
+        int status = amqp_simple_wait_frame_noblock(client->connection, &frame, &timeout);
+        if (status == AMQP_STATUS_TIMEOUT) return 0;
+        if (status != AMQP_STATUS_OK) {
+            transport_error(client, status);
+            return -1;
+        }
+        int dispatched = dispatch_frame(client, &frame, channel, out);
+        if (dispatched != 0) return dispatched;
+        if (!channel->open) return -1;
+        uint64_t now;
+        if (!monotonic_ms(&now)) {
+            local_error(channel, "Unable to read the RabbitMQ confirmation clock");
+            return -1;
+        }
+        uint64_t elapsed = now - start;
+        if (elapsed >= (uint64_t)timeout_ms) return 0;
+        remaining = timeout_ms - (int)elapsed;
+    }
+}
+
+API int xl_rabbit_poll_confirmation(void *handle, int timeout_ms, uint64_t *sequence, int *acknowledged,
+                                    int *multiple, int *requeue)
+{
+    RabbitConfirmation result = {0};
+    int status = poll_confirmation(handle, timeout_ms, &result);
+    *sequence = result.sequence;
+    *acknowledged = result.acknowledged;
+    *multiple = result.multiple;
+    *requeue = result.requeue;
+    return status;
+}
+
+API int xl_rabbit_tx_select(void *handle)
+{
+    RabbitChannel *channel = handle;
+    RabbitConnection *client = channel->client;
+    amqp_maybe_release_buffers(client->connection);
+    amqp_tx_select(client->connection, channel->number);
+    return report(client, channel, amqp_get_rpc_reply(client->connection));
+}
+
+API int xl_rabbit_tx_commit(void *handle)
+{
+    RabbitChannel *channel = handle;
+    RabbitConnection *client = channel->client;
+    amqp_maybe_release_buffers(client->connection);
+    amqp_tx_commit(client->connection, channel->number);
+    return report(client, channel, amqp_get_rpc_reply(client->connection));
+}
+
+API int xl_rabbit_tx_rollback(void *handle)
+{
+    RabbitChannel *channel = handle;
+    RabbitConnection *client = channel->client;
+    amqp_maybe_release_buffers(client->connection);
+    amqp_tx_rollback(client->connection, channel->number);
+    return report(client, channel, amqp_get_rpc_reply(client->connection));
 }
 
 static amqp_queue_declare_ok_t *declare_queue(RabbitChannel *channel, const char *name,
@@ -402,16 +608,39 @@ API int xl_rabbit_unbind_exchange(void *handle, const char *destination, const c
     return report(client, channel, amqp_get_rpc_reply(client->connection));
 }
 
-API int xl_rabbit_publish_to(void *handle, const char *exchange, const char *routing_key,
-                            const char *data, size_t length)
+static int publish(RabbitChannel *channel, const char *exchange, const char *routing_key,
+                   const char *data, size_t length, uint64_t *sequence)
 {
-    RabbitChannel *channel = handle;
     RabbitConnection *client = channel->client;
+    if (channel->confirming && channel->next_sequence == 0) {
+        return local_error(channel, "RabbitMQ publisher sequence numbers are exhausted");
+    }
     amqp_bytes_t payload = { length, (void *)data };
     int rc = amqp_basic_publish(client->connection, channel->number, amqp_cstring_bytes(exchange),
                                 amqp_cstring_bytes(routing_key), 0, 0, NULL, payload);
-    if (!rc) return 1;
-    return transport_error(client, rc);
+    if (rc != AMQP_STATUS_OK) return transport_error(client, rc);
+    if (sequence) *sequence = channel->next_sequence;
+    if (channel->confirming) ++channel->next_sequence;
+    return 1;
+}
+
+API int xl_rabbit_publish_to(void *handle, const char *exchange, const char *routing_key,
+                            const char *data, size_t length)
+{
+    return publish(handle, exchange, routing_key, data, length, NULL);
+}
+
+API uint64_t xl_rabbit_publish_tracked(void *handle, const char *exchange, const char *routing_key,
+                                     const char *data, size_t length)
+{
+    RabbitChannel *channel = handle;
+    if (!channel->confirming) {
+        local_error(channel, "RabbitMQ publisher confirms are not enabled");
+        return 0;
+    }
+    uint64_t sequence = 0;
+    publish(channel, exchange, routing_key, data, length, &sequence);
+    return sequence;
 }
 
 API int xl_rabbit_publish(void *handle, const char *queue, const char *data, size_t length)
