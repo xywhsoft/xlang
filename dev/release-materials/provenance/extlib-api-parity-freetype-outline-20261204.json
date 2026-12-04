@@ -1,0 +1,295 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "candidate",
+  "package": "freetype",
+  "version": "2.3.0",
+  "sourceRevision": "5aac615f5d6c3159d309a975ccfaf6a76fa490eb",
+  "previousCandidate": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-freetype-glyphs-20261204.json",
+    "sha256": "73f62d47aa25d91349dac5aa699c957f13084cfcdcef4339237b050174009de6",
+    "version": "2.2.0"
+  },
+  "upstreamHeaders": {
+    "win_x64": "https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/include/freetype/ftoutln.h",
+    "linux_x64": "https://raw.githubusercontent.com/freetype/freetype/VER-2-14-2/include/freetype/ftoutln.h"
+  },
+  "coverage": {
+    "upstreamFunctionMapping": {
+      "FT_Outline_New": "GlyphImage.replaceOutline allocates the replacement",
+      "FT_Outline_Done": "GlyphImage.replaceOutline releases the previous outline or rolls back",
+      "FT_Outline_Check": "GlyphImage.checkOutline and replacement validation",
+      "FT_Outline_Get_CBox": "GlyphImage.outlineControlBox",
+      "FT_Outline_Get_BBox": "GlyphImage.outlineBounds",
+      "FT_Outline_Get_Orientation": "GlyphImage.outlineOrientation",
+      "FT_Outline_Copy": "GlyphImage.copyOutlineTo",
+      "FT_Outline_Translate": "GlyphImage.translateOutline",
+      "FT_Outline_Transform": "GlyphImage.transformOutline",
+      "FT_Outline_Embolden": "GlyphImage.emboldenOutline with one strength",
+      "FT_Outline_EmboldenXY": "GlyphImage.emboldenOutline with two strengths",
+      "FT_Outline_Reverse": "GlyphImage.reverseOutline",
+      "FT_Outline_Decompose": "GlyphImage.decompose"
+    },
+    "publicFields": [
+      "n_points",
+      "n_contours",
+      "flags",
+      "points[index]",
+      "tags[index]",
+      "contours[index]"
+    ],
+    "nativeMacroMapping": {
+      "FT_CURVE_TAG": "curveTag"
+    },
+    "outlineCallbacks": [
+      "move_to",
+      "line_to",
+      "conic_to",
+      "cubic_to"
+    ],
+    "constantsChecked": 126,
+    "newConstantsChecked": 24,
+    "constantAssertionsSourceSha256": "959024d4b837c499223bec4bead155181671ee7e55305ce1287f1a67127dd857",
+    "nativeSourceSha256": "f40c996f149e7dd59e39ca9d96057233fc87ea05d706ac5ca5f4f9452d515a02",
+    "sdkTagBehavior": {
+      "win_x64": "FreeType 2.15.0 normalizes raw point tag 3 to on-curve status.",
+      "linux_x64": "FreeType 2.14.2 retains tag 3. The outline builder rejects it as an unsupported point type."
+    }
+  },
+  "ownershipAndInterop": {
+    "update": "The previous outlines remain owned and accessible until all allocations and validation succeed.",
+    "callbackLifetime": "C uses one synchronous stack callback table and forwards scalar coordinates. No callback or point pointer escapes.",
+    "callbackReentry": "Nested read-only decomposition is allowed. Closing or changing the active glyph fails in xlang until traversal unwinds.",
+    "nativeStatus": "Positive and negative callback stop codes propagate unchanged. A language callback exception is rethrown and releases the reentry guard.",
+    "coordinateRange": "Decomposition checks signed scaling and midpoint range before calling FreeType.",
+    "bridgeCosts": [
+      "Native array projection of point records and scalar column read pins",
+      "FreeType allocation and copy for a transactional shape replacement",
+      "Control-box and outline walks for validation",
+      "Four synchronous callback thunks and a stack dispatch table"
+    ],
+    "comparisonBenchmarkPerformed": false
+  },
+  "qualification": {
+    "win_x64": {
+      "receiptPath": "D:/GIT/xlang-qualification/freetype-outline/candidate1/receipt.json",
+      "suite": {
+        "package": "freetype",
+        "platform": "win_x64",
+        "backend_version": "MSYS2 FreeType 2.15.0-1",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+          "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+          "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+        },
+        "manifest_sha256": "5b302bf288dc9853a81b966b6f41adf9f44d28b9054e79b13ebc447d2afade9a",
+        "native_sha256": {
+          "libbrotlicommon.dll": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436",
+          "libbrotlidec.dll": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8",
+          "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+          "libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+          "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+          "libglib-2.0-0.dll": "c893b2dabe90eccf80f0e39f10fd10dd7ab25f83c4a3b62c68c53a5a4cbf840c",
+          "libgraphite2.dll": "93953e4744bcfce9a7bc439b956544bc213095cb1349c3602a58370f32b25c18",
+          "libharfbuzz-0.dll": "982bdd069c942203b89830d9c0e8805e1d0c784a7c5bc1ff9991216e16b997eb",
+          "libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+          "libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+          "libpcre2-8-0.dll": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80",
+          "libpng16-16.dll": "28db7a8c6fcc579ce621729d27f1952324cd3a2b4e24da121611bb586346e732",
+          "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+          "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+          "xlang_freetype.dll": "d739cb44d7818ab38d30e5f70997f471692c9d0b125265c6425477710f266d77",
+          "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+        },
+        "resource_sha256": {
+          "resources/font_fixture.ttf": "fdd2a74c24e220a0672ea9f9a74afac40bc9f82c24a95d5dae74045d408984d9"
+        },
+        "fixture_sha256": {
+          "test/memory_ownership.c": "5d3dda5478bc8189681ae1f31cdb4eb70b0ee9547eff97b413f5e42571503d05",
+          "test/outline_ownership.c": "31570dfc49441364c9daf21549fdbca86260601d3b0acd1ff041185458e7df3e"
+        },
+        "source_sha256": {
+          "src/constants.xl": "c6638b54970eccf483b8f20378c447c6ee8d07bd0dbd1de659538f9874da9345",
+          "src/face_types.xl": "2a0352e8f69091b6a570f3327969c59002347f968eb364f0c21cc0e6bb3d9a8e",
+          "src/freetype.xl": "d4b71d8024cb80d695633cb8de42dff11bb64e68e16aef758571849307a98d48",
+          "src/glyph_images.xl": "1d90f2df5aad5162a5e4ac114cb4326145acf6c7d7d1a0d6cb7163bebfe5d73b",
+          "src/outlines.xl": "167c4fcf20158e335325f78d97336db28a5bc389d50071cb026b8c596137b547",
+          "examples/glyph.xl": "71f2ea4332afa349b475ebd67cbbb71214defacc6e4fc54fce2409a368b05c09",
+          "test/integration.xl": "764fbc99235193fc82de03ada97a2f91f580ab9fdbe3f5002cbd9ff89d2694f5",
+          "examples/face.xl": "0f6d12fd1f252dbcb380b724e0d81789965de4c5b5863497585f8b4ad5f3d15c",
+          "test/face.xl": "f36577c679c0b4bba471a8e9f28c1bbc7503d6b25629b2e67ecaaa5311e2c3c1",
+          "examples/glyph_image.xl": "c3f27a27859f0a05f27b4ad5cdd152e3b352a7abba70c805ac12cb4405128c24",
+          "test/glyph_images.xl": "b4e5e3a1163767cb9c749ce26e5586995e485e430647acc67baada45f0f6ea3e",
+          "examples/outline.xl": "61f006a7b449e0c0c7785d08ab54dc5c1ac5115f05ac661f65e248f9bb1a1fc8",
+          "test/outline.xl": "f66f8bd194a6152725e8334fc769cd7ce6d8f8e8db32e0d727e83498424523f6"
+        },
+        "results": [
+          {
+            "case": "examples/glyph.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/face.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/face.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/glyph_image.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/glyph_images.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/outline.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/outline.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_inventory_sha256": "357000a3ef8ef1c92b6582162bba5b6777b90e661c0c9d68259d7595f70b1d43",
+        "outline_header_sha256": "db0585ea338debdb9b721adc5f6d138ec7f88df30ff44cf6fb3cac79a70982f8",
+        "image_header_sha256": "779afe61188e7b91dca89a3b9665b8db2d70e57b7bf1c2ec322c5a5fcc1c6816"
+      },
+      "bridgeCompiler": "GCC 16.2.0",
+      "allocationFailures": "All three FreeType outline allocations were forced to fail individually. The original outline remained usable and allocator live counts returned to zero.",
+      "legacy2_2ConsumerWithCandidateBridge": "passed"
+    },
+    "linux_x64": {
+      "receiptPath": "/var/tmp/xlang-freetype-outline.4E99Xo/receipt.json",
+      "localFilesystemReceiptPath": "/var/tmp/xlang-freetype-outline.4E99Xo/receipt-local.json",
+      "suite": {
+        "package": "freetype",
+        "platform": "linux_x64",
+        "backend_version": "FreeType 2.14.2+dfsg-1ubuntu0.2",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+          "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+          "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        },
+        "manifest_sha256": "51a87e38cf4f03223ac9427d8bb1425df66197d6040455cb2e910b25d10f449b",
+        "native_sha256": {
+          "libfreetype.so.6": "36be278a8138d3e5773eb3f8491ff3fe73122a3051a9b36d1f86457ce0fad22d",
+          "libxlang_freetype.so": "3b26976b33531e36ee8a878e0adf756d06ad5ed50cf6aa23406870ccf008cb3e"
+        },
+        "resource_sha256": {
+          "resources/font_fixture.ttf": "fdd2a74c24e220a0672ea9f9a74afac40bc9f82c24a95d5dae74045d408984d9"
+        },
+        "fixture_sha256": {
+          "test/memory_ownership.c": "5d3dda5478bc8189681ae1f31cdb4eb70b0ee9547eff97b413f5e42571503d05",
+          "test/outline_ownership.c": "31570dfc49441364c9daf21549fdbca86260601d3b0acd1ff041185458e7df3e"
+        },
+        "source_sha256": {
+          "src/constants.xl": "c6638b54970eccf483b8f20378c447c6ee8d07bd0dbd1de659538f9874da9345",
+          "src/face_types.xl": "2a0352e8f69091b6a570f3327969c59002347f968eb364f0c21cc0e6bb3d9a8e",
+          "src/freetype.xl": "d4b71d8024cb80d695633cb8de42dff11bb64e68e16aef758571849307a98d48",
+          "src/glyph_images.xl": "1d90f2df5aad5162a5e4ac114cb4326145acf6c7d7d1a0d6cb7163bebfe5d73b",
+          "src/outlines.xl": "167c4fcf20158e335325f78d97336db28a5bc389d50071cb026b8c596137b547",
+          "examples/glyph.xl": "71f2ea4332afa349b475ebd67cbbb71214defacc6e4fc54fce2409a368b05c09",
+          "test/integration.xl": "764fbc99235193fc82de03ada97a2f91f580ab9fdbe3f5002cbd9ff89d2694f5",
+          "examples/face.xl": "0f6d12fd1f252dbcb380b724e0d81789965de4c5b5863497585f8b4ad5f3d15c",
+          "test/face.xl": "f36577c679c0b4bba471a8e9f28c1bbc7503d6b25629b2e67ecaaa5311e2c3c1",
+          "examples/glyph_image.xl": "c3f27a27859f0a05f27b4ad5cdd152e3b352a7abba70c805ac12cb4405128c24",
+          "test/glyph_images.xl": "b4e5e3a1163767cb9c749ce26e5586995e485e430647acc67baada45f0f6ea3e",
+          "examples/outline.xl": "61f006a7b449e0c0c7785d08ab54dc5c1ac5115f05ac661f65e248f9bb1a1fc8",
+          "test/outline.xl": "f66f8bd194a6152725e8334fc769cd7ce6d8f8e8db32e0d727e83498424523f6"
+        },
+        "results": [
+          {
+            "case": "examples/glyph.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/face.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/face.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/glyph_image.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/glyph_images.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/outline.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/outline.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_inventory_sha256": "55f0d49ded2d8422a01203a7daf7374a05cc1dd002c513e229054b939dc3f6dd",
+        "outline_header_sha256": "ff6ca00e3bbc3ba7cd0bc03adf316e6697bd02f36abf2ad68706d8e9f877bcab",
+        "image_header_sha256": "ef301cde33cd2d81106eb19e1759f57ac5742808d705abde90d074e9806f772a"
+      },
+      "bridgeCompiler": "GCC 15.2.0",
+      "environment": "WSL2 with a byte-identical copy of the delivered Linux CLI and libraries",
+      "allocationFailures": "All three FreeType outline allocations were forced to fail individually. The original outline remained usable and allocator live counts returned to zero.",
+      "legacy2_2ConsumerWithCandidateBridge": "passed"
+    }
+  },
+  "remaining": [
+    "FT_Outline_Get_Bitmap and FT_Outline_Render for direct bitmap targets, spans and clipping",
+    "Stroker, bitmap editing, color glyphs, SFNT metadata, variable fonts and cache APIs",
+    "Remaining library, face and size lifecycles, error and driver APIs",
+    "Additional platforms and a handwritten C performance comparison"
+  ],
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  }
+}
