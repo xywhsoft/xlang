@@ -1,0 +1,644 @@
+{
+  "baseline": "f5e33f860, sequential object cursor",
+  "change": "a024daef07cfd33ec7a990103894ea6efd7546cf",
+  "cpu": "AMD Ryzen 5 5600; timing commands pinned to one logical processor",
+  "workload": "Read the same pinned dict<int> in both implementations, alternating lane order. Cursor construction is timed. Source construction and the common outer read scope are outside the timer. At is tested for 1 and 16 members to avoid timing quadratic scans at 4096.",
+  "allocation": "The native pair compares exact checksums and takes XRT allocator snapshots before and after every timed batch. No timed batch allocates or frees memory.",
+  "native": {
+    "gcc": {
+      "medianNsPerMember": {
+        "1": {
+          "index": {
+            "baseline": 51.192,
+            "candidate": 50.436
+          },
+          "keys": {
+            "baseline": 30.223,
+            "candidate": 42.769
+          },
+          "lookup": {
+            "baseline": 59.632,
+            "candidate": 57.874
+          },
+          "values": {
+            "baseline": 62.014,
+            "candidate": 59.422,
+            "handwrittenC": 41.914
+          }
+        },
+        "16": {
+          "index": {
+            "baseline": 130.278,
+            "candidate": 117.626
+          },
+          "keys": {
+            "baseline": 15.416,
+            "candidate": 16.727
+          },
+          "lookup": {
+            "baseline": 38.079,
+            "candidate": 43.366
+          },
+          "values": {
+            "baseline": 31.458,
+            "candidate": 18.659,
+            "handwrittenC": 12.892
+          }
+        },
+        "4096": {
+          "keys": {
+            "baseline": 14.274,
+            "candidate": 14.451
+          },
+          "lookup": {
+            "baseline": 55.174,
+            "candidate": 65.501
+          },
+          "values": {
+            "baseline": 29.439,
+            "candidate": 15.851,
+            "handwrittenC": 11.999
+          }
+        }
+      },
+      "raw": {
+        "path": "F:/xlang-validation/container-slot-decoder-20261205/gcc-pair.log",
+        "sha256": "ca4b2772edbdfc505e7f727cc96d32f9e6206241845815276479ce357b0f2e47"
+      }
+    },
+    "tcc": {
+      "medianNsPerMember": {
+        "1": {
+          "index": {
+            "baseline": 85.078,
+            "candidate": 76.046
+          },
+          "keys": {
+            "baseline": 123.343,
+            "candidate": 130.363
+          },
+          "lookup": {
+            "baseline": 83.912,
+            "candidate": 74.352
+          },
+          "values": {
+            "baseline": 160.497,
+            "candidate": 121.273,
+            "handwrittenC": 41.731
+          }
+        },
+        "16": {
+          "index": {
+            "baseline": 154.912,
+            "candidate": 150.697
+          },
+          "keys": {
+            "baseline": 21.837,
+            "candidate": 18.441
+          },
+          "lookup": {
+            "baseline": 81.391,
+            "candidate": 72.064
+          },
+          "values": {
+            "baseline": 57.885,
+            "candidate": 32.474,
+            "handwrittenC": 10.317
+          }
+        },
+        "4096": {
+          "keys": {
+            "baseline": 28.738,
+            "candidate": 22.942
+          },
+          "lookup": {
+            "baseline": 89.165,
+            "candidate": 78.946
+          },
+          "values": {
+            "baseline": 44.842,
+            "candidate": 22.003,
+            "handwrittenC": 8.791
+          }
+        }
+      },
+      "raw": {
+        "path": "F:/xlang-validation/container-slot-decoder-20261205/tcc-pair.log",
+        "sha256": "9f0172fb43c8d73311eb483332826c5bd853d31e74ae97d352d970a750522bfc"
+      }
+    }
+  },
+  "gccRepeatChecks": [
+    {
+      "medianNsPerMember": {
+        "1": {
+          "index": {
+            "baseline": 53.188,
+            "candidate": 52.906
+          },
+          "keys": {
+            "baseline": 46.326,
+            "candidate": 44.569
+          },
+          "lookup": {
+            "baseline": 58.399,
+            "candidate": 61.467
+          },
+          "values": {
+            "baseline": 61.522,
+            "candidate": 53.363,
+            "handwrittenC": 38.266
+          }
+        },
+        "16": {
+          "index": {
+            "baseline": 130.646,
+            "candidate": 109.422
+          },
+          "keys": {
+            "baseline": 16.49,
+            "candidate": 10.877
+          },
+          "lookup": {
+            "baseline": 37.285,
+            "candidate": 35.508
+          },
+          "values": {
+            "baseline": 32.529,
+            "candidate": 18.476,
+            "handwrittenC": 14.113
+          }
+        },
+        "4096": {
+          "keys": {
+            "baseline": 8.569,
+            "candidate": 8.92
+          },
+          "lookup": {
+            "baseline": 53.966,
+            "candidate": 46.337
+          },
+          "values": {
+            "baseline": 20.146,
+            "candidate": 13.634,
+            "handwrittenC": 11.407
+          }
+        }
+      },
+      "raw": {
+        "path": "F:/xlang-validation/container-slot-decoder-20261205/gcc-confirm-0.log",
+        "sha256": "fc25cf54be1f5cb36bc5a13ae1531141893238ebcce0d3d8bd200abfaf7ae317"
+      }
+    },
+    {
+      "medianNsPerMember": {
+        "1": {
+          "index": {
+            "baseline": 35.731,
+            "candidate": 35.178
+          },
+          "keys": {
+            "baseline": 45.19,
+            "candidate": 44.536
+          },
+          "lookup": {
+            "baseline": 40.483,
+            "candidate": 34.176
+          },
+          "values": {
+            "baseline": 38.385,
+            "candidate": 42.828,
+            "handwrittenC": 25.096
+          }
+        },
+        "16": {
+          "index": {
+            "baseline": 127.161,
+            "candidate": 118.204
+          },
+          "keys": {
+            "baseline": 16.755,
+            "candidate": 17.227
+          },
+          "lookup": {
+            "baseline": 37.591,
+            "candidate": 35.7
+          },
+          "values": {
+            "baseline": 23.232,
+            "candidate": 16.39,
+            "handwrittenC": 10.556
+          }
+        },
+        "4096": {
+          "keys": {
+            "baseline": 13.395,
+            "candidate": 15.384
+          },
+          "lookup": {
+            "baseline": 66.389,
+            "candidate": 47.762
+          },
+          "values": {
+            "baseline": 19.564,
+            "candidate": 9.532,
+            "handwrittenC": 7.292
+          }
+        }
+      },
+      "raw": {
+        "path": "F:/xlang-validation/container-slot-decoder-20261205/gcc-confirm-1.log",
+        "sha256": "9204b281255ed991b03defd8aae0d2898b4c18cd7df3bb588aa283f20eaba0a0"
+      }
+    },
+    {
+      "medianNsPerMember": {
+        "1": {
+          "index": {
+            "baseline": 41.424,
+            "candidate": 48.885
+          },
+          "keys": {
+            "baseline": 48.033,
+            "candidate": 50.276
+          },
+          "lookup": {
+            "baseline": 37.802,
+            "candidate": 45.19
+          },
+          "values": {
+            "baseline": 47.872,
+            "candidate": 57.175,
+            "handwrittenC": 33.276
+          }
+        },
+        "16": {
+          "index": {
+            "baseline": 108.007,
+            "candidate": 124.319
+          },
+          "keys": {
+            "baseline": 9.934,
+            "candidate": 10.194
+          },
+          "lookup": {
+            "baseline": 53.521,
+            "candidate": 43.558
+          },
+          "values": {
+            "baseline": 21.674,
+            "candidate": 13.727,
+            "handwrittenC": 10.826
+          }
+        },
+        "4096": {
+          "keys": {
+            "baseline": 8.654,
+            "candidate": 8.852
+          },
+          "lookup": {
+            "baseline": 47.533,
+            "candidate": 46.085
+          },
+          "values": {
+            "baseline": 20.063,
+            "candidate": 9.668,
+            "handwrittenC": 7.397
+          }
+        }
+      },
+      "raw": {
+        "path": "F:/xlang-validation/container-slot-decoder-20261205/gcc-confirm-2.log",
+        "sha256": "c21636d3cd8c6413b8033043b1d527a11b26d8f94a77524ece80289543a5ff53"
+      }
+    }
+  ],
+  "nativeTccMethod": "Only the standalone same-process benchmark wrapper removes .pdata from the two TCC runtime objects for the GNU PE linker; the script checks identical .text bytes. The language artifact runs use original TCC resident objects.",
+  "language": {
+    "jit": {
+      "medianNsPerMember": {
+        "1": {
+          "handwrittenC": {
+            "baseline": 131.928,
+            "candidate": 124.675
+          },
+          "index": {
+            "baseline": 176.409,
+            "candidate": 164.704
+          },
+          "keys": {
+            "baseline": 127.034,
+            "candidate": 155.801
+          },
+          "lookup": {
+            "baseline": 181.411,
+            "candidate": 195.821
+          },
+          "values": {
+            "baseline": 151.204,
+            "candidate": 152.068
+          }
+        },
+        "16": {
+          "handwrittenC": {
+            "baseline": 47.395,
+            "candidate": 53.345
+          },
+          "index": {
+            "baseline": 454.705,
+            "candidate": 497.778
+          },
+          "keys": {
+            "baseline": 47.768,
+            "candidate": 57.258
+          },
+          "lookup": {
+            "baseline": 171.493,
+            "candidate": 176.466
+          },
+          "values": {
+            "baseline": 70.89,
+            "candidate": 68.272
+          }
+        },
+        "4096": {
+          "handwrittenC": {
+            "baseline": 42.681,
+            "candidate": 48.845
+          },
+          "keys": {
+            "baseline": 41.491,
+            "candidate": 50.838
+          },
+          "lookup": {
+            "baseline": 173.548,
+            "candidate": 191.416
+          },
+          "values": {
+            "baseline": 76.121,
+            "candidate": 52.159
+          }
+        }
+      },
+      "raw": [
+        {
+          "path": "F:/xlang-validation/container-slot-decoder-20261205/bench-jit-baseline-0.log",
+          "sha256": "3b309b07b4f79c21bda17bd0cfb06873245851bff98a35729fad0c98fbdce44c"
+        },
+        {
+          "path": "F:/xlang-validation/container-slot-decoder-20261205/bench-jit-candidate-1.log",
+          "sha256": "669a58c6ccbda11290217eb360d2bacecc050e09a50dcf3650b9fded227ebb53"
+        },
+        {
+          "path": "F:/xlang-validation/container-slot-decoder-20261205/bench-jit-candidate-2.log",
+          "sha256": "f60821ef3822c2c381cd6f69ec1a4905139204a56b65f23b44059f45f3380df0"
+        },
+        {
+          "path": "F:/xlang-validation/container-slot-decoder-20261205/bench-jit-baseline-3.log",
+          "sha256": "deb4675946b4d052ceec3227dce7b7d1c801d2efc3d8368663525102642c393b"
+        }
+      ]
+    },
+    "dynamic": {
+      "medianNsPerMember": {
+        "1": {
+          "handwrittenC": {
+            "baseline": 138.291,
+            "candidate": 141.106
+          },
+          "index": {
+            "baseline": 188.103,
+            "candidate": 189.875
+          },
+          "keys": {
+            "baseline": 151.434,
+            "candidate": 158.278
+          },
+          "lookup": {
+            "baseline": 202.107,
+            "candidate": 212.537
+          },
+          "values": {
+            "baseline": 192.701,
+            "candidate": 200.708
+          }
+        },
+        "16": {
+          "handwrittenC": {
+            "baseline": 57.514,
+            "candidate": 41.005
+          },
+          "index": {
+            "baseline": 528.752,
+            "candidate": 491.566
+          },
+          "keys": {
+            "baseline": 54.86,
+            "candidate": 45.162
+          },
+          "lookup": {
+            "baseline": 212.769,
+            "candidate": 189.811
+          },
+          "values": {
+            "baseline": 99.808,
+            "candidate": 58.044
+          }
+        },
+        "4096": {
+          "handwrittenC": {
+            "baseline": 44.463,
+            "candidate": 32.535
+          },
+          "keys": {
+            "baseline": 43.221,
+            "candidate": 32.036
+          },
+          "lookup": {
+            "baseline": 227.211,
+            "candidate": 187.458
+          },
+          "values": {
+            "baseline": 82.562,
+            "candidate": 40.415
+          }
+        }
+      },
+      "raw": [
+        {
+          "path": "F:/xlang-validation/container-slot-decoder-20261205/bench-dynamic-baseline-0.log",
+          "sha256": "8708058bff0542080e727b4d4bccb58e80865a5c3fb60e17a599ab08395f55e0"
+        },
+        {
+          "path": "F:/xlang-validation/container-slot-decoder-20261205/bench-dynamic-candidate-1.log",
+          "sha256": "c5dce93b68857b6eaf0b761e8a19c56752b2ef9cbc5c536f2d1afa86370f7430"
+        },
+        {
+          "path": "F:/xlang-validation/container-slot-decoder-20261205/bench-dynamic-candidate-2.log",
+          "sha256": "5fd7f670aa33a3be9022cec317c319e389869d7d9306284fc4c2de5c45ad2af3"
+        },
+        {
+          "path": "F:/xlang-validation/container-slot-decoder-20261205/bench-dynamic-baseline-3.log",
+          "sha256": "1c828fb4919822195d3b222c299a493fe9eaa70e77afc83c98449f7430baef14"
+        }
+      ]
+    },
+    "static": {
+      "medianNsPerMember": {
+        "1": {
+          "handwrittenC": {
+            "baseline": 126.058,
+            "candidate": 138.6
+          },
+          "index": {
+            "baseline": 216.151,
+            "candidate": 172.312
+          },
+          "keys": {
+            "baseline": 151.253,
+            "candidate": 148.334
+          },
+          "lookup": {
+            "baseline": 206.977,
+            "candidate": 218.194
+          },
+          "values": {
+            "baseline": 211.701,
+            "candidate": 188.901
+          }
+        },
+        "16": {
+          "handwrittenC": {
+            "baseline": 59.097,
+            "candidate": 56.119
+          },
+          "index": {
+            "baseline": 524.428,
+            "candidate": 469.083
+          },
+          "keys": {
+            "baseline": 60.778,
+            "candidate": 40.538
+          },
+          "lookup": {
+            "baseline": 224.395,
+            "candidate": 209.455
+          },
+          "values": {
+            "baseline": 103.571,
+            "candidate": 52.152
+          }
+        },
+        "4096": {
+          "handwrittenC": {
+            "baseline": 39.413,
+            "candidate": 45.912
+          },
+          "keys": {
+            "baseline": 45.002,
+            "candidate": 43.42
+          },
+          "lookup": {
+            "baseline": 238.545,
+            "candidate": 248.571
+          },
+          "values": {
+            "baseline": 92.016,
+            "candidate": 47.197
+          }
+        }
+      },
+      "raw": [
+        {
+          "path": "F:/xlang-validation/container-slot-decoder-20261205/bench-static-baseline-0.log",
+          "sha256": "a478d1e5561f1882b6c86b63193db3728ab041785a34ba51384d3ba167a67c71"
+        },
+        {
+          "path": "F:/xlang-validation/container-slot-decoder-20261205/bench-static-candidate-1.log",
+          "sha256": "e39dc79320b926f0c632007071cd96ea217e01cbded4c13d3320c4fa3fff3532"
+        },
+        {
+          "path": "F:/xlang-validation/container-slot-decoder-20261205/bench-static-candidate-2.log",
+          "sha256": "e33d307adc80d4717a7f034b3e7cb9e27a12c1bab0ca665fb904ce9a3e8056c8"
+        },
+        {
+          "path": "F:/xlang-validation/container-slot-decoder-20261205/bench-static-baseline-3.log",
+          "sha256": "09f53ab1b6821c23fabf490ec8ba0d04b04e4c02a190ac4e234b1239790d5738"
+        }
+      ]
+    }
+  },
+  "languageMethod": "Baseline and candidate use the same source driver and SDK except the read view translation unit. Old public cursor headers remain in the fixture SDK, qualifying layout compatibility. The source-driver harness validates a selected Windows source closure.",
+  "scalarHotPath": {
+    "path": "F:/xlang-validation/container-slot-decoder-20261205/tcc-cached-reader-disassembly.txt",
+    "sha256": "72cb7c2886a7ad561e27ee56980bc44f261b7c82d9c379b3711ea2b7662f6b5c"
+  },
+  "checks": [
+    {
+      "path": "F:/xlang-validation/container-slot-decoder-20261205/case-jit-candidate.log",
+      "sha256": "59ff98bf078747a6b2994c5f32ac45c73abd7a1a73690370ddc482f2f4db2402"
+    },
+    {
+      "path": "F:/xlang-validation/container-slot-decoder-20261205/case-dynamic-candidate-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/container-slot-decoder-20261205/case-dynamic-candidate.log",
+      "sha256": "5ced9c2bbba02c741bdee7d3e8882c539e7b151aeb879acffd82f61b79cd894a"
+    },
+    {
+      "path": "F:/xlang-validation/container-slot-decoder-20261205/case-static-candidate-build.log",
+      "sha256": "ef71415db41a197fd12ed292a9e844369b9c9e9d53aca2d5e42a35074d358b79"
+    },
+    {
+      "path": "F:/xlang-validation/container-slot-decoder-20261205/case-static-candidate.log",
+      "sha256": "5ced9c2bbba02c741bdee7d3e8882c539e7b151aeb879acffd82f61b79cd894a"
+    },
+    {
+      "path": "F:/xlang-validation/container-slot-decoder-20261205/sanitizer-vectors.log",
+      "sha256": "2cf92443e9a7b504214a15d469365ad92c7418f51effab5f55bf58d28b76ae17"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "F:/xlang-validation/container-slot-decoder-20261205/native_pair.c",
+      "sha256": "30371dc7aca624fe622fc7c7dc0147c50850d3b90c4faac3d5d76689cf79db85"
+    },
+    {
+      "path": "F:/xlang-validation/container-slot-decoder-20261205/slot_vectors.c",
+      "sha256": "5ccdbcfbe13363185cd19ea9c49e9ae1990477f49daab10b9ad20ce5543e6911"
+    },
+    {
+      "path": "F:/xlang-validation/container-slot-decoder-20261205/qualify_sanitizer.py",
+      "sha256": "f04e6060493d7e4bfe890ab0e8450dc7e9c7fb59edc7949effed5517e7ee31b0"
+    },
+    {
+      "path": "F:/xlang-validation/container-slot-decoder-20261205/qualify_pair.py",
+      "sha256": "a6f91716b41cb2109904635167737af45dece99fb47d1862fdcd49033cf281a2"
+    },
+    {
+      "path": "F:/xlang-validation/container-slot-decoder-20261205/qualify_language.py",
+      "sha256": "3d6f88859e62238f52f0f80bb8fce38e3579847bf999c5377b813494e69c4984"
+    },
+    {
+      "path": "F:/xlang-validation/container-slot-decoder-20261205/link_driver.py",
+      "sha256": "9c4f9e58d10cb058193890d2681c2e6dcc099dff59b8612645dc1ba16da36cbe"
+    },
+    {
+      "path": "F:/xlang-validation/container-slot-decoder-20261205/bench/api.xl",
+      "sha256": "2b33c5c6197f7450b2b5b14a5107dc08e21f47f9b00aee911ab881f33472d4c4"
+    },
+    {
+      "path": "F:/xlang-validation/container-slot-decoder-20261205/bench/workload.xl",
+      "sha256": "f8533630f10c04deefb1dd7d0cabd193359a5e03b334a42ec21e49293b6001f2"
+    },
+    {
+      "path": "F:/xlang-validation/container-slot-decoder-20261205/bench/xlang.package.json",
+      "sha256": "7a89b7d1e290f23660c991a79982bb1c4cff795ca9a6d1ded6a4cd4af5671ba5"
+    },
+    {
+      "path": "F:/xlang-validation/container-slot-decoder-20261205/bench/scan.c",
+      "sha256": "1557ff38f36efa281fb4a0c74931ec9bf7964feeae04aa3e683600f6e6c2e9c4"
+    }
+  ]
+}
