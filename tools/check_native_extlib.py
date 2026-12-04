@@ -319,6 +319,10 @@ def main():
         deploy_env = environ.copy()
         deploy_env.pop('XLANG_PACKAGE_PATH', None)
         deploy_env[library_path] = str(work)
+        if args.name == 'sciter':
+            deployed_engines = work / 'resources'
+            shutil.copytree(package / 'resources', deployed_engines)
+            deploy_env['XLANG_SCITER_ENGINES'] = str(deployed_engines)
         if 'test/attachment.xl' in cases:
             unicode_attachment = work / '字距.afm'
             shutil.copy2(environ['XLANG_ATTACHMENT_FIXTURE'], unicode_attachment)
