@@ -157,6 +157,23 @@ SDK 头文件核验。
 测试也在 2.12.0 原生桥上通过。
 [2.12.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-sciter-dom-layout-20261205.json)
 
+### Sciter DOM 事件订阅与派发
+
+| SDK 入口 | xlang 调用 |
+| --- | --- |
+| `SciterAttachEventHandler`、`SciterWindowAttachEventHandler` 及对应解绑 | `Element.subscribe()`、`Window.subscribe()`、`EventSubscription.close()` |
+| `SciterSendEvent`、`SciterPostEvent` | `Element.sendEvent()`、`postEvent()`，保留来源元素和指针宽度的原因值 |
+| `SciterSetTimer` | `Element.setTimer()`，以毫秒为单位，零间隔取消指定计时器 |
+
+回调可在派发期间解绑，元素跨窗口移动时订阅跟随元素。事件视图只在回调期间有效，
+可在回调中保留元素句柄和复制行为事件的脚本值。当前提供初始化、行为和计时器三组
+事件的类型化参数。其余事件组可读取组编号和监听元素。
+
+2.13.0 候选包在 Windows x64 与 Linux x64 各通过 34 个静态检查、JIT 和独立 AOT
+用例。两平台均保留 142 个原生导出并增加 19 个，且能运行 2.12.0 编译的独立 AOT
+布局用例。两代引擎均通过原生回调引用失败后恢复的测试。
+[2.13.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-sciter-dom-events-20261205.json)
+
 ## YAML 文档树与事件流
 
 | libfyaml 0.9.6 入口 | xlang 调用 |
