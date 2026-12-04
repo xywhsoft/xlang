@@ -4,6 +4,6 @@
 #include <stdbool.h>
 
 bool xmqttTestObserveWorker(int slot);
-bool xmqttTestWaitForWorkers(void);
+bool xmqttTestWaitForWorkers(int count);
 
 #endif

@@ -55,6 +55,14 @@ void xl6XmqttClientRollback(XL6XmqttClient* client);
 bool xl6XmqttClientConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
     const XL6XmqttClientConfig* config, XL6XmqttPacket* packet, XL6XmqttProperties* properties,
     XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner);
+typedef int64 (*XL6XmqttStoreClock)(void*);
+bool xl6XmqttClientConnectSession(XL6XmqttClient*, xvalue*, xvalue*, uint64, const XL6XmqttClientConfig*,
+    XL6_ForeignView*, XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*, xmqttclientnotify,
+    void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttClientConnectStore(XL6XmqttClient*, xvalue*, xvalue*, uint64, const XL6XmqttClientConfig*,
+    XL6_ForeignView*, XL6_ForeignView*, XL6XmqttStoreClock, void*, const XL6XmqttClientCallbackOwner*,
+    XL6XmqttPacket*, XL6XmqttProperties*, XL6XmqttProperties*, xmqttclientnotify,
+    void*, const XL6XmqttClientCallbackOwner*);
 int xl6XmqttClientReady(XL6XmqttClient* client, xfuture** output);
 int xl6XmqttClientInfo(XL6XmqttClient* client, xmqttclientinfo* output);
 bool xl6XmqttClientAbort(XL6XmqttClient* client);
@@ -106,6 +114,7 @@ bool xl6XmqttClientResultCancel(XL6XmqttClientResult* result);
 xwaitresult xl6XmqttClientResultWaitFor(XL6XmqttClientResult* result, int64 timeout);
 bool xl6XmqttClientResultRaiseAdmissionError(XL6XmqttClientResult* result);
 int xl6XmqttWritePoll(XL6XmqttClientResult* result, XL6XmqttWriteInfo* output);
+int xl6XmqttWriteStoreOutcome(XL6XmqttClientResult* result, xmqttclientstoreoutcome* output);
 bool xl6XmqttWriteRaiseCause(XL6XmqttClientResult* result);
 int xl6XmqttWritePuback(XL6XmqttClientResult* result, const xmqttmessage** output);
 int xl6XmqttWritePubrec(XL6XmqttClientResult* result, const xmqttmessage** output);

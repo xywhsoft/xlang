@@ -10,3 +10,15 @@ bool xmqttTestFailClientConnect(XL6XmqttClient* client, xvalue* engine, xvalue* 
     xrtClearError();
     return injected && !connected;
 }
+
+bool xmqttTestFailClientSessionConnect(XL6XmqttClient* client, xvalue* engine, xvalue* address,
+    const XL6XmqttClientConfig* config, XL6_ForeignView* session, XL6XmqttPacket* packet)
+{
+    if (!xrtMemDebugFailAfter(0)) return false;
+    bool connected = xl6XmqttClientConnectSession(client, engine, address, 0, config, session, packet,
+        NULL, NULL, NULL, NULL, NULL);
+    bool injected = xrtMemDebugFailTriggered();
+    xrtMemDebugFailClear();
+    xrtClearError();
+    return injected && !connected;
+}

@@ -1,0 +1,210 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+extern "xmqttBenchTcpStoreStart" @header("tcp_store_reference.h") @no_raise func nativeStart(c_ushort port, point file) as bool
+extern "xmqttBenchTcpStoreConnect" @header("tcp_store_reference.h") @no_raise func nativeConnect() as bool
+extern "xmqttBenchTcpStoreReady" @header("tcp_store_reference.h") @no_raise func nativeReady() as bool
+extern "xmqttBenchTcpStoreSubmit" @header("tcp_store_reference.h") @no_raise func nativeSubmit(c_ushort id) as bool
+extern "xmqttBenchTcpStoreComplete" @header("tcp_store_reference.h") @no_raise func nativeComplete(c_ushort id) as bool
+extern "xmqttBenchTcpStoreRetire" @header("tcp_store_reference.h") @no_raise func nativeRetire() as bool
+extern "xmqttBenchTcpStoreStop" @header("tcp_store_reference.h") @no_raise func nativeStop() as bool
+
+func report(c_int phase, c_int mode, c_int count, uint64 start)
+    uint64 elapsed = ticks() - start
+    printCounts(phase, mode, count)
+    println("sample", phase, mode, count, elapsed, frequency())
+end
+
+func take(TcpStream peer, int count) as bytes
+    bytes data = b""
+    while data.length < count
+        auto part = peer.recv(count - data.length, 5000)
+        assert(part.length > 0)
+        data = data + part
+    end
+    return data
+end
+
+func checkConnect(TcpStream peer)
+    auto header = take(peer, 2)
+    assert(header[0] == 0x10 and header[1] < 128)
+    auto packet = xmqtt.Packet.open(c_size(8), c_size(0))
+    auto encoded = header + take(peer, int(header[1]))
+    assert(packet.read5(encoded, xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE)
+    assert(packet.copyClientId() == b"durable-bench")
+    packet.close()
+end
+
+func acknowledge(TcpStream peer, int id, xmqtt.Packet capture, Buffer ack)
+    auto encoded = take(peer, 11)
+    assert(capture.read5(encoded, xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE)
+    assert(capture.info().Identifier == id and capture.info().Flags == 2)
+    assert(capture.copyTopic() == b"t" and capture.copyPayload() == b"tea")
+    ack[3] = id
+    assert(peer.send(ack) == NetStatus.ok)
+end
+
+func nativeSample(TcpListener listener, NetAddress address, File storage)
+    assert(nativeStart(c_ushort(address.port), storage.nativeHandle()))
+    startCounts()
+    uint64 start = ticks()
+    assert(nativeConnect())
+    report(c_int(0), c_int(0), c_int(1), start)
+    auto peer = listener.accept(5000)
+    checkConnect(peer)
+    auto connack = Buffer(b"\x20\x03\x00\x00\x00")
+
+    startCounts()
+    start = ticks()
+    assert(peer.send(connack) == NetStatus.ok and nativeReady())
+    report(c_int(1), c_int(0), c_int(1), start)
+
+    auto capture = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto ack = Buffer(b"\x40\x02\x00\x00")
+    startCounts()
+    start = ticks()
+    for index in range(16)
+        int id = index + 1
+        assert(nativeSubmit(c_ushort(id)))
+        acknowledge(peer, id, capture, ack)
+        assert(nativeComplete(c_ushort(id)))
+    end
+    report(c_int(2), c_int(0), c_int(16), start)
+
+    startCounts()
+    start = ticks()
+    assert(nativeRetire())
+    report(c_int(3), c_int(0), c_int(1), start)
+    peer.close()
+    capture.close()
+    assert(nativeStop())
+end
+
+func managedSample(TcpListener listener, NetAddress address, File storage)
+    bytes binding = b"bench/durable-tcp"
+    bytes id = b"durable-bench"
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), id)
+    auto journal = xmqtt.Journal.allocate()
+    auto jc = xmqtt.Journal.defaults()
+    jc.Generation = uint64(1)
+    jc.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    assert(journal.initialize(storage, jc, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto rc = xmqtt.StoreRecovery.defaults()
+    rc.Generation = jc.Generation
+    rc.WallMilliseconds = uint64(200000)
+    auto state = recovery.recover(journal, rc, binding, id)
+    if state == null then
+        recovery.raiseError()
+        throw ValueError("benchmark store recovery failed")
+    end
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    auto writer = xmqtt.StoreWriter.allocate()
+    writer.attach(pool, journal, state, xmqtt.StoreWriter.defaults())
+    journal.close()
+    state.close()
+    recovery.close()
+
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = false
+    packet.setConnect(options, id)
+    auto expiry = xmqtt.Properties.open(c_size(1))
+    expiry.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+    startCounts()
+    uint64 start = ticks()
+    auto client = xmqtt.Client.allocate()
+    client.connectStore(engine, address, uint64(0), xmqtt.Client.defaults(), session, writer,
+        func() as int64
+            return int64(200000)
+        end, packet, expiry)
+    report(c_int(0), c_int(1), c_int(1), start)
+    auto peer = listener.accept(5000)
+    checkConnect(peer)
+    auto connack = Buffer(b"\x20\x03\x00\x00\x00")
+
+    startCounts()
+    start = ticks()
+    assert(peer.send(connack) == NetStatus.ok)
+    auto ready = client.ready()
+    assert(ready.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    auto readyAvailable, opening = ready.poll()
+    assert(readyAvailable == 1 and opening.Status == xmqtt.XMQTT_STATUS_OK)
+    ready.close()
+    report(c_int(1), c_int(1), c_int(1), start)
+
+    auto capture = xmqtt.Packet.open(c_size(0), c_size(0))
+    auto ack = Buffer(b"\x40\x02\x00\x00")
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    packet.setPublish(b"t", b"tea")
+    auto result = xmqtt.ClientWrite.allocate()
+    startCounts()
+    start = ticks()
+    for index in range(16)
+        int next = index + 1
+        packet.setHeader(c_uchar(2), c_ushort(next))
+        assert(client.publishAsync(packet, null, result, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED)
+        acknowledge(peer, next, capture, ack)
+        assert(result.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+        auto available, written = result.poll()
+        assert(available == 1 and written.Status == xmqtt.XMQTT_STATUS_OK and written.Delivery == xmqtt.XMQTT_PEER_ACCEPTED)
+        assert(written.Identifier == next)
+        auto found, outcome = result.storeOutcome()
+        assert(found == 1 and outcome.Attempt.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED)
+        assert(outcome.Completion.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED)
+    end
+    report(c_int(2), c_int(1), c_int(16), start)
+
+    startCounts()
+    start = ticks()
+    client.abort()
+    assert(client.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    client.close()
+    result.close()
+    report(c_int(3), c_int(1), c_int(1), start)
+
+    peer.close()
+    auto finalState = writer.info().State
+    assert(not finalState.LiveAtCut and finalState.Outgoing == 0)
+    writer.stop()
+    assert(writer.waitFor(int64(5000)) == xmqtt.XMQTT_WAIT_OK)
+    writer.close()
+    session.close()
+    pool.close()
+    capture.close()
+    packet.close()
+    expiry.close()
+    engine.close()
+    assert(engine.wait(5000))
+end
+
+func main(...) as int
+    auto server = NetEngine(NetEngineOptions().withWorkers(1))
+    server.start()
+    auto listener = TcpListener(server, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto address = listener.localAddress()
+    for trial in range(8)
+        auto first = file.temp("", "mqtt-durable-bench-", ".wal")
+        auto second = file.temp("", "mqtt-durable-bench-", ".wal")
+        if trial % 2 == 0 then
+            nativeSample(listener, address, first)
+            managedSample(listener, address, second)
+        else
+            managedSample(listener, address, first)
+            nativeSample(listener, address, second)
+        end
+        first.close()
+        second.close()
+    end
+    listener.close()
+    server.close()
+    assert(server.wait(5000))
+    return 0
+end

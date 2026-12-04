@@ -18,10 +18,11 @@ bool xmqttTestObserveWorker(int slot)
     return workers[slot] != NULL;
 }
 
-bool xmqttTestWaitForWorkers(void)
+bool xmqttTestWaitForWorkers(int count)
 {
-    if (WaitForMultipleObjects(WorkerCount, workers, TRUE, 5000) != WAIT_OBJECT_0) return false;
-    for (int slot = 0; slot < WorkerCount; ++slot) {
+    if (count <= 0 || count > WorkerCount || WaitForMultipleObjects(count, workers, TRUE, 5000) != WAIT_OBJECT_0)
+        return false;
+    for (int slot = 0; slot < count; ++slot) {
         if (!CloseHandle(workers[slot])) return false;
         workers[slot] = NULL;
     }
@@ -41,10 +42,11 @@ bool xmqttTestObserveWorker(int slot)
     return workers[slot] > 0;
 }
 
-bool xmqttTestWaitForWorkers(void)
+bool xmqttTestWaitForWorkers(int count)
 {
+    if (count <= 0 || count > WorkerCount) return false;
     double deadline = xrtTimer() + 5.0;
-    for (int slot = 0; slot < WorkerCount; ++slot) {
+    for (int slot = 0; slot < count; ++slot) {
         if (workers[slot] <= 0) return false;
         while (syscall(SYS_tgkill, getpid(), workers[slot], 0) == 0) {
             if (xrtTimer() >= deadline) return false;

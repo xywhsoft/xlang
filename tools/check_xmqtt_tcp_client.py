@@ -15,7 +15,7 @@ from check_xmqtt_wire import PACKAGE
 ENGINE_NAMES = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
 
 
-def check(xl, out, timeout, static_only):
+def check(xl, out, timeout, static_only, durable=False):
     out.mkdir(parents=True, exist_ok=False)
     windows = os.name == "nt"
     env = dict(os.environ)
@@ -42,6 +42,16 @@ def check(xl, out, timeout, static_only):
                    "xmqtt TCP client rollback, cancellation, deadline and rejection passed"),
         "example": (demo, [], "peer acknowledged 7 for tea"),
     }
+    if durable:
+        replay = package / "examples/resume_a_durable_tcp_publish.xl"
+        if replay.read_bytes() != (PACKAGE / "hosted/examples" / replay.name).read_bytes():
+            raise ValueError("the staged durable example differs from its source")
+        cases.update({
+            "durable-contract": (test / "tcp_durable_contract.xl",
+                                 [test / "tcp_client_fault_peer.c", test / "tcp_client_thread_peer.c"],
+                                 "xmqtt session ownership, replay and durable clock rollback passed"),
+            "durable-example": (replay, [], "durable replay acknowledged packet 7"),
+        })
     includes = ["--inc-path", test, "--inc-path", package / "include"]
     engine = ("xl.dll", "xlc.dll") if windows else ("libxl.so", "libxlc.so")
     report = {"compiler": execute([xl, "--version"], out, env),
@@ -89,7 +99,7 @@ def check(xl, out, timeout, static_only):
             case["aot"][mode] = evidence
         print(f"MQTT TCP {name} passed", flush=True)
 
-    source, helpers, expected = cases["contract"]
+    source, helpers, expected = cases["durable-contract" if durable else "contract"]
     exported = out / "export.xl"
     exported.write_text(source.read_text(encoding="utf-8").replace(
         "func main(...) as int", 'export "exercise_mqtt" func run() as c_int').replace(
@@ -162,5 +172,6 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--static-only", action="store_true")
+    parser.add_argument("--durable", action="store_true", help="also verify managed Session and durable Store replay")
     args = parser.parse_args()
-    check(args.xl.resolve(), args.out.resolve(), args.timeout, args.static_only)
+    check(args.xl.resolve(), args.out.resolve(), args.timeout, args.static_only, args.durable)

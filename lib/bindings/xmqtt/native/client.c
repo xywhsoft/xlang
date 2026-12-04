@@ -1,4 +1,6 @@
 #include "xlang_xmqtt_client.h"
+#include "xmqtt_session_internal.h"
+#include "xmqtt_store_writer_internal.h"
 #include "xmqtt_worker_internal.h"
 #include <__xl_runtime/xl6_execution_resource.h>
 #include <__xl_runtime/xl6_native_handle.h>
@@ -8,6 +10,12 @@ struct XL6XmqttClient {
     bool active;
     xmqttclient* native;
     XL6XmqttClientCallbackOwner owner;
+    XL6XmqttSession* session;
+    XL6XmqttStoreWriter* writer;
+    XL6_ForeignView *sessionView, *writerView;
+    XL6XmqttClientCallbackOwner clockOwner;
+    XL6XmqttStoreClock clock;
+    void* clockData;
 };
 
 static bool clientError(cstr message)
@@ -36,13 +44,43 @@ int xl6XmqttClientAllocate(XL6XmqttClient** output)
 
 void xl6XmqttClientRollback(XL6XmqttClient* client) { xrtFree(client); }
 
-static void dropNotify(XL6XmqttClient* client)
+static bool holdCallback(XL6XmqttClientCallbackOwner* slot, const XL6XmqttClientCallbackOwner* owner)
 {
-    if (!client->owner.reference.Data) return;
-    XL6XmqttClientCallbackOwner owner = client->owner;
-    client->owner = (XL6XmqttClientCallbackOwner){0};
+    if (!owner || !owner->reference.Data || !owner->Hold || !owner->Drop)
+        return clientError("MQTT connection requires a retained callback");
+    if (!owner->Hold(owner->reference.Data)) return false;
+    *slot = *owner;
+    return true;
+}
+
+static void dropCallback(XL6XmqttClientCallbackOwner* slot)
+{
+    if (!slot->reference.Data) return;
+    XL6XmqttClientCallbackOwner owner = *slot;
+    *slot = (XL6XmqttClientCallbackOwner){0};
     xerror* previous = xrtTakeError();
     (void)owner.Drop(owner.reference.Data);
+    if (previous) xrtSetErrorTake(previous);
+}
+
+static void releaseDependencies(XL6XmqttClient* client)
+{
+    xerror* previous = xrtTakeError();
+    dropCallback(&client->clockOwner);
+    client->clock = NULL;
+    client->clockData = NULL;
+    if (client->writer) {
+        xl6XmqttStoreWriterReleaseClient(client->writer);
+        client->writer = NULL;
+    }
+    if (client->session) {
+        xl6XmqttSessionReleaseClient(client->session);
+        client->session = NULL;
+    }
+    (void)xl6ForeignViewReleaseV1(client->writerView);
+    client->writerView = NULL;
+    (void)xl6ForeignViewReleaseV1(client->sessionView);
+    client->sessionView = NULL;
     if (previous) xrtSetErrorTake(previous);
 }
 
@@ -50,7 +88,8 @@ static bool destroy(void* raw)
 {
     XL6XmqttClient* client = raw;
     if (!xmqttClientDestroy(client->native)) return false;
-    dropNotify(client);
+    dropCallback(&client->owner);
+    releaseDependencies(client);
     xl6XmqttClientRollback(client);
     return true;
 }
@@ -60,7 +99,7 @@ static bool trace(const void* raw, XL6_ModuleOwnershipVisit visit, void* context
     (void)visit;
     (void)context;
     const XL6XmqttClient* client = raw;
-    return !client->native && !client->owner.reference.Data;
+    return !client->native && !client->owner.reference.Data && !client->sessionView && !client->writerView;
 }
 
 const XL6_ForeignViewDescriptorV1 xl6XmqttClientPolicy = {
@@ -80,13 +119,12 @@ static bool borrowHandle(xvalue* value, const XL6_NativeHandlePolicyV1* policy, 
     return xl6NativeHandleAccessBeginV1(handle, policy, XL6_NATIVE_HANDLE_ACCESS_CALL_V1, access);
 }
 
-bool xl6XmqttClientConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
+static bool connectTcp(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
     const XL6XmqttClientConfig* config, XL6XmqttPacket* packet, XL6XmqttProperties* properties,
-    XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner)
+    XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner,
+    xmqttsession* session, const xmqttclientstoreconfig* store)
 {
     if (client->native) return clientError("MQTT client already owns a connection");
-    if (notify && (!owner || !owner->reference.Data || !owner->Hold || !owner->Drop))
-        return clientError("MQTT notification requires a retained callback");
     XL6_NativeHandleAccessV1 engineAccess = {0}, addressAccess = {0};
     if (!borrowHandle(engine, xl6NetEngineHandlePolicyV1Get(), &engineAccess)) return false;
     if (!borrowHandle(remote, xl6NetAddressHandlePolicyV1Get(), &addressAccess)) {
@@ -103,15 +141,21 @@ bool xl6XmqttClientConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remot
         xmqttpacket prepared;
         const xmqttpacket* request = xl6XmqttWithProperties(packetLoan.descriptor, properties, will, &propertyLoans,
             &prepared);
-        if (request && (!notify || owner->Hold(owner->reference.Data))) {
-            if (notify) client->owner = *owner;
+        if (request && (!notify || holdCallback(&client->owner, owner))) {
             xmqttclientconfig options;
             memcpy(&options, config, offsetof(xmqttclientconfig, Notify));
             options.CloseTimeout = config->CloseTimeout;
             options.Notify = notify;
             options.User = data;
-            connected = xmqttClientConnect(scope.engine, addressAccess.raw, affinity, &options, request, &client->native);
-            if (!connected) dropNotify(client);
+            if (store)
+                connected = xmqttClientConnectStore(scope.engine, addressAccess.raw, affinity, &options,
+                    session, store, request, &client->native);
+            else if (session)
+                connected = xmqttClientConnectSession(scope.engine, addressAccess.raw, affinity, &options,
+                    session, request, &client->native);
+            else
+                connected = xmqttClientConnect(scope.engine, addressAccess.raw, affinity, &options, request, &client->native);
+            if (!connected) dropCallback(&client->owner);
         }
         xl6XmqttEndPropertyLoans(&propertyLoans);
         xl6XmqttPacketEndDescriptor(packet);
@@ -120,6 +164,79 @@ bool xl6XmqttClientConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remot
     bool addressEnded = xl6NativeHandleAccessEndV1(&addressAccess);
     bool engineEnded = xl6NativeHandleAccessEndV1(&engineAccess);
     return connected && addressEnded && engineEnded;
+}
+
+bool xl6XmqttClientConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
+    const XL6XmqttClientConfig* config, XL6XmqttPacket* packet, XL6XmqttProperties* properties,
+    XL6XmqttProperties* will, xmqttclientnotify notify, void* data, const XL6XmqttClientCallbackOwner* owner)
+{
+    return connectTcp(client, engine, remote, affinity, config, packet, properties, will, notify, data, owner, NULL, NULL);
+}
+
+static xmqttsession* claimSession(XL6XmqttClient* client, XL6_ForeignView* view)
+{
+    XL6_ForeignViewCallV1 call = {0};
+    if (!xl6ForeignViewCallBeginV1(view, &call, NULL, 0)) return NULL;
+    xmqttsession* native = NULL;
+    client->sessionView = xl6ForeignViewRetainV1(view);
+    if (client->sessionView) {
+        native = xl6XmqttSessionClaimClient(call.raw);
+        if (native) client->session = call.raw;
+    }
+    return xl6ForeignViewCallEndV1(&call) ? native : NULL;
+}
+
+bool xl6XmqttClientConnectSession(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
+    const XL6XmqttClientConfig* config, XL6_ForeignView* sessionView, XL6XmqttPacket* packet,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify, void* data,
+    const XL6XmqttClientCallbackOwner* owner)
+{
+    if (client->native) return clientError("MQTT client already owns a connection");
+    xmqttsession* session = claimSession(client, sessionView);
+    bool connected = session && connectTcp(client, engine, remote, affinity, config, packet, properties, will,
+        notify, data, owner, session, NULL);
+    if (!client->native) releaseDependencies(client);
+    return connected;
+}
+
+static bool readWall(void* raw, uint64* output)
+{
+    const XL6XmqttClient* client = raw;
+    int64 milliseconds = client->clock(client->clockData);
+    if (milliseconds < 0) return false;
+    *output = (uint64)milliseconds;
+    return true;
+}
+
+bool xl6XmqttClientConnectStore(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
+    const XL6XmqttClientConfig* config, XL6_ForeignView* sessionView, XL6_ForeignView* writerView,
+    XL6XmqttStoreClock clock, void* clockData, const XL6XmqttClientCallbackOwner* clockOwner,
+    XL6XmqttPacket* packet, XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttclientnotify notify,
+    void* data, const XL6XmqttClientCallbackOwner* owner)
+{
+    if (client->native) return clientError("MQTT client already owns a connection");
+    if (!clock) return clientError("MQTT store connection requires a clock");
+    xmqttsession* session = claimSession(client, sessionView);
+    XL6_ForeignViewCallV1 call = {0};
+    XL6XmqttCallScope storage;
+    bool connected = false;
+    if (session && xl6ForeignViewCallBeginV1(writerView, &call, &storage, sizeof(storage))) {
+        client->writerView = xl6ForeignViewRetainV1(writerView);
+        xmqttstorewrite* writer = client->writerView ? xl6XmqttStoreWriterClaimClient(call.raw) : NULL;
+        if (writer) {
+            client->writer = call.raw;
+            if (holdCallback(&client->clockOwner, clockOwner)) {
+                client->clock = clock;
+                client->clockData = clockData;
+                const xmqttclientstoreconfig store = {sizeof(store), writer, readWall, client};
+                connected = connectTcp(client, engine, remote, affinity, config, packet, properties, will,
+                    notify, data, owner, session, &store);
+            }
+        }
+        if (!xl6ForeignViewCallEndV1(&call)) connected = false;
+    }
+    if (!client->native) releaseDependencies(client);
+    return connected;
 }
 
 static bool attached(const XL6XmqttClient* client)

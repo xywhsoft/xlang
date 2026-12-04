@@ -2,7 +2,7 @@ import concurrent
 import xmqtt
 
 extern "xmqttTestObserveWorker" @header("tcp_client_thread_peer.h") @no_raise func observeWorker(c_int slot) as bool
-extern "xmqttTestWaitForWorkers" @header("tcp_client_thread_peer.h") @no_raise func waitForWorkerExit() as bool
+extern "xmqttTestWaitForWorkers" @header("tcp_client_thread_peer.h") @no_raise func waitForWorkerExit(c_int count) as bool
 
 class Notification
     AtomicInt64 calls = AtomicInt64()
@@ -282,7 +282,7 @@ func main(...) as int
     exercise(true)
     exercise(false)
     // XRT thread completion precedes kernel termination of the entry trampoline.
-    assert(waitForWorkerExit())
+    assert(waitForWorkerExit(c_int(4)))
     println("xmqtt TCP client MQTT 5 and 3.1.1 loopback passed")
     return 0
 end

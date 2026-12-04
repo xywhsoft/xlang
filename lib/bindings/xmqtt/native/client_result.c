@@ -139,6 +139,13 @@ bool xl6XmqttWriteRaiseCause(XL6XmqttClientResult* result)
     return value && raiseCause(value->Cause);
 }
 
+int xl6XmqttWriteStoreOutcome(XL6XmqttClientResult* result, xmqttclientstoreoutcome* output)
+{
+    if (pending(result->future)) return 0;
+    const xmqttwriteresult* value = xl6XmqttCommitResolved(result);
+    return value ? xmqttClientStoreOutcome(value, output) : -1;
+}
+
 #define WRITE_MESSAGE(Field) \
     int xl6XmqttWrite##Field(XL6XmqttClientResult* result, const xmqttmessage** output) \
     { \

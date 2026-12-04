@@ -30,7 +30,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 3 | `xpop3` | `xmail` | 从旧组合包迁移 POP3 |
 | 3 | `xsmtp` | `xmail` | 从旧组合包迁移 SMTP |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
-| 4 | `xmqtt` | | 117 个原生入口已纳入双端动态库与静态归档候选。高级存储接口覆盖工作线程、会话恢复、离线及在线检查点、实时写入和自定义检查点回调。TCP 数字地址客户端覆盖 MQTT 5 和 3.1.1。持久化客户端、TLS、WebSocket、重连、服务端和旧 `mqtt` 迁移继续验收 |
+| 4 | `xmqtt` | | 120 个原生入口已纳入双端动态库与静态归档候选。数字地址 TCP 客户端支持 MQTT 5 和 3.1.1、显式会话重连与磁盘恢复。TLS、WebSocket、自动重连、服务端和旧 `mqtt` 迁移继续验收 |
 | 4 | `xredis` | | 核对并替换旧 `redis` |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
@@ -71,6 +71,8 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 后续候选加入类型化的 `JournalPool` 和 `JournalCommit`，并从恢复日志接管 `StoreWriter`。在线检查点支持在写入 FIFO 中切换代数以及关闭后恢复。自定义 Apply、Prepare 和 Select 复用同一原生事务，双端验收覆盖回调视图失效、取消、过期、分配失败和发布结果不确定时停止写入。 [类型化工作线程回执](../dev/release-materials/provenance/xrt-xmqtt-typed-worker-candidate-20261205.json) · [在线检查点回执](../dev/release-materials/provenance/xrt-xmqtt-online-checkpoint-candidate-20261205.json) · [自定义检查点回执](../dev/release-materials/provenance/xrt-xmqtt-checkpoint-callbacks-candidate-20261205.json)
 
 TCP 客户端沿用标准库 `NetEngine`。请求接纳、协议结果和物理退役分别检查，确认报文和收件消息可独立持有。回环测试覆盖 MQTT 3.1.1 与 5、握手、QoS 1/2、部分成功订阅、在握手前取消或超时，以及对端拒绝。成对基准分别记录连接、状态查询、QoS 0 写入退役及最终清理。 [TCP 客户端候选回执](../dev/release-materials/provenance/xrt-xmqtt-tcp-client-candidate-20261205.json)
+
+会话客户端和持久化客户端复用原生重放。验证覆盖独占 Session 和 Writer、上游分配失败后的重试、时钟拒绝及从磁盘重建后重新发送原 QoS 1 报文。四段成对基准分别测量连接提交、持久化 OPEN 后的就绪、QoS 1 封包与确认，以及原生 END 和物理退役。 [持久化 TCP 候选回执](../dev/release-materials/provenance/xrt-xmqtt-durable-tcp-candidate-20261205.json)
 
 ## 验收
 

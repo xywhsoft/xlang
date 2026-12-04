@@ -13,6 +13,7 @@ typedef struct XL6XmqttNativeContract {
     uint32 workerConfigSize, workerInfoSize, resultSize, resultDataOffset, resultCauseOffset;
     uint32 addressSize, clientConfigSize, clientInfoSize, readyResultSize;
     uint32 writeResultSize, writePubcompOffset, subscriptionResultSize;
+    uint32 storeConfigSize, storeClockOffset, storeOutcomeSize, storeEndOffset;
     const char* headerSha256;
 } XL6XmqttNativeContract;
 
@@ -24,12 +25,14 @@ typedef struct XL6XmqttNativeContract {
 #error "The xmqtt native provider requires a qualified target"
 #endif
 
-#define XL6_XMQTT_NATIVE_CONTRACT {sizeof(XL6XmqttNativeContract), 2u, XL6_XMQTT_NATIVE_TARGET, \
+#define XL6_XMQTT_NATIVE_CONTRACT {sizeof(XL6XmqttNativeContract), 3u, XL6_XMQTT_NATIVE_TARGET, \
     sizeof(xbytesview), offsetof(xbytesview, Size), sizeof(xmqttjournalconfig), \
     sizeof(xmqttjournalworkerconfig), sizeof(xmqttjournalworkerinfo), sizeof(xmqttcommitresult), \
     offsetof(xmqttcommitresult, Data), offsetof(xmqttcommitresult, Cause), sizeof(xnetaddr), \
     sizeof(xmqttclientconfig), sizeof(xmqttclientinfo), sizeof(xmqttreadyresult), sizeof(xmqttwriteresult), \
-    offsetof(xmqttwriteresult, Pubcomp), sizeof(xmqttsubscriptionresult), XMQTT_HOST_HEADER_SHA256}
+    offsetof(xmqttwriteresult, Pubcomp), sizeof(xmqttsubscriptionresult), sizeof(xmqttclientstoreconfig), \
+    offsetof(xmqttclientstoreconfig, Wall), sizeof(xmqttclientstoreoutcome), \
+    offsetof(xmqttclientstoreoutcome, End), XMQTT_HOST_HEADER_SHA256}
 
 enum {
     XL6_XMQTT_HOST_OK = 0,

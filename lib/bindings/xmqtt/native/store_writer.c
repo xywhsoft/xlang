@@ -1,4 +1,4 @@
-#include "xlang_xmqtt_store_writer.h"
+#include "xmqtt_store_writer_internal.h"
 #include "xmqtt_journal_internal.h"
 #include "xmqtt_store_state_internal.h"
 #include "xmqtt_worker_internal.h"
@@ -6,7 +6,7 @@
 #include "xmqtt_store_slot_internal.h"
 
 struct XL6XmqttStoreWriter {
-    bool active;
+    bool active, clientBorrowed;
     xmqttstorewrite* native;
     XL6XmqttJournalPool* pool;
     xlir_fs_file* file;
@@ -66,13 +66,20 @@ static bool trace(const void* raw, XL6_ModuleOwnershipVisit visit, void* context
         !writer->retiredFile && !writer->deferredCheckpoints;
 }
 
+static bool requestClose(void* raw)
+{
+    XL6XmqttStoreWriter* writer = raw;
+    return xl6XmqttCallScopeAllowsClose(raw) &&
+        (!writer->clientBorrowed || stateError("close the MQTT client before closing its store writer"));
+}
+
 const XL6_ForeignViewDescriptorV1 xl6XmqttStoreWriterPolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
     .family = "xmqtt.store_writer", .watchAlignment = 1,
     .callBytes = sizeof(XL6XmqttCallScope), .callAlignment = _Alignof(XL6XmqttCallScope),
     .Destroy = destroy, .TraceRaw = trace,
     .CallBegin = xl6XmqttCallScopeBegin, .CallEnd = xl6XmqttCallScopeEnd,
-    .Busy = xl6XmqttCallScopeBusy, .RequestClose = xl6XmqttCallScopeAllowsClose,
+    .Busy = xl6XmqttCallScopeBusy, .RequestClose = requestClose,
     .flags = XL6_FOREIGN_VIEW_DESTROY_OWNS_NATIVE_SCOPE | XL6_FOREIGN_VIEW_DESTROY_REPORTS_FAILURE |
              XL6_FOREIGN_VIEW_CONTINUABLE_FINALIZE
 };
@@ -110,6 +117,22 @@ bool xl6XmqttStoreWriterAttach(XL6XmqttStoreWriter* writer, XL6XmqttJournalPool*
 static bool attached(const XL6XmqttStoreWriter* writer)
 {
     return writer->native || stateError("MQTT store writer has no attached journal and state");
+}
+
+xmqttstorewrite* xl6XmqttStoreWriterClaimClient(XL6XmqttStoreWriter* writer)
+{
+    if (!attached(writer)) return NULL;
+    if (writer->clientBorrowed) {
+        stateError("MQTT store writer is already owned by a client");
+        return NULL;
+    }
+    writer->clientBorrowed = true;
+    return writer->native;
+}
+
+void xl6XmqttStoreWriterReleaseClient(XL6XmqttStoreWriter* writer)
+{
+    writer->clientBorrowed = false;
 }
 
 xmqttjournaladmission xl6XmqttStoreWriterAppend(XL6XmqttStoreWriter* writer, xbytesview data, XL6XmqttCommit* slot, int64 timeout)

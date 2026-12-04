@@ -15,6 +15,7 @@ CONTINUITY = ("import_session_reused", "import_session_fresh_controller", "captu
 STORE_WRITER = ("setup", "append_wait_poll", "read_into", "retire")
 STORE_ONLINE = ("setup", "skip_wait_poll", "publish_wait_poll", "retire")
 TCP_CLIENT = ("connect", "info", "publish_wait_poll", "retire")
+TCP_STORE = ("connect", "durable_ready", "durable_publish", "retire")
 MODES = ("handwrittenC", "xlang")
 HEAP = ("allocs", "frees", "reallocs", "liveBlocksDelta", "liveBytesDelta")
 
@@ -44,7 +45,7 @@ def samples(output, workloads):
 
 
 def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callbacks=False, tcp_client=False,
-          static_only=False):
+          static_only=False, tcp_store=False):
     out.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
@@ -67,6 +68,8 @@ def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callb
         prefix, workloads = "store_online", STORE_ONLINE
     elif tcp_client:
         prefix, workloads = "tcp_client", TCP_CLIENT
+    elif tcp_store:
+        prefix, workloads = "tcp_store", TCP_STORE
     args = [work / f"{prefix}_workload.xl", work / f"{prefix}_reference.c", work / "reference.c",
             "--inc-path", work, "--inc-path", package / "include"]
     if continuity:
@@ -106,7 +109,8 @@ if __name__ == "__main__":
     mode.add_argument("--online-checkpoint", action="store_true", help="measure the hosted online checkpoint")
     mode.add_argument("--checkpoint-callbacks", action="store_true", help="measure custom Apply with the same online selector")
     mode.add_argument("--tcp-client", action="store_true", help="measure Client cold and warm paths against the same TCP peer")
+    mode.add_argument("--tcp-store", action="store_true", help="compare durable OPEN, QoS 1 and END against handwritten C")
     parser.add_argument("--static-only", action="store_true", help="measure independent static AOT only")
     args = parser.parse_args()
     bench(args.xl.resolve(), args.out.resolve(), args.continuity, args.writer, args.online_checkpoint,
-          args.checkpoint_callbacks, args.tcp_client, args.static_only)
+          args.checkpoint_callbacks, args.tcp_client, args.static_only, args.tcp_store)

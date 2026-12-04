@@ -57,7 +57,10 @@ int xl6XmqttSessionDefaults(XL6XmqttSessionConfig* output)
 XL6XmqttSession* xl6XmqttSessionAllocate(void)
 {
     XL6XmqttSession* value = xrtCalloc(1, sizeof(*value));
-    if (value) xrtAtomic32Init(&value->busy, 0);
+    if (value) {
+        xrtAtomic32Init(&value->busy, 0);
+        xrtAtomic32Init(&value->clientBorrowed, 0);
+    }
     return value;
 }
 
@@ -109,12 +112,34 @@ xbytesview xl6XmqttSessionClientId(XL6XmqttSession* value)
 static bool prepareClose(XL6XmqttSession* value)
 {
     if (!enter(&value->busy)) return false;
+    if (xrtAtomic32Load(&value->clientBorrowed, XMEMORY_ACQUIRE)) {
+        leave(&value->busy);
+        return sessionError(XERR_STATE, "close the MQTT client before closing its session");
+    }
     xmqttsessioninfo info;
     bool ok = xmqttSessionInfo(value->native, &info);
     if (ok && info.Connected) ok = sessionError(XERR_STATE, "end the MQTT connection before closing the session");
     if (ok) value->closing = true;
     leave(&value->busy);
     return ok;
+}
+
+xmqttsession* xl6XmqttSessionClaimClient(XL6XmqttSession* value)
+{
+    if (!enter(&value->busy)) return NULL;
+    xmqttsession* native = NULL;
+    if (!value->closing && !xrtAtomic32Load(&value->clientBorrowed, XMEMORY_ACQUIRE)) {
+        xrtAtomic32Store(&value->clientBorrowed, 1, XMEMORY_RELEASE);
+        native = value->native;
+    }
+    leave(&value->busy);
+    if (!native) sessionError(XERR_STATE, "MQTT session is closing or already owned by a client");
+    return native;
+}
+
+void xl6XmqttSessionReleaseClient(XL6XmqttSession* value)
+{
+    xrtAtomic32Store(&value->clientBorrowed, 0, XMEMORY_RELEASE);
 }
 
 bool xl6XmqttSessionClose(XL6_ForeignView* view)

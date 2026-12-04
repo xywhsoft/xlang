@@ -35,7 +35,7 @@ def build_variants(package, sdk, work):
         "#define XMQTT_MODULE_XMQTT_JOURNAL\n",
         "#define XMQTT_MODULE_XMQTT_JOURNAL\n#define XMQTT_MODULE_XMQTT_JOURNAL_WORKER\n"
         "#define XMQTT_MODULE_XMQTT_STORE_WRITE\n#define XMQTT_MODULE_XMQTT_STORE_CHECKPOINT_ONLINE\n"
-        "#define XMQTT_MODULE_XMQTT_CLIENT\n"))
+        "#define XMQTT_MODULE_XMQTT_CLIENT_STORE\n"))
     examples = json.loads((package / "vendor/checkpoint-examples.json").read_bytes())
     pinned = json.loads((package / "upstream.json").read_bytes())
     if examples["revision"] != pinned["revision"] or set(examples["files"]) != {"journal_slot.h", "store_compact_online.h"}:
@@ -100,9 +100,10 @@ def build_variants(package, sdk, work):
                    "xmqttClientUnsubscribeAsync", "xmqttClientUnsubscribe", "xmqttClientDisconnectAsync",
                    "xmqttClientDisconnect", "xmqttClientTakeMessage", "xmqttMessagePacket", "xmqttMessageRetain",
                    "xmqttMessageRelease", "xmqttClientInfo", "xmqttClientClose", "xmqttClientPollRetired",
-                   "xmqttClientWaitFor", "xmqttClientDestroy"}
-    if len(exports) != 117 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
-        raise ValueError("the staged MQTT native API differs from the audited 117 symbols")
+                   "xmqttClientWaitFor", "xmqttClientDestroy", "xmqttClientConnectSession",
+                   "xmqttClientConnectStore", "xmqttClientStoreOutcome"}
+    if len(exports) != 120 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
+        raise ValueError("the staged MQTT native API differs from the audited 120 symbols")
     binary = package / "native" / ("xmqtt_native.dll" if windows else "libxmqtt_native.so")
     shared_exports = sorted([*exports, "xl6XmqttNativeBindV1"])
     if windows:
