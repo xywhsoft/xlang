@@ -1,4 +1,6 @@
 #include "src/common/xl6_xrt.h"
+#include "src/runtime/xl6_foreign_callback_scope.h"
+#include "src/runtime/xl6_foreign_scope_view.h"
 #include "src/runtime/xl6_foreign_view.h"
 #include <assert.h>
 #include <stdio.h>
@@ -113,6 +115,56 @@ static void competingRetirement(void)
     xrtEventDestroy(payload.entered);
 }
 
+static void countErrorNotification(const xerror* error,void* raw)
+{
+    assert(error);
+    ++*(unsigned*)raw;
+}
+
+static void endRootPin(void)
+{
+    Payload payload={.sample=19};
+    XL6_ForeignView* view=xl6ForeignViewCreateRootV1(&payload,&policy,NULL);
+    XL6_ForeignViewCallV1 active={0};
+    assert(view && xl6ForeignViewCallBeginV1(view,&active,NULL,0));
+    XL6_ForeignCallbackScopeV1 callback={0};
+    XL6_ForeignScopeLifetimeV2 lifetime={0};
+    XL6_ForeignScopeViewV1 borrow={0};
+    assert(xl6ForeignCallbackEnterV1(&callback) && xl6ForeignScopeBeginV2(&lifetime,&active));
+    assert(xl6ForeignScopeViewMakeV2(&lifetime,&payload,&borrow) && xl6ForeignScopeViewAliveV2(borrow));
+    unsigned notifications=0;
+    xrtSetErrorHandler(countErrorNotification,&notifications);
+    xrtSetErrorKind(XERR_TYPE);
+    const xerror* before=xrtGetError();
+    assert(before && notifications==1 && xl6ForeignViewCallEndV1(&active));
+    assert(xrtGetError()==before && notifications==2 && !active.self && !active.execution.self);
+    xrtSetErrorHandler(NULL,NULL);
+    xrtClearError();
+    assert(!xl6ForeignScopeViewAliveV2(borrow));
+    assert(xl6ForeignScopeEndV2(&lifetime) && xl6ForeignCallbackLeaveV1(&callback));
+
+    assert(xl6ForeignViewCallBeginV1(view,&active,NULL,0));
+    xrtAtomic32Store(&payload.failOnce,1,XMEMORY_RELEASE);
+    join(start(closeOnWorker,view));
+    assert(!xrtAtomic32Load(&payload.drops,XMEMORY_ACQUIRE));
+    assert(!xl6ForeignViewCallEndV1(&active) && !xrtGetError());
+    assert(xl6ForeignViewPendingV1(0)>0);
+    assert(xl6ForeignViewDrainV1());
+    assert(xrtAtomic32Load(&payload.drops,XMEMORY_ACQUIRE)==1);
+}
+
+static void raceRootPinWithLastRelease(void)
+{
+    Payload payload={0};
+    XL6_ForeignView* view=xl6ForeignViewCreateRootV1(&payload,&policy,NULL);
+    XL6_ForeignViewCallV1 active={0};
+    assert(view && xl6ForeignViewCallBeginV1(view,&active,NULL,0));
+    xthread* closer=start(closeOnWorker,view);
+    assert(xl6ForeignViewCallEndV1(&active));
+    join(closer);
+    assert(xl6ForeignViewDrainV1() && xrtAtomic32Load(&payload.drops,XMEMORY_ACQUIRE)==1);
+}
+
 static void retryAndFinalRelease(void)
 {
     Payload retry={0};
@@ -134,7 +186,11 @@ static void retryAndFinalRelease(void)
 int main(void)
 {
     closeWithActiveReader();
-    for(int i=0;i<64;++i)competingRetirement();
+    endRootPin();
+    for(int i=0;i<64;++i){
+        competingRetirement();
+        raceRootPinWithLastRelease();
+    }
     retryAndFinalRelease();
     assert(xl6ForeignViewPendingV1(0)==0 && !xrtGetError());
     puts("THREAD_NEUTRAL_LEAF_OK");

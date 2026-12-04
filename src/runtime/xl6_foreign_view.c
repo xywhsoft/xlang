@@ -717,6 +717,22 @@ static bool viewReleaseRequested(XL6_ForeignView* view,XL6_ForeignView* root)
         xl6ErrorScopeCaptureFailure(&errors);
     return viewPublish(xl6ErrorScopeEnd(&errors));
 }
+
+/* Retire the active call before releasing its pin. A nonfinal decrement
+ * shares this mutation admission. If the pin might be final, leave it
+ * in place for viewDrop under the checked teardown scope. */
+static bool viewCallEndRootPin(XL6_ForeignView* root)
+{
+    xrtownershipscope mutation={0};
+    viewMutationBegin(&mutation);
+    if (!xrtAtomic32FetchSub(&root->active,1,XMEMORY_ACQ_REL)) abort();
+    uint64 refs=xrtAtomic64Load(&root->references,XMEMORY_RELAXED);
+    bool released=refs>1 && xrtAtomic64CompareExchange(&root->references,&refs,refs-1,
+        XMEMORY_ACQ_REL,XMEMORY_RELAXED);
+    viewMutationEnd(&mutation);
+    return released;
+}
+
 bool xl6ForeignViewCallEndV1(XL6_ForeignViewCallV1* scope)
 {
     if (!scope) { xrtSetErrorKind(XERR_ARGUMENT); return false; }
@@ -731,11 +747,20 @@ bool xl6ForeignViewCallEndV1(XL6_ForeignViewCallV1* scope)
     XL6_ForeignView* root=scope->root;
     void* storage=scope->nativeStorage;
     scope->self=NULL;scope->view=NULL;scope->root=NULL;scope->raw=NULL;scope->nativeStorage=NULL;
+    bool rootOnly=view==root && !root->descriptor.CallEnd;
+    bool released=rootOnly && viewCallEndRootPin(root);
+    if (released) {
+        xl6ForeignContextCallLeaveV1(&scope->execution);
+        /* Restoring an existing diagnostic can notify the XRT error handler. */
+        if (!xrtAtomic64Load(&viewQueued,XMEMORY_ACQUIRE) && !xrtGetError()) return true;
+    }
     xl6_error_scope errors={0}; if (!xl6ErrorScopeBegin(&errors)) abort();
-    if (root->descriptor.CallEnd && (!root->descriptor.CallEnd(storage) || xrtGetError()))
-        xl6ErrorScopeCaptureFailure(&errors);
-    viewCallPinsEnd(view,root);
-    xl6ForeignContextCallLeaveV1(&scope->execution);
+    if (!rootOnly) {
+        if (root->descriptor.CallEnd && (!root->descriptor.CallEnd(storage) || xrtGetError()))
+            xl6ErrorScopeCaptureFailure(&errors);
+        viewCallPinsEnd(view,root);
+    } else if (!released) viewDrop(view);
+    if (!released) xl6ForeignContextCallLeaveV1(&scope->execution);
     if (xrtGetError()) xl6ErrorScopeCaptureFailure(&errors);
     if (!viewCalls() && !xl6ForeignCallbackActiveV1() && !viewIsDraining() && !xl6ForeignViewDrainV1())
         xl6ErrorScopeCaptureFailure(&errors);
