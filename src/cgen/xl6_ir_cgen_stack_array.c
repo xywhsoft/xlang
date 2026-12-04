@@ -26,6 +26,34 @@ static void xl6IrCgenMarkStackArrayValue(XL6_IrCgenValueIndex* table,
     site->stackArrayIndex=index;
 }
 
+/* The iterator element can disappear when it has one local scalar use.
+ * Confirm that its address never escapes and that neither the load nor
+ * the resulting expression crosses a write or call. */
+static XL6_IrValueId xl6IrCgenForwardStackElement(const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrBlock* continuation,XL6_IrValueId value)
+{
+    const XL6_IrInstruction* binding=&module->instructions[continuation->firstInstruction];
+    if (!xl6IrCgenDirectScalarStore(module,function,binding) ||
+        module->operands[binding->firstOperand]!=value) return 0;
+    const XL6_IrStorage* slot=xl6IrStorageGet(module,binding->targetSymbol);
+    if (!slot || slot->kind!=XL6_IR_STORAGE_LOCAL) return 0;
+    const XL6_IrInstruction* load=NULL;
+    size_t end=function->firstInstruction+function->instructionCount;
+    size_t continuationEnd=continuation->firstInstruction+continuation->instructionCount-1;
+    for (size_t i=function->firstInstruction;i<end;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        if (ins==binding || ins->targetSymbol!=slot->symbol) continue;
+        if (load || ins->kind!=XL6_IR_INSTR_LOAD || ins<binding ||
+            i>=continuationEnd || !xl6IrCgenForwardedScalar(module,ins->result)) return 0;
+        load=ins;
+    }
+    if (!load) return 0;
+    for (const XL6_IrInstruction* ins=binding+1;ins<load;++ins)
+        if (!xl6IrCgenPureScalar(module,function,ins)) return 0;
+    xl6IrCgenActiveValues->arraySlots[slot-module->storages].elidedElement=true;
+    return load->result;
+}
+
 static bool xl6IrCgenStackArrayCursor(const XL6_IrModule* module,const XL6_IrFunction* function,
     const XL6_IrInstruction* count,const XL6_IrInstruction* item,const XL6_IrInstruction* publish)
 {

@@ -169,7 +169,7 @@ static const XL6_IrBlock* xl6IrCgenBoundedReadContinuation(const XL6_IrModule* m
         const XL6_IrInstruction* bytes=xl6IrCgenValueDefinition(module,module->operands[access->firstOperand],NULL);
         if (!xl6IrCgenRawBytesRangeIndex(module,function,access,accessIndex,bytes,plan,&buffer)) return NULL;
     }
-    *read=(XL6_IrCgenBoundedRead){access->result,buffer,module->operands[access->firstOperand+1],stackArray};
+    *read=(XL6_IrCgenBoundedRead){access->result,buffer,module->operands[access->firstOperand+1],stackArray,false};
     return next;
 }
 
@@ -216,6 +216,13 @@ static void xl6IrCgenPlanBoundedReadExpr(const XL6_IrModule* module,
         }
     }
     if (!forwardRead) read->value=0;
+    else if (read->stackArray) {
+        XL6_IrValueId element=xl6IrCgenForwardStackElement(module,function,continuation,read->value);
+        if (element) {
+            read->value=element;
+            read->elidedBinding=true;
+        }
+    }
     /* The immutable buffer load is transparent to neighboring scalar
      * loads. A store, call or other effect still ends the window. */
     for (size_t i=accessIndex;i>block->firstInstruction;) {
@@ -464,7 +471,7 @@ static int xl6IrCgenEmitFunction(
               storage->kind == XL6_IR_STORAGE_TEMPORARY) &&
              storage->owner == function->declaration ) {
             const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,storage);
-            if (array && array->onStack) continue;
+            if (array && (array->onStack || array->elidedElement)) continue;
             const XL6_IrCgenTextSlot* text=xl6IrCgenTextSlot(module,storage);
             if (text && text->owner && text->owner!=storage->symbol) continue;
             XL6_IrTypeId physicalType = storage->cellType !=
@@ -550,7 +557,8 @@ static int xl6IrCgenEmitFunction(
             const XL6_IrInstruction* instruction = &module->instructions[j];
             if (continuation && j+1==block->firstInstruction+block->instructionCount) {
                 size_t end=continuation->firstInstruction+continuation->instructionCount-1;
-                for (size_t k=continuation->firstInstruction;ok && k<end;++k)
+                size_t first=continuation->firstInstruction+(raw->expression.elidedBinding ? 1u : 0u);
+                for (size_t k=first;ok && k<end;++k)
                     ok=xl6IrCgenEmitInstruction(out,module,function,&module->instructions[k],closure,k,
                         diags,false,0,&localOwner,shortTextViews);
                 break;
@@ -562,6 +570,12 @@ static int xl6IrCgenEmitFunction(
                 if (instruction->kind==XL6_IR_INSTR_BRANCH &&
                     (instruction->trueTarget==following || instruction->falseTarget==following)) {
                     xl6IrCgenEmitScalarBranch(out,module,instruction,following);
+                    continue;
+                }
+                const XL6_IrInstruction* backedge=hasReadLoop ? NULL :
+                    xl6IrCgenScalarLoopBackedge(module,function,i,instruction);
+                if (backedge) {
+                    xl6IrCgenEmitScalarBranch(out,module,backedge,following);
                     continue;
                 }
             }

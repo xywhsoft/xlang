@@ -1,0 +1,467 @@
+{
+  "date": "2026-12-04",
+  "scope": "Windows x64 TinyCC qualification of scalar loop backedges and private stack array element forwarding.",
+  "referenceCommit": "e609c2174",
+  "drivers": {
+    "baseline": {
+      "path": "F:/xlang-validation/xge-seven-20261204/win-driver-parallel/stage_bounded_scalar_read.exe",
+      "sha256": "4570a07ba1e06d8271bd80135b54846a7716f2b67fef0a1564805686bdb9753a"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/xge-seven-20261204/win-driver-parallel/stage_scalar_loop_latch.exe",
+      "sha256": "d20a69dbb9ec1a1000060e8344f67eca56df156a2afa86912cc290f35f67e862"
+    },
+    "xgeBaseline": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/bounded_scalar_read_imports_driver.exe",
+      "sha256": "617ba3599466ef47d96e65a33e90c5c7a6307f1a2b1b44f254a63dd31875fd66"
+    },
+    "xgeCandidate": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/scalar_loop_latch_imports_driver.exe",
+      "sha256": "d9faa02449af47fa2b05aebe999e1e9e1258be7b0b1ae3ea56623781f14bacc5"
+    }
+  },
+  "method": [
+    "The C and xlang lanes use the same TinyCC backend, workload input and checksum. Each pair of source drivers has the same frozen runtime and XGE SDK. The differing build input is the C generator object.",
+    "The primary runs inherit the same logical processor affinity, verified in a child process. Core timings use QueryThreadCycleTime cycles per operation with nine paired samples after two warmups and four processes per configuration.",
+    "The paired XGE fixture exports the same 383-byte SVG path once per lane, scans it 120,000 times, and releases it. Both languages are timed using QPC, with nine pairs after two warmups and two processes per configuration.",
+    "Unrestricted core timings are retained to show layout and scheduling variation. Timing values apply to this workload and backend."
+  ],
+  "processorAffinity": {
+    "availableMask": 4095,
+    "selectedMask": 2,
+    "verifiedChildMask": 2
+  },
+  "inputs": {
+    "coreCycleWorkload": {
+      "path": "F:/xlang-validation/scalar-loops-20261204/cycles/cycle_workload.xl",
+      "sha256": "a8f4c07323d581c76604561985082473ee265727f0e3bfa9a513ad06d85c42e8"
+    },
+    "coreReference": {
+      "path": "F:/xlang-validation/scalar-loops-20261204/cycles/reference.c",
+      "sha256": "95408d13e70f726077a89593d05312fbc22aa24fbf56ca6ba1ecb2320b5462a7"
+    },
+    "coreEdgeTests": {
+      "path": "D:/GIT/x-lang/test/interop/core_performance/workload.xl",
+      "sha256": "8c9933ded28762d22f6c9f247668429233285afeceb94df8ef0c9b92d4021d3f"
+    },
+    "pairedXgeSource": {
+      "path": "F:/xlang-validation/scalar-loop-latch-20261204/paired-xge-fixture/paired.xl",
+      "sha256": "97f142c9530b1820c2f30bb45426ff5416ad661767e182628b2ed2c1433bf03a"
+    },
+    "xgeReference": {
+      "path": "D:/GIT/x-lang/test/interop/xge_ownership/perf.c",
+      "sha256": "e5cc5eed0bfcc9d79334c02ab2cdb3b2a5713ea992ca5f27eada9b81288b0196"
+    },
+    "xgeStaticArchive": {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libxge3_static.a",
+      "sha256": "c292a957fd6a0f5c88c9026043fdd8bdc0c05250c018d95fe49db21350e2ef2d"
+    },
+    "xgeDynamicHost": {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/extlibs/_xge_native/native/xge3_host.dll",
+      "sha256": "04268a38093c50943097499fff388821b894efbfc278d51a79527219e1cbddfb"
+    },
+    "runtime": {
+      "path": "F:/xlang-validation/scalar-loop-latch-20261204/xl.dll",
+      "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+    }
+  },
+  "coreMedianThreadCycles": {
+    "jit": {
+      "baseline": {
+        "fixedRange": {
+          "c": 5.7905,
+          "xlang": 6.2096,
+          "medianPairedXlangOverC": 1.0089
+        },
+        "nativeBytesScan": {
+          "c": 5.2935,
+          "xlang": 5.3622,
+          "medianPairedXlangOverC": 1.0198
+        },
+        "shortVarText": {
+          "c": 1061.7009,
+          "xlang": 2128.4423,
+          "medianPairedXlangOverC": 2.1522
+        },
+        "privateI64Array": {
+          "c": 5.8921,
+          "xlang": 7.4758,
+          "medianPairedXlangOverC": 1.3341
+        }
+      },
+      "candidate": {
+        "fixedRange": {
+          "c": 6.0475,
+          "xlang": 4.3435,
+          "medianPairedXlangOverC": 0.7268
+        },
+        "nativeBytesScan": {
+          "c": 4.709,
+          "xlang": 4.7179,
+          "medianPairedXlangOverC": 1.1005
+        },
+        "shortVarText": {
+          "c": 1082.2359,
+          "xlang": 2398.0552,
+          "medianPairedXlangOverC": 2.2821
+        },
+        "privateI64Array": {
+          "c": 6.9603,
+          "xlang": 7.8002,
+          "medianPairedXlangOverC": 1.1931
+        }
+      }
+    },
+    "static": {
+      "baseline": {
+        "fixedRange": {
+          "c": 4.414,
+          "xlang": 4.7468,
+          "medianPairedXlangOverC": 1.0282
+        },
+        "nativeBytesScan": {
+          "c": 5.5967,
+          "xlang": 5.4905,
+          "medianPairedXlangOverC": 0.9436
+        },
+        "shortVarText": {
+          "c": 1560.5489,
+          "xlang": 3096.3918,
+          "medianPairedXlangOverC": 2.1126
+        },
+        "privateI64Array": {
+          "c": 6.5063,
+          "xlang": 8.7066,
+          "medianPairedXlangOverC": 1.3077
+        }
+      },
+      "candidate": {
+        "fixedRange": {
+          "c": 6.3153,
+          "xlang": 4.2861,
+          "medianPairedXlangOverC": 0.7786
+        },
+        "nativeBytesScan": {
+          "c": 4.5696,
+          "xlang": 4.0121,
+          "medianPairedXlangOverC": 0.9594
+        },
+        "shortVarText": {
+          "c": 1393.5613,
+          "xlang": 3061.037,
+          "medianPairedXlangOverC": 2.1969
+        },
+        "privateI64Array": {
+          "c": 6.3371,
+          "xlang": 7.3231,
+          "medianPairedXlangOverC": 1.2736
+        }
+      }
+    },
+    "dynamic": {
+      "baseline": {
+        "fixedRange": {
+          "c": 4.4247,
+          "xlang": 4.0651,
+          "medianPairedXlangOverC": 0.9857
+        },
+        "nativeBytesScan": {
+          "c": 4.2812,
+          "xlang": 4.4842,
+          "medianPairedXlangOverC": 1.1141
+        },
+        "shortVarText": {
+          "c": 1290.4229,
+          "xlang": 2681.5819,
+          "medianPairedXlangOverC": 2.1267
+        },
+        "privateI64Array": {
+          "c": 5.5465,
+          "xlang": 7.5424,
+          "medianPairedXlangOverC": 1.3906
+        }
+      },
+      "candidate": {
+        "fixedRange": {
+          "c": 4.6244,
+          "xlang": 3.9604,
+          "medianPairedXlangOverC": 0.9865
+        },
+        "nativeBytesScan": {
+          "c": 4.061,
+          "xlang": 4.2387,
+          "medianPairedXlangOverC": 1.028
+        },
+        "shortVarText": {
+          "c": 1562.2009,
+          "xlang": 3490.9879,
+          "medianPairedXlangOverC": 2.2331
+        },
+        "privateI64Array": {
+          "c": 5.7784,
+          "xlang": 8.5557,
+          "medianPairedXlangOverC": 1.3502
+        }
+      }
+    }
+  },
+  "unrestrictedCoreMedianThreadCycles": {
+    "jit": {
+      "baseline": {
+        "fixedRange": {
+          "c": 5.1162,
+          "xlang": 4.8089,
+          "medianPairedXlangOverC": 1.0123
+        },
+        "nativeBytesScan": {
+          "c": 5.5491,
+          "xlang": 5.5282,
+          "medianPairedXlangOverC": 1.0107
+        },
+        "shortVarText": {
+          "c": 1085.1356,
+          "xlang": 2052.1708,
+          "medianPairedXlangOverC": 2.0957
+        },
+        "privateI64Array": {
+          "c": 5.0634,
+          "xlang": 7.2018,
+          "medianPairedXlangOverC": 1.3924
+        }
+      },
+      "candidate": {
+        "fixedRange": {
+          "c": 3.5244,
+          "xlang": 3.2631,
+          "medianPairedXlangOverC": 0.9169
+        },
+        "nativeBytesScan": {
+          "c": 3.6782,
+          "xlang": 4.1634,
+          "medianPairedXlangOverC": 1.1669
+        },
+        "shortVarText": {
+          "c": 871.2371,
+          "xlang": 1997.3949,
+          "medianPairedXlangOverC": 2.2458
+        },
+        "privateI64Array": {
+          "c": 4.7693,
+          "xlang": 6.33,
+          "medianPairedXlangOverC": 1.2425
+        }
+      }
+    },
+    "static": {
+      "baseline": {
+        "fixedRange": {
+          "c": 4.3084,
+          "xlang": 4.7873,
+          "medianPairedXlangOverC": 1.035
+        },
+        "nativeBytesScan": {
+          "c": 4.5577,
+          "xlang": 4.9135,
+          "medianPairedXlangOverC": 1.1124
+        },
+        "shortVarText": {
+          "c": 1373.3374,
+          "xlang": 2748.6764,
+          "medianPairedXlangOverC": 1.9884
+        },
+        "privateI64Array": {
+          "c": 5.0299,
+          "xlang": 8.5059,
+          "medianPairedXlangOverC": 1.3991
+        }
+      },
+      "candidate": {
+        "fixedRange": {
+          "c": 3.2583,
+          "xlang": 3.2609,
+          "medianPairedXlangOverC": 1.0132
+        },
+        "nativeBytesScan": {
+          "c": 3.5452,
+          "xlang": 4.4241,
+          "medianPairedXlangOverC": 1.1681
+        },
+        "shortVarText": {
+          "c": 1219.365,
+          "xlang": 2577.5439,
+          "medianPairedXlangOverC": 2.142
+        },
+        "privateI64Array": {
+          "c": 5.7885,
+          "xlang": 8.672,
+          "medianPairedXlangOverC": 1.3715
+        }
+      }
+    },
+    "dynamic": {
+      "baseline": {
+        "fixedRange": {
+          "c": 7.2953,
+          "xlang": 6.887,
+          "medianPairedXlangOverC": 1.0202
+        },
+        "nativeBytesScan": {
+          "c": 4.5563,
+          "xlang": 4.9748,
+          "medianPairedXlangOverC": 1.1065
+        },
+        "shortVarText": {
+          "c": 1400.0512,
+          "xlang": 2953.4098,
+          "medianPairedXlangOverC": 2.1095
+        },
+        "privateI64Array": {
+          "c": 9.2005,
+          "xlang": 10.8254,
+          "medianPairedXlangOverC": 1.3581
+        }
+      },
+      "candidate": {
+        "fixedRange": {
+          "c": 3.2987,
+          "xlang": 3.281,
+          "medianPairedXlangOverC": 1.0269
+        },
+        "nativeBytesScan": {
+          "c": 3.257,
+          "xlang": 3.823,
+          "medianPairedXlangOverC": 1.1702
+        },
+        "shortVarText": {
+          "c": 1065.2617,
+          "xlang": 2332.5658,
+          "medianPairedXlangOverC": 2.1605
+        },
+        "privateI64Array": {
+          "c": 7.3947,
+          "xlang": 7.3811,
+          "medianPairedXlangOverC": 1.3006
+        }
+      }
+    }
+  },
+  "privateArrayMemoryPerBatch": {
+    "c": {
+      "allocations": 0,
+      "frees": 0,
+      "reallocations": 0,
+      "liveBytesDelta": 0
+    },
+    "xlang": {
+      "allocations": 0,
+      "frees": 0,
+      "reallocations": 0,
+      "liveBytesDelta": 0
+    }
+  },
+  "xgePairedMedianNsPerByte": {
+    "static": {
+      "baseline": {
+        "c": 2.8944,
+        "xlang": 2.1934,
+        "medianPairedXlangOverC": 0.9529
+      },
+      "candidate": {
+        "c": 2.3469,
+        "xlang": 2.2302,
+        "medianPairedXlangOverC": 1.0136
+      }
+    },
+    "dynamic": {
+      "baseline": {
+        "c": 2.0393,
+        "xlang": 2.7264,
+        "medianPairedXlangOverC": 0.9847
+      },
+      "candidate": {
+        "c": 3.2589,
+        "xlang": 2.3867,
+        "medianPairedXlangOverC": 0.6984
+      }
+    }
+  },
+  "xgePathScanMemoryPerBatch": {
+    "static": {
+      "c": {
+        "allocations": 1,
+        "frees": 1,
+        "reallocations": 0,
+        "liveBytesDelta": 0
+      },
+      "xlang": {
+        "allocations": 1,
+        "frees": 1,
+        "reallocations": 0,
+        "liveBytesDelta": 0
+      }
+    },
+    "dynamic": {
+      "c": {
+        "allocations": 1,
+        "frees": 1,
+        "reallocations": 0,
+        "liveBytesDelta": 0
+      },
+      "xlang": {
+        "allocations": 1,
+        "frees": 1,
+        "reallocations": 0,
+        "liveBytesDelta": 0
+      }
+    }
+  },
+  "interpretation": [
+    "The private array paired median ratio to C narrowed in all three pinned modes. Absolute timings improved for static AOT and varied for JIT and dynamic AOT across the pinned and unrestricted trials.",
+    "XGE SVG scanning remained correct and allocation-equivalent. Absolute and normalized timings shifted between rounds, so these results do not establish a repeatable end-to-end speedup."
+  ],
+  "generatedCode": [
+    "The initial range check handles zero trips. A matching side-effect-free condition at the latch branches directly back to the body, saving the unconditional jump through the original header.",
+    "For a proven private stack array and an iteration binding with one scalar use, the array element feeds the consuming expression directly. The slot and both its write and read disappear. Reassigned, multiply referenced or address-taken bindings keep their storage.",
+    "The nested private-array example still computes and stores its bound before each inner scan and runs the deferred cleanup safe point when leaving the inner loop. Native bytes still bind the user-visible index."
+  ],
+  "validation": [
+    "Zero-trip, single-trip, ascending and descending range checks and a writable iteration binding passed in JIT and both AOT modes.",
+    "Pinned static and dynamic XGE safety runs passed the bounded scan, buffer and index rebindings, OOM recovery, ownership and closed handle cases.",
+    "The existing general static XGE sampler gate targets additional native-view markers. This stage used the matched SVG workload and targeted lifecycle tests for performance and safety."
+  ],
+  "evidence": {
+    "directory": "F:/xlang-validation/scalar-loop-latch-20261204",
+    "build": {
+      "path": "F:/xlang-validation/scalar-loop-latch-20261204/build.py",
+      "sha256": "3a86a4046ae1459fa984b65bdf43190df1e63be2d7b75b254359a2f7424edde6"
+    },
+    "runner": {
+      "path": "F:/xlang-validation/scalar-loop-latch-20261204/run.py",
+      "sha256": "3c5ebb86d17d5f187485875c0f41f75fee94f45c6ecfdc79738e7f2abd0c4e6b"
+    },
+    "qualification": {
+      "path": "F:/xlang-validation/scalar-loop-latch-20261204/qualify.py",
+      "sha256": "ac3dbf6d918dd3b6597b36771e97b44bdfc1056f38ed72d974c66dd7ce49cd0c"
+    },
+    "pinnedQualification": {
+      "path": "F:/xlang-validation/scalar-loop-latch-20261204/qualify_pinned.py",
+      "sha256": "1a84919335767c07e5e7f1211e69ea0e0d1b2d54d0b23c8583eacad9be898411"
+    },
+    "pairedXgeQualification": {
+      "path": "F:/xlang-validation/scalar-loop-latch-20261204/paired_xge.py",
+      "sha256": "b28e342da831d87503b7c4884fe190d7999d7087a7656a32e3db029936d8a058"
+    },
+    "summarizer": {
+      "path": "F:/xlang-validation/scalar-loop-latch-20261204/report.py",
+      "sha256": "b72d026c35dfba94844f52abe85f4ccfe518262874675b72f63d968768444d0c"
+    },
+    "generatedBaseline": {
+      "path": "F:/xlang-validation/bounded-scalar-read-20261204/candidate-core.c",
+      "sha256": "9c88c088b471827c06790ee2e93dfc99539763c682b080abb5d69d29f0d49da2"
+    },
+    "generatedCandidate": {
+      "path": "F:/xlang-validation/scalar-loop-latch-20261204/candidate-core.c",
+      "sha256": "60da4db35f115b4b9385ae6d3e17fa6ccdcfd7ee3c606e812c9b97d2ec573240"
+    }
+  }
+}

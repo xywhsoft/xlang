@@ -133,3 +133,28 @@ static void xl6IrCgenEmitScalarBranch(XL6_Output* out,const XL6_IrModule* module
         xl6OutputPuts("\n",out);
     }
 }
+
+/* Keep the entry test for zero trips. At the latch, branch straight back
+ * to the body when the original header consists only of its condition. */
+static const XL6_IrInstruction* xl6IrCgenScalarLoopBackedge(const XL6_IrModule* module,
+    const XL6_IrFunction* function,size_t latch,const XL6_IrInstruction* jump)
+{
+    XL6_IrBlockId header=jump->trueTarget;
+    if (jump->kind!=XL6_IR_INSTR_JUMP || header<=function->firstBlock ||
+        (size_t)header+1!=latch) return NULL;
+    const XL6_IrBlock* block=&module->blocks[header-1];
+    if (block->instructionCount!=4) return NULL;
+    const XL6_IrInstruction* guard=&module->instructions[block->firstInstruction];
+    const XL6_IrInstruction* branch=guard+3;
+    if (guard[0].kind!=XL6_IR_INSTR_LOAD || guard[1].kind!=XL6_IR_INSTR_LOAD ||
+        guard[2].kind!=XL6_IR_INSTR_BINARY ||
+        (guard[2].opcode!=XL6_IR_OPCODE_LT && guard[2].opcode!=XL6_IR_OPCODE_GT) ||
+        branch->kind!=XL6_IR_INSTR_BRANCH || branch->trueTarget!=header+1 ||
+        branch->falseTarget!=latch+2 || branch->operandCount!=1 ||
+        module->operands[branch->firstOperand]!=guard[2].result) return NULL;
+    for (size_t i=0;i<3;++i) {
+        if (!xl6IrCgenPureScalar(module,function,guard+i) ||
+            !xl6IrCgenForwardedScalar(module,guard[i].result)) return NULL;
+    }
+    return branch;
+}

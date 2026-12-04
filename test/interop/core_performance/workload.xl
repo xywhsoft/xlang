@@ -39,7 +39,41 @@ func sample(int workload,int mode,int count,int seed,int round,int expected)
  end
 end
 
+func sumAscending(int start,int stop) as int
+ int sum=0
+ for i in range(start,stop,3)
+  sum+=i
+ end
+ return sum
+end
+
+func sumDescending(int start,int stop) as int
+ int sum=0
+ for i in range(start,stop,-3)
+  sum+=i
+ end
+ return sum
+end
+
+func sumWritableElements() as int
+ array<int> data=[2,5,7]
+ int sum=0
+ for value in data
+  sum+=value
+  value+=3
+  sum+=value
+ end
+ return sum
+end
+
 func main(...) as int
+ assert sumAscending(7,7)==0
+ assert sumAscending(7,8)==7
+ assert sumAscending(1,12)==22
+ assert sumDescending(1,9)==0
+ assert sumDescending(9,8)==9
+ assert sumDescending(9,1)==18
+ assert sumWritableElements()==37
  array<int> counts=[6000000,16000,40000,250000]
  for workload in range(counts.length)
   int count=counts[workload]

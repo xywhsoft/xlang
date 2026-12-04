@@ -19,6 +19,7 @@ typedef struct XL6_IrCgenArraySlot {
     XL6_IrValueId iterator;
     XL6_SymbolId source;
     bool onStack;
+    bool elidedElement;
 } XL6_IrCgenArraySlot;
 
 typedef struct XL6_IrCgenTextSlot {
@@ -35,6 +36,7 @@ typedef struct XL6_IrCgenTextValue {
 typedef struct XL6_IrCgenBoundedRead {
     XL6_IrValueId value, buffer, subscript;
     bool stackArray;
+    bool elidedBinding;
 } XL6_IrCgenBoundedRead;
 
 typedef struct XL6_IrCgenValueIndex {

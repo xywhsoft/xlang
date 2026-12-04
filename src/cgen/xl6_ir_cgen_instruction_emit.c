@@ -199,7 +199,7 @@ static const XL6_IrCgenArraySlot* xl6IrCgenPrivateArraySlot(
     const XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
     if (!slot || !table || table->module!=module || !table->arraySlots) return NULL;
     const XL6_IrCgenArraySlot* entry=&table->arraySlots[slot-module->storages];
-    return entry->iterator ? entry : NULL;
+    return entry->iterator || entry->elidedElement ? entry : NULL;
 }
 
 /* Array literals build a fresh array in a temporary and move it into the
