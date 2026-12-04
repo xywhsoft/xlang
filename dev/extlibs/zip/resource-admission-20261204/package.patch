@@ -1,0 +1,445 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -55,0 +56 @@ reader.close()</code></pre>
++    <p>打开已有归档时条目数超限，不返回有效归档。读取正文前检查单项大小与压缩比；提取在为该条目准备父目录或临时文件之前拒绝超限，不回滚此前已完成的条目。双语内存范例演示了元数据可读、正文因单项上限而拒绝。</p>
+diff --git a/examples/memory_roundtrip_c.c b/examples/memory_roundtrip_c.c
+--- a/examples/memory_roundtrip_c.c
++++ b/examples/memory_roundtrip_c.c
+@@ -14,3 +14,3 @@ int main(int argc, char **argv) {
+-    xrtziparchive *writer = NULL, *reader = NULL;
+-    xbuffer *packed = NULL, *snapshot = NULL;
+-    xrtzipentry info;
++    xrtziparchive *writer = NULL, *reader = NULL, *limited = NULL;
++    xbuffer *packed = NULL, *snapshot = NULL, *rejected = NULL;
++    xrtzipentry info, metadata;
+@@ -44 +44,8 @@ int main(int argc, char **argv) {
+-    printf("entries: 1\nbytes: 131072\ncomment: %s\nsnapshot: true\n", comment);
++
++    /* 与 XLang 对照：允许检查条目大小，但拒绝读取超限的正文。 */
++    options.tLimits.iMaxItemBytes = 131071;
++    limited = xrtZipArchiveOpenMemory(packed->Data, packed->Size, false, &options);
++    if (!xrtZipArchiveEntryAt(limited, 0, &metadata) || metadata.iUncompressedSize != info.iUncompressedSize) goto done;
++    rejected = xrtZipArchiveRead(limited, "payload.txt");
++    if (rejected || xrtZipArchiveError(limited)->iCode != XRT_ZIP_ERROR_LIMIT) goto done;
++    printf("entries: 1\nbytes: 131072\ncomment: %s\nsnapshot: true\nlimit: true\n", comment);
+@@ -49,0 +57,2 @@ done:
++    xrtBufferDestroy(rejected);
++    xrtZipArchiveDestroy(limited);
+diff --git a/examples/memory_roundtrip.expected.txt b/examples/memory_roundtrip.expected.txt
+--- a/examples/memory_roundtrip.expected.txt
++++ b/examples/memory_roundtrip.expected.txt
+@@ -4,0 +5 @@ snapshot: true
++limit: true
+diff --git a/examples/memory_roundtrip.xl b/examples/memory_roundtrip.xl
+--- a/examples/memory_roundtrip.xl
++++ b/examples/memory_roundtrip.xl
+@@ -23,0 +24,11 @@ func main(...) as int
++
++    // 可以检查大条目的元数据，但主动限制正文读取。
++    auto limited = zip.open(packed, maxItem=131071)
++    assert limited.info(0).size == info.size
++    bool rejected = false
++    try
++        limited.read("payload.txt")
++    catch RangeError error
++        rejected = true
++    end
++    assert rejected
+@@ -27,0 +39 @@ func main(...) as int
++    println("limit:", rejected)
+diff --git a/examples/README.md b/examples/README.md
+--- a/examples/README.md
++++ b/examples/README.md
+@@ -28 +28,2 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Pack
+-后独立结果继续有效。所有拥有对象都有对应自动退役或显式释放。
++后独立结果继续有效；另用小于条目的 `maxItem` 重开同一归档，核对可以
++检查元数据、但无法读取正文。所有拥有对象都有对应自动退役或显式释放。
+@@ -41,0 +43 @@ snapshot: true
++limit: true
+diff --git a/include/xrt_zip.h b/include/xrt_zip.h
+--- a/include/xrt_zip.h
++++ b/include/xrt_zip.h
+@@ -87,0 +88 @@ XRT_API xrtziparchive* xrtZipArchiveCreate(const xrtzipoptions* pOptions);
++/* 打开失败时非空对象仅用于诊断和销毁；条目数超过限额时也不是有效归档。 */
+@@ -96,0 +98 @@ XRT_API bool xrtZipArchiveEntryAt(xrtziparchive* pArchive, uint64 iIndex, xrtzip
++/* 先检查条目类型、大小与压缩比，再分配输出或写入调用方 Writer。 */
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -173,0 +174,5 @@ C 配置使用 `xrtZipOptionsInit` 初始化。ZIP 实际使用输入、输出
++打开已有归档时超过条目数上限，C 返回不可用的诊断对象，XLang 的
++`zip.open` 抛出 `RangeError`；内存、磁盘、只读和追加路径一致。
++读取单项在分配正文或写入 Writer 前检查大小及压缩比。提取同样在为该
++条目创建父目录或临时文件前拒绝超限；不撤销此前已成功提取的条目，
++也不改变提取目标根目录的创建规则。复制小条目时不为每一项预留 64 KiB。
+diff --git a/test/boundaries.xl b/test/boundaries.xl
+--- a/test/boundaries.xl
++++ b/test/boundaries.xl
+@@ -80,0 +81,9 @@ func main(...) as int
++    for writable in [false, true]
++        bool entriesRejected = false
++        try
++            auto rejected = zip.open(packed, writable=writable, maxEntries=1)
++        catch RangeError error
++            entriesRejected = true
++        end
++        assert entriesRejected, "opening a multi-entry buffer must enforce maxEntries"
++    end
+@@ -101 +110,10 @@ func main(...) as int
+-        auto fileReader = zip.open(archivePath)
++        for mode in ["r", "a"]
++            bool entriesRejected = false
++            try
++                auto rejected = zip.open(archivePath, mode=mode, maxEntries=1)
++            catch RangeError error
++                entriesRejected = true
++            end
++            assert entriesRejected, "opening a multi-entry file must enforce maxEntries"
++        end
++        auto fileReader = zip.open(archivePath, maxEntries=2)
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -81,0 +82 @@ try {
++        'release/win_x64/extlibs/zip/test/test_read_limits.c',
+@@ -91 +92 @@ try {
+-    foreach ($name in @('test_zip','test_commit_memory','test_extract_memory','test_extract_paths')) {
++    foreach ($name in @('test_zip','test_commit_memory','test_extract_memory','test_extract_paths','test_read_limits')) {
+@@ -161,0 +163,3 @@ try {
++        $target = Join-Path $work 'read_limits_c.exe'
++        $null = Run 'C resource admission AOT build' $xl (@('build','release/win_x64/extlibs/zip/test/test_read_limits.c') + $cArgs + @('-o',$target))
++        $null = Run 'C resource admission AOT' $target @()
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -76,0 +77 @@ timeout 60s "$cc" "${flags[@]}" -Werror -fsyntax-only \
++    release/linux_x64/extlibs/zip/test/test_read_limits.c \
+@@ -90 +91 @@ done
+-for name in test_zip test_commit_memory test_extract_memory test_extract_paths; do
++for name in test_zip test_commit_memory test_extract_memory test_extract_paths test_read_limits; do
+@@ -130,0 +132 @@ run_xl run release/linux_x64/extlibs/zip/test/test_extract_paths.c "${cargs[@]}"
++run_xl run release/linux_x64/extlibs/zip/test/test_read_limits.c "${cargs[@]}"
+@@ -209,0 +212,2 @@ timeout 60s "$work/commit_c"
++run_xl build release/linux_x64/extlibs/zip/test/test_read_limits.c "${cargs[@]}" -o "$work/read_limits_c"
++timeout 60s "$work/read_limits_c"
+diff --git a/test/test_read_limits.c b/test/test_read_limits.c
+new file mode 100644
+--- /dev/null
++++ b/test/test_read_limits.c
+@@ -0,0 +1,189 @@
++#define XRT_MODULE_ALL
++#include "../include/xrt_zip.h"
++#include <stdio.h>
++#include <string.h>
++
++enum { PAYLOAD_SIZE = 65537, TINY_COUNT = 1024 };
++static unsigned char payload[PAYLOAD_SIZE];
++static unsigned cases, failures;
++
++static void check(bool ok, const char* name, unsigned mode)
++{
++    ++cases;
++    if (!ok) { ++failures; fprintf(stderr, "zip resource: %s (%u)\n", name, mode); }
++}
++
++static xbuffer* fixture(void)
++{
++    xrtziparchive* zip = xrtZipArchiveCreate(NULL);
++    xbuffer* wire = NULL;
++    memset(payload, 'a', sizeof(payload));
++    payload[sizeof(payload) - 1] = 'z';
++    if (zip && xrtZipArchiveAdd(zip, "nested/data", payload, sizeof(payload), false, XRT_ZIP_METHOD_DEFLATE, 6) &&
++        xrtZipArchiveAdd(zip, "empty", NULL, 0, false, XRT_ZIP_METHOD_STORE, 0) &&
++        xrtZipArchiveAddDirectory(zip, "folder") && xrtZipArchiveClose(zip)) {
++        wire = xrtZipArchiveTakeBuffer(zip);
++    }
++    xrtZipArchiveDestroy(zip);
++    return wire;
++}
++
++/* 四种打开路径都必须丢弃超过条目数限额的 libzip 句柄。 */
++static void entries(const xbuffer* wire, cstr path)
++{
++    for (unsigned mode = 0; mode < 4; ++mode) {
++        for (unsigned cap = 2; cap <= 3; ++cap) {
++            xrtzipoptions opt;
++            xrtziparchive* zip;
++            xrtZipOptionsInit(&opt);
++            opt.tLimits.iMaxEntries = cap;
++            if (mode < 2) zip = xrtZipArchiveOpenMemory(wire->Data, wire->Size, mode != 0, &opt);
++            else zip = xrtZipArchiveOpenFile(path, mode == 2 ? XRT_ZIP_MODE_READ : XRT_ZIP_MODE_APPEND, &opt);
++            if (cap == 2) {
++                const xrtziperror* err = xrtZipArchiveError(zip);
++                check(err && err->iCode == XRT_ZIP_ERROR_LIMIT && err->iEntryIndex == UINT64_MAX &&
++                    !xrtZipArchiveIsOpen(zip) && !xrtZipArchiveClose(zip), "entry count rejected at open", mode);
++            } else {
++                check(xrtZipArchiveIsOpen(zip) && xrtZipArchiveCount(zip) == 3, "exact entry count", mode);
++            }
++            xrtZipArchiveDestroy(zip);
++        }
++    }
++    size_t size = 0;
++    bytes current = xrtFileReadAll(path, &size);
++    check(current && size == wire->Size && memcmp(current, wire->Data, size) == 0, "append kept original", 0);
++    xrtFree(current);
++}
++
++static bool count_write(ptr p, const void* data, size_t length, size_t* written)
++{
++    (void)data;
++    *(size_t*)p += length;
++    *written = length;
++    return true;
++}
++
++static void reading(const xbuffer* wire, cstr dir)
++{
++    str nested = xrtPathJoin(dir, "nested");
++    check(nested != NULL, "join path", 0);
++    if (!nested) return;
++    for (unsigned kind = 0; kind < 3; ++kind) {
++        xrtzipoptions opt;
++        xrtZipOptionsInit(&opt);
++        if (kind == 0) opt.tLimits.iMaxItemBytes = PAYLOAD_SIZE - 1;
++        if (kind == 1) opt.tLimits.iMaxOutputBytes = PAYLOAD_SIZE - 1;
++        if (kind == 2) opt.tLimits.iMaxCompressionRatio = 1;
++        xrtziparchive* zip = xrtZipArchiveOpenMemory(wire->Data, wire->Size, false, &opt);
++        check(xrtZipArchiveIsOpen(zip), "open capped archive", kind);
++        if (!xrtZipArchiveIsOpen(zip)) { xrtZipArchiveDestroy(zip); continue; }
++        for (unsigned mode = 0; mode < 4; ++mode) {
++            const xwriterops ops = {.Write = count_write};
++            size_t written = 0;
++            xwriter* writer = mode >= 2 ? xrtWriterCreate(&ops, &written) : NULL;
++            xbuffer* buffer = NULL;
++            xrtClearError();
++            bool armed = xrtMemDebugFailAfter(0);
++            bool result = mode == 0 ? (buffer = xrtZipArchiveReadAt(zip, 0)) != NULL :
++                mode == 1 ? (buffer = xrtZipArchiveRead(zip, "nested/data")) != NULL :
++                mode == 2 ? xrtZipArchiveReadAtTo(zip, 0, writer) :
++                xrtZipArchiveReadTo(zip, "nested/data", writer);
++            bool triggered = xrtMemDebugFailTriggered();
++            xrtMemDebugFailClear();
++            const xrtziperror* err = xrtZipArchiveError(zip);
++            check(armed && !triggered && !result && written == 0 &&
++                err->iCode == XRT_ZIP_ERROR_LIMIT && err->iEntryIndex == 0, "reject before output allocation or write",
++                kind * 4 + mode);
++            xrtBufferDestroy(buffer);
++            xrtWriterDestroy(writer);
++        }
++        check(!xrtZipArchiveExtractAll(zip, dir, true) &&
++            xrtZipArchiveError(zip)->iCode == XRT_ZIP_ERROR_LIMIT &&
++            !xrtPathExists(nested), "reject before creating entry parent", kind);
++        xrtClearError();
++        /* 限额拒绝不是关闭；另一个空文件仍可读，不能和目录混淆。 */
++        xbuffer* empty = xrtZipArchiveRead(zip, "empty");
++        check(empty && empty->Size == 0, "read allowed empty entry", kind);
++        xrtBufferDestroy(empty);
++        xrtZipArchiveDestroy(zip);
++        /* 旧版本可能留下目录：清掉后续用例各自独立验证。 */
++        if (xrtDirExists(nested)) (void)xrtDirRemoveAll(nested);
++        xrtClearError();
++    }
++    xrtFree(nested);
++
++    xrtzipoptions opt;
++    xrtZipOptionsInit(&opt);
++    opt.tLimits.iMaxItemBytes = PAYLOAD_SIZE;
++    opt.tLimits.iMaxOutputBytes = PAYLOAD_SIZE;
++    xrtziparchive* zip = xrtZipArchiveOpenMemory(wire->Data, wire->Size, false, &opt);
++    xbuffer* body = xrtZipArchiveReadAt(zip, 0);
++    check(body && body->Size == sizeof(payload) && memcmp(body->Data, payload, sizeof(payload)) == 0,
++        "exact output budget", 0);
++    xrtBufferDestroy(body);
++    bool armed = xrtMemDebugFailAfter(0);
++    body = xrtZipArchiveReadAt(zip, 2);
++    bool triggered = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    const xrtziperror* err = xrtZipArchiveError(zip);
++    check(armed && !triggered && !body && err && err->iCode == XRT_ZIP_ERROR_ARGUMENT,
++        "reject directory before output allocation", 0);
++    xrtBufferDestroy(body);
++    xrtZipArchiveDestroy(zip);
++    xrtClearError();
++}
++
++/* 记录应用内真实活跃分配，不用进程工作集估算每条记录的成本。 */
++static void tiny(void)
++{
++    xrtziparchive* zip = xrtZipArchiveCreate(NULL);
++    xmemdebugsnapshot before, queued, end;
++    bool ok = xrtZipArchiveIsOpen(zip);
++    char name[32];
++    xrtMemDebugSnapshot(&before);
++    for (unsigned i = 0; ok && i < TINY_COUNT; ++i) {
++        unsigned char byte = (unsigned char)i;
++        snprintf(name, sizeof(name), "tiny-%04u", i);
++        ok = xrtZipArchiveAdd(zip, name, &byte, 1, false, XRT_ZIP_METHOD_STORE, 0);
++    }
++    xrtMemDebugSnapshot(&queued);
++    size_t retained = queued.LiveBytes - before.LiveBytes;
++    printf("zip tiny: %u entries, %llu retained XRT bytes\n", TINY_COUNT, (unsigned long long)retained);
++    check(ok && retained <= TINY_COUNT * 512u, "tiny entries must not reserve 64 KiB each", 0);
++    check(ok && xrtZipArchiveClose(zip), "commit tiny entries", 0);
++    xbuffer* wire = xrtZipArchiveTakeBuffer(zip);
++    xrtZipArchiveDestroy(zip);
++    zip = wire ? xrtZipArchiveOpenMemory(wire->Data, wire->Size, false, NULL) : NULL;
++    xbuffer* last = xrtZipArchiveReadAt(zip, TINY_COUNT - 1);
++    check(xrtZipArchiveCount(zip) == TINY_COUNT && last && last->Size == 1 &&
++        last->Data[0] == (unsigned char)(TINY_COUNT - 1), "tiny entry snapshots preserve bytes", 0);
++    xrtBufferDestroy(last);
++    xrtZipArchiveDestroy(zip);
++    xrtBufferDestroy(wire);
++    xrtClearError();
++    xrtMemDebugSnapshot(&end);
++    check(end.LiveBytes <= before.LiveBytes && end.InvalidFreeCount == before.InvalidFreeCount,
++        "tiny entry cleanup", 0);
++}
++
++int main(void)
++{
++    if (!xrtMemDebugEnabled() && !xrtMemDebugEnable(true)) return 1;
++    xbuffer* wire = fixture();
++    str root = xrtDirTemp(NULL, "zip-read-limits-", "");
++    str file = root ? xrtPathJoin(root, "input.zip") : NULL;
++    str output = root ? xrtPathJoin(root, "output") : NULL;
++    bool ready = wire && output && file && xrtFileWriteAll(file, xrtBufferView(wire));
++    if (ready) {
++        entries(wire, file);
++        reading(wire, output);
++        tiny();
++    }
++    xrtBufferDestroy(wire);
++    if (root) ready &= xrtDirRemoveAll(root);
++    xrtFree(output);
++    xrtFree(file);
++    xrtFree(root);
++    printf("zip resource admission: %u/%u passed\n", cases - failures, cases);
++    return ready && !failures ? 0 : 1;
++}
+diff --git a/xrt_zip_archive.c b/xrt_zip_archive.c
+--- a/xrt_zip_archive.c
++++ b/xrt_zip_archive.c
+@@ -89,5 +89,2 @@ static zip_source_t* __xrtZipEntrySourceCreate(xrtziparchive* pArchive,
+-	pEntry->Data = __xrtZipBufferCreate(iSize > 65536u ? iSize : 65536u);
+-	if ( pEntry->Data == NULL || (iSize != 0u &&
+-		!xrtBufferAppend(pEntry->Data,
+-			(xbytesview){ (const unsigned char*)pData, iSize })) ) {
+-		xrtBufferDestroy(pEntry->Data);
++	pEntry->Data = xrtBufferFrom((xbytesview){ (const unsigned char*)pData, iSize });
++	if ( pEntry->Data == NULL ) {
+@@ -244,2 +241,2 @@ static bool __xrtZipOptionsCopy(xrtziparchive* pArchive, const xrtzipoptions* pO
+-/* 验证已打开归档的条目数量上限。 */
+-static bool __xrtZipArchiveCheckCount(xrtziparchive* pArchive)
++/* 通过条目数门禁才发布有效句柄；失败对象仅保留诊断及临时文件所有权。 */
++static bool __xrtZipArchiveFinishOpen(xrtziparchive* pArchive, bool bReadOnly)
+@@ -252,3 +249 @@ static bool __xrtZipArchiveCheckCount(xrtziparchive* pArchive)
+-		return false;
+-	}
+-	if ( (pArchive->Options.tLimits.iMaxEntries != 0u) &&
++	} else if ( (pArchive->Options.tLimits.iMaxEntries != 0u) &&
+@@ -258,3 +253,9 @@ static bool __xrtZipArchiveCheckCount(xrtziparchive* pArchive)
+-		return false;
+-	}
+-	return true;
++	} else {
++		pArchive->ReadOnly = bReadOnly;
++		return true;
++	}
++	zip_discard(pArchive->Zip);
++	pArchive->Zip = NULL;
++	__xrtZipMemorySourceDestroy(pArchive->Memory);
++	pArchive->Memory = NULL;
++	return false;
+@@ -309,2 +310 @@ static bool __xrtZipArchiveOpenPath(xrtziparchive* pArchive, cstr sPath,
+-	pArchive->ReadOnly = bReadOnly;
+-	return __xrtZipArchiveCheckCount(pArchive);
++	return __xrtZipArchiveFinishOpen(pArchive, bReadOnly);
+@@ -355,2 +355 @@ static bool __xrtZipArchiveOpenBytes(xrtziparchive* pArchive, const void* pData,
+-	pArchive->ReadOnly = bReadOnly;
+-	return __xrtZipArchiveCheckCount(pArchive);
++	return __xrtZipArchiveFinishOpen(pArchive, bReadOnly);
+@@ -568 +567 @@ XRT_API bool xrtZipArchiveEntryAt(xrtziparchive* pArchive, uint64 iIndex, xrtzip
+-static bool __xrtZipEntryOutputAllowed(xrtziparchive* pArchive, const xrtzipentry* pEntry)
++bool __xrtZipEntryOutputAllowed(xrtziparchive* pArchive, const xrtzipentry* pEntry)
+@@ -596,2 +595,14 @@ static bool __xrtZipEntryOutputAllowed(xrtziparchive* pArchive, const xrtzipentr
+-/* 把一个普通文件条目流式写入调用方 Writer。 */
+-XRT_API bool xrtZipArchiveReadAtTo(xrtziparchive* pArchive, uint64 iIndex,
++static bool __xrtZipReadEntryInfo(xrtziparchive* pArchive, uint64 iIndex, xrtzipentry* pEntry)
++{
++	if ( !xrtZipArchiveEntryAt(pArchive, iIndex, pEntry) ||
++		!__xrtZipEntryOutputAllowed(pArchive, pEntry) ) { return false; }
++	if ( pEntry->bDirectory ) {
++		__xrtZipSetError(pArchive, XRT_ZIP_ERROR_ARGUMENT, ZIP_ER_INVAL, 0, iIndex,
++			"cannot read a ZIP directory as file data");
++		return false;
++	}
++	return true;
++}
++
++/* 只消费已通过输出限额的条目；读入 Buffer 和外部 Writer 使用同一检查。 */
++static bool __xrtZipReadEntryTo(xrtziparchive* pArchive, const xrtzipentry* pEntry,
+@@ -600 +611 @@ XRT_API bool xrtZipArchiveReadAtTo(xrtziparchive* pArchive, uint64 iIndex,
+-	xrtzipentry tEntry;
++	uint64 iIndex = pEntry->iIndex;
+@@ -605,13 +615,0 @@ XRT_API bool xrtZipArchiveReadAtTo(xrtziparchive* pArchive, uint64 iIndex,
+-	if ( !__xrtZipCheckOpen(pArchive, false) ) { return false; }
+-	if ( pWriter == NULL ) {
+-		__xrtZipSetError(pArchive, XRT_ZIP_ERROR_ARGUMENT, ZIP_ER_INVAL, 0, iIndex,
+-			"ZIP entry output Writer is null");
+-		return false;
+-	}
+-	if ( !xrtZipArchiveEntryAt(pArchive, iIndex, &tEntry) ||
+-		!__xrtZipEntryOutputAllowed(pArchive, &tEntry) ) { return false; }
+-	if ( tEntry.bDirectory ) {
+-		__xrtZipSetError(pArchive, XRT_ZIP_ERROR_ARGUMENT, ZIP_ER_INVAL, 0, iIndex,
+-			"cannot read a ZIP directory as file data");
+-		return false;
+-	}
+@@ -634 +632 @@ XRT_API bool xrtZipArchiveReadAtTo(xrtziparchive* pArchive, uint64 iIndex,
+-		if ( (uint64)iRead > (tEntry.iUncompressedSize - iTotal) ) {
++		if ( (uint64)iRead > (pEntry->iUncompressedSize - iTotal) ) {
+@@ -648 +646 @@ XRT_API bool xrtZipArchiveReadAtTo(xrtziparchive* pArchive, uint64 iIndex,
+-	if ( (zip_fclose(pFile) != 0) || (iTotal != tEntry.iUncompressedSize) ) {
++	if ( (zip_fclose(pFile) != 0) || (iTotal != pEntry->iUncompressedSize) ) {
+@@ -655,0 +654,13 @@ XRT_API bool xrtZipArchiveReadAtTo(xrtziparchive* pArchive, uint64 iIndex,
++XRT_API bool xrtZipArchiveReadAtTo(xrtziparchive* pArchive, uint64 iIndex, xwriter* pWriter)
++{
++	xrtzipentry tEntry;
++	if ( pWriter == NULL ) {
++		if ( __xrtZipCheckOpen(pArchive, false) ) {
++			__xrtZipSetError(pArchive, XRT_ZIP_ERROR_ARGUMENT, ZIP_ER_INVAL, 0, iIndex,
++				"ZIP entry output Writer is null");
++		}
++		return false;
++	}
++	return __xrtZipReadEntryInfo(pArchive, iIndex, &tEntry) &&
++		__xrtZipReadEntryTo(pArchive, &tEntry, pWriter);
++}
+@@ -683 +694 @@ XRT_API xbuffer* xrtZipArchiveReadAt(xrtziparchive* pArchive, uint64 iIndex)
+-	if ( !xrtZipArchiveEntryAt(pArchive, iIndex, &Entry) ) { return NULL; }
++	if ( !__xrtZipReadEntryInfo(pArchive, iIndex, &Entry) ) { return NULL; }
+@@ -699 +710 @@ XRT_API xbuffer* xrtZipArchiveReadAt(xrtziparchive* pArchive, uint64 iIndex)
+-	bRead = xrtZipArchiveReadAtTo(pArchive, iIndex, pWriter);
++	bRead = __xrtZipReadEntryTo(pArchive, &Entry, pWriter);
+diff --git a/xrt_zip_extract.c b/xrt_zip_extract.c
+--- a/xrt_zip_extract.c
++++ b/xrt_zip_extract.c
+@@ -304,0 +305,2 @@ static bool __xrtZipExtractEntries(xrtziparchive* pArchive,
++		if ( !Entry.bDirectory && iType != XRT_ZIP_MODE_DIR &&
++			!__xrtZipEntryOutputAllowed(pArchive, &Entry) ) { return false; }
+diff --git a/xrt_zip_internal.h b/xrt_zip_internal.h
+--- a/xrt_zip_internal.h
++++ b/xrt_zip_internal.h
+@@ -60,0 +61 @@ bool __xrtZipCheckOpen(xrtziparchive* pArchive, bool bWrite);
++bool __xrtZipEntryOutputAllowed(xrtziparchive* pArchive, const xrtzipentry* pEntry);
+diff --git a/xrt_zip_source.c b/xrt_zip_source.c
+--- a/xrt_zip_source.c
++++ b/xrt_zip_source.c
+@@ -237,4 +237,2 @@ xrtzipmemorysource* __xrtZipMemorySourceCreate(const void* pData, size_t iSize,
+-	pMemory->Base = __xrtZipBufferCreate(iSize > 65536u ? iSize : 65536u);
+-	if ( pMemory->Base == NULL || (iSize != 0u &&
+-		!xrtBufferAppend(pMemory->Base,
+-			(xbytesview){ (const unsigned char*)pData, iSize })) ) {
++	pMemory->Base = xrtBufferFrom((xbytesview){ (const unsigned char*)pData, iSize });
++	if ( pMemory->Base == NULL ) {

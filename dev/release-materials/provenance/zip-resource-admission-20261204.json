@@ -1,0 +1,179 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "zip",
+  "status": "M",
+  "scope": "Reject over-count opens; check declared output before allocation and extraction; reduce retained tiny-entry allocations",
+  "installedOn": [
+    "win_x64"
+  ],
+  "isolatedOnly": [
+    "linux_x64"
+  ],
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "externalPublishPerformed": false,
+  "boundaryCases": {
+    "windowsBefore": 23,
+    "windowsAfter": 37,
+    "linuxAfter": 37,
+    "total": 37
+  },
+  "tinyEntries": {
+    "count": 1024,
+    "bytesPerEntry": 1,
+    "beforeRetainedXrtBytes": 80829440,
+    "afterRetainedXrtBytes": 65536,
+    "scope": "Windows TCC; live XRT bytes relative to an already open writer, before commit; excludes CRT and libzip allocations"
+  },
+  "windows": {
+    "gate": {
+      "path": "F:\\xlang-validation\\zip-resource-admission-20261204\\windows\\build\\test\\zip_guard_36c352c3e2984f4893facffa91029ea9.report.json",
+      "bytes": 941361,
+      "sha256": "6a3ed0e6be35305d526bc434db9217f8135a7f2042cb49fea8071f8eb91ff50c"
+    },
+    "checks": 211,
+    "unresolved": [
+      "global lifecycle AOT",
+      "public error descriptions JIT",
+      "public error descriptions AOT",
+      "private memory constructor must reject"
+    ],
+    "installedSmoke": {
+      "status": "pass",
+      "exitCode": 0,
+      "stdout": "zip boundaries: ok\n",
+      "stderr": "",
+      "elapsedMs": 5977
+    }
+  },
+  "linux": {
+    "gate": {
+      "path": "F:/xlang-validation/zip-resource-admission-20261204/linux-gate.log",
+      "bytes": 414469,
+      "sha256": "d112cd21ad330d5c07a115c8fe9f7b27520a60da365ebb654278bb779a0e6962"
+    },
+    "inputFingerprint": {
+      "path": "F:/xlang-validation/zip-resource-admission-20261204/inputs.before.sha256",
+      "bytes": 296721,
+      "sha256": "f299276d582e7416331b315ef62ee4e084270f6fedba293d5dcd037582b42b55"
+    },
+    "independentBoundaries": [
+      "symlink\t1",
+      "global_aot\t1",
+      "error_messages_jit\t1",
+      "error_messages_aot\t1",
+      "private_constructor_check\t1"
+    ],
+    "initialCompileTimeout": {
+      "path": "F:/xlang-validation/zip-resource-admission-20261204/linux-gate-timeout.log",
+      "bytes": 6321,
+      "sha256": "9a973e4601d8ed56e1ffa32a97620b4e6e31fb6b0ac7b8840c3796e267db6d70"
+    },
+    "unchangedRuntimeReuse": {
+      "path": "F:/xlang-validation/zip-resource-admission-20261204/linux-xrt-reuse.log",
+      "bytes": 252,
+      "sha256": "dc5f2e7d96cb543c731fafe42305eef50fc984b2ffe8434c91c70d3f6ae93943"
+    },
+    "runtimeInstrumentation": {
+      "path": "F:/xlang-validation/zip-resource-admission-20261204/linux-xrt-instrumentation.txt",
+      "bytes": 625,
+      "sha256": "54c2fc943b31f77b36c193d7b0bf53634d682cd28231042c33b837bf423162dc"
+    },
+    "runtimeReuseScript": {
+      "path": "F:/xlang-validation/zip-resource-admission-20261204/gcc-xrt-proof.sh",
+      "bytes": 1259,
+      "sha256": "95ec6c6abdd66e606c6767d2a427c102c3c07177063d86234787f1bcd66bc590"
+    }
+  },
+  "previousWindowsNegative": [
+    {
+      "path": "F:/xlang-validation/zip-resource-admission-20261204/old/c-jit.log",
+      "bytes": 875,
+      "sha256": "26f8d8da74ac7d54f7fea8a4097f73ff4c418e0d803c28a219175f0d4f14126b"
+    },
+    {
+      "path": "F:/xlang-validation/zip-resource-admission-20261204/old/xlang.log",
+      "bytes": 168,
+      "sha256": "86efc8ef71962725002da5adc2d91a9a688af17d79d89ffa25b7eb936a4aa473"
+    }
+  ],
+  "remainingIssue": "Rooted extraction transactions and the previously tracked language diagnostics/lifecycle are not resolved here.",
+  "patch": {
+    "path": "dev\\extlibs\\zip\\resource-admission-20261204\\package.patch",
+    "sha256": "18b8e1039466993589f3d9a481f7f2ebcec5c3ce0f65cef2a7678c4e539a0c59",
+    "apply": "git apply --unidiff-zero --directory=release/win_x64/extlibs/zip <patch>"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/zip-resource-admission-20261204/zip-source-65df1135.zip",
+    "bytes": 81629,
+    "sha256": "89726d457731a28fe45e6257e2d521c3ef0f9ca5a55f0a0610d6a8ac9dae5f4d"
+  },
+  "offlineDetail": {
+    "path": "F:/xlang-validation/zip-resource-admission-20261204/site-65df1135/extlibs/zip.html",
+    "bytes": 9671,
+    "sha256": "ad5fcdecb0652803a49ae0c81d9b96dd1c7f9b45b484a7ed50e908b7eef7c4fb"
+  },
+  "changes": [
+    {
+      "path": "docs/site.html",
+      "sha256": "ad5fcdecb0652803a49ae0c81d9b96dd1c7f9b45b484a7ed50e908b7eef7c4fb"
+    },
+    {
+      "path": "examples/memory_roundtrip_c.c",
+      "sha256": "bf6650bb9ee82d17b1ca4a0dfef1c0957b6df9230b40d29375a607d285d1e2c6"
+    },
+    {
+      "path": "examples/memory_roundtrip.expected.txt",
+      "sha256": "517356f09f20863555b4d8e3810a2509e2dea2c8596e8a8ee621492821b01ac8"
+    },
+    {
+      "path": "examples/memory_roundtrip.xl",
+      "sha256": "46279c5565526480980acd05f6455595e14ffda8b59e7a2e2c59d4b353d159d0"
+    },
+    {
+      "path": "examples/README.md",
+      "sha256": "085f4d9710f04746456eec513fb53198a259255c09a1691eaf219570362e4ecc"
+    },
+    {
+      "path": "include/xrt_zip.h",
+      "sha256": "6fd0dd8ca5951d0707ca2bf4ef0c2fb2985d6828927c61880db316dbe2b9e8a5"
+    },
+    {
+      "path": "README.md",
+      "sha256": "bae30595fdcc06aad54089a90c63bf602183891919aee993a92cb8ec8716e25a"
+    },
+    {
+      "path": "test/boundaries.xl",
+      "sha256": "6ea4f791205d1892189ea522f2a964494f53120f138606efd702ad80883b6442"
+    },
+    {
+      "path": "test/check.ps1",
+      "sha256": "3e4e3c55c356bd9215b6a8b3391427fbb123d8c08dc0b21f28a9fdcf5aedd1dd"
+    },
+    {
+      "path": "test/check.sh",
+      "sha256": "9b1cd1e7a50413f564507e89ff9dfe3c651effca946622a713584f0cc358afa3"
+    },
+    {
+      "path": "test/test_read_limits.c",
+      "sha256": "47f7661bbe9c713580dbd9eb3466acdc65d9485945380afe44f086e012c241b8"
+    },
+    {
+      "path": "xrt_zip_archive.c",
+      "sha256": "04f46012b74deb37badf4057d5fa1387a7dce91c7b84e8ccba1ce3a341b42247"
+    },
+    {
+      "path": "xrt_zip_extract.c",
+      "sha256": "0e59d93cd6c769cb577a2619eba63f12a231fb4824acba92c17b2b8001f3f422"
+    },
+    {
+      "path": "xrt_zip_internal.h",
+      "sha256": "f9c2ff8ceb237f1471bfc3bb4a470cc2fc2ccce5c746ff25880b92351afc3b4b"
+    },
+    {
+      "path": "xrt_zip_source.c",
+      "sha256": "545aef0d713f500e7fa99062664d93c1e8cd191a65c5ec3d458c541a05b07584"
+    }
+  ]
+}
