@@ -185,6 +185,22 @@ Windows 在实际的 SSPI 认证拒绝路径验证了一对加锁和释放。
 公开函数映射增至 **192/193**，剩余 `PQfn`。
 [2.10.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-thread-lock-20261205.json)
 
+### PostgreSQL 2.11.0 候选包
+
+`Connection.fastPathInteger()` 和 `Connection.fastPathBytes()` 映射 `PQfn`。
+补丁保留原有 C ABI，并通过 `PQfnBounded` 把输出缓冲区的字节容量传入同一个原生快速路径。
+`FastPathArgument` 保留 16 位和 32 位有符号整数、二进制参数与 SQL NULL。
+返回长度区分 SQL NULL（`-1`）和空字节串（`0`）。输出容量不足时，
+原生调用返回 `PGRES_FATAL_ERROR`，关闭连接并保持目标缓冲区原样。
+[libpq 快速路径](https://www.postgresql.org/docs/18/libpq-fastpath.html)
+
+Windows x64 和 Linux x64 各通过 24 个静态检查、JIT 和独立 AOT 用例。
+原生测试核对了整数结果与旧入口的一致性，以及二进制结果的写入边界。
+2.10.0 的独立 OAuth 程序在两平台换用新桥接库和新 libpq 后均通过，Linux 也通过了
+内置 OAuth 设备授权和 Kerberos 登录回归。Windows SSPI 实测覆盖了无凭据的拒绝路径。
+两个锁定版本的 **193 个原有公开 C 函数**均有 xlang 映射。类型、字段、常量与回调继续逐项验收。
+[2.11.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json)
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |
