@@ -22,3 +22,7 @@ Windows 复验覆盖原冲突、同名争用、128 字节名称、更深用户�
 保留真实双 `XL_Context` 的 M8 失败。WSL 本轮未启动测试进程，Linux
 仍需复跑；极深路径也仍受 XRT 文件 API 限制。不签收整包发布级。
 实际证据见 `dev/release-materials/provenance/extlib-singleinstance-lock-key-20261204.json`。
+
+后续 WSL 恢复后，用相同包字节补跑 Linux 完整门禁，44/45 项符合，
+唯一不符仍为真实双 `XL_Context` 的 M8。C/XLang 双向争用和独立
+SHA-256 文件名对照通过；见[Linux 验收回执](../../../release-materials/provenance/extlib-singleinstance-lock-key-linux-20261204.json)。

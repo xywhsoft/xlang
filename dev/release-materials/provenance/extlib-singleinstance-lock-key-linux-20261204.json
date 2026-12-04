@@ -1,0 +1,44 @@
+{
+  "schema": "xlang-extlib-qualification-follow-up-1",
+  "date": "2026-12-04",
+  "package": "singleinstance",
+  "status": "M",
+  "originalReceipt": "dev/release-materials/provenance/extlib-singleinstance-lock-key-20261204.json",
+  "sourceCommit": "205103508",
+  "linux": {
+    "phases": {
+      "path": "F:\\xlang-validation\\singleinstance-lock-key-20261204/linux-full-F23YZS/phases.tsv",
+      "sha256": "10d414d226e077f04a6e89aeaada46508b0b60aca5e341fc9d010f24fb612b60",
+      "bytes": 873
+    },
+    "stdout": {
+      "path": "F:\\xlang-validation\\singleinstance-lock-key-20261204/linux-full-F23YZS/stdout.log",
+      "sha256": "3c1576a59341dbe06b59bbd766272fbb329153b03f099cd6ce42605234d894ae",
+      "bytes": 3966
+    },
+    "stderr": {
+      "path": "F:\\xlang-validation\\singleinstance-lock-key-20261204/linux-full-F23YZS/stderr.log",
+      "sha256": "0630c27eacd5d39a7f9e8bf4fbb93b005605ead96a36130c044aeacceddd7a98",
+      "bytes": 243
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\singleinstance-lock-key-20261204/linux-full-F23YZS/inputs.before.sha256",
+      "sha256": "f65447a596aff7f6523335bd032255c84d8b3c11f085163c1defb45daea35cf7",
+      "bytes": 274789
+    },
+    "interop": {
+      "path": "F:\\xlang-validation\\singleinstance-lock-key-20261204/linux-full-F23YZS/owner-interop.json",
+      "sha256": "92716c511ca4617b5e86e9b194846a81f27675800eafe6b85f2c26c356f4ac05",
+      "bytes": 257
+    },
+    "matched": 44,
+    "total": 45,
+    "asanUbsan": true,
+    "crossProcess": true,
+    "knownFailure": "M8 real-contexts exits 2; tested two XL_Context instances, not two static module simulations.",
+    "installed": false
+  },
+  "patchSha256": "f6bcd45338e20a6c51ce4c97c5b3506cf0d1d35e90d81f55e5118e7e8524d4df",
+  "packageArchiveSha256": "b012107991a562d5aa673a336981d0a05f0b65de27b38661ee1d1316de416229",
+  "externalPublicationPerformed": false
+}
