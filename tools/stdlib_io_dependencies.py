@@ -53,8 +53,10 @@ def audit(root,build,run):
             assert not(native['xrtReaderReadAll']&({'NULL'}|reduced));negative+=1
         if name in ('IO_READER_DATA','IO_WRITER_DATA','IO_WRITER_TEXT','IO_WRITE_TEXT_FILE'):
             assert not ({'XRT_MODULE_BUFFER','XRT_MODULE_IO_BUFFER'} & available)
-        if name in ('IO_READER_INTO','IO_WRITER_TEXT','IO_WRITER_BUFFER_DATA','IO_WRITE_TEXT_FILE'):
+        if name in ('IO_READER','IO_WRITER','IO_LINE','IO_READER_INTO',
+                    'IO_WRITER_TEXT','IO_WRITER_BUFFER_DATA','IO_WRITE_TEXT_FILE'):
+            assert 'NATIVE_HANDLE' not in closed
             assert not any(module.startswith('XRT_MODULE_VALUE') for module in available)
         proofs.append(dict(Component=name,NativeModules=sorted(modules),UndefinedSymbols=len(symbols)))
-    assert len(proofs)==26 and negative==1
+    assert len(proofs)==30 and negative==1
     return proofs

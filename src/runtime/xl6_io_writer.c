@@ -19,11 +19,3 @@ XL6_TEXT_API void xl6_xrt_io_writer_destroy(void* handle)
 XL6_TEXT_API bool xl6_xrt_io_writer_close(void* handle) { return xlir_io_writer_close(handle); }
 
 XL6_TEXT_API void* xl6_xrt_io_writer_handle(void* handle) { return handle; }
-static bool writerTrace(const xvalue* value,xrtownershipvisitor visit,void* context)
-{
-    void* raw=NULL;
-    if(!xrtValueGetHandle(value,&raw,NULL,NULL) || !raw)return false;
-    const xlir_io_writer* writer=raw;
-    return xl6IoContextTrace(writer->origin,writer->stream,writer->contextOwner,visit,context);
-}
-XL6_DEFINE_NATIVE_HANDLE_POLICY(xl6IoWriterHandlePolicyV1Get,xl6_xrt_io_writer_destroy,writerTrace)

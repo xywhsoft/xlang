@@ -1,6 +1,4 @@
-#include "xl6_io_private.inc"
-
-typedef struct xlir_io_lines { xlinereader* stream; xlineview view; bool hasLine; unsigned origin; xrtownershipref contextOwner; } xlir_io_lines;
+#include "xl6_io_line_private.h"
 
 XL6_TEXT_API void* xl6_xrt_io_lines_create(void* handle, int64_t limit)
 { xlir_io_reader* r = (xlir_io_reader*)handle; xlir_io_lines* lines; size_t max;xrtownershipscope mutation={0};
@@ -35,20 +33,6 @@ XL6_TEXT_API bool xl6_xrt_io_lines_advance(void* handle)
   l->hasLine = false; status = xrtLineReaderNext(l->stream, &l->view);
   l->hasLine = status == XLINE_NEXT_LINE; return l->hasLine; }
 
-XL6_TEXT_API xvalue* xl6_xrt_io_lines_bytes(void* handle)
-{ xlir_io_lines* l = (xlir_io_lines*)handle; xbytesview view;
-  if (l == NULL || !l->hasLine) { xrtSetErrorKind(XERR_STATE); return NULL; }
-  view.Data = (const unsigned char*)l->view.Text.Data; view.Size = l->view.Text.Size;
-  return xrtValueBytes(view); }
-
 XL6_TEXT_API int64_t xl6_xrt_io_lines_ending(void* handle)
 { xlir_io_lines* l = (xlir_io_lines*)handle;
   if (l == NULL || !l->hasLine) { xrtSetErrorKind(XERR_STATE); return -1; } return (int64_t)l->view.End; }
-static bool linesTrace(const xvalue* value,xrtownershipvisitor visit,void* context)
-{
-    void* raw=NULL;
-    if(!xrtValueGetHandle(value,&raw,NULL,NULL) || !raw)return false;
-    const xlir_io_lines* lines=raw;
-    return xl6IoContextTrace(lines->origin,lines->stream,lines->contextOwner,visit,context);
-}
-XL6_DEFINE_NATIVE_HANDLE_POLICY(xl6IoLinesHandlePolicyV1Get,xl6_xrt_io_lines_destroy,linesTrace)
