@@ -1,0 +1,148 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "csv",
+  "status": "M",
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "packageBlockers": [
+    "M3",
+    "Windows RFS"
+  ],
+  "historicalCsvM2M5CasesPassedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "pureNestedArrayRegression": {
+    "windows": {
+      "path": "F:/xlang-validation/csv-row-output-20261204/nested-windows.json",
+      "bytes": 469,
+      "sha256": "bf76954afb2b7cea715ad1e83ae314ff5d3cf6e2d4679bc10cb7b585916d0266"
+    },
+    "linux": {
+      "path": "F:/xlang-validation/csv-row-output-20261204/nested-linux.json",
+      "bytes": 104,
+      "sha256": "a25ac54a370aaec1a2aa0e97cfc7fbf57590c1ad83fba7763cc57f02094e821f"
+    },
+    "linuxJitAotOutputSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+  },
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxIsolated": true,
+  "changedPackageFiles": [
+    "docs/site.html",
+    "examples/streaming_c.c",
+    "examples/streaming.xl",
+    "README.md",
+    "test/test_csv_stream.c",
+    "xrt_csv_writer.c"
+  ],
+  "outputQuota": {
+    "cases": 40,
+    "before": {
+      "path": "F:/xlang-validation/csv-row-output-20261204/red.json",
+      "bytes": 299,
+      "sha256": "39338e98be01183fa45a8452d6889161b15263fb5c97ea83f03ef75b27c0b993"
+    },
+    "after": {
+      "path": "F:/xlang-validation/csv-row-output-20261204/green.json",
+      "bytes": 178,
+      "sha256": "c1607f02211d4f15f9924b0bf063822f9260459658cd1e85c307c1633d2b6e60"
+    }
+  },
+  "objectTextWindowsGccO2": {
+    "after": 4836,
+    "before": 4100
+  },
+  "windows": {
+    "checks": 110,
+    "noted": [
+      "private-constructor-access",
+      "closed-rollback"
+    ],
+    "details": "private-constructor-access: expected access rejection/exit 1, observed pass/0\nclosed-rollback failed: status=fail, exit=1\nCSV closed rollback evidence: F:\\xlang-validation\\csv-row-output-20261204\\win-final\\csv-closed-60223cb690f1e064\r\n\ncsv closed rollback: cleanup-oom=1 temporary=1 original=1\r\n",
+    "report": {
+      "path": "F:/xlang-validation/csv-row-output-20261204/win-final/results.json",
+      "bytes": 73511,
+      "sha256": "361f3a423dd8b55326b27fa3a1d14b79a57e69f5923dbd0c1a75b2427311c55a"
+    },
+    "runner": {
+      "path": "F:/xlang-validation/csv-row-output-20261204/win-final.run.json",
+      "bytes": 8977,
+      "sha256": "6ac2f2128cb49acd1fa88f348234d2f0af31862896090ee3b7c20a26fd93b975"
+    }
+  },
+  "linux": {
+    "checks": 98,
+    "noted": [
+      {
+        "name": "private-native",
+        "exitCode": "1"
+      },
+      {
+        "name": "private-constructor",
+        "exitCode": "0"
+      }
+    ],
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ],
+    "status": {
+      "path": "F:/xlang-validation/csv-row-output-20261204/linux-OYImrS/run.txt",
+      "bytes": 39,
+      "sha256": "b61536bd3309725297d0d3762bc6eb5f205a1c4436a02937d87e410452fcfa33"
+    },
+    "report": {
+      "path": "F:/xlang-validation/csv-row-output-20261204/linux-OYImrS/phases.tsv",
+      "bytes": 1985,
+      "sha256": "79741f7c83261af261cb8c6d5a73fa05ac8b105f0c98d03ef00e1aacf2fc2b26"
+    },
+    "stdout": {
+      "path": "F:/xlang-validation/csv-row-output-20261204/linux-OYImrS/stdout.log",
+      "bytes": 6072,
+      "sha256": "520b90b80e12e4b6080e06c68a90247baa293e4a712976fd3a02ddbf26046c57"
+    },
+    "stderr": {
+      "path": "F:/xlang-validation/csv-row-output-20261204/linux-OYImrS/stderr.log",
+      "bytes": 383,
+      "sha256": "66f5d2383bd50b66d3cbcef8cf52c38ac7b29b3b5624d8f861e772bba67b4cd7"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\csv\\row-output-20261204\\package.patch",
+    "bytes": 9931,
+    "sha256": "5249f523876bfcb45c2a222974350e63598422ee07581bb385929fe0a42fb88e"
+  },
+  "gateAdapter": {
+    "path": "dev/extlibs/csv/row-output-20261204/verify-layout.patch",
+    "bytes": 5050,
+    "sha256": "84c6474a81d1532dea63ff1c6b47e24223b3de07d5a2672c0fad221ed2061337"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/csv-row-output-20261204/csv-row-output-source-953b74e0.zip",
+    "bytes": 80549,
+    "sha256": "ca2a243d575287aaa43bc8bea0e9f31b272dfa2e568bd517069d687594f97b55"
+  },
+  "website": {
+    "path": "F:/xlang-validation/csv-row-output-20261204/site/extlibs/csv.html",
+    "bytes": 16321,
+    "sha256": "112c98e719dda5e45d14f16997e053c7097fed532def42526b6f9df24cd4f620"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/csv-row-output-20261204/streaming_c.c-installed.json",
+      "bytes": 211,
+      "sha256": "6791a63b0184e67e41b45c7b337fa1d5256e04d19e26b55e975e3eea86a7d3cb"
+    },
+    {
+      "path": "F:/xlang-validation/csv-row-output-20261204/streaming.xl-installed.json",
+      "bytes": 200,
+      "sha256": "66eca2b7d4559fcc8e549670b266043347dfcd8b6a0afd2a5bb9a1dc2b129d2f"
+    }
+  ]
+}

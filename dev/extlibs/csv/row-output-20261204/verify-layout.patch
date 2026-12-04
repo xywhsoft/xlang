@@ -1,0 +1,69 @@
+diff --git a/tools/check_extlib_csv.ps1 b/tools/check_extlib_csv.ps1
+--- a/tools/check_extlib_csv.ps1
++++ b/tools/check_extlib_csv.ps1
+@@ -50,0 +51 @@ function InputPaths {
++        'dev/extlibs/csv/row-output-20261204/check_abi.py',
+@@ -166,8 +167,2 @@ try {
+-    $decls=@($generated | ForEach-Object {
+-        Get-Content -LiteralPath $_ | Where-Object{$_ -match '^extern .*\bxcsv_[a-z_]+\('}
+-    })
+-    $decls=@($decls|Sort-Object -Unique)
+-    $binding=Get-Content (Join-Path $Root 'release/win_x64/extlibs/csv/src/csv.xl') -Raw
+-    $expected=@([regex]::Matches($binding,'extern "(xcsv_[a-z_]+)"')|ForEach-Object{$_.Groups[1].Value}|Sort-Object -Unique)
+-    $actual=@([regex]::Matches(($decls -join "`n"),'\bxcsv_[a-z_]+(?=\()')|ForEach-Object Value|Sort-Object -Unique)
+-    if(@(Compare-Object $expected $actual).Count -ne 0 -or $expected.Count -ne $decls.Count){throw 'CSV generated ABI coverage is incomplete'}
++    $binding='release/win_x64/extlibs/csv/src/csv.xl'
++    $header='release/win_x64/extlibs/csv/include/csv_native.h'
+@@ -175,2 +170,2 @@ try {
+-    [IO.File]::WriteAllText($abi,"#include <stdint.h>`n#include `"csv_native.h`"`n"+($decls -join "`n"),$utf8)
+-    $null=Check "generated-$($expected.Count)-prototypes" $gcc ($flags+@('-Irelease/win_x64/extlibs/csv/include','-fsyntax-only',$abi))
++    $null=Check 'generated-abi-coverage' $python (@('dev/extlibs/csv/row-output-20261204/check_abi.py',$binding,$header,$abi)+$generated.ToArray())
++    $null=Check 'generated-abi' $gcc ($flags+@('-Irelease/win_x64/extlibs/csv/include','-fsyntax-only',$abi))
+@@ -179 +174 @@ try {
+-        $golden=if($name -in @('streaming','bom_values')){"release/win_x64/extlibs/csv/examples/$name.expected.txt"}else{"release/win_x64/examples/extlibs/csv_$name.expected.txt"}
++        $golden=if($name -in @('streaming','bom_values')){"release/win_x64/extlibs/csv/examples/$name.expected.txt"}else{"release/win_x64/examples/extlibs/data_format/csv_$name.expected.txt"}
+@@ -181 +176 @@ try {
+-        $case=if($name -in @('streaming','bom_values')){"release/win_x64/extlibs/csv/examples/$name.xl"}else{"release/win_x64/examples/extlibs/csv_$name.xl"}
++        $case=if($name -in @('streaming','bom_values')){"release/win_x64/extlibs/csv/examples/$name.xl"}else{"release/win_x64/examples/extlibs/data_format/csv_$name.xl"}
+@@ -205 +200 @@ try {
+-    $readmePath=[IO.Path]::Combine($Root,'release','extlibs','csv','README.md')
++    $readmePath=[IO.Path]::Combine($Root,'release','win_x64','extlibs','csv','README.md')
+@@ -208 +203 @@ try {
+-    $site=[IO.File]::ReadAllText([IO.Path]::Combine($Root,'release','extlibs','csv','docs','site.html'))
++    $site=[IO.File]::ReadAllText([IO.Path]::Combine($Root,'release','win_x64','extlibs','csv','docs','site.html'))
+diff --git a/tools/check_extlib_csv.sh b/tools/check_extlib_csv.sh
+--- a/tools/check_extlib_csv.sh
++++ b/tools/check_extlib_csv.sh
+@@ -14 +14,2 @@ fi
+-pkg=release/win_x64/extlibs/csv
++release=release/linux_x64
++pkg="$release/extlibs/csv"
+@@ -16 +17,2 @@ cc=${CC:-gcc}
+-xl=release/xl
++xl="$release/xl"
++export XLANG_PACKAGE_PATH="$root/$release/extlibs"
+@@ -20 +22 @@ mapfile -d '' inputs < <(
+-    { find "$pkg" release/include -type f -print0
++    { find "$pkg" "$release/include" -type f -print0
+@@ -22 +24,2 @@ mapfile -d '' inputs < <(
+-          tools/check_extlib_csv.sh tools/check_extlib_csv_interop.py release/xl release/libxl.so release/libxlc.so \
++          tools/check_extlib_csv.sh tools/check_extlib_csv_interop.py "$xl" "$release/libxl.so" "$release/libxlc.so" \
++          dev/extlibs/csv/row-output-20261204/check_abi.py \
+@@ -80 +83 @@ objects=("$work/runtime.o")
+-mapfile -t sources < <(python3 -c 'import json; print("\n".join(json.load(open("release/win_x64/extlibs/csv/xlang.package.json"))["artifact"]["cSources"]))')
++mapfile -t sources < <(python3 -c 'import json, sys; print("\n".join(json.load(open(sys.argv[1]))["artifact"]["cSources"]))' "$pkg/xlang.package.json")
+@@ -110,7 +113,2 @@ done
+-grep -hE '^extern .*xcsv_[a-z_]+\(' "$work"/module-*.c | sort -u > "$work/decls.txt"
+-grep -oE 'extern "xcsv_[a-z_]+"' "$pkg/src/csv.xl" | cut -d '"' -f 2 | sort -u > "$work/expected-symbols.txt"
+-grep -oE 'xcsv_[a-z_]+\(' "$work/decls.txt" | tr -d '(' | sort -u > "$work/actual-symbols.txt"
+-diff -u "$work/expected-symbols.txt" "$work/actual-symbols.txt"
+-[[ $(wc -l < "$work/decls.txt") == $(wc -l < "$work/expected-symbols.txt") ]]
+-printf '#include "csv_native.h"\n' > "$work/abi.c"
+-cat "$work/decls.txt" >> "$work/abi.c"
++run generated-abi-coverage 30 python3 dev/extlibs/csv/row-output-20261204/check_abi.py \
++    "$pkg/src/csv.xl" "$pkg/include/csv_native.h" "$work/abi.c" "$work"/module-*.c
+@@ -128,2 +126,2 @@ for name in basic files streaming bom_values; do
+-    xl_source="release/win_x64/examples/extlibs/csv_$name.xl"
+-    expected="release/win_x64/examples/extlibs/csv_$name.expected.txt"
++    xl_source="release/win_x64/examples/extlibs/data_format/csv_$name.xl"
++    expected="release/win_x64/examples/extlibs/data_format/csv_$name.expected.txt"

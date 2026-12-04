@@ -1,0 +1,199 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -88 +88 @@ rows.close()</code></pre>
+-      <tr><td>maxOutput</td><td>536870912；读解码字段字节，写包含引号/分隔符/BOM/换行的总字节。</td></tr>
++      <tr><td>maxOutput</td><td>536870912；读解码字段字节，写包含引号/分隔符/BOM/换行的总字节。配额不足时不向流写出本行；底层 IO 故障不保证回滚。</td></tr>
+diff --git a/examples/streaming_c.c b/examples/streaming_c.c
+--- a/examples/streaming_c.c
++++ b/examples/streaming_c.c
+@@ -12 +12 @@ int main(void)
+-    const str too_long[] = {"abc"};
++    const str prefix[] = {"ok"};
+@@ -66 +66,2 @@ int main(void)
+-    dialect.tLimits.iMaxItemBytes = 2;
++    /* 第一行占 3 字节，下一行编码后占 6，且不会把半行交给输出流。 */
++    dialect.tLimits.iMaxOutputBytes = 8;
+@@ -68 +69,2 @@ int main(void)
+-    if (!writer || xrtCsvWriterWrite(writer, 1, too_long) ||
++    if (!writer || !xrtCsvWriterWrite(writer, 1, prefix) ||
++        xrtCsvWriterWrite(writer, 1, field) || xrtCsvWriterError(writer)->iOffset != 3 ||
+diff --git a/examples/streaming.xl b/examples/streaming.xl
+--- a/examples/streaming.xl
++++ b/examples/streaming.xl
+@@ -33,2 +33,3 @@ func main(...) as int
+-    // 超限使当前写入器失败，close 也不能把失败结果提交为成功。
+-    csv.Writer limited = csv.create(maxField=2)
++    // 第一行占 3 字节，下一行加上引号和换行后占 6，超过剩余的 5。
++    csv.Writer limited = csv.create(maxOutput=8)
++    limited.write(["ok"])
+@@ -37 +38 @@ func main(...) as int
+-        limited.write(["abc"])
++        limited.write(["a,b"])
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -7,0 +8,6 @@
++2026-12-04：`Writer.write` 在发出本行前核对完整编码结果是否超过
++`maxOutput`，包括引用、转义、分隔符、换行和已经写出的 BOM。配额不足
++时保留此前的完整行，本行不发出任何字节；诊断偏移指向本行起点。
++底层 Writer 真正发生 IO 或短写错误时，仍不承诺外部流回滚。
++双语流式范例展示限额刚好差一字节时的行为。
++
+diff --git a/test/test_csv_stream.c b/test/test_csv_stream.c
+--- a/test/test_csv_stream.c
++++ b/test/test_csv_stream.c
+@@ -246,0 +247,68 @@ static void short_writes(void)
++/* 配额失败前不能调用 Write；真正的底层短写和 IO 失败由现有用例覆盖。 */
++static void row_output_limits(void)
++{
++    static const struct {
++        uint32 Count;
++        const str Fields[2];
++        const char* Encoded;
++        bool BOM, CRLF, All, Custom;
++    } rows[] = {
++        {0, {NULL, NULL}, "\n", false, false, false, false},
++        {1, {NULL, NULL}, "\"\"\n", false, false, false, false},
++        {1, {"fast", NULL}, "fast\n", false, false, false, false},
++        {2, {"one", "a,b"}, "one,\"a,b\"\n", false, false, false, false},
++        {1, {"a\"b", NULL}, "\"a\"\"b\"\n", false, false, false, false},
++        {1, {"a\r\nb", NULL}, "\"a\r\nb\"\r\n", false, true, false, false},
++        {1, {"\xef\xbb\xbf" "x", NULL}, "\"\xef\xbb\xbf" "x\"\n", false, false, false, false},
++        {1, {"\xef\xbb\xbf" "x", NULL}, "\xef\xbb\xbf" "x\n", true, false, false, false},
++        {2, {"a;b", "x'y"}, "'a;b';'x''y'\r\n", false, true, false, true},
++        {1, {"x", NULL}, "\"x\"\n", false, false, true, false}
++    };
++    const char bom[] = "\xef\xbb\xbf";
++    const str previous[] = {"ok"};
++    unsigned int cases = 0;
++    for (size_t i = 0; i < sizeof(rows)/sizeof(rows[0]); ++i) {
++        for (unsigned int mode = 0; mode < 4; ++mode) {
++            xrtcsvdialect dialect;
++            stream sink = {0};
++            bool prior = rows[i].Count == 0 || i == 3;
++            size_t prefix = rows[i].BOM ? 3u : prior ? 3u : 0u;
++            size_t size = strlen(rows[i].Encoded);
++            size_t exact = prefix + size;
++            size_t calls;
++            sink.Chunk = 1;
++            sink.FailAt = SIZE_MAX;
++            xrtCsvDialectInit(&dialect);
++            if (rows[i].CRLF) dialect.iNewline = XRT_CSV_NEWLINE_CRLF;
++            if (rows[i].Custom) { dialect.iDelimiter = ';'; dialect.iQuote = '\''; }
++            dialect.bWriteBOM = rows[i].BOM;
++            dialect.bQuoteAll = rows[i].All;
++            dialect.tLimits.iMaxOutputBytes = mode == 0 ? 0u : mode == 1 ? exact :
++                mode == 2 ? exact + 512u : exact - 1u;
++            xrtcsvwriter* writer = xrtCsvWriterCreate(make_writer(&sink), true, &dialect);
++            assert(writer && !xrtGetError());
++            if (prior) assert(xrtCsvWriterWrite(writer, 1, previous));
++            calls = sink.Calls;
++            assert(sink.Position == prefix);
++            if (mode != 3) {
++                assert(xrtCsvWriterWrite(writer, rows[i].Count, rows[i].Fields));
++                assert(xrtCsvWriterClose(writer));
++                assert(sink.Position == exact && !memcmp(sink.Output + prefix, rows[i].Encoded, size));
++            } else {
++                assert(!xrtCsvWriterWrite(writer, rows[i].Count, rows[i].Fields));
++                const xrtcsverror* error = xrtCsvWriterError(writer);
++                assert(error->iCode == XRT_CSV_ERROR_LIMIT && error->iOffset == prefix);
++                assert(error->iRow == (uint64)prior);
++                assert(!xrtCsvWriterClose(writer) && xrtErrorKind(xrtGetError()) == XERR_RANGE);
++                assert(sink.Calls == calls && sink.Position == prefix);
++            }
++            if (prefix) assert(!memcmp(sink.Output, rows[i].BOM ? bom : "ok\n", prefix));
++            xrtCsvWriterDestroy(writer);
++            assert(sink.Closed == 1 && (mode != 3 || sink.Calls == calls));
++            xrtClearError();
++            ++cases;
++        }
++    }
++    printf("csv output quota: %u complete-row checks PASS\n", cases);
++}
++
+@@ -285,0 +354 @@ int main(void)
++    row_output_limits();
+diff --git a/xrt_csv_writer.c b/xrt_csv_writer.c
+--- a/xrt_csv_writer.c
++++ b/xrt_csv_writer.c
+@@ -6,0 +7,6 @@
++static bool __xrtCsvQuoteByte(const xrtcsvdialect* pDialect, unsigned char c)
++{
++	return c == (unsigned char)pDialect->iDelimiter ||
++		c == (unsigned char)pDialect->iQuote || c == '\r' || c == '\n';
++}
++
+@@ -12,4 +18 @@ static bool __xrtCsvFieldNeedsQuote(const xrtcsvwriter* pWriter, const char* sFi
+-		if ( *p == (unsigned char)pWriter->Dialect.iDelimiter ||
+-			*p == (unsigned char)pWriter->Dialect.iQuote || *p == '\r' || *p == '\n' ) {
+-			return true;
+-		}
++		if ( __xrtCsvQuoteByte(&pWriter->Dialect, *p) ) { return true; }
+@@ -142,0 +146,45 @@ XRT_API const xrtcsverror* xrtCsvWriterError(const xrtcsvwriter* pWriter)
++static bool __xrtCsvForceQuote(const xrtcsvwriter* pWriter, uint32 iCount,
++	uint32 iIndex, cstr sField)
++{
++	/* 区分单空字段和空行；避免首字段的数据 BOM 被当成文件标记剥掉。 */
++	return (iCount == 1u && (sField == NULL || sField[0] == 0)) ||
++		(iIndex == 0u && pWriter->RowNumber == 0u && !pWriter->Dialect.bWriteBOM &&
++		 sField != NULL && strncmp(sField, "\xef\xbb\xbf", 3u) == 0);
++}
++
++/* 整行超限时不调用底层 Write；只有上界无法证明可写时才扫描引用字节。 */
++static bool __xrtCsvRowFitsOutput(const xrtcsvwriter* pWriter, uint32 iCount,
++	const str* pFields, uint64 iInput, size_t iNewline)
++{
++	const xrtcsvdialect* pDialect = &pWriter->Dialect;
++	uint64 iLimit = pDialect->tLimits.iMaxOutputBytes;
++	uint64 iFixed = (uint64)iNewline + (iCount != 0u ? iCount - 1u : 0u);
++	uint64 iExtra;
++	if ( iLimit == 0u ) { return true; }
++	iExtra = iLimit - pWriter->OutputBytes;
++	if ( iExtra < iFixed || iExtra - iFixed < iInput ) { return false; }
++	iExtra -= iFixed + iInput;
++	if ( iExtra >= iInput && iExtra - iInput >= 2u * (uint64)iCount ) {
++		return true;
++	}
++	for ( uint32 i = 0u; i < iCount; ++i ) {
++		const unsigned char* p = (const unsigned char*)pFields[i];
++		bool bQuote = pDialect->bQuoteAll ||
++			__xrtCsvForceQuote(pWriter, iCount, i, pFields[i]);
++		for ( ; p != NULL && *p != 0u; ++p ) {
++			if ( *p == (unsigned char)pDialect->iQuote ) {
++				if ( iExtra == 0u ) { return false; }
++				--iExtra;
++				bQuote = true;
++			} else if ( !bQuote ) {
++				bQuote = __xrtCsvQuoteByte(pDialect, *p);
++			}
++		}
++		if ( bQuote ) {
++			if ( iExtra < 2u ) { return false; }
++			iExtra -= 2u;
++		}
++	}
++	return true;
++}
++
+@@ -215,0 +264,7 @@ static bool __xrtCsvWriterWrite(xrtcsvwriter* pWriter, uint32 iCount, const str*
++	sNewline = pWriter->Dialect.iNewline == XRT_CSV_NEWLINE_CRLF ? "\r\n" : "\n";
++	iNewline = pWriter->Dialect.iNewline == XRT_CSV_NEWLINE_CRLF ? 2u : 1u;
++	if ( !__xrtCsvRowFitsOutput(pWriter, iCount, pFields, iInput, iNewline) ) {
++		__xrtCsvSetWriterError(pWriter, XRT_CSV_ERROR_LIMIT,
++			"CSV output exceeds the configured limit");
++		return false;
++	}
+@@ -218,4 +272,0 @@ static bool __xrtCsvWriterWrite(xrtcsvwriter* pWriter, uint32 iCount, const str*
+-		/* 首字段的数据BOM须引用，避免回读时被当成文档编码标记剥掉。 */
+-		bool bProtectBOM = i == 0u && pWriter->RowNumber == 0u &&
+-			!pWriter->Dialect.bWriteBOM && pFields[i] != NULL &&
+-			strncmp(pFields[i], "\xef\xbb\xbf", 3u) == 0;
+@@ -223 +273,0 @@ static bool __xrtCsvWriterWrite(xrtcsvwriter* pWriter, uint32 iCount, const str*
+-		/* 单个空字段必须带引号，才能与零字段的空行区分。 */
+@@ -225 +275 @@ static bool __xrtCsvWriterWrite(xrtcsvwriter* pWriter, uint32 iCount, const str*
+-			bProtectBOM || (iCount == 1u && (pFields[i] == NULL || pFields[i][0] == 0))) ) { return false; }
++			__xrtCsvForceQuote(pWriter, iCount, i, pFields[i])) ) { return false; }
+@@ -227,2 +276,0 @@ static bool __xrtCsvWriterWrite(xrtcsvwriter* pWriter, uint32 iCount, const str*
+-	sNewline = pWriter->Dialect.iNewline == XRT_CSV_NEWLINE_CRLF ? "\r\n" : "\n";
+-	iNewline = pWriter->Dialect.iNewline == XRT_CSV_NEWLINE_CRLF ? 2u : 1u;

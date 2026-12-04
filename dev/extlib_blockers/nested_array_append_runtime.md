@@ -1,5 +1,10 @@
 # 嵌套类型化数组 append 运行时报类型错误
 
+2026-12-04 当前发布物复验：无包最小源在 Windows/Linux 的 check、
+JIT、AOT 构建及独立程序阶段均退出 0，两个运行结果均为 `1`。
+CSV 原中央用例、公开范例也在两端通过 JIT/AOT。关闭这条已记录的
+M5 边界，不扩大到其他未测的容器路径。[复验证据](../release-materials/provenance/csv-row-output-20261204.json)。
+
 2026-10-26 重建发布版复验：`tools/check_extlib_csv.ps1` 先通过
 严格 C、分配/文件事务/线程与 454 项 Python 互通，然后中央 XLang JIT
 在同一嵌套数组写入处报 `TypeError: value has an incompatible type`。
