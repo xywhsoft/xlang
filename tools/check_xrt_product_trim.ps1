@@ -468,6 +468,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "encoding_private_observers"
+        Source = "test\cases\stdlib_encoding_private_observers_trim.xl"
+        Required = @("XRT_MODULE_CHARSET_DETECT", "XRT_MODULE_UNICODE", "XRT_MODULE_CODEC_HEX")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6EncodingGuessBytesSpanV1(", "xl6UnicodeInvalidBytesSpanV1(", "offset == -1")
+        ForbiddenGeneratedC = @("xrtValue", "xl6EncodingGuessBytesV1(", "xl6UnicodeInvalidBytesV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "codec_decode_private"
         Source = "test\cases\stdlib_codec_decode_private_trim.xl"
         Required = @("XRT_MODULE_CODEC_HEX", "XRT_MODULE_CODEC_BASE64", "XRT_MODULE_CODEC_PERCENT", "XRT_MODULE_CHARSET")

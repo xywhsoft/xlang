@@ -1,0 +1,17 @@
+func inspect()
+    auto data = codec.hexDecode("efbbbf4100ff")
+    auto kind, width, confidence = encoding.detect(data)
+    assert kind == encoding.utf8 and width == 3 and confidence == 100
+    assert encoding.isUtf8(data, size = 5)
+    assert not encoding.isUtf8(data)
+    auto valid, offset = unicode.validate(data)
+    assert not valid and offset == 5
+    auto prefixValid, prefixOffset = unicode.validate(data, size = 5)
+    assert prefixValid and prefixOffset == -1
+end
+
+inspect()
+auto kind, width, confidence = encoding.detect(b"\xff\xfeA\0")
+assert kind == encoding.utf16LE and width == 2 and confidence == 100
+auto valid, offset = unicode.validate(b"A\0B")
+assert valid and offset == -1

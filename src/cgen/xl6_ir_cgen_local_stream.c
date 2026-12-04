@@ -70,8 +70,9 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
     }
     const bool open = xl6IrRuntimeOpIsLocalOwnerCreate(instruction->runtimeOp);
     const char* resultType = xl6IrCgenType(module, instruction->type);
-    if (!resultType) return 0;
-    xl6OutputPrintf(out, "    { extern %s %s(", resultType, call.native->cName);
+    const char* nativeResultType = call.spanResult ? xl6IrCgenType(module, call.native->returnType) : resultType;
+    if (!resultType || !nativeResultType) return 0;
+    xl6OutputPrintf(out, "    { extern %s %s(", nativeResultType, call.native->cName);
     for (size_t n = 0; n < instruction->operandCount; ++n) {
         const char* type = n == 0 && call.spanArgument ? "xbytesview" :
             n == 0 && (!open || call.patternOptionsArgument) ? "void*" :
@@ -81,7 +82,8 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
         if (!type) return 0;
         xl6OutputPrintf(out, "%s%s", n ? ", " : "", type);
     }
-    xl6OutputPrintf(out, ");\n      v%u = %s(", instruction->result, call.native->cName);
+    if (call.spanResult) xl6OutputPrintf(out, ");\n      int64_t offset = %s(", call.native->cName);
+    else xl6OutputPrintf(out, ");\n      v%u = %s(", instruction->result, call.native->cName);
     for (size_t n = 0; n < instruction->operandCount; ++n) {
         unsigned value = module->operands[instruction->firstOperand + n];
         if (!n && call.spanArgument)
@@ -89,6 +91,10 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
         else xl6OutputPrintf(out, "%sv%u", n ? ", " : "", value);
     }
     xl6OutputPuts(");\n", out);
+    if (call.spanResult == XL6_IR_LOCAL_SPAN_RESULT_UTF8_VALID)
+        xl6OutputPrintf(out, "      v%u = offset == -1;\n", instruction->result);
+    else if (call.spanResult == XL6_IR_LOCAL_SPAN_RESULT_UTF8_VALID_AND_OFFSET)
+        xl6OutputPrintf(out, "      v%u = (%s){offset == -1, offset};\n", instruction->result, resultType);
     if (open) {
         unsigned result = instruction->result;
         const char* destroy = xl6IrCgenStorageReleaseFunction(xl6IrTypeGet(&module->types, instruction->type));

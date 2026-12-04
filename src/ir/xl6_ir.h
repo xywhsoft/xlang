@@ -8411,6 +8411,12 @@ typedef struct XL6_IrLocalBinaryOutput {
 
 const XL6_IrLocalDigest* xl6IrLocalDigestGet(size_t index);
 
+typedef enum XL6_IrLocalSpanResult {
+    XL6_IR_LOCAL_SPAN_RESULT_DIRECT = 0,
+    XL6_IR_LOCAL_SPAN_RESULT_UTF8_VALID,
+    XL6_IR_LOCAL_SPAN_RESULT_UTF8_VALID_AND_OFFSET
+} XL6_IrLocalSpanResult;
+
 typedef struct XL6_IrLocalStreamCall {
     const XL6_IrCallSite* site;
     const XL6_IrCallTarget* target;
@@ -8422,6 +8428,7 @@ typedef struct XL6_IrLocalStreamCall {
     size_t omittedArgumentPlusOne;
     XL6_IrNodeId patternOptionsArgument;
     XL6_IrNodeId spanArgument;
+    XL6_IrLocalSpanResult spanResult;
     /* Constants inserted by a verified single-return forwarding function. */
     XL6_IrNodeId forwardLiterals[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const XL6_IrLocalDigest* digest;
