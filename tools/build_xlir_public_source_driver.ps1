@@ -466,7 +466,7 @@ $sources = @('src/api/xl_api.c','src/api/xl_api_symbols.c','src/api/xl_api_path.
     'src/runtime/xl6_ownership_domain_resource_vfs_pack.c',
     'src/runtime/xl6_ownership_domain_resource_fs_info_owner.c',
     'src/runtime/xl6_ownership_domain_resource_fs_dir_owner.c',
-    'src/runtime/xl6_network_service.c','src/runtime/xl6_log.c','src/runtime/xl6_log_console.c',
+    'src/runtime/xl6_network_service.c','src/runtime/xl6_log.c','src/runtime/xl6_log_domain.c','src/runtime/xl6_log_console.c',
     'src/runtime/xl6_log_record.c','src/runtime/xl6_log_text.c','src/runtime/xl6_log_json.c','src/runtime/xl6_log_custom.c',
     'src/runtime/xl6_log_file.c','src/runtime/xl6_log_file_text.c','src/runtime/xl6_log_file_json.c','src/runtime/xl6_log_async.c','src/runtime/xl6_log_ring.c',
     'src/runtime/xl6_log_printf.c','src/runtime/xl6_log_text_writer.c','src/runtime/xl6_log_json_writer.c','src/runtime/xl6_text_value.c',

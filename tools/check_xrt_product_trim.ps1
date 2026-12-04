@@ -35,6 +35,15 @@ $cases = @(
         Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE", "XRUNTIME_MODULE_TYPED_")
     },
     @{
+        Name = "log_global"
+        Source = "test\cases\stdlib_log_global_only.xl"
+        Required = @("XRT_MODULE_LOGGER_CORE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRT_MODULE_LOGGER_CONSOLE", "XRT_MODULE_LOGGER_FORMAT")
+        RequiredGeneratedC = @("xl6LogDefaultWriteV1(", "xl6LogDefaultFlushV1(")
+        ForbiddenGeneratedC = @("xl6LogHandlePolicyV1Get(", "xl6OwnershipDomainLogV1Get(", "xrtValue")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "print_null"
         Source = "test\cases\stdlib_print_null.xl"
         Required = @("XRT_MODULE_CONSOLE")

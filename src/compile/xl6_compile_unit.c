@@ -45,7 +45,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/api/xl_foreign_error.c", NULL, 0, {"XRT_MODULE_ONCE", "XRT_MODULE_ERROR", "XRT_MODULE_ATOMIC"}},
     {"src/runtime/xl6_network_service.c", NULL, 0, {"XRT_MODULE_NET_ENGINE", "XRT_MODULE_NET_RESOLVER"}},
     {"src/runtime/xl6_task_file.c", D(R(TASK),R(NATIVE_HANDLE)), {"XRT_MODULE_FILE_ASYNC"}},
-    {"src/runtime/xl6_log.c", D(R(OWNERSHIP_CATALOG),R(NATIVE_HANDLE),R(FOREIGN_ERROR)), {"XRT_MODULE_LOGGER_CORE", "XRT_MODULE_STRING", "XRT_MODULE_ONCE"}},
+    {"src/runtime/xl6_log.c", NULL, 0, {"XRT_MODULE_LOGGER_CORE", "XRT_MODULE_STRING", "XRT_MODULE_ONCE"}},
     {"src/runtime/xl6_log_console.c", D(R(LOG_CORE)), {"XRT_MODULE_LOGGER_CONSOLE"}},
     {"src/runtime/xl6_log_record.c", D(R(LOG_CORE)), {"XRT_MODULE_VALUE", "XRT_MODULE_THREAD"}},
     {"src/runtime/xl6_log_text.c", D(R(LOG_RECORD)), {"XRT_MODULE_LOGGER_FORMAT_TEXT_BUFFER"}},
@@ -1102,6 +1102,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_io_line_bytes.c",D(R(IO_LINE)),{"XRT_MODULE_VALUE"}},
     {"src/runtime/xl6_io_reader_span.c",D(),{"XRT_MODULE_IO"}},
     {"src/runtime/xl6_io_reader_all_span.c",D(),{"XRT_MODULE_IO_BUFFER","XRT_MODULE_BUFFER"}},
+    {"src/runtime/xl6_log_domain.c", D(R(LOG_CORE),R(OWNERSHIP_CATALOG),R(NATIVE_HANDLE),R(FOREIGN_ERROR)), {NULL}},
 };
 _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) == XL6_ARTIFACT_RUNTIME_COUNT,
     "Every resident component needs one dependency descriptor");

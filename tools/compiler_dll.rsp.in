@@ -1143,6 +1143,7 @@ src\runtime\xl6_dict_import_chain.c
     src\runtime\xl6_pattern_options.c
     src\runtime\xl6_pattern_match.c
     src\runtime\xl6_log.c
+    src\runtime\xl6_log_domain.c
     src\runtime\xl6_log_console.c
     src\runtime\xl6_log_record.c
     src\runtime\xl6_log_text.c
