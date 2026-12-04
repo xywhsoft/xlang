@@ -1,0 +1,25 @@
+import postgresql
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO" end
+    auto db = postgresql.connect(options)
+    try
+        auto lookup = db.executeParams("SELECT $1::regprocedure::oid",
+                                      [postgresql.Parameter("pg_catalog.int4pl(integer,integer)")])
+        if lookup == null then throw RuntimeError db.errorMessage() end
+        assert lookup.status() == postgresql.TUPLES_OK, lookup.errorMessage()
+        c_uint oid = c_uint(int(lookup.cell(0, 0) ?? "0"))
+        lookup.close()
+        auto result, value, length = db.fastPathInteger(oid, [postgresql.FastPathArgument.signed32(19),
+                                                              postgresql.FastPathArgument.signed32(23)])
+        if result == null then throw RuntimeError db.errorMessage() end
+        assert result.status() == postgresql.COMMAND_OK, result.errorMessage()
+        assert value == 42 and length == 4
+        result.close()
+    finally
+        db.close()
+    end
+    println("PostgreSQL fast-path example ok")
+    return 0
+end

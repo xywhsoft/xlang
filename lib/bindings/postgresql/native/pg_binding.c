@@ -45,6 +45,64 @@ const char *xl_pg_error_field(void *result, int field)
 
 enum { LOCAL_PARAMS = 16, MAX_PARAMS = 65535 };
 
+static int fast_path(void *connection, uint32_t oid, void *output, int capacity, int result_is_int,
+                     const xl_pg_fast_arg *arguments, int count, void **result, int *length)
+{
+    *result = NULL;
+    *length = 0;
+    if (count < 0 || count > MAX_PARAMS || (count > 0 && !arguments))
+        return -1;
+
+    PQArgBlock local[LOCAL_PARAMS];
+    PQArgBlock *args = local;
+    if (count > LOCAL_PARAMS) {
+        args = malloc((size_t)count * sizeof(*args));
+        if (!args)
+            return -1;
+    }
+    for (int i = 0; i < count; ++i) {
+        const xl_pg_fast_arg *input = &arguments[i];
+        args[i] = (PQArgBlock){0};
+        if (input->integer_length == 0) {
+            args[i].len = input->data_size;
+            _Static_assert(sizeof(args[i].u.ptr) == sizeof(input->data), "libpq fast-path pointer width");
+            memcpy(&args[i].u.ptr, &input->data, sizeof(args[i].u.ptr));
+        } else {
+            args[i].len = input->integer_length;
+            args[i].isint = 1;
+            args[i].u.integer = input->integer;
+        }
+    }
+
+    int fnid = 0;
+    _Static_assert(sizeof(fnid) == sizeof(oid), "libpq fast-path OID width");
+    memcpy(&fnid, &oid, sizeof(fnid));
+    *result = PQfnBounded(connection, fnid, output, capacity, length, result_is_int,
+                          count > 0 ? args : NULL, count);
+    if (args != local)
+        free(args);
+    return 0;
+}
+
+int xl_pg_fast_path_integer(void *connection, uint32_t oid,
+                            const xl_pg_fast_arg *arguments, int count,
+                            int *value, void **result, int *length)
+{
+    *value = 0;
+    return fast_path(connection, oid, value, sizeof(*value), 1, arguments, count, result, length);
+}
+
+int xl_pg_fast_path_bytes(void *connection, uint32_t oid, char *output, size_t capacity,
+                          const xl_pg_fast_arg *arguments, int count, void **result, int *length)
+{
+    if (capacity > INT_MAX) {
+        *result = NULL;
+        *length = 0;
+        return -2;
+    }
+    return fast_path(connection, oid, output, (int)capacity, 0, arguments, count, result, length);
+}
+
 typedef struct {
     const char **values;
     int *lengths;

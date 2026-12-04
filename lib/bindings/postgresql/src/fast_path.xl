@@ -1,0 +1,61 @@
+export class FastPathArgument
+    private bytes data = b""
+    private c_int value
+    private c_int width = -1
+
+    private create()
+    end
+
+    static func binary(bytes? data) as FastPathArgument
+        auto argument = FastPathArgument()
+        if data != null then
+            argument.data = data
+            argument.width = 0
+        end
+        return argument
+    end
+
+    static func signed16(c_short value) as FastPathArgument
+        auto argument = FastPathArgument()
+        argument.value = c_int(value)
+        argument.width = 2
+        return argument
+    end
+
+    static func signed32(c_int value) as FastPathArgument
+        auto argument = FastPathArgument()
+        argument.value = value
+        argument.width = 4
+        return argument
+    end
+
+    func binaryValue() as bytes
+        return self.data
+    end
+
+    func integerValue() as c_int
+        return self.value
+    end
+
+    func integerLength() as c_int
+        return self.width
+    end
+end
+
+class _FastPathColumns
+    array<bytes> data = []
+    array<c_int> widths = []
+    array<c_int> values = []
+
+    create(array<FastPathArgument> arguments)
+        _checkCount(arguments.length)
+        for argument in arguments
+            self.data.append(argument.binaryValue())
+            self.widths.append(argument.integerLength())
+            self.values.append(argument.integerValue())
+        end
+    end
+end
+
+extern "xl_pg_fast_path_integer" @header("pg_binding.h") @no_raise @c_array_group(2,2,3,"int",5) @c_array_record(2,"xl_pg_fast_arg") @c_array_span_field(2,"data","data_size",0,"const char*","int") @c_array_field(2,"integer_length",1,"value") @c_array_field(2,"integer",2,"value") @c_outputs(-1,4,5,6) func _fastPathInteger(point connection, c_uint oid, array<bytes> data, array<c_int> widths, array<c_int> values, int count) as (c_int,c_int,point,c_int)
+extern "xl_pg_fast_path_bytes" @header("pg_binding.h") @no_raise @c_span(2,"char*","size_t") @c_array_group(4,3,3,"int",6) @c_array_record(4,"xl_pg_fast_arg") @c_array_span_field(4,"data","data_size",0,"const char*","int") @c_array_field(4,"integer_length",1,"value") @c_array_field(4,"integer",2,"value") @c_outputs(-1,6,7) func _fastPathBytes(point connection, c_uint oid, Buffer output, array<bytes> data, array<c_int> widths, array<c_int> values, int count) as (c_int,point,c_int)

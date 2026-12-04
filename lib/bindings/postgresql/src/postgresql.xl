@@ -375,6 +375,23 @@ export class Connection
         return QueryResult.adopt(_exec(self.checkedHandle(), sql))
     end
 
+    func fastPathInteger(c_uint functionOid, array<FastPathArgument> arguments) as (QueryResult?,c_int,c_int)
+        auto columns = _FastPathColumns(arguments)
+        auto status, value, result, length = _fastPathInteger(self.checkedHandle(), functionOid,
+                                                              columns.data, columns.widths, columns.values, -1)
+        _checkPacking(status)
+        return QueryResult.adopt(result), value, length
+    end
+
+    func fastPathBytes(c_uint functionOid, array<FastPathArgument> arguments, Buffer output) as (QueryResult?,c_int)
+        auto columns = _FastPathColumns(arguments)
+        auto status, result, length = _fastPathBytes(self.checkedHandle(), functionOid, output,
+                                                     columns.data, columns.widths, columns.values, -1)
+        if status == -2 then throw ValueError "PostgreSQL fast-path buffer exceeds the native length range" end
+        _checkPacking(status)
+        return QueryResult.adopt(result), length
+    end
+
     func sendQuery(string sql) as bool
         _checkText(sql, "PostgreSQL query")
         return _sendQuery(self.checkedHandle(), sql) != 0

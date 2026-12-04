@@ -1,0 +1,116 @@
+import postgresql
+
+func functionOid(postgresql.Connection db, string signature) as c_uint
+    auto lookup = db.executeParams("SELECT $1::regprocedure::oid", [postgresql.Parameter(signature)])
+    if lookup == null then throw RuntimeError db.errorMessage() end
+    assert lookup.status() == postgresql.TUPLES_OK, lookup.errorMessage()
+    c_uint oid = c_uint(int(lookup.cell(0, 0) ?? "0"))
+    lookup.close()
+    assert oid != 0
+    return oid
+end
+
+func checkIntegers(postgresql.Connection db)
+    c_uint int4 = functionOid(db, "pg_catalog.int4pl(integer,integer)")
+    auto sum, value, length = db.fastPathInteger(int4, [postgresql.FastPathArgument.signed32(-17),
+                                                        postgresql.FastPathArgument.signed32(20)])
+    if sum == null then throw RuntimeError db.errorMessage() end
+    assert sum.status() == postgresql.COMMAND_OK and length == 4 and value == 3
+    sum.close()
+
+    c_uint int2 = functionOid(db, "pg_catalog.int2pl(smallint,smallint)")
+    auto shortSum, shortValue, shortLength = db.fastPathInteger(int2, [postgresql.FastPathArgument.signed16(c_short(7)),
+                                                                      postgresql.FastPathArgument.signed16(c_short(8))])
+    if shortSum == null then throw RuntimeError db.errorMessage() end
+    assert shortSum.status() == postgresql.COMMAND_OK and shortLength == 2 and shortValue == 15
+    shortSum.close()
+
+    c_uint pidFunction = functionOid(db, "pg_catalog.pg_backend_pid()")
+    auto pidResult, pid, pidLength = db.fastPathInteger(pidFunction, [])
+    if pidResult == null then throw RuntimeError db.errorMessage() end
+    assert pidResult.status() == postgresql.COMMAND_OK and pidLength == 4 and pid == db.backendPid()
+    pidResult.close()
+
+    string types = "integer,integer,integer,integer,integer,integer,integer,integer,integer,integer,integer,integer,integer,integer,integer,integer,integer"
+    assert db.query("CREATE FUNCTION pg_temp.xlang_fast_last(" + types + ") RETURNS integer LANGUAGE sql AS 'SELECT $17'").ok()
+    array<postgresql.FastPathArgument> arguments = []
+    int i = 1
+    while i <= 17
+        arguments.append(postgresql.FastPathArgument.signed32(c_int(i)))
+        i += 1
+    end
+    c_uint last = functionOid(db, "pg_temp.xlang_fast_last(" + types + ")")
+    auto many, lastValue, lastLength = db.fastPathInteger(last, arguments)
+    if many == null then throw RuntimeError db.errorMessage() end
+    assert many.status() == postgresql.COMMAND_OK and lastLength == 4 and lastValue == 17
+    many.close()
+
+    c_uint division = functionOid(db, "pg_catalog.int4div(integer,integer)")
+    auto errorResult, unused, unusedLength = db.fastPathInteger(division,
+        [postgresql.FastPathArgument.signed32(1), postgresql.FastPathArgument.signed32(0)])
+    if errorResult == null then throw RuntimeError db.errorMessage() end
+    assert errorResult.status() == postgresql.FATAL_ERROR
+    assert (errorResult.diagnostic(postgresql.DIAG_SQLSTATE) ?? "") == "22012"
+    errorResult.close()
+    assert db.query("SELECT 1").ok()
+
+    assert db.enterPipeline()
+    auto forbidden, ignored, ignoredLength = db.fastPathInteger(int4,
+        [postgresql.FastPathArgument.signed32(1), postgresql.FastPathArgument.signed32(2)])
+    assert forbidden == null and db.errorMessage() != ""
+    assert db.exitPipeline() and db.query("SELECT 1").ok()
+end
+
+func checkBinary(postgresql.Connection db, c_uint concat)
+    auto output = Buffer(b"------")
+    auto result, length = db.fastPathBytes(concat,
+        [postgresql.FastPathArgument.binary(b"a\0b"), postgresql.FastPathArgument.binary(b"c\0")], output)
+    if result == null then throw RuntimeError db.errorMessage() end
+    assert result.status() == postgresql.COMMAND_OK and length == 5
+    assert output.toBytes() == b"a\0bc\0-"
+    result.close()
+
+    auto empty, emptyLength = db.fastPathBytes(concat,
+        [postgresql.FastPathArgument.binary(b""), postgresql.FastPathArgument.binary(b"")], Buffer())
+    if empty == null then throw RuntimeError db.errorMessage() end
+    assert empty.status() == postgresql.COMMAND_OK and emptyLength == 0
+    empty.close()
+
+    auto nullValue, nullLength = db.fastPathBytes(concat,
+        [postgresql.FastPathArgument.binary(null), postgresql.FastPathArgument.binary(b"a")], output)
+    if nullValue == null then throw RuntimeError db.errorMessage() end
+    assert nullValue.status() == postgresql.COMMAND_OK and nullLength == -1
+    assert output.toBytes() == b"a\0bc\0-"
+    nullValue.close()
+end
+
+func checkCapacity(string options, c_uint concat)
+    auto db = postgresql.connect(options)
+    try
+        auto output = Buffer(b"xyz")
+        auto tooLarge, length = db.fastPathBytes(concat,
+            [postgresql.FastPathArgument.binary(b"ab"), postgresql.FastPathArgument.binary(b"cd")], output)
+        if tooLarge == null then throw RuntimeError db.errorMessage() end
+        assert tooLarge.status() == postgresql.FATAL_ERROR and length == 4
+        assert output.toBytes() == b"xyz"
+        tooLarge.close()
+    finally
+        db.close()
+    end
+end
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO" end
+    auto db = postgresql.connect(options)
+    try
+        c_uint concat = functionOid(db, "pg_catalog.byteacat(bytea,bytea)")
+        checkIntegers(db)
+        checkBinary(db, concat)
+        checkCapacity(options, concat)
+    finally
+        db.close()
+    end
+    println("PostgreSQL capacity-checked fast-path calls ok")
+    return 0
+end

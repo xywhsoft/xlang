@@ -53,8 +53,13 @@ def main():
         parser.error(f'Use a fresh package root: {destination} already exists')
     inputs = [args.libpq.resolve(strict=True), *(path.resolve(strict=True) for path in args.dependency)]
     headers = args.headers.resolve(strict=True)
-    if not (headers / 'libpq-fe.h').is_file():
-        parser.error('--headers must point to the libpq public headers')
+    public_header = headers / 'libpq-fe.h'
+    public_headers = ('libpq-fe.h', 'libpq-events.h', 'postgres_ext.h', 'libpq/libpq-fs.h')
+    missing_headers = [name for name in public_headers if not (headers / name).is_file()]
+    if missing_headers:
+        parser.error(f'Incomplete libpq headers: {", ".join(missing_headers)}')
+    if 'PQfnBounded(' not in public_header.read_text(encoding='utf-8'):
+        parser.error('Use libpq built with lib/bindings/postgresql/patches/bounded-fast-path.patch')
     runtime_headers = args.runtime_headers or BINDING.parents[2] / 'release' / platform_name / 'include'
     if not (runtime_headers / '__xl_runtime/xrt_decl.h').is_file():
         parser.error('--runtime-headers must point to the matching xlang SDK include directory')
@@ -89,7 +94,7 @@ def main():
     (destination / 'include').mkdir()
     for name in ('pg_binding.h', 'pg_observers.h', 'pg_stdio.h', 'pg_credentials.h', 'pg_oauth.h'):
         shutil.copy2(BINDING / 'native' / name, destination / 'include')
-    for name in ('libpq-fe.h', 'libpq-events.h', 'postgres_ext.h', 'libpq/libpq-fs.h'):
+    for name in public_headers:
         public_header = destination / 'include' / name
         public_header.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(headers / name, public_header)
@@ -100,13 +105,13 @@ def main():
         for original, file in zip(args.notice, notices):
             shutil.copy2(file, destination / 'notices' / original.name)
     manifest = {
-        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.10.0',
+        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.11.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': ['src/postgresql.xl', 'src/execution.xl',
                                                     'src/large_object.xl', 'src/options.xl',
                                                     'src/observers.xl', 'src/diagnostics.xl', 'src/results.xl',
                                                     'src/encoding.xl', 'src/legacy.xl', 'src/stdio.xl',
-                                                    'src/credentials.xl', 'src/oauth.xl'],
+                                                    'src/credentials.xl', 'src/oauth.xl', 'src/fast_path.xl'],
                      'includeDirs': ['include'], 'xrtModules': []},
         'coverage': {'mode': 'suite', 'tests': ['test/queries.xl', 'examples/prepared_copy.xl',
                                               'test/execution.xl', 'examples/large_object.xl',
@@ -117,7 +122,8 @@ def main():
                                               'examples/output_trace.xl', 'test/output_trace.xl',
                                               'examples/credentials.xl', 'test/credentials.xl',
                                               'examples/oauth.xl', 'test/oauth.xl',
-                                              'examples/thread_lock.xl', 'test/thread_lock.xl']},
+                                              'examples/thread_lock.xl', 'test/thread_lock.xl',
+                                              'examples/fast_path.xl', 'test/fast_path.xl']},
         'links': [f'native/{client}', f'native/{bridge}'],
         'loadlibs': [f'native/{client}', f'native/{bridge}'], 'dependencies': [],
         'native': {'singleton': False, 'loadName': bridge, 'version': args.native_version,

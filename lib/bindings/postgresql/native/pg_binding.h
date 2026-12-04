@@ -87,4 +87,18 @@ XL_PG_API void xl_pg_free_local(void *data);
 XL_PG_API void *xl_pg_register_thread_lock(void *handler);
 XL_PG_API int xl_pg_call_thread_lock(void *handler, int acquire);
 
+typedef struct xl_pg_fast_arg {
+    const char *data;
+    int data_size;
+    int integer_length;
+    int integer;
+} xl_pg_fast_arg;
+
+XL_PG_API int xl_pg_fast_path_integer(void *connection, uint32_t oid,
+                                      const xl_pg_fast_arg *arguments, int count,
+                                      int *value, void **result, int *length);
+XL_PG_API int xl_pg_fast_path_bytes(void *connection, uint32_t oid, char *output, size_t capacity,
+                                    const xl_pg_fast_arg *arguments, int count,
+                                    void **result, int *length);
+
 #endif

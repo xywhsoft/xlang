@@ -204,6 +204,23 @@ C 运行库，文件路径使用 UTF-8。
 空函数指针返回 `0`，调用完成返回 `1`。在同一线程上成对调用，并让临界区覆盖需要
 协作的外部代码。libpq 的同一连接仍由单一调用者驱动。
 
+## 带容量的快速路径调用
+
+`Connection.fastPathInteger(functionOid, arguments)` 返回查询结果、整数值和线上字节数。
+`Connection.fastPathBytes(functionOid, arguments, output)` 返回查询结果和线上字节数，
+并把成功的二进制结果写入调用方提供的 `Buffer`。用 `resize()` 指定缓冲区的有效容量。
+成功时，长度 `-1` 表示 SQL NULL，长度 `0` 表示空字节串。应先检查
+`QueryResult.status()`，失败时可查看结果诊断或连接诊断。
+
+`FastPathArgument.signed16()`、`signed32()` 和 `binary()` 对应上游 2 字节整数、
+4 字节整数和二进制参数三种表示。`binary(null)` 表示 SQL NULL，
+空字节串则通过 `binary(b"")` 提供。
+
+使用与目标平台匹配的 PostgreSQL 18.6 或 18.7 源码，在源码根目录应用
+`patches/bounded-fast-path.patch` 后构建 libpq 和匹配的公开头。补丁通过新增的
+`PQfnBounded` 复用原生快速路径，原有 `PQfn` 保持 C ABI 兼容。
+若服务器返回的合法结果超过容量，libpq 报告失败并使连接失效，缓冲区保留原样。
+
 ## 构建与范例
 
 `tools/stage_postgresql_extlib.py` 接收同一次构建的 libpq 动态库、开发头文件及许可文件。使用 `--dependency` 提供目标环境需要的额外动态库。生成后，将包根加入 `XLANG_PACKAGE_PATH`，并用 `XLANG_PG_CONNINFO` 提供测试数据库连接串。
@@ -254,3 +271,7 @@ libpq 和 `native/pg_credentials.c` 一起构建，验证函数指针往返、�
 验证原生指针往返、精确整数参数和多线程互斥。若配置只接受 GSSAPI 的隔离连接，
 可用 `XLANG_PG_GSS_TEST_CONNINFO` 指定连接参数，并用 `XLANG_PG_GSS_TEST_MODE`
 声明预期登录结果 `success` 或 `failure`，验证握手路径对回调的配对调用。
+
+`examples/fast_path.xl` 用 `regprocedure` 查询函数 OID 并执行整数快速路径。
+`test/fast_path.xl` 覆盖二进制、空值、SQL 错误和容量不足。`test/fast_path_native.c`
+与同批 libpq 和 `native/pg_binding.c` 一同构建，比较原生整数结果并验证容量边界。

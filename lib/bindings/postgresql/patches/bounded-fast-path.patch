@@ -1,0 +1,170 @@
+--- a/src/interfaces/libpq/fe-exec.c
++++ b/src/interfaces/libpq/fe-exec.c
+@@ -3007,13 +3007,58 @@
+ }
+ 
+ /*
++ * PQfnBounded
++ *		Expose a capacity-checked fast-path call while preserving PQfn's ABI.
++ */
++PGresult *
++PQfnBounded(PGconn *conn, int fnid, void *result_buf, int buf_size,
++			int *result_len, int result_is_int, const PQArgBlock *args, int nargs)
++{
++	if (!result_len)
++		return NULL;
++	*result_len = 0;
++	if (!conn)
++		return NULL;
++
++	if (buf_size < 0 || (buf_size > 0 && !result_buf) ||
++		(result_is_int && buf_size < (int) sizeof(int)))
++	{
++		libpq_append_conn_error(conn, "invalid fast-path result buffer");
++		return NULL;
++	}
++
++	if (nargs < 0 || nargs > 65535 || (nargs > 0 && !args))
++	{
++		libpq_append_conn_error(conn, "invalid fast-path argument count");
++		return NULL;
++	}
++
++	for (int i = 0; i < nargs; i++)
++	{
++		if (args[i].len == -1)
++			continue;
++
++		if (args[i].len < 0 ||
++			(args[i].isint && args[i].len != 2 && args[i].len != 4) ||
++			(!args[i].isint && args[i].len > 0 && !args[i].u.ptr))
++		{
++			libpq_append_conn_error(conn, "invalid fast-path argument");
++			return NULL;
++		}
++	}
++
++	return PQnfn(conn, fnid, result_buf, buf_size, result_len,
++				 result_is_int, args, nargs);
++}
++
++/*
+  * PQnfn
+  *		Private version of PQfn() with verification that returned data fits in
+  *		result_buf when result_is_int == 0.  Setting buf_size to -1 disables
+  *		this verification.
+  */
+ PGresult *
+-PQnfn(PGconn *conn, int fnid, int *result_buf, int buf_size, int *result_len,
++PQnfn(PGconn *conn, int fnid, void *result_buf, int buf_size, int *result_len,
+ 	  int result_is_int, const PQArgBlock *args, int nargs)
+ {
+ 	*result_len = 0;
+--- a/src/interfaces/libpq/fe-protocol3.c
++++ b/src/interfaces/libpq/fe-protocol3.c
+@@ -2163,7 +2163,7 @@
+  */
+ PGresult *
+ pqFunctionCall3(PGconn *conn, Oid fnid,
+-				int *result_buf, int buf_size, int *actual_result_len,
++				void *result_buf, int buf_size, int *actual_result_len,
+ 				int result_is_int,
+ 				const PQArgBlock *args, int nargs)
+ {
+@@ -2203,7 +2203,7 @@
+ 		}
+ 		else
+ 		{
+-			if (pqPutnchar(args[i].u.ptr, args[i].len, conn))
++			if (args[i].len != 0 && pqPutnchar(args[i].u.ptr, args[i].len, conn))
+ 				return NULL;
+ 		}
+ 	}
+@@ -2286,14 +2286,36 @@
+ 		switch (id)
+ 		{
+ 			case 'V':			/* function result */
++				if (buf_size >= 0 && msgLength < 4)
++				{
++					libpq_append_conn_error(conn, "invalid fast-path result length");
++					handleFatalError(conn);
++					return pqPrepareAsyncResult(conn);
++				}
+ 				if (pqGetInt(actual_result_len, 4, conn))
+ 					continue;
++				if (buf_size >= 0 &&
++					(*actual_result_len < -1 ||
++					 (*actual_result_len == -1 ? msgLength != 4 :
++					  *actual_result_len != msgLength - 4) ||
++					 (result_is_int && *actual_result_len != -1 &&
++					  *actual_result_len != 2 && *actual_result_len != 4)))
++				{
++					libpq_append_conn_error(conn, "invalid fast-path result length");
++					handleFatalError(conn);
++					return pqPrepareAsyncResult(conn);
++				}
+ 				if (*actual_result_len != -1)
+ 				{
+ 					if (result_is_int)
+ 					{
+-						if (pqGetInt(result_buf, *actual_result_len, conn))
++						int integer;
++
++						if (pqGetInt(buf_size >= 0 ? &integer : result_buf,
++									 *actual_result_len, conn))
+ 							continue;
++						if (buf_size >= 0)
++							memcpy(result_buf, &integer, sizeof(integer));
+ 					}
+ 					else
+ 					{
+@@ -2308,7 +2330,7 @@
+ 							return pqPrepareAsyncResult(conn);
+ 						}
+ 
+-						if (pqGetnchar(result_buf,
++						if (*actual_result_len != 0 && pqGetnchar(result_buf,
+ 									   *actual_result_len,
+ 									   conn))
+ 							continue;
+--- a/src/interfaces/libpq/libpq-fe.h
++++ b/src/interfaces/libpq/libpq-fe.h
+@@ -577,6 +577,11 @@
+ 					  int result_is_int,
+ 					  const PQArgBlock *args,
+ 					  int nargs);
++
++/* Fast-path call with a mandatory byte capacity for the result buffer. */
++extern PGresult *PQfnBounded(PGconn *conn, int fnid, void *result_buf,
++							 int buf_size, int *result_len, int result_is_int,
++							 const PQArgBlock *args, int nargs);
+ 
+ /* Accessor functions for PGresult objects */
+ extern ExecStatusType PQresultStatus(const PGresult *res);
+--- a/src/interfaces/libpq/libpq-int.h
++++ b/src/interfaces/libpq/libpq-int.h
+@@ -759,7 +759,7 @@
+ extern void pqCommandQueueAdvance(PGconn *conn, bool isReadyForQuery,
+ 								  bool gotSync);
+ extern int	PQsendQueryContinue(PGconn *conn, const char *query);
+-extern PGresult *PQnfn(PGconn *conn, int fnid, int *result_buf, int buf_size,
++extern PGresult *PQnfn(PGconn *conn, int fnid, void *result_buf, int buf_size,
+ 					   int *result_len, int result_is_int,
+ 					   const PQArgBlock *args, int nargs);
+ 
+@@ -777,7 +777,7 @@
+ extern int	pqGetlineAsync3(PGconn *conn, char *buffer, int bufsize);
+ extern int	pqEndcopy3(PGconn *conn);
+ extern PGresult *pqFunctionCall3(PGconn *conn, Oid fnid,
+-								 int *result_buf, int buf_size,
++								 void *result_buf, int buf_size,
+ 								 int *actual_result_len,
+ 								 int result_is_int,
+ 								 const PQArgBlock *args, int nargs);
+--- a/src/interfaces/libpq/exports.txt
++++ b/src/interfaces/libpq/exports.txt
+@@ -210,3 +210,4 @@
+ PQdefaultAuthDataHook     208
+ PQfullProtocolVersion     209
+ appendPQExpBufferVA       210
++PQfnBounded               211
