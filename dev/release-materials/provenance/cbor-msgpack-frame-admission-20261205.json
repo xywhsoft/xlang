@@ -1,0 +1,270 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-05",
+  "scope": "Direct binary encoding: check complete wire size before allocation; return exact-capacity XRT buffers.",
+  "packages": {
+    "cbor": {
+      "status": "R",
+      "baselinePassed": 0,
+      "candidatePassed": 10,
+      "payloadLimit": 67108859,
+      "wireLimit": 67108864,
+      "baselineMaximumFrame": {
+        "capacity": 77731526,
+        "allocations": 3,
+        "reallocations": 1
+      },
+      "candidateMaximumFrame": {
+        "capacity": 67108864,
+        "allocations": 2,
+        "reallocations": 0
+      },
+      "baseline": {
+        "path": "F:/xlang-validation/binary-frame-admission-20261205/cbor.baseline.log",
+        "bytes": 858,
+        "sha256": "f6643a03403705d235cf1e18ee34b420d05044e89774df777ec1326e5675b7ee"
+      },
+      "focusedNative": {
+        "path": "F:/xlang-validation/binary-frame-admission-20261205/cbor.candidate.log",
+        "bytes": 230,
+        "sha256": "fb5f9f6500e09cebbc9d1cdce93fd19da40e8f2727ebb584816986ec6bdb948a"
+      },
+      "windows": {
+        "phases": 75,
+        "aot": 16,
+        "report": {
+          "path": "F:/xlang-validation/binary-frame-admission-20261205/cbor.windows-report.json",
+          "bytes": 2161095,
+          "sha256": "066f3bc7a2728a791c47d9ab2c19e447e3556335e5ec4a02083f8f3aace79c1c"
+        }
+      },
+      "linux": {
+        "phases": 75,
+        "aot": 16,
+        "report": {
+          "path": "F:/xlang-validation/binary-frame-admission-20261205/cbor.linux-report.txt",
+          "bytes": 1457688,
+          "sha256": "ed00575cc5a0fed8f3040d5d6f29d7a97e57dc39ef07a0859e9f2626320d446b"
+        },
+        "inputs": {
+          "path": "F:/xlang-validation/binary-frame-admission-20261205/cbor.linux-inputs.sha256",
+          "bytes": 275804,
+          "sha256": "53d755ad3df5c6635c827d882c3eee2ad22bf79c0436f830f6d3d84ddc0c4c7a"
+        },
+        "nativeSanitizers": [
+          "ASan",
+          "UBSan"
+        ]
+      },
+      "offlineSite": {
+        "path": "F:/xlang-validation/binary-frame-admission-20261205/site/extlibs/cbor.html",
+        "bytes": 8489,
+        "sha256": "c33f99bb2a2d69a6d8137c82bcf8ab179691830be19884245d6933bd12c1259f"
+      },
+      "archive": {
+        "path": "F:/xlang-validation/binary-frame-admission-20261205/cbor-source.zip",
+        "bytes": 60086,
+        "sha256": "cb51754e48d14285510729c054378f9fbc189c297e9869ab032cadad6ae0d7b1"
+      },
+      "files": [
+        {
+          "path": "cbor_native.c",
+          "sha256": "5ffb24a49c1842608424d3ed5a0d3dff682359cd256dcca24143d9ddb6a3da7c"
+        },
+        {
+          "path": "docs/site.html",
+          "sha256": "c33f99bb2a2d69a6d8137c82bcf8ab179691830be19884245d6933bd12c1259f"
+        },
+        {
+          "path": "examples/cbor_c.c",
+          "sha256": "336167cd4370e5e288cd5de7be1b978eb6710b86f07c320e933f2d2a9b65b1f1"
+        },
+        {
+          "path": "examples/cbor.xl",
+          "sha256": "4854d95caa979abcddf6ae6834c3b2cf8d687a7561bec1ec40d9526142f36500"
+        },
+        {
+          "path": "README.md",
+          "sha256": "3d30d258d60072967c0501f53dbcdf3c279d64df1adeeb38051056355bb39223"
+        },
+        {
+          "path": "test/boundaries.xl",
+          "sha256": "e65b00c7dfc028e227aa96055c7e5c981931584aef7ed3734a22b5e366122e8a"
+        },
+        {
+          "path": "test/test_allocations.c",
+          "sha256": "4e12ba017b683d2c25a8f0d30c6517789d10e6aa89219cef2e709664ee76ea4b"
+        }
+      ],
+      "replayPatch": {
+        "path": "dev/extlibs/containers/frame-admission-20261205/cbor.patch",
+        "bytes": 9047,
+        "sha256": "33434d242b563407133d124fb7e9d9e0af6501c2441a2463f02acdeaeab38cc4"
+      },
+      "installedWindowsSmoke": [
+        {
+          "status": "pass",
+          "exitCode": 0,
+          "stdout": "hex: a2646e616d6565786c616e67676d6178696d756d1bffffffffffffffff\r\nname: xlang\r\nmaximum: 18446744073709551615\r\nbinary: 00ff41\r\n",
+          "stderr": "",
+          "elapsedMs": 103
+        },
+        {
+          "status": "pass",
+          "exitCode": 0,
+          "stdout": "hex: a2646e616d6565786c616e67676d6178696d756d1bffffffffffffffff\nname: xlang\nmaximum: 18446744073709551615\nbinary: 00ff41\n",
+          "stderr": "",
+          "elapsedMs": 233
+        }
+      ],
+      "installedLinuxSmoke": [
+        {
+          "path": "F:/xlang-validation/binary-frame-admission-20261205/cbor.installed-linux.c.log",
+          "bytes": 121,
+          "sha256": "0f127a5a6b61ed10f5cc4bfa2bf26b68ca83da7e178d3f23020d40dd9846cdcf"
+        },
+        {
+          "path": "F:/xlang-validation/binary-frame-admission-20261205/cbor.installed-linux.xl.log",
+          "bytes": 121,
+          "sha256": "0f127a5a6b61ed10f5cc4bfa2bf26b68ca83da7e178d3f23020d40dd9846cdcf"
+        }
+      ]
+    },
+    "msgpack": {
+      "status": "R",
+      "baselinePassed": 0,
+      "candidatePassed": 10,
+      "payloadLimit": 67108859,
+      "wireLimit": 67108864,
+      "baselineMaximumFrame": {
+        "capacity": 77731526,
+        "allocations": 3,
+        "reallocations": 1
+      },
+      "candidateMaximumFrame": {
+        "capacity": 67108864,
+        "allocations": 2,
+        "reallocations": 0
+      },
+      "baseline": {
+        "path": "F:/xlang-validation/binary-frame-admission-20261205/msgpack.baseline.log",
+        "bytes": 911,
+        "sha256": "62226676c1a881605ef72c1840cff538f68e88cf6914d0737ba9ef3295415b2b"
+      },
+      "focusedNative": {
+        "path": "F:/xlang-validation/binary-frame-admission-20261205/msgpack.candidate.log",
+        "bytes": 196,
+        "sha256": "e5a78205bc5a446ac7bd02ff31dbf5eed24d1f8ecb70444a2f9e59aa88ad6e2b"
+      },
+      "windows": {
+        "phases": 78,
+        "aot": 15,
+        "report": {
+          "path": "F:/xlang-validation/binary-frame-admission-20261205/msgpack.windows-report.json",
+          "bytes": 1056431,
+          "sha256": "e5748c86e7425759a211f721a53748e7db518e7470a3c1eac54a479e2167e94e"
+        }
+      },
+      "linux": {
+        "phases": 78,
+        "aot": 15,
+        "report": {
+          "path": "F:/xlang-validation/binary-frame-admission-20261205/msgpack.linux-report.txt",
+          "bytes": 574428,
+          "sha256": "83b4032178b50cb66db4ffdd3d42370f507e141d235747cce179f70bb52dea4b"
+        },
+        "inputs": {
+          "path": "F:/xlang-validation/binary-frame-admission-20261205/msgpack.linux-inputs.sha256",
+          "bytes": 275838,
+          "sha256": "d1c7d26afa07aa476cc739455a1452bb3d5c788c1340ab059a57543658053f0a"
+        },
+        "nativeSanitizers": [
+          "ASan",
+          "UBSan"
+        ]
+      },
+      "offlineSite": {
+        "path": "F:/xlang-validation/binary-frame-admission-20261205/site/extlibs/msgpack.html",
+        "bytes": 9848,
+        "sha256": "fa47a692f091f84fac318712dc473f32f5631a98f2c8b6f90c07d1aeb34099c6"
+      },
+      "archive": {
+        "path": "F:/xlang-validation/binary-frame-admission-20261205/msgpack-source.zip",
+        "bytes": 60780,
+        "sha256": "664c7595bf76408275143aff5816534e924bbb2e682ae61c3cfd1041f232c389"
+      },
+      "files": [
+        {
+          "path": "docs/site.html",
+          "sha256": "fa47a692f091f84fac318712dc473f32f5631a98f2c8b6f90c07d1aeb34099c6"
+        },
+        {
+          "path": "examples/msgpack_c.c",
+          "sha256": "76fac609575613531d46e4f775c77beb276983581ddacc38ff53584363248273"
+        },
+        {
+          "path": "examples/msgpack.xl",
+          "sha256": "4c8630b9e2703b75045a3e9d8513a1472b94aaa85feaacef04561a14f586ef61"
+        },
+        {
+          "path": "msgpack_native.c",
+          "sha256": "a31b5c08da9a9861a04823aaaa043cc7758ab8dcba4b669b5ff14d7b6756426e"
+        },
+        {
+          "path": "README.md",
+          "sha256": "fe78fe5fa830e0ce2126ec2925fd236c9f43aac4101f0cbdcc6bc87d33bc1dcc"
+        },
+        {
+          "path": "test/boundaries.xl",
+          "sha256": "2c0b4e3e52bdfb9df39b89c83e96c7f15f924863af915b2a5a627cced86a331c"
+        },
+        {
+          "path": "test/test_allocations.c",
+          "sha256": "e096d93cb03f93f6748eec5ce99675392f9e2993f20535e627f655edd6559071"
+        }
+      ],
+      "replayPatch": {
+        "path": "dev/extlibs/containers/frame-admission-20261205/msgpack.patch",
+        "bytes": 8914,
+        "sha256": "e826cb90ebd80f1d7386363ad560ae9f7a860733c4c8fd2bb14532a9d16d0efc"
+      },
+      "installedWindowsSmoke": [
+        {
+          "status": "pass",
+          "exitCode": 0,
+          "stdout": "name=xlang\r\ncount=7\r\nmaximum=18446744073709551615\r\nwhen=1\r\nbytes=51\r\nbinary=00ff41\r\n",
+          "stderr": "",
+          "elapsedMs": 143
+        },
+        {
+          "status": "pass",
+          "exitCode": 0,
+          "stdout": "name=xlang\ncount=7\nmaximum=18446744073709551615\nwhen=1\nbytes=51\nbinary=00ff41\n",
+          "stderr": "",
+          "elapsedMs": 290
+        }
+      ],
+      "installedLinuxSmoke": [
+        {
+          "path": "F:/xlang-validation/binary-frame-admission-20261205/msgpack.installed-linux.c.log",
+          "bytes": 78,
+          "sha256": "14446125c7c398d95a0d3e3834f1a7e95d5c64c629b4fe47f937ece2a1a372d3"
+        },
+        {
+          "path": "F:/xlang-validation/binary-frame-admission-20261205/msgpack.installed-linux.xl.log",
+          "bytes": 78,
+          "sha256": "14446125c7c398d95a0d3e3834f1a7e95d5c64c629b4fe47f937ece2a1a372d3"
+        }
+      ]
+    }
+  },
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "remainingRisk": "Global IDE catalog release/compiler binding remains open. Generic xvalue encoding still uses dynamic buffer growth."
+}

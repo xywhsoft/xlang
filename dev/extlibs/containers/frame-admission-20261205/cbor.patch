@@ -1,0 +1,195 @@
+diff --git a/cbor_native.c b/cbor_native.c
+--- a/cbor_native.c
++++ b/cbor_native.c
+@@ -65 +65 @@ static bool xcbor_byte(xbuffer* pOutput, uint8 iByte)
+-static bool xcbor_head(xbuffer* pOutput, uint8 iMajor, uint64 iValue)
++static size_t xcbor_head_bytes(uint8 aHead[9], uint8 iMajor, uint64 iValue)
+@@ -67,2 +67,10 @@ static bool xcbor_head(xbuffer* pOutput, uint8 iMajor, uint64 iValue)
+-    uint8 aBytes[9];
+-    size_t i;
++    uint8 iInfo = iValue < 24u ? (uint8)iValue : iValue <= UINT8_MAX ? 24u :
++        iValue <= UINT16_MAX ? 25u : iValue <= UINT32_MAX ? 26u : 27u;
++    size_t iWidth = iInfo < 24u ? 0u : (size_t)1u << (iInfo - 24u);
++    aHead[0] = (uint8)((iMajor << 5u) | iInfo);
++    for (size_t i = iWidth; i != 0u; --i) {
++        aHead[i] = (uint8)iValue;
++        iValue >>= 8u;
++    }
++    return iWidth + 1u;
++}
+@@ -70,27 +78,5 @@ static bool xcbor_head(xbuffer* pOutput, uint8 iMajor, uint64 iValue)
+-    if (iValue < 24u) {
+-        return xcbor_byte(pOutput, (uint8)((iMajor << 5u) | (uint8)iValue));
+-    }
+-    if (iValue <= UINT8_MAX) {
+-        aBytes[0] = (uint8)((iMajor << 5u) | 24u);
+-        aBytes[1] = (uint8)iValue;
+-        return xcbor_append(pOutput, aBytes, 2u);
+-    }
+-    if (iValue <= UINT16_MAX) {
+-        aBytes[0] = (uint8)((iMajor << 5u) | 25u);
+-        for (i = 0u; i < 2u; ++i) {
+-            aBytes[1u + i] = (uint8)(iValue >> ((1u - i) * 8u));
+-        }
+-        return xcbor_append(pOutput, aBytes, 3u);
+-    }
+-    if (iValue <= UINT32_MAX) {
+-        aBytes[0] = (uint8)((iMajor << 5u) | 26u);
+-        for (i = 0u; i < 4u; ++i) {
+-            aBytes[1u + i] = (uint8)(iValue >> ((3u - i) * 8u));
+-        }
+-        return xcbor_append(pOutput, aBytes, 5u);
+-    }
+-    aBytes[0] = (uint8)((iMajor << 5u) | 27u);
+-    for (i = 0u; i < 8u; ++i) {
+-        aBytes[1u + i] = (uint8)(iValue >> ((7u - i) * 8u));
+-    }
+-    return xcbor_append(pOutput, aBytes, 9u);
++static bool xcbor_head(xbuffer* pOutput, uint8 iMajor, uint64 iValue)
++{
++    uint8 aHead[9];
++    size_t iHead = xcbor_head_bytes(aHead, iMajor, iValue);
++    return xcbor_append(pOutput, aHead, iHead);
+@@ -689 +675 @@ xbuffer* xcbor_encode_bytes(const void* pData, size_t iSize)
+-    xbuffer* pOutput;
++    uint8 aHead[9];
+@@ -695,2 +681,3 @@ xbuffer* xcbor_encode_bytes(const void* pData, size_t iSize)
+-    if (iSize > XCBOR_MAX_BYTES) {
+-        xcbor_error(XERR_RANGE, "CBOR byte input exceeds the 64 MiB safety limit");
++    size_t iHead = xcbor_head_bytes(aHead, 2u, (uint64)iSize);
++    if (iSize > XCBOR_MAX_BYTES - iHead) {
++        xcbor_error(XERR_RANGE, "CBOR output exceeds the 64 MiB safety limit");
+@@ -699 +686,4 @@ xbuffer* xcbor_encode_bytes(const void* pData, size_t iSize)
+-    pOutput = xrtBufferCreate();
++
++    /* 帧头和载荷总长已知，直接申请最终存储，不触发缓冲的几何扩容。 */
++    size_t iFrame = iHead + iSize;
++    xbuffer* pOutput = xrtBufferCreate();
+@@ -701 +691,3 @@ xbuffer* xcbor_encode_bytes(const void* pData, size_t iSize)
+-    if (!xcbor_bytes(pOutput, (xbytesview){ (cbytes)pData, iSize })) {
++    bytes pFrame = xrtMalloc(iFrame);
++    if (pFrame == NULL || !xrtBufferSetTake(pOutput, &pFrame, iFrame, iFrame)) {
++        xrtFree(pFrame);
+@@ -704,0 +697,2 @@ xbuffer* xcbor_encode_bytes(const void* pData, size_t iSize)
++    memcpy(pOutput->Data, aHead, iHead);
++    if (iSize != 0u) { memcpy(pOutput->Data + iHead, pData, iSize); }
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -44 +44 @@ assert cbor.decode(cbor.fromHex("f6")) == null</code></pre>
+-      <tr><td><code>encodeBytes(Buffer) / decodeBytes(Buffer)</code></td><td>直接处理 CBOR 字节串，不经文本转换。</td></tr>
++      <tr><td><code>encodeBytes(Buffer) / decodeBytes(Buffer)</code></td><td>直接处理 CBOR 字节串，不经文本转换。 64 MiB 上限按整帧（含长度头）计算，最大载荷为 67,108,859 字节。</td></tr>
+diff --git a/examples/cbor_c.c b/examples/cbor_c.c
+--- a/examples/cbor_c.c
++++ b/examples/cbor_c.c
+@@ -36,0 +37 @@ int main(int argc, char **argv) {
++    /* 64 MiB 上限按整帧计算，包含 CBOR 的长度头。 */
+diff --git a/examples/cbor.xl b/examples/cbor.xl
+--- a/examples/cbor.xl
++++ b/examples/cbor.xl
+@@ -12,0 +13 @@ func main(...) as int
++    // 64 MiB 上限按整帧计算，包含 CBOR 的长度头。
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -223,0 +224,4 @@ C/XLang 同输出及 Linux C ASan/UBSan、TCC/XLang 同输出门禁通过。
++直接编码二进制帧时，64 MiB 配额包含长度头。最大载荷为
++`64 * 1024 * 1024 - 5` 字节；超过时在申请输出存储前报告
++`XERR_RANGE`（XLang 为 `RangeError`）。合规输入只拷贝一次载荷。
++
+diff --git a/test/boundaries.xl b/test/boundaries.xl
+--- a/test/boundaries.xl
++++ b/test/boundaries.xl
+@@ -3,0 +4,12 @@ func main(...) as int
++    // 载荷仍不到 64 MiB，但加上 5 字节帧头就超限。
++    Buffer overFrame = Buffer()
++    assert overFrame.resize(64 * 1024 * 1024 - 4)
++    bool frameRejected = false
++    try
++        cbor.encodeBytes(overFrame)
++    catch RangeError e
++        frameRejected = true
++    end
++    assert frameRejected, "64 MiB quota includes the binary frame header"
++    assert cbor.toHex(cbor.encodeBytes(Buffer())) == "40"
++
+diff --git a/test/test_allocations.c b/test/test_allocations.c
+--- a/test/test_allocations.c
++++ b/test/test_allocations.c
+@@ -118,0 +119,74 @@ static int container_admission(void)
++/* 校验完整帧的配额、头部宽度，以及配额检查是否先于输出分配。 */
++static int binary_frame_admission(void)
++{
++    enum { limit = 64u * 1024u * 1024u };
++    static const struct {
++        size_t size;
++        size_t width;
++        unsigned char head[5];
++    } frames[] = {
++        {0u, 1u, {0x40}},
++        {23u, 1u, {0x57}},
++        {24u, 2u, {0x58, 0x18}},
++        {255u, 2u, {0x58, 0xff}},
++        {256u, 3u, {0x59, 0x01, 0x00}},
++        {65535u, 3u, {0x59, 0xff, 0xff}},
++        {65536u, 5u, {0x5a, 0x00, 0x01, 0x00, 0x00}},
++        {limit - 5u, 5u, {0x5a, 0x03, 0xff, 0xff, 0xfb}},
++    };
++    xmemdebugsnapshot before, after;
++    unsigned passed = 0;
++    bool exact = true;
++    unsigned char* payload = xrtMalloc(limit);
++    CHECK(payload);
++    memset(payload, 0x5a, limit);
++
++    for (size_t extra = 1u; extra <= 5u; ++extra) {
++        for (unsigned inject = 0u; inject < 2u; ++inject) {
++            xrtClearError();
++            xrtMemDebugSnapshot(&before);
++            if (inject) CHECK(xrtMemDebugFailAfter(1));
++            xbuffer* rejected = xcbor_encode_bytes(payload, limit - 5u + extra);
++            bool fault = xrtMemDebugFailTriggered();
++            if (inject) xrtMemDebugFailClear();
++            xrtMemDebugSnapshot(&after);
++            if (!rejected && xrtErrorKind(xrtGetError()) == XERR_RANGE && !fault &&
++                after.AllocCount - before.AllocCount == 1u && after.ReallocCount == before.ReallocCount) {
++                ++passed;
++            } else {
++                fprintf(stderr, "cbor frame +%zu inject=%u: kind=%d fault=%d alloc=%llu realloc=%llu\n",
++                    extra, inject, (int)xrtErrorKind(xrtGetError()), (int)fault,
++                    (unsigned long long)(after.AllocCount - before.AllocCount),
++                    (unsigned long long)(after.ReallocCount - before.ReallocCount));
++            }
++            xrtBufferDestroy(rejected);
++            xrtClearError();
++            xrtMemDebugSnapshot(&after);
++            CHECK(before.LiveCount == after.LiveCount && before.LiveBytes == after.LiveBytes);
++        }
++    }
++    for (size_t i = 0u; i < sizeof(frames) / sizeof(frames[0]); ++i) {
++        xrtMemDebugSnapshot(&before);
++        xbuffer* wire = xcbor_encode_bytes(frames[i].size ? payload : NULL, frames[i].size);
++        xrtMemDebugSnapshot(&after);
++        CHECK(wire && wire->Size == frames[i].width + frames[i].size && xrtGetError() == NULL);
++        CHECK(memcmp(wire->Data, frames[i].head, frames[i].width) == 0);
++        CHECK(memcmp(wire->Data + frames[i].width, payload, frames[i].size) == 0);
++        exact = exact && wire->Capacity == wire->Size &&
++            after.AllocCount - before.AllocCount == 2u && after.ReallocCount == before.ReallocCount;
++        if (wire->Size == limit) {
++            printf("cbor maximum frame: size=%zu capacity=%zu alloc=%llu realloc=%llu\n",
++                wire->Size, wire->Capacity, (unsigned long long)(after.AllocCount - before.AllocCount),
++                (unsigned long long)(after.ReallocCount - before.ReallocCount));
++        }
++        xrtBufferDestroy(wire);
++    }
++    CHECK(xcbor_encode_bytes(NULL, limit + 1u) == NULL);
++    CHECK(xrtErrorKind(xrtGetError()) == XERR_ARGUMENT);
++    xrtClearError();
++    xrtFree(payload);
++    printf("cbor binary frame admission: %u/10 passed\n", passed);
++    CHECK(passed == 10u && exact);
++    return 0;
++}
++
+@@ -121,0 +196 @@ int main(void)
++    CHECK(binary_frame_admission() == 0);

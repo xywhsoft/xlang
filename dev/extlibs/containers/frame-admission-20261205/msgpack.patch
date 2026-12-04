@@ -1,0 +1,187 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -53 +53 @@ assert msgpack.toHex(msgpack.encode(epoch)) == "d6ff00000000"</code></pre>
+-      <tr><td><code>encodeBytes(Buffer) / decodeBytes(Buffer)</code></td><td>直接处理 bin 字节串。</td></tr>
++      <tr><td><code>encodeBytes(Buffer) / decodeBytes(Buffer)</code></td><td>直接处理 bin 字节串。 64 MiB 上限按整帧（含长度头）计算，最大载荷为 67,108,859 字节。</td></tr>
+diff --git a/examples/msgpack_c.c b/examples/msgpack_c.c
+--- a/examples/msgpack_c.c
++++ b/examples/msgpack_c.c
+@@ -53,0 +54 @@ int main(int argc, char **argv) {
++    /* 64 MiB 上限按整帧计算，包含 MessagePack 的长度头。 */
+diff --git a/examples/msgpack.xl b/examples/msgpack.xl
+--- a/examples/msgpack.xl
++++ b/examples/msgpack.xl
+@@ -18,0 +19 @@ func main(...) as int
++    // 64 MiB 上限按整帧计算，包含 MessagePack 的长度头。
+diff --git a/msgpack_native.c b/msgpack_native.c
+--- a/msgpack_native.c
++++ b/msgpack_native.c
+@@ -105,0 +106,27 @@ static bool xmsgpack_time(xbuffer* pOutput, xtime Time)
++static size_t xmsgpack_length_head(uint8 aHead[5], uint8 iFixedBase, uint8 iFixedMax,
++    uint8 i8, uint8 i16, uint8 i32, size_t iSize)
++{
++    size_t iWidth;
++    if (iFixedBase != 0u && iSize <= iFixedMax) {
++        aHead[0] = (uint8)(iFixedBase | iSize);
++        return 1u;
++    }
++    if (iSize <= UINT8_MAX && i8 != 0u) {
++        aHead[0] = i8;
++        iWidth = 1u;
++    } else if (iSize <= UINT16_MAX) {
++        aHead[0] = i16;
++        iWidth = 2u;
++    } else if (iSize <= UINT32_MAX) {
++        aHead[0] = i32;
++        iWidth = 4u;
++    } else {
++        return 0u;
++    }
++    for (size_t i = iWidth; i != 0u; --i) {
++        aHead[i] = (uint8)iSize;
++        iSize >>= 8u;
++    }
++    return iWidth + 1u;
++}
++
+@@ -109,6 +136,7 @@ static bool xmsgpack_length(xbuffer* pOutput, uint8 iFixedBase, uint8 iFixedMax,
+-    if (iFixedBase != 0u && iSize <= iFixedMax) { return xmsgpack_u8(pOutput, (uint8)(iFixedBase | iSize)); }
+-    if (iSize <= UINT8_MAX && i8 != 0u) { return xmsgpack_u8(pOutput, i8) && xmsgpack_uint(pOutput, iSize, 1u); }
+-    if (iSize <= UINT16_MAX) { return xmsgpack_u8(pOutput, i16) && xmsgpack_uint(pOutput, iSize, 2u); }
+-    if (iSize <= UINT32_MAX) { return xmsgpack_u8(pOutput, i32) && xmsgpack_uint(pOutput, iSize, 4u); }
+-    xmsgpack_error(XERR_RANGE, "MessagePack collection exceeds uint32 length");
+-    return false;
++    uint8 aHead[5];
++    size_t iHead = xmsgpack_length_head(aHead, iFixedBase, iFixedMax, i8, i16, i32, iSize);
++    if (iHead == 0u) {
++        xmsgpack_error(XERR_RANGE, "MessagePack collection exceeds uint32 length");
++        return false;
++    }
++    return xmsgpack_append(pOutput, aHead, iHead);
+@@ -485 +513 @@ xbuffer* xmsgpack_encode_bytes(const void* pData, size_t iSize)
+-    xbuffer* pResult;
++    uint8 aHead[5];
+@@ -491,2 +519,3 @@ xbuffer* xmsgpack_encode_bytes(const void* pData, size_t iSize)
+-    if (iSize > XMSGPACK_MAX_BYTES) {
+-        xmsgpack_error(XERR_RANGE, "MessagePack byte input exceeds the 64 MiB safety limit");
++    size_t iHead = xmsgpack_length_head(aHead, 0u, 0u, 0xc4u, 0xc5u, 0xc6u, iSize);
++    if (iHead == 0u || iSize > XMSGPACK_MAX_BYTES - iHead) {
++        xmsgpack_error(XERR_RANGE, "MessagePack output exceeds the 64 MiB safety limit");
+@@ -495 +524,4 @@ xbuffer* xmsgpack_encode_bytes(const void* pData, size_t iSize)
+-    pResult = xrtBufferCreate();
++
++    /* 帧头和载荷总长已知，直接申请最终存储，不触发缓冲的几何扩容。 */
++    size_t iFrame = iHead + iSize;
++    xbuffer* pResult = xrtBufferCreate();
+@@ -497,2 +529,3 @@ xbuffer* xmsgpack_encode_bytes(const void* pData, size_t iSize)
+-    if (!xmsgpack_length(pResult, 0u, 0u, 0xc4u, 0xc5u, 0xc6u, iSize) ||
+-        (iSize != 0u && !xmsgpack_append(pResult, pData, iSize))) {
++    bytes pFrame = xrtMalloc(iFrame);
++    if (pFrame == NULL || !xrtBufferSetTake(pResult, &pFrame, iFrame, iFrame)) {
++        xrtFree(pFrame);
+@@ -501,0 +535,2 @@ xbuffer* xmsgpack_encode_bytes(const void* pData, size_t iSize)
++    memcpy(pResult->Data, aHead, iHead);
++    if (iSize != 0u) { memcpy(pResult->Data + iHead, pData, iSize); }
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -243,0 +244,4 @@ ASan/UBSan/XLang 包级门禁均通过。完整 AOT 的共享缺符号阻断不
++直接编码二进制帧时，64 MiB 配额包含长度头。最大载荷为
++`64 * 1024 * 1024 - 5` 字节；超过时在申请输出存储前报告
++`XERR_RANGE`（XLang 为 `RangeError`）。合规输入只拷贝一次载荷。
++
+diff --git a/test/boundaries.xl b/test/boundaries.xl
+--- a/test/boundaries.xl
++++ b/test/boundaries.xl
+@@ -3,0 +4,12 @@ func main(...) as int
++    // 载荷仍不到 64 MiB，但加上 5 字节帧头就超限。
++    Buffer overFrame = Buffer()
++    assert overFrame.resize(64 * 1024 * 1024 - 4)
++    bool frameRejected = false
++    try
++        msgpack.encodeBytes(overFrame)
++    catch RangeError e
++        frameRejected = true
++    end
++    assert frameRejected, "64 MiB quota includes the binary frame header"
++    assert msgpack.toHex(msgpack.encodeBytes(Buffer())) == "c400"
++
+diff --git a/test/test_allocations.c b/test/test_allocations.c
+--- a/test/test_allocations.c
++++ b/test/test_allocations.c
+@@ -100,0 +101,72 @@ static int container_admission(void)
++/* 校验完整帧的配额、头部宽度，以及配额检查是否先于输出分配。 */
++static int binary_frame_admission(void)
++{
++    enum { limit = 64u * 1024u * 1024u };
++    static const struct {
++        size_t size;
++        size_t width;
++        unsigned char head[5];
++    } frames[] = {
++        {0u, 2u, {0xc4, 0x00}},
++        {255u, 2u, {0xc4, 0xff}},
++        {256u, 3u, {0xc5, 0x01, 0x00}},
++        {65535u, 3u, {0xc5, 0xff, 0xff}},
++        {65536u, 5u, {0xc6, 0x00, 0x01, 0x00, 0x00}},
++        {limit - 5u, 5u, {0xc6, 0x03, 0xff, 0xff, 0xfb}},
++    };
++    xmemdebugsnapshot before, after;
++    unsigned passed = 0;
++    bool exact = true;
++    unsigned char* payload = xrtMalloc(limit);
++    CHECK(payload);
++    memset(payload, 0x5a, limit);
++
++    for (size_t extra = 1u; extra <= 5u; ++extra) {
++        for (unsigned inject = 0u; inject < 2u; ++inject) {
++            xrtClearError();
++            xrtMemDebugSnapshot(&before);
++            if (inject) CHECK(xrtMemDebugFailAfter(1));
++            xbuffer* rejected = xmsgpack_encode_bytes(payload, limit - 5u + extra);
++            bool fault = xrtMemDebugFailTriggered();
++            if (inject) xrtMemDebugFailClear();
++            xrtMemDebugSnapshot(&after);
++            if (!rejected && xrtErrorKind(xrtGetError()) == XERR_RANGE && !fault &&
++                after.AllocCount - before.AllocCount == 1u && after.ReallocCount == before.ReallocCount) {
++                ++passed;
++            } else {
++                fprintf(stderr, "msgpack frame +%zu inject=%u: kind=%d fault=%d alloc=%llu realloc=%llu\n",
++                    extra, inject, (int)xrtErrorKind(xrtGetError()), (int)fault,
++                    (unsigned long long)(after.AllocCount - before.AllocCount),
++                    (unsigned long long)(after.ReallocCount - before.ReallocCount));
++            }
++            xrtBufferDestroy(rejected);
++            xrtClearError();
++            xrtMemDebugSnapshot(&after);
++            CHECK(before.LiveCount == after.LiveCount && before.LiveBytes == after.LiveBytes);
++        }
++    }
++    for (size_t i = 0u; i < sizeof(frames) / sizeof(frames[0]); ++i) {
++        xrtMemDebugSnapshot(&before);
++        xbuffer* wire = xmsgpack_encode_bytes(frames[i].size ? payload : NULL, frames[i].size);
++        xrtMemDebugSnapshot(&after);
++        CHECK(wire && wire->Size == frames[i].width + frames[i].size && xrtGetError() == NULL);
++        CHECK(memcmp(wire->Data, frames[i].head, frames[i].width) == 0);
++        CHECK(memcmp(wire->Data + frames[i].width, payload, frames[i].size) == 0);
++        exact = exact && wire->Capacity == wire->Size &&
++            after.AllocCount - before.AllocCount == 2u && after.ReallocCount == before.ReallocCount;
++        if (wire->Size == limit) {
++            printf("msgpack maximum frame: size=%zu capacity=%zu alloc=%llu realloc=%llu\n",
++                wire->Size, wire->Capacity, (unsigned long long)(after.AllocCount - before.AllocCount),
++                (unsigned long long)(after.ReallocCount - before.ReallocCount));
++        }
++        xrtBufferDestroy(wire);
++    }
++    CHECK(xmsgpack_encode_bytes(NULL, limit + 1u) == NULL);
++    CHECK(xrtErrorKind(xrtGetError()) == XERR_ARGUMENT);
++    xrtClearError();
++    xrtFree(payload);
++    printf("msgpack binary frame admission: %u/10 passed\n", passed);
++    CHECK(passed == 10u && exact);
++    return 0;
++}
++
+@@ -103,0 +176 @@ int main(void)
++    CHECK(binary_frame_admission() == 0);
