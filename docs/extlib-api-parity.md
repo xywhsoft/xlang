@@ -88,6 +88,23 @@ HTML 保留字节长度和可空的基准 URL，媒体变量要求归属于同�
 用例，各平台保留 71 个原有导出并新增 25 个。候选包尚未正式交付。
 [2.8.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-sciter-dom-20261205.json)
 
+### Sciter DOM 属性、样式与 HTML
+
+| SDK 入口 | xlang 调用 |
+| --- | --- |
+| `SciterGetAttributeCount`、索引属性名和值、按名称读取或设置属性、`SciterClearAttributes` | `Element.attributeCount()`、`attributeName()`、`attributeValue()`、`attribute()`、`setAttribute()`、`clearAttributes()` |
+| `SciterGetStyleAttributeCB`、`SciterSetStyleAttribute` | `style()`、`setStyle()` |
+| `SciterGetElementHtmlCB`、`SciterSetElementHtml` | `html()`、`setHtml()`，覆盖 SDK 的六种位置 |
+
+属性保留空字符串和缺失值的区别，`null` 用于删除属性。HTML 序列化以 UTF-8 字节
+返回，字符串与字节输入均使用长度。两代引擎均保留被替换子树中已持有的子元素引用，
+空 HTML 写入返回 `SCDOM_INVALID_PARAMETER`。
+
+2.9.0 候选包在 Windows x64 和 Linux x64 各通过 24 个静态检查、JIT 和独立 AOT
+用例，各平台保留 96 个原有导出并新增 10 个。2.8.0 的 DOM 独立 AOT 测试也在
+2.9.0 原生桥上通过。
+[2.9.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-sciter-dom-attributes-20261205.json)
+
 ## YAML 文档树与事件流
 
 | libfyaml 0.9.6 入口 | xlang 调用 |
