@@ -1,0 +1,17 @@
+import xhttp
+
+// Parse the parameter list after the main field value. The quoted-pair
+// escapes stay in the raw view until a semantic operation reads them.
+bytes parameters = b"ref=\"..\\/items?limit=2\"; flag"
+auto state, flags, name, raw = xhttp.HttpParameters.find(parameters, b"ref")
+assert(state == xhttp.XHTTP_NEXT_ITEM and (name ?? b"") == b"ref")
+bytes reference = raw ?? b""
+assert(xhttp.HttpParamValue.uriReferenceValid(reference, flags))
+
+auto measured, needed = xhttp.HttpParamValue.writeInto(reference, flags)
+assert(measured == 1)
+Buffer decoded = Buffer(int(needed))
+assert(decoded.resize(int(needed)))
+auto written, length = xhttp.HttpParamValue.writeInto(reference, flags, decoded)
+assert(written == 1 and length == needed)
+println(decoded.text())

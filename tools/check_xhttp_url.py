@@ -1,4 +1,4 @@
-"""Check the pinned xhttp URL, query and form bindings with a real compiler."""
+"""Check the pinned xhttp URL, query, form and parameter bindings."""
 
 import argparse
 from functools import partial
@@ -45,6 +45,14 @@ def verify(xl, out, default_package, timeout=120):
                                         (package / "src/form.xl").read_text(encoding="utf-8"), re.M))
     if len(form_constants) != 3 or form_constants != form_declarations:
         raise ValueError("the form search status differs from the native declarations")
+    host_header = xl.parent / "include/xrt_decl.h"
+    host = host_header.read_text(encoding="utf-8")
+    param_constants = dict(re.findall(r"^\s*(XHTTP_(?:NEXT|PARAM)_\w+)\s*=\s*(-?(?:0x[0-9a-fA-F]+|\d+))\b", host, re.M))
+    param_declarations = dict(re.findall(r"^export const c_(?:u?int) (XHTTP_\w+) = (-?\d+)$",
+                                         (package / "src/parameter.xl").read_text(encoding="utf-8"), re.M))
+    if len(param_constants) != 6 or {name: int(value, 0) for name, value in param_constants.items()} != {
+            name: int(value) for name, value in param_declarations.items()}:
+        raise ValueError("the HTTP parameter flags and read status differ from the resident XRT declarations")
 
     out.mkdir(parents=True, exist_ok=False)
     base_env = dict(os.environ)
@@ -56,7 +64,8 @@ def verify(xl, out, default_package, timeout=120):
         "upstreamRevision": baseline["revision"],
         "version": run_command([xl, "--version"], out, base_env),
         "toolchainSha256": {path.name: sha256(path) for path in [xl, *(xl.parent / name for name in runtime_names)]},
-        "checkedConstants": len(constants) + len(query_constants) + len(form_constants),
+        "hostDeclarationSha256": sha256(host_header),
+        "checkedConstants": len(constants) + len(query_constants) + len(form_constants) + len(param_constants),
         "defaultPackage": str(package) if default_package else None,
         "cases": {},
     }
@@ -64,6 +73,7 @@ def verify(xl, out, default_package, timeout=120):
         "url_contract": "xhttp URL contract checks passed",
         "query_params_contract": "xhttp query parameter checks passed",
         "query_and_form_contract": "xhttp query and form codec checks passed",
+        "http_parameter_contract": "xhttp HTTP parameter checks passed",
         "url_allocation_failures": "xhttp allocation failure checks passed",
     }
     for name, expected in cases.items():
@@ -93,6 +103,7 @@ def verify(xl, out, default_package, timeout=120):
         "resolve_reference.xl": "https://example.test/items?limit=2#notes\n/items?limit=2",
         "repeated_query_params.xl": "hot pot\ntag=tea&tag=hot+pot&flag&empty=&page=2",
         "query_and_form_encoding.xl": "tag=hot%20pot&tag=tea%2Brice\ntag=hot+pot&tag=tea%2Brice",
+        "http_parameter_reference.xl": "../items?limit=2",
     }
     for name, expected in examples.items():
         run_command([xl, "run", package / "examples" / name], out, package_env, expected)

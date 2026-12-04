@@ -121,6 +121,26 @@ func checkCodecs()
     end)
 end
 
+func checkParameters()
+    c_uint quoted = xhttp.XHTTP_PARAM_HAS_VALUE | xhttp.XHTTP_PARAM_QUOTED
+    check(func()
+        auto item, flags, name, value = xhttp.HttpParameters.find(b"ref=\"../items\"", b"ref")
+        assert(item == xhttp.XHTTP_NEXT_ITEM and flags == quoted)
+    end)
+    check(func()
+        auto cursor = xhttp.HttpParamValue.cursor(b"a\\ b", quoted)
+        cursor.close()
+    end)
+    check(func()
+        bytes encoded = xhttp.QuotedString.build(b"a\"\\\xff")
+        assert(encoded == b"\"a\\\"\\\\\xff\"")
+    end)
+    check(func()
+        bytes parameter = xhttp.HttpParameters.build(b"ref", b"../items", quoted)
+        assert(parameter == b"ref=\"../items\"")
+    end)
+end
+
 func main(...) as int
     check(func()
         auto value = xhttp.Url.parse("https://example.test/guides/start")
@@ -141,6 +161,7 @@ func main(...) as int
     end
     checkQueryParams()
     checkCodecs()
+    checkParameters()
     println("xhttp allocation failure checks passed")
     return 0
 end

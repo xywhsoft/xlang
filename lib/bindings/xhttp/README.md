@@ -1,10 +1,10 @@
-# xhttp URL、查询与表单源码候选
+# xhttp URL、查询、表单与 HTTP 参数源码候选
 
-此包启用已锁定的 XRT `url`、`query`、`query_codec`、`query_params` 与 `form_urlencoded` 模块，复用宿主 XRT 的 HTTP Host、percent codec 和 `Buffer`。`Url` 的存储和解析结果对应上游 `xurl`，`Url.parseAuthority` 支持独立 authority。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
+此包启用已锁定的 XRT `url`、`query`、`query_codec`、`query_params`、`form_urlencoded` 与 `url_param` 模块，复用宿主 XRT 的 HTTP 参数、HTTP Host、percent codec 和 `Buffer`。`Url` 的存储和解析结果对应上游 `xurl`，`Url.parseAuthority` 支持独立 authority。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
 
 ## 运行示例
 
-先从完整地址得到 HTTP 请求目标，再把相对引用转换成绝对地址。查询参数示例演示重复键与无值项。最后一个示例用相同的数据展示查询与表单的两种空格编码。四个示例均可离线运行。
+先从完整地址得到 HTTP 请求目标，再把相对引用转换成绝对地址。查询示例演示重复键、无值项和查询与表单的两种空格编码。HTTP 参数示例进一步从字段参数中读取带转义的相对 URI。五个示例均可离线运行。
 
 ```powershell
 $env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
@@ -12,9 +12,10 @@ release/win_x64/xl.exe run lib/bindings/xhttp/examples/request_target.xl
 release/win_x64/xl.exe run lib/bindings/xhttp/examples/resolve_reference.xl
 release/win_x64/xl.exe run lib/bindings/xhttp/examples/repeated_query_params.xl
 release/win_x64/xl.exe run lib/bindings/xhttp/examples/query_and_form_encoding.xl
+release/win_x64/xl.exe run lib/bindings/xhttp/examples/http_parameter_reference.xl
 ```
 
-第一个示例打印 `/search?q=tea`。第二个示例打印 `https://example.test/items?limit=2#notes` 及 `/items?limit=2`。查询示例打印 `hot pot` 和 `tag=tea&tag=hot+pot&flag&empty=&page=2`。编解码示例依次打印 `tag=hot%20pot&tag=tea%2Brice` 和 `tag=hot+pot&tag=tea%2Brice`。Linux 使用 `release/linux_x64/xl` 并设置对应源码搜索路径。
+第一个示例打印 `/search?q=tea`。第二个示例打印 `https://example.test/items?limit=2#notes` 及 `/items?limit=2`。查询示例打印 `hot pot` 和 `tag=tea&tag=hot+pot&flag&empty=&page=2`。编解码示例依次打印 `tag=hot%20pot&tag=tea%2Brice` 和 `tag=hot+pot&tag=tea%2Brice`。HTTP 参数示例打印 `../items?limit=2`。Linux 使用 `release/linux_x64/xl` 并设置对应源码搜索路径。
 
 ## 原生合同
 
@@ -65,10 +66,26 @@ release/win_x64/xl.exe run lib/bindings/xhttp/examples/query_and_form_encoding.x
 
 `FormCodec.parse` 先查询字段数，再分配一块连续内存保存原生记录和输入副本，随后调用原生解析。`FormFields.at` 复制键和值，可以在 `close` 后读取已取得的字节。分配式字节输出由语言对象接管，`decode` 为 `Buffer` 创建描述记录并转交原生数据指针。跨调用的桥接成本仍待用同版本手写 C 对照测量。
 
+## HTTP 字段参数
+
+| 上游入口 | 语言入口与合同 |
+| --- | --- |
+| `xrtHttpParamNext`、`xrtHttpNameValueNext`、`xrtHttpParamCount`、`xrtHttpParamFind` | `HttpParameters.next`、`nextSeparated`、`count`、`find`。迭代保留原生字节偏移，查找验证全部后缀 |
+| `xrtHttpDirectiveNext`、`xrtHttpDirectiveCount`、`xrtHttpDirectiveFind` | `HttpParameters.nextDirective`、`countDirectives`、`findDirective` 解析可含空成员的逗号指令列表 |
+| `xrtHttpQuotedValid`、`xrtHttpQuotedRead`、`xrtHttpQuotedWrite`、`xrtHttpQuotedBuild` | `QuotedString.valid`、`readInto`、`writeInto`、`build` 使用原生引号与 quoted-pair 规则，接受和返回字节 |
+| `xrtHttpParamWrite`、`xrtHttpParamBuild` | `HttpParameters.writeInto` 写入调用方缓冲区，`build` 接管原生分配。省略值、token 与 quoted-string 由 flags 指定 |
+| `xrtHttpParamTokenValid`、`xrtHttpParamTokenEqual`、`xrtHttpParamHostValid`、`xrtUrlParamValid` | `HttpParamValue.tokenValid`、`tokenEqual`、`hostValid`、`uriReferenceValid` 直接验证解码后的语义值 |
+| `xrtHttpParamValueWrite` | `HttpParamValue.writeInto` 解码语义值。传空缓冲区引用可查询精确长度 |
+| `xrtHttpParamValueCursorInit`、`xrtHttpParamValueNext` | `HttpParamValue.cursor` 创建游标，`reset` 从头开始，`next` 返回状态、原始字节偏移和解码字节。`close` 释放游标 |
+
+列表输出将借用的名称和值复制为独立字节。值保留线路上的反斜杠转义，省略值为 null，显式空字符串为非空引用。同步谓词和解码使用编译器在栈上填写 `xhttpparam`，借用现有字节。游标需要跨调用保留稳定地址，使用一次原生分配保存描述符、游标及输入副本，并受创建线程的资源策略保护。构建结果按精确长度接管原生分配，保留 HTTP 的非 UTF-8 字节。
+
+带原生诊断的非法输入或缓冲区不足通过语言异常传播。`writeInto` 和 `readInto` 可先用默认的 null 缓冲区查询长度。原生失败时写回的所需长度和游标偏移仍待通过通用外部结果约定公开。
+
 ## 验证范围
 
 ```powershell
 python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-url-verification
 ```
 
-脚本核对快照及十八个常量，以 JIT 和独立 AOT 运行三组合同及分配失败检查，另外通过 JIT 运行四个示例。隔离运行树的归档验证使用 `--default-package`。`url_param`、正文及其他协议模块，以及旧包的 `QueryParams` 快照迭代、`QueryParam` 与 URL 兼容入口仍待迁移。正式运行树继续使用原有包。 [URL 验收回执](../../../dev/release-materials/provenance/xrt-xhttp-url-candidate-20261204.json) · [查询参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-params-candidate-20261204.json) · [原始查询与表单验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-form-candidate-20261204.json)
+脚本核对快照及二十四个常量，以 JIT 和独立 AOT 运行四组合同及分配失败检查，另外通过 JIT 运行五个示例。隔离运行树的归档验证使用 `--default-package`。正文及其他协议模块、旧包的 `QueryParams` 快照迭代、`QueryParam` 与 URL 兼容入口仍待迁移。正式运行树继续使用原有包。 [URL 验收回执](../../../dev/release-materials/provenance/xrt-xhttp-url-candidate-20261204.json) · [查询参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-params-candidate-20261204.json) · [原始查询与表单验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-form-candidate-20261204.json) · [HTTP 参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-parameter-candidate-20261204.json)

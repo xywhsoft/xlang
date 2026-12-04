@@ -1,0 +1,164 @@
+import xhttp
+
+func checkParameterLists()
+    bytes input = b"name=Tea; q=\"two\\ words\"; flag; empty=\"\"; octet=\"\xff\""
+    c_uint quoted = xhttp.XHTTP_PARAM_HAS_VALUE | xhttp.XHTTP_PARAM_QUOTED
+    assert(xhttp.HttpParameters.count(input) == 5)
+    auto first, next, flags, name, value = xhttp.HttpParameters.next(input)
+    assert(first == xhttp.XHTTP_NEXT_ITEM and next == 9 and flags == xhttp.XHTTP_PARAM_HAS_VALUE)
+    assert((name ?? b"") == b"name" and (value ?? b"") == b"Tea")
+    auto second, afterQuote, quotedFlags, quotedName, raw = xhttp.HttpParameters.next(input, next)
+    assert(second == xhttp.XHTTP_NEXT_ITEM and quotedFlags == quoted)
+    assert((quotedName ?? b"") == b"q" and (raw ?? b"") == b"two\\ words")
+    auto flag, afterFlag, bareFlags, bareName, bareValue = xhttp.HttpParameters.next(input, afterQuote)
+    assert(flag == xhttp.XHTTP_NEXT_ITEM and bareFlags == xhttp.XHTTP_PARAM_NONE)
+    assert((bareName ?? b"") == b"flag" and bareValue == null)
+    auto empty, afterEmpty, emptyFlags, emptyName, emptyRaw = xhttp.HttpParameters.next(input, afterFlag)
+    assert(empty == xhttp.XHTTP_NEXT_ITEM and emptyFlags == quoted)
+    assert((emptyName ?? b"") == b"empty" and (emptyRaw ?? b"missing") == b"")
+    auto octet, afterOctet, octetFlags, octetName, octetRaw = xhttp.HttpParameters.next(input, afterEmpty)
+    assert(octet == xhttp.XHTTP_NEXT_ITEM and octetFlags == quoted)
+    assert((octetName ?? b"") == b"octet" and (octetRaw ?? b"") == b"\xff")
+    auto endState, finalOffset, endFlags, endName, endValue = xhttp.HttpParameters.next(input, afterOctet)
+    assert(endState == xhttp.XHTTP_NEXT_END and finalOffset == afterOctet and endFlags == 0)
+    assert(endName == null and endValue == null)
+
+    auto found, foundFlags, foundName, foundValue = xhttp.HttpParameters.find(b"Name=one; name=two", b"NAME")
+    assert(found == xhttp.XHTTP_NEXT_ITEM and foundFlags == xhttp.XHTTP_PARAM_HAS_VALUE)
+    assert((foundName ?? b"") == b"Name" and (foundValue ?? b"") == b"one")
+    bool malformed = false
+    try
+        xhttp.HttpParameters.find(b"name=one; broken=", b"NAME")
+    catch ValueError
+        malformed = true
+    end
+    assert(malformed)
+
+    bytes directives = b",,max-age=600, immutable,,"
+    assert(xhttp.HttpParameters.countDirectives(directives) == 2)
+    auto directive, directiveNext, directiveFlags, directiveName, directiveValue = xhttp.HttpParameters.nextDirective(directives)
+    assert(directive == xhttp.XHTTP_NEXT_ITEM and directiveNext > 0 and directiveFlags == xhttp.XHTTP_PARAM_HAS_VALUE)
+    assert((directiveName ?? b"") == b"max-age" and (directiveValue ?? b"") == b"600")
+    auto lookup, lookupFlags, lookupName, lookupValue = xhttp.HttpParameters.findDirective(directives, b"IMMUTABLE")
+    assert(lookup == xhttp.XHTTP_NEXT_ITEM and lookupFlags == xhttp.XHTTP_PARAM_NONE)
+    assert((lookupName ?? b"") == b"immutable" and lookupValue == null)
+    auto missing, missingFlags, missingName, missingValue = xhttp.HttpParameters.findDirective(directives, b"public")
+    assert(missing == xhttp.XHTTP_NEXT_END and missingFlags == 0 and missingName == null and missingValue == null)
+    auto custom, customOffset, customFlags, customName, customValue = xhttp.HttpParameters.nextSeparated(b";a=1;; b=2", 0, c_char(59), true)
+    assert(custom == xhttp.XHTTP_NEXT_ITEM and customOffset > 1 and customFlags == xhttp.XHTTP_PARAM_HAS_VALUE)
+    assert((customName ?? b"") == b"a" and (customValue ?? b"") == b"1")
+end
+
+func checkQuotedString()
+    bytes value = b"a\"\\\xff"
+    bytes encoded = b"\"a\\\"\\\\\xff\""
+    assert(xhttp.QuotedString.valid(encoded) and not xhttp.QuotedString.valid(b"\"unterminated"))
+    assert(xhttp.QuotedString.build(value) == encoded)
+    auto encodeOK, encodedSize = xhttp.QuotedString.writeInto(value)
+    auto decodeOK, decodedSize = xhttp.QuotedString.readInto(encoded)
+    assert(encodeOK == 1 and encodedSize == 8 and decodeOK == 1 and decodedSize == 4)
+    Buffer output = Buffer(b"!!!!!!!!X")
+    auto wrote, length = xhttp.QuotedString.writeInto(value, output)
+    assert(wrote == 1 and length == encodedSize and output.hex() == "22615c225c5cff2258")
+    auto read, readSize = xhttp.QuotedString.readInto(encoded, output)
+    assert(read == 1 and readSize == decodedSize and output.hex() == "61225cff5c5cff2258")
+
+    Buffer small = Buffer(b"!")
+    bool shortWrite = false
+    try
+        xhttp.QuotedString.writeInto(value, small)
+    catch RangeError
+        shortWrite = true
+    end
+    assert(shortWrite and small.text() == "!")
+    bool shortRead = false
+    try
+        xhttp.QuotedString.readInto(encoded, small)
+    catch RangeError
+        shortRead = true
+    end
+    assert(shortRead and small.text() == "!")
+end
+
+func checkParamValue()
+    c_uint quoted = xhttp.XHTTP_PARAM_HAS_VALUE | xhttp.XHTTP_PARAM_QUOTED
+    assert(xhttp.HttpParamValue.tokenValid(b"TE\\A", quoted))
+    assert(xhttp.HttpParamValue.tokenEqual(b"TE\\A", quoted, "tea"))
+    assert(not xhttp.HttpParamValue.tokenValid(b"two\\ words", quoted))
+    assert(xhttp.HttpParamValue.hostValid(b"[::1]\\:443", quoted))
+    assert(xhttp.HttpParamValue.hostValid(b"example.test:65536", quoted))
+    bool invalidHost = false
+    try
+        xhttp.HttpParamValue.hostValid(b"example.test:port", quoted)
+    catch ValueError
+        invalidHost = true
+    end
+    assert(invalidHost)
+    assert(xhttp.HttpParamValue.uriReferenceValid(b"https:\\/\\/example.test/items?x=1#top", quoted))
+    assert(xhttp.HttpParamValue.uriReferenceValid(b"../items", quoted))
+    bool invalidUri = false
+    try
+        xhttp.HttpParamValue.uriReferenceValid(b"../bad%XX", quoted)
+    catch ValueError
+        invalidUri = true
+    end
+    assert(invalidUri)
+
+    Buffer output = Buffer(b"...!")
+    auto decodeOK, decoded = xhttp.HttpParamValue.writeInto(b"a\\ b", quoted, output)
+    assert(decodeOK == 1 and decoded == 3 and output.text() == "a b!")
+    Buffer tooShort = Buffer(b"!")
+    bool shortWrite = false
+    try
+        xhttp.HttpParamValue.writeInto(b"a\\ b", quoted, tooShort)
+    catch RangeError
+        shortWrite = true
+    end
+    assert(shortWrite and tooShort.text() == "!")
+
+    auto cursor = xhttp.HttpParamValue.cursor(b"a\\ b", quoted)
+    auto first, firstOffset, a = cursor.next()
+    auto second, secondOffset, space = cursor.next()
+    auto third, thirdOffset, b = cursor.next()
+    auto last, lastOffset, sentinel = cursor.next()
+    assert(first == xhttp.XHTTP_NEXT_ITEM and firstOffset == 1 and a == 97)
+    assert(second == xhttp.XHTTP_NEXT_ITEM and secondOffset == 3 and space == 32)
+    assert(third == xhttp.XHTTP_NEXT_ITEM and thirdOffset == 4 and b == 98)
+    assert(last == xhttp.XHTTP_NEXT_END and lastOffset == 4 and sentinel == 0)
+    cursor.reset()
+    auto reset, resetOffset, resetByte = cursor.next()
+    assert(reset == first and resetOffset == firstOffset and resetByte == a)
+    auto alias = cursor
+    cursor.close()
+    bool closed = false
+    try
+        alias.next()
+    catch Error
+        closed = true
+    end
+    assert(closed)
+
+    auto bad = xhttp.HttpParamValue.cursor(b"trail\\", quoted)
+    bool invalid = false
+    try
+        bad.next()
+    catch Error
+        invalid = true
+    end
+    assert(invalid)
+    bad.close()
+
+    bytes parameter = b"q=\"a b\""
+    assert(xhttp.HttpParameters.build(b"q", b"a b", quoted) == parameter)
+    assert(xhttp.HttpParameters.build(b"flag", b"", xhttp.XHTTP_PARAM_NONE) == b"flag")
+    auto measured, needed = xhttp.HttpParameters.writeInto(b"q", b"a b", quoted)
+    Buffer paramOutput = Buffer(b".......!")
+    auto built, produced = xhttp.HttpParameters.writeInto(b"q", b"a b", quoted, paramOutput)
+    assert(measured == 1 and needed == 7 and built == 1 and produced == 7)
+    assert(paramOutput.text() == "q=\"a b\"!")
+end
+
+checkParameterLists()
+checkQuotedString()
+checkParamValue()
+println("xhttp HTTP parameter checks passed")

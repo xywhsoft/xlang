@@ -1,0 +1,289 @@
+{
+  "date": "2026-12-04",
+  "scope": "xhttp URL-reference parameter and resident HTTP parameter APIs tested from an isolated default source archive",
+  "installedInDefaultRuntime": false,
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "verifiedRemoteRef": "refs/heads/master",
+  "nativeImplementation": {
+    "path": "single/extlibs/xhttp.h",
+    "sha256": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a"
+  },
+  "declarationHeaders": [
+    {
+      "path": "include/xrt/http.h",
+      "sha256": "f300be84bc3a92edc9ab1b3e9fef932cade01163eeca07691b13b61ffae84a92"
+    },
+    {
+      "path": "extlibs/xhttp/include/xrt/url.h",
+      "sha256": "8dda64d8dd0d7952e2d2e8fcf91fe5a17c8a62dabb42ab00b770bfe93653f8f7"
+    }
+  ],
+  "nativeTestSources": [
+    {
+      "path": "tests/single/test_single_http_param.c",
+      "sha256": "bdd7ba2286bad80cede0cd811cd9227785eff912d7fb5c6afd5d410baa1a0cc2"
+    },
+    {
+      "path": "extlibs/xhttp/tests/single/test_single_url_param.c",
+      "sha256": "af23a569c8a89845d41c6e3b274268bcd90fd2da1ef827ce45d7d2150bce9107"
+    }
+  ],
+  "projectedHostFunctions": {
+    "xrtHttpParamNext": [
+      "HttpParameters.next"
+    ],
+    "xrtHttpNameValueNext": [
+      "HttpParameters.nextSeparated"
+    ],
+    "xrtHttpParamCount": [
+      "HttpParameters.count"
+    ],
+    "xrtHttpParamFind": [
+      "HttpParameters.find"
+    ],
+    "xrtHttpDirectiveNext": [
+      "HttpParameters.nextDirective"
+    ],
+    "xrtHttpDirectiveCount": [
+      "HttpParameters.countDirectives"
+    ],
+    "xrtHttpDirectiveFind": [
+      "HttpParameters.findDirective"
+    ],
+    "xrtHttpQuotedValid": [
+      "QuotedString.valid"
+    ],
+    "xrtHttpQuotedRead": [
+      "QuotedString.readInto"
+    ],
+    "xrtHttpQuotedWrite": [
+      "QuotedString.writeInto"
+    ],
+    "xrtHttpQuotedBuild": [
+      "QuotedString.build"
+    ],
+    "xrtHttpParamTokenValid": [
+      "HttpParamValue.tokenValid"
+    ],
+    "xrtHttpParamTokenEqual": [
+      "HttpParamValue.tokenEqual"
+    ],
+    "xrtHttpParamValueCursorInit": [
+      "HttpParamValue.cursor",
+      "HttpParamValueCursor.reset"
+    ],
+    "xrtHttpParamValueNext": [
+      "HttpParamValueCursor.next"
+    ],
+    "xrtHttpParamValueWrite": [
+      "HttpParamValue.writeInto"
+    ],
+    "xrtHttpParamWrite": [
+      "HttpParameters.writeInto"
+    ],
+    "xrtHttpParamBuild": [
+      "HttpParameters.build"
+    ],
+    "xrtHttpParamHostValid": [
+      "HttpParamValue.hostValid"
+    ]
+  },
+  "projectedExtensionFunctions": {
+    "xrtUrlParamValid": [
+      "HttpParamValue.uriReferenceValid"
+    ]
+  },
+  "projectedConstants": {
+    "XHTTP_NEXT_ERROR": -1,
+    "XHTTP_NEXT_END": 0,
+    "XHTTP_NEXT_ITEM": 1,
+    "XHTTP_PARAM_NONE": 0,
+    "XHTTP_PARAM_HAS_VALUE": 1,
+    "XHTTP_PARAM_QUOTED": 2
+  },
+  "abiAndLifetime": {
+    "xhttpparam": "Exact native Name, Value and Flags. Parse adapters copy borrowed name and raw value, while the compiler packs Value and Flags on the stack for semantic operations.",
+    "xhttpparamvaluecursor": "Exact native cursor inside a thread-affine checked owner with one native allocation containing its stable descriptor and raw input copy.",
+    "xhttpnext": "Native int-valued ITEM and END with byte offsets. Native diagnostics are propagated through the checked foreign call.",
+    "allocatedOutputs": "Exact-length native allocations are transferred to language bytes and preserve non-UTF-8 octets."
+  },
+  "sourceArchive": {
+    "path": "build/xhttp-parameter-first/staged-default/xhttp-parameter-source.zip",
+    "sha256": "90da36b7fb9809fe0fc67e1783ac9e51b47da42e5e27e14ab1a802023b0c162f"
+  },
+  "sourceManifest": {
+    "path": "lib/bindings/xhttp/xlang.package.json",
+    "sha256": "de844c188ad465f520064116b674858b54da422511311443f5d5ebf549a36ecc"
+  },
+  "runs": {
+    "windows": {
+      "defaultPackageEvidence": {
+        "path": "build/xhttp-parameter-first/staged-default/verified-win/checks.json",
+        "sha256": "415a9739a41df4d39d90e7be12bd0880848c61e8774ad2291e54cdd3ce70ee1d"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "residentDeclaration": {
+        "path": "build/xhttp-parameter-first/staged-default/win_x64/include/xrt_decl.h",
+        "sha256": "dc44776b29b3bc0a36125c496c315e5e32aab051eab33f31760543f3f3c30a5a"
+      },
+      "checkedConstants": 24,
+      "cases": {
+        "url_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "1ab5710a092e9ef371ca92b9a041c17b3d0400f5370ce49a71d10e465b08827e",
+          "aotSha256": "9c4eb12e2b254ccc1982140c9bc7f14a6ca3d38e06ffba0b4fe28127a7862400"
+        },
+        "query_params_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "5a6d6f9d2e50d7a36d535b9f1a690e1de31e6857e6403d5195083351201e6f5c",
+          "aotSha256": "f8bd3685f60db41e4c3210c8f15211fc436d11414b9fb85b7db56fdb91c21955"
+        },
+        "query_and_form_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "6576b7971ac1e28dcd5a546263f869fb9fd3122202e471ad64ef92fb56ff4ce0",
+          "aotSha256": "1a7c145713f25b669e5220efd271008f044b0cf44c18bc394175ae714a8794ee"
+        },
+        "http_parameter_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "c326c925ff495efb922bf93c789713913a9500b91ae145758842a4b7d76bb0ad",
+          "aotSha256": "210f0644059ac9674868310af3db9ff2e350726b409e7593f57a371ab18691e6"
+        },
+        "url_allocation_failures": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "2b53bfcd38b5fb25b55a85f6a24e72cc261efa7c18db2bb251b184a2a29c23dc",
+          "aotSha256": "e7ef905088f82185ffb50d3dc0a02b2f4bd436e40cf52f3b501b4f920f035062"
+        }
+      },
+      "jitExamples": [
+        "request_target.xl",
+        "resolve_reference.xl",
+        "repeated_query_params.xl",
+        "query_and_form_encoding.xl",
+        "http_parameter_reference.xl"
+      ],
+      "nativeTests": {
+        "param": {
+          "path": "build/xhttp-parameter-first/native-param-win.log",
+          "sha256": "9c81d6006e601eaf42d718d01b2774e9ddb37464d554c74b4b08f5ef34eea753"
+        },
+        "url-param": {
+          "path": "build/xhttp-parameter-first/native-url-param-win.log",
+          "sha256": "29d32b77e589aecd025ddcaa1a98aa05d35715136738b4bbb93bd646fdbaf90e"
+        }
+      }
+    },
+    "linux": {
+      "defaultPackageEvidence": {
+        "path": "build/xhttp-parameter-first/staged-default/verified-linux/checks.json",
+        "sha256": "0899bcf46e6bf8139e179e046dcf2ed83596c8a0c72c7633c829c3f3bd072f5d"
+      },
+      "compilerVersion": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "residentDeclaration": {
+        "path": "build/xhttp-parameter-first/staged-default/linux_x64/include/xrt_decl.h",
+        "sha256": "b58ab6d3da19cb62c8d9ee8e46c53b72547f897d73d78c95c5a027075c748378"
+      },
+      "checkedConstants": 24,
+      "cases": {
+        "url_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "9b237c4c9178e471d9556ba4506597ed589e1e6efda1a64274141a7a0caf24f2",
+          "aotSha256": "a1d644788c077259a813e337110b6ab5202cb672e27fb9ed088cc71da703161c"
+        },
+        "query_params_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "7cff42081c4e0f276b1420933d7dc60c26c54ae0333fb6dfb1ac5a91b28cb401",
+          "aotSha256": "c74e45c8f634dc9e1175d9cb4fc1e76cc9999db0c687a1484755bc978cf44afe"
+        },
+        "query_and_form_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "ccdf7d73e8c69a92ec1f003c168d8d266b9baf26526f936def9ee3fd54cabe7b",
+          "aotSha256": "e3118dbb428c31de8c306fb54ef9e6581ca8d8950b2487739634c2a824c8a844"
+        },
+        "http_parameter_contract": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "f8f773811c2e4f57c34bcd10d675b7935c2960065e787bd97bad50c198a36f72",
+          "aotSha256": "c824765629806860a89101afde4a71e6d3303e3cffb8e0efa349b23cbdd73c41"
+        },
+        "url_allocation_failures": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "inputReportSha256": "857684134b6f8b731d2aa2dc0ab763d3fc9d8477576a1fdeaa63e3b010bc9c99",
+          "aotSha256": "508a2d7c51c7697b24925e513315ef13a9565b4993dd6d6020f8f59e665f9397"
+        }
+      },
+      "jitExamples": [
+        "request_target.xl",
+        "resolve_reference.xl",
+        "repeated_query_params.xl",
+        "query_and_form_encoding.xl",
+        "http_parameter_reference.xl"
+      ],
+      "nativeTests": {
+        "param": {
+          "path": "build/xhttp-parameter-first/native-param-linux.log",
+          "sha256": "c34c17289baabbe1eee4bea4d5cd9d1fbfb543e29952a1e164d396e371650a32"
+        },
+        "url-param": {
+          "path": "build/xhttp-parameter-first/native-url-param-linux.log",
+          "sha256": "f44160c311378ea72f3973eaf9cf8a58887442b67e9ba3bd1f4b62789c51a21f"
+        }
+      }
+    }
+  },
+  "pending": [
+    "propagating native diagnostic-bearing failure together with partial size or offset outputs",
+    "remaining xhttp modules and legacy entry-point parity",
+    "native static and dynamic delivery variants",
+    "same-version handwritten C cold and warm bridge-cost comparisons",
+    "official installation"
+  ]
+}
