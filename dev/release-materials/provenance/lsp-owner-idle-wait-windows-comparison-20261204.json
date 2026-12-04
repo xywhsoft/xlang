@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "performance-pending",
+  "releaseVersion": "0.110",
+  "candidateVersion": "0.137",
+  "component": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-owner-idle-wait-20261204.json",
+    "sha256": "83ae57c922a5942f11ce84792a3818ac957b31f1f03d7ec9a3f67cf68d6f3f14"
+  },
+  "candidateReport": {
+    "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/workspace-control/candidate-report.json",
+    "sha256": "d0a4ee10a6ea46860ba9f691c1a70ea453b8d379d9f7c9b2ba8fffb07535663e"
+  },
+  "comparison": {
+    "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/formal-comparison/qualification.json",
+    "sha256": "9c7fce304b44f277bfb4d1e774cb49573589ddbd65d4081c342fa18900317cfa"
+  },
+  "plan": {
+    "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/formal-comparison/benchmark/plan.json",
+    "sha256": "8367262bd5c92119324b88423babb33baeb5a3e0dac1b926371985e1d3354aae"
+  },
+  "results": {
+    "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/formal-comparison/benchmark/result.json",
+    "sha256": "740585e668e3a0e6f4a67cb07c1e4d25381263669c2979d56d2e781dbdb0e6ff"
+  },
+  "candidateQualification": {
+    "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/formal-comparison/candidate-qualification.json",
+    "sha256": "067b0957aef8ef4e3e9d897691569266315b6c5db30fcf5af0d9b80e6e98a753"
+  },
+  "gates": 96,
+  "passed": 95,
+  "failed": [
+    {
+      "name": "32-single-trailing-comment/cold/wireP50",
+      "actual": 187.8203,
+      "limit": 172.88817,
+      "passed": false,
+      "baseline": 164.6554,
+      "ratio": 1.05
+    }
+  ],
+  "processes": 96,
+  "requests": 1440,
+  "minimumAvailableCommitGiB": 10.641193389892578,
+  "hostCpuTime": {
+    "policy": "windows-system-filetime-v1",
+    "samples": 96,
+    "belowClockResolution": 0,
+    "minimumIdlePercent": 0.0,
+    "medianIdlePercent": 0.0,
+    "maximumIdlePercent": 17.11590296495957
+  },
+  "cpuAffinity": {
+    "serverMask": 51,
+    "clientMask": 768,
+    "systemMask": 4095
+  },
+  "pairHeadroomWaitSeconds": 120,
+  "targeted": {
+    "driver": {
+      "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/cold-check-probe/receipt.json",
+      "sha256": "f74c941500f028e47a3cccb650c40c21381d660c7560cf5ce048e9fdbb32de11"
+    },
+    "workCounters": {
+      "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/cold-check-probe/calibration/inspection.json",
+      "sha256": "b9ab96774f8c6ef444f0fbfdcede5e773b04cec317dce262762b48bfab0761ae"
+    },
+    "pairs": 8,
+    "scope": "32-single-trailing-comment",
+    "comparison": {
+      "result": {
+        "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/cold-check-probe/comparison/result.json",
+        "sha256": "37355ac649dcbb17df7cab67e0c453dfe61b9c30df980ae0f73594825e6566db"
+      },
+      "plan": {
+        "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/cold-check-probe/comparison/plan.json",
+        "sha256": "a618ab911c6f93361732986a022ad450380ecf4823e9e3e976417195ad466583"
+      },
+      "queries": 240,
+      "processes": 16,
+      "gates": 8,
+      "failed": [
+        {
+          "name": "32-single-trailing-comment/cold/wireP50",
+          "actual": 76.7809,
+          "limit": 75.79614000000001,
+          "passed": false,
+          "baseline": 72.1868,
+          "ratio": 1.05
+        }
+      ],
+      "coldP50": {
+        "baseline": {
+          "ms": 72.1868,
+          "cpuMs": 62.5,
+          "cycles": 245105455
+        },
+        "candidate": {
+          "ms": 76.7809,
+          "cpuMs": 62.5,
+          "cycles": 253267385
+        }
+      },
+      "minimumAvailableCommitGiB": 13.159358978271484
+    },
+    "calibration": {
+      "result": {
+        "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/cold-check-probe/calibration/result.json",
+        "sha256": "29b1f4ac3e72445e5b03c641a64f423e4efb42374ce496d148c81912beeb9094"
+      },
+      "plan": {
+        "path": "F:/CodexTestData/xlang-lsp-0236-owner-wait-windows-20261204/cold-check-probe/calibration/plan.json",
+        "sha256": "1ab4512d8d596e17b04320c5828d3b7f9025eafd2f56a618baf39a209f1c9e3c"
+      },
+      "queries": 240,
+      "processes": 16,
+      "gates": 7,
+      "failed": [
+        {
+          "name": "32-single-trailing-comment/cold/wireP50",
+          "actual": 78.0328,
+          "limit": 73.17145500000001,
+          "passed": false,
+          "baseline": 78.0328,
+          "candidate": 69.6871,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-trailing-comment/first/wireP50",
+          "actual": 45.3418,
+          "limit": 40.304985,
+          "passed": false,
+          "baseline": 45.3418,
+          "candidate": 38.3857,
+          "ratio": 1.05
+        }
+      ],
+      "coldP50": {
+        "baseline": {
+          "ms": 78.0328,
+          "cpuMs": 62.5,
+          "cycles": 260113210
+        },
+        "candidate": {
+          "ms": 69.6871,
+          "cpuMs": 62.5,
+          "cycles": 236084695
+        }
+      },
+      "minimumAvailableCommitGiB": 12.980884552001953
+    }
+  }
+}
