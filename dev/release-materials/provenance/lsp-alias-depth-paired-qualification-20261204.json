@@ -1,0 +1,803 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "sourceCommit": "230e696df",
+  "status": "performance-pending",
+  "targeted": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-alias-depth-diagnostic-20261204.json",
+    "sha256": "5326cfffc8b837db4ae469f3c0bff753d12f430b4a5160328f01fdade05f566f",
+    "bytes": 3650
+  },
+  "candidate": {
+    "path": "F:/CodexTestData/xlang-lsp-0253-alias-depth-diagnostic-v3-windows-20261204/windows-release-qualification/candidate-report.json",
+    "sha256": "6263b968d45422f74ab7c548657cf66f1afbb9386e946da75b6ed56aec43ac96",
+    "bytes": 2827
+  },
+  "readiness": {
+    "path": "F:/CodexTestData/xlang-lsp-0253-alias-depth-diagnostic-v3-windows-20261204/windows-release-qualification/readiness.json",
+    "sha256": "5fd0270ac62d89112b5d8392561c0d7b82c50561ac7f94b117dd1960a14d946c",
+    "bytes": 8531
+  },
+  "windows": {
+    "protocol": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0253-alias-depth-diagnostic-v3-windows-20261204\\paired-current-release\\protocol\\result.json",
+      "sha256": "195ebd25304aae0237e14ac3cb6d2609178cbbadd10d584666097555fe2a6c2f",
+      "bytes": 91774
+    },
+    "protocolGroups": 52,
+    "gui": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0253-alias-depth-diagnostic-v3-windows-20261204\\paired-current-release\\gui\\result.json",
+      "sha256": "77bc157b1b3efa05fbbf16681674086b60aa80dd97fd5ff37fa6459b91980f68",
+      "bytes": 295825
+    },
+    "guiChecks": 17,
+    "guiObjects": 208,
+    "functional": {
+      "result": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0253-alias-depth-diagnostic-v3-windows-20261204\\windows-functional\\qualification.json",
+        "sha256": "13cd1a2f357057df9140382f7793f11480ea52864b5513b1df00595bb863ef92",
+        "bytes": 3268
+      },
+      "queries": 1440,
+      "processes": 96
+    },
+    "workspace": {
+      "result": {
+        "path": "F:/CodexTestData/xlang-lsp-0253-alias-depth-diagnostic-v3-windows-20261204/workspace-current/large-workspace/result.json",
+        "sha256": "a3be8c64e24c7574577fad7b859d6c505cdb63dfec7d90527bd6f28292eb9ade",
+        "bytes": 879309
+      },
+      "memoryField": "private",
+      "afterCloseBytes": 53776384,
+      "reclaimedBytes": 538247168,
+      "lines": 109256,
+      "roots": 17,
+      "closeCycles": 2
+    },
+    "nativeCli": {
+      "path": "F:/CodexTestData/xlang-lsp-0253-alias-depth-diagnostic-v3-windows-20261204/cli-check-v4/result.json",
+      "sha256": "f3e8ba87e5627eb3f09e686e858e3dd96de52b8a8c1a766e1b6ed21cf22de428",
+      "bytes": 234444
+    },
+    "comparison": {
+      "receipt": {
+        "path": "F:/CodexTestData/xlang-lsp-0253-alias-depth-diagnostic-v3-windows-20261204/windows-release-qualification/comparison/qualification.json",
+        "sha256": "e8be4ba06f6b18044ead019cb6e76c6269938f681d72137be72e89d6c1f6178d",
+        "bytes": 5195
+      },
+      "benchmark": {
+        "path": "F:/CodexTestData/xlang-lsp-0253-alias-depth-diagnostic-v3-windows-20261204/windows-release-qualification/comparison/benchmark/result.json",
+        "sha256": "ce4ff62b2a07da712e80f0b5d5f518e51af22fe33bc91692052eb827a99dc7cc",
+        "bytes": 10317209
+      },
+      "status": "gates-failed",
+      "requests": 1440,
+      "processes": 96,
+      "gates": 96,
+      "passed": 64,
+      "hostCpuTime": {
+        "policy": "windows-system-filetime-v1",
+        "samples": 96,
+        "belowClockResolution": 0,
+        "minimumIdlePercent": 0.0,
+        "medianIdlePercent": 3.794279976183677,
+        "maximumIdlePercent": 33.366533864541836
+      },
+      "minimumAvailableCommitGiB": 6.864238739013672,
+      "failedGates": [
+        {
+          "name": "32-single-literal/first/wireP50",
+          "actual": 22.689,
+          "limit": 18.782715000000003,
+          "passed": false,
+          "baseline": 17.8883,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-literal/hot/wireP50",
+          "actual": 23.2826,
+          "limit": 22.1718,
+          "passed": false,
+          "baseline": 21.116,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-literal/hot/wireP95",
+          "actual": 68.1408,
+          "limit": 50.87806500000001,
+          "passed": false,
+          "baseline": 48.4553
+        },
+        {
+          "name": "32-single-declaration/hot/wireP95",
+          "actual": 88.9565,
+          "limit": 70.37688,
+          "passed": false,
+          "baseline": 67.0256
+        },
+        {
+          "name": "32-single-trailing-comment/cold/wireP50",
+          "actual": 116.0849,
+          "limit": 91.27083,
+          "passed": false,
+          "baseline": 86.9246,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-trailing-comment/first/wireP50",
+          "actual": 14.7115,
+          "limit": 13.016115000000001,
+          "passed": false,
+          "baseline": 12.3963,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-literal/cold/wireP50",
+          "actual": 91.9119,
+          "limit": 86.37237,
+          "passed": false,
+          "baseline": 82.2594,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-literal/first/wireP50",
+          "actual": 18.7602,
+          "limit": 16.45707,
+          "passed": false,
+          "baseline": 15.6734,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-literal/hot/wireP50",
+          "actual": 22.5478,
+          "limit": 18.748694999999998,
+          "passed": false,
+          "baseline": 17.8559,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-declaration/cold/wireP50",
+          "actual": 85.8926,
+          "limit": 80.409525,
+          "passed": false,
+          "baseline": 76.5805,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-declaration/first/wireP50",
+          "actual": 40.5707,
+          "limit": 38.814510000000006,
+          "passed": false,
+          "baseline": 36.9662,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-declaration/hot/wireP95",
+          "actual": 68.8051,
+          "limit": 47.875485000000005,
+          "passed": false,
+          "baseline": 45.5957
+        },
+        {
+          "name": "32-imported-trailing-comment/cold/wireP50",
+          "actual": 259.6203,
+          "limit": 117.39588,
+          "passed": false,
+          "baseline": 111.8056,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-trailing-comment/first/wireP50",
+          "actual": 40.5947,
+          "limit": 34.577445000000004,
+          "passed": false,
+          "baseline": 32.9309,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-trailing-comment/hot/wireP50",
+          "actual": 26.8638,
+          "limit": 22.749825,
+          "passed": false,
+          "baseline": 21.6665,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-trailing-comment/hot/wireP95",
+          "actual": 96.1145,
+          "limit": 51.234855,
+          "passed": false,
+          "baseline": 48.7951
+        },
+        {
+          "name": "32-imported-trailing-comment/exact/wireP50",
+          "actual": 3.0037,
+          "limit": 2.606,
+          "passed": false,
+          "baseline": 2.106,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-literal/first/wireP50",
+          "actual": 358.8193,
+          "limit": 350.567385,
+          "passed": false,
+          "baseline": 333.8737,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-literal/hot/cpuP50",
+          "actual": 312.5,
+          "limit": 311.71875,
+          "passed": false,
+          "baseline": 296.875
+        },
+        {
+          "name": "512-single-declaration/first/wireP50",
+          "actual": 990.173,
+          "limit": 767.8322400000001,
+          "passed": false,
+          "baseline": 731.2688,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-declaration/hot/wireP50",
+          "actual": 469.9154,
+          "limit": 442.76914500000004,
+          "passed": false,
+          "baseline": 421.6849,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-trailing-comment/cold/wireP50",
+          "actual": 1462.053,
+          "limit": 1295.58975,
+          "passed": false,
+          "baseline": 1233.895,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-trailing-comment/first/wireP50",
+          "actual": 222.4469,
+          "limit": 176.96574,
+          "passed": false,
+          "baseline": 168.5388,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-literal/cold/wireP50",
+          "actual": 1495.0527,
+          "limit": 1469.370735,
+          "passed": false,
+          "baseline": 1399.4007,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-literal/hot/wireP50",
+          "actual": 387.7339,
+          "limit": 384.57279,
+          "passed": false,
+          "baseline": 366.2598,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-literal/exact/wireP50",
+          "actual": 3.143,
+          "limit": 2.2071,
+          "passed": false,
+          "baseline": 1.7071,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-declaration/cold/wireP50",
+          "actual": 1555.5127,
+          "limit": 1409.73504,
+          "passed": false,
+          "baseline": 1342.6048,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-declaration/first/wireP50",
+          "actual": 654.7387,
+          "limit": 606.949035,
+          "passed": false,
+          "baseline": 578.0467,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-declaration/hot/wireP50",
+          "actual": 364.9364,
+          "limit": 342.153,
+          "passed": false,
+          "baseline": 325.86,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-declaration/hot/wireP95",
+          "actual": 628.579,
+          "limit": 578.39124,
+          "passed": false,
+          "baseline": 550.8488
+        },
+        {
+          "name": "512-imported-declaration/hot/cpuP50",
+          "actual": 328.125,
+          "limit": 311.71875,
+          "passed": false,
+          "baseline": 296.875
+        },
+        {
+          "name": "512-imported-trailing-comment/hot/wireP95",
+          "actual": 359.404,
+          "limit": 289.353015,
+          "passed": false,
+          "baseline": 275.5743
+        }
+      ],
+      "analysisWorkPairs": 720,
+      "matchingAnalysisWorkPairs": 720,
+      "excludedAnalysisFields": [
+        "adapterThreadId",
+        "captureThreadId",
+        "workerThreadId"
+      ]
+    },
+    "calibration": {
+      "receipt": {
+        "path": "F:/CodexTestData/xlang-lsp-0253-alias-depth-diagnostic-v3-windows-20261204/windows-release-qualification/calibration/qualification.json",
+        "sha256": "fd4b43c6e8c88859f0c966f4ed9c81fa26f41bf25b1e498d90ee1df68b61bf26",
+        "bytes": 5746
+      },
+      "benchmark": {
+        "path": "F:/CodexTestData/xlang-lsp-0253-alias-depth-diagnostic-v3-windows-20261204/windows-release-qualification/calibration/benchmark/result.json",
+        "sha256": "3f59cd93121e12f88ad935df570586619c95561b41081aa19e8c881d39d62b4b",
+        "bytes": 10324334
+      },
+      "status": "calibration-failed",
+      "requests": 1440,
+      "processes": 96,
+      "gates": 84,
+      "passed": 41,
+      "hostCpuTime": {
+        "policy": "windows-system-filetime-v1",
+        "samples": 96,
+        "belowClockResolution": 0,
+        "minimumIdlePercent": 0.2976190476190476,
+        "medianIdlePercent": 17.024707887049658,
+        "maximumIdlePercent": 46.869369369369366
+      },
+      "minimumAvailableCommitGiB": 8.438217163085938,
+      "failedGates": [
+        {
+          "name": "32-single-literal/cold/wireP50",
+          "actual": 90.0531,
+          "limit": 89.75263500000001,
+          "passed": false,
+          "baseline": 90.0531,
+          "candidate": 85.4787,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-literal/first/wireP50",
+          "actual": 17.7031,
+          "limit": 17.004015,
+          "passed": false,
+          "baseline": 17.7031,
+          "candidate": 16.1943,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-literal/hot/wireP50",
+          "actual": 18.2142,
+          "limit": 18.198180000000004,
+          "passed": false,
+          "baseline": 18.2142,
+          "candidate": 17.3316,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-literal/hot/wireP95",
+          "actual": 37.2616,
+          "limit": 31.017525000000003,
+          "passed": false,
+          "baseline": 37.2616,
+          "candidate": 29.5405
+        },
+        {
+          "name": "32-single-declaration/cold/wireP50",
+          "actual": 78.239,
+          "limit": 72.86674500000001,
+          "passed": false,
+          "baseline": 69.3969,
+          "candidate": 78.239,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-declaration/hot/wireP50",
+          "actual": 22.1336,
+          "limit": 20.717760000000002,
+          "passed": false,
+          "baseline": 19.7312,
+          "candidate": 22.1336,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-declaration/hot/wireP95",
+          "actual": 34.1123,
+          "limit": 29.500590000000003,
+          "passed": false,
+          "baseline": 28.0958,
+          "candidate": 34.1123
+        },
+        {
+          "name": "32-single-trailing-comment/cold/wireP50",
+          "actual": 76.544,
+          "limit": 74.03823000000001,
+          "passed": false,
+          "baseline": 70.5126,
+          "candidate": 76.544,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-trailing-comment/first/wireP50",
+          "actual": 13.1709,
+          "limit": 13.013490000000001,
+          "passed": false,
+          "baseline": 13.1709,
+          "candidate": 12.3938,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-trailing-comment/hot/wireP95",
+          "actual": 45.5958,
+          "limit": 13.885200000000001,
+          "passed": false,
+          "baseline": 13.224,
+          "candidate": 45.5958
+        },
+        {
+          "name": "32-imported-literal/cold/wireP50",
+          "actual": 81.159,
+          "limit": 76.73641500000001,
+          "passed": false,
+          "baseline": 73.0823,
+          "candidate": 81.159,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-literal/first/wireP50",
+          "actual": 24.3996,
+          "limit": 19.665135,
+          "passed": false,
+          "baseline": 24.3996,
+          "candidate": 18.7287,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-literal/hot/wireP50",
+          "actual": 21.7935,
+          "limit": 20.50419,
+          "passed": false,
+          "baseline": 21.7935,
+          "candidate": 19.5278,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-literal/hot/wireP95",
+          "actual": 36.9848,
+          "limit": 28.66878,
+          "passed": false,
+          "baseline": 36.9848,
+          "candidate": 27.3036
+        },
+        {
+          "name": "32-imported-declaration/cold/wireP50",
+          "actual": 87.7614,
+          "limit": 81.40859999999999,
+          "passed": false,
+          "baseline": 87.7614,
+          "candidate": 77.532,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-declaration/first/wireP50",
+          "actual": 41.2511,
+          "limit": 39.219915,
+          "passed": false,
+          "baseline": 37.3523,
+          "candidate": 41.2511,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-declaration/hot/wireP50",
+          "actual": 22.1595,
+          "limit": 21.939120000000003,
+          "passed": false,
+          "baseline": 20.8944,
+          "candidate": 22.1595,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-trailing-comment/first/wireP50",
+          "actual": 20.254,
+          "limit": 13.8474,
+          "passed": false,
+          "baseline": 20.254,
+          "candidate": 13.188,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-trailing-comment/hot/wireP50",
+          "actual": 16.2961,
+          "limit": 15.959055000000001,
+          "passed": false,
+          "baseline": 15.1991,
+          "candidate": 16.2961,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-trailing-comment/hot/wireP95",
+          "actual": 50.7917,
+          "limit": 25.71723,
+          "passed": false,
+          "baseline": 50.7917,
+          "candidate": 24.4926
+        },
+        {
+          "name": "512-single-literal/cold/wireP50",
+          "actual": 1263.3725,
+          "limit": 1241.1540750000001,
+          "passed": false,
+          "baseline": 1182.0515,
+          "candidate": 1263.3725,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-literal/first/wireP50",
+          "actual": 324.7876,
+          "limit": 321.15184500000004,
+          "passed": false,
+          "baseline": 305.8589,
+          "candidate": 324.7876,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-literal/hot/wireP50",
+          "actual": 322.5538,
+          "limit": 303.53022,
+          "passed": false,
+          "baseline": 289.0764,
+          "candidate": 322.5538,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-literal/hot/wireP95",
+          "actual": 707.7387,
+          "limit": 447.961605,
+          "passed": false,
+          "baseline": 426.6301,
+          "candidate": 707.7387
+        },
+        {
+          "name": "512-single-literal/hot/cpuP50",
+          "actual": 296.875,
+          "limit": 278.90625,
+          "passed": false,
+          "baseline": 265.625,
+          "candidate": 296.875
+        },
+        {
+          "name": "512-single-declaration/first/wireP50",
+          "actual": 885.8483,
+          "limit": 665.0169750000001,
+          "passed": false,
+          "baseline": 633.3495,
+          "candidate": 885.8483,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-declaration/hot/wireP50",
+          "actual": 403.056,
+          "limit": 384.742365,
+          "passed": false,
+          "baseline": 366.4213,
+          "candidate": 403.056,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-declaration/hot/wireP95",
+          "actual": 584.2486,
+          "limit": 537.34695,
+          "passed": false,
+          "baseline": 511.759,
+          "candidate": 584.2486
+        },
+        {
+          "name": "512-single-declaration/hot/cpuP50",
+          "actual": 359.375,
+          "limit": 344.53125,
+          "passed": false,
+          "baseline": 328.125,
+          "candidate": 359.375
+        },
+        {
+          "name": "512-single-trailing-comment/cold/wireP50",
+          "actual": 1329.8963,
+          "limit": 1251.8205,
+          "passed": false,
+          "baseline": 1192.21,
+          "candidate": 1329.8963,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-trailing-comment/hot/wireP95",
+          "actual": 190.1492,
+          "limit": 177.73875,
+          "passed": false,
+          "baseline": 190.1492,
+          "candidate": 169.275
+        },
+        {
+          "name": "512-imported-literal/cold/wireP50",
+          "actual": 1824.7668,
+          "limit": 1430.73924,
+          "passed": false,
+          "baseline": 1824.7668,
+          "candidate": 1362.6088,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-literal/first/wireP50",
+          "actual": 407.581,
+          "limit": 380.54194500000006,
+          "passed": false,
+          "baseline": 407.581,
+          "candidate": 362.4209,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-literal/hot/wireP50",
+          "actual": 433.1749,
+          "limit": 386.57251500000007,
+          "passed": false,
+          "baseline": 368.1643,
+          "candidate": 433.1749,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-literal/hot/wireP95",
+          "actual": 1413.6544,
+          "limit": 532.437885,
+          "passed": false,
+          "baseline": 507.0837,
+          "candidate": 1413.6544
+        },
+        {
+          "name": "512-imported-literal/hot/cpuP50",
+          "actual": 375.0,
+          "limit": 360.9375,
+          "passed": false,
+          "baseline": 343.75,
+          "candidate": 375.0
+        },
+        {
+          "name": "512-imported-declaration/cold/wireP50",
+          "actual": 1393.9922,
+          "limit": 1321.3865700000001,
+          "passed": false,
+          "baseline": 1393.9922,
+          "candidate": 1258.4634,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-declaration/hot/wireP95",
+          "actual": 583.2684,
+          "limit": 558.9222450000001,
+          "passed": false,
+          "baseline": 583.2684,
+          "candidate": 532.3069
+        },
+        {
+          "name": "512-imported-declaration/hot/cpuP50",
+          "actual": 296.875,
+          "limit": 295.3125,
+          "passed": false,
+          "baseline": 296.875,
+          "candidate": 281.25
+        },
+        {
+          "name": "512-imported-declaration/exact/wireP50",
+          "actual": 2.194,
+          "limit": 2.0118,
+          "passed": false,
+          "baseline": 2.194,
+          "candidate": 1.5118,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-trailing-comment/first/wireP50",
+          "actual": 331.0733,
+          "limit": 281.845305,
+          "passed": false,
+          "baseline": 268.4241,
+          "candidate": 331.0733,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-trailing-comment/hot/wireP95",
+          "actual": 479.4895,
+          "limit": 386.38530000000003,
+          "passed": false,
+          "baseline": 367.986,
+          "candidate": 479.4895
+        },
+        {
+          "name": "512-imported-trailing-comment/exact/wireP50",
+          "actual": 2.5362,
+          "limit": 2.1776,
+          "passed": false,
+          "baseline": 2.5362,
+          "candidate": 1.6776,
+          "ratio": 1.05
+        }
+      ],
+      "analysisWorkPairs": 720,
+      "matchingAnalysisWorkPairs": 720,
+      "excludedAnalysisFields": [
+        "adapterThreadId",
+        "captureThreadId",
+        "workerThreadId"
+      ]
+    }
+  },
+  "linux": {
+    "protocol": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0253-alias-depth-diagnostic-v3/full-protocol/result.json",
+      "sha256": "c6a6d944575d284cebfaa41018ae912e597ca72388d7dcfd1e654bcc08d5eb2c",
+      "bytes": 78401
+    },
+    "protocolGroups": 52,
+    "workspace": {
+      "result": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0253-alias-depth-diagnostic-v3/workspace-current/large-workspace/result.json",
+        "sha256": "ec2673fc6bfa836c8560cc3b3da5f3f466da157c45ecc560d30f736d32d692dd",
+        "bytes": 340475
+      },
+      "memoryField": "privateResident",
+      "afterCloseBytes": 136314880,
+      "reclaimedBytes": 692154368,
+      "lines": 109256,
+      "roots": 17,
+      "closeCycles": 2
+    }
+  },
+  "commonOverLimitGates": [
+    "32-imported-declaration/cold/wireP50",
+    "32-imported-declaration/first/wireP50",
+    "32-imported-literal/cold/wireP50",
+    "32-imported-literal/first/wireP50",
+    "32-imported-literal/hot/wireP50",
+    "32-imported-trailing-comment/first/wireP50",
+    "32-imported-trailing-comment/hot/wireP50",
+    "32-imported-trailing-comment/hot/wireP95",
+    "32-single-declaration/hot/wireP95",
+    "32-single-literal/first/wireP50",
+    "32-single-literal/hot/wireP50",
+    "32-single-literal/hot/wireP95",
+    "32-single-trailing-comment/cold/wireP50",
+    "32-single-trailing-comment/first/wireP50",
+    "512-imported-declaration/cold/wireP50",
+    "512-imported-declaration/hot/cpuP50",
+    "512-imported-declaration/hot/wireP95",
+    "512-imported-literal/cold/wireP50",
+    "512-imported-literal/hot/wireP50",
+    "512-imported-trailing-comment/hot/wireP95",
+    "512-single-declaration/first/wireP50",
+    "512-single-declaration/hot/wireP50",
+    "512-single-literal/first/wireP50",
+    "512-single-literal/hot/cpuP50",
+    "512-single-trailing-comment/cold/wireP50"
+  ],
+  "localInstallPerformed": false,
+  "externalPublishPerformed": false
+}
