@@ -9999,7 +9999,7 @@ static int xl6IrLowerRegisterStorage(
             }
         }
         if (loop != NULL && loop->kind == XL6_IR_NODE_LOOP &&
-            (target != 0 || (loop->loopResourceAbi != XL6_IR_LOOP_RESOURCE_NONE && loop->loopResourceType == type)) &&
+            (target != 0 || xl6IrLoopResourceStorageTypeCompatible(module, loop, type)) &&
             xl6IrTypeGet(&module->types, physicalType)->ownershipAbi == XL6_IR_OWNERSHIP_ABI_MANAGED) {
             XL6_IrLoopOwner* lifetime;
             if (!xl6IrLowerGrow((void**)&module->loopOwners, &module->loopOwnerCapacity,
@@ -19474,8 +19474,10 @@ static int xl6IrLowerPushLoopResource(
 {
     XL6_IrLowerLoopResource* resource;
     const XL6_IrType* type;
-    if ( ctx == NULL || loop == NULL || origin == XL6_IR_NODE_INVALID ||
-         symbol == 0 || ctx->loopCount == 0 || loop->region == 0 ||
+    const XL6_IrStorage* slot = ctx ? xl6IrStorageGet(ctx->module, symbol) : NULL;
+    if ( ctx == NULL || !slot || loop == NULL || origin == XL6_IR_NODE_INVALID ||
+         ctx->loopCount == 0 || loop->region == 0 ||
+         !xl6IrLoopResourceStorageTypeCompatible(ctx->module, loop, slot->type) ||
          (loop->loopResourceAbi !=
               XL6_IR_LOOP_RESOURCE_XVALUE_SHALLOW_SNAPSHOT_RELEASE &&
           loop->loopResourceAbi !=
@@ -19491,9 +19493,7 @@ static int xl6IrLowerPushLoopResource(
            loop->loopResourceAbi !=
                XL6_IR_LOOP_RESOURCE_GENERATOR_CLOSE &&
            loop->loopResourceAbi != XL6_IR_LOOP_RESOURCE_NATIVE_SEQUENCE_READ_END) ||
-         loop->loopResourceType == XL6_IR_TYPE_INVALID ||
-         (type = xl6IrTypeGet(
-              &ctx->module->types, loop->loopResourceType)) == NULL ||
+         (type = xl6IrTypeGet(&ctx->module->types, slot->type)) == NULL ||
           ((loop->loopResourceAbi ==
                XL6_IR_LOOP_RESOURCE_XVALUE_ITERATOR_DESTROY)
               ? (type->kind != XL6_IR_TYPE_VALUE_ITERATOR ||
@@ -19525,7 +19525,7 @@ static int xl6IrLowerPushLoopResource(
     resource->targetLifetimeAbi = XL6_IR_LOOP_TARGET_LIFETIME_NONE;
     resource->target = 0;
     resource->symbol = symbol;
-    resource->type = loop->loopResourceType;
+    resource->type = slot->type;
     resource->origin = origin;
     resource->loopRegion = loop->region;
     resource->loopDepth = ctx->loopCount;
@@ -21976,9 +21976,18 @@ static XL6_IrValueId xl6IrLowerPrimitiveSequenceFor(
         return 0;
     }
     const XL6_IrStorage* borrowed = !stringSequence ? xl6IrLocalReadSpanStorage(ctx->module, iteratorId) : NULL;
+    bool directSpan = ownedIterator && xl6IrLocalReadSpanLoopSource(ctx->module, node) == iteratorId;
+    bool cOwned = borrowed || directSpan || xl6IrTypeIsCOwned(sequenceType);
     XL6_IrTypeId snapshotType = borrowed ? borrowed->type : iterator->storageType;
     XL6_SymbolId borrowedSymbol = borrowed ? borrowed->symbol : 0;
-    if (borrowed || xl6IrTypeIsCOwned(sequenceType)) {
+    if (directSpan) {
+        snapshotType = xl6IrTypeInternCOwnedBytes(ctx->module);
+        if (!snapshotType) {
+            xl6IrLowerDiag(ctx, id, "XLIR cannot allocate the file byte loop owner type");
+            return 0;
+        }
+    }
+    if (cOwned) {
         copyOp=XL6_IR_RUNTIME_C_OWNED_COPY;
         countOp=stringSequence ? XL6_IR_RUNTIME_CSTRING_LENGTH : XL6_IR_RUNTIME_CBYTES_LENGTH;
         atOp=stringSequence ? XL6_IR_RUNTIME_CSTRING_AT : XL6_IR_RUNTIME_CBYTES_AT;
@@ -22038,7 +22047,11 @@ static XL6_IrValueId xl6IrLowerPrimitiveSequenceFor(
     /* The lexical owner outlives this loop and the use proof rules out
      * replacement through any alias. Borrow it without a loop-owned copy. */
     if (!borrowedSymbol) {
-        iteratorValue = xl6IrLowerNode(ctx, iteratorId);
+        if (directSpan) {
+            iteratorValue = XL6_IR_VALUE_INVALID;
+            if (!xl6IrLowerLocalStreamReadSpan(ctx, iteratorId, &iteratorValue))
+                return xl6IrLowerDiag(ctx, id, "XLIR file byte loop lost its exact read");
+        } else iteratorValue = xl6IrLowerNode(ctx, iteratorId);
         snapshot = iteratorValue == XL6_IR_VALUE_INVALID ? XL6_IR_VALUE_INVALID :
             ownedIterator ? iteratorValue : xl6IrLowerEmitRuntimeCall(
                 ctx, id, snapshotType, copyOp, &iteratorValue, 1);

@@ -1,0 +1,44 @@
+string path = "build/test/xrt_product_trim_io_reader_direct_loop.data"
+
+func inspect(string input) as int
+    auto reader = io.openReader(input)
+    int total = 0
+    for index, item in reader.readExact(4)
+        if index == 0
+            continue
+        end
+        total += item
+        if index == 2
+            break
+        end
+    end
+    assert reader.tell() == 4
+
+    for item in reader.read(64)
+        total += item
+    end
+    assert reader.tell() == 6
+    for item in reader.read(1)
+        assert false
+    end
+    assert reader.eof()
+    return total
+end
+
+func rejectShortRead(string input)
+    auto reader = io.openReader(input)
+    for item in reader.readExact(7)
+        assert false
+    end
+end
+
+io.writeFile(path, "a\0bcde")
+assert inspect(path) == 299
+bool caught = false
+try
+    rejectShortRead(path)
+catch Error
+    caught = true
+end
+assert caught and file.delete(path)
+writeln("checked file read loop")

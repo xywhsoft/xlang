@@ -36960,13 +36960,16 @@ static int xl6IrVerifyPrimitiveSequenceLoopOutcomes(
             ? XL6_IR_RUNTIME_STRING_SCALAR_AT : XL6_IR_RUNTIME_BYTES_AT;
         XL6_IrNodeId source = module->children[loop->firstChild + 1];
         const XL6_IrStorage* borrowed = xl6IrLocalReadSpanStorage(module, source);
-        if (borrowed) {
+        XL6_IrNodeId direct = xl6IrLocalReadSpanLoopSource(module, loop);
+        if (borrowed || direct) {
             const XL6_IrInstruction* load = projection->operandCount == 2 &&
                 projection->firstOperand < module->operandCount ?
                     xl6IrValueDefinition(module, module->operands[projection->firstOperand], NULL) : NULL;
-            if (!xl6IrLocalReadSpanLoopUse(module, loop, source) || !load ||
-                load->kind != XL6_IR_INSTR_LOAD || load->targetSymbol != borrowed->symbol ||
-                load->type != borrowed->type) goto invalid;
+            const XL6_IrStorage* slot = load && load->kind == XL6_IR_INSTR_LOAD ?
+                xl6IrStorageGet(module, load->targetSymbol) : NULL;
+            if (!xl6IrLocalReadSpanLoopUse(module, loop, source) || !slot || load->type != slot->type ||
+                (borrowed ? slot != borrowed : slot->declaration != loopId ||
+                 xl6IrLocalReadSpanStorageInitializer(module, slot) != direct)) goto invalid;
             expected = XL6_IR_RUNTIME_CBYTES_AT;
         } else if (xl6IrTypeIsCOwned(xl6IrTypeGet(&module->types, loop->loopResourceType))) {
             expected = expected == XL6_IR_RUNTIME_STRING_SCALAR_AT ?
@@ -37488,7 +37491,7 @@ static int xl6IrVerifyLoopLifetimes(const XL6_IrModule* module, XL6_DiagList* di
             (storage->cellType != XL6_IR_TYPE_INVALID ? storage->cellType : storage->type) != owner->type ||
             type == NULL || type->ownershipAbi != XL6_IR_OWNERSHIP_ABI_MANAGED) goto invalid;
         if (owner->target == 0) {
-            if (loop->loopResourceAbi == XL6_IR_LOOP_RESOURCE_NONE || owner->type != loop->loopResourceType ||
+            if (!xl6IrLoopResourceStorageTypeCompatible(module, loop, owner->type) ||
                 storage->declaration != owner->origin || storage->cellType != XL6_IR_TYPE_INVALID) goto invalid;
         } else {
             const XL6_IrNode* targets = xl6IrNodeGet(module, module->children[loop->firstChild]);
@@ -37517,8 +37520,7 @@ static int xl6IrVerifyLoopLifetimes(const XL6_IrModule* module, XL6_DiagList* di
         const XL6_IrNode* source = xl6IrNodeGet(module, storage->declaration);
         const XL6_IrType* type = xl6IrTypeGet(&module->types,
             storage->cellType != XL6_IR_TYPE_INVALID ? storage->cellType : storage->type);
-        int loopStorage = source != NULL && source->kind == XL6_IR_NODE_LOOP &&
-            source->loopResourceAbi != XL6_IR_LOOP_RESOURCE_NONE && source->loopResourceType == storage->type;
+        int loopStorage = xl6IrLoopResourceStorageTypeCompatible(module, source, storage->type);
         if (storage->kind != XL6_IR_STORAGE_LOCAL || type == NULL || type->ownershipAbi != XL6_IR_OWNERSHIP_ABI_MANAGED) continue;
         if (source != NULL && source->kind == XL6_IR_NODE_NAME) {
             const XL6_IrNode* list = xl6IrNodeGet(module, source->parent);
