@@ -1,0 +1,9 @@
+class RetirementProbe
+    native point handle
+    extern "retirement_probe_create" create()
+    extern "retirement_probe_use" func use()
+    extern "retirement_probe_destroy" destroy()
+end
+
+auto probe = RetirementProbe()
+probe.use()

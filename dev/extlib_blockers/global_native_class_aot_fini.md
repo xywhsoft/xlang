@@ -2,6 +2,44 @@
 
 # 顶层 native-backed class 在独立 EXE 退出时失败
 
+## 2026-12-05：26 包复验与无包析构轨迹
+
+以当前发布编译器和隔离的同一批包源码复验：Windows、Linux 各跑了
+26 包的 32 条原顶层正例、5 条既有最小顶层正例和 9 条对照。两端
+37 条顶层用例均 JIT／构建成功，独立程序正文输出与 JIT 相同，
+随后报 `RuntimeError: operation is not valid in the current state`、退出 1。
+9 条对照（含 CSV 顶层、Blake3 仅导入和局部对象）两端均通过。
+BZip2、ZIP 初跑缺私有原生依赖，补同版包依赖后只重试两条，结果如上。
+
+新增[顶层最小源](native_retirement_trace_global.xl)、
+[局部对照](native_retirement_trace_local.xl)和[共用 C 夹具](native_retirement_trace.c)。
+样例没有扩展包、堆分配、文件、线程或显式销毁。C 桩只跟踪一个静态
+对象，重复销毁会中止进程。以 Windows 为例，在仓库根目录执行：
+
+```powershell
+./release/win_x64/xl.exe run dev/extlib_blockers/native_retirement_trace_global.xl dev/extlib_blockers/native_retirement_trace.c
+./release/win_x64/xl.exe build dev/extlib_blockers/native_retirement_trace_global.xl dev/extlib_blockers/native_retirement_trace.c -o ./build/retirement-global.exe
+./build/retirement-global.exe
+```
+
+| 路径（两端一致） | 退出 | C 轨迹 |
+| --- | ---: | --- |
+| 局部 JIT、局部 AOT、顶层 JIT | 0 | `create → body → destroy` |
+| 顶层 AOT | 1 | `create → body`，随后报告上述状态错误 |
+
+实际 AOT 的 `--save-temps` 生成 C 保留了析构回调（`module.c:204`）、
+全局清槽与 `xrtValueRelease`（第 512 行起）。独立入口在正文成功后经
+`xl6StaticModuleDrainForV1` 退役（第 699 行起）。证据排除了“包内 C
+析构本身先报错”及“未生成任何析构调用”，尚未证明首个错误来自
+所有权计划、模块收尾或槽释放中的哪一步。
+
+主线可从 [静态模块退役](../../src/runtime/xl6_static_module.c:310)
+记录各阶段首因，再核对原生句柄和回调调用资格；保留原错误，不吞异常、
+不挪顶层变量。修后先验无包样例两端都恰好调用一次析构，再用
+[批量复验脚本](../extlibs/qualification/check_native_retirement.py)跑原正例，
+最后跑各包完整门禁。仅退出边界恢复不自动解除各包的其他阻断。
+本次未改主线或发布物。[证据与指纹](../release-materials/provenance/m2-native-retirement-20261205.md)。
+
 ## 2026-12-03 已部署编译器复验
 
 复验原 `blake2/test/global_lifecycle.xl`、`progress/test/top_level.xl`
