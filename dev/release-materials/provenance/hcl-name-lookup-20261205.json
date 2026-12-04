@@ -1,0 +1,159 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-05",
+  "package": "hcl",
+  "status": "R",
+  "scope": "Bound identifier comparison by the parsed candidate length; preserve exact, case-sensitive lookup and full-document syntax validation",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "workProbe": {
+    "candidatesPerLookup": 16384,
+    "candidateBytes": 3,
+    "queryBytes": 65536,
+    "oldFullScans": 16384,
+    "oldFullScanBytes": 1073741824,
+    "newFullScans": 0,
+    "newBoundedCompareBytes": 49152,
+    "excludesTerminatorChecks": true,
+    "existing": {
+      "path": "F:/xlang-validation/hcl-name-lookup-20261205/before.log",
+      "bytes": 182,
+      "sha256": "ae6c517003f7499c72fb7c3c6c3e6ec99ab8372045d5115774a40216cf976165"
+    },
+    "revised": {
+      "path": "F:/xlang-validation/hcl-name-lookup-20261205/after.log",
+      "bytes": 164,
+      "sha256": "9cb487ad22184a886ae3d7259a09488a3e542f3130f5f7906764667d9f933479"
+    }
+  },
+  "windows": {
+    "gate": {
+      "path": "F:/xlang-validation/hcl-name-lookup-20261205/windows-gate.log",
+      "bytes": 1329,
+      "sha256": "053304bad866ddc812f52093956d2bdd216002c72a8bd79e84736cbef9e83ca2"
+    },
+    "dependencies": {
+      "release/win_x64/xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "release/win_x64/xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "release/win_x64/xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "lib/xrt/xrt.h": "4947fa622f8932488dc1c6d15da153af7650f801ac6f1e0780814128fa94005e",
+      "lib/xruntime/xruntime.h": "e202ffb9e81b6a43271aaf149a6c088a24858bcddd295d720957cf84b7eb98e7",
+      "tools/run_extlib_c.ps1": "73524653845cd7a783a3cc1e932f65f6ae0689990be81231319db915be92dab3",
+      "test/cases/extlib_hcl.xl": "c3ff287d9ccaf266ac1cf5c3e89e66ec2d5638db6fd4652361a48abf0873484e",
+      "release/win_x64/examples/extlibs/data_format/hcl.xl": "8db15aa5d1b91f46c1dda70e0ede3340ec8166fa467054372a6764e3348acbee",
+      "release/win_x64/examples/extlibs/data_format/hcl_c.c": "39972d41ef22540f4d3467cb094c1c21806c3f178ad2ca5270c097176b23b947",
+      "release/win_x64/include/xrt_decl.h": "dc44776b29b3bc0a36125c496c315e5e32aab051eab33f31760543f3f3c30a5a",
+      "release/win_x64/include/xruntime_decl.h": "1c6b222f422f1d897ed0b4bc810c3bcbc015c65dd5a00efdafd17e9e453322de",
+      "release/win_x64/include/xl_extlib_abi.h": "db381846887d703ddef3fe42964c4fb3db3420db30453a6365651e1e33e0c445"
+    },
+    "installedExampleSmoke": [
+      {
+        "status": "pass",
+        "exitCode": 0,
+        "stdout": "port: 8080\r\n[\r\n  \"api.example\", // note: \"retired\r\n  \"admin.example\"\r\n]\r\nHCL query comments: OK\r\n",
+        "stderr": "",
+        "elapsedMs": 159
+      },
+      {
+        "status": "pass",
+        "exitCode": 0,
+        "stdout": "port: 8080\n[\n  \"api.example\", // note: \"retired\n  \"admin.example\"\n]\nHCL query comments: OK\n",
+        "stderr": "",
+        "elapsedMs": 167
+      }
+    ]
+  },
+  "linux": {
+    "gate": {
+      "path": "F:/xlang-validation/hcl-name-lookup-20261205/linux-gate.log",
+      "bytes": 2937,
+      "sha256": "17b25a85df36d507378de3af8eb1289df36a0c2ad56fe62c804566254b8adc88"
+    },
+    "status": {
+      "path": "F:/xlang-validation/hcl-name-lookup-20261205/linux-status.txt",
+      "bytes": 40,
+      "sha256": "a5b6963ea9b2ba354d3f051e878b65644c77dcf178f6b696becee70e707a35e6"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/hcl-name-lookup-20261205/linux-inputs.before.sha256",
+      "bytes": 4039,
+      "sha256": "d412bad5193e9b0db0e6646068012f51ecb9b4530973067120e6220595e2a26d"
+    },
+    "phases": 80,
+    "nativeSanitizers": [
+      "ASan",
+      "UBSan"
+    ]
+  },
+  "replay": {
+    "path": "dev/extlibs/hcl/name-lookup-20261205/package.patch",
+    "bytes": 6740,
+    "sha256": "2b7a97c020fbc9dfbd51846b41d1200e26600e6a96531c8e94fb1bc646e41a76"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/hcl-name-lookup-20261205/hcl-source.zip",
+    "bytes": 50470,
+    "sha256": "3f8ea47a8f06f53e1ab6df632510513eac0117e16482607ecb62bad508541ede"
+  },
+  "site": {
+    "path": "F:/xlang-validation/hcl-name-lookup-20261205/site/extlibs/hcl.html",
+    "bytes": 8041,
+    "sha256": "d3cf525c8c5ab5aa5fee3230a49d2d64177c8f381bb4c9afd2f0c38c483626ed"
+  },
+  "ide": {
+    "ide/data/commands.json": {
+      "matchingFunctions": 12,
+      "sha256": "6079cecd10c3f2713622a2af7c030834524f3f502f804806e3f6210a34e4a1ae"
+    },
+    "release/win_x64/data/commands.json": {
+      "matchingFunctions": 12,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    }
+  },
+  "preinstallGlobalFreshness": {
+    "path": "F:/xlang-validation/hcl-name-lookup-20261205/ide-freshness.log",
+    "bytes": 56426,
+    "sha256": "26571fb9d728d98703a8e6c3c8f2c51e73f948367cff7a2523ac4ff8f4f10566"
+  },
+  "changes": [
+    {
+      "path": "README.md",
+      "sha256": "ff63221e449386e0e957eaf5554224fc7e1603509850b3eb30a8f0688b6535be"
+    },
+    {
+      "path": "docs/site.html",
+      "sha256": "d3cf525c8c5ab5aa5fee3230a49d2d64177c8f381bb4c9afd2f0c38c483626ed"
+    },
+    {
+      "path": "examples/query_comments.xl",
+      "sha256": "ec18d01cf24599acfa65a29125ff1334a66417a5af81bf22cf70a8c31d3c2876"
+    },
+    {
+      "path": "examples/query_comments_c.c",
+      "sha256": "ef64a1a5f6ec8255f65fc278ef85cb691c964697f364f3cf6cf2d095d4a9489f"
+    },
+    {
+      "path": "hcl_native.c",
+      "sha256": "0e16518165c4409259abdea36e74ac25a4ac8d3a1d6c8bd518b7416101085ee5"
+    },
+    {
+      "path": "test/check.ps1",
+      "sha256": "39fc5723b11c29e36c98541a938caa859e131c3525777dec3e122c88efe4e8e3"
+    },
+    {
+      "path": "test/check.sh",
+      "sha256": "45ecbbbed6aa9d428ec5d3092818112358c29534d4f4b530a671a9e4e132f81a"
+    },
+    {
+      "path": "test/test_query_work.c",
+      "sha256": "e17082e2cc5b3e2ea610aed786d7c7bef36b652312c5df983eb7b04cfa7081d0"
+    }
+  ],
+  "remainingRisk": "Earlier silent Linux gate exit remains unattributed. Current successful gate does not resolve its cause."
+}

@@ -1,0 +1,148 @@
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,6 @@
++属性和块名区分大小写、只匹配完整标识符。查询按当前候选名长度比较，
++不会为每个候选重新扫描整个查询字符串；即使找到目标也仍校验全文。
++在 `test/test_query_work.c` 的固定 16,384 个三字节候选、65,536 字节查询
++名的未命中测试中，属性和块查询各自从 16,384 次全名扫描降到零；
++每次查询的前缀比较上限为 49,152 字节，另检查匹配前缀后的终止符。
++
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -20,0 +21 @@
++    <p>属性和块名只做区分大小写的完整匹配。每次比较受当前候选名长度限制，不会为每个候选重新扫描整个查询名；命中后仍校验全文。</p>
+diff --git a/examples/query_comments.xl b/examples/query_comments.xl
+--- a/examples/query_comments.xl
++++ b/examples/query_comments.xl
+@@ -14,0 +15,4 @@ func main(...) as int
++    // 属性和块名要求精确匹配，不接受前缀，也不忽略大小写。
++    assert hcl.has(config, "port") and not hcl.has(config, "por") and not hcl.has(config, "ports")
++    assert hcl.countBlocks(config, "resourc") == 0 and hcl.countBlocks(config, "resources") == 0
++    assert hcl.countBlocks(config, "Resource") == 0
+diff --git a/examples/query_comments_c.c b/examples/query_comments_c.c
+--- a/examples/query_comments_c.c
++++ b/examples/query_comments_c.c
+@@ -18 +18,4 @@ int main(void)
+-        xhcl_count_attrs(config) == 2 && xhcl_get_int(config, "port") == 8080;
++        xhcl_count_attrs(config) == 2 && xhcl_get_int(config, "port") == 8080 &&
++        xhcl_has(config, "port") && !xhcl_has(config, "por") && !xhcl_has(config, "ports") &&
++        xhcl_count_blocks(config, "resourc") == 0 &&
++        xhcl_count_blocks(config, "resources") == 0 && xhcl_count_blocks(config, "Resource") == 0;
+diff --git a/hcl_native.c b/hcl_native.c
+--- a/hcl_native.c
++++ b/hcl_native.c
+@@ -106 +106 @@ static xhclspan xhcl_trim(xhclinput Input, xhclspan Span)
+-static bool xhcl_span_cstr_equal(xhclinput Input, xhclspan Span, cstr sText)
++static bool xhcl_match_name(xhclinput Input, xhclspan Name, cstr sQuery)
+@@ -108,5 +108,3 @@ static bool xhcl_span_cstr_equal(xhclinput Input, xhclspan Span, cstr sText)
+-    size_t iSize = sText != NULL ? strlen(sText) : 0u;
+-
+-    Span = xhcl_trim(Input, Span);
+-    return (Span.End - Span.Begin) == iSize &&
+-        (iSize == 0u || memcmp(Input.Data + Span.Begin, sText, iSize) == 0);
++    size_t iLength = Name.End - Name.Begin;
++    /* 标识符不含 NUL；前缀相同时，查询至少有 iLength 字节。 */
++    return strncmp(Input.Data + Name.Begin, sQuery, iLength) == 0 && sQuery[iLength] == 0;
+@@ -574 +572 @@ static void xhcl_find_attribute_visit(xhclinput Input, xhclspan Name,
+-    if (!pContext->Found && xhcl_span_cstr_equal(Input, Name, pContext->Name)) {
++    if (!pContext->Found && xhcl_match_name(Input, Name, pContext->Name)) {
+@@ -594 +592 @@ static void xhcl_find_block_visit(xhclinput Input, const xhclblock* pBlock, void
+-    if (pContext->Found || !xhcl_span_cstr_equal(Input, pBlock->Type, pContext->Type)) return;
++    if (pContext->Found || !xhcl_match_name(Input, pBlock->Type, pContext->Type)) return;
+@@ -612 +610 @@ static void xhcl_count_block_visit(xhclinput Input, const xhclblock* pBlock, voi
+-    if (xhcl_span_cstr_equal(Input, pBlock->Type, pContext->Type)) ++pContext->Count;
++    if (xhcl_match_name(Input, pBlock->Type, pContext->Type)) ++pContext->Count;
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -32,0 +33 @@ try {
++        'release/win_x64/extlibs/hcl/test/test_query_work.c',
+@@ -42,0 +44,3 @@ try {
++    & $xl run release/win_x64/extlibs/hcl/test/test_query_work.c
++    if ($LASTEXITCODE -ne 0) { throw 'hcl query work budget failed' }
++
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -64,0 +65,3 @@ run c-test-run timeout 90s "$work/test_hcl"
++run c-query-work-compile "$cc" "${flags[@]}" -DXRT_IMPLEMENTATION -no-pie \
++    "$pkg/test/test_query_work.c" -lm -ldl -o "$work/hcl_query_work"
++run c-query-work-run timeout 90s "$work/hcl_query_work"
+diff --git a/test/test_query_work.c b/test/test_query_work.c
+new file mode 100644
+--- /dev/null
++++ b/test/test_query_work.c
+@@ -0,0 +1,71 @@
++#define XRT_MODULE_BUFFER
++#define XRT_MODULE_CHARSET
++#define XRT_MODULE_NUMBER_FLOAT
++#define XRT_MODULE_NUMBER_INTEGER
++#include "xrt.h"
++
++#include <stdio.h>
++#include <string.h>
++
++static size_t g_length_calls;
++static uint64 g_length_bytes;
++static uint64 g_compare_budget;
++
++/* 仅计查询器本身；不拦截 XRT 或测试夹具内部的调用。 */
++static inline size_t measured_strlen(const char* text)
++{
++    size_t size = strlen(text);
++    ++g_length_calls;
++    g_length_bytes += size;
++    return size;
++}
++
++static inline int measured_strncmp(const char* left, const char* right, size_t size)
++{
++    g_compare_budget += size;
++    return strncmp(left, right, size);
++}
++
++#define strlen measured_strlen
++#define strncmp measured_strncmp
++#include "../hcl_native.c"
++#undef strncmp
++#undef strlen
++
++static bool measure(char* text, cstr line, size_t count, cstr query, bool blocks)
++{
++    size_t length = strlen(line);
++    for (size_t i = 0u; i < count; ++i) memcpy(text + i * length, line, length);
++    text[count * length] = 0;
++
++    g_length_calls = 0u;
++    g_length_bytes = 0u;
++    g_compare_budget = 0u;
++    bool missing = blocks ? xhcl_count_blocks(text, query) == 0 : !xhcl_has(text, query);
++    printf("HCL %s lookup: %zu full scans, %llu full-scan bytes, %llu bounded compare bytes\n",
++        blocks ? "block" : "attribute", g_length_calls, (unsigned long long)g_length_bytes,
++        (unsigned long long)g_compare_budget);
++    /* 查询名比候选长，但前缀完全相同；每项最多比较三个字节，再查终止符。 */
++    return missing && xrtGetError() == NULL && g_length_calls == 0u &&
++        g_compare_budget <= (uint64)count * 3u;
++}
++
++int main(void)
++{
++    const size_t count = 16384u;
++    const size_t query_size = 65536u;
++    char* text = (char*)xrtMalloc(count * sizeof("abc = 1\n") + 1u);
++    char* query = (char*)xrtMalloc(query_size + 1u);
++    bool attrs = false, blocks = false;
++
++    if (text != NULL && query != NULL) {
++        memset(query, 'x', query_size);
++        memcpy(query, "abc", 3u);
++        query[query_size] = 0;
++        attrs = measure(text, "abc = 1\n", count, query, false);
++        blocks = measure(text, "abc {}\n", count, query, true);
++    }
++    xrtFree(query);
++    xrtFree(text);
++    return attrs && blocks ? 0 : 1;
++}
