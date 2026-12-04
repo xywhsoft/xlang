@@ -119,7 +119,7 @@ try {
     $golden = [IO.File]::ReadAllText((Join-Path $Root 'release/win_x64/examples/extlibs/database/sqlite_basic.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
     foreach ($text in @($xlangOutput,$cOutput,$jitOutput,$aotOutput,$helperOutput)) { if ($text -cne $golden) { throw 'C/xlang example golden mismatch' } }
     $paired = [ordered]@{
-        text_bytes = "TEXT: 3 bytes`nBLOB: 3 bytes`nmiddle byte: 0"
+        text_bytes = "TEXT: 3 bytes`nBLOB: 3 bytes`nmiddle byte: 0`ninvalid UTF-8: 2 bytes preserved"
         column_storage = "text: 你好`ninteger: 9223372036854775807`nutf8 bytes: 6`nzero blob: 4096"
         transactions = [IO.File]::ReadAllText((Join-Path $Root "$pkg/examples/transactions.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
         wal_snapshots = [IO.File]::ReadAllText((Join-Path $Root "$pkg/examples/wal_snapshots.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")

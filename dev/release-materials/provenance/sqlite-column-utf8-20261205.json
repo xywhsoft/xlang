@@ -1,0 +1,105 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-05",
+  "package": "sqlite",
+  "status": "R",
+  "contract": "Ordinary column text rejects malformed UTF-8; counted text and BLOB results remain byte-preserving at the bridge boundary. Native text copies use SQLite length.",
+  "malformedSequences": 6,
+  "languageEntryPoints": 4,
+  "cTextEntryPoints": 2,
+  "mainlineChanged": false,
+  "publicSignaturesChanged": false,
+  "ideCatalogChanged": false,
+  "vendorChanged": false,
+  "publicSiteDeployed": false,
+  "historicalCompilerRisksClosed": false,
+  "baseline": {
+    "windowsCAndBroadAttempt": {
+      "path": "F:\\xlang-validation\\sqlite-utf8-20261205/windows-baseline.json",
+      "bytes": 333,
+      "sha256": "da023f3b42e093514ff9bc066b8b9d3884a42b6523dff46e061a733b087fd9a6"
+    },
+    "windowsMinimal": {
+      "path": "F:\\xlang-validation\\sqlite-utf8-20261205/windows-old-minimal.json",
+      "bytes": 157,
+      "sha256": "2d9f3ad9c6112f6f646406cb7341d492573317ac6701e14deff364db784c0b4d"
+    },
+    "linuxC": {
+      "path": "F:\\xlang-validation\\sqlite-utf8-20261205/linux-old-c.log",
+      "bytes": 73,
+      "sha256": "105c9ed24cff8ca068996442cc65f8e77cac4646d641d4f759060509aa9cd96f"
+    },
+    "linuxXLang": {
+      "path": "F:\\xlang-validation\\sqlite-utf8-20261205/linux-old-xlang.log",
+      "bytes": 154,
+      "sha256": "967588967e506118eab1ba3958e06b41457dcc5c715fed7c0b200ca243eb1dce"
+    }
+  },
+  "windows": {
+    "gate": {
+      "path": "F:\\xlang-validation\\sqlite-utf8-20261205\\win\\build\\test\\sqlite_guard\\results_1de87b1e9bdb4573a3a410046eb8f3a6.json",
+      "bytes": 67051,
+      "sha256": "5cda58fb4f2863c627b34ddf9e50d729a04c221f68664b474f1d90d7c9a2fd87"
+    },
+    "checks": 82,
+    "peFiles": 16,
+    "abiPrototypes": 44,
+    "constants": 45,
+    "installedExamples": {
+      "path": "F:\\xlang-validation\\sqlite-utf8-20261205/installed-windows.json",
+      "bytes": 1329,
+      "sha256": "1c367a3aff4d27cdf9d5b340b5f589be11d34a08e385522664a2d59e556fb9e8"
+    },
+    "installed": true
+  },
+  "linux": {
+    "gate": {
+      "path": "F:\\xlang-validation\\sqlite-utf8-20261205/linux-gate.log",
+      "bytes": 6165,
+      "sha256": "38e8f5d954f4c955ba3bcfcc6131c79d957651657b4355c72f85ab6d08273079"
+    },
+    "report": {
+      "path": "F:\\xlang-validation\\sqlite-utf8-20261205/linux-gate.report.txt",
+      "bytes": 277462,
+      "sha256": "77bed5a1e149dbb6c819c6a429cfa3e52e0975d17f9193f20105607cfb5f7a14"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\sqlite-utf8-20261205/linux-before.sha256",
+      "bytes": 276186,
+      "sha256": "ce2cf2b0eceeace31d0a04224a249bd76cc89e9e8c570239b6e6b2c7bc3adb7b"
+    },
+    "installed": false
+  },
+  "tests": {
+    "test/support/extlib_sqlite_runtime.c": {
+      "path": "test/support/extlib_sqlite_runtime.c",
+      "bytes": 317,
+      "sha256": "e76cde4c9cd553e1c5a414ad714b6d9e49325f355edd40a35efae33f18f8f0de"
+    },
+    "tools/check_extlib_sqlite.ps1": {
+      "path": "tools/check_extlib_sqlite.ps1",
+      "bytes": 12208,
+      "sha256": "0b2cc0d3c4d079463668018762b950cb04f6026a1e85adbe9ff4ebc5ca041fe2"
+    },
+    "tools/check_extlib_sqlite.sh": {
+      "path": "tools/check_extlib_sqlite.sh",
+      "bytes": 8512,
+      "sha256": "32a8fe1d8c792863cbb6e7bcb47463f1d372b570f52654df1181fd47129bf19a"
+    }
+  },
+  "archive": {
+    "path": "F:\\xlang-validation\\sqlite-utf8-20261205/delivery/sqlite.zip",
+    "bytes": 2713226,
+    "sha256": "59ea9d2e73ea278c82df11f40dfbfdb57138a24258e7360a3ed1717908442205"
+  },
+  "patch": {
+    "path": "dev/extlibs/sqlite/column-utf8-20261205/column-utf8.patch",
+    "bytes": 10995,
+    "sha256": "0ea0c6ece9489c6aec0976ea7fed48ba442edda7497b9309fe5725f0f237efe5"
+  },
+  "offlineSite": {
+    "path": "F:\\xlang-validation\\sqlite-utf8-20261205/delivery/site/extlibs/sqlite.html",
+    "bytes": 16112,
+    "sha256": "b9dad5bf4875f094adc5cbd3fa8e4bad15186fb06f87e02990e3b5cce7efb201"
+  }
+}

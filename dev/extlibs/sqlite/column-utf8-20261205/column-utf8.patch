@@ -1,0 +1,211 @@
+diff --git a/sqlite_native.c b/sqlite_native.c
+--- a/sqlite_native.c
++++ b/sqlite_native.c
+@@ -6,0 +7,3 @@
++#ifndef XRT_MODULE_UNICODE
++#define XRT_MODULE_UNICODE
++#endif
+@@ -35,0 +39,6 @@ static void xsqlite_error(sqlite3* db, int rc)
++static const char* xsqlite_temp_text(xstrview text)
++{
++    char* copy = xrtTempStr(xrtTempCurrent(), text);
++    return copy != NULL ? copy : "";
++}
++
+@@ -39,2 +48 @@ static const char* xsqlite_text(const char* text)
+-    char* copy = xrtTempStr(xrtTempCurrent(), (xstrview){text, strlen(text)});
+-    return copy != NULL ? copy : "";
++    return xsqlite_temp_text((xstrview){text, strlen(text)});
+@@ -240 +248 @@ XSQLITE_EXPORT int xsqlite3_column_bytes_native(void* stmt, int column)
+-static const char* xsqlite_column_text_view(void* stmt, int column)
++static xstrview xsqlite_column_text_view(void* stmt, int column)
+@@ -242 +250 @@ static const char* xsqlite_column_text_view(void* stmt, int column)
+-    if (!xsqlite_column(stmt, column, 1)) return "";
++    if (!xsqlite_column(stmt, column, 1)) return (xstrview){0};
+@@ -247 +255 @@ static const char* xsqlite_column_text_view(void* stmt, int column)
+-        return "";
++        return (xstrview){0};
+@@ -249 +257,3 @@ static const char* xsqlite_column_text_view(void* stmt, int column)
+-    if (text != NULL && memchr(text, 0, (size_t)size) != NULL) {
++    if (text == NULL) return (xstrview){"", 0u};
++    xstrview view = {text, (size_t)size};
++    if (memchr(view.Data, 0, view.Size) != NULL) {
+@@ -252 +262,6 @@ static const char* xsqlite_column_text_view(void* stmt, int column)
+-        return "";
++        return (xstrview){0};
++    }
++    if (!xrtUtf8Valid(view, NULL)) {
++        xrtSetErrorInfo(XERR_VALUE, "xlang.extlib.sqlite", SQLITE_MISMATCH,
++            "sqlite text is not valid UTF-8; read column_text_bytes instead");
++        return (xstrview){0};
+@@ -254 +269 @@ static const char* xsqlite_column_text_view(void* stmt, int column)
+-    return text != NULL ? text : "";
++    return view;
+@@ -259 +274 @@ XSQLITE_EXPORT const char* xsqlite3_column_text_native(void* stmt, int column)
+-    const char* text = xsqlite_column_text_view(stmt, column);
++    xstrview text = xsqlite_column_text_view(stmt, column);
+@@ -261 +276 @@ XSQLITE_EXPORT const char* xsqlite3_column_text_native(void* stmt, int column)
+-    return xrtGetError() == NULL ? xsqlite_text(text) : "";
++    return text.Data != NULL ? xsqlite_temp_text(text) : "";
+@@ -267,2 +282,2 @@ XSQLITE_EXPORT char* xsqlite3_column_text_owned_native(void* stmt, int column)
+-    const char* text = xsqlite_column_text_view(stmt, column);
+-    return xrtGetError() == NULL ? xsqlite_owned_text(text) : NULL;
++    xstrview text = xsqlite_column_text_view(stmt, column);
++    return text.Data != NULL ? (char*)xrtMemDup(text.Data, text.Size + 1u) : NULL;
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -16 +16 @@
+-                     "xrtModules": ["XRT_MODULE_IO_BUFFER", "XRT_MODULE_TEMP_MEMORY"]
++                     "xrtModules": ["XRT_MODULE_IO_BUFFER", "XRT_MODULE_TEMP_MEMORY", "XRT_MODULE_UNICODE"]
+diff --git a/include/sqlite_native.h b/include/sqlite_native.h
+--- a/include/sqlite_native.h
++++ b/include/sqlite_native.h
+@@ -26,0 +27 @@ int xsqlite3_bind_blob_text_native(void* stmt_handle, int index, const char* val
++ * 普通列文本拒绝内嵌 NUL 和无效 UTF-8；读取原字节时使用 column_text_bytes。
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,9 @@
++## 普通列文本与原始字节
++
++SQLite 的 TEXT 可能含内嵌 NUL 或无效 UTF-8。`column_text` 和 `column_blob_text`
++拒绝这两类数据并报告 `ValueError`，不会把它们作为普通字符串返回。
++要读取 SQLite 交付的 UTF-8 表示字节而不校验内容，使用 `column_text_bytes`；
++读取 BLOB 则使用 `column_blob`。SQLite 自身可能按数据库编码转换文本。
++C 的借用与拥有型列文本遵循同样的校验规则；成功复制时直接使用 SQLite 报告的长度。
++`examples/text_bytes.xl` 与 `text_bytes_c.c` 演示两种边界和原始字节读取。
++
+@@ -249,2 +258,2 @@ Statement：
+-- 普通 `column_text` 和 `column_blob_text` 遇到内嵌 NUL 抛出 ValueError，不能静默
+-  截断；这类数据改用 `column_text_bytes`/`column_blob`。
++- 普通 `column_text` 和 `column_blob_text` 遇到内嵌 NUL 或无效 UTF-8 抛出 ValueError，
++  不静默截断或替换；改用 `column_text_bytes`/`column_blob` 读取字节。
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -45,0 +46 @@ println(rows[0]["name"])</code></pre>
++    <p>普通列字符串拒绝内嵌 NUL 和无效 UTF-8。使用 <code>column_text_bytes</code> 读取 SQLite 返回的计长文本字节，或用 <code>column_blob</code> 读取 BLOB；这两个接口不校验文本。C/XLang 的 <code>examples/text_bytes</code> 范例展示两种输入和关闭后保留的结果。</p>
+diff --git a/test/test_sqlite.c b/test/test_sqlite.c
+--- a/test/test_sqlite.c
++++ b/test/test_sqlite.c
+@@ -284,0 +285,27 @@ int main(void)
++    /* SQLite 可保存无效 UTF-8 的 TEXT；只允许通过计长字节接口取回。 */
++    struct { unsigned char data[4]; size_t size; } malformed[] = {
++        {{0xc3, 0x28}, 2u}, {{0xe4, 0xb8}, 2u},
++        {{0xed, 0xa0, 0x80}, 3u}, {{0xf4, 0x90, 0x80, 0x80}, 4u},
++        {{0x80}, 1u}, {{0xc0, 0xaf}, 2u}
++    };
++    stmt = xsqlite3_prepare_v2_native(db, "select ?");
++    CHECK(stmt != NULL);
++    for (size_t i = 0; i < sizeof(malformed) / sizeof(malformed[0]); ++i) {
++        CHECK(xsqlite3_bind_text_bytes_native(stmt, 1, malformed[i].data, malformed[i].size) == SQLITE_OK);
++        CHECK(xsqlite3_step_native(stmt) == SQLITE_ROW);
++        CHECK(xsqlite3_column_type_native(stmt, 0) == SQLITE_TEXT);
++        CHECK(strcmp(xsqlite3_column_text_native(stmt, 0), "") == 0);
++        CHECK(xrtErrorKind(xrtGetError()) == XERR_VALUE);
++        CHECK(xsqlite3_column_text_owned_native(stmt, 0) == NULL);
++        CHECK(xrtErrorKind(xrtGetError()) == XERR_VALUE && strstr(xsqlite3_last_error(), "UTF-8") != NULL);
++        bytes = xsqlite3_column_text_bytes_native(stmt, 0);
++        CHECK(bytes != NULL && bytes->Size == malformed[i].size &&
++            memcmp(bytes->Data, malformed[i].data, bytes->Size) == 0 && xrtGetError() == NULL);
++        xrtBufferDestroy(bytes);
++        CHECK(xsqlite3_reset_native(stmt) == SQLITE_OK);
++    }
++    CHECK(xsqlite3_bind_text_native(stmt, 1, "\xe4\xbd\xa0\xf0\x9f\x8e\xb6") == SQLITE_OK);
++    CHECK(xsqlite3_step_native(stmt) == SQLITE_ROW);
++    CHECK(strcmp(xsqlite3_column_text_native(stmt, 0), "\xe4\xbd\xa0\xf0\x9f\x8e\xb6") == 0);
++    CHECK(xsqlite3_finalize_native(stmt) == SQLITE_OK);
++
+diff --git a/test/nul_inputs.xl b/test/nul_inputs.xl
+--- a/test/nul_inputs.xl
++++ b/test/nul_inputs.xl
+@@ -162,0 +163,38 @@ end
++func textOutputs()
++    point rawDb = sqlite.sqlite3_open(":memory:")
++    point rawStmt = sqlite.sqlite3_prepare_v2(rawDb, "select ?")
++    sqlite.Statement stmt = sqlite.Statement(rawStmt)
++    try
++        // 普通字符串出口必须拒绝，计长 TEXT/BLOB 出口必须保留原始字节。
++        for hex in ["c328", "e4b8", "eda080", "f4908080", "80", "c0af"]
++            Buffer payload = Buffer.fromHex(hex)
++            assert stmt.bind_text_bytes(1, payload) == sqlite.SQLITE_OK and stmt.row_ready()
++            for mode in range(4)
++                bool rejected = false
++                try
++                    if mode == 0 then
++                        stmt.column_text(0)
++                    elseif mode == 1 then
++                        stmt.column_blob_text(0)
++                    elseif mode == 2 then
++                        sqlite.sqlite3_column_text(rawStmt, 0)
++                    else
++                        sqlite.sqlite3_column_blob_text(rawStmt, 0)
++                    end
++                catch ValueError error
++                    rejected = string.contains(error.message, "UTF-8")
++                end
++                assert rejected, "malformed UTF-8 returned as an ordinary string"
++            end
++            assert stmt.column_type(0) == sqlite.SQLITE_TEXT
++            assert stmt.column_text_bytes(0) == payload and stmt.column_blob(0) == payload
++            assert stmt.reset() == sqlite.SQLITE_OK
++        end
++        assert stmt.bind(1, "你🎶") == sqlite.SQLITE_OK and stmt.row_ready()
++        assert stmt.column_text(0) == "你🎶"
++    finally
++        stmt.finalize()
++        sqlite.sqlite3_close(rawDb)
++    end
++end
++
+@@ -167,0 +206 @@ func main(...) as int
++    textOutputs()
+diff --git a/examples/text_bytes.xl b/examples/text_bytes.xl
+--- a/examples/text_bytes.xl
++++ b/examples/text_bytes.xl
+@@ -5 +5 @@ func main(...) as int
+-    auto stmt = db.prepare("select ?, ?")
++    auto stmt = db.prepare("select ?, ?, cast(x'c328' as text)")
+@@ -19,0 +20,9 @@ func main(...) as int
++    // SQLite 能保存无效 UTF-8 的 TEXT。普通字符串出口拒绝，计长出口保留原始字节。
++    bool rejected = false
++    try
++        stmt.column_text(2)
++    catch ValueError error
++        rejected = string.contains(error.message, "UTF-8")
++    end
++    assert rejected
++    Buffer invalid = stmt.column_text_bytes(2)
+@@ -25,0 +35 @@ func main(...) as int
++    assert invalid == Buffer.fromHex("c328")
+@@ -28,0 +39 @@ func main(...) as int
++    println(f"invalid UTF-8: {invalid.len()} bytes preserved")
+diff --git a/examples/text_bytes_c.c b/examples/text_bytes_c.c
+--- a/examples/text_bytes_c.c
++++ b/examples/text_bytes_c.c
+@@ -2,0 +3 @@
++#define XRT_MODULE_UNICODE
+@@ -21 +22 @@ int main(void)
+-    xbuffer *text = NULL, *blob = NULL;
++    xbuffer *text = NULL, *blob = NULL, *invalid = NULL;
+@@ -27 +28 @@ int main(void)
+-    stmt = xsqlite3_prepare_v2_native(db, "select ?, ?");
++    stmt = xsqlite3_prepare_v2_native(db, "select ?, ?, cast(x'c328' as text)");
+@@ -37,0 +39,6 @@ int main(void)
++    /* 普通字符串拒绝无效 UTF-8，计长出口仍可读回。 */
++    failed = "invalid UTF-8 column";
++    if (xsqlite3_column_text_native(stmt, 2)[0] != '\0' || xrtGetError() == NULL ||
++        xrtErrorKind(xrtGetError()) != XERR_VALUE) goto cleanup;
++    invalid = xsqlite3_column_text_bytes_native(stmt, 2);
++    if (!invalid) goto cleanup;
+@@ -48,3 +55,4 @@ int main(void)
+-        memcmp(blob->Data, expected, sizeof(expected)) != 0) goto cleanup;
+-    printf("TEXT: %zu bytes\nBLOB: %zu bytes\nmiddle byte: %u\n",
+-        text->Size, blob->Size, (unsigned)text->Data[1]);
++        memcmp(blob->Data, expected, sizeof(expected)) != 0 || invalid->Size != 2u ||
++        invalid->Data[0] != 0xc3 || invalid->Data[1] != 0x28) goto cleanup;
++    printf("TEXT: %zu bytes\nBLOB: %zu bytes\nmiddle byte: %u\ninvalid UTF-8: %zu bytes preserved\n",
++        text->Size, blob->Size, (unsigned)text->Data[1], invalid->Size);
+@@ -57,0 +66 @@ cleanup:
++    xrtBufferDestroy(invalid);

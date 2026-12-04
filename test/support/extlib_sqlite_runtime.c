@@ -5,5 +5,6 @@
 #define XRT_MODULE_THREAD
 #define XRT_MODULE_DIR_TEMP
 #define XRT_MODULE_PATH
+#define XRT_MODULE_UNICODE
 #define XRT_IMPLEMENTATION
 #include "xrt.h"

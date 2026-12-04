@@ -131,7 +131,7 @@ for name in text_bytes column_storage transactions wal_snapshots; do
     run "$name-c-compile" 120 "$cc" "${flags[@]}" "${strict[@]}" -DNDEBUG "$pkg/examples/${name}_c.c" "${objects[@]}" -lm -ldl -o "$work/$name-gcc"
     run "$name-c-run" 90 "$work/$name-gcc"
     case "$name" in
-        text_bytes) printf 'TEXT: 3 bytes\nBLOB: 3 bytes\nmiddle byte: 0\n' ;;
+        text_bytes) printf 'TEXT: 3 bytes\nBLOB: 3 bytes\nmiddle byte: 0\ninvalid UTF-8: 2 bytes preserved\n' ;;
         column_storage) printf 'text: 你好\ninteger: 9223372036854775807\nutf8 bytes: 6\nzero blob: 4096\n' ;;
         transactions) sed 's/\r$//' "$pkg/examples/transactions.expected.txt" ;;
         wal_snapshots) sed 's/\r$//' "$pkg/examples/wal_snapshots.expected.txt" ;;
