@@ -8475,6 +8475,7 @@ typedef struct XL6_IrLocalStreamCall {
     size_t omittedArgumentPlusOne;
     XL6_IrNodeId ownerArgument;
     XL6_IrTypeKind ownerArgumentKind;
+    size_t ownerOperand;
     XL6_IrNodeId spanArgument;
     size_t spanOperand;
     XL6_IrLocalSpanResult spanResult;

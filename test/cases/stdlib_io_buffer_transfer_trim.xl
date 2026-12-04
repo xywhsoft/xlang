@@ -1,0 +1,30 @@
+int order = 0
+func mark(int digit, int value) as int
+    order = order * 10 + digit
+    return value
+end
+
+func text(int digit, string value) as string
+    order = order * 10 + digit
+    return value
+end
+
+Buffer target = Buffer("prefix")
+auto source = io.fromBytes(b"\0\xffABC")
+assert source.readInto(target, 2) == 2
+assert source.readInto(maxBytes = 9, target = target) == 3
+assert source.readInto(target, 0) == 0
+source.close()
+assert target.toBytes() == b"prefix\0\xffABC"
+
+auto writer = io.bufferWriter()
+assert writer.write(target, 8) == 8
+writer.writeAll(size = mark(1, 2), data = Buffer(text(2, "XY\0")))
+assert writer.toBytes() == b"prefix\0\xffXY" and order == 12
+writer.close()
+
+Buffer shared = Buffer("ABC")
+auto reader = io.fromBuffer(shared)
+assert reader.readInto(shared, 2) == 2
+assert shared.toBytes() == b"ABCAB"
+reader.close()
