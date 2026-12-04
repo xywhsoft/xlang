@@ -835,6 +835,7 @@ static const XL6_IrCallTarget* xl6IrLocalScalarForwardedCall(const XL6_IrModule*
             call->forwardLiterals[p] = binding->expression;
             continue;
         }
+        if (forwarded + 1 == call->omittedArgumentPlusOne) ++forwarded;
         const XL6_IrNode* parameter = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, parameters, forwarded));
         if (!parameter) return NULL;
         if (p == 1 && boxed->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_WRITE_BUFFER_FILE) {
@@ -1348,33 +1349,53 @@ const XL6_IrLocalBinaryOutput* xl6IrLocalBinaryOutputGet(size_t index)
         {1u << 5, XL6_IR_C_ABI_I64, 1,
             "xl6EncodingBomBytesV1", NULL, "xl6EncodingBomBytesRaw", "XRT_MODULE_CHARSET"},
         {XL6_IR_LOCAL_TEXT_OUTPUT_MASK, XL6_IR_C_ABI_MANAGED_STRING, 2,
-            "xl6TextBytesV1", NULL, "xl6TextBytesRaw", "XRT_MODULE_MEMORY"}
+            "xl6TextBytesV1", NULL, "xl6TextBytesRaw", "XRT_MODULE_MEMORY"},
+        {1u << 7, XL6_IR_C_ABI_MANAGED_STRING, 7,
+            "xl6DeflateTextV1", NULL, "xl6DeflateTextRaw", "XRT_MODULE_DEFLATE"},
+        {1u << 8, XL6_IR_C_ABI_MANAGED_BYTES, 7,
+            "xl6DeflateBytesV1", "xl6DeflateBytesSpanV1", "xl6DeflateBytesRaw", "XRT_MODULE_DEFLATE"},
+        {1u << 9, XL6_IR_C_ABI_RUNTIME_XVALUE_PTR, 7,
+            "xl6DeflateBufferV1", NULL, "xl6DeflateBufferRaw", "XRT_MODULE_DEFLATE"},
+        {1u << 10, XL6_IR_C_ABI_MANAGED_BYTES, 6,
+            "xl6InflateBytesV1", "xl6InflateBytesSpanV1", "xl6InflateBytesRaw", "XRT_MODULE_INFLATE"},
+        {1u << 11, XL6_IR_C_ABI_RUNTIME_XVALUE_PTR, 6,
+            "xl6InflateBufferV1", NULL, "xl6InflateBufferRaw", "XRT_MODULE_INFLATE"}
     };
     _Static_assert(sizeof(outputs) / sizeof(outputs[0]) == XL6_IR_LOCAL_BINARY_OUTPUT_COUNT,
         "Local binary output table must match its feature mask");
     return index < XL6_IR_LOCAL_BINARY_OUTPUT_COUNT ? &outputs[index] : NULL;
 }
 
+#include "src/ir/xl6_ir_local_compress.c"
+
 static int xl6IrLocalBinaryOutputCall(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
 {
-    const XL6_IrCallTarget* target = call->target->kind == XL6_IR_CALL_TARGET_INTERNAL
-        ? xl6IrLocalScalarForwarder(module, call, "xl6EncodingEncodeV1") : call->target;
+    const XL6_IrCallTarget* target = call->target;
+    if (target->kind == XL6_IR_CALL_TARGET_INTERNAL) {
+        const XL6_IrNode* decl = xl6IrNodeGet(module, target->declaration);
+        target = decl && decl->flags & XL6_AST_FLAG_STDLIB_LOCAL_OWNER
+            ? xl6IrLocalCompressionForwarder(module, call, decl)
+            : xl6IrLocalScalarForwarder(module, call, "xl6EncodingEncodeV1");
+    }
     if (!target || !target->cName) return 0;
     for (size_t n = 0; n < XL6_IR_LOCAL_BINARY_OUTPUT_COUNT; ++n) {
         const XL6_IrLocalBinaryOutput* output = xl6IrLocalBinaryOutputGet(n);
         bool span = output->span && !strcmp(target->cName, output->span);
         if (!span && strcmp(target->cName, output->boxed)) continue;
         XL6_IrCAbi input = span ? XL6_IR_C_ABI_C_BYTES : output->inputAbi;
-        if (target->parameterCount != output->parameterCount ||
-            !xl6IrLocalSpanBridgeAbi(module, target, input, span ?
-                XL6_IR_CALL_PARAMETER_PHYSICAL_C_SPAN_BORROW : XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT)) return 0;
+        if (target->parameterCount != output->parameterCount) return 0;
+        if (input == XL6_IR_C_ABI_RUNTIME_XVALUE_PTR) {
+            if (!xl6IrLocalCompressionBufferArgument(module, call, target)) return 0;
+        } else if (!xl6IrLocalSpanBridgeAbi(module, target, input, span ?
+            XL6_IR_CALL_PARAMETER_PHYSICAL_C_SPAN_BORROW : XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT)) return 0;
         if (output->bit == XL6_IR_LOCAL_TEXT_OUTPUT_MASK) {
             const XL6_IrType* size = xl6IrTypeGet(&module->types, target->parameterTypes[1]);
             if (!size || size->integerTarget != XL6_IR_INTEGER_TARGET_SIGNED_64 ||
                 size->cAbi != XL6_IR_C_ABI_I64 || target->parameterAbis[1] != XL6_IR_PARAMETER_ABI_VALUE)
                 return 0;
         }
-        if ((output->bit & XL6_IR_LOCAL_CODEC_OUTPUT_MASK) &&
+        if ((output->bit & (XL6_IR_LOCAL_CODEC_OUTPUT_MASK | XL6_IR_LOCAL_COMPRESS_OUTPUT_MASK)) &&
+            input != XL6_IR_C_ABI_RUNTIME_XVALUE_PTR &&
             (target->effectAbi != XL6_IR_CALL_EFFECT_PURE ||
              target->executionBoundaryAbi != XL6_IR_CALL_EXECUTION_FOREIGN_NONBLOCKING)) return 0;
         call->binaryOutput = output;
@@ -2510,6 +2531,15 @@ static bool xl6IrLocalOwnerArgumentUse(const XL6_IrModule* module, XL6_IrNodeId 
     for (size_t p = 0; p < call.native->parameterCount && p < XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT; ++p)
         if (call.ownerArguments[p].origin == argument && call.ownerArguments[p].kind == kind) found = true;
     if (!found) return false;
+    if (call.binaryOutput) {
+        const XL6_IrNode* producer = xl6IrNodeGet(module, origin);
+        const XL6_IrNode* consumer = producer ? xl6IrNodeGet(module, producer->parent) : NULL;
+        return consumer && xl6IrLocalReadSpanSyncContext(module, origin) &&
+            (xl6IrLocalReadSpanScalarUse(module, origin) || xl6IrLocalReadSpanArgumentUse(module, origin, proof) ||
+             xl6IrLocalReadSpanCompareUse(module, origin) || xl6IrLocalReadSpanConcatUse(module, origin, NULL, proof) ||
+             xl6IrLocalReadSpanLoopProducer(module, consumer, origin, &call) ||
+             xl6IrLocalReadSpanInitializerFor(module, producer->parent, proof) == origin);
+    }
     if (xl6IrLocalReceiverlessOwnerCall(&call))
         return xl6IrLocalReadSpanSyncContext(module, origin) && xl6IrLocalCallArgumentsAvailable(module, &call, proof);
     if (call.site->receiver)
@@ -2759,6 +2789,8 @@ int xl6IrLocalReadSpanReceiver(const XL6_IrModule* module, const XL6_IrLocalStre
         if (!call->digest && !call->binaryOutput)
             return call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ ||
                 call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_IO_READ_FILE;
+        if (call->binaryOutput && call->ownerArguments[0].origin &&
+            !xl6IrLocalOwnerArgumentAvailable(module, call)) return 0;
         if (!call->spanArgument || xl6IrLocalReadSpanStorage(module, call->spanArgument) ||
             xl6IrLocalStaticBytesData(module, call->spanArgument, NULL, NULL) ||
             xl6IrLocalBytesConcat(module, call->spanArgument)) return 1;

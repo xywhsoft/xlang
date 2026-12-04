@@ -196,7 +196,8 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                 "      if (projection_ok_%u) v%u = (XL6_COwnedV1){data, length, NULL};\n"
                 "      else { xlir_binary_output_failed(data, length, %s); v%u = (XL6_COwnedV1){0}; }\n"
                 "    }\n", result, result, result,
-                call.binaryOutput->bit & XL6_IR_LOCAL_CODEC_OUTPUT_MASK ? "true" : "false", result);
+                call.binaryOutput->bit & (XL6_IR_LOCAL_CODEC_OUTPUT_MASK | XL6_IR_LOCAL_COMPRESS_OUTPUT_MASK)
+                    ? "true" : "false", result);
             return 1;
         }
         if (call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER) {

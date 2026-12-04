@@ -41,7 +41,9 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
         size_t parameter = offset + binding->parameter - (omit && binding->parameter + 1 > omit);
         XL6_IrTypeId type = types[i];
         const XL6_IrNode* expression = xl6IrNodeGet(ctx->module, binding->expression);
-        if (!parameter && call->binaryOutput && call->binaryOutput->bit == XL6_IR_LOCAL_TEXT_OUTPUT_MASK &&
+        if (!parameter && op == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN && call->binaryOutput &&
+            (call->binaryOutput->bit & (XL6_IR_LOCAL_TEXT_OUTPUT_MASK | XL6_IR_LOCAL_COMPRESS_OUTPUT_MASK)) &&
+            call->binaryOutput->inputAbi == XL6_IR_C_ABI_MANAGED_STRING &&
             expression && expression->sourceKind == XL6_AST_STRING && expression->literalDecoded &&
             expression->storageType == type) {
             operands[parameter] = xl6IrLowerTextViewArgument(ctx, origin, binding, type);
@@ -74,7 +76,8 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
             continue;
         }
         XL6_SymbolId temporary = 0;
-        XL6_IrValueId argument = call->ownerKind == XL6_IR_TYPE_LOCAL_PATTERN || omitPatternArgument
+        XL6_IrValueId argument = call->ownerKind == XL6_IR_TYPE_LOCAL_PATTERN || omitPatternArgument ||
+            (omit && call->binaryOutput)
             ? xl6IrLowerCallArgumentAsType(ctx, origin, binding, type)
             : xl6IrLowerFixedCallArgumentAsType(ctx, origin, binding, type, operands, offset);
         if (!argument) return 0;

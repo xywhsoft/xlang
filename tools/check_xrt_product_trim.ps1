@@ -882,6 +882,24 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "compress_deflate_only"
+        Source = "test\cases\stdlib_compress_deflate_only.xl"
+        Required = @("XRT_MODULE_DEFLATE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRT_MODULE_INFLATE")
+        RequiredGeneratedC = @("xl6_compress_raw.h", "xl6DeflateTextRaw(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6DeflateTextV1(")
+        ExpectedOutput = "deflate only passed`n"
+    },
+    @{
+        Name = "compress_private"
+        Source = "test\cases\stdlib_compress_private_trim.xl"
+        Required = @("XRT_MODULE_DEFLATE", "XRT_MODULE_INFLATE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6DeflateTextRaw(", "xl6DeflateBytesRaw(", "xl6InflateBytesRaw(", "xl6DeflateBufferRaw(", "xl6InflateBufferRaw(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6DeflateTextV1(", "xl6InflateBytesV1(", "xl6BufferHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "path_iterator_private"
         Source = "test\cases\stdlib_path_iterator_private_trim.xl"
         Required = @("XRT_MODULE_PATH")

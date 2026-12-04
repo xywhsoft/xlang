@@ -1,0 +1,35 @@
+// A compressed snapshot can feed another raw consumer or be inspected directly.
+bytes encoded = compress.encode(b"abc\0\xff")
+assert encoded.length > 5
+assert compress.decode(encoded, null) == b"abc\0\xff"
+assert compress.decode(compress.encode(b"")) == b""
+assert compress.decode(compress.encode("abcd", size=2)) == b"ab"
+
+func bufferRoundTrip() as int
+    auto input = Buffer(b"xyz\0")
+    bytes result = compress.encodeBuffer(input)
+    auto packed = Buffer(result)
+    return compress.decodeBuffer(packed).length
+end
+assert bufferRoundTrip() == 4
+
+// Omitted options and scalar defaults must preserve named argument evaluation order.
+int order = 0
+func limit() as int
+    order = order * 10 + 1
+    return 3
+end
+func input() as string
+    order = order * 10 + 2
+    return "abcd"
+end
+assert compress.decode(compress.encode(size=limit(), options=null, data=input())) == b"abc"
+assert order == 12
+
+bool invalid = false
+try
+    assert compress.encode("x", size=-2).length > 0
+catch RangeError
+    invalid = true
+end
+assert invalid

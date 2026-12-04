@@ -75,11 +75,13 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
         xl6OutputPuts("#include <__xl_runtime/xl6_encoding_raw.h>\n", out);
     if (needs->localBinaryOutputOperations & XL6_IR_LOCAL_TEXT_OUTPUT_MASK)
         xl6OutputPuts("#include <__xl_runtime/xl6_text_bytes_raw.h>\n", out);
+    if (needs->localBinaryOutputOperations & XL6_IR_LOCAL_COMPRESS_OUTPUT_MASK)
+        xl6OutputPuts("#include <__xl_runtime/xl6_compress_raw.h>\n", out);
     if (needs->localBinaryOutputOperations)
         xl6OutputPuts(
-            "static void xlir_binary_output_failed(bytes data, size_t length, bool codec)\n"
+            "static void xlir_binary_output_failed(bytes data, size_t length, bool requireAllocation)\n"
             "{\n"
-            "    if (!data) { if (codec && !xrtGetError()) xrtSetErrorKind(XERR_MEMORY); return; }\n"
+            "    if (!data) { if (requireAllocation && !xrtGetError()) xrtSetErrorKind(XERR_MEMORY); return; }\n"
             "    if (length > INT64_MAX) { xrtFree(data); xrtSetErrorKind(XERR_RANGE); return; }\n"
             "    xerror* error = xrtTakeError();\n"
             "    xrtFree(data); xrtClearError(); xrtSetErrorTake(error);\n"

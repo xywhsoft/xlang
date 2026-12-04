@@ -1750,6 +1750,10 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
                 xl6StdlibTextEquals(name, "__xl_std_pattern_compile") ||
                 xl6StdlibTextEquals(name, "__xl_std_path_parse") ||
                 xl6StdlibTextEquals(name, "__xl_std_path_components") ||
+                xl6StdlibTextEquals(name, "__xl_std_compress_encode") ||
+                xl6StdlibTextEquals(name, "__xl_std_compress_encodeBuffer") ||
+                xl6StdlibTextEquals(name, "__xl_std_compress_decode") ||
+                xl6StdlibTextEquals(name, "__xl_std_compress_decodeBuffer") ||
                 xl6StdlibTextEquals(name, "__xl_std_unicode_validator"))
                 declaration->flags |= XL6_AST_FLAG_STDLIB_LOCAL_OWNER;
         }
