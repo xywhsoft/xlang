@@ -1,0 +1,742 @@
+{
+  "purpose": "Use direct C pointer transfers for proven private xvalue stack slots in synchronous functions.",
+  "implementationRevision": "34782a85763a64edc0473a0c07cff3673a5569df",
+  "worktreeBaseline": "ac3b6e424b22d97a0e2ae1a0cdb8f936dd4d5ba4",
+  "qualificationCompilerBase": "8bc6b8148e2dbe223b05c5d03ab7f35f78fb598e",
+  "xrtSource": "427efd08b29dbc6a4c9ca8c7f3815903131456cc",
+  "previousRuntimeQualification": "dev/release-materials/provenance/xlang-value-string-diagnostics-20261205.json",
+  "change": {
+    "admission": "Verified managed xvalue ABI in the same function, ordinary local or by-value parameter or temporary, no cell, no materialized address for this representation, ordinary synchronous non-closure user function, and optimization enabled.",
+    "release": "Copy the pointer to a local, clear its slot, and invoke the same xvalue release at the original cleanup point.",
+    "move": "Move and take clear the slot with one pointer store. Take first reads its previous pointer. The physical reference count is continuous through the transfer.",
+    "removed": "Generic ordered-write validation, descriptor construction, indirect call and the extra ownership mutation scope. The xvalue release still enters its existing mutation scope.",
+    "retained": "Original allocation, payload copying, retain/release operations and error scopes. Traced globals, indirect slots, cells and continuation frames use the established resident path."
+  },
+  "scope": "Windows x64 paired source driver with the same resident objects and XRT. The candidate overlays the five changed Cgen units on the archived qualification emitter, preserving its previously qualified view paths. The complete current worktree Cgen amalgamation also compiles with GCC. No full release or test-suite rebuild.",
+  "reproduction": [
+    {
+      "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/qualification.py",
+      "sha256": "a8723b6d7de6d61424c03efd4125893084b5cdff452331d10b340cb9e07a2b60"
+    },
+    {
+      "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit.py",
+      "sha256": "a8d59e563629cca2bbcad0a2e79a9f033d8fe0da400eef191fbf0b6c7a23f962"
+    },
+    {
+      "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/check-emission.ps1",
+      "sha256": "847591dec0ef660e8efebf5a8993228764ac2672977f65f48e38a8df629521a8"
+    },
+    {
+      "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/link.rsp",
+      "sha256": "434bf5f6edb85e8f856c316d634aeb3284fa04e5e7cd04e479b07bcfc4686dc0"
+    },
+    {
+      "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/report.py",
+      "sha256": "4433dccf6a2bf8f1362ba0a8f473b0d416825a1a728f2b88928608a05697a564"
+    }
+  ],
+  "compilerInputs": [
+    {
+      "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/concat-diagnostics.exe",
+      "sha256": "bb5b0ba4c17643794c13b2620ab4236b523310952292b2aae763e728bbd70954"
+    },
+    {
+      "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/private-slot-compiler.exe",
+      "sha256": "9006af67afbf756aa97feec874970f76009076099eb9b99ce48efa00035200ba"
+    },
+    {
+      "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/exact-worktree-cgen.o",
+      "sha256": "4f8c00eff0cb449b9d7d5459bbb7ed7c560746ed1292545208edac0ed692ea10"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-diagnostics-20261205/after-runtime-tcc.o",
+      "sha256": "ddcbe1d06c2cb97d0ceba6226a07a06507daf555a0edba9f79300c97e629498e"
+    },
+    {
+      "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xl.dll",
+      "sha256": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f"
+    },
+    {
+      "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xlc.dll",
+      "sha256": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+    }
+  ],
+  "compilerValidationLogs": [
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/private-slot-cgen-gcc.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/private-slot-exact-worktree-cgen-gcc.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "validation": {
+    "functions": "Benchmark join removes 13 ordered-write sites. Four xvalue retain sites, 11 xvalue release sites and one addition site remain in the generated body including exceptional exits. The whole fixture removes 154 ordered-write sites. Identical global transfer fixture and 47 async and 23 generator machine helper bodies.",
+    "runtime": "GCC strict C cleanup host runs three init/fini cycles and destructor reentry on both lanes. Nullable coalesce and null-aware assignment hosts pass under the candidate. The var regression executes through JIT and AOT. The touched emission checks pass for all 11 array resource paths, cursor items, nullable ownership and private/global cleanup using the candidate IR. Repeated cleanup emission is byte identical.",
+    "cgenArtifacts": [
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-benchmark-baseline.c",
+        "sha256": "f015c373531f17ce53164b629a41ea89e0784a6684c8ae180ac1619e760374fb"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-benchmark-candidate.c",
+        "sha256": "ec2c4b8e8309fb9841a58bb768c8242629c8ce5d9e750a42107c725eafa25097"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-detach-baseline.c",
+        "sha256": "fc3e8c6d6d6452e002738b18e51818eb01f3616bf2c13febcb8eafc7a5b79cde"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-detach-candidate.c",
+        "sha256": "3002c066131630d8b822ef5a510d0810a7bd51a8f1d7abf1aeca708ee75d542e"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-globals-baseline.c",
+        "sha256": "977465caae47ebd92887299a08295759839fad6f328b518127dbcc448ea76f70"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-globals-candidate.c",
+        "sha256": "977465caae47ebd92887299a08295759839fad6f328b518127dbcc448ea76f70"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-async-baseline.c",
+        "sha256": "3d473b0169006642d48415b52e3ff81f56e6d6ab30d26a2b916ef249565fb243"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-async-candidate.c",
+        "sha256": "139649b1f4527ec0bf6c6c40009b38c61e033e1b94a32e3c14b34725bd26f4f3"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-generator-baseline.c",
+        "sha256": "3cdf2c6987157a9acf8a784c4da26be591683bf328d17dadd292e0cdde3c1670"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-generator-candidate.c",
+        "sha256": "8977965bc476ef2f7663a047dfefb75590b354591936cb006a30a988df2062c2"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-array_i64_for_abi-baseline.c",
+        "sha256": "59159ef376c4d332db42686e6f8bfa69f36515457933e66519184c0b9ebcf573"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-array_i64_for_abi-candidate.c",
+        "sha256": "d83ac684d7bd60e5992cc1fdae947503feee2c75d506afe227ffff7d8524e15d"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-xvalue_array_iterator_projection-baseline.c",
+        "sha256": "f4e90a3b28b12ec0a0b6bda08feac8b05f0746eafccb3fddcf312fe57a345749"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-xvalue_array_iterator_projection-candidate.c",
+        "sha256": "4bc088d86a103e49ae626ffee86b0113b235dd06e823ad4f3ffc5fa23498a8f2"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-nullable_sentinel_coalesce-baseline.c",
+        "sha256": "8433fef1942c528bde72bcbfc02566eb2d807b71e47f005de46caee6d912d94d"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-nullable_sentinel_coalesce-candidate.c",
+        "sha256": "9cd8730bfbed487e69f37dfd815461b89e2b93f0e4dd5dc7a812c1953ca2d767"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-nullable_sentinel_assign_if_null-baseline.c",
+        "sha256": "85bec6d9ce36b0ad8c8d5d1b046f3c470135324bf77063a5f22357eeb37dd91d"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emit-nullable_sentinel_assign_if_null-candidate.c",
+        "sha256": "4ba502fc2099c264fa3385fc44dbd50346c4c579f1b4ac739fa562f2c89a46b1"
+      }
+    ],
+    "runtimeLogs": [
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/compile-cleanup-host-baseline.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/compile-cleanup-host-candidate.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/run-cleanup-host-baseline.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/run-cleanup-host-candidate.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/compile-nullable_sentinel_assign_if_null.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/run-nullable_sentinel_assign_if_null.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/compile-nullable_sentinel_coalesce.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/run-nullable_sentinel_coalesce.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/vars-jit.log",
+        "sha256": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/vars-aot-build.log",
+        "sha256": "462eab848cd9ab2c98a3ed9ecbb189ba57754f85af6147eae0ddd23c95f474eb"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/vars-aot.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/repeat-detach.log",
+        "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/emission-gates.log",
+        "sha256": "578408430ae683409770ee21a94e6388ac74a7a587668a6f98006bb182d08ed6"
+      }
+    ]
+  },
+  "concat": {
+    "workload": [
+      {
+        "path": "F:/xlang-validation/value-string-concat-20261205/workload.xl",
+        "sha256": "106248abf4678ca47373110d182397a13398f09cae6db765c1d14c1bb0a898a6"
+      },
+      {
+        "path": "F:/xlang-validation/value-string-concat-20261205/workload.c",
+        "sha256": "14b9b3c4ffbff7ae7b5deeec614ab017190dc731fe4f1a472c27a599d6ef9d28"
+      },
+      {
+        "path": "F:/xlang-validation/value-string-concat-20261205/library.xl",
+        "sha256": "c87e86158ee5bc8c4faa6c9211c974dadf2ae84aacd8ab2a9eeadb068628a1c6"
+      },
+      {
+        "path": "F:/xlang-validation/value-string-concat-20261205/library.c",
+        "sha256": "14b9b3c4ffbff7ae7b5deeec614ab017190dc731fe4f1a472c27a599d6ef9d28"
+      }
+    ],
+    "directC": "Read and validate the same two input payloads before timing, produce and release a counted result on each iteration. Dynamic tag dispatch, retaining the operands, and checked cleanup remain included in the xlang measurement.",
+    "samples": "QPC nanoseconds per concatenation plus its release. Median of per-process medians. Payload length is per input and includes embedded NUL where applicable. One pinned CPU. ABBA/BAAB for JIT and AOT. Two reversed DLL pair orders with checked retirement and physical unloading.",
+    "processOrder": [
+      "baseline",
+      "candidate",
+      "candidate",
+      "baseline",
+      "candidate",
+      "baseline",
+      "baseline",
+      "candidate"
+    ],
+    "dllHarness": {
+      "path": "F:/xlang-validation/value-string-concat-checked-unload-20261205/paired_main.exe",
+      "sha256": "e38eb50f897242bf99fba2b1dbe468489a7a834e8af41d930fdc1d3c3560903f"
+    },
+    "medianByInputBytes": {
+      "aot": {
+        "0": {
+          "baseline_c_ns": 557.7750000000001,
+          "baseline_xlang_ns": 2701.45,
+          "candidate_c_ns": 573.475,
+          "candidate_xlang_ns": 1902.0,
+          "relative_xlang_reduction_percent": 29.593,
+          "candidate_xlang_over_c": 3.317
+        },
+        "8": {
+          "baseline_c_ns": 574.675,
+          "baseline_xlang_ns": 2732.05,
+          "candidate_c_ns": 580.0250000000001,
+          "candidate_xlang_ns": 1918.875,
+          "relative_xlang_reduction_percent": 29.764,
+          "candidate_xlang_over_c": 3.308
+        },
+        "256": {
+          "baseline_c_ns": 1173.3000000000002,
+          "baseline_xlang_ns": 3324.475,
+          "candidate_c_ns": 1188.5,
+          "candidate_xlang_ns": 2537.125,
+          "relative_xlang_reduction_percent": 23.683,
+          "candidate_xlang_over_c": 2.135
+        },
+        "8192": {
+          "baseline_c_ns": 1273.0,
+          "baseline_xlang_ns": 3423.165,
+          "candidate_c_ns": 1279.165,
+          "candidate_xlang_ns": 2588.835,
+          "relative_xlang_reduction_percent": 24.373,
+          "candidate_xlang_over_c": 2.024
+        }
+      },
+      "jit": {
+        "0": {
+          "baseline_c_ns": 387.17499999999995,
+          "baseline_xlang_ns": 2011.175,
+          "candidate_c_ns": 364.775,
+          "candidate_xlang_ns": 1222.6,
+          "relative_xlang_reduction_percent": 39.21,
+          "candidate_xlang_over_c": 3.352
+        },
+        "8": {
+          "baseline_c_ns": 392.2,
+          "baseline_xlang_ns": 1977.375,
+          "candidate_c_ns": 373.25,
+          "candidate_xlang_ns": 1233.6,
+          "relative_xlang_reduction_percent": 37.614,
+          "candidate_xlang_over_c": 3.305
+        },
+        "256": {
+          "baseline_c_ns": 781.625,
+          "baseline_xlang_ns": 2351.9750000000004,
+          "candidate_c_ns": 773.625,
+          "candidate_xlang_ns": 1643.875,
+          "relative_xlang_reduction_percent": 30.107,
+          "candidate_xlang_over_c": 2.125
+        },
+        "8192": {
+          "baseline_c_ns": 1213.835,
+          "baseline_xlang_ns": 2837.5,
+          "candidate_c_ns": 1225.835,
+          "candidate_xlang_ns": 2100.5,
+          "relative_xlang_reduction_percent": 25.974,
+          "candidate_xlang_over_c": 1.714
+        }
+      },
+      "dll": {
+        "0": {
+          "baseline_c_ns": 591.635,
+          "baseline_xlang_ns": 2678.2,
+          "candidate_c_ns": 555.615,
+          "candidate_xlang_ns": 1832.62,
+          "relative_xlang_reduction_percent": 31.573,
+          "candidate_xlang_over_c": 3.298
+        },
+        "8": {
+          "baseline_c_ns": 603.415,
+          "baseline_xlang_ns": 2725.65,
+          "candidate_c_ns": 561.115,
+          "candidate_xlang_ns": 1851.75,
+          "relative_xlang_reduction_percent": 32.062,
+          "candidate_xlang_over_c": 3.3
+        },
+        "256": {
+          "baseline_c_ns": 1197.7800000000002,
+          "baseline_xlang_ns": 3323.835,
+          "candidate_c_ns": 1162.9,
+          "candidate_xlang_ns": 2445.05,
+          "relative_xlang_reduction_percent": 26.439,
+          "candidate_xlang_over_c": 2.103
+        },
+        "8192": {
+          "baseline_c_ns": 1442.0,
+          "baseline_xlang_ns": 3605.8199999999997,
+          "candidate_c_ns": 1429.8200000000002,
+          "candidate_xlang_ns": 2776.455,
+          "relative_xlang_reduction_percent": 23.001,
+          "candidate_xlang_over_c": 1.942
+        }
+      }
+    },
+    "jitLogs": [
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/jit-baseline-0.log",
+        "sha256": "668b7012a3f1b49b4859f73eedab8d1387ec5c259782685bad868c674da8c5fe"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/jit-baseline-3.log",
+        "sha256": "cf2eaec83749e0457e0e0d6b1013219482cf9d1e4ce2a4035cf45c9a28fa15a1"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/jit-baseline-5.log",
+        "sha256": "ae9974a9766f6963d150ae67f5afde7223a9ca86ef688f5ddc86438ef64b2d88"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/jit-baseline-6.log",
+        "sha256": "534eb5c470e58f78d975912604a2f83faaec305cc4a8db714e11452fa8faa35f"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/jit-candidate-1.log",
+        "sha256": "87a082adfd543e9dd31a3cd52e7512cb3af84f6e219fa7186d9d457ecbf7f8d5"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/jit-candidate-2.log",
+        "sha256": "ad517857866abc4ab08b5f830955ac45ebbe6e5407a25c3ccc4461e2453d8d06"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/jit-candidate-4.log",
+        "sha256": "61d67cb78e8ff87c78de42375163da8515d1b9d6bca2fad09141cbabb9913d5e"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/jit-candidate-7.log",
+        "sha256": "f0eb6753706726c0bfbfa6d239aada121701f1ee89fcd47f0335c5cf3521fbaa"
+      }
+    ],
+    "aotLogs": [
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/aot-baseline-0.log",
+        "sha256": "2dd331319638ba610fbd1240ff63ac86e175aeaf46223ddb251df0a0d37af788"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/aot-baseline-3.log",
+        "sha256": "ac0211b73197349c60cddbc61a642c26105f9adb16dfaff6ee48ef41a0806fff"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/aot-baseline-5.log",
+        "sha256": "76e7cada8d6a038fa2afd46f698da09ffbb46945da6207a0a5ed726393af3630"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/aot-baseline-6.log",
+        "sha256": "fa08104e615ad23173087753872da1ca4825b526b3e1f79a700e409bc4f5b856"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/aot-candidate-1.log",
+        "sha256": "b654bb72060f29677110de357ac1d1f2c963e50fb78a1786dc66306b45b9ae36"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/aot-candidate-2.log",
+        "sha256": "6d046a82b5571444be5b3d83998e13ff4ec5ec8beb4e355e3c5478dfe03f5b69"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/aot-candidate-4.log",
+        "sha256": "7a18af1895e5550e8902b5370b58a4a8829bb2be8417fa542bb1b9b5368c5d0d"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/aot-candidate-7.log",
+        "sha256": "dc82782651d52d123f6ce3ca96aae281b0535a3bf915145a2c9a343359444bc0"
+      }
+    ],
+    "dllLogs": [
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/dll-pair-0.log",
+        "sha256": "5f5290ec329fc0a090689233830e63f5471c47b10d344198594ba60393647ebd"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/dll-pair-1.log",
+        "sha256": "42a45fc762e8d1347e4ffefefc669cf5b88b616c2c8bfd1d8aa53f4c98bd307a"
+      }
+    ],
+    "buildLogs": [
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/aot-baseline-build.log",
+        "sha256": "462eab848cd9ab2c98a3ed9ecbb189ba57754f85af6147eae0ddd23c95f474eb"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/aot-candidate-build.log",
+        "sha256": "462eab848cd9ab2c98a3ed9ecbb189ba57754f85af6147eae0ddd23c95f474eb"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/dll-baseline-build.log",
+        "sha256": "5d19535451fe979bbd44d054048e6df35f2f405a624c917eb932d090f5234a92"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/dll-candidate-build.log",
+        "sha256": "5d19535451fe979bbd44d054048e6df35f2f405a624c917eb932d090f5234a92"
+      }
+    ]
+  },
+  "xge": {
+    "host": {
+      "path": "D:/GIT/x-lang/release/win_x64/extlibs/_xge_native/native/xge3_host.dll",
+      "sha256": "04268a38093c50943097499fff388821b894efbfc278d51a79527219e1cbddfb"
+    },
+    "paintWorkload": {
+      "path": "F:/xl-sequential-container-read/test/interop/xge_ownership/paint_workload.xl",
+      "sha256": "a8853884d0ff8376ddb07ab7cb2683d388d782a15da9d9e7b656d76b050d18c2"
+    },
+    "shapeWorkload": {
+      "path": "F:/xl-sequential-container-read/test/interop/xge_ownership/workload.xl",
+      "sha256": "3968d6e5ed154b23019b5179200a21627f8ad68e04b123c8d6fbbc58881cf1d5"
+    },
+    "paintControl": "Baseline and candidate run the same live paint fixture through JIT successfully. Generated C is byte identical.",
+    "shapeWorkloadScope": "Same XGE host and native Shape, warmed through setup before timing. 64 path segments. Both lanes verify the same payload checksum. Test inputs are fixed in JIT source because the public qualification driver does not pass runtime script arguments.",
+    "shapeCodeControl": "The full XGE ownership fixture drops 79 ordered-write sites before specializing test arguments. It contains 75 direct xvalue detach sites on the candidate.",
+    "shapeModes": {
+      "0": "C adopting output in a batch scope",
+      "2": "xlang string",
+      "5": "xlang var and conversion back to string"
+    },
+    "shapeCounterOrder": [
+      "allocations",
+      "frees",
+      "reallocations",
+      "liveCountDelta",
+      "liveBytesDelta"
+    ],
+    "shapeJit": {
+      "baseline": {
+        "0": {
+          "medianNs": 98385.2,
+          "samplesNs": [
+            94299.03,
+            107357.54,
+            101823.62,
+            94946.78
+          ],
+          "counts": [
+            100,
+            100,
+            0,
+            0,
+            0
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-baseline-00-0.log",
+              "sha256": "483b4595fec3133604a5e02b0f98e7343206a769ec0976c0e21c78d2beebbd3a"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-baseline-03-0.log",
+              "sha256": "d1255b4ebef7bf13ef5735f8b11bae8969eb218b1420921ed688926499e50af7"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-baseline-05-0.log",
+              "sha256": "256ac2957f0cc6835a92a8cef096d2612ab0bdd2324846d74fb2397b8ad0f7ed"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-baseline-06-0.log",
+              "sha256": "3bd77841a8e433f899716695cd3925f73fe37dc15e5d1a4cbaf185ba530e993b"
+            }
+          ],
+          "countsLog": {
+            "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-baseline-counts-0.log",
+            "sha256": "e0398b17b3f03edb3e13c43a3de416cb8ff163a10f44bd67183556d8145889c5"
+          }
+        },
+        "2": {
+          "medianNs": 100006.905,
+          "samplesNs": [
+            100793.21,
+            98745.03,
+            99776.4,
+            100237.41
+          ],
+          "counts": [
+            100,
+            100,
+            0,
+            0,
+            0
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-baseline-00-2.log",
+              "sha256": "a79012740e6d9b25b3179d8877f956a98540dd03875228f696c210fed579ac8d"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-baseline-03-2.log",
+              "sha256": "2cc5431b5efa4910467955c03e7a28338cf8fdb5a7b96dea1c871fc43794fa31"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-baseline-05-2.log",
+              "sha256": "e4c0d0aac6ae3eb4b58a2951c657d3ec21ff759f027ef3ce470fd97a393f7d23"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-baseline-06-2.log",
+              "sha256": "8d7845609f350d7318e0723156ef50768ef821fdf0f1cc1b4524f7f8049d7baf"
+            }
+          ],
+          "countsLog": {
+            "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-baseline-counts-2.log",
+            "sha256": "261b7873f6261cd1bf38e52d34f16cf83534917b3fbf9a7a3780fac2664ba3fd"
+          }
+        },
+        "5": {
+          "medianNs": 101795.475,
+          "samplesNs": [
+            96857.96,
+            104549.43,
+            107580.88,
+            99041.52
+          ],
+          "counts": [
+            100,
+            100,
+            0,
+            0,
+            0
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-baseline-00-5.log",
+              "sha256": "06c53f2b493703a62e38c3e2f5489e5c2ba791c5472c02ffc67bfa977384d398"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-baseline-03-5.log",
+              "sha256": "32a96115e89228f3e103653428e42114f81e5cf47878053c972eb8dd5f998fa0"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-baseline-05-5.log",
+              "sha256": "e1ac98d8430c5ac91c6a4ae955ec24363c6feba79fd1ce95b91f7bcd40fcf477"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-baseline-06-5.log",
+              "sha256": "76fdd681620f82fdcdb6f783856e9aa4d488e12a04a6373ddc25a345832742e9"
+            }
+          ],
+          "countsLog": {
+            "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-baseline-counts-5.log",
+            "sha256": "df70bfa20f0f24ca2aedbbdbad81a1d56daad7083ff5f060cddc32f03bcd151f"
+          }
+        }
+      },
+      "candidate": {
+        "0": {
+          "medianNs": 100320.155,
+          "samplesNs": [
+            96620.94,
+            87376.62,
+            131145.12,
+            104019.37
+          ],
+          "counts": [
+            100,
+            100,
+            0,
+            0,
+            0
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-candidate-01-0.log",
+              "sha256": "b7e915384407acfa5e9681235a4a7fc6d53277a002e31427d58b03a6e5f55791"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-candidate-02-0.log",
+              "sha256": "e40c0a85bfa36327c7ca29f0e587b13cbf9e4ab314d13da8daff99a53d6f0495"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-candidate-04-0.log",
+              "sha256": "a8941c6880b1b2b85f7681431fb8dcdf7d4b67f0bfe8bfd854c9140f665fbda1"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-candidate-07-0.log",
+              "sha256": "4c5b72c86be24366709b5ea5ad87c68564c222b99a7b9850dfd0455d1b28e09b"
+            }
+          ],
+          "countsLog": {
+            "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-candidate-counts-0.log",
+            "sha256": "8a0d9355558d60df6b36050e1eb03f80b2540ca4caf903a7538aefc1ffad76fa"
+          }
+        },
+        "2": {
+          "medianNs": 109100.02,
+          "samplesNs": [
+            95890.16,
+            147008.75,
+            99706.47,
+            118493.57
+          ],
+          "counts": [
+            100,
+            100,
+            0,
+            0,
+            0
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-candidate-01-2.log",
+              "sha256": "4f276cd1b64875b8b331b6a6ae06bdf14da81d9f46636df44334d2b76047f684"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-candidate-02-2.log",
+              "sha256": "9487ab64ca00bb3ba4ae39d95eed7e0def45b9d955c72bb68ca863f1364b5383"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-candidate-04-2.log",
+              "sha256": "4818eb259093680770d77b2c402971be7b6e038d1f62ef37d6e02147f014c337"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-candidate-07-2.log",
+              "sha256": "fd6a55f2c97578ef475f5716720ca7ad7a4a4cd59d2b2e51ac9bfb1f4a37c0b5"
+            }
+          ],
+          "countsLog": {
+            "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-candidate-counts-2.log",
+            "sha256": "2a2dc5a685d5ae7d3ea1ec1e4c9080b29fb8aec1ccab34e778ce964dd25ea22e"
+          }
+        },
+        "5": {
+          "medianNs": 104370.735,
+          "samplesNs": [
+            104397.2,
+            118790.36,
+            104344.27,
+            99898.18
+          ],
+          "counts": [
+            100,
+            100,
+            0,
+            0,
+            0
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-candidate-01-5.log",
+              "sha256": "09d5952ba9ecc36876a988109ab4f66df8909fcdec8eb6c51ebab617dbcafd32"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-candidate-02-5.log",
+              "sha256": "d4ef91941a6eea9d08848901e9795a9aac50ed07f307471ee7659f75eeb4cc27"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-candidate-04-5.log",
+              "sha256": "49b9349351bda21f088d788500ef00e69baff032af39adcd7a1d2ca292609e9c"
+            },
+            {
+              "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-candidate-07-5.log",
+              "sha256": "627a0429b7f7688d4249cca30b3d42e55a464214636453299ae6799f53f49ce5"
+            }
+          ],
+          "countsLog": {
+            "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-jit-candidate-counts-5.log",
+            "sha256": "5fff1f6a699b1a3dfee3ebfc30f85b63c4ccd9242dff607cc5c254a036295e8d"
+          }
+        }
+      }
+    },
+    "shapeTimingConclusion": "The timing distributions overlap or vary substantially across processes. Both variants and the C control report 100 allocations, 100 frees, zero reallocations and no net live values or bytes for 100 exports. This qualification establishes no XGE throughput gain.",
+    "paintLogs": [
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-paint-jit-baseline.log",
+        "sha256": "9998aa8f975831e531a83bdc730675768ca3f81df8afca51a3417210f198de41"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-paint-jit-candidate.log",
+        "sha256": "e5ef95a35424e84255d98e8c50c831e24808d12b8552d0789d924ab43a52964b"
+      }
+    ],
+    "paintEmitted": [
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-paint_workload-baseline.c",
+        "sha256": "5cf46cae5aa078f57c22a0ef0f95f2723e37d1d091d2551e1d01cf0f14602ee6"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-paint_workload-candidate.c",
+        "sha256": "5cf46cae5aa078f57c22a0ef0f95f2723e37d1d091d2551e1d01cf0f14602ee6"
+      }
+    ],
+    "shapeEmitted": [
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-workload-baseline.c",
+        "sha256": "d6dd967cca1d70ee15c2742dcd49e5bbc70852eb68aaac3eee2788a68d247676"
+      },
+      {
+        "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-workload-candidate.c",
+        "sha256": "d8b2a7fc1e32a7bcb42d947b4bdcb97334a60cb57bab1e9533b4ee3cf97a2868"
+      }
+    ],
+    "shapeAotLimitation": "The archived qualification AOT build cannot resolve xl6ErrorScopeIsCurrent in the XGE full ownership fixture. This stage has no XGE AOT timing.",
+    "shapeAotBaselineLog": {
+      "path": "F:/xlang-validation/xlang-private-slot-transfer-20261205/xge-shape-baseline-build.log",
+      "sha256": "9201a48fdb37d9d8e483de8185d51406161a146cb5fa2cf01a38cbb24cf133cd"
+    }
+  },
+  "remaining": "The boxed string workload still pays retain/release, C ABI dispatch, dynamic type checks and language error cleanup. The measured ratios to the direct C comparison include these language semantics."
+}
