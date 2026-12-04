@@ -1,0 +1,17 @@
+import xmqtt
+
+// 以一个独立的临时文件演示追加。实际部署须先安全发布文件并确保独占写入。
+auto storage = file.temp("", "xmqtt-journal-", ".wal")
+auto config = xmqtt.Journal.defaults()
+config.Generation = uint64(1)
+auto journal = xmqtt.Journal.allocate()
+assert(journal.initialize(storage, config, b"broker/sensor/slot") == xmqtt.XMQTT_JOURNAL_DONE)
+
+// 日志保存应用给定的字节。追加返回 DONE 时，两个原生同步屏障都已完成。
+auto status, sequence = journal.append(b"temperature=21")
+assert(status == xmqtt.XMQTT_JOURNAL_DONE)
+auto committed = journal.info()
+assert(committed.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED)
+println(sequence, committed.Sequence)
+journal.close()
+storage.close()

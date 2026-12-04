@@ -39,13 +39,21 @@ IMAGE_CASES = {"session_image_contract": "xmqtt session image contract checks pa
                "session_image_allocation_failures": "xmqtt session image allocation checks passed"}
 IMAGE_EXAMPLES = {"checkpoint_a_disconnected_session": "73656e736f72 false",
                   "recover_a_persistent_publish": "7 3a"}
+JOURNAL_CASES = {"journal_contract": "xmqtt journal contract checks passed",
+                 "journal_allocation_failures": "xmqtt journal allocation checks passed"}
+JOURNAL_EXAMPLES = {"append_a_journal_record": "1 1",
+                    "replay_a_published_journal_prefix": "1 2 true"}
 
 
-def verify_session_shared(xl, out, env, run_command, expected_paths, engine_names, image):
-    shared = out / "shared-session"
+def verify_session_shared(xl, out, env, run_command, expected_paths, engine_names, image, journal):
+    shared = out / "shared-consumer"
     shared.mkdir()
-    test = "session_image_contract" if image else "session_contract"
-    entry = "checkImageProtocol()" if image else "checkReplay()"
+    if journal:
+        test, entry, cases = "journal_contract", "checkJournal()", JOURNAL_CASES
+    elif image:
+        test, entry, cases = "session_image_contract", "checkImageProtocol()", IMAGE_CASES
+    else:
+        test, entry, cases = "session_contract", "checkReplay()", SESSION_CASES
     contract = (PACKAGE / "test" / f"{test}.xl").read_text(encoding="utf-8")
     declarations, separator, calls = contract.rpartition(f"\n{entry}\n")
     if not separator:
@@ -79,14 +87,16 @@ retire.argtypes = []
 retire.restype = ctypes.c_int
 assert retire() == 1
 """, encoding="utf-8", newline="\n")
-    output = (IMAGE_CASES if image else SESSION_CASES)[test]
+    output = cases[test]
     run_command([sys.executable, "-B", host, library], shared, env, output)
     print("session shared consumer: isolated load, call and checked retirement passed", flush=True)
     return {"passed": ["shared build", "load", "call", "checked retirement"], "stdout": output,
             "librarySha256": sha256(library), "inputReportSha256": sha256(inputs), "nativeImports": imports}
 
 
-def verify(xl, sdk, out, default_package, timeout, properties=False, codecs=False, negotiation=False, session=False, image=False):
+def verify(xl, sdk, out, default_package, timeout, properties=False, codecs=False, negotiation=False, session=False,
+           image=False, journal=False):
+    image = image or journal
     session = session or image
     negotiation = negotiation or session
     baseline = json.loads(BASELINE.read_bytes())
@@ -145,6 +155,14 @@ def verify(xl, sdk, out, default_package, timeout, properties=False, codecs=Fals
         if set(fields) != names:
             raise ValueError("xmqtt session image constants differ from the pinned declarations")
         constants.update(fields)
+    if journal:
+        source = (package / "src/journal.xl").read_text(encoding="utf-8")
+        fields = dict(re.findall(r"^export const c_(?:u?int) (XMQTT_JOURNAL_\w+) = (-?\d+)$", source, re.M))
+        groups = re.findall(r"typedef enum xmqttjournal\w+\s*\{([^}]+)\}", native)
+        names = {name for body in groups for name in re.findall(r"\bXMQTT_JOURNAL_\w+\b", body)}
+        if set(fields) != names:
+            raise ValueError("xmqtt journal constants differ from the pinned declarations")
+        constants.update(fields)
 
     out.mkdir(parents=True, exist_ok=False)
     probe = out / "constants.c"
@@ -156,7 +174,7 @@ def verify(xl, sdk, out, default_package, timeout, properties=False, codecs=Fals
     compile_env = env if default_package else dict(env, XLANG_PACKAGE_PATH=str(PACKAGE.parent))
     run_command = partial(run, timeout=timeout)
     run_command(["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-DXRT_MODULE_CORE",
-                 "-DXRT_MODULE_UNICODE", "-DXRT_MODULE_ATOMIC", "-DXRT_MODULE_MUTEX", "-DXRT_MODULE_CRC32",
+                 "-DXRT_MODULE_UNICODE", "-DXRT_MODULE_ATOMIC", "-DXRT_MODULE_MUTEX", "-DXRT_MODULE_CRC32", "-DXRT_MODULE_FILE",
                  "-I", sdk, "-I", package / "include", "-fsyntax-only", probe], out, env)
 
     windows = os.name == "nt"
@@ -192,6 +210,11 @@ def verify(xl, sdk, out, default_package, timeout, properties=False, codecs=Fals
                                "native/session_image.c", "native/xmqtt_session_internal.h"))
         cases.update(IMAGE_CASES)
         examples.update(IMAGE_EXAMPLES)
+    if journal:
+        expected_paths.update(package / entry for entry in
+                              ("src/journal.xl", "include/xlang_xmqtt_journal.h", "native/journal.c"))
+        cases.update(JOURNAL_CASES)
+        examples.update(JOURNAL_EXAMPLES)
     result = {"upstreamRevision": baseline["revision"], "compilerVersion": run_command([xl, "--version"], out, env),
               "toolchainSha256": {path.name: sha256(path) for path in toolchain},
               "sdkHeaderSha256": sha256(sdk / "xrt.h"), "nativeImplementationSha256": sha256(header),
@@ -222,7 +245,7 @@ def verify(xl, sdk, out, default_package, timeout, properties=False, codecs=Fals
                                       "nativeImports": imports}
             print(f"{name}: check, JIT and standalone AOT passed", flush=True)
     if session:
-        result["sharedConsumer"] = verify_session_shared(xl, out, compile_env, run_command, expected_paths, engine_names, image)
+        result["sharedConsumer"] = verify_session_shared(xl, out, compile_env, run_command, expected_paths, engine_names, image, journal)
     return result
 
 
@@ -237,6 +260,7 @@ def main():
     parser.add_argument("--negotiation", action="store_true", help="verify negotiated connection constraints and their dependencies")
     parser.add_argument("--session", action="store_true", help="verify in-memory protocol session and its dependencies")
     parser.add_argument("--image", action="store_true", help="verify session image checkpoints and their dependencies")
+    parser.add_argument("--journal", action="store_true", help="verify journals and the preceding xmqtt stages")
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
     if args.timeout <= 0:
@@ -246,7 +270,8 @@ def main():
     out = args.out.resolve()
     try:
         report = verify(xl, sdk, out, args.default_package, args.timeout, properties=args.properties,
-                        codecs=args.codecs, negotiation=args.negotiation, session=args.session, image=args.image)
+                        codecs=args.codecs, negotiation=args.negotiation, session=args.session, image=args.image,
+                        journal=args.journal)
         result = out / "checks.json"
         result.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print(result)

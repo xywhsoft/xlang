@@ -1,0 +1,45 @@
+import xmqtt
+
+func main(...) as int
+    assert(arg.length == 3 or arg.length == 4)
+    auto emit = arg[1] == "--emit"
+    string path = arg[2] as string
+    auto config = xmqtt.Journal.defaults()
+    config.Generation = uint64(13)
+    config.MaxTransactionBytes = c_size(1024)
+    config.MaxMemoryBytes = c_size(16384)
+    config.MaxFileBytes = uint64(65536)
+    bytes binding = b"b\0principal/slot"
+    auto journal = xmqtt.Journal.allocate()
+    if emit then
+        assert(arg.length == 3)
+        auto storage = file.open(path, 39)
+        assert(journal.initialize(storage, config, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+        auto first, one = journal.append(b"first")
+        auto second, two = journal.append(b"second")
+        assert(first == xmqtt.XMQTT_JOURNAL_DONE and second == xmqtt.XMQTT_JOURNAL_DONE and one == 1 and two == 2)
+        journal.close()
+        storage.close()
+        println("xmqtt journal fixture written")
+    else
+        assert(arg.length == 4 and arg[1] == "--check")
+        int expected = int(arg[3])
+        auto storage = file.open(path, 3)
+        assert(journal.open(storage, config, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+        auto first, one = journal.next()
+        assert(first == xmqtt.XMQTT_JOURNAL_DONE and one.Sequence == 1 and journal.copyCurrent() == b"first")
+        if expected == 2 then
+            auto second, two = journal.next()
+            assert(second == xmqtt.XMQTT_JOURNAL_DONE and two.Sequence == 2 and journal.copyCurrent() == b"second")
+        else
+            assert(expected == 1)
+        end
+        auto complete, unused = journal.next()
+        assert(complete == xmqtt.XMQTT_JOURNAL_EMPTY and journal.info().Sequence == expected)
+        assert(storage.size == journal.info().CommittedEnd)
+        journal.close()
+        storage.close()
+        println("xmqtt journal recovered", expected)
+    end
+    return 0
+end

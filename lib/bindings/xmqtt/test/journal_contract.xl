@@ -1,0 +1,165 @@
+import xmqtt
+
+func verifyCloseOrder(File storage)
+    bool blocked = false
+    try
+        storage.close()
+    catch Error
+        blocked = true
+    end
+    assert(blocked and not storage.closed)
+end
+
+func checkReplayAndBounds(c_uint version)
+    bytes binding = b"broker\0subject/slot"
+    auto storage = file.temp("", "xmqtt-journal-", ".wal")
+    auto config = xmqtt.Journal.defaults()
+    assert(config.Version == xmqtt.XMQTT_VERSION_5 and config.Generation == 0 and config.PayloadSchema == 1)
+    assert(config.MaxTransactionBytes == 1048576 and config.MaxMemoryBytes == 2097152)
+    assert(config.MaxFileBytes == 1073741824)
+    config.Version = version
+    config.Generation = uint64(7)
+    config.MaxTransactionBytes = c_size(3)
+    auto writer = xmqtt.Journal.allocate()
+    assert(writer.initialize(storage, config, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    verifyCloseOrder(storage)
+    assert(writer.info().State == xmqtt.XMQTT_JOURNAL_READY)
+    assert(writer.initialize(storage, config, binding) == xmqtt.XMQTT_JOURNAL_STATE)
+    bool activeRefusal = false
+    try
+        writer.raiseError()
+    catch Error error
+        activeRefusal = error.domain == "xrt.mqtt.journal" and error.code == 6203
+    end
+    assert(activeRefusal)
+    auto initial = writer.info()
+    auto large, noSequence = writer.append(b"four")
+    assert(large == xmqtt.XMQTT_JOURNAL_LIMIT and noSequence == 0 and storage.size == initial.CommittedEnd)
+    writer.raiseError()
+    auto one, first = writer.append(b"a\0c")
+    assert(one == xmqtt.XMQTT_JOURNAL_DONE and first == 1)
+    auto committed = writer.info()
+    assert(committed.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED and committed.Sequence == 1)
+    assert(committed.AttemptSequence == 1 and committed.AttemptEnd == committed.CommittedEnd)
+    xmqtt.JournalPrefix prefix
+    prefix.Sequence = committed.Sequence
+    prefix.End = committed.CommittedEnd
+    prefix.Chain = committed.Chain
+    auto zero, second = writer.append(b"")
+    assert(zero == xmqtt.XMQTT_JOURNAL_DONE and second == 2)
+    auto published = writer.info()
+    writer.close()
+    assert(not storage.closed and storage.size == published.CommittedEnd)
+    assert(storage.writeAtAll(int(published.CommittedEnd), b"unfinished") == 10 and storage.flush())
+
+    auto reader = xmqtt.Journal.allocate()
+    auto narrow = config
+    narrow.MaxTransactionBytes = c_size(2)
+    assert(reader.openAtPrefix(storage, narrow, binding, prefix) == xmqtt.XMQTT_JOURNAL_DONE)
+    assert(reader.info().State == xmqtt.XMQTT_JOURNAL_RECOVERING)
+    auto blocked, ignored = reader.append(b"")
+    assert(blocked == xmqtt.XMQTT_JOURNAL_STATE and ignored == 0)
+    auto limit, none = reader.next()
+    assert(limit == xmqtt.XMQTT_JOURNAL_LIMIT and none.Sequence == 0 and storage.size > published.CommittedEnd)
+    reader.close()
+
+    auto replay = xmqtt.Journal.allocate()
+    assert(replay.open(storage, config, b"broker\0wrong") == xmqtt.XMQTT_JOURNAL_CORRUPT)
+    assert(replay.openAtPrefix(storage, config, binding, prefix) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto done, record = replay.next()
+    assert(done == xmqtt.XMQTT_JOURNAL_DONE and record.Sequence == 1 and record.Size == 3)
+    bytes saved = replay.copyCurrent()
+    assert(saved == b"a\0c")
+    Buffer short = Buffer(b"!!")
+    bool shortRefused = false
+    try
+        replay.copyCurrentInto(short)
+    catch Error
+        shortRefused = true
+    end
+    assert(shortRefused and short.toBytes() == b"!!")
+    Buffer output = Buffer(b"----")
+    assert(replay.copyCurrentInto(output) == 3 and output.toBytes() == b"a\0c-")
+    assert(replay.info().State == xmqtt.XMQTT_JOURNAL_RECOVERING)
+    bool retiredBorrow = false
+    try
+        replay.copyCurrent()
+    catch Error
+        retiredBorrow = true
+    end
+    assert(retiredBorrow and saved == b"a\0c")
+    auto emptyRecord, blank = replay.next()
+    assert(emptyRecord == xmqtt.XMQTT_JOURNAL_DONE and blank.Sequence == 2 and blank.Size == 0)
+    assert(replay.copyCurrent() == b"")
+    auto endOfLog, unused = replay.next()
+    assert(endOfLog == xmqtt.XMQTT_JOURNAL_EMPTY and unused.Sequence == 0 and unused.Size == 0)
+    assert(replay.info().State == xmqtt.XMQTT_JOURNAL_READY and storage.size == published.CommittedEnd)
+    auto appended, third = replay.append(b"new")
+    assert(appended == xmqtt.XMQTT_JOURNAL_DONE and third == 3)
+    replay.close()
+    storage.close()
+end
+
+func checkBrokenCommit()
+    auto storage = file.temp("", "xmqtt-corrupt-", ".wal")
+    auto config = xmqtt.Journal.defaults()
+    config.Generation = uint64(11)
+    bytes binding = b"broker/slot"
+    auto writer = xmqtt.Journal.allocate()
+    assert(writer.initialize(storage, config, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto firstStatus, first = writer.append(b"valid")
+    assert(firstStatus == xmqtt.XMQTT_JOURNAL_DONE and first == 1)
+    xmqtt.JournalPrefix prefix
+    auto firstInfo = writer.info()
+    prefix.Sequence = firstInfo.Sequence
+    prefix.End = firstInfo.CommittedEnd
+    prefix.Chain = firstInfo.Chain
+    auto secondStatus, second = writer.append(b"damaged")
+    assert(secondStatus == xmqtt.XMQTT_JOURNAL_DONE and second == 2)
+    writer.close()
+    auto invalid = xmqtt.Journal.allocate()
+    prefix.Chain = c_uint(0)
+    assert(invalid.openAtPrefix(storage, config, binding, prefix) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto wrong, ignored = invalid.next()
+    assert(wrong == xmqtt.XMQTT_JOURNAL_CORRUPT and ignored.Sequence == 0)
+    invalid.close()
+    assert(storage.writeAtAll(int(prefix.End) + 48, b"X") == 1 and storage.flush())
+    auto reader = xmqtt.Journal.allocate()
+    assert(reader.open(storage, config, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    auto firstRecord, keep = reader.next()
+    assert(firstRecord == xmqtt.XMQTT_JOURNAL_DONE and keep.Sequence == 1 and reader.copyCurrent() == b"valid")
+    auto secondRecord, lost = reader.next()
+    assert(secondRecord == xmqtt.XMQTT_JOURNAL_CORRUPT and lost.Sequence == 0)
+    assert(reader.info().State == xmqtt.XMQTT_JOURNAL_POISONED and reader.info().Sequence == 2)
+    bool surfaced = false
+    try
+        reader.raiseError()
+    catch Error error
+        surfaced = error.domain == "xrt.mqtt.journal" and error.code == 6204
+    end
+    assert(surfaced)
+    reader.close()
+    storage.close()
+end
+
+func fileOutlivesVariable() as xmqtt.Journal
+    auto temporary = file.temp("", "xmqtt-retained-", ".wal")
+    auto config = xmqtt.Journal.defaults()
+    config.Generation = uint64(1)
+    auto journal = xmqtt.Journal.allocate()
+    assert(journal.initialize(temporary, config, b"only-native-file-reference") == xmqtt.XMQTT_JOURNAL_DONE)
+    return journal
+end
+
+func checkJournal()
+    checkReplayAndBounds(xmqtt.XMQTT_VERSION_5)
+    checkReplayAndBounds(xmqtt.XMQTT_VERSION_311)
+    checkBrokenCommit()
+    auto retained = fileOutlivesVariable()
+    auto status, sequence = retained.append(b"after original variable exits")
+    assert(status == xmqtt.XMQTT_JOURNAL_DONE and sequence == 1)
+    retained.close()
+end
+
+checkJournal()
+println("xmqtt journal contract checks passed")

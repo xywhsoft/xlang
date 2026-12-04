@@ -1,0 +1,36 @@
+import xmqtt
+
+auto storage = file.temp("", "xmqtt-replay-", ".wal")
+auto config = xmqtt.Journal.defaults()
+config.Generation = uint64(2)
+bytes binding = b"broker/sensor/slot"
+auto writer = xmqtt.Journal.allocate()
+assert(writer.initialize(storage, config, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+auto firstWritten, firstSequence = writer.append(b"start")
+assert(firstWritten == xmqtt.XMQTT_JOURNAL_DONE)
+
+// 上层应用可以保存此前发布的序号、结束位置和校验链，恢复时要求该前缀仍然存在。
+auto published = writer.info()
+xmqtt.JournalPrefix prefix
+prefix.Sequence = firstSequence
+prefix.End = published.CommittedEnd
+prefix.Chain = published.Chain
+auto secondWritten, ignored = writer.append(b"finish")
+assert(secondWritten == xmqtt.XMQTT_JOURNAL_DONE)
+auto committedEnd = writer.info().CommittedEnd
+writer.close()
+
+// 模拟中断后残留的未提交后缀。追加到临时文件，稍后由恢复流程截断。
+assert(storage.writeAtAll(int(committedEnd), b"incomplete") == 10)
+auto reader = xmqtt.Journal.allocate()
+assert(reader.openAtPrefix(storage, config, binding, prefix) == xmqtt.XMQTT_JOURNAL_DONE)
+auto first, head = reader.next()
+assert(first == xmqtt.XMQTT_JOURNAL_DONE and reader.copyCurrent() == b"start")
+auto second, tail = reader.next()
+assert(second == xmqtt.XMQTT_JOURNAL_DONE and reader.copyCurrent() == b"finish")
+auto complete, unused = reader.next()
+assert(complete == xmqtt.XMQTT_JOURNAL_EMPTY)
+// EMPTY 表明完整提交链已经验证，此时才可以向应用公开恢复结果。
+println(head.Sequence, tail.Sequence, storage.size == committedEnd)
+reader.close()
+storage.close()

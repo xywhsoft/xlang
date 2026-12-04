@@ -1,0 +1,91 @@
+import xmqtt
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func failOpening()
+    bytes binding = b"service/slot"
+    auto config = xmqtt.Journal.defaults()
+    config.Generation = uint64(1)
+    auto store = file.temp("", "xmqtt-journal-oom-", ".wal")
+    auto journal = xmqtt.Journal.allocate()
+    bool injected = false
+    c_int status = c_int(0)
+    assert(failAfter(uint64(0)))
+    try
+        status = journal.initialize(store, config, binding)
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(injected and status == xmqtt.XMQTT_JOURNAL_ERROR and store.size == 0)
+    journal.close()
+    store.close()
+    assert(store.closed)
+end
+
+func checkHotPaths()
+    bytes binding = b"service/slot"
+    bytes firstPayload = b"x\0z"
+    bytes emptyPayload = b""
+    auto config = xmqtt.Journal.defaults()
+    config.Generation = uint64(2)
+    auto store = file.temp("", "xmqtt-journal-hot-", ".wal")
+    auto writer = xmqtt.Journal.allocate()
+    assert(writer.initialize(store, config, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    bool injected = false
+    assert(failAfter(uint64(0)))
+    try
+        auto first, one = writer.append(firstPayload)
+        auto second, two = writer.append(emptyPayload)
+        assert(first == xmqtt.XMQTT_JOURNAL_DONE and second == xmqtt.XMQTT_JOURNAL_DONE and one == 1 and two == 2)
+        assert(writer.info().Effect == xmqtt.XMQTT_JOURNAL_COMMITTED)
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(not injected)
+    writer.close()
+    auto reader = xmqtt.Journal.allocate()
+    assert(reader.open(store, config, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    Buffer output = Buffer(3)
+    assert(output.resize(3))
+    assert(failAfter(uint64(0)))
+    try
+        auto status, record = reader.next()
+        assert(status == xmqtt.XMQTT_JOURNAL_DONE and record.Sequence == 1 and reader.copyCurrentInto(output) == 3)
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(not injected and output.toBytes() == firstPayload)
+    bool copyFailed = false
+    assert(failAfter(uint64(0)))
+    try
+        reader.copyCurrent()
+    catch Error
+        copyFailed = true
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(injected and copyFailed and reader.copyCurrent() == firstPayload)
+    assert(failAfter(uint64(0)))
+    try
+        auto status, record = reader.next()
+        assert(status == xmqtt.XMQTT_JOURNAL_DONE and record.Sequence == 2 and record.Size == 0)
+        auto done, ignored = reader.next()
+        assert(done == xmqtt.XMQTT_JOURNAL_EMPTY and reader.info().State == xmqtt.XMQTT_JOURNAL_READY)
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(not injected)
+    reader.close()
+    store.close()
+end
+
+failOpening()
+checkHotPaths()
+println("xmqtt journal allocation checks passed")

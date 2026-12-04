@@ -1,0 +1,137 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+extern "xmqttJournalBenchInit" @header("journal_reference.h") @no_raise func nativeInit(c_int workload) as bool
+extern "xmqttJournalBenchClose" @header("journal_reference.h") @no_raise func nativeClose() as bool
+extern "xmqttJournalBenchReopen" @header("journal_reference.h") @no_raise func nativeReopen() as bool
+extern "xmqttJournalBenchInfo" @header("journal_reference.h") @no_raise func nativeInfo(c_int count) as int64
+extern "xmqttJournalBenchAppend" @header("journal_reference.h") @no_raise func nativeAppend(c_int count) as int64
+extern "xmqttJournalBenchReplay" @header("journal_reference.h") @no_raise func nativeReplay(c_int count) as int64
+extern "xmqttJournalBenchInitialize" @header("journal_reference.h") @no_raise func nativeInitialize(c_int count) as int64
+
+func run(c_int workload, c_int mode, c_int count, xmqtt.Journal journal, File storage,
+    xmqtt.JournalConfig settings, bytes binding, bytes payload) as int64
+    if mode == 0 then
+        if workload == 0 then return nativeInfo(count) end
+        if workload == 1 then return nativeAppend(count) end
+        if workload == 2 then return nativeReplay(count) end
+        return nativeInitialize(count)
+    end
+    int64 passed = 0
+    if workload == 0 then
+        for ignored in range(int(count))
+            if journal.info().State != xmqtt.XMQTT_JOURNAL_READY then break end
+            passed += 1
+        end
+    elseif workload == 1 then
+        for ignored in range(int(count))
+            auto status, sequence = journal.append(payload)
+            if status != xmqtt.XMQTT_JOURNAL_DONE or sequence == 0 then break end
+            passed += 1
+        end
+    elseif workload == 2 then
+        for index in range(int(count))
+            auto status, record = journal.next()
+            if status != xmqtt.XMQTT_JOURNAL_DONE or record.Sequence != uint64(index + 1) or record.Size != 9 then break end
+            passed += 1
+        end
+    else
+        for ignored in range(int(count))
+            if not storage.resize(uint64(0)) then break end
+            auto value = xmqtt.Journal.allocate()
+            auto status = value.initialize(storage, settings, binding)
+            value.close()
+            if status != xmqtt.XMQTT_JOURNAL_DONE then break end
+            passed += 1
+        end
+    end
+    return passed
+end
+
+func prepareReader(File storage, xmqtt.JournalConfig settings, bytes binding) as xmqtt.Journal
+    auto reader = xmqtt.Journal.allocate()
+    assert(reader.open(storage, settings, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+    return reader
+end
+
+func sample(c_int workload, c_int mode, c_int count, xmqtt.Journal journal, File storage,
+    xmqtt.JournalConfig settings, bytes binding, bytes payload, int trial)
+    auto current = journal
+    if workload == 2 then
+        if mode == 0 then
+            assert(nativeReopen())
+        else
+            current = prepareReader(storage, settings, binding)
+        end
+    end
+    uint64 start = ticks()
+    int64 result = run(workload, mode, count, current, storage, settings, binding, payload)
+    uint64 elapsed = ticks() - start
+    if workload == 2 and mode == 1 then current.close() end
+    assert(result == count)
+    println("sample", workload, mode, trial, count, elapsed, frequency(), result)
+end
+
+func main(...) as int
+    assert(arg.length == 3)
+    c_int firstMode = c_int(int(arg[1]))
+    c_int workload = c_int(int(arg[2]))
+    assert((firstMode == 0 or firstMode == 1) and workload >= 0 and workload < 4)
+    assert(nativeInit(workload))
+    auto settings = xmqtt.Journal.defaults()
+    bytes binding = b"broker/bench"
+    bytes payload = b"benchmark"
+    settings.Generation = uint64(1)
+    settings.MaxTransactionBytes = c_size(1024)
+    settings.MaxMemoryBytes = c_size(16384)
+    auto storage = file.temp("", "xmqtt-benchmark-", ".wal")
+    auto journal = xmqtt.Journal.allocate()
+    if workload != 3 then
+        assert(journal.initialize(storage, settings, binding) == xmqtt.XMQTT_JOURNAL_DONE)
+        if workload == 2 then
+            for i in range(128)
+                auto status, sequence = journal.append(payload)
+                assert(status == xmqtt.XMQTT_JOURNAL_DONE and sequence == uint64(i + 1))
+            end
+            journal.close()
+            journal = xmqtt.Journal.allocate()
+        end
+    end
+    sample(workload, firstMode, c_int(1), journal, storage, settings, binding, payload, -1)
+    sample(workload, c_int(1 - firstMode), c_int(1), journal, storage, settings, binding, payload, -1)
+    c_int rounds = c_int(5000)
+    if workload == 1 then
+        rounds = c_int(64)
+    elseif workload == 2 then
+        rounds = c_int(128)
+    elseif workload == 3 then
+        rounds = c_int(32)
+    end
+    for trial in range(7)
+        c_int mode = c_int((trial + firstMode) % 2)
+        sample(workload, mode, rounds, journal, storage, settings, binding, payload, trial)
+        sample(workload, c_int(1 - mode), rounds, journal, storage, settings, binding, payload, trial)
+    end
+    for mode in range(2)
+        auto current = journal
+        if workload == 2 then
+            if mode == 0 then
+                assert(nativeReopen())
+            else
+                current = prepareReader(storage, settings, binding)
+            end
+        end
+        startCounts()
+        int64 result = run(workload, c_int(mode), c_int(128), current, storage, settings, binding, payload)
+        printCounts(workload, c_int(mode), c_int(128))
+        if workload == 2 and mode == 1 then current.close() end
+        assert(result == 128)
+    end
+    journal.close()
+    storage.close()
+    assert(nativeClose())
+    return 0
+end
