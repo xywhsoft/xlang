@@ -9,7 +9,13 @@ struct xls_typed_function {xatomic32 references,shape;XL6_AstNode* root;xls_type
 /* Only teardown is serialized. Original non-atomic source references and XRT
  * pools can span sibling subtrees. This record owns no module/root/check and
  * retains no sibling payload after that sibling's last function reference. */
-struct xls_typed_forest {xatomic32 references;xmutex lock;size_t slots,bytes,knownBytes,knownSlots;xls_typed_function functions[];};
+struct xls_typed_forest {
+    xatomic32 references;
+    xmutex lock;
+    size_t slots,bytes,knownBytes,knownSlots;
+    xls_typed_input_identity* identity;
+    xls_typed_function functions[];
+};
 struct xls_typed_module {
     xatomic32 references;XL6_AstNode* root;xls_typed_input_identity* identity;xls_typed_forest* forest;
     xls_typed_function** borrowed;size_t borrowedSlots;
@@ -17,7 +23,7 @@ struct xls_typed_module {
 #define XLS_TYPED_FOREST_BYTES (8u*1024u*1024u)
 static int function(const XL6_AstNode* node)
 {return node && (node->kind==XL6_AST_FUNC || node->kind==XL6_AST_ASYNC_FUNC || node->kind==XL6_AST_EXPORT_FUNC);}
-static xls_typed_forest* forestCreate(XL6_AstNode* root)
+static xls_typed_forest* forestCreate(XL6_AstNode* root,xls_typed_input_identity* identity)
 {
     if(root->kind!=XL6_AST_MODULE || !root->childCount || !root->children ||
        root->childCount>65536u || root->childCount>(XLS_TYPED_FOREST_BYTES-sizeof(xls_typed_forest))/sizeof(xls_typed_function))return NULL;
@@ -26,6 +32,7 @@ static xls_typed_forest* forestCreate(XL6_AstNode* root)
     size_t bytes=sizeof(xls_typed_forest)+root->childCount*sizeof(xls_typed_function);
     xls_typed_forest* forest=xrtCalloc(1,bytes);if(!forest)return NULL;
     if(!xrtMutexInit(&forest->lock)){xrtFree(forest);return NULL;}
+    forest->identity=xlsTypedInputIdentityRetain(identity);
     xrtAtomic32Init(&forest->references,(int32)count+1);forest->slots=root->childCount;forest->bytes=bytes;
     for(size_t i=0;i<root->childCount;++i)if(function(root->children[i])){
         xls_typed_function* f=&forest->functions[i];f->root=root->children[i];f->forest=forest;xrtAtomic32Init(&f->references,1);
@@ -34,7 +41,12 @@ static xls_typed_forest* forestCreate(XL6_AstNode* root)
     return forest;
 }
 static void forestRelease(xls_typed_forest* forest)
-{if(forest && xrtAtomic32FetchSub(&forest->references,1,XMEMORY_ACQ_REL)==1){xrtMutexUnit(&forest->lock);xrtFree(forest);}}
+{
+    if(!forest || xrtAtomic32FetchSub(&forest->references,1,XMEMORY_ACQ_REL)!=1)return;
+    xlsTypedInputIdentityRelease(forest->identity);
+    xrtMutexUnit(&forest->lock);
+    xrtFree(forest);
+}
 xls_typed_function* xlsTypedFunctionRetain(xls_typed_function* f)
 {if(f)xrtAtomic32FetchAdd(&f->references,1,XMEMORY_RELAXED);return f;}
 void xlsTypedFunctionRelease(xls_typed_function* f)
@@ -116,12 +128,22 @@ void xlsTypedInputIdentityRelease(xls_typed_input_identity* identity)
 {if(identity && xrtAtomic32FetchSub(&identity->references,1,XMEMORY_ACQ_REL)==1)xrtFree(identity);}
 xls_typed_input_identity* xlsTypedModuleIdentity(const xls_typed_module* module)
 {return module ? module->identity : NULL;}
+xls_typed_input_identity* xlsTypedModuleFunctionIdentity(const xls_typed_module* module,size_t slot,size_t* originalSlot)
+{
+    if(!module || !module->root->children || slot>=module->root->childCount)return NULL;
+    const xls_typed_function* owner=NULL;
+    if(xlsTypedModuleBorrowsFunction(module,slot))owner=module->borrowed[slot];
+    else if(module->forest && slot<module->forest->slots)owner=&module->forest->functions[slot];
+    if(!owner || !owner->root || owner->root!=module->root->children[slot])return NULL;
+    if(originalSlot)*originalSlot=xlsTypedFunctionRootSlot(owner);
+    return owner->forest->identity;
+}
 xls_typed_module* xlsTypedModuleTake(XL6_AstNode* root)
 {
     if(!root)return NULL;
     xls_typed_module* module=xrtCalloc(1,sizeof(*module));if(!module)return NULL;
     module->identity=xlsTypedInputIdentityCreate();
-    xrtAtomic32Init(&module->references,1);module->root=root;module->forest=forestCreate(root);return module;
+    xrtAtomic32Init(&module->references,1);module->root=root;module->forest=forestCreate(root,module->identity);return module;
 }
 xls_typed_module* xlsTypedModuleTakeBorrowed(XL6_AstNode* root,xls_typed_function* const* owners,size_t count)
 {
@@ -144,7 +166,7 @@ xls_typed_module* xlsTypedModuleTakeBorrowed(XL6_AstNode* root,xls_typed_functio
     for(size_t i=0;i<count;++i)if(owners[i]){
         module->borrowed[i]=xlsTypedFunctionRetain(owners[i]);root->children[i]=NULL;
     }
-    module->forest=forestCreate(root);
+    module->forest=forestCreate(root,module->identity);
     for(size_t i=0;i<count;++i)if(module->borrowed[i])root->children[i]=(XL6_AstNode*)xlsTypedFunctionRoot(module->borrowed[i]);
     return module;
 }

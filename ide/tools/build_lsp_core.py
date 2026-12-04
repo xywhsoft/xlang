@@ -1305,7 +1305,7 @@ def main() -> None:
                 extra += ["-Wl,--wrap=" + function for function in (
                     "xrtStrDup", "xrtStrDupN", "xrtRealloc", "xrtFree", "xrtStrBufAppend", "xrtStrBufFree", "xrtMalloc")]
             if name == "analysis_typed_module_test":
-                extra += ["-Wl,--wrap=xl6AstFree", "-Wl,--wrap=xlsTypedModuleTake"]
+                extra += ["-Wl,--wrap=xl6AstFree", "-Wl,--wrap=xlsTypedModuleTake", "-Wl,--wrap=xlsFrontendIrAstKey"]
             if name == "analysis_native_borrow_test":extra += ["-Wl,--wrap=xlsFrontendSemCheckMemoFinal"]
             if name == "analysis_model_source_test":extra += ["-Wl,--wrap=xlsFrontendSemCheckMemoFinal","-Wl,--wrap=xlsTypedModuleTakeBorrowed"]
             if name == "analysis_typed_identity_test":

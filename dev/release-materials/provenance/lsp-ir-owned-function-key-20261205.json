@@ -1,0 +1,849 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "date": "2026-12-05",
+  "baselineSourceCommit": "65d72d718",
+  "change": "Reuse previously encoded exact IR keys for immutable function trees with the same retained forest token and original slot.",
+  "windows": {
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0367-persistent-key-owners-win/build-result.json",
+      "sha256": "3fc000386f74824a4c7bc62abd02d8ee8ae66cca851056494abaab274d5151e3",
+      "bytes": 86527
+    },
+    "serverSha256": "05b0954a7d22e2cd817ced5c6518d31f27d6659837d2d82efe54ed03f26d65a4",
+    "baselineSha256": "8a2956464167b8be46dac781d7677d35523bb32b4d7d2f48f4a8e59eba181212",
+    "native": {
+      "analysis_typed_module_test": {
+        "assertions": 181,
+        "log": {
+          "path": "F:/CodexTestData/xlang-lsp-0367-persistent-key-owners-win/run-analysis_typed_module_test.log",
+          "sha256": "610848bcf948fe30662e9163c5f044aba2c691479e6f429318e0cb6a316d5433",
+          "bytes": 1062
+        }
+      },
+      "analysis_ir_persistent_test": {
+        "assertions": 7100,
+        "log": {
+          "path": "F:/CodexTestData/xlang-lsp-0367-persistent-key-owners-win/run-analysis_ir_persistent_test.log",
+          "sha256": "399a6cc3a5a01967531af659b8cfebdf41f496d7500e8b81b7deef1bdd84ff86",
+          "bytes": 2987
+        }
+      },
+      "analysis_typed_identity_test": {
+        "assertions": 6170,
+        "log": {
+          "path": "F:/CodexTestData/xlang-lsp-0367-persistent-key-owners-win/run-analysis_typed_identity_test.log",
+          "sha256": "0563f12780d76b8948c4f2c070df607511ef1197b750b5fac235b9331cf92672",
+          "bytes": 164
+        }
+      },
+      "analysis_ir_persistent_fault_test": {
+        "assertions": 374,
+        "log": {
+          "path": "F:/CodexTestData/xlang-lsp-0367-persistent-key-owners-win/run-analysis_ir_persistent_fault_test.log",
+          "sha256": "a1dd64f968d9e6a7d1b9b7976d787bc466cf1fed65c9fd6cfe690ce54799cbb7",
+          "bytes": 250
+        }
+      }
+    },
+    "workspace": {
+      "path": "F:/CodexTestData/xlang-lsp-0367-persistent-key-owners-win/workspace-current/large-workspace/result.json",
+      "sha256": "2c00dd6a8a2f0a66d12356513b1353d78d94e88e9b6f2c135779462621bdefac",
+      "bytes": 542988
+    },
+    "workspaceLines": 109256,
+    "timing": {
+      "evidence": {
+        "path": "F:/CodexTestData/xlang-lsp-0367-persistent-key-owners-win/hot-edits/result.json",
+        "sha256": "7198e1c4ab3ad718639af149537d5632c6a4919d2981c50fec3085431e6ce6d2",
+        "bytes": 313349
+      },
+      "requests": 540,
+      "processes": 36,
+      "summary": {
+        "512-single-trailing-comment": {
+          "phases": {
+            "cold": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 833.20195,
+                "serverMs": 826.5,
+                "cpuMs": 812.5,
+                "cycles": 2876476593.0
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 817.7534,
+                "serverMs": 811.5,
+                "cpuMs": 804.6875,
+                "cycles": 2822109762.5
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 784.24635,
+                "serverMs": 778.5,
+                "cpuMs": 789.0625,
+                "cycles": 2711641415.0
+              }
+            },
+            "first": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 112.456,
+                "serverMs": 106.0,
+                "cpuMs": 109.375,
+                "cycles": 376796017.5
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 91.3036,
+                "serverMs": 85.0,
+                "cpuMs": 85.9375,
+                "cycles": 306538995.0
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 106.27629999999999,
+                "serverMs": 100.0,
+                "cpuMs": 93.75,
+                "cycles": 357514657.5
+              }
+            },
+            "hot": {
+              "baseline": {
+                "samples": 48,
+                "wallMs": 79.37325,
+                "serverMs": 73.0,
+                "cpuMs": 78.125,
+                "cycles": 263813550.0
+              },
+              "candidate": {
+                "samples": 48,
+                "wallMs": 59.344,
+                "serverMs": 53.0,
+                "cpuMs": 46.875,
+                "cycles": 194576585.0
+              },
+              "repeat": {
+                "samples": 48,
+                "wallMs": 73.84385,
+                "serverMs": 68.5,
+                "cpuMs": 78.125,
+                "cycles": 246630545.0
+              }
+            },
+            "exact": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 0.63225,
+                "serverMs": 0.0,
+                "cpuMs": 0.0,
+                "cycles": 2020655.0
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 0.7203999999999999,
+                "serverMs": 0.0,
+                "cpuMs": 0.0,
+                "cycles": 1862665.0
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 0.5878,
+                "serverMs": 0.0,
+                "cpuMs": 0.0,
+                "cycles": 1829870.0
+              }
+            }
+          },
+          "hotMatched": {
+            "wallMs": {
+              "samples": 48,
+              "ratio": 0.7620038242375395,
+              "repeatMedianAbsoluteDifference": 0.0688938943999795
+            },
+            "serverMs": {
+              "samples": 48,
+              "ratio": 0.7571662571662572,
+              "repeatMedianAbsoluteDifference": 0.06899505138941758
+            },
+            "cpuMs": {
+              "samples": 48,
+              "ratio": 0.7386363636363636,
+              "repeatMedianAbsoluteDifference": 0.18333333333333335
+            },
+            "cycles": {
+              "samples": 48,
+              "ratio": 0.7643949544606125,
+              "repeatMedianAbsoluteDifference": 0.07542962949002008
+            }
+          }
+        },
+        "512-imported-trailing-comment": {
+          "phases": {
+            "cold": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 934.78285,
+                "serverMs": 929.0,
+                "cpuMs": 898.4375,
+                "cycles": 3191148975.0
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 960.82745,
+                "serverMs": 955.5,
+                "cpuMs": 921.875,
+                "cycles": 3240715275.0
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 936.11815,
+                "serverMs": 930.0,
+                "cpuMs": 914.0625,
+                "cycles": 3196715182.0
+              }
+            },
+            "first": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 168.98165,
+                "serverMs": 160.0,
+                "cpuMs": 156.25,
+                "cycles": 562663692.0
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 160.12959999999998,
+                "serverMs": 154.0,
+                "cpuMs": 156.25,
+                "cycles": 541887324.5
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 166.51855,
+                "serverMs": 161.5,
+                "cpuMs": 156.25,
+                "cycles": 564070395.0
+              }
+            },
+            "hot": {
+              "baseline": {
+                "samples": 48,
+                "wallMs": 118.4897,
+                "serverMs": 113.0,
+                "cpuMs": 109.375,
+                "cycles": 401494381.0
+              },
+              "candidate": {
+                "samples": 48,
+                "wallMs": 97.5409,
+                "serverMs": 91.0,
+                "cpuMs": 93.75,
+                "cycles": 326543000.0
+              },
+              "repeat": {
+                "samples": 48,
+                "wallMs": 121.58269999999999,
+                "serverMs": 116.0,
+                "cpuMs": 125.0,
+                "cycles": 410154762.0
+              }
+            },
+            "exact": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 1.4840499999999999,
+                "serverMs": 1.0,
+                "cpuMs": 0.0,
+                "cycles": 4970087.5
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 1.3493,
+                "serverMs": 0.5,
+                "cpuMs": 0.0,
+                "cycles": 4521335.0
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 1.3980000000000001,
+                "serverMs": 0.5,
+                "cpuMs": 0.0,
+                "cycles": 4659550.0
+              }
+            }
+          },
+          "hotMatched": {
+            "wallMs": {
+              "samples": 48,
+              "ratio": 0.8011908064073929,
+              "repeatMedianAbsoluteDifference": 0.05107839943493531
+            },
+            "serverMs": {
+              "samples": 48,
+              "ratio": 0.7938731527093597,
+              "repeatMedianAbsoluteDifference": 0.05309734513274339
+            },
+            "cpuMs": {
+              "samples": 48,
+              "ratio": 0.8,
+              "repeatMedianAbsoluteDifference": 0.125
+            },
+            "cycles": {
+              "samples": 48,
+              "ratio": 0.793055375671561,
+              "repeatMedianAbsoluteDifference": 0.04497651371130301
+            }
+          }
+        },
+        "32-single-literal": {
+          "phases": {
+            "cold": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 41.84035,
+                "serverMs": 41.0,
+                "cpuMs": 46.875,
+                "cycles": 144497920.0
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 43.240300000000005,
+                "serverMs": 42.0,
+                "cpuMs": 39.0625,
+                "cycles": 143669190.0
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 42.275949999999995,
+                "serverMs": 41.0,
+                "cpuMs": 39.0625,
+                "cycles": 144505007.5
+              }
+            },
+            "first": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 9.176549999999999,
+                "serverMs": 8.0,
+                "cpuMs": 7.8125,
+                "cycles": 29815922.5
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 8.64255,
+                "serverMs": 7.5,
+                "cpuMs": 7.8125,
+                "cycles": 28238647.5
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 8.438849999999999,
+                "serverMs": 7.0,
+                "cpuMs": 0.0,
+                "cycles": 27776070.0
+              }
+            },
+            "hot": {
+              "baseline": {
+                "samples": 48,
+                "wallMs": 8.5624,
+                "serverMs": 7.0,
+                "cpuMs": 7.8125,
+                "cycles": 27866632.5
+              },
+              "candidate": {
+                "samples": 48,
+                "wallMs": 8.36685,
+                "serverMs": 7.0,
+                "cpuMs": 0.0,
+                "cycles": 27196767.5
+              },
+              "repeat": {
+                "samples": 48,
+                "wallMs": 8.322399999999998,
+                "serverMs": 7.0,
+                "cpuMs": 7.8125,
+                "cycles": 27186530.0
+              }
+            },
+            "exact": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 0.44205,
+                "serverMs": 0.0,
+                "cpuMs": 0.0,
+                "cycles": 1283992.5
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 0.5314,
+                "serverMs": 0.0,
+                "cpuMs": 0.0,
+                "cycles": 1260017.5
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 0.45965,
+                "serverMs": 0.0,
+                "cpuMs": 0.0,
+                "cycles": 1367765.0
+              }
+            }
+          },
+          "hotMatched": {
+            "wallMs": {
+              "samples": 48,
+              "ratio": 0.9785265115550255,
+              "repeatMedianAbsoluteDifference": 0.05630125386580964
+            },
+            "serverMs": {
+              "samples": 48,
+              "ratio": 1.0,
+              "repeatMedianAbsoluteDifference": 0.0
+            },
+            "cpuMs": {
+              "samples": 12,
+              "ratio": 1.0,
+              "repeatMedianAbsoluteDifference": 0.0
+            },
+            "cycles": {
+              "samples": 48,
+              "ratio": 0.9874713840966353,
+              "repeatMedianAbsoluteDifference": 0.049033963933631686
+            }
+          }
+        }
+      }
+    },
+    "pair": {
+      "path": "F:/CodexTestData/xlang-lsp-0369-persistent-key-owners-pair/pair-input.json",
+      "sha256": "59fb718d128a3a503316ab58f25778c654f2fdbd42005b489304d4e23b77141a",
+      "bytes": 1307
+    },
+    "protocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0369-persistent-key-owners-pair/paired-protocol/result.json",
+      "sha256": "eb783df49dfd5f5255f87e1df024db4b1e3889426b5c9b94aba20ab8341ae878",
+      "bytes": 95139
+    },
+    "protocolGroups": 53,
+    "gui": {
+      "path": "F:/CodexTestData/xlang-lsp-0369-persistent-key-owners-pair/native-gui/result.json",
+      "sha256": "0b374c99cd639b110bb65110f57de55c52c3e2b7c84b45f9d603564122972f2d",
+      "bytes": 321976
+    },
+    "guiChecks": 19,
+    "functional": {
+      "path": "F:/CodexTestData/xlang-lsp-0369-persistent-key-owners-pair/functional-matrix/qualification.json",
+      "sha256": "09fa1e82a7482852b06e0d4f2d886f4c1814e210bba31d2c85d9a9d4a9b4a683",
+      "bytes": 3388
+    },
+    "functionalRequests": 1440
+  },
+  "linux": {
+    "build": {
+      "path": "/var/tmp/xlang-lsp-0367-persistent-key-owners-linux/build-result.json",
+      "sha256": "34c9294355ddac08b305e34c31e6443bbe51ad014f09411ba2c129be9113b813",
+      "bytes": 73561
+    },
+    "serverSha256": "88416040ea31b043ffbafd92ccd546705e607ccaa290948a2e204714492db710",
+    "baselineSha256": "b6f1b816fc76be9b04bd163beaaaadc1b030499884ea1188ced08385fec02bab",
+    "native": {
+      "analysis_typed_module_test": {
+        "assertions": 181,
+        "log": {
+          "path": "/var/tmp/xlang-lsp-0367-persistent-key-owners-linux/run-analysis_typed_module_test.log",
+          "sha256": "30ea99d5b2c35bd4cd5631ee81bdad5334433a50faf8a813ac4345e7baa3dd97",
+          "bytes": 1049
+        }
+      },
+      "analysis_ir_persistent_test": {
+        "assertions": 7100,
+        "log": {
+          "path": "/var/tmp/xlang-lsp-0367-persistent-key-owners-linux/run-analysis_ir_persistent_test.log",
+          "sha256": "d4d05609a96f34284502c5e233796498699503a06e2634c3c54210e228852fe5",
+          "bytes": 2946
+        }
+      },
+      "analysis_typed_identity_test": {
+        "assertions": 6170,
+        "log": {
+          "path": "/var/tmp/xlang-lsp-0367-persistent-key-owners-linux/run-analysis_typed_identity_test.log",
+          "sha256": "4b646a7bc869bb1224e45d9a2742e19cdd296725ef580e6a462d379b30bdce08",
+          "bytes": 163
+        }
+      },
+      "analysis_ir_persistent_fault_test": {
+        "assertions": 374,
+        "log": {
+          "path": "/var/tmp/xlang-lsp-0367-persistent-key-owners-linux/run-analysis_ir_persistent_fault_test.log",
+          "sha256": "59ce61223554b98bb17e6f7f4fcc6208c780b23fb95a515de159bfdac19ef65b",
+          "bytes": 247
+        }
+      }
+    },
+    "workspace": {
+      "path": "/var/tmp/xlang-lsp-0367-persistent-key-owners-linux/workspace-current/large-workspace/result.json",
+      "sha256": "f32bbf9dd1c19576f0d6c23fb8df8bbb631346e68a07a8f01422b717493767bd",
+      "bytes": 203920
+    },
+    "workspaceLines": 109256,
+    "timing": {
+      "evidence": {
+        "path": "/var/tmp/xlang-lsp-0367-persistent-key-owners-linux/hot-edits/result.json",
+        "sha256": "8ef1c4450bdf2e67fbda9701af21e53a0b2b6e76a75b0270add7663483c61431",
+        "bytes": 277926
+      },
+      "requests": 540,
+      "processes": 36,
+      "summary": {
+        "512-single-trailing-comment": {
+          "phases": {
+            "cold": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 913.5407299999999,
+                "serverMs": 904.5,
+                "cpuMs": 900.0
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 911.437672,
+                "serverMs": 903.0,
+                "cpuMs": 885.0
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 868.1752295,
+                "serverMs": 860.0,
+                "cpuMs": 845.0
+              }
+            },
+            "first": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 129.179248,
+                "serverMs": 123.0,
+                "cpuMs": 130.0
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 109.87369699999999,
+                "serverMs": 104.0,
+                "cpuMs": 115.0
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 134.56289800000002,
+                "serverMs": 128.5,
+                "cpuMs": 140.0
+              }
+            },
+            "hot": {
+              "baseline": {
+                "samples": 48,
+                "wallMs": 81.121793,
+                "serverMs": 76.0,
+                "cpuMs": 80.0
+              },
+              "candidate": {
+                "samples": 48,
+                "wallMs": 63.845399,
+                "serverMs": 58.5,
+                "cpuMs": 60.0
+              },
+              "repeat": {
+                "samples": 48,
+                "wallMs": 88.2851485,
+                "serverMs": 82.0,
+                "cpuMs": 85.0
+              }
+            },
+            "exact": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 0.6406499999999999,
+                "serverMs": 0.0,
+                "cpuMs": 0.0
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 0.7314499999999999,
+                "serverMs": 0.0,
+                "cpuMs": 0.0
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 0.7068,
+                "serverMs": 0.0,
+                "cpuMs": 0.0
+              }
+            }
+          },
+          "hotMatched": {
+            "wallMs": {
+              "samples": 48,
+              "ratio": 0.7454241400048198,
+              "repeatMedianAbsoluteDifference": 0.11864111730414584
+            },
+            "serverMs": {
+              "samples": 48,
+              "ratio": 0.7239110707803993,
+              "repeatMedianAbsoluteDifference": 0.125
+            },
+            "cpuMs": {
+              "samples": 48,
+              "ratio": 0.75,
+              "repeatMedianAbsoluteDifference": 0.125
+            }
+          }
+        },
+        "512-imported-trailing-comment": {
+          "phases": {
+            "cold": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 1044.8168835000001,
+                "serverMs": 1037.0,
+                "cpuMs": 970.0
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 941.197893,
+                "serverMs": 933.5,
+                "cpuMs": 915.0
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 1036.044697,
+                "serverMs": 1029.0,
+                "cpuMs": 1010.0
+              }
+            },
+            "first": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 173.3570985,
+                "serverMs": 167.0,
+                "cpuMs": 165.0
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 152.186209,
+                "serverMs": 145.0,
+                "cpuMs": 140.0
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 190.5163495,
+                "serverMs": 184.0,
+                "cpuMs": 185.0
+              }
+            },
+            "hot": {
+              "baseline": {
+                "samples": 48,
+                "wallMs": 119.495401,
+                "serverMs": 114.0,
+                "cpuMs": 110.0
+              },
+              "candidate": {
+                "samples": 48,
+                "wallMs": 87.388549,
+                "serverMs": 82.0,
+                "cpuMs": 80.0
+              },
+              "repeat": {
+                "samples": 48,
+                "wallMs": 124.041549,
+                "serverMs": 118.5,
+                "cpuMs": 120.0
+              }
+            },
+            "exact": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 5.27725,
+                "serverMs": 4.0,
+                "cpuMs": 5.0
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 5.50505,
+                "serverMs": 4.5,
+                "cpuMs": 5.0
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 5.3978505000000006,
+                "serverMs": 4.5,
+                "cpuMs": 0.0
+              }
+            }
+          },
+          "hotMatched": {
+            "wallMs": {
+              "samples": 48,
+              "ratio": 0.7260412088806408,
+              "repeatMedianAbsoluteDifference": 0.11404056284027492
+            },
+            "serverMs": {
+              "samples": 48,
+              "ratio": 0.7139685476410731,
+              "repeatMedianAbsoluteDifference": 0.12000338753387535
+            },
+            "cpuMs": {
+              "samples": 48,
+              "ratio": 0.6956521739130435,
+              "repeatMedianAbsoluteDifference": 0.09545454545454551
+            }
+          }
+        },
+        "32-single-literal": {
+          "phases": {
+            "cold": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 61.50229950000001,
+                "serverMs": 59.0,
+                "cpuMs": 45.0
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 59.225099,
+                "serverMs": 57.0,
+                "cpuMs": 40.0
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 63.287949499999996,
+                "serverMs": 60.5,
+                "cpuMs": 45.0
+              }
+            },
+            "first": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 9.555499999999999,
+                "serverMs": 8.5,
+                "cpuMs": 10.0
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 9.84845,
+                "serverMs": 9.0,
+                "cpuMs": 10.0
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 9.82655,
+                "serverMs": 8.5,
+                "cpuMs": 10.0
+              }
+            },
+            "hot": {
+              "baseline": {
+                "samples": 48,
+                "wallMs": 7.1270500000000006,
+                "serverMs": 6.0,
+                "cpuMs": 10.0
+              },
+              "candidate": {
+                "samples": 48,
+                "wallMs": 7.042350000000001,
+                "serverMs": 6.0,
+                "cpuMs": 10.0
+              },
+              "repeat": {
+                "samples": 48,
+                "wallMs": 7.28875,
+                "serverMs": 6.0,
+                "cpuMs": 10.0
+              }
+            },
+            "exact": {
+              "baseline": {
+                "samples": 4,
+                "wallMs": 0.4883,
+                "serverMs": 0.0,
+                "cpuMs": 0.0
+              },
+              "candidate": {
+                "samples": 4,
+                "wallMs": 0.5128999999999999,
+                "serverMs": 0.0,
+                "cpuMs": 0.0
+              },
+              "repeat": {
+                "samples": 4,
+                "wallMs": 0.5024,
+                "serverMs": 0.0,
+                "cpuMs": 0.0
+              }
+            }
+          },
+          "hotMatched": {
+            "wallMs": {
+              "samples": 48,
+              "ratio": 0.9846091073838688,
+              "repeatMedianAbsoluteDifference": 0.07095293666971147
+            },
+            "serverMs": {
+              "samples": 48,
+              "ratio": 1.0,
+              "repeatMedianAbsoluteDifference": 0.16666666666666663
+            },
+            "cpuMs": {
+              "samples": 22,
+              "ratio": 1.0,
+              "repeatMedianAbsoluteDifference": 0.0
+            }
+          }
+        }
+      }
+    },
+    "protocol": {
+      "path": "/var/tmp/xlang-lsp-0367-persistent-key-owners-linux/full-protocol/result.json",
+      "sha256": "4f19112851b8433b875c6c93c0cea03f3de68735ca9708fa18483a1b15323be1",
+      "bytes": 29498
+    },
+    "protocolGroups": 52
+  },
+  "baselinePhaseAttribution": {
+    "probeBuild": {
+      "path": "F:/CodexTestData/xlang-lsp-0365-trailing-check-probe/build-result.json",
+      "sha256": "cf80fa662f1f368821556b3b660ffc2450714d61a53eeaa8de51945aae87fb83",
+      "bytes": 83339
+    },
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0366-trailing-check-measure/result.json",
+      "sha256": "f33ae18c9eafa267505a19ce1d076c991f3794598f79a76fb24c9419869990ac",
+      "bytes": 667729
+    },
+    "requests": 360,
+    "hotMedian": {
+      "32-single-literal": {
+        "prepareAndCheckMs": 9.39335000293795,
+        "semanticMs": 1.0279500056640245,
+        "indexMs": 1.4890999955241568,
+        "irMs": 5.943449992628302,
+        "mapResultMs": 2.043950000370387
+      },
+      "512-single-trailing-comment": {
+        "prepareAndCheckMs": 84.44009999220725,
+        "semanticMs": 13.276149999001063,
+        "indexMs": 26.458699998329394,
+        "irMs": 37.99915000854526,
+        "mapResultMs": 9.277500001189765
+      },
+      "512-imported-trailing-comment": {
+        "prepareAndCheckMs": 110.9613000007812,
+        "semanticMs": 14.379950007423759,
+        "indexMs": 36.08890000032261,
+        "irMs": 51.16450000059558,
+        "mapResultMs": 18.534299997554626
+      }
+    }
+  }
+}

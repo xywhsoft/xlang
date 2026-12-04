@@ -7,6 +7,16 @@ static XL6_AstNode* watchedRoot;
 static xatomic32 rootDrops;
 static int captureInput;
 static xls_typed_module* heldInput;
+static int countExactKeys;
+static size_t exactFunctionKeys;
+int __real_xlsFrontendIrAstKey(xstrbuf*,const XL6_AstNode*,xls_ir_key_mode);
+int __wrap_xlsFrontendIrAstKey(xstrbuf* key,const XL6_AstNode* root,xls_ir_key_mode mode)
+{
+    if(countExactKeys && mode==XLS_IR_KEY_EXACT && root &&
+       (root->kind==XL6_AST_FUNC || root->kind==XL6_AST_ASYNC_FUNC || root->kind==XL6_AST_EXPORT_FUNC))
+        ++exactFunctionKeys;
+    return __real_xlsFrontendIrAstKey(key,root,mode);
+}
 xls_typed_module* __real_xlsTypedModuleTake(XL6_AstNode*);
 xls_typed_module* __wrap_xlsTypedModuleTake(XL6_AstNode* root)
 {
@@ -85,6 +95,51 @@ static int ownership(const char* path)
     actual=dump(xlsFrontendIrResultModule(current));CHECK(actual && !strcmp(expected,actual));
     xrtFree(actual);xrtFree(expected);xlsFrontendIrResultDestroy(current);xl6DiagFree(&diags);xrtFree(text);return 1;
 }
+static int persistentFunctionKeys(const char* path)
+{
+    char* text=body(0);CHECK(text);
+    xls_semantic_check* source=checked(path,text);CHECK(source && xlsSemanticCheckInfo(source).accepted);
+    xls_ast_clone_options options={.bytes=64u*1024u*1024u};
+    const XL6_AstNode* checkedRoot=xlsSemanticCheckAst(source);
+    XL6_AstNode* original=xlsAstClone(checkedRoot,&options,NULL);
+    XL6_AstNode* borrowed=xlsAstClone(checkedRoot,&options,NULL);
+    XL6_AstNode* independent=xlsAstClone(checkedRoot,&options,NULL);
+    CHECK(original && borrowed && independent);
+    xls_typed_module* first=xlsTypedModuleTake(original);CHECK(first);
+    XL6_DiagList diags;xl6DiagInit(&diags);
+    const size_t budget=32u*1024u*1024u;
+    xls_ir_result* old=xlsFrontendIrResultBuildTyped(first,&diags,NULL,budget,NULL,0);
+    CHECK(old && !diags.count && xlsFrontendIrResultPreparePersistent(old,budget)==2);
+    size_t count=original->childCount,functions=0;
+    xls_typed_function** owners=xrtCalloc(count,sizeof(*owners));CHECK(owners);
+    for(size_t i=0;i<count;++i){
+        owners[i]=xlsTypedModuleFunction(first,i);
+        if(!owners[i])continue;
+        xl6AstFree(borrowed->children[i]);
+        borrowed->children[i]=original->children[i];
+        ++functions;
+    }
+    CHECK(functions>16);
+    xls_typed_module* next=xlsTypedModuleTakeBorrowed(borrowed,owners,count);
+    xls_typed_module* copy=xlsTypedModuleTake(independent);CHECK(next && copy);
+    for(size_t i=0;i<count;++i)xlsTypedFunctionRelease(owners[i]);
+    xrtFree(owners);xlsTypedModuleRelease(first);
+    xlsSemanticCheckDestroy(source);xrtFree(text);
+
+    countExactKeys=1;exactFunctionKeys=0;
+    xls_ir_result* reused=xlsFrontendIrResultBuildTyped(next,&diags,old,budget,NULL,budget);
+    countExactKeys=0;
+    CHECK(reused && !diags.count && xlsFrontendIrResultPersistentWork(reused).reused && !exactFunctionKeys);
+    countExactKeys=1;exactFunctionKeys=0;
+    xls_ir_result* recoded=xlsFrontendIrResultBuildTyped(copy,&diags,old,budget,NULL,budget);
+    countExactKeys=0;
+    CHECK(recoded && !diags.count && xlsFrontendIrResultPersistentWork(recoded).reused && exactFunctionKeys==functions);
+    xlsTypedModuleRelease(copy);xlsTypedModuleRelease(next);xlsFrontendIrResultDestroy(old);
+    char* expected=dump(xlsFrontendIrResultModule(recoded));char* actual=dump(xlsFrontendIrResultModule(reused));
+    CHECK(expected && actual && !strcmp(expected,actual));
+    xrtFree(expected);xrtFree(actual);xl6DiagFree(&diags);
+    xlsFrontendIrResultDestroy(reused);xlsFrontendIrResultDestroy(recoded);return 1;
+}
 static int adaptiveSession(const char* path)
 {
     char* text=body(0);CHECK(text);xls_check_session* session=xlsCheckSessionCreate(NULL);CHECK(session);
@@ -146,6 +201,7 @@ static int actualInputLifetime(const char* path)
 }
 int main(void)
 {
-    xrtAtomic32Init(&checks,0);char* path=xrtPathAbs("typed-owner-中文.xl");if(!path || !ownership(path) || !adaptiveSession(path) || !actualInputLifetime(path))return 1;
+    xrtAtomic32Init(&checks,0);char* path=xrtPathAbs("typed-owner-中文.xl");
+    if(!path || !ownership(path) || !persistentFunctionKeys(path) || !adaptiveSession(path) || !actualInputLifetime(path))return 1;
     xrtFree(path);printf("analysis_typed_module_test passed:%u checks;one AST retirement;4 preparers;adaptive sessions.\n",xrtAtomic32Load(&checks,XMEMORY_RELAXED));return 0;
 }

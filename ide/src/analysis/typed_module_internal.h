@@ -56,6 +56,9 @@ typedef struct xls_typed_input_identity xls_typed_input_identity;
 xls_typed_input_identity* xlsTypedInputIdentityCreate(void);
 size_t xlsTypedInputIdentityOwnedBytes(const xls_typed_input_identity*);
 xls_typed_input_identity* xlsTypedModuleIdentity(const xls_typed_module*);
+/* Borrowed token and original slot for an immutable function tree. Retaining
+ * the token retains no AST. Equality certifies that exact tree only. */
+xls_typed_input_identity* xlsTypedModuleFunctionIdentity(const xls_typed_module*,size_t slot,size_t* originalSlot);
 xls_typed_input_identity* xlsTypedInputIdentityRetain(xls_typed_input_identity*);
 void xlsTypedInputIdentityRelease(xls_typed_input_identity*);
 #endif

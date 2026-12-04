@@ -3,6 +3,11 @@
  * established verification path. Neither asset retains the previous result. */
 #define XLS_IR_PERSISTENT_BYTES (32u*1024u*1024u)
 #include "analysis/typed_module_internal.h"
+typedef struct xls_ir_persistent_segment {
+    xstrbuf key;
+    xls_typed_input_identity* functionOwner;
+    size_t functionSlot;
+} xls_ir_persistent_segment;
 typedef struct xls_ir_persistent_keys {xarray segments;size_t size,bytes;} xls_ir_persistent_keys;
 typedef struct xls_ir_persistent_match {
     const xls_ir_persistent_keys* previous;
@@ -11,7 +16,11 @@ typedef struct xls_ir_persistent_match {
 } xls_ir_persistent_match;
 static void xlsIrPersistentKeysFree(xls_ir_persistent_keys* keys)
 {
-    for(size_t i=0;i<keys->segments.Count;++i)xrtStrBufFree(xrtArrayGet(&keys->segments,i));
+    for(size_t i=0;i<keys->segments.Count;++i){
+        xls_ir_persistent_segment* segment=xrtArrayGet(&keys->segments,i);
+        xrtStrBufFree(&segment->key);
+        xlsTypedInputIdentityRelease(segment->functionOwner);
+    }
     xrtArrayUnit(&keys->segments);*keys=(xls_ir_persistent_keys){0};
 }
 static int xlsIrPersistentKeyEncode(xstrbuf* segment,const XL6_AstNode* root,
@@ -22,7 +31,7 @@ static int xlsIrPersistentKeyEncode(xstrbuf* segment,const XL6_AstNode* root,
         (slot || xlsIrMemoNumber(segment,root->childCount,limit)) && segment->Capacity<=limit;
 }
 static xls_ir_persistent_match xlsIrPersistentKeysMatch(const xls_ir_persistent_keys* previous,
-    const XL6_AstNode* root,size_t limit)
+    const XL6_AstNode* root,const xls_typed_module* input,size_t limit)
 {
     xls_ir_persistent_match match={0};
     if(!previous->segments.Count || previous->segments.Count-1!=root->childCount ||
@@ -30,10 +39,19 @@ static xls_ir_persistent_match xlsIrPersistentKeysMatch(const xls_ir_persistent_
     XL6_AstNode envelope=*root;envelope.children=NULL;envelope.childCount=envelope.childCapacity=0;
     xstrbuf scratch={0};
     for(size_t i=0;i<previous->segments.Count;++i){
+        const xls_ir_persistent_segment* cached=xrtArrayConstGet(&previous->segments,i);
+        if(i && input && cached->functionOwner){
+            size_t slot;
+            xls_typed_input_identity* owner=xlsTypedModuleFunctionIdentity(input,i-1,&slot);
+            if(owner==cached->functionOwner && slot==cached->functionSlot){
+                if(!xlsFrontendCancelPoint(XLS_CANCEL_IR_PHASE,1))continue;
+                xrtStrBufFree(&scratch);return (xls_ir_persistent_match){0};
+            }
+        }
         if(!xlsIrPersistentKeyEncode(&scratch,root,&envelope,i,limit)){
             xrtStrBufFree(&scratch);return (xls_ir_persistent_match){0};
         }
-        if(!xlsIrMemoEqual(&scratch,xrtArrayConstGet(&previous->segments,i)))
+        if(!xlsIrMemoEqual(&scratch,&cached->key))
             return (xls_ir_persistent_match){.previous=previous,.equalSegments=i,.firstDifference=scratch};
         scratch.Size=0;scratch.Data[0]=0;
     }
@@ -44,30 +62,51 @@ static int xlsIrPersistentKeysBuild(xls_ir_persistent_keys* keys,const XL6_AstNo
     xls_ir_persistent_match* match)
 {
     if(!root || root->childCount==SIZE_MAX || (root->childCount && !root->children) ||
-       root->childCount+1>limit/sizeof(xstrbuf) || !xrtArrayInit(&keys->segments,sizeof(xstrbuf)) ||
-       !xrtArrayResize(&keys->segments,root->childCount+1) || keys->segments.Capacity>limit/sizeof(xstrbuf))return 0;
-    keys->bytes=keys->segments.Capacity*sizeof(xstrbuf);
+       root->childCount+1>limit/sizeof(xls_ir_persistent_segment) ||
+       !xrtArrayInit(&keys->segments,sizeof(xls_ir_persistent_segment)) ||
+       !xrtArrayResize(&keys->segments,root->childCount+1) ||
+       keys->segments.Capacity>limit/sizeof(xls_ir_persistent_segment))return 0;
+    keys->bytes=keys->segments.Capacity*sizeof(xls_ir_persistent_segment);
     /* The matching prefix is byte-identical to the previous keys. Copy it
      * into the new owner and adopt the private encoding of the changed slot. */
     int hasDifference=match && match->firstDifference.Size;
     if(hasDifference){
-        xstrbuf* segment=xrtArrayGet(&keys->segments,match->equalSegments);
+        xls_ir_persistent_segment* segment=xrtArrayGet(&keys->segments,match->equalSegments);
         if(match->firstDifference.Capacity>limit-keys->bytes)return 0;
-        *segment=match->firstDifference;match->firstDifference=(xstrbuf){0};
-        keys->bytes+=segment->Capacity;keys->size+=segment->Size;
+        segment->key=match->firstDifference;match->firstDifference=(xstrbuf){0};
+        keys->bytes+=segment->key.Capacity;keys->size+=segment->key.Size;
     }
     XL6_AstNode envelope=*root;envelope.children=NULL;envelope.childCount=envelope.childCapacity=0;
     for(size_t i=0;i<keys->segments.Count;++i){
         if(hasDifference && i==match->equalSegments)continue;
-        xstrbuf* segment=xrtArrayGet(&keys->segments,i);
+        xls_ir_persistent_segment* segment=xrtArrayGet(&keys->segments,i);
         if(match && i<match->equalSegments){
-            const xstrbuf* prefix=xrtArrayConstGet(&match->previous->segments,i);
+            const xls_ir_persistent_segment* prefix=xrtArrayConstGet(&match->previous->segments,i);
             if(xlsFrontendCancelPoint(XLS_CANCEL_IR_PHASE,1) ||
-               !xlsIrMemoData(segment,prefix->Data,prefix->Size,limit-keys->bytes))return 0;
-        }else if(!xlsIrPersistentKeyEncode(segment,root,&envelope,i,limit-keys->bytes))return 0;
-        keys->bytes+=segment->Capacity;keys->size+=segment->Size;
+               !xlsIrMemoData(&segment->key,prefix->key.Data,prefix->key.Size,limit-keys->bytes))return 0;
+        }else if(!xlsIrPersistentKeyEncode(&segment->key,root,&envelope,i,limit-keys->bytes))return 0;
+        keys->bytes+=segment->key.Capacity;keys->size+=segment->key.Size;
     }
     return 1;
+}
+static size_t xlsIrPersistentBindKeys(xls_ir_persistent_keys* keys,const xls_typed_module* input,size_t available)
+{
+    if(!input)return 0;
+    size_t charged=0;
+    /* Retain only the immutable-tree tokens, within the existing key budget. */
+    for(size_t i=1;i<keys->segments.Count;++i){
+        size_t slot;
+        xls_typed_input_identity* owner=xlsTypedModuleFunctionIdentity(input,i-1,&slot);
+        if(!owner)continue;
+        size_t bytes=xlsTypedInputIdentityOwnedBytes(owner);
+        if(bytes>available-charged)break;
+        xls_ir_persistent_segment* segment=xrtArrayGet(&keys->segments,i);
+        segment->functionOwner=xlsTypedInputIdentityRetain(owner);
+        segment->functionSlot=slot;
+        charged+=bytes;
+    }
+    keys->bytes+=charged;
+    return charged;
 }
 struct xls_ir_persistent_storage {
     xatomic32 references;
@@ -126,7 +165,8 @@ static int xlsIrPersistentPositions(const XL6_IrModule* module,const XL6_AstNode
     }
     return 1;
 }
-static int xlsIrPersistentCapture(xls_ir_result* result,const XL6_AstNode* root,xls_ir_persistent_keys* key,size_t limit,int record)
+static int xlsIrPersistentCapture(xls_ir_result* result,const XL6_AstNode* root,const xls_typed_module* keyInput,
+    xls_ir_persistent_keys* key,size_t limit,int record)
 {
 #ifdef XLS_NATIVE_FINAL_INTEROP
     if(!xlsFinalIrTablesEmpty(&result->module) || xlsFinalIrForeignAst(root,0))return 0;
@@ -162,6 +202,7 @@ static int xlsIrPersistentCapture(xls_ir_result* result,const XL6_AstNode* root,
         }
     }
     bytes+=value->texts.Capacity*sizeof(void*);
+    bytes+=xlsIrPersistentBindKeys(key,keyInput,limit-bytes);
     /* All fallible operations completed. Transfer original table/payload
      * ownership atomically; neither the IR values nor old owners change. */
     xrtAtomic32Init(&value->references,1);value->metadataBytes=bytes;
@@ -276,14 +317,14 @@ static xls_ir_result* xlsIrPersistentClone(const xls_ir_result* previous,const X
     return result;
 failed:xlsFrontendIrResultDestroy(result);return NULL;
 }
-xls_ir_result* xlsFrontendIrResultBuildPersistent(const XL6_AstNode* root,XL6_DiagList* diags,
+static xls_ir_result* xlsIrResultBuildPersistent(const XL6_AstNode* root,const xls_typed_module* input,XL6_DiagList* diags,
     const xls_ir_result* previous,size_t rawBytes,size_t ownerBytes,size_t persistentBytes)
 {
     size_t limit=persistentBytes<XLS_IR_PERSISTENT_BYTES ? persistentBytes : XLS_IR_PERSISTENT_BYTES;
     int canKey=root && (!diags || !diags->count) && limit>=sizeof(xls_ir_persistent_storage);
     xls_ir_persistent_storage* ready=xlsIrPersistentReady(previous);
     xls_ir_persistent_match match=canKey && ready && ready->metadataBytes<=limit ?
-        xlsIrPersistentKeysMatch(&ready->key,root,limit-sizeof(xls_ir_persistent_storage)) : (xls_ir_persistent_match){0};
+        xlsIrPersistentKeysMatch(&ready->key,root,input,limit-sizeof(xls_ir_persistent_storage)) : (xls_ir_persistent_match){0};
     if(match.previous && match.equalSegments==match.previous->segments.Count){
         xls_ir_result* result=xlsIrPersistentClone(previous,root,rawBytes,limit);
         if(result)return result;
@@ -296,19 +337,29 @@ xls_ir_result* xlsFrontendIrResultBuildPersistent(const XL6_AstNode* root,XL6_Di
     if(!keyed)xlsIrPersistentKeysFree(&key);
     xls_ir_result* result=xlsFrontendIrResultBuildWithStorage(root,diags,previous,rawBytes,ownerBytes);
     if(result){result->persistentWork.built=1;result->persistentWork.verified=1;result->persistentWork.keyBytes=key.size;
-        if(!keyed || !xlsIrPersistentCapture(result,root,&key,limit,1))result->persistentWork.declined=1;}
+        if(!keyed || !xlsIrPersistentCapture(result,root,input,&key,limit,1))result->persistentWork.declined=1;}
     xlsIrPersistentKeysFree(&key);
     if(xlsFrontendCancelObserved()){xlsFrontendIrResultDestroy(result);return NULL;}
     return result;
 }
+xls_ir_result* xlsFrontendIrResultBuildPersistent(const XL6_AstNode* root,XL6_DiagList* diags,
+    const xls_ir_result* previous,size_t rawBytes,size_t ownerBytes,size_t persistentBytes)
+{
+    return xlsIrResultBuildPersistent(root,NULL,diags,previous,rawBytes,ownerBytes,persistentBytes);
+}
 xls_ir_persistent_work xlsFrontendIrResultPersistentWork(const xls_ir_result* result)
 {return result ? result->persistentWork : (xls_ir_persistent_work){0};}
-xls_ir_result* xlsFrontendIrResultBuildEntitiesPersistent(const XL6_AstNode* root,XL6_DiagList* diags,
+static xls_ir_result* xlsIrResultBuildEntitiesPersistent(const XL6_AstNode* root,const xls_typed_module* input,XL6_DiagList* diags,
     const xls_ir_result* previous,size_t bytes,const xls_entity_view* entities,size_t persistentBytes)
 {
     xls_ir_entity_scope scope={xlsActiveIrEntities,root,entities};xlsActiveIrEntities=&scope;
-    xls_ir_result* result=xlsFrontendIrResultBuildPersistent(root,diags,previous,bytes,128u*1024u,persistentBytes);
+    xls_ir_result* result=xlsIrResultBuildPersistent(root,input,diags,previous,bytes,128u*1024u,persistentBytes);
     xlsActiveIrEntities=scope.previous;return result;
+}
+xls_ir_result* xlsFrontendIrResultBuildEntitiesPersistent(const XL6_AstNode* root,XL6_DiagList* diags,
+    const xls_ir_result* previous,size_t bytes,const xls_entity_view* entities,size_t persistentBytes)
+{
+    return xlsIrResultBuildEntitiesPersistent(root,NULL,diags,previous,bytes,entities,persistentBytes);
 }
 int xlsFrontendIrResultPreparePersistent(xls_ir_result* result,size_t persistentBytes)
 {
@@ -321,7 +372,7 @@ int xlsFrontendIrResultPreparePersistent(xls_ir_result* result,size_t persistent
     const XL6_AstNode* root=xlsTypedModuleRoot(result->input);xls_ir_persistent_keys key={0};
     int okay=root && limit>sizeof(xls_ir_persistent_storage) &&
         xlsIrPersistentKeysBuild(&key,root,limit-sizeof(xls_ir_persistent_storage),NULL) &&
-        !xlsFrontendCancelObserved() && xlsIrPersistentCapture(result,root,&key,limit,0);
+        !xlsFrontendCancelObserved() && xlsIrPersistentCapture(result,root,result->input,&key,limit,0);
     xlsIrPersistentKeysFree(&key);
     if(!okay)xrtAtomic32Store(&result->persistentState,0,XMEMORY_RELEASE);
     return okay ? 2 : 0;
@@ -330,7 +381,7 @@ xls_ir_result* xlsFrontendIrResultBuildTyped(xls_typed_module* input,XL6_DiagLis
     const xls_ir_result* previous,size_t rawBytes,const xls_entity_view* entities,size_t persistentBytes)
 {
     const XL6_AstNode* root=xlsTypedModuleRoot(input);if(!root)return NULL;
-    xls_ir_result* result=persistentBytes ? xlsFrontendIrResultBuildEntitiesPersistent(root,diags,previous,rawBytes,entities,persistentBytes) :
+    xls_ir_result* result=persistentBytes ? xlsIrResultBuildEntitiesPersistent(root,input,diags,previous,rawBytes,entities,persistentBytes) :
         xlsFrontendIrResultBuildEntities(root,diags,previous,rawBytes,entities);
     if(result && !xlsIrPersistentReady(result))result->input=xlsTypedModuleRetain(input);
     return result;
