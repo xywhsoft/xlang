@@ -1,0 +1,141 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "xml.sax",
+  "status": "M",
+  "contract": "Use the remaining byte budget per read. Check exact EOF via XRT zero-limit bounded read; preserve the excess probe from a borrowed Reader. Do not feed it to Expat. Normal reads allocate no extra buffer; exact boundary uses an empty buffer.",
+  "matrix": {
+    "cases": 45,
+    "oldPass": 0,
+    "newPass": 45,
+    "windowsRed": {
+      "path": "F:/xlang-validation/xml-sax-input-budget-20261204/red.json",
+      "bytes": 5685,
+      "sha256": "6ac8f12c96a4655f7de4ecdbb5969b767a7187dcf757fd120f0445ccda0d5002"
+    },
+    "testSource": {
+      "path": "F:\\xlang-validation\\xml-sax-input-budget-20261204\\gate\\release\\win_x64\\extlibs\\xml.sax/test/test_xml_sax.c",
+      "bytes": 23797,
+      "sha256": "69ad2117c28e253b0951e78da732ccbc0dd9bcd6a09695f83f9cf395e3e7d8d3"
+    }
+  },
+  "windows": {
+    "records": 29,
+    "functionalStages": 26,
+    "aot": 7,
+    "report": {
+      "path": "F:/xlang-validation/xml-sax-input-budget-20261204/windows/gate.json",
+      "bytes": 324479,
+      "sha256": "4d93446a82fedd8d3e04b370d719d5b20c0d17d3d1abdcde742769beb01a0b0a"
+    },
+    "installedExamples": [
+      {
+        "name": "catalog_stream_c.c",
+        "output": "books=2\r\nnames=语言运行库\r\nlimit rejected=true; recovery=true\r\nXML catalog stream: OK\r\n",
+        "exitCode": 0
+      },
+      {
+        "name": "catalog_stream.xl",
+        "output": "books=2\nnames=语言运行库\nlimit rejected=true; recovery=true\nXML catalog stream: OK\n",
+        "exitCode": 0
+      }
+    ]
+  },
+  "linux": {
+    "records": 29,
+    "functionalStages": 26,
+    "aot": 7,
+    "report": {
+      "path": "F:/xlang-validation/xml-sax-input-budget-20261204/linux-full-stream-2a3dbcf2/gate.json",
+      "bytes": 315079,
+      "sha256": "cf763bca0ad1821445f5bed2882a07b888f9f3b0ed281461b9a05f2b1417d93a"
+    },
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ],
+    "actualSiblingExamplesAndDom": {
+      "path": "F:/xlang-validation/xml-sax-input-budget-20261204/linux-combo-stream-481457bd/stdout.log",
+      "bytes": 111,
+      "sha256": "f18fdf8b4015061a516bd625356fc0bca7ad0a371d738d6e17f4da99b0d2c4c8"
+    },
+    "actualSiblingInputs": {
+      "path": "F:/xlang-validation/xml-sax-input-budget-20261204/linux-combo-stream-481457bd/inputs.before.sha256",
+      "bytes": 281371,
+      "sha256": "77fc9a9ecd3e1d9d65e3e546dd445be44c4d5bda8c3d1082e3c1d2a2945766e0"
+    },
+    "actualHasEtree": false
+  },
+  "publicTypePositiveExits": {
+    "windows": [
+      1,
+      1,
+      1
+    ],
+    "linux": [
+      1,
+      1,
+      1
+    ],
+    "types": [
+      "SAX Reader",
+      "DOM Node",
+      "ElementTree Element"
+    ]
+  },
+  "testDriver": {
+    "path": "F:/xlang-validation/xml-sax-input-budget-20261204/gate.py",
+    "bytes": 5049,
+    "sha256": "118bf5c1aa5a9d12f5673b67f63ff53dc00f70eb4916964d924bccd65f89b955"
+  },
+  "baselineTree": [
+    "docs/site.html 32627875c432ace9386eb3d819962b4fbda6f810a490e085f3fbdece0c62ba7c",
+    "examples/catalog_stream_c.c e3626e7684cda846e2fb14cc0c0004de3f4731acf129ca75ff18f952bae7a01b",
+    "examples/catalog_stream.expected.txt d8d42611fab0f9af762af2a11a4cac8c6eda4d84dbcf40455f454a6053925e50",
+    "examples/catalog_stream.xl da8134ed33e54befc31c8ae53a15cbef9116757617ac8196caf76295c58a6c91",
+    "examples/README.md aaf7efb6d068be8da7ecac7a6fe728bbc11ecaa378ed03ad3970a4823dd2aa83",
+    "include/xrt_xml.h 7e192bd6d1c72937a9bad0ad63d5bf79ea4102212166b26019e407f87fb8b6a4",
+    "README.md 9cdc6256c80eef0961d11b1fbf93d6b05380ca175e4d0dd4488b9c497808d30c",
+    "src/sax.xl 6451311af61e1f11a54e6277d67f7a5e74e1f9e003555b8e61effc11fba2b34f",
+    "test/allocations.xl 17b7c272ad6b2c357422020a68b5dcaaa96ceb0fbe893f6104578e5fb1565d74",
+    "test/boundaries.xl f06d4389c6c795531a98810d0e2fa8da4d2a498c680b0d9bfded3eb90eb22219",
+    "test/BRIDGE_STATE_AUDIT_2026-10-30.md 34eda34bb962fcff2b66b3574f34679018dcd15064a278fd627c8a8639c24376",
+    "test/check_gate_encoding.ps1 1253e54295eec8e46ba206d67d6b5343084aa723ce476530a1ba48bb1dfc0be4",
+    "test/check_trees.ps1 d486f882bae5c4dbb2082b63ad2133e941cf1b09f6c0e5b36aaf23f78ffd5929",
+    "test/check_trees.sh 44e60b275cb96fa660b9799d8bac6e59af1d156edafac22ec3505f67b20c2972",
+    "test/test_bridge_state.c a6cff6eb21609bf827dd46c3f609f9cf2892414bdeb385046b001f0c0e322a57",
+    "test/test_xml_sax.c d683c8f98b46c1d48973eb3d733bfa5df98a4937880c17f380d52dc59eafd5a0",
+    "test/xml_dom.expected.txt 80987e6aad76e4432a965abb7aed88c747e6dcd496241e2a9d71be8f51fae325",
+    "test/xml_etree.expected.txt 2cdb1c9047f4b752173303c1f8b1675c2f69e62907840f8df56ef470c9e93607",
+    "test/xml_sax.expected.txt 62b4b9288988f3263c7fe654be0f67bcf90a5a93da243da1901f9f87e1a9d623",
+    "test/xrt_runtime.c 6f8653f842ee389f99b1a941d3fecfbdb73aaa6b53cc37a82566485ab09e1d89",
+    "xlang.package.json c271a9498c1bb605d7af116be0c9feebbbcb5f709bddd42a3cc4525fccf61410",
+    "xml_sax_native.c 780f9c544e740bf78dadc5cb3f876a685c1dcc88fbe036bbaa89d566ce1a66e6",
+    "xrt_xml_common.c e36d13095472f95dcd041ec9517fef9590276997ab417bd7a9e7cbcf122f0e18",
+    "xrt_xml_internal.h f2cb36e668b4e7c12d336a6a3e57f7cb23d38f5517fb4afc1a35ec7ae8bf1d07",
+    "xrt_xml_sax.c 2cf364192787f78c5db5d12edc235de1fe953f5cdddaf6c88ad1d6ec66b88512"
+  ],
+  "patch": {
+    "path": "dev\\extlibs\\xml.sax\\input-budget-20261204\\package.patch",
+    "bytes": 10204,
+    "sha256": "3e73311dc0b627729d438f18981dd9bd3351116dc5189fe72e73dfee19b6e265"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/xml-sax-input-budget-20261204/xml.sax-input-budget-source-1b1d8a23.zip",
+    "bytes": 53286,
+    "sha256": "67c9c08c88237abf555f0d97fc3cb4b1bb8c646389e9328913aac65182b1789e"
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/xml-sax-input-budget-20261204/site-1b1d8a23/extlibs/xml_sax.html",
+    "bytes": 6407,
+    "sha256": "f2b579ae0faa3e63a86733439a5054cb659682d5c42b0372f69f8683f4c6e2ac"
+  },
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "publicApiOrAbiChanged": false,
+  "dependencyChanges": false,
+  "externalPublicationPerformed": false
+}

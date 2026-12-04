@@ -1,0 +1,232 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -24 +24,2 @@
+-    <p>当前完整门禁仍为红：Windows 前 345 项符合预期，末项公开 Reader 类型正例失败，Linux 同样止于该 M9；Node/Element 另验也未导出。不能以工厂调用通过代替公开类型与安全构造验收。门禁保留失败现场；旧 XML 黄金文件规范为 LF。包内新增 catalog_stream 双语目录统计、限额拒绝与恢复范例，固定同一输出；详细合同及证据见 README。</p>
++    <p>push 与 pull 只读取剩余预算内的字节。达到限额时由 XRT 检查 EOF，超限探测的一个字节仍可从借用的 Reader 读取。双语 catalog_stream 范例使用精确的 UTF-8 字节上限，并演示限额拒绝和恢复。</p>
++    <p>历史联合门禁在公开 Reader 类型正例失败，Node/Element 另验也未导出。不能以工厂调用通过代替公开类型与安全构造验收，详细合同及证据见 README。</p>
+diff --git a/examples/catalog_stream_c.c b/examples/catalog_stream_c.c
+--- a/examples/catalog_stream_c.c
++++ b/examples/catalog_stream_c.c
+@@ -19 +19,6 @@ int main(void)
+-    xrtxmlsax* reader = xrtXmlSaxOpenMemory(source, sizeof(source) - 1, NULL, &error);
++    /* 限额恰好等于 UTF-8 字节数；Reader 在边界确认 EOF。 */
++    xrtXmlOptionsInit(&options);
++    options.tLimits.iMaxInputBytes = sizeof(source) - 1;
++    xreader* input = xrtReaderFromMemory((xbytesview){(cbytes)source, sizeof(source) - 1});
++    if (!input) return 1;
++    xrtxmlsax* reader = xrtXmlSaxOpen(input, true, &options, &error);
+diff --git a/examples/catalog_stream.xl b/examples/catalog_stream.xl
+--- a/examples/catalog_stream.xl
++++ b/examples/catalog_stream.xl
+@@ -7 +7,2 @@ func main(...) as int
+-    auto reader = xml.sax.reader(source)
++    // 输入限额用 UTF-8 字节，不是字符数；刚好读完仍然成功。
++    auto reader = xml.sax.reader(source, maxInput = string.byteLen(source))
+diff --git a/include/xrt_xml.h b/include/xrt_xml.h
+--- a/include/xrt_xml.h
++++ b/include/xrt_xml.h
+@@ -95,0 +96 @@ XRT_API void xrtXmlEventClear(xrtxmlevent* pEvent);
++ * 输入限额按字节限制 Reader 请求；恰好达到上限时窥视 EOF，超出的字节由 Reader 保留。
+@@ -111,0 +113 @@ XRT_API void xrtXmlSaxDestroy(xrtxmlsax* pParser);
++ * 与 pull 使用相同的输入限额和超限字节保留规则。
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,12 @@
++## 2026-12-04 流式输入限额
++
++push 与 pull 只请求剩余预算内的字节，不再读满 32 KiB 才报告超限。
++达到上限时通过 XRT 的零字节有界读取区分 EOF 和超限；后者最多额外
++探测一字节，留在原 Reader，不交给 Expat。借用流随后仍可读到该字节。
++底层探测 I/O 或分配失败分别报告 IO 或 MEMORY。边界探测使用一个临时
++空缓冲；未达到上限时无此开销。内存长度已知时的提前拒绝不变。
++
++原生用例覆盖三种短读粒度、借用 push/pull 和接管 pull，共 45 种组合。
++双语 catalog_stream 范例以同样的 UTF-8 字节限额完成读取，输出不变。
++公开 Reader 类型的原有导出阻断仍需主线修复，不能以工厂路径代替。
++
+diff --git a/test/test_xml_sax.c b/test/test_xml_sax.c
+--- a/test/test_xml_sax.c
++++ b/test/test_xml_sax.c
+@@ -495,0 +496,124 @@ static bool testInvalidApiArguments(void)
++typedef struct {
++	const char* Data;
++	size_t Length, Offset, Limit, Chunk;
++	unsigned CloseCount, BoundaryReads;
++	bool RequestExceeded;
++	xerrkind ProbeError;
++} test_budget_reader;
++
++static bool readBudget(ptr pContext, ptr pBuffer, size_t iRequest, size_t* pRead)
++{
++	test_budget_reader* pInput = pContext;
++	size_t iBeforeLimit = pInput->Offset < pInput->Limit ?
++		pInput->Limit - pInput->Offset : 0u;
++	if ( iRequest > (iBeforeLimit != 0u ? iBeforeLimit : 1u) ) {
++		pInput->RequestExceeded = true;
++	}
++	if ( iBeforeLimit == 0u ) {
++		pInput->BoundaryReads++;
++		if ( pInput->ProbeError != XERR_NONE ) {
++			/* 故意复用数值码，验证外部 RANGE 不被误认为 XRT 的硬限额。 */
++			xrtSetErrorInfo(pInput->ProbeError, "test.xml.sax", XIO_ERROR_LIMIT, "probe failed");
++			*pRead = 0u;
++			return false;
++		}
++	}
++	size_t iCount = pInput->Length - pInput->Offset;
++	if ( iCount > iRequest ) { iCount = iRequest; }
++	if ( iCount > pInput->Chunk ) { iCount = pInput->Chunk; }
++	memcpy(pBuffer, pInput->Data + pInput->Offset, iCount);
++	pInput->Offset += iCount;
++	*pRead = iCount;
++	return true;
++}
++
++static bool closeBudget(ptr pContext)
++{
++	test_budget_reader* pInput = pContext;
++	pInput->CloseCount++;
++	return true;
++}
++
++static bool testBoundedReader(void)
++{
++	static const size_t aChunks[] = { 1u, 3u, 32768u };
++	static const struct {
++		const char* Document;
++		size_t Limit;
++		xerrkind ProbeError;
++		int Error, Events;
++		bool Extra;
++	} Cases[] = {
++		{ "<r/>", 4u, XERR_NONE, XRT_XML_OK, 2, false },
++		/* Expat 可能延迟交付事件；读取失败时不承诺已交付的前缀。 */
++		{ "<r/>Xtrailing", 4u, XERR_NONE, XRT_XML_ERROR_LIMIT, -1, true },
++		{ "<r", 2u, XERR_NONE, XRT_XML_ERROR_FORMAT, 0, false },
++		{ "<r/>", 4u, XERR_RANGE, XRT_XML_ERROR_IO, -1, false },
++		{ "<r/>", 4u, XERR_MEMORY, XRT_XML_ERROR_MEMORY, -1, false },
++	};
++	unsigned iPassed = 0u, iTotal = 0u;
++	for ( size_t i = 0u; i < sizeof(Cases) / sizeof(Cases[0]); ++i ) {
++		for ( size_t j = 0u; j < sizeof(aChunks) / sizeof(aChunks[0]); ++j ) {
++			for ( int iMode = 0; iMode < 3; ++iMode ) {
++				/* push 借用、pull 借用、pull 接管。 */
++				bool bOwn = iMode == 2;
++				test_budget_reader Input = {
++					.Data = Cases[i].Document, .Length = strlen(Cases[i].Document),
++					.Limit = Cases[i].Limit, .Chunk = aChunks[j], .ProbeError = Cases[i].ProbeError,
++				};
++				xreaderops Ops = { .Read = readBudget, .Close = closeBudget };
++				xrtxmloptions Options;
++				xrtxmlerror Error;
++				test_state State = {0};
++				xrtXmlOptionsInit(&Options);
++				Options.tLimits.iMaxInputBytes = Input.Limit;
++				xreader* pReader = xrtReaderCreate(&Ops, &Input);
++				if ( pReader == NULL ) { return false; }
++				int iEvents = 0;
++				bool bSuccess;
++				if ( iMode == 0 ) {
++					bSuccess = xrtXmlSaxParse(pReader, bOwn, &Options, onEvent, &State, &Error);
++					iEvents = State.iStarts + State.iEnds;
++				} else {
++					xrtxmlsax* pPull = xrtXmlSaxOpen(pReader, bOwn, &Options, &Error);
++					if ( pPull == NULL ) {
++						if ( !bOwn ) { xrtReaderDestroy(pReader); }
++						return false;
++					}
++					const xrtxmlevent* pEvent;
++					int iStatus;
++					while ( (iStatus = xrtXmlSaxNext(pPull, &pEvent, &Error)) == XRT_XML_NEXT_EVENT ) {
++						if ( pEvent != NULL ) { iEvents++; }
++					}
++					bSuccess = iStatus == XRT_XML_NEXT_END;
++					xrtXmlSaxDestroy(pPull);
++				}
++				bool bOk = bSuccess == (Cases[i].Error == XRT_XML_OK) &&
++					Error.iCode == Cases[i].Error &&
++					(Cases[i].Events < 0 ? iEvents <= 2 : iEvents == Cases[i].Events) &&
++					!Input.RequestExceeded && Input.BoundaryReads == 1u &&
++					Input.Offset == Input.Limit + (size_t)Cases[i].Extra &&
++					Input.CloseCount == (unsigned)bOwn;
++				if ( !bOwn && Cases[i].Extra ) {
++					unsigned char iByte;
++					size_t iRead = 0u;
++					bOk &= xrtReaderRead(pReader, &iByte, 1u, &iRead) && iRead == 1u &&
++						iByte == 'X' && Input.BoundaryReads == 1u;
++				}
++				if ( !bOwn ) { bOk &= xrtReaderDestroy(pReader) && Input.CloseCount == 1u; }
++				if ( bOk ) { iPassed++; }
++				else {
++					fprintf(stderr, "XML SAX budget case %zu, chunk %zu, mode %d: error=%d "
++						"events=%d offset=%zu probes=%u close=%u exceeded=%d (%s)\n",
++						i + 1u, aChunks[j], iMode, Error.iCode, iEvents, Input.Offset,
++						Input.BoundaryReads, Input.CloseCount, (int)Input.RequestExceeded,
++						Error.sMessage);
++				}
++				iTotal++;
++			}
++		}
++	}
++	printf("XML SAX bounded Reader: %u/%u cases PASS\n", iPassed, iTotal);
++	return iPassed == iTotal;
++}
++
+@@ -532,0 +657 @@ int main(void)
++	bOk &= testBoundedReader();
+diff --git a/xrt_xml_sax.c b/xrt_xml_sax.c
+--- a/xrt_xml_sax.c
++++ b/xrt_xml_sax.c
+@@ -274,0 +275,27 @@ static int __xrtXmlFinish(xrtxmlsax* pParser)
++static bool __xrtXmlReadChunk(xrtxmlsax* pParser, size_t* pRead)
++{
++	uint64 iRemaining = pParser->tOptions.tLimits.iMaxInputBytes - pParser->iInputBytes;
++	if ( iRemaining == 0u ) {
++		/* 零限额只探测 EOF；超出的一个字节留在原 Reader 中。 */
++		xbuffer* pProbe = xrtReaderReadAll(pParser->pReader, 0u);
++		if ( pProbe != NULL ) {
++			xrtBufferDestroy(pProbe);
++			*pRead = 0u;
++			return true;
++		}
++		const xerror* pCause = xrtGetError();
++		if ( xrtErrorKind(pCause) == XERR_RANGE && xrtErrorCode(pCause) == XIO_ERROR_LIMIT &&
++			strcmp(xrtErrorDomain(pCause), "xrt.io") == 0 &&
++			strcmp(xrtErrorOperation(pCause), "read-all") == 0 ) {
++			__xrtXmlSetError(pParser, XRT_XML_ERROR_LIMIT,
++				"XML input exceeds the configured resource limit");
++			return false;
++		}
++	} else if ( xrtReaderRead(pParser->pReader, pParser->aReadBuffer,
++		iRemaining < XRT_XML_READ_CHUNK ? (size_t)iRemaining : XRT_XML_READ_CHUNK, pRead) ) {
++		return true;
++	}
++	__xrtXmlSetError(pParser, __xrtXmlReaderFailureCode(), "could not read XML input");
++	return false;
++}
++
+@@ -278 +305 @@ int __xrtXmlPump(xrtxmlsax* pParser)
+-	uint64 iRead;
++	size_t iRead;
+@@ -294,12 +321 @@ int __xrtXmlPump(xrtxmlsax* pParser)
+-		if ( !xrtReaderRead(pParser->pReader, pParser->aReadBuffer,
+-			XRT_XML_READ_CHUNK, &iRead) ) {
+-			__xrtXmlSetError(pParser, __xrtXmlReaderFailureCode(),
+-				"could not read XML input");
+-			return XRT_XML_NEXT_ERROR;
+-		}
+-		if ( iRead > pParser->tOptions.tLimits.iMaxInputBytes -
+-			pParser->iInputBytes ) {
+-			__xrtXmlSetError(pParser, XRT_XML_ERROR_LIMIT,
+-				"XML input exceeds the configured resource limit");
+-			return XRT_XML_NEXT_ERROR;
+-		}
++		if ( !__xrtXmlReadChunk(pParser, &iRead) ) { return XRT_XML_NEXT_ERROR; }
+@@ -307,5 +322,0 @@ int __xrtXmlPump(xrtxmlsax* pParser)
+-		if ( iRead > (uint64)INT_MAX ) {
+-			__xrtXmlSetError(pParser, XRT_XML_ERROR_LIMIT,
+-				"XML input chunk is too large");
+-			return XRT_XML_NEXT_ERROR;
+-		}
