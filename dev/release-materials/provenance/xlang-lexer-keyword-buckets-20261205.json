@@ -1,0 +1,881 @@
+{
+  "date": "2026-12-05",
+  "referenceRevision": "cd2faa2fc5d58ce9755ae6545316f7e379920ef5",
+  "scope": "Index the compiler lexer keyword inventory by matched byte length",
+  "keywordCount": 60,
+  "method": [
+    "The original scanner tries all 60 keyword lengths on an identifier miss. The candidate selects a length bucket and compares only its fixed-size inline spellings. The largest bucket has 13 entries. Keyword matching allocates and copies zero bytes per token.",
+    "Flex 2.6.4 regeneration changes the lookup routine. The DFA and IDENT action match the baseline byte-for-byte. The IDE native identifier overlay derives the same letter rule, meta and jam states from each scanner; the keyword list stays machine-readable for binding tooling.",
+    "The isolated frontend pairs GCC -O2 scanner objects with the same lexer API, parser and C runtime. Pin the CPU, alternate four processes per version, and time lexing and parsing separately. Each timed parse excludes freeing its AST.",
+    "The XGE compiler uses matched optimization flags and native libraries. It emits identical C across the pair. Process wall time includes compiler launch, import loading, lowering, C emission and file output. In the profiled comparison, instrument the shared internal parser entry to exclude source file reads and AST destruction.",
+    "The reverse-order confirmation records full-process CPU cycles, CPU time and wall time, together with the internal parse cycles. The same source and generated C hashes identify each run.",
+    "Validate the candidate through XGE JIT, static AOT and dynamic AOT and compare AOT generated C to the prior qualified compiler. The parser corpus checks all top-level fixtures on both platforms. The ASan/UBSan test uses exact-length, unterminated heap spans for every keyword."
+  ],
+  "lexerInputs": {
+    "baseline": [
+      {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/original/src/lexer/xl6_lexer.l",
+        "sha256": "5bfbeee927981fdafba891864a631273bf456387e62a416d2e435d7252ea2182"
+      },
+      {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/original/src/lexer/xl6_lexer_gen.c",
+        "sha256": "8a59d51b6a50aeb82ca8415d1b20c94c7cdd029b7fcbc71dd518ffbd315d2a9d"
+      },
+      {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/original/src/lexer/xl6_lexer_gen.h",
+        "sha256": "971ff33aa6be0b74dcf0c1fc1c1b60299e2cf4d3c0efac6346172bb673d7fc3e"
+      }
+    ],
+    "candidate": [
+      {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/candidate/src/lexer/xl6_lexer.l",
+        "sha256": "a80ecca6623096cf211e70eb92cc75f411bc30bd0154e9c293652e9116790432"
+      },
+      {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/candidate/src/lexer/xl6_lexer_gen.c",
+        "sha256": "930da7a89228ed40f56f092ce28d02aec2ae70bade60d04adbac75123fd1f6f6"
+      },
+      {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/candidate/src/lexer/xl6_lexer_gen.h",
+        "sha256": "971ff33aa6be0b74dcf0c1fc1c1b60299e2cf4d3c0efac6346172bb673d7fc3e"
+      }
+    ]
+  },
+  "scannerFootprint": {
+    "baseline": {
+      "object": {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/baseline-scanner.o",
+        "sha256": "54148fae3701c82b0d6b0f188c281d458e43688bb0b5f0de2fe6ba590f3e588b"
+      },
+      "allocatedBytes": 22720
+    },
+    "candidate": {
+      "object": {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/candidate-scanner.o",
+        "sha256": "d21b81022e5978722eb898fe842493eb7b5ad5add52b04da945a6b2f5e8c751d"
+      },
+      "allocatedBytes": 22656
+    }
+  },
+  "fixtures": {
+    "ascii-medium": {
+      "fixture": {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/ascii-medium.xl",
+        "sha256": "67a7c3f7141ac64e5b7cf3d84995131ea5c2e7235edb2cba6b6f7abdc5fdeb9f"
+      },
+      "tokens": {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/ascii-medium-candidate-checked-tokens.log",
+        "sha256": "83c70dc6f29e3c192447578695b69fb1399a4efc462a51d59f99a5a92127c18c"
+      }
+    },
+    "unicode-medium": {
+      "fixture": {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/unicode-medium.xl",
+        "sha256": "5f8c3b02a0dcfe67c1ddfc338d0d1ffac0a31813dedfbe0ab0871d5480bd510f"
+      },
+      "tokens": {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/unicode-medium-candidate-checked-tokens.log",
+        "sha256": "6b2dd166bd7c136fecf39b51ffc483b8959b33bf5ff8e2f56ec1561eb4c9d193"
+      }
+    },
+    "xge-shapes": {
+      "fixture": {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-shapes.xl",
+        "sha256": "2792c30c629be121a756842fc86768d1017dce8e40a76fd280e6eb88fd26b8d1"
+      },
+      "tokens": {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-shapes-candidate-checked-tokens.log",
+        "sha256": "4cfb7ede0b6b6cd8a21a1ab0ce8d502b8dd6d42e3cc4ecc9412ea3c6245f3bc5"
+      }
+    },
+    "edge-tokens": {
+      "fixture": {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/edge-tokens.xl",
+        "sha256": "e658d9c777663a3403eccd29e3a0077a04494a283889ea09d1b354b4c9dbee4c"
+      },
+      "tokens": {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/edge-tokens-candidate-checked-tokens.log",
+        "sha256": "e50b1323b2a90da24d7a922c2eda1777aa12233cec041714389565ee8494aebf"
+      }
+    },
+    "malformed-tokens": {
+      "fixture": {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/malformed-tokens.xl",
+        "sha256": "c3e98c235ad0c99c8a113cdbe6f09ac4ebb7c0a0937bb1cd930ddda71228b37f"
+      },
+      "tokens": {
+        "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/malformed-tokens-candidate-checked-tokens.log",
+        "sha256": "b779ab9abf19ff5bb201f6d2fad30e11bcdde747289bf072df66848765bc5543"
+      }
+    }
+  },
+  "frontend": {
+    "ascii-medium": {
+      "baseline": {
+        "cyclesPerInput": {
+          "scan": 5239928.75,
+          "parse": 50597820.0
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/ascii-medium-baseline-0.log",
+              "sha256": "b1da3be9322264a7d5800b6be76b5405ed9ab9df7bfd5a4b1c7bfc8e841da4c4"
+            },
+            "scan": 5271805.0,
+            "parse": 49166801.25
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/ascii-medium-baseline-3.log",
+              "sha256": "7c12f7153325cd881409ffc7b076b876a494ca6d3ac883dd096ab62bd3abdf6a"
+            },
+            "scan": 5258235.208333333,
+            "parse": 51241321.25
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/ascii-medium-baseline-5.log",
+              "sha256": "3cb49ac7f66609f17d62c852607c030aac1994b354972b35060938d8202ae95f"
+            },
+            "scan": 5228795.833333334,
+            "parse": 52025085.0
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/ascii-medium-baseline-6.log",
+              "sha256": "d93c81ec647dea97365a9f262f1590ac69ed5a482cadf85f1d14ea2829edd06c"
+            },
+            "scan": 5224327.5,
+            "parse": 52742191.25
+          }
+        ]
+      },
+      "candidate": {
+        "cyclesPerInput": {
+          "scan": 2068565.625,
+          "parse": 48010182.5
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/ascii-medium-candidate-1.log",
+              "sha256": "f531979f1326796345e9aac89fdb42866cd95143048006402ccb6824b9bd848e"
+            },
+            "scan": 2072934.7916666665,
+            "parse": 52696551.25
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/ascii-medium-candidate-2.log",
+              "sha256": "212bb7ce2e984d14d100c04c847315ef5a96c11a24f08c2a5af4f7c50ebfc925"
+            },
+            "scan": 2068747.9166666665,
+            "parse": 50172237.5
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/ascii-medium-candidate-4.log",
+              "sha256": "e4c2419078659ed4ccdb87cee5cb9bd52bcbbc69767260d2c3cc514c98259850"
+            },
+            "scan": 2069185.4166666667,
+            "parse": 46127812.5
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/ascii-medium-candidate-7.log",
+              "sha256": "8cca743002913de4191b168f3a84ce96545db2485bff848203a176ee8add432d"
+            },
+            "scan": 2046708.125,
+            "parse": 47871398.75
+          }
+        ]
+      },
+      "change": {
+        "scan": -0.6052301999335392,
+        "parse": -0.05114128434782372
+      },
+      "bytes": 58258,
+      "tokens": 12545,
+      "fingerprint": 290925133017562289
+    },
+    "unicode-medium": {
+      "baseline": {
+        "cyclesPerInput": {
+          "scan": 5205230.961538462,
+          "parse": 54504178.75
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/unicode-medium-baseline-0.log",
+              "sha256": "cea0cf979a72e6d833e3e4f4abd3c26469ff4377316210fe97cd585233b7a6f0"
+            },
+            "scan": 5276867.884615384,
+            "parse": 57344910.0
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/unicode-medium-baseline-3.log",
+              "sha256": "aea4a4586bc38d51c098fcd61d9d34997c73f28f73d5fb6fd5a24a4626861ce1"
+            },
+            "scan": 5194764.615384616,
+            "parse": 64014142.5
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/unicode-medium-baseline-5.log",
+              "sha256": "4e765412c4d7198db7f02bf3d33bc29c17e1327531856a41e12df7cb5d3c6b08"
+            },
+            "scan": 5190810.961538462,
+            "parse": 51133188.75
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/unicode-medium-baseline-6.log",
+              "sha256": "3e85120193551c08a5ac8f6041d200b5d15daa50fdbe56ae3ba6e4d315281992"
+            },
+            "scan": 5223247.884615384,
+            "parse": 56875953.75
+          }
+        ]
+      },
+      "candidate": {
+        "cyclesPerInput": {
+          "scan": 1808767.6923076923,
+          "parse": 51281755.0
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/unicode-medium-candidate-1.log",
+              "sha256": "387abdb955d2b55a8db02f785702e9786ad942b390c09132d7aebea9d6f7a0ab"
+            },
+            "scan": 1806350.0,
+            "parse": 52163361.0
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/unicode-medium-candidate-2.log",
+              "sha256": "b2d9033730959b6e8067d300b99104716f03221965684281dd689f47cbd7dcd0"
+            },
+            "scan": 1803204.0384615385,
+            "parse": 50260945.0
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/unicode-medium-candidate-4.log",
+              "sha256": "e3ca8dda1a66df03fa9c9846e46b3322ba4b5d97e39eba06f382c32b4f3e4061"
+            },
+            "scan": 1819215.1923076923,
+            "parse": 51664952.5
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/unicode-medium-candidate-7.log",
+              "sha256": "5c1a0f305ac1023304ac15c1c10b9834eef8a1d6001aa3bbe18d91eed48ce1fb"
+            },
+            "scan": 1814562.8846153845,
+            "parse": 50079146.25
+          }
+        ]
+      },
+      "change": {
+        "scan": -0.6525096185601165,
+        "parse": -0.05912250810677522
+      },
+      "bytes": 50578,
+      "tokens": 12545,
+      "fingerprint": 10706274480318365361
+    },
+    "xge-shapes": {
+      "baseline": {
+        "cyclesPerInput": {
+          "scan": 2571625.0,
+          "parse": 20913515.0
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-shapes-baseline-0.log",
+              "sha256": "88e23bdb7b631cf22523976b15c402adeffd57e3873be943428e421cd64dd476"
+            },
+            "scan": 2571803.5,
+            "parse": 21030835.0
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-shapes-baseline-3.log",
+              "sha256": "5097b613b9d28f31c4c4bfce1bf7d22b73d7efeb934f43292fe7ca182d133c2e"
+            },
+            "scan": 2568653.5,
+            "parse": 21584351.25
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-shapes-baseline-5.log",
+              "sha256": "602f78d9b4b03c1abc2c20ece4e21cdf08c11a7c83a8426a1bd4a18368c4bf63"
+            },
+            "scan": 2574528.25,
+            "parse": 19824008.75
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-shapes-baseline-6.log",
+              "sha256": "0e557b6ac320820867cadd2f0a069721159f766cefbc4de8fc18e57980c98165"
+            },
+            "scan": 2570962.625,
+            "parse": 19884068.75
+          }
+        ]
+      },
+      "candidate": {
+        "cyclesPerInput": {
+          "scan": 1122009.875,
+          "parse": 20390518.75
+        },
+        "processes": [
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-shapes-candidate-1.log",
+              "sha256": "f3212d3d809258c299aa2acebad67c66e08a4820d12b2fcd8593ae16eef11e7c"
+            },
+            "scan": 1122065.0,
+            "parse": 20599197.5
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-shapes-candidate-2.log",
+              "sha256": "3dc126bf6ed5a1c272d738ef9c81d9a3333ae784a6045c3a1350d06d8e4ed578"
+            },
+            "scan": 1123885.0,
+            "parse": 21069072.5
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-shapes-candidate-4.log",
+              "sha256": "9606f068822f1b4d671a01832459f29dd1ba2f0926ded5f44eb9624754b3a69c"
+            },
+            "scan": 1121219.75,
+            "parse": 18690297.5
+          },
+          {
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-shapes-candidate-7.log",
+              "sha256": "2beb90f84bcec630f80fb8a9364f8aacba1db39204482eb1c7ff6f06d6d39e60"
+            },
+            "scan": 1120869.75,
+            "parse": 21206955.0
+          }
+        ]
+      },
+      "change": {
+        "scan": -0.5636961551548145,
+        "parse": -0.02500757285420452
+      },
+      "bytes": 30961,
+      "tokens": 5985,
+      "fingerprint": 5991261363700630362
+    }
+  },
+  "xge": {
+    "processWall": {
+      "baseline": {
+        "compilerWallNs": 3426356650.0,
+        "processes": [
+          {
+            "compilerWallNs": 3488065900,
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-front-baseline-0.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-front-baseline-0.log",
+              "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+            }
+          },
+          {
+            "compilerWallNs": 3482806000,
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-front-baseline-3.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-front-baseline-3.log",
+              "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+            }
+          },
+          {
+            "compilerWallNs": 3317983900,
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-front-baseline-5.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-front-baseline-5.log",
+              "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+            }
+          },
+          {
+            "compilerWallNs": 3369907300,
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-front-baseline-6.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-front-baseline-6.log",
+              "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+            }
+          }
+        ]
+      },
+      "candidate": {
+        "compilerWallNs": 3730843250.0,
+        "processes": [
+          {
+            "compilerWallNs": 3581636300,
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-front-candidate-1.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-front-candidate-1.log",
+              "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+            }
+          },
+          {
+            "compilerWallNs": 3440240400,
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-front-candidate-2.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-front-candidate-2.log",
+              "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+            }
+          },
+          {
+            "compilerWallNs": 3880050200,
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-front-candidate-4.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-front-candidate-4.log",
+              "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+            }
+          },
+          {
+            "compilerWallNs": 5476700100,
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-front-candidate-7.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-front-candidate-7.log",
+              "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+            }
+          }
+        ]
+      },
+      "change": 0.0888659970642578
+    },
+    "parserProfile": {
+      "baseline": {
+        "parseCycles": 548845850.0,
+        "processes": [
+          {
+            "parseCycles": 570485125,
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-parse-cycles-baseline-0.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-parse-cycles-baseline-0.log",
+              "sha256": "0532f2f861007026e006533783222041b15774b3a50504861954011a7b18e74e"
+            }
+          },
+          {
+            "parseCycles": 498239840,
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-parse-cycles-baseline-3.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-parse-cycles-baseline-3.log",
+              "sha256": "e4ec1ec55ee4c39c4ea78b83df8f460f29f4ad998c3e4a7f431dcbd2be938b00"
+            }
+          },
+          {
+            "parseCycles": 537812835,
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-parse-cycles-baseline-5.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-parse-cycles-baseline-5.log",
+              "sha256": "475d965cd20956778898493cbb6f12451d5f3942022d180e4c7d19c0ac890341"
+            }
+          },
+          {
+            "parseCycles": 559878865,
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-parse-cycles-baseline-6.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-parse-cycles-baseline-6.log",
+              "sha256": "9c9d71f0e4032eb9dc24d5f117d880494d3132268495d38e141df522e45c6089"
+            }
+          }
+        ]
+      },
+      "candidate": {
+        "parseCycles": 457695455.0,
+        "processes": [
+          {
+            "parseCycles": 511387170,
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-parse-cycles-candidate-1.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-parse-cycles-candidate-1.log",
+              "sha256": "5f7340b36b32a015c244eb4725be4f8d553bd2b46ecf13a122675da443a6cb4d"
+            }
+          },
+          {
+            "parseCycles": 463221535,
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-parse-cycles-candidate-2.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-parse-cycles-candidate-2.log",
+              "sha256": "f6c437ce372a26d55378b53c820395a22ad1ff71c8e827e14ef5e59321b01fc1"
+            }
+          },
+          {
+            "parseCycles": 452169375,
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-parse-cycles-candidate-4.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-parse-cycles-candidate-4.log",
+              "sha256": "111ceb5254268460ede2b637f12c411160a82334e04be93b9ade24d48fab9456"
+            }
+          },
+          {
+            "parseCycles": 450270100,
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-parse-cycles-candidate-7.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-parse-cycles-candidate-7.log",
+              "sha256": "3f5b60ea3d4781970232dcce1d01500b192cbddb7366f07312b73a1cdfa29038"
+            }
+          }
+        ]
+      },
+      "parseCalls": 61,
+      "parseBytes": 432606,
+      "change": -0.1660764948846748
+    },
+    "confirmation": {
+      "baseline": {
+        "cycles": 11168761047.5,
+        "cpuNs": 3195312500.0,
+        "wallNs": 3727099350.0,
+        "parseCycles": 530561955.0,
+        "processes": [
+          {
+            "cycles": 11381266645,
+            "cpuNs": 3250000000,
+            "wallNs": 3972036400,
+            "parseCycles": 553378735,
+            "measurement": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-baseline-1.json",
+              "sha256": "a4b1f5733d22e87edfdc16e51ea1a0f5591ffbec83405fecb5b8aa74a108b89d"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-baseline-1.log",
+              "sha256": "33e3a82eaa60b555f109acf21f12cb2950eef665bfaac694b96bbbe12c9f68d6"
+            },
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-baseline-1.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            }
+          },
+          {
+            "cycles": 10956255450,
+            "cpuNs": 3140625000,
+            "wallNs": 3526395900,
+            "parseCycles": 494237275,
+            "measurement": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-baseline-2.json",
+              "sha256": "192576418dc67f9f27a1bfe7abb41d65fb666f58c06032c8d7ad077172bb1800"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-baseline-2.log",
+              "sha256": "93e60e572a8da29c88857bd182cd060f15aa82f9d928a4301267c900ef3ed10e"
+            },
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-baseline-2.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            }
+          },
+          {
+            "cycles": 10952389875,
+            "cpuNs": 3125000000,
+            "wallNs": 3570666700,
+            "parseCycles": 507745175,
+            "measurement": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-baseline-4.json",
+              "sha256": "c111bc169067b85f6ca60d43dd8da48cfc9a62f878dc10078003f15bafddfa48"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-baseline-4.log",
+              "sha256": "53b7dce1aa225d964a02fe884a88f0003984e8cc3922fdf2c80e29feae5f1b53"
+            },
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-baseline-4.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            }
+          },
+          {
+            "cycles": 11855030810,
+            "cpuNs": 3390625000,
+            "wallNs": 3883532000,
+            "parseCycles": 589763930,
+            "measurement": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-baseline-7.json",
+              "sha256": "2f5e6375ce5b6b7264f02d9a2f89e11a03dc69c9da9990f2d7c89b61a83e34ad"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-baseline-7.log",
+              "sha256": "3c703373ce5f027302685cd98a149fa7affcd382710774e48d8c48d9559149a8"
+            },
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-baseline-7.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            }
+          }
+        ]
+      },
+      "candidate": {
+        "cycles": 11057529035.0,
+        "cpuNs": 3164062500.0,
+        "wallNs": 3525160400.0,
+        "parseCycles": 473502505.0,
+        "processes": [
+          {
+            "cycles": 12038438300,
+            "cpuNs": 3421875000,
+            "wallNs": 4947342500,
+            "parseCycles": 685323975,
+            "measurement": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-candidate-0.json",
+              "sha256": "766996338dc7d32729f2651045dc4303961238245253b503498844f6de4ffc5a"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-candidate-0.log",
+              "sha256": "31b9839c30bcdfd5532d22eb5fe4d1cd9771d9c3a18f7717bc12dd28fde3542d"
+            },
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-candidate-0.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            }
+          },
+          {
+            "cycles": 11015847255,
+            "cpuNs": 3187500000,
+            "wallNs": 3460310600,
+            "parseCycles": 470702575,
+            "measurement": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-candidate-3.json",
+              "sha256": "4f0ccf059d68cd61a9360788e2cbda944a75c6b855f478dc07de6b52e5de493f"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-candidate-3.log",
+              "sha256": "b2894c5fa5eec9cd63c609d018f636d48d72f3e051dd3de25da58416a76c7ae5"
+            },
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-candidate-3.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            }
+          },
+          {
+            "cycles": 11080267940,
+            "cpuNs": 3140625000,
+            "wallNs": 3590010200,
+            "parseCycles": 472603565,
+            "measurement": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-candidate-5.json",
+              "sha256": "050a32fc12d0f1678135788751754c7840d3c9ee292930590124269b95947571"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-candidate-5.log",
+              "sha256": "771a4a375c99d01244444512c451f76220f60df04082b7e58d852693cb9ea1c0"
+            },
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-candidate-5.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            }
+          },
+          {
+            "cycles": 11034790130,
+            "cpuNs": 3078125000,
+            "wallNs": 3407062700,
+            "parseCycles": 474401445,
+            "measurement": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-candidate-6.json",
+              "sha256": "9fd2f5fa117d14d47de1594efceb98eac8812ed34512d0c6152b56825035a546"
+            },
+            "log": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-candidate-6.log",
+              "sha256": "4188f277acef1e4a8b79f5d808f33fffd6b4ef5d0b2a77ad0e12df02333e9075"
+            },
+            "generatedC": {
+              "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-confirm-candidate-6.c",
+              "sha256": "438add0e9242e372174e248904af54dc29f328e711fe739e800d8995dfb78de5"
+            }
+          }
+        ]
+      },
+      "parseCalls": 61,
+      "parseBytes": 432606,
+      "change": {
+        "cycles": -0.009959207832179184,
+        "cpuNs": -0.009779951100244544,
+        "wallNs": -0.0541812629706262,
+        "parseCycles": -0.10754531014196067
+      }
+    },
+    "jit": {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-lex-jit.log",
+      "sha256": "3d3296f36cd56aa036280ea0ca7d311a80cb0ccf853b61f3051b4354b86ba395"
+    },
+    "aot": {
+      "static": {
+        "executable": {
+          "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/paint-static-candidate.exe",
+          "sha256": "0cda6f34552faea055f44660e2fabae9153beb73d430d28ca296c57958f0bf69"
+        },
+        "generatedC": {
+          "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/paint-static-candidate.temps/module.c",
+          "sha256": "02f266e0215305fb7c449b62e9386690975935247e722e858b0a82217ac631da"
+        },
+        "build": {
+          "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-lex-static-build.log",
+          "sha256": "cf39fbf0c01bd7dfc0878ae3c1bd633e7bf29cd12c49500dcd01ac70be65818d"
+        },
+        "run": {
+          "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-lex-static.log",
+          "sha256": "332574d0a22f67ad1cfd98f7e71fe83a64c994f6aa58f8245604871085b2fe2d"
+        }
+      },
+      "dynamic": {
+        "executable": {
+          "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/paint-dynamic-candidate.exe",
+          "sha256": "40c835d09acb817d53d1b78a9eb33b5b147358a796cee5ba71dcc00a5f1181cd"
+        },
+        "generatedC": {
+          "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/paint-dynamic-candidate.temps/module.c",
+          "sha256": "51bcf6cd363549653ad792d7787ff2f346cddf42331a5a065e0e557443a3af7f"
+        },
+        "build": {
+          "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-lex-dynamic-build.log",
+          "sha256": "cf39fbf0c01bd7dfc0878ae3c1bd633e7bf29cd12c49500dcd01ac70be65818d"
+        },
+        "run": {
+          "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/xge-lex-dynamic.log",
+          "sha256": "cc69a08aaa90443683c6d9e1c61a7c7fe58bdf8e29ae2104bfd56e214e47856e"
+        }
+      }
+    },
+    "fixedNativeInputs": {
+      "path": "F:/xlang-validation/xge-retained-read-policy-20261205/xlang-retained-read-policy-20261205.json",
+      "sha256": "f614690ffd7b72f29092a86195c063380e4bebf1958eeaf533d697a3ce27056e"
+    }
+  },
+  "regression": {
+    "parserCorpus": {
+      "windows": {
+        "fixtures": 4372,
+        "accepted": 4314,
+        "report": {
+          "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/win-corpus/results.json",
+          "sha256": "1f5808fa98f4be39638197c2009bd5898da07351df2873fa0271be25c1a7b31b"
+        }
+      },
+      "linux": {
+        "fixtures": 4372,
+        "accepted": 4314,
+        "report": {
+          "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/linux-corpus-qualified/results.json",
+          "sha256": "9c229ea39faed3e502106b5fc4d67a2fc765fe175c95ba2e25a7b86bc4571e25"
+        }
+      }
+    },
+    "boundedKeywordSpans": {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/keyword-span-guard.log",
+      "sha256": "52acb87b6d370f09ad1905632d9ad0235f8ddbd23dafa31d25ec8d94d199959d"
+    },
+    "ideLexerCompatibility": {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/ide-overlay/results.json",
+      "sha256": "f1ec64551d940ce6b3d93ee4a538dedbeb2dd260387f164aa673fbd71462f83b"
+    }
+  },
+  "reproduction": [
+    {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/stage_keywords.py",
+      "sha256": "c403ee65ba9aec95db14c57334cde86485416e50681129932395f7b01c9836df"
+    },
+    {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/bench_frontend.py",
+      "sha256": "19f3a5c8e33628a10ad958c53991c12d06c3dcf81749a6133c3f8a1026e4d9c9"
+    },
+    {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/frontend_probe.c",
+      "sha256": "abc053984800d937411a1230479ba17abab9dc740883f5428e451edf545ffb85"
+    },
+    {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/keyword_span_guard.c",
+      "sha256": "b739fd4f229bd5560be4c9365d9348f9bef6f0bca89a0211660654698f062574"
+    },
+    {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/qualify_xge.py",
+      "sha256": "e778293d0dad6a7f7a46145393ffb2289d3ecb7d6d9d475c2bdb21785ec6eb80"
+    },
+    {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/profile_xge_parser.py",
+      "sha256": "ddb12d2fcd7a3b60e8230790a4f40f9d7d7bcd1aabb43e1fc3bd2e44c48d3f08"
+    },
+    {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/profiled-parser-api.c",
+      "sha256": "c4d850dfdeccaa120c69c5b70a7ca7482aec611e330bf24bd32a3dec493da3b1"
+    },
+    {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/confirm_compiler.py",
+      "sha256": "93854c58a65947e900589db4ad89111826a7368c54df7ac7ed93dd4d6bd0eac9"
+    },
+    {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/report_keywords.py",
+      "sha256": "892a88878d6630a603c253f30b9d076ec34afbb38b1a98c470687d51b65b35b1"
+    },
+    {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/affinity.json",
+      "sha256": "27c8f8d8667d7b61108069dda8d9fc082944cd0f7db989b34cecc90790c2e4e4"
+    },
+    {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/baseline-internal-profile.rsp",
+      "sha256": "4630daf5113d004d3f9835f967aeec06e6e4eec4f555fb8777d84131ff272658"
+    },
+    {
+      "path": "F:/xlang-validation/lexer-keyword-buckets-20261205/candidate-internal-profile.rsp",
+      "sha256": "ea7d7d521f4a0cacc9ea31369f59f42667717e72fc36f74d258747e9b59dc0c1"
+    }
+  ]
+}

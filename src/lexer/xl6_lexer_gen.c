@@ -1029,38 +1029,91 @@ static int xl6SetDocToken(yyscan_t yyscanner)
 
 static XL6_TokenKind xl6LookupKeyword(const char* text, int len)
 {
-    typedef struct XL6_Keyword {
-        const char* name;
-        XL6_TokenKind kind;
-    } XL6_Keyword;
-
-    static const XL6_Keyword keywords[] = {
-        {"null", XL6_KW_NULL}, {"true", XL6_KW_TRUE}, {"false", XL6_KW_FALSE},
-        {"func", XL6_KW_FUNC}, {"const", XL6_KW_CONST}, {"var", XL6_KW_VAR}, {"auto", XL6_KW_AUTO},
-        {"typedef", XL6_KW_TYPEDEF}, {"as", XL6_KW_AS},
-        {"if", XL6_KW_IF}, {"then", XL6_KW_THEN}, {"else", XL6_KW_ELSE}, {"elseif", XL6_KW_ELSEIF}, {"end", XL6_KW_END},
-        {"for", XL6_KW_FOR}, {"in", XL6_KW_IN}, {"is", XL6_KW_IS}, {"while", XL6_KW_WHILE}, {"do", XL6_KW_DO},
-        {"break", XL6_KW_BREAK}, {"continue", XL6_KW_CONTINUE}, {"return", XL6_KW_RETURN},
-        {"async", XL6_KW_ASYNC}, {"await", XL6_KW_AWAIT}, {"yield", XL6_KW_YIELD},
-        {"try", XL6_KW_TRY}, {"catch", XL6_KW_CATCH}, {"finally", XL6_KW_FINALLY},
-        {"throw", XL6_KW_THROW}, {"assert", XL6_KW_ASSERT},
-        {"import", XL6_KW_IMPORT}, {"from", XL6_KW_FROM}, {"export", XL6_KW_EXPORT}, {"extern", XL6_KW_EXTERN}, {"include", XL6_KW_INCLUDE}, {"define", XL6_KW_DEFINE},
-        {"class", XL6_KW_CLASS}, {"protocol", XL6_KW_PROTOCOL}, {"enum", XL6_KW_ENUM},
-        {"extends", XL6_KW_EXTENDS}, {"union", XL6_KW_UNION}, {"struct", XL6_KW_STRUCT}, {"derive", XL6_KW_DERIVE},
-        {"get", XL6_KW_GET}, {"let", XL6_KW_LET},
-        {"public", XL6_KW_PUBLIC}, {"private", XL6_KW_PRIVATE}, {"protected", XL6_KW_PROTECTED}, {"static", XL6_KW_STATIC},
-        {"override", XL6_KW_OVERRIDE}, {"final", XL6_KW_FINAL}, {"virtual", XL6_KW_VIRTUAL}, {"native", XL6_KW_NATIVE},
-        {"c_vararg", XL6_KW_C_VARARG}, {"c_callback", XL6_KW_C_CALLBACK},
-        {"match", XL6_KW_MATCH}, {"case", XL6_KW_CASE},
-        {"and", XL6_KW_AND}, {"or", XL6_KW_OR}, {"not", XL6_KW_NOT}
-    };
-    size_t i;
-
-    for ( i = 0; i < XL6_ARRAY_COUNT(keywords); ++i ) {
-        if ( (strlen(keywords[i].name) == (size_t)len) && (memcmp(keywords[i].name, text, (size_t)len) == 0) ) {
-            return keywords[i].kind;
-        }
+    /* Length is already known after the IDENT match. Each bucket
+     * keeps the spellings inline and compares a constant byte count. */
+#define XL6_KEYWORD_BUCKET(length, ...) \
+    case length: { \
+        static const struct { char name[length + 1]; XL6_TokenKind kind; } words[] = { __VA_ARGS__ }; \
+        for ( size_t i = 0; i < XL6_ARRAY_COUNT(words); ++i ) { \
+            if ( words[i].name[length] == '\0' && memcmp(words[i].name, text, length) == 0 ) { \
+                return words[i].kind; \
+            } \
+        } \
+        break; \
     }
+
+    switch ( len ) {
+    XL6_KEYWORD_BUCKET(2,
+        {"as", XL6_KW_AS},
+        {"if", XL6_KW_IF},
+        {"in", XL6_KW_IN},
+        {"is", XL6_KW_IS},
+        {"do", XL6_KW_DO},
+        {"or", XL6_KW_OR})
+    XL6_KEYWORD_BUCKET(3,
+        {"var", XL6_KW_VAR},
+        {"end", XL6_KW_END},
+        {"for", XL6_KW_FOR},
+        {"try", XL6_KW_TRY},
+        {"get", XL6_KW_GET},
+        {"let", XL6_KW_LET},
+        {"and", XL6_KW_AND},
+        {"not", XL6_KW_NOT})
+    XL6_KEYWORD_BUCKET(4,
+        {"null", XL6_KW_NULL},
+        {"true", XL6_KW_TRUE},
+        {"func", XL6_KW_FUNC},
+        {"auto", XL6_KW_AUTO},
+        {"then", XL6_KW_THEN},
+        {"else", XL6_KW_ELSE},
+        {"from", XL6_KW_FROM},
+        {"enum", XL6_KW_ENUM},
+        {"case", XL6_KW_CASE})
+    XL6_KEYWORD_BUCKET(5,
+        {"false", XL6_KW_FALSE},
+        {"const", XL6_KW_CONST},
+        {"while", XL6_KW_WHILE},
+        {"break", XL6_KW_BREAK},
+        {"async", XL6_KW_ASYNC},
+        {"await", XL6_KW_AWAIT},
+        {"yield", XL6_KW_YIELD},
+        {"catch", XL6_KW_CATCH},
+        {"throw", XL6_KW_THROW},
+        {"class", XL6_KW_CLASS},
+        {"union", XL6_KW_UNION},
+        {"final", XL6_KW_FINAL},
+        {"match", XL6_KW_MATCH})
+    XL6_KEYWORD_BUCKET(6,
+        {"elseif", XL6_KW_ELSEIF},
+        {"return", XL6_KW_RETURN},
+        {"assert", XL6_KW_ASSERT},
+        {"import", XL6_KW_IMPORT},
+        {"export", XL6_KW_EXPORT},
+        {"extern", XL6_KW_EXTERN},
+        {"define", XL6_KW_DEFINE},
+        {"struct", XL6_KW_STRUCT},
+        {"derive", XL6_KW_DERIVE},
+        {"public", XL6_KW_PUBLIC},
+        {"static", XL6_KW_STATIC},
+        {"native", XL6_KW_NATIVE})
+    XL6_KEYWORD_BUCKET(7,
+        {"typedef", XL6_KW_TYPEDEF},
+        {"finally", XL6_KW_FINALLY},
+        {"include", XL6_KW_INCLUDE},
+        {"extends", XL6_KW_EXTENDS},
+        {"private", XL6_KW_PRIVATE},
+        {"virtual", XL6_KW_VIRTUAL})
+    XL6_KEYWORD_BUCKET(8,
+        {"continue", XL6_KW_CONTINUE},
+        {"protocol", XL6_KW_PROTOCOL},
+        {"override", XL6_KW_OVERRIDE},
+        {"c_vararg", XL6_KW_C_VARARG})
+    XL6_KEYWORD_BUCKET(9,
+        {"protected", XL6_KW_PROTECTED})
+    XL6_KEYWORD_BUCKET(10,
+        {"c_callback", XL6_KW_C_CALLBACK})
+    }
+#undef XL6_KEYWORD_BUCKET
     return XL6_TK_IDENT;
 }
 
