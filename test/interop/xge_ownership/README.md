@@ -37,3 +37,27 @@ The local write/read row compares an audited Shape ID update followed by an ID r
 Static ownership checks also require variable indexing of local bytes, native bytes forwarding, and zero reallocation requests when the terminated SVG allocation enters `var`. The bytes return fault probe forces a managed comparison and injects a shell allocation failure after the native allocation succeeds.
 
 `leaf_status_runtime.c` links directly with the matching compiler runtime. It checks pending cleanup after a successful status, first-failure precedence when both the status and cleanup fail, cleanup failure without a diagnostic, and restoration of an existing diagnostic.
+
+## SVG paint getter
+
+`paint_workload.xl` reads `SvgPaint.getVisible()` from the same live XGE object in all four lanes. Capture a separate log for each invocation. On Windows, run from the repository root after creating `build/xge-ownership` as above.
+
+```powershell
+release/win_x64/xl.exe run test/interop/xge_ownership/paint_workload.xl > build/xge-ownership/paint-jit.log
+release/win_x64/xl.exe build test/interop/xge_ownership/paint_workload.xl --native-linkage static --save-temps -o build/xge-ownership/paint-static.exe
+build/xge-ownership/paint-static.exe > build/xge-ownership/paint-static.log
+release/win_x64/xl.exe build test/interop/xge_ownership/paint_workload.xl --native-linkage dynamic --save-temps -o build/xge-ownership/paint-dynamic.exe
+$env:Path = "$(Resolve-Path release/win_x64/extlibs/_xge_native/native);$env:Path"
+build/xge-ownership/paint-dynamic.exe > build/xge-ownership/paint-dynamic.log
+```
+
+The dynamic executable needs an XGE host DLL and a compiler snapshot whose standalone XRT catalog resolves that DLL's required symbols. A binding error occurs during initialization, before timing starts.
+
+| Lane | Work performed per iteration |
+| --- | --- |
+| `0` | Native C getter. The generated call pins the document and paint once per batch. |
+| `1` | C getter with the resident view pin, thread and lifetime checks, and XGE's document hooks on every read. Unexpected failures stop the benchmark. |
+| `2` | C getter with the same per-read view, diagnostic, status and safe-point checks as the generated binding. The benchmark reports failure as a negative result. |
+| `3` | xlang getter using the released XGE declaration. |
+
+Each row gives the round, lane, count, elapsed monotonic ticks, frequency, and checksum. Each process uses four warmup rounds and twelve measured rounds with balanced lane order. The fixture checks reads of both visibility values and rejection after the shared document closes. The four `counts` rows report allocation activity for a separate batch of 256 reads per lane. Lane 0 measures the cost when a native caller can keep one scope for the whole batch. Lane 2 is the control for xlang's per-call semantics. The C controls use the package C compiler selected by the xlang build or run command.

@@ -14,7 +14,9 @@
       "xl6ForeignViewCreateRootWithDomainV1",
       "xl6ForeignResultProbeReserveRootV1", "xl6ForeignResultProbeObserveV1",
       "xl6ForeignResultProbeMaterializeRootV1", "xl6ForeignResultProbeEndV1",
-      "xl6ForeignViewReleaseV1", "xl6ErrorScopeBegin"
+      "xl6ForeignViewReleaseV1", "xl6ErrorScopeBegin",
+      "xl6ForeignCallBegin", "xl6ForeignCallEnd", "xl6ErrorScopeCaptureFailure",
+      "xl6ForeignStatusFailureV1"
     ]
   }
 }

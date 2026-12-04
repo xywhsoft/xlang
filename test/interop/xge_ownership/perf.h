@@ -19,4 +19,7 @@ void own_perf_c_finish(void);
 int64_t own_perf_c_loop(int64_t count, int64_t operation, bool checked);
 int64_t own_perf_c_local_write(int64_t count);
 void own_perf_lifetime_phases(int64_t count);
+int64_t own_perf_paint_batch(xge_svg_paint paint, int64_t count);
+int64_t own_perf_paint_views(XL6_ForeignView* paint, int64_t count);
+int64_t own_perf_paint_checked(XL6_ForeignView* paint, int64_t count);
 #endif

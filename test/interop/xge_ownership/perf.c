@@ -276,3 +276,69 @@ int64_t own_perf_text_loop(xge_shape_ex shape, int64_t count, bool copy)
     for (int64_t i = 0; i < count; ++i) sum += export_text(shape, copy);
     return sum;
 }
+
+int64_t own_perf_paint_batch(xge_svg_paint paint, int64_t count)
+{
+    int64_t sum = 0;
+    for (int64_t i = 0; i < count; ++i) {
+        int visible = 0;
+        if (xgeSvgPaintVisibleGet(paint, &visible) != XGE_OK) abort();
+        sum += visible;
+    }
+    return sum;
+}
+
+/* Isolate view admission, including XGE's document hooks. Unexpected failures
+ * terminate this benchmark. The checked control below handles XRT errors. */
+int64_t own_perf_paint_views(XL6_ForeignView* paint, int64_t count)
+{
+    int64_t sum = 0;
+    for (int64_t i = 0; i < count; ++i) {
+        XL6_ForeignViewCallV1 call = {0};
+        xl6_xge3_svg_call_t document = {0};
+        int visible = 0;
+        if (!xl6ForeignViewCallBeginV1(paint, &call, &document, sizeof(document))) abort();
+        if (xgeSvgPaintVisibleGet((xge_svg_paint)call.raw, &visible) != XGE_OK) abort();
+        if (!xl6ForeignViewCallEndV1(&call)) abort();
+        sum += visible;
+    }
+    return sum;
+}
+
+/* Use the same view and error boundaries as the generated getter. Translate
+ * failure to a negative benchmark result after retiring both scopes. */
+int64_t own_perf_paint_checked(XL6_ForeignView* paint, int64_t count)
+{
+    int64_t sum = 0;
+    for (int64_t i = 0; i < count; ++i) {
+        xl6_foreign_error_scope errors = {0};
+        XL6_ForeignViewCallV1 call = {0};
+        xl6_xge3_svg_call_t document = {0};
+        int visible = 0;
+        if (!xl6ForeignCallBegin(&errors)) {
+            xrtErrorFree(xrtTakeError());
+            return -1;
+        }
+        if (!xl6ForeignViewCallBeginV1(paint, &call, &document, sizeof(document)))
+            xl6ErrorScopeCaptureFailure(&errors);
+        if (xrtGetError()) xl6ErrorScopeCaptureFailure(&errors);
+        if (!errors.failed) {
+            int status = xgeSvgPaintVisibleGet((xge_svg_paint)call.raw, &visible);
+            if (status != XGE_OK) {
+                if (!errors.failed && !xrtGetError())
+                    xl6ForeignStatusFailureV1(status, "xgeSvgPaintVisibleGet");
+                xl6ErrorScopeCaptureFailure(&errors);
+            }
+            if (errors.failed || xrtGetError()) visible = 0;
+        }
+        if (call.self && !xl6ForeignViewCallEndV1(&call))
+            xl6ErrorScopeCaptureFailure(&errors);
+        xl6_foreign_error_result result = xl6ForeignCallEnd(&errors);
+        if (!result.ok) {
+            xrtErrorFree(result.error);
+            return -1;
+        }
+        sum += visible;
+    }
+    return sum;
+}

@@ -16,3 +16,6 @@ export extern "own_perf_c_finish" @header("perf.h") @no_raise func cFinish()
 export extern "own_perf_shape_loop" @header("perf.h") @no_raise func scopedLoop(xge.Shape shape,int count,int operation) as int
 export extern "own_perf_text_loop" @header("perf.h") @no_raise func scopedText(xge.Shape shape,int count,c_bool copy) as int
 export extern "own_perf_bytes_scan" @header("perf.h") @no_raise func cScanBytes(xge.Shape shape,int count) as int
+export extern "own_perf_paint_batch" @header("perf.h") @no_raise @nonblocking func paintBatch(xge.SvgPaint paint,int count) as int
+export extern "own_perf_paint_views" @header("perf.h") @no_raise @nonblocking @c_control(0) func paintViews(xge.SvgPaint paint,int count) as int
+export extern "own_perf_paint_checked" @header("perf.h") @no_raise @nonblocking @c_control(0) func paintChecked(xge.SvgPaint paint,int count) as int

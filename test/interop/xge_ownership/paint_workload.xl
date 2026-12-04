@@ -1,0 +1,60 @@
+import xge
+import "." as perf
+
+func scan(xge.SvgPaint paint,int count) as int
+    int total=0
+    for i in range(count)
+        total+=int(paint.getVisible())
+    end
+    return total
+end
+
+func runMode(xge.SvgPaint paint,int count,int mode) as int
+    if mode==0 then return perf.paintBatch(paint,count) end
+    if mode==1 then return perf.paintViews(paint,count) end
+    if mode==2 then return perf.paintChecked(paint,count) end
+    return scan(paint,count)
+end
+
+func main(...) as int
+    auto document=xge.createSvg()
+    document.loadMemory("<svg width='40' height='24'><rect id='tile' x='4' y='6' width='20' height='12'/></svg>")
+    auto paint=document.getPaintByName("tile")
+    paint.setVisible(0)
+    for mode in range(4)
+        assert runMode(paint,16,mode)==0
+    end
+    paint.setVisible(1)
+    int count=64000
+    uint64 frequency=perf.frequency()
+    for round in range(16)
+        for offset in range(4)
+            // Four balanced orders, repeated after the warmup rounds.
+            int mode=(round+offset+int(offset==2)-int(offset==3))&3
+            uint64 started=perf.ticks()
+            int total=runMode(paint,count,mode)
+            uint64 elapsed=perf.ticks()-started
+            assert total==count
+            if round>=4 then
+                println("paint",round-4,mode,count,elapsed,frequency,total)
+            end
+        end
+    end
+    for mode in range(4)
+        perf.countersBegin()
+        int total=runMode(paint,256,mode)
+        perf.countersEnd()
+        assert total==256
+    end
+    document.close()
+    assert perf.paintChecked(paint,1)==-1
+    bool expired=false
+    try
+        paint.getVisible()
+    catch error
+        expired=true
+    end
+    assert expired
+    println("PAINT_CHECKS_OK")
+    return 0
+end
