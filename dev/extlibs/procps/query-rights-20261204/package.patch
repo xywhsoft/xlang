@@ -1,0 +1,337 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -20,0 +21 @@
++    <p>Windows 查询 Working Set 仅申请有限查询权限，不读取进程地址空间。真实子进程回归检查了受限查询、句柄回收和退出后不可读取；不可读取仍返回 <code>-1</code>。<a href="https://learn.microsoft.com/windows/win32/api/psapi/nf-psapi-getprocessmemoryinfo">Microsoft 接口约定</a>。</p>
+diff --git a/examples/README.md b/examples/README.md
+new file mode 100644
+--- /dev/null
++++ b/examples/README.md
+@@ -0,0 +1,17 @@
++# procps 双语范例
++
++在对应平台的发布目录运行，Windows 使用 `./xl.exe`，Linux 使用 `./xl`。
++
++```powershell
++./xl.exe run extlibs/procps/examples/procps_c.c
++./xl.exe run examples/extlibs/system/procps.xl
++```
++
++两例都查询自身是否存在、名称、PID 快照、常驻内存、父进程和进程数。
++输出对照固定的布尔事实，而不固定随运行变化的 PID、RSS 或快照数量。
++C 释放名称和快照；XLang 由语言管理所有权。
++
++查询其他进程时，不能依赖前一次 `exists` 的结果：目标可能已退出，
++也可能允许列出而不允许读取。C 的 `xprocps_mem_kb(pid)` 与
++XLang 的 `procps.memKb(pid)` 都使用 KiB，`0` 是可能的有效结果，
++`-1` 才表示本次无法获取。Windows 不需要 `PROCESS_VM_READ` 权限。
+diff --git a/procps_native.c b/procps_native.c
+--- a/procps_native.c
++++ b/procps_native.c
+@@ -375,2 +375,2 @@ int64_t xprocps_mem_kb(int64_t pid)
+-        process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION |
+-            PROCESS_VM_READ, FALSE, (DWORD)pid);
++        /* Working Set 是进程统计，不需要读取目标进程的地址空间。 */
++        process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, (DWORD)pid);
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,6 @@
++2026-12-04：Windows `memKb` 只申请查询 Working Set 所需的
++`PROCESS_QUERY_LIMITED_INFORMATION`，不再申请读取目标进程内存的权限。
++真实受限子进程验证了旧权限请求被拒绝、有限查询可用，以及重复查询
++和子进程退出后的句柄回收。接口、KiB 单位和不可读取时的 `-1` 不变。
++依据 [Microsoft GetProcessMemoryInfo](https://learn.microsoft.com/windows/win32/api/psapi/nf-psapi-getprocessmemoryinfo)。
++
+@@ -121,7 +127,7 @@ UTF-8 字符串，使用 `xrtFree`。结果没有共享全局缓冲。公开 C
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/procps/test/check.ps1
+-release/xl.exe run release/extlibs/procps/examples/procps_c.c
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package procps -Source release/extlibs/procps/test/test_procps.c
+-release/xl.exe run release/extlibs/procps/test/boundaries.xl
+-release/xl.exe run test/cases/extlib_procps.xl
+-release/xl.exe run release/examples/extlibs/procps.xl
+-wsl bash release/extlibs/procps/test/check.sh
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/procps/test/check.ps1
++release/win_x64/xl.exe run release/win_x64/extlibs/procps/examples/procps_c.c
++powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package procps -Source release/win_x64/extlibs/procps/test/test_procps.c
++release/win_x64/xl.exe run release/win_x64/extlibs/procps/test/boundaries.xl
++release/win_x64/xl.exe run test/cases/extlib_procps.xl
++release/win_x64/xl.exe run release/win_x64/examples/extlibs/system/procps.xl
++wsl bash release/linux_x64/extlibs/procps/test/check.sh
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -5,2 +5,2 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -9 +9 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$manifest = Get-Content -LiteralPath (Join-Path $root 'release/extlibs/procps/xlang.package.json') -Raw | ConvertFrom-Json
++$manifest = Get-Content -LiteralPath (Join-Path $root 'release/win_x64/extlibs/procps/xlang.package.json') -Raw | ConvertFrom-Json
+@@ -16 +16 @@ $powershell = Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.
+-$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/extlibs'}
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'}
+@@ -20,3 +20,3 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/procps') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($item in @('release/xl.exe','release/xl.dll','release/xlc.dll','lib/xrt/xrt.h',
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/procps') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($item in @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll','lib/xrt/xrt.h',
+@@ -24 +24 @@ function InputPaths {
+-        'tools/xlir_native_process.ps1','test/cases/extlib_procps.xl','release/examples/extlibs/procps.xl')) {
++        'tools/xlir_native_process.ps1','test/cases/extlib_procps.xl','release/win_x64/examples/extlibs/system/procps.xl')) {
+@@ -59 +59 @@ try {
+-        '-x', 'c', '-fsyntax-only', '-Ilib/xrt', 'release/extlibs/procps/include/procps_native.h')
++        '-x', 'c', '-fsyntax-only', '-Ilib/xrt', 'release/win_x64/extlibs/procps/include/procps_native.h')
+@@ -61 +61 @@ try {
+-        '-DXRT_MODULE_VALUE_CONTAINER','-x','c','-fsyntax-only','-Ilib/xrt','release/extlibs/procps/include/procps_native.h')
++        '-DXRT_MODULE_VALUE_CONTAINER','-x','c','-fsyntax-only','-Ilib/xrt','release/win_x64/extlibs/procps/include/procps_native.h')
+@@ -63,2 +63,2 @@ try {
+-        '-Werror', '-fsyntax-only', '-Ilib/xrt', '-Irelease/extlibs/procps/include') +
+-        $moduleFlags + @('release/extlibs/procps/procps_native.c'))
++        '-Werror', '-fsyntax-only', '-Ilib/xrt', '-Irelease/win_x64/extlibs/procps/include') +
++        $moduleFlags + @('release/win_x64/extlibs/procps/procps_native.c'))
+@@ -70,2 +70,2 @@ try {
+-        'release/extlibs/procps/test/xrt_runtime.c', '-o', $runtime))
+-    $null = Run 'native object' $gcc ($flags + @('-c','release/extlibs/procps/procps_native.c','-o',$native))
++        'release/win_x64/extlibs/procps/test/xrt_runtime.c', '-o', $runtime))
++    $null = Run 'native object' $gcc ($flags + @('-c','release/win_x64/extlibs/procps/procps_native.c','-o',$native))
+@@ -74 +74 @@ try {
+-        'release/extlibs/procps/test/test_procps.c',$native,$runtime) + $links + @('-o',$nativeTest))
++        'release/win_x64/extlibs/procps/test/test_procps.c',$native,$runtime) + $links + @('-o',$nativeTest))
+@@ -76 +76,5 @@ try {
+-    $null = Run 'TCC C boundaries' $runner @('procps', 'release/extlibs/procps/test/test_procps.c')
++    $rss = Join-Path $work 'rss_windows.exe'
++    $null = Run 'Windows limited RSS compile' $gcc ($flags + @(
++        'release/win_x64/extlibs/procps/test/rss_windows_c.c',$native,$runtime) + $links + @('-o',$rss))
++    $null = Run 'Windows limited RSS and handle retirement' $rss @()
++    $null = Run 'TCC C boundaries' $runner @('procps', 'release/win_x64/extlibs/procps/test/test_procps.c')
+@@ -78 +82 @@ try {
+-    $nameSource = 'release/extlibs/procps/test/name_windows_c.c'
++    $nameSource = 'release/win_x64/extlibs/procps/test/name_windows_c.c'
+@@ -83 +87 @@ try {
+-        'release/extlibs/procps/test/boundaries.xl', 'release/extlibs/procps/test/owned_results.xl')) {
++        'release/win_x64/extlibs/procps/test/boundaries.xl', 'release/win_x64/extlibs/procps/test/owned_results.xl')) {
+@@ -89 +93 @@ try {
+-        'release/extlibs/procps/test/owned_probe.xl', '--emit', $generated)
++        'release/win_x64/extlibs/procps/test/owned_probe.xl', '--emit', $generated)
+@@ -96 +100 @@ try {
+-    $null = Run 'full API cgen' $xl @('cgen','release/examples/extlibs/procps.xl','--emit',$generated)
++    $null = Run 'full API cgen' $xl @('cgen','release/win_x64/examples/extlibs/system/procps.xl','--emit',$generated)
+@@ -98 +102 @@ try {
+-    $expectedNames = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/extlibs/procps/src/procps.xl')),'extern "(xprocps_[a-z0-9_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
++    $expectedNames = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/procps/src/procps.xl')),'extern "(xprocps_[a-z0-9_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+@@ -103 +107 @@ try {
+-    $null = Run 'seven actual prototypes' $gcc ($flags + @('-Irelease/extlibs/procps/include','-fsyntax-only',$abi))
++    $null = Run 'seven actual prototypes' $gcc ($flags + @('-Irelease/win_x64/extlibs/procps/include','-fsyntax-only',$abi))
+@@ -106 +110 @@ try {
+-    $null = Run 'GCC C example compile' $gcc ($flags + @('-DNDEBUG','release/extlibs/procps/examples/procps_c.c',$native,$runtime) + $links + @('-o',$example))
++    $null = Run 'GCC C example compile' $gcc ($flags + @('-DNDEBUG','release/win_x64/extlibs/procps/examples/procps_c.c',$native,$runtime) + $links + @('-o',$example))
+@@ -108 +112 @@ try {
+-    $cLines = @(Run 'C example' $runner @('procps', 'release/extlibs/procps/examples/procps_c.c'))
++    $cLines = @(Run 'C example' $runner @('procps', 'release/win_x64/extlibs/procps/examples/procps_c.c'))
+@@ -110 +114 @@ try {
+-    $directLines = @(Run 'direct C example' $xl @('run', 'release/extlibs/procps/examples/procps_c.c'))
++    $directLines = @(Run 'direct C example' $xl @('run', 'release/win_x64/extlibs/procps/examples/procps_c.c'))
+@@ -112 +116 @@ try {
+-    $xlLines = @(Run 'XLang example' $xl @('run', 'release/examples/extlibs/procps.xl'))
++    $xlLines = @(Run 'XLang example' $xl @('run', 'release/win_x64/examples/extlibs/system/procps.xl'))
+@@ -118,2 +122,2 @@ try {
+-            @{Name='boundaries'; Source='release/extlibs/procps/test/boundaries.xl'},
+-            @{Name='owned'; Source='release/extlibs/procps/test/owned_results.xl'},
++            @{Name='boundaries'; Source='release/win_x64/extlibs/procps/test/boundaries.xl'},
++            @{Name='owned'; Source='release/win_x64/extlibs/procps/test/owned_results.xl'},
+@@ -127,2 +131,2 @@ try {
+-            @{Name='xl_example'; Source='release/examples/extlibs/procps.xl'},
+-            @{Name='c_example'; Source='release/extlibs/procps/examples/procps_c.c'}
++            @{Name='xl_example'; Source='release/win_x64/examples/extlibs/system/procps.xl'},
++            @{Name='c_example'; Source='release/win_x64/extlibs/procps/examples/procps_c.c'}
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -34 +34 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Irelease/extlibs/procps
++       -Ilib/xrt -Irelease/linux_x64/extlibs/procps
+@@ -37,3 +37,3 @@ input_paths() {
+-    find release/extlibs/procps release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_procps.xl release/examples/extlibs/procps.xl
++    find release/linux_x64/extlibs/procps release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_procps.xl release/linux_x64/examples/extlibs/system/procps.xl
+@@ -46 +46 @@ compile() { timeout 180s "$cc" "$@"; }
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+@@ -48 +48 @@ golden="$work/procps.expected.txt"
+-sed 's/\r$//' release/extlibs/procps/test/procps.expected.txt > "$golden"
++sed 's/\r$//' release/linux_x64/extlibs/procps/test/procps.expected.txt > "$golden"
+@@ -51 +51 @@ compile -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror -Ilib/xrt \
+-    -x c -fsyntax-only release/extlibs/procps/include/procps_native.h
++    -x c -fsyntax-only release/linux_x64/extlibs/procps/include/procps_native.h
+@@ -54 +54 @@ compile -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror -Ilib/xrt \
+-    release/extlibs/procps/include/procps_native.h
++    release/linux_x64/extlibs/procps/include/procps_native.h
+@@ -57 +57 @@ compile -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror -fsyntax-only \
+-    -Ilib/xrt -Irelease/extlibs/procps -DXRT_MODULE_VALUE_CONTAINER \
++    -Ilib/xrt -Irelease/linux_x64/extlibs/procps -DXRT_MODULE_VALUE_CONTAINER \
+@@ -60 +60 @@ compile -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror -fsyntax-only \
+-    release/extlibs/procps/procps_native.c
++    release/linux_x64/extlibs/procps/procps_native.c
+@@ -62 +62 @@ compile -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror -fsyntax-only \
+-compile "${flags[@]}" -c release/extlibs/procps/test/xrt_runtime.c \
++compile "${flags[@]}" -c release/linux_x64/extlibs/procps/test/xrt_runtime.c \
+@@ -65,2 +65,2 @@ compile "${flags[@]}" "$work/xrt_runtime.o" \
+-    release/extlibs/procps/procps_native.c \
+-    release/extlibs/procps/test/test_procps.c \
++    release/linux_x64/extlibs/procps/procps_native.c \
++    release/linux_x64/extlibs/procps/test/test_procps.c \
+@@ -72,2 +72,2 @@ compile "${flags[@]}" "$work/xrt_runtime.o" \
+-    release/extlibs/procps/procps_native.c \
+-    release/extlibs/procps/test/long_exe_name.c \
++    release/linux_x64/extlibs/procps/procps_native.c \
++    release/linux_x64/extlibs/procps/test/long_exe_name.c \
+@@ -78,2 +78,2 @@ compile "${flags[@]}" "$work/xrt_runtime.o" \
+-    release/extlibs/procps/procps_native.c \
+-    release/extlibs/procps/test/statm_malformed.c \
++    release/linux_x64/extlibs/procps/procps_native.c \
++    release/linux_x64/extlibs/procps/test/statm_malformed.c \
+@@ -84,2 +84,2 @@ compile "${flags[@]}" "$work/xrt_runtime.o" \
+-    release/extlibs/procps/procps_native.c \
+-    release/extlibs/procps/test/name_fallback.c \
++    release/linux_x64/extlibs/procps/procps_native.c \
++    release/linux_x64/extlibs/procps/test/name_fallback.c \
+@@ -91 +91 @@ compile "${flags[@]}" "$work/xrt_runtime.o" \
+-    release/extlibs/procps/procps_native.c release/extlibs/procps/test/comm_real_c.c \
++    release/linux_x64/extlibs/procps/procps_native.c release/linux_x64/extlibs/procps/test/comm_real_c.c \
+@@ -99,2 +99,2 @@ compile "${flags[@]}" "$work/xrt_runtime.o" \
+-    release/extlibs/procps/procps_native.c \
+-    release/extlibs/procps/examples/procps_c.c \
++    release/linux_x64/extlibs/procps/procps_native.c \
++    release/linux_x64/extlibs/procps/examples/procps_c.c \
+@@ -104 +104 @@ diff -u "$golden" "$work/c_example.txt"
+-timeout 30s ./release/xl run release/extlibs/procps/examples/procps_c.c \
++timeout 30s ./release/linux_x64/xl run release/linux_x64/extlibs/procps/examples/procps_c.c \
+@@ -107,4 +107,4 @@ diff -u "$work/c_example.txt" "$work/c_direct.txt"
+-timeout 180s ./release/xl run release/extlibs/procps/test/boundaries.xl
+-timeout 180s ./release/xl run test/cases/extlib_procps.xl
+-timeout 180s ./release/xl run release/extlibs/procps/test/owned_results.xl
+-timeout 180s ./release/xl cgen release/extlibs/procps/test/owned_probe.xl --emit "$work/owned_probe.c"
++timeout 180s ./release/linux_x64/xl run release/linux_x64/extlibs/procps/test/boundaries.xl
++timeout 180s ./release/linux_x64/xl run test/cases/extlib_procps.xl
++timeout 180s ./release/linux_x64/xl run release/linux_x64/extlibs/procps/test/owned_results.xl
++timeout 180s ./release/linux_x64/xl cgen release/linux_x64/extlibs/procps/test/owned_probe.xl --emit "$work/owned_probe.c"
+@@ -117 +117 @@ fi
+-timeout 180s ./release/xl run release/examples/extlibs/procps.xl \
++timeout 180s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/system/procps.xl \
+@@ -120 +120 @@ diff -u "$work/c_example.txt" "$work/xl_example.txt"
+-timeout 180s ./release/xl cgen release/examples/extlibs/procps.xl --emit "$work/module.c"
++timeout 180s ./release/linux_x64/xl cgen release/linux_x64/examples/extlibs/system/procps.xl --emit "$work/module.c"
+@@ -122 +122 @@ grep -E '^extern .*xprocps_[a-z0-9_]+[(]' "$work/module.c" | sort -u > "$work/ab
+-grep -oE '"xprocps_[a-z0-9_]+"' release/extlibs/procps/src/procps.xl | tr -d '"' | sort -u > "$work/abi.expected"
++grep -oE '"xprocps_[a-z0-9_]+"' release/linux_x64/extlibs/procps/src/procps.xl | tr -d '"' | sort -u > "$work/abi.expected"
+@@ -128 +128 @@ cat "$work/abi.decls" >> "$work/abi.c"
+-compile "${flags[@]}" -Irelease/extlibs/procps/include -fsyntax-only "$work/abi.c"
++compile "${flags[@]}" -Irelease/linux_x64/extlibs/procps/include -fsyntax-only "$work/abi.c"
+@@ -130 +130 @@ compile "${flags[@]}" -Irelease/extlibs/procps/include -fsyntax-only "$work/abi.
+-timeout 180s ./release/xl build test/cases/extlib_procps.xl -o "$work/procps_core"
++timeout 180s ./release/linux_x64/xl build test/cases/extlib_procps.xl -o "$work/procps_core"
+@@ -132 +132 @@ timeout 30s "$work/procps_core"
+-timeout 180s ./release/xl build release/extlibs/procps/test/boundaries.xl -o "$work/procps_boundaries"
++timeout 180s ./release/linux_x64/xl build release/linux_x64/extlibs/procps/test/boundaries.xl -o "$work/procps_boundaries"
+@@ -134 +134 @@ timeout 30s "$work/procps_boundaries"
+-timeout 180s ./release/xl build release/extlibs/procps/test/owned_results.xl -o "$work/procps_owned"
++timeout 180s ./release/linux_x64/xl build release/linux_x64/extlibs/procps/test/owned_results.xl -o "$work/procps_owned"
+@@ -136 +136 @@ timeout 30s "$work/procps_owned"
+-timeout 180s ./release/xl build release/examples/extlibs/procps.xl -o "$work/procps_xl_aot"
++timeout 180s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/system/procps.xl -o "$work/procps_xl_aot"
+@@ -139 +139 @@ diff -u "$golden" "$work/xl_aot.txt"
+-timeout 180s ./release/xl build release/extlibs/procps/examples/procps_c.c -o "$work/procps_c_aot"
++timeout 180s ./release/linux_x64/xl build release/linux_x64/extlibs/procps/examples/procps_c.c -o "$work/procps_c_aot"
+diff --git a/test/rss_windows_c.c b/test/rss_windows_c.c
+new file mode 100644
+--- /dev/null
++++ b/test/rss_windows_c.c
+@@ -0,0 +1,78 @@
++/* 只限制本夹具自己启动的子进程；不改变令牌或系统权限。 */
++#include <windows.h>
++#include <psapi.h>
++#include <sddl.h>
++#include <stdio.h>
++#include <string.h>
++#include <wchar.h>
++#include "../include/procps_native.h"
++
++#define CHECK(test) do { if (!(test)) { \
++    fprintf(stderr, "procps limited RSS: %s (Win32=%lu)\n", #test, (unsigned long)GetLastError()); \
++    goto done; \
++} } while (0)
++
++int main(int argc, char** argv)
++{
++    if (argc == 2 && strcmp(argv[1], "--worker") == 0) return 0;
++
++    wchar_t executable[512], command[540];
++    STARTUPINFOW startup = {0};
++    PROCESS_INFORMATION child = {0};
++    SECURITY_ATTRIBUTES security = {0};
++    HANDLE query = NULL, excess = NULL;
++    DWORD length, before, after, code;
++    PROCESS_MEMORY_COUNTERS expected = {0};
++    int result = 1;
++
++    length = GetModuleFileNameW(NULL, executable, 512u);
++    CHECK(length > 0 && length < 512u);
++    command[0] = L'"';
++    memcpy(command + 1, executable, length * sizeof(wchar_t));
++    wcscpy(command + 1 + length, L"\" --worker");
++    startup.cb = sizeof(startup);
++    security.nLength = sizeof(security);
++    /* 对进程所有者仅授予查询和等待，拒绝旧版额外请求的内存读取权。 */
++    CHECK(ConvertStringSecurityDescriptorToSecurityDescriptorW(
++        L"D:P(A;;0x00101000;;;OW)", SDDL_REVISION_1, &security.lpSecurityDescriptor, NULL));
++    CHECK(CreateProcessW(executable, command, &security, NULL, FALSE,
++        CREATE_SUSPENDED | CREATE_NO_WINDOW, NULL, NULL, &startup, &child));
++
++    excess = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ, FALSE, child.dwProcessId);
++    CHECK(excess == NULL && GetLastError() == ERROR_ACCESS_DENIED);
++    query = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, child.dwProcessId);
++    CHECK(query != NULL);
++    expected.cb = sizeof(expected);
++    CHECK(GetProcessMemoryInfo(query, &expected, sizeof(expected)));
++    CHECK(xprocps_exists(child.dwProcessId));
++    CHECK(GetProcessHandleCount(GetCurrentProcess(), &before));
++    /* 系统仍可回收暂停进程的页，两次独立 Working Set 查询不要求相等。 */
++    for (unsigned i = 0; i < 32u; ++i)
++        CHECK(xprocps_mem_kb(child.dwProcessId) >= 0 && !xrtGetError());
++    CHECK(GetProcessHandleCount(GetCurrentProcess(), &after) && after == before);
++
++    CHECK(ResumeThread(child.hThread) != (DWORD)-1);
++    CHECK(WaitForSingleObject(child.hProcess, 10000u) == WAIT_OBJECT_0);
++    CHECK(GetExitCodeProcess(child.hProcess, &code) && code == 0);
++    CloseHandle(query); query = NULL;
++    CloseHandle(child.hThread); child.hThread = NULL;
++    CloseHandle(child.hProcess); child.hProcess = NULL;
++    CHECK(!xprocps_exists(child.dwProcessId));
++    CHECK(xprocps_mem_kb(child.dwProcessId) == -1 && !xrtGetError());
++    puts("procps limited RSS: 32 real queries, no leaked handles, child exit verified");
++    result = 0;
++
++done:
++    if (query != NULL) CloseHandle(query);
++    if (excess != NULL) CloseHandle(excess);
++    if (security.lpSecurityDescriptor != NULL) LocalFree(security.lpSecurityDescriptor);
++    if (child.hProcess != NULL) {
++        if (WaitForSingleObject(child.hProcess, 0) == WAIT_TIMEOUT) {
++            TerminateProcess(child.hProcess, 1);
++            WaitForSingleObject(child.hProcess, 10000u);
++        }
++        CloseHandle(child.hProcess);
++    }
++    if (child.hThread != NULL) CloseHandle(child.hThread);
++    return result;
++}

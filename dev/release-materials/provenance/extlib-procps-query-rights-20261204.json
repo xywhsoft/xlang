@@ -1,0 +1,98 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "procps",
+  "status": "G",
+  "contract": "Windows Working Set requests only PROCESS_QUERY_LIMITED_INFORMATION. Same KiB units and -1 sentinel. Linux production branch, public C/XL ABI, and manifest unchanged.",
+  "officialReference": "https://learn.microsoft.com/windows/win32/api/psapi/nf-psapi-getprocessmemoryinfo",
+  "windows": {
+    "baselineRed": {
+      "path": "F:/xlang-validation/procps-query-rights-20261204/windows-red-final-fixture.json",
+      "bytes": 188,
+      "sha256": "b2edd7458a3f967ca148c4c5d941616a1fec41f46af0dc28f02d8448aaa9fd2e"
+    },
+    "fullGate": {
+      "path": "F:\\xlang-validation\\procps-query-rights-20261204\\gate\\build\\test\\procps_guard_7a937931b08c47abb144e8b7ae1eafbb.json",
+      "bytes": 444261,
+      "sha256": "56f7e4ef6f5789ab366de49b8f42bc3db96f19f6c85a63ab10fd9dbb4ea5054b"
+    },
+    "matched": 37,
+    "total": 37,
+    "realRestrictedChildQueries": 32,
+    "nativeHandleCountStable": true,
+    "installedSmoke": [
+      {
+        "example": "extlibs/procps/examples/procps_c.c",
+        "exitCode": 0,
+        "matchesGolden": true
+      },
+      {
+        "example": "examples/extlibs/system/procps.xl",
+        "exitCode": 0,
+        "matchesGolden": true
+      }
+    ]
+  },
+  "linux": {
+    "result": {
+      "path": "F:\\xlang-validation\\procps-query-rights-20261204\\linux-full-ZDsllw\\xlang-procps-Acovmw.report.txt",
+      "bytes": 7,
+      "sha256": "19eaf43821a7660ec323a87c8457bf74823beb296c39f5e01aa8a683aa50f061"
+    },
+    "stdout": {
+      "path": "F:\\xlang-validation\\procps-query-rights-20261204\\linux-full-ZDsllw/stdout.log",
+      "bytes": 446,
+      "sha256": "11589a67cec6c165f865df2410f70b7507abb636eca33d8686c17296c6490403"
+    },
+    "trace": {
+      "path": "F:\\xlang-validation\\procps-query-rights-20261204\\linux-full-ZDsllw/trace.log",
+      "bytes": 287085,
+      "sha256": "bca438ebf37bf279c52260a40762681c296b129daad3ad1d4ccd781b32439a1e"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\procps-query-rights-20261204\\linux-full-ZDsllw\\xlang-procps-Acovmw.inputs.sha256",
+      "bytes": 274083,
+      "sha256": "1d2994e63f6d420a647de59dc39e44d9aad84c2fbb7e167fbc913900c22d8736"
+    },
+    "nativeWslFilesystem": true,
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ],
+    "installed": false
+  },
+  "generatedAbiPrototypes": 7,
+  "bilingualGoldenLines": 6,
+  "baseline": {
+    "path": "F:/xlang-validation/procps-query-rights-20261204/baseline-tree-920b388d.txt",
+    "bytes": 1697,
+    "sha256": "3f008515413b595e3ece26b30e6e60428dccd606dc609d9b5d1eee5db564f11c"
+  },
+  "candidateArchive": {
+    "path": "F:/xlang-validation/procps-query-rights-20261204/procps-source-920b388d.zip",
+    "bytes": 34608,
+    "sha256": "2c9aa7845646158c2e03a395b44bc31de38d83983b21fa1d766643428a4e1f67"
+  },
+  "patch": {
+    "path": "dev/extlibs/procps/query-rights-20261204/package.patch",
+    "sha256": "f36297de51c8a900ff2030ddf81a9c62175b899ab24313bd74b0974257bbefb8",
+    "files": [
+      "docs/site.html",
+      "examples/README.md",
+      "procps_native.c",
+      "README.md",
+      "test/check.ps1",
+      "test/check.sh",
+      "test/rss_windows_c.c"
+    ],
+    "verifiedByteForByteReplay": true
+  },
+  "windowsInstalled": "release/win_x64/extlibs/procps",
+  "offlineSite": {
+    "path": "F:/xlang-validation/procps-query-rights-20261204/site/extlibs/procps.html",
+    "bytes": 4941,
+    "sha256": "e919a116d23cb9244b46451c090539de64702a84d18144196efd301588ccf70f"
+  },
+  "externalPublicationPerformed": false
+}
