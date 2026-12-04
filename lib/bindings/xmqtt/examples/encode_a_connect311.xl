@@ -1,0 +1,16 @@
+import xmqtt
+
+// CONNECT 的客户端 ID 和 Keep Alive 都属于报文体。旧协议版本把 CleanStart 解释为 Clean Session。
+auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+xmqtt.ConnectOptions options
+options.CleanStart = true
+options.KeepAlive = c_ushort(30)
+packet.setConnect(options, b"id")
+
+c_uint direction = xmqtt.XMQTT_CLIENT_TO_SERVER
+auto length = packet.measure311(direction)
+Buffer wire = Buffer(int(length))
+assert(wire.resize(int(length)) and packet.write311Into(wire, direction) == length)
+println(codec.hexEncode(wire.toBytes()))
+packet.close()

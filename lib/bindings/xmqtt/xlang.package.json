@@ -6,8 +6,8 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xmqtt.c", "native/properties.c"],
-    "xlSources": ["src/wire.xl", "src/properties.xl"],
+    "cSources": ["native/xmqtt.c", "native/properties.c", "native/packet.c"],
+    "xlSources": ["src/wire.xl", "src/properties.xl", "src/packet.xl"],
     "includeDirs": ["include"],
     "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_UNICODE", "XRT_MODULE_VALUE"]
   },

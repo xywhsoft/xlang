@@ -21,9 +21,13 @@ PROPERTY_CASES = {"properties_contract": "xmqtt property contract checks passed"
                   "properties_allocation_failures": "xmqtt property allocation checks passed"}
 PROPERTY_EXAMPLES = {"read_repeated_properties": "5\n1\n1",
                      "write_ordered_properties": "0e2600016e0001612600016e000162"}
+CODEC_CASES = {"codec_contract": "xmqtt codec contract checks passed",
+               "codec_allocation_failures": "xmqtt codec allocation checks passed"}
+CODEC_EXAMPLES = {"encode_a_connect311": "100e00044d5154540402001e00026964",
+                  "decode_a_publish5": "9 8 1\n1"}
 
 
-def verify(xl, sdk, out, default_package, timeout, properties=False):
+def verify(xl, sdk, out, default_package, timeout, properties=False, codecs=False):
     baseline = json.loads(BASELINE.read_bytes())
     expected = json.loads(NATIVE_BASELINE.read_bytes())
     package = xl.parent / "extlibs/xmqtt" if default_package else PACKAGE
@@ -36,7 +40,7 @@ def verify(xl, sdk, out, default_package, timeout, properties=False):
     constants = dict(re.findall(r"^export const c_(?:u?int) (XMQTT_\w+) = (-?\d+)$", source, re.M))
     if set(constants) != set(expected["constants"]):
         raise ValueError("xmqtt wire constants differ from the audited declaration")
-    if properties:
+    if properties or codecs:
         source = (package / "src/properties.xl").read_text(encoding="utf-8")
         fields = dict(re.findall(r"^export const c_(?:u?int) (XMQTT_PROPERT\w+) = (-?\d+)$", source, re.M))
         # Verify every declaration from the pinned amalgamation, including
@@ -47,6 +51,15 @@ def verify(xl, sdk, out, default_package, timeout, properties=False):
         names.add("XMQTT_PROPERTY_SECTION_MAX")
         if set(fields) != names:
             raise ValueError("xmqtt property constants differ from the pinned declarations")
+        constants.update(fields)
+    if codecs:
+        source = (package / "src/packet.xl").read_text(encoding="utf-8")
+        fields = dict(re.findall(r"^export const c_(?:u?int) (XMQTT_(?:CODEC|SUBSCRIBE)_\w+) = (-?\d+)$", source, re.M))
+        groups = re.findall(r"typedef enum xmqttcodec\w+\s*\{([^}]+)\}", native)
+        names = {name for body in groups for name in re.findall(r"\bXMQTT_CODEC_\w+\b", body)}
+        names.update(re.findall(r"^#define (XMQTT_SUBSCRIBE_\w+) ", native, re.M))
+        if set(fields) != names:
+            raise ValueError("xmqtt codec constants differ from the pinned declarations")
         constants.update(fields)
 
     out.mkdir(parents=True, exist_ok=False)
@@ -68,11 +81,16 @@ def verify(xl, sdk, out, default_package, timeout, properties=False):
                                                    "native/xmqtt.c", "include/xlang_xmqtt.h")}
     cases = dict(CASES)
     examples = dict(EXAMPLES)
-    if properties:
+    if properties or codecs:
         expected_paths.update(package / entry for entry in
                               ("src/properties.xl", "include/xlang_xmqtt_properties.h", "native/properties.c"))
         cases.update(PROPERTY_CASES)
         examples.update(PROPERTY_EXAMPLES)
+    if codecs:
+        expected_paths.update(package / entry for entry in
+                              ("src/packet.xl", "include/xlang_xmqtt_packet.h", "native/packet.c"))
+        cases.update(CODEC_CASES)
+        examples.update(CODEC_EXAMPLES)
     result = {"upstreamRevision": baseline["revision"], "compilerVersion": run_command([xl, "--version"], out, env),
               "toolchainSha256": {path.name: sha256(path) for path in toolchain},
               "sdkHeaderSha256": sha256(sdk / "xrt.h"), "nativeImplementationSha256": sha256(header),
@@ -112,6 +130,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--default-package", action="store_true", help="load extlibs/xmqtt next to the compiler")
     parser.add_argument("--properties", action="store_true", help="also verify the MQTT 5 property module")
+    parser.add_argument("--codecs", action="store_true", help="verify both packet codecs and their dependencies")
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
     if args.timeout <= 0:
@@ -120,7 +139,7 @@ def main():
     sdk = (args.sdk or xl.parent / "include").resolve()
     out = args.out.resolve()
     try:
-        report = verify(xl, sdk, out, args.default_package, args.timeout, properties=args.properties)
+        report = verify(xl, sdk, out, args.default_package, args.timeout, properties=args.properties, codecs=args.codecs)
         result = out / "checks.json"
         result.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print(result)

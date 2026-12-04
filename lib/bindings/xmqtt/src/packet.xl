@@ -1,0 +1,142 @@
+export const c_uint XMQTT_SUBSCRIBE_QOS_MASK = 3
+export const c_uint XMQTT_SUBSCRIBE_NO_LOCAL = 4
+export const c_uint XMQTT_SUBSCRIBE_RETAIN_AS_PUBLISHED = 8
+export const c_uint XMQTT_SUBSCRIBE_RETAIN_HANDLING_MASK = 48
+
+export const c_int XMQTT_CODEC_UNSUPPORTED = -5
+export const c_int XMQTT_CODEC_PAYLOAD_ERROR = -4
+export const c_int XMQTT_CODEC_LOCAL_ERROR = -3
+export const c_int XMQTT_CODEC_PROTOCOL_ERROR = -2
+export const c_int XMQTT_CODEC_MALFORMED = -1
+export const c_int XMQTT_CODEC_MORE = 0
+export const c_int XMQTT_CODEC_DONE = 1
+
+export const c_uint XMQTT_CODEC_OK = 0
+export const c_uint XMQTT_CODEC_ARGUMENT = 3001
+export const c_uint XMQTT_CODEC_LIMIT = 3002
+export const c_uint XMQTT_CODEC_CAPACITY = 3003
+export const c_uint XMQTT_CODEC_FORMAT = 3004
+export const c_uint XMQTT_CODEC_PROTOCOL = 3005
+export const c_uint XMQTT_CODEC_VERSION = 3006
+export const c_uint XMQTT_CODEC_PAYLOAD_FORMAT = 3007
+export const c_uint XMQTT_CODEC_TOPIC = 3008
+export const c_uint XMQTT_CODEC_CLIENT_ID = 3009
+export const c_uint XMQTT_CODEC_TOPIC_ALIAS = 3010
+export const c_uint XMQTT_CODEC_TOPIC_ALIAS_REPEAT = 3011
+
+export extern "xmqttcodecconfig" struct CodecConfig @header("xlang_xmqtt_packet.h")
+    c_size Size
+    c_size MaxPacketBytes
+    c_size MaxPayloadBytes
+    c_size MaxPropertyBytes
+    c_size MaxProperties
+    c_size MaxTopics
+    c_uint Utf8Flags
+end
+
+export extern "xmqttcodecissue" struct CodecIssue @header("xlang_xmqtt_packet.h")
+    c_int Status
+    c_uint Error
+    c_size Offset
+    c_uint Type
+    c_uchar Flags
+    c_ushort Identifier
+end
+
+export extern "XL6XmqttCodecReport" struct CodecReport @header("xlang_xmqtt_packet.h")
+    c_int Status
+    bool HasIssue
+    CodecIssue Issue
+    c_size Consumed
+    c_int ErrorKind
+    c_int ErrorCode
+end
+
+export extern "XL6XmqttPacketInfo" struct PacketInfo @header("xlang_xmqtt_packet.h")
+    c_uint Type
+    c_uchar Flags
+    c_ushort Identifier
+    c_uchar Reason
+    bool SessionPresent
+    c_size PropertyCount
+    ByteRange Wire
+end
+
+export extern "XL6XmqttConnectOptions" struct ConnectOptions @header("xlang_xmqtt_packet.h")
+    bool CleanStart
+    c_ushort KeepAlive
+    bool HasWill
+    bool WillRetain
+    c_uchar WillQos
+    bool HasUsername
+    bool HasPassword
+end
+
+export extern "XL6XmqttConnect" struct ConnectFields @header("xlang_xmqtt_packet.h")
+    ConnectOptions Options
+    c_size WillPropertyCount
+    ByteRange ClientId
+    ByteRange WillTopic
+    ByteRange WillPayload
+    ByteRange Username
+    ByteRange Password
+end
+
+export extern "XL6XmqttPublish" struct PublishFields @header("xlang_xmqtt_packet.h")
+    ByteRange Topic
+    ByteRange Payload
+end
+
+export extern "XL6XmqttSubscription" struct Subscription @header("xlang_xmqtt_packet.h")
+    c_uchar Options
+    ByteRange Filter
+end
+
+extern "xl6XmqttPacketRollback" @header("xlang_xmqtt_packet.h") @no_raise @nonblocking @c_result("local_drop") func _dropPacket(Packet value)
+
+export extern "XL6XmqttPacket*" class Packet @header("xlang_xmqtt_packet.h") @lifetime("owned") @policy("xl6XmqttPacketPolicy")
+    native point handle
+    static extern "xl6XmqttCodecDefaults" @no_raise @c_output(0,1) func defaults() as CodecConfig
+    static extern "xl6XmqttPacketOpen" @no_raise @c_result("owned_view") @factory(2,0,_dropPacket) func open(c_size propertyCapacity, c_size topicCapacity) as Packet
+    extern "xl6XmqttPacketStart" @no_raise @c_result("bool_status") func start(c_uint type)
+    extern "xl6XmqttPacketRead5" @no_raise @c_null(3,"const xmqttcodecconfig*") @c_output(4) func read5(bytes input, c_uint direction) as CodecReport
+    extern "xl6XmqttPacketRead5" @no_raise @c_ref(2) @c_output(4) func read5(bytes input, c_uint direction, CodecConfig config) as CodecReport
+    extern "xl6XmqttPacketRead311" @no_raise @c_null(3,"const xmqttcodecconfig*") @c_output(4) func read311(bytes input, c_uint direction) as CodecReport
+    extern "xl6XmqttPacketRead311" @no_raise @c_ref(2) @c_output(4) func read311(bytes input, c_uint direction, CodecConfig config) as CodecReport
+    extern "xl6XmqttPacketRaiseReadError" @no_raise @c_result("bool_status") func raiseReadError()
+
+    extern "xl6XmqttPacketInfo" @no_raise @c_const(0) @c_output(1,1) func info() as PacketInfo
+    extern "xl6XmqttPacketConnect" @no_raise @c_const(0) @c_output(1,1) func connect() as ConnectFields
+    extern "xl6XmqttPacketPublish" @no_raise @c_const(0) @c_output(1,1) func publish() as PublishFields
+    extern "xl6XmqttPacketTopicCount" @no_raise @c_const(0) func topicCount() as c_size
+    extern "xl6XmqttPacketTopic" @no_raise @c_const(0) @c_output(2,1) func topicAt(c_size index) as Subscription
+    extern "xl6XmqttPacketProperty" @no_raise @c_const(0) @c_output(3,1) func propertyAt(c_size index, bool will=false) as Property
+    extern "xl6XmqttPacketReasons" @no_raise @c_const(0) @c_output(1,1) func reasons() as ByteRange
+    extern "xl6XmqttPacketCopyFilter" @no_raise @c_const(0) @c_result("bytes_view") func copyFilter(c_size index) as bytes
+    extern "xl6XmqttPacketCopyPropertyFirst" @no_raise @c_const(0) @c_result("bytes_view") func copyPropertyFirst(c_size index, bool will=false) as bytes?
+    extern "xl6XmqttPacketCopyPropertySecond" @no_raise @c_const(0) @c_result("bytes_view") func copyPropertySecond(c_size index, bool will=false) as bytes?
+    extern "xl6XmqttPacketCopyWire" @no_raise @c_const(0) @c_result("bytes_view") func copyWire() as bytes?
+    extern "xl6XmqttPacketCopyClientId" @no_raise @c_const(0) @c_result("bytes_view") func copyClientId() as bytes
+    extern "xl6XmqttPacketCopyWillTopic" @no_raise @c_const(0) @c_result("bytes_view") func copyWillTopic() as bytes?
+    extern "xl6XmqttPacketCopyWillPayload" @no_raise @c_const(0) @c_result("bytes_view") func copyWillPayload() as bytes?
+    extern "xl6XmqttPacketCopyUsername" @no_raise @c_const(0) @c_result("bytes_view") func copyUsername() as bytes?
+    extern "xl6XmqttPacketCopyPassword" @no_raise @c_const(0) @c_result("bytes_view") func copyPassword() as bytes?
+    extern "xl6XmqttPacketCopyTopic" @no_raise @c_const(0) @c_result("bytes_view") func copyTopic() as bytes
+    extern "xl6XmqttPacketCopyPayload" @no_raise @c_const(0) @c_result("bytes_view") func copyPayload() as bytes
+    extern "xl6XmqttPacketCopyReasons" @no_raise @c_const(0) @c_result("bytes_view") func copyReasons() as bytes
+
+    extern "xl6XmqttPacketSetHeader" @no_raise @c_result("bool_status") func setHeader(c_uchar flags, c_ushort identifier=0, c_uchar reason=0, bool sessionPresent=false)
+    extern "xl6XmqttPacketSetConnect" @no_raise @c_ref(0) @c_result("bool_status") func setConnect(ConnectOptions options, bytes clientId, bytes willTopic=b"", bytes willPayload=b"", bytes username=b"", bytes password=b"")
+    extern "xl6XmqttPacketSetPublish" @no_raise @c_result("bool_status") func setPublish(bytes topic, bytes payload)
+    extern "xl6XmqttPacketSetReasons" @no_raise @c_result("bool_status") func setReasons(bytes reasons)
+    extern "xl6XmqttPacketAddTopic" @no_raise @c_result("bool_status") func addTopic(bytes filter, c_uchar options=0)
+    extern "xl6XmqttPacketSize5" @no_raise @c_null(2,"const xmqttcodecconfig*") @c_output(5,1) func measure5(c_uint direction, Properties? properties=null, Properties? will=null) as c_size
+    extern "xl6XmqttPacketSize5" @no_raise @c_ref(1) @c_output(5,1) func measure5(c_uint direction, CodecConfig config, Properties? properties=null, Properties? will=null) as c_size
+    extern "xl6XmqttPacketSize311" @no_raise @c_null(2,"const xmqttcodecconfig*") @c_output(3,1) func measure311(c_uint direction) as c_size
+    extern "xl6XmqttPacketSize311" @no_raise @c_ref(1) @c_output(3,1) func measure311(c_uint direction, CodecConfig config) as c_size
+    extern "xl6XmqttPacketWrite5" @no_raise @c_span(0,"void*","size_t") @c_null(4,"const xmqttcodecconfig*") @c_output(7,1) func write5Into(Buffer output, c_uint direction, Properties? properties=null, Properties? will=null) as c_size
+    extern "xl6XmqttPacketWrite5" @no_raise @c_span(0,"void*","size_t") @c_ref(2) @c_output(7,1) func write5Into(Buffer output, c_uint direction, CodecConfig config, Properties? properties=null, Properties? will=null) as c_size
+    extern "xl6XmqttPacketWrite311" @no_raise @c_span(0,"void*","size_t") @c_null(4,"const xmqttcodecconfig*") @c_output(5,1) func write311Into(Buffer output, c_uint direction) as c_size
+    extern "xl6XmqttPacketWrite311" @no_raise @c_span(0,"void*","size_t") @c_ref(2) @c_output(5,1) func write311Into(Buffer output, c_uint direction, CodecConfig config) as c_size
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

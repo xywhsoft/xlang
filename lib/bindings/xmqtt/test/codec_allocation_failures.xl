@@ -1,0 +1,100 @@
+import xmqtt
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+func sweepFactory()
+    for budget in range(48)
+        bool rejected = false
+        bool injected = false
+        assert(failAfter(uint64(budget)))
+        try
+            auto packet = xmqtt.Packet.open(c_size(2), c_size(2))
+            packet.close()
+        catch Error
+            rejected = true
+        finally
+            injected = triggered()
+            clearFailure()
+        end
+        assert(injected == rejected)
+        if not injected then
+            assert(budget > 0)
+            return
+        end
+    end
+    throw RuntimeError "packet factory allocation sweep did not complete"
+end
+
+func checkWarmedOperations()
+    auto packet = xmqtt.Packet.open(c_size(2), c_size(2))
+    auto props = xmqtt.Properties.open(c_size(1))
+    props.addNumber(xmqtt.XMQTT_PROPERTY_PAYLOAD_FORMAT, xmqtt.XMQTT_PROPERTY_BYTE, c_uint(1))
+    Buffer output = Buffer(b"!!!!!!!!!!")
+    bytes complete = b"\x30\x07\0\x01t\x02\x01\x01a"
+    bytes prefix = b"\x30\x07\0\x01t"
+    bytes topic = b"t"
+    bytes payload = b"a"
+    c_uint direction = xmqtt.XMQTT_CLIENT_TO_SERVER
+    bool injected = false
+    assert(failAfter(uint64(0)))
+    try
+        packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+        packet.setPublish(topic, payload)
+        assert(packet.measure5(direction, props) == 9 and packet.write5Into(output, direction, props) == 9)
+        auto decoded = packet.read5(complete, direction)
+        assert(decoded.Status == xmqtt.XMQTT_CODEC_DONE and decoded.Consumed == 9)
+        assert(packet.propertyAt(c_size(0)).Number == 1)
+        auto more = packet.read5(prefix, direction)
+        assert(more.Status == xmqtt.XMQTT_CODEC_MORE and not more.HasIssue and packet.publish().Payload.Size == 1)
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(not injected and output.toBytes() == b"\x30\x07\0\x01t\x02\x01\x01a!")
+    props.close()
+    packet.close()
+end
+
+func checkDiagnostics()
+    auto packet = xmqtt.Packet.open(c_size(1), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_PINGREQ)
+    bytes badPayload = b"\x30\x07\0\x01t\x02\x01\x01\xff"
+    bool injected = false
+    c_uint direction = xmqtt.XMQTT_CLIENT_TO_SERVER
+    xmqtt.CodecReport failure
+    assert(failAfter(uint64(0)))
+    try
+        failure = packet.read5(badPayload, direction)
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(injected and failure.Status == xmqtt.XMQTT_CODEC_PAYLOAD_ERROR and failure.HasIssue)
+    assert(failure.Issue.Error == xmqtt.XMQTT_CODEC_PAYLOAD_FORMAT and failure.Issue.Offset == 8)
+    assert(packet.info().Type == xmqtt.XMQTT_PACKET_PINGREQ)
+    auto badApi = packet.read5(badPayload, c_uint(0))
+    assert(badApi.Status == xmqtt.XMQTT_CODEC_LOCAL_ERROR and not badApi.HasIssue)
+    auto config = xmqtt.Packet.defaults()
+    config.MaxPacketBytes = c_size(2)
+    assert(failAfter(uint64(0)))
+    try
+        failure = packet.read5(badPayload, direction, config)
+    finally
+        injected = triggered()
+        clearFailure()
+    end
+    assert(injected and failure.Status == xmqtt.XMQTT_CODEC_LOCAL_ERROR and failure.HasIssue)
+    assert(failure.Issue.Error == xmqtt.XMQTT_CODEC_LIMIT and failure.Issue.Offset == 0)
+    assert(packet.info().Type == xmqtt.XMQTT_PACKET_PINGREQ)
+    packet.close()
+end
+
+func main(...) as int
+    sweepFactory()
+    checkWarmedOperations()
+    checkDiagnostics()
+    println("xmqtt codec allocation checks passed")
+    return 0
+end

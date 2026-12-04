@@ -1,6 +1,6 @@
-# xmqtt 线协议与属性源码候选
+# xmqtt 线协议、属性与报文编解码源码候选
 
-本包复用锁定的 `xmqtt_wire`、`xmqtt_properties` 和宿主 XRT，实现 MQTT 5.0 与 3.1.1 的线协议基础，以及 MQTT 5.0 的属性段。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
+本包复用锁定的 `xmqtt_wire`、`xmqtt_properties`、`xmqtt_packet` 和双版本 codec。它实现 MQTT 5.0 与 3.1.1 的线协议和完整报文编解码，以及 MQTT 5.0 的属性段。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
 
 ## 运行示例
 
@@ -11,11 +11,15 @@ release/win_x64/xl.exe run lib/bindings/xmqtt/examples/read_a_coalesced_frame.xl
 release/win_x64/xl.exe run lib/bindings/xmqtt/examples/write_binary_into_buffer.xl
 release/win_x64/xl.exe run lib/bindings/xmqtt/examples/read_repeated_properties.xl
 release/win_x64/xl.exe run lib/bindings/xmqtt/examples/write_ordered_properties.xl
+release/win_x64/xl.exe run lib/bindings/xmqtt/examples/encode_a_connect311.xl
+release/win_x64/xl.exe run lib/bindings/xmqtt/examples/decode_a_publish5.xl
 ```
 
 先从分片固定头计算应收长度，再从粘连的输入中定位首帧，最后向调用方缓冲区写入包含零字节的字段。三个示例分别打印两行 `more` 和 `131`、一行 `2 4 6`、一行 `0002ff00`。Linux 设置同一源码搜索目录并使用 `release/linux_x64/xl`。
 
 属性示例依次展示读取重复的 Subscription Identifier，以及按插入顺序编码 User Property。输出分别为三行 `5`、`1`、`1` 和一行 `0e2600016e0001612600016e000162`。
+
+报文示例依次构建 MQTT 3.1.1 CONNECT 和解码带属性的 MQTT 5 PUBLISH。输出分别为 `100e00044d5154540402001e00026964`，以及两行 `9 8 1` 和 `1`。
 
 ## 接口与数据所有权
 
@@ -47,6 +51,16 @@ release/win_x64/xl.exe run lib/bindings/xmqtt/examples/write_ordered_properties.
 
 读取的 `Status` 独立于诊断分配。`ErrorKind` 和 `ErrorCode` 来自该次可用诊断。`raiseReadError` 转移并抛出最近一次读取保存的诊断。下一次读取或 `clear` 会释放旧诊断。使用 `clear` 或 `close` 释放表持有的字节值，`close` 还使其别名失效。属性语义校验由权威实现执行，包括合法作用域、方向、重复规则和 UTF-8。
 
+## MQTT 3.1.1 和 MQTT 5 报文
+
+`Packet.open(propertyCapacity, topicCapacity)` 创建本线程可反复使用的报文对象。两个容量分别限制解码时的属性和订阅项工作区，独立于 `CodecConfig` 的报文、载荷和项数限制。`Packet.defaults` 取原生默认配置，`start` 调用原生初始化器并设置对应的固定标志。构建时按报文类型设置头部、CONNECT 字段、PUBLISH 载荷、订阅项或应答原因。
+
+`read311` 和 `read5` 各解码一个报文，须显式给出发送方向。只有 `DONE` 会替换当前报文，且 `Consumed` 不包含后续报文。`HasIssue` 表示原生本次写入了 `Issue`。`Status` 和 `Issue` 的分类以及偏移独立于诊断分配。`raiseReadError` 消费并抛出最近一次读取保存的诊断。
+
+解码成功后，`Packet` 保留原始字节值和原生描述符。`connect`、`publish`、`topicAt`、`propertyAt` 和 `reasons` 使用输入中的字节范围。后续设置或追加的字段使用各自传入值中的范围。需要独立数据时，可用相应的 `copy` 方法。`copyWire` 返回最后一次成功读取的原始报文字节，后续修改通过重新编码产生新的字节。
+
+`measure311`、`measure5`、`write311Into` 和 `write5Into` 分别执行原生预检。写入失败保持调用方 `Buffer` 的内容。MQTT 5 编码接受可选属性表和 Will 属性表，借用仅持续到本次调用结束。省略某个表时使用报文自身解码得到的属性，传入空表可显式清空。MQTT 3.1.1 会拒绝它无法编码的 MQTT 5 属性与形式。
+
 ## 当前范围
 
-完整报文编解码、协商、会话、传输与服务端仍待接入。现在的 `mqtt` 运行包继续提供旧的报文构建、解析和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+协商、会话、传输与服务端仍待接入。现在的 `mqtt` 运行包仍提供旧的接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

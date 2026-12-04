@@ -1,0 +1,160 @@
+import xmqtt
+
+func checkConnect311()
+    c_uint direction = xmqtt.XMQTT_CLIENT_TO_SERVER
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = true
+    options.KeepAlive = c_ushort(30)
+    packet.setConnect(options, b"id")
+    assert(packet.copyWire() == null and packet.copyUsername() == null)
+    Buffer output = Buffer(17)
+    assert(output.resize(17))
+    output[16] = 33
+    auto config = xmqtt.Packet.defaults()
+    assert(config.MaxPacketBytes == 1048576 and config.MaxTopics == 1024)
+    assert(packet.measure311(direction, config) == 16 and packet.write311Into(output, direction, config) == 16)
+    assert(output.toBytes() == b"\x10\x0e\0\x04MQTT\x04\x02\0\x1e\0\x02id!")
+    auto report = packet.read311(output.toBytes(), direction, config)
+    assert(report.Status == xmqtt.XMQTT_CODEC_DONE and report.Consumed == 16 and report.HasIssue)
+    assert(report.Issue.Error == xmqtt.XMQTT_CODEC_OK and packet.info().Wire.Size == 16)
+    assert(packet.connect().Options.CleanStart and packet.connect().Options.KeepAlive == 30)
+    assert(packet.connect().ClientId.Offset == 14 and packet.copyClientId() == b"id")
+
+    auto unsupported = packet.read5(output.toBytes(), direction)
+    assert(unsupported.Status == xmqtt.XMQTT_CODEC_UNSUPPORTED and unsupported.HasIssue)
+    assert(unsupported.Issue.Error == xmqtt.XMQTT_CODEC_VERSION and packet.copyClientId() == b"id")
+    bool raised = false
+    try
+        packet.raiseReadError()
+    catch Error error
+        raised = error.domain == "xrt.mqtt"
+    end
+    assert(raised)
+    packet.raiseReadError()
+    packet.close()
+end
+
+func checkConnect5()
+    c_uint direction = xmqtt.XMQTT_CLIENT_TO_SERVER
+    auto properties = xmqtt.Properties.open(c_size(1))
+    properties.addPair(xmqtt.XMQTT_PROPERTY_USER, b"n", b"v")
+    auto packet = xmqtt.Packet.open(c_size(2), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = true
+    options.KeepAlive = c_ushort(72)
+    options.HasWill = true
+    options.WillRetain = true
+    options.WillQos = c_uchar(1)
+    options.HasUsername = true
+    options.HasPassword = true
+    packet.setConnect(options, b"tea", b"last", b"\0\xff", b"", b"\0\xff")
+    auto required = packet.measure5(direction, properties, properties)
+    Buffer output = Buffer(int(required))
+    assert(output.resize(int(required)) and packet.write5Into(output, direction, properties, properties) == required)
+    properties.close()
+
+    auto report = packet.read5(output.toBytes(), direction)
+    assert(report.Status == xmqtt.XMQTT_CODEC_DONE and report.Consumed == required)
+    auto body = packet.connect()
+    assert(body.Options.HasWill and body.Options.WillRetain and body.Options.WillQos == 1 and body.Options.KeepAlive == 72)
+    assert(body.Options.HasUsername and body.Options.HasPassword and packet.copyClientId() == b"tea")
+    assert((packet.copyWillTopic() ?? b"") == b"last" and (packet.copyWillPayload() ?? b"") == b"\0\xff")
+    assert((packet.copyUsername() ?? b"absent") == b"" and (packet.copyPassword() ?? b"") == b"\0\xff")
+    assert(packet.info().PropertyCount == 1 and body.WillPropertyCount == 1)
+    assert(packet.propertyAt(c_size(0)).Id == xmqtt.XMQTT_PROPERTY_USER)
+    assert((packet.copyPropertyFirst(c_size(0)) ?? b"") == b"n" and (packet.copyPropertySecond(c_size(0), true) ?? b"") == b"v")
+    assert(packet.measure5(direction) == required and packet.write5Into(output, direction) == required)
+    assert(output.toBytes() == (packet.copyWire() ?? b""))
+
+    packet.setConnect(options, b"", b"new", b"", b"", b"\xff")
+    assert(packet.copyClientId() == b"" and (packet.copyWillTopic() ?? b"") == b"new")
+    assert(packet.connect().WillTopic.Offset == 0 and packet.connect().WillTopic.Size == 3)
+    assert(packet.connect().WillPropertyCount == 1 and (packet.copyWillPayload() ?? b"absent") == b"")
+
+    auto alias = packet
+    packet.close()
+    bool closed = false
+    try
+        alias.info()
+    catch Error
+        closed = true
+    end
+    assert(closed)
+end
+
+func checkPublishAndIssues()
+    c_uint direction = xmqtt.XMQTT_SERVER_TO_CLIENT
+    auto packet = xmqtt.Packet.open(c_size(2), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    packet.setHeader(c_uchar(2), c_ushort(42))
+    packet.setPublish(b"t", b"\0\xff")
+    Buffer output = Buffer(b"!!!!!!!!!!!")
+    assert(packet.write5Into(output, direction) == 10 and output.toBytes() == b"\x32\x08\0\x01t\0\x2a\0\0\xff!")
+    auto ready = packet.read5(output.toBytes(), direction)
+    assert(ready.Status == xmqtt.XMQTT_CODEC_DONE and ready.Consumed == 10 and packet.info().Identifier == 42)
+    auto body = packet.publish()
+    assert(body.Topic.Offset == 4 and body.Topic.Size == 1 and body.Payload.Offset == 8 and body.Payload.Size == 2)
+    assert(packet.copyTopic() == b"t" and packet.copyPayload() == b"\0\xff")
+    auto partial = packet.read5(b"\x30\x07\0\x01t", direction)
+    assert(partial.Status == xmqtt.XMQTT_CODEC_MORE and not partial.HasIssue and partial.Consumed == 0)
+    auto badPayload = packet.read5(b"\x30\x07\0\x01t\x02\x01\x01\xff", direction)
+    assert(badPayload.Status == xmqtt.XMQTT_CODEC_PAYLOAD_ERROR and badPayload.HasIssue)
+    assert(badPayload.Issue.Error == xmqtt.XMQTT_CODEC_PAYLOAD_FORMAT and badPayload.Issue.Offset == 8)
+    assert(packet.info().Identifier == 42 and packet.copyPayload() == b"\0\xff")
+    bool blocked = false
+    Buffer short = Buffer(b"!!")
+    try
+        packet.write5Into(short, direction)
+    catch Error error
+        blocked = error.domain == "xrt.mqtt" and error.code == int(xmqtt.XMQTT_CODEC_CAPACITY)
+    end
+    assert(blocked and short.toBytes() == b"!!")
+    packet.close()
+end
+
+func checkTopicsAndReasons()
+    c_uint client = xmqtt.XMQTT_CLIENT_TO_SERVER
+    c_uint server = xmqtt.XMQTT_SERVER_TO_CLIENT
+    auto packet = xmqtt.Packet.open(c_size(1), c_size(2))
+    packet.start(xmqtt.XMQTT_PACKET_SUBSCRIBE)
+    assert(packet.info().Flags == 2)
+    packet.setHeader(c_uchar(2), c_ushort(7))
+    packet.addTopic(b"a/#", c_uchar(1))
+    Buffer output = Buffer(b"!!!!!!!!!!!!!!!")
+    assert(packet.write311Into(output, client) == 10)
+    auto report = packet.read311(output.toBytes(), client)
+    assert(report.Status == xmqtt.XMQTT_CODEC_DONE and report.Consumed == 10 and packet.topicCount() == 1)
+    assert(packet.topicAt(c_size(0)).Options == 1 and packet.copyFilter(c_size(0)) == b"a/#")
+    packet.addTopic(b"b", c_uchar(0))
+    assert(packet.topicCount() == 2 and packet.copyFilter(c_size(1)) == b"b")
+    assert(packet.write5Into(output, client) == 15)
+    assert(packet.read5(output.toBytes(), client).Consumed == 15 and packet.topicCount() == 2)
+
+    packet.start(xmqtt.XMQTT_PACKET_SUBACK)
+    packet.setHeader(c_uchar(0), c_ushort(7))
+    packet.setReasons(b"\0\x01")
+    assert(packet.write5Into(output, server) == 7 and packet.read5(output.toBytes(), server).Consumed == 7)
+    assert(packet.reasons().Offset == 5 and packet.reasons().Size == 2 and packet.copyReasons() == b"\0\x01")
+    packet.start(xmqtt.XMQTT_PACKET_AUTH)
+    assert(packet.write5Into(output, server) == 2)
+    bool refusedVersion = false
+    try
+        packet.measure311(server)
+    catch Error
+        refusedVersion = true
+    end
+    assert(refusedVersion)
+    packet.close()
+end
+
+func main(...) as int
+    checkConnect311()
+    checkConnect5()
+    checkPublishAndIssues()
+    checkTopicsAndReasons()
+    println("xmqtt codec contract checks passed")
+    return 0
+end

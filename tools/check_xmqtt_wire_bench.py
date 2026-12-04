@@ -14,9 +14,10 @@ from check_xmqtt_wire import BASELINE, PACKAGE
 
 WORKLOADS = ("variable_integer", "fixed_header", "frame_range", "binary_range", "binary_write")
 PROPERTIES = ("read_reusing_table", "measure", "write", "open_read_close")
+CODECS = ("read311", "read5", "measure5", "write311", "write5", "open_read5_close")
 
 
-def bench(xl, out, timeout, properties=False):
+def bench(xl, out, timeout, properties=False, codecs=False):
     baseline = json.loads(BASELINE.read_bytes())
     package = xl.parent / "extlibs/xmqtt"
     header = package / "vendor/xmqtt.h"
@@ -26,7 +27,11 @@ def bench(xl, out, timeout, properties=False):
     env.pop("XLANG_PACKAGE_PATH", None)
     run_command = partial(run, timeout=timeout)
     source = PACKAGE / "bench"
-    if properties:
+    if codecs:
+        sources = [source / "codec_workload.xl", source / "reference.c", source / "codec_reference.c"]
+        workloads = CODECS
+        group_sizes = (20000,) * (len(workloads) - 1) + (5000,)
+    elif properties:
         sources = [source / "properties_workload.xl", source / "reference.c", source / "property_reference.c"]
         workloads = PROPERTIES
         group_sizes = (20000, 20000, 20000, 5000)
@@ -44,6 +49,8 @@ def bench(xl, out, timeout, properties=False):
     required = {header, package / "xlang.package.json", source / "reference.c"}
     if properties:
         required.update((package / "native/properties.c", source / "property_reference.c"))
+    if codecs:
+        required.update((package / "native/packet.c", source / "codec_reference.c"))
     if not inputs["complete"] or inputs.get("XLANG_PACKAGE_PATH") or required - paths:
         raise ValueError("the benchmark did not use the audited xmqtt package and C reference")
     report = {"upstreamRevision": baseline["revision"], "compilerSha256": sha256(xl),
@@ -65,14 +72,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", type=Path, required=True, help="real compiler next to the staged xmqtt package")
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--properties", action="store_true", help="measure MQTT 5 property operations")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--properties", action="store_true", help="measure MQTT 5 property operations")
+    group.add_argument("--codecs", action="store_true", help="measure both MQTT packet codecs")
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
     try:
         out = args.out.resolve()
-        result = bench(args.xl.resolve(), out, args.timeout, properties=args.properties)
+        result = bench(args.xl.resolve(), out, args.timeout, properties=args.properties, codecs=args.codecs)
         report = out / "summary.json"
         report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(report)

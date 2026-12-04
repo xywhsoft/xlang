@@ -225,7 +225,7 @@ static xbytesview textBytes(xstrview text)
     return (xbytesview){(cbytes)text.Data, text.Size};
 }
 
-static xbytesview getField(const xmqttproperty* row, bool second)
+xbytesview xl6XmqttPropertyField(const xmqttproperty* row, bool second)
 {
     static const unsigned char empty = 0;
     xbytesview bytesView;
@@ -237,19 +237,15 @@ static xbytesview getField(const xmqttproperty* row, bool second)
     return bytesView;
 }
 
-int xl6XmqttPropertiesAt(const XL6XmqttProperties* table, size_t index, XL6XmqttProperty* output)
+void xl6XmqttProjectProperty(const xmqttproperty* row, xbytesview input, XL6XmqttProperty* output)
 {
-    const xmqttproperty* row = getRow(table, index);
-    if (!row) return 0;
     *output = (XL6XmqttProperty){.Id = row->Id, .Type = row->Type};
     if (row->Type <= XMQTT_PROPERTY_VARIABLE) {
         output->Number = row->Value.Number;
     } else {
-        xbytesview input;
-        xbytesview first = getField(row, false);
-        xbytesview second = getField(row, true);
-        if (index < table->inputCount) {
-            if (!getBytes(table->input, &input)) return 0;
+        xbytesview first = xl6XmqttPropertyField(row, false);
+        xbytesview second = xl6XmqttPropertyField(row, true);
+        if (input.Data) {
             output->First = xl6XmqttRange(input, first.Data, first.Size);
             if (second.Data) output->Second = xl6XmqttRange(input, second.Data, second.Size);
         } else {
@@ -257,19 +253,40 @@ int xl6XmqttPropertiesAt(const XL6XmqttProperties* table, size_t index, XL6Xmqtt
             output->Second.Size = second.Size;
         }
     }
+}
+
+int xl6XmqttPropertiesAt(const XL6XmqttProperties* table, size_t index, XL6XmqttProperty* output)
+{
+    const xmqttproperty* row = getRow(table, index);
+    if (!row) return 0;
+    xbytesview input = {0};
+    if (row->Type > XMQTT_PROPERTY_VARIABLE && index < table->inputCount && !getBytes(table->input, &input)) return 0;
+    xl6XmqttProjectProperty(row, input, output);
     return 1;
 }
 
 xbytesview xl6XmqttPropertiesFirst(const XL6XmqttProperties* table, size_t index)
 {
     const xmqttproperty* row = getRow(table, index);
-    return row ? getField(row, false) : (xbytesview){0};
+    return row ? xl6XmqttPropertyField(row, false) : (xbytesview){0};
 }
 
 xbytesview xl6XmqttPropertiesSecond(const XL6XmqttProperties* table, size_t index)
 {
     const xmqttproperty* row = getRow(table, index);
-    return row ? getField(row, true) : (xbytesview){0};
+    return row ? xl6XmqttPropertyField(row, true) : (xbytesview){0};
+}
+
+bool xl6XmqttPropertiesBorrow(XL6XmqttProperties* table, xmqttpropertylist* rows)
+{
+    if (!begin(table)) return false;
+    *rows = (xmqttpropertylist){table->rows, table->count};
+    return true;
+}
+
+void xl6XmqttPropertiesEndBorrow(XL6XmqttProperties* table)
+{
+    table->active = false;
 }
 
 static bool append(XL6XmqttProperties* table, xmqttproperty property, xvalue* first, xvalue* second)

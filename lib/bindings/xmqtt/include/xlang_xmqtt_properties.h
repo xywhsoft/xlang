@@ -49,4 +49,11 @@ int xl6XmqttPropertiesSize(XL6XmqttProperties* value, xmqttpropertyscope scope, 
 int xl6XmqttPropertiesWrite(XL6XmqttProperties* value, void* output, size_t capacity,
     xmqttpropertyscope scope, xmqttdirection direction, const xmqttpropertyconfig* config, size_t* written);
 
+/* Internal synchronous loans for the packet codecs. The calling binding pins
+ * the language owners and ends every successful loan before returning. */
+bool xl6XmqttPropertiesBorrow(XL6XmqttProperties* value, xmqttpropertylist* rows);
+void xl6XmqttPropertiesEndBorrow(XL6XmqttProperties* value);
+xbytesview xl6XmqttPropertyField(const xmqttproperty* row, bool second);
+void xl6XmqttProjectProperty(const xmqttproperty* row, xbytesview input, XL6XmqttProperty* output);
+
 #endif

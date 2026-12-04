@@ -1,0 +1,103 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttCodecBenchRead" @header("codec_reference.h") @no_raise @c_bytes_view(1) func nativeRead(c_int count, bytes input, bool mqtt5) as int64
+extern "xmqttCodecBenchMeasure" @header("codec_reference.h") @no_raise func nativeMeasure(c_int count) as int64
+extern "xmqttCodecBenchWrite" @header("codec_reference.h") @no_raise @c_span(1,"void*","size_t") func nativeWrite(c_int count, Buffer output, bool mqtt5) as int64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+
+func run(c_int workload, c_int mode, c_int count, xmqtt.Packet? prepared, xmqtt.Properties? props, bytes input, Buffer output) as int64
+    if mode == 0 then
+        if workload == 2 then return nativeMeasure(count) end
+        if workload == 3 or workload == 4 then return nativeWrite(count, output, workload == 4) end
+        return nativeRead(count, input, workload != 0)
+    end
+    int64 passed = 0
+    c_uint direction = xmqtt.XMQTT_CLIENT_TO_SERVER
+    if workload == 5 then
+        for unused in range(int(count))
+            auto packet = xmqtt.Packet.open(c_size(1), c_size(0))
+            auto report = packet.read5(input, direction)
+            packet.close()
+            if report.Status == xmqtt.XMQTT_CODEC_DONE and report.Consumed == 9 then passed += 1 end
+        end
+    elseif prepared != null then
+        if workload == 0 then
+            for unused in range(int(count))
+                auto report = prepared.read311(input, direction)
+                if report.Status == xmqtt.XMQTT_CODEC_DONE and report.Consumed == 6 then passed += 1 end
+            end
+        elseif workload == 1 then
+            for unused in range(int(count))
+                auto report = prepared.read5(input, direction)
+                if report.Status == xmqtt.XMQTT_CODEC_DONE and report.Consumed == 9 then passed += 1 end
+            end
+        elseif workload == 2 then
+            for unused in range(int(count))
+                if prepared.measure5(direction, props) == 9 then passed += 1 end
+            end
+        elseif workload == 3 then
+            for unused in range(int(count))
+                if prepared.write311Into(output, direction) == 6 then passed += 1 end
+            end
+        else
+            for unused in range(int(count))
+                if prepared.write5Into(output, direction, props) == 9 then passed += 1 end
+            end
+        end
+    end
+    return passed
+end
+
+func sample(c_int workload, c_int mode, c_int count, xmqtt.Packet? prepared, xmqtt.Properties? props, bytes input, Buffer output, int trial)
+    uint64 start = ticks()
+    int64 result = run(workload, mode, count, prepared, props, input, output)
+    uint64 elapsed = ticks() - start
+    assert(result == count)
+    println("sample", workload, mode, trial, count, elapsed, frequency(), result)
+end
+
+func main(...) as int
+    assert(arg.length == 3)
+    c_int firstMode = c_int(int(arg[1]))
+    c_int workload = c_int(int(arg[2]))
+    assert((firstMode == 0 or firstMode == 1) and workload >= 0 and workload < 6)
+    bytes input = (workload == 0 or workload == 3) ? b"\x30\x04\0\x01ta" : b"\x30\x07\0\x01t\x02\x01\x01a"
+    Buffer output = Buffer(input.length)
+    assert(output.resize(input.length))
+    xmqtt.Packet? prepared = null
+    xmqtt.Properties? props = null
+    if workload != 5 then
+        auto packet = xmqtt.Packet.open(c_size(1), c_size(0))
+        if workload >= 2 then
+            packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+            packet.setPublish(b"t", b"a")
+        end
+        prepared = packet
+        if workload == 2 or workload == 4 then
+            auto table = xmqtt.Properties.open(c_size(1))
+            table.addNumber(xmqtt.XMQTT_PROPERTY_PAYLOAD_FORMAT, xmqtt.XMQTT_PROPERTY_BYTE, c_uint(1))
+            props = table
+        end
+    end
+    sample(workload, firstMode, c_int(1), prepared, props, input, output, -1)
+    sample(workload, c_int(1 - firstMode), c_int(1), prepared, props, input, output, -1)
+    c_int count = workload == 5 ? c_int(5000) : c_int(20000)
+    for trial in range(7)
+        c_int first = c_int((trial + firstMode) % 2)
+        sample(workload, first, count, prepared, props, input, output, trial)
+        sample(workload, c_int(1 - first), count, prepared, props, input, output, trial)
+    end
+    for mode in range(2)
+        startCounts()
+        int64 result = run(workload, c_int(mode), c_int(128), prepared, props, input, output)
+        printCounts(workload, c_int(mode), c_int(128))
+        assert(result == 128)
+    end
+    if workload == 3 or workload == 4 then assert(output.toBytes() == input) end
+    if prepared != null then prepared.close() end
+    if props != null then props.close() end
+    return 0
+end

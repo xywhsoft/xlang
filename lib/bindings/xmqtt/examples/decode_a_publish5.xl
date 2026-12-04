@@ -1,0 +1,13 @@
+import xmqtt
+
+// PUBLISH 带一项 Payload Format Indicator。末尾的 c000 是下一帧 PINGREQ。
+auto packet = xmqtt.Packet.open(c_size(2), c_size(0))
+bytes input = b"\x30\x07\0\x01t\x02\x01\x01a\xc0\0"
+auto read = packet.read5(input, xmqtt.XMQTT_CLIENT_TO_SERVER)
+assert(read.Status == xmqtt.XMQTT_CODEC_DONE and read.Consumed == 9)
+
+// 以偏移和长度查看载荷时，数据仍由原来的字节值持有。
+auto body = packet.publish()
+println(read.Consumed, body.Payload.Offset, body.Payload.Size)
+println(packet.propertyAt(c_size(0)).Number)
+packet.close()
