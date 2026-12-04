@@ -44,7 +44,10 @@ CURRENCY_RECORD_BYTES = CURRENCY_RECORD_PATH.read_bytes()
 CURRENCY_RECORD = json.loads(CURRENCY_RECORD_BYTES)
 CURRENCY_REVISION = CURRENCY_RECORD['sourceRevision']
 CURRENCY_PINS = {**CLEANUP_SCAN_PINS, **CURRENCY_RECORD['pins']}
-XGE_LAYOUTS = (XGE_PINS, XGE_CALLBACK_PINS, CLEANUP_SCAN_PINS, CURRENCY_PINS)
+CURRENCY_ALIAS_DIAGNOSTIC_PINS = {**CURRENCY_PINS,
+    'src/sem/xl6_sem.c': '662c440b09f2a78e7834b1de2f11cbd9608eaf1bda900d5541c3720cac9439a7'}
+CURRENCY_LAYOUTS = (CURRENCY_PINS, CURRENCY_ALIAS_DIAGNOSTIC_PINS)
+XGE_LAYOUTS = (XGE_PINS, XGE_CALLBACK_PINS, CLEANUP_SCAN_PINS, *CURRENCY_LAYOUTS)
 _xge_parent = OWNERSHIP_RECORD_PATH.read_bytes().replace(b'\r\n',b'\n')
 if XGE_RECORD['parentRecordSha256'] != hashlib.sha256(_xge_parent).hexdigest():
     raise ValueError('XGE frontend delta has a different audited parent')
@@ -108,6 +111,8 @@ def _current_runtime(frontend):
 def pins_for(frontend):
     header=source_path(frontend,'src/ir/xl6_ir.h')
     if _matches(header,'src/ir/xl6_ir.h',CURRENCY_PINS):
+        if _matches(frontend/'src/sem/xl6_sem.c','src/sem/xl6_sem.c',CURRENCY_ALIAS_DIAGNOSTIC_PINS):
+            return CURRENCY_ALIAS_DIAGNOSTIC_PINS
         return CURRENCY_PINS
     if _matches(header,'src/ir/xl6_ir.h',XGE_PINS):
         for pins in (CLEANUP_SCAN_PINS, XGE_CALLBACK_PINS):
@@ -133,7 +138,7 @@ def completion_facts(frontend):
 
 def source_revision(frontend):
     pins=pins_for(frontend)
-    if pins is CURRENCY_PINS:return CURRENCY_REVISION
+    if currency_family(pins):return CURRENCY_REVISION
     if pins is CLEANUP_SCAN_PINS:return CLEANUP_SCAN_REVISION
     if pins is XGE_CALLBACK_PINS:return XGE_CALLBACK_REVISION
     if pins is XGE_PINS:return XGE_REVISION
@@ -171,6 +176,9 @@ def source_path(frontend, name, pins=None):
 def xge_family(pins):
     return any(pins is known for known in XGE_LAYOUTS)
 
+def currency_family(pins):
+    return any(pins is known for known in CURRENCY_LAYOUTS)
+
 
 def projection_family(pins):
     return pins is PROJECTION_PINS or pins is OWNERSHIP_PINS or xge_family(pins)
@@ -201,11 +209,12 @@ def prepare(frontend,destination):
     if pins is PROJECTION_PINS:
         original[str(PROJECTION_RECORD_PATH.resolve())]=PROJECTION_RECORD_SHA256
         original[str(PRODUCT_RECORD_PATH.resolve())]=PRODUCT_RECORD_SHA256
-    if pins is CURRENCY_PINS:
+    currency = currency_family(pins)
+    if currency:
         original[str(CURRENCY_RECORD_PATH.resolve())]=hashlib.sha256(CURRENCY_RECORD_BYTES).hexdigest()
-    if pins is CLEANUP_SCAN_PINS or pins is CURRENCY_PINS:
+    if pins is CLEANUP_SCAN_PINS or currency:
         original[str(CLEANUP_SCAN_RECORD_PATH.resolve())]=hashlib.sha256(CLEANUP_SCAN_RECORD_BYTES).hexdigest()
-    if any(pins is cohort for cohort in (XGE_CALLBACK_PINS, CLEANUP_SCAN_PINS, CURRENCY_PINS)):
+    if pins is XGE_CALLBACK_PINS or pins is CLEANUP_SCAN_PINS or currency:
         original[str(XGE_CALLBACK_RECORD_PATH.resolve())]=XGE_CALLBACK_RECORD_SHA256
     if xge_family(pins):
         original[str(XGE_RECORD_PATH.resolve())]=XGE_RECORD_SHA256

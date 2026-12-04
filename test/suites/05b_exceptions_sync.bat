@@ -336,6 +336,17 @@ if not errorlevel 1 (
     exit /b 1
 )
 
+release\win_x64\xl.exe check test\cases\sem_alias_depth_limit.xl >nul 2> build\test\sem_alias_depth_limit.err.txt
+if not errorlevel 1 (
+    echo sem_alias_depth_limit.xl should fail.
+    exit /b 1
+)
+findstr /C:"type alias chain exceeds the maximum depth of 31" build\test\sem_alias_depth_limit.err.txt >nul
+if errorlevel 1 (
+    echo sem_alias_depth_limit.xl should report the alias depth.
+    exit /b 1
+)
+
 release\win_x64\xl.exe check test\cases\sem_extern_c_symbol_mismatch.xl >nul 2> build\test\sem_extern_c_symbol_mismatch.err.txt
 if not errorlevel 1 (
     echo sem_extern_c_symbol_mismatch.xl should fail.

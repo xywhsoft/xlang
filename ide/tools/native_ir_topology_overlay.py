@@ -4,7 +4,7 @@ import re
 from check_native_bridge_catalog import function
 from native_ir_derived_overlay import current_pair,current_contract
 from native_c_interop_profile import pins_for
-from native_final_c_interop_profile import CURRENCY_PINS, OWNERSHIP_PINS, xge_family
+from native_final_c_interop_profile import OWNERSHIP_PINS, currency_family, xge_family
 
 BODY_SHA256='c989f2e46adbdb57d629193e0be8d35e813a1d602c467af97bcb237e069b5d98'
 OWNERSHIP_BODY_SHA256='0c7898bb5630f124ff6bc0082d3ff0b22ea20c5acbfcf8c4860c65888e9fdb6d'
@@ -65,7 +65,8 @@ def derive(source,frontend,source_digest,header_digest):
     body=function(source,'xlsIrVerifyModuleOriginal')
     # Currency changes the original verifier's scalar checks after topology
     # admission. The observation point and the entry checks stay the same.
-    if pins is CURRENCY_PINS:
+    reuse = currency_family(pins)
+    if reuse:
         expected = CURRENCY_BODY_SHA256
     else:
         expected = XGE_BODY_SHA256 if xge_family(pins) else OWNERSHIP_BODY_SHA256 if pins is OWNERSHIP_PINS else BODY_SHA256
@@ -75,7 +76,6 @@ def derive(source,frontend,source_digest,header_digest):
     include='#include "analysis/frontend_ir.inc"'
     if body.count(point)!=1 or source.count(include)!=1:
         raise ValueError('Native IR topology observer seam changed')
-    reuse = pins is CURRENCY_PINS
     observed = body.replace(point,point+'\n    xlsIrScanVerifyTopologyReady(module);',1)
     if reuse:
         observed = reuse_tree_proof(source, observed)

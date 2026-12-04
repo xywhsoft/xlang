@@ -1,0 +1,37 @@
+typedef Alias00 = Alias01
+typedef Alias01 = Alias02
+typedef Alias02 = Alias03
+typedef Alias03 = Alias04
+typedef Alias04 = Alias05
+typedef Alias05 = Alias06
+typedef Alias06 = Alias07
+typedef Alias07 = Alias08
+typedef Alias08 = Alias09
+typedef Alias09 = Alias10
+typedef Alias10 = Alias11
+typedef Alias11 = Alias12
+typedef Alias12 = Alias13
+typedef Alias13 = Alias14
+typedef Alias14 = Alias15
+typedef Alias15 = Alias16
+typedef Alias16 = Alias17
+typedef Alias17 = Alias18
+typedef Alias18 = Alias19
+typedef Alias19 = Alias20
+typedef Alias20 = Alias21
+typedef Alias21 = Alias22
+typedef Alias22 = Alias23
+typedef Alias23 = Alias24
+typedef Alias24 = Alias25
+typedef Alias25 = Alias26
+typedef Alias26 = Alias27
+typedef Alias27 = Alias28
+typedef Alias28 = Alias29
+typedef Alias29 = Alias30
+typedef Alias30 = Alias31
+typedef Alias31 = int
+
+func main(...) as int
+    Alias00 value = 1
+    return value
+end

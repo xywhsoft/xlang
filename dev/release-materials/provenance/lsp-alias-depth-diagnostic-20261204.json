@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "targeted-qualification-passed",
+  "diagnosis": "Alias declarations applied the traversal bound starting at the target, one link later than checks of the declared type.",
+  "source": {
+    "path": "D:/GIT/x-lang/src/sem/xl6_sem.c",
+    "sha256": "89da421b1dff89738cd629566783710aad3193ca4537b7a19bdbe3af4d9a0489",
+    "bytes": 1110871
+  },
+  "nativeSourceSha256": "662c440b09f2a78e7834b1de2f11cbd9608eaf1bda900d5541c3720cac9439a7",
+  "fixture": {
+    "path": "D:/GIT/x-lang/test/cases/sem_alias_depth_limit.xl",
+    "sha256": "d54926bbd048b588b54395fe771a4ed715e2bb8f42aaa7467f5b7fde7936931a",
+    "bytes": 894
+  },
+  "runner": {
+    "path": "F:/CodexTestData/xlang-lsp-0254-check-alias-depth-diagnostic-v3.py",
+    "sha256": "27c8ce98a91cfb8b21bfa1e7a23ae047c177163665ec27f7e52efb810a586e99",
+    "bytes": 5823
+  },
+  "previousEvidence": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-single-alias-walk-experiment-20261204.json",
+    "sha256": "21089cba50633874c9cd1c36922e04be6829da73a734a33cea0946dac4920d12",
+    "bytes": 12120
+  },
+  "windows": {
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0253-alias-depth-diagnostic-v3-windows-20261204/build-result.json",
+      "sha256": "5639f5ed1f68a145aa9cf963dcfb43b436e55ed61d137daf03f9cb596b8e81cc",
+      "bytes": 57352
+    },
+    "program": {
+      "path": "F:/CodexTestData/xlang-lsp-0253-alias-depth-diagnostic-v3-windows-20261204/xlang-ls.exe",
+      "sha256": "f771a58129b06457e6b7ebdb16f8cd80d034bd60cc09c0f60262ae1c4e2e254a"
+    },
+    "guardedFrontendFiles": 472,
+    "protocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0253-alias-depth-diagnostic-v3-windows-20261204/alias-protocol-v2/result.json",
+      "sha256": "f6f950aba434be92973b867cd49df49d5c1390013281ea30b4ee075c713c8ce1",
+      "bytes": 218378
+    },
+    "checks": [
+      {
+        "case": "open-file",
+        "mode": "push",
+        "versions": 7
+      },
+      {
+        "case": "open-file",
+        "mode": "pull",
+        "versions": 7
+      },
+      {
+        "case": "open-import",
+        "mode": "push",
+        "versions": 7
+      },
+      {
+        "case": "open-import",
+        "mode": "pull",
+        "versions": 7
+      }
+    ],
+    "archiveMembers": 81
+  },
+  "linux": {
+    "build": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0253-alias-depth-diagnostic-v3/build-result.json",
+      "sha256": "70bc1d70b9aa181391ebb61192902ca9b4ad4fa9ab844215547177c33815958c",
+      "bytes": 48498
+    },
+    "program": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0253-alias-depth-diagnostic-v3/xlang-ls",
+      "sha256": "aac1b6cd7493ba73a76ab9956c571a663f60385273222724f8e398af3d99456d"
+    },
+    "guardedFrontendFiles": 472,
+    "protocol": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0253-alias-depth-diagnostic-v3/alias-protocol-v2/result.json",
+      "sha256": "7d2252d1745ce53989356c9eb7447ec1d6fef5d3c35ab33dc39e39ebacf26202",
+      "bytes": 204419
+    },
+    "checks": [
+      {
+        "case": "open-file",
+        "mode": "push",
+        "versions": 7
+      },
+      {
+        "case": "open-file",
+        "mode": "pull",
+        "versions": 7
+      },
+      {
+        "case": "open-import",
+        "mode": "push",
+        "versions": 7
+      },
+      {
+        "case": "open-import",
+        "mode": "pull",
+        "versions": 7
+      }
+    ],
+    "archiveMembers": 81
+  },
+  "boundary": {
+    "validLinks": 31,
+    "depthDiagnosticLinks": 32,
+    "testedCycleLengths": [
+      1,
+      2,
+      32
+    ]
+  },
+  "localInstallPerformed": false,
+  "externalPublishPerformed": false
+}

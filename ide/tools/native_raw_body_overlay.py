@@ -1,7 +1,7 @@
 """Compose event/provenance observation around pinned original preprocessors."""
 import json,re
 from pathlib import Path
-from native_final_c_interop_profile import CURRENCY_PINS, pins_for
+from native_final_c_interop_profile import currency_family, pins_for
 
 
 def current_domains(source,frontend,currency):
@@ -41,7 +41,7 @@ def current_domains(source,frontend,currency):
 def verify_domains(source,*,frontend=None,current=False):
     if current:
         if frontend is None:raise ValueError('current stdlib domains require their coherent source tables')
-        currency = pins_for(frontend) is CURRENCY_PINS
+        currency = currency_family(pins_for(frontend))
         domain=Path(__file__).resolve().parents[1]/'src/analysis/frontend_raw_domains_current.inc'
         body=domain.read_text('utf8').split('rawFeatureNames[]={',1)[1].split('};',1)[0]
         currency_entry = '#if defined(XLS_NATIVE_AST_CURRENCY)\n    "CurrencyRound",\n#endif\n'

@@ -25809,30 +25809,41 @@ static int xl6SemCheckClass(XL6_SemContext* ctx, XL6_AstNode* node)
     return ok;
 }
 
-static int xl6SemTypeAliasHasCycle(XL6_SemContext* ctx, XL6_AstNode* node)
-{
-    const XL6_AstNode* current;
-    int guard;
+typedef enum XL6_TypeAliasIssue {
+    XL6_TYPE_ALIAS_VALID,
+    XL6_TYPE_ALIAS_CYCLE,
+    XL6_TYPE_ALIAS_TOO_DEEP
+} XL6_TypeAliasIssue;
 
-    if ( ctx == NULL || node == NULL || node->text == NULL || node->childCount == 0 ) {
-        return 0;
-    }
-    current = node->children[0];
-    for ( guard = 0; guard < 32; ++guard ) {
-        const XL6_AstNode* next;
+static XL6_TypeAliasIssue xl6SemTypeAliasIssue(XL6_SemContext* ctx, const char* aliasName,
+                                             const XL6_AstNode* target)
+{
+    const XL6_AstNode* current = target;
+    const char* seen[32];
+
+    /* Entering the declared alias is already the first link. Use the same
+     * 32-link boundary as the checks that consume the alias. */
+    seen[0] = aliasName;
+    for ( size_t followed = 1; ; ++followed ) {
+        const int atLimit = followed == XL6_ARRAY_COUNT(seen);
         if ( current == NULL || current->kind != XL6_AST_TYPE || current->text == NULL || current->childCount > 0 ) {
-            return 0;
+            return atLimit ? XL6_TYPE_ALIAS_TOO_DEEP : XL6_TYPE_ALIAS_VALID;
         }
-        if ( xl6TextEquals(current->text, node->text) ) {
-            return 1;
+        for ( size_t i = 0; i < followed; ++i ) {
+            if ( xl6TextEquals(current->text, seen[i]) ) {
+                return XL6_TYPE_ALIAS_CYCLE;
+            }
         }
-        next = xl6SemAliasTargetType(ctx, current);
+        if ( atLimit ) {
+            return XL6_TYPE_ALIAS_TOO_DEEP;
+        }
+        const XL6_AstNode* next = xl6SemAliasTargetType(ctx, current);
         if ( next == NULL ) {
-            return 0;
+            return XL6_TYPE_ALIAS_VALID;
         }
+        seen[followed] = current->text;
         current = next;
     }
-    return 1;
 }
 
 static int xl6SemCheckTypeAlias(XL6_SemContext* ctx, XL6_AstNode* node)
@@ -25856,8 +25867,10 @@ static int xl6SemCheckTypeAlias(XL6_SemContext* ctx, XL6_AstNode* node)
     } else if ( !xl6SemCheckType(ctx, target) ) {
         ok = 0;
     }
-    if ( xl6SemTypeAliasHasCycle(ctx, node) ) {
-        xl6SemErrorNode(ctx, node, "type alias cycle");
+    XL6_TypeAliasIssue issue = xl6SemTypeAliasIssue(ctx, node->text, target);
+    if ( issue != XL6_TYPE_ALIAS_VALID ) {
+        xl6SemErrorNode(ctx, node, issue == XL6_TYPE_ALIAS_CYCLE ?
+            "type alias cycle" : "type alias chain exceeds the maximum depth of 31");
         ok = 0;
     }
     return ok;
