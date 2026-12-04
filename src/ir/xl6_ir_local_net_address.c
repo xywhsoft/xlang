@@ -97,6 +97,11 @@ static bool xl6IrLocalPodValue(const XL6_IrModule* module,
              xl6IrLocalXidRefinedName(module, origin));
     const XL6_IrNode* source = xl6IrNodeGet(module, origin);
     const XL6_IrStorage* storage = xl6IrStorageGet(module, value->targetSymbol);
+    if (source && value->kind == XL6_IR_INSTR_LOAD && storage && storage->type == value->type &&
+        storage->kind == XL6_IR_STORAGE_TEMPORARY && storage->declaration == origin) {
+        XL6_IrNodeId inputs[2];
+        return xl6IrLocalXidCoalesceKind(module, origin, inputs) == kind;
+    }
     return value->kind == XL6_IR_INSTR_LOAD && source && source->kind == XL6_IR_NODE_NAME && storage &&
         storage->symbol == source->targetSymbol && storage->type == value->type &&
         (storage->kind == XL6_IR_STORAGE_LOCAL || storage->kind == XL6_IR_STORAGE_GLOBAL);

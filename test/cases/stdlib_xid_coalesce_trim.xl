@@ -1,0 +1,51 @@
+string zero = "--------------------------------"
+int calls = 0
+func fallbackText() as string
+    calls = calls + 1
+    return zero
+end
+
+// The chosen branch returns the native value. The right side is lazy.
+Xid present = id.tryParse(zero) ?? id.parse(fallbackText())
+assert present.isZero()
+assert calls == 0
+Xid fallback = id.tryParse("missing") ?? id.parse(fallbackText())
+assert fallback.isZero()
+assert calls == 1
+assert (id.tryParse("missing") ?? id.parse(zero)).isZero()
+
+auto optional = id.tryParse("missing") ?? id.tryParse(zero)
+assert optional != null and optional.isZero()
+auto chain = id.tryParse("missing") ?? id.tryParse(zero) ?? id.parse(fallbackText())
+assert chain.isZero()
+assert calls == 1
+auto empty = id.tryParse("missing") ?? null
+assert empty == null
+auto literal = null ?? id.parse(zero)
+assert literal.isZero()
+
+// The snapshot is independent of the temporary created by the join.
+bytes snapshot = (id.tryParse("missing") ?? id.parse(zero)).toBytes()
+assert snapshot.length == 24
+
+func fail() as string
+    throw ValueError "left argument"
+end
+bool failed = false
+try
+    auto ignored = id.tryParse(fail()) ?? id.parse(fallbackText())
+    assert ignored.isZero()
+catch ValueError e
+    failed = e.message == "left argument"
+end
+assert failed
+assert calls == 1
+
+bool rejected = false
+try
+    auto ignored = id.tryParse("missing") ?? id.parse("bad")
+    assert ignored.isZero()
+catch ValueError e
+    rejected = e.data == "offset=3"
+end
+assert rejected

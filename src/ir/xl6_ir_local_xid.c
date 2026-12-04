@@ -133,6 +133,36 @@ bool xl6IrLocalXidRefinedName(const XL6_IrModule* module, XL6_IrNodeId origin)
     return name->type == type->params[0];
 }
 
+/* Exact nominal coalescing requires an optional left and a right which
+ * supplies the resolved result directly, including a literal absence. */
+XL6_IrTypeKind xl6IrLocalXidCoalesceKind(const XL6_IrModule* module, XL6_IrNodeId origin,
+    XL6_IrNodeId inputs[2])
+{
+    const XL6_IrNode* node = xl6IrNodeGet(module, origin);
+    if (!node || node->kind != XL6_IR_NODE_BINARY || node->sourceKind != XL6_AST_BINARY ||
+        node->opcode != XL6_IR_OPCODE_NULL_COALESCE || node->childCount != 2 ||
+        node->callKind != XL6_SEM_CALL_NONE || node->compoundOperatorSymbol ||
+        !xl6IrLocalReadSpanSyncContext(module, origin)) return XL6_IR_TYPE_INVALID;
+    inputs[0] = xl6IrLocalStreamChild(module, node, 0);
+    inputs[1] = xl6IrLocalStreamChild(module, node, 1);
+    const XL6_IrNode* left = xl6IrNodeGet(module, inputs[0]);
+    const XL6_IrNode* right = xl6IrNodeGet(module, inputs[1]);
+    if (!left || !right) return XL6_IR_TYPE_INVALID;
+    if (left->sourceKind == XL6_AST_NULL && !left->childCount && right->type == node->storageType) {
+        const XL6_IrTypeKind kind = xl6IrLocalStreamClass(module, node->storageType);
+        return kind == XL6_IR_TYPE_LOCAL_XID || kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL ? kind : XL6_IR_TYPE_INVALID;
+    }
+    if (left->type != left->storageType ||
+        xl6IrLocalStreamClass(module, left->storageType) != XL6_IR_TYPE_LOCAL_XID_OPTIONAL)
+        return XL6_IR_TYPE_INVALID;
+    if (node->storageType == left->storageType &&
+        (right->type == left->storageType || (right->sourceKind == XL6_AST_NULL && !right->childCount)))
+        return XL6_IR_TYPE_LOCAL_XID_OPTIONAL;
+    const XL6_IrType* optional = xl6IrTypeGet(&module->types, left->storageType);
+    return node->storageType == optional->params[0] && right->type == node->storageType ?
+        XL6_IR_TYPE_LOCAL_XID : XL6_IR_TYPE_INVALID;
+}
+
 XL6_IrLocalXidSyntax xl6IrLocalXidSyntaxGet(const XL6_IrModule* module, XL6_IrNodeId origin,
     XL6_IrNodeId operands[2])
 {

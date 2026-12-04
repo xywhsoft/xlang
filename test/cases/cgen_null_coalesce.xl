@@ -36,3 +36,20 @@ expect(int(fallback), 9)
 expect(int(literal), 7)
 expect(int(assigned), 11)
 expect(staticInt, 5)
+
+class NullCoalesceItem
+    int tag
+    create(int value)
+        self.tag = value
+    end
+end
+
+func optionalItem(bool present) as NullCoalesceItem?
+    if present then return NullCoalesceItem(7) end
+    return null
+end
+
+NullCoalesceItem? optionalChoice = optionalItem(false) ?? optionalItem(true)
+assert optionalChoice != null and optionalChoice.tag == 7
+NullCoalesceItem? optionalMissing = optionalItem(false) ?? null
+assert optionalMissing == null

@@ -8535,6 +8535,8 @@ typedef enum XL6_IrLocalXidSyntax {
 
 XL6_IrLocalXidSyntax xl6IrLocalXidSyntaxGet(const XL6_IrModule*, XL6_IrNodeId, XL6_IrNodeId[2]);
 bool xl6IrLocalXidRefinedName(const XL6_IrModule*, XL6_IrNodeId);
+XL6_IrTypeKind xl6IrLocalXidCoalesceKind(const XL6_IrModule*, XL6_IrNodeId, XL6_IrNodeId[2]);
+
 static inline XL6_IrTypeKind xl6IrLocalXidSyntaxInputKind(XL6_IrLocalXidSyntax syntax)
 {
     return syntax >= XL6_IR_LOCAL_XID_SYNTAX_IS_NULL ? XL6_IR_TYPE_LOCAL_XID_OPTIONAL : XL6_IR_TYPE_LOCAL_XID;

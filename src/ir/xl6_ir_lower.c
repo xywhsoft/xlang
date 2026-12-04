@@ -24243,7 +24243,9 @@ static XL6_IrValueId xl6IrLowerNullableCoalesce(
     }
     elementType = nullableType->kind == XL6_IR_TYPE_NULLABLE
         ? nullableType->params[0] : leftType;
-    if ( erased && elementType != node->storageType ) {
+    const bool erasedNullableResult = erased && nullableType->kind == XL6_IR_TYPE_NULLABLE &&
+        node->storageType == leftType;
+    if ( erased && elementType != node->storageType && !erasedNullableResult ) {
         xl6IrLowerDiag(ctx, id,
                         "XLIR xvalue-sentinel coalescing has no exact projected result TypeId");
         return XL6_IR_VALUE_INVALID;
@@ -24351,6 +24353,8 @@ static XL6_IrValueId xl6IrLowerNullableCoalesce(
         if ( present == XL6_IR_VALUE_INVALID ) return XL6_IR_VALUE_INVALID;
     }
     if ( erased ) {
+        if (erasedNullableResult && !xl6IrLowerEmit(ctx, XL6_IR_INSTR_NULLABLE_WRAP, id,
+                leftType, 0, &present, 1, &present)) return XL6_IR_VALUE_INVALID;
         if ( !xl6IrLowerEmit(ctx, XL6_IR_INSTR_RETAIN, id, node->storageType,
                               0, &present, 1, &owned) ||
              !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, node->storageType,
