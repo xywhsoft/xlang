@@ -111,6 +111,21 @@ libpq 构造已有属性的结果，验证绑定的部分失败处理分支。�
 了内存页边界的对照测试。2.4.0 的独立 AOT 程序使用新版库通过回归。覆盖增至 193 个
 公开函数中的 167 个。其余 26 个和证据见 [2.5.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-probe-20261205.json)。
 
+### PostgreSQL 2.6.0 候选包
+
+| libpq 接口组 | xlang 调用 |
+| --- | --- |
+| `PQgetCancel`、`PQcancel`、`PQfreeCancel`、`PQrequestCancel` | `legacyCancelRequest()`、`LegacyCancelRequest.dispatch()`、`close()`、`requestCancelLegacy()` |
+| `PQgetline`、`PQgetlineAsync` | 同步文本分段读取和按字节数的异步读取 |
+| `PQputline`、`PQputnbytes`、`PQendcopy` | 写入文本、任意字节和结束 COPY IN |
+
+Windows x64 和 Linux x64 各通过 14 个静态检查、JIT 和独立 AOT 用例。旧版取消的两种
+入口均在协议 3.0 和 3.2 上中断了真实查询，确认 `57014` 后可继续查询。旧版 COPY
+测试覆盖文本片段、二进制回传、失败诊断及同一命令串中的后续结果。COPY OUT 读完后，
+两套 libpq 均通过 `PQgetResult` 返回最终状态，`PQendcopy` 保留其原生返回值 `1`。
+2.5.0 的独立 AOT 程序使用新版库通过回归。已覆盖 193 个公开函数中的 176 个。
+剩余 17 个及验收细节见 [2.6.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-legacy-20261205.json)。
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |
