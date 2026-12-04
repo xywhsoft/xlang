@@ -16,6 +16,11 @@ extern "xl_leveldb_env_log_line" @header("leveldb_sst_abi.h") @no_raise func _en
 extern "xl_leveldb_env_logger_drop" @header("leveldb_sst_abi.h") @no_raise func _envLoggerDrop(point logger)
 extern "xl_leveldb_env_now" @header("leveldb_sst_abi.h") @no_raise func _envNow() as uint64
 extern "xl_leveldb_env_sleep" @header("leveldb_sst_abi.h") @no_raise func _envSleep(c_int microseconds)
+extern "xl_leveldb_env_test_directory" @header("leveldb_sst_abi.h") @no_raise @c_outputs(0,1,2) func _envTestDirectory() as (point,c_size,point)
+
+export typedef BackgroundWork = func(point)
+extern "xl_leveldb_env_schedule" @header("leveldb_sst_abi.h") @no_raise @c_owned_callback(1,-1,"XlLevelCleanupOwner",0) func _envSchedule(point argument, BackgroundWork work) as c_int
+extern "xl_leveldb_env_start_thread" @header("leveldb_sst_abi.h") @no_raise @c_owned_callback(1,-1,"XlLevelCleanupOwner",0) func _envStartThread(point argument, BackgroundWork work) as c_int
 
 func _directoryChildren(string path) as (Status,array<bytes>)
     array<bytes> names = []

@@ -1,0 +1,21 @@
+import concurrent
+import leveldb
+
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    auto fs = leveldb.Environment()
+    assert fs.createDir(work).ok()
+    string output = path.join(work, "result")
+    auto finished = Event()
+    fs.schedule(func(point argument)
+        auto worker = leveldb.Environment()
+        assert worker.writeFile(output, b"generated").ok()
+        worker.close()
+        finished.set()
+    end)
+    assert finished.wait(30000)
+    auto status, result = fs.readFile(output)
+    assert status.ok() and (result ?? b"") == b"generated"
+    fs.close()
+    println("leveldb background ok")
+end

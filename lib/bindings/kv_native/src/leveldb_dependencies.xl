@@ -79,6 +79,12 @@ export class Environment extends _LevelResource
         return path
     end
 
+    func testDirectoryStatus() as (Status,bytes?)
+        self.nativeHandle()
+        auto data, size, error = _envTestDirectory()
+        return _sstReadResult(data, size, error)
+    end
+
     func fileExists(string path) as bool
         self.nativeHandle()
         _checkPath(path)
@@ -175,6 +181,20 @@ export class Environment extends _LevelResource
         self.nativeHandle()
         if microseconds < 0 then throw ValueError "LevelDB sleep duration must be nonnegative" end
         _envSleep(microseconds)
+    end
+
+    func schedule(BackgroundWork work, point argument = null)
+        self.nativeHandle()
+        if _envSchedule(argument, work) != STATUS_OK then
+            throw RuntimeError "Unable to schedule LevelDB background work"
+        end
+    end
+
+    func startThread(BackgroundWork work, point argument = null)
+        self.nativeHandle()
+        if _envStartThread(argument, work) != STATUS_OK then
+            throw RuntimeError "Unable to start a LevelDB thread"
+        end
     end
 end
 

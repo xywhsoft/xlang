@@ -20,6 +20,10 @@
 #include <utility>
 #include <vector>
 
+#ifndef _WIN32
+#include <dlfcn.h>
+#endif
+
 namespace {
 using leveldb::Slice;
 using leveldb::Status;
@@ -135,17 +139,27 @@ void *env_operation(const char *path, PathOperation operation) noexcept
 
 using Children = std::vector<std::string>;
 
+#ifdef _WIN32
+Status filename_to_utf8(std::string& name, UINT encoding)
+{
+    if (encoding != CP_UTF8) {
+        std::unique_ptr<char, decltype(&std::free)> text(convert_text(name.c_str(), encoding, CP_UTF8),
+                                                        std::free);
+        if (!text) return Status::IOError("Cannot decode a name from the Windows file code page");
+        name.assign(text.get());
+    }
+    return Status::OK();
+}
+#endif
+
 Status names_to_utf8(Children& names)
 {
 #ifdef _WIN32
     const UINT encoding = file_code_page();
-    if (encoding != CP_UTF8) {
-        for (std::string& name : names) {
-            std::unique_ptr<char, decltype(&std::free)> text(convert_text(name.c_str(), encoding, CP_UTF8),
-                                                            std::free);
-            if (!text) return Status::IOError("Cannot decode a name from the Windows file code page");
-            name.assign(text.get());
-        }
+    if (encoding == CP_UTF8) return Status::OK();
+    for (std::string& name : names) {
+        Status status = filename_to_utf8(name, encoding);
+        if (!status.ok()) return status;
     }
 #else
     (void)names;
@@ -361,20 +375,40 @@ struct Iterator {
     }
 };
 
+struct CallbackOwner {
+    XlLevelCleanupOwner ref{};
+
+    CallbackOwner() = default;
+    CallbackOwner(const CallbackOwner&) = delete;
+    CallbackOwner& operator=(const CallbackOwner&) = delete;
+
+    bool hold(const XlLevelCleanupOwner& owner)
+    {
+        if (!owner.Hold(owner.reference.Data)) return false;
+        ref = owner;
+        return true;
+    }
+
+    ~CallbackOwner()
+    {
+        if (ref.Drop) ref.Drop(ref.reference.Data);
+    }
+};
+
+bool valid_callback_owner(const XlLevelCleanupOwner *owner)
+{
+    return owner && owner->reference.Data && owner->Hold && owner->Drop;
+}
+
 struct IteratorCleanup {
     XlLevelIteratorCleanup function;
     void *first;
     void *second;
     void *context;
-    XlLevelCleanupOwner owner{};
+    CallbackOwner owner;
 
     IteratorCleanup(XlLevelIteratorCleanup function, void *first, void *second, void *context)
         : function(function), first(first), second(second), context(context) {}
-
-    ~IteratorCleanup()
-    {
-        if (owner.Drop) owner.Drop(owner.reference.Data);
-    }
 
     static void run(void *state, void *) noexcept
     {
@@ -382,6 +416,72 @@ struct IteratorCleanup {
         cleanup->function(cleanup->first, cleanup->second, cleanup->context);
     }
 };
+
+struct BackgroundWork {
+    XlLevelBackgroundWork function;
+    void *argument;
+    void *context;
+    CallbackOwner owner;
+
+    BackgroundWork(XlLevelBackgroundWork function, void *argument, void *context)
+        : function(function), argument(argument), context(context) {}
+
+    static void run(void *state) noexcept
+    {
+        std::unique_ptr<BackgroundWork> work(static_cast<BackgroundWork *>(state));
+        work->function(work->argument, work->context);
+    }
+};
+
+using SubmitWork = void (leveldb::Env::*)(void (*function)(void*), void *);
+
+bool keep_background_code_loaded()
+{
+    // The default Env does not shut down its scheduler. The loader keeps
+    // LevelDB resident with this module, which contains the worker callback.
+    static const bool resident = [] {
+        static int anchor;
+#ifdef _WIN32
+        HMODULE module;
+        return GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+                                  reinterpret_cast<LPCSTR>(&anchor), &module) != 0;
+#else
+        Dl_info info;
+        if (!dladdr(&anchor, &info)) return false;
+        void *module = dlopen(info.dli_fname, RTLD_NOW | RTLD_LOCAL | RTLD_NOLOAD | RTLD_NODELETE);
+        if (!module) return false;
+        dlclose(module);
+        return true;
+#endif
+    }();
+    return resident;
+}
+
+int submit_work(SubmitWork submit, void *argument, XlLevelBackgroundWork function,
+                void *context, const XlLevelCleanupOwner *owner)
+{
+    if (!function || !valid_callback_owner(owner)) return invalid_argument;
+    try {
+        std::unique_ptr<BackgroundWork> work(new BackgroundWork(function, argument, context));
+        if (!work->owner.hold(*owner)) return native_failure;
+        if (!keep_background_code_loaded()) return native_failure;
+        auto *env = leveldb::Env::Default();
+        // In 1.23 a submission can throw before publishing the pointer. A
+        // worker may consume it immediately once published.
+        BackgroundWork *pending = work.release();
+        try {
+            (env->*submit)(BackgroundWork::run, pending);
+        } catch (...) {
+            delete pending;
+            throw;
+        }
+        return ok;
+    } catch (const std::bad_alloc&) {
+        return no_memory;
+    } catch (...) {
+        return native_failure;
+    }
+}
 }
 
 int xl_leveldb_status_code(void *status)
@@ -563,6 +663,37 @@ uint64_t xl_leveldb_env_now(void)
 void xl_leveldb_env_sleep(int microseconds)
 {
     leveldb::Env::Default()->SleepForMicroseconds(microseconds);
+}
+
+void xl_leveldb_env_test_directory(void **data, size_t *size, void **error)
+{
+    *data = nullptr;
+    *size = 0;
+    *error = capture([&] {
+        std::string directory;
+        Status status = leveldb::Env::Default()->GetTestDirectory(&directory);
+#ifdef _WIN32
+        if (status.ok()) status = filename_to_utf8(directory, file_code_page());
+#endif
+        if (status.ok()) {
+            *data = copy_bytes(directory);
+            if (!*data) throw std::bad_alloc();
+            *size = directory.size();
+        }
+        return status;
+    });
+}
+
+int xl_leveldb_env_schedule(void *argument, XlLevelBackgroundWork function, void *context,
+                            const XlLevelCleanupOwner *owner)
+{
+    return submit_work(&leveldb::Env::Schedule, argument, function, context, owner);
+}
+
+int xl_leveldb_env_start_thread(void *argument, XlLevelBackgroundWork function, void *context,
+                                const XlLevelCleanupOwner *owner)
+{
+    return submit_work(&leveldb::Env::StartThread, argument, function, context, owner);
 }
 
 void xl_leveldb_sst_sequential(const char *path, void **result, void **error)
@@ -907,12 +1038,11 @@ int xl_leveldb_iterator_register_cleanup(void *iterator, void *first, void *seco
                                          XlLevelIteratorCleanup callback, void *context,
                                          const XlLevelCleanupOwner *owner)
 {
-    if (!callback || !owner || !owner->reference.Data || !owner->Hold || !owner->Drop)
+    if (!callback || !valid_callback_owner(owner))
         return invalid_argument;
     try {
         std::unique_ptr<IteratorCleanup> cleanup(new IteratorCleanup(callback, first, second, context));
-        if (!owner->Hold(owner->reference.Data)) return native_failure;
-        cleanup->owner = *owner;
+        if (!cleanup->owner.hold(*owner)) return native_failure;
         static_cast<Iterator *>(iterator)->native->RegisterCleanup(IteratorCleanup::run, cleanup.get(), nullptr);
         cleanup.release();
         return ok;

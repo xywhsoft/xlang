@@ -34,6 +34,7 @@ typedef struct XlLevelCleanupOwner {
 } XlLevelCleanupOwner;
 
 typedef void (*XlLevelIteratorCleanup)(void *first, void *second, void *context);
+typedef void (*XlLevelBackgroundWork)(void *argument, void *context);
 
 XL_LEVELDB_SST_API int xl_leveldb_status_code(void *status);
 XL_LEVELDB_SST_API const char *xl_leveldb_status_text(void *status);
@@ -64,6 +65,11 @@ XL_LEVELDB_SST_API void *xl_leveldb_env_log_line(void *logger, const char *messa
 XL_LEVELDB_SST_API void xl_leveldb_env_logger_drop(void *logger);
 XL_LEVELDB_SST_API uint64_t xl_leveldb_env_now(void);
 XL_LEVELDB_SST_API void xl_leveldb_env_sleep(int microseconds);
+XL_LEVELDB_SST_API void xl_leveldb_env_test_directory(void **data, size_t *size, void **status);
+XL_LEVELDB_SST_API int xl_leveldb_env_schedule(void *argument, XlLevelBackgroundWork function,
+                                               void *context, const XlLevelCleanupOwner *owner);
+XL_LEVELDB_SST_API int xl_leveldb_env_start_thread(void *argument, XlLevelBackgroundWork function,
+                                                   void *context, const XlLevelCleanupOwner *owner);
 
 XL_LEVELDB_SST_API void xl_leveldb_sst_sequential(const char *path, void **file, void **status);
 XL_LEVELDB_SST_API void xl_leveldb_sst_random(const char *path, void **file, void **status);

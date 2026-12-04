@@ -109,6 +109,9 @@ def main():
         if 'test/leveldb_iterators.xl' in tests:
             cases = {**cases, 'examples/iterators.xl': 'leveldb iterators ok',
                      'test/leveldb_iterators.xl': 'leveldb iterator boundaries ok'}
+        if 'test/leveldb_background.xl' in tests:
+            cases = {**cases, 'examples/background.xl': 'leveldb background ok',
+                     'test/leveldb_background.xl': 'leveldb background boundaries ok'}
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
@@ -160,6 +163,9 @@ def main():
             if args.name in KV_NAMES:
                 environ['XLANG_KV_PATH'] = str(work / f'{path_prefix}{source.stem}-jit-db')
                 deploy_env['XLANG_KV_PATH'] = str(work / f'{path_prefix}{source.stem}-aot-db')
+            if args.name == 'leveldb' and case == 'test/leveldb_background.xl':
+                environ['TEST_TMPDIR'] = environ['XLANG_KV_PATH']
+                deploy_env['TEST_TMPDIR'] = deploy_env['XLANG_KV_PATH']
             if args.name == 'pdf':
                 environ['XLANG_PDF_FIXTURE'] = str(work / f'{path_prefix}{source.stem}-jit.pdf')
                 deploy_env['XLANG_PDF_FIXTURE'] = str(work / f'{path_prefix}{source.stem}-aot.pdf')

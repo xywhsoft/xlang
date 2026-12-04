@@ -79,6 +79,8 @@ def main():
                 if not (native / runtime).is_file():
                     parser.error(f'Missing matched LevelDB C++ runtime: {runtime}')
                 cxx_link.append(str(native / runtime))
+        else:
+            cxx_link.append('-ldl')
         subprocess.run(['g++', '-std=c++11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
                         *cxx_flags, '-isystem', str(headers), '-isystem', str(runtime_include),
                         str(BINDING / 'native/leveldb_sst.cc'),
@@ -100,7 +102,8 @@ def main():
                                                'examples/table.xl', 'test/leveldb_sst.xl',
                                                'src/leveldb_env.xl', 'examples/environment.xl',
                                                'test/leveldb_env.xl', 'examples/iterators.xl',
-                                               'test/leveldb_iterators.xl')})
+                                               'test/leveldb_iterators.xl', 'examples/background.xl',
+                                               'test/leveldb_background.xl')})
         methods = (BINDING / 'src/leveldb_methods.xl.in').read_text(encoding='utf-8').rstrip()
     for template, staged in files.items():
         path = destination / staged
@@ -133,10 +136,11 @@ def main():
         sources.extend(('src/leveldb_advanced.xl', 'src/leveldb_admin.xl', 'src/leveldb_dependencies.xl'))
         tests.extend(('test/leveldb_resources.xl', 'test/leveldb_admin.xl', 'test/leveldb_providers.xl'))
         sources.extend(('src/leveldb_sst.xl', 'src/leveldb_env.xl'))
-        tests.extend(('test/leveldb_sst.xl', 'test/leveldb_env.xl', 'test/leveldb_iterators.xl'))
+        tests.extend(('test/leveldb_sst.xl', 'test/leveldb_env.xl', 'test/leveldb_iterators.xl',
+                      'test/leveldb_background.xl'))
         links.extend((f'native/{library.name}', f'native/{sst}'))
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.6.0' if leveldb else '2.0.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0' if leveldb else '2.0.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

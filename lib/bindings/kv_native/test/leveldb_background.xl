@@ -1,0 +1,88 @@
+import concurrent
+import leveldb
+
+func gatedWork(Event ready, Event release, Event finished, AtomicInt64 total,
+               point expected, int contribution) as leveldb.BackgroundWork
+    return func(point argument)
+        assert argument == expected
+        ready.set()
+        assert release.wait(30000)
+        total.fetchAdd(contribution)
+        finished.set()
+    end
+end
+
+func exerciseWorkers(leveldb.Environment fs, point marker)
+    auto scheduledReady = Event()
+    auto startedReady = Event()
+    auto scheduledFinished = Event()
+    auto startedFinished = Event()
+    auto release = Event(true)
+    auto total = AtomicInt64()
+
+    fs.schedule(gatedWork(scheduledReady, release, scheduledFinished, total, marker, 1), marker)
+    fs.startThread(gatedWork(startedReady, release, startedFinished, total, null, 10))
+    fs.close()
+    bool started = scheduledReady.wait(15000) and startedReady.wait(15000)
+    bool stillGated = total.load() == 0
+    release.set()
+    bool finished = scheduledFinished.wait(15000) and startedFinished.wait(15000)
+    assert started and stillGated and finished and total.load() == 11
+
+    bool closed = false
+    try
+        fs.schedule(func(point argument)
+            assert false
+        end)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+end
+
+func exerciseFailure(leveldb.Environment fs)
+    auto release = Event()
+    fs.schedule(func(point argument)
+        assert release.wait(30000)
+        throw RuntimeError "LevelDB background callback failed"
+    end)
+    bool propagated = false
+    try
+        release.set()
+        int tries = 0
+        while tries < 5000
+            fs.sleepForMicroseconds(c_int(2000))
+            // A checked call delivers a pending callback failure.
+            leveldb.makeStatus(leveldb.STATUS_OK)
+            tries += 1
+        end
+    catch RuntimeError error
+        propagated = string(error).contains("LevelDB background callback failed")
+    end
+    assert propagated
+    auto recovered = Event()
+    fs.schedule(func(point argument)
+        recovered.set()
+    end)
+    assert recovered.wait(30000)
+end
+
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    auto fs = leveldb.Environment()
+    assert fs.createDir(work).ok()
+    auto directoryStatus, directory = fs.testDirectoryStatus()
+    assert directoryStatus.ok() and directory != null
+    string expectedDirectory = env.get("TEST_TMPDIR") ?? ""
+    if expectedDirectory != "" then
+        assert (directory ?? b"") == string.bytes(expectedDirectory)
+    end
+    string markerPath = path.join(work, "marker")
+    assert fs.writeFile(markerPath, b"marker").ok()
+    auto file = fs.newRandomAccessFile(markerPath)
+    exerciseWorkers(leveldb.Environment(), file.nativeHandle())
+    file.close()
+    exerciseFailure(fs)
+    fs.close()
+    println("leveldb background boundaries ok")
+end

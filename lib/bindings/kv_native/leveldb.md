@@ -58,7 +58,7 @@ estimate and statistics. It prints `leveldb maintenance ok`.
 
 `Cache(capacity)`, `Environment()` and `FilterPolicy(bitsPerKey)` create a
 shareable LRU cache, a default environment handle and a Bloom filter. An explicit
-environment can report its upstream test directory with `testDirectory()).
+environment can report its upstream test directory with `testDirectory()`.
 An `OpenOptions` instance retains each resource set on it. Every database keeps
 its own references to the selected resources at open. Replacing an option or
 closing the original handles and options leaves earlier databases usable.
@@ -178,3 +178,30 @@ Set `XLANG_KV_PATH` to a fresh directory path and run
 `xl run examples/iterators.xl`. The example prints `leveldb iterators ok`.
 For staging outside the repository runtime layout, pass `--runtime-include`
 with the target xlang SDK's include directory so the callback ABI matches.
+
+## Background work
+
+- `Environment.schedule(work, argument=null)` queues a callback in LevelDB's
+  default environment. `startThread(work, argument=null)` starts a detached
+  native thread. The callback receives the pointer argument once. Coordinate
+  shared data with the usual concurrency primitives and keep any pointer
+  referent alive through the callback.
+- A submission retains the closure until the callback returns. Closing
+  the `Environment` handle leaves already submitted work active. A background
+  callback error reaches xlang's pending callback error channel and can be
+  delivered at a later checked call. Use an event or another synchronization
+  primitive to observe completion of application work.
+- The first submission to LevelDB makes its native adapter and dependencies
+  resident until process exit. LevelDB 1.23 keeps the default scheduler thread
+  alive. If its native scheduler throws while allocating a queue entry or
+  starting its worker, the binding releases the rejected callback. The pinned
+  implementation may leave the scheduler mutex locked after that failure.
+- `testDirectoryStatus()` returns the native status and optional directory
+  bytes. On Windows those bytes are UTF-8 from the active file code page.
+  On Linux they are the original directory bytes.
+
+Set `XLANG_KV_PATH` to a fresh directory path and run
+`xl run examples/background.xl`. It waits for the scheduled file write and
+prints `leveldb background ok`. Run
+`python tools/check_leveldb_background_loader.py --package-root <packages>`
+to verify native callback retention and residency across a loader close.

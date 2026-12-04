@@ -203,3 +203,18 @@ Windows 和 POSIX 上游均在解锁成功时销毁锁句柄，绑定会在解�
 赋值接口，数据库 C 迭代器仍使用原有的诊断接口。
 [LevelDB 1.23 写批次](https://github.com/google/leveldb/blob/1.23/include/leveldb/write_batch.h)
 [LevelDB 1.23 迭代器](https://github.com/google/leveldb/blob/1.23/include/leveldb/iterator.h)
+
+### LevelDB 2.7.0 候选包
+
+| 上游 C++ 接口 | xlang 调用 |
+| --- | --- |
+| `Env::Schedule`、`Env::StartThread` | `Environment.schedule()`、`startThread()`，传递单次回调与指针参数 |
+| `Env::GetTestDirectory` | `testDirectoryStatus()`，返回原生状态和可空的路径字节 |
+
+已提交任务持有 xlang 闭包，并独立于发起提交的环境对象。原生模块在首次提交时保留至进程退出，
+以覆盖 LevelDB 默认后台线程的寿命。后台错误由 xlang 的待处理回调错误通道交付。
+1.23 的调度器在启动工作线程或分配队列节点时抛出异常，可能留下已加锁的内部互斥量。
+绑定会释放未交付的闭包，原生调度器的这个限制仍然存在。
+[LevelDB 1.23 Env](https://github.com/google/leveldb/blob/1.23/include/leveldb/env.h)
+[Windows 实现](https://github.com/google/leveldb/blob/1.23/util/env_windows.cc)
+[POSIX 实现](https://github.com/google/leveldb/blob/1.23/util/env_posix.cc)
