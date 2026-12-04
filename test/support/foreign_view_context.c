@@ -3,6 +3,13 @@
 #if defined(_WIN32)
 #include <windows.h>
 #endif
+static bool retry_call_begin(void* raw,void* storage)
+{
+    Native* native=raw;
+    if (!native->failures) return scope_begin(raw,storage);
+    --native->failures;
+    return false;
+}
 static void scopes(void)
 {
     assert(xl6ForeignContextReadyV1() && !xl6ForeignCallbackActiveV1());
@@ -22,8 +29,18 @@ static void scopes(void)
     Native* raw=native_create();XL6_ForeignView* root=xl6ForeignViewCreateRootV1(raw,&rootDescriptor,NULL);assert(root);
     NativeScope nx={0},ny={0};XL6_ForeignViewCallV1 cx={0},cy={0};
     assert(xl6ForeignViewCallBeginV1(root,&cx,&nx,sizeof(nx)) && xl6ForeignViewCallBeginV1(root,&cy,&ny,sizeof(ny)));
+    XL6_ForeignViewDescriptorV1 rejecting=rootDescriptor;
+    rejecting.CallBegin=retry_call_begin;
+    Native* rejectedRaw=native_create();rejectedRaw->failures=1;
+    XL6_ForeignView* rejected=xl6ForeignViewCreateRootV1(rejectedRaw,&rejecting,NULL);
+    NativeScope rejectedStorage={0};XL6_ForeignViewCallV1 rejectedCall={0};
+    assert(rejected && !xl6ForeignViewCallBeginV1(rejected,&rejectedCall,&rejectedStorage,sizeof(rejectedStorage)));
+    assert(!rejectedCall.self && !rejectedCall.execution.self && xrtErrorKind(xrtGetError())==XERR_STATE);
+    assert(xl6ForeignContextGetV1(XL6_FOREIGN_CONTEXT_VIEW_CALLS_V1)==&cy.execution);
+    xrtClearError();
     assert(raw->depth==2 && xl6ForeignViewCallEndV1(&cx) && raw->depth==1);
     assert(xl6ForeignViewCallEndV1(&cy) && !raw->depth && xl6ForeignViewReleaseV1(root));
+    assert(xl6ForeignViewReleaseV1(rejected) && !xl6ForeignViewPendingV1(0));
 
     const XL6_ForeignViewDescriptorV1 plain={
         .size=sizeof(plain),.abiTag=XL6_FOREIGN_VIEW_V1_TAG,.family="native.test.plain",

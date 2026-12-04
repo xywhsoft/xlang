@@ -633,10 +633,12 @@ static bool viewTryDropNonfinal(XL6_ForeignView* view)
         XMEMORY_ACQ_REL,XMEMORY_RELAXED);
 }
 
-static void viewCallPinsEnd(XL6_ForeignView* view,XL6_ForeignView* root)
+static bool viewEndPinnedCall(XL6_ForeignView* view,XL6_ForeignView* root,
+    XL6_ForeignCallContextV1* execution)
 {
+    if (!xl6ForeignContextCallContainsV1(execution)) abort();
     xrtownershipscope mutation={0}; viewMutationBegin(&mutation);
-    if (!xrtAtomic32FetchSub(&root->active,1,XMEMORY_ACQ_REL) || !viewCalls()) abort();
+    if (!xrtAtomic32FetchSub(&root->active,1,XMEMORY_ACQ_REL)) abort();
     bool separateRoot=root!=view;
     bool released=viewTryDropNonfinal(view);
     /* A final child release may drop its owner reference. Keep the call's
@@ -645,6 +647,11 @@ static void viewCallPinsEnd(XL6_ForeignView* view,XL6_ForeignView* root)
     viewMutationEnd(&mutation);
     if (!released) viewDrop(view);
     if (!rootReleased) viewDrop(root);
+    bool nested=execution->older || execution->newer;
+    /* Only a checked release can have run code since verifying membership. */
+    if (released && rootReleased) xl6ForeignContextCallUnlinkV1(execution);
+    else xl6ForeignContextCallLeaveV1(execution);
+    return nested;
 }
 
 /* A published failure may have been consumed before we acquire the lock. */
@@ -693,7 +700,7 @@ bool xl6ForeignViewCallBeginV1(XL6_ForeignView* view,XL6_ForeignViewCallV1* scop
     viewMutationEnd(&mutation);
     if (!ok) { xl6ForeignContextCallLeaveV1(&scope->execution);xrtSetErrorKind(XERR_STATE); return false; }
     if (d->CallBegin && !d->CallBegin(root->raw,storage)) {
-        viewCallPinsEnd(view,root);xl6ForeignContextCallLeaveV1(&scope->execution);
+        viewEndPinnedCall(view,root,&scope->execution);
         if (!xrtGetError()) xrtSetErrorKind(XERR_STATE);
         return false;
     }
@@ -814,9 +821,9 @@ bool xl6ForeignViewCallEndV1(XL6_ForeignViewCallV1* scope)
     if (!rootOnly) {
         if (root->descriptor.CallEnd && (!root->descriptor.CallEnd(storage) || xrtGetError()))
             xl6ErrorScopeCaptureFailure(&errors);
-        viewCallPinsEnd(view,root);
-    } else if (!released) viewDrop(view);
-    if (!released) {
+        nested=viewEndPinnedCall(view,root,&scope->execution);
+    } else if (!released) {
+        viewDrop(view);
         /* An enclosing call keeps retirement deferred after this unlink. */
         nested=scope->execution.older || scope->execution.newer;
         xl6ForeignContextCallLeaveV1(&scope->execution);
@@ -883,8 +890,7 @@ void xl6ForeignViewReadLoopLeaveV1(XL6_ForeignViewCallV1* scope)
     /* The last call already polled both safe-point queues. Only the compiler's
      * own pin remains. Its external owner is live until after this edge. */
     XL6_ForeignView* root=scope->root;
-    viewCallPinsEnd(root,root);
-    xl6ForeignContextCallLeaveV1(&scope->execution);
+    viewEndPinnedCall(root,root,&scope->execution);
     *scope=(XL6_ForeignViewCallV1){0};
 }
 
