@@ -1,0 +1,292 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -31 +31 @@
+-      <tr><td><code>rate</code></td><td>近似浮点比例便捷入口</td></tr>
++      <tr><td><code>rate</code></td><td>按传入的二进制倍率求精确乘积，只在最后取整，半值远离零。</td></tr>
+@@ -37 +37 @@ println(money.format(cents, "USD"))  // $111.11</code></pre>
+-    <p>金额不携带币种；正式财务比例计算优先使用 <code>scale</code>。成对的 C/XLang 订单范例覆盖全部公开入口，<code>rate</code> 只作浮点估算展示。比例允许负分母，按结果符号对绝对值四舍五入。XLang 算术越界抛 <code>RangeError</code>，无效参数抛 <code>ValueError</code>；合法参数的格式化或分摊若内存不足会报内存错误，C/XLang 均有故障及恢复测试。C 成功调用会清除前次失败的线程错误。C 范例可直接用 <code>xl run release/extlibs/money/examples/money.c</code> 运行；Windows 默认门禁及 Linux 包门禁已加入核心与公开 C/XLang 范例独立 EXE AOT，但当前默认门禁先停在外来数组比较的语言边界，后续 AOT 阶段不能计为完成。边界、所有权和验证命令见包内 README。</p>
++    <p>金额不携带币种。需要十进制精确比例时使用 <code>scale</code>；<code>rate</code> 精确取整传入的二进制倍率，不会把 0.1 当成精确的十分之一。双语结算范例展示半单位附近的旧双重舍入边界。XLang 算术越界抛 <code>RangeError</code>，无效参数抛 <code>ValueError</code>；合法参数的格式化或分摊若内存不足会报内存错误。C 成功调用会清除前次失败的线程错误。边界、所有权、平台发布路径与验证命令见包内 README。</p>
+diff --git a/examples/settlement_c.c b/examples/settlement_c.c
+--- a/examples/settlement_c.c
++++ b/examples/settlement_c.c
+@@ -24,0 +25,4 @@ int main(void)
++    /* 与 XLang 范例使用同一二进制倍率，乘积只在最后一步取整。 */
++    if (!consume(xm_rate(INT64_MAX,0x1.0000000000001p-1),&amount) ||
++        amount!=INT64_C(4611686018427388927)) return 1;
++    printf("binary-rounded=%lld\n",(long long)amount);
+diff --git a/examples/settlement.expected.txt b/examples/settlement.expected.txt
+--- a/examples/settlement.expected.txt
++++ b/examples/settlement.expected.txt
+@@ -5,0 +6 @@ estimate=63
++binary-rounded=4611686018427388927
+diff --git a/examples/settlement.xl b/examples/settlement.xl
+--- a/examples/settlement.xl
++++ b/examples/settlement.xl
+@@ -11,0 +12,4 @@ func main(...) as int
++    // 传入的是最接近 0.5 的较大浮点数；乘积只在最后一步取整。
++    int rounded = money.rate(9223372036854775807, 0.5000000000000001)
++    assert rounded == 4611686018427388927
++    println("binary-rounded=" + string(rounded))
+diff --git a/money_native.c b/money_native.c
+--- a/money_native.c
++++ b/money_native.c
+@@ -3,0 +4 @@
++#include <float.h>
+@@ -16,0 +18,4 @@
++#if FLT_RADIX != 2 || DBL_MANT_DIG >= 64
++#error money requires a binary double significand that fits in uint64_t
++#endif
++
+@@ -197 +202,3 @@ int xm_rate_checked(int64_t amount, double rate, int64_t *out) {
+-    long double rounded;
++    uint64_t hi, lo, magnitude, roundUp = 0, limit;
++    int exponent, shift, negative;
++    double fraction;
+@@ -211,4 +218,31 @@ int xm_rate_checked(int64_t amount, double rate, int64_t *out) {
+-    rounded = roundl((long double)amount * (long double)rate);
+-    if (rounded < -9223372036854775808.0L || rounded >= 9223372036854775808.0L)
+-        return xm_fail(XERR_RANGE, "money rate overflow");
+-    *out = (int64_t)rounded;
++    if (amount == 0 || rate == 0.0) {
++        *out = 0;
++        return 1;
++    }
++
++    /* 将二进制倍率拆成整数尾数和 2 的幂，只对精确乘积取整一次。 */
++    fraction = frexp(fabs(rate), &exponent);
++    shift = DBL_MANT_DIG - exponent;
++    negative = (amount < 0) != (rate < 0.0);
++    limit = (uint64_t)INT64_MAX + negative;
++    xm_product128(xm_magnitude(amount),
++        (uint64_t)(fraction * (double)(UINT64_C(1) << DBL_MANT_DIG)), &hi, &lo);
++
++    if (shift <= 0) {
++        if (hi || shift <= -64 || lo > (limit >> -shift)) goto overflow;
++        magnitude = lo << -shift;
++    } else if (shift < 64) {
++        if (hi >> shift) goto overflow;
++        magnitude = (hi << (64 - shift)) | (lo >> shift);
++        roundUp = (lo >> (shift - 1)) & 1;
++    } else if (shift < 128) {
++        magnitude = hi >> (shift - 64);
++        roundUp = shift == 64 ? lo >> 63 : (hi >> (shift - 65)) & 1;
++    } else {
++        magnitude = 0;
++    }
++
++    if (magnitude > limit - roundUp) goto overflow;
++    magnitude += roundUp;
++    *out = magnitude == (uint64_t)INT64_MAX + 1 ? INT64_MIN :
++        (negative ? -(int64_t)magnitude : (int64_t)magnitude);
+@@ -215,0 +250,3 @@ int xm_rate_checked(int64_t amount, double rate, int64_t *out) {
++
++overflow:
++    return xm_fail(XERR_RANGE, "money rate overflow");
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -3 +3,21 @@
+-## 当前验证（2026-10-30）
++## 2026-12-04：浮点倍率只舍入一次
++
++`rate` 以传入的二进制浮点值为准，先求精确乘积，再把半值向远离零的
++方向取整。不会把已经舍入到半值的中间乘积再舍入一次。它并不把
++`0.1` 当作精确十进制分数；需要十进制精确比例时，请用整数 `scale`。
++同一独立分数参照包含 801 条记录，覆盖极值、半值两侧、极小倍率、
++溢出与输出参数不变。双语结算范例展示同一条旧结果差 1 的边界。
++
++从仓库根目录运行当前门禁：
++
++```powershell
++./release/win_x64/xl.exe run release/win_x64/extlibs/money/examples/settlement.xl
++./release/win_x64/xl.exe run release/win_x64/extlibs/money/examples/settlement_c.c
++powershell -NoProfile -File release/win_x64/extlibs/money/test/check.ps1
++```
++
++```bash
++bash release/linux_x64/extlibs/money/test/check.sh
++```
++
++## 历史验证（2026-10-30）
+@@ -33,10 +53 @@ XRT 并链接运行，测试运行库从全模块收敛为上述两项加 MEMORY
+-从仓库根运行（不是活动 `` 子目录）：
+-
+-```powershell
+-./release/xl.exe run release/extlibs/money/examples/settlement.xl
+-./release/xl.exe run release/extlibs/money/examples/settlement_c.c
+-powershell -NoProfile -File release/extlibs/money/test/check.ps1
+-bash release/extlibs/money/test/check.sh
+-```
+-
+-Linux 使用 `release/xl`；默认门禁需要 GCC、Python3，C 检查另启用
++默认门禁需要 GCC、Python3，Linux C 检查另启用
+@@ -86 +97 @@ println(money.format(taxed, "USD"))  // $110.72
+-| `rate(amount, rate)` | 浮点比例便捷入口；非有限值抛 `ValueError`，越界抛 `RangeError`；**不保证十进制金额精确** |
++| `rate(amount, rate)` | 按传入的二进制倍率求精确乘积并取整，半值远离零；非有限值抛 `ValueError`，越界抛 `RangeError`；**不把十进制小数视为精确分数** |
+@@ -140 +151 @@ Windows `test/check.ps1 -SkipAot` 用于 C/JIT 日常门禁；默认模式另在
+-在 Linux 的 仓库根目录可运行 `bash release/extlibs/money/test/check.sh`。该门禁以严格 GCC、ASan/UBSan 复验 C 算术参考值和故障注入，运行中央及包内 XLang 边界用例，并将 C/XLang 范例输出与固定预期逐字节比较；临时产物不写入发布目录。C 范例显式包含包内实现，可直接使用 `xl run`；`run_extlib_c.ps1` 会识别该包含，不会重复编译实现源码。
++Linux 门禁以严格 GCC、ASan/UBSan 复验 C 算术参考值和故障注入，运行中央及包内 XLang 边界用例，并将 C/XLang 范例输出与固定预期逐字节比较；临时产物不写入发布目录。C 范例显式包含包内实现，可直接使用 `xl run`；`run_extlib_c.ps1` 会识别该包含，不会重复编译实现源码。
+diff --git a/test/boxed_records_c.c b/test/boxed_records_c.c
+--- a/test/boxed_records_c.c
++++ b/test/boxed_records_c.c
+@@ -100,0 +101,15 @@ static void corpus(void)
++
++    /* 半值两侧、跨机器字的右移、下溢为零和乘积溢出。 */
++    static const int64_t binary_amounts[] = {
++        INT64_MIN, INT64_MIN+1, -INT64_C(9007199254740993), -3,
++        1, 3, INT64_C(9007199254740993), INT64_MAX
++    };
++    static const double binary_rates[] = {
++        -0x1.0000000000001p-1, 0x1.fffffffffffffp-2, 0x1.0000000000001p-1,
++        0x1.fffffffffffffp-1, 0x1.0000000000001p+0, 0x1p+52,
++        0x1p+53, 0x1p+63, 0x1p+64, 0x1p-11, 0x1p-12, 0x1p-13,
++        0x1p-64, 0x1p-65, 0x1p-74, 0x1p-75, 0x1p-1074, -0.0
++    };
++    for (size_t i=0; i<sizeof(binary_amounts)/sizeof(*binary_amounts); ++i)
++        for (size_t r=0; r<sizeof(binary_rates)/sizeof(*binary_rates); ++r)
++            verify(4,binary_amounts[i],0,0,binary_rates[r]);
+@@ -137 +152 @@ int main(int argc, char** argv)
+-    CHECK(cases == 657);
++    CHECK(cases == 801);
+@@ -139 +154 @@ int main(int argc, char** argv)
+-    if (!records) puts("money boxed: 657 cases, 5 allocation paths, PASS");
++    if (!records) puts("money boxed: 801 cases, 5 allocation paths, PASS");
+diff --git a/test/check_boxed_records.py b/test/check_boxed_records.py
+--- a/test/check_boxed_records.py
++++ b/test/check_boxed_records.py
+@@ -36,0 +37,9 @@ def inputs():
++    rates = tuple(map(float.fromhex, (
++        "-0x1.0000000000001p-1", "0x1.fffffffffffffp-2", "0x1.0000000000001p-1",
++        "0x1.fffffffffffffp-1", "0x1.0000000000001p+0", "0x1p+52",
++        "0x1p+53", "0x1p+63", "0x1p+64", "0x1p-11", "0x1p-12", "0x1p-13",
++        "0x1p-64", "0x1p-65", "0x1p-74", "0x1p-75", "0x1p-1074", "-0x0p+0",
++    )))
++    for a in [MIN, MIN + 1, -(2**53 + 1), -3, 1, 3, 2**53 + 1, MAX]:
++        for rate in rates:
++            yield 4, a, 0, 0, rate
+@@ -50 +59 @@ def reference(op, a, b, d, rate):
+-        # 半值远离零；这里只对 rate 的精确二进制倍率/明确越界做参照。
++        # Fraction 还原传入的二进制浮点值；不会先对乘积舍入。
+@@ -61,2 +70,3 @@ def main():
+-    if len(corpus) != 657 or len(lines) != len(corpus):
+-        raise ValueError(f"incomplete boxed corpus: {len(lines)}/657")
++    if len(corpus) != 801 or len(lines) != len(corpus):
++        raise ValueError(f"incomplete boxed corpus: {len(lines)}/801")
++    mismatches = []
+@@ -66,2 +76,4 @@ def main():
+-            raise ValueError(f"boxed result differs at {index}: {lines[index]} != {expected}")
+-    print("money integer oracle: 657 records, PASS")
++            mismatches.append(f"{row}: {lines[index]} != {expected}")
++    if mismatches:
++        raise ValueError(f"{len(mismatches)} mismatches:\n" + "\n".join(mismatches[:8]))
++    print("money integer oracle: 801 records, PASS")
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4,2 +4,4 @@ $ErrorActionPreference='Stop'
+-$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$pkg='release/extlibs/money'
++$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$release='release/win_x64'
++$pkg="$release/extlibs/money"
++$sample="$release/examples/extlibs/algo/money.xl"
+@@ -16 +18 @@ foreach($name in @('cc','python')){
+-$xl=Join-Path $root 'release/xl.exe'
++$xl=Join-Path $root "$release/xl.exe"
+@@ -20 +22 @@ $inputs=[ordered]@{}
+-$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/extlibs';PYTHONDONTWRITEBYTECODE='1'}
++$environment=@{XLANG_PACKAGE_PATH=Join-Path $root "$release/extlibs";PYTHONDONTWRITEBYTECODE='1'}
+@@ -26 +28,2 @@ function Paths {
+-    foreach($p in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xlc.dll','tools/extlib_smoke_process.ps1',
++    Get-ChildItem -LiteralPath (Join-Path $root "$release/include") -Recurse -File|ForEach-Object FullName
++    foreach($p in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h',"$release/xl.exe","$release/xl.dll","$release/xlc.dll",'tools/extlib_smoke_process.ps1',
+@@ -28 +31 @@ function Paths {
+-        'release/examples/extlibs/money.xl')){Join-Path $root $p}
++        $sample)){Join-Path $root $p}
+@@ -69 +72 @@ try {
+-    $summary='money boxed: 657 cases, 5 allocation paths, PASS'
++    $summary='money boxed: 801 cases, 5 allocation paths, PASS'
+@@ -95 +98 @@ try {
+-        "$pkg/examples/settlement.xl",'release/examples/extlibs/money.xl')
++        "$pkg/examples/settlement.xl",$sample)
+@@ -99 +102 @@ try {
+-        if($input -eq 'release/examples/extlibs/money.xl' -and $text -cne $golden){throw 'Legacy golden differs'}
++        if($input -eq $sample -and $text -cne $golden){throw 'Legacy golden differs'}
+@@ -109 +112 @@ try {
+-            elseif(($input -eq 'release/examples/extlibs/money.xl' -or $input -like '*/money.c') -and $text -cne $golden){throw 'Legacy AOT differs'}
++            elseif(($input -eq $sample -or $input -like '*/money.c') -and $text -cne $golden){throw 'Legacy AOT differs'}
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -3 +3 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -6 +6,4 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-money-XXXXXX")
+-pkg=release/extlibs/money
++release=release/linux_x64
++pkg="$release/extlibs/money"
++xl="$release/xl"
++sample="$release/examples/extlibs/algo/money.xl"
+@@ -10,3 +13,3 @@ paths() {
+-    find "$pkg" -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxlc.so test/cases/extlib_money.xl \
+-        test/cases/extlib_money_boundaries.xl release/examples/extlibs/money.xl
++    find "$pkg" "$release/include" -type f -print0 || return
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h "$xl" "$release/libxl.so" "$release/libxlc.so" test/cases/extlib_money.xl \
++        test/cases/extlib_money_boundaries.xl "$sample"
+@@ -15,0 +19 @@ paths() {
++snapshot() { paths | sort -zu | xargs -0 sha256sum; }
+@@ -19,3 +23,2 @@ cleanup() {
+-    mapfile -d '' after < <(paths | sort -zu)
+-    sha256sum "${after[@]}" > "$work/inputs.after.sha256"
+-    if ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then status=125; fi
++    if ! snapshot > "$work/inputs.after.sha256" ||
++       ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then status=125; fi
+@@ -31,2 +34 @@ trap cleanup EXIT
+-mapfile -d '' before < <(paths | sort -zu)
+-sha256sum "${before[@]}" > "$work/inputs.before.sha256"
++snapshot > "$work/inputs.before.sha256"
+@@ -41 +43 @@ run() {
+-export PYTHONDONTWRITEBYTECODE=1 XLANG_PACKAGE_PATH="$root/release/extlibs"
++export PYTHONDONTWRITEBYTECODE=1 XLANG_PACKAGE_PATH="$root/$release/extlibs"
+@@ -43 +45 @@ run 10 "$cc" --version
+-run 10 "$python" -c 'import json,sys; assert sorted(json.load(open("release/extlibs/money/xlang.package.json"))["artifact"]["xrtModules"])==["XRT_MODULE_STRING","XRT_MODULE_VALUE_CONTAINER"]; print(sys.version)'
++run 10 "$python" -c 'import json,sys; assert sorted(json.load(open(sys.argv[1]))["artifact"]["xrtModules"])==["XRT_MODULE_STRING","XRT_MODULE_VALUE_CONTAINER"]; print(sys.version)' "$pkg/xlang.package.json"
+@@ -58 +60 @@ compile -DNDEBUG "$source" "$work/runtime.o" -no-pie -lm -ldl -o "$work/boxed"
+-printf 'money boxed: 657 cases, 5 allocation paths, PASS\n' > "$work/boxed.expected"
++printf 'money boxed: 801 cases, 5 allocation paths, PASS\n' > "$work/boxed.expected"
+@@ -62 +64 @@ run 60 "$python" "$pkg/test/check_boxed_records.py" "$work/gcc.tsv"
+-run 120 ./release/xl run "$source" -- --records > "$work/direct.tsv"; cmp "$work/gcc.tsv" "$work/direct.tsv"
++run 120 "$xl" run "$source" -- --records > "$work/direct.tsv"; cmp "$work/gcc.tsv" "$work/direct.tsv"
+@@ -65,2 +67,2 @@ owned="$pkg/test/owned_format.xl"
+-run 120 ./release/xl run "$owned"
+-run 120 ./release/xl cgen "$owned" --emit "$work/owned.c"
++run 120 "$xl" run "$owned"
++run 120 "$xl" cgen "$owned" --emit "$work/owned.c"
+@@ -69 +71 @@ grep -Eq '\bv[0-9]+\.Data[[:space:]]*=[[:space:]]*xm_format[[:space:]]*\(' "$wor
+-run 120 ./release/xl cgen test/cases/extlib_money.xl --emit "$work/all.c"
++run 120 "$xl" cgen test/cases/extlib_money.xl --emit "$work/all.c"
+@@ -81 +83 @@ for file in "$pkg/examples/money.c" "$pkg/examples/settlement_c.c"; do
+-    run 120 ./release/xl run "$file" > "$work/$name-direct.txt"; diff -u "$expected" "$work/$name-direct.txt"
++    run 120 "$xl" run "$file" > "$work/$name-direct.txt"; diff -u "$expected" "$work/$name-direct.txt"
+@@ -84 +86 @@ language=(test/cases/extlib_money.xl test/cases/extlib_money_boundaries.xl "$pkg
+-    "$pkg/examples/settlement.xl" release/examples/extlibs/money.xl)
++    "$pkg/examples/settlement.xl" "$sample")
+@@ -86 +88 @@ for file in "${language[@]}"; do
+-    run 120 ./release/xl run "$file" > "$work/language.txt"
++    run 120 "$xl" run "$file" > "$work/language.txt"
+@@ -88 +90 @@ for file in "${language[@]}"; do
+-    if [[ $file == release/examples/extlibs/money.xl ]]; then diff -u "$work/legacy.expected" "$work/language.txt"; fi
++    if [[ $file == "$sample" ]]; then diff -u "$work/legacy.expected" "$work/language.txt"; fi
+@@ -91 +93 @@ for file in "$source" "$owned" "$pkg/test/aot_core.xl" "$pkg/examples/money.c" "
+-    run 120 ./release/xl build "$file" -o "$work/aot"; run 120 "$work/aot" > "$work/aot.txt"
++    run 120 "$xl" build "$file" -o "$work/aot"; run 120 "$work/aot" > "$work/aot.txt"
+@@ -98 +100 @@ for file in "$source" "$owned" "$pkg/test/aot_core.xl" "$pkg/examples/money.c" "
+-        */money.c|release/examples/extlibs/money.xl) diff -u "$work/legacy.expected" "$work/aot.txt" ;;
++        */money.c|"$sample") diff -u "$work/legacy.expected" "$work/aot.txt" ;;
+@@ -103,2 +105,2 @@ done
+-run 120 ./release/xl run "$pkg/test/allocations.xl"
+-run 120 ./release/xl build "$pkg/test/allocations.xl" -o "$work/allocations"; run 120 "$work/allocations"
++run 120 "$xl" run "$pkg/test/allocations.xl"
++run 120 "$xl" build "$pkg/test/allocations.xl" -o "$work/allocations"; run 120 "$work/allocations"

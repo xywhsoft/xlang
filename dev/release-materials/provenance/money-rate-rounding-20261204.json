@@ -1,0 +1,104 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "package": "money",
+  "date": "2026-12-04",
+  "status": "M",
+  "blocker": "M6",
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxIsolated": true,
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "changedPackageFiles": [
+    "docs/site.html",
+    "examples/settlement_c.c",
+    "examples/settlement.expected.txt",
+    "examples/settlement.xl",
+    "money_native.c",
+    "README.md",
+    "test/boxed_records_c.c",
+    "test/check_boxed_records.py",
+    "test/check.ps1",
+    "test/check.sh"
+  ],
+  "oracle": {
+    "recordsPerMode": 801,
+    "oldWindowsGccMismatches": 4,
+    "candidateMismatches": 0,
+    "before": {
+      "path": "F:/xlang-validation/money-rate-20261204/red.json",
+      "bytes": 1102,
+      "sha256": "ccc0bf704ba9a9bfed01630791e6e8adfb5b5ae741fd97546fa4f45216f0f45c"
+    },
+    "after": {
+      "path": "F:/xlang-validation/money-rate-20261204/green.json",
+      "bytes": 142,
+      "sha256": "03a81760b80bbfe54fa9ad1896204b004c7d83f563d050fd2bd749ea74fbc6c5"
+    }
+  },
+  "windowsObjectText": {
+    "gccOptimization": "-O2",
+    "oldBytes": 4844,
+    "newBytes": 5352
+  },
+  "windows": {
+    "checks": 52,
+    "passed": 51,
+    "aot": 10,
+    "report": {
+      "path": "F:\\xlang-validation\\money-rate-20261204\\gate\\build\\test\\money_guard\\run_6a1adab1e9a24cb78d67832208f7d7cd.json",
+      "bytes": 497148,
+      "sha256": "63f47be9e3b4e51069ab75fc806ce45bcf09c62d86d4680887312f642456e3e4"
+    }
+  },
+  "linux": {
+    "checks": 52,
+    "passed": 51,
+    "aot": 10,
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ],
+    "report": {
+      "path": "F:\\xlang-validation\\money-rate-20261204\\linux-Ei3Lim\\xlang-money-Gw1M32.report.txt",
+      "bytes": 59021,
+      "sha256": "efd28ca4806d64ed0819d18e7365bfaa31b2494220e20aab3f2f37dba95bf53d"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\money-rate-20261204\\linux-Ei3Lim\\xlang-money-Gw1M32.inputs.sha256",
+      "bytes": 274266,
+      "sha256": "e28a5d818208c9bdd6c3c813b6a37a84326348f87dbb9879a651b337ffe9b598"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\money\\rate-rounding-20261204\\package.patch",
+    "bytes": 18038,
+    "sha256": "613e085e310745c373c3b2189acf4a73d584e6f7a8ad4e25e49f25726c94b873"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/money-rate-20261204/money-rate-rounding-source-94acd09d.zip",
+    "bytes": 33949,
+    "sha256": "8738178001411be269eb0eef3ac4a8ab733e080881081f030af4aaf24fa7e0f8"
+  },
+  "site": {
+    "path": "F:/xlang-validation/money-rate-20261204/site-94acd09d/extlibs/money.html",
+    "bytes": 3595,
+    "sha256": "5381c37d3aaa576a5654c8c5f33c5e222788cabbd4a2c6200c73046d2da5a32a"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/money-rate-20261204/settlement_c.c.installed.json",
+      "bytes": 247,
+      "sha256": "9e759cfc822ba719a10c62a5b0d86dd984b9bd95d8288f4dc99a57fdc6bd9d7b"
+    },
+    {
+      "path": "F:/xlang-validation/money-rate-20261204/settlement.xl.installed.json",
+      "bytes": 232,
+      "sha256": "9349fcea3e8cb1e9a870cccf56800a41e2b0f0e478cdd31b7656d9de92eae30b"
+    }
+  ]
+}
