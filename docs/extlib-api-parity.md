@@ -139,6 +139,24 @@ HTML 保留字节长度和可空的基准 URL，媒体变量要求归属于同�
 2.11.0 原生桥上通过。
 [2.11.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-sciter-dom-tree-20261205.json)
 
+### Sciter DOM 状态、布局与滚动
+
+| SDK 入口 | xlang 调用 |
+| --- | --- |
+| 元素状态位、深层可见性和启用状态 | `Element.state()`、`setState()`、`visible()`、`enabled()` |
+| 元素位置、固有尺寸、更新和重绘 | `location()`、`intrinsicWidths()`、`intrinsicHeight()`、`update()`、`refresh()` |
+| 滚动几何、位置设置、滚动到视口 | `scrollInfo()`、`setScrollPosition()`、`scrollToView()` |
+| 捕获、原生窗口句柄和高亮 | `setCapture()`、`releaseCapture()`、`nativeWindow()`、`Window.highlightedElement()`、`setHighlightedElement()` |
+
+矩形和滚动记录保留有符号坐标。标准引擎接受 `AS_PPX` 以返回物理像素，经典引擎
+对此标志返回 `UNSUPPORTED`。两代引擎公开的 30 个状态位和两个滚动标志均已对照
+SDK 头文件核验。
+
+2.12.0 候选包在 Windows x64 和 Linux x64 各通过 30 个静态检查、JIT 和独立 AOT
+用例。两平台均保留原有 125 个导出，并新增 17 个。2.11.0 的 DOM 树独立 AOT
+测试也在 2.12.0 原生桥上通过。
+[2.12.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-sciter-dom-layout-20261205.json)
+
 ## YAML 文档树与事件流
 
 | libfyaml 0.9.6 入口 | xlang 调用 |
