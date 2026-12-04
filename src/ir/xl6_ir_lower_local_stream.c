@@ -46,21 +46,21 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
         const bool textView = (op == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN && call->binaryOutput &&
             (call->binaryOutput->bit & (XL6_IR_LOCAL_TEXT_OUTPUT_MASK | XL6_IR_LOCAL_COMPRESS_OUTPUT_MASK)) &&
             call->binaryOutput->inputAbi == XL6_IR_C_ABI_MANAGED_STRING) ||
-            (call->netAddress && call->netAddress->result == XL6_IR_LOCAL_NET_ADDRESS_CREATE);
+            (call->netAddress && call->netAddress->result == XL6_IR_LOCAL_NET_ADDRESS_CREATE) || call->hash.symbol;
         if (!parameter && textView && expression && expression->sourceKind == XL6_AST_STRING &&
             expression->literalDecoded && expression->storageType == type) {
             operands[parameter] = xl6IrLowerTextViewArgument(ctx, origin, binding, type);
             if (!operands[parameter]) return 0;
             continue;
         }
-        if (call->spanArgument && parameter == call->spanOperand) {
+        if ((call->spanArgument && parameter == call->spanOperand) || xl6IrLocalHashSpan(call, parameter)) {
             XL6_IrValueId owned = XL6_IR_VALUE_INVALID;
             if (xl6IrLowerLocalStreamReadSpan(ctx, binding->expression, &owned)) {
                 operands[parameter] = xl6IrLowerProtectOwnedBorrow(ctx, binding->expression, owned);
                 if (!operands[parameter]) return 0;
                 continue;
             }
-            if (!call->alternateSpan && !xl6IrLocalReaderBytesFactory(call)) return 0;
+            if (!call->hash.symbol && !call->alternateSpan && !xl6IrLocalReaderBytesFactory(call)) return 0;
         }
         const XL6_IrLocalOwnerArgument* owner = &call->ownerArguments[parameter];
         if (owner->origin) {
@@ -112,7 +112,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
         }
         arguments = forwarded;
     }
-    const size_t argumentCount = xl6IrLocalRandomText(call) ? call->target->parameterCount :
+    const size_t argumentCount = xl6IrLocalRandomText(call) || call->hash.symbol ? call->target->parameterCount :
         call->native->parameterCount - omitPattern;
     XL6_IrValueId result = xl6IrLowerEmitRuntimeCall(ctx, origin, resultType, op, arguments, argumentCount);
     if (!result) return 0;
@@ -287,6 +287,21 @@ static int xl6IrLowerLocalScalarCall(XL6_IrLowerContext* ctx, XL6_IrNodeId id, c
     const XL6_IrStorage* storage;
     if (!site || site->receiver || !xl6IrLocalStreamCallGet(ctx->module, id, &call) || call.ownerKind)
         return 0;
+    if (call.hash.symbol) {
+        if (!xl6IrLocalOwnerArgumentAvailable(ctx->module, &call)) return 0;
+        bool nativeInput = call.ownerArguments[0].origin != 0;
+        for (size_t p = 0; !nativeInput && p < 2; ++p) {
+            XL6_IrNodeId span = xl6IrLocalHashSpan(&call, p);
+            nativeInput = span && (xl6IrLocalReadSpanStorage(ctx->module, span) ||
+                xl6IrLocalStaticBytesData(ctx->module, span, NULL, NULL) || xl6IrLocalBytesConcat(ctx->module, span) ||
+                xl6IrLowerLocalReadSpanProducer(ctx->module, span, &producer, &storage, &factory));
+        }
+        if (!nativeInput) return 0;
+        *result = xl6IrLowerLocalStreamCall(ctx, id, node, &call, NULL,
+            site->resultType, XL6_IR_RUNTIME_LOCAL_HASH, NULL);
+        if (!*result) xl6IrLowerDiag(ctx, id, "XLIR cannot lower verified hash input spans");
+        return 1;
+    }
     if (xl6IrLocalRandomText(&call)) {
         *result = xl6IrLowerLocalStreamCall(ctx, id, node, &call, NULL,
             site->resultType, XL6_IR_RUNTIME_LOCAL_LEAF_READ, NULL);

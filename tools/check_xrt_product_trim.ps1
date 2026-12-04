@@ -882,6 +882,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "hash_span_private"
+        Source = "test\cases\stdlib_hash_span_trim.xl"
+        Required = @("XRT_MODULE_HASH32", "XRT_MODULE_HASH64", "XRT_MODULE_HASH_KEYED")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xrtSipHash(data.Data", "xl6SipHashKey16(key.Data)", "xrtHash64(data.Data", "xrtHash32Seed(data.Data")
+        ForbiddenGeneratedC = @("xrtValue", "xl6_xrt_siphash64_bytes(", "xl6_xrt_hash32_bytes(", "xl6BufferHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "net_address_private"
         Source = "test\cases\stdlib_net_address_private_trim.xl"
         Required = @("XRT_MODULE_NET")

@@ -2399,6 +2399,7 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_LOCAL_PATH_ITER_ADVANCE,
     XL6_IR_RUNTIME_LOCAL_PATH_ITER_TEXT,
     XL6_IR_RUNTIME_LOCAL_PATH_ITER_KIND,
+    XL6_IR_RUNTIME_LOCAL_HASH,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8502,6 +8503,20 @@ typedef struct XL6_IrLocalNetAddress {
     size_t parameterCount;
 } XL6_IrLocalNetAddress;
 
+enum {
+    XL6_IR_LOCAL_HASH32 = 1u << 0,
+    XL6_IR_LOCAL_HASH64 = 1u << 1,
+    XL6_IR_LOCAL_SIPHASH = 1u << 2
+};
+
+typedef struct XL6_IrLocalHash {
+    const char* symbol;
+    unsigned module;
+    XL6_IrNodeId spans[2];
+    const XL6_IrNode* keyFailure;
+    const XL6_IrNode* keyMessage;
+} XL6_IrLocalHash;
+
 typedef struct XL6_IrLocalStreamCall {
     const XL6_IrCallSite* site;
     const XL6_IrCallTarget* target;
@@ -8523,7 +8538,13 @@ typedef struct XL6_IrLocalStreamCall {
     const XL6_IrLocalDigest* digest;
     const XL6_IrLocalBinaryOutput* binaryOutput;
     const XL6_IrLocalNetAddress* netAddress;
+    XL6_IrLocalHash hash;
 } XL6_IrLocalStreamCall;
+
+static inline XL6_IrNodeId xl6IrLocalHashSpan(const XL6_IrLocalStreamCall* call, size_t operand)
+{
+    return operand < sizeof(call->hash.spans) / sizeof(call->hash.spans[0]) ? call->hash.spans[operand] : 0;
+}
 
 static inline bool xl6IrLocalNetAddressTransform(const XL6_IrLocalStreamCall* call)
 {
@@ -8624,7 +8645,7 @@ static inline bool xl6IrRuntimeOpIsLocalPathIteration(XL6_IrRuntimeOp op)
 static inline int xl6IrRuntimeOpIsLocalOwner(XL6_IrRuntimeOp op)
 {
     return xl6IrRuntimeOpIsLocalStream(op) || xl6IrRuntimeOpIsLocalLinesIteration(op) ||
-        xl6IrRuntimeOpIsLocalPathIteration(op) ||
+        xl6IrRuntimeOpIsLocalPathIteration(op) || op == XL6_IR_RUNTIME_LOCAL_HASH ||
         op == XL6_IR_RUNTIME_LOCAL_LINES_NEXT ||
         op == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE ||
         op == XL6_IR_RUNTIME_LOCAL_LEAF_READ || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||

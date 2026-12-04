@@ -28,6 +28,15 @@ static void xl6IrCgenEmitLocalDigestRuntime(XL6_Output* out, uint32_t operations
 /* Small public-XRT-backed standard-library adapters.  Every family is enabled
  * only by an explicit, verified XLIR runtime bridge; this file never scans C
  * names or source declarations. */
+static void xl6IrCgenEmitSipHashKeyDecode(XL6_Output* out, const char* bytes)
+{
+    /* Keep the decode in both callers' bodies so TinyCC does not add a call
+     * on the existing boxed path. Neither input requires aligned storage. */
+    xl6OutputPrintf(out,
+        "  for (i = 0u; i < 8u; ++i) { low |= (uint64_t)%s[i] << (i * 8u); high |= (uint64_t)%s[i + 8u] << (i * 8u); }\n",
+        bytes, bytes);
+}
+
 static int xl6IrCgenEmitStdlibBridgeRuntime(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrCgenNeeds* needs, XL6_DiagList* diags)
@@ -222,7 +231,7 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
             "size_t xl6_xrt_string_char_len(xlir_string text)\n"
             "{ return xrtUtf8Count(text); }\n\n",
             out);
-    if ( needs->needsHashStringBridgeRuntime ||
+    if ( needs->localHashModules || needs->needsHashStringBridgeRuntime ||
          needs->needsHashBytesBridgeRuntime ||
          needs->needsHashRawBridgeRuntime ||
          needs->needsSipHashStringBridgeRuntime ||
@@ -255,7 +264,7 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
             "unsigned long long xl6_xrt_hash64_string_seed(xlir_string data, unsigned long long seed, int64_t limit)\n"
             "{ return (unsigned long long)xrtHash64Seed(data.Data, xlir_hash_limit(data.Size, limit), (uint64_t)seed); }\n\n",
             out);
-    if ( needs->needsHashBytesBridgeRuntime ||
+    if ( needs->needsLocalHashBoxedInput || needs->needsHashBytesBridgeRuntime ||
          needs->needsSipHashStringBridgeRuntime ||
          needs->needsSipHashBytesBridgeRuntime ||
          needs->needsSipHashRawBridgeRuntime ||
@@ -295,18 +304,25 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
             "unsigned long long xl6_xrt_hash64_raw_seed(void* data, size_t actual, unsigned long long seed, int64_t limit)\n"
             "{ return (unsigned long long)xrtHash64Seed(xlir_hash_raw_data(data, actual), xlir_hash_limit(actual, limit), (uint64_t)seed); }\n\n",
             out);
+    if ( needs->localHashModules & XL6_IR_LOCAL_SIPHASH ) {
+        xl6OutputPuts(
+            "static xsipkey xl6SipHashKey16(const uint8_t* key)\n"
+            "{ uint64_t low = 0u, high = 0u; size_t i;\n", out);
+        xl6IrCgenEmitSipHashKeyDecode(out, "key");
+        xl6OutputPuts("  return xrtSipKey(low, high); }\n\n", out);
+    }
     if ( needs->needsSipHashStringBridgeRuntime ||
          needs->needsSipHashBytesBridgeRuntime ||
          needs->needsSipHashRawBridgeRuntime ||
-         needs->needsSipHasher64BridgeRuntime )
+         needs->needsSipHasher64BridgeRuntime ) {
         xl6OutputPuts(
             "/* Decode the canonical 16-byte SipHash key without alignment or host-endian assumptions. */\n"
             "static int xlir_sip_key_read(const xvalue* value, xsipkey* out)\n"
             "{ xbytesview view = xlir_hash_bytes_view(value); uint64_t low = 0u, high = 0u; size_t i;\n"
-            "  if (view.Size != 16u) { xrtSetErrorKind(XERR_VALUE); return 0; }\n"
-            "  for (i = 0u; i < 8u; ++i) { low |= (uint64_t)view.Data[i] << (i * 8u); high |= (uint64_t)view.Data[i + 8u] << (i * 8u); }\n"
-            "  *out = xrtSipKey(low, high); return 1; }\n\n",
-            out);
+            "  if (view.Size != 16u) { xrtSetErrorKind(XERR_VALUE); return 0; }\n", out);
+        xl6IrCgenEmitSipHashKeyDecode(out, "view.Data");
+        xl6OutputPuts("  *out = xrtSipKey(low, high); return 1; }\n\n", out);
+    }
     if ( needs->needsSipHashStringBridgeRuntime )
         xl6OutputPuts(
             "unsigned long long xl6_xrt_siphash64_string(xlir_string data, xvalue* keyValue, int64_t limit)\n"

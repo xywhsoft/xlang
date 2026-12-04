@@ -880,14 +880,9 @@ static bool xl6IrLocalRangeBelow(const XL6_IrModule* module, const XL6_IrNode* c
         magnitude == bound && negative == isNegative;
 }
 
-static XL6_IrNodeId xl6IrLocalRangeGuardedReturn(const XL6_IrModule* module, const XL6_IrCallTarget* target,
+static bool xl6IrLocalThrowGuard(const XL6_IrModule* module, const XL6_IrNode* guard, const char* errorType,
     const XL6_IrNode** condition, const XL6_IrNode** error, const XL6_IrNode** diagnostic)
 {
-    if (target->kind != XL6_IR_CALL_TARGET_INTERNAL || !target->parameterTypes) return 0;
-    const XL6_IrNode* declaration = xl6IrNodeGet(module, target->declaration);
-    const XL6_IrNode* body = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, declaration, 3));
-    if (!body || body->kind != XL6_IR_NODE_BLOCK || body->childCount != 2) return 0;
-    const XL6_IrNode* guard = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, body, 0));
     if (!guard || guard->sourceKind != XL6_AST_IF || guard->childCount != 4) return 0;
     const XL6_IrNode* rejected = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, guard, 1));
     const XL6_IrNode* elseIfs = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, guard, 2));
@@ -898,15 +893,26 @@ static XL6_IrNodeId xl6IrLocalRangeGuardedReturn(const XL6_IrModule* module, con
     if (!failure || failure->sourceKind != XL6_AST_THROW || failure->childCount != 2) return 0;
     const XL6_IrNode* kind = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, failure, 0));
     const XL6_IrNode* message = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, failure, 1));
-    const XL6_IrNode* returned = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, body, 1));
-    if (!kind || !kind->text || strcmp(kind->text, "RangeError") ||
-        !message || message->sourceKind != XL6_AST_STRING || !message->literalDecoded ||
-        !message->literalSize || !returned || returned->sourceKind != XL6_AST_RETURN ||
-        returned->childCount != 1) return 0;
+    if (!kind || !kind->text || strcmp(kind->text, errorType) || !message ||
+        message->sourceKind != XL6_AST_STRING || !message->literalDecoded || !message->literalSize) return false;
     *condition = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, guard, 0));
     *error = failure;
     *diagnostic = message;
-    return xl6IrLocalStreamChild(module, returned, 0);
+    return true;
+}
+
+static XL6_IrNodeId xl6IrLocalRangeGuardedReturn(const XL6_IrModule* module, const XL6_IrCallTarget* target,
+    const XL6_IrNode** condition, const XL6_IrNode** error, const XL6_IrNode** diagnostic)
+{
+    if (target->kind != XL6_IR_CALL_TARGET_INTERNAL || !target->parameterTypes) return 0;
+    const XL6_IrNode* declaration = xl6IrNodeGet(module, target->declaration);
+    const XL6_IrNode* body = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, declaration, 3));
+    if (!body || body->kind != XL6_IR_NODE_BLOCK || body->childCount != 2 ||
+        !xl6IrLocalThrowGuard(module, xl6IrNodeGet(module, xl6IrLocalStreamChild(module, body, 0)),
+            "RangeError", condition, error, diagnostic)) return 0;
+    const XL6_IrNode* returned = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, body, 1));
+    return returned && returned->sourceKind == XL6_AST_RETURN && returned->childCount == 1 ?
+        xl6IrLocalStreamChild(module, returned, 0) : 0;
 }
 
 static XL6_IrNodeId xl6IrLocalNegativeRangeGuard(const XL6_IrModule* module,
@@ -1902,12 +1908,14 @@ static bool xl6IrLocalIoCopyCall(const XL6_IrModule* module, XL6_IrLocalStreamCa
 }
 
 #include "src/ir/xl6_ir_local_net_address.c"
+#include "src/ir/xl6_ir_local_hash.c"
 
 int xl6IrLocalStreamCallGet(
     const XL6_IrModule* module, XL6_IrNodeId origin, XL6_IrLocalStreamCall* call)
 {
     if (!xl6IrLocalDirectCall(module, origin, call)) return 0;
-    if (xl6IrLocalIoWriteFileCall(module, call) || xl6IrLocalIoCopyCall(module, call)) return 1;
+    if (xl6IrLocalIoWriteFileCall(module, call) || xl6IrLocalIoCopyCall(module, call) ||
+        xl6IrLocalHashCall(module, call)) return 1;
     size_t offset = call->site->receiver ? 1 : 0;
     if (offset && (!call->target->parameterCount || !call->target->parameterTypes)) return 0;
     XL6_IrTypeId ownerType = offset ? call->target->parameterTypes[0] : call->site->resultType;
@@ -2210,7 +2218,11 @@ static int xl6IrLocalReadSpanArgumentUse(
     if (!arg || (arg->sourceKind != XL6_AST_ARG && arg->sourceKind != XL6_AST_NAMED_ARG) || !args) return 0;
     if (callee && callee->callKind == XL6_SEM_CALL_C_OWNED_PRINT &&
         xl6IrLocalStreamChild(module, callee, 1) == arg->parent) return 1;
-    if (!xl6IrLocalStreamCallGet(module, args->parent, &call) || call.spanArgument != id) return 0;
+    if (!xl6IrLocalStreamCallGet(module, args->parent, &call)) return 0;
+    if (call.hash.symbol)
+        return (xl6IrLocalHashSpan(&call, 0) == id || xl6IrLocalHashSpan(&call, 1) == id) &&
+            xl6IrLocalCallArgumentsAvailable(module, &call, proof);
+    if (call.spanArgument != id) return 0;
     if (!call.alternateSpan && !xl6IrLocalReaderBytesFactory(&call)) return 1;
     /* A boxed or escaping owner can still need the language bytes ABI. */
     if (!xl6IrLocalReadSpanSyncContext(module, call.site->origin)) return 0;
@@ -2547,6 +2559,7 @@ static bool xl6IrLocalOwnerArgumentUse(const XL6_IrModule* module, XL6_IrNodeId 
     for (size_t p = 0; p < call.native->parameterCount && p < XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT; ++p)
         if (call.ownerArguments[p].origin == argument && call.ownerArguments[p].kind == kind) found = true;
     if (!found) return false;
+    if (call.hash.symbol) return xl6IrLocalCallArgumentsAvailable(module, &call, proof);
     if (call.binaryOutput) {
         const XL6_IrNode* producer = xl6IrNodeGet(module, origin);
         const XL6_IrNode* consumer = producer ? xl6IrNodeGet(module, producer->parent) : NULL;
@@ -3039,6 +3052,8 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
         return snapshot ? xl6IrTypeIsCOwned(output) && output->cAbi == XL6_IR_C_ABI_C_BYTES :
             i->type == call->native->returnType;
     }
+    if (i->runtimeOp == XL6_IR_RUNTIME_LOCAL_HASH)
+        return xl6IrLocalHashInstructionCompatible(module, i, call);
     if (i->runtimeOp == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT) {
         if (!xl6IrTextLengthTypeIs(module, i->type) ||
             !xl6IrLocalDirListCountCall(module, i->origin, call)) return 0;
@@ -3347,6 +3362,8 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
                 if (i->kind != XL6_IR_INSTR_RUNTIME_CALL) goto invalid;
                 if (!p && (i->runtimeOp == XL6_IR_RUNTIME_CBYTES_AT || i->runtimeOp == XL6_IR_RUNTIME_CBYTES_LENGTH))
                     continue;
+                if (i->runtimeOp == XL6_IR_RUNTIME_LOCAL_HASH &&
+                    xl6IrLocalStreamInstructionCompatible(module, i, &call) && xl6IrLocalHashSpan(&call, p)) continue;
                 if ((i->runtimeOp != XL6_IR_RUNTIME_LOCAL_LEAF_READ &&
                      i->runtimeOp != XL6_IR_RUNTIME_LOCAL_LEAF_CREATE &&
                      i->runtimeOp != XL6_IR_RUNTIME_LOCAL_STREAM_OPEN &&

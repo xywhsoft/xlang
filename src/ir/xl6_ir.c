@@ -25348,7 +25348,8 @@ static XL6_IrCallErrorPhysicalAbi xl6IrRuntimeInstructionErrorPhysicalAbi(
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_ADVANCE ||
         xl6IrRuntimeOpIsLocalPathIteration(instruction->runtimeOp))
         return XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR;
-    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_NEXT ||
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_HASH ||
+        instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_NEXT ||
         instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT ||
         instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
         instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE ||
@@ -53934,6 +53935,7 @@ case XL6_IR_RUNTIME_XVALUE_INT_MAP_AT_I64_OR_NULL: return "xvalue-int-map-at-i64
     case XL6_IR_RUNTIME_LOCAL_PATH_ITER_ADVANCE: return "local-path-iter-advance";
     case XL6_IR_RUNTIME_LOCAL_PATH_ITER_TEXT: return "local-path-iter-text";
     case XL6_IR_RUNTIME_LOCAL_PATH_ITER_KIND: return "local-path-iter-kind";
+    case XL6_IR_RUNTIME_LOCAL_HASH: return "local-hash";
     case XL6_IR_RUNTIME_TEXT_JOIN_VIEWS: return "text-join-views";
     case XL6_IR_RUNTIME_TEXT_PIECES_CHECK: return "text-pieces-check";
     case XL6_IR_RUNTIME_TEXT_JOIN_PIECES: return "text-join-pieces";
