@@ -111,6 +111,9 @@ def main():
         if 'test/bitmap.xl' in metadata['coverage']['tests']:
             cases.update({'examples/bitmap.xl': 'FreeType bitmap example ok',
                           'test/bitmap.xl': 'FreeType bitmap API ok'})
+        if 'test/color.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/color.xl': 'FreeType color example ok',
+                          'test/color.xl': 'FreeType color API ok'})
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
@@ -174,6 +177,9 @@ def main():
             test_fixtures.append(package / 'test/stroker_native.c')
         if 'test/bitmap.xl' in cases:
             test_fixtures.append(package / 'test/bitmap_native.c')
+        if 'test/color.xl' in cases:
+            test_fixtures.extend(package / 'test' / name for name in
+                                 ('color_native.c', 'build_color_fixture.py', 'fixtures/color_fixture.ttf'))
     if args.name == 'webview' and 'test/status.xl' in cases:
         test_fixtures.extend(package / 'test' / name for name in ('embedding.c', 'unavailable.xl'))
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
@@ -191,6 +197,8 @@ def main():
         environ['XLANG_RABBIT_QUEUE'] = 'xlang_' + uuid.uuid4().hex
     if args.name == 'freetype':
         environ['XLANG_FONT_FIXTURE'] = str(package / 'resources' / 'font_fixture.ttf')
+        if 'test/color.xl' in cases:
+            environ['XLANG_COLOR_FONT_FIXTURE'] = str(package / 'test' / 'fixtures' / 'color_fixture.ttf')
     if args.name == 'jieba':
         environ['XLANG_JIEBA_DICT'] = str(package / 'resources')
         if test_fixtures:

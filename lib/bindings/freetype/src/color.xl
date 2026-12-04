@@ -1,0 +1,555 @@
+export extern "FT_ColorIndex" struct ColorIndex @header("freetype_color_abi.h")
+    c_ushort palette_index
+    c_short alpha
+end
+
+export extern "FT_ColorStop" struct ColorStop @header("freetype_color_abi.h")
+    c_long stop_offset
+    ColorIndex color
+end
+
+export extern "FT_Affine23" struct ColorAffine @header("freetype_color_abi.h")
+    c_long xx
+    c_long xy
+    c_long dx
+    c_long yx
+    c_long yy
+    c_long dy
+end
+
+export extern "FT_ClipBox" struct ColorClipBox @header("freetype_color_abi.h")
+    GlyphVector bottom_left
+    GlyphVector top_left
+    GlyphVector top_right
+    GlyphVector bottom_right
+end
+
+extern "xl_ft_palette_data" struct _PaletteData @header("freetype_color_abi.h")
+    c_ushort num_palettes
+    c_ushort num_palette_entries
+    point palette_name_ids
+    point palette_flags
+    point palette_entry_name_ids
+end
+
+extern "xl_ft_paint_ref" struct _PaintRef @header("freetype_color_abi.h")
+    point p
+    c_uchar insert_root_transform
+end
+
+extern "xl_ft_color_layers" struct _ColorLayers @header("freetype_color_abi.h")
+    c_uint num_layers
+    c_uint layer
+    point p
+end
+
+extern "xl_ft_color_stops" struct _ColorStops @header("freetype_color_abi.h")
+    c_uint num_color_stops
+    c_uint current_color_stop
+    point p
+    c_uchar read_variable
+end
+
+extern "xl_ft_color_line" struct _ColorLine @header("freetype_color_abi.h")
+    c_uint extend
+    _ColorStops stops
+end
+
+extern "xl_ft_color_paint" struct _PaintData @header("freetype_color_abi.h")
+    c_ulonglong[12] words
+end
+
+extern "xl_ft_linear_paint" struct _LinearPaint @header("freetype_color_abi.h")
+    _ColorLine colorline
+    GlyphVector p0
+    GlyphVector p1
+    GlyphVector p2
+end
+
+extern "xl_ft_radial_paint" struct _RadialPaint @header("freetype_color_abi.h")
+    _ColorLine colorline
+    GlyphVector c0
+    c_long r0
+    GlyphVector c1
+    c_long r1
+end
+
+extern "xl_ft_sweep_paint" struct _SweepPaint @header("freetype_color_abi.h")
+    _ColorLine colorline
+    GlyphVector center
+    c_long start_angle
+    c_long end_angle
+end
+
+extern "xl_ft_glyph_paint" struct _GlyphPaint @header("freetype_color_abi.h")
+    _PaintRef paint
+    c_uint glyphID
+end
+
+extern "xl_ft_transform_paint" struct _TransformPaint @header("freetype_color_abi.h")
+    _PaintRef paint
+    ColorAffine affine
+end
+
+extern "xl_ft_translate_paint" struct _TranslatePaint @header("freetype_color_abi.h")
+    _PaintRef paint
+    c_long dx
+    c_long dy
+end
+
+extern "xl_ft_scale_paint" struct _ScalePaint @header("freetype_color_abi.h")
+    _PaintRef paint
+    c_long scale_x
+    c_long scale_y
+    c_long center_x
+    c_long center_y
+end
+
+extern "xl_ft_rotate_paint" struct _RotatePaint @header("freetype_color_abi.h")
+    _PaintRef paint
+    c_long angle
+    c_long center_x
+    c_long center_y
+end
+
+extern "xl_ft_skew_paint" struct _SkewPaint @header("freetype_color_abi.h")
+    _PaintRef paint
+    c_long x_skew_angle
+    c_long y_skew_angle
+    c_long center_x
+    c_long center_y
+end
+
+extern "xl_ft_composite_paint" struct _CompositePaint @header("freetype_color_abi.h")
+    _PaintRef source
+    c_uint mode
+    _PaintRef backdrop
+end
+
+extern "xl_ft_palette_info" @header("freetype_color_abi.h") @no_raise @c_outputs(-1,1) func _paletteInfo(_NativeFace face) as (c_int,_PaletteData)
+extern "xl_ft_palette_value" @header("freetype_color_abi.h") @no_raise func _paletteValue(point table, c_uint index) as c_ushort
+extern "xl_ft_palette_select" @header("freetype_color_abi.h") @no_raise @c_outputs(-1,2,3) func _selectColorPalette(_NativeFace face, c_ushort index) as (c_int,point,c_ushort)
+extern "FT_Palette_Set_Foreground_Color" @header("freetype_color_abi.h") @no_raise func _setPaletteForeground(_NativeFace face, BitmapColor color) as c_int
+extern "xl_ft_palette_color" @header("freetype_color_abi.h") @no_raise func _paletteColorAt(point colors, c_uint index) as BitmapColor
+extern "xl_ft_set_palette_color" @header("freetype_color_abi.h") @no_raise func _setPaletteColorAt(point colors, c_uint index, BitmapColor color)
+extern "xl_ft_color_glyph_paint" @header("freetype_color_abi.h") @no_raise @c_outputs(-1,3) func _colorGlyphPaint(_NativeFace face, c_uint glyph, c_uint mode) as (c_int,_PaintRef)
+extern "xl_ft_get_color_paint" @header("freetype_color_abi.h") @no_raise @c_ref(1) @c_outputs(-1,2) func _getColorPaint(_NativeFace face, _PaintRef ref) as (c_int,_PaintData)
+extern "xl_ft_color_clip_box" @header("freetype_color_abi.h") @no_raise @c_outputs(-1,2) func _clipColorGlyph(_NativeFace face, c_uint glyph) as (c_int,ColorClipBox)
+extern "xl_ft_color_glyph_layer" @header("freetype_color_abi.h") @no_raise @c_ref(2) @c_outputs(-1,3,4,5) func _colorGlyphLayer(_NativeFace face, c_uint glyph, _ColorLayers before) as (c_int,c_uint,c_uint,_ColorLayers)
+extern "xl_ft_color_paint_layer" @header("freetype_color_abi.h") @no_raise @c_ref(1) @c_outputs(-1,2,3) func _colorPaintLayer(_NativeFace face, _ColorLayers before) as (c_int,_PaintRef,_ColorLayers)
+extern "xl_ft_colorline_stop" @header("freetype_color_abi.h") @no_raise @c_ref(1) @c_outputs(-1,2,3) func _colorlineStop(_NativeFace face, _ColorStops before) as (c_int,ColorStop,_ColorStops)
+extern "xl_ft_paint_format" @header("freetype_color_abi.h") @no_raise @c_ref(0) func _colorPaintFormat(_PaintData data) as c_uint
+extern "xl_ft_paint_solid" @header("freetype_color_abi.h") @no_raise @c_ref(0) func _solidPaint(_PaintData data) as ColorIndex
+extern "xl_ft_paint_colr_glyph" @header("freetype_color_abi.h") @no_raise @c_ref(0) func _colrGlyphPaint(_PaintData data) as c_uint
+extern "xl_ft_paint_layer_state" @header("freetype_color_abi.h") @no_raise @c_ref(0) func _paintLayerState(_PaintData data) as _ColorLayers
+extern "xl_ft_paint_linear" @header("freetype_color_abi.h") @no_raise @c_ref(0) func _linearPaint(_PaintData data) as _LinearPaint
+extern "xl_ft_paint_radial" @header("freetype_color_abi.h") @no_raise @c_ref(0) func _radialPaint(_PaintData data) as _RadialPaint
+extern "xl_ft_paint_sweep" @header("freetype_color_abi.h") @no_raise @c_ref(0) func _sweepPaint(_PaintData data) as _SweepPaint
+extern "xl_ft_paint_glyph" @header("freetype_color_abi.h") @no_raise @c_ref(0) func _glyphPaint(_PaintData data) as _GlyphPaint
+extern "xl_ft_paint_transform" @header("freetype_color_abi.h") @no_raise @c_ref(0) func _transformPaint(_PaintData data) as _TransformPaint
+extern "xl_ft_paint_translate" @header("freetype_color_abi.h") @no_raise @c_ref(0) func _translatePaint(_PaintData data) as _TranslatePaint
+extern "xl_ft_paint_scale" @header("freetype_color_abi.h") @no_raise @c_ref(0) func _scalePaint(_PaintData data) as _ScalePaint
+extern "xl_ft_paint_rotate" @header("freetype_color_abi.h") @no_raise @c_ref(0) func _rotatePaint(_PaintData data) as _RotatePaint
+extern "xl_ft_paint_skew" @header("freetype_color_abi.h") @no_raise @c_ref(0) func _skewPaint(_PaintData data) as _SkewPaint
+extern "xl_ft_paint_composite" @header("freetype_color_abi.h") @no_raise @c_ref(0) func _compositePaint(_PaintData data) as _CompositePaint
+
+export class PaletteData
+    private Face owner
+    private _PaletteData data
+
+    create(Face owner, _PaletteData data)
+        self.owner = owner
+        self.data = data
+    end
+
+    func paletteCount() as c_ushort
+        return self.data.num_palettes
+    end
+
+    func entryCount() as c_ushort
+        return self.data.num_palette_entries
+    end
+
+    private func valueAt(point table, c_uint index, c_ushort count) as c_ushort?
+        if not self.owner.isOpen() then throw RuntimeError "FreeType face is closed" end
+        if index >= c_uint(count) then throw ValueError "FreeType palette index is out of range" end
+        if table == null then return null end
+        return _paletteValue(table, index)
+    end
+
+    func paletteNameId(c_uint index) as c_ushort?
+        return self.valueAt(self.data.palette_name_ids, index, self.data.num_palettes)
+    end
+
+    func paletteFlags(c_uint index) as c_ushort?
+        return self.valueAt(self.data.palette_flags, index, self.data.num_palettes)
+    end
+
+    func entryNameId(c_uint index) as c_ushort?
+        return self.valueAt(self.data.palette_entry_name_ids, index, self.data.num_palette_entries)
+    end
+end
+
+class _ColorOwner
+    private Face face
+    private _NativeFace nativeFace
+
+    create(Face face, _NativeFace nativeFace)
+        self.face = face
+        self.nativeFace = nativeFace
+    end
+
+    func checked() as _NativeFace
+        if not self.face.isOpen() then throw RuntimeError "FreeType face is closed" end
+        return self.nativeFace
+    end
+end
+
+export class ColorGlyphLayer
+    c_uint glyphIndex
+    c_uint colorIndex
+
+    create(c_uint glyph, c_uint color)
+        self.glyphIndex = glyph
+        self.colorIndex = color
+    end
+end
+
+export class ColorGlyphLayers
+    private _ColorOwner owner
+    private c_uint base
+    private _ColorLayers state
+
+    create(_ColorOwner owner, c_uint base)
+        self.owner = owner
+        self.base = base
+        self.state = _ColorLayers()
+    end
+
+    func count() as c_uint
+        return self.state.num_layers
+    end
+
+    func position() as c_uint
+        return self.state.layer
+    end
+
+    func next() as ColorGlyphLayer?
+        auto found, glyph, color, after = _colorGlyphLayer(self.owner.checked(), self.base, self.state)
+        ColorGlyphLayer? result = null
+        if found != 0 then result = ColorGlyphLayer(glyph, color) end
+        self.state = after
+        return result
+    end
+end
+
+export class ColorPaintRef
+    private _ColorOwner owner
+    private _PaintRef ref
+
+    create(_ColorOwner owner, _PaintRef ref)
+        self.owner = owner
+        self.ref = ref
+    end
+
+    func insertsRootTransform() as bool
+        return self.ref.insert_root_transform != 0
+    end
+
+    func paint() as ColorPaint?
+        auto found, data = _getColorPaint(self.owner.checked(), self.ref)
+        if found == 0 then return null end
+        return ColorPaint(self.owner, data)
+    end
+end
+
+export class ColorPaintLayers
+    private _ColorOwner owner
+    private _ColorLayers state
+
+    create(_ColorOwner owner, _ColorLayers state)
+        self.owner = owner
+        self.state = state
+    end
+
+    func count() as c_uint
+        return self.state.num_layers
+    end
+
+    func position() as c_uint
+        return self.state.layer
+    end
+
+    func next() as ColorPaintRef?
+        auto found, ref, after = _colorPaintLayer(self.owner.checked(), self.state)
+        ColorPaintRef? result = null
+        if found != 0 then result = ColorPaintRef(self.owner, ref) end
+        self.state = after
+        return result
+    end
+end
+
+export class ColorStops
+    private _ColorOwner owner
+    private _ColorStops state
+
+    create(_ColorOwner owner, _ColorStops state)
+        self.owner = owner
+        self.state = state
+    end
+
+    func count() as c_uint
+        return self.state.num_color_stops
+    end
+
+    func position() as c_uint
+        return self.state.current_color_stop
+    end
+
+    func isVariable() as bool
+        return self.state.read_variable != 0
+    end
+
+    func next() as ColorStop?
+        auto found, stop, after = _colorlineStop(self.owner.checked(), self.state)
+        ColorStop? result = null
+        if found != 0 then result = stop end
+        self.state = after
+        return result
+    end
+end
+
+export class ColorLine
+    private _ColorOwner owner
+    private _ColorLine data
+
+    create(_ColorOwner owner, _ColorLine data)
+        self.owner = owner
+        self.data = data
+    end
+
+    func extend() as c_uint
+        return self.data.extend
+    end
+
+    func stops() as ColorStops
+        return ColorStops(self.owner, self.data.stops)
+    end
+end
+
+export class ColorPaint
+    private _ColorOwner owner
+    private _PaintData data
+
+    create(_ColorOwner owner, _PaintData data)
+        self.owner = owner
+        self.data = data
+    end
+
+    func format() as c_uint
+        return _colorPaintFormat(self.data)
+    end
+
+    private func requireFormat(c_uint expected)
+        if self.format() != expected then throw ValueError "Unexpected FreeType color paint format" end
+    end
+
+    func layers() as ColorPaintLayers
+        self.requireFormat(FT_COLR_PAINTFORMAT_COLR_LAYERS)
+        return ColorPaintLayers(self.owner, _paintLayerState(self.data))
+    end
+
+    func solid() as ColorIndex
+        self.requireFormat(FT_COLR_PAINTFORMAT_SOLID)
+        return _solidPaint(self.data)
+    end
+
+    func colrGlyph() as c_uint
+        self.requireFormat(FT_COLR_PAINTFORMAT_COLR_GLYPH)
+        return _colrGlyphPaint(self.data)
+    end
+
+    func linearGradient() as PaintLinear
+        self.requireFormat(FT_COLR_PAINTFORMAT_LINEAR_GRADIENT)
+        return PaintLinear(self.owner, _linearPaint(self.data))
+    end
+
+    func radialGradient() as PaintRadial
+        self.requireFormat(FT_COLR_PAINTFORMAT_RADIAL_GRADIENT)
+        return PaintRadial(self.owner, _radialPaint(self.data))
+    end
+
+    func sweepGradient() as PaintSweep
+        self.requireFormat(FT_COLR_PAINTFORMAT_SWEEP_GRADIENT)
+        return PaintSweep(self.owner, _sweepPaint(self.data))
+    end
+
+    func glyph() as PaintGlyph
+        self.requireFormat(FT_COLR_PAINTFORMAT_GLYPH)
+        return PaintGlyph(self.owner, _glyphPaint(self.data))
+    end
+
+    func transform() as PaintTransform
+        self.requireFormat(FT_COLR_PAINTFORMAT_TRANSFORM)
+        return PaintTransform(self.owner, _transformPaint(self.data))
+    end
+
+    func translate() as PaintTranslate
+        self.requireFormat(FT_COLR_PAINTFORMAT_TRANSLATE)
+        return PaintTranslate(self.owner, _translatePaint(self.data))
+    end
+
+    func scale() as PaintScale
+        self.requireFormat(FT_COLR_PAINTFORMAT_SCALE)
+        return PaintScale(self.owner, _scalePaint(self.data))
+    end
+
+    func rotate() as PaintRotate
+        self.requireFormat(FT_COLR_PAINTFORMAT_ROTATE)
+        return PaintRotate(self.owner, _rotatePaint(self.data))
+    end
+
+    func skew() as PaintSkew
+        self.requireFormat(FT_COLR_PAINTFORMAT_SKEW)
+        return PaintSkew(self.owner, _skewPaint(self.data))
+    end
+
+    func composite() as PaintComposite
+        self.requireFormat(FT_COLR_PAINTFORMAT_COMPOSITE)
+        return PaintComposite(self.owner, _compositePaint(self.data))
+    end
+end
+
+export class PaintLinear
+    ColorLine colorLine
+    GlyphVector p0
+    GlyphVector p1
+    GlyphVector p2
+
+    create(_ColorOwner owner, _LinearPaint data)
+        self.colorLine = ColorLine(owner, data.colorline)
+        self.p0 = data.p0
+        self.p1 = data.p1
+        self.p2 = data.p2
+    end
+end
+
+export class PaintRadial
+    ColorLine colorLine
+    GlyphVector c0
+    c_long r0
+    GlyphVector c1
+    c_long r1
+
+    create(_ColorOwner owner, _RadialPaint data)
+        self.colorLine = ColorLine(owner, data.colorline)
+        self.c0 = data.c0
+        self.r0 = data.r0
+        self.c1 = data.c1
+        self.r1 = data.r1
+    end
+end
+
+export class PaintSweep
+    ColorLine colorLine
+    GlyphVector center
+    c_long startAngle
+    c_long endAngle
+
+    create(_ColorOwner owner, _SweepPaint data)
+        self.colorLine = ColorLine(owner, data.colorline)
+        self.center = data.center
+        self.startAngle = data.start_angle
+        self.endAngle = data.end_angle
+    end
+end
+
+export class PaintGlyph
+    ColorPaintRef paint
+    c_uint glyphIndex
+
+    create(_ColorOwner owner, _GlyphPaint data)
+        self.paint = ColorPaintRef(owner, data.paint)
+        self.glyphIndex = data.glyphID
+    end
+end
+
+export class PaintTransform
+    ColorPaintRef paint
+    ColorAffine affine
+
+    create(_ColorOwner owner, _TransformPaint data)
+        self.paint = ColorPaintRef(owner, data.paint)
+        self.affine = data.affine
+    end
+end
+
+export class PaintTranslate
+    ColorPaintRef paint
+    c_long dx
+    c_long dy
+
+    create(_ColorOwner owner, _TranslatePaint data)
+        self.paint = ColorPaintRef(owner, data.paint)
+        self.dx = data.dx
+        self.dy = data.dy
+    end
+end
+
+export class PaintScale
+    ColorPaintRef paint
+    c_long scaleX
+    c_long scaleY
+    c_long centerX
+    c_long centerY
+
+    create(_ColorOwner owner, _ScalePaint data)
+        self.paint = ColorPaintRef(owner, data.paint)
+        self.scaleX = data.scale_x
+        self.scaleY = data.scale_y
+        self.centerX = data.center_x
+        self.centerY = data.center_y
+    end
+end
+
+export class PaintRotate
+    ColorPaintRef paint
+    c_long angle
+    c_long centerX
+    c_long centerY
+
+    create(_ColorOwner owner, _RotatePaint data)
+        self.paint = ColorPaintRef(owner, data.paint)
+        self.angle = data.angle
+        self.centerX = data.center_x
+        self.centerY = data.center_y
+    end
+end
+
+export class PaintSkew
+    ColorPaintRef paint
+    c_long xSkewAngle
+    c_long ySkewAngle
+    c_long centerX
+    c_long centerY
+
+    create(_ColorOwner owner, _SkewPaint data)
+        self.paint = ColorPaintRef(owner, data.paint)
+        self.xSkewAngle = data.x_skew_angle
+        self.ySkewAngle = data.y_skew_angle
+        self.centerX = data.center_x
+        self.centerY = data.center_y
+    end
+end
+
+export class PaintComposite
+    ColorPaintRef source
+    c_uint mode
+    ColorPaintRef backdrop
+
+    create(_ColorOwner owner, _CompositePaint data)
+        self.source = ColorPaintRef(owner, data.source)
+        self.mode = data.mode
+        self.backdrop = ColorPaintRef(owner, data.backdrop)
+    end
+end

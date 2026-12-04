@@ -1,0 +1,23 @@
+import freetype
+
+func main(...)
+    auto face = freetype.open(env.get("XLANG_COLOR_FONT_FIXTURE") ?? "")
+    auto status, palette = face.paletteData()
+    if status != 0 or palette == null then throw RuntimeError "Expected CPAL palette data" end
+    assert(palette.paletteCount() == 2 and palette.entryCount() == 2)
+    assert(face.selectPalette(c_ushort(0)) == 0)
+    auto red = face.paletteColor(c_uint(0))
+    assert(red.red == 255 and red.alpha == 255)
+
+    auto ref = face.colorGlyphPaint(face.charIndex(c_ulong(67)))
+    if ref == null then throw RuntimeError "Expected a COLR v1 paint" end
+    auto paint = ref.paint()
+    if paint == null then throw RuntimeError "Unable to read COLR paint" end
+    auto gradient = paint.linearGradient()
+    auto stops = gradient.colorLine.stops()
+    auto first = stops.next()
+    if first == null then throw RuntimeError "Expected gradient stops" end
+    assert(first.color.palette_index == 0 and first.color.alpha == 16384)
+    face.close()
+    println("FreeType color example ok")
+end

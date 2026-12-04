@@ -38,6 +38,8 @@ end
 
 export class Face
     private point handle
+    private point paletteColors
+    private c_ushort paletteEntries
 
     create(string path, int index=0)
         if path == "" or string.indexOf(path, "\0") >= 0 or index < 0 or index > 2147483647 then
@@ -68,7 +70,13 @@ export class Face
     func close()
         point old = self.handle
         self.handle = null
+        self.paletteColors = null
+        self.paletteEntries = 0
         _close(old)
+    end
+
+    func isOpen() as bool
+        return self.handle != null
     end
 
     private func checked() as point
@@ -82,6 +90,58 @@ export class Face
 
     func info() as FaceInfo
         return FaceInfo(_nativeFace(self.checked()))
+    end
+
+    func paletteData() as (c_int,PaletteData?)
+        auto status, data = _paletteInfo(_nativeFace(self.checked()))
+        if status != 0 then return status, null end
+        return status, PaletteData(self, data)
+    end
+
+    func selectPalette(c_ushort index) as c_int
+        auto status, colors, count = _selectColorPalette(_nativeFace(self.checked()), index)
+        if status == 0 then
+            self.paletteColors = colors
+            self.paletteEntries = count
+            if colors == null then self.paletteEntries = 0 end
+        end
+        return status
+    end
+
+    private func checkedPalette(c_uint index) as point
+        self.checked()
+        if self.paletteEntries == 0 then throw RuntimeError "Select a FreeType palette before accessing colors" end
+        if index >= c_uint(self.paletteEntries) then throw ValueError "FreeType palette entry is out of range" end
+        return self.paletteColors
+    end
+
+    func paletteColor(c_uint index) as BitmapColor
+        return _paletteColorAt(self.checkedPalette(index), index)
+    end
+
+    func setPaletteColor(c_uint index, BitmapColor color)
+        _setPaletteColorAt(self.checkedPalette(index), index, color)
+    end
+
+    func setPaletteForegroundColor(BitmapColor color) as c_int
+        return _setPaletteForeground(_nativeFace(self.checked()), color)
+    end
+
+    func colorGlyphLayers(c_uint glyph) as ColorGlyphLayers
+        return ColorGlyphLayers(_ColorOwner(self, _nativeFace(self.checked())), glyph)
+    end
+
+    func colorGlyphPaint(c_uint glyph, c_uint mode=FT_COLOR_NO_ROOT_TRANSFORM) as ColorPaintRef?
+        auto nativeFace = _nativeFace(self.checked())
+        auto found, ref = _colorGlyphPaint(nativeFace, glyph, mode)
+        if found == 0 then return null end
+        return ColorPaintRef(_ColorOwner(self, nativeFace), ref)
+    end
+
+    func colorGlyphClipBox(c_uint glyph) as ColorClipBox?
+        auto found, box = _clipColorGlyph(_nativeFace(self.checked()), glyph)
+        if found == 0 then return null end
+        return box
     end
 
     func charmap(c_int index) as Charmap?

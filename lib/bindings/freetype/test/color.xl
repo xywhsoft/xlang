@@ -1,0 +1,211 @@
+import freetype
+
+func fixture() as freetype.Face
+    return freetype.open(env.get("XLANG_COLOR_FONT_FIXTURE") ?? "")
+end
+
+func root(freetype.Face face, c_ulong character, c_uint mode=freetype.FT_COLOR_NO_ROOT_TRANSFORM) as freetype.ColorPaintRef
+    auto ref = face.colorGlyphPaint(face.charIndex(character), mode)
+    if ref == null then throw RuntimeError "Missing root paint" end
+    return ref
+end
+
+func read(freetype.ColorPaintRef ref) as freetype.ColorPaint
+    auto paint = ref.paint()
+    if paint == null then throw RuntimeError "Missing paint payload" end
+    return paint
+end
+
+func checkPalettes(freetype.Face face)
+    auto status, data = face.paletteData()
+    if status != 0 or data == null then throw RuntimeError "Missing palette data" end
+    assert(data.paletteCount() == 2 and data.entryCount() == 2)
+    auto light = data.paletteFlags(c_uint(0)) ?? c_ushort(65535)
+    auto dark = data.paletteFlags(c_uint(1)) ?? c_ushort(0)
+    // The pinned FreeType releases read two 16-bit values from the first encoded 32-bit flag.
+    assert(light == 0)
+    assert(dark == freetype.FT_PALETTE_FOR_LIGHT_BACKGROUND)
+    auto warm = data.paletteNameId(c_uint(0))
+    auto cool = data.paletteNameId(c_uint(1))
+    assert(warm != null and cool != null and warm != cool)
+    auto noName = data.entryNameId(c_uint(1)) ?? c_ushort(0)
+    assert(data.entryNameId(c_uint(0)) != null and noName == 65535)
+    bool missingSelection = false
+    try
+        face.paletteColor(c_uint(0))
+    catch RuntimeError error
+        missingSelection = true
+    end
+    assert(missingSelection)
+    assert(face.selectPalette(c_ushort(0)) == 0)
+    assert(face.paletteColor(c_uint(0)).red == 255)
+    assert(face.paletteColor(c_uint(1)).blue == 255 and face.paletteColor(c_uint(1)).alpha == 128)
+    auto custom = freetype.BitmapColor()
+    custom.blue = c_uchar(17)
+    custom.green = c_uchar(77)
+    custom.red = c_uchar(31)
+    custom.alpha = c_uchar(190)
+    face.setPaletteColor(c_uint(0), custom)
+    assert(face.paletteColor(c_uint(0)).green == 77)
+    assert(face.setPaletteForegroundColor(custom) == 0)
+    assert(face.selectPalette(c_ushort(99)) != 0 and face.paletteColor(c_uint(0)).green == 77)
+    // Pinned FreeType keeps the current entries when reselecting the active index.
+    assert(face.selectPalette(c_ushort(0)) == 0 and face.paletteColor(c_uint(0)).green == 77)
+    assert(face.selectPalette(c_ushort(1)) == 0 and face.paletteColor(c_uint(0)).green == 255)
+    assert(face.selectPalette(c_ushort(0)) == 0 and face.paletteColor(c_uint(0)).green == 0)
+    bool badIndex = false
+    try
+        data.paletteFlags(c_uint(2))
+    catch ValueError error
+        badIndex = true
+    end
+    assert(badIndex)
+end
+
+func checkLayers(freetype.Face face)
+    c_uint glyph = face.charIndex(c_ulong(65))
+    auto a = face.colorGlyphLayers(glyph)
+    auto b = face.colorGlyphLayers(glyph)
+    auto a0 = a.next()
+    auto b0 = b.next()
+    if a0 == null or b0 == null then throw RuntimeError "Missing COLR v0 layers" end
+    assert(a0.glyphIndex == b0.glyphIndex and a0.colorIndex == 0 and b0.colorIndex == 0)
+    auto a1 = a.next()
+    if a1 == null then throw RuntimeError "Missing COLR v0 foreground layer" end
+    assert(a1.glyphIndex == a0.glyphIndex and a1.colorIndex == 65535)
+    assert(a.count() == 2 and a.position() == 2 and a.next() == null and b.position() == 1)
+    assert(face.colorGlyphPaint(glyph) == null)
+    assert(face.colorGlyphLayers(c_uint(99999)).next() == null)
+
+    auto graph = read(root(face, c_ulong(66)))
+    auto layers = graph.layers()
+    assert(layers.count() == 2 and layers.position() == 0)
+    auto child = layers.next()
+    if child == null then throw RuntimeError "Missing COLR v1 layer" end
+    auto filled = read(child).glyph()
+    assert(filled.glyphIndex == a0.glyphIndex)
+    auto fill = read(filled.paint).solid()
+    assert(fill.palette_index == 0 and fill.alpha == 8192)
+    assert(layers.next() != null and layers.next() == null and layers.position() == 2)
+    assert(graph.layers().position() == 0)
+
+    face.setPixelSize(20)
+    auto transformed = root(face, c_ulong(66), freetype.FT_COLOR_INCLUDE_ROOT_TRANSFORM)
+    assert(transformed.insertsRootTransform())
+    auto initial = read(transformed).transform()
+    assert(initial.affine.xx > 0 and initial.affine.yy > 0)
+    assert(read(initial.paint).format() == freetype.FT_COLR_PAINTFORMAT_COLR_LAYERS)
+    auto clip = face.colorGlyphClipBox(face.charIndex(c_ulong(66)))
+    if clip == null then throw RuntimeError "Missing COLR v1 clip box" end
+    assert(clip.bottom_left.x < 0 and clip.bottom_left.y < 0)
+    assert(clip.top_right.x > 0 and clip.top_right.y > 0)
+    assert(clip.top_left.x == clip.bottom_left.x and clip.bottom_right.y == clip.bottom_left.y)
+    assert(face.colorGlyphClipBox(glyph) == null)
+    assert(face.colorGlyphPaint(face.charIndex(c_ulong(66)), freetype.FT_COLOR_ROOT_TRANSFORM_MAX) == null)
+end
+
+func checkGradients(freetype.Face face) as freetype.ColorStops
+    auto linear = read(root(face, c_ulong(67))).linearGradient()
+    assert(linear.p0.x == 10 * 65536 and linear.p0.y == 20 * 65536)
+    assert(linear.p1.x == 410 * 65536 and linear.p2.y == 520 * 65536)
+    assert(linear.colorLine.extend() == freetype.FT_COLR_PAINT_EXTEND_PAD)
+    auto stops = linear.colorLine.stops()
+    auto parallel = linear.colorLine.stops()
+    assert(stops.count() == 3 and stops.position() == 0 and not stops.isVariable())
+    auto first = stops.next()
+    auto second = stops.next()
+    auto third = stops.next()
+    if first == null or second == null or third == null then throw RuntimeError "Missing gradient stop" end
+    assert(first.stop_offset == 0 and first.color.palette_index == 0 and first.color.alpha == 16384)
+    assert(second.stop_offset == 32768 and second.color.palette_index == 65535 and second.color.alpha == 8192)
+    assert(third.stop_offset == 65536 and third.color.palette_index == 1 and third.color.alpha == 12288)
+    assert(stops.next() == null and stops.position() == 3 and parallel.position() == 0)
+
+    auto radial = read(root(face, c_ulong(68))).radialGradient()
+    assert(radial.colorLine.extend() == freetype.FT_COLR_PAINT_EXTEND_REPEAT)
+    assert(radial.c0.x == 20 * 65536 and radial.c0.y == 30 * 65536)
+    assert(radial.r0 == 40 * 65536 and radial.c1.x == 250 * 65536)
+    assert(radial.c1.y == 260 * 65536 and radial.r1 == 270 * 65536)
+    auto sweep = read(root(face, c_ulong(69))).sweepGradient()
+    assert(sweep.colorLine.extend() == freetype.FT_COLR_PAINT_EXTEND_REFLECT)
+    assert(sweep.center.x == 60 * 65536 and sweep.center.y == 70 * 65536)
+    assert(sweep.startAngle != sweep.endAngle)
+    auto variable = read(root(face, c_ulong(78))).linearGradient()
+    assert(variable.colorLine.stops().isVariable())
+    return parallel
+end
+
+func checkPaints(freetype.Face face)
+    auto transform = read(root(face, c_ulong(70))).transform()
+    assert(transform.affine.xx == 98304 and transform.affine.xy == -32768 and transform.affine.dx == 25 * 65536)
+    assert(transform.affine.yx == 16384 and transform.affine.yy == 65536 and transform.affine.dy == -30 * 65536)
+    assert(read(transform.paint).solid().palette_index == 0)
+    auto translate = read(root(face, c_ulong(71))).translate()
+    assert(translate.dx == 21 * 65536 and translate.dy == -22 * 65536)
+    assert(read(translate.paint).format() == freetype.FT_COLR_PAINTFORMAT_SOLID)
+    auto scale = read(root(face, c_ulong(72))).scale()
+    assert(scale.scaleX == 81920 and scale.scaleY == 32768)
+    assert(scale.centerX == 30 * 65536 and scale.centerY == -40 * 65536)
+    assert(read(scale.paint).solid().palette_index == 0)
+    auto rotate = read(root(face, c_ulong(73))).rotate()
+    assert(rotate.angle == 32768 and rotate.centerX == 15 * 65536 and rotate.centerY == 25 * 65536)
+    assert(read(rotate.paint).solid().palette_index == 0)
+    auto skew = read(root(face, c_ulong(74))).skew()
+    assert(skew.xSkewAngle == 16384 and skew.ySkewAngle == -8192)
+    assert(skew.centerX == 23 * 65536 and skew.centerY == 24 * 65536)
+    assert(read(skew.paint).solid().palette_index == 0)
+    auto composite = read(root(face, c_ulong(75))).composite()
+    assert(composite.mode == freetype.FT_COLR_COMPOSITE_SRC_OVER)
+    assert(read(composite.source).solid().palette_index == 1)
+    assert(read(composite.backdrop).solid().alpha == 8192)
+    assert(read(root(face, c_ulong(76))).colrGlyph() == face.charIndex(c_ulong(66)))
+    auto solid = read(root(face, c_ulong(77)))
+    assert(solid.solid().alpha == 12288)
+    bool wrongPaint = false
+    try
+        solid.translate()
+    catch ValueError error
+        wrongPaint = true
+    end
+    assert(wrongPaint)
+end
+
+func retainedPaint() as freetype.ColorPaintRef
+    auto face = fixture()
+    return root(face, c_ulong(77))
+end
+
+func main(...)
+    auto face = fixture()
+    checkPalettes(face)
+    checkLayers(face)
+    auto stops = checkGradients(face)
+    checkPaints(face)
+    auto saved = root(face, c_ulong(77))
+    auto status, metadata = face.paletteData()
+    if status != 0 or metadata == null then throw RuntimeError "Expected live palettes" end
+    face.close()
+    bool rejected = false
+    try
+        saved.paint()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert(rejected)
+    rejected = false
+    try
+        stops.next()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert(rejected)
+    rejected = false
+    try
+        metadata.paletteNameId(c_uint(0))
+    catch RuntimeError error
+        rejected = true
+    end
+    assert(rejected and metadata.paletteCount() == 2)
+    assert(read(retainedPaint()).solid().alpha == 12288)
+    println("FreeType color API ok")
+end

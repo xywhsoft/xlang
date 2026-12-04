@@ -160,6 +160,32 @@ destination offset. Populated inputs use the same row order. The bridge
 normalizes bottom-up rows for the native blend and restores the requested
 order in the output.
 
+`Face.paletteData()` returns a FreeType status and CPAL metadata with
+palette and entry counts, optional labels and native flags. An absent
+metadata array yields `null`. The OpenType name ID `0xFFFF` remains
+available as a numeric sentinel. Use `selectPalette` before reading or
+changing colors with `paletteColor` and `setPaletteColor`.
+`setPaletteForegroundColor` sets the color for foreground entries.
+The pinned FreeType releases expose palette flags as a sequence of
+16-bit values and keep edits when reselecting the current index. Switch
+to another palette and back to reload the original colors.
+
+`colorGlyphLayers(glyphIndex)` walks COLR v0 glyph and palette indices.
+`colorGlyphPaint(glyphIndex)` returns a COLR v1 paint reference.
+Call `paint()` and use its format to select a typed payload. Transform,
+composite and glyph payloads provide their child paint references.
+Gradient payloads provide extend mode and independently iterable color
+stops. Paint references, gradient stops and layer iterators retain the
+face and check that it is still open before accessing native font data.
+
+Paint geometry uses the fixed-point units from FreeType. The default
+lookup returns the unscaled paint graph. Pass
+`FT_COLOR_INCLUDE_ROOT_TRANSFORM` to include the current face scale
+and transform. `colorGlyphClipBox` returns four corners in scaled 26.6
+coordinates. Missing roots, clip boxes, and finished iterators yield
+`null`, matching FreeType's Boolean result. Color paint data is ready
+for traversal by an application renderer.
+
 Set `XLANG_FONT_FIXTURE` to the path of a TrueType font containing the Latin
 letter A. Run `xl run examples/glyph.xl` to rasterize a glyph, or
 `xl run test/integration.xl` to exercise sizing, errors and face lifetime.
@@ -202,3 +228,11 @@ visible samples and metadata from all seven FreeType pixel formats
 against direct C calls. Link `freetype_bitmap.c` and add
 `-DXL_TEST_BITMAP_ALLOCATOR` to the allocator test to inject failures in
 bitmap replacement, copy, conversion, emboldening and blending.
+`examples/color.xl` reads a palette and a gradient. Set
+`XLANG_COLOR_FONT_FIXTURE` to `test/fixtures/color_fixture.ttf`.
+`test/color.xl` walks COLR v0 and v1 and checks face lifetime.
+`test/color_native.c` compares all paint payloads and a changed
+variable gradient against FreeType. Pass the color fixture first and
+the regular TrueType fixture second.
+`test/build_color_fixture.py` regenerates the synthetic color fixture
+with `fonttools==4.63.0` and takes the output path as its argument.
