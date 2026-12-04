@@ -199,7 +199,7 @@ static const XL6_IrCgenArraySlot* xl6IrCgenPrivateArraySlot(
     const XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
     if (!slot || !table || table->module!=module || !table->arraySlots) return NULL;
     const XL6_IrCgenArraySlot* entry=&table->arraySlots[slot-module->storages];
-    return entry->iterator || entry->elidedElement ? entry : NULL;
+    return entry->iterator || entry->elidedScalar ? entry : NULL;
 }
 
 /* Array literals build a fresh array in a temporary and move it into the
@@ -610,6 +610,20 @@ static bool xl6IrCgenRawBytesRangeIndex(const XL6_IrModule* module,const XL6_IrF
     return true;
 }
 
+static void xl6IrCgenEmitLeafCleanupBranch(XL6_Output* out,const XL6_IrInstruction* test,
+    XL6_IrBlockId following)
+{
+    if (test->trueTarget==following)
+        xl6OutputPrintf(out,"    if (!xl6ErrorScopeCompleteLeafCleanupV1()) goto b%u;\n",
+            (unsigned)test->falseTarget);
+    else if (test->falseTarget==following)
+        xl6OutputPrintf(out,"    if (xl6ErrorScopeCompleteLeafCleanupV1()) goto b%u;\n",
+            (unsigned)test->trueTarget);
+    else
+        xl6OutputPrintf(out,"    if (xl6ErrorScopeCompleteLeafCleanupV1()) goto b%u; else goto b%u;\n",
+            (unsigned)test->trueTarget,(unsigned)test->falseTarget);
+}
+
 static int xl6IrCgenEmitInstruction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrFunction* function, const XL6_IrInstruction* instruction,
@@ -921,6 +935,8 @@ static int xl6IrCgenEmitInstruction(
                                 (unsigned int)module->operands[instruction->firstOperand]);
                 break;
             case XL6_IR_INSTR_DISCARD:
+                if (instruction->operandCount==1 &&
+                    xl6IrCgenForwardedScalar(module,module->operands[instruction->firstOperand])) break;
                 if ( !xl6IrCgenEmitSimpleObservation(
                         out, module, instruction, diags) ) return 0;
                 break;
@@ -1113,8 +1129,7 @@ static int xl6IrCgenEmitInstruction(
                     const XL6_IrCgenValueSite* array=xl6IrCgenValueSite(module,value);
                     const XL6_IrCgenTextValue* text=xl6IrCgenTextValue(module,value);
                     if (array && array->stackArrayOp==XL6_STACK_ARRAY_APPEND) {
-                        xl6OutputPrintf(out,"    if (xl6ErrorScopeCompleteLeafCleanupV1()) goto b%u; else goto b%u;\n",
-                            (unsigned)instruction->trueTarget,(unsigned)instruction->falseTarget);
+                        xl6IrCgenEmitLeafCleanupBranch(out,instruction,0);
                     } else if (array && array->stackArrayOp) {
                         xl6OutputPrintf(out,"    goto b%u;\n",(unsigned)instruction->trueTarget);
                     } else if (text && (text->operation==XL6_TEXT_VALUE_OMIT || text->operation==XL6_TEXT_VALUE_LITERAL)) {

@@ -124,6 +124,60 @@ static bool xl6IrCgenSingleReleaseScope(const XL6_IrInstruction* ins,size_t begi
         ins[2].errorScope==ins[0].errorScope && ins[3].errorScope==ins[0].errorScope;
 }
 
+/* A stack slot has no destructor to emit, but the deferred-cleanup safe
+ * point may still fail. Let its result drive the sole error test directly. */
+static void xl6IrCgenPlanStackCleanupBranches(const XL6_IrModule* module,const XL6_IrFunction* function)
+{
+    XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    if (!table || table->module!=module) return;
+    for (size_t b=function->firstBlock;b<function->firstBlock+function->blockCount;++b) {
+        const XL6_IrBlock* block=&module->blocks[b];
+        if (block->instructionCount<5) continue;
+        size_t end=block->firstInstruction+block->instructionCount;
+        const XL6_IrInstruction* cleanup=&module->instructions[end-5];
+        const XL6_IrInstruction* test=cleanup+4;
+        if (test->kind!=XL6_IR_INSTR_ERROR_TEST || test->operandCount!=1 ||
+            !xl6IrCgenSingleReleaseScope(cleanup,end-5,end) ||
+            module->operands[test->firstOperand]!=cleanup[3].result) continue;
+        const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,
+            xl6IrStorageGet(module,cleanup[1].targetSymbol));
+        XL6_IrCgenValueSite* result=&table->sites[cleanup[3].result];
+        if (array && array->onStack && !result->reassigned && result->useCount==1)
+            result->stackCleanupBranch=true;
+    }
+}
+
+/* A folded Count block can consist entirely of erased stack values and
+ * a known-success test. Jump straight to that test's normal successor. */
+static XL6_IrBlockId xl6IrCgenFoldedStackCountSuccess(const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrInstruction* cloneTest)
+{
+    if (cloneTest->kind!=XL6_IR_INSTR_ERROR_TEST || cloneTest->operandCount!=1) return 0;
+    XL6_IrValueId array=module->operands[cloneTest->firstOperand];
+    const XL6_IrCgenValueSite* original=xl6IrCgenValueSite(module,array);
+    if (!original || original->stackArrayOp!=XL6_STACK_ARRAY_STORAGE) return 0;
+    XL6_IrBlockId target=cloneTest->trueTarget;
+    if (target<=function->firstBlock || target>function->firstBlock+function->blockCount) return 0;
+    const XL6_IrBlock* block=&module->blocks[target-1];
+    if (block->instructionCount!=4) return 0;
+    const XL6_IrInstruction* store=&module->instructions[block->firstInstruction];
+    const XL6_IrInstruction* load=store+1;
+    const XL6_IrInstruction* count=store+2;
+    const XL6_IrInstruction* test=store+3;
+    if (store->kind!=XL6_IR_INSTR_STORE || store->operandCount!=1 ||
+        module->operands[store->firstOperand]!=array ||
+        load->kind!=XL6_IR_INSTR_LOAD || load->targetSymbol!=store->targetSymbol) return 0;
+    if (test->kind!=XL6_IR_INSTR_ERROR_TEST || test->operandCount!=1 ||
+        count->kind!=XL6_IR_INSTR_RUNTIME_CALL || count->runtimeOp!=XL6_IR_RUNTIME_XVALUE_COUNT ||
+        count->operandCount!=1 || module->operands[count->firstOperand]!=load->result ||
+        module->operands[test->firstOperand]!=count->result) return 0;
+    const XL6_IrCgenValueSite* length=xl6IrCgenValueSite(module,count->result);
+    const XL6_IrCgenValueSite* staged=xl6IrCgenValueSite(module,load->result);
+    if (!length || length->stackArrayOp!=XL6_STACK_ARRAY_OMIT || length->arrayView!=array ||
+        !staged || staged->stackArrayOp!=XL6_STACK_ARRAY_OMIT || staged->arrayView!=array) return 0;
+    return test->trueTarget;
+}
+
 static bool xl6IrCgenLocalLeafCleanup(const XL6_IrModule* module,
     const XL6_IrLocalForeignPlan* plan,XL6_SymbolId symbol)
 {
@@ -387,6 +441,7 @@ static int xl6IrCgenEmitFunction(
         function->kind==XL6_IR_FUNCTION_USER && !closure;
     bool hasLocalText=shortTextViews && xl6IrCgenPlanUnboxedText(module,function);
     bool hasPrivateArrays=shortTextViews && xl6IrCgenPlanPrivateI64Arrays(module,function);
+    if (hasPrivateArrays) xl6IrCgenPlanStackCleanupBranches(module,function);
     if (shortTextViews) xl6IrCgenPlanScalarExpressions(module,function);
     XL6_IrLocalForeignPlan localOwner={0};
     if (shortTextViews)
@@ -471,7 +526,7 @@ static int xl6IrCgenEmitFunction(
               storage->kind == XL6_IR_STORAGE_TEMPORARY) &&
              storage->owner == function->declaration ) {
             const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,storage);
-            if (array && (array->onStack || array->elidedElement)) continue;
+            if (array && (array->onStack || array->elidedScalar)) continue;
             const XL6_IrCgenTextSlot* text=xl6IrCgenTextSlot(module,storage);
             if (text && text->owner && text->owner!=storage->symbol) continue;
             XL6_IrTypeId physicalType = storage->cellType !=
@@ -510,7 +565,7 @@ static int xl6IrCgenEmitFunction(
             xl6OutputPrintf(out,"    int64_t stack_array_%u[%u];\n",(unsigned)instruction->result,length ? length : 1);
             continue;
         }
-        if (site && (site->scalarDepth || site->stackArrayOp==XL6_STACK_ARRAY_OMIT ||
+        if (site && (site->scalarDepth || site->stackCleanupBranch || site->stackArrayOp==XL6_STACK_ARRAY_OMIT ||
                      site->stackArrayOp==XL6_STACK_ARRAY_APPEND)) continue;
         if ( instruction->result != XL6_IR_VALUE_INVALID &&
              !xl6IrCgenIsControlCarrier(module, instruction) &&
@@ -567,6 +622,12 @@ static int xl6IrCgenEmitFunction(
                 j+1==block->firstInstruction+block->instructionCount) {
                 XL6_IrBlockId following=(XL6_IrBlockId)(i+2);
                 if (instruction->kind==XL6_IR_INSTR_JUMP && instruction->trueTarget==following) continue;
+                XL6_IrBlockId success=hasPrivateArrays && !hasReadLoop
+                    ? xl6IrCgenFoldedStackCountSuccess(module,function,instruction) : 0;
+                if (success) {
+                    if (success!=following) xl6OutputPrintf(out,"    goto b%u;\n",(unsigned)success);
+                    continue;
+                }
                 if (instruction->kind==XL6_IR_INSTR_BRANCH &&
                     (instruction->trueTarget==following || instruction->falseTarget==following)) {
                     xl6IrCgenEmitScalarBranch(out,module,instruction,following);
@@ -611,8 +672,16 @@ static int xl6IrCgenEmitFunction(
                 const XL6_IrCgenArraySlot* array=hasPrivateArrays
                     ? xl6IrCgenPrivateArraySlot(module,xl6IrStorageGet(module,released)) : NULL;
                 if (array && array->onStack) {
-                    xl6OutputPrintf(out,"    v%u=xl6ErrorScopeCompleteLeafCleanupV1();\n",outcome);
-                    j+=3;
+                    const XL6_IrCgenValueSite* result=xl6IrCgenValueSite(module,outcome);
+                    if (result && result->stackCleanupBranch) {
+                        XL6_IrBlockId following=i+1<function->firstBlock+function->blockCount
+                            ? (XL6_IrBlockId)(i+2) : 0;
+                        xl6IrCgenEmitLeafCleanupBranch(out,instruction+4,following);
+                        j+=4;
+                    } else {
+                        xl6OutputPrintf(out,"    v%u=xl6ErrorScopeCompleteLeafCleanupV1();\n",outcome);
+                        j+=3;
+                    }
                     continue;
                 }
                 if (array && array->source) {

@@ -3,6 +3,7 @@ enum {
     XL6_STACK_ARRAY_STORAGE,
     XL6_STACK_ARRAY_APPEND,
     XL6_STACK_ARRAY_COUNT,
+    XL6_STACK_ARRAY_BOUND,
     XL6_STACK_ARRAY_AT
 };
 
@@ -10,6 +11,7 @@ typedef struct XL6_IrCgenValueSite {
     size_t definition, firstUse, useCount;
     XL6_IrValueId arrayView;
     unsigned char reassigned:1;
+    unsigned char stackCleanupBranch:1;
     uint8_t stackArrayOp;
     uint8_t stackArrayIndex;
     uint8_t scalarDepth;
@@ -19,7 +21,7 @@ typedef struct XL6_IrCgenArraySlot {
     XL6_IrValueId iterator;
     XL6_SymbolId source;
     bool onStack;
-    bool elidedElement;
+    bool elidedScalar;
 } XL6_IrCgenArraySlot;
 
 typedef struct XL6_IrCgenTextSlot {

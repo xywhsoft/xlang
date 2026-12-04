@@ -50,12 +50,13 @@ static XL6_IrValueId xl6IrCgenForwardStackElement(const XL6_IrModule* module,
     if (!load) return 0;
     for (const XL6_IrInstruction* ins=binding+1;ins<load;++ins)
         if (!xl6IrCgenPureScalar(module,function,ins)) return 0;
-    xl6IrCgenActiveValues->arraySlots[slot-module->storages].elidedElement=true;
+    xl6IrCgenActiveValues->arraySlots[slot-module->storages].elidedScalar=true;
     return load->result;
 }
 
 static bool xl6IrCgenStackArrayCursor(const XL6_IrModule* module,const XL6_IrFunction* function,
-    const XL6_IrInstruction* count,const XL6_IrInstruction* item,const XL6_IrInstruction* publish)
+    const XL6_IrInstruction* count,const XL6_IrInstruction* item,const XL6_IrInstruction* publish,
+    const XL6_IrInstruction** fixedBound)
 {
     /* The typed for lowering checks 0 <= cursor < count by starting at zero
      * and incrementing a hidden slot. Verify that shape before removing the
@@ -87,6 +88,7 @@ static bool xl6IrCgenStackArrayCursor(const XL6_IrModule* module,const XL6_IrFun
 
     const XL6_IrInstruction* advance=NULL;
     const XL6_IrInstruction* increment=NULL;
+    bool uniqueBound=true;
     for (size_t j=function->firstInstruction;j<end;++j) {
         const XL6_IrInstruction* ins=&module->instructions[j];
         if (ins!=guard+3 && (ins->trueTarget==body+1 || ins->falseTarget==body+1)) return false;
@@ -94,7 +96,10 @@ static bool xl6IrCgenStackArrayCursor(const XL6_IrModule* module,const XL6_IrFun
             if (advance) return false;
             advance=ins;
         }
-        if (ins->targetSymbol==guard[1].targetSymbol && ins->kind!=XL6_IR_INSTR_LOAD && ins!=publish+2) return false;
+        if (ins->targetSymbol==guard[1].targetSymbol && ins!=publish+2) {
+            if (ins->kind!=XL6_IR_INSTR_LOAD) return false;
+            if (ins!=guard+1) uniqueBound=false;
+        }
         if (ins->targetSymbol!=cursor->targetSymbol || ins->kind==XL6_IR_INSTR_LOAD || ins==publish+3) continue;
         if (increment || ins->kind!=XL6_IR_INSTR_STORE || ins->operandCount!=1 || j+1>=end ||
             ins[1].kind!=XL6_IR_INSTR_JUMP || ins[1].trueTarget!=body) return false;
@@ -106,7 +111,32 @@ static bool xl6IrCgenStackArrayCursor(const XL6_IrModule* module,const XL6_IrFun
         if (!current || current->kind!=XL6_IR_INSTR_LOAD || current->targetSymbol!=cursor->targetSymbol ||
             !step || step->kind!=XL6_IR_INSTR_CONST || !step->immediateText || strcmp(step->immediateText,"1LL")) return false;
     }
-    return increment && advance==increment+1;
+    if (!increment || advance!=increment+1) return false;
+    if (uniqueBound) *fixedBound=guard+1;
+    return true;
+}
+
+/* The checked Count has only its status test and one publication. Replace
+ * the hidden length load only when the comparison is its sole consumer. */
+static bool xl6IrCgenFoldStackArrayBound(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrInstruction* bound,const XL6_IrInstruction* publication,XL6_IrValueId array,uint16_t length)
+{
+    if (!bound || !xl6IrCgenDirectScalarSlot(module,function,bound) ||
+        !xl6IrCgenDirectScalarStore(module,function,publication)) return false;
+    const XL6_IrType* type=xl6IrTypeGet(&module->types,bound->type);
+    const XL6_IrStorage* storage=xl6IrStorageGet(module,bound->targetSymbol);
+    if (!type || type->cAbi!=XL6_IR_C_ABI_I64 ||
+        (storage->kind!=XL6_IR_STORAGE_LOCAL && storage->kind!=XL6_IR_STORAGE_TEMPORARY)) return false;
+    XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    XL6_IrCgenValueSite* site=&table->sites[bound->result];
+    const XL6_IrInstruction* compare=bound+1;
+    if (site->reassigned || site->useCount!=1 || site->firstUse!=(size_t)(compare-module->instructions)+1 ||
+        !xl6IrCgenPureScalar(module,function,compare) ||
+        table->sites[compare->result].reassigned || table->sites[compare->result].useCount!=1) return false;
+    xl6IrCgenMarkStackArrayValue(table,bound,array,XL6_STACK_ARRAY_BOUND,length);
+    site->scalarDepth=1;
+    table->arraySlots[storage-module->storages].elidedScalar=true;
+    return true;
 }
 
 /* Only the usual checked lowering of a private int literal is eligible. Check
@@ -125,11 +155,12 @@ static void xl6IrCgenPlanStackArray(const XL6_IrModule* module,const XL6_IrFunct
     const XL6_IrInstruction* literal=xl6IrCgenValueDefinition(module,module->operands[binding->firstOperand],NULL);
     const XL6_IrInstruction* staged=xl6IrCgenValueDefinition(module,module->operands[count->firstOperand],NULL);
     const XL6_IrInstruction* snapshot=xl6IrCgenValueDefinition(module,module->operands[item->firstOperand],NULL);
+    const XL6_IrInstruction* fixedBound=NULL;
     if (!staged || staged->kind!=XL6_IR_INSTR_LOAD || table->sites[staged->result].useCount!=3 ||
         !snapshot || table->sites[snapshot->result].useCount!=1 ||
         !xl6IrCgenStackArrayCheckedUses(module,create,2) || !xl6IrCgenStackArrayCheckedUses(module,clone,2) ||
         !xl6IrCgenStackArrayCheckedUses(module,count,2) ||
-        !xl6IrCgenStackArrayCursor(module,function,count,item,publish) ||
+        !xl6IrCgenStackArrayCursor(module,function,count,item,publish,&fixedBound) ||
         xl6IrCallErrorPhysicalUsesForeignScope(xl6IrCallInstructionErrorPhysicalAbi(module,create))) return;
 
     const XL6_IrStorage* stage=xl6IrStorageGet(module,staged->targetSymbol);
@@ -185,7 +216,8 @@ static void xl6IrCgenPlanStackArray(const XL6_IrModule* module,const XL6_IrFunct
     for (size_t i=0;i<sizeof(omitted)/sizeof(*omitted);++i)
         xl6IrCgenMarkStackArrayValue(table,omitted[i],array,XL6_STACK_ARRAY_OMIT,0);
     xl6IrCgenMarkStackArrayValue(table,clone,array,XL6_STACK_ARRAY_STORAGE,length);
-    xl6IrCgenMarkStackArrayValue(table,count,array,XL6_STACK_ARRAY_COUNT,length);
+    bool fixed=xl6IrCgenFoldStackArrayBound(module,function,fixedBound,publish+2,array,length);
+    xl6IrCgenMarkStackArrayValue(table,count,array,fixed ? XL6_STACK_ARRAY_OMIT : XL6_STACK_ARRAY_COUNT,length);
     xl6IrCgenMarkStackArrayValue(table,item,array,XL6_STACK_ARRAY_AT,0);
     for (uint16_t i=0;i<length;++i) {
         xl6IrCgenMarkStackArrayValue(table,boxes[i],array,XL6_STACK_ARRAY_OMIT,0);

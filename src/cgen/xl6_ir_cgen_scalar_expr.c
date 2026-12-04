@@ -75,6 +75,11 @@ static void xl6IrCgenPlanScalarExpressions(const XL6_IrModule* module,const XL6_
                 (ins->kind!=XL6_IR_INSTR_CONST && (use<=index || use>barrier))) continue;
             const XL6_IrInstruction* consumer=&module->instructions[use];
             const XL6_IrCgenValueSite* output=xl6IrCgenValueSite(module,consumer->result);
+            if (consumer->kind==XL6_IR_INSTR_DISCARD && ins->kind==XL6_IR_INSTR_LOAD &&
+                consumer->operandCount==1) {
+                site->scalarDepth=1;
+                continue;
+            }
             if (consumer->kind==XL6_IR_INSTR_STORE) {
                 if (!xl6IrCgenDirectScalarStore(module,function,consumer)) continue;
             } else if (consumer->kind!=XL6_IR_INSTR_BRANCH &&
@@ -88,8 +93,13 @@ static void xl6IrCgenPlanScalarExpressions(const XL6_IrModule* module,const XL6_
 
 static void xl6IrCgenPutScalarValue(XL6_Output* out,const XL6_IrModule* module,XL6_IrValueId value)
 {
-    if (!xl6IrCgenForwardedScalar(module,value)) {
+    const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,value);
+    if (!site || !site->scalarDepth) {
         xl6OutputPrintf(out,"v%u",(unsigned)value);
+        return;
+    }
+    if (site->stackArrayOp==XL6_STACK_ARRAY_BOUND) {
+        xl6OutputPrintf(out,"((int64_t)%u)",(unsigned)site->stackArrayIndex);
         return;
     }
     const XL6_IrCgenBoundedRead* read=xl6IrCgenActiveValues->boundedRead;

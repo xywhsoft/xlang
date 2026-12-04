@@ -66,6 +66,19 @@ func sumWritableElements() as int
  return sum
 end
 
+func sumSmallStackArrays(int seed) as int
+ array<int> empty=[]
+ array<int> single=[seed]
+ int sum=0
+ for value in empty
+  sum+=value
+ end
+ for value in single
+  sum+=value
+ end
+ return sum
+end
+
 func main(...) as int
  assert sumAscending(7,7)==0
  assert sumAscending(7,8)==7
@@ -74,6 +87,7 @@ func main(...) as int
  assert sumDescending(9,8)==9
  assert sumDescending(9,1)==18
  assert sumWritableElements()==37
+ assert sumSmallStackArrays(-17)==-17
  array<int> counts=[6000000,16000,40000,250000]
  for workload in range(counts.length)
   int count=counts[workload]
