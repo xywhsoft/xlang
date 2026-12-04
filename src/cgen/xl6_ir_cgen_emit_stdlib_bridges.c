@@ -79,7 +79,8 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
     if (needs->needsTextJoinViews)
         xl6OutputPuts("#include <__xl_runtime/xl6_text_join_views.h>\n", out);
     if (needs->needsLocalFileReadSpan || needs->needsLocalDirListCount || needs->needsLocalDirGlobCount ||
-        needs->needsLocalDirRootsCount || needs->fsBridgeOperations0 != 0 ||
+        needs->needsLocalDirRootsCount || needs->needsLocalDirRecordsCount || needs->needsLocalDirMatchingRecordsCount ||
+        needs->fsBridgeOperations0 != 0 ||
         needs->fsBridgeOperations1 != 0 || needs->fsBridgeOperations2 != 0)
         xl6IrCgenEmitFsRuntime(out, needs);
     if ( needs->consoleBridgeOperations != 0 )

@@ -53,7 +53,12 @@ $fixtures = @(
     @{
         Name = "xlir_directory_bridge"
         Bridges = @("fs-DIR_ENTRIES", "fs-DIR_EMPTY", "fs-DIR_STATS", "fs-DIR_SIZE")
-        DirectoryCounts = @{ xlir_fs_dir_list_count = 4; xlir_fs_dir_glob_count = 1 }
+        DirectoryCounts = @{
+            xlir_fs_dir_list_count = 4
+            xlir_fs_dir_glob_count = 1
+            xlir_fs_dir_match_count = 1
+            xlir_fs_dir_records_count = 1
+        }
     },
     @{
         Name = "xlir_system_bridge_continuation"
@@ -83,7 +88,7 @@ try {
             $counts = @($module.instructions | Where-Object { $_.runtimeOpName -eq "local-dir-list-count" })
             $expected = ($fixture.DirectoryCounts.Values | Measure-Object -Sum).Sum
             if ($counts.Count -ne $expected -or @($counts | Where-Object {
-                $_.operandCount -ne 4 -or $_.targetSymbol -or $types[$_.type].name -ne "int"
+                $_.operandCount -notin @(4, 5) -or $_.targetSymbol -or $types[$_.type].name -ne "int"
             }).Count) { throw "$name lost the checked scalar directory count ABI" }
         }
         foreach ($target in $targets) {

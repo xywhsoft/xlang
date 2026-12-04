@@ -125,6 +125,24 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "dir_entries_count_private"
+        Source = "test\cases\stdlib_dir_entries_count_trim.xl"
+        Required = @("XRT_MODULE_FILE_WALK")
+        Forbidden = @("XRT_MODULE_STRING_GLOB", "XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xlir_fs_dir_records_count(", "xrtFileWalk(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6_xrt_fs_dir_entries(", "xrtStrGlob(")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "dir_walk_count_private"
+        Source = "test\cases\stdlib_dir_walk_count_trim.xl"
+        Required = @("XRT_MODULE_FILE_WALK", "XRT_MODULE_STRING_GLOB")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xlir_fs_dir_match_count(", "xrtFileWalk(", "xrtStrGlob(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6_xrt_fs_dir_entries(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "file_read_span"
         Source = "test\cases\stdlib_file_read_span_trim.xl"
         Required = @("XRT_MODULE_FILE_WHOLE")

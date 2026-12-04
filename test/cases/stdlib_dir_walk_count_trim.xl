@@ -1,0 +1,32 @@
+func inspect(string directory)
+    string sub = path.join(directory, "sub")
+    assert dir.create(sub)
+    assert file.touch(path.join(directory, "中文.txt"))
+    assert file.touch(path.join(sub, "a.txt"))
+
+    assert dir.matchEntries(directory, "*.txt").length == 1
+    assert dir.matchEntries(directory, "*.txt", true).length == 2
+    assert dir.matchEntries(directory, "*.log", true, 0).length == 0
+    assert dir.matchEntries(directory, "sub", true).length == 1
+    assert dir.walk(directory, "sub").length == 2
+    assert dir.walk(directory).length == 4
+    auto saved = dir.walk(directory, "*.txt")
+    assert file.touch(path.join(sub, "later.txt"))
+    assert saved.length == 2
+    assert dir.walk(directory, "*.txt").length == 3
+
+    bool limited = false
+    try
+        assert dir.walk(directory, "sub", 1).length >= 0
+    catch RangeError
+        limited = true
+    end
+    assert limited
+end
+
+string directory = dir.temp("", "fs-walk-count-", "")
+try
+    inspect(directory)
+finally
+    dir.delete(directory)
+end

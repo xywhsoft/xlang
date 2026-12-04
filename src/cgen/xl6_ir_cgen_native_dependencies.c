@@ -371,10 +371,13 @@ int xl6IrCgenVisitNativeModules(const XL6_IrModule* module, XL6_DiagList* diags,
         !visitor(context,"XRT_MODULE_JSON_FILE")) return 0;
     if (needs.needsLocalFileReadSpan &&
         !visitor(context, xl6IrRuntimeFsBridgeModule(XL6_IR_RUNTIME_BRIDGE_FS_WHOLE_READ))) return 0;
+    if ((needs.needsLocalDirListCount || needs.needsLocalDirGlobCount ||
+         needs.needsLocalDirRecordsCount || needs.needsLocalDirMatchingRecordsCount) &&
+        !visitor(context, xl6IrRuntimeFsBridgeModule(XL6_IR_RUNTIME_BRIDGE_FS_DIR_LIST))) return 0;
     if ((needs.needsLocalDirListCount || needs.needsLocalDirGlobCount) &&
-        (!visitor(context, xl6IrRuntimeFsBridgeModule(XL6_IR_RUNTIME_BRIDGE_FS_DIR_LIST)) ||
-         !visitor(context, "XRT_MODULE_UNICODE"))) return 0;
-    if (needs.needsLocalDirGlobCount && !visitor(context, "XRT_MODULE_STRING_GLOB")) return 0;
+        !visitor(context, "XRT_MODULE_UNICODE")) return 0;
+    if ((needs.needsLocalDirGlobCount || needs.needsLocalDirMatchingRecordsCount) &&
+        !visitor(context, "XRT_MODULE_STRING_GLOB")) return 0;
     if (needs.needsLocalDirRootsCount &&
         !visitor(context, xl6IrRuntimeFsBridgeModule(XL6_IR_RUNTIME_BRIDGE_FS_DIR_ROOTS))) return 0;
     if (needs.localDigestOperations) for (size_t i = 0; i < XL6_IR_LOCAL_DIGEST_COUNT; ++i) {

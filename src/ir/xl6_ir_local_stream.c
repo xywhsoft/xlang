@@ -482,10 +482,10 @@ static const XL6_IrCallTarget* xl6IrLocalUtf8CheckTarget(const XL6_IrModule* mod
     return span;
 }
 
-/* Collapse a scalar-argument convenience call after proving that its only body
- * action forwards each argument once in order and inserts integer literals. */
-static const XL6_IrCallTarget* xl6IrLocalScalarForwarder(const XL6_IrModule* module,
-    XL6_IrLocalStreamCall* call, const char* symbol)
+/* Recover the forwarded arguments in physical order. The caller proves what
+ * the wrapper does with the result of that call. */
+static const XL6_IrCallTarget* xl6IrLocalScalarForwardedCall(const XL6_IrModule* module,
+    XL6_IrLocalStreamCall* call, const char* symbol, XL6_IrNodeId origin)
 {
     const XL6_IrCallTarget* target = call->target;
     if (target->kind != XL6_IR_CALL_TARGET_INTERNAL ||
@@ -493,12 +493,13 @@ static const XL6_IrCallTarget* xl6IrLocalScalarForwarder(const XL6_IrModule* mod
         (target->parameterCount && (!target->parameterTypes || !target->parameterAbis))) return NULL;
     const XL6_IrNode* declaration = xl6IrNodeGet(module, target->declaration);
     const XL6_IrNode* parameters = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, declaration, 1));
-    const XL6_IrCallSite* forward = xl6IrCallSiteGet(module, xl6IrLocalSingleReturn(module, declaration));
+    const XL6_IrCallSite* forward = xl6IrCallSiteGet(module, origin);
     const XL6_IrCallTarget* boxed = forward ? xl6IrCallTargetGet(module, forward->targetSymbol) : NULL;
+    const bool records = boxed && boxed->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_DIR_ENTRIES;
     if (!parameters || parameters->childCount != target->parameterCount ||
         !boxed || !boxed->cName || strcmp(boxed->cName, symbol) ||
         (boxed->parameterCount && (!boxed->parameterTypes || !boxed->parameterAbis)) ||
-        boxed->returnType != target->returnType || forward->resultType != target->returnType ||
+        (!records && boxed->returnType != target->returnType) || forward->resultType != boxed->returnType ||
         boxed->errorAbi != target->errorAbi ||
         forward->dispatchKind != XL6_IR_CALL_DISPATCH_DIRECT || forward->receiver ||
         forward->receiverGate != XL6_IR_CALL_RECEIVER_UNCONDITIONAL || forward->preparedGetter ||
@@ -512,8 +513,11 @@ static const XL6_IrCallTarget* xl6IrLocalScalarForwarder(const XL6_IrModule* mod
         const XL6_IrNode* value = binding ? xl6IrNodeGet(module, binding->expression) : NULL;
         if (!value || binding->parameter != p || binding->source != XL6_IR_CALL_ARGUMENT_EXPLICIT) return NULL;
         const XL6_IrType* type = xl6IrTypeGet(&module->types, boxed->parameterTypes[p]);
-        if (p && value->sourceKind == XL6_AST_INT && !value->childCount &&
-            type && type->cAbi == XL6_IR_C_ABI_I64 && value->storageType == boxed->parameterTypes[p]) {
+        if (p && !value->childCount && type && value->storageType == boxed->parameterTypes[p] &&
+            ((value->sourceKind == XL6_AST_INT && type->cAbi == XL6_IR_C_ABI_I64) ||
+             (records && ((value->sourceKind == XL6_AST_BOOL && type->cAbi == XL6_IR_C_ABI_BOOL) ||
+                          (value->sourceKind == XL6_AST_STRING && type->cAbi == XL6_IR_C_ABI_MANAGED_STRING &&
+                           value->literalDecoded && value->literalSize == 0))))) {
             call->forwardLiterals[p] = binding->expression;
             continue;
         }
@@ -524,6 +528,98 @@ static const XL6_IrCallTarget* xl6IrLocalScalarForwarder(const XL6_IrModule* mod
         forwarded++;
     }
     return forwarded == target->parameterCount ? boxed : NULL;
+}
+
+static const XL6_IrCallTarget* xl6IrLocalScalarForwarder(const XL6_IrModule* module,
+    XL6_IrLocalStreamCall* call, const char* symbol)
+{
+    const XL6_IrNode* declaration = xl6IrNodeGet(module, call->target->declaration);
+    return xl6IrLocalScalarForwardedCall(module, call, symbol, xl6IrLocalSingleReturn(module, declaration));
+}
+
+/* A directory record's construction may only retain the event in its sole
+ * field. Field conversions, initializers and lifecycle hooks can run code. */
+static bool xl6IrLocalDirectoryRecordConstructor(const XL6_IrModule* module,
+    const XL6_IrCallSite* site, XL6_IrTypeId recordType, const XL6_IrNode* event)
+{
+    const XL6_IrClassLayout* layout = xl6IrBuildClassLayoutByType(module, recordType);
+    if (!layout || layout->fieldCount != 1 || layout->baseDeclaration || layout->baseType ||
+        layout->destroyStepCount || !site || site->resultType != recordType || site->receiver ||
+        site->callKind != XL6_SEM_CALL_CONSTRUCTOR || site->dispatchKind != XL6_IR_CALL_DISPATCH_DIRECT ||
+        site->argumentCount != 1 || site->fixedParameterCount != 1 || site->variadicAbi != XL6_IR_CALL_VARIADIC_NONE)
+        return false;
+    const XL6_IrClassField* field = &module->classFields[layout->firstField];
+    XL6_IrNodeId fieldInitializer;
+    if (!xl6IrFieldDeclarationInitializer(module, field->declaration, &fieldInitializer) || fieldInitializer) return false;
+    const XL6_IrCallTarget* constructor = xl6IrCallTargetGet(module, site->targetSymbol);
+    const XL6_IrCallArgument* argument = xl6IrCallSiteEvaluationArgument(module, site, 0);
+    const XL6_IrNode* value = argument ? xl6IrNodeGet(module, argument->expression) : NULL;
+    if (!constructor || constructor->kind != XL6_IR_CALL_TARGET_INTERNAL || constructor->parameterCount != 2 ||
+        constructor->lifecycleAbi != XL6_IR_CALL_TARGET_LIFECYCLE_NONE || !constructor->parameterTypes ||
+        constructor->parameterTypes[0] != recordType || constructor->parameterTypes[1] != event->storageType ||
+        field->type != event->storageType || field->initializer || field->nativeDestroySymbol ||
+        field->initializerAbi != XL6_IR_INITIALIZER_XVALUE_NULL || !argument || argument->parameter != 0 ||
+        argument->source != XL6_IR_CALL_ARGUMENT_EXPLICIT || !value || value->kind != XL6_IR_NODE_NAME ||
+        value->targetSymbol != event->symbol) return false;
+    const XL6_IrNode* decl = xl6IrNodeGet(module, constructor->declaration);
+    const XL6_IrNode* params = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 0));
+    const XL6_IrNode* param = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, 0));
+    const XL6_IrNode* body = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 1));
+    const XL6_IrNode* assign = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, body, 0));
+    const XL6_IrNode* dest = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, assign, 0));
+    const XL6_IrNode* self = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, dest, 0));
+    const XL6_IrNode* source = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, assign, 1));
+    return decl && decl->sourceKind == XL6_AST_CREATE && decl->childCount == 2 &&
+        param && params->childCount == 1 && body && body->kind == XL6_IR_NODE_BLOCK && body->childCount == 1 &&
+        assign && assign->sourceKind == XL6_AST_ASSIGN && assign->childCount == 2 &&
+        dest && dest->memberAbi == XL6_IR_MEMBER_ABI_CLASS_FIELD_XVALUE_BORROW &&
+        xl6IrClassFieldForMemberAbi(module, dest) == field && self && self->kind == XL6_IR_NODE_NAME &&
+        self->targetSymbol == decl->constructorReceiverSymbol && decl->constructorReceiverSymbol &&
+        source && source->kind == XL6_IR_NODE_NAME && source->targetSymbol == param->symbol && param->symbol;
+}
+
+/* Prove a one-to-one projection from the native event array. None of the
+ * contents is observable when callers only inspect the resulting length. */
+static const XL6_IrCallTarget* xl6IrLocalDirectoryRecordsForwarder(const XL6_IrModule* module,
+    XL6_IrLocalStreamCall* call, XL6_IrTypeId recordType)
+{
+    const XL6_IrNode* decl = xl6IrNodeGet(module, call->target->declaration);
+    const XL6_IrNode* body = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 3));
+    if (!decl || decl->sourceKind != XL6_AST_FUNC || !body ||
+        body->kind != XL6_IR_NODE_BLOCK || body->childCount != 3) return NULL;
+    XL6_IrNodeId resultId = xl6IrLocalStreamChild(module, body, 0);
+    const XL6_IrNode* result = xl6IrNodeGet(module, resultId);
+    const XL6_IrValueInitializer* initializer = xl6IrValueInitializerGet(module, resultId);
+    const XL6_IrNode* empty = initializer ? xl6IrNodeGet(module, initializer->expression) : NULL;
+    const XL6_IrNode* loop = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, body, 1));
+    const XL6_IrNode* ret = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, body, 2));
+    const XL6_IrNode* returned = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, ret, 0));
+    if (!result || !result->symbol || result->sourceKind != XL6_AST_VAR_DECL || result->childCount != 2 ||
+        result->storageType != call->target->returnType || !empty || initializer->abi != XL6_IR_INITIALIZER_EXPLICIT ||
+        initializer->type != result->storageType || empty->sourceKind != XL6_AST_ARRAY_LITERAL || empty->childCount ||
+        !loop || loop->sourceKind != XL6_AST_FOR || loop->childCount != 3 ||
+        loop->loopAbi != XL6_IR_LOOP_ABI_XVALUE_ITERATOR_VALUE ||
+        !ret || ret->sourceKind != XL6_AST_RETURN || ret->childCount != 1 ||
+        !returned || returned->kind != XL6_IR_NODE_NAME || returned->targetSymbol != result->symbol) return NULL;
+    const XL6_IrNode* targets = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, loop, 0));
+    const XL6_IrNode* event = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, targets, 0));
+    const XL6_IrNode* items = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, loop, 2));
+    const XL6_IrNode* statement = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, items, 0));
+    const XL6_IrIntrinsicCall* append = xl6IrIntrinsicCallGet(module, xl6IrLocalStreamChild(module, statement, 0));
+    const XL6_IrNode* receiver = append ? xl6IrNodeGet(module, append->receiver) : NULL;
+    if (!event || event->kind != XL6_IR_NODE_NAME || !event->symbol || targets->childCount != 1 || !items ||
+        items->kind != XL6_IR_NODE_BLOCK || items->childCount != 1 || !statement ||
+        statement->sourceKind != XL6_AST_EXPR_STMT || statement->childCount != 1 ||
+        !append || append->kind != XL6_IR_INTRINSIC_ARRAY_APPEND || append->admission != XL6_IR_INTRINSIC_ADMISSION_VERIFIED ||
+        append->operandCount != 1 || append->firstOperand >= module->intrinsicOperandCount ||
+        !receiver || receiver->kind != XL6_IR_NODE_NAME || receiver->targetSymbol != result->symbol ||
+        !xl6IrLocalDirectoryRecordConstructor(module,
+            xl6IrCallSiteGet(module, module->intrinsicOperands[append->firstOperand].expression), recordType, event)) return NULL;
+    const XL6_IrCallTarget* native = xl6IrLocalScalarForwardedCall(module, call,
+        "xl6_xrt_fs_dir_entries", xl6IrLocalStreamChild(module, loop, 1));
+    const XL6_IrType* events = native ? xl6IrTypeGet(&module->types, native->returnType) : NULL;
+    return events && events->collectionAbi == XL6_IR_COLLECTION_ARRAY && events->paramCount == 1 &&
+        events->params && events->params[0] == event->storageType ? native : NULL;
 }
 
 static int xl6IrLocalSpanArgument(const XL6_IrModule* module, XL6_IrLocalStreamCall* call)
@@ -658,6 +754,16 @@ bool xl6IrLocalDirListCountCall(
     if (!xl6IrLocalDirectCall(module, origin, call) || call->site->receiver ||
         call->site->resultType != call->target->returnType ||
         call->site->argumentCount != call->target->parameterCount) return false;
+    const XL6_IrType* result = xl6IrTypeGet(&module->types, call->site->resultType);
+    if (!result || result->collectionAbi != XL6_IR_COLLECTION_ARRAY ||
+        result->paramCount != 1 || !result->params) return false;
+    if (!xl6IrTypeIsManagedString(module, result->params[0])) {
+        const XL6_IrCallTarget* records = xl6IrLocalDirectoryRecordsForwarder(module, call, result->params[0]);
+        if (!records || records->kind != XL6_IR_CALL_TARGET_EXTERN_C ||
+            records->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_DIR_ENTRIES || records->parameterCount != 5) return false;
+        call->native = records;
+        return true;
+    }
     const XL6_IrCallTarget* native = call->target;
     if (native->kind == XL6_IR_CALL_TARGET_INTERNAL) {
         if (!native->parameterCount) {
@@ -673,12 +779,26 @@ bool xl6IrLocalDirListCountCall(
     } else if ((native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_DIR_LIST &&
                 native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_DIR_GLOB) ||
                native->parameterCount != 4 || !native->parameterTypes) return false;
-    const XL6_IrType* result = xl6IrTypeGet(&module->types, native->returnType);
-    if (!result || result->collectionAbi != XL6_IR_COLLECTION_ARRAY ||
-        result->paramCount != 1 || !result->params ||
-        !xl6IrTypeIsManagedString(module, result->params[0])) return false;
     call->native = native;
     return true;
+}
+
+bool xl6IrLocalDirectoryCountOmitsPattern(const XL6_IrModule* module, const XL6_IrLocalStreamCall* call)
+{
+    if (call->native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_DIR_ENTRIES) return false;
+    if (call->forwardLiterals[1]) return true;
+    /* When the first two arguments are forwarded, later default expressions
+     * could read the pattern. Omit a literal only when those defaults are inert. */
+    const XL6_IrNode* pattern = NULL;
+    for (size_t i = 0; i < call->site->argumentCount; ++i) {
+        const XL6_IrCallArgument* argument = xl6IrCallSiteEvaluationArgument(module, call->site, i);
+        if (!argument) return false;
+        const XL6_IrNode* value = xl6IrNodeGet(module, argument->expression);
+        if (argument->parameter == 1) pattern = value;
+        else if (argument->source == XL6_IR_CALL_ARGUMENT_DEFAULT &&
+                 (!value || value->kind != XL6_IR_NODE_LITERAL || value->childCount)) return false;
+    }
+    return pattern && pattern->sourceKind == XL6_AST_STRING && pattern->literalDecoded && pattern->literalSize == 0;
 }
 
 int xl6IrLocalStreamCallGet(
@@ -1312,10 +1432,13 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
         i->firstOperand > module->operandCount || i->operandCount > module->operandCount - i->firstOperand) return 0;
     if (i->runtimeOp == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT) {
         if (!xl6IrTextLengthTypeIs(module, i->type) ||
-            !xl6IrLocalDirListCountCall(module, i->origin, call) ||
-            i->operandCount != call->native->parameterCount) return 0;
-        for (size_t p = 0; p < i->operandCount; ++p) {
-            const XL6_IrInstruction* arg = xl6IrValueDefinition(module, module->operands[i->firstOperand + p], NULL);
+            !xl6IrLocalDirListCountCall(module, i->origin, call)) return 0;
+        const bool omitPattern = xl6IrLocalDirectoryCountOmitsPattern(module, call);
+        if (i->operandCount != call->native->parameterCount - omitPattern) return 0;
+        size_t operand = i->firstOperand;
+        for (size_t p = 0; p < call->native->parameterCount; ++p) {
+            if (p == 1 && omitPattern) continue;
+            const XL6_IrInstruction* arg = xl6IrValueDefinition(module, module->operands[operand++], NULL);
             if (!arg || arg->type != call->native->parameterTypes[p] ||
                 (call->forwardLiterals[p] &&
                  (arg->kind != XL6_IR_INSTR_CONST || arg->origin != call->forwardLiterals[p]))) return 0;

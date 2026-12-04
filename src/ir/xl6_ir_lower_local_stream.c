@@ -13,6 +13,8 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
     const size_t count = call->site->argumentCount;
     size_t offset = call->site->receiver ? 1 : 0;
     const size_t omit = call->omittedArgumentPlusOne;
+    const bool omitPattern = op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT && xl6IrLocalDirectoryCountOmitsPattern(ctx->module, call);
+    const bool omitPatternArgument = omitPattern && !call->forwardLiterals[1];
     const size_t targetOffset = offset + (omit &&
         call->site->callKind == XL6_SEM_CALL_CONSTRUCTOR);
     size_t evaluation = ctx->evaluationOwnerCount;
@@ -35,6 +37,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
         if (i == count) break;
         const XL6_IrCallArgument* binding = &bindings[i];
         if (binding->parameter + 1 == omit) continue;
+        if (omitPatternArgument && binding->parameter == 1) continue;
         size_t parameter = offset + binding->parameter - (omit && binding->parameter + 1 > omit);
         XL6_IrTypeId type = types[i];
         const XL6_IrNode* expression = xl6IrNodeGet(ctx->module, binding->expression);
@@ -69,7 +72,7 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
             continue;
         }
         XL6_SymbolId temporary = 0;
-        XL6_IrValueId argument = call->ownerKind == XL6_IR_TYPE_LOCAL_PATTERN
+        XL6_IrValueId argument = call->ownerKind == XL6_IR_TYPE_LOCAL_PATTERN || omitPatternArgument
             ? xl6IrLowerCallArgumentAsType(ctx, origin, binding, type)
             : xl6IrLowerFixedCallArgumentAsType(ctx, origin, binding, type, operands, offset);
         if (!argument) return 0;
@@ -84,19 +87,25 @@ static XL6_IrValueId xl6IrLowerLocalStreamCall(
     }
     XL6_IrValueId forwarded[XL6_IR_LOCAL_OWNER_PARAMETER_LIMIT];
     const XL6_IrValueId* arguments = operands;
-    if ((call->spanArgument || call->binaryOutput || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT) &&
-        call->native->parameterCount != count) {
+    if (omitPattern || ((call->spanArgument || call->binaryOutput || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT) &&
+        call->native->parameterCount != count)) {
         size_t next = 0;
+        size_t output = 0;
         for (size_t p = 0; p < call->native->parameterCount; ++p) {
             XL6_IrNodeId literal = call->forwardLiterals[p];
-            forwarded[p] = literal ? xl6IrLowerNodeAsType(ctx, origin, literal,
+            if (p == 1 && omitPattern) {
+                if (!literal) next++;
+                continue;
+            }
+            XL6_IrValueId value = literal ? xl6IrLowerNodeAsType(ctx, origin, literal,
                 xl6IrNodeGet(ctx->module, literal), call->native->parameterTypes[p]) : operands[next++];
-            if (!forwarded[p]) return 0;
+            if (!value) return 0;
+            forwarded[output++] = value;
         }
         arguments = forwarded;
     }
     XL6_IrValueId result = xl6IrLowerEmitRuntimeCall(ctx, origin, resultType, op, arguments,
-        call->native->parameterCount);
+        call->native->parameterCount - omitPattern);
     if (!result) return 0;
     const XL6_IrType* resultInfo = xl6IrTypeGet(&ctx->module->types, resultType);
     if (op == XL6_IR_RUNTIME_LOCAL_LEAF_READ && call->native->errorAbi == XL6_IR_ERROR_ABI_NO_RAISE) {

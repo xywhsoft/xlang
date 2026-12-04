@@ -18,6 +18,14 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
             return 1;
         }
         const XL6_IrValueId* args = module->operands + instruction->firstOperand;
+        if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_DIR_ENTRIES) {
+            if (instruction->operandCount == 5)
+                xl6OutputPrintf(out, "    bool projection_ok_%u = xlir_fs_dir_match_count(v%u, v%u, v%u, v%u, v%u, &v%u);\n",
+                    result, args[0], args[1], args[2], args[3], args[4], result);
+            else xl6OutputPrintf(out, "    bool projection_ok_%u = xlir_fs_dir_records_count(v%u, v%u, v%u, v%u, &v%u);\n",
+                    result, args[0], args[1], args[2], args[3], result);
+            return 1;
+        }
         const char* symbol = call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_DIR_GLOB
             ? "xlir_fs_dir_glob_count" : "xlir_fs_dir_list_count";
         xl6OutputPrintf(out, "    bool projection_ok_%u = %s(v%u, v%u, v%u, v%u, &v%u);\n",

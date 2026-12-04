@@ -1,0 +1,19 @@
+func inspect(string directory)
+    assert dir.entries(directory, maxEntries = 0).length == 0
+    assert dir.create(path.join(directory, "sub"))
+    assert file.touch(path.join(directory, "sub", "中文.txt"))
+
+    assert dir.entries(directory).length == 1
+    const array<WalkEntry> saved = dir.entries(directory, true, 2)
+    assert file.touch(path.join(directory, "later.txt"))
+    assert saved.length == 2
+    assert dir.entries(directory, true).length == 3
+    assert dir.walk(directory).length == 4
+end
+
+string directory = dir.temp("", "fs-entries-count-", "")
+try
+    inspect(directory)
+finally
+    dir.delete(directory)
+end

@@ -37,7 +37,11 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                 } else {
                     if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_DIR_GLOB)
                         needs->needsLocalDirGlobCount = 1;
-                    else needs->needsLocalDirListCount = 1;
+                    else if (call.native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_DIR_ENTRIES) {
+                        if (module->instructions[i].operandCount == 5)
+                            needs->needsLocalDirMatchingRecordsCount = 1;
+                        else needs->needsLocalDirRecordsCount = 1;
+                    } else needs->needsLocalDirListCount = 1;
                     needs->needsStringRuntime = needs->needsStringViews = 1;
                 }
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_DATETIME) {

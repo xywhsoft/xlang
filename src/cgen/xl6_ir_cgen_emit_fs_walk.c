@@ -1,12 +1,12 @@
 /* Stable owned event records and exact XL6_Function callbacks, selected by XLIR. */
-static void xl6IrCgenEmitFsWalkListCheck(XL6_Output* out, const char* skipLeave, const char* count)
+static void xl6IrCgenEmitFsWalkListCheck(XL6_Output* out, const char* skipLeave, const char* count, bool pattern)
 {
-    xl6OutputPrintf(out,
-        "  if (entry->Depth == 0 || %s) { return XWALK_CONTINUE; }\n"
+    xl6OutputPrintf(out, "  if (entry->Depth == 0 || %s) { return XWALK_CONTINUE; }\n", skipLeave);
+    if (pattern) xl6OutputPuts(
         "  if (list->pattern.Size != 0 && !xrtStrGlob(entry->Name,list->pattern,0))\n"
-        "    { return xrtGetError() != NULL ? XWALK_ERROR : XWALK_CONTINUE; }\n"
-        "  if (%s >= list->limit) { xrtSetErrorKind(XERR_RANGE); return XWALK_ERROR; }\n",
-        skipLeave, count);
+        "    { return xrtGetError() != NULL ? XWALK_ERROR : XWALK_CONTINUE; }\n", out);
+    xl6OutputPrintf(out,
+        "  if (%s >= list->limit) { xrtSetErrorKind(XERR_RANGE); return XWALK_ERROR; }\n", count);
 }
 
 static void xl6IrCgenEmitFsWalkListPrepare(XL6_Output* out, const char* failure)
@@ -18,6 +18,29 @@ static void xl6IrCgenEmitFsWalkListPrepare(XL6_Output* out, const char* failure)
         "  if (info.Type != XFILE_TYPE_DIRECTORY) { xrtSetErrorKind(XERR_TYPE); return %s; }\n"
         "  xrtWalkOptionsInit(&options); options.MaxDepth = recursive ? XRT_NPOS : 1;\n",
         failure, failure, failure, failure);
+}
+
+/* A record can represent invalid UTF-8 as bytes, including when no pattern is used. */
+static void xl6IrCgenEmitFsWalkRecordsCount(XL6_Output* out, bool pattern)
+{
+    const char* name = pattern ? "xlir_fs_dir_match_count" : "xlir_fs_dir_records_count";
+    xl6OutputPrintf(out,
+        "typedef struct %s_state { %ssize_t count, limit; bool leave; } %s_state;\n"
+        "static xwalkcontrol %s_visit(const xwalkentry* entry, void* data)\n"
+        "{ %s_state* list = (%s_state*)data;\n",
+        name, pattern ? "xstrview pattern; " : "", name, name, name, name);
+    xl6IrCgenEmitFsWalkListCheck(out, "(!list->leave && entry->Event == XWALK_LEAVE)", "list->count", pattern);
+    xl6OutputPrintf(out,
+        "  ++list->count; return XWALK_CONTINUE; }\n"
+        "static bool %s(xlir_string path, %sbool recursive, bool leave, int64_t maxEntries, int64_t* count)\n"
+        "{ const char* name; xfileinfo info; xwalkoptions options; %s_state list = {0};\n",
+        name, pattern ? "xlir_string pattern, " : "", name);
+    xl6IrCgenEmitFsWalkListPrepare(out, "false");
+    if (pattern) xl6OutputPuts("  list.pattern = (xstrview){pattern.Data,pattern.Size};\n", out);
+    xl6OutputPrintf(out,
+        "  list.leave = leave;\n"
+        "  if (!xrtFileWalk(name,&options,%s_visit,&list,NULL)) return false;\n"
+        "  *count = (int64_t)list.count; return true; }\n", name);
 }
 
 static void xl6IrCgenEmitFsWalkRuntime(XL6_Output* out, const XL6_IrCgenNeeds* needs)
@@ -118,7 +141,7 @@ static void xl6IrCgenEmitFsWalkRuntime(XL6_Output* out, const XL6_IrCgenNeeds* n
         "typedef struct xlir_fs_walk_list { xvalue* result; xstrview pattern; size_t limit; bool leave, records; } xlir_fs_walk_list;\n"
         "static xwalkcontrol xlir_fs_walk_list_visit(const xwalkentry* entry, void* data)\n"
         "{ xlir_fs_walk_list* list = (xlir_fs_walk_list*)data; xvalue* value;\n", out);
-        xl6IrCgenEmitFsWalkListCheck(out, "(!list->leave && entry->Event == XWALK_LEAVE)", "xrtValueCount(list->result)");
+        xl6IrCgenEmitFsWalkListCheck(out, "(!list->leave && entry->Event == XWALK_LEAVE)", "xrtValueCount(list->result)", true);
         if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_DIR_ENTRIES)) xl6OutputPuts(
             "  if (list->records) { value = xlir_fs_walk_entry(entry); }\n"
             "  else\n", out);
@@ -149,7 +172,7 @@ static void xl6IrCgenEmitFsWalkRuntime(XL6_Output* out, const XL6_IrCgenNeeds* n
             "typedef struct xlir_fs_glob_count { xstrview pattern; size_t count, limit; } xlir_fs_glob_count;\n"
             "static xwalkcontrol xlir_fs_glob_count_visit(const xwalkentry* entry, void* data)\n"
             "{ xlir_fs_glob_count* list = (xlir_fs_glob_count*)data;\n", out);
-        xl6IrCgenEmitFsWalkListCheck(out, "entry->Event == XWALK_LEAVE", "list->count");
+        xl6IrCgenEmitFsWalkListCheck(out, "entry->Event == XWALK_LEAVE", "list->count", true);
         xl6OutputPuts("  {\n", out);
         xl6OutputPuts(checkPath, out);
         xl6OutputPuts(
@@ -164,6 +187,8 @@ static void xl6IrCgenEmitFsWalkRuntime(XL6_Output* out, const XL6_IrCgenNeeds* n
             "  if (!xrtFileWalk(name,&options,xlir_fs_glob_count_visit,&list,NULL)) return false;\n"
             "  *count = (int64_t)list.count; return true; }\n", out);
     }
+    if (needs->needsLocalDirRecordsCount) xl6IrCgenEmitFsWalkRecordsCount(out, false);
+    if (needs->needsLocalDirMatchingRecordsCount) xl6IrCgenEmitFsWalkRecordsCount(out, true);
     if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_DIR_ENTRIES)) xl6OutputPuts(
         "xvalue* xl6_xrt_fs_dir_entries(xlir_string path, xlir_string pattern, bool recursive, bool leave, int64_t maxEntries)\n"
         "{ return xlir_fs_walk_list_read(path,pattern,recursive,leave,maxEntries,true); }\n", out);

@@ -8471,6 +8471,7 @@ int xl6IrLocalReadSpanReceiver(const XL6_IrModule*, const XL6_IrLocalStreamCall*
     const XL6_IrStorage**, XL6_IrLocalStreamCall*);
 int xl6IrLocalStreamCallGet(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);
 bool xl6IrLocalDirListCountCall(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);
+bool xl6IrLocalDirectoryCountOmitsPattern(const XL6_IrModule*, const XL6_IrLocalStreamCall*);
 XL6_IrNodeId xl6IrLocalStreamInitializer(const XL6_IrModule*, XL6_IrNodeId);
 XL6_IrNodeId xl6IrLocalReadSpanInitializer(const XL6_IrModule*, XL6_IrNodeId);
 const XL6_IrStorage* xl6IrLocalReadSpanStorage(const XL6_IrModule*, XL6_IrNodeId);
