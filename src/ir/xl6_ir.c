@@ -550,6 +550,7 @@ static XL6_IrNullAbi xl6IrNullAbiFromCAbi(XL6_IrCAbi cAbi)
     case XL6_IR_C_ABI_LOCAL_LINES_PTR:
     case XL6_IR_C_ABI_LOCAL_RANDOM_PTR:
     case XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR:
+    case XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR:
     case XL6_IR_C_ABI_LOCAL_DATETIME_PTR:
     case XL6_IR_C_ABI_LOCAL_REGEX_PTR:
     case XL6_IR_C_ABI_LOCAL_PATTERN_PTR:
@@ -25331,7 +25332,8 @@ static XL6_IrCallErrorPhysicalAbi xl6IrRuntimeInstructionErrorPhysicalAbi(
     XL6_IrCallErrorPhysicalAbi stringAbi;
     if (instruction == NULL || instruction->kind != XL6_IR_INSTR_RUNTIME_CALL)
         return XL6_IR_CALL_ERROR_PHYSICAL_INVALID;
-    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_ADVANCE)
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_ADVANCE ||
+        xl6IrRuntimeOpIsLocalPathIteration(instruction->runtimeOp))
         return XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR;
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_NEXT ||
         instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT ||
@@ -26166,7 +26168,7 @@ static int xl6IrVerifyTypePool(const XL6_IrTypePool* pool, size_t* invalidIndex)
         const char* expectedResultName;
         size_t j;
          if ( type->kind < XL6_IR_TYPE_BUILTIN ||
-              type->kind > XL6_IR_TYPE_LOCAL_PATH_PARTS ||
+              type->kind > XL6_IR_TYPE_LOCAL_PATH_ITERATOR ||
                type->collectionAbi < XL6_IR_COLLECTION_NONE ||
                type->collectionAbi > XL6_IR_COLLECTION_DICT ||
                type->persistenceValueAbi < XL6_IR_PERSISTENCE_VALUE_NONE ||
@@ -26175,7 +26177,7 @@ static int xl6IrVerifyTypePool(const XL6_IrTypePool* pool, size_t* invalidIndex)
                type->runtimeResourceAbi < XL6_IR_RUNTIME_RESOURCE_NONE ||
               type->runtimeResourceAbi > XL6_IR_RUNTIME_RESOURCE_NATIVE_SEQUENCE ||
               type->cAbi < XL6_IR_C_ABI_UNSUPPORTED ||
-             type->cAbi > XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR ||
+             type->cAbi > XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR ||
              type->ownershipAbi < XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
              type->ownershipAbi > XL6_IR_OWNERSHIP_ABI_MANAGED ||
              type->callableErasureAbi < XL6_IR_CALLABLE_ERASURE_INVALID ||
@@ -26466,7 +26468,7 @@ static int xl6IrVerifyTypePool(const XL6_IrTypePool* pool, size_t* invalidIndex)
             xl6IrLocalOwnerIsLeaf(type->kind) ||
             type->cAbi == XL6_IR_C_ABI_LOCAL_WRITER_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_READER_PTR ||
             type->cAbi == XL6_IR_C_ABI_LOCAL_LINES_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_RANDOM_PTR ||
-            type->cAbi == XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR ||
+            type->cAbi == XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR ||
             type->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR ||
             type->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR ||
             type->cAbi == XL6_IR_C_ABI_LOCAL_BUFFER_PTR || type->cAbi == XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR ||
@@ -27036,7 +27038,7 @@ static int xl6IrTypeHasStorageReleaseAbiDepth(
          item->cAbi == XL6_IR_C_ABI_TEXT_PIECES_READ_PTR ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_WRITER_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_READER_PTR ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_LINES_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_RANDOM_PTR ||
-         item->cAbi == XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR ||
+         item->cAbi == XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_BUFFER_PTR ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_OFFSETS_PTR ||
@@ -27069,7 +27071,7 @@ static XL6_IrReleaseEffect xl6IrTypeReleaseEffectDepth(
         item->cAbi == XL6_IR_C_ABI_TEXT_PIECES_READ_PTR ||
         item->cAbi == XL6_IR_C_ABI_LOCAL_WRITER_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_READER_PTR ||
          item->cAbi == XL6_IR_C_ABI_LOCAL_LINES_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_RANDOM_PTR ||
-         item->cAbi == XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR ||
+         item->cAbi == XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR ||
         item->cAbi == XL6_IR_C_ABI_LOCAL_DATETIME_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_REGEX_PTR ||
         item->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_PATTERN_OPTIONS_PTR ||
         item->cAbi == XL6_IR_C_ABI_LOCAL_BUFFER_PTR || item->cAbi == XL6_IR_C_ABI_LOCAL_UTF8_VALIDATOR_PTR ||
@@ -37892,7 +37894,8 @@ static int xl6IrVerifyLoopLifetimes(const XL6_IrModule* module, XL6_DiagList* di
             name = xl6IrNodeGet(module, declaration);
             if (name == NULL || name->symbol != owner->symbol || storage->declaration != declaration ||
                 (name->storageType != storage->type &&
-                 xl6IrLocalLinesLoopItemStorage(module, storage) != owner->origin)) goto invalid;
+                 xl6IrLocalLinesLoopItemStorage(module, storage) != owner->origin &&
+                 xl6IrLocalPathLoopItemStorage(module, storage) != owner->origin)) goto invalid;
         }
         for (j = 0; j < i; ++j)
             if (module->loopOwners[j].symbol == owner->symbol ||
@@ -53910,6 +53913,9 @@ case XL6_IR_RUNTIME_XVALUE_INT_MAP_AT_I64_OR_NULL: return "xvalue-int-map-at-i64
     case XL6_IR_RUNTIME_LOCAL_LINES_ADVANCE: return "local-lines-advance";
     case XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT: return "local-lines-snapshot";
     case XL6_IR_RUNTIME_LOCAL_LINES_NEXT: return "local-lines-next";
+    case XL6_IR_RUNTIME_LOCAL_PATH_ITER_ADVANCE: return "local-path-iter-advance";
+    case XL6_IR_RUNTIME_LOCAL_PATH_ITER_TEXT: return "local-path-iter-text";
+    case XL6_IR_RUNTIME_LOCAL_PATH_ITER_KIND: return "local-path-iter-kind";
     case XL6_IR_RUNTIME_TEXT_JOIN_VIEWS: return "text-join-views";
     case XL6_IR_RUNTIME_TEXT_PIECES_CHECK: return "text-pieces-check";
     case XL6_IR_RUNTIME_TEXT_JOIN_PIECES: return "text-join-pieces";

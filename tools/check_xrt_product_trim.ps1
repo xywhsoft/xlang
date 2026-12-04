@@ -882,6 +882,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "path_iterator_private"
+        Source = "test\cases\stdlib_path_iterator_private_trim.xl"
+        Required = @("XRT_MODULE_PATH")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_")
+        RequiredGeneratedC = @("xl6_xrt_fs_path_iter_create(", "xl6_xrt_fs_path_iter_advance(", "xl6_xrt_fs_path_iter_text(", "xl6_xrt_fs_path_iter_kind(", "xl6_xrt_fs_path_iter_destroy(xlir_released)")
+        ForbiddenGeneratedC = @("xrtValue", "xl6FsPathIterHandlePolicyV1Get(", "xlir_xvalue_object_get_literal_native_handle(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "path_parts_private"
         Source = "test\cases\stdlib_path_parts_private_trim.xl"
         Required = @("XRT_MODULE_PATH")

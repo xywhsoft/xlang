@@ -82,7 +82,8 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_LOCAL_REGEX_NAMED,
     XL6_IR_TYPE_LOCAL_LINES,
     XL6_IR_TYPE_LOCAL_RANDOM,
-    XL6_IR_TYPE_LOCAL_PATH_PARTS
+    XL6_IR_TYPE_LOCAL_PATH_PARTS,
+    XL6_IR_TYPE_LOCAL_PATH_ITERATOR
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -530,7 +531,8 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_LOCAL_REGEX_NAMED_PTR,
     XL6_IR_C_ABI_LOCAL_LINES_PTR,
     XL6_IR_C_ABI_LOCAL_RANDOM_PTR,
-    XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR
+    XL6_IR_C_ABI_LOCAL_PATH_PARTS_PTR,
+    XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -2392,6 +2394,9 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_LOCAL_LINES_ADVANCE,
     XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT,
     XL6_IR_RUNTIME_LOCAL_LINES_NEXT,
+    XL6_IR_RUNTIME_LOCAL_PATH_ITER_ADVANCE,
+    XL6_IR_RUNTIME_LOCAL_PATH_ITER_TEXT,
+    XL6_IR_RUNTIME_LOCAL_PATH_ITER_KIND,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8576,6 +8581,7 @@ static inline bool xl6IrLocalOwnerIsLeaf(XL6_IrTypeKind kind)
         kind == XL6_IR_TYPE_LOCAL_PATTERN || kind == XL6_IR_TYPE_LOCAL_PATTERN_OPTIONS ||
         kind == XL6_IR_TYPE_LOCAL_BUFFER || kind == XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR ||
         kind == XL6_IR_TYPE_LOCAL_RANDOM || kind == XL6_IR_TYPE_LOCAL_PATH_PARTS ||
+        kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR ||
         xl6IrLocalRegexMatchKind(kind);
 }
 
@@ -8584,9 +8590,15 @@ static inline bool xl6IrRuntimeOpIsLocalLinesIteration(XL6_IrRuntimeOp op)
     return op == XL6_IR_RUNTIME_LOCAL_LINES_ADVANCE || op == XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT;
 }
 
+static inline bool xl6IrRuntimeOpIsLocalPathIteration(XL6_IrRuntimeOp op)
+{
+    return op >= XL6_IR_RUNTIME_LOCAL_PATH_ITER_ADVANCE && op <= XL6_IR_RUNTIME_LOCAL_PATH_ITER_KIND;
+}
+
 static inline int xl6IrRuntimeOpIsLocalOwner(XL6_IrRuntimeOp op)
 {
     return xl6IrRuntimeOpIsLocalStream(op) || xl6IrRuntimeOpIsLocalLinesIteration(op) ||
+        xl6IrRuntimeOpIsLocalPathIteration(op) ||
         op == XL6_IR_RUNTIME_LOCAL_LINES_NEXT ||
         op == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE ||
         op == XL6_IR_RUNTIME_LOCAL_LEAF_READ || op == XL6_IR_RUNTIME_LOCAL_DIR_LIST_COUNT ||
@@ -8616,6 +8628,12 @@ XL6_IrNodeId xl6IrLocalReadSpanLoopSource(const XL6_IrModule*, const XL6_IrNode*
 bool xl6IrLocalLinesNextCall(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);
 XL6_IrNodeId xl6IrLocalLinesLoopItem(const XL6_IrModule*, const XL6_IrNode*);
 XL6_IrNodeId xl6IrLocalLinesLoopItemStorage(const XL6_IrModule*, const XL6_IrStorage*);
+XL6_IrNodeId xl6IrLocalPathLoopItem(const XL6_IrModule*, const XL6_IrNode*);
+XL6_IrNodeId xl6IrLocalPathLoopItemStorage(const XL6_IrModule*, const XL6_IrStorage*);
+bool xl6IrLocalPathLoopItemTypes(const XL6_IrModule*, const XL6_IrNode*, XL6_IrTypeId*, XL6_IrTypeId*);
+const XL6_IrStorage* xl6IrLocalPathLoopKindStorage(const XL6_IrModule*, XL6_IrNodeId);
+const XL6_IrStorage* xl6IrLocalPathLoopProjection(const XL6_IrModule*, XL6_IrNodeId);
+bool xl6IrLocalPathLoopNonNullTest(const XL6_IrModule*, const XL6_IrNode*);
 int xl6IrLoopResourceStorageTypeCompatible(const XL6_IrModule*, const XL6_IrNode*, XL6_IrTypeId);
 XL6_IrTypeId xl6IrTypeInternCOwnedBytes(XL6_IrModule*);
 XL6_IrTypeId xl6IrTypeInternStaticBytesView(XL6_IrModule*);

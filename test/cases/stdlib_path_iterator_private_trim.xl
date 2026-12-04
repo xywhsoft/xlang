@@ -1,0 +1,54 @@
+string input = "a/b.txt"
+auto cursor = path.components(input)
+input = "replaced"
+bool beforeFirst = false
+try
+    assert cursor.text == ""
+catch RuntimeError e
+    assert e.message == "operation is not valid in the current state"
+    beforeFirst = true
+end
+assert beforeFirst
+
+string saved = ""
+for part in cursor
+    assert null != part
+    if part != null then
+        assert part.text == "a" and part.kind == cursor.kind
+        saved = part.text
+        assert cursor.advance() and cursor.text == "b.txt"
+        assert part.text == "a" and saved == "a"
+    end
+    break
+end
+assert not cursor.advance() and saved == "a"
+
+int seen = 0
+for index, part in path.components("skip/资料.txt/last/unused", 1)
+    if index == 0 then
+        continue
+    end
+    string? text = part?.text
+    int? kind = part?.kind
+    assert text != null and kind != null
+    if index == 1 then
+        assert (text ?? "") == "资料.txt"
+    else
+        assert index == 2 and (text ?? "") == "last"
+        seen += 1
+        break
+    end
+    seen += 1
+end
+assert seen == 2
+
+func firstComponent(string pathText) as string
+    for part in path.components(pathText, 2)
+        if part != null then
+            return part.text
+        end
+    end
+    return ""
+end
+assert firstComponent("logs\\run.log") == "logs"
+assert firstComponent("") == ""

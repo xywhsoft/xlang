@@ -1296,6 +1296,7 @@ src/runtime/xl6_fs_path_parts.c
 src/runtime/xl6_fs_path_parts_policy.c
 src/runtime/xl6_ownership_domain_resource_fs_path_parts.c
 src/runtime/xl6_fs_path_iter.c
+src/runtime/xl6_fs_path_iter_policy.c
 src/runtime/xl6_ownership_domain_resource_fs_path_iter.c
 
 src/runtime/xl6_ownership_domain_resource_async_file.c

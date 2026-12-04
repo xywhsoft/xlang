@@ -1719,6 +1719,8 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
              xl6StdlibTextEquals(declaration->text, "IoLineReader") ||
              xl6StdlibTextEquals(declaration->text, "Random") ||
              xl6StdlibTextEquals(declaration->text, "PathParts") ||
+             xl6StdlibTextEquals(declaration->text, "PathIterator") ||
+             xl6StdlibTextEquals(declaration->text, "PathComponent") ||
              xl6StdlibTextEquals(declaration->text, "DateTime") ||
              xl6StdlibTextEquals(declaration->text, "Regex") ||
              xl6StdlibTextEquals(declaration->text, "RegexMatch") ||
@@ -1747,6 +1749,7 @@ static void xl6StdlibMarkSpecializationDeclarations(XL6_AstNode* root)
                 xl6StdlibTextEquals(name, "__xl_std_time_parse_fields") || xl6StdlibTextEquals(name, "__xl_std_regex_compile") ||
                 xl6StdlibTextEquals(name, "__xl_std_pattern_compile") ||
                 xl6StdlibTextEquals(name, "__xl_std_path_parse") ||
+                xl6StdlibTextEquals(name, "__xl_std_path_components") ||
                 xl6StdlibTextEquals(name, "__xl_std_unicode_validator"))
                 declaration->flags |= XL6_AST_FLAG_STDLIB_LOCAL_OWNER;
         }

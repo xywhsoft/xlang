@@ -169,7 +169,7 @@ XL6_NATIVE_RESOURCE_POLICY("xl6ObjectPoolControlDestroyV1",OBJECT_POOL_CONTROL,x
 
 XL6_NATIVE_RESOURCE_POLICY("xl6_xrt_fs_path_parts_destroy",FS_PATH_PARTS_POLICY,xl6FsPathPartsHandlePolicyV1Get)
 
-XL6_NATIVE_RESOURCE_POLICY("xl6_xrt_fs_path_iter_destroy",FS_PATH_ITER,xl6FsPathIterHandlePolicyV1Get)
+XL6_NATIVE_RESOURCE_POLICY("xl6_xrt_fs_path_iter_destroy",FS_PATH_ITER_POLICY,xl6FsPathIterHandlePolicyV1Get)
 
 XL6_NATIVE_RESOURCE_POLICY("xl6_xrt_fs_async_destroy",FILE_ASYNC,xl6AsyncFileHandlePolicyV1Get)
 
