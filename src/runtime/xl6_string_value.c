@@ -11,25 +11,19 @@ XL6_TEXT_API xvalue* xl6ValueStringConcatV1(const xvalue* left, const xvalue* ri
     xl6_error_scope operation = {0};
     if (!xl6ErrorScopeBegin(&operation)) abort();
     xvalue* a = NULL; xvalue* b = NULL; xvalue* result = NULL;
-    char* joined = NULL; xstrview av = {0}, bv = {0};
+    xstrview av = {0}, bv = {0};
     if (!left || !right || xrtValueType(left) != XVALUE_STRING ||
         xrtValueType(right) != XVALUE_STRING) {
         xrtSetErrorKind(XERR_TYPE); goto done;
     }
     a = xrtValueRetain(left); b = xrtValueRetain(right);
     if (!a || !b || !xrtValueGetString(a, &av) || !xrtValueGetString(b, &bv)) goto done;
-    if (av.Size > SIZE_MAX - bv.Size || av.Size + bv.Size == SIZE_MAX) {
-        xrtSetErrorKind(XERR_RANGE); goto done;
-    }
-    joined = xrtStrConcat(av, bv);
-    if (joined) result = xrtValueString((xstrview){joined, av.Size + bv.Size});
+    result = xrtValueStringConcat(av, bv);
 done:
     if (!result || xrtGetError()) {
         if (!xrtGetError()) xrtSetErrorKind(XERR_MEMORY);
         xl6ErrorScopeCaptureFailure(&operation);
     }
-    xrtFree(joined);
-    if (xrtGetError()) xl6ErrorScopeCaptureFailure(&operation);
     xrtValueRelease(b); xrtValueRelease(a);
     if (xrtGetError()) xl6ErrorScopeCaptureFailure(&operation);
     if (operation.failed) { xrtValueRelease(result); result = NULL; }

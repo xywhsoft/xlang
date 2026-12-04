@@ -5363,6 +5363,7 @@ XL6_HOST_XRT_SYMBOL(xrtValueSetUnion)
 #endif
 #if defined(XRT_FEATURE_VALUE)
 XL6_HOST_XRT_SYMBOL(xrtValueString)
+XL6_HOST_XRT_SYMBOL(xrtValueStringConcat)
 XL6_HOST_XRT_SYMBOL(xrtValueStringTake)
 XL6_HOST_XRT_SYMBOL(xrtValueStringTakeTerminated)
 XL6_HOST_XRT_SYMBOL(xrtValueTakeHandle)
