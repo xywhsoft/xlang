@@ -152,7 +152,8 @@ static int xl6IrCgenAnalyzeCallTargetNeeds(
             target->runtimeBridge <= XL6_IR_RUNTIME_BRIDGE_IO_WRITE_BUFFER_FILE) {
             needs->ioBridgeOperations |= UINT64_C(1) <<
                 (target->runtimeBridge - XL6_IR_RUNTIME_BRIDGE_IO_READ_FILE);
-            needs->needsXValueRuntime = 1;
+            if (xl6IrRuntimeIoBridgeNeedsXValue(target))
+                needs->needsXValueRuntime = 1;
             needs->needsStringRuntime = 1;
             needs->needsStringViews = 1;
         }

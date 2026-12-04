@@ -703,7 +703,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_ownership_domain_resource_fs_info_owner.c",D(R(OWNERSHIP_CATALOG),R(FS_INFO_OWNER)),{NULL}},
     {"src/runtime/xl6_ownership_domain_resource_fs_dir_owner.c",D(R(OWNERSHIP_CATALOG),R(FS_DIR_OWNER)),{NULL}},
     {"src/runtime/xl6_io_read_file.c",NULL,0,{"XRT_MODULE_IO_FILE","XRT_MODULE_IO_BUFFER","XRT_MODULE_BUFFER","XRT_MODULE_VALUE"}},
-    {"src/runtime/xl6_io_write_file.c",NULL,0,{"XRT_MODULE_IO_FILE","XRT_MODULE_FILE","XRT_MODULE_BUFFER","XRT_MODULE_VALUE"}},
+    {"src/runtime/xl6_io_write_file.c",D(R(IO_WRITE_TEXT_FILE)),{"XRT_MODULE_VALUE"}},
     {"src/runtime/xl6_io_reader.c",D(R(NATIVE_HANDLE)),{"XRT_MODULE_IO"}},
     {"src/runtime/xl6_io_reader_data.c",NULL,0,{"XRT_MODULE_IO_BUFFER","XRT_MODULE_BUFFER","XRT_MODULE_VALUE"}},
     {"src/runtime/xl6_io_reader_position.c",NULL,0,{"XRT_MODULE_IO"}},
@@ -1090,6 +1090,8 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_integer_text_convert.c",D(R(FOREIGN_ERROR)),{"XRT_MODULE_NUMBER_INTEGER"}},
     {"src/runtime/xl6_float_text_convert.c",D(R(FOREIGN_ERROR)),{"XRT_MODULE_NUMBER_FLOAT"}},
     {"src/runtime/xl6_text_piece_count.c",D(),{"XRT_MODULE_STRING_SPLIT","XRT_MODULE_UNICODE_TEXT"}},
+    {"src/runtime/xl6_io_write_text_file.c",D(),{"XRT_MODULE_IO_FILE","XRT_MODULE_FILE"}},
+    {"src/runtime/xl6_io_write_buffer_file.c",D(R(IO_WRITE_TEXT_FILE)),{"XRT_MODULE_BUFFER"}},
 };
 _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) == XL6_ARTIFACT_RUNTIME_COUNT,
     "Every resident component needs one dependency descriptor");

@@ -1,0 +1,16 @@
+string output = "build/test/xrt_product_trim_io_write_text.data"
+io.writeFile(output, "你好\0unused", io.truncate, 7)
+assert file.size(output) == 7
+
+bool rejected = false
+try
+    io.writeFile(output, "must not truncate", io.truncate, -2)
+catch RangeError
+    rejected = true
+end
+assert rejected and file.size(output) == 7
+
+io.writeFile(output, "end", io.append)
+assert file.size(output) == 10
+assert file.delete(output)
+writeln("wrote text without boxed bytes")

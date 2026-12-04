@@ -19,7 +19,9 @@ def audit(root,build,run):
     nm=shutil.which('nm');cc=shutil.which('gcc');assert nm and cc
     proofs=[];negative=0
     def expand(modules,label):
-        text=run(label,[cc,'-E','-dM','-x','c','-I'+str(root),'-include',root/'lib/xruntime/xruntime.h',*['-D'+module for module in sorted(modules)],'-'])
+        text=run(label,[cc,'-E','-dM','-x','c','-I'+str(root),
+            '-include',root/'lib/xrt/xrt.h','-include',root/'lib/xruntime/xruntime.h',
+            *['-D'+module for module in sorted(modules)],'-'])
         result=set(re.findall(rb'^#define ((?:XRT|XRUNTIME)_MODULE_\w+)\b',text,re.M))
         assert b'XRT_MODULE_ALL' not in result and b'XRUNTIME_MODULE_ALL' not in result
         return {name.decode() for name in result}
@@ -49,6 +51,8 @@ def audit(root,build,run):
             reduced=expand((modules-{'XRT_MODULE_IO_BUFFER'})|{'XRT_MODULE_IO'},name+'.missing-buffer')
             assert 'xrtReaderReadAll' in {s.decode() for s in symbols}
             assert not(native['xrtReaderReadAll']&({'NULL'}|reduced));negative+=1
+        if name=='IO_WRITE_TEXT_FILE':
+            assert not any(module.startswith('XRT_MODULE_VALUE') or module=='XRT_MODULE_BUFFER' for module in available)
         proofs.append(dict(Component=name,NativeModules=sorted(modules),UndefinedSymbols=len(symbols)))
-    assert len(proofs)==20 and negative==1
+    assert len(proofs)==22 and negative==1
     return proofs

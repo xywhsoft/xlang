@@ -355,6 +355,13 @@ $cases = @(
         ExpectedOutput = "stdlib_fs_scalar_trim.xl`n"
     },
     @{
+        Name = "io_write_text"
+        Source = "test\cases\stdlib_io_write_text_trim.xl"
+        Required = @("XRT_MODULE_FILE", "XRT_MODULE_IO_FILE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_BUFFER", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "wrote text without boxed bytes`n"
+    },
+    @{
         Name = "class_lifetime"
         Source = "test\cases\cgen_class_lifetime_trim.xl"
         Required = @("XRT_MODULE_VALUE_GRAPH")

@@ -7281,6 +7281,7 @@ XL6_IrRuntimeBridgeKind xl6IrRuntimeXidBridgeKind(const char* name);
 int xl6IrRuntimeXidBridgeTargetMatches(
     const XL6_IrModule* module, const XL6_IrCallTarget* target);
 XL6_IrRuntimeBridgeKind xl6IrRuntimeIoBridgeKind(const char* name);
+int xl6IrRuntimeIoBridgeNeedsXValue(const XL6_IrCallTarget* target);
 int xl6IrRuntimeLogBridgeName(const char* name);
 int xl6IrRuntimeLogBridgeFactory(const char* name);
 int xl6IrRuntimeLogBridgeForeignScope(const char* name);

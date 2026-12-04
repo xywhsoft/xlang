@@ -164,6 +164,10 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 "%XL6_RELEASE_CC%" %XL6_RELEASE_CFLAGS% -DXL_BUILD_DLL -I. -Irelease/win_x64 -Isrc -c src\runtime\xl6_io_write_file.c -o "%XL6_BUILD_TMP%\xl6_io_write_file.o"
 if errorlevel 1 exit /b 1
+"%XL6_RELEASE_CC%" %XL6_RELEASE_CFLAGS% -DXL_BUILD_DLL -I. -Irelease/win_x64 -Isrc -c src\runtime\xl6_io_write_text_file.c -o "%XL6_BUILD_TMP%\xl6_io_write_text_file.o"
+if errorlevel 1 exit /b 1
+"%XL6_RELEASE_CC%" %XL6_RELEASE_CFLAGS% -DXL_BUILD_DLL -I. -Irelease/win_x64 -Isrc -c src\runtime\xl6_io_write_buffer_file.c -o "%XL6_BUILD_TMP%\xl6_io_write_buffer_file.o"
+if errorlevel 1 exit /b 1
 "%XL6_RELEASE_CC%" %XL6_RELEASE_CFLAGS% -DXL_BUILD_DLL -I. -Irelease/win_x64 -Isrc -c src\runtime\xl6_io_reader.c -o "%XL6_BUILD_TMP%\xl6_io_reader.o"
 if errorlevel 1 exit /b 1
 "%XL6_RELEASE_CC%" %XL6_RELEASE_CFLAGS% -DXL_BUILD_DLL -I. -Irelease/win_x64 -Isrc -c src\runtime\xl6_io_reader_data.c -o "%XL6_BUILD_TMP%\xl6_io_reader_data.o"

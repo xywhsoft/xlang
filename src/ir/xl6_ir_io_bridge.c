@@ -125,6 +125,22 @@ XL6_IrRuntimeBridgeKind xl6IrRuntimeIoBridgeKind(const char* name)
     return contract != NULL ? contract->kind : XL6_IR_RUNTIME_BRIDGE_NONE;
 }
 
+static int xl6IrIoShapeUsesXValue(XL6_IrIoShape shape)
+{
+    return shape == XL6_IR_IO_BYTES || shape == XL6_IR_IO_HANDLE || shape == XL6_IR_IO_FACTORY;
+}
+
+int xl6IrRuntimeIoBridgeNeedsXValue(const XL6_IrCallTarget* target)
+{
+    const XL6_IrIoBridgeContract* contract = xl6IrIoBridgeContract(target->cName);
+    if (!contract || contract->kind != target->runtimeBridge ||
+        xl6IrIoShapeUsesXValue(contract->result)) return 1;
+    for (size_t i = 0; i < contract->parameterCount; ++i) {
+        if (xl6IrIoShapeUsesXValue(contract->parameters[i])) return 1;
+    }
+    return 0;
+}
+
 static int xl6IrIoTypeMatches(const XL6_IrModule* module,
     XL6_IrTypeId typeId, XL6_IrIoShape shape)
 {
