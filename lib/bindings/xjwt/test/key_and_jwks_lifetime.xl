@@ -1,0 +1,67 @@
+import xjwt
+
+func checkKey(string token, string publicPem)
+    xjwt.Key key = xjwt.parseKey(publicPem)
+    auto alias = key
+    var claims = xjwt.verifyKey(token, key)
+    assert(claims["sub"] == "account-42")
+    claims = xjwt.verifyKey(token, alias, "local-test", null)
+    assert(claims["sub"] == "account-42")
+    key.close()
+    bool retired = false
+    try
+        xjwt.verifyKey(token, alias)
+    catch StateError
+        retired = true
+    end
+    assert(retired)
+end
+
+func checkJwks(string token, string json)
+    xjwt.Jwks keys = xjwt.parseJwks(json)
+    auto alias = keys
+    var claims = xjwt.verifyJwks(token, keys)
+    assert(claims["sub"] == "account-42")
+    claims = xjwt.verifyJwks(token, alias, "local-test", null)
+    assert(claims["sub"] == "account-42")
+    keys.close()
+    bool retired = false
+    try
+        xjwt.verifyJwks(token, alias)
+    catch StateError
+        retired = true
+    end
+    assert(retired)
+end
+
+func main(...) as int
+    assert(arg.length == 4)
+    string privatePem = file.readText(string(arg[1]))
+    string publicPem = file.readText(string(arg[2]))
+    string setJson = file.readText(string(arg[3]))
+    var claims = json.parse(`{"sub":"account-42","iss":"local-test"}`)
+    string? token = xjwt.rs256(claims, privatePem, 60)
+    if token != null then
+        checkKey(token, publicPem)
+        checkJwks(token, setJson)
+    else
+        return 1
+    end
+
+    bool badPem = false
+    try
+        xjwt.parseKey("local invalid PEM fixture")
+    catch RuntimeError error
+        badPem = error.domain == "xrt.jwt" and error.code == xjwt.XJWT_ERROR_PARSE
+    end
+    assert(badPem)
+    bool badSet = false
+    try
+        xjwt.parseJwks("{}")
+    catch RuntimeError error
+        badSet = error.domain == "xrt.jwt" and error.code == xjwt.XJWT_ERROR_PARSE
+    end
+    assert(badSet)
+    println("xjwt key and JWKS lifetime checks passed")
+    return 0
+end

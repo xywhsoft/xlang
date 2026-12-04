@@ -498,6 +498,10 @@ void xjwt__error(int iCode, const char* sMessage);
 bool xjwt__memory_error(void);
 void xjwt__error_unless_memory(int iCode, const char* sMessage);
 
+bool xjwt__pem_find_key(const char* sPem, size_t iSize,
+	const char* sPreferred, const char* sAlternate, xpemblock* pBlock,
+	bool* pPreferred);
+
 /* ------------------------------------------------------------------
  * RSA / EC 密钥解析（PEM → xrt 内部表示）
  * ------------------------------------------------------------------ */
@@ -756,6 +760,33 @@ void xjwt__error_unless_memory(int iCode, const char* sMessage)
 	if ( !xjwt__memory_error() )
 		xjwt__error(iCode, sMessage);
 }
+
+bool xjwt__pem_find_key(const char* sPem, size_t iSize,
+	const char* sPreferred, const char* sAlternate, xpemblock* pBlock,
+	bool* pPreferred)
+{
+	xerror* pPrevious = xrtTakeError();
+	*pPreferred = xrtPemFind(sPem, iSize, sPreferred, pBlock);
+	bool bFound = *pPreferred;
+
+	/* A failed format probe must not become the error of a successful
+	 * alternate lookup. Keep allocation failures as the primary error. */
+	if ( !bFound && !xjwt__memory_error() ) {
+		xrtClearError();
+		bFound = xrtPemFind(sPem, iSize, sAlternate, pBlock);
+	}
+	if ( !bFound ) {
+		xrtErrorFree(pPrevious);
+	} else if ( pPrevious != NULL ) {
+		xerror* pProbe;
+		if ( xrtTrySwapErrorTake(pPrevious, &pProbe) ) {
+			xrtErrorFree(pProbe);
+		} else {
+			xrtSetErrorTake(pPrevious);
+		}
+	}
+	return bFound;
+}
 #endif
 
 
@@ -876,10 +907,9 @@ bool xjwt__rsa_public_parse(const char* sPem, xrsapublickey* pKey,
 		return false;
 	}
 	iPemSize = strlen(sPem);
-	bSpki = xrtPemFind(sPem, iPemSize, "PUBLIC KEY", &tBlock);
-	if ( !bSpki &&
-		!xrtPemFind(sPem, iPemSize, "RSA PUBLIC KEY", &tBlock) ) {
-		xjwt__error(XJWT_ERROR_PARSE, "PEM public key not found");
+	if ( !xjwt__pem_find_key(sPem, iPemSize, "PUBLIC KEY",
+		"RSA PUBLIC KEY", &tBlock, &bSpki) ) {
+		xjwt__error_unless_memory(XJWT_ERROR_PARSE, "PEM public key not found");
 		return false;
 	}
 	size_t iDerSize = 0;
@@ -1888,10 +1918,9 @@ bool xjwt__rsa_private_parse(const char* sPem, xrsaprivatekey* pKey,
 		return false;
 	}
 	iPemSize = strlen(sPem);
-	bPkcs8 = xrtPemFind(sPem, iPemSize, "PRIVATE KEY", &Block);
-	if ( !bPkcs8 &&
-		!xrtPemFind(sPem, iPemSize, "RSA PRIVATE KEY", &Block) ) {
-		xjwt__error(XJWT_ERROR_PARSE, "PEM private key not found");
+	if ( !xjwt__pem_find_key(sPem, iPemSize, "PRIVATE KEY",
+		"RSA PRIVATE KEY", &Block, &bPkcs8) ) {
+		xjwt__error_unless_memory(XJWT_ERROR_PARSE, "PEM private key not found");
 		return false;
 	}
 	pDer = xrtPemDecodeNew(&Block, &iDerSize);
@@ -2094,10 +2123,9 @@ bool xjwt__ecdsa_private_parse(const char* sPem, unsigned char* pPrivate32)
 		xjwt__error(XJWT_ERROR_ARGUMENT, "EC private key argument is null");
 		return false;
 	}
-	bPkcs8 = xrtPemFind(sPem, strlen(sPem), "PRIVATE KEY", &Block);
-	if ( !bPkcs8 &&
-		!xrtPemFind(sPem, strlen(sPem), "EC PRIVATE KEY", &Block) ) {
-		xjwt__error(XJWT_ERROR_PARSE, "PEM EC private key not found");
+	if ( !xjwt__pem_find_key(sPem, strlen(sPem), "PRIVATE KEY",
+		"EC PRIVATE KEY", &Block, &bPkcs8) ) {
+		xjwt__error_unless_memory(XJWT_ERROR_PARSE, "PEM EC private key not found");
 		return false;
 	}
 	if ( Block.Body.Size > 4096u ) {

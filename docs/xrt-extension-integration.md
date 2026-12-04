@@ -1,11 +1,11 @@
 # XRT 扩展接入 xlang
 
-首批接入以 XRT `6e0bc21385900fb65de37a00012e2a8673c80d60` 为基线。2026-12-04 核对时，XRT 本地主线与远端 `master` 指向同一提交。范围为 `extlibs` 中的 25 个独立产品。宿主使用的 XRT Core 和 `xruntime` 不计入接入数量。
+首批接入以 2026-12-04 核对的远端 XRT `6e0bc21385900fb65de37a00012e2a8673c80d60` 为起点。当前基线是本地 XRT 主线的 `c64718aad83ec8d98ceaff202a31fa22b785a5ba`，增量只涉及 `xjwt` 的 PEM 格式回退修复。范围为 `extlibs` 中的 25 个独立产品。宿主使用的 XRT Core 和 `xruntime` 不计入接入数量。
 
 [上游基线](../dev/extlibs/xrt-integration/upstream.json) 记录产品源码树 ID、模块清单、实现及声明头、许可证的 SHA-256，以及依赖和非 `implemented` 模块。校验读取 Git 对象里的原始字节，工作区未提交改动和换行设置不影响结果。接入某个产品前和交付前分别复核上游增量。
 
 ```powershell
-python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 6e0bc21385900fb65de37a00012e2a8673c80d60 --check
+python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref c64718aad83ec8d98ceaff202a31fa22b785a5ba --check
 ```
 
 ## 产品与首轮工作顺序
@@ -14,7 +14,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 6e0bc21385900fb65de3
 
 | 批次 | 产品 | 上游扩展依赖 | xlang 起点 |
 | --- | --- | --- | --- |
-| 1 | `xjwt` | | 新增源码候选，先验收 HMAC 和算法查询 |
+| 1 | `xjwt` | | 源码候选已覆盖签发、直接验签、公钥缓存、JWKS、算法查询及部分解码和 claims 读取 |
 | 1 | `xoauth2` | `xjwt` | 核对基础能力与 OIDC 模块的独立接入 |
 | 1 | `xacme` | | 更新现有旧版绑定，补齐成本账和安装验收 |
 | 2 | `xhttp` | | 核对现有核心包与 `xhttp.*` 导入 |
@@ -40,7 +40,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 6e0bc21385900fb65de3
 | 5 | `xllm-session` | `xllm` | 独立会话 API 与生命周期验收 |
 | 5 | `xwork` | `xllm-session`, `xhttp-client` | 验证工作流与依赖组合 |
 
-首批 HMAC 子集已通过 Windows 和 Linux 的 JIT 与独立 AOT，桥接开销已有生成 C 的初步核对。[xjwt 候选验收回执](../dev/release-materials/provenance/xrt-xjwt-hmac-candidate-20261204.json)
+当前 `xjwt` 候选通过 Windows 和 Linux 的 JIT 与独立 AOT 验证。已绑定接口和验证命令见包目录。 [当前候选验收回执](../dev/release-materials/provenance/xrt-xjwt-pem-and-keys-candidate-20261204.json) · [xjwt 候选说明](../lib/bindings/xjwt/README.md)
 
 ## 验收
 

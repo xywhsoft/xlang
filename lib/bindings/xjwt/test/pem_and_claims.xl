@@ -1,0 +1,61 @@
+import xjwt
+
+const string SUBJECT = "account-42"
+
+func checkToken(string? token, string publicPem, c_int expectedAlgorithm)
+    if token == null then
+        throw RuntimeError "Signing returned an empty token"
+    end
+    // A null audience skips that check. A present empty audience is checked.
+    var claims = xjwt.verify(token, publicPem, "local-test", null)
+    assert(claims["sub"] == SUBJECT)
+    var decoded = xjwt.decode(token)
+    assert(decoded["sub"] == claims["sub"] and decoded["exp"] == claims["exp"])
+    var header = xjwt.decodeHeader(token)
+    assert(xjwt.algParse(string(header["alg"])) == expectedAlgorithm)
+    assert(xjwt.claimsValid(claims))
+    assert(xjwt.claimsValid(claims, "local-test", null))
+
+    bool rejected = false
+    try
+        xjwt.verify(token, publicPem, "local-test", "")
+    catch RuntimeError error
+        rejected = error.domain == "xrt.jwt" and error.code == xjwt.XJWT_ERROR_AUDIENCE
+    end
+    assert(rejected)
+
+    // The capacity is the writable length. The producer truncates and terminates.
+    Buffer shortOutput = Buffer(b"????")
+    assert(xjwt.claimString(claims, "sub", shortOutput))
+    assert(shortOutput.toBytes() == b"acc\0")
+    assert(not xjwt.claimString(claims, "missing", shortOutput))
+    assert(shortOutput.toBytes() == b"acc\0")
+    assert(not xjwt.claimString(claims, "sub", Buffer()))
+end
+
+func main(...) as int
+    assert(arg.length == 5)
+    string rsaPrivatePem = file.readText(string(arg[1]))
+    string rsaPublicPem = file.readText(string(arg[2]))
+    string ecPrivatePem = file.readText(string(arg[3]))
+    string ecPublicPem = file.readText(string(arg[4]))
+    var claims = json.parse(`{"sub":"account-42","iss":"local-test"}`)
+    checkToken(xjwt.rs256(claims, rsaPrivatePem, 60), rsaPublicPem, xjwt.XJWT_ALG_RS256)
+    checkToken(xjwt.rs384(claims, rsaPrivatePem, 60), rsaPublicPem, xjwt.XJWT_ALG_RS384)
+    checkToken(xjwt.rs512(claims, rsaPrivatePem, 60), rsaPublicPem, xjwt.XJWT_ALG_RS512)
+    checkToken(xjwt.es256(claims, ecPrivatePem, 60), ecPublicPem, xjwt.XJWT_ALG_ES256)
+
+    var timedClaims = json.parse(`{"nbf":999,"exp":1000}`)
+    assert(xjwt.claimsValid(timedClaims, null, null, 999))
+    assert(xjwt.claimsValid(timedClaims, null, null, 1000, 1))
+    bool expired = false
+    try
+        xjwt.claimsValid(timedClaims, null, null, 1000)
+    catch RuntimeError error
+        expired = error.domain == "xrt.jwt" and error.code == xjwt.XJWT_ERROR_EXPIRED
+    end
+    assert(expired)
+    assert(claims["exp"] == null)
+    println("xjwt PEM and claims checks passed")
+    return 0
+end

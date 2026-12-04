@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "xrt",
-  "revision": "6e0bc21385900fb65de37a00012e2a8673c80d60",
+  "revision": "c64718aad83ec8d98ceaff202a31fa22b785a5ba",
   "coreManifest": {
     "path": "config/modules.json",
     "sha256": "b2151fdd005aa2b69b37adb75b2d2676224c6a0912ba2b3bcb1a9db6238a415e"
@@ -166,7 +166,7 @@
       "moduleStates": {}
     },
     "xjwt": {
-      "tree": "aae3946d377ba61c2c0587b2326040afef11a264",
+      "tree": "f02e2269adfb30d1be201602ab03abb57da1d066",
       "manifestProduct": "xjwt",
       "manifest": {
         "path": "extlibs/xjwt/config/modules.json",
@@ -174,7 +174,7 @@
       },
       "implementationHeader": {
         "path": "single/extlibs/xjwt.h",
-        "sha256": "574588d295f177bb21a6d4e4934e34b6c261a5eef2b6f01d207b6e558795f234"
+        "sha256": "fa1b5355d0ab95bcc978b69509803eb0c091538e81ebd6c6a5853f110ebf1ac4"
       },
       "declarationHeader": {
         "path": "single/extlibs/xjwt_decl.h",

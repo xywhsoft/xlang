@@ -1,0 +1,14 @@
+import xjwt
+
+string secret = "local-xjwt-example-key"
+var input = json.parse(`{"sub":"account-42","iss":"example-issuer","aud":"example-service"}`)
+string? token = xjwt.hs256(input, secret, 60)
+
+if token != null then
+    // Verify the signature, validity period, issuer and intended audience.
+    var claims = xjwt.verify(token, secret, "example-issuer", "example-service")
+    assert(claims["aud"] == "example-service")
+    println(string(claims["aud"]))
+else
+    throw RuntimeError "Signing returned an empty token"
+end

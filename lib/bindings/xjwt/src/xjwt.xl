@@ -3,7 +3,20 @@
 export extern "xjwtHs256" @header("xlang_xjwt.h") @c_const(0) @c_cstr(1) @owned func hs256(var claims, string secret, c_int expireSeconds) as string?
 export extern "xjwtHs384" @header("xlang_xjwt.h") @c_const(0) @c_cstr(1) @owned func hs384(var claims, string secret, c_int expireSeconds) as string?
 export extern "xjwtHs512" @header("xlang_xjwt.h") @c_const(0) @c_cstr(1) @owned func hs512(var claims, string secret, c_int expireSeconds) as string?
+export extern "xjwtRs256" @header("xlang_xjwt.h") @c_const(0) @c_cstr(1) @owned func rs256(var claims, string privatePem, c_int expireSeconds) as string?
+export extern "xjwtRs384" @header("xlang_xjwt.h") @c_const(0) @c_cstr(1) @owned func rs384(var claims, string privatePem, c_int expireSeconds) as string?
+export extern "xjwtRs512" @header("xlang_xjwt.h") @c_const(0) @c_cstr(1) @owned func rs512(var claims, string privatePem, c_int expireSeconds) as string?
+export extern "xjwtEs256" @header("xlang_xjwt.h") @c_const(0) @c_cstr(1) @owned func es256(var claims, string privatePem, c_int expireSeconds) as string?
 
 export extern "xjwtVerify" @header("xlang_xjwt.h") @no_raise @c_cstr(0) @c_cstr(1) @c_null(2,"const xjwtcheck*") func verify(string token, string key) as var
+export extern "xl6XjwtVerifyWithCheck" @header("xlang_xjwt.h") @no_raise @c_cstr(0) @c_cstr(1) @c_pack(2,"xjwtcheck",2,4) @c_pack_field(2,"Issuer",2,"c_string") @c_pack_field(2,"Audience",3,"c_string") @c_pack_field(2,"NowOverride",4,"value") @c_pack_field(2,"ClockLeeway",5,"value") func verify(string token, string key, string? issuer, string? audience, int64 nowOverride=0, c_int clockLeeway=0) as var
+export extern "xjwtClaimsValid" @header("xlang_xjwt.h") @no_raise @c_const(0) @c_null(1,"const xjwtcheck*") func claimsValid(var claims) as bool
+export extern "xl6XjwtClaimsValidWithCheck" @header("xlang_xjwt.h") @no_raise @c_const(0) @c_pack(1,"xjwtcheck",1,4) @c_pack_field(1,"Issuer",1,"c_string") @c_pack_field(1,"Audience",2,"c_string") @c_pack_field(1,"NowOverride",3,"value") @c_pack_field(1,"ClockLeeway",4,"value") func claimsValid(var claims, string? issuer, string? audience, int64 nowOverride=0, c_int clockLeeway=0) as bool
+export extern "xjwtClaimString" @header("xlang_xjwt.h") @no_raise @c_const(0) @c_cstr(1) @c_span(2,"char*","size_t") func claimString(var claims, string key, Buffer output) as bool
+
+// These two declarations only inspect token contents. Use verify for trust decisions.
+export extern "xjwtDecode" @header("xlang_xjwt.h") @no_raise @c_cstr(0) @c_null(1,"int*") func decode(string token) as var
+export extern "xjwtDecodeHeader" @header("xlang_xjwt.h") @no_raise @c_cstr(0) @c_null(1,"int*") @c_null(2,"const char**") func decodeHeader(string token) as var
+
 export extern "xjwtAlgParse" @header("xlang_xjwt.h") @no_raise @c_cstr(0) func algParse(string name) as c_int
 export extern "xjwtAlgName" @header("xlang_xjwt.h") @no_raise @c_result("cstring") func algName(c_int algorithm) as string?

@@ -1,0 +1,24 @@
+export const c_int XJWT_VERSION_MAJOR = 1
+export const c_int XJWT_VERSION_MINOR = 0
+export const c_int XJWT_VERSION_PATCH = 0
+
+export const c_int XJWT_ALG_NONE = 0
+export const c_int XJWT_ALG_HS256 = 1
+export const c_int XJWT_ALG_HS384 = 2
+export const c_int XJWT_ALG_HS512 = 3
+export const c_int XJWT_ALG_RS256 = 4
+export const c_int XJWT_ALG_RS384 = 5
+export const c_int XJWT_ALG_RS512 = 6
+export const c_int XJWT_ALG_ES256 = 7
+export const c_int XJWT_ALG_INVALID = -1
+
+export const c_int XJWT_ERROR_ARGUMENT = 1
+export const c_int XJWT_ERROR_MALFORMED = 2
+export const c_int XJWT_ERROR_ALG_MISMATCH = 3
+export const c_int XJWT_ERROR_SIGNATURE = 4
+export const c_int XJWT_ERROR_EXPIRED = 5
+export const c_int XJWT_ERROR_NOT_YET = 6
+export const c_int XJWT_ERROR_ISSUER = 7
+export const c_int XJWT_ERROR_AUDIENCE = 8
+export const c_int XJWT_ERROR_KEY_NOT_FOUND = 9
+export const c_int XJWT_ERROR_PARSE = 10

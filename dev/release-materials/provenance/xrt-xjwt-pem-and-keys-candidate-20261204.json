@@ -1,0 +1,133 @@
+{
+  "date": "2026-12-04",
+  "scope": "xjwt source candidate with PEM, configured checks and typed key ownership",
+  "package": "lib/bindings/xjwt",
+  "upstreamRevision": "c64718aad83ec8d98ceaff202a31fa22b785a5ba",
+  "installedInDefaultRuntime": false,
+  "upstreamCRegression": {
+    "command": "python tools/build.py --compiler gcc --manifest extlibs/xjwt/config/modules.json --suite xjwt,xjwt_tests --jobs 4 --no-single --no-examples --test extlibs/xjwt/tests/test_jwt.c",
+    "oldCodeWithRegressionAssertions": {
+      "windowsPassed": 917,
+      "windowsFailed": 3
+    },
+    "fixed": {
+      "windowsPassed": 928,
+      "linuxPassed": 928,
+      "failures": 0
+    },
+    "cases": [
+      "SEC1 private key",
+      "PKCS#1 private key with prior error",
+      "PKCS#1 public key",
+      "fallback key signing allocation failures"
+    ]
+  },
+  "fixtureSha256": {
+    "rsa-private-test.pem": "75dff3603bd6c72416ffa632f68c89c888e59dfe4166818fe46b32a91721716e",
+    "rsa-public-test.pem": "a779c25382d2e0a5b1183a241990576066082888d535a5c19803fdd76e98bbeb",
+    "ec-private-test.pem": "406daf830d6568be23d4f136b3847c9096d09a8a8a6ed9a6a45e6fbad65750dc",
+    "ec-public-test.pem": "c845917df0e1d26cfada8ccb9e4457904cd892649ada99f28ac862ebcf85515a",
+    "jwks-test.json": "92af209ab98a6c0cd5bfc63c1dba2598935a362d041c6dc023dc395c1867e33c"
+  },
+  "checkedConstants": 22,
+  "examples": [
+    "sign_and_verify.xl",
+    "require_issuer_and_audience.xl"
+  ],
+  "xlangVerification": {
+    "windows": {
+      "version": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+        "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+        "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+      },
+      "cases": {
+        "test/hmac_and_errors.xl": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "d6a1a80f5afb2b7e5d9809e0c0e0457fcf0ab9066ca1b648a68baf9646f69ad4",
+          "inputReportSha256": "1c50c1991f46af81854b761e47a12e3e82fa8a46c9de3dcc343866b1043285df",
+          "generatedCSha256": "ea5dc73dfe6ea195521220c946c79963267deff859eb63685f7b8121e09a3b15"
+        },
+        "test/pem_and_claims.xl": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "c3f350535df16135af53e05ed414bfbb018f28b6437711e9e0284009bff72d05",
+          "inputReportSha256": "b1068f5809b71793ca83716be1f636520851a6256cc7467d899c94f29a99af30",
+          "generatedCSha256": "e857ab354df013e4a8e2185b699d9345cdcb8510dc926485be78bbfcafdd83b9"
+        },
+        "test/key_and_jwks_lifetime.xl": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "69c4b52dc30c33e5aa5d26cf0f29e2a6c800e322bf3552b43ba6e7d7f14b8838",
+          "inputReportSha256": "9f165b678e1293ee0701b1088e8584a25449e673712aa35ae8fafa5d003d4974",
+          "generatedCSha256": "cc470e6162bf0305701a2766122ddbc13da4a2917d71fe872c30ec96e8256f09"
+        }
+      }
+    },
+    "linux": {
+      "version": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "cases": {
+        "test/hmac_and_errors.xl": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "371eae928aee5b3b5394711a552f901a08d8fdcd2f9fa3bfc277d295044564b3",
+          "inputReportSha256": "9b3128aa2f92f95c7d7b1289e248fadb481050d851d37167c88a51d2f1edb591",
+          "generatedCSha256": "9e3f445ad25a40bea5ed40141bf3473391dede0d08c20a91467b427381593ca7"
+        },
+        "test/pem_and_claims.xl": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "c1297c36c2a5afc6a8481207da15adfcb81632038b9bf6acef20e28cd4e11aef",
+          "inputReportSha256": "5fa3d252b642d73870fc77777ae2b1187d9c56b60076b988dfc5f55b94d3e014",
+          "generatedCSha256": "34a85c55003aaa963a2a04e7f62f84225537a00055bbbdb4697520aa5b64b70e"
+        },
+        "test/key_and_jwks_lifetime.xl": {
+          "passed": [
+            "check",
+            "JIT",
+            "standalone AOT"
+          ],
+          "aotSha256": "9b1a8066f84bc8960c53680c54d853a6e861fa482719d1d62aff2f61a83f05b1",
+          "inputReportSha256": "81498d858e1cbbb03a2a8c1ac487d7bc4328ecc1c0989b25f3f29a1fa4842646",
+          "generatedCSha256": "3e6faaa9421aeebff04c04d836e89376847b311bbfc6cf1e19a98b7141bd1472"
+        }
+      }
+    }
+  },
+  "upstreamFunctionsCovered": 20,
+  "upstreamFunctionCount": 24,
+  "bridgeObservations": [
+    "Code generation verifies xjwtcheck field types and builds an exact stack descriptor for configured calls.",
+    "The default and configured paths reach the same upstream verification functions through preprocessor aliases.",
+    "Key and JWKS constructors adapt the native pointer return to one status and output pair. Language handles allocate a control record and verification uses foreign view and error-scope bookkeeping.",
+    "The added signing paths pass the existing XRT claims pointer and scan the returned token once for its length. No token payload copy is made by result adoption."
+  ],
+  "pending": [
+    "Config initialization and signing, check initialization, and exact last-error interaction.",
+    "Decode algorithm and owned kid outputs.",
+    "Binding-level OOM and cross-thread lifetime verification.",
+    "Equivalent handwritten C costs and default runtime delivery."
+  ]
+}

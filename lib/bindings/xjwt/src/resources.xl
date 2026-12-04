@@ -1,0 +1,19 @@
+export extern "xjwtkey*" class Key @header("xlang_xjwt_resources.h") @lifetime("owned") @policy("xl6XjwtKeyPolicy")
+    native point handle
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xjwtjwks*" class Jwks @header("xlang_xjwt_resources.h") @lifetime("owned") @policy("xl6XjwtJwksPolicy")
+    native point handle
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xjwtKeyFree" @header("xlang_xjwt_resources.h") @no_raise @nonblocking @c_result("local_drop") func rollbackKey(Key value)
+extern "xjwtJwksFree" @header("xlang_xjwt_resources.h") @no_raise @nonblocking @c_result("local_drop") func rollbackJwks(Jwks value)
+export extern "xl6XjwtParseKey" @header("xlang_xjwt_resources.h") @no_raise @c_cstr(0) @c_result("owned_view") @factory(1,0,rollbackKey) func parseKey(string publicPem) as Key
+export extern "xl6XjwtParseJwks" @header("xlang_xjwt_resources.h") @no_raise @c_cstr(0) @c_result("owned_view") @factory(1,0,rollbackJwks) func parseJwks(string json) as Jwks
+
+export extern "xjwtVerifyKey" @header("xlang_xjwt_resources.h") @no_raise @c_cstr(0) @c_const(1) @c_null(2,"const xjwtcheck*") func verifyKey(string token, Key key) as var
+export extern "xl6XjwtVerifyKeyWithCheck" @header("xlang_xjwt_resources.h") @no_raise @c_cstr(0) @c_const(1) @c_pack(2,"xjwtcheck",2,4) @c_pack_field(2,"Issuer",2,"c_string") @c_pack_field(2,"Audience",3,"c_string") @c_pack_field(2,"NowOverride",4,"value") @c_pack_field(2,"ClockLeeway",5,"value") func verifyKey(string token, Key key, string? issuer, string? audience, int64 nowOverride=0, c_int clockLeeway=0) as var
+export extern "xjwtVerifyJwks" @header("xlang_xjwt_resources.h") @no_raise @c_cstr(0) @c_const(1) @c_null(2,"const xjwtcheck*") func verifyJwks(string token, Jwks keys) as var
+export extern "xl6XjwtVerifyJwksWithCheck" @header("xlang_xjwt_resources.h") @no_raise @c_cstr(0) @c_const(1) @c_pack(2,"xjwtcheck",2,4) @c_pack_field(2,"Issuer",2,"c_string") @c_pack_field(2,"Audience",3,"c_string") @c_pack_field(2,"NowOverride",4,"value") @c_pack_field(2,"ClockLeeway",5,"value") func verifyJwks(string token, Jwks keys, string? issuer, string? audience, int64 nowOverride=0, c_int clockLeeway=0) as var
