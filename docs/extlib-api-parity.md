@@ -53,6 +53,24 @@
 绑定和调度持有各自闭包，原生排队回调保存标识。窗口销毁时清理注册和
 等待调度的闭包。解绑时正在执行的回调持有独立的调用期引用。
 
+## Sciter 窗口与文档配置
+
+| SDK 入口 | xlang 调用 |
+| --- | --- |
+| `SciterLoadFile`、`SciterLoadHtml`、`SciterSetHomeURL` | `Window.loadFile()`、`loadHtml()`、`setHomeUrl()` |
+| `SciterSetCSS`、`SciterSetMediaType`、`SciterSetMediaVars`、`SciterSetOption` | `setCss()`、`setMediaType()`、`setMediaVars()`、`setOption()` |
+| `SciterGetPPI`、`SciterGetMinWidth`、`SciterGetMinHeight`、`SciterVersion` 和 API 表版本 | `ppi()`、`minWidth()`、`minHeight()`、`engineVersion()` |
+| 标准引擎的 `SciterWindowExec` 状态、激活和位置命令 | `state()`、`setState()`、`activate()`、`placement()`、`setPlacement()` |
+
+HTML 保留字节长度和可空的基准 URL，媒体变量要求归属于同一个窗口。窗口控制返回
+原生指针宽度的有符号结果。X11 的显示和隐藏状态由窗口系统处理，查询可以返回
+上一次已处理的状态。应用事件循环、宿主嵌入、DOM、资源请求和图形还需要各自的验收。
+
+2.7.0 候选包在 Windows x64 与 Linux x64 各通过 20 个静态检查、JIT 和独立 AOT
+用例。两平台均校验了原有 55 个导出符号及新增的 16 个导出。Linux GUI 运行在 WSL2
+的 Xvfb 中。候选包与本地运行时的已安装包分别保留。
+[2.7.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-sciter-window-20261205.json)
+
 ## YAML 文档树与事件流
 
 | libfyaml 0.9.6 入口 | xlang 调用 |
