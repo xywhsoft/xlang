@@ -1,0 +1,265 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -22 +22 @@
+-    <p>2026-10-28 复查完整调用链，校验后不再复制输入，<code>best</code> 直接返回拥有型文本，正常未匹配仍为空串。C/XL 预算及覆盖五个入口的 cgen 检查通过，十个 NUL 参数位置保持拒绝。当前 XLang 仍为两次 NUL 针串及一次结果分配，不宣称零桥接开销；Windows/Linux 默认门禁、Linux ASan/UBSan 与双语 JIT/AOT 已通过。</p>
++    <p>XLang 直接借用原字符串校验 NUL，不再为两个参数分别构造搜索字符串。预先构造好输入后，<code>best</code> 只分配一次拥有型结果，未匹配仍返回空串。ASCII、中文和空串的评分或匹配无需分配；五个入口共 40 种 NUL 组合均拒绝。输入扫描及原生调用仍有成本。</p>
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,8 @@
++2026-12-04：XLang 的 NUL 校验直接借用字符串的 UTF-8 字节视图并
++调用 XRT `xrtStrFindByte`，不再构造单字节搜索字符串。预先构造好
++输入后，`best` 四种成功场景的 XRT 分配由 3 次降为 1 次，唯一
++分配是返回的拥有型字符串；`score/isMatch` 的 ASCII、中文与空串
++用例在零分配预算下通过。完整字节校验仍执行，五个入口的两个参数
++分别覆盖首部、中间、末尾及单独 NUL，共 40 组拒绝用例。
++公开接口、C ABI、评分、限额与所有权不变；不宣称无扫描或零调用成本。
++
+@@ -74,2 +82,2 @@ C/线程/XLang/双语门禁和 Linux C ASan/UBSan、线程、双语门禁通过
+-- XLang：`release/examples/extlibs/fuzzy.xl`
+-- 同输出 C：`release/extlibs/fuzzy/examples/fuzzy_c.c`，可直接用 `xl run` 单文件执行；正式 C 构建仍独立链接 `fuzzy_native.c`。
++- XLang：`release/<平台>/examples/extlibs/data_format/fuzzy.xl`
++- 同输出 C：`release/<平台>/extlibs/fuzzy/examples/fuzzy_c.c`，可直接用 `xl run` 单文件执行；正式 C 构建仍独立链接 `fuzzy_native.c`。
+@@ -78 +86 @@ C/线程/XLang/双语门禁和 Linux C ASan/UBSan、线程、双语门禁通过
+-在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/fuzzy/test/check.ps1`，一次复验严格 C、三个现有 C 测试、XLang 边界、固定双语输出，以及核心、边界、分配故障和双语范例的独立 EXE；`-SkipAot` 只运行 C/JIT 聚焦门禁。Linux 对应入口为 `bash release/extlibs/fuzzy/test/check.sh`，另含 C ASan/UBSan、四线程及同样的独立 EXE 检查。两者都包含 `test/owned_results.xl` 的预算/NUL 回归与 `test/owned_probe.xl` 的完整 cgen 检查，使用独占目录，成功清理，失败保留命令、输入指纹和产物。需要单独定位时，可在 `release` 运行 `xl run extlibs/fuzzy/test/boundaries.xl`。
++在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/fuzzy/test/check.ps1`，一次复验严格 C、XLang 边界、固定双语输出及独立 EXE；`-SkipAot` 只运行 C/JIT 聚焦门禁。Linux 对应入口为 `bash release/linux_x64/extlibs/fuzzy/test/check.sh`，另含 C ASan/UBSan 和四线程。两者都包含 `test/owned_results.xl` 的预算/NUL 回归与 `test/owned_probe.xl` 的生成 C 检查。需要单独定位时，可在对应平台发布目录运行 `xl run extlibs/fuzzy/test/boundaries.xl`。
+diff --git a/src/fuzzy.xl b/src/fuzzy.xl
+--- a/src/fuzzy.xl
++++ b/src/fuzzy.xl
+@@ -5,0 +6 @@ extern "xl6_xrt_last_error_text" func __fuzzy_error() as string
++extern "xrtStrFindByte" @no_raise func __fuzzy_find_byte(cstring text, c_uchar needle, c_size start) as c_size
+@@ -9 +10 @@ func __fuzzy_text(string value)
+-    if string.indexOf(value, "\0", false, string.byteLen(value), 1) >= 0 then
++    if __fuzzy_find_byte(value, c_uchar(0), c_size(0)) < c_size(string.byteLen(value)) then
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4,2 +4,2 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -10 +10 @@ $work = Join-Path $workRoot ("fuzzy_guard_$([guid]::NewGuid().ToString('N'))")
+-$inputs = @(Get-ChildItem (Join-Path $root 'release/extlibs/fuzzy') -Recurse -File |
++$inputs = @(Get-ChildItem (Join-Path $root 'release/win_x64/extlibs/fuzzy') -Recurse -File |
+@@ -12,4 +12,4 @@ $inputs = @(Get-ChildItem (Join-Path $root 'release/extlibs/fuzzy') -Recurse -Fi
+-$inputs += @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll', 'lib/xrt/xrt.h',
+-    'lib/xruntime/xruntime.h', 'release/include/xrt_decl.h', 'release/include/xruntime_decl.h',
+-    'release/include/xl_extlib_abi.h', 'tools/run_extlib_c.ps1',
+-    'test/cases/extlib_fuzzy.xl', 'release/examples/extlibs/fuzzy.xl') |
++$inputs += @('release/win_x64/xl.exe', 'release/win_x64/xl.dll', 'release/win_x64/xlc.dll', 'lib/xrt/xrt.h',
++    'lib/xruntime/xruntime.h', 'release/win_x64/include/xrt_decl.h', 'release/win_x64/include/xruntime_decl.h',
++    'release/win_x64/include/xl_extlib_abi.h', 'tools/run_extlib_c.ps1',
++    'test/cases/extlib_fuzzy.xl', 'release/win_x64/examples/extlibs/data_format/fuzzy.xl') |
+@@ -45,7 +45,7 @@ try {
+-        '-Ilib/xrt', '-Irelease/extlibs/fuzzy',
+-        'release/extlibs/fuzzy/fuzzy_native.c',
+-        'release/extlibs/fuzzy/test/abi_contract.c',
+-        'release/extlibs/fuzzy/test/test_fuzzy.c',
+-        'release/extlibs/fuzzy/test/test_unterminated.c',
+-        'release/extlibs/fuzzy/test/test_threads.c',
+-        'release/extlibs/fuzzy/examples/fuzzy_c.c')
++        '-Ilib/xrt', '-Irelease/win_x64/extlibs/fuzzy',
++        'release/win_x64/extlibs/fuzzy/fuzzy_native.c',
++        'release/win_x64/extlibs/fuzzy/test/abi_contract.c',
++        'release/win_x64/extlibs/fuzzy/test/test_fuzzy.c',
++        'release/win_x64/extlibs/fuzzy/test/test_unterminated.c',
++        'release/win_x64/extlibs/fuzzy/test/test_threads.c',
++        'release/win_x64/extlibs/fuzzy/examples/fuzzy_c.c')
+@@ -55 +55 @@ try {
+-        'release/extlibs/fuzzy/test/xrt_runtime.c', '-o', $runtime))
++        'release/win_x64/extlibs/fuzzy/test/xrt_runtime.c', '-o', $runtime))
+@@ -58 +58 @@ try {
+-        'release/extlibs/fuzzy/fuzzy_native.c', 'release/extlibs/fuzzy/test/test_fuzzy.c',
++        'release/win_x64/extlibs/fuzzy/fuzzy_native.c', 'release/win_x64/extlibs/fuzzy/test/test_fuzzy.c',
+@@ -62 +62 @@ try {
+-        $null = Run $test $runner @('fuzzy', "release/extlibs/fuzzy/test/$test.c")
++        $null = Run $test $runner @('fuzzy', "release/win_x64/extlibs/fuzzy/test/$test.c")
+@@ -65 +65 @@ try {
+-        'release/extlibs/fuzzy/examples/fuzzy_c.c')
++        'release/win_x64/extlibs/fuzzy/examples/fuzzy_c.c')
+@@ -67 +67 @@ try {
+-        'release/extlibs/fuzzy/examples/fuzzy_c.c')
++        'release/win_x64/extlibs/fuzzy/examples/fuzzy_c.c')
+@@ -69 +69 @@ try {
+-        'release/extlibs/fuzzy/test/boundaries.xl')
++        'release/win_x64/extlibs/fuzzy/test/boundaries.xl')
+@@ -71 +71 @@ try {
+-        'release/extlibs/fuzzy/test/allocations.xl')
++        'release/win_x64/extlibs/fuzzy/test/allocations.xl')
+@@ -73 +73 @@ try {
+-        'release/extlibs/fuzzy/test/owned_results.xl')
++        'release/win_x64/extlibs/fuzzy/test/owned_results.xl')
+@@ -77 +77 @@ try {
+-        'release/extlibs/fuzzy/test/owned_probe.xl', '--emit', $generated)
++        'release/win_x64/extlibs/fuzzy/test/owned_probe.xl', '--emit', $generated)
+@@ -78,0 +79,3 @@ try {
++    if ($generatedText -notmatch 'xrtStrFindByte\s*\(xl6CStringViewV1\(') {
++        throw 'fuzzy must validate NUL using a borrowed byte view'
++    }
+@@ -85 +88 @@ try {
+-        'release/examples/extlibs/fuzzy.xl')
++        'release/win_x64/examples/extlibs/data_format/fuzzy.xl')
+@@ -110 +113 @@ try {
+-                "release/extlibs/fuzzy/test/$case.xl", '-o', $caseExe)
++                "release/win_x64/extlibs/fuzzy/test/$case.xl", '-o', $caseExe)
+@@ -115 +118 @@ try {
+-            'release/examples/extlibs/fuzzy.xl', '-o', $example)
++            'release/win_x64/examples/extlibs/data_format/fuzzy.xl', '-o', $example)
+@@ -121 +124 @@ try {
+-            'release/extlibs/fuzzy/examples/fuzzy_c.c', '-o', $cExample)
++            'release/win_x64/extlibs/fuzzy/examples/fuzzy_c.c', '-o', $cExample)
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -28 +28 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt
+-       -Irelease/extlibs/fuzzy -fsanitize=address,undefined
++       -Irelease/linux_x64/extlibs/fuzzy -fsanitize=address,undefined
+@@ -32,3 +32,3 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-mapfile -d '' inputs < <(find release/extlibs/fuzzy release/include -type f -print0)
+-inputs+=(lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so
+-          test/cases/extlib_fuzzy.xl release/examples/extlibs/fuzzy.xl)
++mapfile -d '' inputs < <(find release/linux_x64/extlibs/fuzzy release/linux_x64/include -type f -print0)
++inputs+=(lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so
++          test/cases/extlib_fuzzy.xl release/linux_x64/examples/extlibs/data_format/fuzzy.xl)
+@@ -38,4 +38,4 @@ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+-"$cc" "${flags[@]}" -fsyntax-only release/extlibs/fuzzy/test/abi_contract.c
+-"$cc" "${flags[@]}" -c release/extlibs/fuzzy/test/xrt_runtime.c -o "$work/xrt_runtime.o"
+-"$cc" "${flags[@]}" release/extlibs/fuzzy/fuzzy_native.c \
+-    release/extlibs/fuzzy/test/test_fuzzy.c "$work/xrt_runtime.o" \
++"$cc" "${flags[@]}" -fsyntax-only release/linux_x64/extlibs/fuzzy/test/abi_contract.c
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/fuzzy/test/xrt_runtime.c -o "$work/xrt_runtime.o"
++"$cc" "${flags[@]}" release/linux_x64/extlibs/fuzzy/fuzzy_native.c \
++    release/linux_x64/extlibs/fuzzy/test/test_fuzzy.c "$work/xrt_runtime.o" \
+@@ -45,2 +45,2 @@ timeout 90s "$work/test_fuzzy"
+-"$cc" "${flags[@]}" release/extlibs/fuzzy/fuzzy_native.c \
+-    release/extlibs/fuzzy/test/test_unterminated.c "$work/xrt_runtime.o" \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/fuzzy/fuzzy_native.c \
++    release/linux_x64/extlibs/fuzzy/test/test_unterminated.c "$work/xrt_runtime.o" \
+@@ -50,2 +50,2 @@ timeout 90s "$work/test_unterminated"
+-"$cc" "${flags[@]}" release/extlibs/fuzzy/fuzzy_native.c \
+-    release/extlibs/fuzzy/test/test_threads.c "$work/xrt_runtime.o" \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/fuzzy/fuzzy_native.c \
++    release/linux_x64/extlibs/fuzzy/test/test_threads.c "$work/xrt_runtime.o" \
+@@ -55,2 +55,2 @@ timeout 90s "$work/test_threads"
+-"$cc" "${flags[@]}" release/extlibs/fuzzy/fuzzy_native.c \
+-    release/extlibs/fuzzy/examples/fuzzy_c.c "$work/xrt_runtime.o" \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/fuzzy/fuzzy_native.c \
++    release/linux_x64/extlibs/fuzzy/examples/fuzzy_c.c "$work/xrt_runtime.o" \
+@@ -59 +59 @@ timeout 30s "$work/example" > "$work/example_c.txt"
+-xl=release/xl
++xl=release/linux_x64/xl
+@@ -64,3 +64,3 @@ fi
+-timeout 90s "$xl" run release/extlibs/fuzzy/test/boundaries.xl
+-timeout 90s "$xl" run release/extlibs/fuzzy/test/allocations.xl
+-timeout 90s "$xl" run release/extlibs/fuzzy/test/owned_results.xl
++timeout 90s "$xl" run release/linux_x64/extlibs/fuzzy/test/boundaries.xl
++timeout 90s "$xl" run release/linux_x64/extlibs/fuzzy/test/allocations.xl
++timeout 90s "$xl" run release/linux_x64/extlibs/fuzzy/test/owned_results.xl
+@@ -68 +68,2 @@ timeout 90s "$xl" run test/cases/extlib_fuzzy.xl
+-timeout 90s "$xl" cgen release/extlibs/fuzzy/test/owned_probe.xl --emit "$work/owned_probe.c"
++timeout 90s "$xl" cgen release/linux_x64/extlibs/fuzzy/test/owned_probe.xl --emit "$work/owned_probe.c"
++grep -Eq 'xrtStrFindByte[[:space:]]*[(]xl6CStringViewV1[(]' "$work/owned_probe.c"
+@@ -75,2 +76,2 @@ fi
+-timeout 30s "$xl" run release/extlibs/fuzzy/examples/fuzzy_c.c > "$work/example_direct.txt"
+-timeout 90s "$xl" run release/examples/extlibs/fuzzy.xl > "$work/example_xl.txt"
++timeout 30s "$xl" run release/linux_x64/extlibs/fuzzy/examples/fuzzy_c.c > "$work/example_direct.txt"
++timeout 90s "$xl" run release/linux_x64/examples/extlibs/data_format/fuzzy.xl > "$work/example_xl.txt"
+@@ -85 +86 @@ for case_name in boundaries allocations owned_results; do
+-    timeout 90s "$xl" build "release/extlibs/fuzzy/test/$case_name.xl" -o "$work/fuzzy_$case_name"
++    timeout 90s "$xl" build "release/linux_x64/extlibs/fuzzy/test/$case_name.xl" -o "$work/fuzzy_$case_name"
+@@ -88 +89 @@ done
+-timeout 90s "$xl" build release/examples/extlibs/fuzzy.xl -o "$work/fuzzy_xl_aot"
++timeout 90s "$xl" build release/linux_x64/examples/extlibs/data_format/fuzzy.xl -o "$work/fuzzy_xl_aot"
+@@ -91 +92 @@ diff -u "$work/expected.txt" "$work/xl_aot.txt"
+-timeout 90s "$xl" build release/extlibs/fuzzy/examples/fuzzy_c.c -o "$work/fuzzy_c_aot"
++timeout 90s "$xl" build release/linux_x64/extlibs/fuzzy/examples/fuzzy_c.c -o "$work/fuzzy_c_aot"
+diff --git a/test/owned_results.xl b/test/owned_results.xl
+--- a/test/owned_results.xl
++++ b/test/owned_results.xl
+@@ -14 +14 @@ func main(...) as int
+-        for budget in range(4)
++        for budget in range(2)
+@@ -18 +18 @@ func main(...) as int
+-            // 当前两次 NUL 检查各创建一个针串；原生结果另需一次分配。
++            // 校验只借用已有文本；唯一分配是原生结果。
+@@ -28 +28 @@ func main(...) as int
+-            if budget < 3 then
++            if budget == 0 then
+@@ -31 +31 @@ func main(...) as int
+-                assert not triggered and not memoryCaught, "fuzzy copied input or adopted result text"
++                assert not triggered and not memoryCaught, "fuzzy.best allocated more than its result"
+@@ -37 +37,23 @@ func main(...) as int
+-    // 五个公开入口的两个参数位置都必须拒绝 NUL，不能为省复制丢掉校验。
++    // 评分和布尔匹配本来无需分配，校验不应增加开销。
++    string query = "fb"
++    string target = "foobar"
++    string unicodeQuery = "你"
++    string unicodeTarget = "你好"
++    string empty = ""
++    int score = -2
++    bool matches = false
++    bool emptyMatches = false
++    bool scoreAllocation = false
++    assert failAfter(uint64(0))
++    try
++        score = fuzzy.score(query, target)
++        matches = fuzzy.isMatch(unicodeQuery, unicodeTarget)
++        emptyMatches = fuzzy.isMatch(empty, empty)
++    finally
++        scoreAllocation = failTriggered()
++        failClear()
++    end
++    assert not scoreAllocation and score == 7 and matches and emptyMatches
++
++    // 防止字节 0 在开头、中间、结尾或单独出现时被当作 C 终止符忽略。
++    array<string> invalidText = ["\0abc", "a\0b", "abc\0", "\0"]
+@@ -39,16 +61,20 @@ func main(...) as int
+-    for operation in range(5)
+-        for side in range(2)
+-            string left = "abc"
+-            string right = "abc"
+-            if side == 0 then left = "a\0b" else right = "a\0b" end
+-            try
+-                if operation == 0 then
+-                    fuzzy.levenshtein(left, right)
+-                elseif operation == 1 then
+-                    fuzzy.ratio(left, right)
+-                elseif operation == 2 then
+-                    fuzzy.score(left, right)
+-                elseif operation == 3 then
+-                    fuzzy.isMatch(left, right)
+-                else
+-                    fuzzy.best(left, right)
++    for invalid in invalidText
++        for operation in range(5)
++            for side in range(2)
++                string left = "abc"
++                string right = "abc"
++                if side == 0 then left = invalid else right = invalid end
++                try
++                    if operation == 0 then
++                        fuzzy.levenshtein(left, right)
++                    elseif operation == 1 then
++                        fuzzy.ratio(left, right)
++                    elseif operation == 2 then
++                        fuzzy.score(left, right)
++                    elseif operation == 3 then
++                        fuzzy.isMatch(left, right)
++                    else
++                        fuzzy.best(left, right)
++                    end
++                catch ValueError error
++                    rejected += 1
+@@ -56,2 +81,0 @@ func main(...) as int
+-            catch ValueError error
+-                rejected += 1
+@@ -61,2 +85,2 @@ func main(...) as int
+-    assert rejected == 10
+-    println("fuzzy borrowed inputs and owned results: PASS")
++    assert rejected == 40
++    println("fuzzy: 8 owned budgets, 3 allocation-free match checks, 40 NUL rejections")

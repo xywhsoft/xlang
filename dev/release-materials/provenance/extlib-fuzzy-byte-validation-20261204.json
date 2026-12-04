@@ -1,0 +1,109 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "fuzzy",
+  "status": "G",
+  "contract": "A direct XRT byte check borrows the full XLang string view. NUL remains forbidden. C API, score, bounds, fixed example output and ownership unchanged.",
+  "costs": {
+    "bestPreviousAllocations": 3,
+    "bestCurrentAllocations": 1,
+    "scope": "four success scenarios with inputs preconstructed",
+    "currentAllocationFreeScoreAndMatchChecks": 3,
+    "nulRejections": 40,
+    "remaining": "Byte scan, native bounded-string scan and marshalling remain."
+  },
+  "windows": {
+    "oldBudgets": {
+      "path": "F:/xlang-validation/fuzzy-byte-validation-20261204/windows-old-budgets.json",
+      "bytes": 147,
+      "sha256": "cc393b06764872361b05b0f3156a4f977e7fee9e2c807aacbc80e22572a04503"
+    },
+    "finalFixtureRed": {
+      "path": "F:/xlang-validation/fuzzy-byte-validation-20261204/windows-red-final.json",
+      "bytes": 246,
+      "sha256": "c78af33afe103cefbe6243c7180a2305d61ba112d4cca2ee0d42766887cf1fdb"
+    },
+    "finalFixtureGreen": {
+      "path": "F:/xlang-validation/fuzzy-byte-validation-20261204/windows-focused.json",
+      "bytes": 175,
+      "sha256": "2f354d4e2445971617928cc2995fd622d874a860bf56e69345ff23fbcf58a2f9"
+    },
+    "fullGate": {
+      "path": "F:/xlang-validation/fuzzy-byte-validation-20261204/windows-full.json",
+      "bytes": 1174,
+      "sha256": "f3f3993a623725a0d9642d75c43afc069025d9a9eb05f3ebd6926af6383d656e"
+    },
+    "matched": 29,
+    "total": 29,
+    "installedSmoke": [
+      {
+        "example": "extlibs/fuzzy/examples/fuzzy_c.c",
+        "exitCode": 0,
+        "output": "levenshtein(kitten, sitting): 3\nratio(hello, hallo): 80\nscore(fb, foobar): 7\nisMatch(xyz, foobar): false\nbest(pc, ...): lib/parser.c\nbest(abc, ...): abc\nfuzzy example: PASS\n"
+      },
+      {
+        "example": "examples/extlibs/data_format/fuzzy.xl",
+        "exitCode": 0,
+        "output": "levenshtein(kitten, sitting): 3\nratio(hello, hallo): 80\nscore(fb, foobar): 7\nisMatch(xyz, foobar): false\nbest(pc, ...): lib/parser.c\nbest(abc, ...): abc\nfuzzy example: PASS\n"
+      }
+    ]
+  },
+  "linux": {
+    "result": {
+      "path": "F:\\xlang-validation\\fuzzy-byte-validation-20261204\\linux-full-stream-bb1ab12f/result.txt",
+      "bytes": 48,
+      "sha256": "0c70602d2de2cb08031172e4af3ff24d6974f0ed3d01f7aae85406d1ef71531c"
+    },
+    "stdout": {
+      "path": "F:\\xlang-validation\\fuzzy-byte-validation-20261204\\linux-full-stream-bb1ab12f/stdout.log",
+      "bytes": 143614,
+      "sha256": "6f07c438195e722e5f8834c5844197db16729279d55b1c8d106fb695c1e9013e"
+    },
+    "trace": {
+      "path": "F:\\xlang-validation\\fuzzy-byte-validation-20261204\\linux-full-stream-bb1ab12f/trace.log",
+      "bytes": 497,
+      "sha256": "233a7a027808f374229ae021efd9b66137beca0d5d73dab3212e6670a59224cc"
+    },
+    "inputHashes": {
+      "path": "F:\\xlang-validation\\fuzzy-byte-validation-20261204\\linux-full-stream-bb1ab12f/inputs.before.sha256",
+      "bytes": 273502,
+      "sha256": "5b664f9b63d6a72157511610ed01adc6721dae0ae501201b4a8612df1868fc7b"
+    },
+    "sanitizers": [
+      "address",
+      "undefined",
+      "leak"
+    ],
+    "installed": false
+  },
+  "baseline": {
+    "path": "F:/xlang-validation/fuzzy-byte-validation-20261204/baseline-tree-b92e60b6.txt",
+    "bytes": 1514,
+    "sha256": "5c86274fde9bfecc3aae50f8c4a043e55c64d4df56654b2f38619a4bfe541913"
+  },
+  "candidateArchive": {
+    "path": "F:/xlang-validation/fuzzy-byte-validation-20261204/fuzzy-source-b92e60b6.zip",
+    "bytes": 25231,
+    "sha256": "6fbb8605f1f57b6f3395062dca74da6fd4288d63e2ba431476ce7852c88646cf"
+  },
+  "patch": {
+    "path": "dev/extlibs/fuzzy/byte-validation-20261204/package.patch",
+    "sha256": "40bf018e8e45c39b48a9f93a2f7a6c80653d7ce3153d56f67ae7d570621844ed",
+    "files": [
+      "docs/site.html",
+      "README.md",
+      "src/fuzzy.xl",
+      "test/check.ps1",
+      "test/check.sh",
+      "test/owned_results.xl"
+    ],
+    "verifiedByteForByteReplay": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/fuzzy-byte-validation-20261204/site/extlibs/fuzzy.html",
+    "bytes": 3515,
+    "sha256": "94cff38a7cbaa3145b742dcf9748950b5d82bd9a279c64a017365ca773af23a1"
+  },
+  "windowsInstalled": "release/win_x64/extlibs/fuzzy",
+  "externalPublicationPerformed": false
+}
