@@ -1,0 +1,154 @@
+{
+  "date": "2026-12-04",
+  "scope": "Windows default package JIT and standalone AOT using an isolated source-built runtime with the pinned XACME",
+  "installedInDefaultRuntime": false,
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "sourceRevision": "955a2e3095e27e37abeeae7f3689937e4f41b7ac",
+  "originalDllBuildLog": {
+    "path": "build/xac-h955/build/xacme-windows-host-build-retry.log",
+    "bytes": 2301,
+    "sha256": "341cf206ca465b27786d6e2bcd096698be577b12df6e9c131f0223344d50d804"
+  },
+  "resumedDllFixtureBuildLog": {
+    "path": "build/xac-h955/build/xacme-win-dll-fixtures-replay.log",
+    "bytes": 556,
+    "sha256": "3fa87eb9aaf1b2d4b76f72d550b373544d19fc6f054955437ad3c6bd120a372d"
+  },
+  "cliLinkLog": {
+    "path": "build/xac-h955/build/xacme-cli-link-win.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "buildRecovery": "The isolated runtime initially lacked the embedding fixture sources. The original DLLs were retained. The CLI and fixture builds used the original commands with fixtures restored from the Windows runtime tree.",
+  "toolchain": {
+    "xl.exe": {
+      "path": "build/xac-h955/release/win_x64/xl.exe",
+      "bytes": 2088558,
+      "sha256": "04425a0f32782d2c36085d5a3d17c484860d2f998477a0a40389b7ef56af0775"
+    },
+    "xl.dll": {
+      "path": "build/xac-h955/release/win_x64/xl.dll",
+      "bytes": 508093624,
+      "sha256": "aee4a0bee70e2747dd25ccb33da658ae88a8c3058b332d35c7af724794c64818"
+    },
+    "xlc.dll": {
+      "path": "build/xac-h955/release/win_x64/xlc.dll",
+      "bytes": 517255390,
+      "sha256": "d7dc03f2da4eb363b6711349769bbb9aed376f573a69467526b407aed7af4bea"
+    }
+  },
+  "packageManifest": {
+    "path": "build/xac-h955/release/win_x64/extlibs/xacme/xlang.package.json",
+    "bytes": 288,
+    "sha256": "838b1c163ba70c53f6c38a52ee0f27291d92ca4e02e45c0cec8fdc24f3f58690"
+  },
+  "verification": {
+    "path": "build/xac-h955/build/xacme-default-win/result.json",
+    "bytes": 3253,
+    "sha256": "d7b96462b0e9f69936007be011cb4473d468eedb4d7183cfac58f96fdad14547"
+  },
+  "cases": {
+    "basic": {
+      "passed": [
+        "JIT",
+        "standalone AOT"
+      ],
+      "binary": {
+        "path": "build/xac-h955/build/xacme-default-win/basic-standalone/app.exe",
+        "bytes": 4949504,
+        "sha256": "4e6b21b1eac30c317a5b36719bd74e265d57ef5e51ae0a0e7a2044b5dcaf6a5a"
+      },
+      "inputReport": {
+        "path": "build/xac-h955/build/xacme-default-win/basic-input.json",
+        "bytes": 94482,
+        "sha256": "47253dabaa7e2bb51054708e399994672cda8d319d92567c680c777c487b1667"
+      }
+    },
+    "owned": {
+      "passed": [
+        "JIT",
+        "standalone AOT"
+      ],
+      "binary": {
+        "path": "build/xac-h955/build/xacme-default-win/owned-standalone/app.exe",
+        "bytes": 4826624,
+        "sha256": "fd161d3e7c8c02168c0b9cab2e12a9107e40d8653d21e7e861e9ce82062de386"
+      },
+      "inputReport": {
+        "path": "build/xac-h955/build/xacme-default-win/owned-input.json",
+        "bytes": 58640,
+        "sha256": "3e9875aa7a004d8f32120b65b9d0a3795123ce4ecb7d6a3489d159c5099fc674"
+      }
+    },
+    "retirement": {
+      "passed": [
+        "JIT",
+        "standalone AOT"
+      ],
+      "binary": {
+        "path": "build/xac-h955/build/xacme-default-win/retirement-standalone/app.exe",
+        "bytes": 4876800,
+        "sha256": "531164e0de0f6009cc948120946dc5d49d6901c42a251b0db92541843975459e"
+      },
+      "inputReport": {
+        "path": "build/xac-h955/build/xacme-default-win/retirement-input.json",
+        "bytes": 96676,
+        "sha256": "2cc3804d54890308fdbcfd8df806df20f57042d24e14e32c1b11022dfb3cf881"
+      }
+    },
+    "flow": {
+      "passed": [
+        "JIT",
+        "standalone AOT"
+      ],
+      "binary": {
+        "path": "build/xac-h955/build/xacme-default-win/flow-standalone/app.exe",
+        "bytes": 5287424,
+        "sha256": "8ee31e544180a931a69ecbb7536d0ef213f4bf6d0f6f460908aecd417535c2d8"
+      },
+      "inputReport": {
+        "path": "build/xac-h955/build/xacme-default-win/flow-input.json",
+        "bytes": 73971,
+        "sha256": "c70a3fe6b48fa73d57f85af4a7c11dfd8d57e0d707faa40ce5f8ad6b68db883b"
+      }
+    },
+    "provenance": {
+      "passed": [
+        "JIT",
+        "standalone AOT"
+      ],
+      "binary": {
+        "path": "build/xac-h955/build/xacme-default-win/provenance-standalone/app.exe",
+        "bytes": 4686336,
+        "sha256": "1d2b3fb76cc3451651e3e6b04e57cfdd7b4ffc3a714532527ddcad07bbd64b69"
+      },
+      "inputReport": {
+        "path": "build/xac-h955/build/xacme-default-win/provenance-input.json",
+        "bytes": 94071,
+        "sha256": "55cbdb2e1bd092ab04e19384679ad978d6ce4ae2ac786d4f9620a6c46056030e"
+      }
+    },
+    "read_account": {
+      "passed": [
+        "JIT",
+        "standalone AOT"
+      ],
+      "binary": {
+        "path": "build/xac-h955/build/xacme-default-win/read_account-standalone/app.exe",
+        "bytes": 4672000,
+        "sha256": "e9d09e4da19189043e186388a696bfb35a32295d3d792eced54ac19ef255d218"
+      },
+      "inputReport": {
+        "path": "build/xac-h955/build/xacme-default-win/read_account-input.json",
+        "bytes": 94089,
+        "sha256": "897aca0837937df943f8f2922e57fe11e1c41684f82168aeed81a0ca2a5b60b8"
+      }
+    }
+  },
+  "pending": [
+    "matching Linux compiler runtime verification",
+    "native linkage variants",
+    "handwritten C cost comparison",
+    "official installation"
+  ]
+}
