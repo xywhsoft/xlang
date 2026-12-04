@@ -1,0 +1,178 @@
+diff --git a/extlibs/gzip/docs/site.html b/extlibs/gzip/docs/site.html
+--- a/extlibs/gzip/docs/site.html
++++ b/extlibs/gzip/docs/site.html
+@@ -125,0 +126,2 @@ end</code></pre>
++    <p>C 流按剩余输入配额读取。超限时，探测到的第一个额外字节留在原 Reader，
++    不要求流可定位，也不会发出 FINAL。裸流已经写出的前缀无法撤回；文件接口不提交失败结果。</p>
+diff --git a/extlibs/gzip/include/xrt_gzip.h b/extlibs/gzip/include/xrt_gzip.h
+--- a/extlibs/gzip/include/xrt_gzip.h
++++ b/extlibs/gzip/include/xrt_gzip.h
+@@ -88,0 +89 @@ XRT_API bool xrtGzipDecompress(const void* pData, size_t iSize, const xrtgzipopt
++/* 以剩余输入配额读取；超限探测字节留在借用的 Reader 中。 */
+diff --git a/extlibs/gzip/README.md b/extlibs/gzip/README.md
+--- a/extlibs/gzip/README.md
++++ b/extlibs/gzip/README.md
+@@ -2,0 +3,10 @@
++## C 流式输入配额（2026-12-04）
++
++压缩、解压均按剩余配额读取，不再先取整块输入再拒绝。达到配额后仅
++探测 EOF。超出限额时，探测字节留在借用的 Reader 中，调用者仍可读取；
++无需可定位 Reader，探测本身不写 Writer、不新增缓冲分配。
++
++`test/test_gzip_stream.c` 覆盖 73 种配额场景，包括一字节短读、跨 64 KiB、
++恰好 EOF、超限一字节、探测时原始 IO 错误及有无进度回调。超限不发送
++FINAL；已经写入裸流的前缀仍不能撤回，文件接口继续按事务提交。
++
+diff --git a/extlibs/gzip/test/file_ops.xl b/extlibs/gzip/test/file_ops.xl
+--- a/extlibs/gzip/test/file_ops.xl
++++ b/extlibs/gzip/test/file_ops.xl
+@@ -117,0 +118,17 @@ func main(...) as int
++
++        // 输入超限时不得提交压缩前缀，也不得替换已有解压目标。
++        limited = false
++        try
++            gzip.compressFile(source, failedPath, maxInput = 1)
++        catch RangeError e
++            limited = true
++        end
++        assert limited and not file.exists(failedPath)
++
++        limited = false
++        try
++            gzip.decompressFile(packed, restored, maxInput = 1)
++        catch RangeError e
++            limited = true
++        end
++        assert limited and file.readText(restored) == content
+diff --git a/extlibs/gzip/test/test_gzip_stream.c b/extlibs/gzip/test/test_gzip_stream.c
+--- a/extlibs/gzip/test/test_gzip_stream.c
++++ b/extlibs/gzip/test/test_gzip_stream.c
+@@ -166,0 +167,106 @@ static bool unexpectedSeek(ptr user, int64 offset, xseek origin, uint64* positio
++typedef struct {
++    xbytesview Data;
++    size_t Position, Step, Limit;
++    bool ProbeFails, WideRequest;
++} budget_reader;
++
++static bool budget_read(ptr user, ptr buffer, size_t request, size_t* count)
++{
++    budget_reader* src = user;
++    if (src->Limit != 0) {
++        size_t allowed = src->Position < src->Limit ? src->Limit - src->Position : 1;
++        if (request > allowed) src->WideRequest = true;
++    }
++    if (src->ProbeFails && src->Position == src->Limit) {
++        xrtSetErrorInfo(XERR_IO, "test.gzip.budget", 1055, "EOF probe failed at the input boundary");
++        return false;
++    }
++    *count = src->Data.Size - src->Position;
++    if (*count > request) *count = request;
++    if (*count > src->Step) *count = src->Step;
++    if (*count != 0) memcpy(buffer, src->Data.Data + src->Position, *count);
++    src->Position += *count;
++    return true;
++}
++
++static bool budget_case(xbytesview data, size_t step, size_t limit, bool decode,
++    bool probeFails, bool withProgress)
++{
++    budget_reader src = {data, 0, step, limit, probeFails, false};
++    xreaderops ops = {0};
++    xrtgzipoptions options;
++    xrtgziperror error;
++    progress_state p = {0};
++    bool overLimit = limit != 0 && limit < data.Size;
++    bool expected = !overLimit && !probeFails;
++    bool result, ok;
++
++    ops.Read = budget_read;
++    xrtGzipOptionsInit(&options);
++    options.tLimits.iMaxInputBytes = limit;
++    xreader* reader = xrtReaderCreate(&ops, &src);
++    xbuffer* out = xrtBufferCreate();
++    xwriter* writer = xrtWriterFromBuffer(out);
++    assert(reader && writer && out);
++    result = decode ? xrtGzipDecompressStream(reader, writer, &options, withProgress ? progress : NULL, &p, &error) :
++        xrtGzipCompressStream(reader, writer, &options, withProgress ? progress : NULL, &p, &error);
++    ok = result == expected && !src.WideRequest &&
++        src.Position == (overLimit ? limit + 1 : data.Size);
++    if (withProgress) ok = ok && p.Finals == (expected ? 1u : 0u);
++
++    if (overLimit) {
++        uint8 next = 0;
++        size_t count = 0;
++        ok = ok && error.iCode == XRT_GZIP_ERROR_LIMIT && error.iInputOffset == limit &&
++            error.iBackendCode == XIO_ERROR_LIMIT && xrtErrorKind(xrtGetError()) == XERR_RANGE;
++        xrtClearError();
++        /* 探测字节仍从原 Reader 读出，不触发后端再次读取。 */
++        bool replay = xrtReaderRead(reader, &next, 1u, &count) && count == 1 &&
++            next == data.Data[limit] && src.Position == limit + 1;
++        ok = ok && replay;
++    } else if (probeFails) {
++        ok = ok && error.iCode == XRT_GZIP_ERROR_IO && error.iBackendCode == 1055 &&
++            error.iInputOffset == limit && xrtErrorKind(xrtGetError()) == XERR_IO;
++    } else if (expected) {
++        if (decode) ok = ok && out->Size == 3u && memcmp(out->Data, "abc", 3u) == 0;
++        else {
++            xbuffer* unpacked = NULL;
++            ok = ok && xrtGzipDecompress(out->Data, out->Size, NULL, &unpacked, NULL) &&
++                unpacked->Size == data.Size && memcmp(unpacked->Data, data.Data, data.Size) == 0;
++            xrtBufferDestroy(unpacked);
++        }
++    }
++    if (!ok && src.WideRequest && limit == 1 && !withProgress && step == SIZE_MAX) {
++        fprintf(stderr, "gzip budget exceeded Reader request: decode=%d limit=%zu position=%zu\n",
++            decode, limit, src.Position);
++    }
++    assert(xrtReaderDestroy(reader) && xrtWriterDestroy(writer));
++    xrtBufferDestroy(out);
++    xrtClearError();
++    return ok;
++}
++
++static int input_budgets(xbytesview frame)
++{
++    static const uint8 text[] = "budget includes every input byte";
++    static const uint8 large[65544] = {1};
++    static const size_t steps[] = {1, 7, SIZE_MAX};
++    unsigned count = 0, failures = 0;
++    for (unsigned decode = 0; decode < 2; ++decode) {
++        xbytesview data = decode ? frame : (xbytesview){text, sizeof(text) - 1};
++        size_t limits[] = {0, data.Size + 1, data.Size, data.Size - 1, 1, data.Size};
++        for (size_t j = 0; j < sizeof(steps) / sizeof(steps[0]); ++j) {
++            for (unsigned mode = 0; mode < sizeof(limits) / sizeof(limits[0]); ++mode) {
++                for (unsigned notify = 0; notify < 2; ++notify) {
++                    ++count;
++                    if (!budget_case(data, steps[j], limits[mode], decode != 0, mode == 5, notify != 0)) ++failures;
++                }
++            }
++        }
++    }
++    ++count;
++    if (!budget_case((xbytesview){large, sizeof(large)}, SIZE_MAX, 65537, false, false, false)) ++failures;
++    printf("gzip input budgets: %u cases, %u failures\n", count, failures);
++    return failures != 0;
++}
++
+@@ -176,0 +283 @@ int main(int argc, char** argv)
++    if (input_budgets((xbytesview){frame, sizeof(frame)})) return 1;
+diff --git a/extlibs/gzip/xrt_gzip.c b/extlibs/gzip/xrt_gzip.c
+--- a/extlibs/gzip/xrt_gzip.c
++++ b/extlibs/gzip/xrt_gzip.c
+@@ -449,0 +450 @@ static bool gzip_stream(xreader* reader, xwriter* writer, const xrtgzipoptions*
++    const uint64 maxInput = state->Options.tLimits.iMaxInputBytes;
+@@ -451,2 +452,12 @@ static bool gzip_stream(xreader* reader, xwriter* writer, const xrtgzipoptions*
+-        size_t size = 0;
+-        if (!xrtReaderRead(reader, input, sizeof(input), &size)) {
++        size_t request = sizeof(input), size = 0;
++        if (maxInput != 0) {
++            uint64 remaining = maxInput - state->InputBytes;
++            if (remaining == 0) {
++                /* 零字节 CopyLimit 不调用 Writer；超出的探测字节仍留在 Reader。 */
++                if (!xrtReaderCopyLimit(reader, writer, 0, NULL))
++                    ok = gzip_backend_error(state, XRT_GZIP_ERROR_IO, "cannot probe gzip input limit");
++                break;
++            }
++            if (remaining < request) request = (size_t)remaining;
++        }
++        if (!xrtReaderRead(reader, input, request, &size)) {
