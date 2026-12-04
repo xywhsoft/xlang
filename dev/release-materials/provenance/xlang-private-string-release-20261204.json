@@ -1,0 +1,1163 @@
+{
+  "date": "2026-12-04",
+  "referenceRevision": "d0c578b9c",
+  "platform": "Windows x64",
+  "scope": "Direct detach of unaddressed, non-cell local string owners in synchronous C emission.",
+  "method": [
+    "The drivers use identical frozen lowering, TinyCC, resident runtime, AOT scope object and native packages. Only the two affected sections of the C emitter are changed. The live emitter unity translation unit also passes the strict syntax check.",
+    "Each process records nine alternating C/xlang pairs after two warmups. Four interleaved processes per version on one CPU give 36 timed pairs per workload and mode. QueryThreadCycleTime is normalized to one output and two reads. All pairs check the same sum.",
+    "The synthetic C producer is compiled from source and both XGE modes use identical pinned artifacts within each pair. PE imports verify the requested static and dynamic XGE linkage.",
+    "C reads the original counted string result twice and frees its allocation. xlang uses a typed string and the existing byteLen operation twice. Memory debug counters use separate 256-result synthetic and 64-result XGE passes.",
+    "The compiler control checks generation for 48 owned local strings in one function. It uses four interleaved whole-process timings per version and executes the JIT results."
+  ],
+  "runtimeAndCompiler": {
+    "text_diagnostic_flow_driver.exe": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/text_diagnostic_flow_driver.exe",
+      "sha256": "ef8f82f930f8c15151a1e7f7180c8988fff15e0b62ee2ee21d0903cc81578338"
+    },
+    "private_string_release_driver.exe": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/private_string_release_driver.exe",
+      "sha256": "c7669733517e242145d608fa098d82681b880d4f927056f25375a848ddc6a58b"
+    },
+    "xl.dll": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xl.dll",
+      "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+    },
+    "xlc.dll": {
+      "path": "F:/xlang-validation/foreign-scope-20261204/candidate/xlc.dll",
+      "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+    },
+    "scope-aot.o": {
+      "path": "F:/xlang-validation/inline-leaf-cleanup-20261204/scope-aot.o",
+      "sha256": "b5c3596e927b283f04e6f56fdbb78e37eb5c97c10f82ee2dc710374da95081fa"
+    },
+    "scope-static.o": {
+      "path": "F:/xlang-validation/inline-leaf-cleanup-20261204/scope-static.o",
+      "sha256": "cd1da6f5c80748272f609618c20f5ec87b6790f76fd03daa0141a9b05e58e918"
+    },
+    "candidate-cgen.o": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/candidate-cgen.o",
+      "sha256": "36ff3575fbca358c46e4fd432fa769c814a824f270bcfd071d7d8f31fd579e43"
+    },
+    "live-cgen.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/live-cgen.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "xge3_host.dll": {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/extlibs/_xge_native/native/xge3_host.dll",
+      "sha256": "04268a38093c50943097499fff388821b894efbfc278d51a79527219e1cbddfb"
+    },
+    "libxge3_static.a": {
+      "path": "F:/xlang-validation/xge-system-imports-20261204/sdk/static/xge3/packages/_xge_native/native/libxge3_static.a",
+      "sha256": "c292a957fd6a0f5c88c9026043fdd8bdc0c05250c018d95fe49db21350e2ef2d"
+    }
+  },
+  "affinity": {
+    "pinnedMask": 2
+  },
+  "coreFixture": {
+    "bench.xl": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/core/bench.xl",
+      "sha256": "14baebf3202d18b9c0adf38da56f9362a69481503c16ea6c1272336e727e3303"
+    },
+    "contract.xl": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/core/contract.xl",
+      "sha256": "0acd4f90bec6896f93ef8a7ea84d70f6689a650e0c2c294a6551728cb9fe804b"
+    },
+    "reference.c": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/core/reference.c",
+      "sha256": "aaa80f8978ae552206c25fc8514a5d2a496921fced4cba37121b62069e9c3947"
+    },
+    "reference.h": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/core/reference.h",
+      "sha256": "e64b655c1e1ca0a77ee54940e1f61dd999c99c6111dad426b43b8ae186c868b4"
+    },
+    "api.xl": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/core/api.xl",
+      "sha256": "1143605a2eae9456385df4c38f0595c4e2372d26b21f3b55f957de98f11eb2f9"
+    },
+    "xlang.package.json": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/core/xlang.package.json",
+      "sha256": "757c08760cf0cf7fd546a67616f7021d584bf8249373a34ab4b1af125c3dac46"
+    }
+  },
+  "xgeFixture": {
+    "bench.xl": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/xge/bench.xl",
+      "sha256": "a40ba1620f3495eeb090b58c9ea568f92a28d3be8996970ba1013dd0323f82d4"
+    },
+    "perf.c": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/xge/perf.c",
+      "sha256": "7e51d805116a16c97883ee64c4c6dc3fbad1482eb264f04c72240b6bff588613"
+    },
+    "perf.h": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/xge/perf.h",
+      "sha256": "e99e034783038bf8fdeb6732070925e4cf9747b9537d4c80907719e086850850"
+    },
+    "api.xl": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/xge/api.xl",
+      "sha256": "3230643cc076f6dcf612e1260a8384e1bce9e056e5dca6fa9e9214b5cc3a6dc3"
+    },
+    "xlang.package.json": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/xge/xlang.package.json",
+      "sha256": "9ef58f39d561a64bca5c0ad0b9a1efbb32f1574c3c75a8d8096034dbce6250af"
+    }
+  },
+  "results": {
+    "core": {
+      "jit": {
+        "baseline": {
+          "c": 1184.2269,
+          "xlang": 2566.7406,
+          "medianPairedXlangOverC": 2.1486,
+          "processMedianPairedRatios": [
+            2.1521,
+            2.0993,
+            2.2038,
+            2.1284
+          ],
+          "allocationCounters": [
+            [
+              256,
+              256,
+              0,
+              0,
+              0
+            ],
+            [
+              256,
+              256,
+              0,
+              0,
+              0
+            ]
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-jit-baseline-0.log",
+              "sha256": "7451764463e4e1d972efa6903cc2c606b9118ae40b068505e635f78ee8766dfa"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-jit-baseline-3.log",
+              "sha256": "b4fa8d0f127496c98e68421a3e83881a1c3bbd6ec36141bd3bb493ed7da4ea73"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-jit-baseline-4.log",
+              "sha256": "bd75bac7d4b88cd7f903a17d8dc52e920743b4955e95602ee3ee2b3a0b2bd4e7"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-jit-baseline-7.log",
+              "sha256": "83cb6f8cd1988aa4b919d28fecbd60fa750d38cdc511649556eaa3975e46907b"
+            }
+          ]
+        },
+        "candidate": {
+          "c": 1147.245,
+          "xlang": 2043.2494,
+          "medianPairedXlangOverC": 1.7787,
+          "processMedianPairedRatios": [
+            1.8064,
+            1.7667,
+            1.7462,
+            1.8202
+          ],
+          "allocationCounters": [
+            [
+              256,
+              256,
+              0,
+              0,
+              0
+            ],
+            [
+              256,
+              256,
+              0,
+              0,
+              0
+            ]
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-jit-candidate-1.log",
+              "sha256": "43242687137045a859c2a4d33ed626209571eb58b392c6be0859eef85e41a743"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-jit-candidate-2.log",
+              "sha256": "518d8bb62730613f83a579c0f30949995272bef724de89e96fb5c877d354c70a"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-jit-candidate-5.log",
+              "sha256": "3303e86d56c369207322a3c813718e67e4ff5bba29965e1d38d3a6af845645cd"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-jit-candidate-6.log",
+              "sha256": "df1b8f6e737116470ae5b4263442ef9f72461c940d940d5e47b44eea9ef4355a"
+            }
+          ]
+        },
+        "xlangDeltaFraction": -0.203952,
+        "pairedRatioDeltaFraction": -0.172159
+      },
+      "static": {
+        "baseline": {
+          "c": 1615.3575,
+          "xlang": 3355.6094,
+          "medianPairedXlangOverC": 2.0443,
+          "processMedianPairedRatios": [
+            2.0416,
+            1.9996,
+            2.0257,
+            2.0849
+          ],
+          "allocationCounters": [
+            [
+              256,
+              256,
+              0,
+              0,
+              0
+            ],
+            [
+              256,
+              256,
+              0,
+              0,
+              0
+            ]
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-static-baseline-0.log",
+              "sha256": "081445ccab9da3f6b949739bc35a991ad6fa0dcbb47a1f25f8b6b9f031d95659"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-static-baseline-3.log",
+              "sha256": "d5f9a891563c686c74c88d427c0724b66445e84f91643ace12ae182acbc5f80f"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-static-baseline-4.log",
+              "sha256": "41459ad4e139679765ca71d47f5b26a0c05bae7ca02441250d3e904ab918711c"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-static-baseline-7.log",
+              "sha256": "8f13b3a8af439d94ef4fd29cf2d73233c8bcc951d2f9e2a1fdeab09c7ce369bb"
+            }
+          ]
+        },
+        "candidate": {
+          "c": 1558.9794,
+          "xlang": 2764.7425,
+          "medianPairedXlangOverC": 1.7471,
+          "processMedianPairedRatios": [
+            1.8689,
+            1.6845,
+            1.7276,
+            1.7795
+          ],
+          "allocationCounters": [
+            [
+              256,
+              256,
+              0,
+              0,
+              0
+            ],
+            [
+              256,
+              256,
+              0,
+              0,
+              0
+            ]
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-static-candidate-1.log",
+              "sha256": "4b5523e3efe91e96b0be3d789e882568d7b1842eb4d0b1ced686c6f73a0354aa"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-static-candidate-2.log",
+              "sha256": "88d1c30f8464e2e22fb781d8a1e98f4cc3bf2ccd0fc99e98712a24f8b15e858a"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-static-candidate-5.log",
+              "sha256": "e67d788a5a8c5821c1f1e932feaf5ed9cd2237e2acc44b97bdcea2ba4cabe207"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-static-candidate-6.log",
+              "sha256": "b13de38aa52e461cff1fa41bde78123d67fad4c9f6ad3d8728f7657fd1aa0183"
+            }
+          ]
+        },
+        "xlangDeltaFraction": -0.176083,
+        "pairedRatioDeltaFraction": -0.14538,
+        "directStringDrops": 13,
+        "generated": {
+          "baseline": {
+            "module.c": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-static-baseline.temps/module.c",
+              "sha256": "0232d4d67c158fc7697907076a5bd786d3c303103a7bb5db7a467c8eb142eb01"
+            },
+            "module.h": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-static-baseline.temps/module.h",
+              "sha256": "1815d76d7e2f9642af60e3bf70653634135fc1f64abd9a6454d61e264b874820"
+            },
+            "core-static-baseline.exe": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-static-baseline.exe",
+              "sha256": "3e6663c1e9d08c2a0c98cef361b263dd1bd3a444bd1f79157739f07b20278de9"
+            }
+          },
+          "candidate": {
+            "module.c": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-static-candidate.temps/module.c",
+              "sha256": "ff0f12dd71aee3e4483def8a4ee3490232251e76341d7f2cd3aee7e609d891ff"
+            },
+            "module.h": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-static-candidate.temps/module.h",
+              "sha256": "1815d76d7e2f9642af60e3bf70653634135fc1f64abd9a6454d61e264b874820"
+            },
+            "core-static-candidate.exe": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-static-candidate.exe",
+              "sha256": "ebf188b20f0c8d57e44960654f1c98be867533dfde32db873546f41d163dbf4c"
+            }
+          }
+        }
+      },
+      "dynamic": {
+        "baseline": {
+          "c": 1617.7919,
+          "xlang": 3316.8962,
+          "medianPairedXlangOverC": 2.0991,
+          "processMedianPairedRatios": [
+            1.9491,
+            2.1302,
+            2.0897,
+            2.1339
+          ],
+          "allocationCounters": [
+            [
+              256,
+              256,
+              0,
+              0,
+              0
+            ],
+            [
+              256,
+              256,
+              0,
+              0,
+              0
+            ]
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-dynamic-baseline-0.log",
+              "sha256": "811f68970acf04b3038b169eef46f00aa56da44426054b44788dbb793b100c7a"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-dynamic-baseline-3.log",
+              "sha256": "357fac870281cf14583150e1f53d1de22ee7d25054598e8fc957096e2b371e7f"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-dynamic-baseline-4.log",
+              "sha256": "cc560ff4b65ea6926eae10df25b5646bf2f81070279387fc2ef132a2531c2560"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-dynamic-baseline-7.log",
+              "sha256": "c4235f0ee0151b25d0e68f1c15884230c644570b4e732581185a1bee743d7df0"
+            }
+          ]
+        },
+        "candidate": {
+          "c": 1545.3194,
+          "xlang": 2674.1594,
+          "medianPairedXlangOverC": 1.7692,
+          "processMedianPairedRatios": [
+            1.8171,
+            1.7765,
+            1.784,
+            1.6489
+          ],
+          "allocationCounters": [
+            [
+              256,
+              256,
+              0,
+              0,
+              0
+            ],
+            [
+              256,
+              256,
+              0,
+              0,
+              0
+            ]
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-dynamic-candidate-1.log",
+              "sha256": "d5597d3b2bd6e1dfe088653f47e6b96e57abf744d5ddc0ddb670d4952d20e5ad"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-dynamic-candidate-2.log",
+              "sha256": "a602090f30f6079088c40d96ede03fec96dfce7c57376b74ed7d89adeff5941b"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-dynamic-candidate-5.log",
+              "sha256": "cbf85c840c3813b8013b33a651f7d5118360d36388c692e0edd087ac036f7a04"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-dynamic-candidate-6.log",
+              "sha256": "36ff538b1d7856344b195cbf89416c576603f8f17fb7af3e3594713e64daddcb"
+            }
+          ]
+        },
+        "xlangDeltaFraction": -0.193777,
+        "pairedRatioDeltaFraction": -0.157163,
+        "directStringDrops": 13,
+        "generated": {
+          "baseline": {
+            "module.c": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-dynamic-baseline.temps/module.c",
+              "sha256": "0232d4d67c158fc7697907076a5bd786d3c303103a7bb5db7a467c8eb142eb01"
+            },
+            "module.h": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-dynamic-baseline.temps/module.h",
+              "sha256": "1815d76d7e2f9642af60e3bf70653634135fc1f64abd9a6454d61e264b874820"
+            },
+            "core-dynamic-baseline.exe": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-dynamic-baseline.exe",
+              "sha256": "3e6663c1e9d08c2a0c98cef361b263dd1bd3a444bd1f79157739f07b20278de9"
+            }
+          },
+          "candidate": {
+            "module.c": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-dynamic-candidate.temps/module.c",
+              "sha256": "ff0f12dd71aee3e4483def8a4ee3490232251e76341d7f2cd3aee7e609d891ff"
+            },
+            "module.h": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-dynamic-candidate.temps/module.h",
+              "sha256": "1815d76d7e2f9642af60e3bf70653634135fc1f64abd9a6454d61e264b874820"
+            },
+            "core-dynamic-candidate.exe": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/core-dynamic-candidate.exe",
+              "sha256": "ebf188b20f0c8d57e44960654f1c98be867533dfde32db873546f41d163dbf4c"
+            }
+          }
+        }
+      }
+    },
+    "xge": {
+      "jit": {
+        "baseline": {
+          "c": 9718.4062,
+          "xlang": 14555.7016,
+          "medianPairedXlangOverC": 1.4844,
+          "processMedianPairedRatios": [
+            1.2647,
+            1.5325,
+            1.5095,
+            1.4431
+          ],
+          "allocationCounters": [
+            [
+              64,
+              64,
+              0,
+              0,
+              0
+            ],
+            [
+              64,
+              64,
+              0,
+              0,
+              0
+            ]
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-jit-baseline-0.log",
+              "sha256": "f6a9d2275136ef2fd5bb35ab475aecdf43f5a6be32bc6873aab62d1f005abda3"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-jit-baseline-3.log",
+              "sha256": "1b09d283947b113cfeb34ac440a4cf945e9f92706531448f80a7a82281c2ce80"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-jit-baseline-4.log",
+              "sha256": "b97787e7f03a93e3a831666b0a66445b42a6cdc6dd7962e79405044e131add61"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-jit-baseline-7.log",
+              "sha256": "a02e34636b814a79fde6dcc3991441322d0d49bb13f9c9e653d2fe2f646ae1d1"
+            }
+          ]
+        },
+        "candidate": {
+          "c": 9454.5117,
+          "xlang": 13567.4492,
+          "medianPairedXlangOverC": 1.4052,
+          "processMedianPairedRatios": [
+            1.4564,
+            1.5348,
+            1.3848,
+            1.3808
+          ],
+          "allocationCounters": [
+            [
+              64,
+              64,
+              0,
+              0,
+              0
+            ],
+            [
+              64,
+              64,
+              0,
+              0,
+              0
+            ]
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-jit-candidate-1.log",
+              "sha256": "daad850c322f415e132314a72492074f8e492169cef8df7c54e9b5dd49eddf26"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-jit-candidate-2.log",
+              "sha256": "c56df857d0ffb94336f7cf6f4432d0fe4708c669110a39690f9a5a24d5e7711b"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-jit-candidate-5.log",
+              "sha256": "5f335252dea0b01441f310ab5bb7f2b27e2cbd96011f344ffc29ef20c52f1276"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-jit-candidate-6.log",
+              "sha256": "662015a43b050b860f2d25a977271aa2066c3a7dfe7be5aa470a7bd34e6ebb91"
+            }
+          ]
+        },
+        "xlangDeltaFraction": -0.067895,
+        "pairedRatioDeltaFraction": -0.053355
+      },
+      "static": {
+        "baseline": {
+          "c": 6945.5641,
+          "xlang": 12902.8484,
+          "medianPairedXlangOverC": 1.8341,
+          "processMedianPairedRatios": [
+            1.8073,
+            1.9214,
+            1.8482,
+            1.6799
+          ],
+          "allocationCounters": [
+            [
+              64,
+              64,
+              0,
+              0,
+              0
+            ],
+            [
+              64,
+              64,
+              0,
+              0,
+              0
+            ]
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-static-baseline-0.log",
+              "sha256": "d10460f0b52dafb710ea8f1d92bb9936dc3ea2f750b3a0ded472d14f02a6bd89"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-static-baseline-3.log",
+              "sha256": "147601c3064e496b173cc8144a1f090593adbc0792ad38d0292818037298804f"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-static-baseline-4.log",
+              "sha256": "58ac50930cc5b540512e763b2d68a948cf2ca6d8aaf7397d00a99490891d86ce"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-static-baseline-7.log",
+              "sha256": "5b2ef999384761d70d4e7fcdbc2f08098d20331359da86a1c23000e76eb39ed5"
+            }
+          ]
+        },
+        "candidate": {
+          "c": 6603.4336,
+          "xlang": 11506.95,
+          "medianPairedXlangOverC": 1.7488,
+          "processMedianPairedRatios": [
+            1.6993,
+            1.7555,
+            1.7459,
+            1.9136
+          ],
+          "allocationCounters": [
+            [
+              64,
+              64,
+              0,
+              0,
+              0
+            ],
+            [
+              64,
+              64,
+              0,
+              0,
+              0
+            ]
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-static-candidate-1.log",
+              "sha256": "4dd03c2bcb1d4df5807448042c33b1137a88f901198e0decea0543c1430cf404"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-static-candidate-2.log",
+              "sha256": "efb623d3352b6303f0d3ccb790e26745f13ae76738107e23d3e1b1b4f91ed6d9"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-static-candidate-5.log",
+              "sha256": "d427a64af79e22b82248b6c355ccef0e16a3c33fcb7fd455c5e232a8bd96a781"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-static-candidate-6.log",
+              "sha256": "19d81d80a40a416c4b231589a131efe9291e161306022ea918e45da98bb21d8d"
+            }
+          ]
+        },
+        "xlangDeltaFraction": -0.108185,
+        "pairedRatioDeltaFraction": -0.046508,
+        "directStringDrops": 10,
+        "generated": {
+          "baseline": {
+            "module.c": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-static-baseline.temps/module.c",
+              "sha256": "ed2cc312d0e793fa375b0a61bb1ff7732d9bfa36489703420517adc2df600561"
+            },
+            "module.h": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-static-baseline.temps/module.h",
+              "sha256": "4ea64d1e0e85fa885283bae28d28b02f7859f2ea63d1e00eb5592c2d2c1ca6e5"
+            },
+            "xge-static-baseline.exe": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-static-baseline.exe",
+              "sha256": "6b1c27ed0bbef6f08db57b89a8d6e5c7b0053ecb6e2b58581e59e4888d607934"
+            }
+          },
+          "candidate": {
+            "module.c": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-static-candidate.temps/module.c",
+              "sha256": "90dd0458af8bd473ed41a433c1be61a65e2a152dec9bad43d88c408e31cf8d3c"
+            },
+            "module.h": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-static-candidate.temps/module.h",
+              "sha256": "4ea64d1e0e85fa885283bae28d28b02f7859f2ea63d1e00eb5592c2d2c1ca6e5"
+            },
+            "xge-static-candidate.exe": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-static-candidate.exe",
+              "sha256": "4de1143b60aa033ef0a7c9cc92d12daa1e1b7f23531a44965e35dae1321912f5"
+            }
+          }
+        }
+      },
+      "dynamic": {
+        "baseline": {
+          "c": 10002.7211,
+          "xlang": 15832.4852,
+          "medianPairedXlangOverC": 1.5983,
+          "processMedianPairedRatios": [
+            1.6747,
+            1.5821,
+            1.6146,
+            1.5059
+          ],
+          "allocationCounters": [
+            [
+              64,
+              64,
+              0,
+              0,
+              0
+            ],
+            [
+              64,
+              64,
+              0,
+              0,
+              0
+            ]
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-dynamic-baseline-0.log",
+              "sha256": "d56de322fc6d5ad2965fc2f17b89142fc3caf838c8cc729aa801fa8934f54f8e"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-dynamic-baseline-3.log",
+              "sha256": "c2f55a7115f16d8589ec4dae9200281d5f8ea29644f2991e20ab42ecc4bb87ea"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-dynamic-baseline-4.log",
+              "sha256": "13ad82bafc422a461fa0f00a7cf400c3f75353b1a9c33d961640f7607c470d9c"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-dynamic-baseline-7.log",
+              "sha256": "4b5e91df4d19ee634e54327efe748074a664e823fd0aa02a12e4ca42969bf324"
+            }
+          ]
+        },
+        "candidate": {
+          "c": 9912.8094,
+          "xlang": 14830.818,
+          "medianPairedXlangOverC": 1.5036,
+          "processMedianPairedRatios": [
+            1.4943,
+            1.4957,
+            1.504,
+            1.5092
+          ],
+          "allocationCounters": [
+            [
+              64,
+              64,
+              0,
+              0,
+              0
+            ],
+            [
+              64,
+              64,
+              0,
+              0,
+              0
+            ]
+          ],
+          "logs": [
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-dynamic-candidate-1.log",
+              "sha256": "253f381fd13bfd3740b61cd4b4830ca74c12de2befacb98a626c29d435316130"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-dynamic-candidate-2.log",
+              "sha256": "e5a354768cb7abc0e5ddc7b0b37ebe1542ce4ee6c23aab9729fd2afd32a0b9ae"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-dynamic-candidate-5.log",
+              "sha256": "04bcd681a25d410696eae5213342dbb79be6d52652486bcafca4b56e3a8883c5"
+            },
+            {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-dynamic-candidate-6.log",
+              "sha256": "e56787b9a19c0a1466b9b69abe27f3e02ee26183ce74b32ddb7b8d1108ff7bf1"
+            }
+          ]
+        },
+        "xlangDeltaFraction": -0.063267,
+        "pairedRatioDeltaFraction": -0.05925,
+        "directStringDrops": 10,
+        "generated": {
+          "baseline": {
+            "module.c": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-dynamic-baseline.temps/module.c",
+              "sha256": "ed2cc312d0e793fa375b0a61bb1ff7732d9bfa36489703420517adc2df600561"
+            },
+            "module.h": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-dynamic-baseline.temps/module.h",
+              "sha256": "4ea64d1e0e85fa885283bae28d28b02f7859f2ea63d1e00eb5592c2d2c1ca6e5"
+            },
+            "xge-dynamic-baseline.exe": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-dynamic-baseline.exe",
+              "sha256": "6f6bc118eb86b9a5e34df0587d3f4bd1e39377d103c7832834435f6c932665d5"
+            }
+          },
+          "candidate": {
+            "module.c": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-dynamic-candidate.temps/module.c",
+              "sha256": "90dd0458af8bd473ed41a433c1be61a65e2a152dec9bad43d88c408e31cf8d3c"
+            },
+            "module.h": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-dynamic-candidate.temps/module.h",
+              "sha256": "4ea64d1e0e85fa885283bae28d28b02f7859f2ea63d1e00eb5592c2d2c1ca6e5"
+            },
+            "xge-dynamic-candidate.exe": {
+              "path": "F:/xlang-validation/typed-text-length-20261204/xge-dynamic-candidate.exe",
+              "sha256": "f12d7cb43ba69c6cea29b7b880330f8337eebf89e3123414f608bf4f61a206cd"
+            }
+          }
+        }
+      }
+    }
+  },
+  "verification": {
+    "cgen-core-contract-baseline.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/cgen-core-contract-baseline.log",
+      "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+    },
+    "jit-core-contract-baseline.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/jit-core-contract-baseline.log",
+      "sha256": "38102ad9fde1936e9e607acce195c2236e55343486323443d4576c0a47c2578f"
+    },
+    "static-core-contract-baseline.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/static-core-contract-baseline.log",
+      "sha256": "753dc9ba8cd033106a32a37f241dad3daaa4894ca77c1e5696f887226fdc8e07"
+    },
+    "dynamic-core-contract-baseline.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/dynamic-core-contract-baseline.log",
+      "sha256": "753dc9ba8cd033106a32a37f241dad3daaa4894ca77c1e5696f887226fdc8e07"
+    },
+    "cgen-core-contract-candidate.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/cgen-core-contract-candidate.log",
+      "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+    },
+    "jit-core-contract-candidate.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/jit-core-contract-candidate.log",
+      "sha256": "38102ad9fde1936e9e607acce195c2236e55343486323443d4576c0a47c2578f"
+    },
+    "static-core-contract-candidate.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/static-core-contract-candidate.log",
+      "sha256": "753dc9ba8cd033106a32a37f241dad3daaa4894ca77c1e5696f887226fdc8e07"
+    },
+    "dynamic-core-contract-candidate.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/dynamic-core-contract-candidate.log",
+      "sha256": "753dc9ba8cd033106a32a37f241dad3daaa4894ca77c1e5696f887226fdc8e07"
+    },
+    "cgen-scope-baseline.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/cgen-scope-baseline.log",
+      "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+    },
+    "jit-scope-baseline.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/jit-scope-baseline.log",
+      "sha256": "503c140e2745434bdb2638649b9fd6559089942efc89d327d41e5ad31d8e54dd"
+    },
+    "static-scope-baseline.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/static-scope-baseline.log",
+      "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+    },
+    "dynamic-scope-baseline.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/dynamic-scope-baseline.log",
+      "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+    },
+    "cgen-scope-candidate.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/cgen-scope-candidate.log",
+      "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+    },
+    "jit-scope-candidate.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/jit-scope-candidate.log",
+      "sha256": "503c140e2745434bdb2638649b9fd6559089942efc89d327d41e5ad31d8e54dd"
+    },
+    "static-scope-candidate.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/static-scope-candidate.log",
+      "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+    },
+    "dynamic-scope-candidate.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/dynamic-scope-candidate.log",
+      "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+    },
+    "cgen-capture-baseline.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/cgen-capture-baseline.log",
+      "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+    },
+    "jit-capture-baseline.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/jit-capture-baseline.log",
+      "sha256": "59750b03955c4f2eaa2b315add1c1d9b3a32f3e781aa62b2560c29806ea1c234"
+    },
+    "static-capture-baseline.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/static-capture-baseline.log",
+      "sha256": "94152f76fe208af0926946cee4192faac0cd35825e1cea6843a3ef0644f31ef1"
+    },
+    "dynamic-capture-baseline.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/dynamic-capture-baseline.log",
+      "sha256": "94152f76fe208af0926946cee4192faac0cd35825e1cea6843a3ef0644f31ef1"
+    },
+    "cgen-capture-candidate.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/cgen-capture-candidate.log",
+      "sha256": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830"
+    },
+    "jit-capture-candidate.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/jit-capture-candidate.log",
+      "sha256": "59750b03955c4f2eaa2b315add1c1d9b3a32f3e781aa62b2560c29806ea1c234"
+    },
+    "static-capture-candidate.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/static-capture-candidate.log",
+      "sha256": "94152f76fe208af0926946cee4192faac0cd35825e1cea6843a3ef0644f31ef1"
+    },
+    "dynamic-capture-candidate.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/dynamic-capture-candidate.log",
+      "sha256": "94152f76fe208af0926946cee4192faac0cd35825e1cea6843a3ef0644f31ef1"
+    },
+    "static-core-contract-baseline-build.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/static-core-contract-baseline-build.log",
+      "sha256": "16dda7419a059382c5d3ca3f795b7bd32efb35c34e829127c666bc78dca8938c"
+    },
+    "static-core-contract-candidate-build.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/static-core-contract-candidate-build.log",
+      "sha256": "16dda7419a059382c5d3ca3f795b7bd32efb35c34e829127c666bc78dca8938c"
+    },
+    "static-scope-baseline-build.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/static-scope-baseline-build.log",
+      "sha256": "16dda7419a059382c5d3ca3f795b7bd32efb35c34e829127c666bc78dca8938c"
+    },
+    "static-scope-candidate-build.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/static-scope-candidate-build.log",
+      "sha256": "16dda7419a059382c5d3ca3f795b7bd32efb35c34e829127c666bc78dca8938c"
+    },
+    "static-capture-baseline-build.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/static-capture-baseline-build.log",
+      "sha256": "16dda7419a059382c5d3ca3f795b7bd32efb35c34e829127c666bc78dca8938c"
+    },
+    "static-capture-candidate-build.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/static-capture-candidate-build.log",
+      "sha256": "16dda7419a059382c5d3ca3f795b7bd32efb35c34e829127c666bc78dca8938c"
+    },
+    "dynamic-core-contract-baseline-build.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/dynamic-core-contract-baseline-build.log",
+      "sha256": "16dda7419a059382c5d3ca3f795b7bd32efb35c34e829127c666bc78dca8938c"
+    },
+    "dynamic-core-contract-candidate-build.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/dynamic-core-contract-candidate-build.log",
+      "sha256": "16dda7419a059382c5d3ca3f795b7bd32efb35c34e829127c666bc78dca8938c"
+    },
+    "dynamic-scope-baseline-build.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/dynamic-scope-baseline-build.log",
+      "sha256": "16dda7419a059382c5d3ca3f795b7bd32efb35c34e829127c666bc78dca8938c"
+    },
+    "dynamic-scope-candidate-build.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/dynamic-scope-candidate-build.log",
+      "sha256": "16dda7419a059382c5d3ca3f795b7bd32efb35c34e829127c666bc78dca8938c"
+    },
+    "dynamic-capture-baseline-build.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/dynamic-capture-baseline-build.log",
+      "sha256": "16dda7419a059382c5d3ca3f795b7bd32efb35c34e829127c666bc78dca8938c"
+    },
+    "dynamic-capture-candidate-build.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/dynamic-capture-candidate-build.log",
+      "sha256": "16dda7419a059382c5d3ca3f795b7bd32efb35c34e829127c666bc78dca8938c"
+    }
+  },
+  "verificationFixtures": {
+    "scope_safety.xl": {
+      "path": "D:/GIT/x-lang/test/interop/xge_ownership/scope_safety.xl",
+      "sha256": "4664a3ea1a0ffa66fa840fad5296f66c95d75d2a922912dbc2a0145165595d4f"
+    },
+    "xlir_channel_captured_output_abi.xl": {
+      "path": "D:/GIT/x-lang/test/cases/xlir_channel_captured_output_abi.xl",
+      "sha256": "a62a5718dcd67fdd0e4a0c8fe8575edc1d5be46a00beea51e5476bf633af1506"
+    },
+    "core-contract-baseline.c": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/core-contract-baseline.c",
+      "sha256": "49906c4a545dffa57a3d9e50bd1ab7013a8b812cf184923d587ce3d5312e057e"
+    },
+    "core-contract-candidate.c": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/core-contract-candidate.c",
+      "sha256": "8efc98a933182233f7ca0ba6ce4d3ec25d0a17f8689d2f481f5fd782d3749ec6"
+    },
+    "scope-baseline.c": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/scope-baseline.c",
+      "sha256": "6ef6441335776170d5f83c71f9fc6ce3fb62b8e35994f95ce6b7eb29ebd5f7c2"
+    },
+    "scope-candidate.c": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/scope-candidate.c",
+      "sha256": "a49c2af51a961dbeb3ed43e8f98028fcde4786634ac210e027f334051bd6db17"
+    },
+    "capture-baseline.c": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/capture-baseline.c",
+      "sha256": "f422c2b994c86faaac4fb887488bfbf3e4aafb40774fe0b46c48a67ac753951e"
+    },
+    "capture-candidate.c": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/capture-candidate.c",
+      "sha256": "ada1055411534e37f3307fe54d5c19f0e1c24ac745b44b34ecc660fc92a08918"
+    }
+  },
+  "structuralRegressionDropCounts": {
+    "core-contract": 32,
+    "scope": 42,
+    "capture": 25,
+    "scalar-cgen": 8
+  },
+  "scalarAndBytesControl": {
+    "scalar-cgen-baseline.c": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/scalar-cgen-baseline.c",
+      "sha256": "59b2826250c2018b6e060410f0fbd353ee5fd3142674058e98384ba127b978bd"
+    },
+    "scalar-cgen-candidate.c": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/scalar-cgen-candidate.c",
+      "sha256": "1d243502d1f564fd706a2511f15eb80b64b0a983d5187c8a47e37d4acb70b8a9"
+    }
+  },
+  "compilerMeasurement": {
+    "locals": 48,
+    "samples": {
+      "baseline": [
+        {
+          "processCycles": 983858015,
+          "wallSeconds": 0.555006,
+          "userSeconds": 0.25,
+          "emittedCBytes": 971431
+        },
+        {
+          "processCycles": 1067690995,
+          "wallSeconds": 1.113284,
+          "userSeconds": 0.3125,
+          "emittedCBytes": 971431
+        },
+        {
+          "processCycles": 1036976430,
+          "wallSeconds": 0.78261,
+          "userSeconds": 0.265625,
+          "emittedCBytes": 971431
+        },
+        {
+          "processCycles": 1047731195,
+          "wallSeconds": 0.792367,
+          "userSeconds": 0.3125,
+          "emittedCBytes": 971431
+        }
+      ],
+      "candidate": [
+        {
+          "processCycles": 829785740,
+          "wallSeconds": 0.508693,
+          "userSeconds": 0.234375,
+          "emittedCBytes": 330247
+        },
+        {
+          "processCycles": 857801945,
+          "wallSeconds": 0.611545,
+          "userSeconds": 0.265625,
+          "emittedCBytes": 330247
+        },
+        {
+          "processCycles": 881760460,
+          "wallSeconds": 0.498321,
+          "userSeconds": 0.25,
+          "emittedCBytes": 330247
+        },
+        {
+          "processCycles": 871166835,
+          "wallSeconds": 0.468215,
+          "userSeconds": 0.234375,
+          "emittedCBytes": 330247
+        }
+      ]
+    },
+    "median": {
+      "baseline": {
+        "processCycles": 1042353812.5,
+        "wallSeconds": 0.7874885,
+        "userSeconds": 0.2890625,
+        "emittedCBytes": 971431.0
+      },
+      "candidate": {
+        "processCycles": 864484390.0,
+        "wallSeconds": 0.5035069999999999,
+        "userSeconds": 0.2421875,
+        "emittedCBytes": 330247.0
+      }
+    }
+  },
+  "compilerFixtures": {
+    "stress.xl": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/core/stress.xl",
+      "sha256": "236a0cadeed5f8de73301384a541c9a8b00edcc689720350d3642259b3e1b2b8"
+    },
+    "compile-stress-baseline-0.res": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/compile-stress-baseline-0.res",
+      "sha256": "2d3d8a5874d5a85564a17f14029e51df34477aa19dbbb2aceb5519402ed45ba3"
+    },
+    "compile-stress-baseline-3.res": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/compile-stress-baseline-3.res",
+      "sha256": "5c3b9b986e78e43c92466aad81f08330f92778642e921087f4aa3d264ec2d090"
+    },
+    "compile-stress-baseline-4.res": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/compile-stress-baseline-4.res",
+      "sha256": "2ac6eb463324807cc70e4478fe621fc1d1f2e001d0e0328029918385ccda3af6"
+    },
+    "compile-stress-baseline-7.res": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/compile-stress-baseline-7.res",
+      "sha256": "63a26a3b7cfa262acce1f4ac691dc966bbf1168dfcfebba91fed96998f559bdf"
+    },
+    "compile-stress-candidate-1.res": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/compile-stress-candidate-1.res",
+      "sha256": "ba046a360c3a4f7d00d3c2f5cb9ddf51e321612efd3afd1d3fadf560a14db09c"
+    },
+    "compile-stress-candidate-2.res": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/compile-stress-candidate-2.res",
+      "sha256": "9699848632a2cf6030325d4d4bd2c40c54890ace7f6b0e22295e55ad987bffb0"
+    },
+    "compile-stress-candidate-5.res": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/compile-stress-candidate-5.res",
+      "sha256": "957896dd83b8262120b78c2fb7eff866618e860e299df401b4556705fceb5698"
+    },
+    "compile-stress-candidate-6.res": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/compile-stress-candidate-6.res",
+      "sha256": "06cfa50f69dd7d3c936b8b9db886dc510311fe67aa4310504e5cfffcb7091b9c"
+    },
+    "compile-stress-jit-baseline.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/compile-stress-jit-baseline.log",
+      "sha256": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+    },
+    "compile-stress-jit-candidate.log": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/compile-stress-jit-candidate.log",
+      "sha256": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+    }
+  },
+  "xgeImports": {
+    "xge-static-baseline": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/xge-static-baseline-imports.txt",
+      "sha256": "f1ad2e035a7e5b979bbd7696ec6d4f9e7273fe5706007f44d349587725a2e1cb"
+    },
+    "xge-static-candidate": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/xge-static-candidate-imports.txt",
+      "sha256": "f1ad2e035a7e5b979bbd7696ec6d4f9e7273fe5706007f44d349587725a2e1cb"
+    },
+    "xge-dynamic-baseline": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/xge-dynamic-baseline-imports.txt",
+      "sha256": "171c9885942969117c53c6f3657b9ac147a1c3365c39f16acc4d7e48ccc23de3"
+    },
+    "xge-dynamic-candidate": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/xge-dynamic-candidate-imports.txt",
+      "sha256": "171c9885942969117c53c6f3657b9ac147a1c3365c39f16acc4d7e48ccc23de3"
+    }
+  },
+  "codeAndBehavior": [
+    "The slot is set to the canonical empty representation before the original string drop. No traced object enters or leaves a resident store. A function that materializes a local string address retains its existing slot release route.",
+    "Restoring the individual checked detach statements to their resident form gives byte-identical benchmark C files. Public module headers match. Error handling, string read calls and allocator calls keep their generated form.",
+    "The normal released value remains an XRT string. Native admission and the existing xrtFree checks are still required. The changed path avoids the indirect slot Apply, descriptor validation, descriptor-directed copies and ownership mutation admission for each eligible release.",
+    "Regressions verify empty and embedded-NUL native buffers, error unwinding, assignment and return, loop break and continue, and closure-captured typed channel output. The scalar and bytes control differs only in the detach of its own diagnostic and print string temporaries."
+  ],
+  "scripts": {
+    "build.py": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/build.py",
+      "sha256": "45d9410e993087c7c66be2fe79f784541a38a55fb837f2207bc2510b6a5f3cd2"
+    },
+    "probe.py": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/probe.py",
+      "sha256": "79577a6ee45c21ca6cb804943ebc654628eac4aeced8d23a8f0fc0f80ed77664"
+    },
+    "verify.py": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/verify.py",
+      "sha256": "dbf7ed69bba2088aba673680f7af178cc7f44fb499b5c2813200d7fed7ac5726"
+    },
+    "throughput.py": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/throughput.py",
+      "sha256": "1deb6b43fbbbd498c773a22b19ff7c38e40eb17c89c1187648e850240b91402b"
+    },
+    "report.py": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/report.py",
+      "sha256": "4360c93ab1495a857b72f29ab413522352eebba1683de02a0c34e715aba6a361"
+    },
+    "source.patch": {
+      "path": "F:/xlang-validation/typed-text-length-20261204/source.patch",
+      "sha256": "99840c449c953b6a83b7d268daef55b0deb6f6cb985b8b03a5485edceef0dab6"
+    }
+  }
+}

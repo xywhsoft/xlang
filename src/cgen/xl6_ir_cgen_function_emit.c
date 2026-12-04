@@ -582,8 +582,16 @@ static int xl6IrCgenEmitFunction(
         XL6_SymbolId symbol = module->functionParameters[function->firstParameter + i];
         xl6OutputPrintf(out, "    (void)s%u;\n", (unsigned int)symbol);
     }
+    /* A private string slot holds a buffer, never a traced object edge.
+     * Cell, frame and indirect slots do not participate. Retain the resident
+     * detach path if a local string's address is materialized. */
+    bool directStringRelease=shortTextViews &&
+        module->abi.slotTransferAbi==XL6_IR_SLOT_TRANSFER_RESIDENT_ORDERED_WRITES_V1;
     for ( i = function->firstInstruction; i < function->firstInstruction + function->instructionCount; ++i ) {
         const XL6_IrInstruction* instruction = &module->instructions[i];
+        if (directStringRelease && instruction->kind==XL6_IR_INSTR_STORAGE_ADDRESS &&
+            xl6IrCgenLocalStringSlot(module,function,xl6IrStorageGet(module,instruction->targetSymbol)))
+            directStringRelease=false;
         const XL6_IrCgenTextValue* text=xl6IrCgenTextValue(module,instruction->result);
         if (text && text->operation==XL6_TEXT_VALUE_OMIT) continue;
         const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,instruction->result);
@@ -643,7 +651,7 @@ static int xl6IrCgenEmitFunction(
                 size_t first=continuation->firstInstruction+(raw->expression.elidedBinding ? 1u : 0u);
                 for (size_t k=first;ok && k<end;++k)
                     ok=xl6IrCgenEmitInstruction(out,module,function,&module->instructions[k],closure,k,
-                        diags,false,0,&localOwner,shortTextViews);
+                        diags,false,0,&localOwner,shortTextViews,directStringRelease);
                 break;
             }
             if (shortTextViews && i+1<function->firstBlock+function->blockCount &&
@@ -706,7 +714,7 @@ static int xl6IrCgenEmitFunction(
                             xl6OutputPuts("    } else {\n",out);
                             for (size_t step=0;ok && step<4;++step)
                                 ok=xl6IrCgenEmitInstruction(out,module,function,instruction+step,closure,j+step,diags,
-                                    false,0,&localOwner,shortTextViews);
+                                    false,0,&localOwner,shortTextViews,directStringRelease);
                         }
                         if (!ok) break;
                         xl6OutputPuts("    }\n",out);
@@ -736,7 +744,7 @@ static int xl6IrCgenEmitFunction(
                         (unsigned)array->iterator,released,released,(unsigned)array->source,released,released,outcome);
                     for (size_t step=0;ok && step<4;++step)
                         ok=xl6IrCgenEmitInstruction(out,module,function,instruction+step,closure,j+step,diags,
-                            false,0,&localOwner,shortTextViews);
+                            false,0,&localOwner,shortTextViews,directStringRelease);
                     if (!ok) break;
                     xl6OutputPuts("    }\n",out);
                     j+=3;
@@ -744,7 +752,7 @@ static int xl6IrCgenEmitFunction(
                 }
                 if (xl6IrCgenLocalLeafCleanup(module,&localOwner,released)) {
                     if (!xl6IrCgenEmitInstruction(out,module,function,instruction+1,closure,j+1,diags,
-                            false,0,&localOwner,shortTextViews)) { ok=0;break; }
+                            false,0,&localOwner,shortTextViews,directStringRelease)) { ok=0;break; }
                     xl6OutputPrintf(out,"    v%u = xlir_complete_leaf_cleanup();\n",outcome);
                     j+=3;
                     continue;
@@ -767,7 +775,8 @@ static int xl6IrCgenEmitFunction(
             if ( !xl6IrCgenEmitInstruction(
                     out, module, function, instruction, closure, j, diags,
                     hasReadLoop && (readBlocks[i-function->firstBlock]&READ_CALL) &&
-                    j+2==block->firstInstruction+block->instructionCount,leafSuccess,&localOwner,shortTextViews) ) { ok=0;break; }
+                    j+2==block->firstInstruction+block->instructionCount,leafSuccess,&localOwner,shortTextViews,
+                    directStringRelease) ) { ok=0;break; }
         }
     }
     xl6OutputPuts("}\n\n", out);

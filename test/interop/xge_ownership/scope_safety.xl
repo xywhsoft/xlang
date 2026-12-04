@@ -159,6 +159,11 @@ func nativeFixtureReadSafePrefix(int mode) as int
  return first+string.byteLen(string(text),1)
 end
 
+func typedNativeFixtureLength(int mode,int limit) as int
+ string text=perf.textFixture(c_int(mode))
+ return string.byteLen(text,limit)
+end
+
 func nativeFixtureReadBranch(bool prefix) as int
  var text=perf.textFixture(c_int(1))
  if prefix then
@@ -348,6 +353,7 @@ func main(...) as int
  assert nativeFixtureLength(1,0)==0 and nativeFixtureLength(1,1)==1 and nativeFixtureLength(1,7)==3
  assert nativeFixtureReadTwice(0,-1)==0 and nativeFixtureReadTwice(1,1)==4
  assert nativeFixtureReadSafePrefix(0)==0 and nativeFixtureReadSafePrefix(1)==4
+ assert typedNativeFixtureLength(0,1)==0 and typedNativeFixtureLength(1,-1)==3
  assert nativeFixtureReadBranch(true)==1 and nativeFixtureReadBranch(false)==3
  assert nativeFixtureReadAndCompare()
  bool badSecondTextLimit=false
@@ -357,6 +363,13 @@ func main(...) as int
   badSecondTextLimit=e.kind=="RangeError"
  end
  assert badSecondTextLimit
+ bool badTypedTextLimit=false
+ try
+  typedNativeFixtureLength(1,-2)
+ catch e
+  badTypedTextLimit=e.kind=="RangeError"
+ end
+ assert badTypedTextLimit
  if bool(perf.failAllocationAfter(uint64(1))) then
   bool compared=false
   try
