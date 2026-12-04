@@ -1,0 +1,133 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "tar",
+  "status": "R",
+  "scope": "TAR Reader metadata errors and whole-frame input admission; not full TAR package acceptance",
+  "installedOn": [
+    "win_x64"
+  ],
+  "isolatedOnly": [
+    "linux_x64"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "publicXlangApiChanged": false,
+  "existingPublicCAbiChanged": false,
+  "boundaryCases": {
+    "windowsBefore": 17,
+    "windowsAfter": 36,
+    "linuxAfter": 36,
+    "total": 36
+  },
+  "remainingRisks": [
+    "Actual extraction overwrite I/O failures do not restore existing files",
+    "Windows closed file transaction rollback OOM can leave a temporary file",
+    "Typed callback candidate remains uninstalled"
+  ],
+  "patch": {
+    "path": "dev\\extlibs\\tar\\reader-admission-20261204\\package.patch",
+    "sha256": "2f9562d7c436d8b199fe68e8ad03ebc826edffbb7512fe31c502d50948af90bd",
+    "apply": "git apply --unidiff-zero --directory=release/win_x64/extlibs/tar <patch>"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/tar-reader-preflight-20261204/tar-8f86941141b44dd294620428b9719ad2.zip",
+    "bytes": 125976,
+    "sha256": "f6963598fe279393203b121d303f793ee2ac94affec8da9397eb4bb1ed9e4c79"
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/tar-reader-preflight-20261204/site-8f86941141b44dd294620428b9719ad2/extlibs/tar.html",
+    "bytes": 10561,
+    "sha256": "97ae50bb5ca535b4d41d56045075c1f732ff45374d811ee3e6a6102afd49e5c3"
+  },
+  "verification": [
+    {
+      "path": "F:/xlang-validation/tar-reader-preflight-20261204/old/gate.log",
+      "bytes": 1188,
+      "sha256": "f72c436cb0b2e564a2f47d3c8e77d5cf16f15a11d7392fac86d7f2ebcbe95e75"
+    },
+    {
+      "path": "F:/xlang-validation/tar-reader-preflight-20261204/windows-gate.log",
+      "bytes": 2306,
+      "sha256": "ab43a4646d804b0cadfaa2a103613d9aead83920230fe927baba7091127a4535"
+    },
+    {
+      "path": "F:/xlang-validation/tar-reader-preflight-20261204/linux-gate.log",
+      "bytes": 2287,
+      "sha256": "4c377b637fab7dedb839ce951376e8edbc5a1e985dc7b05c7006f3c34fab38e8"
+    },
+    {
+      "path": "F:/xlang-validation/tar-reader-preflight-20261204/windows-examples.json",
+      "bytes": 923,
+      "sha256": "84fde8977bfec1b662c46abe6d09a64f95d6456f088eef63a88588061d451dbd"
+    },
+    {
+      "path": "F:/xlang-validation/tar-reader-preflight-20261204/linux-examples.log",
+      "bytes": 83,
+      "sha256": "d2420ffce34a6264a63e8a7f66bd26072987c1def0a0b696d57085c18507012c"
+    }
+  ],
+  "stagedWinCompiler": {
+    "path": "F:/xlang-validation/tar-reader-preflight-20261204/windows/release/win_x64/xl.exe",
+    "bytes": 73216,
+    "sha256": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74"
+  },
+  "xrt": {
+    "path": "F:/xlang-validation/tar-reader-preflight-20261204/windows/lib/xrt/xrt.h",
+    "bytes": 9316131,
+    "sha256": "4947fa622f8932488dc1c6d15da153af7650f801ac6f1e0780814128fa94005e"
+  },
+  "installedSmoke": {
+    "status": "pass",
+    "exitCode": 0,
+    "stdout": "hello\n",
+    "stderr": "",
+    "elapsedMs": 4673
+  },
+  "changes": [
+    {
+      "path": "README.md",
+      "sha256": "ef208532a13aaaab09df44bb550fddc94ed50bcd0c92fae2d752a47d3a485390"
+    },
+    {
+      "path": "xrt_tar_common.c",
+      "sha256": "e658b975103babc432aa244b56d8e779e7098665caeb675157e2e300810fceb8"
+    },
+    {
+      "path": "xrt_tar_extract.c",
+      "sha256": "cd8ca4d2221d7fafc8aac32b0167b441c5da5f69f2bf1e18247c6fd570ea37fe"
+    },
+    {
+      "path": "xrt_tar_internal.h",
+      "sha256": "435b188460d7a8c75a554793e1eabc7d1381be37772c0566b38c3c9a916545b8"
+    },
+    {
+      "path": "xrt_tar_reader.c",
+      "sha256": "97ef38f57f8f81c7a47ee96adb26ca0b44c3b1ff117004e05bc4a7f42f10e46d"
+    },
+    {
+      "path": "xrt_tar_writer.c",
+      "sha256": "929b48c994e59fd2a852b9570947e022299c3077fecbe618bf35808432c9c0cf"
+    },
+    {
+      "path": "docs/site.html",
+      "sha256": "97ae50bb5ca535b4d41d56045075c1f732ff45374d811ee3e6a6102afd49e5c3"
+    },
+    {
+      "path": "include/xrt_tar.h",
+      "sha256": "26f2635864d4678efbeffb6ef0ff0f37caa7b56fff6365a50f1e908670d77f08"
+    },
+    {
+      "path": "test/check_reader.ps1",
+      "sha256": "9087045f507da8186ece4495ae4585c108c946d9e9e911e5303b9f6e53925fa6"
+    },
+    {
+      "path": "test/check_reader.sh",
+      "sha256": "63f343f4aca3b7c866ad51f173253cba5ee7181d3557b62c7c12eb1e5cabb8c0"
+    },
+    {
+      "path": "test/test_reader_admission.c",
+      "sha256": "08d8ba33459890e88171119f0eb4907d1094966b01ac59dba4f4e0594275763f"
+    }
+  ]
+}

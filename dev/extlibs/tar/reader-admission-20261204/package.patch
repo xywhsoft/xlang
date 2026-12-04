@@ -1,0 +1,578 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -25,0 +26 @@
++    <p>未知长度流按正文和填充的整帧执行输入限额。超额时，不消费本条目正文、不写出复制条目头，也不打开本条目的提取目标。进度计长不支持时显示未知，真实 I/O 或内存错误保留原始 XRT 原因并停止；没有进度回调则不为进度查询长度。真正的 I/O 故障仍不提供覆盖回滚保证。</p>
+diff --git a/include/xrt_tar.h b/include/xrt_tar.h
+--- a/include/xrt_tar.h
++++ b/include/xrt_tar.h
+@@ -104 +104,3 @@ XRT_API void xrtTarEntryInit(xrttarentry* pEntry);
+- * 包括选项无效的失败对象。Open* 自己清理内部输入，NULL 时从 XRT 获取首因。
++ * 包括选项无效或计长失败的对象。不支持计长/定位时按实际消费限制输入；
++ * 其他查询错误终止 Reader，XRT 当前错误仍是底层首因。
++ * Open* 自己清理内部输入，NULL 时从 XRT 获取首因。
+@@ -114,0 +117 @@ XRT_API bool xrtTarReaderEOF(const xrttarreader* pReader);
++/* 消费条目之前检查正文与填充的全部输入配额。实际 I/O 故障仍可能部分写入。 */
+@@ -141,0 +145 @@ XRT_API bool xrtTarWriterAddFrom(xrttarwriter* pWriter,
++/* Reader 输入配额不足时不写出目标条目头，Writer 仍可处理其他输入。 */
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -138,0 +139,7 @@ XRT 限额读取；它不会在 0 限额时回退到无上限整文件读取。
++C 侧定制 Reader 未提供长度/定位，或显式返回 `XERR_UNSUPPORTED` 时，按实际消费的字节执行输入限额；
++真实 I/O 或内存错误则在构造阶段保留原始 XRT 错误并停止，不再继续读归档。
++对于未知长度的流，读取、跳过或复制已知条目之前，会计入正文及 512 字节对齐填充；
++配额不足时不消费条目正文，`xrtTarWriterCopyCurrent` 不向目标写条目头，Writer 仍可继续处理其他输入。
++提取也会在打开本条目目标前完成这项检查；没有进度回调时不额外查询长度来计算进度。
++此保证只针对事先可判断的配额失败，不覆盖后续实际 I/O 故障，也不改变提取覆盖的事务限制。
++
+diff --git a/test/check_reader.ps1 b/test/check_reader.ps1
+--- a/test/check_reader.ps1
++++ b/test/check_reader.ps1
+@@ -3 +3 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -7 +7,3 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$xl = Join-Path $root 'release/xl.exe'
++$release = 'release/win_x64'
++$tar = "$release/extlibs/tar"
++$xl = Join-Path $root "$release/xl.exe"
+@@ -10 +12 @@ $passed = $false
+-$inputs = @(Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/tar') -Recurse -File |
++$inputs = @(Get-ChildItem -LiteralPath (Join-Path $root $tar) -Recurse -File |
+@@ -13 +15 @@ foreach ($dependency in @('gzip', 'bz2', '_bzip2', 'lzma')) {
+-    $inputs += Get-ChildItem -LiteralPath (Join-Path $root "release/extlibs/$dependency") -Recurse -File |
++    $inputs += Get-ChildItem -LiteralPath (Join-Path $root "$release/extlibs/$dependency") -Recurse -File |
+@@ -17,2 +19,4 @@ foreach ($dependency in @('gzip', 'bz2', '_bzip2', 'lzma')) {
+-$inputs += @('lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/xl.exe',
+-    'release/xl.dll', 'release/xlc.dll') | ForEach-Object { Join-Path $root $_ }
++$inputs += @('lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', "$release/xl.exe",
++    "$release/xl.dll", "$release/xlc.dll") | ForEach-Object { Join-Path $root $_ }
++$inputs += Get-ChildItem -LiteralPath (Join-Path $root "$release/include") -Recurse -File |
++    ForEach-Object { $_.FullName }
+@@ -34,0 +39 @@ function Run([string]$label, [string]$program, [string[]]$arguments) {
++    $output | Write-Host
+@@ -40,0 +46,5 @@ try {
++    $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
++        '-DXRT_MODULE_MEMORY_DEBUG', '-Ilib/xrt', "-I$tar")
++    $sources = @("$tar/xrt_tar_common.c", "$tar/xrt_tar_reader.c", "$tar/xrt_tar_writer.c",
++        "$tar/test/runtime.c")
++    $libs = @('-lws2_32', '-lbcrypt', '-lshlwapi')
+@@ -42,5 +52,2 @@ try {
+-    Run 'strict C allocation probe build' $gcc @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+-        '-DXRT_MODULE_MEMORY_DEBUG', '-Ilib/xrt', '-Irelease/extlibs/tar',
+-        'release/extlibs/tar/test/test_reader_allocations.c', 'release/extlibs/tar/xrt_tar_common.c',
+-        'release/extlibs/tar/xrt_tar_reader.c', 'release/extlibs/tar/xrt_tar_writer.c',
+-        'release/extlibs/tar/test/runtime.c', '-o', $probe, '-lws2_32', '-lbcrypt', '-lshlwapi')
++    Run 'strict C allocation probe build' $gcc ($flags + @("$tar/test/test_reader_allocations.c") +
++        $sources + @('-o', $probe) + $libs)
+@@ -47,0 +55,4 @@ try {
++    $admission = Join-Path $work 'reader_admission.exe'
++    Run 'strict C admission probe build' $gcc ($flags + @("$tar/test/test_reader_admission.c") +
++        $sources + @("$tar/xrt_tar_extract.c", '-o', $admission) + $libs)
++    Run 'C input and metadata admission' $admission @()
+@@ -49 +60 @@ try {
+-        'release/extlibs/tar/test/reader_allocations.xl', '--', $work)
++        "$tar/test/reader_allocations.xl", '--', $work)
+@@ -53 +64 @@ try {
+-            'release/extlibs/tar/test/reader_allocations.xl', '-o', $aot)
++            "$tar/test/reader_allocations.xl", '-o', $aot)
+diff --git a/test/check_reader.sh b/test/check_reader.sh
+--- a/test/check_reader.sh
++++ b/test/check_reader.sh
+@@ -3 +3,3 @@ set -eu
+-root=$(CDPATH= cd -- "$(dirname -- "$0")/../../../.." && pwd)
++root=$(CDPATH= cd -- "$(dirname -- "$0")/../../../../.." && pwd)
++release=release/linux_x64
++tar=$release/extlibs/tar
+@@ -35,3 +37,3 @@ run() {
+-find "$root/release/extlibs/tar" "$root/release/extlibs/gzip" \
+-    "$root/release/extlibs/bz2" "$root/release/extlibs/_bzip2" \
+-    "$root/release/extlibs/lzma" "$root/release/include" \
++find "$root/$tar" "$root/$release/extlibs/gzip" \
++    "$root/$release/extlibs/bz2" "$root/$release/extlibs/_bzip2" \
++    "$root/$release/extlibs/lzma" "$root/$release/include" \
+@@ -40 +42 @@ sha256sum "$root/lib/xrt/xrt.h" "$root/lib/xruntime/xruntime.h" \
+-    "$root/release/xl" "$root/release/libxl.so" "$root/release/libxlc.so" \
++    "$root/$release/xl" "$root/$release/libxl.so" "$root/$release/libxlc.so" \
+@@ -45 +47 @@ flags='-std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-o
+-sources='release/extlibs/tar/xrt_tar_common.c release/extlibs/tar/xrt_tar_reader.c release/extlibs/tar/xrt_tar_writer.c release/extlibs/tar/test/runtime.c'
++sources="$tar/xrt_tar_common.c $tar/xrt_tar_reader.c $tar/xrt_tar_writer.c $tar/test/runtime.c"
+@@ -50,2 +52,2 @@ run 'C reader sanitizer build' "$cc" $flags -DXRT_MODULE_MEMORY_DEBUG \
+-    -Ilib/xrt -Irelease/extlibs/tar $sources \
+-    release/extlibs/tar/test/test_reader_allocations.c -pthread -lm -o "$work/reader_c"
++    -Ilib/xrt "-I$tar" $sources \
++    "$tar/test/test_reader_allocations.c" -pthread -lm -o "$work/reader_c"
+@@ -53,4 +55,8 @@ run 'C faults, snapshots and extension tails' "$work/reader_c" "$work"
+-run 'XLang allocation and extension boundaries JIT' timeout 90s ./release/xl run \
+-    release/extlibs/tar/test/reader_allocations.xl -- "$work"
+-run 'XLang allocation AOT build' timeout 90s ./release/xl build \
+-    release/extlibs/tar/test/reader_allocations.xl -o "$work/reader_xl"
++run 'C admission sanitizer build' "$cc" $flags -DXRT_MODULE_MEMORY_DEBUG \
++    -Ilib/xrt "-I$tar" $sources \
++    "$tar/xrt_tar_extract.c" "$tar/test/test_reader_admission.c" -pthread -lm -o "$work/reader_admission"
++run 'C input and metadata admission' "$work/reader_admission"
++run 'XLang allocation and extension boundaries JIT' timeout 90s "./$release/xl" run \
++    "$tar/test/reader_allocations.xl" -- "$work"
++run 'XLang allocation AOT build' timeout 90s "./$release/xl" build \
++    "$tar/test/reader_allocations.xl" -o "$work/reader_xl"
+diff --git a/test/test_reader_admission.c b/test/test_reader_admission.c
+new file mode 100644
+--- /dev/null
++++ b/test/test_reader_admission.c
+@@ -0,0 +1,312 @@
++#define XRT_MODULE_DIR_TEMP
++#define XRT_MODULE_FILE_TREE
++#define XRT_MODULE_FILE_WHOLE
++#include "../include/xrt_tar.h"
++#include <stdio.h>
++#include <string.h>
++
++enum { HEADER = 512, BODY = 65537, FRAME = HEADER + BODY + 511 };
++enum { SIZE_HINT = 1, POSITION_HINT = 2 };
++
++typedef struct {
++    const xbuffer* Archive;
++    size_t Position;
++    unsigned Reads, Sizes, Tells, Closes;
++    unsigned Fault;
++    xerrkind Kind;
++    const xerror* Cause;
++} source;
++
++static bool readBytes(ptr p, ptr output, size_t count, size_t* read)
++{
++    source* s = p;
++    size_t remaining = s->Archive->Size - s->Position;
++    if (count > remaining) count = remaining;
++    memcpy(output, s->Archive->Data + s->Position, count);
++    s->Position += count;
++    ++s->Reads;
++    *read = count;
++    return true;
++}
++
++static const char* message =
++    "optional metadata callback reported a specific failure: "
++    "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
++    "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
++    "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
++    "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
++
++static bool hint(source* s, unsigned stage, uint64* output, uint64 value)
++{
++    if (s->Fault == stage) {
++        xrtSetErrorInfo(s->Kind, "test.tar.admission", 421, message);
++        s->Cause = xrtGetError();
++        return false;
++    }
++    *output = value;
++    return true;
++}
++
++static bool sizeHint(ptr p, uint64* output)
++{
++    source* s = p;
++    ++s->Sizes;
++    return hint(s, SIZE_HINT, output, s->Archive->Size + 321u);
++}
++
++static bool positionHint(ptr p, uint64* output)
++{
++    source* s = p;
++    ++s->Tells;
++    return hint(s, POSITION_HINT, output, s->Position + 321u);
++}
++
++static bool closeInput(ptr p)
++{
++    ++((source*)p)->Closes;
++    return true;
++}
++
++static xreader* input(source* s, unsigned hints)
++{
++    const xreaderops ops = {readBytes, NULL,
++        hints & POSITION_HINT ? positionHint : NULL, hints & SIZE_HINT ? sizeHint : NULL,
++        closeInput};
++    return xrtReaderCreate(&ops, s);
++}
++
++static bool metadata(const xbuffer* packed, unsigned hints, unsigned fault,
++    xerrkind kind, uint64 limit, unsigned expectedTells, int expected, bool take)
++{
++    source s = {.Archive = packed, .Fault = fault, .Kind = kind};
++    xrttaroptions options;
++    xrttarentry entry;
++    xreader* in = input(&s, hints);
++    xrtTarOptionsInit(&options);
++    options.tLimits.iMaxInputBytes = limit;
++    xrttarreader* tar = xrtTarReaderCreate(in, take, &options);
++    const xrttarerror* err = xrtTarReaderError(tar);
++    const xerror* cause = xrtGetError();
++    bool ok = in && err && err->iCode == expected && err->iOffset == 0 &&
++        s.Sizes == (unsigned)(limit && (hints & SIZE_HINT)) && s.Tells == expectedTells &&
++        s.Reads == 0 && s.Closes == 0;
++    if (expected == XRT_TAR_ERROR_IO || expected == XRT_TAR_ERROR_MEMORY) {
++        ok &= cause && cause == s.Cause && xrtErrorKind(cause) == kind &&
++            xrtErrorCode(cause) == 421 && strcmp(xrtErrorDomainView(cause).Data, "test.tar.admission") == 0;
++        if (err) ok &= err->iEntryIndex == 0 &&
++            strncmp(err->sMessage, message, sizeof(err->sMessage) - 1) == 0 &&
++            err->sMessage[sizeof(err->sMessage) - 1] == 0;
++    } else if (expected == XRT_TAR_OK) ok &= cause == NULL;
++    if (expected != XRT_TAR_OK) {
++        ok &= !xrtTarReaderNext(tar, &entry) && !xrtTarReaderEOF(tar) && s.Reads == 0;
++    } else {
++        ok &= xrtTarReaderNext(tar, &entry) && entry.iSizeBytes == BODY && s.Position == HEADER;
++    }
++    xrtTarReaderDestroy(tar);
++    ok &= s.Closes == (unsigned)(take && tar != NULL);
++    if (!take || !tar) xrtReaderDestroy(in);
++    ok &= s.Closes == 1;
++    xrtClearError();
++    if (!ok) fprintf(stderr, "metadata admission: hints=%u fault=%u kind=%d limit=%llu expected=%d\n",
++        hints, fault, (int)kind, (unsigned long long)limit, expected);
++    return ok;
++}
++
++/* 统计实际写入量，拒绝后仍可安全向 TAR Writer 添加其他条目。 */
++static bool countBytes(ptr p, const void* data, size_t count, size_t* written)
++{
++    (void)data;
++    *(size_t*)p += count;
++    *written = count;
++    return true;
++}
++
++/* 分别走 Read、ReadTo、Skip 和 CopyCurrent，比较输入位置及目标写入量。 */
++static bool frame(const xbuffer* packed, unsigned op, uint64 limit)
++{
++    const xwriterops ops = {.Write = countBytes};
++    source s = {.Archive = packed};
++    size_t bytes = 0;
++    xreader* in = input(&s, 0);
++    xwriter* out = xrtWriterCreate(&ops, &bytes);
++    xrttarwriter* target = op == 3 ? xrtTarWriterCreate(out, false, NULL) : NULL;
++    xrttaroptions options;
++    xrttarentry entry;
++    xrtTarOptionsInit(&options);
++    options.tLimits.iMaxInputBytes = limit;
++    xrttarreader* tar = xrtTarReaderCreate(in, false, &options);
++    xbuffer* body = NULL;
++    bool ok = out && (op != 3 || target) && xrtTarReaderNext(tar, &entry);
++    if (ok) {
++        bool result = op == 0 ? (body = xrtTarReaderRead(tar)) != NULL :
++            op == 1 ? xrtTarReaderReadTo(tar, out) : op == 2 ? xrtTarReaderSkip(tar) :
++            xrtTarWriterCopyCurrent(target, tar);
++        if (limit == FRAME) {
++            const size_t sizes[] = {0, BODY, 0, FRAME};
++            ok = result && s.Position == FRAME && bytes == sizes[op];
++            if (op == 0) ok &= body && body->Size == BODY && body->Data[BODY - 1] == 'y';
++        } else {
++            const xrttarerror* err = xrtTarReaderError(tar);
++            ok = !result && err->iCode == XRT_TAR_ERROR_LIMIT && err->iOffset == HEADER &&
++                s.Reads == 1 && s.Position == HEADER && bytes == 0;
++            if (target) {
++                const xrttarerror* wr = xrtTarWriterError(target);
++                ok &= wr->iCode == XRT_TAR_ERROR_LIMIT && wr->iOffset == 0;
++                xrtClearError();
++                entry.sName = "independent";
++                entry.iSizeBytes = 0;
++                ok &= xrtTarWriterAdd(target, &entry, NULL, 0) &&
++                    xrtTarWriterClose(target) && bytes == 3u * HEADER;
++            }
++        }
++    }
++    if (!ok) fprintf(stderr, "frame admission: op=%u limit=%llu position=%zu wrote=%zu\n",
++        op, (unsigned long long)limit, s.Position, bytes);
++    xrtBufferDestroy(body);
++    xrtTarWriterDestroy(target);
++    xrtWriterDestroy(out);
++    xrtTarReaderDestroy(tar);
++    xrtReaderDestroy(in);
++    xrtClearError();
++    return ok && s.Closes == 1;
++}
++
++static xbuffer* archive(uint64 uid)
++{
++    static char data[BODY];
++    xrttarentry entry;
++    xrttarwriter* writer = xrtTarWriterCreateMemory(NULL);
++    xbuffer* packed = NULL;
++    xrtTarEntryInit(&entry);
++    entry.sName = "one";
++    entry.iUID = uid;
++    data[BODY - 1] = 'y';
++    if (writer && xrtTarWriterAdd(writer, &entry, data, BODY) && xrtTarWriterClose(writer)) {
++        packed = xrtTarWriterTakeBuffer(writer);
++    }
++    xrtTarWriterDestroy(writer);
++    return packed;
++}
++
++static bool pax(const xbuffer* packed, uint64 limit, size_t expectedPosition)
++{
++    source s = {.Archive = packed};
++    xrttaroptions options;
++    xrttarentry entry;
++    xreader* in = input(&s, 0);
++    xrtTarOptionsInit(&options);
++    options.tLimits.iMaxInputBytes = limit;
++    xrttarreader* tar = xrtTarReaderCreate(in, true, &options);
++    bool ok = in && tar && !xrtTarReaderNext(tar, &entry) &&
++        xrtTarReaderError(tar)->iCode == XRT_TAR_ERROR_LIMIT &&
++        xrtTarReaderError(tar)->iOffset == expectedPosition &&
++        s.Position == expectedPosition && !xrtTarReaderEOF(tar);
++    if (!ok) fprintf(stderr, "PAX admission: limit=%llu position=%zu\n",
++        (unsigned long long)limit, s.Position);
++    xrtTarReaderDestroy(tar);
++    if (!tar) xrtReaderDestroy(in);
++    xrtClearError();
++    return ok && s.Closes == 1;
++}
++
++typedef struct { unsigned Calls; bool Known; uint64 Total; } progress;
++
++static bool observe(const xrttarentry* entry, const xrtprogress* event, ptr p)
++{
++    progress* progress = p;
++    (void)entry;
++    ++progress->Calls;
++    progress->Known = (event->iFlags & XRT_PROGRESS_TOTAL_KNOWN) != 0;
++    progress->Total = event->iTotalInputBytes;
++    return true;
++}
++
++/* 进度才需要计长；计长失败不创建目录，已知超额不覆盖已有文件。 */
++static bool extract(const xbuffer* packed, unsigned fault, xerrkind kind, bool report, bool capped)
++{
++    source s = {.Archive = packed, .Fault = fault, .Kind = kind};
++    progress seen = {0};
++    xrttaroptions options;
++    str root = xrtDirTemp(NULL, "tar-admission-", "");
++    str dest = root ? xrtPathJoin(root, "destination") : NULL;
++    str file = dest ? xrtPathJoin(dest, "one") : NULL;
++    xreader* in = NULL;
++    xrttarreader* tar = NULL;
++    bool ok = false, result;
++    if (!file || (capped && (!xrtDirCreate(dest) ||
++        !xrtFileWriteAll(file, XRT_BYTES_LITERAL("original"))))) goto cleanup;
++    in = input(&s, capped ? 0 : 3);
++    xrtTarOptionsInit(&options);
++    options.tLimits.iMaxInputBytes = capped ? HEADER + BODY : 0;
++    tar = xrtTarReaderCreate(in, true, &options);
++    result = xrtTarReaderExtract(tar, dest, true, report ? observe : NULL, &seen);
++    if (capped) {
++        const xrttarerror* err = xrtTarReaderError(tar);
++        size_t length = 0;
++        bytes content = xrtFileReadAll(file, &length);
++        ok = !result && err && err->iCode == XRT_TAR_ERROR_LIMIT &&
++            s.Position == HEADER && seen.Calls == 0 && content &&
++            length == 8 && memcmp(content, "original", length) == 0;
++        xrtFree(content);
++    } else if (report && fault && kind != XERR_UNSUPPORTED) {
++        const xrttarerror* err = xrtTarReaderError(tar);
++        const xerror* cause = xrtGetError();
++        ok = !result && err && err->iCode == (kind == XERR_MEMORY ? XRT_TAR_ERROR_MEMORY : XRT_TAR_ERROR_IO) &&
++            cause && cause == s.Cause && seen.Calls == 0 && s.Reads == 0 && !xrtDirExists(dest);
++    } else {
++        bool known = report && fault == 0;
++        ok = result && s.Position == packed->Size && seen.Calls == (report ? 2u : 0u) &&
++            seen.Known == known && seen.Total == (known ? packed->Size : 0u) &&
++            s.Sizes == (report ? 1u : 0u) && xrtFileExists(file);
++    }
++cleanup:
++    if (!ok) fprintf(stderr, "extract admission: fault=%u kind=%d report=%d capped=%d\n",
++        fault, (int)kind, report, capped);
++    xrtTarReaderDestroy(tar);
++    if (!tar) xrtReaderDestroy(in);
++    xrtClearError();
++    if (root) ok &= xrtDirRemoveAll(root);
++    xrtFree(file);
++    xrtFree(dest);
++    xrtFree(root);
++    return ok && s.Closes == 1;
++}
++
++int main(void)
++{
++    unsigned passed = 0, cases = 0;
++    xbuffer* packed = archive(0);
++    xbuffer* extended = archive(UINT64_MAX);
++    if (!packed || packed->Size != FRAME + 2u * HEADER) return 1;
++    if (!extended || extended->Size != packed->Size + 2u * HEADER || extended->Data[156] != 'x') return 1;
++#define TRY(...) do { ++cases; if (__VA_ARGS__) ++passed; } while (0)
++    for (unsigned fault = SIZE_HINT; fault <= POSITION_HINT; ++fault) {
++        for (unsigned take = 0; take <= 1; ++take) {
++            TRY(metadata(packed, 3, fault, XERR_IO, FRAME, fault == POSITION_HINT, XRT_TAR_ERROR_IO, take));
++            TRY(metadata(packed, 3, fault, XERR_MEMORY, FRAME, fault == POSITION_HINT, XRT_TAR_ERROR_MEMORY, take));
++            TRY(metadata(packed, 3, fault, XERR_UNSUPPORTED, FRAME, fault == POSITION_HINT, XRT_TAR_OK, take));
++        }
++    }
++    TRY(metadata(packed, SIZE_HINT, 0, XERR_NONE, FRAME, 0, XRT_TAR_OK, false));
++    TRY(metadata(packed, 3, SIZE_HINT, XERR_IO, 0, 0, XRT_TAR_OK, false));
++    TRY(metadata(packed, 3, 0, XERR_NONE, packed->Size, 1, XRT_TAR_OK, true));
++    TRY(metadata(packed, 3, 0, XERR_NONE, packed->Size - 1, 1, XRT_TAR_ERROR_LIMIT, true));
++    for (unsigned op = 0; op < 4; ++op) {
++        TRY(frame(packed, op, HEADER + BODY - 1));
++        TRY(frame(packed, op, HEADER + BODY));
++        TRY(frame(packed, op, FRAME));
++    }
++    TRY(pax(extended, 2u * HEADER - 1, HEADER));
++    TRY(pax(extended, 2u * HEADER, 2u * HEADER));
++    TRY(extract(packed, SIZE_HINT, XERR_IO, true, false));
++    TRY(extract(packed, POSITION_HINT, XERR_MEMORY, true, false));
++    TRY(extract(packed, POSITION_HINT, XERR_UNSUPPORTED, true, false));
++    TRY(extract(packed, SIZE_HINT, XERR_IO, false, false));
++    TRY(extract(packed, 0, XERR_NONE, true, false));
++    TRY(extract(packed, 0, XERR_NONE, true, true));
++#undef TRY
++    xrtBufferDestroy(extended);
++    xrtBufferDestroy(packed);
++    printf("TAR reader admission: %u/%u passed\n", passed, cases);
++    return passed != cases;
++}
+diff --git a/xrt_tar_common.c b/xrt_tar_common.c
+--- a/xrt_tar_common.c
++++ b/xrt_tar_common.c
+@@ -141,0 +142,14 @@ int __xrtTarIoFailureCode(void)
++/* 先验整帧（正文和填充），分开比较以防 64 位长度加法回绕。 */
++bool __xrtTarRequireInput(xrttarreader* pReader, uint64 iSize, uint64 iPadding)
++{
++	uint64 iLimit = pReader->Options.tLimits.iMaxInputBytes;
++	if ( iLimit == 0u ) { iLimit = UINT64_MAX; }
++	if ( pReader->Offset > iLimit || iSize > iLimit - pReader->Offset ||
++		iPadding > iLimit - pReader->Offset - iSize ) {
++		__xrtTarFailReader(pReader, XRT_TAR_ERROR_LIMIT,
++			"TAR input exceeds the configured limit");
++		return false;
++	}
++	return true;
++}
++
+@@ -153,7 +167 @@ bool __xrtTarReadExact(xrttarreader* pReader, void* pData, uint64 iSize)
+-	if ( (pReader->Options.tLimits.iMaxInputBytes != 0u) &&
+-		(iSize > pReader->Options.tLimits.iMaxInputBytes ||
+-		 pReader->Offset > pReader->Options.tLimits.iMaxInputBytes - iSize) ) {
+-		__xrtTarFailReader(pReader, XRT_TAR_ERROR_LIMIT,
+-			"TAR input exceeds the configured limit");
+-		return false;
+-	}
++	if ( !__xrtTarRequireInput(pReader, iSize, 0u) ) { return false; }
+@@ -191,7 +199 @@ bool __xrtTarSkipBytes(xrttarreader* pReader, uint64 iSize)
+-	if ( (pReader->Options.tLimits.iMaxInputBytes != 0u) &&
+-		(iSize > pReader->Options.tLimits.iMaxInputBytes ||
+-		 pReader->Offset > pReader->Options.tLimits.iMaxInputBytes - iSize) ) {
+-		__xrtTarFailReader(pReader, XRT_TAR_ERROR_LIMIT,
+-			"TAR input exceeds the configured limit");
+-		return false;
+-	}
++	if ( !__xrtTarRequireInput(pReader, iSize, 0u) ) { return false; }
+diff --git a/xrt_tar_extract.c b/xrt_tar_extract.c
+--- a/xrt_tar_extract.c
++++ b/xrt_tar_extract.c
+@@ -547,3 +547,2 @@ XRT_API bool xrtTarReaderExtractWhere(xrttarreader* pReader,
+-	uint64 iSize = 0u;
+-	uint64 iPosition = 0u;
+-	bool bTotalKnown;
++	uint64 iRemaining;
++	bool bTotalKnown = false;
+@@ -567,0 +567,7 @@ XRT_API bool xrtTarReaderExtractWhere(xrttarreader* pReader,
++	/* 只有请求进度时才查询长度；真实失败必须早于创建提取目录。 */
++	if ( pProgress != NULL ) {
++		bTotalKnown = __xrtTarInputRemaining(pReader, &iRemaining) &&
++			pReader->Offset <= UINT64_MAX - iRemaining;
++		if ( pReader->Failed ) { return false; }
++		if ( bTotalKnown ) { iTotalInput = pReader->Offset + iRemaining; }
++	}
+@@ -593,8 +598,0 @@ XRT_API bool xrtTarReaderExtractWhere(xrttarreader* pReader,
+-	bTotalKnown = xrtReaderSize(pReader->Reader, &iSize) &&
+-		xrtReaderTell(pReader->Reader, &iPosition) && iPosition <= iSize &&
+-		pReader->Offset <= UINT64_MAX - (iSize - iPosition);
+-	if ( bTotalKnown ) {
+-		iTotalInput = pReader->Offset + (iSize - iPosition);
+-	} else {
+-		xrtClearError();
+-	}
+@@ -612,0 +611 @@ XRT_API bool xrtTarReaderExtractWhere(xrttarreader* pReader,
++		if ( !__xrtTarRequireInput(pReader, pReader->DataRemaining, pReader->DataPadding) ) { goto cleanup; }
+diff --git a/xrt_tar_internal.h b/xrt_tar_internal.h
+--- a/xrt_tar_internal.h
++++ b/xrt_tar_internal.h
+@@ -94,0 +95,2 @@ int __xrtTarIoFailureCode(void);
++bool __xrtTarInputRemaining(xrttarreader* pReader, uint64* pRemaining);
++bool __xrtTarRequireInput(xrttarreader* pReader, uint64 iSize, uint64 iPadding);
+diff --git a/xrt_tar_reader.c b/xrt_tar_reader.c
+--- a/xrt_tar_reader.c
++++ b/xrt_tar_reader.c
+@@ -247,0 +248 @@ static xbuffer* __xrtTarReadExtension(xrttarreader* pReader, uint64 iSize)
++	if ( !__xrtTarRequireInput(pReader, iSize, iPadding) ) { return NULL; }
+@@ -410,0 +412,29 @@ static bool __xrtTarHeaderEntry(xrttarreader* pReader, const unsigned char* pBlo
++/* 软失败表示长度未知；真实查询错误锁定 Reader，交给调用方终止操作。 */
++bool __xrtTarInputRemaining(xrttarreader* pReader, uint64* pRemaining)
++{
++	uint64 iSize = 0u;
++	uint64 iPosition = 0u;
++	if ( !xrtReaderCanSize(pReader->Reader) ) { return false; }
++	if ( !xrtReaderSize(pReader->Reader, &iSize) || !xrtReaderTell(pReader->Reader, &iPosition) ) {
++		const xerror* pCause = xrtGetError();
++		if ( xrtErrorKind(pCause) == XERR_UNSUPPORTED ) {
++			xrtClearError();
++		} else {
++			/* 只更新 TAR 快照，不覆盖底层错误的域、错误码和原始消息。 */
++			xstrview tMessage = xrtErrorMessageView(pCause);
++			size_t iLength = tMessage.Size < sizeof(pReader->Error.sMessage) ?
++				tMessage.Size : sizeof(pReader->Error.sMessage) - 1u;
++			if ( iLength != 0u ) { memcpy(pReader->Error.sMessage, tMessage.Data, iLength); }
++			pReader->Error.sMessage[iLength] = 0;
++			pReader->Error.iCode = __xrtTarIoFailureCode();
++			pReader->Error.iEntryIndex = pReader->EntryIndex;
++			pReader->Error.iOffset = pReader->Offset;
++			pReader->Failed = true;
++		}
++		return false;
++	}
++	if ( iPosition > iSize ) { return false; }
++	*pRemaining = iSize - iPosition;
++	return true;
++}
++
+@@ -415,2 +445 @@ XRT_API xrttarreader* xrtTarReaderCreate(xreader* pInput, bool bTakeOwnership,
+-	uint64 iSize = 0u;
+-	uint64 iPosition = 0u;
++	uint64 iRemaining;
+@@ -431,11 +460,5 @@ XRT_API xrttarreader* xrtTarReaderCreate(xreader* pInput, bool bTakeOwnership,
+-	if ( pReader->Options.tLimits.iMaxInputBytes != 0u && xrtReaderCanSize(pInput) ) {
+-		if ( xrtReaderSize(pInput, &iSize) &&
+-			xrtReaderTell(pInput, &iPosition) && iPosition <= iSize ) {
+-			if ( iSize - iPosition > pReader->Options.tLimits.iMaxInputBytes ) {
+-				__xrtTarFailReader(pReader, XRT_TAR_ERROR_LIMIT,
+-					"TAR input exceeds the configured limit");
+-			}
+-		} else {
+-			/* 长度或当前位置不可得时，仍由流式读取逐字节执行上限。 */
+-			xrtClearError();
+-		}
++	if ( pReader->Options.tLimits.iMaxInputBytes != 0u &&
++		__xrtTarInputRemaining(pReader, &iRemaining) &&
++		iRemaining > pReader->Options.tLimits.iMaxInputBytes ) {
++		__xrtTarFailReader(pReader, XRT_TAR_ERROR_LIMIT,
++			"TAR input exceeds the configured limit");
+@@ -487 +510,2 @@ XRT_API bool xrtTarReaderSkip(xrttarreader* pReader)
+-	if ( !__xrtTarSkipBytes(pReader, pReader->DataRemaining) ||
++	if ( !__xrtTarRequireInput(pReader, pReader->DataRemaining, pReader->DataPadding) ||
++		!__xrtTarSkipBytes(pReader, pReader->DataRemaining) ||
+@@ -616,0 +641 @@ XRT_API xbuffer* xrtTarReaderRead(xrttarreader* pReader)
++	if ( !__xrtTarRequireInput(pReader, iSize, pReader->DataPadding) ) { return NULL; }
+@@ -659,0 +685 @@ XRT_API bool xrtTarReaderReadTo(xrttarreader* pReader, xwriter* pWriter)
++	if ( !__xrtTarRequireInput(pReader, iTotal, pReader->DataPadding) ) { return false; }
+diff --git a/xrt_tar_writer.c b/xrt_tar_writer.c
+--- a/xrt_tar_writer.c
++++ b/xrt_tar_writer.c
+@@ -610,0 +611,5 @@ XRT_API bool xrtTarWriterCopyCurrent(xrttarwriter* pWriter,
++	if ( !__xrtTarRequireInput(pReader, pReader->DataRemaining, pReader->DataPadding) ) {
++		__xrtTarSetWriterError(pWriter, XRT_TAR_ERROR_LIMIT,
++			"TAR copied entry exceeds the reader input limit");
++		return false;
++	}
