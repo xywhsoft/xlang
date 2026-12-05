@@ -1,0 +1,20 @@
+// xl run lib/bindings/xhttp/examples/prepare_chunked_request.xl
+// 需要 xhttp。离线查看请求头和终块，预期出现 Transfer-Encoding: chunked 与 X-Result: ok。
+import xhttp
+
+func main(...) as int
+    auto request = xhttp.HttpRequest.open("POST", "http://example.test/upload")
+    assert request.setBytes(b"abc")
+    assert request.addTrailer(b"X-Result", b"ok")
+    auto plan = request.prepare()
+    request.close()
+    try
+        assert plan.bodyMode == xhttp.XHTTP_REQUEST_BODY_CHUNKED
+        println(encoding.decodeUtf8(plan.head()))
+        // 正文数据块由收发层送出。endChunk() 是数据结束后发送的终块。
+        println(encoding.decodeUtf8(plan.endChunk()))
+    finally
+        plan.close()
+    end
+    return 0
+end

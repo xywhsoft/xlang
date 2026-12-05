@@ -27,6 +27,7 @@ typedef struct XhttpNativeContract {
     uint32 acceptEncodingSize, acceptEncodingIdentityOffset, acceptEncodingWildcardOffset, acceptEncodingFlagsOffset;
     uint32 contentEncodingCursorSize, contentEncodingCursorPositionOffset, contentEncodingItemSize, contentEncodingCodingOffset;
     uint32 contentEncodingPlanSize, contentEncodingPlanJoinedOffset, contentEncodingPlanFlagsOffset;
+    uint32 requestOptionsSize, requestOptionsFormOffset, requestOptionsTargetOffset;
     const char* xrtSha256;
     const char* xhttpSha256;
 } XhttpNativeContract;
@@ -39,7 +40,7 @@ typedef struct XhttpNativeContract {
 #error "The xhttp native artifact requires a qualified target ABI"
 #endif
 
-#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 7u, XHTTP_HOST_TARGET, \
+#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 8u, XHTTP_HOST_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xhttpfield), offsetof(xhttpfield, Value), \
     sizeof(xurl), offsetof(xurl, Path), sizeof(xquerypair), sizeof(xqueryparamsconfig), sizeof(xformfield), \
     sizeof(xhttpheadersconfig), offsetof(xhttpheadersconfig, MaxBytes), sizeof(xhttplanguagecursor), \
@@ -63,6 +64,7 @@ typedef struct XhttpNativeContract {
     offsetof(xhttpacceptencoding, Flags), sizeof(xhttpcontentencodingcursor), offsetof(xhttpcontentencodingcursor, Offset), \
     sizeof(xhttpcontentencodingitem), offsetof(xhttpcontentencodingitem, Coding), sizeof(xhttpcontentencodingplan), \
     offsetof(xhttpcontentencodingplan, JoinedSize), offsetof(xhttpcontentencodingplan, Flags), \
+    sizeof(xhttp1requestoptions), offsetof(xhttp1requestoptions, TargetForm), offsetof(xhttp1requestoptions, CustomTarget), \
     XHTTP_HOST_XRT_SHA256, XHTTP_HOST_XHTTP_SHA256}
 
 enum {

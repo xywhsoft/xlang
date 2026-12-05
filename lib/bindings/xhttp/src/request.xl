@@ -47,4 +47,18 @@ export extern "xhttprequest*" class HttpRequest @header("xlang_xhttp_request.h")
     extern "xl6XhttpRequestRetainBody" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpBody) func body() as HttpBody?
     extern "xl6XhttpRequestSetBytes" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setBytes(bytes data, bytes contentType=b"") as bool
     extern "xrtHttpRequestSetForm" @no_raise @c_const(1) func setForm(QueryParams parameters) as bool
+
+    extern "xrtHttp1RequestAcceptTrailers" @no_raise func acceptTrailers() as bool
+    extern "xl6XhttpRequestAddTrailer" @no_raise @c_bytes_view(0) @c_bytes_view(1) func addTrailer(bytes name, bytes value) as bool
+    extern "xl6XhttpRequestSetTrailer" @no_raise @c_bytes_view(0) @c_bytes_view(1) func setTrailer(bytes name, bytes value) as bool
+    extern "xrtHttpRequestRemoveTrailer" @no_raise @c_text_view(0) func removeTrailer(string name) as c_size
+    extern "xl6XhttpRequestTrailerValue" @no_raise @c_const(0) @c_text_view(0) @c_result("bytes_view") func trailer(string name) as bytes?
+    extern "xrtHttpRequestTrailerCount" @no_raise @c_const(0) get trailerCount() as c_size
+    extern "xl6XhttpRequestTrailerAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func trailerAt(c_size index) as (bytes?,bytes?)
+    extern "xl6XhttpRequestCopyTrailers" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpHeaders) func copyTrailers() as HttpHeaders?
+    extern "xrtHttpBridgeRequestClearTrailers" @no_raise func clearTrailers()
+
+    extern "xl6XhttpRequestPrepare" @header("xlang_xhttp_request_plan.h") @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttp1RequestPlan) func prepare() as Http1RequestPlan
+    extern "xl6XhttpRequestPrepareForm" @header("xlang_xhttp_request_plan.h") @no_raise @c_const(0) @c_result("owned_view") @factory(2,0,_dropHttp1RequestPlan) func prepare(c_uint targetForm) as Http1RequestPlan
+    extern "xl6XhttpRequestPrepareTarget" @header("xlang_xhttp_request_plan.h") @no_raise @c_const(0) @c_bytes_view(1) @c_result("owned_view") @factory(3,0,_dropHttp1RequestPlan) func prepare(c_uint targetForm, bytes customTarget) as Http1RequestPlan
 end

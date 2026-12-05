@@ -400,3 +400,56 @@ int xhttpBenchCRequestParams(const xhttprequest* source, const xqueryparams* par
     xrtHttpRequestDestroy(request);
     return 1;
 }
+
+int xhttpBenchCPlanCreate(const xhttprequest* request, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttp1requestplan* plan = xrtHttp1RequestPrepare(request, NULL);
+        if (!plan) return 0;
+        checksum += xrtHttp1RequestPlanBodyMode(plan) + xrtHttp1RequestPlanBodyLength(plan);
+        xrtHttp1RequestPlanDestroy(plan);
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}
+
+int xhttpBenchCPlanScalars(const xhttp1requestplan* plan, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index)
+        checksum += xrtHttp1RequestPlanPort(plan) + xrtHttp1RequestPlanBodyMode(plan) + xrtHttp1RequestPlanBodyLength(plan);
+    finish(start, &before, checksum, result);
+    return 1;
+}
+
+int xhttpBenchCPlanHead(const xhttp1requestplan* plan, bool owned, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xbytesview head = xrtHttp1RequestPlanHead(plan);
+        if (owned) {
+            xvalue* value = xrtValueBytes(head);
+            if (!value) return 0;
+            if (!xrtValueGetBytes(value, &head)) {
+                xrtValueRelease(value);
+                return 0;
+            }
+            checksum += head.Size;
+            xrtValueRelease(value);
+        } else {
+            checksum += head.Size;
+        }
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}

@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import shutil
 
-from check_xhttp_url import PACKAGE
+from check_xhttp_url import CHUNKED_EXAMPLE_OUTPUT, PACKAGE
 from check_xjwt import binary_imports, run, sha256
 
 
@@ -72,6 +72,12 @@ def check(xl, out, timeout):
         "request-oom": (test / "request_allocation_failures.xl", [], "xhttp request allocation rollback and heap balance passed"),
         "build-client-request": (examples / "build_client_request.xl", [], "POST /items\napplication/json"),
         "build-form-request": (examples / "build_form_request.xl", [], "/search?lang=zh-CN\nq=green+tea"),
+        "request-plan": (test / "request_plan_contract.xl", [], "xhttp HTTP/1 target forms, snapshots and framing validation passed"),
+        "request-trailers": (test / "request_trailers_contract.xl", [], "xhttp HTTP/1 TE and frozen chunked trailers passed"),
+        "request-plan-oom": (test / "request_plan_allocation_failures.xl", [], "xhttp HTTP/1 preparation rollback and heap balance passed"),
+        "prepare-http1-request": (examples / "prepare_http1_request.xl", [],
+                                  "POST /items HTTP/1.1\nHost: example.test\nContent-Length: 3"),
+        "prepare-chunked-request": (examples / "prepare_chunked_request.xl", [], CHUNKED_EXAMPLE_OUTPUT),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

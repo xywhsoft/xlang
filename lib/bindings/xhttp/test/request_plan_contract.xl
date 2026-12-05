@@ -1,0 +1,120 @@
+import xhttp
+
+func checkTarget(string method, c_uint form, bytes expected)
+    auto request = xhttp.HttpRequest.open(method, "https://example.test/path?q=1#fragment")
+    try
+        auto plan = request.prepare(form)
+        try
+            assert plan.target() == expected and plan.port == 443 and plan.secure
+        finally
+            plan.close()
+        end
+    finally
+        request.close()
+    end
+end
+
+func checkTargets()
+    assert xhttp.Http1RequestPlan.defaultTargetForm() == xhttp.XHTTP1_TARGET_AUTO
+    checkTarget("GET", xhttp.XHTTP1_TARGET_AUTO, b"/path?q=1")
+    checkTarget("GET", xhttp.XHTTP1_TARGET_ORIGIN, b"/path?q=1")
+    checkTarget("GET", xhttp.XHTTP1_TARGET_ABSOLUTE, b"https://example.test/path?q=1")
+    checkTarget("CONNECT", xhttp.XHTTP1_TARGET_AUTO, b"example.test:443")
+    checkTarget("CONNECT", xhttp.XHTTP1_TARGET_AUTHORITY, b"example.test:443")
+    checkTarget("OPTIONS", xhttp.XHTTP1_TARGET_ASTERISK, b"*")
+    auto request = xhttp.HttpRequest.open("GET", "https://[2001:db8::1]/old#fragment")
+    try
+        auto custom = request.prepare(xhttp.XHTTP1_TARGET_CUSTOM, b"/custom;v=1")
+        try
+            assert custom.target() == b"/custom;v=1" and custom.host() == "2001:db8::1"
+            assert custom.url() == "https://[2001:db8::1]/old#fragment"
+            assert custom.body() == null and custom.endChunk() == b"" and custom.bodyMode == xhttp.XHTTP_REQUEST_BODY_NONE
+        finally
+            custom.close()
+        end
+        bool invalid = false
+        try
+            request.prepare(xhttp.XHTTP1_TARGET_ASTERISK)
+        catch failure
+            invalid = failure.domain == "http.request" and failure.code == xhttp.XHTTP_REQUEST_ERROR_TARGET
+        end
+        assert invalid
+        invalid = false
+        try
+            request.prepare(xhttp.XHTTP1_TARGET_ORIGIN, b"")
+        catch failure
+            invalid = failure.domain == "http.request" and failure.code == xhttp.XHTTP_REQUEST_ERROR_TARGET
+        end
+        assert invalid
+    finally
+        request.close()
+    end
+end
+
+func checkSnapshot()
+    auto request = xhttp.HttpRequest.open("POST", "http://example.test:8080/upload#notes")
+    assert request.setBytes(b"abc", b"application/octet-stream")
+    auto plan = request.prepare()
+    try
+        assert plan.method() == "POST" and plan.host() == "example.test" and plan.port == 8080 and not plan.secure
+        assert plan.bodyMode == xhttp.XHTTP_REQUEST_BODY_FIXED and plan.bodyLength == 3 and plan.endChunk() == b""
+        bytes initial = b"POST /upload HTTP/1.1\r\nHost: example.test:8080\r\nContent-Length: 3\r\nContent-Type: application/octet-stream\r\n\r\n"
+        assert plan.head() == initial
+        assert request.setMethod("PUT") and request.setUrl("https://changed.test/new")
+        assert request.setBytes(b"replacement", b"text/plain")
+        request.close()
+        assert plan.head() == initial and plan.url() == "http://example.test:8080/upload#notes"
+        auto retained = plan.body()
+        assert retained != null
+        if retained != null then
+            try
+                auto wire = plan.head()
+                plan.close()
+                assert wire == initial and (retained.copyView() ?? b"") == b"abc"
+            finally
+                retained.close()
+            end
+        end
+    finally
+        plan.close()
+        request.close()
+    end
+end
+
+func checkFramingErrors()
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/")
+    try
+        assert request.setBytes(b"abc")
+        assert request.setHeader(b"Expect", b"100-continue")
+        assert request.setHeader(b"Connection", b"close")
+        auto plan = request.prepare()
+        assert plan.expectContinue and plan.closeConnection
+        plan.close()
+        assert request.setHeader(b"Content-Length", b"4")
+        bool invalid = false
+        try
+            request.prepare()
+        catch failure
+            invalid = failure.domain == "http.request" and failure.code == xhttp.XHTTP_REQUEST_ERROR_CONTENT_LENGTH
+        end
+        assert invalid and (request.header("Content-Length") ?? b"") == b"4"
+        assert request.removeHeader("Content-Length") == 1 and request.setMethod("TRACE")
+        invalid = false
+        try
+            request.prepare()
+        catch failure
+            invalid = failure.domain == "http.request" and failure.code == xhttp.XHTTP_REQUEST_ERROR_TRACE_BODY
+        end
+        assert invalid and request.method() == "TRACE"
+    finally
+        request.close()
+    end
+end
+
+func main(...) as int
+    checkTargets()
+    checkSnapshot()
+    checkFramingErrors()
+    println("xhttp HTTP/1 target forms, snapshots and framing validation passed")
+    return 0
+end

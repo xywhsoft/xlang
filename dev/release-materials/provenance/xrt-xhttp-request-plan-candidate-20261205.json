@@ -1,0 +1,451 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "product": "xhttp",
+  "scope": "Native HTTP/1 request preparation, request trailers, and response trailer negotiation",
+  "status": "qualified-local-candidate",
+  "packagePin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "upstreamDefaultHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "upstreamObjectsIdenticalToPin": {
+    "extlibs/xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "single/extlibs/xhttp.h": "031ada1d7d8ffa6676352d0cdd284e69f14a9a52",
+    "single/extlibs/xhttp_decl.h": "eae2231d5abbd41f7088ae705c35c6ca428822ca"
+  },
+  "upstreamSourceSha256": {
+    "extlibs/xhttp/include/xrt/http_client.h": "beedcf44318ab02a4c21a822b88a09007dac454937818032db86f282825084ef",
+    "extlibs/xhttp/include/xrt/http_bridge.h": "a58df8a06db4c3f30be16d5ee75879421411541cb8764daf6cbaa349f2acca08",
+    "extlibs/xhttp/src/internal/xrt_http_client.h": "42f6efb16eafe0da8b8deb037264db2fc8a208134960c34fbd53649c9d813dac",
+    "extlibs/xhttp/src/http/http_client_prepare.c": "86a5bfb502d97bb520a2e183bd209605c31647b5410cf1bac86b903aba77dfb8",
+    "extlibs/xhttp/src/http/http_client_request_te.c": "96868c0f72f75afd5da9da28b50fe3877ca73a141f499dd67e36d038ffb5e78d",
+    "extlibs/xhttp/src/http/http_client_request_trailers.c": "b900daf7015d593a03eb561a52d9fb32162c6ec588ef543f7eab8101d4866160",
+    "extlibs/xhttp/config/modules.json": "4b45ea91b0028bb5e9b218d1a772ff6c3594abc195d987784a3006e8354998ae",
+    "include/xrt/http1.h": "bd16fb689dbfe3b64219950d4f2ee04138f5047639ec8ef9ed3be743f1d007a3",
+    "single/extlibs/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+    "LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+  },
+  "upstreamModules": [
+    "XHTTP_MODULE_HTTP_CLIENT_PREPARE",
+    "XHTTP_MODULE_HTTP_CLIENT_REQUEST_TRAILERS",
+    "XHTTP_MODULE_HTTP_CLIENT_REQUEST_TE"
+  ],
+  "requiredModules": [
+    "http_client_request",
+    "http1_body",
+    "http1_head",
+    "http_host",
+    "http_target",
+    "http_expect",
+    "http_te",
+    "http_connection",
+    "http_trailer"
+  ],
+  "publicNativeFunctionCount": 208,
+  "residentAbiRevision": 8,
+  "additionalResidentBindingEntry": "xl6XhttpNativeBindV1",
+  "api": {
+    "xrtHttp1RequestOptionsInit": "Http1RequestPlan.defaultTargetForm and explicit options construction",
+    "xrtHttp1RequestPrepare": "HttpRequest.prepare with default, explicit form, or custom bytes",
+    "xrtHttp1RequestPlanDestroy": "Http1RequestPlan.close and ownership policy",
+    "xrtHttp1RequestPlanHead": "Http1RequestPlan.head copies independent bytes",
+    "xrtHttp1RequestPlanEnd": "Http1RequestPlan.endChunk preserves the native present-empty result for non-chunked output",
+    "xrtHttp1RequestPlanMethod": "Http1RequestPlan.method",
+    "xrtHttp1RequestPlanUrl": "Http1RequestPlan.url",
+    "xrtHttp1RequestPlanTarget": "Http1RequestPlan.target preserves the native bytes",
+    "xrtHttp1RequestPlanHost": "Http1RequestPlan.host returns the connection endpoint",
+    "xrtHttp1RequestPlanPort": "Http1RequestPlan.port",
+    "xrtHttp1RequestPlanSecure": "Http1RequestPlan.secure",
+    "xrtHttp1RequestPlanBody": "Http1RequestPlan.body retains an independent reference or returns null",
+    "xrtHttp1RequestPlanBodyMode": "Http1RequestPlan.bodyMode",
+    "xrtHttp1RequestPlanBodyLength": "Http1RequestPlan.bodyLength preserves the unknown length sentinel",
+    "xrtHttp1RequestPlanClose": "Http1RequestPlan.closeConnection",
+    "xrtHttp1RequestPlanExpectContinue": "Http1RequestPlan.expectContinue",
+    "xrtHttpBridge1RequestPrepareField": "Native callback bridge used by request preparation. Language callback projection is pending.",
+    "xrtHttp1RequestAcceptTrailers": "HttpRequest.acceptTrailers",
+    "xrtHttpRequestAddTrailer": "HttpRequest.addTrailer",
+    "xrtHttpRequestSetTrailer": "HttpRequest.setTrailer",
+    "xrtHttpRequestRemoveTrailer": "HttpRequest.removeTrailer",
+    "xrtHttpRequestTrailer": "HttpRequest.trailer copies a present first value",
+    "xrtHttpRequestTrailerCount": "HttpRequest.trailerCount",
+    "xrtHttpRequestTrailerData": "Raw borrowed contiguous C array. Indexed owned results are available to language callers.",
+    "xrtHttpRequestTrailerAt": "HttpRequest.trailerAt copies name and value",
+    "xrtHttpRequestTrailers": "HttpRequest.copyTrailers creates an independently owned snapshot or returns null",
+    "xrtHttpRequestEditTrailers": "Raw mutable C borrow. Direct field mutation methods are available to language callers.",
+    "xrtHttpBridgeRequestClearTrailers": "HttpRequest.clearTrailers clears the current container"
+  },
+  "checkedPlanConstants": {
+    "XHTTP1_TARGET_AUTO": 0,
+    "XHTTP1_TARGET_ORIGIN": 1,
+    "XHTTP1_TARGET_ABSOLUTE": 2,
+    "XHTTP1_TARGET_AUTHORITY": 3,
+    "XHTTP1_TARGET_ASTERISK": 4,
+    "XHTTP1_TARGET_CUSTOM": 5,
+    "XHTTP_REQUEST_BODY_NONE": 0,
+    "XHTTP_REQUEST_BODY_FIXED": 1,
+    "XHTTP_REQUEST_BODY_CHUNKED": 2
+  },
+  "windowsArchiveCrt": {
+    "binding": "The Windows GCC-built archive calls an extension-local symbol implemented with the consumer compiler C99 vsnprintf. This resolves the MinGW helper import while preserving the upstream request writer.",
+    "sources": [
+      {
+        "path": "lib/bindings/xhttp/hosted/windows_static_archive.c",
+        "sha256": "f2fcd705e972983dc41992508ace1e00be4eb69ec8bead6ca650f3a11c996c62"
+      },
+      {
+        "path": "lib/bindings/xhttp/hosted/windows_static_stdio.c",
+        "sha256": "a1d76ba8deccb3e69f476ffa85dac6b903ea82975e02d5669aae881563ffc564"
+      }
+    ]
+  },
+  "nativeProbeHeader": {
+    "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/field-fixture/prepare_field_probe.h",
+    "sha256": "2a45d01e0b1b3d6dde77fb2f762787e294a0bd482b0a6ba870dc6d50b88c45a4"
+  },
+  "types": {
+    "xhttprequest": "The existing mutable request. Prepare only borrows it while building the plan.",
+    "xhttp1requestplan": "Owned native snapshot with independent wire storage and body reference.",
+    "xhttp1requestoptions": "TargetForm and CustomTarget remain exact C records. Omitted custom text is NULL. Explicit empty bytes remain present.",
+    "xhttp1targetform": [
+      "AUTO=0",
+      "ORIGIN=1",
+      "ABSOLUTE=2",
+      "AUTHORITY=3",
+      "ASTERISK=4",
+      "CUSTOM=5"
+    ],
+    "xhttprequestbodymode": [
+      "NONE=0",
+      "FIXED=1",
+      "CHUNKED=2"
+    ],
+    "xhttprequestfieldproc": "Native synchronous callback receives borrowed Method and effective Target plus a caller-owned output field. The native preparer copies the field before return.",
+    "Trailer fields": "The request owns its mutable trailer collection. Language reads provide owned copies and snapshots. The plan freezes the Trailer header and last-chunk bytes.",
+    "xhttpbody": "Plan and any independently retained body handle each own a native reference."
+  },
+  "bindingAndExamples": [
+    {
+      "path": "lib/bindings/xhttp/README.md",
+      "sha256": "4c8af10756b4f7ea2fe14e59b0909c4c567cfddb02a1ebacd9489d630cdce80b"
+    },
+    {
+      "path": "lib/bindings/xhttp/src/request.xl",
+      "sha256": "4a9aab7c40794ee0c451868a1759e899ebf5c115e52a8143ab814f5f680d15ad"
+    },
+    {
+      "path": "lib/bindings/xhttp/src/request_plan.xl",
+      "sha256": "983cc387ebffa678e5800892a3c9a9bb5f1db37f4fd7e29650e8db7c564f62ed"
+    },
+    {
+      "path": "lib/bindings/xhttp/include/xlang_xhttp_request.h",
+      "sha256": "76f445bc46a183f3b2cb285301609261687a8c75384903248453be666f027a34"
+    },
+    {
+      "path": "lib/bindings/xhttp/include/xlang_xhttp_request_plan.h",
+      "sha256": "9032d6e7ae7b74f37696b009dcfd820f5cd631e41bcdb9bbe551a551fec7b219"
+    },
+    {
+      "path": "lib/bindings/xhttp/native/request_plan.c",
+      "sha256": "6639b565a8a22f5dec02da756fe3100203c58d80c79ebf0963d6e6ec72e48109"
+    },
+    {
+      "path": "lib/bindings/xhttp/examples/prepare_http1_request.xl",
+      "sha256": "37f59450131532406cd9133ccd744e6ebd28fc1b4cae59f2fd661841e3420182"
+    },
+    {
+      "path": "lib/bindings/xhttp/examples/prepare_chunked_request.xl",
+      "sha256": "a1c6962a9ae0eee898cb6ae3d0654aa49b5d6ece63184906506472942c04c6f3"
+    }
+  ],
+  "testSources": [
+    {
+      "path": "lib/bindings/xhttp/test/request_plan_contract.xl",
+      "sha256": "4fa1f021627c2a516fefc5efa9a7aa636389c9f26defae9a2bc991bdecec4df6"
+    },
+    {
+      "path": "lib/bindings/xhttp/test/request_trailers_contract.xl",
+      "sha256": "2ca6ccf5159aee42e4120c05dba75f35af72d806b4db2605d0911886a9f588cb"
+    },
+    {
+      "path": "lib/bindings/xhttp/test/request_plan_allocation_failures.xl",
+      "sha256": "224edaa0e4479396c15eef01fdb5e96fa87d92ee359ede17faa4cb1f72d9bd3e"
+    }
+  ],
+  "platforms": {
+    "win_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "nativeCompiler": "gcc (GCC) 16.2.0",
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "package": {
+        "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/xhttp-request-plan-win-x64.zip",
+        "sha256": "dc0ab7523007e64019a2ce5ba9c95eb3412b889162bae8edbee1283424031526"
+      },
+      "archiveSha256": "e3d1b65666de33294cd175adf8bffbb31cddb567710befe8b5a6a64a0c61e7c5",
+      "sharedImageSha256": "047d83a02e63d677f8f12c43888d3f703eda662917fe426e58ba87b9347f3403",
+      "build": {
+        "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/build-win-final/build.json",
+        "sha256": "2f92a14232aa37d2ceb65b376904eb406be12715d9fada042970e93f2656e100"
+      },
+      "nativeCheck": {
+        "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/verify-win-qualified/report.json",
+        "sha256": "64df09d877194c57387e40af61530e4056938920fdbfcc218b817187bb3d377c"
+      },
+      "regression": {
+        "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/regression-win-final/checks.json",
+        "sha256": "f1f6a53e10948677ffaf00edc52829954419bbc24b105e31351f0bb3af774734"
+      },
+      "upstreamCTest": {
+        "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/upstream-win/report.json",
+        "sha256": "43ecf743dfbfc2b037fdc593fd2d0a70622f9c00d6cee99680e4c3652426277e"
+      },
+      "pairedMeasurementsAndSharedConsumer": {
+        "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/shared-bench-win-final/report.json",
+        "sha256": "c0b2ab04d7f3d6ff867d2aaf7b0f08a97b6cd3facd281abb2d92277a2cd0b94f"
+      },
+      "pairedPlanMeasurements": {
+        "static": {
+          "plan-create-close": {
+            "medianNanosecondsPerOperationC": 15260.98,
+            "medianNanosecondsPerOperationXlang": 23579.81,
+            "medianRatioToC": 1.5451,
+            "heapAllocationsPerSampleC": 100000,
+            "heapAllocationsPerSampleXlang": 140001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 340000
+          },
+          "plan-scalars": {
+            "medianNanosecondsPerOperationC": 5.71,
+            "medianNanosecondsPerOperationXlang": 2569.48,
+            "medianRatioToC": 449.6028,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 1,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 9200000
+          },
+          "plan-head-borrow": {
+            "medianNanosecondsPerOperationC": 2.73,
+            "medianNanosecondsPerOperationXlang": 1387.74,
+            "medianRatioToC": 508.3314,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 20001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 2840000
+          },
+          "plan-head-copy": {
+            "medianNanosecondsPerOperationC": 898.9,
+            "medianNanosecondsPerOperationXlang": 1515.95,
+            "medianRatioToC": 1.6865,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 20002,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 2840000
+          }
+        },
+        "dynamic": {
+          "plan-create-close": {
+            "medianNanosecondsPerOperationC": 15221.55,
+            "medianNanosecondsPerOperationXlang": 24360.89,
+            "medianRatioToC": 1.6004,
+            "heapAllocationsPerSampleC": 100000,
+            "heapAllocationsPerSampleXlang": 140001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 340000
+          },
+          "plan-scalars": {
+            "medianNanosecondsPerOperationC": 8.56,
+            "medianNanosecondsPerOperationXlang": 2567.85,
+            "medianRatioToC": 299.9831,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 1,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 9200000
+          },
+          "plan-head-borrow": {
+            "medianNanosecondsPerOperationC": 5.43,
+            "medianNanosecondsPerOperationXlang": 1587.98,
+            "medianRatioToC": 292.4456,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 20001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 2840000
+          },
+          "plan-head-copy": {
+            "medianNanosecondsPerOperationC": 1113.73,
+            "medianNanosecondsPerOperationXlang": 1770.86,
+            "medianRatioToC": 1.59,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 20002,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 2840000
+          }
+        }
+      },
+      "nativeFieldAndDecimalProbe": {
+        "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/field-probe-win-final/report.json",
+        "sha256": "8eb6e6ba1dec25c937fc22d7465aa100166303cc33974b02a80792f2c883bf81"
+      },
+      "rawBenchSamples": {
+        "static": {
+          "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/shared-bench-win-final/static/bench.log",
+          "sha256": "e8e814d0ae7cb2a240b1219a47fcaa842faf25ef4bf9558ad364396c5c2b9da2"
+        },
+        "dynamic": {
+          "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/shared-bench-win-final/dynamic/bench.log",
+          "sha256": "adaae9f128fe4fc4c3d57758bbbd9d0584a6ba7bae67d06cb8d40b07d2436897"
+        }
+      },
+      "allocationSweepInputReport": {
+        "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/verify-win-qualified/request-plan-oom/static/inputs.json",
+        "sha256": "ad01f4a75bde42cad194669fca2c31556b2d19113d96839e44120567d573f00f"
+      }
+    },
+    "linux_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "nativeCompiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "package": {
+        "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/xhttp-request-plan-linux-x64.tar.gz",
+        "sha256": "455d162da3afb27e91dfc34d67253d65fa3701eb9a5d1a5fa7fa62144b0639a0"
+      },
+      "archiveSha256": "3b44e7f811c84089ce874df538c2fb958efe17b346b07d2b0e327b4062db7fdd",
+      "sharedImageSha256": "c13d1ee363070f29eacee86a93db3ac65771d320cd53b033b19d4bade101210a",
+      "build": {
+        "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/linux-evidence/build.json",
+        "sha256": "e4e4151e28d09b8f22740f2b5b1d06eee2a93fbc810275bc862e41379622d65d"
+      },
+      "nativeCheck": {
+        "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/linux-evidence/native-report.json",
+        "sha256": "8f0a7e676776b1bf96386b61cc0ae31457f2d80786a3a2587eac0353564618e1"
+      },
+      "regression": {
+        "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/linux-evidence/regression.json",
+        "sha256": "acb321051b87c2c7be0374e86bfe641f2bde9423bdac73c00909b578276b1cfa"
+      },
+      "upstreamCTest": {
+        "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/linux-evidence/upstream.json",
+        "sha256": "8e3ddfef9a434c6599685ff0e0921ec5056141491c258d36c5439ff613a22a27"
+      },
+      "pairedMeasurementsAndSharedConsumer": {
+        "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/linux-evidence/shared-bench.json",
+        "sha256": "2889da2e9633bb383f85d25b42a22e091d55997f61ae54b283acf4982baea2e0"
+      },
+      "pairedPlanMeasurements": {
+        "static": {
+          "plan-create-close": {
+            "medianNanosecondsPerOperationC": 3588.78,
+            "medianNanosecondsPerOperationXlang": 5932.96,
+            "medianRatioToC": 1.6532,
+            "heapAllocationsPerSampleC": 100000,
+            "heapAllocationsPerSampleXlang": 140001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 340000
+          },
+          "plan-scalars": {
+            "medianNanosecondsPerOperationC": 3.84,
+            "medianNanosecondsPerOperationXlang": 608.4,
+            "medianRatioToC": 158.6441,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 1,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 9200000
+          },
+          "plan-head-borrow": {
+            "medianNanosecondsPerOperationC": 2.49,
+            "medianNanosecondsPerOperationXlang": 332.54,
+            "medianRatioToC": 133.8169,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 20001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 2840000
+          },
+          "plan-head-copy": {
+            "medianNanosecondsPerOperationC": 176.06,
+            "medianNanosecondsPerOperationXlang": 309.52,
+            "medianRatioToC": 1.758,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 20002,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 2840000
+          }
+        },
+        "dynamic": {
+          "plan-create-close": {
+            "medianNanosecondsPerOperationC": 9326.91,
+            "medianNanosecondsPerOperationXlang": 15518.77,
+            "medianRatioToC": 1.6639,
+            "heapAllocationsPerSampleC": 100000,
+            "heapAllocationsPerSampleXlang": 140001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 340000
+          },
+          "plan-scalars": {
+            "medianNanosecondsPerOperationC": 6.31,
+            "medianNanosecondsPerOperationXlang": 1586.9,
+            "medianRatioToC": 251.4889,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 1,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 9200000
+          },
+          "plan-head-borrow": {
+            "medianNanosecondsPerOperationC": 2.94,
+            "medianNanosecondsPerOperationXlang": 1077.33,
+            "medianRatioToC": 365.8167,
+            "heapAllocationsPerSampleC": 0,
+            "heapAllocationsPerSampleXlang": 20001,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 2840000
+          },
+          "plan-head-copy": {
+            "medianNanosecondsPerOperationC": 710.73,
+            "medianNanosecondsPerOperationXlang": 1049.24,
+            "medianRatioToC": 1.4763,
+            "heapAllocationsPerSampleC": 20000,
+            "heapAllocationsPerSampleXlang": 20002,
+            "nativeReallocationsPerSample": 0,
+            "checksum": 2840000
+          }
+        }
+      },
+      "nativeFieldAndDecimalProbe": {
+        "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/linux-evidence/field-probe.json",
+        "sha256": "5f649498c9708228558d0a5ac2f711d79702ed65d85f40968d0207f290b04f75"
+      },
+      "rawBenchSamples": {
+        "static": {
+          "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/linux-evidence/static-bench.log",
+          "sha256": "3c43e545fd680c10a969262e9eedb6a3a00c7b5f647fb4c4492516857745c1af"
+        },
+        "dynamic": {
+          "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/linux-evidence/dynamic-bench.log",
+          "sha256": "bfd79ec3f5fc6fa5a355c1b310cf9e79f849c9ca22447ecc13dacf27ddb1d733"
+        }
+      },
+      "allocationSweepInputReport": {
+        "path": "E:/xlang-acceptance/xhttp-request-plan-20261205/linux-evidence/request-plan-oom-inputs.json",
+        "sha256": "a1ce136733083ec5aada6612b91c55dc1f975104bd6003fa2583266bf168d06d"
+      }
+    }
+  },
+  "measurements": {
+    "samples": 5,
+    "iterationsPerSample": 20000,
+    "comparison": "The same executable calls the same static or dynamic xhttp provider and resident XRT for native C and xlang.",
+    "coldCreate": "Prepare a fixed-body request with a Trailer, read body-mode and length, and destroy the chunked plan.",
+    "scalars": "Reuse one plan and read port, body-mode, and length, without reading its payload.",
+    "headBorrow": "C uses the native borrowed view and xlang obtains independent bytes. Reading head size has the same checksum.",
+    "headCopy": "Both paths create an independent XRT byte value for the native head and read its length."
+  },
+  "pending": [
+    "Language projection of the optional field producer and across-call mutable borrowed Trailer collection.",
+    "HTTP/1 request exchange and production transports. The two upstream HTTP/1 Trailer tests exercise standalone native exchange code as a dependency; no exchange routines are packaged here.",
+    "Canonical runtime installation and release publication."
+  ]
+}

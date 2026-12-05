@@ -1,0 +1,74 @@
+import xhttp
+
+func checkTrailerSnapshot()
+    auto request = xhttp.HttpRequest.open("POST", "http://example.test/upload")
+    try
+        assert request.trailerCount == 0 and request.copyTrailers() == null
+        assert request.setBytes(b"abc")
+        assert request.addTrailer(b"X-Result", b"old")
+        assert request.addTrailer(b"x-result", b"duplicate")
+        assert request.setTrailer(b"X-Result", b"ok") and request.trailerCount == 1
+        auto name, value = request.trailerAt(c_size(0))
+        assert (name ?? b"") == b"X-Result" and (value ?? b"") == b"ok"
+        auto snapshot = request.copyTrailers()
+        assert snapshot != null
+        if snapshot != null then
+            try
+                assert (snapshot.firstValue("X-Result") ?? b"") == b"ok"
+            finally
+                snapshot.close()
+            end
+        end
+        auto plan = request.prepare()
+        try
+            assert plan.bodyMode == xhttp.XHTTP_REQUEST_BODY_CHUNKED and plan.bodyLength == 3
+            assert plan.head() == b"POST /upload HTTP/1.1\r\nHost: example.test\r\nTransfer-Encoding: chunked\r\nTrailer: X-Result\r\n\r\n"
+            assert request.removeTrailer("irrelevant") == 0 and request.setTrailer(b"X-Result", b"changed")
+            request.clearTrailers()
+            assert request.trailerCount == 0 and request.trailer("X-Result") == null
+            request.close()
+            assert plan.endChunk() == b"0\r\nX-Result: ok\r\n\r\n"
+        finally
+            plan.close()
+        end
+    finally
+        request.close()
+    end
+end
+
+func checkUnknownBody()
+    auto source, producer = xhttp.openBodyStream()
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/upload")
+    assert request.setBody(source)
+    source.close()
+    try
+        assert request.acceptTrailers() and request.acceptTrailers()
+        assert (request.header("TE") ?? b"") == b"trailers"
+        assert (request.header("Connection") ?? b"") == b"TE" and request.headerCount == 2
+        auto plan = request.prepare()
+        try
+            assert plan.bodyMode == xhttp.XHTTP_REQUEST_BODY_CHUNKED
+            assert plan.bodyLength == xhttp.XHTTP_BODY_UNKNOWN and plan.endChunk() == b"0\r\n\r\n"
+            request.close()
+            assert plan.head().length > 0
+            auto retained = plan.body()
+            assert retained != null
+            if retained != null then
+                assert not retained.replayable
+                retained.close()
+            end
+        finally
+            plan.close()
+        end
+    finally
+        request.close()
+        producer.close()
+    end
+end
+
+func main(...) as int
+    checkTrailerSnapshot()
+    checkUnknownBody()
+    println("xhttp HTTP/1 TE and frozen chunked trailers passed")
+    return 0
+end

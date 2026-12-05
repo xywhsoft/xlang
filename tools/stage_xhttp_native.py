@@ -35,7 +35,12 @@ def build(package, sdk, out):
               "-I", package / "native", "-I", out]
     entry = package / "native/xhttp.c"
     direct = out / "xhttp-direct.o"
-    run(["gcc", *flags, "-c", entry, "-o", direct], out, env)
+    direct_source = HOSTED / "windows_static_archive.c" if windows else entry
+    run(["gcc", *flags, "-c", direct_source, "-o", direct], out, env)
+    if windows:
+        unresolved = run(["nm", "-u", direct], out, env)
+        if not re.search(r"\bU\s+xl6XhttpStaticSnprintf$", unresolved, re.M) or "__mingw_snprintf" in unresolved:
+            raise ValueError("the Windows xhttp archive must use the final compiler's formatting boundary")
     defined = run(["nm", "-g", "--defined-only", direct], out, env)
     exports = sorted(set(re.findall(r"^\w+\s+T\s+(xrt[A-Z]\w+)$", defined, re.M)))
     required_api = {"xrtHttpHeadersGetAll", "xrtHttpAcceptLanguageLookup", "xrtHttpAcceptSelect", "xrtMimeByPath",
@@ -43,9 +48,10 @@ def build(package, sdk, out):
                     "xrtHttpBodyStreamWriteTake", "xrtHttpBridgeBodyStreamBuild", "xrtHttpBodyDeflate",
                     "xrtHttpBodyInflate", "xrtHttpBodyDecode", "xrtHttpBodyDecodeFields",
                     "xrtHttpRequestCreate", "xrtHttpRequestClone", "xrtHttpRequestSetQueryParams", "xrtHttpRequestSetForm",
-                    "xrtHttpBridgeRequestOutputValid"}
-    if len(exports) != 180 or not required_api.issubset(exports):
-        raise ValueError("xhttp API surface differs from the selected 180 upstream exports")
+                    "xrtHttpBridgeRequestOutputValid", "xrtHttp1RequestPrepare", "xrtHttp1RequestPlanHead",
+                    "xrtHttp1RequestAcceptTrailers", "xrtHttpRequestAddTrailer", "xrtHttpBridge1RequestPrepareField"}
+    if len(exports) != 208 or not required_api.issubset(exports):
+        raise ValueError("xhttp API surface differs from the selected 208 upstream exports")
     imports = xrt_imports(direct, out, env)
     allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$",
                              (ROOT / "src/runtime/xl6_host_xrt_symbols.h").read_text(encoding="utf-8"), re.M))
@@ -86,6 +92,9 @@ def build(package, sdk, out):
     run(["ar", "rcs", archive, direct], out, env)
     shutil.copy2(HOSTED / "static_bootstrap.c", static_dir / "bootstrap.c")
     static["artifact"]["cSources"] = [f"../../{source}" for source in native["cSources"]] + ["bootstrap.c"]
+    if windows:
+        shutil.copy2(HOSTED / "windows_static_stdio.c", static_dir / "windows_static_stdio.c")
+        static["artifact"]["cSources"].append("windows_static_stdio.c")
     static["artifact"]["includeDirs"] = ["../../include"]
     static["artifact"]["nativeLink"] = {"functionSections": True, "dataSections": True, "gcSections": True}
     static["links"] = [f"./{archive.name}"]

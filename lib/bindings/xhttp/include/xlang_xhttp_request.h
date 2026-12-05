@@ -62,12 +62,16 @@ static inline xbytesview xl6XhttpRequestHeaderValue(const xhttprequest* request,
     return field ? xl6XhttpPresentBytes(field->Value) : (xbytesview){0};
 }
 
-static inline int xl6XhttpRequestHeaderAt(const xhttprequest* request, size_t index, xbytesview* name, xbytesview* value)
+static inline int xl6XhttpRequestFieldViews(const xhttpfield* field, xbytesview* name, xbytesview* value)
 {
-    const xhttpfield* field = xrtHttpRequestHeaderAt(request, index);
     *name = field ? xl6XhttpPresentBytes(field->Name) : (xbytesview){0};
     *value = field ? xl6XhttpPresentBytes(field->Value) : (xbytesview){0};
     return 0;
+}
+
+static inline int xl6XhttpRequestHeaderAt(const xhttprequest* request, size_t index, xbytesview* name, xbytesview* value)
+{
+    return xl6XhttpRequestFieldViews(xrtHttpRequestHeaderAt(request, index), name, value);
 }
 
 static inline int xl6XhttpRequestCopyHeaders(xhttprequest* request, xhttpheaders** output)
@@ -85,6 +89,34 @@ static inline int xl6XhttpRequestRetainBody(const xhttprequest* request, xhttpbo
     xhttpbody* body = xrtHttpRequestBody(request);
     *output = NULL;
     return body ? xl6XhttpBodyRetain(body, output) : 0;
+}
+
+static inline bool xl6XhttpRequestAddTrailer(xhttprequest* request, xbytesview name, xbytesview value)
+{
+    return xrtHttpRequestAddTrailer(request, xl6XhttpBytesAsTextView(name), xl6XhttpBytesAsTextView(value));
+}
+
+static inline bool xl6XhttpRequestSetTrailer(xhttprequest* request, xbytesview name, xbytesview value)
+{
+    return xrtHttpRequestSetTrailer(request, xl6XhttpBytesAsTextView(name), xl6XhttpBytesAsTextView(value));
+}
+
+static inline xbytesview xl6XhttpRequestTrailerValue(const xhttprequest* request, xstrview name)
+{
+    const xhttpfield* field = xrtHttpRequestTrailer(request, name);
+    return field ? xl6XhttpPresentBytes(field->Value) : (xbytesview){0};
+}
+
+static inline int xl6XhttpRequestTrailerAt(const xhttprequest* request, size_t index, xbytesview* name, xbytesview* value)
+{
+    return xl6XhttpRequestFieldViews(xrtHttpRequestTrailerAt(request, index), name, value);
+}
+
+static inline int xl6XhttpRequestCopyTrailers(const xhttprequest* request, xhttpheaders** output)
+{
+    const xhttpheaders* trailers = xrtHttpRequestTrailers(request);
+    *output = NULL;
+    return trailers ? xl6XhttpCloneHeaders(trailers, output) : 0;
 }
 
 #endif

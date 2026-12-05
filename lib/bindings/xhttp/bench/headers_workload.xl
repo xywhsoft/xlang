@@ -53,6 +53,9 @@ extern "xhttpBenchCRequestCreate" @header("headers_reference.h") @no_raise @c_te
 extern "xhttpBenchCRequestHeader" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cRequestHeader(xhttp.HttpRequest request, uint64 iterations) as BenchResult
 extern "xhttpBenchCRequestBody" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cRequestBody(xhttp.HttpRequest request, uint64 iterations) as BenchResult
 extern "xhttpBenchCRequestParams" @header("headers_reference.h") @no_raise @c_const(0) @c_const(1) @c_output(3,1) func cRequestParams(xhttp.HttpRequest request, xhttp.QueryParams params, uint64 iterations) as BenchResult
+extern "xhttpBenchCPlanCreate" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cPlanCreate(xhttp.HttpRequest request, uint64 iterations) as BenchResult
+extern "xhttpBenchCPlanScalars" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cPlanScalars(xhttp.Http1RequestPlan plan, uint64 iterations) as BenchResult
+extern "xhttpBenchCPlanHead" @header("headers_reference.h") @no_raise @c_const(0) @c_output(3,1) func cPlanHead(xhttp.Http1RequestPlan plan, bool owned, uint64 iterations) as BenchResult
 
 func writePair(string phase, BenchResult reference, c_double seconds, BenchHeap before, BenchHeap after, uint64 checksum)
     assert before.Enabled and after.Enabled and reference.Checksum == checksum
@@ -332,6 +335,47 @@ func compareRequest(int iterations, string url, xhttp.HttpRequest source, xhttp.
     end
 end
 
+func comparePlanHead(int iterations, xhttp.Http1RequestPlan plan, bool owned)
+    auto reference = cPlanHead(plan, owned, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = uint64(0)
+    for index in range(iterations)
+        auto head = plan.head()
+        checksum = checksum + uint64(head.length)
+    end
+    c_double elapsed = now() - start
+    string phase = "plan-head-borrow"
+    if owned then phase = "plan-head-copy" end
+    writePair(phase, reference, elapsed, before, heap(), checksum)
+end
+
+func compareRequestPlan(int iterations, xhttp.HttpRequest source, xhttp.Http1RequestPlan plan)
+    auto cold = cPlanCreate(source, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = uint64(0)
+    for index in range(iterations)
+        auto prepared = source.prepare()
+        checksum = checksum + uint64(prepared.bodyMode) + prepared.bodyLength
+        prepared.close()
+    end
+    c_double elapsed = now() - start
+    writePair("plan-create-close", cold, elapsed, before, heap(), checksum)
+
+    auto scalars = cPlanScalars(plan, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = uint64(0)
+    for index in range(iterations)
+        checksum = checksum + uint64(plan.port) + uint64(plan.bodyMode) + plan.bodyLength
+    end
+    elapsed = now() - start
+    writePair("plan-scalars", scalars, elapsed, before, heap(), checksum)
+    comparePlanHead(iterations, plan, false)
+    comparePlanHead(iterations, plan, true)
+end
+
 func main(...) as int
     bytes block = b"X-Marker: abcdefghijklmnop\r\nAccept-Language: en-US;q=0, en;q=0.8\r\nAccept-Language: fr-CA;q=0.9\r\n\r\n"
     auto headers = xhttp.HttpHeaders.parse(block)
@@ -361,6 +405,9 @@ func main(...) as int
     assert request.addHeader(b"X-Trace", b"abcd1234")
     assert request.setBytes(b"request payload", b"text/plain")
     auto params = xhttp.QueryParams.parse("q=a+b&tag=tea&tag=rice")
+    auto planSource = request.clone()
+    assert planSource.addTrailer(b"X-Result", b"ok")
+    auto plan = planSource.prepare()
     for sample in range(5)
         auto cold = cCold(block, uint64(iterations))
         auto before = heap()
@@ -404,7 +451,10 @@ func main(...) as int
         compareCoding(iterations, large, encoded, restored, codingHeaders, chunk)
         compareEncoding(iterations, encodingHeaders, joined)
         compareRequest(iterations, requestUrl, request, params)
+        compareRequestPlan(iterations, planSource, plan)
     end
+    plan.close()
+    planSource.close()
     params.close()
     request.close()
     encodingHeaders.close()

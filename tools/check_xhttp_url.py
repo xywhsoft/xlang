@@ -13,6 +13,10 @@ from check_xjwt import run, sha256
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "lib/bindings/xhttp"
+CHUNKED_EXAMPLE_OUTPUT = (
+    "POST /upload HTTP/1.1\nHost: example.test\nTransfer-Encoding: chunked\n"
+    "Trailer: X-Result\n\n\n0\nX-Result: ok"
+)
 
 
 def verify(xl, out, default_package, timeout=120):
@@ -91,6 +95,9 @@ def verify(xl, out, default_package, timeout=120):
         "request_contract": "xhttp request URL, header limits and ownership passed",
         "request_parameters_contract": "xhttp request query and urlencoded form passed",
         "request_allocation_failures": "xhttp request allocation rollback and heap balance passed",
+        "request_plan_contract": "xhttp HTTP/1 target forms, snapshots and framing validation passed",
+        "request_trailers_contract": "xhttp HTTP/1 TE and frozen chunked trailers passed",
+        "request_plan_allocation_failures": "xhttp HTTP/1 preparation rollback and heap balance passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
@@ -139,6 +146,8 @@ def verify(xl, out, default_package, timeout=120):
         "inspect_content_encodings.xl": "gzip\ndeflate\nbr\n1",
         "build_client_request.xl": "POST /items\napplication/json",
         "build_form_request.xl": "/search?lang=zh-CN\nq=green+tea",
+        "prepare_http1_request.xl": "POST /items HTTP/1.1\nHost: example.test\nContent-Length: 3",
+        "prepare_chunked_request.xl": CHUNKED_EXAMPLE_OUTPUT,
     }
     evidence["standaloneExamples"] = {}
     for name, expected in new_examples.items():

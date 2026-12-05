@@ -160,9 +160,23 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 借用的 URL、连续头字段数组和可变头字段对象由原生请求持有。语言层可直接修改请求字段，并在需要长期保存或交给其他 API 时取得拥有型快照。跨调用借用可变头字段对象的映射仍待完成。
 
+## HTTP/1 线路准备与 Trailer
+
+`HttpRequest.prepare()` 冻结原生 HTTP/1.1 请求计划。可以使用自动、原始路径、绝对 URL、authority、星号或自定义目标。自定义目标参数按原始字节传入，缺省目标与显式空目标遵循原生校验规则。计划保存原始 URL、实际目标及来自 URL 的连接端点。原请求修改或关闭后，计划中的线路字节和正文引用仍有效。
+
+`Http1RequestPlan.head()` 返回独立的请求头字节。分帧模式区分无正文、定长和 chunked，是否等候 100 Continue 和是否关闭连接也由原生准备层决定。固定长度、用户头字段或方法冲突会在准备时报告原始错误。 [准备固定长度请求](examples/prepare_http1_request.xl)
+
+`addTrailer()`、`setTrailer()` 和 `removeTrailer()` 修改请求 Trailer。生成的 chunked 计划冻结 Trailer 声明与 `endChunk()` 的终块字节。定长正文附带 Trailer 时也可生成 chunked 线路。非 chunked 计划的 `endChunk()` 返回空字节。`acceptTrailers()` 原子地补齐接受响应 Trailer 所需的 `TE` 和 `Connection`，重复调用保持幂等。 [准备带 Trailer 的 chunked 请求](examples/prepare_chunked_request.xl)
+
+计划生成接口向 C 提供最终目标处的字段回调。语言侧的回调写入和跨调用借用可变 Trailer 容器仍待映射。
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 180 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的四个可执行宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 208 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的四个可执行宿主调用使用本地转发函数。
+
+Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
+
+请求计划阶段在两端的静态与动态候选上对照同一二进制中的手写 C，取五组各 20,000 次的中位数。准备并关闭带 Trailer 的 chunked 计划为 C 的 1.55–1.66 倍，每组多 40,001 次堆分配。复用计划读取端口、分帧模式及长度，三个读取合计耗时在 xlang 为 0.61–2.57 微秒，在 C 为 3.84–8.56 纳秒，整个样本多一次分配。两边都复制 142 字节请求头时，xlang 为 C 的 1.48–1.76 倍，整个样本多两次分配。C 直接借用头字节的对照单独记录，语言结果拥有独立存储，每个样本多 20,001 次分配。四项对照的重分配计数均为零。 [请求计划与 Trailer 候选回执](../../../dev/release-materials/provenance/xrt-xhttp-request-plan-candidate-20261205.json)
 
 头字段与语言协商阶段的基准使用相同二进制对比同一套 XRT 和 xhttp 下的 xlang 与手写 C，记录五组各 20,000 次操作。该阶段静态和动态候选的头字段解析并关闭中位耗时为 C 的 2.87–3.09 倍。复用容器读取首个字段为 8.59–12.97 倍，语言选择为 1.39–1.51 倍。前两项每组增加 40,001 次分配，选择增加 20,001 次。语言层调用包含受管句柄检查，字段读取复制 16 字节样本，选择创建候选标签描述数组。 [比较与验收回执](../../../dev/release-materials/provenance/xrt-xhttp-headers-language-candidate-20261205.json)
 

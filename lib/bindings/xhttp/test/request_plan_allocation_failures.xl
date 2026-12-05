@@ -1,0 +1,120 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+extern "xmemdebugsnapshot" struct HeapSnapshot @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
+
+func sweep(func() workload)
+    bool succeeded = false
+    for budget in range(96)
+        assert failAfter(uint64(budget))
+        bool failed = false
+        bool injected = false
+        try
+            workload()
+        catch failure
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected, "native failure or publication failure should reach the caller"
+        if not failed then
+            succeeded = true
+            break
+        end
+    end
+    assert succeeded
+end
+
+func measure(func() workload)
+    sweep(workload)
+    auto before = heapSnapshot()
+    assert before.Enabled
+    sweep(workload)
+    auto after = heapSnapshot()
+    assert after.LiveCount == before.LiveCount and after.LiveBytes == before.LiveBytes
+    assert after.InvalidFreeCount == before.InvalidFreeCount and after.DoubleFreeCount == before.DoubleFreeCount
+end
+
+func checkTeRollback(xhttp.HttpRequest source)
+    for budget in range(64)
+        auto request = source.clone()
+        try
+            bool failed = false
+            bool injected = false
+            assert failAfter(uint64(budget))
+            try
+                assert request.acceptTrailers()
+            catch failure
+                failed = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert failed == injected
+            if not failed then
+                assert budget > 0 and (request.header("TE") ?? b"") == b"trailers"
+                return
+            end
+            assert request.header("TE") == null and request.header("Connection") == null
+            assert request.headerCount == source.headerCount
+        finally
+            request.close()
+        end
+    end
+    throw RuntimeError "TE allocation sweep did not reach success"
+end
+
+func main(...) as int
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/upload")
+    assert request.setBytes(b"abc")
+    assert request.addTrailer(b"X-Result", b"ok")
+    try
+        checkTeRollback(request)
+        measure(func()
+            auto plan = request.prepare(xhttp.XHTTP1_TARGET_CUSTOM, b"/frozen?q=1")
+            try
+                assert plan.bodyMode == xhttp.XHTTP_REQUEST_BODY_CHUNKED
+                assert plan.head().length > 0 and plan.endChunk() == b"0\r\nX-Result: ok\r\n\r\n"
+                auto retained = plan.body()
+                if retained != null then retained.close() end
+            finally
+                plan.close()
+            end
+        end)
+        assert request.method() == "POST" and request.target() == "/upload"
+        assert request.trailerCount == 1 and (request.trailer("X-Result") ?? b"") == b"ok"
+        auto retried = request.prepare()
+        assert retried.bodyLength == 3
+        retried.close()
+    finally
+        request.close()
+    end
+    println("xhttp HTTP/1 preparation rollback and heap balance passed")
+    return 0
+end

@@ -32,5 +32,8 @@ int xhttpBenchCRequestCreate(xstrview method, xstrview url, uint64 iterations, X
 int xhttpBenchCRequestHeader(const xhttprequest* request, uint64 iterations, XhttpHeadersBenchResult* result);
 int xhttpBenchCRequestBody(const xhttprequest* request, uint64 iterations, XhttpHeadersBenchResult* result);
 int xhttpBenchCRequestParams(const xhttprequest* source, const xqueryparams* params, uint64 iterations, XhttpHeadersBenchResult* result);
+int xhttpBenchCPlanCreate(const xhttprequest* request, uint64 iterations, XhttpHeadersBenchResult* result);
+int xhttpBenchCPlanScalars(const xhttp1requestplan* plan, uint64 iterations, XhttpHeadersBenchResult* result);
+int xhttpBenchCPlanHead(const xhttp1requestplan* plan, bool owned, uint64 iterations, XhttpHeadersBenchResult* result);
 
 #endif

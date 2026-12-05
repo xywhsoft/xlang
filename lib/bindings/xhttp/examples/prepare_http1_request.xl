@@ -1,0 +1,17 @@
+// xl run lib/bindings/xhttp/examples/prepare_http1_request.xl
+// 需要 xhttp。离线生成固定长度请求头，预期出现 POST /items HTTP/1.1 和 Content-Length: 3。
+import xhttp
+
+func main(...) as int
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/items#local")
+    assert request.setBytes(b"abc")
+    auto plan = request.prepare()
+    request.close()
+    try
+        assert plan.bodyMode == xhttp.XHTTP_REQUEST_BODY_FIXED and plan.bodyLength == 3
+        println(encoding.decodeUtf8(plan.head()))
+    finally
+        plan.close()
+    end
+    return 0
+end
