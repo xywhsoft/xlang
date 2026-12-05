@@ -1,0 +1,76 @@
+import "xhttp-client" as client
+from "../test/retry_loopback.xl" import engineForRetry, retire, respond, ready
+
+const bytes payload = b"\x00\x19\xff"
+
+extern "XhttpClientMeasurement" struct Measurement @header("client_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xhttpClientBenchHeap" @header("client_reference.h") @no_raise @c_output(0) func heap() as Measurement
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpClientBenchPost" @header("client_reference.h") @no_raise @c_text_view(1) @c_bytes_view(2) @c_output(3,1) func nativeSample(client.HttpClient http, string url, bytes body) as Measurement
+
+func serve(TcpListener listener) as int
+    respond(listener, "POST", b"/sample", payload, ready)
+    return 0
+end
+
+func languageSample(client.HttpClient http, string url) as Measurement
+    auto before = heap()
+    c_double started = now()
+    auto completed = sem(0, 1)
+    c_ushort status = 0
+    auto call = http.post(url, payload, "application/octet-stream", client.HttpClient.callDefaults(),
+        func(client.HttpCallControl control, client.HttpCallCompletion result)
+            status = result.responseStatus
+            assert completed.post()
+        end)
+    try
+        assert completed.waitTimeout(5000)
+    finally
+        call.close()
+    end
+    c_double elapsed = now() - started
+    auto after = heap()
+    Measurement sample
+    sample.Seconds = elapsed
+    sample.Allocations = after.Allocations - before.Allocations
+    sample.Reallocations = after.Reallocations - before.Reallocations
+    sample.Checksum = uint64(status)
+    return sample
+end
+
+func sample(client.HttpClient http, TcpListener listener, string url, bool native)
+    auto server = task.spawn(serve, listener)
+    Measurement measured
+    if native then measured = nativeSample(http, url, payload) else measured = languageSample(http, url) end
+    assert server.wait() and measured.Checksum == uint64(200)
+    println(measured.Seconds, measured.Allocations, measured.Reallocations, measured.Checksum)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 3
+    bool native = string(args[1]) == "c"
+    assert native or string(args[1]) == "xlang"
+    int samples = int(args[2])
+    auto engine = engineForRetry()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/sample"
+    try
+        for index in range(samples)
+            sample(http, listener, url, native)
+        end
+    finally
+        retire(http)
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

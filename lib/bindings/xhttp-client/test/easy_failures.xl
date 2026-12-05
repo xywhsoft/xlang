@@ -1,0 +1,80 @@
+import "xhttp-client" as client
+from "retry_loopback.xl" import engineForRetry, respond, retire, ready
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkInvalidMethod(client.HttpClient http, string url)
+    auto completed = sem(0, 1)
+    bool rejected = false
+    try
+        auto call = http.sendBytes("INVALID METHOD", url, b"x", "", client.HttpClient.callDefaults(),
+            func(client.HttpCallControl control, client.HttpCallCompletion result)
+                assert completed.post()
+            end)
+        assert call.cancel()
+        call.close()
+    catch Error
+        rejected = true
+    end
+    assert rejected and not completed.tryWait(), "an invalid method fails before publishing a Call"
+end
+
+func checkPostAllocation(client.HttpClient http, TcpListener listener, string url)
+    auto options = client.HttpClient.callDefaults()
+    bytes data = b"\x00\xfe\xff"
+    for limit in range(128)
+        auto completed = sem(0, 1)
+        client.HttpCall? call = null
+        bool rejected = false
+        bool injected = false
+        assert failAfter(uint64(limit))
+        try
+            call = http.post(url, data, "application/octet-stream", options,
+                func(client.HttpCallControl control, client.HttpCallCompletion result)
+                    assert result.responseStatus == c_ushort(200)
+                    assert completed.post()
+                end)
+        catch Error
+            rejected = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert rejected == injected, "convenience submission reports allocation failure"
+        if call != null then
+            try
+                assert limit > 0
+                respond(listener, "POST", b"/budget", data, ready)
+                assert completed.waitTimeout(5000)
+                call.raiseCause()
+                return
+            finally
+                call.close()
+            end
+        end
+        assert not completed.tryWait(), "a rejected submission never claims the completion"
+        assert data == b"\x00\xfe\xff"
+    end
+    throw RuntimeError "convenience Call allocation sweep did not reach success"
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/budget"
+        checkInvalidMethod(http, url)
+        checkPostAllocation(http, listener, url)
+        retire(http)
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-client convenience validation and allocation rollback passed")
+    return 0
+end

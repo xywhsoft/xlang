@@ -34,6 +34,22 @@ int xl6XhttpClientSubmit(xhttpclient*, const xhttprequest*, const XL6XhttpCallOp
 #define xl6XhttpClientSubmitViaProxy xl6XhttpClientSubmit
 #define xl6XhttpClientSubmitConfigured xl6XhttpClientSubmit
 
+int xl6XhttpClientGet(xhttpclient*, xstrview, const XL6XhttpCallOptions*, xvalue*, xvalue*,
+    const XL6XhttpCallHandlers*, const XL6XhttpCallbackOwner*, xstrview, xbytesview, xbytesview, xhttpcall**);
+int xl6XhttpClientPost(xhttpclient*, xstrview, xbytesview, xstrview, const XL6XhttpCallOptions*, xvalue*, xvalue*,
+    const XL6XhttpCallHandlers*, const XL6XhttpCallbackOwner*, xstrview, xbytesview, xbytesview, xhttpcall**);
+int xl6XhttpClientSendBytes(xhttpclient*, xstrview, xstrview, xbytesview, xstrview, const XL6XhttpCallOptions*, xvalue*, xvalue*,
+    const XL6XhttpCallHandlers*, const XL6XhttpCallbackOwner*, xstrview, xbytesview, xbytesview, xhttpcall**);
+#define xl6XhttpClientGetCancelable xl6XhttpClientGet
+#define xl6XhttpClientGetViaProxy xl6XhttpClientGet
+#define xl6XhttpClientGetConfigured xl6XhttpClientGet
+#define xl6XhttpClientPostCancelable xl6XhttpClientPost
+#define xl6XhttpClientPostViaProxy xl6XhttpClientPost
+#define xl6XhttpClientPostConfigured xl6XhttpClientPost
+#define xl6XhttpClientSendBytesCancelable xl6XhttpClientSendBytes
+#define xl6XhttpClientSendBytesViaProxy xl6XhttpClientSendBytes
+#define xl6XhttpClientSendBytesConfigured xl6XhttpClientSendBytes
+
 static inline uint32 xl6XhttpCallState(const xhttpcall* call)
 {
     return xrtHttpCallState(call);

@@ -1,0 +1,73 @@
+// xl run lib/bindings/xhttp-client/examples/post_over_loopback.xl
+// 本机服务接收固定长度的二进制正文，预期输出 accepted 202。
+import xhttp
+import "xhttp-client" as client
+
+func acceptPost(TcpStream peer)
+    auto exchange = xhttp.Http1ServerExchange.open()
+    try
+        while true
+            auto bytesIn = peer.recv(128, 5000)
+            assert bytesIn.length > 0
+            auto status, consumed = exchange.feed(bytesIn)
+            assert consumed == c_size(bytesIn.length)
+            if status == xhttp.XHTTP1_SERVER_FEED_COMPLETE then break end
+            assert status == xhttp.XHTTP1_SERVER_FEED_MORE
+        end
+        auto request = exchange.request()
+        if request == null then throw RuntimeError "missing POST" end
+        try
+            assert request.method() == "POST" and request.target() == b"/samples"
+            assert (request.header("Content-Type") ?? b"") == b"application/octet-stream"
+            assert (request.body() ?? b"") == b"\x00\x10\xff"
+        finally
+            request.close()
+        end
+        assert peer.send(b"HTTP/1.1 202 Accepted\r\nContent-Length: 0\r\nConnection: close\r\n\r\n") == NetStatus.ok
+    finally
+        exchange.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        auto done = sem(0, 1)
+        string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/samples"
+        // post 直接提交。完成回调可先于提交返回，用信号量把完成通知交给当前线程。
+        auto call = http.post(url, b"\x00\x10\xff", "application/octet-stream", client.HttpClient.callDefaults(),
+            func(client.HttpCallControl control, client.HttpCallCompletion result)
+                assert result.responseStatus == c_ushort(202)
+                assert done.post()
+            end)
+        try
+            auto peer = listener.accept(5000)
+            try
+                acceptPost(peer)
+                assert done.waitTimeout(5000)
+            finally
+                peer.close()
+            end
+            call.raiseCause()
+            println("accepted", 202)
+        finally
+            call.close()
+        end
+        assert http.drain()
+        auto stopped = http.waitAsync()
+        try
+            assert stopped.waitFor(5000) == client.XWAIT_OK
+        finally
+            stopped.close()
+        end
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

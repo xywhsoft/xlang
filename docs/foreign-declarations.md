@@ -868,6 +868,8 @@ Event、DrawContext、原生快照和 C 字符串视图。带 owner 的声明继
 
 `xmqttClientWsAttachTcp` 和 `xmqttClientWsAttachTls` 接收已验证 HTTP Upgrade 的底层 TCP/TLS 流、可选的独占预读缓冲和原生 `mqtt` 客户端策略。调用必须发生在流的 Worker 上。失败时流、缓冲和输出槽均由原调用方保留，成功时原生客户端接管两份所有权；WSS 还要求原始 TLS 流由 OwnedV1 工厂创建，且交接时没有额外的事件绑定或正在执行的读回调。xlang 的标准 WS 工厂已在宿主内部实现流与预读缓冲的提交，分别清空语言流的原生槽及预读缓冲的原生槽。公开的网络借用回调只在动态范围内提供借用，通用句柄 `Take` 接管的是整个宿主包装，仍需要宿主提交底层流和缓冲。扩展库需要一项共同的所有权交接操作，由宿主保留 Worker、互斥与父对象，调用成功时失效原有别名，调用失败时保留源对象与原生错误。标准 WS 与 MQTT 可共用该操作。[TCP 工厂](../src/runtime/xl6_ws_stream_tcp.c) · [TLS 工厂](../src/runtime/xl6_ws_stream_tls.c) · [网络借用实现](../src/runtime/xl6_foreign_net.c)
 
+底层 `xrtHttp1CallTcp` 和 `xrtHttp1CallTls` 有同样的 Worker 约束，还要求在同一次成功提交中接管独占的 `xhttp1exchange`。失败时两个输入仍由调用方持有。当前 `Http1Exchange` 的拥有视图提供调用借用和关闭，关闭会销毁原生对象。这个路径需要同时提交底层流与交换对象，并在提交前准备好返回 Call 所需的受管存储。 [原生声明](../lib/bindings/xhttp-client/vendor/xhttp-client.h) · [交换对象绑定](../lib/bindings/xhttp/src/exchange.xl) · [拥有视图接口](../src/runtime/xl6_foreign_view.h)
+
 回调控制记录升级为 XL6_ForeignScopeLifetimeV2，区分 root、rootless 与 expired；
 配套 Begin／End／Make／Derive／Get／Alive／ExpireOwner 接口均为 V2。逻辑
 XL6_ForeignScopeViewV1 仍为 address/identity 两字段，没有新增逐值拥有记录。

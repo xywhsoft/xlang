@@ -13,11 +13,12 @@ xl run lib/bindings/xhttp-client/examples/receive_sse_over_loopback.xl
 xl run lib/bindings/xhttp-client/examples/stream_response_body.xl
 xl run lib/bindings/xhttp-client/examples/post_generated_body.xl
 xl run lib/bindings/xhttp-client/examples/upgrade_tcp_over_loopback.xl
+xl run lib/bindings/xhttp-client/examples/post_over_loopback.xl
 ```
 
 第一个示例从回环服务读取状态和正文，输出 `200 hello`。第二个在服务端尚未发送响应时取消请求，输出 `request cancelled`。第三个给客户端配置缓存，关闭回环服务后再读取同一 URL，输出 `200 cached`。第四个让客户端在收到一次 503 后重试 GET，输出 `200 ready 1`。第五个接收一条服务器发送事件，输出 `reading 21.5 7`，随后主动停止订阅。
 
-第六个例子使用直接 Call 接收分块正文，输出 `streamed 9 hello sse`。第七个提交请求后再生成正文，输出 `uploaded 7`。第八个在 HTTP 101 后取得 TCP 流，读取和响应头一起收到的三字节协议数据，输出 `buffered 3`。
+第六个例子使用直接 Call 接收分块正文，输出 `streamed 9 hello sse`。第七个提交请求后再生成正文，输出 `uploaded 7`。第八个在 HTTP 101 后取得 TCP 流，读取和响应头一起收到的三字节协议数据，输出 `buffered 3`。第九个直接提交固定长度的二进制 POST，输出 `accepted 202`。
 
 ## 请求和关闭
 
@@ -47,6 +48,7 @@ xl run lib/bindings/xhttp-client/examples/upgrade_tcp_over_loopback.xl
 ## 直接 Call 与流式响应
 
 - `HttpClient.submit(request, options, done, ...)` 在提交时冻结请求，并返回独立的 `HttpCall`。提交成功后即可关闭原请求。回调使用其 `HttpCallControl` 参数，首个回调可能早于提交返回。
+- 已知 URL 时可用 `get(url, options, done)`、`post(url, data, contentType, options, done)` 和 `sendBytes(method, url, data, contentType, options, done)` 直接返回 `HttpCall`。后两者在提交时由 XRT 复制固定正文，空 `contentType` 会省略请求的 Content-Type。三者接受与 `submit` 相同的回调、代理、取消令牌和请求选项。
 - 可选的 `informational`、`headers` 和 `body` 分别接收临时响应、最终响应头和正文块。提供 `body` 时，正文由回调按块消费。`part.size` 直接查询跨度，`part.copy()` 取得独立字节。三个回调返回 `false` 可终止调用，抛出的错误进入原生错误链。
 - 在 Worker 的流回调内用 `control.pause()` 暂停输入，再通过 `call.resume()` 恢复。取消可以通过 `call.cancel()` 或提交时的取消令牌发起。关闭 Call 句柄只释放引用。
 - 需要保留完整响应时，在接收响应的线程先创建 `HttpCallResponseSlot`，在完成回调中调用 `result.transferResponse(slot)` 移交原生响应。接收线程用 `slot.take()` 取得受管 `HttpResponse`，空槽返回 `null`。槽已占用或结果没有响应时，移交返回 `false`。未移交的资源在回调结束后回收。
@@ -58,4 +60,4 @@ xl run lib/bindings/xhttp-client/examples/upgrade_tcp_over_loopback.xl
 - 直接 Call 的完成回调使用 `result.transferTcp(slot)` 或 `result.transferTls(slot)`。接收线程预先创建 `HttpUpgradeSlot`，收到回调通知后用相应的 `takeTcp()` 或 `takeTls()` 取得独立句柄。同类型槽有待接管的流时，下一次移交返回 `false`。关闭未取空的槽会中止其中的连接。
 - `buffered` 报告 HTTP 解析结束时留在原连接中的字节数。`recvAsync(limit)` 能继续读取这些字节，`result()` 保留原生接收数据的引用，`copy()` 显式生成独立的 xlang 字节。TCP 用 `send()`，TLS 用 `sendAsync()`。用 `shutdown()` 发起正常关停，或用 `abort()` 立即中止。`close()` 释放当前句柄。
 
-直接 GET、POST 和任意方法便利提交、底层 TCP/TLS 流构造和共享 Resolver 仍需接入。旧 `xhttp.client` 及依赖它的包待完整迁移后同步退役。
+底层 TCP/TLS 流构造和共享 Resolver 仍需接入。旧 `xhttp.client` 及依赖它的包待完整迁移后同步退役。

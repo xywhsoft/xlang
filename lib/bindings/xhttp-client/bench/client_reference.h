@@ -20,6 +20,7 @@ int xhttpClientBenchSse(xhttpclient* client, xstrview url, uint64 messages, bool
 int xhttpClientBenchCall(xhttpclient* client, const xhttprequest* request, uint64 chunks, bool copy,
     XhttpClientMeasurement* output);
 int xhttpClientBenchUpgrade(const xfuture* completed, XhttpClientMeasurement* output);
+int xhttpClientBenchPost(xhttpclient* client, xstrview url, xbytesview body, XhttpClientMeasurement* output);
 
 static inline void xhttpClientBenchHeap(XhttpClientMeasurement* output)
 {

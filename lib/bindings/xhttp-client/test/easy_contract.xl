@@ -1,0 +1,179 @@
+import concurrent
+import xhttp
+import "xhttp-client" as client
+from "retry_loopback.xl" import engineForRetry, retire, ready
+
+const bytes payload = b"\x00\x19\xff"
+
+class Observed
+    int informational = 0
+    int headers = 0
+    uint64 bodyBytes = 0
+end
+
+func checkConnect(TcpStream peer)
+    auto head = Buffer()
+    for attempt in range(24)
+        auto part = peer.recv(128, 5000)
+        assert part.length > 0 and head.append(part)
+        string text = head.text()
+        if string.contains(text, "\r\n\r\n") then
+            assert string.startsWith(text, "CONNECT origin.invalid:80 HTTP/1.1\r\n")
+            assert peer.send(b"HTTP/1.1 200 Connection Established\r\n\r\n") == NetStatus.ok
+            return
+        end
+    end
+    throw RuntimeError "incomplete CONNECT"
+end
+
+func checkRequest(TcpStream peer, string method, bytes target, bytes data, bool hasType)
+    auto exchange = xhttp.Http1ServerExchange.open()
+    try
+        for attempt in range(32)
+            bytes bytesIn = peer.recv(64, 5000)
+            assert bytesIn.length > 0
+            auto status, count = exchange.feed(bytesIn)
+            assert count == c_size(bytesIn.length)
+            if status == xhttp.XHTTP1_SERVER_FEED_COMPLETE then
+                auto request = exchange.request()
+                if request == null then throw RuntimeError "missing convenience request" end
+                try
+                    assert request.method() == method and request.target() == target
+                    assert (request.body() ?? b"") == data
+                    if hasType then
+                        assert (request.header("Content-Type") ?? b"") == b"application/octet-stream"
+                    else
+                        assert request.header("Content-Type") == null
+                    end
+                finally
+                    request.close()
+                end
+                return
+            end
+            assert status == xhttp.XHTTP1_SERVER_FEED_MORE
+        end
+    finally
+        exchange.close()
+    end
+    throw RuntimeError "incomplete convenience request"
+end
+
+func captured(sem completed, bool cancel) as client.HttpCallDone
+    return func(client.HttpCallControl control, client.HttpCallCompletion result)
+        if cancel then
+            assert control.state == client.XHTTP_CALL_CANCELLED
+            assert result.info().Error == c_uint(client.XHTTP_CLIENT_ERROR_CANCELLED)
+        else
+            assert result.responseStatus == c_ushort(200)
+        end
+        assert completed.post()
+    end
+end
+
+func submit(client.HttpClient http, string url, string method, int route, NetProxy proxy,
+    CancellationToken token, client.HttpCallDone done, Observed observed) as client.HttpCall
+    auto options = client.HttpClient.callDefaults()
+    if route >= 2 then options.ProxyMode = client.XHTTP_PROXY_EXPLICIT end
+    // The fixed request bytes are temporary here. The peer reads them after this function returns.
+    string contentType = "application/octet-stream"
+    if route == 0 then
+        options.TargetForm = c_uint(5) // xhttp1targetform.XHTTP1_TARGET_CUSTOM
+        auto informational = func(client.HttpCallControl control, client.HttpResponseView response) as bool
+            assert response.status == c_ushort(103)
+            observed.informational += 1
+            return true
+        end
+        auto headers = func(client.HttpCallControl control, client.HttpResponseView response) as bool
+            assert response.status == c_ushort(200)
+            observed.headers += 1
+            return true
+        end
+        auto body = func(client.HttpCallControl control, client.HttpResponseView response, client.HttpCallBodyView data) as bool
+            observed.bodyBytes += uint64(data.size)
+            return true
+        end
+        if method == "GET" then
+            return http.get(url, options, done, informational, headers, body, "/wire?x=2")
+        end
+        if method == "POST" then
+            return http.post(url, b"\x00" + b"\x19\xff", contentType, options, done, informational, headers,
+                body, "/wire?x=2")
+        end
+        return http.sendBytes(method, url, b"\x00" + b"\x19\xff", "", options, done, informational, headers,
+            body, "/wire?x=2")
+    end
+    if method == "GET" then
+        if route == 1 then return http.get(url, options, token, done) end
+        if route == 2 then return http.get(url, options, proxy, done) end
+        return http.get(url, options, proxy, token, done)
+    end
+    if method == "POST" then
+        if route == 1 then return http.post(url, b"\x00" + b"\x19\xff", contentType, options, token, done) end
+        if route == 2 then return http.post(url, b"\x00" + b"\x19\xff", contentType, options, proxy, done) end
+        return http.post(url, b"\x00" + b"\x19\xff", contentType, options, proxy, token, done)
+    end
+    if route == 1 then return http.sendBytes(method, url, b"\x00" + b"\x19\xff", "", options, token, done) end
+    if route == 2 then return http.sendBytes(method, url, b"\x00" + b"\x19\xff", "", options, proxy, done) end
+    return http.sendBytes(method, url, b"\x00" + b"\x19\xff", "", options, proxy, token, done)
+end
+
+func runCase(client.HttpClient http, TcpListener listener, string method, int route)
+    int port = listener.localAddress().port
+    auto proxy = NetProxy(NetProxyType.httpConnect, "127.0.0.1", port)
+    auto source = CancellationSource()
+    auto completed = sem(0, 1)
+    string url = "http://127.0.0.1:" + string(port) + "/put?x=1"
+    if route >= 2 then url = "http://origin.invalid/put?x=1" end
+    bool cancel = route == 3
+    auto observed = Observed()
+    auto call = submit(http, url, method, route, proxy, source.token, captured(completed, cancel), observed)
+    try
+        auto peer = listener.accept(5000)
+        try
+            if route >= 2 then checkConnect(peer) end
+            bytes data = payload
+            if method == "GET" then data = b"" end
+            bytes target = b"/put?x=1"
+            if route == 0 then target = b"/wire?x=2" end
+            checkRequest(peer, method, target, data, method == "POST")
+            if cancel then
+                assert source.cancel()
+            elseif route == 0 then
+                assert peer.send(b"HTTP/1.1 103 Early Hints\r\nLink: </wire>; rel=preload\r\n\r\n" + ready) == NetStatus.ok
+            else
+                assert peer.send(ready) == NetStatus.ok
+            end
+            assert completed.waitTimeout(5000)
+            if not cancel then call.raiseCause() end
+            if route == 0 then
+                assert observed.informational == 1 and observed.headers == 1 and observed.bodyBytes == uint64(5)
+            end
+        finally
+            peer.close()
+        end
+        assert not completed.tryWait(), "each submitted request completes once"
+    finally
+        call.close()
+    end
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        for route in range(4)
+            runCase(http, listener, "GET", route)
+            runCase(http, listener, "POST", route)
+            runCase(http, listener, "PATCH", route)
+        end
+        retire(http)
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-client direct convenience calls, bodies, proxy and token passed")
+    return 0
+end

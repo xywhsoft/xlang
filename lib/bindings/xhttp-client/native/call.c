@@ -8,6 +8,11 @@ typedef struct CallCallbacks {
     volatile int32 References;
 } CallCallbacks;
 
+typedef struct CallSubmission {
+    xhttpcalloptions Options;
+    XL6_NativeHandleAccessV1 Proxy, Cancel;
+} CallSubmission;
+
 struct XL6XhttpResponseSlot {
     xatomicptr Response;
 };
@@ -102,9 +107,20 @@ static void done(xhttpcall* call, const xhttpcallresult* result, void* data)
     dropCallbacks(callbacks);
 }
 
-static xhttpcall* submit(xhttpclient* client, const xhttprequest* request, xhttpcalloptions* options,
-    const XL6XhttpCallHandlers* handlers, const XL6XhttpCallbackOwner* owner)
+static CallCallbacks* prepareSubmission(CallSubmission* submission, const XL6XhttpCallOptions* options,
+    xvalue* proxy, xvalue* cancel, const XL6XhttpCallHandlers* handlers, const XL6XhttpCallbackOwner* owner,
+    xstrview target, xbytesview cookiePartition, xbytesview cachePartition)
 {
+    xhttpcalloptions* native = &submission->Options;
+    xl6XhttpCallNativeOptions(options, target, native);
+    native->Cookies.PartitionKey = (xstrview){(const char*)cookiePartition.Data, cookiePartition.Size};
+    native->Cache.PartitionKey = (xstrview){(const char*)cachePartition.Data, cachePartition.Size};
+    if (!xl6XhttpBorrowOptional(proxy, xl6NetProxyHandlePolicyV1Get(), &submission->Proxy) ||
+        !xl6XhttpBorrowOptional(cancel, xl6CancellationTokenHandlePolicyV1Get(), &submission->Cancel))
+        return NULL;
+    native->Proxy.Proxy = submission->Proxy.raw;
+    native->Cancel = submission->Cancel.raw;
+
     CallCallbacks* callbacks = xrtMalloc(sizeof(*callbacks));
     if (!callbacks) return NULL;
     *callbacks = (CallCallbacks){*handlers, *owner, 1};
@@ -112,38 +128,21 @@ static xhttpcall* submit(xhttpclient* client, const xhttprequest* request, xhttp
         xrtFree(callbacks);
         return NULL;
     }
-    options->Events = (xhttpcallevents){
+    native->Events = (xhttpcallevents){
         .Informational = handlers->Informational ? informational : NULL,
         .Headers = handlers->Headers ? headers : NULL,
         .Body = handlers->Body ? body : NULL,
         .Data = callbacks
     };
-    /* A successful submission transfers the bridge to the Worker. Done may
-       finish before the caller has received its own native Call reference. */
-    xhttpcall* call = xrtHttpClientDo(client, request, options, done, callbacks);
-    if (!call) dropCallbacks(callbacks);
-    return call;
+    return callbacks;
 }
 
-int xl6XhttpClientSubmit(xhttpclient* client, const xhttprequest* request, const XL6XhttpCallOptions* options,
-    xvalue* proxy, xvalue* cancel, const XL6XhttpCallHandlers* handlers, const XL6XhttpCallbackOwner* owner,
-    xstrview target, xbytesview cookiePartition, xbytesview cachePartition, xhttpcall** output)
+static int finishSubmission(CallSubmission* submission, CallCallbacks* callbacks, xhttpcall** output)
 {
-    *output = NULL;
-    xhttpcalloptions native;
-    xl6XhttpCallNativeOptions(options, target, &native);
-    native.Cookies.PartitionKey = (xstrview){(const char*)cookiePartition.Data, cookiePartition.Size};
-    native.Cache.PartitionKey = (xstrview){(const char*)cachePartition.Data, cachePartition.Size};
-    XL6_NativeHandleAccessV1 proxyAccess = {0}, cancelAccess = {0};
-    if (!xl6XhttpBorrowOptional(proxy, xl6NetProxyHandlePolicyV1Get(), &proxyAccess)) return -1;
-    if (xl6XhttpBorrowOptional(cancel, xl6CancellationTokenHandlePolicyV1Get(), &cancelAccess)) {
-        native.Proxy.Proxy = proxyAccess.raw;
-        native.Cancel = cancelAccess.raw;
-        *output = submit(client, request, &native, handlers, owner);
-    }
+    if (callbacks) dropCallbacks(callbacks);
     xerror* primary = *output ? NULL : xrtTakeError();
-    bool released = xl6XhttpReleaseOptional(&cancelAccess);
-    released = xl6XhttpReleaseOptional(&proxyAccess) && released;
+    bool released = xl6XhttpReleaseOptional(&submission->Cancel);
+    released = xl6XhttpReleaseOptional(&submission->Proxy) && released;
     if (!released && *output) {
         primary = xrtTakeError();
         (void)xrtHttpCallCancel(*output);
@@ -152,6 +151,54 @@ int xl6XhttpClientSubmit(xhttpclient* client, const xhttprequest* request, const
     }
     if (primary) xrtSetErrorTake(primary);
     return *output ? 0 : -1;
+}
+
+int xl6XhttpClientSubmit(xhttpclient* client, const xhttprequest* request, const XL6XhttpCallOptions* options,
+    xvalue* proxy, xvalue* cancel, const XL6XhttpCallHandlers* handlers, const XL6XhttpCallbackOwner* owner,
+    xstrview target, xbytesview cookiePartition, xbytesview cachePartition, xhttpcall** output)
+{
+    CallSubmission submission = {0};
+    CallCallbacks* callbacks = prepareSubmission(&submission, options, proxy, cancel, handlers, owner,
+        target, cookiePartition, cachePartition);
+    *output = callbacks ? xrtHttpClientDo(client, request, &submission.Options, done, callbacks) : NULL;
+    /* On success Done may already have retired the bridge on the Worker. */
+    return finishSubmission(&submission, *output ? NULL : callbacks, output);
+}
+
+int xl6XhttpClientGet(xhttpclient* client, xstrview url, const XL6XhttpCallOptions* options,
+    xvalue* proxy, xvalue* cancel, const XL6XhttpCallHandlers* handlers, const XL6XhttpCallbackOwner* owner,
+    xstrview target, xbytesview cookiePartition, xbytesview cachePartition, xhttpcall** output)
+{
+    CallSubmission submission = {0};
+    CallCallbacks* callbacks = prepareSubmission(&submission, options, proxy, cancel, handlers, owner,
+        target, cookiePartition, cachePartition);
+    *output = callbacks ? xrtHttpClientGet(client, url, &submission.Options, done, callbacks) : NULL;
+    return finishSubmission(&submission, *output ? NULL : callbacks, output);
+}
+
+int xl6XhttpClientPost(xhttpclient* client, xstrview url, xbytesview body, xstrview contentType,
+    const XL6XhttpCallOptions* options, xvalue* proxy, xvalue* cancel,
+    const XL6XhttpCallHandlers* handlers, const XL6XhttpCallbackOwner* owner,
+    xstrview target, xbytesview cookiePartition, xbytesview cachePartition, xhttpcall** output)
+{
+    CallSubmission submission = {0};
+    CallCallbacks* callbacks = prepareSubmission(&submission, options, proxy, cancel, handlers, owner,
+        target, cookiePartition, cachePartition);
+    *output = callbacks ? xrtHttpClientPost(client, url, body, contentType, &submission.Options, done, callbacks) : NULL;
+    return finishSubmission(&submission, *output ? NULL : callbacks, output);
+}
+
+int xl6XhttpClientSendBytes(xhttpclient* client, xstrview method, xstrview url, xbytesview body, xstrview contentType,
+    const XL6XhttpCallOptions* options, xvalue* proxy, xvalue* cancel,
+    const XL6XhttpCallHandlers* handlers, const XL6XhttpCallbackOwner* owner,
+    xstrview target, xbytesview cookiePartition, xbytesview cachePartition, xhttpcall** output)
+{
+    CallSubmission submission = {0};
+    CallCallbacks* callbacks = prepareSubmission(&submission, options, proxy, cancel, handlers, owner,
+        target, cookiePartition, cachePartition);
+    *output = callbacks
+        ? xrtHttpClientSendBytes(client, method, url, body, contentType, &submission.Options, done, callbacks) : NULL;
+    return finishSubmission(&submission, *output ? NULL : callbacks, output);
 }
 
 static bool destroyCall(void* raw)

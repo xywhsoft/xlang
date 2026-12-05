@@ -21,7 +21,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。Windows 和 Linux 隔离重建的运行树通过默认导入、JIT、独立 AOT 和下游共享模块验收。原生静态与动态变体、成本及正式交付待验收 |
 | 2 | `xhttp` | | 双平台静态和动态候选含 605 个原生入口。覆盖 HTTP 字段、缓存语义、正文、客户端交换和认证、服务端缓冲请求和应答、URL 编码表单、multipart、Retry-After 和 SSE 封包及解析。服务端会话事件、其余消息模块、旧包退役和正式运行包验收继续推进 |
 | 2 | `xhttp-policy` | `xhttp` | 独立候选含 94 个原生入口，覆盖重定向、重试、Cookie Jar、字段适配、缓存保存与复用决策、验证、更新、失效、范围片段和内存缓存。缓存响应组装、语言层自定义存储回调、Digest 和 Cookie Jar 的语言层公共后缀回调待接入 |
-| 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 候选提供上游全部 87 个原生入口，其中 67 个已有完整语言映射，Worker 和两个借用传输查询另有部分映射。覆盖高层客户端、Future、重定向、连接池、HTTPS、TLS 恢复、代理、Cookie、解压、缓存、重试、SSE 会话、直接 Call、异步请求正文及 Upgrade 后的 TCP/TLS 移交。便利提交、底层流、共享 Resolver 和旧包迁移待完成 |
+| 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 候选提供上游全部 87 个原生入口，其中 70 个已有完整语言映射，Worker 和两个借用传输查询另有部分映射。覆盖高层客户端、Future、重定向、连接池、HTTPS、TLS 恢复、代理、Cookie、解压、缓存、重试、SSE 会话、直接 Call 和 GET/POST/任意方法便利提交、异步请求正文及 Upgrade 后的 TCP/TLS 移交。底层流、共享 Resolver 和旧包迁移待完成 |
 | 2 | `xhttp-server` | `xhttp` | Windows 和 Linux 已编译全部 141 个上游入口。92 个依赖符号由匹配的 `xhttp` 提供。独立包、语言绑定与行为验收待完成。 [原生前置回执](../dev/release-materials/provenance/xrt-xhttp-server-native-preflight-20261206.json) |
 | 2 | `xws` | | 核对旧 `xws` 的核心、连接及组功能归属 |
 | 2 | `xws-client` | `xws`, `xhttp-client` | 接入拆分后的客户端 |
@@ -137,6 +137,10 @@ HTTP Upgrade 候选在 Future 结果和直接 Call 完成回调中都能接管 T
 从已完成的 TCP Future 取得流并读取、复制三字节缓冲数据时，Windows 和 Linux 的静态、动态独立产物中，xlang 每次均比同产物中的手写 C 多九次分配，重分配次数相同。首次操作耗时中位数为 C 的 1.44–2.69 倍，预热后为 1.32–1.97 倍。计时从 HTTP Future 完成后开始，覆盖接管、读取、复制和中止连接。 [xlang 工作负载](../lib/bindings/xhttp-client/bench/upgrade_workload.xl) · [手写 C 对照](../lib/bindings/xhttp-client/bench/upgrade_reference.c)
 
 共享 Resolver 仍需处理原生对象的寿命。XRT 要求借用的 Resolver 至少活到客户端及其 Call 最后一次释放。双平台探针确认 xlang 对资源的额外引用可保留管理对象，而显式 `close()` 和 `wait()` 仍会销毁内部 Resolver。此路径需要能跨调用保护原生寿命的通用机制。 [寿命探针回执](../dev/release-materials/provenance/xrt-xhttp-client-upgrade-candidate-20261206.json)
+
+直接 `get`、`post` 和 `sendBytes` 分别调用同名 XRT 原生入口，复用直接 Call 的回调、路由和取消。回环测试覆盖全部 12 个重载、自定请求目标、临时响应和最终响应回调、临时二进制正文、空 Content-Type、取消以及提交失败回滚。同产物的手写 C 对照使用三字节 POST，Windows 和 Linux 的四种联接组合在首次和预热调用中均多 15 次分配，重分配中位数相同。首次耗时中位数为 C 的 0.97–0.99 倍，预热后为 0.98–1.08 倍。 [固定正文 POST 练习](../lib/bindings/xhttp-client/examples/post_over_loopback.xl) · [回执](../dev/release-materials/provenance/xrt-xhttp-client-easy-candidate-20261206.json)
+
+在隔离运行树将 `volc.core` 的原生 C 依赖切换为 `xhttp-client` 后，`volc.core`、`volc.phone` 和 `volc.sts` 在 Windows 与 Linux 均通过导入、离线调用及两种独立联接。正式依赖迁移还需验证实际签名请求的 HTTPS 路径，并更新交付和 IDE 目录。 [旧包依赖验证](../dev/release-materials/provenance/xrt-xhttp-client-easy-candidate-20261206.json)
 
 `xcron` 的表达式与日历候选使用原生位图、UTC 毫秒、不带时区的民用时间和有界月搜索。两端从同一源码归档默认导入，运行合同、分配失败与独立 AOT 检查，以及三个离线教学示例。成本对照分别测量编译、匹配、下一次触发和游标生命周期。旧 `crontab` 的本地秒数、时区转换和文本描述属于后续迁移范围。 [源码与教学示例](../lib/bindings/xcron/README.md) · [表达式与日历验收回执](../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
 
