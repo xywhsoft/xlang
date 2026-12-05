@@ -1,0 +1,151 @@
+import xhttp
+import "xhttp-policy" as policy
+
+extern "XhttpPolicyBenchSample" struct Measurement @header("cache_store_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+extern "xhttpPolicyBenchRecordCreate" @header("cache_store_reference.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_output(3,1) func cCreate(bytes uri, bytes body, uint64 iterations) as Measurement
+extern "xhttpPolicyBenchRecordMatch" @header("cache_store_reference.h") @no_raise @c_const(0) @c_bytes_view(1) @c_const(2) @c_output(4,1) func cMatch(policy.CacheRecord record, bytes uri, xhttp.HttpHeaders request, uint64 iterations) as Measurement
+extern "xhttpPolicyBenchRecordPart" @header("cache_store_reference.h") @no_raise @c_const(0) @c_output(2,1) func cPart(policy.CacheRecord record, uint64 iterations) as Measurement
+extern "xhttpPolicyBenchCacheHit" @header("cache_store_reference.h") @no_raise @c_bytes_view(1) @c_const(2) @c_output(4,1) func cHit(policy.Cache cache, bytes uri, xhttp.HttpHeaders request, uint64 iterations) as Measurement
+extern "xhttpPolicyBenchCacheReplace" @header("cache_store_reference.h") @no_raise @c_output(4,1) func cReplace(policy.Cache cache, policy.CacheRecord first, policy.CacheRecord second, uint64 iterations) as Measurement
+
+func report(string phase, Measurement reference, c_double elapsed, Heap before, uint64 checksum)
+    auto after = heap()
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func compareCreate(bytes uri, bytes body, policy.CacheRecordInput input, int iterations)
+    bytes method = b"GET"
+    bytes empty = b""
+    bytes reason = b"OK"
+    auto reference = cCreate(uri, body, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto record = policy.CacheRecord.openSingle(method, uri, empty, null, input, reason, null, null, uint64(0), body)
+        checksum += record.length
+        record.close()
+    end
+    report("record-create", reference, now() - start, before, checksum)
+end
+
+func compareRecord(policy.CacheRecord record, bytes uri, xhttp.HttpHeaders request, int iterations)
+    bytes method = b"GET"
+    bytes empty = b""
+    auto reference = cMatch(record, uri, request, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        if record.matches(method, uri, empty, request) then checksum += uint64(1) end
+    end
+    report("record-match", reference, now() - start, before, checksum)
+
+    reference = cPart(record, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        auto offset, data = record.partAt(c_size(0))
+        auto part = data ?? b""
+        checksum += offset + uint64(part.length) + uint64(part[0])
+    end
+    report("record-part-copy", reference, now() - start, before, checksum)
+end
+
+func requireRecord(policy.CacheRecord? value) as policy.CacheRecord
+    if value == null then throw RuntimeError "expected cache hit" end
+    return value
+end
+
+func compareCache(policy.Cache cache, policy.CacheRecord first, policy.CacheRecord second, bytes uri, xhttp.HttpHeaders request, int iterations)
+    bytes method = b"GET"
+    bytes empty = b""
+    auto reference = cHit(cache, uri, request, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto hit = requireRecord(cache.get(method, uri, empty, request))
+        checksum += hit.length
+        hit.close()
+    end
+    report("cache-hit", reference, now() - start, before, checksum)
+
+    reference = cReplace(cache, first, second, uint64(iterations))
+    auto expected = first
+    auto replacement = second
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        auto status = cache.replace(expected, replacement)
+        assert status == policy.XHTTP_CACHE_PUT_REPLACED
+        checksum += uint64(status)
+        auto previous = expected
+        expected = replacement
+        replacement = previous
+    end
+    report("cache-replace", reference, now() - start, before, checksum)
+end
+
+func main(...) as int
+    bytes uri = b"https://example.test/file"
+    bytes body = b"0123456789ABCDEFFEDCBA98765432100123456789ABCDEFFEDCBA9876543210"
+    auto request = xhttp.HttpHeaders.parse(b"Accept-Encoding: gzip\r\n\r\n")
+    auto response = xhttp.HttpHeaders.parse(b"Vary: Accept-Encoding\r\n\r\n")
+    auto input = policy.CacheRecord.input(b"GET", uri, c_ushort(200))
+    input.Flags = policy.XHTTP_CACHE_RECORD_HAS_LENGTH | policy.XHTTP_CACHE_RECORD_COMPLETE
+    input.Length = uint64(body.length)
+    auto first = policy.CacheRecord.openSingle(b"GET", uri, b"", request, input, b"OK", response, null, uint64(0), body)
+    auto second = policy.CacheRecord.openSingle(b"GET", uri, b"", request, input, b"OK", response, null, uint64(0), body)
+    auto cache = policy.Cache.open()
+    try
+        assert cache.put(first) == policy.XHTTP_CACHE_PUT_STORED
+        for sample in range(5)
+            compareCreate(uri, body, input, 20000)
+            compareRecord(first, uri, request, 20000)
+            compareCache(cache, first, second, uri, request, 20000)
+        end
+    finally
+        cache.close()
+        second.close()
+        first.close()
+        response.close()
+        request.close()
+    end
+    return 0
+end

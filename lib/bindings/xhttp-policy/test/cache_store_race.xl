@@ -1,0 +1,33 @@
+import "xhttp-policy" as policy
+
+extern "xhttpPolicyTestReplaceRace" @header("cache_store_race.h") @no_raise @c_const(1) func race(policy.Cache cache, policy.CacheRecord expected, policy.CacheRecord first, policy.CacheRecord second) as bool
+
+func openRecord(bytes uri, bytes content) as policy.CacheRecord
+    auto input = policy.CacheRecord.input(b"GET", uri, c_ushort(200))
+    input.Flags = policy.XHTTP_CACHE_RECORD_HAS_LENGTH | policy.XHTTP_CACHE_RECORD_COMPLETE
+    input.Length = uint64(content.length)
+    return policy.CacheRecord.openSingle(b"GET", uri, b"", null, input, b"OK", null, null, uint64(0), content)
+end
+
+func main(...) as int
+    bytes uri = b"https://example.test/race"
+    auto cache = policy.Cache.open()
+    auto expected = openRecord(uri, b"before")
+    auto first = openRecord(uri, b"left")
+    auto second = openRecord(uri, b"right")
+    try
+        for repetition in range(16)
+            assert cache.put(expected) >= policy.XHTTP_CACHE_PUT_STORED
+            assert race(cache, expected, first, second)
+        end
+        assert cache.stats().Conflicts == uint64(16)
+        assert expected.length == uint64(6)
+    finally
+        second.close()
+        first.close()
+        expected.close()
+        cache.close()
+    end
+    println("xhttp-policy concurrent replacement commits one version")
+    return 0
+end

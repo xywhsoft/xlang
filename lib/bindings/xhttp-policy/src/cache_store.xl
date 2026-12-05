@@ -1,0 +1,109 @@
+import xhttp
+
+export const c_size XHTTP_CACHE_ENTRIES_DEFAULT = 1024
+export const uint64 XHTTP_CACHE_BYTES_DEFAULT = 67108864
+export const uint64 XHTTP_CACHE_ENTRY_BYTES_DEFAULT = 8388608
+
+export const c_uint XHTTP_CACHE_RECORD_NONE = 0
+export const c_uint XHTTP_CACHE_RECORD_HAS_LENGTH = 1
+export const c_uint XHTTP_CACHE_RECORD_COMPLETE = 2
+export const c_int XHTTP_CACHE_LOOKUP_ERROR = -1
+export const c_int XHTTP_CACHE_LOOKUP_MISS = 0
+export const c_int XHTTP_CACHE_LOOKUP_HIT = 1
+export const c_int XHTTP_CACHE_PUT_ERROR = -1
+export const c_int XHTTP_CACHE_PUT_CONFLICT = 0
+export const c_int XHTTP_CACHE_PUT_REJECTED = 1
+export const c_int XHTTP_CACHE_PUT_STORED = 2
+export const c_int XHTTP_CACHE_PUT_REPLACED = 3
+export const c_int XHTTP_CACHE_CHANGE_ERROR = -1
+export const c_int XHTTP_CACHE_CHANGE_CONFLICT = 0
+export const c_int XHTTP_CACHE_CHANGE_APPLIED = 1
+
+export extern "XL6XhttpCacheRecordInput" struct CacheRecordInput @header("xlang_xhttp_cache_store.h")
+    c_uint Version
+    c_ushort Status
+    c_uint Flags
+    uint64 Length
+    int64 ResponseTime
+    c_double RequestClock
+    c_double ResponseClock
+end
+
+export extern "xhttpcacheconfig" struct CacheConfig @header("xlang_xhttp_cache_store.h")
+    c_size InitialEntries
+    c_size MaxEntries
+    c_size MaxBytes
+    c_size MaxEntryBytes
+end
+
+export extern "xhttpcachestats" struct CacheStats @header("xlang_xhttp_cache_store.h")
+    c_size Entries
+    c_size Bytes
+    uint64 Lookups
+    uint64 Hits
+    uint64 Misses
+    uint64 Stores
+    uint64 Replacements
+    uint64 Rejected
+    uint64 Conflicts
+    uint64 Evictions
+    uint64 Removals
+end
+
+export class CacheKey
+    static extern "xl6XhttpCacheKeyValidate" @header("xlang_xhttp_cache_store.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_result("bool_status") func validate(bytes method, bytes uri)
+end
+
+extern "xrtHttpCacheRecordRelease" @header("xlang_xhttp_cache_store.h") @no_raise @nonblocking @c_result("local_drop") func _dropCacheRecord(CacheRecord value)
+extern "xrtHttpCacheRelease" @header("xlang_xhttp_cache_store.h") @no_raise @nonblocking @c_result("local_drop") func _dropCache(Cache value)
+
+export extern "xhttpcacherecord*" class CacheRecord @header("xlang_xhttp_cache_store.h") @lifetime("owned") @policy("xl6XhttpCacheRecordPolicy")
+    native point handle
+    static extern "xl6XhttpCacheRecordInputInit" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_output(3,1) func input(bytes method, bytes uri, c_ushort status) as CacheRecordInput
+    static extern "xl6XhttpCacheRecordCreate" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_const(3) @c_ref(4) @c_bytes_view(5) @c_const(6) @c_const(7) @c_array_group(8,8,2,"size_t",10) @c_array_record(8,"xhttpcachepart") @c_array_field(8,"Offset",0,"value") @c_array_span_field(8,"Data.Data","Data.Size",1,"const uint8_t*","size_t") @c_result("owned_view") @factory(10,0,_dropCacheRecord) func open(bytes method, bytes uri, bytes partition, xhttp.HttpHeaders? request, CacheRecordInput input, bytes reason, xhttp.HttpHeaders? response, xhttp.HttpHeaders? trailers, array<uint64> offsets, array<bytes> parts, int count=-1) as CacheRecord
+    static extern "xl6XhttpCacheRecordCreateSingle" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_const(3) @c_ref(4) @c_bytes_view(5) @c_const(6) @c_const(7) @c_bytes_view(9) @c_result("owned_view") @factory(10,0,_dropCacheRecord) func openSingle(bytes method, bytes uri, bytes partition, xhttp.HttpHeaders? request, CacheRecordInput input, bytes reason, xhttp.HttpHeaders? response, xhttp.HttpHeaders? trailers, uint64 offset, bytes data) as CacheRecord
+    extern "xl6XhttpCacheRecordRetain" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropCacheRecord) func retain() as CacheRecord
+    extern "xl6XhttpCacheRecordKey" @no_raise @c_const(0) @c_outputs(1,2,3) @c_output_view(1,"bytes") @c_output_view(2,"bytes") @c_output_view(3,"bytes") func key() as (bytes,bytes,bytes)
+    extern "xl6XhttpCacheRecordKeyFieldCount" @no_raise @c_const(0) get keyFieldCount() as c_size
+    extern "xl6XhttpCacheRecordKeyFieldAt" @no_raise @c_const(0) @c_outputs(2,3) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func keyFieldAt(c_size index) as (bytes?,bytes?)
+    extern "xrtHttpCacheRecordVersion" @no_raise @c_const(0) get version() as c_uint
+    extern "xrtHttpCacheRecordStatus" @no_raise @c_const(0) get status() as c_ushort
+    extern "xrtHttpCacheRecordFlags" @no_raise @c_const(0) get flags() as c_uint
+    extern "xl6XhttpCacheRecordReason" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func reason() as bytes
+    extern "xrtHttpCacheRecordFieldCount" @no_raise @c_const(0) get fieldCount() as c_size
+    extern "xl6XhttpCacheRecordFieldAt" @no_raise @c_const(0) @c_outputs(2,3) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func fieldAt(c_size index) as (bytes?,bytes?)
+    extern "xl6XhttpCacheRecordField" @no_raise @c_const(0) @c_bytes_view(0) @c_output(2) @c_output_view(2,"bytes") func field(bytes name) as bytes?
+    extern "xrtHttpCacheRecordTrailerCount" @no_raise @c_const(0) get trailerCount() as c_size
+    extern "xl6XhttpCacheRecordTrailerAt" @no_raise @c_const(0) @c_outputs(2,3) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func trailerAt(c_size index) as (bytes?,bytes?)
+    extern "xrtHttpCacheRecordPartCount" @no_raise @c_const(0) get partCount() as c_size
+    extern "xl6XhttpCacheRecordPartAt" @no_raise @c_const(0) @c_outputs(2,3) @c_output_view(3,"bytes") func partAt(c_size index) as (uint64,bytes?)
+    extern "xrtHttpCacheRecordBodyBytes" @no_raise @c_const(0) get bodyBytes() as uint64
+    extern "xrtHttpCacheRecordLength" @no_raise @c_const(0) get length() as uint64
+    extern "xrtHttpCacheRecordResponseTime" @no_raise @c_const(0) get responseTime() as int64
+    extern "xrtHttpCacheRecordRequestClock" @no_raise @c_const(0) get requestClock() as c_double
+    extern "xrtHttpCacheRecordResponseClock" @no_raise @c_const(0) get responseClock() as c_double
+    extern "xrtHttpCacheRecordCharge" @no_raise @c_const(0) get charge() as c_size
+    extern "xrtHttpCacheRecordVaryCount" @no_raise @c_const(0) get varyCount() as c_size
+    extern "xl6XhttpCacheRecordVaryAt" @no_raise @c_const(0) @c_output(2) @c_output_view(2,"bytes") func varyAt(c_size index) as bytes?
+    extern "xl6XhttpCacheRecordMatches" @no_raise @c_const(0) @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_const(4) @c_output(5) func matches(bytes method, bytes uri, bytes partition=b"", xhttp.HttpHeaders? request=null) as bool
+    extern "xl6XhttpCacheRecordEntry" @no_raise @c_const(0) @c_output(1,1) func entryFacts() as CacheEntryFacts
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xhttpcache*" class Cache @header("xlang_xhttp_cache_store.h") @lifetime("owned") @policy("xl6XhttpCachePolicy")
+    native point handle
+    static extern "xrtHttpCacheConfigInit" @no_raise @c_output(0) func defaults() as CacheConfig
+    static extern "xl6XhttpCacheCreateDefault" @no_raise @c_result("owned_view") @factory(0,0,_dropCache) func open() as Cache
+    static extern "xl6XhttpCacheCreate" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_dropCache) func open(CacheConfig config) as Cache
+    extern "xl6XhttpCacheRetain" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropCache) func retain() as Cache
+    extern "xl6XhttpCacheGet" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_const(4) @c_result("owned_view") @factory(5,0,_dropCacheRecord) func get(bytes method, bytes uri, bytes partition=b"", xhttp.HttpHeaders? request=null) as CacheRecord?
+    extern "xl6XhttpCachePut" @no_raise @c_output(2) func put(CacheRecord record) as c_int
+    extern "xl6XhttpCacheInsert" @no_raise @c_output(2) func insert(CacheRecord record) as c_int
+    extern "xl6XhttpCacheReplace" @no_raise @c_const(1) @c_output(3) func replace(CacheRecord expected, CacheRecord replacement) as c_int
+    extern "xl6XhttpCacheRemoveRecord" @no_raise @c_const(1) @c_output(2) func removeRecord(CacheRecord expected) as c_int
+    extern "xl6XhttpCacheRemove" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) @c_const(4) @c_output(5,1) func remove(bytes method, bytes uri, bytes partition=b"", xhttp.HttpHeaders? request=null) as c_size
+    extern "xl6XhttpCacheRemoveURI" @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_output(3,1) func removeUri(bytes uri, bytes partition=b"") as c_size
+    extern "xrtHttpCacheClear" @no_raise @c_result("bool_status") func clear()
+    extern "xl6XhttpCacheStats" @no_raise @c_output(1,1) func stats() as CacheStats
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

@@ -65,9 +65,26 @@ xl run lib/bindings/xhttp-policy/examples/combine_cached_fragments.xl
 
 第一个示例输出 `request bytes 0 1` 和 `request bytes 5 9`。第二个示例输出 `complete representation 0 9`。缺口迭代和片段合并会投影原生连续记录，合并适配器的栈缓冲区可容纳八个片段。临时数组、堆分配及同版本手写 C 对照记录在回执中。 [缓存范围候选回执](../../../dev/release-materials/provenance/xrt-xhttp-policy-cache-range-candidate-20261205.json)
 
+## 缓存记录与内存存储
+
+`CacheRecord.input()` 验证方法、目标 URI 和最终状态码，并初始化 HTTP/1.1 默认事实。`open()` 按相同下标接收正文片段偏移及载荷，`openSingle()` 用于一个连续片段。创建完成后，原生记录在一个紧凑分配中拥有主键、相关请求字段、响应头、尾字段和正文。输入中的 `ResponseTime` 是 XRT 墙钟毫秒，`RequestClock` 和 `ResponseClock` 必须来自同一单调时钟。用 `HAS_LENGTH` 区分未知长度与已知的零长度，用 `COMPLETE` 声明整段覆盖。
+
+`matches()` 根据方法、URI、分区与 `Vary` 指定的原请求字段判断复用。上游按字段出现顺序比较，忽略每个值两端的可选空白，同时区分缺失字段与空字段值。`keyFieldAt()` 查看实际保存的请求字段。记录读取返回独立的字节值，原生记录关闭后仍可使用。`retain()` 保留一个独立引用，`entryFacts()` 返回缓存验证需要的墙钟与部分响应标志。
+
+`Cache.open()` 使用线程安全的原生内存存储。`defaults()` 提供条目数、总字节数及单条目字节数硬限额。`get()` 命中时返回独立记录引用，未命中返回 `null`。`put()` 按变体替换，`insert()` 仅在不存在对应变体时写入，`replace()` 和 `removeRecord()` 仅在传入的记录仍为当前版本时提交。容量拒绝和并发冲突通过原生状态返回，存储始终保有自己的引用。`remove()` 按完整键和 `Vary` 匹配，`removeUri()` 删除同 URI 和分区的所有方法与变体。`stats()` 读取一致快照。原生自定义存储回调已保留在 ABI 中，xlang 的回调生命周期绑定待接入。
+
+从仓库根目录用已安装 `xhttp` 和 `xhttp-policy` 的 `xl` 运行两个示例。
+
+```powershell
+xl run lib/bindings/xhttp-policy/examples/match_vary_cache_record.xl
+xl run lib/bindings/xhttp-policy/examples/update_cached_version.xl
+```
+
+第一个示例验证语言字段和分区隔离。第二个示例演示条件替换、旧版本冲突及已借出的记录仍可读取。分配失败、容量拒绝和双线程竞争有独立测试。手写 C 对照测量构建、匹配、复制正文片段、命中及条件替换。 [缓存存储候选回执](../../../dev/release-materials/provenance/xrt-xhttp-policy-cache-store-candidate-20261205.json)
+
 ## 本地候选
 
-候选覆盖上游重定向、重试、Cookie Jar、Cookie 字段适配、缓存决策、缓存验证和缓存范围的 53 个原生函数。源码包依赖 `xhttp` 1.0.0、ABI 1。静态变体使用同一个链接图，动态变体在初始化时绑定当前程序加载的 XRT 和 `xhttp`。Windows 和 Linux 均使用同一组类型化 ABI 见证，拒绝不一致的版本契约、缺失依赖和不同地址的重复绑定。
+候选覆盖上游重定向、重试、Cookie Jar、Cookie 字段适配、缓存决策、缓存验证、缓存范围与存储的 94 个原生函数。源码包依赖 `xhttp` 1.0.0、ABI 1。静态变体使用同一个链接图，动态变体在初始化时绑定当前程序加载的 XRT 和 `xhttp`。Windows 和 Linux 均使用同一组类型化 ABI 见证，拒绝不一致的版本契约、缺失依赖和不同地址的重复绑定。
 
 `tools/stage_xhttp_policy_native.py` 接受匹配的 SDK、已放入同一包根的 `xhttp` 双变体候选和独立构建目录。`tools/check_xhttp_policy.py` 从隔离编译器的默认扩展目录验证 JIT 与独立 AOT，以及实际采用的两个原生产物。
 
@@ -77,4 +94,4 @@ Cookie Jar 沿用同产物对照。创建并关闭 Jar 为 C 的 6.96–11.03 �
 
 缓存决策的同产物对照覆盖 Windows、Linux 的静态与动态候选，取五组各 20,000 次的中位数。初始化存储事实为 C 的 5.28–6.89 倍，复用事实生成保存计划为 1.73–2.41 倍，生成复用计划为 3.27–3.56 倍。每项整组比 C 多一次分配，重分配计数相同。保存计划调用借用原方法字节，并在栈上构造原生输入记录。 [缓存决策候选验收与对照](../../../dev/release-materials/provenance/xrt-xhttp-policy-cache-decisions-candidate-20261205.json)
 
-缓存键、`Vary` 匹配、存储和 Digest 等策略模块继续接入。`Retry-After` 字段属于 `xhttp` 消息层，实际重试计时、重连和响应排空属于 `xhttp-client`。
+缓存响应组装、自定义存储回调和 Digest 等策略模块继续接入。`Retry-After` 字段属于 `xhttp` 消息层，实际重试计时、重连和响应排空属于 `xhttp-client`。

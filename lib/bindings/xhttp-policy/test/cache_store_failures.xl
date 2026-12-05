@@ -1,0 +1,107 @@
+import xhttp
+import "xhttp-policy" as policy
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func sweepRecord(bytes uri, policy.CacheRecordInput input, policy.CacheRecord original)
+    array<uint64> offsets = [uint64(0), uint64(2)]
+    array<bytes> parts = [b"te", b"a"]
+    for budget in range(48)
+        bool failed = false
+        bool injected = false
+        try
+            assert failAfter(uint64(budget))
+            auto newRecord = policy.CacheRecord.open(b"GET", uri, b"", null, input, b"OK", null, null, offsets, parts)
+            newRecord.close()
+        catch failure
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if not failed then
+            assert budget > 2
+            return
+        end
+        auto offset, body = original.partAt(c_size(0))
+        assert (body ?? b"") == b"tea"
+    end
+    throw RuntimeError "record allocation sweep did not reach success"
+end
+
+func sweepStore(policy.Cache cache, policy.CacheRecord original, bytes uri)
+    for budget in range(32)
+        bool failed = false
+        bool injected = false
+        c_int status = policy.XHTTP_CACHE_PUT_ERROR
+        try
+            assert failAfter(uint64(budget))
+            status = cache.insert(original)
+        catch failure
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if not failed then
+            assert budget > 0 and status == policy.XHTTP_CACHE_PUT_STORED
+            return
+        end
+        assert cache.stats().Entries == c_size(0) and cache.get(b"GET", uri) == null
+    end
+    throw RuntimeError "store allocation sweep did not reach success"
+end
+
+func checkInvalid(bytes uri, policy.CacheRecordInput input)
+    auto response = xhttp.HttpHeaders.parse(b"Vary: *\r\n\r\n")
+    try
+        bool star = false
+        try
+            auto unsupported = policy.CacheRecord.openSingle(b"GET", uri, b"", null, input, b"OK", response, null, uint64(0), b"tea")
+            unsupported.close()
+        catch failure
+            star = failure.domain == "xrt.core"
+        end
+        assert star
+
+        bool incomplete = false
+        try
+            auto invalid = policy.CacheRecord.open(b"GET", uri, b"", null, input, b"OK", null, null, [uint64(1)], [b"te"])
+            invalid.close()
+        catch failure
+            incomplete = failure.domain == "xrt.core"
+        end
+        assert incomplete
+    finally
+        response.close()
+    end
+end
+
+func main(...) as int
+    bytes uri = b"https://example.test/asset"
+    auto input = policy.CacheRecord.input(b"GET", uri, c_ushort(200))
+    input.Flags = policy.XHTTP_CACHE_RECORD_HAS_LENGTH | policy.XHTTP_CACHE_RECORD_COMPLETE
+    input.Length = uint64(3)
+    auto original = policy.CacheRecord.openSingle(b"GET", uri, b"", null, input, b"OK", null, null, uint64(0), b"tea")
+    auto cache = policy.Cache.open()
+    auto settings = policy.Cache.defaults()
+    settings.MaxEntryBytes = c_size(1)
+    auto tiny = policy.Cache.open(settings)
+    try
+        sweepRecord(uri, input, original)
+        sweepStore(cache, original, uri)
+        checkInvalid(uri, input)
+        assert tiny.put(original) == policy.XHTTP_CACHE_PUT_REJECTED
+        assert tiny.stats().Rejected == uint64(1) and tiny.get(b"GET", uri) == null
+    finally
+        tiny.close()
+        cache.close()
+        original.close()
+    end
+    println("xhttp-policy cache allocation rollback and capacity rejection passed")
+    return 0
+end

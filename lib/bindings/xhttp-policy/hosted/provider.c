@@ -77,6 +77,36 @@ int xl6XhttpPolicyNativeBindV1(const XhttpPolicyContract* contract,
         contract->combinePlanHasLengthOffset != expected.combinePlanHasLengthOffset || contract->combinePlanCompleteOffset != expected.combinePlanCompleteOffset ||
         contract->fragmentDecisionSize != expected.fragmentDecisionSize || contract->coverageResultSize != expected.coverageResultSize ||
         contract->combineDecisionSize != expected.combineDecisionSize ||
+        contract->cacheKeySize != expected.cacheKeySize || contract->cacheKeyMethodOffset != expected.cacheKeyMethodOffset ||
+        contract->cacheKeyURIOffset != expected.cacheKeyURIOffset || contract->cacheKeyPartitionOffset != expected.cacheKeyPartitionOffset ||
+        contract->cacheKeyFieldsOffset != expected.cacheKeyFieldsOffset || contract->cacheKeyFieldCountOffset != expected.cacheKeyFieldCountOffset ||
+        contract->cachePartSize != expected.cachePartSize || contract->cachePartOffsetOffset != expected.cachePartOffsetOffset ||
+        contract->cachePartDataOffset != expected.cachePartDataOffset ||
+        contract->recordInputSize != expected.recordInputSize || contract->recordInputKeyOffset != expected.recordInputKeyOffset ||
+        contract->recordInputVersionOffset != expected.recordInputVersionOffset || contract->recordInputStatusOffset != expected.recordInputStatusOffset ||
+        contract->recordInputFlagsOffset != expected.recordInputFlagsOffset || contract->recordInputReasonOffset != expected.recordInputReasonOffset ||
+        contract->recordInputFieldsOffset != expected.recordInputFieldsOffset || contract->recordInputFieldCountOffset != expected.recordInputFieldCountOffset ||
+        contract->recordInputTrailersOffset != expected.recordInputTrailersOffset || contract->recordInputTrailerCountOffset != expected.recordInputTrailerCountOffset ||
+        contract->recordInputPartsOffset != expected.recordInputPartsOffset || contract->recordInputPartCountOffset != expected.recordInputPartCountOffset ||
+        contract->recordInputLengthOffset != expected.recordInputLengthOffset || contract->recordInputResponseTimeOffset != expected.recordInputResponseTimeOffset ||
+        contract->recordInputRequestClockOffset != expected.recordInputRequestClockOffset || contract->recordInputResponseClockOffset != expected.recordInputResponseClockOffset ||
+        contract->storeConfigSize != expected.storeConfigSize || contract->storeConfigInitialEntriesOffset != expected.storeConfigInitialEntriesOffset ||
+        contract->storeConfigMaxEntriesOffset != expected.storeConfigMaxEntriesOffset || contract->storeConfigMaxBytesOffset != expected.storeConfigMaxBytesOffset ||
+        contract->storeConfigMaxEntryBytesOffset != expected.storeConfigMaxEntryBytesOffset ||
+        contract->storeStatsSize != expected.storeStatsSize || contract->storeStatsEntriesOffset != expected.storeStatsEntriesOffset ||
+        contract->storeStatsBytesOffset != expected.storeStatsBytesOffset || contract->storeStatsLookupsOffset != expected.storeStatsLookupsOffset ||
+        contract->storeStatsHitsOffset != expected.storeStatsHitsOffset || contract->storeStatsMissesOffset != expected.storeStatsMissesOffset ||
+        contract->storeStatsStoresOffset != expected.storeStatsStoresOffset || contract->storeStatsReplacementsOffset != expected.storeStatsReplacementsOffset ||
+        contract->storeStatsRejectedOffset != expected.storeStatsRejectedOffset || contract->storeStatsConflictsOffset != expected.storeStatsConflictsOffset ||
+        contract->storeStatsEvictionsOffset != expected.storeStatsEvictionsOffset || contract->storeStatsRemovalsOffset != expected.storeStatsRemovalsOffset ||
+        contract->storeOpsSize != expected.storeOpsSize || contract->storeOpsGetOffset != expected.storeOpsGetOffset ||
+        contract->storeOpsPutOffset != expected.storeOpsPutOffset || contract->storeOpsInsertOffset != expected.storeOpsInsertOffset ||
+        contract->storeOpsReplaceOffset != expected.storeOpsReplaceOffset || contract->storeOpsRemoveRecordOffset != expected.storeOpsRemoveRecordOffset ||
+        contract->storeOpsRemoveOffset != expected.storeOpsRemoveOffset || contract->storeOpsRemoveURIOffset != expected.storeOpsRemoveURIOffset ||
+        contract->storeOpsClearOffset != expected.storeOpsClearOffset || contract->storeOpsStatsOffset != expected.storeOpsStatsOffset ||
+        contract->storeOpsCloseOffset != expected.storeOpsCloseOffset ||
+        contract->storeLookupSize != expected.storeLookupSize || contract->storePutSize != expected.storePutSize ||
+        contract->storeChangeSize != expected.storeChangeSize ||
         !contract->xrtSha256 || !contract->xhttpSha256 || !contract->policySha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256) ||
         strcmp(contract->policySha256, expected.policySha256))

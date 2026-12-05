@@ -6,10 +6,10 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xhttp_policy.c", "native/redirect.c", "native/cookie_jar.c", "native/cache_validate.c", "native/cache_range.c"],
-    "xlSources": ["src/transfer.xl", "src/cookie_jar.xl", "src/cache_policy.xl", "src/cache_validate.xl", "src/cache_range.xl"],
+    "cSources": ["native/xhttp_policy.c", "native/redirect.c", "native/cookie_jar.c", "native/cache_validate.c", "native/cache_range.c", "native/cache_store.c"],
+    "xlSources": ["src/transfer.xl", "src/cookie_jar.xl", "src/cache_policy.xl", "src/cache_validate.xl", "src/cache_range.xl", "src/cache_store.xl"],
     "includeDirs": ["include"],
-    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_HTTP", "XRT_MODULE_MUTEX", "XRT_MODULE_TIME_TEXT"]
+    "xrtModules": ["XRT_MODULE_CORE", "XRT_MODULE_HTTP", "XRT_MODULE_MAP", "XRT_MODULE_MUTEX", "XRT_MODULE_TIME_TEXT"]
   },
   "links": [],
   "loadlibs": [],

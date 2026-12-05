@@ -1,0 +1,36 @@
+// Run with xl run update_cached_version.xl. A conditional update uses the record returned by get().
+import "xhttp-policy" as policy
+
+func responseRecord(bytes uri, bytes body) as policy.CacheRecord
+    auto input = policy.CacheRecord.input(b"GET", uri, c_ushort(200))
+    input.Flags = policy.XHTTP_CACHE_RECORD_HAS_LENGTH | policy.XHTTP_CACHE_RECORD_COMPLETE
+    input.Length = uint64(body.length)
+    return policy.CacheRecord.openSingle(b"GET", uri, b"", null, input, b"OK", null, null, uint64(0), body)
+end
+
+func replaceVersion(policy.Cache cache, policy.CacheRecord? observed, policy.CacheRecord newer)
+    if observed == null then throw RuntimeError "expected cached response" end
+    try
+        assert cache.replace(observed, newer) == policy.XHTTP_CACHE_PUT_REPLACED
+        assert cache.removeRecord(observed) == policy.XHTTP_CACHE_CHANGE_CONFLICT
+        println("replaced response; previous version still readable")
+        auto offset, body = observed.partAt(c_size(0))
+        assert (body ?? b"") == b"first"
+    finally
+        observed.close()
+    end
+end
+
+bytes uri = b"https://example.test/asset"
+auto cache = policy.Cache.open()
+auto prior = responseRecord(uri, b"first")
+auto newer = responseRecord(uri, b"next")
+try
+    assert cache.insert(prior) == policy.XHTTP_CACHE_PUT_STORED
+    prior.close()
+    replaceVersion(cache, cache.get(b"GET", uri), newer)
+finally
+    newer.close()
+    prior.close()
+    cache.close()
+end

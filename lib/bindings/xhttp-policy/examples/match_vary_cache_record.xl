@@ -1,0 +1,28 @@
+// Run with xl run match_vary_cache_record.xl. Vary selects the saved request fields.
+import xhttp
+import "xhttp-policy" as policy
+
+bytes uri = b"https://example.test/catalog"
+auto request = xhttp.HttpHeaders.parse(b"Accept-Language: en\r\n\r\n")
+auto another = xhttp.HttpHeaders.parse(b"Accept-Language: fr\r\n\r\n")
+auto response = xhttp.HttpHeaders.parse(b"Vary: Accept-Language\r\n\r\n")
+try
+    auto input = policy.CacheRecord.input(b"GET", uri, c_ushort(200))
+    input.Flags = policy.XHTTP_CACHE_RECORD_HAS_LENGTH | policy.XHTTP_CACHE_RECORD_COMPLETE
+    input.Length = uint64(3)
+    auto record = policy.CacheRecord.openSingle(b"GET", uri, b"shop", request, input, b"OK",
+                                               response, null, uint64(0), b"tea")
+    try
+        response.close()
+        assert record.matches(b"GET", uri, b"shop", request)
+        assert not record.matches(b"GET", uri, b"shop", another)
+        assert not record.matches(b"GET", uri, b"other-shop", request)
+        println("matches en, separates fr and other-shop")
+    finally
+        record.close()
+    end
+finally
+    request.close()
+    another.close()
+    response.close()
+end

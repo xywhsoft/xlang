@@ -1,0 +1,133 @@
+import xhttp
+import "xhttp-policy" as policy
+
+func requireRecord(policy.CacheRecord? value) as policy.CacheRecord
+    if value == null then throw RuntimeError "expected cache hit" end
+    return value
+end
+
+func checkRecord()
+    bytes uri = b"https://example.test/asset"
+    auto request = xhttp.HttpHeaders.parse(b"Accept-Encoding: gzip\r\nAccept-Encoding: br\r\nUnrelated: test\r\n\r\n")
+    auto response = xhttp.HttpHeaders.parse(b"Vary: Accept-Encoding\r\nVary: ACCEPT-ENCODING\r\nX-Empty:\r\n\r\n")
+    auto trailers = xhttp.HttpHeaders.parse(b"Digest: sample\r\n\r\n")
+    auto reversed = xhttp.HttpHeaders.parse(b"Accept-Encoding: br\r\nAccept-Encoding: gzip\r\n\r\n")
+    try
+        policy.CacheKey.validate(b"GET", uri)
+        auto input = policy.CacheRecord.input(b"GET", uri, c_ushort(206))
+        assert input.Version == xhttp.XHTTP_VERSION_1_1 and input.Status == c_ushort(206)
+        input.Flags = policy.XHTTP_CACHE_RECORD_HAS_LENGTH
+        input.Length = uint64(8)
+        input.ResponseTime = int64(2000)
+        input.RequestClock = c_double(1)
+        input.ResponseClock = c_double(2)
+        auto record = policy.CacheRecord.open(b"GET", uri, b"site-a", request, input, b"Partial Content",
+                                             response, trailers, [uint64(1), uint64(5)], [b"ab", b"xy"])
+        auto held = record.retain()
+        try
+            record.close()
+            response.close()
+            trailers.close()
+            assert held.status == c_ushort(206) and held.flags == policy.XHTTP_CACHE_RECORD_HAS_LENGTH
+            assert held.version == xhttp.XHTTP_VERSION_1_1 and held.reason() == b"Partial Content"
+            assert held.partCount == c_size(2) and held.bodyBytes == uint64(4) and held.length == uint64(8)
+            assert held.charge > c_size(8) and held.responseTime == int64(2000)
+            assert held.requestClock == c_double(1) and held.responseClock == c_double(2)
+            assert held.entryFacts().Flags == policy.XHTTP_CACHE_ENTRY_PARTIAL
+            auto method, savedUri, partition = held.key()
+            assert method == b"GET" and savedUri == uri and partition == b"site-a"
+            assert held.varyCount == c_size(1) and held.varyAt(c_size(1)) == null
+            assert held.keyFieldCount == c_size(2) and held.fieldCount == c_size(3) and held.trailerCount == c_size(1)
+            auto keyName, keyValue = held.keyFieldAt(c_size(1))
+            assert (keyName ?? b"") == b"Accept-Encoding" and (keyValue ?? b"") == b"br"
+            auto noName, noField = held.fieldAt(c_size(3))
+            assert noName == null and noField == null
+            auto empty = held.field(b"x-empty")
+            assert empty != null and empty == b"" and held.field(b"missing") == null
+            auto trailer, trailerValue = held.trailerAt(c_size(0))
+            assert (trailer ?? b"") == b"Digest" and (trailerValue ?? b"") == b"sample"
+            auto first, data = held.partAt(c_size(1))
+            auto missingOffset, missingData = held.partAt(c_size(2))
+            assert first == uint64(5) and (data ?? b"") == b"xy" and missingData == null
+            assert held.matches(b"GET", uri, b"site-a", request)
+            assert not held.matches(b"GET", uri, b"site-a", reversed)
+            assert not held.matches(b"GET", uri, b"site-b", request)
+            request.close()
+            held.close()
+            assert (data ?? b"") == b"xy" and partition == b"site-a"
+        finally
+            held.close()
+            record.close()
+        end
+    finally
+        request.close()
+        response.close()
+        trailers.close()
+        reversed.close()
+    end
+end
+
+func recordFor(bytes uri, bytes content) as policy.CacheRecord
+    auto input = policy.CacheRecord.input(b"GET", uri, c_ushort(200))
+    input.Length = uint64(content.length)
+    input.Flags = policy.XHTTP_CACHE_RECORD_COMPLETE | policy.XHTTP_CACHE_RECORD_HAS_LENGTH
+    return policy.CacheRecord.openSingle(b"GET", uri, b"", null, input, b"OK", null, null, uint64(0), content)
+end
+
+func checkCache()
+    bytes uri = b"https://example.test/object"
+    bytes otherUri = b"https://example.test/other"
+    auto settings = policy.Cache.defaults()
+    assert settings.MaxEntries == policy.XHTTP_CACHE_ENTRIES_DEFAULT
+    settings.InitialEntries = c_size(1)
+    settings.MaxEntries = c_size(1)
+    auto cache = policy.Cache.open(settings)
+    auto original = recordFor(uri, b"before")
+    auto edited = recordFor(uri, b"after")
+    auto other = recordFor(otherUri, b"other")
+    try
+        assert cache.get(b"GET", uri) == null
+        assert cache.insert(original) == policy.XHTTP_CACHE_PUT_STORED
+        assert cache.insert(edited) == policy.XHTTP_CACHE_PUT_CONFLICT
+        auto expected = requireRecord(cache.get(b"GET", uri))
+        try
+            original.close()
+            assert cache.replace(expected, edited) == policy.XHTTP_CACHE_PUT_REPLACED
+            assert cache.removeRecord(expected) == policy.XHTTP_CACHE_CHANGE_CONFLICT
+            assert expected.bodyBytes == uint64(6)
+        finally
+            expected.close()
+        end
+        auto alias = cache.retain()
+        auto current = requireRecord(alias.get(b"GET", uri))
+        try
+            assert cache.put(other) == policy.XHTTP_CACHE_PUT_STORED
+            assert cache.get(b"GET", uri) == null
+            assert cache.stats().Evictions == uint64(1)
+            assert cache.removeUri(otherUri) == c_size(1) and cache.stats().Entries == c_size(0)
+            cache.close()
+            assert alias.put(edited) == policy.XHTTP_CACHE_PUT_STORED
+            assert alias.remove(b"GET", uri) == c_size(1) and alias.remove(b"GET", uri) == c_size(0)
+            assert alias.put(edited) == policy.XHTTP_CACHE_PUT_STORED
+            assert alias.removeRecord(current) == policy.XHTTP_CACHE_CHANGE_APPLIED
+            alias.clear()
+            alias.close()
+            assert current.bodyBytes == uint64(5)
+        finally
+            current.close()
+            alias.close()
+        end
+    finally
+        other.close()
+        edited.close()
+        original.close()
+        cache.close()
+    end
+end
+
+func main(...) as int
+    checkRecord()
+    checkCache()
+    println("xhttp-policy cache record ownership, Vary and memory store passed")
+    return 0
+end

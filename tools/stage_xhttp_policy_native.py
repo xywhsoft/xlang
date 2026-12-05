@@ -33,6 +33,20 @@ EXPORTS = {
     "xrtHttpCacheFragmentInputInit", "xrtHttpCacheFragmentPlan", "xrtHttpCacheFragmentValid",
     "xrtHttpCacheFragmentComplete", "xrtHttpCacheCoverageValid", "xrtHttpCacheCoverageCovers",
     "xrtHttpCacheMissingCursorInit", "xrtHttpCacheMissingNext", "xrtHttpCacheCombinePlan",
+    "xrtHttpCacheConfigInit", "xrtHttpCacheKeyInit", "xrtHttpCacheRecordInputInit",
+    "xrtHttpCacheRecordCreate", "xrtHttpCacheRecordRetain", "xrtHttpCacheRecordRelease",
+    "xrtHttpCacheRecordKey", "xrtHttpCacheRecordVersion", "xrtHttpCacheRecordStatus",
+    "xrtHttpCacheRecordFlags", "xrtHttpCacheRecordReason", "xrtHttpCacheRecordFieldCount",
+    "xrtHttpCacheRecordFieldAt", "xrtHttpCacheRecordField", "xrtHttpCacheRecordTrailerCount",
+    "xrtHttpCacheRecordTrailerAt", "xrtHttpCacheRecordPartCount", "xrtHttpCacheRecordPartAt",
+    "xrtHttpCacheRecordBodyBytes", "xrtHttpCacheRecordLength", "xrtHttpCacheRecordResponseTime",
+    "xrtHttpCacheRecordRequestClock", "xrtHttpCacheRecordResponseClock", "xrtHttpCacheRecordCharge",
+    "xrtHttpCacheRecordVaryCount", "xrtHttpCacheRecordVaryAt", "xrtHttpCacheRecordMatches",
+    "xrtHttpCacheRecordEntry", "xrtHttpCacheCreate", "xrtHttpCacheOpen",
+    "xrtHttpCacheRetain", "xrtHttpCacheRelease", "xrtHttpCacheGet",
+    "xrtHttpCachePut", "xrtHttpCacheInsert", "xrtHttpCacheReplace",
+    "xrtHttpCacheRemoveRecord", "xrtHttpCacheRemove", "xrtHttpCacheRemoveURI",
+    "xrtHttpCacheClear", "xrtHttpCacheStats",
 }
 
 

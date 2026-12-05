@@ -45,12 +45,32 @@ typedef struct XhttpPolicyContract {
     uint32 combinePlanHeaderIndexOffset, combinePlanDecisionOffset, combinePlanActionsOffset;
     uint32 combinePlanHasRangeOffset, combinePlanHasLengthOffset, combinePlanCompleteOffset;
     uint32 fragmentDecisionSize, coverageResultSize, combineDecisionSize;
+    uint32 cacheKeySize, cacheKeyMethodOffset, cacheKeyURIOffset;
+    uint32 cacheKeyPartitionOffset, cacheKeyFieldsOffset, cacheKeyFieldCountOffset;
+    uint32 cachePartSize, cachePartOffsetOffset, cachePartDataOffset;
+    uint32 recordInputSize, recordInputKeyOffset, recordInputVersionOffset;
+    uint32 recordInputStatusOffset, recordInputFlagsOffset, recordInputReasonOffset;
+    uint32 recordInputFieldsOffset, recordInputFieldCountOffset, recordInputTrailersOffset;
+    uint32 recordInputTrailerCountOffset, recordInputPartsOffset, recordInputPartCountOffset;
+    uint32 recordInputLengthOffset, recordInputResponseTimeOffset, recordInputRequestClockOffset;
+    uint32 recordInputResponseClockOffset;
+    uint32 storeConfigSize, storeConfigInitialEntriesOffset, storeConfigMaxEntriesOffset;
+    uint32 storeConfigMaxBytesOffset, storeConfigMaxEntryBytesOffset;
+    uint32 storeStatsSize, storeStatsEntriesOffset, storeStatsBytesOffset;
+    uint32 storeStatsLookupsOffset, storeStatsHitsOffset, storeStatsMissesOffset;
+    uint32 storeStatsStoresOffset, storeStatsReplacementsOffset, storeStatsRejectedOffset;
+    uint32 storeStatsConflictsOffset, storeStatsEvictionsOffset, storeStatsRemovalsOffset;
+    uint32 storeOpsSize, storeOpsGetOffset, storeOpsPutOffset;
+    uint32 storeOpsInsertOffset, storeOpsReplaceOffset, storeOpsRemoveRecordOffset;
+    uint32 storeOpsRemoveOffset, storeOpsRemoveURIOffset, storeOpsClearOffset;
+    uint32 storeOpsStatsOffset, storeOpsCloseOffset;
+    uint32 storeLookupSize, storePutSize, storeChangeSize;
     const char* xrtSha256;
     const char* xhttpSha256;
     const char* policySha256;
 } XhttpPolicyContract;
 
-#define XHTTP_POLICY_CONTRACT_INIT {sizeof(XhttpPolicyContract), 5u, XHTTP_POLICY_TARGET, \
+#define XHTTP_POLICY_CONTRACT_INIT {sizeof(XhttpPolicyContract), 6u, XHTTP_POLICY_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xurl), offsetof(xurl, Host), offsetof(xurl, Fragment), \
     sizeof(xhttpredirectconfig), offsetof(xhttpredirectconfig, MaxHops), sizeof(xhttpredirecterror), \
     sizeof(xcookiejarconfig), offsetof(xcookiejarconfig, LaxUnsafeAge), offsetof(xcookiejarconfig, IsPublicSuffix), \
@@ -91,6 +111,36 @@ typedef struct XhttpPolicyContract {
     offsetof(xhttpcachecombineplan, HasLength), offsetof(xhttpcachecombineplan, Complete), \
     sizeof(xhttpcachefragmentdecision), sizeof(xhttpcachecoverageresult), \
     sizeof(xhttpcachecombinedecision), \
+    sizeof(xhttpcachekey), offsetof(xhttpcachekey, Method), \
+    offsetof(xhttpcachekey, URI), offsetof(xhttpcachekey, Partition), \
+    offsetof(xhttpcachekey, Fields), offsetof(xhttpcachekey, FieldCount), \
+    sizeof(xhttpcachepart), offsetof(xhttpcachepart, Offset), \
+    offsetof(xhttpcachepart, Data), \
+    sizeof(xhttpcacherecordinput), offsetof(xhttpcacherecordinput, Key), \
+    offsetof(xhttpcacherecordinput, Version), offsetof(xhttpcacherecordinput, Status), \
+    offsetof(xhttpcacherecordinput, Flags), offsetof(xhttpcacherecordinput, Reason), \
+    offsetof(xhttpcacherecordinput, Fields), offsetof(xhttpcacherecordinput, FieldCount), \
+    offsetof(xhttpcacherecordinput, Trailers), offsetof(xhttpcacherecordinput, TrailerCount), \
+    offsetof(xhttpcacherecordinput, Parts), offsetof(xhttpcacherecordinput, PartCount), \
+    offsetof(xhttpcacherecordinput, Length), offsetof(xhttpcacherecordinput, ResponseTime), \
+    offsetof(xhttpcacherecordinput, RequestClock), offsetof(xhttpcacherecordinput, ResponseClock), \
+    sizeof(xhttpcacheconfig), offsetof(xhttpcacheconfig, InitialEntries), \
+    offsetof(xhttpcacheconfig, MaxEntries), offsetof(xhttpcacheconfig, MaxBytes), \
+    offsetof(xhttpcacheconfig, MaxEntryBytes), \
+    sizeof(xhttpcachestats), offsetof(xhttpcachestats, Entries), \
+    offsetof(xhttpcachestats, Bytes), offsetof(xhttpcachestats, Lookups), \
+    offsetof(xhttpcachestats, Hits), offsetof(xhttpcachestats, Misses), \
+    offsetof(xhttpcachestats, Stores), offsetof(xhttpcachestats, Replacements), \
+    offsetof(xhttpcachestats, Rejected), offsetof(xhttpcachestats, Conflicts), \
+    offsetof(xhttpcachestats, Evictions), offsetof(xhttpcachestats, Removals), \
+    sizeof(xhttpcacheops), offsetof(xhttpcacheops, Get), \
+    offsetof(xhttpcacheops, Put), offsetof(xhttpcacheops, Insert), \
+    offsetof(xhttpcacheops, Replace), offsetof(xhttpcacheops, RemoveRecord), \
+    offsetof(xhttpcacheops, Remove), offsetof(xhttpcacheops, RemoveURI), \
+    offsetof(xhttpcacheops, Clear), offsetof(xhttpcacheops, Stats), \
+    offsetof(xhttpcacheops, Close), \
+    sizeof(xhttpcachelookup), sizeof(xhttpcacheput), \
+    sizeof(xhttpcachechange), \
     XHTTP_POLICY_XRT_SHA256, XHTTP_POLICY_XHTTP_SHA256, XHTTP_POLICY_SHA256}
 
 enum {
