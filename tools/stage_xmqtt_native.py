@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
-from stage_xrt_source_package import stage
+from stage_xrt_source_package import stage, tls_server_role_header
 
 
 HOSTED = ROOT / "lib/bindings/xmqtt/hosted"
@@ -34,29 +34,9 @@ def set_manifest(path, value):
 
 
 def write_tls_server_role(package, sdk):
-    declarations = []
-    inputs = {}
-    layouts = {
-        "xl6_tls_selector_owner.h": ("XL6_TlsSelectorOpsV1", "XL6_TlsSelectorV1"),
-        "xl6_tls_resume_lookup_owner.h": ("XL6_TlsResumeLookupOpsV1", "XL6_TlsResumeLookupV1"),
-        "xl6_tls_role_context_internal.h": ("XL6_TlsProtocolsV1", "XL6_TlsServerContextV1"),
-    }
-    for filename, types in layouts.items():
-        source = sdk / "__xl_runtime" / filename
-        body = source.read_text(encoding="utf-8")
-        authoritative = (ROOT / "src/runtime" / filename).read_text(encoding="utf-8")
-        if body != authoritative:
-            raise ValueError(f"the SDK TLS server role layout differs from this checkout: {filename}")
-        inputs[filename] = sha256(source)
-        for name in types:
-            match = re.search(r"^typedef struct " + name + r"\s*\{[^}]*\}\s*" + name + r";", body, re.M)
-            if not match:
-                raise ValueError(f"missing TLS server role declaration {name}")
-            declarations.append(match.group())
+    declarations, inputs = tls_server_role_header(sdk, "XL6_XMQTT_TLS_SERVER_ROLE_H")
     header = package / "include/xmqtt_tls_server_role.h"
-    write_text(header, "#ifndef XL6_XMQTT_TLS_SERVER_ROLE_H\n#define XL6_XMQTT_TLS_SERVER_ROLE_H\n"
-        "/* Exact data declarations from the matched host SDK. */\n"
-        + "\n\n".join(declarations) + "\n#endif\n")
+    write_text(header, declarations)
     return {"inputSha256": inputs, "generatedHeaderSha256": sha256(header)}
 
 

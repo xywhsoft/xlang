@@ -94,7 +94,7 @@ func main(...) as int
         auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), config,
             func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
                 assert runtime.state == server.XHTTP_SERVER_RUNNING
-                assert connection.endpoint == c_size(0) and not connection.secure
+                assert connection.endpoint == c_size(0) and not connection.secure and connection.tls() == null
                 seen.count += 1
                 seen.last = request
                 if request.target() == b"/first" then

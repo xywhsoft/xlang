@@ -60,6 +60,8 @@ export extern "xhttpserver*" class HttpServer @header("xlang_http_service.h") @l
     native point handle
     static extern "xl6HttpServiceConfigInit" @no_raise @c_output(0) func defaults() as HttpServerConfig
     static extern "xl6HttpServiceStart" @no_raise @c_ref(2) @c_pack(3,"XL6HttpServiceHandlers",3,2) @c_pack_callback_group(3,"Data",4) @c_pack_field(3,"Request",3,"owned_callback") @c_pack_field(3,"Shutdown",4,"owned_callback") @c_owned_callback(3,-1,"XL6HttpServiceOwner",0) @c_owned_callback(4,-1,"XL6HttpServiceOwner",0) @c_result("owned_view") @factory(5,0,_dropServerStartup) func start(NetEngine engine, NetAddress address, HttpServerConfig config, HttpServerRequestHandler request, HttpServerShutdownHandler? shutdown=null) as HttpServer
+    static extern "xl6HttpServiceStartTls" @no_raise @c_ref(2) @c_null(4,"xvalue*") @c_pack(5,"XL6HttpServiceHandlers",4,2) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Request",4,"owned_callback") @c_pack_field(5,"Shutdown",5,"owned_callback") @c_owned_callback(4,-1,"XL6HttpServiceOwner",0) @c_owned_callback(5,-1,"XL6HttpServiceOwner",0) @c_result("owned_view") @factory(7,0,_dropServerStartup) func startTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context, HttpServerRequestHandler request, HttpServerShutdownHandler? shutdown=null) as HttpServer
+    static extern "xl6HttpServiceStartTlsWithOptions" @no_raise @c_ref(2) @c_pack(5,"XL6HttpServiceHandlers",5,2) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Request",5,"owned_callback") @c_pack_field(5,"Shutdown",6,"owned_callback") @c_owned_callback(5,-1,"XL6HttpServiceOwner",0) @c_owned_callback(6,-1,"XL6HttpServiceOwner",0) @c_result("owned_view") @factory(7,0,_dropServerStartup) func startTls(NetEngine engine, NetAddress address, HttpServerConfig config, TlsServerContext context, TlsStreamOptions options, HttpServerRequestHandler request, HttpServerShutdownHandler? shutdown=null) as HttpServer
     extern "xl6HttpServiceRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropServerRef) func retain() as HttpServer
     extern "xl6HttpServiceState" @no_raise @c_const(0) get state() as c_uint
     extern "xrtHttpServerSecure" @no_raise @c_const(0) get secure() as bool
@@ -84,11 +86,19 @@ export extern "xhttpconn*" class HttpConnection @header("xlang_http_service.h") 
     native point handle
     extern "xl6HttpServiceConnectionState" @no_raise @c_const(0) get state() as c_uint
     extern "xrtHttpConnSecure" @no_raise @c_const(0) get secure() as bool
+    extern "xrtHttpConnTls" @no_raise @c_result("scope_view",0) func tls() as HttpTlsStreamView?
     extern "xrtHttpConnEndpoint" @no_raise @c_const(0) get endpoint() as c_size
     extern "xl6HttpServiceConnectionStats" @no_raise @c_const(0) @c_output(1,0) func stats() as HttpConnectionStats
     extern "xl6HttpServiceReply" @no_raise @c_text_view(1) @c_bytes_view(2) func reply(c_ushort status, string contentType, bytes body) as c_int
     extern "xrtHttpConnClose" @no_raise func close() as bool
     extern "xrtHttpConnAbort" @no_raise func abort() as bool
+end
+
+export extern "xtlsstream*" class HttpTlsStreamView @header("xlang_http_service.h") @lifetime("callback")
+    native point handle
+    extern "xl6HttpServiceTlsProtocol" @no_raise @c_result("bytes_view") func protocol() as bytes?
+    extern "xl6HttpServiceTlsVersion" @no_raise get version() as c_uint
+    extern "xl6HttpServiceTlsCipher" @no_raise get cipher() as c_uint
 end
 
 export extern "const xhttpserverrequest*" class HttpRequestView @header("xlang_http_service.h") @lifetime("callback")

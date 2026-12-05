@@ -1,0 +1,54 @@
+// xl run lib/bindings/xhttp-server/examples/serve_https_over_loopback.xl
+// 使用配套的公开教学证书和回环地址。预期输出 200 secure。
+import "xhttp-server" as server
+from "tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func reply(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+    auto transport = connection.tls()
+    if transport == null then throw RuntimeError "missing HTTPS transport" end
+    assert (transport.protocol() ?? b"") == b"http/1.1"
+    assert request.target() == b"/hello"
+    assert connection.reply(200, "text/plain", b"secure") == server.XNET_RESULT_OK
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        // 服务端只接受 HTTP/1.1 的 ALPN，证书名称为 localhost。
+        auto service = server.HttpServer.startTls(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+            lessonServerContext().withProtocols([b"http/1.1"], true), reply)
+        try
+            auto role = lessonClientContext().withProtocols([b"http/1.1"])
+            auto peer = TlsStream(engine, NetAddress.loopback(4, int(service.localPort())), role, "localhost")
+            try
+                assert service.secure and peer.waitOpen(5000)
+                bytes wire = b"GET /hello HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+                assert peer.send(wire, -1, 5000) == wire.length
+                auto response = Buffer()
+                while not string.contains(response.text(), "\r\n\r\nsecure")
+                    auto part = peer.recv(128, 5000)
+                    assert part.length > 0 and response.append(part)
+                end
+                assert string.startsWith(response.text(), "HTTP/1.1 200 OK\r\n")
+                println("200 secure")
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

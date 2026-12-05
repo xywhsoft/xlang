@@ -1,0 +1,3384 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "status": "qualified-local-candidate",
+  "product": "xhttp-server",
+  "scope": "Single-endpoint HTTP/1 over TCP and TLS, buffered requests, fixed replies and deterministic shutdown",
+  "capturedAt": "2026-12-06T07:42:04+08:00",
+  "previousCandidate": {
+    "path": "dev/release-materials/provenance/xrt-xhttp-server-service-candidate-20261206.json",
+    "sha256": "4a40bb233d9ed0ff321a872ebf6713202e3c200dc1b95dd4d0912b7b41f9810d"
+  },
+  "upstreamPin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "latestUpstream": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "verifiedIndependentProductCount": 25,
+  "upstreamProductTrees": {
+    "xacme": "bfc1877203048528608baa4bc041377efad7bf78",
+    "xcron": "95366062aa0a8c5c2826258318e0b9497d849b18",
+    "xhttp-client": "f7db99d98999b262f2eb05956a3ee4ffd0d3d3c6",
+    "xhttp-policy": "1da6e92e990f0021af766041fbe812344fe5bb61",
+    "xhttp-server": "ce477d69b62d005dbb45592292607f585402e3f0",
+    "xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "ximap": "f91ae01c792df224dd7ac214b43dfb9a67576bbc",
+    "xjwt": "f02e2269adfb30d1be201602ab03abb57da1d066",
+    "xllm-session": "e4a7880e6a4834ff0cab79d2f14831e55033b519",
+    "xllm": "2f1c412b70896fb0057848640db3abb271aa670e",
+    "xmail": "14cdfceff19e1e2737a670626892c97d347b36ce",
+    "xmqtt": "c881c4714d9fab4f7d4f20c9c652cc5dc0da8672",
+    "xoauth2": "1a751b68fdd868755770e3e84edcc739d094e9b8",
+    "xpop3": "8983c0e8585b14efb10592aadce8a929a885d244",
+    "xredis": "9dad2794c698031f6de8c30e728dd567ff263ecd",
+    "xrpc": "2ba215c2462fb35240e0139b7f5f4fb9bc27d232",
+    "xrudp": "61d004f514b3fb7956e8e134ef7bf68eda567df1",
+    "xsmtp": "714fcf3eb95dd49a6cf8559adc45d80fece7df43",
+    "xssh": "6f80f8afd876104d5c6137c0fd583e0d45ec9546",
+    "xtp": "4b6a8db776f27ee91cc01414a95047f965d1722d",
+    "xwork": "71096061555367a0cf7a6e238d44aebb5c9d9541",
+    "xws-client": "225e1e415a60c7e765f58b3db6e4f58f0ef2e2f8",
+    "xws-group": "3bb1dd51650446730711fe06e53068cf058ac8c8",
+    "xws-server": "4b0c57af1a7c74fd3b41ddbffebb4118d013c117",
+    "xws": "d40867e6092ca6afe35daec9001019bad97b3baf"
+  },
+  "upstreamSourceSha256": {
+    "LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "extlibs/xhttp-server/config/modules.json": "cffcb51b75be3847f39b81f9f0c1b6387be8339d5a6c9d3ff10aed4b2943c91e",
+    "extlibs/xhttp-server/include/xrt/http_server_runtime.h": "d018ae0340a39150e63f0f91c706afd09e266a1d5031c4850680ab431230d798",
+    "extlibs/xhttp-server/src/http/http_server_connection.c": "271fde055d28e0a45388669b816f191ee70e5dec11b347d1d128d0fd0865f70c",
+    "extlibs/xhttp-server/src/http/http_server_future.c": "3e556d54246b8df292e0fe8dc934b6187dcaec4113d299c66b9cfbb16b69b476",
+    "extlibs/xhttp-server/src/http/http_server_runtime.c": "4ef80a2251abfd47f1945adaed4ca07d30774da393c607b82f7edc5089936b1c",
+    "extlibs/xhttp-server/src/http/http_server_tls.c": "84cef9b2d88123d8d0d46ea97a588de9cabab1a1a8aba4fc3df06fca3c7304e3",
+    "extlibs/xhttp-server/tests/http/test_http_server_tls.c": "eb076dfb3238ae3d290279d12a84a26aa66e7e2bb3a5d262b06b85404d0a5551",
+    "extlibs/xhttp-server/tests/http/test_http_server_tls_handshake.c": "0172a88504fa0738e37fd43658e2b64174e56fff67d3e7c6c03e2ccc5ee38000",
+    "extlibs/xhttp-server/tests/http/test_http_server_tls_handshake_iocp.c": "5b99ac7cd4bfc3fffef96fc49a16170528c0b0bf8c2706798814dcd18e6eab36",
+    "extlibs/xhttp-server/tests/http/test_http_server_tls_handshake_uring.c": "47592cd57441c40565af6a77e9d6f35892b7b1e7cf77999b8031dcdcced74076",
+    "extlibs/xhttp-server/tests/http/test_http_server_tls_invalid.c": "12ec4e18119a0a4354243fa8dad805e8eacf135d0b81cb6fd48bbdc25b16c3d2",
+    "extlibs/xhttp-server/tests/http/test_http_server_tls_iocp.c": "19e33567586fab0a8606865d0a5c32050249adc6e2f828dfd248c8b732d3832d",
+    "extlibs/xhttp-server/tests/http/test_http_server_tls_oom.c": "6cac9dd317ea6c0e84643396df71573aa036032ad37f904e8070e58f2e56b8d5",
+    "extlibs/xhttp-server/tests/http/test_http_server_tls_uring.c": "78da6947f3db23904f87cbcf58b22ecf02f3d96133c01183c621efaee94115be",
+    "extlibs/xhttp-server/tests/http/test_http_server_tls_write.c": "e5a53dc4fbc2ac360188529f4f39980b184a46f2ae24be14988ad7655ee1892f",
+    "extlibs/xhttp-server/tests/http/test_http_server_tls_write_iocp.c": "a1d728f84fe5dc3b440042372cbe5113fcbc54f6db49ea26f4f62bb3a0005ee7",
+    "extlibs/xhttp-server/tests/http/test_http_server_tls_write_uring.c": "a2b7c7633cf5040ef5d665a231454d070d9d61482bf48fcbaefa44354cbb4c1a",
+    "single/extlibs/xhttp-server.h": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568",
+    "single/extlibs/xhttp-server_decl.h": "4d784d7d7d5f1fa828e96e9cbcfc13e6b25e4ce24aef3c2184eaa68c612c22b7",
+    "single/extlibs/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+    "single/xrt.h": "7234aad4e67b86739880471c1668f62038ace4c565a46102e28e9ae70d0be94b"
+  },
+  "upstreamHeadCoreHeaderSha256": "fe851d14d352bf9f330b88ca5d464ff7a5f7238476a7e171560e8aa5296cf9f6",
+  "residentCore": "Delivery and measurement use the SDK matched to the pinned xlang compiler. The upstream core header and tested resident SDK have separate digests.",
+  "sourceSha256": {
+    "docs/foreign-declarations.md": "9c9d40f3e756f921a04470b867fa6e799196795647b536ec00cc9339e7ce9202",
+    "docs/xrt-extension-integration.md": "d3ab72288d6664478109e3b63fc99568551713573a719732842647baee6c1c47",
+    "lib/bindings/xhttp-server/README.md": "28bc19118d5af66c0346409e8d591dcd439b3adbec4ce51489c72041addf5895",
+    "lib/bindings/xhttp-server/bench/server_reference.c": "af7410745f444898e1f249c8c331e613b330487fa37bf31633417fdda500ec08",
+    "lib/bindings/xhttp-server/bench/server_reference.h": "672e8674260f8296c7ea669f64b375593f2c79e6424b453377a9894459f605cb",
+    "lib/bindings/xhttp-server/bench/server_workload.xl": "b0a2739dd5c63495e2645d487375ffd2c298b3f7809d42726c38b9eadde0cf77",
+    "lib/bindings/xhttp-server/examples/serve_https_over_loopback.xl": "4415a0a0453bea57878dbb9ec204ca84f1c1ba06ffad0be0482f18c722aff982",
+    "lib/bindings/xhttp-server/examples/serve_over_loopback.xl": "94211b0606c4a689bdf14107b42f6eeef79732de366fc3aaedcca45fd9d59aae",
+    "lib/bindings/xhttp-server/examples/tls_lesson_identity.xl": "065ac2258efb219c7a2de85f7edb0474da5677d9b0cf98c01529f1924df96ed2",
+    "lib/bindings/xhttp-server/hosted/bootstrap.c": "8c6161e006b18df643febc872b12191aecbb501125adbea41e7cd3e13ba90e7c",
+    "lib/bindings/xhttp-server/hosted/bootstrap.xl": "7c6b4784ac47ee622e8372fb57244ed3118345c5b7b9587fc6ddbf4dccc9a1fe",
+    "lib/bindings/xhttp-server/hosted/contract.h": "3a8ab24844c3ae3aaa192b3006581dcb1b08a3d15cf6032eea4bf5453b56809c",
+    "lib/bindings/xhttp-server/hosted/provider.c": "0236a8128e6789f6b29a8696d82587d49017e574ffa088ac5313a640041d4cdf",
+    "lib/bindings/xhttp-server/hosted/static_bootstrap.c": "538b11d5debff6a3bdae889198bd05670fb5a653553e54560c64f735ed24f44e",
+    "lib/bindings/xhttp-server/include/xhttp_service_tls_role.h": "680853d537b8a83abd57011a3b9457f48310ab26b737a12b686c15c92ac677ff",
+    "lib/bindings/xhttp-server/include/xlang_http_service.h": "010f0a343657ac5b97e6b58f7f905a853c20f612f371592e244f79701bf39283",
+    "lib/bindings/xhttp-server/include/xlang_xhttp_server_runtime.h": "c7b1666df51cdba97c5389819e0b460dcfcc4fa46dc4cebc862389cbb423846a",
+    "lib/bindings/xhttp-server/native/server.c": "f7302260b1de0e13516a16cb4be0719e56d86b633744dc406308392631405c34",
+    "lib/bindings/xhttp-server/native/xhttp_server.c": "e155e3b681a1aa77f5123169a6a46ba423a05b5932cc1f86f93f9a30a570c259",
+    "lib/bindings/xhttp-server/src/server.xl": "2d2fb79eb51c9afef19b9a0922581eb24987e044c9d98487bc70ac0a75df1be1",
+    "lib/bindings/xhttp-server/test/native_binding_contract.xl": "fc83e817b3ce509bfb644aff2e7cbb603ef1a49c83a2e09ba7fa9d56b3194146",
+    "lib/bindings/xhttp-server/test/native_peer.c": "d97bd84dd8334948cd2f9283da886f258b51d78b70132dc7a3733d6f417fe886",
+    "lib/bindings/xhttp-server/test/service_contract.xl": "e994a48bf0a21ab21300a1842c459b8bdb274dba53cb59b263eeee26e0c25216",
+    "lib/bindings/xhttp-server/test/service_failures.xl": "42e34f8a4d37579888d1d0e4951382039aa64010889c748cf207b370e03a5ede",
+    "lib/bindings/xhttp-server/test/service_tls_contract.xl": "8a1cbe69211fd8ccce08bd9e71c207a9c5512320486c85f28d1205f092f15ed5",
+    "lib/bindings/xhttp-server/test/service_tls_failures.xl": "249308cc7e14b285ff43b3102f6d846093ab2be7289e4153f34b100fd978ce85",
+    "lib/bindings/xhttp-server/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "lib/bindings/xhttp-server/vendor/xhttp-server.h": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568",
+    "lib/bindings/xhttp-server/xlang.package.json": "9d776ab29cc1eaf92c2db74de3cfb4423a1b3d90c846aa8a4c6d42d2cd749044",
+    "tools/check_xhttp_client.py": "9e7834b76236dfc8f738e1403af6bf4d894a8f23a89629ce750acb9195e6ac7a",
+    "tools/check_xhttp_server.py": "fbaca83b20b52d26a0152e5e81a8671577b338e830fdf9c4aca0faf050aa0c30",
+    "tools/stage_xhttp_client_native.py": "6d36dfe349de2493ff8478585a073fdbfb4af78c3b7f6c5450178e7f3318e96e",
+    "tools/stage_xhttp_server_native.py": "e93fa94a5b103b0a995e070a2f870b08b72230644a04b93ce2a50cbfca17626f",
+    "tools/stage_xmqtt_native.py": "503f75dd2e0c1a920e174e2e2bc829d734b1973bcf977bf1bec5913514cac7e0",
+    "tools/stage_xrt_source_package.py": "b9c9741d065a8ebf5e0ce9e53d63518b3dcb5faaae18a56bfcf5acf9a296f10b"
+  },
+  "sourceGitBlobs": {
+    "docs/foreign-declarations.md": "005bbaf3182a935854b37c4376f2afc559ee5be2",
+    "docs/xrt-extension-integration.md": "e61b6cac5e065cb1390a6010e0b38a510818a562",
+    "lib/bindings/xhttp-server/README.md": "f1996538e67a4e88792cfe2d3cfe2e4c13d0bd7c",
+    "lib/bindings/xhttp-server/bench/server_reference.c": "9166430005a2f0c711a406808e1f6b221f412585",
+    "lib/bindings/xhttp-server/bench/server_reference.h": "48a63a98daf57860994058456b4adb3f630aef62",
+    "lib/bindings/xhttp-server/bench/server_workload.xl": "e48dc83bb530576cd5a816546c5e70f9e7369a95",
+    "lib/bindings/xhttp-server/examples/serve_https_over_loopback.xl": "f5169dfe4d5dda3051e1795346421f0e14239c18",
+    "lib/bindings/xhttp-server/examples/serve_over_loopback.xl": "49e897226a88bfc9ab77a461b4b364541bbdd28f",
+    "lib/bindings/xhttp-server/examples/tls_lesson_identity.xl": "579fb9a6fbadc7368508f760255377a104468312",
+    "lib/bindings/xhttp-server/hosted/bootstrap.c": "e6ca2609fd67a5b19c934f01b8224e544af4b4d7",
+    "lib/bindings/xhttp-server/hosted/bootstrap.xl": "c7b88e688300cf4b6fbc83b3c63ed8cdae6999f5",
+    "lib/bindings/xhttp-server/hosted/contract.h": "0e1b5b071130d82a6dafb2782c6524502aff5583",
+    "lib/bindings/xhttp-server/hosted/provider.c": "9ece7e9411fb0f01e044641cb2d978a16903164c",
+    "lib/bindings/xhttp-server/hosted/static_bootstrap.c": "c72ef1cfbb438ab0f363a0b9b7367e93b353428f",
+    "lib/bindings/xhttp-server/include/xhttp_service_tls_role.h": "664b173fd395595a2c9a03b06fec6b14af072efd",
+    "lib/bindings/xhttp-server/include/xlang_http_service.h": "96f3ce06becd6000ca529ad5728c85a01708045d",
+    "lib/bindings/xhttp-server/include/xlang_xhttp_server_runtime.h": "753447591c2a9946740ce72e715be66b2378cf29",
+    "lib/bindings/xhttp-server/native/server.c": "a58a1bdc8dbebf56a92609916b36a551a7c77e1e",
+    "lib/bindings/xhttp-server/native/xhttp_server.c": "7a4048e15c7963d59ca846fef85bb2e70c203912",
+    "lib/bindings/xhttp-server/src/server.xl": "9d6e5c8707f587b6a8094df4e030b4cd82ea0d0c",
+    "lib/bindings/xhttp-server/test/native_binding_contract.xl": "01328669d20b62a9f6c31cc5d75ea1f5de48a237",
+    "lib/bindings/xhttp-server/test/native_peer.c": "bea855c842d2f2684a6a88ac77c2447a3cef08aa",
+    "lib/bindings/xhttp-server/test/service_contract.xl": "37fb958d42c599a5851e6ba7213414e8199655d8",
+    "lib/bindings/xhttp-server/test/service_failures.xl": "42d578898904e0720eed4f51f1dbf79cc3b7423c",
+    "lib/bindings/xhttp-server/test/service_tls_contract.xl": "3ce86b82119ec101c3f2099e1c3a8eaf02e18a43",
+    "lib/bindings/xhttp-server/test/service_tls_failures.xl": "16e58976282c44b75eb43bf21e12d24e28952007",
+    "lib/bindings/xhttp-server/vendor/LICENSE": "3059e6e20b166235980aadc6824c4736a5234e12",
+    "lib/bindings/xhttp-server/vendor/xhttp-server.h": "4cabb71a1f5e90ec58ffc98cb75a97f82a356d89",
+    "lib/bindings/xhttp-server/xlang.package.json": "a286326b41477e21865f47a66cfa93305f70b5c2",
+    "tools/check_xhttp_client.py": "bc705597c20b6ea6f1ab2624de6cb00eb68953b8",
+    "tools/check_xhttp_server.py": "1f2274235ffb024173c8cddaa61e31d2d6d6d9b7",
+    "tools/stage_xhttp_client_native.py": "8a25effc956a51b70121834bd000fcf15fe61ac2",
+    "tools/stage_xhttp_server_native.py": "47a0501d61730973e042426dc178588946729647",
+    "tools/stage_xmqtt_native.py": "b7530f3629c43e53694cd5bbdd519203ed979498",
+    "tools/stage_xrt_source_package.py": "bd07b572f7952c8f8c0417fe3c8d588f4511e095"
+  },
+  "upstreamFunctionCount": 141,
+  "nativeFunctionCount": 141,
+  "languageFunctionCount": 11,
+  "partialLanguageFunctionCount": 13,
+  "api": {
+    "xrtHttpBodyFileConfigInit": {
+      "nativeSignature": "void xrtHttpBodyFileConfigInit( xhttpbodyfileconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpBodyFileAdopt": {
+      "nativeSignature": "xhttpbody* xrtHttpBodyFileAdopt( xasyncfile* pFile, uint64 iOffset, uint64 iLength, const xhttpbodyfileconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpBodyFileFuture": {
+      "nativeSignature": "xfuture* xrtHttpBodyFileFuture( xtaskpool* pPool, cstr sPath, const xhttpbodyfileconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpBodyFileRangeFuture": {
+      "nativeSignature": "xfuture* xrtHttpBodyFileRangeFuture( xtaskpool* pPool, cstr sPath, uint64 iOffset, uint64 iLength, const xhttpbodyfileconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticPathConfigInit": {
+      "nativeSignature": "void xrtHttpStaticPathConfigInit( xhttpstaticpathconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticPathWrite": {
+      "nativeSignature": "xhttpstaticpathstatus xrtHttpStaticPathWrite( xstrview RawPath, const xhttpstaticpathconfig* pConfig, char* sOutput, size_t iCapacity, size_t* pSize, bool* pTrailingSlash )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticPathInit": {
+      "nativeSignature": "void xrtHttpStaticPathInit( xhttpstaticpath* pPath )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticPathMap": {
+      "nativeSignature": "bool xrtHttpStaticPathMap( xstrview RawPath, const xhttpstaticpathconfig* pConfig, xhttpstaticpath* pPath )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticPathFree": {
+      "nativeSignature": "void xrtHttpStaticPathFree( xhttpstaticpath* pPath )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticFileOpen": {
+      "nativeSignature": "xhttpstaticfile* xrtHttpStaticFileOpen( xtaskpool* pPool, xroot Root, cstr sPath )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticFileFuture": {
+      "nativeSignature": "xfuture* xrtHttpStaticFileFuture( xtaskpool* pPool, xroot Root, cstr sPath )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticFileRef": {
+      "nativeSignature": "xhttpstaticfile* xrtHttpStaticFileRef( xhttpstaticfile* pFile )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticFileDestroy": {
+      "nativeSignature": "void xrtHttpStaticFileDestroy( xhttpstaticfile* pFile )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticFileInfo": {
+      "nativeSignature": "const xfileinfo* xrtHttpStaticFileInfo( const xhttpstaticfile* pFile )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticFileRepresentation": {
+      "nativeSignature": "const xhttprepresentation* xrtHttpStaticFileRepresentation( const xhttpstaticfile* pFile )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticFileSize": {
+      "nativeSignature": "uint64 xrtHttpStaticFileSize( const xhttpstaticfile* pFile )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticFileTakeFile": {
+      "nativeSignature": "xasyncfile* xrtHttpStaticFileTakeFile( xhttpstaticfile* pFile )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticFileTakeBody": {
+      "nativeSignature": "xhttpbody* xrtHttpStaticFileTakeBody( xhttpstaticfile* pFile, uint64 iOffset, uint64 iLength )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticFileTakeBodyAll": {
+      "nativeSignature": "xhttpbody* xrtHttpStaticFileTakeBodyAll( xhttpstaticfile* pFile )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticPlanConfigInit": {
+      "nativeSignature": "void xrtHttpStaticPlanConfigInit( xhttpstaticplanconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticPlanBuild": {
+      "nativeSignature": "bool xrtHttpStaticPlanBuild( xstrview Method, const xhttpfield* pFields, size_t iFieldCount, const xhttprepresentation* pCurrent, uint64 iLength, xhttpbyterange* pRanges, size_t iRangeCapacity, const xhttpstaticplanconfig* pConfig, xhttpstaticplan* pPlan )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticResponseConfigInit": {
+      "nativeSignature": "void xrtHttpStaticResponseConfigInit( xhttpstaticresponseconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticResponseBuild": {
+      "nativeSignature": "bool xrtHttpStaticResponseBuild( const xhttpstaticplan* pPlan, const xhttpbyterange* pRanges, const xhttprepresentation* pCurrent, const xhttpstaticresponseconfig* pConfig, void* pWorkspace, size_t iCapacity, size_t* pSize, xhttpstaticresponse* pResponse )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticMultipartBodyAdopt": {
+      "nativeSignature": "xhttpbody* xrtHttpStaticMultipartBodyAdopt( xasyncfile* pFile, const xhttpbyterange* pRanges, size_t iRangeCount, uint64 iCompleteLength, xstrview ContentType, xstrview Boundary )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticFileTakeMultipartBody": {
+      "nativeSignature": "xhttpbody* xrtHttpStaticFileTakeMultipartBody( xhttpstaticfile* pFile, const xhttpbyterange* pRanges, size_t iRangeCount, xstrview ContentType, xstrview Boundary )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpSseReplyCreate": {
+      "nativeSignature": "xhttpreply* xrtHttpSseReplyCreate( const xhttpbodystreamconfig* pConfig, xhttpbodystream** ppStream )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpSseSend": {
+      "nativeSignature": "xhttpbodystreamresult xrtHttpSseSend( xhttpbodystream* pStream, xstrview Data )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpSseSendEvent": {
+      "nativeSignature": "xhttpbodystreamresult xrtHttpSseSendEvent( xhttpbodystream* pStream, const xhttpsseevent* pEvent )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpSseSendComment": {
+      "nativeSignature": "xhttpbodystreamresult xrtHttpSseSendComment( xhttpbodystream* pStream, xstrview Comment )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerConfigInit": {
+      "nativeSignature": "void xrtHttpServerConfigInit(xhttpserverconfig* pConfig)",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "HttpServer.defaults projects HTTP/1 limits and timeouts; native Network configuration currently uses one address and upstream defaults."
+    },
+    "xrtHttpServerEventsInit": {
+      "nativeSignature": "void xrtHttpServerEventsInit(xhttpserverevents* pEvents)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerStart": {
+      "nativeSignature": "xhttpserver* xrtHttpServerStart( xnetengine* pEngine, const xhttpserverconfig* pConfig, const xhttpserverevents* pEvents )",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "HttpServer.start starts one plain endpoint with native buffered-request and shutdown callbacks."
+    },
+    "xrtHttpServerRef": {
+      "nativeSignature": "xhttpserver* xrtHttpServerRef(xhttpserver* pServer)",
+      "nativeImage": true,
+      "status": "verified",
+      "xlang": "HttpServer.retain"
+    },
+    "xrtHttpServerDestroy": {
+      "nativeSignature": "void xrtHttpServerDestroy(xhttpserver* pServer)",
+      "nativeImage": true,
+      "status": "verified",
+      "xlang": "HttpServer.close / owned view cleanup"
+    },
+    "xrtHttpServerDrain": {
+      "nativeSignature": "bool xrtHttpServerDrain(xhttpserver* pServer)",
+      "nativeImage": true,
+      "status": "verified",
+      "xlang": "HttpServer.drain"
+    },
+    "xrtHttpServerAbort": {
+      "nativeSignature": "bool xrtHttpServerAbort(xhttpserver* pServer)",
+      "nativeImage": true,
+      "status": "verified",
+      "xlang": "HttpServer.abort"
+    },
+    "xrtHttpServerState": {
+      "nativeSignature": "xhttpserverstate xrtHttpServerState(const xhttpserver* pServer)",
+      "nativeImage": true,
+      "status": "verified",
+      "xlang": "HttpServer.state / HttpServerControl.state"
+    },
+    "xrtHttpServerSecure": {
+      "nativeSignature": "bool xrtHttpServerSecure(const xhttpserver* pServer)",
+      "nativeImage": true,
+      "status": "verified",
+      "xlang": "HttpServer.secure verified on plain and secure listeners."
+    },
+    "xrtHttpServerEndpointCount": {
+      "nativeSignature": "size_t xrtHttpServerEndpointCount( const xhttpserver* pServer )",
+      "nativeImage": true,
+      "status": "verified",
+      "xlang": "HttpServer.endpointCount"
+    },
+    "xrtHttpServerLocal": {
+      "nativeSignature": "bool xrtHttpServerLocal( const xhttpserver* pServer, size_t iEndpoint, xnetaddr* pAddress )",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "HttpServer.localPort projects the host-order port from the native local address."
+    },
+    "xrtHttpServerListenerCount": {
+      "nativeSignature": "size_t xrtHttpServerListenerCount( const xhttpserver* pServer )",
+      "nativeImage": true,
+      "status": "verified",
+      "xlang": "HttpServer.listenerCount"
+    },
+    "xrtHttpServerNetwork": {
+      "nativeSignature": "xnetserver* xrtHttpServerNetwork(xhttpserver* pServer)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerError": {
+      "nativeSignature": "const xerror* xrtHttpServerError( const xhttpserver* pServer )",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "HttpServer.raiseCause maps the native error. Tests exercise the normal no-error result."
+    },
+    "xrtHttpServerStats": {
+      "nativeSignature": "bool xrtHttpServerStats( const xhttpserver* pServer, xhttpserverstats* pStats )",
+      "nativeImage": true,
+      "status": "verified",
+      "xlang": "HttpServer.stats / HttpServerControl.stats"
+    },
+    "xrtHttpConnRef": {
+      "nativeSignature": "xhttpconn* xrtHttpConnRef(xhttpconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnDestroy": {
+      "nativeSignature": "void xrtHttpConnDestroy(xhttpconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnState": {
+      "nativeSignature": "xhttpconnstate xrtHttpConnState( const xhttpconn* pConnection )",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "HttpConnection.state is a callback-scope projection; waiting state validated."
+    },
+    "xrtHttpConnServer": {
+      "nativeSignature": "xhttpserver* xrtHttpConnServer( const xhttpconn* pConnection )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnRequest": {
+      "nativeSignature": "const xhttpserverrequest* xrtHttpConnRequest( const xhttpconn* pConnection )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnWorker": {
+      "nativeSignature": "xnetworker* xrtHttpConnWorker( const xhttpconn* pConnection )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnTcp": {
+      "nativeSignature": "xnetstream* xrtHttpConnTcp(xhttpconn* pConnection)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnSecure": {
+      "nativeSignature": "bool xrtHttpConnSecure(const xhttpconn* pConnection)",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "HttpConnection.secure is available during Request for plain and secure connections."
+    },
+    "xrtHttpConnEndpoint": {
+      "nativeSignature": "size_t xrtHttpConnEndpoint(const xhttpconn* pConnection)",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "HttpConnection.endpoint is a callback-scope projection."
+    },
+    "xrtHttpConnLocal": {
+      "nativeSignature": "bool xrtHttpConnLocal( const xhttpconn* pConnection, xnetaddr* pAddress )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnRemote": {
+      "nativeSignature": "bool xrtHttpConnRemote( const xhttpconn* pConnection, xnetaddr* pAddress )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnError": {
+      "nativeSignature": "const xerror* xrtHttpConnError( const xhttpconn* pConnection )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnStats": {
+      "nativeSignature": "bool xrtHttpConnStats( const xhttpconn* pConnection, xhttpconnstats* pStats )",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "HttpConnection.stats is a callback-scope projection."
+    },
+    "xrtHttpConnSetRequestBodyLimit": {
+      "nativeSignature": "bool xrtHttpConnSetRequestBodyLimit( xhttpconn* pConnection, uint64 iMaxBody )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnPauseRequestBody": {
+      "nativeSignature": "bool xrtHttpConnPauseRequestBody( xhttpconn* pConnection )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnResumeRequestBody": {
+      "nativeSignature": "bool xrtHttpConnResumeRequestBody( xhttpconn* pConnection )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnRequestBodyPaused": {
+      "nativeSignature": "bool xrtHttpConnRequestBodyPaused( const xhttpconn* pConnection )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnInform": {
+      "nativeSignature": "xnetresult xrtHttpConnInform( xhttpconn* pConnection, const xhttpreply* pReply )",
+      "nativeImage": true,
+      "status": "worker-retirement-reproduction",
+      "xlang": null
+    },
+    "xrtHttpConnRespond": {
+      "nativeSignature": "xnetresult xrtHttpConnRespond( xhttpconn* pConnection, const xhttpreply* pReply )",
+      "nativeImage": true,
+      "status": "worker-retirement-reproduction",
+      "xlang": null
+    },
+    "xrtHttpConnReply": {
+      "nativeSignature": "xnetresult xrtHttpConnReply( xhttpconn* pConnection, uint16 iStatus, xstrview ContentType, xbytesview Body )",
+      "nativeImage": true,
+      "status": "verified",
+      "xlang": "HttpConnection.reply"
+    },
+    "xrtHttpConnReplyBody": {
+      "nativeSignature": "xnetresult xrtHttpConnReplyBody( xhttpconn* pConnection, uint16 iStatus, xstrview ContentType, xhttpbody* pBody )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnClose": {
+      "nativeSignature": "bool xrtHttpConnClose(xhttpconn* pConnection)",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "HttpConnection.close is verified on the connection Worker within its request callback."
+    },
+    "xrtHttpConnAbort": {
+      "nativeSignature": "bool xrtHttpConnAbort(xhttpconn* pConnection)",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "HttpConnection.abort is verified on the connection Worker within its request callback."
+    },
+    "xrtHttpServerTlsConfigInit": {
+      "nativeSignature": "void xrtHttpServerTlsConfigInit( xhttpservertlsconfig* pConfig )",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "HttpServer.startTls initializes the native TLS config before projecting TlsServerContext and optional TlsStreamOptions."
+    },
+    "xrtHttpServerStartTls": {
+      "nativeSignature": "xhttpserver* xrtHttpServerStartTls( xnetengine* pEngine, const xhttpserverconfig* pConfig, const xhttpservertlsconfig* pTls, const xhttpserverevents* pEvents )",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "HttpServer.startTls starts a single native HTTPS endpoint with buffered Request/Shutdown and optional TlsStreamOptions."
+    },
+    "xrtHttpConnTls": {
+      "nativeSignature": "xtlsstream* xrtHttpConnTls(xhttpconn* pConnection)",
+      "nativeImage": true,
+      "status": "partial",
+      "xlang": "HttpConnection.tls yields a request-borrowed HttpTlsStreamView for ALPN, version and cipher or null on plain HTTP."
+    },
+    "xrtHttpConnRespondRaw": {
+      "nativeSignature": "xnetresult xrtHttpConnRespondRaw( xhttpconn* pConnection, xbytesview Response, uint32 iFlags )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnRespondRawRef": {
+      "nativeSignature": "xnetresult xrtHttpConnRespondRawRef( xhttpconn* pConnection, const xnetref* pResponse, uint32 iFlags )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnRespondRawRefs": {
+      "nativeSignature": "xnetresult xrtHttpConnRespondRawRefs( xhttpconn* pConnection, const xnetref* pResponses, size_t iCount, uint32 iFlags )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnRespondRawTake": {
+      "nativeSignature": "xnetresult xrtHttpConnRespondRawTake( xhttpconn* pConnection, ptr pResponse, size_t iSize, uint32 iFlags )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnRespondRawBody": {
+      "nativeSignature": "xnetresult xrtHttpConnRespondRawBody( xhttpconn* pConnection, xhttpbody* pResponse, uint32 iFlags )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpUpgradeAbort": {
+      "nativeSignature": "void xrtHttpUpgradeAbort(xhttpupgrade* pUpgrade)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnUpgradeResponse": {
+      "nativeSignature": "xnetresult xrtHttpConnUpgradeResponse( xhttpconn* pConnection, xhttp1serverresponse* pResponse, xhttpupgradeproc pProc, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnUpgrade": {
+      "nativeSignature": "xnetresult xrtHttpConnUpgrade( xhttpconn* pConnection, const xhttpreply* pReply, xhttpupgradeproc pProc, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnUpgradeRaw": {
+      "nativeSignature": "xnetresult xrtHttpConnUpgradeRaw( xhttpconn* pConnection, xbytesview Response, xhttpupgradeproc pProc, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerWaitAsync": {
+      "nativeSignature": "xfuture* xrtHttpServerWaitAsync(xhttpserver* pServer)",
+      "nativeImage": true,
+      "status": "verified",
+      "xlang": "HttpServer.waitAsync"
+    },
+    "xrtHttpConnRespondFuture": {
+      "nativeSignature": "bool xrtHttpConnRespondFuture( xhttpconn* pConnection, xfuture* pFuture )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpReplyFileFuture": {
+      "nativeSignature": "xfuture* xrtHttpReplyFileFuture( xtaskpool* pPool, uint16 iStatus, xstrview ContentType, cstr sPath )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpReplyFileRangeFuture": {
+      "nativeSignature": "xfuture* xrtHttpReplyFileRangeFuture( xtaskpool* pPool, uint16 iStatus, xstrview ContentType, cstr sPath, uint64 iOffset, uint64 iLength )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnFile": {
+      "nativeSignature": "bool xrtHttpConnFile( xhttpconn* pConnection, xtaskpool* pPool, uint16 iStatus, xstrview ContentType, cstr sPath )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnFileRange": {
+      "nativeSignature": "bool xrtHttpConnFileRange( xhttpconn* pConnection, xtaskpool* pPool, uint16 iStatus, xstrview ContentType, cstr sPath, uint64 iOffset, uint64 iLength )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticReplyConfigInit": {
+      "nativeSignature": "void xrtHttpStaticReplyConfigInit( xhttpstaticreplyconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpStaticServeConfigInit": {
+      "nativeSignature": "void xrtHttpStaticServeConfigInit( xhttpstaticserveconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpReplyFromStatic": {
+      "nativeSignature": "xhttpreply* xrtHttpReplyFromStatic( const xhttpstaticresponse* pResponse, xhttpbody* pBody )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpReplyStatic": {
+      "nativeSignature": "xhttpreply* xrtHttpReplyStatic( const xhttpserverrequest* pRequest, xhttpstaticfile* pFile, xstrview ResourcePath, const xhttpstaticreplyconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpReplyStaticFuture": {
+      "nativeSignature": "xfuture* xrtHttpReplyStaticFuture( xtaskpool* pPool, xroot Root, const xhttpserverrequest* pRequest, const xhttpstaticserveconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpConnStatic": {
+      "nativeSignature": "bool xrtHttpConnStatic( xhttpconn* pConnection, xtaskpool* pPool, xroot Root, const xhttpstaticserveconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpRouteValidate": {
+      "nativeSignature": "bool xrtHttpRouteValidate( xstrview Pattern, size_t* pParameters )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpRouteMatch": {
+      "nativeSignature": "xhttproutestatus xrtHttpRouteMatch( xstrview Pattern, xstrview Path, xhttprouteparam* pParams, size_t iCapacity, size_t* pCount )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpRouteParam": {
+      "nativeSignature": "const xhttprouteparam* xrtHttpRouteParam( const xhttprouteparam* pParams, size_t iCount, xstrview Name )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpRouterConfigInit": {
+      "nativeSignature": "void xrtHttpRouterConfigInit(xhttprouterconfig* pConfig)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpRouterCreate": {
+      "nativeSignature": "xhttprouter* xrtHttpRouterCreate( const xhttprouterconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpRouterDestroy": {
+      "nativeSignature": "void xrtHttpRouterDestroy(xhttprouter* pRouter)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpRouterAdd": {
+      "nativeSignature": "bool xrtHttpRouterAdd( xhttprouter* pRouter, xstrview Method, xstrview Pattern, ptr pValue )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpRouterFreeze": {
+      "nativeSignature": "bool xrtHttpRouterFreeze(xhttprouter* pRouter)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpRouterFrozen": {
+      "nativeSignature": "bool xrtHttpRouterFrozen(const xhttprouter* pRouter)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpRouterCount": {
+      "nativeSignature": "size_t xrtHttpRouterCount(const xhttprouter* pRouter)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpRouterNodes": {
+      "nativeSignature": "size_t xrtHttpRouterNodes(const xhttprouter* pRouter)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpRouterBytes": {
+      "nativeSignature": "size_t xrtHttpRouterBytes(const xhttprouter* pRouter)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpRouterMatch": {
+      "nativeSignature": "xhttprouterstatus xrtHttpRouterMatch( const xhttprouter* pRouter, xstrview Method, xstrview Path, xhttprouteparam* pParams, size_t iCapacity, size_t* pCount, xhttproutermatch* pMatch )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpRouterMethods": {
+      "nativeSignature": "xhttprouterstatus xrtHttpRouterMethods( const xhttprouter* pRouter, xstrview Path, xstrview* pMethods, size_t iCapacity, size_t* pCount )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpReplyCompressConfigInit": {
+      "nativeSignature": "void xrtHttpReplyCompressConfigInit( xhttpreplycompressconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpReplyCompress": {
+      "nativeSignature": "xhttpreplycompressstatus xrtHttpReplyCompress( const xhttpacceptencoding* pAccept, xstrview Method, const xhttpreply* pReply, const xhttpreplycompressconfig* pConfig, xhttpreply** ppOutput )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerReplyCompress": {
+      "nativeSignature": "xhttpreplycompressstatus xrtHttpServerReplyCompress( const xhttpserverrequest* pRequest, const xhttpreply* pReply, const xhttpreplycompressconfig* pConfig, xhttpreply** ppOutput )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerRouteEventsInit": {
+      "nativeSignature": "void xrtHttpServerRouteEventsInit( xhttpserverrouteevents* pEvents )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerRouterCreate": {
+      "nativeSignature": "xhttpserverrouter* xrtHttpServerRouterCreate( const xhttprouterconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerRouterRef": {
+      "nativeSignature": "xhttpserverrouter* xrtHttpServerRouterRef( xhttpserverrouter* pRouter )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerRouterDestroy": {
+      "nativeSignature": "void xrtHttpServerRouterDestroy( xhttpserverrouter* pRouter )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerRouteEvents": {
+      "nativeSignature": "bool xrtHttpServerRouteEvents( xhttpserverrouter* pRouter, xstrview Method, xstrview Pattern, const xhttpserverrouteevents* pEvents )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerRoute": {
+      "nativeSignature": "bool xrtHttpServerRoute( xhttpserverrouter* pRouter, xstrview Method, xstrview Pattern, xhttpserverrouteproc pHandler, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerGet": {
+      "nativeSignature": "bool xrtHttpServerGet( xhttpserverrouter* pRouter, xstrview Pattern, xhttpserverrouteproc pHandler, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerPost": {
+      "nativeSignature": "bool xrtHttpServerPost( xhttpserverrouter* pRouter, xstrview Pattern, xhttpserverrouteproc pHandler, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerPut": {
+      "nativeSignature": "bool xrtHttpServerPut( xhttpserverrouter* pRouter, xstrview Pattern, xhttpserverrouteproc pHandler, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerPatch": {
+      "nativeSignature": "bool xrtHttpServerPatch( xhttpserverrouter* pRouter, xstrview Pattern, xhttpserverrouteproc pHandler, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerDelete": {
+      "nativeSignature": "bool xrtHttpServerDelete( xhttpserverrouter* pRouter, xstrview Pattern, xhttpserverrouteproc pHandler, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerAny": {
+      "nativeSignature": "bool xrtHttpServerAny( xhttpserverrouter* pRouter, xstrview Pattern, xhttpserverrouteproc pHandler, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerRouterFreeze": {
+      "nativeSignature": "bool xrtHttpServerRouterFreeze( xhttpserverrouter* pRouter )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerRouterFrozen": {
+      "nativeSignature": "bool xrtHttpServerRouterFrozen( const xhttpserverrouter* pRouter )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerRouterCount": {
+      "nativeSignature": "size_t xrtHttpServerRouterCount( const xhttpserverrouter* pRouter )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerRouterDispatch": {
+      "nativeSignature": "xhttprouterstatus xrtHttpServerRouterDispatch( const xhttpserverrouter* pRouter, xhttpserver* pServer, xhttpconn* pConnection, const xhttpserverrequest* pRequest )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerRouterStart": {
+      "nativeSignature": "xhttpserver* xrtHttpServerRouterStart( xnetengine* pEngine, const xhttpserverconfig* pConfig, xhttpserverrouter* pRouter, const xhttpserverevents* pEvents )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerUse": {
+      "nativeSignature": "bool xrtHttpServerUse( xhttpserverrouter* pRouter, xhttpservermiddlewareproc pMiddleware, ptr pData )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerUseOwned": {
+      "nativeSignature": "bool xrtHttpServerUseOwned( xhttpserverrouter* pRouter, xhttpservermiddlewareproc pMiddleware, ptr pData, xhttpserverrouterreleaseproc pRelease )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerMiddlewareCount": {
+      "nativeSignature": "size_t xrtHttpServerMiddlewareCount( const xhttpserverrouter* pRouter )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerNext": {
+      "nativeSignature": "bool xrtHttpServerNext(xhttpservernext* pNext)",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerMuxConfigInit": {
+      "nativeSignature": "void xrtHttpServerMuxConfigInit( xhttpservermuxconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerMuxCreate": {
+      "nativeSignature": "xhttpservermux* xrtHttpServerMuxCreate( const xhttpservermuxconfig* pConfig )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerMuxRef": {
+      "nativeSignature": "xhttpservermux* xrtHttpServerMuxRef( xhttpservermux* pMux )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerMuxDestroy": {
+      "nativeSignature": "void xrtHttpServerMuxDestroy( xhttpservermux* pMux )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerMuxDefault": {
+      "nativeSignature": "bool xrtHttpServerMuxDefault( xhttpservermux* pMux, xhttpserverrouter* pRouter )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerMuxHost": {
+      "nativeSignature": "bool xrtHttpServerMuxHost( xhttpservermux* pMux, xstrview Host, xhttpserverrouter* pRouter )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerMuxRemove": {
+      "nativeSignature": "xhttpservermuxstatus xrtHttpServerMuxRemove( xhttpservermux* pMux, xstrview Host )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerMuxMatch": {
+      "nativeSignature": "xhttpservermuxstatus xrtHttpServerMuxMatch( xhttpservermux* pMux, xstrview Host, xhttpserverrouter** ppRouter )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerMuxStats": {
+      "nativeSignature": "bool xrtHttpServerMuxStats( xhttpservermux* pMux, xhttpservermuxstats* pStats )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerMuxStart": {
+      "nativeSignature": "xhttpserver* xrtHttpServerMuxStart( xnetengine* pEngine, const xhttpserverconfig* pConfig, xhttpservermux* pMux, const xhttpserverevents* pEvents )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerMuxStartTls": {
+      "nativeSignature": "xhttpserver* xrtHttpServerMuxStartTls( xnetengine* pEngine, const xhttpserverconfig* pConfig, const xhttpservertlsconfig* pTls, xhttpservermux* pMux, const xhttpserverevents* pEvents )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    },
+    "xrtHttpServerRouterStartTls": {
+      "nativeSignature": "xhttpserver* xrtHttpServerRouterStartTls( xnetengine* pEngine, const xhttpserverconfig* pConfig, const xhttpservertlsconfig* pTls, xhttpserverrouter* pRouter, const xhttpserverevents* pEvents )",
+      "nativeImage": true,
+      "status": "native-only",
+      "xlang": null
+    }
+  },
+  "abi": {
+    "revision": 2,
+    "nativePeerImports": 92,
+    "types": [
+      "xhttpserverconfig",
+      "xnetserverconfig",
+      "xnetlistenconfig",
+      "xnetaddr",
+      "xhttp1serverconfig",
+      "xhttpserverevents",
+      "xhttpserverstats",
+      "xhttpconnstats",
+      "xnetresult",
+      "xhttpserverstate",
+      "xhttpconnstate",
+      "xhttpservertlsconfig",
+      "xtlsserverconfig",
+      "xtlsstreamconfig",
+      "xtlsstream",
+      "xtlssession",
+      "XL6_TlsServerContextV1",
+      "XL6_TlsProtocolsV1",
+      "XL6_TlsSelectorV1",
+      "XL6_TlsResumeLookupV1"
+    ],
+    "layout": "Hosted revision 2 adds size, alignment and offsets for the native TLS config, handshake and stream options. The callback signatures and types are pinned by the matched header digest. Native staging compares the source package's exact role and callback declarations against the matched SDK and checkout."
+  },
+  "standaloneTlsModules": [
+    "XRT_MODULE_TLS_STREAM",
+    "XRT_MODULE_TLS_SERVER_RESUME",
+    "XRT_MODULE_TLS_RECORD_AES",
+    "XRT_MODULE_TLS_RECORD_CHACHA",
+    "XRT_MODULE_TLS_SCHEDULE_SHA256",
+    "XRT_MODULE_TLS_SCHEDULE_SHA384",
+    "XRT_MODULE_TLS_KEY_EXCHANGE_X25519",
+    "XRT_MODULE_TLS_KEY_EXCHANGE_P256",
+    "XRT_MODULE_TLS_KEY_EXCHANGE_P384"
+  ],
+  "ownership": {
+    "engine": "The language Engine is borrowed through its real resident execution scope during startup. Native xrtHttpServerStart owns its independent network lifecycle after publication.",
+    "events": "Request and Shutdown preserve the upstream serialized Worker/terminal behavior with typed declaration-generated callbacks. Callback group ownership is retained on startup, released synchronously on rejection or retired by native Shutdown after successful startup.",
+    "server": "HttpServer.retain creates one native reference; close releases that reference. drain and abort are explicit. waitAsync produces a separately cancelable terminal notification, including notification after the Shutdown callback returns.",
+    "request": "The callback epoch protects raw request readers. retainInto registers one native reference on a thread-neutral slot. Receiver take reserves its managed root before the atomic exchange, then wraps the original xhttp.HttpServerRequest. The slot does not overwrite pending data and drops unclaimed references.",
+    "error": "The bridge aborts the affected connection if a language Request callback fails; exposing that callback diagnostic via a native server error and reporting a raised Shutdown callback remain pending. No synthetic HTTP reply is injected.",
+    "tlsConfig": "A scoped borrow projects parameters, identity, ALPN and optional stream options. Native xrtHttpServerStartTls independently retains the TLS parameters and identity and copies a configured ALPN. An empty role list remains absent.",
+    "tlsCallbacks": "A role with selector or resume callback userdata is reference-retained at startup so the native function pointers can use that userdata. The start rollback or terminal Shutdown drops the reference. The fixed-identity route does not retain the managed role.",
+    "tlsTransport": "Only Request-scope HttpTlsStreamView reads original session metadata. The caller can keep the returned ALPN bytes; the view itself rejects use after callback completion.",
+    "tlsErrors": "The bridge preserves the upstream failure through handle-scope exit. Native ALPN rejection, allocation rollback, and a silent peer handshake timeout leave no unexpected Request callbacks; successful publication has one terminal Shutdown."
+  },
+  "bindingCostInventory": [
+    "The entry maps the immutable NetAddress through the resident handle policy, projects configuration to a native stack snapshot and uses the Engine's existing typed visit boundary.",
+    "Language startup creates a callback-group owner, its capture and code admission records, a native holder for the typed handlers, and the managed HttpServer view. At request time the bridge uses checked callback dispatch and scopes for the Server, Connection and Request references.",
+    "Fixed reply functions pass explicit type/body spans. The original upstream fixed-response helper performs the reply allocation and body copy in both arms; adapter calls introduce checking and an error scope. The benchmark does not request parsed field copies.",
+    "Waiting in xlang constructs a managed view around the same native Future. Optional request retention adds a native slot allocation, one reference per successful publication and checked acquire-release atomic handoff. The request-slot path is outside the measured workload.",
+    "TLS projects typed role fields to the native stack config after a resident handle-access scope; optional options add a second scope and a struct copy. Both baseline and xlang leave snapshot allocation, ALPN copying, crypto and the wire to XRT.",
+    "Only callback-bearing roles retain a managed reference and release it after Shutdown or failed startup. Inspecting a callback's TLS transport opens the usual checked borrow; the version and cipher are scalar reads, and materializing ALPN copies the requested opaque bytes."
+  ],
+  "costMethod": [
+    "The baseline and xlang run in the same restored standalone image and use the same resident XRT, xhttp provider and native xrtHttpServerStartTls. Both measure a fresh loopback listener, verified TLS handshake, one GET and five-byte response, drain, wait and release.",
+    "Role, trust and engine setup happen before timing. C uses the same scope to obtain the same prebuilt fixed identity, parameters and ALPN. Alternating separate C/xlang processes give 9 first starts and 56 post-warmup runs per arm per linkage. Allocation counts include transport and the shared xlang client.",
+    "The workload excludes optional selectors, resume lookup and transport metadata reads. Elapsed time includes engine scheduling and TLS handshake cost. Elapsed distributions, allocation ranges and medians are reported separately."
+  ],
+  "generatedEvidence": {
+    "path": "E:/xlang-acceptance/xhttp-server-tls-20261206/server_tls_workload.generated.c",
+    "sha256": "ac52ad4a7e3142124bf327d4ca78fb3848b0a15d2d9bb27182da718e9fbd65bb"
+  },
+  "retirementPrototype": {
+    "fixture": "E:/xlang-acceptance/xhttp-server-tcp-20261206/service_reply_worker_prototype.xl",
+    "sourceSha256": "2c54d9e9061be1d7b504e01573c7a460999c0d8cf14b5e25eab260ec8055240f",
+    "condition": "Construct and explicitly close managed xhttp.HttpReply objects inside the Worker to send 103 and 202. Both delivered the expected wire bytes and reached completed application assertions. The matched JIT hosts were then observed inside xlRuntimeDrainRetiringChecked.",
+    "bounds": {
+      "win_x64": "Separate 20-second bounded native-linkage reproduction plus source-JIT stack capture after 153 seconds.",
+      "linux_x64": "20-second bounded native-linkage reproduction and source-JIT stack capture."
+    }
+  },
+  "legacyInventory": {
+    "audited": [
+      "release/win_x64/extlibs",
+      "release/linux_x64/extlibs"
+    ],
+    "observed": "Neither current runtime tree has a directory named xhttp.server or xhttp-server. Windows has xhttp.body_file and related xhttp packages. Those variants still need to be matched when file support is selected."
+  },
+  "evidenceScriptsSha256": {
+    "qualify_tls.py": "3254f793e522643d1ce82daeb3d3f96650b72666e57b1b94228743b8a58428f3",
+    "verify_restored_examples.py": "79842d142f884f4ce97bd8b258e72aaf063a03238328f7e2acb37307308c2120",
+    "upstream_tls.py": "bd3ea9a0a4d4949f942cc2ac8ddb2aa2a1c774e38d5b50989bcb491ba773765f",
+    "upstream_tls_uring.py": "c11993e0e193b3ccfe6e501876d124a7c9bbece305f7a64613da9f6ad520827e"
+  },
+  "pending": [
+    "Configurable network endpoints, native Headers/Body/Open/Close/Error callbacks, owned connections and scoped error views.",
+    "HttpReply submission and Worker-created owned-root retirement follow-up, Future response, raw buffers and Upgrade transport transfer.",
+    "SSE writer, native routes, middleware, virtual hosting, file/static serving, compression and migration of matching legacy packages.",
+    "Formal runtime activation and downstream shared module unload qualification."
+  ],
+  "platforms": {
+    "win_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "compilerSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+      "runtimeSha256": {
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "nativeBuild": {
+        "platform": "win_x64",
+        "compiler": "gcc (GCC) 16.2.0",
+        "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+        "sourceSha256": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568",
+        "exports": [
+          "xl6XhttpServiceNativeBindV1",
+          "xrtHttpBodyFileAdopt",
+          "xrtHttpBodyFileConfigInit",
+          "xrtHttpBodyFileFuture",
+          "xrtHttpBodyFileRangeFuture",
+          "xrtHttpConnAbort",
+          "xrtHttpConnClose",
+          "xrtHttpConnDestroy",
+          "xrtHttpConnEndpoint",
+          "xrtHttpConnError",
+          "xrtHttpConnFile",
+          "xrtHttpConnFileRange",
+          "xrtHttpConnInform",
+          "xrtHttpConnLocal",
+          "xrtHttpConnPauseRequestBody",
+          "xrtHttpConnRef",
+          "xrtHttpConnRemote",
+          "xrtHttpConnReply",
+          "xrtHttpConnReplyBody",
+          "xrtHttpConnRequest",
+          "xrtHttpConnRequestBodyPaused",
+          "xrtHttpConnRespond",
+          "xrtHttpConnRespondFuture",
+          "xrtHttpConnRespondRaw",
+          "xrtHttpConnRespondRawBody",
+          "xrtHttpConnRespondRawRef",
+          "xrtHttpConnRespondRawRefs",
+          "xrtHttpConnRespondRawTake",
+          "xrtHttpConnResumeRequestBody",
+          "xrtHttpConnSecure",
+          "xrtHttpConnServer",
+          "xrtHttpConnSetRequestBodyLimit",
+          "xrtHttpConnState",
+          "xrtHttpConnStatic",
+          "xrtHttpConnStats",
+          "xrtHttpConnTcp",
+          "xrtHttpConnTls",
+          "xrtHttpConnUpgrade",
+          "xrtHttpConnUpgradeRaw",
+          "xrtHttpConnUpgradeResponse",
+          "xrtHttpConnWorker",
+          "xrtHttpReplyCompress",
+          "xrtHttpReplyCompressConfigInit",
+          "xrtHttpReplyFileFuture",
+          "xrtHttpReplyFileRangeFuture",
+          "xrtHttpReplyFromStatic",
+          "xrtHttpReplyStatic",
+          "xrtHttpReplyStaticFuture",
+          "xrtHttpRouteMatch",
+          "xrtHttpRouteParam",
+          "xrtHttpRouteValidate",
+          "xrtHttpRouterAdd",
+          "xrtHttpRouterBytes",
+          "xrtHttpRouterConfigInit",
+          "xrtHttpRouterCount",
+          "xrtHttpRouterCreate",
+          "xrtHttpRouterDestroy",
+          "xrtHttpRouterFreeze",
+          "xrtHttpRouterFrozen",
+          "xrtHttpRouterMatch",
+          "xrtHttpRouterMethods",
+          "xrtHttpRouterNodes",
+          "xrtHttpServerAbort",
+          "xrtHttpServerAny",
+          "xrtHttpServerConfigInit",
+          "xrtHttpServerDelete",
+          "xrtHttpServerDestroy",
+          "xrtHttpServerDrain",
+          "xrtHttpServerEndpointCount",
+          "xrtHttpServerError",
+          "xrtHttpServerEventsInit",
+          "xrtHttpServerGet",
+          "xrtHttpServerListenerCount",
+          "xrtHttpServerLocal",
+          "xrtHttpServerMiddlewareCount",
+          "xrtHttpServerMuxConfigInit",
+          "xrtHttpServerMuxCreate",
+          "xrtHttpServerMuxDefault",
+          "xrtHttpServerMuxDestroy",
+          "xrtHttpServerMuxHost",
+          "xrtHttpServerMuxMatch",
+          "xrtHttpServerMuxRef",
+          "xrtHttpServerMuxRemove",
+          "xrtHttpServerMuxStart",
+          "xrtHttpServerMuxStartTls",
+          "xrtHttpServerMuxStats",
+          "xrtHttpServerNetwork",
+          "xrtHttpServerNext",
+          "xrtHttpServerPatch",
+          "xrtHttpServerPost",
+          "xrtHttpServerPut",
+          "xrtHttpServerRef",
+          "xrtHttpServerReplyCompress",
+          "xrtHttpServerRoute",
+          "xrtHttpServerRouteEvents",
+          "xrtHttpServerRouteEventsInit",
+          "xrtHttpServerRouterCount",
+          "xrtHttpServerRouterCreate",
+          "xrtHttpServerRouterDestroy",
+          "xrtHttpServerRouterDispatch",
+          "xrtHttpServerRouterFreeze",
+          "xrtHttpServerRouterFrozen",
+          "xrtHttpServerRouterRef",
+          "xrtHttpServerRouterStart",
+          "xrtHttpServerRouterStartTls",
+          "xrtHttpServerSecure",
+          "xrtHttpServerStart",
+          "xrtHttpServerStartTls",
+          "xrtHttpServerState",
+          "xrtHttpServerStats",
+          "xrtHttpServerTlsConfigInit",
+          "xrtHttpServerUse",
+          "xrtHttpServerUseOwned",
+          "xrtHttpServerWaitAsync",
+          "xrtHttpSseReplyCreate",
+          "xrtHttpSseSend",
+          "xrtHttpSseSendComment",
+          "xrtHttpSseSendEvent",
+          "xrtHttpStaticFileDestroy",
+          "xrtHttpStaticFileFuture",
+          "xrtHttpStaticFileInfo",
+          "xrtHttpStaticFileOpen",
+          "xrtHttpStaticFileRef",
+          "xrtHttpStaticFileRepresentation",
+          "xrtHttpStaticFileSize",
+          "xrtHttpStaticFileTakeBody",
+          "xrtHttpStaticFileTakeBodyAll",
+          "xrtHttpStaticFileTakeFile",
+          "xrtHttpStaticFileTakeMultipartBody",
+          "xrtHttpStaticMultipartBodyAdopt",
+          "xrtHttpStaticPathConfigInit",
+          "xrtHttpStaticPathFree",
+          "xrtHttpStaticPathInit",
+          "xrtHttpStaticPathMap",
+          "xrtHttpStaticPathWrite",
+          "xrtHttpStaticPlanBuild",
+          "xrtHttpStaticPlanConfigInit",
+          "xrtHttpStaticReplyConfigInit",
+          "xrtHttpStaticResponseBuild",
+          "xrtHttpStaticResponseConfigInit",
+          "xrtHttpStaticServeConfigInit",
+          "xrtHttpUpgradeAbort"
+        ],
+        "residentImports": [
+          "xrtAsyncFileAdopt",
+          "xrtAsyncFileClose",
+          "xrtAsyncFileFlags",
+          "xrtAsyncFileReadAt",
+          "xrtAtomic32CompareExchange",
+          "xrtAtomic32Init",
+          "xrtAtomic32Load",
+          "xrtAtomic32Store",
+          "xrtAtomic64CompareExchange",
+          "xrtAtomic64FetchAdd",
+          "xrtAtomic64FetchSub",
+          "xrtAtomic64Init",
+          "xrtAtomic64Load",
+          "xrtAtomicPtrCompareExchange",
+          "xrtAtomicPtrExchange",
+          "xrtAtomicPtrInit",
+          "xrtAtomicPtrLoad",
+          "xrtAtomicPtrStore",
+          "xrtCalloc",
+          "xrtCancelDestroy",
+          "xrtCancelRequested",
+          "xrtCancelUnwatch",
+          "xrtCancelWatch",
+          "xrtClearError",
+          "xrtClose",
+          "xrtDeflateAll",
+          "xrtDeflateConfigInit",
+          "xrtDeflateConfigValid",
+          "xrtErrorBuild",
+          "xrtErrorCause",
+          "xrtErrorCode",
+          "xrtErrorCreate",
+          "xrtErrorDomain",
+          "xrtErrorFree",
+          "xrtErrorIs",
+          "xrtErrorKind",
+          "xrtErrorRef",
+          "xrtErrorSystemCode",
+          "xrtFileOptionsInit",
+          "xrtFileSize",
+          "xrtFileStat",
+          "xrtFree",
+          "xrtFutureCancel",
+          "xrtFutureContinueOwned",
+          "xrtFutureContinueOwnedCancelSource",
+          "xrtFutureDestroy",
+          "xrtFutureRef",
+          "xrtFutureResult",
+          "xrtFutureState",
+          "xrtFutureThenOwnedCancelSource",
+          "xrtFutureValue",
+          "xrtFutureWatchAdd",
+          "xrtFutureWatchInit",
+          "xrtFutureWatchRemove",
+          "xrtGetError",
+          "xrtHexEncode",
+          "xrtHttpAcceptEncodingAdd",
+          "xrtHttpAcceptEncodingInit",
+          "xrtHttpAcceptEncodingQuality",
+          "xrtHttpAcceptEncodingSelect",
+          "xrtHttpAcceptEncodingValid",
+          "xrtHttpCodingName",
+          "xrtHttpFieldNameEqual",
+          "xrtHttpFieldValueValid",
+          "xrtHttpHostParse",
+          "xrtHttpMethodEqual",
+          "xrtHttpResponseContentAllowed",
+          "xrtHttpStatusText",
+          "xrtHttpTokenEqual",
+          "xrtHttpTokenListWrite",
+          "xrtHttpTokenValid",
+          "xrtMalloc",
+          "xrtNetBufFront",
+          "xrtNetEngineAfter",
+          "xrtNetEnginePost",
+          "xrtNetEngineTimerCancel",
+          "xrtNetEngineTimerCancelCurrent",
+          "xrtNetPost",
+          "xrtNetPostInit",
+          "xrtNetServerClose",
+          "xrtNetServerConfigInit",
+          "xrtNetServerDestroy",
+          "xrtNetServerListenerCount",
+          "xrtNetServerLocal",
+          "xrtNetServerRef",
+          "xrtNetServerStart",
+          "xrtNetStreamAbort",
+          "xrtNetStreamAvailable",
+          "xrtNetStreamBuffer",
+          "xrtNetStreamClose",
+          "xrtNetStreamConsume",
+          "xrtNetStreamDestroy",
+          "xrtNetStreamError",
+          "xrtNetStreamLocal",
+          "xrtNetStreamPause",
+          "xrtNetStreamPending",
+          "xrtNetStreamRef",
+          "xrtNetStreamRemote",
+          "xrtNetStreamResume",
+          "xrtNetStreamSendRef",
+          "xrtNetStreamSetEvents",
+          "xrtNetStreamState",
+          "xrtNetStreamWorker",
+          "xrtNetWorkerIndex",
+          "xrtNetWorkerIsCurrent",
+          "xrtOpen",
+          "xrtPathIsSafeEntry",
+          "xrtPathJoin",
+          "xrtPathSafeSegmentFeed",
+          "xrtPathSafeSegmentFinish",
+          "xrtPathSafeSegmentInit",
+          "xrtPercentNext",
+          "xrtPromiseCancel",
+          "xrtPromiseCancelToken",
+          "xrtPromiseClose",
+          "xrtPromiseCreate",
+          "xrtPromiseDestroy",
+          "xrtPromiseReject",
+          "xrtPromiseResolve",
+          "xrtPromiseResolveOwned",
+          "xrtRWLockInit",
+          "xrtRWLockRead",
+          "xrtRWLockReadUnlock",
+          "xrtRWLockUnit",
+          "xrtRWLockWrite",
+          "xrtRWLockWriteUnlock",
+          "xrtRealloc",
+          "xrtRefRelease",
+          "xrtRefRetain",
+          "xrtRootFileOpen",
+          "xrtSecureRandom",
+          "xrtSetError",
+          "xrtSetErrorInfo",
+          "xrtSetErrorKind",
+          "xrtSetErrorTake",
+          "xrtSpinInit",
+          "xrtSpinLock",
+          "xrtSpinUnit",
+          "xrtSpinUnlock",
+          "xrtStrDup",
+          "xrtStrDupView",
+          "xrtTakeError",
+          "xrtTaskSubmit",
+          "xrtTimeWriteHTTPDate",
+          "xrtTimer",
+          "xrtTlsContextCreate",
+          "xrtTlsContextLimits",
+          "xrtTlsContextRelease",
+          "xrtTlsContextRetain",
+          "xrtTlsIdentityRelease",
+          "xrtTlsIdentityRetain",
+          "xrtTlsServerConfigInit",
+          "xrtTlsServerCreate",
+          "xrtTlsSessionDestroy",
+          "xrtTlsStreamAbort",
+          "xrtTlsStreamAccept",
+          "xrtTlsStreamAvailable",
+          "xrtTlsStreamBuffer",
+          "xrtTlsStreamClose",
+          "xrtTlsStreamConfigInit",
+          "xrtTlsStreamConsume",
+          "xrtTlsStreamDestroy",
+          "xrtTlsStreamError",
+          "xrtTlsStreamPending",
+          "xrtTlsStreamRef",
+          "xrtTlsStreamSend",
+          "xrtTlsStreamSetEvents",
+          "xrtTlsStreamState",
+          "xrtTlsStreamTransport",
+          "xrtUtf8StateFeed",
+          "xrtUtf8StateInit",
+          "xrtUtf8Valid"
+        ],
+        "dependencyImports": {
+          "xhttp": [
+            "xrtHttp1ServerConfigInit",
+            "xrtHttp1ServerExchangeComplete",
+            "xrtHttp1ServerExchangeCreate",
+            "xrtHttp1ServerExchangeDestroy",
+            "xrtHttp1ServerExchangeError",
+            "xrtHttp1ServerExchangeFeed",
+            "xrtHttp1ServerExchangeNext",
+            "xrtHttp1ServerExchangePause",
+            "xrtHttp1ServerExchangePaused",
+            "xrtHttp1ServerExchangeRequest",
+            "xrtHttp1ServerExchangeResume",
+            "xrtHttp1ServerExchangeSetBodyLimit",
+            "xrtHttp1ServerResponseClose",
+            "xrtHttp1ServerResponseCreate",
+            "xrtHttp1ServerResponseDestroy",
+            "xrtHttp1ServerResponseError",
+            "xrtHttp1ServerResponseInform",
+            "xrtHttp1ServerResponseOutput",
+            "xrtHttp1ServerResponseOutputConsume",
+            "xrtHttp1ServerResponsePrepare",
+            "xrtHttp1ServerResponseTunnel",
+            "xrtHttp1ServerResponseWait",
+            "xrtHttpBodyCopy",
+            "xrtHttpBodyCreate",
+            "xrtHttpBodyDeflate",
+            "xrtHttpBodyDestroy",
+            "xrtHttpBodyLength",
+            "xrtHttpBodyStreamCreate",
+            "xrtHttpBodyStreamDestroy",
+            "xrtHttpBodyTake",
+            "xrtHttpBodyView",
+            "xrtHttpBridge1ServerConfigValid",
+            "xrtHttpBridge1ServerResponseOwnRefs",
+            "xrtHttpBridge1ServerResponsePrepareSource",
+            "xrtHttpBridgeBodyStreamBuild",
+            "xrtHttpBridgeByteRangeNextValue",
+            "xrtHttpBridgeETagValid",
+            "xrtHttpBridgePreconditionInputRead",
+            "xrtHttpBridgeRangeMultipartLength",
+            "xrtHttpBridgeRangeParseValue",
+            "xrtHttpBridgeReplyOutputValid",
+            "xrtHttpBridgeServerRequestOutputValid",
+            "xrtHttpBridgeServerWireBody",
+            "xrtHttpBridgeServerWireChunks",
+            "xrtHttpByteRangesResolve",
+            "xrtHttpCacheControlAdd",
+            "xrtHttpCacheControlInit",
+            "xrtHttpContentRangeWrite",
+            "xrtHttpETagParse",
+            "xrtHttpETagWrite",
+            "xrtHttpIfRangeMatch",
+            "xrtHttpMediaTypeCompressible",
+            "xrtHttpMediaTypeParse",
+            "xrtHttpPreconditionsEvaluate",
+            "xrtHttpRangeMultipartCloseWrite",
+            "xrtHttpRangeMultipartEndWrite",
+            "xrtHttpRangeMultipartHeadWrite",
+            "xrtHttpReplyAddHeader",
+            "xrtHttpReplyBody",
+            "xrtHttpReplyClone",
+            "xrtHttpReplyCreate",
+            "xrtHttpReplyDestroy",
+            "xrtHttpReplyEditHeaders",
+            "xrtHttpReplyHeader",
+            "xrtHttpReplyHeaderAt",
+            "xrtHttpReplyHeaderCount",
+            "xrtHttpReplyHeaderData",
+            "xrtHttpReplyRemoveHeader",
+            "xrtHttpReplyRemoveTrailer",
+            "xrtHttpReplySetBody",
+            "xrtHttpReplySetBytes",
+            "xrtHttpReplySetHeader",
+            "xrtHttpReplyStatus",
+            "xrtHttpServerRequestAuthority",
+            "xrtHttpServerRequestBodyMode",
+            "xrtHttpServerRequestDestroy",
+            "xrtHttpServerRequestFlags",
+            "xrtHttpServerRequestHeaderAt",
+            "xrtHttpServerRequestHeaderCount",
+            "xrtHttpServerRequestHeaderData",
+            "xrtHttpServerRequestMethod",
+            "xrtHttpServerRequestParseTarget",
+            "xrtHttpServerRequestRef",
+            "xrtHttpServerRequestVersion",
+            "xrtHttpSseCommentSize",
+            "xrtHttpSseCommentWrite",
+            "xrtHttpSseEventSize",
+            "xrtHttpSseEventWrite",
+            "xrtHttpSseResponseHeaders",
+            "xrtHttpVaryFind",
+            "xrtHttpVaryPlan",
+            "xrtMimeByPath"
+          ]
+        },
+        "dependencySha256": {
+          "xhttp": {
+            "source": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+            "dynamic": "effe78f79fc13355602a8e450a4ce55763c81da9599f4780b487b0b3a1f19cf5",
+            "static": "fc026679bd6b29d10cbe2c8fb98b244094ee39262e3ea3001d5fb2717b7379b8"
+          }
+        },
+        "sdkTlsServerRole": {
+          "inputSha256": {
+            "xl6_tls_selector_owner.h": "203df9efcc27c0bb14f8fff5fb3c64db43f7f7c601a91e4c7329b03694eb2f1f",
+            "xl6_tls_resume_lookup_owner.h": "fd62a9341dc9b19e62585709deaae99871254dda4bcbbf5ee3b191775c76f251",
+            "xl6_tls_role_context_internal.h": "fe4c4edc9b9c584005d4d8c49a94d86e31b1336d4f92743ce01fa631b5586610"
+          },
+          "headerSha256": "680853d537b8a83abd57011a3b9457f48310ab26b737a12b686c15c92ac677ff"
+        },
+        "imageSha256": "fee64bb486c2fbb34891ea4bd9ad41fc48465e2e7fbec4ed6ddb118776a00074",
+        "archiveSha256": "5008327792f8b37bdef2a77c40e45e557e09008b71043324fbff5d29d0115641",
+        "manifestSha256": "9e23a2596f1c061b35042d8b2761cd9ddb66ded5a43a78cc45b629d0d1eb230e",
+        "variantManifestSha256": "f72f063a4c15ed08fe0978333485035a7b81e6af3871b6e74a797f2107f59214"
+      },
+      "providers": {
+        "xhttp": {
+          "dynamic": "effe78f79fc13355602a8e450a4ce55763c81da9599f4780b487b0b3a1f19cf5",
+          "static": "fc026679bd6b29d10cbe2c8fb98b244094ee39262e3ea3001d5fb2717b7379b8"
+        },
+        "xhttp-server": {
+          "dynamic": "fee64bb486c2fbb34891ea4bd9ad41fc48465e2e7fbec4ed6ddb118776a00074",
+          "static": "5008327792f8b37bdef2a77c40e45e557e09008b71043324fbff5d29d0115641"
+        }
+      },
+      "sourceCases": {
+        "service_contract": {
+          "jit": {
+            "source": "xhttp-server keep-alive, request scope and shutdown passed"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "3e2cf8007296673c0780a97cb7556152f4e8dba7a192ecfa8b1714df21ee1cd8",
+              "imageSha256": "ccffa8be44e9d507facc3b29964dd224f0676ed76afd609a4f3d9d6104fd5bc9",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xhttp-server keep-alive, request scope and shutdown passed"
+            }
+          }
+        },
+        "service_failures": {
+          "jit": {
+            "source": "xhttp-server start rollback, callback failure and abort passed"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "f4f8213837b6a0a61a5db88666b3254d598996106bbf774fd307c1e4020190d5",
+              "imageSha256": "895d7c1bc415fc4326c4d197ba9efa4bac1c4fb9f4ae90ee63cafc91630d89e1",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xhttp-server start rollback, callback failure and abort passed"
+            }
+          }
+        },
+        "service_tls_contract": {
+          "jit": {
+            "source": "xhttp-server HTTPS trust, selector lifetime and resumption passed"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "843e8556df76441063b737cf782e919edc4798fd5b641197db2f526c1867e0fa",
+              "imageSha256": "da1141351710a5b6a5ba1cf8bcf8e8f8822f56dc15261743564bd1d0fae60592",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xhttp-server HTTPS trust, selector lifetime and resumption passed"
+            }
+          }
+        },
+        "service_tls_failures": {
+          "jit": {
+            "source": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "b97b2a509f99726bbfc412211b828e4abe26439b6febaa5aa8c7f4d763bf0459",
+              "imageSha256": "52ffeb143768c196780df66e00b1b100a66e1e43d7f31db1577a6a5edb5d78ea",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed"
+            }
+          }
+        },
+        "serve_over_loopback": {
+          "jit": {
+            "source": "200 hello"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "48cbe5b204278ee44831c779c8a709e7fecb26142ba12b4e4d736121417237b4",
+              "imageSha256": "dbbfd00f2c69584589a29efb1104fde5f6da7550bfe137fa602d6fc42c6b607b",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "200 hello"
+            }
+          }
+        },
+        "serve_https_over_loopback": {
+          "jit": {
+            "source": "200 secure"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "a6c16c9eb9a6c8be6af13d1baf2188c3c4133ce375af79d7ce999407783f42e7",
+              "imageSha256": "24e4f9db0bfad2856e4992fa7aafb9b3b1c8ae050ebaa7f0170212b79a7bb01c",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "200 secure"
+            }
+          }
+        }
+      },
+      "nativeCases": {
+        "service_contract": {
+          "jit": {
+            "auto": "xhttp-server keep-alive, request scope and shutdown passed",
+            "dynamic": "xhttp-server keep-alive, request scope and shutdown passed",
+            "static": "xhttp-server keep-alive, request scope and shutdown passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "68cba954994d21cc4cf7d38d43879b790fd5329b6742a5b019236c9da5dc1b81",
+              "imageSha256": "e774a72091a5c76ff7ed95dd8bba4fdf6f3032a2ee6701bbc93ec99a36104645",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xhttp-server keep-alive, request scope and shutdown passed"
+            },
+            "dynamic": {
+              "inputsSha256": "4899512da4e89d1293501f762affd346c8c90480b23fb56f5cb8c4ce5fd4eda5",
+              "imageSha256": "a44d73ef3016337437542c5389a173ac759b2dd8a3a79f5d8e22d1d8d59c6d03",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_native.dll",
+                "xhttp_server_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xhttp-server keep-alive, request scope and shutdown passed"
+            },
+            "static": {
+              "inputsSha256": "5fc7de9d1e89d3d5a58ea4e3e1f6c8558889b5cf8e6eec0868fb136a9d301b09",
+              "imageSha256": "e774a72091a5c76ff7ed95dd8bba4fdf6f3032a2ee6701bbc93ec99a36104645",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xhttp-server keep-alive, request scope and shutdown passed"
+            }
+          }
+        },
+        "service_failures": {
+          "jit": {
+            "auto": "xhttp-server start rollback, callback failure and abort passed",
+            "dynamic": "xhttp-server start rollback, callback failure and abort passed",
+            "static": "xhttp-server start rollback, callback failure and abort passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "7debdf9ea6683492744f58664182812c849163b5833929e3ec05dc5983162626",
+              "imageSha256": "6feab2b0473c580b613f6087e3c02c82c77f965bfc6895ef6b374c1d37c92309",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xhttp-server start rollback, callback failure and abort passed"
+            },
+            "dynamic": {
+              "inputsSha256": "58235a62f3718c3346bf11cf7f7bfcb2ed35492ce5d3c9c26942ca482219e6cb",
+              "imageSha256": "20a698eef082265a3589ba357ed6c8f14b1be8265548b71bd29138c793d78b6e",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_server_native.dll",
+                "xhttp_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xhttp-server start rollback, callback failure and abort passed"
+            },
+            "static": {
+              "inputsSha256": "d8f9c41c6d5bc3af13cd6cff5adc4fdbba1137c6d175c1721bdc17bbf6d3aa0a",
+              "imageSha256": "6feab2b0473c580b613f6087e3c02c82c77f965bfc6895ef6b374c1d37c92309",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xhttp-server start rollback, callback failure and abort passed"
+            }
+          }
+        },
+        "service_tls_contract": {
+          "jit": {
+            "auto": "xhttp-server HTTPS trust, selector lifetime and resumption passed",
+            "dynamic": "xhttp-server HTTPS trust, selector lifetime and resumption passed",
+            "static": "xhttp-server HTTPS trust, selector lifetime and resumption passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "8a5223542007d5cb7d077b9cda1391582a75dbb889f70fd0ebdd2e08f9e6cac9",
+              "imageSha256": "50c015ea738e96e8e3e8c5687bd452cb1dd60924b4d4bd3eb9ab688191bd8a21",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xhttp-server HTTPS trust, selector lifetime and resumption passed"
+            },
+            "dynamic": {
+              "inputsSha256": "8e0f6c85d3e5491d5ba16cd3135d6b83b1e577d18722cfff78640d048e96b80c",
+              "imageSha256": "dba39dea0d5a898367cba49d54d790a169980a677adbac5d729baf7e9493d2b3",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_server_native.dll",
+                "xhttp_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xhttp-server HTTPS trust, selector lifetime and resumption passed"
+            },
+            "static": {
+              "inputsSha256": "2465fe4ad19d41127cdca56ede6d42b7f3a193cfad7d8528f90133cccbdff60a",
+              "imageSha256": "50c015ea738e96e8e3e8c5687bd452cb1dd60924b4d4bd3eb9ab688191bd8a21",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xhttp-server HTTPS trust, selector lifetime and resumption passed"
+            }
+          }
+        },
+        "service_tls_failures": {
+          "jit": {
+            "auto": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
+            "dynamic": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
+            "static": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "a0d2ac5abf926dcfaa711f41a954e6ef6f38ff3893f34ea13af69eaca4917b45",
+              "imageSha256": "b379358feab6b06ebbc43372db7e38f6fa855c6e6d487cf48ea7f74d425fbe8a",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed"
+            },
+            "dynamic": {
+              "inputsSha256": "7d08d163a982e693330dd9b58aa5ca26e7bd73b0fefc86f06730e61bab5c7215",
+              "imageSha256": "99abccfb7b5166b9ce911dcc93be63d8c570f67e27bb02dea3bc0303bf9f17bd",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_server_native.dll",
+                "xhttp_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed"
+            },
+            "static": {
+              "inputsSha256": "7866b0628c8584807ab8f6f721cfc15e7a54f1c91c76d2b940202c588f419c36",
+              "imageSha256": "b379358feab6b06ebbc43372db7e38f6fa855c6e6d487cf48ea7f74d425fbe8a",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed"
+            }
+          }
+        },
+        "serve_over_loopback": {
+          "jit": {
+            "auto": "200 hello",
+            "dynamic": "200 hello",
+            "static": "200 hello"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "75848681bbfebc4763628d7a3aa1ca5c20ba991393a98fc6087fdbadb90c3403",
+              "imageSha256": "6c4804e3f43d54444fdfd259239c101a3d734616b3eb18bd48f1392845d25db9",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "200 hello"
+            },
+            "dynamic": {
+              "inputsSha256": "cbeccb71cdd11b82baaa3c0db527d19417faffc13c983b52baa3e15fcf9ef356",
+              "imageSha256": "6583191ea6e1dd55a66eb457e21f43fff9dfe63a4c1dfe6384c349129ab9ae5d",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_server_native.dll",
+                "xhttp_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "200 hello"
+            },
+            "static": {
+              "inputsSha256": "afd55520f7f0f46a376c1e8db840a2554675086955842a647ef5cc8302dc4935",
+              "imageSha256": "6c4804e3f43d54444fdfd259239c101a3d734616b3eb18bd48f1392845d25db9",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "200 hello"
+            }
+          }
+        },
+        "serve_https_over_loopback": {
+          "jit": {
+            "auto": "200 secure",
+            "dynamic": "200 secure",
+            "static": "200 secure"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "ff211b6844e7d51b2e543b292a3a0fe1fbda1350d315cf3fba588544b09a16f3",
+              "imageSha256": "b0b9eaf8f85129b7afcd60a872b09483834e3bd10b2b7a67c19e0b9993956af2",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "200 secure"
+            },
+            "dynamic": {
+              "inputsSha256": "d68acd11993d477830f5653d2fba36733a07d32b16caa7cbcaed6cab0a351508",
+              "imageSha256": "e81cbebd8683850065913f9d403e4b13b20da5c0c03df7b59ab06e852501c172",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_server_native.dll",
+                "xhttp_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "200 secure"
+            },
+            "static": {
+              "inputsSha256": "2a5b15abc3996ef19b2738d8f321c27b3e4823a6205ea5c5d5e5233dcad3e28a",
+              "imageSha256": "b0b9eaf8f85129b7afcd60a872b09483834e3bd10b2b7a67c19e0b9993956af2",
+              "imports": [
+                "msvcrt.dll",
+                "ucrtbase.dll",
+                "kernel32.dll",
+                "ws2_32.dll"
+              ],
+              "stdout": "200 secure"
+            }
+          }
+        },
+        "native_binding_contract": {
+          "jit": {
+            "auto": "xhttp-server provider rejected ABI and symbol mismatches",
+            "dynamic": "xhttp-server provider rejected ABI and symbol mismatches"
+          },
+          "standalone": {
+            "dynamic": {
+              "inputsSha256": "bf9a9a2091b4ca97b53e3978adc7cf46354d26bd479a8bb434363cb3983ef67e",
+              "imageSha256": "cb07d53047c3381a7ba09211961f060900510e7d4a211c85629f29d670373954",
+              "imports": [
+                "msvcrt.dll",
+                "xhttp_server_native.dll",
+                "xhttp_native.dll",
+                "kernel32.dll",
+                "ws2_32.dll",
+                "IPHLPAPI.dll",
+                "SHELL32.dll",
+                "ucrtbase.dll"
+              ],
+              "stdout": "xhttp-server provider rejected ABI and symbol mismatches"
+            }
+          }
+        }
+      },
+      "delivery": {
+        "archive": "E:\\xlang-acceptance\\xhttp-server-tls-20261206\\qualified-delivery-win\\xhttp-server-stack-win-x64.zip",
+        "sha256": "6a1e1b081f2a8071d8df588249b2ce71105924dc05cb4d5fd3265ea36e5f8313",
+        "variants": {
+          "static": {
+            "compilerInputReportSha256": "f6649b0c6b3c0d8a8ba880d85f95924d4f997eebef4f69abe23e133d2498ed27",
+            "imageSha256": "5d0d55be4043a47de00db95773816da3bf800bbd3f06608dd68550635d9ce473",
+            "imports": [
+              "msvcrt.dll",
+              "ucrtbase.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll"
+            ],
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 9,
+                  "elapsedMsMedian": 32.83939999528229,
+                  "elapsedMsRange": [
+                    31.50949999690056,
+                    37.402299989480525
+                  ],
+                  "allocationsMedian": 106,
+                  "allocationRange": [
+                    105,
+                    106
+                  ],
+                  "reallocationsMedian": 0
+                },
+                "xlang": {
+                  "samples": 9,
+                  "elapsedMsMedian": 32.50149998348206,
+                  "elapsedMsRange": [
+                    31.631599995307624,
+                    40.36350001115352
+                  ],
+                  "allocationsMedian": 129,
+                  "allocationRange": [
+                    129,
+                    129
+                  ],
+                  "reallocationsMedian": 0
+                },
+                "xlangToCRatio": 0.9897105302822593,
+                "allocationDelta": 23,
+                "reallocationDelta": 0,
+                "processes": 9,
+                "samplesPerProcess": 1,
+                "discardedWarmupsPerProcess": 0
+              },
+              "warm": {
+                "c": {
+                  "samples": 56,
+                  "elapsedMsMedian": 32.38755000347737,
+                  "elapsedMsRange": [
+                    30.40079999482259,
+                    48.55469998437911
+                  ],
+                  "allocationsMedian": 93.0,
+                  "allocationRange": [
+                    93,
+                    93
+                  ],
+                  "reallocationsMedian": 0.0
+                },
+                "xlang": {
+                  "samples": 56,
+                  "elapsedMsMedian": 31.735499986098148,
+                  "elapsedMsRange": [
+                    30.358899995917454,
+                    45.27969998889603
+                  ],
+                  "allocationsMedian": 116.0,
+                  "allocationRange": [
+                    116,
+                    116
+                  ],
+                  "reallocationsMedian": 0.0
+                },
+                "xlangToCRatio": 0.9798672632752643,
+                "allocationDelta": 23.0,
+                "reallocationDelta": 0.0,
+                "processes": 7,
+                "samplesPerProcess": 8,
+                "discardedWarmupsPerProcess": 1
+              }
+            }
+          },
+          "dynamic": {
+            "compilerInputReportSha256": "2bc2a8402c68302bf790691b16b8c0fe45f1bdff0b1bbfa27486092925f96139",
+            "imageSha256": "3ada8377c0cd49393328682070843caf84918f3c0d15f47f47162e15e96d1f05",
+            "imports": [
+              "msvcrt.dll",
+              "xhttp_server_native.dll",
+              "xhttp_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 9,
+                  "elapsedMsMedian": 32.805000024382025,
+                  "elapsedMsRange": [
+                    32.03539998503402,
+                    33.75269999378361
+                  ],
+                  "allocationsMedian": 106,
+                  "allocationRange": [
+                    106,
+                    106
+                  ],
+                  "reallocationsMedian": 0
+                },
+                "xlang": {
+                  "samples": 9,
+                  "elapsedMsMedian": 33.1949999963399,
+                  "elapsedMsRange": [
+                    31.998699996620417,
+                    33.874800021294504
+                  ],
+                  "allocationsMedian": 129,
+                  "allocationRange": [
+                    129,
+                    129
+                  ],
+                  "reallocationsMedian": 0
+                },
+                "xlangToCRatio": 1.0118884307778697,
+                "allocationDelta": 23,
+                "reallocationDelta": 0,
+                "processes": 9,
+                "samplesPerProcess": 1,
+                "discardedWarmupsPerProcess": 0
+              },
+              "warm": {
+                "c": {
+                  "samples": 56,
+                  "elapsedMsMedian": 32.047699991380796,
+                  "elapsedMsRange": [
+                    30.167899996740744,
+                    50.80319999251515
+                  ],
+                  "allocationsMedian": 93.0,
+                  "allocationRange": [
+                    93,
+                    93
+                  ],
+                  "reallocationsMedian": 0.0
+                },
+                "xlang": {
+                  "samples": 56,
+                  "elapsedMsMedian": 31.763149992912076,
+                  "elapsedMsRange": [
+                    30.46480001648888,
+                    45.256200013682246
+                  ],
+                  "allocationsMedian": 116.0,
+                  "allocationRange": [
+                    116,
+                    116
+                  ],
+                  "reallocationsMedian": 0.0
+                },
+                "xlangToCRatio": 0.9911210477336829,
+                "allocationDelta": 23.0,
+                "reallocationDelta": 0.0,
+                "processes": 7,
+                "samplesPerProcess": 8,
+                "discardedWarmupsPerProcess": 1
+              }
+            }
+          }
+        }
+      },
+      "restoredExamples": {
+        "static": {
+          "serve_over_loopback": {
+            "inputReportSha256": "a60dd05115cfc4801334ccad07d561d051845dcecf23913d3425590d36bf507f",
+            "imageSha256": "6c4804e3f43d54444fdfd259239c101a3d734616b3eb18bd48f1392845d25db9",
+            "successfulRuns": 1,
+            "imports": [
+              "msvcrt.dll",
+              "ucrtbase.dll",
+              "kernel32.dll",
+              "ws2_32.dll"
+            ],
+            "stdout": "200 hello"
+          },
+          "serve_https_over_loopback": {
+            "inputReportSha256": "24c1b634348b6ae75ba1855d43e8bd0637f404124bdcfb16767ded4cbd7f3eae",
+            "imageSha256": "b0b9eaf8f85129b7afcd60a872b09483834e3bd10b2b7a67c19e0b9993956af2",
+            "successfulRuns": 1,
+            "imports": [
+              "msvcrt.dll",
+              "ucrtbase.dll",
+              "kernel32.dll",
+              "ws2_32.dll"
+            ],
+            "stdout": "200 secure"
+          }
+        },
+        "dynamic": {
+          "serve_over_loopback": {
+            "inputReportSha256": "c9326e6cf36a348dcb29a8e5a3a6ee7408b6748b8e3f1b1dc8a0a5c03e5296fe",
+            "imageSha256": "6583191ea6e1dd55a66eb457e21f43fff9dfe63a4c1dfe6384c349129ab9ae5d",
+            "successfulRuns": 1,
+            "imports": [
+              "msvcrt.dll",
+              "xhttp_server_native.dll",
+              "xhttp_native.dll",
+              "kernel32.dll",
+              "ws2_32.dll",
+              "ucrtbase.dll"
+            ],
+            "stdout": "200 hello"
+          },
+          "serve_https_over_loopback": {
+            "inputReportSha256": "76aca50a6ed6ed6c41233938afa815a797a6b10d8d0e992c3ea22d7d43a3af81",
+            "imageSha256": "e81cbebd8683850065913f9d403e4b13b20da5c0c03df7b59ab06e852501c172",
+            "successfulRuns": 1,
+            "imports": [
+              "msvcrt.dll",
+              "xhttp_server_native.dll",
+              "xhttp_native.dll",
+              "kernel32.dll",
+              "ws2_32.dll",
+              "ucrtbase.dll"
+            ],
+            "stdout": "200 secure"
+          }
+        }
+      },
+      "upstreamNativeCases": {
+        "revision": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+        "fixtures": {
+          "test_http_server_tls.c": {
+            "sourceSha256": "3128114f1854c8882516099fd372a7bb4a8f7199180a441ca7df73ca9bdd27ed",
+            "imageSha256": "1ecdfd337eaa23a01f001326e6bb35cd6700d5299eba0248d742fdcfe4294caf",
+            "stdout": "[PASS] HTTPS server runtime (select)"
+          },
+          "test_http_server_tls_handshake.c": {
+            "sourceSha256": "b7898d9b14894128c85bf916d403dc9bfcb52faa590b5dd1ade2e26a2e232f61",
+            "imageSha256": "e8da30a276d3be820088e400ef25c7cb848b681c9e5199010a2e6c895364f8ef",
+            "stdout": "[PASS] HTTPS server handshake failures (select)"
+          },
+          "test_http_server_tls_invalid.c": {
+            "sourceSha256": "da8d81d8872038174f76b4cbbad6a830176d4b8f1c0b215ee8d078276adcfa23",
+            "imageSha256": "c12f0e47be25d3e029b67ef7ab44a1f011d8d90fcd7dee7d2f88b48c2ae7cfdb",
+            "stdout": "[PASS] HTTPS server invalid configuration"
+          },
+          "test_http_server_tls_oom.c": {
+            "sourceSha256": "8cf47f957f2b5b1010999d04a9cb75339585324d168aa75638bf056b49c274e5",
+            "imageSha256": "d93c4374802153bce67c055d9fb7327118622234e164ab8c276ffd812285a793",
+            "stdout": "[PASS] HTTPS server configuration OOM"
+          },
+          "test_http_server_tls_write.c": {
+            "sourceSha256": "acd95f5b9b1ee3e43657045ffceb8882e2a046e7fd93f84ddb3447706038971b",
+            "imageSha256": "06166c408137fe5f93f090deeabe7d160c59b313f20a6a0376929f01f31694ac",
+            "stdout": "[PASS] HTTPS slow-reader write timeout (select)"
+          },
+          "test_http_server_tls_iocp.c": {
+            "sourceSha256": "8e4859cec1cfddddfdb43555bd49a6858438f5f1f2cdf6d50a25ae0c651d53d6",
+            "imageSha256": "3048bfd203ed94177cd656db5cd2ccf329e1dd70e5f8a8b411b072ab70971957",
+            "stdout": "[PASS] HTTPS server runtime (IOCP)"
+          },
+          "test_http_server_tls_handshake_iocp.c": {
+            "sourceSha256": "6fa5d964202150c295e13cb15566e2e2f7971d9007f73a5214ee5a5af1ff8641",
+            "imageSha256": "c6e6446500f49aef019b3d68b6cba3a2b643014b6a0bc1cb9b45539014991020",
+            "stdout": "[PASS] HTTPS server handshake failures (IOCP)"
+          },
+          "test_http_server_tls_write_iocp.c": {
+            "sourceSha256": "811c5d8c367d1f1b089e29b27ba71b2613df4466eb19c2108b53616c218e2f59",
+            "imageSha256": "4b50a80654f9667cc133224cc382e34a646090c95f692620601be50980aba5e5",
+            "stdout": "[PASS] HTTPS slow-reader write timeout (IOCP)"
+          }
+        },
+        "compiler": "gcc (GCC) 16.2.0",
+        "xrtHeaderSha256": "fe851d14d352bf9f330b88ca5d464ff7a5f7238476a7e171560e8aa5296cf9f6"
+      },
+      "reportSha256": {
+        "qualified-matrix-win/report.json": "4c19fdb7235754fa686c1a2de20ce43e001e1dd57b9eee2f3c47f76e286742c4",
+        "qualified-source-win/report.json": "1553ec53b2a0fca9e950f06d18f7dc609afb8560a79648b84e90b815df4732e7",
+        "qualified-build-win/build.json": "61c279217ab539dd8fb0d48acdb14ed54a5ccd2aef6059ca439c8170576d28a3",
+        "qualified-delivery-win/report.json": "9e2ecb6a21a212405645a3986644bf936c0a37b756ef371c1ff410226abc1ec2",
+        "qualified-delivery-win/examples.json": "2e4315519f6b5af264a368ad646cfcf38b908c8187836241bc042b1e715551e8",
+        "upstream-win/report.json": "a9c1954b4c63c048f824c30d77833a75a1a2d19e34555be67a1c239f25577d45"
+      },
+      "evidenceRoot": "E:/xlang-acceptance/xhttp-server-tls-20261206"
+    },
+    "linux_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "runtimeSha256": {
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "nativeBuild": {
+        "platform": "linux_x64",
+        "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+        "sourceSha256": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568",
+        "exports": [
+          "xl6XhttpServiceNativeBindV1",
+          "xrtHttpBodyFileAdopt",
+          "xrtHttpBodyFileConfigInit",
+          "xrtHttpBodyFileFuture",
+          "xrtHttpBodyFileRangeFuture",
+          "xrtHttpConnAbort",
+          "xrtHttpConnClose",
+          "xrtHttpConnDestroy",
+          "xrtHttpConnEndpoint",
+          "xrtHttpConnError",
+          "xrtHttpConnFile",
+          "xrtHttpConnFileRange",
+          "xrtHttpConnInform",
+          "xrtHttpConnLocal",
+          "xrtHttpConnPauseRequestBody",
+          "xrtHttpConnRef",
+          "xrtHttpConnRemote",
+          "xrtHttpConnReply",
+          "xrtHttpConnReplyBody",
+          "xrtHttpConnRequest",
+          "xrtHttpConnRequestBodyPaused",
+          "xrtHttpConnRespond",
+          "xrtHttpConnRespondFuture",
+          "xrtHttpConnRespondRaw",
+          "xrtHttpConnRespondRawBody",
+          "xrtHttpConnRespondRawRef",
+          "xrtHttpConnRespondRawRefs",
+          "xrtHttpConnRespondRawTake",
+          "xrtHttpConnResumeRequestBody",
+          "xrtHttpConnSecure",
+          "xrtHttpConnServer",
+          "xrtHttpConnSetRequestBodyLimit",
+          "xrtHttpConnState",
+          "xrtHttpConnStatic",
+          "xrtHttpConnStats",
+          "xrtHttpConnTcp",
+          "xrtHttpConnTls",
+          "xrtHttpConnUpgrade",
+          "xrtHttpConnUpgradeRaw",
+          "xrtHttpConnUpgradeResponse",
+          "xrtHttpConnWorker",
+          "xrtHttpReplyCompress",
+          "xrtHttpReplyCompressConfigInit",
+          "xrtHttpReplyFileFuture",
+          "xrtHttpReplyFileRangeFuture",
+          "xrtHttpReplyFromStatic",
+          "xrtHttpReplyStatic",
+          "xrtHttpReplyStaticFuture",
+          "xrtHttpRouteMatch",
+          "xrtHttpRouteParam",
+          "xrtHttpRouteValidate",
+          "xrtHttpRouterAdd",
+          "xrtHttpRouterBytes",
+          "xrtHttpRouterConfigInit",
+          "xrtHttpRouterCount",
+          "xrtHttpRouterCreate",
+          "xrtHttpRouterDestroy",
+          "xrtHttpRouterFreeze",
+          "xrtHttpRouterFrozen",
+          "xrtHttpRouterMatch",
+          "xrtHttpRouterMethods",
+          "xrtHttpRouterNodes",
+          "xrtHttpServerAbort",
+          "xrtHttpServerAny",
+          "xrtHttpServerConfigInit",
+          "xrtHttpServerDelete",
+          "xrtHttpServerDestroy",
+          "xrtHttpServerDrain",
+          "xrtHttpServerEndpointCount",
+          "xrtHttpServerError",
+          "xrtHttpServerEventsInit",
+          "xrtHttpServerGet",
+          "xrtHttpServerListenerCount",
+          "xrtHttpServerLocal",
+          "xrtHttpServerMiddlewareCount",
+          "xrtHttpServerMuxConfigInit",
+          "xrtHttpServerMuxCreate",
+          "xrtHttpServerMuxDefault",
+          "xrtHttpServerMuxDestroy",
+          "xrtHttpServerMuxHost",
+          "xrtHttpServerMuxMatch",
+          "xrtHttpServerMuxRef",
+          "xrtHttpServerMuxRemove",
+          "xrtHttpServerMuxStart",
+          "xrtHttpServerMuxStartTls",
+          "xrtHttpServerMuxStats",
+          "xrtHttpServerNetwork",
+          "xrtHttpServerNext",
+          "xrtHttpServerPatch",
+          "xrtHttpServerPost",
+          "xrtHttpServerPut",
+          "xrtHttpServerRef",
+          "xrtHttpServerReplyCompress",
+          "xrtHttpServerRoute",
+          "xrtHttpServerRouteEvents",
+          "xrtHttpServerRouteEventsInit",
+          "xrtHttpServerRouterCount",
+          "xrtHttpServerRouterCreate",
+          "xrtHttpServerRouterDestroy",
+          "xrtHttpServerRouterDispatch",
+          "xrtHttpServerRouterFreeze",
+          "xrtHttpServerRouterFrozen",
+          "xrtHttpServerRouterRef",
+          "xrtHttpServerRouterStart",
+          "xrtHttpServerRouterStartTls",
+          "xrtHttpServerSecure",
+          "xrtHttpServerStart",
+          "xrtHttpServerStartTls",
+          "xrtHttpServerState",
+          "xrtHttpServerStats",
+          "xrtHttpServerTlsConfigInit",
+          "xrtHttpServerUse",
+          "xrtHttpServerUseOwned",
+          "xrtHttpServerWaitAsync",
+          "xrtHttpSseReplyCreate",
+          "xrtHttpSseSend",
+          "xrtHttpSseSendComment",
+          "xrtHttpSseSendEvent",
+          "xrtHttpStaticFileDestroy",
+          "xrtHttpStaticFileFuture",
+          "xrtHttpStaticFileInfo",
+          "xrtHttpStaticFileOpen",
+          "xrtHttpStaticFileRef",
+          "xrtHttpStaticFileRepresentation",
+          "xrtHttpStaticFileSize",
+          "xrtHttpStaticFileTakeBody",
+          "xrtHttpStaticFileTakeBodyAll",
+          "xrtHttpStaticFileTakeFile",
+          "xrtHttpStaticFileTakeMultipartBody",
+          "xrtHttpStaticMultipartBodyAdopt",
+          "xrtHttpStaticPathConfigInit",
+          "xrtHttpStaticPathFree",
+          "xrtHttpStaticPathInit",
+          "xrtHttpStaticPathMap",
+          "xrtHttpStaticPathWrite",
+          "xrtHttpStaticPlanBuild",
+          "xrtHttpStaticPlanConfigInit",
+          "xrtHttpStaticReplyConfigInit",
+          "xrtHttpStaticResponseBuild",
+          "xrtHttpStaticResponseConfigInit",
+          "xrtHttpStaticServeConfigInit",
+          "xrtHttpUpgradeAbort"
+        ],
+        "residentImports": [
+          "xrtAsyncFileAdopt",
+          "xrtAsyncFileClose",
+          "xrtAsyncFileFlags",
+          "xrtAsyncFileReadAt",
+          "xrtAtomic32CompareExchange",
+          "xrtAtomic32Init",
+          "xrtAtomic32Load",
+          "xrtAtomic32Store",
+          "xrtAtomic64CompareExchange",
+          "xrtAtomic64FetchAdd",
+          "xrtAtomic64FetchSub",
+          "xrtAtomic64Init",
+          "xrtAtomic64Load",
+          "xrtAtomicPtrCompareExchange",
+          "xrtAtomicPtrExchange",
+          "xrtAtomicPtrInit",
+          "xrtAtomicPtrLoad",
+          "xrtAtomicPtrStore",
+          "xrtCalloc",
+          "xrtCancelDestroy",
+          "xrtCancelRequested",
+          "xrtCancelUnwatch",
+          "xrtCancelWatch",
+          "xrtClearError",
+          "xrtClose",
+          "xrtDeflateAll",
+          "xrtDeflateConfigInit",
+          "xrtDeflateConfigValid",
+          "xrtErrorBuild",
+          "xrtErrorCause",
+          "xrtErrorCode",
+          "xrtErrorCreate",
+          "xrtErrorDomain",
+          "xrtErrorFree",
+          "xrtErrorIs",
+          "xrtErrorKind",
+          "xrtErrorRef",
+          "xrtErrorSystemCode",
+          "xrtFileOptionsInit",
+          "xrtFileSize",
+          "xrtFileStat",
+          "xrtFree",
+          "xrtFutureCancel",
+          "xrtFutureContinueOwned",
+          "xrtFutureContinueOwnedCancelSource",
+          "xrtFutureDestroy",
+          "xrtFutureRef",
+          "xrtFutureResult",
+          "xrtFutureState",
+          "xrtFutureThenOwnedCancelSource",
+          "xrtFutureValue",
+          "xrtFutureWatchAdd",
+          "xrtFutureWatchInit",
+          "xrtFutureWatchRemove",
+          "xrtGetError",
+          "xrtHexEncode",
+          "xrtHttpAcceptEncodingAdd",
+          "xrtHttpAcceptEncodingInit",
+          "xrtHttpAcceptEncodingQuality",
+          "xrtHttpAcceptEncodingSelect",
+          "xrtHttpAcceptEncodingValid",
+          "xrtHttpCodingName",
+          "xrtHttpFieldNameEqual",
+          "xrtHttpFieldValueValid",
+          "xrtHttpHostParse",
+          "xrtHttpMethodEqual",
+          "xrtHttpResponseContentAllowed",
+          "xrtHttpStatusText",
+          "xrtHttpTokenEqual",
+          "xrtHttpTokenListWrite",
+          "xrtHttpTokenValid",
+          "xrtMalloc",
+          "xrtNetBufFront",
+          "xrtNetEngineAfter",
+          "xrtNetEnginePost",
+          "xrtNetEngineTimerCancel",
+          "xrtNetEngineTimerCancelCurrent",
+          "xrtNetPost",
+          "xrtNetPostInit",
+          "xrtNetServerClose",
+          "xrtNetServerConfigInit",
+          "xrtNetServerDestroy",
+          "xrtNetServerListenerCount",
+          "xrtNetServerLocal",
+          "xrtNetServerRef",
+          "xrtNetServerStart",
+          "xrtNetStreamAbort",
+          "xrtNetStreamAvailable",
+          "xrtNetStreamBuffer",
+          "xrtNetStreamClose",
+          "xrtNetStreamConsume",
+          "xrtNetStreamDestroy",
+          "xrtNetStreamError",
+          "xrtNetStreamLocal",
+          "xrtNetStreamPause",
+          "xrtNetStreamPending",
+          "xrtNetStreamRef",
+          "xrtNetStreamRemote",
+          "xrtNetStreamResume",
+          "xrtNetStreamSendRef",
+          "xrtNetStreamSetEvents",
+          "xrtNetStreamState",
+          "xrtNetStreamWorker",
+          "xrtNetWorkerIndex",
+          "xrtNetWorkerIsCurrent",
+          "xrtOpen",
+          "xrtPathIsSafeEntry",
+          "xrtPathJoin",
+          "xrtPathSafeSegmentFeed",
+          "xrtPathSafeSegmentFinish",
+          "xrtPathSafeSegmentInit",
+          "xrtPercentNext",
+          "xrtPromiseCancel",
+          "xrtPromiseCancelToken",
+          "xrtPromiseClose",
+          "xrtPromiseCreate",
+          "xrtPromiseDestroy",
+          "xrtPromiseReject",
+          "xrtPromiseResolve",
+          "xrtPromiseResolveOwned",
+          "xrtRWLockInit",
+          "xrtRWLockRead",
+          "xrtRWLockReadUnlock",
+          "xrtRWLockUnit",
+          "xrtRWLockWrite",
+          "xrtRWLockWriteUnlock",
+          "xrtRealloc",
+          "xrtRefRelease",
+          "xrtRefRetain",
+          "xrtRootFileOpen",
+          "xrtSecureRandom",
+          "xrtSetError",
+          "xrtSetErrorInfo",
+          "xrtSetErrorKind",
+          "xrtSetErrorTake",
+          "xrtSpinInit",
+          "xrtSpinLock",
+          "xrtSpinUnit",
+          "xrtSpinUnlock",
+          "xrtStrDup",
+          "xrtStrDupView",
+          "xrtTakeError",
+          "xrtTaskSubmit",
+          "xrtTimeWriteHTTPDate",
+          "xrtTimer",
+          "xrtTlsContextCreate",
+          "xrtTlsContextLimits",
+          "xrtTlsContextRelease",
+          "xrtTlsContextRetain",
+          "xrtTlsIdentityRelease",
+          "xrtTlsIdentityRetain",
+          "xrtTlsServerConfigInit",
+          "xrtTlsServerCreate",
+          "xrtTlsSessionDestroy",
+          "xrtTlsStreamAbort",
+          "xrtTlsStreamAccept",
+          "xrtTlsStreamAvailable",
+          "xrtTlsStreamBuffer",
+          "xrtTlsStreamClose",
+          "xrtTlsStreamConfigInit",
+          "xrtTlsStreamConsume",
+          "xrtTlsStreamDestroy",
+          "xrtTlsStreamError",
+          "xrtTlsStreamPending",
+          "xrtTlsStreamRef",
+          "xrtTlsStreamSend",
+          "xrtTlsStreamSetEvents",
+          "xrtTlsStreamState",
+          "xrtTlsStreamTransport",
+          "xrtUtf8StateFeed",
+          "xrtUtf8StateInit",
+          "xrtUtf8Valid"
+        ],
+        "dependencyImports": {
+          "xhttp": [
+            "xrtHttp1ServerConfigInit",
+            "xrtHttp1ServerExchangeComplete",
+            "xrtHttp1ServerExchangeCreate",
+            "xrtHttp1ServerExchangeDestroy",
+            "xrtHttp1ServerExchangeError",
+            "xrtHttp1ServerExchangeFeed",
+            "xrtHttp1ServerExchangeNext",
+            "xrtHttp1ServerExchangePause",
+            "xrtHttp1ServerExchangePaused",
+            "xrtHttp1ServerExchangeRequest",
+            "xrtHttp1ServerExchangeResume",
+            "xrtHttp1ServerExchangeSetBodyLimit",
+            "xrtHttp1ServerResponseClose",
+            "xrtHttp1ServerResponseCreate",
+            "xrtHttp1ServerResponseDestroy",
+            "xrtHttp1ServerResponseError",
+            "xrtHttp1ServerResponseInform",
+            "xrtHttp1ServerResponseOutput",
+            "xrtHttp1ServerResponseOutputConsume",
+            "xrtHttp1ServerResponsePrepare",
+            "xrtHttp1ServerResponseTunnel",
+            "xrtHttp1ServerResponseWait",
+            "xrtHttpBodyCopy",
+            "xrtHttpBodyCreate",
+            "xrtHttpBodyDeflate",
+            "xrtHttpBodyDestroy",
+            "xrtHttpBodyLength",
+            "xrtHttpBodyStreamCreate",
+            "xrtHttpBodyStreamDestroy",
+            "xrtHttpBodyTake",
+            "xrtHttpBodyView",
+            "xrtHttpBridge1ServerConfigValid",
+            "xrtHttpBridge1ServerResponseOwnRefs",
+            "xrtHttpBridge1ServerResponsePrepareSource",
+            "xrtHttpBridgeBodyStreamBuild",
+            "xrtHttpBridgeByteRangeNextValue",
+            "xrtHttpBridgeETagValid",
+            "xrtHttpBridgePreconditionInputRead",
+            "xrtHttpBridgeRangeMultipartLength",
+            "xrtHttpBridgeRangeParseValue",
+            "xrtHttpBridgeReplyOutputValid",
+            "xrtHttpBridgeServerRequestOutputValid",
+            "xrtHttpBridgeServerWireBody",
+            "xrtHttpBridgeServerWireChunks",
+            "xrtHttpByteRangesResolve",
+            "xrtHttpCacheControlAdd",
+            "xrtHttpCacheControlInit",
+            "xrtHttpContentRangeWrite",
+            "xrtHttpETagParse",
+            "xrtHttpETagWrite",
+            "xrtHttpIfRangeMatch",
+            "xrtHttpMediaTypeCompressible",
+            "xrtHttpMediaTypeParse",
+            "xrtHttpPreconditionsEvaluate",
+            "xrtHttpRangeMultipartCloseWrite",
+            "xrtHttpRangeMultipartEndWrite",
+            "xrtHttpRangeMultipartHeadWrite",
+            "xrtHttpReplyAddHeader",
+            "xrtHttpReplyBody",
+            "xrtHttpReplyClone",
+            "xrtHttpReplyCreate",
+            "xrtHttpReplyDestroy",
+            "xrtHttpReplyEditHeaders",
+            "xrtHttpReplyHeader",
+            "xrtHttpReplyHeaderAt",
+            "xrtHttpReplyHeaderCount",
+            "xrtHttpReplyHeaderData",
+            "xrtHttpReplyRemoveHeader",
+            "xrtHttpReplyRemoveTrailer",
+            "xrtHttpReplySetBody",
+            "xrtHttpReplySetBytes",
+            "xrtHttpReplySetHeader",
+            "xrtHttpReplyStatus",
+            "xrtHttpServerRequestAuthority",
+            "xrtHttpServerRequestBodyMode",
+            "xrtHttpServerRequestDestroy",
+            "xrtHttpServerRequestFlags",
+            "xrtHttpServerRequestHeaderAt",
+            "xrtHttpServerRequestHeaderCount",
+            "xrtHttpServerRequestHeaderData",
+            "xrtHttpServerRequestMethod",
+            "xrtHttpServerRequestParseTarget",
+            "xrtHttpServerRequestRef",
+            "xrtHttpServerRequestVersion",
+            "xrtHttpSseCommentSize",
+            "xrtHttpSseCommentWrite",
+            "xrtHttpSseEventSize",
+            "xrtHttpSseEventWrite",
+            "xrtHttpSseResponseHeaders",
+            "xrtHttpVaryFind",
+            "xrtHttpVaryPlan",
+            "xrtMimeByPath"
+          ]
+        },
+        "dependencySha256": {
+          "xhttp": {
+            "source": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+            "dynamic": "c45c718ce021b06b519048afa610bd747f61ed4a3971f9287d1e252015180766",
+            "static": "8ab420c4d03ba58ba3168cd86821c606bab9dc3887bcc33a8f448d873147f893"
+          }
+        },
+        "sdkTlsServerRole": {
+          "inputSha256": {
+            "xl6_tls_selector_owner.h": "203df9efcc27c0bb14f8fff5fb3c64db43f7f7c601a91e4c7329b03694eb2f1f",
+            "xl6_tls_resume_lookup_owner.h": "fd62a9341dc9b19e62585709deaae99871254dda4bcbbf5ee3b191775c76f251",
+            "xl6_tls_role_context_internal.h": "fe4c4edc9b9c584005d4d8c49a94d86e31b1336d4f92743ce01fa631b5586610"
+          },
+          "headerSha256": "680853d537b8a83abd57011a3b9457f48310ab26b737a12b686c15c92ac677ff"
+        },
+        "imageSha256": "7e057264bfbd8644131e344a5562f7f2167aaa0e49d2132a5d9835601dee4490",
+        "archiveSha256": "4403717dd9c734084453ca90b18bc14d2cfc4e37771175ced05ea17322717a72",
+        "manifestSha256": "287bee645d1285e8d86496d1b338089d9ac57beeb98f10836005697394dca24e",
+        "variantManifestSha256": "bf9d0c602c2a11da1f86fe34a09d8890389d68e697166c45a553fd077eb494c9"
+      },
+      "providers": {
+        "xhttp": {
+          "dynamic": "c45c718ce021b06b519048afa610bd747f61ed4a3971f9287d1e252015180766",
+          "static": "8ab420c4d03ba58ba3168cd86821c606bab9dc3887bcc33a8f448d873147f893"
+        },
+        "xhttp-server": {
+          "dynamic": "7e057264bfbd8644131e344a5562f7f2167aaa0e49d2132a5d9835601dee4490",
+          "static": "4403717dd9c734084453ca90b18bc14d2cfc4e37771175ced05ea17322717a72"
+        }
+      },
+      "sourceCases": {
+        "service_contract": {
+          "jit": {
+            "source": "xhttp-server keep-alive, request scope and shutdown passed"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "0ff35a4549ac961df98d9a017904a5c709146d44414596d13c244b2dd5772ba5",
+              "imageSha256": "bc9418ce31fa218f8cc4668f11957f3f3b9f47e5a5c21095f8e1c22418a51326",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server keep-alive, request scope and shutdown passed"
+            }
+          }
+        },
+        "service_failures": {
+          "jit": {
+            "source": "xhttp-server start rollback, callback failure and abort passed"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "e72c262406467904dba2b82ea6f3ae86c1516fe5f2afb6e24add2cf7e7d66977",
+              "imageSha256": "d84b6ae48f79186782b5f92b9cfdcfa7698ce1f4fbaa8a1ff4c1218d2d6fb62d",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server start rollback, callback failure and abort passed"
+            }
+          }
+        },
+        "service_tls_contract": {
+          "jit": {
+            "source": "xhttp-server HTTPS trust, selector lifetime and resumption passed"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "0ebb15a5873efcecbda42add1f3533f01caefdafa76cb32d3f1d15b79fc42e4b",
+              "imageSha256": "d6bfa190fcfb7f4166679278edce0f4debafb19a9bc6987f8b0b7722ff7477bb",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server HTTPS trust, selector lifetime and resumption passed"
+            }
+          }
+        },
+        "service_tls_failures": {
+          "jit": {
+            "source": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "d457e36919ac038390ea18922e113b52ed7f0a77530f28b35b039c9e46825833",
+              "imageSha256": "59a4391598e2eea93dfd75f07bb6cc5e5a72b5f7fced43bae547dc0e0752f489",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed"
+            }
+          }
+        },
+        "serve_over_loopback": {
+          "jit": {
+            "source": "200 hello"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "cfeb2c4710d82c00beb82451c5f2b0738f10d875a626c80660e0e3b9b94f865a",
+              "imageSha256": "0c67dd73e4c6ae0d9722f907f0bd7481972ef01da36a59814571de1f5638936a",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "200 hello"
+            }
+          }
+        },
+        "serve_https_over_loopback": {
+          "jit": {
+            "source": "200 secure"
+          },
+          "standalone": {
+            "source": {
+              "inputsSha256": "9434855b85abfd518a4c0f1b2f5bc861350bd05bbfb60834ab35c9bee0255f7b",
+              "imageSha256": "133fa718ca55974e43f753ddae28fb713ca1db909a2d1fa1733f5a93e684e867",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "200 secure"
+            }
+          }
+        }
+      },
+      "nativeCases": {
+        "service_contract": {
+          "jit": {
+            "auto": "xhttp-server keep-alive, request scope and shutdown passed",
+            "dynamic": "xhttp-server keep-alive, request scope and shutdown passed",
+            "static": "xhttp-server keep-alive, request scope and shutdown passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "3fe5307eb35c73224a8c695d2c9e734e09a08b4a10f449983e1dba3421a0eeea",
+              "imageSha256": "2b3d4210476fc4557f33dd1f4cf82ae0fb6296ebdd8211d1b82b9a332d820e0c",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server keep-alive, request scope and shutdown passed"
+            },
+            "dynamic": {
+              "inputsSha256": "f1ed4446ce4fdac0ecd937f6b09a372caa753b58daa96b70b1552e5e8a767c50",
+              "imageSha256": "18f24c600b8ba1628571d7ded96419f2370d530c1369bc1e63965e20b78c29f6",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_server_native.so",
+                "libxhttp_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server keep-alive, request scope and shutdown passed"
+            },
+            "static": {
+              "inputsSha256": "5c7f97bd651d21eb7a7cdf1b383f6f757eeafa2b205b595d5ebe4d55ad446de2",
+              "imageSha256": "2b3d4210476fc4557f33dd1f4cf82ae0fb6296ebdd8211d1b82b9a332d820e0c",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server keep-alive, request scope and shutdown passed"
+            }
+          }
+        },
+        "service_failures": {
+          "jit": {
+            "auto": "xhttp-server start rollback, callback failure and abort passed",
+            "dynamic": "xhttp-server start rollback, callback failure and abort passed",
+            "static": "xhttp-server start rollback, callback failure and abort passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "14ddf30cc2f7654f26b7e9db64b00977161089aad27c31b8a987814e8da70d0d",
+              "imageSha256": "c841d76a707d2880dc788655ca023343945d6f93f4f2451de66107820e0f25d4",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server start rollback, callback failure and abort passed"
+            },
+            "dynamic": {
+              "inputsSha256": "927a1147c3d3b06396a4794fd20d379974bfe9d7c1820d2b2f568be0a398a595",
+              "imageSha256": "68f0faa944873244fac4b69b195bec72a350c58b39f0d2dfa2eee098f56cd0fa",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_server_native.so",
+                "libxhttp_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server start rollback, callback failure and abort passed"
+            },
+            "static": {
+              "inputsSha256": "735013aa7ac25378381c018dbbd94d130dc435c7361d14c06527064312b7286c",
+              "imageSha256": "c841d76a707d2880dc788655ca023343945d6f93f4f2451de66107820e0f25d4",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server start rollback, callback failure and abort passed"
+            }
+          }
+        },
+        "service_tls_contract": {
+          "jit": {
+            "auto": "xhttp-server HTTPS trust, selector lifetime and resumption passed",
+            "dynamic": "xhttp-server HTTPS trust, selector lifetime and resumption passed",
+            "static": "xhttp-server HTTPS trust, selector lifetime and resumption passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "6efa6a69214553fa814f351da6304ec1f1b3af5af368b2743158c3e5b3f52651",
+              "imageSha256": "2d30f05c1ef83d45446002b2cd4d78a3a356ee05ead07ae018c7ee8d4c73c62b",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server HTTPS trust, selector lifetime and resumption passed"
+            },
+            "dynamic": {
+              "inputsSha256": "1ce943f224540723b19581ae176f20a9d91597f26b4ef2451b914cadaf50c278",
+              "imageSha256": "90ff0c1dda3d4159f1df049673f720844bf875b92dc049627dfacdabd1c6bc8c",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_server_native.so",
+                "libxhttp_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server HTTPS trust, selector lifetime and resumption passed"
+            },
+            "static": {
+              "inputsSha256": "e1cca8ef1dfcf2052b66682fb6c0464e92c12f1cb3d019ccb35aa7d938af1f4c",
+              "imageSha256": "2d30f05c1ef83d45446002b2cd4d78a3a356ee05ead07ae018c7ee8d4c73c62b",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server HTTPS trust, selector lifetime and resumption passed"
+            }
+          }
+        },
+        "service_tls_failures": {
+          "jit": {
+            "auto": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
+            "dynamic": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
+            "static": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "96204f7b198530c268d83571afb3763bf7c253dacb9a4ba6dc014d7759a8cf13",
+              "imageSha256": "eecd8ec737bf1546597d79119e97ffe3766ae422789a739f0d3b64ad512f6426",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed"
+            },
+            "dynamic": {
+              "inputsSha256": "b81f17e7a7fcfde6d14832ce844e5ec6de6080590090fa5b61d65bd850834233",
+              "imageSha256": "45df943f5d98b976b080779dcf8c7e6bbbb3324ffc974bcc9b6f4da5372b8290",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_server_native.so",
+                "libxhttp_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed"
+            },
+            "static": {
+              "inputsSha256": "f7e63317a9e6d2e66133cdac4353b1a1a91f7b2f3c08ca19e570edfac2ac407f",
+              "imageSha256": "eecd8ec737bf1546597d79119e97ffe3766ae422789a739f0d3b64ad512f6426",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed"
+            }
+          }
+        },
+        "serve_over_loopback": {
+          "jit": {
+            "auto": "200 hello",
+            "dynamic": "200 hello",
+            "static": "200 hello"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "e2bfbaa7965992cf27a560177972eff1986c91da6387661b70c0973ffd6557fb",
+              "imageSha256": "90c7871f736610adbd06dd1f13acf207582d79258401a2d027bd55c49c3077be",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "200 hello"
+            },
+            "dynamic": {
+              "inputsSha256": "8d61ff277e5976c3620a52f100240a35937e19fbf86056fa8f2ccf7e6b9a8782",
+              "imageSha256": "f588ab1ce03472f8305878bc10b8ac21dc13d8eaac42ac3f0d623712bfd871cc",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_server_native.so",
+                "libxhttp_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "200 hello"
+            },
+            "static": {
+              "inputsSha256": "b9dc75200900c7039007084585111463a1ebbaf2d3bc3426735161bbdf1a58dd",
+              "imageSha256": "90c7871f736610adbd06dd1f13acf207582d79258401a2d027bd55c49c3077be",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "200 hello"
+            }
+          }
+        },
+        "serve_https_over_loopback": {
+          "jit": {
+            "auto": "200 secure",
+            "dynamic": "200 secure",
+            "static": "200 secure"
+          },
+          "standalone": {
+            "auto": {
+              "inputsSha256": "a22b81ae645a0cc1e0090933a51e05f9c32fbca4e0655313cea2a6e714b8b8ef",
+              "imageSha256": "da2a49b75b9ee875672e523bc59eab37ba435feee1e0053ba43559686c7be371",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "200 secure"
+            },
+            "dynamic": {
+              "inputsSha256": "589b75d3f59d029743b54e443e1cd1df616cc1e4040b8ecbec567da8a2e4b7f0",
+              "imageSha256": "03ccff8051f9f52ea8083e0fcd73f3f54a1e7eb812267ffc0ef892d2cf376ffb",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_server_native.so",
+                "libxhttp_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "200 secure"
+            },
+            "static": {
+              "inputsSha256": "b2bc8222dbed953fd6e9c5d14f80301f093b1ee6c52362c5bd0e3a12a85935f2",
+              "imageSha256": "da2a49b75b9ee875672e523bc59eab37ba435feee1e0053ba43559686c7be371",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "200 secure"
+            }
+          }
+        },
+        "native_binding_contract": {
+          "jit": {
+            "auto": "xhttp-server provider rejected ABI and symbol mismatches",
+            "dynamic": "xhttp-server provider rejected ABI and symbol mismatches"
+          },
+          "standalone": {
+            "dynamic": {
+              "inputsSha256": "acab9b7466b802ac851cd104b8ecb311506ab63f23dc7be67f04aba8e0eef193",
+              "imageSha256": "a4d2f7936f6b6552b8b367f35fc9f86840aef39c9121cebd064e673e7bbd19b7",
+              "imports": [
+                "libm.so.6",
+                "libmvec.so.1",
+                "libxhttp_server_native.so",
+                "libxhttp_native.so",
+                "libc.so.6",
+                "ld-linux-x86-64.so.2"
+              ],
+              "stdout": "xhttp-server provider rejected ABI and symbol mismatches"
+            }
+          }
+        }
+      },
+      "delivery": {
+        "archive": "/var/tmp/xhttp-server-tls-20261206/qualified-delivery-linux/xhttp-server-stack-linux-x64.tar.gz",
+        "sha256": "e8807c3de777d6565646566a71c2b685484110e57aaf41112c597effbf9bfb4f",
+        "variants": {
+          "static": {
+            "compilerInputReportSha256": "83d683187393fc79c94fa284cf569c480116c0be10d040b47efe50cb6583afe3",
+            "imageSha256": "3fb7ec23368570e9b2205d5379d5ab95de6ca196a103a61dc3e91fbdfd36f370",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 9,
+                  "elapsedMsMedian": 7.376399997156113,
+                  "elapsedMsRange": [
+                    6.867099989904091,
+                    7.845100000849925
+                  ],
+                  "allocationsMedian": 106,
+                  "allocationRange": [
+                    106,
+                    106
+                  ],
+                  "reallocationsMedian": 0
+                },
+                "xlang": {
+                  "samples": 9,
+                  "elapsedMsMedian": 7.376299996394664,
+                  "elapsedMsRange": [
+                    7.118399007595144,
+                    7.747399999061599
+                  ],
+                  "allocationsMedian": 129,
+                  "allocationRange": [
+                    129,
+                    129
+                  ],
+                  "reallocationsMedian": 0
+                },
+                "xlangToCRatio": 0.9999864431482176,
+                "allocationDelta": 23,
+                "reallocationDelta": 0,
+                "processes": 9,
+                "samplesPerProcess": 1,
+                "discardedWarmupsPerProcess": 0
+              },
+              "warm": {
+                "c": {
+                  "samples": 56,
+                  "elapsedMsMedian": 6.223599993973039,
+                  "elapsedMsRange": [
+                    6.137799995485693,
+                    9.410699000000022
+                  ],
+                  "allocationsMedian": 93.0,
+                  "allocationRange": [
+                    93,
+                    93
+                  ],
+                  "reallocationsMedian": 0.0
+                },
+                "xlang": {
+                  "samples": 56,
+                  "elapsedMsMedian": 6.223249998583924,
+                  "elapsedMsRange": [
+                    6.155199007480405,
+                    7.752899997285567
+                  ],
+                  "allocationsMedian": 116.0,
+                  "allocationRange": [
+                    116,
+                    116
+                  ],
+                  "reallocationsMedian": 0.0
+                },
+                "xlangToCRatio": 0.9999437631934164,
+                "allocationDelta": 23.0,
+                "reallocationDelta": 0.0,
+                "processes": 7,
+                "samplesPerProcess": 8,
+                "discardedWarmupsPerProcess": 1
+              }
+            }
+          },
+          "dynamic": {
+            "compilerInputReportSha256": "c71987cdf72e91937600ca48e2e27197490911ab702b316bb227374e79b971d2",
+            "imageSha256": "8dde10976807b40d151998b89fdca893e68deb83cb900c46766a4dd408edf0dd",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxhttp_server_native.so",
+              "libxhttp_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "measurements": {
+              "cold": {
+                "c": {
+                  "samples": 9,
+                  "elapsedMsMedian": 31.706299996585585,
+                  "elapsedMsRange": [
+                    30.048200002056547,
+                    34.993400011444464
+                  ],
+                  "allocationsMedian": 106,
+                  "allocationRange": [
+                    106,
+                    106
+                  ],
+                  "reallocationsMedian": 0
+                },
+                "xlang": {
+                  "samples": 9,
+                  "elapsedMsMedian": 32.31280000181869,
+                  "elapsedMsRange": [
+                    30.2118999970844,
+                    33.02459999395069
+                  ],
+                  "allocationsMedian": 129,
+                  "allocationRange": [
+                    129,
+                    129
+                  ],
+                  "reallocationsMedian": 0
+                },
+                "xlangToCRatio": 1.0191286906797203,
+                "allocationDelta": 23,
+                "reallocationDelta": 0,
+                "processes": 9,
+                "samplesPerProcess": 1,
+                "discardedWarmupsPerProcess": 0
+              },
+              "warm": {
+                "c": {
+                  "samples": 56,
+                  "elapsedMsMedian": 30.776899999182206,
+                  "elapsedMsRange": [
+                    30.25879999040626,
+                    37.592900000163354
+                  ],
+                  "allocationsMedian": 93.0,
+                  "allocationRange": [
+                    93,
+                    93
+                  ],
+                  "reallocationsMedian": 0.0
+                },
+                "xlang": {
+                  "samples": 56,
+                  "elapsedMsMedian": 31.5320499939844,
+                  "elapsedMsRange": [
+                    30.078799987677485,
+                    37.87620000366587
+                  ],
+                  "allocationsMedian": 116.0,
+                  "allocationRange": [
+                    116,
+                    116
+                  ],
+                  "reallocationsMedian": 0.0
+                },
+                "xlangToCRatio": 1.0245362591691256,
+                "allocationDelta": 23.0,
+                "reallocationDelta": 0.0,
+                "processes": 7,
+                "samplesPerProcess": 8,
+                "discardedWarmupsPerProcess": 1
+              }
+            }
+          }
+        }
+      },
+      "restoredExamples": {
+        "static": {
+          "serve_over_loopback": {
+            "inputReportSha256": "a1b01410a2425c58ef81a6fe3a8c5b5ca646da2d89409c78e4f07b29114369fd",
+            "imageSha256": "90c7871f736610adbd06dd1f13acf207582d79258401a2d027bd55c49c3077be",
+            "successfulRuns": 1,
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "stdout": "200 hello"
+          },
+          "serve_https_over_loopback": {
+            "inputReportSha256": "961fea741ee89d3237d53694f02b92b5a3e27b6899cda5530562178a75fff24f",
+            "imageSha256": "da2a49b75b9ee875672e523bc59eab37ba435feee1e0053ba43559686c7be371",
+            "successfulRuns": 1,
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "stdout": "200 secure"
+          }
+        },
+        "dynamic": {
+          "serve_over_loopback": {
+            "inputReportSha256": "367f2719d9f36a4615f8bccb2ebf8086c50b15abe8e4ee9ae48f94ac4759faaa",
+            "imageSha256": "f588ab1ce03472f8305878bc10b8ac21dc13d8eaac42ac3f0d623712bfd871cc",
+            "successfulRuns": 1,
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxhttp_server_native.so",
+              "libxhttp_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "stdout": "200 hello"
+          },
+          "serve_https_over_loopback": {
+            "inputReportSha256": "64c916596323250a4bff511eb1468ced2d68c045b50e81064068f683173a1139",
+            "imageSha256": "03ccff8051f9f52ea8083e0fcd73f3f54a1e7eb812267ffc0ef892d2cf376ffb",
+            "successfulRuns": 1,
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxhttp_server_native.so",
+              "libxhttp_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "stdout": "200 secure"
+          }
+        }
+      },
+      "upstreamNativeCases": {
+        "revision": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+        "fixtures": {
+          "test_http_server_tls.c": {
+            "sourceSha256": "3128114f1854c8882516099fd372a7bb4a8f7199180a441ca7df73ca9bdd27ed",
+            "imageSha256": "15084a6e43501228ac39cc6e9e28c48bcd54df36a72e152ae0548a82f703b19c",
+            "stdout": "[PASS] HTTPS server runtime (select)"
+          },
+          "test_http_server_tls_handshake.c": {
+            "sourceSha256": "b7898d9b14894128c85bf916d403dc9bfcb52faa590b5dd1ade2e26a2e232f61",
+            "imageSha256": "e5f94eee295e5e969cd38370da0137df11e90b4173c6aa92a09c694638e38260",
+            "stdout": "[PASS] HTTPS server handshake failures (select)"
+          },
+          "test_http_server_tls_invalid.c": {
+            "sourceSha256": "da8d81d8872038174f76b4cbbad6a830176d4b8f1c0b215ee8d078276adcfa23",
+            "imageSha256": "6c78f0d6449cdf21bef841a2785fe28261e26a90224d640c23c0fc224e200039",
+            "stdout": "[PASS] HTTPS server invalid configuration"
+          },
+          "test_http_server_tls_oom.c": {
+            "sourceSha256": "8cf47f957f2b5b1010999d04a9cb75339585324d168aa75638bf056b49c274e5",
+            "imageSha256": "b998c9e4b6c01766b461f7d301eabe04e1d9cc4aec3b2468f7ef5eb5ba3bcd82",
+            "stdout": "[PASS] HTTPS server configuration OOM"
+          },
+          "test_http_server_tls_write.c": {
+            "sourceSha256": "acd95f5b9b1ee3e43657045ffceb8882e2a046e7fd93f84ddb3447706038971b",
+            "imageSha256": "7b2403e63bfef43b77172e12cd78c6110493f0870c849778374f3f786b3ff749",
+            "stdout": "[PASS] HTTPS slow-reader write timeout (select)"
+          },
+          "test_http_server_tls_uring.c": {
+            "sourceSha256": "6c9561fa0edd60248d7d6f00f4e6cd1cc6eed1bbcd9f65b418e1afea41054bf7",
+            "imageSha256": "04c80742e226e594ec8fe97002bbecd82f3a3d196d1451ef4a95680057816247",
+            "stdout": "[PASS] HTTPS server runtime (io_uring)"
+          },
+          "test_http_server_tls_handshake_uring.c": {
+            "sourceSha256": "992d7203a41aa0dacb8def32650aae6d720e5a785d30a051a84f98b7dab2ebe7",
+            "imageSha256": "63afae65bbd4b6f9d543be248cf8750d718a27fcb15f69db48ab6a6880c72576",
+            "stdout": "[PASS] HTTPS server handshake failures (io_uring)"
+          },
+          "test_http_server_tls_write_uring.c": {
+            "sourceSha256": "d123de969b1c8901639346855aa3913282db580f3ac4afad593745d0b2ea11e1",
+            "imageSha256": "6a182f0cd422cc0b26eafe0122498b714a32a2c126dfb340350a429a3b06460a",
+            "stdout": "[PASS] HTTPS slow-reader write timeout (io_uring)"
+          }
+        },
+        "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "xrtHeaderSha256": "fe851d14d352bf9f330b88ca5d464ff7a5f7238476a7e171560e8aa5296cf9f6"
+      },
+      "reportSha256": {
+        "qualified-matrix-linux/report.json": "c3d8677c8aef51ba9d2ea2915483ae9cea57a51b6bf946d1fc3aa687454ae36a",
+        "qualified-source-linux/report.json": "1c56c5213881e94aeefc6159b84ce93652e6dd9ac2f33272bedcabc97b4dbc87",
+        "qualified-build-linux/build.json": "52908cd0e3aadc5986a2ce498b7f9016557aa9f71bc18ce0a57b20ebdd516dac",
+        "qualified-delivery-linux/report.json": "b92f0b8a437f587270fa1605f8d4619bf3103d5282bf2504763a655cbac4b0ee",
+        "qualified-delivery-linux/examples.json": "acf59441e4bc5143d77efe24f6bd701920676a5dc49ca6470f2d5f139c866d13",
+        "upstream-linux/report.json": "de64b83cc8beb8f19ce799e7f3e2b3e5f94bd5e869c7d608ae0438c635a81ad8",
+        "upstream-linux-uring/report.json": "f933022631b77069263bc939aa16374f5d1db52de9b6429c03b2cfa9c3c463f4"
+      },
+      "evidenceRoot": "/var/tmp/xhttp-server-tls-20261206"
+    }
+  }
+}

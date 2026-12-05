@@ -1,0 +1,220 @@
+import "xhttp-server" as server
+from "../examples/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+class Observed
+    AtomicInt32 selected = AtomicInt32()
+    AtomicInt32 requests = AtomicInt32()
+    AtomicInt32 lookups = AtomicInt32()
+    TlsResume? ticket
+    server.HttpTlsStreamView? expired = null
+end
+
+func parsedRequest(Observed observed) as server.HttpServerRequestHandler
+    return func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+        auto transport = connection.tls()
+        if transport == null then throw RuntimeError "missing native TLS transport" end
+        assert connection.secure and connection.stats().Secure
+        assert transport.version != c_uint(0) and transport.cipher != c_uint(0)
+        assert (transport.protocol() ?? b"") == b"http/1.1"
+        assert request.method() == "GET" and request.target() == b"/tls"
+        observed.expired = transport
+        observed.requests.fetchAdd(1)
+        assert connection.reply(200, "text/plain", b"verified") == server.XNET_RESULT_OK
+    end
+end
+
+func startSelector(NetEngine engine, Observed observed) as server.HttpServer
+    auto identity = lessonServerContext().identity
+    auto context = TlsServerContext(TlsParameters(), func(TlsServerRequest hello) as TlsServerChoice?
+        if hello.serverName != b"localhost" then return null end
+        assert hello.protocolCount == 1 and hello.protocolAt(0) == b"http/1.1"
+        observed.selected.fetchAdd(1)
+        return TlsServerChoice(identity)
+    end).withProtocols([b"http/1.1"], true)
+    return server.HttpServer.startTls(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(), context,
+        TlsStreamOptions().withTimeoutsMillis(5000, 5000), parsedRequest(observed))
+end
+
+func closeService(server.HttpServer service)
+    try
+        assert service.drain()
+        auto stopped = service.waitAsync()
+        try
+            assert stopped.waitFor(10000) == server.XWAIT_OK
+            stopped.raiseCause()
+        finally
+            stopped.close()
+        end
+    finally
+        service.close()
+    end
+end
+
+func checkResponse(TlsStream stream)
+    bytes query = b"GET /tls HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+    assert stream.send(query, -1, 5000) == query.length
+    auto wire = Buffer()
+    while not string.contains(wire.text(), "\r\n\r\nverified")
+        auto part = stream.recv(128, 5000)
+        assert part.length > 0 and wire.append(part)
+    end
+    assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+end
+
+func expectHandshakeFailure(NetEngine engine, NetAddress target, TlsClientContext trust, string sni, string name)
+    auto stream = TlsStream(engine, target, trust, sni, -1, name, -1, TlsStreamOptions(), TcpStreamOptions())
+    bool rejected = false
+    try
+        bool opened = false
+        try
+            opened = stream.waitOpen(5000)
+        catch Error
+            rejected = true
+        end
+        if not rejected then
+            rejected = not opened and stream.info(5000).state == TlsStreamState.failed
+        end
+        assert rejected, "the TLS handshake is rejected"
+    finally
+        stream.close()
+    end
+end
+
+func checkSelector(NetEngine engine)
+    auto observed = Observed()
+    auto service = startSelector(engine, observed)
+    try
+        auto trust = lessonClientContext().withProtocols([b"http/1.1"])
+        auto target = NetAddress.loopback(4, int(service.localPort()))
+        assert service.secure and service.stats().Secure
+        expectHandshakeFailure(engine, target, trust, "elsewhere.invalid", "localhost")
+        expectHandshakeFailure(engine, target, trust, "localhost", "elsewhere.invalid")
+        assert observed.requests.load() == 0
+        auto stream = TlsStream(engine, target, trust, "localhost")
+        try
+            assert stream.waitOpen(5000)
+            checkResponse(stream)
+        finally
+            stream.close()
+        end
+        assert observed.requests.load() == 1 and observed.selected.load() == 2
+    finally
+        closeService(service)
+    end
+    auto expired = observed.expired
+    if expired == null then throw RuntimeError "TLS view was not published" end
+    bool rejected = false
+    try
+        expired.protocol()
+    catch Error
+        rejected = true
+    end
+    assert rejected, "the TLS transport view expires with the callback"
+end
+
+func seedTicket(NetEngine engine, TlsClientContext trust, Observed observed) as TlsResume
+    auto role = lessonServerContext().withProtocols([b"http/1.1"], true)
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), role)
+    try
+        auto current = TlsStream(engine, listener.local(), trust.withTicketCapacity(1), "localhost")
+        try
+            auto peer = listener.accept(5000)
+            try
+                assert current.waitOpen(5000)
+                auto issued = peer.issueTicket(b"http-server-local", 90)
+                assert issued.status == TlsResult.ok
+                observed.ticket = issued.resume
+                uint64 deadline = time.monotonic() + uint64(5000)
+                while current.ticketCount(5000) == 0 and time.monotonic() < deadline
+                    time.sleep(1)
+                end
+                auto taken = current.tryTakeTicket()
+                auto ticket = taken.resume
+                if ticket == null then throw RuntimeError "missing local TLS ticket" end
+                return ticket
+            finally
+                peer.close()
+            end
+        finally
+            current.close()
+        end
+    finally
+        listener.close()
+    end
+end
+
+func startResume(NetEngine engine, Observed observed) as server.HttpServer
+    auto role = lessonServerContext().withProtocols([b"http/1.1"], true).withResumeLookup(func(TlsResumeRequest request) as TlsResume?
+        assert request.serverName == b"localhost" and request.ticket == b"http-server-local"
+        observed.lookups.fetchAdd(1)
+        return observed.ticket
+    end)
+    return server.HttpServer.startTls(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(), role,
+        parsedRequest(observed))
+end
+
+func checkResume(NetEngine engine)
+    auto observed = Observed()
+    auto trust = lessonClientContext().withProtocols([b"http/1.1"])
+    auto ticket = seedTicket(engine, trust, observed)
+    auto service = startResume(engine, observed)
+    try
+        auto target = NetAddress.loopback(4, int(service.localPort()))
+        auto stream = TlsStream(engine, target, trust.withRequiredResume(ticket), "localhost")
+        try
+            assert stream.waitOpen(5000) and stream.info(5000).resumed
+            checkResponse(stream)
+        finally
+            stream.close()
+        end
+        assert observed.lookups.load() == 1 and observed.requests.load() == 1
+    finally
+        closeService(service)
+    end
+end
+
+func checkTls12WithoutAlpn(NetEngine engine)
+    auto policy = TlsPolicy.fromPreferences([TlsVersion.v12], [TlsCipherSuite.ecdheEcdsaAes128GcmSha256],
+        [TlsGroup.p256], [TlsSignature.ecdsaP256Sha256])
+    auto parameters = TlsParameters(policy, TlsLimits())
+    auto service = server.HttpServer.startTls(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+        lessonServerContext().withParameters(parameters),
+        func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+            auto transport = connection.tls()
+            if transport == null then throw RuntimeError "missing native TLS transport" end
+            assert transport.protocol() == null
+            assert transport.version == c_uint(0x0303) and transport.cipher == c_uint(0xc02b)
+            assert connection.reply(200, "text/plain", b"verified") == server.XNET_RESULT_OK
+        end)
+    try
+        auto target = NetAddress.loopback(4, int(service.localPort()))
+        // The client offers HTTP/1.1 even though this server role supplies no ALPN list.
+        auto trust = lessonClientContext().withParameters(parameters).withProtocols([b"http/1.1"])
+        auto stream = TlsStream(engine, target, trust, "localhost")
+        try
+            assert stream.waitOpen(5000)
+            auto info = stream.info(5000)
+            assert info.version == TlsVersion.v12 and info.protocol.length == 0
+            checkResponse(stream)
+        finally
+            stream.close()
+        end
+    finally
+        closeService(service)
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        checkSelector(engine)
+        checkResume(engine)
+        checkTls12WithoutAlpn(engine)
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xhttp-server HTTPS trust, selector lifetime and resumption passed")
+    return 0
+end

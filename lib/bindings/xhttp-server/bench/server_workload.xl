@@ -1,4 +1,5 @@
 import "xhttp-server" as server
+from "../examples/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
 
 extern "ServiceHeap" struct Heap @header("server_reference.h")
     uint64 Allocations
@@ -8,6 +9,7 @@ end
 extern "xhttpServiceBenchHeap" @header("server_reference.h") @no_raise @c_output(0) func heap() as Heap
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
 extern "xhttpServiceBenchStart" @header("server_reference.h") @no_raise func cStart(NetEngine engine) as point
+extern "xhttpServiceBenchStartTls" @header("server_reference.h") @no_raise func cStartTls(NetEngine engine, TlsServerContext context) as point
 extern "xhttpServiceBenchPort" @header("server_reference.h") @no_raise func cPort(point service) as c_ushort
 extern "xhttpServiceBenchStop" @header("server_reference.h") @no_raise func cStop(point service) as bool
 
@@ -42,11 +44,8 @@ func reply(server.HttpServerControl runtime, server.HttpConnection connection, s
     assert connection.reply(200, "text/plain", b"hello") == server.XNET_RESULT_OK
 end
 
-func languageSample(NetEngine engine) as int
-    auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(), reply)
+func finish(server.HttpServer service)
     try
-        return exchange(engine, service.localPort())
-    finally
         assert service.drain()
         auto ended = service.waitAsync()
         try
@@ -54,25 +53,81 @@ func languageSample(NetEngine engine) as int
             ended.raiseCause()
         finally
             ended.close()
-            service.close()
         end
+    finally
+        service.close()
+    end
+end
+
+func languageSample(NetEngine engine) as int
+    auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(), reply)
+    try
+        return exchange(engine, service.localPort())
+    finally
+        finish(service)
+    end
+end
+
+func tlsExchange(NetEngine engine, c_ushort port, TlsClientContext trust) as int
+    assert port != c_ushort(0)
+    auto peer = TlsStream(engine, NetAddress.loopback(4, int(port)), trust, "localhost")
+    try
+        assert peer.waitOpen(5000)
+        bytes request = b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+        assert peer.send(request, -1, 5000) == request.length
+        auto wire = Buffer()
+        while not string.contains(wire.text(), "\r\n\r\nhello")
+            auto part = peer.recv(128, 5000)
+            assert part.length > 0 and wire.append(part)
+        end
+        assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+        return 200
+    finally
+        peer.close()
+    end
+end
+
+func tlsSample(NetEngine engine, TlsServerContext context, TlsClientContext trust, bool native) as int
+    if native then
+        auto service = cStartTls(engine, context)
+        assert service != null
+        try
+            return tlsExchange(engine, cPort(service), trust)
+        finally
+            assert cStop(service)
+        end
+    end
+    auto service = server.HttpServer.startTls(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(), context, reply)
+    try
+        return tlsExchange(engine, service.localPort(), trust)
+    finally
+        finish(service)
     end
 end
 
 func main(...) as int
     auto args = os.args()
-    assert args.length == 3
+    assert args.length == 3 or (args.length == 4 and string(args[3]) == "tls")
     bool native = string(args[1]) == "c"
     assert native or string(args[1]) == "xlang"
     int samples = int(args[2])
+    bool secure = args.length == 4
     auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
     engine.start()
     try
+        auto role = lessonServerContext().withProtocols([b"http/1.1"], true)
+        auto trust = lessonClientContext().withProtocols([b"http/1.1"])
         for index in range(samples)
             auto before = heap()
             c_double started = now()
             int checksum = 0
-            if native then checksum = nativeSample(engine) else checksum = languageSample(engine) end
+            if secure then
+                checksum = tlsSample(engine, role, trust, native)
+            elseif native then
+                checksum = nativeSample(engine)
+            else
+                checksum = languageSample(engine)
+            end
             c_double elapsed = now() - started
             auto after = heap()
             println(elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations, checksum)

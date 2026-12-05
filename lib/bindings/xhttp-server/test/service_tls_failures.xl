@@ -1,0 +1,124 @@
+import "xhttp-server" as server
+from "../examples/tls_lesson_identity.xl" import lessonServerContext
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func unexpected(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+    throw RuntimeError "unexpected HTTP request during TLS startup"
+end
+
+func stop(server.HttpServer service)
+    try
+        assert service.abort(), "the HTTPS service accepts abort"
+        auto ended = service.waitAsync()
+        try
+            assert ended.waitFor(5000) == server.XWAIT_OK, "the HTTPS service reaches shutdown"
+            ended.raiseCause()
+        finally
+            ended.close()
+        end
+    finally
+        service.close()
+    end
+end
+
+func checkAlpn(NetEngine engine)
+    auto ended = sem(0, 1)
+    bool rejected = false
+    try
+        auto service = server.HttpServer.startTls(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+            lessonServerContext().withProtocols([b"h2"], true), unexpected,
+            func(server.HttpServerControl runtime)
+                assert ended.post()
+            end)
+        stop(service)
+    catch failure
+        assert failure.code == 2 and string.contains(failure.message, "ALPN"), failure.message
+        rejected = true
+    end
+    assert rejected and not ended.tryWait(), "invalid ALPN prevents publication and shutdown notification"
+end
+
+func checkAllocation(NetEngine engine)
+    auto role = lessonServerContext().withProtocols([b"http/1.1"], true).withResumeLookup(func(TlsResumeRequest request) as TlsResume?
+        return null
+    end)
+    auto config = server.HttpServer.defaults()
+    auto local = NetAddress.loopback(4, 0)
+    for limit in range(192)
+        auto ended = sem(0, 1)
+        server.HttpServer? service = null
+        bool rejected = false
+        bool injected = false
+        assert failAfter(uint64(limit)), "the allocation injector is armed"
+        try
+            service = server.HttpServer.startTls(engine, local, config, role, unexpected,
+                func(server.HttpServerControl runtime)
+                    assert ended.post()
+                end)
+        catch failure
+            rejected = true
+            if not failureTriggered() then
+                clearFailure()
+                println("Unexpected HTTPS startup error for allocation budget", limit, failure.message, failure.cause.message)
+                throw RuntimeError failure.message
+            end
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if rejected != injected then
+            println("HTTPS allocation budget, rejected, injected", limit, rejected, injected)
+            throw RuntimeError "HTTPS startup fails exactly when allocation failure is injected"
+        end
+        if service != null then
+            stop(service)
+            assert limit > 0 and ended.tryWait() and not ended.tryWait(), "successful startup has one shutdown notification"
+            return
+        end
+        assert not ended.tryWait(), "rolled-back startup has no shutdown notification"
+    end
+    throw RuntimeError "HTTPS allocation sweep did not reach success"
+end
+
+func checkHandshakeTimeout(NetEngine engine)
+    auto requests = AtomicInt32()
+    auto service = server.HttpServer.startTls(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+        lessonServerContext(), TlsStreamOptions().withTimeoutsMillis(250, 5000),
+        func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+            requests.fetchAdd(1)
+            assert connection.abort()
+        end)
+    try
+        uint64 deadline = time.monotonic() + uint64(5000)
+        auto silent = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+        try
+            while silent.state != TcpStreamState.closed and time.monotonic() < deadline
+                time.sleep(1)
+            end
+            assert silent.state == TcpStreamState.closed, "custom handshake timeout aborts a silent client"
+            assert requests.load() == 0 and service.state == server.XHTTP_SERVER_RUNNING, "a handshake timeout leaves the listener ready"
+        finally
+            silent.close()
+        end
+    finally
+        stop(service)
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        checkAlpn(engine)
+        checkAllocation(engine)
+        checkHandshakeTimeout(engine)
+    finally
+        engine.close()
+        assert engine.wait(10000), "the network engine retires after HTTPS cleanup"
+    end
+    println("xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed")
+    return 0
+end

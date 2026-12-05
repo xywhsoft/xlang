@@ -44,6 +44,9 @@ bool xl6HttpRequestRetainInto(const xhttpserverrequest*, XL6HttpRequestSlot*);
 void xl6HttpServiceConfigInit(XL6HttpServiceConfig*);
 int xl6HttpServiceStart(xvalue*, xvalue*, const XL6HttpServiceConfig*, const XL6HttpServiceHandlers*,
     const XL6HttpServiceOwner*, xhttpserver**);
+int xl6HttpServiceStartTls(xvalue*, xvalue*, const XL6HttpServiceConfig*, xvalue*, xvalue*,
+    const XL6HttpServiceHandlers*, const XL6HttpServiceOwner*, xhttpserver**);
+#define xl6HttpServiceStartTlsWithOptions xl6HttpServiceStartTls
 void xl6HttpServiceDropStartup(xhttpserver*);
 
 static inline uint32 xl6HttpServiceState(const xhttpserver* service)
@@ -116,6 +119,26 @@ static inline xbytesview xl6HttpServiceTarget(const xhttpserverrequest* request)
 {
     xstrview target = xrtHttpServerRequestTarget(request);
     return (xbytesview){(const uint8*)target.Data, target.Size};
+}
+
+static inline xbytesview xl6HttpServiceTlsProtocol(xtlsstream* stream)
+{
+    xbytesview protocol = {0};
+    xtlssession* session = xrtTlsStreamSession(stream);
+    if (session) (void)xrtTlsSessionProtocol(session, &protocol);
+    return protocol;
+}
+
+static inline uint32 xl6HttpServiceTlsVersion(xtlsstream* stream)
+{
+    xtlssession* session = xrtTlsStreamSession(stream);
+    return session ? xrtTlsSessionVersion(session) : 0;
+}
+
+static inline uint32 xl6HttpServiceTlsCipher(xtlsstream* stream)
+{
+    xtlssession* session = xrtTlsStreamSession(stream);
+    return session ? xrtTlsSessionCipher(session) : 0;
 }
 
 #endif

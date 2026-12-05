@@ -1,16 +1,19 @@
 #include "xlang_http_service.h"
 #include <__xl_runtime/xl6_native_handle.h>
+#include "xhttp_service_tls_role.h"
 #include <__xl_runtime/xl_foreign_error.h>
 #include <xl_foreign_net.h>
 
 typedef struct ServiceCallbacks {
     XL6HttpServiceHandlers Handlers;
     XL6HttpServiceOwner Owner;
+    xvalue* TlsOwner;
 } ServiceCallbacks;
 
 typedef struct ServiceStart {
     xhttpserverconfig Config;
     xhttpserverevents Events;
+    const xhttpservertlsconfig* Tls;
     xhttpserver* Native;
 } ServiceStart;
 
@@ -31,6 +34,7 @@ static void releaseCallbacks(ServiceCallbacks* callbacks)
 {
     xerror* primary = xrtTakeError();
     (void)callbacks->Owner.Drop(callbacks->Owner.reference.Data);
+    if (callbacks->TlsOwner) xrtValueRelease(callbacks->TlsOwner);
     xrtFree(callbacks);
     if (primary) xrtSetErrorTake(primary);
 }
@@ -66,7 +70,9 @@ static bool startOnEngine(xnetengine* engine, const xtlsclientconfig* tls, void*
 {
     (void)tls;
     ServiceStart* start = opaque;
-    start->Native = xrtHttpServerStart(engine, &start->Config, &start->Events);
+    start->Native = start->Tls
+        ? xrtHttpServerStartTls(engine, &start->Config, start->Tls, &start->Events)
+        : xrtHttpServerStart(engine, &start->Config, &start->Events);
     return start->Native != NULL;
 }
 
@@ -79,20 +85,24 @@ void xl6HttpServiceDropStartup(xhttpserver* service)
     xrtSetErrorTake(primary);
 }
 
-int xl6HttpServiceStart(xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config,
-    const XL6HttpServiceHandlers* handlers, const XL6HttpServiceOwner* owner, xhttpserver** output)
+static bool borrowHandle(xvalue* object, const XL6_NativeHandlePolicyV1* policy, XL6_NativeHandleAccessV1* access)
+{
+    xvalue* handle = xrtValueObjectGet(object, XRT_STR_LITERAL("handle"));
+    return handle && xl6NativeHandleAccessBeginV1(handle, policy, XL6_NATIVE_HANDLE_ACCESS_CALL_V1, access);
+}
+
+static int startService(xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config,
+    const xhttpservertlsconfig* tls, xvalue* tlsOwner, const XL6HttpServiceHandlers* handlers,
+    const XL6HttpServiceOwner* owner, xhttpserver** output)
 {
     *output = NULL;
-    const xstrview key = XRT_STR_LITERAL("handle");
-    xvalue* engineHandle = xrtValueObjectGet(engine, key);
-    xvalue* addressHandle = xrtValueObjectGet(address, key);
-    if (!engineHandle || !addressHandle) return -1;
+    xvalue* engineHandle = xrtValueObjectGet(engine, XRT_STR_LITERAL("handle"));
+    if (!engineHandle) return -1;
 
-    ServiceStart start = {0};
+    ServiceStart start = {.Tls = tls};
     xrtHttpServerConfigInit(&start.Config);
     XL6_NativeHandleAccessV1 access = {0};
-    if (!xl6NativeHandleAccessBeginV1(addressHandle, xl6NetAddressHandlePolicyV1Get(),
-            XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return -1;
+    if (!borrowHandle(address, xl6NetAddressHandlePolicyV1Get(), &access)) return -1;
     start.Config.Network.Listen.Address = *(const xnetaddr*)access.raw;
     if (!xl6NativeHandleAccessEndV1(&access)) return -1;
     start.Config.Http1 = config->Http1;
@@ -107,10 +117,17 @@ int xl6HttpServiceStart(xvalue* engine, xvalue* address, const XL6HttpServiceCon
 
     ServiceCallbacks* callbacks = xrtMalloc(sizeof(*callbacks));
     if (!callbacks) return -1;
-    *callbacks = (ServiceCallbacks){*handlers, *owner};
+    *callbacks = (ServiceCallbacks){.Handlers = *handlers, .Owner = *owner};
     if (!owner->Hold(owner->reference.Data)) {
         xrtFree(callbacks);
         return -1;
+    }
+    if (tlsOwner) {
+        callbacks->TlsOwner = xrtValueRetain(tlsOwner);
+        if (!callbacks->TlsOwner) {
+            releaseCallbacks(callbacks);
+            return -1;
+        }
     }
     start.Events = (xhttpserverevents){.Request = request, .Shutdown = shutdownService, .Data = callbacks};
     bool started = xl6ForeignNetClientVisitV1(engineHandle, NULL, startOnEngine, &start);
@@ -124,6 +141,58 @@ int xl6HttpServiceStart(xvalue* engine, xvalue* address, const XL6HttpServiceCon
     }
     *output = start.Native;
     return 0;
+}
+
+int xl6HttpServiceStart(xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config,
+    const XL6HttpServiceHandlers* handlers, const XL6HttpServiceOwner* owner, xhttpserver** output)
+{
+    return startService(engine, address, config, NULL, NULL, handlers, owner, output);
+}
+
+int xl6HttpServiceStartTls(xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config,
+    xvalue* context, xvalue* options, const XL6HttpServiceHandlers* handlers, const XL6HttpServiceOwner* owner,
+    xhttpserver** output)
+{
+    *output = NULL;
+    xhttpservertlsconfig tls;
+    xrtHttpServerTlsConfigInit(&tls);
+    if (options) {
+        XL6_NativeHandleAccessV1 stream = {0};
+        if (!borrowHandle(options, xl6TlsStreamOptionsHandlePolicyV1Get(), &stream)) return -1;
+        tls.Stream = *(const xtlsstreamconfig*)stream.raw;
+        if (!xl6NativeHandleAccessEndV1(&stream)) return -1;
+    }
+
+    XL6_NativeHandleAccessV1 roleAccess = {0};
+    if (!borrowHandle(context, xl6TlsServerContextHandlePolicyV1Get(), &roleAccess)) return -1;
+    const XL6_TlsServerContextV1* role = roleAccess.raw;
+    tls.Handshake.Context = role->parameters;
+    tls.Handshake.Identity = role->identity;
+    tls.Handshake.Protocols = role->protocols ? role->protocols->views : NULL;
+    tls.Handshake.ProtocolCount = role->protocols ? role->protocols->count : 0;
+    tls.Handshake.RequireProtocol = role->requireProtocol;
+    if (role->selector.data) {
+        tls.Handshake.Select = role->selector.ops->Select;
+        tls.Handshake.SelectContext = role->selector.data;
+    }
+    if (role->resumeLookup.data) {
+        tls.Handshake.ResumeOwnedV1 = role->resumeLookup.ops->Lookup;
+        tls.Handshake.ResumeContext = role->resumeLookup.data;
+        tls.Handshake.ResumeAgeTolerance = role->resumeAgeTolerance;
+    }
+
+    /* The native snapshot retains identity and parameters and copies ALPN.
+       Only the optional callback userdata requires a lasting role owner. */
+    xvalue* tlsOwner = role->selector.data || role->resumeLookup.data ? roleAccess.value : NULL;
+    int result = startService(engine, address, config, &tls, tlsOwner, handlers, owner, output);
+    xerror* primary = result ? xrtTakeError() : NULL;
+    if (!xl6NativeHandleAccessEndV1(&roleAccess) && !result) {
+        xl6HttpServiceDropStartup(*output);
+        *output = NULL;
+        result = -1;
+    }
+    if (primary) xrtSetErrorTake(primary);
+    return result;
 }
 
 static bool destroyService(void* raw)

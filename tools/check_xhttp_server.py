@@ -20,7 +20,9 @@ def main():
                contracts={
                    "service_contract": "xhttp-server keep-alive, request scope and shutdown passed",
                    "service_failures": "xhttp-server start rollback, callback failure and abort passed",
-               }, examples={"serve_over_loopback": "200 hello"})
+                   "service_tls_contract": "xhttp-server HTTPS trust, selector lifetime and resumption passed",
+                   "service_tls_failures": "xhttp-server HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
+               }, examples={"serve_over_loopback": "200 hello", "serve_https_over_loopback": "200 secure"})
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xhttp-server verification failed: {error}\n")
     print(args.out / "report.json")

@@ -1,5 +1,12 @@
 #include "server_reference.h"
+#include <__xl_runtime/xl6_native_handle.h>
+#include "xhttp_service_tls_role.h"
 #include <xl_foreign_net.h>
+
+typedef struct ServiceBenchStart {
+    xhttpserver* server;
+    const xhttpservertlsconfig* tls;
+} ServiceBenchStart;
 
 void xhttpServiceBenchHeap(ServiceHeap* output)
 {
@@ -17,26 +24,55 @@ static void respond(xhttpserver* server, xhttpconn* connection, const xhttpserve
         (void)xrtHttpConnAbort(connection);
 }
 
-static bool start(xnetengine* engine, const xtlsclientconfig* tls, void* result)
+static bool start(xnetengine* engine, const xtlsclientconfig* tls, void* opaque)
 {
     (void)tls;
     xhttpserverconfig config;
     xrtHttpServerConfigInit(&config);
     if (!xrtNetAddrLoopback(&config.Network.Listen.Address, XNET_FAMILY_IPV4, 0)) return false;
     const xhttpserverevents events = {.Request = respond};
-    xhttpserver** output = result;
-    *output = xrtHttpServerStart(engine, &config, &events);
-    return *output != NULL;
+    ServiceBenchStart* input = opaque;
+    input->server = input->tls ? xrtHttpServerStartTls(engine, &config, input->tls, &events)
+        : xrtHttpServerStart(engine, &config, &events);
+    return input->server != NULL;
+}
+
+static void* startServer(xvalue* engine, const xhttpservertlsconfig* tls)
+{
+    ServiceBenchStart input = {.tls = tls};
+    if (xl6ForeignNetClientVisitV1(xrtValueObjectGet(engine, XRT_STR_LITERAL("handle")), NULL, start, &input))
+        return input.server;
+    if (input.server) {
+        (void)xrtHttpServerAbort(input.server);
+        xrtHttpServerDestroy(input.server);
+    }
+    return NULL;
 }
 
 void* xhttpServiceBenchStart(xvalue* engine)
 {
-    xhttpserver* server = NULL;
-    if (xl6ForeignNetClientVisitV1(xrtValueObjectGet(engine, XRT_STR_LITERAL("handle")), NULL, start, &server))
-        return server;
-    if (server) {
-        (void)xrtHttpServerAbort(server);
-        xrtHttpServerDestroy(server);
+    return startServer(engine, NULL);
+}
+
+void* xhttpServiceBenchStartTls(xvalue* engine, xvalue* context)
+{
+    xvalue* handle = xrtValueObjectGet(context, XRT_STR_LITERAL("handle"));
+    XL6_NativeHandleAccessV1 access = {0};
+    if (!handle || !xl6NativeHandleAccessBeginV1(handle, xl6TlsServerContextHandlePolicyV1Get(),
+            XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return NULL;
+    const XL6_TlsServerContextV1* role = access.raw;
+    xhttpservertlsconfig tls;
+    xrtHttpServerTlsConfigInit(&tls);
+    tls.Handshake.Context = role->parameters;
+    tls.Handshake.Identity = role->identity;
+    tls.Handshake.Protocols = role->protocols ? role->protocols->views : NULL;
+    tls.Handshake.ProtocolCount = role->protocols ? role->protocols->count : 0;
+    tls.Handshake.RequireProtocol = role->requireProtocol;
+    xhttpserver* service = startServer(engine, &tls);
+    if (xl6NativeHandleAccessEndV1(&access)) return service;
+    if (service) {
+        (void)xrtHttpServerAbort(service);
+        xrtHttpServerDestroy(service);
     }
     return NULL;
 }

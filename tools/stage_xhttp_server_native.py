@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 from check_xjwt import ROOT, binary_imports, run, sha256
 from stage_xhttp_client_native import dependency
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
-from stage_xrt_source_package import stage
+from stage_xrt_source_package import stage, tls_server_role_header
 
 
 NAME = "xhttp-server"
@@ -34,6 +34,10 @@ def build(package, sdk, root, out):
     xrt = sdk / "xrt.h"
     vendor = package / "vendor/xhttp-server.h"
     sdk_sha, server_sha = sha256(xrt), sha256(vendor)
+    role_header = package / "include/xhttp_service_tls_role.h"
+    role_declarations, role_inputs = tls_server_role_header(sdk, "XL6_XHTTP_SERVICE_TLS_ROLE_H")
+    if role_header.read_text(encoding="utf-8") != role_declarations:
+        raise ValueError("xhttp-server TLS role declarations differ from the matched SDK")
     peer = dependency(root, requirements, platform, sdk_sha, consumer=NAME)
     modules = dict.fromkeys([*peer["modules"], *artifact["xrtModules"]])
     flags = ["-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-ffunction-sections", "-fdata-sections"]
@@ -117,6 +121,7 @@ def build(package, sdk, root, out):
             "sdkSha256": sdk_sha, "sourceSha256": server_sha, "exports": exports,
             "residentImports": sorted(resident), "dependencyImports": {"xhttp": sorted(peer_imports)},
             "dependencySha256": {"xhttp": {"source": peer["sourceSha256"], **peer["hashes"]}},
+            "sdkTlsServerRole": {"inputSha256": role_inputs, "headerSha256": sha256(role_header)},
             "imageSha256": sha256(image), "archiveSha256": sha256(archive),
             "manifestSha256": sha256(manifest_path), "variantManifestSha256": sha256(variant)}
 

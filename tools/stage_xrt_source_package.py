@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 from tempfile import TemporaryDirectory
 
@@ -14,6 +15,31 @@ BASELINE = ROOT / "dev/extlibs/xrt-integration/upstream.json"
 
 def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def tls_server_role_header(sdk, guard):
+    """Extract the SDK declarations without the runtime implementation includes."""
+    declarations = []
+    inputs = {}
+    layouts = {
+        "xl6_tls_selector_owner.h": ("XL6_TlsSelectorOpsV1", "XL6_TlsSelectorV1"),
+        "xl6_tls_resume_lookup_owner.h": ("XL6_TlsResumeLookupOpsV1", "XL6_TlsResumeLookupV1"),
+        "xl6_tls_role_context_internal.h": ("XL6_TlsProtocolsV1", "XL6_TlsServerContextV1"),
+    }
+    for filename, types in layouts.items():
+        source = sdk / "__xl_runtime" / filename
+        body = source.read_text(encoding="utf-8")
+        if body != (ROOT / "src/runtime" / filename).read_text(encoding="utf-8"):
+            raise ValueError(f"the SDK TLS server role layout differs from this checkout: {filename}")
+        inputs[filename] = sha256(source)
+        for name in types:
+            match = re.search(r"^typedef struct " + name + r"\s*\{[^}]*\}\s*" + name + r";", body, re.M)
+            if not match:
+                raise ValueError(f"missing TLS server role declaration {name}")
+            declarations.append(match.group())
+    return (f"#ifndef {guard}\n#define {guard}\n"
+            "/* Exact data declarations from the matched host SDK. */\n"
+            + "\n\n".join(declarations) + "\n#endif\n", inputs)
 
 
 def stage(name, root):
