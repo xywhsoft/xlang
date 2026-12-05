@@ -1,0 +1,249 @@
+extern "pdfio_array_t*" class _NativePdfArray @header("pdf_bridge.h") @lifetime("caller")
+    native point handle
+end
+
+extern "pdfio_dict_t*" class _NativePdfDict @header("pdf_bridge.h") @lifetime("caller")
+    native point handle
+end
+
+export const c_int VALUE_NONE = 0
+export const c_int VALUE_ARRAY = 1
+export const c_int VALUE_BINARY = 2
+export const c_int VALUE_BOOLEAN = 3
+export const c_int VALUE_DATE = 4
+export const c_int VALUE_DICT = 5
+export const c_int VALUE_INDIRECT = 6
+export const c_int VALUE_NAME = 7
+export const c_int VALUE_NULL = 8
+export const c_int VALUE_NUMBER = 9
+export const c_int VALUE_STRING = 10
+
+extern "xl_pdf_array_type" @header("pdf_bridge.h") @no_raise func _arrayType(_NativePdfArray value, c_size index) as c_int
+extern "xl_pdf_array_date" @header("pdf_bridge.h") @no_raise func _arrayDate(_NativePdfArray value, c_size index) as int64
+extern "xl_pdf_array_binary" @header("pdf_bridge.h") @no_raise @c_output(2) @c_output_view(2,"bytes") func _arrayBinary(_NativePdfArray value, c_size index) as bytes
+extern "pdfioArrayGetBoolean" @header("pdf_bridge.h") @no_raise func _arrayBoolean(_NativePdfArray value, c_size index) as bool
+extern "pdfioArrayGetNumber" @header("pdf_bridge.h") @no_raise func _arrayNumber(_NativePdfArray value, c_size index) as c_double
+extern "pdfioArrayGetName" @header("pdf_bridge.h") @no_raise @c_result("cstring") func _arrayName(_NativePdfArray value, c_size index) as string?
+extern "pdfioArrayGetString" @header("pdf_bridge.h") @no_raise @c_result("cstring") func _arrayString(_NativePdfArray value, c_size index) as string?
+extern "pdfioArrayGetArray" @header("pdf_bridge.h") @no_raise func _arrayArray(_NativePdfArray value, c_size index) as _NativePdfArray?
+extern "pdfioArrayGetDict" @header("pdf_bridge.h") @no_raise func _arrayDict(_NativePdfArray value, c_size index) as _NativePdfDict?
+extern "pdfioArrayGetObj" @header("pdf_bridge.h") @no_raise func _arrayObj(_NativePdfArray value, c_size index) as _NativePdfObject?
+
+extern "xl_pdf_dict_type" @header("pdf_bridge.h") @no_raise func _dictType(_NativePdfDict value, string key) as c_int
+extern "xl_pdf_dict_date" @header("pdf_bridge.h") @no_raise func _dictDate(_NativePdfDict value, string key) as int64
+extern "xl_pdf_dict_binary" @header("pdf_bridge.h") @no_raise @c_output(2) @c_output_view(2,"bytes") func _dictBinary(_NativePdfDict value, string key) as bytes
+extern "pdfioDictGetBoolean" @header("pdf_bridge.h") @no_raise func _dictBoolean(_NativePdfDict value, string key) as bool
+extern "pdfioDictGetNumber" @header("pdf_bridge.h") @no_raise func _dictNumber(_NativePdfDict value, string key) as c_double
+extern "pdfioDictGetName" @header("pdf_bridge.h") @no_raise @c_result("cstring") func _dictName(_NativePdfDict value, string key) as string?
+extern "pdfioDictGetString" @header("pdf_bridge.h") @no_raise @c_result("cstring") func _dictString(_NativePdfDict value, string key) as string?
+extern "pdfioDictGetArray" @header("pdf_bridge.h") @no_raise func _dictArray(_NativePdfDict value, string key) as _NativePdfArray?
+extern "pdfioDictGetDict" @header("pdf_bridge.h") @no_raise func _dictDict(_NativePdfDict value, string key) as _NativePdfDict?
+extern "pdfioDictGetObj" @header("pdf_bridge.h") @no_raise func _dictObj(_NativePdfDict value, string key) as _NativePdfObject?
+
+extern "pdfioArrayGetSize" @header("pdf_bridge.h") @no_raise func _arraySize(_NativePdfArray arrayValue) as c_size
+extern "pdfioDictGetNumPairs" @header("pdf_bridge.h") @no_raise func _dictSize(_NativePdfDict dictValue) as c_size
+extern "pdfioDictGetKey" @header("pdf_bridge.h") @no_raise @c_result("cstring") func _dictKey(_NativePdfDict dictValue, c_size index) as string?
+extern "xl_pdf_dict_rect" @header("pdf_bridge.h") @no_raise @c_outputs(-1,2,3,4,5) func _dictRect(_NativePdfDict dictValue, string key) as (c_int,c_double,c_double,c_double,c_double)
+
+export class Rectangle
+    c_double x1
+    c_double y1
+    c_double x2
+    c_double y2
+
+    create(c_double x1, c_double y1, c_double x2, c_double y2)
+        self.x1 = x1
+        self.y1 = y1
+        self.x2 = x2
+        self.y2 = y2
+    end
+end
+
+export class PdfArray
+    private Document owner
+    private _NativePdfArray handle
+
+    private create(Document owner, _NativePdfArray handle)
+        self.owner = owner
+        self.handle = handle
+    end
+
+    static func _borrow(Document owner, _NativePdfArray? handle) as PdfArray?
+        if handle == null then return null end
+        return PdfArray(owner, handle)
+    end
+
+    private func checked() as _NativePdfArray
+        self.owner._readGraphHandle()
+        return self.handle
+    end
+
+    func size() as int
+        return int(_arraySize(self.checked()))
+    end
+
+    func typeAt(int index) as c_int
+        auto handle = self.checked()
+        auto position = checkedIndex(index, _arraySize(handle), "array")
+        return _arrayType(handle, position)
+    end
+
+    func boolean(int index) as bool?
+        auto handle = self.checked()
+        auto position = checkedIndex(index, _arraySize(handle), "array")
+        if _arrayType(handle, position) != VALUE_BOOLEAN then return null end
+        return _arrayBoolean(handle, position)
+    end
+
+    func date(int index) as int64?
+        auto handle = self.checked()
+        auto position = checkedIndex(index, _arraySize(handle), "array")
+        if _arrayType(handle, position) != VALUE_DATE then return null end
+        return _arrayDate(handle, position)
+    end
+
+    func number(int index) as float?
+        auto handle = self.checked()
+        auto position = checkedIndex(index, _arraySize(handle), "array")
+        if _arrayType(handle, position) != VALUE_NUMBER then return null end
+        return float(_arrayNumber(handle, position))
+    end
+
+    func binary(int index) as bytes?
+        auto handle = self.checked()
+        auto position = checkedIndex(index, _arraySize(handle), "array")
+        c_int kind = _arrayType(handle, position)
+        if kind != VALUE_BINARY and kind != VALUE_STRING then return null end
+        return _arrayBinary(handle, position)
+    end
+
+    func name(int index) as string?
+        auto handle = self.checked()
+        auto position = checkedIndex(index, _arraySize(handle), "array")
+        return _arrayName(handle, position)
+    end
+
+    func text(int index) as string?
+        auto handle = self.checked()
+        auto position = checkedIndex(index, _arraySize(handle), "array")
+        return _arrayString(handle, position)
+    end
+
+    func arrayValue(int index) as PdfArray?
+        auto handle = self.checked()
+        auto position = checkedIndex(index, _arraySize(handle), "array")
+        return PdfArray._borrow(self.owner, _arrayArray(handle, position))
+    end
+
+    func dictionary(int index) as Dictionary?
+        auto handle = self.checked()
+        auto position = checkedIndex(index, _arraySize(handle), "array")
+        return Dictionary._borrow(self.owner, _arrayDict(handle, position))
+    end
+
+    func objectValue(int index) as PdfObject?
+        auto handle = self.checked()
+        auto position = checkedIndex(index, _arraySize(handle), "array")
+        return PdfObject._borrow(self.owner, _arrayObj(handle, position))
+    end
+end
+
+export class Dictionary
+    private Document owner
+    private _NativePdfDict handle
+
+    private create(Document owner, _NativePdfDict handle)
+        self.owner = owner
+        self.handle = handle
+    end
+
+    static func _borrow(Document owner, _NativePdfDict? handle) as Dictionary?
+        if handle == null then return null end
+        return Dictionary(owner, handle)
+    end
+
+    private func checked() as _NativePdfDict
+        self.owner._readGraphHandle()
+        return self.handle
+    end
+
+    func size() as int
+        return int(_dictSize(self.checked()))
+    end
+
+    func keyAt(int index) as string?
+        auto handle = self.checked()
+        return _dictKey(handle, checkedIndex(index, _dictSize(handle), "dictionary"))
+    end
+
+    func rectangle(string key) as Rectangle?
+        auto ok, x1, y1, x2, y2 = _dictRect(self.checked(), checkedText(key))
+        if ok == 0 then return null end
+        return Rectangle(x1, y1, x2, y2)
+    end
+
+    func typeAt(string key) as c_int
+        auto handle = self.checked()
+        auto position = checkedText(key)
+        return _dictType(handle, position)
+    end
+
+    func boolean(string key) as bool?
+        auto handle = self.checked()
+        auto position = checkedText(key)
+        if _dictType(handle, position) != VALUE_BOOLEAN then return null end
+        return _dictBoolean(handle, position)
+    end
+
+    func date(string key) as int64?
+        auto handle = self.checked()
+        auto position = checkedText(key)
+        if _dictType(handle, position) != VALUE_DATE then return null end
+        return _dictDate(handle, position)
+    end
+
+    func number(string key) as float?
+        auto handle = self.checked()
+        auto position = checkedText(key)
+        if _dictType(handle, position) != VALUE_NUMBER then return null end
+        return float(_dictNumber(handle, position))
+    end
+
+    func binary(string key) as bytes?
+        auto handle = self.checked()
+        auto position = checkedText(key)
+        c_int kind = _dictType(handle, position)
+        if kind != VALUE_BINARY and kind != VALUE_STRING then return null end
+        return _dictBinary(handle, position)
+    end
+
+    func name(string key) as string?
+        auto handle = self.checked()
+        auto position = checkedText(key)
+        return _dictName(handle, position)
+    end
+
+    func text(string key) as string?
+        auto handle = self.checked()
+        auto position = checkedText(key)
+        return _dictString(handle, position)
+    end
+
+    func arrayValue(string key) as PdfArray?
+        auto handle = self.checked()
+        auto position = checkedText(key)
+        return PdfArray._borrow(self.owner, _dictArray(handle, position))
+    end
+
+    func dictionary(string key) as Dictionary?
+        auto handle = self.checked()
+        auto position = checkedText(key)
+        return Dictionary._borrow(self.owner, _dictDict(handle, position))
+    end
+
+    func objectValue(string key) as PdfObject?
+        auto handle = self.checked()
+        auto position = checkedText(key)
+        return PdfObject._borrow(self.owner, _dictObj(handle, position))
+    end
+end

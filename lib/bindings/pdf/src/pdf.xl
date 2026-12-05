@@ -1,11 +1,11 @@
-extern "xl_pdf_open" @no_raise func _open(string path) as point
-extern "xl_pdf_create" @no_raise func _create(string path, string title) as point
-extern "xl_pdf_close" @no_raise func _close(point file) as c_int
-extern "xl_pdf_pages" @no_raise func _pages(point file) as c_size
-extern "xl_pdf_title" @no_raise func _title(point file) as string
-extern "xl_pdf_version" @no_raise func _version(point file) as string
-extern "xl_pdf_text_page" @no_raise func _textPage(point file, c_double width, c_double height, string text) as c_int
-extern "xl_pdf_extent" @no_raise func _extent(point file, c_size index, c_int vertical) as c_double
+extern "xl_pdf_open" @header("pdf_bridge.h") @no_raise func _open(string path) as _NativePdfFile?
+extern "xl_pdf_create" @header("pdf_bridge.h") @no_raise func _create(string path, string title) as _NativePdfFile?
+extern "xl_pdf_close" @header("pdf_bridge.h") @no_raise func _close(_NativePdfFile file) as c_int
+extern "xl_pdf_pages" @header("pdf_bridge.h") @no_raise func _pages(_NativePdfFile file) as c_size
+extern "xl_pdf_title" @header("pdf_bridge.h") @no_raise func _title(_NativePdfFile file) as string
+extern "xl_pdf_version" @header("pdf_bridge.h") @no_raise func _version(_NativePdfFile file) as string
+extern "xl_pdf_text_page" @header("pdf_bridge.h") @no_raise func _textPage(_NativePdfFile file, c_double width, c_double height, string text) as c_int
+extern "xl_pdf_extent" @header("pdf_bridge.h") @no_raise func _extent(_NativePdfFile file, c_size index, c_int vertical) as c_double
 
 func checkedText(string value) as string
     if string.indexOf(value, "\0") >= 0 then throw ValueError "PDF text contains a NUL byte" end
@@ -13,37 +13,84 @@ func checkedText(string value) as string
 end
 
 export class Document
-    private point file
+    private _NativePdfFile file
+    private _PdfStreamLease? activeReadStream = null
+    private bool opened = false
     private bool writing
 
     create(string path, bool write=false, string title="")
         if path == "" then throw ValueError "PDF path is empty" end
         self.writing = write
+        _NativePdfFile? handle = null
         if write then
-            self.file = _create(checkedText(path), checkedText(title))
+            handle = _create(checkedText(path), checkedText(title))
         else
-            self.file = _open(checkedText(path))
+            handle = _open(checkedText(path))
         end
-        if self.file == null then throw RuntimeError "Unable to open PDF " + path end
+        if handle == null then throw RuntimeError "Unable to open PDF " + path end
+        self.file = handle
+        self.opened = true
     end
 
     destroy()
-        if self.file != null then _close(self.file) end
+        auto lease = self.activeReadStream
+        if lease != null then _streamClose(lease.handle) end
+        if self.opened then _close(self.file) end
     end
 
-    private func checked() as point
-        if self.file == null then throw RuntimeError "PDF document is closed" end
+    private func checked() as _NativePdfFile
+        if not self.opened then throw RuntimeError "PDF document is closed" end
         return self.file
     end
 
+    private func idle() as _NativePdfFile
+        auto file = self.checked()
+        if self.activeReadStream != null then throw RuntimeError "A PDF content stream is already open" end
+        return file
+    end
+
+    func _readGraphHandle() as _NativePdfFile
+        auto file = self.idle()
+        if self.writing then throw RuntimeError "PDF object inspection requires a document opened for reading" end
+        return file
+    end
+
+    func _adoptReadStream(_NativePdfStream stream) as ReadStream
+        try
+            auto lease = _PdfStreamLease(stream)
+            auto result = ReadStream._adopt(self, lease)
+            self.activeReadStream = lease
+            return result
+        catch error
+            _streamClose(stream)
+            throw
+        end
+    end
+
+    func _releaseReadStream(_PdfStreamLease lease) as bool
+        _PdfStreamLease? requested = lease
+        if self.activeReadStream != requested then return true end
+        self.activeReadStream = null
+        return _streamClose(lease.handle)
+    end
+
+    func _checkReadStream(_PdfStreamLease lease)
+        self.checked()
+        _PdfStreamLease? requested = lease
+        if self.activeReadStream != requested then throw RuntimeError "PDF read stream is closed" end
+    end
+
     func close()
-        point file = self.file
-        self.file = null
-        if file != null and _close(file) == 0 then throw RuntimeError "Unable to finalize PDF" end
+        if not self.opened then return end
+        auto lease = self.activeReadStream
+        bool streamClosed = lease == null or self._releaseReadStream(lease)
+        self.opened = false
+        bool fileClosed = _close(self.file) != 0
+        if not streamClosed or not fileClosed then throw RuntimeError "Unable to finalize PDF" end
     end
 
     func title() as string
-        return _title(self.checked())
+        return _title(self.idle())
     end
 
     func version() as string
@@ -55,15 +102,47 @@ export class Document
     end
 
     func pageExtent(int index, bool vertical=false) as c_double
-        point file = self.checked()
+        auto file = self.idle()
         if index < 0 or index >= int(_pages(file)) then throw ValueError "PDF page index out of range" end
         c_double extent = _extent(file, c_size(index), c_int(int(vertical)))
         if extent < 0 then throw RuntimeError "PDF page has no valid media box" end
         return extent
     end
 
+    func page(int index) as PdfObject?
+        auto file = self._readGraphHandle()
+        return PdfObject._borrow(self, _filePage(file, checkedIndex(index, _pages(file), "page")))
+    end
+
+    func objectCount() as int
+        return int(_fileObjectCount(self._readGraphHandle()))
+    end
+
+    func objectAt(int index) as PdfObject?
+        auto file = self._readGraphHandle()
+        return PdfObject._borrow(self, _fileObject(file, checkedIndex(index, _fileObjectCount(file), "object")))
+    end
+
+    func findObject(int number) as PdfObject?
+        auto file = self._readGraphHandle()
+        if number <= 0 then throw ValueError "PDF indirect object number must be positive" end
+        return PdfObject._borrow(self, _fileFindObject(file, c_size(number)))
+    end
+
+    func catalog() as Dictionary?
+        return Dictionary._borrow(self, _fileCatalog(self._readGraphHandle()))
+    end
+
+    func identifier() as PdfArray?
+        return PdfArray._borrow(self, _fileIdentifier(self._readGraphHandle()))
+    end
+
+    func permissions() as (c_int,c_int)
+        return _filePermissions(self._readGraphHandle())
+    end
+
     func addTextPage(string text, c_double width=612, c_double height=792)
-        point file = self.checked()
+        auto file = self.idle()
         if not self.writing then throw RuntimeError "PDF document is read-only" end
         if width <= 0 or height <= 0 then throw ValueError "Invalid PDF page size" end
         if _textPage(file, width, height, checkedText(text)) == 0 then

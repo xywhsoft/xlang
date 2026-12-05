@@ -1,6 +1,6 @@
 #include <math.h>
-#include <pdfio.h>
 #include <pdfio-content.h>
+#include "../include/pdf_bridge.h"
 
 #ifdef XL_SERVICE_BUILD_DLL
 #define XL_EXPORT __declspec(dllexport)
@@ -74,3 +74,87 @@ XL_EXPORT double xl_pdf_extent(pdfio_file_t *file, size_t page_index, int vertic
     }
     return -1;
 }
+
+_Static_assert(PDFIO_VALTYPE_NONE == 0 && PDFIO_VALTYPE_ARRAY == 1 && PDFIO_VALTYPE_BINARY == 2 &&
+               PDFIO_VALTYPE_BOOLEAN == 3 && PDFIO_VALTYPE_DATE == 4 && PDFIO_VALTYPE_DICT == 5 &&
+               PDFIO_VALTYPE_INDIRECT == 6 && PDFIO_VALTYPE_NAME == 7 && PDFIO_VALTYPE_NULL == 8 &&
+               PDFIO_VALTYPE_NUMBER == 9 && PDFIO_VALTYPE_STRING == 10, "PDF value type constants");
+_Static_assert(PDFIO_ENCRYPTION_NONE == 0 && PDFIO_ENCRYPTION_RC4_40 == 1 &&
+               PDFIO_ENCRYPTION_RC4_128 == 2 && PDFIO_ENCRYPTION_AES_128 == 3 &&
+               PDFIO_ENCRYPTION_AES_256 == 4, "PDF encryption constants");
+_Static_assert(PDFIO_PERMISSION_NONE == 0 && PDFIO_PERMISSION_PRINT == 0x0004 &&
+               PDFIO_PERMISSION_MODIFY == 0x0008 && PDFIO_PERMISSION_COPY == 0x0010 &&
+               PDFIO_PERMISSION_ANNOTATE == 0x0020 && PDFIO_PERMISSION_FORMS == 0x0100 &&
+               PDFIO_PERMISSION_READING == 0x0200 && PDFIO_PERMISSION_ASSEMBLE == 0x0400 &&
+               PDFIO_PERMISSION_PRINT_HIGH == 0x0800 && PDFIO_PERMISSION_ALL == -1, "PDF permission constants");
+_Static_assert(sizeof(time_t) <= sizeof(int64_t) && (time_t)-1 < 0, "PDF dates fit signed 64 bits");
+
+XL_EXPORT int xl_pdf_array_type(pdfio_array_t *array, size_t index) { return pdfioArrayGetType(array, index); }
+XL_EXPORT int xl_pdf_dict_type(pdfio_dict_t *dict, const char *key) { return pdfioDictGetType(dict, key); }
+XL_EXPORT int64_t xl_pdf_array_date(pdfio_array_t *array, size_t index) { return pdfioArrayGetDate(array, index); }
+XL_EXPORT int64_t xl_pdf_dict_date(pdfio_dict_t *dict, const char *key) { return pdfioDictGetDate(dict, key); }
+
+XL_EXPORT void xl_pdf_array_binary(pdfio_array_t *array, size_t index, xbytesview *out)
+{
+    size_t size = 0;
+    const unsigned char *data = pdfioArrayGetBinary(array, index, &size);
+    *out = (xbytesview){data, size};
+}
+
+XL_EXPORT void xl_pdf_dict_binary(pdfio_dict_t *dict, const char *key, xbytesview *out)
+{
+    size_t size = 0;
+    const unsigned char *data = pdfioDictGetBinary(dict, key, &size);
+    *out = (xbytesview){data, size};
+}
+
+XL_EXPORT int xl_pdf_dict_rect(pdfio_dict_t *dict, const char *key, double *x1, double *y1, double *x2, double *y2)
+{
+    pdfio_rect_t rect;
+    if (!pdfioDictGetRect(dict, key, &rect)) return 0;
+    *x1 = rect.x1;
+    *y1 = rect.y1;
+    *x2 = rect.x2;
+    *y2 = rect.y2;
+    return 1;
+}
+
+XL_EXPORT int xl_pdf_permissions(pdfio_file_t *file, int *encryption)
+{
+    pdfio_encryption_t native_encryption;
+    int permissions = pdfioFileGetPermissions(file, &native_encryption);
+    *encryption = native_encryption;
+    return permissions;
+}
+
+typedef ssize_t (*PdfReader)(pdfio_stream_t *, void *, size_t);
+
+static int stream_bytes(pdfio_stream_t *stream, size_t wanted, void **data, size_t *length, PdfReader reader)
+{
+    *data = NULL;
+    *length = 0;
+    if (!wanted) return 1;
+    if (wanted > SIZE_MAX / 2) return 0;
+    void *buffer = malloc(wanted);
+    if (!buffer) return 0;
+    ssize_t used = reader(stream, buffer, wanted);
+    if (used <= 0) {
+        free(buffer);
+        return used == 0;
+    }
+    *data = buffer;
+    *length = (size_t)used;
+    return 1;
+}
+
+XL_EXPORT int xl_pdf_stream_read(pdfio_stream_t *stream, size_t wanted, void **data, size_t *length)
+{
+    return stream_bytes(stream, wanted, data, length, pdfioStreamRead);
+}
+
+XL_EXPORT int xl_pdf_stream_peek(pdfio_stream_t *stream, size_t wanted, void **data, size_t *length)
+{
+    return stream_bytes(stream, wanted, data, length, pdfioStreamPeek);
+}
+
+XL_EXPORT void xl_pdf_free_bytes(void *data) { free(data); }

@@ -1,0 +1,119 @@
+extern "pdfio_file_t*" class _NativePdfFile @header("pdf_bridge.h") @lifetime("caller")
+    native point handle
+end
+
+extern "pdfio_obj_t*" class _NativePdfObject @header("pdf_bridge.h") @lifetime("caller")
+    native point handle
+end
+
+extern "pdfioFileGetPage" @header("pdf_bridge.h") @no_raise func _filePage(_NativePdfFile file, c_size index) as _NativePdfObject?
+extern "pdfioFileGetNumObjs" @header("pdf_bridge.h") @no_raise func _fileObjectCount(_NativePdfFile file) as c_size
+extern "pdfioFileGetObj" @header("pdf_bridge.h") @no_raise func _fileObject(_NativePdfFile file, c_size index) as _NativePdfObject?
+extern "pdfioFileFindObj" @header("pdf_bridge.h") @no_raise func _fileFindObject(_NativePdfFile file, c_size number) as _NativePdfObject?
+extern "pdfioFileGetCatalog" @header("pdf_bridge.h") @no_raise func _fileCatalog(_NativePdfFile file) as _NativePdfDict?
+extern "pdfioFileGetID" @header("pdf_bridge.h") @no_raise func _fileIdentifier(_NativePdfFile file) as _NativePdfArray?
+extern "xl_pdf_permissions" @header("pdf_bridge.h") @no_raise @c_outputs(-1,1) func _filePermissions(_NativePdfFile file) as (c_int,c_int)
+
+extern "pdfioObjGetNumber" @header("pdf_bridge.h") @no_raise func _objectNumber(_NativePdfObject object) as c_size
+extern "pdfioObjGetGeneration" @header("pdf_bridge.h") @no_raise func _objectGeneration(_NativePdfObject object) as c_ushort
+extern "pdfioObjGetLength" @header("pdf_bridge.h") @no_raise func _objectLength(_NativePdfObject object) as c_size
+extern "pdfioObjGetArray" @header("pdf_bridge.h") @no_raise func _objectArray(_NativePdfObject object) as _NativePdfArray?
+extern "pdfioObjGetDict" @header("pdf_bridge.h") @no_raise func _objectDictionary(_NativePdfObject object) as _NativePdfDict?
+extern "pdfioObjGetName" @header("pdf_bridge.h") @no_raise @c_result("cstring") func _objectName(_NativePdfObject object) as string?
+extern "pdfioObjGetType" @header("pdf_bridge.h") @no_raise @c_result("cstring") func _objectType(_NativePdfObject object) as string?
+extern "pdfioObjGetSubtype" @header("pdf_bridge.h") @no_raise @c_result("cstring") func _objectSubtype(_NativePdfObject object) as string?
+extern "pdfioPageGetNumStreams" @header("pdf_bridge.h") @no_raise func _pageStreamCount(_NativePdfObject object) as c_size
+extern "pdfioPageOpenStream" @header("pdf_bridge.h") @no_raise func _openPageStream(_NativePdfObject object, c_size index, bool decode) as _NativePdfStream?
+extern "pdfioObjOpenStream" @header("pdf_bridge.h") @no_raise func _openObjectStream(_NativePdfObject object, bool decode) as _NativePdfStream?
+
+export const c_int ENCRYPTION_NONE = 0
+export const c_int ENCRYPTION_RC4_40 = 1
+export const c_int ENCRYPTION_RC4_128 = 2
+export const c_int ENCRYPTION_AES_128 = 3
+export const c_int ENCRYPTION_AES_256 = 4
+export const c_int PERMISSION_NONE = 0
+export const c_int PERMISSION_PRINT = 0x0004
+export const c_int PERMISSION_MODIFY = 0x0008
+export const c_int PERMISSION_COPY = 0x0010
+export const c_int PERMISSION_ANNOTATE = 0x0020
+export const c_int PERMISSION_FORMS = 0x0100
+export const c_int PERMISSION_READING = 0x0200
+export const c_int PERMISSION_ASSEMBLE = 0x0400
+export const c_int PERMISSION_PRINT_HIGH = 0x0800
+export const c_int PERMISSION_ALL = -1
+
+func checkedIndex(int index, c_size size, string kind) as c_size
+    if index < 0 or c_size(index) >= size then throw ValueError "PDF " + kind + " index out of range" end
+    return c_size(index)
+end
+
+export class PdfObject
+    private Document owner
+    private _NativePdfObject handle
+
+    private create(Document owner, _NativePdfObject handle)
+        self.owner = owner
+        self.handle = handle
+    end
+
+    static func _borrow(Document owner, _NativePdfObject? handle) as PdfObject?
+        if handle == null then return null end
+        return PdfObject(owner, handle)
+    end
+
+    private func checked() as _NativePdfObject
+        self.owner._readGraphHandle()
+        return self.handle
+    end
+
+    func number() as int
+        return int(_objectNumber(self.checked()))
+    end
+
+    func generation() as c_ushort
+        return _objectGeneration(self.checked())
+    end
+
+    func streamLength() as c_size
+        auto handle = self.checked()
+        if _objectDictionary(handle) == null then return c_size(0) end
+        return _objectLength(handle)
+    end
+
+    func name() as string?
+        return _objectName(self.checked())
+    end
+
+    func typeName() as string?
+        return _objectType(self.checked())
+    end
+
+    func subtype() as string?
+        return _objectSubtype(self.checked())
+    end
+
+    func dictionary() as Dictionary?
+        return Dictionary._borrow(self.owner, _objectDictionary(self.checked()))
+    end
+
+    func arrayValue() as PdfArray?
+        return PdfArray._borrow(self.owner, _objectArray(self.checked()))
+    end
+
+    func streamCount() as int
+        return int(_pageStreamCount(self.checked()))
+    end
+
+    func openPageStream(int index, bool decode = true) as ReadStream
+        auto handle = self.checked()
+        auto stream = _openPageStream(handle, checkedIndex(index, _pageStreamCount(handle), "page stream"), decode)
+        if stream == null then throw RuntimeError "Unable to open PDF page stream" end
+        return self.owner._adoptReadStream(stream)
+    end
+
+    func openStream(bool decode = true) as ReadStream
+        auto stream = _openObjectStream(self.checked(), decode)
+        if stream == null then throw RuntimeError "Unable to open PDF object stream" end
+        return self.owner._adoptReadStream(stream)
+    end
+end

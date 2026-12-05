@@ -1,0 +1,25 @@
+import pdf
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-inspection.pdf"
+    auto output = pdf.create(path, "Inspect a page")
+    output.addTextPage("PDF content", 320, 480)
+    output.close()
+
+    auto document = pdf.open(path)
+    auto page = document.page(0)
+    if page == null then throw RuntimeError "PDF page is missing" end
+    auto dictionary = page.dictionary()
+    if dictionary == null then throw RuntimeError "PDF page dictionary is missing" end
+    auto box = dictionary.rectangle("MediaBox")
+    if box == null then throw RuntimeError "PDF page media box is missing" end
+    assert (box.x2 - box.x1) == 320
+    auto content = page.openPageStream(0)
+    try
+        assert content.read(2) == b"BT"
+    finally
+        content.close()
+    end
+    document.close()
+    println("PDF page inspection ok")
+end

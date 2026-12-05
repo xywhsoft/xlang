@@ -1,0 +1,140 @@
+import pdf
+
+func writeFixture(string path)
+    array<string> objects = [
+        "<< /Type /Catalog /Pages 2 0 R /Items [false 0 /Zero (plain) <0041ff00> <> [7] << /Name /Child >> 6 0 R null (D:20240102030405Z)] /Data << /Zero 0 /Empty () /Bytes <00ff00> /Nil null /Flag false /Nested << /Key (x) >> /Date (D:20240102030405Z) >> >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [5 7 305 407] /Resources << >> /Contents [4 0 R 5 0 R] >>",
+        "<< /Length 4 >>\nstream\nq\nQ\nendstream",
+        "<< /Length 6 >>\nstream\n0 0 m\nendstream",
+        "/Sentinel",
+        "[42 /Other]"
+    ]
+    string content = "%PDF-1.7\n"
+    string xref = "xref\n0 " + string(objects.length + 1) + "\n0000000000 65535 f \n"
+    for index in range(objects.length)
+        string offset = string(string.byteLen(content))
+        while string.byteLen(offset) < 10
+            offset = "0" + offset
+        end
+        xref += offset + " 00000 n \n"
+        content += string(index + 1) + " 0 obj\n" + objects[index] + "\nendobj\n"
+    end
+    string start = string(string.byteLen(content))
+    content += xref + "trailer\n<< /Size 8 /Root 1 0 R /ID [<00112233445566778899aabbccddeeff> <00112233445566778899aabbccddeeff>] >>\nstartxref\n" + start + "\n%%EOF\n"
+    assert file.writeText(path, content)
+end
+
+func borrowedPage(string path) as pdf.PdfObject
+    auto file = pdf.open(path)
+    auto page = file.page(0)
+    if page == null then throw RuntimeError "Fixture lost its page" end
+    return page
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "pdf-objects-test.pdf"
+    writeFixture(path)
+    auto document = pdf.open(path)
+    auto catalog = document.catalog()
+    if catalog == null then throw RuntimeError "Fixture catalog is missing" end
+    assert (catalog.name("Type") ?? "") == "Catalog"
+    auto data = catalog.dictionary("Data")
+    auto items = catalog.arrayValue("Items")
+    if data == null or items == null then throw RuntimeError "Fixture containers are missing" end
+    assert data.size() == 7
+    bool listed = false
+    for index in range(data.size())
+        if (data.keyAt(index) ?? "") == "Bytes" then listed = true end
+    end
+    assert listed
+    assert (data.boolean("Flag") ?? true) == false and data.boolean("Absent") == null
+    assert (data.number("Zero") ?? -1.0) == 0 and data.number("Empty") == null
+    assert (data.text("Empty") ?? "absent") == "" and data.text("Absent") == null
+    assert (data.binary("Bytes") ?? b"") == b"\0\xff\0"
+    assert data.typeAt("Nil") == pdf.VALUE_NULL and data.typeAt("Absent") == pdf.VALUE_NONE
+    assert (data.date("Date") ?? int64(-1)) == int64(1704164645)
+    auto child = data.dictionary("Nested")
+    if child == null then throw RuntimeError "Nested dictionary is missing" end
+    assert (child.text("Key") ?? "") == "x"
+
+    assert items.size() == 11 and items.typeAt(9) == pdf.VALUE_NULL
+    bool bounds = false
+    try
+        items.typeAt(-1)
+    catch ValueError error
+        bounds = true
+    end
+    assert bounds
+    assert (items.boolean(0) ?? true) == false and items.boolean(1) == null
+    assert (items.number(1) ?? -1.0) == 0 and (items.name(2) ?? "") == "Zero"
+    assert (items.text(3) ?? "") == "plain" and (items.binary(3) ?? b"") == b"plain"
+    auto binary = items.binary(4)
+    if binary == null then throw RuntimeError "Fixture binary string is missing" end
+    assert binary == b"\0A\xff\0"
+    assert items.typeAt(5) == pdf.VALUE_STRING and (items.binary(5) ?? b"absent") == b""
+    auto nestedList = items.arrayValue(6)
+    auto nestedDict = items.dictionary(7)
+    auto indirect = items.objectValue(8)
+    if nestedList == null or nestedDict == null or indirect == null then throw RuntimeError "Fixture lost a nested value" end
+    assert (nestedList.number(0) ?? -1.0) == 7 and (nestedDict.name("Name") ?? "") == "Child"
+    assert indirect.number() == 6 and indirect.generation() == c_ushort(0) and (indirect.name() ?? "") == "Sentinel"
+    assert (items.date(10) ?? int64(-1)) == int64(1704164645)
+    assert document.objectCount() == 7 and document.findObject(999) == null
+    auto first = document.objectAt(0)
+    auto arrayObject = document.findObject(7)
+    if first == null or arrayObject == null then throw RuntimeError "Fixture object lookup failed" end
+    assert first.number() == 1 and (first.typeName() ?? "") == "Catalog" and first.subtype() == null
+    assert arrayObject.arrayValue() != null
+    auto ident = document.identifier()
+    if ident == null then throw RuntimeError "Fixture lost its file identifier" end
+    assert ident.size() == 2 and ident.typeAt(0) == pdf.VALUE_BINARY
+    auto permissions, encryption = document.permissions()
+    assert permissions == pdf.PERMISSION_ALL and encryption == pdf.ENCRYPTION_NONE
+
+    auto page = document.page(0)
+    if page == null then throw RuntimeError "Fixture page is missing" end
+    auto pageDict = page.dictionary()
+    if pageDict == null then throw RuntimeError "Fixture page dictionary is missing" end
+    auto box = pageDict.rectangle("MediaBox")
+    if box == null then throw RuntimeError "Page media box is missing" end
+    assert box.x1 == 5 and box.y1 == 7 and box.x2 == 305 and box.y2 == 407
+    assert pageDict.rectangle("Absent") == null and page.streamCount() == 2
+    auto content = page.openPageStream(0)
+    assert content.peek(2) == b"q\n"
+    assert content.consume(1) and content.read(3) == b"\nQ\n"
+    assert content.read(10) == b"" and content.read(0) == b""
+    bool busy = false
+    try
+        page.openPageStream(1)
+    catch RuntimeError error
+        busy = true
+    end
+    assert busy
+    content.close()
+    content.close()
+    auto second = document.findObject(5)
+    if second == null then throw RuntimeError "Second stream object is missing" end
+    assert second.streamLength() == c_size(6)
+    auto raw = second.openStream(false)
+    cbytes copied = raw.read(6)
+    assert copied == b"0 0 m\n"
+    document.close()
+    bool streamClosed = false
+    try
+        raw.read(1)
+    catch RuntimeError error
+        streamClosed = true
+    end
+    assert streamClosed
+    raw.close()
+    bool closed = false
+    try
+        data.size()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed and copied == b"0 0 m\n" and binary == b"\0A\xff\0"
+    assert borrowedPage(path).streamCount() == 2
+    println("PDF object graph and read streams ok")
+end

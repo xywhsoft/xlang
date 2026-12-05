@@ -1,0 +1,76 @@
+extern "pdfio_stream_t*" class _NativePdfStream @header("pdf_bridge.h") @lifetime("caller")
+    native point handle
+end
+
+extern "pdfioStreamClose" @header("pdf_bridge.h") @no_raise func _streamClose(_NativePdfStream stream) as bool
+extern "pdfioStreamConsume" @header("pdf_bridge.h") @no_raise func _streamConsume(_NativePdfStream stream, c_size count) as bool
+extern "xl_pdf_stream_read" @header("pdf_bridge.h") @no_raise @c_outputs(-1,2,3) func _readStreamBytes(_NativePdfStream stream, c_size count) as (c_int,point,c_size)
+extern "xl_pdf_stream_peek" @header("pdf_bridge.h") @no_raise @c_outputs(-1,2,3) func _peekStreamBytes(_NativePdfStream stream, c_size count) as (c_int,point,c_size)
+extern "xl_pdf_free_bytes" @header("pdf_bridge.h") @no_raise func _freePdfBytes(point bytes)
+
+func _streamBytes(c_int ok, point data, c_size length) as cbytes
+    if ok == 0 then throw RuntimeError "Unable to read PDF stream bytes" end
+    if data == null then return b"" end
+    return cbytes.take(data, int(length), _freePdfBytes)
+end
+
+func _streamCount(int count) as c_size
+    if count < 0 then throw ValueError "PDF stream byte count is negative" end
+    return c_size(count)
+end
+
+class _PdfStreamLease
+    _NativePdfStream handle
+
+    create(_NativePdfStream handle)
+        self.handle = handle
+    end
+end
+
+export class ReadStream
+    private Document owner
+    private _PdfStreamLease lease
+    private bool opened = false
+
+    private create(Document owner, _PdfStreamLease lease)
+        self.owner = owner
+        self.lease = lease
+        self.opened = true
+    end
+
+    static func _adopt(Document owner, _PdfStreamLease lease) as ReadStream
+        return ReadStream(owner, lease)
+    end
+
+    destroy()
+        if self.opened then self.owner._releaseReadStream(self.lease) end
+    end
+
+    func close()
+        if not self.opened then return end
+        self.opened = false
+        if not self.owner._releaseReadStream(self.lease) then
+            throw RuntimeError "Unable to close PDF read stream"
+        end
+    end
+
+    private func checked() as _NativePdfStream
+        if not self.opened then throw RuntimeError "PDF read stream is closed" end
+        self.owner._checkReadStream(self.lease)
+        return self.lease.handle
+    end
+
+    func read(int count) as cbytes
+        auto ok, data, length = _readStreamBytes(self.checked(), _streamCount(count))
+        return _streamBytes(ok, data, length)
+    end
+
+    func peek(int count) as cbytes
+        auto ok, data, length = _peekStreamBytes(self.checked(), _streamCount(count))
+        return _streamBytes(ok, data, length)
+    end
+
+    func consume(int count) as bool
+        return _streamConsume(self.checked(), _streamCount(count))
+    end
+end

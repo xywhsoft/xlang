@@ -76,7 +76,7 @@ def main():
         native_sources.extend(source / 'native' / file for file in ('rabbitmq_fields.c', 'rabbitmq_uri.c'))
         if args.rabbitmq_tls:
             native_sources.append(source / 'native/rabbitmq_tls.c')
-    if args.name in ('freetype', 'libusb', 'rabbitmq', 'sciter'):
+    if args.name in ('freetype', 'libusb', 'pdf', 'rabbitmq', 'sciter'):
         runtime_include = (args.runtime_include or ROOT / 'release' / platform_name / 'include').resolve()
         if not (runtime_include / '__xl_runtime/xrt_decl.h').is_file():
             parser.error(f'Missing xlang runtime declarations in {runtime_include}')
@@ -96,6 +96,11 @@ def main():
         native_sources.extend(source / f'native/libusb_{name}.c' for name in
                               ('async', 'events', 'poll_notifiers', 'supplement', 'device_queries',
                                'logging', 'native_transfer'))
+    if args.name == 'pdf':
+        pdfio_headers = next((path for path in headers if (path / 'pdfio.h').is_file()
+                              and (path / 'pdfio-content.h').is_file()), None)
+        if pdfio_headers is None or len(args.library) != 1:
+            parser.error('Supply the matching PDFio include root and one PDFio runtime library')
     if len({bridge, *(path.name for path in runtime)}) != len(runtime) + 1:
         parser.error('Duplicate runtime file name')
     if len({path.name for path in args.notice}) != len(notices):
@@ -143,6 +148,9 @@ def main():
         shutil.copytree(freetype_headers / 'freetype', package / 'include/freetype')
     if args.name == 'libusb':
         shutil.copy2(libusb_header, package / 'include/libusb.h')
+    if args.name == 'pdf':
+        for header in ('pdfio.h', 'pdfio-content.h'):
+            shutil.copy2(pdfio_headers / header, package / 'include' / header)
     if args.resource:
         (package / 'resources').mkdir()
         for path in args.resource:
@@ -154,7 +162,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'rabbitmq': '2.9.0',
+    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'pdf': '2.1.0', 'rabbitmq': '2.9.0',
                         'sciter': '2.14.0', 'webview': '2.2.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
@@ -200,6 +208,12 @@ def main():
         manifest['loadlibs'].append(vendor_link)
     if args.name == 'webview':
         manifest['coverage']['tests'].append('test/status.xl')
+    if args.name == 'pdf':
+        manifest['artifact']['xlSources'].extend(('src/objects.xl', 'src/containers.xl', 'src/streams.xl'))
+        manifest['coverage']['tests'].append('test/object_graph.xl')
+        vendor_link = f'native/{args.library[0].name}'
+        manifest['links'].append(vendor_link)
+        manifest['loadlibs'].append(vendor_link)
     if args.name == 'rabbitmq':
         manifest['artifact']['xlSources'].extend(('src/fields.xl', 'src/properties.xl', 'src/consumer.xl',
                                                 'src/returns.xl', 'src/connection.xl', 'src/uri.xl'))
