@@ -1,0 +1,101 @@
+export const c_uint AMQP_BASIC_CONTENT_TYPE_FLAG = 32768
+export const c_uint AMQP_BASIC_CONTENT_ENCODING_FLAG = 16384
+export const c_uint AMQP_BASIC_HEADERS_FLAG = 8192
+export const c_uint AMQP_BASIC_DELIVERY_MODE_FLAG = 4096
+export const c_uint AMQP_BASIC_PRIORITY_FLAG = 2048
+export const c_uint AMQP_BASIC_CORRELATION_ID_FLAG = 1024
+export const c_uint AMQP_BASIC_REPLY_TO_FLAG = 512
+export const c_uint AMQP_BASIC_EXPIRATION_FLAG = 256
+export const c_uint AMQP_BASIC_MESSAGE_ID_FLAG = 128
+export const c_uint AMQP_BASIC_TIMESTAMP_FLAG = 64
+export const c_uint AMQP_BASIC_TYPE_FLAG = 32
+export const c_uint AMQP_BASIC_USER_ID_FLAG = 16
+export const c_uint AMQP_BASIC_APP_ID_FLAG = 8
+export const c_uint AMQP_BASIC_CLUSTER_ID_FLAG = 4
+
+extern "xl_rabbit_publish_properties" @header("rabbitmq_properties_abi.h") @no_raise @c_span(3,"const char*","size_t") @c_pack(7,"xl_rabbit_properties_input",6,14) @c_pack_field(7,"numeric_flags",6,"value") @c_pack_field(7,"delivery_mode",7,"value") @c_pack_field(7,"priority",8,"value") @c_pack_field(7,"timestamp",9,"value") @c_pack_record(7,"content_type","xstrview") @c_pack_record(7,"content_encoding","xstrview") @c_pack_record(7,"correlation_id","xstrview") @c_pack_record(7,"reply_to","xstrview") @c_pack_record(7,"expiration","xstrview") @c_pack_record(7,"message_id","xstrview") @c_pack_record(7,"type","xstrview") @c_pack_record(7,"user_id","xstrview") @c_pack_record(7,"app_id","xstrview") @c_pack_record(7,"cluster_id","xstrview") @c_pack_field(7,"content_type.Data",10,"text_data") @c_pack_field(7,"content_type.Size",10,"text_size","size_t") @c_pack_field(7,"content_encoding.Data",11,"text_data") @c_pack_field(7,"content_encoding.Size",11,"text_size","size_t") @c_pack_field(7,"correlation_id.Data",12,"text_data") @c_pack_field(7,"correlation_id.Size",12,"text_size","size_t") @c_pack_field(7,"reply_to.Data",13,"text_data") @c_pack_field(7,"reply_to.Size",13,"text_size","size_t") @c_pack_field(7,"expiration.Data",14,"text_data") @c_pack_field(7,"expiration.Size",14,"text_size","size_t") @c_pack_field(7,"message_id.Data",15,"text_data") @c_pack_field(7,"message_id.Size",15,"text_size","size_t") @c_pack_field(7,"type.Data",16,"text_data") @c_pack_field(7,"type.Size",16,"text_size","size_t") @c_pack_field(7,"user_id.Data",17,"text_data") @c_pack_field(7,"user_id.Size",17,"text_size","size_t") @c_pack_field(7,"app_id.Data",18,"text_data") @c_pack_field(7,"app_id.Size",18,"text_size","size_t") @c_pack_field(7,"cluster_id.Data",19,"text_data") @c_pack_field(7,"cluster_id.Size",19,"text_size","size_t") @c_outputs(-1,8) func _publishProperties(point channel, string exchange, string routingKey, bytes body, c_int tracked, point headers, c_uint numericFlags, c_uchar deliveryMode, c_uchar priority, uint64 timestamp, string? contentType, string? contentEncoding, string? correlationId, string? replyTo, string? expiration, string? messageId, string? messageType, string? userId, string? appId, string? clusterId) as (c_int,uint64)
+extern "xl_rabbit_get_auto_ack" @header("rabbitmq_properties_abi.h") @no_raise func _getAutoAck(point channel, string queue) as point
+extern "xl_rabbit_delivery_route" @header("rabbitmq_properties_abi.h") @no_raise @c_outputs(1,2,3,4) @c_output_view(1,"text") @c_output_view(2,"text") func _deliveryRoute(point delivery) as (string,string,c_uint,c_int)
+extern "xl_rabbit_delivery_property_numbers" @header("rabbitmq_properties_abi.h") @no_raise @c_outputs(1,2,3,4) func _propertyNumbers(point delivery) as (c_uint,c_uchar,c_uchar,uint64)
+extern "xl_rabbit_delivery_property_text" @header("rabbitmq_properties_abi.h") @no_raise @c_outputs(1,2,3,4,5,6,7,8,9,10) @c_output_view(1,"text") @c_output_view(2,"text") @c_output_view(3,"text") @c_output_view(4,"text") @c_output_view(5,"text") @c_output_view(6,"text") @c_output_view(7,"text") @c_output_view(8,"text") @c_output_view(9,"text") @c_output_view(10,"text") func _propertyText(point delivery) as (string?,string?,string?,string?,string?,string?,string?,string?,string?,string?)
+extern "xl_rabbit_delivery_headers" @header("rabbitmq_properties_abi.h") @no_raise @c_outputs(-1,1) func _deliveryHeaders(point delivery) as (c_int,point)
+
+export class MessageProperties
+    string? contentType
+    string? contentEncoding
+    string? correlationId
+    string? replyTo
+    string? expiration
+    string? messageId
+    string? messageType
+    string? userId
+    string? appId
+    string? clusterId
+    Field? headers
+    uint8? deliveryMode
+    uint8? priority
+    uint64? timestamp
+end
+
+func _sendWithProperties(point channel, string exchange, string routingKey, bytes payload,
+    MessageProperties properties, bool tracked) as uint64
+    c_uint numericFlags = 0
+    if properties.deliveryMode != null then numericFlags |= AMQP_BASIC_DELIVERY_MODE_FLAG end
+    if properties.priority != null then numericFlags |= AMQP_BASIC_PRIORITY_FLAG end
+    if properties.timestamp != null then numericFlags |= AMQP_BASIC_TIMESTAMP_FLAG end
+    auto status, sequence = _publishProperties(channel, exchange, routingKey, payload, c_int(tracked),
+        _tableHandle(properties.headers), numericFlags, c_uchar(properties.deliveryMode ?? uint8(0)),
+        c_uchar(properties.priority ?? uint8(0)), properties.timestamp ?? uint64(0),
+        properties.contentType, properties.contentEncoding, properties.correlationId, properties.replyTo,
+        properties.expiration, properties.messageId, properties.messageType, properties.userId,
+        properties.appId, properties.clusterId)
+    if status == 0 then throw RuntimeError _error(channel) end
+    return sequence
+end
+
+class _IncomingMessage extends Delivery
+    point nativeItem
+
+    func populate(point native, bool automaticallyAcknowledged)
+        self.nativeItem = native
+        try
+            self.tag = _tag(native)
+            auto exchange, routingKey, remaining, redelivered = _deliveryRoute(native)
+            self.exchange = exchange
+            self.routingKey = routingKey
+            self.remainingMessages = remaining
+            self.redelivered = redelivered != 0
+            self.autoAcknowledged = automaticallyAcknowledged
+            self.properties = self.readProperties()
+
+            int length = int(_length(native))
+            point data = _copy(native)
+            if data == null then throw RuntimeError "Unable to allocate RabbitMQ message body" end
+            self.body = cbytes.take(data, length, _free)
+        finally
+            self.nativeItem = null
+        end
+    end
+
+    private func readProperties() as MessageProperties?
+        auto flags, mode, priority, timestamp = _propertyNumbers(self.nativeItem)
+        if flags == 0 then return null end
+        auto result = MessageProperties()
+        auto contentType, contentEncoding, correlationId, replyTo, expiration, messageId, messageType, userId, appId, clusterId = _propertyText(self.nativeItem)
+        result.contentType = contentType
+        result.contentEncoding = contentEncoding
+        result.correlationId = correlationId
+        result.replyTo = replyTo
+        result.expiration = expiration
+        result.messageId = messageId
+        result.messageType = messageType
+        result.userId = userId
+        result.appId = appId
+        result.clusterId = clusterId
+        if (flags & AMQP_BASIC_DELIVERY_MODE_FLAG) != 0 then result.deliveryMode = uint8(mode) end
+        if (flags & AMQP_BASIC_PRIORITY_FLAG) != 0 then result.priority = uint8(priority) end
+        if (flags & AMQP_BASIC_TIMESTAMP_FLAG) != 0 then result.timestamp = timestamp end
+        if (flags & AMQP_BASIC_HEADERS_FLAG) != 0 then result.headers = Field._messageHeaders(self) end
+        return result
+    end
+end

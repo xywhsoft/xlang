@@ -1,0 +1,134 @@
+import rabbitmq
+
+func confirmed(rabbitmq.Channel publisher, uint64 sequence)
+    auto reply = publisher.pollConfirmation(2000)
+    if reply == null then throw RuntimeError "RabbitMQ test publish timed out" end
+    assert reply.acknowledged and reply.sequence == sequence
+end
+
+func get(rabbitmq.Channel channel, string queue, bool autoAck = false) as rabbitmq.Delivery
+    for attempt in range(200)
+        auto result = autoAck ? channel.getAutoAck(queue) : channel.get(queue)
+        if result != null then return result end
+        time.sleep(10)
+    end
+    throw RuntimeError "RabbitMQ test queue did not deliver a message"
+end
+
+func header(rabbitmq.Field table, string key) as rabbitmq.Field
+    for index in range(table.count())
+        if table.key(index) == key then return table.element(index) end
+    end
+    throw RuntimeError ("RabbitMQ lost header " + key)
+end
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string stem = env.get("XLANG_RABBIT_QUEUE") ?? "xlang-properties"
+    auto connection = rabbitmq.connect("127.0.0.1", port, env.get("XLANG_RABBIT_USER") ?? "guest",
+        env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    auto publisher = connection.openChannel()
+    auto second = connection.openChannel()
+    publisher.enablePublisherConfirms()
+    string exchange = stem + "-meta"
+    string routing = "stats.接收"
+    auto queue = connection.declareQueue("", false, false, true, true)
+    connection.declareExchange(exchange, "topic")
+    connection.bindQueue(queue.name, exchange, "stats.*")
+    auto metadata = rabbitmq.MessageProperties()
+    metadata.contentType = "application/octet-stream"
+    metadata.contentEncoding = ""
+    metadata.correlationId = "关联\0编号"
+    metadata.replyTo = "responses.备用"
+    metadata.expiration = "60000"
+    metadata.messageId = "message-42"
+    metadata.messageType = "sample.response"
+    metadata.userId = env.get("XLANG_RABBIT_USER") ?? "guest"
+    metadata.appId = "应用-A"
+    metadata.clusterId = "native-cluster-field"
+    metadata.deliveryMode = uint8(2)
+    metadata.priority = uint8(0)
+    metadata.timestamp = uint64(0)
+    metadata.headers = rabbitmq.Field.table(["trace", "list"],
+        [rabbitmq.Field.utf8("trace\0value"),
+         rabbitmq.Field.ofArray([rabbitmq.Field.i32(int32(-3)), rabbitmq.Field.binary(b"\xff\0X")])])
+
+    uint64 firstSequence = publisher.publishTrackedWithProperties(exchange, routing, b"first\0body", metadata)
+    assert firstSequence == uint64(1)
+    confirmed(publisher, firstSequence)
+    auto emptyHeaders = rabbitmq.MessageProperties()
+    emptyHeaders.headers = rabbitmq.Field.table([], [])
+    publisher.publishWithProperties(exchange, routing, b"empty headers", emptyHeaders)
+    confirmed(publisher, uint64(2))
+    publisher.publishTo(exchange, routing, b"plain")
+    confirmed(publisher, uint64(3))
+
+    auto first = get(connection, queue.name)
+    assert first.exchange == exchange and first.routingKey == routing and first.remainingMessages == 2
+    assert !first.redelivered and !first.autoAcknowledged
+    auto firstProperties = first.properties
+    if firstProperties == null then throw RuntimeError "RabbitMQ lost message properties" end
+    auto headers = firstProperties.headers
+    if headers == null then throw RuntimeError "RabbitMQ lost message headers" end
+    connection.ack(first.tag)
+    auto sparse = get(connection, queue.name, true)
+    assert sparse.autoAcknowledged and sparse.remainingMessages == 1
+    auto sparseProperties = sparse.properties
+    if sparseProperties == null then throw RuntimeError "RabbitMQ lost the empty header table" end
+    auto sparseHeaders = sparseProperties.headers
+    if sparseHeaders == null then throw RuntimeError "RabbitMQ lost the empty header table" end
+    assert sparseHeaders.count() == 0 and sparseProperties.contentEncoding == null and sparseProperties.timestamp == null
+    auto plain = get(connection, queue.name, true)
+    assert plain.body == b"plain" and plain.properties == null and plain.remainingMessages == 0
+    assert connection.getAutoAck(queue.name) == null
+
+    auto requeue = connection.declareQueue("", false, false, true, true)
+    publisher.publish(requeue.name, b"redeliver")
+    confirmed(publisher, uint64(4))
+    auto unacknowledged = get(second, requeue.name)
+    assert !unacknowledged.redelivered
+    second.close()
+    auto redelivery = get(connection, requeue.name, true)
+    assert redelivery.redelivered and redelivery.autoAcknowledged and redelivery.exchange == ""
+    assert redelivery.routingKey == requeue.name and redelivery.body == b"redeliver"
+
+    string app = ""
+    for index in range(85)
+        app += "界"
+    end
+    auto bounds = rabbitmq.MessageProperties()
+    bounds.appId = app + "!"
+    bool tooLong = false
+    try
+        publisher.publishTrackedWithProperties(exchange, routing, b"invalid", bounds)
+    catch RuntimeError error
+        tooLong = string.indexOf(error.message, "Invalid RabbitMQ message properties") >= 0
+    end
+    assert tooLong and publisher.isOpen()
+    bounds.appId = app
+    uint64 lastSequence = publisher.publishTrackedWithProperties(exchange, routing, b"", bounds)
+    assert lastSequence == uint64(5)
+    confirmed(publisher, lastSequence)
+    auto boundary = get(connection, queue.name, true)
+    assert boundary.body == b""
+    auto boundaryProperties = boundary.properties
+    if boundaryProperties == null then throw RuntimeError "RabbitMQ lost the 255-byte property" end
+    assert (boundaryProperties.appId ?? "") == app
+    connection.deleteExchange(exchange)
+    connection.close()
+
+    assert first.body == b"first\0body" and (firstProperties.contentType ?? "") == "application/octet-stream"
+    assert (firstProperties.contentEncoding ?? "missing") == "" and (firstProperties.correlationId ?? "") == "关联\0编号"
+    assert (firstProperties.replyTo ?? "") == "responses.备用" and (firstProperties.expiration ?? "") == "60000"
+    assert (firstProperties.messageId ?? "") == "message-42" and (firstProperties.messageType ?? "") == "sample.response"
+    assert firstProperties.userId == metadata.userId and (firstProperties.appId ?? "") == "应用-A"
+    assert (firstProperties.clusterId ?? "") == "native-cluster-field"
+    assert (firstProperties.deliveryMode ?? uint8(0)) == uint8(2) and (firstProperties.priority ?? uint8(1)) == uint8(0)
+    assert (firstProperties.timestamp ?? uint64(1)) == uint64(0)
+    assert header(headers, "trace").asText() == "trace\0value"
+    auto list = header(headers, "list")
+    assert list.element(0).asSigned() == int64(-3)
+    assert list.element(1).asBytes() == b"\xff\0X"
+    println("RabbitMQ message properties ok")
+    return 0
+end

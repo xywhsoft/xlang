@@ -4,6 +4,19 @@
 
 `get(queue)` 在队列无消息时返回 `null`，有消息时返回 `Delivery`。`ack(delivery.tag)` 在该连接的频道确认消息。取回的消息内容具有独立所有权。一次 `publish()` 完成意味着客户端已提交发送，broker publisher confirm 属于独立能力。
 
+## 消息属性与投递信息
+
+`publishWithProperties(exchange, routingKey, payload, properties)` 接收 `MessageProperties`。
+`publishTrackedWithProperties()` 同时返回用于发布者确认的序号。
+消息属性包含内容类型、内容编码、头表、投递模式、优先级、关联 ID、回复地址、过期时间、
+消息 ID、时间戳、消息类型、用户 ID、应用 ID 和集群 ID。
+属性可空，空字符串、空头表和数值零保留为显式设置。文本属性按字节计数，上限为 255 字节。
+
+`get()` 与 `getAutoAck()` 返回的 `Delivery` 都包含交换机、路由键、队列剩余消息数、
+重新投递标志和属性。自动确认结果的 `autoAcknowledged` 为真。
+消息体、投递信息和头表均由 xlang 独立持有，可在连接关闭后使用。
+[RabbitMQ 消息属性与投递信息](https://www.rabbitmq.com/docs/consumers#message-properties)
+
 ## 交换机与队列
 
 - `declareQueue(name, passive, durable, exclusive, autoDelete)` 返回 `QueueInfo`，包含 broker 返回的实际队列名、就绪消息数和消费者数。用空名字请求 broker 分配。队列名由 xlang 持有，后续 RPC 或连接关闭后仍可访问。
@@ -85,3 +98,6 @@
 运行 `xl run examples/arguments.xl` 声明带长度上限的队列。
 `test/fields.xl` 检查各字段类型及嵌套结构的编解码，`test/arguments.xl` 验证
 队列溢出、备用交换机和带参数的绑定。
+
+运行 `xl run examples/properties.xl` 发布带内容类型与头表的消息，再以自动确认读取。
+`test/properties.xl` 验证属性和路由信息往返、自动确认、重新投递以及关闭连接后的数据寿命。

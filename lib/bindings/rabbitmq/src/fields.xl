@@ -261,6 +261,13 @@ export class Field
         return Field.adopt(decoded), int(nextOffset)
     end
 
+    static func _messageHeaders(_IncomingMessage message) as Field?
+        auto status, data = _deliveryHeaders(message.nativeItem)
+        if status != 0 then throw RuntimeError _fieldError(status) end
+        if data == null then return null end
+        return Field.adopt(data)
+    end
+
     func tableHandle() as point
         self.requireKind(AMQP_FIELD_KIND_TABLE)
         return self.handle

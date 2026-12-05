@@ -376,6 +376,15 @@ static int copy_field(const amqp_field_value_t *value, unsigned int depth, xl_ra
     return AMQP_STATUS_OK;
 }
 
+int xl_rabbit_field_snapshot_table(const amqp_table_t *table, void **out)
+{
+    amqp_field_value_t value = {.kind = AMQP_FIELD_KIND_TABLE, .value.table = *table};
+    xl_rabbit_field *snapshot = NULL;
+    int status = copy_field(&value, 0, &snapshot);
+    *out = snapshot;
+    return status;
+}
+
 API int xl_rabbit_field_decode(const char *data, size_t size, size_t start, void **out, size_t *next)
 {
     *out = NULL;
@@ -388,18 +397,14 @@ API int xl_rabbit_field_decode(const char *data, size_t size, size_t start, void
     amqp_bytes_t input = {(size_t)payload + 4, (void *)prefix};
     amqp_pool_t pool;
     init_amqp_pool(&pool, 4096);
-    amqp_field_value_t value = {.kind = AMQP_FIELD_KIND_TABLE};
+    amqp_table_t table;
     size_t offset = 0;
-    int status = amqp_decode_table(input, &pool, &value.value.table, &offset);
-    xl_rabbit_field *snapshot = NULL;
+    int status = amqp_decode_table(input, &pool, &table, &offset);
     if (status == AMQP_STATUS_OK) {
-        status = offset == input.len ? copy_field(&value, 0, &snapshot) : AMQP_STATUS_BAD_AMQP_DATA;
+        status = offset == input.len ? xl_rabbit_field_snapshot_table(&table, out) : AMQP_STATUS_BAD_AMQP_DATA;
     }
     empty_amqp_pool(&pool);
-    if (status == AMQP_STATUS_OK) {
-        *out = snapshot;
-        *next = start + offset;
-    }
+    if (status == AMQP_STATUS_OK) *next = start + offset;
     return status;
 }
 

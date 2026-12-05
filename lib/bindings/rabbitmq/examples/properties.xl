@@ -1,0 +1,27 @@
+import rabbitmq
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    auto connection = rabbitmq.connect("127.0.0.1", port, env.get("XLANG_RABBIT_USER") ?? "guest",
+        env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    auto queue = connection.declareQueue("", false, false, true, true)
+    auto properties = rabbitmq.MessageProperties()
+    properties.contentType = "text/plain"
+    properties.headers = rabbitmq.Field.table(["classification"], [rabbitmq.Field.utf8("example")])
+    connection.enablePublisherConfirms()
+    uint64 sequence = connection.publishTrackedWithProperties("", queue.name, b"message body", properties)
+    auto confirmed = connection.pollConfirmation(2000)
+    if confirmed == null then throw RuntimeError "RabbitMQ message confirmation timed out" end
+    assert confirmed.acknowledged and confirmed.sequence == sequence
+    auto received = connection.getAutoAck(queue.name)
+    if received == null then throw RuntimeError "RabbitMQ did not deliver the example message" end
+    auto observed = received.properties
+    if observed == null then throw RuntimeError "RabbitMQ did not deliver message properties" end
+    auto headers = observed.headers
+    if headers == null then throw RuntimeError "RabbitMQ did not deliver message headers" end
+    connection.close()
+    assert received.autoAcknowledged and received.body == b"message body"
+    assert (observed.contentType ?? "") == "text/plain" and headers.element(0).asText() == "example"
+    println("RabbitMQ properties example ok")
+    return 0
+end

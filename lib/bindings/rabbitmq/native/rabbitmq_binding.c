@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "../include/rabbitmq_binding_abi.h"
+#include "../include/rabbitmq_properties_abi.h"
 #include "rabbitmq_fields.h"
 
 #if defined(_WIN32) && defined(XL_SERVICE_BUILD_DLL)
@@ -61,6 +62,12 @@ struct RabbitConnection {
 typedef struct {
     amqp_message_t content;
     uint64_t tag;
+    uint32_t remaining_messages;
+    unsigned char exchange_length;
+    unsigned char routing_key_length;
+    char exchange[UINT8_MAX];
+    char routing_key[UINT8_MAX];
+    int redelivered;
     int found;
 } RabbitDelivery;
 
@@ -674,8 +681,45 @@ API int xl_rabbit_unbind_exchange(void *handle, const char *destination, const c
 {
     return xl_rabbit_unbind_exchange_args(handle, destination, source, routing_key, NULL);
 }
+#define PROPERTY_TEXT_FIELDS(X) \
+    X(content_type, AMQP_BASIC_CONTENT_TYPE_FLAG) \
+    X(content_encoding, AMQP_BASIC_CONTENT_ENCODING_FLAG) \
+    X(correlation_id, AMQP_BASIC_CORRELATION_ID_FLAG) \
+    X(reply_to, AMQP_BASIC_REPLY_TO_FLAG) \
+    X(expiration, AMQP_BASIC_EXPIRATION_FLAG) \
+    X(message_id, AMQP_BASIC_MESSAGE_ID_FLAG) \
+    X(type, AMQP_BASIC_TYPE_FLAG) \
+    X(user_id, AMQP_BASIC_USER_ID_FLAG) \
+    X(app_id, AMQP_BASIC_APP_ID_FLAG) \
+    X(cluster_id, AMQP_BASIC_CLUSTER_ID_FLAG)
+
+static int prepare_properties(const xl_rabbit_properties_input *input, void *headers, amqp_basic_properties_t *out)
+{
+    const amqp_flags_t numeric = AMQP_BASIC_DELIVERY_MODE_FLAG | AMQP_BASIC_PRIORITY_FLAG | AMQP_BASIC_TIMESTAMP_FLAG;
+    if (!input || (input->numeric_flags & ~numeric)) return 0;
+    *out = (amqp_basic_properties_t){
+        ._flags = input->numeric_flags,
+        .delivery_mode = input->delivery_mode,
+        .priority = input->priority,
+        .timestamp = input->timestamp,
+    };
+    if (headers) {
+        if (!xl_rabbit_field_table(headers, &out->headers)) return 0;
+        out->_flags |= AMQP_BASIC_HEADERS_FLAG;
+    }
+#define SET_TEXT(NAME, FLAG)                                                            \
+    if (input->NAME.Size > UINT8_MAX || (!input->NAME.Data && input->NAME.Size)) return 0; \
+    if (input->NAME.Data) {                                                            \
+        out->NAME = (amqp_bytes_t){input->NAME.Size, (void *)input->NAME.Data};           \
+        out->_flags |= FLAG;                                                          \
+    }
+    PROPERTY_TEXT_FIELDS(SET_TEXT)
+#undef SET_TEXT
+    return 1;
+}
+
 static int publish(RabbitChannel *channel, const char *exchange, const char *routing_key,
-                   const char *data, size_t length, uint64_t *sequence)
+                   const char *data, size_t length, const amqp_basic_properties_t *properties, uint64_t *sequence)
 {
     RabbitConnection *client = channel->client;
     if (channel->confirming && channel->next_sequence == 0) {
@@ -683,7 +727,7 @@ static int publish(RabbitChannel *channel, const char *exchange, const char *rou
     }
     amqp_bytes_t payload = { length, (void *)data };
     int rc = amqp_basic_publish(client->connection, channel->number, amqp_cstring_bytes(exchange),
-                                amqp_cstring_bytes(routing_key), 0, 0, NULL, payload);
+                                amqp_cstring_bytes(routing_key), 0, 0, properties, payload);
     if (rc != AMQP_STATUS_OK) return transport_error(client, rc);
     if (sequence) *sequence = channel->next_sequence;
     if (channel->confirming) ++channel->next_sequence;
@@ -693,7 +737,7 @@ static int publish(RabbitChannel *channel, const char *exchange, const char *rou
 API int xl_rabbit_publish_to(void *handle, const char *exchange, const char *routing_key,
                             const char *data, size_t length)
 {
-    return publish(handle, exchange, routing_key, data, length, NULL);
+    return publish(handle, exchange, routing_key, data, length, NULL, NULL);
 }
 
 API uint64_t xl_rabbit_publish_tracked(void *handle, const char *exchange, const char *routing_key,
@@ -705,8 +749,20 @@ API uint64_t xl_rabbit_publish_tracked(void *handle, const char *exchange, const
         return 0;
     }
     uint64_t sequence = 0;
-    publish(channel, exchange, routing_key, data, length, &sequence);
+    publish(channel, exchange, routing_key, data, length, NULL, &sequence);
     return sequence;
+}
+
+API int xl_rabbit_publish_properties(void *handle, const char *exchange, const char *routing_key,
+                                    const char *body, size_t length, int tracked, void *headers,
+                                    const xl_rabbit_properties_input *input, uint64_t *sequence)
+{
+    RabbitChannel *channel = handle;
+    *sequence = 0;
+    if (tracked && !channel->confirming) return local_error(channel, "RabbitMQ publisher confirms are not enabled");
+    amqp_basic_properties_t properties;
+    if (!prepare_properties(input, headers, &properties)) return local_error(channel, "Invalid RabbitMQ message properties");
+    return publish(channel, exchange, routing_key, body, length, &properties, sequence);
 }
 
 API int xl_rabbit_publish(void *handle, const char *queue, const char *data, size_t length)
@@ -714,7 +770,7 @@ API int xl_rabbit_publish(void *handle, const char *queue, const char *data, siz
     return xl_rabbit_publish_to(handle, "", queue, data, length);
 }
 
-API void *xl_rabbit_get(void *handle, const char *queue)
+static void *get_message(void *handle, const char *queue, int automatic_acknowledgement)
 {
     RabbitChannel *channel = handle;
     RabbitConnection *client = channel->client;
@@ -724,7 +780,8 @@ API void *xl_rabbit_get(void *handle, const char *queue)
         return NULL;
     }
     amqp_maybe_release_buffers(client->connection);
-    amqp_rpc_reply_t reply = amqp_basic_get(client->connection, channel->number, amqp_cstring_bytes(queue), 0);
+    amqp_rpc_reply_t reply = amqp_basic_get(client->connection, channel->number,
+                                         amqp_cstring_bytes(queue), automatic_acknowledgement);
     if (!report(client, channel, reply)) {
         free(delivery);
         return NULL;
@@ -735,13 +792,37 @@ API void *xl_rabbit_get(void *handle, const char *queue)
         free(delivery);
         return NULL;
     }
-    delivery->tag = ((const amqp_basic_get_ok_t *)reply.reply.decoded)->delivery_tag;
+    const amqp_basic_get_ok_t *result = reply.reply.decoded;
+    if (result->exchange.len > sizeof(delivery->exchange) || result->routing_key.len > sizeof(delivery->routing_key)) {
+        transport_error(client, AMQP_STATUS_BAD_AMQP_DATA);
+        free(delivery);
+        return NULL;
+    }
+    delivery->tag = result->delivery_tag;
+    delivery->remaining_messages = result->message_count;
+    delivery->redelivered = result->redelivered;
+    delivery->exchange_length = (unsigned char)result->exchange.len;
+    delivery->routing_key_length = (unsigned char)result->routing_key.len;
+    if (result->exchange.len) memcpy(delivery->exchange, result->exchange.bytes, result->exchange.len);
+    if (result->routing_key.len) memcpy(delivery->routing_key, result->routing_key.bytes, result->routing_key.len);
     if (!report(client, channel, amqp_read_message(client->connection, channel->number, &delivery->content, 0))) {
+        /* A failed read can leave the cloned property pool populated. */
+        empty_amqp_pool(&delivery->content.pool);
         free(delivery);
         return NULL;
     }
     delivery->found = 1;
     return delivery;
+}
+
+API void *xl_rabbit_get(void *handle, const char *queue)
+{
+    return get_message(handle, queue, 0);
+}
+
+API void *xl_rabbit_get_auto_ack(void *handle, const char *queue)
+{
+    return get_message(handle, queue, 1);
 }
 
 API int xl_rabbit_found(void *handle)
@@ -772,6 +853,60 @@ API void xl_rabbit_dispose(void *handle)
     RabbitDelivery *delivery = handle;
     if (delivery->found) amqp_destroy_message(&delivery->content);
     free(delivery);
+}
+
+API void xl_rabbit_delivery_route(void *handle, xstrview *exchange, xstrview *routing_key,
+                                 unsigned int *remaining_messages, int *redelivered)
+{
+    const RabbitDelivery *delivery = handle;
+    *exchange = (xstrview){delivery->exchange, delivery->exchange_length};
+    *routing_key = (xstrview){delivery->routing_key, delivery->routing_key_length};
+    *remaining_messages = delivery->remaining_messages;
+    *redelivered = delivery->redelivered;
+}
+
+API void xl_rabbit_delivery_property_numbers(void *handle, unsigned int *flags, uint8_t *delivery_mode,
+                                            uint8_t *priority, uint64_t *timestamp)
+{
+    const amqp_basic_properties_t *properties = &((const RabbitDelivery *)handle)->content.properties;
+    *flags = properties->_flags;
+    *delivery_mode = properties->delivery_mode;
+    *priority = properties->priority;
+    *timestamp = properties->timestamp;
+}
+
+static xstrview property_text(amqp_flags_t flags, amqp_flags_t wanted, amqp_bytes_t bytes)
+{
+    if (!(flags & wanted)) return (xstrview){0};
+    return (xstrview){bytes.len ? bytes.bytes : "", bytes.len};
+}
+
+API void xl_rabbit_delivery_property_text(void *handle,
+                                     xstrview *content_type,
+                                     xstrview *content_encoding,
+                                     xstrview *correlation_id,
+                                     xstrview *reply_to,
+                                     xstrview *expiration,
+                                     xstrview *message_id,
+                                     xstrview *type,
+                                     xstrview *user_id,
+                                     xstrview *app_id,
+                                     xstrview *cluster_id)
+{
+    const amqp_basic_properties_t *properties = &((const RabbitDelivery *)handle)->content.properties;
+#define GET_TEXT(NAME, FLAG) *NAME = property_text(properties->_flags, FLAG, properties->NAME);
+    PROPERTY_TEXT_FIELDS(GET_TEXT)
+#undef GET_TEXT
+}
+#undef PROPERTY_TEXT_FIELDS
+
+API int xl_rabbit_delivery_headers(void *handle, void **out)
+{
+    *out = NULL;
+    if (!handle) return AMQP_STATUS_INVALID_PARAMETER;
+    const amqp_basic_properties_t *properties = &((const RabbitDelivery *)handle)->content.properties;
+    if (!(properties->_flags & AMQP_BASIC_HEADERS_FLAG)) return AMQP_STATUS_OK;
+    return xl_rabbit_field_snapshot_table(&properties->headers, out);
 }
 
 API int xl_rabbit_ack_selected(void *handle, uint64_t tag, int multiple)

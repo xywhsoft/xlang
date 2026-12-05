@@ -61,6 +61,12 @@ end
 export class Delivery
     uint64 tag
     bytes body
+    string exchange
+    string routingKey
+    bool redelivered
+    bool autoAcknowledged
+    c_uint remainingMessages
+    MessageProperties? properties
 end
 
 export class QueueInfo
@@ -294,6 +300,18 @@ export class Channel
         if _publishTo(conn, exchange, routingKey, payload) == 0 then throw RuntimeError _error(conn) end
     end
 
+    func publishWithProperties(string exchange, string routingKey, bytes payload, MessageProperties properties)
+        _shortString(exchange)
+        _shortString(routingKey)
+        _sendWithProperties(self.checked(), exchange, routingKey, payload, properties, false)
+    end
+
+    func publishTrackedWithProperties(string exchange, string routingKey, bytes payload, MessageProperties properties) as uint64
+        _shortString(exchange)
+        _shortString(routingKey)
+        return _sendWithProperties(self.checked(), exchange, routingKey, payload, properties, true)
+    end
+
     func enablePublisherConfirms()
         point channel = self.checked()
         if _confirmSelect(channel) == 0 then throw RuntimeError _error(channel) end
@@ -338,18 +356,22 @@ export class Channel
     end
 
     func get(string queue) as Delivery?
+        return self.receive(queue, false)
+    end
+
+    func getAutoAck(string queue) as Delivery?
+        return self.receive(queue, true)
+    end
+
+    private func receive(string queue, bool automaticallyAcknowledged) as Delivery?
         _queue(queue)
         point conn = self.checked()
-        point item = _get(conn, queue)
+        point item = automaticallyAcknowledged ? _getAutoAck(conn, queue) : _get(conn, queue)
         if item == null then throw RuntimeError _error(conn) end
         try
             if _found(item) == 0 then return null end
-            Delivery result = Delivery()
-            result.tag = _tag(item)
-            int length = int(_length(item))
-            point data = _copy(item)
-            if data == null then throw RuntimeError "Unable to allocate RabbitMQ message body" end
-            result.body = cbytes.take(data, length, _free)
+            auto result = _IncomingMessage()
+            result.populate(item, automaticallyAcknowledged)
             return result
         finally
             _dispose(item)
