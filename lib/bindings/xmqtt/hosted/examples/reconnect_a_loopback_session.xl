@@ -1,0 +1,78 @@
+import xmqtt
+
+func take(TcpStream peer, int count) as bytes
+    bytes data = b""
+    while data.length < count
+        bytes part = peer.recv(count - data.length, 10000)
+        assert part.length > 0, "complete MQTT input"
+        data = data + part
+    end
+    return data
+end
+
+func acceptClient(TcpListener server, bool cleanStart) as TcpStream
+    auto peer = server.accept(10000)
+    bytes head = take(peer, 2)
+    assert head[0] == 0x10 and head[1] < 128, "short MQTT CONNECT"
+    bytes body = take(peer, int(head[1]))
+    assert ((body[7] & 2) != 0) == cleanStart, "the original clean-start policy follows the connection generation"
+    assert peer.send(Buffer(b"\x20\x03\x00\x00\x00")) == NetStatus.ok
+    return peer
+end
+
+func acquire(xmqtt.Reconnect client, xmqtt.ClientLease lease) as uint64
+    uint64 limit = time.monotonic() + uint64(10000)
+    while time.monotonic() < limit
+        if client.tryAcquire(lease) == 1 then return lease.generation() end
+        time.sleep(1)
+    end
+    throw RuntimeError("Reconnect did not produce an online generation")
+end
+
+// 配套候选包中的回环示例。第一次 CONNECT 清理旧会话，第二次保留会话身份。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto address = listener.localAddress()
+    auto cleanup = xmqtt.JournalPool.allocate()
+    cleanup.start(c_uint(1), c_size(8))
+    auto options = xmqtt.Reconnect.defaults()
+    options.InitialDelay = int64(5)
+    options.MaxDelay = int64(20)
+    options.JitterPermille = c_uint(0)
+
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = true
+    packet.setConnect(connect, b"reconnect-lesson")
+    auto controller = xmqtt.Reconnect.allocate()
+    controller.start(engine, cleanup, uint64(0), options, packet, func(xmqtt.ReconnectAttempt attempt)
+        // 控制器已选定 Engine Worker、Session 和本代 CONNECT。
+        attempt.connect(address, attempt.config())
+    end)
+
+    auto lease = xmqtt.ClientLease.allocate()
+    auto first = acceptClient(listener, true)
+    println("online generation", acquire(controller, lease))
+    lease.release()
+    first.close()
+
+    auto second = acceptClient(listener, false)
+    println("online generation", acquire(controller, lease))
+    lease.release()
+    controller.stop()
+    assert controller.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    controller.close()
+    lease.close()
+    second.close()
+    packet.close()
+    listener.close()
+    cleanup.stop()
+    assert cleanup.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    cleanup.close()
+    engine.close()
+    assert engine.wait(10000)
+    return 0
+end

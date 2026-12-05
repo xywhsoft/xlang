@@ -1,0 +1,226 @@
+import concurrent
+import xmqtt
+from "../hosted/examples/ws_loopback_peer.xl" import WsLoopbackPeer, openPlainPeer, openSecurePeer
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+// Both HTTP upgrade and ordinary TCP/TLS roots enter this same MQTT peer.
+class ReconnectPeer
+    private TcpStream? tcp
+    private TlsStream? tls
+    private WsLoopbackPeer? websocket
+
+    create(TcpStream stream)
+        self.tcp = stream
+    end
+    create(TlsStream stream)
+        self.tls = stream
+    end
+    create(WsLoopbackPeer stream)
+        self.websocket = stream
+    end
+
+    private func take(int count) as bytes
+        bytes result = b""
+        auto plain = self.tcp
+        auto secure = self.tls
+        while result.length < count
+            bytes part = b""
+            if plain != null then
+                part = plain.recv(count - result.length, 10000)
+            elseif secure != null then
+                part = secure.recv(count - result.length, 10000)
+            end
+            assert part.length > 0, "complete MQTT bytes"
+            result = result + part
+        end
+        return result
+    end
+
+    func receive() as bytes
+        auto stream = self.websocket
+        if stream != null then return stream.receive() end
+        auto head = self.take(2)
+        assert head[1] < 128, "short local MQTT packet"
+        return head + self.take(int(head[1]))
+    end
+
+    func send(bytes data)
+        auto stream = self.websocket
+        auto secure = self.tls
+        auto plain = self.tcp
+        if stream != null then
+            stream.send(data)
+        elseif secure != null then
+            assert secure.send(data, -1, 10000) == data.length
+        elseif plain != null then
+            assert plain.send(Buffer(data)) == NetStatus.ok
+        end
+    end
+
+    func close()
+        auto stream = self.websocket
+        auto secure = self.tls
+        auto plain = self.tcp
+        if stream != null then
+            stream.close()
+        elseif secure != null then
+            secure.close()
+        elseif plain != null then
+            plain.close()
+        end
+    end
+end
+
+func acceptRoute(TcpListener listener, TlsServer secure, bool encrypted, bool websocket, string authority, string resource) as ReconnectPeer
+    if encrypted then
+        auto peer = secure.accept(10000)
+        if websocket then return ReconnectPeer(openSecurePeer(peer, authority, resource)) end
+        return ReconnectPeer(peer)
+    end
+    auto peer = listener.accept(10000)
+    if websocket then return ReconnectPeer(openPlainPeer(peer, authority, resource)) end
+    return ReconnectPeer(peer)
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto secure = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext())
+    auto resolver = NetResolver()
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    auto policy = xmqtt.Reconnect.defaults()
+    auto dial = xmqtt.Client.dialDefaults()
+    auto context = lessonClientContext()
+    auto tlsOptions = xmqtt.Client.tlsDefaults()
+    auto auth = xmqtt.Client.authDefaults()
+    auto opening = xmqtt.Packet.open(c_size(0), c_size(0))
+    opening.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = true
+    opening.setConnect(options, b"reconnect-routes")
+    auto authProperties = xmqtt.Properties.open(c_size(1))
+    authProperties.addText(xmqtt.XMQTT_PROPERTY_AUTH_METHOD, b"")
+    auto decoded = xmqtt.Packet.open(c_size(8), c_size(0))
+    string resource = "/reconnect?probe=%2F"
+
+    for mode in range(22)
+        bool encrypted = (mode >= 6 and mode <= 11) or mode >= 17
+        bool websocket = mode >= 12
+        bool enhanced = (mode < 12 and mode % 2 == 1) or mode == 14 or mode == 19
+        auto endpoint = encrypted ? secure.local() : listener.localAddress()
+        auto addresses = NetAddressList([endpoint])
+        string authority = ((mode == 15 or mode == 20) ? "localhost:" : "127.0.0.1:") + string(endpoint.port)
+        string uri = (encrypted ? "wss://" : "ws://") + authority + resource
+        auto ws = xmqtt.Client.wsConnectDefaults()
+        ws.EnhancedAuth = enhanced
+        channel<xmqtt.AuthTicket> mailbox = channel::<xmqtt.AuthTicket>(2)
+        auto controller = xmqtt.Reconnect.allocate()
+        auto lease = xmqtt.ClientLease.allocate()
+        xmqtt.ReconnectFactory factory = func(xmqtt.ReconnectAttempt attempt)
+            auto current = attempt.config()
+            if mode == 0 then
+                attempt.connect(endpoint, current)
+            elseif mode == 1 then
+                attempt.connectAuth(endpoint, current, auth)
+            elseif mode == 2 then
+                attempt.dial(resolver, "localhost", c_ushort(endpoint.port), current, dial)
+            elseif mode == 3 then
+                attempt.dialAuth(resolver, "localhost", c_ushort(endpoint.port), current, dial, auth)
+            elseif mode == 4 then
+                attempt.dialAddresses(addresses, current, dial)
+            elseif mode == 5 then
+                attempt.dialAddressesAuth(addresses, current, dial, auth)
+            elseif mode == 6 then
+                attempt.tlsConnect(endpoint, current, tlsOptions, context, "localhost", "localhost")
+            elseif mode == 7 then
+                attempt.tlsConnectAuth(endpoint, current, tlsOptions, context, "localhost", "localhost", auth)
+            elseif mode == 8 then
+                attempt.tlsDial(resolver, "localhost", c_ushort(endpoint.port), current, tlsOptions, context,
+                    "", "")
+            elseif mode == 9 then
+                attempt.tlsDialAuth(resolver, "localhost", c_ushort(endpoint.port), current, tlsOptions,
+                    context, "", "", auth)
+            elseif mode == 10 then
+                attempt.tlsDialAddresses(addresses, current, tlsOptions, context, "localhost", "localhost")
+            elseif mode == 11 then
+                attempt.tlsDialAddressesAuth(addresses, current, tlsOptions, context, "localhost", "localhost",
+                    auth)
+            elseif mode == 12 then
+                attempt.wsConnect(endpoint, current, ws, authority, resource)
+            elseif mode == 13 then
+                attempt.wsDial(resolver, "localhost", c_ushort(endpoint.port), current, ws, authority, resource)
+            elseif mode == 14 then
+                attempt.wsDialAddresses(addresses, current, ws, authority, resource)
+            elseif mode == 15 then
+                attempt.wsConnectUri(resolver, uri, current, ws)
+            elseif mode == 16 then
+                attempt.wsConnectUri(uri, current, ws)
+            elseif mode == 17 then
+                attempt.wssConnect(endpoint, current, ws, tlsOptions, context, "localhost", "localhost",
+                    authority, resource)
+            elseif mode == 18 then
+                attempt.wssDial(resolver, "localhost", c_ushort(endpoint.port), current, ws, tlsOptions,
+                    context, "", "", authority, resource)
+            elseif mode == 19 then
+                attempt.wssDialAddresses(addresses, current, ws, tlsOptions, context, "localhost", "localhost",
+                    authority, resource)
+            elseif mode == 20 then
+                attempt.wssConnectUri(resolver, uri, current, ws, tlsOptions, context, "", "")
+            elseif mode == 21 then
+                attempt.wssConnectUri(uri, current, ws, tlsOptions, context, "localhost", "localhost")
+            end
+        end
+        xmqtt.ClientNotify receive = func(xmqtt.ClientEvent event)
+            auto ticket = event.takeAuth()
+            if ticket != null then assert mailbox.trySend(ticket) end
+        end
+        controller.start(engine, pool, uint64(0), policy, opening, factory, enhanced ? authProperties : null, null, null, receive)
+        auto peer = acceptRoute(listener, secure, encrypted, websocket, authority, resource)
+        assert decoded.read5(peer.receive(), xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE, "routed MQTT CONNECT"
+        assert decoded.copyClientId() == b"reconnect-routes"
+        if enhanced then
+            peer.send(b"\x20\x06\x00\x00\x03\x15\x00\x00")
+            auto status, ticket = mailbox.recvTimeout(10000)
+            assert status == channelStatus.ok
+            if ticket == null then throw RuntimeError("missing routed authentication proof") end
+            assert controller.tryAcquire(lease) == 0, "native proof still gates controller ONLINE"
+            assert ticket.phase() == xmqtt.XMQTT_AUTH_VERIFY_CONNECT
+            assert ticket.complete(true) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+            ticket.close()
+        else
+            peer.send(b"\x20\x03\x00\x00\x00")
+        end
+        uint64 deadline = time.monotonic() + uint64(10000)
+        while lease.generation() == uint64(0) and time.monotonic() < deadline
+            if controller.tryAcquire(lease) == 0 then time.sleep(1) end
+        end
+        assert lease.generation() == uint64(1), "routed client becomes online"
+        if websocket then
+            assert lease.wsConnectInfo().Upgraded and lease.wsConnectInfo().Secure == encrypted
+        end
+        if encrypted then assert lease.tlsResumeInfo().Established end
+        controller.stop()
+        lease.release()
+        assert controller.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+        controller.close()
+        lease.close()
+        mailbox.close()
+        peer.close()
+    end
+    decoded.close()
+    opening.close()
+    authProperties.close()
+    listener.close()
+    secure.close()
+    resolver.close()
+    assert resolver.wait(10000)
+    pool.stop()
+    assert pool.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    pool.close()
+    engine.close()
+    assert engine.wait(10000)
+    println("xmqtt reconnect all transport factories and authentication gates passed")
+    return 0
+end

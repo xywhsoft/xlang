@@ -49,7 +49,7 @@ def build_variants(package, sdk, work):
         "#define XMQTT_MODULE_XMQTT_CLIENT_AUTH\n#define XMQTT_MODULE_XMQTT_CLIENT_SESSION_TLS\n"
         "#define XMQTT_MODULE_XMQTT_CLIENT_STORE_TLS\n#define XMQTT_MODULE_XMQTT_CLIENT_TLS_RESUME\n"
         "#define XMQTT_MODULE_XMQTT_CLIENT_WS_URI_TLS\n#define XMQTT_MODULE_XMQTT_CLIENT_STORE_WS\n"
-        "#define XMQTT_MODULE_XMQTT_CLIENT_WS_TLS_RESUME\n"))
+        "#define XMQTT_MODULE_XMQTT_CLIENT_WS_TLS_RESUME\n#define XMQTT_MODULE_XMQTT_RECONNECT\n"))
     examples = json.loads((package / "vendor/checkpoint-examples.json").read_bytes())
     pinned = json.loads((package / "upstream.json").read_bytes())
     if examples["revision"] != pinned["revision"] or set(examples["files"]) != {"journal_slot.h", "store_compact_online.h"}:
@@ -133,8 +133,10 @@ def build_variants(package, sdk, work):
                        for factory in ("Connect", "Dial", "DialAddresses", "ConnectUri", "ConnectUriStore"))
     new_exports.update(("xmqttClientWsAttachTcp", "xmqttClientWsAttachTls", "xmqttClientWsConfigInit",
                         "xmqttClientWsConnectConfigInit", "xmqttClientWsConnectInfo", "xmqttWsUriParse"))
-    if len(exports) != 182 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
-        raise ValueError("the staged MQTT native API differs from the audited 182 symbols")
+    new_exports.update(f"xmqttReconnect{suffix}" for suffix in
+                       ("ConfigInit", "Create", "Acquire", "Release", "Info", "Close", "WaitFor", "Destroy"))
+    if len(exports) != 190 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
+        raise ValueError("the staged MQTT native API differs from the audited 190 symbols")
     binary = package / "native" / ("xmqtt_native.dll" if windows else "libxmqtt_native.so")
     shared_exports = sorted([*exports, "xl6XmqttNativeBindV1"])
     stack_probe = []
@@ -162,9 +164,10 @@ def build_variants(package, sdk, work):
 
     runtime["cSources"].remove("native/xmqtt.c")
     runtime["cSources"] += ["native/journal_worker.c", "native/store_writer.c", "native/store_slot.c", "native/online_checkpoint.c",
-                            "native/checkpoint_callbacks.c", "native/client.c", "native/client_result.c", "native/ws.c"]
+                            "native/checkpoint_callbacks.c", "native/client.c", "native/client_result.c", "native/ws.c",
+                            "native/reconnect.c"]
     runtime["xlSources"] += ["src/journal_worker.xl", "src/store_writer.xl", "src/store_slot.xl",
-                             "src/online_checkpoint.xl", "src/client.xl", "src/host_bootstrap.xl"]
+                             "src/online_checkpoint.xl", "src/client.xl", "src/reconnect.xl", "src/host_bootstrap.xl"]
     static = deepcopy(manifest)
     static_dir = package / "native/static"
     static_dir.mkdir()

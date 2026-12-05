@@ -1,4 +1,4 @@
-#include "xlang_xmqtt_client.h"
+#include "xmqtt_reconnect_internal.h"
 #include "xmqtt_session_internal.h"
 #include "xmqtt_store_writer_internal.h"
 #include "xmqtt_worker_internal.h"
@@ -56,12 +56,23 @@ static bool clientError(cstr message)
 _Static_assert(offsetof(XL6XmqttClientConfig, CloseTimeout) == offsetof(xmqttclientconfig, Notify),
     "scalar MQTT client config prefix");
 
+void xl6XmqttProjectClientConfig(const xmqttclientconfig* native, XL6XmqttClientConfig* output)
+{
+    memcpy(output, native, offsetof(xmqttclientconfig, Notify));
+    output->CloseTimeout = native->CloseTimeout;
+}
+
+void xl6XmqttApplyClientConfig(xmqttclientconfig* output, const XL6XmqttClientConfig* config)
+{
+    memcpy(output, config, offsetof(xmqttclientconfig, Notify));
+    output->CloseTimeout = config->CloseTimeout;
+}
+
 int xl6XmqttClientDefaults(XL6XmqttClientConfig* output)
 {
     xmqttclientconfig native;
     if (!xmqttClientConfigInit(&native)) return 0;
-    memcpy(output, &native, offsetof(xmqttclientconfig, Notify));
-    output->CloseTimeout = native.CloseTimeout;
+    xl6XmqttProjectClientConfig(&native, output);
     return 1;
 }
 
@@ -98,7 +109,7 @@ int xl6XmqttClientAllocate(XL6XmqttClient** output)
 
 void xl6XmqttClientRollback(XL6XmqttClient* client) { xrtFree(client); }
 
-static bool holdCallback(XL6XmqttClientCallbackOwner* slot, const XL6XmqttClientCallbackOwner* owner)
+bool xl6XmqttHoldCallback(XL6XmqttClientCallbackOwner* slot, const XL6XmqttClientCallbackOwner* owner)
 {
     if (!owner || !owner->reference.Data || !owner->Hold || !owner->Drop)
         return clientError("MQTT connection requires a retained callback");
@@ -107,7 +118,7 @@ static bool holdCallback(XL6XmqttClientCallbackOwner* slot, const XL6XmqttClient
     return true;
 }
 
-static void dropCallback(XL6XmqttClientCallbackOwner* slot)
+void xl6XmqttDropCallback(XL6XmqttClientCallbackOwner* slot)
 {
     if (!slot->reference.Data) return;
     XL6XmqttClientCallbackOwner owner = *slot;
@@ -120,7 +131,7 @@ static void dropCallback(XL6XmqttClientCallbackOwner* slot)
 static void releaseDependencies(XL6XmqttClient* client)
 {
     xerror* previous = xrtTakeError();
-    dropCallback(&client->clockOwner);
+    xl6XmqttDropCallback(&client->clockOwner);
     client->clock = NULL;
     client->clockData = NULL;
     if (client->resolverOwner) {
@@ -146,7 +157,7 @@ static bool destroy(void* raw)
 {
     XL6XmqttClient* client = raw;
     if (!xmqttClientDestroy(client->native)) return false;
-    dropCallback(&client->owner);
+    xl6XmqttDropCallback(&client->owner);
     releaseDependencies(client);
     xl6XmqttClientRollback(client);
     return true;
@@ -172,7 +183,7 @@ const XL6_ForeignViewDescriptorV1 xl6XmqttClientPolicy = {
         XL6_FOREIGN_VIEW_CONTINUABLE_FINALIZE
 };
 
-static bool borrowHandle(xvalue* value, const XL6_NativeHandlePolicyV1* policy, XL6_NativeHandleAccessV1* access)
+bool xl6XmqttBorrowNetHandle(xvalue* value, const XL6_NativeHandlePolicyV1* policy, XL6_NativeHandleAccessV1* access)
 {
     xvalue* handle = xrtValueObjectGet(value, (xstrview){"handle", sizeof("handle") - 1});
     return xl6NativeHandleAccessBeginV1(handle, policy, XL6_NATIVE_HANDLE_ACCESS_CALL_V1, access);
@@ -205,7 +216,7 @@ const XL6_ForeignViewDescriptorV1 xl6XmqttClientTlsResumeTicketPolicy = {
 int xl6XmqttClientTlsIdentityFrom(xvalue* identity, xtlsidentity** output)
 {
     XL6_NativeHandleAccessV1 access = {0};
-    if (!borrowHandle(identity, xl6TlsIdentityHandlePolicyV1Get(), &access)) return -1;
+    if (!xl6XmqttBorrowNetHandle(identity, xl6TlsIdentityHandlePolicyV1Get(), &access)) return -1;
     xtlsidentity* owned = xrtTlsIdentityRetain(access.raw);
     if (!xl6NativeHandleAccessEndV1(&access) || !owned) {
         xrtTlsIdentityRelease(owned);
@@ -295,7 +306,7 @@ static bool admitConnection(xnetengine* engine, const xtlsclientconfig* tls, voi
     XL6_NativeHandleAccessV1 addressAccess = {0};
     const XL6_NativeHandlePolicyV1* policy = target->hostname ? xl6NetResolverHandlePolicyV1Get() :
         target->dial ? xl6NetAddressListHandlePolicyV1Get() : xl6NetAddressHandlePolicyV1Get();
-    if (target->value && !borrowHandle(target->value, policy, &addressAccess)) return false;
+    if (target->value && !xl6XmqttBorrowNetHandle(target->value, policy, &addressAccess)) return false;
     XL6_ExecutionScopeV1 resolverScope = {0};
     XL6XmqttPacketLoan packetLoan;
     XL6XmqttPropertyLoans propertyLoans = {0};
@@ -310,10 +321,9 @@ static bool admitConnection(xnetengine* engine, const xtlsclientconfig* tls, voi
         xmqttpacket prepared;
         const xmqttpacket* request = xl6XmqttWithProperties(packetLoan.descriptor, call->properties, call->will,
             &propertyLoans, &prepared);
-        if (request && (!call->notify || holdCallback(&client->owner, call->owner))) {
+        if (request && (!call->notify || xl6XmqttHoldCallback(&client->owner, call->owner))) {
             xmqttclientconfig options;
-            memcpy(&options, call->config, offsetof(xmqttclientconfig, Notify));
-            options.CloseTimeout = call->config->CloseTimeout;
+            xl6XmqttApplyClientConfig(&options, call->config);
             options.Notify = call->notify;
             options.User = call->data;
             if (target->ws)
@@ -323,7 +333,7 @@ static bool admitConnection(xnetengine* engine, const xtlsclientconfig* tls, voi
             else
                 connected = submitConnect(target, addressAccess.raw, resolverScope.resolver, engine, call->affinity,
                     &options, call->session, call->store, request, &client->native);
-            if (!client->native) dropCallback(&client->owner);
+            if (!client->native) xl6XmqttDropCallback(&client->owner);
         }
         xl6XmqttEndPropertyLoans(&propertyLoans);
         xl6XmqttPacketEndDescriptor(call->packet);
@@ -351,7 +361,7 @@ static bool connectTcp(XL6XmqttClient* client, xvalue* engine, const ClientEndpo
         return xl6ForeignNetClientVisitV1(engineHandle, tlsHandle, admitConnection, &call);
     }
     XL6_NativeHandleAccessV1 engineAccess = {0};
-    if (!borrowHandle(engine, xl6NetEngineHandlePolicyV1Get(), &engineAccess)) return false;
+    if (!xl6XmqttBorrowNetHandle(engine, xl6NetEngineHandlePolicyV1Get(), &engineAccess)) return false;
     XL6_ExecutionScopeV1 scope = {0};
     bool entered = xl6ExecutionResourceEnterV1(engineAccess.raw, true, &scope);
     bool connected = entered && admitConnection(scope.engine, NULL, &call);
@@ -420,7 +430,7 @@ static bool connectStore(XL6XmqttClient* client, xvalue* engine, const ClientEnd
         xmqttstorewrite* writer = client->writerView ? xl6XmqttStoreWriterClaimClient(call.raw) : NULL;
         if (writer) {
             client->writer = call.raw;
-            if (holdCallback(&client->clockOwner, clockOwner)) {
+            if (xl6XmqttHoldCallback(&client->clockOwner, clockOwner)) {
                 client->clock = clock;
                 client->clockData = clockData;
                 const xmqttclientstoreconfig store = {sizeof(store), writer, readWall, client};
@@ -738,6 +748,294 @@ static bool submitWs(const ClientAdmission* call, const xtlsclientconfig* sessio
     }
     if (sessionOptions) return xmqttClientWssConnect(engine, address, call->affinity, config, &native, &secure, request, result);
     return xmqttClientWsConnect(engine, address, call->affinity, config, &native, request, result);
+}
+
+typedef struct ReconnectRoute {
+    XL6XmqttReconnectAttempt* attempt;
+    const ClientEndpoint* target;
+    const XL6XmqttClientConfig* options;
+} ReconnectRoute;
+
+static bool invokeReconnectRoute(xnetengine* engine, const xtlsclientconfig* tls, void* raw)
+{
+    const ReconnectRoute* route = raw;
+    XL6XmqttReconnectAttempt* attempt = route->attempt;
+    const ClientEndpoint* target = route->target;
+    if (engine != attempt->engine) return xl6XmqttReconnectError("Reconnect factory changed its Engine");
+
+    XL6_NativeHandleAccessV1 endpoint = {0};
+    if (target->value) {
+        const XL6_NativeHandlePolicyV1* policy = target->hostname ? xl6NetResolverHandlePolicyV1Get() :
+            target->dial ? xl6NetAddressListHandlePolicyV1Get() : xl6NetAddressHandlePolicyV1Get();
+        if (!xl6XmqttBorrowNetHandle(target->value, policy, &endpoint)) return false;
+    }
+    XL6_ExecutionScopeV1 resolverScope = {0};
+    bool ready = !target->hostname;
+    if (target->hostname && xl6ExecutionResourceEnterV1(endpoint.raw, true, &resolverScope)) {
+        if (resolverScope.resolver) {
+            attempt->resolver = xl6ExecutionResourceRetainV1(endpoint.raw);
+            ready = attempt->resolver != NULL;
+        } else xl6XmqttReconnectError("Reconnect factory requires a running NetResolver");
+    }
+
+    bool connected = false;
+    if (ready) {
+        xmqttclientconfig config = *attempt->config;
+        xl6XmqttApplyClientConfig(&config, route->options);
+        if (target->ws || tls) {
+            XL6XmqttClient temporary = {0};
+            const ClientAdmission call = {.client = &temporary, .target = target, .affinity = attempt->affinity,
+                .session = attempt->session};
+            connected = target->ws
+                ? submitWs(&call, tls, endpoint.raw, resolverScope.resolver, engine, &config, attempt->packet)
+                : submitTls(&call, tls, endpoint.raw, resolverScope.resolver, engine, &config, attempt->packet);
+            attempt->client = temporary.native;
+        } else {
+            connected = submitConnect(target, endpoint.raw, resolverScope.resolver, engine, attempt->affinity,
+                &config, attempt->session, NULL, attempt->packet, &attempt->client);
+        }
+    }
+    if (resolverScope.resource) xl6ExecutionResourceLeaveV1(&resolverScope);
+    if (!attempt->client && attempt->resolver) {
+        xl6ExecutionResourceReleaseV1(attempt->resolver);
+        attempt->resolver = NULL;
+    }
+    bool ended = !target->value || xl6NativeHandleAccessEndV1(&endpoint);
+    return connected && ended;
+}
+
+static bool reconnectFactoryConnect(XL6XmqttReconnectAttempt* attempt, const ClientEndpoint* target,
+    const XL6XmqttClientConfig* options)
+{
+    if (attempt->client || attempt->rejected) return xl6XmqttReconnectError("Reconnect factory already decided");
+    ReconnectRoute route = {attempt, target, options};
+    xerror* prior = xrtTakeError();
+    bool connected;
+    if (target->tls) {
+        const xstrview key = XRT_STR_LITERAL("handle");
+        const xvalue* tls = xrtValueObjectGet(target->tls->context, key);
+        connected = tls && xl6ForeignNetClientVisitV1(attempt->engineHandle, tls, invokeReconnectRoute, &route);
+    } else connected = invokeReconnectRoute(attempt->engine, NULL, &route);
+    if (!connected && !attempt->client) {
+        xerrkind error = xrtErrorKind(xrtGetError());
+        attempt->status = error == XERR_MEMORY ? XMQTT_STATUS_MEMORY :
+            error == XERR_UNSUPPORTED ? XMQTT_STATUS_UNSUPPORTED : XMQTT_STATUS_INITIALIZATION;
+    }
+    if (xrtGetError()) xrtErrorFree(prior);
+    else if (prior) xrtSetErrorTake(prior);
+    return connected;
+}
+
+bool xl6XmqttReconnectAttemptConnect(XL6XmqttReconnectAttempt* attempt, xvalue* remote,
+    const XL6XmqttClientConfig* config)
+{
+    const ClientEndpoint endpoint = {.value = remote};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptConnectAuth(XL6XmqttReconnectAttempt* attempt, xvalue* remote,
+    const XL6XmqttClientConfig* config, const xmqttauthconfig* auth)
+{
+    const ClientEndpoint endpoint = {.value = remote, .auth = auth};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptDial(XL6XmqttReconnectAttempt* attempt, xvalue* resolver, xstrview host, uint16 port,
+    const XL6XmqttClientConfig* config, const xmqttclientdialconfig* dial)
+{
+    const ClientEndpoint endpoint = {.value = resolver, .dial = dial, .host = host, .port = port, .hostname = true};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptDialAuth(XL6XmqttReconnectAttempt* attempt, xvalue* resolver, xstrview host, uint16 port,
+    const XL6XmqttClientConfig* config, const xmqttclientdialconfig* dial, const xmqttauthconfig* auth)
+{
+    const ClientEndpoint endpoint = {.value = resolver, .dial = dial, .host = host, .port = port, .hostname = true,
+        .auth = auth};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptDialAddresses(XL6XmqttReconnectAttempt* attempt, xvalue* addresses,
+    const XL6XmqttClientConfig* config, const xmqttclientdialconfig* dial)
+{
+    const ClientEndpoint endpoint = {.value = addresses, .dial = dial};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptDialAddressesAuth(XL6XmqttReconnectAttempt* attempt, xvalue* addresses,
+    const XL6XmqttClientConfig* config, const xmqttclientdialconfig* dial, const xmqttauthconfig* auth)
+{
+    const ClientEndpoint endpoint = {.value = addresses, .dial = dial, .auth = auth};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptTlsConnect(XL6XmqttReconnectAttempt* attempt, xvalue* remote,
+    const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName,
+    xstrview verifyName, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint endpoint = {.value = remote, .tls = &encrypted};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptTlsConnectAuth(XL6XmqttReconnectAttempt* attempt, xvalue* remote,
+    const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName,
+    xstrview verifyName, const xmqttauthconfig* auth, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint endpoint = {.value = remote, .auth = auth, .tls = &encrypted};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptTlsDial(XL6XmqttReconnectAttempt* attempt, xvalue* resolver, xstrview host, uint16 port,
+    const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName,
+    xstrview verifyName, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint endpoint = {.value = resolver, .dial = &tls->Dial, .host = host, .port = port,
+        .hostname = true, .tls = &encrypted};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptTlsDialAuth(XL6XmqttReconnectAttempt* attempt, xvalue* resolver, xstrview host,
+    uint16 port, const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context,
+    xstrview serverName, xstrview verifyName, const xmqttauthconfig* auth, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint endpoint = {.value = resolver, .dial = &tls->Dial, .host = host, .port = port,
+        .hostname = true, .auth = auth, .tls = &encrypted};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptTlsDialAddresses(XL6XmqttReconnectAttempt* attempt, xvalue* addresses,
+    const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName,
+    xstrview verifyName, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint endpoint = {.value = addresses, .dial = &tls->Dial, .tls = &encrypted};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptTlsDialAddressesAuth(XL6XmqttReconnectAttempt* attempt, xvalue* addresses,
+    const XL6XmqttClientConfig* config, const XL6XmqttClientTlsOptions* tls, xvalue* context, xstrview serverName,
+    xstrview verifyName, const xmqttauthconfig* auth, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientEndpoint endpoint = {.value = addresses, .dial = &tls->Dial, .auth = auth, .tls = &encrypted};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptWsConnect(XL6XmqttReconnectAttempt* attempt, xvalue* remote,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* ws, xstrview authority, xstrview target,
+    xstrview origin, const xhttpfield* headers, size_t fieldCount)
+{
+    const ClientWsInput websocket = {.options = ws, .httpHost = authority, .target = target, .origin = origin,
+        .fields = headers, .fieldCount = fieldCount};
+    const ClientEndpoint endpoint = {.value = remote, .ws = &websocket};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptWsDial(XL6XmqttReconnectAttempt* attempt, xvalue* resolver, xstrview host, uint16 port,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* ws, xstrview authority, xstrview target,
+    xstrview origin, const xhttpfield* headers, size_t fieldCount)
+{
+    const ClientWsInput websocket = {.options = ws, .httpHost = authority, .target = target, .origin = origin,
+        .fields = headers, .fieldCount = fieldCount};
+    const ClientEndpoint endpoint = {.value = resolver, .dial = &ws->Dial, .host = host, .port = port,
+        .hostname = true, .ws = &websocket};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptWsDialAddresses(XL6XmqttReconnectAttempt* attempt, xvalue* addresses,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* ws, xstrview authority, xstrview target,
+    xstrview origin, const xhttpfield* headers, size_t fieldCount)
+{
+    const ClientWsInput websocket = {.options = ws, .httpHost = authority, .target = target, .origin = origin,
+        .fields = headers, .fieldCount = fieldCount};
+    const ClientEndpoint endpoint = {.value = addresses, .dial = &ws->Dial, .ws = &websocket};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptWsConnectUri(XL6XmqttReconnectAttempt* attempt, xvalue* resolver, xstrview uri,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* ws, xstrview origin,
+    const xhttpfield* headers, size_t fieldCount)
+{
+    const ClientWsInput websocket = {.options = ws, .origin = origin, .fields = headers, .fieldCount = fieldCount,
+        .fromUri = true};
+    const ClientEndpoint endpoint = {.value = resolver, .host = uri, .hostname = true, .ws = &websocket};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptWsConnectUriDirect(XL6XmqttReconnectAttempt* attempt, xstrview uri,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* ws, xstrview origin,
+    const xhttpfield* headers, size_t fieldCount)
+{
+    const ClientWsInput websocket = {.options = ws, .origin = origin, .fields = headers, .fieldCount = fieldCount,
+        .fromUri = true};
+    const ClientEndpoint endpoint = {.host = uri, .ws = &websocket};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptWssConnect(XL6XmqttReconnectAttempt* attempt, xvalue* remote,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* ws, const XL6XmqttClientTlsOptions* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, xstrview authority, xstrview target, xstrview origin,
+    const xhttpfield* headers, size_t fieldCount, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientWsInput websocket = {.options = ws, .httpHost = authority, .target = target, .origin = origin,
+        .fields = headers, .fieldCount = fieldCount};
+    const ClientEndpoint endpoint = {.value = remote, .tls = &encrypted, .ws = &websocket};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptWssDial(XL6XmqttReconnectAttempt* attempt, xvalue* resolver, xstrview host, uint16 port,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* ws, const XL6XmqttClientTlsOptions* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, xstrview authority, xstrview target, xstrview origin,
+    const xhttpfield* headers, size_t fieldCount, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientWsInput websocket = {.options = ws, .httpHost = authority, .target = target, .origin = origin,
+        .fields = headers, .fieldCount = fieldCount};
+    const ClientEndpoint endpoint = {.value = resolver, .dial = &ws->Dial, .host = host, .port = port,
+        .hostname = true, .tls = &encrypted, .ws = &websocket};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptWssDialAddresses(XL6XmqttReconnectAttempt* attempt, xvalue* addresses,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* ws, const XL6XmqttClientTlsOptions* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, xstrview authority, xstrview target, xstrview origin,
+    const xhttpfield* headers, size_t fieldCount, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientWsInput websocket = {.options = ws, .httpHost = authority, .target = target, .origin = origin,
+        .fields = headers, .fieldCount = fieldCount};
+    const ClientEndpoint endpoint = {.value = addresses, .dial = &ws->Dial, .tls = &encrypted, .ws = &websocket};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptWssConnectUri(XL6XmqttReconnectAttempt* attempt, xvalue* resolver, xstrview uri,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* ws, const XL6XmqttClientTlsOptions* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, xstrview origin, const xhttpfield* headers,
+    size_t fieldCount, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientWsInput websocket = {.options = ws, .origin = origin, .fields = headers, .fieldCount = fieldCount,
+        .fromUri = true};
+    const ClientEndpoint endpoint = {.value = resolver, .host = uri, .hostname = true, .tls = &encrypted,
+        .ws = &websocket};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
+}
+
+bool xl6XmqttReconnectAttemptWssConnectUriDirect(XL6XmqttReconnectAttempt* attempt, xstrview uri,
+    const XL6XmqttClientConfig* config, const XL6XmqttWsConnectOptions* ws, const XL6XmqttClientTlsOptions* tls,
+    xvalue* context, xstrview serverName, xstrview verifyName, xstrview origin, const xhttpfield* headers,
+    size_t fieldCount, xtlsidentity* identity, xtlsresume* resume)
+{
+    const ClientTlsInput encrypted = {tls, context, identity, resume, serverName, verifyName};
+    const ClientWsInput websocket = {.options = ws, .origin = origin, .fields = headers, .fieldCount = fieldCount,
+        .fromUri = true};
+    const ClientEndpoint endpoint = {.host = uri, .tls = &encrypted, .ws = &websocket};
+    return reconnectFactoryConnect(attempt, &endpoint, config);
 }
 
 bool xl6XmqttClientTlsConnect(XL6XmqttClient* client, xvalue* engine, xvalue* remote, uint64 affinity,
@@ -1286,9 +1584,7 @@ int xl6XmqttClientTakeAuth(XL6XmqttClient* client, xmqttauthticket** output)
 _Static_assert((int)XMQTT_ADMISSION_ACCEPTED == (int)XMQTT_JWORK_ACCEPTED, "shared accepted Future");
 _Static_assert((int)XMQTT_ADMISSION_ERROR == (int)XMQTT_JWORK_ERROR, "shared admission error");
 
-typedef xmqttclientadmission (*Submit)(xmqttclient*, const xmqttpacket*, int64, xfuture**);
-
-static xmqttclientadmission submit(xmqttclient* client, Submit operation, XL6XmqttPacket* packet,
+xmqttclientadmission xl6XmqttClientSubmit(xmqttclient* client, XL6XmqttSubmit operation, XL6XmqttPacket* packet,
     XL6XmqttProperties* properties, XL6XmqttClientResult* result, int64 timeout)
 {
     xerror* previous = xrtTakeError();
@@ -1315,12 +1611,12 @@ static xmqttclientadmission submit(xmqttclient* client, Submit operation, XL6Xmq
 #define CLIENT_SUBMIT(Name) \
     xmqttclientadmission xl6XmqttClient##Name(XL6XmqttClient* client, XL6XmqttPacket* packet, \
         XL6XmqttProperties* properties, XL6XmqttClientResult* result, int64 timeout) \
-    { return submit(client->native, xmqttClient##Name, packet, properties, result, timeout); }
+    { return xl6XmqttClientSubmit(client->native, xmqttClient##Name, packet, properties, result, timeout); }
 
 #define EVENT_SUBMIT(Name) \
     xmqttclientadmission xl6XmqttEvent##Name(xmqttclient* client, XL6XmqttPacket* packet, \
         XL6XmqttProperties* properties, XL6XmqttClientResult* result, int64 timeout) \
-    { return submit(client, xmqttClient##Name##Async, packet, properties, result, timeout); }
+    { return xl6XmqttClientSubmit(client, xmqttClient##Name##Async, packet, properties, result, timeout); }
 
 CLIENT_SUBMIT(Publish)
 CLIENT_SUBMIT(PublishAsync)

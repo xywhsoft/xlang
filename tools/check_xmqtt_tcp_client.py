@@ -15,7 +15,7 @@ from check_xmqtt_wire import PACKAGE
 ENGINE_NAMES = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
 
 
-def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, tls=False, websocket=False):
+def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, tls=False, websocket=False, reconnect=False):
     out.mkdir(parents=True, exist_ok=False)
     windows = os.name == "nt"
     env = dict(os.environ)
@@ -42,7 +42,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                    "xmqtt TCP client rollback, cancellation, deadline and rejection passed"),
         "example": (demo, [], "peer acknowledged 7 for tea"),
     }
-    if durable or dial or auth or tls or websocket:
+    if durable or dial or auth or tls or websocket or reconnect:
         replay = package / "examples/resume_a_durable_tcp_publish.xl"
         if replay.read_bytes() != (PACKAGE / "hosted/examples" / replay.name).read_bytes():
             raise ValueError("the staged durable example differs from its source")
@@ -52,7 +52,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                                  "xmqtt session ownership, replay and durable clock rollback passed"),
             "durable-example": (replay, [], "durable replay acknowledged packet 7"),
         })
-    if dial or auth or tls or websocket:
+    if dial or auth or tls or websocket or reconnect:
         example = package / "examples/dial_a_loopback_broker.xl"
         if example.read_bytes() != (PACKAGE / "hosted/examples" / example.name).read_bytes():
             raise ValueError("the staged Dial example differs from its source")
@@ -62,7 +62,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                               "xmqtt dial fallback, cancellation, session replay and durable END passed"),
             "dial-example": (example, [], "hostname connected to loopback broker\nfallback connected to second endpoint"),
         })
-    if auth or tls or websocket:
+    if auth or tls or websocket or reconnect:
         example = package / "examples/answer_an_auth_challenge.xl"
         if example.read_bytes() != (PACKAGE / "hosted/examples" / example.name).read_bytes():
             raise ValueError("the staged authentication example differs from its source")
@@ -74,7 +74,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                                   "xmqtt all nine TCP auth factories and durable proof gates passed"),
             "auth-example": (example, [], "initial proof accepted\nreauthentication proof accepted"),
         })
-    if tls or websocket:
+    if tls or websocket or reconnect:
         example = package / "examples/publish_over_verified_tls.xl"
         identity = Path(__file__).resolve().parents[1] / "examples/learn/stdlib/21-tls/tls_lesson_identity.xl"
         if example.read_bytes() != (PACKAGE / "hosted/examples" / example.name).read_bytes():
@@ -88,7 +88,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                                  "xmqtt TLS Session and Store compositions passed"),
             "tls-example": (example, [], "verified localhost\npeer acknowledged tea"),
         })
-    if websocket:
+    if websocket or reconnect:
         example = package / "examples/publish_over_websocket.xl"
         peer = PACKAGE / "hosted/examples/ws_loopback_peer.xl"
         if example.read_bytes() != (PACKAGE / "hosted/examples" / example.name).read_bytes():
@@ -99,6 +99,17 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             "ws-contract": (test / "ws_client_contract.xl", [], "xmqtt WebSocket and secure URI routes passed"),
             "ws-store": (test / "ws_store_contract.xl", [], "xmqtt WebSocket durable upgrade, proof and journal passed"),
             "ws-example": (example, [], "upgraded /mqtt?room=tea\npeer acknowledged tea"),
+        })
+    if reconnect:
+        example = package / "examples/reconnect_a_loopback_session.xl"
+        if example.read_bytes() != (PACKAGE / "hosted/examples" / example.name).read_bytes():
+            raise ValueError("the staged reconnect example differs from its source")
+        cases.update({
+            "reconnect-contract": (test / "reconnect_contract.xl", [test / "tcp_client_thread_peer.c"],
+                                   "xmqtt reconnect retry, generation leases and native Session replay passed"),
+            "reconnect-transports": (test / "reconnect_transports.xl", [],
+                                     "xmqtt reconnect all transport factories and authentication gates passed"),
+            "reconnect-example": (example, [], "online generation 1\nonline generation 2"),
         })
     includes = ["--inc-path", test, "--inc-path", package / "include"]
     engine = ("xl.dll", "xlc.dll") if windows else ("libxl.so", "libxlc.so")
@@ -147,7 +158,8 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             case["aot"][mode] = evidence
         print(f"MQTT TCP {name} passed", flush=True)
 
-    exported_case = ("ws-contract" if websocket else "tls-contract" if tls else "auth-contract" if auth else "dial-contract" if dial else
+    exported_case = ("reconnect-contract" if reconnect else "ws-contract" if websocket else "tls-contract" if tls else
+                     "auth-contract" if auth else "dial-contract" if dial else
                      "durable-contract" if durable else "contract")
     source, helpers, expected = cases[exported_case]
     exported = out / "export.xl"
@@ -234,6 +246,7 @@ if __name__ == "__main__":
     parser.add_argument("--auth", action="store_true", help="qualify TCP enhanced authentication and prior TCP cases")
     parser.add_argument("--tls", action="store_true", help="qualify TLS client factories and prior TCP cases")
     parser.add_argument("--websocket", action="store_true", help="qualify WS/WSS factories and prior TCP/TLS cases")
+    parser.add_argument("--reconnect", action="store_true", help="qualify reconnect factories, leases and prior transports")
     args = parser.parse_args()
     check(args.xl.resolve(), args.out.resolve(), args.timeout, args.static_only, args.durable, args.dial, args.auth,
-          args.tls, args.websocket)
+          args.tls, args.websocket, args.reconnect)

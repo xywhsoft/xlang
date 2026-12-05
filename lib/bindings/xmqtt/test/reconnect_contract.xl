@@ -1,0 +1,208 @@
+import xmqtt
+
+extern "xmqttTestObserveWorker" @header("tcp_client_thread_peer.h") @no_raise func observeWorker(c_int slot) as bool
+extern "xmqttTestWaitForWorkers" @header("tcp_client_thread_peer.h") @no_raise func waitForWorkers(c_int count) as bool
+
+class ReconnectObservations
+    AtomicInt32 attempts = AtomicInt32()
+    AtomicInt32 online = AtomicInt32()
+    xmqtt.ReconnectAttempt? attempt
+    xmqtt.ReconnectEvent? event
+end
+
+func take(TcpStream peer, int count) as bytes
+    bytes result = b""
+    while result.length < count
+        bytes part = peer.recv(count - result.length, 10000)
+        assert part.length > 0, "complete MQTT frame"
+        result = result + part
+    end
+    return result
+end
+
+func wire(TcpStream peer) as bytes
+    auto head = take(peer, 2)
+    assert head[1] < 128, "short fixture frame"
+    return head + take(peer, int(head[1]))
+end
+
+func readConnect(TcpListener listener, bool resumed) as TcpStream
+    auto peer = listener.accept(10000)
+    bytes data = wire(peer)
+    assert data[0] == 0x10 and (((data[9] & 2) != 0) == (not resumed)), "initial clean-start and resume flags"
+    assert peer.send(Buffer(resumed ? b"\x20\x03\x01\x00\x00" : b"\x20\x03\x00\x00\x00")) == NetStatus.ok
+    return peer
+end
+
+func waitState(xmqtt.Reconnect controller, c_uint state)
+    uint64 deadline = time.monotonic() + uint64(10000)
+    while controller.info().State != state and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    assert controller.info().State == state, "expected controller state"
+end
+
+func retryPolicy(NetEngine engine, xmqtt.JournalPool pool, xmqtt.Packet packet)
+    auto controller = xmqtt.Reconnect.allocate()
+    auto rules = xmqtt.Reconnect.defaults()
+    assert rules.InitialDelay == int64(250) and rules.MaxLeases == c_size(256), "native defaults"
+    rules.InitialDelay = int64(10)
+    rules.MaxDelay = int64(10)
+    rules.JitterPermille = c_uint(0)
+    rules.MaxAttempts = c_uint(2)
+    auto attempts = AtomicInt32()
+    controller.start(engine, pool, uint64(0), rules, packet, func(xmqtt.ReconnectAttempt attempt)
+        attempts.fetchAdd(1)
+        attempt.reject(xmqtt.XMQTT_STATUS_TRANSPORT)
+    end)
+    assert controller.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto endState = controller.info()
+    assert attempts.load() == 2 and endState.Attempts == uint64(2), "two typed retryable refusals"
+    assert endState.State == xmqtt.XMQTT_RECONNECT_FAILED and endState.LastStatus == xmqtt.XMQTT_STATUS_TRANSPORT
+    controller.close()
+end
+
+func replay(NetEngine engine, TcpListener listener, xmqtt.JournalPool pool, xmqtt.Packet opening)
+    auto controller = xmqtt.Reconnect.allocate()
+    auto lease = xmqtt.ClientLease.allocate()
+    auto busy = xmqtt.ClientLease.allocate()
+    auto address = listener.localAddress()
+    auto observed = ReconnectObservations()
+    auto options = xmqtt.Reconnect.defaults()
+    options.InitialDelay = int64(2)
+    options.MaxDelay = int64(10)
+    options.JitterPermille = c_uint(0)
+    options.MaxLeases = c_size(1)
+    auto props = xmqtt.Properties.open(c_size(1))
+    props.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+    xmqtt.ReconnectFactory factory = func(xmqtt.ReconnectAttempt attempt)
+        if observed.attempts.fetchAdd(1) == 0 then
+            assert observeWorker(c_int(0))
+            assert attempt.cleanStart() and attempt.copyClientId() == b"reconnect-contract"
+        end
+        observed.attempt = attempt
+        attempt.connect(address, attempt.config())
+    end
+    xmqtt.ReconnectNotify notify = func(xmqtt.ReconnectEvent event)
+        if event.info().State == xmqtt.XMQTT_RECONNECT_ONLINE then observed.online.fetchAdd(1) end
+        observed.event = event
+    end
+    auto invalid = options
+    invalid.MaxLeases = c_size(0)
+    bool rejected = false
+    try
+        controller.start(engine, pool, uint64(0), invalid, opening, factory, props, null, notify)
+    catch Error
+        rejected = true
+    end
+    assert rejected and observed.attempts.load() == 0, "failed admission retains callback and controller invariants"
+    controller.start(engine, pool, uint64(0), options, opening, factory, props, null, notify)
+    assert controller.tryAcquire(busy) == 0, "offline acquire preserves the reusable lease"
+    props.close()
+    opening.close()
+    auto first = readConnect(listener, false)
+    waitState(controller, xmqtt.XMQTT_RECONNECT_ONLINE)
+    assert controller.tryAcquire(lease) == 1 and lease.generation() == uint64(1)
+    assert controller.tryAcquire(busy) == 0 and busy.generation() == uint64(0), "normal full-lease refusal"
+    auto ready = lease.ready()
+    assert ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+
+    auto publish = xmqtt.Packet.open(c_size(0), c_size(0))
+    publish.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    publish.setHeader(c_uchar(2), c_ushort(7))
+    publish.setPublish(b"queued", b"tea")
+    auto old = xmqtt.ClientWrite.allocate()
+    assert lease.publishAsync(publish, null, old, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    auto original = wire(first)
+    assert original[0] == 0x32, "initial QoS 1 without DUP"
+    first.close()
+    waitState(controller, xmqtt.XMQTT_RECONNECT_RETIRING)
+    assert controller.info().Attempts == uint64(1) and controller.tryAcquire(busy) == 0
+    assert old.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto finished, oldResult = old.poll()
+    assert finished == 1 and oldResult.Status != xmqtt.XMQTT_STATUS_OK and oldResult.AcceptedBytes > c_size(0)
+    bool held = false
+    try
+        controller.close()
+    catch Error
+        held = true
+    end
+    assert held and lease.generation() == uint64(1), "physical destruction refuses an outstanding lease"
+    lease.release()
+
+    auto second = readConnect(listener, true)
+    auto duplicate = wire(second)
+    assert duplicate[0] == 0x3a and duplicate.length == original.length, "native Session replays with DUP"
+    for index in range(1, original.length)
+        assert duplicate[index] == original[index], "the replay preserves the established packet"
+    end
+    assert second.send(Buffer(b"\x40\x02\x00\x07")) == NetStatus.ok
+    waitState(controller, xmqtt.XMQTT_RECONNECT_ONLINE)
+    assert controller.tryAcquire(lease) == 1 and lease.generation() == uint64(2)
+    auto oldConnack = ready.connack()
+    if oldConnack == null then throw RuntimeError("lost original CONNACK after reconnect") end
+    assert not oldConnack.info().SessionPresent
+    oldConnack.close()
+    auto complete, unchanged = old.poll()
+    assert complete == 1 and unchanged.Status == oldResult.Status
+    publish.setHeader(c_uchar(0))
+    auto latest = xmqtt.ClientWrite.allocate()
+    assert lease.publish(publish, null, latest, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    assert wire(second)[0] == 0x30, "a synchronous QoS 0 request belongs to the new leased Client"
+    auto sent, latestResult = latest.poll()
+    assert sent == 1 and latestResult.Status == xmqtt.XMQTT_STATUS_OK
+    latest.close()
+
+    controller.stop()
+    assert controller.waitFor(int64(0)) == xmqtt.XMQTT_WAIT_TIMEOUT
+    lease.release()
+    assert controller.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    assert controller.info().Connections == uint64(2) and observed.online.load() == 2
+    controller.close()
+    second.close()
+    old.close()
+    ready.close()
+    publish.close()
+    busy.close()
+    lease.close()
+
+    bool expired = false
+    try
+        auto attempt = observed.attempt
+        if attempt != null then attempt.config() end
+    catch Error
+        expired = true
+    end
+    assert expired, "factory callback view expires at its call boundary"
+    bool expiredEvent = false
+    try
+        auto event = observed.event
+        if event != null then event.info() end
+    catch Error
+        expiredEvent = true
+    end
+    assert expiredEvent, "controller event view expires at its call boundary"
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto pool = xmqtt.JournalPool.allocate()
+    pool.start(c_uint(1), c_size(8))
+    auto opening = xmqtt.Packet.open(c_size(0), c_size(0))
+    opening.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions connect
+    connect.CleanStart = true
+    opening.setConnect(connect, b"reconnect-contract")
+    retryPolicy(engine, pool, opening)
+    replay(engine, listener, pool, opening)
+    listener.close()
+    pool.stop()
+    assert pool.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    pool.close()
+    engine.close()
+    assert engine.wait(10000) and waitForWorkers(c_int(1))
+    println("xmqtt reconnect retry, generation leases and native Session replay passed")
+    return 0
+end

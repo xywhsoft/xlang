@@ -313,6 +313,18 @@ CRC 用于检测损坏。调用方负责存储防篡改、避免回退、保存�
 
 从配套候选包运行。Linux 使用 `./xl`。示例以标准库搭建回环对端，输出 `upgraded /mqtt?room=tea` 和 `peer acknowledged tea`。原生 `xmqttClientWsAttachTcp` 和 `xmqttClientWsAttachTls` 仍需要在所属 Worker 上独占移交已升级流及预读缓冲，语言层的所有权交接待接入。 [WebSocket 验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-websocket-client-candidate-20261205.json)
 
+### 自动重连与连接租约
+
+`Reconnect.defaults()` 提供原生的退避、超时、Session 限制和可重试状态。`Reconnect.start` 使用现有 `NetEngine` 和单独的清理池，复制 CONNECT 并在所属 Worker 上调用 `ReconnectFactory`。工厂通过 `ReconnectAttempt` 选择 TCP、TLS、WS 或 WSS 入口，也可用 `reject` 返回明确的失败状态。工厂读取本代的身份、Clean Start 和客户端配置，可按原生约束调整配置。工厂入参和 `ReconnectEvent` 都只在当前回调内有效。
+
+`ClientLease.allocate()` 创建可复用租约。`tryAcquire` 返回 1 表示获得当前在线代，返回 0 表示离线或租约容量已满。发送、收件和结果接口绑定到租约所属的客户端，已返回的 Future 在重连后仍代表旧代。释放租约后，控制器才能物理销毁旧 Client 并开始下一次连接。结束时依次停止控制器、释放租约、等待物理退役并关闭控制器。连接代数与失败状态可用 `info()` 查询。
+
+```powershell
+./xl.exe run extlibs/xmqtt/examples/reconnect_a_loopback_session.xl --native-linkage dynamic
+```
+
+从配套候选包运行。Linux 使用 `./xl`。示例通过同一个回环监听器观察两代连接，输出 `online generation 1` 和 `online generation 2`。持久化重连和订阅意图恢复继续接入。 [自动重连验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-reconnect-client-candidate-20261205.json)
+
 ## 当前范围
 
-TLS、WebSocket、自动重连、服务端及旧 `mqtt` 包迁移待后续阶段。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+接下来的范围包括持久化重连、订阅意图恢复、已升级流的所有权交接、应用层确认相关接口核查、服务端和旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

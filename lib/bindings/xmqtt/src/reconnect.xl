@@ -1,0 +1,124 @@
+export const c_uint XMQTT_RECONNECT_CONNECTING = 0
+export const c_uint XMQTT_RECONNECT_ONLINE = 1
+export const c_uint XMQTT_RECONNECT_RETIRING = 2
+export const c_uint XMQTT_RECONNECT_WAITING = 3
+export const c_uint XMQTT_RECONNECT_STOPPED = 4
+export const c_uint XMQTT_RECONNECT_FAILED = 5
+
+export extern "XL6XmqttReconnectConfig" struct ReconnectConfig @header("xlang_xmqtt_reconnect.h")
+    c_size Size
+    ClientConfig Client
+    c_size MaxControlBytes
+    c_size MaxLeases
+    c_size MaxSessionOutgoing
+    c_size MaxSessionIncoming
+    c_size MaxSessionBytes
+    c_size MaxAssignedIdBytes
+    int64 InitialDelay
+    int64 MaxDelay
+    int64 StableReset
+    int64 RecoveryTimeout
+    int64 RetirementPoll
+    c_uint JitterPermille
+    c_uint MaxAttempts
+    c_uint RetryStatuses
+    uint64 RandomSeed
+    bool CleanStartFirstOnly
+end
+
+export extern "xmqttreconnectinfo" struct ReconnectInfo @header("xlang_xmqtt_reconnect.h")
+    c_size Size
+    c_uint State
+    c_uint LastStatus
+    c_uchar ServerReason
+    bool StopRequested
+    uint64 Generation
+    uint64 Attempts
+    uint64 Connections
+    c_uint ConsecutiveAttempts
+    c_size Leases
+    c_double NextAttemptAt
+    c_double RecoveryDeadline
+end
+
+export extern "XL6XmqttReconnectAttempt*" class ReconnectAttempt @header("xlang_xmqtt_reconnect.h") @lifetime("callback")
+    native point handle
+    extern "xl6XmqttReconnectAttemptConfig" @no_raise @c_output(1,1) func config() as ClientConfig
+    extern "xl6XmqttReconnectAttemptClientId" @no_raise @c_const(0) @c_result("bytes_view") func copyClientId() as bytes
+    extern "xl6XmqttReconnectAttemptCleanStart" @no_raise @c_const(0) func cleanStart() as bool
+    extern "xl6XmqttReconnectAttemptReject" @no_raise @c_result("bool_status") func reject(c_uint status)
+    extern "xl6XmqttReconnectAttemptConnect" @no_raise @c_ref(1) @c_result("bool_status") func connect(NetAddress remote, ClientConfig config)
+    extern "xl6XmqttReconnectAttemptConnectAuth" @no_raise @c_ref(1) @c_ref(2) @c_result("bool_status") func connectAuth(NetAddress remote, ClientConfig config, ClientAuthConfig auth)
+    extern "xl6XmqttReconnectAttemptDial" @no_raise @c_text_view(1) @c_ref(3) @c_ref(4) @c_result("bool_status") func dial(NetResolver resolver, string host, c_ushort port, ClientConfig config, ClientDialConfig dial)
+    extern "xl6XmqttReconnectAttemptDialAuth" @no_raise @c_text_view(1) @c_ref(3) @c_ref(4) @c_ref(5) @c_result("bool_status") func dialAuth(NetResolver resolver, string host, c_ushort port, ClientConfig config, ClientDialConfig dial, ClientAuthConfig auth)
+    extern "xl6XmqttReconnectAttemptDialAddresses" @no_raise @c_ref(1) @c_ref(2) @c_result("bool_status") func dialAddresses(NetAddressList addresses, ClientConfig config, ClientDialConfig dial)
+    extern "xl6XmqttReconnectAttemptDialAddressesAuth" @no_raise @c_ref(1) @c_ref(2) @c_ref(3) @c_result("bool_status") func dialAddressesAuth(NetAddressList addresses, ClientConfig config, ClientDialConfig dial, ClientAuthConfig auth)
+    extern "xl6XmqttReconnectAttemptTlsConnect" @no_raise @c_ref(1) @c_ref(2) @c_text_view(4) @c_text_view(5) @c_result("bool_status") func tlsConnect(NetAddress remote, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttReconnectAttemptTlsConnectAuth" @no_raise @c_ref(1) @c_ref(2) @c_text_view(4) @c_text_view(5) @c_ref(6) @c_result("bool_status") func tlsConnectAuth(NetAddress remote, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientAuthConfig auth, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttReconnectAttemptTlsDial" @no_raise @c_text_view(1) @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_result("bool_status") func tlsDial(NetResolver resolver, string host, c_ushort port, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttReconnectAttemptTlsDialAuth" @no_raise @c_text_view(1) @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_ref(8) @c_result("bool_status") func tlsDialAuth(NetResolver resolver, string host, c_ushort port, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientAuthConfig auth, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttReconnectAttemptTlsDialAddresses" @no_raise @c_ref(1) @c_ref(2) @c_text_view(4) @c_text_view(5) @c_result("bool_status") func tlsDialAddresses(NetAddressList addresses, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttReconnectAttemptTlsDialAddressesAuth" @no_raise @c_ref(1) @c_ref(2) @c_text_view(4) @c_text_view(5) @c_ref(6) @c_result("bool_status") func tlsDialAddressesAuth(NetAddressList addresses, ClientConfig config, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, ClientAuthConfig auth, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttReconnectAttemptWsConnect" @no_raise @c_ref(1) @c_ref(2) @c_text_view(3) @c_text_view(4) @c_text_view(5) @c_array_group(7,6,2,"size_t",8) @c_array_record(7,"xhttpfield") @c_array_span_field(7,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(7,"Value.Data","Value.Size",1,"const char*","size_t") @c_result("bool_status") func wsConnect(NetAddress remote, ClientConfig config, WsConnectOptions ws, string authority, string target="/mqtt", string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1)
+    extern "xl6XmqttReconnectAttemptWsDial" @no_raise @c_text_view(1) @c_ref(3) @c_ref(4) @c_text_view(5) @c_text_view(6) @c_text_view(7) @c_array_group(9,8,2,"size_t",10) @c_array_record(9,"xhttpfield") @c_array_span_field(9,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(9,"Value.Data","Value.Size",1,"const char*","size_t") @c_result("bool_status") func wsDial(NetResolver resolver, string host, c_ushort port, ClientConfig config, WsConnectOptions ws, string authority, string target="/mqtt", string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1)
+    extern "xl6XmqttReconnectAttemptWsDialAddresses" @no_raise @c_ref(1) @c_ref(2) @c_text_view(3) @c_text_view(4) @c_text_view(5) @c_array_group(7,6,2,"size_t",8) @c_array_record(7,"xhttpfield") @c_array_span_field(7,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(7,"Value.Data","Value.Size",1,"const char*","size_t") @c_result("bool_status") func wsDialAddresses(NetAddressList addresses, ClientConfig config, WsConnectOptions ws, string authority, string target="/mqtt", string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1)
+    extern "xl6XmqttReconnectAttemptWsConnectUri" @no_raise @c_text_view(1) @c_ref(2) @c_ref(3) @c_text_view(4) @c_array_group(6,5,2,"size_t",7) @c_array_record(6,"xhttpfield") @c_array_span_field(6,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(6,"Value.Data","Value.Size",1,"const char*","size_t") @c_result("bool_status") func wsConnectUri(NetResolver resolver, string uri, ClientConfig config, WsConnectOptions ws, string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1)
+    extern "xl6XmqttReconnectAttemptWsConnectUriDirect" @no_raise @c_text_view(0) @c_ref(1) @c_ref(2) @c_text_view(3) @c_array_group(5,4,2,"size_t",6) @c_array_record(5,"xhttpfield") @c_array_span_field(5,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(5,"Value.Data","Value.Size",1,"const char*","size_t") @c_result("bool_status") func wsConnectUri(string uri, ClientConfig config, WsConnectOptions ws, string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1)
+    extern "xl6XmqttReconnectAttemptWssConnect" @no_raise @c_ref(1) @c_ref(2) @c_ref(3) @c_text_view(5) @c_text_view(6) @c_text_view(7) @c_text_view(8) @c_text_view(9) @c_array_group(11,10,2,"size_t",12) @c_array_record(11,"xhttpfield") @c_array_span_field(11,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(11,"Value.Data","Value.Size",1,"const char*","size_t") @c_result("bool_status") func wssConnect(NetAddress remote, ClientConfig config, WsConnectOptions ws, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, string authority, string target="/mqtt", string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttReconnectAttemptWssDial" @no_raise @c_text_view(1) @c_ref(3) @c_ref(4) @c_ref(5) @c_text_view(7) @c_text_view(8) @c_text_view(9) @c_text_view(10) @c_text_view(11) @c_array_group(13,12,2,"size_t",14) @c_array_record(13,"xhttpfield") @c_array_span_field(13,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(13,"Value.Data","Value.Size",1,"const char*","size_t") @c_result("bool_status") func wssDial(NetResolver resolver, string host, c_ushort port, ClientConfig config, WsConnectOptions ws, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, string authority, string target="/mqtt", string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttReconnectAttemptWssDialAddresses" @no_raise @c_ref(1) @c_ref(2) @c_ref(3) @c_text_view(5) @c_text_view(6) @c_text_view(7) @c_text_view(8) @c_text_view(9) @c_array_group(11,10,2,"size_t",12) @c_array_record(11,"xhttpfield") @c_array_span_field(11,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(11,"Value.Data","Value.Size",1,"const char*","size_t") @c_result("bool_status") func wssDialAddresses(NetAddressList addresses, ClientConfig config, WsConnectOptions ws, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, string authority, string target="/mqtt", string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttReconnectAttemptWssConnectUri" @no_raise @c_text_view(1) @c_ref(2) @c_ref(3) @c_ref(4) @c_text_view(6) @c_text_view(7) @c_text_view(8) @c_array_group(10,9,2,"size_t",11) @c_array_record(10,"xhttpfield") @c_array_span_field(10,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(10,"Value.Data","Value.Size",1,"const char*","size_t") @c_result("bool_status") func wssConnectUri(NetResolver resolver, string uri, ClientConfig config, WsConnectOptions ws, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+    extern "xl6XmqttReconnectAttemptWssConnectUriDirect" @no_raise @c_text_view(0) @c_ref(1) @c_ref(2) @c_ref(3) @c_text_view(5) @c_text_view(6) @c_text_view(7) @c_array_group(9,8,2,"size_t",10) @c_array_record(9,"xhttpfield") @c_array_span_field(9,"Name.Data","Name.Size",0,"const char*","size_t") @c_array_span_field(9,"Value.Data","Value.Size",1,"const char*","size_t") @c_result("bool_status") func wssConnectUri(string uri, ClientConfig config, WsConnectOptions ws, ClientTlsOptions tls, TlsClientContext context, string serverName, string verifyName, string origin="", array<bytes> names=[], array<bytes> values=[], int fieldCount=-1, ClientTlsIdentity? identity=null, ClientTlsResumeTicket? resume=null)
+end
+
+export extern "xmqttreconnect*" class ReconnectEvent @header("xlang_xmqtt_reconnect.h") @lifetime("callback")
+    native point handle
+    extern "xl6XmqttReconnectEventInfo" @no_raise @c_output(1,1) func info() as ReconnectInfo
+    extern "xmqttReconnectClose" @no_raise @c_result("bool_status") func stop()
+end
+
+export typedef ReconnectFactory = func(ReconnectAttempt)
+export typedef ReconnectNotify = func(ReconnectEvent)
+
+extern "xl6XmqttReconnectRollback" @header("xlang_xmqtt_reconnect.h") @no_raise @nonblocking @c_result("local_drop") func _dropReconnect(Reconnect controller)
+extern "xl6XmqttClientLeaseRollback" @header("xlang_xmqtt_reconnect.h") @no_raise @nonblocking @c_result("local_drop") func _dropClientLease(ClientLease lease)
+
+export extern "XL6XmqttReconnect*" class Reconnect @header("xlang_xmqtt_reconnect.h") @lifetime("owned") @policy("xl6XmqttReconnectPolicy") @scope("XL6XmqttCallScope")
+    native point handle
+    static extern "xl6XmqttReconnectDefaults" @no_raise @c_output(0,1) func defaults() as ReconnectConfig
+    static extern "xl6XmqttReconnectAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropReconnect) func allocate() as Reconnect
+    extern "xl6XmqttReconnectStart" @no_raise @c_ref(3) @c_owned_callback(5,-1,"XL6XmqttClientCallbackOwner",0) @c_owned_callback(8,-1,"XL6XmqttClientCallbackOwner",0) @c_owned_callback(9,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func start(NetEngine engine, JournalPool cleanup, uint64 affinity, ReconnectConfig config, Packet packet, ReconnectFactory factory, Properties? properties=null, Properties? will=null, ReconnectNotify? notify=null, ClientNotify? receive=null)
+    extern "xl6XmqttReconnectInfo" @no_raise @c_output(1,1) func info() as ReconnectInfo
+    extern "xl6XmqttReconnectAcquire" @no_raise @c_control(0) @c_result("integer_min",0) func tryAcquire(ClientLease lease) as c_int
+    extern "xl6XmqttReconnectStop" @no_raise @c_result("bool_status") func stop()
+    extern "xl6XmqttReconnectWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6XmqttClientLease*" class ClientLease @header("xlang_xmqtt_reconnect.h") @lifetime("owned") @policy("xl6XmqttClientLeasePolicy") @scope("XL6XmqttCallScope")
+    native point handle
+    static extern "xl6XmqttClientLeaseAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropClientLease) func allocate() as ClientLease
+    extern "xl6XmqttClientLeaseRelease" @no_raise @c_result("bool_status") func release()
+    extern "xl6XmqttClientLeaseGeneration" @no_raise @c_const(0) func generation() as uint64
+    extern "xl6XmqttClientLeaseInfo" @no_raise @c_output(1,1) func info() as ClientInfo
+    extern "xl6XmqttClientLeaseReady" @no_raise @c_result("owned_view") @factory(1,0,_dropClientReady) func ready() as ClientReady
+    extern "xl6XmqttClientLeaseTake" @no_raise @c_result("owned_view") @factory(1,0,_dropClientMessage) func takeMessage() as ClientMessage?
+    extern "xl6XmqttClientLeaseTakeAuth" @no_raise @c_result("owned_view") @factory(1,0,_dropAuthTicket) func takeAuth() as AuthTicket?
+    extern "xl6XmqttClientLeaseTlsResumeInfo" @no_raise @c_output(1,1) func tlsResumeInfo() as ClientTlsResumeInfo
+    extern "xl6XmqttClientLeaseTakeTlsResume" @no_raise @c_result("owned_view") @factory(1,0,_dropClientTlsResumeTicket) func takeTlsResume() as ClientTlsResumeTicket?
+    extern "xl6XmqttClientLeaseWsInfo" @no_raise @c_output(1,1) func wsConnectInfo() as WsConnectInfo
+    extern "xl6XmqttClientLeaseAbort" @no_raise @c_result("bool_status") func abort()
+    extern "xl6XmqttClientLeasePollRetired" @no_raise func pollRetired() as c_int
+    extern "xl6XmqttClientLeaseWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6XmqttClientLeasePublish" @no_raise func publish(Packet packet, Properties? properties, ClientWrite result, int64 timeout=-1) as c_int
+    extern "xl6XmqttClientLeasePublishAsync" @no_raise func publishAsync(Packet packet, Properties? properties, ClientWrite result, int64 timeout=-1) as c_int
+    extern "xl6XmqttClientLeaseSubscribe" @no_raise func subscribe(Packet packet, Properties? properties, ClientSubscription result, int64 timeout=-1) as c_int
+    extern "xl6XmqttClientLeaseSubscribeAsync" @no_raise func subscribeAsync(Packet packet, Properties? properties, ClientSubscription result, int64 timeout=-1) as c_int
+    extern "xl6XmqttClientLeaseUnsubscribe" @no_raise func unsubscribe(Packet packet, Properties? properties, ClientSubscription result, int64 timeout=-1) as c_int
+    extern "xl6XmqttClientLeaseUnsubscribeAsync" @no_raise func unsubscribeAsync(Packet packet, Properties? properties, ClientSubscription result, int64 timeout=-1) as c_int
+    extern "xl6XmqttClientLeaseDisconnect" @no_raise func disconnect(Packet? packet, Properties? properties, ClientWrite result, int64 timeout=-1) as c_int
+    extern "xl6XmqttClientLeaseDisconnectAsync" @no_raise func disconnectAsync(Packet? packet, Properties? properties, ClientWrite result, int64 timeout=-1) as c_int
+    extern "xl6XmqttClientLeaseReauthenticate" @no_raise func reauthenticate(Packet packet, Properties? properties, ClientAuthResult result, int64 timeout) as c_int
+    extern "xl6XmqttClientLeaseReauthenticateAsync" @no_raise func reauthenticateAsync(Packet packet, Properties? properties, ClientAuthResult result, int64 timeout) as c_int
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
