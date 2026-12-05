@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "status": "targeted-comparison-passed",
+  "sourceCommit": "15c382a60",
+  "earlier": {
+    "path": "dev/release-materials/provenance/lsp-single-declaration-ir-attribution-20261205.json",
+    "bytes": 10278,
+    "sha256": "fe3e9fdc57fdf27da982b517b7d97182c403d70d265346819f2b7ab17d91c04c"
+  },
+  "formal": {
+    "path": "dev/release-materials/provenance/lsp-ir-compact-fields-formal-comparison-20261205.json",
+    "bytes": 45887,
+    "sha256": "56d9b3ed508eec94318f6d4a0f9893dc39aad0792a20e7223b7fde7bcb81371f"
+  },
+  "scope": "512-function single-file declaration edit; fixed original timing gates",
+  "prefix": {
+    "qualification": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/512-single-declaration-comparison-r3/qualification.json",
+      "bytes": 2963,
+      "sha256": "6a0deb743df356853e77725182092bdb8feab3c3a02e36defdc77c630bf8cc33"
+    },
+    "result": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/512-single-declaration-comparison-r3/benchmark/result.json",
+      "bytes": 2669383,
+      "sha256": "a419c7f30a759641dccd83f9cb5259a4333dac8082f2327a8ef9b078104790af"
+    },
+    "pairs": 13,
+    "requests": 390
+  },
+  "complete": {
+    "plan": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/512-single-declaration-comparison-r3-resume/benchmark/plan.json",
+      "bytes": 5418,
+      "sha256": "83cce5387f1c5f2dec0dd1b57119b1e464fcee37529323aaf8165e2a942b47a5"
+    },
+    "result": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/512-single-declaration-comparison-r3-resume/benchmark/result.json",
+      "bytes": 3276334,
+      "sha256": "2a4bf42d46f7984d8ba4ea7b474783463a9383fcf64f1b1251d9d75a84df5031"
+    },
+    "summary": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/512-single-declaration-comparison-r3-resume/summary.json",
+      "bytes": 948,
+      "sha256": "8f465aaa68830f768605068b2ba9716aaeee69d478b87baec6f25fe2c1e80b4d"
+    },
+    "pairs": 16,
+    "requests": 480,
+    "matchedResponsesAndWork": 240,
+    "passed": 8,
+    "gates": 8,
+    "hot": {
+      "pairs": 192,
+      "wire": {
+        "baseline": {
+          "samples": 192,
+          "p50": 154.7821,
+          "p95": 182.3999,
+          "maximum": 215.6648
+        },
+        "candidate": {
+          "samples": 192,
+          "p50": 154.3292,
+          "p95": 177.8949,
+          "maximum": 224.9868
+        }
+      },
+      "medianPairedWireDeltaMs": -0.3296500000000009,
+      "medianPairedCheckDeltaMs": 0.0,
+      "medianPairedCycleRatio": 0.9967785246139602
+    }
+  },
+  "resumeAdmission": {
+    "time": 1796480747.0628455,
+    "requiredGiB": 5,
+    "phase": "initial",
+    "length": 64,
+    "load": 70,
+    "totalPhysical": 34303627264,
+    "availablePhysical": 10221248512,
+    "totalCommit": 38598594560,
+    "availableCommit": 6528675840,
+    "totalVirtual": 140737488224256,
+    "availableVirtual": 140733050130432,
+    "availableExtended": 0
+  }
+}

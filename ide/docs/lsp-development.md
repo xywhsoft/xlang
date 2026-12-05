@@ -478,6 +478,8 @@ Windows 正式同版本校准通过 72/84 项，候选对照通过 94/96 项。�
 
 同样例的定向同版本复测通过全部 7 项门槛。候选对照保留了 13 个完整进程对、390 次请求，195 对语义响应与分析工作计数一致。这一段的热编辑往返 P95 为 183.12→177.89 ms。下一对开始前可用提交额度降至 4.83 GiB，触发既有 5 GiB 保护。正式性能验收继续处于 `performance-pending`。[分段数据、原型与定向复测](../../dev/release-materials/provenance/lsp-single-declaration-ir-attribution-20261205.json)
 
+可用提交额度恢复后，从第 14 对进程续跑并复核原始样本。定向候选对照通过 8/8 项，16 对进程共完成 480 次请求，240 对语义响应和工作计数一致。声明热编辑往返 P95 为 182.40→177.89 ms。该结果覆盖单文件声明场景，完整矩阵的性能准入仍待完成。[定向对照续跑记录](../../dev/release-materials/provenance/lsp-single-declaration-comparison-resume-20261205.json)
+
 Windows 发布目录的 0.137 完成 40 轮同进程编辑、关闭和重开，通过 480 次检查、补全与签名请求、40 次定义查询和 160 次旧查询失效检查。40 轮关闭后诊断根均归零。候选前两次测试分别完成 2 轮和 5 轮，随后触发 3 GiB 可用提交额度保护，进程均正常退出。[现行版验收与候选中断记录](../../dev/release-materials/provenance/lsp-ir-compact-fields-windows-editor-soak-20261205.json)
 
 可用提交额度恢复后，用相同候选和相同配置重新执行 40 轮。全部检查、补全、签名、定义和旧查询失效验证通过，每轮关闭后诊断根均归零。末十轮关闭后的进程私有提交内存为 189.47–272.76 MiB，现行版为 186.55–264.09 MiB。Windows 与 Linux 的常驻编辑验收均通过，候选的正式性能验收仍待完成。[Windows 候选常驻复验](../../dev/release-materials/provenance/lsp-ir-compact-fields-windows-editor-soak-confirmation-20261205.json)
