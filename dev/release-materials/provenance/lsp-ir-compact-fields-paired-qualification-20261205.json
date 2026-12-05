@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "status": "correctness-passed",
+  "releaseStatus": "performance-pending",
+  "productionSourceCommit": "15c382a60",
+  "candidateVersion": "0.137",
+  "development": {
+    "path": "dev/release-materials/provenance/lsp-imported-literal-ir-decode-20261205.json",
+    "bytes": 34748,
+    "sha256": "2069a206a9d4d0843f52480edfc3d12082ab2ab3d0a6ee547ca13b21da506ddd"
+  },
+  "compatibility": {
+    "windowsPE": {
+      "path": "E:/xlang-lsp-0463-decoder-release-qualification/pe-compatibility.json",
+      "bytes": 7720,
+      "sha256": "e52282bbd63b490ce0d236e83a12a3f9970596f610816cf348ed714bcb7054fa"
+    },
+    "linuxELF": {
+      "path": "E:/xlang-lsp-0463-decoder-release-qualification/elf-compatibility.json",
+      "bytes": 776,
+      "sha256": "9799b705db80846e8a74a1a289685e9e3bd28e935191ca2d8341016833467aa7"
+    }
+  },
+  "windows": {
+    "candidate": {
+      "path": "E:/xlang-lsp-0463-decoder-release-qualification/pair/formal-candidate.json",
+      "bytes": 2645,
+      "sha256": "f0ca62a88715435ee45b4ff2895bd093689a2736568b5258322b7ccfbdf72f3c"
+    },
+    "workflow": {
+      "path": "E:/xlang-lsp-0463-decoder-release-qualification/pair/qualification-workflow.json",
+      "bytes": 3298,
+      "sha256": "1dddd156fd27b61522704e1774b1d49db8a354751550e45ae22cc1083cd2af14"
+    },
+    "linkedUnits": 208,
+    "relink": {
+      "path": "E:/xlang-lsp-0463-decoder-release-qualification/pair/relink.json",
+      "bytes": 317819,
+      "sha256": "3e93018e303ebbc1d04d577deed5ce56fd4034d5e6603708775d663426de0ae9"
+    },
+    "candidateHashes": {
+      "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang-ls.exe": "1bd5d0fbb3fd396ad1fd14264cc9f9167e3a13330d3e1dfaa752e32a11173d5e",
+      "gui-candidate-build-inputs.json": "a7a2a0fb77065b55e79a053f545eb6d0d888b5997ddb12b95b0e2e3f0ba16e98"
+    },
+    "runtimeHashes": {
+      "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+      "xlang-ls.exe": "96360858b02ae68077f468bf6b79bc50831f09c9612464f66c3d22ac4bf2cf2b"
+    },
+    "gui": {
+      "path": "E:\\xlang-lsp-0463-decoder-release-qualification\\pair\\native-gui\\result.json",
+      "sha256": "77819ec67bb83f6dbf532ddb154cfeecaa60775f8ce50d4712316d17e3535c14",
+      "bytes": 321490
+    },
+    "guiChecks": 19,
+    "protocol": {
+      "path": "E:\\xlang-lsp-0463-decoder-release-qualification\\pair\\paired-protocol\\result.json",
+      "sha256": "62c243dc41e4bf599ad9d72508b1779ebfa1476772d767eb6ca92950c7fb1d45",
+      "bytes": 94809
+    },
+    "protocolGroups": 53,
+    "functional": {
+      "qualification": {
+        "path": "E:\\xlang-lsp-0463-decoder-release-qualification\\pair\\functional-matrix\\qualification.json",
+        "sha256": "8d090697a10973bcc3b524d43948c77614b38415a38bacd756e9add8ff5556cf",
+        "bytes": 3200
+      },
+      "queries": 1440,
+      "processes": 96
+    },
+    "workspace": {
+      "evidence": {
+        "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-windows/workspace-100k-r2/workspace/result.json",
+        "bytes": 509065,
+        "sha256": "5aa8609ca72d758a1b8feaa0558393592f5d1f3d29caee101ab9d3382f836a61"
+      },
+      "sourceLines": 109256,
+      "roots": 17,
+      "closeCycles": 2,
+      "memberEdits": 8,
+      "exit": 0,
+      "rebuiltPerEdit": [
+        1
+      ],
+      "reusedPerEdit": [
+        16
+      ],
+      "reclaimedPrivateBytes": 531705856
+    }
+  },
+  "linuxX64": {
+    "serverSha256": "7b0f798b8e71039d3e2f6300bda5d01c74fb81d8d68c33413d2892affc02cf93",
+    "protocol": {
+      "path": "E:/xlang-lsp-0463-decoder-release-qualification/full-protocol-linux/result.json",
+      "bytes": 29810,
+      "sha256": "98c4d19e89dc3ea197234519dee1385c1fad6d67df4f7310d5f89fe4fc6290b6"
+    },
+    "protocolGroups": 52,
+    "workspace": {
+      "evidence": {
+        "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-linux/workspace-1m-run/workspace/result.json",
+        "bytes": 1340359,
+        "sha256": "8b9f33836e1782e7884f38dd00e6c1539901c32cb0bf8bb5f4903ba85f2e4da3"
+      },
+      "sourceLines": 1092488,
+      "roots": 161,
+      "closeCycles": 2,
+      "memberEdits": 8,
+      "exit": 0,
+      "rebuiltPerEdit": [
+        1
+      ],
+      "reusedPerEdit": [
+        160
+      ],
+      "reclaimedPrivateBytes": 725086208
+    }
+  }
+}
