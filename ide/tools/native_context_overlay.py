@@ -88,6 +88,17 @@ def cancellable_report_validation(source: str) -> str:
     return source[:start] + validation + wrapper + source[end:]
 
 
+def skip_empty_namespace_walk(source: str) -> str:
+    call = '    if ( ok ) {\n        ok = xl6ImportsRewriteNamespaceRefs(root, &symbols, diags);\n    }'
+    if source.count(call) != 1:
+        raise ValueError('shared namespace rewrite seam changed')
+    return source.replace(call,
+        '    /* Even a namespace without symbols can diagnose a missing export. */\n'
+        '    if ( ok && (symbols.count || symbols.namespaceCount) ) {\n'
+        '        ok = xl6ImportsRewriteNamespaceRefs(root, &symbols, diags);\n'
+        '    }', 1)
+
+
 def derive(frontend: Path, output: Path) -> list[dict]:
     sources = {
         "src/compile/xl6_source_report.c": "e5ada493079927e46fade888ab983883bbcc4a72897acae096a441a7924f771b",
@@ -348,7 +359,7 @@ def derive(frontend: Path, output: Path) -> list[dict]:
                 '    if (!nsInfo->isPrivate && xlsImportsNamespaceCursor(node)) {\n'
                 '        int okay=xlsImportsCaptureNamespace(node,symbols,ns); xrtFree(ns); return okay;\n'
                 '    }\n' + old, 1)
-            source=derive_raw_imports(source)
+            source=skip_empty_namespace_walk(derive_raw_imports(source))
             if current:
                 # Registered interfaces have virtual source identities rather
                 # than disk/report inputs. Keep their original full expansion;
@@ -358,7 +369,7 @@ def derive(frontend: Path, output: Path) -> list[dict]:
                 after='    if (boundPackage) {\n        xlsRawBodyEnvironmentMissing();\n        xlsFrontendInputUsageFailure(deps->sourceOverlay);\n        xlsModuleGraphDecline();\n        XL6_AstNode* interfaceRoot;'
                 if source.count(before)!=1:raise ValueError('current compiled interface dependency seam changed')
                 source=source.replace(before,after)
-            seams = (21 if current else 20)+(2 if native_selection else 0)
+            seams = (22 if current else 21)+(2 if native_selection else 0)
         else:
             source = _completion_namespace(source)
             seams = 3
@@ -374,4 +385,5 @@ def derive(frontend: Path, output: Path) -> list[dict]:
         if original.stem=="xl6_imports":
             rows[-1]['nativePackageSelection']=native_selection
             rows[-1]['change'] += '; dotted source imports use the native path separator'
+            rows[-1]['change'] += '; omit namespace rewrite when both import tables are empty'
     return rows

@@ -1,0 +1,183 @@
+{
+  "schema": 1,
+  "status": "verified-source-stage",
+  "releaseStatus": "performance-pending",
+  "scope": "Reuse the existing frontend for all input handling. Skip the final namespace rewrite when neither namespaces nor symbols were added. Preserve name-map rewrites, C companion discovery, feature validation, and reporting.",
+  "implementation": "Existing audited import adapter; derived production source byte-matches the candidate translation unit.",
+  "derivation": {
+    "path": "F:/CodexTestData/xlang-lsp-0429-native-context-derive/result.json",
+    "sha256": "3f421d9b2d8fe38284580f9396d3dcb30b651a9dfc9db99bdbf4495b9447845f",
+    "bytes": 107786
+  },
+  "platforms": {
+    "win_x64": {
+      "baseline": "ae186f99e2502d97a1f8b43d85c1221ada1b15846017e763502ccac9b49c0a66",
+      "candidate": "d40c0fcdc8ad65262a7d6b87ff880d888bb340d332f710b71a2435e274d2342c",
+      "importsObject": "c7f4bc3c625f0f1e0f9318695a1b38f23492e402e0dd7a4bae50521d00fef48f",
+      "originalImportsObject": "ea0b4dcb5bb22b2b6f75007bed033b650885f7a328aca6f22f94341c87e877e8",
+      "nativeTests": {
+        "analysis_current_loader_test": 119,
+        "analysis_import_names_test": 1386,
+        "analysis_incremental_check_test": 3062
+      },
+      "protocol": [
+        "completion_import_errors",
+        "diagnostic_dependencies",
+        "imported_cursor_syntax",
+        "incremental",
+        "input_topology",
+        "module_semantics",
+        "namespace_completion"
+      ],
+      "workloads": {
+        "32": {
+          "count": 32,
+          "iterations": 48,
+          "pairs": 12,
+          "metrics": {
+            "ms": {
+              "stock": 0.17055,
+              "candidate": 0.09115,
+              "pairedDelta": -0.079775,
+              "pairedRelativePercent": -46.946027762447656,
+              "faster": 12
+            },
+            "ticks": {
+              "stock": 594982.25,
+              "candidate": 317554.75,
+              "pairedDelta": -278643.75,
+              "pairedRelativePercent": -47.02208405394534,
+              "faster": 12
+            }
+          }
+        },
+        "512": {
+          "count": 512,
+          "iterations": 24,
+          "pairs": 12,
+          "metrics": {
+            "ms": {
+              "stock": 4.71635,
+              "candidate": 2.1220499999999998,
+              "pairedDelta": -2.636525,
+              "pairedRelativePercent": -54.04109238941238,
+              "faster": 12
+            },
+            "ticks": {
+              "stock": 16463168.5,
+              "candidate": 7407741.25,
+              "pairedDelta": -9201105.75,
+              "pairedRelativePercent": -54.104234391990474,
+              "faster": 12
+            }
+          }
+        }
+      },
+      "artifacts": {
+        "build": {
+          "path": "F:/CodexTestData/xlang-lsp-0429-empty-namespace-win/build-result.json",
+          "sha256": "32a539dddff5037c7edf15abbb38cef49b9ef45cefb04eb439888d12ff76dbb5",
+          "bytes": 75939
+        },
+        "micro": {
+          "path": "F:/CodexTestData/xlang-lsp-0430-empty-namespace-micro-win/summary.json",
+          "sha256": "72d6688a41ff948fdaf9b307bc580552c8bc52e9a59c13fa3d51abfde87410f8",
+          "bytes": 6914
+        },
+        "protocol": {
+          "path": "F:/CodexTestData/xlang-lsp-0430-empty-namespace-protocol-win/summary.json",
+          "sha256": "50bc2228c12351fd02e1c215303029afed03e3f7605ac1a1b49b2ee6c363b93c",
+          "bytes": 2227
+        }
+      },
+      "affinity": 256
+    },
+    "linux_x64": {
+      "baseline": "d507204e7a15904f2c945d7135083e4fde289acdb5d921d57bfb42d181e84328",
+      "candidate": "67ef2301a88f09167e33bd0e9cdf6b855c2e00aa48d02c4284f0b5b0aa7c35d3",
+      "importsObject": "2bcdc4542499fbd95eed205b421b5c784e797d8ce94eccd6e9ae5cb3727f3770",
+      "originalImportsObject": "a8dab4a5a8a82ff658632d863a09a88e746983b53aab6b7831a2a6b9dc231d63",
+      "nativeTests": {
+        "analysis_current_loader_test": 83,
+        "analysis_import_names_test": 1386,
+        "analysis_incremental_check_test": 3062
+      },
+      "protocol": [
+        "completion_import_errors",
+        "diagnostic_dependencies",
+        "imported_cursor_syntax",
+        "incremental",
+        "input_topology",
+        "module_semantics",
+        "namespace_completion"
+      ],
+      "workloads": {
+        "32": {
+          "count": 32,
+          "iterations": 48,
+          "pairs": 12,
+          "metrics": {
+            "ms": {
+              "stock": 0.16985,
+              "candidate": 0.086975,
+              "pairedDelta": -0.0742,
+              "pairedRelativePercent": -44.711323787870896,
+              "faster": 12
+            },
+            "ticks": {
+              "stock": 166750.0,
+              "candidate": 86125.0,
+              "pairedDelta": -72025.0,
+              "pairedRelativePercent": -44.97966584256069,
+              "faster": 12
+            }
+          }
+        },
+        "512": {
+          "count": 512,
+          "iterations": 24,
+          "pairs": 12,
+          "metrics": {
+            "ms": {
+              "stock": 6.926775,
+              "candidate": 3.30585,
+              "pairedDelta": -3.4517,
+              "pairedRelativePercent": -53.18291802313682,
+              "faster": 12
+            },
+            "ticks": {
+              "stock": 6906525.0,
+              "candidate": 3304275.0,
+              "pairedDelta": -3443650.0,
+              "pairedRelativePercent": -53.16573353099564,
+              "faster": 12
+            }
+          }
+        }
+      },
+      "artifacts": {
+        "build": {
+          "path": "/var/tmp/xlang-lsp-0429-empty-namespace-linux/build-result.json",
+          "sha256": "d310a062cc2854c7e9cc9f55713e0d060e9381650b6b48cec2279d4b2559c1cc",
+          "bytes": 63942
+        },
+        "micro": {
+          "path": "/var/tmp/xlang-lsp-0430-empty-namespace-micro-linux/summary.json",
+          "sha256": "1ca57056adb20581a335943c2d5efe19888c6ccea94982625f86fc288d7dedfd",
+          "bytes": 6640
+        },
+        "protocol": {
+          "path": "/var/tmp/xlang-lsp-0430-empty-namespace-protocol-linux/summary.json",
+          "sha256": "5d82fa01bc1ec253a8c91dc191db98d7985176acea455faadcdf51e64bd3ae35",
+          "bytes": 2088
+        }
+      },
+      "affinity": [
+        8
+      ]
+    }
+  },
+  "microScope": "Native import expansion only. Window and Linux use the same no-import source fixtures, parsed outside the timed interval. Timings exclude transport and semantics.",
+  "windowsTickUnit": "thread cycles",
+  "linuxTickUnit": "thread CPU ns"
+}

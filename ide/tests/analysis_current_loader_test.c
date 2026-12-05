@@ -149,10 +149,47 @@ static int compiledCase(void)
     int bb=xlsReferenceImportsExpandModule(b.root,path,&b.diags,&y);CHECK(aa==bb && sameAst(a.root,b.root) && sameDiags(&a.diags,&b.diags) && x.features==y.features && (x.features&XL6_IMPORT_FEATURE_COMPILED_PACKAGE_CONSUMER));
     xl6ImportDepsFree(&x);xlsReferenceImportDepsFree(&y);xl6ParseResultFree(&a);xl6ParseResultFree(&b);xrtFree(path);return 1;
 }
+static int namespaceRewriteCases(void)
+{
+    unsigned char wire[40]={0};
+    memcpy(wire,"XLP1",4);
+    wire[4]=(unsigned char)XL6_AST_MODULE;
+    XL_CompiledPackage package={.name="empty_namespace",.interfaceData=wire,.interfaceSize=sizeof(wire)};
+    XL6_CompiledPackageSet set={.items=&package,.count=1};
+    const char* inputs[]={
+        "func main(int value) as int\n if value>0 then\n int next=value+1\n"
+        " return local_object.member+next\n end\n return value\nend\n",
+        "import empty_namespace\nfunc main() as int\n return empty_namespace.missing\nend\n",
+        "import empty_namespace\nfunc identity(empty_namespace.Missing value) as int\n return 0\nend\n",
+    };
+    char* path=xrtPathJoin(XLS_CURRENT_LOADER_DIRECTORY,"namespace-walk.xl");
+    char* companion=xrtPathJoin(XLS_CURRENT_LOADER_DIRECTORY,"namespace-walk.c");
+    const char* nativeSource="int namespace_walk_fixture(void) { return 7; }\n";
+    CHECK(path && companion && xrtDirCreateAll(XLS_CURRENT_LOADER_DIRECTORY));
+    CHECK(xrtFileWriteAtomic(companion,(xbytesview){(const unsigned char*)nativeSource,strlen(nativeSource)}));
+    for(size_t i=0;i<sizeof(inputs)/sizeof(*inputs);++i){
+        XL6_ParseResult a,b;
+        xl6ParseResultInit(&a);xl6ParseResultInit(&b);
+        CHECK(xl6ParseSource(inputs[i],path,&a) && xl6ParseSource(inputs[i],path,&b));
+        XL6_ImportDeps x,y;
+        xl6ImportDepsInit(&x);xlsReferenceImportDepsInit(&y);
+        x.compiledPackages=y.compiledPackages=&set;
+        int actual=xl6ImportsExpandModule(a.root,path,&a.diags,&x);
+        int expected=xlsReferenceImportsExpandModule(b.root,path,&b.diags,&y);
+        CHECK(actual==expected && actual==(i==0));
+        CHECK(sameAst(a.root,b.root) && sameDiags(&a.diags,&b.diags));
+        CHECK(x.hasUndeclaredCSourceModules && y.hasUndeclaredCSourceModules &&
+              x.cSources.count==1 && sameList(&x.cSources,&y.cSources));
+        if(i)CHECK(a.diags.count==1 && strstr(a.diags.items[0].message,"no such exported"));
+        xl6ImportDepsFree(&x);xlsReferenceImportDepsFree(&y);
+        xl6ParseResultFree(&a);xl6ParseResultFree(&b);
+    }
+    xrtFree(path);xrtFree(companion);return 1;
+}
 int main(void)
 {
-    if(!overlayCases() || !identityFaults() || !borrowedFailure() || !packageCase() || !compiledCase())return 1;
-    printf("analysis_current_loader_test passed: %u checks; original tri-state/report/AST contracts,real identity allocation failures,package metadata and unproven virtual dependency refusal\n",checks);return 0;
+    if(!overlayCases() || !identityFaults() || !borrowedFailure() || !packageCase() || !compiledCase() || !namespaceRewriteCases())return 1;
+    printf("analysis_current_loader_test passed: %u checks; original tri-state/report/AST contracts,real identity allocation failures,package metadata,unproven virtual dependency refusal,empty namespace and companion C parity\n",checks);return 0;
 }
 #else
 int main(void){puts("analysis_current_loader_test passed: legacy cohort has no current tri-state API");return 0;}
