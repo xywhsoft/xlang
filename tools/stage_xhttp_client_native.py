@@ -39,6 +39,9 @@ EXPORTS = {
     "xrtHttpResultRef", "xrtHttpResultResponse", "xrtHttpResultTakeResponse", "xrtHttpResultTakeTcp",
     "xrtHttpResultTakeTls", "xrtHttpResultTcp", "xrtHttpResultTls", "xrtHttpResultUpgraded",
     "xrtHttpRetryConfigInit", "xrtHttpRetryOptionsInit",
+    "xrtHttpSseClientClose", "xrtHttpSseClientConfigInit", "xrtHttpSseClientDestroy", "xrtHttpSseClientError",
+    "xrtHttpSseClientInfo", "xrtHttpSseClientPause", "xrtHttpSseClientPaused", "xrtHttpSseClientRef",
+    "xrtHttpSseClientResume", "xrtHttpSseClientState", "xrtHttpSseConnect", "xrtHttpSseConnectRequest",
 }
 
 
@@ -126,6 +129,8 @@ def build(package, sdk, dependencies_root, out):
     if ("xrtHttpRetryAfterFields" not in peer_symbols["xhttp"] or
             not {"xrtHttpRetryBackoff", "xrtHttpRetryStatusDefault"}.issubset(peer_symbols["xhttp-policy"])):
         raise ValueError("xhttp-client lost the matched Retry-After or retry policy provider")
+    if not {"xrtHttpSseParserInit", "xrtHttpSseParserRead", "xrtHttpSseResponseCheck"}.issubset(peer_symbols["xhttp"]):
+        raise ValueError("xhttp-client lost the matched SSE protocol provider")
     if "xrtMalloc" not in resident or "xrtFree" not in resident:
         raise ValueError("xhttp-client lost the resident allocator")
 

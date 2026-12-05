@@ -1,0 +1,42 @@
+import xhttp
+
+export const bytes eventHead = b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n"
+export const bytes stopResponse = b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n"
+
+export func acceptSse(TcpListener listener, bytes target, bytes? id=null, bytes? label=null) as TcpStream
+    auto peer = listener.accept(5000)
+    auto exchange = xhttp.Http1ServerExchange.open()
+    bool accepted = false
+    try
+        for attempt in range(32)
+            bytes input = peer.recv(128, 1000)
+            assert input.length > 0, "input.length > 0"
+            auto status, used = exchange.feed(input)
+            assert used == c_size(input.length), "used == c_size(input.length)"
+            if status == xhttp.XHTTP1_SERVER_FEED_COMPLETE then
+                auto request = exchange.request()
+                if request == null then throw RuntimeError "missing SSE request" end
+                try
+                    assert request.method() == "GET" and request.target() == target, "request.method() == 'GET' and request.target() == target"
+                    assert (request.header("accept") ?? b"") == b"text/event-stream", "(request.header('accept') ?? b'') == b'text/event-stream'"
+                    assert (request.header("last-event-id") ?? b"") == (id ?? b""), "(request.header('last-event-id') ?? b'') == (id ?? b'')"
+                    assert (request.header("x-example") ?? b"") == (label ?? b""), "(request.header('x-example') ?? b'') == (label ?? b'')"
+                finally
+                    request.close()
+                end
+                accepted = true
+                return peer
+            end
+            assert status == xhttp.XHTTP1_SERVER_FEED_MORE, "status == xhttp.XHTTP1_SERVER_FEED_MORE"
+        end
+        throw RuntimeError "incomplete SSE request"
+    finally
+        exchange.close()
+        if not accepted then peer.close() end
+    end
+end
+
+export func sendSse(TcpStream peer, bytes wire)
+    assert peer.send(wire) == NetStatus.ok, "peer.send(wire) == NetStatus.ok"
+    assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok, "peer.wait(TcpWait.drain, 5000) == NetStatus.ok"
+end

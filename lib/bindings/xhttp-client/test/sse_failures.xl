@@ -1,0 +1,189 @@
+import concurrent
+import xhttp
+import "xhttp-client" as client
+from "retry_loopback.xl" import engineForRetry, retire
+from "sse_loopback.xl" import acceptSse, sendSse, eventHead, stopResponse
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+class Terminal
+    c_uint reason = c_uint(99)
+    c_int code = c_int(0)
+    bytes? nestedMessage = null
+    client.SseErrorView? escaped = null
+end
+
+func ignore(client.SseControl control, client.SseMessageView message) as bool
+    return true
+end
+
+func checkCallbackFailure(client.HttpClient http, TcpListener listener, string url, bool shouldThrow)
+    auto closed = sem(0, 1)
+    auto terminal = Terminal()
+    auto config = client.SseSession.defaults()
+    auto session = client.SseSession.connect(http, url, config, func(client.SseControl control, client.SseMessageView message) as bool
+        assert message.lastEventId() == b"", "missing event ID is an empty span"
+        if shouldThrow then throw RuntimeError "SSE callback sentinel" end
+        return false
+    end, null, null, null, null, func(client.SseControl control, c_uint reason, client.SseErrorView? error)
+        terminal.reason = reason
+        if error != null then
+            terminal.code = error.code
+            terminal.escaped = error
+            auto nested = error.cause()
+            if nested != null then terminal.nestedMessage = nested.message() end
+        end
+        assert closed.post()
+    end)
+    try
+        auto peer = acceptSse(listener, b"/failure")
+        try
+            sendSse(peer, eventHead)
+            sendSse(peer, b"data: fail\n\n")
+            assert closed.waitTimeout(5000), "callback failure reached terminal"
+            assert terminal.reason == client.XHTTP_SSE_CLOSE_CALLBACK
+            assert terminal.code == c_int(client.XHTTP_SSE_CLIENT_ERROR_CALLBACK)
+            if shouldThrow then
+                assert (terminal.nestedMessage ?? b"") == b"SSE callback sentinel"
+            else
+                assert terminal.nestedMessage == null
+            end
+            bool reraised = false
+            try
+                session.raiseCause()
+            catch failure
+
+
+                reraised = failure.code == c_int(client.XHTTP_SSE_CLIENT_ERROR_CALLBACK)
+                if shouldThrow then
+                    assert failure.cause.message == "SSE callback sentinel"
+                end
+            end
+            assert reraised
+            auto escaped = terminal.escaped
+            if escaped == null then throw RuntimeError "missing borrowed error" end
+            bool expired = false
+            try
+                auto retired = escaped.code
+            catch Error
+                expired = true
+            end
+            assert expired
+        finally
+            peer.close()
+        end
+    finally
+        session.close()
+    end
+end
+
+func checkHandles(client.HttpClient http, TcpListener listener)
+    auto source = CancellationSource()
+    auto gate = sem(0, 1)
+    auto terminal = Terminal()
+    auto config = client.SseSession.defaults()
+    config.Http.ProxyMode = client.XHTTP_PROXY_EXPLICIT
+    auto proxy = NetProxy(NetProxyType.httpConnect, "127.0.0.1", listener.localAddress().port)
+    auto session = client.SseSession.connect(http, "http://origin.invalid/events", config, proxy, source.token, ignore,
+        null, null, null, null, func(client.SseControl control, c_uint reason, client.SseErrorView? error)
+            terminal.reason = reason
+            if error != null then terminal.code = error.code end
+            assert gate.post()
+        end, b"tenant", b"tenant")
+    try
+        auto peer = listener.accept(5000)
+        try
+            auto request = Buffer()
+            while not string.contains(request.text(), "\r\n\r\n")
+                bytes part = peer.recv(128, 1000)
+                assert part.length > 0 and request.append(part)
+            end
+            assert string.startsWith(request.text(), "CONNECT origin.invalid:80 HTTP/1.1\r\n")
+            assert source.cancel() and gate.waitTimeout(5000)
+            assert terminal.reason == client.XHTTP_SSE_CLOSE_CANCELLED
+            assert terminal.code == c_int(client.XHTTP_SSE_CLIENT_ERROR_CANCELLED)
+        finally
+            peer.close()
+        end
+    finally
+        session.close()
+    end
+end
+
+func checkRollback(client.HttpClient http, TcpListener listener, string origin)
+    auto config = client.SseSession.defaults()
+    auto request = xhttp.HttpRequest.open("POST", origin + "/invalid")
+    bool rejected = false
+    try
+        auto unexpected = client.SseSession.connectRequest(http, request, config, ignore)
+        unexpected.close()
+    catch failure
+        rejected = failure.code == c_int(client.XHTTP_SSE_CLIENT_ERROR_REQUEST)
+    finally
+        request.close()
+    end
+    assert rejected
+
+    int injected = 0
+    for budget in range(96)
+        auto gate = sem(0, 1)
+        client.SseSession? session = null
+        bool failed = false
+        bool triggered = false
+        assert failAfter(uint64(budget))
+        try
+            session = client.SseSession.connect(http, origin + "/budget", config, ignore,
+                null, null, null, null, func(client.SseControl control, c_uint reason, client.SseErrorView? error)
+                    assert gate.post()
+                end)
+        catch Error
+            failed = true
+        finally
+            triggered = failureTriggered()
+            clearFailure()
+        end
+        assert failed == triggered, "SSE allocation failure must roll back"
+        if session != null then
+            assert injected > 0
+            try
+                auto peer = acceptSse(listener, b"/budget")
+                try
+                    sendSse(peer, stopResponse)
+                finally
+                    peer.close()
+                end
+                assert gate.waitTimeout(5000)
+                session.raiseCause()
+                return
+            finally
+                session.close()
+            end
+        end
+        assert not gate.tryWait(), "failed constructor must not invoke user Close"
+        injected += 1
+    end
+    throw RuntimeError "SSE allocation sweep did not reach success"
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        string origin = "http://127.0.0.1:" + string(listener.localAddress().port)
+        checkCallbackFailure(http, listener, origin + "/failure", false)
+        checkCallbackFailure(http, listener, origin + "/failure", true)
+        checkHandles(http, listener)
+        checkRollback(http, listener, origin)
+        retire(http)
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-client SSE callback errors, cancellation and allocation rollback passed")
+    return 0
+end

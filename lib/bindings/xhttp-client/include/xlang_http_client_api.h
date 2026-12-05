@@ -138,16 +138,21 @@ static inline void xl6XhttpClientConfigInit(XL6XhttpClientConfig* output)
     };
 }
 
+static inline XL6XhttpCallOptions xl6XhttpCallOptions(const xhttpcalloptions* options)
+{
+    return (XL6XhttpCallOptions){
+        .TargetForm = options->Request.TargetForm, .Timeout = options->Timeout,
+        .IdleTimeout = options->IdleTimeout, .ResponseBodyLimit = options->ResponseBodyLimit,
+        .Redirect = options->Redirect, .Retry = options->Retry, .ProxyMode = options->Proxy.Mode,
+        .CookieFlags = options->Cookies.Flags, .Decompress = options->Decompress, .CacheMode = options->Cache.Mode
+    };
+}
+
 static inline void xl6XhttpCallOptionsInit(XL6XhttpCallOptions* output)
 {
     xhttpcalloptions options;
     xrtHttpCallOptionsInit(&options);
-    *output = (XL6XhttpCallOptions){
-        .TargetForm = options.Request.TargetForm, .Timeout = options.Timeout,
-        .IdleTimeout = options.IdleTimeout, .ResponseBodyLimit = options.ResponseBodyLimit,
-        .Redirect = options.Redirect, .Retry = options.Retry, .ProxyMode = options.Proxy.Mode,
-        .CookieFlags = options.Cookies.Flags, .Decompress = options.Decompress, .CacheMode = options.Cache.Mode
-    };
+    *output = xl6XhttpCallOptions(&options);
 }
 
 static inline const xhttpcalloptions* xl6XhttpCallNativeOptions(const XL6XhttpCallOptions* options,

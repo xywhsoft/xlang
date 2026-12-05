@@ -15,5 +15,14 @@ int xhttpClientBenchOpenTls(xvalue* engine, xvalue* context, uint64 iterations, 
 int xhttpClientBenchStats(const xhttpclient* client, uint64 iterations, XhttpClientMeasurement* output);
 int xhttpClientBenchResult(const xfuture* future, uint64 iterations, XhttpClientMeasurement* output);
 int xhttpClientBenchRetry(xhttpclient* client, xstrview url, uint64 iterations, XhttpClientMeasurement* output);
+int xhttpClientBenchSse(xhttpclient* client, xstrview url, uint64 messages, bool copy,
+    XhttpClientMeasurement* output);
+
+static inline void xhttpClientBenchHeap(XhttpClientMeasurement* output)
+{
+    xmemdebugsnapshot heap;
+    xrtMemDebugSnapshot(&heap);
+    *output = (XhttpClientMeasurement){.Allocations = heap.AllocCount, .Reallocations = heap.ReallocCount};
+}
 
 #endif

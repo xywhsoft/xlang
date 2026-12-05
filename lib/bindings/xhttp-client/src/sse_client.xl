@@ -1,0 +1,125 @@
+import xhttp
+import concurrent
+
+export const uint64 XHTTP_SSE_RECONNECT_MAX_DEFAULT = 18446744073709551615
+export const uint64 XHTTP_SSE_RETRY_MIN_DEFAULT = 100
+export const uint64 XHTTP_SSE_RETRY_MAX_DEFAULT = 300000
+
+export const c_uint XHTTP_SSE_CLIENT_CONNECTING = 0
+export const c_uint XHTTP_SSE_CLIENT_OPEN = 1
+export const c_uint XHTTP_SSE_CLIENT_CLOSED = 2
+
+export const c_uint XHTTP_SSE_CLOSE_USER = 0
+export const c_uint XHTTP_SSE_CLOSE_CANCELLED = 1
+export const c_uint XHTTP_SSE_CLOSE_STOP = 2
+export const c_uint XHTTP_SSE_CLOSE_REJECTED = 3
+export const c_uint XHTTP_SSE_CLOSE_PARSE = 4
+export const c_uint XHTTP_SSE_CLOSE_CALLBACK = 5
+export const c_uint XHTTP_SSE_CLOSE_HTTP = 6
+export const c_uint XHTTP_SSE_CLOSE_RECONNECT_LIMIT = 7
+export const c_uint XHTTP_SSE_CLOSE_INTERNAL = 8
+
+export const c_uint XHTTP_SSE_CLIENT_ERROR_ARGUMENT = 1
+export const c_uint XHTTP_SSE_CLIENT_ERROR_STATE = 2
+export const c_uint XHTTP_SSE_CLIENT_ERROR_CONFIG = 3
+export const c_uint XHTTP_SSE_CLIENT_ERROR_REQUEST = 4
+export const c_uint XHTTP_SSE_CLIENT_ERROR_RESPONSE = 5
+export const c_uint XHTTP_SSE_CLIENT_ERROR_PARSE = 6
+export const c_uint XHTTP_SSE_CLIENT_ERROR_CALLBACK = 7
+export const c_uint XHTTP_SSE_CLIENT_ERROR_CANCELLED = 8
+export const c_uint XHTTP_SSE_CLIENT_ERROR_HTTP = 9
+export const c_uint XHTTP_SSE_CLIENT_ERROR_RECONNECT = 10
+export const c_uint XHTTP_SSE_CLIENT_ERROR_INTERNAL = 11
+
+export extern "XL6XhttpSseConfig" struct SseClientConfig @header("xlang_xhttp_sse_client.h")
+    xhttp.SseParserConfig Parser
+    HttpCallOptions Http
+    c_size MaxReconnects
+    uint64 RetryMin
+    uint64 RetryMax
+end
+
+export extern "xhttpsseclientinfo" struct SseClientInfo @header("xlang_xhttp_sse_client.h")
+    c_uint State
+    c_ushort Status
+    uint64 Retry
+    uint64 Messages
+    uint64 Comments
+    uint64 RetryUpdates
+    c_size Reconnects
+    bool Paused
+end
+
+export extern "xhttpsseclient*" class SseControl @header("xlang_xhttp_sse_client.h") @lifetime("callback")
+    native point handle
+    extern "xl6XhttpSseControlState" @no_raise @c_const(0) get state() as c_uint
+    extern "xrtHttpSseClientPaused" @no_raise @c_const(0) get paused() as bool
+    extern "xl6XhttpSseControlInfo" @no_raise @c_const(0) @c_output(1,0) func info() as SseClientInfo
+    extern "xrtHttpSseClientPause" @no_raise @c_result("bool_status") func pause()
+    extern "xrtHttpSseClientResume" @no_raise @c_result("bool_status") func resume()
+    extern "xrtHttpSseClientClose" @no_raise @c_result("bool_status") func stop()
+end
+
+export extern "const xhttpresponse*" class SseResponseView @header("xlang_xhttp_sse_client.h") @lifetime("callback")
+    native point handle
+    extern "xrtHttpResponseStatus" @no_raise get status() as c_ushort
+    extern "xrtHttpResponseVersion" @no_raise get version() as c_uint
+    extern "xrtHttpResponseReason" @no_raise @c_result("text_view") func reason() as string?
+    extern "xrtHttpResponseHeaderCount" @no_raise get headerCount() as c_size
+    extern "xl6XhttpResponseHeaderValue" @no_raise @c_text_view(0) @c_result("bytes_view") func header(string name) as bytes?
+    extern "xl6XhttpResponseHeaderAt" @no_raise @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func headerAt(c_size index) as (bytes?,bytes?)
+end
+
+export extern "const xhttpssemessage*" class SseMessageView @header("xlang_xhttp_sse_client.h") @lifetime("callback")
+    native point handle
+    extern "xl6XhttpSseMessageType" @no_raise @c_result("bytes_view") func eventType() as bytes
+    extern "xl6XhttpSseMessageData" @no_raise @c_result("bytes_view") func data() as bytes
+    extern "xl6XhttpSseMessageLastEventId" @no_raise @c_result("bytes_view") func lastEventId() as bytes
+    extern "Retry" @no_raise @c_field get retry() as uint64
+end
+
+export extern "const xstrview*" class SseCommentView @header("xlang_xhttp_sse_client.h") @lifetime("callback")
+    native point handle
+    extern "xl6XhttpSseCommentText" @no_raise @c_result("bytes_view") func text() as bytes
+end
+
+export extern "const xerror*" class SseErrorView @header("xlang_xhttp_sse_client.h") @lifetime("callback")
+    native point handle
+    extern "xl6XhttpSseErrorKind" @no_raise get kind() as c_uint
+    extern "xrtErrorCode" @no_raise get code() as c_int
+    extern "xl6XhttpSseErrorDomain" @no_raise @c_result("bytes_view") func domain() as bytes
+    extern "xl6XhttpSseErrorMessage" @no_raise @c_result("bytes_view") func message() as bytes
+    extern "xrtErrorCause" @no_raise @c_result("scope_view",0) func cause() as SseErrorView?
+    extern "xl6XhttpSseCallbackRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+end
+
+export typedef SseOpenCallback=func(SseControl,SseResponseView) as bool
+export typedef SseMessageCallback=func(SseControl,SseMessageView) as bool
+export typedef SseCommentCallback=func(SseControl,SseCommentView) as bool
+export typedef SseRetryCallback=func(SseControl,uint64) as bool
+export typedef SseRetryingCallback=func(SseControl,c_size,uint64,SseErrorView?)
+export typedef SseCloseCallback=func(SseControl,c_uint,SseErrorView?)
+
+extern "xl6XhttpSseDrop" @header("xlang_xhttp_sse_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropSseSession(SseSession session)
+
+export extern "XL6XhttpSseSession*" class SseSession @header("xlang_xhttp_sse_client.h") @lifetime("owned") @policy("xl6XhttpSseSessionPolicy")
+    native point handle
+    static extern "xl6XhttpSseDefaults" @no_raise @c_output(0) func defaults() as SseClientConfig
+    static extern "xl6XhttpSseConnect" @no_raise @c_text_view(1) @c_ref(2) @c_null(3,"xvalue*") @c_null(4,"xvalue*") @c_pack(5,"XL6XhttpSseHandlers",3,6) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Message",3,"owned_callback") @c_pack_field(5,"Open",4,"owned_callback") @c_pack_field(5,"Comment",5,"owned_callback") @c_pack_field(5,"Retry",6,"owned_callback") @c_pack_field(5,"Retrying",7,"owned_callback") @c_pack_field(5,"Close",8,"owned_callback") @c_owned_callback(3,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(4,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(5,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(6,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(7,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(8,-1,"XL6XhttpSseCallbackOwner",0) @c_bytes_view(9) @c_bytes_view(10) @c_result("owned_view") @factory(9,0,_dropSseSession) func connect(HttpClient client, string url, SseClientConfig config, SseMessageCallback message, SseOpenCallback? open=null, SseCommentCallback? comment=null, SseRetryCallback? retry=null, SseRetryingCallback? retrying=null, SseCloseCallback? close=null, bytes cookiePartition=b"", bytes cachePartition=b"") as SseSession
+    static extern "xl6XhttpSseConnectCancelable" @no_raise @c_text_view(1) @c_ref(2) @c_null(3,"xvalue*") @c_pack(5,"XL6XhttpSseHandlers",4,6) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Message",4,"owned_callback") @c_pack_field(5,"Open",5,"owned_callback") @c_pack_field(5,"Comment",6,"owned_callback") @c_pack_field(5,"Retry",7,"owned_callback") @c_pack_field(5,"Retrying",8,"owned_callback") @c_pack_field(5,"Close",9,"owned_callback") @c_owned_callback(4,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(5,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(6,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(7,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(8,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(9,-1,"XL6XhttpSseCallbackOwner",0) @c_bytes_view(10) @c_bytes_view(11) @c_result("owned_view") @factory(9,0,_dropSseSession) func connect(HttpClient client, string url, SseClientConfig config, CancellationToken cancel, SseMessageCallback message, SseOpenCallback? open=null, SseCommentCallback? comment=null, SseRetryCallback? retry=null, SseRetryingCallback? retrying=null, SseCloseCallback? close=null, bytes cookiePartition=b"", bytes cachePartition=b"") as SseSession
+    static extern "xl6XhttpSseConnectViaProxy" @no_raise @c_text_view(1) @c_ref(2) @c_null(4,"xvalue*") @c_pack(5,"XL6XhttpSseHandlers",4,6) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Message",4,"owned_callback") @c_pack_field(5,"Open",5,"owned_callback") @c_pack_field(5,"Comment",6,"owned_callback") @c_pack_field(5,"Retry",7,"owned_callback") @c_pack_field(5,"Retrying",8,"owned_callback") @c_pack_field(5,"Close",9,"owned_callback") @c_owned_callback(4,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(5,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(6,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(7,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(8,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(9,-1,"XL6XhttpSseCallbackOwner",0) @c_bytes_view(10) @c_bytes_view(11) @c_result("owned_view") @factory(9,0,_dropSseSession) func connect(HttpClient client, string url, SseClientConfig config, NetProxy proxy, SseMessageCallback message, SseOpenCallback? open=null, SseCommentCallback? comment=null, SseRetryCallback? retry=null, SseRetryingCallback? retrying=null, SseCloseCallback? close=null, bytes cookiePartition=b"", bytes cachePartition=b"") as SseSession
+    static extern "xl6XhttpSseConnectConfigured" @no_raise @c_text_view(1) @c_ref(2) @c_pack(5,"XL6XhttpSseHandlers",5,6) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Message",5,"owned_callback") @c_pack_field(5,"Open",6,"owned_callback") @c_pack_field(5,"Comment",7,"owned_callback") @c_pack_field(5,"Retry",8,"owned_callback") @c_pack_field(5,"Retrying",9,"owned_callback") @c_pack_field(5,"Close",10,"owned_callback") @c_owned_callback(5,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(6,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(7,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(8,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(9,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(10,-1,"XL6XhttpSseCallbackOwner",0) @c_bytes_view(11) @c_bytes_view(12) @c_result("owned_view") @factory(9,0,_dropSseSession) func connect(HttpClient client, string url, SseClientConfig config, NetProxy proxy, CancellationToken cancel, SseMessageCallback message, SseOpenCallback? open=null, SseCommentCallback? comment=null, SseRetryCallback? retry=null, SseRetryingCallback? retrying=null, SseCloseCallback? close=null, bytes cookiePartition=b"", bytes cachePartition=b"") as SseSession
+    static extern "xl6XhttpSseConnectRequest" @no_raise @c_const(1) @c_ref(2) @c_null(3,"xvalue*") @c_null(4,"xvalue*") @c_pack(5,"XL6XhttpSseHandlers",3,6) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Message",3,"owned_callback") @c_pack_field(5,"Open",4,"owned_callback") @c_pack_field(5,"Comment",5,"owned_callback") @c_pack_field(5,"Retry",6,"owned_callback") @c_pack_field(5,"Retrying",7,"owned_callback") @c_pack_field(5,"Close",8,"owned_callback") @c_owned_callback(3,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(4,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(5,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(6,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(7,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(8,-1,"XL6XhttpSseCallbackOwner",0) @c_bytes_view(9) @c_bytes_view(10) @c_result("owned_view") @factory(9,0,_dropSseSession) func connectRequest(HttpClient client, xhttp.HttpRequest request, SseClientConfig config, SseMessageCallback message, SseOpenCallback? open=null, SseCommentCallback? comment=null, SseRetryCallback? retry=null, SseRetryingCallback? retrying=null, SseCloseCallback? close=null, bytes cookiePartition=b"", bytes cachePartition=b"") as SseSession
+    static extern "xl6XhttpSseConnectRequestCancelable" @no_raise @c_const(1) @c_ref(2) @c_null(3,"xvalue*") @c_pack(5,"XL6XhttpSseHandlers",4,6) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Message",4,"owned_callback") @c_pack_field(5,"Open",5,"owned_callback") @c_pack_field(5,"Comment",6,"owned_callback") @c_pack_field(5,"Retry",7,"owned_callback") @c_pack_field(5,"Retrying",8,"owned_callback") @c_pack_field(5,"Close",9,"owned_callback") @c_owned_callback(4,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(5,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(6,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(7,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(8,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(9,-1,"XL6XhttpSseCallbackOwner",0) @c_bytes_view(10) @c_bytes_view(11) @c_result("owned_view") @factory(9,0,_dropSseSession) func connectRequest(HttpClient client, xhttp.HttpRequest request, SseClientConfig config, CancellationToken cancel, SseMessageCallback message, SseOpenCallback? open=null, SseCommentCallback? comment=null, SseRetryCallback? retry=null, SseRetryingCallback? retrying=null, SseCloseCallback? close=null, bytes cookiePartition=b"", bytes cachePartition=b"") as SseSession
+    static extern "xl6XhttpSseConnectRequestViaProxy" @no_raise @c_const(1) @c_ref(2) @c_null(4,"xvalue*") @c_pack(5,"XL6XhttpSseHandlers",4,6) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Message",4,"owned_callback") @c_pack_field(5,"Open",5,"owned_callback") @c_pack_field(5,"Comment",6,"owned_callback") @c_pack_field(5,"Retry",7,"owned_callback") @c_pack_field(5,"Retrying",8,"owned_callback") @c_pack_field(5,"Close",9,"owned_callback") @c_owned_callback(4,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(5,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(6,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(7,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(8,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(9,-1,"XL6XhttpSseCallbackOwner",0) @c_bytes_view(10) @c_bytes_view(11) @c_result("owned_view") @factory(9,0,_dropSseSession) func connectRequest(HttpClient client, xhttp.HttpRequest request, SseClientConfig config, NetProxy proxy, SseMessageCallback message, SseOpenCallback? open=null, SseCommentCallback? comment=null, SseRetryCallback? retry=null, SseRetryingCallback? retrying=null, SseCloseCallback? close=null, bytes cookiePartition=b"", bytes cachePartition=b"") as SseSession
+    static extern "xl6XhttpSseConnectRequestConfigured" @no_raise @c_const(1) @c_ref(2) @c_pack(5,"XL6XhttpSseHandlers",5,6) @c_pack_callback_group(5,"Data",6) @c_pack_field(5,"Message",5,"owned_callback") @c_pack_field(5,"Open",6,"owned_callback") @c_pack_field(5,"Comment",7,"owned_callback") @c_pack_field(5,"Retry",8,"owned_callback") @c_pack_field(5,"Retrying",9,"owned_callback") @c_pack_field(5,"Close",10,"owned_callback") @c_owned_callback(5,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(6,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(7,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(8,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(9,-1,"XL6XhttpSseCallbackOwner",0) @c_owned_callback(10,-1,"XL6XhttpSseCallbackOwner",0) @c_bytes_view(11) @c_bytes_view(12) @c_result("owned_view") @factory(9,0,_dropSseSession) func connectRequest(HttpClient client, xhttp.HttpRequest request, SseClientConfig config, NetProxy proxy, CancellationToken cancel, SseMessageCallback message, SseOpenCallback? open=null, SseCommentCallback? comment=null, SseRetryCallback? retry=null, SseRetryingCallback? retrying=null, SseCloseCallback? close=null, bytes cookiePartition=b"", bytes cachePartition=b"") as SseSession
+
+    extern "xl6XhttpSseRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropSseSession) func retain() as SseSession
+    extern "xl6XhttpSseState" @no_raise @c_const(0) get state() as c_uint
+    extern "xl6XhttpSsePaused" @no_raise @c_const(0) get paused() as bool
+    extern "xl6XhttpSseInfo" @no_raise @c_const(0) @c_output(1,0) func info() as SseClientInfo
+    extern "xl6XhttpSseStop" @no_raise @c_result("bool_status") func stop()
+    extern "xl6XhttpSseResume" @no_raise @c_result("bool_status") func resume()
+    extern "xl6XhttpSseRaiseCause" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

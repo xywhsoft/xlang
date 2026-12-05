@@ -23,9 +23,12 @@ CONTRACTS = {
     "client_policy_contract": "xhttp-client proxy, cookies, response decoding and partitioned cache passed",
     "retry_contract": "xhttp-client retry defaults, Retry-After and replay contract passed",
     "retry_failures": "xhttp-client retry validation, allocation, transport and timer cancellation passed",
+    "sse_contract": "xhttp-client SSE reconnect, pause and callback lifetimes passed",
+    "sse_failures": "xhttp-client SSE callback errors, cancellation and allocation rollback passed",
 }
 EXAMPLES = {"get_over_loopback": "200 hello", "cancel_pending_request": "request cancelled",
-            "reuse_cached_response": "200 cached", "retry_get_over_loopback": "200 ready 1"}
+            "reuse_cached_response": "200 cached", "retry_get_over_loopback": "200 ready 1",
+            "receive_sse_over_loopback": "reading 21.5 7"}
 
 
 def verify(xl, out, source_package, timeout):

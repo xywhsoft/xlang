@@ -1,20 +1,7 @@
 #include "xlang_http_client_api.h"
-#include <__xl_runtime/xl6_native_handle.h>
+#include "client_handles.h"
 #include <xl_foreign_net.h>
 #include <string.h>
-
-static bool borrowProxy(xvalue* value, XL6_NativeHandleAccessV1* access)
-{
-    if (!value || xrtValueType(value) == XVALUE_NULL) return true;
-    xvalue* handle = xrtValueObjectGet(value, XRT_STR_LITERAL("handle"));
-    return xl6NativeHandleAccessBeginV1(handle, xl6NetProxyHandlePolicyV1Get(),
-        XL6_NATIVE_HANDLE_ACCESS_CALL_V1, access);
-}
-
-static bool releaseProxy(XL6_NativeHandleAccessV1* access)
-{
-    return !access->self || xl6NativeHandleAccessEndV1(access);
-}
 
 typedef struct ClientOpen {
     const XL6XhttpClientConfig* Config;
@@ -83,10 +70,10 @@ static int createClient(xvalue* engine, xvalue* context, xvalue* proxy, ClientOp
         if (!contextHandle) return -1;
     }
     XL6_NativeHandleAccessV1 access = {0};
-    if (!borrowProxy(proxy, &access)) return -1;
+    if (!xl6XhttpBorrowOptional(proxy, xl6NetProxyHandlePolicyV1Get(), &access)) return -1;
     open->Proxy = access.raw;
     bool opened = xl6ForeignNetClientVisitV1(engineHandle, contextHandle, openNative, open);
-    if (!releaseProxy(&access)) opened = false;
+    if (!xl6XhttpReleaseOptional(&access)) opened = false;
     if (!opened && *output) {
         xerror* error = xrtTakeError();
         xrtHttpClientDestroy(*output);
@@ -137,10 +124,10 @@ int xl6XhttpClientDo##Name(xhttpclient* client, const xhttprequest* request, \
     native.Cookies.PartitionKey = (xstrview){(const char*)cookiePartition.Data, cookiePartition.Size}; \
     native.Cache.PartitionKey = (xstrview){(const char*)cachePartition.Data, cachePartition.Size}; \
     XL6_NativeHandleAccessV1 access = {0}; \
-    if (!borrowProxy(proxy, &access)) return -1; \
+    if (!xl6XhttpBorrowOptional(proxy, xl6NetProxyHandlePolicyV1Get(), &access)) return -1; \
     native.Proxy.Proxy = access.raw; \
     *output = xrtHttpClientDo##Name(client, request, &native); \
-    if (!releaseProxy(&access) && *output) { \
+    if (!xl6XhttpReleaseOptional(&access) && *output) { \
         xerror* error = xrtTakeError(); \
         Drop(*output); \
         if (error) xrtSetErrorTake(error); \

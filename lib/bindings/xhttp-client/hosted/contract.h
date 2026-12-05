@@ -16,6 +16,28 @@
 #define XL6_CLIENT_TYPE(Type) sizeof(Type), _Alignof(Type)
 #define XL6_CLIENT_FIELD(Type, Field) offsetof(Type, Field), sizeof(((Type*)0)->Field)
 static const uint32 xl6XhttpClientNativeLayout[] = {
+    XL6_CLIENT_TYPE(xhttpsseclientstate), XL6_CLIENT_TYPE(xhttpsseclosereason),
+    XL6_CLIENT_TYPE(xhttpsseclienterror), XL6_CLIENT_TYPE(xhttpsseclientconfig),
+    XL6_CLIENT_FIELD(xhttpsseclientconfig, Parser), XL6_CLIENT_FIELD(xhttpsseclientconfig, Http),
+    XL6_CLIENT_FIELD(xhttpsseclientconfig, MaxReconnects), XL6_CLIENT_FIELD(xhttpsseclientconfig, RetryMin),
+    XL6_CLIENT_FIELD(xhttpsseclientconfig, RetryMax),
+    XL6_CLIENT_TYPE(xhttpsseparserconfig), XL6_CLIENT_FIELD(xhttpsseparserconfig, LineLimit),
+    XL6_CLIENT_FIELD(xhttpsseparserconfig, DataLimit), XL6_CLIENT_FIELD(xhttpsseparserconfig, TypeLimit),
+    XL6_CLIENT_FIELD(xhttpsseparserconfig, IdLimit), XL6_CLIENT_FIELD(xhttpsseparserconfig, Retry),
+    XL6_CLIENT_FIELD(xhttpsseparserconfig, Utf8Policy), XL6_CLIENT_FIELD(xhttpsseparserconfig, EmitComments),
+    XL6_CLIENT_FIELD(xhttpsseparserconfig, EmitRetry),
+    XL6_CLIENT_TYPE(xhttpssemessage), XL6_CLIENT_FIELD(xhttpssemessage, Type),
+    XL6_CLIENT_FIELD(xhttpssemessage, Data), XL6_CLIENT_FIELD(xhttpssemessage, LastEventId),
+    XL6_CLIENT_FIELD(xhttpssemessage, Retry),
+    XL6_CLIENT_TYPE(xhttpsseclientinfo), XL6_CLIENT_FIELD(xhttpsseclientinfo, State),
+    XL6_CLIENT_FIELD(xhttpsseclientinfo, Status), XL6_CLIENT_FIELD(xhttpsseclientinfo, Retry),
+    XL6_CLIENT_FIELD(xhttpsseclientinfo, Messages), XL6_CLIENT_FIELD(xhttpsseclientinfo, Comments),
+    XL6_CLIENT_FIELD(xhttpsseclientinfo, RetryUpdates), XL6_CLIENT_FIELD(xhttpsseclientinfo, Reconnects),
+    XL6_CLIENT_FIELD(xhttpsseclientinfo, Paused),
+    XL6_CLIENT_TYPE(xhttpsseclientevents), XL6_CLIENT_FIELD(xhttpsseclientevents, Open),
+    XL6_CLIENT_FIELD(xhttpsseclientevents, Message), XL6_CLIENT_FIELD(xhttpsseclientevents, Comment),
+    XL6_CLIENT_FIELD(xhttpsseclientevents, Retry), XL6_CLIENT_FIELD(xhttpsseclientevents, Retrying),
+    XL6_CLIENT_FIELD(xhttpsseclientevents, Close), XL6_CLIENT_FIELD(xhttpsseclientevents, Data),
     XL6_CLIENT_TYPE(xstrview), XL6_CLIENT_FIELD(xstrview, Size),
     XL6_CLIENT_TYPE(xbytesview), XL6_CLIENT_FIELD(xbytesview, Size),
     XL6_CLIENT_TYPE(xhttp1callconfig), XL6_CLIENT_FIELD(xhttp1callconfig, WriteSize),
@@ -109,7 +131,7 @@ typedef struct XhttpClientContract {
     const char* clientSha256;
 } XhttpClientContract;
 
-#define XL6_XHTTP_CLIENT_CONTRACT_INIT {sizeof(XhttpClientContract), 3u, XL6_XHTTP_CLIENT_TARGET, \
+#define XL6_XHTTP_CLIENT_CONTRACT_INIT {sizeof(XhttpClientContract), 4u, XL6_XHTTP_CLIENT_TARGET, \
     sizeof(xl6XhttpClientNativeLayout), xl6XhttpClientNativeLayout, XHTTP_CLIENT_HOST_XRT_SHA256, \
     XHTTP_CLIENT_HOST_XHTTP_SHA256, XHTTP_CLIENT_HOST_POLICY_SHA256, XHTTP_CLIENT_HOST_SHA256}
 

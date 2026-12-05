@@ -1,0 +1,160 @@
+import xhttp
+import "xhttp-client" as client
+from "retry_loopback.xl" import engineForRetry, retire
+from "sse_loopback.xl" import acceptSse, sendSse, eventHead, stopResponse
+
+class Observations
+    client.SseMessageView? escapedMessage = null
+    client.SseResponseView? escapedResponse = null
+    client.SseControl? escapedControl = null
+    bytes snapshot = b""
+    int messages = 0
+    int opens = 0
+    int comments = 0
+    int retries = 0
+    int closes = 0
+    c_uint reason = c_uint(99)
+end
+
+func verifyExpires(Observations observed)
+    bool messageExpired = false
+    bool responseExpired = false
+    bool controlExpired = false
+    auto message = observed.escapedMessage
+    auto response = observed.escapedResponse
+    auto control = observed.escapedControl
+    if message == null or response == null or control == null then
+        throw RuntimeError "missing callback views"
+    end
+    try
+        auto retired = message.data()
+    catch Error
+        messageExpired = true
+    end
+    try
+        auto retired = response.status
+    catch Error
+        responseExpired = true
+    end
+    try
+        auto retired = control.info()
+    catch Error
+        controlExpired = true
+    end
+    assert messageExpired and responseExpired and controlExpired, "messageExpired and responseExpired and controlExpired"
+    assert observed.snapshot == b"one", "observed.snapshot == b'one'"
+end
+
+func verifyReconnect(client.HttpClient http, TcpListener listener, string url)
+    auto observed = Observations()
+    auto firstMessage = sem(0, 1)
+    auto secondMessage = sem(0, 1)
+    auto reconnecting = sem(0, 1)
+    auto closed = sem(0, 1)
+    auto config = client.SseSession.defaults()
+    assert config.RetryMin == client.XHTTP_SSE_RETRY_MIN_DEFAULT, "config.RetryMin == client.XHTTP_SSE_RETRY_MIN_DEFAULT"
+    assert config.RetryMax == client.XHTTP_SSE_RETRY_MAX_DEFAULT, "config.RetryMax == client.XHTTP_SSE_RETRY_MAX_DEFAULT"
+    assert uint64(config.MaxReconnects) == client.XHTTP_SSE_RECONNECT_MAX_DEFAULT, "uint64(config.MaxReconnects) == client.XHTTP_SSE_RECONNECT_MAX_DEFAULT"
+    assert config.Http.Timeout == -1 and config.Http.IdleTimeout == -1, "config.Http.Timeout == -1 and config.Http.IdleTimeout == -1"
+    config.Parser.EmitComments = true
+    config.Parser.EmitRetry = true
+    config.MaxReconnects = c_size(1)
+    config.RetryMin = uint64(20)
+    config.RetryMax = uint64(100)
+    auto request = xhttp.HttpRequest.open("GET", url)
+    assert request.addHeader(b"x-example", b"clone"), "request.addHeader(b'x-example', b'clone')"
+    auto temporary = client.SseSession.connectRequest(http, request, config, func(client.SseControl control, client.SseMessageView message) as bool
+        observed.messages += 1
+        assert message.lastEventId() == b"7", "message.lastEventId() == b'7'"
+        if observed.messages == 1 then
+            assert message.eventType() == b"reading", "message.eventType() == b'reading'"
+            observed.escapedMessage = message
+            observed.escapedControl = control
+            observed.snapshot = message.data()
+            control.pause()
+            assert control.paused and firstMessage.post(), "control.paused and firstMessage.post()"
+        else
+            assert message.eventType() == b"message" and message.data() == b"two", "message.eventType() == b'message' and message.data() == b'two'"
+            assert secondMessage.post(), "secondMessage.post()"
+        end
+        return true
+    end, func(client.SseControl control, client.SseResponseView response) as bool
+        assert response.status == c_ushort(200), "response.status == c_ushort(200)"
+        assert (response.header("content-type") ?? b"") == b"text/event-stream", "(response.header('content-type') ?? b'') == b'text/event-stream'"
+        assert response.headerCount == c_size(2), "response.headerCount == c_size(2)"
+        auto headerName, headerValue = response.headerAt(c_size(0))
+        assert headerName != null and (headerValue ?? b"") == b"text/event-stream", "headerName != null and (headerValue ?? b'') == b'text/event-stream'"
+        observed.escapedResponse = response
+        observed.opens += 1
+        return true
+    end, func(client.SseControl control, client.SseCommentView comment) as bool
+        assert comment.text() == b"heartbeat", "comment.text() == b'heartbeat'"
+        observed.comments += 1
+        return true
+    end, func(client.SseControl control, uint64 retry) as bool
+        assert retry == uint64(5), "retry == uint64(5)"
+        observed.retries += 1
+        return true
+    end, func(client.SseControl control, c_size reconnect, uint64 delay, client.SseErrorView? error)
+        assert reconnect == c_size(1) and delay == uint64(20), "reconnect == c_size(1) and delay == uint64(20)"
+        assert reconnecting.post(), "reconnecting.post()"
+    end, func(client.SseControl control, c_uint reason, client.SseErrorView? error)
+        observed.closes += 1
+        observed.reason = reason
+        assert error == null and closed.post(), "error == null and closed.post()"
+    end)
+    request.close()
+    auto session = temporary.retain()
+    temporary.close()
+    try
+        auto first = acceptSse(listener, b"/events", null, b"clone")
+        try
+            sendSse(first, eventHead)
+            sendSse(first, b"id: 7\nevent: reading\ndata: one\n\n: heartbeat\nretry: 5\ndata: two\n\n")
+            assert firstMessage.waitTimeout(5000), "firstMessage.waitTimeout(5000)"
+            assert session.paused and session.info().Messages == uint64(1), "session.paused and session.info().Messages == uint64(1)"
+            assert not secondMessage.tryWait(), "not secondMessage.tryWait()"
+            session.resume()
+            assert secondMessage.waitTimeout(5000), "secondMessage.waitTimeout(5000)"
+        finally
+            first.close()
+        end
+        assert reconnecting.waitTimeout(5000), "reconnecting.waitTimeout(5000)"
+        auto second = acceptSse(listener, b"/events", b"7", b"clone")
+        try
+            sendSse(second, stopResponse)
+        finally
+            second.close()
+        end
+        assert closed.waitTimeout(5000), "closed.waitTimeout(5000)"
+        session.raiseCause()
+        auto info = session.info()
+        assert session.state == client.XHTTP_SSE_CLIENT_CLOSED and info.State == session.state, "session.state == client.XHTTP_SSE_CLIENT_CLOSED and info.State == session.state"
+        assert info.Status == c_ushort(204) and not info.Paused, "info.Status == c_ushort(204) and not info.Paused"
+        assert info.Messages == uint64(2) and info.Comments == uint64(1), "info.Messages == uint64(2) and info.Comments == uint64(1)"
+        assert info.RetryUpdates == uint64(1) and info.Retry == uint64(5) and info.Reconnects == c_size(1), "info.RetryUpdates == uint64(1) and info.Retry == uint64(5) and info.Reconnects == c_size(1)"
+        assert observed.messages == 2 and observed.comments == 1 and observed.retries == 1, "observed.messages == 2 and observed.comments == 1 and observed.retries == 1"
+        assert observed.opens == 1 and observed.closes == 1 and observed.reason == client.XHTTP_SSE_CLOSE_STOP, "observed.opens == 1 and observed.closes == 1 and observed.reason == client.XHTTP_SSE_CLOSE_STOP"
+        verifyExpires(observed)
+    finally
+        session.close()
+    end
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/events"
+        verifyReconnect(http, listener, url)
+        retire(http)
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000), "engine.wait(5000)"
+    end
+    println("xhttp-client SSE reconnect, pause and callback lifetimes passed")
+    return 0
+end

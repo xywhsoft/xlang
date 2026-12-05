@@ -1,0 +1,115 @@
+import "xhttp-client" as client
+from "../test/retry_loopback.xl" import engineForRetry, retire
+from "../test/sse_loopback.xl" import acceptSse, sendSse, eventHead, stopResponse
+
+extern "XhttpClientMeasurement" struct Measurement @header("client_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xhttpClientBenchHeap" @header("client_reference.h") @no_raise @c_output(0) func heap() as Measurement
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpClientBenchSse" @header("client_reference.h") @no_raise @c_text_view(1) @c_output(4,1) func cSse(client.HttpClient http, string url, uint64 messages, bool copy) as Measurement
+
+func serve(TcpListener listener, bytes stream) as int
+    auto first = acceptSse(listener, b"/sample")
+    try
+        sendSse(first, stream)
+    finally
+        first.close()
+    end
+    auto second = acceptSse(listener, b"/sample")
+    try
+        sendSse(second, stopResponse)
+    finally
+        second.close()
+    end
+    return 0
+end
+
+func sampleLanguage(client.HttpClient http, string url, int messages, bool copy) as Measurement
+    auto before = heap()
+    c_double started = now()
+    uint64 count = 0
+    uint64 checksum = 0
+    c_uint closeReason = c_uint(99)
+    auto closed = sem(0, 1)
+    auto config = client.SseSession.defaults()
+    config.RetryMin = uint64(1)
+    config.RetryMax = uint64(1)
+    config.MaxReconnects = c_size(1)
+    auto session = client.SseSession.connect(http, url, config, func(client.SseControl control, client.SseMessageView message) as bool
+        uint64 contribution = 1
+        if copy then
+            auto data = message.data()
+            contribution = uint64(data.length) + uint64(data[0])
+        end
+        count += 1
+        checksum += contribution
+        return true
+    end, null, null, null, null, func(client.SseControl control, c_uint reason, client.SseErrorView? error)
+        closeReason = reason
+        assert closed.post()
+    end)
+    try
+        assert closed.waitTimeout(5000), "SSE benchmark timed out"
+        session.raiseCause()
+        assert count == uint64(messages) and closeReason == client.XHTTP_SSE_CLOSE_STOP, "incomplete SSE workload"
+    finally
+        session.close()
+    end
+    c_double elapsed = now() - started
+    auto after = heap()
+    Measurement result
+    result.Seconds = elapsed
+    result.Allocations = after.Allocations - before.Allocations
+    result.Reallocations = after.Reallocations - before.Reallocations
+    result.Checksum = checksum
+    return result
+end
+
+func runSample(client.HttpClient http, TcpListener listener, string url, int messages, bool copy, bool native)
+    auto wire = Buffer()
+    assert wire.append(eventHead)
+    for index in range(messages)
+        assert wire.append(b"data: x\n\n")
+    end
+    auto server = task.spawn(serve, listener, wire.toBytes())
+    Measurement result
+    if native then
+        result = cSse(http, url, uint64(messages), copy)
+    else
+        result = sampleLanguage(http, url, messages, copy)
+    end
+    assert server.wait(), "SSE benchmark server did not finish"
+    uint64 expected = uint64(messages)
+    if copy then expected *= uint64(121) end
+    assert result.Checksum == expected, "SSE benchmark checksum differs"
+    println(result.Seconds, result.Allocations, result.Reallocations, result.Checksum)
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/sample"
+    try
+        array args = os.args()
+        assert args.length == 5, "usage: <messages> <copy|observe> <c|xlang> <samples>"
+        auto messages = int(args[1])
+        bool copy = string(args[2]) == "copy"
+        bool native = string(args[3]) == "c"
+        auto samples = int(args[4])
+        for index in range(samples)
+            runSample(http, listener, url, messages, copy, native)
+        end
+    finally
+        retire(http)
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end
