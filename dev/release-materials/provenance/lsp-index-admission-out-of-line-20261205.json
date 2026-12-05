@@ -1,0 +1,227 @@
+{
+  "schema": 1,
+  "status": "rejected-performance",
+  "sourceBaseline": "8e4e94503",
+  "optimizedVisitSizeBeforeBytes": 4096,
+  "optimizedVisitSizeCandidateBytes": 3440,
+  "builds": {
+    "windows": {
+      "path": "E:/xlang-lsp-0452-index-row-admission/windows/build-result.json",
+      "bytes": 91426,
+      "sha256": "dc4c311c615ba4fea76796faf23d482d70422a5501ea34d753c64e34a306bfce"
+    },
+    "linux": {
+      "path": "E:/xlang-lsp-0452-index-row-admission/linux/build-result.json",
+      "bytes": 77980,
+      "sha256": "cf27099b77d899782489e2d85f541f712a33eb938f9121cf87e5516611934518"
+    }
+  },
+  "sameVersion": {
+    "result": {
+      "path": "E:/xlang-lsp-0452-index-row-admission/admission-calibration/benchmark/result.json",
+      "bytes": 3023853,
+      "sha256": "98c74ea2aba087b4b65effdf0641e69df9ca4d7c0a7f63bd314ed16a40e22f7a"
+    },
+    "plan": {
+      "path": "E:/xlang-lsp-0452-index-row-admission/admission-calibration/benchmark/plan.json",
+      "bytes": 5284,
+      "sha256": "3dc96eeae5375ed8235b2757f1f63a742577318e61526b1cfe3818ebf784ff6e"
+    },
+    "summary": {
+      "path": "E:/xlang-lsp-0452-index-row-admission/admission-calibration/summary.json",
+      "bytes": 8055,
+      "sha256": "3e96543e704b5656dc88bbb10d7b241c3e381b15239efea8aad50d52c15c91ca"
+    },
+    "status": "calibration-failed",
+    "matchedResponses": 216,
+    "matchedWork": 216,
+    "requests": 432,
+    "processes": 48,
+    "totalGates": 14,
+    "failures": [
+      {
+        "name": "512-imported-declaration/hot/wireP95",
+        "actual": 209.1695,
+        "limit": 200.02615500000002,
+        "passed": false,
+        "baseline": 209.1695,
+        "candidate": 190.5011
+      }
+    ]
+  },
+  "forward": {
+    "result": {
+      "path": "E:/xlang-lsp-0452-index-row-admission/admission-wire/benchmark/result.json",
+      "bytes": 3009510,
+      "sha256": "1d25a80f4e9abd149f2125391f1a8943ee1421ee99e920e1c4ae71c33be159bc"
+    },
+    "plan": {
+      "path": "E:/xlang-lsp-0452-index-row-admission/admission-wire/benchmark/plan.json",
+      "bytes": 5503,
+      "sha256": "aa58a2630e9a0b300e4dcd3924dda4df792ae9984c8b5ad14d9ad6146e1e402f"
+    },
+    "summary": {
+      "path": "E:/xlang-lsp-0452-index-row-admission/admission-wire/summary.json",
+      "bytes": 7942,
+      "sha256": "6c4e3a6091945e035b328c00fa9c3385ff1d366dc30856104c9eff44f9ea6444"
+    },
+    "status": "gates-failed",
+    "matchedResponses": 216,
+    "matchedWork": 216,
+    "requests": 432,
+    "processes": 48,
+    "totalGates": 16,
+    "failures": [
+      {
+        "name": "512-single-declaration/hot/wireP95",
+        "actual": 192.6498,
+        "limit": 184.264395,
+        "passed": false,
+        "baseline": 175.4899
+      }
+    ]
+  },
+  "reversed": {
+    "result": {
+      "path": "E:/xlang-lsp-0452-index-row-admission/admission-reversed/benchmark/result.json",
+      "bytes": 3017665,
+      "sha256": "7847ef9452e26291663bd69ca82aae46557cc7630b7d1abd303a22c19e0f180e"
+    },
+    "plan": {
+      "path": "E:/xlang-lsp-0452-index-row-admission/admission-reversed/benchmark/plan.json",
+      "bytes": 5514,
+      "sha256": "507cc44b67d15e99493402c3e4745cf5850c24209fa094a905f555886511d75d"
+    },
+    "summary": {
+      "path": "E:/xlang-lsp-0452-index-row-admission/admission-reversed/summary.json",
+      "bytes": 5699,
+      "sha256": "9eb7bbaab01e869ed9e51fbdee34133a168b8e85170a4f516972ef92d06a4776"
+    },
+    "status": "passed",
+    "matchedResponses": 216,
+    "matchedWork": 216,
+    "requests": 432,
+    "processes": 48,
+    "totalGates": 16,
+    "failures": []
+  },
+  "combined": {
+    "policy": "paired forward and reversed launch order, all requests retained",
+    "gateCount": 16,
+    "failed": [
+      {
+        "name": "512-single-declaration/hot/wireP95",
+        "actual": 179.6821,
+        "limit": 178.862145,
+        "passed": false,
+        "baseline": 170.3449
+      },
+      {
+        "name": "512-single-declaration/hot/cpuP50",
+        "actual": 156.25,
+        "limit": 147.65625,
+        "passed": false,
+        "baseline": 140.625
+      }
+    ],
+    "matchedResponses": 432,
+    "matchedWork": 432,
+    "requests": 864,
+    "processes": 96,
+    "timing": {
+      "512-single-declaration": {
+        "cold": {
+          "wire": {
+            "baseline": {
+              "p50": 685.2188,
+              "p95": 741.8657
+            },
+            "candidate": {
+              "p50": 691.84,
+              "p95": 738.015
+            }
+          },
+          "medianPairedWireDeltaMs": 1.1818999999999846,
+          "medianPairedCycleRatio": 1.0023934597322977
+        },
+        "first": {
+          "wire": {
+            "baseline": {
+              "p50": 323.9182,
+              "p95": 347.1777
+            },
+            "candidate": {
+              "p50": 316.8336,
+              "p95": 367.3518
+            }
+          },
+          "medianPairedWireDeltaMs": -3.137900000000002,
+          "medianPairedCycleRatio": 0.9903343221359917
+        },
+        "hot": {
+          "wire": {
+            "baseline": {
+              "p50": 150.4545,
+              "p95": 170.3449
+            },
+            "candidate": {
+              "p50": 151.6995,
+              "p95": 179.6821
+            }
+          },
+          "medianPairedWireDeltaMs": 0.07775000000000887,
+          "medianPairedCycleRatio": 1.00001830744332
+        }
+      },
+      "512-imported-declaration": {
+        "cold": {
+          "wire": {
+            "baseline": {
+              "p50": 788.6081,
+              "p95": 819.2187
+            },
+            "candidate": {
+              "p50": 788.7663,
+              "p95": 849.404
+            }
+          },
+          "medianPairedWireDeltaMs": -1.279700000000048,
+          "medianPairedCycleRatio": 0.9997637029797091
+        },
+        "first": {
+          "wire": {
+            "baseline": {
+              "p50": 337.8462,
+              "p95": 385.3632
+            },
+            "candidate": {
+              "p50": 337.4546,
+              "p95": 367.9205
+            }
+          },
+          "medianPairedWireDeltaMs": -6.13594999999998,
+          "medianPairedCycleRatio": 0.9815523200184118
+        },
+        "hot": {
+          "wire": {
+            "baseline": {
+              "p50": 165.6542,
+              "p95": 193.3543
+            },
+            "candidate": {
+              "p50": 165.743,
+              "p95": 187.4392
+            }
+          },
+          "medianPairedWireDeltaMs": -0.12839999999999918,
+          "medianPairedCycleRatio": 0.9989835678280043
+        }
+      }
+    }
+  },
+  "source": {
+    "path": "E:/xlang-lsp-0452-index-row-admission/experimental-source/frontend_index_canonical.inc",
+    "bytes": 9943,
+    "sha256": "e48e6e8179cafdb12ed28ad04ecb179c63d07c1e4734a1fe535ee1527969e97f"
+  }
+}
