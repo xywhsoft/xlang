@@ -361,9 +361,23 @@ xl run lib/bindings/xhttp/examples/serve_http1_over_loopback.xl
 
 示例依次输出 `POST /catalog tea`、`200 tea` 和 `server 200 tea`。 [服务端核心候选回执](../../../dev/release-materials/provenance/xrt-xhttp-server-core-candidate-20261205.json)
 
+## 服务端认证
+
+`HttpServerRequest` 提供源站和代理的通用、Basic、Bearer 和 Digest 读取方法。字段缺失返回 `XHTTP_NEXT_END`，重复字段和错误格式保留 XRT 的请求错误域及原因。通用认证的方案、参数和 Bearer token 返回独立字节。Basic 和 Digest 可以先查询解码大小，再把结果写入调用方的 `Buffer`，字段位置相对于这个缓冲区。打开 `reportShortBuffer` 后，缓冲不足会返回原生 `XHTTP_NEXT_ERROR`、所需长度和空字段，并保留原缓冲内容。默认路径抛出带原生诊断的异常。
+
+未知 Digest 算法名的位置相对于原始认证字段。需要独立字节时用同一请求的 `digestAuthAlgorithm` 或 `proxyDigestAuthAlgorithm`。`HttpReply` 可以追加多条 `WWW-Authenticate` 或 `Proxy-Authenticate`，设置 Digest 认证信息时则替换同名字段。Bearer 和 Digest 的写出在调用点组装原生描述符，XRT 负责校验、转义和发布。
+
+```powershell
+xl run lib/bindings/xhttp/examples/read_server_basic_auth.xl
+xl run lib/bindings/xhttp/examples/build_server_auth_challenges.xl
+xl run lib/bindings/xhttp/examples/challenge_over_loopback_tcp.xl
+```
+
+这三个示例分别读取演示用户名、构造两种质询、通过本地 TCP 返回 `401`。 [服务端认证候选回执](../../../dev/release-materials/provenance/xrt-xhttp-server-auth-candidate-20261205.json)
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 496 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的十二个可执行宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 514 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的十二个可执行宿主调用使用本地转发函数。
 
 Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
 

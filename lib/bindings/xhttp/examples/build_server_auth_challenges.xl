@@ -1,0 +1,17 @@
+// xl run lib/bindings/xhttp/examples/build_server_auth_challenges.xl
+// 使用本机 xhttp。给出两种认证方式，预期依次输出 Basic 和 Bearer 质询。
+import xhttp
+
+func main(...) as int
+    auto reply = xhttp.HttpReply.open(c_ushort(401))
+    assert reply.addBasicChallenge(b"catalog", true)
+    assert reply.addBearerChallenge(xhttp.XHTTP_BEARER_HAS_REALM, b"catalog")
+    // 两条质询共享字段名。按位置枚举可保留两条数据和原生顺序。
+    auto firstName, first = reply.headerAt(c_size(0))
+    auto secondName, second = reply.headerAt(c_size(1))
+    reply.close()
+    assert (firstName ?? b"") == b"WWW-Authenticate" and firstName == secondName
+    println(encoding.decodeUtf8(first ?? b""))
+    println(encoding.decodeUtf8(second ?? b""))
+    return 0
+end

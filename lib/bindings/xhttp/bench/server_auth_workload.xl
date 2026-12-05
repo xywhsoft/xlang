@@ -1,0 +1,205 @@
+import xhttp
+
+extern "XhttpServerAuthMeasurement" struct Measurement @header("server_auth_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpBenchServerBasic" @header("server_auth_reference.h") @no_raise @c_const(0) @c_span(1,"void*","size_t") @c_output(4,1) func cBasic(xhttp.HttpServerRequest request, Buffer decoded, uint64 iterations) as Measurement
+extern "xhttpBenchServerBearer" @header("server_auth_reference.h") @no_raise @c_const(0) @c_output(2,1) func cBearer(xhttp.HttpServerRequest request, uint64 iterations) as Measurement
+extern "xhttpBenchServerDigest" @header("server_auth_reference.h") @no_raise @c_const(0) @c_span(1,"void*","size_t") @c_output(4,1) func cDigest(xhttp.HttpServerRequest request, Buffer decoded, uint64 iterations) as Measurement
+extern "xhttpBenchReplyChallenge" @header("server_auth_reference.h") @no_raise @c_bytes_view(1) @c_output(3,1) func cChallenge(xhttp.HttpReply reply, bytes realm, uint64 iterations) as Measurement
+extern "xhttpBenchReplyDigestInfo" @header("server_auth_reference.h") @no_raise @c_bytes_view(1) @c_output(3,1) func cDigestInfo(xhttp.HttpReply reply, bytes nextNonce, uint64 iterations) as Measurement
+
+func requestWith(bytes auth) as xhttp.HttpServerRequest
+    auto exchange = xhttp.Http1ServerExchange.open()
+    bytes input = b"GET /catalog HTTP/1.1\r\nHost: guide.invalid\r\nAuthorization: Basic dTpw\r\nProxy-Authorization: " + auth + b"\r\n\r\n"
+    auto status, accepted = exchange.feed(input)
+    assert status == xhttp.XHTTP1_SERVER_FEED_COMPLETE and accepted == c_size(input.length)
+    auto request = exchange.request()
+    exchange.close()
+    if request != null then return request end
+    throw RuntimeError "completed request missing"
+end
+
+func record(string phase, Measurement reference, c_double elapsed, Heap before, Heap after, uint64 checksum)
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func basicLoop(xhttp.HttpServerRequest request, Buffer decoded, int iterations) as uint64
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto status, used, fields = request.basicAuth(decoded)
+        assert status == xhttp.XHTTP_NEXT_ITEM
+        checksum += uint64(used) + uint64(fields.User.Length) + uint64(fields.Password.Length)
+    end
+    return checksum
+end
+
+func compareBasic(xhttp.HttpServerRequest request, Buffer decoded, int iterations)
+    auto reference = cBasic(request, decoded, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = basicLoop(request, decoded, iterations)
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("server-basic-into", reference, elapsed, before, after, checksum)
+end
+
+func compareBearer(xhttp.HttpServerRequest request, int iterations)
+    auto reference = cBearer(request, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto status, token = request.proxyBearerAuth()
+        assert status == xhttp.XHTTP_NEXT_ITEM
+        bytes owned = token ?? b""
+        checksum += uint64(owned.length) + uint64(owned[0])
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("server-bearer-owned", reference, elapsed, before, after, checksum)
+end
+
+func compareDigest(xhttp.HttpServerRequest request, Buffer decoded, int iterations)
+    auto reference = cDigest(request, decoded, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto status, used, fields = request.proxyDigestAuth(decoded)
+        assert status == xhttp.XHTTP_NEXT_ITEM
+        checksum += uint64(used) + uint64(fields.Username.Length) + uint64(fields.UnknownAlgorithmName.Length) + uint64(fields.NonceCount)
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("server-digest-unknown-into", reference, elapsed, before, after, checksum)
+end
+
+func compareReply(xhttp.HttpReply reply, int iterations)
+    bytes realm = b"guide"
+    auto reference = cChallenge(reply, realm, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        assert reply.addBearerChallenge(xhttp.XHTTP_BEARER_HAS_REALM, realm)
+        checksum += uint64(reply.removeHeader("WWW-Authenticate"))
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("reply-add-remove-challenge", reference, elapsed, before, after, checksum)
+
+    bytes empty = b""
+    string challengeName = "WWW-Authenticate"
+    reference = cChallenge(reply, realm, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        assert reply.addBearerChallenge(xhttp.XHTTP_BEARER_HAS_REALM, realm, empty, empty, empty, empty)
+        checksum += uint64(reply.removeHeader(challengeName))
+    end
+    elapsed = now() - start
+    after = heap()
+    record("reply-add-remove-prepared", reference, elapsed, before, after, checksum)
+
+    bytes nonce = b"sample-next"
+    reference = cDigestInfo(reply, nonce, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        assert reply.setProxyDigestInfo(xhttp.XHTTP_DIGEST_INFO_HAS_NEXT_NONCE, xhttp.XHTTP_DIGEST_ALGORITHM_MD5,
+            xhttp.XHTTP_DIGEST_QOP_NONE, c_uint(0), nonce)
+        checksum += uint64(reply.headerCount)
+    end
+    elapsed = now() - start
+    after = heap()
+    record("reply-replace-digest-info", reference, elapsed, before, after, checksum)
+
+    reference = cDigestInfo(reply, nonce, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        assert reply.setProxyDigestInfo(xhttp.XHTTP_DIGEST_INFO_HAS_NEXT_NONCE, xhttp.XHTTP_DIGEST_ALGORITHM_MD5,
+            xhttp.XHTTP_DIGEST_QOP_NONE, c_uint(0), nonce, empty, empty)
+        checksum += uint64(reply.headerCount)
+    end
+    elapsed = now() - start
+    after = heap()
+    record("reply-replace-digest-info-prepared", reference, elapsed, before, after, checksum)
+end
+
+func firstBasic(string mode, xhttp.HttpServerRequest request, Buffer decoded)
+    if mode == "cold-c" then
+        auto native = cBasic(request, decoded, 1)
+        println("C", native.Seconds, native.Allocations, native.Reallocations, native.Checksum)
+        return
+    end
+    assert mode == "cold-xlang"
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = basicLoop(request, decoded, 1)
+    c_double elapsed = now() - start
+    auto after = heap()
+    assert before.Enabled and after.Enabled
+    println("xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func main(...) as int
+    auto bearer = requestWith(b"Bearer bench-token")
+    auto decoded = Buffer(256)
+    assert decoded.resize(256)
+    array args = os.args()
+    if args.length == 2 then
+        firstBasic(string(args[1]), bearer, decoded)
+        bearer.close()
+        return 0
+    end
+    auto digest = requestWith(b"Digest username=\"sample\", realm=\"guide\", nonce=\"n\", uri=\"/catalog\", " +
+        b"cnonce=\"c\", nc=00000001, qop=auth, algorithm=Custom-Hash, response=\"0123456789abcdef0123456789abcdef\"")
+    auto reply = xhttp.HttpReply.open(c_ushort(401))
+    assert reply.setProxyDigestInfo(xhttp.XHTTP_DIGEST_INFO_HAS_NEXT_NONCE, xhttp.XHTTP_DIGEST_ALGORITHM_MD5,
+        xhttp.XHTTP_DIGEST_QOP_NONE, c_uint(0), b"initial")
+    for sample in range(5)
+        compareBasic(bearer, decoded, 20000)
+        compareBearer(bearer, 20000)
+        compareDigest(digest, decoded, 20000)
+        compareReply(reply, 20000)
+    end
+    reply.close()
+    digest.close()
+    bearer.close()
+    return 0
+end

@@ -1,0 +1,141 @@
+import xhttp
+
+func requestWith(bytes fields) as xhttp.HttpServerRequest
+    auto exchange = xhttp.Http1ServerExchange.open()
+    bytes wire = b"GET /catalog HTTP/1.1\r\nHost: guide.invalid\r\n" + fields + b"\r\n"
+    auto status, accepted = exchange.feed(wire)
+    assert status == xhttp.XHTTP1_SERVER_FEED_COMPLETE and accepted == c_size(wire.length)
+    auto request = exchange.request()
+    exchange.close()
+    if request != null then return request end
+    throw RuntimeError "completed request missing"
+end
+
+func checkBasicBearer()
+    auto request = requestWith(b"Authorization: Basic dTpw\r\nProxy-Authorization: Bearer edge-token\r\n")
+    auto status, kind, scheme, wire = request.auth()
+    assert status == xhttp.XHTTP_NEXT_ITEM and kind == xhttp.XHTTP_AUTH_TOKEN68
+    assert (scheme ?? b"") == b"Basic" and (wire ?? b"") == b"dTpw"
+    auto proxyStatus, proxyKind, proxyScheme, proxyWire = request.proxyAuth()
+    assert proxyStatus == xhttp.XHTTP_NEXT_ITEM and proxyKind == kind and (proxyScheme ?? b"") == b"Bearer"
+    assert (proxyWire ?? b"") == b"edge-token"
+    auto query, required, measured = request.basicAuth()
+    assert query == xhttp.XHTTP_NEXT_ITEM and required == c_size(3) and not measured.User.Present
+    auto scratch = Buffer(int(required))
+    assert scratch.resize(int(required))
+    auto decoded, used, fields = request.basicAuth(scratch)
+    auto bearer, token = request.proxyBearerAuth()
+    request.close()
+    assert bearer == xhttp.XHTTP_NEXT_ITEM and (token ?? b"") == b"edge-token"
+    assert decoded == xhttp.XHTTP_NEXT_ITEM and used == required
+    assert (xhttp.AuthText.read(scratch, fields.User) ?? b"") == b"u" and (xhttp.AuthText.read(scratch, fields.Password) ?? b"") == b"p"
+
+    auto second = requestWith(b"Authorization: Bearer internal-token\r\nProxy-Authorization: Basic eDo=\r\n")
+    auto explicitStatus, explicitToken = second.bearerAuth()
+    auto basicStatus, basicSize, proxyBasic = second.proxyBasicAuth(scratch)
+    second.close()
+    assert explicitStatus == xhttp.XHTTP_NEXT_ITEM and (explicitToken ?? b"") == b"internal-token"
+    assert basicStatus == xhttp.XHTTP_NEXT_ITEM and basicSize == c_size(2)
+    assert (xhttp.AuthText.read(scratch, proxyBasic.User) ?? b"") == b"x"
+    auto emptyPassword = xhttp.AuthText.read(scratch, proxyBasic.Password)
+    assert proxyBasic.Password.Present and (emptyPassword ?? b"nonempty") == b""
+
+    auto missing = requestWith(b"")
+    auto noAuth, noKind, noScheme, noData = missing.auth()
+    auto noBasic, noSize, noFields = missing.proxyBasicAuth()
+    auto noBearer, noToken = missing.bearerAuth()
+    auto noDigest, noDigestSize, noDigestFields = missing.digestAuth()
+    missing.close()
+    assert noAuth == xhttp.XHTTP_NEXT_END and noKind == xhttp.XHTTP_AUTH_NONE and noScheme == null and noData == null
+    assert noBasic == xhttp.XHTTP_NEXT_END and noSize == c_size(0) and not noFields.User.Present
+    assert noBearer == xhttp.XHTTP_NEXT_END and noToken == null
+    assert noDigest == xhttp.XHTTP_NEXT_END and noDigestSize == c_size(0) and not noDigestFields.Realm.Present
+end
+
+func checkDigest()
+    bytes challenge = (b"Digest username=\"u\", realm=\"catalog\", nonce=\"one\", uri=\"/catalog\", " +
+        b"cnonce=\"client\", nc=00000001, qop=auth, response=\"0123456789abcdef0123456789abcdef\"")
+    auto request = requestWith(b"Authorization: " + challenge + b"\r\nProxy-Authorization: " +
+        challenge + b", algorithm=Custom-Hash\r\n")
+    auto query, needed, data = request.digestAuth()
+    auto proxyQuery, proxyNeeded, proxyData = request.proxyDigestAuth()
+    assert query == xhttp.XHTTP_NEXT_ITEM and proxyQuery == xhttp.XHTTP_NEXT_ITEM and needed == proxyNeeded
+    assert data.Algorithm == xhttp.XHTTP_DIGEST_ALGORITHM_MD5 and not data.Realm.Present
+    assert proxyData.Algorithm == xhttp.XHTTP_DIGEST_ALGORITHM_UNKNOWN and proxyData.UnknownAlgorithmName.Present
+    auto scratch = Buffer(int(needed))
+    assert scratch.resize(int(needed))
+    auto parsed, used, origin = request.digestAuth(scratch)
+    assert parsed == xhttp.XHTTP_NEXT_ITEM and used == needed and request.digestAuthAlgorithm(origin.UnknownAlgorithmName) == null
+    assert (xhttp.DigestText.read(scratch, origin.Realm) ?? b"") == b"catalog"
+    auto proxyParsed, proxyUsed, proxy = request.proxyDigestAuth(scratch)
+    assert proxyParsed == xhttp.XHTTP_NEXT_ITEM and proxyUsed == proxyNeeded
+    auto algorithm = request.proxyDigestAuthAlgorithm(proxy.UnknownAlgorithmName)
+    request.close()
+    assert (algorithm ?? b"") == b"Custom-Hash" and (xhttp.DigestText.read(scratch, proxy.Username) ?? b"") == b"u"
+end
+
+func checkReplyAuth()
+    auto reply = xhttp.HttpReply.open(c_ushort(401))
+    assert reply.addChallenge(b"Example", b"sample")
+    assert reply.addBasicChallenge(b"catalog", true)
+    assert reply.addBearerChallenge(xhttp.XHTTP_BEARER_HAS_REALM, b"catalog")
+    assert reply.addDigestChallenge(xhttp.XHTTP_DIGEST_CHALLENGE_QOP_AUTH,
+        xhttp.XHTTP_DIGEST_ALGORITHM_MD5, b"catalog", b"nonce")
+    assert reply.addProxyChallenge(b"Example")
+    assert reply.addProxyBasicChallenge(b"edge")
+    assert reply.addProxyBearerChallenge(xhttp.XHTTP_BEARER_HAS_SCOPE, b"", b"read")
+    assert reply.addProxyDigestChallenge(xhttp.XHTTP_DIGEST_CHALLENGE_ALGORITHM_EXPLICIT | xhttp.XHTTP_DIGEST_CHALLENGE_QOP_AUTH,
+        xhttp.XHTTP_DIGEST_ALGORITHM_UNKNOWN, b"edge", b"nonce", b"", b"", b"Custom-Hash")
+    assert reply.setDigestInfo(xhttp.XHTTP_DIGEST_INFO_HAS_NEXT_NONCE, xhttp.XHTTP_DIGEST_ALGORITHM_MD5,
+        xhttp.XHTTP_DIGEST_QOP_NONE, c_uint(0), b"original")
+    assert reply.setDigestInfo(xhttp.XHTTP_DIGEST_INFO_HAS_NEXT_NONCE, xhttp.XHTTP_DIGEST_ALGORITHM_MD5,
+        xhttp.XHTTP_DIGEST_QOP_NONE, c_uint(0), b"updated")
+    assert reply.setProxyDigestInfo(xhttp.XHTTP_DIGEST_INFO_HAS_NEXT_NONCE, xhttp.XHTTP_DIGEST_ALGORITHM_MD5,
+        xhttp.XHTTP_DIGEST_QOP_NONE, c_uint(0), b"edge-next")
+    assert reply.headerCount == c_size(10)
+    auto origin, first = reply.headerAt(c_size(0))
+    auto proxy, head = reply.headerAt(c_size(4))
+    assert (origin ?? b"") == b"WWW-Authenticate" and (first ?? b"") == b"Example sample"
+    assert (proxy ?? b"") == b"Proxy-Authenticate" and (head ?? b"") == b"Example"
+    assert (reply.header("Authentication-Info") ?? b"") == b"nextnonce=\"updated\""
+    assert (reply.header("Proxy-Authentication-Info") ?? b"") == b"nextnonce=\"edge-next\""
+
+    auto originRequest = requestWith(b"")
+    auto wire = xhttp.Http1ServerResponse.open(originRequest, reply)
+    reply.close()
+    originRequest.close()
+    auto clientRequest = xhttp.HttpRequest.open("GET", "http://guide.invalid/catalog")
+    auto client = xhttp.Http1Exchange.open(clientRequest)
+    clientRequest.close()
+    auto requestStatus, requestHead = client.output(c_size(4096))
+    assert requestStatus == xhttp.XHTTP1_OUTPUT_DATA
+    client.outputConsume(c_size((requestHead ?? b"").length))
+    for fragment in range(64)
+        auto progress, output = wire.output(c_size(64))
+        if progress == xhttp.XHTTP1_SERVER_OUTPUT_DONE then break end
+        assert progress == xhttp.XHTTP1_SERVER_OUTPUT_DATA
+        bytes part = output ?? b""
+        auto inputStatus, accepted = client.feed(part)
+        assert accepted == c_size(part.length)
+        assert inputStatus == xhttp.XHTTP1_FEED_MORE or inputStatus == xhttp.XHTTP1_FEED_DONE
+        wire.outputConsume(accepted)
+    end
+    wire.close()
+    auto response = client.takeResponse()
+    client.close()
+    auto status, cursor, kind, scheme, value = response.challengeNext(xhttp.HttpAuth.cursor())
+    assert response.status == c_ushort(401) and status == xhttp.XHTTP_NEXT_ITEM
+    assert (scheme ?? b"") == b"Example" and (response.header("Proxy-Authentication-Info") ?? b"") == b"nextnonce=\"edge-next\""
+    auto proxyDigest, next, needed, fields = response.proxyDigestChallengeNext(xhttp.HttpAuth.cursor())
+    assert proxyDigest == xhttp.XHTTP_NEXT_ITEM and needed > c_size(0)
+    assert (response.authFieldBytes(fields.UnknownAlgorithmName) ?? b"") == b"Custom-Hash"
+    response.close()
+end
+
+func main(...) as int
+    checkBasicBearer()
+    checkDigest()
+    checkReplyAuth()
+    println("xhttp server authentication fields and lifetimes passed")
+    return 0
+end

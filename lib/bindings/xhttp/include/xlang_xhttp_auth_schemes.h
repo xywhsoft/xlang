@@ -35,15 +35,21 @@ static inline XL6XhttpBearerChallenge xl6XhttpBearerChallengeView(const xhttpbea
     };
 }
 
+static inline XL6XhttpBasicCredentials xl6XhttpBasicCredentialsView(const xhttpbasicauth* value,
+    const void* data, size_t size)
+{
+    return (XL6XhttpBasicCredentials){
+        .User = xl6XhttpAuthSlice(value->User, data, size),
+        .Password = xl6XhttpAuthSlice(value->Password, data, size)
+    };
+}
+
 static inline int xl6XhttpBasicRead(xbytesview wire, void* output, size_t capacity,
     size_t* size, XL6XhttpBasicCredentials* result)
 {
     xhttpbasicauth value;
     if (!xrtHttpBasicRead(xl6XhttpBytesAsTextView(wire), output, capacity, size, &value)) return 0;
-    *result = (XL6XhttpBasicCredentials){
-        .User = xl6XhttpAuthSlice(value.User, output, *size),
-        .Password = xl6XhttpAuthSlice(value.Password, output, *size)
-    };
+    *result = xl6XhttpBasicCredentialsView(&value, output, *size);
     return 1;
 }
 

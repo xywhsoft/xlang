@@ -1,0 +1,26 @@
+// xl run lib/bindings/xhttp/examples/read_server_basic_auth.xl
+// 使用本机 xhttp。从固定请求读取示例用户名，预期输出 Basic user reader。
+import xhttp
+
+func main(...) as int
+    auto exchange = xhttp.Http1ServerExchange.open()
+    auto status, accepted = exchange.feed(
+        b"GET /catalog HTTP/1.1\r\nHost: guide.invalid\r\nAuthorization: Basic cmVhZGVyOmRlbW8=\r\n\r\n")
+    assert status == xhttp.XHTTP1_SERVER_FEED_COMPLETE
+    auto request = exchange.request()
+    exchange.close()
+    if request == null then throw RuntimeError "missing request" end
+
+    // 先查所需大小，再由调用方提供缓冲区。字段位置相对于该缓冲区。
+    auto found, required, positions = request.basicAuth()
+    assert found == xhttp.XHTTP_NEXT_ITEM
+    auto decoded = Buffer(int(required))
+    assert decoded.resize(int(required))
+    auto items, used, fields = request.basicAuth(decoded)
+    request.close()
+    assert items == xhttp.XHTTP_NEXT_ITEM and used == required
+    auto user = xhttp.AuthText.read(decoded, fields.User)
+    assert (user ?? b"") == b"reader"
+    println("Basic user", encoding.decodeUtf8(user ?? b""))
+    return 0
+end

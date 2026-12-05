@@ -61,24 +61,31 @@ static inline int xl6XhttpDigestChallengeRead(xbytesview wire, void* data, size_
     return 1;
 }
 
+static inline XL6XhttpDigestCredentials xl6XhttpDigestCredentialsView(const xhttpdigestauth* value,
+    const void* data, size_t size, xstrview wire)
+{
+    return (XL6XhttpDigestCredentials){
+        .Flags = value->Flags, .Algorithm = value->Algorithm, .Qop = value->Qop, .NonceCount = value->NonceCount,
+        .Username = xl6XhttpAuthSlice(value->Username, data, size),
+        .UsernameLanguage = xl6XhttpAuthSlice(value->UsernameLanguage, data, size),
+        .Realm = xl6XhttpAuthSlice(value->Realm, data, size),
+        .Nonce = xl6XhttpAuthSlice(value->Nonce, data, size),
+        .Uri = xl6XhttpAuthSlice(value->Uri, data, size),
+        .Cnonce = xl6XhttpAuthSlice(value->Cnonce, data, size),
+        .Response = xl6XhttpAuthSlice(value->Response, data, size),
+        .Opaque = xl6XhttpAuthSlice(value->Opaque, data, size),
+        .UnknownAlgorithmName = value->Algorithm == XHTTP_DIGEST_ALGORITHM_UNKNOWN
+            ? xl6XhttpAuthSlice(value->AlgorithmName, wire.Data, wire.Size) : (XL6XhttpDigestSlice){0}
+    };
+}
+
 static inline int xl6XhttpDigestAuthRead(xbytesview wire, void* data, size_t capacity,
     size_t* size, XL6XhttpDigestCredentials* output)
 {
     xhttpdigestauth value;
-    if (!xrtHttpDigestAuthRead(xl6XhttpBytesAsTextView(wire), data, capacity, size, &value)) return 0;
-    *output = (XL6XhttpDigestCredentials){
-        .Flags = value.Flags, .Algorithm = value.Algorithm, .Qop = value.Qop, .NonceCount = value.NonceCount,
-        .Username = xl6XhttpAuthSlice(value.Username, data, *size),
-        .UsernameLanguage = xl6XhttpAuthSlice(value.UsernameLanguage, data, *size),
-        .Realm = xl6XhttpAuthSlice(value.Realm, data, *size),
-        .Nonce = xl6XhttpAuthSlice(value.Nonce, data, *size),
-        .Uri = xl6XhttpAuthSlice(value.Uri, data, *size),
-        .Cnonce = xl6XhttpAuthSlice(value.Cnonce, data, *size),
-        .Response = xl6XhttpAuthSlice(value.Response, data, *size),
-        .Opaque = xl6XhttpAuthSlice(value.Opaque, data, *size),
-        .UnknownAlgorithmName = value.Algorithm == XHTTP_DIGEST_ALGORITHM_UNKNOWN
-            ? xl6XhttpAuthSlice(value.AlgorithmName, wire.Data, wire.Size) : (XL6XhttpDigestSlice){0}
-    };
+    const xstrview text = xl6XhttpBytesAsTextView(wire);
+    if (!xrtHttpDigestAuthRead(text, data, capacity, size, &value)) return 0;
+    *output = xl6XhttpDigestCredentialsView(&value, data, *size, text);
     return 1;
 }
 

@@ -104,9 +104,16 @@ def build(package, sdk, out):
                     "xrtHttp1ServerExchangeFeed", "xrtHttp1ServerExchangeNext", "xrtHttp1ServerExchangeRequest",
                     "xrtHttp1ServerResponseInform", "xrtHttp1ServerResponsePrepare", "xrtHttp1ServerResponseCreate",
                     "xrtHttp1ServerResponseOutput", "xrtHttp1ServerResponseOutputConsume", "xrtHttp1ServerResponseWait",
-                    "xrtHttpBridge1ServerResponsePrepareSource", "xrtHttpBridgeServerWireBody", "xrtHttpBridgeServerWireChunks"}
-    if len(exports) != 496 or not required_api.issubset(exports):
-        raise ValueError("xhttp API surface differs from the selected 496 upstream exports")
+                    "xrtHttpBridge1ServerResponsePrepareSource", "xrtHttpBridgeServerWireBody", "xrtHttpBridgeServerWireChunks",
+                    "xrtHttpServerRequestAuth", "xrtHttpServerRequestProxyAuth", "xrtHttpServerRequestBasicAuth",
+                    "xrtHttpServerRequestProxyBasicAuth", "xrtHttpServerRequestBearerAuth",
+                    "xrtHttpServerRequestProxyBearerAuth", "xrtHttpServerRequestDigestAuth",
+                    "xrtHttpServerRequestProxyDigestAuth", "xrtHttpReplyAddChallenge", "xrtHttpReplyAddProxyChallenge",
+                    "xrtHttpReplyAddBasicChallenge", "xrtHttpReplyAddProxyBasicChallenge", "xrtHttpReplyAddBearerChallenge",
+                    "xrtHttpReplyAddProxyBearerChallenge", "xrtHttpReplyAddDigestChallenge",
+                    "xrtHttpReplyAddProxyDigestChallenge", "xrtHttpReplySetDigestInfo", "xrtHttpReplySetProxyDigestInfo"}
+    if len(exports) != 514 or not required_api.issubset(exports):
+        raise ValueError("xhttp API surface differs from the selected 514 upstream exports")
     imports = xrt_imports(direct, out, env)
     allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$",
                              (ROOT / "src/runtime/xl6_host_xrt_symbols.h").read_text(encoding="utf-8"), re.M))

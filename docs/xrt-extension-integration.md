@@ -17,7 +17,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 1 | `xjwt` | | 候选覆盖 24 个函数。Windows 和 Linux 统一安装包通过默认选择、显式切换、独立 AOT 与下游共享模块验收。正式交付待完成 |
 | 1 | `xoauth2` | `xjwt` | 基础源码候选覆盖 PKCE、授权码、刷新、用户资料及与 `xjwt` 的 OIDC 组合。预设、回调、完整的传输生命周期及交付待验收 |
 | 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。Windows 和 Linux 隔离重建的运行树通过默认导入、JIT、独立 AOT 和下游共享模块验收。原生静态与动态变体、成本及正式交付待验收 |
-| 2 | `xhttp` | | 双平台静态和动态候选含 496 个原生入口，覆盖 HTTP 字段、缓存语义、正文、客户端交换和认证，以及服务端缓冲请求、Reply、HTTP/1 响应序列化与异步正文等待。服务端事件与认证适配、其余消息模块及正式运行包验收继续推进 |
+| 2 | `xhttp` | | 双平台静态和动态候选含 514 个原生入口，覆盖 HTTP 字段、缓存语义、正文、客户端交换和认证，以及服务端缓冲请求、Reply、认证字段、HTTP/1 响应序列化与异步正文等待。服务端事件、其余消息模块及正式运行包验收继续推进 |
 | 2 | `xhttp-policy` | `xhttp` | 独立候选含 94 个原生入口，覆盖重定向、重试、Cookie Jar、字段适配、缓存保存与复用决策、验证、更新、失效、范围片段和内存缓存。缓存响应组装、语言层自定义存储回调、Digest 和 Cookie Jar 的语言层公共后缀回调待接入 |
 | 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 核对旧 `xhttp.client` 导入和兼容迁移 |
 | 2 | `xhttp-server` | `xhttp` | 建独立包，核对宿主服务端能力 |
@@ -97,6 +97,8 @@ Origin 解析与规范写出增加 13 个原生入口。语言接口提供来源
 `xhttp` 的客户端认证适配增加 20 个原生入口。请求独立管理源站和代理凭据，响应保留质询游标的查询、推进和结束语义。未知 Digest 算法名以响应字段的有界位置表示，可按需取得独立副本。本机 TCP 回环测试核对了实际发送的两个请求认证字段和分片返回的 Basic 质询。 [设置客户端认证](../lib/bindings/xhttp/examples/set_client_authentication.xl) · [读取响应质询](../lib/bindings/xhttp/examples/read_client_challenges.xl) · [读取 Digest 响应信息](../lib/bindings/xhttp/examples/read_client_digest_info.xl) · [候选与成本回执](../dev/release-materials/provenance/xrt-xhttp-client-auth-candidate-20261205.json)
 
 `xhttp` 的服务端核心候选增加 84 个上游原生入口，覆盖请求和回复对象、缓冲请求状态机、冻结与发送响应及异步正文可读性。服务端请求的引用、Reply 字段视图以及已冻结响应各自保留原生生命周期。 [解析请求](../lib/bindings/xhttp/examples/parse_http1_server_request.xl) · [构建回复](../lib/bindings/xhttp/examples/build_http1_server_reply.xl) · [TCP 回环服务](../lib/bindings/xhttp/examples/serve_http1_over_loopback.xl) · [候选与成本回执](../dev/release-materials/provenance/xrt-xhttp-server-core-candidate-20261205.json)
+
+`xhttp` 的服务端认证绑定增加 18 个原生入口。源站与代理字段各自使用原生的唯一性、错误和写出规则。Basic 与 Digest 提供长度查询和调用方缓冲区，Bearer 与 Digest 的回复描述符由编译器直接组装。 [读取 Basic 用户名](../lib/bindings/xhttp/examples/read_server_basic_auth.xl) · [构造认证质询](../lib/bindings/xhttp/examples/build_server_auth_challenges.xl) · [TCP 回环质询](../lib/bindings/xhttp/examples/challenge_over_loopback_tcp.xl) · [候选与成本回执](../dev/release-materials/provenance/xrt-xhttp-server-auth-candidate-20261205.json)
 
 `xcron` 的表达式与日历候选使用原生位图、UTC 毫秒、不带时区的民用时间和有界月搜索。两端从同一源码归档默认导入，运行合同、分配失败与独立 AOT 检查，以及三个离线教学示例。成本对照分别测量编译、匹配、下一次触发和游标生命周期。旧 `crontab` 的本地秒数、时区转换和文本描述属于后续迁移范围。 [源码与教学示例](../lib/bindings/xcron/README.md) · [表达式与日历验收回执](../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
 
