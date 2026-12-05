@@ -24,6 +24,11 @@ static const uint32 xl6XhttpClientNativeLayout[] = {
     XL6_CLIENT_FIELD(xhttp1exchangeconfig, Trailers), XL6_CLIENT_FIELD(xhttp1exchangeconfig, MaxInformational),
     XL6_CLIENT_FIELD(xhttp1exchangeconfig, AllowRawTransferCodings),
     XL6_CLIENT_TYPE(xhttpredirectconfig), XL6_CLIENT_FIELD(xhttpredirectconfig, MaxHops),
+    XL6_CLIENT_TYPE(xhttpretrymode), XL6_CLIENT_TYPE(xhttpretryconfig),
+    XL6_CLIENT_FIELD(xhttpretryconfig, BaseDelay), XL6_CLIENT_FIELD(xhttpretryconfig, MaxDelay),
+    XL6_CLIENT_FIELD(xhttpretryconfig, Flags), XL6_CLIENT_FIELD(xhttpretryconfig, MaxRetries),
+    XL6_CLIENT_TYPE(xhttpretryoptions), XL6_CLIENT_FIELD(xhttpretryoptions, Mode),
+    XL6_CLIENT_FIELD(xhttpretryoptions, Flags),
     XL6_CLIENT_TYPE(xhttp1requestoptions), XL6_CLIENT_FIELD(xhttp1requestoptions, CustomTarget),
     XL6_CLIENT_TYPE(xhttpclientpoolconfig),
     XL6_CLIENT_FIELD(xhttpclientpoolconfig, MaxConnections), XL6_CLIENT_FIELD(xhttpclientpoolconfig, MaxConnectionsPerOrigin),
@@ -104,7 +109,7 @@ typedef struct XhttpClientContract {
     const char* clientSha256;
 } XhttpClientContract;
 
-#define XL6_XHTTP_CLIENT_CONTRACT_INIT {sizeof(XhttpClientContract), 2u, XL6_XHTTP_CLIENT_TARGET, \
+#define XL6_XHTTP_CLIENT_CONTRACT_INIT {sizeof(XhttpClientContract), 3u, XL6_XHTTP_CLIENT_TARGET, \
     sizeof(xl6XhttpClientNativeLayout), xl6XhttpClientNativeLayout, XHTTP_CLIENT_HOST_XRT_SHA256, \
     XHTTP_CLIENT_HOST_XHTTP_SHA256, XHTTP_CLIENT_HOST_POLICY_SHA256, XHTTP_CLIENT_HOST_SHA256}
 

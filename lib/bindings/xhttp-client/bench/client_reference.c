@@ -2,6 +2,7 @@
 #include <__xl_runtime/xl6_execution_resource.h>
 #include <__xl_runtime/xl6_native_handle.h>
 #include <xl_foreign_net.h>
+#include <string.h>
 
 static int finish(const xmemdebugsnapshot* before, double start, uint64 checksum, XhttpClientMeasurement* output)
 {
@@ -103,6 +104,35 @@ int xhttpClientBenchResult(const xfuture* future, uint64 iterations, XhttpClient
         xrtHttpResultDestroy(result);
         if (!ok) return 0;
         checksum += info.ResponseBodyBytes + info.State;
+    }
+    return finish(&before, start, checksum, output);
+}
+
+int xhttpClientBenchRetry(xhttpclient* client, xstrview url, uint64 iterations, XhttpClientMeasurement* output)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 i = 0; i < iterations; ++i) {
+        xhttpresult* result = xrtHttpClientGetSync(client, url, NULL);
+        if (!result) return 0;
+        xhttpcallinfo info;
+        bool observed = xrtHttpResultInfo(result, &info);
+        xhttpresponse* response = xrtHttpResultTakeResponse(result);
+        xrtHttpResultDestroy(result);
+        if (!response) return 0;
+        uint16 status = xrtHttpResponseStatus(response);
+        xbytesview body = xrtHttpResponseBody(response);
+        uint8* copy = NULL;
+        if (observed && info.Retries == 1 && status == 200 && body.Size == 5 && !memcmp(body.Data, "ready", 5)) {
+            copy = xrtMalloc(body.Size);
+            if (copy) memcpy(copy, body.Data, body.Size);
+        }
+        xrtHttpResponseDestroy(response);
+        if (!copy) return 0;
+        checksum += info.Retries + status + body.Size + copy[0];
+        xrtFree(copy);
     }
     return finish(&before, start, checksum, output);
 }

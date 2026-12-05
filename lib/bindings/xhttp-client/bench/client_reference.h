@@ -14,5 +14,6 @@ int xhttpClientBenchOpen(xvalue* engine, uint64 iterations, XhttpClientMeasureme
 int xhttpClientBenchOpenTls(xvalue* engine, xvalue* context, uint64 iterations, XhttpClientMeasurement* output);
 int xhttpClientBenchStats(const xhttpclient* client, uint64 iterations, XhttpClientMeasurement* output);
 int xhttpClientBenchResult(const xfuture* future, uint64 iterations, XhttpClientMeasurement* output);
+int xhttpClientBenchRetry(xhttpclient* client, xstrview url, uint64 iterations, XhttpClientMeasurement* output);
 
 #endif

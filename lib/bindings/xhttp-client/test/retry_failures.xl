@@ -1,0 +1,158 @@
+import xhttp
+import "xhttp-client" as client
+from "retry_loopback.xl" import engineForRetry, respond, checkResult, retire, retryLater, ready
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkOpenAllocation(NetEngine engine)
+    auto trust = lessonClientContext()
+    auto config = client.HttpClient.defaults()
+    config.Retry.MaxRetries = c_uint(1)
+    for budget in range(48)
+        client.HttpClient? http = null
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            http = client.HttpClient.openConfigured(engine, config, trust)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if http != null then
+            assert budget > 0 and not injected
+            retire(http)
+            return
+        end
+    end
+    throw RuntimeError "retry-enabled client allocation sweep did not reach success"
+end
+
+func rejectConfiguration(NetEngine engine, client.HttpClientConfig config)
+    bool rejected = false
+    try
+        auto unexpected = client.HttpClient.open(engine, config)
+        unexpected.close()
+    catch failure
+        rejected = failure.code == client.XHTTP_CLIENT_ERROR_CONFIG
+    end
+    assert rejected
+end
+
+func rejectOptions(client.HttpClient http, xhttp.HttpRequest request, client.HttpCallOptions options)
+    bool rejected = false
+    try
+        auto unexpected = http.doAsync(request, options)
+        unexpected.close()
+    catch failure
+        rejected = failure.code == client.XHTTP_CLIENT_ERROR_RETRY
+    end
+    assert rejected and request.target() == "/invalid"
+end
+
+func checkValidation(NetEngine engine, string origin)
+    auto config = client.HttpClient.defaults()
+    config.Retry.MaxDelay = uint64(0)
+    rejectConfiguration(engine, config)
+    config.Retry = client.HttpClient.retryDefaults()
+    config.Retry.BaseDelay = config.Retry.MaxDelay + uint64(1)
+    rejectConfiguration(engine, config)
+    config.Retry = client.HttpClient.retryDefaults()
+    config.Retry.Flags = c_uint(16)
+    rejectConfiguration(engine, config)
+    auto http = client.HttpClient.open(engine)
+    auto request = xhttp.HttpRequest.open("GET", origin + "/invalid")
+    try
+        auto options = client.HttpClient.callDefaults()
+        options.Retry.Mode = c_uint(3)
+        rejectOptions(http, request, options)
+        options.Retry = client.HttpClient.retryOptionsDefault()
+        options.Retry.Flags = c_uint(2)
+        rejectOptions(http, request, options)
+        assert http.stats().RequestsStarted == uint64(0)
+    finally
+        request.close()
+        retire(http)
+    end
+end
+
+func checkDeadlineAndCancellation(NetEngine engine, TcpListener listener, string origin)
+    auto config = client.HttpClient.defaults()
+    config.Retry.MaxRetries = c_uint(1)
+    config.Retry.MaxDelay = uint64(3000)
+    auto http = client.HttpClient.open(engine, config)
+    auto cancelled = http.getAsync(origin + "/cancel")
+    respond(listener, "GET", b"/cancel", b"", retryLater)
+    assert cancelled.waitFor(50) == client.XWAIT_TIMEOUT and cancelled.cancel()
+    assert cancelled.waitFor(5000) == client.XWAIT_OK and cancelled.state == client.XFUTURE_CANCELLED
+    cancelled.close()
+
+    auto options = client.HttpClient.callDefaults()
+    options.Timeout = 750
+    auto expiring = http.getAsync(origin + "/deadline", options)
+    respond(listener, "GET", b"/deadline", b"", retryLater)
+    assert expiring.waitFor(5000) == client.XWAIT_OK and expiring.state == client.XFUTURE_FAILED
+    bool timedOut = false
+    try
+        expiring.raiseCause()
+    catch failure
+        timedOut = failure.code == client.XHTTP_CLIENT_ERROR_TIMEOUT_TOTAL
+    end
+    expiring.close()
+    assert timedOut
+
+    auto next = http.getAsync(origin + "/after")
+    respond(listener, "GET", b"/after", b"", ready)
+    checkResult(next, 200, b"ready", c_size(0))
+    assert http.stats().ConnectionsOpened == uint64(3)
+    retire(http)
+end
+
+func checkTransportReplay(NetEngine engine, TcpListener listener, string origin)
+    auto config = client.HttpClient.defaults()
+    config.Retry.BaseDelay = uint64(0)
+    config.Retry.MaxRetries = c_uint(1)
+    config.Retry.Flags = client.XHTTP_RETRY_TRANSPORT
+    auto http = client.HttpClient.open(engine, config)
+    auto replayed = http.getAsync(origin + "/early-eof")
+    respond(listener, "GET", b"/early-eof", b"", b"")
+    respond(listener, "GET", b"/early-eof", b"", ready)
+    checkResult(replayed, 200, b"ready", c_size(1))
+
+    auto incomplete = http.getAsync(origin + "/partial")
+    respond(listener, "GET", b"/partial", b"", b"HTTP/1.1 200 OK\r\nContent-Len")
+    assert incomplete.waitFor(5000) == client.XWAIT_OK and incomplete.state == client.XFUTURE_FAILED
+    bool failedWithProtocol = false
+    try
+        incomplete.raiseCause()
+    catch failure
+        failedWithProtocol = failure.code == client.XHTTP_CLIENT_ERROR_PROTOCOL and failure.cause.message.length > 0
+    end
+    incomplete.close()
+    assert failedWithProtocol and http.stats().ConnectionsOpened == uint64(3)
+    retire(http)
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string origin = "http://127.0.0.1:" + string(listener.localAddress().port)
+    try
+        checkOpenAllocation(engine)
+        checkValidation(engine, origin)
+        checkDeadlineAndCancellation(engine, listener, origin)
+        checkTransportReplay(engine, listener, origin)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-client retry validation, allocation, transport and timer cancellation passed")
+    return 0
+end

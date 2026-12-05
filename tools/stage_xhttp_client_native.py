@@ -38,6 +38,7 @@ EXPORTS = {
     "xrtHttpResultBuffered", "xrtHttpResultDestroy", "xrtHttpResultInfo", "xrtHttpResultRedirects",
     "xrtHttpResultRef", "xrtHttpResultResponse", "xrtHttpResultTakeResponse", "xrtHttpResultTakeTcp",
     "xrtHttpResultTakeTls", "xrtHttpResultTcp", "xrtHttpResultTls", "xrtHttpResultUpgraded",
+    "xrtHttpRetryConfigInit", "xrtHttpRetryOptionsInit",
 }
 
 
@@ -122,6 +123,9 @@ def build(package, sdk, dependencies_root, out):
         raise ValueError(f"resident XRT symbols missing: {sorted(resident - allowed)}")
     if "xrtHttp1ExchangeCreate" not in peer_symbols["xhttp"] or "xrtHttpRedirectRequest" not in peer_symbols["xhttp-policy"]:
         raise ValueError("xhttp-client lost the matched exchange or redirect provider")
+    if ("xrtHttpRetryAfterFields" not in peer_symbols["xhttp"] or
+            not {"xrtHttpRetryBackoff", "xrtHttpRetryStatusDefault"}.issubset(peer_symbols["xhttp-policy"])):
+        raise ValueError("xhttp-client lost the matched Retry-After or retry policy provider")
     if "xrtMalloc" not in resident or "xrtFree" not in resident:
         raise ValueError("xhttp-client lost the resident allocator")
 

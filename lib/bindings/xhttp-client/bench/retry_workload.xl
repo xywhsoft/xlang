@@ -1,0 +1,132 @@
+import "xhttp-client" as client
+from "../test/retry_loopback.xl" import engineForRetry, respond, retire, retryNow, ready
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext
+
+extern "XhttpClientMeasurement" struct Measurement @header("client_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpClientBenchRetry" @header("client_reference.h") @no_raise @c_text_view(1) @c_output(3,1) func cRetry(client.HttpClient http, string url, uint64 iterations) as Measurement
+
+func serve(TcpListener listener, int iterations) as int
+    for index in range(iterations)
+        respond(listener, "GET", b"/sample", b"", retryNow)
+        respond(listener, "GET", b"/sample", b"", ready)
+    end
+    return 0
+end
+
+func retry(client.HttpClient http, string url, int iterations) as uint64
+    uint64 total = 0
+    for index in range(iterations)
+        auto result = http.getSync(url)
+        auto info = result.info()
+        auto response = result.takeResponse()
+        result.close()
+        if response == null then throw RuntimeError "missing retry benchmark response" end
+        auto body = response.body()
+        int status = int(response.status)
+        response.close()
+        assert info.Retries == c_size(1) and status == 200
+        if body == null then throw RuntimeError "missing retry benchmark body" end
+        assert body == b"ready"
+        total += uint64(info.Retries) + uint64(status) + uint64(body.length) + uint64(body[0])
+    end
+    return total
+end
+
+func nativeSample(client.HttpClient http, TcpListener listener, string url, int iterations) as Measurement
+    auto server = task.spawn(serve, listener, iterations)
+    auto sample = cRetry(http, url, uint64(iterations))
+    assert server.wait()
+    return sample
+end
+
+func languageSample(client.HttpClient http, TcpListener listener, string url, int iterations) as Measurement
+    auto server = task.spawn(serve, listener, iterations)
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = retry(http, url, iterations)
+    c_double elapsed = now() - start
+    auto after = heap()
+    assert server.wait() and before.Enabled and after.Enabled
+    Measurement sample
+    sample.Seconds = elapsed
+    sample.Allocations = after.AllocCount - before.AllocCount
+    sample.Reallocations = after.ReallocCount - before.ReallocCount
+    sample.Checksum = checksum
+    return sample
+end
+
+func show(string path, Measurement sample)
+    println(path, sample.Seconds, sample.Allocations, sample.Reallocations, sample.Checksum)
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/sample"
+    auto config = client.HttpClient.defaults()
+    config.Retry.MaxRetries = c_uint(1)
+    config.Retry.Flags = client.XHTTP_RETRY_STATUS | client.XHTTP_RETRY_RESPECT_AFTER
+    auto http = client.HttpClient.openConfigured(engine, config, lessonClientContext())
+    try
+        array args = os.args()
+        if args.length == 2 then
+            if string(args[1]) == "cold-c" then
+                show("C", nativeSample(http, listener, url, 1))
+            else
+                assert string(args[1]) == "cold-xlang"
+                show("xlang", languageSample(http, listener, url, 1))
+            end
+        else
+            for index in range(5)
+                Measurement native
+                Measurement language
+                if index % 2 == 0 then
+                    native = nativeSample(http, listener, url, 25)
+                    language = languageSample(http, listener, url, 25)
+                else
+                    language = languageSample(http, listener, url, 25)
+                    native = nativeSample(http, listener, url, 25)
+                end
+                assert native.Checksum == language.Checksum
+                show("C", native)
+                show("xlang", language)
+            end
+        end
+    finally
+        retire(http)
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

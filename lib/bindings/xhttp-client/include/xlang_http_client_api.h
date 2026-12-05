@@ -20,6 +20,7 @@ typedef struct XL6XhttpClientConfig {
     int64 Timeout;
     int64 IdleTimeout;
     xhttpredirectconfig Redirect;
+    xhttpretryconfig Retry;
     xhttpclientpoolconfig Pool;
     xtlsstreamconfig TlsStream;
     xhttpresumeconfig Resume;
@@ -34,6 +35,7 @@ typedef struct XL6XhttpCallOptions {
     int64 IdleTimeout;
     uint64 ResponseBodyLimit;
     xhttpredirectmode Redirect;
+    xhttpretryoptions Retry;
     xhttpproxymode ProxyMode;
     uint32 CookieFlags;
     xhttpdecompressmode Decompress;
@@ -127,18 +129,25 @@ static inline void xl6XhttpClientConfigInit(XL6XhttpClientConfig* output)
 {
     xhttpclientconfig config;
     xrtHttpClientConfigInit(&config);
-    *output = (XL6XhttpClientConfig){config.Call, config.Exchange, config.Timeout,
-        config.IdleTimeout, config.Redirect, config.Pool, config.TlsStream, config.Resume,
-        config.Decompress, xl6XhttpCacheSettings(&config.Cache), config.SystemTrust};
+    *output = (XL6XhttpClientConfig){
+        .Stream = config.Call, .Exchange = config.Exchange, .Timeout = config.Timeout,
+        .IdleTimeout = config.IdleTimeout, .Redirect = config.Redirect, .Retry = config.Retry,
+        .Pool = config.Pool, .TlsStream = config.TlsStream, .Resume = config.Resume,
+        .Decompress = config.Decompress, .Cache = xl6XhttpCacheSettings(&config.Cache),
+        .SystemTrust = config.SystemTrust
+    };
 }
 
 static inline void xl6XhttpCallOptionsInit(XL6XhttpCallOptions* output)
 {
     xhttpcalloptions options;
     xrtHttpCallOptionsInit(&options);
-    *output = (XL6XhttpCallOptions){options.Request.TargetForm, options.Timeout,
-        options.IdleTimeout, options.ResponseBodyLimit, options.Redirect, options.Proxy.Mode,
-        options.Cookies.Flags, options.Decompress, options.Cache.Mode};
+    *output = (XL6XhttpCallOptions){
+        .TargetForm = options.Request.TargetForm, .Timeout = options.Timeout,
+        .IdleTimeout = options.IdleTimeout, .ResponseBodyLimit = options.ResponseBodyLimit,
+        .Redirect = options.Redirect, .Retry = options.Retry, .ProxyMode = options.Proxy.Mode,
+        .CookieFlags = options.Cookies.Flags, .Decompress = options.Decompress, .CacheMode = options.Cache.Mode
+    };
 }
 
 static inline const xhttpcalloptions* xl6XhttpCallNativeOptions(const XL6XhttpCallOptions* options,
@@ -152,6 +161,7 @@ static inline const xhttpcalloptions* xl6XhttpCallNativeOptions(const XL6XhttpCa
     native->IdleTimeout = options->IdleTimeout;
     native->ResponseBodyLimit = options->ResponseBodyLimit;
     native->Redirect = options->Redirect;
+    native->Retry = options->Retry;
     native->Proxy.Mode = options->ProxyMode;
     native->Cookies.Flags = options->CookieFlags;
     native->Decompress = options->Decompress;

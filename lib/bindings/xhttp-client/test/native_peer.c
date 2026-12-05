@@ -30,6 +30,10 @@ bool xhttpClientRejectBadHost(void)
     if (xl6XhttpClientNativeBindV1(&bad, missing, &absent) != XHTTP_CLIENT_HOST_CONTRACT ||
         attempts || absent) return false;
     bad = good;
+    --bad.revision;
+    if (xl6XhttpClientNativeBindV1(&bad, missing, &absent) != XHTTP_CLIENT_HOST_CONTRACT ||
+        attempts || absent) return false;
+    bad = good;
     bad.policySha256 = "different-policy";
     if (xl6XhttpClientNativeBindV1(&bad, missing, &absent) != XHTTP_CLIENT_HOST_CONTRACT ||
         attempts || absent) return false;

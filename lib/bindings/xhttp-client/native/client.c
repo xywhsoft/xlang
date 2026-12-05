@@ -51,6 +51,7 @@ static bool openNative(xnetengine* engine, const xtlsclientconfig* tls, void* op
     native.Timeout = config->Timeout;
     native.IdleTimeout = config->IdleTimeout;
     native.Redirect = config->Redirect;
+    native.Retry = config->Retry;
     native.Pool = config->Pool;
     native.TlsStream = config->TlsStream;
     native.Resume = config->Resume;

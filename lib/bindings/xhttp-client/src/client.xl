@@ -19,6 +19,8 @@ export const c_int XHTTP_CALL_FAILED = 5
 export const c_int XHTTP_CALL_CANCELLED = 6
 
 export const c_int XHTTP_CALL_PHASE_QUEUED = 0
+export const c_int XHTTP_CALL_PHASE_CACHE = 1
+export const c_int XHTTP_CALL_PHASE_RETRY = 2
 export const c_int XHTTP_CALL_PHASE_POOL = 3
 export const c_int XHTTP_CALL_PHASE_CONNECT = 4
 export const c_int XHTTP_CALL_PHASE_PROXY = 5
@@ -52,6 +54,18 @@ export const c_int XHTTP_CLIENT_ERROR_RETRY = 21
 export const c_int XHTTP_CLIENT_ERROR_COOKIE = 22
 export const c_int XHTTP_CLIENT_ERROR_DECOMPRESSION = 23
 export const c_int XHTTP_CLIENT_ERROR_INTERNAL = 24
+
+export const c_uint XHTTP_RETRY_MAX_DEFAULT = 2
+export const int64 XHTTP_RETRY_BASE_DEFAULT = 250
+export const int64 XHTTP_RETRY_DELAY_MAX_DEFAULT = 30000
+export const c_uint XHTTP_RETRY_STATUS = 1
+export const c_uint XHTTP_RETRY_TRANSPORT = 2
+export const c_uint XHTTP_RETRY_RESPECT_AFTER = 4
+export const c_uint XHTTP_RETRY_JITTER = 8
+export const c_uint XHTTP_RETRY_UNSAFE = 1
+export const c_uint XHTTP_RETRY_DEFAULT = 0
+export const c_uint XHTTP_RETRY_ENABLED = 1
+export const c_uint XHTTP_RETRY_DISABLED = 2
 
 export const c_uint XHTTP_PROXY_DEFAULT = 0
 export const c_uint XHTTP_PROXY_DIRECT = 1
@@ -142,6 +156,18 @@ export extern "xhttpdecompressconfig" struct HttpDecompressConfig @header("xlang
     bool Enabled
 end
 
+export extern "xhttpretryconfig" struct HttpRetryConfig @header("xlang_http_client_api.h")
+    uint64 BaseDelay
+    uint64 MaxDelay
+    c_uint Flags
+    c_uint MaxRetries
+end
+
+export extern "xhttpretryoptions" struct HttpRetryOptions @header("xlang_http_client_api.h")
+    c_uint Mode
+    c_uint Flags
+end
+
 export extern "XL6XhttpCacheSettings" struct HttpCacheSettings @header("xlang_http_client_api.h")
     uint64 MaxBody
     uint64 HeuristicMax
@@ -158,6 +184,7 @@ export extern "XL6XhttpClientConfig" struct HttpClientConfig @header("xlang_http
     int64 Timeout
     int64 IdleTimeout
     policy.RedirectConfig Redirect
+    HttpRetryConfig Retry
     HttpClientPoolConfig Pool
     HttpTlsStreamConfig TlsStream
     HttpResumeConfig Resume
@@ -172,6 +199,7 @@ export extern "XL6XhttpCallOptions" struct HttpCallOptions @header("xlang_http_c
     int64 IdleTimeout
     uint64 ResponseBodyLimit
     c_uint Redirect
+    HttpRetryOptions Retry
     c_uint ProxyMode
     c_uint CookieFlags
     c_uint Decompress
@@ -233,6 +261,8 @@ export extern "xhttpclient*" class HttpClient @header("xlang_http_client_api.h")
     static extern "xrtTlsStreamConfigInit" @no_raise @c_output(0) func tlsStreamDefaults() as HttpTlsStreamConfig
     static extern "xrtHttpResumeConfigInit" @no_raise @c_output(0) func resumeDefaults() as HttpResumeConfig
     static extern "xrtHttpDecompressConfigInit" @no_raise @c_output(0) func decompressDefaults() as HttpDecompressConfig
+    static extern "xrtHttpRetryConfigInit" @no_raise @c_output(0) func retryDefaults() as HttpRetryConfig
+    static extern "xrtHttpRetryOptionsInit" @no_raise @c_output(0) func retryOptionsDefault() as HttpRetryOptions
     static extern "xl6XhttpClientCacheDefaults" @no_raise @c_output(0) func cacheDefaults() as HttpCacheSettings
     static extern "xl6XhttpClientProxyDefaults" @no_raise func proxyModeDefault() as c_uint
     static extern "xl6XhttpClientCookieDefaults" @no_raise func cookieFlagsDefault() as c_uint

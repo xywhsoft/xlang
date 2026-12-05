@@ -1,0 +1,99 @@
+import xhttp
+import "xhttp-client" as client
+from "retry_loopback.xl" import engineForRetry, respond, checkResult, retire, retryNow, retryLater, ready
+
+func checkDefaults(NetEngine engine, TcpListener listener, string origin)
+    auto config = client.HttpClient.defaults()
+    auto native = client.HttpClient.retryDefaults()
+    assert config.Retry.MaxRetries == c_uint(0) and native.MaxRetries == c_uint(0)
+    assert config.Retry.BaseDelay == uint64(client.XHTTP_RETRY_BASE_DEFAULT)
+    assert config.Retry.MaxDelay == uint64(client.XHTTP_RETRY_DELAY_MAX_DEFAULT)
+    assert config.Retry.Flags == (client.XHTTP_RETRY_STATUS | client.XHTTP_RETRY_TRANSPORT | client.XHTTP_RETRY_RESPECT_AFTER | client.XHTTP_RETRY_JITTER)
+    auto options = client.HttpClient.callDefaults()
+    assert options.Retry.Mode == client.XHTTP_RETRY_DEFAULT and options.Retry.Flags == c_uint(0)
+    auto defaults = client.HttpClient.retryOptionsDefault()
+    assert defaults.Mode == options.Retry.Mode and defaults.Flags == options.Retry.Flags
+    auto http = client.HttpClient.open(engine, config)
+    auto stopped = http.getAsync(origin + "/default")
+    respond(listener, "GET", b"/default", b"", retryNow)
+    checkResult(stopped, 503, b"busy", c_size(0))
+
+    options.Retry.Mode = client.XHTTP_RETRY_ENABLED
+    auto forced = http.getAsync(origin + "/enabled", options)
+    for attempt in range(int(client.XHTTP_RETRY_MAX_DEFAULT))
+        respond(listener, "GET", b"/enabled", b"", retryNow)
+    end
+    respond(listener, "GET", b"/enabled", b"", ready)
+    checkResult(forced, 200, b"ready", c_size(client.XHTTP_RETRY_MAX_DEFAULT))
+    retire(http)
+end
+
+func checkClientPolicy(NetEngine engine, TcpListener listener, string origin)
+    auto config = client.HttpClient.defaults()
+    config.Retry.MaxRetries = c_uint(1)
+    config.Retry.BaseDelay = uint64(0)
+    config.Retry.MaxDelay = uint64(300)
+    config.Retry.Flags = client.XHTTP_RETRY_STATUS | client.XHTTP_RETRY_RESPECT_AFTER
+    auto http = client.HttpClient.open(engine, config)
+
+    auto limited = http.getAsync(origin + "/limited")
+    uint64 first = respond(listener, "GET", b"/limited", b"", retryLater)
+    uint64 last = respond(listener, "GET", b"/limited", b"", retryNow)
+    assert last - first >= uint64(240)
+    checkResult(limited, 503, b"busy", c_size(1))
+
+    auto options = client.HttpClient.callDefaults()
+    options.Retry.Mode = client.XHTTP_RETRY_DISABLED
+    auto disabled = http.getAsync(origin + "/disabled", options)
+    respond(listener, "GET", b"/disabled", b"", retryNow)
+    checkResult(disabled, 503, b"busy", c_size(0))
+    retire(http)
+end
+
+func checkReplay(NetEngine engine, TcpListener listener, string origin)
+    auto config = client.HttpClient.defaults()
+    config.Retry.MaxRetries = c_uint(1)
+    auto http = client.HttpClient.open(engine, config)
+    bytes payload = b"A\x00B"
+    auto unsafe = http.postAsync(origin + "/post", payload, "application/octet-stream")
+    respond(listener, "POST", b"/post", payload, retryNow)
+    checkResult(unsafe, 503, b"busy", c_size(0))
+
+    auto options = client.HttpClient.callDefaults()
+    options.Retry.Flags = client.XHTTP_RETRY_UNSAFE
+    auto allowed = http.postAsync(origin + "/replay", payload, "application/octet-stream", options)
+    respond(listener, "POST", b"/replay", payload, retryNow)
+    respond(listener, "POST", b"/replay", payload, ready)
+    checkResult(allowed, 200, b"ready", c_size(1))
+
+    auto body, producer = xhttp.openBodyStream()
+    assert not body.replayable
+    assert producer.write(payload) == xhttp.XHTTP_BODY_STREAM_OK
+    producer.finish()
+    auto request = xhttp.HttpRequest.open("PUT", origin + "/one-shot")
+    assert request.setBody(body)
+    auto oneShot = http.doAsync(request, options)
+    request.close()
+    body.close()
+    producer.close()
+    respond(listener, "PUT", b"/one-shot", payload, retryNow)
+    checkResult(oneShot, 503, b"busy", c_size(0))
+    retire(http)
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string origin = "http://127.0.0.1:" + string(listener.localAddress().port)
+    try
+        checkDefaults(engine, listener, origin)
+        checkClientPolicy(engine, listener, origin)
+        checkReplay(engine, listener, origin)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-client retry defaults, Retry-After and replay contract passed")
+    return 0
+end

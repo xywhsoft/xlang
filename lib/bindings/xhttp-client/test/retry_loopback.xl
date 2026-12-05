@@ -1,0 +1,74 @@
+import xhttp
+import "xhttp-client" as client
+
+export const bytes retryNow = b"HTTP/1.1 503 Service Unavailable\r\nRetry-After: 0\r\nContent-Length: 4\r\nConnection: close\r\n\r\nbusy"
+export const bytes retryLater = b"HTTP/1.1 503 Service Unavailable\r\nRetry-After: 9\r\nContent-Length: 4\r\nConnection: close\r\n\r\nbusy"
+export const bytes ready = b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nready"
+
+export func engineForRetry() as NetEngine
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    return engine
+end
+
+export func respond(TcpListener listener, string method, bytes target, bytes expected, bytes wire) as uint64
+    auto peer = listener.accept(5000)
+    auto exchange = xhttp.Http1ServerExchange.open()
+    try
+        for attempt in range(32)
+            bytes data = peer.recv(64, 1000)
+            assert data.length > 0
+            auto status, consumed = exchange.feed(data)
+            assert consumed == c_size(data.length)
+            if status == xhttp.XHTTP1_SERVER_FEED_COMPLETE then
+                auto request = exchange.request()
+                if request == null then throw RuntimeError "missing retry request" end
+                assert request.method() == method and request.target() == target
+                assert (request.body() ?? b"") == expected
+                request.close()
+                uint64 sentAt = time.monotonic()
+                if wire.length > 0 then
+                    assert peer.send(wire) == NetStatus.ok
+                    assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+                end
+                return sentAt
+            end
+            assert status == xhttp.XHTTP1_SERVER_FEED_MORE
+        end
+    finally
+        exchange.close()
+        peer.close()
+    end
+    throw RuntimeError "incomplete retry request"
+end
+
+export func checkResult(client.HttpFuture pending, int status, bytes body, c_size retries)
+    try
+        assert pending.waitFor(5000) == client.XWAIT_OK
+        pending.raiseCause()
+        auto result = pending.result()
+        if result == null then throw RuntimeError "missing retry result" end
+        try
+            assert result.info().Retries == retries
+            auto response = result.takeResponse()
+            if response == null then throw RuntimeError "missing retry response" end
+            try
+                assert int(response.status) == status and (response.body() ?? b"") == body
+            finally
+                response.close()
+            end
+        finally
+            result.close()
+        end
+    finally
+        pending.close()
+    end
+end
+
+export func retire(client.HttpClient http)
+    assert http.drain()
+    auto completion = http.waitAsync()
+    assert completion.waitFor(5000) == client.XWAIT_OK
+    completion.close()
+    http.close()
+end

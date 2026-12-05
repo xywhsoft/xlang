@@ -1,0 +1,59 @@
+// xl run lib/bindings/xhttp-client/examples/retry_get_over_loopback.xl
+// 需要 xhttp-client、xhttp-policy 和 xhttp。回环服务先返回 503，再返回 200，预期输出 200 ready 1。
+import "xhttp-client" as client
+
+func serve(TcpListener listener, bytes response)
+    auto peer = listener.accept(5000)
+    try
+        auto request = Buffer()
+        while not string.contains(request.text(), "\r\n\r\n")
+            bytes part = peer.recv(64, 1000)
+            assert part.length > 0 and request.append(part)
+        end
+        assert string.startsWith(request.text(), "GET /stock HTTP/1.1\r\n")
+        assert peer.send(response) == NetStatus.ok
+        assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+    finally
+        peer.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto config = client.HttpClient.defaults()
+    // GET 可以重放。把客户端重试额度设为一次，并保留原生 Retry-After 策略。
+    config.Retry.MaxRetries = c_uint(1)
+    auto http = client.HttpClient.open(engine, config)
+    try
+        string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/stock"
+        auto pending = http.getAsync(url)
+        try
+            serve(listener, b"HTTP/1.1 503 Service Unavailable\r\nRetry-After: 0\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            serve(listener, b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nready")
+            assert pending.waitFor(5000) == client.XWAIT_OK
+            pending.raiseCause()
+            auto result = pending.result()
+            if result == null then throw RuntimeError "missing retry result" end
+            auto info = result.info()
+            auto response = result.takeResponse()
+            result.close()
+            if response == null then throw RuntimeError "missing HTTP response" end
+            println(response.status, response.bodyText(), info.Retries)
+            response.close()
+        finally
+            pending.close()
+        end
+        assert http.drain()
+        auto completion = http.waitAsync()
+        assert completion.waitFor(5000) == client.XWAIT_OK
+        completion.close()
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end
