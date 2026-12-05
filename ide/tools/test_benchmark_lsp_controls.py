@@ -425,6 +425,22 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         report = inspect_calibration(self.plan, self.result)
         self.assertEqual(report['matchingWorkCounterPairs'], report['matchedRequests'] - 1)
 
+    def test_calibration_inspection_reports_the_observed_cpu_grid_and_cycles(self):
+        self.prepare_calibration_inspection()
+        case = '512-imported-declaration'
+        for row in self.queries:
+            if row['case'] == case and row['phase'] == 'hot':
+                row['cpuMs'] = 187.5 if row['variant'] == 'baseline' else 171.875
+                row['cycles'] = 2000000 if row['variant'] == 'baseline' else 2010000
+        self.refresh_gates()
+        self.result['status'] = 'calibration-failed'
+        cpu, = inspect_calibration(self.plan, self.result)['failedCpuGates']
+        self.assertEqual(cpu['gate']['name'], case+'/hot/cpuP50')
+        self.assertEqual(cpu['observedCpuStepMs'], 15.625)
+        self.assertEqual(cpu['cpuMedianGapMs'], 15.625)
+        self.assertEqual(cpu['processCyclesP50'], {'baseline': 2000000, 'candidate': 2010000})
+        self.assertEqual(cpu['pairedCycleDeltaP50'], 10000)
+
     def add_affinity(self):
         self.plan['cpuAffinity'] = dict(serverMask=0x30, clientMask=0x4)
         masks = {key: dict(processMask=mask, systemMask=0xff)

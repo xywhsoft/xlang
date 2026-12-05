@@ -1,4 +1,4 @@
-"""Explain failed wire-time gates from a completed, isolated LSP timing run."""
+"""Explain failed timing gates from a completed, isolated LSP timing run."""
 import argparse
 import hashlib
 import json
@@ -47,6 +47,19 @@ def paired_shifts(pairs):
     return dict(samples=len(shifts['wireMs']), checkTimeSamples=len(shifts['reportedCheckMs']),
                 medianCandidateMinusBaseline={field: median(values) if values else None
                                               for field, values in shifts.items()})
+
+
+def observed_cpu_step_ms(rows):
+    # FILETIME counts in 100 ns units. This is a grid inferred from these
+    # samples, independent of any timer resolution configured on the host.
+    step = 0
+    for row in rows:
+        units = row['cpuMs'] * 10_000
+        ticks = round(units)
+        if not math.isclose(units, ticks, rel_tol=0, abs_tol=1e-6):
+            return None
+        step = math.gcd(step, ticks)
+    return step / 10_000 if step else None
 
 
 def analyze(plan, result, mode='calibration'):
@@ -104,12 +117,25 @@ def analyze(plan, result, mode='calibration'):
     if (result['summary'] != summary or result['gates'] != gates or result['failedGates'] != len(failed) or
             result['status'] != (failure_status if failed else 'passed')):
         raise ValueError('The results and gate summaries disagree.')
-    failures = []
+    failures, cpu_failures = [], []
     for gate in failed:
-        names = gate['name'].split('/')
-        if names[-1] not in ('wireP50', 'wireP95'):
+        case, phase, metric = gate['name'].split('/')
+        if metric == 'cpuP50':
+            rows = {arm: groups[case, phase, arm] for arm in VARIANTS}
+            data = summary[case][phase]
+            cpu_failures.append(dict(
+                gate=gate,
+                observedCpuStepMs=observed_cpu_step_ms(row for arm_rows in rows.values() for row in arm_rows),
+                cpuMedianGapMs=abs(data['baseline']['cpuMs']['p50'] - data['candidate']['cpuMs']['p50']),
+                processCyclesP50={arm: data[arm]['cycles']['p50'] for arm in VARIANTS},
+                pairedCycleDeltaP50=median(
+                    matched[case, row['pair'], row['generation'], phase]['candidate']['cycles'] - row['cycles']
+                    for row in rows['baseline']),
+                zeroCpuSamples={arm: sum(row['cpuMs'] == 0 for row in arm_rows)
+                                for arm, arm_rows in rows.items()}))
             continue
-        case, phase, metric = names
+        if metric not in ('wireP50', 'wireP95'):
+            continue
         quantile = int(metric[-2:]) / 100
         rows = {}
         for variant in VARIANTS:
@@ -129,7 +155,7 @@ def analyze(plan, result, mode='calibration'):
                     for pair in matched.values())
     return dict(requests=len(queries), processes=len(processes), matchedRequests=len(matched),
                 matchingWorkCounterPairs=same_work, unavailableCheckTimeSamples=invalid_check_times,
-                failedGates=len(failed), failedWireGates=failures)
+                failedGates=len(failed), failedWireGates=failures, failedCpuGates=cpu_failures)
 
 
 def main():

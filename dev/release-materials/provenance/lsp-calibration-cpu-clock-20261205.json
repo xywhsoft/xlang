@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "status": "diagnostic",
+  "runs": {
+    "formal-calibration": {
+      "qualification": {
+        "path": "E:/xlang-lsp-0450-shifted-canonical-types/formal-calibration/qualification.json",
+        "sha256": "9d50de64c155eba6eff2c73d892efdf994159685f0bb8eda46cb64db8078186a",
+        "bytes": 3838
+      },
+      "nativeTranscriptsVerified": 384,
+      "queriesVerified": 5760,
+      "status": "calibration-failed",
+      "failedGates": [
+        "32-single-trailing-comment/hot/wireP95",
+        "512-imported-literal/first/wireP50"
+      ]
+    },
+    "formal-calibration-confirmation": {
+      "qualification": {
+        "path": "E:/xlang-lsp-0450-shifted-canonical-types/formal-calibration-confirmation/qualification.json",
+        "sha256": "38cf519d1585ab89f6ee6e9332f9f8e0085ead468b299249c9c7095115be237e",
+        "bytes": 3980
+      },
+      "nativeTranscriptsVerified": 384,
+      "queriesVerified": 5760,
+      "status": "calibration-failed",
+      "failedGates": [
+        "32-imported-literal/hot/wireP95",
+        "32-imported-declaration/cold/wireP50",
+        "512-imported-literal/hot/wireP95",
+        "512-imported-declaration/hot/cpuP50",
+        "512-imported-trailing-comment/hot/wireP95"
+      ]
+    },
+    "formal-comparison": {
+      "qualification": {
+        "path": "E:/xlang-lsp-0450-shifted-canonical-types/formal-comparison/qualification.json",
+        "sha256": "5c3727043ac1cf03c47a90e2ad19ada590136d31b5ddfb418856d4fdd79bb1ec",
+        "bytes": 3655
+      },
+      "nativeTranscriptsVerified": 384,
+      "queriesVerified": 5760,
+      "status": "performance-matrix-passed",
+      "failedGates": []
+    }
+  },
+  "newInspection": {
+    "path": "E:/xlang-lsp-0451-canonical-seal/prior-calibration-inspection.json",
+    "sha256": "7a686b16580b65c9ebf9232fe33cc8aa42e71e636c6ecf048fb5dc565d6b45f9",
+    "bytes": 9202
+  },
+  "inspectionTool": {
+    "path": "ide/tools/inspect_lsp_calibration.py",
+    "sha256": "b75fad984d6ca24ef7efc3cb249ad9c13cc27c101ff8e3a2e01ea008ba926a73",
+    "bytes": 9839
+  },
+  "cpuFailures": [
+    {
+      "gate": {
+        "name": "512-imported-declaration/hot/cpuP50",
+        "actual": 187.5,
+        "limit": 180.46875,
+        "passed": false,
+        "baseline": 187.5,
+        "candidate": 171.875
+      },
+      "observedCpuStepMs": 15.625,
+      "cpuMedianGapMs": 15.625,
+      "processCyclesP50": {
+        "baseline": 620559450,
+        "candidate": 617073450
+      },
+      "pairedCycleDeltaP50": -2496935.0,
+      "zeroCpuSamples": {
+        "baseline": 0,
+        "candidate": 0
+      }
+    }
+  ],
+  "matchingWorkCounterPairs": 2880
+}
