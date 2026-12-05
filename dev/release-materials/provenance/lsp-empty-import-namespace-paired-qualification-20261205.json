@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "status": "correctness-passed",
+  "productionSourceCommit": "882a8553c",
+  "candidateVersion": "0.137",
+  "developmentQualification": {
+    "path": "dev/release-materials/provenance/lsp-empty-import-namespace-walk-20261205.json",
+    "sha256": "1290296b60075b789af8c74603a43eb1c29cde21904594c473beabfe4d3ab388",
+    "bytes": 14493
+  },
+  "relink": {
+    "path": "F:/CodexTestData/xlang-lsp-0431-empty-namespace-pair/relink.json",
+    "sha256": "18644fe80322eb0b2a920d69b43a0274c2d92fe07b1aae6a462a966ccb779188",
+    "bytes": 319602
+  },
+  "windows": {
+    "candidate": {
+      "path": "F:/CodexTestData/xlang-lsp-0431-empty-namespace-pair/formal-candidate.json",
+      "sha256": "b3262c6d30b0fdd518304b8fcde68aef8805b9e1d244189ed695741a1ececd67",
+      "bytes": 2628
+    },
+    "candidateHashes": {
+      "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang-ls.exe": "d40c0fcdc8ad65262a7d6b87ff880d888bb340d332f710b71a2435e274d2342c",
+      "gui-candidate-build-inputs.json": "94e3446ae25829eb53299ed894755a33475ff46c60bdbd693e93b59408206df5"
+    },
+    "liveReleaseHashes": {
+      "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang_ide.exe": "4834e23d44795b86f0d150fee20d291ea8da377d0d5eee5a0dabd84d1eac93b8",
+      "xlang-ls.exe": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345"
+    },
+    "gui": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0431-empty-namespace-pair\\native-gui\\result.json",
+      "sha256": "e91d5770cf7ae808c0b489213aa25551b0891dbc989f02956f219d8a32bc6476",
+      "bytes": 321490
+    },
+    "guiChecks": 19,
+    "protocol": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0431-empty-namespace-pair\\paired-protocol\\result.json",
+      "sha256": "f657953940ebb705f8505dad880b6642a633fd56b9fb7239f69d34ca6a74e43b",
+      "bytes": 94809
+    },
+    "protocolGroups": 53,
+    "workspace": {
+      "result": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0431-empty-namespace-pair\\workspace-100k\\result.json",
+        "sha256": "d2cd0d8ad332bd5c9f3f2392c5b433fa502fcb9d2e284e99e58c35682ebf55ea",
+        "bytes": 810034
+      },
+      "sourceLines": 109256,
+      "roots": 17,
+      "edits": 8,
+      "closeCycles": 2
+    },
+    "functionalMatrix": {
+      "result": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0431-empty-namespace-pair\\functional-matrix\\qualification.json",
+        "sha256": "e884e1397704efe381cf9d0a240a1a1e55fdfab005eaf691178734fda4a47e19",
+        "bytes": 3201
+      },
+      "queries": 1440,
+      "processes": 96
+    }
+  },
+  "linux": {
+    "serverSha256": "67ef2301a88f09167e33bd0e9cdf6b855c2e00aa48d02c4284f0b5b0aa7c35d3",
+    "protocol": {
+      "path": "/var/tmp/xlang-lsp-0429-empty-namespace-linux/full-protocol/result.json",
+      "sha256": "15b5ce55ccc5dd22d4b3203b445f9c2f8c328d5a2e1240a0bbed7be4d1f75eff",
+      "bytes": 29186
+    },
+    "protocolGroups": 52,
+    "workspace": {
+      "path": "/var/tmp/xlang-lsp-0429-empty-namespace-linux/workspace-1m-run/workspace/result.json",
+      "sha256": "26f427d37ec799c2ffa54ca500f6cf7e2d4650577edfea1129dd9b8389f592ef",
+      "bytes": 1541726
+    },
+    "sourceLines": 1092488,
+    "roots": 161,
+    "indexRows": 35522,
+    "rebuildWallMs": 102228.80297400116,
+    "warmNavigationWallMs": {
+      "workspaceNeedle_000": 405.0180009980977,
+      "workspaceNeedle_080": 460.16099999906146,
+      "workspaceNeedle_159": 414.72799999974086
+    },
+    "memberEdits": 8,
+    "closeCycles": 2
+  }
+}
