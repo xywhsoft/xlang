@@ -1,0 +1,23 @@
+// XRT picks a local interface address without traffic or DNS.
+try
+    NetAddress local = net.localAddress()
+    assert local.family == 4 or local.family == 6
+    assert local.port == 0 and not local.isUnspecified
+    assert local.withPort(8080).sameIP(local)
+    assert local.text().length > 0
+catch LookupError failure
+    // Isolated hosts may have no usable interface address.
+    assert failure.message.length > 0
+end
+
+int rejected = 0
+for index in range(0,2)
+    int family = index == 0 ? -1 : 4294967300
+    try
+        net.localAddress(family).family
+        assert false
+    catch ValueError failure
+        rejected += 1
+    end
+end
+assert rejected == 2

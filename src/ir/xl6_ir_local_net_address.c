@@ -97,6 +97,7 @@ static int xl6IrLocalNetAddressCall(const XL6_IrModule* module,
         ADDRESS(Endpoint, "xl6NetAddressEndpointRaw", CREATE, 2),
         ADDRESS(Any, "xl6NetAddressAnyRaw", CREATE, 2),
         ADDRESS(Loopback, "xl6NetAddressLoopbackRaw", CREATE, 2),
+        {"xl6NetLocalAddressV1", "xl6NetLocalAddressRaw", XL6_IR_LOCAL_NET_ADDRESS_CREATE, 1},
         ADDRESS(Unmap, "xrtNetAddrUnmap", CREATE, 1),
         ADDRESS(WithPort, "xl6NetAddressWithPortRaw", CREATE, 2),
         ADDRESS(WithScope, "xl6NetAddressWithScopeRaw", CREATE, 2),
@@ -132,6 +133,8 @@ static int xl6IrLocalNetAddressCall(const XL6_IrModule* module,
     if (operation->result == XL6_IR_LOCAL_NET_ADDRESS_CREATE) {
         const bool receiver = call->site->receiver != 0;
         if (!xl6IrLocalOwnerNativeFactory(module, target, call->ownerKind, receiver)) return 0;
+        if (!strcmp(operation->native, "xl6NetLocalAddressRaw") &&
+            !xl6IrRuntimeDirectBridgeTargetMatches(module, target)) return 0;
         const XL6_IrCallParameterPhysicalAbi first = target->parameterCount
             ? target->parameterPhysicalAbis[0] : XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT;
         if (receiver != (first == XL6_IR_CALL_PARAMETER_PHYSICAL_NATIVE_CLASS_HANDLE_BORROW)) return 0;

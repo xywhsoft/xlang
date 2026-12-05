@@ -1035,6 +1035,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "net_local_address_value"
+        Source = "test\cases\stdlib_net_local_address_trim.xl"
+        Required = @("XRT_MODULE_NET_INTERFACE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_NET_INTERFACE_TEXT", "XRT_MODULE_NET_DNS", "XRT_MODULE_NET_SOCKET", "XRT_MODULE_NET_ENGINE")
+        RequiredGeneratedC = @("xl6NetLocalAddressRaw(v", "xnetaddr v", ".Family", ".Port")
+        ForbiddenGeneratedC = @("xrtValue", "xl6NetLocalAddressV1(", "xl6NetAddressHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "net_local_text"
         Source = "test\cases\stdlib_net_local_text_trim.xl"
         Required = @("XRT_MODULE_NET_INTERFACE_TEXT")

@@ -19,6 +19,22 @@ static inline bool xl6NetAddressFamilyValue(int64_t value,xnetfamily* output)
     if(value!=XNET_FAMILY_IPV4 && value!=XNET_FAMILY_IPV6){xrtSetErrorKind(XERR_VALUE);return false;}
     *output=(xnetfamily)value;return true;
 }
+static inline bool xl6NetLocalAddressFamilyValue(int64_t value, xnetfamily* output)
+{
+    if (value != XNET_FAMILY_UNSPEC && value != XNET_FAMILY_IPV4 && value != XNET_FAMILY_IPV6) {
+        xrtSetErrorKind(XERR_VALUE);
+        return false;
+    }
+    *output = (xnetfamily)value;
+    return true;
+}
+
+static inline bool xl6NetLocalAddressRaw(int64_t family, xnetaddr* address)
+{
+    xnetfamily selected;
+    return xl6NetLocalAddressFamilyValue(family, &selected) && xrtNetLocalAddress(address, selected);
+}
+
 /* Longest numeric IPv6 (including mixed IPv4), numeric zone and endpoint fit
  * in 80 bytes. Copy a bounded view to stack; never read Data[Size] or allocate
  * a temporary heap C string. Numeric parsing cannot invoke DNS/interface-name

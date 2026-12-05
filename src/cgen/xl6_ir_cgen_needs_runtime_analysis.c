@@ -81,6 +81,7 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
             } else if (call.netAddress) {
                 needs->needsLocalNetAddress = 1;
                 if (xl6IrLocalNetAddressListAt(&call)) needs->needsLocalNetAddressListAt = 1;
+                if (!strcmp(call.netAddress->name, "xl6NetLocalAddressV1")) needs->needsLocalNetAddressLookup = 1;
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST) {
                 needs->needsStringRuntime = needs->needsStringViews = 1;
             } else if (xl6IrLocalNetInterfaceKind(call.ownerKind)) {
