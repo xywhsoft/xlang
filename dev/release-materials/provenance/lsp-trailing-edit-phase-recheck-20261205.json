@@ -1,0 +1,539 @@
+{
+  "schema": 1,
+  "status": "diagnosis-complete",
+  "releaseStatus": "performance-pending",
+  "scope": "Fixed-affinity Windows 512-function single-file trailing-comment check sequence. Baseline is the prior private syntax candidate, and comparison is the empty-namespace candidate.",
+  "previousOutlier": {
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0430-empty-namespace-wire-win/comparison/result.json",
+      "sha256": "1d282a7fe92ae1ffa767f524d10d8c26dd1cebfe08dfbcb0eeb3cedca99d5a87",
+      "bytes": 2231053
+    },
+    "wireMs": 299.7461,
+    "serverReportedMs": 294,
+    "processCycles": 187780390,
+    "pair": 1,
+    "generation": 2,
+    "astNodes": 4645,
+    "persistentIr": {
+      "built": 0,
+      "reused": 1,
+      "captured": 0,
+      "verified": 0,
+      "nodesCopied": 0,
+      "tablesShared": 1,
+      "keyBytes": 11214550,
+      "metadataBytes": 16491127,
+      "declined": 0,
+      "prepared": 0
+    }
+  },
+  "affinity": {
+    "server": "0x330",
+    "client": "0xc0",
+    "isolation": "complete independent process chains"
+  },
+  "binaries": {
+    "installed": {
+      "stockSha256": "ae186f99e2502d97a1f8b43d85c1221ada1b15846017e763502ccac9b49c0a66",
+      "instrumentedSha256": "a180439c3f62839841cce4440896c25b12edd4966d3afed98399cbf6caf2ac6b"
+    },
+    "candidate": {
+      "stockSha256": "d40c0fcdc8ad65262a7d6b87ff880d888bb340d332f710b71a2435e274d2342c",
+      "instrumentedSha256": "e00093ac2cc6fb049412a0a250399be7ca7503dbf7cc57b20764fedb7aa251f0"
+    }
+  },
+  "checks": {
+    "exact-calibration": {
+      "status": "calibration-failed",
+      "requests": 360,
+      "processes": 40,
+      "passedGates": 5,
+      "gates": 7,
+      "hotGates": [
+        {
+          "name": "512-single-trailing-comment/hot/wireP50",
+          "actual": 60.6587,
+          "limit": 58.914765,
+          "passed": false,
+          "baseline": 56.1093,
+          "candidate": 60.6587,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-trailing-comment/hot/wireP95",
+          "actual": 86.5418,
+          "limit": 77.56297500000001,
+          "passed": false,
+          "baseline": 73.8695,
+          "candidate": 86.5418
+        },
+        {
+          "name": "512-single-trailing-comment/hot/cpuP50",
+          "actual": 62.5,
+          "limit": 65.625,
+          "passed": true,
+          "baseline": 62.5,
+          "candidate": 62.5
+        }
+      ],
+      "failures": [
+        {
+          "name": "512-single-trailing-comment/hot/wireP50",
+          "actual": 60.6587,
+          "limit": 58.914765,
+          "passed": false,
+          "baseline": 56.1093,
+          "candidate": 60.6587,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-trailing-comment/hot/wireP95",
+          "actual": 86.5418,
+          "limit": 77.56297500000001,
+          "passed": false,
+          "baseline": 73.8695,
+          "candidate": 86.5418
+        }
+      ],
+      "result": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0432-trailing-edit-phase\\exact-calibration-512-single-trailing-comment\\result.json",
+        "sha256": "a8189ee23b564f33067c840fae0cd81cf06563e2b44b578a5d05757bd4edfc80"
+      },
+      "checkpoint": {
+        "path": "F:/CodexTestData/xlang-lsp-0432-trailing-edit-phase/exact-calibration-512-single-trailing-comment/checkpoint.jsonl",
+        "sha256": "1814fa19b1497d78e6489957aea72906ceee21f5de7958c6ffcdde0cfef6c69f",
+        "bytes": 1503781
+      }
+    },
+    "exact-comparison": {
+      "status": "passed",
+      "requests": 360,
+      "processes": 40,
+      "passedGates": 8,
+      "gates": 8,
+      "hotGates": [
+        {
+          "name": "512-single-trailing-comment/hot/wireP50",
+          "actual": 55.8763,
+          "limit": 56.921130000000005,
+          "passed": true,
+          "baseline": 54.2106,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-trailing-comment/hot/wireP95",
+          "actual": 70.3708,
+          "limit": 71.372385,
+          "passed": true,
+          "baseline": 67.9737
+        },
+        {
+          "name": "512-single-trailing-comment/hot/cpuP50",
+          "actual": 46.875,
+          "limit": 49.21875,
+          "passed": true,
+          "baseline": 46.875
+        }
+      ],
+      "failures": [],
+      "result": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0432-trailing-edit-phase\\exact-comparison-512-single-trailing-comment\\result.json",
+        "sha256": "fb88407b65e1dc983dbbcf0114379ce5f7cc6bd863da4c6edff1bcd83dc4f551"
+      },
+      "checkpoint": {
+        "path": "F:/CodexTestData/xlang-lsp-0432-trailing-edit-phase/exact-comparison-512-single-trailing-comment/checkpoint.jsonl",
+        "sha256": "9a2355bbb458bbed0a445e2c5baa01aba19d2b8c71d37300e64bfc516f34c13c",
+        "bytes": 1502176
+      }
+    },
+    "native-phase-probe": {
+      "status": "passed",
+      "requests": 360,
+      "processes": 40,
+      "passedGates": 8,
+      "gates": 8,
+      "hotGates": [
+        {
+          "name": "512-single-trailing-comment/hot/wireP50",
+          "actual": 55.2962,
+          "limit": 57.532335,
+          "passed": true,
+          "baseline": 54.7927,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-single-trailing-comment/hot/wireP95",
+          "actual": 67.5372,
+          "limit": 70.34349,
+          "passed": true,
+          "baseline": 66.9938
+        },
+        {
+          "name": "512-single-trailing-comment/hot/cpuP50",
+          "actual": 46.875,
+          "limit": 49.21875,
+          "passed": true,
+          "baseline": 46.875
+        }
+      ],
+      "failures": [],
+      "result": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0432-trailing-edit-phase\\native-phase-probe-512-single-trailing-comment\\result.json",
+        "sha256": "c1445c7e5dfbfd625c253451d79fe7748282ae6503f5224bde6aadaa8083541b"
+      },
+      "checkpoint": {
+        "path": "F:/CodexTestData/xlang-lsp-0432-trailing-edit-phase/native-phase-probe-512-single-trailing-comment/checkpoint.jsonl",
+        "sha256": "c49aaebb3b3606a8406575cbf610acc37f238fcecd9305ef08d6ae5af9bb448b",
+        "bytes": 1505239
+      }
+    }
+  },
+  "phaseMedians": {
+    "512-single-trailing-comment/cold": {
+      "prepare": {
+        "ms": {
+          "installed": 0.021100000594742596,
+          "candidate": 0.021599997126031667,
+          "pairedDelta": -0.0006499976734630764
+        },
+        "cycles": {
+          "installed": 63000.0,
+          "candidate": 65905.0,
+          "pairedDelta": -3150.0
+        }
+      },
+      "parse": {
+        "ms": {
+          "installed": 32.84094999253284,
+          "candidate": 32.76189999451162,
+          "pairedDelta": 0.30700000206707045
+        },
+        "cycles": {
+          "installed": 114643357.5,
+          "candidate": 114300847.5,
+          "pairedDelta": 2256992.5
+        }
+      },
+      "import": {
+        "ms": {
+          "installed": 14.347650001582224,
+          "candidate": 13.024249994487036,
+          "pairedDelta": -0.6524499985971488
+        },
+        "cycles": {
+          "installed": 50045940.0,
+          "candidate": 45460730.0,
+          "pairedDelta": -2334027.5
+        }
+      },
+      "semantic": {
+        "ms": {
+          "installed": 307.80755000159843,
+          "candidate": 300.41234999953303,
+          "pairedDelta": -6.951600000320468
+        },
+        "cycles": {
+          "installed": 1074325157.5,
+          "candidate": 1048627335.0,
+          "pairedDelta": -32053472.5
+        }
+      },
+      "indexCollection": {
+        "ms": {
+          "installed": 19.69220000319183,
+          "candidate": 20.04369999485789,
+          "pairedDelta": 0.2960499987239018
+        },
+        "cycles": {
+          "installed": 68743517.5,
+          "candidate": 69951647.5,
+          "pairedDelta": 1146862.5
+        }
+      },
+      "indexBinding": {
+        "ms": {
+          "installed": 16.536450006242376,
+          "candidate": 17.146149999462068,
+          "pairedDelta": 0.6574500002898276
+        },
+        "cycles": {
+          "installed": 57679737.5,
+          "candidate": 59867395.0,
+          "pairedDelta": 2131657.5
+        }
+      },
+      "preparePersistent": {
+        "ms": {
+          "installed": 0.000300002284348011,
+          "candidate": 0.000300002284348011,
+          "pairedDelta": 0.0
+        },
+        "cycles": {
+          "installed": 3745.0,
+          "candidate": 3342.5,
+          "pairedDelta": -87.5
+        }
+      },
+      "IRBuild": {
+        "ms": {
+          "installed": 191.41519999539014,
+          "candidate": 194.11800000671064,
+          "pairedDelta": 4.945100001350511
+        },
+        "cycles": {
+          "installed": 666889475.0,
+          "candidate": 675393057.0,
+          "pairedDelta": 17165505.0
+        }
+      },
+      "tail": {
+        "ms": {
+          "installed": 5.964899995888118,
+          "candidate": 6.00490000215359,
+          "pairedDelta": -0.06740001117577776
+        },
+        "cycles": {
+          "installed": 20808427.5,
+          "candidate": 20966610.0,
+          "pairedDelta": -240870.0
+        }
+      }
+    },
+    "512-single-trailing-comment/first": {
+      "prepare": {
+        "ms": {
+          "installed": 0.011800002539530396,
+          "candidate": 0.012950004020240158,
+          "pairedDelta": 0.001600012183189392
+        },
+        "cycles": {
+          "installed": 36802.5,
+          "candidate": 41002.5,
+          "pairedDelta": 5897.5
+        }
+      },
+      "parse": {
+        "ms": {
+          "installed": 2.4862999925971963,
+          "candidate": 2.7732000016840175,
+          "pairedDelta": 0.33414999779779464
+        },
+        "cycles": {
+          "installed": 8664442.5,
+          "candidate": 9661645.0,
+          "pairedDelta": 1164922.5
+        }
+      },
+      "import": {
+        "ms": {
+          "installed": 1.0377000071457587,
+          "candidate": 1.0524999961489812,
+          "pairedDelta": -0.08890001481631771
+        },
+        "cycles": {
+          "installed": 3623375.0,
+          "candidate": 3677100.0,
+          "pairedDelta": -303100.0
+        }
+      },
+      "semantic": {
+        "ms": {
+          "installed": 9.692650004581083,
+          "candidate": 9.774750003998633,
+          "pairedDelta": 0.1690500066615641
+        },
+        "cycles": {
+          "installed": 33839610.0,
+          "candidate": 34118000.0,
+          "pairedDelta": 627585.0
+        }
+      },
+      "indexCollection": {
+        "ms": {
+          "installed": 6.533100000524428,
+          "candidate": 6.564850002177991,
+          "pairedDelta": 0.2724000078160316
+        },
+        "cycles": {
+          "installed": 22754655.0,
+          "candidate": 22922585.0,
+          "pairedDelta": 996555.0
+        }
+      },
+      "indexBinding": {
+        "ms": {
+          "installed": 15.50725000561215,
+          "candidate": 15.792049998708535,
+          "pairedDelta": 0.09655000030761585
+        },
+        "cycles": {
+          "installed": 54107987.5,
+          "candidate": 55058482.5,
+          "pairedDelta": 332045.0
+        }
+      },
+      "preparePersistent": {
+        "ms": {
+          "installed": 30.48240000498481,
+          "candidate": 28.526699999929406,
+          "pairedDelta": -1.1083000063081272
+        },
+        "cycles": {
+          "installed": 106297012.5,
+          "candidate": 99529937.5,
+          "pairedDelta": -3946337.5
+        }
+      },
+      "IRBuild": {
+        "ms": {
+          "installed": 5.196249992877711,
+          "candidate": 5.219800004852004,
+          "pairedDelta": -0.6439999997382984
+        },
+        "cycles": {
+          "installed": 18137245.0,
+          "candidate": 18218742.5,
+          "pairedDelta": -2236202.5
+        }
+      },
+      "tail": {
+        "ms": {
+          "installed": 0.0853000019560568,
+          "candidate": 0.08245000208262354,
+          "pairedDelta": -0.002749999111983925
+        },
+        "cycles": {
+          "installed": 298165.0,
+          "candidate": 289117.5,
+          "pairedDelta": -9765.0
+        }
+      }
+    },
+    "512-single-trailing-comment/hot": {
+      "prepare": {
+        "ms": {
+          "installed": 0.011399999493733048,
+          "candidate": 0.011449999874457717,
+          "pairedDelta": 0.0
+        },
+        "cycles": {
+          "installed": 36260.0,
+          "candidate": 36505.0,
+          "pairedDelta": -140.0
+        }
+      },
+      "parse": {
+        "ms": {
+          "installed": 2.4611499975435436,
+          "candidate": 2.524000003177207,
+          "pairedDelta": 0.0374000082956627
+        },
+        "cycles": {
+          "installed": 8597207.5,
+          "candidate": 8792000.0,
+          "pairedDelta": 110110.0
+        }
+      },
+      "import": {
+        "ms": {
+          "installed": 1.074150000931695,
+          "candidate": 0.9426999968127348,
+          "pairedDelta": -0.1279499992961064
+        },
+        "cycles": {
+          "installed": 3751702.5,
+          "candidate": 3290752.5,
+          "pairedDelta": -445655.0
+        }
+      },
+      "semantic": {
+        "ms": {
+          "installed": 9.295550007664133,
+          "candidate": 9.345099999336526,
+          "pairedDelta": 0.05465000867843628
+        },
+        "cycles": {
+          "installed": 32423562.5,
+          "candidate": 32630972.5,
+          "pairedDelta": 244895.0
+        }
+      },
+      "indexCollection": {
+        "ms": {
+          "installed": 6.091050003306009,
+          "candidate": 5.975450003461447,
+          "pairedDelta": -0.06279999070102349
+        },
+        "cycles": {
+          "installed": 21268660.0,
+          "candidate": 20838265.0,
+          "pairedDelta": -175385.0
+        }
+      },
+      "indexBinding": {
+        "ms": {
+          "installed": 15.05679999536369,
+          "candidate": 15.216249994409736,
+          "pairedDelta": 0.1625500008231029
+        },
+        "cycles": {
+          "installed": 52564452.5,
+          "candidate": 53128740.0,
+          "pairedDelta": 536462.5
+        }
+      },
+      "preparePersistent": {
+        "ms": {
+          "installed": 0.00100000761449337,
+          "candidate": 0.00100000761449337,
+          "pairedDelta": 1.4551915228366852e-08
+        },
+        "cycles": {
+          "installed": 5932.5,
+          "candidate": 5792.5,
+          "pairedDelta": -192.5
+        }
+      },
+      "IRBuild": {
+        "ms": {
+          "installed": 4.934399999910966,
+          "candidate": 5.125700001372024,
+          "pairedDelta": 0.0733499982743524
+        },
+        "cycles": {
+          "installed": 17217760.0,
+          "candidate": 17902167.0,
+          "pairedDelta": 324363.0
+        }
+      },
+      "tail": {
+        "ms": {
+          "installed": 0.08709999383427203,
+          "candidate": 0.08670000534038991,
+          "pairedDelta": -0.0009499999578110874
+        },
+        "cycles": {
+          "installed": 305375.0,
+          "candidate": 304412.5,
+          "pairedDelta": -3220.0
+        }
+      }
+    }
+  },
+  "artifacts": {
+    "summary": {
+      "path": "F:/CodexTestData/xlang-lsp-0432-trailing-edit-phase/summary.json",
+      "sha256": "80fd4fb0d7b3ef19d8bd9efcd07029ac7a44adf51eab64fd8881f5944b667c14",
+      "bytes": 10754
+    },
+    "build": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0432-trailing-edit-phase\\build.json",
+      "sha256": "b019883e4b24a8d062a29203754eeca498477b83e145845a84685d847dbbe237"
+    },
+    "csv": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0432-trailing-edit-phase\\phases.csv",
+      "sha256": "d83083372e5a171d0680e1cb5bc127d14d32ea9ac040b99bc88283d2dda5afd8"
+    }
+  }
+}
