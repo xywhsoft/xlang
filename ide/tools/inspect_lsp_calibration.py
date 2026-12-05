@@ -72,6 +72,9 @@ def analyze(plan, result, mode='calibration'):
             {(p['case'], p['pair'], p['variant']) for p in processes} != expected_processes or
             any(type(p['exit']) is not int or p['exit'] != 0 or p['cleanupErrors'] for p in processes)):
         raise ValueError('The process chains are incomplete.')
+    first_arms = {}
+    for process in processes:
+        first_arms.setdefault((process['case'], process['pair']), process['variant'])
     host_idle = host_cpu_idle_by_chain(plan, processes)
     groups, matched = defaultdict(list), defaultdict(dict)
     invalid_check_times = 0
@@ -112,11 +115,16 @@ def analyze(plan, result, mode='calibration'):
         for variant in VARIANTS:
             ranked = sorted(groups[case, phase, variant], key=lambda q: q['ms'])
             rows[variant] = sample(ranked[math.ceil(len(ranked) * quantile) - 1])
+            rows[variant]['firstArmInPair'] = first_arms[case, rows[variant]['pair']]
             if host_idle:
                 rows[variant]['hostIdlePercentDuringProcess'] = host_idle[case, rows[variant]['pair'], variant]
-        pairs_for_gate = (matched[case, q['pair'], q['generation'], phase]
-                          for q in groups[case, phase, 'baseline'])
-        failures.append(dict(gate=gate, samples=rows, pairedShifts=paired_shifts(pairs_for_gate)))
+        pairs_for_gate = [matched[case, q['pair'], q['generation'], phase]
+                          for q in groups[case, phase, 'baseline']]
+        by_order = {arm: paired_shifts(pair for pair in pairs_for_gate
+                                      if first_arms[case, pair['baseline']['pair']] == arm)
+                    for arm in VARIANTS}
+        failures.append(dict(gate=gate, samples=rows, pairedShifts=paired_shifts(pairs_for_gate),
+                             pairedShiftsByFirstArm=by_order))
     same_work = sum(work_counters(pair['baseline']) == work_counters(pair['candidate'])
                     for pair in matched.values())
     return dict(requests=len(queries), processes=len(processes), matchedRequests=len(matched),

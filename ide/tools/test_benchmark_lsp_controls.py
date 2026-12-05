@@ -351,6 +351,11 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
     def test_calibration_inspection_uses_samples_at_the_failed_wire_ranks(self):
         self.prepare_calibration_inspection()
         self.add_host_cpu_time()
+        case = '512-imported-declaration'
+        indices = [i for i, row in enumerate(self.processes)
+                   if row['case'] == case and row['pair'] == 1]
+        first, second = indices
+        self.processes[first], self.processes[second] = self.processes[second], self.processes[first]
         selected = [q for q in self.queries if q['case'] == '512-imported-declaration' and q['phase'] == 'cold']
         for row in selected:
             if row['variant'] == 'candidate':
@@ -367,9 +372,15 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         self.assertEqual(failure['samples']['candidate']['pair'], 0)
         self.assertEqual(failure['samples']['candidate']['outsideReportedCheckMs'], 12)
         self.assertEqual(failure['samples']['candidate']['hostIdlePercentDuringProcess'], 40.0)
+        self.assertEqual(failure['samples']['candidate']['firstArmInPair'], 'baseline')
         self.assertEqual(failure['pairedShifts']['samples'], 2)
         self.assertEqual(failure['pairedShifts']['checkTimeSamples'], 1)
         self.assertEqual(failure['pairedShifts']['medianCandidateMinusBaseline']['reportedCheckMs'], 19)
+        by_order = failure['pairedShiftsByFirstArm']
+        self.assertEqual(by_order['baseline']['samples'], 1)
+        self.assertEqual(by_order['candidate']['samples'], 1)
+        self.assertEqual(by_order['baseline']['medianCandidateMinusBaseline']['wireMs'], 28)
+        self.assertEqual(by_order['candidate']['medianCandidateMinusBaseline']['wireMs'], 96)
 
     def test_comparison_inspection_separates_checked_and_remaining_time_for_matched_requests(self):
         self.matrix('comparison')
