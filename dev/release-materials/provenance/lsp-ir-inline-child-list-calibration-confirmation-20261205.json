@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "status": "ready",
+  "sourceCommit": "2aac87840",
+  "previousEvidenceCommit": "2b72d04dc",
+  "initialComparisonAndCalibration": {
+    "path": "dev/release-materials/provenance/lsp-ir-inline-child-list-formal-comparison-20261205.json",
+    "bytes": 4209,
+    "sha256": "566bcb0c341fc98419ebf0bbc55260a9af0f6c03dc86b6b2b2e528e437509fe4"
+  },
+  "sameVersionConfirmation": {
+    "qualification": {
+      "path": "E:/xlang-lsp-0454-ir-inline-child-list/formal-calibration-confirmation/qualification.json",
+      "bytes": 3740,
+      "sha256": "a81eaf7ee2a09bd25810064b453dd5ff45497f2fc7e890438f843fa0833bab46"
+    },
+    "raw": {
+      "path": "E:/xlang-lsp-0454-ir-inline-child-list/formal-calibration-confirmation/benchmark/result.json",
+      "bytes": 39865761,
+      "sha256": "8a60ad6ab2a522afaf7ce96d0d570a1b59a82c6ed50033bb934256459f69dcbe"
+    },
+    "plan": {
+      "path": "E:/xlang-lsp-0454-ir-inline-child-list/formal-calibration-confirmation/benchmark/plan.json",
+      "bytes": 11003,
+      "sha256": "9d62735c994b9debdebaaa6d4176537bd378587c8e450febae446d4b338f706e"
+    },
+    "inspectedTiming": {
+      "path": "E:/xlang-lsp-0454-ir-inline-child-list/formal-calibration-confirmation/timing-inspection.json",
+      "bytes": 626,
+      "sha256": "4626b1b4d18036c6674ff3fd2b2491ec443a8fb7ade60a1bd8f8983d58accefe"
+    },
+    "checks": 84,
+    "passed": 84,
+    "requests": 5760,
+    "processes": 384,
+    "minimumCommitGiB": 6.397747039794922,
+    "medianIdlePercent": 88.23529411764706,
+    "matchingWorkCounterPairs": 2880,
+    "failures": []
+  },
+  "candidate": {
+    "path": "E:/xlang-lsp-0454-ir-inline-child-list/pair/formal-candidate.json",
+    "bytes": 2574,
+    "sha256": "3c6af1be9d089f049b137d71c5e0ee38334c0318abe2f95f5794b68c149f04d3"
+  },
+  "candidateHashes": {
+    "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "96360858b02ae68077f468bf6b79bc50831f09c9612464f66c3d22ac4bf2cf2b",
+    "gui-candidate-build-inputs.json": "85bdfbb06debb625a98353762e8091077739f983eae338fa50360a8cf174b8b3"
+  },
+  "readiness": {
+    "path": "E:/xlang-lsp-0454-ir-inline-child-list/formal-readiness-confirmation.json",
+    "bytes": 4592,
+    "sha256": "2ae51916a278df0c2767143604547b3d77b5463d0afad68269d8fc2841fadc06"
+  },
+  "externalPublishPerformed": false
+}
