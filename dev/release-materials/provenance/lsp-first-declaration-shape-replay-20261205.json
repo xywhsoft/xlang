@@ -1,0 +1,351 @@
+{
+  "schema": 1,
+  "status": "development-verified",
+  "releaseStatus": "performance-pending",
+  "candidateVersion": "0.137",
+  "source": {
+    "path": "ide/src/analysis/frontend_sem.inc",
+    "bytes": 93590,
+    "sha256": "1d83e023bf3538522e041c90543f19d1ba59207e21215004d977db4af38dea09"
+  },
+  "originalOverloadQualification": {
+    "path": "dev/release-materials/provenance/lsp-entity-overload-formal-comparison-20261205.json",
+    "bytes": 8732,
+    "sha256": "0ec7d99877b422242dd9ac969f7890501c50b34489453fb242cdb701bf7cfa2b"
+  },
+  "symbolRebaseExperiment": {
+    "status": "rejected-performance",
+    "build": {
+      "path": "E:/xlang-lsp-0449-first-declaration-rebase/prototype-r2/build-result.json",
+      "bytes": 66089,
+      "sha256": "f55ec26e598e2f35ca6e9f18e54adc24eca6f91f545568b9c32787f48e35b277"
+    },
+    "sourceGenerator": {
+      "path": "E:/xlang-lsp-0449-first-declaration-rebase/create-overlay.py",
+      "bytes": 6563,
+      "sha256": "1ea536b9aa925682442eaec61ea878dccb20c346bd4df6bec9fd4cadfe532537"
+    },
+    "refinedAdmission": {
+      "path": "E:/xlang-lsp-0449-first-declaration-rebase/refine-overlay.py",
+      "bytes": 2381,
+      "sha256": "d8ca4732c748edcaaf5aa21922ffcc45e0b76dc17a0d6cc4765980954f98c717"
+    },
+    "witness": {
+      "path": "E:/xlang-lsp-0449-first-declaration-rebase/prototype-r2/run-witness-v2.log",
+      "bytes": 251,
+      "sha256": "50650c71a95161611a9218d0065d83eda68afb5f23082835b45297094598d511"
+    },
+    "wire": {
+      "path": "E:/xlang-lsp-0449-first-declaration-rebase/wire/summary.json",
+      "bytes": 12734,
+      "sha256": "84108c59ce74afd0871bcfdfeb0a4a91ae50a89d3a8a0e374fab5f6b53388127"
+    },
+    "originalRejectedRegionCase": {
+      "path": "E:/xlang-lsp-0449-first-declaration-rebase/prototype/run-analysis_native_borrow_test.log",
+      "bytes": 525,
+      "sha256": "bbf08348e2a123463824e06cc16718e22d1dc189b77f34a73caa905a8130c454"
+    },
+    "firstDeclaration": {
+      "baseline": {
+        "wireMs": 325.02125,
+        "cycles": 1126358082.5,
+        "modalMaterialization": [
+          97840
+        ],
+        "checked": [
+          519
+        ],
+        "reused": [
+          511
+        ]
+      },
+      "candidate": {
+        "wireMs": 350.3273,
+        "cycles": 1215463165.0,
+        "modalMaterialization": [
+          192958
+        ],
+        "checked": [
+          519
+        ],
+        "reused": [
+          511
+        ]
+      }
+    },
+    "hot": {
+      "baseline": {
+        "wireMs": 154.0286,
+        "cycles": 529542422.5,
+        "modalMaterialization": [
+          4784
+        ],
+        "checked": [
+          522,
+          525,
+          528,
+          531,
+          534,
+          537
+        ],
+        "reused": [
+          1023,
+          1535,
+          2047,
+          2559,
+          3071,
+          3583
+        ]
+      },
+      "candidate": {
+        "wireMs": 188.938,
+        "cycles": 651458640.0,
+        "modalMaterialization": [
+          4784
+        ],
+        "checked": [
+          522,
+          525,
+          528,
+          531,
+          534,
+          537
+        ],
+        "reused": [
+          1023,
+          1535,
+          2047,
+          2559,
+          3071,
+          3583
+        ]
+      }
+    },
+    "matchingResponsePairs": 216,
+    "failedGates": [
+      {
+        "name": "512-single-declaration/first/wireP50",
+        "actual": 348.9684,
+        "limit": 337.089795,
+        "passed": false,
+        "baseline": 321.0379,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-declaration/hot/wireP50",
+        "actual": 188.8799,
+        "limit": 161.58082500000003,
+        "passed": false,
+        "baseline": 153.8865,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-declaration/hot/wireP95",
+        "actual": 226.4496,
+        "limit": 190.85346,
+        "passed": false,
+        "baseline": 181.7652
+      },
+      {
+        "name": "512-single-declaration/hot/cpuP50",
+        "actual": 187.5,
+        "limit": 164.0625,
+        "passed": false,
+        "baseline": 156.25
+      },
+      {
+        "name": "512-imported-declaration/hot/cpuP50",
+        "actual": 171.875,
+        "limit": 164.0625,
+        "passed": false,
+        "baseline": 156.25
+      }
+    ]
+  },
+  "shapeReplay": {
+    "windows": {
+      "build": {
+        "path": "E:/xlang-lsp-0449-first-declaration-rebase/shape-win/build-result.json",
+        "bytes": 65847,
+        "sha256": "97ac71c392f917becf582d684a381a49f05dfae58b653ae8a01c659ed3ed3038"
+      },
+      "serverSha256": "1fc1732e9858b00b81b2c4d699d856f61816ea07443b01ebc3db6f6ae0c2978c",
+      "originalServerSha256": "5049600bfd5222d3932a04b12aedd1c68c3661d988186795f3394c8276c50b16",
+      "native": [
+        {
+          "path": "E:/xlang-lsp-0449-first-declaration-rebase/shape-win/run-analysis_native_borrow_test.log",
+          "bytes": 2006,
+          "sha256": "efcf51a432f51f836681ea2eee3d4aa77c30acb80bc79c95ec2df4d131b04629"
+        },
+        {
+          "path": "E:/xlang-lsp-0449-first-declaration-rebase/shape-win/run-analysis_semantic_memo_test.log",
+          "bytes": 197,
+          "sha256": "b8e18860b82bd8a88438a03a93bcd0f12a60168a94f393d0e6f82c47c5d115f9"
+        },
+        {
+          "path": "E:/xlang-lsp-0449-first-declaration-rebase/shape-win/run-analysis_raw_signature_test.log",
+          "bytes": 3053,
+          "sha256": "772e36e781bc520b2bebde11ce5c275159588602fcf3f2e08d232d587901af74"
+        }
+      ],
+      "protocol": {
+        "path": "E:/xlang-lsp-0449-first-declaration-rebase/shape-win/protocol/result.json",
+        "bytes": 5733,
+        "sha256": "63164d3d4bb9e1d35840951cffb9edeb07b8376586412bd6f7e82b9e1fd08398"
+      },
+      "protocolGroups": 7
+    },
+    "linuxX64": {
+      "build": {
+        "path": "E:/xlang-lsp-0449-first-declaration-rebase/shape-linux/build-result.json",
+        "bytes": 58353,
+        "sha256": "69c31356a850a4d6591e4736708cdac1a4544fd41dbc71264c158d767dc96d22"
+      },
+      "serverSha256": "9170a25e1f0d57dc35d5e69d4f1ecf45fa0722681224866735b22a525e4b5837",
+      "originalServerSha256": "4d82a891520a09fcdce8b8df777855a2a8b94aab02975c3d2704b42db501dd21",
+      "native": [
+        {
+          "path": "E:/xlang-lsp-0449-first-declaration-rebase/shape-linux/run-analysis_native_borrow_test.log",
+          "bytes": 1979,
+          "sha256": "09b0b5569c8bdf814853d42006f93989e5c75b2798ff2138e083c99e4cb02884"
+        },
+        {
+          "path": "E:/xlang-lsp-0449-first-declaration-rebase/shape-linux/run-analysis_semantic_memo_test.log",
+          "bytes": 196,
+          "sha256": "a6b2969ee80a689f78a21ff6ef89521ace121d8ee034ce091010b12efc6a2bb2"
+        },
+        {
+          "path": "E:/xlang-lsp-0449-first-declaration-rebase/shape-linux/run-analysis_raw_signature_test.log",
+          "bytes": 3012,
+          "sha256": "058d841e8206790173ad06ea9a6f7e22507b96a290de9da822c32de1dafed96a"
+        }
+      ],
+      "protocol": {
+        "path": "E:/xlang-lsp-0449-first-declaration-rebase/shape-linux/protocol/result.json",
+        "bytes": 5315,
+        "sha256": "dd9a9e15afc6378b2fcbde141563a84f89ae902a0b7771a4bc59ee38b22830a7"
+      },
+      "protocolGroups": 7
+    },
+    "wire": {
+      "path": "E:/xlang-lsp-0449-first-declaration-rebase/shape-wire/summary.json",
+      "bytes": 5666,
+      "sha256": "b5c6c63f6ffe300b99d7f4c02645f96fa6c2ee055d10323cda24f1b5a6f9a5bd"
+    },
+    "firstDeclaration": {
+      "512-single-declaration": {
+        "baseline": {
+          "wireMs": 309.5129,
+          "cycles": 1073507837.5,
+          "modalMaterialization": [
+            97840
+          ],
+          "checked": [
+            519
+          ],
+          "reused": [
+            511
+          ]
+        },
+        "candidate": {
+          "wireMs": 312.6335,
+          "cycles": 1084027875.0,
+          "modalMaterialization": [
+            97840
+          ],
+          "checked": [
+            519
+          ],
+          "reused": [
+            511
+          ]
+        }
+      },
+      "512-imported-declaration": {
+        "baseline": {
+          "wireMs": 322.40425,
+          "cycles": 1117279240.0,
+          "modalMaterialization": [
+            97843
+          ],
+          "checked": [
+            519
+          ],
+          "reused": [
+            511
+          ]
+        },
+        "candidate": {
+          "wireMs": 321.26155,
+          "cycles": 1113642477.5,
+          "modalMaterialization": [
+            97843
+          ],
+          "checked": [
+            519
+          ],
+          "reused": [
+            511
+          ]
+        }
+      }
+    },
+    "gatesPassed": 16,
+    "matchedResponsePairs": 216,
+    "matchedAnalysisWorkPairs": 216,
+    "audit": {
+      "path": "E:/xlang-lsp-0449-first-declaration-rebase/shape-profiles/summary.json",
+      "bytes": 1643,
+      "sha256": "d11fb0c3b798e8c19134ecc541bb84827e11f0374576e43fbe4ca78dc22cf2fc"
+    },
+    "counters": {
+      "path": "E:/xlang-lsp-0449-first-declaration-rebase/shape-profiles/work.csv",
+      "bytes": 544,
+      "sha256": "ca55b125b376bcabf3a4a90fd9924f99ca7b37d202adbc8b78cb8e39308cb68c"
+    },
+    "exposedShapeWork": {
+      "cold": {
+        "baseline": {
+          "samples": 4,
+          "shapeCalls": 514.0,
+          "checkedNodes": 97823.0,
+          "auditedReplayNodes": 0.0
+        },
+        "candidate": {
+          "samples": 4,
+          "shapeCalls": 514.0,
+          "checkedNodes": 97823.0,
+          "auditedReplayNodes": 0.0
+        }
+      },
+      "first": {
+        "baseline": {
+          "samples": 4,
+          "shapeCalls": 514.0,
+          "checkedNodes": 97828.0,
+          "auditedReplayNodes": 0.0
+        },
+        "candidate": {
+          "samples": 4,
+          "shapeCalls": 3.0,
+          "checkedNodes": 179.0,
+          "auditedReplayNodes": 97649.0
+        }
+      },
+      "hot": {
+        "baseline": {
+          "samples": 8,
+          "shapeCalls": 2.0,
+          "checkedNodes": 164.0,
+          "auditedReplayNodes": 0.0
+        },
+        "candidate": {
+          "samples": 8,
+          "shapeCalls": 2.0,
+          "checkedNodes": 164.0,
+          "auditedReplayNodes": 0.0
+        }
+      }
+    }
+  }
+}

@@ -1426,11 +1426,15 @@ static int xl6SemCheckFunc(XL6_SemContext* ctx,XL6_AstNode* node)
     int neutral=!ctx->completionQuery || (xlsSemQueryNeutral(node,0,&build->queryCursor) &&
         beforeQuery.reached==ctx->completionQuery->reached && beforeQuery.available==ctx->completionQuery->available &&
         beforeQuery.count==ctx->completionQuery->count && beforeQuery.error==ctx->completionQuery->error);
+    /* Eager fact replay restores semantic fields and separate type edges.
+     * The lexical children and text still match the pre-checked input key. */
+    int eagerReplay=reused && !entry->view;
     if(okay && usable && neutral && xlsSemEffectsCapture(build)
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
        && pure
 #endif
-       && (!ctx->diags || !ctx->diags->count) && xlsSemSameShape(node,raw,&entry->key) && xlsSemGlobalState(ctx,after) && xlsSemEqualKey(state,after) &&
+       && (!ctx->diags || !ctx->diags->count) && (eagerReplay || xlsSemSameShape(node,raw,&entry->key)) &&
+       xlsSemGlobalState(ctx,after) && xlsSemEqualKey(state,after) &&
        entry->key.Capacity<=XLS_SEM_MEMO_BYTES-m->bytes) {
         m->bytes+=entry->key.Capacity; size_t owned=0;
         size_t positions=entry->positions.Capacity*sizeof(xls_sem_position);
