@@ -2418,6 +2418,8 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_LOCAL_PATH_ITER_KIND,
     XL6_IR_RUNTIME_LOCAL_HASH,
     XL6_IR_RUNTIME_LOCAL_XID_SYNTAX,
+    XL6_IR_RUNTIME_LOCAL_FS_DIR_ADVANCE,
+    XL6_IR_RUNTIME_LOCAL_FS_DIR_SNAPSHOT,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8819,10 +8821,16 @@ static inline bool xl6IrRuntimeOpIsLocalPathIteration(XL6_IrRuntimeOp op)
     return op >= XL6_IR_RUNTIME_LOCAL_PATH_ITER_ADVANCE && op <= XL6_IR_RUNTIME_LOCAL_PATH_ITER_KIND;
 }
 
+static inline bool xl6IrRuntimeOpIsLocalFsDirIteration(XL6_IrRuntimeOp op)
+{
+    return op == XL6_IR_RUNTIME_LOCAL_FS_DIR_ADVANCE || op == XL6_IR_RUNTIME_LOCAL_FS_DIR_SNAPSHOT;
+}
+
 static inline int xl6IrRuntimeOpIsLocalOwner(XL6_IrRuntimeOp op)
 {
     return xl6IrRuntimeOpIsLocalStream(op) || xl6IrRuntimeOpIsLocalLinesIteration(op) ||
-        xl6IrRuntimeOpIsLocalPathIteration(op) || op == XL6_IR_RUNTIME_LOCAL_HASH ||
+        xl6IrRuntimeOpIsLocalPathIteration(op) || xl6IrRuntimeOpIsLocalFsDirIteration(op) ||
+        op == XL6_IR_RUNTIME_LOCAL_HASH ||
         op == XL6_IR_RUNTIME_LOCAL_XID_SYNTAX ||
         op == XL6_IR_RUNTIME_LOCAL_LINES_NEXT ||
         op == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE ||
@@ -8832,7 +8840,7 @@ static inline int xl6IrRuntimeOpIsLocalOwner(XL6_IrRuntimeOp op)
 static inline int xl6IrRuntimeOpIsLocalOwnerCreate(XL6_IrRuntimeOp op)
 {
     return op == XL6_IR_RUNTIME_LOCAL_STREAM_OPEN || op == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE ||
-        op == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS;
+        op == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS || op == XL6_IR_RUNTIME_LOCAL_FS_DIR_SNAPSHOT;
 }
 bool xl6IrLocalOwnerArgumentAvailable(const XL6_IrModule*, const XL6_IrLocalStreamCall*);
 bool xl6IrLocalTemporaryFactory(const XL6_IrModule*, XL6_IrNodeId, XL6_IrLocalStreamCall*);
@@ -8855,6 +8863,10 @@ XL6_IrNodeId xl6IrLocalLinesLoopItem(const XL6_IrModule*, const XL6_IrNode*);
 XL6_IrNodeId xl6IrLocalLinesLoopItemStorage(const XL6_IrModule*, const XL6_IrStorage*);
 XL6_IrNodeId xl6IrLocalPathLoopItem(const XL6_IrModule*, const XL6_IrNode*);
 XL6_IrNodeId xl6IrLocalPathLoopItemStorage(const XL6_IrModule*, const XL6_IrStorage*);
+XL6_IrNodeId xl6IrLocalFsDirLoopItem(const XL6_IrModule*, const XL6_IrNode*);
+XL6_IrNodeId xl6IrLocalFsDirLoopItemStorage(const XL6_IrModule*, const XL6_IrStorage*);
+bool xl6IrLocalFsDirLoopNonNullTest(const XL6_IrModule*, const XL6_IrNode*);
+const XL6_IrStorage* xl6IrLocalFsDirCastReceiver(const XL6_IrModule*, XL6_IrNodeId);
 bool xl6IrLocalPathLoopItemTypes(const XL6_IrModule*, const XL6_IrNode*, XL6_IrTypeId*, XL6_IrTypeId*);
 const XL6_IrStorage* xl6IrLocalPathLoopKindStorage(const XL6_IrModule*, XL6_IrNodeId);
 const XL6_IrStorage* xl6IrLocalPathLoopProjection(const XL6_IrModule*, XL6_IrNodeId);

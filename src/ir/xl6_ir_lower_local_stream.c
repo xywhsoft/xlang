@@ -503,7 +503,8 @@ static bool xl6IrLowerLocalStreamReceiver(XL6_IrLowerContext* ctx, const XL6_IrC
     if (!site || !site->receiver) return false;
     const XL6_IrNode* receiver = xl6IrNodeGet(ctx->module, site->receiver);
     const XL6_IrStorage* storage = receiver && receiver->kind == XL6_IR_NODE_NAME
-        ? xl6IrStorageGet(ctx->module, receiver->targetSymbol) : NULL;
+        ? xl6IrStorageGet(ctx->module, receiver->targetSymbol)
+        : xl6IrLocalFsDirCastReceiver(ctx->module, site->receiver);
     const XL6_IrType* type = storage ? xl6IrTypeGet(&ctx->module->types, storage->type) : NULL;
     const bool named = type && (xl6IrLocalOwnerIsStream(type->kind) || xl6IrLocalOwnerIsLeaf(type->kind));
     *local = named ? storage : NULL;

@@ -1044,6 +1044,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "directory_loop"
+        Source = "test\cases\stdlib_directory_loop_trim.xl"
+        Required = @("XRT_MODULE_DIR", "XRT_MODULE_FILE_ROOT")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_VFS")
+        RequiredGeneratedC = @(" = xl6_xrt_fs_dir_open(v", " = xl6_xrt_fs_root_open_dir(v", " = xl6_xrt_fs_dir_advance(v", " = xl6_xrt_fs_info_directory(v", "xlir_fs_info_name_span(v", "xl6_xrt_fs_dir_destroy(xlir_released)", "xl6_xrt_fs_info_destroy(xlir_released)")
+        ForbiddenGeneratedC = @("xrtValue", "xl6FsDirHandlePolicyV1Get(", "xl6FsInfoHandlePolicyV1Get(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "directory_private"
         Source = "test\cases\stdlib_directory_private_trim.xl"
         Required = @("XRT_MODULE_DIR", "XRT_MODULE_FILE_ROOT")

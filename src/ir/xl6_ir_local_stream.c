@@ -3021,7 +3021,162 @@ static XL6_IrNodeId xl6IrLocalLinesLoopBinding(const XL6_IrModule* module, const
     return xl6IrLocalLoopBinding(module, loop, XL6_IR_TYPE_LOCAL_LINES);
 }
 
+/* The native iteration is equivalent only for this exact next protocol:
+ * run one advance, return false/null at EOF, otherwise build one item. */
+static bool xl6IrLocalLoopNextPair(const XL6_IrModule* module, const XL6_IrCallTarget* next,
+    XL6_IrNodeId* advance, XL6_IrNodeId* snapshot)
+{
+    const XL6_IrNode* decl = xl6IrNodeGet(module, next->declaration);
+    const XL6_IrNode* body = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 3));
+    if (!body || body->kind != XL6_IR_NODE_BLOCK || body->childCount != 2) return false;
+    const XL6_IrNode* check = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, body, 0));
+    const XL6_IrNode* not = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, check, 0));
+    const XL6_IrNode* exhausted = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, check, 1));
+    const XL6_IrNode* elseif = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, check, 2));
+    const XL6_IrNode* other = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, check, 3));
+    const XL6_IrNode* eof = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, exhausted, 0));
+    const XL6_IrNode* found = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, body, 1));
+    const XL6_IrNode* no = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, eof, 0));
+    const XL6_IrNode* absent = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, eof, 1));
+    const XL6_IrNode* yes = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, found, 0));
+    if (!check || check->sourceKind != XL6_AST_IF || check->childCount != 4 || !not ||
+        not->kind != XL6_IR_NODE_UNARY || not->opcode != XL6_IR_OPCODE_NOT || not->compoundOperatorSymbol ||
+        not->childCount != 1 || !exhausted || exhausted->childCount != 1 ||
+        !elseif || elseif->childCount || !other || other->childCount ||
+        !eof || eof->sourceKind != XL6_AST_RETURN || eof->childCount != 2 ||
+        !found || found->sourceKind != XL6_AST_RETURN || found->childCount != 2 ||
+        !no || no->sourceKind != XL6_AST_BOOL || !no->text || strcmp(no->text, "false") ||
+        !absent || absent->sourceKind != XL6_AST_NULL || absent->childCount ||
+        !yes || yes->sourceKind != XL6_AST_BOOL || !yes->text || strcmp(yes->text, "true")) return false;
+    *advance = xl6IrLocalStreamChild(module, not, 0);
+    *snapshot = xl6IrLocalStreamChild(module, found, 1);
+    return true;
+}
+
+static bool xl6IrLocalLoopNullComparison(const XL6_IrModule* module, const XL6_IrNode* test,
+    XL6_IrNodeId item)
+{
+    if (!test || test->kind != XL6_IR_NODE_BINARY || test->childCount != 2 ||
+        (test->opcode != XL6_IR_OPCODE_EQ && test->opcode != XL6_IR_OPCODE_NE) ||
+        test->compoundOperatorSymbol) return false;
+    XL6_IrNodeId left = xl6IrLocalStreamChild(module, test, 0);
+    XL6_IrNodeId right = xl6IrLocalStreamChild(module, test, 1);
+    const XL6_IrNode* other = xl6IrNodeGet(module, item == left ? right : item == right ? left : 0);
+    return other && other->sourceKind == XL6_AST_NULL && !other->childCount;
+}
+
 #include "src/ir/xl6_ir_local_path.c"
+
+static XL6_IrTypeId xl6IrLocalFsDirItemType(const XL6_IrModule* module, XL6_IrTypeId id)
+{
+    const XL6_IrType* optional = xl6IrTypeGet(&module->types, id);
+    return optional && optional->kind == XL6_IR_TYPE_NULLABLE && optional->params &&
+        optional->paramCount == 1 && optional->cAbi == XL6_IR_C_ABI_RUNTIME_XVALUE_PTR &&
+        optional->nullAbi == XL6_IR_NULL_ABI_XVALUE_SENTINEL &&
+        xl6IrLocalStreamClass(module, optional->params[0]) == XL6_IR_TYPE_LOCAL_FS_INFO ?
+        optional->params[0] : XL6_IR_TYPE_INVALID;
+}
+
+static bool xl6IrLocalFsDirLoopMethods(const XL6_IrModule* module, const XL6_IrNode* loop,
+    XL6_IrLocalStreamCall* advance, XL6_IrLocalStreamCall* snapshot)
+{
+    const XL6_IrCallTarget* next = xl6IrLocalLoopSelfIterator(module, loop, XL6_IR_TYPE_LOCAL_FS_DIR);
+    const XL6_IrTypeId item = xl6IrLocalFsDirItemType(module, loop->loopProtocolItemType);
+    XL6_IrNodeId advanceId, snapshotId;
+    if (!next || !item || !xl6IrLocalLoopNextPair(module, next, &advanceId, &snapshotId) ||
+        !xl6IrLocalStreamCallGet(module, advanceId, advance) ||
+        !xl6IrLocalStreamCallGet(module, snapshotId, snapshot) ||
+        advance->ownerKind != XL6_IR_TYPE_LOCAL_FS_DIR || snapshot->ownerKind != XL6_IR_TYPE_LOCAL_FS_DIR ||
+        advance->native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_DIR_ADVANCE ||
+        snapshot->native->runtimeBridge != XL6_IR_RUNTIME_BRIDGE_FS_INFO_DIRECTORY ||
+        advance->site->argumentCount || snapshot->site->argumentCount ||
+        advance->native->returnType != xl6IrFindCanonicalBoolType(module) ||
+        snapshot->native->returnType != item || snapshot->resultOwnerKind != XL6_IR_TYPE_LOCAL_FS_INFO)
+        return false;
+    const XL6_IrNode* cursor = xl6IrNodeGet(module, advance->site->receiver);
+    const XL6_IrNode* current = xl6IrNodeGet(module, snapshot->site->receiver);
+    return cursor && current && cursor->kind == XL6_IR_NODE_NAME && current->kind == XL6_IR_NODE_NAME &&
+        cursor->targetSymbol && cursor->targetSymbol == current->targetSymbol &&
+        cursor->text && !strcmp(cursor->text, "self") &&
+        cursor->storageType == loop->loopProtocolIteratorType && current->storageType == cursor->storageType;
+}
+
+static bool xl6IrLocalFsDirItemUses(const XL6_IrModule*, XL6_IrNodeId, XL6_IrNodeId, XL6_SymbolId);
+
+XL6_IrNodeId xl6IrLocalFsDirLoopItem(const XL6_IrModule* module, const XL6_IrNode* loop)
+{
+    const XL6_IrNodeId item = xl6IrLocalLoopBinding(module, loop, XL6_IR_TYPE_LOCAL_FS_DIR);
+    XL6_IrLocalStreamCall advance, snapshot;
+    if (!item || !xl6IrLocalFsDirLoopMethods(module, loop, &advance, &snapshot)) return 0;
+    const XL6_IrNode* binding = xl6IrNodeGet(module, item);
+    for (size_t i = 0; i < module->closureCaptureCount; ++i)
+        if (module->closureCaptures[i].sourceSymbol == binding->symbol) return 0;
+    return xl6IrLocalFsDirItemUses(module, xl6IrLocalStreamChild(module, loop, 2),
+        xl6IrCleanupEnclosingCallable(module, item), binding->symbol) ? item : 0;
+}
+
+XL6_IrNodeId xl6IrLocalFsDirLoopItemStorage(const XL6_IrModule* module, const XL6_IrStorage* storage)
+{
+    if (!storage || storage->kind != XL6_IR_STORAGE_LOCAL || storage->cellType ||
+        xl6IrLocalStreamType(&module->types, storage->type) != XL6_IR_TYPE_LOCAL_FS_INFO) return 0;
+    const XL6_IrNode* name = xl6IrNodeGet(module, storage->declaration);
+    const XL6_IrNode* targets = name ? xl6IrNodeGet(module, name->parent) : NULL;
+    const XL6_IrNode* loop = targets ? xl6IrNodeGet(module, targets->parent) : NULL;
+    return name && name->symbol == storage->symbol &&
+        xl6IrLocalLoopBinding(module, loop, XL6_IR_TYPE_LOCAL_FS_DIR) == storage->declaration &&
+        xl6IrLocalFsDirItemType(module, name->storageType) ? targets->parent : 0;
+}
+
+bool xl6IrLocalFsDirLoopNonNullTest(const XL6_IrModule* module, const XL6_IrNode* test)
+{
+    for (size_t i = 0; i < 2; ++i) {
+        const XL6_IrNodeId id = xl6IrLocalStreamChild(module, test, i);
+        const XL6_IrNode* name = xl6IrNodeGet(module, id);
+        if (name && name->kind == XL6_IR_NODE_NAME &&
+            xl6IrLocalFsDirLoopItemStorage(module, xl6IrStorageGet(module, name->targetSymbol)) &&
+            xl6IrLocalLoopNullComparison(module, test, id)) return true;
+    }
+    return false;
+}
+
+/* A checked unwrap of the current entry is a borrow when the directory
+ * protocol proof has already established that the exact item is present. */
+static XL6_IrNodeId xl6IrLocalFsDirCastName(const XL6_IrModule* module, XL6_IrNodeId id)
+{
+    const XL6_IrNode* cast = xl6IrNodeGet(module, id);
+    if (!cast || cast->sourceKind != XL6_AST_TYPE_AS || cast->childCount != 2 ||
+        cast->castAbi != XL6_IR_CAST_NULLABLE_NOMINAL_TO_NOMINAL_CHECKED) return 0;
+    const XL6_IrNodeId input = xl6IrLocalStreamChild(module, cast, 0);
+    const XL6_IrNode* name = xl6IrNodeGet(module, input);
+    return name && name->kind == XL6_IR_NODE_NAME &&
+        xl6IrLocalFsDirItemType(module, name->storageType) == cast->storageType ? input : 0;
+}
+
+const XL6_IrStorage* xl6IrLocalFsDirCastReceiver(const XL6_IrModule* module, XL6_IrNodeId id)
+{
+    const XL6_IrNode* name = xl6IrNodeGet(module, xl6IrLocalFsDirCastName(module, id));
+    const XL6_IrStorage* storage = name ? xl6IrStorageGet(module, name->targetSymbol) : NULL;
+    return xl6IrLocalFsDirLoopItemStorage(module, storage) ? storage : NULL;
+}
+
+static bool xl6IrLocalFsDirItemUses(const XL6_IrModule* module, XL6_IrNodeId id,
+    XL6_IrNodeId owner, XL6_SymbolId symbol)
+{
+    const XL6_IrNode* node = xl6IrNodeGet(module, id);
+    if (!node) return false;
+    if (node->targetSymbol == symbol || node->symbol == symbol) {
+        const XL6_IrNode* parent = xl6IrNodeGet(module, node->parent);
+        if (node->kind != XL6_IR_NODE_NAME || node->targetSymbol != symbol ||
+            !xl6IrLocalOwnerUseScope(module, id, owner)) return false;
+        const XL6_IrNodeId receiver = xl6IrLocalFsDirCastName(module, node->parent) == id ? node->parent : id;
+        if (!xl6IrLocalLoopNullComparison(module, parent, id) &&
+            !xl6IrLocalOwnerReceiverUse(module, receiver, XL6_IR_TYPE_LOCAL_FS_INFO, NULL)) return false;
+    }
+    for (size_t i = 0; i < node->childCount; ++i)
+        if (!xl6IrLocalFsDirItemUses(module, xl6IrLocalStreamChild(module, node, i), owner, symbol))
+            return false;
+    return true;
+}
 
 XL6_IrNodeId xl6IrLocalLinesLoopItem(const XL6_IrModule* module, const XL6_IrNode* loop)
 {
@@ -3149,6 +3304,8 @@ static int xl6IrLocalOwnerReceiverUse(const XL6_IrModule* module, XL6_IrNodeId r
     if (kind == XL6_IR_TYPE_LOCAL_LINES && xl6IrLocalLinesLoopUse(module, parent, receiver)) return 1;
     if (kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR && xl6IrLocalStreamChild(module, parent, 1) == receiver &&
         xl6IrLocalPathLoopItem(module, parent)) return 1;
+    if (kind == XL6_IR_TYPE_LOCAL_FS_DIR && xl6IrLocalStreamChild(module, parent, 1) == receiver &&
+        xl6IrLocalFsDirLoopItem(module, parent)) return 1;
     if (xl6IrLocalOwnerIsPod(kind) && parent && (parent->kind == XL6_IR_NODE_BINARY || parent->kind == XL6_IR_NODE_VALUE_DECL ||
                    parent->kind == XL6_IR_NODE_CONDITIONAL) &&
         xl6IrLocalPodExpressionUse(module, receiver, node->parent, proof)) return 1;
@@ -3543,7 +3700,7 @@ int xl6IrLocalReadSpanReceiver(const XL6_IrModule* module, const XL6_IrLocalStre
     }
     const XL6_IrNode* receiver = xl6IrNodeGet(module, id);
     *storage = receiver && receiver->kind == XL6_IR_NODE_NAME ?
-        xl6IrStorageGet(module, receiver->targetSymbol) : NULL;
+        xl6IrStorageGet(module, receiver->targetSymbol) : xl6IrLocalFsDirCastReceiver(module, id);
     if (*storage) {
         const XL6_IrTypeKind kind = xl6IrLocalStreamType(&module->types, (*storage)->type);
         return kind == call->ownerKind || (kind == XL6_IR_TYPE_LOCAL_XID_OPTIONAL &&
@@ -3577,6 +3734,9 @@ int xl6IrLoopResourceStorageTypeCompatible(const XL6_IrModule* module, const XL6
     if (type == loop->loopResourceType) return 1;
     const XL6_IrType* physical = xl6IrTypeGet(&module->types, type);
     const XL6_IrTypeKind kind = xl6IrLocalStreamType(&module->types, type);
+    if (kind == XL6_IR_TYPE_LOCAL_FS_DIR)
+        return xl6IrLocalFsDirLoopItem(module, loop) &&
+            xl6IrNodeGet(module, xl6IrLocalStreamChild(module, loop, 1))->kind == XL6_IR_NODE_CALL;
     if (kind == XL6_IR_TYPE_LOCAL_LINES || kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR) {
         const XL6_IrNode* source = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, loop, 1));
         return source && source->kind == XL6_IR_NODE_CALL &&
@@ -3672,13 +3832,16 @@ static XL6_IrNodeId xl6IrLocalOwnerStorageInitializer(const XL6_IrModule* module
 {
     if (!storage) return 0;
     const XL6_IrNode* definition = xl6IrNodeGet(module, storage->declaration);
+    const XL6_IrNodeId dirLoop = xl6IrLocalFsDirLoopItemStorage(module, storage);
+    if (dirLoop) return dirLoop;
     const XL6_IrTypeKind kind = xl6IrLocalStreamType(&module->types, storage->type);
     if (storage->kind == XL6_IR_STORAGE_LOCAL && definition && definition->kind == XL6_IR_NODE_LOOP &&
-        (kind == XL6_IR_TYPE_LOCAL_LINES || kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR) &&
+        (kind == XL6_IR_TYPE_LOCAL_LINES || kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR ||
+         kind == XL6_IR_TYPE_LOCAL_FS_DIR) &&
         xl6IrLoopResourceStorageTypeCompatible(module, definition, storage->type)) {
         XL6_IrNodeId source = xl6IrLocalStreamChild(module, definition, 1);
         XL6_IrLocalStreamCall factory;
-        return xl6IrLocalTemporaryFactory(module, source, &factory) && factory.ownerKind == kind ? source : 0;
+        return xl6IrLocalTemporaryFactory(module, source, &factory) && xl6IrLocalOwnerResultKind(&factory) == kind ? source : 0;
     }
     if (storage->kind == XL6_IR_STORAGE_LOCAL || xl6IrLocalOwnerGlobalStorage(module, storage)) {
         const XL6_IrType* type = xl6IrTypeGet(&module->types, storage->type);
@@ -3732,18 +3895,22 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
         const XL6_IrType* bytes = xl6IrTypeGet(&module->types, output->params[1]);
         return xl6IrTypeIsCOwned(bytes) && bytes->cAbi == XL6_IR_C_ABI_C_BYTES;
     }
-    if (xl6IrRuntimeOpIsLocalLinesIteration(i->runtimeOp) || xl6IrRuntimeOpIsLocalPathIteration(i->runtimeOp)) {
+    const bool directory = xl6IrRuntimeOpIsLocalFsDirIteration(i->runtimeOp);
+    if (directory || xl6IrRuntimeOpIsLocalLinesIteration(i->runtimeOp) ||
+        xl6IrRuntimeOpIsLocalPathIteration(i->runtimeOp)) {
         const bool path = xl6IrRuntimeOpIsLocalPathIteration(i->runtimeOp);
         const XL6_IrNode* loop = xl6IrNodeGet(module, i->origin);
         const XL6_IrNodeId source = xl6IrLocalStreamChild(module, loop, 1);
         const XL6_IrNode* iterable = xl6IrNodeGet(module, source);
         if (i->operandCount != 1 || !iterable ||
-            !(path ? xl6IrLocalPathLoopItem(module, loop) : xl6IrLocalLinesLoopBinding(module, loop))) return 0;
+            !(directory ? xl6IrLocalFsDirLoopItem(module, loop) : path ?
+              xl6IrLocalPathLoopItem(module, loop) : xl6IrLocalLinesLoopBinding(module, loop))) return 0;
         const XL6_IrInstruction* load = xl6IrValueDefinition(module, module->operands[i->firstOperand], NULL);
         const XL6_IrStorage* slot = load ? xl6IrStorageGet(module, load->targetSymbol) : NULL;
         if (!slot || load->kind != XL6_IR_INSTR_LOAD || slot->type != load->type ||
             xl6IrLocalStreamType(&module->types, load->type) !=
-                (path ? XL6_IR_TYPE_LOCAL_PATH_ITERATOR : XL6_IR_TYPE_LOCAL_LINES) ||
+                (directory ? XL6_IR_TYPE_LOCAL_FS_DIR :
+                 path ? XL6_IR_TYPE_LOCAL_PATH_ITERATOR : XL6_IR_TYPE_LOCAL_LINES) ||
             (iterable->kind == XL6_IR_NODE_NAME ?
                 load->origin != source || slot->symbol != iterable->targetSymbol :
                 load->origin != i->origin || slot->declaration != i->origin ||
@@ -3753,6 +3920,14 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
             if (!xl6IrLocalPathLoopMethods(module, loop, calls)) return 0;
             *call = calls[i->runtimeOp - XL6_IR_RUNTIME_LOCAL_PATH_ITER_ADVANCE];
             return i->type == call->native->returnType;
+        }
+        if (directory) {
+            const bool snapshot = i->runtimeOp == XL6_IR_RUNTIME_LOCAL_FS_DIR_SNAPSHOT;
+            XL6_IrLocalStreamCall other;
+            if (!xl6IrLocalFsDirLoopMethods(module, loop, snapshot ? &other : call, snapshot ? call : &other))
+                return 0;
+            return snapshot ? xl6IrLocalStreamType(&module->types, i->type) == XL6_IR_TYPE_LOCAL_FS_INFO :
+                i->type == call->native->returnType;
         }
         const bool snapshot = i->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT;
         XL6_IrLocalStreamCall other;
@@ -3875,9 +4050,9 @@ int xl6IrLocalStreamInstructionCompatible(const XL6_IrModule* module, const XL6_
         if (call->regexRead ? !xl6IrLocalRegexMatchKind(physical) : physical != call->ownerKind) return 0;
         if (!pod && (receiver->targetSymbol != load->targetSymbol || receiver->kind != XL6_IR_NODE_NAME)) {
             const XL6_IrStorage* slot = xl6IrStorageGet(module, load->targetSymbol);
-            if (!slot || slot->kind != XL6_IR_STORAGE_TEMPORARY ||
-                slot->declaration != call->site->receiver ||
-                xl6IrLocalOwnerStorageInitializer(module, slot) != call->site->receiver) return 0;
+            if (!slot || (slot != xl6IrLocalFsDirCastReceiver(module, call->site->receiver) &&
+                (slot->kind != XL6_IR_STORAGE_TEMPORARY || slot->declaration != call->site->receiver ||
+                 xl6IrLocalOwnerStorageInitializer(module, slot) != call->site->receiver))) return 0;
         }
         if (call->regexRead) {
             const XL6_IrStorage* slot = xl6IrStorageGet(module, load->targetSymbol);
@@ -4215,8 +4390,15 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
             if (kind != podJoin || !xl6IrVerifyLocalPodJoin(module, storage, kind, podInputs)) goto invalid;
         } else if (!xl6IrLocalOwnerStorageInitializer(module, storage)) goto invalid;
         if (decl->kind == XL6_IR_NODE_LOOP &&
-            (kind == XL6_IR_TYPE_LOCAL_LINES || kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR) &&
+            (kind == XL6_IR_TYPE_LOCAL_LINES || kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR ||
+             kind == XL6_IR_TYPE_LOCAL_FS_DIR) &&
             xl6IrLoopResourceStorageTypeCompatible(module, decl, storage->type)) continue;
+        const XL6_IrNodeId dirLoop = xl6IrLocalFsDirLoopItemStorage(module, storage);
+        if (dirLoop) {
+            if (xl6IrLocalFsDirLoopItem(module, xl6IrNodeGet(module, dirLoop)) != storage->declaration ||
+                storage->owner != xl6IrCleanupEnclosingCallable(module, storage->declaration)) goto invalid;
+            continue;
+        }
         const XL6_IrTypeKind declared = podJoin ? podJoin : xl6IrLocalStreamClass(module, decl->storageType);
         if (declared != kind && (!xl6IrLocalRegexMatchKind(kind) ||
             (declared != XL6_IR_TYPE_LOCAL_REGEX_OFFSETS && !xl6IrLocalRegexMatchField(module, decl->storageType))))
@@ -4250,6 +4432,19 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
             continue;
         const XL6_IrStorage* storage = xl6IrStorageGet(module, i->targetSymbol);
         const XL6_IrNodeId pathItem = xl6IrLocalPathLoopItemStorage(module, storage);
+        const XL6_IrNodeId dirLoop = xl6IrLocalFsDirLoopItemStorage(module, storage);
+        if (dirLoop) {
+            if (i->type != storage->type) goto invalid;
+            if (i->kind == XL6_IR_INSTR_STORE) {
+                const XL6_IrInstruction* input = i->operandCount == 1 ?
+                    xl6IrValueDefinition(module, module->operands[i->firstOperand], NULL) : NULL;
+                if (!input || input->kind != XL6_IR_INSTR_RUNTIME_CALL ||
+                    input->runtimeOp != XL6_IR_RUNTIME_LOCAL_FS_DIR_SNAPSHOT ||
+                    input->origin != dirLoop || i->origin != dirLoop || input->type != i->type) goto invalid;
+                continue;
+            }
+            if (i->kind != XL6_IR_INSTR_LOAD && i->kind != XL6_IR_INSTR_RELEASE) goto invalid;
+        }
         const XL6_IrNodeId pathKind = storage && storage->declaration &&
             xl6IrLocalPathLoopKindStorage(module, storage->declaration) == storage ? storage->declaration : 0;
         if (pathItem || pathKind) {
@@ -4344,7 +4539,8 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
                  i->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN ||
                  i->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_READ || i->runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_PRESENCE ||
                  i->runtimeOp == XL6_IR_RUNTIME_LOCAL_REGEX_OFFSETS || i->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_NEXT ||
-                 xl6IrRuntimeOpIsLocalLinesIteration(i->runtimeOp) || xl6IrRuntimeOpIsLocalPathIteration(i->runtimeOp)))
+                 xl6IrRuntimeOpIsLocalLinesIteration(i->runtimeOp) || xl6IrRuntimeOpIsLocalPathIteration(i->runtimeOp) ||
+                 xl6IrRuntimeOpIsLocalFsDirIteration(i->runtimeOp)))
                 continue;
             if (i->kind == XL6_IR_INSTR_NULL_TEST && p == 0 && input->kind == XL6_IR_INSTR_LOAD) {
                 const XL6_IrStorage* observed = xl6IrLocalRegexOffsetsNullSource(module, input->origin);

@@ -19551,7 +19551,8 @@ static int xl6IrLowerPushLoopResource(
                     : type->cAbi != XL6_IR_C_ABI_RUNTIME_XVALUE_PTR &&
                       !(loop->loopResourceAbi == XL6_IR_LOOP_RESOURCE_PROTOCOL_ITERATOR_RELEASE &&
                         (type->cAbi == XL6_IR_C_ABI_LOCAL_LINES_PTR ||
-                         type->cAbi == XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR))) ||
+                         type->cAbi == XL6_IR_C_ABI_LOCAL_PATH_ITERATOR_PTR ||
+                         type->kind == XL6_IR_TYPE_LOCAL_FS_DIR))) ||
          type->ownershipAbi != XL6_IR_OWNERSHIP_ABI_MANAGED ||
          !xl6IrLowerGrow((void**)&ctx->loopResources,
                           &ctx->loopResourceCapacity,
@@ -22838,6 +22839,9 @@ invalidItemProjection:
 static XL6_IrValueId xl6IrLowerLocalStreamCall(XL6_IrLowerContext*, XL6_IrNodeId, const XL6_IrNode*,
     const XL6_IrLocalStreamCall*, const XL6_IrStorage*, XL6_IrTypeId, XL6_IrRuntimeOp, const XL6_IrLocalStreamCall*);
 
+static bool xl6IrLowerLocalStreamReceiver(XL6_IrLowerContext*, const XL6_IrCallSite*,
+    const XL6_IrStorage**, XL6_IrLocalStreamCall*, bool);
+
 /* The source loop already supplies the exact control-flow and cleanup plans.
  * A named native cursor is borrowed, while a temporary is owned by the loop. */
 static void xl6IrLowerLocalNativeFor(XL6_IrLowerContext* ctx, XL6_IrNodeId id, const XL6_IrNode* node,
@@ -22847,6 +22851,7 @@ static void xl6IrLowerLocalNativeFor(XL6_IrLowerContext* ctx, XL6_IrNodeId id, c
 {
     const bool temporary = factory != NULL;
     const bool path = kind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR;
+    const bool directory = kind == XL6_IR_TYPE_LOCAL_FS_DIR;
     const XL6_IrNode* iterable = xl6IrNodeGet(ctx->module, source);
     const XL6_IrNode* index = xl6IrNodeGet(ctx->module, indexTargetId);
     const XL6_IrNode* item = xl6IrNodeGet(ctx->module, itemTargetId);
@@ -22854,20 +22859,28 @@ static void xl6IrLowerLocalNativeFor(XL6_IrLowerContext* ctx, XL6_IrNodeId id, c
     XL6_IrTypeId iterator = xl6IrTypeInternLocalStream(ctx->module, kind);
     XL6_IrTypeId itemType, kindType = XL6_IR_TYPE_INVALID;
     XL6_SymbolId ordinalStorage = 0, kindStorage = 0;
-    const XL6_IrRuntimeOp advance = path ? XL6_IR_RUNTIME_LOCAL_PATH_ITER_ADVANCE : XL6_IR_RUNTIME_LOCAL_LINES_ADVANCE;
-    const XL6_IrRuntimeOp snapshot = path ? XL6_IR_RUNTIME_LOCAL_PATH_ITER_TEXT : XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT;
+    const XL6_IrRuntimeOp advance = directory ? XL6_IR_RUNTIME_LOCAL_FS_DIR_ADVANCE :
+        path ? XL6_IR_RUNTIME_LOCAL_PATH_ITER_ADVANCE : XL6_IR_RUNTIME_LOCAL_LINES_ADVANCE;
+    const XL6_IrRuntimeOp snapshot = directory ? XL6_IR_RUNTIME_LOCAL_FS_DIR_SNAPSHOT :
+        path ? XL6_IR_RUNTIME_LOCAL_PATH_ITER_TEXT : XL6_IR_RUNTIME_LOCAL_LINES_SNAPSHOT;
     if (path) {
         if (!xl6IrLocalPathLoopItemTypes(ctx->module, node, &itemType, &kindType) ||
             !(kindStorage = xl6IrLowerNewHiddenLocalStorage(ctx, kindType, id))) goto invalid;
-    } else itemType = xl6IrTypeInternCOwnedBytes(ctx->module);
+    } else itemType = directory ? xl6IrTypeInternLocalStream(ctx->module, XL6_IR_TYPE_LOCAL_FS_INFO) :
+        xl6IrTypeInternCOwnedBytes(ctx->module);
     XL6_IrValueId value, ordinal, cursor, condition, one;
     XL6_IrBlockId checkBlock, bodyBlock, advanceBlock, exitBlock, afterBlock;
     if (!iterator || !itemType || !xl6IrLowerRegisterStorage(ctx, XL6_IR_STORAGE_LOCAL,
             item->symbol, itemType, itemTargetId, owner)) goto invalid;
     if (temporary) {
+        const XL6_IrStorage* storage = NULL;
+        XL6_IrLocalStreamCall parent;
+        if (factory->site->receiver &&
+            !xl6IrLowerLocalStreamReceiver(ctx, factory->site, &storage, &parent, false)) goto invalid;
         receiver = xl6IrLowerNewHiddenLocalStorage(ctx, iterator, id);
-        if (!receiver || !(value = xl6IrLowerLocalStreamCall(ctx, source, iterable, factory,
-                NULL, iterator, path ? XL6_IR_RUNTIME_LOCAL_LEAF_CREATE : XL6_IR_RUNTIME_LOCAL_STREAM_OPEN, NULL)) ||
+        if (!receiver || !(value = xl6IrLowerLocalStreamCall(ctx, source, iterable, factory, storage, iterator,
+                path || directory ? XL6_IR_RUNTIME_LOCAL_LEAF_CREATE : XL6_IR_RUNTIME_LOCAL_STREAM_OPEN,
+                factory->site->receiver && !storage ? &parent : NULL)) ||
             !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, iterator, receiver, &value, 1, NULL)) goto invalid;
     }
     if (index) {
@@ -23132,7 +23145,8 @@ static XL6_IrValueId xl6IrLowerProtocolIteratorFor(
     }
     const XL6_IrTypeKind localKind = xl6IrLocalLinesLoopItem(ctx->module, node) == itemTargetId
         ? XL6_IR_TYPE_LOCAL_LINES : xl6IrLocalPathLoopItem(ctx->module, node) == itemTargetId
-        ? XL6_IR_TYPE_LOCAL_PATH_ITERATOR : XL6_IR_TYPE_INVALID;
+        ? XL6_IR_TYPE_LOCAL_PATH_ITERATOR : xl6IrLocalFsDirLoopItem(ctx->module, node) == itemTargetId
+        ? XL6_IR_TYPE_LOCAL_FS_DIR : XL6_IR_TYPE_INVALID;
     if (localKind != XL6_IR_TYPE_INVALID) {
         const XL6_IrStorage* source = stableBorrowedSource ?
             xl6IrStorageGet(ctx->module, iterable->targetSymbol) : NULL;
@@ -23144,7 +23158,7 @@ static XL6_IrValueId xl6IrLowerProtocolIteratorFor(
             return 0;
         }
         if (ownedTemporarySource && xl6IrLocalTemporaryFactory(ctx->module, iterableId, &factory) &&
-            factory.ownerKind == localKind) {
+            xl6IrLocalOwnerResultKind(&factory) == localKind) {
             xl6IrLowerLocalNativeFor(ctx, id, node, iterableId, 0, &factory,
                 indexTargetId, itemTargetId, boolType, indexType, localKind);
             return 0;
@@ -33247,7 +33261,8 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
             }
         }
         if ( opcode == XL6_IR_OPCODE_EQ || opcode == XL6_IR_OPCODE_NE ) {
-            if (xl6IrLocalPathLoopNonNullTest(ctx->module, node)) {
+            if (xl6IrLocalPathLoopNonNullTest(ctx->module, node) ||
+                xl6IrLocalFsDirLoopNonNullTest(ctx->module, node)) {
                 if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_CONST, id, node->storageType, 0, NULL, 0, &result))
                     return XL6_IR_VALUE_INVALID;
                 XL6_IrInstruction* constant = &ctx->module->instructions[ctx->module->instructionCount - 1];

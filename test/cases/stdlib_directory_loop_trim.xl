@@ -1,0 +1,52 @@
+func firstName(string directory) as string
+    for item in dir.open(directory, 1)
+        return (item as FileStat).name
+    end
+    return ""
+end
+
+string workspace = dir.temp(prefix="xlang-directory-loop-")
+try
+    assert file.writeBytes(path.join(workspace, "alpha.bin"), b"a\0b")
+    assert file.writeBytes(path.join(workspace, "beta.bin"), b"")
+    auto iterator = dir.open(workspace, 1)
+    string name = ""
+    for item in iterator
+        if item != null then
+            assert item.nameBytes.length == item.name.length and item.validUtf8
+            name = item.name
+            break
+        end
+    end
+    // Breaking the loop releases the entry but leaves a named cursor usable.
+    assert iterator.current().name == name
+    assert iterator.advance() and iterator.current().name != name
+    assert not iterator.advance() and iterator.close()
+
+    auto root = file.root(workspace)
+    int count = 0
+    uint64 total = 0
+    for index, item in root.openDir(".", 1)
+        assert index == count
+        count += 1
+        if item != null then
+            total += item.size
+            if index == 0 then continue end
+            break
+        end
+    end
+    assert count == 2 and total == uint64(3) and root.close()
+    assert firstName(workspace).length > 0
+
+    bool raised = false
+    try
+        for item in DirectoryIterator(workspace, 1)
+            if item != null then throw ValueError item.name end
+        end
+    catch ValueError problem
+        raised = problem.message == "alpha.bin" or problem.message == "beta.bin"
+    end
+    assert raised
+finally
+    assert dir.delete(workspace)
+end

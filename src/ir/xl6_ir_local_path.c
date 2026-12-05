@@ -72,40 +72,20 @@ static bool xl6IrLocalPathLoopMethods(const XL6_IrModule* module, const XL6_IrNo
     const XL6_IrCallTarget* next = xl6IrLocalLoopSelfIterator(module, loop, XL6_IR_TYPE_LOCAL_PATH_ITERATOR);
     const XL6_IrClassLayout* layout = next ? xl6IrLocalPathComponent(module, loop) : NULL;
     if (!layout) return false;
-    const XL6_IrNode* decl = xl6IrNodeGet(module, next->declaration);
-    const XL6_IrNode* body = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 3));
-    if (!body || body->kind != XL6_IR_NODE_BLOCK || body->childCount != 2) return false;
-    const XL6_IrNode* check = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, body, 0));
-    const XL6_IrNode* not = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, check, 0));
-    const XL6_IrNode* exhausted = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, check, 1));
-    const XL6_IrNode* elseif = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, check, 2));
-    const XL6_IrNode* other = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, check, 3));
-    const XL6_IrNode* eof = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, exhausted, 0));
-    const XL6_IrNode* found = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, body, 1));
-    const XL6_IrNode* no = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, eof, 0));
-    const XL6_IrNode* absent = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, eof, 1));
-    const XL6_IrNode* yes = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, found, 0));
-    if (!check || check->sourceKind != XL6_AST_IF || check->childCount != 4 || !not ||
-        not->kind != XL6_IR_NODE_UNARY || not->opcode != XL6_IR_OPCODE_NOT || not->compoundOperatorSymbol ||
-        not->childCount != 1 || !exhausted || exhausted->childCount != 1 ||
-        !elseif || elseif->childCount || !other || other->childCount ||
-        !eof || eof->sourceKind != XL6_AST_RETURN || eof->childCount != 2 ||
-        !found || found->sourceKind != XL6_AST_RETURN || found->childCount != 2 ||
-        !no || no->sourceKind != XL6_AST_BOOL || !no->text || strcmp(no->text, "false") ||
-        !absent || absent->sourceKind != XL6_AST_NULL || absent->childCount ||
-        !yes || yes->sourceKind != XL6_AST_BOOL || !yes->text || strcmp(yes->text, "true")) return false;
+    XL6_IrNodeId advance, snapshot;
+    if (!xl6IrLocalLoopNextPair(module, next, &advance, &snapshot)) return false;
     XL6_IrLocalStreamCall construction;
     const XL6_IrTypeId item = xl6IrTypeGet(&module->types, loop->loopProtocolItemType)->params[0];
-    if (!xl6IrLocalDirectCall(module, xl6IrLocalStreamChild(module, found, 1), &construction) ||
+    if (!xl6IrLocalDirectCall(module, snapshot, &construction) ||
         !xl6IrLocalPathComponentConstructor(module, &construction, item, layout)) return false;
 
-    const XL6_IrNodeId origins[] = {xl6IrLocalStreamChild(module, not, 0),
+    const XL6_IrNodeId origins[] = {advance,
         xl6IrLocalPositionalArgument(module, construction.site, 0),
         xl6IrLocalPositionalArgument(module, construction.site, 1)};
     const XL6_IrRuntimeBridgeKind bridges[] = {XL6_IR_RUNTIME_BRIDGE_FS_PATH_ITER_ADVANCE,
         XL6_IR_RUNTIME_BRIDGE_FS_PATH_ITER_TEXT, XL6_IR_RUNTIME_BRIDGE_FS_PATH_ITER_KIND};
     const XL6_IrClassField* fields = module->classFields + layout->firstField;
-    const XL6_IrTypeId results[] = {yes->storageType, fields[0].type, fields[1].type};
+    const XL6_IrTypeId results[] = {xl6IrFindCanonicalBoolType(module), fields[0].type, fields[1].type};
     XL6_SymbolId self = 0;
     for (size_t i = 0; i < 3; ++i) {
         if (!xl6IrLocalDirectCall(module, origins[i], &calls[i]) || calls[i].site->argumentCount ||
@@ -177,18 +157,6 @@ static int xl6IrLocalPathFieldIndex(const XL6_IrModule* module, const XL6_IrNode
         result->params[0] == fields[p].type ? p : -1;
 }
 
-static bool xl6IrLocalPathNullComparison(const XL6_IrModule* module, const XL6_IrNode* test,
-    XL6_IrNodeId item)
-{
-    if (!test || test->kind != XL6_IR_NODE_BINARY || test->childCount != 2 ||
-        (test->opcode != XL6_IR_OPCODE_EQ && test->opcode != XL6_IR_OPCODE_NE) ||
-        test->compoundOperatorSymbol) return false;
-    XL6_IrNodeId left = xl6IrLocalStreamChild(module, test, 0);
-    XL6_IrNodeId right = xl6IrLocalStreamChild(module, test, 1);
-    const XL6_IrNode* other = xl6IrNodeGet(module, item == left ? right : item == right ? left : 0);
-    return other && other->sourceKind == XL6_AST_NULL && !other->childCount;
-}
-
 static bool xl6IrLocalPathItemUses(const XL6_IrModule* module, const XL6_IrNode* loop,
     XL6_IrNodeId id, XL6_IrNodeId function, XL6_SymbolId symbol)
 {
@@ -198,7 +166,7 @@ static bool xl6IrLocalPathItemUses(const XL6_IrModule* module, const XL6_IrNode*
         const XL6_IrNode* parent = xl6IrNodeGet(module, node->parent);
         if (node->kind != XL6_IR_NODE_NAME || node->targetSymbol != symbol ||
             !xl6IrLocalOwnerUseScope(module, id, function) ||
-            (!xl6IrLocalPathNullComparison(module, parent, id) &&
+            (!xl6IrLocalLoopNullComparison(module, parent, id) &&
              (xl6IrLocalPathFieldIndex(module, loop, parent) < 0 ||
               !xl6IrLocalPathReadUse(module, node->parent)))) return false;
     }
@@ -275,7 +243,7 @@ bool xl6IrLocalPathLoopNonNullTest(const XL6_IrModule* module, const XL6_IrNode*
     for (size_t i = 0; i < 2; ++i) {
         XL6_IrNodeId id = xl6IrLocalStreamChild(module, test, i);
         if (xl6IrLocalPathLoopItemStorage(module, xl6IrLocalPathItem(module, id)) &&
-            xl6IrLocalPathNullComparison(module, test, id)) return true;
+            xl6IrLocalLoopNullComparison(module, test, id)) return true;
     }
     return false;
 }

@@ -25349,7 +25349,8 @@ static XL6_IrCallErrorPhysicalAbi xl6IrRuntimeInstructionErrorPhysicalAbi(
     if (instruction == NULL || instruction->kind != XL6_IR_INSTR_RUNTIME_CALL)
         return XL6_IR_CALL_ERROR_PHYSICAL_INVALID;
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LINES_ADVANCE ||
-        xl6IrRuntimeOpIsLocalPathIteration(instruction->runtimeOp))
+        xl6IrRuntimeOpIsLocalPathIteration(instruction->runtimeOp) ||
+        instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_FS_DIR_ADVANCE)
         return XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR;
     if (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_XID_SYNTAX) {
         XL6_IrNodeId inputs[2];
@@ -37944,7 +37945,8 @@ static int xl6IrVerifyLoopLifetimes(const XL6_IrModule* module, XL6_DiagList* di
             if (name == NULL || name->symbol != owner->symbol || storage->declaration != declaration ||
                 (name->storageType != storage->type &&
                  xl6IrLocalLinesLoopItemStorage(module, storage) != owner->origin &&
-                 xl6IrLocalPathLoopItemStorage(module, storage) != owner->origin)) goto invalid;
+                 xl6IrLocalPathLoopItemStorage(module, storage) != owner->origin &&
+                 xl6IrLocalFsDirLoopItemStorage(module, storage) != owner->origin)) goto invalid;
         }
         for (j = 0; j < i; ++j)
             if (module->loopOwners[j].symbol == owner->symbol ||
@@ -53965,6 +53967,8 @@ case XL6_IR_RUNTIME_XVALUE_INT_MAP_AT_I64_OR_NULL: return "xvalue-int-map-at-i64
     case XL6_IR_RUNTIME_LOCAL_PATH_ITER_ADVANCE: return "local-path-iter-advance";
     case XL6_IR_RUNTIME_LOCAL_PATH_ITER_TEXT: return "local-path-iter-text";
     case XL6_IR_RUNTIME_LOCAL_PATH_ITER_KIND: return "local-path-iter-kind";
+    case XL6_IR_RUNTIME_LOCAL_FS_DIR_ADVANCE: return "local-fs-dir-advance";
+    case XL6_IR_RUNTIME_LOCAL_FS_DIR_SNAPSHOT: return "local-fs-dir-snapshot";
     case XL6_IR_RUNTIME_LOCAL_HASH: return "local-hash";
     case XL6_IR_RUNTIME_LOCAL_XID_SYNTAX: return "local-xid-syntax";
     case XL6_IR_RUNTIME_TEXT_JOIN_VIEWS: return "text-join-views";
