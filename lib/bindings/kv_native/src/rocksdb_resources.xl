@@ -1,0 +1,193 @@
+extern "xl_rocksdb_snapshot_create" @header("rocksdb_columns_abi.h") @no_raise func _snapshotCreate(point database) as point
+extern "xl_rocksdb_snapshot_close" @header("rocksdb_columns_abi.h") @no_raise func _snapshotClose(point snapshot)
+extern "xl_rocksdb_snapshot_database" @header("rocksdb_columns_abi.h") @no_raise func _snapshotDatabase(point snapshot) as point
+extern "xl_rocksdb_snapshot_get" @header("rocksdb_columns_abi.h") @no_raise @c_span(1,"const char*","size_t") func _snapshotValue(point snapshot, bytes key) as point
+extern "xl_rocksdb_iterator_create" @header("rocksdb_columns_abi.h") @no_raise func _iteratorCreate(point database, point family, point snapshot) as point
+extern "xl_rocksdb_iterator_close" @header("rocksdb_columns_abi.h") @no_raise func _iteratorClose(point iterator)
+extern "xl_rocksdb_iterator_valid" @header("rocksdb_columns_abi.h") @no_raise func _iteratorValid(point iterator) as c_int
+extern "xl_rocksdb_iterator_first" @header("rocksdb_columns_abi.h") @no_raise func _iteratorFirst(point iterator)
+extern "xl_rocksdb_iterator_last" @header("rocksdb_columns_abi.h") @no_raise func _iteratorLast(point iterator)
+extern "xl_rocksdb_iterator_next" @header("rocksdb_columns_abi.h") @no_raise func _iteratorNext(point iterator)
+extern "xl_rocksdb_iterator_previous" @header("rocksdb_columns_abi.h") @no_raise func _iteratorPrevious(point iterator)
+extern "xl_rocksdb_iterator_seek" @header("rocksdb_columns_abi.h") @no_raise @c_span(1,"const char*","size_t") func _iteratorSeek(point iterator, bytes key, c_int backward)
+extern "xl_rocksdb_iterator_value" @header("rocksdb_columns_abi.h") @no_raise @c_output(2) @c_output_view(2,"bytes") func _iteratorValue(point iterator, c_int key) as bytes
+extern "xl_rocksdb_iterator_error" @header("rocksdb_columns_abi.h") @no_raise func _iteratorError(point iterator) as point
+
+extern "xl_rocksdb_batch_create" @header("rocksdb_columns_abi.h") @no_raise func _batchCreate() as point
+extern "xl_rocksdb_batch_close" @header("rocksdb_columns_abi.h") @no_raise func _batchClose(point batch)
+extern "xl_rocksdb_batch_clear" @header("rocksdb_columns_abi.h") @no_raise func _batchClear(point batch)
+extern "xl_rocksdb_batch_count" @header("rocksdb_columns_abi.h") @no_raise func _batchCount(point batch) as c_int
+extern "xl_rocksdb_batch_put" @header("rocksdb_columns_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _batchPut(point batch, point family, bytes key, bytes value) as c_int
+extern "xl_rocksdb_batch_remove" @header("rocksdb_columns_abi.h") @no_raise @c_span(2,"const char*","size_t") func _batchRemove(point batch, point family, bytes key) as c_int
+extern "xl_rocksdb_batch_remove_range" @header("rocksdb_columns_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _batchRemoveRange(point batch, point family, bytes start, bytes limit) as c_int
+extern "xl_rocksdb_batch_write" @header("rocksdb_columns_abi.h") @no_raise @c_outputs(-1,2) func _batchWrite(point database, point batch) as (c_int,point)
+
+export class Snapshot
+    private point native
+
+    private create()
+    end
+
+    destroy()
+        _snapshotClose(self.native)
+    end
+
+    static func _create(point database) as Snapshot
+        auto result = Snapshot()
+        point snapshot = _snapshotCreate(database)
+        if snapshot == null then throw RuntimeError "Unable to allocate RocksDB snapshot" end
+        result.native = snapshot
+        return result
+    end
+
+    func _handle() as point
+        if self.native == null then throw RuntimeError "RocksDB snapshot is closed" end
+        return self.native
+    end
+
+    func close()
+        point saved = self.native
+        self.native = null
+        _snapshotClose(saved)
+    end
+
+    func get(bytes key) as cbytes?
+        return _readValue(_snapshotValue(self._handle(), key))
+    end
+
+    func iterator() as Iterator
+        point snapshot = self._handle()
+        return Iterator._create(_snapshotDatabase(snapshot), null, snapshot)
+    end
+end
+
+export class Iterator
+    private point native
+
+    private create()
+    end
+
+    destroy()
+        _iteratorClose(self.native)
+    end
+
+    static func _create(point database, point family, point snapshot) as Iterator
+        auto result = Iterator()
+        point iterator = _iteratorCreate(database, family, snapshot)
+        if iterator == null then throw RuntimeError "Unable to allocate RocksDB iterator" end
+        result.native = iterator
+        return result
+    end
+
+    func close()
+        point saved = self.native
+        self.native = null
+        _iteratorClose(saved)
+    end
+
+    private func checked() as point
+        if self.native == null then throw RuntimeError "RocksDB iterator is closed" end
+        return self.native
+    end
+
+    private func positioned() as point
+        point iterator = self.checked()
+        if _iteratorValid(iterator) == 0 then
+            _raise(_iteratorError(iterator))
+            throw RuntimeError "RocksDB iterator has no current entry"
+        end
+        return iterator
+    end
+
+    func valid() as bool
+        return _iteratorValid(self.checked()) != 0
+    end
+
+    func check()
+        _raise(_iteratorError(self.checked()))
+    end
+
+    func first()
+        _iteratorFirst(self.checked())
+    end
+
+    func last()
+        _iteratorLast(self.checked())
+    end
+
+    func seek(bytes key, bool backward = false)
+        _iteratorSeek(self.checked(), key, c_int(backward))
+    end
+
+    func next()
+        _iteratorNext(self.positioned())
+    end
+
+    func previous()
+        _iteratorPrevious(self.positioned())
+    end
+
+    func key() as bytes
+        return _iteratorValue(self.positioned(), 1)
+    end
+
+    func value() as bytes
+        return _iteratorValue(self.positioned(), 0)
+    end
+end
+
+export class WriteBatch
+    private point native
+
+    create()
+        point batch = _batchCreate()
+        if batch == null then throw RuntimeError "Unable to allocate RocksDB write batch" end
+        self.native = batch
+    end
+
+    destroy()
+        _batchClose(self.native)
+    end
+
+    func close()
+        point saved = self.native
+        self.native = null
+        _batchClose(saved)
+    end
+
+    func _handle() as point
+        if self.native == null then throw RuntimeError "RocksDB write batch is closed" end
+        return self.native
+    end
+
+    func clear()
+        _batchClear(self._handle())
+    end
+
+    func count() as int
+        return int(_batchCount(self._handle()))
+    end
+
+    private func familyHandle(ColumnFamily? family) as point
+        if family == null then return null end
+        return family._handle()
+    end
+
+    func put(bytes key, bytes value, ColumnFamily? family = null)
+        if _batchPut(self._handle(), self.familyHandle(family), key, value) == 0 then
+            throw ValueError "RocksDB column family belongs to another database"
+        end
+    end
+
+    func remove(bytes key, ColumnFamily? family = null)
+        if _batchRemove(self._handle(), self.familyHandle(family), key) == 0 then
+            throw ValueError "RocksDB column family belongs to another database"
+        end
+    end
+
+    func removeRange(bytes start, bytes limit, ColumnFamily? family = null)
+        if _batchRemoveRange(self._handle(), self.familyHandle(family), start, limit) == 0 then
+            throw ValueError "RocksDB column family belongs to another database"
+        end
+    end
+end

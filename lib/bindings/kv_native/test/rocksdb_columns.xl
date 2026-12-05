@@ -1,0 +1,139 @@
+import rocksdb
+
+func main(...) as int
+    string location = env.get("XLANG_KV_PATH") ?? "rocksdb-columns-test"
+    auto db, families = rocksdb.openColumnFamilies(location, ["default", "users", "metrics"], true, true)
+    auto mainColumn = families[0]
+    auto users = families[1]
+    auto metrics = families[2]
+    assert mainColumn.id() == uint32(0) and users.id() != metrics.id()
+    assert users.name() == "users" and metrics.name() == "metrics"
+    auto builtIn = db.defaultColumnFamily()
+    assert builtIn.id() == mainColumn.id()
+    builtIn.close()
+    bool duplicate = false
+    try
+        db.createColumnFamily("users")
+    catch RuntimeError error
+        duplicate = string.indexOf(error.message, "exists") >= 0
+    end
+    assert duplicate
+    auto extra = db.createColumnFamily("档案")
+    assert extra.name() == "档案" and extra.id() != metrics.id()
+
+    auto batch = rocksdb.WriteBatch()
+    batch.put(b"key\0", b"main")
+    batch.put(b"key\0", b"user", users)
+    batch.put(b"key\0", b"metric", metrics)
+    batch.put(b"", b"", users)
+    assert batch.count() == 4
+    assert db.get(b"key\0") == null and users.get(b"key\0") == null
+    db.write(batch)
+    assert (db.get(b"key\0") ?? b"") == b"main"
+    assert (users.get(b"key\0") ?? b"") == b"user"
+    assert (metrics.get(b"key\0") ?? b"") == b"metric"
+    auto empty = users.get(b"")
+    if empty == null then throw RuntimeError "RocksDB lost empty data" end
+    assert empty == b""
+    auto before = db.snapshot()
+
+    auto second = rocksdb.open(location + "-other")
+    auto unrelated = second.defaultColumnFamily()
+    bool unrelatedBatch = false
+    bool unrelatedRead = false
+    bool unrelatedWrite = false
+    try
+        batch.put(b"wrong", b"wrong", unrelated)
+    catch ValueError error
+        unrelatedBatch = true
+    end
+    try
+        unrelated.get(b"wrong", before)
+    catch ValueError error
+        unrelatedRead = true
+    end
+    try
+        second.write(batch)
+    catch ValueError error
+        unrelatedWrite = true
+    end
+    assert unrelatedBatch and unrelatedRead and unrelatedWrite and batch.count() == 4
+    assert second.get(b"key\0") == null
+    batch.clear()
+    batch.put(b"other", b"value", unrelated)
+    second.write(batch)
+    assert (second.get(b"other") ?? b"") == b"value"
+    batch.clear()
+    unrelated.close()
+    second.close()
+
+    batch.removeRange(b"a", b"z", users)
+    batch.remove(b"key\0", metrics)
+    batch.put(b"key\0", b"main2")
+    db.write(batch)
+    assert users.get(b"key\0") == null and metrics.get(b"key\0") == null
+    assert (before.get(b"key\0") ?? b"") == b"main"
+    assert (users.get(b"key\0", before) ?? b"") == b"user"
+    auto view = users.iterator(before)
+    view.first()
+    assert view.valid() and view.key() == b"" and view.value() == b""
+    view.next()
+    assert view.key() == b"key\0" and view.value() == b"user"
+    view.seek(b"kz", true)
+    assert view.key() == b"key\0"
+    view.previous()
+    assert view.key() == b""
+
+    metrics.put(b"dropped", b"retained")
+    uint32 oldId = metrics.id()
+    metrics.drop()
+    assert (metrics.get(b"dropped") ?? b"") == b"retained"
+    auto replacement = db.createColumnFamily("metrics")
+    assert replacement.id() != oldId and replacement.get(b"dropped") == null
+    extra.put(b"old", b"gone")
+    extra.remove(b"old")
+    assert extra.get(b"old") == null
+    extra.put(b"interval", b"gone")
+    extra.removeRange(b"a", b"z")
+    assert extra.get(b"interval") == null
+
+    db.close()
+    before.close()
+    users.close()
+    view.last()
+    assert view.valid() and view.value() == b"user"
+    view.next()
+    assert !view.valid()
+    view.check()
+    view.close()
+    for family in families
+        family.close()
+    end
+    replacement.close()
+    extra.close()
+    batch.close()
+
+    auto names = rocksdb.listColumnFamilies(location)
+    assert names.length == 4
+    auto readOnly, selected = rocksdb.openColumnFamiliesReadOnly(location, ["default", "users"])
+    assert (readOnly.get(b"key\0") ?? b"") == b"main2"
+    bool readOnlyRefused = false
+    try
+        selected[1].put(b"forbidden", b"value")
+    catch RuntimeError error
+        readOnlyRefused = true
+    end
+    assert readOnlyRefused
+    for family in selected
+        family.close()
+    end
+    readOnly.close()
+    auto reopened, reopenedFamilies = rocksdb.openColumnFamilies(location, names, false)
+    assert (reopened.get(b"key\0") ?? b"") == b"main2"
+    for family in reopenedFamilies
+        family.close()
+    end
+    reopened.close()
+    println("RocksDB column families, snapshots and writes ok")
+    return 0
+end

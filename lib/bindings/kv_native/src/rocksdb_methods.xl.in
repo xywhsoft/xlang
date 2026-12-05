@@ -1,0 +1,29 @@
+
+    protected create()
+    end
+
+    protected func adoptColumns(point db)
+        self.handle = db
+    end
+
+    func createColumnFamily(string name) as ColumnFamily
+        return ColumnFamily._create(self.checkedHandle(), name)
+    end
+
+    func defaultColumnFamily() as ColumnFamily
+        return ColumnFamily._default(self.checkedHandle())
+    end
+
+    func snapshot() as Snapshot
+        return Snapshot._create(self.checkedHandle())
+    end
+
+    func iterator() as Iterator
+        return Iterator._create(self.checkedHandle(), null, null)
+    end
+
+    func write(WriteBatch batch)
+        auto accepted, failure = _batchWrite(self.checkedHandle(), batch._handle())
+        if accepted == 0 then throw ValueError "RocksDB batch belongs to another database" end
+        _raise(failure)
+    end

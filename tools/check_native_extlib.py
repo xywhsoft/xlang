@@ -139,6 +139,10 @@ def main():
                      'test/uri.xl': 'RabbitMQ URI parsing, timeout controls and graceful shutdown ok'}
         if 'test/uri_tls.xl' in coverage:
             cases = {**cases, 'test/uri_tls.xl': 'RabbitMQ amqps URI and transport selection ok'}
+    if args.name == 'rocksdb' and 'test/rocksdb_columns.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, 'examples/column_families.xl': 'RocksDB column families example ok',
+                 'test/rocksdb_columns.xl': 'RocksDB column families, snapshots and writes ok'}
+        public_headers = sorted((package / 'include').glob('*.h'))
     if args.name == 'postgresql' and 'test/execution.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'examples/prepared_copy.xl': 'PostgreSQL prepared and COPY example ok',
                  'test/execution.xl': 'PostgreSQL extended execution ok'}
@@ -402,6 +406,8 @@ def main():
         test_fixtures.append(package / 'test/tls_native.c')
     if args.name == 'rabbitmq' and 'test/uri.xl' in cases:
         test_fixtures.append(package / 'test/uri_native.c')
+    if args.name == 'rocksdb' and 'test/rocksdb_columns.xl' in cases:
+        test_fixtures.append(package / 'test/rocksdb_columns_native.c')
     if 'test/window_configuration.xl' in cases:
         sciter_fixtures = package / 'test' / 'fixtures'
         test_fixtures.extend(sciter_fixtures / name for name in

@@ -1,10 +1,8 @@
 #include "kv_binding.h"
 
 #include <stdlib.h>
-#ifndef XL_KV_ROCKSDB
 #include <stdatomic.h>
 #include <string.h>
-#endif
 #include "kv_windows_text.h"
 
 #if defined(XL_KV_ROCKSDB)
@@ -32,8 +30,8 @@ typedef struct {
     ENGINE(readoptions_t) *read_options;
     ENGINE(writeoptions_t) *write_options;
     XlKvStatus status;
-#ifndef XL_KV_ROCKSDB
     atomic_size_t references;
+#ifndef XL_KV_ROCKSDB
     XlLevelDependencies dependencies;
 #endif
 } XlKvDatabase;
@@ -100,17 +98,15 @@ static void dispose_status(XlKvStatus *status)
 #endif
 }
 
-static XlKvDatabase *open_with_options(const char *path, const ENGINE(options_t) *options, int sync)
+static XlKvDatabase *allocate_database(void)
 {
     XlKvDatabase *database = calloc(1, sizeof(*database));
-    if (!database) return NULL;
-#ifndef XL_KV_ROCKSDB
-    atomic_init(&database->references, 1);
-#endif
-    XlKvPath native_path = prepare_path(path, &database->status);
-    if (native_path.text)
-        database->database = ENGINE(open)(options, native_path.text, &database->status.error);
-    finish_path(native_path, &database->status);
+    if (database) atomic_init(&database->references, 1);
+    return database;
+}
+
+static void prepare_database_io(XlKvDatabase *database, int sync)
+{
     if (database->database) {
         database->read_options = ENGINE(readoptions_create)();
         database->write_options = ENGINE(writeoptions_create)();
@@ -118,6 +114,17 @@ static XlKvDatabase *open_with_options(const char *path, const ENGINE(options_t)
             ENGINE(writeoptions_set_sync)(database->write_options, sync != 0);
         }
     }
+}
+
+static XlKvDatabase *open_with_options(const char *path, const ENGINE(options_t) *options, int sync)
+{
+    XlKvDatabase *database = allocate_database();
+    if (!database) return NULL;
+    XlKvPath native_path = prepare_path(path, &database->status);
+    if (native_path.text)
+        database->database = ENGINE(open)(options, native_path.text, &database->status.error);
+    finish_path(native_path, &database->status);
+    prepare_database_io(database, sync);
     return database;
 }
 
@@ -149,10 +156,8 @@ void XL_KV(close)(void *handle)
 {
     XlKvDatabase *database = handle;
     if (!database) return;
-#ifndef XL_KV_ROCKSDB
     if (atomic_fetch_sub_explicit(&database->references, 1, memory_order_acq_rel) != 1)
         return;
-#endif
     if (database->database) ENGINE(close)(database->database);
 #ifndef XL_KV_ROCKSDB
     xl_level_dependencies_release(&database->dependencies);
@@ -253,7 +258,9 @@ void XL_KV(free_text)(void *data)
     ENGINE(free)(data);
 }
 
-#ifndef XL_KV_ROCKSDB
+#ifdef XL_KV_ROCKSDB
+#include "rocksdb_columns.inc"
+#else
 _Static_assert(leveldb_no_compression == 0 && leveldb_snappy_compression == 1,
                "LevelDB compression constants used by xlang");
 

@@ -1,0 +1,199 @@
+extern "xl_rocksdb_columns_open" @header("rocksdb_columns_abi.h") @no_raise @c_array_group(6,6,1,"int",7) @c_array_input(6,0,"const char* const*","c_string") func _columnsOpen(string path, c_int create, c_int createColumns, c_int readOnly, c_int rejectWal, c_int sync, array<string> names, int count) as point
+extern "xl_rocksdb_columns_error" @header("rocksdb_columns_abi.h") @no_raise func _columnsError(point operation) as string
+extern "xl_rocksdb_columns_database" @header("rocksdb_columns_abi.h") @no_raise func _columnsDatabase(point operation) as point
+extern "xl_rocksdb_columns_take" @header("rocksdb_columns_abi.h") @no_raise func _columnsTake(point operation, c_int index) as point
+extern "xl_rocksdb_columns_dispose" @header("rocksdb_columns_abi.h") @no_raise func _columnsDispose(point operation)
+extern "xl_rocksdb_columns_list" @header("rocksdb_columns_abi.h") @no_raise func _columnsList(string path) as point
+extern "xl_rocksdb_columns_list_error" @header("rocksdb_columns_abi.h") @no_raise func _columnsListError(point operation) as string
+extern "xl_rocksdb_columns_list_count" @header("rocksdb_columns_abi.h") @no_raise func _columnsListCount(point operation) as c_size
+extern "xl_rocksdb_columns_list_name" @header("rocksdb_columns_abi.h") @no_raise @c_output(2) @c_output_view(2,"text") func _columnsListName(point operation, c_size index) as string
+extern "xl_rocksdb_columns_list_dispose" @header("rocksdb_columns_abi.h") @no_raise func _columnsListDispose(point operation)
+extern "xl_rocksdb_family_create" @header("rocksdb_columns_abi.h") @no_raise @c_outputs(2,3) func _familyCreate(point database, string name) as (point,point)
+extern "xl_rocksdb_family_default" @header("rocksdb_columns_abi.h") @no_raise func _familyDefault(point database) as point
+extern "xl_rocksdb_family_close" @header("rocksdb_columns_abi.h") @no_raise func _familyClose(point family)
+extern "xl_rocksdb_family_id" @header("rocksdb_columns_abi.h") @no_raise func _familyId(point family) as c_uint
+extern "xl_rocksdb_family_database" @header("rocksdb_columns_abi.h") @no_raise func _familyDatabase(point family) as point
+extern "xl_rocksdb_family_drop" @header("rocksdb_columns_abi.h") @no_raise func _familyDrop(point family) as point
+extern "xl_rocksdb_family_put" @header("rocksdb_columns_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _familyPut(point family, bytes key, bytes value) as point
+extern "xl_rocksdb_family_remove" @header("rocksdb_columns_abi.h") @no_raise @c_span(1,"const char*","size_t") func _familyRemove(point family, bytes key) as point
+extern "xl_rocksdb_family_remove_range" @header("rocksdb_columns_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _familyRemoveRange(point family, bytes start, bytes limit) as point
+extern "xl_rocksdb_family_get" @header("rocksdb_columns_abi.h") @no_raise @c_span(2,"const char*","size_t") func _familyGet(point family, point snapshot, bytes key) as point
+
+func _checkColumnName(string name)
+    if string.indexOf(name, "\0", false, string.byteLen(name), 1) >= 0 then
+        throw ValueError "RocksDB column family name contains NUL"
+    end
+end
+
+class _OpenedRocksDatabase extends Database
+    create()
+        base()
+    end
+
+    func take(point operation)
+        point db = _columnsDatabase(operation)
+        if db == null then throw RuntimeError _columnsError(operation) end
+        self.adoptColumns(db)
+    end
+end
+
+export func listColumnFamilies(string path) as array<string>
+    _checkPath(path)
+    point operation = _columnsList(path)
+    if operation == null then throw RuntimeError "Unable to allocate RocksDB column list" end
+    try
+        string errorText = _columnsListError(operation)
+        if errorText != "" then throw RuntimeError errorText end
+        array<string> result = []
+        for index in range(int(_columnsListCount(operation)))
+            result.append(_columnsListName(operation, c_size(index)))
+        end
+        return result
+    finally
+        _columnsListDispose(operation)
+    end
+end
+
+export func openColumnFamilies(string path, array<string> names, bool createIfMissing = true,
+    bool createMissingFamilies = false, bool syncWrite = false) as (Database,array<ColumnFamily>)
+    return _openColumns(path, names, createIfMissing, createMissingFamilies, syncWrite, false, false)
+end
+
+export func openColumnFamiliesReadOnly(string path, array<string> names, bool rejectWal = false) as (Database,array<ColumnFamily>)
+    return _openColumns(path, names, false, false, false, true, rejectWal)
+end
+
+func _openColumns(string path, array<string> names, bool createIfMissing, bool createMissingFamilies, bool syncWrite,
+    bool readOnly, bool rejectWal) as (Database,array<ColumnFamily>)
+    _checkPath(path)
+    int count = names.length
+    if count < 1 or count > 2147483647 then throw ValueError "Invalid RocksDB column family count" end
+    for name in names
+        _checkColumnName(name)
+    end
+    auto database = _OpenedRocksDatabase()
+    array<ColumnFamily> families = []
+    point operation = _columnsOpen(path, c_int(createIfMissing), c_int(createMissingFamilies), c_int(readOnly),
+        c_int(rejectWal), c_int(syncWrite), names, count)
+    if operation == null then throw RuntimeError "Unable to allocate RocksDB column open operation" end
+    try
+        database.take(operation)
+        for index in range(count)
+            auto family = ColumnFamily._take(operation, index, names[index])
+            try
+                families.append(family)
+            catch error
+                family.close()
+                throw
+            end
+        end
+        return database, families
+    catch error
+        for family in families
+            family.close()
+        end
+        database.close()
+        throw
+    finally
+        _columnsDispose(operation)
+    end
+end
+
+export class ColumnFamily
+    private point native
+    private string familyName
+
+    private create(string name)
+        self.familyName = name
+    end
+
+    destroy()
+        _familyClose(self.native)
+    end
+
+    func close()
+        point saved = self.native
+        self.native = null
+        _familyClose(saved)
+    end
+
+    static func _take(point operation, int index, string name) as ColumnFamily
+        auto result = ColumnFamily(name)
+        result.attach(_columnsTake(operation, c_int(index)))
+        return result
+    end
+
+    static func _create(point database, string name) as ColumnFamily
+        _checkColumnName(name)
+        auto native, failure = _familyCreate(database, name)
+        _raise(failure)
+        if native == null then throw RuntimeError "Unable to allocate RocksDB column family" end
+        try
+            auto result = ColumnFamily(name)
+            result.native = native
+            return result
+        catch error
+            _familyClose(native)
+            throw
+        end
+    end
+
+    static func _default(point database) as ColumnFamily
+        auto result = ColumnFamily("default")
+        result.attach(_familyDefault(database))
+        return result
+    end
+
+    private func attach(point native)
+        if native == null then throw RuntimeError "Unable to allocate RocksDB column family" end
+        self.native = native
+    end
+
+    func _handle() as point
+        if self.native == null then throw RuntimeError "RocksDB column family is closed" end
+        return self.native
+    end
+
+    func name() as string
+        return self.familyName
+    end
+
+    func id() as uint32
+        return uint32(_familyId(self._handle()))
+    end
+
+    func drop()
+        _raise(_familyDrop(self._handle()))
+    end
+
+    func put(bytes key, bytes value)
+        _raise(_familyPut(self._handle(), key, value))
+    end
+
+    func remove(bytes key)
+        _raise(_familyRemove(self._handle(), key))
+    end
+
+    func removeRange(bytes start, bytes limit)
+        _raise(_familyRemoveRange(self._handle(), start, limit))
+    end
+
+    private func snapshotHandle(point family, Snapshot? snapshot) as point
+        if snapshot == null then return null end
+        point view = snapshot._handle()
+        if _familyDatabase(family) != _snapshotDatabase(view) then
+            throw ValueError "RocksDB snapshot belongs to another database"
+        end
+        return view
+    end
+
+    func get(bytes key, Snapshot? snapshot = null) as cbytes?
+        point family = self._handle()
+        return _readValue(_familyGet(family, self.snapshotHandle(family, snapshot), key))
+    end
+
+    func iterator(Snapshot? snapshot = null) as Iterator
+        point family = self._handle()
+        return Iterator._create(_familyDatabase(family), family, self.snapshotHandle(family, snapshot))
+    end
+end

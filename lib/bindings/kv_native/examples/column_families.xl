@@ -1,0 +1,21 @@
+import rocksdb
+
+func main(...) as int
+    string location = env.get("XLANG_KV_PATH") ?? "rocksdb-columns-example"
+    auto db, families = rocksdb.openColumnFamilies(location, ["default", "users"], true, true)
+    auto users = families[1]
+    auto batch = rocksdb.WriteBatch()
+    batch.put(b"last-user", b"42")
+    batch.put(b"42", b"Ada", users)
+    db.write(batch)
+    auto value = users.get(b"42")
+    if value == null then throw RuntimeError "RocksDB user record is absent" end
+    assert value == b"Ada"
+    batch.close()
+    for family in families
+        family.close()
+    end
+    db.close()
+    println("RocksDB column families example ok")
+    return 0
+end

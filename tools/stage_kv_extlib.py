@@ -23,7 +23,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--library', type=Path, required=True)
     parser.add_argument('--headers', type=Path, required=True)
-    parser.add_argument('--runtime-include', type=Path, help='matching xlang include directory for LevelDB callbacks')
+    parser.add_argument('--runtime-include', type=Path, help='matching xlang runtime include directory')
     parser.add_argument('--license', type=Path, required=True)
     parser.add_argument('--native-version', required=True)
     parser.add_argument('--dependency', type=Path, action='append', default=[])
@@ -46,9 +46,9 @@ def main():
     public_headers = [headers / args.engine / 'c.h']
     if leveldb:
         public_headers.extend(headers / 'leveldb' / name for name in LEVELDB_CXX_HEADERS)
-        runtime_include = (args.runtime_include or REPO / 'release' / platform_name / 'include').resolve()
-        if not (runtime_include / '__xl_runtime/xrt_decl.h').is_file():
-            parser.error(f'Missing xlang callback declarations in {runtime_include}')
+    runtime_include = (args.runtime_include or REPO / 'release' / platform_name / 'include').resolve()
+    if not (runtime_include / '__xl_runtime/xrt_decl.h').is_file():
+        parser.error(f'Missing xlang runtime declarations in {runtime_include}')
     for required in [*native_files, *public_headers, args.license, *args.notice]:
         if not required.is_file():
             parser.error(f'Missing SDK file: {required}')
@@ -69,7 +69,7 @@ def main():
     else:
         options.append('-DXL_KV_ROCKSDB')
     subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
-                    *options, '-isystem', str(headers), *map(str, native_sources),
+                    *options, '-isystem', str(headers), '-isystem', str(runtime_include), *map(str, native_sources),
                     str(native / library.name), '-o', str(native / bridge)], check=True)
     if leveldb:
         cxx_flags = (['-DXL_LEVELDB_SST_BUILD', '-mcrtdll=ucrt'] if windows else options)
@@ -105,6 +105,11 @@ def main():
                                                'test/leveldb_iterators.xl', 'examples/background.xl',
                                                'test/leveldb_background.xl')})
         methods = (BINDING / 'src/leveldb_methods.xl.in').read_text(encoding='utf-8').rstrip()
+    else:
+        files.update({name: name for name in ('src/rocksdb_columns.xl', 'src/rocksdb_resources.xl',
+                                               'include/rocksdb_columns_abi.h', 'examples/column_families.xl',
+                                               'test/rocksdb_columns.xl', 'test/rocksdb_columns_native.c')})
+        methods = (BINDING / 'src/rocksdb_methods.xl.in').read_text(encoding='utf-8').rstrip()
     for template, staged in files.items():
         path = destination / staged
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -118,8 +123,8 @@ def main():
         include.mkdir()
         for header in public_headers:
             shutil.copy2(header, include / header.name)
-        with (destination / 'README.md').open('a', encoding='utf-8', newline='\n') as readme:
-            readme.write((BINDING / 'leveldb.md').read_text(encoding='utf-8'))
+    with (destination / 'README.md').open('a', encoding='utf-8', newline='\n') as readme:
+        readme.write((BINDING / f'{args.engine}.md').read_text(encoding='utf-8'))
     shutil.copy2(args.license, destination / f'LICENSE.{args.engine}')
     if args.notice:
         if len({file.name for file in args.notice}) != len(args.notice):
@@ -139,8 +144,11 @@ def main():
         tests.extend(('test/leveldb_sst.xl', 'test/leveldb_env.xl', 'test/leveldb_iterators.xl',
                       'test/leveldb_background.xl'))
         links.extend((f'native/{library.name}', f'native/{sst}'))
+    else:
+        sources.extend(('src/rocksdb_columns.xl', 'src/rocksdb_resources.xl'))
+        tests.append('test/rocksdb_columns.xl')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0' if leveldb else '2.0.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.7.0' if leveldb else '2.1.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},
