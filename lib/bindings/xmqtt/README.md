@@ -371,6 +371,12 @@ Linux 使用 `./xl`。两个真实 MQTT 客户端通过本机 broker 订阅和�
 
 练习 TCP 服务端之后，可以用 `listenTls(address, config, tls)` 为同一 broker 增加 TLS 监听。第三个参数使用标准库 `TlsServerContext`，证书、SNI 选择器、ALPN 和会话恢复查找都沿用标准库配置。第四个参数可传入 `TlsStreamOptions`，例如为 TLS 握手设定单独时限。broker 的 MQTT CONNECT 时限包含 TLS 握手，TLS 明文缓冲上限需要覆盖 broker 的最大 MQTT 报文和一个最大 TLS 记录。
 
+`listenWs(address, config)` 在 `/mqtt` 接受 WebSocket 客户端。`listenWss(address, config, tls)` 使用标准库 `TlsServerContext`，也可在第四个参数传入 `TlsStreamOptions`。两种入口均可设置精确匹配的 HTTP 请求目标，查询串参与原样匹配。默认每个监听器最多保留 64 个尚未 Upgrade 的连接，每个连接有 3 秒的 Upgrade 时限。WSS 的这段时间从 TCP 接入开始，包含 TLS 握手。MQTT CONNECT 使用 broker 自己的时限，从 Upgrade 后开始计时。
+
+监听器校验 HTTP Upgrade 与 `mqtt` 子协议，向原生 MQTT broker 移交流及仍在输入缓冲中的前缀。客户端可在请求尾部携带首个 WebSocket 帧。broker 接受二进制消息，多个 TCP、TLS、WS 或 WSS 监听器可共享订阅与会话。停止时 `waitFor` 会等待旧 Upgrade 回调清退，未完成的 Upgrade 受现有时限约束。
+
+可运行示例先建立默认 WS 监听，再配置带自定义请求目标和握手时限的 WSS 监听。两个本地客户端通过同一个 broker 做 QoS 1 转发。示例用课程 CA 验证服务器身份。[从 WS 发布并通过 WSS 接收](hosted/examples/forward_a_local_mqtt_message_over_websocket.xl)
+
 ```powershell
 ./xl.exe run extlibs/xmqtt/examples/forward_a_local_mqtt_message_over_tls.xl --native-linkage dynamic
 ```

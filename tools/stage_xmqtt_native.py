@@ -24,6 +24,7 @@ HOSTED_MODULES = ("XRT_MODULE_TASK_POOL", "XRT_MODULE_COND", "XRT_MODULE_NET_TCP
                   "XRT_MODULE_TLS_KEY_EXCHANGE_X25519", "XRT_MODULE_TLS_KEY_EXCHANGE_P256",
                   "XRT_MODULE_TLS_KEY_EXCHANGE_P384", "XRT_MODULE_HTTP_TARGET", "XRT_MODULE_WEBSOCKET_UPGRADE",
                   "XRT_MODULE_WEBSOCKET_STREAM_WRITE_PROGRESS", "XRT_MODULE_WEBSOCKET_STREAM_RETIRE",
+                  "XRT_MODULE_WEBSOCKET_STREAM_REF", "XRT_MODULE_WEBSOCKET_UPGRADE_STREAM", "XRT_MODULE_HTTP1_TLS",
                   "XRT_MODULE_WEBSOCKET_STREAM_TLS_WRITE_PROGRESS", "XRT_MODULE_WEBSOCKET_STREAM_TLS_TICKET",
                   "XRT_MODULE_MAP", "XRT_MODULE_AVL", "XRT_MODULE_RWLOCK", "XRT_MODULE_HASH_KEYED", "XRT_MODULE_RANDOM_SECURE")
 
@@ -82,7 +83,7 @@ def build_variants(package, sdk, work):
         "#define XMQTT_MODULE_XMQTT_CLIENT_WS_TLS_RESUME\n#define XMQTT_MODULE_XMQTT_RECONNECT\n"
         "#define XMQTT_MODULE_XMQTT_RECONNECT_SUBSCRIPTIONS\n#define XMQTT_MODULE_XMQTT_RECONNECT_STORE\n"
         "#define XMQTT_MODULE_XMQTT_SERVER\n#define XMQTT_MODULE_XMQTT_SERVER_TLS\n#define XMQTT_MODULE_XMQTT_SERVER_AUTH\n#define XMQTT_MODULE_XMQTT_SERVER_STORE\n"
-        "#define XMQTT_MODULE_XMQTT_SERVER_RETAINED_COMMIT\n"))
+        "#define XMQTT_MODULE_XMQTT_SERVER_RETAINED_COMMIT\n#define XMQTT_MODULE_XMQTT_SERVER_WS_TLS\n"))
     examples = json.loads((package / "vendor/checkpoint-examples.json").read_bytes())
     pinned = json.loads((package / "upstream.json").read_bytes())
     if examples["revision"] != pinned["revision"] or set(examples["files"]) != {"journal_slot.h", "store_compact_online.h"}:
@@ -172,7 +173,7 @@ def build_variants(package, sdk, work):
     new_exports.update(("xmqttSubscriptionsConfigInit", "xmqttReconnectSubscribeIntent", "xmqttReconnectUnsubscribeIntent",
                         "xmqttReconnectSubscriptionsInfo", "xmqttReconnectSubscriptionInfo"))
     new_exports.update(f"xmqttServer{suffix}" for suffix in ("ConfigInit", "Create", "Attach", "Info", "Close", "WaitFor", "Destroy"))
-    new_exports.update(("xmqttServerAttachTls", "xmqttServerAuthConfigInit", "xmqttServerCreateAuth", "xmqttServerCreateAuthRequired"))
+    new_exports.update(("xmqttServerAttachWs", "xmqttServerAttachWss", "xmqttServerAttachTls", "xmqttServerAuthConfigInit", "xmqttServerCreateAuth", "xmqttServerCreateAuthRequired"))
     new_exports.update((
         "xmqttServerVisitRetained", "xmqttServerRestoreRetained",
         "xmqttServerCloseForCheckpoint", "xmqttServerVisitSessions",
@@ -185,8 +186,8 @@ def build_variants(package, sdk, work):
         "xmqttServerVisitTransactionRecipients", "xmqttServerSetRetainedCommit",
         "xmqttServerCompleteRetained", "xmqttServerEnableRetainedTransactions",
     ))
-    if len(exports) != 226 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
-        raise ValueError("the staged MQTT native API differs from the audited 226 symbols")
+    if len(exports) != 228 or "xmqttJournalWorkerAppendAsync" not in exports or not new_exports.issubset(exports):
+        raise ValueError("the staged MQTT native API differs from the audited 228 symbols")
     binary = package / "native" / ("xmqtt_native.dll" if windows else "libxmqtt_native.so")
     shared_exports = sorted([*exports, "xl6XmqttNativeBindV1"])
     stack_probe = []

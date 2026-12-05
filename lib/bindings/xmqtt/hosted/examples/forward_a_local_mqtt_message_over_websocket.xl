@@ -1,0 +1,84 @@
+import xmqtt
+from "./tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func connect(NetEngine engine, string uri, bytes id, bool secure) as xmqtt.Client
+    auto opening = xmqtt.Packet.open(c_size(0), c_size(0))
+    opening.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = true
+    opening.setConnect(options, id)
+    auto client = xmqtt.Client.allocate()
+    if secure then
+        // The local certificate is issued for localhost, even though we dial a numeric address.
+        client.wssConnectUri(engine, uri, uint64(0), xmqtt.Client.defaults(), xmqtt.Client.wsConnectDefaults(),
+            xmqtt.Client.tlsDefaults(), lessonClientContext(), "localhost", "localhost", opening)
+    else
+        client.wsConnectUri(engine, uri, uint64(0), xmqtt.Client.defaults(), xmqtt.Client.wsConnectDefaults(), opening)
+    end
+    opening.close()
+    auto ready = client.ready()
+    assert ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    ready.raiseCause()
+    auto present, status = ready.poll()
+    assert present == 1 and status.Status == xmqtt.XMQTT_STATUS_OK
+    ready.close()
+    return client
+end
+
+func receive(xmqtt.Client client) as xmqtt.ClientMessage
+    uint64 deadline = time.monotonic() + uint64(10000)
+    while time.monotonic() < deadline
+        auto message = client.takeMessage()
+        if message != null then return message end
+        time.sleep(1)
+    end
+    throw RuntimeError("the broker did not forward the publication")
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    auto address = NetAddress.loopback(4, 0)
+    auto listeners = xmqtt.Server.listenDefaults()
+
+    // Both listeners share one broker and its subscriptions.
+    auto plain = broker.listenWs(address, listeners)
+    string target = "/sensors?room=tea"
+    auto secure = broker.listenWss(address, listeners, lessonServerContext(),
+        TlsStreamOptions().withTimeoutsMillis(-1, 5000), target)
+    auto display = connect(engine, "wss://127.0.0.1:" + string(int(secure)) + target, b"display", true)
+    auto sensor = connect(engine, "ws://127.0.0.1:" + string(int(plain)) + "/mqtt", b"sensor", false)
+
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(1))
+    packet.start(xmqtt.XMQTT_PACKET_SUBSCRIBE)
+    packet.addTopic(b"sensors/+", c_uchar(1))
+    auto subscribed = xmqtt.ClientSubscription.allocate()
+    assert display.subscribe(packet, null, subscribed, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    auto present, subscription = subscribed.poll()
+    assert present == 1 and subscription.Acknowledged and subscription.Granted == 1
+
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    packet.setHeader(c_uchar(2), c_ushort(7))
+    packet.setPublish(b"sensors/tea", b"21")
+    auto sent = xmqtt.ClientWrite.allocate()
+    assert sensor.publish(packet, null, sent, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    sent.raiseCause()
+    auto message = receive(display)
+    assert (message.copyTopic() ?? b"") == b"sensors/tea" and (message.copyPayload() ?? b"") == b"21"
+    println("forwarded sensors/tea 21 from WS to verified WSS")
+
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    broker.close()
+    display.close()
+    sensor.close()
+    message.close()
+    sent.close()
+    subscribed.close()
+    packet.close()
+    engine.close()
+    assert engine.wait(10000)
+    return 0
+end

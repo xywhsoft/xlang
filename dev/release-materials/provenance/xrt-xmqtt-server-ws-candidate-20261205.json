@@ -1,0 +1,380 @@
+{
+  "date": "2026-12-05",
+  "scope": "xmqtt native broker WS and WSS Upgrade, independent wire interop, and isolated native candidates",
+  "runtimeSourceCommit": "5e292010ad044c25b7ed8e21377b50e50d1c4c5e",
+  "previousLayer": {
+    "path": "dev/release-materials/provenance/xrt-xmqtt-server-transactions-candidate-20261205.json",
+    "gitBlobSha256": "a5fe8e1eaa0cd36f70d736b2969b91913851b2b472973f7a0b572692bbee163c"
+  },
+  "packagePin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "verifiedXrtRemoteHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "productGitObjects": {
+    "extlibs/xmqtt": "c881c4714d9fab4f7d4f20c9c652cc5dc0da8672",
+    "single/extlibs/xmqtt.h": "65912d65a1a88d93dcc2534079cac2a5a39d11e2",
+    "single/extlibs/xmqtt_decl.h": "cfd6a36a16905d50766a62a200929b3879e0f6fc"
+  },
+  "rawSuitePin": "a118a9dac3fc36cde3619322b51af80ea1db1e58",
+  "matchedSdkHeader": {
+    "path": "D:/GIT/x-lang/build/xmqtt-tcp-client/final/win-sdk/include/xrt.h",
+    "sha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384"
+  },
+  "abiRevision": 17,
+  "bindings": {
+    "xmqttServerAttachWs": {
+      "target": "Server.listenWs",
+      "signature": "bool (xmqttserver*, xnetstream*, size_t, const xwsstreamconfig*)"
+    },
+    "xmqttServerAttachWss": {
+      "target": "Server.listenWss",
+      "signature": "bool (xmqttserver*, xtlsstream*, size_t, const xwsstreamconfig*)"
+    },
+    "nativeTypes": {
+      "xwsstreamconfig": [
+        "Role",
+        "Protocol",
+        "FrameLimit",
+        "MessageLimit",
+        "SendLimit",
+        "DeflateEnabled"
+      ],
+      "xhttp1head": [
+        "Target",
+        "Bytes"
+      ],
+      "xhttp1limits": [
+        "MaxHead",
+        "MaxStartLine",
+        "MaxFieldLine",
+        "MaxFields"
+      ]
+    },
+    "attachRules": [
+      "Same transport Worker. Server role and mqtt token. No WebSocket extensions negotiated.",
+      "Queue a validated 101 response, then hand off the still-buffered HTTP prefix length and original transport credit.",
+      "The temporary TLS event binding remains replaceable. The listener counts unfinished transport and timer callbacks.",
+      "Only successful attachment transfers the original credit. A failed upgrade aborts and releases through the original Close callback."
+    ],
+    "defaultTarget": "/mqtt",
+    "targetMatching": "Exact HTTP origin-form including any configured query",
+    "defaultUpgradeMilliseconds": 3000,
+    "defaultPendingPerListener": 64,
+    "timing": "The upgrade deadline includes initial TLS. MQTT CONNECT uses its own deadline after native handoff."
+  },
+  "checks": {
+    "wire": [
+      "early frame with Upgrade",
+      "fragmented and split MQTT",
+      "binary-only",
+      "mandatory mqtt subprotocol",
+      "QoS 1 and 2",
+      "live takeover",
+      "48 queued QoS 1 deliveries",
+      "incomplete Upgrade shutdown"
+    ],
+    "listenerFaults": [
+      "invalid request target",
+      "nonpositive timeout/count",
+      "two allocation failure points on each of WS and WSS",
+      "successful retry"
+    ],
+    "abiRefusal": [
+      "WebSocket message-limit offset",
+      "HTTP prefix offset",
+      "SDK header fingerprint and previous witnesses"
+    ],
+    "regressionJitDynamicBothPlatforms": [
+      "TLS broker verification, selector and retirement",
+      "reset, compact commit and online transactions"
+    ],
+    "priorFrozenNativeSuite": {
+      "win": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-audit-20261205/native-win.json",
+        "sha256": "611ea6a1d170a77d5c46eaa03e19255aa7e47ab00dfd1be9d4384759ec5e2458"
+      },
+      "linux": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-audit-20261205/native-linux.json",
+        "sha256": "a2e4dce76a544eb69cafd41a3d951277d1e634228c559b284701c06c11a520f4"
+      }
+    },
+    "windowsRepeat": {
+      "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/shared-win/repeat.json",
+      "sha256": "10f7986100dc25c445edcd1a829b4f7597b62662396055954bec2d5868a7ab18"
+    }
+  },
+  "platforms": {
+    "win_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "hostBinariesSha256": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "nativeCompiler": "gcc (GCC) 16.2.0",
+      "nativeBuild": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/win-native-final/build.json",
+        "sha256": "4aa2a88c6a9ec9b0cff2e7b3906da50629dd14b04c64b9b72cfec9ddb446b272"
+      },
+      "checks": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/verification-win/report.json",
+        "sha256": "a541bf1e37e9b439e97cf4260928dd88b5d50db2c3c13c4f161386ebd0e0fc57"
+      },
+      "packageArchive": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/xmqtt-server-ws-win-x64.zip",
+        "sha256": "fd95c57c6a2140e7b377b3613d78fcc6f649fd952c53ad366b8ff5dd00bcb64d"
+      },
+      "nativeExportCount": 228,
+      "residentImportCount": 230,
+      "variants": {
+        "dynamic": {
+          "file": "native/xmqtt_native.dll",
+          "sha256": "efc271b14adf9ed97f7d549bd35f8a61ce022f484eb99651a0be3ae5039b45d2",
+          "manifestSha256": "08534f37e20b1816bd42d8a8449c655b99ebd6a3511cdc5fd142c4b0a1b61b31"
+        },
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "d36cb77287750fa4adf369dd70a0424730391ddd06135aee3ee7023c8ff26053",
+          "manifestSha256": "a258baf5695c0b26327ab2db3f5ad915234084d02fd74da5808f31e9fe985303"
+        }
+      },
+      "standaloneLinkageModes": [
+        "auto",
+        "static",
+        "dynamic"
+      ],
+      "jitLinkageModes": [
+        "auto",
+        "dynamic"
+      ],
+      "sharedConsumers": {
+        "static": {
+          "executable": {
+            "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/shared-win/static/lesson.dll",
+            "sha256": "ad1d0fc3661a56c74fe999545dc86ca61779634858179a6174cdf4e5efcfc16c"
+          },
+          "inputReport": {
+            "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/shared-win/static/inputs.json",
+            "sha256": "2e92074d60c90534406fc92a30671b63fe345c4ffa0f82e67cc9cde65e15dc67"
+          },
+          "cyclesPassed": 13
+        },
+        "dynamic": {
+          "executable": {
+            "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/shared-win/dynamic/lesson.dll",
+            "sha256": "90ee86f909f79dab710877e2406e127fe1a97169a014af43a5b5b10f03562c5e"
+          },
+          "inputReport": {
+            "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/shared-win/dynamic/inputs.json",
+            "sha256": "381c1071d65eb7144b68bb3aee74e8fd27ac4f548baa2547aae055c73b268fff"
+          },
+          "cyclesPassed": 13
+        }
+      },
+      "pairInputReport": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/matched-c/pair-win-inputs.json",
+        "sha256": "912a00854fd6bab03944184a15c9bc05ac0e886cfd2d46669a1e166c7da313f2"
+      }
+    },
+    "linux_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "hostBinariesSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "nativeCompiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "nativeBuild": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/linux-evidence/build.json",
+        "sha256": "446d9a354785541ace427607fa53bdf41d7c63c9659cd15c4f01bea66c8013a4"
+      },
+      "checks": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/linux-evidence/report.json",
+        "sha256": "3310f44bfcf1ea8927a5840ba4fff8299cde92eabdef90cbbb64e1844787a1c7"
+      },
+      "packageArchive": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/xmqtt-server-ws-linux-x64.tar.gz",
+        "sha256": "bdc25991bc77ac8a7f1e298d9d4d5c275882c7fdaf626dff5f7d8a713baa902e"
+      },
+      "nativeExportCount": 228,
+      "residentImportCount": 230,
+      "variants": {
+        "dynamic": {
+          "file": "native/libxmqtt_native.so",
+          "sha256": "a071d2d0451659a1dde127411b2d5da2db0565ca7b424165407cc5cb8c07ad04",
+          "manifestSha256": "da02c99108fa08bc71885dcfa343e8af60536c4346392f7a87d90d78cebc7a04"
+        },
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "218e887fd666922c2d76d29b15a71cab5dc42ef7df7b2109219339064577ac09",
+          "manifestSha256": "59e1dd253665d8d8c0299e2e757cd98f4c5edae6d93b1a40c0a4b112482255f1"
+        }
+      },
+      "standaloneLinkageModes": [
+        "auto",
+        "static",
+        "dynamic"
+      ],
+      "jitLinkageModes": [
+        "auto",
+        "dynamic"
+      ],
+      "sharedConsumers": {
+        "static": {
+          "artifactPath": "/var/tmp/xmqtt-server-ws-shared/static/liblesson.so",
+          "artifactSha256": "ac695207dc5864c85e2b5e836c0663cdd9e9d908d4870cc92001ad1293d3b45f",
+          "inputReport": {
+            "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/linux-evidence/shared-static-inputs.json",
+            "sha256": "18ace21c14838e7490880a3265a925b18848d0d451a3502603830700d6d4651b"
+          },
+          "cyclesPassed": 1
+        },
+        "dynamic": {
+          "artifactPath": "/var/tmp/xmqtt-server-ws-shared/dynamic/liblesson.so",
+          "artifactSha256": "c4be4558cb88f89999388cc663c6fce85cebb52a35418f054e0d1bd4933b2e36",
+          "inputReport": {
+            "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/linux-evidence/shared-dynamic-inputs.json",
+            "sha256": "14f6fb4d9bf4a90c739ecc3e39d887fcd14bf957fb4a2135c2f298f2171251fb"
+          },
+          "cyclesPassed": 1
+        }
+      },
+      "pairInputReport": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/linux-evidence/pair-inputs.json",
+        "sha256": "b11c37427210d9d397611b61409f155787feca36f00727b49b0180436d1f66df"
+      }
+    }
+  },
+  "pairedTiming": {
+    "conditions": "Same static executable, toolchain, native MQTT archive, embedded XRT, two Workers, TLS 1.3, AES-128-GCM, X25519, RSA-PSS SHA-256 and loopback peer. Both routes use the same temporary certificate.",
+    "measurement": "24 new connections through CONNACK per transport and route. Established PING latency and rate use three measured groups of 4000 after one warmup group. Timings include the peer, network and, for WSS, TLS.",
+    "sources": [
+      {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/matched-c/pair_entry.xl",
+        "sha256": "bf52033768fd00135c2164e045c1d8fe248cc73117f7185a841610a9d6bc4cf5"
+      },
+      {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/matched-c/reference_entry.c",
+        "sha256": "06c971278be869f721e21ecefc7b4159fa268630abeda797e1001c226dc8c499"
+      },
+      {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/matched-c/reference_entry.h",
+        "sha256": "3445bafd941662b773af8518e6dcaaecaf546bbd6edb2dfaf0b1517f34c94640"
+      },
+      {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/matched-c/paired.py",
+        "sha256": "03fe0026b6cd4f8de37142da2cb23aef9117375e19aa0a750a6de9ab0a0fc613"
+      }
+    ],
+    "windows": {
+      "report": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/matched-c/win-same-toolchain.json",
+        "sha256": "2275d8c9d2c42a082ec48fc84791800175045c5fdb1bdf0d4399faf4eb6af3db"
+      },
+      "pairedExecutableSha256": "40240f5021a62d8e24052e15de48c9e4359287305490f7418198d7ff3c4abf65",
+      "transport": {
+        "ws": {
+          "coldMedianUs": {
+            "xlang": 616.45,
+            "C": 659.35
+          },
+          "coldRatio": 0.9349,
+          "warmPingsPerSec": {
+            "xlang": 19533.8634172736,
+            "C": 19718.17794176729
+          },
+          "warmThroughputRatio": 0.9907,
+          "warmP99Us": {
+            "xlang": 81.4,
+            "C": 84.4
+          }
+        },
+        "wss": {
+          "coldMedianUs": {
+            "xlang": 39168.05,
+            "C": 36169.1
+          },
+          "coldRatio": 1.0829,
+          "warmPingsPerSec": {
+            "xlang": 12005.079349072592,
+            "C": 11392.60984184779
+          },
+          "warmThroughputRatio": 1.0538,
+          "warmP99Us": {
+            "xlang": 124.1,
+            "C": 138.1
+          }
+        }
+      }
+    },
+    "linux": {
+      "report": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-20261205/matched-c/linux-same-toolchain.json",
+        "sha256": "87c94e3b08a706090073d8102c1b7d2e474991231bda93ca1a1f0135be120e3f"
+      },
+      "pairedExecutableSha256": "7d76114dce9d4f9920114b7af8801000b27f40ff72490356369bad58b1c7c2fc",
+      "transport": {
+        "ws": {
+          "coldMedianUs": {
+            "xlang": 487.6,
+            "C": 498.7
+          },
+          "coldRatio": 0.9777,
+          "warmPingsPerSec": {
+            "xlang": 15306.258936296204,
+            "C": 15280.90464880915
+          },
+          "warmThroughputRatio": 1.0017,
+          "warmP99Us": {
+            "xlang": 105.5,
+            "C": 106.9
+          }
+        },
+        "wss": {
+          "coldMedianUs": {
+            "xlang": 51764.001000000004,
+            "C": 51767.250499999995
+          },
+          "coldRatio": 0.9999,
+          "warmPingsPerSec": {
+            "xlang": 13542.13935433551,
+            "C": 13232.96119037473
+          },
+          "warmThroughputRatio": 1.0234,
+          "warmP99Us": {
+            "xlang": 118.7,
+            "C": 119.8
+          }
+        }
+      }
+    },
+    "bridgeAccounting": {
+      "listenerCold": "One listener allocation with an inline target copy, startup argument validation, and TLS role borrowing and retain/release for WSS.",
+      "upgradeCold": "One request allocation and one timer on both paths. The xlang ingress adds the listener ownership increment/decrement and stop checks. Native HTTP parsing and Upgrade response send remain shared operations.",
+      "established": "Native MQTT/WS callbacks handle frames after attachment. The language ingress is absent from steady packet dispatch.",
+      "shutdown": "Listener ownership polling and native ownership freeze are part of the xlang stop/wait path.",
+      "limitations": "End-to-end timing and source inspection are recorded. This does not characterize each allocation, copy, queue or synchronization event with counters."
+    }
+  },
+  "open": [
+    "Worker-side Upgrade OOM and pending-cap saturation have no targeted injected/overload measurements yet.",
+    "The previous broker transaction dynamic retirement flake remains open; the repeated WS/WSS example does not replace that workload.",
+    "Managed takeover of an already-upgraded client stream, Application ACK/Inbox and legacy mqtt migration remain open.",
+    "Each runtime tree and archive is an isolated candidate; formal release publication is pending."
+  ],
+  "trackedSourceGitBlobSha256": {
+    "docs/xrt-extension-integration.md": "75bd9d1158f3f2b25de2031df28f1be66865fdd79942da8414f10518c360ed03",
+    "lib/bindings/xmqtt/README.md": "08523c1b4b785bb7819bf9900290c2fdca521d607dc50de89b9816dbb72cab1b",
+    "lib/bindings/xmqtt/hosted/examples/forward_a_local_mqtt_message_over_websocket.xl": "6b3597b4cfe65dbb825dbe249455e726d08ffbccc94baa307eb2e7c37a050a0d",
+    "lib/bindings/xmqtt/hosted/provider.c": "3c05cdaa5b6a93e2d4621439fda66e6cf66ccd3be66c7af0c00b58affabc5923",
+    "lib/bindings/xmqtt/hosted/xmqtt_native_host.h": "8eb978f82bbc6cf803a1c1b5686e8f3cd399dfd2c4936336b0b6192ea8669a99",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_server.h": "71f03f5333b642f56c494d2fbef4e9541c501af4df9b647be9918ec23206a46a",
+    "lib/bindings/xmqtt/native/server.c": "f05397e75e893f5b5b921ce5b962502d7407177418c280a9a7692b6e885c8023",
+    "lib/bindings/xmqtt/src/server.xl": "368e25ee8eff7e21b50e72e3fef044fb97e92e1ce23e3711396f379e959fc92f",
+    "lib/bindings/xmqtt/test/server_fault_peer.c": "0837eb92f559506bd3b955d466c8814f5712eb7eadef777363e3420a155022f6",
+    "lib/bindings/xmqtt/test/server_fault_peer.h": "d37c7556a8b24821b3559f6a11a038fd46ddb6cd9c88e988710e2dd19c25351f",
+    "lib/bindings/xmqtt/test/server_ws_contract.xl": "cc39bb6d3d145794641c74fd8e856bfe1a47ebef50d62f1c57fa56c9a610f4d9",
+    "lib/bindings/xmqtt/test/server_ws_interop.xl": "f6f3479a661f5a30cb62a58cbd2566776139a1dfc0fafd39a08816971fb32d46",
+    "lib/bindings/xmqtt/test/worker_bind_peer.c": "dea2fa9d332c255be655bdd1acded30a31ef6d92fa1fe07866154d2822ce90d2",
+    "tools/check_xmqtt_server_ws.py": "b64c6098d0600ee79e6698b62418e5ba3f18c3b0857b659149f43f8b7a03a8d1",
+    "tools/stage_xmqtt_native.py": "1d484f774a33f71e283b299d70653352cea9405f56accf2aebfcee8291ce2216"
+  }
+}

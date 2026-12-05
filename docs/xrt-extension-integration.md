@@ -30,7 +30,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 3 | `xpop3` | `xmail` | 从旧组合包迁移 POP3 |
 | 3 | `xsmtp` | `xmail` | 从旧组合包迁移 SMTP |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
-| 4 | `xmqtt` | | 226 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP 和 TLS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。已升级流移交、应用 ACK/Inbox、服务端 WS/WSS 以及旧 `mqtt` 迁移继续处理 |
+| 4 | `xmqtt` | | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。客户端已升级流移交、应用 ACK/Inbox 以及旧 `mqtt` 迁移继续处理 |
 | 4 | `xredis` | | 核对并替换旧 `redis` |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
@@ -109,3 +109,5 @@ MQTT 5 服务端增强认证接入原生配置、可选认证和强制认证三�
 3. 用相同版本、工作负载和运行条件的手写 C 比较冷热路径。核对额外分配、拷贝、扫描、函数调用、同步、所有权记账和失败清理。签名通过或数据未拷贝只证明对应路径。
 4. 用实际 Windows 和 Linux 编译器分别验证 JIT 与独立 AOT、适用的静态或动态链接、错误和资源生命周期。记录测试二进制、来源与哈希。每个扩展提供由浅入深的可运行示例，错误、分配失败和性能测试放在独立目录。
 5. 默认运行树的交付证据写入 `dev/release-materials/provenance/`。候选验证在独立目录执行。旧包的更新、移除或名称迁移随对应产品验收一起进行。
+
+服务端 `listenWs` 和 `listenWss` 使用原生 `xmqttServerAttachWs` 与 `xmqttServerAttachWss` 接管通过 Upgrade 验证的连接。Windows 和 Linux 均通过独立客户端检验 Upgrade 后紧跟首帧、分片 MQTT、`mqtt` 子协议、拒收文本、QoS 1/2、会话抢占、48 条排队投递和未完成 Upgrade 的关停。默认和显式动态 JIT、三种独立 AOT 联接模式，以及静态和动态下游共享模块均已运行。相同 AOT 产物内的手写 C 对照共用原生归档、XRT 和 TLS 策略。四组已连接 PING 吞吐是 C 的 0.99–1.05 倍，新建连接至 CONNACK 的中位耗时是 C 的 0.93–1.08 倍。桥接仍有冷路径成本。[WS/WSS 候选回执](../dev/release-materials/provenance/xrt-xmqtt-server-ws-candidate-20261205.json)

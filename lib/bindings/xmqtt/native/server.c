@@ -3,6 +3,7 @@
 #include "xmqtt_reconnect_internal.h"
 #include "xmqtt_worker_internal.h"
 #include "xmqtt_tls_server_role.h"
+#include <string.h>
 
 typedef struct ServerListener {
     struct ServerListener* next;
@@ -19,6 +20,25 @@ typedef struct ServerTlsListener {
     xtlsstreamconfig options;
     bool hasOptions;
 } ServerTlsListener;
+
+typedef struct ServerWsListener {
+    ServerTlsListener tls;
+    xatomic32 pending;
+    uint32 maxPending;
+    int64 upgradeTimeout;
+    xhttp1limits limits;
+    xstrview target;
+    char targetBytes[];
+} ServerWsListener;
+
+typedef struct ServerWsUpgrade {
+    ServerWsListener* listener;
+    xnetstream* tcp;
+    xtlsstream* tls;
+    uint64 timer;
+    unsigned active;
+    bool reading, finished;
+} ServerWsUpgrade;
 
 typedef struct ServerAuthHandlers {
     XL6XmqttServerAuthStep step;
@@ -291,6 +311,172 @@ static bool acceptTls(xnetlistener* native, xnetstream* stream, void* data)
         listener->hasOptions ? &listener->options : NULL);
 }
 
+/* All upgrade events run on the accepted transport's owning Worker. The
+ * listener credit covers both its timer and the original transport binding. */
+static void leaveUpgrade(ServerWsUpgrade* request)
+{
+    if (--request->active || request->timer || !request->finished) return;
+    ServerWsListener* listener = request->listener;
+    xrtFree(request);
+    xrtAtomic32FetchSub(&listener->pending, 1, XMEMORY_RELAXED);
+    xrtAtomic32FetchSub(&listener->tls.base.owners, 1, XMEMORY_RELEASE);
+}
+
+static void finishUpgrade(ServerWsUpgrade* request)
+{
+    request->finished = true;
+    if (request->timer)
+        (void)xrtNetEngineTimerCancelCurrent(request->listener->tls.base.owner->engine, request->timer);
+}
+
+static void abortUpgrade(ServerWsUpgrade* request)
+{
+    if (request->finished) return;
+    if (request->tls) (void)xrtTlsStreamAbort(request->tls);
+    else (void)xrtNetStreamAbort(request->tcp);
+}
+
+static void upgradeTimeout(xnetworker* worker, uint64 id, xnetresult result, ptr data)
+{
+    (void)worker;
+    (void)id;
+    ServerWsUpgrade* request = data;
+    ++request->active;
+    request->timer = 0;
+    if (result == XNET_RESULT_OK) abortUpgrade(request);
+    leaveUpgrade(request);
+}
+
+static bool sendUpgradeResponse(ServerWsUpgrade* request, const xwsupgrade* upgrade)
+{
+    xhttpfield fields[XWS_UPGRADE_RESPONSE_FIELDS_MAX];
+    char wire[512];
+    size_t count, bytes;
+    if (!xrtWsUpgradeResponseFields((xstrview){upgrade->Accept, XWS_ACCEPT_SIZE},
+            upgrade->Protocol, (xstrview){0}, fields, XWS_UPGRADE_RESPONSE_FIELDS_MAX, &count) ||
+        !xrtHttp1ResponseWrite(XHTTP_VERSION_1_1, XHTTP_STATUS_SWITCHING_PROTOCOLS,
+            XRT_STR_LITERAL("Switching Protocols"), fields, count, wire, sizeof(wire), &bytes)) return false;
+    if (!request->tls) return xrtNetStreamSend(request->tcp, wire, bytes) == XNET_RESULT_OK;
+    size_t written;
+    return xrtTlsStreamSend(request->tls, wire, bytes, &written) == XTLS_OK && written == bytes;
+}
+
+static void upgradeTransport(ServerWsUpgrade* request, xnetbuf* buffer)
+{
+    const ServerWsListener* listener = request->listener;
+    XL6XmqttServer* server = listener->tls.base.owner;
+    if (xrtAtomic32Load(&server->stopping, XMEMORY_ACQUIRE)) {
+        abortUpgrade(request);
+        return;
+    }
+    xhttpfield fields[16];
+    xhttp1head head;
+    xrtHttp1HeadInit(&head, fields, sizeof(fields) / sizeof(fields[0]));
+    xhttp1status status = request->tls ? xrtHttp1RequestParseTls(request->tls, &head, &listener->limits, NULL) :
+        xrtHttp1RequestParseBuffer(buffer, &head, &listener->limits, NULL);
+    if (status == XHTTP1_MORE) return;
+    xwsupgradeserverconfig policy;
+    xrtWsUpgradeServerConfigInit(&policy);
+    policy.Protocols = XRT_STR_LITERAL("mqtt");
+    xwsupgrade upgrade;
+    xwsstreamconfig config;
+    if (status != XHTTP1_READY || head.Target.Size != listener->target.Size ||
+        memcmp(head.Target.Data, listener->target.Data, head.Target.Size) ||
+        !xrtWsUpgradeRequestCheck(&head, &policy, &upgrade) || !upgrade.Protocol.Size ||
+        !xrtWsUpgradeStreamConfig(&config, XWS_ROLE_SERVER, &upgrade)) {
+        abortUpgrade(request);
+        return;
+    }
+    if (config.FrameLimit < server->maxPacket) config.FrameLimit = server->maxPacket;
+    if (config.MessageLimit < server->maxPacket) config.MessageLimit = server->maxPacket;
+    if (!sendUpgradeResponse(request, &upgrade) || request->finished) {
+        abortUpgrade(request);
+        return;
+    }
+    /* Pass the still-buffered HTTP prefix so the new binding sees early frames. */
+    bool attached = request->tls ? xmqttServerAttachWss(server->native, request->tls, head.Bytes, &config) :
+        xmqttServerAttachWs(server->native, request->tcp, head.Bytes, &config);
+    if (attached) finishUpgrade(request);
+    else abortUpgrade(request);
+}
+
+static void readUpgrade(ServerWsUpgrade* request, xnetbuf* buffer)
+{
+    if (request->finished || request->reading) return;
+    ++request->active;
+    request->reading = true;
+    upgradeTransport(request, buffer);
+    request->reading = false;
+    leaveUpgrade(request);
+}
+
+static void readWsUpgrade(xnetstream* stream, xnetbuf* buffer, ptr data)
+{
+    (void)stream;
+    readUpgrade(data, buffer);
+}
+
+static void readWssUpgrade(xtlsstream* stream, const xnetbuf* buffer, ptr data)
+{
+    (void)stream;
+    (void)buffer;
+    readUpgrade(data, NULL);
+}
+
+static void closedWsUpgrade(xnetstream* stream, xnetresult result, const xerror* error, ptr data)
+{
+    (void)result;
+    (void)error;
+    ServerWsUpgrade* request = data;
+    ++request->active;
+    xrtNetStreamDestroy(stream);
+    finishUpgrade(request);
+    leaveUpgrade(request);
+}
+
+static void closedWssUpgrade(xtlsstream* stream, xnetresult result, const xerror* error, ptr data)
+{
+    (void)result;
+    (void)error;
+    ServerWsUpgrade* request = data;
+    ++request->active;
+    xrtTlsStreamDestroy(stream);
+    finishUpgrade(request);
+    leaveUpgrade(request);
+}
+
+static bool acceptWs(xnetlistener* native, xnetstream* stream, void* data)
+{
+    (void)native;
+    ServerWsListener* listener = data;
+    XL6XmqttServer* server = listener->tls.base.owner;
+    if (xrtAtomic32Load(&server->stopping, XMEMORY_ACQUIRE)) return false;
+    if (xrtAtomic32FetchAdd(&listener->pending, 1, XMEMORY_RELAXED) >= listener->maxPending) {
+        xrtAtomic32FetchSub(&listener->pending, 1, XMEMORY_RELAXED);
+        return false;
+    }
+    ServerWsUpgrade* request = xrtCalloc(1, sizeof(*request));
+    if (!request) {
+        xrtAtomic32FetchSub(&listener->pending, 1, XMEMORY_RELAXED);
+        return false;
+    }
+    xrtAtomic32FetchAdd(&listener->tls.base.owners, 1, XMEMORY_RELAXED);
+    request->listener = listener;
+    request->tcp = stream;
+    request->active = 1;
+    request->timer = xrtNetEngineAfter(server->engine, xrtNetWorkerIndex(xrtNetStreamWorker(stream)),
+        listener->upgradeTimeout, upgradeTimeout, request);
+    static const xnetstreamevents tcpEvents = {.Read = readWsUpgrade, .Close = closedWsUpgrade};
+    static const xtlsstreamevents tlsEvents = {.Read = readWssUpgrade, .Close = closedWssUpgrade};
+    /* The temporary TLS events must be replaceable by xrtWsStreamAttachTls. */
+    bool accepted = request->timer && (listener->tls.base.tls ?
+        xrtTlsStreamAccept(stream, &listener->tls.config, listener->tls.hasOptions ? &listener->tls.options : NULL,
+            &tlsEvents, request, &request->tls) : xrtNetStreamSetEvents(stream, &tcpEvents, request));
+    if (!accepted) finishUpgrade(request);
+    leaveUpgrade(request);
+    return accepted;
+}
+
 static void dropListenerContext(const void* raw)
 {
     ServerListener* listener = (void*)raw;
@@ -316,6 +502,8 @@ static const xrtownershipops listenerOps = {countListenerContext, traceListenerC
 static const xnetlistenereventsownershipv1 tcpAcceptPolicy = {sizeof(tcpAcceptPolicy), {.Accept = acceptTcp},
     dropListenerContext, &listenerOps};
 static const xnetlistenereventsownershipv1 tlsAcceptPolicy = {sizeof(tlsAcceptPolicy), {.Accept = acceptTls},
+    dropListenerContext, &listenerOps};
+static const xnetlistenereventsownershipv1 wsAcceptPolicy = {sizeof(wsAcceptPolicy), {.Accept = acceptWs},
     dropListenerContext, &listenerOps};
 
 static bool hasServer(const XL6XmqttServer* server)
@@ -420,6 +608,16 @@ static bool captureTlsConfig(ServerTlsListener* listener, size_t maxPacket, xval
     return xl6NativeHandleAccessEndV1(&access) && listener->contextOwner;
 }
 
+static bool captureTlsOptions(ServerTlsListener* listener, xvalue* options)
+{
+    if (!options) return true;
+    XL6_NativeHandleAccessV1 access = {0};
+    if (!xl6XmqttBorrowNetHandle(options, xl6TlsStreamOptionsHandlePolicyV1Get(), &access)) return false;
+    listener->options = *(const xtlsstreamconfig*)access.raw;
+    listener->hasOptions = true;
+    return xl6NativeHandleAccessEndV1(&access);
+}
+
 static int listenTls(XL6XmqttServer* server, xvalue* address, const XL6XmqttServerListenConfig* c,
     xvalue* context, xvalue* options, uint16* port)
 {
@@ -428,16 +626,8 @@ static int listenTls(XL6XmqttServer* server, xvalue* address, const XL6XmqttServ
     ServerTlsListener* listener = xrtCalloc(1, sizeof(*listener));
     if (!listener) return 0;
     listener->base.tls = true;
-    if (captureTlsConfig(listener, server->maxPacket, context)) {
-        if (!options) return bindListener(server, &listener->base, &native, &tlsAcceptPolicy, port);
-        XL6_NativeHandleAccessV1 access = {0};
-        if (xl6XmqttBorrowNetHandle(options, xl6TlsStreamOptionsHandlePolicyV1Get(), &access)) {
-            listener->options = *(const xtlsstreamconfig*)access.raw;
-            listener->hasOptions = true;
-            if (xl6NativeHandleAccessEndV1(&access))
-                return bindListener(server, &listener->base, &native, &tlsAcceptPolicy, port);
-        }
-    }
+    if (captureTlsConfig(listener, server->maxPacket, context) && captureTlsOptions(listener, options))
+        return bindListener(server, &listener->base, &native, &tlsAcceptPolicy, port);
     releaseListener(&listener->base);
     return 0;
 }
@@ -452,6 +642,59 @@ int xl6XmqttServerListenTlsWithOptions(XL6XmqttServer* server, xvalue* address, 
     xvalue* context, xvalue* options, uint16* port)
 {
     return listenTls(server, address, c, context, options, port);
+}
+
+static int listenWs(XL6XmqttServer* server, xvalue* address, const XL6XmqttServerListenConfig* c,
+    xvalue* context, xvalue* options, xstrview target, int64 timeout, uint32 maxPending, uint16* port)
+{
+    xnetlistenconfig native;
+    if (!prepareListener(server, address, c, context != NULL, &native)) return 0;
+    xhttp1limits limits;
+    xrtHttp1LimitsInit(&limits);
+    xhttptarget parsed;
+    if (target.Size > limits.MaxStartLine - (sizeof("GET  HTTP/1.1\r\n") - 1) ||
+        !xrtHttpTargetParse(XRT_STR_LITERAL("GET"), target, &parsed) || parsed.Form != XHTTP_TARGET_ORIGIN)
+        return serverError(XERR_ARGUMENT, "MQTT WebSocket target must be a bounded origin-form HTTP target");
+    if (timeout <= 0 || timeout > INT32_MAX || !maxPending || maxPending > INT32_MAX)
+        return serverError(XERR_RANGE, "MQTT WebSocket upgrade timeout and pending limit must be positive 32-bit values");
+    /* A maximum-size incoming frame can include the extended length and mask. */
+    size_t frameBytes = server->maxPacket + 14;
+    if (!context && c->Stream.ReadLimit < frameBytes)
+        return serverError(XERR_RANGE, "MQTT WebSocket listener ReadLimit must include the frame header");
+    if (!context && limits.MaxHead > c->Stream.ReadLimit) limits.MaxHead = c->Stream.ReadLimit;
+    ServerWsListener* listener = xrtCalloc(1, sizeof(*listener) + target.Size);
+    if (!listener) return 0;
+    listener->tls.base.tls = context != NULL;
+    xrtAtomic32Init(&listener->pending, 0);
+    listener->maxPending = maxPending;
+    listener->upgradeTimeout = timeout;
+    listener->limits = limits;
+    memcpy(listener->targetBytes, target.Data, target.Size);
+    listener->target = (xstrview){listener->targetBytes, target.Size};
+    if (context && (!captureTlsConfig(&listener->tls, frameBytes, context) ||
+            !captureTlsOptions(&listener->tls, options))) {
+        releaseListener(&listener->tls.base);
+        return 0;
+    }
+    return bindListener(server, &listener->tls.base, &native, &wsAcceptPolicy, port);
+}
+
+int xl6XmqttServerListenWs(XL6XmqttServer* server, xvalue* address, const XL6XmqttServerListenConfig* c,
+    xstrview target, int64 timeout, uint32 maxPending, uint16* port)
+{
+    return listenWs(server, address, c, NULL, NULL, target, timeout, maxPending, port);
+}
+
+int xl6XmqttServerListenWss(XL6XmqttServer* server, xvalue* address, const XL6XmqttServerListenConfig* c,
+    xvalue* context, xstrview target, int64 timeout, uint32 maxPending, uint16* port)
+{
+    return listenWs(server, address, c, context, NULL, target, timeout, maxPending, port);
+}
+
+int xl6XmqttServerListenWssWithOptions(XL6XmqttServer* server, xvalue* address, const XL6XmqttServerListenConfig* c,
+    xvalue* context, xvalue* options, xstrview target, int64 timeout, uint32 maxPending, uint16* port)
+{
+    return listenWs(server, address, c, context, options, target, timeout, maxPending, port);
 }
 
 int xl6XmqttServerInfo(XL6XmqttServer* server, xmqttserverinfo* info)

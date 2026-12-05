@@ -33,6 +33,32 @@ bool xmqttTestFailServerTlsListen(XL6XmqttServer* server, xvalue* address, const
     return injected && !result && port == UINT16_MAX;
 }
 
+static bool failWsListen(XL6XmqttServer* server, xvalue* address, const XL6XmqttServerListenConfig* config,
+    xvalue* tls, size_t budget)
+{
+    uint16 port = UINT16_MAX;
+    if (!xrtMemDebugFailAfter(budget)) return false;
+    xstrview target = XRT_STR_LITERAL("/mqtt");
+    int result = tls ? xl6XmqttServerListenWss(server, address, config, tls, target, 3000, 1, &port) :
+        xl6XmqttServerListenWs(server, address, config, target, 3000, 1, &port);
+    bool injected = xrtMemDebugFailTriggered();
+    xrtMemDebugFailClear();
+    xrtClearError();
+    return injected && !result && port == UINT16_MAX;
+}
+
+bool xmqttTestFailServerWsListen(XL6XmqttServer* server, xvalue* address, const XL6XmqttServerListenConfig* config,
+    size_t budget)
+{
+    return failWsListen(server, address, config, NULL, budget);
+}
+
+bool xmqttTestFailServerWssListen(XL6XmqttServer* server, xvalue* address, const XL6XmqttServerListenConfig* config,
+    xvalue* tls, size_t budget)
+{
+    return failWsListen(server, address, config, tls, budget);
+}
+
 bool xmqttTestFailAuthReply(XL6XmqttServerAuthRequest* request, xvalue* value)
 {
     if (!xrtMemDebugFailAfter(0)) return false;

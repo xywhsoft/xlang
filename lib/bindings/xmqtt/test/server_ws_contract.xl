@@ -1,0 +1,41 @@
+import xmqtt
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonServerContext
+
+extern "xmqttTestFailServerWsListen" @header("server_fault_peer.h") @no_raise @c_ref(2) func failWsListen(xmqtt.Server broker, NetAddress address, xmqtt.ServerListenConfig config, c_size budget) as bool
+extern "xmqttTestFailServerWssListen" @header("server_fault_peer.h") @no_raise @c_ref(2) func failWssListen(xmqtt.Server broker, NetAddress address, xmqtt.ServerListenConfig config, TlsServerContext tls, c_size budget) as bool
+
+func rejected(xmqtt.Server broker, NetAddress address, xmqtt.ServerListenConfig config, string target, int64 timeout, c_uint pending) as bool
+    try
+        broker.listenWs(address, config, target, timeout, pending)
+    catch Error
+        return true
+    end
+    return false
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    auto address = NetAddress.loopback(4, 0)
+    auto config = xmqtt.Server.listenDefaults()
+    auto tls = lessonServerContext()
+    assert rejected(broker, address, config, "http://localhost/mqtt", int64(3000), c_uint(1))
+    assert rejected(broker, address, config, "/mqtt#fragment", int64(3000), c_uint(1))
+    assert rejected(broker, address, config, "/mqtt", int64(0), c_uint(1))
+    assert rejected(broker, address, config, "/mqtt", int64(3000), c_uint(0))
+    for budget in range(2)
+        assert failWsListen(broker, address, config, c_size(budget))
+        assert failWssListen(broker, address, config, tls, c_size(budget))
+    end
+    assert broker.listenWs(address, config) != c_ushort(0)
+    assert broker.listenWss(address, config, tls) != c_ushort(0)
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    broker.close()
+    engine.close()
+    assert engine.wait(10000)
+    println("MQTT WebSocket listener validation and rollback passed")
+    return 0
+end

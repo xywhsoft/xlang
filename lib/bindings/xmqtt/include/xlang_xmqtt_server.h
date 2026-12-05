@@ -70,6 +70,9 @@ bool xl6XmqttServerStartAuthRequired(XL6XmqttServer*, xvalue*, const XL6XmqttSer
 int xl6XmqttServerListenTcp(XL6XmqttServer*, xvalue*, const XL6XmqttServerListenConfig*, uint16*);
 int xl6XmqttServerListenTls(XL6XmqttServer*, xvalue*, const XL6XmqttServerListenConfig*, xvalue*, uint16*);
 int xl6XmqttServerListenTlsWithOptions(XL6XmqttServer*, xvalue*, const XL6XmqttServerListenConfig*, xvalue*, xvalue*, uint16*);
+int xl6XmqttServerListenWs(XL6XmqttServer*, xvalue*, const XL6XmqttServerListenConfig*, xstrview, int64, uint32, uint16*);
+int xl6XmqttServerListenWss(XL6XmqttServer*, xvalue*, const XL6XmqttServerListenConfig*, xvalue*, xstrview, int64, uint32, uint16*);
+int xl6XmqttServerListenWssWithOptions(XL6XmqttServer*, xvalue*, const XL6XmqttServerListenConfig*, xvalue*, xvalue*, xstrview, int64, uint32, uint16*);
 int xl6XmqttServerInfo(XL6XmqttServer*, xmqttserverinfo*);
 bool xl6XmqttServerStop(XL6XmqttServer*);
 bool xl6XmqttServerCloseForCheckpoint(XL6XmqttServer*);

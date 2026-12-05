@@ -35,6 +35,8 @@ typedef struct XL6XmqttNativeContract {
     uint32 sessionOperationSize, sessionResultSize, transactionSize, transactionIdOffset, transactionKeyOffset;
     uint32 transactionRetainedOffset, transactionLifetimeOffset, transactionWillOffset;
     uint32 transactionRecipientSize, recipientDeliveryKeyOffset, recipientPublishOffset, recipientLifetimeOffset;
+    uint32 serverWsStreamSize, serverWsProtocolOffset, serverWsFrameLimitOffset, serverWsMessageLimitOffset;
+    uint32 upgradeHeadSize, upgradeTargetOffset, upgradePrefixOffset, upgradeLimitsSize;
     const char* headerSha256;
 } XL6XmqttNativeContract;
 
@@ -46,7 +48,7 @@ typedef struct XL6XmqttNativeContract {
 #error "The xmqtt native provider requires a qualified target"
 #endif
 
-#define XL6_XMQTT_NATIVE_CONTRACT {sizeof(XL6XmqttNativeContract), 16u, XL6_XMQTT_NATIVE_TARGET, \
+#define XL6_XMQTT_NATIVE_CONTRACT {sizeof(XL6XmqttNativeContract), 17u, XL6_XMQTT_NATIVE_TARGET, \
     sizeof(xbytesview), offsetof(xbytesview, Size), sizeof(xmqttjournalconfig), \
     sizeof(xmqttjournalworkerconfig), sizeof(xmqttjournalworkerinfo), sizeof(xmqttcommitresult), \
     offsetof(xmqttcommitresult, Data), offsetof(xmqttcommitresult, Cause), sizeof(xnetaddr), \
@@ -84,6 +86,9 @@ typedef struct XL6XmqttNativeContract {
     offsetof(xmqttservertransaction, OfflineLifetimeMs), offsetof(xmqttservertransaction, WillPublish), \
     sizeof(xmqttservertransactionrecipient), offsetof(xmqttservertransactionrecipient, DeliveryKey), \
     offsetof(xmqttservertransactionrecipient, Publish), offsetof(xmqttservertransactionrecipient, RemainingMilliseconds), \
+    sizeof(xwsstreamconfig), offsetof(xwsstreamconfig, Protocol), offsetof(xwsstreamconfig, FrameLimit), \
+    offsetof(xwsstreamconfig, MessageLimit), sizeof(xhttp1head), offsetof(xhttp1head, Target), \
+    offsetof(xhttp1head, Bytes), sizeof(xhttp1limits), \
     XMQTT_HOST_HEADER_SHA256}
 
 enum {

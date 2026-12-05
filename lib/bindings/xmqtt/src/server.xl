@@ -214,6 +214,9 @@ export extern "XL6XmqttServer*" class Server @header("xlang_xmqtt_server.h") @li
     extern "xl6XmqttServerListenTcp" @no_raise @c_ref(1) @c_output(3,1) func listenTcp(NetAddress address, ServerListenConfig config) as c_ushort
     extern "xl6XmqttServerListenTls" @no_raise @c_ref(1) @c_output(4,1) func listenTls(NetAddress address, ServerListenConfig config, TlsServerContext tls) as c_ushort
     extern "xl6XmqttServerListenTlsWithOptions" @no_raise @c_ref(1) @c_output(5,1) func listenTls(NetAddress address, ServerListenConfig config, TlsServerContext tls, TlsStreamOptions stream) as c_ushort
+    extern "xl6XmqttServerListenWs" @no_raise @c_ref(1) @c_text_view(2) @c_output(6,1) func listenWs(NetAddress address, ServerListenConfig config, string target="/mqtt", int64 upgradeTimeoutMillis=3000, c_uint pendingUpgrades=64) as c_ushort
+    extern "xl6XmqttServerListenWss" @no_raise @c_ref(1) @c_text_view(3) @c_output(7,1) func listenWss(NetAddress address, ServerListenConfig config, TlsServerContext tls, string target="/mqtt", int64 upgradeTimeoutMillis=3000, c_uint pendingUpgrades=64) as c_ushort
+    extern "xl6XmqttServerListenWssWithOptions" @no_raise @c_ref(1) @c_text_view(4) @c_output(8,1) func listenWss(NetAddress address, ServerListenConfig config, TlsServerContext tls, TlsStreamOptions stream, string target="/mqtt", int64 upgradeTimeoutMillis=3000, c_uint pendingUpgrades=64) as c_ushort
     extern "xl6XmqttServerInfo" @no_raise @c_output(1,1) func info() as ServerInfo
     extern "xl6XmqttServerStop" @no_raise @c_result("bool_status") func stop()
     extern "xl6XmqttServerCloseForCheckpoint" @no_raise @c_result("bool_status") func closeForCheckpoint()

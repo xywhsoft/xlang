@@ -1,0 +1,32 @@
+import xmqtt
+
+extern "getchar" @header("stdio.h") @no_raise func waitForFixtureInput() as c_int
+
+func main(...) as int
+    string credentials = env.get("XMQTT_SERVER_WS_CREDENTIALS") ?? ""
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto broker = xmqtt.Server.allocate()
+    auto mqtt = xmqtt.Server.defaults()
+    mqtt.Allow311 = true
+    broker.start(engine, mqtt)
+    auto address = NetAddress.loopback(4, 0)
+    auto config = xmqtt.Server.listenDefaults()
+    c_ushort port
+    if credentials == "" then
+        port = broker.listenWs(address, config)
+    else
+        auto cert = Certificate.fromDer(file.readBytes(credentials + "/certificate.der"))
+        auto key = RsaPrivateKey.fromPkcs1(file.readBytes(credentials + "/key.der"))
+        port = broker.listenWss(address, config, TlsServerContext(TlsIdentity.fromRsa([cert], key)))
+    end
+    println("127.0.0.1:" + string(int(port)))
+    console.flush()
+    waitForFixtureInput()
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    broker.close()
+    engine.close()
+    assert engine.wait(10000)
+    return 0
+end
