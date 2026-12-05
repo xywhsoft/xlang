@@ -299,7 +299,7 @@
         },
         "staticcoldSamples": {
           "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/paired-win/static/first-credentials-read.json",
-          "sha256": "a76817a0694120c5b9f532db359156b9ed0125fb6c0fcdd72d2557e568a3d141"
+          "sha256": "58c9243d05afd18af0c34ad88b97e997af848affb9cb8770b05ec9e4b5ace305"
         },
         "dynamichotSamples": {
           "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/paired-win/dynamic/bench-isolated.log",
@@ -307,7 +307,7 @@
         },
         "dynamiccoldSamples": {
           "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/paired-win/dynamic/first-credentials-read.json",
-          "sha256": "fa4df7dee9c63588d2a1f72f860cea5eac87977ff58370e60dba9733c2553b5a"
+          "sha256": "93630f76400c64c13e86149ee63027e6b2dea4b24b621e2a61b8755e76db0029"
         }
       },
       "benchmark": {
@@ -636,7 +636,7 @@
         },
         "staticcoldSamples": {
           "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/linux-evidence/static-first-credentials-read.json",
-          "sha256": "b622a6e32388094645782bd6b35b4537d57eee177f615579a16926a9470c04fc"
+          "sha256": "e2cf74df8ef7627b9bb42c3ee57df6a72fa31e221227fdf5d328c975f8b48089"
         },
         "dynamichotSamples": {
           "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/linux-evidence/dynamic-bench-isolated.log",
@@ -644,7 +644,7 @@
         },
         "dynamiccoldSamples": {
           "path": "E:/xlang-acceptance/xhttp-digest-wire-20261205/linux-evidence/dynamic-first-credentials-read.json",
-          "sha256": "1d28a06417205d50b2fe093190a23b9add961c18ac06bd72b99f545c0e2216df"
+          "sha256": "8a59dd1f625b72b153e79be378731f9ca8933e2d9190ceb40c87452d791c4da9"
         }
       },
       "benchmark": {
@@ -943,4 +943,4 @@
     "Digest computation and verification through xhttp-policy",
     "remaining HTTP message modules and formal runtime distribution"
   ]
-}\n
+}
