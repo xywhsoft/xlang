@@ -1,0 +1,358 @@
+{
+  "schema": 1,
+  "date": "2026-12-06",
+  "status": "qualified-development-change",
+  "releaseStatus": "performance-pending",
+  "source": [
+    {
+      "path": "D:\\GIT\\x-lang\\ide\\tools\\native_ir_classifier_overlay.py",
+      "sha256": "5a5ec70dfea9ea50950cfe68bb461ca8d8f8a8b84066c43f68f604428d6370d8"
+    },
+    {
+      "path": "D:\\GIT\\x-lang\\ide\\tools\\native_current_ir_overlay.py",
+      "sha256": "7d68ae5a35acf52418c8371bcc6d0287c2de1753252d061889e9a90c79cfcdab"
+    }
+  ],
+  "sourceGeneration": {
+    "path": "E:/xlang-lsp-0469-processor-idle/conversion-generation/result.json",
+    "bytes": 1722,
+    "sha256": "fbdb37f2825e74a5a517205052f17a9914a9398ceacfb4552607ae5baa590c9e"
+  },
+  "baselineCommit": "62df2b6ca",
+  "tailAttributionCommit": "74f42b333",
+  "profile": {
+    "producer": {
+      "path": "E:/xlang-lsp-0469-processor-idle/ir-profile/build-result.json",
+      "bytes": 68160,
+      "sha256": "10657863c8d8f2b4b27df8343d663cab8036a237ff373a22000479810065f10d"
+    },
+    "results": {
+      "path": "E:/xlang-lsp-0469-processor-idle/ir-diagnostic-run/result.json",
+      "bytes": 439245,
+      "sha256": "b99a2962d9e65aa5fafe3f4b571d4999fa8ac747ec06092673353061bad9f50a"
+    },
+    "requests": 360,
+    "processes": 24,
+    "hotPhases": {
+      "32-imported-declaration/hot": {
+        "irMs": 3.750649993889965,
+        "fullVerificationMs": 1.3719500129809603,
+        "typedNodeContractsMs": 0.5515999800991267,
+        "typedNodeContractsCycles": 1926487.5
+      },
+      "512-imported-declaration/hot": {
+        "irMs": 84.6270499896491,
+        "fullVerificationMs": 29.040449997410178,
+        "typedNodeContractsMs": 10.098250000737607,
+        "typedNodeContractsCycles": 35258212.5
+      }
+    }
+  },
+  "directTest": {
+    "report": {
+      "path": "E:/xlang-lsp-0469-processor-idle/conversion-reuse-experiment/direct-r2/result.json",
+      "bytes": 5648,
+      "sha256": "b7bba78036a9f3cc590114c7869e415032c1581bffa0b321216fcbe08c3a40ad"
+    },
+    "source": {
+      "path": "E:/xlang-lsp-0469-processor-idle/conversion-direct.c",
+      "bytes": 3894,
+      "sha256": "36f25f3f932afb862c33db8b38f66b180cfc8605f78aa4767dfea1c502d30ae2"
+    },
+    "compileFirstFailure": {
+      "path": "E:/xlang-lsp-0469-processor-idle/conversion-reuse-experiment/direct/build.log",
+      "bytes": 640,
+      "sha256": "75fea2f4eb6a72b7173456b91b851eb0664a31de2875e6c2b4a15dba9082e691"
+    },
+    "nodes": 10753,
+    "checkedCasts": 384,
+    "arrayImports": 384,
+    "repetitionsPerBatch": 48,
+    "pairedBatches": 16,
+    "pairedMedianThreadCycleRatio": 0.9132546109887771
+  },
+  "windowsComparison": {
+    "report": {
+      "path": "E:/xlang-lsp-0469-processor-idle/conversion-performance.json",
+      "bytes": 3018,
+      "sha256": "2e800fe501c4d1b1e3efc0253efbc1370b159f0f162a1794cb2b5806d4aa87f9"
+    },
+    "raw": {
+      "path": "E:/xlang-lsp-0469-processor-idle/conversion-performance/result.json",
+      "bytes": 6715036,
+      "sha256": "ffcbdf758677c42417756f44ede1ace036315c2f6dbc1bd5d9ad8b1d5399765f"
+    },
+    "plan": {
+      "path": "E:/xlang-lsp-0469-processor-idle/conversion-performance/plan.json",
+      "bytes": 5814,
+      "sha256": "865aa66f7926b060b22dc1fcea3516447a4f72e4d2e4f0b9171ab1c7e84df92b"
+    },
+    "gatesPassed": 16,
+    "requests": 960,
+    "matchedWorkPairs": 480,
+    "hot": {
+      "32-imported-declaration": {
+        "stats": {
+          "baseline": {
+            "ms": {
+              "samples": 192,
+              "p50": 10.628,
+              "p95": 12.1359,
+              "maximum": 14.2815
+            },
+            "cpuMs": {
+              "samples": 192,
+              "p50": 15.625,
+              "p95": 15.625,
+              "maximum": 31.25
+            },
+            "cycles": {
+              "samples": 192,
+              "p50": 36180830,
+              "p95": 41230280,
+              "maximum": 45770620
+            }
+          },
+          "candidate": {
+            "ms": {
+              "samples": 192,
+              "p50": 10.4796,
+              "p95": 11.882,
+              "maximum": 24.6585
+            },
+            "cpuMs": {
+              "samples": 192,
+              "p50": 15.625,
+              "p95": 15.625,
+              "maximum": 31.25
+            },
+            "cycles": {
+              "samples": 192,
+              "p50": 35643090,
+              "p95": 40279260,
+              "maximum": 85117655
+            }
+          }
+        },
+        "pairedWireMedianDeltaMs": -0.05260000000000087,
+        "pairedCycleRatioMedian": 0.9945324926829864
+      },
+      "512-imported-declaration": {
+        "stats": {
+          "baseline": {
+            "ms": {
+              "samples": 192,
+              "p50": 155.226,
+              "p95": 172.3167,
+              "maximum": 223.1709
+            },
+            "cpuMs": {
+              "samples": 192,
+              "p50": 156.25,
+              "p95": 171.875,
+              "maximum": 203.125
+            },
+            "cycles": {
+              "samples": 192,
+              "p50": 533748670,
+              "p95": 592907595,
+              "maximum": 772405935
+            }
+          },
+          "candidate": {
+            "ms": {
+              "samples": 192,
+              "p50": 154.7913,
+              "p95": 172.7983,
+              "maximum": 213.6013
+            },
+            "cpuMs": {
+              "samples": 192,
+              "p50": 156.25,
+              "p95": 171.875,
+              "maximum": 218.75
+            },
+            "cycles": {
+              "samples": 192,
+              "p50": 532716940,
+              "p95": 593705665,
+              "maximum": 737480905
+            }
+          }
+        },
+        "pairedWireMedianDeltaMs": 0.05310000000000059,
+        "pairedCycleRatioMedian": 1.000849428320431
+      }
+    }
+  },
+  "builds": {
+    "windows": {
+      "binary": {
+        "path": "E:/xlang-lsp-0469-processor-idle/conversion-windows/xlang-ls.exe",
+        "bytes": 11742666,
+        "sha256": "f216c63a6217d6153e020e50be05c1392dc3a752e0c69a6ee8df76f40e737d65"
+      },
+      "build": {
+        "path": "E:/xlang-lsp-0469-processor-idle/conversion-windows/build-result.json",
+        "bytes": 62782,
+        "sha256": "b61ea4860b10b64cbd125fe653d211d2fe1b62d680d86f98e3cfc7b158c30a25"
+      },
+      "native": {
+        "report": {
+          "path": "E:/xlang-lsp-0469-processor-idle/conversion-windows/native-tests/result.json",
+          "bytes": 10453,
+          "sha256": "ed7c5bd5c9c496666ef49e1282daaf6489ad39d55202b69bf23cbe15f860759f"
+        },
+        "suites": {
+          "analysis_ir_topology_test": "analysis_ir_topology_test passed:2357 checks;3 modules,351 comparisons,4 guarded paths;single native topology validation,full diagnostic parity,allocation rejection,node/child and conversion ABI corruptions,statistics corruption rejection,unready/stage/cancellation guards and observer scope admission",
+          "analysis_ir_scan_test": "analysis_ir_scan_test passed: 12429 checks; full IR dump/reference-scan parity, cleanup/plan/call order, successful per-verification proofs, checked conversion boundaries, corrupt input rejection, tiny-budget fallback and concurrent TLS isolation."
+        }
+      },
+      "protocol": {
+        "report": {
+          "path": "E:/xlang-lsp-0469-processor-idle/conversion-windows/protocol/result.json",
+          "bytes": 7222,
+          "sha256": "533fa2b7e6163836464be52a4d03bf8537ae938a0b12dc702f45290792a9a106"
+        },
+        "suites": [
+          "native_analysis",
+          "module_semantics",
+          "field_bindings",
+          "edit_cycles",
+          "incremental",
+          "persistent_ir",
+          "signature_help",
+          "frontend_cancel",
+          "ir_node_view"
+        ]
+      }
+    },
+    "linux": {
+      "binary": {
+        "path": "E:/xlang-lsp-0469-processor-idle/conversion-linux/xlang-ls",
+        "bytes": 6856040,
+        "sha256": "4bea24f876c23e6315a9fb370ce14a3252abb61ca2bf81a2157793c41a0f1c73"
+      },
+      "build": {
+        "path": "E:/xlang-lsp-0469-processor-idle/conversion-linux/build-result.json",
+        "bytes": 56369,
+        "sha256": "be3db392e22d034a8b70f14a3081b8d0e58c26f590577a74642df48f53b750ea"
+      },
+      "native": {
+        "report": {
+          "path": "E:/xlang-lsp-0469-processor-idle/conversion-linux/native-tests/result.json",
+          "bytes": 8639,
+          "sha256": "34ca09bc2f969c8849ae346cd99d4502a4183b48218f31704f82a7c12ecdb6c9"
+        },
+        "suites": {
+          "analysis_ir_topology_test": "analysis_ir_topology_test passed:2337 checks;3 modules,348 comparisons,0 guarded paths;single native topology validation,full diagnostic parity,allocation rejection,node/child and conversion ABI corruptions,statistics corruption rejection,unready/stage/cancellation guards and observer scope admission",
+          "analysis_ir_scan_test": "analysis_ir_scan_test passed: 12429 checks; full IR dump/reference-scan parity, cleanup/plan/call order, successful per-verification proofs, checked conversion boundaries, corrupt input rejection, tiny-budget fallback and concurrent TLS isolation."
+        }
+      },
+      "protocol": {
+        "report": {
+          "path": "E:/xlang-lsp-0469-processor-idle/conversion-linux/protocol/result.json",
+          "bytes": 6688,
+          "sha256": "51b0a3b69a31b87b0fbdad6ddc58298b81c34b098eed8abba04225753817ddf0"
+        },
+        "suites": [
+          "native_analysis",
+          "module_semantics",
+          "field_bindings",
+          "edit_cycles",
+          "incremental",
+          "persistent_ir",
+          "signature_help",
+          "frontend_cancel",
+          "ir_node_view"
+        ]
+      }
+    }
+  },
+  "ide": {
+    "relink": {
+      "path": "E:/xlang-lsp-0469-processor-idle/pair/relink.json",
+      "bytes": 317789,
+      "sha256": "98a3303f48a3e46d6f809bd0141ed370fbaad8ed56bcc05b445cc696058adb2a"
+    },
+    "pair": {
+      "path": "E:/xlang-lsp-0469-processor-idle/pair/pair-input.json",
+      "bytes": 1263,
+      "sha256": "bcd5a25fcbb5a7286d5bb77c5f50acdbb728e226358161769e95e64e60a8ff3e"
+    },
+    "report": {
+      "path": "E:/xlang-lsp-0469-processor-idle/pair/native-gui/result.json",
+      "bytes": 320275,
+      "sha256": "5eb7467847ee64a3962f1d73f3100999792e81552e2b8c4159d4e4f63b8a5d4b"
+    },
+    "checks": 19,
+    "objectsReused": 208
+  },
+  "scripts": [
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/build-ir-profile.py",
+      "bytes": 10766,
+      "sha256": "819228863d9c94a442fdba59beb1c5b15e0db0b1f4a88f42c757a62ed0b2a17a"
+    },
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/run-ir-profile.py",
+      "bytes": 8808,
+      "sha256": "f70bb083c3f80f2ef3ad4054f8f147a4adcbae28ec97fe088f7690db6e0d6d53"
+    },
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/build-conversion-reuse.py",
+      "bytes": 6006,
+      "sha256": "fdb5f023a2c0b028f08b6ad480ad2a086f0a5bfffba2731f3ac1153950182e7a"
+    },
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/run-direct-conversion.py",
+      "bytes": 2933,
+      "sha256": "ef61873f7fdf13836e6f24a1e259132a5e250c38216fbd7b84ccf70575de6f49"
+    },
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/compare-conversion-reuse.py",
+      "bytes": 3174,
+      "sha256": "449511ef9982b560a6325cbb6c1307b98863df696cc881afc0336a594c2c5f15"
+    },
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/check-conversion-generation.py",
+      "bytes": 2506,
+      "sha256": "e5fe4416980ed811bf6868b9d8b7f43e356487e803ca56a118e4c5c0c3f35bd2"
+    },
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/build-conversion-windows.py",
+      "bytes": 5037,
+      "sha256": "bc27298c393e3ad9ebaa177de097f606a6e1d2dfdd19ae7b9f3bf78b7b5891d7"
+    },
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/build-conversion-linux.py",
+      "bytes": 5043,
+      "sha256": "686451da7e3f7907dafcde3bc912d48c1fe3b0d17109b30a550f5264dc13ac8b"
+    },
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/verify-conversion-production-native.py",
+      "bytes": 2777,
+      "sha256": "97d56a285d3008b67f25d9662eea74ed095edde31a3ad319d5ceef2b09cf4900"
+    },
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/verify-conversion-production-protocol.py",
+      "bytes": 2877,
+      "sha256": "acd5eb893cd8240512c7aa3a2ed280636721f46a79309996052eb00e9a806a6f"
+    },
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/relink_ide.py",
+      "bytes": 3177,
+      "sha256": "0ddd8ac8afe569010293099844f262e37d9225670a1dabc79a9c3c27f3f56704"
+    },
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/verify_gui.py",
+      "bytes": 1923,
+      "sha256": "74f824446bab28ed14da730ee6cba285828ef6cd29f017d9944dece835169398"
+    },
+    {
+      "path": "E:/xlang-lsp-0469-processor-idle/record-conversion.py",
+      "bytes": 5555,
+      "sha256": "e49e953ea02a59644c852742d0aab2df05d15db7c7ccde64c8cd3fbd80293863"
+    }
+  ]
+}

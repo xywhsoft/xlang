@@ -30,6 +30,54 @@ SPECS = (
 )
 
 
+def reuse_conversion_classification(source: str) -> tuple[str, bool]:
+    """Pass freshly classified conversion facts to the error ABI classifiers."""
+    classifiers = (
+        ('xl6IrClassifyCastAbi', '03005960d2a514fcac096ab5d045ffd12b6cd992b5e6f38f2fd37db28d8daf0e'),
+        ('xl6IrClassifyImplicitConversionRuntimeOp', 'd244b3b7e9b58e3582a011ad95a01f7cfda201be672ddd785a7088c6247e08d9'),
+    )
+    if any(hashlib.sha256(function(source, name).encode('utf8')).hexdigest() != digest
+           for name, digest in classifiers):
+        return source, False
+
+    edits = (
+        ('''static XL6_IrErrorAbi xl6IrClassifyCastErrorAbi(
+    const XL6_IrModule* module, const XL6_IrNode* node)
+{
+    XL6_IrCastAbi abi;
+    if ( node == NULL || node->sourceKind != XL6_AST_TYPE_AS )
+        return XL6_IR_ERROR_ABI_INVALID;
+    abi = xl6IrClassifyCastAbi(module, node);
+''', '''static XL6_IrErrorAbi xl6IrClassifyCastErrorAbi(
+    XL6_IrCastAbi abi)
+{
+'''),
+        ('xl6IrClassifyCastErrorAbi(module, &module->nodes[i]);',
+         'xl6IrClassifyCastErrorAbi(module->nodes[i].castAbi);'),
+        ('xl6IrClassifyCastErrorAbi(module, node);',
+         'xl6IrClassifyCastErrorAbi(expectedCastAbi);'),
+        ('''static XL6_IrErrorAbi xl6IrClassifyImplicitConversionErrorAbi(
+    const XL6_IrModule* module, const XL6_IrNode* node)
+{
+    XL6_IrRuntimeOp runtimeOp;
+''', '''static XL6_IrErrorAbi xl6IrClassifyImplicitConversionErrorAbi(
+    const XL6_IrModule* module, const XL6_IrNode* node, XL6_IrRuntimeOp runtimeOp)
+{
+'''),
+        ('    runtimeOp = xl6IrClassifyImplicitConversionRuntimeOp(module, node);\n', ''),
+        ('''xl6IrClassifyImplicitConversionErrorAbi(
+                module, &module->nodes[i]);''', '''xl6IrClassifyImplicitConversionErrorAbi(
+                module, &module->nodes[i], module->nodes[i].implicitConversionRuntimeOp);'''),
+        ('xl6IrClassifyImplicitConversionErrorAbi(module, node);',
+         'xl6IrClassifyImplicitConversionErrorAbi(module, node, expectedImplicitConversionRuntimeOp);'),
+    )
+    if any(source.count(old) != 1 for old, _ in edits):
+        raise ValueError('Native conversion error classification changed; audit reuse of derived conversion facts')
+    for old, new in edits:
+        source = source.replace(old, new, 1)
+    return source, True
+
+
 def verify_default_loop_abi(source: str) -> str:
     """Compare default loop fields directly on nodes the classifier rejects."""
     body = function(source, 'xlsIrVerifyModuleOriginal')

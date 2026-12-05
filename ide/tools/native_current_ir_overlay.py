@@ -242,9 +242,10 @@ def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
     if 'int copiedCapture=xl6IrTypeIsCOwned(sourceType)' in source:
         source=defer_name_capture_verification(source)
     if classifier_overlay and classifier_overlay['enabled']:
-        from native_ir_classifier_overlay import verify_default_loop_abi
+        from native_ir_classifier_overlay import reuse_conversion_classification, verify_default_loop_abi
         source=verify_default_loop_abi(source)
         classifier_overlay['defaultLoopVerification']=True
+        source,classifier_overlay['reusedConversionClassification']=reuse_conversion_classification(source)
     source,frontend_abi_literals=fold_frontend_abi_literals(source,(frontend/'src/type/xl6_type_id.h').read_text(encoding='utf8'))
     compiled.write_text(source,encoding='utf8',newline='\n')
     return selected,compiled,dict(source=str(selected),sourceSha256=hashlib.sha256(selected.read_bytes()).hexdigest(),
