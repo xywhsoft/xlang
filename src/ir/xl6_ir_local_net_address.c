@@ -1,3 +1,53 @@
+/* A verified list lookup copies the borrowed address into private POD storage.
+ * The standard index method must forward the original receiver and index. */
+static bool xl6IrLocalNetAddressListAtCall(const XL6_IrModule* module, XL6_IrLocalStreamCall* call,
+    XL6_IrTypeId listType)
+{
+    static const XL6_IrLocalNetAddress operation = {
+        "xl6NetAddressListAtV1", "xl6NetAddressListAtRaw", XL6_IR_LOCAL_NET_ADDRESS_LIST_AT, 2
+    };
+    const XL6_IrCallTarget* target = call->target;
+    if (!call->site->receiver || call->site->argumentCount != 1 || target->parameterCount != 2 ||
+        !target->parameterTypes || target->returnType != call->site->resultType ||
+        xl6IrLocalStreamClass(module, target->returnType) != XL6_IR_TYPE_LOCAL_NET_ADDRESS ||
+        !xl6IrLocalReadSpanSyncContext(module, call->site->origin)) return false;
+    const XL6_IrTypeId addressType = target->returnType;
+    const XL6_IrTypeId indexType = target->parameterTypes[1];
+    if (target->kind == XL6_IR_CALL_TARGET_INTERNAL) {
+        const XL6_IrNode* decl = xl6IrNodeGet(module, target->declaration);
+        const XL6_IrNode* owner = xl6IrNodeGet(module, xl6IrBuildEnclosingClass(module, target->declaration));
+        const XL6_IrNode* params = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, decl, 1));
+        XL6_IrLocalStreamCall forward;
+        if (!owner || !(owner->flags & XL6_AST_FLAG_STDLIB_LOCAL_OWNER) || !params || params->childCount != 1 ||
+            !xl6IrLocalDirectCall(module, xl6IrLocalSingleReturn(module, decl), &forward) ||
+            forward.site->argumentCount != 1 || forward.site->resultType != addressType) return false;
+        const XL6_IrNode* self = xl6IrNodeGet(module, forward.site->receiver);
+        const XL6_IrNode* parameter = xl6IrNodeGet(module, xl6IrLocalStreamChild(module, params, 0));
+        const XL6_IrCallArgument* binding = xl6IrCallSiteEvaluationArgument(module, forward.site, 0);
+        const XL6_IrNode* index = binding ? xl6IrNodeGet(module, binding->expression) : NULL;
+        if (!self || self->kind != XL6_IR_NODE_NAME || !self->text || strcmp(self->text, "self") ||
+            self->storageType != listType || !parameter || !binding || binding->parameter != 0 ||
+            binding->source != XL6_IR_CALL_ARGUMENT_EXPLICIT || !index || index->kind != XL6_IR_NODE_NAME ||
+            index->targetSymbol != parameter->symbol || index->storageType != indexType) return false;
+        target = forward.target;
+    }
+    const XL6_IrClassField* result = xl6IrResidentNativeResourceField(module, addressType, "xl6NetAddressDestroyV1");
+    const XL6_IrClassField* list = xl6IrResidentNativeResourceField(module, listType, "xl6NetAddressListDestroyV1");
+    if (!list || !result || !target->cName || strcmp(target->cName, operation.name) ||
+        target->kind != XL6_IR_CALL_TARGET_NATIVE_FACTORY || target->returnType != addressType ||
+        target->parameterCount != 2 || !target->parameterTypes || !target->parameterAbis ||
+        target->parameterTypes[0] != listType || target->parameterTypes[1] != indexType ||
+        target->parameterAbis[0] != XL6_IR_PARAMETER_ABI_BORROW || target->parameterAbis[1] != XL6_IR_PARAMETER_ABI_VALUE ||
+        xl6IrCallTargetNativeClassPhysicalField(module, target, 0) != list ||
+        xl6IrCallTargetNativeClassResultField(module, target) != result ||
+        target->resultPhysicalAbi != XL6_IR_CALL_RESULT_PHYSICAL_NATIVE_CLASS_FIELD_TAKE ||
+        target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE ||
+        !xl6IrRuntimeDirectBridgeTargetMatches(module, target)) return false;
+    call->native = target;
+    call->netAddress = &operation;
+    return true;
+}
+
 /* Only resident, immutable address operations can use the private POD. The
  * DNS constructor and all unverified consumers still receive class values. */
 static int xl6IrLocalNetAddressCall(const XL6_IrModule* module,

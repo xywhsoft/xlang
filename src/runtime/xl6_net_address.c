@@ -3,10 +3,6 @@
 #include "src/api/xl_foreign_error.h"
 #include "xl6_net_address_raw.h"
 
-void* xl6NetAddressCopyV1(const xnetaddr* address)
-{
-    return xl6NetAddressCopyRaw(address);
-}
 void* xl6NetAddressAnyV1(int64_t family,int64_t port)
 {
     xnetfamily selected;uint16 number;xnetaddr address;
@@ -36,7 +32,6 @@ void xl6NetAddressDestroyV1(void* address){xrtFree(address);}
 int64_t xl6NetAddressFamilyV1(void* address){return address?((const xnetaddr*)address)->Family:0;}
 int64_t xl6NetAddressPortV1(void* address){return address?((const xnetaddr*)address)->Port:0;}
 int64_t xl6NetAddressScopeV1(void* address){return address?((const xnetaddr*)address)->Scope:0;}
-xstrview xl6NetAddressTextV1(void* raw){return xl6NetAddressFormatRaw(raw,false);}
 xstrview xl6NetAddressEndpointTextV1(void* raw){return xl6NetAddressFormatRaw(raw,true);}
 xvalue* xl6NetAddressBytesV1(void* raw)
 {

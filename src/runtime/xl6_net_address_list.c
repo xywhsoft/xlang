@@ -1,24 +1,12 @@
 #include "xl6_text_value.h"
-#include "xl6_net_address_raw.h"
 #include "src/api/xl_foreign_error.h"
+#include "xl6_net_address_list_raw.h"
 void xl6NetAddressListDestroyV1(void* raw){xrtNetAddrListDestroy(raw);}
 int64_t xl6NetAddressListCountV1(const void* raw){return (int64_t)xrtNetAddrListCount(raw);}
-static const xnetaddr* at(const void* raw,int64_t index)
-{
-    const xnetaddr* result=NULL;
-    if(index<0)xrtSetErrorKind(XERR_RANGE);
-    else result=xrtNetAddrListGet(raw,(size_t)index);
-    if(!result)xl6ErrorScopePropagateFailure((xl6_error_result){false,xrtTakeError()});
-    return result;
-}
-void* xl6NetAddressListAtV1(const void* raw,int64_t index)
-{const xnetaddr* value=at(raw,index);return value?xl6NetAddressCopyRaw(value):NULL;}
 int64_t xl6NetAddressListFamilyV1(const void* raw,int64_t index)
-{const xnetaddr* value=at(raw,index);return value?value->Family:0;}
+{const xnetaddr* value=xl6NetAddressListAtRaw(raw,index);return value?value->Family:0;}
 int64_t xl6NetAddressListPortV1(const void* raw,int64_t index)
-{const xnetaddr* value=at(raw,index);return value?value->Port:0;}
-xstrview xl6NetAddressListTextV1(const void* raw,int64_t index)
-{const xnetaddr* value=at(raw,index);return value?xl6NetAddressFormatRaw(value,false):(xstrview){0};}
+{const xnetaddr* value=xl6NetAddressListAtRaw(raw,index);return value?value->Port:0;}
 void* xl6NetAddressListCloneV1(void* raw){return xrtNetAddrListRef(raw);}
 void* xl6NetAddressListWithPortV1(const void* raw,int64_t port)
 {

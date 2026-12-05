@@ -287,6 +287,7 @@ static int xl6IrCgenEmitRuntimeCallWithOutcome(
     bool scoped, XL6_DiagList* diags)
 {
     const bool createsOwner = scoped && instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_CREATE;
+    const XL6_IrType* type = createsOwner ? xl6IrTypeGet(&module->types, instruction->type) : NULL;
     const bool canSkipCall = createsOwner || (scoped &&
         (instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_LEAF_READ ||
          instruction->runtimeOp == XL6_IR_RUNTIME_LOCAL_STREAM_READ_SPAN));
@@ -301,8 +302,8 @@ static int xl6IrCgenEmitRuntimeCallWithOutcome(
     if (!xl6IrCgenEmitRawRuntimeCallInstruction(out, module, instruction, instructionIndex, diags)) return 0;
     if (scoped) xl6OutputPrintf(out, "    fr%lu = xl6ForeignCallEnd(&fs%lu);\n",
         (unsigned long)instructionIndex, (unsigned long)instructionIndex);
-    if (createsOwner) {
-        const char* destroy = xl6IrCgenStorageReleaseFunction(xl6IrTypeGet(&module->types, instruction->type));
+    if (type && !xl6IrLocalOwnerIsPod(type->kind)) {
+        const char* destroy = xl6IrCgenStorageReleaseFunction(type);
         if (!destroy) return 0;
         xl6OutputPrintf(out, "    if (v%u && !fr%lu.ok) { %s(v%u); v%u = NULL; }\n",
             instruction->result, (unsigned long)instructionIndex, destroy, instruction->result, instruction->result);

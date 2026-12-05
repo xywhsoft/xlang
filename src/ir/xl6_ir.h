@@ -8524,7 +8524,8 @@ typedef enum XL6_IrLocalNetAddressResult {
     XL6_IR_LOCAL_NET_ADDRESS_COMPARE,
     XL6_IR_LOCAL_NET_ADDRESS_TEXT,
     XL6_IR_LOCAL_NET_ADDRESS_ENDPOINT_TEXT,
-    XL6_IR_LOCAL_NET_ADDRESS_BYTES
+    XL6_IR_LOCAL_NET_ADDRESS_BYTES,
+    XL6_IR_LOCAL_NET_ADDRESS_LIST_AT
 } XL6_IrLocalNetAddressResult;
 
 typedef struct XL6_IrLocalNetAddress {
@@ -8625,6 +8626,11 @@ static inline bool xl6IrLocalSipHasherCallIsClone(const XL6_IrLocalStreamCall* c
         call->native->runtimeBridgeOperation == XL6_IR_RUNTIME_BRIDGE_OPERATION_SIPHASHER_CLONE;
 }
 
+static inline bool xl6IrLocalNetAddressListAt(const XL6_IrLocalStreamCall* call)
+{
+    return call->netAddress && call->netAddress->result == XL6_IR_LOCAL_NET_ADDRESS_LIST_AT;
+}
+
 static inline bool xl6IrLocalNetAddressTransform(const XL6_IrLocalStreamCall* call)
 {
     return call->netAddress && call->netAddress->result == XL6_IR_LOCAL_NET_ADDRESS_CREATE && call->site->receiver;
@@ -8694,12 +8700,18 @@ static inline XL6_IrTypeKind xl6IrLocalRegexStorageKind(XL6_IrLocalRegexUse use)
 
 static inline bool xl6IrLocalOwnerTransform(const XL6_IrLocalStreamCall* call)
 {
-    return xl6IrLocalNetAddressTransform(call) || xl6IrLocalSipHasherCallIsClone(call);
+    return xl6IrLocalNetAddressTransform(call) || xl6IrLocalNetAddressListAt(call) || xl6IrLocalSipHasherCallIsClone(call);
+}
+
+static inline XL6_IrTypeKind xl6IrLocalOwnerResultKind(const XL6_IrLocalStreamCall* call)
+{
+    return xl6IrLocalNetAddressListAt(call) ? XL6_IR_TYPE_LOCAL_NET_ADDRESS : call->ownerKind;
 }
 
 static inline XL6_IrTypeKind xl6IrLocalFactoryStorageKind(const XL6_IrLocalStreamCall* call)
 {
-    return call->ownerKind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS ? xl6IrLocalRegexStorageKind(call->regexUse) : call->ownerKind;
+    return call->ownerKind == XL6_IR_TYPE_LOCAL_REGEX_OFFSETS ? xl6IrLocalRegexStorageKind(call->regexUse) :
+        xl6IrLocalOwnerResultKind(call);
 }
 
 static inline bool xl6IrLocalOwnerIsStream(XL6_IrTypeKind kind)

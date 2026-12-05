@@ -1,0 +1,29 @@
+// Read a value from a native list before the list is destroyed.
+auto addresses = net.resolveAll("127.0.0.1", 8080, 4)
+auto first = addresses.at(index=0)
+auto alias = first
+assert alias.port == 8080 and alias.isLoopback
+assert addresses[0].family == 4
+assert first.equals(addresses[0])
+
+func ipv6Endpoint() as string
+    auto address = net.resolveAll("::1", 80, 6).at(0)
+    return address.endpointText()
+end
+assert ipv6Endpoint() == "[::1]:80"
+
+bool rejected = false
+try
+    assert addresses.at(-1).port > 0
+catch RangeError
+    rejected = true
+end
+assert rejected
+
+rejected = false
+try
+    assert addresses[9223372036854775807].port > 0
+catch RangeError
+    rejected = true
+end
+assert rejected and addresses[0].port == 8080

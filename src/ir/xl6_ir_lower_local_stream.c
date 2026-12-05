@@ -225,7 +225,7 @@ static int xl6IrLowerLocalStreamDeclaration(XL6_IrLowerContext* ctx, XL6_IrNodeI
         XL6_IrCleanupAction* action = &ctx->module->cleanupActions[i];
         if (action->kind == XL6_IR_CLEANUP_RELEASE && action->targetSymbol == node->symbol) {
             action->type = type;
-            if (xl6IrLocalOwnerIsPod(call.ownerKind)) action->kind = XL6_IR_CLEANUP_END_STORAGE;
+            if (xl6IrLocalOwnerIsPod(xl6IrLocalFactoryStorageKind(&call))) action->kind = XL6_IR_CLEANUP_END_STORAGE;
         }
     }
     const XL6_IrStorage* receiver = NULL;
@@ -253,7 +253,7 @@ static XL6_IrValueId xl6IrLowerLocalPodOperand(XL6_IrLowerContext* ctx, XL6_IrNo
         return xl6IrLowerLocalOwnerStorageBorrow(ctx, id, slot, kind);
     }
     XL6_IrLocalStreamCall factory;
-    return xl6IrLocalTemporaryFactory(ctx->module, id, &factory) && factory.ownerKind == kind ?
+    return xl6IrLocalTemporaryFactory(ctx->module, id, &factory) && xl6IrLocalFactoryStorageKind(&factory) == kind ?
         xl6IrLowerLocalOwnerTemporary(ctx, id, &factory) : 0;
 }
 
@@ -601,7 +601,7 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
     const XL6_IrStorage* storage;
     if (!xl6IrLowerLocalStreamReceiver(ctx, site, &storage, &factory, false)) return 0;
     if (!xl6IrLocalStreamCallGet(ctx->module, id, &call) || call.site != site ||
-        (!storage && call.ownerKind != factory.ownerKind)) {
+        (!storage && call.ownerKind != xl6IrLocalOwnerResultKind(&factory))) {
         if (!storage) return 0;
         xl6IrLowerDiag(ctx, id, "XLIR private native method has no exact target");
         return 1;

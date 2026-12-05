@@ -395,6 +395,7 @@ int xl6IrCgenVisitNativeModules(const XL6_IrModule* module, XL6_DiagList* diags,
     if ((needs.localDateTimeModules & XL6_IR_LOCAL_DATETIME_TEXT) &&
         (!visitor(context, "XRT_MODULE_TIME_TEXT") || !visitor(context, "XRT_MODULE_UNICODE_TEXT"))) return 0;
     if (needs.needsLocalNetAddress && !visitor(context, "XRT_MODULE_NET")) return 0;
+    if (needs.needsLocalNetAddressListAt && !visitor(context, "XRT_MODULE_NET_DNS")) return 0;
     if (needs.needsLocalXid && !visitor(context, "XRT_MODULE_XID")) return 0;
     if (((needs.localHashModules & XL6_IR_LOCAL_HASH32) && !visitor(context, "XRT_MODULE_HASH32")) ||
         ((needs.localHashModules & XL6_IR_LOCAL_HASH64) && !visitor(context, "XRT_MODULE_HASH64")) ||

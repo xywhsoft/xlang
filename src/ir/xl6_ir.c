@@ -25363,6 +25363,10 @@ static XL6_IrCallErrorPhysicalAbi xl6IrRuntimeInstructionErrorPhysicalAbi(
         return XL6_IR_CALL_ERROR_PHYSICAL_STATUS_OUTPUT;
     if (xl6IrRuntimeOpIsLocalOwnerCreate(instruction->runtimeOp)) {
         const XL6_IrType* type = xl6IrTypeGet(&module->types, instruction->type);
+        XL6_IrLocalStreamCall call;
+        if (type && type->kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS &&
+            xl6IrLocalStreamCallGet(module, instruction->origin, &call) && xl6IrLocalNetAddressListAt(&call))
+            return XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE;
         if (type && xl6IrLocalOwnerIsPod(type->kind))
             return XL6_IR_CALL_ERROR_PHYSICAL_STATUS_OUTPUT;
         return type && (type->kind == XL6_IR_TYPE_LOCAL_RANDOM || type->kind == XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST)

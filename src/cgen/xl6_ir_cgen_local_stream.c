@@ -18,6 +18,12 @@ static void xl6IrCgenEmitLocalNetAddress(XL6_Output* out, const XL6_IrInstructio
 {
     const unsigned result = instruction->result;
     switch (operation->result) {
+    case XL6_IR_LOCAL_NET_ADDRESS_LIST_AT:
+        xl6OutputPrintf(out, "    v%u = (xnetaddr){0};\n"
+            "    { const xnetaddr* address = %s(v%u, v%u);\n"
+            "      if (address && xl6NetAddressValidFamily(address)) v%u = *address; }\n",
+            result, operation->native, arguments[0], arguments[1], result);
+        break;
     case XL6_IR_LOCAL_NET_ADDRESS_CREATE:
         xl6OutputPrintf(out, "    v%u = (xnetaddr){0};\n    bool projection_ok_%u = %s(",
             result, result, operation->native);

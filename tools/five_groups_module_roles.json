@@ -513,6 +513,8 @@
       "SourceWitnesses": [
         "src/stdlib/xl6_stdlib_net_address.inc",
         "src/runtime/xl6_net_address.c",
+        "src/runtime/xl6_net_address_common.c",
+        "src/runtime/xl6_net_address_list_access.c",
         "src/runtime/xl6_net_address_abi.h"
       ],
       "NormalProductCases": [
