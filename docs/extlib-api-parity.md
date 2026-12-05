@@ -337,6 +337,24 @@ Windows x64 和 Linux x64 各通过 22 个静态检查、JIT 和独立 AOT 用�
 URI 解析、连接运行期超时设置、TLS 原生上下文与其余公开接口仍待接入。
 [2.8.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-tls-20261205.json)
 
+### RabbitMQ 2.9.0 候选包
+
+| rabbitmq-c 入口 | xlang 调用 |
+| --- | --- |
+| `amqp_default_connection_info`、`amqp_parse_url` | `ConnectionUri.defaults()`、`parseUri()` 和 `connectUri()` |
+| `amqp_get_handshake_timeout`、`amqp_get_rpc_timeout`、`amqp_set_rpc_timeout` | `Connection.timeouts()`、`setRpcTimeout()`，保留零时限和无限等待 |
+| `amqp_get_sockfd`、`amqp_connection_close` | `socketDescriptor()` 借用连接描述符，`shutdown()` 等待协议关闭并释放本地连接 |
+
+URI 解析沿用 rabbitmq-c 的默认值、端口、IPv6 和虚拟主机规则。适配层在调用前校验百分号转义，
+保留 UTF-8 字节并拒绝可能截断凭据的 NUL。解析失败使用固定消息，原生临时缓冲区在释放前清零。
+查询与片段沿用原生拒绝行为，TLS 和协商参数通过 `ConnectionOptions` 传入。
+[RabbitMQ URI 规范](https://www.rabbitmq.com/docs/uri-spec)
+
+Windows x64 和 Linux x64 各通过 25 个静态检查、JIT 和独立 AOT 用例及 7 项原生回归。
+真实 broker 验证了普通连接和双向 TLS 的协议关闭。频道与消费者随连接退出，已读取的投递快照仍可用。
+两平台的 2.8.0 TLS 独立程序换用新桥接库后通过，保留之前的 101 个桥接导出。
+[2.9.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-uri-20261205.json)
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |
