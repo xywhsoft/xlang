@@ -23,7 +23,8 @@ static const char* xl6IrLocalLeafDestroy(XL6_IrTypeKind kind)
     case XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST: return "xl6NetAddressListDestroyV1";
     case XL6_IR_TYPE_LOCAL_FS_ROOT:
     case XL6_IR_TYPE_LOCAL_FS_FILE:
-    case XL6_IR_TYPE_LOCAL_FS_INFO: return xl6IrLocalFsOwnerDestroy(kind);
+    case XL6_IR_TYPE_LOCAL_FS_INFO:
+    case XL6_IR_TYPE_LOCAL_FS_DIR: return xl6IrLocalFsOwnerDestroy(kind);
     case XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR: return "xl6UnicodeValidatorDestroyV1";
     default: return xl6IrLocalNetInterfaceDestroy(kind);
     }
@@ -68,6 +69,7 @@ static XL6_IrTypeKind xl6IrLocalStreamClass(const XL6_IrModule* module, XL6_IrTy
     else if (strcmp(decl->text, "FileRoot") == 0) kind = XL6_IR_TYPE_LOCAL_FS_ROOT;
     else if (strcmp(decl->text, "File") == 0) kind = XL6_IR_TYPE_LOCAL_FS_FILE;
     else if (strcmp(decl->text, "FileStat") == 0) kind = XL6_IR_TYPE_LOCAL_FS_INFO;
+    else if (strcmp(decl->text, "DirectoryIterator") == 0) kind = XL6_IR_TYPE_LOCAL_FS_DIR;
     else if (strcmp(decl->text, "NetAddress") == 0) kind = XL6_IR_TYPE_LOCAL_NET_ADDRESS;
     else if (strcmp(decl->text, "NetAddressList") == 0) kind = XL6_IR_TYPE_LOCAL_NET_ADDRESS_LIST;
     else if (strcmp(decl->text, "NetInterfaceList") == 0) kind = XL6_IR_TYPE_LOCAL_NET_INTERFACE_LIST;
@@ -208,6 +210,9 @@ static const XL6_IrLocalFsFactory* xl6IrLocalFsFactoryGet(XL6_IrRuntimeBridgeKin
         {XL6_IR_RUNTIME_BRIDGE_FS_INFO_PATH, XL6_IR_TYPE_LOCAL_FS_INFO, XL6_IR_TYPE_INVALID},
         {XL6_IR_RUNTIME_BRIDGE_FS_INFO_FILE, XL6_IR_TYPE_LOCAL_FS_INFO, XL6_IR_TYPE_LOCAL_FS_FILE},
         {XL6_IR_RUNTIME_BRIDGE_FS_ROOT_STAT, XL6_IR_TYPE_LOCAL_FS_INFO, XL6_IR_TYPE_LOCAL_FS_ROOT},
+        {XL6_IR_RUNTIME_BRIDGE_FS_DIR_OPEN, XL6_IR_TYPE_LOCAL_FS_DIR, XL6_IR_TYPE_INVALID},
+        {XL6_IR_RUNTIME_BRIDGE_FS_ROOT_OPEN_DIR, XL6_IR_TYPE_LOCAL_FS_DIR, XL6_IR_TYPE_LOCAL_FS_ROOT},
+        {XL6_IR_RUNTIME_BRIDGE_FS_INFO_DIRECTORY, XL6_IR_TYPE_LOCAL_FS_INFO, XL6_IR_TYPE_LOCAL_FS_DIR},
     };
     for (size_t i = 0; i < sizeof(factories) / sizeof(factories[0]); ++i)
         if (factories[i].bridge == bridge) return &factories[i];
@@ -739,14 +744,26 @@ static const XL6_IrCallTarget* xl6IrLocalFsOwnerMethod(
         result->resultOwnerKind = fs->result;
         return native;
     }
-    const bool allowed = result->ownerKind == XL6_IR_TYPE_LOCAL_FS_ROOT ?
-        bridge >= XL6_IR_RUNTIME_BRIDGE_FS_ROOT_CLOSE && bridge <= XL6_IR_RUNTIME_BRIDGE_FS_ROOT_MODE :
-        result->ownerKind == XL6_IR_TYPE_LOCAL_FS_INFO ?
-        bridge >= XL6_IR_RUNTIME_BRIDGE_FS_INFO_TYPE && bridge <= XL6_IR_RUNTIME_BRIDGE_FS_INFO_UTF8 :
-        ((bridge >= XL6_IR_RUNTIME_BRIDGE_FS_FILE_CLOSE && bridge <= XL6_IR_RUNTIME_BRIDGE_FS_FILE_NATIVE &&
-          bridge != XL6_IR_RUNTIME_BRIDGE_FS_FILE_READ && bridge != XL6_IR_RUNTIME_BRIDGE_FS_FILE_WRITE) ||
-         bridge == XL6_IR_RUNTIME_BRIDGE_FS_FILE_READ_TEXT || bridge == XL6_IR_RUNTIME_BRIDGE_FS_FILE_CAPABILITIES ||
-         bridge == XL6_IR_RUNTIME_BRIDGE_FS_FILE_TEMP_PATH || bridge == XL6_IR_RUNTIME_BRIDGE_FS_FILE_TEMP_KEEP);
+    bool allowed;
+    switch (result->ownerKind) {
+    case XL6_IR_TYPE_LOCAL_FS_ROOT:
+        allowed = bridge >= XL6_IR_RUNTIME_BRIDGE_FS_ROOT_CLOSE && bridge <= XL6_IR_RUNTIME_BRIDGE_FS_ROOT_MODE;
+        break;
+    case XL6_IR_TYPE_LOCAL_FS_INFO:
+        allowed = bridge >= XL6_IR_RUNTIME_BRIDGE_FS_INFO_TYPE && bridge <= XL6_IR_RUNTIME_BRIDGE_FS_INFO_UTF8;
+        break;
+    case XL6_IR_TYPE_LOCAL_FS_DIR:
+        allowed = bridge == XL6_IR_RUNTIME_BRIDGE_FS_DIR_CLOSE ||
+            bridge == XL6_IR_RUNTIME_BRIDGE_FS_DIR_ADVANCE || bridge == XL6_IR_RUNTIME_BRIDGE_FS_DIR_PATH;
+        break;
+    case XL6_IR_TYPE_LOCAL_FS_FILE:
+        allowed = (bridge >= XL6_IR_RUNTIME_BRIDGE_FS_FILE_CLOSE && bridge <= XL6_IR_RUNTIME_BRIDGE_FS_FILE_NATIVE &&
+            bridge != XL6_IR_RUNTIME_BRIDGE_FS_FILE_READ && bridge != XL6_IR_RUNTIME_BRIDGE_FS_FILE_WRITE) ||
+            bridge == XL6_IR_RUNTIME_BRIDGE_FS_FILE_READ_TEXT || bridge == XL6_IR_RUNTIME_BRIDGE_FS_FILE_CAPABILITIES ||
+            bridge == XL6_IR_RUNTIME_BRIDGE_FS_FILE_TEMP_PATH || bridge == XL6_IR_RUNTIME_BRIDGE_FS_FILE_TEMP_KEEP;
+        break;
+    default: return NULL;
+    }
     if (!allowed || native->kind != XL6_IR_CALL_TARGET_EXTERN_C ||
         native->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR ||
         !xl6IrRuntimeVfsBridgeTargetMatches(module, native)) return NULL;
@@ -3355,6 +3372,7 @@ static const char* xl6IrLocalOwnerTypeName(XL6_IrTypeKind kind)
     case XL6_IR_TYPE_LOCAL_FS_ROOT: return "local-fs-root";
     case XL6_IR_TYPE_LOCAL_FS_FILE: return "local-fs-file";
     case XL6_IR_TYPE_LOCAL_FS_INFO: return "local-fs-info";
+    case XL6_IR_TYPE_LOCAL_FS_DIR: return "local-fs-dir";
     case XL6_IR_TYPE_LOCAL_UTF8_VALIDATOR: return "local-utf8-validator";
     default: return NULL;
     }

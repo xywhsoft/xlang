@@ -1,0 +1,36 @@
+string workspace = dir.temp(prefix="xlang-local-directory-")
+try
+    assert file.writeBytes(path.join(workspace, "alpha.bin"), b"a\0b")
+    assert file.writeBytes(path.join(workspace, "beta.bin"), b"")
+    auto entries = dir.open(workspace, 1)
+    assert entries.path == workspace
+    assert entries.advance()
+    // The first snapshot must survive replacement of the cursor's current entry.
+    auto first = entries.current()
+    string firstName = first.name
+    assert first.validUtf8 and first.type == 1
+    assert entries.advance()
+    auto second = FileStat(entries)
+    assert second.name != firstName and second.type == 1
+    assert not entries.advance()
+    assert entries.close() and entries.close()
+    assert first.name == firstName and first.path == path.join(workspace, firstName)
+    assert first.nameBytes.length == firstName.length
+    assert first.size + second.size == uint64(3)
+
+    auto root = file.root(workspace)
+    auto anchored = root.openDir(".", 1)
+    int count = 0
+    while anchored.advance()
+        auto item = anchored.current()
+        assert item.nameBytes == b"alpha.bin" or item.nameBytes == b"beta.bin"
+        count += 1
+    end
+    assert count == 2 and anchored.close()
+    auto direct = DirectoryIterator(root, ".", 1)
+    assert direct.advance() and direct.current().type == 1
+    assert direct.close() and root.close()
+    assert DirectoryIterator(workspace, 1).path == workspace
+finally
+    assert dir.delete(workspace)
+end
