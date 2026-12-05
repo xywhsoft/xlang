@@ -7965,75 +7965,77 @@
   },
   "localIdeLspRuntime": {
     "schema": 1,
-    "stage": "typed-coordinate-stable",
+    "stage": "inline-raw-child-list",
     "directory": "release/win_x64",
-    "provenance": "dev/release-materials/provenance/lsp-typed-coordinate-stable-20261129.json",
-    "sourceCommit": "1a41878c496113be0f2fccbb49c9b23be8acbd20",
-    "languageServerVersion": "0.110",
+    "provenance": "dev/release-materials/provenance/lsp-0137-local-delivery-20261205.json",
+    "sourceCommit": "2aac878403707a776f8d76b2b5b7f6b7a219d545",
+    "languageServerVersion": "0.137",
     "displayVersion": "0.6.2",
     "ideRuntimeLibrary": "xlang_ide_xge.dll",
     "runtime": {
-      "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
-      "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
-      "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+      "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+      "xlang-ls.exe": "96360858b02ae68077f468bf6b79bc50831f09c9612464f66c3d22ac4bf2cf2b",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
       "update.exe": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2"
     },
     "preservedEngine": {
-      "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
-      "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
-      "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+      "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
       "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3"
     },
-    "previousDeliveryIndex": "dev/release-materials/provenance/lsp-call-response-stable-20261129.json",
-    "profile": "Typed native IR verification reuse after coordinate-only changes in the audited Windows build",
+    "readiness": {
+      "path": "dev/release-materials/provenance/lsp-ir-inline-child-list-calibration-confirmation-20261205.json",
+      "sha256": "5eb0b4c89c6f11b72b81967afd569e14a694a987d6285ffb7a181ff8fdaae98d",
+      "bytes": 2492
+    },
     "functionalAcceptancePassed": true,
     "originalProgramNamesPaired": true,
-    "wholeLspPerformanceQualified": false,
+    "wholeLspPerformanceQualified": true,
     "externalPublishPerformed": false
   },
   "localIdeLspCandidate": {
     "schema": 1,
-    "stage": "windows-0.136-imported-declaration",
-    "status": "performance-pending",
-    "provenance": "dev/release-materials/provenance/lsp-import-preflight-paired-qualification-20261203.json",
-    "previousCandidateProof": "dev/release-materials/provenance/lsp-win-0136-20261201.json",
-    "sourceCommit": "32834a31761c8a14244ef7289581b980286e8c1c",
-    "languageServerVersion": "0.136",
-    "defaultLanguageServerVersion": "0.110",
+    "stage": "windows-0.137-inline-raw-child-list",
+    "status": "installed-locally",
+    "provenance": "dev/release-materials/provenance/lsp-0137-local-delivery-20261205.json",
+    "sourceCommit": "2aac878403707a776f8d76b2b5b7f6b7a219d545",
+    "languageServerVersion": "0.137",
+    "defaultLanguageServerVersion": "0.137",
     "server": {
-      "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/paired-images/xlang-ls.exe",
-      "sha256": "06ef6786ae26e66d5dcee39c80a66f1d9e832bd171ba4ff22c160afd35892b28",
-      "bytes": 11690478
+      "path": "release/win_x64/xlang-ls.exe",
+      "sha256": "96360858b02ae68077f468bf6b79bc50831f09c9612464f66c3d22ac4bf2cf2b",
+      "bytes": 11733114
     },
     "gui": {
-      "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/paired-images/xlang_ide.exe",
-      "sha256": "420756f151aa1fd7d7c200c4314ea0d0612f4e9e1b769c86e599bf44dbd02762",
-      "bytes": 2591547
+      "path": "release/win_x64/xlang_ide.exe",
+      "sha256": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+      "bytes": 4825450
     },
-    "sdkDllSha256": "3e1004d3f077d829959d28ba24e0ecb24920cd2e57cdb840d16b1a25d89a35c3",
+    "sdkDllSha256": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
     "candidateReport": {
-      "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/candidate-report.json",
-      "sha256": "48b8607472b4f316365489431fa3ea3486fdd74772c9b515ac05abe8a33e1804",
-      "bytes": 2682
+      "path": "E:/xlang-lsp-0454-ir-inline-child-list/pair/formal-candidate.json",
+      "sha256": "3c6af1be9d089f049b137d71c5e0ee38334c0318abe2f95f5794b68c149f04d3",
+      "bytes": 2574
     },
     "readiness": {
-      "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/readiness.json",
-      "sha256": "4965890c7d550f881e5d936ea8bae6e32abf84833d26250a77434181632e248f",
-      "bytes": 4464
+      "path": "dev/release-materials/provenance/lsp-ir-inline-child-list-calibration-confirmation-20261205.json",
+      "sha256": "5eb0b4c89c6f11b72b81967afd569e14a694a987d6285ffb7a181ff8fdaae98d",
+      "bytes": 2492
     },
     "functionalAcceptancePassed": true,
     "performanceComparisonPassed": true,
     "comparisonReceipt": {
-      "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/windows-comparison/qualification.json",
-      "sha256": "a943a71457155deac1fcaaf730f828cce53622da74f24a3e34cab84f30715248",
-      "bytes": 3346
+      "path": "E:/xlang-lsp-0454-ir-inline-child-list/formal-comparison/qualification.json",
+      "sha256": "34f57a0cfac56c406f80ca5734c3dee8484b8efe34d22de78dbb372f852b2b82",
+      "bytes": 3664
     },
     "calibrationReceipt": {
-      "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/windows-calibration/qualification.json",
-      "sha256": "fb593141fa3f23df8eafa05e9307bf3f3ad694a71c132ef83feee7c73a2f7541",
-      "bytes": 3601
+      "path": "E:/xlang-lsp-0454-ir-inline-child-list/formal-calibration-confirmation/qualification.json",
+      "sha256": "a81eaf7ee2a09bd25810064b453dd5ff45497f2fc7e890438f843fa0833bab46",
+      "bytes": 3740
     },
-    "defaultRuntimeReplaced": false,
+    "defaultRuntimeReplaced": true,
     "formalRelease": false,
     "externalPublishPerformed": false
   },
@@ -8144,13 +8146,13 @@
   "localLinuxLspRuntime": {
     "schema": 1,
     "directory": "release/linux_x64",
-    "provenance": "dev/release-materials/provenance/lsp-linux-signature-release-20261203.json",
-    "sourceCommit": "91076a4e86417a7280f66adbb1fdb7076b94d4b5",
-    "languageServerVersion": "0.136",
+    "provenance": "dev/release-materials/provenance/lsp-0137-local-delivery-20261205.json",
+    "sourceCommit": "2aac878403707a776f8d76b2b5b7f6b7a219d545",
+    "languageServerVersion": "0.137",
     "program": {
       "path": "release/linux_x64/xlang-ls",
-      "sha256": "aed778eff91899d462d0dd2afee7363956ee4fd04b1b8e59714e04f6dbc892f7",
-      "bytes": 6820872
+      "sha256": "3683b2c272163bcb183d8933b8499ebe3d5602f8d32cbd12ea8bbc963909c890",
+      "bytes": 6847424
     },
     "preservedEngine": {
       "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
