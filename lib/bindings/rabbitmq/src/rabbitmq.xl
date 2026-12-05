@@ -11,15 +11,15 @@ extern "xl_rabbit_channel_free" @header("rabbitmq_binding_abi.h") @no_raise func
 extern "xl_rabbit_declare" @no_raise func _declare(point connection, string queue) as c_int
 extern "xl_rabbit_publish" @header("rabbitmq_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _publish(point connection, string queue, bytes body) as c_int
 extern "xl_rabbit_publish_to" @header("rabbitmq_binding_abi.h") @no_raise @c_span(3,"const char*","size_t") func _publishTo(point connection, string exchange, string routingKey, bytes body) as c_int
-extern "xl_rabbit_declare_queue" @header("rabbitmq_binding_abi.h") @no_raise @c_outputs(6,7,8) @c_output_view(6,"text") func _declareQueue(point connection, string name, c_int passive, c_int durable, c_int exclusive, c_int autoDelete) as (string?,c_uint,c_uint)
+extern "xl_rabbit_declare_queue_args" @header("rabbitmq_binding_abi.h") @no_raise @c_outputs(7,8,9) @c_output_view(7,"text") func _declareQueue(point connection, string name, c_int passive, c_int durable, c_int exclusive, c_int autoDelete, point arguments) as (string?,c_uint,c_uint)
 extern "xl_rabbit_purge_queue" @header("rabbitmq_binding_abi.h") @no_raise @c_outputs(-1,2) func _purgeQueue(point connection, string queue) as (c_int,c_uint)
 extern "xl_rabbit_delete_queue" @header("rabbitmq_binding_abi.h") @no_raise @c_outputs(-1,4) func _deleteQueue(point connection, string queue, c_int ifUnused, c_int ifEmpty) as (c_int,c_uint)
-extern "xl_rabbit_declare_exchange" @header("rabbitmq_binding_abi.h") @no_raise func _declareExchange(point connection, string exchange, string kind, c_int passive, c_int durable, c_int autoDelete, c_int internal) as c_int
+extern "xl_rabbit_declare_exchange_args" @header("rabbitmq_binding_abi.h") @no_raise func _declareExchange(point connection, string exchange, string kind, c_int passive, c_int durable, c_int autoDelete, c_int internal, point arguments) as c_int
 extern "xl_rabbit_delete_exchange" @header("rabbitmq_binding_abi.h") @no_raise func _deleteExchange(point connection, string exchange, c_int ifUnused) as c_int
-extern "xl_rabbit_bind_queue" @header("rabbitmq_binding_abi.h") @no_raise func _bindQueue(point connection, string queue, string exchange, string routingKey) as c_int
-extern "xl_rabbit_unbind_queue" @header("rabbitmq_binding_abi.h") @no_raise func _unbindQueue(point connection, string queue, string exchange, string routingKey) as c_int
-extern "xl_rabbit_bind_exchange" @header("rabbitmq_binding_abi.h") @no_raise func _bindExchange(point connection, string destination, string source, string routingKey) as c_int
-extern "xl_rabbit_unbind_exchange" @header("rabbitmq_binding_abi.h") @no_raise func _unbindExchange(point connection, string destination, string source, string routingKey) as c_int
+extern "xl_rabbit_bind_queue_args" @header("rabbitmq_binding_abi.h") @no_raise func _bindQueue(point connection, string queue, string exchange, string routingKey, point arguments) as c_int
+extern "xl_rabbit_unbind_queue_args" @header("rabbitmq_binding_abi.h") @no_raise func _unbindQueue(point connection, string queue, string exchange, string routingKey, point arguments) as c_int
+extern "xl_rabbit_bind_exchange_args" @header("rabbitmq_binding_abi.h") @no_raise func _bindExchange(point connection, string destination, string source, string routingKey, point arguments) as c_int
+extern "xl_rabbit_unbind_exchange_args" @header("rabbitmq_binding_abi.h") @no_raise func _unbindExchange(point connection, string destination, string source, string routingKey, point arguments) as c_int
 extern "xl_rabbit_get" @no_raise func _get(point connection, string queue) as point
 extern "xl_rabbit_found" @no_raise func _found(point delivery) as c_int
 extern "xl_rabbit_tag" @no_raise func _tag(point delivery) as uint64
@@ -180,10 +180,15 @@ export class Channel
 
     func declareQueue(string name = "", bool passive = false, bool durable = false,
         bool exclusive = false, bool autoDelete = false) as QueueInfo
+        return self.declareQueueWithArguments(null, name, passive, durable, exclusive, autoDelete)
+    end
+
+    func declareQueueWithArguments(Field? arguments, string name = "", bool passive = false, bool durable = false,
+        bool exclusive = false, bool autoDelete = false) as QueueInfo
         _shortString(name)
         point conn = self.checked()
         auto declaredName, messages, consumers = _declareQueue(conn, name, c_int(passive),
-            c_int(durable), c_int(exclusive), c_int(autoDelete))
+            c_int(durable), c_int(exclusive), c_int(autoDelete), _tableHandle(arguments))
         if declaredName == null then throw RuntimeError _error(conn) end
         auto result = QueueInfo()
         result.name = declaredName
@@ -210,11 +215,16 @@ export class Channel
 
     func declareExchange(string exchange, string kind, bool passive = false, bool durable = false,
         bool autoDelete = false, bool internal = false)
+        self.declareExchangeWithArguments(exchange, kind, null, passive, durable, autoDelete, internal)
+    end
+
+    func declareExchangeWithArguments(string exchange, string kind, Field? arguments, bool passive = false,
+        bool durable = false, bool autoDelete = false, bool internal = false)
         _shortString(exchange)
         _shortString(kind)
         point conn = self.checked()
         if _declareExchange(conn, exchange, kind, c_int(passive), c_int(durable), c_int(autoDelete),
-            c_int(internal)) == 0 then throw RuntimeError _error(conn) end
+            c_int(internal), _tableHandle(arguments)) == 0 then throw RuntimeError _error(conn) end
     end
 
     func deleteExchange(string exchange, bool ifUnused = false)
@@ -224,35 +234,51 @@ export class Channel
     end
 
     func bindQueue(string queue, string exchange, string routingKey)
+        self.bindQueueWithArguments(queue, exchange, routingKey, null)
+    end
+
+    func bindQueueWithArguments(string queue, string exchange, string routingKey, Field? arguments)
         _shortString(queue)
         _shortString(exchange)
         _shortString(routingKey)
         point conn = self.checked()
-        if _bindQueue(conn, queue, exchange, routingKey) == 0 then throw RuntimeError _error(conn) end
+        if _bindQueue(conn, queue, exchange, routingKey, _tableHandle(arguments)) == 0 then throw RuntimeError _error(conn) end
     end
 
     func unbindQueue(string queue, string exchange, string routingKey)
+        self.unbindQueueWithArguments(queue, exchange, routingKey, null)
+    end
+
+    func unbindQueueWithArguments(string queue, string exchange, string routingKey, Field? arguments)
         _shortString(queue)
         _shortString(exchange)
         _shortString(routingKey)
         point conn = self.checked()
-        if _unbindQueue(conn, queue, exchange, routingKey) == 0 then throw RuntimeError _error(conn) end
+        if _unbindQueue(conn, queue, exchange, routingKey, _tableHandle(arguments)) == 0 then throw RuntimeError _error(conn) end
     end
 
     func bindExchange(string destination, string source, string routingKey)
+        self.bindExchangeWithArguments(destination, source, routingKey, null)
+    end
+
+    func bindExchangeWithArguments(string destination, string source, string routingKey, Field? arguments)
         _shortString(destination)
         _shortString(source)
         _shortString(routingKey)
         point conn = self.checked()
-        if _bindExchange(conn, destination, source, routingKey) == 0 then throw RuntimeError _error(conn) end
+        if _bindExchange(conn, destination, source, routingKey, _tableHandle(arguments)) == 0 then throw RuntimeError _error(conn) end
     end
 
     func unbindExchange(string destination, string source, string routingKey)
+        self.unbindExchangeWithArguments(destination, source, routingKey, null)
+    end
+
+    func unbindExchangeWithArguments(string destination, string source, string routingKey, Field? arguments)
         _shortString(destination)
         _shortString(source)
         _shortString(routingKey)
         point conn = self.checked()
-        if _unbindExchange(conn, destination, source, routingKey) == 0 then throw RuntimeError _error(conn) end
+        if _unbindExchange(conn, destination, source, routingKey, _tableHandle(arguments)) == 0 then throw RuntimeError _error(conn) end
     end
 
     func publish(string queue, bytes payload)

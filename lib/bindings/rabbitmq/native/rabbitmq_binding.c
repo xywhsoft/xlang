@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "../include/rabbitmq_binding_abi.h"
+#include "rabbitmq_fields.h"
 
 #if defined(_WIN32) && defined(XL_SERVICE_BUILD_DLL)
 #define API __declspec(dllexport)
@@ -494,32 +495,46 @@ API int xl_rabbit_tx_rollback(void *handle)
 }
 
 static amqp_queue_declare_ok_t *declare_queue(RabbitChannel *channel, const char *name,
-                                             int passive, int durable, int exclusive, int auto_delete)
+                                             int passive, int durable, int exclusive, int auto_delete,
+                                             void *arguments)
 {
+    amqp_table_t table;
+    if (!xl_rabbit_field_table(arguments, &table)) {
+        local_error(channel, "RabbitMQ arguments require a complete AMQP field table");
+        return NULL;
+    }
     RabbitConnection *client = channel->client;
     amqp_maybe_release_buffers(client->connection);
     amqp_queue_declare_ok_t *result = amqp_queue_declare(client->connection, channel->number,
-        amqp_cstring_bytes(name), passive, durable, exclusive, auto_delete, amqp_empty_table);
+        amqp_cstring_bytes(name), passive, durable, exclusive, auto_delete, table);
     return report(client, channel, amqp_get_rpc_reply(client->connection)) ? result : NULL;
 }
 
 API int xl_rabbit_declare(void *handle, const char *name)
 {
-    return declare_queue(handle, name, 0, 0, 1, 1) != NULL;
+    return declare_queue(handle, name, 0, 0, 1, 1, NULL) != NULL;
+}
+
+API void xl_rabbit_declare_queue_args(void *handle, const char *name, int passive, int durable,
+                                     int exclusive, int auto_delete, void *arguments,
+                                     xstrview *declared_name, unsigned int *message_count, unsigned int *consumer_count)
+{
+    *declared_name = (xstrview){0};
+    *message_count = 0;
+    *consumer_count = 0;
+    const amqp_queue_declare_ok_t *result = declare_queue(handle, name, passive, durable, exclusive, auto_delete, arguments);
+    if (!result) return;
+    *declared_name = (xstrview){result->queue.bytes, result->queue.len};
+    *message_count = result->message_count;
+    *consumer_count = result->consumer_count;
 }
 
 API void xl_rabbit_declare_queue(void *handle, const char *name, int passive, int durable,
                                int exclusive, int auto_delete, xstrview *declared_name,
                                unsigned int *message_count, unsigned int *consumer_count)
 {
-    *declared_name = (xstrview){0};
-    *message_count = 0;
-    *consumer_count = 0;
-    const amqp_queue_declare_ok_t *result = declare_queue(handle, name, passive, durable, exclusive, auto_delete);
-    if (!result) return;
-    *declared_name = (xstrview){result->queue.bytes, result->queue.len};
-    *message_count = result->message_count;
-    *consumer_count = result->consumer_count;
+    xl_rabbit_declare_queue_args(handle, name, passive, durable, exclusive, auto_delete, NULL,
+                                declared_name, message_count, consumer_count);
 }
 
 API int xl_rabbit_purge_queue(void *handle, const char *queue, unsigned int *message_count)
@@ -548,17 +563,28 @@ API int xl_rabbit_delete_queue(void *handle, const char *queue, int if_unused, i
     return 1;
 }
 
-API int xl_rabbit_declare_exchange(void *handle, const char *exchange, const char *kind,
-                                 int passive, int durable, int auto_delete, int internal)
+API int xl_rabbit_declare_exchange_args(void *handle, const char *exchange, const char *kind,
+                                 int passive, int durable, int auto_delete, int internal,
+                                 void *arguments)
 {
     RabbitChannel *channel = handle;
+    amqp_table_t table;
+    if (!xl_rabbit_field_table(arguments, &table)) {
+        return local_error(channel, "RabbitMQ arguments require a complete AMQP field table");
+    }
     RabbitConnection *client = channel->client;
     amqp_maybe_release_buffers(client->connection);
     amqp_exchange_declare(client->connection, channel->number, amqp_cstring_bytes(exchange), amqp_cstring_bytes(kind),
-                          passive, durable, auto_delete, internal, amqp_empty_table);
+                          passive, durable, auto_delete, internal, table);
     return report(client, channel, amqp_get_rpc_reply(client->connection));
 }
 
+
+API int xl_rabbit_declare_exchange(void *handle, const char *exchange, const char *kind,
+                                 int passive, int durable, int auto_delete, int internal)
+{
+    return xl_rabbit_declare_exchange_args(handle, exchange, kind, passive, durable, auto_delete, internal, NULL);
+}
 API int xl_rabbit_delete_exchange(void *handle, const char *exchange, int if_unused)
 {
     RabbitChannel *channel = handle;
@@ -568,46 +594,86 @@ API int xl_rabbit_delete_exchange(void *handle, const char *exchange, int if_unu
     return report(client, channel, amqp_get_rpc_reply(client->connection));
 }
 
-API int xl_rabbit_bind_queue(void *handle, const char *queue, const char *exchange, const char *routing_key)
+API int xl_rabbit_bind_queue_args(void *handle, const char *queue, const char *exchange, const char *routing_key,
+                                 void *arguments)
 {
     RabbitChannel *channel = handle;
+    amqp_table_t table;
+    if (!xl_rabbit_field_table(arguments, &table)) {
+        return local_error(channel, "RabbitMQ arguments require a complete AMQP field table");
+    }
     RabbitConnection *client = channel->client;
     amqp_maybe_release_buffers(client->connection);
     amqp_queue_bind(client->connection, channel->number, amqp_cstring_bytes(queue),
-                    amqp_cstring_bytes(exchange), amqp_cstring_bytes(routing_key), amqp_empty_table);
+                    amqp_cstring_bytes(exchange), amqp_cstring_bytes(routing_key), table);
     return report(client, channel, amqp_get_rpc_reply(client->connection));
 }
 
-API int xl_rabbit_unbind_queue(void *handle, const char *queue, const char *exchange, const char *routing_key)
+
+API int xl_rabbit_bind_queue(void *handle, const char *queue, const char *exchange, const char *routing_key)
+{
+    return xl_rabbit_bind_queue_args(handle, queue, exchange, routing_key, NULL);
+}
+API int xl_rabbit_unbind_queue_args(void *handle, const char *queue, const char *exchange, const char *routing_key,
+                                 void *arguments)
 {
     RabbitChannel *channel = handle;
+    amqp_table_t table;
+    if (!xl_rabbit_field_table(arguments, &table)) {
+        return local_error(channel, "RabbitMQ arguments require a complete AMQP field table");
+    }
     RabbitConnection *client = channel->client;
     amqp_maybe_release_buffers(client->connection);
     amqp_queue_unbind(client->connection, channel->number, amqp_cstring_bytes(queue),
-                      amqp_cstring_bytes(exchange), amqp_cstring_bytes(routing_key), amqp_empty_table);
+                      amqp_cstring_bytes(exchange), amqp_cstring_bytes(routing_key), table);
     return report(client, channel, amqp_get_rpc_reply(client->connection));
 }
 
-API int xl_rabbit_bind_exchange(void *handle, const char *destination, const char *source, const char *routing_key)
+
+API int xl_rabbit_unbind_queue(void *handle, const char *queue, const char *exchange, const char *routing_key)
+{
+    return xl_rabbit_unbind_queue_args(handle, queue, exchange, routing_key, NULL);
+}
+API int xl_rabbit_bind_exchange_args(void *handle, const char *destination, const char *source, const char *routing_key,
+                                 void *arguments)
 {
     RabbitChannel *channel = handle;
+    amqp_table_t table;
+    if (!xl_rabbit_field_table(arguments, &table)) {
+        return local_error(channel, "RabbitMQ arguments require a complete AMQP field table");
+    }
     RabbitConnection *client = channel->client;
     amqp_maybe_release_buffers(client->connection);
     amqp_exchange_bind(client->connection, channel->number, amqp_cstring_bytes(destination),
-                       amqp_cstring_bytes(source), amqp_cstring_bytes(routing_key), amqp_empty_table);
+                       amqp_cstring_bytes(source), amqp_cstring_bytes(routing_key), table);
     return report(client, channel, amqp_get_rpc_reply(client->connection));
 }
 
-API int xl_rabbit_unbind_exchange(void *handle, const char *destination, const char *source, const char *routing_key)
+
+API int xl_rabbit_bind_exchange(void *handle, const char *destination, const char *source, const char *routing_key)
+{
+    return xl_rabbit_bind_exchange_args(handle, destination, source, routing_key, NULL);
+}
+API int xl_rabbit_unbind_exchange_args(void *handle, const char *destination, const char *source, const char *routing_key,
+                                 void *arguments)
 {
     RabbitChannel *channel = handle;
+    amqp_table_t table;
+    if (!xl_rabbit_field_table(arguments, &table)) {
+        return local_error(channel, "RabbitMQ arguments require a complete AMQP field table");
+    }
     RabbitConnection *client = channel->client;
     amqp_maybe_release_buffers(client->connection);
     amqp_exchange_unbind(client->connection, channel->number, amqp_cstring_bytes(destination),
-                         amqp_cstring_bytes(source), amqp_cstring_bytes(routing_key), amqp_empty_table);
+                         amqp_cstring_bytes(source), amqp_cstring_bytes(routing_key), table);
     return report(client, channel, amqp_get_rpc_reply(client->connection));
 }
 
+
+API int xl_rabbit_unbind_exchange(void *handle, const char *destination, const char *source, const char *routing_key)
+{
+    return xl_rabbit_unbind_exchange_args(handle, destination, source, routing_key, NULL);
+}
 static int publish(RabbitChannel *channel, const char *exchange, const char *routing_key,
                    const char *data, size_t length, uint64_t *sequence)
 {

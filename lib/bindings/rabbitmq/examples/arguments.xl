@@ -1,0 +1,18 @@
+import rabbitmq
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    auto connection = rabbitmq.connect("127.0.0.1", port, env.get("XLANG_RABBIT_USER") ?? "guest",
+        env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    auto arguments = rabbitmq.Field.table(["x-max-length", "x-overflow"],
+        [rabbitmq.Field.i32(int32(1)), rabbitmq.Field.utf8("reject-publish")])
+    auto queue = connection.declareQueueWithArguments(arguments, "", false, false, true, true)
+    connection.enablePublisherConfirms()
+    uint64 sent = connection.publishTracked("", queue.name, b"within queue limit")
+    auto confirmation = connection.pollConfirmation(2000)
+    if confirmation == null then throw RuntimeError "RabbitMQ argument example timed out" end
+    assert confirmation.acknowledged and confirmation.sequence == sent
+    connection.close()
+    println("RabbitMQ queue arguments example ok")
+    return 0
+end

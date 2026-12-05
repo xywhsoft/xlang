@@ -68,6 +68,8 @@ def main():
     notices = [path.resolve(strict=True) for path in args.notice]
     headers = [path.resolve(strict=True) for path in args.headers]
     native_sources = [path.resolve() for path in args.source]
+    if args.name == 'rabbitmq':
+        native_sources.append(source / 'native/rabbitmq_fields.c')
     if args.name in ('freetype', 'libusb', 'rabbitmq', 'sciter'):
         runtime_include = (args.runtime_include or ROOT / 'release' / platform_name / 'include').resolve()
         if not (runtime_include / '__xl_runtime/xrt_decl.h').is_file():
@@ -142,7 +144,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'rabbitmq': '2.3.0',
+    default_versions = {'freetype': '2.17.0', 'libusb': '2.16.0', 'rabbitmq': '2.4.0',
                         'sciter': '2.14.0', 'webview': '2.2.0'}
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
@@ -189,10 +191,12 @@ def main():
     if args.name == 'webview':
         manifest['coverage']['tests'].append('test/status.xl')
     if args.name == 'rabbitmq':
+        manifest['artifact']['xlSources'].append('src/fields.xl')
         manifest['coverage']['tests'].extend(('examples/routing.xl', 'test/topology.xl',
                                               'examples/channels.xl', 'test/channels.xl',
                                               'examples/publisher.xl', 'test/publisher.xl',
-                                              'test/transactions.xl'))
+                                              'test/transactions.xl', 'examples/arguments.xl',
+                                              'test/fields.xl', 'test/arguments.xl'))
     if args.name == 'sciter':
         manifest['artifact']['xlSources'].extend(('src/dom.xl', 'src/events.xl'))
         manifest['coverage']['tests'].extend(('examples/values.xl', 'test/values.xl',

@@ -1,0 +1,103 @@
+import rabbitmq
+
+func snapshot() as rabbitmq.Field
+    uint64 large = (uint64(0xfedcba98) << 32) | uint64(0x76543210)
+    auto arrayValue = rabbitmq.Field.ofArray([rabbitmq.Field.nullValue(), rabbitmq.Field.binary(b"\xff\0x"),
+        rabbitmq.Field.table(["inner"], [rabbitmq.Field.utf8("内\0部")]), rabbitmq.Field.ofArray([])])
+    return rabbitmq.Field.table(
+        ["bool","i8","u8","i16","u16","i32","u32","i64","u64","f32","f64","decimal","text",
+         "array","time","table","null","bytes"],
+        [rabbitmq.Field.boolean(true), rabbitmq.Field.i8(int8(-120)), rabbitmq.Field.u8(uint8(250)),
+         rabbitmq.Field.i16(int16(-31000)), rabbitmq.Field.u16(uint16(64000)), rabbitmq.Field.i32(int32(-2100000000)),
+         rabbitmq.Field.u32(uint32(4000000000)), rabbitmq.Field.i64(int64(-6012345678901234567)),
+         rabbitmq.Field.u64(large), rabbitmq.Field.f32(c_float(1.25)), rabbitmq.Field.f64(c_double(-3.125)),
+         rabbitmq.Field.decimal(uint8(7), uint32(4000000001)), rabbitmq.Field.utf8("你好\0world"), arrayValue,
+         rabbitmq.Field.timestamp(large), rabbitmq.Field.table([], []), rabbitmq.Field.nullValue(),
+         rabbitmq.Field.binary(b"")])
+end
+
+func parseSnapshot() as rabbitmq.Field
+    auto original = snapshot()
+    bytes encoded = original.encodeTable()
+    auto decoded, next = rabbitmq.Field.decodeTable(b"prefix" + encoded + b"suffix", 6)
+    assert next == encoded.length + 6
+    assert decoded.encodeTable() == encoded
+    return decoded
+end
+
+func main(...) as int
+    auto decoded = parseSnapshot()
+    assert decoded.kind() == rabbitmq.AMQP_FIELD_KIND_TABLE and decoded.count() == 18
+    assert decoded.element(0).asBoolean()
+    assert decoded.element(1).kind() == rabbitmq.AMQP_FIELD_KIND_I8 and decoded.element(1).asSigned() == int64(-120)
+    assert decoded.element(2).kind() == rabbitmq.AMQP_FIELD_KIND_U8 and decoded.element(2).asUnsigned() == uint64(250)
+    assert decoded.element(3).kind() == rabbitmq.AMQP_FIELD_KIND_I16 and decoded.element(3).asSigned() == int64(-31000)
+    assert decoded.element(4).kind() == rabbitmq.AMQP_FIELD_KIND_U16 and decoded.element(4).asUnsigned() == uint64(64000)
+    assert decoded.element(5).kind() == rabbitmq.AMQP_FIELD_KIND_I32 and decoded.element(5).asSigned() == int64(-2100000000)
+    assert decoded.element(6).kind() == rabbitmq.AMQP_FIELD_KIND_U32 and decoded.element(6).asUnsigned() == uint64(4000000000)
+    assert decoded.element(7).kind() == rabbitmq.AMQP_FIELD_KIND_I64
+    assert decoded.element(7).asSigned() == int64(-6012345678901234567)
+    uint64 large = (uint64(0xfedcba98) << 32) | uint64(0x76543210)
+    assert decoded.element(8).kind() == rabbitmq.AMQP_FIELD_KIND_U64 and decoded.element(8).asUnsigned() == large
+    assert decoded.element(9).asF32() == c_float(1.25)
+    assert decoded.element(10).asF64() == c_double(-3.125)
+    auto scale, coefficient = decoded.element(11).asDecimal()
+    assert scale == uint8(7) and coefficient == uint32(4000000001)
+    assert decoded.element(12).asText() == "你好\0world"
+    auto nested = decoded.element(13)
+    assert nested.kind() == rabbitmq.AMQP_FIELD_KIND_ARRAY and nested.count() == 4
+    assert nested.element(0).kind() == rabbitmq.AMQP_FIELD_KIND_VOID and nested.element(1).asBytes() == b"\xff\0x"
+    assert nested.element(2).key(0) == "inner" and nested.element(2).element(0).asText() == "内\0部"
+    assert nested.element(3).kind() == rabbitmq.AMQP_FIELD_KIND_ARRAY and nested.element(3).count() == 0
+    assert decoded.element(14).asTimestamp() == large
+    assert decoded.element(15).kind() == rabbitmq.AMQP_FIELD_KIND_TABLE and decoded.element(15).count() == 0
+    assert decoded.element(16).kind() == rabbitmq.AMQP_FIELD_KIND_VOID
+    assert decoded.element(17).kind() == rabbitmq.AMQP_FIELD_KIND_BYTES and decoded.element(17).asBytes() == b""
+    assert decoded.key(14) == "time" and decoded.key(17) == "bytes"
+
+    string longKey = ""
+    for index in range(85)
+        longKey += "界"
+    end
+    auto limit = rabbitmq.Field.table([longKey], [rabbitmq.Field.utf8("")])
+    auto limitDecoded, limitOffset = rabbitmq.Field.decodeTable(limit.encodeTable())
+    assert limitOffset > 255 and limitDecoded.key(0) == longKey and limitDecoded.element(0).asText() == ""
+    bool rejected = false
+    try
+        rabbitmq.Field.table([longKey + "a"], [rabbitmq.Field.nullValue()])
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    bool wrongKind = false
+    try
+        decoded.element(13).asSigned()
+    catch ValueError error
+        wrongKind = true
+    end
+    assert wrongKind
+    bool truncated = false
+    try
+        rabbitmq.Field.decodeTable(b"\0\0\0\x01")
+    catch RuntimeError error
+        truncated = true
+    end
+    assert truncated
+
+    auto holder = rabbitmq.Field.nullValue()
+    for depth in range(100)
+        holder = rabbitmq.Field.ofArray([holder])
+    end
+    auto deepTable = rabbitmq.Field.table(["deep"], [holder])
+    auto deepDecoded, deepOffset = rabbitmq.Field.decodeTable(deepTable.encodeTable())
+    assert deepOffset > 4 and deepDecoded.key(0) == "deep"
+    bool excessiveDepth = false
+    try
+        rabbitmq.Field.table(["too deep"], [deepTable])
+    catch ValueError error
+        excessiveDepth = true
+    end
+    assert excessiveDepth
+    println("RabbitMQ field tables ok")
+    return 0
+end

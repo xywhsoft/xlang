@@ -13,9 +13,23 @@
 - `publishTo(exchange, routingKey, payload)` 发送二进制载荷。空交换机名表示默认交换机。消息按 broker 的路由规则异步进入队列。
 
 以上方法使用调用者的频道。被动声明失败等 broker 频道错误会抛出带回复码的
-`RuntimeError`，同一连接的其他频道仍可使用。当前拓扑方法向 broker 传递空 AMQP 参数表。
+`RuntimeError`，同一连接的其他频道仍可使用。`WithArguments` 版本允许传入 AMQP 字段表。
 [RabbitMQ 交换机](https://www.rabbitmq.com/docs/exchanges) ·
 [RabbitMQ 队列](https://www.rabbitmq.com/docs/queues)
+
+## AMQP 字段表
+
+`Field.table(keys, values)` 创建有序字段表，`Field.ofArray(values)` 创建字段数组。
+字段保留 rabbitmq-c 的 18 种类型，包括不同宽度的有符号和无符号整数、浮点、十进制定点数、
+时间戳、UTF-8、二进制、嵌套表、数组和空值。通过 `kind()` 读取类型，
+用 `key()`、`element()` 和相应的 `as…()` 方法读取值。
+表构造完成后不可变，子字段可独立持有。字段键按字节计数，上限为 255 字节。
+
+`encodeTable()` 和 `Field.decodeTable(encoded, offset)` 使用 rabbitmq-c 编解码。
+解码返回表和后续字节偏移，解码表独立持有键和值。字符串与二进制载荷保持显式长度。
+`declareQueueWithArguments()`、`declareExchangeWithArguments()` 以及队列和交换机的
+`bind…WithArguments()`、`unbind…WithArguments()` 在原有选项之外接收一个字段表。
+[rabbitmq-c 字段类型](https://raw.githubusercontent.com/alanxz/rabbitmq-c/v0.18.1/include/rabbitmq-c/amqp.h)
 
 ## 多频道与确认
 
@@ -67,3 +81,7 @@
 在测试 broker 上给这些队列设置消息上限 1 和 `reject-publish` 策略，
 并设置 `XLANG_RABBIT_CONFIRM_OVERFLOW=1` 来启用该用例。
 [RabbitMQ 队列溢出策略](https://www.rabbitmq.com/docs/maxlength)
+
+运行 `xl run examples/arguments.xl` 声明带长度上限的队列。
+`test/fields.xl` 检查各字段类型及嵌套结构的编解码，`test/arguments.xl` 验证
+队列溢出、备用交换机和带参数的绑定。

@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <__xl_runtime/xrt_decl.h>
+#include "rabbitmq_fields_abi.h"
 
 void *xl_rabbit_open(const char *host, int port, const char *user, const char *password,
                     const char *vhost, int timeout_ms);
@@ -44,5 +45,20 @@ int xl_rabbit_bind_queue(void *connection, const char *queue, const char *exchan
 int xl_rabbit_unbind_queue(void *connection, const char *queue, const char *exchange, const char *routing_key);
 int xl_rabbit_bind_exchange(void *connection, const char *destination, const char *source, const char *routing_key);
 int xl_rabbit_unbind_exchange(void *connection, const char *destination, const char *source, const char *routing_key);
+
+void xl_rabbit_declare_queue_args(void *channel, const char *name, int passive, int durable,
+                                int exclusive, int auto_delete, void *arguments,
+                                xstrview *declared_name, unsigned int *message_count, unsigned int *consumer_count);
+int xl_rabbit_declare_exchange_args(void *channel, const char *exchange, const char *kind,
+                                  int passive, int durable, int auto_delete, int internal,
+                                  void *arguments);
+int xl_rabbit_bind_queue_args(void *channel, const char *queue, const char *exchange, const char *routing_key,
+                             void *arguments);
+int xl_rabbit_unbind_queue_args(void *channel, const char *queue, const char *exchange, const char *routing_key,
+                               void *arguments);
+int xl_rabbit_bind_exchange_args(void *channel, const char *destination, const char *source, const char *routing_key,
+                                void *arguments);
+int xl_rabbit_unbind_exchange_args(void *channel, const char *destination, const char *source, const char *routing_key,
+                                  void *arguments);
 
 #endif

@@ -1,0 +1,273 @@
+export const c_int AMQP_FIELD_KIND_BOOLEAN = 116
+export const c_int AMQP_FIELD_KIND_I8 = 98
+export const c_int AMQP_FIELD_KIND_U8 = 66
+export const c_int AMQP_FIELD_KIND_I16 = 115
+export const c_int AMQP_FIELD_KIND_U16 = 117
+export const c_int AMQP_FIELD_KIND_I32 = 73
+export const c_int AMQP_FIELD_KIND_U32 = 105
+export const c_int AMQP_FIELD_KIND_I64 = 108
+export const c_int AMQP_FIELD_KIND_U64 = 76
+export const c_int AMQP_FIELD_KIND_F32 = 102
+export const c_int AMQP_FIELD_KIND_F64 = 100
+export const c_int AMQP_FIELD_KIND_TIMESTAMP = 84
+export const c_int AMQP_FIELD_KIND_DECIMAL = 68
+export const c_int AMQP_FIELD_KIND_UTF8 = 83
+export const c_int AMQP_FIELD_KIND_ARRAY = 65
+export const c_int AMQP_FIELD_KIND_TABLE = 70
+export const c_int AMQP_FIELD_KIND_VOID = 86
+export const c_int AMQP_FIELD_KIND_BYTES = 120
+
+extern "xl_rabbit_field_boolean" @header("rabbitmq_fields_abi.h") @no_raise func _field_boolean(c_int value) as point
+extern "xl_rabbit_field_i8" @header("rabbitmq_fields_abi.h") @no_raise func _field_i8(c_schar value) as point
+extern "xl_rabbit_field_u8" @header("rabbitmq_fields_abi.h") @no_raise func _field_u8(c_uchar value) as point
+extern "xl_rabbit_field_i16" @header("rabbitmq_fields_abi.h") @no_raise func _field_i16(c_short value) as point
+extern "xl_rabbit_field_u16" @header("rabbitmq_fields_abi.h") @no_raise func _field_u16(c_ushort value) as point
+extern "xl_rabbit_field_i32" @header("rabbitmq_fields_abi.h") @no_raise func _field_i32(c_int value) as point
+extern "xl_rabbit_field_u32" @header("rabbitmq_fields_abi.h") @no_raise func _field_u32(c_uint value) as point
+extern "xl_rabbit_field_i64" @header("rabbitmq_fields_abi.h") @no_raise func _field_i64(int64 value) as point
+extern "xl_rabbit_field_u64" @header("rabbitmq_fields_abi.h") @no_raise func _field_u64(uint64 value) as point
+extern "xl_rabbit_field_f32" @header("rabbitmq_fields_abi.h") @no_raise func _field_f32(c_float value) as point
+extern "xl_rabbit_field_f64" @header("rabbitmq_fields_abi.h") @no_raise func _field_f64(c_double value) as point
+extern "xl_rabbit_field_timestamp" @header("rabbitmq_fields_abi.h") @no_raise func _field_timestamp(uint64 value) as point
+extern "xl_rabbit_field_decimal" @header("rabbitmq_fields_abi.h") @no_raise func _field_decimal(c_uchar scale, c_uint value) as point
+extern "xl_rabbit_field_void" @header("rabbitmq_fields_abi.h") @no_raise func _field_void() as point
+extern "xl_rabbit_field_text" @header("rabbitmq_fields_abi.h") @no_raise @c_span(0,"const char*","size_t") func _field_text(string value) as point
+extern "xl_rabbit_field_bytes" @header("rabbitmq_fields_abi.h") @no_raise @c_span(0,"const char*","size_t") func _field_bytes(bytes value) as point
+extern "xl_rabbit_field_container" @header("rabbitmq_fields_abi.h") @no_raise func _fieldContainer(c_int table, c_int count, c_size keyBytes) as point
+extern "xl_rabbit_field_append" @header("rabbitmq_fields_abi.h") @no_raise @c_span(1,"const char*","size_t") func _fieldAppend(point container, string key, point value) as c_int
+extern "xl_rabbit_field_release" @header("rabbitmq_fields_abi.h") @no_raise func _fieldRelease(point field)
+extern "xl_rabbit_field_kind" @header("rabbitmq_fields_abi.h") @no_raise func _fieldKind(point field) as c_int
+extern "xl_rabbit_field_count" @header("rabbitmq_fields_abi.h") @no_raise func _fieldCount(point field) as c_int
+extern "xl_rabbit_field_element" @header("rabbitmq_fields_abi.h") @no_raise func _fieldElement(point field, c_int index) as point
+extern "xl_rabbit_field_key" @header("rabbitmq_fields_abi.h") @no_raise @c_output(2) @c_output_view(2,"text") func _fieldKey(point field, c_int index) as string
+extern "xl_rabbit_field_signed" @header("rabbitmq_fields_abi.h") @no_raise func _fieldSigned(point field) as int64
+extern "xl_rabbit_field_unsigned" @header("rabbitmq_fields_abi.h") @no_raise func _fieldUnsigned(point field) as uint64
+extern "xl_rabbit_field_read_f32" @header("rabbitmq_fields_abi.h") @no_raise func _fieldF32(point field) as c_float
+extern "xl_rabbit_field_read_f64" @header("rabbitmq_fields_abi.h") @no_raise func _fieldF64(point field) as c_double
+extern "xl_rabbit_field_read_decimal" @header("rabbitmq_fields_abi.h") @no_raise @c_outputs(1,2) func _fieldDecimal(point field) as (c_uchar,c_uint)
+extern "xl_rabbit_field_read_text" @header("rabbitmq_fields_abi.h") @no_raise @c_output(1) @c_output_view(1,"text") func _fieldText(point field) as string
+extern "xl_rabbit_field_read_bytes" @header("rabbitmq_fields_abi.h") @no_raise @c_output(1) @c_output_view(1,"bytes") func _fieldBytes(point field) as bytes
+extern "xl_rabbit_field_encode" @header("rabbitmq_fields_abi.h") @no_raise @c_outputs(-1,1,2) func _fieldEncode(point field) as (c_int,point,c_size)
+extern "xl_rabbit_field_decode" @header("rabbitmq_fields_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(-1,3,4) func _fieldDecode(bytes encoded, c_size offset) as (c_int,point,c_size)
+extern "xl_rabbit_field_error" @header("rabbitmq_fields_abi.h") @no_raise func _fieldError(c_int status) as string
+
+export class Field
+    private point handle
+
+    private create()
+    end
+
+    destroy()
+        _fieldRelease(self.handle)
+    end
+
+    private static func adopt(point native) as Field
+        if native == null then throw RuntimeError "Unable to allocate RabbitMQ field" end
+        try
+            auto field = Field()
+            field.handle = native
+            return field
+        catch error
+            _fieldRelease(native)
+            throw
+        end
+    end
+
+    static func boolean(bool value) as Field
+        return Field.adopt(_field_boolean(c_int(value)))
+    end
+
+    static func i8(int8 value) as Field
+        return Field.adopt(_field_i8(c_schar(value)))
+    end
+
+    static func u8(uint8 value) as Field
+        return Field.adopt(_field_u8(c_uchar(value)))
+    end
+
+    static func i16(int16 value) as Field
+        return Field.adopt(_field_i16(c_short(value)))
+    end
+
+    static func u16(uint16 value) as Field
+        return Field.adopt(_field_u16(c_ushort(value)))
+    end
+
+    static func i32(int32 value) as Field
+        return Field.adopt(_field_i32(c_int(value)))
+    end
+
+    static func u32(uint32 value) as Field
+        return Field.adopt(_field_u32(c_uint(value)))
+    end
+
+    static func i64(int64 value) as Field
+        return Field.adopt(_field_i64(value))
+    end
+
+    static func u64(uint64 value) as Field
+        return Field.adopt(_field_u64(value))
+    end
+
+    static func f32(c_float value) as Field
+        return Field.adopt(_field_f32(value))
+    end
+
+    static func f64(c_double value) as Field
+        return Field.adopt(_field_f64(value))
+    end
+
+    static func timestamp(uint64 value) as Field
+        return Field.adopt(_field_timestamp(value))
+    end
+
+    static func decimal(uint8 scale, uint32 value) as Field
+        return Field.adopt(_field_decimal(c_uchar(scale), c_uint(value)))
+    end
+
+    static func nullValue() as Field
+        return Field.adopt(_field_void())
+    end
+
+    static func utf8(string value) as Field
+        if string.byteLen(value) > 4294967295 then throw ValueError "RabbitMQ field text exceeds its wire length" end
+        return Field.adopt(_field_text(value))
+    end
+
+    static func binary(bytes value) as Field
+        if value.length > 4294967295 then throw ValueError "RabbitMQ binary field exceeds its wire length" end
+        return Field.adopt(_field_bytes(value))
+    end
+
+    static func ofArray(array<Field> values) as Field
+        if values.length > 2147483647 then throw ValueError "RabbitMQ field array contains too many elements" end
+        auto result = Field.adopt(_fieldContainer(0, c_int(values.length), c_size(0)))
+        for value in values
+            c_int status = _fieldAppend(result.handle, "", value.handle)
+            if status != 0 then throw ValueError _fieldError(status) end
+        end
+        return result
+    end
+
+    static func table(array<string> keys, array<Field> values) as Field
+        if keys.length != values.length or keys.length > 2147483647 then
+            throw ValueError "RabbitMQ field table requires equally sized key and value arrays"
+        end
+        int keyBytes = 0
+        for key in keys
+            int size = string.byteLen(key)
+            if size > 255 then throw ValueError "RabbitMQ field key exceeds 255 bytes" end
+            keyBytes += size
+        end
+        auto result = Field.adopt(_fieldContainer(1, c_int(keys.length), c_size(keyBytes)))
+        for index in range(keys.length)
+            Field value = values[index]
+            c_int status = _fieldAppend(result.handle, keys[index], value.handle)
+            if status != 0 then throw ValueError _fieldError(status) end
+        end
+        return result
+    end
+
+    func kind() as c_int
+        return _fieldKind(self.handle)
+    end
+
+    private func requireKind(c_int kind)
+        if self.kind() != kind then throw ValueError "RabbitMQ field has a different AMQP type" end
+    end
+
+    func count() as int
+        return int(_fieldCount(self.handle))
+    end
+
+    private func checkIndex(int index)
+        if index < 0 or index >= self.count() then throw ValueError "RabbitMQ field index is out of range" end
+    end
+
+    func element(int index) as Field
+        self.checkIndex(index)
+        return Field.adopt(_fieldElement(self.handle, c_int(index)))
+    end
+
+    func key(int index) as string
+        self.requireKind(AMQP_FIELD_KIND_TABLE)
+        self.checkIndex(index)
+        return _fieldKey(self.handle, c_int(index))
+    end
+
+    func asBoolean() as bool
+        self.requireKind(AMQP_FIELD_KIND_BOOLEAN)
+        return _fieldUnsigned(self.handle) != uint64(0)
+    end
+
+    func asSigned() as int64
+        c_int kind = self.kind()
+        if kind == AMQP_FIELD_KIND_I8 or kind == AMQP_FIELD_KIND_I16 or kind == AMQP_FIELD_KIND_I32 or kind == AMQP_FIELD_KIND_I64 then
+            return _fieldSigned(self.handle)
+        end
+        throw ValueError "RabbitMQ field is not a signed integer"
+    end
+
+    func asUnsigned() as uint64
+        c_int kind = self.kind()
+        if kind == AMQP_FIELD_KIND_U8 or kind == AMQP_FIELD_KIND_U16 or kind == AMQP_FIELD_KIND_U32 or kind == AMQP_FIELD_KIND_U64 then
+            return _fieldUnsigned(self.handle)
+        end
+        throw ValueError "RabbitMQ field is not an unsigned integer"
+    end
+
+    func asTimestamp() as uint64
+        self.requireKind(AMQP_FIELD_KIND_TIMESTAMP)
+        return _fieldUnsigned(self.handle)
+    end
+
+    func asF32() as c_float
+        self.requireKind(AMQP_FIELD_KIND_F32)
+        return _fieldF32(self.handle)
+    end
+
+    func asF64() as c_double
+        self.requireKind(AMQP_FIELD_KIND_F64)
+        return _fieldF64(self.handle)
+    end
+
+    func asDecimal() as (uint8,uint32)
+        self.requireKind(AMQP_FIELD_KIND_DECIMAL)
+        auto scale, value = _fieldDecimal(self.handle)
+        return uint8(scale), uint32(value)
+    end
+
+    func asText() as string
+        self.requireKind(AMQP_FIELD_KIND_UTF8)
+        return _fieldText(self.handle)
+    end
+
+    func asBytes() as bytes
+        self.requireKind(AMQP_FIELD_KIND_BYTES)
+        return _fieldBytes(self.handle)
+    end
+
+    func encodeTable() as bytes
+        self.requireKind(AMQP_FIELD_KIND_TABLE)
+        auto status, data, length = _fieldEncode(self.handle)
+        if status != 0 then throw RuntimeError _fieldError(status) end
+        return cbytes.take(data, length, _free)
+    end
+
+    static func decodeTable(bytes encoded, int offset = 0) as (Field,int)
+        if offset < 0 or offset > encoded.length then throw ValueError "Invalid RabbitMQ table offset" end
+        auto status, decoded, nextOffset = _fieldDecode(encoded, c_size(offset))
+        if status != 0 then throw RuntimeError _fieldError(status) end
+        return Field.adopt(decoded), int(nextOffset)
+    end
+
+    func tableHandle() as point
+        self.requireKind(AMQP_FIELD_KIND_TABLE)
+        return self.handle
+    end
+end
+
+func _tableHandle(Field? arguments) as point
+    if arguments == null then return null end
+    return arguments.tableHandle()
+end

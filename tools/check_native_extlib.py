@@ -23,7 +23,9 @@ CASES = {
                  'examples/channels.xl': 'RabbitMQ channels example ok', 'test/channels.xl': 'RabbitMQ channels ok',
                  'examples/publisher.xl': 'RabbitMQ publisher example ok',
                  'test/publisher.xl': 'RabbitMQ publisher confirms ok',
-                 'test/transactions.xl': 'RabbitMQ transactions ok'},
+                 'test/transactions.xl': 'RabbitMQ transactions ok',
+                 'examples/arguments.xl': 'RabbitMQ queue arguments example ok',
+                 'test/fields.xl': 'RabbitMQ field tables ok', 'test/arguments.xl': 'RabbitMQ arguments ok'},
     'freetype': {'examples/glyph.xl': 'FreeType rendered a glyph', 'test/integration.xl': 'FreeType integration ok'},
     'libusb': {'examples/devices.xl': 'libusb enumeration ok', 'test/integration.xl': 'libusb integration ok'},
     'webview': {'examples/window.xl': 'WebView window ok', 'test/integration.xl': 'WebView integration ok'},
@@ -366,6 +368,8 @@ def main():
         public_headers = sorted((package / 'include').glob('*.h'))
     if args.name == 'rabbitmq' and 'test/publisher.xl' in cases:
         test_fixtures.append(package / 'test/publisher_events_native.c')
+    if args.name == 'rabbitmq' and 'test/fields.xl' in cases:
+        test_fixtures.append(package / 'test/field_codec_native.c')
     if 'test/window_configuration.xl' in cases:
         sciter_fixtures = package / 'test' / 'fixtures'
         test_fixtures.extend(sciter_fixtures / name for name in

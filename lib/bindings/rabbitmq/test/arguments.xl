@@ -1,0 +1,78 @@
+import rabbitmq
+
+func send(rabbitmq.Channel publisher, string exchange, string key, bytes payload, bool accepted = true)
+    uint64 sequence = publisher.publishTracked(exchange, key, payload)
+    auto result = publisher.pollConfirmation(2000)
+    if result == null then throw RuntimeError "RabbitMQ argument fixture timed out" end
+    assert result.sequence == sequence and result.acknowledged == accepted
+end
+
+func checkBody(rabbitmq.Channel receiver, string queue, bytes expected)
+    auto item = receiver.get(queue)
+    if item == null then throw RuntimeError "RabbitMQ argument fixture did not route a message" end
+    assert item.body == expected
+    receiver.ack(item.tag)
+end
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string stem = env.get("XLANG_RABBIT_QUEUE") ?? "xlang-arguments"
+    auto connection = rabbitmq.connect("127.0.0.1", port, env.get("XLANG_RABBIT_USER") ?? "guest",
+        env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    auto publisher = connection.openChannel()
+    publisher.enablePublisherConfirms()
+    auto limit = rabbitmq.Field.table(["x-max-length", "x-overflow"],
+        [rabbitmq.Field.i32(int32(1)), rabbitmq.Field.utf8("reject-publish")])
+    auto limited = connection.declareQueueWithArguments(limit, "", false, false, true, true)
+    send(publisher, "", limited.name, b"accepted")
+    send(publisher, "", limited.name, b"rejected", false)
+    assert connection.declareQueue(limited.name, true).messageCount == 1
+    checkBody(connection, limited.name, b"accepted")
+
+    string source = stem + "-source"
+    string header = stem + "-headers"
+    string target = stem + "-fanout"
+    auto destination = connection.declareQueue("", false, false, true, true)
+    connection.declareExchange(header, "headers")
+    connection.declareExchangeWithArguments(source, "direct",
+        rabbitmq.Field.table(["alternate-exchange"], [rabbitmq.Field.utf8(header)]))
+    connection.declareExchange(target, "fanout")
+    auto matchAll = rabbitmq.Field.table(["x-match"], [rabbitmq.Field.utf8("all")])
+    auto noMatch = rabbitmq.Field.table(["x-match", "missing"],
+        [rabbitmq.Field.utf8("all"), rabbitmq.Field.boolean(true)])
+
+    connection.bindQueueWithArguments(destination.name, header, "", noMatch)
+    send(publisher, source, "", b"no matching header")
+    assert connection.get(destination.name) == null
+    connection.unbindQueueWithArguments(destination.name, header, "", noMatch)
+    connection.bindQueueWithArguments(destination.name, header, "", matchAll)
+    send(publisher, source, "", b"alternate queue")
+    checkBody(connection, destination.name, b"alternate queue")
+    connection.unbindQueueWithArguments(destination.name, header, "", matchAll)
+
+    connection.bindQueue(destination.name, target, "")
+    connection.bindExchangeWithArguments(target, header, "", noMatch)
+    send(publisher, source, "", b"no matching exchange header")
+    assert connection.get(destination.name) == null
+    connection.unbindExchangeWithArguments(target, header, "", noMatch)
+    connection.bindExchangeWithArguments(target, header, "", matchAll)
+    send(publisher, source, "", b"alternate exchange")
+    checkBody(connection, destination.name, b"alternate exchange")
+    connection.unbindExchangeWithArguments(target, header, "", matchAll)
+    send(publisher, source, "", b"unbound")
+    assert connection.get(destination.name) == null
+
+    bool incorrectTable = false
+    try
+        connection.declareQueueWithArguments(rabbitmq.Field.i32(int32(1)))
+    catch ValueError error
+        incorrectTable = true
+    end
+    assert incorrectTable and connection.isOpen()
+    connection.deleteExchange(source)
+    connection.deleteExchange(header)
+    connection.deleteExchange(target)
+    connection.close()
+    println("RabbitMQ arguments ok")
+    return 0
+end
