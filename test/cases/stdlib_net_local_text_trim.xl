@@ -1,0 +1,29 @@
+// Probe the text entry points without requiring a configured adapter.
+int rejected = 0
+try
+    net.localIP(9)
+catch ValueError failure
+    rejected += 1
+end
+assert rejected == 1
+
+// Hosts without a usable adapter can report an XRT error for either query.
+bool readIP = false
+string ip = ""
+try
+    ip = net.localIP()
+    readIP = true
+catch failure
+    assert failure.kind.length > 0
+end
+if readIP then assert ip.length > 0 end
+
+bool readMAC = false
+string mac = ""
+try
+    mac = net.localMAC()
+    readMAC = true
+catch failure
+    assert failure.kind.length > 0
+end
+if readMAC then assert mac.length > 0 end

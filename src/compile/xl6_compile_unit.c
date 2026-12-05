@@ -796,7 +796,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_net_interfaces.c",D(R(NET_ADDRESS_COMMON)),{"XRT_MODULE_NET_INTERFACE","XRT_MODULE_STRING"}},
     {"src/runtime/xl6_net_interfaces_text.c",D(R(NET_INTERFACES)),{"XRT_MODULE_UNICODE_TEXT","XRT_MODULE_STRING"}},
     {"src/runtime/xl6_net_interface_query.c",NULL,0,{"XRT_MODULE_NET_INTERFACE","XRT_MODULE_UNICODE_TEXT","XRT_MODULE_STRING"}},
-    {"src/runtime/xl6_net_interface_local.c",D(R(NET_ADDRESS)),{"XRT_MODULE_NET_INTERFACE_TEXT","XRT_MODULE_VALUE"}},
+    {"src/runtime/xl6_net_interface_local.c",D(R(NET_ADDRESS_COMMON)),{"XRT_MODULE_NET_INTERFACE_TEXT"}},
     {"src/runtime/xl6_ownership_domain_net_interfaces.c",D(R(OWNERSHIP_CATALOG),R(NATIVE_HANDLE),R(NET_INTERFACES)),{NULL}},
     {"src/runtime/xl6_ownership_domain_net_interface.c",D(R(OWNERSHIP_CATALOG),R(NATIVE_HANDLE),R(NET_INTERFACES)),{NULL}},
     {"src/runtime/xl6_ownership_domain_net_interface_address.c",D(R(OWNERSHIP_CATALOG),R(NATIVE_HANDLE),R(NET_INTERFACES)),{NULL}},
@@ -1118,6 +1118,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_fs_path_iter_policy.c", D(R(FS_PATH_ITER),R(NATIVE_HANDLE),R(FOREIGN_ERROR)), {NULL}},
     {"src/runtime/xl6_net_address_common.c", D(), {"XRT_MODULE_NET"}},
     {"src/runtime/xl6_net_address_list_access.c", D(R(NET_ADDRESS_LIST),R(NET_ADDRESS_COMMON)), {NULL}},
+    {"src/runtime/xl6_net_interface_local_hardware.c", D(), {"XRT_MODULE_NET_INTERFACE","XRT_MODULE_VALUE"}},
 };
 _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) == XL6_ARTIFACT_RUNTIME_COUNT,
     "Every resident component needs one dependency descriptor");

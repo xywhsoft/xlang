@@ -1035,6 +1035,15 @@ $cases = @(
         ExpectedOutput = ""
     },
     @{
+        Name = "net_local_text"
+        Source = "test\cases\stdlib_net_local_text_trim.xl"
+        Required = @("XRT_MODULE_NET_INTERFACE_TEXT")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_RUNTIME_VALUE", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_NET_DNS", "XRT_MODULE_NET_SOCKET", "XRT_MODULE_NET_ENGINE")
+        RequiredGeneratedC = @("xl6NetLocalIPV1(", "xl6NetLocalMACV1(")
+        ForbiddenGeneratedC = @("xrtValue", "xl6NetLocalHardwareV1(")
+        ExpectedOutput = ""
+    },
+    @{
         Name = "compress_deflate_only"
         Source = "test\cases\stdlib_compress_deflate_only.xl"
         Required = @("XRT_MODULE_DEFLATE")

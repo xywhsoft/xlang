@@ -664,6 +664,7 @@ $sources = @('src/api/xl_api.c','src/api/xl_api_symbols.c','src/api/xl_api_path.
     'src/runtime/xl6_net_interfaces_text.c',
     'src/runtime/xl6_net_interface_query.c',
     'src/runtime/xl6_net_interface_local.c',
+    'src/runtime/xl6_net_interface_local_hardware.c',
     'src/runtime/xl6_ownership_domain_net_interfaces.c',
     'src/runtime/xl6_ownership_domain_net_interface.c',
     'src/runtime/xl6_ownership_domain_net_interface_address.c',
