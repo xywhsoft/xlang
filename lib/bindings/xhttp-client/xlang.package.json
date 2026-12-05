@@ -1,0 +1,22 @@
+{
+  "format": "xlang-package-1",
+  "name": "xhttp-client",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "cSources": ["native/xhttp_client.c", "native/client.c"],
+    "xlSources": ["src/client.xl"],
+    "includeDirs": ["include"],
+    "runtimeSymbols": ["xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1",
+      "xl6NetEngineHandlePolicyV1Get", "xl6ExecutionResourceEnterV1", "xl6ExecutionResourceLeaveV1"],
+    "xrtModules": ["XRT_MODULE_NET_TCP_DIAL", "XRT_MODULE_CANCEL", "XRT_MODULE_SPIN", "XRT_MODULE_FUTURE_BRIDGE"]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": [
+    {"name": "xhttp", "version": "1.0.0", "abiVersion": "1"},
+    {"name": "xhttp-policy", "version": "1.0.0", "abiVersion": "1"}
+  ]
+}

@@ -1,0 +1,176 @@
+import xhttp
+import "xhttp-client" as client
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func acceptRequest(TcpListener listener) as TcpStream
+    auto peer = listener.accept(5000)
+    auto wire = Buffer()
+    for attempt in range(32)
+        bytes data = peer.recv(64, 1000)
+        assert data.length > 0 and wire.append(data)
+        if string.contains(wire.text(), "\r\n\r\n") then return peer end
+    end
+    peer.abort()
+    throw RuntimeError "missing request header"
+end
+
+func checkOpenFailures(NetEngine engine)
+    int failures = 0
+    for budget in range(48)
+        client.HttpClient? opened = null
+        bool caught = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            opened = client.HttpClient.open(engine)
+        catch failure
+            caught = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert caught == injected
+        if opened != null then
+            assert not injected and failures > 0
+            assert opened.drain()
+            auto stopped = opened.waitAsync()
+            assert stopped.waitFor(5000) == client.XWAIT_OK
+            stopped.close()
+            opened.close()
+            return
+        end
+        failures += 1
+    end
+    throw RuntimeError "client allocation sweep did not reach success"
+end
+
+func checkWaitCancellation(client.HttpClient http)
+    auto observer = http.waitAsync()
+    assert observer.waitFor(0) == client.XWAIT_TIMEOUT and observer.cancel()
+    assert observer.waitFor(5000) == client.XWAIT_OK and observer.state == client.XFUTURE_CANCELLED
+    observer.close()
+    assert http.state == client.XHTTP_CLIENT_RUNNING
+end
+
+func checkRequestFailure(client.HttpClient http, string origin)
+    auto request = xhttp.HttpRequest.open("GET", origin + "/intact")
+    auto options = client.HttpClient.callDefaults()
+    options.Timeout = -2
+    bool rejected = false
+    try
+        http.doAsync(request, options)
+    catch failure
+        rejected = failure.message.length > 0
+    end
+    assert rejected and request.target() == "/intact"
+    request.close()
+end
+
+func checkResponseCause(client.HttpClient http, TcpListener listener, string origin)
+    auto pending = http.getAsync(origin + "/bad")
+    auto peer = acceptRequest(listener)
+    try
+        assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Length: invalid\r\nConnection: close\r\n\r\n") == NetStatus.ok
+        assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+        assert pending.waitFor(5000) == client.XWAIT_OK
+        assert pending.state == client.XFUTURE_FAILED and pending.result() == null
+        bool rethrown = false
+        try
+            pending.raiseCause()
+        catch failure
+            rethrown = failure.code == client.XHTTP_CLIENT_ERROR_PROTOCOL and failure.cause.message.length > 0
+        end
+        assert rethrown
+    finally
+        pending.close()
+        peer.abort()
+    end
+end
+
+func checkTakeRollback(client.HttpClient http, TcpListener listener, string origin)
+    auto pending = http.getAsync(origin + "/ready")
+    auto peer = acceptRequest(listener)
+    assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nsafe") == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+    peer.close()
+    assert pending.waitFor(5000) == client.XWAIT_OK
+    auto result = pending.result()
+    pending.close()
+    if result == null then throw RuntimeError "missing result for allocation sweep" end
+    int failures = 0
+    for budget in range(24)
+        xhttp.HttpResponse? value = null
+        bool caught = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            value = result.takeResponse()
+        catch failure
+            caught = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert caught == injected
+        if not injected then
+            assert failures > 0 and result.takeResponse() == null
+            result.close()
+            if value == null then throw RuntimeError "response lost on factory allocation failure" end
+            assert (value.body() ?? b"") == b"safe"
+            value.close()
+            return
+        end
+        assert value == null
+        failures += 1
+    end
+    result.close()
+    throw RuntimeError "response allocation sweep did not reach success"
+end
+
+func checkAbort(client.HttpClient http, TcpListener listener, string origin)
+    auto pending = http.getAsync(origin + "/pending")
+    auto peer = acceptRequest(listener)
+    try
+        assert http.abort()
+        auto observer = http.waitAsync()
+        assert pending.waitFor(5000) == client.XWAIT_OK and pending.state == client.XFUTURE_CANCELLED
+        assert observer.waitFor(5000) == client.XWAIT_OK and http.state == client.XHTTP_CLIENT_CLOSED
+        observer.close()
+        bool rejected = false
+        try
+            http.getAsync(origin + "/after-close")
+        catch failure
+            rejected = failure.code == client.XHTTP_CLIENT_ERROR_STATE
+        end
+        assert rejected
+    finally
+        pending.close()
+        peer.abort()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    string origin = "http://127.0.0.1:" + string(listener.localAddress().port)
+    try
+        checkOpenFailures(engine)
+        checkWaitCancellation(http)
+        checkRequestFailure(http, origin)
+        checkResponseCause(http, listener, origin)
+        checkTakeRollback(http, listener, origin)
+        checkAbort(http, listener, origin)
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-client allocation rollback, cancellation and error causes passed")
+    return 0
+end

@@ -1,0 +1,166 @@
+import xhttp
+import "xhttp-client" as client
+import "xhttp-policy" as policy
+
+func receive(TcpStream peer, string method, bytes target, bytes body)
+    auto exchange = xhttp.Http1ServerExchange.open()
+    try
+        for attempt in range(32)
+            bytes input = peer.recv(19, 1000)
+            assert input.length > 0
+            auto status, consumed = exchange.feed(input)
+            assert consumed == c_size(input.length)
+            if status == xhttp.XHTTP1_SERVER_FEED_COMPLETE then
+                auto request = exchange.request()
+                if request == null then throw RuntimeError "missing server request" end
+                assert request.method() == method and request.target() == target
+                assert (request.body() ?? b"") == body
+                request.close()
+                return
+            end
+            assert status == xhttp.XHTTP1_SERVER_FEED_MORE
+        end
+    finally
+        exchange.close()
+    end
+    throw RuntimeError "server request did not complete"
+end
+
+func send(TcpStream peer, bytes wire)
+    assert peer.send(wire) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+end
+
+func assertResponse(client.HttpResult result, bytes expected)
+    auto info = result.info()
+    assert info.State == client.XHTTP_CALL_SUCCEEDED and info.Result == 0 and info.Error == 0
+    assert info.Submitted > 0 and info.Completed >= info.Submitted and info.ResponseBodyBytes == uint64(expected.length)
+    auto response = result.takeResponse()
+    assert result.takeResponse() == null
+    result.close()
+    if response == null then throw RuntimeError "missing client response" end
+    assert response.status == 200 and (response.body() ?? b"") == expected
+    response.close()
+end
+
+func checkPool(client.HttpClient http, TcpListener listener, string origin)
+    auto pending = http.getAsync(origin + "/first")
+    assert pending.waitFor(0) == client.XWAIT_TIMEOUT and pending.result() == null
+    auto peer = listener.accept(5000)
+    try
+        receive(peer, "GET", b"/first", b"")
+        send(peer, b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\ntea")
+        assert pending.waitFor(5000) == client.XWAIT_OK
+        assert pending.state == client.XFUTURE_RESOLVED
+        auto first = pending.result()
+        pending.close()
+        if first == null then throw RuntimeError "first result missing" end
+        auto alias = first.retain()
+        assert first.info().ReusedConnection == false
+        assertResponse(alias, b"tea")
+        assert first.takeResponse() == null
+        first.close()
+
+        auto next = http.postAsync(origin + "/second", b"A\x00B", "application/octet-stream")
+        receive(peer, "POST", b"/second", b"A\x00B")
+        send(peer, b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nrice")
+        assert next.waitFor(5000) == client.XWAIT_OK
+        auto second = next.result()
+        next.close()
+        if second == null then throw RuntimeError "second result missing" end
+        assert second.info().ReusedConnection
+        assertResponse(second, b"rice")
+        auto stats = http.stats()
+        assert stats.RequestsStarted == 2 and stats.RequestsCompleted == 2
+        assert stats.ConnectionsOpened == 1 and stats.ConnectionsReused == 1
+        assert http.closeIdle() == 1
+    finally
+        peer.abort()
+    end
+end
+
+func checkRedirect(client.HttpClient http, TcpListener listener, string origin)
+    auto options = client.HttpClient.callDefaults()
+    options.Redirect = policy.XHTTP_REDIRECT_FOLLOW
+    auto pending = http.getAsync(origin + "/move", options)
+    auto first = listener.accept(5000)
+    receive(first, "GET", b"/move", b"")
+    send(first, b"HTTP/1.1 302 Found\r\nLocation: /destination\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+    first.close()
+    auto second = listener.accept(5000)
+    receive(second, "GET", b"/destination", b"")
+    send(second, b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nhere")
+    second.close()
+    assert pending.waitFor(5000) == client.XWAIT_OK
+    auto redirected = pending.result()
+    pending.close()
+    if redirected == null then throw RuntimeError "redirect result missing" end
+    assert redirected.redirects == 1 and redirected.info().Redirects == 1
+    assertResponse(redirected, b"here")
+end
+
+func serveOnce(TcpListener listener, string method, bytes target, bytes payload) as int
+    auto peer = listener.accept(5000)
+    try
+        receive(peer, method, target, payload)
+        send(peer, b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func checkBlocking(client.HttpClient http, TcpListener listener, string origin)
+    auto serveGet = task.spawn(serveOnce, listener, "GET", b"/blocking", b"")
+    assertResponse(http.getSync(origin + "/blocking"), b"ok")
+    assert serveGet.wait()
+
+    auto servePost = task.spawn(serveOnce, listener, "POST", b"/post", b"post")
+    assertResponse(http.postSync(origin + "/post", b"post"), b"ok")
+    assert servePost.wait()
+
+    auto servePatch = task.spawn(serveOnce, listener, "PATCH", b"/patch", b"patch")
+    assertResponse(http.sendBytesSync("PATCH", origin + "/patch", b"patch", "text/plain"), b"ok")
+    assert servePatch.wait()
+
+    auto options = client.HttpClient.callDefaults()
+    options.TargetForm = xhttp.XHTTP1_TARGET_CUSTOM
+    auto request = xhttp.HttpRequest.open("GET", origin + "/ignored")
+    auto serveTarget = task.spawn(serveOnce, listener, "GET", b"/specified?ok=1", b"")
+    auto result = http.doSync(request, options, "/specified?ok=1")
+    request.close()
+    assertResponse(result, b"ok")
+    assert serveTarget.wait()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string origin = "http://127.0.0.1:" + string(listener.localAddress().port)
+    auto configuration = client.HttpClient.defaults()
+    assert configuration.Timeout == 30000 and configuration.IdleTimeout == 30000
+    assert configuration.Stream.WriteSize == client.HttpClient.streamDefaults().WriteSize
+    configuration.Pool = client.HttpClient.poolDefaults()
+    configuration.Pool.MaxConnections = c_size(2)
+    auto http = client.HttpClient.open(engine, configuration)
+    auto owner = http.retain()
+    http.close()
+    try
+        checkPool(owner, listener, origin)
+        checkRedirect(owner, listener, origin)
+        checkBlocking(owner, listener, origin)
+        assert owner.drain()
+        auto stopped = owner.waitAsync()
+        assert stopped.waitFor(5000) == client.XWAIT_OK and stopped.state == client.XFUTURE_RESOLVED
+        stopped.close()
+        assert owner.state == client.XHTTP_CLIENT_CLOSED
+    finally
+        owner.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-client real loopback, pool, redirect and ownership passed")
+    return 0
+end

@@ -21,7 +21,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。Windows 和 Linux 隔离重建的运行树通过默认导入、JIT、独立 AOT 和下游共享模块验收。原生静态与动态变体、成本及正式交付待验收 |
 | 2 | `xhttp` | | 双平台静态和动态候选含 576 个原生入口。覆盖 HTTP 字段、缓存语义、正文、客户端交换和认证、服务端缓冲请求和应答、URL 编码表单，以及整包和流式 multipart、Content-Disposition、文件表单和请求适配。服务端事件、其余消息模块、旧包退役和正式运行包验收继续推进 |
 | 2 | `xhttp-policy` | `xhttp` | 独立候选含 94 个原生入口，覆盖重定向、重试、Cookie Jar、字段适配、缓存保存与复用决策、验证、更新、失效、范围片段和内存缓存。缓存响应组装、语言层自定义存储回调、Digest 和 Cookie Jar 的语言层公共后缀回调待接入 |
-| 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 核对旧 `xhttp.client` 导入和兼容迁移 |
+| 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | Windows 和 Linux 的首个候选包含 58 个原生入口。语言层已接入其中 28 个，覆盖高层客户端、Future、固定正文请求、重定向和 TCP 连接池。直接 Call 回调、传输移交、TLS、其余策略和旧包迁移待完成 |
 | 2 | `xhttp-server` | `xhttp` | 建独立包，核对宿主服务端能力 |
 | 2 | `xws` | | 核对旧 `xws` 的核心、连接及组功能归属 |
 | 2 | `xws-client` | `xws`, `xhttp-client` | 接入拆分后的客户端 |
@@ -105,6 +105,10 @@ Origin 解析与规范写出增加 13 个原生入口。语言接口提供来源
 `xhttp` 的服务端查询、Cookie、Content-Type 和 URL 编码表单增加 5 个原生入口。查询与表单保留原生解析偏移，Cookie 批量结果通过独立引用保留原始请求存储。 [查询参数](../lib/bindings/xhttp/examples/read_server_query_params.xl) · [读取 Cookie](../lib/bindings/xhttp/examples/read_server_cookies.xl) · [TCP 回环表单](../lib/bindings/xhttp/examples/handle_server_form_over_loopback.xl) · [候选与成本回执](../dev/release-materials/provenance/xrt-xhttp-server-fields-candidate-20261206.json)
 
 Multipart 与文件表单增加 57 个原生入口。绑定覆盖整包解析、分片事件、Content-Disposition 文件名解码、可流写入、随机边界，以及客户端和服务端请求接口。四个原有教学入口已切换到 `xhttp`，通过双平台 JIT 和独立 AOT。已安装的 `xhttp.client` 仍依赖 `xhttp.multipart` 和 `xhttp.form_data`，两个旧包待客户端迁移后统一退役。复核远端 `f6084d31` 后确认该产品源码树和生成头仍与锁定版本一致。按该头文件的 719 个公开函数核对，候选尚余 24 个模块中的 143 个函数未导出。 [用法与示例](../lib/bindings/xhttp/README.md#multipart-与文件表单) · [候选与成本回执](../dev/release-materials/provenance/xrt-xhttp-multipart-candidate-20261206.json)
+
+`xhttp-client` 首个候选复用 `NetEngine`、`xhttp.HttpRequest`、`xhttp.HttpResponse` 及已匹配的 `xhttp-policy`。Windows 和 Linux 回环测试逐项验证独立的响应所有权、错误原因链、取消、排空、重定向、连接复用和响应取出前的分配故障回滚。已安装的旧 `xhttp.client` 继续供旧调用方使用，待能力补齐后一起迁移。 [入门与当前范围](../lib/bindings/xhttp-client/README.md) · [候选与成本回执](../dev/release-materials/provenance/xrt-xhttp-client-core-candidate-20261206.json)
+
+同一独立产物内的手写 C 对照中，重复构造、排空和释放客户端耗时为 C 的 1.03–1.16 倍。进程内第一次操作为 1.08–1.23 倍。重复读取已完成 Future 并保留、查询、释放独立结果为 62.15–77.31 倍，每次多两次分配。计时从引擎启动后开始，结果路径使用已完成的回环响应。 [xlang 工作负载](../lib/bindings/xhttp-client/bench/client_workload.xl) · [手写 C 对照](../lib/bindings/xhttp-client/bench/client_reference.c) · [冷热路径数据](../dev/release-materials/provenance/xrt-xhttp-client-core-candidate-20261206.json)
 
 `xcron` 的表达式与日历候选使用原生位图、UTC 毫秒、不带时区的民用时间和有界月搜索。两端从同一源码归档默认导入，运行合同、分配失败与独立 AOT 检查，以及三个离线教学示例。成本对照分别测量编译、匹配、下一次触发和游标生命周期。旧 `crontab` 的本地秒数、时区转换和文本描述属于后续迁移范围。 [源码与教学示例](../lib/bindings/xcron/README.md) · [表达式与日历验收回执](../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
 

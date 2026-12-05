@@ -1,0 +1,19 @@
+import "xhttp-client" as client
+
+extern "xhttpClientRejectBadHost" @no_raise func rejectBadHost() as bool
+
+func main(...) as int
+    assert rejectBadHost()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto http = client.HttpClient.open(engine)
+    assert http.state == client.XHTTP_CLIENT_RUNNING and http.drain()
+    auto closed = http.waitAsync()
+    assert closed.waitFor(5000) == client.XWAIT_OK
+    closed.close()
+    http.close()
+    engine.close()
+    assert engine.wait(5000)
+    println("xhttp-client provider rejected ABI and symbol mismatches")
+    return 0
+end

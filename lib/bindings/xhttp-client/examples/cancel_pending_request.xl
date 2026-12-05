@@ -1,0 +1,36 @@
+// xl run lib/bindings/xhttp-client/examples/cancel_pending_request.xl
+// 使用本机随机回环端口。预期输出 request cancelled。
+import "xhttp-client" as client
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/pending"
+        auto pending = http.getAsync(url)
+        auto peer = listener.accept(5000)
+        try
+            // 服务端保留连接，应用可以在收到响应前取消底层 Call。
+            assert pending.waitFor(0) == client.XWAIT_TIMEOUT
+            assert pending.cancel()
+            assert pending.waitFor(5000) == client.XWAIT_OK
+            assert pending.state == client.XFUTURE_CANCELLED and pending.result() == null
+            println("request cancelled")
+        finally
+            pending.close()
+            peer.abort()
+        end
+        assert http.drain()
+        auto stopped = http.waitAsync()
+        assert stopped.waitFor(5000) == client.XWAIT_OK
+        stopped.close()
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

@@ -1,0 +1,2 @@
+extern "xl6XhttpClientRuntimeBindV1" @header("xhttp_client_host.h") @no_raise @c_result("status",0) func _bindXhttpClient()
+_bindXhttpClient()

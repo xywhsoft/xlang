@@ -1,0 +1,47 @@
+// xl run lib/bindings/xhttp-client/examples/get_over_loopback.xl
+// 需要已安装的 xhttp-client、xhttp-policy 和 xhttp。预期输出 200 hello。
+import "xhttp-client" as client
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/hello"
+        auto pending = http.getAsync(url)
+        auto peer = listener.accept(5000)
+        try
+            auto request = Buffer()
+            while not string.contains(request.text(), "\r\n\r\n")
+                bytes piece = peer.recv(64, 1000)
+                assert piece.length > 0 and request.append(piece)
+            end
+            assert string.startsWith(request.text(), "GET /hello HTTP/1.1\r\n")
+            assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello") == NetStatus.ok
+            assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+            assert pending.waitFor(5000) == client.XWAIT_OK
+            pending.raiseCause()
+            auto result = pending.result()
+            pending.close()
+            if result == null then throw RuntimeError "missing HTTP result" end
+            auto response = result.takeResponse()
+            result.close()
+            if response == null then throw RuntimeError "missing HTTP response" end
+            println(response.status, response.bodyText())
+            response.close()
+        finally
+            peer.close()
+        end
+        assert http.drain()
+        auto stopped = http.waitAsync()
+        assert stopped.waitFor(5000) == client.XWAIT_OK
+        stopped.close()
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

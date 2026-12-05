@@ -1,0 +1,69 @@
+#include "contract.h"
+#include <string.h>
+
+#define XHTTP_CLIENT_HOST_SLOT(name) static __typeof__(&name) host_##name;
+#include "xhttp_client_slots.inc"
+#undef XHTTP_CLIENT_HOST_SLOT
+
+static const char* const required[] = {
+#define XHTTP_CLIENT_HOST_SLOT(name) #name,
+#include "xhttp_client_slots.inc"
+#undef XHTTP_CLIENT_HOST_SLOT
+};
+
+static int binding;
+static bool bound;
+
+int xl6XhttpClientNativeBindV1(const XhttpClientContract* contract,
+    XL6_HostXrtFunctionV1 (*resolve)(const char*), const char** missing)
+{
+    static const XhttpClientContract expected = XL6_XHTTP_CLIENT_CONTRACT_INIT;
+    if (missing) *missing = NULL;
+    if (!contract || !resolve || contract->size != expected.size || contract->revision != expected.revision ||
+        contract->platform != expected.platform || contract->layoutSize != expected.layoutSize ||
+        !contract->layout || memcmp(contract->layout, expected.layout, expected.layoutSize) ||
+        !contract->xrtSha256 || !contract->xhttpSha256 || !contract->policySha256 || !contract->clientSha256 ||
+        strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256) ||
+        strcmp(contract->policySha256, expected.policySha256) || strcmp(contract->clientSha256, expected.clientSha256))
+        return XHTTP_CLIENT_HOST_CONTRACT;
+    if (__atomic_exchange_n(&binding, 1, __ATOMIC_ACQUIRE) != 0) return XHTTP_CLIENT_HOST_BUSY;
+
+    XL6_HostXrtFunctionV1 addresses[sizeof(required) / sizeof(required[0])];
+    int result = XHTTP_CLIENT_HOST_OK;
+    for (size_t index = 0; index < sizeof(required) / sizeof(required[0]); ++index) {
+        addresses[index] = resolve(required[index]);
+        if (!addresses[index]) {
+            if (missing) *missing = required[index];
+            result = XHTTP_CLIENT_HOST_SYMBOL;
+            goto done;
+        }
+    }
+
+    size_t index = 0;
+    if (bound) {
+#define XHTTP_CLIENT_HOST_SLOT(name) \
+        if ((XL6_HostXrtFunctionV1)host_##name != addresses[index++]) { \
+            result = XHTTP_CLIENT_HOST_RUNTIME; \
+            goto done; \
+        }
+#include "xhttp_client_slots.inc"
+#undef XHTTP_CLIENT_HOST_SLOT
+    } else {
+#define XHTTP_CLIENT_HOST_SLOT(name) host_##name = (__typeof__(host_##name))addresses[index++];
+#include "xhttp_client_slots.inc"
+#undef XHTTP_CLIENT_HOST_SLOT
+        bound = true;
+    }
+
+done:
+    __atomic_store_n(&binding, 0, __ATOMIC_RELEASE);
+    return result;
+}
+
+/* The SDK parses these inline call sites before the provider redirects. */
+xerror* xrtErrorBuild(const xerrordesc* description) { return host_xrtErrorBuild(description); }
+void xrtSetErrorTake(xerror* error) { host_xrtSetErrorTake(error); }
+double xrtTimer(void) { return host_xrtTimer(); }
+
+#include "xhttp_client_redirects.h"
+#include "xhttp_client.c"

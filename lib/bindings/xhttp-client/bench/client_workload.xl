@@ -1,0 +1,164 @@
+import "xhttp-client" as client
+
+extern "XhttpClientMeasurement" struct Measurement @header("client_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpClientBenchOpen" @header("client_reference.h") @no_raise @c_output(2,1) func cOpen(NetEngine engine, uint64 iterations) as Measurement
+extern "xhttpClientBenchStats" @header("client_reference.h") @no_raise @c_const(0) @c_output(2,1) func cStats(client.HttpClient http, uint64 iterations) as Measurement
+extern "xhttpClientBenchResult" @header("client_reference.h") @no_raise @c_const(0) @c_output(2,1) func cResult(client.HttpFuture completed, uint64 iterations) as Measurement
+
+func openLoop(NetEngine engine, int iterations) as uint64
+    uint64 checksum = 0
+    for iteration in range(iterations)
+        auto http = client.HttpClient.open(engine)
+        checksum += uint64(1) + uint64(http.state)
+        assert http.drain()
+        http.close()
+    end
+    return checksum
+end
+
+func statsLoop(client.HttpClient http, int iterations) as uint64
+    uint64 checksum = 0
+    for iteration in range(iterations)
+        auto stats = http.stats()
+        checksum += stats.RequestsCompleted + stats.ConnectionsOpened + uint64(stats.IdleConnections)
+    end
+    return checksum
+end
+
+func resultLoop(client.HttpFuture completed, int iterations) as uint64
+    uint64 checksum = 0
+    for iteration in range(iterations)
+        auto result = completed.result()
+        if result == null then throw RuntimeError "benchmark result expired" end
+        auto info = result.info()
+        checksum += info.ResponseBodyBytes + uint64(info.State)
+        result.close()
+    end
+    return checksum
+end
+
+func readyResult(NetEngine engine, client.HttpClient http) as client.HttpFuture
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/benchmark"
+    auto completed = http.getAsync(url)
+    auto peer = listener.accept(5000)
+    try
+        auto request = Buffer()
+        while not string.contains(request.text(), "\r\n\r\n")
+            bytes part = peer.recv(64, 1000)
+            assert part.length > 0 and request.append(part)
+        end
+        assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\ndata") == NetStatus.ok
+        assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+        assert completed.waitFor(5000) == client.XWAIT_OK and completed.state == client.XFUTURE_RESOLVED
+    finally
+        peer.close()
+        listener.close()
+    end
+    return completed
+end
+
+func record(string phase, Measurement reference, c_double elapsed, Heap before, Heap after, uint64 checksum)
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func compare(NetEngine engine, client.HttpClient http, client.HttpFuture completed)
+    auto native = cOpen(engine, 2000)
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = openLoop(engine, 2000)
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("open-drain-lifetime", native, elapsed, before, after, checksum)
+
+    native = cStats(http, 20000)
+    before = heap()
+    start = now()
+    checksum = statsLoop(http, 20000)
+    elapsed = now() - start
+    after = heap()
+    record("pool-stats", native, elapsed, before, after, checksum)
+
+    native = cResult(completed, 20000)
+    before = heap()
+    start = now()
+    checksum = resultLoop(completed, 20000)
+    elapsed = now() - start
+    after = heap()
+    record("ready-result-lifetime", native, elapsed, before, after, checksum)
+end
+
+func cold(string mode, NetEngine engine)
+    if mode == "cold-c" then
+        auto reference = cOpen(engine, 1)
+        println("C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    else
+        assert mode == "cold-xlang"
+        auto before = heap()
+        c_double start = now()
+        uint64 checksum = openLoop(engine, 1)
+        c_double elapsed = now() - start
+        auto after = heap()
+        assert before.Enabled and after.Enabled
+        println("xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        array args = os.args()
+        if args.length == 2 then
+            cold(string(args[1]), engine)
+        else
+            auto http = client.HttpClient.open(engine)
+            auto completed = readyResult(engine, http)
+            for sample in range(5)
+                compare(engine, http, completed)
+            end
+            completed.close()
+            assert http.drain()
+            auto stopped = http.waitAsync()
+            assert stopped.waitFor(5000) == client.XWAIT_OK
+            stopped.close()
+            http.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

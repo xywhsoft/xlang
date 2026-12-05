@@ -1,0 +1,76 @@
+#include "client_reference.h"
+#include <__xl_runtime/xl6_execution_resource.h>
+#include <__xl_runtime/xl6_native_handle.h>
+
+static int finish(const xmemdebugsnapshot* before, double start, uint64 checksum, XhttpClientMeasurement* output)
+{
+    double elapsed = xrtTimer() - start;
+    xmemdebugsnapshot after;
+    xrtMemDebugSnapshot(&after);
+    *output = (XhttpClientMeasurement){elapsed, after.AllocCount - before->AllocCount,
+        after.ReallocCount - before->ReallocCount, checksum};
+    return 1;
+}
+
+int xhttpClientBenchOpen(xvalue* engine, uint64 iterations, XhttpClientMeasurement* output)
+{
+    XL6_NativeHandleAccessV1 access = {0};
+    xvalue* handle = xrtValueObjectGet(engine, XRT_STR_LITERAL("handle"));
+    if (!xl6NativeHandleAccessBeginV1(handle, xl6NetEngineHandlePolicyV1Get(),
+            XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return 0;
+    XL6_ExecutionScopeV1 scope = {0};
+    bool entered = xl6ExecutionResourceEnterV1(access.raw, true, &scope);
+    bool ok = entered;
+    if (entered) {
+        xmemdebugsnapshot before;
+        xrtMemDebugSnapshot(&before);
+        double start = xrtTimer();
+        uint64 checksum = 0;
+        for (uint64 i = 0; i < iterations; ++i) {
+            xhttpclient* client = xrtHttpClientCreate(scope.engine, NULL);
+            if (!client) { ok = false; break; }
+            checksum += 1 + xrtHttpClientState(client);
+            ok = xrtHttpClientDrain(client);
+            xrtHttpClientDestroy(client);
+            if (!ok) break;
+        }
+        if (ok) finish(&before, start, checksum, output);
+        xl6ExecutionResourceLeaveV1(&scope);
+    }
+    bool ended = xl6NativeHandleAccessEndV1(&access);
+    return ok && ended;
+}
+
+int xhttpClientBenchStats(const xhttpclient* client, uint64 iterations, XhttpClientMeasurement* output)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 i = 0; i < iterations; ++i) {
+        xhttpclientstats stats;
+        if (!xrtHttpClientStats(client, &stats)) return 0;
+        checksum += stats.RequestsCompleted + stats.ConnectionsOpened + stats.IdleConnections;
+    }
+    return finish(&before, start, checksum, output);
+}
+
+int xhttpClientBenchResult(const xfuture* future, uint64 iterations, XhttpClientMeasurement* output)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 i = 0; i < iterations; ++i) {
+        xfutureresult observed;
+        if (!xrtFutureResult(future, &observed) || observed.State != XFUTURE_RESOLVED) return 0;
+        xhttpresult* result = xrtHttpResultRef(observed.Value);
+        if (!result) return 0;
+        xhttpcallinfo info;
+        bool ok = xrtHttpResultInfo(result, &info);
+        xrtHttpResultDestroy(result);
+        if (!ok) return 0;
+        checksum += info.ResponseBodyBytes + info.State;
+    }
+    return finish(&before, start, checksum, output);
+}

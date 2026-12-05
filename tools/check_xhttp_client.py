@@ -1,0 +1,114 @@
+"""Exercise the xhttp-client source or three-package native candidate."""
+
+import argparse
+from functools import partial
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+from check_xhttp_native import ENGINE_NAMES
+from check_xhttp_policy import artifacts
+from check_xjwt import ROOT, binary_imports, run, sha256
+
+
+BINDINGS = ROOT / "lib/bindings"
+PACKAGE = BINDINGS / "xhttp-client"
+PEERS = ("xhttp", "xhttp-policy", "xhttp-client")
+CONTRACTS = {
+    "client_contract": "xhttp-client real loopback, pool, redirect and ownership passed",
+    "client_failures": "xhttp-client allocation rollback, cancellation and error causes passed",
+}
+EXAMPLES = {"get_over_loopback": "200 hello", "cancel_pending_request": "request cancelled"}
+
+
+def verify(xl, out, source_package, timeout):
+    out.mkdir(parents=True, exist_ok=False)
+    env = dict(os.environ)
+    env.pop("XLANG_PACKAGE_PATH", None)
+    package = PACKAGE if source_package else xl.parent / "extlibs/xhttp-client"
+    compile_env = dict(env, XLANG_PACKAGE_PATH=str(BINDINGS)) if source_package else env
+    execute = partial(run, timeout=timeout)
+    providers = {} if source_package else {name: artifacts(package.parent / name) for name in PEERS}
+    cases = {name: (PACKAGE / "test" / f"{name}.xl", [], expected) for name, expected in CONTRACTS.items()}
+    cases.update({name: (package / "examples" / f"{name}.xl", [], expected) for name, expected in EXAMPLES.items()})
+    if not source_package:
+        helper = [PACKAGE / "test/native_peer.c", "--inc-path", package / "include"]
+        cases["native_binding_contract"] = (PACKAGE / "test/native_binding_contract.xl", helper,
+                                            "xhttp-client provider rejected ABI and symbol mismatches")
+    windows = os.name == "nt"
+    report = {
+        "compiler": execute([xl, "--version"], out, env),
+        "compilerSha256": sha256(xl),
+        "toolchain": {name: sha256(xl.parent / name) for name in ("xl.dll", "xlc.dll") if windows}
+        if windows else {name: sha256(xl.parent / name) for name in ("libxl.so", "libxlc.so")},
+        "providers": {name: {mode: sha256(path) for mode, path in choices.items()} for name, choices in providers.items()},
+        "cases": {},
+    }
+    for name, (source, helpers, expected) in cases.items():
+        case = {"jit": {}, "standalone": {}}
+        report["cases"][name] = case
+        jit = ("source",) if source_package else ("auto", "dynamic") if helpers else ("auto", "dynamic", "static")
+        for mode in jit:
+            linkage = [] if mode == "source" else ["--native-linkage", mode]
+            case["jit"][mode] = execute([xl, "run", source, *helpers, *linkage], out, compile_env, expected)
+
+        modes = ("source",) if source_package else ("dynamic",) if helpers else ("auto", "dynamic", "static")
+        for mode in modes:
+            target = out / name / mode
+            target.mkdir(parents=True)
+            image = target / ("check.exe" if windows else "check")
+            inputs = target / "inputs.json"
+            linkage = [] if mode == "source" else ["--native-linkage", mode]
+            execute([xl, "build", source, *helpers, *linkage, "--input-report", inputs, "-o", image], target, compile_env)
+            proof = json.loads(inputs.read_bytes())
+            recorded = {Path(row["path"]).resolve(): row.get("sha256", "").lower() for row in proof["files"]}
+            if not proof["complete"] or (not source_package and proof.get("XLANG_PACKAGE_PATH")):
+                raise ValueError(f"{name} {mode} has incomplete or overridden compiler inputs")
+            if source_package:
+                expected_source = {PACKAGE / path for path in ("xlang.package.json", "native/xhttp_client.c", "vendor/xhttp-client.h")}
+                if not expected_source.issubset(recorded):
+                    raise ValueError(f"{name} did not compile the pinned source package")
+            else:
+                for dependency in providers.values():
+                    chosen = dependency["dynamic" if mode == "dynamic" else "static"]
+                    if recorded.get(chosen) != sha256(chosen):
+                        raise ValueError(f"{name} {mode} used an unexpected provider for {chosen.name}")
+            imports = binary_imports(image, target, env, execute)
+            libraries = {lib.lower() for lib in imports}
+            expected_images = {dep["dynamic"].name.lower() for dep in providers.values()}
+            if ENGINE_NAMES.intersection(libraries) or libraries.intersection(expected_images) != (
+                expected_images if mode == "dynamic" else set()
+            ):
+                raise ValueError(f"{name} {mode} has unexpected standalone imports: {imports}")
+            active = dict(env)
+            if mode == "dynamic":
+                for dependency in providers.values():
+                    lib = dependency["dynamic"]
+                    shutil.copy2(lib, target / lib.name)
+                if not windows:
+                    active["LD_LIBRARY_PATH"] = str(target)
+            stdout = execute([image], target, active, expected)
+            case["standalone"][mode] = {"inputsSha256": sha256(inputs), "imageSha256": sha256(image),
+                                        "imports": imports, "stdout": stdout}
+        print(f"{name} qualified", flush=True)
+    (out / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--xl", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--source", action="store_true")
+    parser.add_argument("--timeout", type=int, default=120)
+    args = parser.parse_args()
+    try:
+        verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout)
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
+        parser.exit(1, f"xhttp-client verification failed: {error}\n")
+    print(args.out / "report.json")
+
+
+if __name__ == "__main__":
+    main()
