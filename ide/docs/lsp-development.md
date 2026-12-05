@@ -366,6 +366,8 @@ Windows 和 Linux x64 各通过四组原生测试及七组定向协议回归。�
 
 按发布目录实际使用的引擎和 XGE 核验 208 个 IDE 编译单元后重链 Windows GUI。配套候选通过 53 组协议、19 项 IDE 联调、1,440 次功能请求及 109,256 行工作区验证。Linux x64 的 1,092,488 行工作区测试中，八次成员编辑各重建一个入口并复用其余 160 个，两轮关闭重开通过。[配套正确性验收](../../dev/release-materials/provenance/lsp-shifted-canonical-paired-qualification-20261205.json)
 
+Windows 正式候选对照通过 96/96 项。首轮同版本校准通过 82/84 项，两轮各完成 5,760 次请求。校准的 2,880 对请求分析工作计数一致。32 函数单文件尾注释热编辑 P95 超限 0.17 ms，512 函数导入字面量首改 P50 超限 5.71 ms。首轮记录的随包状态为 `performance-pending`。[正式对照和首轮校准](../../dev/release-materials/provenance/lsp-shifted-canonical-formal-comparison-20261205.json)
+
 ## Windows 同版本时延分段检查
 
 正式同版本校准的 720 对请求中，分析工作计数全部一致。在 47 项往返时延超限中，35 项的慢侧进程周期数至多高出 10%。按两侧各自的实测样本分段，23 项至少一半的额外时延落在服务端报告的检查区间内，20 项主要落在区间外。其余 4 项的检查计时无法与往返时延直接相减。
