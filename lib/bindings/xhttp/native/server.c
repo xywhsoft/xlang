@@ -15,6 +15,65 @@ SERVER_POLICY(xl6XhttpServerRequestPolicy, "server.request", destroyRequest);
 SERVER_POLICY(xl6XhttpServerExchangePolicy, "server.exchange", destroyExchange);
 SERVER_POLICY(xl6XhttpServerResponsePolicy, "server.response", destroyResponse);
 
+struct XL6XhttpServerCookies {
+    xhttpserverrequest* Request;
+    size_t Count;
+    xcookiepair Pairs[];
+};
+
+int xl6XhttpServerCookiesOpen(const xhttpserverrequest* request, XL6XhttpServerCookies** output)
+{
+    *output = NULL;
+    size_t count;
+    if (!xrtHttpServerRequestCookies(request, NULL, 0, &count)) return -1;
+    if (count > (SIZE_MAX - sizeof(XL6XhttpServerCookies)) / sizeof(xcookiepair)) {
+        xrtSetErrorKind(XERR_RANGE);
+        return -1;
+    }
+    XL6XhttpServerCookies* cookies = xrtMalloc(sizeof(*cookies) + count * sizeof(*cookies->Pairs));
+    if (!cookies) return -1;
+    if (!xrtHttpServerRequestCookies(request, cookies->Pairs, count, &cookies->Count)) {
+        xrtFree(cookies);
+        return -1;
+    }
+    cookies->Request = xrtHttpServerRequestRef((xhttpserverrequest*)request);
+    if (!cookies->Request) {
+        xrtFree(cookies);
+        return -1;
+    }
+    *output = cookies;
+    return 0;
+}
+
+void xl6XhttpServerCookiesDrop(XL6XhttpServerCookies* cookies)
+{
+    if (!cookies) return;
+    xrtHttpServerRequestDestroy(cookies->Request);
+    xrtFree(cookies);
+}
+
+size_t xl6XhttpServerCookiesCount(const XL6XhttpServerCookies* cookies)
+{
+    return cookies->Count;
+}
+
+int xl6XhttpServerCookiesAt(const XL6XhttpServerCookies* cookies, size_t index, xbytesview* name, xbytesview* value)
+{
+    if (index >= cookies->Count) {
+        xrtSetErrorKind(XERR_RANGE);
+        return -1;
+    }
+    const xcookiepair* pair = &cookies->Pairs[index];
+    *name = xl6XhttpAuthOptionalBytes(pair->Name);
+    *value = xl6XhttpAuthOptionalBytes(pair->Value);
+    return 0;
+}
+
+static bool destroyCookies(void* raw) { xl6XhttpServerCookiesDrop(raw); return true; }
+
+SERVER_POLICY(xl6XhttpServerCookiesPolicy, "server.cookies", destroyCookies);
+#undef SERVER_POLICY
+
 static bool beginReply(void* raw, void* storage)
 {
     XL6XhttpReplyCall* call = storage;

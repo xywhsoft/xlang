@@ -1,0 +1,2253 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "product": "xhttp",
+  "status": "qualified-local-candidate",
+  "scope": "HTTP server QueryParams, Cookie lookup and batches, Content-Type and complete buffered urlencoded form",
+  "capturedAt": "2026-12-06T01:00:55+08:00",
+  "packagePin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "upstreamDefaultHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "upstreamObjectsIdenticalToPin": {
+    "extlibs/xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "single/extlibs/xhttp.h": "031ada1d7d8ffa6676352d0cdd284e69f14a9a52",
+    "single/extlibs/xhttp_decl.h": "eae2231d5abbd41f7088ae705c35c6ca428822ca",
+    "extlibs/xhttp-policy": "1da6e92e990f0021af766041fbe812344fe5bb61",
+    "single/extlibs/xhttp-policy.h": "a757968495de30ea222524df64cee4dd813128a0",
+    "single/extlibs/xhttp-policy_decl.h": "09dec69877f3917c1411b29ebd668db402cb15d5"
+  },
+  "upstreamSourceSha256": {
+    "LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "extlibs/xhttp/config/modules.json": "4b45ea91b0028bb5e9b218d1a772ff6c3594abc195d987784a3006e8354998ae",
+    "extlibs/xhttp/docs/api/http_server.md": "f7a27679efbb9a33c38433bc9e3ca5c745dfa0c4fb4e06df9a84edb9fab6acfc",
+    "extlibs/xhttp/include/xhttp/detail/support.h": "1d305921805735fd809ab736b1bdf5ec71a297dbd5b35c218be13c3e2a6024a1",
+    "extlibs/xhttp/include/xhttp/export.h": "62d31ab70ba08002dcd72e424841b2757d3749b72a1aadb055fcac53579f89e1",
+    "extlibs/xhttp/include/xrt/cookie.h": "8a96fe4c544a2c2db6a3341016e1df960a5e25bfae5826773274fd88c05ba896",
+    "extlibs/xhttp/include/xrt/http_server.h": "fc0fe46f421a6877b0b88bc3a6618256839ca892d44704f675db7b1464a60c05",
+    "extlibs/xhttp/include/xrt/mime.h": "b37934ca8d143c95ba6209fc96226cf90c73d4e7ce543eebe226eea46ce42ec5",
+    "extlibs/xhttp/include/xrt/query_params.h": "9f5764944339af46a27f5cf33b3da583d3ded04b72cdde7cd09afe13c5d9c944",
+    "extlibs/xhttp/src/http/http_server_request_content_type.c": "f21ccc7bc909ba6b196e6ee4ba7e5f106b179b617c88a0cc63c00865df7b9a75",
+    "extlibs/xhttp/src/http/http_server_request_cookie.c": "afc0126d3e062e3fea4c374d5060f673f3b2cebe5f24e70af9fe381f72e83a6c",
+    "extlibs/xhttp/src/http/http_server_request_form.c": "7628382663b6a4bcaad12107e233baa7d9d133bdbc87340378d7f77ce17d5a46",
+    "extlibs/xhttp/src/http/http_server_request_query.c": "db0998af99507fe8a00f13824c116baebfefc95f3f16d92943980388874254eb",
+    "extlibs/xhttp/src/internal/xhttp_internal.h": "ee78accccec81f64dac845252531dc376ed402d399eaf05ce4087c69bfe4b8f3",
+    "extlibs/xhttp/src/internal/xrt_http.h": "e208345e6a1ed3f7c279f0c97c4838ac5fc062cfe89a21cf37aea7a987c3f858",
+    "extlibs/xhttp/src/internal/xrt_http_server.h": "5b21b6110448ceb155af494e3bf01c0cb47aa16cf4ff982b51ed3d7836754953",
+    "extlibs/xhttp/src/internal/xrt_internal.h": "09b133047045f3b1625102a99e62c91a94fcd103dc25c22d63b1f7028d9a5bbb",
+    "extlibs/xhttp/tests/http/test_http_server_request_content_type.c": "59d0fb63071108aabd5f9f4bf246d7704b25b4399ebb6b68f916b45b740c0ee9",
+    "extlibs/xhttp/tests/http/test_http_server_request_cookie.c": "d4dc6bc22ab88fda9817176dd9a0e24c8d4e62a1e8e8e1e40ac16c5855cd7bc1",
+    "extlibs/xhttp/tests/http/test_http_server_request_form.c": "d37f25dff6133da62957e81770a7cb3533ced3ad4423541bd1752afc4598d2cd",
+    "extlibs/xhttp/tests/http/test_http_server_request_query.c": "e93ad61e0d7057a8e56ebd4d8cfc699afd6260246a171e697014b5f735360cec",
+    "extlibs/xhttp/tests/single/test_single_http_server_content_type.c": "1143cde277357d14d50bf1009313ae6b2c6499c3f45aa88b03134af1caae00f1",
+    "extlibs/xhttp/tests/single/test_single_http_server_cookie.c": "41730d3d972ba05053d3eb2779082e6ea6ab71f1c3072b914359aca1e3aec5d2",
+    "extlibs/xhttp/tests/single/test_single_http_server_form.c": "f1f2a0f5250ad4e9cd6aca08b2cf46e480bb462300209e41d79cc8b40496f77c",
+    "extlibs/xhttp/tests/single/test_single_http_server_query.c": "cda2e91f83472534086f3ad3717ec380626e0a9a667aaf78b7a1a13b66c2b8be",
+    "include/xrt/http.h": "f300be84bc3a92edc9ab1b3e9fef932cade01163eeca07691b13b61ffae84a92",
+    "single/extlibs/xhttp-policy.h": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338",
+    "single/extlibs/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+    "single/xrt.h": "fe851d14d352bf9f330b88ca5d464ff7a5f7238476a7e171560e8aa5296cf9f6"
+  },
+  "nativeContractRevision": 22,
+  "nativeFunctions": 519,
+  "sharedBinderFunctions": 1,
+  "newNativeFunctions": 5,
+  "modules": {
+    "http_server_query": [
+      "http_server_request",
+      "query_params"
+    ],
+    "http_server_cookie": [
+      "http_server_request",
+      "cookie"
+    ],
+    "http_server_content_type": [
+      "http_server_request",
+      "mime"
+    ],
+    "http_server_form": [
+      "http_server_content_type",
+      "query_params"
+    ]
+  },
+  "api": {
+    "xrtHttpServerRequestQueryParams": {
+      "native": "xqueryparams* xrtHttpServerRequestQueryParams( const xhttpserverrequest* pRequest, const xqueryparamsconfig* pConfig, size_t* pErrorOffset )",
+      "language": [
+        "HttpServerRequest.queryParams"
+      ],
+      "module": "http_server_query"
+    },
+    "xrtHttpServerRequestCookies": {
+      "native": "bool xrtHttpServerRequestCookies( const xhttpserverrequest* pRequest, xcookiepair* pCookies, size_t iCapacity, size_t* pCount )",
+      "language": [
+        "HttpServerRequest.cookieCount",
+        "HttpServerRequest.cookies",
+        "HttpServerCookies.at"
+      ],
+      "module": "http_server_cookie"
+    },
+    "xrtHttpServerRequestCookie": {
+      "native": "xcookienext xrtHttpServerRequestCookie( const xhttpserverrequest* pRequest, xstrview Name, xcookiepair* pCookie )",
+      "language": [
+        "HttpServerRequest.cookie"
+      ],
+      "module": "http_server_cookie"
+    },
+    "xrtHttpServerRequestContentType": {
+      "native": "xhttpnext xrtHttpServerRequestContentType( const xhttpserverrequest* pRequest, xmediatype* pType )",
+      "language": [
+        "HttpServerRequest.contentType",
+        "HttpServerRequest.contentTypeBytes"
+      ],
+      "module": "http_server_content_type"
+    },
+    "xrtHttpServerRequestForm": {
+      "native": "xqueryparams* xrtHttpServerRequestForm( const xhttpserverrequest* pRequest, const xqueryparamsconfig* pConfig, size_t* pErrorOffset )",
+      "language": [
+        "HttpServerRequest.form"
+      ],
+      "module": "http_server_form"
+    }
+  },
+  "generatedCalls": {
+    "symbols": {
+      "xl6XhttpServerRequestQueryParams": 2,
+      "xl6XhttpServerRequestForm": 1,
+      "xl6XhttpServerRequestCookie": 2,
+      "xl6XhttpServerCookiesOpen": 2,
+      "xl6XhttpServerRequestContentType": 3,
+      "xl6XhttpServerReadParamOffset": 2,
+      "xl6XhttpServerCookiesAt": 3
+    },
+    "compilerOutput": {
+      "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/server-fields-generated.c",
+      "sha256": "6cd1e48b064b5fa6dbe6d7370fdd78777ae318575e621ced0ed3cc73841307c6"
+    }
+  },
+  "trackedBindingSha256": {
+    "src/server.xl": "df048bb7cd9eb4f060c2437ad44fb6f00f362b64fdfb161a75afa68647019213",
+    "include/xlang_xhttp.h": "e88b9de34f05b1af2d8fd5cf03547ad9d976b0ee755868502dea4c433de0f96c",
+    "include/xlang_xhttp_server.h": "9e7fbdceb774957bc04a7cecd5b1a1161e8d7eaeafe5f9c641e189ccf9df10ea",
+    "include/xlang_xhttp_server_auth.h": "83781a1f25a6706803cc5e6f1c15cabd958dd424ce33cc3fddecb0b49dc3ed04",
+    "include/xlang_xhttp_server_fields.h": "590a10d7af1a9abb0d926337c0ccecfbc5342240dad37d1fb7cbaa6259917b14",
+    "native/server.c": "fef5bd3ac13335a410cacf7a1d8019bfe63400a689c183c988e0b88aeda5d105",
+    "hosted/xhttp_native_host.h": "5bf3c505ff477b534263f067796568e63787c8d1afe798305334fddea5369ee2",
+    "hosted/provider.c": "b7f6feb07e778aa92ffbf7796df21b77668b7b0a098d2ad223af7e19100f169d",
+    "test/native_binding_peer.c": "0f403b85a4cf75152c4dbe95064c4da38e0870e045018e785bb128032eff350c",
+    "test/server_fields_contract.xl": "ee982507e4e76ac6dc539838861233b76f4b439884aa7f9dc777cd5ec771f952",
+    "test/server_fields_failures.xl": "d7c9c359d31d3972135ea0687a0ca2fb6b0512b2498b0edc81ef1a5f863c57db",
+    "bench/server_fields_reference.c": "f88475d528fbd8a23d6d75532e0954d3cca45d7b9b658267794bf83d4d1dee7c",
+    "bench/server_fields_reference.h": "51621127f98fd53e02034cfba0448d9f3a611298b161cbd11cee866ec382091e",
+    "bench/server_fields_workload.xl": "d23b4642891daa7990414f3e8cca35f86c6e8a63c94f3cf9d19a239e4742a426"
+  },
+  "multipartFollowOnNativePreflight": {
+    "win_x64": {
+      "caseCount": 17,
+      "report": {
+        "path": "E:/xlang-acceptance/xhttp-server-auth-20261205/multipart-unicode-win/report.json",
+        "sha256": "5ea9a6c1560e8eea78fc7adde1164491888fc0c96eebfd23b916a5f0543eda38"
+      }
+    },
+    "linux_x64": {
+      "caseCount": 17,
+      "report": {
+        "path": "E:/xlang-acceptance/xhttp-server-auth-20261205/linux-evidence/multipartPreflight.json",
+        "sha256": "118fcc15486aecf214faaec67e2dd2f96d8f4cd89453b86de4a5da117cd859e0"
+      }
+    }
+  },
+  "multipartFollowOnPrototype": {
+    "win_x64": {
+      "source": {
+        "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/multipart-core-win/report.json",
+        "sha256": "5f619e1e1e316cd0193c65b200ec7b8788a49edd9424e037cab32174285166ae"
+      },
+      "object": {
+        "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/multipart-object-win/report.json",
+        "sha256": "8a74b78be670ebd4efb73ff5926d4198f74071b89dd99f921196b31fdfa1947f"
+      },
+      "hostedBuild": {
+        "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/multipart-hosted-win/build/build.json",
+        "sha256": "55186601d53ef92c527e091315e471d86857b99f14896c616081ebda62fb66b9"
+      },
+      "nativeSmoke": {
+        "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/multipart-hosted-win/checks/report.json",
+        "sha256": "93a1e4511286875ba5a8dad96ac7da136cc82ff367a185ec802614953b67998f"
+      },
+      "sourceWriterRoundTrip": {
+        "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/multipart-writer-verified-win/report.json",
+        "sha256": "a97a902978590365dbbae7b29420170969de9c1c1634c114aff546e278e8e53e"
+      }
+    },
+    "linux_x64": {
+      "source": {
+        "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/multipartSourcePrototype.json",
+        "sha256": "e3ed96b75a07e8fc967ec52111583b0420a149ccffa2d7021e4733d828b21d60"
+      },
+      "object": {
+        "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/multipartObjectPrototype.json",
+        "sha256": "f4a5fe12707db76480f2cd625b0b094d6c315bf546a8efcf345d663ba85af458"
+      },
+      "hostedBuild": {
+        "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/multipartHostedBuild.json",
+        "sha256": "03c402f2a4aa18e94f516385f358d9238e2f7284b331d82daa89c282a6d5103c"
+      },
+      "nativeSmoke": {
+        "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/multipartHostedChecks.json",
+        "sha256": "67cea023485734b6cdaa1696e6ec0ef22eb5ca95f43608bf8ae760b39e293775"
+      },
+      "sourceWriterRoundTrip": {
+        "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/multipartWriterPrototype.json",
+        "sha256": "9e5c6ee47686bd6524de725565f4ab68f725995bb4cd34b436dbe40b4ee95cfb"
+      }
+    }
+  },
+  "multipartLegacyInventory": {
+    "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/multipart-legacy-inventory.json",
+    "sha256": "e5e8b0a62a9f3550d998f8a5f6b4069fe5b249822cedf968e0876a5200dccf0b"
+  },
+  "legacyAudit": "Repository language-package and runtime searches found no equivalent legacy server-request binding for these four API families.",
+  "examples": {
+    "read_server_query_params": "tag tea coffee",
+    "read_server_cookies": "theme dark\nmode compact",
+    "handle_server_form_over_loopback": "form 200 black tea"
+  },
+  "platforms": {
+    "win_x64": {
+      "nativeCompiler": "gcc (GCC) 16.2.0",
+      "languageCompiler": "xlang 0.6.2 (0x00000602)",
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "toolchainSha256": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "nativeArtifacts": {
+        "xhttp_policy_native.dll": "79486d15f41c39119af8bbeac3be5c8ff221f4620788ade327bdf423cb8edbbf",
+        "libxhttp_policy_native.a": "1407b236663bed01a55ededb591fbdf3bce8844f123945f6b08979455707a55f",
+        "xhttp_native.dll": "192f7a1eadd3d4b8b88237df2107e4d15327dffe99218bc7622be068071085dd",
+        "libxhttp_native.a": "11f38d921b5282a1b37079f4206ab166260ce3bd8c09871bc54916bea14a686c"
+      },
+      "frozenCandidate": {
+        "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/xhttp-server-fields-win-x64.zip",
+        "sha256": "105998647d7d9de3f9ff570b1e5cd8eefbdd6148ff291d2dc1ec142d7b263f46"
+      },
+      "packageMemberSha256": {
+        "xhttp/README.md": "476b8556d1dc7905327b6b37bdd3b0d8e8d8c939f7590eb3e28216238b53e69d",
+        "xhttp/src/server.xl": "df048bb7cd9eb4f060c2437ad44fb6f00f362b64fdfb161a75afa68647019213",
+        "xhttp/native/server.c": "fef5bd3ac13335a410cacf7a1d8019bfe63400a689c183c988e0b88aeda5d105",
+        "xhttp/include/xlang_xhttp.h": "e88b9de34f05b1af2d8fd5cf03547ad9d976b0ee755868502dea4c433de0f96c",
+        "xhttp/include/xlang_xhttp_server.h": "9e7fbdceb774957bc04a7cecd5b1a1161e8d7eaeafe5f9c641e189ccf9df10ea",
+        "xhttp/include/xlang_xhttp_server_fields.h": "590a10d7af1a9abb0d926337c0ccecfbc5342240dad37d1fb7cbaa6259917b14",
+        "xhttp/include/xlang_xhttp_server_auth.h": "83781a1f25a6706803cc5e6f1c15cabd958dd424ce33cc3fddecb0b49dc3ed04",
+        "xhttp/include/xlang_xhttp_query_params.h": "9ec6078f26b37b060fa507f65adb1a9e882f7a7078c3dbfc2e38f7dd35682526",
+        "xhttp/vendor/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+        "xhttp/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+        "xhttp/examples/read_server_query_params.xl": "9544d7331a79592d6339c2aff38114fd349f09a2d9e77fa75b1edbbc5c0dc07c",
+        "xhttp/examples/read_server_cookies.xl": "3410c2d624cf1f87afde788af0c3bbb1675399e0b0c1261ebea7d3c74c41f8a0",
+        "xhttp/examples/handle_server_form_over_loopback.xl": "5f7d6a9d52064d75f2419613797c36210666ff4df2a9d3cc8ae928ed344afdf4",
+        "xhttp/include/xhttp_native_host.h": "5bf3c505ff477b534263f067796568e63787c8d1afe798305334fddea5369ee2",
+        "xhttp/xlang.package.json": "059af2f36e33c905e98332f7dd830baade7c4125ebb588adda5864dd0bdac027",
+        "xhttp/native/static/xlang.package.json": "c47fca9417c8ef07068738d85ea69d07bdcaab9550928ac06c1896f4e3892640",
+        "xhttp/native/xhttp_native.dll": "192f7a1eadd3d4b8b88237df2107e4d15327dffe99218bc7622be068071085dd",
+        "xhttp/native/static/libxhttp_native.a": "11f38d921b5282a1b37079f4206ab166260ce3bd8c09871bc54916bea14a686c"
+      },
+      "checks": {
+        "upstreamPreflight": 8,
+        "xhttpNativeCases": 95,
+        "defaultContracts": 51,
+        "defaultStandaloneExamples": 47,
+        "xhttpPolicyCases": 26,
+        "sourceCheckJitAot": 3,
+        "explicitStaticJit": 5,
+        "restoredJitExamplesPerMode": 3,
+        "restoredAotExamplesPerMode": 3
+      },
+      "reports": {
+        "httpBuild": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/native-http-win/build.json",
+          "sha256": "7de35b4a6e130f86a3ba262914502661a24437562d66b8a3564e1a77fc3b5cf5"
+        },
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/native-policy-win/build.json",
+          "sha256": "73f0d89b6c37a269f2ce986aa3bf00afd55b2b61ff9c43c197da549b88170a97"
+        },
+        "nativeMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/matrix-native-win/report.json",
+          "sha256": "97249db39c3397f57bfba5dbca0039c3b455629e034ec80337e1aa094c5daed5"
+        },
+        "defaultRegression": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/matrix-default-win/checks.json",
+          "sha256": "d3939a29ed9ec93707f4918cf8bcc39cb018ddf91fc87665c58751efa6e5b7f9"
+        },
+        "policyRegression": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/matrix-policy-win/report.json",
+          "sha256": "3fe4df1d72270d7908a2b80933c1705c3311964a8ed7ab7656486a5cd0c8ef9c"
+        },
+        "pairedBenchAndUnload": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/bench-isolated-win.json",
+          "sha256": "ddc26ac51a14bdc0334995ffa6a6b9484de77362a3161d1301b1eabfbe8ee3cb"
+        },
+        "restoredArchive": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/restore-win/report.json",
+          "sha256": "22cb6fe7af496ae8a98c0531fdefde9e4848740091d4863a7144a80e6ad73ae1"
+        },
+        "sourcePackage": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/source-win/report.json",
+          "sha256": "b7214d9bdb7d7a762cb9e80ec6cee0008a403fe3ac6b762e218bc8bbc6ae03be"
+        },
+        "abiLayout": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/abi-win/report.json",
+          "sha256": "8037fb3d440a3be4c8644bcc6d02cfac04c543ffbaf163b8ae02b17e50600706"
+        },
+        "staticHotSamples": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/paired-win/static/bench-isolated.log",
+          "sha256": "d00c8e12e0923d87759493c230b469f153017979965f37d582bcfaff39a011f8"
+        },
+        "staticColdSamples": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/paired-win/static/first-server-form.json",
+          "sha256": "04fee45d5f506946655cdad9cf33135dc8a08f57b9f93673979c2effc027bec8"
+        },
+        "dynamicHotSamples": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/paired-win/dynamic/bench-isolated.log",
+          "sha256": "862e4ae3aefc111dafdf7e7a82dc0c94f0456d323e84f5165fba1d931de719cb"
+        },
+        "dynamicColdSamples": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/paired-win/dynamic/first-server-form.json",
+          "sha256": "c191b5f2a2b1ff796ce9dc77e3ece9e2d7ef2c043665fc09264d9cdca08d2348"
+        },
+        "upstream": {
+          "path": "E:/xlang-acceptance/xhttp-server-auth-20261205/request-fields-preflight-win/report.json",
+          "sha256": "a313d134833bb8a4c06e3540bddfbe79275937e53b0a6280d4bc965abd4ebca8"
+        }
+      },
+      "benchmark": {
+        "static": {
+          "server-query-lifetime": {
+            "cNanosecondsMedian": 3008.27,
+            "xlangNanosecondsMedian": 9179.105,
+            "relativeMedian": 3.051,
+            "allocationsDeltaPerSample": [
+              40000,
+              40000,
+              40000,
+              40000,
+              40000
+            ],
+            "reference": {
+              "secondsMedian": 0.06016540000564419,
+              "allocations": 60000,
+              "reallocations": 0,
+              "checksum": 60000,
+              "allocatedPerSample": [
+                60000,
+                60000,
+                60000,
+                60000,
+                60000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.18358209999860264,
+              "allocations": 100000,
+              "reallocations": 0,
+              "checksum": 60000,
+              "allocatedPerSample": [
+                100000,
+                100000,
+                100000,
+                100000,
+                100000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-form-lifetime": {
+            "cNanosecondsMedian": 3570.04,
+            "xlangNanosecondsMedian": 10050.89,
+            "relativeMedian": 2.815,
+            "allocationsDeltaPerSample": [
+              40000,
+              40000,
+              40000,
+              40000,
+              40000
+            ],
+            "reference": {
+              "secondsMedian": 0.07140080002136528,
+              "allocations": 60000,
+              "reallocations": 0,
+              "checksum": 20000,
+              "allocatedPerSample": [
+                60000,
+                60000,
+                60000,
+                60000,
+                60000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.20101779999095015,
+              "allocations": 100000,
+              "reallocations": 0,
+              "checksum": 20000,
+              "allocatedPerSample": [
+                100000,
+                100000,
+                100000,
+                100000,
+                100000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-form-offset": {
+            "cNanosecondsMedian": 3621.205,
+            "xlangNanosecondsMedian": 11673.97,
+            "relativeMedian": 3.224,
+            "allocationsDeltaPerSample": [
+              40000,
+              40000,
+              40000,
+              40000,
+              40000
+            ],
+            "reference": {
+              "secondsMedian": 0.07242409998434596,
+              "allocations": 60000,
+              "reallocations": 0,
+              "checksum": 240000,
+              "allocatedPerSample": [
+                60000,
+                60000,
+                60000,
+                60000,
+                60000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.2334794000198599,
+              "allocations": 100000,
+              "reallocations": 0,
+              "checksum": 240000,
+              "allocatedPerSample": [
+                100000,
+                100000,
+                100000,
+                100000,
+                100000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-cookie-owned": {
+            "cNanosecondsMedian": 1165.66,
+            "xlangNanosecondsMedian": 3132.17,
+            "relativeMedian": 2.687,
+            "allocationsDeltaPerSample": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "reference": {
+              "secondsMedian": 0.02331320001394488,
+              "allocations": 40000,
+              "reallocations": 0,
+              "checksum": 4500000,
+              "allocatedPerSample": [
+                40000,
+                40000,
+                40000,
+                40000,
+                40000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.06264340001507662,
+              "allocations": 40000,
+              "reallocations": 0,
+              "checksum": 4500000,
+              "allocatedPerSample": [
+                40000,
+                40000,
+                40000,
+                40000,
+                40000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-cookie-batch-lifetime": {
+            "cNanosecondsMedian": 1322.595,
+            "xlangNanosecondsMedian": 8448.23,
+            "relativeMedian": 6.388,
+            "allocationsDeltaPerSample": [
+              40000,
+              40000,
+              40000,
+              40000,
+              40000
+            ],
+            "reference": {
+              "secondsMedian": 0.026451899990206584,
+              "allocations": 20000,
+              "reallocations": 0,
+              "checksum": 60000,
+              "allocatedPerSample": [
+                20000,
+                20000,
+                20000,
+                20000,
+                20000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.1689646000158973,
+              "allocations": 60000,
+              "reallocations": 0,
+              "checksum": 60000,
+              "allocatedPerSample": [
+                60000,
+                60000,
+                60000,
+                60000,
+                60000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-content-type-offsets": {
+            "cNanosecondsMedian": 1085.55,
+            "xlangNanosecondsMedian": 1331.39,
+            "relativeMedian": 1.226,
+            "allocationsDeltaPerSample": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "reference": {
+              "secondsMedian": 0.021711000008508563,
+              "allocations": 0,
+              "reallocations": 0,
+              "checksum": 900000,
+              "allocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.026627799990819767,
+              "allocations": 0,
+              "reallocations": 0,
+              "checksum": 900000,
+              "allocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "dynamic": {
+          "server-query-lifetime": {
+            "cNanosecondsMedian": 3401.47,
+            "xlangNanosecondsMedian": 10376.58,
+            "relativeMedian": 3.051,
+            "allocationsDeltaPerSample": [
+              40000,
+              40000,
+              40000,
+              40000,
+              40000
+            ],
+            "reference": {
+              "secondsMedian": 0.06802939999033697,
+              "allocations": 60000,
+              "reallocations": 0,
+              "checksum": 60000,
+              "allocatedPerSample": [
+                60000,
+                60000,
+                60000,
+                60000,
+                60000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.20753159999730997,
+              "allocations": 100000,
+              "reallocations": 0,
+              "checksum": 60000,
+              "allocatedPerSample": [
+                100000,
+                100000,
+                100000,
+                100000,
+                100000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-form-lifetime": {
+            "cNanosecondsMedian": 3509.735,
+            "xlangNanosecondsMedian": 10613.175,
+            "relativeMedian": 3.024,
+            "allocationsDeltaPerSample": [
+              40000,
+              40000,
+              40000,
+              40000,
+              40000
+            ],
+            "reference": {
+              "secondsMedian": 0.07019470000523143,
+              "allocations": 60000,
+              "reallocations": 0,
+              "checksum": 20000,
+              "allocatedPerSample": [
+                60000,
+                60000,
+                60000,
+                60000,
+                60000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.21226349999778904,
+              "allocations": 100000,
+              "reallocations": 0,
+              "checksum": 20000,
+              "allocatedPerSample": [
+                100000,
+                100000,
+                100000,
+                100000,
+                100000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-form-offset": {
+            "cNanosecondsMedian": 3657.945,
+            "xlangNanosecondsMedian": 12174.715,
+            "relativeMedian": 3.328,
+            "allocationsDeltaPerSample": [
+              40000,
+              40000,
+              40000,
+              40000,
+              40000
+            ],
+            "reference": {
+              "secondsMedian": 0.07315889999154024,
+              "allocations": 60000,
+              "reallocations": 0,
+              "checksum": 240000,
+              "allocatedPerSample": [
+                60000,
+                60000,
+                60000,
+                60000,
+                60000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.24349429999710992,
+              "allocations": 100000,
+              "reallocations": 0,
+              "checksum": 240000,
+              "allocatedPerSample": [
+                100000,
+                100000,
+                100000,
+                100000,
+                100000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-cookie-owned": {
+            "cNanosecondsMedian": 1591.525,
+            "xlangNanosecondsMedian": 4372.025,
+            "relativeMedian": 2.747,
+            "allocationsDeltaPerSample": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "reference": {
+              "secondsMedian": 0.03183049999643117,
+              "allocations": 40000,
+              "reallocations": 0,
+              "checksum": 4500000,
+              "allocatedPerSample": [
+                40000,
+                40000,
+                40000,
+                40000,
+                40000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.08744049997767434,
+              "allocations": 40000,
+              "reallocations": 0,
+              "checksum": 4500000,
+              "allocatedPerSample": [
+                40000,
+                40000,
+                40000,
+                40000,
+                40000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-cookie-batch-lifetime": {
+            "cNanosecondsMedian": 1949.93,
+            "xlangNanosecondsMedian": 8206.51,
+            "relativeMedian": 4.209,
+            "allocationsDeltaPerSample": [
+              40000,
+              40000,
+              40000,
+              40000,
+              40000
+            ],
+            "reference": {
+              "secondsMedian": 0.03899860000819899,
+              "allocations": 20000,
+              "reallocations": 0,
+              "checksum": 60000,
+              "allocatedPerSample": [
+                20000,
+                20000,
+                20000,
+                20000,
+                20000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.16413020002073608,
+              "allocations": 60000,
+              "reallocations": 0,
+              "checksum": 60000,
+              "allocatedPerSample": [
+                60000,
+                60000,
+                60000,
+                60000,
+                60000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-content-type-offsets": {
+            "cNanosecondsMedian": 695.67,
+            "xlangNanosecondsMedian": 1313.955,
+            "relativeMedian": 1.889,
+            "allocationsDeltaPerSample": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "reference": {
+              "secondsMedian": 0.013913400005549192,
+              "allocations": 0,
+              "reallocations": 0,
+              "checksum": 900000,
+              "allocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.0262790999840945,
+              "allocations": 0,
+              "reallocations": 0,
+              "checksum": 900000,
+              "allocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "firstServerForm": {
+        "static": {
+          "C": {
+            "samples": 11,
+            "secondsMedian": 1.6000005416572094e-05,
+            "secondsRange": [
+              1.4999997802078724e-05,
+              1.7900019884109497e-05
+            ],
+            "allocations": [
+              3
+            ],
+            "reallocations": [
+              0
+            ],
+            "checksum": 1
+          },
+          "xlang": {
+            "samples": 11,
+            "secondsMedian": 3.029999788850546e-05,
+            "secondsRange": [
+              2.859998494386673e-05,
+              3.1800009310245514e-05
+            ],
+            "allocations": [
+              5
+            ],
+            "reallocations": [
+              0
+            ],
+            "checksum": 1
+          }
+        },
+        "dynamic": {
+          "C": {
+            "samples": 11,
+            "secondsMedian": 2.440001117065549e-05,
+            "secondsRange": [
+              2.1800020476803184e-05,
+              3.5500008380040526e-05
+            ],
+            "allocations": [
+              3
+            ],
+            "reallocations": [
+              0
+            ],
+            "checksum": 1
+          },
+          "xlang": {
+            "samples": 11,
+            "secondsMedian": 4.0799990529194474e-05,
+            "secondsRange": [
+              3.57000099029392e-05,
+              5.370000144466758e-05
+            ],
+            "allocations": [
+              5
+            ],
+            "reallocations": [
+              0
+            ],
+            "checksum": 1
+          }
+        }
+      },
+      "abi": {
+        "compiler": "gcc (GCC) 16.2.0",
+        "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+        "codeSha256": "da5063c324e69e2e807b64e9e403be0eb44da26c94d99aed021b984daa4bb3f9",
+        "binarySha256": "3e8c2b04d18ab03f930ba952aff205879551042d67ea975b2977690d588bb397",
+        "layouts": {
+          "xstrview": {
+            "size": 16,
+            "alignment": 8,
+            "fields": {
+              "Data": {
+                "offset": 0,
+                "size": 8
+              },
+              "Size": {
+                "offset": 8,
+                "size": 8
+              }
+            }
+          },
+          "xqueryparamsconfig": {
+            "size": 56,
+            "alignment": 8,
+            "fields": {
+              "InitialPairs": {
+                "offset": 0,
+                "size": 8
+              },
+              "InitialBytes": {
+                "offset": 8,
+                "size": 8
+              },
+              "MaxPairs": {
+                "offset": 16,
+                "size": 8
+              },
+              "MaxName": {
+                "offset": 24,
+                "size": 8
+              },
+              "MaxValue": {
+                "offset": 32,
+                "size": 8
+              },
+              "MaxBytes": {
+                "offset": 40,
+                "size": 8
+              },
+              "Flags": {
+                "offset": 48,
+                "size": 4
+              }
+            }
+          },
+          "xcookiepair": {
+            "size": 32,
+            "alignment": 8,
+            "fields": {
+              "Name": {
+                "offset": 0,
+                "size": 16
+              },
+              "Value": {
+                "offset": 16,
+                "size": 16
+              }
+            }
+          },
+          "xmediatype": {
+            "size": 48,
+            "alignment": 8,
+            "fields": {
+              "Type": {
+                "offset": 0,
+                "size": 16
+              },
+              "Subtype": {
+                "offset": 16,
+                "size": 16
+              },
+              "Parameters": {
+                "offset": 32,
+                "size": 16
+              }
+            }
+          },
+          "XL6XhttpAuthSlice": {
+            "size": 24,
+            "alignment": 8,
+            "fields": {
+              "Offset": {
+                "offset": 0,
+                "size": 8
+              },
+              "Length": {
+                "offset": 8,
+                "size": 8
+              },
+              "Present": {
+                "offset": 16,
+                "size": 1
+              }
+            }
+          },
+          "XL6XhttpServerContentType": {
+            "size": 72,
+            "alignment": 8,
+            "fields": {
+              "Type": {
+                "offset": 0,
+                "size": 24
+              },
+              "Subtype": {
+                "offset": 24,
+                "size": 24
+              },
+              "Parameters": {
+                "offset": 48,
+                "size": 24
+              }
+            }
+          },
+          "xcookienext": {
+            "size": 4,
+            "alignment": 4,
+            "fields": {}
+          },
+          "xhttpnext": {
+            "size": 4,
+            "alignment": 4,
+            "fields": {}
+          },
+          "xhttpserverrequesterror": {
+            "size": 4,
+            "alignment": 4,
+            "fields": {}
+          },
+          "size_t": {
+            "size": 8,
+            "alignment": 8,
+            "fields": {}
+          }
+        },
+        "constants": {
+          "XCOOKIE_NEXT_ERROR": -1,
+          "XCOOKIE_NEXT_END": 0,
+          "XCOOKIE_NEXT_ITEM": 1,
+          "XHTTP_NEXT_ERROR": -1,
+          "XHTTP_NEXT_END": 0,
+          "XHTTP_NEXT_ITEM": 1,
+          "XHTTP_SERVER_REQUEST_ERROR_HEADER": 4,
+          "XHTTP_SERVER_REQUEST_ERROR_CONTENT_TYPE": 5,
+          "XHTTP_SERVER_REQUEST_ERROR_QUERY": 7,
+          "XHTTP_SERVER_REQUEST_ERROR_FORM": 8
+        }
+      },
+      "comparisons": {
+        "static": {
+          "sharedConsumer": {
+            "inputsSha256": "b6a44a01be86d8c7b1c0718d5b80d5cf34c604aafcbe9a5674b677a14185f779",
+            "artifactSha256": "179805d079b58fdf6ae66495881857c2a7a62e0fc8f3cf7fa658f1fdd62b5f3a",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll"
+            ],
+            "result": "xhttp shared consumer and selected provider physically unloaded"
+          },
+          "pairedBenchmark": {
+            "inputsSha256": "822a0fbfa91d47ec617e98a3c2bccbb9cd03147bd51dd7d657d2ed80d97b0059",
+            "artifactSha256": "8231e13bc67a3771c3b7dfdb9a9d015ade509e38e81dffa40b8fde6a3870ae5f",
+            "imports": [
+              "msvcrt.dll",
+              "kernel32.dll",
+              "SHELL32.dll"
+            ],
+            "iterations": 20000
+          }
+        },
+        "dynamic": {
+          "sharedConsumer": {
+            "inputsSha256": "1014e4f8694d7c3837ae6d4b694c71caa7e4146fac694038912fa909f96902ef",
+            "artifactSha256": "7479278daf62df13f9a0ab239e7ba104c3f99774cd41917027e71255c1ddd45e",
+            "imports": [
+              "msvcrt.dll",
+              "xhttp_native.dll",
+              "kernel32.dll",
+              "ucrtbase.dll"
+            ],
+            "result": "xhttp shared consumer and selected provider physically unloaded"
+          },
+          "pairedBenchmark": {
+            "inputsSha256": "cc03934bf68bcad218eb99f1a495a76515851c770314dbaebdb21dc89f3bcac6",
+            "artifactSha256": "af76bfd8082a4a45e0c5efa338c1b0b9ec72f588da8883eb5e5fe27ec0bb1a0e",
+            "imports": [
+              "msvcrt.dll",
+              "xhttp_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "iterations": 20000
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "nativeCompiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "languageCompiler": "xlang 0.6.2 (0x00000602)",
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "nativeArtifacts": {
+        "libxhttp_policy_native.so": "d911ef0cbca7e67f16b8b8741ccb2fe0f91d54e1d8a46f7a79d54a13bef126b6",
+        "libxhttp_policy_native.a": "ef7da2dff16c3513fbbc5d86ef53b23194c7afe1b51eee6681ba45248066e63f",
+        "libxhttp_native.so": "caab5e8ea7773f59ba6fc19a5326bb53f6077e10e1747cdb054d7ef6bc02c374",
+        "libxhttp_native.a": "3ac9903477bff4269137eae3d6c586e851da28db3c11b38acdfb4362b4a9a2e6"
+      },
+      "frozenCandidate": {
+        "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/xhttp-server-fields-linux-x64.tar.gz",
+        "sha256": "71aa7772b4fbd5647edd90f17f8a3062991bf80c4c2ba283d404c45c9d2222a7"
+      },
+      "packageMemberSha256": {
+        "xhttp/README.md": "476b8556d1dc7905327b6b37bdd3b0d8e8d8c939f7590eb3e28216238b53e69d",
+        "xhttp/src/server.xl": "df048bb7cd9eb4f060c2437ad44fb6f00f362b64fdfb161a75afa68647019213",
+        "xhttp/native/server.c": "fef5bd3ac13335a410cacf7a1d8019bfe63400a689c183c988e0b88aeda5d105",
+        "xhttp/include/xlang_xhttp.h": "e88b9de34f05b1af2d8fd5cf03547ad9d976b0ee755868502dea4c433de0f96c",
+        "xhttp/include/xlang_xhttp_server.h": "9e7fbdceb774957bc04a7cecd5b1a1161e8d7eaeafe5f9c641e189ccf9df10ea",
+        "xhttp/include/xlang_xhttp_server_fields.h": "590a10d7af1a9abb0d926337c0ccecfbc5342240dad37d1fb7cbaa6259917b14",
+        "xhttp/include/xlang_xhttp_server_auth.h": "83781a1f25a6706803cc5e6f1c15cabd958dd424ce33cc3fddecb0b49dc3ed04",
+        "xhttp/include/xlang_xhttp_query_params.h": "9ec6078f26b37b060fa507f65adb1a9e882f7a7078c3dbfc2e38f7dd35682526",
+        "xhttp/vendor/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+        "xhttp/vendor/LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+        "xhttp/examples/read_server_query_params.xl": "9544d7331a79592d6339c2aff38114fd349f09a2d9e77fa75b1edbbc5c0dc07c",
+        "xhttp/examples/read_server_cookies.xl": "3410c2d624cf1f87afde788af0c3bbb1675399e0b0c1261ebea7d3c74c41f8a0",
+        "xhttp/examples/handle_server_form_over_loopback.xl": "5f7d6a9d52064d75f2419613797c36210666ff4df2a9d3cc8ae928ed344afdf4",
+        "xhttp/include/xhttp_native_host.h": "5bf3c505ff477b534263f067796568e63787c8d1afe798305334fddea5369ee2",
+        "xhttp/xlang.package.json": "5af329320d0b7797bfd769bed0b8080fdbc856e935d59df4d36ef10138dd27ed",
+        "xhttp/native/static/xlang.package.json": "a70067e5f83f14eae4ee6291cfba0de77e89e8469a79f48132999df3d3949c50",
+        "xhttp/native/libxhttp_native.so": "caab5e8ea7773f59ba6fc19a5326bb53f6077e10e1747cdb054d7ef6bc02c374",
+        "xhttp/native/static/libxhttp_native.a": "3ac9903477bff4269137eae3d6c586e851da28db3c11b38acdfb4362b4a9a2e6"
+      },
+      "checks": {
+        "upstreamPreflight": 8,
+        "xhttpNativeCases": 95,
+        "defaultContracts": 51,
+        "defaultStandaloneExamples": 47,
+        "xhttpPolicyCases": 26,
+        "sourceCheckJitAot": 3,
+        "explicitStaticJit": 5,
+        "restoredJitExamplesPerMode": 3,
+        "restoredAotExamplesPerMode": 3
+      },
+      "reports": {
+        "httpBuild": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/httpBuild.json",
+          "sha256": "e3abb6e9cc68cf9daa7541feaacb3b540e54c99c46dfcf93ad4936a948a54b42"
+        },
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/policyBuild.json",
+          "sha256": "12bf273cd7b31020619abdf3c7d2a877c1273006a565c83df77a51581c4a3390"
+        },
+        "nativeMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/nativeMatrix.json",
+          "sha256": "57c824515a1d54eb1b3ed81c37f857f1ad228b3e2726ecc52431dccfc5b07b7d"
+        },
+        "defaultRegression": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/defaultRegression.json",
+          "sha256": "56739d9d6e9a95e825775e7970e3bc80a22b6f0f2550ca78a2774f72fa63ca56"
+        },
+        "policyRegression": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/policyRegression.json",
+          "sha256": "59beb924279e3eac43dc9d3a7a93ba23fe1777705a9f72b69b8279b2119ca92a"
+        },
+        "pairedBenchAndUnload": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/pairedBenchAndUnload.json",
+          "sha256": "d431292a87362fdae66d64ed05ef46bf2cdb98d8e4bf50a05ef3cc52a0e563b1"
+        },
+        "restoredArchive": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/restoredArchive.json",
+          "sha256": "15b2d2ac5c54ed1e904019524d6d2b8579f63cb60df88f7cc543658f4e19f62e"
+        },
+        "sourcePackage": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/sourcePackage.json",
+          "sha256": "13d60004992d77efe07e9d76b0ecbabd37589e322f3391c533d5404e5d1293be"
+        },
+        "abiLayout": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/abiLayout.json",
+          "sha256": "95ce2b5b5681525fad4b1f02bea238ae073762d8f10295f54657c965c381fdea"
+        },
+        "staticHotSamples": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/static-bench-isolated.log",
+          "sha256": "3c5c69947bce1a075e68a7f7ec4421002f7e267951ab51adfc7c98dbb3a85355"
+        },
+        "staticColdSamples": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/static-first-server-form.json",
+          "sha256": "8c12f15640927fe239ad236633fa7f6ea982d69a90c1d673a54cbf5026a26037"
+        },
+        "dynamicHotSamples": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/dynamic-bench-isolated.log",
+          "sha256": "4dc9c0cf27fb1aa9fc8a11ca9271fcd39d05244d84fcd5dc3bb4a3832b83acbc"
+        },
+        "dynamicColdSamples": {
+          "path": "E:/xlang-acceptance/xhttp-server-fields-20261206-qualified/linux-evidence/dynamic-first-server-form.json",
+          "sha256": "8180b7fb88cc99ac30dbf401529c6b5006aa816e190171a5d6f18eca7ee6c3f5"
+        },
+        "upstream": {
+          "path": "E:/xlang-acceptance/xhttp-server-auth-20261205/linux-evidence/requestFieldsPreflight.json",
+          "sha256": "e1cd744579c15f2f7a25c9ae5b56a069a16498cb8d7c15545412e1f0d51d1790"
+        }
+      },
+      "benchmark": {
+        "static": {
+          "server-query-lifetime": {
+            "cNanosecondsMedian": 705.445,
+            "xlangNanosecondsMedian": 2649.025,
+            "relativeMedian": 3.755,
+            "allocationsDeltaPerSample": [
+              40000,
+              40000,
+              40000,
+              40000,
+              40000
+            ],
+            "reference": {
+              "secondsMedian": 0.014108899995335378,
+              "allocations": 60000,
+              "reallocations": 0,
+              "checksum": 60000,
+              "allocatedPerSample": [
+                60000,
+                60000,
+                60000,
+                60000,
+                60000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.052980499996920116,
+              "allocations": 100000,
+              "reallocations": 0,
+              "checksum": 60000,
+              "allocatedPerSample": [
+                100000,
+                100000,
+                100000,
+                100000,
+                100000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-form-lifetime": {
+            "cNanosecondsMedian": 1097.6,
+            "xlangNanosecondsMedian": 3320.505,
+            "relativeMedian": 3.025,
+            "allocationsDeltaPerSample": [
+              40000,
+              40000,
+              40000,
+              40000,
+              40000
+            ],
+            "reference": {
+              "secondsMedian": 0.02195199999550823,
+              "allocations": 60000,
+              "reallocations": 0,
+              "checksum": 20000,
+              "allocatedPerSample": [
+                60000,
+                60000,
+                60000,
+                60000,
+                60000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.06641010100429412,
+              "allocations": 100000,
+              "reallocations": 0,
+              "checksum": 20000,
+              "allocatedPerSample": [
+                100000,
+                100000,
+                100000,
+                100000,
+                100000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-form-offset": {
+            "cNanosecondsMedian": 1107.075,
+            "xlangNanosecondsMedian": 4047.99,
+            "relativeMedian": 3.656,
+            "allocationsDeltaPerSample": [
+              40000,
+              40000,
+              40000,
+              40000,
+              40000
+            ],
+            "reference": {
+              "secondsMedian": 0.022141499997815117,
+              "allocations": 60000,
+              "reallocations": 0,
+              "checksum": 240000,
+              "allocatedPerSample": [
+                60000,
+                60000,
+                60000,
+                60000,
+                60000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.08095980000507552,
+              "allocations": 100000,
+              "reallocations": 0,
+              "checksum": 240000,
+              "allocatedPerSample": [
+                100000,
+                100000,
+                100000,
+                100000,
+                100000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-cookie-owned": {
+            "cNanosecondsMedian": 549.16,
+            "xlangNanosecondsMedian": 1197.05,
+            "relativeMedian": 2.18,
+            "allocationsDeltaPerSample": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "reference": {
+              "secondsMedian": 0.01098319998709485,
+              "allocations": 40000,
+              "reallocations": 0,
+              "checksum": 4500000,
+              "allocatedPerSample": [
+                40000,
+                40000,
+                40000,
+                40000,
+                40000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.023941000006743707,
+              "allocations": 40000,
+              "reallocations": 0,
+              "checksum": 4500000,
+              "allocatedPerSample": [
+                40000,
+                40000,
+                40000,
+                40000,
+                40000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-cookie-batch-lifetime": {
+            "cNanosecondsMedian": 647.63,
+            "xlangNanosecondsMedian": 2592.22,
+            "relativeMedian": 4.003,
+            "allocationsDeltaPerSample": [
+              40000,
+              40000,
+              40000,
+              40000,
+              40000
+            ],
+            "reference": {
+              "secondsMedian": 0.012952599994605407,
+              "allocations": 20000,
+              "reallocations": 0,
+              "checksum": 60000,
+              "allocatedPerSample": [
+                20000,
+                20000,
+                20000,
+                20000,
+                20000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.051844400994013995,
+              "allocations": 60000,
+              "reallocations": 0,
+              "checksum": 60000,
+              "allocatedPerSample": [
+                60000,
+                60000,
+                60000,
+                60000,
+                60000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-content-type-offsets": {
+            "cNanosecondsMedian": 234.335,
+            "xlangNanosecondsMedian": 498.335,
+            "relativeMedian": 2.127,
+            "allocationsDeltaPerSample": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "reference": {
+              "secondsMedian": 0.0046867000055499375,
+              "allocations": 0,
+              "reallocations": 0,
+              "checksum": 900000,
+              "allocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.009966700003133155,
+              "allocations": 0,
+              "reallocations": 0,
+              "checksum": 900000,
+              "allocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "dynamic": {
+          "server-query-lifetime": {
+            "cNanosecondsMedian": 3103.31,
+            "xlangNanosecondsMedian": 9449.105,
+            "relativeMedian": 3.045,
+            "allocationsDeltaPerSample": [
+              40000,
+              40000,
+              40000,
+              40000,
+              40000
+            ],
+            "reference": {
+              "secondsMedian": 0.062066201004199684,
+              "allocations": 60000,
+              "reallocations": 0,
+              "checksum": 60000,
+              "allocatedPerSample": [
+                60000,
+                60000,
+                60000,
+                60000,
+                60000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.18898210099723656,
+              "allocations": 100000,
+              "reallocations": 0,
+              "checksum": 60000,
+              "allocatedPerSample": [
+                100000,
+                100000,
+                100000,
+                100000,
+                100000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-form-lifetime": {
+            "cNanosecondsMedian": 3444.895,
+            "xlangNanosecondsMedian": 9704.54,
+            "relativeMedian": 2.817,
+            "allocationsDeltaPerSample": [
+              40000,
+              40000,
+              40000,
+              40000,
+              40000
+            ],
+            "reference": {
+              "secondsMedian": 0.0688979010010371,
+              "allocations": 60000,
+              "reallocations": 0,
+              "checksum": 20000,
+              "allocatedPerSample": [
+                60000,
+                60000,
+                60000,
+                60000,
+                60000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.19409080100012943,
+              "allocations": 100000,
+              "reallocations": 0,
+              "checksum": 20000,
+              "allocatedPerSample": [
+                100000,
+                100000,
+                100000,
+                100000,
+                100000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-form-offset": {
+            "cNanosecondsMedian": 3302.025,
+            "xlangNanosecondsMedian": 11612.06,
+            "relativeMedian": 3.517,
+            "allocationsDeltaPerSample": [
+              40000,
+              40000,
+              40000,
+              40000,
+              40000
+            ],
+            "reference": {
+              "secondsMedian": 0.06604050000896677,
+              "allocations": 60000,
+              "reallocations": 0,
+              "checksum": 240000,
+              "allocatedPerSample": [
+                60000,
+                60000,
+                60000,
+                60000,
+                60000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.2322412009962136,
+              "allocations": 100000,
+              "reallocations": 0,
+              "checksum": 240000,
+              "allocatedPerSample": [
+                100000,
+                100000,
+                100000,
+                100000,
+                100000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-cookie-owned": {
+            "cNanosecondsMedian": 1038.97,
+            "xlangNanosecondsMedian": 2926.16,
+            "relativeMedian": 2.816,
+            "allocationsDeltaPerSample": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "reference": {
+              "secondsMedian": 0.020779400001629256,
+              "allocations": 40000,
+              "reallocations": 0,
+              "checksum": 4500000,
+              "allocatedPerSample": [
+                40000,
+                40000,
+                40000,
+                40000,
+                40000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.05852319998666644,
+              "allocations": 40000,
+              "reallocations": 0,
+              "checksum": 4500000,
+              "allocatedPerSample": [
+                40000,
+                40000,
+                40000,
+                40000,
+                40000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-cookie-batch-lifetime": {
+            "cNanosecondsMedian": 1161.69,
+            "xlangNanosecondsMedian": 6667.305,
+            "relativeMedian": 5.739,
+            "allocationsDeltaPerSample": [
+              40000,
+              40000,
+              40000,
+              40000,
+              40000
+            ],
+            "reference": {
+              "secondsMedian": 0.02323380000598263,
+              "allocations": 20000,
+              "reallocations": 0,
+              "checksum": 60000,
+              "allocatedPerSample": [
+                20000,
+                20000,
+                20000,
+                20000,
+                20000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.1333461000031093,
+              "allocations": 60000,
+              "reallocations": 0,
+              "checksum": 60000,
+              "allocatedPerSample": [
+                60000,
+                60000,
+                60000,
+                60000,
+                60000
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "server-content-type-offsets": {
+            "cNanosecondsMedian": 531.46,
+            "xlangNanosecondsMedian": 1049.185,
+            "relativeMedian": 1.974,
+            "allocationsDeltaPerSample": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "reference": {
+              "secondsMedian": 0.010629199998220429,
+              "allocations": 0,
+              "reallocations": 0,
+              "checksum": 900000,
+              "allocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "language": {
+              "secondsMedian": 0.020983700000215322,
+              "allocations": 0,
+              "reallocations": 0,
+              "checksum": 900000,
+              "allocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "reallocatedPerSample": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "firstServerForm": {
+        "static": {
+          "C": {
+            "samples": 11,
+            "secondsMedian": 7.299997378140688e-06,
+            "secondsRange": [
+              6.399990525096655e-06,
+              1.5900004655122757e-05
+            ],
+            "allocations": [
+              3
+            ],
+            "reallocations": [
+              0
+            ],
+            "checksum": 1
+          },
+          "xlang": {
+            "samples": 11,
+            "secondsMedian": 1.239999255631119e-05,
+            "secondsRange": [
+              8.999995770864189e-06,
+              1.6400008462369442e-05
+            ],
+            "allocations": [
+              5
+            ],
+            "reallocations": [
+              0
+            ],
+            "checksum": 1
+          }
+        },
+        "dynamic": {
+          "C": {
+            "samples": 11,
+            "secondsMedian": 1.4599994756281376e-05,
+            "secondsRange": [
+              1.2099990271963179e-05,
+              2.2199994418770075e-05
+            ],
+            "allocations": [
+              3
+            ],
+            "reallocations": [
+              0
+            ],
+            "checksum": 1
+          },
+          "xlang": {
+            "samples": 11,
+            "secondsMedian": 2.4499997380189598e-05,
+            "secondsRange": [
+              1.9400002202019095e-05,
+              9.089999366551638e-05
+            ],
+            "allocations": [
+              5
+            ],
+            "reallocations": [
+              0
+            ],
+            "checksum": 1
+          }
+        }
+      },
+      "abi": {
+        "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+        "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+        "codeSha256": "7bff503da5bc449554816be8450990d8c419548be1f46288dc7954dce47059e4",
+        "binarySha256": "b50d8b6d5a92af865926edaf176010e195226c5b9967637c14eeba194608bb56",
+        "layouts": {
+          "xstrview": {
+            "size": 16,
+            "alignment": 8,
+            "fields": {
+              "Data": {
+                "offset": 0,
+                "size": 8
+              },
+              "Size": {
+                "offset": 8,
+                "size": 8
+              }
+            }
+          },
+          "xqueryparamsconfig": {
+            "size": 56,
+            "alignment": 8,
+            "fields": {
+              "InitialPairs": {
+                "offset": 0,
+                "size": 8
+              },
+              "InitialBytes": {
+                "offset": 8,
+                "size": 8
+              },
+              "MaxPairs": {
+                "offset": 16,
+                "size": 8
+              },
+              "MaxName": {
+                "offset": 24,
+                "size": 8
+              },
+              "MaxValue": {
+                "offset": 32,
+                "size": 8
+              },
+              "MaxBytes": {
+                "offset": 40,
+                "size": 8
+              },
+              "Flags": {
+                "offset": 48,
+                "size": 4
+              }
+            }
+          },
+          "xcookiepair": {
+            "size": 32,
+            "alignment": 8,
+            "fields": {
+              "Name": {
+                "offset": 0,
+                "size": 16
+              },
+              "Value": {
+                "offset": 16,
+                "size": 16
+              }
+            }
+          },
+          "xmediatype": {
+            "size": 48,
+            "alignment": 8,
+            "fields": {
+              "Type": {
+                "offset": 0,
+                "size": 16
+              },
+              "Subtype": {
+                "offset": 16,
+                "size": 16
+              },
+              "Parameters": {
+                "offset": 32,
+                "size": 16
+              }
+            }
+          },
+          "XL6XhttpAuthSlice": {
+            "size": 24,
+            "alignment": 8,
+            "fields": {
+              "Offset": {
+                "offset": 0,
+                "size": 8
+              },
+              "Length": {
+                "offset": 8,
+                "size": 8
+              },
+              "Present": {
+                "offset": 16,
+                "size": 1
+              }
+            }
+          },
+          "XL6XhttpServerContentType": {
+            "size": 72,
+            "alignment": 8,
+            "fields": {
+              "Type": {
+                "offset": 0,
+                "size": 24
+              },
+              "Subtype": {
+                "offset": 24,
+                "size": 24
+              },
+              "Parameters": {
+                "offset": 48,
+                "size": 24
+              }
+            }
+          },
+          "xcookienext": {
+            "size": 4,
+            "alignment": 4,
+            "fields": {}
+          },
+          "xhttpnext": {
+            "size": 4,
+            "alignment": 4,
+            "fields": {}
+          },
+          "xhttpserverrequesterror": {
+            "size": 4,
+            "alignment": 4,
+            "fields": {}
+          },
+          "size_t": {
+            "size": 8,
+            "alignment": 8,
+            "fields": {}
+          }
+        },
+        "constants": {
+          "XCOOKIE_NEXT_ERROR": -1,
+          "XCOOKIE_NEXT_END": 0,
+          "XCOOKIE_NEXT_ITEM": 1,
+          "XHTTP_NEXT_ERROR": -1,
+          "XHTTP_NEXT_END": 0,
+          "XHTTP_NEXT_ITEM": 1,
+          "XHTTP_SERVER_REQUEST_ERROR_HEADER": 4,
+          "XHTTP_SERVER_REQUEST_ERROR_CONTENT_TYPE": 5,
+          "XHTTP_SERVER_REQUEST_ERROR_QUERY": 7,
+          "XHTTP_SERVER_REQUEST_ERROR_FORM": 8
+        }
+      },
+      "comparisons": {
+        "static": {
+          "sharedConsumer": {
+            "inputsSha256": "bd80ec3b2462b850149e7c998686660eb12cf6976802efd2ef1d8e4830009c59",
+            "artifactSha256": "69223a6036a5e55845fed67973fdbef78afc88200df8eb8acac526905d66fdf1",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "result": "xhttp shared consumer and selected provider physically unloaded"
+          },
+          "pairedBenchmark": {
+            "inputsSha256": "2751cd4fd23dd74cf097b95bc7554b00aa9dec69da75326f54667e3d254dcc8d",
+            "artifactSha256": "fc3612e2a0f6a5970356944436fba977e3a0f42aec14bf5b72506d7a353c4701",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "iterations": 20000
+          }
+        },
+        "dynamic": {
+          "sharedConsumer": {
+            "inputsSha256": "712cd58823fb355800f12717fe5621c09f97ca2276ce5f003631c0ad1d667411",
+            "artifactSha256": "c337651302399628224fe057b6f73dcce8b70f3419e14f7fee7619944e026e36",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxhttp_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "result": "xhttp shared consumer and selected provider physically unloaded"
+          },
+          "pairedBenchmark": {
+            "inputsSha256": "dc58b83fed327df47c71519c08abd03cfc76bb34ea938b6ddd89a03011c85072",
+            "artifactSha256": "1048fbe1c1c518547dace6f4ba2ab090e65ae93368920ad350ce7b045b6d0544",
+            "imports": [
+              "libm.so.6",
+              "libmvec.so.1",
+              "libxhttp_native.so",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "iterations": 20000
+          }
+        }
+      }
+    }
+  },
+  "benchmarkHotSamples": 5,
+  "benchmarkIterations": 20000,
+  "benchmarkColdPairs": 11,
+  "ownershipAndCosts": [
+    "Query and form directly adopt the independent native QueryParams reference. The optional bounded Buffer is written by the upstream parser without an intermediate copy; the checked bridge preserves the original native diagnostic and the written offset on failure.",
+    "The Cookie count and batch use authoritative XRT validation. Batch creation sizes and allocates once, fills the native pair array and retains the request. The native fill also validates all Cookie fields, so the count plus fill has an extra sizing traversal relative to a C caller with an already-sized array. The matched C lifecycle control explicitly sizes, fills and retains the same request.",
+    "Batch pairs borrow the kept request. When a caller fetches a pair, the language builds independent bytes for both counted fields. The C single-Cookie reference also allocates and copies the exact same bytes. The Content-Type result projects request-relative offsets by looking up the already validated field once. It allocates no output payload.",
+    "Hot measurements include managed ownership, lookup and close as used by applications. The offset-phase comparison includes reading the bytes written into the same caller-owned Buffer. Cold timing begins with the first form parse after process-local fixture setup."
+  ],
+  "pending": [
+    "Multipart server form data and low-level multipart support",
+    "Native server event callbacks and non-buffered request modes",
+    "Standalone xhttp-server service and remaining xhttp products and delivery"
+  ]
+}

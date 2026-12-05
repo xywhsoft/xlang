@@ -95,6 +95,17 @@ export extern "XL6XhttpServerTarget" struct ServerTargetView @header("xlang_xhtt
     ServerAuthorityView Host
 end
 
+export extern "XL6XhttpServerContentType" struct ServerContentTypeView @header("xlang_xhttp_server_fields.h")
+    AuthSlice Type
+    AuthSlice Subtype
+    AuthSlice Parameters
+end
+
+export class ServerParamOffset
+    static extern "xl6XhttpServerParamOffsetSize" @header("xlang_xhttp_server_fields.h") @no_raise func storageSize() as c_size
+    static extern "xl6XhttpServerReadParamOffset" @header("xlang_xhttp_server_fields.h") @no_raise @c_span(0,"const void*","size_t") @c_output(2) func read(Buffer storage) as c_size
+end
+
 export extern "xhttpreplyconfig" struct HttpReplyConfig @header("xlang_xhttp_server.h")
     HttpHeadersConfig Headers
     HttpHeadersConfig Trailers
@@ -110,6 +121,7 @@ extern "xrtHttpServerRequestDestroy" @header("xlang_xhttp_server.h") @no_raise @
 extern "xrtHttpReplyDestroy" @header("xlang_xhttp_server.h") @no_raise @nonblocking @c_result("local_drop") func _dropServerReply(HttpReply reply)
 extern "xrtHttp1ServerExchangeDestroy" @header("xlang_xhttp_server.h") @no_raise @nonblocking @c_result("local_drop") func _dropServerExchange(Http1ServerExchange exchange)
 extern "xrtHttp1ServerResponseDestroy" @header("xlang_xhttp_server.h") @no_raise @nonblocking @c_result("local_drop") func _dropServerResponse(Http1ServerResponse response)
+extern "xl6XhttpServerCookiesDrop" @header("xlang_xhttp_server_fields.h") @no_raise @nonblocking @c_result("local_drop") func _dropServerCookies(HttpServerCookies cookies)
 
 export extern "xhttpserverrequest*" class HttpServerRequest @header("xlang_xhttp_server.h") @lifetime("owned") @policy("xl6XhttpServerRequestPolicy")
     native point handle
@@ -131,6 +143,15 @@ export extern "xhttpserverrequest*" class HttpServerRequest @header("xlang_xhttp
     extern "xrtHttpServerRequestHeaderCount" @no_raise @c_const(0) get headerCount() as c_size
     extern "xl6XhttpServerRequestHeaderAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func headerAt(c_size index) as (bytes?,bytes?)
     extern "xl6XhttpServerRequestHeaderDataAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func headerDataAt(c_size index) as (bytes?,bytes?)
+    extern "xl6XhttpServerRequestQueryParams" @no_raise @c_const(0) @c_null(1,"const xqueryparamsconfig*") @c_span(0,"void*","size_t") @c_result("owned_view") @factory(4,0,_dropQueryParams) func queryParams(Buffer? errorOffset=null) as QueryParams
+    extern "xl6XhttpServerRequestQueryParams" @no_raise @c_const(0) @c_ref(0) @c_span(1,"void*","size_t") @c_result("owned_view") @factory(4,0,_dropQueryParams) func queryParams(QueryParamsConfig config, Buffer? errorOffset=null) as QueryParams
+    extern "xl6XhttpServerRequestForm" @no_raise @c_const(0) @c_null(1,"const xqueryparamsconfig*") @c_span(0,"void*","size_t") @c_result("owned_view") @factory(4,0,_dropQueryParams) func form(Buffer? errorOffset=null) as QueryParams
+    extern "xl6XhttpServerRequestForm" @no_raise @c_const(0) @c_ref(0) @c_span(1,"void*","size_t") @c_result("owned_view") @factory(4,0,_dropQueryParams) func form(QueryParamsConfig config, Buffer? errorOffset=null) as QueryParams
+    extern "xl6XhttpServerRequestCookieCount" @no_raise @c_const(0) @c_output(1,0) func cookieCount() as c_size
+    extern "xl6XhttpServerCookiesOpen" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropServerCookies) func cookies() as HttpServerCookies
+    extern "xl6XhttpServerRequestCookie" @no_raise @c_const(0) @c_bytes_view(0) @c_outputs(2,3,4) @c_status(0) @c_output_view(3,"bytes") @c_output_view(4,"bytes") func cookie(bytes name) as (c_int,bytes?,bytes?)
+    extern "xl6XhttpServerRequestContentType" @no_raise @c_const(0) @c_outputs(1,2) @c_status(0) func contentType() as (c_int,ServerContentTypeView)
+    extern "xl6XhttpServerRequestContentTypeBytes" @no_raise @c_const(0) @c_ref(0) @c_output(2) @c_output_view(2,"bytes") func contentTypeBytes(AuthSlice slice) as bytes?
     extern "xl6XhttpServerRequestAuth" @no_raise @c_const(0) @c_outputs(1,2,3,4) @c_status(0) @c_output_view(3,"bytes") @c_output_view(4,"bytes") func auth() as (c_int,c_uint,bytes?,bytes?)
     extern "xl6XhttpServerRequestProxyAuth" @no_raise @c_const(0) @c_outputs(1,2,3,4) @c_status(0) @c_output_view(3,"bytes") @c_output_view(4,"bytes") func proxyAuth() as (c_int,c_uint,bytes?,bytes?)
     extern "xl6XhttpServerRequestBearerAuth" @no_raise @c_const(0) @c_outputs(1,2) @c_status(0) @c_output_view(2,"bytes") func bearerAuth() as (c_int,bytes?)
@@ -145,6 +166,13 @@ export extern "xhttpserverrequest*" class HttpServerRequest @header("xlang_xhttp
     extern "xrtHttpServerRequestTrailerCount" @no_raise @c_const(0) get trailerCount() as c_size
     extern "xl6XhttpServerRequestTrailerAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func trailerAt(c_size index) as (bytes?,bytes?)
     extern "xl6XhttpServerRequestTrailerDataAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func trailerDataAt(c_size index) as (bytes?,bytes?)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6XhttpServerCookies*" class HttpServerCookies @header("xlang_xhttp_server_fields.h") @lifetime("owned") @policy("xl6XhttpServerCookiesPolicy")
+    native point handle
+    extern "xl6XhttpServerCookiesCount" @no_raise @c_const(0) get count() as c_size
+    extern "xl6XhttpServerCookiesAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func at(c_size index) as (bytes?,bytes?)
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 

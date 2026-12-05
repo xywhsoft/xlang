@@ -160,6 +160,9 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->serverOutputSize != expected.serverOutputSize || contract->serverBodyPolicySize != expected.serverBodyPolicySize ||
         contract->serverRequestErrorSize != expected.serverRequestErrorSize || contract->serverErrorSize != expected.serverErrorSize ||
         contract->serverResponseErrorSize != expected.serverResponseErrorSize || contract->serverBodyModeSize != expected.serverBodyModeSize ||
+        contract->cookiePairSize != expected.cookiePairSize || contract->cookiePairNameOffset != expected.cookiePairNameOffset ||
+        contract->cookiePairValueOffset != expected.cookiePairValueOffset || contract->cookieNextSize != expected.cookieNextSize ||
+        contract->mediaTypeNameOffset != expected.mediaTypeNameOffset || contract->mediaTypeSubtypeOffset != expected.mediaTypeSubtypeOffset ||
         !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;

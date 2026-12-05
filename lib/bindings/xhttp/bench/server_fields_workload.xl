@@ -1,0 +1,185 @@
+import xhttp
+
+extern "XhttpServerFieldsMeasurement" struct Measurement @header("server_fields_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpBenchServerQuery" @header("server_fields_reference.h") @no_raise @c_const(0) @c_output(2,1) func cQuery(xhttp.HttpServerRequest request, uint64 iterations) as Measurement
+extern "xhttpBenchServerForm" @header("server_fields_reference.h") @no_raise @c_const(0) @c_output(2,1) func cForm(xhttp.HttpServerRequest request, uint64 iterations) as Measurement
+extern "xhttpBenchServerFormOffset" @header("server_fields_reference.h") @no_raise @c_const(0) @c_span(1,"void*","size_t") @c_output(4,1) func cFormOffset(xhttp.HttpServerRequest request, Buffer offset, uint64 iterations) as Measurement
+extern "xhttpBenchServerCookie" @header("server_fields_reference.h") @no_raise @c_const(0) @c_output(2,1) func cCookie(xhttp.HttpServerRequest request, uint64 iterations) as Measurement
+extern "xhttpBenchServerCookieBatch" @header("server_fields_reference.h") @no_raise @c_const(0) @c_output(2,1) func cCookieBatch(xhttp.HttpServerRequest request, uint64 iterations) as Measurement
+extern "xhttpBenchServerContentType" @header("server_fields_reference.h") @no_raise @c_const(0) @c_output(2,1) func cContentType(xhttp.HttpServerRequest request, uint64 iterations) as Measurement
+
+func sampleRequest() as xhttp.HttpServerRequest
+    auto exchange = xhttp.Http1ServerExchange.open()
+    bytes input = (b"POST /catalog?tag=tea&tag=coffee&empty= HTTP/1.1\r\nHost: guide.invalid\r\n" +
+        b"Cookie: sid=demo; theme=dark\r\nCookie: view=compact\r\n" +
+        b"Content-Type: application/x-www-form-urlencoded; charset=UTF-8\r\nContent-Length: 11\r\n\r\nq=black+tea")
+    auto status, accepted = exchange.feed(input)
+    assert status == xhttp.XHTTP1_SERVER_FEED_COMPLETE and accepted == c_size(input.length)
+    auto request = exchange.request()
+    exchange.close()
+    if request != null then return request end
+    throw RuntimeError "completed request missing"
+end
+
+func record(string phase, Measurement reference, c_double elapsed, Heap before, Heap after, uint64 checksum)
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func formLoop(xhttp.HttpServerRequest request, int iterations) as uint64
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto params = request.form()
+        checksum += uint64(params.count)
+        params.close()
+    end
+    return checksum
+end
+
+func compareParams(xhttp.HttpServerRequest request, Buffer offset, int iterations)
+    auto reference = cQuery(request, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto params = request.queryParams()
+        checksum += uint64(params.count)
+        params.close()
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("server-query-lifetime", reference, elapsed, before, after, checksum)
+
+    reference = cForm(request, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = formLoop(request, iterations)
+    elapsed = now() - start
+    after = heap()
+    record("server-form-lifetime", reference, elapsed, before, after, checksum)
+
+    reference = cFormOffset(request, offset, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        auto params = request.form(offset)
+        checksum += uint64(params.count) + uint64(xhttp.ServerParamOffset.read(offset))
+        params.close()
+    end
+    elapsed = now() - start
+    after = heap()
+    record("server-form-offset", reference, elapsed, before, after, checksum)
+end
+
+func compareCookies(xhttp.HttpServerRequest request, int iterations)
+    bytes search = b"theme"
+    auto reference = cCookie(request, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto status, name, value = request.cookie(search)
+        assert status == xhttp.XCOOKIE_NEXT_ITEM
+        bytes key = name ?? b""
+        bytes data = value ?? b""
+        checksum += uint64(key.length) + uint64(data.length) + uint64(key[0]) + uint64(data[0])
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("server-cookie-owned", reference, elapsed, before, after, checksum)
+
+    reference = cCookieBatch(request, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        auto cookies = request.cookies()
+        checksum += uint64(cookies.count)
+        cookies.close()
+    end
+    elapsed = now() - start
+    after = heap()
+    record("server-cookie-batch-lifetime", reference, elapsed, before, after, checksum)
+end
+
+func compareContentType(xhttp.HttpServerRequest request, int iterations)
+    auto reference = cContentType(request, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto status, fields = request.contentType()
+        assert status == xhttp.XHTTP_NEXT_ITEM
+        checksum += uint64(fields.Type.Length) + uint64(fields.Subtype.Length) + uint64(fields.Parameters.Length)
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("server-content-type-offsets", reference, elapsed, before, after, checksum)
+end
+
+func firstForm(string mode, xhttp.HttpServerRequest request)
+    if mode == "cold-c" then
+        auto native = cForm(request, 1)
+        println("C", native.Seconds, native.Allocations, native.Reallocations, native.Checksum)
+        return
+    end
+    assert mode == "cold-xlang"
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = formLoop(request, 1)
+    c_double elapsed = now() - start
+    auto after = heap()
+    assert before.Enabled and after.Enabled
+    println("xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func main(...) as int
+    auto request = sampleRequest()
+    array args = os.args()
+    if args.length == 2 then
+        firstForm(string(args[1]), request)
+        request.close()
+        return 0
+    end
+    auto offset = Buffer()
+    assert offset.resize(int(xhttp.ServerParamOffset.storageSize()))
+    for sample in range(5)
+        compareParams(request, offset, 20000)
+        compareCookies(request, 20000)
+        compareContentType(request, 20000)
+    end
+    request.close()
+    return 0
+end

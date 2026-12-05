@@ -375,9 +375,23 @@ xl run lib/bindings/xhttp/examples/challenge_over_loopback_tcp.xl
 
 这三个示例分别读取演示用户名、构造两种质询、通过本地 TCP 返回 `401`。 [服务端认证候选回执](../../../dev/release-materials/provenance/xrt-xhttp-server-auth-candidate-20261205.json)
 
+## 服务端查询、Cookie 和表单
+
+`request.queryParams()` 解码 request-target 的查询部分，`request.form()` 验证媒体类型并解码完整缓冲的 `application/x-www-form-urlencoded` 正文。两者返回独立的 `QueryParams`，并接受同一套容器限额和解析选项。需要原生位置时，将 `Buffer` 的长度设为至少 `ServerParamOffset.storageSize()` 并传给方法。`ServerParamOffset.read(buffer)` 读取成功或失败时原生写入的位置，单位是查询或正文中的字节。
+
+`request.cookie(name)` 查找第一个同名 Cookie，`cookieCount()` 查询数量，`cookies()` 保留线序和重复名称。批量结果持有原生请求引用，关闭请求后仍可按索引读取。`contentType()` 验证唯一的 Content-Type 并返回相对该字段的字节位置。`contentTypeBytes()` 从同一请求取得独立副本。字段缺失返回原生的正常结束状态，重复或无效字段保留原生诊断。
+
+```powershell
+xl run lib/bindings/xhttp/examples/read_server_query_params.xl
+xl run lib/bindings/xhttp/examples/read_server_cookies.xl
+xl run lib/bindings/xhttp/examples/handle_server_form_over_loopback.xl
+```
+
+示例分别读取同名查询参数、枚举两个 Cookie，以及从真实回环连接读取表单并回送解码值。 [服务端请求字段候选回执](../../../dev/release-materials/provenance/xrt-xhttp-server-fields-candidate-20261206.json)
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 514 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的十二个可执行宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 519 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的十二个可执行宿主调用使用本地转发函数。
 
 Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
 

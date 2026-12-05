@@ -82,6 +82,8 @@ typedef struct XhttpNativeContract {
     uint32 serverResponseSourceBodyLengthOffset, serverFeedSize, serverOutputSize;
     uint32 serverBodyPolicySize, serverRequestErrorSize, serverErrorSize;
     uint32 serverResponseErrorSize, serverBodyModeSize;
+    uint32 cookiePairSize, cookiePairNameOffset, cookiePairValueOffset, cookieNextSize;
+    uint32 mediaTypeNameOffset, mediaTypeSubtypeOffset;
     const char* xrtSha256;
     const char* xhttpSha256;
 } XhttpNativeContract;
@@ -94,7 +96,7 @@ typedef struct XhttpNativeContract {
 #error "The xhttp native artifact requires a qualified target ABI"
 #endif
 
-#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 21u, XHTTP_HOST_TARGET, \
+#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 22u, XHTTP_HOST_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xhttpfield), offsetof(xhttpfield, Value), \
     sizeof(xurl), offsetof(xurl, Path), sizeof(xquerypair), sizeof(xqueryparamsconfig), sizeof(xformfield), \
     sizeof(xhttpheadersconfig), offsetof(xhttpheadersconfig, MaxBytes), sizeof(xhttplanguagecursor), \
@@ -187,6 +189,8 @@ typedef struct XhttpNativeContract {
     sizeof(xhttp1serveroutputstatus), sizeof(xhttpserverbodypolicy), \
     sizeof(xhttpserverrequesterror), sizeof(xhttp1servererror), \
     sizeof(xhttp1serverresponseerror), sizeof(xhttp1bodymode), \
+    sizeof(xcookiepair), offsetof(xcookiepair, Name), offsetof(xcookiepair, Value), sizeof(xcookienext), \
+    offsetof(xmediatype, Type), offsetof(xmediatype, Subtype), \
     XHTTP_HOST_XRT_SHA256, XHTTP_HOST_XHTTP_SHA256}
 
 enum {

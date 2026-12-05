@@ -1,0 +1,19 @@
+// xl run lib/bindings/xhttp/examples/read_server_query_params.xl
+// 使用本机 xhttp，读取同名查询参数。预期输出 tag tea coffee。
+import xhttp
+
+func main(...) as int
+    auto exchange = xhttp.Http1ServerExchange.open()
+    auto status, accepted = exchange.feed(
+        b"GET /catalog?tag=tea&tag=coffee&show HTTP/1.1\r\nHost: guide.invalid\r\n\r\n")
+    assert status == xhttp.XHTTP1_SERVER_FEED_COMPLETE
+    auto request = exchange.request()
+    exchange.close()
+    if request == null then throw RuntimeError "completed request missing" end
+    auto parameters = request.queryParams()
+    request.close()
+    // QueryParams 拥有解码结果，保留出现顺序及同名项。
+    println("tag", parameters.get("tag", 0) ?? "", parameters.get("tag", 1) ?? "")
+    parameters.close()
+    return 0
+end

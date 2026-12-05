@@ -1,0 +1,169 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func requestFrom(bytes wire) as xhttp.HttpServerRequest
+    auto exchange = xhttp.Http1ServerExchange.open()
+    auto status, accepted = exchange.feed(wire)
+    assert status == xhttp.XHTTP1_SERVER_FEED_COMPLETE and accepted == c_size(wire.length)
+    auto request = exchange.request()
+    exchange.close()
+    if request != null then return request end
+    throw RuntimeError "completed request missing"
+end
+
+func checkOffsets()
+    bytes head = b"POST /form?a=1&b=2 HTTP/1.1\r\nHost: local\r\nContent-Type: application/x-www-form-urlencoded\r\n"
+    auto request = requestFrom(head + b"Content-Length: 11\r\n\r\nq=tea&x=%GG")
+    auto offset = Buffer()
+    assert offset.resize(int(xhttp.ServerParamOffset.storageSize()))
+    auto limits = xhttp.queryParamsConfig()
+    limits.InitialPairs = c_size(1)
+    limits.MaxPairs = c_size(1)
+    bool queryRejected = false
+    try
+        request.queryParams(limits, offset)
+    catch failure
+        queryRejected = failure.kind == "RangeError" and failure.domain == "xrt.http.server.request" and failure.code == xhttp.XHTTP_SERVER_REQUEST_ERROR_QUERY
+        assert failure.cause.message.length > 0
+    end
+    assert queryRejected and xhttp.ServerParamOffset.read(offset) == c_size(4)
+    bool formRejected = false
+    try
+        request.form(offset)
+    catch failure
+        formRejected = failure.domain == "xrt.http.server.request" and failure.code == xhttp.XHTTP_SERVER_REQUEST_ERROR_FORM
+        assert failure.cause.message.length > 0
+    end
+    assert formRejected and xhttp.ServerParamOffset.read(offset) == c_size(8)
+    auto short = Buffer()
+    assert short.append(b"X")
+    bool shortRejected = false
+    try
+        request.queryParams(short)
+    catch failure
+        shortRejected = failure.kind == "RangeError"
+    end
+    assert shortRejected and short.toBytes() == b"X"
+    auto intact = request.queryParams()
+    assert (intact.get("b") ?? "") == "2"
+    intact.close()
+    request.close()
+end
+
+func checkIncompleteBody()
+    auto exchange = xhttp.Http1ServerExchange.open()
+    auto status, accepted = exchange.feed(b"POST / HTTP/1.1\r\nHost: local\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 3\r\n\r\n")
+    assert status == xhttp.XHTTP1_SERVER_FEED_MORE and accepted > c_size(0)
+    auto request = exchange.request()
+    if request == null then throw RuntimeError "headers missing" end
+    bool pending = false
+    try
+        request.form()
+    catch failure
+        pending = failure.domain == "xrt.http.server.request" and failure.code == xhttp.XHTTP_SERVER_REQUEST_ERROR_STATE
+    end
+    assert pending
+    auto done, n = exchange.feed(b"a=1")
+    assert done == xhttp.XHTTP1_SERVER_FEED_COMPLETE and n == c_size(3)
+    exchange.close()
+    auto finished = request.form()
+    request.close()
+    assert (finished.get("a") ?? "") == "1"
+    finished.close()
+end
+
+func checkAmbiguousFields()
+    auto request = requestFrom(b"GET / HTTP/1.1\r\nHost: local\r\nContent-Type: text/plain\r\nContent-Type: text/html\r\n" +
+        b"Cookie: id=ok\r\nCookie: broken\r\n\r\n")
+    bool invalidType = false
+    try
+        request.contentType()
+    catch failure
+        invalidType = failure.domain == "xrt.http.server.request" and failure.code == xhttp.XHTTP_SERVER_REQUEST_ERROR_HEADER
+    end
+    assert invalidType
+    bool invalidCookie = false
+    try
+        request.cookie(b"id")
+    catch failure
+        invalidCookie = failure.domain == "xrt.http.server.request" and failure.code == xhttp.XHTTP_SERVER_REQUEST_ERROR_HEADER
+    end
+    assert invalidCookie
+    bool invalidBatch = false
+    try
+        request.cookies()
+    catch failure
+        invalidBatch = failure.domain == "xrt.http.server.request" and failure.code == xhttp.XHTTP_SERVER_REQUEST_ERROR_HEADER
+    end
+    request.close()
+    assert invalidBatch
+end
+
+func exhaustCookieAllocation(xhttp.HttpServerRequest request)
+    int faultCount = 0
+    bool completed = false
+    for budget in range(14)
+        xhttp.HttpServerCookies? cookies = null
+        bool caught = false
+        bool triggered = false
+        assert failAfter(uint64(budget))
+        try
+            cookies = request.cookies()
+        catch failure
+            caught = failure.kind == "MemoryError"
+        finally
+            triggered = failureTriggered()
+            clearFailure()
+        end
+        if cookies != null then cookies.close() end
+        assert request.cookieCount() == c_size(2)
+        if not triggered then
+            assert not caught
+            completed = true
+            break
+        end
+        assert caught and cookies == null
+        faultCount += 1
+    end
+    assert completed and faultCount >= 2
+end
+
+func checkCookieBatchBounds()
+    auto request = requestFrom(b"GET / HTTP/1.1\r\nHost: local\r\nCookie: a=1; b=2\r\nContent-Type: text/plain\r\n\r\n")
+    exhaustCookieAllocation(request)
+    auto status, type = request.contentType()
+    assert status == xhttp.XHTTP_NEXT_ITEM
+    auto slice = type.Type
+    slice.Offset = c_size(20)
+    bool outOfBounds = false
+    try
+        request.contentTypeBytes(slice)
+    catch failure
+        outOfBounds = failure.kind == "RangeError"
+    end
+    assert outOfBounds
+    auto cookies = request.cookies()
+    request.close()
+    bool indexError = false
+    try
+        cookies.at(c_size(2))
+    catch failure
+        indexError = failure.kind == "RangeError"
+    end
+    assert indexError
+    auto name, value = cookies.at(c_size(1))
+    assert (name ?? b"") == b"b" and (value ?? b"") == b"2"
+    cookies.close()
+end
+
+func main(...) as int
+    checkOffsets()
+    checkIncompleteBody()
+    checkAmbiguousFields()
+    checkCookieBatchBounds()
+    println("xhttp server request fields offsets, errors and allocation rollback passed")
+    return 0
+end

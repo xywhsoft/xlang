@@ -1,0 +1,86 @@
+import xhttp
+
+func requestFrom(bytes wire) as xhttp.HttpServerRequest
+    auto exchange = xhttp.Http1ServerExchange.open()
+    auto status, accepted = exchange.feed(wire)
+    assert status == xhttp.XHTTP1_SERVER_FEED_COMPLETE and accepted == c_size(wire.length)
+    auto request = exchange.request()
+    exchange.close()
+    if request != null then return request end
+    throw RuntimeError "completed request missing"
+end
+
+func checkQueryAndForm()
+    bytes query = b"tag=one&tag=two&flag&empty="
+    bytes wire = (b"POST /search?" + query + b" HTTP/1.1\r\nHost: guide.invalid\r\n" +
+        b"Content-Type: application/x-www-form-urlencoded; charset=UTF-8\r\n" +
+        b"Content-Length: 20\r\n\r\nq=black+tea&count=02")
+    auto request = requestFrom(wire)
+    auto offset = Buffer()
+    assert offset.resize(int(xhttp.ServerParamOffset.storageSize()))
+    auto parameters = request.queryParams(offset)
+    assert xhttp.ServerParamOffset.read(offset) == c_size(query.length)
+    auto limits = xhttp.queryParamsConfig()
+    limits.InitialPairs = c_size(2)
+    limits.MaxPairs = c_size(2)
+    auto form = request.form(limits, offset)
+    assert xhttp.ServerParamOffset.read(offset) == c_size(20)
+    auto status, type = request.contentType()
+    assert status == xhttp.XHTTP_NEXT_ITEM and type.Parameters.Present
+    auto name = request.contentTypeBytes(type.Type)
+    auto subtype = request.contentTypeBytes(type.Subtype)
+    auto mediaParams = request.contentTypeBytes(type.Parameters)
+    request.close()
+    assert (name ?? b"") == b"application" and (subtype ?? b"") == b"x-www-form-urlencoded"
+    assert (mediaParams ?? b"") == b"charset=UTF-8"
+    assert parameters.count == c_size(4) and parameters.countName("tag") == c_size(2)
+    assert (parameters.get("tag", 0) ?? "") == "one" and (parameters.get("tag", 1) ?? "") == "two"
+    auto flag, key, emptyFlag = parameters.lookup("flag")
+    auto emptyPair, emptyKey, emptyValue = parameters.lookup("empty")
+    assert flag == xhttp.XQUERY_NEXT_ITEM and emptyFlag == null and emptyPair == xhttp.XQUERY_NEXT_ITEM
+    assert (emptyValue ?? b"missing") == b""
+    assert form.count == c_size(2) and (form.get("q") ?? "") == "black tea" and (form.get("count") ?? "") == "02"
+    parameters.close()
+    form.close()
+end
+
+func checkCookieOrderAndLifetime()
+    auto request = requestFrom(b"GET / HTTP/1.1\r\nHost: guide.invalid\r\n" +
+        b"Cookie: sid=one; theme=dark\r\nCookie: sid=two; empty=\r\n\r\n")
+    auto found, name, value = request.cookie(b"sid")
+    auto missing, noName, noValue = request.cookie(b"SID")
+    assert found == xhttp.XCOOKIE_NEXT_ITEM and (name ?? b"") == b"sid" and (value ?? b"") == b"one"
+    assert missing == xhttp.XCOOKIE_NEXT_END and noName == null and noValue == null
+    assert request.cookieCount() == c_size(4)
+    auto cookies = request.cookies()
+    auto noType, absent = request.contentType()
+    assert noType == xhttp.XHTTP_NEXT_END and not absent.Type.Present and not absent.Parameters.Present
+    request.close()
+    assert cookies.count == c_size(4)
+    auto first, firstValue = cookies.at(c_size(0))
+    auto third, thirdValue = cookies.at(c_size(2))
+    auto last, lastValue = cookies.at(c_size(3))
+    cookies.close()
+    assert (first ?? b"") == b"sid" and (firstValue ?? b"") == b"one"
+    assert (third ?? b"") == b"sid" and (thirdValue ?? b"") == b"two"
+    assert (last ?? b"") == b"empty" and (lastValue ?? b"absent") == b""
+
+    auto empty = requestFrom(b"GET / HTTP/1.1\r\nHost: guide.invalid\r\nContent-Type: text/plain\r\n\r\n")
+    auto none = empty.cookies()
+    auto hasType, plain = empty.contentType()
+    assert empty.cookieCount() == c_size(0) and none.count == c_size(0)
+    assert hasType == xhttp.XHTTP_NEXT_ITEM and not plain.Parameters.Present
+    assert empty.contentTypeBytes(plain.Parameters) == null
+    auto emptyQuery = empty.queryParams()
+    empty.close()
+    assert emptyQuery.count == c_size(0)
+    emptyQuery.close()
+    none.close()
+end
+
+func main(...) as int
+    checkQueryAndForm()
+    checkCookieOrderAndLifetime()
+    println("xhttp server request fields, forms and lifetimes passed")
+    return 0
+end

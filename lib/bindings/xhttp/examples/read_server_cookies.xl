@@ -1,0 +1,22 @@
+// xl run lib/bindings/xhttp/examples/read_server_cookies.xl
+// 使用本机 xhttp，按线路顺序枚举 Cookie。预期输出 theme dark 和 mode compact。
+import xhttp
+
+func main(...) as int
+    auto exchange = xhttp.Http1ServerExchange.open()
+    auto status, accepted = exchange.feed(
+        b"GET /catalog HTTP/1.1\r\nHost: guide.invalid\r\nCookie: theme=dark\r\nCookie: mode=compact\r\n\r\n")
+    assert status == xhttp.XHTTP1_SERVER_FEED_COMPLETE
+    auto request = exchange.request()
+    exchange.close()
+    if request == null then throw RuntimeError "completed request missing" end
+    auto cookies = request.cookies()
+    request.close()
+    // 批量结果持有原生请求引用。取出的字节可以独立使用。
+    for index in range(int(cookies.count))
+        auto name, value = cookies.at(c_size(index))
+        println(encoding.decodeUtf8(name ?? b""), encoding.decodeUtf8(value ?? b""))
+    end
+    cookies.close()
+    return 0
+end

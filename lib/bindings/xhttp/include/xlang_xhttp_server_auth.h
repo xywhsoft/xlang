@@ -58,7 +58,7 @@ XL6_XHTTP_SERVER_BASIC(BasicAuth, xrtHttpServerRequestBasicAuth)
 XL6_XHTTP_SERVER_BASIC(ProxyBasicAuth, xrtHttpServerRequestProxyBasicAuth)
 #undef XL6_XHTTP_SERVER_BASIC
 
-static inline xstrview xl6XhttpServerAuthField(const xhttpserverrequest* request, xstrview name)
+static inline xstrview xl6XhttpServerFieldValue(const xhttpserverrequest* request, xstrview name)
 {
     const xhttpfield* field = xrtHttpServerRequestHeader(request, name);
     return field ? field->Value : (xstrview){0};
@@ -72,7 +72,7 @@ static inline int xl6XhttpServerRequest##Name(const xhttpserverrequest* request,
     *size = 0; \
     *status = Native(request, decoded, capacity, size, &value); \
     const xstrview wire = *status == XHTTP_NEXT_ITEM && value.Algorithm == XHTTP_DIGEST_ALGORITHM_UNKNOWN \
-        ? xl6XhttpServerAuthField(request, XRT_STR_LITERAL(Field)) : (xstrview){0}; \
+        ? xl6XhttpServerFieldValue(request, XRT_STR_LITERAL(Field)) : (xstrview){0}; \
     *fields = *status == XHTTP_NEXT_ITEM \
         ? xl6XhttpDigestCredentialsView(&value, decoded, *size, wire) : (XL6XhttpDigestCredentials){0}; \
     return xl6XhttpServerAuthDecodeStatus(*status, reportShortBuffer, capacity, *size); \
@@ -80,7 +80,7 @@ static inline int xl6XhttpServerRequest##Name(const xhttpserverrequest* request,
 static inline void xl6XhttpServerRequest##Name##Algorithm(const xhttpserverrequest* request, \
     const XL6XhttpDigestSlice* slice, xbytesview* bytes) \
 { \
-    const xstrview wire = slice->Present ? xl6XhttpServerAuthField(request, XRT_STR_LITERAL(Field)) : (xstrview){0}; \
+    const xstrview wire = slice->Present ? xl6XhttpServerFieldValue(request, XRT_STR_LITERAL(Field)) : (xstrview){0}; \
     xl6XhttpDigestSliceBytes(wire.Data, wire.Size, slice, bytes); \
 }
 

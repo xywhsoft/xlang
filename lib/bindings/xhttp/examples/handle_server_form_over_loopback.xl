@@ -1,0 +1,90 @@
+// xl run lib/bindings/xhttp/examples/handle_server_form_over_loopback.xl
+// 使用本机随机回环端口。请求带有 urlencoded 正文，预期输出 form 200 black tea。
+import xhttp
+
+func receiveRequest(TcpStream peer) as xhttp.HttpServerRequest
+    auto exchange = xhttp.Http1ServerExchange.open()
+    xhttp.HttpServerRequest? request = null
+    try
+        for attempt in range(32)
+            bytes input = peer.recv(13, 1000)
+            assert input.length > 0
+            auto status, accepted = exchange.feed(input)
+            assert accepted == c_size(input.length)
+            if status == xhttp.XHTTP1_SERVER_FEED_COMPLETE then
+                request = exchange.request()
+                break
+            end
+            assert status == xhttp.XHTTP1_SERVER_FEED_MORE
+        end
+    finally
+        exchange.close()
+    end
+    if request != null then return request end
+    throw RuntimeError "request did not complete"
+end
+
+func sendFormReply(TcpStream peer, xhttp.HttpServerRequest request) as c_size
+    auto kind, media = request.contentType()
+    assert kind == xhttp.XHTTP_NEXT_ITEM
+    assert (request.contentTypeBytes(media.Subtype) ?? b"") == b"x-www-form-urlencoded"
+    // form() 校验媒体类型并解码完整的已缓冲正文。
+    auto form = request.form()
+    bytes text = encoding.encodeUtf8(form.get("q") ?? "")
+    form.close()
+    auto reply = xhttp.HttpReply.open()
+    assert reply.setBytes(text, b"text/plain")
+    auto response = xhttp.Http1ServerResponse.open(request, reply)
+    reply.close()
+    c_size sent = 0
+    try
+        for fragment in range(32)
+            auto progress, output = response.output(c_size(16))
+            if progress == xhttp.XHTTP1_SERVER_OUTPUT_DONE then
+                sent = c_size(response.wireBytes)
+                break
+            end
+            bytes bytesToSend = output ?? b""
+            assert progress == xhttp.XHTTP1_SERVER_OUTPUT_DATA and bytesToSend.length > 0
+            assert peer.send(bytesToSend) == NetStatus.ok
+            response.outputConsume(c_size(bytesToSend.length))
+        end
+    finally
+        response.close()
+    end
+    if sent > c_size(0) then return sent end
+    throw RuntimeError "response did not complete"
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        auto client = TcpStream(engine, listener.localAddress())
+        auto peer = listener.accept(5000)
+        try
+            assert client.wait(TcpWait.open, 5000) == NetStatus.ok
+            assert client.send(b"POST /catalog HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 11\r\n\r\nq=black+tea") == NetStatus.ok
+            auto request = receiveRequest(peer)
+            c_size size = sendFormReply(peer, request)
+            request.close()
+            auto response = Buffer()
+            while c_size(response.len()) < size
+                bytes fragment = client.recv(int(size) - response.len(), 1000)
+                assert fragment.length > 0 and response.append(fragment)
+            end
+            assert string.contains(response.text(), "HTTP/1.1 200 OK\r\n")
+            assert string.contains(response.text(), "\r\n\r\nblack tea")
+        finally
+            peer.abort()
+            client.abort()
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("form 200 black tea")
+    return 0
+end

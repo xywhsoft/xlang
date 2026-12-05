@@ -137,6 +137,11 @@ def check(xl, out, timeout):
         "server-basic-auth-example": (examples / "read_server_basic_auth.xl", [], "Basic user reader"),
         "server-auth-challenges-example": (examples / "build_server_auth_challenges.xl", [], "Basic realm=\"catalog\", charset=\"UTF-8\"\nBearer realm=\"catalog\""),
         "server-auth-tcp-example": (examples / "challenge_over_loopback_tcp.xl", [], "401 Bearer catalog"),
+        "server-request-fields": (test / "server_fields_contract.xl", [], "xhttp server request fields, forms and lifetimes passed"),
+        "server-request-fields-rollback": (test / "server_fields_failures.xl", [], "xhttp server request fields offsets, errors and allocation rollback passed"),
+        "server-query-example": (examples / "read_server_query_params.xl", [], "tag tea coffee"),
+        "server-cookies-example": (examples / "read_server_cookies.xl", [], "theme dark\nmode compact"),
+        "server-form-tcp-example": (examples / "handle_server_form_over_loopback.xl", [], "form 200 black tea"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

@@ -123,6 +123,8 @@ def verify(xl, out, default_package, timeout=120):
         "server_core_failures": "xhttp server partial counts, failures and lifetime passed",
         "server_auth_contract": "xhttp server authentication fields and lifetimes passed",
         "server_auth_failures": "xhttp server authentication sizing, rollback and errors passed",
+        "server_fields_contract": "xhttp server request fields, forms and lifetimes passed",
+        "server_fields_failures": "xhttp server request fields offsets, errors and allocation rollback passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
@@ -201,6 +203,9 @@ def verify(xl, out, default_package, timeout=120):
         "read_server_basic_auth.xl": "Basic user reader",
         "build_server_auth_challenges.xl": "Basic realm=\"catalog\", charset=\"UTF-8\"\nBearer realm=\"catalog\"",
         "challenge_over_loopback_tcp.xl": "401 Bearer catalog",
+        "read_server_query_params.xl": "tag tea coffee",
+        "read_server_cookies.xl": "theme dark\nmode compact",
+        "handle_server_form_over_loopback.xl": "form 200 black tea",
     }
     evidence["standaloneExamples"] = {}
     for name, expected in new_examples.items():
