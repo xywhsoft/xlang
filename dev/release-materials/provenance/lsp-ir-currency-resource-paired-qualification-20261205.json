@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "status": "correctness-passed",
+  "releaseStatus": "performance-pending",
+  "productionSourceCommit": "573a034ed",
+  "candidateVersion": "0.137",
+  "development": {
+    "path": "dev/release-materials/provenance/lsp-ir-currency-type-resources-20261205.json",
+    "bytes": 5288,
+    "sha256": "e42bc34302c64f211d486f5920b14b4cf320c4348b8babc29d46646c8ecc6980"
+  },
+  "build": {
+    "windows": {
+      "path": "E:/xlang-lsp-0466-currency-type-resources/candidate-windows-r2/build-result.json",
+      "bytes": 284358,
+      "sha256": "954286464fd31d921a9aefdb512ae42054015fb97b53ca9302e1423be675d933"
+    },
+    "linux": {
+      "path": "E:/xlang-lsp-0466-currency-type-resources/candidate-linux-r2/build-result.json",
+      "bytes": 245196,
+      "sha256": "306bbd35ff2c1178c2d6708c391d76a5a77a17d82f3df6d8f811e734f101874f"
+    }
+  },
+  "binaryCompatibility": {
+    "pe": {
+      "path": "E:/xlang-lsp-0467-guard-release-qualification/pe-compatibility.json",
+      "bytes": 7714,
+      "sha256": "dfc94223062f0ef8056c3aa1ccba05582ea2effe78de066a5258f581d23ce6f6"
+    },
+    "elf": {
+      "path": "E:/xlang-lsp-0467-guard-release-qualification/elf-compatibility.json",
+      "bytes": 783,
+      "sha256": "b321e309a26c49b9c226040cce23ecb172780c77e44dd6cb63734e81fa2f18e6"
+    }
+  },
+  "windows": {
+    "candidate": {
+      "path": "E:/xlang-lsp-0467-guard-release-qualification/pair/formal-candidate.json",
+      "bytes": 2612,
+      "sha256": "c43f6b6386e9cf56817eb3168db18cfea15deb93f9268f0191d684bb77bb70b1"
+    },
+    "workflow": {
+      "path": "E:/xlang-lsp-0467-guard-release-qualification/pair/qualification-workflow.json",
+      "bytes": 2541,
+      "sha256": "68474e1eb70b355321663492a5a9f7921df1d1003044ca07c3753e7ad9acc373"
+    },
+    "gui": {
+      "path": "E:\\xlang-lsp-0466-currency-type-resources\\pair\\native-gui\\result.json",
+      "sha256": "1f805210c41c878de921d258bf4cd52e81534a063b4b4828ac017b353b731b45",
+      "bytes": 321004
+    },
+    "guiChecks": 19,
+    "ideRelink": {
+      "path": "E:/xlang-lsp-0466-currency-type-resources/pair/relink.json",
+      "bytes": 317807,
+      "sha256": "81894bb947cefc7c375acb55f7c273d0a2b498de9d9b0437e0dcde33a0448929"
+    },
+    "linkedIdeUnits": 208,
+    "candidateHashes": {
+      "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang-ls.exe": "d6d99f39bdb0c382dde71aa903dedc309a8400f08dd4a87a5d5b301f071cd49f",
+      "gui-candidate-build-inputs.json": "b2b5cab78d19766485242e370857f0d6ad74857406dc9a0f6466c7e40b18829b"
+    },
+    "runtimeHashes": {
+      "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+      "xlang-ls.exe": "96360858b02ae68077f468bf6b79bc50831f09c9612464f66c3d22ac4bf2cf2b"
+    },
+    "protocol": {
+      "path": "E:\\xlang-lsp-0467-guard-release-qualification\\pair\\paired-protocol\\result.json",
+      "sha256": "0c588f9b421553bb9bb6200a960ce3876950deed3e6288bba40e2bf3313eccbc",
+      "bytes": 94699
+    },
+    "protocolGroups": 53,
+    "functional": {
+      "qualification": {
+        "path": "E:\\xlang-lsp-0467-guard-release-qualification\\pair\\functional-matrix\\qualification.json",
+        "sha256": "bf020576d99fd4042dc8e3045e4a0b37c003b7cac2468676dc85c0f2be6b6aef",
+        "bytes": 3192
+      },
+      "requests": 1440,
+      "processes": 96
+    },
+    "workspace": {
+      "result": {
+        "path": "E:/xlang-lsp-0467-guard-release-qualification/workspace-windows/workspace/result.json",
+        "bytes": 551021,
+        "sha256": "d07666821d7219895f3da9855b8977e4635d0886621976511e3da0e5fdccc345"
+      },
+      "sourceLines": 109256,
+      "roots": 17,
+      "memberEdits": 8,
+      "closeCycles": 2,
+      "rebuiltPerEdit": 1,
+      "reusedPerEdit": 16,
+      "reclaimedPrivateBytes": 542535680
+    }
+  },
+  "linuxX64": {
+    "serverSha256": "824fc53bf7a9abad622242abde6a9dfa6f7548344b24c70b2e2879e08247dd97",
+    "protocol": {
+      "path": "E:/xlang-lsp-0467-guard-release-qualification/full-protocol-linux/result.json",
+      "bytes": 29706,
+      "sha256": "3d6fe8063a623ea7771f9fef40d3d6e76c5f214324808088db05056c26b32b01"
+    },
+    "protocolGroups": 52,
+    "workspace": {
+      "result": {
+        "path": "E:/xlang-lsp-0467-guard-release-qualification/workspace-linux/workspace/result.json",
+        "bytes": 1478775,
+        "sha256": "ac46f2cc7f6c696a5accae835602e36dfaca51dbdd0c1019009cab836d2e6d6e"
+      },
+      "sourceLines": 1092488,
+      "roots": 161,
+      "memberEdits": 8,
+      "closeCycles": 2,
+      "rebuiltPerEdit": 1,
+      "reusedPerEdit": 160,
+      "reclaimedPrivateBytes": 748011520
+    }
+  }
+}
