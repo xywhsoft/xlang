@@ -2,6 +2,7 @@
 #define XLANG_XMQTT_RECONNECT_H
 
 #include "xlang_xmqtt_client.h"
+#include "xlang_xmqtt_session.h"
 
 typedef struct XL6XmqttReconnect XL6XmqttReconnect;
 typedef struct XL6XmqttReconnectAttempt XL6XmqttReconnectAttempt;
@@ -44,6 +45,18 @@ bool xl6XmqttReconnectStartSubscribed(XL6XmqttReconnect*, xvalue*, XL6XmqttJourn
     xmqttsubscriptionsnotify, void*, const XL6XmqttClientCallbackOwner*, XL6XmqttProperties*, XL6XmqttProperties*,
     xmqttreconnectnotify, void*, const XL6XmqttClientCallbackOwner*, xmqttclientnotify, void*,
     const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttReconnectStartStore(XL6XmqttReconnect*, xvalue*, XL6XmqttJournalPool*, uint64,
+    const XL6XmqttReconnectConfig*, XL6XmqttPacket*, XL6XmqttSession*, XL6_ForeignView*, XL6XmqttStoreClock, void*,
+    const XL6XmqttClientCallbackOwner*, XL6XmqttReconnectFactory, void*, const XL6XmqttClientCallbackOwner*,
+    XL6XmqttProperties*, XL6XmqttProperties*, xmqttreconnectnotify, void*, const XL6XmqttClientCallbackOwner*,
+    xmqttclientnotify, void*, const XL6XmqttClientCallbackOwner*);
+bool xl6XmqttReconnectStartStoreSubscribed(XL6XmqttReconnect*, xvalue*, XL6XmqttJournalPool*, uint64,
+    const XL6XmqttReconnectConfig*, XL6XmqttPacket*, XL6XmqttSession*, XL6_ForeignView*,
+    const XL6XmqttSubscriptionsConfig*, const XL6XmqttInitialSubscription*, size_t, XL6XmqttStoreClock, void*,
+    const XL6XmqttClientCallbackOwner*, XL6XmqttReconnectFactory, void*, const XL6XmqttClientCallbackOwner*,
+    xmqttsubscriptionsnotify, void*, const XL6XmqttClientCallbackOwner*, XL6XmqttProperties*, XL6XmqttProperties*,
+    xmqttreconnectnotify, void*, const XL6XmqttClientCallbackOwner*, xmqttclientnotify, void*,
+    const XL6XmqttClientCallbackOwner*);
 int xl6XmqttReconnectInfo(XL6XmqttReconnect*, xmqttreconnectinfo*);
 int xl6XmqttReconnectEventInfo(xmqttreconnect*, xmqttreconnectinfo*);
 bool xl6XmqttReconnectStop(XL6XmqttReconnect*);
@@ -75,6 +88,7 @@ int xl6XmqttSubscriptionOutcomeAck(const xmqttsubscriptionresult*, const xmqttme
 int xl6XmqttReconnectAttemptConfig(XL6XmqttReconnectAttempt*, XL6XmqttClientConfig*);
 xbytesview xl6XmqttReconnectAttemptClientId(const XL6XmqttReconnectAttempt*);
 bool xl6XmqttReconnectAttemptCleanStart(const XL6XmqttReconnectAttempt*);
+bool xl6XmqttReconnectAttemptDurable(const XL6XmqttReconnectAttempt*);
 bool xl6XmqttReconnectAttemptReject(XL6XmqttReconnectAttempt*, xmqttclientstatus);
 bool xl6XmqttReconnectAttemptConnect(XL6XmqttReconnectAttempt* attempt, xvalue* remote,
     const XL6XmqttClientConfig* config);

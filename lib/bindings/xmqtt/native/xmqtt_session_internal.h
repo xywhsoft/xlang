@@ -5,7 +5,7 @@
 
 struct XL6XmqttSession {
     xmqttsession* native;
-    xatomic32 busy, clientBorrowed;
+    xatomic32 busy, clientBorrowed, identityReads;
     xerror* error;
     bool failed, closing;
 };
@@ -13,6 +13,8 @@ struct XL6XmqttSession {
 XL6XmqttSession* xl6XmqttSessionAllocate(void);
 xmqttsession* xl6XmqttSessionClaimClient(XL6XmqttSession* value);
 void xl6XmqttSessionReleaseClient(XL6XmqttSession* value);
+xmqttsession* xl6XmqttSessionTransferBegin(XL6XmqttSession* value);
+void xl6XmqttSessionTransferFinish(XL6XmqttSession* value, bool consumed);
 xmqttsessionconfig xl6XmqttSessionNativeConfig(const XL6XmqttSessionConfig* config, xbytesview clientId);
 
 static inline xmqttsessionimageconfig xl6XmqttSessionImageNativeConfig(

@@ -28,7 +28,7 @@ static void leave(xatomic32* busy)
 static bool destroySession(void* raw)
 {
     XL6XmqttSession* value = raw;
-    if (!xmqttSessionDestroy(value->native)) return false;
+    if (value->native && !xmqttSessionDestroy(value->native)) return false;
     xrtErrorFree(value->error);
     xrtFree(value);
     return true;
@@ -60,6 +60,7 @@ XL6XmqttSession* xl6XmqttSessionAllocate(void)
     if (value) {
         xrtAtomic32Init(&value->busy, 0);
         xrtAtomic32Init(&value->clientBorrowed, 0);
+        xrtAtomic32Init(&value->identityReads, 0);
     }
     return value;
 }
@@ -96,17 +97,37 @@ int xl6XmqttSessionCreateUnassigned(const XL6XmqttSessionConfig* config, size_t 
     return 0;
 }
 
-int xl6XmqttSessionInfo(XL6XmqttSession* value, xmqttsessioninfo* output)
+static bool beginSessionRead(XL6XmqttSession* value)
 {
-    return xmqttSessionInfo(value->native, output);
+    uint32 reads = xrtAtomic32Load(&value->identityReads, XMEMORY_ACQUIRE);
+    while (reads < UINT32_MAX - 1) {
+        if (xrtAtomic32CompareExchange(&value->identityReads, &reads, reads + 1, XMEMORY_ACQUIRE, XMEMORY_ACQUIRE))
+            return true;
+    }
+    return sessionError(XERR_STATE, "MQTT session is transferring or was transferred");
 }
 
-xbytesview xl6XmqttSessionClientId(XL6XmqttSession* value)
+static void endSessionRead(XL6XmqttSession* value)
 {
-    /* Once published the bytes remain immutable until the managed call ends. */
+    xrtAtomic32FetchSub(&value->identityReads, 1, XMEMORY_RELEASE);
+}
+
+int xl6XmqttSessionInfo(XL6XmqttSession* value, xmqttsessioninfo* output)
+{
+    if (!beginSessionRead(value)) return 0;
+    bool ok = xmqttSessionInfo(value->native, output);
+    endSessionRead(value);
+    return ok;
+}
+
+xvalue* xl6XmqttSessionClientId(XL6XmqttSession* value)
+{
+    if (!beginSessionRead(value)) return NULL;
     xstrview id = {0};
-    (void)xmqttSessionClientId(value->native, &id);
-    return (xbytesview){(cbytes)id.Data, id.Size};
+    xvalue* copy = xmqttSessionClientId(value->native, &id) && id.Size ?
+        xrtValueBytes((xbytesview){(cbytes)id.Data, id.Size}) : NULL;
+    endSessionRead(value);
+    return copy;
 }
 
 static bool prepareClose(XL6XmqttSession* value)
@@ -117,8 +138,9 @@ static bool prepareClose(XL6XmqttSession* value)
         return sessionError(XERR_STATE, "close the MQTT client before closing its session");
     }
     xmqttsessioninfo info;
-    bool ok = xmqttSessionInfo(value->native, &info);
-    if (ok && info.Connected) ok = sessionError(XERR_STATE, "end the MQTT connection before closing the session");
+    bool ok = !value->native || xmqttSessionInfo(value->native, &info);
+    if (ok && value->native && info.Connected)
+        ok = sessionError(XERR_STATE, "end the MQTT connection before closing the session");
     if (ok) value->closing = true;
     leave(&value->busy);
     return ok;
@@ -128,7 +150,7 @@ xmqttsession* xl6XmqttSessionClaimClient(XL6XmqttSession* value)
 {
     if (!enter(&value->busy)) return NULL;
     xmqttsession* native = NULL;
-    if (!value->closing && !xrtAtomic32Load(&value->clientBorrowed, XMEMORY_ACQUIRE)) {
+    if (value->native && !value->closing && !xrtAtomic32Load(&value->clientBorrowed, XMEMORY_ACQUIRE)) {
         xrtAtomic32Store(&value->clientBorrowed, 1, XMEMORY_RELEASE);
         native = value->native;
     }
@@ -140,6 +162,25 @@ xmqttsession* xl6XmqttSessionClaimClient(XL6XmqttSession* value)
 void xl6XmqttSessionReleaseClient(XL6XmqttSession* value)
 {
     xrtAtomic32Store(&value->clientBorrowed, 0, XMEMORY_RELEASE);
+}
+
+xmqttsession* xl6XmqttSessionTransferBegin(XL6XmqttSession* value)
+{
+    if (!enter(&value->busy)) return NULL;
+    uint32 idle = 0;
+    if (value->native && !value->closing && !xrtAtomic32Load(&value->clientBorrowed, XMEMORY_ACQUIRE) &&
+        xrtAtomic32CompareExchange(&value->identityReads, &idle, UINT32_MAX, XMEMORY_ACQUIRE, XMEMORY_ACQUIRE))
+        return value->native;
+    leave(&value->busy);
+    sessionError(XERR_STATE, "MQTT session transfer requires an idle, unclaimed Session");
+    return NULL;
+}
+
+void xl6XmqttSessionTransferFinish(XL6XmqttSession* value, bool consumed)
+{
+    if (consumed) value->native = NULL;
+    else xrtAtomic32Store(&value->identityReads, 0, XMEMORY_RELEASE);
+    leave(&value->busy);
 }
 
 bool xl6XmqttSessionClose(XL6_ForeignView* view)
@@ -158,9 +199,9 @@ bool xl6XmqttSessionClose(XL6_ForeignView* view)
 static bool begin(XL6XmqttSession* value, xerror** previous)
 {
     if (!enter(&value->busy)) return false;
-    if (value->closing) {
+    if (!value->native || value->closing) {
         leave(&value->busy);
-        return sessionError(XERR_STATE, "MQTT session is closing");
+        return sessionError(XERR_STATE, "MQTT session is closing or was transferred");
     }
     *previous = xrtTakeError();
     return true;

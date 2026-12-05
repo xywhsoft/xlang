@@ -36,7 +36,7 @@ int xl6XmqttSessionCreate(const XL6XmqttSessionConfig* config, xbytesview client
 int xl6XmqttSessionCreateUnassigned(const XL6XmqttSessionConfig* config, size_t maxClientIdBytes, XL6XmqttSession** output);
 void xl6XmqttSessionRollback(XL6XmqttSession* value);
 int xl6XmqttSessionInfo(XL6XmqttSession* value, xmqttsessioninfo* output);
-xbytesview xl6XmqttSessionClientId(XL6XmqttSession* value);
+xvalue* xl6XmqttSessionClientId(XL6XmqttSession* value);
 bool xl6XmqttSessionClose(XL6_ForeignView* view);
 bool xl6XmqttSessionRaiseError(XL6XmqttSession* value);
 int xl6XmqttSessionOpen(XL6XmqttSession* value, XL6XmqttPacket* connect, XL6XmqttPacket* ack, double now,

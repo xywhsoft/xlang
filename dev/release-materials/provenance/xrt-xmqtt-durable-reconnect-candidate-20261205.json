@@ -1,0 +1,784 @@
+{
+  "date": "2026-12-05",
+  "scope": "Durable native Reconnect with transferred fresh/recovered Session, reserved semantic Writer, independent cleanup pool, typed transport factory and optional subscription plan",
+  "previousLayer": {
+    "path": "dev/release-materials/provenance/xrt-xmqtt-subscription-recovery-candidate-20261205.json",
+    "sha256": "dfde040f7570da81d973e2e98b6afdca4d9c43f4e3154e37fb79ba001053c9e0"
+  },
+  "sourceCompilerBase": "5e292010ad044c25b7ed8e21377b50e50d1c4c5e",
+  "upstreamRevision": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "auditedRemoteHead": "a118a9dac3fc36cde3619322b51af80ea1db1e58",
+  "auditedLocalUpstreamHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "equalUpstreamGitObjects": {
+    "extlibs/xmqtt": "c881c4714d9fab4f7d4f20c9c652cc5dc0da8672",
+    "single/extlibs/xmqtt.h": "65912d65a1a88d93dcc2534079cac2a5a39d11e2",
+    "single/extlibs/xmqtt_decl.h": "cfd6a36a16905d50766a62a200929b3879e0f6fc"
+  },
+  "nativeSuiteSourceRevision": "a118a9dac3fc36cde3619322b51af80ea1db1e58",
+  "nativeSuiteSourceSha256": {
+    "single/xrt.h": {
+      "gitBlobBytes": "1a351745709f2072f94162070a7b44c1eef9af1b72f2e50d51600dc0536cabd3",
+      "compiledArchiveBytes": "1a351745709f2072f94162070a7b44c1eef9af1b72f2e50d51600dc0536cabd3"
+    },
+    "single/extlibs/xmqtt.h": {
+      "gitBlobBytes": "f291a294936ab3464690314ce9626244f731c5820f279e6902bea419a1fa63cc",
+      "compiledArchiveBytes": "f291a294936ab3464690314ce9626244f731c5820f279e6902bea419a1fa63cc"
+    },
+    "tests/test.h": {
+      "gitBlobBytes": "c54873d938b950b9a9708e4ff19ccc70b963d5e36f8e8b75a9e570d903de6e22",
+      "compiledArchiveBytes": "56d176ed0c762152da6e10c4141dab43fc6142310e71e6093c710fbbe4603eb4"
+    },
+    "extlibs/xmqtt/include/xmqtt/reconnect_store.h": {
+      "gitBlobBytes": "d6d307b7c7e6033dfeb5613f45d5b18a8eda92d72bbdbf3f45b865dd2840246e",
+      "compiledArchiveBytes": "440ca7bd4d5953923b7dd64ea37b54a96878fd5d592399983eede692a5267550"
+    },
+    "extlibs/xmqtt/include/xmqtt/client_store.h": {
+      "gitBlobBytes": "44fcdaa304027e6fd1c35faf485c5f9c37706f26abee7d1b6983003ad68cf15a",
+      "compiledArchiveBytes": "779f5b8cf9c912077dd4567a90caa112180bde335cffc7674145496818e12372"
+    },
+    "extlibs/xmqtt/src/client/reconnect.c": {
+      "gitBlobBytes": "f2b490a84c1ddca962257cb0e7242eeee6c8a1c3b58407c2995a525e84a1f1bc",
+      "compiledArchiveBytes": "858a555c8bbbd4a50a2678afae4841aaf9f482e10055034e0bc7f04abf76cde7"
+    },
+    "extlibs/xmqtt/src/session/store_write.c": {
+      "gitBlobBytes": "f04e24fbe470529c08ced9968cfef5831c4547ebd49f9f36127c2bcfe0db461e",
+      "compiledArchiveBytes": "bf9856eb8078703afd510e49d902df9f753b1ec39fa0e94551b5b46dfbe5b074"
+    },
+    "extlibs/xmqtt/tests/single/test_single_xmqtt_reconnect_store.c": {
+      "gitBlobBytes": "f91e45cd1d0bf204fad34a6ddd6fc1d649feeef5e07cbd0967055d755a410750",
+      "compiledArchiveBytes": "a60ecaee4764c1beaee1b611d7a784fab1a0143e034af2ac8968b27c9d950fcf"
+    },
+    "extlibs/xmqtt/tests/test_reconnect_store.c": {
+      "gitBlobBytes": "4bd4f16fbe5f7be0e7214c43080cb4a49db736c888be65a9387f117cff03c7ac",
+      "compiledArchiveBytes": "a738d3b4afc197b0fe510efeb792fdddbdac2e472ac025744d8cdeb54a7b0ba8"
+    },
+    "extlibs/xmqtt/tests/test_reconnect.c": {
+      "gitBlobBytes": "2567e6d577e81bec8ba61f6752f055ae7e80520f2ea9d0afcc02dfa7a9fafd79",
+      "compiledArchiveBytes": "b86a8b7d89506d499c9c07a4f307a11c3313058dbc133b50c509645eb3bba37e"
+    },
+    "extlibs/xmqtt/examples/reconnect_options.h": {
+      "gitBlobBytes": "c702aeda11b2b075ff748d74a3134b55649bc277fa7f460bb5a899476528c816",
+      "compiledArchiveBytes": "1af36dc35341e9abdb801ea39d85b8a40b9ed2d966eeb45da1525e65639f95a6"
+    }
+  },
+  "nativeSuiteBuild": {
+    "inputs": "Git archive of the pinned include, single/xrt.h, single/extlibs/xmqtt.h, extlibs/xmqtt, tests/test.h and tests/fixtures paths. The archive applies the repository's line-ending attributes. Both Git blob bytes and compiled archive bytes are recorded.",
+    "compileOptions": [
+      "-std=gnu11",
+      "-O2",
+      "-Isingle",
+      "-Iinclude",
+      "-Iextlibs/xmqtt/include"
+    ],
+    "win_x64": [
+      "-lws2_32",
+      "-lmswsock",
+      "-liphlpapi",
+      "-lbcrypt",
+      "-lcrypt32",
+      "-ladvapi32",
+      "-luserenv",
+      "-lpsapi",
+      "-lole32"
+    ],
+    "linux_x64": [
+      "-pthread",
+      "-lm"
+    ]
+  },
+  "packageLicense": {
+    "path": "lib/bindings/xmqtt/vendor/LICENSE",
+    "sha256": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af"
+  },
+  "gitInputSha256": {
+    "docs/xrt-extension-integration.md": "c6592657cde560e30fd47be92e0a5f1110a3bcdca1ac96cfda959e9488dd3f9c",
+    "lib/bindings/xmqtt/README.md": "c7e6ee136cc5ebae3c9fe677d91cb81a7d2b274ec01b6e34faa2b1990eff9588",
+    "lib/bindings/xmqtt/bench/tcp_store_reconnect_workload.xl": "99651da1f2da8ecd84909617d8944604b9e111a4287205f998b6b8c79c2cf112",
+    "lib/bindings/xmqtt/bench/tcp_store_reference.c": "dd3d263b14962fad1dc99b741004d6746e8d7f80ada955455226edb015044e9a",
+    "lib/bindings/xmqtt/bench/tcp_store_reference.h": "7767b0b5c61d1aae5b8edbae80f3f5c028c83e029a3fb936261aceaf9d720e1e",
+    "lib/bindings/xmqtt/hosted/examples/reconnect_with_a_durable_session.xl": "52d14e22bc5f05ed70e3961a7bc3b3cc57ab212ea8dbd7d5211a9900ed7b5d84",
+    "lib/bindings/xmqtt/hosted/provider.c": "11c25e421ad1502d16d2bde142947ef4b856973b8a9663d6032ceeb6ace491d3",
+    "lib/bindings/xmqtt/hosted/xmqtt_native_host.h": "fb8837660ee6a3f47114ad4765ea77cc0325cbc28f534df01ff8ac42bc149058",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_reconnect.h": "3a569cc742efe16054860800c6d457b520e1f591191efd3a35b40d7aeed2ac0f",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_session.h": "90e1945272c77281c24964f184aa55b4435a9e1635bb8057586a9f1b184b0b98",
+    "lib/bindings/xmqtt/native/client.c": "435e7dc2afa3ed620cddc30d46da798f9ce9ed49978fc0146d998bf838524b00",
+    "lib/bindings/xmqtt/native/reconnect.c": "634bc37d15af9f2f87073d8c1ceb67fdbe7e1154c177a30e5a5455023bd53c88",
+    "lib/bindings/xmqtt/native/session.c": "13601b0a4b8c6e41c416510bfdb191245fd74f70d304a86a7c069bfcaf60d230",
+    "lib/bindings/xmqtt/native/store_writer.c": "52e9a7112da9d4db6b3645e871c1fd797c6f2d3079c7d7dca91e0dd0b10065a8",
+    "lib/bindings/xmqtt/native/xmqtt_reconnect_internal.h": "f2b8b3c78dea51608e70132ab2c8d0cf5da024f37a07b4e3f0e13e1e7740a5ea",
+    "lib/bindings/xmqtt/native/xmqtt_session_internal.h": "3628087f690ebb5333093deffc42539dc0394953c6c984aafc8805406ba7616f",
+    "lib/bindings/xmqtt/src/reconnect.xl": "492f6e5e76e298e48e101a22542295744817978aba2cb4adcf2f7404daf10653",
+    "lib/bindings/xmqtt/src/session.xl": "db345fce3aa510ffb5f7e477eb013dd48345f23a5068186fd0db315cddc856f3",
+    "lib/bindings/xmqtt/test/durable_reconnect_contract.xl": "21aac11fd159290695f488f9d8dcaf00f54316b9501f0d4903a76a815135b0f0",
+    "lib/bindings/xmqtt/test/durable_reconnect_fault_peer.c": "4103f793f079853888b425377e6cc101195043a00ea38566d1240ffa9e998c30",
+    "lib/bindings/xmqtt/test/durable_reconnect_fault_peer.h": "956406437fa396d83aa7860574bcc48c370cab659a3125882d1557808cfa6fdc",
+    "lib/bindings/xmqtt/test/reconnect_store_fixture.xl": "ce0b9d60191a3fb3d4e24b1cf46f398211c90486341a450883c218aa800e52ac",
+    "lib/bindings/xmqtt/test/reconnect_transports.xl": "9792ae6045a64de4c85eaedf117909647cca381ffe2d5909000c41fe28fd5eb0",
+    "lib/bindings/xmqtt/test/worker_bind_peer.c": "505df4da995cb4d0d560a02527b65bdea74ce21cd56e67f2ea5c7f20611e470c",
+    "tools/check_xmqtt_store_bench.py": "cfe3b487cf86cfe772da19e792a2e0f598dca48d388d0c21b7fa7ae6b6a43fd1",
+    "tools/check_xmqtt_tcp_client.py": "02d678fa15a4aec78b7c2968d8a709f910ce384c890602245181aaaa7b69d265",
+    "tools/stage_xmqtt_native.py": "918e6f563649985a0a431647eca4f28cbbdf224eded86555c0adee26941aaa2d"
+  },
+  "api": {
+    "xmqttReconnectCreate": "startStore supplies the native optional Store plan. startStoreSubscribed combines the same Store plan with the independently borrowed native subscription plan. No new native procedure or protocol logic is required.",
+    "xmqttreconnectstoreplan": "Pass the exact disconnected native Session, the existing Writer and counted clock Store config, and the named durable Factory. Store and subscription config descriptors are borrowed only during construction.",
+    "xmqttreconnectstorefactory": "Pass the exact Engine/affinity, per-attempt config, Session, Store and CONNECT into ReconnectAttempt. The existing factory methods select the matching original durable transport constructor. No Client rewrap or extra CONNECT encoding is introduced.",
+    "xmqttclientstoreclock": "The existing typed ClientStoreClock maps nonnegative int64 Unix milliseconds to the native uint64 out parameter. A negative return rejects the clock read. The closure is retained before native factory publication and through physical Destroy."
+  },
+  "durableRoutes": {
+    "TCP": [
+      "connect",
+      "connectAuth",
+      "dial",
+      "dialAuth",
+      "dialAddresses",
+      "dialAddressesAuth"
+    ],
+    "TLS": [
+      "tlsConnect",
+      "tlsConnectAuth",
+      "tlsDial",
+      "tlsDialAuth",
+      "tlsDialAddresses",
+      "tlsDialAddressesAuth"
+    ],
+    "WS": [
+      "wsConnectUri with Resolver",
+      "wsConnectUri direct"
+    ],
+    "WSS": [
+      "wssConnectUri with Resolver",
+      "wssConnectUri direct"
+    ],
+    "explicitWebSocketRoute": "The native provider exposes durable WS/WSS through its Store URI entry points. An explicit-route attempt records UNSUPPORTED before opening a transport."
+  },
+  "abi": {
+    "providerContractRevision": 10,
+    "nativeApiExports": 195,
+    "newNativeEntries": 0,
+    "hostImports": 178,
+    "addedHostImports": [],
+    "feature": "XMQTT_MODULE_XMQTT_RECONNECT_STORE",
+    "witnesses": [
+      "sizeof(xmqttreconnectstoreplan)",
+      "offsetof(xmqttreconnectstoreplan, Config)",
+      "offsetof(xmqttreconnectstoreplan, Factory)",
+      "offsetof(xmqttreconnectconfig, Store)"
+    ]
+  },
+  "ownershipAndSemantics": [
+    "Start takes an exclusive Session handoff while the managed root remains pinned. Active mutators and identity readers keep their normal scope. Failure returns the original Session unmodified. Successful native construction consumes it and leaves a closeable managed shell. Info and copyClientId after transfer produce checked errors.",
+    "Session.info and copyClientId use a bounded shared read gate against handoff. copyClientId copies while holding that read gate and returns the owned bytes object, preserving one explicit data copy and null for unassigned identity. No mutable Client state is exposed across threads.",
+    "The managed controller retains the Writer control and its language reservation, and the native controller reserves the exact Writer until physical Destroy. The original native check enforces a distinct running cleanup pool. The caller remains Writer owner and can close after controller Destroy.",
+    "Journal OPEN, END, outbox replay and uncertainty, lease-gated retirement and subscriptions are executed by the original provider. The original result retains its epoch/key/attempt and completion outcome across reconnect and recovery. Subscription intent remains in memory and can be supplied again after reopening a file."
+  ],
+  "verificationScope": [
+    "Twenty-four language cases pass each of auto/dynamic JIT and auto/static/dynamic standalone AOT. The downstream shared consumer executes the combined durable/cold contract and unloads under both provider linkages. Each platform/linkage also performs thirty clean downstream unload cycles.",
+    "The route fixture negotiates all prior 22 volatile and all 16 durable routes. Actual enhanced authentication gates durable OPEN. The exact native ledger shows OPEN before an online lease and END after physical retirement.",
+    "The combined contract covers allocation failure, same-pool and subscription config refusal, owner reuse, transfer guards, the Writer reservation after Wait, subscription restoration with a retained Session, actual durable QoS1 reconnect, cold file replay, terminal negative clock and unsupported WebSocket route without committing OPEN.",
+    "Frozen upstream C additionally covers delayed and uncertain storage, lost and retained Sessions, Writer reservation and physical worker tails. The main compiler and separate dynamic Session regression record also cover preexisting Session/Image/Store state behavior."
+  ],
+  "benchmark": {
+    "pairedSamplesPerPhase": 8,
+    "scope": "Same provider, numeric TCP loopback, one worker each for Engine, I/O and cleanup, separate temporary journal per trial, same initial fresh Session, fixed wall clock and exact QoS1 publish bytes. Both starts include native defaults, and actual peer exchange, OPEN, cut/END, DUP replay and committed ACK are timed.",
+    "bridgeCosts": [
+      "Cold cost includes boxed defaults, owning controller allocation, callback ownership, Engine and Writer scopes/retains, Session transfer atomics and scalar configuration projection. The same native CONNECT serialization and Store/Session reservations are common to both arms.",
+      "Each transport attempt borrows the runtime Endpoint and invokes a scoped callback carrying the original Session and Store. Clock reads enter the existing callback adapter. No journal, payload or CONNECT copy is added by the durable plan.",
+      "Per-phase heap statistics are process-wide XRT counts. Managed lease and Store info projections contribute allocation and bookkeeping. Network scheduling, polling and file I/O dominate the measured reconnect/retire phases; those timings do not isolate TLS, WS, subscription callback or the ordinary Session read gate."
+    ],
+    "zeroBridgeOverheadClaim": false
+  },
+  "installedInDefaultRuntime": false,
+  "countsAsCompleteXmqttProduct": false,
+  "remaining": [
+    "Managed ownership transfer of already upgraded WS/WSS streams.",
+    "Independent public application ACK/Inbox audit, server and legacy mqtt replacement."
+  ],
+  "platforms": {
+    "win_x64": {
+      "archive": {
+        "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/xmqtt-win_x64-durable-reconnect-candidate.zip",
+        "sha256": "c2b0c99ee34692314ed331ab1a196777c96dd47f6bc5153431234dc490fa5064"
+      },
+      "nativeBuild": {
+        "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/win-native/build.json",
+        "sha256": "33d8de003de74de15741403009051fd94078a8839e05f39055da10023c752538"
+      },
+      "nativeProviders": {
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "6d4e5e587d44252a992b94843867c323172f50271a9d6883fff33ad14e432596",
+          "manifestSha256": "458e64abac438252fb342568bf59dac08ca791d3adecf4b7d165f21468399205"
+        },
+        "shared": {
+          "file": "native/xmqtt_native.dll",
+          "sha256": "adf817ab650b86cf527fb210f4b0b49b87c607b322bed8582df57bc0609d7a45",
+          "manifestSha256": "91c9585019e69dfeee43891b6ffaa67cb72454b76db9e5c422c6ea594ba41f97"
+        }
+      },
+      "nativeSuiteLog": {
+        "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/native-suite/native-reconnect_store-win.log",
+        "sha256": "15bf7bd7bb3ff22ac96a7e1fffc3aa593a4acb4b4f0af78ecddb8762f87357f9"
+      },
+      "nativeSuiteBinary": {
+        "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/native-suite/native-reconnect_store-win.exe",
+        "sha256": "1d1a0d19c9b427047bd5d2088545d13247459ad977272d2a529673cae50a339e"
+      },
+      "host": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchain": "gcc (GCC) 16.2.0",
+      "sdkXrtHeaderSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "windowsStackProbe": {
+        "object": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/win-native/win_stack_probe.o",
+          "sha256": "d276b78872e6b38fce401df5d469015aa41b3c6e306f9cd9a8b269b43964cfb1"
+        },
+        "source": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/win/extlibs/xmqtt/vendor/win_stack_probe.S",
+          "sha256": "23130e615000925d6ecdc705cec5f1ba1cfb85d48f072b779b44707699a76070"
+        }
+      },
+      "verification": {
+        "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/win-checked/checks.json",
+        "sha256": "f9facd9f5f5ee77bcfae68973623432915f03708caf8167628e4c2435ef818fd"
+      },
+      "durableContractAotInputs": {
+        "auto": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/win-checked/durable-reconnect-contract-aot-auto/inputs.json",
+          "sha256": "bfa7d3a4c00a2d8a2a5e086e8592bff3893c800e3d421ed2e9b229eb95b22818"
+        },
+        "static": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/win-checked/durable-reconnect-contract-aot-static/inputs.json",
+          "sha256": "6f71d6a65df39a2572c553ce8e540c9c51520fbdb183dcbadb34d836eaa00d32"
+        },
+        "dynamic": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/win-checked/durable-reconnect-contract-aot-dynamic/inputs.json",
+          "sha256": "078f97bcb6592d00b66c5ffaa7fb5c285b8de2c859d8499f4aa5b434e1b411e4"
+        }
+      },
+      "sessionRegression": {
+        "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/win-session-regression.log",
+        "sha256": "315483a6d039ec124381336b592577a48c32da64f1bde49ecb632a0068f2b8b7"
+      },
+      "consumerUnloadStress": {
+        "static": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/win-checked/stress-static.log",
+          "sha256": "df5b33de39196b08405291f49fad5726ece5545af8b84e0f6a1754938e2d5b64"
+        },
+        "dynamic": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/win-checked/stress-dynamic.log",
+          "sha256": "df5b33de39196b08405291f49fad5726ece5545af8b84e0f6a1754938e2d5b64"
+        }
+      },
+      "benchmark": {
+        "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/win-bench-checked/bench.json",
+        "sha256": "f1921b398400f35659f63c38bfb1517a54c050c8b51dda993166fe127823a836"
+      },
+      "measurements": {
+        "staticAot": {
+          "start_transfer": {
+            "handwrittenC": {
+              "medianNanoseconds": 22550,
+              "medianAllocationsPerSample": 1.0,
+              "allocationRangePerSample": [
+                1,
+                1
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 47650,
+              "medianAllocationsPerSample": 8.0,
+              "allocationRangePerSample": [
+                8,
+                8
+              ]
+            }
+          },
+          "initial_durable_open": {
+            "handwrittenC": {
+              "medianNanoseconds": 10359700,
+              "medianAllocationsPerSample": 74.0,
+              "allocationRangePerSample": [
+                69,
+                79
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 14141850,
+              "medianAllocationsPerSample": 69.5,
+              "allocationRangePerSample": [
+                69,
+                79
+              ]
+            }
+          },
+          "publish_cut_end": {
+            "handwrittenC": {
+              "medianNanoseconds": 3975700,
+              "medianAllocationsPerSample": 32.0,
+              "allocationRangePerSample": [
+                32,
+                35
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 4058600,
+              "medianAllocationsPerSample": 32.0,
+              "allocationRangePerSample": [
+                32,
+                35
+              ]
+            }
+          },
+          "reconnect_replay_commit": {
+            "handwrittenC": {
+              "medianNanoseconds": 33610700,
+              "medianAllocationsPerSample": 107.0,
+              "allocationRangePerSample": [
+                107,
+                107
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 36505000,
+              "medianAllocationsPerSample": 107.0,
+              "allocationRangePerSample": [
+                107,
+                107
+              ]
+            }
+          },
+          "retire_end": {
+            "handwrittenC": {
+              "medianNanoseconds": 2809850,
+              "medianAllocationsPerSample": 12.0,
+              "allocationRangePerSample": [
+                12,
+                12
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 2771450,
+              "medianAllocationsPerSample": 12.0,
+              "allocationRangePerSample": [
+                12,
+                12
+              ]
+            }
+          }
+        },
+        "dynamicJit": {
+          "start_transfer": {
+            "handwrittenC": {
+              "medianNanoseconds": 18250,
+              "medianAllocationsPerSample": 1.0,
+              "allocationRangePerSample": [
+                1,
+                1
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 37050,
+              "medianAllocationsPerSample": 8.0,
+              "allocationRangePerSample": [
+                8,
+                8
+              ]
+            }
+          },
+          "initial_durable_open": {
+            "handwrittenC": {
+              "medianNanoseconds": 14045550,
+              "medianAllocationsPerSample": 69.0,
+              "allocationRangePerSample": [
+                69,
+                75
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 14686750,
+              "medianAllocationsPerSample": 69.0,
+              "allocationRangePerSample": [
+                69,
+                78
+              ]
+            }
+          },
+          "publish_cut_end": {
+            "handwrittenC": {
+              "medianNanoseconds": 15941500,
+              "medianAllocationsPerSample": 32.0,
+              "allocationRangePerSample": [
+                32,
+                35
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 15965300,
+              "medianAllocationsPerSample": 33.0,
+              "allocationRangePerSample": [
+                32,
+                35
+              ]
+            }
+          },
+          "reconnect_replay_commit": {
+            "handwrittenC": {
+              "medianNanoseconds": 37137350,
+              "medianAllocationsPerSample": 107.0,
+              "allocationRangePerSample": [
+                107,
+                107
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 38001500,
+              "medianAllocationsPerSample": 107.0,
+              "allocationRangePerSample": [
+                107,
+                107
+              ]
+            }
+          },
+          "retire_end": {
+            "handwrittenC": {
+              "medianNanoseconds": 8073700,
+              "medianAllocationsPerSample": 12.0,
+              "allocationRangePerSample": [
+                12,
+                12
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 5614550,
+              "medianAllocationsPerSample": 12.0,
+              "allocationRangePerSample": [
+                12,
+                12
+              ]
+            }
+          }
+        }
+      },
+      "benchmarkRaw": {
+        "inputs.json": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/win-bench-checked/inputs.json",
+          "sha256": "46f281c5ecb789eff4ddb22015094e86ff47375c9d2c92a0f2ee1780204fb784"
+        },
+        "staticAot.log": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/win-bench-checked/staticAot.log",
+          "sha256": "8beba82260f7f96d4fdd3d9216cd07764e1e273d58b3874913446b62de51359a"
+        },
+        "dynamicJit.log": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/win-bench-checked/dynamicJit.log",
+          "sha256": "028e5914311c96b2319dec5147d38d1f50ee3388898b1c6adb02c3b574802201"
+        }
+      },
+      "unchangedNumericTcpExampleStaticAotFootprint": {
+        "priorArtifact": {
+          "path": "E:/xlang-acceptance/xmqtt-subscriptions-20261205/win-acceptance/example-aot-static/tcp.exe",
+          "sha256": "c79eaa51cebd1220a83dad9e95ea0f5d131c3b34ea30ea9759e6bd2cbc4ccad1"
+        },
+        "candidateArtifact": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/win-checked/example-aot-static/tcp.exe",
+          "sha256": "23e52abd2cbb50be18d95fd3d37265398157b2d1c529bc8946a194afcd1c1197"
+        },
+        "priorBytes": 2467840,
+        "candidateBytes": 2468864,
+        "deltaBytes": 1024
+      }
+    },
+    "linux_x64": {
+      "archive": {
+        "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/xmqtt-linux_x64-durable-reconnect-candidate.zip",
+        "sha256": "7d566d808a3902e49d4f454db577edb51ea353d1967a179a91597f5ee0f1a794"
+      },
+      "nativeBuild": {
+        "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/linux-native/build.json",
+        "sha256": "49388752d111f77d7eb1d096e5dd3b6babcfaa988d2dc249e25dda6c227d7444"
+      },
+      "nativeProviders": {
+        "static": {
+          "file": "native/static/libxmqtt_native.a",
+          "sha256": "d4893c2edb83a3d05a11d3a70ad4cb5948f290d0e1c417970a095e9fdd78cfe5",
+          "manifestSha256": "7500e055c3e77bf7ccb354b02e7b48c082c7f0b746aa641764f81a8a1ec4221f"
+        },
+        "shared": {
+          "file": "native/libxmqtt_native.so",
+          "sha256": "f8e93a84712a12b1169a4d54821e093539d9e0cd48109b4e80e2a8a7360b81a7",
+          "manifestSha256": "1166f9ff01ca1226929a6a723e116060d3fd5c2fa237dd999c16e2f4f7efe1cc"
+        }
+      },
+      "nativeSuiteLog": {
+        "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/linux-native-suite/native-reconnect_store-linux.log",
+        "sha256": "b8f9d2f7e23c508c8a5a03c72fe187a3337e54b4eadc3127db46fd81c761d786"
+      },
+      "nativeSuiteBinary": {
+        "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/linux-native-suite/native-reconnect_store-linux",
+        "sha256": "e137a8d69cd5ec7c45c2fba6e0ef96c732ed8c5f632b23b10c8ca674b4b863f6"
+      },
+      "host": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchain": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "sdkXrtHeaderSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "windowsStackProbe": null,
+      "verification": {
+        "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/linux-checked/checks.json",
+        "sha256": "cfe0bafc22a9388d7af4c6f3d494d493a7f437580d8768189d5f5db188e73fc4"
+      },
+      "durableContractAotInputs": {
+        "auto": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/linux-checked/durable-reconnect-contract-aot-auto/inputs.json",
+          "sha256": "6c207fed085f08cbce378c914c8ab724e979f8882dee299eb4dd1343db9b499d"
+        },
+        "static": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/linux-checked/durable-reconnect-contract-aot-static/inputs.json",
+          "sha256": "467ddd5c0c46452e662897cb9ff9e19a8e61ff87eb0634116203268edef2b015"
+        },
+        "dynamic": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/linux-checked/durable-reconnect-contract-aot-dynamic/inputs.json",
+          "sha256": "2e263a96b1d719ca3ffe5601d7b00bff7efc89949c8c736dea28f1f92f2690b9"
+        }
+      },
+      "sessionRegression": {
+        "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/linux-session-regression.log",
+        "sha256": "6fdba5a8d9eed5cb71df3ed9366b1ac573c5ccf4aa170cbe0e4ba5d93f662555"
+      },
+      "consumerUnloadStress": {
+        "static": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/linux-checked/stress-static.log",
+          "sha256": "882179ed74eac84bd2e6b2de038b921cc50d4dd6997002f0f764b7a270b3d4e9"
+        },
+        "dynamic": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/linux-checked/stress-dynamic.log",
+          "sha256": "882179ed74eac84bd2e6b2de038b921cc50d4dd6997002f0f764b7a270b3d4e9"
+        }
+      },
+      "benchmark": {
+        "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/linux-bench-checked/bench.json",
+        "sha256": "5efcfbf13ad75d03a3861f8b09d97fbe9782bac0f47583c0d3a4628d405da579"
+      },
+      "measurements": {
+        "staticAot": {
+          "start_transfer": {
+            "handwrittenC": {
+              "medianNanoseconds": 21100,
+              "medianAllocationsPerSample": 1.0,
+              "allocationRangePerSample": [
+                1,
+                1
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 39500,
+              "medianAllocationsPerSample": 8.0,
+              "allocationRangePerSample": [
+                8,
+                8
+              ]
+            }
+          },
+          "initial_durable_open": {
+            "handwrittenC": {
+              "medianNanoseconds": 1456400,
+              "medianAllocationsPerSample": 79.0,
+              "allocationRangePerSample": [
+                79,
+                83
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 1433200,
+              "medianAllocationsPerSample": 79.0,
+              "allocationRangePerSample": [
+                79,
+                79
+              ]
+            }
+          },
+          "publish_cut_end": {
+            "handwrittenC": {
+              "medianNanoseconds": 461250,
+              "medianAllocationsPerSample": 32.0,
+              "allocationRangePerSample": [
+                32,
+                32
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 450100,
+              "medianAllocationsPerSample": 32.0,
+              "allocationRangePerSample": [
+                32,
+                32
+              ]
+            }
+          },
+          "reconnect_replay_commit": {
+            "handwrittenC": {
+              "medianNanoseconds": 12905549,
+              "medianAllocationsPerSample": 110.0,
+              "allocationRangePerSample": [
+                110,
+                113
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 12843899,
+              "medianAllocationsPerSample": 110.0,
+              "allocationRangePerSample": [
+                110,
+                110
+              ]
+            }
+          },
+          "retire_end": {
+            "handwrittenC": {
+              "medianNanoseconds": 1356800,
+              "medianAllocationsPerSample": 12.0,
+              "allocationRangePerSample": [
+                12,
+                12
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 1382800,
+              "medianAllocationsPerSample": 12.0,
+              "allocationRangePerSample": [
+                12,
+                12
+              ]
+            }
+          }
+        },
+        "dynamicJit": {
+          "start_transfer": {
+            "handwrittenC": {
+              "medianNanoseconds": 27000,
+              "medianAllocationsPerSample": 1.0,
+              "allocationRangePerSample": [
+                1,
+                1
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 41250,
+              "medianAllocationsPerSample": 8.0,
+              "allocationRangePerSample": [
+                8,
+                8
+              ]
+            }
+          },
+          "initial_durable_open": {
+            "handwrittenC": {
+              "medianNanoseconds": 1494650,
+              "medianAllocationsPerSample": 79.0,
+              "allocationRangePerSample": [
+                79,
+                84
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 1458050,
+              "medianAllocationsPerSample": 79.0,
+              "allocationRangePerSample": [
+                79,
+                79
+              ]
+            }
+          },
+          "publish_cut_end": {
+            "handwrittenC": {
+              "medianNanoseconds": 457050,
+              "medianAllocationsPerSample": 32.0,
+              "allocationRangePerSample": [
+                32,
+                32
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 486650,
+              "medianAllocationsPerSample": 32.0,
+              "allocationRangePerSample": [
+                32,
+                32
+              ]
+            }
+          },
+          "reconnect_replay_commit": {
+            "handwrittenC": {
+              "medianNanoseconds": 12896649,
+              "medianAllocationsPerSample": 110.0,
+              "allocationRangePerSample": [
+                110,
+                110
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 12864599,
+              "medianAllocationsPerSample": 110.0,
+              "allocationRangePerSample": [
+                110,
+                110
+              ]
+            }
+          },
+          "retire_end": {
+            "handwrittenC": {
+              "medianNanoseconds": 1419750,
+              "medianAllocationsPerSample": 12.0,
+              "allocationRangePerSample": [
+                12,
+                12
+              ]
+            },
+            "xlang": {
+              "medianNanoseconds": 1404800,
+              "medianAllocationsPerSample": 12.0,
+              "allocationRangePerSample": [
+                12,
+                12
+              ]
+            }
+          }
+        }
+      },
+      "benchmarkRaw": {
+        "inputs.json": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/linux-bench-checked/inputs.json",
+          "sha256": "f5a19f1beb37d5f004003b34d0f98aaef372f305ae76c9034b5d411420948b84"
+        },
+        "staticAot.log": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/linux-bench-checked/staticAot.log",
+          "sha256": "e974e697f8275c674c99abdcb750b529f551698fcbd3a24fc037b3933c118652"
+        },
+        "dynamicJit.log": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/linux-bench-checked/dynamicJit.log",
+          "sha256": "ce4e69ac0c1be64a6ef212029240b7423ba3cc4cb27af4640198ca9d40a3f150"
+        }
+      },
+      "unchangedNumericTcpExampleStaticAotFootprint": {
+        "priorArtifact": {
+          "path": "E:/xlang-acceptance/xmqtt-subscriptions-20261205/linux-acceptance/example-aot-static/tcp",
+          "sha256": "17b50d4ea8db6503a070f29e8ce7806e06feecda96316ef25a1dc7a5c70fffed"
+        },
+        "candidateArtifact": {
+          "path": "E:/xlang-acceptance/xmqtt-durable-reconnect-20261205/linux-checked/example-aot-static/tcp",
+          "sha256": "12e0c24e702989b9d12e64d0815bf993c5199ec50e0b90d6308f76e16eeb492b"
+        },
+        "priorBytes": 3045765,
+        "candidateBytes": 3046846,
+        "deltaBytes": 1081
+      }
+    }
+  }
+}

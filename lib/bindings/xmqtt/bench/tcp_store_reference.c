@@ -15,7 +15,7 @@ static bool wall(void* user, uint64* output)
     return true;
 }
 
-bool xmqttBenchTcpStoreStart(uint16 port, void* file)
+static bool prepareStore(uint16 port, void* file, xstrview clientId, xbytesview binding)
 {
     xnetengineconfig net;
     xmqttsessionconfig sc;
@@ -29,8 +29,8 @@ bool xmqttBenchTcpStoreStart(uint16 port, void* file)
     net.Workers = 1;
     engine = xrtNetEngineCreate(&net);
     if (!engine || !xrtNetEngineStart(engine)) return false;
-    sc.ClientId = XRT_STR_LITERAL("durable-bench");
-    jc.Binding = XRT_BYTES_LITERAL("bench/durable-tcp");
+    sc.ClientId = clientId;
+    jc.Binding = binding;
     jc.Generation = 1;
     jc.PayloadSchema = XMQTT_STORE_DELTA_SCHEMA;
     recovery.ClientId = sc.ClientId;
@@ -45,6 +45,11 @@ bool xmqttBenchTcpStoreStart(uint16 port, void* file)
         xmqttJournalCreate(file, &jc, &journal) == XMQTT_JOURNAL_DONE &&
         xmqttStoreStateRecover(journal, &recovery, &state) == XMQTT_STORE_DONE &&
         xmqttStoreWriteCreate(pool, journal, state, &wc, &writer);
+}
+
+bool xmqttBenchTcpStoreStart(uint16 port, void* file)
+{
+    return prepareStore(port, file, XRT_STR_LITERAL("durable-bench"), XRT_BYTES_LITERAL("bench/durable-tcp"));
 }
 
 bool xmqttBenchTcpStoreConnect(void)
@@ -102,6 +107,100 @@ bool xmqttBenchTcpStoreStop(void)
 {
     xmqttstorewriteinfo info;
     return xmqttStoreWriteInfo(writer, &info) && !info.State.LiveAtCut && !info.State.Outgoing &&
-        xmqttStoreWriteDestroy(writer) && xmqttSessionDestroy(session) &&
+        xmqttStoreWriteDestroy(writer) && (!session || xmqttSessionDestroy(session)) &&
         xrtTaskPoolDestroy(pool) && xrtNetEngineDestroy(engine);
 }
+
+#if defined(XMQTT_FEATURE_XMQTT_RECONNECT_STORE)
+static xtaskpool* reconnectCleanup;
+static xmqttreconnect* controller;
+static xmqttclientlease generationLease;
+
+static xmqttclientstatus connectGeneration(xnetengine* net, uint64 affinity, const xmqttclientconfig* options,
+    xmqttsession* exact, const xmqttclientstoreconfig* store, const xmqttpacket* packet, void* data, xmqttclient** output)
+{
+    return xmqttClientConnectStore(net, data, affinity, options, exact, store, packet, output) ?
+        XMQTT_STATUS_OK : XMQTT_STATUS_INITIALIZATION;
+}
+
+bool xmqttBenchTcpStoreReconnectPrepare(uint16 port, void* file)
+{
+    if (!prepareStore(port, file, XRT_STR_LITERAL("stored-reconnect-bench"),
+        XRT_BYTES_LITERAL("bench/durable-reconnect"))) return false;
+    const xtaskpoolconfig tasks = {.Threads = 1, .QueueLimit = 8};
+    reconnectCleanup = xrtTaskPoolCreate(&tasks);
+    return reconnectCleanup != NULL;
+}
+
+bool xmqttBenchTcpStoreReconnectStart(void)
+{
+    xmqttreconnectconfig config;
+    if (!xmqttReconnectConfigInit(&config)) return false;
+    config.InitialDelay = config.MaxDelay = 10;
+    config.JitterPermille = 0;
+    config.FactoryData = &endpoint;
+    const xmqttclientstoreconfig store = {sizeof(store), writer, wall, NULL};
+    const xmqttreconnectstoreplan plan = {session, &store, connectGeneration};
+    config.Store = &plan;
+    const xmqttproperty expiry = {.Id = XMQTT_PROPERTY_SESSION_EXPIRY, .Type = XMQTT_PROPERTY_UINT32, .Value.Number = 60};
+    const xmqttpacket opening = {.Type = XMQTT_PACKET_CONNECT, .Properties = {&expiry, 1},
+        .Body.Connect = {.CleanStart = true, .ClientId = XRT_STR_LITERAL("stored-reconnect-bench")}};
+    if (!xmqttReconnectCreate(engine, reconnectCleanup, 0, &config, &opening, &controller)) return false;
+    session = NULL;
+    return true;
+}
+
+bool xmqttBenchTcpStoreReconnectOnline(uint64 generation)
+{
+    const double limit = xrtTimer() + 10.0;
+    while (xrtTimer() < limit) {
+        if (xmqttReconnectAcquire(controller, &generationLease)) {
+            client = generationLease.Client;
+            return generationLease.Generation == generation;
+        }
+        xrtSleep(1);
+    }
+    return false;
+}
+
+bool xmqttBenchTcpStoreReconnectCut(void)
+{
+    if (xmqttClientWaitFor(client, 10000) != XWAIT_OK || xrtFutureWaitFor(result, 10000) != XWAIT_OK) return false;
+    const xmqttwriteresult* previous = xrtFutureValue(result);
+    xmqttclientstoreoutcome outcome;
+    xmqttstorewriteinfo info;
+    if (!previous || !xmqttClientStoreOutcome(previous, &outcome) || outcome.Completion.Sequence ||
+        outcome.Attempt.Effect != XMQTT_JOURNAL_COMMITTED || !xmqttStoreWriteInfo(writer, &info) ||
+        info.State.LiveAtCut || info.State.Outgoing != 1) return false;
+    client = NULL;
+    return xmqttReconnectRelease(&generationLease);
+}
+
+bool xmqttBenchTcpStoreReconnectDrained(void)
+{
+    const double limit = xrtTimer() + 10.0;
+    while (xrtTimer() < limit) {
+        xmqttstorewriteinfo info;
+        if (!xmqttStoreWriteInfo(writer, &info)) return false;
+        if (!info.State.Outgoing) return info.State.LiveAtCut;
+        xrtSleep(1);
+    }
+    return false;
+}
+
+bool xmqttBenchTcpStoreReconnectRetire(void)
+{
+    if (!xmqttReconnectClose(controller) || !xmqttReconnectRelease(&generationLease) ||
+        xmqttReconnectWaitFor(controller, 10000) != XWAIT_OK || !xmqttReconnectDestroy(controller)) return false;
+    xrtFutureDestroy(result);
+    result = NULL;
+    client = NULL;
+    controller = NULL;
+    return true;
+}
+
+bool xmqttBenchTcpStoreReconnectStop(void)
+{
+    return xrtTaskPoolDestroy(reconnectCleanup) && xmqttBenchTcpStoreStop();
+}
+#endif

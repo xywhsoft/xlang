@@ -339,6 +339,20 @@ CRC 用于检测损坏。调用方负责存储防篡改、避免回退、保存�
 
 Linux 使用 `./xl`。本机回环对端两次都报告没有旧 Session，示例输出 `confirmed weather/+ in generation 1` 和 `confirmed weather/+ in generation 2`。 [订阅恢复验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-subscription-recovery-candidate-20261205.json)
 
+### 持久化自动重连
+
+`Reconnect.startStore` 接管一个已断线的 `Session`，持有对应的 `StoreWriter` 和壁钟回调。Session 可以从新日志创建，也可以从已提交的日志前缀恢复。Session 标识符与 CONNECT 必须一致。连接回收池与 Writer 的文件 I/O 池分别启动。壁钟返回可信、非递减的 Unix 毫秒，在原生 Worker 上执行，调用须立即返回。
+
+启动成功后，原 Session 句柄可关闭，其原生状态由控制器负责销毁。启动失败时，可以复用原 Session 和 Writer。结束时先停止控制器并释放租约，再等待并关闭控制器，最后停止 Writer。Writer 在控制器销毁前保持保留，即使连接已物理退役。
+
+工厂在 TCP、TLS 和 WS/WSS URI 上使用上游对应的持久化入口。`attempt.durable()` 可以判断当前工厂是否由持久化控制器调用。`Reconnect.startStoreSubscribed` 可以同时恢复协议会话和订阅意图。日志保留 QoS 会话义务，应用在新进程里重新提供订阅计划。发布结果仍属于原连接，可通过 `storeOutcome()` 检查对应日志效果。
+
+```powershell
+./xl.exe run extlibs/xmqtt/examples/reconnect_with_a_durable_session.xl --native-linkage dynamic
+```
+
+Linux 使用 `./xl`。示例将未确认的 QoS 1 发布写入本机临时日志，断线后用同一报文标识符重放，输出 `durable reconnect replayed packet 7 in generation 2`。 [持久化重连验收与成对基准](../../../dev/release-materials/provenance/xrt-xmqtt-durable-reconnect-candidate-20261205.json)
+
 ## 当前范围
 
-接下来的范围包括持久化重连、已升级流的所有权交接、应用层确认相关接口核查、服务端和旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+接下来的范围包括已升级流的所有权交接、应用层确认相关接口核查、服务端和旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

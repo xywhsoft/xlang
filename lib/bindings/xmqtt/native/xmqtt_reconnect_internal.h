@@ -28,6 +28,7 @@ struct XL6XmqttReconnectAttempt {
     uint64 affinity;
     const xmqttclientconfig* config;
     xmqttsession* session;
+    const xmqttclientstoreconfig* store;
     const xmqttpacket* packet;
     xmqttclient* client;
     XL6_ExecutionResourceV1* resolver;
@@ -41,6 +42,13 @@ void xl6XmqttDropCallback(XL6XmqttClientCallbackOwner*);
 void xl6XmqttProjectClientConfig(const xmqttclientconfig*, XL6XmqttClientConfig*);
 void xl6XmqttApplyClientConfig(xmqttclientconfig*, const XL6XmqttClientConfig*);
 bool xl6XmqttReconnectError(cstr);
+static inline bool xl6XmqttCallStoreClock(XL6XmqttStoreClock clock, void* data, uint64* output)
+{
+    int64 milliseconds = clock(data);
+    if (milliseconds < 0) return false;
+    *output = (uint64)milliseconds;
+    return true;
+}
 typedef xmqttclientadmission (*XL6XmqttSubmit)(xmqttclient*, const xmqttpacket*, int64, xfuture**);
 xmqttclientadmission xl6XmqttClientSubmit(xmqttclient*, XL6XmqttSubmit, XL6XmqttPacket*, XL6XmqttProperties*,
     XL6XmqttClientResult*, int64);

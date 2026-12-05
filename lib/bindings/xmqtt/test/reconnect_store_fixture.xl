@@ -1,0 +1,42 @@
+import xmqtt
+
+export func storeJournalDefaults() as xmqtt.JournalConfig
+    auto config = xmqtt.Journal.defaults()
+    config.Generation = uint64(1)
+    config.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    return config
+end
+
+export func recoverStore(xmqtt.Journal journal, bytes binding, bytes clientId, uint64 wall) as xmqtt.StoreState
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto config = xmqtt.StoreRecovery.defaults()
+    config.Generation = uint64(1)
+    config.WallMilliseconds = wall
+    auto state = recovery.recover(journal, config, binding, clientId)
+    if state == null then
+        recovery.raiseError()
+        throw RuntimeError("recover the native journal prefix")
+    end
+    recovery.close()
+    return state
+end
+
+export func attachStore(xmqtt.JournalPool io, xmqtt.Journal journal, xmqtt.StoreState state) as xmqtt.StoreWriter
+    auto writer = xmqtt.StoreWriter.allocate()
+    writer.attach(io, journal, state, xmqtt.StoreWriter.defaults())
+    state.close()
+    journal.close()
+    return writer
+end
+
+export func freshStore(File storage, xmqtt.JournalPool io, bytes binding, bytes clientId, uint64 wall) as xmqtt.StoreWriter
+    auto journal = xmqtt.Journal.allocate()
+    assert journal.initialize(storage, storeJournalDefaults(), binding) == xmqtt.XMQTT_JOURNAL_DONE
+    return attachStore(io, journal, recoverStore(journal, binding, clientId, wall))
+end
+
+export func stopStore(xmqtt.StoreWriter writer)
+    writer.stop()
+    assert writer.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    writer.close()
+end

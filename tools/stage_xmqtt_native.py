@@ -50,7 +50,7 @@ def build_variants(package, sdk, work):
         "#define XMQTT_MODULE_XMQTT_CLIENT_STORE_TLS\n#define XMQTT_MODULE_XMQTT_CLIENT_TLS_RESUME\n"
         "#define XMQTT_MODULE_XMQTT_CLIENT_WS_URI_TLS\n#define XMQTT_MODULE_XMQTT_CLIENT_STORE_WS\n"
         "#define XMQTT_MODULE_XMQTT_CLIENT_WS_TLS_RESUME\n#define XMQTT_MODULE_XMQTT_RECONNECT\n"
-        "#define XMQTT_MODULE_XMQTT_RECONNECT_SUBSCRIPTIONS\n"))
+        "#define XMQTT_MODULE_XMQTT_RECONNECT_SUBSCRIPTIONS\n#define XMQTT_MODULE_XMQTT_RECONNECT_STORE\n"))
     examples = json.loads((package / "vendor/checkpoint-examples.json").read_bytes())
     pinned = json.loads((package / "upstream.json").read_bytes())
     if examples["revision"] != pinned["revision"] or set(examples["files"]) != {"journal_slot.h", "store_compact_online.h"}:

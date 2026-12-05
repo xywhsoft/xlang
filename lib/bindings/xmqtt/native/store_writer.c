@@ -70,7 +70,7 @@ static bool requestClose(void* raw)
 {
     XL6XmqttStoreWriter* writer = raw;
     return xl6XmqttCallScopeAllowsClose(raw) &&
-        (!writer->clientBorrowed || stateError("close the MQTT client before closing its store writer"));
+        (!writer->clientBorrowed || stateError("close the MQTT client or reconnect controller before closing its store writer"));
 }
 
 const XL6_ForeignViewDescriptorV1 xl6XmqttStoreWriterPolicy = {

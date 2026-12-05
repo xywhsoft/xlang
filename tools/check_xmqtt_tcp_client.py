@@ -16,7 +16,8 @@ ENGINE_NAMES = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
 
 
 def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, tls=False, websocket=False, reconnect=False,
-          subscriptions=False):
+          subscriptions=False, durable_reconnect=False):
+    subscriptions = subscriptions or durable_reconnect
     reconnect = reconnect or subscriptions
     out.mkdir(parents=True, exist_ok=False)
     windows = os.name == "nt"
@@ -125,6 +126,16 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             "subscription-batch-fault": (test / "subscription_batch_fault.xl", [test / "subscription_batch_fault_peer.c"],
                                          "xmqtt initial subscription batch allocation and rollback passed"),
         })
+    if durable_reconnect:
+        example = package / "examples/reconnect_with_a_durable_session.xl"
+        if example.read_bytes() != (PACKAGE / "hosted/examples" / example.name).read_bytes():
+            raise ValueError("the staged durable reconnect example differs from its source")
+        cases.update({
+            "durable-reconnect-contract": (test / "durable_reconnect_contract.xl",
+                                           [test / "tcp_client_thread_peer.c", test / "durable_reconnect_fault_peer.c"],
+                                           "xmqtt durable reconnect ownership, subscriptions, replay and cold recovery passed"),
+            "durable-reconnect-example": (example, [], "durable reconnect replayed packet 7 in generation 2"),
+        })
     includes = ["--inc-path", test, "--inc-path", package / "include"]
     engine = ("xl.dll", "xlc.dll") if windows else ("libxl.so", "libxlc.so")
     report = {"compiler": execute([xl, "--version"], out, env),
@@ -172,7 +183,8 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             case["aot"][mode] = evidence
         print(f"MQTT TCP {name} passed", flush=True)
 
-    exported_case = ("reconnect-subscriptions" if subscriptions else "reconnect-contract" if reconnect else
+    exported_case = ("durable-reconnect-contract" if durable_reconnect else
+                     "reconnect-subscriptions" if subscriptions else "reconnect-contract" if reconnect else
                      "ws-contract" if websocket else "tls-contract" if tls else
                      "auth-contract" if auth else "dial-contract" if dial else
                      "durable-contract" if durable else "contract")
@@ -187,6 +199,8 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
     if websocket:
         shutil.copy2(peer, out / peer.name)
         source_text = source_text.replace("../hosted/examples/", "./")
+    if durable_reconnect:
+        shutil.copy2(test / "reconnect_store_fixture.xl", out / "reconnect_store_fixture.xl")
     exported.write_text(source_text, encoding="utf-8", newline="\n")
     host = out / "host.py"
     host.write_text("""
@@ -263,6 +277,7 @@ if __name__ == "__main__":
     parser.add_argument("--websocket", action="store_true", help="qualify WS/WSS factories and prior TCP/TLS cases")
     parser.add_argument("--reconnect", action="store_true", help="qualify reconnect factories, leases and prior transports")
     parser.add_argument("--subscriptions", action="store_true", help="qualify reconnect subscription recovery and prior transports")
+    parser.add_argument("--durable-reconnect", action="store_true", help="qualify stored reconnect, cold recovery and composition")
     args = parser.parse_args()
     check(args.xl.resolve(), args.out.resolve(), args.timeout, args.static_only, args.durable, args.dial, args.auth,
-          args.tls, args.websocket, args.reconnect, args.subscriptions)
+          args.tls, args.websocket, args.reconnect, args.subscriptions, args.durable_reconnect)

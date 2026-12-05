@@ -1,0 +1,152 @@
+import xmqtt
+
+func take(TcpStream peer, int count) as bytes
+    bytes data = b""
+    while data.length < count
+        bytes part = peer.recv(count - data.length, 10000)
+        assert part.length > 0, "complete loopback MQTT frame"
+        data = data + part
+    end
+    return data
+end
+
+func frame(TcpStream peer) as bytes
+    auto header = take(peer, 2)
+    assert header[1] < 128, "short teaching frame"
+    return header + take(peer, int(header[1]))
+end
+
+func acceptClient(TcpListener listener, bool resumed) as TcpStream
+    auto peer = listener.accept(10000)
+    auto opening = frame(peer)
+    assert opening[0] == 0x10 and ((opening[9] & 2) == 0) == resumed
+    assert peer.send(Buffer(resumed ? b"\x20\x03\x01\x00\x00" : b"\x20\x03\x00\x00\x00")) == NetStatus.ok
+    return peer
+end
+
+func acquire(xmqtt.Reconnect controller, xmqtt.ClientLease lease, uint64 generation)
+    uint64 limit = time.monotonic() + uint64(10000)
+    while time.monotonic() < limit
+        if controller.tryAcquire(lease) == 1 then
+            assert lease.generation() == generation
+            return
+        end
+        time.sleep(1)
+    end
+    throw RuntimeError("durable connection did not come online")
+end
+
+func stopPool(xmqtt.JournalPool pool)
+    pool.stop()
+    assert pool.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    pool.close()
+end
+
+// 本机回环对端模拟断线，无需外部 MQTT 服务。临时文件保存协议会话。
+func main(...) as int
+    bytes binding = b"example/mqtt-durable-reconnect"
+    bytes clientId = b"tea-reconnect"
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto address = listener.localAddress()
+    auto storage = file.temp("", "xmqtt-durable-reconnect-", ".wal")
+    auto journal = xmqtt.Journal.allocate()
+    auto journalConfig = xmqtt.Journal.defaults()
+    journalConfig.Generation = uint64(1)
+    journalConfig.PayloadSchema = xmqtt.XMQTT_STORE_DELTA_SCHEMA
+    assert journal.initialize(storage, journalConfig, binding) == xmqtt.XMQTT_JOURNAL_DONE
+    auto recovery = xmqtt.StoreRecovery.open()
+    auto config = xmqtt.StoreRecovery.defaults()
+    config.Generation = journalConfig.Generation
+    config.WallMilliseconds = uint64(200000)
+    auto state = recovery.recover(journal, config, binding, clientId)
+    if state == null then
+        recovery.raiseError()
+        throw RuntimeError("cannot recover the teaching journal")
+    end
+    // 文件 I/O 与连接回收分属两个任务池。
+    auto io = xmqtt.JournalPool.allocate()
+    auto cleanup = xmqtt.JournalPool.allocate()
+    io.start(c_uint(1), c_size(16))
+    cleanup.start(c_uint(1), c_size(8))
+    auto writer = xmqtt.StoreWriter.allocate()
+    writer.attach(io, journal, state, xmqtt.StoreWriter.defaults())
+    state.close()
+    journal.close()
+    recovery.close()
+
+    auto connect = xmqtt.Packet.open(c_size(0), c_size(0))
+    connect.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions opening
+    opening.CleanStart = true
+    connect.setConnect(opening, clientId)
+    auto expiry = xmqtt.Properties.open(c_size(1))
+    expiry.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+    auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), clientId)
+    auto controller = xmqtt.Reconnect.allocate()
+    auto options = xmqtt.Reconnect.defaults()
+    options.InitialDelay = int64(10)
+    options.MaxDelay = int64(10)
+    options.JitterPermille = c_uint(0)
+    controller.startStore(engine, cleanup, uint64(0), options, connect, session, writer,
+        func() as int64
+            return int64(200000)
+        end, func(xmqtt.ReconnectAttempt attempt)
+            assert attempt.durable()
+            attempt.connect(address, attempt.config())
+        end, expiry)
+    // 原生 Session 已由重连控制器接管，调用方可关闭空壳和启动输入。
+    session.close()
+    connect.close()
+    expiry.close()
+
+    auto lease = xmqtt.ClientLease.allocate()
+    auto first = acceptClient(listener, false)
+    acquire(controller, lease, uint64(1))
+    assert writer.info().State.LiveAtCut
+    auto publish = xmqtt.Packet.open(c_size(0), c_size(0))
+    publish.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    publish.setHeader(c_uchar(2), c_ushort(7))
+    publish.setPublish(b"tea", b"green")
+    auto result = xmqtt.ClientWrite.allocate()
+    assert lease.publishAsync(publish, null, result, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    assert frame(first) == b"\x32\x0d\x00\x03tea\x00\x07\x00green"
+    first.close()
+    assert result.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    assert lease.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto seen, stored = result.storeOutcome()
+    assert seen == 1 and stored.Attempt.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED and stored.Completion.Sequence == 0
+    assert not writer.info().State.LiveAtCut and writer.info().State.Outgoing == 1
+    lease.release()
+
+    auto second = acceptClient(listener, true)
+    acquire(controller, lease, uint64(2))
+    assert frame(second) == b"\x3a\x0d\x00\x03tea\x00\x07\x00green"
+    assert second.send(Buffer(b"\x40\x02\x00\x07")) == NetStatus.ok
+    uint64 limit = time.monotonic() + uint64(10000)
+    while writer.info().State.Outgoing != 0
+        assert time.monotonic() < limit
+        time.sleep(1)
+    end
+    println("durable reconnect replayed packet 7 in generation", lease.generation())
+
+    controller.stop()
+    lease.release()
+    assert controller.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    controller.close()
+    lease.close()
+    second.close()
+    result.close()
+    publish.close()
+    writer.stop()
+    assert writer.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    writer.close()
+    stopPool(cleanup)
+    stopPool(io)
+    storage.close()
+    listener.close()
+    engine.close()
+    assert engine.wait(10000)
+    return 0
+end

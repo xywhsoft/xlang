@@ -407,10 +407,7 @@ static bool connectSession(XL6XmqttClient* client, xvalue* engine, const ClientE
 static bool readWall(void* raw, uint64* output)
 {
     const XL6XmqttClient* client = raw;
-    int64 milliseconds = client->clock(client->clockData);
-    if (milliseconds < 0) return false;
-    *output = (uint64)milliseconds;
-    return true;
+    return xl6XmqttCallStoreClock(client->clock, client->clockData, output);
 }
 
 static bool connectStore(XL6XmqttClient* client, xvalue* engine, const ClientEndpoint* target, uint64 affinity,
@@ -785,14 +782,14 @@ static bool invokeReconnectRoute(xnetengine* engine, const xtlsclientconfig* tls
         if (target->ws || tls) {
             XL6XmqttClient temporary = {0};
             const ClientAdmission call = {.client = &temporary, .target = target, .affinity = attempt->affinity,
-                .session = attempt->session};
+                .session = attempt->session, .store = attempt->store};
             connected = target->ws
                 ? submitWs(&call, tls, endpoint.raw, resolverScope.resolver, engine, &config, attempt->packet)
                 : submitTls(&call, tls, endpoint.raw, resolverScope.resolver, engine, &config, attempt->packet);
             attempt->client = temporary.native;
         } else {
             connected = submitConnect(target, endpoint.raw, resolverScope.resolver, engine, attempt->affinity,
-                &config, attempt->session, NULL, attempt->packet, &attempt->client);
+                &config, attempt->session, attempt->store, attempt->packet, &attempt->client);
         }
     }
     if (resolverScope.resource) xl6ExecutionResourceLeaveV1(&resolverScope);
@@ -808,6 +805,11 @@ static bool reconnectFactoryConnect(XL6XmqttReconnectAttempt* attempt, const Cli
     const XL6XmqttClientConfig* options)
 {
     if (attempt->client || attempt->rejected) return xl6XmqttReconnectError("Reconnect factory already decided");
+    if (attempt->store && target->ws && !target->ws->fromUri) {
+        attempt->status = XMQTT_STATUS_UNSUPPORTED;
+        xrtSetErrorInfo(XERR_UNSUPPORTED, "xlang.xmqtt.reconnect", 1, "durable WebSocket reconnect requires a URI");
+        return false;
+    }
     ReconnectRoute route = {attempt, target, options};
     xerror* prior = xrtTakeError();
     bool connected;

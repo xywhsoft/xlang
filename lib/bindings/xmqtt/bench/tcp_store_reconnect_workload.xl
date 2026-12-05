@@ -1,0 +1,223 @@
+import xmqtt
+from "../test/reconnect_store_fixture.xl" import freshStore, stopStore
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
+extern "xmqttBenchTcpStoreReconnectPrepare" @header("tcp_store_reference.h") @no_raise func nativePrepare(c_ushort port, point storage) as bool
+extern "xmqttBenchTcpStoreReconnectStart" @header("tcp_store_reference.h") @no_raise func nativeStart() as bool
+extern "xmqttBenchTcpStoreReconnectOnline" @header("tcp_store_reference.h") @no_raise func nativeOnline(uint64 generation) as bool
+extern "xmqttBenchTcpStoreSubmit" @header("tcp_store_reference.h") @no_raise func nativePublish(c_ushort identifier) as bool
+extern "xmqttBenchTcpStoreReconnectCut" @header("tcp_store_reference.h") @no_raise func nativeCut() as bool
+extern "xmqttBenchTcpStoreReconnectDrained" @header("tcp_store_reference.h") @no_raise func nativeDrained() as bool
+extern "xmqttBenchTcpStoreReconnectRetire" @header("tcp_store_reference.h") @no_raise func nativeRetire() as bool
+extern "xmqttBenchTcpStoreReconnectStop" @header("tcp_store_reference.h") @no_raise func nativeStop() as bool
+
+func report(c_int phase, c_int mode, uint64 start)
+    uint64 elapsed = ticks() - start
+    printCounts(phase, mode, c_int(1))
+    println("sample", phase, mode, 1, elapsed, frequency())
+end
+
+func take(TcpStream peer, int count) as bytes
+    bytes data = b""
+    while data.length < count
+        bytes part = peer.recv(count - data.length, 10000)
+        assert part.length > 0
+        data = data + part
+    end
+    return data
+end
+
+func accept(TcpListener listener, xmqtt.Packet decoded, bool resume) as TcpStream
+    auto peer = listener.accept(10000)
+    auto head = take(peer, 2)
+    assert head[0] == 0x10 and head[1] < 128
+    auto body = take(peer, int(head[1]))
+    assert ((body[7] & 2) == 0) == resume
+    assert decoded.read5(head + body, xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE
+    assert decoded.copyClientId() == b"stored-reconnect-bench"
+    assert peer.send(Buffer(resume ? b"\x20\x03\x01\x00\x00" : b"\x20\x03\x00\x00\x00")) == NetStatus.ok
+    return peer
+end
+
+func acquire(xmqtt.Reconnect controller, xmqtt.ClientLease lease, uint64 generation)
+    uint64 deadline = time.monotonic() + uint64(10000)
+    while time.monotonic() < deadline
+        if controller.tryAcquire(lease) == 1 then
+            assert lease.generation() == generation
+            return
+        end
+        time.sleep(1)
+    end
+    throw RuntimeError("durable benchmark controller remained offline")
+end
+
+func stopPool(xmqtt.JournalPool pool)
+    pool.stop()
+    assert pool.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    pool.close()
+end
+
+func nativeSample(TcpListener listener, xmqtt.Packet decoded, File storage)
+    assert nativePrepare(c_ushort(listener.localAddress().port), storage.nativeHandle())
+    startCounts()
+    uint64 start = ticks()
+    assert nativeStart()
+    report(c_int(0), c_int(0), start)
+
+    startCounts()
+    start = ticks()
+    auto first = accept(listener, decoded, false)
+    assert nativeOnline(uint64(1))
+    report(c_int(1), c_int(0), start)
+
+    startCounts()
+    start = ticks()
+    assert nativePublish(c_ushort(7))
+    assert take(first, 11) == b"\x32\x09\x00\x01t\x00\x07\x00tea"
+    first.close()
+    assert nativeCut()
+    report(c_int(2), c_int(0), start)
+
+    startCounts()
+    start = ticks()
+    auto second = accept(listener, decoded, true)
+    assert nativeOnline(uint64(2))
+    assert take(second, 11) == b"\x3a\x09\x00\x01t\x00\x07\x00tea"
+    assert second.send(Buffer(b"\x40\x02\x00\x07")) == NetStatus.ok
+    assert nativeDrained()
+    report(c_int(3), c_int(0), start)
+
+    startCounts()
+    start = ticks()
+    assert nativeRetire()
+    report(c_int(4), c_int(0), start)
+    second.close()
+    assert nativeStop()
+end
+
+func managedSample(TcpListener listener, xmqtt.Packet decoded, File storage)
+    bytes id = b"stored-reconnect-bench"
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto io = xmqtt.JournalPool.allocate()
+    auto cleanup = xmqtt.JournalPool.allocate()
+    io.start(c_uint(1), c_size(8))
+    cleanup.start(c_uint(1), c_size(8))
+    auto writer = freshStore(storage, io, b"bench/durable-reconnect", id, uint64(200000))
+    auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), id)
+    auto opening = xmqtt.Packet.open(c_size(0), c_size(0))
+    opening.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions packetConfig
+    packetConfig.CleanStart = true
+    opening.setConnect(packetConfig, id)
+    auto expiry = xmqtt.Properties.open(c_size(1))
+    expiry.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+    auto publish = xmqtt.Packet.open(c_size(0), c_size(0))
+    publish.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    publish.setHeader(c_uchar(2), c_ushort(7))
+    publish.setPublish(b"t", b"tea")
+    auto previous = xmqtt.ClientWrite.allocate()
+    auto lease = xmqtt.ClientLease.allocate()
+    auto address = listener.localAddress()
+    xmqtt.ReconnectFactory factory = func(xmqtt.ReconnectAttempt attempt)
+        attempt.connect(address, attempt.config())
+    end
+    xmqtt.ClientStoreClock wall = func() as int64
+        return int64(200000)
+    end
+
+    startCounts()
+    uint64 start = ticks()
+    auto config = xmqtt.Reconnect.defaults()
+    config.InitialDelay = int64(10)
+    config.MaxDelay = int64(10)
+    config.JitterPermille = c_uint(0)
+    auto controller = xmqtt.Reconnect.allocate()
+    controller.startStore(engine, cleanup, uint64(0), config, opening, session, writer, wall, factory, expiry)
+    report(c_int(0), c_int(1), start)
+    session.close()
+
+    startCounts()
+    start = ticks()
+    auto first = accept(listener, decoded, false)
+    acquire(controller, lease, uint64(1))
+    report(c_int(1), c_int(1), start)
+
+    startCounts()
+    start = ticks()
+    assert lease.publishAsync(publish, null, previous, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    assert take(first, 11) == b"\x32\x09\x00\x01t\x00\x07\x00tea"
+    first.close()
+    assert lease.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK and previous.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto found, outcome = previous.storeOutcome()
+    auto offline = writer.info().State
+    assert found == 1 and outcome.Attempt.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED and outcome.Completion.Sequence == 0
+    assert not offline.LiveAtCut and offline.Outgoing == 1
+    lease.release()
+    report(c_int(2), c_int(1), start)
+
+    startCounts()
+    start = ticks()
+    auto second = accept(listener, decoded, true)
+    acquire(controller, lease, uint64(2))
+    assert take(second, 11) == b"\x3a\x09\x00\x01t\x00\x07\x00tea"
+    assert second.send(Buffer(b"\x40\x02\x00\x07")) == NetStatus.ok
+    uint64 deadline = time.monotonic() + uint64(10000)
+    auto durable = writer.info().State
+    while durable.Outgoing != 0
+        assert time.monotonic() < deadline
+        time.sleep(1)
+        durable = writer.info().State
+    end
+    assert durable.LiveAtCut
+    report(c_int(3), c_int(1), start)
+
+    startCounts()
+    start = ticks()
+    controller.stop()
+    lease.release()
+    assert controller.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    controller.close()
+    previous.close()
+    report(c_int(4), c_int(1), start)
+    second.close()
+    lease.close()
+    publish.close()
+    expiry.close()
+    opening.close()
+    auto finalState = writer.info().State
+    assert not finalState.LiveAtCut and finalState.Outgoing == 0
+    stopStore(writer)
+    stopPool(cleanup)
+    stopPool(io)
+    engine.close()
+    assert engine.wait(10000)
+end
+
+func main(...) as int
+    auto server = NetEngine(NetEngineOptions().withWorkers(1))
+    server.start()
+    auto listener = TcpListener(server, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto decoded = xmqtt.Packet.open(c_size(2), c_size(0))
+    for trial in range(8)
+        auto first = file.temp("", "mqtt-durable-reconnect-bench-", ".wal")
+        auto second = file.temp("", "mqtt-durable-reconnect-bench-", ".wal")
+        if trial % 2 == 0 then
+            nativeSample(listener, decoded, first)
+            managedSample(listener, decoded, second)
+        else
+            managedSample(listener, decoded, first)
+            nativeSample(listener, decoded, second)
+        end
+        first.close()
+        second.close()
+    end
+    decoded.close()
+    listener.close()
+    server.close()
+    assert server.wait(10000)
+    return 0
+end

@@ -1,4 +1,6 @@
 #include "xmqtt_reconnect_internal.h"
+#include "xmqtt_session_internal.h"
+#include "xmqtt_store_writer_internal.h"
 #include "xmqtt_worker_internal.h"
 
 struct XL6XmqttReconnect {
@@ -10,7 +12,20 @@ struct XL6XmqttReconnect {
     XL6XmqttReconnectFactory factory;
     void* factoryData;
     XL6XmqttClientCallbackOwner factoryOwner, eventOwner, clientOwner, subscriptionOwner;
+    XL6_ForeignView* writerView;
+    XL6XmqttStoreWriter* writer;
+    XL6XmqttStoreClock clock;
+    void* clockData;
+    XL6XmqttClientCallbackOwner clockOwner;
 };
+
+typedef struct ReconnectStoreStart {
+    XL6XmqttSession* session;
+    XL6_ForeignView* writer;
+    XL6XmqttStoreClock clock;
+    void* clockData;
+    const XL6XmqttClientCallbackOwner* clockOwner;
+} ReconnectStoreStart;
 
 struct XL6XmqttClientLease {
     bool active;
@@ -41,10 +56,10 @@ int xl6XmqttReconnectDefaults(XL6XmqttReconnectConfig* output)
     return 1;
 }
 
-static xmqttclientstatus makeClient(xnetengine* engine, uint64 affinity, const xmqttclientconfig* config,
-    xmqttsession* session, const xmqttpacket* packet, void* context, xmqttclient** result)
+static xmqttclientstatus makeAttempt(xnetengine* engine, uint64 affinity, const xmqttclientconfig* config,
+    xmqttsession* session, const xmqttclientstoreconfig* store, const xmqttpacket* packet,
+    XL6XmqttReconnect* controller, xmqttclient** result)
 {
-    XL6XmqttReconnect* controller = context;
     /* The controller starts another attempt only after the old Client has died. */
     if (controller->resolver) {
         xl6ExecutionResourceReleaseV1(controller->resolver);
@@ -52,13 +67,32 @@ static xmqttclientstatus makeClient(xnetengine* engine, uint64 affinity, const x
     }
     XL6XmqttReconnectAttempt attempt = {
         .engine = engine, .engineHandle = controller->engineHandle, .affinity = affinity, .config = config,
-        .session = session, .packet = packet, .status = XMQTT_STATUS_INITIALIZATION
+        .session = session, .store = store, .packet = packet, .status = XMQTT_STATUS_INITIALIZATION
     };
     controller->factory(&attempt, controller->factoryData);
     controller->resolver = attempt.resolver;
     if (!attempt.client) return attempt.status;
     *result = attempt.client;
     return XMQTT_STATUS_OK;
+}
+
+static xmqttclientstatus makeClient(xnetengine* engine, uint64 affinity, const xmqttclientconfig* config,
+    xmqttsession* session, const xmqttpacket* packet, void* context, xmqttclient** result)
+{
+    return makeAttempt(engine, affinity, config, session, NULL, packet, context, result);
+}
+
+static xmqttclientstatus makeStoredClient(xnetengine* engine, uint64 affinity, const xmqttclientconfig* config,
+    xmqttsession* session, const xmqttclientstoreconfig* store, const xmqttpacket* packet, void* context,
+    xmqttclient** result)
+{
+    return makeAttempt(engine, affinity, config, session, store, packet, context, result);
+}
+
+static bool readWall(void* raw, uint64* output)
+{
+    const XL6XmqttReconnect* controller = raw;
+    return xl6XmqttCallStoreClock(controller->clock, controller->clockData, output);
 }
 
 static bool clearReconnect(XL6XmqttReconnect* controller)
@@ -71,10 +105,20 @@ static bool clearReconnect(XL6XmqttReconnect* controller)
     xl6XmqttDropCallback(&controller->subscriptionOwner);
     xl6XmqttDropCallback(&controller->eventOwner);
     xl6XmqttDropCallback(&controller->factoryOwner);
+    xl6XmqttDropCallback(&controller->clockOwner);
     controller->factory = NULL;
     controller->factoryData = NULL;
     xrtValueRelease(controller->engineHandle);
     controller->engineHandle = NULL;
+    if (controller->writer) {
+        xl6XmqttStoreWriterReleaseClient(controller->writer);
+        controller->writer = NULL;
+    }
+    if (controller->writerView) {
+        XL6_ForeignView* view = controller->writerView;
+        controller->writerView = NULL;
+        if (!xl6ForeignViewReleaseV1(view)) return false;
+    }
     if (controller->pool) {
         if (!xl6XmqttJournalPoolRelease(controller->pool)) return false;
         controller->pool = NULL;
@@ -123,7 +167,8 @@ static bool traceReconnect(const void* raw, XL6_ModuleOwnershipVisit visit, void
     const XL6XmqttReconnect* controller = raw;
     return !controller->native && !controller->engineHandle && !controller->pool && !controller->resolver &&
         !controller->eventOwner.reference.Data && !controller->clientOwner.reference.Data &&
-        !controller->factoryOwner.reference.Data && !controller->subscriptionOwner.reference.Data;
+        !controller->factoryOwner.reference.Data && !controller->subscriptionOwner.reference.Data &&
+        !controller->writerView && !controller->clockOwner.reference.Data;
 }
 
 const XL6_ForeignViewDescriptorV1 xl6XmqttReconnectPolicy = {
@@ -137,21 +182,61 @@ const XL6_ForeignViewDescriptorV1 xl6XmqttReconnectPolicy = {
         XL6_FOREIGN_VIEW_CONTINUABLE_FINALIZE
 };
 
+static bool createReconnect(xnetengine* engine, XL6XmqttReconnect* controller, uint64 affinity,
+    xmqttreconnectconfig* config, const xmqttpacket* request, const XL6XmqttSubscriptionStart* subscriptions,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will)
+{
+    xtaskpool* pool = controller->pool->native;
+    if (subscriptions) return xl6XmqttCreateSubscribed(engine, pool, affinity, config, request, subscriptions,
+        properties, will, &controller->native);
+    return xmqttReconnectCreate(engine, pool, affinity, config, request, &controller->native);
+}
+
+static bool createDurable(xnetengine* engine, XL6XmqttReconnect* controller, uint64 affinity,
+    xmqttreconnectconfig* config, const xmqttpacket* request, const ReconnectStoreStart* start,
+    const XL6XmqttSubscriptionStart* subscriptions, XL6XmqttProperties* properties, XL6XmqttProperties* will,
+    bool* ended)
+{
+    XL6_ForeignViewCallV1 call = {0};
+    XL6XmqttCallScope storage;
+    if (!xl6ForeignViewCallBeginV1(start->writer, &call, &storage, sizeof(storage))) return false;
+    controller->writerView = xl6ForeignViewRetainV1(start->writer);
+    xmqttstorewrite* writer = controller->writerView ? xl6XmqttStoreWriterClaimClient(call.raw) : NULL;
+    bool created = false;
+    if (writer) {
+        controller->writer = call.raw;
+        xmqttsession* session = xl6XmqttSessionTransferBegin(start->session);
+        if (session) {
+            const xmqttclientstoreconfig store = {sizeof(store), writer, readWall, controller};
+            const xmqttreconnectstoreplan plan = {session, &store, makeStoredClient};
+            config->Store = &plan;
+            config->Factory = NULL;
+            created = createReconnect(engine, controller, affinity, config, request, subscriptions, properties, will);
+            config->Store = NULL;
+            xl6XmqttSessionTransferFinish(start->session, created);
+        }
+    }
+    *ended = xl6ForeignViewCallEndV1(&call);
+    return created;
+}
+
 static bool startReconnect(XL6XmqttReconnect* controller, xvalue* engine, XL6XmqttJournalPool* pool,
     uint64 affinity, const XL6XmqttReconnectConfig* config, XL6XmqttPacket* packet,
     XL6XmqttReconnectFactory factory, void* factoryData, const XL6XmqttClientCallbackOwner* factoryOwner,
     XL6XmqttProperties* properties, XL6XmqttProperties* will,
     xmqttreconnectnotify notify, void* notifyData, const XL6XmqttClientCallbackOwner* notifyOwner,
     xmqttclientnotify receive, void* receiveData, const XL6XmqttClientCallbackOwner* receiveOwner,
-    const XL6XmqttSubscriptionStart* subscriptions)
+    const XL6XmqttSubscriptionStart* subscriptions, const ReconnectStoreStart* store)
 {
     if (controller->native || controller->pool || !pool->native || !factory)
         return xl6XmqttReconnectError("Reconnect.start requires an empty controller and a running cleanup pool");
+    if (store && !store->clock) return xl6XmqttReconnectError("durable Reconnect requires a clock");
     if (pool->refs == SIZE_MAX) return xl6XmqttReconnectError("Reconnect cleanup pool reference limit");
     XL6_NativeHandleAccessV1 handle = {0};
     if (!xl6XmqttBorrowNetHandle(engine, xl6NetEngineHandlePolicyV1Get(), &handle)) return false;
     XL6_ExecutionScopeV1 scope = {0};
     bool created = false;
+    bool storeScopeEnded = true;
     if (xl6ExecutionResourceEnterV1(handle.raw, true, &scope) && scope.engine) {
         const xstrview key = XRT_STR_LITERAL("handle");
         controller->engineHandle = xrtValueRetain(xrtValueObjectGet(engine, key));
@@ -159,7 +244,8 @@ static bool startReconnect(XL6XmqttReconnect* controller, xvalue* engine, XL6Xmq
             (!notify || xl6XmqttHoldCallback(&controller->eventOwner, notifyOwner)) &&
             (!receive || xl6XmqttHoldCallback(&controller->clientOwner, receiveOwner)) &&
             (!subscriptions || !subscriptions->notify ||
-                xl6XmqttHoldCallback(&controller->subscriptionOwner, subscriptions->owner))) {
+                xl6XmqttHoldCallback(&controller->subscriptionOwner, subscriptions->owner)) &&
+            (!store || xl6XmqttHoldCallback(&controller->clockOwner, store->clockOwner))) {
             xmqttreconnectconfig native = {
                 .Size = config->Size, .MaxControlBytes = config->MaxControlBytes, .MaxLeases = config->MaxLeases,
                 .MaxSessionOutgoing = config->MaxSessionOutgoing, .MaxSessionIncoming = config->MaxSessionIncoming,
@@ -185,9 +271,13 @@ static bool startReconnect(XL6XmqttReconnect* controller, xvalue* engine, XL6Xmq
                     controller->pool = pool;
                     controller->factory = factory;
                     controller->factoryData = factoryData;
-                    created = subscriptions ? xl6XmqttCreateSubscribed(scope.engine, pool->native, affinity, &native,
-                        request, subscriptions, properties, will, &controller->native) :
-                        xmqttReconnectCreate(scope.engine, pool->native, affinity, &native, request, &controller->native);
+                    if (store) {
+                        controller->clock = store->clock;
+                        controller->clockData = store->clockData;
+                        created = createDurable(scope.engine, controller, affinity, &native, request, store,
+                            subscriptions, properties, will, &storeScopeEnded);
+                    } else created = createReconnect(scope.engine, controller, affinity, &native, request,
+                        subscriptions, properties, will);
                 }
                 xl6XmqttEndPropertyLoans(&propertyLoans);
                 xl6XmqttPacketEndDescriptor(packet);
@@ -203,7 +293,7 @@ static bool startReconnect(XL6XmqttReconnect* controller, xvalue* engine, XL6Xmq
         if (cause) xrtSetErrorTake(cause);
     }
     bool ended = xl6NativeHandleAccessEndV1(&handle);
-    return created && ended;
+    return created && ended && storeScopeEnded;
 }
 
 bool xl6XmqttReconnectStart(XL6XmqttReconnect* controller, xvalue* engine, XL6XmqttJournalPool* pool,
@@ -214,7 +304,7 @@ bool xl6XmqttReconnectStart(XL6XmqttReconnect* controller, xvalue* engine, XL6Xm
     xmqttclientnotify receive, void* receiveData, const XL6XmqttClientCallbackOwner* receiveOwner)
 {
     return startReconnect(controller, engine, pool, affinity, config, packet, factory, factoryData, factoryOwner,
-        properties, will, notify, notifyData, notifyOwner, receive, receiveData, receiveOwner, NULL);
+        properties, will, notify, notifyData, notifyOwner, receive, receiveData, receiveOwner, NULL, NULL);
 }
 
 bool xl6XmqttReconnectStartSubscribed(XL6XmqttReconnect* controller, xvalue* engine, XL6XmqttJournalPool* pool,
@@ -228,7 +318,36 @@ bool xl6XmqttReconnectStartSubscribed(XL6XmqttReconnect* controller, xvalue* eng
 {
     const XL6XmqttSubscriptionStart start = {subscriptions, initial, count, onResult, resultData, resultOwner};
     return startReconnect(controller, engine, pool, affinity, config, packet, factory, factoryData, factoryOwner,
-        properties, will, notify, notifyData, notifyOwner, receive, receiveData, receiveOwner, &start);
+        properties, will, notify, notifyData, notifyOwner, receive, receiveData, receiveOwner, &start, NULL);
+}
+
+bool xl6XmqttReconnectStartStore(XL6XmqttReconnect* controller, xvalue* engine, XL6XmqttJournalPool* pool,
+    uint64 affinity, const XL6XmqttReconnectConfig* config, XL6XmqttPacket* packet, XL6XmqttSession* session,
+    XL6_ForeignView* writer, XL6XmqttStoreClock clock, void* clockData, const XL6XmqttClientCallbackOwner* clockOwner,
+    XL6XmqttReconnectFactory factory, void* factoryData, const XL6XmqttClientCallbackOwner* factoryOwner,
+    XL6XmqttProperties* properties, XL6XmqttProperties* will, xmqttreconnectnotify notify, void* notifyData,
+    const XL6XmqttClientCallbackOwner* notifyOwner, xmqttclientnotify receive, void* receiveData,
+    const XL6XmqttClientCallbackOwner* receiveOwner)
+{
+    const ReconnectStoreStart store = {session, writer, clock, clockData, clockOwner};
+    return startReconnect(controller, engine, pool, affinity, config, packet, factory, factoryData, factoryOwner,
+        properties, will, notify, notifyData, notifyOwner, receive, receiveData, receiveOwner, NULL, &store);
+}
+
+bool xl6XmqttReconnectStartStoreSubscribed(XL6XmqttReconnect* controller, xvalue* engine, XL6XmqttJournalPool* pool,
+    uint64 affinity, const XL6XmqttReconnectConfig* config, XL6XmqttPacket* packet, XL6XmqttSession* session,
+    XL6_ForeignView* writer, const XL6XmqttSubscriptionsConfig* subscriptions,
+    const XL6XmqttInitialSubscription* initial, size_t count, XL6XmqttStoreClock clock, void* clockData,
+    const XL6XmqttClientCallbackOwner* clockOwner, XL6XmqttReconnectFactory factory, void* factoryData,
+    const XL6XmqttClientCallbackOwner* factoryOwner, xmqttsubscriptionsnotify onResult, void* resultData,
+    const XL6XmqttClientCallbackOwner* resultOwner, XL6XmqttProperties* properties, XL6XmqttProperties* will,
+    xmqttreconnectnotify notify, void* notifyData, const XL6XmqttClientCallbackOwner* notifyOwner,
+    xmqttclientnotify receive, void* receiveData, const XL6XmqttClientCallbackOwner* receiveOwner)
+{
+    const ReconnectStoreStart store = {session, writer, clock, clockData, clockOwner};
+    const XL6XmqttSubscriptionStart start = {subscriptions, initial, count, onResult, resultData, resultOwner};
+    return startReconnect(controller, engine, pool, affinity, config, packet, factory, factoryData, factoryOwner,
+        properties, will, notify, notifyData, notifyOwner, receive, receiveData, receiveOwner, &start, &store);
 }
 
 static bool hasController(const XL6XmqttReconnect* controller)
@@ -292,6 +411,11 @@ xbytesview xl6XmqttReconnectAttemptClientId(const XL6XmqttReconnectAttempt* atte
 bool xl6XmqttReconnectAttemptCleanStart(const XL6XmqttReconnectAttempt* attempt)
 {
     return attempt->packet->Body.Connect.CleanStart;
+}
+
+bool xl6XmqttReconnectAttemptDurable(const XL6XmqttReconnectAttempt* attempt)
+{
+    return attempt->store != NULL;
 }
 
 bool xl6XmqttReconnectAttemptReject(XL6XmqttReconnectAttempt* attempt, xmqttclientstatus status)

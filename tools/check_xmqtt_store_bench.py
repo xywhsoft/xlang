@@ -22,6 +22,7 @@ TCP_TLS = ("connect", "verified_ready", "publish_wait_poll", "retire")
 TCP_WS = ("connect_uri", "upgrade_and_ready", "publish_wait_poll", "retire")
 TCP_RECONNECT = ("start", "initial_online", "lease_roundtrip", "reconnect_online", "retire")
 TCP_SUBSCRIPTIONS = ("start_with_one_group", "exact_filter_lookup", "replace_offline_intent", "retire")
+TCP_STORE_RECONNECT = ("start_transfer", "initial_durable_open", "publish_cut_end", "reconnect_replay_commit", "retire_end")
 MODES = ("handwrittenC", "xlang")
 HEAP = ("allocs", "frees", "reallocs", "liveBlocksDelta", "liveBytesDelta")
 
@@ -52,7 +53,7 @@ def samples(output, workloads):
 
 def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callbacks=False, tcp_client=False,
           static_only=False, tcp_store=False, tcp_dial=False, tcp_auth=False, tcp_tls=False, tcp_ws=False, tcp_reconnect=False,
-          subscriptions=False):
+          subscriptions=False, durable_reconnect=False):
     out.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
@@ -89,7 +90,10 @@ def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callb
         prefix, workloads = "tcp_reconnect", TCP_RECONNECT
     elif subscriptions:
         prefix, workloads = "tcp_subscriptions", TCP_SUBSCRIPTIONS
-    args = [work / f"{prefix}_workload.xl", work / f"{prefix}_reference.c", work / "reference.c",
+    elif durable_reconnect:
+        prefix, workloads = "tcp_store_reconnect", TCP_STORE_RECONNECT
+    reference = "tcp_store" if durable_reconnect else prefix
+    args = [work / f"{prefix}_workload.xl", work / f"{reference}_reference.c", work / "reference.c",
             "--inc-path", work, "--inc-path", package / "include"]
     if continuity:
         args += [PACKAGE / "test/store_continuity_peer.c", "--inc-path", PACKAGE / "test"]
@@ -135,8 +139,9 @@ if __name__ == "__main__":
     mode.add_argument("--tcp-ws", action="store_true", help="compare WS URI setup, HTTP Upgrade, QoS 1 and retirement")
     mode.add_argument("--tcp-reconnect", action="store_true", help="compare native Reconnect, lease operations and physical retirement")
     mode.add_argument("--subscriptions", action="store_true", help="compare initial subscription groups, exact lookup, offline admission and retirement")
+    mode.add_argument("--durable-reconnect", action="store_true", help="compare session transfer, durable OPEN/END and replay of a stored publish")
     parser.add_argument("--static-only", action="store_true", help="measure independent static AOT only")
     args = parser.parse_args()
     bench(args.xl.resolve(), args.out.resolve(), args.continuity, args.writer, args.online_checkpoint,
           args.checkpoint_callbacks, args.tcp_client, args.static_only, args.tcp_store, args.tcp_dial, args.tcp_auth,
-          args.tcp_tls, args.tcp_ws, args.tcp_reconnect, args.subscriptions)
+          args.tcp_tls, args.tcp_ws, args.tcp_reconnect, args.subscriptions, args.durable_reconnect)

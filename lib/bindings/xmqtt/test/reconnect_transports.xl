@@ -2,6 +2,7 @@ import concurrent
 import xmqtt
 from "../hosted/examples/ws_loopback_peer.xl" import WsLoopbackPeer, openPlainPeer, openSecurePeer
 from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+from "reconnect_store_fixture.xl" import freshStore, stopStore
 
 // Both HTTP upgrade and ordinary TCP/TLS roots enter this same MQTT peer.
 class ReconnectPeer
@@ -90,6 +91,8 @@ func main(...) as int
     auto resolver = NetResolver()
     auto pool = xmqtt.JournalPool.allocate()
     pool.start(c_uint(1), c_size(8))
+    auto io = xmqtt.JournalPool.allocate()
+    io.start(c_uint(1), c_size(8))
     auto policy = xmqtt.Reconnect.defaults()
     auto dial = xmqtt.Client.dialDefaults()
     auto context = lessonClientContext()
@@ -105,10 +108,13 @@ func main(...) as int
     auto decoded = xmqtt.Packet.open(c_size(8), c_size(0))
     string resource = "/reconnect?probe=%2F"
 
-    for mode in range(22)
+    array<int> storedRoutes = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 16, 20, 21]
+    for trial in range(22 + storedRoutes.length)
+        bool durable = trial >= 22
+        int mode = durable ? storedRoutes[trial - 22] : trial
         bool encrypted = (mode >= 6 and mode <= 11) or mode >= 17
         bool websocket = mode >= 12
-        bool enhanced = (mode < 12 and mode % 2 == 1) or mode == 14 or mode == 19
+        bool enhanced = (mode < 12 and mode % 2 == 1) or mode == 14 or mode == 19 or (durable and (mode == 15 or mode == 20))
         auto endpoint = encrypted ? secure.local() : listener.localAddress()
         auto addresses = NetAddressList([endpoint])
         string authority = ((mode == 15 or mode == 20) ? "localhost:" : "127.0.0.1:") + string(endpoint.port)
@@ -119,6 +125,7 @@ func main(...) as int
         auto controller = xmqtt.Reconnect.allocate()
         auto lease = xmqtt.ClientLease.allocate()
         xmqtt.ReconnectFactory factory = func(xmqtt.ReconnectAttempt attempt)
+            assert attempt.durable() == durable
             auto current = attempt.config()
             if mode == 0 then
                 attempt.connect(endpoint, current)
@@ -176,7 +183,22 @@ func main(...) as int
             auto ticket = event.takeAuth()
             if ticket != null then assert mailbox.trySend(ticket) end
         end
-        controller.start(engine, pool, uint64(0), policy, opening, factory, enhanced ? authProperties : null, null, null, receive)
+        File? storage
+        xmqtt.StoreWriter? writer
+        if durable then
+            auto backing = file.temp("", "mqtt-reconnect-route-", ".wal")
+            auto journal = freshStore(backing, io, b"test/route", b"reconnect-routes", uint64(200000))
+            auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), b"reconnect-routes")
+            controller.startStore(engine, pool, uint64(0), policy, opening, session, journal,
+                func() as int64
+                    return int64(200000)
+                end, factory, enhanced ? authProperties : null, null, null, receive)
+            session.close()
+            storage = backing
+            writer = journal
+        else
+            controller.start(engine, pool, uint64(0), policy, opening, factory, enhanced ? authProperties : null, null, null, receive)
+        end
         auto peer = acceptRoute(listener, secure, encrypted, websocket, authority, resource)
         assert decoded.read5(peer.receive(), xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE, "routed MQTT CONNECT"
         assert decoded.copyClientId() == b"reconnect-routes"
@@ -186,6 +208,7 @@ func main(...) as int
             assert status == channelStatus.ok
             if ticket == null then throw RuntimeError("missing routed authentication proof") end
             assert controller.tryAcquire(lease) == 0, "native proof still gates controller ONLINE"
+            if writer != null then assert writer.info().State.Transactions == uint64(0), "native proof gates durable OPEN" end
             assert ticket.phase() == xmqtt.XMQTT_AUTH_VERIFY_CONNECT
             assert ticket.complete(true) == xmqtt.XMQTT_ADMISSION_ACCEPTED
             ticket.close()
@@ -197,6 +220,7 @@ func main(...) as int
             if controller.tryAcquire(lease) == 0 then time.sleep(1) end
         end
         assert lease.generation() == uint64(1), "routed client becomes online"
+        if writer != null then assert writer.info().State.LiveAtCut, "stored route committed OPEN before ONLINE" end
         if websocket then
             assert lease.wsConnectInfo().Upgraded and lease.wsConnectInfo().Secure == encrypted
         end
@@ -208,6 +232,11 @@ func main(...) as int
         lease.close()
         mailbox.close()
         peer.close()
+        if writer != null then
+            assert not writer.info().State.LiveAtCut and writer.info().State.Transactions >= uint64(2)
+            stopStore(writer)
+        end
+        if storage != null then storage.close() end
     end
     decoded.close()
     opening.close()
@@ -219,6 +248,9 @@ func main(...) as int
     pool.stop()
     assert pool.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
     pool.close()
+    io.stop()
+    assert io.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    io.close()
     engine.close()
     assert engine.wait(10000)
     println("xmqtt reconnect all transport factories and authentication gates passed")

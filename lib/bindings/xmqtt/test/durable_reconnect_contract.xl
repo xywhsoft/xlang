@@ -1,0 +1,326 @@
+import xmqtt
+from "reconnect_store_fixture.xl" import storeJournalDefaults, recoverStore, attachStore, freshStore, stopStore
+
+extern "xmqttTestObserveWorker" @header("tcp_client_thread_peer.h") @no_raise func observeWorker(c_int slot) as bool
+extern "xmqttTestWaitForWorkers" @header("tcp_client_thread_peer.h") @no_raise func waitForWorkers(c_int count) as bool
+extern "xmqttTestFailDurableReconnect" @header("durable_reconnect_fault_peer.h") @no_raise @c_ref(3) @c_control(6) func failStartup(xmqtt.Reconnect controller, NetEngine engine, xmqtt.JournalPool pool, xmqtt.ReconnectConfig config, xmqtt.Packet packet, xmqtt.Session session, xmqtt.StoreWriter writer) as bool
+
+func take(TcpStream peer, int size) as bytes
+    bytes data = b""
+    while data.length < size
+        auto part = peer.recv(size - data.length, 10000)
+        assert part.length > 0, "complete durable test frame"
+        data = data + part
+    end
+    return data
+end
+
+func receive(TcpStream peer) as bytes
+    auto head = take(peer, 2)
+    assert head[1] < 128
+    return head + take(peer, int(head[1]))
+end
+
+func accept(TcpListener listener, bool retained, bool clean) as TcpStream
+    auto peer = listener.accept(10000)
+    auto connect = receive(peer)
+    assert connect[0] == 0x10 and ((connect[9] & 2) != 0) == clean
+    assert peer.send(Buffer(retained ? b"\x20\x03\x01\x00\x00" : b"\x20\x03\x00\x00\x00")) == NetStatus.ok
+    return peer
+end
+
+func acquire(xmqtt.Reconnect controller, xmqtt.ClientLease lease, uint64 generation)
+    uint64 limit = time.monotonic() + uint64(10000)
+    while time.monotonic() < limit
+        if controller.tryAcquire(lease) == 1 then
+            assert lease.generation() == generation
+            return
+        end
+        time.sleep(1)
+    end
+    throw RuntimeError("expected generation remained offline")
+end
+
+func assertWriterReserved(xmqtt.StoreWriter writer)
+    bool refused = false
+    try
+        writer.close()
+    catch Error
+        refused = true
+    end
+    bool waitRefused = false
+    try
+        waitRefused = writer.waitFor(int64(0)) == xmqtt.XMQTT_WAIT_ERROR
+    catch Error
+        waitRefused = true
+    end
+    assert refused and waitRefused, "Writer reservation lasts through Destroy"
+end
+
+func assertMoved(xmqtt.Session session)
+    bool infoFailed = false
+    try
+        session.info()
+    catch Error
+        infoFailed = true
+    end
+    bool copyFailed = false
+    try
+        session.copyClientId()
+    catch Error
+        copyFailed = true
+    end
+    assert infoFailed and copyFailed, "successful construction consumed the original Session and its aliases"
+    session.close()
+end
+
+func assertOffline(xmqtt.StoreWriter writer, int pending)
+    auto snapshot = writer.info().State
+    assert snapshot.Outgoing == pending and not snapshot.LiveAtCut, "physical END publishes the offline journal state"
+end
+
+func stopController(xmqtt.Reconnect controller, xmqtt.ClientLease lease, xmqtt.StoreWriter writer)
+    controller.stop()
+    lease.release()
+    assert controller.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    assertWriterReserved(writer)
+    controller.close()
+end
+
+func exerciseStore(NetEngine engine, TcpListener listener, xmqtt.JournalPool cleanup, xmqtt.JournalPool io)
+    bytes binding = b"test/durable-reconnect"
+    bytes id = b"durable-intent"
+    auto address = listener.localAddress()
+    auto storage = file.temp("", "mqtt-durable-reconnect-contract-", ".wal")
+    auto writer = freshStore(storage, io, binding, id, uint64(200000))
+    auto sessionConfig = xmqtt.Session.defaults()
+    auto session = xmqtt.Session.withClientId(sessionConfig, id)
+    auto connect = xmqtt.Packet.open(c_size(0), c_size(0))
+    connect.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions packetConfig
+    packetConfig.CleanStart = true
+    connect.setConnect(packetConfig, id)
+    auto expiry = xmqtt.Properties.open(c_size(1))
+    expiry.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(60))
+    auto intent = xmqtt.Packet.open(c_size(0), c_size(1))
+    intent.start(xmqtt.XMQTT_PACKET_SUBSCRIBE)
+    intent.addTopic(b"plant/+")
+    auto controller = xmqtt.Reconnect.allocate()
+    auto settings = xmqtt.Reconnect.defaults()
+    settings.InitialDelay = int64(10)
+    settings.MaxDelay = int64(10)
+    settings.JitterPermille = c_uint(0)
+    auto subscriptions = xmqtt.Reconnect.subscriptionsDefaults()
+    subscriptions.MaxFilters = c_size(2)
+    subscriptions.MaxBatch = c_size(1)
+    auto attempts = AtomicInt32()
+    auto opens = AtomicInt32()
+    xmqtt.ReconnectFactory factory = func(xmqtt.ReconnectAttempt attempt)
+        assert attempt.durable() and attempt.copyClientId() == id
+        if attempts.fetchAdd(1) == 0 then assert observeWorker(c_int(0)) end
+        attempt.connect(address, attempt.config())
+    end
+    xmqtt.ClientStoreClock wall = func() as int64
+        opens.fetchAdd(1)
+        return int64(200000)
+    end
+    auto subscriptionEvents = AtomicInt32()
+    xmqtt.SubscriptionNotify onResult = func(xmqtt.ReconnectEvent event, uint64 revision, xmqtt.SubscriptionRequest request, xmqtt.SubscriptionOutcome outcome)
+        assert event.subscriptionsInfo().Generation == uint64(1) and revision == uint64(1)
+        assert request.copyFilter(c_size(0)) == b"plant/+" and outcome.info().Status == xmqtt.XMQTT_STATUS_OK
+        subscriptionEvents.fetchAdd(1)
+    end
+
+    // Each failure must unwind the Writer reservation and leave the Session reusable.
+    assert failStartup(controller, engine, cleanup, settings, connect, session, writer)
+    assert (session.copyClientId() ?? b"") == id and not session.info().Connected
+    bool samePool = false
+    try
+        controller.startStore(engine, io, uint64(0), settings, connect, session, writer, wall, factory, expiry)
+    catch Error
+        samePool = true
+    end
+    assert samePool and (session.copyClientId() ?? b"") == id and not session.info().Connected
+    auto invalid = subscriptions
+    invalid.MaxBatch = c_size(3)
+    bool invalidPlan = false
+    try
+        controller.startStoreSubscribed(engine, cleanup, uint64(0), settings, connect, session, writer,
+            invalid, [intent], [null], -1, wall, factory, onResult, expiry)
+    catch Error
+        invalidPlan = true
+    end
+    assert invalidPlan and attempts.load() == 0 and opens.load() == 0 and subscriptionEvents.load() == 0
+    assert (session.copyClientId() ?? b"") == id
+    assertOffline(writer, 0)
+
+    controller.startStoreSubscribed(engine, cleanup, uint64(0), settings, connect, session, writer,
+        subscriptions, [intent], [null], -1, wall, factory, onResult, expiry)
+    assertMoved(session)
+    intent.close()
+    assertWriterReserved(writer)
+    auto lease = xmqtt.ClientLease.allocate()
+    auto wire = xmqtt.Packet.open(c_size(1), c_size(1))
+    auto first = accept(listener, false, true)
+    auto request = receive(first)
+    assert wire.read5(request, xmqtt.XMQTT_CLIENT_TO_SERVER).Status == xmqtt.XMQTT_CODEC_DONE
+    assert wire.info().Type == xmqtt.XMQTT_PACKET_SUBSCRIBE and wire.copyFilter(c_size(0)) == b"plant/+"
+    assert writer.info().State.LiveAtCut and controller.tryAcquire(lease) == 0, "durable OPEN and SUBACK gate ONLINE"
+    auto suback = Buffer(b"\x90\x04\x00\x00\x00\x00")
+    suback[2] = request[2]
+    suback[3] = request[3]
+    assert first.send(suback) == NetStatus.ok
+    acquire(controller, lease, uint64(1))
+    assert controller.subscriptionsInfo().Synchronized and controller.subscriptionsInfo().Requests == uint64(1)
+
+    auto publish = xmqtt.Packet.open(c_size(0), c_size(0))
+    publish.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    publish.setHeader(c_uchar(2), c_ushort(7))
+    publish.setPublish(b"tea", b"green")
+    auto original = xmqtt.ClientWrite.allocate()
+    assert lease.publishAsync(publish, null, original, int64(5000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    assert receive(first) == b"\x32\x0d\x00\x03tea\x00\x07\x00green"
+    first.close()
+    assert lease.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK and original.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    assertOffline(writer, 1)
+    assert controller.info().Attempts == uint64(1)
+    auto previous, before = original.storeOutcome()
+    assert previous == 1 and before.Attempt.Effect == xmqtt.XMQTT_JOURNAL_COMMITTED and before.Completion.Sequence == 0
+    lease.release()
+
+    auto second = accept(listener, true, false)
+    assert receive(second) == b"\x3a\x0d\x00\x03tea\x00\x07\x00green"
+    acquire(controller, lease, uint64(2))
+    assert controller.subscriptionsInfo().Synchronized and controller.subscriptionsInfo().Requests == uint64(1)
+    stopController(controller, lease, writer)
+    second.close()
+    assert subscriptionEvents.load() == 1, "the retained subscription settles without a second wire request"
+    assertOffline(writer, 1)
+    stopStore(writer)
+
+    // Reopen the committed file and start a distinct controller from the recovered Session.
+    auto journal = xmqtt.Journal.allocate()
+    assert journal.open(storage, storeJournalDefaults(), binding) == xmqtt.XMQTT_JOURNAL_DONE
+    auto state = recoverStore(journal, binding, id, uint64(201000))
+    assert state.info().Outgoing == 1 and not state.info().LiveAtCut
+    auto loader = xmqtt.StoreSessionRestore.open()
+    auto restore = xmqtt.StoreSessionRestore.defaults()
+    restore.Generation = uint64(1)
+    restore.WallMilliseconds = uint64(201000)
+    restore.MonotonicTime = c_double(time.monotonic()) / c_double(1000)
+    auto restored = loader.restore(state, sessionConfig, id, restore, binding)
+    if restored == null then
+        loader.raiseError()
+        throw RuntimeError("recover the exact disconnected Session")
+    end
+    loader.close()
+    writer = attachStore(io, journal, state)
+    controller = xmqtt.Reconnect.allocate()
+    packetConfig.CleanStart = false
+    connect.setConnect(packetConfig, id)
+    controller.startStore(engine, cleanup, uint64(0), settings, connect, restored, writer,
+        func() as int64
+            return int64(201000)
+        end, factory, expiry)
+    assertMoved(restored)
+    auto cold = accept(listener, true, false)
+    assert receive(cold) == b"\x3a\x0d\x00\x03tea\x00\x07\x00green"
+    assert cold.send(Buffer(b"\x40\x02\x00\x07")) == NetStatus.ok
+    acquire(controller, lease, uint64(1))
+    uint64 deadline = time.monotonic() + uint64(10000)
+    while writer.info().State.Outgoing != 0
+        assert time.monotonic() < deadline
+        time.sleep(1)
+    end
+    auto preserved, after = original.storeOutcome()
+    assert preserved == 1 and after.Epoch == before.Epoch and after.Key == before.Key and after.Completion.Sequence == 0
+    stopController(controller, lease, writer)
+    assertOffline(writer, 0)
+    stopStore(writer)
+    cold.close()
+    original.close()
+    publish.close()
+    wire.close()
+    lease.close()
+    connect.close()
+    expiry.close()
+    storage.close()
+end
+
+func exerciseRefusals(NetEngine engine, TcpListener listener, xmqtt.JournalPool cleanup, xmqtt.JournalPool io)
+    bytes id = b"durable-fault"
+    auto address = listener.localAddress()
+    auto storage = file.temp("", "mqtt-durable-reconnect-refusals-", ".wal")
+    auto writer = freshStore(storage, io, b"test/durable-refusals", id, uint64(200000))
+    auto connect = xmqtt.Packet.open(c_size(0), c_size(0))
+    connect.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = false
+    connect.setConnect(options, id)
+    auto config = xmqtt.Reconnect.defaults()
+
+    auto unsupported = xmqtt.Reconnect.allocate()
+    auto session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), id)
+    auto refusals = AtomicInt32()
+    auto ws = xmqtt.Client.wsConnectDefaults()
+    unsupported.startStore(engine, cleanup, uint64(0), config, connect, session, writer,
+        func() as int64
+            return int64(200000)
+        end, func(xmqtt.ReconnectAttempt attempt)
+            try
+                attempt.wsConnect(address, attempt.config(), ws, "127.0.0.1")
+            catch Error
+                refusals.fetchAdd(1)
+            end
+        end)
+    session.close()
+    assert unsupported.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    assert unsupported.info().LastStatus == xmqtt.XMQTT_STATUS_UNSUPPORTED and refusals.load() == 1
+    assert writer.info().State.Transactions == uint64(0)
+    unsupported.close()
+
+    auto badClock = xmqtt.Reconnect.allocate()
+    session = xmqtt.Session.withClientId(xmqtt.Session.defaults(), id)
+    auto clockCalls = AtomicInt32()
+    badClock.startStore(engine, cleanup, uint64(0), config, connect, session, writer,
+        func() as int64
+            clockCalls.fetchAdd(1)
+            return int64(-1)
+        end, func(xmqtt.ReconnectAttempt attempt)
+            attempt.connect(address, attempt.config())
+        end)
+    session.close()
+    auto peer = accept(listener, false, false)
+    assert badClock.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    assert badClock.info().State == xmqtt.XMQTT_RECONNECT_FAILED and clockCalls.load() > 0
+    assert writer.info().State.Transactions == uint64(0), "invalid wall clock cannot commit OPEN"
+    assertWriterReserved(writer)
+    badClock.close()
+    stopStore(writer)
+    peer.close()
+    connect.close()
+    storage.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto cleanup = xmqtt.JournalPool.allocate()
+    cleanup.start(c_uint(1), c_size(16))
+    auto io = xmqtt.JournalPool.allocate()
+    io.start(c_uint(1), c_size(16))
+    exerciseStore(engine, listener, cleanup, io)
+    exerciseRefusals(engine, listener, cleanup, io)
+    listener.close()
+    cleanup.stop()
+    assert cleanup.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    cleanup.close()
+    io.stop()
+    assert io.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    io.close()
+    engine.close()
+    assert engine.wait(10000) and waitForWorkers(c_int(1))
+    println("xmqtt durable reconnect ownership, subscriptions, replay and cold recovery passed")
+    return 0
+end
