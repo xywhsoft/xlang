@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "status": "correctness-passed",
+  "releaseStatus": "performance-pending",
+  "productionSourceCommit": "8e4e94503",
+  "candidateVersion": "0.137",
+  "development": {
+    "path": "dev/release-materials/provenance/lsp-shifted-canonical-types-20261205.json",
+    "bytes": 13987,
+    "sha256": "10219f73d7c5c3d0ccd76c5e7cbf66f4f02008729829038b3e097ec8b2771b60"
+  },
+  "windows": {
+    "candidate": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/pair/formal-candidate.json",
+      "bytes": 2592,
+      "sha256": "da4e314a0c16cbd2209bb084fd71d0578df582c8e4bf3bed4762359f1b86ec81"
+    },
+    "workflow": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/pair/qualification-workflow.json",
+      "bytes": 3959,
+      "sha256": "f37d689c347d1bf4328a163183f53f7cd26c8d01413ffb9f556805e1be777979"
+    },
+    "linkedUnits": 208,
+    "relink": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/pair/relink.json",
+      "bytes": 319590,
+      "sha256": "b9a9f3b90f3edbcafbb8a858895862f4c5843398bad3dec201a41d971bc1f6d0"
+    },
+    "candidateHashes": {
+      "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang-ls.exe": "bba84780b26476bd0c8dba5df7dc97e6d83a33d43db918dfa5b17fd4a10268a8",
+      "gui-candidate-build-inputs.json": "2a5422f71c79bb7b0895cbb26a9e1ab72370c07aee447132ce8a6eade4d9a0ad"
+    },
+    "runtimeHashes": {
+      "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+      "xlang_ide.exe": "4834e23d44795b86f0d150fee20d291ea8da377d0d5eee5a0dabd84d1eac93b8",
+      "xlang-ls.exe": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345"
+    },
+    "gui": {
+      "path": "E:\\xlang-lsp-0450-shifted-canonical-types\\pair\\native-gui\\result.json",
+      "sha256": "863a6ae74d0b34e034ef887419961c9106b7c8371e19950e5945e37762694f09",
+      "bytes": 321004
+    },
+    "guiChecks": 19,
+    "protocol": {
+      "path": "E:\\xlang-lsp-0450-shifted-canonical-types\\pair\\paired-protocol\\result.json",
+      "sha256": "5486cb7bedf523535767be84c28054cb49be0101c9d3b8c24333d845784b8568",
+      "bytes": 94479
+    },
+    "protocolGroups": 53,
+    "functional": {
+      "qualification": {
+        "path": "E:\\xlang-lsp-0450-shifted-canonical-types\\pair\\functional-matrix\\qualification.json",
+        "sha256": "1082de427ab48474ab043383170743c3364b195e97fe9215fe2b80e606e2bdf7",
+        "bytes": 3189
+      },
+      "queries": 1440,
+      "processes": 96
+    },
+    "workspace": {
+      "evidence": {
+        "path": "E:/xlang-lsp-0450-shifted-canonical-types/pair/workspace-100k/result.json",
+        "bytes": 500687,
+        "sha256": "3db143758537f00bb68878cd3e8890b8680ceb47dc59d7aa0b102d2f7868b682"
+      },
+      "sourceLines": 109256,
+      "roots": 17,
+      "closeCycles": 2,
+      "memberEdits": 8,
+      "exit": 0,
+      "rebuiltPerEdit": [
+        1
+      ],
+      "reusedPerEdit": [
+        16
+      ],
+      "reclaimedPrivateBytes": 541888512
+    }
+  },
+  "linuxX64": {
+    "serverSha256": "4cf5b3d6e8f92f786721f976fb76ddb68866d23aef887ea923dd3917da8f07f9",
+    "protocol": {
+      "path": "E:/xlang-lsp-0450-shifted-canonical-types/linux-r3/full-protocol/result.json",
+      "bytes": 29654,
+      "sha256": "0deac29471725300fa25142f39fcbc9db812920cc7c0aab622b0a9560397402a"
+    },
+    "protocolGroups": 52,
+    "workspace": {
+      "evidence": {
+        "path": "E:/xlang-lsp-0450-shifted-canonical-types/linux-r3/workspace-1m-run/workspace/result.json",
+        "bytes": 1436556,
+        "sha256": "88a403db5bc02a7d043d3cab896c72932b2ab9f40caca7a1be518fb9616c59c1"
+      },
+      "sourceLines": 1092488,
+      "roots": 161,
+      "closeCycles": 2,
+      "memberEdits": 8,
+      "exit": 0,
+      "rebuiltPerEdit": [
+        1
+      ],
+      "reusedPerEdit": [
+        160
+      ],
+      "reclaimedPrivateBytes": 747532288
+    }
+  }
+}
