@@ -551,6 +551,12 @@ static int xl6IrCgenEmitLocalStream(XL6_Output* out, const XL6_IrModule* module,
                 module->operands[instruction->firstOperand + 1], instructionIndex, result);
             return 1;
         }
+        if (xl6IrLocalFsInfoNameBytes(&call)) {
+            xl6OutputPrintf(out, "    v%u = (XL6_COwnedV1){0};\n"
+                "    bool projection_ok_%u = %s(v%u, &v%u);\n", result, result, symbol,
+                module->operands[instruction->firstOperand], result);
+            return 1;
+        }
         if (xl6IrLocalFsFileRead(&call)) {
             const XL6_IrValueId* args = module->operands + instruction->firstOperand;
             xl6OutputPrintf(out, "    v%u = (XL6_COwnedV1){0};\n", result);

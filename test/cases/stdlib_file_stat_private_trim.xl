@@ -1,0 +1,29 @@
+// FileStat owns a snapshot independently of the file or root used to make it.
+string workspace = dir.temp(prefix="xlang-local-stat-")
+try
+    string data = path.join(workspace, "note.bin")
+    assert file.writeBytes(data, b"a\0b")
+    auto pathInfo = file.stat(data, follow=false)
+    auto alias = file.info(data)
+    auto folder = file.root(workspace)
+    auto rootInfo = folder.stat("note.bin")
+    auto directRoot = FileStat(folder, "note.bin", true)
+    auto input = folder.open("note.bin")
+    auto fileInfo = input.stat()
+    auto directFile = FileStat(input)
+    assert input.close()
+    assert folder.close()
+
+    assert pathInfo.type == 1 and pathInfo.size == uint64(3)
+    assert pathInfo.name == "note.bin" and pathInfo.path == data and pathInfo.validUtf8
+    assert pathInfo.nameBytes == b"note.bin"
+    assert alias.available == pathInfo.available and alias.size == pathInfo.size
+    assert rootInfo.path == "note.bin" and directRoot.name == "note.bin"
+    assert rootInfo.size == fileInfo.size and fileInfo.size == directFile.size
+    assert fileInfo.nameBytes.length == 0
+    assert FileStat(data, true).nameBytes[0] == 110
+    assert file.delete(data)
+    assert rootInfo.size == uint64(3) and pathInfo.name == "note.bin"
+finally
+    assert dir.delete(workspace)
+end

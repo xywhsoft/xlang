@@ -114,7 +114,7 @@ static int xl6IrCgenEmitStdlibBridgeRuntime(
             "#include <__xl_runtime/xl6_io_read_file_impl.h>\n"
             "#undef XL6_IO_READ_FILE_AS_SPAN\n", out);
     if (needs->needsLocalFileReadSpan || needs->needsLocalFileWriteSpan ||
-        needs->needsLocalFileHandleReadSpan || needs->needsLocalFileHandleWriteSpan ||
+        needs->needsLocalFileHandleReadSpan || needs->needsLocalFileHandleWriteSpan || needs->needsLocalFsInfoNameSpan ||
         needs->needsLocalDirListCount || needs->needsLocalDirGlobCount ||
         needs->needsLocalDirRootsCount || needs->needsLocalDirRecordsCount || needs->needsLocalDirMatchingRecordsCount ||
         needs->fsBridgeOperations0 != 0 ||

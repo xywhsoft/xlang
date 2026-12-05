@@ -93,7 +93,8 @@ typedef enum XL6_IrTypeKind {
     XL6_IR_TYPE_LOCAL_NET_INTERFACE,
     XL6_IR_TYPE_LOCAL_NET_INTERFACE_ADDRESS,
     XL6_IR_TYPE_LOCAL_FS_ROOT,
-    XL6_IR_TYPE_LOCAL_FS_FILE
+    XL6_IR_TYPE_LOCAL_FS_FILE,
+    XL6_IR_TYPE_LOCAL_FS_INFO
 } XL6_IrTypeKind;
 
 static inline int xl6IrTypeKindIsAggregate(XL6_IrTypeKind kind)
@@ -8735,9 +8736,16 @@ static inline bool xl6IrLocalFsFileWrite(const XL6_IrLocalStreamCall* call)
         call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_FILE_WRITE;
 }
 
+static inline bool xl6IrLocalFsInfoNameBytes(const XL6_IrLocalStreamCall* call)
+{
+    return call->ownerKind == XL6_IR_TYPE_LOCAL_FS_INFO && call->native &&
+        call->native->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_INFO_NAME_BYTES;
+}
+
 static inline bool xl6IrLocalFsOwnerKind(XL6_IrTypeKind kind)
 {
-    return kind == XL6_IR_TYPE_LOCAL_FS_ROOT || kind == XL6_IR_TYPE_LOCAL_FS_FILE;
+    return kind == XL6_IR_TYPE_LOCAL_FS_ROOT || kind == XL6_IR_TYPE_LOCAL_FS_FILE ||
+        kind == XL6_IR_TYPE_LOCAL_FS_INFO;
 }
 
 static inline const char* xl6IrLocalFsOwnerDestroy(XL6_IrTypeKind kind)
@@ -8745,6 +8753,7 @@ static inline const char* xl6IrLocalFsOwnerDestroy(XL6_IrTypeKind kind)
     switch (kind) {
     case XL6_IR_TYPE_LOCAL_FS_ROOT: return "xl6_xrt_fs_root_destroy";
     case XL6_IR_TYPE_LOCAL_FS_FILE: return "xl6_xrt_fs_file_destroy";
+    case XL6_IR_TYPE_LOCAL_FS_INFO: return "xl6_xrt_fs_info_destroy";
     default: return NULL;
     }
 }

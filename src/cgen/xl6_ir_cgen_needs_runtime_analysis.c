@@ -96,6 +96,8 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
                     xl6IrCgenRequireFsOperation(needs, call.native->runtimeBridge);
                     needs->needsXValueRuntime = 1;
                 }
+            } else if (xl6IrLocalFsInfoNameBytes(&call)) {
+                needs->needsLocalFsInfoNameSpan = 1;
             } else if (xl6IrLocalFsOwnerKind(call.ownerKind)) {
                 xl6IrCgenRequireFsOperation(needs, call.native->runtimeBridge);
             } else if (call.ownerKind == XL6_IR_TYPE_LOCAL_PATH_ITERATOR) {

@@ -618,7 +618,7 @@ static int xl6IrLowerLocalStreamMethod(XL6_IrLowerContext* ctx, XL6_IrNodeId id,
     const bool sip = call.ownerKind == XL6_IR_TYPE_LOCAL_SIPHASHER;
     const bool pod = xl6IrLocalOwnerIsPod(call.ownerKind);
     if ((pod || sip) && !storage && !xl6IrLocalOwnerArgumentAvailable(ctx->module, &call)) return 0;
-    if (xl6IrLocalOwnerTransform(&call) || xl6IrLocalRandomByteSpan(&call) ||
+    if (xl6IrLocalOwnerTransform(&call) || xl6IrLocalRandomByteSpan(&call) || xl6IrLocalFsInfoNameBytes(&call) ||
         ((call.ownerKind == XL6_IR_TYPE_LOCAL_BUFFER || call.ownerKind == XL6_IR_TYPE_LOCAL_LINES || pod) &&
          xl6IrLocalStreamReadSpanSymbol(&call))) return 0;
     XL6_IrRuntimeOp op = xl6IrLocalOwnerIsLeaf(call.ownerKind)

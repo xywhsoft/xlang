@@ -62,7 +62,7 @@ static void xl6IrCgenEmitFsFileWrite(XL6_Output* out, bool span)
 
 static void xl6IrCgenEmitFsRuntime(XL6_Output* out, const XL6_IrCgenNeeds* needs)
 {
-    int file = 0, info = 0, dir = 0, root = 0, map = 0, lock = 0;
+    int file = 0, info = needs->needsLocalFsInfoNameSpan, dir = 0, root = 0, map = 0, lock = 0;
     for (XL6_IrRuntimeBridgeKind k = XL6_IR_RUNTIME_BRIDGE_FS_FILE_OPEN; k < XL6_IR_RUNTIME_BRIDGE_FS_END; ++k) {
         if (!xl6IrCgenFsSelected(needs, k)) continue;
         if (xl6IrRuntimeFsBridgeUsesOwner(k, "xl6_xrt_fs_map_destroy")) map = 1;
@@ -240,6 +240,14 @@ static void xl6IrCgenEmitFsRuntime(XL6_Output* out, const XL6_IrCgenNeeds* needs
             "{ xlir_fs_info* info = (xlir_fs_info*)handle;\n"
             "  if (info == NULL) { xrtSetErrorKind(XERR_STATE); return NULL; }\n"
             "  return xrtValueBytes((xbytesview){(const unsigned char*)info->name, info->nameSize}); }\n", out);
+    if (needs->needsLocalFsInfoNameSpan) xl6OutputPuts(
+            "static bool xlir_fs_info_name_span(void* handle, XL6_COwnedV1* output)\n"
+            "{ const xlir_fs_info* info = (const xlir_fs_info*)handle;\n"
+            "  if (info == NULL) { xrtSetErrorKind(XERR_STATE); return false; }\n"
+            "  if (info->nameSize == 0) { return xrtGetError() == NULL; }\n"
+            "  void* data = xrtMemDup(info->name, info->nameSize);\n"
+            "  if (data == NULL || xrtGetError() != NULL) { xrtFree(data); return false; }\n"
+            "  *output = (XL6_COwnedV1){data, info->nameSize, NULL}; return true; }\n", out);
     if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_INFO_PATH_TEXT)) xl6OutputPuts(
             "xlir_string xl6_xrt_fs_info_path_text(void* handle)\n"
             "{ xlir_fs_info* info = (xlir_fs_info*)handle;\n"
