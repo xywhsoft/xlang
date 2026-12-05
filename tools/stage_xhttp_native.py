@@ -59,9 +59,12 @@ def build(package, sdk, out):
                     "xrtHttpCacheControlParse", "xrtHttpCacheTimeInit", "xrtHttpCacheTimeValid",
                     "xrtHttpCacheTimeParse", "xrtHttpCacheCurrentAge", "xrtHttpCacheFreshness",
                     "xrtHttpCacheAgeValid", "xrtHttpCacheFreshnessValid", "xrtHttpCacheFresh",
-                    "xrtHttpBridgeCacheTimeAdd", "xrtHttpBridgeCacheTimeSeconds"}
-    if len(exports) != 301 or not required_api.issubset(exports):
-        raise ValueError("xhttp API surface differs from the selected 301 upstream exports")
+                    "xrtHttpBridgeCacheTimeAdd", "xrtHttpBridgeCacheTimeSeconds", "xrtHttpVaryCursorInit",
+                    "xrtHttpVaryNext", "xrtHttpVaryPlan", "xrtHttpVaryFind", "xrtHttpVaryWrite",
+                    "xrtHttpHopFieldKnown", "xrtHttpHopField", "xrtHttpMaxForwardsParse",
+                    "xrtHttpMaxForwardsUpdate", "xrtHttpMaxForwardsWrite"}
+    if len(exports) != 311 or not required_api.issubset(exports):
+        raise ValueError("xhttp API surface differs from the selected 311 upstream exports")
     imports = xrt_imports(direct, out, env)
     allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$",
                              (ROOT / "src/runtime/xl6_host_xrt_symbols.h").read_text(encoding="utf-8"), re.M))

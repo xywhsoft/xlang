@@ -1,0 +1,435 @@
+{
+  "format": "xrt-xlang-extension-candidate-1",
+  "product": "xhttp",
+  "status": "qualified-local-candidate",
+  "scope": "Vary field values and forwarding prerequisites for cache validation and storage",
+  "packagePin": "8ff3dda72a75c44a2b47b8305e894cd1989cade3",
+  "upstreamDefaultHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "upstreamObjectsIdenticalToPin": {
+    "extlibs/xhttp": "e15d0d1fa61a4f74e61ae492b1c55ccaad5f0850",
+    "single/extlibs/xhttp.h": "031ada1d7d8ffa6676352d0cdd284e69f14a9a52",
+    "single/extlibs/xhttp_decl.h": "eae2231d5abbd41f7088ae705c35c6ca428822ca",
+    "extlibs/xhttp-policy": "1da6e92e990f0021af766041fbe812344fe5bb61",
+    "single/extlibs/xhttp-policy.h": "a757968495de30ea222524df64cee4dd813128a0",
+    "single/extlibs/xhttp-policy_decl.h": "09dec69877f3917c1411b29ebd668db402cb15d5"
+  },
+  "upstreamSourceSha256": {
+    "extlibs/xhttp/include/xrt/http_vary.h": "f0df627c99ab2ea69c76ee049f9177328b576281554c41eb3dfd984cda542f76",
+    "extlibs/xhttp/include/xrt/http_forward.h": "eac386ca224fb90bcb318d186fbff50b8355b280ce3c012a780488d54753ff54",
+    "extlibs/xhttp/config/modules.json": "4b45ea91b0028bb5e9b218d1a772ff6c3594abc195d987784a3006e8354998ae",
+    "LICENSE": "98905b515b79667a921c4828babc2278f9fb78740da4215464d3757fc31ee9af",
+    "extlibs/xhttp/src/http/http_vary.c": "8757c24b0c59f5e3aab5aa929be71a94ed1694208632e6e074eaa948b1f90ab5",
+    "extlibs/xhttp/src/http/http_forward.c": "bdc8d10e3abbd26baff0a0f31dec321b661bbd689d42e2a99945d921a8812b30",
+    "single/extlibs/xhttp.h": "2a2061efd13fcc9bf360f625766298a675fcf07c537f1e0c94b5cad159991c6a",
+    "single/extlibs/xhttp-policy.h": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338"
+  },
+  "modules": {
+    "http_vary": [
+      "http"
+    ],
+    "http_forward": [
+      "http_connection"
+    ]
+  },
+  "nativeContractRevision": 12,
+  "nativeFunctions": 311,
+  "languageProjections": {
+    "http_vary": {
+      "xrtHttpVaryCursorInit": "VaryFields.cursor",
+      "xrtHttpVaryPlan": "VaryFields.plan",
+      "xrtHttpVaryNext": "VaryFields.next",
+      "xrtHttpVaryFind": "VaryFields.find",
+      "xrtHttpVaryWrite": "VaryFields.writeInto"
+    },
+    "http_forward": {
+      "xrtHttpHopFieldKnown": "ForwardFields.hopFieldKnown",
+      "xrtHttpHopField": "ForwardFields.hopField",
+      "xrtHttpMaxForwardsParse": "ForwardFields.maxForwardsParse",
+      "xrtHttpMaxForwardsUpdate": "ForwardFields.maxForwardsUpdate",
+      "xrtHttpMaxForwardsWrite": "ForwardFields.maxForwardsWrite"
+    }
+  },
+  "types": {
+    "xhttpvarycursor": {
+      "xlang": "VaryCursor",
+      "fields": {
+        "C": {
+          "Field": "size_t",
+          "Offset": "size_t"
+        },
+        "xlang": {
+          "Field": "c_size",
+          "Offset": "c_size"
+        }
+      }
+    },
+    "xhttpvaryplan": {
+      "xlang": "VaryPlan",
+      "fields": {
+        "C": {
+          "FieldCount": "size_t",
+          "ItemCount": "size_t",
+          "NameCount": "size_t",
+          "EmptyFieldCount": "size_t",
+          "JoinedSize": "size_t",
+          "Flags": "uint32"
+        },
+        "xlang": {
+          "FieldCount": "c_size",
+          "ItemCount": "c_size",
+          "NameCount": "c_size",
+          "EmptyFieldCount": "c_size",
+          "JoinedSize": "c_size",
+          "Flags": "c_uint"
+        }
+      }
+    },
+    "xhttpvaryitem": {
+      "xlang": "VaryFields.next result, and VaryFields.find result restricted to named entries",
+      "fields": {
+        "C": {
+          "Name": "xstrview",
+          "Wildcard": "bool"
+        },
+        "xlang": {
+          "Name": "owned bytes?",
+          "Wildcard": "bool"
+        }
+      }
+    }
+  },
+  "constants": {
+    "http_vary": {
+      "XHTTP_VARY_NONE": 0,
+      "XHTTP_VARY_PRESENT": 1,
+      "XHTTP_VARY_NAMES": 2,
+      "XHTTP_VARY_WILDCARD": 4,
+      "XHTTP_VARY_MIXED": 8,
+      "XHTTP_VARY_EMPTY": 16
+    },
+    "http_forward": {
+      "XHTTP_FORWARD_ERROR": -1,
+      "XHTTP_FORWARD_FINAL": 0,
+      "XHTTP_FORWARD_NEXT": 1
+    }
+  },
+  "callbacks": [],
+  "examples": {
+    "inspect_vary_dimensions": "Accept-Language\nAccept-Encoding",
+    "prepare_forwarded_options": "Accept application/json\nMax-Forwards 3"
+  },
+  "platforms": {
+    "win_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl.exe": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+        "xl.dll": "34e772829ced7edabc4500656e98c6c5c250267357578f869bb659505ae67cd1",
+        "xlc.dll": "3b584a52736f66bf806cf567396fde116f6a85a7deed8d592cf67fc94b2134da"
+      },
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "nativeArtifacts": {
+        "xhttp_policy_native.dll": "63fe541e434c93172505734748a8b296530e9236b179f62f9cefd9ce0ac78e4a",
+        "libxhttp_policy_native.a": "d1b5ca7ee56b2af8528395e8d7a792e3352540cf9724f8b790aa939558a7d92b",
+        "xhttp_native.dll": "4e6e5e9e30db2e024d080bc6ad8e5464e2b4b3312c7118698eca7ae707bdf6fd",
+        "libxhttp_native.a": "44845957865b84fa944d05c2bc0eacb1ba9872a7aee3c9a2d50e679132f6ec95"
+      },
+      "checks": {
+        "xhttpNativeCases": 49,
+        "defaultContracts": 31,
+        "defaultStandaloneExamples": 21,
+        "xhttpPolicyCases": 12,
+        "upstreamC": 4,
+        "explicitStaticJit": 4
+      },
+      "reports": {
+        "httpBuild": {
+          "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/build-http-win/build.json",
+          "sha256": "1c109f8fb07c8cf3ff3137dd75fe3d6dada80bce822890abef84b139026ebf8c"
+        },
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/build-policy-win/build.json",
+          "sha256": "c2582f28f649451f6a50cc638a979bc76654877f80138e9586d7ccaad11a28fc"
+        },
+        "nativeMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/http-native-win/report.json",
+          "sha256": "0542e9c7f6651c069dfe8b4b10b49c1070b9e04ea35b525820dc32281fd382e3"
+        },
+        "defaultRegression": {
+          "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/http-default-win/checks.json",
+          "sha256": "69e70346d5fe6584ae62bab8c61568f0396d745f4c1a28a6a691b7eb9eae3611"
+        },
+        "policyRegression": {
+          "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/policy-regression-win/report.json",
+          "sha256": "939b77f8faf30fa5ee71e12d8c974b3745d768d1cce3c59875131c6b2cfed36f"
+        },
+        "upstreamNative": {
+          "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/upstream-qualified-win/report.json",
+          "sha256": "f2c923754a6a2fe0d84ef0265d4433e6f755e075d084ca86df38f9be17a69ac3"
+        },
+        "pairedBenchAndUnload": {
+          "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/shared-bench-win/report.json",
+          "sha256": "80f5a31243a85fd2de0d13c264bcddb61d9ae4604c96db29de5bfd62f898b389"
+        },
+        "restoredArchive": {
+          "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/restore-win/report.json",
+          "sha256": "ab67ae2bb778f4ff85525ac15ce9fa7423195a9c269e1b30778acff050fda61c"
+        }
+      },
+      "frozenCandidate": {
+        "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/xhttp-vary-forward-win-x64.zip",
+        "sha256": "582b0c0f11760985dd50cd54b29786c917cf3881b9390be2129f02cb179a31b3"
+      },
+      "benchmark": {
+        "static": {
+          "vary-plan": {
+            "cNanosecondsMedian": 995.18,
+            "xlangNanosecondsMedian": 1331.105,
+            "relativeMedian": 1.338,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 680000
+          },
+          "vary-first-owned": {
+            "cNanosecondsMedian": 709.46,
+            "xlangNanosecondsMedian": 2520.94,
+            "relativeMedian": 3.553,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1600000
+          },
+          "vary-write": {
+            "cNanosecondsMedian": 1062.945,
+            "xlangNanosecondsMedian": 2755.31,
+            "relativeMedian": 2.592,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 640000
+          },
+          "forward-field": {
+            "cNanosecondsMedian": 772.58,
+            "xlangNanosecondsMedian": 1250.605,
+            "relativeMedian": 1.619,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "forward-budget": {
+            "cNanosecondsMedian": 25.95,
+            "xlangNanosecondsMedian": 1508.175,
+            "relativeMedian": 58.118,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 240000
+          }
+        },
+        "dynamic": {
+          "vary-plan": {
+            "cNanosecondsMedian": 978.74,
+            "xlangNanosecondsMedian": 1524.08,
+            "relativeMedian": 1.557,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 680000
+          },
+          "vary-first-owned": {
+            "cNanosecondsMedian": 665.535,
+            "xlangNanosecondsMedian": 2617.78,
+            "relativeMedian": 3.933,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1600000
+          },
+          "vary-write": {
+            "cNanosecondsMedian": 1168.335,
+            "xlangNanosecondsMedian": 3016.2,
+            "relativeMedian": 2.582,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 640000
+          },
+          "forward-field": {
+            "cNanosecondsMedian": 741.33,
+            "xlangNanosecondsMedian": 1173.575,
+            "relativeMedian": 1.583,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "forward-budget": {
+            "cNanosecondsMedian": 26.39,
+            "xlangNanosecondsMedian": 1483.945,
+            "relativeMedian": 56.231,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 240000
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "toolchainSha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "68126c23a7a4c34c0328d883b40659dacc63a0767c850a188381dd0d37614e9d",
+        "libxlc.so": "10e3b8f834fc71a5bb39ff09aa3d09b7a0cf9acd7000657729e29e81303bbd9a"
+      },
+      "sdkSha256": "420fe7cc8d307fd8981c753b05d0442282a474b58e749f15e8fdbe5244ee9384",
+      "nativeArtifacts": {
+        "libxhttp_policy_native.so": "68e75d5c0971cb6aafe6ea5eb5f14e5e142225d0c985ea32dae8f15558562f95",
+        "libxhttp_policy_native.a": "d23106ec4239656e5082a7dd3a69e058daca92aa702d24358242a33a9e6d4ec6",
+        "libxhttp_native.so": "b247b0947d0b545b77c72b92dc0c912d814de7b00cd94147aa6d76571bff9fd5",
+        "libxhttp_native.a": "6ec3eefa8a1e7bd7b5ddf6bcb6900575199a41b46c24033f6b6fa059103feca5"
+      },
+      "checks": {
+        "xhttpNativeCases": 49,
+        "defaultContracts": 31,
+        "defaultStandaloneExamples": 21,
+        "xhttpPolicyCases": 12,
+        "upstreamC": 4,
+        "explicitStaticJit": 4
+      },
+      "reports": {
+        "httpBuild": {
+          "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/linux-evidence/httpBuild.json",
+          "sha256": "1abc3a55ebdc023c84dc88d5642bffbc2b9a4d2ca6d75d471dde1d0b461830b5"
+        },
+        "policyBuild": {
+          "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/linux-evidence/policyBuild.json",
+          "sha256": "463166109d6231215e23935bc5a8c8999a31d447a6e3fa00cf9b99cc466c7132"
+        },
+        "nativeMatrix": {
+          "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/linux-evidence/nativeMatrix.json",
+          "sha256": "b11c3d3239e64220abf32df3cb55f2da7aea33e3422d3fceb033dbe65ce81071"
+        },
+        "defaultRegression": {
+          "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/linux-evidence/defaultRegression.json",
+          "sha256": "520f8c13aa954b4d5697efb3294e177671dee0e2278bc57683b3f5272a2ee067"
+        },
+        "policyRegression": {
+          "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/linux-evidence/policyRegression.json",
+          "sha256": "fe740b2749ce3c9a1a760f7490cbfb73f4f6c26868ac59d31bf05d3675821b63"
+        },
+        "upstreamNative": {
+          "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/linux-evidence/upstreamNative.json",
+          "sha256": "59e78a56dd62c8fd97f73eeeceabf10bf40b6b3a40000f21d974129cf8d59dc3"
+        },
+        "pairedBenchAndUnload": {
+          "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/linux-evidence/pairedBenchAndUnload.json",
+          "sha256": "d6a16d6fbfc3af22f02c748788705cf86f447b2a410952bbb6577e4c025945b3"
+        },
+        "restoredArchive": {
+          "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/linux-evidence/restoredArchive.json",
+          "sha256": "fbd9fce2f69f38cb2452759aafe60297cc7a22f9574aeb8014cfbf83a249db38"
+        }
+      },
+      "frozenCandidate": {
+        "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/xhttp-vary-forward-linux-x64.tar.gz",
+        "sha256": "ed621fbee7fc521ce5df23b305707eacad885be57a69f88edcd8e42f56daeb5c"
+      },
+      "benchmark": {
+        "static": {
+          "vary-plan": {
+            "cNanosecondsMedian": 483.64,
+            "xlangNanosecondsMedian": 775.9,
+            "relativeMedian": 1.604,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 680000
+          },
+          "vary-first-owned": {
+            "cNanosecondsMedian": 252.35,
+            "xlangNanosecondsMedian": 955.01,
+            "relativeMedian": 3.784,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1600000
+          },
+          "vary-write": {
+            "cNanosecondsMedian": 584.54,
+            "xlangNanosecondsMedian": 1166.385,
+            "relativeMedian": 1.995,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 640000
+          },
+          "forward-field": {
+            "cNanosecondsMedian": 229.64,
+            "xlangNanosecondsMedian": 503.265,
+            "relativeMedian": 2.192,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "forward-budget": {
+            "cNanosecondsMedian": 22.665,
+            "xlangNanosecondsMedian": 580.745,
+            "relativeMedian": 25.623,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 240000
+          }
+        },
+        "dynamic": {
+          "vary-plan": {
+            "cNanosecondsMedian": 737.51,
+            "xlangNanosecondsMedian": 1264.6,
+            "relativeMedian": 1.715,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 680000
+          },
+          "vary-first-owned": {
+            "cNanosecondsMedian": 606.635,
+            "xlangNanosecondsMedian": 1778.555,
+            "relativeMedian": 2.932,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 1600000
+          },
+          "vary-write": {
+            "cNanosecondsMedian": 881.51,
+            "xlangNanosecondsMedian": 2380.815,
+            "relativeMedian": 2.701,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 640000
+          },
+          "forward-field": {
+            "cNanosecondsMedian": 512.14,
+            "xlangNanosecondsMedian": 846.605,
+            "relativeMedian": 1.653,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 20000
+          },
+          "forward-budget": {
+            "cNanosecondsMedian": 20.75,
+            "xlangNanosecondsMedian": 1197.28,
+            "relativeMedian": 57.7,
+            "extraAllocationsPerSample": 1,
+            "extraReallocationsPerSample": 0,
+            "checksum": 240000
+          }
+        }
+      }
+    }
+  },
+  "benchmarkSamples": 5,
+  "benchmarkIterations": 20000,
+  "generatedC": {
+    "path": "E:/xlang-acceptance/xhttp-vary-forward-20261205/vary-forward-generated.c",
+    "sha256": "e1d217de1835269add9de4d2da55e145f7ae7948fde6b64b1c14325822bd5f75"
+  },
+  "ownershipAndCosts": [
+    "Vary plan and forwarding facts use native scalar output storage directly. Headers are borrowed only for a call. A managed handle check and the foreign diagnostic scope are included in the measured calls.",
+    "Vary next and find copy the borrowed name into a managed byte value. The first-member comparison uses an equivalent C-owned byte copy. The language cursor is advanced only when the result is successfully published.",
+    "Writer paths use the caller Buffer directly with the native span. The C baseline borrows the output for a whole timed loop and the xlang calls check and borrow it on each operation. Counters are aggregate across one sample.",
+    "A short write raises the native range error and preserves the output buffer. The language API publishes the required length through the separate NULL size query."
+  ],
+  "pending": [
+    "cache record primary-key and Vary value matching",
+    "cache validation and update",
+    "Range and store lifecycle",
+    "formal runtime distribution"
+  ]
+}

@@ -1,0 +1,101 @@
+import xhttp
+
+func checkVary()
+    auto headers = xhttp.HttpHeaders.parse(b"Vary: Accept-Language, Accept-Encoding\r\nVary:\r\nVary: *\r\n\r\n")
+    try
+        auto plan = xhttp.VaryFields.plan(headers)
+        assert plan.FieldCount == 3 and plan.ItemCount == 3 and plan.NameCount == 2 and plan.EmptyFieldCount == 1
+        assert plan.Flags == c_uint(31)
+        auto first, cursor, firstWildcard, firstName = xhttp.VaryFields.next(headers, xhttp.VaryFields.cursor())
+        assert first == xhttp.XHTTP_NEXT_ITEM and not firstWildcard and (firstName ?? b"") == b"Accept-Language"
+        auto second, cursor2, secondWildcard, secondName = xhttp.VaryFields.next(headers, cursor)
+        assert second == xhttp.XHTTP_NEXT_ITEM and not secondWildcard and (secondName ?? b"") == b"Accept-Encoding"
+        auto third, cursor3, wildcard, star = xhttp.VaryFields.next(headers, cursor2)
+        assert third == xhttp.XHTTP_NEXT_ITEM and wildcard and (star ?? b"") == b"*"
+        auto done, cursor4, noWildcard, noName = xhttp.VaryFields.next(headers, cursor3)
+        assert done == xhttp.XHTTP_NEXT_END and cursor4.Field == 3 and not noWildcard and noName == null
+
+        auto hit, original = xhttp.VaryFields.find(headers, b"aCCEPt-encoding")
+        auto miss, missing = xhttp.VaryFields.find(headers, b"Cookie")
+        assert hit == xhttp.XHTTP_NEXT_ITEM and (original ?? b"") == b"Accept-Encoding"
+        assert miss == xhttp.XHTTP_NEXT_END and missing == null
+        auto size = xhttp.VaryFields.writeInto(headers)
+        assert size == plan.JoinedSize
+        auto output = Buffer(int(size))
+        assert output.resize(int(size))
+        assert xhttp.VaryFields.writeInto(headers, output) == size
+        assert output.toBytes() == b"Accept-Language, Accept-Encoding, , *"
+        headers.close()
+        assert (original ?? b"") == b"Accept-Encoding" and (firstName ?? b"") == b"Accept-Language"
+    finally
+        headers.close()
+    end
+
+    auto invalid = xhttp.HttpHeaders.parse(b"Vary: Accept-Encoding\r\nVary: bad;token\r\n\r\n")
+    try
+        bool rejected = false
+        try
+            xhttp.VaryFields.find(invalid, b"Accept-Encoding")
+        catch failure
+            rejected = failure.domain == "xrt.core"
+        end
+        assert rejected
+        auto absent = xhttp.HttpHeaders.open()
+        try
+            assert xhttp.VaryFields.plan(absent).Flags == xhttp.XHTTP_VARY_NONE
+            assert xhttp.VaryFields.writeInto(absent) == c_size(0)
+        finally
+            absent.close()
+        end
+    finally
+        invalid.close()
+    end
+end
+
+func checkForward()
+    auto headers = xhttp.HttpHeaders.parse(b"Connection: x-internal\r\nConnection: another-hop\r\n\r\n")
+    try
+        assert xhttp.ForwardFields.hopFieldKnown(b"Keep-Alive") and not xhttp.ForwardFields.hopFieldKnown(b"Authorization")
+        assert xhttp.ForwardFields.hopField(headers, b"Transfer-Encoding") == xhttp.XHTTP_NEXT_ITEM
+        assert xhttp.ForwardFields.hopField(headers, b"Another-Hop") == xhttp.XHTTP_NEXT_ITEM
+        assert xhttp.ForwardFields.hopField(headers, b"ETag") == xhttp.XHTTP_NEXT_END
+        headers.add(b"Connection", b"broken;token")
+        bool rejected = false
+        try
+            xhttp.ForwardFields.hopField(headers, b"x-internal")
+        catch failure
+            rejected = failure.domain == "xrt.core"
+        end
+        assert rejected
+    finally
+        headers.close()
+    end
+
+    uint64 largest = 18446744073709551615
+    assert xhttp.ForwardFields.maxForwardsParse(b"000") == uint64(0)
+    assert xhttp.ForwardFields.maxForwardsParse(b"18446744073709551615") == largest
+    auto finalStatus, zero = xhttp.ForwardFields.maxForwardsUpdate(b"0", uint64(10))
+    auto nextStatus, smaller = xhttp.ForwardFields.maxForwardsUpdate(b"12", uint64(9))
+    assert finalStatus == xhttp.XHTTP_FORWARD_FINAL and zero == uint64(0)
+    assert nextStatus == xhttp.XHTTP_FORWARD_NEXT and smaller == uint64(9)
+    bool overflow = false
+    try
+        xhttp.ForwardFields.maxForwardsUpdate(b"18446744073709551616", largest)
+    catch failure
+        overflow = failure.kind == "RangeError"
+    end
+    assert overflow
+    auto size = xhttp.ForwardFields.maxForwardsWrite(largest)
+    assert size == c_size(20)
+    auto decimal = Buffer(int(size))
+    assert decimal.resize(int(size))
+    assert xhttp.ForwardFields.maxForwardsWrite(largest, decimal) == size
+    assert decimal.toBytes() == b"18446744073709551615"
+end
+
+func main(...) as int
+    checkVary()
+    checkForward()
+    println("xhttp Vary fields and forwarding decisions passed")
+    return 0
+end

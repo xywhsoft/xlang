@@ -81,6 +81,10 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->cacheAgeSize != expected.cacheAgeSize || contract->cacheAgeSecondsOffset != expected.cacheAgeSecondsOffset ||
         contract->cacheFreshnessSize != expected.cacheFreshnessSize ||
         contract->cacheFreshnessSourceOffset != expected.cacheFreshnessSourceOffset ||
+        contract->varyCursorSize != expected.varyCursorSize || contract->varyCursorOffset != expected.varyCursorOffset ||
+        contract->varyItemSize != expected.varyItemSize || contract->varyItemWildcardOffset != expected.varyItemWildcardOffset ||
+        contract->varyPlanSize != expected.varyPlanSize || contract->varyPlanJoinedOffset != expected.varyPlanJoinedOffset ||
+        contract->varyPlanFlagsOffset != expected.varyPlanFlagsOffset ||
         !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;

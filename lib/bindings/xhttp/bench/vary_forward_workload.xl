@@ -1,0 +1,117 @@
+import xhttp
+
+extern "XhttpHeadersBenchResult" struct Measurement @header("vary_forward_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xhttpBenchVaryPlan" @header("vary_forward_reference.h") @no_raise @c_const(0) @c_output(2,1) func cPlan(xhttp.HttpHeaders headers, uint64 iterations) as Measurement
+extern "xhttpBenchVaryFirst" @header("vary_forward_reference.h") @no_raise @c_const(0) @c_output(2,1) func cFirst(xhttp.HttpHeaders headers, uint64 iterations) as Measurement
+extern "xhttpBenchVaryWrite" @header("vary_forward_reference.h") @no_raise @c_const(0) @c_span(1,"void*","size_t") @c_output(4,1) func cJoined(xhttp.HttpHeaders headers, Buffer output, uint64 iterations) as Measurement
+extern "xhttpBenchForwardField" @header("vary_forward_reference.h") @no_raise @c_const(0) @c_bytes_view(1) @c_output(3,1) func cField(xhttp.HttpHeaders headers, bytes name, uint64 iterations) as Measurement
+extern "xhttpBenchForwardBudget" @header("vary_forward_reference.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_output(4,1) func cBudget(bytes value, Buffer output, uint64 iterations) as Measurement
+
+func record(string phase, Measurement reference, c_double elapsed, Heap before, uint64 checksum)
+    auto after = heap()
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func compareVary(xhttp.HttpHeaders headers, Buffer output, int iterations)
+    auto reference = cPlan(headers, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for index in range(iterations)
+        auto plan = xhttp.VaryFields.plan(headers)
+        checksum += uint64(plan.JoinedSize + plan.NameCount)
+    end
+    record("vary-plan", reference, now() - start, before, checksum)
+
+    reference = cFirst(headers, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for index in range(iterations)
+        auto status, cursor, wildcard, name = xhttp.VaryFields.next(headers, xhttp.VaryFields.cursor())
+        assert status == xhttp.XHTTP_NEXT_ITEM
+        bytes owned = name ?? b""
+        checksum += uint64(owned.length) + uint64(owned[0])
+    end
+    record("vary-first-owned", reference, now() - start, before, checksum)
+
+    reference = cJoined(headers, output, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for index in range(iterations)
+        checksum += uint64(xhttp.VaryFields.writeInto(headers, output))
+    end
+    record("vary-write", reference, now() - start, before, checksum)
+end
+
+func compareForward(xhttp.HttpHeaders headers, Buffer output, int iterations)
+    bytes name = b"X-Hop"
+    auto reference = cField(headers, name, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for index in range(iterations)
+        checksum += uint64(xhttp.ForwardFields.hopField(headers, name))
+    end
+    record("forward-field", reference, now() - start, before, checksum)
+
+    bytes value = b"12"
+    reference = cBudget(value, output, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for index in range(iterations)
+        auto status, next = xhttp.ForwardFields.maxForwardsUpdate(value, uint64(10))
+        assert status == xhttp.XHTTP_FORWARD_NEXT
+        checksum += next + uint64(xhttp.ForwardFields.maxForwardsWrite(next, output))
+    end
+    record("forward-budget", reference, now() - start, before, checksum)
+end
+
+func main(...) as int
+    auto headers = xhttp.HttpHeaders.parse(b"Vary: Accept-Language\r\nVary: Accept-Encoding\r\nConnection: X-Hop\r\n\r\n")
+    auto output = Buffer(64)
+    try
+        assert output.resize(64)
+        for sample in range(5)
+            compareVary(headers, output, 20000)
+            compareForward(headers, output, 20000)
+        end
+    finally
+        headers.close()
+    end
+    return 0
+end

@@ -202,9 +202,28 @@ Set-Cookie 成本对照中，C 使用栈上借用记录，xlang 固定原输入�
 
 两平台静态与动态候选的同产物对照中，同时解析缓存指令和时间为 C 的 1.60–1.81 倍。复用记录计算年龄和新鲜期在 xlang 中为 0.53–2.45 微秒，C 为 31–59 纳秒。每组 20,000 次的两项对照均比 C 多一次分配，重分配计数相同。 [缓存字段与决策验收回执](../../../dev/release-materials/provenance/xrt-xhttp-policy-cache-decisions-candidate-20261205.json)
 
+## Vary 与转发前的字段检查
+
+`VaryFields.plan()` 汇总重复的 `Vary` 字段，区分缺失、空字段、名称、星号和混合列表。`next()` 按线路顺序读取成员并返回新游标。`find()` 按不区分大小写的字段名查找，命中后仍验证整个列表。两种读取返回独立名称字节。`writeInto(headers)` 查询原序合并所需的字节数，可用同一方法将内容直接写入调用方 Buffer。 [读取 Vary 选择维度](examples/inspect_vary_dimensions.xl)
+
+`ForwardFields.hopField()` 同时检查固定逐跳字段和 `Connection` 提名的字段。`maxForwardsUpdate()` 区分本节点处理和继续转发。继续转发时先减一，再应用本地上限。计数以非空十进制原生解析并写出，保留 64 位范围及诊断。 [准备转发 OPTIONS 请求](examples/prepare_forwarded_options.xl)
+
+两种写入都支持先查询大小，短缓冲区失败时保留原内容。xlang 以异常传播该次原生错误，调用方通过独立的尺寸查询取得所需长度。
+
+从仓库根目录用已安装该包的 `xl` 运行示例。
+
+```powershell
+xl run lib/bindings/xhttp/examples/inspect_vary_dimensions.xl
+xl run lib/bindings/xhttp/examples/prepare_forwarded_options.xl
+```
+
+第一个示例依序打印 `Accept-Language` 和 `Accept-Encoding`。第二个示例保留 `Accept application/json`，将转发预算减为 `Max-Forwards 3`。
+
+双平台同产物 C 对照使用五组各 20,000 次。汇总 Vary 为 C 的 1.34–1.71 倍。两边都复制首个字段名时，xlang 为 2.93–3.93 倍。复用 Buffer 合并写出为 2.00–2.70 倍，判断逐跳字段为 1.58–2.19 倍。更新并写出 `Max-Forwards` 耗时为 0.58–1.51 微秒，C 为 21–26 纳秒。每组五项各比 C 多一次堆分配，重分配次数相同。 [Vary 与转发候选回执](../../../dev/release-materials/provenance/xrt-xhttp-vary-forward-candidate-20261205.json)
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 301 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的四个可执行宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 311 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的四个可执行宿主调用使用本地转发函数。
 
 Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
 

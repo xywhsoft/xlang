@@ -90,6 +90,12 @@ def check(xl, out, timeout):
                             "xhttp cache directive publication failure and ownership passed"),
         "measure-cached-response-age": (examples / "measure_cached_response_age.xl", [],
                                         "age (seconds) 17\nlifetime (milliseconds) 60000"),
+        "vary-forward": (test / "vary_forward_contract.xl", [], "xhttp Vary fields and forwarding decisions passed"),
+        "vary-forward-rollback": (test / "vary_forward_failures.xl", [],
+                                  "xhttp Vary publication and forwarding buffer rollback passed"),
+        "vary-dimensions": (examples / "inspect_vary_dimensions.xl", [], "Accept-Language\nAccept-Encoding"),
+        "forward-options": (examples / "prepare_forwarded_options.xl", [],
+                            "Accept application/json\nMax-Forwards 3"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

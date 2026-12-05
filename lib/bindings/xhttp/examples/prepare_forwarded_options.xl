@@ -1,0 +1,28 @@
+import xhttp
+
+// An intermediary removes fields named by Connection and decrements the
+// Max-Forwards budget before forwarding an OPTIONS request.
+auto incoming = xhttp.HttpHeaders.parse(b"Connection: X-Hop\r\nX-Hop: private\r\nAccept: application/json\r\nMax-Forwards: 4\r\n\r\n")
+try
+    assert xhttp.ForwardFields.hopField(incoming, b"X-Hop") == xhttp.XHTTP_NEXT_ITEM
+    assert xhttp.ForwardFields.hopField(incoming, b"Accept") == xhttp.XHTTP_NEXT_END
+    auto present, field, value = incoming.unique("Max-Forwards")
+    assert present == xhttp.XHTTP_NEXT_ITEM
+    auto status, remaining = xhttp.ForwardFields.maxForwardsUpdate(value ?? b"", uint64(10))
+    assert status == xhttp.XHTTP_FORWARD_NEXT
+    auto size = xhttp.ForwardFields.maxForwardsWrite(remaining)
+    auto output = Buffer(int(size))
+    assert output.resize(int(size))
+    assert xhttp.ForwardFields.maxForwardsWrite(remaining, output) == size
+    auto outgoing = incoming.clone()
+    try
+        assert outgoing.remove("X-Hop") == 1 and outgoing.remove("Connection") == 1
+        assert outgoing.set(b"Max-Forwards", output.toBytes())
+        println("Accept", encoding.decodeUtf8(outgoing.firstValue("Accept") ?? b""))
+        println("Max-Forwards", encoding.decodeUtf8(outgoing.firstValue("Max-Forwards") ?? b""))
+    finally
+        outgoing.close()
+    end
+finally
+    incoming.close()
+end

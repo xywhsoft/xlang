@@ -47,6 +47,10 @@ bool xhttpTestRejectBadHost(void)
     if (xl6XhttpNativeBindV1(&bad, missingMalloc, &missing) != XHTTP_HOST_CONTRACT || resolved || missing)
         return false;
     bad = good;
+    ++bad.varyPlanJoinedOffset;
+    if (xl6XhttpNativeBindV1(&bad, missingMalloc, &missing) != XHTTP_HOST_CONTRACT || resolved || missing)
+        return false;
+    bad = good;
     ++bad.bodyReaderOpsWaitOffset;
     if (xl6XhttpNativeBindV1(&bad, missingMalloc, &missing) != XHTTP_HOST_CONTRACT || resolved || missing)
         return false;

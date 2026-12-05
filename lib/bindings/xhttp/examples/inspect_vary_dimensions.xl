@@ -1,0 +1,17 @@
+import xhttp
+
+// A response can name its request-header dimensions across several Vary lines.
+auto response = xhttp.HttpHeaders.parse(b"Vary: Accept-Language\r\nVary: Accept-Encoding\r\n\r\n")
+try
+    auto plan = xhttp.VaryFields.plan(response)
+    assert (plan.Flags & xhttp.XHTTP_VARY_WILDCARD) == c_uint(0)
+    auto cursor = xhttp.VaryFields.cursor()
+    for index in range(int(plan.ItemCount))
+        auto status, next, wildcard, name = xhttp.VaryFields.next(response, cursor)
+        assert status == xhttp.XHTTP_NEXT_ITEM and not wildcard
+        println(encoding.decodeUtf8(name ?? b""))
+        cursor = next
+    end
+finally
+    response.close()
+end

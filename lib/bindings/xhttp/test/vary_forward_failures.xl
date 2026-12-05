@@ -1,0 +1,61 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkPublication(xhttp.HttpHeaders headers, xhttp.VaryCursor cursor)
+    for budget in range(32)
+        bool threw = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            auto status, next, wildcard, name = xhttp.VaryFields.next(headers, cursor)
+            assert status == xhttp.XHTTP_NEXT_ITEM and next.Offset > 0 and not wildcard and (name ?? b"") == b"Accept"
+        catch failure
+            threw = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert threw == injected and cursor.Field == 0 and cursor.Offset == 0
+        assert xhttp.VaryFields.plan(headers).NameCount == c_size(2)
+        if not threw then
+            assert budget > 0
+            return
+        end
+    end
+    throw RuntimeError "Vary item publication did not reach success"
+end
+
+func checkWriters(xhttp.HttpHeaders headers)
+    auto small = Buffer(2)
+    assert small.resize(2)
+    auto before = small.toBytes()
+    bool varyRange = false
+    bool numberRange = false
+    try
+        xhttp.VaryFields.writeInto(headers, small)
+    catch failure
+        varyRange = failure.kind == "RangeError"
+    end
+    assert varyRange and before == small.toBytes()
+    try
+        xhttp.ForwardFields.maxForwardsWrite(uint64(123), small)
+    catch failure
+        numberRange = failure.kind == "RangeError"
+    end
+    assert numberRange and before == small.toBytes()
+end
+
+func main(...) as int
+    auto headers = xhttp.HttpHeaders.parse(b"Vary: Accept, Accept-Encoding\r\n\r\n")
+    try
+        checkPublication(headers, xhttp.VaryFields.cursor())
+        checkWriters(headers)
+    finally
+        headers.close()
+    end
+    println("xhttp Vary publication and forwarding buffer rollback passed")
+    return 0
+end

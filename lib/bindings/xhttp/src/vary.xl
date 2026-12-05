@@ -1,0 +1,28 @@
+export const c_uint XHTTP_VARY_NONE = 0
+export const c_uint XHTTP_VARY_PRESENT = 1
+export const c_uint XHTTP_VARY_NAMES = 2
+export const c_uint XHTTP_VARY_WILDCARD = 4
+export const c_uint XHTTP_VARY_MIXED = 8
+export const c_uint XHTTP_VARY_EMPTY = 16
+
+export extern "xhttpvarycursor" struct VaryCursor @header("xlang_xhttp_vary.h")
+    c_size Field
+    c_size Offset
+end
+
+export extern "xhttpvaryplan" struct VaryPlan @header("xlang_xhttp_vary.h")
+    c_size FieldCount
+    c_size ItemCount
+    c_size NameCount
+    c_size EmptyFieldCount
+    c_size JoinedSize
+    c_uint Flags
+end
+
+export class VaryFields
+    static extern "xrtHttpVaryCursorInit" @header("xlang_xhttp_vary.h") @no_raise @c_output(0) func cursor() as VaryCursor
+    static extern "xl6XhttpVaryPlan" @header("xlang_xhttp_vary.h") @no_raise @c_const(0) @c_output(1,1) func plan(HttpHeaders headers) as VaryPlan
+    static extern "xl6XhttpVaryNext" @header("xlang_xhttp_vary.h") @no_raise @c_const(0) @c_ref(1) @c_outputs(2,3,4,5) @c_status(0) @c_output_view(5,"bytes") func next(HttpHeaders headers, VaryCursor cursor) as (c_int,VaryCursor,bool,bytes?)
+    static extern "xl6XhttpVaryFind" @header("xlang_xhttp_vary.h") @no_raise @c_const(0) @c_bytes_view(1) @c_outputs(2,3) @c_status(0) @c_output_view(3,"bytes") func find(HttpHeaders headers, bytes wanted) as (c_int,bytes?)
+    static extern "xl6XhttpVaryWrite" @header("xlang_xhttp_vary.h") @no_raise @c_const(0) @c_span(1,"void*","size_t") @c_output(3,1) func writeInto(HttpHeaders headers, Buffer? output=null) as c_size
+end
