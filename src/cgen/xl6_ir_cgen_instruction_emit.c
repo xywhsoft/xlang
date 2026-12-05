@@ -372,6 +372,8 @@ static bool xl6IrCgenPlanBorrowedXvalueOperands(const XL6_IrModule* module,
         }
 
         const XL6_IrInstruction* cursor=consumer;
+        bool anchoredAdd=consumer->kind==XL6_IR_INSTR_RUNTIME_CALL &&
+            consumer->runtimeOp==XL6_IR_RUNTIME_XVALUE_BINARY_ADD && end==cleanup+3;
         const XL6_IrInstruction* drop=cleanup+1;
         for (;drop<end;++drop) {
             size_t unwindIndex=(size_t)(drop-cleanup);
@@ -389,7 +391,14 @@ static bool xl6IrCgenPlanBorrowedXvalueOperands(const XL6_IrModule* module,
             cursor=input-3;
             plannedArray|=arrayRead;
         }
-        if (drop==end) table->sites[end->result].stackCleanupBranch=true;
+        if (drop==end) {
+            table->sites[end->result].stackCleanupBranch=true;
+            /* Every operand borrows a live private slot or the activation's
+             * guaranteed parameter lifetime. No callback can rebind its
+             * owner during allocation. Keep the general runtime path for
+             * all other shapes and for callers outside this proof. */
+            if (anchoredAdd) table->sites[consumer->result].anchoredXvalueAdd=true;
+        }
     }
     return plannedArray;
 }

@@ -90,7 +90,8 @@ static int xl6IrCgenEmitXValueOperationRuntime(
             xl6OutputPuts("extern xvalue* xl6ValueNumericBinaryV1(const xvalue*, const xvalue*, unsigned int);\n"
                 "extern xvalue* xl6ValueNumericUnaryV1(const xvalue*, unsigned int);\n",out);
         if (needs->needsXValueAddRuntime)
-            xl6OutputPuts("extern xvalue* xl6ValueAddV1(const xvalue*, const xvalue*);\n",out);
+            xl6OutputPuts("extern xvalue* xl6ValueAddV1(const xvalue*, const xvalue*);\n"
+                "extern xvalue* xl6ValueAddAnchoredV1(const xvalue*, const xvalue*);\n",out);
         if ( needs->needsXValueCompareRuntime )
             xl6OutputPuts(
                 "extern bool xrtValueEqual(const xvalue*, const xvalue*);\n"

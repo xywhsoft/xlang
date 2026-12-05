@@ -42,6 +42,12 @@ int main(void)
     xl6DeferredCleanupScheduleV1(&task);
     assert(borrowed_arithmetic_failure(input, zero) == 47 && !xrtGetError());
     assert(borrowed_arithmetic_safe_point(input, input) == 94 && !xrtGetError());
+    xvalue* text = xrtValueString((xstrview){"47", 2});
+    assert(text && borrowed_arithmetic_safe_point(text, text) == 4747 && !xrtGetError());
+    xl6DeferredCleanupScheduleV1(&task);
+    assert(borrowed_arithmetic_safe_point(text, text) == 1100 && !xrtGetError());
+    assert(borrowed_arithmetic_safe_point(text, text) == 4747 && !xrtGetError());
+    xrtValueRelease(text);
     xrtValueRelease(zero);
     xrtValueRelease(input);
     xlir_module_fini();

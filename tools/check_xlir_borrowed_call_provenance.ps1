@@ -277,6 +277,12 @@ try {
                 throw "Boxed arithmetic operand $operand staging differs from its lifetime proof at line $line"
             }
         }
+        if ($operation[0].runtimeOpName -eq 'xvalue-binary-add') {
+            $add = if ($test.Value -contains $true) { 'xl6ValueAddV1' } else { 'xl6ValueAddAnchoredV1' }
+            if ($generated -cnotmatch "\bv$($operation[0].result) = $add\(") {
+                throw "Dynamic addition at line $line selected the wrong operand lifetime contract"
+            }
+        }
     }
     $parameterBorrows = @{
         144 = @($true, $true)

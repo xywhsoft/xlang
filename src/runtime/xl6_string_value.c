@@ -2,6 +2,25 @@
 #include "src/api/xl_foreign_error.h"
 #include <stdlib.h>
 
+static xvalue* finishConcat(xl6_error_scope* operation, xvalue* result)
+{
+    xerror* superseded = NULL;
+    if (operation->failed) {
+        xrtValueRelease(result);
+        result = NULL;
+        /* End restores the inherited error on success. On failure, discard
+         * that error without publishing it to a user diagnostic handler. */
+        superseded = operation->previous_diagnostic;
+        operation->previous_diagnostic = NULL;
+    }
+    xl6_error_result outcome = xl6ErrorScopeEnd(operation);
+    if (!outcome.ok) {
+        xrtErrorFree(superseded);
+        xl6ErrorScopePropagateFailure(outcome);
+    }
+    return result;
+}
+
 /* Borrowed inputs, independent output and exact byte length, including NUL.
  * Capture failures before every temporary is retired: allocator/drop hooks
  * may report another error, but must not replace the operation's first one. */
@@ -25,21 +44,25 @@ done:
     }
     xrtValueRelease(b); xrtValueRelease(a);
     if (xrtGetError()) xl6ErrorScopeCaptureFailure(&operation);
-    xerror* superseded = NULL;
-    if (operation.failed) {
-        xrtValueRelease(result);
-        result = NULL;
-        /* End restores the inherited error on success. On failure, discard
-         * that error without publishing it to a user diagnostic handler. */
-        superseded = operation.previous_diagnostic;
-        operation.previous_diagnostic = NULL;
+    return finishConcat(&operation, result);
+}
+
+/* The addition dispatch checked both tags. Their owners live through this
+ * operation, including allocator reentry. The diagnostic scope still latches
+ * a nested failure even if the allocator returns a result. */
+xvalue* xl6ValueStringConcatAnchoredV1(const xvalue* left, const xvalue* right)
+{
+    xl6_error_scope operation = {0};
+    if (!xl6ErrorScopeBegin(&operation)) abort();
+    xstrview av, bv;
+    xvalue* result = NULL;
+    if (xrtValueGetString(left, &av) && xrtValueGetString(right, &bv))
+        result = xrtValueStringConcat(av, bv);
+    if (!result || xrtGetError()) {
+        if (!xrtGetError()) xrtSetErrorKind(XERR_MEMORY);
+        xl6ErrorScopeCaptureFailure(&operation);
     }
-    xl6_error_result outcome = xl6ErrorScopeEnd(&operation);
-    if (!outcome.ok) {
-        xrtErrorFree(superseded);
-        xl6ErrorScopePropagateFailure(outcome);
-    }
-    return result;
+    return finishConcat(&operation, result);
 }
 
 /* Projection is a separate resident island from storage-only operations. */
