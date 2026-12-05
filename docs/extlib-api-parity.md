@@ -254,6 +254,20 @@ Linux 同时运行了地址、泄漏和未定义行为检测。2.2.0 的独立�
 后续继续补齐发布退回、流式消费、AMQP 参数表、消息属性和 TLS。
 [2.3.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-publisher-20261205.json)
 
+### RabbitMQ 2.4.0 候选包
+
+`Field` 映射锁定版 rabbitmq-c 的 18 种字段类型。嵌套表和数组保留顺序、类型和字节长度。
+`encodeTable()`、`Field.decodeTable()` 使用原生编解码，解码结果和子字段可以独立持有。
+编码缓冲区由 xlang 接管，解码使用原生内存池再复制到独立的字段树。
+[rabbitmq-c 0.18.1 字段定义](https://raw.githubusercontent.com/alanxz/rabbitmq-c/v0.18.1/include/rabbitmq-c/amqp.h)
+
+队列和交换机的声明、绑定及解绑新增 `WithArguments` 方法。
+真实 broker 测试验证了队列长度和溢出参数、备用交换机，以及带参数的队列与交换机绑定。
+Windows x64 和 Linux x64 各通过 12 个静态检查、JIT 和独立 AOT 用例，
+并通过原生字段编解码及分配失败测试。2.3.0 的独立发布确认示例换用新桥接库后通过。
+后续将字段表接入消息属性、连接属性和消费者参数，并继续补齐发布退回、流式消费和 TLS。
+[2.4.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-fields-20261205.json)
+
 ## WebView 0.12.0 的运行时公开接口
 
 | 上游入口 | xlang 调用 |
