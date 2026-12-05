@@ -1,0 +1,356 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "sourceCommit": "15c382a60",
+  "formalQualification": {
+    "path": "dev/release-materials/provenance/lsp-ir-compact-fields-formal-comparison-20261205.json",
+    "bytes": 45887,
+    "sha256": "56d9b3ed508eec94318f6d4a0f9893dc39aad0792a20e7223b7fde7bcb81371f"
+  },
+  "installed": {
+    "windows": {
+      "xlang-ls.exe": {
+        "path": "release/win_x64/xlang-ls.exe",
+        "bytes": 11733114,
+        "sha256": "96360858b02ae68077f468bf6b79bc50831f09c9612464f66c3d22ac4bf2cf2b"
+      },
+      "xlang_ide.exe": {
+        "path": "release/win_x64/xlang_ide.exe",
+        "bytes": 4825450,
+        "sha256": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84"
+      }
+    },
+    "linuxX64": {
+      "xlang-ls": {
+        "path": "release/linux_x64/xlang-ls",
+        "bytes": 6847424,
+        "sha256": "3683b2c272163bcb183d8933b8499ebe3d5602f8d32cbd12ea8bbc963909c890"
+      }
+    }
+  },
+  "phaseAttribution": {
+    "result": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/check-profile/analysis.json",
+      "bytes": 6764,
+      "sha256": "12e8a06f95fc83a35c9b71dacd75980bed0c60bd3557b62ff5e2485901c23c48"
+    },
+    "raw": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/check-profile/rows.jsonl",
+      "bytes": 259055,
+      "sha256": "ed407868acf29fe88dda656b56d8651faeb113a0e3ab978dd37cbfbb09abf8cd"
+    },
+    "requests": 240,
+    "processCount": 16,
+    "hotPairs": 96,
+    "wire": {
+      "baseline": {
+        "p50": 173.4047,
+        "p95": 217.7927
+      },
+      "candidate": {
+        "p50": 169.23675,
+        "p95": 208.5781
+      },
+      "medianPairedDeltaMs": -5.877849999999995,
+      "slowestQuartileMedianPairedDeltaMs": 18.08659999999999,
+      "slowestQuartileMedianCandidateMs": 195.17625
+    },
+    "ir": {
+      "baseline": {
+        "p50": 100.52645001269411,
+        "p95": 141.06680001714267
+      },
+      "candidate": {
+        "p50": 95.5981999868527,
+        "p95": 123.45379998441786
+      },
+      "medianPairedDeltaMs": -4.5742500078631565,
+      "slowestQuartileMedianPairedDeltaMs": 10.828550017322414,
+      "slowestQuartileMedianCandidateMs": 115.73559998942073
+    },
+    "retainedWork": {
+      "materialization": {
+        "calls": [
+          516
+        ],
+        "pooledCopies": [
+          516
+        ],
+        "heapCopies": [
+          0
+        ],
+        "poolFallbacks": [
+          0
+        ],
+        "nodes": [
+          4784,
+          4790
+        ],
+        "pages": [
+          76
+        ],
+        "chargedBytes": [
+          1439328
+        ]
+      },
+      "persistent": {
+        "built": [
+          1
+        ],
+        "reused": [
+          0
+        ],
+        "captured": [
+          0
+        ],
+        "verified": [
+          1
+        ],
+        "nodesCopied": [
+          0
+        ],
+        "tablesShared": [
+          0
+        ],
+        "keyBytes": [
+          0
+        ],
+        "declined": [
+          0
+        ],
+        "prepared": [
+          0
+        ]
+      },
+      "semantic": {
+        "semanticFunctionsChecked": [
+          522,
+          525,
+          528,
+          531,
+          534,
+          537,
+          540,
+          543,
+          547,
+          550,
+          553,
+          556
+        ],
+        "semanticFunctionsReused": [
+          1023,
+          1535,
+          2047,
+          2559,
+          3071,
+          3583,
+          4095,
+          4607,
+          5118,
+          5630,
+          6142,
+          6654
+        ],
+        "semanticContextHits": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ]
+      }
+    },
+    "exportRecovery": "All 16 original traces verified after the initial report serialization failure."
+  },
+  "irAttribution": {
+    "result": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/ir-diagnostic-run/result.json",
+      "bytes": 163217,
+      "sha256": "309def1227fadc2bd8668760a7ba2543c70a82853affcd96cb31977857344a03"
+    },
+    "build": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/ir-profile/build-result.json",
+      "bytes": 67777,
+      "sha256": "5bcbaba6d4aa0a958faee5a7090d8a27f492ecf03ef8b742acb173cde503ce23"
+    },
+    "requests": 180,
+    "processCount": 12,
+    "hotSamples": 72,
+    "irMedianMs": 99.31804999359883,
+    "verificationMedianMs": 32.75755001232028,
+    "rawAstMedianMs": 19.792049992247485,
+    "exitPlanMedianMs": 11.603600010857917,
+    "typedContractMedianMs": 10.582799994153902
+  },
+  "exploratoryLexicalOrdering": {
+    "status": "not-adopted",
+    "source": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/candidate-frontend_symbols.c",
+      "bytes": 4914,
+      "sha256": "8806cb21d1bc17b68c45492db5567d40f0d405f542c628ae0c767e5b301f2cad"
+    },
+    "builds": {
+      "windows": {
+        "path": "E:/xlang-lsp-0464-single-declaration-attribution/lexical-windows/build-result.json",
+        "bytes": 27194,
+        "sha256": "f0dddd1549b411d0692d5d029cbc70269ce7b11c140e996157287ef6987810a4"
+      },
+      "linux": {
+        "path": "E:/xlang-lsp-0464-single-declaration-attribution/lexical-linux/build-result.json",
+        "bytes": 22546,
+        "sha256": "8141b2749de50fa145aa8e0bf19de55f46bd045955a75218ffd4c2e40476996a"
+      }
+    },
+    "fixture": {
+      "path": "E:/xlang-lsp-0464-single-declaration-attribution/lexical-windows/direct-r2/result.json",
+      "bytes": 7116,
+      "sha256": "be753954b1eab70da8695c398dcee8507e713b585e0860c56fc4bc10b61db0fe"
+    },
+    "functions": 515,
+    "ordered": 515,
+    "rows": 1028,
+    "pairedMedianDeltaMs": 1.3688999999999965,
+    "pairedMedianRatio": 1.0041035382305104
+  },
+  "targetedTiming": {
+    "calibration": {
+      "summary": {
+        "path": "E:/xlang-lsp-0464-single-declaration-attribution/512-single-declaration-calibration-r3/summary.json",
+        "bytes": 5293,
+        "sha256": "38b9265c1d2aeb1c3c3464778874e8c74da479246064031801e3e39b453914b4"
+      },
+      "plan": {
+        "path": "E:/xlang-lsp-0464-single-declaration-attribution/512-single-declaration-calibration-r3/benchmark/plan.json",
+        "bytes": 4803,
+        "sha256": "c5a1e135ecd1bc673b52c9f552715cd1caabd84a3707730354b9b2933293e399"
+      },
+      "result": {
+        "path": "E:/xlang-lsp-0464-single-declaration-attribution/512-single-declaration-calibration-r3/benchmark/result.json",
+        "bytes": 3277034,
+        "sha256": "d8c4d2848eca609ca9f1d93773a9b1098965b3589b30e64f6436dce2d72c9b2c"
+      },
+      "matchedPairs": 240,
+      "status": "passed",
+      "passed": 7,
+      "gates": 7,
+      "failed": [],
+      "hot": {
+        "distribution": {
+          "baseline": {
+            "ms": {
+              "samples": 192,
+              "p50": 155.3907,
+              "p95": 189.5088,
+              "maximum": 208.0303
+            },
+            "cpuMs": {
+              "samples": 192,
+              "p50": 156.25,
+              "p95": 187.5,
+              "maximum": 218.75
+            },
+            "cycles": {
+              "samples": 192,
+              "p50": 533900850,
+              "p95": 649950560,
+              "maximum": 717483060
+            }
+          },
+          "candidate": {
+            "ms": {
+              "samples": 192,
+              "p50": 154.335,
+              "p95": 182.9656,
+              "maximum": 232.0872
+            },
+            "cpuMs": {
+              "samples": 192,
+              "p50": 156.25,
+              "p95": 187.5,
+              "maximum": 234.375
+            },
+            "cycles": {
+              "samples": 192,
+              "p50": 530037340,
+              "p95": 625916830,
+              "maximum": 793853340
+            }
+          }
+        },
+        "medianPairedWireDeltaMs": -0.17154999999999632,
+        "medianPairedCheckDeltaMs": 0.0,
+        "medianPairedCycleRatio": 0.9983025805702519
+      }
+    },
+    "comparisonPrefix": {
+      "qualification": {
+        "path": "E:/xlang-lsp-0464-single-declaration-attribution/512-single-declaration-comparison-r3/qualification.json",
+        "bytes": 2963,
+        "sha256": "6a0deb743df356853e77725182092bdb8feab3c3a02e36defdc77c630bf8cc33"
+      },
+      "summary": {
+        "path": "E:/xlang-lsp-0464-single-declaration-attribution/512-single-declaration-comparison-r3/prefix-summary.json",
+        "bytes": 1032,
+        "sha256": "a6e06aede7df8303610b6fc93767926678b6b054179ac18bf43f1ec96e70f3dd"
+      },
+      "plan": {
+        "path": "E:/xlang-lsp-0464-single-declaration-attribution/512-single-declaration-comparison-r3/benchmark/plan.json",
+        "bytes": 5043,
+        "sha256": "85487d6465c0ec8384b37a50b8363b0055d96e70d5662f40775df1374cf330a2"
+      },
+      "result": {
+        "path": "E:/xlang-lsp-0464-single-declaration-attribution/512-single-declaration-comparison-r3/benchmark/result.json",
+        "bytes": 2669383,
+        "sha256": "a419c7f30a759641dccd83f9cb5259a4333dac8082f2327a8ef9b078104790af"
+      },
+      "status": "resource-interrupted",
+      "processPairs": 13,
+      "requests": 390,
+      "matchedPairs": 195,
+      "metadataByteAccountingDifferences": 0,
+      "stop": {
+        "time": 1796478765.663382,
+        "requiredGiB": 5,
+        "phase": "pair-admission",
+        "case": "512-single-declaration",
+        "pair": 13,
+        "length": 64,
+        "load": 62,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12834615296,
+        "totalCommit": 38598594560,
+        "availableCommit": 5187162112,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733039017984,
+        "availableExtended": 0
+      },
+      "hot": {
+        "pairs": 156,
+        "wire": {
+          "baseline": {
+            "samples": 156,
+            "p50": 154.6364,
+            "p95": 183.115,
+            "maximum": 215.6648
+          },
+          "candidate": {
+            "samples": 156,
+            "p50": 154.3386,
+            "p95": 177.8949,
+            "maximum": 224.9868
+          }
+        },
+        "medianPairedWireDeltaMs": -0.1743499999999898,
+        "medianPairedCheckDeltaMs": 0.0,
+        "medianPairedCycleRatio": 0.9989651566544194
+      }
+    }
+  }
+}
