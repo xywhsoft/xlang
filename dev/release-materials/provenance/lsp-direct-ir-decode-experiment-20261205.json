@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "status": "experiment-complete",
+  "decision": "retain-existing-decoder",
+  "attribution": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-imported-literal-hot-phase-20261205.json",
+    "sha256": "97023927d410c53068827c53931cb625ef49a0d938f364dc046a1a563a139f81",
+    "bytes": 19805
+  },
+  "experiment": {
+    "description": "Decode bounded packed raw IR nodes directly into unpublished node storage. Short inputs retain the staged decoder.",
+    "source": {
+      "path": "E:/xlang-lsp-0442-direct-ir-decode-source/frontend_ir_memo.inc",
+      "sha256": "23ac5e3b0899a0bf70efb6553264cc0f94f611a839310152704c18a2e9147646",
+      "bytes": 54879
+    },
+    "fixture": {
+      "path": "E:/xlang-lsp-0442-direct-ir-decode-source/analysis_ir_sparse_decode_test.c",
+      "sha256": "e8911dbae35df2e0c60d916d79465787dada2b6bc2ecf2cb7a9de3e3e9e0f804",
+      "bytes": 29051
+    }
+  },
+  "windows": {
+    "build": {
+      "path": "E:/xlang-lsp-0442-direct-ir-decode-win-r2/build-result.json",
+      "sha256": "9343c3b02d688e7991e563f55516862aa8c396196493761234093962f968828a",
+      "bytes": 86510
+    },
+    "nativeTests": {
+      "analysis_ir_sparse_decode_test": "analysis_ir_sparse_decode_test passed: 158243 checks; actual native decoder,all word bits,dense/random/unaligned masks,every truncated prefix,owned/borrowed strings and package payloads,portable bit scan",
+      "analysis_ir_memo_test": "analysis_ir_memo_test passed: 941 checks;fresh complete XLIR parity,changed bodies,node/child rebasing,Unicode spans,type/binding fences,budget fallback,cancellation,held fragments and4threads.",
+      "analysis_ir_derived_test": "analysis_ir_derived_test passed: 5354 checks; actual native passes,whole uncached module,edits and independent ownership"
+    },
+    "wire": {
+      "path": "E:/xlang-lsp-0442-direct-ir-decode-wire/summary.json",
+      "sha256": "1948ed743fc503b83fbbbaee3a4737ceee6868f207c1c6290e0b4896879fc508",
+      "bytes": 4070
+    },
+    "results": {
+      "comparison": {
+        "status": "gates-failed",
+        "passed": 5,
+        "gates": 8,
+        "failures": [
+          {
+            "name": "512-imported-literal/hot/wireP50",
+            "actual": 218.4273,
+            "limit": 218.15241,
+            "passed": false,
+            "baseline": 207.7642,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-imported-literal/hot/wireP95",
+            "actual": 296.8559,
+            "limit": 272.30899500000004,
+            "passed": false,
+            "baseline": 259.3419
+          },
+          {
+            "name": "512-imported-literal/hot/cpuP50",
+            "actual": 218.75,
+            "limit": 213.28125,
+            "passed": false,
+            "baseline": 203.125
+          }
+        ],
+        "hot": {
+          "wireMs": {
+            "stock": 208.67624999999998,
+            "candidate": 218.42759999999998,
+            "pairedDelta": 13.22274999999999
+          },
+          "cycles": {
+            "stock": 717659180.0,
+            "candidate": 753004717.5,
+            "pairedDelta": 44605540.0
+          },
+          "checkMs": {
+            "stock": 201.0,
+            "candidate": 212.5,
+            "pairedDelta": 11.5
+          }
+        },
+        "path": "E:\\xlang-lsp-0442-direct-ir-decode-wire\\comparison\\result.json",
+        "sha256": "43844cbf5a51f407d4b5fe1c424e2c0b737d3bc9dbe29563e34a311d17f77326",
+        "queries": 288,
+        "processes": 32,
+        "minimumCommitGiB": 5.201316833496094
+      },
+      "calibration": {
+        "status": "calibration-failed",
+        "passed": 4,
+        "gates": 7,
+        "failures": [
+          {
+            "name": "512-imported-literal/cold/wireP50",
+            "actual": 935.8843,
+            "limit": 913.7763600000001,
+            "passed": false,
+            "baseline": 935.8843,
+            "candidate": 870.2632,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-imported-literal/first/wireP50",
+            "actual": 215.376,
+            "limit": 206.24814,
+            "passed": false,
+            "baseline": 196.4268,
+            "candidate": 215.376,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-imported-literal/hot/wireP95",
+            "actual": 408.3698,
+            "limit": 305.106585,
+            "passed": false,
+            "baseline": 290.5777,
+            "candidate": 408.3698
+          }
+        ],
+        "hot": {
+          "wireMs": {
+            "stock": 207.64245,
+            "candidate": 208.19920000000002,
+            "pairedDelta": 4.253149999999991
+          },
+          "cycles": {
+            "stock": 711897777.5,
+            "candidate": 713381532.5,
+            "pairedDelta": 13045042.5
+          },
+          "checkMs": {
+            "stock": 200.5,
+            "candidate": 201.0,
+            "pairedDelta": 4.5
+          }
+        },
+        "path": "E:\\xlang-lsp-0442-direct-ir-decode-wire\\calibration\\result.json",
+        "sha256": "1d73ff78b93d8e75f666ddf24e73485eeccb70c91eece3fa353f41cfe9d5d5df",
+        "queries": 288,
+        "processes": 32,
+        "minimumCommitGiB": 4.464984893798828
+      }
+    },
+    "runtimeHashes": {
+      "D:\\GIT\\x-lang\\release\\win_x64\\xlang-ls.exe": "0d286214747e6e88ecb584e471d2224033333e931b324155bc8da32d15a51345",
+      "D:\\GIT\\x-lang\\release\\win_x64\\xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+      "D:\\GIT\\x-lang\\release\\win_x64\\xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+      "D:\\GIT\\x-lang\\release\\win_x64\\xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3",
+      "D:\\GIT\\x-lang\\release\\win_x64\\xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "D:\\GIT\\x-lang\\release\\win_x64\\xlang_ide.exe": "4834e23d44795b86f0d150fee20d291ea8da377d0d5eee5a0dabd84d1eac93b8",
+      "D:\\GIT\\x-lang\\release\\win_x64\\xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9"
+    }
+  },
+  "linux": {
+    "build": {
+      "path": "/var/tmp/xlang-lsp-0442-direct-ir-decode-linux-r2/build-result.json",
+      "sha256": "32e94cca20e6ac0a378367a8d603409695be24385292ba0d50555667565ce970",
+      "bytes": 74270
+    },
+    "nativeTests": {
+      "analysis_ir_sparse_decode_test": "analysis_ir_sparse_decode_test passed: 158243 checks; actual native decoder,all word bits,dense/random/unaligned masks,every truncated prefix,owned/borrowed strings and package payloads,portable bit scan",
+      "analysis_ir_memo_test": "analysis_ir_memo_test passed: 941 checks;fresh complete XLIR parity,changed bodies,node/child rebasing,Unicode spans,type/binding fences,budget fallback,cancellation,held fragments and4threads.",
+      "analysis_ir_derived_test": "analysis_ir_derived_test passed: 5354 checks; actual native passes,whole uncached module,edits and independent ownership"
+    },
+    "protocol": {
+      "path": "/var/tmp/xlang-lsp-0442-direct-ir-decode-linux-protocol/result.json",
+      "sha256": "eb04d3c0a2cdcb39f0ad7d7dd53195822a8dee9af8cfc0bc17c36e3a6431e9fc",
+      "bytes": 4068
+    },
+    "checks": [
+      "stdio_entry",
+      "edit_cycles",
+      "incremental",
+      "module_semantics",
+      "native_analysis",
+      "persistent_ir"
+    ]
+  }
+}
