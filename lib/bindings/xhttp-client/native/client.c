@@ -1,36 +1,155 @@
 #include "xlang_http_client_api.h"
-#include <__xl_runtime/xl6_execution_resource.h>
 #include <__xl_runtime/xl6_native_handle.h>
+#include <xl_foreign_net.h>
+#include <string.h>
+
+static bool borrowProxy(xvalue* value, XL6_NativeHandleAccessV1* access)
+{
+    if (!value || xrtValueType(value) == XVALUE_NULL) return true;
+    xvalue* handle = xrtValueObjectGet(value, XRT_STR_LITERAL("handle"));
+    return xl6NativeHandleAccessBeginV1(handle, xl6NetProxyHandlePolicyV1Get(),
+        XL6_NATIVE_HANDLE_ACCESS_CALL_V1, access);
+}
+
+static bool releaseProxy(XL6_NativeHandleAccessV1* access)
+{
+    return !access->self || xl6NativeHandleAccessEndV1(access);
+}
+
+typedef struct ClientOpen {
+    const XL6XhttpClientConfig* Config;
+    const xnetproxy* Proxy;
+    xcookiejar* Cookies;
+    xhttpcache* Cache;
+    xhttpclient** Output;
+    bool TlsFactory;
+} ClientOpen;
+
+static bool openNative(xnetengine* engine, const xtlsclientconfig* tls, void* opaque)
+{
+    ClientOpen* open = opaque;
+    if (tls && (tls->Resume || tls->ResumeOnly || tls->ResumeLimit != XTLS_CLIENT_RESUME_LIMIT_DEFAULT ||
+            (tls->ProtocolCount && (tls->ProtocolCount != 1 || tls->Protocols[0].Size != 8 ||
+                memcmp(tls->Protocols[0].Data, "http/1.1", 8))))) {
+        xrtSetErrorInfo(XERR_ARGUMENT, "xlang.xhttp-client", XHTTP_CLIENT_ERROR_CONFIG,
+            "HTTP/1 uses its own ticket cache and the http/1.1 ALPN protocol");
+        return false;
+    }
+    if (open->TlsFactory) {
+        *open->Output = xrtHttpClientCreateTls(engine, tls ? tls->Context : NULL, tls ? tls->Verifier : NULL);
+        return *open->Output != NULL;
+    }
+    if (!open->Config) {
+        *open->Output = xrtHttpClientCreate(engine, NULL);
+        return *open->Output != NULL;
+    }
+    const XL6XhttpClientConfig* config = open->Config;
+    xhttpclientconfig native;
+    xrtHttpClientConfigInit(&native);
+    native.Call = config->Stream;
+    native.Exchange = config->Exchange;
+    native.Timeout = config->Timeout;
+    native.IdleTimeout = config->IdleTimeout;
+    native.Redirect = config->Redirect;
+    native.Pool = config->Pool;
+    native.TlsStream = config->TlsStream;
+    native.Resume = config->Resume;
+    native.Decompress = config->Decompress;
+    native.Cache = (xhttpclientcacheconfig){open->Cache, config->Cache.MaxBody, config->Cache.HeuristicMax,
+        config->Cache.MaxRanges, config->Cache.HeuristicPercent, config->Cache.Shared,
+        config->Cache.Heuristic, config->Cache.Strict};
+    native.SystemTrust = config->SystemTrust;
+    native.Proxy = open->Proxy;
+    native.Cookies = open->Cookies;
+    if (tls) {
+        native.TlsContext = tls->Context;
+        native.TlsVerifier = tls->Verifier;
+    }
+    *open->Output = xrtHttpClientCreate(engine, &native);
+    return *open->Output != NULL;
+}
+
+static int createClient(xvalue* engine, xvalue* context, xvalue* proxy, ClientOpen* open)
+{
+    xhttpclient** output = open->Output;
+    *output = NULL;
+    const xstrview key = XRT_STR_LITERAL("handle");
+    xvalue* engineHandle = xrtValueObjectGet(engine, key);
+    if (!engineHandle) return -1;
+    xvalue* contextHandle = NULL;
+    if (context && xrtValueType(context) != XVALUE_NULL) {
+        contextHandle = xrtValueObjectGet(context, key);
+        if (!contextHandle) return -1;
+    }
+    XL6_NativeHandleAccessV1 access = {0};
+    if (!borrowProxy(proxy, &access)) return -1;
+    open->Proxy = access.raw;
+    bool opened = xl6ForeignNetClientVisitV1(engineHandle, contextHandle, openNative, open);
+    if (!releaseProxy(&access)) opened = false;
+    if (!opened && *output) {
+        xerror* error = xrtTakeError();
+        xrtHttpClientDestroy(*output);
+        *output = NULL;
+        if (error) xrtSetErrorTake(error);
+    }
+    return opened ? 0 : -1;
+}
 
 int xl6XhttpClientOpen(xvalue* engine, const XL6XhttpClientConfig* config, xhttpclient** output)
 {
-    *output = NULL;
-    XL6_NativeHandleAccessV1 access = {0};
-    xvalue* handle = xrtValueObjectGet(engine, XRT_STR_LITERAL("handle"));
-    if (!xl6NativeHandleAccessBeginV1(handle, xl6NetEngineHandlePolicyV1Get(),
-            XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return -1;
-
-    XL6_ExecutionScopeV1 scope = {0};
-    if (xl6ExecutionResourceEnterV1(access.raw, true, &scope)) {
-        xhttpclientconfig native;
-        if (config) {
-            xrtHttpClientConfigInit(&native);
-            native.Call = config->Stream;
-            native.Exchange = config->Exchange;
-            native.Timeout = config->Timeout;
-            native.IdleTimeout = config->IdleTimeout;
-            native.Redirect = config->Redirect;
-            native.Pool = config->Pool;
-        }
-        *output = xrtHttpClientCreate(scope.engine, config ? &native : NULL);
-        xl6ExecutionResourceLeaveV1(&scope);
-    }
-    if (!xl6NativeHandleAccessEndV1(&access)) {
-        xrtHttpClientDestroy(*output);
-        *output = NULL;
-    }
-    return *output ? 0 : -1;
+    ClientOpen open = {.Config = config, .Output = output};
+    return createClient(engine, NULL, NULL, &open);
 }
+
+int xl6XhttpClientOpenTls(xvalue* engine, xvalue* context, xhttpclient** output)
+{
+    ClientOpen open = {.Output = output, .TlsFactory = true};
+    return createClient(engine, context, NULL, &open);
+}
+
+int xl6XhttpClientOpenConfigured(xvalue* engine, const XL6XhttpClientConfig* config,
+    xvalue* context, xvalue* proxy, xcookiejar* cookies, xhttpcache* cache, xhttpclient** output)
+{
+    ClientOpen open = {.Config = config, .Cookies = cookies, .Cache = cache, .Output = output};
+    return createClient(engine, context, proxy, &open);
+}
+
+static void abandonFuture(xfuture* future)
+{
+    (void)xrtFutureCancel(future);
+    xrtFutureDestroy(future);
+}
+
+#define XL6_XHTTP_CLIENT_DO(Name, Result, Drop) \
+int xl6XhttpClientDo##Name(xhttpclient* client, const xhttprequest* request, \
+    const XL6XhttpCallOptions* options, xvalue* proxy, xstrview customTarget, \
+    xbytesview cookiePartition, xbytesview cachePartition, Result** output) \
+{ \
+    *output = NULL; \
+    xhttpcalloptions native; \
+    XL6XhttpCallOptions defaults; \
+    if (!options) { \
+        xl6XhttpCallOptionsInit(&defaults); \
+        options = &defaults; \
+    } \
+    xl6XhttpCallNativeOptions(options, customTarget, &native); \
+    native.Cookies.PartitionKey = (xstrview){(const char*)cookiePartition.Data, cookiePartition.Size}; \
+    native.Cache.PartitionKey = (xstrview){(const char*)cachePartition.Data, cachePartition.Size}; \
+    XL6_NativeHandleAccessV1 access = {0}; \
+    if (!borrowProxy(proxy, &access)) return -1; \
+    native.Proxy.Proxy = access.raw; \
+    *output = xrtHttpClientDo##Name(client, request, &native); \
+    if (!releaseProxy(&access) && *output) { \
+        xerror* error = xrtTakeError(); \
+        Drop(*output); \
+        if (error) xrtSetErrorTake(error); \
+        *output = NULL; \
+    } \
+    return *output ? 0 : -1; \
+}
+XL6_XHTTP_CLIENT_DO(Async, xfuture, abandonFuture)
+XL6_XHTTP_CLIENT_DO(Sync, xhttpresult, xrtHttpResultDestroy)
+#undef XL6_XHTTP_CLIENT_DO
 
 static bool dropClient(void* raw)
 {

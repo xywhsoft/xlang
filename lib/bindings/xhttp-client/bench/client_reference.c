@@ -1,6 +1,7 @@
 #include "client_reference.h"
 #include <__xl_runtime/xl6_execution_resource.h>
 #include <__xl_runtime/xl6_native_handle.h>
+#include <xl_foreign_net.h>
 
 static int finish(const xmemdebugsnapshot* before, double start, uint64 checksum, XhttpClientMeasurement* output)
 {
@@ -10,6 +11,37 @@ static int finish(const xmemdebugsnapshot* before, double start, uint64 checksum
     *output = (XhttpClientMeasurement){elapsed, after.AllocCount - before->AllocCount,
         after.ReallocCount - before->ReallocCount, checksum};
     return 1;
+}
+
+typedef struct TlsMeasurement {
+    uint64 iterations;
+    XhttpClientMeasurement* output;
+} TlsMeasurement;
+
+static bool measureOpenTls(xnetengine* engine, const xtlsclientconfig* tls, void* opaque)
+{
+    TlsMeasurement* sample = opaque;
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 i = 0; i < sample->iterations; ++i) {
+        xhttpclient* client = xrtHttpClientCreateTls(engine, tls->Context, tls->Verifier);
+        if (!client) return false;
+        checksum += 1 + xrtHttpClientState(client);
+        bool drained = xrtHttpClientDrain(client);
+        xrtHttpClientDestroy(client);
+        if (!drained) return false;
+    }
+    return finish(&before, start, checksum, sample->output);
+}
+
+int xhttpClientBenchOpenTls(xvalue* engine, xvalue* context, uint64 iterations, XhttpClientMeasurement* output)
+{
+    const xstrview key = XRT_STR_LITERAL("handle");
+    TlsMeasurement sample = {iterations, output};
+    return xl6ForeignNetClientVisitV1(xrtValueObjectGet(engine, key), xrtValueObjectGet(context, key),
+        measureOpenTls, &sample);
 }
 
 int xhttpClientBenchOpen(xvalue* engine, uint64 iterations, XhttpClientMeasurement* output)

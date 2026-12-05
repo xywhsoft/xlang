@@ -19,8 +19,11 @@ PEERS = ("xhttp", "xhttp-policy", "xhttp-client")
 CONTRACTS = {
     "client_contract": "xhttp-client real loopback, pool, redirect and ownership passed",
     "client_failures": "xhttp-client allocation rollback, cancellation and error causes passed",
+    "https_contract": "xhttp-client verified TLS, name rejection and session ticket reuse passed",
+    "client_policy_contract": "xhttp-client proxy, cookies, response decoding and partitioned cache passed",
 }
-EXAMPLES = {"get_over_loopback": "200 hello", "cancel_pending_request": "request cancelled"}
+EXAMPLES = {"get_over_loopback": "200 hello", "cancel_pending_request": "request cancelled",
+            "reuse_cached_response": "200 cached"}
 
 
 def verify(xl, out, source_package, timeout):

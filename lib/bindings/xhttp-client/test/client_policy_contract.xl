@@ -1,0 +1,151 @@
+import xhttp
+import "xhttp-client" as client
+import "xhttp-policy" as policy
+
+func readHead(TcpStream peer) as string
+    auto wire = Buffer()
+    for attempt in range(32)
+        bytes next = peer.recv(64, 1000)
+        assert next.length > 0 and wire.append(next)
+        string text = wire.text()
+        if string.contains(text, "\r\n\r\n") then return text end
+    end
+    throw RuntimeError "incomplete HTTP head"
+end
+
+func send(TcpStream peer, bytes wire)
+    assert peer.send(wire) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+end
+
+func finish(client.HttpFuture pending, c_uint cache, bytes body, bool decoded=false)
+    assert pending.waitFor(5000) == client.XWAIT_OK
+    pending.raiseCause()
+    auto result = pending.result()
+    pending.close()
+    if result == null then throw RuntimeError "missing HTTP result" end
+    assert result.info().Cache == cache
+    auto response = result.takeResponse()
+    result.close()
+    if response == null then throw RuntimeError "missing HTTP response" end
+    assert response.status == 200 and (response.body() ?? b"") == body
+    assert ((response.flags & xhttp.XHTTP_RESPONSE_DECOMPRESSED) != 0) == decoded
+    if decoded then
+        assert (response.originalEncoding() ?? "") == "gzip" and response.wireBodyBytes == uint64(23)
+    end
+    response.close()
+end
+
+func stop(client.HttpClient http)
+    assert http.drain()
+    auto stopped = http.waitAsync()
+    assert stopped.waitFor(5000) == client.XWAIT_OK
+    stopped.close()
+    http.close()
+end
+
+func receiveBytes(TcpStream peer, int count) as bytes
+    bytes response = b""
+    while response.length < count
+        bytes part = peer.recv(count - response.length, 5000)
+        assert part.length > 0
+        response = response + part
+    end
+    return response
+end
+
+func throughProxy(TcpListener listener, client.HttpFuture pending, bool socks=false)
+    auto peer = listener.accept(5000)
+    try
+        if socks then
+            assert receiveBytes(peer, 3) == b"\x05\x01\x00"
+            send(peer, b"\x05\x00")
+            assert receiveBytes(peer, 21) == b"\x05\x01\x00\x03\x0eorigin.invalid\x00\x50"
+            send(peer, b"\x05\x00\x00\x01\x7f\x00\x00\x01\x00\x50")
+        else
+            assert string.startsWith(readHead(peer), "CONNECT origin.invalid:80 HTTP/1.1\r\n")
+            send(peer, b"HTTP/1.1 200 Connection Established\r\n\r\n")
+        end
+        assert string.startsWith(readHead(peer), "GET /through HTTP/1.1\r\n")
+        send(peer, b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: close\r\n\r\ntea")
+        finish(pending, client.XHTTP_CLIENT_CACHE_BYPASS, b"tea")
+    finally
+        peer.close()
+    end
+end
+
+func checkProxy(NetEngine engine, TcpListener listener)
+    string external = "http://origin.invalid/through"
+    int port = listener.localAddress().port
+    auto route = NetProxy(NetProxyType.httpConnect, "127.0.0.1", port)
+    auto configured = client.HttpClient.openConfigured(engine, client.HttpClient.defaults(), route)
+    auto present, proxyType, proxyHost, proxyPort, auth = configured.proxyInfo()
+    assert present and proxyType == c_uint(2) and (proxyHost ?? b"") == b"127.0.0.1" and proxyPort == c_ushort(port)
+    throughProxy(listener, configured.getAsync(external))
+    stop(configured)
+
+    auto explicit = client.HttpClient.open(engine)
+    auto request = xhttp.HttpRequest.open("GET", external)
+    auto options = client.HttpClient.callDefaults()
+    options.ProxyMode = client.XHTTP_PROXY_EXPLICIT
+    auto socks = NetProxy(NetProxyType.socks5, "127.0.0.1", port)
+    throughProxy(listener, explicit.doAsync(request, options, socks), true)
+    request.close()
+    stop(explicit)
+end
+
+func checkPolicies(NetEngine engine, TcpListener listener, string origin)
+    bytes gzip = b"\x1f\x8b\x08\x00\x00\x00\x00\x00\x02\x0a\x2b\x49\x4d\x04\x00\xb2\xd7\x86\x8e\x03\x00\x00\x00"
+    auto jar = policy.CookieJar.open()
+    auto cache = policy.Cache.open()
+    auto http = client.HttpClient.openConfigured(engine, client.HttpClient.defaults(), jar, cache)
+    auto retainedJar = http.cookieJar()
+    auto retainedCache = http.cache()
+    jar.close()
+    cache.close()
+    if retainedJar == null or retainedCache == null then throw RuntimeError "missing retained policy state" end
+    auto options = client.HttpClient.callDefaults()
+    auto request = xhttp.HttpRequest.open("GET", origin + "/encoded")
+    auto first = http.doAsync(request, options, "", b"tenant", b"tenant")
+    auto peer = listener.accept(5000)
+    string head = string.lower(readHead(peer))
+    assert not string.contains(head, "\r\ncookie:")
+    send(peer, b"HTTP/1.1 200 OK\r\nContent-Length: 23\r\nContent-Encoding: gzip\r\nSet-Cookie: tea=green; Path=/\r\nCache-Control: max-age=60\r\nConnection: close\r\n\r\n" + gzip)
+    finish(first, client.XHTTP_CLIENT_CACHE_UPDATED, b"tea", true)
+    peer.close()
+
+    auto cached = http.doAsync(request, options, "", b"tenant", b"tenant")
+    finish(cached, client.XHTTP_CLIENT_CACHE_HIT, b"tea", true)
+    options.Decompress = client.XHTTP_DECOMPRESS_RAW
+    auto raw = http.doAsync(request, options, "", b"tenant", b"other")
+    auto second = listener.accept(5000)
+    assert string.contains(string.lower(readHead(second)), "\r\ncookie: tea=green\r\n")
+    send(second, b"HTTP/1.1 200 OK\r\nContent-Length: 23\r\nContent-Encoding: gzip\r\nConnection: close\r\n\r\n" + gzip)
+    finish(raw, client.XHTTP_CLIENT_CACHE_UPDATED, gzip)
+    second.close()
+    request.close()
+    stop(http)
+    assert retainedJar.count == c_size(1)
+    assert retainedJar.buildUrl(origin + "/encoded") == b"tea=green"
+    bytes uri = encoding.encodeUtf8(origin + "/encoded")
+    assert retainedCache.removeUri(uri, b"tenant") == c_size(1)
+    assert retainedCache.removeUri(uri, b"other") == c_size(1)
+    retainedJar.close()
+    retainedCache.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        checkProxy(engine, listener)
+        checkPolicies(engine, listener, "http://127.0.0.1:" + string(listener.localAddress().port))
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-client proxy, cookies, response decoding and partitioned cache passed")
+    return 0
+end

@@ -20,20 +20,24 @@ MANIFEST = "xlang.package.json"
 EXPORTS = {
     "xrtHttp1CallCancel", "xrtHttp1CallConfigInit", "xrtHttp1CallDestroy", "xrtHttp1CallError",
     "xrtHttp1CallEventsInit", "xrtHttp1CallPause", "xrtHttp1CallPaused", "xrtHttp1CallRef",
-    "xrtHttp1CallResume", "xrtHttp1CallState", "xrtHttp1CallTcp",
+    "xrtHttp1CallResume", "xrtHttp1CallState", "xrtHttp1CallTcp", "xrtHttp1CallTls",
     "xrtHttpCallCancel", "xrtHttpCallDestroy", "xrtHttpCallError", "xrtHttpCallInfo",
     "xrtHttpCallOptionsInit", "xrtHttpCallPause", "xrtHttpCallPaused", "xrtHttpCallRef",
     "xrtHttpCallRequestClone", "xrtHttpCallResume", "xrtHttpCallState", "xrtHttpCallWorker",
     "xrtHttpClientAbort", "xrtHttpClientCloseIdle", "xrtHttpClientConfigInit", "xrtHttpClientCreate",
+    "xrtHttpClientCache", "xrtHttpClientCacheConfigInit", "xrtHttpClientCacheOptionsInit",
+    "xrtHttpClientCookieJar", "xrtHttpClientCreateTls", "xrtHttpClientProxy",
+    "xrtHttpClientResumeClear", "xrtHttpClientResumeStats",
     "xrtHttpClientCreateWithResolver", "xrtHttpClientDestroy", "xrtHttpClientDo", "xrtHttpClientDoAsync",
     "xrtHttpClientDoSync", "xrtHttpClientDrain", "xrtHttpClientEngine",
     "xrtHttpClientGet", "xrtHttpClientGetAsync", "xrtHttpClientGetSync",
     "xrtHttpClientPoolConfigInit", "xrtHttpClientPost", "xrtHttpClientPostAsync", "xrtHttpClientPostSync",
     "xrtHttpClientRef", "xrtHttpClientSendBytes", "xrtHttpClientSendBytesAsync", "xrtHttpClientSendBytesSync",
-    "xrtHttpClientState", "xrtHttpClientStats", "xrtHttpClientWaitAsync",
+    "xrtHttpClientState", "xrtHttpClientStats", "xrtHttpClientWaitAsync", "xrtHttpCookieOptionsInit",
+    "xrtHttpDecompressConfigInit", "xrtHttpProxyOptionsInit", "xrtHttpResumeConfigInit",
     "xrtHttpResultBuffered", "xrtHttpResultDestroy", "xrtHttpResultInfo", "xrtHttpResultRedirects",
     "xrtHttpResultRef", "xrtHttpResultResponse", "xrtHttpResultTakeResponse", "xrtHttpResultTakeTcp",
-    "xrtHttpResultTcp", "xrtHttpResultUpgraded",
+    "xrtHttpResultTakeTls", "xrtHttpResultTcp", "xrtHttpResultTls", "xrtHttpResultUpgraded",
 }
 
 
@@ -94,7 +98,12 @@ def build(package, sdk, dependencies_root, out):
     flags += [*(f"-D{module}" for module in modules), *(arg for include in includes for arg in ("-I", include))]
     entry = package / "native/xhttp_client.c"
     direct = out / "xhttp-client-direct.o"
-    run(["gcc", *flags, "-c", entry, "-o", direct], out, env)
+    archive_source = HOSTED / "windows_static_archive.c" if windows else entry
+    run(["gcc", *flags, "-c", archive_source, "-o", direct], out, env)
+    if windows:
+        unresolved = run(["nm", "-u", direct], out, env)
+        if "__mingw_snprintf" in unresolved or not re.search(r"\bU\s+xl6XhttpStaticSnprintf$", unresolved, re.M):
+            raise ValueError("xhttp-client requires the matched xhttp static formatting boundary")
     symbols = run(["nm", "-g", "--defined-only", direct], out, env)
     actual = set(re.findall(r"^\w+\s+T\s+(xrt\w+)$", symbols, re.M))
     if actual != EXPORTS:

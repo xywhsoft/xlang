@@ -63,6 +63,10 @@ done:
 /* The SDK parses these inline call sites before the provider redirects. */
 xerror* xrtErrorBuild(const xerrordesc* description) { return host_xrtErrorBuild(description); }
 void xrtSetErrorTake(xerror* error) { host_xrtSetErrorTake(error); }
+void xrtSetErrorInfo(xerrkind kind, cstr domain, int32 code, cstr message)
+{
+    host_xrtSetErrorInfo(kind, domain, code, message);
+}
 double xrtTimer(void) { return host_xrtTimer(); }
 
 #include "xhttp_client_redirects.h"

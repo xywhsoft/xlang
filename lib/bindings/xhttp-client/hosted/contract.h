@@ -30,6 +30,28 @@ static const uint32 xl6XhttpClientNativeLayout[] = {
     XL6_CLIENT_FIELD(xhttpclientpoolconfig, MaxWaiting), XL6_CLIENT_FIELD(xhttpclientpoolconfig, MaxWaitingPerOrigin),
     XL6_CLIENT_FIELD(xhttpclientpoolconfig, MaxIdle), XL6_CLIENT_FIELD(xhttpclientpoolconfig, MaxIdlePerOrigin),
     XL6_CLIENT_FIELD(xhttpclientpoolconfig, IdleTimeout),
+    XL6_CLIENT_TYPE(xtlsstreamconfig), XL6_CLIENT_FIELD(xtlsstreamconfig, HandshakeTimeout),
+    XL6_CLIENT_FIELD(xtlsstreamconfig, CloseTimeout), XL6_CLIENT_FIELD(xtlsstreamconfig, AsyncBytesLimit),
+    XL6_CLIENT_FIELD(xtlsstreamconfig, AsyncCountLimit), XL6_CLIENT_FIELD(xtlsstreamconfig, AsyncBatch),
+    XL6_CLIENT_TYPE(xhttpresumeconfig), XL6_CLIENT_FIELD(xhttpresumeconfig, MaxEntries),
+    XL6_CLIENT_FIELD(xhttpresumeconfig, MaxEntriesPerOrigin),
+    XL6_CLIENT_TYPE(xhttpresumestats), XL6_CLIENT_FIELD(xhttpresumestats, Entries),
+    XL6_CLIENT_FIELD(xhttpresumestats, Hits), XL6_CLIENT_FIELD(xhttpresumestats, Misses),
+    XL6_CLIENT_FIELD(xhttpresumestats, Stored), XL6_CLIENT_FIELD(xhttpresumestats, Evicted),
+    XL6_CLIENT_FIELD(xhttpresumestats, Expired), XL6_CLIENT_FIELD(xhttpresumestats, Dropped),
+    XL6_CLIENT_TYPE(xhttpproxyoptions), XL6_CLIENT_FIELD(xhttpproxyoptions, Mode),
+    XL6_CLIENT_FIELD(xhttpproxyoptions, Proxy),
+    XL6_CLIENT_TYPE(xhttpcookieoptions), XL6_CLIENT_FIELD(xhttpcookieoptions, Flags),
+    XL6_CLIENT_FIELD(xhttpcookieoptions, PartitionKey),
+    XL6_CLIENT_TYPE(xhttpdecompressconfig), XL6_CLIENT_FIELD(xhttpdecompressconfig, MaxBody),
+    XL6_CLIENT_FIELD(xhttpdecompressconfig, MaxCodings), XL6_CLIENT_FIELD(xhttpdecompressconfig, Enabled),
+    XL6_CLIENT_TYPE(xhttpclientcacheconfig), XL6_CLIENT_FIELD(xhttpclientcacheconfig, Store),
+    XL6_CLIENT_FIELD(xhttpclientcacheconfig, MaxBody), XL6_CLIENT_FIELD(xhttpclientcacheconfig, HeuristicMax),
+    XL6_CLIENT_FIELD(xhttpclientcacheconfig, MaxRanges), XL6_CLIENT_FIELD(xhttpclientcacheconfig, HeuristicPercent),
+    XL6_CLIENT_FIELD(xhttpclientcacheconfig, Shared), XL6_CLIENT_FIELD(xhttpclientcacheconfig, Heuristic),
+    XL6_CLIENT_FIELD(xhttpclientcacheconfig, Strict),
+    XL6_CLIENT_TYPE(xhttpclientcacheoptions), XL6_CLIENT_FIELD(xhttpclientcacheoptions, Mode),
+    XL6_CLIENT_FIELD(xhttpclientcacheoptions, PartitionKey),
     XL6_CLIENT_TYPE(xhttpclientconfig),
     XL6_CLIENT_FIELD(xhttpclientconfig, Resolver), XL6_CLIENT_FIELD(xhttpclientconfig, Dial),
     XL6_CLIENT_FIELD(xhttpclientconfig, Call), XL6_CLIENT_FIELD(xhttpclientconfig, Exchange),
@@ -82,7 +104,7 @@ typedef struct XhttpClientContract {
     const char* clientSha256;
 } XhttpClientContract;
 
-#define XL6_XHTTP_CLIENT_CONTRACT_INIT {sizeof(XhttpClientContract), 1u, XL6_XHTTP_CLIENT_TARGET, \
+#define XL6_XHTTP_CLIENT_CONTRACT_INIT {sizeof(XhttpClientContract), 2u, XL6_XHTTP_CLIENT_TARGET, \
     sizeof(xl6XhttpClientNativeLayout), xl6XhttpClientNativeLayout, XHTTP_CLIENT_HOST_XRT_SHA256, \
     XHTTP_CLIENT_HOST_XHTTP_SHA256, XHTTP_CLIENT_HOST_POLICY_SHA256, XHTTP_CLIENT_HOST_SHA256}
 

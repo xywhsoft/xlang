@@ -1,0 +1,117 @@
+import "xhttp-client" as client
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+class TicketStore
+    TlsResume? saved
+    int lookups
+end
+
+func serve(TlsServer listener, client.HttpFuture pending, TicketStore store)
+    auto peer = listener.accept(5000)
+    try
+        auto wire = Buffer()
+        for attempt in range(32)
+            bytes next = peer.recv(64, 1000)
+            assert next.length > 0 and wire.append(next)
+            if string.contains(wire.text(), "\r\n\r\n") then break end
+        end
+        assert string.startsWith(wire.text(), "GET /verified HTTP/1.1\r\n")
+        assert string.contains(wire.text(), "\r\n\r\n")
+        auto issued = peer.issueTicket(b"http-client-local", 90)
+        assert issued.status == TlsResult.ok
+        store.saved = issued.resume
+        bytes response = b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nsecure"
+        assert peer.send(response, -1, 5000) == response.length
+        expectResponse(pending)
+    finally
+        peer.close()
+    end
+end
+
+func expectResponse(client.HttpFuture pending)
+    assert pending.waitFor(5000) == client.XWAIT_OK
+    pending.raiseCause()
+    auto result = pending.result()
+    pending.close()
+    if result == null then throw RuntimeError "missing HTTPS result" end
+    auto info = result.info()
+    assert info.Secure and not info.ReusedConnection
+    auto response = result.takeResponse()
+    result.close()
+    if response == null then throw RuntimeError "missing HTTPS response" end
+    assert response.status == 200 and (response.body() ?? b"") == b"secure"
+    response.close()
+end
+
+func expectNameRejection(client.HttpClient http, string address)
+    auto pending = http.getAsync(address)
+    try
+        assert pending.waitFor(5000) == client.XWAIT_OK
+        assert pending.state == client.XFUTURE_FAILED and pending.result() == null
+        bool rejected = false
+        try
+            pending.raiseCause()
+        catch failure
+            rejected = failure.code == client.XHTTP_CLIENT_ERROR_TLS and failure.cause.message.length > 0
+        end
+        assert rejected
+    finally
+        pending.close()
+    end
+end
+
+func endClient(client.HttpClient http)
+    assert http.drain()
+    auto stopped = http.waitAsync()
+    assert stopped.waitFor(5000) == client.XWAIT_OK
+    stopped.close()
+    http.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    auto store = TicketStore()
+    auto server = lessonServerContext().withProtocols([b"http/1.1"]).withResumeLookup(func(TlsResumeRequest request) as TlsResume?
+        if request.ticket == b"http-client-local" then
+            store.lookups += 1
+            return store.saved
+        end
+        return null
+    end)
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), server)
+    try
+        string suffix = ":" + string(listener.local().port) + "/verified"
+        string origin = "https://localhost" + suffix
+        auto settings = client.HttpClient.defaults()
+        settings.SystemTrust = false
+        settings.Pool.MaxIdle = c_size(0)
+        bool missingTrust = false
+        try
+            auto invalid = client.HttpClient.open(engine, settings)
+            invalid.close()
+        catch failure
+            missingTrust = failure.code == client.XHTTP_CLIENT_ERROR_CONFIG
+        end
+        assert missingTrust
+
+        auto http = client.HttpClient.openConfigured(engine, settings, lessonClientContext())
+        serve(listener, http.getAsync(origin), store)
+        auto stats = http.resumeStats()
+        assert stats.Stored == uint64(1) and stats.Entries == c_size(1)
+        serve(listener, http.getAsync(origin), store)
+        assert http.resumeStats().Hits == uint64(1) and store.lookups == 1
+        assert http.clearResume() == c_size(1) and http.resumeStats().Entries == c_size(0)
+        endClient(http)
+
+        auto explicitTrust = client.HttpClient.openTls(engine, lessonClientContext())
+        expectNameRejection(explicitTrust, "https://127.0.0.1" + suffix)
+        endClient(explicitTrust)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-client verified TLS, name rejection and session ticket reuse passed")
+    return 0
+end

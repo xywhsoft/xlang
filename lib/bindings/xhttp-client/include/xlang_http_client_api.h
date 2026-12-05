@@ -4,6 +4,16 @@
 #include "xlang_xhttp_client.h"
 #include "xlang_xhttp_exchange.h"
 
+typedef struct XL6XhttpCacheSettings {
+    uint64 MaxBody;
+    uint64 HeuristicMax;
+    size_t MaxRanges;
+    uint32 HeuristicPercent;
+    bool Shared;
+    bool Heuristic;
+    bool Strict;
+} XL6XhttpCacheSettings;
+
 typedef struct XL6XhttpClientConfig {
     xhttp1callconfig Stream;
     xhttp1exchangeconfig Exchange;
@@ -11,6 +21,11 @@ typedef struct XL6XhttpClientConfig {
     int64 IdleTimeout;
     xhttpredirectconfig Redirect;
     xhttpclientpoolconfig Pool;
+    xtlsstreamconfig TlsStream;
+    xhttpresumeconfig Resume;
+    xhttpdecompressconfig Decompress;
+    XL6XhttpCacheSettings Cache;
+    bool SystemTrust;
 } XL6XhttpClientConfig;
 
 typedef struct XL6XhttpCallOptions {
@@ -19,6 +34,10 @@ typedef struct XL6XhttpCallOptions {
     int64 IdleTimeout;
     uint64 ResponseBodyLimit;
     xhttpredirectmode Redirect;
+    xhttpproxymode ProxyMode;
+    uint32 CookieFlags;
+    xhttpdecompressmode Decompress;
+    xhttpclientcachemode CacheMode;
 } XL6XhttpCallOptions;
 
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpClientPolicy;
@@ -27,13 +46,90 @@ extern const XL6_ForeignViewDescriptorV1 xl6XhttpClientFuturePolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpClientShutdownPolicy;
 
 int xl6XhttpClientOpen(xvalue* engine, const XL6XhttpClientConfig* config, xhttpclient** output);
+int xl6XhttpClientOpenTls(xvalue* engine, xvalue* context, xhttpclient** output);
+int xl6XhttpClientOpenConfigured(xvalue* engine, const XL6XhttpClientConfig* config,
+    xvalue* context, xvalue* proxy, xcookiejar* cookies, xhttpcache* cache, xhttpclient** output);
+
+int xl6XhttpClientDoAsync(xhttpclient* client, const xhttprequest* request,
+    const XL6XhttpCallOptions* options, xvalue* proxy, xstrview customTarget,
+    xbytesview cookiePartition, xbytesview cachePartition, xfuture** output);
+int xl6XhttpClientDoSync(xhttpclient* client, const xhttprequest* request,
+    const XL6XhttpCallOptions* options, xvalue* proxy, xstrview customTarget,
+    xbytesview cookiePartition, xbytesview cachePartition, xhttpresult** output);
+
+static inline int xl6XhttpClientOpenPolicy(xvalue* engine, const XL6XhttpClientConfig* config,
+    xcookiejar* cookies, xhttpcache* cache, xhttpclient** output)
+{
+    return xl6XhttpClientOpenConfigured(engine, config, NULL, NULL, cookies, cache, output);
+}
+
+static inline int xl6XhttpClientOpenContext(xvalue* engine, const XL6XhttpClientConfig* config,
+    xvalue* context, xcookiejar* cookies, xhttpcache* cache, xhttpclient** output)
+{
+    return xl6XhttpClientOpenConfigured(engine, config, context, NULL, cookies, cache, output);
+}
+
+static inline int xl6XhttpClientOpenProxy(xvalue* engine, const XL6XhttpClientConfig* config,
+    xvalue* proxy, xcookiejar* cookies, xhttpcache* cache, xhttpclient** output)
+{
+    return xl6XhttpClientOpenConfigured(engine, config, NULL, proxy, cookies, cache, output);
+}
+
+static inline int xl6XhttpClientDoConfiguredAsync(xhttpclient* client, const xhttprequest* request,
+    const XL6XhttpCallOptions* options, xstrview customTarget, xbytesview cookiePartition,
+    xbytesview cachePartition, xfuture** output)
+{
+    return xl6XhttpClientDoAsync(client, request, options, NULL, customTarget, cookiePartition, cachePartition, output);
+}
+
+static inline int xl6XhttpClientDoConfiguredSync(xhttpclient* client, const xhttprequest* request,
+    const XL6XhttpCallOptions* options, xstrview customTarget, xbytesview cookiePartition,
+    xbytesview cachePartition, xhttpresult** output)
+{
+    return xl6XhttpClientDoSync(client, request, options, NULL, customTarget, cookiePartition, cachePartition, output);
+}
+
+static inline XL6XhttpCacheSettings xl6XhttpCacheSettings(const xhttpclientcacheconfig* cache)
+{
+    return (XL6XhttpCacheSettings){cache->MaxBody, cache->HeuristicMax, cache->MaxRanges,
+        cache->HeuristicPercent, cache->Shared, cache->Heuristic, cache->Strict};
+}
+
+static inline void xl6XhttpClientCacheDefaults(XL6XhttpCacheSettings* output)
+{
+    xhttpclientcacheconfig cache;
+    xrtHttpClientCacheConfigInit(&cache);
+    *output = xl6XhttpCacheSettings(&cache);
+}
+
+static inline uint32 xl6XhttpClientProxyDefaults(void)
+{
+    xhttpproxyoptions proxy;
+    xrtHttpProxyOptionsInit(&proxy);
+    return proxy.Mode;
+}
+
+static inline uint32 xl6XhttpClientCookieDefaults(void)
+{
+    xhttpcookieoptions cookie;
+    xrtHttpCookieOptionsInit(&cookie);
+    return cookie.Flags;
+}
+
+static inline uint32 xl6XhttpClientCacheModeDefaults(void)
+{
+    xhttpclientcacheoptions cache;
+    xrtHttpClientCacheOptionsInit(&cache);
+    return cache.Mode;
+}
 
 static inline void xl6XhttpClientConfigInit(XL6XhttpClientConfig* output)
 {
     xhttpclientconfig config;
     xrtHttpClientConfigInit(&config);
     *output = (XL6XhttpClientConfig){config.Call, config.Exchange, config.Timeout,
-        config.IdleTimeout, config.Redirect, config.Pool};
+        config.IdleTimeout, config.Redirect, config.Pool, config.TlsStream, config.Resume,
+        config.Decompress, xl6XhttpCacheSettings(&config.Cache), config.SystemTrust};
 }
 
 static inline void xl6XhttpCallOptionsInit(XL6XhttpCallOptions* output)
@@ -41,7 +137,8 @@ static inline void xl6XhttpCallOptionsInit(XL6XhttpCallOptions* output)
     xhttpcalloptions options;
     xrtHttpCallOptionsInit(&options);
     *output = (XL6XhttpCallOptions){options.Request.TargetForm, options.Timeout,
-        options.IdleTimeout, options.ResponseBodyLimit, options.Redirect};
+        options.IdleTimeout, options.ResponseBodyLimit, options.Redirect, options.Proxy.Mode,
+        options.Cookies.Flags, options.Decompress, options.Cache.Mode};
 }
 
 static inline const xhttpcalloptions* xl6XhttpCallNativeOptions(const XL6XhttpCallOptions* options,
@@ -50,11 +147,15 @@ static inline const xhttpcalloptions* xl6XhttpCallNativeOptions(const XL6XhttpCa
     if (!options) return NULL;
     xrtHttpCallOptionsInit(native);
     native->Request.TargetForm = options->TargetForm;
-    native->Request.CustomTarget = target;
+    if (target.Size) native->Request.CustomTarget = target;
     native->Timeout = options->Timeout;
     native->IdleTimeout = options->IdleTimeout;
     native->ResponseBodyLimit = options->ResponseBodyLimit;
     native->Redirect = options->Redirect;
+    native->Proxy.Mode = options->ProxyMode;
+    native->Cookies.Flags = options->CookieFlags;
+    native->Decompress = options->Decompress;
+    native->Cache.Mode = options->CacheMode;
     return native;
 }
 
@@ -67,6 +168,44 @@ static inline int xl6XhttpClientRetain(xhttpclient* client, xhttpclient** output
 static inline int xl6XhttpClientStats(const xhttpclient* client, xhttpclientstats* output)
 {
     return xrtHttpClientStats(client, output);
+}
+
+static inline int xl6XhttpClientResumeStats(const xhttpclient* client, xhttpresumestats* output)
+{
+    return xrtHttpClientResumeStats(client, output);
+}
+
+static inline int xl6XhttpClientProxyInfo(const xhttpclient* client, bool* present,
+    uint32* type, xbytesview* host, uint16* port, uint32* auth)
+{
+    const xnetproxy* proxy = xrtHttpClientProxy(client);
+    *present = proxy != NULL;
+    *type = 0;
+    *host = (xbytesview){0};
+    *port = 0;
+    *auth = 0;
+    if (!proxy) return 0;
+    xnetproxyinfo info;
+    if (!xrtNetProxyInfo(proxy, &info)) return -1;
+    *type = info.Type;
+    *host = (xbytesview){(const uint8*)info.Host.Data, info.Host.Size};
+    *port = info.Port;
+    *auth = info.Auth;
+    return 0;
+}
+
+static inline int xl6XhttpClientCookieJar(const xhttpclient* client, xcookiejar** output)
+{
+    xcookiejar* jar = xrtHttpClientCookieJar(client);
+    *output = jar ? xrtCookieJarRetain(jar) : NULL;
+    return !jar || *output ? 0 : -1;
+}
+
+static inline int xl6XhttpClientCache(const xhttpclient* client, xhttpcache** output)
+{
+    xhttpcache* cache = xrtHttpClientCache(client);
+    *output = cache ? xrtHttpCacheRetain(cache) : NULL;
+    return !cache || *output ? 0 : -1;
 }
 
 static inline int xl6XhttpClientWaitAsync(xhttpclient* client, xfuture** output)
@@ -84,22 +223,6 @@ static inline int xl6XhttpClientDoDefaultAsync(xhttpclient* client, const xhttpr
 static inline int xl6XhttpClientDoDefaultSync(xhttpclient* client, const xhttprequest* request, xhttpresult** output)
 {
     *output = xrtHttpClientDoSync(client, request, NULL);
-    return *output ? 0 : -1;
-}
-
-static inline int xl6XhttpClientDoAsync(xhttpclient* client, const xhttprequest* request,
-    const XL6XhttpCallOptions* options, xstrview customTarget, xfuture** output)
-{
-    xhttpcalloptions native;
-    *output = xrtHttpClientDoAsync(client, request, xl6XhttpCallNativeOptions(options, customTarget, &native));
-    return *output ? 0 : -1;
-}
-
-static inline int xl6XhttpClientDoSync(xhttpclient* client, const xhttprequest* request,
-    const XL6XhttpCallOptions* options, xstrview customTarget, xhttpresult** output)
-{
-    xhttpcalloptions native;
-    *output = xrtHttpClientDoSync(client, request, xl6XhttpCallNativeOptions(options, customTarget, &native));
     return *output ? 0 : -1;
 }
 

@@ -33,6 +33,7 @@ export const c_int XHTTP_CLIENT_ERROR_STATE = 2
 export const c_int XHTTP_CLIENT_ERROR_CONFIG = 3
 export const c_int XHTTP_CLIENT_ERROR_REQUEST = 4
 export const c_int XHTTP_CLIENT_ERROR_RESPONSE = 5
+export const c_int XHTTP_CLIENT_ERROR_CACHE = 6
 export const c_int XHTTP_CLIENT_ERROR_POOL = 7
 export const c_int XHTTP_CLIENT_ERROR_DIAL = 8
 export const c_int XHTTP_CLIENT_ERROR_PROXY = 9
@@ -51,6 +52,41 @@ export const c_int XHTTP_CLIENT_ERROR_RETRY = 21
 export const c_int XHTTP_CLIENT_ERROR_COOKIE = 22
 export const c_int XHTTP_CLIENT_ERROR_DECOMPRESSION = 23
 export const c_int XHTTP_CLIENT_ERROR_INTERNAL = 24
+
+export const c_uint XHTTP_PROXY_DEFAULT = 0
+export const c_uint XHTTP_PROXY_DIRECT = 1
+export const c_uint XHTTP_PROXY_EXPLICIT = 2
+
+export const c_uint XHTTP_COOKIE_DISABLED = 1
+export const c_uint XHTTP_COOKIE_SAME_SITE = 2
+export const c_uint XHTTP_COOKIE_TOP_LEVEL = 4
+
+export const c_size XHTTP_RESUME_ENTRIES_DEFAULT = 64
+export const c_size XHTTP_RESUME_ORIGIN_DEFAULT = 4
+
+export const uint64 XHTTP_DECOMPRESS_BODY_DEFAULT = 67108864
+export const c_uint XHTTP_DECOMPRESS_CODINGS_DEFAULT = 4
+export const c_uint XHTTP_DECOMPRESS_CODINGS_MAX = 16
+export const c_uint XHTTP_DECOMPRESS_DEFAULT = 0
+export const c_uint XHTTP_DECOMPRESS_AUTO = 1
+export const c_uint XHTTP_DECOMPRESS_RAW = 2
+
+export const uint64 XHTTP_CLIENT_CACHE_BODY_DEFAULT = 8388608
+export const uint64 XHTTP_CLIENT_CACHE_HEURISTIC_MAX_DEFAULT = 86400000000
+export const c_uint XHTTP_CLIENT_CACHE_HEURISTIC_PERCENT_DEFAULT = 10
+export const c_size XHTTP_CLIENT_CACHE_MAX_RANGES_DEFAULT = 16
+export const c_uint XHTTP_CLIENT_CACHE_DEFAULT = 0
+export const c_uint XHTTP_CLIENT_CACHE_DISABLED = 1
+export const c_uint XHTTP_CLIENT_CACHE_RELOAD = 2
+export const c_uint XHTTP_CLIENT_CACHE_ONLY = 3
+export const c_uint XHTTP_CLIENT_CACHE_NONE = 0
+export const c_uint XHTTP_CLIENT_CACHE_MISS = 1
+export const c_uint XHTTP_CLIENT_CACHE_HIT = 2
+export const c_uint XHTTP_CLIENT_CACHE_STALE = 3
+export const c_uint XHTTP_CLIENT_CACHE_REVALIDATED = 4
+export const c_uint XHTTP_CLIENT_CACHE_UPDATED = 5
+export const c_uint XHTTP_CLIENT_CACHE_ONLY_MISS = 6
+export const c_uint XHTTP_CLIENT_CACHE_BYPASS = 7
 
 export const c_int XFUTURE_PENDING = 0
 export const c_int XFUTURE_RESOLVED = 1
@@ -77,6 +113,45 @@ export extern "xhttpclientpoolconfig" struct HttpClientPoolConfig @header("xlang
     int64 IdleTimeout
 end
 
+export extern "xtlsstreamconfig" struct HttpTlsStreamConfig @header("xlang_http_client_api.h")
+    int64 HandshakeTimeout
+    int64 CloseTimeout
+    c_size AsyncBytesLimit
+    c_uint AsyncCountLimit
+    c_uint AsyncBatch
+end
+
+export extern "xhttpresumeconfig" struct HttpResumeConfig @header("xlang_http_client_api.h")
+    c_size MaxEntries
+    c_size MaxEntriesPerOrigin
+end
+
+export extern "xhttpresumestats" struct HttpResumeStats @header("xlang_http_client_api.h")
+    c_size Entries
+    uint64 Hits
+    uint64 Misses
+    uint64 Stored
+    uint64 Evicted
+    uint64 Expired
+    uint64 Dropped
+end
+
+export extern "xhttpdecompressconfig" struct HttpDecompressConfig @header("xlang_http_client_api.h")
+    uint64 MaxBody
+    c_uint MaxCodings
+    bool Enabled
+end
+
+export extern "XL6XhttpCacheSettings" struct HttpCacheSettings @header("xlang_http_client_api.h")
+    uint64 MaxBody
+    uint64 HeuristicMax
+    c_size MaxRanges
+    c_uint HeuristicPercent
+    bool Shared
+    bool Heuristic
+    bool Strict
+end
+
 export extern "XL6XhttpClientConfig" struct HttpClientConfig @header("xlang_http_client_api.h")
     Http1CallConfig Stream
     xhttp.Http1ExchangeConfig Exchange
@@ -84,6 +159,11 @@ export extern "XL6XhttpClientConfig" struct HttpClientConfig @header("xlang_http
     int64 IdleTimeout
     policy.RedirectConfig Redirect
     HttpClientPoolConfig Pool
+    HttpTlsStreamConfig TlsStream
+    HttpResumeConfig Resume
+    HttpDecompressConfig Decompress
+    HttpCacheSettings Cache
+    bool SystemTrust
 end
 
 export extern "XL6XhttpCallOptions" struct HttpCallOptions @header("xlang_http_client_api.h")
@@ -92,6 +172,10 @@ export extern "XL6XhttpCallOptions" struct HttpCallOptions @header("xlang_http_c
     int64 IdleTimeout
     uint64 ResponseBodyLimit
     c_uint Redirect
+    c_uint ProxyMode
+    c_uint CookieFlags
+    c_uint Decompress
+    c_uint CacheMode
 end
 
 export extern "xhttpcallinfo" struct HttpCallInfo @header("xlang_http_client_api.h")
@@ -137,6 +221,8 @@ extern "xrtHttpResultDestroy" @header("xlang_http_client_api.h") @no_raise @nonb
 extern "xl6XhttpFutureDrop" @header("xlang_http_client_api.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpFuture(HttpFuture future)
 extern "xl6XhttpShutdownDrop" @header("xlang_http_client_api.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpShutdown(HttpClientShutdown future)
 extern "xrtHttpResponseDestroy" @header("xlang_http_client_api.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpClientResponse(xhttp.HttpResponse response)
+extern "xrtCookieJarRelease" @header("xlang_http_client_api.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpClientCookieJar(policy.CookieJar jar)
+extern "xrtHttpCacheRelease" @header("xlang_http_client_api.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpClientCache(policy.Cache cache)
 
 export extern "xhttpclient*" class HttpClient @header("xlang_http_client_api.h") @lifetime("owned") @policy("xl6XhttpClientPolicy")
     native point handle
@@ -144,8 +230,20 @@ export extern "xhttpclient*" class HttpClient @header("xlang_http_client_api.h")
     static extern "xl6XhttpCallOptionsInit" @no_raise @c_output(0) func callDefaults() as HttpCallOptions
     static extern "xrtHttp1CallConfigInit" @no_raise @c_output(0) func streamDefaults() as Http1CallConfig
     static extern "xrtHttpClientPoolConfigInit" @no_raise @c_output(0) func poolDefaults() as HttpClientPoolConfig
+    static extern "xrtTlsStreamConfigInit" @no_raise @c_output(0) func tlsStreamDefaults() as HttpTlsStreamConfig
+    static extern "xrtHttpResumeConfigInit" @no_raise @c_output(0) func resumeDefaults() as HttpResumeConfig
+    static extern "xrtHttpDecompressConfigInit" @no_raise @c_output(0) func decompressDefaults() as HttpDecompressConfig
+    static extern "xl6XhttpClientCacheDefaults" @no_raise @c_output(0) func cacheDefaults() as HttpCacheSettings
+    static extern "xl6XhttpClientProxyDefaults" @no_raise func proxyModeDefault() as c_uint
+    static extern "xl6XhttpClientCookieDefaults" @no_raise func cookieFlagsDefault() as c_uint
+    static extern "xl6XhttpClientCacheModeDefaults" @no_raise func cacheModeDefault() as c_uint
     static extern "xl6XhttpClientOpen" @no_raise @c_null(1,"const XL6XhttpClientConfig*") @c_result("owned_view") @factory(2,0,_dropHttpClient) func open(NetEngine engine) as HttpClient
     static extern "xl6XhttpClientOpen" @no_raise @c_ref(1) @c_result("owned_view") @factory(2,0,_dropHttpClient) func open(NetEngine engine, HttpClientConfig config) as HttpClient
+    static extern "xl6XhttpClientOpenTls" @no_raise @c_result("owned_view") @factory(2,0,_dropHttpClient) func openTls(NetEngine engine, TlsClientContext context) as HttpClient
+    static extern "xl6XhttpClientOpenPolicy" @no_raise @c_ref(1) @c_result("owned_view") @factory(4,0,_dropHttpClient) func openConfigured(NetEngine engine, HttpClientConfig config, policy.CookieJar? cookies=null, policy.Cache? cache=null) as HttpClient
+    static extern "xl6XhttpClientOpenContext" @no_raise @c_ref(1) @c_result("owned_view") @factory(5,0,_dropHttpClient) func openConfigured(NetEngine engine, HttpClientConfig config, TlsClientContext context, policy.CookieJar? cookies=null, policy.Cache? cache=null) as HttpClient
+    static extern "xl6XhttpClientOpenProxy" @no_raise @c_ref(1) @c_result("owned_view") @factory(5,0,_dropHttpClient) func openConfigured(NetEngine engine, HttpClientConfig config, NetProxy proxy, policy.CookieJar? cookies=null, policy.Cache? cache=null) as HttpClient
+    static extern "xl6XhttpClientOpenConfigured" @no_raise @c_ref(1) @c_result("owned_view") @factory(6,0,_dropHttpClient) func openConfigured(NetEngine engine, HttpClientConfig config, TlsClientContext context, NetProxy proxy, policy.CookieJar? cookies=null, policy.Cache? cache=null) as HttpClient
 
     extern "xl6XhttpClientRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpClient) func retain() as HttpClient
     extern "xrtHttpClientDrain" @no_raise func drain() as bool
@@ -153,12 +251,19 @@ export extern "xhttpclient*" class HttpClient @header("xlang_http_client_api.h")
     extern "xrtHttpClientState" @no_raise @c_const(0) get state() as c_uint
     extern "xl6XhttpClientStats" @no_raise @c_const(0) @c_output(1,1) func stats() as HttpClientStats
     extern "xrtHttpClientCloseIdle" @no_raise func closeIdle() as c_size
+    extern "xl6XhttpClientResumeStats" @no_raise @c_const(0) @c_output(1,1) func resumeStats() as HttpResumeStats
+    extern "xrtHttpClientResumeClear" @no_raise func clearResume() as c_size
+    extern "xl6XhttpClientProxyInfo" @no_raise @c_const(0) @c_outputs(1,2,3,4,5) @c_status(0) @c_output_view(3,"bytes") func proxyInfo() as (bool,c_uint,bytes?,c_ushort,c_uint)
+    extern "xl6XhttpClientCookieJar" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpClientCookieJar) func cookieJar() as policy.CookieJar?
+    extern "xl6XhttpClientCache" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpClientCache) func cache() as policy.Cache?
     extern "xl6XhttpClientWaitAsync" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpShutdown) func waitAsync() as HttpClientShutdown
 
     extern "xl6XhttpClientDoDefaultAsync" @no_raise @c_const(1) @c_result("owned_view") @factory(2,0,_dropHttpFuture) func doAsync(xhttp.HttpRequest request) as HttpFuture
-    extern "xl6XhttpClientDoAsync" @no_raise @c_const(1) @c_ref(1) @c_text_view(2) @c_result("owned_view") @factory(4,0,_dropHttpFuture) func doAsync(xhttp.HttpRequest request, HttpCallOptions options, string customTarget="") as HttpFuture
+    extern "xl6XhttpClientDoConfiguredAsync" @no_raise @c_const(1) @c_ref(1) @c_text_view(2) @c_bytes_view(3) @c_bytes_view(4) @c_result("owned_view") @factory(6,0,_dropHttpFuture) func doAsync(xhttp.HttpRequest request, HttpCallOptions options, string customTarget="", bytes cookiePartition=b"", bytes cachePartition=b"") as HttpFuture
+    extern "xl6XhttpClientDoAsync" @no_raise @c_const(1) @c_ref(1) @c_text_view(3) @c_bytes_view(4) @c_bytes_view(5) @c_result("owned_view") @factory(7,0,_dropHttpFuture) func doAsync(xhttp.HttpRequest request, HttpCallOptions options, NetProxy proxy, string customTarget="", bytes cookiePartition=b"", bytes cachePartition=b"") as HttpFuture
     extern "xl6XhttpClientDoDefaultSync" @no_raise @c_const(1) @c_result("owned_view") @factory(2,0,_dropHttpResult) func doSync(xhttp.HttpRequest request) as HttpResult
-    extern "xl6XhttpClientDoSync" @no_raise @c_const(1) @c_ref(1) @c_text_view(2) @c_result("owned_view") @factory(4,0,_dropHttpResult) func doSync(xhttp.HttpRequest request, HttpCallOptions options, string customTarget="") as HttpResult
+    extern "xl6XhttpClientDoConfiguredSync" @no_raise @c_const(1) @c_ref(1) @c_text_view(2) @c_bytes_view(3) @c_bytes_view(4) @c_result("owned_view") @factory(6,0,_dropHttpResult) func doSync(xhttp.HttpRequest request, HttpCallOptions options, string customTarget="", bytes cookiePartition=b"", bytes cachePartition=b"") as HttpResult
+    extern "xl6XhttpClientDoSync" @no_raise @c_const(1) @c_ref(1) @c_text_view(3) @c_bytes_view(4) @c_bytes_view(5) @c_result("owned_view") @factory(7,0,_dropHttpResult) func doSync(xhttp.HttpRequest request, HttpCallOptions options, NetProxy proxy, string customTarget="", bytes cookiePartition=b"", bytes cachePartition=b"") as HttpResult
 
     extern "xl6XhttpClientGetAsync" @no_raise @c_text_view(0) @c_null(2,"const XL6XhttpCallOptions*") @c_result("owned_view") @factory(3,0,_dropHttpFuture) func getAsync(string url) as HttpFuture
     extern "xl6XhttpClientGetAsync" @no_raise @c_text_view(0) @c_ref(1) @c_result("owned_view") @factory(3,0,_dropHttpFuture) func getAsync(string url, HttpCallOptions options) as HttpFuture

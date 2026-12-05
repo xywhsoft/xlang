@@ -1,15 +1,16 @@
 # xhttp-client
 
-使用 `import "xhttp-client" as client`。包复用 XRT 的 HTTP/1 客户端、xlang 的 `NetEngine`、`xhttp.HttpRequest` 和 `xhttp.HttpResponse`。选入的上游模块包括 TCP 流、客户端调度、重定向、连接池、Future 和便利请求函数。
+使用 `import "xhttp-client" as client`。包复用 XRT 的 HTTP/1 客户端、xlang 的 `NetEngine`、`xhttp.HttpRequest` 和 `xhttp.HttpResponse`。高层客户端支持 TCP、HTTPS、代理、重定向、连接池、Future、Cookie、响应解压和缓存。
 
 ## 本机练习
 
 ```powershell
 xl run lib/bindings/xhttp-client/examples/get_over_loopback.xl
 xl run lib/bindings/xhttp-client/examples/cancel_pending_request.xl
+xl run lib/bindings/xhttp-client/examples/reuse_cached_response.xl
 ```
 
-第一个示例从系统分配的回环端口读取状态和正文，输出 `200 hello`。第二个在服务端尚未发送响应时取消请求，输出 `request cancelled`。两个示例都在结束时关闭网络资源。
+第一个示例从回环服务读取状态和正文，输出 `200 hello`。第二个在服务端尚未发送响应时取消请求，输出 `request cancelled`。第三个给客户端配置缓存，关闭回环服务后再读取同一 URL，输出 `200 cached`。
 
 ## 请求和关闭
 
@@ -20,6 +21,10 @@ xl run lib/bindings/xhttp-client/examples/cancel_pending_request.xl
 
 ## 当前绑定范围
 
-`HttpClientConfig` 和 `HttpCallOptions` 从原生默认值初始化，投影已公开的流式写出、交换限制、超时、连接池、请求目标、响应容量和重定向字段。原生代码继续校验限制，构造成功后持有运行中 Engine 的生命周期引用。语言层遵循现有受管句柄的调用线程约束。
+`HttpClientConfig` 和 `HttpCallOptions` 从原生默认值初始化。客户端在构造成功后持有运行中 Engine 的生命周期引用。语言层遵循现有受管句柄的调用线程约束。
 
-底层流接管、直接 Call 事件、共享 Resolver、Upgrade 后的传输移交、HTTPS、代理、TLS 恢复、重试、Cookie、解压、缓存和 SSE 仍需语言绑定及验收。旧 `xhttp.client` 及依赖它的包待完整迁移后同步退役。
+- HTTPS 默认验证系统信任链和 URL 主机名。用 `openTls(engine, context)` 提供自己的 `TlsClientContext`，或用 `openConfigured` 同时设置 TLS、代理和 HTTP 策略。HTTP/1 使用 `http/1.1` ALPN 及自己的会话票据缓存，通过 `resumeStats()` 观察统计，通过 `clearResume()` 清空票据。
+- 在 `openConfigured` 传入 `NetProxy` 可设默认代理。用 `HttpCallOptions.ProxyMode` 和 `doAsync` 或 `doSync` 的代理重载选择单次路由。`proxyInfo()` 返回代理地址、类型和认证方式。
+- 用 `xhttp-policy.CookieJar` 和 `xhttp-policy.Cache` 管理客户端的状态。`cookieJar()` 和 `cache()` 返回带独立引用的句柄。配置版 `doAsync`、`doSync` 接收 Cookie 和缓存分区键。`HttpCallOptions.Decompress` 可保留压缩原文，`HttpResult.info().Cache` 报告本次缓存结果。
+
+底层流接管、直接 Call 事件、共享 Resolver、Upgrade 后的传输移交、重试和 SSE 仍需语言绑定及验收。旧 `xhttp.client` 及依赖它的包待完整迁移后同步退役。

@@ -11,6 +11,7 @@ typedef struct XhttpClientMeasurement {
 } XhttpClientMeasurement;
 
 int xhttpClientBenchOpen(xvalue* engine, uint64 iterations, XhttpClientMeasurement* output);
+int xhttpClientBenchOpenTls(xvalue* engine, xvalue* context, uint64 iterations, XhttpClientMeasurement* output);
 int xhttpClientBenchStats(const xhttpclient* client, uint64 iterations, XhttpClientMeasurement* output);
 int xhttpClientBenchResult(const xfuture* future, uint64 iterations, XhttpClientMeasurement* output);
 

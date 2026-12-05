@@ -1,5 +1,6 @@
 import xhttp
 import "xhttp-client" as client
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext
 
 extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
 extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
@@ -18,6 +19,7 @@ func acceptRequest(TcpListener listener) as TcpStream
 end
 
 func checkOpenFailures(NetEngine engine)
+    auto trust = lessonClientContext()
     int failures = 0
     for budget in range(48)
         client.HttpClient? opened = null
@@ -25,7 +27,7 @@ func checkOpenFailures(NetEngine engine)
         bool injected = false
         assert failAfter(uint64(budget))
         try
-            opened = client.HttpClient.open(engine)
+            opened = client.HttpClient.openTls(engine, trust)
         catch failure
             caught = true
         finally

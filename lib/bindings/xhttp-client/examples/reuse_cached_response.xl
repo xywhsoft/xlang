@@ -1,0 +1,51 @@
+// 先运行 get_over_loopback.xl，再用此例观察同一个 URL 如何命中缓存。
+// 预期输出 200 cached。服务端只处理第一次请求。
+import "xhttp-client" as client
+import "xhttp-policy" as policy
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto store = policy.Cache.open()
+    auto http = client.HttpClient.openConfigured(engine, client.HttpClient.defaults(), null, store)
+    try
+        string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/guide"
+        auto initial = http.getAsync(url)
+        auto peer = listener.accept(5000)
+        try
+            auto request = Buffer()
+            while not string.contains(request.text(), "\r\n\r\n")
+                bytes piece = peer.recv(64, 1000)
+                assert piece.length > 0 and request.append(piece)
+            end
+            assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\nCache-Control: max-age=60\r\nConnection: close\r\n\r\ncached") == NetStatus.ok
+            assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+            assert initial.waitFor(5000) == client.XWAIT_OK
+            initial.raiseCause()
+        finally
+            initial.close()
+            peer.close()
+        end
+        // 缓存项仍然新鲜。同步请求在没有第二次 accept 的情况下完成。
+        listener.close()
+        auto result = http.getSync(url)
+        assert result.info().Cache == client.XHTTP_CLIENT_CACHE_HIT
+        auto response = result.takeResponse()
+        result.close()
+        if response == null then throw RuntimeError "missing cached response" end
+        println(response.status, response.bodyText())
+        response.close()
+        assert http.drain()
+        auto stopped = http.waitAsync()
+        assert stopped.waitFor(5000) == client.XWAIT_OK
+        stopped.close()
+    finally
+        http.close()
+        store.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

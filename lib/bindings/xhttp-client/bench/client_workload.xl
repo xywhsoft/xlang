@@ -1,4 +1,5 @@
 import "xhttp-client" as client
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext
 
 extern "XhttpClientMeasurement" struct Measurement @header("client_reference.h")
     c_double Seconds
@@ -32,6 +33,7 @@ end
 extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
 extern "xhttpClientBenchOpen" @header("client_reference.h") @no_raise @c_output(2,1) func cOpen(NetEngine engine, uint64 iterations) as Measurement
+extern "xhttpClientBenchOpenTls" @header("client_reference.h") @no_raise @c_output(3,1) func cOpenTls(NetEngine engine, TlsClientContext context, uint64 iterations) as Measurement
 extern "xhttpClientBenchStats" @header("client_reference.h") @no_raise @c_const(0) @c_output(2,1) func cStats(client.HttpClient http, uint64 iterations) as Measurement
 extern "xhttpClientBenchResult" @header("client_reference.h") @no_raise @c_const(0) @c_output(2,1) func cResult(client.HttpFuture completed, uint64 iterations) as Measurement
 
@@ -39,6 +41,17 @@ func openLoop(NetEngine engine, int iterations) as uint64
     uint64 checksum = 0
     for iteration in range(iterations)
         auto http = client.HttpClient.open(engine)
+        checksum += uint64(1) + uint64(http.state)
+        assert http.drain()
+        http.close()
+    end
+    return checksum
+end
+
+func openTlsLoop(NetEngine engine, TlsClientContext trust, int iterations) as uint64
+    uint64 checksum = 0
+    for iteration in range(iterations)
+        auto http = client.HttpClient.openTls(engine, trust)
         checksum += uint64(1) + uint64(http.state)
         assert http.drain()
         http.close()
@@ -94,7 +107,7 @@ func record(string phase, Measurement reference, c_double elapsed, Heap before, 
     println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
 end
 
-func compare(NetEngine engine, client.HttpClient http, client.HttpFuture completed)
+func compare(NetEngine engine, TlsClientContext trust, client.HttpClient http, client.HttpFuture completed)
     auto native = cOpen(engine, 2000)
     auto before = heap()
     c_double start = now()
@@ -102,6 +115,14 @@ func compare(NetEngine engine, client.HttpClient http, client.HttpFuture complet
     c_double elapsed = now() - start
     auto after = heap()
     record("open-drain-lifetime", native, elapsed, before, after, checksum)
+
+    native = cOpenTls(engine, trust, 2000)
+    before = heap()
+    start = now()
+    checksum = openTlsLoop(engine, trust, 2000)
+    elapsed = now() - start
+    after = heap()
+    record("open-tls-drain-lifetime", native, elapsed, before, after, checksum)
 
     native = cStats(http, 20000)
     before = heap()
@@ -120,15 +141,18 @@ func compare(NetEngine engine, client.HttpClient http, client.HttpFuture complet
     record("ready-result-lifetime", native, elapsed, before, after, checksum)
 end
 
-func cold(string mode, NetEngine engine)
+func cold(string mode, NetEngine engine, TlsClientContext trust)
     if mode == "cold-c" then
         auto reference = cOpen(engine, 1)
         println("C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    elseif mode == "cold-tls-c" then
+        auto reference = cOpenTls(engine, trust, 1)
+        println("C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
     else
-        assert mode == "cold-xlang"
+        assert mode == "cold-xlang" or mode == "cold-tls-xlang"
         auto before = heap()
         c_double start = now()
-        uint64 checksum = openLoop(engine, 1)
+        uint64 checksum = mode == "cold-xlang" ? openLoop(engine, 1) : openTlsLoop(engine, trust, 1)
         c_double elapsed = now() - start
         auto after = heap()
         assert before.Enabled and after.Enabled
@@ -141,13 +165,14 @@ func main(...) as int
     engine.start()
     try
         array args = os.args()
+        auto trust = lessonClientContext()
         if args.length == 2 then
-            cold(string(args[1]), engine)
+            cold(string(args[1]), engine, trust)
         else
             auto http = client.HttpClient.open(engine)
             auto completed = readyResult(engine, http)
             for sample in range(5)
-                compare(engine, http, completed)
+                compare(engine, trust, http, completed)
             end
             completed.close()
             assert http.drain()
