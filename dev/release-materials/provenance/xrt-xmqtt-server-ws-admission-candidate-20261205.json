@@ -1,0 +1,139 @@
+{
+  "date": "2026-12-05",
+  "scope": "MQTT broker WS/WSS admission and allocation rollback, managed client handoff boundary, and migration of public MQTT lessons",
+  "previousCandidate": "dev/release-materials/provenance/xrt-xmqtt-server-ws-candidate-20261205.json",
+  "upstreamHead": "f6084d31e30d86f027f38bc8b6c2190a4c64804f",
+  "productGitObjects": {
+    "extlibs/xmqtt": "c881c4714d9fab4f7d4f20c9c652cc5dc0da8672",
+    "single/extlibs/xmqtt.h": "65912d65a1a88d93dcc2534079cac2a5a39d11e2",
+    "single/extlibs/xmqtt_decl.h": "cfd6a36a16905d50766a62a200929b3879e0f6fc"
+  },
+  "fixture": {
+    "pendingUpgradesPerListener": 1,
+    "upgradeTimeoutMillis": 8000,
+    "capacityProof": "Refuse one connection while a slot is pending. Complete Upgrade and CONNECT on the surviving connection. Reuse that slot with a second healthy MQTT connection while the first is active. Join the broker and engine.",
+    "workerFaultProof": "Use a separate AOT build of the same broker source with a selected Worker allocator probe. Check the allocator trigger and native failure, reject the original connection, connect on the same listener and prove retirement. The uninstrumented package is used for admission capacity and peer interop."
+  },
+  "platforms": {
+    "win_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "xlSha256": "8939f603a2564b8c8f8aecc11b999ba83ae69672c22c410f76be161fbf454d4b",
+      "archiveSha256": "d36cb77287750fa4adf369dd70a0424730391ddd06135aee3ee7023c8ff26053",
+      "providerSha256": "efc271b14adf9ed97f7d549bd35f8a61ce022f484eb99651a0be3ae5039b45d2",
+      "brokerReport": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-admission-20261205/win-validated/report.json",
+        "sha256": "e161e9d683aa47df996a55f01a54031cb854e3f48466f53a42d52111aec92ee9"
+      },
+      "workerFaultInputs": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-admission-20261205/win-validated/static/worker-fault-instrumented/inputs.json",
+        "sha256": "f430fdd6dddb4e8f42a7c6c3c39bb618f53884f9a4a070664893805df158f777"
+      },
+      "lessonReport": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-admission-20261205/lessons-win/report.json",
+        "sha256": "7d246cfd5f4efb4e9af1cc1f5169cdc32f53a32a57e34dcaef6606099f586168"
+      },
+      "admissionModes": [
+        "auto",
+        "static",
+        "dynamic"
+      ],
+      "injectedWorkerPhases": [
+        "ws-request",
+        "ws-timer",
+        "ws-handoff",
+        "wss-request",
+        "wss-timer",
+        "wss-tls",
+        "wss-handoff"
+      ],
+      "lessonModes": [
+        "JIT dynamic",
+        "standalone AOT static"
+      ],
+      "lessonExpectedOutput": {
+        "01_read_binary_publish_fields.xl": [
+          "stock/tea",
+          "7",
+          "410042"
+        ],
+        "02_measure_frame_from_prefix.xl": [
+          "0",
+          "131"
+        ],
+        "03_acknowledge_publish_on_loopback.xl": [
+          "tea",
+          "7"
+        ]
+      }
+    },
+    "linux_x64": {
+      "compiler": "xlang 0.6.2 (0x00000602)",
+      "xlSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "archiveSha256": "218e887fd666922c2d76d29b15a71cab5dc42ef7df7b2109219339064577ac09",
+      "providerSha256": "a071d2d0451659a1dde127411b2d5da2db0565ca7b424165407cc5cb8c07ad04",
+      "brokerReport": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-admission-20261205/linux-evidence/broker-report.json",
+        "sha256": "a2822769a76214ebd062ebb42677ed64468c73422010dbc8e4741281bbec5aae"
+      },
+      "workerFaultInputs": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-admission-20261205/linux-evidence/worker-fault-inputs.json",
+        "sha256": "fd3504931cf3048a142afaa8db165fbc5651abe9771704f60f9951e3706f285a"
+      },
+      "lessonReport": {
+        "path": "E:/xlang-acceptance/xmqtt-server-ws-admission-20261205/linux-evidence/lessons-report.json",
+        "sha256": "4f86559958460d6f5cbadc488bf01e3122aac73503a64b590d367dbf3a694506"
+      },
+      "admissionModes": [
+        "auto",
+        "static",
+        "dynamic"
+      ],
+      "injectedWorkerPhases": [
+        "ws-request",
+        "ws-timer",
+        "ws-handoff",
+        "wss-request",
+        "wss-timer",
+        "wss-tls",
+        "wss-handoff"
+      ],
+      "lessonModes": [
+        "JIT dynamic",
+        "standalone AOT static"
+      ],
+      "lessonExpectedOutput": {
+        "01_read_binary_publish_fields.xl": [
+          "stock/tea",
+          "7",
+          "410042"
+        ],
+        "02_measure_frame_from_prefix.xl": [
+          "0",
+          "131"
+        ],
+        "03_acknowledge_publish_on_loopback.xl": [
+          "tea",
+          "7"
+        ]
+      }
+    }
+  },
+  "lessonRunner": {
+    "path": "E:/xlang-acceptance/xmqtt-server-ws-admission-20261205/check_lessons.py",
+    "sha256": "75424fcba2de9c956fcf2a0850a640c6fe2d3b3d01be7f2ee1338eede5786f16"
+  },
+  "clientScope": {
+    "nativeAttach": [
+      "xmqttClientWsAttachTcp",
+      "xmqttClientWsAttachTls"
+    ],
+    "languageRequirement": "A supported host handoff that moves the underlying stream and optional pre-read buffer together on success, leaves source credits on failure and preserves TLS owner metadata.",
+    "applicationQueue": "Current Client delivers new publications to a volatile bounded queue. Legacy pending Inbox records remain an offline recovery view with application-owned processing confirmations."
+  },
+  "remaining": [
+    "Managed TCP/TLS handoff into the MQTT client needs the shared host ownership operation.",
+    "The old mqtt release package and historical acceptance entry points remain pending migration.",
+    "The previous Windows broker-transaction shared retirement failure is a separate unclosed workload.",
+    "The existing native packages remain isolated release candidates."
+  ]
+}

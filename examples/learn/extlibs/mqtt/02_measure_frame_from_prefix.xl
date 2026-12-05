@@ -1,12 +1,18 @@
 // xl run examples/learn/extlibs/mqtt/02_measure_frame_from_prefix.xl
-// 需要 Windows 发行目录中的 MQTT 1.0.0。预期输出 0 和 131。
-// 练习：把第二个前缀改为 307f，核对帧的总字节数。
+// 需要 xmqtt。预期输出 0 和 131。
+// 练习把第二个前缀改为 307f，核对帧的总字节数。
 
-import mqtt
+import xmqtt
 
 func main(...) as int
-    // 0 表示剩余长度字段还没有收齐。完整前缀可给出应读取的总长度。
-    println(mqtt.frameSize(mqtt.hexToFrame("3080")))
-    println(mqtt.frameSize(mqtt.hexToFrame("308001")))
+    auto config = xmqtt.Wire.defaults()
+    config.Version = xmqtt.XMQTT_VERSION_311
+    auto pending, partial = xmqtt.Wire.readHeader(b"\x30\x80", config)
+    assert pending == xmqtt.XMQTT_WIRE_MORE
+    println(0)
+    // 完整包头给出帧总长。报文体可以随后分批到达。
+    auto ready, header = xmqtt.Wire.readHeader(b"\x30\x80\x01", config)
+    assert ready == xmqtt.XMQTT_WIRE_DONE
+    println(header.PacketBytes)
     return 0
 end

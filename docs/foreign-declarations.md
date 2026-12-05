@@ -866,6 +866,8 @@ Event、DrawContext、原生快照和 C 字符串视图。带 owner 的声明继
 
 在 MQTT 回归中，Worker 上的长期回调可以嵌套同步访问器。访问器读取字段和复制字节的对照用例正常退出。在同一访问器内额外创建、初始化并关闭一个受管 `Packet` 后，Windows JIT、Windows 独立静态 AOT 和 Linux JIT 示例都完成协议交互并输出成功。Windows 两种方式的进程均未在 20 秒内退役，Linux JIT 未在 30 秒内退役。回归用例在 Worker 内直接校验字节，独立的应用线程路径负责需要受管资源的处理。根因和其他受管类型的适用范围仍待定位。 同批共享模块的常规卸载通过。重复验证仍观测到 Windows 分步退役返回 `FAILED`，Linux 静态共享进程也曾超过压力测试的等待上限。两种现象之间的关系仍待核实。 [复现及编译器回执](../dev/release-materials/provenance/xrt-xmqtt-server-transactions-candidate-20261205.json)
 
+`xmqttClientWsAttachTcp` 和 `xmqttClientWsAttachTls` 接收已验证 HTTP Upgrade 的底层 TCP/TLS 流、可选的独占预读缓冲和原生 `mqtt` 客户端策略。调用必须发生在流的 Worker 上。失败时流、缓冲和输出槽均由原调用方保留，成功时原生客户端接管两份所有权；WSS 还要求原始 TLS 流由 OwnedV1 工厂创建，且交接时没有额外的事件绑定或正在执行的读回调。xlang 的标准 WS 工厂已在宿主内部实现流与预读缓冲的提交，分别清空语言流的原生槽及预读缓冲的原生槽。公开的网络借用回调只在动态范围内提供借用，通用句柄 `Take` 接管的是整个宿主包装，仍需要宿主提交底层流和缓冲。扩展库需要一项共同的所有权交接操作，由宿主保留 Worker、互斥与父对象，调用成功时失效原有别名，调用失败时保留源对象与原生错误。标准 WS 与 MQTT 可共用该操作。[TCP 工厂](../src/runtime/xl6_ws_stream_tcp.c) · [TLS 工厂](../src/runtime/xl6_ws_stream_tls.c) · [网络借用实现](../src/runtime/xl6_foreign_net.c)
+
 回调控制记录升级为 XL6_ForeignScopeLifetimeV2，区分 root、rootless 与 expired；
 配套 Begin／End／Make／Derive／Get／Alive／ExpireOwner 接口均为 V2。逻辑
 XL6_ForeignScopeViewV1 仍为 address/identity 两字段，没有新增逐值拥有记录。
