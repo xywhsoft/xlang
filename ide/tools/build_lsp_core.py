@@ -1281,7 +1281,7 @@ def main() -> None:
             if name=='analysis_current_loader_test' and loader_references:
                 extra += [str(objects[p.stem]) for p in loader_references]+['-Wl,--wrap=xrtMalloc']
             if name=='analysis_ir_callsite_test':extra+=['-Wl,--wrap=xrtArrayReserve','-Wl,--wrap=xrtArrayResize']
-            if name=='analysis_function_pool_test':extra+=['-Wl,--wrap='+function for function in ('xlsAstStorageCreate','xlsAstStorageNode','xlsAstCloneInStorage')]
+            if name=='analysis_function_pool_test':extra+=['-Wl,--wrap='+function for function in ('xlsAstStorageCreate','xlsAstStorageCloneNode','xlsAstCloneInStorage')]
             if name=='analysis_ir_capacity_test':extra+=['-Wl,--wrap=xrtRealloc']
             if name=='analysis_type_constructor_test':
                 extra += ['-Wl,--wrap='+function for function in ('xrtCalloc','xrtStrDupN','xrtStrDup')]

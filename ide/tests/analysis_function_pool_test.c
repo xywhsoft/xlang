@@ -12,9 +12,9 @@ static int poolRefuse(unsigned kind)
 xls_ast_storage* __real_xlsAstStorageCreate(size_t);
 xls_ast_storage* __wrap_xlsAstStorageCreate(size_t bytes)
 {return poolRefuse(1) ? NULL:__real_xlsAstStorageCreate(bytes);}
-XL6_AstNode* __real_xlsAstStorageNode(xls_ast_storage*,size_t);
-XL6_AstNode* __wrap_xlsAstStorageNode(xls_ast_storage* storage,size_t bytes)
-{return poolRefuse(2) ? NULL:__real_xlsAstStorageNode(storage,bytes);}
+XL6_AstNode* __real_xlsAstStorageCloneNode(xls_ast_storage*,size_t,size_t,size_t*);
+XL6_AstNode* __wrap_xlsAstStorageCloneNode(xls_ast_storage* storage,size_t limit,size_t budget,size_t* growth)
+{return poolRefuse(2) ? NULL:__real_xlsAstStorageCloneNode(storage,limit,budget,growth);}
 XL6_AstNode* __real_xlsAstCloneInStorage(const XL6_AstNode*,const xls_ast_clone_options*,xls_ast_storage*,size_t,size_t*);
 XL6_AstNode* __wrap_xlsAstCloneInStorage(const XL6_AstNode* input,const xls_ast_clone_options* options,xls_ast_storage* storage,size_t limit,size_t* bytes)
 {return poolRefuse(3) ? NULL:__real_xlsAstCloneInStorage(input,options,storage,limit,bytes);}

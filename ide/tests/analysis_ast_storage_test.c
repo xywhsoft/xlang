@@ -60,6 +60,24 @@ static int reject(const XL6_AstNode* in,XL6_AstNode* out,void* user)
 {(void)in;(void)out;unsigned* remaining=user;return --*remaining!=0;}
 static int copyOwner(const XL6_AstNode* in,XL6_AstNode* out,void* user)
 {(void)user;out->xlsStorage=in->xlsStorage;return 1;}
+static int cloneNodeBudget(void)
+{
+ uint64 baseline=live();
+ xls_ast_storage* storage=xlsAstStorageCreate(1024u*1024u);CHECK(storage);
+ xls_ast_pool_work before=xlsAstStorageWork(storage);size_t growth=0;
+ CHECK(!xlsAstStorageCloneNode(storage,before.bytes,SIZE_MAX,&growth));
+ CHECK(!xlsAstStorageCloneNode(storage,SIZE_MAX,0,&growth));
+ CHECK(xlsAstStorageWork(storage).bytes==before.bytes && !xlsAstStorageWork(storage).nodes);
+ XL6_AstNode* first=xlsAstStorageCloneNode(storage,SIZE_MAX,SIZE_MAX,&growth);
+ CHECK(first && first->xlsStorage==storage && growth>0);
+ xls_ast_pool_work allocated=xlsAstStorageWork(storage);
+ CHECK(allocated.nodes==1 && allocated.pages==1 && allocated.bytes==before.bytes+growth);
+ CHECK(!xlsAstStorageCloneNode(storage,allocated.bytes-1,SIZE_MAX,NULL));
+ XL6_AstNode* second=xlsAstStorageCloneNode(storage,allocated.bytes,0,&growth);
+ CHECK(second && second->xlsStorage==storage && !growth && xlsAstStorageWork(storage).pages==1);
+ xlsAstStorageFreeNode(first);xlsAstStorageFreeNode(second);
+ xlsAstStorageUnpin(storage);CHECK(live()==baseline);return 1;
+}
 static int cloneCases(const XL6_AstNode* input)
 {
  uint64 baseline=live();xls_ast_pool_work work={0};size_t bytes=0;
@@ -139,7 +157,7 @@ static int run(void)
 {
  const char* source="func helper<T>(T value) as T\n return value\nend\nclass Box\n string value\nend\nfunc main(...) as int\n string local = \"a\\0😀\"\n auto box = Box()\n int result=helper::<int>(7)\n return result\nend\n";
  XL6_ParseResult parsed;xl6ParseResultInit(&parsed);CHECK(xl6ParseSource(source,"/memory/pool中文.xl",&parsed) && xl6StdlibExpandModule(parsed.root,&parsed.diags) && xl6SemCheckModuleWithIndex(parsed.root,&parsed.diags,"pool",1));
- CHECK(cloneCases(parsed.root));xls_ast_pool_work work;XL6_AstNode* pooled=xlsAstClonePooled(parsed.root,NULL,NULL,NULL,SIZE_MAX,&work,NULL);CHECK(pooled);
+ CHECK(cloneNodeBudget());CHECK(cloneCases(parsed.root));xls_ast_pool_work work;XL6_AstNode* pooled=xlsAstClonePooled(parsed.root,NULL,NULL,NULL,SIZE_MAX,&work,NULL);CHECK(pooled);
  reader values[4];xthread* threads[4];for(unsigned i=0;i<4;++i){values[i]=(reader){pooled,0};threads[i]=xrtThreadCreate(readCopies,&values[i],0);CHECK(threads[i]);}for(unsigned i=0;i<4;++i){CHECK(xrtThreadWait(threads[i])==XWAIT_OK && values[i].okay);xrtThreadDestroy(threads[i]);}xl6AstFree(pooled);xl6ParseResultFree(&parsed);
  CHECK(semanticCases());CHECK(rollbackPositions());return 1;
 }

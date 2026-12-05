@@ -9,6 +9,9 @@ typedef struct xls_ast_pool_work { uint64_t nodes,pages,bytes; } xls_ast_pool_wo
  * A construction pin keeps an empty/failed forest alive until cleanup ends. */
 xls_ast_storage* xlsAstStorageCreate(size_t budget);
 XL6_AstNode* xlsAstStorageNode(xls_ast_storage* storage,size_t extraBudget);
+/* Clone construction initializes the entire node before using the payload.
+ * The storage owner is set for direct release if the clone cannot proceed. */
+XL6_AstNode* xlsAstStorageCloneNode(xls_ast_storage* storage,size_t byteLimit,size_t extraBudget,size_t* growth);
 void xlsAstStorageUnpin(xls_ast_storage* storage);
 void xlsAstStorageFreeNode(XL6_AstNode* node);
 /* Native checker producers replace an exclusively owned expression in place

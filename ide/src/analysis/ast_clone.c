@@ -15,7 +15,7 @@ typedef struct clone_context {
     void* policyUser;
     xls_ast_storage* storage;
     int logicalBudget;
-    size_t poolStart,poolAllowance;
+    size_t poolLimit;
     xmap leaves;
     int leafSharing;
     xls_ast_leaf_work leafWork;
@@ -192,14 +192,12 @@ static XL6_AstNode* clone(clone_context* c,const XL6_AstNode* in,size_t depth)
     XL6_AstNode* out;
     if(c->storage && c->logicalBudget){
         if(!charge(c,sizeof(*in)))return NULL;
-        size_t used=xlsAstStorageWork(c->storage).bytes-c->poolStart;
-        if(used>c->poolAllowance)return NULL;
-        out=xlsAstStorageNode(c->storage,c->poolAllowance-used);if(!out)return NULL;
+        out=xlsAstStorageCloneNode(c->storage,c->poolLimit,SIZE_MAX,NULL);if(!out)return NULL;
     }else if(c->storage){
-        size_t before=xlsAstStorageWork(c->storage).bytes;
-        out=xlsAstStorageNode(c->storage,c->options.bytes ? c->options.bytes-c->bytes : SIZE_MAX);
+        size_t added;
+        out=xlsAstStorageCloneNode(c->storage,SIZE_MAX,c->options.bytes ? c->options.bytes-c->bytes : SIZE_MAX,&added);
         if(!out)return NULL;
-        if(!charge(c,xlsAstStorageWork(c->storage).bytes-before)){xlsAstStorageFreeNode(out);return NULL;}
+        if(!charge(c,added)){xlsAstStorageFreeNode(out);return NULL;}
     }else{
         if(!charge(c,sizeof(*in)))return NULL;
         out=xrtCalloc(1,sizeof(*out));if(!out)return NULL;
@@ -230,7 +228,8 @@ static XL6_AstNode* clone(clone_context* c,const XL6_AstNode* in,size_t depth)
     }
     if(in->childCount) {
         if(in->childCount>SIZE_MAX/sizeof(*out->children) || !charge(c,in->childCount*sizeof(*out->children))) goto failed;
-        out->children=xrtCalloc(in->childCount,sizeof(*out->children)); if(!out->children) goto failed;
+        /* Each entry is initialized before its owning edge is counted. */
+        out->children=xrtMalloc(in->childCount*sizeof(*out->children)); if(!out->children) goto failed;
         out->childCapacity=in->childCount;
         for(size_t i=0;i<in->childCount;++i) {
             XL6_AstNode* child=clone(c,in->children[i],depth+1); if(!child) goto failed;
@@ -313,8 +312,10 @@ static XL6_AstNode* cloneInStorage(const XL6_AstNode* input,const xls_ast_clone_
 {
     if(bytes)*bytes=0;
     if(!input)return NULL;
-    clone_context context={.storage=storage,.logicalBudget=storage!=NULL,.poolStart=xlsAstStorageWork(storage).bytes,
-        .poolAllowance=extraPoolBytes,.finalized=finalized,.syntaxSource=syntaxSource};
+    size_t poolBytes=xlsAstStorageWork(storage).bytes;
+    size_t poolLimit=extraPoolBytes>SIZE_MAX-poolBytes ? SIZE_MAX : poolBytes+extraPoolBytes;
+    clone_context context={.storage=storage,.logicalBudget=storage!=NULL,.poolLimit=poolLimit,
+        .finalized=finalized,.syntaxSource=syntaxSource};
     if(options)context.options=*options;
     if(!xrtMapInit(&context.sources,sizeof(XL6_AstSource*)))return NULL;
     if(finalized && xrtMapInit(&context.trees,sizeof(clone_tree)))context.treeSharing=1;

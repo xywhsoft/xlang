@@ -16,9 +16,10 @@ xls_ast_storage* xlsAstStorageCreate(size_t budget)
     if(!xrtPoolInitLayout(&storage->pool,sizeof(XL6_AstNode),16,XLS_AST_PAGE_NODES)){xrtFree(storage);return NULL;}
     storage->budget=budget;storage->bytes=sizeof(*storage);storage->pinned=1;return storage;
 }
-XL6_AstNode* xlsAstStorageNode(xls_ast_storage* storage,size_t extraBudget)
+static inline XL6_AstNode* allocateNode(xls_ast_storage* storage,size_t byteLimit,size_t extraBudget,
+    size_t* growth,int clear)
 {
-    if(!storage || !storage->pinned)return NULL;
+    if(!storage || !storage->pinned || storage->bytes>byteLimit)return NULL;
     size_t added=0;
     if(!storage->pool.Available){
         /* Audited XRT: node payload rounded to16,64slots/page,a separate page
@@ -35,11 +36,17 @@ XL6_AstNode* xlsAstStorageNode(xls_ast_storage* storage,size_t extraBudget)
             added+=indexBytes;
         }
     }
-    if(added>extraBudget || added>storage->budget-storage->bytes)return NULL;
-    XL6_AstNode* node=xrtPoolCalloc(&storage->pool);if(!node)return NULL;
+    if(added>extraBudget || added>byteLimit-storage->bytes || added>storage->budget-storage->bytes)return NULL;
+    XL6_AstNode* node=clear ? xrtPoolCalloc(&storage->pool) : xrtPoolAlloc(&storage->pool);
+    if(!node)return NULL;
     storage->bytes+=added;storage->pages+=added!=0;++storage->nodes;
+    if(growth)*growth=added;
     node->xlsStorage=storage;return node;
 }
+XL6_AstNode* xlsAstStorageNode(xls_ast_storage* storage,size_t extraBudget)
+{return allocateNode(storage,SIZE_MAX,extraBudget,NULL,1);}
+XL6_AstNode* xlsAstStorageCloneNode(xls_ast_storage* storage,size_t byteLimit,size_t extraBudget,size_t* growth)
+{return allocateNode(storage,byteLimit,extraBudget,growth,0);}
 static void destroyEmpty(xls_ast_storage* storage)
 {if(!storage->pinned && !storage->pool.LiveCount){xrtPoolUnit(&storage->pool);xrtFree(storage);}}
 void xlsAstStorageUnpin(xls_ast_storage* storage)
