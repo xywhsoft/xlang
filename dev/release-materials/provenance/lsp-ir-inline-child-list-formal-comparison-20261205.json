@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "sourceCommit": "2aac87840",
+  "pairedCommit": "aea7125f988455132322396c2c0e461b54dd9d95",
+  "candidateVersion": "0.137",
+  "candidateHashes": {
+    "xlang_ide.exe": "8b85582ce3a0327b1dc4090485ed3e2695f66165adf94404031e77206163ec84",
+    "xlang_ide_xge.dll": "fcff647fb16551b940f7b9191bd1abded97e0fc2c6a0383ff6999f2af3299ae9",
+    "xlang-ls.exe": "96360858b02ae68077f468bf6b79bc50831f09c9612464f66c3d22ac4bf2cf2b",
+    "gui-candidate-build-inputs.json": "85bdfbb06debb625a98353762e8091077739f983eae338fa50360a8cf174b8b3"
+  },
+  "candidate": {
+    "path": "E:/xlang-lsp-0454-ir-inline-child-list/pair/formal-candidate.json",
+    "bytes": 2574,
+    "sha256": "3c6af1be9d089f049b137d71c5e0ee38334c0318abe2f95f5794b68c149f04d3"
+  },
+  "readiness": {
+    "path": "E:/xlang-lsp-0454-ir-inline-child-list/formal-readiness.json",
+    "bytes": 4639,
+    "sha256": "a8c1d05c0e0e535478ee0d11eb93577636bdf5f558cbb28f7ba09e156314029c"
+  },
+  "pairedQualification": {
+    "path": "dev/release-materials/provenance/lsp-ir-inline-child-list-paired-qualification-20261205.json",
+    "bytes": 4401,
+    "sha256": "847d55e146e76fa73e375428461f2c7144f11fd905d18d5fe925722a31a35005"
+  },
+  "matrices": {
+    "calibration": {
+      "status": "calibration-failed",
+      "telemetry": {
+        "path": "E:/xlang-lsp-0454-ir-inline-child-list/formal-calibration/timing-inspection.json",
+        "bytes": 1099,
+        "sha256": "5e6156ec80ed19d43f42889213b53b254c6b685bb1d5fd833300a0e739da1569"
+      },
+      "receipt": {
+        "path": "E:/xlang-lsp-0454-ir-inline-child-list/formal-calibration/qualification.json",
+        "bytes": 3779,
+        "sha256": "6ad2988ca55b5d27bb22def6bee2f13ca287e0b8d93d7348a4cac4ab8e7c577d"
+      },
+      "plan": {
+        "path": "E:/xlang-lsp-0454-ir-inline-child-list/formal-calibration/benchmark/plan.json",
+        "bytes": 10769,
+        "sha256": "62ffd9836d48648299f4994f7ac62f00788b0e5fed6e5a3cee4a159cabe779a4"
+      },
+      "raw": {
+        "path": "E:/xlang-lsp-0454-ir-inline-child-list/formal-calibration/benchmark/result.json",
+        "bytes": 39519201,
+        "sha256": "cd7a6b0f44f358637be9b4ae52ab2d7d1467e986e0dc470a5a9cbec8589ff72a"
+      },
+      "passed": 83,
+      "gateCount": 84,
+      "requests": 5760,
+      "processes": 384,
+      "failures": [
+        {
+          "name": "32-single-literal/hot/cpuP50",
+          "actual": 15.625,
+          "limit": 0.0,
+          "passed": false,
+          "baseline": 0.0,
+          "candidate": 15.625
+        }
+      ],
+      "minimumCommitGiB": 5.198513031005859,
+      "medianIdlePercent": 86.99346405228758,
+      "matchedRequests": 2880,
+      "matchingWorkCounterPairs": 2880,
+      "failedWireGates": []
+    },
+    "comparison": {
+      "status": "performance-matrix-passed",
+      "telemetry": {
+        "path": "E:/xlang-lsp-0454-ir-inline-child-list/formal-comparison/timing-inspection.json",
+        "bytes": 598,
+        "sha256": "a4ed1ce698eb8b2016989c4e1e8ef964ad708f17438da19a9b0f40c4d8214081"
+      },
+      "receipt": {
+        "path": "E:/xlang-lsp-0454-ir-inline-child-list/formal-comparison/qualification.json",
+        "bytes": 3664,
+        "sha256": "34f57a0cfac56c406f80ca5734c3dee8484b8efe34d22de78dbb372f852b2b82"
+      },
+      "plan": {
+        "path": "E:/xlang-lsp-0454-ir-inline-child-list/formal-comparison/benchmark/plan.json",
+        "bytes": 10991,
+        "sha256": "f43e89d6a61641d1aa6c5871902b907bd2b103848b5ddfb721f9108f5e19cb08"
+      },
+      "raw": {
+        "path": "E:/xlang-lsp-0454-ir-inline-child-list/formal-comparison/benchmark/result.json",
+        "bytes": 39492944,
+        "sha256": "19af14bc25fd6a7dc32cb5b416ad2fbafc7e3bd4d4ba95418279dd8fe6124c90"
+      },
+      "passed": 96,
+      "gateCount": 96,
+      "requests": 5760,
+      "processes": 384,
+      "failures": [],
+      "minimumCommitGiB": 5.732540130615234,
+      "medianIdlePercent": 80.81984667802385,
+      "matchedRequests": 2880,
+      "matchingWorkCounterPairs": 1760,
+      "failedWireGates": []
+    }
+  },
+  "externalPublishPerformed": false
+}
