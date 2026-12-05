@@ -1,0 +1,163 @@
+import xmqtt
+
+class Pending
+    AtomicInt32 ready = AtomicInt32()
+    xmqtt.ServerRetainedTicket? ticket
+end
+
+class Image
+    derive value
+    string publisher
+    string publish
+end
+
+func listen(xmqtt.Server broker) as NetAddress
+    auto port = broker.listenTcp(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults())
+    return NetAddress.loopback(4, int(port))
+end
+
+func connect(NetEngine engine, NetAddress address, bytes id) as xmqtt.Client
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions input
+    input.CleanStart = true
+    packet.setConnect(input, id)
+    auto client = xmqtt.Client.allocate()
+    client.connect(engine, address, uint64(0), xmqtt.Client.defaults(), packet)
+    packet.close()
+    auto ready = client.ready()
+    assert ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto present, status = ready.poll()
+    assert present == 1 and status.Status == xmqtt.XMQTT_STATUS_OK
+    ready.close()
+    return client
+end
+
+func close(xmqtt.Server broker)
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    broker.close()
+end
+
+func publishAndCommit(xmqtt.Client client, Pending pending, string target)
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    packet.setHeader(c_uchar(3), c_ushort(1)) // QoS 1 plus the retain flag.
+    packet.setPublish(b"weather/office", b"rain")
+    auto write = xmqtt.ClientWrite.allocate()
+    assert client.publishAsync(packet, null, write, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    packet.close()
+
+    uint64 deadline = time.monotonic() + uint64(10000)
+    while pending.ready.load() != 2 and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    assert pending.ready.load() == 2
+    auto ticket = pending.ticket
+    assert ticket != null
+    if ticket != null then
+        bool committed = false
+        try
+            auto fields = ticket.info()
+            assert not fields.Remove and fields.RemainingMilliseconds == uint64(0)
+            auto image = Image()
+            image.publisher = codec.base64Encode(ticket.copyPublisherId())
+            image.publish = codec.base64Encode(ticket.copyPublish())
+            auto available, unused = write.poll()
+            assert available == 0
+            committed = file.writeTextAtomic(target, json.stringify(image))
+        finally
+            // A failed atomic publication may have changed the authoritative slot.
+            ticket.complete(committed ? xmqtt.XMQTT_SERVER_RETAINED_COMMITTED : xmqtt.XMQTT_SERVER_RETAINED_UNKNOWN)
+            ticket.close()
+        end
+        assert committed
+    end
+    assert write.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto available, result = write.poll()
+    assert available == 1 and result.HasPuback and result.Reason < c_uchar(128)
+    write.close()
+end
+
+func save(NetEngine engine, string target)
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    try
+        auto pending = Pending()
+        broker.setRetainedCommit(c_size(65536), func(xmqtt.ServerRetainedRequest request)
+            // Reserve the single slot before taking the duty on a network Worker.
+            auto reserved, previous = pending.ready.compareExchange(0, 1)
+            if reserved then
+                try
+                    pending.ticket = request.take()
+                    pending.ready.store(2)
+                catch Error
+                    pending.ready.store(0)
+                end
+            end
+        end)
+        auto client = connect(engine, listen(broker), b"weather-station")
+        try
+            publishAndCommit(client, pending, target)
+        finally
+            client.close()
+        end
+    finally
+        close(broker)
+    end
+    println("acknowledged retained weather after file commit")
+end
+
+func recover(NetEngine engine, string target)
+    var image = json.parse(file.readText(target))
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    // This lesson stores a single MQTT 5 publication without an expiry.
+    broker.restoreRetainedColumns([xmqtt.XMQTT_VERSION_5], [codec.base64Decode(image["publisher"] as string)],
+        [codec.base64Decode(image["publish"] as string)], [uint64(0)])
+    auto observer = connect(engine, listen(broker), b"display")
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(1))
+    packet.start(xmqtt.XMQTT_PACKET_SUBSCRIBE)
+    packet.addTopic(b"weather/office", c_uchar(1))
+    auto subscription = xmqtt.ClientSubscription.allocate()
+    assert observer.subscribe(packet, null, subscription, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    auto ready, result = subscription.poll()
+    assert ready == 1 and result.Acknowledged
+    packet.close()
+    subscription.close()
+    uint64 deadline = time.monotonic() + uint64(10000)
+    bool recovered = false
+    while not recovered and time.monotonic() < deadline
+        auto message = observer.takeMessage()
+        if message == null then
+            time.sleep(1)
+        else
+            assert (message.copyTopic() ?? b"") == b"weather/office" and (message.copyPayload() ?? b"") == b"rain"
+            message.close()
+            recovered = true
+        end
+    end
+    assert recovered
+    close(broker)
+    observer.close()
+    println("restored retained weather for a fresh subscriber")
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    string directory = dir.temp(prefix="xmqtt-retained-")
+    string target = path.join(directory, "weather.json")
+    try
+        save(engine, target)
+        recover(engine, target)
+    finally
+        engine.close()
+        assert engine.wait(10000)
+        if file.exists(target) then
+            assert file.delete(target)
+        end
+        assert dir.delete(directory)
+    end
+    return 0
+end

@@ -1,0 +1,256 @@
+import xmqtt
+
+extern "xmqttTestObserveWorker" @header("tcp_client_thread_peer.h") @no_raise func observeWorker(c_int slot) as bool
+extern "xmqttTestWaitForWorkers" @header("tcp_client_thread_peer.h") @no_raise func waitForWorkers(c_int count) as bool
+extern "xmqttTestArmRetainedTakeFault" @header("server_fault_peer.h") @no_raise func armTakeFault(c_size budget) as bool
+extern "xmqttTestObserveRetainedTakeFault" @header("server_fault_peer.h") @no_raise func observeTakeFault() as bool
+
+class Handoff
+    AtomicInt32 seen = AtomicInt32()
+    xmqtt.ServerRetainedRequest? request
+    xmqtt.ServerRetainedTicket? ticket
+end
+
+func waitUntil(AtomicInt32 seen, int expected)
+    uint64 deadline = time.monotonic() + uint64(10000)
+    while seen.load() < expected and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    assert seen.load() == expected
+end
+
+func connect(NetEngine engine, NetAddress address) as xmqtt.Client
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions input
+    input.CleanStart = true
+    packet.setConnect(input, b"retainer")
+    auto client = xmqtt.Client.allocate()
+    client.connect(engine, address, uint64(0), xmqtt.Client.defaults(), packet)
+    packet.close()
+    auto ready = client.ready()
+    assert ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto present, status = ready.poll()
+    assert present == 1 and status.Status == xmqtt.XMQTT_STATUS_OK
+    ready.close()
+    return client
+end
+
+func startPublish(xmqtt.Client client, c_ushort id, bytes payload) as xmqtt.ClientWrite
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    packet.setHeader(c_uchar(3), id)
+    packet.setPublish(b"sample", payload)
+    auto result = xmqtt.ClientWrite.allocate()
+    assert client.publishAsync(packet, null, result, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    packet.close()
+    return result
+end
+
+func expectAck(xmqtt.ClientWrite write, c_uchar expected)
+    assert write.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto ready, info = write.poll()
+    if ready != 1 or not info.HasPuback or info.Reason != expected then
+        println("PUBACK", ready, info.HasPuback, int(info.Reason), int(expected), int(info.Status))
+    end
+    assert ready == 1 and info.HasPuback and info.Reason == expected, "wrong retained PUBACK result"
+    write.close()
+end
+
+func requirePending(xmqtt.ClientWrite write)
+    auto ready, unused = write.poll()
+    assert ready == 0, "PUBACK must wait for durable completion"
+end
+
+func failTake(xmqtt.ServerRetainedRequest request, c_size budget)
+    assert armTakeFault(budget)
+    bool failed = false
+    try
+        request.take()
+    catch Error
+        failed = true
+    end
+    assert observeTakeFault() and failed, "owned ticket allocation did not fail"
+    assert request.copyTopic() == b"sample", "failed take must leave the request active"
+end
+
+func submit(Handoff handoff, xmqtt.ServerRetainedRequest request)
+    auto fields = request.info()
+    assert fields.Version == xmqtt.XMQTT_VERSION_5 and fields.RemainingMilliseconds == uint64(0)
+    assert fields.Received > c_double(0) and request.copyPublisherId() == b"retainer"
+    assert request.copyTopic() == b"sample"
+    auto wire = request.copyPublish()
+    int step = handoff.seen.load()
+    if step == 0 then
+        assert not fields.Remove and wire[wire.length - 1] == 97
+        handoff.ticket = request.take()
+        handoff.request = request
+    elseif step == 1 then
+        assert not fields.Remove and wire[wire.length - 1] == 98
+        failTake(request, c_size(0))
+        failTake(request, c_size(1))
+        // Returning without taking or completing declines without durable effect.
+    elseif step == 2 then
+        assert not fields.Remove and wire[wire.length - 1] == 101
+        request.complete(xmqtt.XMQTT_SERVER_RETAINED_REJECTED)
+    elseif step == 3 then
+        assert fields.Remove
+        request.complete(xmqtt.XMQTT_SERVER_RETAINED_COMMITTED)
+        bool consumed = false
+        try
+            request.info()
+        catch Error
+            consumed = true
+        end
+        assert consumed
+    else
+        assert not fields.Remove and wire[wire.length - 1] == 99
+        handoff.ticket = request.take()
+    end
+    handoff.seen.store(step + 1)
+end
+
+func install(NetEngine engine, Handoff handoff) as xmqtt.Server
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults(), func(c_uint version, xmqtt.ServerConnectRequest request) as c_uint
+        assert observeWorker(c_int(0))
+        return xmqtt.XMQTT_SERVER_ALLOW
+    end)
+    auto policy = func(xmqtt.ServerRetainedRequest request)
+        submit(handoff, request)
+    end
+    bool invalid = false
+    try
+        broker.setRetainedCommit(c_size(0), policy)
+    catch Error
+        invalid = true
+    end
+    assert invalid
+    broker.setRetainedCommit(c_size(65536), policy)
+    bool duplicate = false
+    try
+        broker.setRetainedCommit(c_size(65536), policy)
+    catch Error
+        duplicate = true
+    end
+    assert duplicate
+    return broker
+end
+
+func completeFirst(Handoff handoff, xmqtt.ClientWrite first)
+    waitUntil(handoff.seen, 1)
+    requirePending(first)
+    auto callback = handoff.request
+    assert callback != null
+    if callback != null then
+        bool expired = false
+        try
+            callback.info()
+        catch Error
+            expired = true
+        end
+        assert expired
+    end
+    auto ticket = handoff.ticket
+    assert ticket != null
+    if ticket != null then
+        assert ticket.copyTopic() == b"sample" and ticket.copyPublisherId() == b"retainer"
+        auto fields = ticket.info()
+        assert fields.Version == xmqtt.XMQTT_VERSION_5 and not fields.Remove
+        auto wire = ticket.copyPublish()
+        assert wire[wire.length - 1] == 97
+        bool invalid = false
+        try
+            ticket.complete(c_uint(99))
+        catch Error
+            invalid = true
+        end
+        assert invalid and ticket.copyPublish() == wire
+        requirePending(first)
+        ticket.complete(xmqtt.XMQTT_SERVER_RETAINED_COMMITTED)
+        bool consumed = false
+        try
+            ticket.complete(xmqtt.XMQTT_SERVER_RETAINED_COMMITTED)
+        catch Error
+            consumed = true
+        end
+        assert consumed
+        ticket.close()
+    end
+    expectAck(first, c_uchar(0x10))
+end
+
+func settleUnknown(Handoff handoff, xmqtt.Server broker, xmqtt.ClientWrite last)
+    waitUntil(handoff.seen, 5)
+    requirePending(last)
+    // Explicitly abandoning the application-owned duty seals native admission.
+    auto ticket = handoff.ticket
+    assert ticket != null
+    if ticket != null then
+        ticket.close()
+    end
+    uint64 deadline = time.monotonic() + uint64(10000)
+    while not broker.info().Closing and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    assert broker.info().Closing
+    assert last.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto ready, result = last.poll()
+    assert ready == 1 and not result.HasPuback
+    last.close()
+end
+
+func drainsAcceptedDuty(NetEngine engine)
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    auto handoff = Handoff()
+    auto policy = func(xmqtt.ServerRetainedRequest request)
+        handoff.ticket = request.take()
+        handoff.seen.store(1)
+    end
+    broker.setRetainedCommit(c_size(65536), policy)
+    int port = int(broker.listenTcp(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults()))
+    auto client = connect(engine, NetAddress.loopback(4, port))
+    auto write = startPublish(client, c_ushort(7), b"a")
+    waitUntil(handoff.seen, 1)
+    broker.stop()
+    assert broker.waitFor(int64(0)) == xmqtt.XMQTT_WAIT_TIMEOUT, "broker waits for accepted application duty"
+    auto ticket = handoff.ticket
+    assert ticket != null
+    if ticket != null then
+        assert ticket.copyTopic() == b"sample"
+        ticket.complete(xmqtt.XMQTT_SERVER_RETAINED_COMMITTED)
+        ticket.close()
+    end
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    broker.close()
+    write.close()
+    client.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto handoff = Handoff()
+    auto broker = install(engine, handoff)
+    int port = int(broker.listenTcp(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults()))
+    auto client = connect(engine, NetAddress.loopback(4, port))
+    completeFirst(handoff, startPublish(client, c_ushort(7), b"a"))
+    assert broker.info().RetainedTopics == 1
+    expectAck(startPublish(client, c_ushort(8), b"b"), c_uchar(0x97))
+    assert broker.info().RetainedTopics == 1
+    expectAck(startPublish(client, c_ushort(11), b"e"), c_uchar(0x83))
+    assert broker.info().RetainedTopics == 1
+    expectAck(startPublish(client, c_ushort(9), b""), c_uchar(0x10))
+    assert broker.info().RetainedTopics == 0
+    settleUnknown(handoff, broker, startPublish(client, c_ushort(10), b"c"))
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    broker.close()
+    client.close()
+    drainsAcceptedDuty(engine)
+    engine.close()
+    assert engine.wait(10000) and waitForWorkers(c_int(1))
+    println("xmqtt retained acceptance, completion ownership and retirement passed")
+    return 0
+end

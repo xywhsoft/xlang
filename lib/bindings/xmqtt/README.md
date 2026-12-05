@@ -407,6 +407,24 @@ Linux 使用 `./xl`。示例在本机完成两轮挑战和在线重新认证，�
 
 Linux 使用 `./xl`。示例对应用拥有的 JSON 文件执行原子写入，用 Base64 保存二进制字段、十进制字符串保存完整的 64 位标识和时限。重启后以 MQTT 报文验证 `SessionPresent`、待送 QoS 1 消息和 PUBACK，并用新客户端订阅验证保留消息。常规持久客户端需要独立保存自己的 `Session`。 [服务端快照候选回执](../../../dev/release-materials/provenance/xrt-xmqtt-server-checkpoint-candidate-20261205.json)
 
+### 在线提交保留消息
+
+在新 broker 上调用 `setRetainedCommit(pendingBytes, submit)`，然后恢复会话或开放监听。`pendingBytes` 限制原生待提交记录和排队数据的内存。原生 broker 在网络 Worker 上调用 `submit`，不同 Worker 可以同时进入回调。`info()` 返回 MQTT 版本、是否为删除标记、以毫秒计的剩余有效期和提交时的 XRT 单调秒数。需要持有主题、发布者或完整 PUBLISH 时，调用相应的 `copy` 方法。
+
+回调返回前可以选择以下方式。
+
+- 已获得权威存储的确定结果时，调用请求的 `complete(result)`。
+- 需要把 I/O 交给应用线程时，调用 `take()` 取得唯一的 `ServerRetainedTicket`。成功转交后不再访问请求。在票据完成前可读取它的记录，成功完成后调用 `close()` 释放包装对象。
+- 确定此次请求没有产生持久化变更时，可以直接返回，拒绝提交。
+
+`XMQTT_SERVER_RETAINED_COMMITTED` 表示已持久化，`XMQTT_SERVER_RETAINED_REJECTED` 表示确定无变更，`XMQTT_SERVER_RETAINED_UNKNOWN` 会封闭原生 broker 的接入并要求从权威存储恢复。主动关闭未完成的票据等同报告结果不确定。关闭 broker 后仍需完成已接收的票据，`waitFor()` 会等它们在原生 Worker 上退役，再关闭 broker 和 Engine。
+
+```powershell
+./xl.exe run extlibs/xmqtt/examples/commit_a_retained_mqtt_message.xl --native-linkage dynamic
+```
+
+Linux 使用 `./xl`。示例只允许一条待提交记录，将票据交给应用线程并原子写入文件，写入成功才确认。它随后用新 broker 和新订阅者验证恢复，输出 `acknowledged retained weather after file commit` 和 `restored retained weather for a fresh subscriber`。 [在线保留消息候选回执](../../../dev/release-materials/provenance/xrt-xmqtt-server-retained-candidate-20261205.json)
+
 ## 当前范围
 
-接下来的范围包括已升级流的所有权交接、应用层确认相关接口核查、服务端的 WS/WSS 和在线持久化事务，以及旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+接下来的范围包括已升级流的所有权交接、应用层确认相关接口核查、服务端的 WS/WSS、在线会话事务及保留消息和会话的合并提交，以及旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

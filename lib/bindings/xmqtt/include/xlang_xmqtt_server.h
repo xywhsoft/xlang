@@ -8,6 +8,15 @@ typedef struct XL6XmqttServerConnect XL6XmqttServerConnect;
 typedef struct XL6XmqttServerTopic XL6XmqttServerTopic;
 typedef struct XL6XmqttServerAuthRequest XL6XmqttServerAuthRequest;
 typedef struct XL6XmqttServerAuthExchange XL6XmqttServerAuthExchange;
+typedef struct XL6XmqttServerRetainedRequest XL6XmqttServerRetainedRequest;
+typedef struct XL6XmqttServerRetainedTicket XL6XmqttServerRetainedTicket;
+typedef struct XL6XmqttServerRetainedInfo {
+    xmqttversion Version;
+    uint64 RemainingMilliseconds;
+    double Received;
+    bool Remove;
+} XL6XmqttServerRetainedInfo;
+typedef void (*XL6XmqttServerRetainedSubmit)(XL6XmqttServerRetainedRequest*, void*);
 typedef xmqttserverauthdecision (*XL6XmqttServerAuthStep)(XL6XmqttServerAuthRequest*, void*);
 typedef void (*XL6XmqttServerAuthRelease)(XL6XmqttServerAuthExchange*, void*);
 
@@ -64,6 +73,21 @@ int xl6XmqttServerListenTlsWithOptions(XL6XmqttServer*, xvalue*, const XL6XmqttS
 int xl6XmqttServerInfo(XL6XmqttServer*, xmqttserverinfo*);
 bool xl6XmqttServerStop(XL6XmqttServer*);
 bool xl6XmqttServerCloseForCheckpoint(XL6XmqttServer*);
+bool xl6XmqttServerSetRetainedCommit(XL6XmqttServer*, size_t, XL6XmqttServerRetainedSubmit, void*,
+    const XL6XmqttClientCallbackOwner*);
+int xl6XmqttServerRetainedRequestInfo(XL6XmqttServerRetainedRequest*, XL6XmqttServerRetainedInfo*);
+xbytesview xl6XmqttServerRetainedRequestTopic(XL6XmqttServerRetainedRequest*);
+xbytesview xl6XmqttServerRetainedRequestPublisher(XL6XmqttServerRetainedRequest*);
+xbytesview xl6XmqttServerRetainedRequestPublish(XL6XmqttServerRetainedRequest*);
+bool xl6XmqttServerRetainedRequestComplete(XL6XmqttServerRetainedRequest*, xmqttserverretainedresult);
+int xl6XmqttServerRetainedRequestTake(XL6XmqttServerRetainedRequest*, XL6XmqttServerRetainedTicket**);
+extern const XL6_ForeignViewDescriptorV1 xl6XmqttServerRetainedTicketPolicy;
+void xl6XmqttServerRetainedTicketRollback(XL6XmqttServerRetainedTicket*);
+int xl6XmqttServerRetainedTicketInfo(XL6XmqttServerRetainedTicket*, XL6XmqttServerRetainedInfo*);
+xvalue* xl6XmqttServerRetainedTicketTopic(XL6XmqttServerRetainedTicket*);
+xvalue* xl6XmqttServerRetainedTicketPublisher(XL6XmqttServerRetainedTicket*);
+xvalue* xl6XmqttServerRetainedTicketPublish(XL6XmqttServerRetainedTicket*);
+bool xl6XmqttServerRetainedTicketComplete(XL6XmqttServerRetainedTicket*, xmqttserverretainedresult);
 int xl6XmqttServerVisitRetained(XL6XmqttServer*, xmqttserverretainedvisitor, void*, bool*);
 int xl6XmqttServerVisitSessions(XL6XmqttServer*, xmqttserversessionvisitor, void*, bool*);
 bool xl6XmqttServerRestoreRetained(XL6XmqttServer*, const xmqttserverretainedrecord*, size_t, uint64);

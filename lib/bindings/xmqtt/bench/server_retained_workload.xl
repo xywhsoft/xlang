@@ -1,0 +1,166 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int phase, c_int arm, c_int count)
+extern "xmqttRetainedBenchPrepare" @header("server_retained_reference.h") @no_raise func nativePrepare() as bool
+extern "xmqttRetainedBenchStart" @header("server_retained_reference.h") @no_raise func nativeStart() as c_ushort
+extern "xmqttRetainedBenchPending" @header("server_retained_reference.h") @no_raise func nativePending() as bool
+extern "xmqttRetainedBenchComplete" @header("server_retained_reference.h") @no_raise func nativeComplete() as bool
+extern "xmqttRetainedBenchRetire" @header("server_retained_reference.h") @no_raise func nativeRetire() as bool
+extern "xmqttRetainedBenchShutdown" @header("server_retained_reference.h") @no_raise func nativeShutdown() as bool
+
+class Pending
+    AtomicInt32 ready = AtomicInt32()
+    xmqtt.ServerRetainedTicket? ticket
+end
+
+func startSample() as uint64
+    startCounts()
+    return ticks()
+end
+
+func report(c_int phase, c_int arm, uint64 start)
+    uint64 elapsed = ticks() - start
+    printCounts(phase, arm, c_int(1))
+    println("sample", phase, arm, 1, elapsed, frequency())
+end
+
+func read(TcpStream peer, int count) as bytes
+    bytes data = b""
+    while data.length < count
+        auto chunk = peer.recv(count - data.length, 10000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    return data
+end
+
+func connect(NetEngine clients, c_ushort port) as TcpStream
+    auto peer = TcpStream(clients, NetAddress.loopback(4, int(port)))
+    assert peer.wait(TcpWait.open, 10000) == NetStatus.ok
+    assert peer.send(b"\x10\x12\x00\x04MQTT\x05\x02\x00\x00\x00\x00\x05bench") == NetStatus.ok
+    auto head = read(peer, 2)
+    assert head[0] == 32 and head[1] < 128
+    auto body = read(peer, int(head[1]))
+    assert body[1] == 0
+    return peer
+end
+
+func syncCommit(TcpStream peer, c_int arm)
+    uint64 start = startSample()
+    assert peer.send(b"\x33\x0c\x00\x06sample\x00\x07\x00x") == NetStatus.ok
+    assert read(peer, 5) == b"\x40\x03\x00\x07\x10"
+    report(c_int(1), arm, start)
+end
+
+func submitTombstone(TcpStream peer)
+    assert peer.send(b"\x33\x0b\x00\x06sample\x00\x08\x00") == NetStatus.ok
+end
+
+func tombstoneAck(TcpStream peer)
+    assert read(peer, 5) == b"\x40\x03\x00\x08\x10"
+end
+
+func nativeSample(NetEngine clients)
+    const c_int arm = 0
+    uint64 start = startSample()
+    auto port = nativeStart()
+    assert port != 0
+    report(c_int(0), arm, start)
+    auto peer = connect(clients, port)
+    syncCommit(peer, arm)
+    uint64 deadline = time.monotonic() + uint64(10000)
+    start = startSample()
+    submitTombstone(peer)
+    while not nativePending() and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    assert nativePending()
+    report(c_int(2), arm, start)
+    start = startSample()
+    assert nativeComplete()
+    tombstoneAck(peer)
+    report(c_int(3), arm, start)
+
+    peer.close()
+    start = startSample()
+    assert nativeRetire()
+    report(c_int(4), arm, start)
+end
+
+func managedSubmit(Pending pending, xmqtt.ServerRetainedRequest request)
+    auto fields = request.info()
+    assert fields.Version == xmqtt.XMQTT_VERSION_5 and fields.RemainingMilliseconds == uint64(0)
+    assert fields.Received > c_double(0)
+    if fields.Remove then
+        pending.ticket = request.take()
+        pending.ready.store(1)
+    else
+        request.complete(xmqtt.XMQTT_SERVER_RETAINED_COMMITTED)
+    end
+end
+
+func managedSample(NetEngine clients, NetEngine servers)
+    const c_int arm = 1
+    auto pending = Pending()
+    auto submit = func(xmqtt.ServerRetainedRequest request)
+        managedSubmit(pending, request)
+    end
+    uint64 start = startSample()
+    auto broker = xmqtt.Server.allocate()
+    broker.start(servers, xmqtt.Server.defaults())
+    broker.setRetainedCommit(c_size(65536), submit)
+    auto port = broker.listenTcp(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults())
+    report(c_int(0), arm, start)
+    auto peer = connect(clients, port)
+    syncCommit(peer, arm)
+    uint64 deadline = time.monotonic() + uint64(10000)
+    start = startSample()
+    submitTombstone(peer)
+    while pending.ready.load() == 0 and time.monotonic() < deadline
+        time.sleep(1)
+    end
+    assert pending.ready.load() == 1
+    report(c_int(2), arm, start)
+    start = startSample()
+    auto ticket = pending.ticket
+    assert ticket != null
+    if ticket != null then
+        ticket.complete(xmqtt.XMQTT_SERVER_RETAINED_COMMITTED)
+        ticket.close()
+    end
+    tombstoneAck(peer)
+    report(c_int(3), arm, start)
+
+    peer.close()
+    start = startSample()
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    broker.close()
+    report(c_int(4), arm, start)
+end
+
+func main(...) as int
+    auto clients = NetEngine(NetEngineOptions().withWorkers(2))
+    clients.start()
+    auto servers = NetEngine(NetEngineOptions().withWorkers(2))
+    servers.start()
+    assert nativePrepare()
+    for i in range(8)
+        if i % 2 == 0 then
+            nativeSample(clients)
+            managedSample(clients, servers)
+        else
+            managedSample(clients, servers)
+            nativeSample(clients)
+        end
+    end
+    assert nativeShutdown()
+    clients.close()
+    assert clients.wait(10000)
+    servers.close()
+    assert servers.wait(10000)
+    return 0
+end

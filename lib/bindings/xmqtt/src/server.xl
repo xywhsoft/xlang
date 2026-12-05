@@ -20,6 +20,9 @@ export const c_uint XMQTT_SERVER_RECORD_QUEUED = 4
 export const c_uint XMQTT_SERVER_RECORD_SENT = 5
 export const c_uint XMQTT_SERVER_RECORD_WILL = 6
 export const uint64 XMQTT_SERVER_CHECKPOINT_UNLIMITED = uint64(0xffffffffffffffff)
+export const c_uint XMQTT_SERVER_RETAINED_COMMITTED = 0
+export const c_uint XMQTT_SERVER_RETAINED_REJECTED = 1
+export const c_uint XMQTT_SERVER_RETAINED_UNKNOWN = 2
 
 export const c_uint XMQTT_ACCEPT_ROUND_ROBIN = 0
 export const c_uint XMQTT_ACCEPT_LOCAL = 1
@@ -160,6 +163,36 @@ export extern "const xmqttserversessionrecord*" class ServerSessionRecord @heade
     extern "xl6XmqttServerSessionGroup" @no_raise @c_result("bytes_view") func copyGroup() as bytes?
 end
 
+export extern "XL6XmqttServerRetainedInfo" struct ServerRetainedInfo @header("xlang_xmqtt_server.h")
+    c_uint Version
+    uint64 RemainingMilliseconds
+    c_double Received
+    bool Remove
+end
+
+extern "xl6XmqttServerRetainedTicketRollback" @header("xlang_xmqtt_server.h") @no_raise @nonblocking @c_result("local_drop") func _dropRetainedTicket(ServerRetainedTicket ticket)
+
+export extern "XL6XmqttServerRetainedTicket*" class ServerRetainedTicket @header("xlang_xmqtt_server.h") @lifetime("owned") @policy("xl6XmqttServerRetainedTicketPolicy")
+    native point handle
+    extern "xl6XmqttServerRetainedTicketInfo" @no_raise @c_output(1,1) func info() as ServerRetainedInfo
+    extern "xl6XmqttServerRetainedTicketTopic" func copyTopic() as bytes
+    extern "xl6XmqttServerRetainedTicketPublisher" func copyPublisherId() as bytes
+    extern "xl6XmqttServerRetainedTicketPublish" func copyPublish() as bytes
+    extern "xl6XmqttServerRetainedTicketComplete" @no_raise @c_result("bool_status") func complete(c_uint result)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6XmqttServerRetainedRequest*" class ServerRetainedRequest @header("xlang_xmqtt_server.h") @lifetime("callback")
+    native point handle
+    extern "xl6XmqttServerRetainedRequestInfo" @no_raise @c_output(1,1) func info() as ServerRetainedInfo
+    extern "xl6XmqttServerRetainedRequestTopic" @no_raise @c_result("bytes_view") func copyTopic() as bytes
+    extern "xl6XmqttServerRetainedRequestPublisher" @no_raise @c_result("bytes_view") func copyPublisherId() as bytes
+    extern "xl6XmqttServerRetainedRequestPublish" @no_raise @c_result("bytes_view") func copyPublish() as bytes
+    extern "xl6XmqttServerRetainedRequestComplete" @no_raise @c_result("bool_status") func complete(c_uint result)
+    extern "xl6XmqttServerRetainedRequestTake" @no_raise @c_result("owned_view") @factory(1,1,_dropRetainedTicket) func take() as ServerRetainedTicket
+end
+
+export typedef ServerRetainedSubmit = func(ServerRetainedRequest)
 export typedef ServerRetainedVisit = func(ServerRetainedRecord) as bool
 export typedef ServerSessionVisit = func(ServerSessionRecord) as bool
 export typedef ServerAuthStep = func(ServerAuthRequest) as c_uint
@@ -184,6 +217,7 @@ export extern "XL6XmqttServer*" class Server @header("xlang_xmqtt_server.h") @li
     extern "xl6XmqttServerInfo" @no_raise @c_output(1,1) func info() as ServerInfo
     extern "xl6XmqttServerStop" @no_raise @c_result("bool_status") func stop()
     extern "xl6XmqttServerCloseForCheckpoint" @no_raise @c_result("bool_status") func closeForCheckpoint()
+    extern "xl6XmqttServerSetRetainedCommit" @no_raise @c_owned_callback(1,-1,"XL6XmqttClientCallbackOwner",0) @c_result("bool_status") func setRetainedCommit(c_size pendingBytes, ServerRetainedSubmit submit)
     extern "xl6XmqttServerVisitRetained" @no_raise @c_sync_callback(0,-1,0) @c_output(3,1) func visitRetained(ServerRetainedVisit visitor) as bool
     extern "xl6XmqttServerVisitSessions" @no_raise @c_sync_callback(0,-1,0) @c_output(3,1) func visitSessions(ServerSessionVisit visitor) as bool
     extern "xl6XmqttServerRestoreRetained" @no_raise @c_array_group(1,0,4,"size_t",4) @c_array_record(1,"xmqttserverretainedrecord") @c_array_field(1,"Version",0,"value") @c_array_span_field(1,"PublisherId.Data","PublisherId.Size",1,"const char*","size_t") @c_array_span_field(1,"Publish.Data","Publish.Size",2,"const uint8_t*","size_t") @c_array_field(1,"RemainingMilliseconds",3,"value") @c_result("bool_status") func restoreRetainedColumns(array<c_uint> versions, array<bytes> publishers, array<bytes> packets, array<uint64> remainingMillis, int count=-1, uint64 elapsedMillis=0)

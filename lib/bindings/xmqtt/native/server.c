@@ -40,6 +40,10 @@ struct XL6XmqttServer {
     void* topicData;
     XL6XmqttClientCallbackOwner connectOwner, topicOwner;
     ServerAuthHandlers auth;
+    xatomic32 retainedInstalled;
+    XL6XmqttServerRetainedSubmit retainedSubmit;
+    void* retainedData;
+    XL6XmqttClientCallbackOwner retainedOwner;
 };
 
 struct XL6XmqttServerConnect {
@@ -158,6 +162,7 @@ int xl6XmqttServerAllocate(XL6XmqttServer** output)
     XL6XmqttServer* server = xrtCalloc(1, sizeof(*server));
     if (!server) return -1;
     xrtAtomic32Init(&server->stopping, 0);
+    xrtAtomic32Init(&server->retainedInstalled, 0);
     xrtAtomicPtrInit(&server->listeners, NULL);
     *output = server;
     return 0;
@@ -559,6 +564,7 @@ static bool destroyServer(void* raw)
         listener = next;
     }
     dropAuthorizers(server);
+    xl6XmqttDropCallback(&server->retainedOwner);
     xl6XmqttServerRollback(server);
     return true;
 }
@@ -570,7 +576,8 @@ static bool traceServer(const void* raw, XL6_ModuleOwnershipVisit visit, void* c
     const XL6XmqttServer* server = raw;
     return !server->native && !xrtAtomicPtrLoad(&server->listeners, XMEMORY_ACQUIRE) &&
         !server->connectOwner.reference.Data && !server->topicOwner.reference.Data &&
-        !server->auth.stepOwner.reference.Data && !server->auth.releaseOwner.reference.Data;
+        !server->auth.stepOwner.reference.Data && !server->auth.releaseOwner.reference.Data &&
+        !server->retainedOwner.reference.Data;
 }
 
 const XL6_ForeignViewDescriptorV1 xl6XmqttServerPolicy = {
@@ -585,6 +592,177 @@ const XL6_ForeignViewDescriptorV1 xl6XmqttServerPolicy = {
 };
 
 static xbytesview bytesFromText(xstrview text) { return (xbytesview){(cbytes)text.Data, text.Size}; }
+
+typedef struct RetainedCommit {
+    xmqttserverretainedticket* native;
+    xstrview topic;
+    const xmqttserverretainedrecord* record;
+    double received;
+    bool remove;
+} RetainedCommit;
+
+struct XL6XmqttServerRetainedRequest {
+    RetainedCommit commit;
+};
+
+struct XL6XmqttServerRetainedTicket {
+    RetainedCommit commit;
+    xatomic32 busy;
+    /* Only factory rollback can use the callback's stack address. */
+    XL6XmqttServerRetainedRequest* request;
+};
+
+static bool submitRetained(xmqttserverretainedticket* ticket, xstrview topic,
+    const xmqttserverretainedrecord* record, bool remove, double received, void* raw)
+{
+    const XL6XmqttServer* server = raw;
+    XL6XmqttServerRetainedRequest request = {{ticket, topic, record, received, remove}};
+    server->retainedSubmit(&request, server->retainedData);
+    return !request.commit.native;
+}
+
+bool xl6XmqttServerSetRetainedCommit(XL6XmqttServer* server, size_t pendingBytes,
+    XL6XmqttServerRetainedSubmit submit, void* data, const XL6XmqttClientCallbackOwner* owner)
+{
+    if (!canRestore(server)) return false;
+    uint32 expected = 0;
+    if (!xrtAtomic32CompareExchange(&server->retainedInstalled, &expected, 1, XMEMORY_ACQ_REL, XMEMORY_ACQUIRE))
+        return serverError(XERR_STATE, "MQTT retained commit hook is already installed");
+    bool held = xl6XmqttHoldCallback(&server->retainedOwner, owner);
+    if (held) {
+        server->retainedSubmit = submit;
+        server->retainedData = data;
+        if (xmqttServerSetRetainedCommit(server->native, pendingBytes, submitRetained, server)) return true;
+        server->retainedSubmit = NULL;
+        server->retainedData = NULL;
+        xl6XmqttDropCallback(&server->retainedOwner);
+    }
+    xrtAtomic32Store(&server->retainedInstalled, 0, XMEMORY_RELEASE);
+    return false;
+}
+
+static bool activeRetained(const RetainedCommit* commit)
+{
+    return commit->native || serverError(XERR_STATE, "MQTT retained commit duty was transferred or completed");
+}
+
+static bool retainedInfo(const RetainedCommit* commit, XL6XmqttServerRetainedInfo* output)
+{
+    *output = (XL6XmqttServerRetainedInfo){commit->record->Version, commit->record->RemainingMilliseconds,
+        commit->received, commit->remove};
+    return true;
+}
+
+static bool completeRetained(RetainedCommit* commit, xmqttserverretainedresult result)
+{
+    if (!activeRetained(commit) || !xmqttServerCompleteRetained(commit->native, result)) return false;
+    commit->native = NULL;
+    return true;
+}
+
+int xl6XmqttServerRetainedRequestTake(XL6XmqttServerRetainedRequest* request, XL6XmqttServerRetainedTicket** output)
+{
+    if (!activeRetained(&request->commit)) return 0;
+    XL6XmqttServerRetainedTicket* ticket = xrtMalloc(sizeof(*ticket));
+    if (!ticket) return 0;
+    ticket->commit = request->commit;
+    ticket->request = request;
+    xrtAtomic32Init(&ticket->busy, 0);
+    request->commit.native = NULL;
+    *output = ticket;
+    return 1;
+}
+
+void xl6XmqttServerRetainedTicketRollback(XL6XmqttServerRetainedTicket* ticket)
+{
+    ticket->request->commit.native = ticket->commit.native;
+    xrtFree(ticket);
+}
+
+static void endRetainedTicket(XL6XmqttServerRetainedTicket* ticket)
+{
+    xrtAtomic32Store(&ticket->busy, 0, XMEMORY_RELEASE);
+}
+
+static bool beginRetainedTicket(XL6XmqttServerRetainedTicket* ticket)
+{
+    uint32 expected = 0;
+    if (!xrtAtomic32CompareExchange(&ticket->busy, &expected, 1, XMEMORY_ACQ_REL, XMEMORY_ACQUIRE))
+        return serverError(XERR_STATE, "MQTT retained commit ticket is already in use");
+    if (activeRetained(&ticket->commit)) return true;
+    endRetainedTicket(ticket);
+    return false;
+}
+
+static bool dropRetainedTicket(void* raw)
+{
+    XL6XmqttServerRetainedTicket* ticket = raw;
+    if (ticket->commit.native && !completeRetained(&ticket->commit, XMQTT_SERVER_RETAINED_UNKNOWN)) return false;
+    xrtFree(ticket);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XmqttServerRetainedTicketPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xmqtt.server.retained_ticket", .watchAlignment = 1,
+    .callAlignment = 1, .Destroy = dropRetainedTicket, .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF
+};
+
+int xl6XmqttServerRetainedRequestInfo(XL6XmqttServerRetainedRequest* request, XL6XmqttServerRetainedInfo* output)
+{ return activeRetained(&request->commit) && retainedInfo(&request->commit, output); }
+
+xbytesview xl6XmqttServerRetainedRequestTopic(XL6XmqttServerRetainedRequest* request)
+{ return activeRetained(&request->commit) ? bytesFromText(request->commit.topic) : (xbytesview){0}; }
+
+xbytesview xl6XmqttServerRetainedRequestPublisher(XL6XmqttServerRetainedRequest* request)
+{ return activeRetained(&request->commit) ? bytesFromText(request->commit.record->PublisherId) : (xbytesview){0}; }
+
+xbytesview xl6XmqttServerRetainedRequestPublish(XL6XmqttServerRetainedRequest* request)
+{ return activeRetained(&request->commit) ? request->commit.record->Publish : (xbytesview){0}; }
+
+bool xl6XmqttServerRetainedRequestComplete(XL6XmqttServerRetainedRequest* request, xmqttserverretainedresult result)
+{ return completeRetained(&request->commit, result); }
+
+int xl6XmqttServerRetainedTicketInfo(XL6XmqttServerRetainedTicket* ticket, XL6XmqttServerRetainedInfo* output)
+{
+    if (!beginRetainedTicket(ticket)) return 0;
+    retainedInfo(&ticket->commit, output);
+    endRetainedTicket(ticket);
+    return 1;
+}
+
+/* Materialize each requested span before another thread can finish the duty. */
+xvalue* xl6XmqttServerRetainedTicketTopic(XL6XmqttServerRetainedTicket* ticket)
+{
+    if (!beginRetainedTicket(ticket)) return NULL;
+    xvalue* copy = xrtValueBytes(bytesFromText(ticket->commit.topic));
+    endRetainedTicket(ticket);
+    return copy;
+}
+
+xvalue* xl6XmqttServerRetainedTicketPublisher(XL6XmqttServerRetainedTicket* ticket)
+{
+    if (!beginRetainedTicket(ticket)) return NULL;
+    xvalue* copy = xrtValueBytes(bytesFromText(ticket->commit.record->PublisherId));
+    endRetainedTicket(ticket);
+    return copy;
+}
+
+xvalue* xl6XmqttServerRetainedTicketPublish(XL6XmqttServerRetainedTicket* ticket)
+{
+    if (!beginRetainedTicket(ticket)) return NULL;
+    xvalue* copy = xrtValueBytes(ticket->commit.record->Publish);
+    endRetainedTicket(ticket);
+    return copy;
+}
+
+bool xl6XmqttServerRetainedTicketComplete(XL6XmqttServerRetainedTicket* ticket, xmqttserverretainedresult result)
+{
+    if (!beginRetainedTicket(ticket)) return false;
+    bool completed = completeRetained(&ticket->commit, result);
+    endRetainedTicket(ticket);
+    return completed;
+}
 
 xbytesview xl6XmqttServerRetainedPublisher(const xmqttserverretainedrecord* record)
 { return bytesFromText(record->PublisherId); }

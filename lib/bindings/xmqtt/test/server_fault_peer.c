@@ -57,3 +57,13 @@ bool xmqttTestFailRetainedRestore(XL6XmqttServer* server, xvalue* value)
     xmqttserverinfo info;
     return injected && !restored && xl6XmqttServerInfo(server, &info) && !info.RetainedTopics && !info.RetainedBytes;
 }
+
+bool xmqttTestArmRetainedTakeFault(size_t budget) { return xrtMemDebugFailAfter(budget); }
+
+bool xmqttTestObserveRetainedTakeFault(void)
+{
+    bool injected = xrtMemDebugFailTriggered();
+    xrtMemDebugFailClear();
+    xrtClearError();
+    return injected;
+}
