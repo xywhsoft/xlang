@@ -1,0 +1,208 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "diagnosticsToolCommit": "c74b0d5e1",
+  "controlTestsPassed": 59,
+  "originalCalibration": {
+    "result": {
+      "path": "E:/xlang-lsp-0446-generator-formal/calibration/benchmark/result.json",
+      "sha256": "26b771fe49bdd5d1c1b6525b9b017ea05703aa4b306e21c54f676c74dcd20048",
+      "bytes": 39221689
+    },
+    "orderInspection": {
+      "path": "E:/xlang-lsp-0447-scheduler/calibration-first-arm.json",
+      "sha256": "452d4d3f2edd4512cb883023d6dee1c48940914bc257144e881a31c4c07dd484",
+      "bytes": 38831
+    },
+    "failedWireGates": 19,
+    "matchingWorkCounterPairs": 2880,
+    "pairedMedianReversals": 12,
+    "orderBreakdown": [
+      {
+        "gate": "32-single-literal/first/wireP50",
+        "baselineFirstMedianMs": 1.78,
+        "candidateFirstMedianMs": 1.2134,
+        "oppositeSigns": false
+      },
+      {
+        "gate": "32-single-literal/hot/wireP50",
+        "baselineFirstMedianMs": 0.0587,
+        "candidateFirstMedianMs": 0.7651,
+        "oppositeSigns": false
+      },
+      {
+        "gate": "32-single-declaration/cold/wireP50",
+        "baselineFirstMedianMs": -5.8256,
+        "candidateFirstMedianMs": 1.1746,
+        "oppositeSigns": true
+      },
+      {
+        "gate": "32-single-declaration/hot/wireP95",
+        "baselineFirstMedianMs": -0.5899,
+        "candidateFirstMedianMs": 0.0072,
+        "oppositeSigns": true
+      },
+      {
+        "gate": "32-single-trailing-comment/hot/wireP95",
+        "baselineFirstMedianMs": 0.2734,
+        "candidateFirstMedianMs": -0.2225,
+        "oppositeSigns": true
+      },
+      {
+        "gate": "32-imported-literal/cold/wireP50",
+        "baselineFirstMedianMs": -2.9325,
+        "candidateFirstMedianMs": -4.7641,
+        "oppositeSigns": false
+      },
+      {
+        "gate": "32-imported-literal/first/wireP50",
+        "baselineFirstMedianMs": -0.9885,
+        "candidateFirstMedianMs": 0.1043,
+        "oppositeSigns": true
+      },
+      {
+        "gate": "32-imported-literal/hot/wireP95",
+        "baselineFirstMedianMs": -0.7017,
+        "candidateFirstMedianMs": 0.4617,
+        "oppositeSigns": true
+      },
+      {
+        "gate": "32-imported-trailing-comment/first/wireP50",
+        "baselineFirstMedianMs": -2.1151,
+        "candidateFirstMedianMs": 1.5141,
+        "oppositeSigns": true
+      },
+      {
+        "gate": "32-imported-trailing-comment/hot/wireP95",
+        "baselineFirstMedianMs": -0.4394,
+        "candidateFirstMedianMs": -0.166,
+        "oppositeSigns": false
+      },
+      {
+        "gate": "512-single-literal/cold/wireP50",
+        "baselineFirstMedianMs": -17.9652,
+        "candidateFirstMedianMs": 44.8265,
+        "oppositeSigns": true
+      },
+      {
+        "gate": "512-single-literal/first/wireP50",
+        "baselineFirstMedianMs": -26.4057,
+        "candidateFirstMedianMs": 7.5917,
+        "oppositeSigns": true
+      },
+      {
+        "gate": "512-single-literal/hot/wireP95",
+        "baselineFirstMedianMs": -14.8925,
+        "candidateFirstMedianMs": 1.3578,
+        "oppositeSigns": true
+      },
+      {
+        "gate": "512-single-declaration/hot/wireP95",
+        "baselineFirstMedianMs": -1.8482,
+        "candidateFirstMedianMs": 1.7488,
+        "oppositeSigns": true
+      },
+      {
+        "gate": "512-single-trailing-comment/hot/wireP95",
+        "baselineFirstMedianMs": 0.7869,
+        "candidateFirstMedianMs": 0.3518,
+        "oppositeSigns": false
+      },
+      {
+        "gate": "512-imported-literal/hot/wireP95",
+        "baselineFirstMedianMs": 0.7981,
+        "candidateFirstMedianMs": 4.6026,
+        "oppositeSigns": false
+      },
+      {
+        "gate": "512-imported-declaration/cold/wireP50",
+        "baselineFirstMedianMs": 26.9144,
+        "candidateFirstMedianMs": -41.6578,
+        "oppositeSigns": true
+      },
+      {
+        "gate": "512-imported-trailing-comment/first/wireP50",
+        "baselineFirstMedianMs": -8.2651,
+        "candidateFirstMedianMs": -3.5979,
+        "oppositeSigns": false
+      },
+      {
+        "gate": "512-imported-trailing-comment/hot/wireP95",
+        "baselineFirstMedianMs": 0.5954,
+        "candidateFirstMedianMs": -4.0376,
+        "oppositeSigns": true
+      }
+    ]
+  },
+  "focusedStockReplay": {
+    "run": {
+      "path": "E:/xlang-lsp-0447-scheduler/pilot-run.json",
+      "sha256": "af8c67b704d13475979874692da466213af168fa9cadc01cc2ce75c4082705ec",
+      "bytes": 1783
+    },
+    "result": {
+      "path": "E:/xlang-lsp-0447-scheduler/imported-literal/result.json",
+      "sha256": "24005df6da77e65781dea67dbb4bd421e55b885bb42b450356f8abb116c033fe",
+      "bytes": 3320108
+    },
+    "timing": {
+      "path": "E:/xlang-lsp-0447-scheduler/pilot-inspection.json",
+      "sha256": "dc1604990d815a6f4f6de0eedda128310484301c7fd45a79f525c046a7251e7a",
+      "bytes": 2534
+    },
+    "counters": {
+      "path": "E:/xlang-lsp-0447-scheduler/host-counters.csv",
+      "sha256": "c046017fcfc8fba7ccd72b0b8536eeb15d05cfbabe7d1b35fb9f6d1c16dd0150",
+      "bytes": 15466
+    },
+    "context": {
+      "path": "E:/xlang-lsp-0447-scheduler/host-context.json",
+      "sha256": "986277f24a596fb47b7db4f238cf609a46f00e795fbcc36a41108742172a5fa5",
+      "bytes": 190
+    },
+    "queries": 480,
+    "processes": 32,
+    "passedGates": 12,
+    "totalGates": 14,
+    "failedGates": [
+      {
+        "name": "512-imported-literal/hot/wireP95",
+        "actual": 296.2321,
+        "limit": 264.485025,
+        "passed": false,
+        "baseline": 296.2321,
+        "candidate": 251.8905
+      },
+      {
+        "name": "512-imported-literal/hot/cpuP50",
+        "actual": 203.125,
+        "limit": 196.875,
+        "passed": false,
+        "baseline": 187.5,
+        "candidate": 203.125
+      }
+    ],
+    "workCounterMatches": 240,
+    "pairedRequests": 240,
+    "counterSamples": 62,
+    "medianLogicalProcessorIdlePercent": {
+      "_Total": 68.09,
+      "0,4": 88.12,
+      "0,5": 92.66,
+      "0,6": 76.32,
+      "0,7": 95.95,
+      "0,8": 29.3,
+      "0,9": 71.73
+    },
+    "minimumAvailableCommitGiB": 5.788,
+    "minimumAvailablePhysicalGiB": 8.055,
+    "clockScope": "PDH whole-host and logical-processor samples include the benchmark processes.",
+    "trace": "WPR session creation denied with code 0x80070005. No scheduler ETL was collected.",
+    "measuredDuringCDriveRelocation": true
+  },
+  "comparisonReceipt": {
+    "path": "E:/xlang-lsp-0446-generator-formal/comparison/qualification.json",
+    "sha256": "9db52857ebe8f8b57748b28c8e455639216ef5c6fb184a42b3a47130c601fe4f",
+    "bytes": 3641
+  }
+}
