@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "sourceCommit": "cfba97a5c",
+  "qualification": {
+    "path": "dev/release-materials/provenance/lsp-ir-shared-conversion-paired-qualification-20261206.json",
+    "bytes": 5048,
+    "sha256": "7233891aafff65b798a480a33e9784aec69e591907bd6f9dbe56266db0eb0dc6"
+  },
+  "driver": {
+    "path": "ide/tools/check_lsp_editor_soak.py",
+    "bytes": 14074,
+    "sha256": "2ab3bc19fe09263756f0d02a3a508ddd2ca68cc7a0fc4b3176fceaded2277ce2"
+  },
+  "platforms": {
+    "windows": {
+      "verified": {
+        "workflow": {
+          "path": "E:/xlang-lsp-0469-processor-idle/windows-conversion-editor-soak/workflow.json",
+          "bytes": 960,
+          "sha256": "d8fc26cf28314cd938fba167fd7fba8a57813fa7ce63fbeb0fc2b379670803cb"
+        },
+        "result": {
+          "path": "E:/xlang-lsp-0469-processor-idle/windows-conversion-editor-soak/candidate/result.json",
+          "bytes": 432760,
+          "sha256": "17938609fd9ba871d970310b71060f7855030703eed05a1e55665800e0503e38"
+        },
+        "log": {
+          "path": "E:/xlang-lsp-0469-processor-idle/windows-conversion-editor-soak/runner.log",
+          "bytes": 1834,
+          "sha256": "9862e31ecb08abe32e9d2d806523269c20cad548c181a7b97fb204c1145c5889"
+        },
+        "status": "passed",
+        "memoryField": "private",
+        "lastTenClosedRange": [
+          196489216,
+          281575424
+        ],
+        "peakSampledBytes": 304013312,
+        "epochs": 40,
+        "requests": 480,
+        "definitionChecks": 40,
+        "cursorInvalidations": 160,
+        "zeroClosedRoots": 40,
+        "durationSeconds": 159.79699999999139,
+        "settings": {
+          "functionsPerModule": 128,
+          "epochs": 40,
+          "secondsBetweenStarts": 4.0,
+          "automaticDiagnostics": true,
+          "backgroundWorkspaceSymbols": false,
+          "primeCursor": true,
+          "sourceLines": 7958
+        }
+      },
+      "interruptedAttempts": []
+    },
+    "linux": {
+      "verified": {
+        "workflow": {
+          "path": "E:/xlang-lsp-0469-processor-idle/linux-conversion-editor-soak/workflow.json",
+          "bytes": 901,
+          "sha256": "796957f2eaa462e3e0f2a6a55262832f905aa538d59dbfd4a5b48f4761103c89"
+        },
+        "result": {
+          "path": "E:/xlang-lsp-0469-processor-idle/linux-conversion-editor-soak/candidate/result.json",
+          "bytes": 383956,
+          "sha256": "aa6e62a929a30f4538c011d5d561db7b4d16ce8415ae6ad1f016ea181f8646e2"
+        },
+        "log": {
+          "path": "E:/xlang-lsp-0469-processor-idle/linux-conversion-editor-soak/runner.log",
+          "bytes": 2113,
+          "sha256": "f81d0fb202237d99a1841d890f1f475f31bcaef0ec1f47ff54fc98cef94ed539"
+        },
+        "status": "passed",
+        "memoryField": "privateResident",
+        "lastTenClosedRange": [
+          367452160,
+          367452160
+        ],
+        "peakSampledBytes": 391225344,
+        "epochs": 40,
+        "requests": 480,
+        "definitionChecks": 40,
+        "cursorInvalidations": 160,
+        "zeroClosedRoots": 40,
+        "durationSeconds": 158.81955924599606,
+        "settings": {
+          "functionsPerModule": 128,
+          "epochs": 40,
+          "secondsBetweenStarts": 4.0,
+          "automaticDiagnostics": true,
+          "backgroundWorkspaceSymbols": false,
+          "primeCursor": true,
+          "sourceLines": 7958
+        }
+      },
+      "interruptedAttempts": []
+    }
+  }
+}
