@@ -117,6 +117,11 @@ def check(xl, out, timeout):
         "digest-challenge": (examples / "read_digest_challenge.xl", [], "SHA-256 catalog"),
         "digest-extended-username": (examples / "read_digest_extended_username.xl", [], "extended username, nonce count 10"),
         "digest-authentication-info": (examples / "write_digest_authentication_info.xl", [], "nextnonce=\"server-next\""),
+        "auth-schemes": (test / "auth_schemes_contract.xl", [], "xhttp Basic and Bearer wire contracts passed"),
+        "auth-schemes-rollback": (test / "auth_schemes_failures.xl", [], "xhttp Basic and Bearer rollback and borrowing passed"),
+        "basic-credentials": (examples / "write_basic_credentials.xl", [], "Basic round trip: example-reader"),
+        "bearer-credentials": (examples / "read_bearer_credentials.xl", [], "Bearer token syntax accepted"),
+        "bearer-challenge": (examples / "read_bearer_challenge.xl", [], "invalid_token (token expired)"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

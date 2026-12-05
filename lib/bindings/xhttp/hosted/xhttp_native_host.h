@@ -62,6 +62,11 @@ typedef struct XhttpNativeContract {
     uint32 digestInfoSize, digestInfoFlagsOffset, digestInfoAlgorithmOffset;
     uint32 digestInfoQopOffset, digestInfoNonceCountOffset, digestInfoNextNonceOffset;
     uint32 digestInfoResponseOffset, digestInfoCnonceOffset;
+    uint32 basicSize, basicUserOffset, basicPasswordOffset;
+    uint32 basicChallengeSize, basicChallengeRealmOffset, basicChallengeUtf8Offset;
+    uint32 bearerChallengeSize, bearerChallengeFlagsOffset, bearerChallengeRealmOffset;
+    uint32 bearerChallengeScopeOffset, bearerChallengeErrorOffset, bearerChallengeErrorDescriptionOffset;
+    uint32 bearerChallengeErrorUriOffset;
     const char* xrtSha256;
     const char* xhttpSha256;
 } XhttpNativeContract;
@@ -74,7 +79,7 @@ typedef struct XhttpNativeContract {
 #error "The xhttp native artifact requires a qualified target ABI"
 #endif
 
-#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 17u, XHTTP_HOST_TARGET, \
+#define XHTTP_NATIVE_CONTRACT_INIT {sizeof(XhttpNativeContract), 18u, XHTTP_HOST_TARGET, \
     sizeof(xstrview), offsetof(xstrview, Size), sizeof(xhttpfield), offsetof(xhttpfield, Value), \
     sizeof(xurl), offsetof(xurl, Path), sizeof(xquerypair), sizeof(xqueryparamsconfig), sizeof(xformfield), \
     sizeof(xhttpheadersconfig), offsetof(xhttpheadersconfig, MaxBytes), sizeof(xhttplanguagecursor), \
@@ -140,6 +145,11 @@ typedef struct XhttpNativeContract {
     offsetof(xhttpdigestinfo, Algorithm), offsetof(xhttpdigestinfo, Qop), \
     offsetof(xhttpdigestinfo, NonceCount), offsetof(xhttpdigestinfo, NextNonce), \
     offsetof(xhttpdigestinfo, Response), offsetof(xhttpdigestinfo, Cnonce), \
+    sizeof(xhttpbasicauth), offsetof(xhttpbasicauth, User), offsetof(xhttpbasicauth, Password), \
+    sizeof(xhttpbasicchallenge), offsetof(xhttpbasicchallenge, Realm), offsetof(xhttpbasicchallenge, Utf8), \
+    sizeof(xhttpbearerchallenge), offsetof(xhttpbearerchallenge, Flags), offsetof(xhttpbearerchallenge, Realm), \
+    offsetof(xhttpbearerchallenge, Scope), offsetof(xhttpbearerchallenge, Error), \
+    offsetof(xhttpbearerchallenge, ErrorDescription), offsetof(xhttpbearerchallenge, ErrorUri), \
     XHTTP_HOST_XRT_SHA256, XHTTP_HOST_XHTTP_SHA256}
 
 enum {

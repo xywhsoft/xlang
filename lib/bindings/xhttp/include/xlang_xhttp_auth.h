@@ -13,6 +13,52 @@ static inline xbytesview xl6XhttpAuthOptionalBytes(xstrview view)
     return view.Data ? xl6XhttpPresentBytes(view) : (xbytesview){0};
 }
 
+typedef struct XL6XhttpAuthSlice {
+    size_t Offset;
+    size_t Length;
+    bool Present;
+} XL6XhttpAuthSlice;
+
+/* A descriptor is relative to the caller's original buffer or wire input. */
+static inline XL6XhttpAuthSlice xl6XhttpAuthSlice(xstrview view, const void* base, size_t size)
+{
+    if (!view.Data) return (XL6XhttpAuthSlice){0};
+    uintptr_t start = (uintptr_t)base;
+    uintptr_t field = (uintptr_t)view.Data;
+    if (!base || field < start || field - start > size || view.Size > size - (field - start)) {
+        xrtSetErrorKind(XERR_INTERNAL);
+        return (XL6XhttpAuthSlice){0};
+    }
+    return (XL6XhttpAuthSlice){field - start, view.Size, true};
+}
+
+static inline bool xl6XhttpAuthSliceView(const void* source, size_t size,
+    const XL6XhttpAuthSlice* slice, xstrview* value)
+{
+    *value = (xstrview){0};
+    if (!slice->Present) return true;
+    if ((size && !source) || slice->Offset > size || slice->Length > size - slice->Offset) {
+        xrtSetErrorKind(XERR_RANGE);
+        return false;
+    }
+    const char* base = source ? source : "";
+    *value = (xstrview){base + slice->Offset, slice->Length};
+    return true;
+}
+
+static inline void xl6XhttpAuthSliceBytes(const void* source, size_t size,
+    const XL6XhttpAuthSlice* slice, xbytesview* value)
+{
+    xstrview view;
+    xl6XhttpAuthSliceView(source, size, slice, &view);
+    *value = xl6XhttpAuthOptionalBytes(view);
+}
+
+static inline void xl6XhttpAuthWireSliceBytes(xbytesview wire, const XL6XhttpAuthSlice* slice, xbytesview* value)
+{
+    xl6XhttpAuthSliceBytes(wire.Data, wire.Size, slice, value);
+}
+
 static inline void xl6XhttpAuthParamNext(xbytesview parameters, size_t offset, int* status, size_t* next,
     uint32* flags, xbytesview* name, xbytesview* value)
 {

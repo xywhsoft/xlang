@@ -295,6 +295,22 @@ xl run lib/bindings/xhttp/examples/encode_extended_filename.xl
 
 第一个示例按线路顺序打印 `Digest images, archive` 和 `Basic images`。第二个示例输出 `UTF-8'en'caf%C3%A9.txt` 并验证解码结果。 [认证字段候选回执](../../../dev/release-materials/provenance/xrt-xhttp-auth-fields-candidate-20261205.json)
 
+## Basic 和 Bearer
+
+`BasicCredentials` 和 `BasicChallenge` 分别处理 Basic 凭据和质询，接收原始字节。质询的 `Utf8` 字段保留服务端声明。Basic 的 Base64 字段含可还原的凭据，本节示例使用虚构数据。
+
+`BearerCredentials.read()` 返回 token 在原字段中的偏移和长度。`tokenValid()` 检查线路字符。`BearerChallenge` 用五个存在位表示 `realm`、`scope`、`error`、`error_description` 和 `error_uri`，可区分缺失参数和显式空 `realm`。
+
+`readInto()` 在省略 Buffer 时查询所需的容量和可用元数据。传入 Buffer 后，可用 `AuthText.read()` 从解码结果复制独立的字节，或用 `AuthText.readWire()` 从 Bearer 原字段复制 token。`writeFrom()` 借用仍保持原内容的解码缓冲区或原字段。`writeInto()` 直接接收各字段，两种写法均支持省略输出以查询长度。Basic 的长输入沿用 XRT 临时缓冲区的分配和擦除行为，调用者管理传入 Buffer 和取得的独立副本。
+
+```powershell
+xl run lib/bindings/xhttp/examples/write_basic_credentials.xl
+xl run lib/bindings/xhttp/examples/read_bearer_credentials.xl
+xl run lib/bindings/xhttp/examples/read_bearer_challenge.xl
+```
+
+三个示例分别输出 `Basic round trip: example-reader`、`Bearer token syntax accepted` 和 `invalid_token (token expired)`。 [Basic 与 Bearer 候选回执](../../../dev/release-materials/provenance/xrt-xhttp-basic-bearer-candidate-20261205.json)
+
 ## Digest 线路数据
 
 `DigestChallenge`、`DigestCredentials` 和 `DigestInfo` 分别读写 challenge、完整的 Digest `Authorization` 以及 `Authentication-Info` 参数值。`readInto()` 可先用 `null` 查询所需字节数和元数据，再传入已调整长度的 Buffer。`DigestInfo.readInto()` 需要当前请求的算法作为上下文。返回记录中的 nonce count 是 `c_uint`，规范写出时使用八位小写十六进制。
@@ -313,7 +329,7 @@ xl run lib/bindings/xhttp/examples/write_digest_authentication_info.xl
 
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 383 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的七个可执行宿主调用使用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 392 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽、并发、HTTP、Base64 和压缩原语。静态归档直接使用宿主符号。动态调用经过宿主 XRT 函数指针分发，SDK 内联辅助函数中的七个可执行宿主调用使用本地转发函数。
 
 Windows 静态归档通过包内的格式化入口使用最终编译器的 C99 `vsnprintf`。独立 AOT 已验证默认端口和大于 32 位的 `Content-Length`。
 

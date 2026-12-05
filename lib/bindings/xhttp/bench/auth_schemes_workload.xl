@@ -1,0 +1,165 @@
+import xhttp
+
+extern "XhttpAuthSchemesMeasurement" struct Measurement @header("auth_schemes_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+    uint64 Checksum
+end
+
+extern "xmemdebugsnapshot" struct Heap @header("xrt_decl.h")
+    bool Enabled
+    c_size LiveCount
+    c_size LiveBytes
+    c_size PeakCount
+    c_size PeakBytes
+    c_size QuarantineCount
+    c_size QuarantineBytes
+    uint64 AllocCount
+    uint64 FreeCount
+    uint64 ReallocCount
+    uint64 DoubleFreeCount
+    uint64 InvalidFreeCount
+    uint64 OverflowCount
+    uint64 UnderflowCount
+    uint64 UseAfterFreeCount
+    c_size TempCurrentBytes
+    c_size TempPeakBytes
+    uint64 TempResetCount
+    c_size EventCount
+end
+
+extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+extern "xhttpBenchBasicRead" @header("auth_schemes_reference.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_output(4,1) func cBasicRead(bytes wire, Buffer decoded, uint64 iterations) as Measurement
+extern "xhttpBenchBearerRead" @header("auth_schemes_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cBearerRead(bytes wire, uint64 iterations) as Measurement
+extern "xhttpBenchBearerChallengeRead" @header("auth_schemes_reference.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_output(4,1) func cChallengeRead(bytes wire, Buffer decoded, uint64 iterations) as Measurement
+extern "xhttpBenchBearerChallengeWrite" @header("auth_schemes_reference.h") @no_raise @c_bytes_view(0) @c_span(1,"void*","size_t") @c_span(2,"void*","size_t") @c_output(6,1) func cChallengeWrite(bytes wire, Buffer decoded, Buffer output, uint64 iterations) as Measurement
+extern "xhttpBenchBearerOwned" @header("auth_schemes_reference.h") @no_raise @c_bytes_view(0) @c_ref(1) @c_output(3,1) func cBearerOwned(bytes wire, xhttp.AuthSlice token, uint64 iterations) as Measurement
+
+func record(string phase, Measurement reference, c_double elapsed, Heap before, Heap after, uint64 checksum)
+    assert before.Enabled and after.Enabled and reference.Checksum == checksum
+    println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
+    println(phase, "xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func xlBasicRead(bytes wire, Buffer decoded, int iterations) as uint64
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto used, fields = xhttp.BasicCredentials.readInto(wire, decoded)
+        checksum += uint64(used) + uint64(fields.User.Length) + uint64(fields.Password.Length)
+    end
+    return checksum
+end
+
+func compareBasic(string phase, bytes wire, Buffer decoded, int iterations)
+    auto reference = cBasicRead(wire, decoded, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = xlBasicRead(wire, decoded, iterations)
+    c_double elapsed = now() - start
+    auto after = heap()
+    record(phase, reference, elapsed, before, after, checksum)
+end
+
+func compareBearer(bytes wire, int iterations)
+    auto reference = cBearerRead(wire, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto token = xhttp.BearerCredentials.read(wire)
+        checksum += uint64(token.Length) + uint64(token.Offset)
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("bearer-token-read", reference, elapsed, before, after, checksum)
+
+    auto token = xhttp.BearerCredentials.read(wire)
+    reference = cBearerOwned(wire, token, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        auto owned = xhttp.AuthText.readWire(wire, token) ?? b""
+        checksum += uint64(owned.length) + uint64(owned[0])
+    end
+    elapsed = now() - start
+    after = heap()
+    record("bearer-owned-token", reference, elapsed, before, after, checksum)
+end
+
+func compareChallenge(bytes wire, Buffer decoded, Buffer output, int iterations)
+    auto reference = cChallengeRead(wire, decoded, uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = 0
+    for i in range(iterations)
+        auto used, fields = xhttp.BearerChallenge.readInto(wire, decoded)
+        checksum += uint64(used) + uint64(fields.Flags) + uint64(fields.Scope.Length)
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    record("bearer-challenge-read", reference, elapsed, before, after, checksum)
+
+    auto used, fields = xhttp.BearerChallenge.readInto(wire, decoded)
+    reference = cChallengeWrite(wire, decoded, output, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = 0
+    for i in range(iterations)
+        checksum += uint64(xhttp.BearerChallenge.writeFrom(fields, decoded, output))
+    end
+    elapsed = now() - start
+    after = heap()
+    record("bearer-challenge-rewrite", reference, elapsed, before, after, checksum)
+end
+
+func firstBasicRead(string mode, bytes wire, Buffer decoded)
+    if mode == "cold-c" then
+        auto native = cBasicRead(wire, decoded, 1)
+        println("C", native.Seconds, native.Allocations, native.Reallocations, native.Checksum)
+        return
+    end
+    assert mode == "cold-xlang"
+    auto before = heap()
+    c_double start = now()
+    auto used, fields = xhttp.BasicCredentials.readInto(wire, decoded)
+    uint64 checksum = uint64(used) + uint64(fields.User.Length) + uint64(fields.Password.Length)
+    c_double elapsed = now() - start
+    auto after = heap()
+    assert before.Enabled and after.Enabled
+    println("xlang", elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
+end
+
+func main(...) as int
+    bytes basic = b"Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ=="
+    // dTpB represents u:A, and each QUFB adds three A bytes to the sample password.
+    bytes block = b"QUFB"
+    for power in range(7)
+        block = block + block
+    end
+    bytes large = b"Basic dTpB" + block
+    bytes bearer = b"Bearer offline-sample_01"
+    bytes challenge = b"Bearer realm=\"\", scope=\"read write\", error=\"invalid_token\", error_description=\"Token expired\""
+    auto decoded = Buffer(512)
+    auto output = Buffer(256)
+    assert decoded.resize(512) and output.resize(256)
+    array args = os.args()
+    if args.length == 3 then
+        bytes input = basic
+        if string(args[2]) == "large" then
+            input = large
+        end
+        firstBasicRead(string(args[1]), input, decoded)
+        return 0
+    end
+    for sample in range(5)
+        compareBasic("basic-short-read", basic, decoded, 20000)
+        compareBasic("basic-long-read", large, decoded, 20000)
+        compareBearer(bearer, 20000)
+        compareChallenge(challenge, decoded, output, 20000)
+    end
+    return 0
+end

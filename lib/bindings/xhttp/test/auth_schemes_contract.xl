@@ -1,0 +1,106 @@
+import xhttp
+
+func checkBasicCredentials()
+    bytes wire = b"Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ=="
+    auto needed, query = xhttp.BasicCredentials.readInto(wire)
+    assert needed == c_size(19) and not query.User.Present and not query.Password.Present
+    auto decoded = Buffer(int(needed))
+    assert decoded.resize(int(needed))
+    auto read, credentials = xhttp.BasicCredentials.readInto(wire, decoded)
+    assert read == needed and credentials.User.Offset == c_size(0) and credentials.Password.Offset == c_size(8)
+    bytes user = xhttp.AuthText.read(decoded, credentials.User) ?? b""
+    bytes password = xhttp.AuthText.read(decoded, credentials.Password) ?? b""
+    assert user == b"Aladdin" and password == b"open sesame"
+
+    c_size required = xhttp.BasicCredentials.writeInto(user, password)
+    auto output = Buffer(int(required))
+    assert required == c_size(wire.length) and output.resize(int(required))
+    assert xhttp.BasicCredentials.writeInto(user, password, output) == required and output.toBytes() == wire
+    assert xhttp.BasicCredentials.writeFrom(credentials, decoded) == required
+    assert xhttp.BasicCredentials.writeFrom(credentials, decoded, output) == required and output.toBytes() == wire
+
+    assert decoded.resize(1)
+    auto emptySize, empty = xhttp.BasicCredentials.readInto(b"Basic Og==", decoded)
+    auto emptyUser = xhttp.AuthText.read(decoded, empty.User)
+    auto emptyPassword = xhttp.AuthText.read(decoded, empty.Password)
+    assert emptySize == c_size(1) and empty.User.Present and empty.Password.Present
+    assert emptyUser != null and emptyUser == b"" and emptyPassword != null and emptyPassword == b""
+    assert xhttp.BasicCredentials.writeFrom(empty, decoded) == c_size(10)
+    assert password == b"open sesame"
+end
+
+func checkBasicChallenge()
+    bytes wire = b"Basic realm=\"a\\\"b\\\\c\", charset=\"UTF-8\""
+    auto needed, query = xhttp.BasicChallenge.readInto(wire + b", extension=ok")
+    assert query.Utf8 and not query.Realm.Present
+    auto decoded = Buffer(int(needed))
+    assert decoded.resize(int(needed))
+    auto used, fields = xhttp.BasicChallenge.readInto(wire, decoded)
+    bytes realm = xhttp.AuthText.read(decoded, fields.Realm) ?? b""
+    assert used == needed and fields.Utf8 and realm == b"a\"b\\c"
+    c_size length = xhttp.BasicChallenge.writeInto(realm, fields.Utf8)
+    auto output = Buffer(int(length))
+    assert output.resize(int(length))
+    assert xhttp.BasicChallenge.writeInto(realm, fields.Utf8, output) == length and output.toBytes() == wire
+    assert xhttp.BasicChallenge.writeFrom(fields, decoded, output) == length and output.toBytes() == wire
+    auto emptySize, empty = xhttp.BasicChallenge.readInto(b"Basic realm=\"\"")
+    assert emptySize == c_size(0) and not empty.Utf8 and not empty.Realm.Present
+    auto actualSize, actual = xhttp.BasicChallenge.readInto(b"Basic realm=\"\"", decoded)
+    auto emptyRealm = xhttp.AuthText.read(decoded, actual.Realm)
+    assert actualSize == c_size(0) and actual.Realm.Present and emptyRealm != null and emptyRealm == b""
+end
+
+func checkBearerCredentials()
+    bytes raw = b"sample-token_01=="
+    bytes wire = b"bEaReR " + raw
+    assert xhttp.BearerCredentials.tokenValid(raw)
+    assert not xhttp.BearerCredentials.tokenValid(b"bad=tail")
+    auto token = xhttp.BearerCredentials.read(wire)
+    assert token.Present and token.Offset == c_size(7) and token.Length == c_size(raw.length)
+    assert (xhttp.AuthText.readWire(wire, token) ?? b"") == raw
+    c_size required = xhttp.BearerCredentials.writeInto(raw)
+    auto output = Buffer(int(required))
+    assert output.resize(int(required))
+    assert xhttp.BearerCredentials.writeInto(raw, output) == required and output.toBytes() == b"Bearer " + raw
+    assert xhttp.BearerCredentials.writeFrom(wire, token) == required
+    assert xhttp.BearerCredentials.writeFrom(wire, token, output) == required and output.toBytes() == b"Bearer " + raw
+end
+
+func checkBearerChallenge()
+    bytes wire = b"Bearer error=\"invalid_token\", scope=\"read write\", error_uri=\"https://example.invalid/help\", realm=\"\", error_description=\"Token expired\", extension=ok"
+    c_uint flags = xhttp.XHTTP_BEARER_HAS_REALM | xhttp.XHTTP_BEARER_HAS_SCOPE | xhttp.XHTTP_BEARER_HAS_ERROR | xhttp.XHTTP_BEARER_HAS_ERROR_DESCRIPTION | xhttp.XHTTP_BEARER_HAS_ERROR_URI
+    auto needed, query = xhttp.BearerChallenge.readInto(wire)
+    assert query.Flags == flags and not query.Realm.Present and not query.ErrorUri.Present
+    auto decoded = Buffer(int(needed))
+    assert decoded.resize(int(needed))
+    auto used, fields = xhttp.BearerChallenge.readInto(wire, decoded)
+    assert fields.Flags == flags and used == needed
+    auto realm = xhttp.AuthText.read(decoded, fields.Realm)
+    bytes scope = xhttp.AuthText.read(decoded, fields.Scope) ?? b""
+    bytes errorCode = xhttp.AuthText.read(decoded, fields.Error) ?? b""
+    bytes description = xhttp.AuthText.read(decoded, fields.ErrorDescription) ?? b""
+    bytes uri = xhttp.AuthText.read(decoded, fields.ErrorUri) ?? b""
+    assert fields.Realm.Present and realm != null and realm == b""
+    assert scope == b"read write" and errorCode == b"invalid_token" and description == b"Token expired"
+    assert uri == b"https://example.invalid/help"
+    c_size required = xhttp.BearerChallenge.writeInto(flags, b"", scope, errorCode, description, uri)
+    auto output = Buffer(int(required))
+    assert output.resize(int(required))
+    assert xhttp.BearerChallenge.writeInto(flags, b"", scope, errorCode, description, uri, output) == required
+    bytes canonical = b"Bearer realm=\"\", scope=\"read write\", error=\"invalid_token\", error_description=\"Token expired\", error_uri=\"https://example.invalid/help\""
+    assert output.toBytes() == canonical
+    assert xhttp.BearerChallenge.writeFrom(fields, decoded) == required
+    assert xhttp.BearerChallenge.writeFrom(fields, decoded, output) == required and output.toBytes() == canonical
+    auto unusedSize, onlyError = xhttp.BearerChallenge.readInto(b"Bearer error=invalid_token", decoded)
+    assert onlyError.Flags == xhttp.XHTTP_BEARER_HAS_ERROR and not onlyError.Realm.Present
+    assert xhttp.AuthText.read(decoded, onlyError.Realm) == null
+end
+
+func main(...) as int
+    checkBasicCredentials()
+    checkBasicChallenge()
+    checkBearerCredentials()
+    checkBearerChallenge()
+    println("xhttp Basic and Bearer wire contracts passed")
+    return 0
+end

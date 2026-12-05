@@ -127,6 +127,16 @@ int xl6XhttpNativeBindV1(const XhttpNativeContract* contract, XhttpNativeResolve
         contract->digestInfoAlgorithmOffset != expected.digestInfoAlgorithmOffset || contract->digestInfoQopOffset != expected.digestInfoQopOffset ||
         contract->digestInfoNonceCountOffset != expected.digestInfoNonceCountOffset || contract->digestInfoNextNonceOffset != expected.digestInfoNextNonceOffset ||
         contract->digestInfoResponseOffset != expected.digestInfoResponseOffset || contract->digestInfoCnonceOffset != expected.digestInfoCnonceOffset ||
+        contract->basicSize != expected.basicSize || contract->basicUserOffset != expected.basicUserOffset ||
+        contract->basicPasswordOffset != expected.basicPasswordOffset ||
+        contract->basicChallengeSize != expected.basicChallengeSize || contract->basicChallengeRealmOffset != expected.basicChallengeRealmOffset ||
+        contract->basicChallengeUtf8Offset != expected.basicChallengeUtf8Offset ||
+        contract->bearerChallengeSize != expected.bearerChallengeSize || contract->bearerChallengeFlagsOffset != expected.bearerChallengeFlagsOffset ||
+        contract->bearerChallengeRealmOffset != expected.bearerChallengeRealmOffset ||
+        contract->bearerChallengeScopeOffset != expected.bearerChallengeScopeOffset ||
+        contract->bearerChallengeErrorOffset != expected.bearerChallengeErrorOffset ||
+        contract->bearerChallengeErrorDescriptionOffset != expected.bearerChallengeErrorDescriptionOffset ||
+        contract->bearerChallengeErrorUriOffset != expected.bearerChallengeErrorUriOffset ||
         !contract->xrtSha256 || !contract->xhttpSha256 ||
         strcmp(contract->xrtSha256, expected.xrtSha256) || strcmp(contract->xhttpSha256, expected.xhttpSha256))
         return XHTTP_HOST_CONTRACT;

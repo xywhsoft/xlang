@@ -1,0 +1,17 @@
+// xl run lib/bindings/xhttp/examples/read_bearer_challenge.xl
+// 使用已安装的 xhttp。离线读取服务端 challenge，预期输出 invalid_token (token expired)。
+import xhttp
+
+func main(...) as int
+    bytes wire = b"Bearer error=\"invalid_token\", error_description=\"token expired\", scope=\"catalog:read\""
+    auto size, schema = xhttp.BearerChallenge.readInto(wire)
+    assert (schema.Flags & xhttp.XHTTP_BEARER_HAS_ERROR) != c_uint(0)
+    auto decoded = Buffer(int(size))
+    assert decoded.resize(int(size))
+    auto used, fields = xhttp.BearerChallenge.readInto(wire, decoded)
+    assert used == size and (xhttp.AuthText.read(decoded, fields.Error) ?? b"") == b"invalid_token"
+    assert (xhttp.AuthText.read(decoded, fields.ErrorDescription) ?? b"") == b"token expired"
+    // 练习：删掉 error_description，检查 Flags 和 ErrorDescription.Present。
+    println("invalid_token (token expired)")
+    return 0
+end

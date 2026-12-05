@@ -115,6 +115,8 @@ def verify(xl, out, default_package, timeout=120):
         "auth_fields_failures": "xhttp auth and extended value allocation and short-write rollback passed",
         "digest_wire_contract": "xhttp Digest challenge, credentials and authentication info passed",
         "digest_wire_failures": "xhttp Digest short writes, malformed inputs and slice lifetime passed",
+        "auth_schemes_contract": "xhttp Basic and Bearer wire contracts passed",
+        "auth_schemes_failures": "xhttp Basic and Bearer rollback and borrowing passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
@@ -181,6 +183,9 @@ def verify(xl, out, default_package, timeout=120):
         "read_digest_challenge.xl": "SHA-256 catalog",
         "read_digest_extended_username.xl": "extended username, nonce count 10",
         "write_digest_authentication_info.xl": "nextnonce=\"server-next\"",
+        "write_basic_credentials.xl": "Basic round trip: example-reader",
+        "read_bearer_credentials.xl": "Bearer token syntax accepted",
+        "read_bearer_challenge.xl": "invalid_token (token expired)",
     }
     evidence["standaloneExamples"] = {}
     for name, expected in new_examples.items():

@@ -1,0 +1,146 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkShortBuffers()
+    auto output = Buffer(1)
+    assert output.resize(1)
+    bytes original = output.toBytes()
+    for operation in range(7)
+        bool rejected = false
+        try
+            if operation == 0 then
+                xhttp.BasicCredentials.readInto(b"Basic dTpw", output)
+            elseif operation == 1 then
+                xhttp.BasicCredentials.writeInto(b"u", b"p", output)
+            elseif operation == 2 then
+                xhttp.BasicChallenge.readInto(b"Basic realm=\"test\"", output)
+            elseif operation == 3 then
+                xhttp.BasicChallenge.writeInto(b"test", true, output)
+            elseif operation == 4 then
+                xhttp.BearerCredentials.writeInto(b"example", output)
+            elseif operation == 5 then
+                xhttp.BearerChallenge.readInto(b"Bearer realm=\"test\"", output)
+            else
+                xhttp.BearerChallenge.writeInto(xhttp.XHTTP_BEARER_HAS_REALM, b"test", b"", b"", b"", b"", output)
+            end
+        catch failure
+            rejected = failure.kind == "RangeError"
+        end
+        assert rejected and output.toBytes() == original
+    end
+end
+
+func checkMalformedFields()
+    auto output = Buffer(128)
+    assert output.resize(128)
+    bytes saved = output.toBytes()
+    for operation in range(5)
+        bool failed = false
+        try
+            if operation == 0 then
+                xhttp.BasicCredentials.readInto(b"Basic bm9jb2xvbg==", output)
+            elseif operation == 1 then
+                xhttp.BasicCredentials.writeInto(b"bad:user", b"p", output)
+            elseif operation == 2 then
+                xhttp.BasicChallenge.readInto(b"Basic realm=a, charset=latin1", output)
+            elseif operation == 3 then
+                xhttp.BearerCredentials.read(b"Bearer bad=tail")
+            else
+                xhttp.BearerChallenge.readInto(b"Bearer error_uri=\"relative/path\"", output)
+            end
+        catch failure
+            failed = failure.kind == "ValueError"
+        end
+        assert failed and output.toBytes() == saved
+    end
+end
+
+func checkBasicAllocation()
+    bytes password = b"fictional-sample"
+    for i in range(5)
+        password = password + password
+    end
+    c_size size = xhttp.BasicCredentials.writeInto(b"u", password)
+    auto encoded = Buffer(int(size))
+    assert encoded.resize(int(size))
+    assert xhttp.BasicCredentials.writeInto(b"u", password, encoded) == size
+    bytes wire = encoded.toBytes()
+    auto needed, query = xhttp.BasicCredentials.readInto(wire)
+    auto decoded = Buffer(int(needed))
+    assert decoded.resize(int(needed))
+    bytes saved = decoded.toBytes()
+    for operation in range(3)
+        bool failed = false
+        bool triggered = false
+        assert failAfter(uint64(0))
+        try
+            if operation == 0 then
+                xhttp.BasicCredentials.writeInto(b"u", password, encoded)
+            elseif operation == 1 then
+                xhttp.BasicCredentials.readInto(wire)
+            else
+                xhttp.BasicCredentials.readInto(wire, decoded)
+            end
+        catch failure
+            failed = true
+        finally
+            triggered = failureTriggered()
+            clearFailure()
+        end
+        assert failed and triggered and encoded.toBytes() == wire and decoded.toBytes() == saved
+    end
+    auto used, fields = xhttp.BasicCredentials.readInto(wire, decoded)
+    assert used == needed and (xhttp.AuthText.read(decoded, fields.Password) ?? b"") == password
+end
+
+func checkBearerLifetime()
+    bytes wire = b"Bearer sample-only"
+    auto slice = xhttp.BearerCredentials.read(wire)
+    bool failed = false
+    bool triggered = false
+    assert failAfter(uint64(0))
+    try
+        auto next = xhttp.BearerCredentials.read(wire)
+        assert next.Length == slice.Length and next.Offset == slice.Offset
+    catch failure
+        failed = true
+    finally
+        triggered = failureTriggered()
+        clearFailure()
+    end
+    assert not failed and not triggered
+    assert failAfter(uint64(0))
+    try
+        xhttp.AuthText.readWire(wire, slice)
+    catch failure
+        failed = true
+    finally
+        triggered = failureTriggered()
+        clearFailure()
+    end
+    assert failed and triggered
+
+    auto output = Buffer(32)
+    assert output.resize(32)
+    bytes saved = output.toBytes()
+    bool rejected = false
+    try
+        xhttp.BearerCredentials.writeFrom(b"x", slice, output)
+    catch failure
+        rejected = failure.kind == "RangeError"
+    end
+    assert rejected and output.toBytes() == saved
+    assert (xhttp.AuthText.readWire(wire, slice) ?? b"") == b"sample-only"
+end
+
+func main(...) as int
+    checkShortBuffers()
+    checkMalformedFields()
+    checkBasicAllocation()
+    checkBearerLifetime()
+    println("xhttp Basic and Bearer rollback and borrowing passed")
+    return 0
+end
