@@ -505,12 +505,26 @@ static int xlsIrSourceLine(const XL6_AstNode* node);
 static int xlsIrMemoReadNumber(xls_ir_reader* r,uint64_t* value)
 {
     *value=0;
-    for(unsigned i=0;i<10 && r->at<r->size;++i){unsigned char part=r->data[r->at++];if(i==9 && part>1)return 0;*value|=(uint64_t)(part&127u)<<(i*7);if(!(part&128))return 1;}
+    if(r->at>=r->size)return 0;
+    unsigned char first=r->data[r->at++];
+    *value=first&127u;
+    if(!(first&128u))return 1;
+    for(unsigned i=1;i<10 && r->at<r->size;++i){
+        unsigned char part=r->data[r->at++];
+        if(i==9 && part>1)return 0;
+        *value|=(uint64_t)(part&127u)<<(i*7);
+        if(!(part&128u))return 1;
+    }
     return 0;
 }
 static int xlsIrMemoReadText(xls_ir_reader* r,char** text,int borrow)
 {
     uint64_t present,size;*text=NULL;
+    /* The writer encodes an absent string as two zero fields. */
+    if(r->size-r->at>=2 && r->data[r->at]==0 && r->data[r->at+1]==0){
+        r->at+=2;
+        return 1;
+    }
     if(!xlsIrMemoReadNumber(r,&present) || present>1 || !xlsIrMemoReadNumber(r,&size) || size>r->size-r->at)return 0;
     if(present){
         if(size==r->size-r->at || r->data[r->at+(size_t)size])return 0;

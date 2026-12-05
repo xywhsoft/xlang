@@ -9,6 +9,43 @@ static unsigned sparseChecks;
 static uint64_t sparseRandom=UINT64_C(0x9e3779b97f4a7c15);
 static uint64_t nextWord(void)
 {sparseRandom^=sparseRandom<<13;sparseRandom^=sparseRandom>>7;return sparseRandom^=sparseRandom<<17;}
+static int numberAndTextPrefixes(void)
+{
+    const unsigned char maximum[]={255,255,255,255,255,255,255,255,255,1};
+    for(size_t size=0;size<=sizeof(maximum);++size){
+        xls_ir_reader reader={maximum,0,size};
+        uint64_t value=0;
+        CHECK(xlsIrMemoReadNumber(&reader,&value)==(size==sizeof(maximum)));
+        CHECK(reader.at==size);
+        if(size==sizeof(maximum))CHECK(value==UINT64_MAX);
+    }
+    const unsigned char overflow[]={255,255,255,255,255,255,255,255,255,2,0};
+    xls_ir_reader reader={overflow,0,sizeof(overflow)};
+    uint64_t value=0;
+    CHECK(!xlsIrMemoReadNumber(&reader,&value));
+    CHECK(reader.at==10);
+
+    const unsigned char absent[]={127,0,0,42};
+    const unsigned char overlongAbsent[]={128,0,128,0,42};
+    const unsigned char empty[]={1,0,0,42};
+    const unsigned char invalidAbsent[]={0,1,42};
+    for(int borrow=0;borrow<2;++borrow){
+        char* text=NULL;
+        reader=(xls_ir_reader){absent,0,sizeof(absent)};
+        CHECK(xlsIrMemoReadNumber(&reader,&value) && value==127);
+        CHECK(xlsIrMemoReadText(&reader,&text,borrow) && !text && reader.at==3);
+        reader=(xls_ir_reader){absent,1,2};
+        CHECK(!xlsIrMemoReadText(&reader,&text,borrow) && !text && reader.at==2);
+        reader=(xls_ir_reader){overlongAbsent,0,sizeof(overlongAbsent)};
+        CHECK(xlsIrMemoReadText(&reader,&text,borrow) && !text && reader.at==4);
+        reader=(xls_ir_reader){empty,0,sizeof(empty)};
+        CHECK(xlsIrMemoReadText(&reader,&text,borrow) && text && !*text && reader.at==3);
+        if(!borrow)xrtFree(text);
+        reader=(xls_ir_reader){invalidAbsent,0,sizeof(invalidAbsent)};
+        CHECK(!xlsIrMemoReadText(&reader,&text,borrow) && !text && reader.at==2);
+    }
+    return 1;
+}
 static int bitCases(void)
 {
  for(unsigned bit=0;bit<64;++bit){
@@ -430,7 +467,7 @@ static int placementDepth(size_t count,int accepted)
 int main(void)
 {
  if(!placementDepth(513,1) || !placementDepth(514,0))return 1;
- if(!bitCases() || !masks() || !payloads())return 1;
+ if(!numberAndTextPrefixes() || !bitCases() || !masks() || !payloads())return 1;
 #ifdef XLS_NATIVE_IR_FOREIGN_FIELDS
  if(!foreignTypeKeys() || !foreignPayloads() || !foreignBindings())return 1;
 #ifdef XLS_NATIVE_FINAL_INTEROP

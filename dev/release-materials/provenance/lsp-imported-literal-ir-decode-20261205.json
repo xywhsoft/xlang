@@ -1,0 +1,1052 @@
+{
+  "schema": 1,
+  "status": "development-verified",
+  "releaseStatus": "full-release-matrix-pending",
+  "previousSourceCommit": "46180b88b",
+  "priorFormalCommit": "3cd11d66c",
+  "sourceGitBlob": "e344a2261b29237d2d35a6009f4fe7cbf7ab4329",
+  "testGitBlob": "62d5cb84636061509b7b3be1f3065d6f1726babf",
+  "sourceOverlay": {
+    "path": "E:/xlang-lsp-0462-imported-edit-profile/frontend_ir_memo.inc",
+    "bytes": 54458,
+    "sha256": "403194114d75e326ecaa2d34ab70fcbe8bebef9fa06dcffc6b2d9f6aad8047fc"
+  },
+  "readerProof": {
+    "path": "E:/xlang-lsp-0462-imported-edit-profile/reader-proof.c",
+    "bytes": 4335,
+    "sha256": "7df07b3d29438ad6351fd8af669f37420013197b345a8d5dc8e737f972cf8b72"
+  },
+  "profiling": {
+    "check": {
+      "path": "E:/xlang-lsp-0462-imported-edit-profile/check-profile-r2/result.json",
+      "bytes": 9379,
+      "sha256": "1ebfba9d9bdb6e069958efc3a4e07653a75a87b704309ef7cacdc2c5377c621e"
+    },
+    "ir": {
+      "path": "E:/xlang-lsp-0462-imported-edit-profile/ir-diagnostic-run/result.json",
+      "bytes": 162861,
+      "sha256": "2599490a5e5a1126885921f37c0edb00a657a2541bb8cd98d36a62da2e56769e"
+    },
+    "checkBuild": {
+      "path": "E:/xlang-lsp-0462-imported-edit-profile/outer-profile-r2.py",
+      "bytes": 8790,
+      "sha256": "33c50f45214e6da7cb403218de34164850829c0eaf3e938819d65bc462d8ea4c"
+    },
+    "irBuild": {
+      "path": "E:/xlang-lsp-0462-imported-edit-profile/ir-profile/build-result.json",
+      "bytes": 67312,
+      "sha256": "71f00abc579b6ff3565d6a7d622655e8f276beb494920510325299d594a7d35e"
+    },
+    "phaseBoundaries": {
+      "path": "E:/xlang-lsp-0462-imported-edit-profile/build-ir-profile.py",
+      "bytes": 10245,
+      "sha256": "f6d1cc6d54be6c33ecaf6ba95cbad6c43dc92ea73d72d3166b99c600448c2106"
+    },
+    "importedLiteralHot": {
+      "pairs": 96,
+      "wireMs": {
+        "baselineMedian": 174.5378,
+        "baselineP95": 203.7464,
+        "candidateMedian": 172.2917,
+        "candidateP95": 191.5455,
+        "pairedDeltaMedian": -1.890349999999998
+      },
+      "checkMs": {
+        "baselineMedian": 168.5,
+        "baselineP95": 197,
+        "candidateMedian": 166.0,
+        "candidateP95": 185,
+        "pairedDeltaMedian": -2.0
+      },
+      "phaseGapMs": {
+        "baselineMedian": 23.67969999241177,
+        "baselineP95": 31.34399997838773,
+        "candidateMedian": 23.34269999980461,
+        "candidateP95": 27.281500009354204,
+        "pairedDeltaMedian": -0.5893499994417652
+      },
+      "prepare": {
+        "baselineMedian": 0.15269999857991934,
+        "baselineP95": 0.19400002202019095,
+        "candidateMedian": 0.15315000200644135,
+        "candidateP95": 0.19240000983700156,
+        "pairedDeltaMedian": 0.0034999975468963385
+      },
+      "parse": {
+        "baselineMedian": 0.029999995604157448,
+        "baselineP95": 0.04069998976774514,
+        "candidateMedian": 0.0305499997921288,
+        "candidateP95": 0.03749999450519681,
+        "pairedDeltaMedian": 0.0002500019036233425
+      },
+      "import": {
+        "baselineMedian": 5.548000000999309,
+        "baselineP95": 6.465100013883784,
+        "candidateMedian": 5.6005000078585,
+        "candidateP95": 6.293100013863295,
+        "pairedDeltaMedian": 0.018749997252598405
+      },
+      "semantic": {
+        "baselineMedian": 11.966999998549,
+        "baselineP95": 13.814200006891042,
+        "candidateMedian": 11.924999998882413,
+        "candidateP95": 13.61729999189265,
+        "pairedDeltaMedian": -0.033800009987317026
+      },
+      "indexCollection": {
+        "baselineMedian": 12.726000000839122,
+        "baselineP95": 15.357700001914054,
+        "candidateMedian": 12.781099998392165,
+        "candidateP95": 15.466899989405647,
+        "pairedDeltaMedian": 0.046499990276061
+      },
+      "indexBinding": {
+        "baselineMedian": 18.65130000805948,
+        "baselineP95": 22.934400010854006,
+        "candidateMedian": 18.367900018347427,
+        "candidateP95": 21.316600003046915,
+        "pairedDeltaMedian": -0.16029999824240804
+      },
+      "preparePersistent": {
+        "baselineMedian": 0.0006999762263149023,
+        "baselineP95": 0.00100000761449337,
+        "candidateMedian": 0.000600004568696022,
+        "candidateP95": 0.001100008375942707,
+        "pairedDeltaMedian": 0.0
+      },
+      "IRBuild": {
+        "baselineMedian": 93.33035000599921,
+        "baselineP95": 116.93009998998605,
+        "candidateMedian": 91.31530000013299,
+        "candidateP95": 110.60380001435988,
+        "pairedDeltaMedian": -2.30534998991061
+      },
+      "tail": {
+        "baselineMedian": 0.2752500004135072,
+        "baselineP95": 0.391999987186864,
+        "candidateMedian": 0.27680001221597195,
+        "candidateP95": 0.3144000074826181,
+        "pairedDeltaMedian": 0.000600004568696022
+      },
+      "nativeWork": {
+        "semanticFunctionsChecked": [
+          519,
+          521,
+          523,
+          525,
+          527,
+          529,
+          531,
+          533,
+          535,
+          537,
+          539,
+          541
+        ],
+        "semanticFunctionsReused": [
+          1026,
+          1539,
+          2052,
+          2565,
+          3078,
+          3591,
+          4104,
+          4617,
+          5130,
+          5643,
+          6156,
+          6669
+        ],
+        "semanticContextHits": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        "built": [
+          1
+        ],
+        "reused": [
+          0
+        ],
+        "verified": [
+          1
+        ],
+        "nodes": [
+          4654
+        ],
+        "calls": [
+          518
+        ]
+      }
+    },
+    "literalIrSubphases": {
+      "ir": {
+        "start": {
+          "samples": 72,
+          "p50": 0.012699994840659201,
+          "p95": 0.016700010746717453,
+          "maximum": 0.018999999156221747
+        },
+        "rawAst": {
+          "samples": 72,
+          "p50": 22.721600005752407,
+          "p95": 27.744899998651817,
+          "maximum": 38.657299999613315
+        },
+        "vocabulary": {
+          "samples": 72,
+          "p50": 0.510300014866516,
+          "p95": 0.68450000253506,
+          "maximum": 0.7578999793622643
+        },
+        "derivedActivation": {
+          "samples": 72,
+          "p50": 0.0028999929782003164,
+          "p95": 0.0031999952625483274,
+          "maximum": 0.0033999967854470015
+        },
+        "xl6IrBuildForeignClassBases": {
+          "samples": 72,
+          "p50": 0.000200001522898674,
+          "p95": 0.000400003045797348,
+          "maximum": 0.000500003807246685
+        },
+        "xl6IrInternAsyncInvocationTypes": {
+          "samples": 72,
+          "p50": 0.008600007276982069,
+          "p95": 0.009899988071992993,
+          "maximum": 0.011299998732283711
+        },
+        "xl6IrBuildNamedCallableAbis": {
+          "samples": 72,
+          "p50": 2.1851499914191663,
+          "p95": 3.0411999905481935,
+          "maximum": 3.5539999953471124
+        },
+        "xl6IrInternProjectionDomains": {
+          "samples": 72,
+          "p50": 0.31755000236444175,
+          "p95": 0.5069999897386879,
+          "maximum": 0.7419000030495226
+        },
+        "xl6IrTypePoolFinalizeCallableResults": {
+          "samples": 72,
+          "p50": 0.2399500081082806,
+          "p95": 0.3147000097669661,
+          "maximum": 0.7570000016130507
+        },
+        "xl6IrBuildOwnedReadResults": {
+          "samples": 72,
+          "p50": 2.954449999378994,
+          "p95": 3.847399988444522,
+          "maximum": 5.072600004496053
+        },
+        "xl6IrBuildUnionLayouts": {
+          "samples": 72,
+          "p50": 0.000500003807246685,
+          "p95": 0.0015999830793589354,
+          "maximum": 0.0030999945010989904
+        },
+        "xl6IrCloseOutputSizes": {
+          "samples": 72,
+          "p50": 0.000200001522898674,
+          "p95": 0.000400003045797348,
+          "maximum": 0.000500003807246685
+        },
+        "xl6IrCloseOutputRecords": {
+          "samples": 72,
+          "p50": 0.000200001522898674,
+          "p95": 0.000400003045797348,
+          "maximum": 0.0007999769877642393
+        },
+        "xl6IrCloseOutputViews": {
+          "samples": 72,
+          "p50": 9.998620953410864e-05,
+          "p95": 0.000200001522898674,
+          "maximum": 0.000200001522898674
+        },
+        "xl6IrCloseNativeSequences": {
+          "samples": 72,
+          "p50": 0.0,
+          "p95": 0.000100000761449337,
+          "maximum": 0.000100000761449337
+        },
+        "xl6IrBuildEnumLayouts": {
+          "samples": 72,
+          "p50": 0.000400003045797348,
+          "p95": 0.000600004568696022,
+          "maximum": 0.000700005330145359
+        },
+        "xl6IrRefreshClassLayoutsDetailed": {
+          "samples": 72,
+          "p50": 0.0051000097300857306,
+          "p95": 0.010299991117790341,
+          "maximum": 0.015600002370774746
+        },
+        "xl6IrBuildClassStaticFields": {
+          "samples": 72,
+          "p50": 0.000600004568696022,
+          "p95": 0.000700005330145359,
+          "maximum": 0.001400010660290718
+        },
+        "xl6IrCloseRegions": {
+          "samples": 72,
+          "p50": 0.000100000761449337,
+          "p95": 0.000100000761449337,
+          "maximum": 0.000200001522898674
+        },
+        "xl6IrCloseDataSnapshots": {
+          "samples": 72,
+          "p50": 0.000100000761449337,
+          "p95": 0.000200001522898674,
+          "maximum": 0.000200001522898674
+        },
+        "xl6IrClosePacks": {
+          "samples": 72,
+          "p50": 0.000100000761449337,
+          "p95": 0.000200001522898674,
+          "maximum": 0.000200001522898674
+        },
+        "xl6IrCloseArrayGroups": {
+          "samples": 72,
+          "p50": 0.000400003045797348,
+          "p95": 0.000600004568696022,
+          "maximum": 0.000900006853044033
+        },
+        "xl6IrBuildImplicitNameAbis": {
+          "samples": 72,
+          "p50": 0.8092499920167029,
+          "p95": 1.2635000166483223,
+          "maximum": 1.3977999915368855
+        },
+        "xl6IrBuildClassDispatchTables": {
+          "samples": 72,
+          "p50": 0.000200001522898674,
+          "p95": 0.0008999777492135763,
+          "maximum": 0.001100008375942707
+        },
+        "xl6IrBuildProtocolDispatchTables": {
+          "samples": 72,
+          "p50": 0.0025999906938523054,
+          "p95": 0.0037999998312443495,
+          "maximum": 0.008000002708286047
+        },
+        "xl6IrRefreshNominalIdentitySets": {
+          "samples": 72,
+          "p50": 0.0003999739419668913,
+          "p95": 0.0006999762263149023,
+          "maximum": 0.000800006091594696
+        },
+        "xl6IrNormalizeExpressionCallKinds": {
+          "samples": 72,
+          "p50": 0.2820000081555918,
+          "p95": 0.58230001013726,
+          "maximum": 0.7605999999213964
+        },
+        "xl6IrBuildDynamicMethodRegistry": {
+          "samples": 72,
+          "p50": 0.000400003045797348,
+          "p95": 0.000500003807246685,
+          "maximum": 0.000700005330145359
+        },
+        "xl6IrBuildIntrinsicCalls": {
+          "samples": 72,
+          "p50": 1.1158999986946583,
+          "p95": 1.27420001081191,
+          "maximum": 1.4211999950930476
+        },
+        "xl6IrRefreshDynamicMethodAdmissions": {
+          "samples": 72,
+          "p50": 0.000300002284348011,
+          "p95": 0.000400003045797348,
+          "maximum": 0.000500003807246685
+        },
+        "xl6IrBuildCallSites": {
+          "samples": 72,
+          "p50": 2.2602500102948397,
+          "p95": 3.042199998162687,
+          "maximum": 3.1469000095967203
+        },
+        "xl6IrBuildValueInitializers": {
+          "samples": 72,
+          "p50": 0.24205000954680145,
+          "p95": 0.46930002281442285,
+          "maximum": 0.6596999883186072
+        },
+        "xl6IrBuildNativeHandleBinds": {
+          "samples": 72,
+          "p50": 0.026399997295811772,
+          "p95": 0.055599986808374524,
+          "maximum": 0.08359999628737569
+        },
+        "xl6IrBuildNativeHandleProjects": {
+          "samples": 72,
+          "p50": 0.001100008375942707,
+          "p95": 0.001700012944638729,
+          "maximum": 0.002500019036233425
+        },
+        "xl6IrBuildOperatorErrorAbis": {
+          "samples": 72,
+          "p50": 0.284950016066432,
+          "p95": 0.38139999378472567,
+          "maximum": 0.4419999895617366
+        },
+        "xl6IrBuildCastAbis": {
+          "samples": 72,
+          "p50": 0.8611999946879223,
+          "p95": 1.2005000025965273,
+          "maximum": 1.4009999867994338
+        },
+        "xlsIrBuildFreshMemberAbis": {
+          "samples": 72,
+          "p50": 3.2550999894738197,
+          "p95": 4.346100002294406,
+          "maximum": 9.170400007860735
+        },
+        "xl6IrBuildDynamicCalls": {
+          "samples": 72,
+          "p50": 1.3270000054035336,
+          "p95": 2.1046000183559954,
+          "maximum": 2.4744000111240894
+        },
+        "xl6IrBuildIndexWriteAbis": {
+          "samples": 72,
+          "p50": 0.060699996538460255,
+          "p95": 0.07249999907799065,
+          "maximum": 0.1832999987527728
+        },
+        "xl6IrRefreshLoopAbis": {
+          "samples": 72,
+          "p50": 1.9909999973606318,
+          "p95": 3.319700015708804,
+          "maximum": 8.656599995447323
+        },
+        "xl6IrBuildImplicitConversionAbis": {
+          "samples": 72,
+          "p50": 2.164149991585873,
+          "p95": 3.423099988140166,
+          "maximum": 5.127699987497181
+        },
+        "xl6IrRefreshExitPlans": {
+          "samples": 72,
+          "p50": 8.950999996159226,
+          "p95": 12.744300009217113,
+          "maximum": 16.990100004477426
+        },
+        "statistics": {
+          "samples": 72,
+          "p50": 2.476899986504577,
+          "p95": 3.109500015852973,
+          "maximum": 3.3636000007390976
+        },
+        "verify": {
+          "samples": 72,
+          "p50": 27.37394998257514,
+          "p95": 37.074799998663366,
+          "maximum": 46.0181999951601
+        }
+      },
+      "verify": {
+        "initial": {
+          "samples": 72,
+          "p50": 0.000100000761449337,
+          "p95": 0.000200001522898674,
+          "maximum": 0.000500003807246685
+        },
+        "topology": {
+          "samples": 72,
+          "p50": 1.3506499817594886,
+          "p95": 1.9209999882150441,
+          "maximum": 2.4338999937754124
+        },
+        "topologyIndex": {
+          "samples": 72,
+          "p50": 1.3128500140737742,
+          "p95": 2.1407000022009015,
+          "maximum": 8.966399997007102
+        },
+        "foreignContracts": {
+          "samples": 72,
+          "p50": 1.5958999865688384,
+          "p95": 2.3010000004433095,
+          "maximum": 3.2463000097777694
+        },
+        "typesAndLayouts": {
+          "samples": 72,
+          "p50": 2.989000000525266,
+          "p95": 4.14849998196587,
+          "maximum": 5.6130999873857945
+        },
+        "tableShapes": {
+          "samples": 72,
+          "p50": 1.8103500042343512,
+          "p95": 3.0126000056043267,
+          "maximum": 6.364900007611141
+        },
+        "valueInitializers": {
+          "samples": 72,
+          "p50": 0.09324999700766057,
+          "p95": 0.12499999138526618,
+          "maximum": 0.18999999156221747
+        },
+        "nativeHandles": {
+          "samples": 72,
+          "p50": 1.1558499973034486,
+          "p95": 1.7075000214390457,
+          "maximum": 1.8270000000484288
+        },
+        "callTargetsAndEntrypoints": {
+          "samples": 72,
+          "p50": 0.4227000172249973,
+          "p95": 0.6327000155579299,
+          "maximum": 0.76299998909235
+        },
+        "cleanupAndStorage": {
+          "samples": 72,
+          "p50": 2.812649996485561,
+          "p95": 3.7691000034101307,
+          "maximum": 15.650800021830946
+        },
+        "typedNodeContracts": {
+          "samples": 72,
+          "p50": 10.166899985051714,
+          "p95": 11.260700004640967,
+          "maximum": 13.79390002693981
+        },
+        "perNodeExitPlans": {
+          "samples": 72,
+          "p50": 3.530950009007938,
+          "p95": 4.071800009114668,
+          "maximum": 5.854499991983175
+        },
+        "afterNodeChecks": {
+          "samples": 72,
+          "p50": 0.0032999960239976645,
+          "p95": 0.0042000028770416975,
+          "maximum": 0.0046000059228390455
+        }
+      }
+    }
+  },
+  "platforms": {
+    "windows": {
+      "workspace": {
+        "result": {
+          "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-windows/workspace-100k-r2/workspace/result.json",
+          "bytes": 509065,
+          "sha256": "5aa8609ca72d758a1b8feaa0558393592f5d1f3d29caee101ab9d3382f836a61"
+        },
+        "roots": 17,
+        "sourceLines": 109256,
+        "memberEdits": 8,
+        "rebuiltPerEdit": 1,
+        "reusedPerEdit": 16,
+        "closeCycles": 2,
+        "interruptedRun": {
+          "result": {
+            "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-windows/workspace-100k/workspace/result.json",
+            "bytes": 530353,
+            "sha256": "ab356890d47e4fa55f13b4044304b3e036a0e582b7abb73c33bfe2adb3b0c087"
+          },
+          "log": {
+            "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-windows/workspace-100k/runner.log",
+            "bytes": 1191,
+            "sha256": "f86b4f0dcdce86c3fd296d78113ac1ecdcfa3a270b1a198c801145f4bc1b9aad"
+          }
+        }
+      },
+      "build": {
+        "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-windows/build-result.json",
+        "bytes": 62582,
+        "sha256": "64fa1a57a40d2c22a492f75bfd27307e976ae9a978559757276ec5a46bb5b6bf"
+      },
+      "server": {
+        "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-windows/xlang-ls.exe",
+        "bytes": 11733414,
+        "sha256": "1bd5d0fbb3fd396ad1fd14264cc9f9167e3a13330d3e1dfaa752e32a11173d5e"
+      },
+      "native": {
+        "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-windows/native-tests/result.json",
+        "bytes": 26186,
+        "sha256": "61fb0da2641f741808e7f46f736ef79101ce237b770e8ec68ddd9a9e051342ff"
+      },
+      "nativeGroups": 5,
+      "assertionSummary": "analysis_ir_sparse_decode_test passed: 133056 checks; actual native decoder,all word bits,dense/random/unaligned masks,every truncated prefix,owned/borrowed strings and package payloads,portable bit scan",
+      "protocol": {
+        "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-windows/protocol/result.json",
+        "bytes": 6580,
+        "sha256": "900664c028437317d4066990987ceba7cd03e11893cb75b3c13ab8303475199b"
+      },
+      "protocolGroups": 8,
+      "readerEquivalentAssertions": 506624
+    },
+    "linux": {
+      "workspace": {
+        "result": {
+          "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-linux/workspace-1m-run/workspace/result.json",
+          "bytes": 1340359,
+          "sha256": "8b9f33836e1782e7884f38dd00e6c1539901c32cb0bf8bb5f4903ba85f2e4da3"
+        },
+        "roots": 161,
+        "sourceLines": 1092488,
+        "memberEdits": 8,
+        "rebuiltPerEdit": 1,
+        "reusedPerEdit": 160,
+        "closeCycles": 2
+      },
+      "build": {
+        "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-linux/build-result.json",
+        "bytes": 52845,
+        "sha256": "c5a98abf0b3aeaed0f501a8ed8798e332c34afe46ac2f0cc8f8a88fcd9b9e6cc"
+      },
+      "server": {
+        "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-linux/xlang-ls",
+        "bytes": 6843448,
+        "sha256": "7b0f798b8e71039d3e2f6300bda5d01c74fb81d8d68c33413d2892affc02cf93"
+      },
+      "native": {
+        "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-linux/native-tests/result.json",
+        "bytes": 21598,
+        "sha256": "17cf21674ff406b186aa94b40863b59e1e645811aa36cf8adfae55497e8e7fd1"
+      },
+      "nativeGroups": 5,
+      "assertionSummary": "analysis_ir_sparse_decode_test passed: 133056 checks; actual native decoder,all word bits,dense/random/unaligned masks,every truncated prefix,owned/borrowed strings and package payloads,portable bit scan",
+      "protocol": {
+        "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-linux/protocol/result.json",
+        "bytes": 6089,
+        "sha256": "195c3cbd299855c9faf5f889f5a9e10f560be15cb416636480b537bf09b1de51"
+      },
+      "protocolGroups": 8,
+      "readerEquivalentAssertions": 506624
+    }
+  },
+  "wire": {
+    "32-imported-trailing-comment": {
+      "calibration": {
+        "summary": {
+          "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-32-imported-trailing-comment-calibration/summary.json",
+          "bytes": 7302,
+          "sha256": "4a958153878955b2c974181d776617d2aa3a16b7d4d11381cc39927191ca5fb6"
+        },
+        "plan": {
+          "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-32-imported-trailing-comment-calibration/benchmark/plan.json",
+          "bytes": 5082,
+          "sha256": "b9f7817cce23d2df452cfe0ba89c0a80f57fc17cfffcccfc1263aa4e360383e9"
+        },
+        "raw": {
+          "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-32-imported-trailing-comment-calibration/benchmark/result.json",
+          "bytes": 3459968,
+          "sha256": "9b97e62a55a1017da4a605ea3a660781c7eeaed43bfbc2fa03eb85c6d892d099"
+        },
+        "requests": 480,
+        "processes": 32,
+        "matchedWorkCounters": 240,
+        "gates": 7,
+        "passed": 6,
+        "failedWireGates": [
+          {
+            "gate": {
+              "name": "32-imported-trailing-comment/hot/wireP95",
+              "actual": 7.1942,
+              "limit": 7.0243,
+              "passed": false,
+              "baseline": 7.1942,
+              "candidate": 6.5243
+            },
+            "samples": {
+              "baseline": {
+                "pair": 7,
+                "generation": 3,
+                "wireMs": 7.1942,
+                "reportedCheckMs": 6,
+                "outsideReportedCheckMs": 1.1942000000000004,
+                "processCpuMs": 0.0,
+                "processCycles": 23452100,
+                "firstArmInPair": "candidate",
+                "hostIdlePercentDuringProcess": 45.45454545454545
+              },
+              "candidate": {
+                "pair": 4,
+                "generation": 7,
+                "wireMs": 6.5243,
+                "reportedCheckMs": 5,
+                "outsideReportedCheckMs": 1.5243000000000002,
+                "processCpuMs": 0.0,
+                "processCycles": 21786555,
+                "firstArmInPair": "baseline",
+                "hostIdlePercentDuringProcess": 40.74074074074074
+              }
+            },
+            "pairedShifts": {
+              "samples": 192,
+              "checkTimeSamples": 192,
+              "medianCandidateMinusBaseline": {
+                "wireMs": -0.16310000000000002,
+                "processCycles": -586355.0,
+                "reportedCheckMs": 0.0,
+                "outsideReportedCheckMs": 0.012949999999999573
+              }
+            },
+            "pairedShiftsByFirstArm": {
+              "baseline": {
+                "samples": 96,
+                "checkTimeSamples": 96,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": -0.21435000000000004,
+                  "processCycles": -822500.0,
+                  "reportedCheckMs": 0.0,
+                  "outsideReportedCheckMs": 0.0389999999999997
+                }
+              },
+              "candidate": {
+                "samples": 96,
+                "checkTimeSamples": 96,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": -0.14980000000000038,
+                  "processCycles": -528955.0,
+                  "reportedCheckMs": 0.0,
+                  "outsideReportedCheckMs": -0.012499999999999734
+                }
+              }
+            }
+          }
+        ],
+        "hot": {
+          "distribution": {
+            "baseline": {
+              "ms": {
+                "samples": 192,
+                "p50": 5.7585,
+                "p95": 7.1942,
+                "maximum": 8.3308
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 31.25
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 19118890,
+                "p95": 23804025,
+                "maximum": 28012880
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 192,
+                "p50": 5.5773,
+                "p95": 6.5243,
+                "maximum": 7.7368
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 31.25
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 18518815,
+                "p95": 21700140,
+                "maximum": 26258400
+              }
+            }
+          },
+          "medianPairedWireDeltaMs": -0.16310000000000002,
+          "medianPairedCheckDeltaMs": 0.0,
+          "medianPairedCycleRatio": 0.9697220680752792
+        }
+      },
+      "comparison": {
+        "summary": {
+          "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-32-imported-trailing-comment-comparison/summary.json",
+          "bytes": 5232,
+          "sha256": "f874ed3f0db1b7ac6ced3d1158022f99e812e4f0f7aef57246e12710bb10effe"
+        },
+        "plan": {
+          "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-32-imported-trailing-comment-comparison/benchmark/plan.json",
+          "bytes": 5320,
+          "sha256": "af2e3e940134fa66b9a50cdc6839622177c03642333070258253b769a908556a"
+        },
+        "raw": {
+          "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-32-imported-trailing-comment-comparison/benchmark/result.json",
+          "bytes": 3457302,
+          "sha256": "fe5b22a40c3538445c40b7db934b625763e7fd6f8df4df2317a85ca5c5b647c9"
+        },
+        "requests": 480,
+        "processes": 32,
+        "matchedWorkCounters": 240,
+        "gates": 8,
+        "passed": 8,
+        "failedWireGates": [],
+        "hot": {
+          "distribution": {
+            "baseline": {
+              "ms": {
+                "samples": 192,
+                "p50": 6.0964,
+                "p95": 8.4061,
+                "maximum": 11.465
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 31.25
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 20187685,
+                "p95": 28146650,
+                "maximum": 38788715
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 192,
+                "p50": 5.7894,
+                "p95": 7.9779,
+                "maximum": 9.8892
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 0.0,
+                "p95": 15.625,
+                "maximum": 31.25
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 19145420,
+                "p95": 26648755,
+                "maximum": 33487405
+              }
+            }
+          },
+          "medianPairedWireDeltaMs": -0.22035000000000027,
+          "medianPairedCheckDeltaMs": 0.0,
+          "medianPairedCycleRatio": 0.962818947952742
+        }
+      }
+    },
+    "512-imported-literal": {
+      "calibration": {
+        "summary": {
+          "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-512-imported-literal-calibration/summary.json",
+          "bytes": 7399,
+          "sha256": "9a01d6ae06c3c8e0578453e466191cb29c4fb8973a5edad83703aeedf9ca0ea2"
+        },
+        "plan": {
+          "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-512-imported-literal-calibration/benchmark/plan.json",
+          "bytes": 5026,
+          "sha256": "7f9521e377dbe89c222695d7fdad520596693fb0e3eb13a84d69366af7b1b583"
+        },
+        "raw": {
+          "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-512-imported-literal-calibration/benchmark/result.json",
+          "bytes": 3443083,
+          "sha256": "928c1b43a8400985c7a8b3cf4391cc003c1c3037bd9521054a5857a8b01cd537"
+        },
+        "requests": 480,
+        "processes": 32,
+        "matchedWorkCounters": 240,
+        "gates": 7,
+        "passed": 6,
+        "failedWireGates": [
+          {
+            "gate": {
+              "name": "512-imported-literal/hot/wireP95",
+              "actual": 270.598,
+              "limit": 260.186535,
+              "passed": false,
+              "baseline": 270.598,
+              "candidate": 247.7967
+            },
+            "samples": {
+              "baseline": {
+                "pair": 6,
+                "generation": 12,
+                "wireMs": 270.598,
+                "reportedCheckMs": 262,
+                "outsideReportedCheckMs": 8.598000000000013,
+                "processCpuMs": 250.0,
+                "processCycles": 880367355,
+                "firstArmInPair": "baseline",
+                "hostIdlePercentDuringProcess": 53.294036061026354
+              },
+              "candidate": {
+                "pair": 14,
+                "generation": 13,
+                "wireMs": 247.7967,
+                "reportedCheckMs": 239,
+                "outsideReportedCheckMs": 8.796699999999987,
+                "processCpuMs": 234.375,
+                "processCycles": 853229650,
+                "firstArmInPair": "baseline",
+                "hostIdlePercentDuringProcess": 23.92676767676768
+              }
+            },
+            "pairedShifts": {
+              "samples": 192,
+              "checkTimeSamples": 192,
+              "medianCandidateMinusBaseline": {
+                "wireMs": 1.3736999999999995,
+                "processCycles": 4163862.5,
+                "reportedCheckMs": 2.0,
+                "outsideReportedCheckMs": -0.05849999999999511
+              }
+            },
+            "pairedShiftsByFirstArm": {
+              "baseline": {
+                "samples": 96,
+                "checkTimeSamples": 96,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": -1.7587999999999937,
+                  "processCycles": -10611352.5,
+                  "reportedCheckMs": -0.5,
+                  "outsideReportedCheckMs": -0.09269999999999357
+                }
+              },
+              "candidate": {
+                "samples": 96,
+                "checkTimeSamples": 96,
+                "medianCandidateMinusBaseline": {
+                  "wireMs": 4.296949999999995,
+                  "processCycles": 13953642.5,
+                  "reportedCheckMs": 4.0,
+                  "outsideReportedCheckMs": 0.004600000000010596
+                }
+              }
+            }
+          }
+        ],
+        "hot": {
+          "distribution": {
+            "baseline": {
+              "ms": {
+                "samples": 192,
+                "p50": 188.3169,
+                "p95": 270.598,
+                "maximum": 332.5294
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 187.5,
+                "p95": 250.0,
+                "maximum": 343.75
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 649259975,
+                "p95": 902923000,
+                "maximum": 1136745890
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 192,
+                "p50": 189.4386,
+                "p95": 247.7967,
+                "maximum": 340.2349
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 187.5,
+                "p95": 250.0,
+                "maximum": 343.75
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 652847510,
+                "p95": 842119530,
+                "maximum": 1158933090
+              }
+            }
+          },
+          "medianPairedWireDeltaMs": 1.3736999999999995,
+          "medianPairedCheckDeltaMs": 2.0,
+          "medianPairedCycleRatio": 1.0070338350461796
+        }
+      },
+      "comparison": {
+        "summary": {
+          "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-512-imported-literal-comparison/summary.json",
+          "bytes": 5281,
+          "sha256": "96bd18ee560c81294aee0da9e4e0ec934ad0647af458e781bd92ab2f680a42d3"
+        },
+        "plan": {
+          "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-512-imported-literal-comparison/benchmark/plan.json",
+          "bytes": 5263,
+          "sha256": "749ade7a15daaf61abb1dc67e137d54c3365b1f3e5ab55de9e70245e9b7c2c04"
+        },
+        "raw": {
+          "path": "E:/xlang-lsp-0462-imported-edit-profile/decoder-512-imported-literal-comparison/benchmark/result.json",
+          "bytes": 3440453,
+          "sha256": "d2a9eaa71cc1c4b196100bc7c1626fc37230d7e27c134c186a73119bab80fd6a"
+        },
+        "requests": 480,
+        "processes": 32,
+        "matchedWorkCounters": 240,
+        "gates": 8,
+        "passed": 8,
+        "failedWireGates": [],
+        "hot": {
+          "distribution": {
+            "baseline": {
+              "ms": {
+                "samples": 192,
+                "p50": 184.5605,
+                "p95": 241.1944,
+                "maximum": 306.3951
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 187.5,
+                "p95": 234.375,
+                "maximum": 281.25
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 635634930,
+                "p95": 825665540,
+                "maximum": 986392260
+              }
+            },
+            "candidate": {
+              "ms": {
+                "samples": 192,
+                "p50": 183.9721,
+                "p95": 233.1704,
+                "maximum": 257.3453
+              },
+              "cpuMs": {
+                "samples": 192,
+                "p50": 187.5,
+                "p95": 234.375,
+                "maximum": 265.625
+              },
+              "cycles": {
+                "samples": 192,
+                "p50": 633718715,
+                "p95": 801999765,
+                "maximum": 888845545
+              }
+            }
+          },
+          "medianPairedWireDeltaMs": -1.5221499999999963,
+          "medianPairedCheckDeltaMs": -2.0,
+          "medianPairedCycleRatio": 0.9921848112343259
+        }
+      }
+    }
+  }
+}
