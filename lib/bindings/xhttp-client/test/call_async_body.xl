@@ -1,0 +1,92 @@
+import xhttp
+import "xhttp-client" as client
+from "retry_loopback.xl" import engineForRetry, retire
+from "sse_loopback.xl" import sendSse
+
+func readThrough(TcpStream peer, string ending) as string
+    auto input = Buffer()
+    for attempt in range(32)
+        bytes part = peer.recv(128, 1000)
+        assert part.length > 0 and input.append(part)
+        string buffer = input.text()
+        if string.contains(buffer, ending) then return buffer end
+    end
+    throw RuntimeError "incomplete request"
+end
+
+func checkAsyncBody(client.HttpClient http, TcpListener listener, string origin, bool cancel)
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxBytes = c_size(4)
+    config.MaxChunks = c_size(1)
+    auto body, writer = xhttp.openBodyStream(config)
+    auto request = xhttp.HttpRequest.open("POST", origin + "/upload")
+    assert request.setBody(body)
+    auto completed = sem(0, 1)
+    auto call = http.submit(request, client.HttpClient.callDefaults(),
+        func(client.HttpCallControl control, client.HttpCallCompletion result)
+            if cancel then
+                assert control.state == client.XHTTP_CALL_CANCELLED
+            else
+                assert result.responseStatus == c_ushort(201)
+            end
+            assert completed.post()
+        end)
+    request.close()
+    body.close()
+    try
+        auto peer = listener.accept(5000)
+        try
+            string headers = readThrough(peer, "\r\n\r\n")
+            assert string.startsWith(headers, "POST /upload HTTP/1.1\r\n")
+            assert string.contains(string.lower(headers), "\r\ntransfer-encoding: chunked\r\n")
+            assert writer.info().Opened and writer.info().WrittenBytes == uint64(0)
+            assert not completed.tryWait()
+            if cancel then
+                assert call.cancel() and completed.waitTimeout(5000), "cancel while waiting for request body"
+                assert writer.info().ConsumerClosed and not writer.info().InputClosed
+                assert writer.write(b"late") == xhttp.XHTTP_BODY_STREAM_CLOSED
+            else
+                assert writer.write(b"red") == xhttp.XHTTP_BODY_STREAM_OK
+                assert readThrough(peer, "3\r\nred\r\n") == "3\r\nred\r\n"
+                auto writable = writer.waitWritable()
+                try
+                    assert writable.waitFor(5000) == client.XWAIT_OK
+                    writable.raiseCause()
+                finally
+                    writable.close()
+                end
+                assert writer.write(b"blue") == xhttp.XHTTP_BODY_STREAM_OK
+                writer.finish()
+                assert readThrough(peer, "0\r\n\r\n") == "4\r\nblue\r\n0\r\n\r\n"
+                sendSse(peer, b"HTTP/1.1 201 Created\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                assert completed.waitTimeout(5000), "async request reached response"
+                call.raiseCause()
+                assert writer.info().ReadBytes == uint64(7)
+            end
+        finally
+            peer.close()
+        end
+    finally
+        call.close()
+        writer.close()
+    end
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        string origin = "http://127.0.0.1:" + string(listener.localAddress().port)
+        checkAsyncBody(http, listener, origin, false)
+        checkAsyncBody(http, listener, origin, true)
+        retire(http)
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-client asynchronous request producer, framing and cancellation passed")
+    return 0
+end

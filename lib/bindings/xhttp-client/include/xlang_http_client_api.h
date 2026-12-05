@@ -42,6 +42,12 @@ typedef struct XL6XhttpCallOptions {
     xhttpclientcachemode CacheMode;
 } XL6XhttpCallOptions;
 
+typedef struct XL6XhttpCallbackOwner {
+    xrtownershipref reference;
+    bool (*Hold)(const void*);
+    bool (*Drop)(const void*);
+} XL6XhttpCallbackOwner;
+
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpClientPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpClientResultPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpClientFuturePolicy;

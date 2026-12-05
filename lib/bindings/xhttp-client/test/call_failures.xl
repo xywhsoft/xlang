@@ -1,0 +1,131 @@
+import concurrent
+import xhttp
+import "xhttp-client" as client
+from "retry_loopback.xl" import engineForRetry, respond, retire, ready
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func failureCallback(client.HttpCallControl control, client.HttpResponseView head, client.HttpCallBodyView data) as bool
+    throw RuntimeError "direct Call callback sentinel"
+end
+
+func checkCallback(client.HttpClient http, TcpListener listener, string origin)
+    auto request = xhttp.HttpRequest.open("GET", origin + "/throw")
+    auto closed = sem(0, 1)
+    bool preserved = false
+    auto pending = http.submit(request, client.HttpClient.callDefaults(),
+        func(client.HttpCallControl control, client.HttpCallCompletion result)
+            assert result.info().Error == c_uint(client.XHTTP_CLIENT_ERROR_CALLBACK)
+            auto nextCause = result.error()
+            while true
+                auto cause = nextCause
+                if cause == null then break end
+                if cause.message() == b"direct Call callback sentinel" then preserved = true end
+                nextCause = cause.cause()
+            end
+            assert closed.post()
+        end, null, null, failureCallback)
+    request.close()
+    try
+        respond(listener, "GET", b"/throw", b"", ready)
+        assert closed.waitTimeout(5000) and preserved, "completion preserves the callback exception"
+        bool raised = false
+        try
+            pending.raiseCause()
+        catch failure
+            raised = failure.code == client.XHTTP_CLIENT_ERROR_CALLBACK
+        end
+        assert raised
+    finally
+        pending.close()
+    end
+end
+
+func checkCancellation(client.HttpClient http, TcpListener listener, string origin)
+    auto request = xhttp.HttpRequest.open("GET", origin + "/cancel")
+    auto closed = sem(0, 1)
+    auto source = CancellationSource()
+    auto pending = http.submit(request, client.HttpClient.callDefaults(), source.token,
+        func(client.HttpCallControl control, client.HttpCallCompletion result)
+            assert control.state == client.XHTTP_CALL_CANCELLED
+            assert result.info().Error == c_uint(client.XHTTP_CLIENT_ERROR_CANCELLED)
+            assert not control.cancel()
+            assert result.responseStatus == c_ushort(0)
+            assert closed.post()
+        end)
+    request.close()
+    try
+        auto peer = listener.accept(5000)
+        try
+            assert source.cancel() and closed.waitTimeout(5000), "token cancellation reaches Done"
+        finally
+            peer.close()
+        end
+        assert not pending.cancel() and not pending.resume()
+    finally
+        pending.close()
+    end
+end
+
+func checkRollback(client.HttpClient http, TcpListener listener, string origin)
+    auto request = xhttp.HttpRequest.open("GET", origin + "/budget")
+    try
+        for limit in range(96)
+            auto closed = sem(0, 1)
+            client.HttpCall? pending = null
+            bool failed = false
+            bool injected = false
+            assert failAfter(uint64(limit))
+            try
+                pending = http.submit(request, client.HttpClient.callDefaults(),
+                    func(client.HttpCallControl control, client.HttpCallCompletion result)
+                        assert closed.post()
+                    end)
+            catch Error
+                failed = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert failed == injected, "constructor must report allocation failure"
+            if pending != null then
+                try
+                    assert limit > 0
+                    respond(listener, "GET", b"/budget", b"", ready)
+                    assert closed.waitTimeout(5000)
+                    pending.raiseCause()
+                    return
+                finally
+                    pending.close()
+                end
+            end
+            assert not closed.tryWait(), "failed submission leaves ownership with the caller"
+            assert request.target() == "/budget"
+        end
+        throw RuntimeError "direct Call allocation sweep did not reach success"
+    finally
+        request.close()
+    end
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        string origin = "http://127.0.0.1:" + string(listener.localAddress().port)
+        checkCallback(http, listener, origin)
+        checkCancellation(http, listener, origin)
+        checkRollback(http, listener, origin)
+        retire(http)
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-client direct Call callback causes, cancellation and allocation rollback passed")
+    return 0
+end

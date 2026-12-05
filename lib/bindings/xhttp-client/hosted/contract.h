@@ -117,6 +117,14 @@ static const uint32 xl6XhttpClientNativeLayout[] = {
     XL6_CLIENT_TYPE(xhttpclientstate), XL6_CLIENT_TYPE(xhttpcallstate),
     XL6_CLIENT_TYPE(xhttpcallphase), XL6_CLIENT_TYPE(xhttpclienterror), XL6_CLIENT_TYPE(xnetresult),
     XL6_CLIENT_TYPE(xhttpclientcacheoutcome), XL6_CLIENT_TYPE(xfuturestate), XL6_CLIENT_TYPE(xwaitresult),
+    XL6_CLIENT_TYPE(xhttpcallevents), XL6_CLIENT_FIELD(xhttpcallevents, Informational),
+    XL6_CLIENT_FIELD(xhttpcallevents, Headers), XL6_CLIENT_FIELD(xhttpcallevents, Body),
+    XL6_CLIENT_FIELD(xhttpcallevents, Data),
+    XL6_CLIENT_TYPE(xhttpcallresult), XL6_CLIENT_FIELD(xhttpcallresult, Result),
+    XL6_CLIENT_FIELD(xhttpcallresult, Response), XL6_CLIENT_FIELD(xhttpcallresult, Tcp),
+    XL6_CLIENT_FIELD(xhttpcallresult, Tls), XL6_CLIENT_FIELD(xhttpcallresult, Error),
+    XL6_CLIENT_FIELD(xhttpcallresult, Info), XL6_CLIENT_FIELD(xhttpcallresult, Buffered),
+    XL6_CLIENT_FIELD(xhttpcallresult, Upgraded),
 };
 #undef XL6_CLIENT_FIELD
 #undef XL6_CLIENT_TYPE
@@ -131,7 +139,7 @@ typedef struct XhttpClientContract {
     const char* clientSha256;
 } XhttpClientContract;
 
-#define XL6_XHTTP_CLIENT_CONTRACT_INIT {sizeof(XhttpClientContract), 4u, XL6_XHTTP_CLIENT_TARGET, \
+#define XL6_XHTTP_CLIENT_CONTRACT_INIT {sizeof(XhttpClientContract), 5u, XL6_XHTTP_CLIENT_TARGET, \
     sizeof(xl6XhttpClientNativeLayout), xl6XhttpClientNativeLayout, XHTTP_CLIENT_HOST_XRT_SHA256, \
     XHTTP_CLIENT_HOST_XHTTP_SHA256, XHTTP_CLIENT_HOST_POLICY_SHA256, XHTTP_CLIENT_HOST_SHA256}
 

@@ -10,9 +10,13 @@ xl run lib/bindings/xhttp-client/examples/cancel_pending_request.xl
 xl run lib/bindings/xhttp-client/examples/reuse_cached_response.xl
 xl run lib/bindings/xhttp-client/examples/retry_get_over_loopback.xl
 xl run lib/bindings/xhttp-client/examples/receive_sse_over_loopback.xl
+xl run lib/bindings/xhttp-client/examples/stream_response_body.xl
+xl run lib/bindings/xhttp-client/examples/post_generated_body.xl
 ```
 
 第一个示例从回环服务读取状态和正文，输出 `200 hello`。第二个在服务端尚未发送响应时取消请求，输出 `request cancelled`。第三个给客户端配置缓存，关闭回环服务后再读取同一 URL，输出 `200 cached`。第四个让客户端在收到一次 503 后重试 GET，输出 `200 ready 1`。第五个接收一条服务器发送事件，输出 `reading 21.5 7`，随后主动停止订阅。
+
+第六个例子使用直接 Call 接收分块正文，输出 `streamed 9 hello sse`。第七个提交请求后再生成正文，输出 `uploaded 7`。
 
 ## 请求和关闭
 
@@ -39,4 +43,12 @@ xl run lib/bindings/xhttp-client/examples/receive_sse_over_loopback.xl
 - 在项目回调内用 `control.pause()` 暂停，再由持有会话句柄的一侧调用 `session.resume()`。响应、消息、注释、控制及错误视图只在所属回调内有效。`message.data()` 等取值方法按需复制内容，取得的 `bytes` 可以在回调结束后使用。
 - `stop()` 主动停止会话。`close()` 释放当前 xlang 引用，`retain()` 增加一份独立引用。等待终态后可调用 `raiseCause()` 取得错误链，随后关闭句柄并排空 HTTP 客户端。
 
-底层流接管、直接 Call 事件、共享 Resolver、Upgrade 后的传输移交仍需语言绑定及验收。旧 `xhttp.client` 及依赖它的包待完整迁移后同步退役。
+## 直接 Call 与流式响应
+
+- `HttpClient.submit(request, options, done, ...)` 在提交时冻结请求，并返回独立的 `HttpCall`。提交成功后即可关闭原请求。回调使用其 `HttpCallControl` 参数，首个回调可能早于提交返回。
+- 可选的 `informational`、`headers` 和 `body` 分别接收临时响应、最终响应头和正文块。提供 `body` 时，正文由回调按块消费。`part.size` 直接查询跨度，`part.copy()` 取得独立字节。三个回调返回 `false` 可终止调用，抛出的错误进入原生错误链。
+- 在 Worker 的流回调内用 `control.pause()` 暂停输入，再通过 `call.resume()` 恢复。取消可以通过 `call.cancel()` 或提交时的取消令牌发起。关闭 Call 句柄只释放引用。
+- 需要保留完整响应时，在接收响应的线程先创建 `HttpCallResponseSlot`，在完成回调中调用 `result.transferResponse(slot)` 移交原生响应。接收线程用 `slot.take()` 取得受管 `HttpResponse`，空槽返回 `null`。槽已占用或结果没有响应时，移交返回 `false`。未移交的资源在回调结束后回收。
+- 可将 `xhttp.openBodyStream()` 返回的 Body 设置为请求正文。提交后再通过生产端写入，HTTP/1 使用分块传输。`waitWritable()` 等待生产端可再次尝试，`finish()` 发布 EOF。取消 Call 时，等待输入的原生读取也会结束。
+
+直接 GET、POST 和任意方法便利提交、底层 TCP/TLS 流构造、共享 Resolver 与 Upgrade 后的传输移交仍需接入。旧 `xhttp.client` 及依赖它的包待完整迁移后同步退役。

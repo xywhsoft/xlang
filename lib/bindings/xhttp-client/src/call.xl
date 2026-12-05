@@ -1,0 +1,60 @@
+import xhttp
+
+extern "xrtHttpCallDestroy" @header("xlang_http_call.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpCall(HttpCall call)
+extern "xrtHttpRequestDestroy" @header("xlang_http_call.h") @no_raise @nonblocking @c_result("local_drop") func _dropCallRequest(xhttp.HttpRequest request)
+extern "xl6XhttpResponseSlotDrop" @header("xlang_http_call.h") @no_raise @nonblocking @c_result("local_drop") func _dropCallResponseSlot(HttpCallResponseSlot slot)
+
+export extern "XL6XhttpResponseSlot*" class HttpCallResponseSlot @header("xlang_http_call.h") @lifetime("owned") @policy("xl6XhttpResponseSlotPolicy")
+    native point handle
+    static extern "xl6XhttpResponseSlotOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropCallResponseSlot) func open() as HttpCallResponseSlot
+    extern "xl6XhttpResponseSlotTake" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpClientResponse) func take() as xhttp.HttpResponse?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xhttpcall*" class HttpCall @header("xlang_http_call.h") @lifetime("owned") @policy("xl6XhttpCallPolicy")
+    native point handle
+    extern "xl6XhttpCallState" @no_raise @c_const(0) get state() as c_uint
+    extern "xrtHttpCallPaused" @no_raise @c_const(0) get paused() as bool
+    extern "xl6XhttpCallWorkerIndex" @no_raise @c_const(0) get workerIndex() as c_uint
+    extern "xl6XhttpCallInfo" @no_raise @c_const(0) @c_output(1,0) func info() as HttpCallInfo
+    extern "xrtHttpCallCancel" @no_raise func cancel() as bool
+    extern "xrtHttpCallResume" @no_raise func resume() as bool
+    extern "xl6XhttpCallRaiseCause" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6XhttpCallRequestClone" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropCallRequest) func requestClone() as xhttp.HttpRequest
+    extern "xl6XhttpCallRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpCall) func retain() as HttpCall
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xhttpcall*" class HttpCallControl @header("xlang_http_call.h") @lifetime("callback")
+    native point handle
+    extern "xl6XhttpCallState" @no_raise @c_const(0) get state() as c_uint
+    extern "xrtHttpCallPaused" @no_raise @c_const(0) get paused() as bool
+    extern "xl6XhttpCallWorkerIndex" @no_raise @c_const(0) get workerIndex() as c_uint
+    extern "xl6XhttpCallInfo" @no_raise @c_const(0) @c_output(1,0) func info() as HttpCallInfo
+    extern "xrtHttpCallCancel" @no_raise func cancel() as bool
+    extern "xrtHttpCallPause" @no_raise func pause() as bool
+    extern "xrtHttpCallResume" @no_raise func resume() as bool
+end
+
+export extern "const xbytesview*" class HttpCallBodyView @header("xlang_http_call.h") @lifetime("callback")
+    native point handle
+    extern "Size" @no_raise @c_field get size() as c_size
+    extern "xl6XhttpCallBodyBytes" @no_raise @c_result("bytes_view") func copy() as bytes
+end
+
+export extern "XL6XhttpCallCompletion*" class HttpCallCompletion @header("xlang_http_call.h") @lifetime("callback")
+    native point handle
+    extern "xl6XhttpCallCompletionResult" @no_raise @c_const(0) get result() as c_int
+    extern "xl6XhttpCallCompletionBuffered" @no_raise @c_const(0) get buffered() as c_size
+    extern "xl6XhttpCallCompletionUpgraded" @no_raise @c_const(0) get upgraded() as bool
+    extern "xl6XhttpCallCompletionInfo" @no_raise @c_const(0) @c_output(1) func info() as HttpCallInfo
+    extern "xl6XhttpCallCompletionError" @no_raise @c_const(0) @c_result("scope_view",0) func error() as HttpCallErrorView?
+    extern "xl6XhttpCallResponseStatus" @no_raise @c_const(0) get responseStatus() as c_ushort
+    extern "xl6XhttpCallTransferResponse" @no_raise func transferResponse(HttpCallResponseSlot target) as bool
+end
+
+export typedef HttpResponseView = SseResponseView
+export typedef HttpCallErrorView = SseErrorView
+export typedef HttpCallDone = func(HttpCallControl,HttpCallCompletion)
+export typedef HttpCallHead = func(HttpCallControl,HttpResponseView) as bool
+export typedef HttpCallBody = func(HttpCallControl,HttpResponseView,HttpCallBodyView) as bool

@@ -6,8 +6,8 @@
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "cSources": ["native/xhttp_client.c", "native/client.c", "native/sse_client.c"],
-    "xlSources": ["src/client.xl", "src/sse_client.xl"],
+    "cSources": ["native/xhttp_client.c", "native/client.c", "native/sse_client.c", "native/call.c"],
+    "xlSources": ["src/client.xl", "src/sse_client.xl", "src/call.xl"],
     "includeDirs": ["include"],
     "runtimeSymbols": ["xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1",
       "xl6NetProxyHandlePolicyV1Get", "xl6CancellationTokenHandlePolicyV1Get", "xl6ForeignNetClientVisitV1",

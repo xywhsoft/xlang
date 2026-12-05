@@ -21,8 +21,8 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。Windows 和 Linux 隔离重建的运行树通过默认导入、JIT、独立 AOT 和下游共享模块验收。原生静态与动态变体、成本及正式交付待验收 |
 | 2 | `xhttp` | | 双平台静态和动态候选含 605 个原生入口。覆盖 HTTP 字段、缓存语义、正文、客户端交换和认证、服务端缓冲请求和应答、URL 编码表单、multipart、Retry-After 和 SSE 封包及解析。服务端会话事件、其余消息模块、旧包退役和正式运行包验收继续推进 |
 | 2 | `xhttp-policy` | `xhttp` | 独立候选含 94 个原生入口，覆盖重定向、重试、Cookie Jar、字段适配、缓存保存与复用决策、验证、更新、失效、范围片段和内存缓存。缓存响应组装、语言层自定义存储回调、Digest 和 Cookie Jar 的语言层公共后缀回调待接入 |
-| 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 候选提供上游全部 87 个原生入口，其中 54 个已有语言映射。覆盖高层客户端、Future、重定向、连接池、HTTPS、TLS 恢复、代理、Cookie、解压、缓存、重试和 SSE 会话。直接 Call 回调、异步请求正文、传输移交、共享 Resolver 和旧包迁移待完成 |
-| 2 | `xhttp-server` | `xhttp` | 建独立包，核对宿主服务端能力 |
+| 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 候选提供上游全部 87 个原生入口，其中 64 个已有完整语言映射，直接提交与 Worker 查询另有部分映射。覆盖高层客户端、Future、重定向、连接池、HTTPS、TLS 恢复、代理、Cookie、解压、缓存、重试、SSE 会话、直接 Call 回调和异步请求正文。便利提交、底层流、传输移交、共享 Resolver 和旧包迁移待完成 |
+| 2 | `xhttp-server` | `xhttp` | Windows 和 Linux 已编译全部 141 个上游入口。92 个依赖符号由匹配的 `xhttp` 提供。独立包、语言绑定与行为验收待完成。 [原生前置回执](../dev/release-materials/provenance/xrt-xhttp-server-native-preflight-20261206.json) |
 | 2 | `xws` | | 核对旧 `xws` 的核心、连接及组功能归属 |
 | 2 | `xws-client` | `xws`, `xhttp-client` | 接入拆分后的客户端 |
 | 2 | `xws-group` | `xws` | 接入拆分后的组管理 |
@@ -123,6 +123,14 @@ Multipart 与文件表单增加 57 个原生入口。绑定覆盖整包解析、
 `xhttp-client` SSE 候选接入 12 个原生函数及六类回调。回环验收覆盖请求克隆、续传时的 `Last-Event-ID`、跨线程恢复、回调借用失效、HTTP CONNECT 代理、取消令牌、异常原因链和分配回滚。独立候选从包归档还原后完成静态和动态联接。 [回环 SSE 练习](../lib/bindings/xhttp-client/examples/receive_sse_over_loopback.xl) · [SSE 验收与成本回执](../dev/release-materials/provenance/xrt-xhttp-client-sse-candidate-20261206.json)
 
 配对测量使用同一版本 XRT 和同一回环服务。预热后每个会话接收 1,024 条消息并重连一次。四种平台与联接组合均比手写 C 多 19 次进程级分配，额外逐条复制数据的路径没有扩大这一差值。Linux 的中位耗时为 C 的 1.30–1.85 倍，Windows 的回环耗时分布重叠。 [xlang 工作负载](../lib/bindings/xhttp-client/bench/sse_workload.xl) · [手写 C 对照](../lib/bindings/xhttp-client/bench/sse_reference.c)
+
+直接 Call 候选绑定临时响应、最终响应头、正文块及完成回调，覆盖请求快照、跨线程恢复、回调借用和单次响应移交。复用 `xhttp.openBodyStream()` 生产端，回环验收检查请求头先于生成的分块正文、EOF 帧和等待正文时取消。 [流式响应练习](../lib/bindings/xhttp-client/examples/stream_response_body.xl) · [异步上传练习](../lib/bindings/xhttp-client/examples/post_generated_body.xl) · [直接 Call 验收与成本回执](../dev/release-materials/provenance/xrt-xhttp-client-call-candidate-20261206.json)
+
+完成回调直接创建并关闭受管响应时，Windows 和 Linux JIT 的功能用例完成后仍停在模块退役。候选通过预建 `HttpCallResponseSlot` 移交原生响应，在接收线程创建受管响应。满槽保留第一份响应，移交失败时由此次完成回调回收资源。
+
+预热后接收 1,024 个单字节正文块，四种联接组合均比手写 C 多 20 次进程级分配，两条路径逐块复制时分配差值仍为 20 次。中位耗时为 C 的 2.86–4.23 倍。 [xlang 工作负载](../lib/bindings/xhttp-client/bench/call_workload.xl) · [手写 C 对照](../lib/bindings/xhttp-client/bench/call_reference.c)
+
+单独复测响应移交时，两条路径都把原生响应交给接收线程再释放。首次调用和预热调用的分配差值均为每次 Call 25 次。 [响应移交测量](../dev/release-materials/provenance/xrt-xhttp-client-call-candidate-20261206.json)
 
 `xcron` 的表达式与日历候选使用原生位图、UTC 毫秒、不带时区的民用时间和有界月搜索。两端从同一源码归档默认导入，运行合同、分配失败与独立 AOT 检查，以及三个离线教学示例。成本对照分别测量编译、匹配、下一次触发和游标生命周期。旧 `crontab` 的本地秒数、时区转换和文本描述属于后续迁移范围。 [源码与教学示例](../lib/bindings/xcron/README.md) · [表达式与日历验收回执](../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
 

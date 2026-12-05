@@ -1,0 +1,72 @@
+// xl run lib/bindings/xhttp-client/examples/stream_response_body.xl
+// 回环服务发出两个 HTTP 块。客户端按块读取，预期输出 streamed 9 hello sse。
+import xhttp
+import "xhttp-client" as client
+
+func serve(TcpListener listener)
+    auto peer = listener.accept(5000)
+    try
+        auto input = Buffer()
+        while not string.contains(input.text(), "\r\n\r\n")
+            bytes part = peer.recv(128, 1000)
+            assert part.length > 0 and input.append(part)
+        end
+        bytes wire = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n6\r\nhello \r\n3\r\nsse\r\n0\r\n\r\n"
+        assert peer.send(wire) == NetStatus.ok
+        assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+    finally
+        peer.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/stream"
+        auto request = xhttp.HttpRequest.open("GET", url)
+        auto body = Buffer()
+        auto completed = sem(0, 1)
+        auto responseSlot = client.HttpCallResponseSlot.open()
+        auto call = http.submit(request, client.HttpClient.callDefaults(),
+            func(client.HttpCallControl control, client.HttpCallCompletion result)
+                assert result.transferResponse(responseSlot)
+                assert completed.post()
+            end, null, null, func(client.HttpCallControl control, client.HttpResponseView head, client.HttpCallBodyView part) as bool
+                // 视图只在这次回调内可用，按需复制后即可保存。
+                return body.append(part.copy())
+            end)
+        request.close()
+        try
+            serve(listener)
+            assert completed.waitTimeout(5000)
+            call.raiseCause()
+            auto response = responseSlot.take()
+            if response == null then throw RuntimeError "missing streamed response" end
+            try
+                assert response.status == c_ushort(200)
+            finally
+                response.close()
+            end
+            println("streamed", call.info().ResponseBodyBytes, body.text())
+        finally
+            call.close()
+            responseSlot.close()
+        end
+        assert http.drain()
+        auto shutdown = http.waitAsync()
+        try
+            assert shutdown.waitFor(5000) == client.XWAIT_OK
+        finally
+            shutdown.close()
+        end
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

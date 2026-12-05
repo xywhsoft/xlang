@@ -131,6 +131,8 @@ def build(package, sdk, dependencies_root, out):
         raise ValueError("xhttp-client lost the matched Retry-After or retry policy provider")
     if not {"xrtHttpSseParserInit", "xrtHttpSseParserRead", "xrtHttpSseResponseCheck"}.issubset(peer_symbols["xhttp"]):
         raise ValueError("xhttp-client lost the matched SSE protocol provider")
+    if "xrtHttp1ExchangeOutputWait" not in peer_symbols["xhttp"]:
+        raise ValueError("xhttp-client lost the matched asynchronous request exchange")
     if "xrtMalloc" not in resident or "xrtFree" not in resident:
         raise ValueError("xhttp-client lost the resident allocator")
 

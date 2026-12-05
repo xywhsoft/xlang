@@ -24,11 +24,7 @@ typedef struct XL6XhttpSseHandlers {
     void* Data;
 } XL6XhttpSseHandlers;
 
-typedef struct XL6XhttpSseCallbackOwner {
-    xrtownershipref reference;
-    bool (*Hold)(const void*);
-    bool (*Drop)(const void*);
-} XL6XhttpSseCallbackOwner;
+typedef XL6XhttpCallbackOwner XL6XhttpSseCallbackOwner;
 
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpSseSessionPolicy;
 

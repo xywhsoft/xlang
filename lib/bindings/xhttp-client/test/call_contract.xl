@@ -1,0 +1,175 @@
+import xhttp
+import "xhttp-client" as client
+from "retry_loopback.xl" import engineForRetry, respond, retire
+from "sse_loopback.xl" import sendSse
+
+class Received
+    bytes first = b""
+    bytes second = b""
+    int calls = 0
+    client.HttpCallBodyView? escaped = null
+    client.HttpCallCompletion? expired = null
+end
+
+func acceptRequest(TcpListener listener) as TcpStream
+    auto peer = listener.accept(5000)
+    auto request = Buffer()
+    while not string.contains(request.text(), "\r\n\r\n")
+        bytes part = peer.recv(128, 1000)
+        assert part.length > 0 and request.append(part)
+    end
+    assert string.startsWith(request.text(), "GET /chunks HTTP/1.1\r\n")
+    return peer
+end
+
+func checkStream(client.HttpClient http, TcpListener listener, string origin)
+    auto request = xhttp.HttpRequest.open("GET", origin + "/chunks")
+    auto received = Received()
+    auto paused = sem(0, 1)
+    auto complete = sem(0, 1)
+    auto interim = sem(0, 1)
+    auto headers = sem(0, 1)
+    auto responseSlot = client.HttpCallResponseSlot.open()
+    auto pending = http.submit(request, client.HttpClient.callDefaults(),
+        func(client.HttpCallControl control, client.HttpCallCompletion result)
+            assert result.result == c_int(0)
+            assert result.info().ResponseBodyBytes == uint64(6)
+            assert control.state == client.XHTTP_CALL_SUCCEEDED
+            assert not result.upgraded and result.error() == null
+            assert result.responseStatus == c_ushort(200)
+            assert result.transferResponse(responseSlot)
+            assert result.responseStatus == c_ushort(0) and not result.transferResponse(responseSlot)
+            received.expired = result
+            assert complete.post()
+        end, func(client.HttpCallControl control, client.HttpResponseView head) as bool
+            assert head.status == c_ushort(103) and interim.post()
+            return true
+        end, func(client.HttpCallControl control, client.HttpResponseView head) as bool
+            assert head.status == c_ushort(200) and headers.post()
+            return true
+        end, func(client.HttpCallControl control, client.HttpResponseView head, client.HttpCallBodyView data) as bool
+            assert head.status == c_ushort(200)
+            received.calls += 1
+            if received.calls == 1 then
+                assert data.size == c_size(3)
+                received.first = data.copy()
+                received.escaped = data
+                assert control.pause()
+                assert control.paused and paused.post()
+            else
+                received.second = data.copy()
+            end
+            return true
+        end)
+    request.close()
+    auto kept = pending.retain()
+    pending.close()
+    try
+        auto snapshot = kept.requestClone()
+        try
+            assert snapshot.target() == "/chunks"
+        finally
+            snapshot.close()
+        end
+        auto peer = acceptRequest(listener)
+        try
+            sendSse(peer, b"HTTP/1.1 103 Early Hints\r\nLink: </style>; rel=preload\r\n\r\n")
+            assert interim.waitTimeout(5000), "103 callback"
+            sendSse(peer, b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\nabc")
+            assert headers.waitTimeout(5000), "200 callback"
+            assert paused.waitTimeout(5000) and kept.paused, "stream paused on first chunk"
+            sendSse(peer, b"def")
+            assert not complete.tryWait()
+            assert kept.resume()
+            assert complete.waitTimeout(5000), "stream completion"
+        finally
+            peer.close()
+        end
+        assert kept.info().ResponseBodyBytes == uint64(6)
+        kept.raiseCause()
+        assert not kept.cancel(), "finished Call rejects cancellation as a normal false result"
+        assert received.calls == 2 and received.first == b"abc" and received.second == b"def"
+        auto response = responseSlot.take()
+        if response == null then throw RuntimeError "missing completed response" end
+        try
+            assert response.status == c_ushort(200) and responseSlot.take() == null
+        finally
+            response.close()
+        end
+        auto expired = received.escaped
+        auto completed = received.expired
+        if expired == null or completed == null then throw RuntimeError "missing callback views" end
+        bool expiredChunk = false
+        bool expiredCompletion = false
+        try
+            auto old = expired.copy()
+        catch Error
+            expiredChunk = true
+        end
+        try
+            auto old = completed.info()
+        catch Error
+            expiredCompletion = true
+        end
+        assert expiredChunk and expiredCompletion
+    finally
+        kept.close()
+        responseSlot.close()
+    end
+end
+
+func checkOccupiedSlot(client.HttpClient http, TcpListener listener, string origin)
+    auto slot = client.HttpCallResponseSlot.open()
+    try
+        for attempt in range(2)
+            auto finished = sem(0, 1)
+            bool accepted = attempt == 0
+            auto request = xhttp.HttpRequest.open("GET", origin + "/slot")
+            auto call = http.submit(request, client.HttpClient.callDefaults(),
+                func(client.HttpCallControl control, client.HttpCallCompletion result)
+                    assert result.transferResponse(slot) == accepted
+                    if not accepted then assert result.responseStatus == c_ushort(204) end
+                    assert finished.post()
+                end)
+            request.close()
+            try
+                bytes wire = b"HTTP/1.1 201 Created\r\nContent-Length: 3\r\nConnection: close\r\n\r\none"
+                if not accepted then wire = b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n" end
+                respond(listener, "GET", b"/slot", b"", wire)
+                assert finished.waitTimeout(5000), "occupied response slot preserves its first owner"
+                call.raiseCause()
+            finally
+                call.close()
+            end
+        end
+        auto response = slot.take()
+        if response == null then throw RuntimeError "slot lost its first response" end
+        try
+            assert response.status == c_ushort(201) and (response.body() ?? b"") == b"one"
+            assert slot.take() == null
+        finally
+            response.close()
+        end
+    finally
+        slot.close()
+    end
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        string origin = "http://127.0.0.1:" + string(listener.localAddress().port)
+        checkStream(http, listener, origin)
+        checkOccupiedSlot(http, listener, origin)
+        retire(http)
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xhttp-client direct Call, streaming callbacks and response transfer passed")
+    return 0
+end

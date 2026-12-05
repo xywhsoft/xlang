@@ -25,10 +25,14 @@ CONTRACTS = {
     "retry_failures": "xhttp-client retry validation, allocation, transport and timer cancellation passed",
     "sse_contract": "xhttp-client SSE reconnect, pause and callback lifetimes passed",
     "sse_failures": "xhttp-client SSE callback errors, cancellation and allocation rollback passed",
+    "call_contract": "xhttp-client direct Call, streaming callbacks and response transfer passed",
+    "call_failures": "xhttp-client direct Call callback causes, cancellation and allocation rollback passed",
+    "call_async_body": "xhttp-client asynchronous request producer, framing and cancellation passed",
 }
 EXAMPLES = {"get_over_loopback": "200 hello", "cancel_pending_request": "request cancelled",
             "reuse_cached_response": "200 cached", "retry_get_over_loopback": "200 ready 1",
-            "receive_sse_over_loopback": "reading 21.5 7"}
+            "receive_sse_over_loopback": "reading 21.5 7", "stream_response_body": "streamed 9 hello sse",
+            "post_generated_body": "uploaded 7"}
 
 
 def verify(xl, out, source_package, timeout):

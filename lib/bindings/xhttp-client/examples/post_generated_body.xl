@@ -1,0 +1,67 @@
+// xl run lib/bindings/xhttp-client/examples/post_generated_body.xl
+// 提交后再写入两块正文。预期输出 uploaded 7。
+import xhttp
+import "xhttp-client" as client
+
+func readUntil(TcpStream peer, string ending) as string
+    auto input = Buffer()
+    while not string.contains(input.text(), ending)
+        bytes part = peer.recv(128, 1000)
+        assert part.length > 0 and input.append(part)
+    end
+    return input.text()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        auto body, producer = xhttp.openBodyStream()
+        auto request = xhttp.HttpRequest.open("POST", "http://127.0.0.1:" + string(listener.localAddress().port) + "/upload")
+        assert request.setBody(body)
+        auto finished = sem(0, 1)
+        auto call = http.submit(request, client.HttpClient.callDefaults(),
+            func(client.HttpCallControl control, client.HttpCallCompletion result)
+                assert finished.post()
+            end)
+        request.close()
+        body.close()
+        try
+            auto peer = listener.accept(5000)
+            try
+                string headers = readUntil(peer, "\r\n\r\n")
+                assert string.contains(string.lower(headers), "\r\ntransfer-encoding: chunked\r\n")
+                // 客户端已经发出请求头，现在等生产端提供正文。
+                assert producer.write(b"red") == xhttp.XHTTP_BODY_STREAM_OK
+                assert producer.write(b"blue") == xhttp.XHTTP_BODY_STREAM_OK
+                producer.finish()
+                assert readUntil(peer, "0\r\n\r\n") == "3\r\nred\r\n4\r\nblue\r\n0\r\n\r\n"
+                assert peer.send(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
+                assert finished.waitTimeout(5000)
+                call.raiseCause()
+            finally
+                peer.close()
+            end
+            println("uploaded", producer.info().ReadBytes)
+        finally
+            call.close()
+            producer.close()
+        end
+        assert http.drain()
+        auto done = http.waitAsync()
+        try
+            assert done.waitFor(5000) == client.XWAIT_OK
+        finally
+            done.close()
+        end
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end
