@@ -1,0 +1,314 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "status": "candidate",
+  "package": "rocksdb",
+  "packageVersion": "2.1.0",
+  "sourceRevision": "46641eb3265c7050539498e40c925c928f075f1a",
+  "baselineDelivery": "dev/release-materials/provenance/kv-extlibs-installed-20261202.json",
+  "scope": [
+    "read-write and read-only column families",
+    "binary CRUD and half-open range deletion",
+    "snapshots and ordered iterators",
+    "cross-family atomic writes"
+  ],
+  "nativeSourceSha256": {
+    "lib/bindings/kv_native/native/kv_binding.c": "4d88477d4a5c42d11e41a4a1a3bee3243373e220a6faf57114a77dd74328ec55",
+    "lib/bindings/kv_native/native/rocksdb_columns.inc": "c824cdbc9af83308894df79f4ffecbf52eb7cfc97fc90fe3482004dcee89c296",
+    "lib/bindings/kv_native/include/rocksdb_columns_abi.h": "deb769526e78a3fa89cd24027b82761a17df1053d130b6ae7bda78efe3eccfd1",
+    "lib/bindings/kv_native/test/rocksdb_columns_native.c": "8d8fcd8dab5cc8e8f9400562baae1a3c39166241d37fdeea7ecccee5d33de34f"
+  },
+  "qualifications": {
+    "win_x64": {
+      "compiler": "GCC 16.2.0",
+      "sdk_archive_sha256": "23c05b9181a5ba16080c340a3036efe96479204f5530d4238b843b91ff610bc4",
+      "sdk_header_sha256": {
+        "rocksdb/c.h": "5ccf0734b2a821826458c2ccb312d40dc02cfa0f504e96ba9dcdc2e557338765"
+      },
+      "qualification": {
+        "package": "rocksdb",
+        "platform": "win_x64",
+        "backend_version": "11.1.1-2",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "416d22a584174fa0b05f3353a4a05063b70d80c3360d76b8bfb2efd1b9491c74",
+          "xl.dll": "ddb2897359629864baa15b45488397e9fd0741daf5069e517ff66d0ac0a9652f",
+          "xlc.dll": "0211142cc511008ba340ba205c78d20ecebb0d3947718010e212817ea04421f3"
+        },
+        "manifest_sha256": "c9ca99cbb61127410dd717617dee4e78aee9edd53b2d169f86dc8e1894a07f18",
+        "native_sha256": {
+          "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+          "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+          "liblz4.dll": "4ec83678100682f0be6ba31e1e642332caa53b2efcee2c201b7cab0788d1260f",
+          "librocksdb.dll": "71b71d0ca05fcc5a345d9a2ecdd1b10e1804bbbc98e29744e215eff7adddd686",
+          "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+          "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+          "libzstd.dll": "c9385b280b42360556b7f343be97615f02ab247a13131fbc5010940da1ed5f42",
+          "xlang_rocksdb.dll": "96dae1c7f3ff99631e2feffc8aecb469c1d4553bfa471f1a9eafbec41888efd5",
+          "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {
+          "test/rocksdb_columns_native.c": "8d8fcd8dab5cc8e8f9400562baae1a3c39166241d37fdeea7ecccee5d33de34f"
+        },
+        "source_sha256": {
+          "src/database.xl": "d67c622d984545c538a9f7eb5be21b42c9dc3c201472dc9de4126ff458858ef3",
+          "src/rocksdb_columns.xl": "0e484c43fcf8fbc5d73a72343a8380a4933ae8f975d15dbd22c719062aa9fcd4",
+          "src/rocksdb_resources.xl": "da91701509961cc3a5882da970547d0d2b8ebff6a26b6ebf50406b71ce3da6f3",
+          "examples/basic.xl": "b134e09e7e34e9630c4c0d695b21fb0a8f2c60eca8671a65d1bb82c6ebb07315",
+          "test/boundaries.xl": "e35ae22ffa9abb6e9608e3929f17841e1e1fb9a96d0548499d5137c14568a4f3",
+          "examples/column_families.xl": "7a83f22abcf8aa069dc3458cd7b7c63ed0369fcafed73b308e1f160d0b15ae3a",
+          "test/rocksdb_columns.xl": "923e4d5b7a2929ccf2c4a22fc95c134b4eea032851ef8fe950228e10c9ada681"
+        },
+        "results": [
+          {
+            "case": "examples/basic.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/boundaries.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/column_families.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/rocksdb_columns.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/rocksdb_binding_abi.h": "5bc5d37998529f980406f36c3f87d8dcf922100a826d511a6f6a3e63d0a92485",
+          "include/rocksdb_columns_abi.h": "deb769526e78a3fa89cd24027b82761a17df1053d130b6ae7bda78efe3eccfd1"
+        }
+      },
+      "legacy_2_0_0_standalone_with_replacement_bridge": true,
+      "native_bridge_column_lifetimes_and_faults": true,
+      "native_fixture_instrumentation": [],
+      "retained_bridge_exports": [
+        "xl_rocksdb_close",
+        "xl_rocksdb_dispose",
+        "xl_rocksdb_error_text",
+        "xl_rocksdb_found",
+        "xl_rocksdb_free_text",
+        "xl_rocksdb_get",
+        "xl_rocksdb_length",
+        "xl_rocksdb_open",
+        "xl_rocksdb_open_error",
+        "xl_rocksdb_put",
+        "xl_rocksdb_read_error",
+        "xl_rocksdb_remove",
+        "xl_rocksdb_take",
+        "xl_rocksdb_valid"
+      ],
+      "added_bridge_exports": [
+        "xl_rocksdb_batch_clear",
+        "xl_rocksdb_batch_close",
+        "xl_rocksdb_batch_count",
+        "xl_rocksdb_batch_create",
+        "xl_rocksdb_batch_put",
+        "xl_rocksdb_batch_remove",
+        "xl_rocksdb_batch_remove_range",
+        "xl_rocksdb_batch_write",
+        "xl_rocksdb_columns_database",
+        "xl_rocksdb_columns_dispose",
+        "xl_rocksdb_columns_error",
+        "xl_rocksdb_columns_list",
+        "xl_rocksdb_columns_list_count",
+        "xl_rocksdb_columns_list_dispose",
+        "xl_rocksdb_columns_list_error",
+        "xl_rocksdb_columns_list_name",
+        "xl_rocksdb_columns_open",
+        "xl_rocksdb_columns_take",
+        "xl_rocksdb_family_close",
+        "xl_rocksdb_family_create",
+        "xl_rocksdb_family_database",
+        "xl_rocksdb_family_default",
+        "xl_rocksdb_family_drop",
+        "xl_rocksdb_family_get",
+        "xl_rocksdb_family_id",
+        "xl_rocksdb_family_put",
+        "xl_rocksdb_family_remove",
+        "xl_rocksdb_family_remove_range",
+        "xl_rocksdb_iterator_close",
+        "xl_rocksdb_iterator_create",
+        "xl_rocksdb_iterator_error",
+        "xl_rocksdb_iterator_first",
+        "xl_rocksdb_iterator_last",
+        "xl_rocksdb_iterator_next",
+        "xl_rocksdb_iterator_previous",
+        "xl_rocksdb_iterator_seek",
+        "xl_rocksdb_iterator_valid",
+        "xl_rocksdb_iterator_value",
+        "xl_rocksdb_snapshot_close",
+        "xl_rocksdb_snapshot_create",
+        "xl_rocksdb_snapshot_database",
+        "xl_rocksdb_snapshot_get"
+      ],
+      "external_evidence_sha256": {
+        "receipt.json": "a820515711de36019b91e4519f25d4d96926fd91c1174c9b14fbd3590d24112c",
+        "legacy.log": "994c70ef0474d62bc2c780916543b3c993b69cf9a758305d61e0682737097446",
+        "native-columns.log": "ae2e21cb9aaa66bd3ccabefea04c417547f26c53a6fe773af70fd05c3d1d8527",
+        "exports.log": "8ff1b41edeb1d977a28e1837ea5f75d0e7ecc0f1bd7bae310d318bb6482996a1",
+        "prior-exports.log": "f989d9f4b445e82904909a47e70149569a23005d65a4e8f03a60886b53b1bf1d"
+      }
+    },
+    "linux_x64": {
+      "compiler": "GCC 15.2.0 under Ubuntu on WSL",
+      "sdk_archive_sha256": "a2dd66b99953de8e1fe0c5704f80fe7caa36b71d511dd322506863a0237d9933",
+      "sdk_header_sha256": {
+        "rocksdb/c.h": "64df7b64f82a768b49d5ca203eefd2101f3eacb68c0b9d44db459f403ca1c4ac"
+      },
+      "qualification": {
+        "package": "rocksdb",
+        "platform": "linux_x64",
+        "backend_version": "9.11.2",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+          "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+          "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        },
+        "manifest_sha256": "81a5f2bbbf2e1ba05e04831e09a52504e788aff06e41fbe5640c502eb91283c7",
+        "native_sha256": {
+          "libgflags.so.2.2": "79dcd4cd1a54bfcf7c9e3ecee0efbe5504f631207c54771f6608290d4b25dd8e",
+          "librocksdb.so.9.11": "3cf46ff1237f9ab6b540fbdda694d4e1dedd9015146c857092cde0145bd91942",
+          "libsnappy.so.1": "7096393769ed4f8dce61c48559ff516e31e381c04ebd8c5ce5aa53962ce1caf6",
+          "libxlang_rocksdb.so": "8b4582909a67418ac04ff7344a832e8c07dac78893c8fb67e31506de85e40b14"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {
+          "test/rocksdb_columns_native.c": "8d8fcd8dab5cc8e8f9400562baae1a3c39166241d37fdeea7ecccee5d33de34f"
+        },
+        "source_sha256": {
+          "src/database.xl": "d67c622d984545c538a9f7eb5be21b42c9dc3c201472dc9de4126ff458858ef3",
+          "src/rocksdb_columns.xl": "0e484c43fcf8fbc5d73a72343a8380a4933ae8f975d15dbd22c719062aa9fcd4",
+          "src/rocksdb_resources.xl": "da91701509961cc3a5882da970547d0d2b8ebff6a26b6ebf50406b71ce3da6f3",
+          "examples/basic.xl": "b134e09e7e34e9630c4c0d695b21fb0a8f2c60eca8671a65d1bb82c6ebb07315",
+          "test/boundaries.xl": "e35ae22ffa9abb6e9608e3929f17841e1e1fb9a96d0548499d5137c14568a4f3",
+          "examples/column_families.xl": "7a83f22abcf8aa069dc3458cd7b7c63ed0369fcafed73b308e1f160d0b15ae3a",
+          "test/rocksdb_columns.xl": "923e4d5b7a2929ccf2c4a22fc95c134b4eea032851ef8fe950228e10c9ada681"
+        },
+        "results": [
+          {
+            "case": "examples/basic.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/boundaries.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/column_families.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/rocksdb_columns.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/rocksdb_binding_abi.h": "5bc5d37998529f980406f36c3f87d8dcf922100a826d511a6f6a3e63d0a92485",
+          "include/rocksdb_columns_abi.h": "deb769526e78a3fa89cd24027b82761a17df1053d130b6ae7bda78efe3eccfd1"
+        }
+      },
+      "legacy_2_0_0_standalone_with_replacement_bridge": true,
+      "native_bridge_column_lifetimes_and_faults": true,
+      "native_fixture_instrumentation": [
+        "ASan",
+        "UBSan",
+        "leak checks"
+      ],
+      "retained_bridge_exports": [
+        "xl_rocksdb_close",
+        "xl_rocksdb_dispose",
+        "xl_rocksdb_error_text",
+        "xl_rocksdb_found",
+        "xl_rocksdb_free_text",
+        "xl_rocksdb_get",
+        "xl_rocksdb_length",
+        "xl_rocksdb_open",
+        "xl_rocksdb_open_error",
+        "xl_rocksdb_put",
+        "xl_rocksdb_read_error",
+        "xl_rocksdb_remove",
+        "xl_rocksdb_take",
+        "xl_rocksdb_valid"
+      ],
+      "added_bridge_exports": [
+        "xl_rocksdb_batch_clear",
+        "xl_rocksdb_batch_close",
+        "xl_rocksdb_batch_count",
+        "xl_rocksdb_batch_create",
+        "xl_rocksdb_batch_put",
+        "xl_rocksdb_batch_remove",
+        "xl_rocksdb_batch_remove_range",
+        "xl_rocksdb_batch_write",
+        "xl_rocksdb_columns_database",
+        "xl_rocksdb_columns_dispose",
+        "xl_rocksdb_columns_error",
+        "xl_rocksdb_columns_list",
+        "xl_rocksdb_columns_list_count",
+        "xl_rocksdb_columns_list_dispose",
+        "xl_rocksdb_columns_list_error",
+        "xl_rocksdb_columns_list_name",
+        "xl_rocksdb_columns_open",
+        "xl_rocksdb_columns_take",
+        "xl_rocksdb_family_close",
+        "xl_rocksdb_family_create",
+        "xl_rocksdb_family_database",
+        "xl_rocksdb_family_default",
+        "xl_rocksdb_family_drop",
+        "xl_rocksdb_family_get",
+        "xl_rocksdb_family_id",
+        "xl_rocksdb_family_put",
+        "xl_rocksdb_family_remove",
+        "xl_rocksdb_family_remove_range",
+        "xl_rocksdb_iterator_close",
+        "xl_rocksdb_iterator_create",
+        "xl_rocksdb_iterator_error",
+        "xl_rocksdb_iterator_first",
+        "xl_rocksdb_iterator_last",
+        "xl_rocksdb_iterator_next",
+        "xl_rocksdb_iterator_previous",
+        "xl_rocksdb_iterator_seek",
+        "xl_rocksdb_iterator_valid",
+        "xl_rocksdb_iterator_value",
+        "xl_rocksdb_snapshot_close",
+        "xl_rocksdb_snapshot_create",
+        "xl_rocksdb_snapshot_database",
+        "xl_rocksdb_snapshot_get"
+      ],
+      "external_evidence_sha256": {
+        "receipt.json": "765df7ff387bfd26f38f4001c4b8742bcf252a38f3b4ddaf1f63626a4e999526",
+        "legacy.log": "2212f6982291d9294762ce0eb1533985c6c74211163949b800fdd4cd29bf1c10",
+        "native-columns.log": "987ba6471a87b6b5a18cbcc775d197d9656ba9068382ecc2ec13a08d23c1be29",
+        "exports.log": "a0d91d42c3f1834d2a9fa3906581e9f28b40e66213f450d958062edd5ed135d8",
+        "prior-exports.log": "67c4944c7a1e1c65382c453138a79c3b0e123a4f94034a66cc2889c743ec1eaf"
+      }
+    }
+  },
+  "sharedLeveldbRegression": "Compiled the shared bridge as the LevelDB C11 target using strict GCC warnings and the pinned Linux 1.23 SDK.",
+  "remaining": [
+    "Transactions, merge operators, checkpoints, backups, external SST and full options.",
+    "Complete audit of all published declarations against each locked SDK.",
+    "Candidate qualification only. No runtime publication."
+  ]
+}

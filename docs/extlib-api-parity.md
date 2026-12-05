@@ -678,6 +678,21 @@ Windows 和 POSIX 上游均在解锁成功时销毁锁句柄，绑定会在解�
 [Windows 实现](https://github.com/google/leveldb/blob/1.23/util/env_windows.cc)
 [POSIX 实现](https://github.com/google/leveldb/blob/1.23/util/env_posix.cc)
 
+## RocksDB 2.1.0 候选包
+
+| RocksDB C 接口组 | xlang 调用 |
+| --- | --- |
+| 读写及只读列族打开、枚举、创建和删除 | `openColumnFamilies()`、`openColumnFamiliesReadOnly()`、`listColumnFamilies()`、`Database.createColumnFamily()`、`ColumnFamily.drop()` |
+| 列族读写、范围删除、快照和有序迭代 | `ColumnFamily.get()`、`put()`、`remove()`、`removeRange()`、`snapshot()`、`iterator()` |
+| 写批次 | `WriteBatch` 可在同一数据库内跨默认及具名列族原子提交 |
+
+列族、快照和迭代器持有各自依赖，底层数据库在最后一个引用释放时关闭。
+Windows x64 和 Linux x64 各通过 4 个静态检查、JIT 和独立 AOT 用例，均保留
+原有 14 个桥接导出，并以新桥接库运行 2.0.0 独立程序。两平台的原生用例覆盖
+重复列族、分配失败、快照资源寿命和释放后重新打开，Linux 用例启用 ASan 和 UBSan。
+事务、合并运算符、检查点、备份、外部 SST 和完整选项继续补齐。
+[2.1.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-rocksdb-columns-20261205.json)
+
 ## libusb 2.1.0 候选包
 
 | libusb 1.0.30 / 1.0.29 入口 | xlang 调用 |
