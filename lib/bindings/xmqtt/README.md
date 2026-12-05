@@ -391,6 +391,22 @@ Linux 使用 `./xl`。示例仅绑定回环地址，使用配套信任库验证 
 
 Linux 使用 `./xl`。示例在本机完成两轮挑战和在线重新认证，分别输出 `broker accepted two challenge responses` 和 `broker accepted online reauthentication`。 [服务端增强认证验收与基准](../../../dev/release-materials/provenance/xrt-xmqtt-server-auth-candidate-20261205.json)
 
+### 服务端快照与恢复
+
+在 broker 所属线程上调用 `closeForCheckpoint()` 停止接入并保留持久会话。`waitFor()` 确认连接和监听器全部退出后，调用 `visitRetained()` 和 `visitSessions()`。回调只在本次访问期间借用记录。要在回调外使用字节数据，请显式调用 `copyPublish()`、`copyPublisherId()`、`copyData()` 或 `copyGroup()`。如果任一次遍历返回 `false`，丢弃未完成的快照。会话记录必须按访问顺序保存。
+
+从同一快照启动时，先在同一所属线程创建新 broker，再调用 `restoreRetainedColumns()` 和 `restoreSessionColumns()`，最后启动监听。每组列按记录序号对应，列长度必须覆盖指定记录数，缺失的可选字节字段传空字节串。向两个接口传入相同的可信停机时长（毫秒）。两次恢复分别按原生合同回滚，任一个失败时销毁新 broker。
+
+基本示例在同一进程内重启 broker。也可用两个独立进程先写入再读取快照文件。
+
+```powershell
+./xl.exe run extlibs/xmqtt/examples/restart_a_local_mqtt_broker.xl --native-linkage dynamic
+./xl.exe run extlibs/xmqtt/examples/restart_a_local_mqtt_broker.xl --native-linkage dynamic -- save broker.json
+./xl.exe run extlibs/xmqtt/examples/restart_a_local_mqtt_broker.xl --native-linkage dynamic -- restore broker.json
+```
+
+Linux 使用 `./xl`。示例对应用拥有的 JSON 文件执行原子写入，用 Base64 保存二进制字段、十进制字符串保存完整的 64 位标识和时限。重启后以 MQTT 报文验证 `SessionPresent`、待送 QoS 1 消息和 PUBACK，并用新客户端订阅验证保留消息。常规持久客户端需要独立保存自己的 `Session`。 [服务端快照候选回执](../../../dev/release-materials/provenance/xrt-xmqtt-server-checkpoint-candidate-20261205.json)
+
 ## 当前范围
 
-接下来的范围包括已升级流的所有权交接、应用层确认相关接口核查、服务端的 WS/WSS 和持久化，以及旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)
+接下来的范围包括已升级流的所有权交接、应用层确认相关接口核查、服务端的 WS/WSS 和在线持久化事务，以及旧 `mqtt` 包迁移。当前 `mqtt` 运行包提供原有接口和 TCP 握手。 [原生基线回执](../../../dev/release-materials/provenance/xrt-xmqtt-wire-native-baseline-20261204.json)

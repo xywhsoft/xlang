@@ -451,14 +451,59 @@ int xl6XmqttServerInfo(XL6XmqttServer* server, xmqttserverinfo* info)
     return hasServer(server) && xmqttServerInfo(server->native, info);
 }
 
-bool xl6XmqttServerStop(XL6XmqttServer* server)
+static bool stopServer(XL6XmqttServer* server, bool checkpoint)
 {
     if (!hasServer(server)) return false;
+    if (checkpoint && xrtNetEngineCurrent(server->engine))
+        return serverError(XERR_STATE, "close for checkpoint outside MQTT broker workers");
     xrtAtomic32Store(&server->stopping, 1, XMEMORY_SEQ_CST);
-    bool ok = xmqttServerClose(server->native);
-    for (ServerListener* listener = xrtAtomicPtrLoad(&server->listeners, XMEMORY_SEQ_CST); listener; listener = listener->next)
-        if (!xrtNetListenerClose(listener->native)) ok = false;
+    bool ok = checkpoint ? xmqttServerCloseForCheckpoint(server->native) : xmqttServerClose(server->native);
+    xerror* first = ok ? NULL : xrtTakeError();
+    for (ServerListener* listener = xrtAtomicPtrLoad(&server->listeners, XMEMORY_SEQ_CST); listener; listener = listener->next) {
+        if (xrtNetListenerClose(listener->native)) continue;
+        xerror* failure = xrtTakeError();
+        if (ok) first = failure;
+        else xrtErrorFree(failure);
+        ok = false;
+    }
+    if (first) xrtSetErrorTake(first);
     return ok;
+}
+
+bool xl6XmqttServerStop(XL6XmqttServer* server) { return stopServer(server, false); }
+
+bool xl6XmqttServerCloseForCheckpoint(XL6XmqttServer* server) { return stopServer(server, true); }
+
+int xl6XmqttServerVisitRetained(XL6XmqttServer* server, xmqttserverretainedvisitor visit, void* user, bool* complete)
+{
+    if (!hasServer(server)) return 0;
+    *complete = xmqttServerVisitRetained(server->native, visit, user);
+    return *complete || !xrtGetError();
+}
+
+int xl6XmqttServerVisitSessions(XL6XmqttServer* server, xmqttserversessionvisitor visit, void* user, bool* complete)
+{
+    if (!hasServer(server)) return 0;
+    *complete = xmqttServerVisitSessions(server->native, visit, user);
+    return *complete || !xrtGetError();
+}
+
+static bool canRestore(const XL6XmqttServer* server)
+{
+    return hasServer(server) && (!xrtAtomicPtrLoad(&server->listeners, XMEMORY_ACQUIRE) ||
+        serverError(XERR_STATE, "restore MQTT broker checkpoint before opening a listener"));
+}
+
+bool xl6XmqttServerRestoreRetained(XL6XmqttServer* server, const xmqttserverretainedrecord* records, size_t count,
+    uint64 elapsed)
+{
+    return canRestore(server) && xmqttServerRestoreRetained(server->native, records, count, elapsed);
+}
+
+bool xl6XmqttServerRestoreSessions(XL6XmqttServer* server, const xmqttserversessionrecord* records, size_t count,
+    uint64 elapsed)
+{
+    return canRestore(server) && xmqttServerRestoreSessions(server->native, records, count, elapsed);
 }
 
 static bool listenerRetired(const ServerListener* listener)
@@ -540,6 +585,13 @@ const XL6_ForeignViewDescriptorV1 xl6XmqttServerPolicy = {
 };
 
 static xbytesview bytesFromText(xstrview text) { return (xbytesview){(cbytes)text.Data, text.Size}; }
+
+xbytesview xl6XmqttServerRetainedPublisher(const xmqttserverretainedrecord* record)
+{ return bytesFromText(record->PublisherId); }
+
+xbytesview xl6XmqttServerRetainedPublish(const xmqttserverretainedrecord* record) { return record->Publish; }
+xbytesview xl6XmqttServerSessionData(const xmqttserversessionrecord* record) { return record->Data; }
+xbytesview xl6XmqttServerSessionGroup(const xmqttserversessionrecord* record) { return record->Group; }
 
 int xl6XmqttServerConnectFields(const XL6XmqttServerConnect* view, XL6XmqttConnectOptions* output)
 {

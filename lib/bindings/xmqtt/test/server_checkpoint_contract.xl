@@ -1,0 +1,235 @@
+import xmqtt
+
+extern "xmqttTestFailRetainedRestore" @header("server_fault_peer.h") @no_raise func failRetained(xmqtt.Server broker, bytes wire) as bool
+extern "xmqttTestObserveWorker" @header("tcp_client_thread_peer.h") @no_raise func observeWorker(c_int slot) as bool
+extern "xmqttTestWaitForWorkers" @header("tcp_client_thread_peer.h") @no_raise func waitForWorkers(c_int count) as bool
+
+func start(NetEngine engine) as xmqtt.Server
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    return broker
+end
+
+func key(uint64 high, uint64 low) as xmqtt.ServerSessionKey
+    xmqtt.ServerSessionKey result
+    result.High = high
+    result.Low = low
+    return result
+end
+
+func assertRetainedEmpty(xmqtt.Server broker)
+    auto stats = broker.info()
+    assert stats.RetainedTopics == 0 and stats.RetainedBytes == 0
+end
+
+func assertSessionEmpty(xmqtt.Server broker)
+    auto stats = broker.info()
+    assert stats.PersistentSessions == 0 and stats.OfflineSessions == 0 and stats.Subscriptions == 0
+    assert stats.IncomingPublishes == 0 and stats.OutgoingPublishes == 0 and stats.WillBytes == 0
+end
+
+func retainedCases(xmqtt.Server broker)
+    bytes forever = b"\x31\x05\x00\x01b\x00y"
+    bytes timed = b"\x31\x0a\x00\x01a\x05\x02\x00\x00\x00\x3cx"
+    c_uint version = xmqtt.XMQTT_VERSION_5
+    bool lengthsRejected = false
+    bool invalidSuffix = false
+    try
+        broker.restoreRetainedColumns([version], [b"old", b"other"], [forever], [uint64(0)])
+    catch Error
+        lengthsRejected = true
+    end
+    try
+        broker.restoreRetainedColumns([version, version], [b"old", b"old"], [forever, b"invalid"], [uint64(0), uint64(0)])
+    catch Error
+        invalidSuffix = true
+    end
+    assert lengthsRejected and invalidSuffix
+    assertRetainedEmpty(broker)
+    assert failRetained(broker, forever)
+    broker.restoreRetainedColumns([version], [b"old"], [timed], [uint64(500)], -1, uint64(800))
+    assertRetainedEmpty(broker)
+    broker.restoreRetainedColumns([version], [b"old"], [forever], [uint64(0)])
+    assert broker.info().RetainedTopics == 1
+end
+
+class SessionColumns
+    array<c_uint> kind = []
+    array<bytes> data = []
+    array<bytes> group = []
+    array<uint64> millis = []
+    array<c_uint> value = []
+    array<c_ushort> identifier = []
+    array<c_uchar> code = []
+    array<xmqtt.ServerSessionKey> key = []
+    array<xmqtt.ServerSessionKey> delivery = []
+end
+
+func add(SessionColumns input, c_uint kind, bytes data, bytes group, uint64 millis, c_uint value,
+    c_ushort identifier, c_uchar code, xmqtt.ServerSessionKey key, xmqtt.ServerSessionKey delivery)
+    auto i = input.kind.length
+    input.kind.insert(i, kind)
+    input.data.insert(i, data)
+    input.group.insert(i, group)
+    input.millis.insert(i, millis)
+    input.value.insert(i, value)
+    input.identifier.insert(i, identifier)
+    input.code.insert(i, code)
+    input.key.insert(i, key)
+    input.delivery.insert(i, delivery)
+end
+
+func restore(xmqtt.Server broker, SessionColumns input, int count=-1, uint64 elapsed=0)
+    broker.restoreSessionColumns(input.kind, input.data, input.group, input.millis, input.value, input.identifier,
+        input.code, input.key, input.delivery, count, elapsed)
+end
+
+func sessionCases(xmqtt.Server broker)
+    auto zero = key(uint64(0), uint64(0))
+    auto stable = key(uint64(0xf102030405060708), uint64(0x8901020304050607))
+    auto queued = key(uint64(9), uint64(10))
+    auto sent = key(uint64(11), uint64(12))
+    bytes wire = b"\x32\x07\x00\x01a\x00\x01\x00x"
+    auto rows = SessionColumns()
+
+    add(rows, xmqtt.XMQTT_SERVER_RECORD_SESSION, b"old", b"", uint64(500), c_uint(0), c_ushort(20), c_uchar(5), stable, zero)
+    restore(broker, rows, -1, uint64(800))
+    assertSessionEmpty(broker)
+    rows.millis[0] = xmqtt.XMQTT_SERVER_CHECKPOINT_UNLIMITED
+    add(rows, xmqtt.XMQTT_SERVER_RECORD_SUBSCRIPTION, b"a/+", b"g", uint64(0), c_uint(0), c_ushort(0), c_uchar(2), zero, zero)
+    add(rows, xmqtt.XMQTT_SERVER_RECORD_INCOMING_QOS2, b"", b"", uint64(0), c_uint(0), c_ushort(17), c_uchar(0x10), zero, zero)
+    add(rows, xmqtt.XMQTT_SERVER_RECORD_QUEUED, wire, b"", xmqtt.XMQTT_SERVER_CHECKPOINT_UNLIMITED,
+        c_uint(0), c_ushort(0), c_uchar(0), zero, queued)
+    add(rows, xmqtt.XMQTT_SERVER_RECORD_SENT, wire, b"", uint64(0), c_uint(0), c_ushort(12), c_uchar(4), zero, sent)
+    add(rows, xmqtt.XMQTT_SERVER_RECORD_WILL, wire, b"", uint64(60000), c_uint(0), c_ushort(0), c_uchar(0), zero, zero)
+    add(rows, xmqtt.XMQTT_SERVER_RECORD_SENT, wire, b"", uint64(0), c_uint(0), c_ushort(12), c_uchar(4), zero, sent)
+    bool duplicateRejected = false
+    try
+        restore(broker, rows)
+    catch Error
+        duplicateRejected = true
+    end
+    assert duplicateRejected
+    assertSessionEmpty(broker)
+    restore(broker, rows, 6, uint64(1000))
+    auto stats = broker.info()
+    assert stats.PersistentSessions == 1 and stats.OfflineSessions == 1 and stats.Subscriptions == 1
+    assert stats.IncomingPublishes == 1 and stats.OutgoingPublishes == 2 and stats.WillBytes > 0
+end
+
+func inspect(xmqtt.Server broker)
+    bool premature = false
+    try
+        broker.visitRetained(func(xmqtt.ServerRetainedRecord row) as bool
+            return true
+        end)
+    catch Error
+        premature = true
+    end
+    assert premature
+    broker.closeForCheckpoint()
+    broker.closeForCheckpoint()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+
+    xmqtt.ServerRetainedRecord? expired = null
+    bool complete = broker.visitRetained(func(xmqtt.ServerRetainedRecord row) as bool
+        assert row.version == xmqtt.XMQTT_VERSION_5 and row.remainingMillis == uint64(0)
+        assert row.copyPublisherId() == b"old" and row.copyPublish() == b"\x31\x05\x00\x01b\x00y"
+        expired = row
+        return false
+    end)
+    assert not complete
+    auto saved = expired
+    bool invalid = false
+    if saved != null then
+        try
+            saved.copyPublish()
+        catch Error
+            invalid = true
+        end
+    end
+    assert invalid
+
+    bool blocked = false
+    complete = broker.visitSessions(func(xmqtt.ServerSessionRecord row) as bool
+        assert row.kind == xmqtt.XMQTT_SERVER_RECORD_SESSION
+        try
+            broker.close()
+        catch Error
+            blocked = true
+        end
+        return false
+    end)
+    assert not complete and blocked
+    int count = 0
+    assert broker.visitSessions(func(xmqtt.ServerSessionRecord row) as bool
+        count += 1
+        auto stable = row.key
+        auto delivery = row.deliveryKey
+        if row.kind == xmqtt.XMQTT_SERVER_RECORD_SESSION then
+            assert count == 1 and row.code == c_uchar(5) and row.identifier == c_ushort(20)
+            assert stable.High == uint64(0xf102030405060708) and stable.Low == uint64(0x8901020304050607)
+            assert row.millis == xmqtt.XMQTT_SERVER_CHECKPOINT_UNLIMITED and (row.copyData() ?? b"") == b"old"
+        elseif row.kind == xmqtt.XMQTT_SERVER_RECORD_SUBSCRIPTION then
+            assert row.code == c_uchar(2) and (row.copyData() ?? b"") == b"a/+" and (row.copyGroup() ?? b"") == b"g"
+        elseif row.kind == xmqtt.XMQTT_SERVER_RECORD_INCOMING_QOS2 then
+            assert row.identifier == c_ushort(17) and row.code == c_uchar(0x10) and row.copyData() == null
+        elseif row.kind == xmqtt.XMQTT_SERVER_RECORD_SENT then
+            assert row.identifier == c_ushort(12) and row.code == c_uchar(4)
+            assert delivery.High == uint64(11) and delivery.Low == uint64(12)
+        elseif row.kind == xmqtt.XMQTT_SERVER_RECORD_QUEUED then
+            assert row.millis == xmqtt.XMQTT_SERVER_CHECKPOINT_UNLIMITED
+            assert delivery.High == uint64(9) and delivery.Low == uint64(10)
+        else
+            assert row.kind == xmqtt.XMQTT_SERVER_RECORD_WILL and row.millis > uint64(0) and row.millis <= uint64(59000)
+        end
+        return true
+    end)
+    assert count == 6
+end
+
+func onlineGate(NetEngine engine)
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults(), func(c_uint version, xmqtt.ServerConnectRequest request) as c_uint
+        assert observeWorker(c_int(0))
+        return xmqtt.XMQTT_SERVER_ALLOW
+    end)
+    auto port = broker.listenTcp(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults())
+    bool afterListen = false
+    try
+        broker.restoreRetainedColumns([], [], [], [])
+    catch Error
+        afterListen = true
+    end
+    assert afterListen
+    auto peer = TcpStream(engine, NetAddress.loopback(4, int(port)))
+    assert peer.wait(TcpWait.open, 10000) == NetStatus.ok
+    assert peer.send(Buffer(b"\x10\x0e\x00\x04MQTT\x05\x02\x00\x00\x00\x00\x01z")) == NetStatus.ok
+    assert peer.recv(32, 10000).length > 0
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    bool ordinary = false
+    try
+        broker.closeForCheckpoint()
+    catch Error
+        ordinary = true
+    end
+    assert ordinary
+    broker.close()
+    peer.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto broker = start(engine)
+    retainedCases(broker)
+    sessionCases(broker)
+    inspect(broker)
+    broker.close()
+    onlineGate(engine)
+    engine.close()
+    assert engine.wait(10000) and waitForWorkers(c_int(1))
+    println("xmqtt broker checkpoint projection, rollback and retirement passed")
+    return 0
+end

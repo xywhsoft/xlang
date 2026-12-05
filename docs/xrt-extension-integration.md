@@ -30,7 +30,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 3 | `xpop3` | `xmail` | 从旧组合包迁移 POP3 |
 | 3 | `xsmtp` | `xmail` | 从旧组合包迁移 SMTP |
 | 4 | `xcron` | | 表达式与日历的 9 个原生入口通过双端 JIT、独立 AOT、分配失败及成本对照。调度器的 7 个入口在隔离原型中完成双端 AOT 和 Linux JIT，Windows JIT 待解决。本地时区和旧 `crontab` 迁移待完成 |
-| 4 | `xmqtt` | | 206 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP 和 TLS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。已升级流移交、应用 ACK/Inbox、服务端 WS/WSS 和持久化，以及旧 `mqtt` 迁移继续处理 |
+| 4 | `xmqtt` | | 223 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP 和 TLS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照和恢复。12 个在线持久化入口已有原生导出，xlang 类型化接口待接入。已升级流移交、应用 ACK/Inbox、服务端 WS/WSS 以及旧 `mqtt` 迁移继续处理 |
 | 4 | `xredis` | | 核对并替换旧 `redis` |
 | 4 | `xrpc` | | 按模块核对客户端和双向通信 |
 | 4 | `xrudp` | | 独立验证可靠传输和资源退场 |
@@ -93,6 +93,8 @@ WS 和 WSS 支持严格 URI、显式 HTTP 请求字段、升级状态、MQTT 5 �
 TLS 服务端通过原生 `xmqttServerAttachTls` 在同一个 Worker 上接管流。验收覆盖 TLS 1.2、证书名称失败、SNI、ALPN、使用外部票据的 TLS 1.3 会话恢复，以及关闭正在握手的连接。回环示例验证真实 TLS 下的订阅和转发。 [TLS 服务端候选回执](../dev/release-materials/provenance/xrt-xmqtt-tls-broker-candidate-20261205.json)
 
 MQTT 5 服务端增强认证接入原生配置、可选认证和强制认证三个入口。双平台验收覆盖多轮挑战、在线重新认证、正在认证时继续处理 PING、失败和超时下的交换清理，以及 TLS 与增强认证组合。 [服务端增强认证候选回执](../dev/release-materials/provenance/xrt-xmqtt-server-auth-candidate-20261205.json)
+
+服务端离线快照接入关闭并保留会话、遍历保留消息及会话、恢复保留消息及会话五个类型化接口。Windows 与 Linux 分别从另一进程写入的快照恢复待送 QoS 1 消息和保留消息，独立验证故障回滚、六类会话记录、64 位标识和借用视图失效。成对基准中，两种恢复各增加一次临时记录数组分配，耗时中位数为手写 C 的 1.34–2.26 倍。仅遍历标量字段时为 5.50–11.70 倍，每批增加 7 次分配。两侧都完整复制同一批字节并校验内容时，xlang 为手写 C 的 5.61–9.41 倍。 [服务端快照候选回执](../dev/release-materials/provenance/xrt-xmqtt-server-checkpoint-candidate-20261205.json)
 
 ## 验收
 

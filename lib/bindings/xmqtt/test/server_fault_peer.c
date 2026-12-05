@@ -45,3 +45,15 @@ bool xmqttTestFailAuthReply(XL6XmqttServerAuthRequest* request, xvalue* value)
     xrtValueRelease(state);
     return injected && !stored && clean;
 }
+
+bool xmqttTestFailRetainedRestore(XL6XmqttServer* server, xvalue* value)
+{
+    xmqttserverretainedrecord record = {.Version = XMQTT_VERSION_5, .PublisherId = {"old", 3}};
+    if (!xrtValueGetBytes(value, &record.Publish) || !xrtMemDebugFailAfter(0)) return false;
+    bool restored = xl6XmqttServerRestoreRetained(server, &record, 1, 0);
+    bool injected = xrtMemDebugFailTriggered();
+    xrtMemDebugFailClear();
+    xrtClearError();
+    xmqttserverinfo info;
+    return injected && !restored && xl6XmqttServerInfo(server, &info) && !info.RetainedTopics && !info.RetainedBytes;
+}

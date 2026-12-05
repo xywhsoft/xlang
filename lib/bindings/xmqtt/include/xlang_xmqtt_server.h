@@ -63,6 +63,15 @@ int xl6XmqttServerListenTls(XL6XmqttServer*, xvalue*, const XL6XmqttServerListen
 int xl6XmqttServerListenTlsWithOptions(XL6XmqttServer*, xvalue*, const XL6XmqttServerListenConfig*, xvalue*, xvalue*, uint16*);
 int xl6XmqttServerInfo(XL6XmqttServer*, xmqttserverinfo*);
 bool xl6XmqttServerStop(XL6XmqttServer*);
+bool xl6XmqttServerCloseForCheckpoint(XL6XmqttServer*);
+int xl6XmqttServerVisitRetained(XL6XmqttServer*, xmqttserverretainedvisitor, void*, bool*);
+int xl6XmqttServerVisitSessions(XL6XmqttServer*, xmqttserversessionvisitor, void*, bool*);
+bool xl6XmqttServerRestoreRetained(XL6XmqttServer*, const xmqttserverretainedrecord*, size_t, uint64);
+bool xl6XmqttServerRestoreSessions(XL6XmqttServer*, const xmqttserversessionrecord*, size_t, uint64);
+xbytesview xl6XmqttServerRetainedPublisher(const xmqttserverretainedrecord*);
+xbytesview xl6XmqttServerRetainedPublish(const xmqttserverretainedrecord*);
+xbytesview xl6XmqttServerSessionData(const xmqttserversessionrecord*);
+xbytesview xl6XmqttServerSessionGroup(const xmqttserversessionrecord*);
 xwaitresult xl6XmqttServerWaitFor(XL6XmqttServer*, int64);
 
 int xl6XmqttServerConnectFields(const XL6XmqttServerConnect*, XL6XmqttConnectOptions*);

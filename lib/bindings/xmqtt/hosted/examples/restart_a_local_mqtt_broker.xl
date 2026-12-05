@@ -1,0 +1,301 @@
+import xmqtt
+
+class RetainedRow
+    derive value
+    int version
+    string remaining = "0"
+    string publisher
+    string packet
+end
+
+class SessionRow
+    derive value
+    int kind
+    string remaining = "0"
+    int value
+    int identifier
+    int code
+    string keyHigh = "0"
+    string keyLow = "0"
+    string deliveryHigh = "0"
+    string deliveryLow = "0"
+    string data
+    string group
+end
+
+class Checkpoint
+    derive value
+    int capturedAt
+    array<RetainedRow> retained = []
+    array<SessionRow> sessions = []
+end
+
+func capture(xmqtt.Server broker) as Checkpoint
+    broker.closeForCheckpoint()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto checkpoint = Checkpoint()
+    checkpoint.capturedAt = time.toUnixMs(time.now())
+    assert broker.visitRetained(func(xmqtt.ServerRetainedRecord record) as bool
+        auto row = RetainedRow()
+        row.version = int(record.version)
+        row.remaining = string(record.remainingMillis)
+        row.publisher = codec.base64Encode(record.copyPublisherId())
+        row.packet = codec.base64Encode(record.copyPublish())
+        checkpoint.retained.insert(checkpoint.retained.length, row)
+        return true
+    end)
+    assert broker.visitSessions(func(xmqtt.ServerSessionRecord record) as bool
+        auto row = SessionRow()
+        row.kind = int(record.kind)
+        row.remaining = string(record.millis)
+        row.value = int(record.value)
+        row.identifier = int(record.identifier)
+        row.code = int(record.code)
+        auto key = record.key
+        auto delivery = record.deliveryKey
+        row.keyHigh = string(key.High)
+        row.keyLow = string(key.Low)
+        row.deliveryHigh = string(delivery.High)
+        row.deliveryLow = string(delivery.Low)
+        row.data = codec.base64Encode(record.copyData() ?? b"")
+        row.group = codec.base64Encode(record.copyGroup() ?? b"")
+        checkpoint.sessions.insert(checkpoint.sessions.length, row)
+        return true
+    end)
+    return checkpoint
+end
+
+func restore(xmqtt.Server broker, var checkpoint)
+    int now = time.toUnixMs(time.now())
+    int capturedAt = checkpoint["capturedAt"] as int
+    assert capturedAt >= 0 and now >= capturedAt, "checkpoint requires a valid storage clock"
+    uint64 elapsed = uint64(now - capturedAt)
+    array<c_uint> versions = []
+    array<bytes> publishers = []
+    array<bytes> packets = []
+    array<uint64> remaining = []
+    for row in checkpoint["retained"]
+        versions.insert(versions.length, c_uint(row["version"] as int))
+        publishers.insert(publishers.length, codec.base64Decode(row["publisher"] as string))
+        packets.insert(packets.length, codec.base64Decode(row["packet"] as string))
+        remaining.insert(remaining.length, uint64.parse(row["remaining"] as string))
+    end
+    broker.restoreRetainedColumns(versions, publishers, packets, remaining, -1, elapsed)
+
+    array<c_uint> kinds = []
+    array<bytes> data = []
+    array<bytes> groups = []
+    array<uint64> millis = []
+    array<c_uint> values = []
+    array<c_ushort> identifiers = []
+    array<c_uchar> codes = []
+    array<xmqtt.ServerSessionKey> keys = []
+    array<xmqtt.ServerSessionKey> deliveries = []
+    for row in checkpoint["sessions"]
+        kinds.insert(kinds.length, c_uint(row["kind"] as int))
+        data.insert(data.length, codec.base64Decode(row["data"] as string))
+        groups.insert(groups.length, codec.base64Decode(row["group"] as string))
+        millis.insert(millis.length, uint64.parse(row["remaining"] as string))
+        values.insert(values.length, c_uint(row["value"] as int))
+        identifiers.insert(identifiers.length, c_ushort(row["identifier"] as int))
+        codes.insert(codes.length, c_uchar(row["code"] as int))
+        xmqtt.ServerSessionKey sessionKey
+        sessionKey.High = uint64.parse(row["keyHigh"] as string)
+        sessionKey.Low = uint64.parse(row["keyLow"] as string)
+        keys.insert(keys.length, sessionKey)
+        xmqtt.ServerSessionKey deliveryKey
+        deliveryKey.High = uint64.parse(row["deliveryHigh"] as string)
+        deliveryKey.Low = uint64.parse(row["deliveryLow"] as string)
+        deliveries.insert(deliveries.length, deliveryKey)
+    end
+    broker.restoreSessionColumns(kinds, data, groups, millis, values, identifiers, codes, keys, deliveries, -1, elapsed)
+end
+
+func connect(NetEngine engine, NetAddress address, bytes id, c_uint expiry=c_uint(0)) as xmqtt.Client
+    auto request = xmqtt.Packet.open(c_size(0), c_size(0))
+    request.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = true
+    request.setConnect(options, id)
+    auto props = xmqtt.Properties.open(c_size(1))
+    if expiry != 0 then props.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, expiry) end
+    auto client = xmqtt.Client.allocate()
+    client.connect(engine, address, uint64(0), xmqtt.Client.defaults(), request, props)
+    props.close()
+    request.close()
+    auto ready = client.ready()
+    assert ready.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    auto available, result = ready.poll()
+    assert available == 1 and result.Status == xmqtt.XMQTT_STATUS_OK and not result.Negotiated.SessionPresent
+    ready.close()
+    return client
+end
+
+func subscribe(xmqtt.Client client, bytes filter)
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(1))
+    packet.start(xmqtt.XMQTT_PACKET_SUBSCRIBE)
+    packet.addTopic(filter, c_uchar(1))
+    auto result = xmqtt.ClientSubscription.allocate()
+    assert client.subscribe(packet, null, result, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    auto available, status = result.poll()
+    assert available == 1 and status.Acknowledged and status.Granted == 1
+    result.close()
+    packet.close()
+end
+
+func publish(xmqtt.Client client, bytes topic, bytes data, c_ushort identifier, bool retained)
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_PUBLISH)
+    packet.setHeader(retained ? c_uchar(3) : c_uchar(2), identifier)
+    packet.setPublish(topic, data)
+    auto result = xmqtt.ClientWrite.allocate()
+    assert client.publish(packet, null, result, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
+    auto available, status = result.poll()
+    assert available == 1 and status.Status == xmqtt.XMQTT_STATUS_OK
+    result.close()
+    packet.close()
+end
+
+func expect(xmqtt.Client client, bytes topic, bytes payload)
+    uint64 until = time.monotonic() + uint64(10000)
+    while time.monotonic() < until
+        auto next = client.takeMessage()
+        if next != null then
+            assert (next.copyTopic() ?? b"") == topic and (next.copyPayload() ?? b"") == payload
+            next.close()
+            return
+        end
+        time.sleep(1)
+    end
+    throw RuntimeError("expected a publication from restored broker state")
+end
+
+func readBytes(TcpStream peer, int count) as bytes
+    bytes data = b""
+    while data.length < count
+        auto chunk = peer.recv(count - data.length, 10000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    return data
+end
+
+func readPacket(TcpStream peer, xmqtt.Packet packet)
+    auto header = readBytes(peer, 2)
+    assert header[1] < 128
+    assert packet.read5(header + readBytes(peer, int(header[1])), xmqtt.XMQTT_SERVER_TO_CLIENT).Status == xmqtt.XMQTT_CODEC_DONE
+end
+
+func sendPacket(TcpStream peer, xmqtt.Packet packet, xmqtt.Properties? props=null)
+    auto size = packet.measure5(xmqtt.XMQTT_CLIENT_TO_SERVER, props)
+    auto wire = Buffer(int(size))
+    assert size > 0 and wire.resize(int(size))
+    assert packet.write5Into(wire, xmqtt.XMQTT_CLIENT_TO_SERVER, props) == size and peer.send(wire) == NetStatus.ok
+end
+
+func receiveResumedDelivery(NetEngine engine, NetAddress address)
+    // Inspect the broker's resume directly without reconstructing a separate client-side session.
+    auto peer = TcpStream(engine, address)
+    assert peer.wait(TcpWait.open, 10000) == NetStatus.ok
+    auto packet = xmqtt.Packet.open(c_size(8), c_size(0))
+    packet.start(xmqtt.XMQTT_PACKET_CONNECT)
+    xmqtt.ConnectOptions options
+    options.CleanStart = false
+    packet.setConnect(options, b"display")
+    auto props = xmqtt.Properties.open(c_size(1))
+    props.addNumber(xmqtt.XMQTT_PROPERTY_SESSION_EXPIRY, xmqtt.XMQTT_PROPERTY_UINT32, c_uint(3600))
+    sendPacket(peer, packet, props)
+    props.close()
+    readPacket(peer, packet)
+    auto ack = packet.info()
+    assert ack.Type == xmqtt.XMQTT_PACKET_CONNACK and ack.Reason == 0 and ack.SessionPresent
+    readPacket(peer, packet)
+    auto message = packet.info()
+    assert message.Type == xmqtt.XMQTT_PACKET_PUBLISH and message.Identifier != 0
+    assert packet.copyTopic() == b"sensors/offline" and packet.copyPayload() == b"21"
+    packet.start(xmqtt.XMQTT_PACKET_PUBACK)
+    packet.setHeader(c_uchar(0), message.Identifier)
+    sendPacket(peer, packet)
+    packet.close()
+    peer.close()
+end
+
+func listen(xmqtt.Server broker) as NetAddress
+    auto port = broker.listenTcp(NetAddress.loopback(4, 0), xmqtt.Server.listenDefaults())
+    return NetAddress.loopback(4, int(port))
+end
+
+func saveFile(string target)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    auto address = listen(broker)
+    auto offline = connect(engine, address, b"display", c_uint(3600))
+    subscribe(offline, b"sensors/+")
+    offline.abort()
+    assert offline.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    offline.close()
+    uint64 until = time.monotonic() + uint64(10000)
+    while broker.info().OfflineSessions == 0 and time.monotonic() < until
+        time.sleep(1)
+    end
+    assert broker.info().OfflineSessions == 1
+
+    auto publisher = connect(engine, address, b"sensor")
+    publish(publisher, b"sensors/offline", b"21", c_ushort(7), false)
+    publish(publisher, b"weather/current", b"rain", c_ushort(8), true)
+    auto checkpoint = capture(broker)
+    assert checkpoint.retained.length == 1 and checkpoint.sessions.length == 3
+    assert file.writeTextAtomic(target, json.stringify(checkpoint))
+    broker.close()
+    publisher.close()
+    engine.close()
+    assert engine.wait(10000)
+    println("saved retained publication and queued session delivery")
+end
+
+func restoreFile(string source)
+    var checkpoint = json.parse(file.readText(source))
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    restore(broker, checkpoint)
+    auto address = listen(broker)
+    receiveResumedDelivery(engine, address)
+    auto observer = connect(engine, address, b"observer")
+    subscribe(observer, b"weather/current")
+    expect(observer, b"weather/current", b"rain")
+    broker.stop()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    broker.close()
+    observer.close()
+    engine.close()
+    assert engine.wait(10000)
+    println("restored retained publication and queued session delivery")
+end
+
+func main(...) as int
+    // Use save and restore with an explicit trusted path to exercise two processes.
+    if arg.length == 3 then
+        if arg[1] == "save" then
+            saveFile(string(arg[2]))
+        elseif arg[1] == "restore" then
+            restoreFile(string(arg[2]))
+        else
+            throw ValueError("expected save or restore")
+        end
+        return 0
+    end
+    assert arg.length == 1
+    string work = dir.temp(prefix="xmqtt-checkpoint-")
+    try
+        string target = path.join(work, "broker.json")
+        saveFile(target)
+        restoreFile(target)
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

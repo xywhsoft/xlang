@@ -75,6 +75,10 @@ int xl6XmqttNativeBindV1(const XL6XmqttNativeContract* contract, XL6XmqttNativeR
         contract->serverAuthStepOffset != expected.serverAuthStepOffset || contract->serverAuthReleaseOffset != expected.serverAuthReleaseOffset ||
         contract->serverAuthRequestSize != expected.serverAuthRequestSize ||
         contract->serverAuthDataOffset != expected.serverAuthDataOffset || contract->serverAuthConnectOffset != expected.serverAuthConnectOffset ||
+        contract->retainedRecordSize != expected.retainedRecordSize || contract->retainedPublishOffset != expected.retainedPublishOffset ||
+        contract->retainedTimeOffset != expected.retainedTimeOffset || contract->sessionRecordSize != expected.sessionRecordSize ||
+        contract->sessionDataOffset != expected.sessionDataOffset || contract->sessionKeySize != expected.sessionKeySize ||
+        contract->sessionKeyOffset != expected.sessionKeyOffset || contract->sessionDeliveryKeyOffset != expected.sessionDeliveryKeyOffset ||
         !contract->headerSha256 || strcmp(contract->headerSha256, expected.headerSha256)) return XL6_XMQTT_HOST_CONTRACT;
 
     if (__atomic_exchange_n(&binding, 1, __ATOMIC_ACQUIRE)) return XL6_XMQTT_HOST_BUSY;

@@ -25,6 +25,7 @@ TCP_SUBSCRIPTIONS = ("start_with_one_group", "exact_filter_lookup", "replace_off
 TCP_STORE_RECONNECT = ("start_transfer", "initial_durable_open", "publish_cut_end", "reconnect_replay_commit", "retire_end")
 TCP_SERVER = ("start_listen", "authorize_open", "route_message", "info_snapshot", "retire")
 SERVER_AUTH = ("start_listen", "authenticate", "reauthenticate", "retire")
+SERVER_CHECKPOINT = ("create", "restore_retained", "restore_sessions", "seal_wait", "visit_fields", "visit_bytes", "copy_bytes", "retire")
 MODES = ("handwrittenC", "xlang")
 HEAP = ("allocs", "frees", "reallocs", "liveBlocksDelta", "liveBytesDelta")
 
@@ -55,7 +56,8 @@ def samples(output, workloads):
 
 def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callbacks=False, tcp_client=False,
           static_only=False, tcp_store=False, tcp_dial=False, tcp_auth=False, tcp_tls=False, tcp_ws=False, tcp_reconnect=False,
-          subscriptions=False, durable_reconnect=False, server=False, server_tls=False, server_auth=False):
+          subscriptions=False, durable_reconnect=False, server=False, server_tls=False, server_auth=False,
+          server_checkpoint=False):
     out.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
@@ -94,6 +96,8 @@ def bench(xl, out, continuity, writer, online_checkpoint=False, checkpoint_callb
         prefix, workloads = "tcp_subscriptions", TCP_SUBSCRIPTIONS
     elif durable_reconnect:
         prefix, workloads = "tcp_store_reconnect", TCP_STORE_RECONNECT
+    elif server_checkpoint:
+        prefix, workloads = "server_checkpoint", SERVER_CHECKPOINT
     elif server_auth:
         prefix, workloads = "server_auth", SERVER_AUTH
     elif server or server_tls:
@@ -153,7 +157,9 @@ if __name__ == "__main__":
     mode.add_argument("--server-tls", action="store_true", help="compare the native TLS broker with a verified TLS workload")
     mode.add_argument("--server-auth", action="store_true", help="compare native broker AUTH, online reauthentication and retirement")
     parser.add_argument("--static-only", action="store_true", help="measure independent static AOT only")
+    mode.add_argument("--server-checkpoint", action="store_true", help="compare native broker snapshot restoration and traversal")
     args = parser.parse_args()
     bench(args.xl.resolve(), args.out.resolve(), args.continuity, args.writer, args.online_checkpoint,
           args.checkpoint_callbacks, args.tcp_client, args.static_only, args.tcp_store, args.tcp_dial, args.tcp_auth,
-          args.tcp_tls, args.tcp_ws, args.tcp_reconnect, args.subscriptions, args.durable_reconnect, args.server, args.server_tls, args.server_auth)
+          args.tcp_tls, args.tcp_ws, args.tcp_reconnect, args.subscriptions, args.durable_reconnect, args.server, args.server_tls, args.server_auth,
+          args.server_checkpoint)

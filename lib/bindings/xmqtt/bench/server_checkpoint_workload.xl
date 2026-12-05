@@ -1,0 +1,198 @@
+import xmqtt
+
+extern "xmqttBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
+extern "xmqttBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
+extern "xmqttBenchStartCounts" @header("reference.h") @no_raise func startCounts()
+extern "xmqttBenchPrintCounts" @header("reference.h") @no_raise func printCounts(c_int phase, c_int arm, c_int count)
+extern "xmqttCheckpointBenchPrepare" @header("server_checkpoint_reference.h") @no_raise func nativePrepare() as bool
+extern "xmqttCheckpointBenchOpen" @header("server_checkpoint_reference.h") @no_raise func nativeOpen() as bool
+extern "xmqttCheckpointBenchRestoreRetained" @header("server_checkpoint_reference.h") @no_raise func nativeRestoreRetained() as bool
+extern "xmqttCheckpointBenchRestoreSessions" @header("server_checkpoint_reference.h") @no_raise func nativeRestoreSessions() as bool
+extern "xmqttCheckpointBenchSeal" @header("server_checkpoint_reference.h") @no_raise func nativeSeal() as bool
+extern "xmqttCheckpointBenchVisitFields" @header("server_checkpoint_reference.h") @no_raise func nativeVisitFields() as c_int
+extern "xmqttCheckpointBenchVisitBytes" @header("server_checkpoint_reference.h") @no_raise func nativeVisitBytes() as c_int
+extern "xmqttCheckpointBenchCopyBytes" @header("server_checkpoint_reference.h") @no_raise func nativeCopyBytes() as c_int
+extern "xmqttCheckpointBenchRetire" @header("server_checkpoint_reference.h") @no_raise func nativeRetire() as bool
+extern "xmqttCheckpointBenchShutdown" @header("server_checkpoint_reference.h") @no_raise func nativeShutdown() as bool
+extern "xmqttCheckpointBenchSource" @header("server_checkpoint_reference.h") @no_raise @c_result("bytes_view") func source(c_int row, c_int column) as bytes
+
+class Columns
+    array<c_uint> versions = []
+    array<bytes> publishers = []
+    array<bytes> packets = []
+    array<uint64> remaining = []
+    array<c_uint> kinds = []
+    array<bytes> data = []
+    array<bytes> groups = []
+    array<uint64> millis = []
+    array<c_uint> values = []
+    array<c_ushort> identifiers = []
+    array<c_uchar> codes = []
+    array<xmqtt.ServerSessionKey> keys = []
+    array<xmqtt.ServerSessionKey> deliveryKeys = []
+end
+
+func prepareColumns() as Columns
+    auto col = Columns()
+    for i in range(16)
+        auto filter = source(c_int(i), c_int(2))
+        col.versions.append(xmqtt.XMQTT_VERSION_5)
+        col.publishers.append(filter)
+        col.packets.append(source(c_int(i), c_int(0)))
+        col.remaining.append(uint64(0))
+        xmqtt.ServerSessionKey key
+        key.High = uint64(0xf102030405060708)
+        key.Low = uint64(i + 1)
+        xmqtt.ServerSessionKey empty
+        empty.High = uint64(0)
+        empty.Low = uint64(0)
+        col.kinds.append(xmqtt.XMQTT_SERVER_RECORD_SESSION)
+        col.data.append(source(c_int(i), c_int(1)))
+        col.groups.append(b"")
+        col.millis.append(xmqtt.XMQTT_SERVER_CHECKPOINT_UNLIMITED)
+        col.values.append(c_uint(0))
+        col.identifiers.append(c_ushort(0))
+        col.codes.append(c_uchar(5))
+        col.keys.append(key)
+        col.deliveryKeys.append(empty)
+        col.kinds.append(xmqtt.XMQTT_SERVER_RECORD_SUBSCRIPTION)
+        col.data.append(filter)
+        col.groups.append(b"")
+        col.millis.append(uint64(0))
+        col.values.append(c_uint(0))
+        col.identifiers.append(c_ushort(0))
+        col.codes.append(c_uchar(0))
+        col.keys.append(empty)
+        col.deliveryKeys.append(empty)
+    end
+    return col
+end
+
+func report(c_int phase, c_int arm, uint64 start)
+    uint64 elapsed = ticks() - start
+    printCounts(phase, arm, c_int(1))
+    println("sample", phase, arm, 1, elapsed, frequency())
+end
+
+func startMeasurement() as uint64
+    startCounts()
+    return ticks()
+end
+
+func nativeSample()
+    const c_int arm = 0
+    uint64 start = startMeasurement()
+    assert nativeOpen()
+    report(c_int(0), arm, start)
+    start = startMeasurement()
+    assert nativeRestoreRetained()
+    report(c_int(1), arm, start)
+    start = startMeasurement()
+    assert nativeRestoreSessions()
+    report(c_int(2), arm, start)
+    start = startMeasurement()
+    assert nativeSeal()
+    report(c_int(3), arm, start)
+    start = startMeasurement()
+    assert nativeVisitFields() == 128
+    report(c_int(4), arm, start)
+    start = startMeasurement()
+    assert nativeVisitBytes() == 176
+    report(c_int(5), arm, start)
+    start = startMeasurement()
+    assert nativeCopyBytes() == 11328
+    report(c_int(6), arm, start)
+    start = startMeasurement()
+    assert nativeRetire()
+    report(c_int(7), arm, start)
+end
+
+func byteTotal(bytes data) as int
+    int total = 0
+    for i in range(data.length)
+        total += int(data[i])
+    end
+    return total
+end
+
+func managedSample(NetEngine engine, Columns col)
+    const c_int arm = 1
+    uint64 start = startMeasurement()
+    auto broker = xmqtt.Server.allocate()
+    broker.start(engine, xmqtt.Server.defaults())
+    report(c_int(0), arm, start)
+    start = startMeasurement()
+    broker.restoreRetainedColumns(col.versions, col.publishers, col.packets, col.remaining, elapsedMillis=uint64(1000))
+    report(c_int(1), arm, start)
+    start = startMeasurement()
+    broker.restoreSessionColumns(col.kinds, col.data, col.groups, col.millis, col.values, col.identifiers,
+        col.codes, col.keys, col.deliveryKeys, elapsedMillis=uint64(1000))
+    report(c_int(2), arm, start)
+    start = startMeasurement()
+    broker.closeForCheckpoint()
+    assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    report(c_int(3), arm, start)
+
+    start = startMeasurement()
+    int count = 0
+    assert broker.visitRetained(func(xmqtt.ServerRetainedRecord row) as bool
+        count += int(row.version)
+        return true
+    end)
+    assert broker.visitSessions(func(xmqtt.ServerSessionRecord row) as bool
+        count += int(row.kind)
+        return true
+    end)
+    assert count == 128
+    report(c_int(4), arm, start)
+
+    start = startMeasurement()
+    count = 0
+    assert broker.visitRetained(func(xmqtt.ServerRetainedRecord row) as bool
+        count += row.copyPublisherId().length + row.copyPublish().length
+        return true
+    end)
+    assert broker.visitSessions(func(xmqtt.ServerSessionRecord row) as bool
+        count += (row.copyData() ?? b"").length + (row.copyGroup() ?? b"").length
+        return true
+    end)
+    assert count == 176
+    report(c_int(5), arm, start)
+
+    start = startMeasurement()
+    count = 0
+    assert broker.visitRetained(func(xmqtt.ServerRetainedRecord row) as bool
+        count += byteTotal(row.copyPublisherId()) + byteTotal(row.copyPublish())
+        return true
+    end)
+    assert broker.visitSessions(func(xmqtt.ServerSessionRecord row) as bool
+        count += byteTotal(row.copyData() ?? b"") + byteTotal(row.copyGroup() ?? b"")
+        return true
+    end)
+    assert count == 11328
+    report(c_int(6), arm, start)
+
+    start = startMeasurement()
+    broker.close()
+    report(c_int(7), arm, start)
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    assert nativePrepare()
+    auto columns = prepareColumns()
+    for i in range(8)
+        if i % 2 == 0 then
+            nativeSample()
+            managedSample(engine, columns)
+        else
+            managedSample(engine, columns)
+            nativeSample()
+        end
+    end
+    assert nativeShutdown()
+    engine.close()
+    assert engine.wait(10000)
+    return 0
+end

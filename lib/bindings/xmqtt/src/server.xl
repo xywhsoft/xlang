@@ -13,6 +13,14 @@ export const c_uint XMQTT_SERVER_MAX_PROPERTIES = 64
 export const c_uint XMQTT_SERVER_MAX_FILTERS = 128
 export const c_uint XMQTT_SERVER_MAX_WILDCARD_LEVELS = 128
 
+export const c_uint XMQTT_SERVER_RECORD_SESSION = 1
+export const c_uint XMQTT_SERVER_RECORD_SUBSCRIPTION = 2
+export const c_uint XMQTT_SERVER_RECORD_INCOMING_QOS2 = 3
+export const c_uint XMQTT_SERVER_RECORD_QUEUED = 4
+export const c_uint XMQTT_SERVER_RECORD_SENT = 5
+export const c_uint XMQTT_SERVER_RECORD_WILL = 6
+export const uint64 XMQTT_SERVER_CHECKPOINT_UNLIMITED = uint64(0xffffffffffffffff)
+
 export const c_uint XMQTT_ACCEPT_ROUND_ROBIN = 0
 export const c_uint XMQTT_ACCEPT_LOCAL = 1
 
@@ -126,6 +134,34 @@ export extern "XL6XmqttServerAuthExchange*" class ServerAuthExchange @header("xl
     extern "xl6XmqttServerAuthExchangeValue" @no_raise @c_const(0) @c_output(1,0) @c_output_view(1,"owned_value") func value() as var
 end
 
+export extern "xmqttserversessionkey" struct ServerSessionKey @header("xlang_xmqtt_server.h")
+    uint64 High
+    uint64 Low
+end
+
+export extern "const xmqttserverretainedrecord*" class ServerRetainedRecord @header("xlang_xmqtt_server.h") @lifetime("callback")
+    native point handle
+    extern "Version" @c_field @no_raise get version() as c_uint
+    extern "RemainingMilliseconds" @c_field @no_raise get remainingMillis() as uint64
+    extern "xl6XmqttServerRetainedPublisher" @no_raise @c_result("bytes_view") func copyPublisherId() as bytes
+    extern "xl6XmqttServerRetainedPublish" @no_raise @c_result("bytes_view") func copyPublish() as bytes
+end
+
+export extern "const xmqttserversessionrecord*" class ServerSessionRecord @header("xlang_xmqtt_server.h") @lifetime("callback")
+    native point handle
+    extern "Kind" @c_field @no_raise get kind() as c_uint
+    extern "Milliseconds" @c_field @no_raise get millis() as uint64
+    extern "Value" @c_field @no_raise get value() as c_uint
+    extern "Identifier" @c_field @no_raise get identifier() as c_ushort
+    extern "Code" @c_field @no_raise get code() as c_uchar
+    extern "Key" @c_field @no_raise get key() as ServerSessionKey
+    extern "DeliveryKey" @c_field @no_raise get deliveryKey() as ServerSessionKey
+    extern "xl6XmqttServerSessionData" @no_raise @c_result("bytes_view") func copyData() as bytes?
+    extern "xl6XmqttServerSessionGroup" @no_raise @c_result("bytes_view") func copyGroup() as bytes?
+end
+
+export typedef ServerRetainedVisit = func(ServerRetainedRecord) as bool
+export typedef ServerSessionVisit = func(ServerSessionRecord) as bool
 export typedef ServerAuthStep = func(ServerAuthRequest) as c_uint
 export typedef ServerAuthRelease = func(ServerAuthExchange)
 export typedef ServerAuthorize = func(c_uint,ServerConnectRequest) as c_uint
@@ -147,6 +183,11 @@ export extern "XL6XmqttServer*" class Server @header("xlang_xmqtt_server.h") @li
     extern "xl6XmqttServerListenTlsWithOptions" @no_raise @c_ref(1) @c_output(5,1) func listenTls(NetAddress address, ServerListenConfig config, TlsServerContext tls, TlsStreamOptions stream) as c_ushort
     extern "xl6XmqttServerInfo" @no_raise @c_output(1,1) func info() as ServerInfo
     extern "xl6XmqttServerStop" @no_raise @c_result("bool_status") func stop()
+    extern "xl6XmqttServerCloseForCheckpoint" @no_raise @c_result("bool_status") func closeForCheckpoint()
+    extern "xl6XmqttServerVisitRetained" @no_raise @c_sync_callback(0,-1,0) @c_output(3,1) func visitRetained(ServerRetainedVisit visitor) as bool
+    extern "xl6XmqttServerVisitSessions" @no_raise @c_sync_callback(0,-1,0) @c_output(3,1) func visitSessions(ServerSessionVisit visitor) as bool
+    extern "xl6XmqttServerRestoreRetained" @no_raise @c_array_group(1,0,4,"size_t",4) @c_array_record(1,"xmqttserverretainedrecord") @c_array_field(1,"Version",0,"value") @c_array_span_field(1,"PublisherId.Data","PublisherId.Size",1,"const char*","size_t") @c_array_span_field(1,"Publish.Data","Publish.Size",2,"const uint8_t*","size_t") @c_array_field(1,"RemainingMilliseconds",3,"value") @c_result("bool_status") func restoreRetainedColumns(array<c_uint> versions, array<bytes> publishers, array<bytes> packets, array<uint64> remainingMillis, int count=-1, uint64 elapsedMillis=0)
+    extern "xl6XmqttServerRestoreSessions" @no_raise @c_array_group(1,0,9,"size_t",9) @c_array_record(1,"xmqttserversessionrecord") @c_array_field(1,"Kind",0,"value") @c_array_span_field(1,"Data.Data","Data.Size",1,"const uint8_t*","size_t") @c_array_span_field(1,"Group.Data","Group.Size",2,"const uint8_t*","size_t") @c_array_field(1,"Milliseconds",3,"value") @c_array_field(1,"Value",4,"value") @c_array_field(1,"Identifier",5,"value") @c_array_field(1,"Code",6,"value") @c_array_field(1,"Key",7,"value") @c_array_field(1,"DeliveryKey",8,"value") @c_result("bool_status") func restoreSessionColumns(array<c_uint> kinds, array<bytes> data, array<bytes> groups, array<uint64> millis, array<c_uint> values, array<c_ushort> identifiers, array<c_uchar> codes, array<ServerSessionKey> keys, array<ServerSessionKey> deliveryKeys, int count=-1, uint64 elapsedMillis=0)
     extern "xl6XmqttServerWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
