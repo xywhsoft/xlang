@@ -8,6 +8,8 @@
 #define XHTTP_MODULE_QUERY_PARAMS
 #define XHTTP_MODULE_HTTP_HEADERS
 #define XHTTP_MODULE_HTTP_LANGUAGE
+#define XHTTP_MODULE_HTTP_ACCEPT
+#define XHTTP_MODULE_MIME_TYPES
 #include "../vendor/xhttp.h"
 
 #endif

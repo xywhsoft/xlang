@@ -1,0 +1,136 @@
+import xhttp
+
+func checkMime()
+    assert (xhttp.Mime.byExtension(".JSON") ?? "") == "application/json"
+    assert (xhttp.Mime.byPath("assets\\snapshots/picture.JPEG") ?? "") == "image/jpeg"
+    assert (xhttp.Mime.byPath(b"assets/\xff.JSON") ?? "") == "application/json"
+    assert (xhttp.Mime.byExtension(b".PNG") ?? "") == "image/png"
+    assert xhttp.Mime.byPath("assets/.profile") == null
+    assert xhttp.Mime.byExtension("unknown-format") == null
+    assert xhttp.Mime.typeForPath() == "application/octet-stream"
+    assert xhttp.Mime.typeForPath("assets/file") == "application/octet-stream"
+    assert xhttp.Mime.typeForPath("assets/notes.txt") == "text/plain; charset=utf-8"
+    auto media = xhttp.MediaType.parse(b"\tapplication/problem+json; charset=UTF-8; note=\"a;b\" ")
+    bytes suffix = b""
+    try
+        assert media.equals(b"APPLICATION", b"PROBLEM+JSON") and media.compressible()
+        assert not xhttp.MediaType.contentTypeCompressible(b"image/png")
+        assert xhttp.MediaType.contentTypeCompressible(b"text/plain; charset=utf-8")
+        assert media.mainType() == b"application" and media.subtype() == b"problem+json"
+        suffix = media.suffix() ?? b""
+        assert suffix == b"json" and (media.parameters() ?? b"") == b"charset=UTF-8; note=\"a;b\""
+        auto found, flags, name, param = media.parameter(b"NOTE")
+        assert found == xhttp.XHTTP_NEXT_ITEM and flags == 3 and (name ?? b"") == b"note" and (param ?? b"") == b"a;b"
+        auto absent, noneFlags, noName, noValue = media.parameter(b"missing")
+        assert absent == xhttp.XHTTP_NEXT_END and noneFlags == 0 and noName == null and noValue == null
+        auto wire = media.build()
+        assert wire == b"application/problem+json; charset=UTF-8; note=\"a;b\""
+        auto measured, count = media.writeInto()
+        assert measured == 1 and int(count) == wire.length
+        auto output = Buffer(int(count))
+        assert output.resize(int(count))
+        auto written, size = media.writeInto(output)
+        assert written == 1 and size == count and output.toBytes() == wire
+        auto withoutParams = xhttp.MediaType.parse(b"image/png")
+        assert withoutParams.parameters() == null and withoutParams.suffix() == null and not withoutParams.compressible()
+        withoutParams.close()
+    finally
+        media.close()
+    end
+    assert suffix == b"json"
+    bool rejected = false
+    try
+        auto broken = xhttp.MediaType.parse(b"text/plain; charset=utf-8; CHARSET=ascii")
+        broken.close()
+    catch Error
+        rejected = true
+    end
+    assert rejected
+end
+
+func checkRanges()
+    auto range = xhttp.MediaRange.open()
+    auto text = xhttp.MediaType.parse(b"text/plain; level=1; foo=\"a,b\"")
+    try
+        bytes list = b", text/*; level=1; q=0.3; foo=\"a,b\", application/json; charset=UTF-8, */*;q=0.1,"
+        auto item, offset = range.read(list)
+        assert item == xhttp.XHTTP_NEXT_ITEM and (range.mainType() ?? b"") == b"text" and (range.subtype() ?? b"") == b"*"
+        assert range.quality == 300 and range.parameterCount == 2 and range.specificity == xhttp.XHTTP_MEDIA_RANGE_TYPE
+        assert range.matchType(text) == xhttp.XHTTP_NEXT_ITEM
+        auto first, position, flags, name, value = range.parameterNext()
+        assert first == xhttp.XHTTP_NEXT_ITEM and (name ?? b"") == b"level" and (value ?? b"") == b"1"
+        auto second, later, secondFlags, secondName, secondValue = range.parameterNext(position)
+        assert second == xhttp.XHTTP_NEXT_ITEM and secondFlags == 3 and (secondName ?? b"") == b"foo" and (secondValue ?? b"") == b"a,b"
+        auto ended, ignored, endFlags, endName, endValue = range.parameterNext(later)
+        assert ended == xhttp.XHTTP_NEXT_END and endName == null and endValue == null
+        assert (range.parameters() ?? b"") == b"level=1; q=0.3; foo=\"a,b\""
+        auto exact, next = range.read(list, offset)
+        assert exact == xhttp.XHTTP_NEXT_ITEM and range.quality == xhttp.XHTTP_QUALITY_MAX and range.specificity == xhttp.XHTTP_MEDIA_RANGE_EXACT
+        assert range.matchType(text) == xhttp.XHTTP_NEXT_END
+        bool rejected = false
+        try
+            range.read(b"text/plain;q=0.9; Q=0.2")
+        catch Error
+            rejected = true
+        end
+        assert rejected and range.mainType() == null and range.subtype() == null
+        auto any, last = range.read(list, next)
+        assert any == xhttp.XHTTP_NEXT_ITEM and range.specificity == xhttp.XHTTP_MEDIA_RANGE_ANY and range.quality == 100
+        auto endList, consumed = range.read(list, last)
+        assert endList == xhttp.XHTTP_NEXT_END and range.mainType() == null
+    finally
+        text.close()
+        range.close()
+    end
+end
+
+func checkAccept()
+    auto headers = xhttp.HttpHeaders.open()
+    auto range = xhttp.MediaRange.open()
+    try
+        assert xhttp.HttpAccept.quality(headers, b"application/json") == xhttp.XHTTP_QUALITY_MAX
+        assert headers.add(b"X-Trace", b"ignore")
+        assert headers.add(b"Accept", b"text/*;q=0.5, text/html;q=0.7, text/html;level=1;q=0")
+        assert headers.add(b"accept", b"application/json;q=0.7, image/*;q=0")
+        auto cursor = xhttp.HttpAccept.cursor()
+        auto first, at = range.readHeaders(headers, cursor)
+        assert first == xhttp.XHTTP_NEXT_ITEM and at.Field == 1 and (range.subtype() ?? b"") == b"*"
+        auto second, andAt = range.readHeaders(headers, at)
+        assert second == xhttp.XHTTP_NEXT_ITEM and andAt.Field == 1 and (range.subtype() ?? b"") == b"html"
+        auto third, andThen = range.readHeaders(headers, andAt)
+        assert third == xhttp.XHTTP_NEXT_ITEM and range.quality == 0
+        auto fourth, another = range.readHeaders(headers, andThen)
+        assert fourth == xhttp.XHTTP_NEXT_ITEM and another.Field == 2 and (range.subtype() ?? b"") == b"json"
+        auto detail = xhttp.HttpAccept.matchType(headers, b"text/html;level=1")
+        assert detail.Field == 1 and detail.Order == 2 and detail.ParameterCount == 1 and detail.Quality == 0
+        assert detail.Specificity == xhttp.XHTTP_MEDIA_RANGE_EXACT
+        assert xhttp.HttpAccept.quality(headers, b"text/html") == 700
+        auto selected, index = xhttp.HttpAccept.selectType(headers, [b"application/json", b"text/html", b"image/png"])
+        assert selected == xhttp.XHTTP_NEXT_ITEM and index == 0
+        auto noSelection, none = xhttp.HttpAccept.selectType(headers, [b"image/png"])
+        assert noSelection == xhttp.XHTTP_NEXT_END
+        headers.clear()
+        assert (range.subtype() ?? b"") == b"json"
+        assert headers.add(b"Accept", b"")
+        assert xhttp.HttpAccept.quality(headers, b"application/json") == 0
+        assert headers.set(b"Accept", b"text/html;q=bogus")
+        bool rejected = false
+        try
+            xhttp.HttpAccept.quality(headers, b"text/html")
+        catch Error
+            rejected = true
+        end
+        assert rejected
+    finally
+        headers.close()
+        range.close()
+    end
+end
+
+func main(...) as int
+    checkMime()
+    checkRanges()
+    checkAccept()
+    println("xhttp MIME and Accept media negotiation passed")
+    return 0
+end

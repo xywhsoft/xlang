@@ -1,0 +1,73 @@
+import xhttp
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func checkMediaType()
+    bool reachedSuccess = false
+    bytes input = b"application/problem+json; charset=UTF-8; note=\"a;b\""
+    for budget in range(32)
+        assert failAfter(uint64(budget))
+        bool failed = false
+        bool injected = false
+        try
+            auto media = xhttp.MediaType.parse(input)
+            try
+                assert media.build() == input
+            finally
+                media.close()
+            end
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed == injected
+        if not failed then
+            assert budget > 0
+            reachedSuccess = true
+            break
+        end
+    end
+    assert reachedSuccess
+end
+
+func checkRangeGrowth()
+    auto range = xhttp.MediaRange.open()
+    auto headers = xhttp.HttpHeaders.parse(b"Accept: application/problem+json; note=\"long-long-long-long-long-long\";q=0.75\r\n\r\n")
+    try
+        auto item, offset = range.read(b"text/plain;q=0.4")
+        assert item == xhttp.XHTTP_NEXT_ITEM
+        auto cursor = xhttp.HttpAccept.cursor()
+        assert failAfter(uint64(0))
+        bool failed = false
+        bool injected = false
+        try
+            range.readHeaders(headers, cursor)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed and injected
+        assert range.quality == 400 and (range.subtype() ?? b"") == b"plain"
+        assert cursor.Field == 0 and cursor.Offset == 0
+        auto retried, next = range.readHeaders(headers, cursor)
+        assert retried == xhttp.XHTTP_NEXT_ITEM and range.quality == 750 and (range.subtype() ?? b"") == b"problem+json"
+        auto finished, done = range.readHeaders(headers, next)
+        assert finished == xhttp.XHTTP_NEXT_END and range.mainType() == null
+    finally
+        headers.close()
+        range.close()
+    end
+end
+
+func main(...) as int
+    checkMediaType()
+    checkRangeGrowth()
+    println("xhttp media allocation failure and range rollback passed")
+    return 0
+end

@@ -1,6 +1,6 @@
-# xhttp URL、查询、表单、头字段与语言协商候选
+# xhttp URL、查询、表单、头字段与内容协商候选
 
-此包启用已锁定的 XRT `url`、`query`、`query_codec`、`query_params`、`form_urlencoded`、`url_param`、`http_headers` 与 `http_language` 模块，复用宿主 XRT 的 HTTP 参数、HTTP Host、percent codec 和 `Buffer`。`Url` 的存储和解析结果对应上游 `xurl`，`Url.parseAuthority` 支持独立 authority。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
+此包启用已锁定的 XRT `url`、`query`、`query_codec`、`query_params`、`form_urlencoded`、`url_param`、`http_headers`、`http_language`、`mime_types`、`mime` 与 `http_accept` 模块，复用宿主 XRT 的 HTTP 参数、HTTP Host、percent codec 和 `Buffer`。`Url` 的存储和解析结果对应上游 `xurl`，`Url.parseAuthority` 支持独立 authority。 [上游基线](../../../dev/extlibs/xrt-integration/upstream.json)
 
 ## 运行示例
 
@@ -88,7 +88,7 @@ release/win_x64/xl.exe run lib/bindings/xhttp/examples/http_parameter_reference.
 python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-url-verification
 ```
 
-脚本核对快照及二十四个常量，以 JIT 和独立 AOT 运行四组合同及分配失败检查，另外通过 JIT 运行五个示例。隔离运行树的归档验证使用 `--default-package`。正文及其他协议模块、旧包的 `QueryParams` 快照迭代、`QueryParam` 与 URL 兼容入口仍待迁移。正式运行树继续使用原有包。 [URL 验收回执](../../../dev/release-materials/provenance/xrt-xhttp-url-candidate-20261204.json) · [查询参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-params-candidate-20261204.json) · [原始查询与表单验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-form-candidate-20261204.json) · [HTTP 参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-parameter-candidate-20261204.json)
+脚本核对快照及常量，以 JIT 和独立 AOT 运行九组合同与分配失败检查，通过 JIT 运行五个基础示例，并通过 JIT 和独立 AOT 运行四个头字段与协商示例。隔离运行树的归档验证使用 `--default-package`。正文及其他协议模块、旧包的 `QueryParams` 快照迭代、`QueryParam` 与 URL 兼容入口仍待迁移。正式运行树继续使用原有包。 [URL 验收回执](../../../dev/release-materials/provenance/xrt-xhttp-url-candidate-20261204.json) · [查询参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-params-candidate-20261204.json) · [原始查询与表单验收回执](../../../dev/release-materials/provenance/xrt-xhttp-query-form-candidate-20261204.json) · [HTTP 参数验收回执](../../../dev/release-materials/provenance/xrt-xhttp-parameter-candidate-20261204.json)
 
 ## 头字段集合
 
@@ -104,8 +104,18 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 使用 `xl run lib/bindings/xhttp/examples/choose_response_language.xl` 运行协商练习。请求中的 `zh-Hant-TW` 逐级回退，响应输出 `Content-Language: zh-Hant` 和 `Vary: Accept-Language`。 [选择响应语言](examples/choose_response_language.xl)
 
+## MIME 与媒体类型协商
+
+`Mime.byExtension` 和 `byPath` 查询原生扩展名表，接受字符串或原始字节。未知扩展名返回 null。`typeForPath` 使用原生 C 字符串入口，默认类型为 `application/octet-stream`。`MediaType.parse` 严格解析媒体类型与参数，重复参数名称或无效引号传播原生诊断。结果持有一份输入副本，可读取 subtype 和结构化语法后缀，查找参数，判断是否适合压缩，以及写入调用方缓冲区或接管原生构建的字节。 [检查 MIME 类型](examples/inspect_mime_type.xl)
+
+`MediaRange` 使用一个可复用的原生结果槽。`read` 返回单字段的后续字节位置，`readHeaders` 返回跨重复 `Accept` 字段的游标。每个成功范围拥有类型、子类型与参数文本的副本，保留原生具体度及千分权重。原生解析到末尾或返回格式错误时清空结果。扩容失败时保留上一条范围和先前游标，可用同一输入重试。`parameterNext` 跳过权重参数 `q`，`matchType` 直接调用原生范围匹配。范围槽由创建线程操作。
+
+`HttpAccept` 在宿主借用范围内使用头字段集合的原生连续字段。`matchType` 返回决定权重的字段位置、顺序、参数数和具体度。`selectType` 在同权重时保留服务端候选顺序，合法的零权重不产生协议错误。 [选择响应媒体类型](examples/choose_response_media_type.xl)
+
 ## 本机候选与成本
 
-`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 95 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽及 HTTP 原语。静态归档直接使用宿主符号。动态调用增加宿主 XRT 函数指针分发，两个在 SDK 内联声明中出现的调用复用本地转发函数。
+`tools/stage_xhttp_native.py` 使用匹配 SDK 生成静态归档与动态库。Windows 和 Linux 的候选均公开 114 个所选原生函数。动态库另外公开一个绑定入口，经匹配的 ABI 见证使用宿主 XRT 的分配器、错误槽及 HTTP 原语。静态归档直接使用宿主符号。动态调用增加宿主 XRT 函数指针分发，两个在 SDK 内联声明中出现的调用复用本地转发函数。
 
-每个基准用相同二进制对比同一套 XRT 和 xhttp 下的 xlang 与手写 C，记录五组各 20,000 次操作。静态和动态候选的解析并关闭中位耗时为 C 的 2.87–3.09 倍。复用容器读取首个字段为 8.59–12.97 倍，语言选择为 1.39–1.51 倍。前两项每组增加 40,001 次分配，选择增加 20,001 次。语言层调用包含受管句柄检查，字段读取复制 16 字节样本，选择创建候选标签描述数组。 [比较与验收回执](../../../dev/release-materials/provenance/xrt-xhttp-headers-language-candidate-20261205.json)
+头字段与语言协商阶段的基准使用相同二进制对比同一套 XRT 和 xhttp 下的 xlang 与手写 C，记录五组各 20,000 次操作。该阶段静态和动态候选的头字段解析并关闭中位耗时为 C 的 2.87–3.09 倍。复用容器读取首个字段为 8.59–12.97 倍，语言选择为 1.39–1.51 倍。前两项每组增加 40,001 次分配，选择增加 20,001 次。语言层调用包含受管句柄检查，字段读取复制 16 字节样本，选择创建候选标签描述数组。 [比较与验收回执](../../../dev/release-materials/provenance/xrt-xhttp-headers-language-candidate-20261205.json)
+
+MIME 与媒体协商阶段沿用相同二进制内的手写 C 对照。对照覆盖静态表查找、媒体类型解析与销毁、热复用媒体范围和 `Accept` 选择。静态表查找的中位耗时为每次 0.30–1.09 微秒，手写 C 为 14–17 纳秒。媒体类型解析并关闭、热复用媒体范围、`Accept` 选择的中位耗时分别为 C 的 8.23–10.86 倍、2.38–2.88 倍和 1.30–1.36 倍。热范围每组 20,000 次只观测到一次分配。成本来源包括静态结果的字符串物化、媒体类型输入复制与资源记录、热范围字段复制、以及选择时投影候选记录数组。 [MIME 与媒体协商候选回执](../../../dev/release-materials/provenance/xrt-xhttp-media-accept-candidate-20261205.json)

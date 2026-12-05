@@ -35,16 +35,77 @@ extern "xhttpBenchCCold" @header("headers_reference.h") @no_raise @c_bytes_view(
 extern "xhttpBenchCValue" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cValue(xhttp.HttpHeaders headers, uint64 iterations) as BenchResult
 extern "xhttpBenchCSelect" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cSelect(xhttp.HttpHeaders headers, uint64 iterations) as BenchResult
 
+extern "xhttpBenchCMimeLookup" @header("headers_reference.h") @no_raise @c_output(1,1) func cMimeLookup(uint64 iterations) as BenchResult
+extern "xhttpBenchCMediaParse" @header("headers_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cMediaParse(bytes text, uint64 iterations) as BenchResult
+extern "xhttpBenchCMediaRange" @header("headers_reference.h") @no_raise @c_bytes_view(0) @c_output(2,1) func cMediaRange(bytes input, uint64 iterations) as BenchResult
+extern "xhttpBenchCAcceptSelect" @header("headers_reference.h") @no_raise @c_const(0) @c_output(2,1) func cAcceptSelect(xhttp.HttpHeaders headers, uint64 iterations) as BenchResult
+
 func writePair(string phase, BenchResult reference, c_double seconds, BenchHeap before, BenchHeap after, uint64 checksum)
     assert before.Enabled and after.Enabled and reference.Checksum == checksum
     println(phase, "C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
     println(phase, "xlang", seconds, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount, checksum)
 end
 
+func compareMedia(int iterations, bytes text, bytes list, xhttp.MediaRange slot, xhttp.HttpHeaders headers, array<bytes> available)
+    auto mime = cMimeLookup(uint64(iterations))
+    auto before = heap()
+    c_double start = now()
+    uint64 checksum = uint64(0)
+    for index in range(iterations)
+        string media = xhttp.Mime.byExtension(".TXT") ?? ""
+        checksum = checksum + uint64(media.length)
+    end
+    c_double elapsed = now() - start
+    writePair("mime-lookup", mime, elapsed, before, heap(), checksum)
+
+    auto parse = cMediaParse(text, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = uint64(0)
+    for index in range(iterations)
+        auto media = xhttp.MediaType.parse(text)
+        if media.compressible() then checksum = checksum + uint64(1) end
+        media.close()
+    end
+    elapsed = now() - start
+    writePair("media-parse", parse, elapsed, before, heap(), checksum)
+
+    auto parsedRange = cMediaRange(list, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = uint64(0)
+    for index in range(iterations)
+        auto status, next = slot.read(list)
+        assert status == xhttp.XHTTP_NEXT_ITEM
+        checksum = checksum + uint64(slot.quality)
+    end
+    elapsed = now() - start
+    writePair("range-reuse", parsedRange, elapsed, before, heap(), checksum)
+
+    auto selection = cAcceptSelect(headers, uint64(iterations))
+    before = heap()
+    start = now()
+    checksum = uint64(0)
+    for index in range(iterations)
+        auto status, preference = xhttp.HttpAccept.selectType(headers, available)
+        assert status == xhttp.XHTTP_NEXT_ITEM
+        checksum = checksum + uint64(preference)
+    end
+    elapsed = now() - start
+    writePair("accept-select", selection, elapsed, before, heap(), checksum)
+end
+
 func main(...) as int
     bytes block = b"X-Marker: abcdefghijklmnop\r\nAccept-Language: en-US;q=0, en;q=0.8\r\nAccept-Language: fr-CA;q=0.9\r\n\r\n"
     auto headers = xhttp.HttpHeaders.parse(block)
     array<bytes> tags = [b"en-GB", b"fr-CA", b"en-US"]
+    bytes media = b"application/problem+json; charset=utf-8"
+    bytes list = b"text/*; level=1; q=0.3; foo=\"a,b\""
+    auto mediaSlot = xhttp.MediaRange.open()
+    auto initialized, offset = mediaSlot.read(list)
+    assert initialized == xhttp.XHTTP_NEXT_ITEM
+    auto mediaHeaders = xhttp.HttpHeaders.parse(b"Accept: application/json;q=0.5, text/*;q=0.9\r\nAccept: image/*;q=0\r\n\r\n")
+    array<bytes> available = [b"application/json", b"text/html", b"image/png"]
     int iterations = 20000
     for sample in range(5)
         auto cold = cCold(block, uint64(iterations))
@@ -81,7 +142,10 @@ func main(...) as int
         end
         elapsed = now() - start
         writePair("select", selected, elapsed, before, heap(), checksum)
+        compareMedia(iterations, media, list, mediaSlot, mediaHeaders, available)
     end
+    mediaHeaders.close()
+    mediaSlot.close()
     headers.close()
     return 0
 end

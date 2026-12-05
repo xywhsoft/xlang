@@ -1,24 +1,13 @@
 #include "xlang_xhttp_parameter.h"
 #include <string.h>
 
-static int projectParam(xhttpnext result, const xhttpparam* param, int* state,
-    uint32* flags, xbytesview* name, xbytesview* value)
-{
-    *state = result;
-    *flags = result == XHTTP_NEXT_ITEM ? param->Flags : 0;
-    *name = result == XHTTP_NEXT_ITEM ? xl6XhttpPresentBytes(param->Name) : (xbytesview){0};
-    *value = (*flags & XHTTP_PARAM_HAS_VALUE) != 0
-        ? xl6XhttpPresentBytes(param->Value) : (xbytesview){0};
-    return result == XHTTP_NEXT_ERROR ? -1 : 0;
-}
-
 int xl6XhttpParamNext(xbytesview input, size_t start, int* state, size_t* next,
     uint32* flags, xbytesview* name, xbytesview* value)
 {
     xhttpparam param;
     *next = start;
     xhttpnext result = xrtHttpParamNext(xl6XhttpBytesAsTextView(input), next, &param);
-    return projectParam(result, &param, state, flags, name, value);
+    return xl6XhttpProjectParam(result, &param, state, flags, name, value);
 }
 
 int xl6XhttpNameValueNext(xbytesview input, size_t start, char separator, bool ignoreEmpty,
@@ -28,7 +17,7 @@ int xl6XhttpNameValueNext(xbytesview input, size_t start, char separator, bool i
     *next = start;
     xhttpnext result = xrtHttpNameValueNext(xl6XhttpBytesAsTextView(input), next, &param,
         separator, ignoreEmpty);
-    return projectParam(result, &param, state, flags, name, value);
+    return xl6XhttpProjectParam(result, &param, state, flags, name, value);
 }
 
 int xl6XhttpDirectiveNext(xbytesview input, size_t start, int* state, size_t* next,
@@ -37,7 +26,7 @@ int xl6XhttpDirectiveNext(xbytesview input, size_t start, int* state, size_t* ne
     xhttpparam param;
     *next = start;
     xhttpnext result = xrtHttpDirectiveNext(xl6XhttpBytesAsTextView(input), next, &param);
-    return projectParam(result, &param, state, flags, name, value);
+    return xl6XhttpProjectParam(result, &param, state, flags, name, value);
 }
 
 int xl6XhttpParamFind(xbytesview input, xbytesview key, int* state,
@@ -46,7 +35,7 @@ int xl6XhttpParamFind(xbytesview input, xbytesview key, int* state,
     xhttpparam param;
     xhttpnext result = xrtHttpParamFind(xl6XhttpBytesAsTextView(input),
         xl6XhttpBytesAsTextView(key), &param);
-    return projectParam(result, &param, state, flags, name, value);
+    return xl6XhttpProjectParam(result, &param, state, flags, name, value);
 }
 
 int xl6XhttpDirectiveFind(xbytesview input, xbytesview key, int* state,
@@ -55,7 +44,7 @@ int xl6XhttpDirectiveFind(xbytesview input, xbytesview key, int* state,
     xhttpparam param;
     xhttpnext result = xrtHttpDirectiveFind(xl6XhttpBytesAsTextView(input),
         xl6XhttpBytesAsTextView(key), &param);
-    return projectParam(result, &param, state, flags, name, value);
+    return xl6XhttpProjectParam(result, &param, state, flags, name, value);
 }
 
 int xl6XhttpQuotedBuild(xbytesview value, char** output, size_t* length)

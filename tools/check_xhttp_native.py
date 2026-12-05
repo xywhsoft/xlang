@@ -41,6 +41,11 @@ def check(xl, out, timeout):
                              "Content-Type: text/plain\nSet-Cookie: theme=light\nSet-Cookie: compact=1"),
         "choose-language": (examples / "choose_response_language.xl", [],
                             "Content-Language: zh-Hant\nVary: Accept-Language"),
+        "media-accept": (test / "media_accept_contract.xl", [], "xhttp MIME and Accept media negotiation passed"),
+        "media-oom": (test / "media_allocation_failures.xl", [], "xhttp media allocation failure and range rollback passed"),
+        "inspect-mime": (examples / "inspect_mime_type.xl", [], "application/json\njson"),
+        "choose-media": (examples / "choose_response_media_type.xl", [],
+                         "Content-Type: application/json\nVary: Accept"),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

@@ -77,6 +77,8 @@ def verify(xl, out, default_package, timeout=120):
         "url_allocation_failures": "xhttp allocation failure checks passed",
         "headers_language_contract": "xhttp owned headers and language negotiation passed",
         "headers_allocation_failures": "xhttp header and language allocation failure checks passed",
+        "media_accept_contract": "xhttp MIME and Accept media negotiation passed",
+        "media_allocation_failures": "xhttp media allocation failure and range rollback passed",
     }
     for name, expected in cases.items():
         source = PACKAGE / "test" / f"{name}.xl"
@@ -113,6 +115,8 @@ def verify(xl, out, default_package, timeout=120):
     new_examples = {
         "assemble_response_headers.xl": "Content-Type: text/plain\nSet-Cookie: theme=light\nSet-Cookie: compact=1",
         "choose_response_language.xl": "Content-Language: zh-Hant\nVary: Accept-Language",
+        "inspect_mime_type.xl": "application/json\njson",
+        "choose_response_media_type.xl": "Content-Type: application/json\nVary: Accept",
     }
     evidence["standaloneExamples"] = {}
     for name, expected in new_examples.items():

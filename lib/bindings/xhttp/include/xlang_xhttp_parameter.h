@@ -25,6 +25,17 @@ void xl6XhttpParamCursorFree(XL6XhttpParamCursor* cursor);
 void xl6XhttpParamCursorReset(XL6XhttpParamCursor* cursor);
 int xl6XhttpParamCursorNext(XL6XhttpParamCursor* cursor, size_t* offset, uint8* byte);
 
+static inline int xl6XhttpProjectParam(xhttpnext result, const xhttpparam* param, int* state,
+    uint32* flags, xbytesview* name, xbytesview* value)
+{
+    *state = result;
+    *flags = result == XHTTP_NEXT_ITEM ? param->Flags : 0;
+    *name = result == XHTTP_NEXT_ITEM ? xl6XhttpPresentBytes(param->Name) : (xbytesview){0};
+    *value = (*flags & XHTTP_PARAM_HAS_VALUE) != 0
+        ? xl6XhttpPresentBytes(param->Value) : (xbytesview){0};
+    return result == XHTTP_NEXT_ERROR ? -1 : 0;
+}
+
 static inline int xl6XhttpParamCount(xbytesview input, size_t* count)
 {
     return xrtHttpParamCount(xl6XhttpBytesAsTextView(input), count);

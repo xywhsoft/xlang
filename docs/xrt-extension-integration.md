@@ -17,7 +17,7 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 | 1 | `xjwt` | | 候选覆盖 24 个函数。Windows 和 Linux 统一安装包通过默认选择、显式切换、独立 AOT 与下游共享模块验收。正式交付待完成 |
 | 1 | `xoauth2` | `xjwt` | 基础源码候选覆盖 PKCE、授权码、刷新、用户资料及与 `xjwt` 的 OIDC 组合。预设、回调、完整的传输生命周期及交付待验收 |
 | 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。Windows 和 Linux 隔离重建的运行树通过默认导入、JIT、独立 AOT 和下游共享模块验收。原生静态与动态变体、成本及正式交付待验收 |
-| 2 | `xhttp` | | 源码候选覆盖 `url` 的 16 个入口、`query_params` 的 24 个入口、原始查询和表单的 16 个入口，以及 `url_param` 和它依赖的 19 个宿主 HTTP 参数入口。头字段集合与语言协商加入双端动态和静态候选，其余核心模块和旧包迁移继续处理 |
+| 2 | `xhttp` | | 源码候选覆盖 `url` 的 16 个入口、`query_params` 的 24 个入口、原始查询和表单的 16 个入口，以及 `url_param` 和它依赖的 19 个宿主 HTTP 参数入口。头字段集合、语言协商、MIME 与媒体类型协商加入双端动态和静态候选，其余核心模块和旧包迁移继续处理 |
 | 2 | `xhttp-policy` | `xhttp` | 建独立包，核对策略覆盖 |
 | 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 核对旧 `xhttp.client` 导入和兼容迁移 |
 | 2 | `xhttp-server` | `xhttp` | 建独立包，核对宿主服务端能力 |
@@ -49,6 +49,8 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 8ff3dda72a75c44a2b47
 `xhttp` 的源码候选覆盖 URL、相对引用、查询参数容器、原始查询、表单，以及 HTTP 字段参数和指令。Windows 和 Linux 从隔离运行树默认导入源码归档，执行 JIT 和独立 AOT 合同测试及分配失败检查。字段参数新增 quoted-string 语义校验、Host 和 URI-reference 验证，以及可重置的字节游标。调用方缓冲区的原位表单解析、失败时的附加原生输出、正文及其他协议模块、旧式快照迭代和桥接成本测量仍待完成。 [源码候选](../lib/bindings/xhttp/README.md) · [URL 候选验收回执](../dev/release-materials/provenance/xrt-xhttp-url-candidate-20261204.json) · [查询参数候选回执](../dev/release-materials/provenance/xrt-xhttp-query-params-candidate-20261204.json) · [原始查询与表单候选回执](../dev/release-materials/provenance/xrt-xhttp-query-form-candidate-20261204.json) · [HTTP 参数候选回执](../dev/release-materials/provenance/xrt-xhttp-parameter-candidate-20261204.json)
 
 头字段集合与语言协商新增重复字段的原生查询、事务性字段块追加、Basic Filtering 与 Lookup。Windows 和 Linux 候选各导出 95 个所选原生函数，经过 JIT、独立 AOT、下游共享模块物理卸载及同产物手写 C 成本对照。头字段的批量借用和解析异常中的原生偏移仍待映射。[头字段与语言协商回执](../dev/release-materials/provenance/xrt-xhttp-headers-language-candidate-20261205.json)
+
+MIME 与媒体类型协商将候选原生入口增至 114 个。接入覆盖路径与扩展名的原生类型查询、严格媒体类型解析与写出、媒体范围复用、重复 `Accept` 字段及按服务端偏好选择。验收分开检查上游格式错误和绑定扩容失败的结果槽状态，并对静态、动态候选分别使用同一产物的手写 C 测量。 [MIME 与媒体协商候选回执](../dev/release-materials/provenance/xrt-xhttp-media-accept-candidate-20261205.json)
 
 `xcron` 的表达式与日历候选使用原生位图、UTC 毫秒、不带时区的民用时间和有界月搜索。两端从同一源码归档默认导入，运行合同、分配失败与独立 AOT 检查，以及三个离线教学示例。成本对照分别测量编译、匹配、下一次触发和游标生命周期。旧 `crontab` 的本地秒数、时区转换和文本描述属于后续迁移范围。 [源码与教学示例](../lib/bindings/xcron/README.md) · [表达式与日历验收回执](../dev/release-materials/provenance/xrt-xcron-calendar-candidate-20261204.json)
 

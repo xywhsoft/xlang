@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
@@ -37,8 +38,9 @@ def build(package, sdk, out):
     run(["gcc", *flags, "-c", entry, "-o", direct], out, env)
     defined = run(["nm", "-g", "--defined-only", direct], out, env)
     exports = sorted(set(re.findall(r"^\w+\s+T\s+(xrt[A-Z]\w+)$", defined, re.M)))
-    if len(exports) != 95 or not {"xrtHttpHeadersGetAll", "xrtHttpAcceptLanguageLookup"}.issubset(exports):
-        raise ValueError("xhttp API surface differs from the selected 95 upstream exports")
+    required_api = {"xrtHttpHeadersGetAll", "xrtHttpAcceptLanguageLookup", "xrtHttpAcceptSelect", "xrtMimeByPath"}
+    if len(exports) != 114 or not required_api.issubset(exports):
+        raise ValueError("xhttp API surface differs from the selected 114 upstream exports")
     imports = xrt_imports(direct, out, env)
     allowed = set(re.findall(r"^XL6_HOST_XRT_SYMBOL\((\w+)\)$",
                              (ROOT / "src/runtime/xl6_host_xrt_symbols.h").read_text(encoding="utf-8"), re.M))
@@ -108,11 +110,19 @@ def main():
     parser.add_argument("--package-root", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
-    if args.out.exists():
-        parser.error("use a fresh native build directory")
-    target = stage("xhttp", args.package_root.resolve())
-    out = args.out.resolve()
-    report = build(target, args.sdk.resolve(), out)
+    root, out = args.package_root.resolve(), args.out.resolve()
+    target = root / "xhttp"
+    if out.exists() or out.is_relative_to(target):
+        parser.error("use a fresh native build directory outside the installed package")
+    if target.exists() or target.is_symlink():
+        parser.error("use a fresh xhttp package slot")
+    root.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".xhttp-native-", dir=root) as scratch:
+        candidate = stage("xhttp", Path(scratch))
+        report = build(candidate, args.sdk.resolve(), out)
+        if target.exists() or target.is_symlink():
+            raise FileExistsError(target)
+        candidate.rename(target)
     write_text(out / "build.json", json.dumps(report, indent=2) + "\n")
     print(out / "build.json")
 

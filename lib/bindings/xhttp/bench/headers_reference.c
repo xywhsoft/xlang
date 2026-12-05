@@ -58,3 +58,67 @@ int xhttpBenchCSelect(const xhttpheaders* headers, uint64 iterations, XhttpHeade
     finish(start, &before, checksum, result);
     return 1;
 }
+
+int xhttpBenchCMimeLookup(uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index)
+        checksum += xrtMimeByExt(XRT_STR_LITERAL(".TXT")).Size;
+    finish(start, &before, checksum, result);
+    return 1;
+}
+
+int xhttpBenchCMediaParse(xbytesview input, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xstrview text = xl6XhttpBytesAsTextView(input);
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xmediatype media;
+        if (!xrtHttpMediaTypeParse(text, &media)) return 0;
+        if (xrtHttpMediaTypeCompressible(&media)) ++checksum;
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}
+
+int xhttpBenchCMediaRange(xbytesview input, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    xstrview list = xl6XhttpBytesAsTextView(input);
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        xhttpmediarange range;
+        size_t startOffset = 0;
+        if (xrtHttpMediaRangeNext(list, &startOffset, &range) != XHTTP_NEXT_ITEM) return 0;
+        checksum += range.Quality;
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}
+
+int xhttpBenchCAcceptSelect(const xhttpheaders* headers, uint64 iterations, XhttpHeadersBenchResult* result)
+{
+    static const xstrview available[] = {XRT_STR_INIT("application/json"), XRT_STR_INIT("text/html"), XRT_STR_INIT("image/png")};
+    const xhttpfield* fields = xrtHttpHeadersData(headers);
+    size_t count = xrtHttpHeadersCount(headers);
+    xmemdebugsnapshot before;
+    xrtMemDebugSnapshot(&before);
+    double start = xrtTimer();
+    uint64 checksum = 0;
+    for (uint64 index = 0; index < iterations; ++index) {
+        size_t selected;
+        if (xrtHttpAcceptSelect(fields, count, available, sizeof(available) / sizeof(available[0]), &selected)
+            != XHTTP_NEXT_ITEM) return 0;
+        checksum += selected;
+    }
+    finish(start, &before, checksum, result);
+    return 1;
+}

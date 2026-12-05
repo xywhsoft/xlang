@@ -1,0 +1,15 @@
+// xl run lib/bindings/xhttp/examples/inspect_mime_type.xl
+// 需要 xhttp。预期输出 application/json 和 json。
+import xhttp
+
+func main(...) as int
+    println(xhttp.Mime.typeForPath("data/report.JSON"))
+    // 文件扩展名用于默认类型。收到 Content-Type 时，可直接解析字段值。
+    auto media = xhttp.MediaType.parse(b"application/problem+json; charset=utf-8")
+    try
+        println(encoding.decodeUtf8(media.suffix() ?? b""))
+    finally
+        media.close()
+    end
+    return 0
+end
